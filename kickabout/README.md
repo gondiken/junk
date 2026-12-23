@@ -1,0 +1,49 @@
+# Kickabout
+
+An offline 11-a-side football game for Android phones: a full, calm take on quick arcade football. Drag to run, one
+thumb for pass, shoot and sprint, matches of a minute and a half to ten minutes against the computer.
+
+There is nothing to buy, earn, unlock or keep up with. No adverts, no accounts, no network permission. Every club,
+player, ground and setting is open from the start, and every player can be edited.
+
+- Quick match, a three-division league, a club cup, a nations cup, penalties, and an empty pitch to practise on
+- Five levels (Gentle, Easy, Steady, Tough, Fierce) and three paces of play; the level never changes behind your back
+- 30 invented clubs, 32 countries with invented players, and one club of your own (name, kit, line-up, abilities)
+- Fouls, cards, free kicks, corners, penalties, golden goal and shootouts (fouls can be switched off)
+- Goal replays, six grounds, own sounds and music, left-handed layout, three button sizes
+
+All code, art, names and sound are original. The font is Nunito (SIL Open Font Licence, `assets/NUNITO-OFL.txt`).
+
+## Build
+
+No Gradle and no Android Studio. On Ubuntu or Debian:
+
+    sudo apt install default-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java
+    KEYSTORE=/path/to/signing.keystore ./build.sh      # writes build/kickabout.apk
+
+The keystore is created on first use. **It is not in this repo; keep it**, because Android only installs an update over
+the old version, saves included, when both are signed with the same key. Raise `versionCode` in
+`android/AndroidManifest.xml` for each new release.
+
+Needs Android 8 or newer with OpenGL ES 3.
+
+## Layout
+
+- `core/` the game, plain Java 8 with no Android in it
+  - `sim/` the match: ball, players, rules, computer opponents, at a fixed 120 steps a second
+  - `data/` clubs, league, cups, saving
+  - `gfx/`, `ui/` drawing; every model and stadium is generated in code
+- `android/` the thin phone layer: screen, touch, sound, files
+- `assets/` sounds and the baked font; `tools/` the Python scripts that made them (numpy, pillow, fonttools)
+- `test/` runs on a desktop JVM
+
+## Test
+
+    javac -d /tmp/kb $(find core/src test/src -name '*.java' ! -name 'DeskGl.java' ! -name 'Look3D.java' ! -name 'Tour.java')
+    java -cp /tmp/kb kickabout.test.RuleTest   # 450 whole matches, leagues and cups, checked for impossible states
+    java -cp /tmp/kb kickabout.test.SimTest    # score lines and statistics for each level
+
+`Tour` opens every screen by touch, plays a match through the real touch controls and saves stills. It draws with a
+real OpenGL ES 3 context, so it also needs the LWJGL 3.3 jars (core, opengles, egl and their natives) and Mesa:
+
+    EGL_PLATFORM=surfaceless java -cp "/tmp/kb:lwjgl/*" kickabout.test.Tour out 1200 540 menus   # or play, pens, more
