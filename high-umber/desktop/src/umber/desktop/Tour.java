@@ -71,6 +71,50 @@ public final class Tour {
         run(0.02f);
     }
 
+    /** Fingers anywhere, several at once, and the back button: nothing may break. */
+    void monkey(long seed, int n) {
+        Random r = new Random(seed);
+        boolean[] down = new boolean[4];
+        float[] x = new float[4], y = new float[4];
+        long most = 0, all = 0;
+        for (int i = 0; i < n; i++) {
+            int id = r.nextInt(r.nextInt(3) == 0 ? 4 : 1);
+            if (!down[id] || r.nextInt(6) == 0) {
+                x[id] = r.nextFloat() * w;
+                y[id] = r.nextFloat() * h;
+                app.touch(down[id] ? App.UP : App.DOWN, id, x[id], y[id]);
+                down[id] = !down[id];
+            } else {
+                x[id] += (r.nextFloat() - 0.5f) * w * 0.3f;
+                y[id] += (r.nextFloat() - 0.5f) * w * 0.3f;
+                app.touch(r.nextInt(30) == 0 ? App.CANCEL : App.MOVE, id, x[id], y[id]);
+            }
+            if (r.nextInt(400) == 0) app.back();
+            if (r.nextInt(500) == 0) app.tilt(r.nextFloat() - 0.5f, r.nextFloat() - 0.5f);
+            if (r.nextInt(3000) == 0) app.created(gl);
+            gl.skip = i % 50 != 0;
+            long t = System.nanoTime();
+            app.frame(r.nextInt(100) == 0 ? 0.3f : 1 / 60f);
+            t = System.nanoTime() - t;
+            if (gl.skip) { most = Math.max(most, t); all += t; }
+            umber.sim.Climber c = Hand.climbing(app) ? Hand.climber(app) : null;
+            if (c != null && !(Math.abs(c.cx) < 40 && c.cy > -2 && c.cy < 140 && Math.abs(c.turn) < 4)) throw new RuntimeException("lost at " + c.cx + ", " + c.cy + ", " + c.turn + " after " + i);
+        }
+        System.out.printf("monkey %d: %d frames, %.2f ms each without drawing, %.0f ms the longest%n", seed, n, all / 1e6 / n, most / 1e6);
+    }
+
+    /** The processor's part of a frame, and its step alone. */
+    void perf() {
+        gl.skip = true;
+        for (int i = 0; i < 600; i++) app.frame(1 / 60f);
+        long t = System.nanoTime();
+        for (int i = 0; i < 600; i++) app.frame(1 / 60f);
+        double all = (System.nanoTime() - t) / 6e8;
+        t = System.nanoTime();
+        if (Hand.climbing(app)) for (int i = 0; i < 600; i++) Hand.climber(app).step(1 / 60f, Hand.route(app).holds);
+        System.out.printf("%.2f ms a frame, %.2f of it physics%n", all, (System.nanoTime() - t) / 6e8);
+    }
+
     static void sheet(List<BufferedImage> s, int cols, String out) throws Exception {
         int w = s.get(0).getWidth(), h = s.get(0).getHeight();
         cols = Math.min(cols, s.size());
@@ -93,6 +137,11 @@ public final class Tour {
                 case "up": o.touch(App.UP, f[1], f[2]); break;
                 case "back": o.app.back(); break;
                 case "still": o.still(); break;
+                case "climb": Hand.begin(o.app, (int) f[1], (int) f[2]); o.run(2); break;
+                case "let": for (umber.sim.Climber.Limb l : Hand.climber(o.app).limbs) Hand.climber(o.app).free(l); break;
+                case "film": for (int k = 0; k < f[1]; k++) { o.run(f[2]); o.still(); } break;
+                case "perf": o.perf(); break;
+                case "monkey": o.monkey((long) f[1], (int) f[2]); break;
                 case "saved": System.out.println(o.stored); break;
                 default: throw new RuntimeException(a[i]);
             }

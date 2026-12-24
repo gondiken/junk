@@ -358,6 +358,9 @@ public final class App {
         return n == 0 ? 0.35f : n == Save.ROUTES ? 99 : spotY(place, n - 1) + 0.28f;
     }
 
+    /** Half the width of the world on the map: more on short screens, so that the top of the hill still shows. */
+    private static float wide(float tall) { return 1.18f * Math.max(1, 2.1f / tall); }
+
     private void map(float dt, float tall) {
         startUp += dt;
         int last = Look.COUNT;
@@ -381,7 +384,7 @@ public final class App {
         }
         int a = (int) Math.floor(at + 0.001f);
         // The world view of one painting: the foot of the hill stands on the lower edge.
-        float hw = 1.18f, hh = hw * tall, foot = 0.95f;
+        float hw = wide(tall), hh = hw * tall, foot = 0.95f;
         for (int place = a; place <= a + 1; place++) {
             if (place < 0 || place > last) continue;
             float off = (place - at) * GAP * hw;
@@ -591,7 +594,7 @@ public final class App {
             sound.play(Sound.TAP, 0.3f, 0.6f, 0);
             return;
         }
-        float hw = 1.18f, hh = hw * tall, wx = x * hw, wy = y * hw + hh - 0.95f;
+        float hw = wide(tall), hh = hw * tall, wx = x * hw, wy = y * hw + hh - 0.95f;
         if (place == Look.COUNT) {
             if (wy > 0.2f && wy < hill(place).height + 0.3f) start(place, 0);
             return;

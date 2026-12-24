@@ -11,3 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `high-umber/`: Android climbing game in thick oil paint. Drag hands and feet from hold to hold; weight and swing are simulated.

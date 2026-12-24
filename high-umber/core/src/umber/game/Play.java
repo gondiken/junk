@@ -390,7 +390,7 @@ final class Play implements Climber.Listener {
         hint(dt);
         for (int i = 0; i < lively.length; i++) {
             Hold h = route.holds.get(i);
-            float want = 0, pick = h == choice ? 1 : 0;
+            float want = 0, pick = h == choice || hintLimb != null && h == hintHold && hintTime > 0.35f ? 1 : 0;
             if (held != null && moving && held.state == Climber.DRAG && h != choice && Math.abs(h.y - held.y) < 2) {
                 float d = away(h.at(held.rootX()), h.y, held.rootX(), held.rootY());
                 if (d < (held.foot ? 0.95f : 0.95f) && (held.foot ? h.y < climber.cy : h.y > climber.cy - 0.2f)) want = 1;
@@ -493,7 +493,7 @@ final class Play implements Climber.Listener {
                 for (Hold h : route.holds) {
                     float up = h.y - l.y;
                     if (up < 0.15f || up > 1.1f || taken(h, l) > 0 || Math.abs(h.x - climber.cx) > 0.6f) continue;
-                    if (l.foot && h.y > climber.cy - 0.25f) continue;
+                    if (l.foot && h.y > climber.cy - 0.25f || !l.foot && h.type == Hold.CHIP) continue;
                     if (!climber.reaches(l, h) || climber.strainThen > 0.7f) continue;
                     // Hands first while they are low, then the feet follow.
                     float s = up + (l.foot ? 0.55f - 1.0f * (l.y - climber.cy + 0.75f) : 0.8f * (climber.cy + 0.75f - l.y)) - 0.5f * Math.abs(h.x - l.x);

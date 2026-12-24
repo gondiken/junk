@@ -21,7 +21,7 @@ public final class Finger {
         } };
         hand.rest(60);
         int plans = 0, moves = 0;
-        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && plans < 40) {
+        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && plans < (place == 6 ? 220 : 40)) {
             Climber c = Hand.climber(o.app); Route r = Hand.route(o.app);
             for (int k = 0; k < 400 && (c.hanging || c.leaper != null || c.hands() + c.feet() < 2 && k < 200); k++) hand.rest(1);
             Hold[] now = new Hold[4];
