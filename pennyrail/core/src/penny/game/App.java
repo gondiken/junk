@@ -214,8 +214,10 @@ public final class App {
         world = wd;
         index = i;
         letGo();
+        float turned = play == null ? 0 : play.keyTurn;
         if (play != null) play.free(stage.g);
         play = new Play(new Layout(i == PER ? endless.get(wd) : layouts.get(wd * PER + i)), toys, wd, wd * 31 + i, sound, device);
+        play.keyTurn = turned;
         play.first = wd == 0 && i == 0;
         play.engine = engine;
         play.wagon = wagon;
@@ -230,9 +232,15 @@ public final class App {
 
     /** Pushes the layout off the table and brings another. */
     private void go(int wd, int i) {
-        if (sliding != 0) return;
+        if (sliding != 0) {
+            // Remembered until the one on its way has arrived.
+            wanted = wd * 100 + i;
+            return;
+        }
         sliding = wd * 100 + i < world * 100 + index ? 1 : -1;
-        float from = pull * sliding > 0 ? (float) Math.sqrt(Math.abs(pull) / 3) : 0;
+        // The finger may have moved the board already: go on from there.
+        float from = 0;
+        if (pull * sliding > 0) for (float step = .5f; step > .0005f; step /= 2) if (ease(from + step) < Math.abs(pull)) from += step;
         pull = 0;
         nextWorld = wd;
         nextIndex = i;
@@ -321,6 +329,8 @@ public final class App {
         else if (screen == PLAY) {
             screen = TABLE;
             letGo();
+            // The next layout is on its way already.
+            if (sliding != 0) return;
             // After a win the key on the table leads on.
             if (play.mode == Play.HOME) for (int i = 0; i < PER; i++) if (!done[world * PER + i]) {
                 index = i;
@@ -342,7 +352,9 @@ public final class App {
         boxNear += ((screen == BOX ? 1 : 0) - boxNear) * Math.min(1, dt * 10);
         nudge = Math.max(0, nudge - dt * 1.6f);
         kick = Math.max(0, kick - dt * 2.2f);
-        if (dragId < 0) pull *= Math.max(0, 1 - dt * 14);
+        if (dragId < 0) drag = 0;
+        if (sliding == 0) pull += (drag - pull) * Math.min(1, dt * (dragId < 0 ? 14 : 45));
+        soft = dt * 60;
         if (shrink) {
             zoom += (1 - zoom) * Math.min(1, dt * 12);
             if (zoom < 1.01f) {
@@ -352,7 +364,7 @@ public final class App {
             keepIn();
         }
         if (sliding != 0) {
-            slide += dt / .26f;
+            slide += dt / (wanted >= 0 ? .15f : .26f);
             if (!landed && slide >= 1) {
                 if (loaded(nextWorld)) {
                     put(nextWorld, nextIndex);
@@ -364,6 +376,14 @@ public final class App {
             if (landed && slide >= 2) {
                 sliding = 0;
                 slide = 0;
+                int to = wanted;
+                wanted = -1;
+                boolean start = eager;
+                eager = false;
+                if (screen == TABLE && to >= 0 && to != world * 100 + index) {
+                    go(to / 100, to % 100);
+                    eager = start;
+                } else if (screen == TABLE && start) begin();
             }
         }
         if (keyId >= 0 && screen == PLAY) {
@@ -375,7 +395,9 @@ public final class App {
         play.frame(dt);
         if (was != Play.CRASH && play.mode == Play.CRASH) {
             kick = 1;
-            shrink = zoom > 1;
+            // Whoever has zoomed in elsewhere must see what happened.
+            float[] at = stage.screen(play.sim().crashX, .2f, play.sim().crashZ);
+            shrink = zoom > 1 && (at[0] < 60 * u || at[0] > w - 60 * u || at[1] < top + 130 * u || at[1] > h - bottom - 60 * u);
         }
         sound.bend = play.mode == Play.BACK ? .0f : play.mode == Play.CRASH ? .12f : 1;
         if (play.mode == Play.HOME && sliding == 0) won();
@@ -405,6 +427,7 @@ public final class App {
             int at = world * PER + index;
             boolean[] had = new boolean[3];
             for (int k = 0; k < 3; k++) had[k] = prize(world, k) < 0 || owned(k, prize(world, k));
+            replay = done[at];
             done[at] = true;
             clean[at] |= play.clean;
             for (int k = 0; k < 3; k++) {
@@ -425,7 +448,7 @@ public final class App {
             unwrap(-1.4f);
             store();
         }
-        if (counted && prizeKind < 0 && play.since > 2.5f && screen == PLAY) next();
+        if (counted && prizeKind < 0 && play.since > 2.5f && clock - unwrapped > .7f && screen == PLAY) next();
     }
 
     /** Whether nothing newer than the toy in use was owned before this one was won. */
@@ -436,6 +459,7 @@ public final class App {
 
     /** Shows the next prize that was won, if there is one. */
     private void unwrap(float age) {
+        if (prizeKind >= 0) unwrapped = clock;
         prizeKind = -1;
         if (prizes.isEmpty()) return;
         int[] p = prizes.remove(0);
@@ -445,6 +469,19 @@ public final class App {
     }
 
     private void next() {
+        if (replay) {
+            // Back for the gold: the next one in this set without it, or the table when none is left.
+            for (int k = 1; k < PER; k++) {
+                int i = (index + k) % PER;
+                if (!clean[world * PER + i] && open(world, i)) {
+                    go(world, i);
+                    return;
+                }
+            }
+            screen = TABLE;
+            again();
+            return;
+        }
         int i = index + 1, wd = world;
         while (i < PER && done[wd * PER + i]) i++;
         if (i >= PER) {
@@ -471,7 +508,10 @@ public final class App {
     private final float[][] fingers = new float[2][];
     private boolean pinching, shrink;
     private int trainId = -1;
-    private float emptyAt = -9, pull;
+    private float emptyAt = -9, pull, drag, soft = 1, keyAway, unwrapped = -9;
+    /** What the player asked for while a layout was still on its way: world * 100 + layout, and to play it. */
+    private int wanted = -1;
+    private boolean eager, replay;
 
     private float keyX() {
         return w / 2f;
@@ -564,13 +604,13 @@ public final class App {
             pinch(id, x, y);
             return;
         }
-        if (sliding != 0) {
-            sound.play("flip", .15f, 0, 1.5f);
-            return;
-        }
         if (in(x, y, 84 * u, top + 74 * u, 90 * u)) {
             sound.play("flip", .5f, 0, .8f);
             leave();
+            return;
+        }
+        if (sliding != 0) {
+            sound.play("flip", .15f, 0, 1.5f);
             return;
         }
         if (play.mode == Play.HOME) {
@@ -580,6 +620,7 @@ public final class App {
         }
         if (play.mode == Play.OVER) {
             if (play.since > .6f) again();
+            else sound.play("flip", .15f, 0, 1.5f);
             return;
         }
         if (in(x, y, keyX(), keyY(), 165 * u)) {
@@ -606,8 +647,10 @@ public final class App {
             }
         }
         if (hit >= 0) {
+            int was = play.sim().state[hit];
             play.tap(hit);
-            me[5] = hit;
+            // Only what has turned can be turned back.
+            if (play.sim().state[hit] != was) me[5] = hit;
             return;
         }
         float[] g = ground(x, y);
@@ -706,9 +749,8 @@ public final class App {
     }
 
     private void tableTouch(int kind, int id, float x, float y) {
-        if (kind == MOVE && id == dragId) pull = Math.max(-.5f, Math.min(.5f, (x - dragX) / w * .8f));
+        if (kind == MOVE && id == dragId) drag = Math.max(-.5f, Math.min(.5f, (x - dragX) / w * .8f));
         if (kind == DOWN) {
-            if (sliding != 0) return;
             if (in(x, y, w / 2f, keyY(), 170 * u)) {
                 begin();
                 return;
@@ -721,29 +763,40 @@ public final class App {
             }
             if (in(x, y, w / 2f + 400 * u, keyY() + 20 * u, 110 * u)) {
                 screen = BOX;
+                letGo();
                 sound.play("flip", .6f, 0, .9f);
                 return;
             }
-            for (int i = 0; i < slots().length; i++) if (in(x, y, slotX(i), slotY(i), 88 * u)) {
-                slot(i);
-                return;
-            }
+            // The rest acts when the finger leaves: it may be the start of a swipe.
+            device.tick(.15f);
+            drag = 0;
             dragId = id;
             dragX = x;
             dragY = y;
         } else if (kind == UP && id == dragId) {
             dragId = -1;
             float d = x - dragX;
-            if (Math.abs(d) > 70 * u) turnTo(world + (d < 0 ? 1 : -1));
-            else if (y > slotY(0) || y < 330 * u) nudge = Math.max(nudge, .5f);
-            else if (dragX < 130 * u) turnTo(world - 1);
-            else if (dragX > w - 130 * u) turnTo(world + 1);
+            if (Math.abs(d) > 70 * u) {
+                turnTo(coming() + (d < 0 ? 1 : -1));
+                return;
+            }
+            for (int i = 0; i < slots().length; i++) if (in(dragX, dragY, slotX(i), slotY(i), 88 * u)) {
+                slot(i);
+                return;
+            }
+            if (y > slotY(0) || y < 330 * u) nudge = Math.max(nudge, .5f);
+            else if (dragX < 130 * u) turnTo(coming() - 1);
+            else if (dragX > w - 130 * u) turnTo(coming() + 1);
             else begin();
         }
     }
 
     private void begin() {
-        if (sliding != 0) return;
+        if (sliding != 0) {
+            eager = true;
+            sound.play("ratchet", .3f, 0, 1.2f);
+            return;
+        }
         if (!open(world, index)) {
             nudge = 1;
             sound.play("locked", .5f, 0, 1);
@@ -751,6 +804,11 @@ public final class App {
         }
         screen = PLAY;
         sound.play("key", .5f, 0, 1.1f);
+    }
+
+    /** The set on the table, or on its way there. */
+    private int coming() {
+        return sliding == 0 ? world : wanted >= 0 ? wanted / 100 : nextWorld;
     }
 
     private void turnTo(int wd) {
@@ -771,7 +829,7 @@ public final class App {
             if (!open(world, k)) {
                 nudge = 1;
                 sound.play("locked", .5f, 0, 1);
-            } else if (k == index) begin();
+            } else if (sliding == 0 && k == index) begin();
             else go(world, k);
         } else {
             int kind = -1 - s, item = prize(world, kind);
@@ -825,6 +883,11 @@ public final class App {
     private static float ease(float t) {
         t = Math.max(0, Math.min(1, t));
         return t * t * (3 - 2 * t);
+    }
+
+    /** A step that covers the share k in a sixtieth of a second, for however long this frame took. */
+    private static float ease(float k, float frames) {
+        return 1 - (float) Math.pow(1 - k, frames);
     }
 
     private static float mix(float a, float b, float t) {
@@ -895,7 +958,8 @@ public final class App {
         float n = ease(near), b = ease(boxNear);
         if (n > .01f) hud(n);
         if (n < .99f && b < .99f) tableTop(1 - n, b);
-        if (b < .99f && prizeKind < 0) bigKey(b);
+        keyAway += ((prizeKind >= 0 && prizeAge > -.35f ? 1 : 0) - keyAway) * ease(.16f, soft);
+        if (b < .99f && keyAway < .99f) bigKey(Math.max(b, keyAway));
         if (b > .01f) box(b);
         if (prizeKind >= 0) prizeShow();
         stage.over();
@@ -938,13 +1002,13 @@ public final class App {
             float r = mix(48, 210, k) * (1 + over) * u;
             if (sliding != 0) r *= 1 - ease(slide * 1.4f) * .99f;
             // It makes way for a prize.
-            if (prizeKind >= 0 && prizeAge > 0) starAway = Math.min(1, starAway + .09f);
+            if (prizeKind >= 0 && prizeAge > 0) starAway = Math.min(1, starAway + .09f * soft);
             r *= 1 - ease(starAway) * .999f;
             shadow(x, y, r, .5f);
             stage.part(play.clean ? toys.goldStar : toys.greyStar, m.id().move(x, 200 * u, y).rx(.25f * (float) Math.sin(clock * 2)).ry(k * 6.283f + .06f * (float) Math.sin(clock * 3)).scale(r, r, r), null);
         } else {
             // It turns over when it loses its gold, and grows in with a new layout.
-            starSide += ((play.clean ? 1 : -1) - starSide) * .16f;
+            starSide += ((play.clean ? 1 : -1) - starSide) * ease(.16f, soft);
             float r = 48 * u * (landed && sliding != 0 ? .01f + .99f * ease(slide - 1) : 1);
             shadow(x, y, r, .6f);
             stage.part(starSide > 0 ? toys.goldStar : toys.greyStar, m.id().move(x, 0, y).scale(r * Math.max(.05f, Math.abs(starSide)), r, r), null);
@@ -964,10 +1028,10 @@ public final class App {
         float x = keyX(), y = keyY() + gone * 420 * u, r = 132 * u;
         boolean wait = screen == PLAY ? play.mode == Play.WAIT || play.mode == Play.OVER : true;
         boolean held = keyId >= 0;
-        glow += ((wait ? 1 : 0) - glow) * .12f;
+        glow += ((wait ? 1 : 0) - glow) * ease(.12f, soft);
         // Eased, so that a touch does not make the light jump.
-        calm += ((wait && !held ? 1 : 0) - calm) * .2f;
-        squeeze += ((held ? 1 : 0) - squeeze) * .45f;
+        calm += ((wait && !held ? 1 : 0) - calm) * ease(.2f, soft);
+        squeeze += ((held ? 1 : 0) - squeeze) * ease(.45f, soft);
         float pulse = calm * (float) Math.max(0, Math.sin(clock * 3.2f));
         stage.spot(toys.spot, m.id().move(x, -300 * u, y).scale(230 * u, 1, 230 * u), .03f, .02f, .015f, .5f, 3, .1f, 0);
         if (glow > .01f) stage.spot(toys.spot, m.id().move(x, -290 * u, y).scale((215 + 26 * pulse) * u, 1, (215 + 26 * pulse) * u), 1, .80f, .36f, (.35f + .3f * pulse) * glow, 1, .82f, .13f);
@@ -1095,7 +1159,7 @@ public final class App {
     private void finale(float a) {
         float x = w / 2f, y = h * .44f, k = ease(a * 1.6f), r = 400 * u * k + 1;
         stage.part(toys.burst, m.id().move(x, -420 * u, y).ry(clock * .2f).scale(r * 1.25f, r * .4f, r * 1.25f), null);
-        plate(x, y, r, true, new float[] {.95f, .80f, .42f}, 0);
+        plate(x, y, r, true, new float[] {.13f, .27f, .46f}, 0);
         stage.part(toys.goldStar, m.id().move(x, 90 * u, y).ry(.12f * (float) Math.sin(clock * 1.4f)).scale(r * .42f, r * .42f, r * .42f), null);
         for (int i = 0; i < 16; i++) {
             float q = i * .3927f - clock * .55f;

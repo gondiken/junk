@@ -160,6 +160,36 @@ final class Hands {
         frames(3);
         check("a win counts when the player leaves at once", d.saved.startsWith("done 212") || d.saved.startsWith("done 222"));
 
+        begin("2,0,2");
+        win(2, null);
+        for (int f = 0; f < 200; f++) frames(1);
+        for (int k = 0; k < 4 && d.app.prizing(); k++) {
+            d.tap(kx, H * .5f);
+            frames(3);
+        }
+        d.tap(W * .078f, H * .062f);
+        frames(90);
+        check("the arrow right after a prize leads to the table", d.app.where().contains("screen 0") && d.app.where().contains("world 1 layout 4"));
+
+        d = new Desk();
+        d.saved = Tour.save("40,3,7");
+        d.open(W, H);
+        frames(60);
+        String at = d.app.where();
+        for (int i = 0; i < 3; i++) {
+            down(1, 300, 900);
+            drag(1, 300, 900, 700, 900);
+            up(1, 700, 900);
+            frames(4);
+        }
+        d.tap(kx, ky);
+        for (int k = 0; k < 400 && d.app.where().contains("screen 0"); k++) {
+            sleep();
+            frames(1);
+        }
+        frames(20);
+        check("three quick swipes and the key: all count (" + at + " to " + d.app.where() + ")", d.app.where().contains("world 1") && d.app.where().contains("screen 1"));
+
         begin("40,3,7");
         pinch();
         float z = d.app.zoom();
