@@ -80,7 +80,7 @@ final class Shaders {
         + " n=normalize(n); vec3 nn=normalize(vN); float g=grain(vL,abs(nn.x)>.6?vec3(1.,0.,0.):vec3(0.,0.,1.));\n"
         + " float l=shine(n)+.10; if(vS>1.5&&vS<3.5) l-=.22*smoothstep(.30,.44,vL.y); l-=.16*(1.-smoothstep(0.,.5,vP.y))*uGroundShade;\n"
         + " if(vS<.5&&vL.x>.12&&vL.y>.08&&vL.y<.24&&abs(vL.z)<.24){ vec2 k=(vec2(abs(vL.z),vL.y)-vec2(.150,.150))*vec2(19.,24.); c=mix(c,c*vec3(1.02,.74,.68),smoothstep(.35,.65,exp(-dot(k,k))*1.1+g*.5-.45)*.8); }\n"
-        + " if(vS>7.5&&vS<8.5) c=mix(c,uPaper,.0); else c=ink(c,l,g);\n"
+        + " if(vS>7.5&&vS<8.5) c=mix(c,uPaper,.0); else { vec3 raw=c; c=ink(c,l,.5+(g-.5)*.42); if(vS<.5) c=mix(c,raw*vec3(.76,.50,.46),(1.-smoothstep(.38,.62,(l-.46)*2.4+.5+(g-.5)*.42))*.65); }\n"
         + " o=vec4(tooth(c),uFade); }\n";
 
     static final String GRASS_V = V + "layout(location=0) in vec3 aPos; uniform mat4 uVP; out vec3 vP; void main(){ vP=aPos; gl_Position=uVP*vec4(aPos,1.); }\n";
@@ -144,12 +144,10 @@ final class Shaders {
         + "layout(location=0) in vec2 aPos; layout(location=1) in vec4 aUv; layout(location=2) in vec4 aPar; layout(location=3) in vec4 aCol; uniform vec4 uScale; out vec4 vU,vA; out vec4 vC;\n"
         + "void main(){ vU=aUv; vA=aPar; vC=aCol; gl_Position=vec4(aPos*uScale.xy+uScale.zw,0.,1.); }\n";
     static final String UI_F = F
-        + "in vec4 vU,vA; in vec4 vC; uniform sampler2D uTex; uniform float uPx;\n"
-        + "void main(){ float a; if(vA.w>.5){ float d=texture(uTex,vU.xy).r; float w=max(fwidth(d)*.75,.004); a=smoothstep(.5-vA.x-w,.5-vA.x+w,d); }\n"
-        + " else { vec2 q=abs(vU.xy)-vU.zw+vA.x; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-vA.x; float s=max(vA.z,uPx*.5); a=clamp(.5-d/(2.*s),0.,1.); if(vA.z>uPx) a=a*a*(3.-2.*a); if(vA.y>0.) a*=clamp(.5+(d+vA.y)/(2.*s),0.,1.); }\n"
-        + " vec3 c=vC.rgb; if(vA.w<.5&&vA.y<=0.&&vA.z<=0.&&vU.w>20.){ float t=vU.y/vU.w; vec2 q=abs(vU.xy)-vU.zw+vA.x; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-vA.x; c*=1.05-.09*t; c+=(1.-smoothstep(1.2,3.4,-d))*max(0.,-t)*.16; c-=(1.-smoothstep(1.5,5.,-d))*max(0.,t)*.10; }\n"
-        + " o=vec4(c,vC.a*a); if(o.a<.003) discard; }\n";
-
-    static final String LOGO_V = V + "layout(location=0) in vec2 aPos; uniform vec4 uAt; out vec2 vU; void main(){ vU=aPos; gl_Position=vec4(uAt.xy+aPos*uAt.zw,0.,1.); }\n";
-    static final String LOGO_F = F + "in vec2 vU; uniform sampler2D uTex; void main(){ o=texture(uTex,vU); if(o.a<.003) discard; }\n";
+        + "in vec4 vU,vA; in vec4 vC; uniform sampler2D uTex,uGrain; uniform float uPx;\n"
+        + "void main(){ float a; vec3 gr=textureLod(uGrain,gl_FragCoord.xy*uPx*(1./300.),0.).rgb;\n"
+        + " if(vA.w>1.5){ vec2 q=abs(vU.xy),hw=vU.zw; float p=vA.x*3.; vec2 n=max(vec2(1.),floor(2.*hw/p+.5)),s=2.*hw/n,m=(fract((vU.xy+hw)/s)-.5)*s; float d=max(max(q.x-hw.x,q.y-hw.y),vA.x-min(length(vec2(q.x-hw.x,m.y)),length(vec2(m.x,q.y-hw.y)))); a=clamp(.5-d/uPx,0.,1.); }\n"
+        + " else if(vA.w>.5){ float d=texture(uTex,vU.xy).r; float w=max(fwidth(d)*.75,.004); a=smoothstep(.5-vA.x-w,.5-vA.x+w,d); }\n"
+        + " else { vec2 q=abs(vU.xy)-vU.zw+vA.x; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-vA.x; float s=max(vA.z,uPx*.5); if(vA.z<=0.&&vU.w>12.) d+=(gr.b-.40)*1.9; a=clamp(.5-d/(2.*s),0.,1.); if(vA.z>uPx) a=a*a*(3.-2.*a); if(vA.y>0.) a*=clamp(.5+(d+vA.y)/(2.*s),0.,1.); }\n"
+        + " o=vec4(vC.rgb*(.955+.09*gr.b),vC.a*a); if(o.a<.003) discard; }\n";
 }

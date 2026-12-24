@@ -95,18 +95,14 @@ public final class Controls {
             float x = left ? w - 190 : 190;
             ui.ring(x, 540, 70, 3, 0xFFFFFF, 0.20f); ui.circle(x, 540, 30, 0xFFFFFF, 0.16f);
         }
-        int[] col = {Ui.MINT, Ui.CORAL, Ui.SKY};
+        int[] col = {Ui.GREEN, Ui.RED, Ui.BLUE};
         for (int i = 0; i < 3; i++) {
             if (icons[i] == null) continue;
             boolean h = held(i);
             float r = h ? br[i] - 3 : br[i];
-            // A dark rim first, so the colour stays true over bright grass.
-            ui.circle(bx[i], by[i] + 3, br[i] + 5, Ui.INK, h ? 0.30f : 0.34f);
-            ui.circle(bx[i], by[i], r, U.mix(col[i], 0, 0.22f), 0.92f);
-            ui.circle(bx[i], by[i] - r * 0.05f, r * 0.93f, h ? U.mix(col[i], 0xFFFFFF, 0.35f) : col[i], 0.95f);
-            if (h) ui.ring(bx[i], by[i], r + 7, 4, 0xFFFFFF, 0.75f);
-            ui.icon(icons[i], bx[i], by[i] - r * 0.12f, r * 0.92f, Ui.INK, 0.92f);
-            ui.text(labels[i], bx[i], by[i] + r * 0.56f, r * 0.27f, Ui.INK, 0.9f, 1);
+            ui.circle(bx[i], by[i], br[i], h ? U.mix(col[i], Ui.CREAM, 0.35f) : col[i], 0.94f);
+            ui.ring(bx[i], by[i], br[i], 4, Ui.INK, 0.95f); ui.ring(bx[i], by[i], r - 9, 2, Ui.CREAM, 0.85f);
+            ui.fit(labels[i], bx[i], by[i], br[i] * 0.56f, br[i] * 1.5f, Ui.CREAM, 1, 1);
         }
     }
 }

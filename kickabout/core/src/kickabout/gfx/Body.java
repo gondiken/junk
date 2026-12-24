@@ -13,10 +13,10 @@ final class Body {
     static final int HAIRS = 8;
     static final int STRIDE = 20;
     /** Joint offsets from the parent. */
-    static final float HIP_Y = 0.795f, HIP_Z = 0.105f, THIGH = 0.36f, SHIN = 0.345f, CHEST = 0.08f, NECK = 0.475f, SHOULDER_Y = 0.36f, SHOULDER_Z = 0.232f, UARM = 0.255f;
+    static final float HIP_Y = 0.795f, HIP_Z = 0.098f, THIGH = 0.36f, SHIN = 0.345f, CHEST = 0.08f, NECK = 0.475f, SHOULDER_Y = 0.36f, SHOULDER_Z = 0.222f, UARM = 0.255f;
     /** The figure is modelled part by part at an easy size, then every part is stretched to a footballer's build: girth, length. */
-    private static final float HEAD_S = 0.70f;
-    static final float[] GIRTH = {0.94f, 0.96f, HEAD_S, 0.94f, 0.94f, 0.94f, 0.94f, 0.94f, 0.92f, 1, 0.94f, 0.92f, 1}, LENGTH = {1, 1.06f, HEAD_S, 0.255f / 0.21f, 1.16f, 0.255f / 0.21f, 1.16f, 0.36f / 0.27f, 0.345f / 0.25f, 1, 0.36f / 0.27f, 0.345f / 0.25f, 1};
+    private static final float HEAD_S = 0.665f;
+    static final float[] GIRTH = {0.88f, 0.90f, HEAD_S, 0.94f, 0.94f, 0.94f, 0.94f, 0.94f, 0.92f, 0.90f, 0.94f, 0.92f, 0.90f}, LENGTH = {1, 1.06f, HEAD_S, 0.255f / 0.21f, 1.16f, 0.255f / 0.21f, 1.16f, 0.36f / 0.27f, 0.345f / 0.25f, 1, 0.36f / 0.27f, 0.345f / 0.25f, 0.94f};
 
     private float[] v = new float[1 << 15];
     private int nv, ni;

@@ -11,7 +11,11 @@ import kickabout.Platform;
 /** Glyph metrics and the shared distance-field texture. */
 public final class Font {
     static final class Glyph { float u0, v0, u1, v1, w, h, ox, oy, adv; }
-    private final Glyph[] g = new Glyph[0x180];
+    /** Sizes from here up are set in the headline face. */
+    public static final float HEAD = 27;
+    /** Headline letters are narrow, so they are set taller for the same nominal size. */
+    static final float TALL = 1.30f;
+    private final Glyph[] g = new Glyph[0x180], head = new Glyph[0x180];
     private final Map<Character, Glyph> extra = new HashMap<Character, Glyph>();
     private final Map<String, Glyph> icons = new HashMap<String, Glyph>();
     float size, pad;
@@ -24,7 +28,7 @@ public final class Font {
             String[] a = s.trim().split(" ");
             if (a[0].equals("tex")) { tw = Integer.parseInt(a[1]); th = Integer.parseInt(a[2]); }
             else if (a[0].equals("size")) { size = Float.parseFloat(a[1]); pad = Float.parseFloat(a[3]); }
-            else if (a[0].equals("g") || a[0].equals("i")) {
+            else if (a[0].equals("g") || a[0].equals("d") || a[0].equals("i")) {
                 Glyph q = new Glyph();
                 float x = Float.parseFloat(a[2]), y = Float.parseFloat(a[3]);
                 q.w = Float.parseFloat(a[4]); q.h = Float.parseFloat(a[5]);
@@ -32,7 +36,8 @@ public final class Font {
                 if (a[0].equals("i")) { icons.put(a[1], q); continue; }
                 q.ox = Float.parseFloat(a[6]); q.oy = Float.parseFloat(a[7]); q.adv = Float.parseFloat(a[8]);
                 int c = Integer.parseInt(a[1]);
-                if (c < g.length) g[c] = q; else extra.put((char) c, q);
+                if (a[0].equals("d")) { if (c < head.length) head[c] = q; }
+                else if (c < g.length) g[c] = q; else extra.put((char) c, q);
             }
         }
         byte[] raw = new byte[tw * th];
@@ -55,9 +60,12 @@ public final class Font {
     Glyph icon(String n) { return icons.get(n); }
     public boolean has(char c) { return c < g.length ? g[c] != null : extra.containsKey(c); }
 
-    public float width(String s, float px) {
+    Glyph headline(char c) { Glyph q = c < head.length ? head[c] : null; return q != null ? q : glyph(c); }
+
+    public float width(String s, float px) { return width(s, px, px >= HEAD); }
+    public float width(String s, float px, boolean big) {
         float w = 0;
-        for (int i = 0; i < s.length(); i++) w += glyph(s.charAt(i)).adv;
-        return w * px / size;
+        for (int i = 0; i < s.length(); i++) w += (big ? headline(s.charAt(i)) : glyph(s.charAt(i))).adv;
+        return w * px * (big ? TALL : 1) / size;
     }
 }

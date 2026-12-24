@@ -10,7 +10,6 @@ import kickabout.data.Road;
 import kickabout.data.Store;
 import kickabout.gfx.Font;
 import kickabout.gfx.Gl;
-import kickabout.gfx.Logo;
 import kickabout.gfx.World;
 import kickabout.sim.Match;
 import kickabout.sim.MatchConfig;
@@ -44,7 +43,6 @@ public final class Game {
     private int ballN;
     public final World world;
     public final Ui ui;
-    private final Logo logo;
     final Menus menus;
     public final Controls ctl = new Controls();
     public Session session;
@@ -75,7 +73,7 @@ public final class Game {
         world = new World(gl, font);
         dress();
         ui = new Ui(gl, font);
-        logo = new Logo(gl, os.asset("logo.dat"));
+        ui.d.grain = world.grain();
         menus = new Menus(this);
         backdrop();
     }
@@ -305,7 +303,6 @@ public final class Game {
         if (session.fade > 0 && inMatch) ui.rect(0, 0, vw, 720, 0, Ui.INK, session.fade * session.fade * 0.85f);
         if (transition > 0) ui.rect(0, 0, vw, 720, 0, Ui.INK, transition * transition * 0.45f);
         ui.end();
-        if (screen == HOME && transition < 0.5f) logo.draw(safeL + 26, 12, 520, vw, 720);
         world.ballIcons(balls, ballAt, transition > 0.5f ? 0 : ballN, vw, 720);
         ballN = 0;
         world.itemIcons(items, kits, itemAt, transition > 0.5f ? 0 : itemN, vw, 720);
@@ -317,12 +314,12 @@ public final class Game {
         float L = safeL + 24, R = ui.w - safeR - 24;
         boolean clean = session.replaying || paused || session.introLeft > 0 || m.phase == Match.HALFTIME && m.phaseT > 0.6f || m.over() && m.phaseT > 0.9f;
         if (!clean) {
-            if (m.cfg.practice) { ui.rect(L, 18, 200, 50, 25, Ui.PANEL, 0.72f); ui.icon("cone", L + 34, 43, 32, Ui.GOLD, 1); ui.text("Practice", L + 62, 43, 25, Ui.CREAM, 1, 0); }
+            if (m.cfg.practice) { ui.rect(L, 18, 150, 54, 2, Ui.PAPER, 1); ui.frame(L, 18, 150, 54, 2, 3, Ui.INK, 1); ui.text("Practice", L + 75, 45, 32, Ui.TEXT, 1, 1); }
             else scoreboard(L, 18);
         }
         if (playing() && session.introLeft > 0) { intro(); return; }
         if (playing()) {
-            if (ui.round("pause", R - 34, 52, 32, Ui.PANEL, 0.6f, Ui.CREAM)) { paused = true; pausedTeam = false; ctl.reset(); sound(Sfx.TAP, 0.4f, 1); }
+            if (ui.round("pause", R - 34, 50, 30, Ui.PAPER, 0.95f, Ui.TEXT)) { paused = true; pausedTeam = false; ctl.reset(); sound(Sfx.TAP, 0.4f, 1); }
             if (!clean && m.phase != Match.GOAL) {
                 boolean att = m.attacking(), pen = m.isPens();
                 boolean kick = pen && m.restartSide == 0, keep = pen && !kick;
@@ -337,21 +334,21 @@ public final class Game {
                 if (set.radar && !pen) radar(m);
                 if (set.names && !pen && m.controlled != null) nameTag(m.controlled);
             }
-            if (session.skippable()) { float a = 0.55f + 0.2f * U.sin(time * 3); ui.text(session.replaying ? "Replay. Tap to skip" : "Tap to continue", ui.w / 2, 684, 23, Ui.CREAM, a, 1); }
+            if (session.skippable()) caption(session.replaying ? "Replay. Tap to skip" : "Tap to continue", 684, 0.9f);
             if (session.lesson >= 0) {
                 String s = Session.LESSONS[session.lesson];
                 float tw = Math.min(ui.font.width(s, 27) + 60, ui.w - 260);
-                ui.rect(ui.w / 2 - tw / 2, 92, tw, 60, 30, Ui.PANEL, 0.86f);
-                ui.fit(s, ui.w / 2, 122, 27, tw - 50, Ui.CREAM, 1, 1);
+                ui.rect(ui.w / 2 - tw / 2, 92, tw, 60, 2, Ui.PAPER, 1); ui.frame(ui.w / 2 - tw / 2, 92, tw, 60, 2, 3, Ui.INK, 1);
+                ui.fit(s, ui.w / 2, 122, 27, tw - 40, Ui.TEXT, 1, 1);
             }
         }
         if (session.noteT < 2.4f && !session.replaying && session.big) goalBanner(session.noteT);
         else if (session.noteT < 2.4f && !session.replaying) {
             float t = session.noteT, a = U.clamp(t * 6, 0, 1) * U.clamp((2.4f - t) * 3, 0, 1), y = 150 - 14 * (1 - U.clamp(t * 5, 0, 1));
-            float tw = Math.max(ui.font.width(session.note, 46), ui.font.width(session.noteSub, 26)) + 90, th = session.noteSub.length() > 0 ? 112 : 78;
-            ui.rect(ui.w / 2 - tw / 2, y, tw, th, 34, Ui.PANEL, 0.80f * a);
+            float tw = Math.max(ui.font.width(session.note, 46), ui.font.width(session.noteSub, 24)) + 70, th = session.noteSub.length() > 0 ? 112 : 78;
+            ui.rect(ui.w / 2 - tw / 2, y, tw, th, 2, Ui.RED, 0.96f * a); ui.frame(ui.w / 2 - tw / 2 + 6, y + 6, tw - 12, th - 12, 0, 1.6f, Ui.CARD, 0.7f * a);
             ui.text(session.note, ui.w / 2, y + 40, 46, Ui.CREAM, a, 1);
-            if (session.noteSub.length() > 0) ui.text(session.noteSub, ui.w / 2, y + 82, 26, Ui.MINT, a, 1);
+            if (session.noteSub.length() > 0) ui.text(session.noteSub, ui.w / 2, y + 84, 24, Ui.CREAM, a, 1);
         }
         if (paused) menus.pause();
         else if (m.phase == Match.HALFTIME && m.phaseT > 0.6f) menus.interval();
@@ -364,18 +361,17 @@ public final class Game {
         float k = Session.INTRO - session.introLeft, a = U.clamp(k * 3, 0, 1) * U.clamp(session.introLeft * 3, 0, 1), s = 60 * (1 - U.smooth(0, 0.5f, k)) * (1 - U.smooth(0, 0.5f, k));
         Club x = m.teams[0].club, y = m.teams[1].club;
         float bw = Math.min(980, ui.w - 120), bx = ui.w / 2 - bw / 2, by = 486 + s, half = bw / 2;
-        ui.glow(bx - 4, by + 6, bw + 8, 128, 34, 14, 0x061018, 0.35f * a);
-        ui.rect(bx, by, bw, 120, 32, Ui.PANEL, 0.90f * a);
-        ui.rect(bx + 22, by + 104, half - 90, 6, 3, x.shirt, a); ui.rect(bx + half + 68, by + 104, half - 90, 6, 3, y.shirt, a);
         ui.alpha = a;
+        ui.panel(bx, by, bw, 130);
+        ui.rect(bx + 14, by + 110, half - 70, 8, 0, x.shirt, 1); ui.rect(bx + half + 56, by + 110, half - 70, 8, 0, y.shirt, 1);
         menus.kitIcon(x, bx + 76, by + 54, 84); menus.kitIcon(y, bx + bw - 76, by + 54, 84);
-        ui.fit(x.name, bx + 136, by + 40, 38, half - 220, Ui.CREAM, 1, 0); ui.fit(y.name, bx + bw - 136, by + 40, 38, half - 220, Ui.CREAM, 1, 2);
-        ui.text("Strength " + x.rating(), bx + 136, by + 78, 22, Ui.SOFT, 1, 0); ui.text("Strength " + y.rating(), bx + bw - 136, by + 78, 22, Ui.SOFT, 1, 2);
-        ui.circle(ui.w / 2, by + 56, 42, Ui.CORAL, 1); ui.text("v", ui.w / 2, by + 52, 46, Ui.CREAM, 1, 1);
+        ui.fit(x.name, bx + 142, by + 46, 46, half - 220, Ui.TEXT, 1, 0); ui.fit(y.name, bx + bw - 142, by + 46, 46, half - 220, Ui.TEXT, 1, 2);
+        ui.text("Strength " + x.rating(), bx + 142, by + 86, 21, Ui.DIM, 1, 0); ui.text("Strength " + y.rating(), bx + bw - 142, by + 86, 21, Ui.DIM, 1, 2);
+        ui.circle(ui.w / 2, by + 65, 44, Ui.RED, 1); ui.text("v", ui.w / 2, by + 60, 46, Ui.CREAM, 1, 1);
         String where = kickabout.gfx.Stadium.NAMES[session.ground] + (purpose == FOR_ROAD ? ", match " + (roadMatch + 1) + " of " + Road.MATCHES : purpose == FOR_LEAGUE ? ", league" : purpose == FOR_CUP || purpose == FOR_NATIONS ? ", cup" : "");
-        float tw = ui.font.width(where, 25) + 56;
-        ui.rect(ui.w / 2 - tw / 2, by - 56, tw, 46, 23, Ui.PANEL, 0.78f); ui.text(where, ui.w / 2, by - 33, 25, Ui.MINT, 1, 1);
-        ui.text("Tap to start", ui.w / 2, 660, 23, Ui.CREAM, 0.6f + 0.2f * U.sin(time * 3), 1);
+        float tw = ui.font.width(where, 32) + 60;
+        ui.rect(ui.w / 2 - tw / 2, by - 50, tw, 50, 0, Ui.INK, 1); ui.text(where, ui.w / 2, by - 25, 32, Ui.CREAM, 1, 1);
+        caption("Tap to start", 662, 0.9f);
         ui.alpha = 1;
     }
 
@@ -392,11 +388,13 @@ public final class Game {
             x += w;
         }
         float k = U.smooth(0.28f, 0.6f, t), bw = ui.font.width(session.noteSub, 34) + 76;
-        ui.rect(ui.w / 2 - bw / 2 * k, 306, bw * k, 58, 29, Ui.PANEL, 0.9f * out);
-        if (k > 0.8f) ui.text(session.noteSub, ui.w / 2, 335, 34, Ui.MINT, (k - 0.8f) * 5 * out, 1);
+        ui.rect(ui.w / 2 - bw / 2 * k, 306, bw * k, 58, 0, Ui.INK, out);
+        if (k > 0.8f) ui.text(session.noteSub, ui.w / 2, 335, 34, Ui.CREAM, (k - 0.8f) * 5 * out, 1);
     }
 
     private Club m0() { return session.m.teams[0].club; }
+
+    private static int on(int c) { return U.luma(c) > 0.58f ? Ui.INK : Ui.CREAM; }
 
     private void scoreboard(float x, float y) {
         Match m = session.m;
@@ -404,20 +402,27 @@ public final class Game {
         boolean pens = m.period == 3;
         String score = pens && !m.cfg.shootoutOnly ? a.score + "-" + b.score + "  (" + m.penScore(0) + "-" + m.penScore(1) + ")" : pens ? m.penScore(0) + " - " + m.penScore(1) : a.score + " - " + b.score;
         String clock = pens ? "Pens" : m.goldenGoal ? "Golden goal" : m.minute() + "'";
-        float sw = ui.font.width(score, 30), ww = 96 + 96 + sw + 34, cw = ui.font.width(clock, 23) + 32;
-        ui.rect(x, y, ww + cw, 52, 26, Ui.PANEL, 0.78f);
-        ui.rect(x + 14, y + 14, 9, 24, 4, a.club.shirt, 1); ui.text(a.club.code, x + 32, y + 26, 25, Ui.CREAM, 1, 0);
+        // A printed ticket: each side in its own colour, the score between them, the minute on the stub.
+        float sw = Math.max(74, ui.font.width(score, 34) + 34), ww = 92 * 2 + sw, cw = ui.font.width(clock, 28) + 30, h = 54;
+        ui.rect(x - 3, y - 3, ww + cw + 6, h + 6, 2, Ui.INK, 1);
+        ui.rect(x, y, 92, h, 0, a.club.shirt, 1); ui.rect(x + 92, y, sw, h, 0, Ui.PAPER, 1); ui.rect(x + 92 + sw, y, 92, h, 0, b.club.shirt, 1);
+        ui.text(a.club.code, x + 46, y + h / 2, 33, on(a.club.shirt), 1, 1); ui.text(b.club.code, x + 138 + sw, y + h / 2, 33, on(b.club.shirt), 1, 1);
         float pop = session.note.equals("Goal") ? Math.max(0, 1 - session.noteT * 1.6f) : 0;
-        ui.text(score, x + ww / 2, y + 26, 30 * (1 + 0.45f * pop), pop > 0 ? U.mix(0xFFFFFF, Ui.GOLD, pop) : 0xFFFFFF, 1, 1);
-        ui.rect(x + ww - 23, y + 14, 9, 24, 4, b.club.shirt, 1); ui.text(b.club.code, x + ww - 32, y + 26, 25, Ui.CREAM, 1, 2);
-        ui.text(clock, x + ww + cw / 2 - 6, y + 26, 23, Ui.MINT, 1, 1);
+        ui.text(score, x + ww / 2, y + h / 2, 36 * (1 + 0.45f * pop), pop > 0 ? U.mix(Ui.TEXT, Ui.RED, pop) : Ui.TEXT, 1, 1);
+        ui.text(clock, x + ww + cw / 2, y + h / 2, 28, Ui.CREAM, 1, 1);
         if (pens) for (int s = 0; s < 2; s++) {
             int n = m.pens[s].size(), from = Math.max(0, n - 5);
             for (int i = 0; i < 5; i++) {
-                float cx = x + 24 + i * 24 + (s == 1 ? ww - 146 : 0), cy = y + 70;
+                float cx = x + 12 + i * 22 + (s == 1 ? ww - 112 : 0), cy = y + 74;
                 if (from + i < n) ui.circle(cx, cy, 8, m.pens[s].get(from + i) ? Ui.MINT : Ui.CORAL, 1); else ui.ring(cx, cy, 8, 2, 0xFFFFFF, 0.6f);
             }
         }
+    }
+
+    /** A line of small print on a strip of ink, readable over anything. */
+    private void caption(String s, float y, float a) {
+        float w = ui.font.width(s, 23) + 36;
+        ui.rect(ui.w / 2 - w / 2, y - 19, w, 38, 0, Ui.INK, 0.85f * a); ui.text(s, ui.w / 2, y, 23, Ui.CREAM, a, 1);
     }
 
     private final float[] pt = new float[2];
@@ -433,8 +438,8 @@ public final class Game {
     private void sprintBar(Player p) {
         float x = ctl.bx[2], y = ctl.by[2] + ctl.br[2] + 12, bw = 90;
         if (p.energy > 0.985f) return;
-        ui.rect(x - bw / 2, y, bw, 9, 4.5f, Ui.INK, 0.45f);
-        ui.rect(x - bw / 2, y, Math.max(9, bw * p.energy), 9, 4.5f, p.energy < 0.25f ? Ui.CORAL : Ui.SKY, 0.95f);
+        ui.rect(x - bw / 2 - 3, y - 3, bw + 6, 15, 0, Ui.INK, 0.9f);
+        ui.rect(x - bw / 2, y, Math.max(2, bw * p.energy), 9, 0, p.energy < 0.25f ? Ui.CORAL : Ui.CREAM, 1);
     }
 
     private void power(Match m) {
@@ -442,9 +447,9 @@ public final class Game {
         if (c == null || !world.project(c.x, 0, c.z, pt)) return;
         float x = pt[0] * ui.w, y = pt[1] * 720 + 30, bw = 130;
         if (m.isPens()) { x = ui.w / 2; y = 640; bw = 260; }
-        ui.rect(x - bw / 2 - 3, y - 3, bw + 6, 20, 10, Ui.INK, 0.6f);
+        ui.rect(x - bw / 2 - 3, y - 3, bw + 6, 20, 0, Ui.INK, 0.9f);
         boolean high = m.chargeShot && m.charge > 0.86f;
-        ui.rect(x - bw / 2, y, Math.max(14, bw * m.charge), 14, 7, high ? Ui.CORAL : m.chargeShot ? Ui.GOLD : Ui.MINT, 1);
+        ui.rect(x - bw / 2, y, Math.max(4, bw * m.charge), 14, 0, high ? Ui.CORAL : m.chargeShot ? Ui.GOLD : Ui.MINT, 1);
         if (m.chargeShot) ui.rect(x - bw / 2 + bw * 0.86f, y, 2, 14, 0, 0xFFFFFF, 0.8f);
     }
 
@@ -457,14 +462,14 @@ public final class Game {
                 ui.ring(x, yy, r, 4, 0xFFFFFF, 0.95f); ui.circle(x, yy, 5, Ui.CORAL, 1);
             }
         }
-        if (m.phaseT < 2.6f && !m.penStruck) ui.text(kick ? "Aim with the stick, hold SHOOT, let go" : "Hold the stick the way you want to dive", ui.w / 2, 96, 26, 0xFFFFFF, U.clamp((2.6f - m.phaseT) * 2, 0, 0.95f), 1);
+        if (m.phaseT < 2.6f && !m.penStruck) caption(kick ? "Aim with the stick, hold SHOOT, let go" : "Hold the stick the way you want to dive", 100, U.clamp((2.6f - m.phaseT) * 2, 0, 1));
     }
 
     private void radar(Match m) {
         float rw = 210, rh = rw * Pitch.HW / Pitch.HL, x = ui.w / 2 - rw / 2, y = 720 - rh - 16;
         // On squarer screens the buttons reach the middle: move the map to the top.
         if (Math.abs(ctl.bx[0] - ui.w / 2) < rw / 2 + ctl.br[0] + 8) y = 16;
-        ui.rect(x, y, rw, rh, 10, Ui.INK, 0.28f); ui.frame(x, y, rw, rh, 10, 2, 0xFFFFFF, 0.25f); ui.rect(x + rw / 2 - 1, y, 2, rh, 0, 0xFFFFFF, 0.2f);
+        ui.rect(x, y, rw, rh, 1, Ui.INK, 0.38f); ui.frame(x, y, rw, rh, 1, 2.5f, Ui.CREAM, 0.75f); ui.rect(x + rw / 2 - 1, y, 2, rh, 0, Ui.CREAM, 0.45f);
         float sx = rw / (2 * Pitch.HL), cy = y + rh / 2, cx = x + rw / 2;
         for (int s = 1; s >= 0; s--) for (Player p : m.teams[s].p) {
             if (p.off) continue;

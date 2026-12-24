@@ -168,6 +168,7 @@ public final class World {
     public void relook(Match m) { looks = Look.forMatch(m); }
     /** Height of the ball while it is being kept up, k running 0..1 between touches. */
     public static float keepUp(float k, float every) { return 0.40f + 0.30f * Pitch.GRAVITY * every * every * k * (1 - k); }
+    public int grain() { return noise; }
     public int stadiumTriangles() { return stadium.triangles(); }
 
     public void netHit(float x, float y, float z, float speed) { netHit[0] = x; netHit[1] = y; netHit[2] = z; netV = Math.min(9, speed * 0.45f); netHit[3] = 0.05f; }
@@ -335,20 +336,20 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
         gl.u1f(body.u("uFade"), 1);
         gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
         gl.u1f(body.u("uGroundShade"), 1);
-        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); if (looks[i] != null) { outline(LINE, 0.3f); drawFigure(i, true); outline(0, 0); } drawFigure(i, false); }
+        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); if (looks[i] != null) { outline(line, 0.3f); drawFigure(i, true); outline(0, 0); } drawFigure(i, false); }
         gl.use(ballP.id);
         gl.m4(ballP.u("uVP"), vp);
         if (bare) ballAt(s);
         light(ballP);
         gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
         ballStyle(ballGear);
-        gl.u1f(ballP.u("uLine"), LINE * 1.3f * U.sqrt((s.bx - cam.x) * (s.bx - cam.x) + (s.by - cam.y) * (s.by - cam.y) + (s.bz - cam.z) * (s.bz - cam.z))); mesh(ballMesh);
+        gl.u1f(ballP.u("uLine"), line * 1.3f * U.sqrt((s.bx - cam.x) * (s.bx - cam.x) + (s.by - cam.y) * (s.by - cam.y) + (s.bz - cam.z) * (s.bz - cam.z))); mesh(ballMesh);
         gl.u1f(ballP.u("uLine"), 0);
         mesh(ballMesh);
     }
 
     /** Width of the dark contour round players and the ball, as a share of their distance. */
-    private static final float LINE = 0.0010f;
+    public float line = 0.0010f;
 
     /** Switches to drawing contours: the same mesh swollen a little and pushed back, so only its rim shows. */
     private void outline(float width, float push) { gl.u1f(body.u("uLine"), width); gl.u1f(body.u("uPush"), push); }
@@ -512,9 +513,9 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
         itemScene.bx = 0; itemScene.by = 1; itemScene.bz = 20;
         itemAnim.partyFig = party ? f : -1; itemAnim.party = g.index;
         itemAnim.figure(f, itemScene, 1 / 60f, clock);
-        float s = r * 1.24f;
+        float s = r * (party ? 0.98f : 1.08f);
         for (int b = 0; b < Body.BONES * 3; b++) {
-            float at = b % 3 == 0 ? x : b % 3 == 1 ? y - r * (party && g.index == 2 ? 0.62f : 1) : 0;
+            float at = b % 3 == 0 ? x : b % 3 == 1 ? y - r * (!party ? 0.92f : g.index == 2 ? 0.55f : g.index == 5 ? 0.98f : 0.90f) : 0;
             for (int k = 0; k < 4; k++) itemBones[b * 4 + k] = itemAnim.out[b * 4 + k] * s + (k == 3 ? at : 0);
         }
         gl.v4(body.u("uBone[0]"), 39, itemBones);

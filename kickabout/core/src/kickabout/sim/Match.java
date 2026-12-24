@@ -955,6 +955,8 @@ public final class Match {
         if (!shotCounted) {
             shotCounted = true;
             teams[shotSide].onTarget++;
+            // A header or a cross that turned into a shot counts as one.
+            teams[shotSide].shots = Math.max(teams[shotSide].shots, teams[shotSide].onTarget);
             teams[k.side].saves++;
         }
     }
@@ -1042,7 +1044,7 @@ public final class Match {
         g.own = by == null;
         Player credit = by != null ? by : lastTouch;
         g.name = credit != null ? credit.info.name : "";
-        if (by != null) { by.goals++; if (!shotCounted) { t.onTarget++; shotCounted = true; } }
+        if (by != null) { by.goals++; if (!shotCounted) { t.onTarget++; t.shots = Math.max(t.shots, t.onTarget); shotCounted = true; } }
         goals.add(g);
         scorer = by;
         owner = null; receiver = null; shotLive = false;

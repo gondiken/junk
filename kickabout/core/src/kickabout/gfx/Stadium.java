@@ -64,7 +64,7 @@ public final class Stadium {
         m.kind = 200;
         for (int k = 0; k < 48; k++) {
             float a = k * U.TAU / 48, b = (k + 1) * U.TAU / 48;
-            m.quad(x + U.cos(a) * rad, y + U.sin(a) * rad, -240, x + U.cos(b) * rad, y + U.sin(b) * rad, -240, x, y, -240, x, y, -240, rgb, rgb);
+            m.quad(x + U.cos(a) * rad, y + U.sin(a) * rad, -205, x + U.cos(b) * rad, y + U.sin(b) * rad, -205, x, y, -205, x, y, -205, rgb, rgb);
         }
         m.kind = 255;
     }
@@ -87,7 +87,8 @@ public final class Stadium {
         float f = r.f();
         if (f < 0.34f) return U.mix(c0, 0xFFFFFF, r.range(0, 0.2f));
         if (f < 0.5f) return U.mix(c1, 0xFFFFFF, r.range(0, 0.2f));
-        int[] c = {0xE9E2D0, 0x3C4A63, 0xC95B4B, 0xE4B04A, 0x5C8FB8, 0x78A06A, 0x9A6FA8, 0xD9D9D9, 0x514B57};
+        // The rest wear what the poster has ink for, so the crowd reads as one mass behind the play.
+        int[] c = {paper, U.mix(ink, 0, 0.35f), ink, U.mix(paper, skyTop, 0.5f), U.mix(skyLow, 0xC2422A, 0.5f), U.mix(paper, ink, 0.4f)};
         return c[r.i(c.length)];
     }
 
@@ -447,7 +448,7 @@ public final class Stadium {
 
     private void pines() {
         skyTop = 0x6FA3B5; skyLow = 0xF9DCC4; fog = 0xF3DCCB; ink = 0x5A6E93; grassA = 0x6E9F6C; grassB = 0x5F9264; outer = 0xF4ECE0; line = 0xFFF8EC; fogFar = 230;
-        disc(40, 78, 22, 0xF08A6B);
+        disc(24, 96, 24, 0xF08A6B);
         sun[0] = 0.55f; sun[1] = 0.62f; sun[2] = 0.42f;
         fence(0x8A6242);
         for (int s = -1; s <= 1; s += 2) stand(s * 21, -Pitch.HW - 4.6f, 0, 1, 24, 5, 0.6f, 0xA98660, 0xC24A3A, false, 0);
@@ -462,7 +463,7 @@ public final class Stadium {
             pine(x, z, r.range(1.0f, 1.9f), new int[]{0x2F6B52, 0x3A7A58, 0x2A5F55}[r.i(3)], 0xF4F9FC);
         }
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 16; i++) pine(s * r.range(49, 72), r.range(-38, 34), r.range(1.0f, 1.6f), 0x33705A, 0xF4F9FC);
-        for (int i = 0; i < 9; i++) mountain(-190 + i * 48 + r.range(-8, 8), r.range(-215, -180), r.range(45, 62), r.range(52, 88), 0x7C8CA6, 0xFBFDFF);
+        for (int i = 0; i < 9; i++) mountain(-190 + i * 48 + r.range(-8, 8), r.range(-215, -180), r.range(45, 62), r.range(52, 88), 0x5B7FA3, 0xFFF3E4);
         clouds(5, 0xFFFFFF);
     }
 

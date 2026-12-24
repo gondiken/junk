@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Bakes the UI font (Nunito, SIL OFL) and the hand-drawn icons into one signed-distance-field atlas.
+"""Bakes the two lettering faces and the hand-drawn icons into one signed-distance-field atlas.
 
-Usage: bake_font.py <dir with nunito-latin-800-normal.woff and nunito-latin-ext-800-normal.woff> <assets dir>
+Usage: bake_font.py <dir of @fontsource .woff files> <assets dir> [preview.png]
+Barlow Semi Condensed 600 sets the small text, League Gothic the headlines (both SIL OFL, from npm @fontsource).
 """
 import math, sys, zlib, os, tempfile
 from fontTools.ttLib import TTFont
@@ -10,18 +11,23 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt as edt
 
 SRC, OUT = sys.argv[1], sys.argv[2]
-SIZE, UP, PAD, W, H = 44, 8, 6, 1024, 1024
+SIZE, UP, PAD, W, H = 44, 8, 6, 2048, 1024
 ICON = 72
 
 tmp = tempfile.mkdtemp()
-fonts = []
-for n in ("latin", "latin-ext"):
-    f = TTFont(os.path.join(SRC, f"nunito-{n}-800-normal.woff"))
-    cmap = set(f.getBestCmap())
-    f.flavor = None
-    p = os.path.join(tmp, n + ".ttf")
-    f.save(p)
-    fonts.append((cmap, ImageFont.truetype(p, SIZE * UP)))
+
+
+def face(name, weight):
+    fonts = []
+    for n in ("latin", "latin-ext"):
+        f = TTFont(os.path.join(SRC, f"{name}-{n}-{weight}-normal.woff"))
+        cmap = set(f.getBestCmap())
+        f.flavor = None
+        p = os.path.join(tmp, name + n + ".ttf")
+        f.save(p)
+        fonts.append((cmap, ImageFont.truetype(p, SIZE * UP)))
+    return fonts
+
 
 chars = [chr(c) for c in list(range(32, 127)) + list(range(0xA1, 0x180)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026]]
 
@@ -52,24 +58,24 @@ def put(img):
 
 
 lines = [f"size {SIZE} pad {PAD}"]
-asc = 0
-for c in chars:
-    for cmap, font in fonts:
-        if ord(c) in cmap:
-            break
-    else:
-        continue
-    adv = font.getlength(c) / UP
-    l, t, r, b = font.getbbox(c, anchor="ls")
-    if r <= l or b <= t:
-        lines.append(f"g {ord(c)} 0 0 0 0 0 0 {adv:.2f}")
-        continue
-    gx0, gy0 = math.floor(l / UP) - PAD, math.floor(t / UP) - PAD
-    gx1, gy1 = math.ceil(r / UP) + PAD, math.ceil(b / UP) + PAD
-    im = Image.new("L", ((gx1 - gx0) * UP, (gy1 - gy0) * UP), 0)
-    ImageDraw.Draw(im).text((-gx0 * UP, -gy0 * UP), c, font=font, fill=255, anchor="ls")
-    q = put(sdf(np.asarray(im), PAD))
-    lines.append("g %d %d %d %d %d %d %d %.2f" % (ord(c), *q, gx0, gy0, adv))
+for key, fonts in (("g", face("barlow-semi-condensed", 600)), ("d", face("league-gothic", 400))):
+    for c in chars:
+        for cmap, font in fonts:
+            if ord(c) in cmap:
+                break
+        else:
+            continue
+        adv = font.getlength(c) / UP
+        l, t, r, b = font.getbbox(c, anchor="ls")
+        if r <= l or b <= t:
+            lines.append(f"{key} {ord(c)} 0 0 0 0 0 0 {adv:.2f}")
+            continue
+        gx0, gy0 = math.floor(l / UP) - PAD, math.floor(t / UP) - PAD
+        gx1, gy1 = math.ceil(r / UP) + PAD, math.ceil(b / UP) + PAD
+        im = Image.new("L", ((gx1 - gx0) * UP, (gy1 - gy0) * UP), 0)
+        ImageDraw.Draw(im).text((-gx0 * UP, -gy0 * UP), c, font=font, fill=255, anchor="ls")
+        q = put(sdf(np.asarray(im), PAD))
+        lines.append("%s %d %d %d %d %d %d %d %.2f" % (key, ord(c), *q, gx0, gy0, adv))
 
 S = ICON * UP
 
@@ -258,7 +264,15 @@ def comet(d):
     d.polygon(P((56, 18), (84, 46), (10, 90)), fill=255)
 
 
-icons = [("boot", boot), ("lock", lock), ("party", party), ("road", road), ("comet", comet), ("pass", pass_), ("shoot", shoot), ("sprint", sprint), ("slide", slide), ("switch", switch), ("pause", pause), ("play", play),
+def left(d):
+    d.polygon(P((74, 18), (74, 82), (22, 50)), fill=255)
+
+
+def right(d):
+    d.polygon(P((26, 18), (26, 82), (78, 50)), fill=255)
+
+
+icons = [("left", left), ("right", right), ("boot", boot), ("lock", lock), ("party", party), ("road", road), ("comet", comet), ("pass", pass_), ("shoot", shoot), ("sprint", sprint), ("slide", slide), ("switch", switch), ("pause", pause), ("play", play),
          ("back", back), ("fwd", fwd), ("gear", gear), ("trophy", trophy), ("table", table), ("shirt", shirt), ("glove", glove),
          ("check", check), ("cross", cross), ("plus", plus), ("minus", minus), ("cone", cone), ("globe", globe), ("dice", dice),
          ("tri", tri), ("eye", eye), ("ball", lambda d: ball(d, 50, 50, 40))]

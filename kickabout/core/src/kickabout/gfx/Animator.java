@@ -157,10 +157,11 @@ final class Animator {
                 break;
             case Player.CELEBRATE: {
                 if (i == partyFig && party > 0) { party(t, clock, sp); if (party != 1) gait = party == 5 || party == 3 ? 1 : 0; break; }
+                if (i == partyFig) { float w0 = Math.abs(U.sin(clock * 3.4f)); g[ALP] = g[ARP] = 0.25f; g[ALS] = g[ARS] = 1.62f + 0.18f * w0; g[ALE] = g[ARE] = 0.10f; g[HP] = 0.28f; g[TP] = 0.08f; g[RY] = w0 * 0.05f; break; }
                 int k = (i * 7) % 3;
                 float b = Math.abs(U.sin(clock * 5.2f + i));
                 if (sp > 2.5f && k != 0) { g[ALP] = g[ARP] = 0.2f; g[ALS] = g[ARS] = 1.5f; g[ALE] = g[ARE] = 0.1f; }
-                else if (k == 0 || k == 1) { g[ALP] = g[ARP] = 2.7f; g[ALS] = g[ARS] = 0.42f + 0.15f * b; g[ALE] = g[ARE] = 0.15f; g[HP] = 0.2f; if (sp < 2.5f) { g[RY] = b * 0.20f; g[LLK] = g[LRK] = -0.2f - 0.5f * b; g[LLP] = g[LRP] = 0.1f + 0.2f * b; } }
+                else if (k == 0 || k == 1) { g[ALP] = g[ARP] = 2.9f; g[ALS] = g[ARS] = 0.72f + 0.15f * b; g[ALE] = g[ARE] = 0.15f; g[HP] = 0.2f; if (sp < 2.5f) { g[RY] = b * 0.20f; g[LLK] = g[LRK] = -0.2f - 0.5f * b; g[LLP] = g[LRP] = 0.1f + 0.2f * b; } }
                 else { g[ARP] = 2.6f + 0.3f * b; g[ARE] = 0.5f; g[ARS] = 0.25f; g[ALE] = 1.1f; g[ALP] = 0.3f; if (sp < 2.5f) g[RY] = b * 0.12f; }
                 break;
             }
