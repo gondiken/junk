@@ -1,4 +1,4 @@
-# Silk Slopes
+# Ski in Style
 
 First called Slipstitch; the folder, the app id and the code keep that name.
 

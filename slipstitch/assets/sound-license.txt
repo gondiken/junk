@@ -1,4 +1,4 @@
-SOUNDS OF SILK SLOPES
+SOUNDS OF SKI IN STYLE
 
 The skis, snow, cloth, knocks, cheers and the notes the music is played with are made from sounds of "earshot" by
 Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package

@@ -541,7 +541,7 @@ public final class App {
         float y = ui.top + 66;
         boolean light = Look.ALL[run != null ? run.mountain() : race / Journey.EACH].bright;
         ui.glow(ui.wide / 2, y - 14, 420, 170, light ? CREAM : 0x23304E, light ? 0.75f * a : 0.42f * a);
-        ui.words("Silk Slopes", ui.wide / 2, y, 52, light ? INK : CREAM, a);
+        ui.words("Ski in Style", ui.wide / 2, y, 52, light ? INK : CREAM, a);
         // Two ski tracks for an underline.
         for (int k = 0; k < 2; k++) {
             float px = 0, py = 0;
