@@ -86,12 +86,16 @@ public final class Herder {
         return world.land.folds.get(0);
     }
 
+    private float time;
     private Beast aim, tired;
     /** Gives them room for a while when pressing does not help. */
     private float retreat;
     private float bestWay, stuck, rested, nearer = 1;
 
     public void step() {
+        if (time == 0 && !world.land.duel && !world.land.gates.isEmpty())
+            for (Dog o : world.dogs) if (o != dog) o.lead(world.land, world.land.gates.get(0).x, world.land.gates.get(0).y);
+        time += World.DT;
         think -= World.DT;
         if (think > 0) return;
         think = 0.3f + 0.3f * (1 - skill) + 0.7f * ease;

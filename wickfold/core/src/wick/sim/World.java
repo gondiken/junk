@@ -6,7 +6,7 @@ import java.util.List;
 /** The valley while it is played: every animal decides for itself, sixty times a second. The same moves always give the same outcome. */
 public final class World {
     public static final float DT = 1 / 60f;
-    public static final int HOME = 1, LOST = 2, BLEAT = 3, HOP = 4, BARK = 5, BOLT = 6, SNATCH = 7, DROP = 8, HOWL = 9, STAMP = 10, SPLASH = 11, MUNCH = 12, WON = 13, FAILED = 14, HIT = 15;
+    public static final int HOME = 1, LOST = 2, BLEAT = 3, HOP = 4, BARK = 5, BOLT = 6, SNATCH = 7, DROP = 8, HOWL = 9, STAMP = 10, SPLASH = 11, MUNCH = 12, WON = 13, FAILED = 14, HIT = 15, RUMBLE = 16, THUNDER = 17, GATE = 18;
 
     public final Land land;
     public final List<Beast> flock = new ArrayList<Beast>();
@@ -16,6 +16,8 @@ public final class World {
     public int home, lost, mine, theirs;
     /** What all of them count in a contest, and those that are gone. */
     public int worth, gone;
+    /** Seconds until the next thunder, and how bright its lightning still is. */
+    public float thunder = 9, flash;
     /** 0 playing, 1 won, -1 failed. */
     public int over;
     public float time;
@@ -168,6 +170,8 @@ public final class World {
         }
         tug += dt;
         weary = land.duel ? Math.max(0, Math.min(1, (tug - 16) / 16)) : 0;
+        if (land.storm && over == 0) storm(dt);
+        gates(dt);
         for (int i = 0; i < wolves.size(); i++) wolf(wolves.get(i), dt);
         for (int i = 0; i < flock.size(); i++) {
             Beast b = flock.get(i);
@@ -197,15 +201,18 @@ public final class World {
         b.alert = near < 7;
         if (b.charge > 0) {
             b.charge -= dt;
+            boolean hit = false;
             for (int i = 0; i < dogs.size(); i++) {
                 Dog o = dogs.get(i);
                 if (o.daze > 0 || o.hop > 0 || Math.hypot(o.x - b.x, o.y - b.y) > 0.85f) continue;
                 o.stop();
-                o.daze = 1.1f;
+                o.daze = 1.5f;
                 o.hop = 1;
-                o.vx = b.boltX * 5.5f;
-                o.vy = b.boltY * 5.5f;
+                o.vx = b.boltX * 7.5f;
+                o.vy = b.boltY * 7.5f;
                 b.charge = 0;
+                b.vx = b.vy = 0;
+                hit = true;
                 tell(HIT, o.x, o.y, i);
             }
             // Whoever stands in the way jumps aside.
@@ -221,8 +228,8 @@ public final class World {
                 o.stirred = true;
                 tell(BOLT, o.x, o.y, o.id);
             }
-            if (b.charge <= 0) b.rest = 1.5f;
-            steer(b, b.boltX * b.kind.fast, b.boltY * b.kind.fast, dt);
+            if (b.charge <= 0) b.rest = hit ? 2.8f : 1.5f;
+            steer(b, b.charge > 0 ? b.boltX * b.kind.fast : 0, b.charge > 0 ? b.boltY * b.kind.fast : 0, dt);
             return;
         }
         if (b.warn > 0) {
@@ -261,6 +268,60 @@ public final class World {
             }
         }
         steer(b, d == null ? 0 : (d.x - b.x) / near * v, d == null ? 0 : (d.y - b.y) / near * v, dt);
+    }
+
+    /** First the light sinks, then it strikes: those with nobody beside them run. */
+    private void storm(float dt) {
+        flash = Math.max(0, flash - dt / 0.6f);
+        float was = thunder;
+        thunder -= dt;
+        if (thunder < 2 && was >= 2) tell(RUMBLE, land.w / 2f, 0, 0);
+        if (thunder > 0) return;
+        thunder = 11;
+        flash = 1;
+        tell(THUNDER, land.w / 2f, 0, 0);
+        int free = 0;
+        for (int i = 0; i < flock.size(); i++) if (flock.get(i).free()) free++;
+        for (int i = 0; i < flock.size(); i++) {
+            Beast b = flock.get(i);
+            if (!b.free() || b.held != null || b.kind == Kind.FURY) continue;
+            float dx = 0, dy = 0;
+            int by = 0;
+            for (int j = 0; j < flock.size(); j++) {
+                Beast o = flock.get(j);
+                float x = b.x - o.x, y = b.y - o.y, l = (float) Math.sqrt(x * x + y * y);
+                if (o == b || !o.free() || l > 6) continue;
+                if (l < 2.2f) by++;
+                dx += x;
+                dy += y;
+            }
+            if (by >= Math.min(2, free - 1)) {
+                b.fear = Math.max(b.fear, 0.12f);
+                continue;
+            }
+            float l = (float) Math.sqrt(dx * dx + dy * dy), a = 6.283f * next();
+            b.boltX = l > 0.1f ? dx / l : (float) Math.cos(a);
+            b.boltY = l > 0.1f ? dy / l : (float) Math.sin(a);
+            b.bolt = 1.0f;
+            b.fear = 0.9f;
+            b.stirred = true;
+            tell(BOLT, b.x, b.y, b.id);
+        }
+    }
+
+    private void gates(float dt) {
+        for (int i = 0; i < land.gates.size(); i++) {
+            Land.Gate g = land.gates.get(i);
+            boolean on = false;
+            for (int k = 0; k < dogs.size(); k++) on |= Math.hypot(dogs.get(k).x - g.x, dogs.get(k).y - g.y) < 1.0f;
+            // It does not close on anybody.
+            if (g.wall.open) for (int k = 0; k < flock.size(); k++) on |= flock.get(k).free() && Land.toLine(flock.get(k).x, flock.get(k).y, g.wall.ax, g.wall.ay, g.wall.bx, g.wall.by) < 0.55f;
+            g.held = on ? 0.3f : g.held - dt;
+            if (g.wall.open != g.held > 0) {
+                g.wall.open = g.held > 0;
+                tell(GATE, (g.wall.ax + g.wall.bx) / 2, g.wall.ay, g.wall.open ? 1 : 0);
+            }
+        }
     }
 
     private void decide(Beast b, float dt) {
@@ -319,18 +380,22 @@ public final class World {
             fx += dx / l * q;
             fy += dy / l * q;
         }
-        if (close != null && near < k.flight) b.stirred = true;
+        if (close != null && near < k.flight) {
+            b.stirred = true;
+            b.by |= close.mine ? 1 : 2;
+        }
         b.fear += scare > b.fear ? (scare - b.fear) * Math.min(1, dt * 7) : -Math.min(b.fear - scare, dt * 0.42f);
         b.bolt = Math.max(0, b.bolt - dt);
         b.stamp = Math.max(0, b.stamp - dt);
 
         // The others.
+        Beast bell = null;
         float sx = 0, sy = 0, cx = 0, cy = 0, al = 0, bl = 0, weight = 0, close2 = 1e9f;
         for (int i = 0; i < flock.size(); i++) {
             Beast o = flock.get(i);
             if (o == b || !o.free()) continue;
             float dx = o.x - b.x, dy = o.y - b.y, q = dx * dx + dy * dy, room = 0.49f * (k.size + o.kind.size);
-            if (q > 49) continue;
+            if (q > (o.kind == Kind.BELL ? 144 : 49)) continue;
             float l = (float) Math.sqrt(q) + 1e-4f;
             if (l < room) {
                 sx -= dx / l * (room - l) / room;
@@ -338,8 +403,9 @@ public final class World {
             }
             if (k == Kind.GOAT || o.kind == Kind.GOAT || o.kind == Kind.FURY || (k == Kind.GOOSE) != (o.kind == Kind.GOOSE)) continue;
             close2 = Math.min(close2, l);
+            if (o.kind == Kind.BELL && k != Kind.RAM) bell = o;
             // Lambs keep to a grown one, everybody follows a ram.
-            float w = (o.kind == Kind.RAM ? 4 : k == Kind.LAMB ? o.kind == Kind.LAMB ? 0.2f : 2 : sorted && (o.kind == Kind.DARK) != (k == Kind.DARK) ? 0.35f : 1) / (1 + l * l * 0.12f);
+            float w = (o.kind == Kind.BELL ? 14 : o.kind == Kind.RAM ? 4 : k == Kind.LAMB ? o.kind == Kind.LAMB ? 0.2f : 2 : sorted && (o.kind == Kind.DARK) != (k == Kind.DARK) ? 0.35f : 1) / (1 + l * l * 0.12f);
             cx += dx * w;
             cy += dy * w;
             weight += w;
@@ -370,10 +436,18 @@ public final class World {
             b.fear *= 0.97f;
         }
         boolean calm = b.fear < 0.07f;
+        float after = bell == null ? 0 : (float) Math.hypot(bell.x - b.x, bell.y - b.y);
         if (b.bolt > 0) {
             wantX = b.boltX;
             wantY = b.boltY;
             v = k.fast;
+        } else if (calm && after > 2.0f && land.at(land.gorge, b.x, b.y) > 0.6f) {
+            // Where the bell goes, everybody goes.
+            wantX = (bell.x - b.x) / after;
+            wantY = (bell.y - b.y) / after;
+            v = Math.min(2.2f, 0.5f + 0.5f * after);
+            b.eating = false;
+            b.stirred = true;
         } else if (calm) {
             // Grazing: mostly standing, a few steps now and then, never far from the others.
             b.idle -= dt;
@@ -441,6 +515,8 @@ public final class World {
             float walk = f.way[cell(b.x, b.y)], reach = land.duel ? 2.6f + 30 * weary : 3.6f + Math.min(2.4f, 0.8f * f.inside);
             if (!in && (walk > reach + 1.4f || !b.stirred && f.inside == 0)) continue;
             if (!in && land.duel && walk > nearest) continue;
+            // It does not go by itself to a shepherd whose dog never came near it.
+            if (!in && land.duel && (b.by & (f.takes == Land.MINE ? 1 : 2)) == 0) continue;
             pulled = true;
             float g = in ? 1.6f : 1.15f * (1.25f - Math.min(1, walk / (reach + 1.4f)));
             if (in || l < 0.6f) {
@@ -493,6 +569,7 @@ public final class World {
             float ux = wx / l, uy = wy / l, look = (0.45f + 0.35f * l) * (b.stuck > 1 ? 0.35f : 1);
             for (int i = 0; i < land.walls.size(); i++) {
                 Land.Wall w = land.walls.get(i);
+                if (w.open) continue;
                 if (b.kind == Kind.GOAT && w.kind != Land.PEN && b.fear > 0.3f) continue;
                 float d = Land.toLine(b.x + ux * look, b.y + uy * look, w.ax, w.ay, w.bx, w.by);
                 if (d > 0.5f && !cross(b.x, b.y, b.x + ux * look, b.y + uy * look, w.ax, w.ay, w.bx, w.by)) continue;
@@ -612,6 +689,7 @@ public final class World {
         if (b.hop > 0) b.hop = Math.max(0, b.hop - dt / 0.5f);
         for (int i = 0; i < land.walls.size(); i++) {
             Land.Wall w = land.walls.get(i);
+            if (w.open) continue;
             float ex = w.bx - w.ax, ey = w.by - w.ay, q = ex * ex + ey * ey;
             float t = q < 1e-6f ? 0 : Math.max(0, Math.min(1, ((b.x - w.ax) * ex + (b.y - w.ay) * ey) / q));
             float dx = b.x - w.ax - ex * t, dy = b.y - w.ay - ey * t, d = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, room = r + 0.12f;

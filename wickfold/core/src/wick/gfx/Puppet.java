@@ -29,9 +29,15 @@ public final class Puppet {
     public boolean stands;
     /** Walks backwards, pulling. */
     public boolean backs;
+    /** Head down in full run; and thrown over: seconds until it gets up. */
+    public boolean butts;
+    public float dazed;
+
+    private final Art.Piece star;
 
     public Puppet(Art art, String name, float size, float leg, float seed) {
         this.size = size;
+        star = art.get("flower.0");
         this.leg = leg;
         this.seed = seed * 6.283f;
         dog = art.has(name + ".front");
@@ -80,7 +86,7 @@ public final class Puppet {
         }
         // Turning over takes a moment's conviction, so that a flock does not flicker.
         turned += dt;
-        if (!backs && Math.abs(vx) > 0.3f && Math.abs(vx) > Math.abs(vy) * 0.45f && vx * faceTo < 0) wants += dt * (1 + Math.abs(vx)); else wants = 0;
+        if (!backs && dazed <= 0 && Math.abs(vx) > 0.3f && Math.abs(vx) > Math.abs(vy) * 0.45f && vx * faceTo < 0) wants += dt * (1 + Math.abs(vx)); else wants = 0;
         if (wants > (dog ? 0.10f : 0.28f) && turned > (dog ? 0.25f : 0.7f)) {
             faceTo = -faceTo;
             // It turns to where it was looking.
@@ -141,7 +147,11 @@ public final class Puppet {
         breath += dt;
         float wantTurn, wantX = 0, wantY = 0;
         boolean over = false;
-        if (eats && run < 0.5f) {
+        if (butts) {
+            wantTurn = 0.80f;
+            wantX = 0.03f;
+            wantY = 0.17f;
+        } else if (eats && run < 0.5f) {
             wantTurn = 0.95f + 0.10f * (float) Math.sin(breath * 5.5 + seed);
             wantX = 0.03f;
             wantY = dog ? 0.1f : 0.23f;
@@ -244,6 +254,8 @@ public final class Puppet {
         if (joy > 0) air += Math.abs((float) Math.sin(joy * 7 + seed)) * 0.22f * Math.min(1, joy);
         oy = py - air * k;
         float turn = pitch + (hop > 0 ? (0.5f - hop) * -0.7f * -1 : 0);
+        // Heels over head, and down on its belly.
+        if (dazed > 0) turn = hop > 0 ? -1.15f * (float) Math.sin(Math.PI * hop) : 0;
         if (stands) turn = 0;
         int was = brush.wash;
         if (wash != 0) brush.wash = wash;
@@ -255,6 +267,16 @@ public final class Puppet {
         else if (goose) bird(x, y, high, turn);
         else woolly(x, y, high, turn);
         brush.wash = was;
+        if (dazed > 0 && hop <= 0) {
+            // Stars go round its head.
+            float hx = px + kx * 0.45f, hy = oy - k * 0.72f, in = Math.min(1, dazed * 4);
+            brush.own = 0.9f;
+            for (int i = 0; i < 4; i++) {
+                float a = breath * 5 + i * 1.571f, q = k * (0.40f + 0.08f * (float) Math.sin(a)) * in;
+                brush.piece(star, q, 0, 0, q, hx + k * 0.30f * (float) Math.cos(a), hy + k * 0.09f * (float) Math.sin(a), 0xFFFFE48A);
+            }
+            brush.own = 0;
+        }
         b = null;
     }
 

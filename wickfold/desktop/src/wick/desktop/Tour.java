@@ -154,7 +154,7 @@ public final class Tour {
     }
 
     public static void main(String[] a) throws Exception {
-        Tour o = new Tour(Integer.parseInt(a[1]), Integer.parseInt(a[2]), done(Integer.getInteger("done", 0)));
+        Tour o = new Tour(Integer.parseInt(a[1]), Integer.parseInt(a[2]), System.getProperty("save") == null ? done(Integer.getInteger("done", 0)) : new String(Files.readAllBytes(Paths.get(System.getProperty("save"))), "UTF-8"));
         for (int i = 3; i < a.length; i++) {
             String[] p = a[i].split(":");
             float[] f = new float[p.length];

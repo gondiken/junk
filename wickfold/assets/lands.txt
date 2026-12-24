@@ -1,5 +1,6 @@
 # Every valley of the game. x grows right, y down, one unit is one sheep. See Land.java for the words.
 # "night" makes it dark, "fury" is the ram that charges, "gold" counts three in a contest.
+# "bell" is the one all follow, "storm" brings thunder, "gate" is a gate and the place where a dog holds it open.
 
 # ---- 1 The home meadows: walk behind them -------------------------------------------------------------------------------
 land 1 12 17
@@ -307,8 +308,9 @@ land 5 15 25
 dog 7.5 22
 need 7
 fold 7.5 3.2 s
-sheep 4 4.4 14.6 1.1
-sheep 4 10.6 16.6 1.1
+bell 1 7.5 14.6 0
+sheep 3 3.4 14 1.5
+sheep 4 11.4 16.4 1.6
 wood 0 9 2.8
 wood 15 9 2.8
 wood 0 25 2.2
@@ -334,6 +336,7 @@ pine 2 11 8.4 20 15 14.4
 path 1.4 8 28 7 19 4 12 4 4
 
 land 5 16 28
+storm
 dog 3 25.4
 need 8
 fold 12 3.2 s
@@ -344,7 +347,6 @@ bridge 5 11.4 5 16.4 2.8
 wood 16 9.6 2.6
 wood 0 7 3.4
 wood 16 28 3
-wolf 1 10.8
 wolf 15.3 17.6
 pine 13.6 17 2 18.6
 path 1.4 4 28 7 20 5 14 7 9 12 6.6 12 4
@@ -388,14 +390,15 @@ pine 11.6 29 4 9.6 12 16.4
 path 1.4 3 32 8 26.6 13 24 12.4 17 12 11 14 7 14 4
 
 land 5 16 28
-duel 0
+duel -0.18
 dog 4 24.4
 dog 12 3.6
 fold 8 24.6 n mine
 fold 8 3.4 s theirs
 sheep 4 4.6 17 1
 sheep 4 11.4 11 1
-sheep 3 8 14 0.9
+bell 1 8 14 0
+sheep 2 8 14.6 1
 wood 0 14 3
 wood 16 14 3
 wood 0 0 2.4
@@ -412,14 +415,14 @@ need 10
 fold 8 3.2 s
 sheep 10 8 16.6 1.5
 stone 0 10.4 6.4 10.4
-stone 9.6 10.4 11.4 10.4
-stone 13.4 10.4 16 10.4
+stone 9.6 10.4 16 10.4
+gate 6.4 10.4 9.6 10.4 3 13.4
 bare 2 7 14 6.6 2 14
-wolf 15.4 13
 rock 13.4 17.6 3 19
 path 1.4 8 26 8 14 8 4
 
 land 6 18 28
+storm
 dog 5 24.4
 dog 13 24.4
 need 10
@@ -437,7 +440,7 @@ land 6 18 32
 night
 dog 4 29.4
 dog 14 29.4
-need 9
+need 8
 fold 14 3.4 s
 ram 1 9 21 0
 sheep 10 9 23.6 1.6
@@ -457,21 +460,23 @@ fold 3.6 3.4 s pale
 fold 14.4 3.4 s dark
 sheep 6 7.6 19 1.8
 dark 6 10.4 19 1.8
-wood 0 14 2.6
-wood 18 14 2.6
+wood 0 10 2.2
 wood 9 5.4 2.6
 wood 0 30 2.4
 wood 18 30 2.4
-wolf 9 8.8
+wolf 1 9.4
+stone 0 12.6 7 12.6
+stone 11 12.6 18 12.6
+gate 7 12.6 11 12.6 4.2 15.6
 bare 4.6 12 13.4 12
-rock 9 13
+rock 14 22
 
 land 6 20 40
 dog 5 37
 dog 15 37
 need 9
 fold 15.6 3.4 s
-fury 1 13 21.4 0
+fury 1 11 10 0
 sheep 8 10 32.6 1.5
 lamb 4 12 34 0.9
 river 2.4 0 26 7 25 13 26.4 20 25.4
@@ -486,7 +491,7 @@ rock 12 7
 path 1.4 10 40 9 32 5 27 7 21 14 18 14 12 15.4 8 15.6 4
 
 land 6 18 32
-duel -0.25
+duel -0.55
 dog 4 28
 dog 14 4
 fold 9 28.4 n mine

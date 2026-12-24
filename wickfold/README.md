@@ -4,7 +4,7 @@ A sheepdog game for one Android phone, played as a lamplit shadow theatre. Draw 
 the dog, keeps together, and has a mind of its own. Bring them through the land and into the fold.
 
 - 36 valleys in 6 regions, with something new in almost every one: cliffs, stubborn rams, bridges, lambs, wolves, two folds, two dogs, a
-  ram that charges the dog, valleys in the dark, geese and goats, and then all of these together. Every sixth valley is a contest
+  ram that charges the dog, valleys in the dark, geese and goats, a bell sheep that all follow, thunder, and gates that one dog must hold. Every sixth valley is a contest
   against another shepherd's dog for the same flock; in some a golden sheep counts three.
 - Animals decide for themselves 60 times a second. A dog that creeps moves them; a dog that rushes scatters them. By a gorge that costs
   sheep, and strays are what the wolves wait for.

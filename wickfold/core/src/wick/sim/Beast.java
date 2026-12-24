@@ -38,6 +38,8 @@ public final class Beast {
     public float stamp;
     /** The angry ram: seconds of its charge left, until it charges, and until it has breath again. */
     public float charge, warn, rest;
+    /** In a contest: whose dog has moved it, 1 yours, 2 the other's, 3 both. */
+    public int by;
     float ax, ay;
     /** Goes along with the one a herder is after. */
     boolean with;

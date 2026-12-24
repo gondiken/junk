@@ -209,7 +209,7 @@ public final class App {
             if (ended == 0) finish();
             ended += dt;
         }
-        float want = v.over < 0 ? 0.62f : 1;
+        float want = v.over < 0 ? play.land.night ? 0.9f : 0.62f : play.land.storm && v.over == 0 && v.thunder < 2 ? 0.66f : 1;
         dim += (want - dim) * Math.min(1, dt * 2.5f);
         View q = play.view;
         // In the dark there is only the dog's own light, until it is won: then it is morning.
@@ -221,7 +221,7 @@ public final class App {
             float m = nightNow * nightNow * (3 - 2 * nightNow);
             lamp(w * 0.5f + (litX - w * 0.5f) * m, h * 0.46f + (litY - h * 0.46f) * m, dim);
             brush.reach(Math.max(w, h) * 0.62f * (1 - m) + 3.6f * q.s * m, m);
-        } else lamp(w * 0.5f, h * 0.46f, dim * (1 + 0.10f * play.warm));
+        } else lamp(w * 0.5f, h * 0.46f, dim * (1 + 0.10f * play.warm) + 0.75f * v.flash * v.flash);
         ground.take(play.land);
         ground.band(q, 0, h, play.land.region - 1, play.land.region - 1, time, 1);
         brush.wash = 0;
@@ -255,6 +255,7 @@ public final class App {
                 if (p[0] != Gear.DOG) save.worn[p[0]] = p[1];
             }
             missed = 0;
+            save.seen(play.which);
             for (int i = 0; i < WORDS.length; i++) if (i != STEER && has(i, play.which)) save.learn(i);
             store();
             sound.win(is == 2);
@@ -383,12 +384,17 @@ public final class App {
                 brush.put(art.get(d + ".ear"), dx - 0.10f * q * f, y - 0.05f * q, -0.18f * f, q, f, -1);
                 brush.wash = 0;
             }
+            // The golden one's three lamps are golden.
+            int gold = 0;
+            for (Beast b : v.flock) if (b.kind.worth > 1 && b.home >= 0) gold = play.land.folds.get(b.home).takes == Land.MINE ? 1 : -1;
             for (int i = 0; i < n; i++) {
+                boolean golden = gold > 0 && i < 3 || gold < 0 && i >= n - 3;
                 boolean mine = i < v.mine, their = i >= n - v.theirs, mid = n % 2 == 1 && i == n / 2;
                 float s = (mid ? 50 : 36) * pt * (mine || their ? 1 : 0.92f);
                 if (!mine && !their) brush.piece(art.get("blob"), s * 1.1f, 0, 0, s * 1.2f, x + i * gap, y, 0x60FFE9BC);
                 brush.own = mine || their ? 0.8f : 0.15f;
-                brush.wash = mine ? 0x70FF5A30 : their ? 0x903C6CFF : 0;
+                if (golden) brush.piece(art.get("blob"), s * 1.2f, 0, 0, s * 1.2f, x + i * gap, y, mine ? 0xE0FF5020 : 0xE04070FF);
+                brush.wash = golden ? 0xB0FFD020 : mine ? 0x70FF5A30 : their ? 0x903C6CFF : 0;
                 brush.put(art.get(mine || their ? "lamp.1" : "lamp.0"), x + i * gap, y - 0.27f * s - (mid ? 2 * pt : 0), 0.05f * (float) Math.sin(time * 2 + i), s, 1, -1);
                 brush.own = 0;
                 brush.wash = 0;
@@ -495,9 +501,10 @@ public final class App {
 
     /** What can be new in a valley, and the few words for it. A save keeps them by their place: only add at the end. */
     private static final String[] WORDS = {"GET BEHIND THEM", "TAP GOES ROUND", "GATHER THEM", "MOST SHEEP WINS", "MIND THE EDGE", "MATCH THE FLAGS",
-        "CHASE THE WOLF", "TWO DOGS NOW", "LET HIM CHASE YOU", "STAY CLOSE", "GOLD COUNTS THREE"};
-    private static final String[] THEN = {"WALK THEM HOME", "SWIPE GOES STRAIGHT", null, null, null, null, null, null, "THEN STEP ASIDE", null, null};
-    private static final int BEHIND = 0, STEER = 1, GATHER = 2, RIVAL = 3, EDGE = 4, FLAGS = 5, WOLF = 6, PAIR = 7, FURY = 8, NIGHT = 9, GOLD = 10;
+        "CHASE THE WOLF", "TWO DOGS NOW", "LET HIM CHASE YOU", "STAY CLOSE", "GOLD COUNTS THREE",
+        "ALL FOLLOW THE BELL", "THUNDER COMES", "ONE HOLDS THE GATE"};
+    private static final String[] THEN = {"WALK THEM HOME", "SWIPE GOES STRAIGHT", null, null, null, null, null, null, "THEN STEP ASIDE", null, null, null, "KEEP THEM TOGETHER", null};
+    private static final int BEHIND = 0, STEER = 1, GATHER = 2, RIVAL = 3, EDGE = 4, FLAGS = 5, WOLF = 6, PAIR = 7, FURY = 8, NIGHT = 9, GOLD = 10, BELL = 11, STORM = 12, GATE = 13;
 
     private boolean has(int what, int which) {
         Land l = lands[which];
@@ -511,8 +518,10 @@ public final class App {
             case WOLF: return !l.wolves.isEmpty();
             case PAIR: return !l.duel && l.dogs.size() > 1;
             case NIGHT: return l.night;
+            case STORM: return l.storm;
+            case GATE: return !l.gates.isEmpty();
             default:
-                for (Land.Start s : l.starts) if (s.kind == (what == FURY ? Kind.FURY : Kind.GOLD)) return true;
+                for (Land.Start s : l.starts) if (s.kind == (what == FURY ? Kind.FURY : what == BELL ? Kind.BELL : Kind.GOLD)) return true;
                 return false;
         }
     }
@@ -530,14 +539,15 @@ public final class App {
             hinting = hintIn = 0;
             stirred = false;
             hintCount = hintAt = 0;
-            for (int i = 0; i < WORDS.length; i++) if (!save.knows(i) && has(i, play.which))
+            // What the valley itself brings goes first, how to steer after it.
+            for (int n = 0; n < 2; n++) for (int i = WORDS.length - 1; i >= 0; i--) if (i == STEER == (n == 1) && !save.knows(i) && has(i, play.which))
                 for (int k = 0; k < (THEN[i] == null ? 1 : 2); k++) hints[hintCount++] = i * 2 + k;
         }
         if (hintAt >= hintCount) return;
         int now = hints[hintAt];
         if (play.which == 0 && !stirred) for (Beast b : play.world.flock) stirred |= b.fear > 0.35f;
         // Each stays until it can have been read and the dog has been led for a while; the very first until the flock has felt the dog.
-        if (shut < 0.3f) hinting += play.touched ? dt : dt * 0.25f;
+        if (shut < 0.3f) hinting += play.touched ? dt : dt * 0.6f;
         if (now == 0 && !stirred) hinting = Math.min(hinting, 3);
         boolean on = play.world.over == 0 && hinting < 3.4f;
         hintIn = Math.max(0, Math.min(1, hintIn + (on ? dt / 0.45f : -dt / 0.3f)));
@@ -740,10 +750,17 @@ public final class App {
                 brush.put(art.get(d + ".ear"), x + 34 * pt, y - 14 * pt - 0.105f * q, 0.18f, q, -1, -1);
                 brush.wash = 0;
             }
+            if (save.fresh(i)) {
+                // New since it was won: it calls.
+                float q = z * (2.5f + 0.35f * (float) Math.sin(time * 4 + i));
+                brush.own = 0.9f;
+                brush.piece(art.get("blob"), q, 0, 0, q, x, y - up * 0.55f, 0xC060F0C8);
+                brush.own = 0;
+            }
             brush.own = done ? 0.75f : here ? 0.35f : 0;
             if (done || here) brush.piece(art.get("blob"), z * 1.7f, 0, 0, z * 1.7f, x, y - up * 0.55f, (done ? 0x90 : 0x60) << 24 | 0xFFE8A8);
             brush.wash = open ? 0 : 0x90301820;
-            brush.put(art.get(save.done[i] == 2 ? "lamp.2" : done ? "lamp.1" : "lamp.0"), x, y - up - 6 * pt, 0.06f * (float) Math.sin(time * 1.9 + i * 1.3) + (here ? 0.10f * (float) Math.sin(time * 3.1) : 0), z, 1, -1);
+            brush.put(art.get(save.done[i] == 2 ? "lamp.2" : done ? "lamp.1" : "lamp.0"), x, y - up - 6 * pt, (save.fresh(i) ? 0.26f : 0.06f) * (float) Math.sin(time * (save.fresh(i) ? 3.4 : 1.9) + i * 1.3) + (here ? 0.10f * (float) Math.sin(time * 3.1) : 0), z, 1, -1);
             brush.own = 0;
             brush.wash = 0;
             // What it gives hangs on the other side of the road.

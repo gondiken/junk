@@ -18,7 +18,7 @@ public final class Season {
         java.util.Random r = new java.util.Random(seed);
         while (w.over == 0 && w.time < most) {
             if (me != null) me.step();
-            else if (w.time % 1.0f < World.DT) {
+            else if (!who.equals("idle") && w.time % 1.0f < World.DT) {
                 Dog d = w.dogs.get(0);
                 if (who.equals("tap")) w.send(d, r.nextFloat() * land.w, r.nextFloat() * land.h);
                 else {

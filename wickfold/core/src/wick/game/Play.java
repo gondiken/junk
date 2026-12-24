@@ -27,6 +27,9 @@ public final class Play {
     private float fX, fY, gX, gY, fingerFor, pressX, pressY;
     /** Down, and not known yet whether it is a tap: the dog goes round the flock meanwhile. */
     private boolean maybeTap;
+    /** The dog runs straight to the finger, not along what it drew. And where that was last. */
+    private boolean follows;
+    private float toX, toY, drawnX, drawnY;
     /** How often the dog was led by hand and sent by a tap, for the words that explain it. */
     public int led, taps;
     private boolean pinching;
@@ -62,6 +65,7 @@ public final class Play {
             if (b.kind == Kind.GOOSE) p.wearNeck = null;
             p.wash = b.kind.wash;
             if (b.kind == Kind.FURY) p.wearHead = p.wearNeck = null;
+            if (b.kind == Kind.BELL) p.wearNeck = art.get("wear.1");
             scene.flock[i] = p;
         }
         scene.dogs = new Puppet[world.dogs.size()];
@@ -116,7 +120,7 @@ public final class Play {
             fY = y;
             pressX = x;
             pressY = y;
-            maybeTap = false;
+            maybeTap = follows = false;
             fingerFor = 0;
             pinching = false;
             touched = true;
@@ -138,7 +142,11 @@ public final class Play {
             }
             device.tick(0.15f);
             sound.play(Sound.TAP, 0.5f, 1, pan(wx));
-            if (Math.hypot(dog.endX() - wx, dog.endY() - wy) < 0.8f && dog.points() > 0) return;
+            if (Math.hypot(dog.endX() - wx, dog.endY() - wy) < 0.8f && dog.points() > 0) {
+                maybeTap = dog.sent;
+                return;
+            }
+            if (dog.daze > 0) return;
             if (Math.hypot(dog.x - wx, dog.y - wy) < 0.7f) dog.stop();
             else {
                 world.send(dog, wx, wy);
@@ -198,19 +206,34 @@ public final class Play {
 
     /** Drawn or held, not tapped: the dog leaves its own way round and runs straight to the finger. */
     private void straight() {
-        if (!maybeTap || pinching || world.over != 0) return;
+        if (!maybeTap || pinching || world.over != 0 || dog.daze > 0) return;
         maybeTap = false;
         led++;
+        float wx = view.toWorldX(pressX), wy = view.toWorldY(pressY);
         dog.stop();
         dog.sent = false;
-        dog.lead(land, view.toWorldX(pressX), view.toWorldY(pressY));
+        // A line that begins at the dog is run as it is drawn. From anywhere else the dog simply runs to the finger, wherever that goes.
+        follows = Math.hypot(wx - dog.x, wy - dog.y) > 2.2f;
+        if (!follows) dog.lead(land, wx, wy);
+        toX = toY = -99;
     }
 
     /** Draws the line on to where the finger is now, over the land. */
     private void lead() {
-        if (finger < 0 || pinching || world.over != 0) return;
+        if (finger < 0 || pinching || world.over != 0 || dog.daze > 0) return;
         float wx = view.toWorldX(fX), wy = view.toWorldY(fY);
-        if (Math.hypot(wx - dog.endX(), wy - dog.endY()) < 0.16f) return;
+        if (follows) {
+            if (Math.hypot(wx - toX, wy - toY) < 0.16f) return;
+            toX = wx;
+            toY = wy;
+            dog.stop();
+        } else {
+            if (Math.hypot(wx - dog.endX(), wy - dog.endY()) < 0.16f) return;
+            // The land moved, not the finger: the end of the line goes along, and makes no hook.
+            if (Math.hypot(fX - drawnX, fY - drawnY) < 1.5f) dog.drop();
+            drawnX = fX;
+            drawnY = fY;
+        }
         dog.lead(land, wx, wy);
         dog.sent = false;
     }
@@ -241,6 +264,8 @@ public final class Play {
         news();
         puppets(dt);
         look(dt);
+        scene.dark = land.night && world.over <= 0;
+        scene.lit = world.dogs.indexOf(dog);
         scene.step(dt);
         warm = Math.max(0, warm - dt * 1.2f);
         for (int i = 0; i < mark.length; i++) if (world.flock.get(i).home >= 0 || world.flock.get(i).lost) mark[i] += dt;
@@ -267,6 +292,7 @@ public final class Play {
             if (b.held != null) p.joy = 0;
             boolean faces = (b.kind == Kind.RAM || b.kind == Kind.FURY && b.warn > 0) && b.stamp > 0 && b.speed() < 0.9f;
             // Head down: here it comes.
+            p.butts = b.charge > 0;
             if (b.kind == Kind.FURY) p.eats = b.warn > 0 || b.charge > 0;
             if (faces) p.turnTo(d.x > b.x ? 1 : -1);
             p.step(b.x, b.y, faces ? 0 : b.vx, b.vy, dt);
@@ -277,14 +303,15 @@ public final class Play {
             Puppet p = scene.dogs[i];
             float v = d.speed(), near = world.nearest(d.x, d.y);
             boolean cheer = world.over != 0 && (world.over > 0) == d.mine;
-            p.low01 = cheer ? 0 : v < 0.15f && d.idle > 0.9f ? 2 : v < 3.2f && near < 4.5f ? 1 : 0;
+            p.dazed = d.daze;
+            p.low01 = d.daze > 0 ? 2 : cheer ? 0 : v < 0.15f && d.idle > 0.9f ? 2 : v < 3.2f && near < 4.5f ? 1 : 0;
             p.pant = v > 4 || d.idle > 0.4f ? 1 : 0.15f;
             p.wag += ((cheer ? 1 : v < 0.2f && near > 5 ? 0.3f : 0) - p.wag) * Math.min(1, dt * 5);
             if (cheer) p.joy = 0.4f;
             p.hop = d.hop;
             p.swim += ((d.swims ? 1 : 0) - p.swim) * Math.min(1, dt * 9);
             if (d.bark > 0.9f) p.bleat = Math.max(p.bleat, 0.5f);
-            Beast b = v < 0.3f ? nearBeast(d.x, d.y) : null;
+            Beast b = v < 0.3f && d.daze <= 0 ? nearBeast(d.x, d.y) : null;
             p.watches = b != null;
             if (b != null) {
                 p.watchX = b.x;
@@ -366,8 +393,24 @@ public final class Play {
                     scene.flock[who].stamp = 0.8f;
                     sound.play(Sound.STAMP, 0.7f * loud, 0.8f, pan);
                     break;
+                case World.RUMBLE:
+                    for (int k = 0; k < 3; k++) sound.play(Sound.STAMP, 0.45f + 0.2f * k, 0.34f - 0.03f * k, 0.5f * (k - 1));
+                    break;
+                case World.THUNDER:
+                    sound.play(Sound.FALL, 1, 0.34f, -0.3f);
+                    sound.play(Sound.STAMP, 1, 0.27f, 0.3f);
+                    device.tick(0.8f);
+                    break;
+                case World.GATE:
+                    sound.play(Sound.WOOD, 0.8f, who == 1 ? 1.05f : 0.72f, pan);
+                    if (who == 1) device.tick(0.35f);
+                    break;
                 case World.HIT:
                     scene.dogs[who].bleat = 1;
+                    scene.dogs[who].turnTo(world.dogs.get(who).vx > 0 ? -1 : 1);
+                    scene.dustX = x;
+                    scene.dustY = y;
+                    scene.dust = 0;
                     sound.play(Sound.FALL, 0.8f, 1.5f, pan);
                     sound.play(Sound.BARK, 1, 1.35f, pan);
                     if (world.dogs.get(who).mine) device.tick(1);

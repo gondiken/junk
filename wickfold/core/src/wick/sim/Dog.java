@@ -12,7 +12,7 @@ public final class Dog {
     /** Seconds without anything to do. */
     public float idle = 9;
     public float bark;
-    /** Knocked over: seconds until it is up again. Orders are kept. */
+    /** Knocked over: seconds until it is up again. It forgets where it was going. */
     public float daze;
     /** The line still to run: a ring of points. */
     private final float[] px = new float[MOST], py = new float[MOST];
@@ -46,6 +46,13 @@ public final class Dog {
         px[to] = ax;
         py[to] = ay;
         to = to + 1 & MOST - 1;
+    }
+
+    /** Takes the last point off the line. */
+    public void drop() {
+        if (points() == 0) return;
+        to = to - 1 & MOST - 1;
+        left = Math.max(0, left - (float) Math.hypot(px[to] - endX(), py[to] - endY()));
     }
 
     /** Lengthens the line to a place, around what cannot be crossed. */
@@ -85,7 +92,7 @@ public final class Dog {
         Land land = world.land;
         if (daze > 0) {
             daze -= dt;
-            hop = Math.max(0, hop - dt / 0.5f);
+            hop = Math.max(0, hop - dt / 0.55f);
             float nx = x + vx * dt, ny = y + vy * dt, e = Math.max(0, 1 - dt * 3.2f);
             if (land.shutToDog(nx, ny)) vx = vy = 0;
             else {
@@ -145,7 +152,7 @@ public final class Dog {
             float s = speed(), ax = x + vx / s * 0.55f, ay = y + vy / s * 0.55f;
             for (int i = 0; i < land.walls.size(); i++) {
                 Land.Wall w = land.walls.get(i);
-                if (World.cross(x, y, ax, ay, w.ax, w.ay, w.bx, w.by)) {
+                if (!w.open && World.cross(x, y, ax, ay, w.ax, w.ay, w.bx, w.by)) {
                     hop = 1;
                     world.tell(World.HOP, x, y, 0);
                     break;

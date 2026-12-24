@@ -8,6 +8,13 @@ public final class Save {
     public final int[] worn = new int[Gear.KINDS];
     public boolean sound = true, music = true, shake = true;
 
+    /** Won in version 1.0, and new since: a bit for each valley. */
+    private long fresh;
+    private static final int[] CHANGED = {8, 9, 10, 11, 12, 15, 18, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35};
+
+    public boolean fresh(int land) { return (fresh >> land & 1) != 0; }
+    public void seen(int land) { fresh &= ~(1L << land); }
+
     /** The words that need not be shown any more, a bit for each. */
     private int known;
 
@@ -32,7 +39,7 @@ public final class Save {
         for (int v : done) b.append(v).append(' ');
         b.append('\n');
         for (int v : worn) b.append(v).append(' ');
-        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(shake ? 1 : 0).append(' ').append(known).append('\n');
+        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(shake ? 1 : 0).append(' ').append(known).append(' ').append(fresh).append('\n');
         return b.toString();
     }
 
@@ -51,10 +58,12 @@ public final class Save {
             music = o[1].equals("1");
             shake = o[2].equals("1");
             if (o.length > 3) known = Integer.parseInt(o[3]);
-            else {
+            if (o.length > 4) fresh = Long.parseLong(o[4]);
+            if (o.length == 3) {
                 // From version 1.0: what those valleys had to teach then. How to steer has changed since.
                 int[] had = {0, -1, 2, 5, 13, 18, 24, 30};
                 for (int i = 0; i < had.length; i++) if (had[i] >= 0 && done[had[i]] > 0) learn(i);
+                for (int i : CHANGED) if (done[i] > 0) fresh |= 1L << i;
             }
         } catch (RuntimeException e) {
             // A damaged save keeps what could be read.

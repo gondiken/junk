@@ -9,13 +9,21 @@ public final class Land {
     public static final float CELL = 0.25f;
     /** How far the stored distances reach. */
     public static final float FAR = 2;
-    public static final int STONE = 0, HEDGE = 1, FENCE = 2, PEN = 3;
+    public static final int STONE = 0, HEDGE = 1, FENCE = 2, PEN = 3, GATE = 4;
     /** Whom a fold lets in. */
     public static final int ANY = 0, PALE = 1, DARK = 2, MINE = 3, THEIRS = 4;
 
     public static final class Wall {
         public float ax, ay, bx, by;
         public int kind;
+        /** Only a gate opens. */
+        public boolean open;
+    }
+
+    /** A gate stays open for as long as a dog lies on its place. */
+    public static final class Gate {
+        public Wall wall;
+        public float x, y, held;
     }
 
     public static final class Fold {
@@ -50,7 +58,8 @@ public final class Land {
 
     public String name = "";
     public int region, need, w, h, pull;
-    public boolean duel, night;
+    public boolean duel, night, storm;
+    public final List<Gate> gates = new ArrayList<Gate>();
     public float rivalSkill = 1;
     public final List<Wall> walls = new ArrayList<Wall>();
     public final List<Fold> folds = new ArrayList<Fold>();
@@ -99,6 +108,17 @@ public final class Land {
         String k = p[0];
         if (k.equals("need")) need = Integer.parseInt(p[1]);
         else if (k.equals("night")) night = true;
+        else if (k.equals("storm")) storm = true;
+        else if (k.equals("gate")) {
+            float[] f = nums(p, 1);
+            wall(GATE, f[0], f[1], f[2], f[3]);
+            Gate g = new Gate();
+            g.wall = walls.get(walls.size() - 1);
+            g.wall.open = true;
+            g.x = f[4];
+            g.y = f[5];
+            gates.add(g);
+        }
         else if (k.equals("duel")) {
             duel = true;
             rivalSkill = Float.parseFloat(p[1]);
@@ -277,7 +297,7 @@ public final class Land {
         if (at(water, x, y) < room || at(gorge, x, y) < room || at(wood, x, y) < room) return true;
         for (int i = 0; i < walls.size(); i++) {
             Wall a = walls.get(i);
-            if (toLine(x, y, a.ax, a.ay, a.bx, a.by) < room + 0.12f) return true;
+            if (!a.open && toLine(x, y, a.ax, a.ay, a.bx, a.by) < room + 0.12f) return true;
         }
         for (int i = 0; i < things.size(); i++) {
             Thing t = things.get(i);

@@ -4,6 +4,8 @@ set -eu
 cd "$(dirname "$0")"
 # Robots in every valley: a middling shepherd and a clumsy one should win most; chasing should win only the first few.
 JOPT="-Dwho=mid_clumsy_chase_tap" ./run.sh Season
+# Who does nothing must win nothing.
+JOPT="-Dwho=idle -Druns=8" ./run.sh Season
 # Every press moves the dog, no rival stands about, no valley wins itself.
 ./run.sh Answers
 run() { java -Dwick.shim="$PWD/build/libglshim.so" -cp build/desk wick.desktop."$@"; }
