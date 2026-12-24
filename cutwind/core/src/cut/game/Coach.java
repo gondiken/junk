@@ -14,7 +14,7 @@ final class Coach {
 
     private final int[] left;
     private int now = -1;
-    private float shown, rest = 0.4f, way, danger, glass, apart, idle;
+    private float shown, rest = 0.4f, way, danger, glass, apart, idle, bite;
     private boolean followed;
     /** How far the word has come in, 0 to 1. */
     float in;
@@ -37,22 +37,27 @@ final class Coach {
     private boolean known(int what) { return left[what] == 0; }
 
     /** Has the moment come for this word? */
-    private boolean time(int what, int cuts) {
+    private boolean time(int what) {
         switch (what) {
             case FLY: return true;
             case CROSS: return known(FLY) && apart > 0.5f;
-            case PULL: return known(FLY) && idle == 0;
-            case BARE: return known(PULL);
-            case GUARD: return known(PULL) && left[BARE] < TIMES && danger > 0.5f;
+            case PULL: return left[BARE] < TIMES && idle == 0;
+            case BARE: return known(FLY) && (bite > 0.2f || glass > 0.5f);
+            case GUARD: return left[BARE] < TIMES && danger > 0.25f;
             default: return false;
         }
     }
 
-    /** Watches player 0 against kite o. parted: strands their line has lost; cuts: kites cut so far by either side. */
-    void step(Duel d, Kite me, Kite o, boolean finger, float parted, int cuts, float dt) {
+    /** Watches player 0 against kite o. */
+    void step(Duel d, Kite me, Kite o, boolean finger, float dt) {
         boolean on = o != null && !me.cut;
         in += ((now >= 0 ? 1 : 0) - in) * Math.min(1, dt * 11);
-        if (!on) { if (now >= 0) hide(); return; }
+        if (!on) {
+            if (now >= 0) hide();
+            idle = 1;
+            apart = danger = glass = bite = 0;
+            return;
+        }
         way = finger ? way + me.speed() * dt : way;
         boolean cross = false, bare = false;
         float theirs = 0, mine = 0;
@@ -65,15 +70,16 @@ final class Coach {
             able |= Duel.colour(me, d.fromA[j]) > 0.5f;
         }
         apart = cross ? 0 : apart + dt;
-        idle = able ? 0 : idle + dt;
+        idle = bare ? 0 : idle + dt;
         // Their colour is on your pale.
         danger = mine > 0.15f ? danger + dt : Math.max(0, danger - dt * 2);
-        // Sawing at the glass itself gets nowhere.
-        if (cross) glass = bare ? 0 : glass + dt;
+        bite = bare ? theirs : 0;
+        // Colour on colour gets nowhere.
+        glass = able && !bare ? glass + dt : 0;
         if (now < 0) {
             rest -= dt;
             if (rest > 0) return;
-            for (int i : new int[]{GUARD, FLY, CROSS, PULL, BARE}) if (left[i] > 0 && time(i, cuts)) {
+            for (int i : new int[]{GUARD, FLY, CROSS, BARE, PULL}) if (left[i] > 0 && time(i)) {
                 now = i;
                 word = "say." + WORD[i];
                 shown = way = glass = 0;
@@ -87,17 +93,17 @@ final class Coach {
         switch (now) {
             case FLY: followed |= way > 5; break;
             case CROSS: followed |= cross; break;
-            case PULL: followed |= parted > 0.6f; break;
+            case PULL: followed |= theirs > 0.8f; break;
             case BARE: followed |= bare && theirs > 0.5f; break;
             default: followed |= danger == 0;
         }
         if (followed && shown > SHORT) {
             // These two come back once more: following them once is not yet knowing them.
             left[now] = now < BARE ? 0 : Math.min(left[now], 1);
-            // Who pulls has crossed.
-            if (now == PULL) left[CROSS] = 0;
+            // Who cuts has crossed.
+            if (now == PULL || now == BARE) left[CROSS] = 0;
             hide();
-        } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.6f) {
+        } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.35f) {
             // Nothing to pull on: it waits for the next crossing.
             left[PULL]++;
             hide();

@@ -170,11 +170,11 @@ public final class Look {
                 boolean g = along + l * 0.5f > low && along + l * 0.5f < high;
                 float t = g ? w * 1.55f : w * 0.62f;
                 if (pass == 0 && !g && glow > 0.02f) {
-                    float q = w * (3.4f + 1.1f * (float) Math.sin(flap * 0.9f));
-                    art.strand(bare, plain, x0, y0, nx * q, ny * q, x, y, nx * q, ny * q, 0.1f, 0.12f, 0xffc23c, 0.62f * glow);
+                    float q = w * 2.6f;
+                    art.strand(bare, plain, x0, y0, nx * q, ny * q, x, y, nx * q, ny * q, 0.1f, 0.12f, 0xffffff, (0.62f + 0.3f * (float) Math.sin(flap * 0.5f)) * glow);
                 }
                 if (pass == 0) art.strand(bare, plain, x0, y0, nx * (t + 0.03f), ny * (t + 0.03f), x, y, nx * (t + 0.03f), ny * (t + 0.03f), 0.1f, 0.12f, 0xfffaf0, 0.55f);
-                else art.strand(g ? glass : bare, plain, x0, y0, nx * t, ny * t, x, y, nx * t, ny * t, along * 1.25f, along * 1.25f + l * 1.25f, g ? line : 0xcdb893, 1);
+                else art.strand(g ? glass : bare, plain, x0, y0, nx * t, ny * t, x, y, nx * t, ny * t, along * 1.25f, along * 1.25f + l * 1.25f, g ? line : 0xeadfc6, 1);
                 // Slivers of glass stand out from the coloured part: this is what cuts.
                 if (pass == 1 && g && i < steps - 1) {
                     int from = (int) ((whole - along) / 0.42f), to = (int) ((whole - along - l) / 0.42f);

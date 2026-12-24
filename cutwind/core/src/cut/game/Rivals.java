@@ -31,7 +31,7 @@ public final class Rivals {
 
     /** How good rival r is, 0 to 1. ease: 0 for as meant; each lost match and the gentle setting raise it. */
     public static float skill(int r, float ease) {
-        float s = r == 0 ? 0 : 0.08f + 0.49f * (float) Math.pow(r / 29f, 1.05f);
+        float s = r == 0 ? 0 : 0.08f + 0.46f * (float) Math.pow(r / 29f, 1.05f);
         return Math.max(0, Math.min(1.25f, s - ease * 0.09f));
     }
 
@@ -57,9 +57,9 @@ public final class Rivals {
         }
         // The first few lines part easily.
         k.tough *= mix(0.42f, 1, Math.min(1, s * 3));
-        if (r == 0) k.bite *= 0.5f;
-        if (r == 28) k.tough *= 0.85f;
-        if (shape(r) == 6) k.tough *= 0.72f;
+        if (r < 3) { k.bite *= 0.5f + 0.15f * r; k.tough *= 0.8f; }
+        if (r == 28 || r == 15) k.tough *= 0.8f;
+        if (shape(r) == 6) k.tough *= 0.6f;
         if (pair(r)) { k.tough *= 0.55f; k.bite *= 0.55f; }
     }
 

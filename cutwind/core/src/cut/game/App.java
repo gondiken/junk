@@ -309,7 +309,7 @@ public final class App {
         if (two) Rivals.blow(place, 2, match.d); else Rivals.wind(r, match.d);
         if (two) match.d.whirl *= 0.7f;
         // Tapping is enough for the first rivals; later lines want a pull.
-        if (!two) match.tapped = endless ? 0.2f : Math.max(0.2f, Math.min(1, 1.2f - 0.15f * r));
+        if (!two) match.tapped = endless ? 0.2f : Math.max(0.3f, Math.min(1, 1.2f - 0.15f * r));
         me.steady = !two && !endless && r < 3;
         match.coach = two || endless ? null : new Coach(save.teach);
         match.launch();

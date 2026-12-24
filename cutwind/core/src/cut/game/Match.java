@@ -308,7 +308,7 @@ final class Match implements Duel.Ear {
         saws(dt);
         if (coach != null && state == FIGHT) {
             Kite o = nearest(0);
-            coach.step(d, me, o, finger[0] >= 0 || dash[0] > 0 && touched, o == null ? 0 : 3 - o.strands, won[0] + won[1], real);
+            coach.step(d, me, o, finger[0] >= 0 || dash[0] > 0 && touched, real);
         }
         for (int i = 1; i < n; i++) looks[i].glow += ((coach != null && state == FIGHT && coach.aim() ? 1 : 0) - looks[i].glow) * Math.min(1, real * 6);
         for (int i = 0; i < n; i++) {
@@ -429,12 +429,12 @@ final class Match implements Duel.Ear {
     /** For each pair of lines: how plainly one is cutting the other just now, and whose it is. */
     private final float[] burst = new float[9];
     private final int[] burstOf = new int[9];
-    private final float[] force = new float[9];
+    private final float[] force = new float[9], clink = new float[9];
     final float[] shiver = new float[3], shiverAt = new float[3];
 
     private void saws(float dt) {
         float h = 0;
-        for (int i = 0; i < burst.length; i++) burst[i] *= (float) Math.exp(-dt * 7);
+        for (int i = 0; i < n * n; i++) { burst[i] *= (float) Math.exp(-dt * (d.cross[i] ? 7 : 22)); clink[i] *= (float) Math.exp(-dt * 12); }
         for (int i = 0; i < n; i++) shiver[i] *= (float) Math.exp(-dt * 12);
         seep -= dt;
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
@@ -452,7 +452,10 @@ final class Match implements Duel.Ear {
             // Only the line that is being cut trembles.
             shiver[i] = Math.max(shiver[i], Math.min(1, a * 1.6f));
             shiver[j] = Math.max(shiver[j], Math.min(1, b * 1.6f));
-            if (much > 0.12f) { burst[p] = Math.min(1, burst[p] + dt * 14); force[p] += (Math.min(1, much / 2) - force[p]) * Math.min(1, dt * 10); burstOf[p] = b > a ? i : j; }
+            if (much > 0.05f) { burst[p] = Math.min(1, burst[p] + dt * 14); force[p] += (Math.min(1, much / 2) - force[p]) * Math.min(1, dt * 10); burstOf[p] = b > a ? i : j; }
+            // Glass on glass, or a pull the rival saw coming: a white spark, and nothing gives.
+            boolean met = Duel.colour(d.kites[i], d.fromA[p]) > 0.5f && Duel.colour(d.kites[j], d.fromB[p]) > 0.5f, seen = i == 0 && known() > 0.5f;
+            if ((met || seen) && much < 0.3f && Math.max(d.kites[i].speed(), d.kites[j].speed()) > 2.5f) clink[p] = Math.min(1, clink[p] + dt * 16);
             shiverAt[i] = d.fromA[p];
             shiverAt[j] = d.fromB[p];
             if (much > 0.35f && seep < 0) {
@@ -482,6 +485,10 @@ final class Match implements Duel.Ear {
     public void strand(Kite k, Kite by, float x, float y, int left) {
         int i = 0, o = 0;
         for (int q = 0; q < n; q++) { if (d.kites[q] == k) i = q; if (d.kites[q] == by) o = q; }
+        // Never a strand without its burst.
+        int pair = Math.min(i, o) * n + Math.max(i, o);
+        burst[pair] = 1;
+        burstOf[pair] = o;
         Look l = looks[i];
         float from = (float) Math.sqrt((x - k.x) * (x - k.x) + (y - k.y) * (y - k.y));
         if (left > 0) {
@@ -556,7 +563,12 @@ final class Match implements Duel.Ear {
         }
         // At the crossing, a burst in the colour of the line that cuts.
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
-            float f = burst[i * n + j];
+            float f = burst[i * n + j], c = clink[i * n + j];
+            if (c > 0.05f && f < 0.3f && state == FIGHT) {
+                float x = d.atX[i * n + j], y = d.atY[i * n + j], a = (float) Math.floor(time * 20) * 0.9f;
+                art.shade(art.get("burst"), x + 0.04f, y - 0.05f, 0.3f * c, a, 1, 0x1c1420, 0.3f);
+                art.lay(art.get("burst"), plain, x, y, 0.3f * c, a, 1, 0xffffff, 0xffffff, 1);
+            }
             if (f < 0.05f || state != FIGHT) continue;
             Look l = looks[burstOf[i * n + j]];
             float s = (0.55f + 0.5f * force[i * n + j]) * f * (1 + 0.14f * (float) Math.sin(time * 37)), x = d.atX[i * n + j], y = d.atY[i * n + j], a = (float) Math.floor(time * 16) * 0.7f;

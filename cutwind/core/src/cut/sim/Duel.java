@@ -2,7 +2,7 @@ package cut.sim;
 
 /**
  * The fight. Colour cuts pale: where two lines cross, the coloured part, the part with glass on it, cuts the bare thread of the other as
- * it is pulled across. Where colour meets colour only the slower line is cut; where pale meets pale, neither is. A slack line gives instead of parting.
+ * it is pulled across. Nothing else cuts: colour slides off colour, and pale does nothing to pale. A slack line gives instead of parting.
  */
 public final class Duel {
     public interface Ear {
@@ -13,7 +13,7 @@ public final class Duel {
 
     public static final float STEP = 1 / 120f;
     /** Strands lost each second to a full-speed line at its best. */
-    public static final float BITE = 5.2f;
+    public static final float BITE = 8f;
 
     /** Kites bump on the roofs at ground, and tire above top. */
     public float wide = 10, top = 19, ground = 3.4f;
@@ -124,7 +124,7 @@ public final class Duel {
         k.run += by;
     }
 
-    static float draw(Kite k) { return k.firm * (0.12f + 1.2f * Kite.clamp((Math.abs(k.run) - 0.9f) / 2.8f, 0, 1)); }
+    static float draw(Kite k) { return k.firm * (0.12f + 1.2f * Kite.clamp((Math.abs(k.run) - 0.25f) / 2.8f, 0, 1)); }
 
     private void saw(int i, int j, float dt) {
         int p = i * n + j;
@@ -138,10 +138,10 @@ public final class Duel {
             float ra = Math.min(Math.abs(hitA - fromA[p]) / dt, a.speed() * 1.1f), rb = Math.min(Math.abs(hitB - fromB[p]) / dt, b.speed() * 1.1f);
             stroke(a, hitA - fromA[p]);
             stroke(b, hitB - fromB[p]);
-            // Colour cuts pale. Where colour meets colour the harder pull wins, and only the other line is cut. Pale cuts nothing.
-            float ca = colour(a, hitA), cb = colour(b, hitB), pa = ca * draw(a) * ra / 12 * a.bite, pb = cb * draw(b) * rb / 12 * b.bite;
-            hurtB[p] = BITE * Math.max(0, pa - cb * pb) * (1 - 0.4f * cb) * (0.2f + 0.8f * b.taut) / b.tough;
-            hurtA[p] = BITE * Math.max(0, pb - ca * pa) * (1 - 0.4f * ca) * (0.2f + 0.8f * a.taut) / a.tough;
+            // Colour cuts pale, and nothing else cuts: glass slides off glass.
+            float ca = colour(a, hitA), cb = colour(b, hitB);
+            hurtB[p] = BITE * ca * (1 - cb) * draw(a) * ra / 12 * a.bite * (0.2f + 0.8f * b.taut) / b.tough;
+            hurtA[p] = BITE * cb * (1 - ca) * draw(b) * rb / 12 * b.bite * (0.2f + 0.8f * a.taut) / a.tough;
             hurt(b, a, hurtB[p] * dt);
             hurt(a, b, hurtA[p] * dt);
         }
