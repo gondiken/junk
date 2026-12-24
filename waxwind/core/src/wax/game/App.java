@@ -1110,13 +1110,13 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             signs2.sign("seal", x, yy, 0, w * 0.039f * big, 0, true, 0, 0);
             float[] d = p == 1 ? Livery.RED : INK;
             signs2.dye(d[0], d[1], d[2], 1);
-            signs2.sign("seal", x, yy, 0, w * 0.034f * big, 0, true, 0, 0);
+            signs2.sign("seal", x, yy, 0, w * 0.034f * big, 0, true, 0, 253);
             signs2.wax(1);
             signs2.text("" + p, x, yy + w * 0.0145f * big, w * 0.042f * big, 0.02f, 0);
         }
         saying();
         signs.dye(INK[0], INK[1], INK[2], 1);
-        signs.sign("seal", w * 0.92f, top + w * 0.070f, 0, w * 0.050f, 0, true, 0, 0);
+        signs.sign("seal", w * 0.92f, top + w * 0.070f, 0, w * 0.050f, 0, true, 0, 251);
         signs.wax(0.95f);
         signs.sign("pause", w * 0.92f, top + w * 0.070f, 0, w * 0.028f, 0, true, 0, 0);
         if (cue()) {
@@ -1132,7 +1132,7 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             signs.disc(w * 0.92f, top + w * 0.190f, 0, w * (0.050f + 0.055f * q));
         }
         signs.dye(INK[0], INK[1], INK[2], 1);
-        signs.sign("seal", w * 0.92f, top + w * 0.190f, 0, w * 0.050f, 0, true, 0, 0);
+        signs.sign("seal", w * 0.92f, top + w * 0.190f, 0, w * 0.050f, 0, true, 0, 252);
         arrows(signs, w * 0.92f, top + w * 0.190f, w * 0.019f, 0);
         // The way to the next gate, when it lies outside the picture.
         Course.Gate q = race.next(race.boats[0]);
