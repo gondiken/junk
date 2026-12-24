@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour version for phones that tint icons to match the wallpaper. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M34,47 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0 Z" />
+    <group android:rotation="-24" android:pivotX="54" android:pivotY="47">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M40.2,32.6 C49.5,41 49.5,53 40.2,61.4 M67.8,32.6 C58.5,41 58.5,53 67.8,61.4" />
+    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:pathData="M36,77 a18,5 0 1,0 36,0 a18,5 0 1,0 -36,0 Z" />
+</vector>

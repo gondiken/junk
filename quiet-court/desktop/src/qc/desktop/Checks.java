@@ -191,6 +191,25 @@ public final class Checks {
         Save sv = new Save(mem);
         check("damaged lines are ignored", sv.level(0) == 0 && sv.beatenTotal() == 3, "");
         check("three wins open the next place", sv.open(1) && !sv.open(2), "");
+
+        // Everything that can be earned
+        Data.Item[][] sets = {Data.RACKETS, Data.STRINGS, Data.SHOES, Data.KITS, Data.BALLS};
+        StringBuilder won = new StringBuilder("won=65\n");
+        for (int i = 0; i < 40; i++) won.append("beat").append(i).append("=1\n");
+        for (int i = 0; i < 8; i++) won.append("cup").append(i).append("=1\n");
+        Save none = new Save(new Mem("kit=3\nball=4\nracket=2\n")), full = new Save(new Mem(won.toString()));
+        boolean start = true, every = true;
+        for (Data.Item[] set : sets) {
+            start &= none.has(set[0]);
+            for (Data.Item it : set) every &= full.has(it);
+        }
+        check("each kind of gear has something from the start", start, "");
+        check("all gear can be earned by winning", every, "");
+        check("gear that is not earned cannot be worn", none.pick("kit", Data.KITS) == 0 && none.pick("ball", Data.BALLS) == 0 && none.pick("racket", Data.RACKETS) == 0, "");
+        // Version 1.0 stored these places in the lists; they must keep meaning the same thing.
+        check("gear chosen in version 1.0 is unchanged", Data.RACKETS[7].name.equals("Polaris") && Data.STRINGS[5].name.equals("Moss gut") && Data.SHOES[5].name.equals("Snowstep"), "");
+        none.add("beat3", 9);
+        check("rematches get harder, up to a point", none.practised(3) > 0.08f && none.practised(3) < 0.1f && none.practised(4) == 0, "");
         sv.add("points", 4);
         sv.flush();
         check("progress survives a restart", new Save(new Mem(mem.s)).get("points", 0) == 4, "");

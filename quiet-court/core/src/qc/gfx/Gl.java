@@ -19,6 +19,8 @@ public interface Gl {
     void bind(int buffer, int[] sizes);
     void drawTriangles(int first, int count);
     int alphaTexture(int w, int h, byte[] data);
+    /** A texture that tiles and is smoothed at a distance; sizes must be powers of two. */
+    int tileTexture(int w, int h, byte[] data);
     void bindTexture(int tex);
     void viewport(int w, int h);
     void clear(float r, float g, float b);

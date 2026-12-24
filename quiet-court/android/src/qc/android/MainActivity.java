@@ -37,6 +37,10 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     private Vibrator vibrator;
     private long last;
     private float step = 1 / 60f;
+    /** Drawing pixels per screen pixel. Very sharp screens, and phones that cannot keep up, draw a little coarser. */
+    private volatile float scale = 1;
+    private float refresh = 60, lateness;
+    private int frames;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -67,6 +71,42 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         view.setRenderer(this);
         setContentView(view);
         fullScreen();
+        refresh = getWindowManager().getDefaultDisplay().getRefreshRate();
+        android.graphics.Point s = new android.graphics.Point();
+        getWindowManager().getDefaultDisplay().getRealSize(s);
+        // Takes effect once the view has been laid out and its size is known.
+        if (Math.min(s.x, s.y) > 1080) wanted = 1080f / Math.min(s.x, s.y);
+    }
+
+    /** Sets how finely the game is drawn. The screen enlarges the result, and touches are converted to match. */
+    private void size(float k) {
+        wanted = k;
+        if (view.getWidth() > 0) view.getHolder().setFixedSize(Math.round(view.getWidth() * k), Math.round(view.getHeight() * k));
+    }
+
+    private volatile float wanted = 1;
+
+    /** Lowers the drawing size, at most twice, if frames keep missing the 60 a second a swipe needs to feel direct. */
+    private void watch(float raw) {
+        if (raw > 0.1f || frames < 0) return;
+        frames++;
+        lateness += raw;
+        if (frames < 150) return;
+        float mean = lateness / frames;
+        frames = 0;
+        lateness = 0;
+        if (mean < 1 / Math.min(refresh, 60f) * 1.18f) return;
+        final float k = wanted * 0.78f;
+        if (k < 0.45f) {
+            frames = -1;
+            return;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                size(k);
+            }
+        });
     }
 
     /** The highest refresh rate available at the current resolution; 0 leaves the choice to the system. */
@@ -125,6 +165,9 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     @Override
     public void onSurfaceChanged(GL10 g, int w, int h) {
         app.resized(w, h);
+        scale = view.getWidth() > 0 ? w / (float) view.getWidth() : 1;
+        app.unit = getResources().getDisplayMetrics().density * scale;
+        app.insets(insetTop * scale, insetBottom * scale);
     }
 
     @Override
@@ -132,6 +175,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         long n = System.nanoTime();
         float raw = last == 0 ? step : (n - last) / 1e9f;
         last = n;
+        watch(raw);
         // Frames are shown at even intervals even when this callback is not, so follow the average.
         if (raw > 0.05f) step = Math.min(raw, 0.1f);
         else step += (raw - step) * 0.12f;
@@ -156,6 +200,8 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         }
     }
 
+    private volatile float insetTop, insetBottom;
+
     /** Sends every touch sample straight to the game, without waiting for the next screen refresh. */
     private final class Surface extends GLSurfaceView {
         Surface(Context c) {
@@ -165,25 +211,26 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             int action = e.getActionMasked(), i = e.getActionIndex();
+            float s = scale;
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     requestUnbufferedDispatch(e);
-                    app.touch(App.DOWN, e.getPointerId(0), e.getX(), e.getY(), e.getEventTime() / 1000.0);
+                    app.touch(App.DOWN, e.getPointerId(0), e.getX() * s, e.getY() * s, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    app.touch(App.DOWN, e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime() / 1000.0);
+                    app.touch(App.DOWN, e.getPointerId(i), e.getX(i) * s, e.getY(i) * s, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_MOVE:
                     for (int k = 0; k < e.getPointerCount(); k++) {
                         int id = e.getPointerId(k);
                         for (int h = 0; h < e.getHistorySize(); h++)
-                            app.touch(App.MOVE, id, e.getHistoricalX(k, h), e.getHistoricalY(k, h), e.getHistoricalEventTime(h) / 1000.0);
-                        app.touch(App.MOVE, id, e.getX(k), e.getY(k), e.getEventTime() / 1000.0);
+                            app.touch(App.MOVE, id, e.getHistoricalX(k, h) * s, e.getHistoricalY(k, h) * s, e.getHistoricalEventTime(h) / 1000.0);
+                        app.touch(App.MOVE, id, e.getX(k) * s, e.getY(k) * s, e.getEventTime() / 1000.0);
                     }
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_POINTER_UP:
-                    app.touch(App.UP, e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime() / 1000.0);
+                    app.touch(App.UP, e.getPointerId(i), e.getX(i) * s, e.getY(i) * s, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     for (int k = 0; k < e.getPointerCount(); k++) app.touch(App.CANCEL, e.getPointerId(k), 0, 0, 0);
@@ -208,13 +255,21 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
                 }
             }
             float d = getResources().getDisplayMetrics().density;
-            app.insets(Math.max(top, 14 * d), Math.max(bottom, 10 * d));
+            insetTop = Math.max(top, 14 * d);
+            insetBottom = Math.max(bottom, 10 * d);
+            app.insets(insetTop * scale, insetBottom * scale);
             return in;
         }
 
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
+            if (changed && wanted < 1) post(new Runnable() {
+                @Override
+                public void run() {
+                    size(wanted);
+                }
+            });
             if (Build.VERSION.SDK_INT < 29) return;
             try {
                 // Swipes that begin near the edge of the court are shots, not the system's back gesture.

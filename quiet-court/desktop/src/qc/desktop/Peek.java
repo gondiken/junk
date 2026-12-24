@@ -12,7 +12,7 @@ public final class Peek {
         int w = 540, h = 1170;
         DesktopGl gl = new DesktopGl(w, h);
         Shaders s = new Shaders(gl);
-        World wd = new World(gl, s);
+        World wd = new World(gl, s, new Ui.Font(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets/font.bin"))));
         Camera c = wd.cam;
         c.size(w, h);
         Look l1 = new Look(0xE8B48E, 0x5A3A28, Look.TAIL, 0xF4F1E8, 0x3F7F86, 0xE98F6B, true, 1);
@@ -46,7 +46,9 @@ public final class Peek {
             BufferedImage out = new BufferedImage(cw * us.length, ch * kinds.length, BufferedImage.TYPE_INT_RGB);
             wd.setVenue(Venue.ALL[0]);
             wd.far = null;
+            int row = -1;
             for (int k : kinds) {
+                row++;
                 Figure f = wd.near = new Figure(l1, 1);
                 Athlete p = new Athlete(1, 1, new Stats(.5f, .5f, .5f, .5f, .5f, .5f));
                 p.z = 12;
@@ -67,7 +69,7 @@ public final class Peek {
                     Ball b = new Ball();
                     b.x = p.hitX; b.y = p.hitY; b.z = p.hitZ;
                     wd.draw(Math.abs(us[i]) < 0.01f ? b : null, 0, 0.016f);
-                    out.getGraphics().drawImage(gl.image().getSubimage((w - cw) / 2, h / 2 - ch / 2 - 10, cw, ch), i * cw, k * ch, null);
+                    out.getGraphics().drawImage(gl.image().getSubimage((w - cw) / 2, h / 2 - ch / 2 - 10, cw, ch), i * cw, row * ch, null);
                 }
             }
             ImageIO.write(out, "png", new File(a[1]));
@@ -75,6 +77,6 @@ public final class Peek {
     }
 
     static void cam(Camera c) {
-        c.x = 0.5f; c.y = 8.2f; c.z = 21.5f; c.yaw = 0; c.pitch = -0.43f; c.tanV = 0.66f;
+        c.x = 0.5f; c.y = 9.0f; c.z = 24.6f; c.yaw = 0; c.pitch = -0.372f; c.tanV = 0.55f;
     }
 }

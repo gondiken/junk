@@ -8,10 +8,12 @@ no purchases, currencies, chests, timers, streaks, notifications, ads or network
 
 - **Circuit:** 8 places with 5 opponents each, all with their own way of playing. Beating three opens the next place.
   Each place also has a club day, three short matches in a row.
+  People you have beaten keep practising, so rematches get a touch harder.
 - **Matches:** first to 5 or 7 points, or a set to 3 or 6 games with real tennis scoring.
 - **Practice:** 8 drills with a marked target, and a free rally with no score and no end.
-- **Player:** 8 playing styles, 6 attributes to train, and rackets, strings and shoes that each give something and
-  take something. One practice point per finished match, win or lose. Nothing is random and nothing can be lost.
+- **Player:** 8 playing styles and 6 attributes to train. One practice point per finished match, win or lose.
+- **Gear:** rackets, strings and shoes that each give something and take something, plus outfits and balls just for
+  looks. Everything is earned by winning, the list always says how, and nothing is random or can be lost.
 - **Comfort:** game pace, opponent strength, footwork help, line safety, landing marks, an option for opponents to wait
   for a tap, and separate volumes for play, place and music.
 
@@ -46,5 +48,6 @@ reflection, because of the packaged platform library.
 - `core/src/qc/game`: swipes, matches, screens, opponents, equipment and saving
 - `core/src/qc/audio`: effects, ambience and music, all synthesized
 - `android`: the app shell
+- `art`: the app icon as SVG, and the script that renders it into `android/res`
 - `desktop`: checks, tuning tools and off-screen pictures
 - `assets/font.bin`: Quicksand as a distance-field atlas (license in `assets/font-license.txt`)

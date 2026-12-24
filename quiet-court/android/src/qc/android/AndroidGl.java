@@ -86,7 +86,10 @@ final class AndroidGl implements Gl {
 
     public void drawTriangles(int first, int n) { GLES20.glDrawArrays(GLES20.GL_TRIANGLES, first, n); }
 
-    public int alphaTexture(int w, int h, byte[] d) {
+    public int alphaTexture(int w, int h, byte[] d) { return texture(w, h, d, false); }
+    public int tileTexture(int w, int h, byte[] d) { return texture(w, h, d, true); }
+
+    private int texture(int w, int h, byte[] d, boolean tile) {
         GLES20.glGenTextures(1, one, 0);
         int t = one[0];
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t);
@@ -95,10 +98,11 @@ final class AndroidGl implements Gl {
         b.put(d);
         b.flip();
         GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_ALPHA, w, h, 0, GLES20.GL_ALPHA, GLES20.GL_UNSIGNED_BYTE, b);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, tile ? GLES20.GL_LINEAR_MIPMAP_LINEAR : GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, tile ? GLES20.GL_REPEAT : GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, tile ? GLES20.GL_REPEAT : GLES20.GL_CLAMP_TO_EDGE);
+        if (tile) GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);
         return t;
     }
 

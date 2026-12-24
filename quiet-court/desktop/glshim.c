@@ -64,11 +64,11 @@ F(void, bindB)(JNIEnv *j, jclass c, jint b, jintArray s) {
   for (int i = 0; i < 4; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
   (*j)->ReleaseIntArrayElements(j, s, p, JNI_ABORT); }
 F(void, tris)(JNIEnv *j, jclass c, jint f, jint n) { glDrawArrays(GL_TRIANGLES, f, n); check("draw"); }
-F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a) {
+F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a, jboolean m) {
   GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, w, h, 0, GL_ALPHA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return t; }
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, m ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, m ? GL_REPEAT : GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, m ? GL_REPEAT : GL_CLAMP_TO_EDGE); if (m) glGenerateMipmap(GL_TEXTURE_2D); return t; }
 F(void, bindT)(JNIEnv *j, jclass c, jint t) { glBindTexture(GL_TEXTURE_2D, t); }
 F(void, view)(JNIEnv *j, jclass c, jint w, jint h) { glViewport(0, 0, w, h); }
 F(void, clr)(JNIEnv *j, jclass c, jfloat r, jfloat g, jfloat b) { glDepthMask(1); glStencilMask(255); glClearColor(r, g, b, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }

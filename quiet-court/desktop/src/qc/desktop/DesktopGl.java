@@ -28,7 +28,7 @@ public final class DesktopGl implements Gl {
     static native void del(int b);
     static native void bindB(int b, int[] s);
     static native void tris(int f, int n);
-    static native int tex(int w, int h, byte[] a);
+    static native int tex(int w, int h, byte[] a, boolean tile);
     static native void bindT(int t);
     static native void view(int w, int h);
     static native void clr(float r, float g, float b);
@@ -61,7 +61,8 @@ public final class DesktopGl implements Gl {
     public void delete(int b) { del(b); }
     public void bind(int b, int[] s) { bindB(b, s); }
     public void drawTriangles(int f, int n) { if (!skip) tris(f, n); }
-    public int alphaTexture(int w, int h, byte[] d) { return tex(w, h, d); }
+    public int alphaTexture(int w, int h, byte[] d) { return tex(w, h, d, false); }
+    public int tileTexture(int w, int h, byte[] d) { return tex(w, h, d, true); }
     public void bindTexture(int t) { bindT(t); }
     public void viewport(int w, int h) { view(w, h); }
     public void clear(float r, float g, float b) { clr(r, g, b); }

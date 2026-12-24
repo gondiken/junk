@@ -8,6 +8,8 @@ public final class Ui {
     public float alpha = 1;
     /** Offset added to everything drawn, used for sliding and scrolling. */
     public float dx, dy;
+    /** Moves everything drawn from now on in this frame; for panels that ease into place. */
+    public float slide;
     private float px; // pixels per point
     private float[] v = new float[STRIDE * 6 * 3000];
     private int n;
@@ -71,7 +73,7 @@ public final class Ui {
         h = ph / px;
         n = 0;
         alpha = 1;
-        dx = dy = 0;
+        dx = dy = slide = 0;
         noClip();
     }
 
@@ -92,7 +94,7 @@ public final class Ui {
 
     private void v(float x, float y, float lx, float ly, int c, float a, float s0, float s1, float s2, float s3) {
         if (n + STRIDE > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
-        v[n++] = x; v[n++] = y; v[n++] = lx; v[n++] = ly;
+        v[n++] = x; v[n++] = y + slide; v[n++] = lx; v[n++] = ly;
         v[n++] = (c >> 16 & 255) / 255f; v[n++] = (c >> 8 & 255) / 255f; v[n++] = (c & 255) / 255f; v[n++] = a * alpha;
         v[n++] = s0; v[n++] = s1; v[n++] = s2; v[n++] = s3;
     }

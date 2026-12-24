@@ -53,10 +53,10 @@ public final class Venue {
     }
 
     public static final Venue[] ALL = {
-        make(0, "Heron Lagoon", "Salt air, slow water and a kind bounce.", Surface.HARD, P_GULLS, -0.5f, 0.9f, 0.15f)
+        make(0, "Heron Lagoon", "Salt air, slow water and a kind bounce.", Surface.HARD, P_GULLS, -0.55f, 0.85f, 0.42f)
             .sky(0x5FA9CF, 0xD9ECEA, 0xCFE6E8, 0.0065f).light(0xFFF0D2, 0.72f, 0xBFDDEA, 0x9FB2A6, 0.62f)
             .paint(0x3F8F95, 0x6FB3A2, 0xE6D7B0, 0xE98F6B).sea(0x5FBFC4, 0x2D8597, -0.7f),
-        make(1, "Pine Hollow", "A clearing in the woods with short, quick grass.", Surface.GRASS, P_FIREFLIES, 0.55f, 0.8f, -0.25f)
+        make(1, "Pine Hollow", "A clearing in the woods with short, quick grass.", Surface.GRASS, P_FIREFLIES, 0.6f, 0.8f, 0.42f)
             .sky(0x7FAFB0, 0xE9E6C8, 0xC5D6C0, 0.012f).light(0xFFE9B8, 0.74f, 0xBAD2C2, 0x7E9166, 0.60f)
             .paint(0x6FA35B, 0x5C8F50, 0x55834B, 0xD9A441),
         make(2, "Tea Terraces", "Green steps, paper lanterns and slow red clay.", Surface.CLAY, P_PETALS, -0.45f, 0.75f, 0.35f)
@@ -71,7 +71,7 @@ public final class Venue {
         make(5, "Dune Garden", "Warm sand, tall palms and long shadows.", Surface.CLAY, P_MOTES, 0.75f, 0.5f, 0.3f)
             .sky(0x6E9BC4, 0xFBD49A, 0xF1CFA0, 0.0075f).light(0xFFD79A, 0.86f, 0xCFC3C4, 0xB88F68, 0.56f)
             .paint(0xB9694A, 0xD89E6B, 0xE7BE86, 0x3E8E86).glow(-0.2f, 0.2f, 1),
-        make(6, "The Glasshouse", "Polished boards under glass and old ferns.", Surface.WOOD, P_MOTES, -0.3f, 0.95f, 0.1f)
+        make(6, "The Glasshouse", "Polished boards under glass and old ferns.", Surface.WOOD, P_MOTES, -0.35f, 0.9f, 0.4f)
             .sky(0xA9CFCB, 0xE8F2E4, 0xD5E8DA, 0.0095f).light(0xFFF6DC, 0.62f, 0xD6E8DE, 0x9DA98C, 0.68f)
             .paint(0xC99A66, 0xA9794C, 0x8A9A78, 0x4F8F6B),
         make(7, "North Observatory", "Snow, stars and a soft indoor-fast court.", Surface.CARPET, P_SNOW, 0.35f, 0.85f, 0.3f)
@@ -100,11 +100,11 @@ public final class Venue {
 
     /** Ground, court and scenery go into m; the shadows of standing things go into sh. */
     public void build(Mesh m, Mesh sh, Mesh waterMesh) {
-        ground(m);
-        court(m);
+        if (theme == 0) skirt(m);
         int from = m.n;
         net(m);
         fixtures(m);
+        watchers(m);
         switch (theme) {
             case 0: lagoon(m); break;
             case 1: pines(m); break;
@@ -115,77 +115,53 @@ public final class Venue {
             case 6: glasshouse(m); break;
             default: observatory(m);
         }
+        m.groundShade(from);
         m.shadowOnto(sh, from, sunX, sunY, sunZ, 0.012f, theme == 4 ? 14.5f : 34);
         if (water) {
             waterMesh.floor(-260, -330, 260, 60, waterY);
         }
     }
 
-    private void ground(Mesh m) {
-        m.origin().sway(0).jitter(0.03f).color(ground);
+    /** The flat ground, shaded by the court program. The lagoon's sand spit gets its sloping edge from skirt. */
+    public void ground(Mesh m) {
+        m.origin().sway(0).jitter(0);
         if (theme == 0) {
-            // A sand spit in the water, with a ragged edge.
-            int k = 44;
+            int k = 160;
             for (int i = 0; i < k; i++) {
                 double a = 2 * Math.PI * i / k, b = 2 * Math.PI * (i + 1) / k;
-                float ra = edge(i % k), rb = edge((i + 1) % k);
-                float ax = (float) Math.cos(a) * ra, az = (float) Math.sin(a) * ra * 1.35f;
-                float bx = (float) Math.cos(b) * rb, bz = (float) Math.sin(b) * rb * 1.35f;
-                m.color(ground);
-                m.tri(0, -0.02f, 0, ax, -0.02f, az, bx, -0.02f, bz);
-                m.tri(0, -0.02f, 0, bx, -0.02f, bz, ax, -0.02f, az);
-                m.color(0xD6C69C);
-                m.quad(ax * 1.12f, -0.9f, az * 1.12f, bx * 1.12f, -0.9f, bz * 1.12f, bx, -0.02f, bz, ax, -0.02f, az);
-                m.quad(ax, -0.02f, az, bx, -0.02f, bz, bx * 1.12f, -0.9f, bz * 1.12f, ax * 1.12f, -0.9f, az * 1.12f);
+                float ra = edge(a), rb = edge(b);
+                m.tri(0, 0, 0, (float) Math.cos(b) * rb, 0, (float) Math.sin(b) * rb * 1.35f, (float) Math.cos(a) * ra, 0, (float) Math.sin(a) * ra * 1.35f);
             }
-        } else if (theme == 4) {
-            m.floor(-15, -25, 15, 25, -0.02f);
-        } else {
-            for (int i = -7; i < 7; i++) for (int j = -10; j < 4; j++) m.floor(i * 12, j * 12, i * 12 + 12, j * 12 + 12, -0.02f);
-        }
-        m.jitter(0);
+        } else if (theme == 4) m.floor(-15, -25, 15, 25, 0);
+        else for (int i = -3; i < 3; i++) for (int j = -4; j < 1; j++) m.floor(i * 34, j * 34, i * 34 + 34, j * 34 + 34, 0);
     }
 
-    private static float edge(int i) {
-        return 19.5f + 1.7f * (float) Math.sin(i * 1.9) + 1.1f * (float) Math.sin(i * 0.7 + 1);
+    private void skirt(Mesh m) {
+        int k = 160;
+        m.origin().sway(0).jitter(0);
+        for (int i = 0; i < k; i++) {
+            double a = 2 * Math.PI * i / k, b = 2 * Math.PI * (i + 1) / k;
+            float ra = edge(a), rb = edge(b);
+            float ax = (float) Math.cos(a) * ra, az = (float) Math.sin(a) * ra * 1.35f, bx = (float) Math.cos(b) * rb, bz = (float) Math.sin(b) * rb * 1.35f;
+            m.color(0xD9C698);
+            m.quad(ax * 1.12f, -0.95f, az * 1.12f, ax, 0, az, bx, 0, bz, bx * 1.12f, -0.95f, bz * 1.12f);
+        }
     }
 
-    private void court(Mesh m) {
-        m.origin().sway(0).jitter(theme == 6 ? 0.10f : 0.012f);
-        float ax = 8.6f, az = 18.2f;
-        if (theme == 6) {
-            m.color(apron);
-            for (int i = 0; i < 43; i++) m.floor(-ax + i * 0.4f, -az, -ax + i * 0.4f + 0.4f, az, 0);
-            m.color(court);
-            for (int i = 0; i < 24; i++) {
-                float x = -Court.DOUBLES + i * (2 * Court.DOUBLES / 24);
-                for (int j = 0; j < 4; j++) m.floor(x, -Court.HALF_LEN + j * 5.9425f, x + 2 * Court.DOUBLES / 24, -Court.HALF_LEN + (j + 1) * 5.9425f, 0.003f);
-            }
-        } else {
-            m.color(apron);
-            for (int i = 0; i < 4; i++) for (int j = 0; j < 8; j++)
-                m.floor(-ax + i * ax / 2, -az + j * az / 4, -ax + (i + 1) * ax / 2, -az + (j + 1) * az / 4, 0);
-            m.color(court);
-            if (theme == 1) {
-                // Mown stripes.
-                for (int i = 0; i < 12; i++) {
-                    m.color(i % 2 == 0 ? court : 0x7BAF65);
-                    m.floor(-Court.DOUBLES, -Court.HALF_LEN + i * 1.981f, Court.DOUBLES, -Court.HALF_LEN + (i + 1) * 1.981f, 0.003f);
-                }
-            } else {
-                m.floor(-Court.DOUBLES, -Court.HALF_LEN, Court.DOUBLES, Court.HALF_LEN, 0.003f);
-            }
-        }
-        m.jitter(0).color(lineCol);
-        float t = 0.035f, y = 0.008f, w = Court.HALF_WID, l = Court.HALF_LEN, d = Court.DOUBLES, s = Court.SERVICE;
-        for (int k = -1; k <= 1; k += 2) {
-            m.floor(k * w - t, -l, k * w + t, l, y);
-            m.floor(k * d - t, -l, k * d + t, l, y);
-            m.floor(-d - t, k * l - 0.05f, d + t, k * l + 0.05f, y);
-            m.floor(-w, k * s - t, w, k * s + t, y);
-            m.floor(-t, k * l - 0.12f - k * 0.05f, t, k * l + 0.12f - k * 0.05f, y);
-        }
-        m.floor(-t, -s, t, s, y);
+    /** Distance from the middle to the water's edge. The water shader draws its foam along the same curve. */
+    private static float edge(double angle) {
+        double q = Math.atan2(Math.sin(angle), Math.cos(angle)) * 7.0028;
+        return (float) (19.5 + 1.7 * Math.sin(q * 1.9) + 1.1 * Math.sin(q * 0.7 + 1));
+    }
+
+    /** What feet leave behind: exposed soil, dusted clay or pale scuffs. */
+    public int wear() {
+        return surface == Surface.GRASS ? 0xB6A06C : Mesh.mix(court, 0xFFE2C4, 0.45f);
+    }
+
+    /** The surface as a number for the court shader. */
+    public int kind() {
+        return surface == Surface.HARD ? 0 : surface == Surface.CLAY ? 1 : surface == Surface.GRASS ? 2 : surface == Surface.WOOD ? 3 : 4;
     }
 
     private void net(Mesh m) {
@@ -237,6 +213,46 @@ public final class Venue {
         for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2)
             m.bar(6.6f + a * 0.4f, 0, b * 0.4f, 6.6f + a * 0.25f, 1.45f, b * 0.25f, 0.03f, 4);
         for (int i = 1; i < 4; i++) m.box(6.27f, i * 0.36f, 0, 0.04f, 0.04f, 0.62f);
+    }
+
+    /** Someone sitting quietly: x and z place them, y is the seat height, yaw 0 faces the camera. */
+    private void sitter(Mesh m, float x, float y, float z, float yaw, int shirt, int skin, int hair, int legs) {
+        m.at(x, y, z, yaw, 1.06f).jitter(0).sway(0);
+        m.color(shirt).blob(0, 0.34f, 0, 0.17f, 0.30f, 0.13f, 7, 10, 0);
+        for (int s = -1; s <= 1; s += 2) {
+            m.color(legs).bar(s * 0.09f, 0.08f, 0.02f, s * 0.11f, 0.08f, 0.40f, 0.075f, 7);
+            m.color(skin).bar(s * 0.11f, 0.08f, 0.40f, s * 0.11f, -0.36f, 0.42f, 0.05f, 7);
+            m.color(0xF3EFE6).blob(s * 0.11f, -0.38f, 0.48f, 0.055f, 0.045f, 0.12f, 4, 7, 0);
+            m.color(shirt).bar(s * 0.17f, 0.50f, 0, s * 0.21f, 0.30f, 0.06f, 0.05f, 6);
+            m.color(skin).bar(s * 0.21f, 0.30f, 0.06f, s * 0.09f, 0.15f, 0.27f, 0.037f, 6);
+        }
+        m.color(skin).cone(0, 0.58f, 0, 0.05f, 0.045f, 0.12f, 7);
+        m.blob(0, 0.79f, 0.01f, 0.105f, 0.135f, 0.115f, 8, 11, 0);
+        m.color(hair).blob(0, 0.835f, -0.022f, 0.116f, 0.115f, 0.118f, 7, 11, 0);
+        m.origin();
+    }
+
+    /** An umpire and a handful of friends of the club, so that no court feels abandoned. */
+    private void watchers(Mesh m) {
+        int[] skin = {0xF0C9A4, 0x8A5A3C, 0xC58A60, 0xE2AE86, 0x5E3D2B, 0xDDA57C};
+        int[] hair = {0x3A2A24, 0x1F1A1C, 0x8B5A36, 0xD0A860, 0x2A2224, 0x9A9A9C};
+        int[] cloth = {0xF6F2E8, 0xE98F6B, 0x7FB2A0, 0xF0C060, 0x8FB3D9, 0xC9728A, 0x3F7F86};
+        sitter(m, 6.62f, 1.55f, 0, -1.5708f, 0x2F3E57, skin[theme % 6], hair[(theme + 2) % 6], 0xEDE6D6);
+        sitter(m, 7.2f, 0.52f, -3.0f, -1.5708f, cloth[(theme + 1) % 7], skin[(theme + 3) % 6], hair[(theme + 4) % 6], 0x565A66);
+        // A bench behind the far baseline.
+        float bz = theme == 4 ? -20.6f : theme == 6 ? -20.4f : -19.9f;
+        for (int k = -1; k <= 1; k += 2) {
+            float cx = k * 4.1f;
+            m.color(0xB98A5A).box(cx, 0.42f, bz, 3.0f, 0.07f, 0.45f);
+            m.box(cx, 0.72f, bz - 0.24f, 3.0f, 0.22f, 0.05f);
+            m.color(0x6B5644).box(cx - 1.3f, 0, bz, 0.08f, 0.42f, 0.4f);
+            m.box(cx + 1.3f, 0, bz, 0.08f, 0.42f, 0.4f);
+            for (int i = 0; i < 3; i++) {
+                int q = theme * 3 + i + (k > 0 ? 3 : 0);
+                if (q % 4 == 1) continue; // an empty seat here and there
+                sitter(m, cx + (i - 1) * 0.92f, 0.52f, bz + 0.02f, -k * 0.12f, cloth[q % 7], skin[(q * 5 + 1) % 6], hair[(q * 7 + 2) % 6], q % 2 == 0 ? 0x565A66 : 0x8A7A66);
+            }
+        }
     }
 
     private void bush(Mesh m, float x, float z, float s, int c) {
@@ -361,11 +377,12 @@ public final class Venue {
             m.blob(0, 0.1f, 0, 1.6f, 0.45f, 0.55f, 6, 10, 0);
             m.color(0xE8D9BC).box(0, 0.36f, 0, 1.9f, 0.1f, 0.6f);
             m.color(0x6B5644).cone(0.1f, 0.4f, 0, 0.05f, 0.04f, 4.4f, 5);
-            m.color(sails[i]);
+            m.sway(-1).color(sails[i]);
             m.tri(0.02f, 0.9f, 0, 0.02f, 4.6f, 0, -1.7f, 0.95f, 0.1f);
             m.tri(0.02f, 0.9f, 0, -1.7f, 0.95f, 0.1f, 0.02f, 4.6f, 0);
             m.tri(0.2f, 1.0f, 0, 1.5f, 0.9f, 0.1f, 0.2f, 4.0f, 0);
             m.tri(0.2f, 1.0f, 0, 0.2f, 4.0f, 0, 1.5f, 0.9f, 0.1f);
+            m.sway(0);
         }
         hills(m, 7, 3.5f, 0.045f, 0.6f, 0x86ADA6, -235, -190);
         hills(m, 4, 2.5f, 0.06f, 2.2f, 0x9DBDB2, -190, -160);
@@ -400,6 +417,7 @@ public final class Venue {
             float x = m.rand(-60, 60), z = m.rand(-78, 14);
             if (Math.abs(x) < 12 && z > -25) continue;
             if (z > -5 && Math.abs(x) < 14) continue;
+            if (z > -34 && Math.abs(x + 9) < 6.5f) continue; // keeps the cabin in view
             int[] c = {0x3F6B4B, 0x4C7A52, 0x567F4E, 0x36604A};
             pine(m, x, z, m.rand(1.3f, 2.7f) * (z < -40 ? 1.4f : 1), c[i & 3]);
         }

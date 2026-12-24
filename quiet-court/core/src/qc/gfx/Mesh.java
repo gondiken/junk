@@ -184,6 +184,22 @@ public final class Mesh {
             }
     }
 
+    /** Darkens surfaces near the ground, as if less light reached them there. Glowing parts are left alone. */
+    public void groundShade(int first) {
+        for (int i = first; i < n; i += STRIDE) {
+            if (v[i + 9] < -0.5f) continue;
+            float k = Math.max(0, Math.min(1, v[i + 1] / 1.6f));
+            k = 0.74f + 0.26f * (float) Math.sqrt(k);
+            v[i + 6] *= k; v[i + 7] *= k; v[i + 8] *= k;
+        }
+    }
+
+    public static int mix(int a, int b, float t) {
+        int r = 0;
+        for (int s = 0; s <= 16; s += 8) r |= Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s;
+        return r;
+    }
+
     /** Appends the shadow that this mesh's triangles from first onwards cast on the ground along the light. */
     public void shadowOnto(Mesh out, int firstFloat, float lx, float ly, float lz, float y, float limit) {
         int end = n;

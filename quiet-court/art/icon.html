@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- The app icon. art/render.js turns this into the pictures in android/res. Parts: back, front, or both. -->
+<style>html,body{margin:0;background:transparent}svg{display:block;width:100vw;height:100vh}
+body[data-part=front] .back,body[data-part=back] .front{display:none}</style>
+<body>
+<svg viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset="0" stop-color="#17485a"/><stop offset=".42" stop-color="#3f8791"/><stop offset=".78" stop-color="#f3b48a"/><stop offset="1" stop-color="#ffdfae"/>
+    </linearGradient>
+    <linearGradient id="court" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fb0ab"/><stop offset=".35" stop-color="#2b8389"/><stop offset="1" stop-color="#134c5a"/>
+    </linearGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#fff3c9" stop-opacity=".95"/><stop offset=".55" stop-color="#ffdca6" stop-opacity=".38"/><stop offset="1" stop-color="#ffd49a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="felt" cx=".36" cy=".28" r=".82">
+      <stop offset="0" stop-color="#f9ffa8"/><stop offset=".38" stop-color="#e4f162"/><stop offset=".74" stop-color="#b9d043"/><stop offset="1" stop-color="#7d9a35"/>
+    </radialGradient>
+    <radialGradient id="shade"><stop offset="0" stop-color="#062b36" stop-opacity=".62"/><stop offset=".6" stop-color="#062b36" stop-opacity=".30"/><stop offset="1" stop-color="#062b36" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff"/></linearGradient>
+    <clipPath id="disc"><circle cx="54" cy="47" r="21.5"/></clipPath>
+    <filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .32  0 0 0 0 .05  0 0 0 1.5 -.72"/></filter>
+  </defs>
+  <g class="back">
+    <rect width="108" height="58" fill="url(#sky)"/>
+    <circle cx="54" cy="52" r="46" fill="url(#halo)"/>
+    <path d="M0 58V52Q14 46 27 51T52 50T80 49T108 52V58Z" fill="#c98f86" opacity=".45"/>
+    <rect y="57.5" width="108" height="50.5" fill="url(#court)"/>
+    <!-- Court lines running to one point on the horizon -->
+    <g fill="url(#fade)">
+      <path d="M43.2 57.5L-6 108H-1.6L43.9 57.5Z"/><path d="M64.8 57.5L114 108H109.6L64.1 57.5Z"/>
+      <path d="M0 57.2H108V58.3H0Z" opacity=".9"/>
+      <path d="M8.4 94.4H99.6L101.6 97H6.4Z" opacity=".95"/>
+    </g>
+  </g>
+  <g class="front">
+    <!-- Ripples: the ball touches down as if on still water -->
+    <g fill="none" stroke="#fffbe9">
+      <ellipse cx="54" cy="77" rx="14" ry="4.4" stroke-width="1.7" opacity=".95"/>
+      <ellipse cx="54" cy="77" rx="22.5" ry="7.4" stroke-width="1.35" opacity=".62"/>
+      <ellipse cx="54" cy="77" rx="31.5" ry="10.8" stroke-width="1.05" opacity=".34"/>
+    </g>
+    <ellipse cx="54" cy="77" rx="13" ry="4" fill="url(#shade)"/>
+    <circle cx="54" cy="47" r="21.5" fill="url(#felt)"/>
+    <g clip-path="url(#disc)">
+      <rect x="32" y="25" width="44" height="44" filter="url(#grain)" opacity=".55"/>
+      <g transform="rotate(-24 54 47)" fill="none" stroke-linecap="round">
+        <path d="M37.6 24C51.5 36.5 51.5 57.5 37.6 70" stroke="#6f8a2c" stroke-width="4.6" opacity=".42" transform="translate(.7 .9)"/>
+        <path d="M70.4 24C56.5 36.5 56.5 57.5 70.4 70" stroke="#6f8a2c" stroke-width="4.6" opacity=".42" transform="translate(.7 .9)"/>
+        <path d="M37.6 24C51.5 36.5 51.5 57.5 37.6 70M70.4 24C56.5 36.5 56.5 57.5 70.4 70" stroke="#fffdf0" stroke-width="3.1"/>
+      </g>
+      <circle cx="54" cy="47" r="21.5" fill="none" stroke="#ffd9a0" stroke-width="2.4" opacity=".35"/>
+      <ellipse cx="46" cy="35" rx="9" ry="5" fill="#fff" opacity=".22" transform="rotate(-32 46 35)"/>
+    </g>
+  </g>
+</svg>

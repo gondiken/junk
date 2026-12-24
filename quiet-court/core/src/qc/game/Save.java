@@ -87,9 +87,18 @@ public final class Save {
         return level < 5 ? 1 : 2;
     }
 
+    /** How far along an item is, counted the way it is earned. */
+    public int progress(Data.Item it) {
+        return it.how == Data.PEOPLE ? beatenTotal() : it.how == Data.MATCHES ? get("won", 0) : 0;
+    }
+
+    public boolean has(Data.Item it) {
+        return it.how == Data.CLUB ? get("cup" + it.wins, 0) > 0 : progress(it) >= it.wins;
+    }
+
     public int pick(String kind, Data.Item[] items) {
         int i = get(kind, 0);
-        return i >= 0 && i < items.length && items[i].wins <= beatenTotal() ? i : 0;
+        return i >= 0 && i < items.length && has(items[i]) ? i : 0;
     }
 
     public Stats stats() {
@@ -103,9 +112,27 @@ public final class Save {
     public Look look() {
         Look l = new Look(Data.SKIN[at("skin", 2, 8)], Data.HAIR[at("hair", 1, 10)], at("hairstyle", 7, 8), Data.CLOTH[at("shirt", 0, 12)],
                 Data.CLOTH[at("bottom", 2, 12)], Data.CLOTH[at("trim", 7, 12)], get("skirt", 0) == 1, 0.92f + 0.09f * at("build", 1, 3));
-        l.racket = Data.RACKETS[pick("racket", Data.RACKETS)].color;
+        Data.Item r = Data.RACKETS[pick("racket", Data.RACKETS)];
+        l.racket = r.color;
+        l.racketTip = r.color2;
+        l.strings = Data.STRINGS[pick("string", Data.STRINGS)].color;
+        int k = pick("kit", Data.KITS);
+        if (k > 0) wear(l, Data.KITS[k]);
         l.shoe = Data.SHOES[pick("shoe", Data.SHOES)].color;
         return l;
+    }
+
+    static void wear(Look l, Data.Kit k) {
+        l.shirt = k.color;
+        l.second = k.color2;
+        l.bottom = k.bottom;
+        l.trim = k.trim;
+        l.pattern = k.pattern;
+    }
+
+    /** People who have been beaten keep practising: each later meeting is a touch harder, up to a point. */
+    public float practised(int rival) {
+        return 0.015f * Math.min(6, get("beat" + rival, 0));
     }
 
     public int at(String k, int d, int n) {

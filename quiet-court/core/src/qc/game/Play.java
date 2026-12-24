@@ -6,6 +6,7 @@ import qc.sim.*;
 
 /** One match, rally or drill on screen: turns touches into shots, runs the simulation and draws it. */
 public final class Play implements Match.Listener {
+    private static final float INTRO = 3.0f;
     private static final float[] PACES = {0.72f, 0.86f, 1f, 1.14f};
     private static final float[] STRENGTH = {0.8f, 1f, 1.25f};
 
@@ -20,7 +21,7 @@ public final class Play implements Match.Listener {
     private final Gesture[] g = {new Gesture(), new Gesture()};
     private final Shot shot = new Shot();
     private float acc, clock;
-    private float camX, camZ = 21.4f;
+    private float camX, camZ = 24.6f;
     private String call = "", sub = "";
     private float callT = 9;
     private boolean waiting; // the opponent is waiting for a tap before serving
@@ -29,6 +30,10 @@ public final class Play implements Match.Listener {
     private float markX, markZ, markA;
     public boolean done;
     private float doneT;
+    /** Counts down while the camera settles behind the player before a match. */
+    private float intro;
+    private final String[] shown = {"", ""};
+    private final float[] popped = {9, 9};
     private float swipeFade;
     private final float[] sx = new float[2], sy = new float[2];
 
@@ -42,7 +47,7 @@ public final class Play implements Match.Listener {
         snd = app.sound;
         Athlete me = new Athlete(1, save.hand(), save.stats());
         float shift = new float[]{-0.12f, 0, 0.10f}[save.at("strength", 1, 3)];
-        Stats os = rival == null ? new Stats(.7f, 1, .5f, .7f, .7f, .6f) : rival.stats.plus(shift);
+        Stats os = rival == null ? new Stats(.7f, 1, .5f, .7f, .7f, .6f) : rival.stats.plus(shift + save.practised(rival.venue * 5 + rival.index));
         Athlete other = new Athlete(-1, rival == null ? 1 : rival.hand, os);
         m = new Match(mode, venue.surface, me, other, score, drill, seed);
         m.style[1] = rival == null ? Style.PARTNER : rival.style;
@@ -51,6 +56,11 @@ public final class Play implements Match.Listener {
         w.setVenue(venue);
         app.showFigures(save.look(), save.hand(), rival == null ? app.partnerLook() : rival.look, other.hand);
         snd.place = venue.ambience;
+        intro = mode == Match.PLAY ? INTRO : 0;
+        Data.Ball b = Data.BALLS[save.pick("ball", Data.BALLS)];
+        w.feltA = b.a;
+        w.feltB = b.b;
+        w.seam = b.seam;
     }
 
     public void readSettings() {
@@ -60,6 +70,11 @@ public final class Play implements Match.Listener {
     // ---- Touch -------------------------------------------------------------------------------------------------
 
     public void touch(int type, int id, float x, float y, double t) {
+        if (intro > 0) {
+            // Any touch ends the introduction early.
+            if (type == App.DOWN) intro = Math.min(intro, 0.45f);
+            return;
+        }
         Gesture q = null;
         for (Gesture c : g) if (c.active && c.id == id) q = c;
         if (type == App.DOWN) {
@@ -127,6 +142,11 @@ public final class Play implements Match.Listener {
                 tap(q.startX, q.startY);
             }
         }
+        for (int i = 0; i < 2; i++) popped[i] += dt;
+        if (intro > 0) {
+            intro -= dt;
+            return;
+        }
         float pace = PACES[save.at("pace", 1, 4)];
         acc += dt * pace;
         int guard = 0;
@@ -144,11 +164,12 @@ public final class Play implements Match.Listener {
         stepT -= dt * sp;
         if (sp > 2 && stepT < 0) {
             stepT = 1.45f;
+            w.stepAt(a.x, a.z + 0.1f);
             snd.play(Sound.STEP, 0.5f, a.x * 0.08f, 0.9f + 0.2f * (float) Math.random());
         }
         if (m.phase == Match.FINISHED && !done) {
             doneT += dt;
-            if (doneT > 0.4f) done = true;
+            if (doneT > 1.5f) done = true;
         }
     }
 
@@ -157,15 +178,25 @@ public final class Play implements Match.Listener {
         Athlete a = m.p[0], b = m.p[1];
         Camera c = w.cam;
         float k = 1 - (float) Math.exp(-dt * 3.0f);
-        camX += (a.x * 0.52f - camX) * k;
-        float wantZ = 21.4f - Math.max(0, 11.5f - a.z) * 0.22f;
+        camX += (a.x * 0.55f - camX) * k;
+        float wantZ = 24.6f - Math.max(0, 11.5f - a.z) * 0.25f + Math.max(0, a.z - 13.6f) * 0.6f;
+        if (m.phase == Match.FINISHED) wantZ -= 2.2f;
         camZ += (wantZ - camZ) * k;
         c.x = camX;
-        c.y = 8.3f;
+        c.y = 9.0f;
         c.z = camZ;
         c.yaw = 0;
-        c.pitch = -0.415f;
-        c.tanV = Math.max(0.52f, 0.305f / c.aspect());
+        c.pitch = -0.372f;
+        c.tanV = Math.max(0.55f, 0.254f / c.aspect());
+        if (intro > 0) {
+            // From beside the court, low enough to see the place, up to the usual view.
+            float q = Math.min(1, intro / INTRO), e = q * q * (3 - 2 * q);
+            c.x += (-2.6f - c.x) * e;
+            c.y += (2.7f - c.y) * e;
+            c.z += (18.6f - c.z) * e;
+            c.pitch += (-0.045f - c.pitch) * e;
+            c.yaw = -0.10f * e;
+        }
 
         float sim = dt * PACES[save.at("pace", 1, 4)];
         boolean toss = m.phase == Match.TOSS;
@@ -177,6 +208,9 @@ public final class Play implements Match.Listener {
             } else {
                 f.lookX = o.x; f.lookY = 1.5f; f.lookZ = o.z;
             }
+            boolean between = m.phase == Match.OVER || m.phase == Match.FINISHED || m.phase == Match.READY && m.server() == i || intro > 0;
+            f.calm = between && !m.serveWaiting(i) ? 1 : m.phase == Match.READY && m.server() == i ? 0.6f : 0;
+            f.mood = m.phase == Match.OVER && m.lastWinner >= 0 || m.phase == Match.FINISHED ? (m.lastWinner == i ? 1 : m.phase == Match.FINISHED ? 0 : -0.6f) : 0;
             f.pose(m.p[i], i == 0 ? 0 : (float) Math.PI, sim, clock);
         }
 
@@ -193,8 +227,10 @@ public final class Play implements Match.Listener {
         if (m.phase == Match.RALLY && m.receiver == 0) {
             if (save.get("marker", 1) == 1 && m.bounces == 0 && m.path.firstBounce >= 0) {
                 float left = Math.max(0, m.timeToBounce());
-                float r = 0.34f + 0.9f * Math.min(1, left);
-                w.ring(m.path.landX, m.path.landZ, r, 0.10f, accent, 0.55f * (1 - 0.5f * Math.min(1, left)));
+                float near = 1 - Math.min(1, left), show = Math.min(1, near * 4 + 0.35f);
+                w.disc(m.path.landX, m.path.landZ, 0.42f, accent, (0.16f + 0.22f * near) * show);
+                w.ring(m.path.landX, m.path.landZ, 0.36f, 0.055f, accent, 0.75f * show);
+                w.ring(m.path.landX, m.path.landZ, 0.36f + 0.85f * (1 - near), 0.05f, accent, 0.50f * near);
             }
             if (a.armed && save.get("aim", 1) == 1) {
                 w.ring(a.shot.x, a.shot.z, 0.55f, 0.13f, 0xFFE9A8, 0.8f);
@@ -230,13 +266,15 @@ public final class Play implements Match.Listener {
         float far = who == 0 ? 1 : 0.55f;
         snd.play(id, far * (0.55f + 0.35f * pace), a.x * 0.12f, (0.95f + 0.08f * q) * (who == 0 ? 1 : 0.96f));
         if (who == 0 && save.get("haptic", 1) == 1) app.os.tick(0.35f + 0.45f * pace);
-        w.clearTrail();
+        w.strikeAt(m.ball.x, m.ball.y, m.ball.z, pace);
+        if (who == 1) w.near.split(); else w.far.split();
     }
 
     @Override
     public void onBounce(float x, float z, float speed, boolean good) {
         int id = venue.surface == Surface.CLAY ? Sound.BOUNCE_CLAY : venue.surface == Surface.WOOD ? Sound.BOUNCE_WOOD : Sound.BOUNCE;
         float d = (z + 14) / 28;
+        w.bounceAt(x, z, m.ball.vx, m.ball.vz, Math.min(1, speed / 14));
         snd.play(id, (0.25f + 0.55f * Math.max(0, Math.min(1, d))) * Math.min(1, 0.35f + speed * 0.05f), x * 0.12f, 1);
     }
 
@@ -247,6 +285,7 @@ public final class Play implements Match.Listener {
 
     @Override
     public void onServeReady(int who) {
+        w.clearTrail();
         if (who == 0) {
             snd.play(Sound.READY, 0.8f, 0, 1);
             hintT = 0;
@@ -277,7 +316,10 @@ public final class Play implements Match.Listener {
             say(m.rallyHits + (m.rallyHits == 1 ? " shot" : " shots"), "Whenever you like");
             return;
         }
-        if (m.score.winner >= 0) return;
+        if (m.score.winner >= 0) {
+            say(winner == 0 ? "Your match" : rival.name + "\u2019s match", winner == 0 ? "Beautifully done" : "Well fought");
+            return;
+        }
         if (winner == 0) snd.play(Sound.POINT, 0.7f, 0, 1);
         else if (winner == 1) snd.play(Sound.REST, 0.5f, 0, 1);
         if (m.score.gameJustWon) say(winner == 0 ? "Game to you" : "Game to " + rival.name, m.score.games[0] + " \u2013 " + m.score.games[1]);
@@ -288,7 +330,18 @@ public final class Play implements Match.Listener {
     public void hud(Ui ui, float top) {
         float cx = 200, y = top + 12;
         int ink = App.INK;
+        if (intro > 0) {
+            card(ui);
+            return;
+        }
         if (m.mode == Match.PLAY) {
+            for (int i = 0; i < 2; i++) {
+                String t = m.score.pointText(i);
+                if (!t.equals(shown[i])) {
+                    popped[i] = shown[i].isEmpty() ? 9 : 0;
+                    shown[i] = t;
+                }
+            }
             ui.shadow(62, y, 276, 50, 25, 0.22f);
             ui.rect(62, y, 276, 50, 25, App.PAPER, 0.95f);
             boolean mine = m.server() == 0;
@@ -301,9 +354,9 @@ public final class Play implements Match.Listener {
             if (mine) ui.circle(86 + sw + 9, y + 18, 3.6f, 0xC9CF3E, 1);
             else ui.circle(314 - ow - 9, y + 18, 3.6f, 0xC9CF3E, 1);
             Score s = m.score;
-            ui.text(s.pointText(0), cx - 12, y + (s.tiebreakOnly ? 26 : 20), 25, 1, ink, 1, true);
+            ui.text(s.pointText(0), cx - 12, y + (s.tiebreakOnly ? 26 : 20), pop(0), 1, popped[0] < 0.5f ? App.TEAL : ink, 1, true);
             ui.text("\u2013", cx, y + (s.tiebreakOnly ? 26 : 20), 18, 0.5f, ink, 0.5f, false);
-            ui.text(s.pointText(1), cx + 12, y + (s.tiebreakOnly ? 26 : 20), 25, 0, ink, 1, true);
+            ui.text(s.pointText(1), cx + 12, y + (s.tiebreakOnly ? 26 : 20), pop(1), 0, popped[1] < 0.5f ? App.TEAL : ink, 1, true);
             if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 40, 11, 0.5f, ink, 0.7f, false);
         } else {
             String t = m.mode == Match.FREE_RALLY ? "Rally  " + (m.phase == Match.RALLY ? m.rallyHits : 0) : title;
@@ -333,6 +386,27 @@ public final class Play implements Match.Listener {
             ui.line(sx[0] / s, sy[0] / s, sx[1] / s, sy[1] / s, 7, 0xFFFFFF, 0.28f * swipeFade);
             ui.circle(sx[1] / s, sy[1] / s, 6, 0xFFFFFF, 0.4f * swipeFade);
         }
+    }
+
+    /** The size of a score, larger for a moment after it changes. */
+    private float pop(int i) {
+        float t = popped[i] / 0.35f;
+        return t >= 1 ? 25 : 25 + 7 * (1 - t) * (1 - t);
+    }
+
+    /** Who is playing, where and for how long. */
+    private void card(Ui ui) {
+        float in = Math.min(1, (INTRO - intro) * 3), out = Math.min(1, intro * 3), a = Math.min(in, out);
+        float y = ui.h * 0.60f + 14 * (1 - in);
+        ui.shadow(36, y, 328, 152, 26, 0.22f * a);
+        ui.rect(36, y, 328, 152, 26, App.PAPER, 0.96f * a);
+        App.face(ui, 100, y + 52, 29, save.look(), a);
+        App.face(ui, 300, y + 52, 29, rival.look, a);
+        ui.text("You", 100, y + 98, 16, 0.5f, App.INK, a, true);
+        ui.text(rival.name, 300, y + 98, 16, 0.5f, App.INK, a, true);
+        ui.text("meets", 200, y + 52, 15, 0.5f, App.INK, 0.6f * a, false);
+        Score s = m.score;
+        ui.text(venue.name + "  \u00b7  " + (s.tiebreakOnly ? "first to " + s.target : "first to " + s.target + " games"), 200, y + 128, 13.5f, 0.5f, App.TEAL, a, true);
     }
 
     static void pill(Ui ui, String s, float y, float a) {
