@@ -27,7 +27,9 @@ public final class Play {
     public float since, keyTurn, keySpin;
     private final Sound sound;
     private final Platform device;
+    /** Every moment so far, from the one numbered base; only the last few minutes are kept. */
     private final List<Sim> past = new ArrayList<Sim>();
+    private int base;
     private Sim sim;
     /** The moment of the last crash; its tumbled cars stand up again as time turns back. */
     private Sim wreck;
@@ -79,13 +81,18 @@ public final class Play {
 
     public void go() {
         if (mode != WAIT) return;
-        while (past.size() > sim.tick + 1) past.remove(past.size() - 1);
+        forget();
         now = sim.tick;
         mode = RUN;
         since = 0;
         sound.play("key", .8f, 0, 1);
         sound.play("whistle", .35f, 0, 1);
         device.tick(.4f);
+    }
+
+    /** Drops what came after this moment. */
+    private void forget() {
+        while (past.size() > sim.tick - base + 1 && past.size() > 1) past.remove(past.size() - 1);
     }
 
     /** Holds everything still, as when the phone is put away; the key goes on from there. */
@@ -98,7 +105,7 @@ public final class Play {
         if (hold && (mode == RUN || mode == WAIT) && sim.tick > 0 && !endless) {
             mode = BACK;
             byHand = true;
-            target = 0;
+            target = base;
             since = 0;
             clean = false;
             now = Math.min(now, sim.tick);
@@ -126,7 +133,7 @@ public final class Play {
             sound.play("locked", .5f, pan, 1);
             return;
         }
-        if (mode == WAIT) while (past.size() > sim.tick + 1) past.remove(past.size() - 1);
+        if (mode == WAIT) forget();
         for (int k : lay.groups[i]) touched[k] = true;
         if (sim.tap(i)) {
             sound.play("flip", .75f, pan, .94f + .04f * (i % 4));
@@ -184,7 +191,7 @@ public final class Play {
                     since = 0;
                     clean = false;
                     now = sim.tick;
-                    target = Math.max(0, sim.tick - 5.2f * Sim.PACE);
+                    target = Math.max(base, sim.tick - 5.2f * Sim.PACE);
                 }
             }
         } else if (mode == BACK) {
@@ -194,7 +201,7 @@ public final class Play {
             int t = (int) Math.ceil(now);
             if (t < sim.tick) {
                 for (int k = sim.tick - 1; k >= t; k--) if (k % 5 == 0) sound.play("ratchet", .3f, 0, 1.25f - k % 10 * .02f);
-                sim = past.get(t);
+                sim = past.get(t - base);
             }
             homeCount = sim.delivered;
             if (now <= target) {
@@ -209,7 +216,13 @@ public final class Play {
     private void step() {
         Sim s = sim.copy();
         s.step();
-        if (!endless) past.add(s);
+        if (!endless) {
+            past.add(s);
+            if (past.size() > 6000) {
+                past.subList(0, 1500).clear();
+                base += 1500;
+            }
+        }
         Sim was = sim;
         sim = s;
         for (int i = 0; i < s.trains.length; i++) {
@@ -358,6 +371,7 @@ public final class Play {
             float q = .78f * r;
             m.id().move(x + (board.keepers[i][0] > x ? -.46f : .46f), lift + .08f + hopping(), z + south).rx(.3f).scale(q, q, q);
             s.part(toys.wagon(wagon), m, c, Stage.PARTS, 0, 1, false);
+            s.part(toys.emblem(e.colour), m.move(0, Toys.wagonRoof(wagon), 0).scale(.122f, .122f, .122f), c, Stage.PARTS, 0, 1, false);
         }
         float jump = j > 0 ? (float) Math.abs(Math.sin(j * 16)) * .2f * Math.min(1, j * 2) : .012f * Math.max(0, wave(clock + i * 1.7f, 1.3f + .2f * i));
         float sway = j > 0 ? .16f * wave(j, 22) : .035f * wave(clock * .9f + i * 2.3f, 1.1f + .17f * i);

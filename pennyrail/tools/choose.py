@@ -45,7 +45,7 @@ def read(f):
 
 # The endless boards by their place in the files of Generate, picked from the measures of `./run.sh Proof boards <file>`: always going
 # the shortest way must end soon, thinking ahead must get far.
-ENDLESS = [34, 10, 7, 9, 3, 6, 4, 2]
+ENDLESS = [34, 10, 7, 9, 6, 6, 4, 2]
 # Layouts that look fine in numbers but where an unsteady player got stuck, one per line: the train lines of the layout.
 BAN = set(open(os.path.join(os.path.dirname(__file__), 'unfair.txt')).read().split('\n'))
 
@@ -88,7 +88,7 @@ def main(src, dst):
         [('w5a', 13), ('w5a', 18), ('w5b', 22), ('w5b', 26), ('w5b', 29), ('w5b', 31), ('w5c', 33), ('w5c', 36)],
         [('w6a', 18), ('w6a', 22), ('w6b', 25), ('w6b', 28), ('w6b', 31), ('w6c', 33), ('w6c', 35), ('w6c', 38)],
         [('w7a', 20), ('w7a', 24), ('w7a', 27), ('w7b', 30), ('w7b', 33), ('w7b', 36), ('w7d', 38), ('w7d', 41)],
-        [('w8a', 28), ('w8c', 31), ('w8a', 34), ('w8c', 37), ('w8b', 38), ('w8c', 41), ('w8a', 44), ('w8c', 47)]]
+        [('w8c', 36), ('w8a', 40), ('w8c', 42), ('w8c', 45), ('w8b', 47), ('w8c', 49), ('w8a', 52), ('w8c', 55)]]
     used, out, rows = set(), [], []
     for w, levels in enumerate(plan):
         for l, (n, want) in enumerate(levels):

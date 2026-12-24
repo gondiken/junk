@@ -6,6 +6,7 @@ import penny.game.App;
 /**
  * Plays through the touch screen only.
  * ./run.sh Hands plan [first last]: from an empty save, taps the proven answer of every layout and checks prizes and progress.
+ * ./run.sh Hands fine: small things that must not go wrong, such as a finger that rests while a layout is won.
  * ./run.sh Hands wild seconds seed: touches anything anywhere and checks that nothing breaks.
  */
 final class Hands {
@@ -16,7 +17,8 @@ final class Hands {
         System.loadLibrary("glshim");
         DesktopGl.init(W, H);
         DesktopGl.quiet = true;
-        if (a[0].equals("wild")) wild(Integer.parseInt(a[1]), Integer.parseInt(a[2]));
+        if (a[0].equals("fine")) fine();
+        else if (a[0].equals("wild")) wild(Integer.parseInt(a[1]), Integer.parseInt(a[2]));
         else if (a.length > 2) plan(Integer.parseInt(a[1]), Integer.parseInt(a[2]));
         else plan(0, 64);
     }
@@ -33,6 +35,176 @@ final class Hands {
 
     private static void frames(int n) {
         for (int i = 0; i < n; i++) d.app.frame(1 / 60f);
+    }
+
+    private static void begin(String save) {
+        d = new Desk();
+        d.saved = Tour.save(save);
+        d.open(W, H);
+        frames(30);
+        d.tap(W / 2f, H * .92f);
+        frames(60);
+    }
+
+    private static void check(String what, boolean good) {
+        System.out.println((good ? "ok    " : "WRONG ") + what);
+        if (!good) wrong++;
+    }
+
+    private static int wrong;
+    private static final int WAIT = 0, RUN = 1, BACK = 3, HOME = 4;
+
+    private static void down(int id, float x, float y) {
+        d.app.touch(App.DOWN, id, x, y);
+        frames(1);
+    }
+
+    private static void up(int id, float x, float y) {
+        d.app.touch(App.UP, id, x, y);
+        frames(1);
+    }
+
+    private static void drag(int id, float x, float y, float tx, float ty) {
+        for (int i = 1; i <= 12; i++) {
+            d.app.touch(App.MOVE, id, x + (tx - x) * i / 12, y + (ty - y) * i / 12);
+            frames(1);
+        }
+    }
+
+    private static void pinch() {
+        down(1, 500, 1000);
+        down(2, 580, 1000);
+        for (int i = 1; i <= 20; i++) {
+            d.app.touch(App.MOVE, 1, 500 - i * 8, 1000);
+            d.app.touch(App.MOVE, 2, 580 + i * 8, 1000);
+            frames(1);
+        }
+        up(1, 340, 1000);
+        up(2, 740, 1000);
+    }
+
+    /** Wins the layout it stands at; the hook runs just before the last train is home. */
+    private static void win(int layout, Runnable late) {
+        String[] all = new Files().text("layouts.txt").trim().split("\n\n");
+        Mind.Answer s = new Mind(new penny.sim.Layout(all[layout])).solve(400000, 4000);
+        int next = 0;
+        boolean gone = false;
+        for (int f = 0; f < 60 * 80 && !d.app.solved(); f++) {
+            while (next < s.plan.length && s.plan[next] <= d.app.ticks()) {
+                float[] p = d.app.discAt(s.plan[next + 1]);
+                d.app.touch(App.DOWN, 5, p[0], p[1]);
+                d.app.touch(App.UP, 5, p[0], p[1]);
+                d.app.frame(.0001f);
+                next += 2;
+            }
+            if (!gone) d.tap(W / 2f, H * .92f);
+            gone = true;
+            if (late != null && d.app.ticks() >= s.ticks - 8) {
+                late.run();
+                late = null;
+            }
+            frames(1);
+        }
+    }
+
+    private static void fine() {
+        final float kx = W / 2f, ky = H * .92f;
+        begin("2,0,2");
+        d.tap(kx, ky);
+        frames(60);
+        down(1, kx, ky);
+        frames(10);
+        up(1, kx, ky);
+        check("a short tap on the key costs nothing", d.app.mode() == RUN && d.app.clean());
+        down(1, kx, ky);
+        frames(30);
+        check("a held key winds back", d.app.mode() == BACK);
+        up(1, kx, ky);
+        check("letting go stops it", d.app.mode() == WAIT);
+        d.tap(kx, ky);
+        frames(20);
+        d.app.background();
+        frames(5);
+        check("putting the phone away stops the trains", d.app.mode() == WAIT);
+
+        for (int way = 0; way < 3; way++) {
+            begin("2,0,2");
+            final int w = way;
+            final float x = way == 0 ? kx : W * .5f, y = way == 0 ? ky : way == 1 ? H * .5f : H * .27f;
+            win(2, new Runnable() {
+                @Override
+                public void run() { down(3, x, y); }
+            });
+            frames(200);
+            for (int k = 0; k < 4 && d.app.prizing(); k++) d.tap(W / 2f, H * .5f);
+            up(3, x, y);
+            for (int k = 0; k < 600 && !d.app.showing(3); k++) {
+                sleep();
+                frames(1);
+            }
+            boolean good = d.app.showing(3);
+            float[] p = d.app.discAt(0);
+            d.tap(p[0], p[1]);
+            frames(5);
+            good &= d.app.mode() == WAIT;
+            drag(6, 300, 900, 600, 1300);
+            good &= d.app.zoom() == 1;
+            d.tap(kx, ky);
+            frames(60);
+            check("a finger that rested during a win (" + way + ") changes nothing in the next layout", good && d.app.mode() == RUN && d.app.clean());
+        }
+
+        begin("2,0,2");
+        win(2, null);
+        d.app.back();
+        frames(3);
+        check("a win counts when the player leaves at once", d.saved.startsWith("done 212") || d.saved.startsWith("done 222"));
+
+        begin("40,3,7");
+        pinch();
+        float z = d.app.zoom();
+        check("two fingers zoom", z > 1.5f && d.app.mode() == WAIT);
+        frames(60);
+        check("and it stays so", d.app.zoom() == z);
+        for (int i = 0; i < 3; i++) {
+            float[] p = d.app.discAt(i);
+            int was = d.app.disc(i);
+            down(1, p[0], p[1]);
+            check("a disc turns at the touch " + i, d.app.disc(i) != was);
+            drag(1, p[0], p[1], p[0] + 150, p[1] + 90);
+            up(1, p[0] + 150, p[1] + 90);
+            check("but not when the finger moves the board " + i, d.app.disc(i) == was);
+        }
+        for (int i = 0; i < 2; i++) {
+            down(1, 540, 330);
+            drag(1, 540, 330, 640, 330);
+            up(1, 640, 330);
+        }
+        frames(60);
+        check("quick moves do not zoom out", d.app.zoom() == z);
+
+        begin("40,3,7");
+        float[] p = d.app.discAt(0), q = d.app.discAt(1);
+        int a = d.app.disc(0), b = d.app.disc(1);
+        down(1, p[0], p[1]);
+        frames(50);
+        down(2, q[0], q[1]);
+        for (int i = 1; i < 20; i++) {
+            d.app.touch(App.MOVE, 1, p[0] - i * 6, p[1] - i * 6);
+            d.app.touch(App.MOVE, 2, q[0] + i * 6, q[1] + i * 6);
+            frames(1);
+        }
+        check("a pinch that starts on two discs turns neither", d.app.disc(0) == a && d.app.disc(1) == b && d.app.zoom() != 1);
+        System.out.println(wrong == 0 ? "all fine" : wrong + " WRONG");
+        System.exit(wrong);
+    }
+
+    private static void sleep() {
+        try {
+            Thread.sleep(2);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static void plan(int from, int to) throws Exception {

@@ -69,22 +69,20 @@ parade a1 b1 c1 a1 b1 a1 c1 c2 b1 b2 a1 a2 c2 b2 b2 c2 c2 b1 c2 a2 a2 b2 b1 c1 a
 world 3
 
 x 5 9
-..........
-....4o..4o
-6 a bwa ds
-7sa 8a..5 
-5 2ba a dn
+4a..6 esc 
+5 ..5 1c5 
+7sa bna dw
 5 ......5 
-7sa a a ds
-3 esa ew9 
-..1c..1d..
+7s8o..2bds
+5 ......5 
+5 4d....5 
+5 5 2oa dn
+3 bea a 9 
 set 2 2
 set 4 2
 set 4 4
-set 0 6
-set 4 6
-set 1 7
-parade a1 b1 c1 d1 d1 c1 c1 c2 c1 a2 c1 b1 d1 d1 b1 b2 a2 d2 d1 b1 a2 c2 d2 d2 c1 c2 a2 b2 d1 c1 c1 b1 c1 a2 c2 a2 b2 c1 a1 b1 d2 b2 a1 c2 d2 b1 b1 b2 d1 b1 c1 d2 b2 c2 d2 a1 d1 b2 d2 a1
+set 4 7
+parade a1 b1 c1 d1 d1 b1 a1 c1 d1 b2 b1 d1 b1 d1 b1 b2 d1 a2 c1 c2 a2 c1 b1 c2 c2 b2 b2 d2 d1 a1 d2 b1 a2 a2 b2 c1 a2 c1 a2 b2 c2 d2 a2 b1 c2 d1 d2 a2 c1 b1 c1 a2 b1 c2 c2 c1 a2 c1 b2 c2
 world 4
 
 x 5 9

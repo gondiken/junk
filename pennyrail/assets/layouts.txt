@@ -1003,122 +1003,6 @@ train e 2 2 0 9 e
 world 6
 
 8.1 6 10
-6 a a a ewc 
-7e8b....5 5 
-5 ..4#..1c5 
-5 ..5 ....5 
-7e8a7na a dW
-5 ..5 ....5 
-3 a f+a a ds
-....7sa a 9 
-....5 ......
-....1d......
-set 0 1
-set 0 4
-set 2 4
-set 5 6
-link 0 4 0 1
-train a 1 3 0 2 n
-train b 1 2 5 5 n
-train c 1 2 3 7 e
-train d 1 2 2 5 s
-world 7
-
-8.2 6 10
-..4#6 a a c 
-..5 5 2ba ds
-..5 5 ....5 
-6 bnf|a a ds
-5 ..5 4a..5 
-7s8d5 5 ..5 
-5 ..3 bna dw
-5 ..4c....5 
-5 ..5 ....5 
-3 a bna a 9 
-set 5 1
-set 0 5
-set 2 9
-link 5 3 3 6
-link 1 3 0 5
-train a 2 2 3 9 e
-train b 1 2 5 2 n
-train c 2 2 0 7 n
-train d 2 2 1 1 n
-wagon a 4 6 w
-world 7
-
-8.3 6 10
-..2dewa eSc 
-....5 ..1c5 
-....5 2ba ds
-....5 ....5 
-6 eWf+eea dn
-5 5 5 5 ..5 
-5 3 bnf+a 9 
-5 ....7n8a..
-7na 8#5 ....
-3 a a 9 ....
-set 2 0
-set 5 2
-set 3 4
-set 2 6
-set 3 7
-link 2 6 5 4
-train a 1 3 3 8 s
-train b 2 2 5 3 s
-train c 1 2 4 6 w
-train d 2 2 2 1 n
-world 7
-
-8.4 6 10
-..6 a a a c 
-..5 2#a a ds
-..5 ......5 
-..5 ......5 
-2dds..4c..5 
-..5 6 bwc 5 
-6 bwf|eef|dn
-5 ..5 1b5 5 
-7n8a5 ..5 5 
-3 a bna bw9 
-set 3 5
-set 3 6
-set 5 6
-set 4 9
-link 3 5 1 4
-train a 1 2 3 0 w
-train b 2 2 4 7 s
-train c 1 2 2 8 n
-train d 1 2 5 2 n
-wagon a 1 2 s
-world 7
-
-8.5 6 10
-4#..........
-5 ....6 esc 
-5 ....5 1c5 
-7na eef+a dw
-5 ..5 5 ..5 
-5 ..1a3 a dw
-5 ........5 
-5 4e..4d..5 
-5 5 ..5 2bdn
-3 bna bEa 9 
-set 4 1
-set 0 3
-set 2 3
-set 5 3
-set 5 5
-set 5 8
-set 1 9
-train a 1 2 1 8 n
-train b 1 3 4 5 e
-train c 1 2 5 1 w
-train d 1 2 1 3 w
-train e 1 2 5 9 w
-world 7
-
-8.6 6 10
 6 a a a es8b
 7sa a a f-c 
 5 2aa a ds5 
@@ -1142,29 +1026,95 @@ train d 2 2 1 8 s
 wagon a 3 5 e
 world 7
 
-8.7 6 10
-....4#......
-....5 ....4a
-..6 bwa a dW
-4c7sa a 8b5 
-7ef+a a a dw
-5 7sa 8#..5 
-5 3 a a a dw
-5 ..4d....5 
-5 ..5 ....5 
-3 a bna a 9 
-set 2 2
-set 5 2
-set 5 4
-set 5 6
-link 0 4 2 2
-train a 1 2 1 2 e
-train b 2 2 2 6 w
-train c 1 2 0 7 s
-train d 1 3 4 4 e
+8.2 6 10
+..4c........
+..5 ........
+6 bea a ewc 
+5 ......5 5 
+7sa a c 1#5 
+5 ....5 ..5 
+7ea a f+eS9 
+5 ....5 5 ..
+7sa es9 5 ..
+1b..1d..1a..
+set 1 2
+set 4 2
+set 0 4
+set 4 6
+link 0 8 2 8
+train a 2 2 0 5 s
+train b 2 2 4 7 s
+train c 1 3 4 3 s
+train d 1 2 3 5 n
 world 7
 
-8.8 6 10
+8.3 6 10
+4#..........
+5 6 a c ....
+5 5 ..5 ..4b
+7nf+ewf+a dN
+5 5 5 5 ..5 
+5 3 f+ds2dds
+5 ..5 5 ..5 
+3 eef+9 2cdn
+..5 3 ewa 9 
+..1a..1e....
+set 1 7
+set 5 7
+set 3 8
+train a 2 2 1 8 s
+train b 1 3 5 4 n
+train c 1 2 3 2 n
+train d 1 2 2 4 n
+train e 1 2 0 5 s
+world 7
+
+8.4 6 10
+........4b..
+..6 a a bwc 
+..5 ......5 
+4#7na c ..5 
+5 5 4c5 ..5 
+7ef|bwf|es9 
+5 3 a 9 5 ..
+7ea a a dw..
+1a......5 ..
+........1d..
+set 0 5
+set 2 5
+set 0 7
+set 4 7
+link 4 5 2 5
+train a 1 2 3 1 e
+train b 2 2 3 6 w
+train c 1 2 5 5 w
+train d 1 2 5 2 s
+wagon a 0 4 s
+world 7
+
+8.5 6 10
+..4#........
+..5 ..4c....
+6 bWa bwa c 
+7n8a..2ba ds
+5 ........5 
+7ea esa c 5 
+5 ..5 4#5 5 
+5 ..1d5 5 5 
+7Na a bnf+9 
+3 a a a 9 ..
+set 3 2
+set 5 3
+set 2 5
+set 3 8
+link 2 5 0 3
+train a 1 2 4 5 w
+train b 1 2 1 5 w
+train c 1 3 1 1 n
+train d 2 2 5 8 w
+world 7
+
+8.6 6 10
 6 a a c ....
 5 ..2adS....
 7ea a f+a c 
@@ -1183,4 +1133,48 @@ train a 1 2 2 0 e
 train b 2 2 3 6 w
 train c 1 3 5 2 w
 train d 1 2 1 5 e
+world 7
+
+8.7 6 10
+..4#........
+..5 ....4c..
+6 bwa a bec 
+5 6 a esa dN
+5 7s8a5 ..5 
+5 5 ..5 ..5 
+5 5 ..5 ..5 
+7Sf+a f+es9 
+5 5 2bdn1d..
+1#3 a 9 ....
+set 4 7
+set 3 8
+link 3 3 1 2
+train a 1 3 5 7 w
+train b 2 2 1 6 n
+train c 2 2 5 2 w
+train d 1 2 3 5 s
+world 7
+
+8.8 6 10
+....6 a c ..
+....5 ..7s8b
+....5 ..5 ..
+....5 2dds..
+2ca dw..5 ..
+6 a f-c 5 ..
+7na bef|9 ..
+5 4a..5 ....
+5 5 ..7sa 8#
+3 bea 9 ....
+set 4 3
+set 2 4
+set 0 6
+set 1 9
+link 2 4 3 8
+link 2 6 1 9
+train a 2 2 0 9 e
+train b 1 2 3 0 w
+train c 2 2 4 4 n
+train d 1 2 0 5 s
+wagon a 4 8 e
 world 7

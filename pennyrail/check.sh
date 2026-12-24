@@ -15,7 +15,8 @@ case ${1:-all} in
   hands|all) ./run.sh Hands plan 0 32 & ./run.sh Hands plan 32 64 & wait ;;
 esac
 case ${1:-all} in
-  wild|all) ./run.sh Hands wild 300 1 & ./run.sh Hands wild 300 2 & wait ;;
+  wild|all) ./run.sh Hands fine
+    ./run.sh Hands wild 300 1 & ./run.sh Hands wild 300 2 & wait ;;
 esac
 case ${1:-all} in
   sound|all) ./run.sh Listen "$OUT" ;;
