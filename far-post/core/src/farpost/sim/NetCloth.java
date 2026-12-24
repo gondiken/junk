@@ -52,6 +52,17 @@ public final class NetCloth {
     public void calm() { System.arraycopy(rest, 0, p, 0, p.length); System.arraycopy(rest, 0, q, 0, q.length); awake = 0; }
     public boolean moving() { return awake > 0; }
 
+    /** The frame was struck at (x, y): the netting tied to it shivers, most of all close by. */
+    void knock(float x, float y, float hard) {
+        for (int n = 0; n < N; n++) {
+            if (fixed[n]) continue;
+            int o = n * 3;
+            float d = U.dist(p[o], p[o + 1], x, y) - p[o + 2] * 0.5f, a = hard * 0.030f / (1 + d * d * 0.8f);
+            q[o + 2] += a * (((n * 7) & 3) - 0.4f) * 0.5f; q[o + 1] += a * (((n * 5) & 3) - 1.2f) * 0.35f;
+        }
+        awake = 1.8f;
+    }
+
     /** Called on every ball step; the cloth itself moves on every second one. */
     void step(Ball b, float dt, boolean live) {
         boolean near = live && b.z < 0.2f && b.z > -4 && Math.abs(b.x) < 4.6f && b.y < 3.4f;

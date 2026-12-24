@@ -207,7 +207,7 @@ public final class Kick {
             crossed = true; inX = b.x; inY = b.y;
             event(E_GOAL, 1);
         }
-        inNet(px, pz);
+        inNet(px, py, pz);
         behind(pz);
     }
 
@@ -248,7 +248,9 @@ public final class Kick {
             float hard = -(b.vx * nx + b.vy * ny + b.vz * nz), left = (1 - best) * Ball.DT;
             hitFrame = true;
             event(E_FRAME, U.clamp(hard / 18, 0.12f, 1));
-            b.hit(nx, ny, nz, 0.70f, 0.28f);
+            if (cloth) net.knock(px, py, U.clamp(hard / 18, 0.12f, 1));
+            // A ball squashes more the harder it hits, and gives less of its pace back.
+            b.hit(nx, ny, nz, U.clamp(0.82f - 0.0075f * hard, 0.60f, 0.82f), 0.28f);
             b.x = px + b.vx * left; b.y = Math.max(Goal.BALL, py + b.vy * left); b.z = pz + b.vz * left;
         }
     }
@@ -265,7 +267,7 @@ public final class Kick {
     }
 
     /** The net gives, then holds. */
-    private void inNet(float px, float pz) {
+    private void inNet(float px, float py, float pz) {
         Ball b = ball;
         if (b.z > 0.02f || b.z < -4 || Math.abs(b.x) > 5 || b.y > 3.4f) return;
         if (crossed) {
@@ -288,9 +290,9 @@ public final class Kick {
         float back = Goal.back(b.y);
         if (b.y < Goal.H && b.z > -back) for (int s = -1; s <= 1; s += 2) {
             float d = s * b.x - Goal.HW;
-            if (d < Goal.BALL && d > -0.4f && s * px >= Goal.HW - 0.05f) { hitNet(-s * b.vx); b.x = s * (Goal.HW + Goal.BALL); if (s * b.vx < 0) b.vx *= -0.15f; b.vz *= 0.985f; }
+            if (d < Goal.BALL && s * px - Goal.HW >= Goal.BALL - 0.03f && s * b.vx < 0 && pz < 0) { hitNet(-s * b.vx); b.x = s * (Goal.HW + Goal.BALL); if (s * b.vx < 0) b.vx *= -0.15f; b.vz *= 0.985f; }
         }
-        if (b.z > -Goal.ROOF && Math.abs(b.x) < Goal.HW && b.y - Goal.BALL < Goal.H && b.y > Goal.H - 0.35f && b.vy < 0) { hitNet(-b.vy); b.y = Goal.H + Goal.BALL; b.vy *= -0.2f; b.vz = b.vz * 0.9f - 0.02f; }
+        if (b.z > -Goal.ROOF && Math.abs(b.x) < Goal.HW && b.y - Goal.BALL < Goal.H && py - Goal.BALL > Goal.H - 0.03f && b.vy < 0) { hitNet(-b.vy); b.y = Goal.H + Goal.BALL; b.vy *= -0.2f; b.vz = b.vz * 0.9f - 0.02f; }
         if (b.y < Goal.H && Math.abs(b.x) < Goal.HW && b.z < -back && b.z > -back - 0.3f && b.vz > 0) { hitNet(b.vz); b.z = -back - Goal.BALL; b.vz *= -0.15f; }
     }
 

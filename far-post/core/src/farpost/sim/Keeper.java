@@ -34,12 +34,19 @@ public final class Keeper {
     private boolean decided, level;
     private int looks;
     public float homeX;
+    /** Counts fresh starts, so that whoever draws the body knows when one movement turned into another. */
+    public int plans;
+    /** Where a person's finger wants the gloves, and what was last planned for. */
+    private float wantX, wantY, askX, askY, wait0;
+    /** What is left of the body's old place after a change of plan. */
+    private float errX, errY;
+    private boolean past;
     private final float[] hit = new float[3], flat = new float[3];
     private final Ball g = new Ball();
 
     public void reset(float home, Rng r) {
         homeX = home; x = startX = fromX = hx = tx = home; y = HIPS; hy = ty = REST_Y;
-        state = READY; held = t = began = drift = 0; land = 9; holding = touched = decided = level = standing = false; seen = 0;
+        state = READY; held = t = began = drift = errX = errY = wait0 = 0; past = false; plans = 0; wantX = askX = home; wantY = askY = REST_Y; land = 9; holding = touched = decided = level = standing = false; seen = 0;
         noiseX = r.gauss() * error; noiseY = r.gauss() * error * 0.6f; strayX = r.range(-1, 1);
     }
 
@@ -73,7 +80,12 @@ public final class Keeper {
             steps = side * (far - fly);
             push = Math.max(0.05f, 0.13f * late - spent) + Math.abs(steps) / 2.7f * late;
             air *= U.lerp(1, late, 0.5f);
-            if (left > push + air) push = Math.min(left - air, push + 0.40f);
+            if (left > push + air) {
+                float extra = Math.min(left - air - push, computer ? 0.40f : 0.75f), fly2 = fly;
+                push += extra;
+                // A person who asks early is seen to go, and still meets the ball: the time to spare is spent stepping across.
+                if (!computer) { fly2 = Math.max(Math.min(fly, 0.85f), fly - extra * 1.7f); steps += side * (fly - fly2); fly = fly2; }
+            }
             arrive = push + air;
             vx = side * fly / air; vy = (hip - HIPS - 0.06f + Ball.G / 2 * air * air) / air;
             // When the hips come down to the grass.
@@ -97,17 +109,57 @@ public final class Keeper {
         if (state == READY) { state = DIVE; began = 0; fromX = x; } else began += t;
         // Nobody gets further than this from where they stood.
         toX = U.clamp(toX, x - 3.75f, x + 3.75f);
-        t = 0; startX = x; tx = toX; ty = toY; seen = 0;
+        t = 0; startX = x; tx = toX; ty = toY; seen = 0; plans++;
         plan(toX, toY, x, began, left);
         if (!standing) { ty = Math.min(ty, 1.36f + REACH * 0.92f); }
     }
 
-    /** A person's keeper: free to change their mind as the dive begins, then only what the arms can still do. */
+    /**
+     * A person's keeper goes where the finger points, however slowly it got there. Until the feet leave the grass the whole
+     * dive can still change; after that only the arms can.
+     */
     public void steer(float toX, float toY, Ball b) {
+        if (touched || holding) return;
+        toX = U.clamp(toX, -Goal.HW - 0.22f, Goal.HW + 0.22f); toY = U.clamp(toY, 0.12f, Goal.H + 0.03f);
+        wantX = toX; wantY = toY;
+        if (state == DIVE && !standing && t > push - 0.02f) return;
+        if (state == DIVE && Math.abs(toX - askX) + Math.abs(toY - askY) < 0.03f) return;
         float left = -1;
         if (b != null) { g.set(b); Strike.follow(g, Z, hit); left = hit[2]; }
-        if (state == DIVE && t + began > 0.16f) dive(U.clamp(toX, tx - 0.03f, tx + 0.03f), U.clamp(toY, ty - 0.03f, ty + 0.03f), left);
-        else dive(toX, toY, left);
+        askX = toX; askY = toY;
+        boolean near = Math.abs(toX - x) < 0.72f;
+        if (state == READY) { state = DIVE; fromX = x; fresh(toX, toY, left, 0); return; }
+        if (standing) { if (!near) fresh(toX, toY, left, Math.min(0.12f, wait0 + t)); return; }
+        float side = Math.signum(tx - startX), span = side * (toX - startX);
+        if (span < 0.72f) { fresh(toX, toY, left, 0.04f); return; }
+        // The same dive, aimed better: the footwork goes on from where it is.
+        float ox = x, oy = y;
+        plan(toX, toY, startX, wait0, left < 0 ? -1 : left + t); tx = toX; ty = Math.min(toY, 1.36f + REACH * 0.92f);
+        float over = t + 0.03f - push;
+        if (over > 0) { push += over; arrive += over; land += over; }
+        place(); errX += ox - x; errY += oy - y; x = ox; y = oy;
+    }
+
+    /** Begins a save from wherever the body is now. */
+    private void fresh(float toX, float toY, float left, float spent) {
+        float ox = x, oy = y;
+        toX = U.clamp(toX, x - 3.75f, x + 3.75f);
+        t = began = errX = errY = 0; startX = x;
+        tx = toX; ty = toY; wait0 = spent; plans++;
+        plan(toX, toY, startX, spent, left);
+        if (!standing) ty = Math.min(ty, 1.36f + REACH * 0.92f);
+        place(); errX = ox - x; errY = oy - y; x = ox; y = oy;
+    }
+
+    /** The arms go after the finger as fast as arms can, whatever the feet are doing. */
+    private void follow() {
+        float r = (standing ? 4.5f : 3) * Ball.DT, a = U.clamp(wantX - tx, -r, r), c = U.clamp(wantY - ty, -r, r);
+        if (standing) { a = U.clamp(tx + a, startX - 0.80f, startX + 0.80f) - tx; tx += a; ty += c; steps = (tx - startX) * 0.72f; return; }
+        if (t < push - 0.02f || t > arrive + 0.05f) return;
+        float side = Math.signum(vx); a = side * Math.max(side * a, Math.min(0, 0.60f - side * (tx - startX)));
+        tx += a; ty += c; offX += a; offY += c;
+        float l = U.len(offX, offY), m = REACH * 1.06f;
+        if (l > m) { tx -= offX * (1 - m / l); ty -= offY * (1 - m / l); offX *= m / l; offY *= m / l; }
     }
 
     /** A computer keeper watches the ball. since: seconds from the kick. */
@@ -149,11 +201,22 @@ public final class Keeper {
     void step() {
         if (state == READY) { hx = x; hy = REST_Y; y = HIPS; return; }
         t += Ball.DT; if (holding) held += Ball.DT;
+        if (!computer && !touched) {
+            follow();
+            // Arms stay out until the ball has been and gone.
+            if (standing && !past) t = Math.min(t, arrive + 0.21f);
+        }
+        errX *= 1 - 13 * Ball.DT; errY *= 1 - 13 * Ball.DT;
+        place();
+    }
+
+    /** Where the hips and gloves are, t seconds into the save. */
+    private void place() {
         if (standing) {
             float k = U.smooth(push * 0.4f, arrive, t), back = holding ? 0 : U.smooth(arrive + 0.22f, arrive + 0.75f, t);
-            x = startX + steps * k;
+            x = startX + steps * k + errX;
             float hop = Math.max(0, ty - 2.0f), q = (t - push) / Math.max(0.1f, arrive - push);
-            y = HIPS + (ty > 1.4f ? 0.12f * k * (1 - back) : 0) - 0.30f * U.smooth(0.9f, 0.2f, ty) * k * (1 - back) + (q > 0 && q < 2 ? hop * q * (2 - q) : 0);
+            y = HIPS + (ty > 1.4f ? 0.12f * k * (1 - back) : 0) - 0.30f * U.smooth(0.9f, 0.2f, ty) * k * (1 - back) + (q > 0 && q < 2 ? hop * q * (2 - q) : 0) + errY;
             hx = U.lerp(U.lerp(startX, tx, k), x, back); hy = U.lerp(U.lerp(REST_Y, ty, k), REST_Y, back);
             if (holding) { float h = U.smooth(0, 0.7f, held); hx = U.lerp(hx, x, h * 0.8f); hy = U.lerp(hy, 1.12f, h); y = U.lerp(y, HIPS + 0.08f, h); }
             return;
@@ -161,7 +224,9 @@ public final class Keeper {
         if (t < push) {
             // Sinking on to the near foot, sliding across, coming up into the push.
             float u = t / push;
-            x = startX + steps * u * u * (1.6f - 0.6f * u);
+            float go = u * u * (1.6f - 0.6f * u);
+            // A person's keeper sets off the moment it is asked.
+            x = startX + steps * (computer ? go : (go + u) / 2);
             y = HIPS - 0.12f * U.sin(U.PI * Math.min(1, u * 1.15f)) * (1 - u * 0.2f) + 0.06f * u * u;
         } else if (t < land) {
             float q = t - push;
@@ -171,6 +236,7 @@ public final class Keeper {
             float q = t - land;
             x = startX + steps + vx * (land - push - 0.45f * Math.max(0, land - arrive)) + vx * 0.35f * (1 - (float) Math.exp(-6.5f * q)) / 6.5f; y = DOWN + 0.05f * U.sin(Math.min(1, q / 0.16f) * U.PI);
         }
+        x += errX; y = Math.max(DOWN, y + errY);
         // Arms: from in front of the chest to full stretch, then down with the body.
         float k = U.clamp((t - push * 0.55f) / Math.max(0.08f, arrive - push * 0.55f), 0, 1); k = k * (2 - k) * (0.4f + 0.6f * k);
         float side = Math.signum(vx), ox = U.lerp(side * 0.12f, offX, k), oy = U.lerp(REST_Y - HIPS, offY, k);
@@ -193,6 +259,7 @@ public final class Keeper {
     boolean meet(Ball b) {
         // Judged once, as the ball comes level with the gloves.
         if (b.z > Z + 0.1f) { level = false; return false; }
+        if (b.z < Z - 0.35f || b.vz > -2) past = true;
         if (holding || touched || level || b.z < Z - 0.35f || b.vz > 0) return false;
         level = true;
         float h = toHands(b), v = b.speed(), reach = hands + Goal.BALL;

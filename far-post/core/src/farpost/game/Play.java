@@ -56,6 +56,10 @@ public final class Play {
     private float trailT = 9, anchorX, anchorY, atX, atY, lastTouch;
     private boolean pressing, direct;
     private boolean anchored;
+    /** Whether the finger came down with the ball in the air, for how long it has pressed since, and how long ago it let go. */
+    private boolean landed;
+    private float pressT, freeT;
+    private final float[] spot = new float[2];
     // The words after a kick.
     String word = "", detail = "";
     boolean good;
@@ -110,7 +114,7 @@ public final class Play {
                 float l = mode == SAVES ? hard * 0.45f : level();
                 Keeper q = k.keeper;
                 Gear g = a.save.wears(Gear.GLOVES);
-                q.computer = false; q.agility = 1.32f + 0.028f * g.a; q.hands = U.lerp(0.42f, 0.32f, l) + 0.009f * g.b;
+                q.computer = false; q.agility = 1.38f + 0.028f * g.a; q.hands = U.lerp(0.45f, 0.35f, l) + 0.009f * g.b;
             }
             k.setup(x, z, home);
             k.wall(wall, off, Math.min(9.15f, U.len(x, z) * 0.5f));
@@ -181,8 +185,8 @@ public final class Play {
     void down(int id, float x, float y, float t) {
         if (finger >= 0) return;
         finger = id;
-        pressing = true; atX = x; atY = y; anchorX = x; anchorY = y; anchored = k.phase == Kick.FLIGHT; direct = false;
-        if (!mine && anchored) { a.world.onPlane(x, y, Keeper.Z, o); direct = Math.abs(o[0]) < 4.9f && o[1] > -0.2f && o[1] < 3.3f; }
+        pressing = true; atX = x; atY = y; anchorX = x; anchorY = y; anchored = landed = k.phase == Kick.FLIGHT; pressT = 0;
+        direct = !mine && anchored && inGoal(x, y);
         if (canKick()) {
             swiping = true; trailT = 0;
             swipe.begin(x * a.ui.w, y * a.ui.h, t);
@@ -211,7 +215,8 @@ public final class Play {
     void up(int id, float x, float y, float t) {
         if (id != finger) return;
         move(id, x, y, t);
-        finger = -1; pressing = false;
+        if (!mine && !direct && landed && stage == LIVE && k.phase == Kick.FLIGHT) press();
+        finger = -1; pressing = false; freeT = 0;
         if (!swiping) return;
         swiping = false;
         if (!swipe.read(a.ui.w)) { k.stopRun(); stage = READY; trailT = 9; return; }
@@ -245,6 +250,32 @@ public final class Play {
         o[0] = U.clamp(x, -11, 11); o[1] = Math.min(y, 5.5f);
     }
 
+    /** Whether a point of the screen lies on the goal, or past any side of it but the grass. */
+    private boolean inGoal(float sx, float sy) { a.world.onPlane(sx, sy, Keeper.Z, o); return o[2] > 0 && o[1] > -0.2f; }
+
+    /** A tap or flick made just before the ball is struck still counts: the keeper has guessed. */
+    private void early(boolean corner) {
+        float dx = (atX - anchorX) * a.ui.w / 720, dy = (atY - anchorY) * a.ui.h / 720;
+        if (corner) { a.world.onPlane(atX, atY, Keeper.Z, o); k.steer(o[0], o[1]); a.save.knowsSave = true; }
+        else if (U.len(dx, dy) >= 0.045f) reach(dx, dy);
+        else press();
+    }
+
+    /** A drag moves the gloves by so much from where they were. A flick a third of the screen wide gets to the post. On this side of the goal, right is minus x. */
+    private void reach(float dx, float dy) {
+        float g = 10.8f * (0.7f + 0.15f * a.save.touch);
+        k.steer((k.keeper.state == Keeper.READY ? k.keeper.x : k.keeper.fromX) - dx * g, 1.05f - dy * g * 0.62f);
+        a.save.knowsSave = true;
+    }
+
+    /** A press low on the screen that goes nowhere still means that side. */
+    private void press() {
+        Keeper q = k.keeper;
+        a.world.project(q.x, 1.05f, Keeper.Z, spot);
+        a.world.onPlane(atX, spot[1], Keeper.Z, o);
+        if (q.state == Keeper.READY && Math.abs(o[0] - q.x) > 0.5f) { k.steer(o[0], 1.05f); a.save.knowsSave = true; }
+    }
+
     /** Moves the gloves. Only once the ball is on its way; before that the finger just rests. */
     private void guard() {
         if (stage != LIVE || k.phase != Kick.FLIGHT) return;
@@ -255,10 +286,9 @@ public final class Play {
             k.steer(o[0], o[1]);
         } else {
             float w = a.ui.w, dx = (atX - anchorX) * w / 720, dy = (atY - anchorY) * a.ui.h / 720;
-            if (!pressing || U.len(dx, dy) < 0.045f) return;
-            // A flick a third of the screen wide reaches the post. On this side of the goal, right is minus x.
-            float g = 10.8f * (0.7f + 0.15f * a.save.touch);
-            k.steer((k.keeper.state == Keeper.READY ? k.keeper.x : k.keeper.fromX) - dx * g, 1.05f - dy * g * 0.62f);
+            if (!pressing) return;
+            if (U.len(dx, dy) < 0.045f) { if (landed && pressT > 0.12f) press(); return; }
+            reach(dx, dy);
         }
         a.save.knowsSave = true;
     }
@@ -276,10 +306,19 @@ public final class Play {
         float sd = live ? dt * sp : 0;
         boolean snap = stageT <= dt * 1.5f && stage == READY;
         int was = k.phase;
+        freeT += dt;
+        if (!mine && !anchored && pressing) { float e = U.ease(3.5f, dt); anchorX += (atX - anchorX) * e; anchorY += (atY - anchorY) * e; }
         k.advance(sd);
         if (was < Kick.FLIGHT && k.phase >= Kick.FLIGHT) struck();
         if (!mine && stage == LIVE && k.phase == Kick.FLIGHT) {
-            if (!anchored) { anchored = true; anchorX = atX; anchorY = atY; }
+            if (!anchored) {
+                // A finger already waiting in a corner of the goal means that corner.
+                anchored = true;
+                boolean corner = inGoal(atX, atY) && Math.abs(o[0] - k.keeper.x) > 0.9f;
+                if (pressing) direct = corner;
+                else if (freeT < 0.5f) early(corner);
+            }
+            pressT += dt;
             guard();
         }
         events(k, 1);
@@ -350,7 +389,7 @@ public final class Play {
             switch (e) {
                 case Kick.E_KICK: a.sfx(s > 0.5f ? Sfx.SHOT : Sfx.KICK, (0.65f + 0.35f * s) * vol, 0.95f + 0.1f * a.rng.f(), 0); break;
                 case Kick.E_BOUNCE: a.sfx(Sfx.BOUNCE, 0.15f + 0.6f * s, 0.95f + 0.1f * a.rng.f(), pan); if (s > 0.25f) a.world.turfBits(q.ball.x, q.ball.z, s * 0.6f); break;
-                case Kick.E_FRAME: a.sfx(Sfx.POST, (0.4f + 0.6f * s) * vol, 0.94f + 0.1f * a.rng.f(), pan); a.world.cam.shake = 0.3f + 0.4f * s; if (!re) a.buzz(24, 190); break;
+                case Kick.E_FRAME: a.sfx(Sfx.POST, (0.4f + 0.6f * s) * vol, 0.94f + 0.1f * a.rng.f(), pan); a.world.cam.shake = 0.3f + 0.4f * s; a.world.rang = 0.4f + 0.6f * s; if (!re) a.buzz(24, 190); break;
                 case Kick.E_NET: a.sfx(Sfx.NET, (0.3f + 0.6f * s) * vol, 0.92f + 0.14f * a.rng.f(), pan); break;
                 case Kick.E_GLOVES: a.sfx(Sfx.GLOVES, 0.85f * vol, s > 0.7f ? 1.08f : 0.92f, pan); if (!re) a.buzz(mine ? 14 : 30, mine ? 90 : 210); a.world.burst(q.ball.x, q.ball.y, Keeper.Z + 0.1f, 5, 1.0f, 0.6f, 0.05f, 0.35f, 0xFFFFFF, 0); break;
                 case Kick.E_WALL: a.sfx(Sfx.BODY, 0.8f * vol, 1, pan); break;

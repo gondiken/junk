@@ -8,6 +8,9 @@ public final class M4 {
 
     public static float[] id() { float[] m = new float[16]; m[0] = m[5] = m[10] = m[15] = 1; return m; }
 
+    /** Only a shift. */
+    public static void shift(float[] m, float x, float y, float z) { java.util.Arrays.fill(m, 0); m[0] = m[5] = m[10] = m[15] = 1; m[12] = x; m[13] = y; m[14] = z; }
+
     public static void mul(float[] o, float[] a, float[] b) {
         for (int c = 0; c < 16; c += 4) {
             float b0 = b[c], b1 = b[c + 1], b2 = b[c + 2], b3 = b[c + 3];

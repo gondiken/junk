@@ -48,10 +48,10 @@ public final class Look3D {
                 k.setup(-1, 21, 0); k.wall(0, 0, 9); k.keeper.computer = false; k.keeper.agility = 1.32f; s = new Strike(); s.aimX = go[0] - (pat == 3 ? 1.5f : 0); s.aimY = go[1]; s.speed = 25; s.dip = Strike.dipFor(25);
                 k.strike(s);
                 world.pose(k, true, true, 1 / 60f, true);
-                int n = 0; float when = 0.30f + p * 0.1f;
+                int n = 0; float begin = pat == 4 ? 0.06f : 0.30f, when = begin + p * 0.1f;
                 while (k.phase < Kick.FLIGHT || k.since < when && n < 900) {
-                    if (k.phase == Kick.FLIGHT && k.since > 0.30f) {
-                        float u = U.clamp((k.since - 0.30f) / (pat == 0 ? 0.03f : pat == 1 ? 0.25f : 0.5f), 0, 1);
+                    if (k.phase == Kick.FLIGHT && k.since > begin) {
+                        float u = U.clamp((k.since - begin) / (pat == 0 || pat == 4 ? 0.03f : pat == 1 ? 0.25f : 0.5f), 0, 1);
                         if (pat == 2) k.steer(U.lerp(-go[0], go[0], u), U.lerp(1.05f, go[1], u)); else k.steer(go[0] * u, U.lerp(1.05f, go[1], u));
                     }
                     k.advance(1 / 60f); world.pose(k, true, true, 1 / 60f, false); n++;

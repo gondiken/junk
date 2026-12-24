@@ -231,6 +231,13 @@ public final class App {
     /** The side of the goal the wall leaves open: 1 right, -1 left, 0 without a wall. For tests that aim like a person who looks. */
     public int open() { if (play == null || play.k.wallX.length == 0) return 0; float m = 0; for (float v : play.k.wallX) m += v / play.k.wallX.length; float at = m * play.k.bz / Math.max(1, play.k.bz - play.k.wallZ[0]) - play.k.bx * play.k.wallZ[0] / Math.max(1, play.k.bz - play.k.wallZ[0]); return at > 0 ? -1 : 1; }
     public float[] ring() { if (play == null || play.mine || world.markA <= 0) return null; float[] o = new float[2]; world.project(world.markX, world.markY, farpost.sim.Keeper.Z, o); return o; }
+    /** The keeper of the kick being played, for the tests. */
+    public farpost.sim.Keeper keeper() { return play.k.keeper; }
+    public int phase() { return play.k.phase; }
+    /** Metres of the run-up still to go. */
+    public float toKick() { return play.k.runUp() - play.k.gone; }
+    /** How much the goal frame is trembling from a hit. */
+    public float trembling() { return world.rang; }
     public boolean checkDuel() { return play.decided() && play.won == Play.goals(play.me) > Play.goals(play.them) && save.beaten[play.rival.id] | !play.won; }
     public String state() { return os.load("save") + (cup == null || cup.over() ? "" : cup.write()); }
     public boolean test(String what, int n) {

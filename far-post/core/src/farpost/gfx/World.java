@@ -380,13 +380,14 @@ public final class World {
         if (d.free < 0) {
             d.x = q.x; d.z = Keeper.Z - 0.12f; d.h = 0; d.slack = 0.10f; d.stepTime = 0.17f; d.down[0] = d.down[1] = true; d.loose = 0.8f;
             if (q.state == Keeper.READY) {
+                was = -1;
                 boolean soon = k.phase >= Kick.RUN;
                 crouch += ((soon ? 1 : 0.35f + 0.35f * U.smooth(-0.3f, 0.4f, Acts.drift(clock, 3, 31, 0.5f))) - crouch) * (snap ? 1 : U.ease(soon ? 7 : 1.6f, dt));
                 Moves.keeperReady(g, clock, crouch, q.drift, k.phase >= Kick.FLIGHT ? k.since : -1, 3);
                 if (k.phase >= Kick.FLIGHT && k.since < 0.22f) d.down[0] = d.down[1] = false;
             } else {
                 // A new idea of where to go is run into, not jumped to.
-                if (was != q.startX * 31 + q.push || wasOn != q.standing) { was = q.startX * 31 + q.push; wasOn = q.standing; d.join(); }
+                if (was != q.plans || wasOn != q.standing) { was = q.plans; wasOn = q.standing; d.join(); }
                 if (q.standing) { Moves.keeperStop(g, q, clock, 3); d.stepTime = 0.13f; d.loose = 0.5f; if (q.y > Keeper.HIPS + 0.18f) d.down[0] = d.down[1] = false; }
                 else { Moves.keeperDive(g, q, clock, 3); d.loose = 0; d.down[0] = d.down[1] = false; }
             }
@@ -626,6 +627,9 @@ public final class World {
     public float markX, markY, markA, markR = 0.3f;
     /** Free kick spot ring. */
     public float spotX, spotZ, spotA;
+    /** How hard the goal frame was just hit; it dies away. */
+    public float rang;
+    private final float[] moved = new float[16];
 
     /** w and h are the pixels of the screen. dt 0 redraws a still scene. */
     public void draw(Kick k, float dt, int w, int h) {
@@ -680,7 +684,12 @@ public final class World {
         gl.u1f(world.u("uCut"), cam.cut);
         if (!skyOnly) { mesh(near); mesh(far); }
         if (cam.cut > -100) gl.u1f(world.u("uCut"), -3); col(world.u("uAmb"), s.amb, s.ambPow * 1.1f); col(world.u("uGround"), s.amb, s.ambPow * 0.7f);
+        // Struck, the frame trembles for a moment.
+        float shiver = rang * rang * 0.016f;
+        if (shiver > 1e-5f) { M4.shift(moved, U.sin(clock * 97) * shiver * 0.5f, U.sin(clock * 83) * shiver * 0.6f, U.sin(clock * 88) * shiver); gl.m4(world.u("uM"), moved); }
         mesh(frame);
+        if (shiver > 1e-5f) gl.m4(world.u("uM"), one);
+        rang = Math.max(0, rang - dt * 1.7f);
         col(world.u("uAmb"), s.amb, s.ambPow); col(world.u("uGround"), s.ground, s.ambPow);
         things(world, k, true);
 

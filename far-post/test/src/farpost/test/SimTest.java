@@ -144,6 +144,28 @@ public final class SimTest {
         for (int i = -20; i <= 20; i++) { Kick k = new Kick(1); k.cloth = false; k.hasKeeper = false; k.setup(Goal.HW + Goal.POST + i * 0.0085f, 12, 0); Ball c = k.ball; k.strike(new Strike()); k.phase = Kick.FLIGHT; c.y = 1.2f; c.z = 2; c.vz = -28; for (int j = 0; j < 30; j++) { k.advance(Ball.DT * 1.001f); if (!k.hitFrame) continue; need(c.speed() < 28.5f, "post adds nothing"); need(U.dist(c.x, c.z, Goal.HW + Goal.POST, 0) > Goal.POST + Goal.BALL - 0.01f, "through the post"); } need(k.hitFrame || Math.abs(i) > 18, "post missed " + i); if (i % 5 == 0) System.out.printf("  post met %+.3f m off centre: leaves at %.0f degrees, %.0f m/s%n", i * 0.0085f, Math.toDegrees(U.atan2(c.vx, c.vz)), c.speed()); }
     }
 
+    /** Kicks all round the frame: the ball never leaps from one place to another, and never gains speed. */
+    static void round() {
+        Rng r = new Rng(3); int hits = 0;
+        for (int i = 0; i < 20000; i++) {
+            Kick k = new Kick(i); k.cloth = false; k.hasKeeper = false; k.wall(0, 0, 9); k.setup(r.range(-8, 8), r.range(17, 25), 0);
+            Strike s = new Strike(); boolean bar = i % 2 == 0;
+            s.aimX = bar ? r.range(-3.7f, 3.7f) : (r.chance(0.5f) ? 1 : -1) * r.range(3.4f, 3.95f); s.aimY = bar ? r.range(2.1f, 2.75f) : r.range(0.12f, 2.5f);
+            s.speed = r.range(18, 31); s.curl = r.range(-8, 8); s.dip = Strike.dipFor(s.speed); k.strike(s);
+            Ball b = k.ball;
+            for (int q = 0; q < 1400 && !(k.phase == Kick.OVER && k.t > 0.4f); q++) {
+                float x = b.x, y = b.y, z = b.z, v = b.speed();
+                k.advance(Ball.DT);
+                if (k.phase < Kick.FLIGHT || k.since < 0.05f || b.z < -1.5f) continue;
+                float dx = b.x - x, dy = b.y - y, dz = b.z - z;
+                need(U.sqrt(dx * dx + dy * dy + dz * dz) < Math.max(v, b.speed()) * Ball.DT * 2 + 0.03f, "ball leaps in kick " + i + " from " + x + " " + y + " " + z + " to " + b.x + " " + b.y + " " + b.z);
+                need(b.speed() < v + 1.5f, "ball gains speed in kick " + i);
+            }
+            if (k.hitFrame) hits++;
+        }
+        System.out.println("20000 kicks round the frame, " + hits + " touch it, none leaps");
+    }
+
     static void swipes() {
         // A bow to the right must start to the right and come back to the left.
         for (int s = -1; s <= 1; s += 2) {

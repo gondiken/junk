@@ -86,6 +86,17 @@ public final class Tour {
             swipe(0.5f, 0.75f, 0.42f, 0.33f, 0.05f, 0.15f);
             for (int i = 0; i < 12; i++) { shot("m" + (char) ('a' + i)); run(i < 2 ? 0.4f : 0.16f); }
             run(0.6f); tap(230, -60); for (int i = 0; i < 8; i++) { run(0.42f); shot("r" + (char) ('a' + i)); }
+        } else if (part.equals("filmpost")) {
+            // The first post or bar hit in free practice, from the touch on.
+            for (int g = 0; g < 60; g++) {
+                app.test("free", 0); run(0.8f);
+                float[] to = app.goalAt(g % 2 == 0 ? 3.72f : -1.5f, g % 2 == 0 ? 1.4f : 2.5f);
+                swipe(0.5f, 0.75f, to[0] + 0.002f * (g % 7 - 3), to[1], 0, 0.13f);
+                for (int i = 0; i < 200 && app.ended() < 0 && app.trembling() == 0; i++) run(1 / 60f);
+                if (app.trembling() == 0) continue;
+                for (int i = 0; i < 12; i++) { shot("p" + (char) ('a' + i)); run(i < 6 ? 0.034f : 0.10f); }
+                break;
+            }
         } else if (part.equals("film")) {
             for (int g = 0; g < 2; g++) {
                 app.test("duel", g == 0 ? 14 : 29); run(0.6f);
