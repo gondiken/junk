@@ -5,6 +5,8 @@ public final class Keeper {
     private final Art.Piece cloak, head, up, low, hand, boot, crook, lamp;
     private float t, raise, nod, face = 1, jump, sway;
     public float faceTo = 1;
+    /** The colour of the coat. */
+    public int tint = -1;
     /** Seconds of cheering left; sorrow bows the head. */
     public float cheer, sorrow, greet;
 
@@ -36,7 +38,7 @@ public final class Keeper {
 
     private void at(Art.Piece p, float x, float y, float turn) {
         float c = (float) Math.cos(turn), q = (float) Math.sin(turn);
-        b.piece(p, c * kx, q * k, -q * kx, c * k, ox + x * kx, oy + y * k, -1);
+        b.piece(p, c * kx, q * k, -q * kx, c * k, ox + x * kx, oy + y * k, p == cloak || p == up || p == low ? tint : -1);
     }
 
     private float jx, jy;
@@ -67,7 +69,7 @@ public final class Keeper {
         at(hand, cx, cy - 0.02f, -1.35f);
         at(cloak, 0, -1.13f + j, sway);
         at(head, 0.02f + sway * -0.5f, -1.27f + j + 0.01f * (float) Math.sin(t * 2), nod + sway);
-        float a = -0.35f - raise * 1.75f, e = -0.85f - raise * 1.9f + 0.05f * (float) Math.sin(t * 1.7);
+        float a = -0.35f - raise * 1.55f, e = -0.85f - raise * 1.35f + 0.05f * (float) Math.sin(t * 1.7);
         arm(-0.05f, -1.02f + j, a, e);
         float hx = jx, hy = jy;
         at(lamp, hx - 0.03f * (float) Math.sin(e), hy + 0.05f * (float) Math.cos(e), 0.10f * (float) Math.sin(t * 2.3) + (cheer > 0 ? 0.25f * (float) Math.sin(t * 9) : 0));

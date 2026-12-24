@@ -7,7 +7,7 @@ public final class Gear {
     public static final int[] COUNT = {7, 12, 9, 7, 6};
     public static final String[] DOGS = {"collie", "pup", "kelpie", "shag", "heeler", "swift", "bear"};
     public static final float[] LEGS = {1, 0.62f, 1, 1, 0.88f, 1.14f, 1.02f};
-    public static final int[] LAMPS = {0xFFF0D2, 0xFFD48C, 0xD2E2FF, 0xFFCFD2, 0xDDFBCB, 0xE8D2FF, 0xFFE07A};
+    public static final int[] LAMPS = {0xFFF0D2, 0xFFDFAE, 0xD2E2FF, 0xFFCFD2, 0xDDFBCB, 0xE8D2FF, 0xFFEBB4};
     /** Kind and item for each valley. */
     public static final int[][] PRIZE = {
         {NECK, 1}, {WEAR, 1}, {NECK, 2}, {LAMP, 1}, {WEAR, 2}, {DOG, 1},

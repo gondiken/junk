@@ -33,7 +33,8 @@ public final class Play {
     public float warm, over;
     private final float[] keep = new float[2];
 
-    public Play(Art art, Land land, int which, Save save, Sound sound, Platform device) {
+    /** missed: how often in a row this valley was not won; a rival takes it a little easier then. */
+    public Play(Art art, Land land, int which, int missed, Save save, Sound sound, Platform device) {
         this.art = art;
         this.land = land;
         this.which = which;
@@ -42,7 +43,7 @@ public final class Play {
         this.save = save;
         world = new World(land, which + 1);
         dog = world.dogs.get(0);
-        rival = world.rival == null ? null : new Herder(world, world.rival, 1, land.rivalSkill);
+        rival = world.rival == null ? null : new Herder(world, world.rival, 1, land.rivalSkill * Math.max(0.4f, 1 - 0.2f * missed));
         scene = new Scene(art, land);
         scene.world = world;
         scene.flock = new Puppet[world.flock.size()];
@@ -60,17 +61,21 @@ public final class Play {
         for (int i = 0; i < scene.dogs.length; i++) {
             boolean other = world.dogs.get(i) == world.rival;
             int k = other ? which / 6 + 1 : save.worn[Gear.DOG];
+            if (other && k == save.worn[Gear.DOG]) k = 0;
             if (!other && i == 1) k = (k + 1) % 7;
             scene.dogs[i] = hound(art, k, other ? 0 : i == 0 ? save.worn[Gear.NECK] : (save.worn[Gear.NECK] % 2) + 1, i);
-            if (other) scene.dogs[i].wearNeck = art.get("neck.1");
+            // Whose dog is whose: the other fold's is blue all over.
+            if (other) {
+                scene.dogs[i].wearNeck = art.get("neck.1");
+                scene.dogs[i].tint = 0xFF7C90EC;
+            }
         }
-        // Whose dog is whose: in a contest mine always wears something red.
-        if (world.rival != null && scene.dogs[0].wearNeck == null) scene.dogs[0].wearNeck = art.get("neck.0");
         scene.wolves = new Puppet[world.wolves.size()];
         for (int i = 0; i < scene.wolves.length; i++) scene.wolves[i] = new Puppet(art, "wolf", 1.08f, 1.12f, i * 0.4f);
         scene.keepers = new Keeper[land.folds.size()];
         for (int i = 0; i < scene.keepers.length; i++) {
             scene.keepers[i] = new Keeper(art);
+            if (land.duel && i == 1) scene.keepers[i].tint = 0xFF8CA0F0;
             scene.keepers[i].faceTo = scene.keeperX(i) > land.folds.get(i).mouthX() ? -1 : 1;
         }
     }
@@ -118,6 +123,8 @@ public final class Play {
             if (Math.hypot(dog.endX() - wx, dog.endY() - wy) < 0.8f && dog.points() > 0) return;
             if (Math.hypot(dog.x - wx, dog.y - wy) < 0.7f) dog.stop();
             else world.send(dog, wx, wy);
+            // As near as it can get already: it answers all the same.
+            if (dog.points() == 0) scene.dogs[world.dogs.indexOf(dog)].bleat = 0.7f;
         } else if (second < 0) {
             second = id;
             gX = x;

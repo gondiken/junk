@@ -2,6 +2,8 @@ package wick.sim;
 
 /** One animal of the flock. */
 public final class Beast {
+    /** Has met a dog; before that it does not think of going home. */
+    boolean stirred;
     public final Kind kind;
     public final int id;
     public float x, y, vx, vy;

@@ -125,7 +125,7 @@ wood 0 2 4
 path 1.4 3 28 8 22 10 16 10.4 11 13 9
 
 land 2 15 26
-duel 0.2
+duel 0.1
 dog 4 22.6
 dog 11 3.4
 fold 10.4 22.8 n mine
@@ -196,7 +196,7 @@ pine 15 15.6 1.8 16.4 14.6 5.4 2 5
 path 1.4 14 32 8 25.6 12.4 22 12 17 5 15.4 4 11 8 7 8.4 4
 
 land 3 15 27
-duel 0.34
+duel 0.26
 dog 4 23
 dog 11 4
 fold 7.5 23.6 n mine
@@ -215,8 +215,8 @@ land 4 16 24
 dog 8 21
 fold 3.6 3.2 s pale
 fold 12.4 3.2 s dark
-sheep 5 4 14 1.1
-dark 5 12 14 1.1
+sheep 5 9 15 1.3
+dark 5 7 14.4 1.3
 fence 8 0 8 5.4
 house 8 11
 cypress 1.4 9 14.6 9
@@ -225,17 +225,18 @@ flower 6.4 17 9.6 18 2 18.4 14 19
 land 4 16 26
 dog 8 23.6
 fold 8 3.2 s
-goose 7 8 18.4 1.1
+goose 9 8 18.4 1.5
 river 5.4 0 11.6 5 11 10 12 16 11.2
 reed 2 14.6 12 15 14 8 3 8
 cypress 1.6 5 14.4 5
-hedge 0 7.4 5 7.4
-hedge 11 7.4 16 7.4
+hedge 0 7.4 6 7.4
+hedge 10 7.4 16 7.4
 house 13.6 19
 flower 3 20 4 17 11 21
 
 land 4 17 26
 dog 8.5 24
+need 9
 fold 3.4 6 e pale
 fold 13.6 6 w dark
 sheep 5 7.6 16 1.5
@@ -243,14 +244,15 @@ dark 5 9.4 16 1.5
 fence 0 11.4 5.6 11.4
 fence 11.4 11.4 17 11.4
 mill 8.5 2.4
+gorge 2.4 7.6 9.6 9.4 9.2
 cypress 1.4 14 15.6 14
 flower 3 19 14 20 8 9
 
 land 4 16 26
 dog 13 23.4
 fold 8 3.2 s
-goat 3 8 14.6 1.6
-sheep 5 7 17.6 1.2
+goat 4 8 14.6 2
+sheep 6 7 17.6 1.2
 fence 0 11 6.2 11
 fence 9.8 11 16 11
 house 2.6 7
@@ -259,25 +261,27 @@ flower 11 8.4 5 21 12 19
 
 land 4 18 28
 dog 9 26
+need 10
 fold 3.4 3.4 s pale
 fold 14.6 3.4 s dark
 sheep 6 9 19 1.8
 dark 6 9 17 1.8
-crow 9 13 3 9.6 15 9.6
+crow 3 10.6 15 10.6
 stone 9 0 9 4.6
+gorge 1.7 8.2 8 9.8 7.7
 house 2.8 22.6
 mill 15.4 23
 cypress 1.4 10 16.6 10
 flower 6 9 12 9 7 24 12 25
 
 land 4 16 27
-duel 0.48
+duel 0.4
 dog 4 23.4
 dog 12 3.6
 fold 11.4 23.6 n mine
 fold 4.6 3.4 s theirs
-goose 5 8 11.6 1.0
-sheep 6 8 15.4 1.2
+goose 5 5 16.6 1.0
+sheep 6 11.4 11 1.2
 river 3.6 5.4 13 8 13.6 10.6 13
 house 1.8 13.6
 cypress 14.4 13.6 1.4 18 14.6 9
@@ -285,9 +289,10 @@ cypress 14.4 13.6 1.4 18 14.6 9
 # ---- 5 The dark wood: something is waiting ---------------------------------------------------------------------------------------------
 land 5 15 25
 dog 7.5 22
-need 6
+need 7
 fold 7.5 3.2 s
-sheep 7 7.5 15.6 1.3
+sheep 4 4.4 14.6 1.1
+sheep 4 10.6 16.6 1.1
 wood 0 9 2.8
 wood 15 9 2.8
 wood 0 25 2.2
@@ -384,12 +389,14 @@ pine 3 19 13 9
 land 6 16 26
 dog 4 23.4
 dog 12 23.4
+need 9
 fold 8 3.2 s
 sheep 10 8 16.6 1.5
 stone 0 10.4 6.4 10.4
 stone 9.6 10.4 11.4 10.4
 stone 14.4 10.4 16 10.4
 bare 2 7 14 6.6 2 14
+wolf 15.4 13
 rock 13.4 17.6 3 19
 path 1.4 8 26 8 14 8 4
 
@@ -440,37 +447,35 @@ rock 9 13
 land 6 20 40
 dog 5 37
 dog 15 37
-need 11
+need 10
 fold 15.6 3.4 s
 ram 1 10 30.6 0
 sheep 8 10 32.6 1.5
 lamb 4 12 34 0.9
 river 2.4 0 26 7 25 13 26.4 20 25.4
-bridge 5 22.8 5 28.4 2.8
+bridge 5 22.8 5 28.4 3.8
 gorge 3.2 0 16 7 17 14 15.6 20 16.4
-bridge 14 13.4 14 19 4
+bridge 14 13.4 14 19 4.6
 wood 0 6 4.6
 wood 9 9 2.4
 wood 20 11 2
-wolf 7 7.6
-wolf 18.4 21
 bare 17 22.6 2 21 6 12.6
 rock 12 7
 path 1.4 10 40 9 32 5 27 7 21 14 18 14 12 15.4 8 15.6 4
 
 land 6 18 32
-duel 0.6
+duel 0.22
 dog 4 28
 dog 14 4
 fold 9 28.4 n mine
 fold 9 3.6 s theirs
 ram 1 9 11.6 0
 ram 1 9 20.4 0
-sheep 5 3.6 18.4 1.3
-dark 5 14.4 13.6 1.3
-sheep 3 4 12 0.9
+sheep 4 3.6 18.4 1.3
+dark 4 14.4 13.6 1.3
+sheep 2 4 12 0.9
 dark 2 14 20.4 0.8
-gorge 3 6.8 16.4 9 15.7 11.2 16
+gorge 1.9 7.4 16.2 9 15.8 10.6 16
 stone 6.4 9 11.6 9
 stone 6.4 23 11.6 23
 bare 2 11 16 21 2 22 16 10

@@ -9,7 +9,7 @@ import wick.sim.*;
 /** The little theatre: curtain, valley road, puppet box, and the play itself. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    public static final int ROAD = 0, PLAY = 1, BOX = 2;
+    public static final int ROAD = 0, PLAY = 1, BOX = 2, BOW = 3;
 
     private final Platform device;
     private final Sound sound;
@@ -114,8 +114,12 @@ public final class App {
         sound.play(Sound.CLOTH, 0.7f, 1, 0);
     }
 
+    private int missed, missedAt = -1;
+
     public void begin(int which) {
-        play = new Play(art, lands[which], which, save, sound, device);
+        if (which != missedAt) missed = 0;
+        missedAt = which;
+        play = new Play(art, lands[which], which, missed, save, sound, device);
         play.size(w, h, bar());
         ended = 0;
         given = -1;
@@ -130,7 +134,8 @@ public final class App {
             play = null;
             at = then;
             if (at == ROAD) roadTo = roadY = nodeY(Math.min(35, Math.max(0, thenWhich)));
-            sound.place(at == ROAD ? Math.min(35, Math.max(0, thenWhich)) / 6 : 6, false);
+            bowed = 0;
+            sound.place(at == BOW ? 0 : at == ROAD ? Math.min(35, Math.max(0, thenWhich)) / 6 : 6, false);
         }
         then = -1;
         hold = 0.10f;
@@ -154,6 +159,7 @@ public final class App {
             if (shut < 0.5f) {
                 if (at == PLAY) go(ROAD, play.which);
                 else if (at == BOX) go(ROAD, save.next());
+                else if (at == BOW) go(ROAD, 35);
                 else device.exit();
             }
         }
@@ -173,6 +179,7 @@ public final class App {
         gl.clear(0.10f, 0.03f, 0.04f);
         if (at == PLAY) playing(dt);
         else if (at == ROAD) onRoad(dt);
+        else if (at == BOW) bows(dt);
         else inBox(dt);
         curtain();
         brush.flush();
@@ -229,10 +236,14 @@ public final class App {
                 int[] p = Gear.PRIZE[play.which];
                 if (p[0] != Gear.DOG) save.worn[p[0]] = p[1];
             }
+            missed = 0;
             store();
             sound.win(is == 2);
             device.tick(1);
-        } else sound.fail();
+        } else {
+            missed++;
+            sound.fail();
+        }
     }
 
     private static float pop(float t) { return t <= 0 ? 0 : t >= 1 ? 1 : 1 + (float) (Math.pow(2, -9 * t) * Math.sin((t * 9 - 0.75) * 2.094) * -1) * -1; }
@@ -255,8 +266,7 @@ public final class App {
                 brush.own = 0;
             }
             float g = Math.min(1, Math.max(0, t - 0.45f) / 0.35f);
-            if (play.which < 35) sign("go", w * 0.5f, h - bottom - 92 * pt + (1 - g) * 260 * pt, 112 * pt * (1 + 0.04f * (float) Math.sin(time * 5)), 1);
-            else sign("map", w * 0.5f, h - bottom - 92 * pt + (1 - g) * 260 * pt, 112 * pt, 1);
+            sign("go", w * 0.5f, h - bottom - 92 * pt + (1 - g) * 260 * pt, 112 * pt * (1 + 0.04f * (float) Math.sin(time * 5)), 1);
         } else {
             float g = Math.min(1, t / 0.35f);
             brush.own = 0.5f;
@@ -268,6 +278,13 @@ public final class App {
     private void string(float x, float y, float from) {
         Art.Piece r = art.get("rod");
         brush.piece(r, 40 * pt, 0, 0, y - from, x, from, 0xFF6A4A3A);
+    }
+
+    /** Something for the neck, hung open as on a peg: the half that shows on an animal, and its other half. */
+    private void loop(Art.Piece p, float x, float y, float swing, float s, float mid, int tint) {
+        float ax = mid * s * (float) Math.cos(swing), ay = mid * s * (float) Math.sin(swing);
+        brush.put(p, x + ax, y + ay, swing, s, -1, tint);
+        brush.put(p, x - ax, y - ay, swing, s, 1, tint);
     }
 
     /** One prize, as big as fits in a square. */
@@ -282,10 +299,11 @@ public final class App {
                 brush.put(art.get(d + ".ear"), x - 0.10f * q, y - 0.045f * q, swing - 0.18f, q, 1, tint);
                 break;
             case Gear.NECK:
-                if (item > 0) brush.put(art.get("neck." + (item - 1)), x - 0.05f * s * 1.7f, y - 0.05f * s * 1.7f, swing, s * 1.7f, 1, tint);
+                if (item > 0) loop(art.get("neck." + (item - 1)), x, y - 0.06f * s, swing, s * 1.45f, item == 11 || item == 9 ? 0.10f : 0.125f, tint);
                 break;
             case Gear.WEAR:
-                if (item > 0) brush.put(art.get("wear." + item), x, y + 0.05f * s * 2.2f, swing, s * 2.2f, 1, tint);
+                if (item == 1 || item == 7) loop(art.get("wear." + item), x, y - 0.06f * s, swing, s * 1.75f, item == 1 ? 0.075f : 0.06f, tint);
+                else if (item > 0) brush.put(art.get("wear." + item), x, y + 0.05f * s * 2.2f, swing, s * 2.2f, 1, tint);
                 break;
             case Gear.LAMP:
                 brush.put(art.get("lamp.1"), x, y - 0.42f * s * 1.35f, swing, s * 1.35f, 1, tint == -1 ? 0xFF000000 | Gear.LAMPS[item] : tint);
@@ -302,7 +320,7 @@ public final class App {
         boolean pressed = pressed(x, y, s);
         float k = s / 1.05f * (pressed ? 0.90f : 1);
         if (s > 60 * pt) brush.piece(art.get("rod"), k * 1.1f, 0, 0, h - y, x, y + 0.25f * k, 0xFF503428);
-        brush.piece(art.get("blob"), s * 1.35f, 0, 0, s * 1.25f, x, y + s * 0.05f, 0x70180808);
+        brush.piece(art.get("blob"), s * 1.5f, 0, 0, s * 1.4f, x, y, 0x58FFE9BC);
         brush.wash = lit < 1 ? 0xB0281418 : 0;
         brush.put(art.get("sign." + name), x, y, pressed ? 0.05f : 0, k, 1, -1);
         brush.wash = 0;
@@ -337,7 +355,8 @@ public final class App {
             for (int i = 0; i < n; i++) {
                 boolean mine = i < v.mine, their = i >= n - v.theirs, mid = i == n / 2;
                 float s = (mid ? 50 : 36) * pt * (mine || their ? 1 : 0.92f);
-                brush.own = mine || their ? 0.8f : 0;
+                if (!mine && !their) brush.piece(art.get("blob"), s * 1.1f, 0, 0, s * 1.2f, x + i * gap, y, 0x60FFE9BC);
+                brush.own = mine || their ? 0.8f : 0.15f;
                 brush.put(art.get(mine || their ? "lamp.1" : "lamp.0"), x + i * gap, y - 0.27f * s - (mid ? 2 * pt : 0), 0.05f * (float) Math.sin(time * 2 + i), s, 1, mine ? 0xFFFF9C70 : their ? 0xFF9CB0FF : -1);
                 brush.own = 0;
             }
@@ -372,7 +391,8 @@ public final class App {
             }
             brush.alpha = a;
             brush.own = in ? 0.55f : 0;
-            brush.wash = in ? 0 : 0xA0703A38;
+            brush.wash = in ? 0 : 0x707A5A58;
+            if (!in && !b.lost) brush.piece(art.get("blob"), s * 0.95f, 0, 0, s * 0.8f, px, y, 0x50FFE9BC);
             if (in) {
                 brush.wash = 0;
                 brush.piece(art.get("blob"), s * 1.0f, 0, 0, s * 0.8f, px, y, 0x90FFE6A0);
@@ -418,7 +438,7 @@ public final class App {
             }
             float a = fade(4 + i, out);
             if (a <= 0) continue;
-            float s = 58 * pt * (0.6f + 0.4f * a), flip = x < px ? -1 : 1;
+            float s = 44 * pt * (0.6f + 0.4f * a), flip = x < px ? -1 : 1;
             brush.alpha = a;
             brush.piece(art.get("blob"), s * 1.3f, 0, 0, s * 1.3f, px, py, b.held != null ? 0xC0A02010 : 0x90180808);
             brush.put(art.get(headOf(b.kind)), px - 0.10f * s * flip, py + 0.03f * s, 0, s, flip, -1);
@@ -562,9 +582,9 @@ public final class App {
                 float q = 96 * pt;
                 brush.wash = done || open ? 0 : 0xC8301820;
                 brush.put(art.get("banner.theirs"), x - 38 * pt, y - up - 4 * pt, 0.03f * (float) Math.sin(time * 1.6 + i), 44 * pt, 1, -1);
-                brush.put(art.get(d + ".jaw"), x + (18 - 0.13f * 96) * pt, y - 14 * pt + 0.045f * q, -0.1f, q, -1, -1);
-                brush.put(art.get(d + ".head"), x + 18 * pt, y - 14 * pt, 0, q, -1, -1);
-                brush.put(art.get(d + ".ear"), x + 18 * pt, y - 14 * pt - 0.105f * q, 0.18f, q, -1, -1);
+                brush.put(art.get(d + ".jaw"), x + (34 - 0.13f * 96) * pt, y - 14 * pt + 0.045f * q, -0.1f, q, -1, -1);
+                brush.put(art.get(d + ".head"), x + 34 * pt, y - 14 * pt, 0, q, -1, -1);
+                brush.put(art.get(d + ".ear"), x + 34 * pt, y - 14 * pt - 0.105f * q, 0.18f, q, -1, -1);
                 brush.wash = 0;
             }
             brush.own = done ? 0.75f : here ? 0.35f : 0;
@@ -740,6 +760,95 @@ public final class App {
 
     private void lampForCurtain() { }
 
+    // ---- After the last valley ---------------------------------------------------------------------------------------------------------------
+
+    private Land show;
+    private float bowed;
+    private Puppet[] cast;
+    private Keeper host;
+    private static final String[] CAST = {"goat", "ram", "goose", "sheep", "dark", "wolf", "lamb", "sheep"};
+    private static final float[] CAST_X = {-1.15f, 1.2f, -1.55f, -0.75f, 0.75f, 1.2f, -0.75f, 0.1f}, CAST_Y = {-1.5f, -1.6f, 0.15f, -0.5f, -0.6f, -2.9f, 0.55f, -0.85f};
+
+    public void company() { go(BOW, 35); }
+
+    /** The whole company comes before the curtain and bows. */
+    private void bows(float dt) {
+        if (show == null) show = Land.read("land 1 24 40\nneed 1\nclover 100 100 1\nbare 12 20.6 2.9 11 19.6 2.2 13.1 21.6 2.4\nflower 10.2 23.4 14 23.6 9.9 18 14.1 17.6")[0];
+        if (cast == null) {
+            cast = new Puppet[CAST.length + 1];
+            for (int i = 0; i < CAST.length; i++) {
+                Kind k = Kind.named(CAST[i]);
+                cast[i] = new Puppet(art, CAST[i], k == null ? 1.08f : k.size, k == null ? 1.12f : 1, i * 0.37f);
+            }
+            host = new Keeper(art);
+        }
+        if (bowed == 0) cast[CAST.length] = Play.hound(art, save.worn[Gear.DOG], save.worn[Gear.NECK], 0);
+        if (shut < 0.5f) {
+            if (bowed == 0) {
+                sound.win(true);
+                bowed = 0.01f;
+            }
+            bowed += dt;
+        }
+        far.w = w;
+        far.h = h;
+        far.s = Math.min(w / 4.3f, 104 * pt);
+        far.x = 12;
+        far.y = 20;
+        float cy = 22.5f;
+        lamp(w * 0.5f, h * 0.5f, 1);
+        ground.take(show);
+        ground.band(far, 0, h, 0, 0, time, 1);
+        host.faceTo = 1;
+        // One bow after another, then all together; between them the lamp goes up.
+        float t = bowed % 9;
+        if (t > 6 && t < 6 + dt * 1.5f) host.cheer = 2.2f;
+        host.step(dt);
+        float hx = 12, hy = cy - 2.1f;
+        // From the back to the front.
+        float last = -9;
+        boolean stood = false;
+        for (int n = 0; n < cast.length; n++) {
+            int best = -1;
+            float by = 9;
+            for (int i = 0; i < cast.length; i++) {
+                float y = i < CAST.length ? CAST_Y[i] : 1.2f;
+                if (y > last && y < by) {
+                    by = y;
+                    best = i;
+                }
+            }
+            last = by;
+            if (!stood && by > hy - cy) {
+                stood = true;
+                shade(hx, hy, 1.2f);
+                host.draw(brush, far.toX(hx), far.toY(hy), far.s * 1.2f);
+            }
+            boolean dog = best == CAST.length;
+            Puppet p = cast[best];
+            float x = 12 + (dog ? 0.55f : CAST_X[best]), y = cy + by;
+            p.turnTo(x < 12 ? 1 : -1);
+            p.eats = t > 0.5f + best * 0.45f && t < 1.6f + best * 0.45f || t > 7.6f;
+            p.wag = 1;
+            if (t > 6 && t < 7.2f && p.joy <= 0) p.joy = 0.4f;
+            p.step(x, y, 0, 0, dt);
+            shade(x, y, p.size);
+            p.draw(brush, far.toX(x), far.toY(y), x, y, far.s);
+        }
+        cloth();
+        float s = Math.min(50 * pt, w / 8.2f);
+        for (int i = 0; i < NAME.length(); i++) {
+            float in = Math.max(0, Math.min(1, bowed * 1.6f - 0.6f - i * 0.12f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
+            letter(i, w * 0.5f, bar() + 0.17f * h * e - (1 - e) * 160 * pt, s, 0.03f * (float) Math.sin(time * 1.7 + i));
+        }
+        float g = Math.min(1, Math.max(0, bowed - 2) / 0.35f);
+        sign("map", w * 0.5f, h - bottom - 72 * pt + (1 - g) * 260 * pt, 92 * pt, 1);
+    }
+
+    private void shade(float x, float y, float s) {
+        brush.piece(art.get("blob"), far.s * 1.5f * s, 0, 0, far.s * 0.5f * s, far.toX(x), far.toY(y + 0.03f), 0x80180808);
+    }
+
     // ---- Fingers -------------------------------------------------------------------------------------------------------------------------------------
 
     private int first = -1;
@@ -783,7 +892,7 @@ public final class App {
                 if (tap && ended > 1.3f) {
                     if (play.world.over < 0) press(PLAY, play.which);
                     else if (play.which < 35) press(PLAY, play.which + 1);
-                    else press(ROAD, 35);
+                    else press(BOW, 35);
                 }
                 play.up(id);
                 return;
@@ -816,6 +925,8 @@ public final class App {
             }
             if (best >= 0 && save.open(best)) press(PLAY, best);
             else if (best >= 0) sound.play(Sound.WOOD, 0.6f, 0.7f, 0);
+        } else if (at == BOW) {
+            if (tap && bowed > 1.5f) press(ROAD, 35);
         } else {
             if (!tap) return;
             if (near(x, y, 28 * pt, top + 26 * pt, 40 * pt)) press(ROAD, save.next());

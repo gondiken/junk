@@ -382,42 +382,73 @@ public final class Land {
         return true;
     }
 
-    /** A way for the dog around what it cannot cross: corners to pass, or null when there is none. */
+    /** The open cell nearest to a place, among those with a distance below 1e8 when d is given; -1 when there is none. */
+    private int openCell(float x, float y, float[] d) {
+        int best = -1;
+        float near = 1e9f;
+        for (int j = 0; j < gh; j++)
+            for (int i = 0; i < gw; i++) {
+                int c = j * gw + i;
+                if (d == null ? dogNo[c] : d[c] > 1e8f) continue;
+                float dx = i * CELL - x, dy = j * CELL - y, q = dx * dx + dy * dy;
+                if (q < near) {
+                    near = q;
+                    best = c;
+                }
+            }
+        return best;
+    }
+
+    private float[] fromHere;
+    private int fromCell = -1;
+
+    /** A way for the dog around what it cannot cross: corners to pass, up to the place itself or the nearest one it can get to. */
     public float[] dogWay(float ax, float ay, float bx, float by) {
         if (dogNo == null) {
             boolean[] no = new boolean[gw * gh];
             for (int j = 0; j < gh; j++) for (int i = 0; i < gw; i++) no[j * gw + i] = shutToDog(i * CELL, j * CELL);
             dogNo = no;
         }
-        float[] d = spread(dogNo, bx, by, dogNo);
-        int i = Math.max(0, Math.min(gw - 1, Math.round(ax / CELL))), j = Math.max(0, Math.min(gh - 1, Math.round(ay / CELL)));
-        if (d[j * gw + i] > 1e8f) return null;
+        int s = openCell(ax, ay, null);
+        if (s < 0) return new float[0];
+        // While a finger draws, the line often goes on from the same place.
+        if (s != fromCell) {
+            fromHere = spread(dogNo, s % gw * CELL, s / gw * CELL, dogNo);
+            fromCell = s;
+        }
+        float[] d = fromHere;
+        int c = openCell(bx, by, d);
+        // From the end back to the start, always to the cell nearer to it.
         List<float[]> p = new ArrayList<float[]>();
-        float px = ax, py = ay;
-        while (d[j * gw + i] > 0) {
+        float px = c % gw * CELL, py = c / gw * CELL;
+        if (!shutToDog(bx, by) && dogSees(px, py, bx, by)) {
+            px = bx;
+            py = by;
+        }
+        p.add(new float[]{px, py});
+        while (c != s) {
             int best = -1;
-            float bd = d[j * gw + i];
+            float bd = d[c];
             for (int q = 0; q < 8; q++) {
-                int a = i + DX[q], b = j + DY[q];
-                if (a < 0 || b < 0 || a >= gw || b >= gh || d[b * gw + a] >= bd) continue;
-                bd = d[b * gw + a];
-                best = q;
+                int i = c % gw + DX[q], j = c / gw + DY[q];
+                if (i < 0 || j < 0 || i >= gw || j >= gh || d[j * gw + i] >= bd) continue;
+                bd = d[j * gw + i];
+                best = j * gw + i;
             }
             if (best < 0) break;
-            int ni = i + DX[best], nj = j + DY[best];
-            if (!dogSees(px, py, ni * CELL, nj * CELL)) {
-                px = i * CELL;
-                py = j * CELL;
+            if (!dogSees(px, py, best % gw * CELL, best / gw * CELL)) {
+                px = c % gw * CELL;
+                py = c / gw * CELL;
                 p.add(new float[]{px, py});
             }
-            i = ni;
-            j = nj;
+            c = best;
         }
-        p.add(new float[]{bx, by});
+        // Out of a corner first, where the straight way is not open.
+        if (!dogSees(ax, ay, px, py)) p.add(new float[]{s % gw * CELL, s / gw * CELL});
         float[] o = new float[p.size() * 2];
         for (int k = 0; k < p.size(); k++) {
-            o[k * 2] = p.get(k)[0];
-            o[k * 2 + 1] = p.get(k)[1];
+            o[k * 2] = p.get(p.size() - 1 - k)[0];
+            o[k * 2 + 1] = p.get(p.size() - 1 - k)[1];
         }
         return o;
     }

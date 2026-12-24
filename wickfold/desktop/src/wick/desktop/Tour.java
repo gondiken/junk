@@ -169,6 +169,7 @@ public final class Tour {
                 case "close": o.close((int) f[1], f[2], (int) f[3], p.length > 4 ? (int) f[4] : -1); break;
                 case "herd": o.herd(f[1]); break;
                 case "film": for (int k = 0; k < f[1]; k++) { o.run(f[2]); o.still(); } break;
+                case "bows": o.app.company(); break;
                 case "perf": o.perf(); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;
                 case "saved": System.out.println(o.desk.stored); break;

@@ -187,7 +187,7 @@ public final class World {
             fx += dx / l * (0.35f + t);
             fy += dy / l * (0.35f + t);
             // Rushed: it runs for its life, and not with the others.
-            float rush = k == Kind.RAM ? 0.9f : 1.25f;
+            float rush = k == Kind.RAM ? 0.9f : 0.5f + 0.2f * d.speed();
             if (l < rush && d.speed() > 3.6f && b.bolt <= 0) {
                 b.bolt = 0.75f + 0.4f * b.mood;
                 float c = 0.45f, s = 0.9f * b.side;
@@ -219,6 +219,7 @@ public final class World {
             fx += dx / l * q;
             fy += dy / l * q;
         }
+        if (close != null && near < k.flight) b.stirred = true;
         b.fear += scare > b.fear ? (scare - b.fear) * Math.min(1, dt * 7) : -Math.min(b.fear - scare, dt * 0.42f);
         b.bolt = Math.max(0, b.bolt - dt);
         b.stamp = Math.max(0, b.stamp - dt);
@@ -336,7 +337,7 @@ public final class World {
             boolean in = front < Land.Fold.R + 0.15f && Math.abs((b.x - f.x) * f.outY + (b.y - f.y) * f.outX) < Land.Fold.R && front > -Land.Fold.R;
             // The more are in, the more they call the others.
             float walk = f.way[cell(b.x, b.y)], reach = land.duel ? 2.6f : 3.6f + Math.min(2.4f, 0.8f * f.inside);
-            if (!in && walk > reach + 1.4f) continue;
+            if (!in && (walk > reach + 1.4f || !b.stirred && f.inside == 0)) continue;
             pulled = true;
             float g = in ? 1.6f : 1.15f * (1.25f - Math.min(1, walk / (reach + 1.4f)));
             if (in || l < 0.6f) {

@@ -62,18 +62,20 @@ public final class Dog {
                         by = qy;
                     }
                 }
-            if (best > 1e8f) return;
-            ax = bx;
-            ay = by;
+            if (best < 1e8f) {
+                ax = bx;
+                ay = by;
+            }
         }
         float ex = endX(), ey = endY();
         if (Math.hypot(ax - ex, ay - ey) < 0.05f) return;
-        if (land.dogSees(ex, ey, ax, ay)) {
+        if (!land.shutToDog(ax, ay) && land.dogSees(ex, ey, ax, ay)) {
             add(ax, ay);
             return;
         }
         float[] w = land.dogWay(ex, ey, ax, ay);
-        if (w == null) return;
+        // As near as it gets already.
+        if (w.length > 0 && Math.hypot(w[w.length - 2] - ex, w[w.length - 1] - ey) < 0.2f) return;
         for (int i = 0; i < w.length; i += 2) add(w[i], w[i + 1]);
     }
 
