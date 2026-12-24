@@ -225,6 +225,31 @@ final class Hands {
             frames(1);
         }
         check("a pinch that starts on two discs turns neither", d.app.disc(0) == a && d.app.disc(1) == b && d.app.zoom() != 1);
+
+        // A disc with a train on it only promises to turn; a pinch takes that back too.
+        int kept = 0, promised = 0;
+        for (int layout = 0; layout < 24; layout += 3) {
+            begin(layout == 0 ? "0,0,0" : layout + ",0," + layout);
+            d.tap(kx, ky);
+            for (int f = 0; f < 500 && d.app.mode() == RUN; f++) {
+                frames(1);
+                int busy = d.app.busy();
+                if (busy < 0) continue;
+                p = d.app.discAt(busy);
+                down(1, p[0], p[1]);
+                boolean due = d.app.due(busy);
+                if (due) promised++;
+                down(2, 900, 700);
+                for (int i = 1; i < 8; i++) {
+                    d.app.touch(App.MOVE, 1, p[0] - i * 9, p[1]);
+                    d.app.touch(App.MOVE, 2, 900 + i * 9, 700);
+                }
+                frames(1);
+                if (due && !d.app.due(busy)) kept++;
+                break;
+            }
+        }
+        check("a pinch on a disc with a train leaves no turn behind (" + kept + " of " + promised + ")", promised > 3 && kept == promised);
         System.out.println(wrong == 0 ? "all fine" : wrong + " WRONG");
         System.exit(wrong);
     }

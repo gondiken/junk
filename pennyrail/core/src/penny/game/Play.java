@@ -48,6 +48,8 @@ public final class Play {
     public float shift;
     /** The very first layout nudges a little. */
     public boolean first;
+    /** Whether the player turned a disc since time last stood still. */
+    public boolean turned;
 
     public Play(Layout l, Toys toys, int world, int seed, Sound sound, Platform device) {
         lay = l;
@@ -113,6 +115,7 @@ public final class Play {
     }
 
     private void still() {
+        turned = false;
         mode = WAIT;
         since = 0;
         now = sim.tick;
@@ -134,6 +137,7 @@ public final class Play {
             return;
         }
         if (mode == WAIT) forget();
+        turned = true;
         for (int k : lay.groups[i]) touched[k] = true;
         if (sim.tap(i)) {
             sound.play("flip", .75f, pan, .94f + .04f * (i % 4));

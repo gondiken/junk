@@ -3,7 +3,7 @@
 A toy railway of old printed tin for Android. Wind the big key and every train sets off at once; none of them can be stopped. Turn
 the yellow discs so that each one finds the station with its own emblem without meeting another.
 
-Native Android (OpenGL ES 2, Java, no libraries), portrait, offline, about 9 MB. No timers, payments, chance or texts to read.
+Native Android (OpenGL ES 2, Java, no libraries), portrait, offline, about 9 MB. No timers, payments or chance.
 
 ## How it plays
 
@@ -15,6 +15,7 @@ Native Android (OpenGL ES 2, Java, no libraries), portrait, offline, about 9 MB.
 - Eight sets of eight layouts, one new idea each: discs, crossings, bridges, discs joined by a rod, a wagon to fetch first, blue
   clockwork discs that turn by themselves, express trains, and all together on the moon. Every set also has an endless board.
 - Three layouts of a set win a wagon, all eight win an engine, eight gold stars win a key. The prizes stand beside the layouts.
+- Little tin signs of two to four words show the way in the first six layouts and with each new idea, until the layout is done.
 - Two fingers zoom in. The bell turns off the music, then all sound.
 
 ## Build

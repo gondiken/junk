@@ -12,6 +12,8 @@ public final class Toys {
         {.89f, .27f, .19f}, {.20f, .42f, .74f}, {.27f, .60f, .33f}, {.97f, .93f, .84f}, {.55f, .32f, .62f}, {.27f, .25f, .27f}};
     static final float LE = .78f, LW = .625f, HW = .185f;
     private final Map<String, float[]> parts = new HashMap<String, float[]>();
+    /** The little signs of the first layouts. */
+    public final Mesh[] words = new Mesh[15];
     private final Mesh[] engines = new Mesh[ENGINES], wagons = new Mesh[WAGONS], keys = new Mesh[KEYS], emblems = new Mesh[6], masters = new Mesh[6], signs = new Mesh[6];
     public final Mesh windup = new Mesh(), house = new Mesh(), houseTop = new Mesh(), gate = new Mesh(), post = new Mesh(), stop = new Mesh(), spot = new Mesh(),
         mouth = new Mesh(), burst = new Mesh(), token = new Mesh(), tokenDone = new Mesh(), rim = new Mesh(), goldStar = new Mesh(), greyStar = new Mesh(), back = new Mesh(), sign = new Mesh(), bell = new Mesh(),
@@ -394,6 +396,8 @@ public final class Toys {
         bell.turned(0, 0, 0, 0, new float[] {.62f, 0, .56f, .1f, .42f, .3f, .36f, .6f, .22f, .8f, .08f, .86f, .08f, .95f, 0, .97f}, 28, brass).turned(0, 0, 0, 0, new float[] {.0f, -.14f, .12f, -.1f, .16f, 0, .1f, .1f}, 16, red);
         for (int i = 0; i < 10; i++) numbers[i] = new Mesh().plate(0, 0, 0, 1, 28, part("num" + i), true);
         table.quad(Mesh.v(-48, 0, -16), Mesh.v(48, 0, -16), Mesh.v(48, 0, 16), Mesh.v(-48, 0, 16), new float[] {-6, -2, 6, 2});
+        for (int i = 0; i < words.length; i++) words[i] = new Mesh();
+        for (int i = 0; i < words.length; i++) words[i].quad(Mesh.v(-1, 0, -.125f), Mesh.v(1, 0, -.125f), Mesh.v(1, 0, .125f), Mesh.v(-1, 0, .125f), new float[] {0, i / 16f, 1, (i + 1) / 16f});
         float[] u = {0, 0, 1, 1};
         sign.quad(Mesh.v(-1, .0f, -.36f), Mesh.v(1, .0f, -.36f), Mesh.v(1, .0f, .36f), Mesh.v(-1, .0f, .36f), u);
     }
@@ -413,7 +417,7 @@ public final class Toys {
 
     public Mesh[] all() {
         java.util.List<Mesh> l = new java.util.ArrayList<Mesh>();
-        for (Mesh[] a : new Mesh[][] {engines, wagons, keys, emblems, masters, signs, numbers, {table, windup, house, houseTop, gate, post, stop, spot, mouth, burst, token, tokenDone, rim, goldStar, greyStar, back, sign, bell, needWagon, dot, sheet, wings, fins}})
+        for (Mesh[] a : new Mesh[][] {engines, wagons, keys, emblems, masters, signs, numbers, words, {table, windup, house, houseTop, gate, post, stop, spot, mouth, burst, token, tokenDone, rim, goldStar, greyStar, back, sign, bell, needWagon, dot, sheet, wings, fins}})
             for (Mesh m : a) if (m != null) l.add(m);
         return l.toArray(new Mesh[0]);
     }

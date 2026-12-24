@@ -2,13 +2,13 @@ package penny.gfx;
 
 /** Light, camera and the list of parts to draw. Everything is gathered first, then drawn for the shadows and for the eye. */
 public final class Stage {
-    public static final int PARTS = 0, BOARD = 1, BED = 2, TABLE = 3, TITLE = 4;
+    public static final int PARTS = 0, BOARD = 1, BED = 2, TABLE = 3, TITLE = 4, WORDS = 6;
     private static final int SHADOW = 1024;
     public final Assets assets;
     public final Gl g;
     private final int tin, depth, spot;
     private final int[] at = new int[16], dat = new int[5], sat = new int[4];
-    private final int[] ink = new int[6], press = new int[6];
+    private final int[] ink = new int[7], press = new int[7];
     private int room;
     private final int[] shade;
     public int w, h;
@@ -41,6 +41,8 @@ public final class Stage {
         press[TABLE] = g.texture(a.picture("table_press.jpg"), true);
         ink[TITLE] = g.texture(a.picture("title.jpg").with(a.picture("title_mask.jpg"), 0), false);
         press[TITLE] = g.texture(a.picture("title_press.jpg"), false);
+        ink[WORDS] = g.texture(a.picture("words.jpg").with(a.picture("words_mask.jpg"), 0), false);
+        press[WORDS] = g.texture(a.picture("words_press.jpg"), false);
         room = g.texture(a.picture("room.jpg"), true);
         shade = g.target(SHADOW);
     }

@@ -281,6 +281,17 @@ public final class App {
         return play.sim().state[i];
     }
 
+    /** A disc that a train stands on, or -1. */
+    public int busy() {
+        for (int i = 0; i < play.lay.points.size(); i++) if (!play.lay.points.get(i).clockwork && !play.sim().free(i)) return i;
+        return -1;
+    }
+
+    /** Whether it will turn when the train has passed. */
+    public boolean due(int i) {
+        return play.sim().waiting[play.lay.points.get(i).group];
+    }
+
     public boolean prizing() {
         return prizeKind >= 0;
     }
@@ -333,11 +344,11 @@ public final class App {
             // The next layout is on its way already.
             if (sliding != 0) return;
             // After a win the key on the table leads on.
-            if (play.mode == Play.HOME) for (int i = 0; i < PER; i++) if (!done[world * PER + i]) {
-                index = i;
-                break;
-            }
-            if (play.mode != Play.WAIT || play.sim().tick > 0) again();
+            int i = index;
+            if (play.mode == Play.HOME) for (int k = PER - 1; k >= 0; k--) if (!done[world * PER + k]) i = k;
+            // What was played is pushed off the table and comes back fresh.
+            if (play.mode != Play.WAIT || play.sim().tick > 0) go(world, i);
+            shrink = zoom > 1;
         } else if (screen == BOX) screen = TABLE;
         else device.exit();
     }
@@ -480,7 +491,7 @@ public final class App {
                 }
             }
             screen = TABLE;
-            again();
+            go(world, index);
             return;
         }
         int i = index + 1, wd = world;
@@ -495,7 +506,7 @@ public final class App {
                 while (i < PER - 1 && done[wd * PER + i]) i++;
             } else if (i >= PER) {
                 screen = TABLE;
-                again();
+                go(world, index);
                 return;
             }
         }
@@ -648,10 +659,11 @@ public final class App {
             }
         }
         if (hit >= 0) {
-            int was = play.sim().state[hit];
+            int was = play.sim().state[hit], group = play.lay.points.get(hit).group;
+            boolean due = play.sim().waiting[group];
             play.tap(hit);
-            // Only what has turned can be turned back.
-            if (play.sim().state[hit] != was) me[5] = hit;
+            // Only what has turned, or will, can be turned back.
+            if (play.sim().state[hit] != was || play.sim().waiting[group] != due) me[5] = hit;
             return;
         }
         float[] g = ground(x, y);
@@ -827,11 +839,11 @@ public final class App {
         int s = slots()[i];
         if (s >= 0 || s == -4) {
             int k = s >= 0 ? s : PER;
-            if (!open(world, k)) {
+            if (!open(coming(), k)) {
                 nudge = 1;
                 sound.play("locked", .5f, 0, 1);
             } else if (sliding == 0 && k == index) begin();
-            else go(world, k);
+            else go(coming(), k);
         } else {
             int kind = -1 - s, item = prize(world, kind);
             if (owned(kind, item)) take(kind, item);
@@ -982,11 +994,41 @@ public final class App {
         stage.part(toys.back, m.id().move(x - 5 * u, 16 * u, y).scale(56 * u, 56 * u, 56 * u), null);
     }
 
+    /** The little signs, in the order of WORDS in art/extras.py. */
+    private static final int WIND = 0, TAP = 1, MATCH = 2, APART = 3, LONG = 4, HOLD = 5, GOLD = 6, CHANGE = 7, NEW = 7, MANY = 14;
+    private int word = -1;
+    private float wordSide;
+
+    /** What the sign beside the arrow says: only on the first layouts and with each new idea, until they are done. */
+    private int say() {
+        if (play.endless) return world == 0 && best[0] == 0 && play.mode == Play.WAIT ? MANY : -1;
+        if (screen != PLAY || play.mode == Play.HOME || done[world * PER + index]) return -1;
+        boolean begun = play.sim().tick > 0, wait = play.mode == Play.WAIT;
+        if (world > 0) return index == 0 && world < WORLDS - 1 ? NEW + world : -1;
+        // After a crash: the same way again would end the same.
+        if (index > 0 && begun && wait) return play.turned ? WIND : CHANGE;
+        if (index == 0) return wait ? WIND : play.turned ? MATCH : TAP;
+        return index == 1 ? MATCH : index == 2 ? APART : index == 3 ? LONG : index == 4 ? HOLD : index == 5 ? GOLD : -1;
+    }
+
+    private void sign(float away) {
+        int now = say();
+        // It turns over to say something else.
+        boolean right = now == word && word >= 0;
+        wordSide = Math.max(0, Math.min(1, wordSide + (right ? .09f : -.12f) * soft));
+        if (wordSide == 0) word = now;
+        if (word < 0 || wordSide == 0) return;
+        float x = w / 2f, y = top + 74 * u - away, k = 372 * u, s = ease(wordSide);
+        stage.spot(toys.spot, m.id().move(x + 6 * u, -60 * u, y + 12 * u).scale(k * .9f, 1, 62 * u * s), .02f, .012f, .01f, .4f * s, 0, .6f, 0);
+        stage.cut(toys.words[word], m.id().move(x, 0, y).scale(k, k, k * Math.max(.02f, s)), Stage.WORDS);
+    }
+
     private void hud(float n) {
         float away = (1 - n) * 260 * u;
         backArrow(away);
+        sign(away);
         if (play.endless) {
-            number(play.home(), w / 2f, top + 72 * u - away, 46 * u);
+            if (wordSide == 0) number(play.home(), w / 2f, top + 72 * u - away, 46 * u);
             if (play.mode == Play.OVER) {
                 float k = ease(play.since * 2.5f);
                 number(play.home(), w / 2f, h * .42f, 105 * u * k + 1);
@@ -1004,7 +1046,7 @@ public final class App {
             if (sliding != 0) r *= 1 - ease(slide * 1.4f) * .99f;
             // It makes way for a prize.
             if (prizeKind >= 0 && prizeAge > 0) starAway = Math.min(1, starAway + .09f * soft);
-            r *= 1 - ease(starAway) * .999f;
+            r *= (1 - ease(starAway) * .999f) * n;
             shadow(x, y, r, .5f);
             stage.part(play.clean ? toys.goldStar : toys.greyStar, m.id().move(x, 200 * u, y).rx(.25f * (float) Math.sin(clock * 2)).ry(k * 6.283f + .06f * (float) Math.sin(clock * 3)).scale(r, r, r), null);
         } else {

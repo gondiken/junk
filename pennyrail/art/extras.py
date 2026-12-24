@@ -91,4 +91,34 @@ def title():
     save('title', s.finish(dots=5, slip=.9, wear=.5), 90, True)
 
 
-bed(); table(); room(); title()
+# In the order of Words in App.java.
+WORDS = ['WIND THE KEY', 'TAP THE DISC', 'MATCH THE SIGNS', 'KEEP THEM APART', 'TRY THE LONG WAY', 'HOLD KEY: GO BACK', 'NO REWIND: GOLD', 'CHANGE A DISC', 'MIND THE CROSSING',
+         'BRIDGES ARE SAFE', 'LINKED DISCS', 'FETCH THE WAGON', 'BLUE TURNS ALONE', 'WINGS GO FAST', 'SEND MANY HOME']
+
+
+def words():
+    """Little tin signs of two to four words for the first layouts, one in each strip of 128."""
+    s = Sheet(1024, 2048, None, 11)
+    f = skia.Font(skia.Typeface.MakeFromFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts/chango.ttf')), 68)
+    for i, word in enumerate(WORDS):
+        y = i * 128 + 62
+        wide = f.measureText(word); k = min(1, 900 / wide); half = wide * k / 2 + 50
+        s.shape(box(512 - half, y - 54, half * 2, 108, 26), '#23436e', INK, 5, .5)
+        s.stroke(box(512 - half + 9, y - 45, half * 2 - 18, 90, 19), '#e3ae35', 5)
+        x = 512 - wide * k / 2
+        for ch in word:
+            g = f.getPath(f.textToGlyphs(ch)[0])
+            m = skia.Matrix(); m.setScale(k, 1); g.transform(m); m.setTranslate(x, y + 24); g.transform(m)
+            h = skia.Path(g); m.setTranslate(3, 4); h.transform(m); s.shape(h, INK, None)
+            s.shape(g, '#f7ebcd', INK, 2, .7, soft=2)
+            x += f.measureText(ch) * k
+    f = s.finish(dots=5, slip=.6, wear=.3)
+    Image.fromarray(f['col']).save(f'{OUT}/words.jpg', quality=88)
+    Image.fromarray(np.stack([f['nx'], f['ny'], f['metal']], -1)).save(f'{OUT}/words_press.jpg', quality=80)
+    Image.fromarray(np.stack([f['alpha']] * 3, -1)).save(f'{OUT}/words_mask.jpg', quality=80)
+
+
+if __name__ == '__main__':
+    import sys
+    for f in (bed, table, room, title, words):
+        if len(sys.argv) < 2 or f.__name__ in sys.argv: f()
