@@ -309,7 +309,9 @@ public final class Place {
         float[][][] g = new float[n + 1][rows + 1][3];
         for (int i = 0; i <= n; i++) {
             float a = U.lerp(a0, a1, i / (float) n), y = 0;
-            for (int k = 0; k < 6; k++) y += U.sin(a * (3 + k * 4.3f) + ph[k]) / (1 + k * (1.6f - rough));
+            // A ridge that goes all the way round runs into its own beginning.
+            float join = a1 - a0 > 6.2f ? U.smooth(a1 - 1.1f, a1 - 0.15f, a) : 0;
+            for (int k = 0; k < 6; k++) y += U.lerp(U.sin(a * (3 + k * 4.3f) + ph[k]), U.sin((a - U.TAU) * (3 + k * 4.3f) + ph[k]), join) / (1 + k * (1.6f - rough));
             y = h * (0.62f + 0.38f * U.clamp(y / 1.8f, -1, 1));
             float edge = a1 - a0 > 6.2f ? 1 : U.smooth(0, 0.12f, (a - a0) / (a1 - a0)) * U.smooth(1, 0.88f, (a - a0) / (a1 - a0));
             for (int j = 0; j <= rows; j++) { float t = j / (float) rows, d = dist + h * 1.3f * t + U.sin(a * 23 + j * 1.7f) * h * 0.16f * t * (1 - t) * 4 * rough; g[i][j][0] = U.sin(a) * d; g[i][j][1] = base + y * edge * (t * (1.55f - 0.55f * t)); g[i][j][2] = -U.cos(a) * d; }
