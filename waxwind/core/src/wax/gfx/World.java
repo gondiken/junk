@@ -119,6 +119,7 @@ public final class World {
                     b.gx * 0.55f + U.sin(a) * v, b.gy * 0.55f + U.cos(a) * v, 1.6f + 1.8f * next(), 0.07f + 0.09f * next());
             }
         }
+        ringAge += dt;
         for (int o = 0; o < drops.length; o += 8) {
             if (drops[o + 6] > 1.2f) continue;
             drops[o + 6] += dt;
@@ -139,6 +140,27 @@ public final class World {
         drops[o + 5] = vz;
         drops[o + 6] = 0;
         drops[o + 7] = size;
+    }
+
+    private float ringX, ringY, ringAge = 9;
+
+    /** Rings of dye that run out from where the player's boat went through a gate. */
+    public void ripple(float x, float y) {
+        ringX = x;
+        ringY = y;
+        ringAge = 0;
+    }
+
+    private void rings() {
+        if (ringAge > 2) return;
+        for (int k = 0; k < 3; k++) {
+            float q = (ringAge - k * 0.16f) / 1.3f;
+            if (q <= 0 || q >= 1) continue;
+            float out = 1 - (1 - q) * (1 - q), r = 1.5f + (9 - 1.5f * k) * out;
+            if (k == 1) under.dye(0.05f, 0.45f, 1.0f, 1 - q); else under.wax(0.9f * (1 - q));
+            under.kind(Paint.RING, 0.93f - 0.05f * (1 - q), 0);
+            under.disc(ringX, ringY, 0.03f, r);
+        }
     }
 
     public void splash(float x, float y, int n) {
@@ -246,6 +268,7 @@ public final class World {
         wakes(r, looks);
         if (s.wind) wind(r, c);
         if (s.gates) gates(r, s);
+        rings();
         if (s.you != null) asks(r, s);
         g.depth(false, false);
         g.blend(Gl.ALPHA);

@@ -151,7 +151,7 @@ public final class App implements Race.Listener {
         Course c = new Course(8, new Course.Gate[]{new Course.Gate(0, 40000, 8, 0)}, new Course.Island[0], 40000);
         Wind wi = new Wind(6.6f, 5, 40, 8, 0.5f, c, 9);
         wi.open = true;
-        race = new Race(c, wi, new float[0], false, false, false);
+        race = new Race(c, wi, new float[0], 0, false, false);
         race.boats[0].place(0, 0, at == KIT ? 0.95f : 0.95f);
         race.boats[0].waiting = false;
         looks = new Boats.Look[]{new Boats.Look(livery(), 3)};
@@ -202,12 +202,15 @@ public final class App implements Race.Listener {
         show.hint = 0;
         // The first race starts right at the boat; later ones are shown from the finish to the start.
         called = false;
-        fly = flown = save.begun ? 2.6f : 0;
+        speed = SPEED[save.pace];
+        fly = flown = save.begun ? 2.2f : 0;
         over = 0;
         idle = 0;
         ahead = race.course.gates[0].y > 6 ? 1 : -1;
         leadX = 0;
         heat = 0;
+        placeHeld = 0;
+        world.ripple(0, 1e6f);
         blanket = 0;
         cam.around = 0;
         sound.music(0);
@@ -238,7 +241,10 @@ public final class App implements Race.Listener {
                 break;
             case Race.GATE:
                 if (me) {
-                    sound.play("gate", 0.55f, 1, 0);
+                    // Each gate rings a little higher than the one before it.
+                    int gone = race.leg(b);
+                    sound.play("gate", 0.55f, 1 + 0.10f * gone / race.course.gates.length, 0);
+                    world.ripple(x, y);
                     buzz(0.5f);
                     looks[0].cheer = 0.5f;
                 }
@@ -364,6 +370,10 @@ public final class App implements Race.Listener {
                 sound.play("tap", 0.4f, 1, 0);
                 return;
             }
+            if (t.x > w * 0.84f && t.y < top + w * 0.30f) {
+                act(new Button(0, 0, 1, PACE, 0));
+                return;
+            }
             if (fly > 0) {
                 // A touch during the flight goes straight to the boat, and already steers.
                 fly = Math.min(fly, 0.35f);
@@ -404,7 +414,7 @@ public final class App implements Race.Listener {
         }
     }
 
-    private static final int GO = 1, AGAIN = 2, TO_MAP = 3, TO_KIT = 4, TO_HOME = 5, SOUND = 6, MUSIC = 7, BUZZ = 8, PICK = 9, KIND = 10, WEAR = 11, RESUME = 12, SEA = 13, EASE = 14, PRIZE = 15, SEEK = 16;
+    private static final int GO = 1, AGAIN = 2, TO_MAP = 3, TO_KIT = 4, TO_HOME = 5, SOUND = 6, MUSIC = 7, BUZZ = 8, PICK = 9, KIND = 10, WEAR = 11, RESUME = 12, SEA = 13, EASE = 14, PRIZE = 15, SEEK = 16, PACE = 17;
 
     private int kind, tryOn = -1;
     private float tryFor;
@@ -426,6 +436,7 @@ public final class App implements Race.Listener {
             case SOUND: sound.soundOn = save.sound = !save.sound; store(); break;
             case MUSIC: sound.musicOn = save.music = !save.music; store(); break;
             case BUZZ: save.buzz = !save.buzz; buzz(0.6f); store(); break;
+            case PACE: save.pace = (save.pace + 1) % 3; store(); break;
             case EASE: save.ease = (save.ease + 1) % 3; store(); break;
             case PICK:
                 if (number == b.arg && save.open(b.arg)) start(b.arg);
@@ -530,7 +541,12 @@ public final class App implements Race.Listener {
         if (at != MAP) sound.work(b, dt * 0.6f);
     }
 
+    /** How much faster than life the three speeds are. */
+    public static final float[] SPEED = {1, 1.6f, 2.3f};
+    private float speed = 1;
+
     private void sail(float dt) {
+        final float real = dt;
         if (paused) return;
         Boat b = race.boats[0];
         if (fly > 0) fly -= dt;
@@ -551,6 +567,9 @@ public final class App implements Race.Listener {
             if (idle > (race.done >= race.boats.length - 1 ? 3 : Journey.patience(number))) Helm.alone(race, b);
         }
         if (steer < 0) pinched = false;
+        // The chosen speed holds while one races; the finish is seen at its own pace.
+        speed += ((race.place[0] > 0 ? 1 : SPEED[save.pace]) - speed) * U.ease(dt, 0.25f);
+        dt *= speed;
         race.step(dt);
         if (race.place[0] > 0) {
             over += dt;
@@ -576,19 +595,19 @@ public final class App implements Race.Listener {
         show.hintX = b.x + U.sin(way) * 15;
         show.hintY = b.y + U.cos(way) * 15;
 
-        aim(dt, false);
+        aim(real, false);
         looks[0].from = cam.around + U.PI;
         world.step(race, looks, cam, dt);
-        sound.work(b, dt);
-        music(dt);
-        speak(dt);
-        if ((rankWait -= dt) < 0 && at == RACE) {
+        sound.work(b, real);
+        music(real);
+        speak(real);
+        if ((rankWait -= real) < 0 && at == RACE) {
             rankWait = 0.4f;
             int[] o = race.order();
             // Boats side by side do not swap places on the rope with every breath.
             order = o;
         }
-        for (int i = 0; i < order.length; i++) slots[order[i]] += (i - slots[order[i]]) * U.ease(dt, 0.22f);
+        for (int i = 0; i < order.length; i++) slots[order[i]] += (i - slots[order[i]]) * U.ease(real, 0.22f);
     }
 
     private void music(float dt) {
@@ -631,7 +650,7 @@ public final class App implements Race.Listener {
         }
     }
 
-    private static final float BESIDE = 2.75f;
+    private static final float BESIDE = 2.75f, WIDE = 32;
 
     /** Where the camera looks: at the boat with more water on the side it is sailing to, or along the course before the start. */
     private void aim(float dt, boolean jump) {
@@ -641,11 +660,11 @@ public final class App implements Race.Listener {
         float want = U.clamp((gy - b.y) / 22, -1, 1);
         if (race.state == Race.COUNT || race.holds(b)) want = race.course.gates[0].y > 6 ? 1 : -1;
         ahead += (want - ahead) * (jump ? 1 : U.ease(dt, 0.9f));
-        float wide = at == RESULT ? 38 : race.place[0] > 0 ? 10 : 35 * save.zoom, H = wide * h / w / U.sin(cam.slant);
+        float wide = at == RESULT ? 38 : race.place[0] > 0 ? 10 : WIDE * save.zoom, H = wide * h / w / U.sin(cam.slant);
         float side = U.clamp((gx - b.x) * 0.22f, -wide * 0.20f, wide * 0.20f);
         leadX += (side - leadX) * (jump ? 1 : U.ease(dt, 0.8f));
         cam.width += (wide - cam.width) * (jump ? 1 : U.ease(dt, race.place[0] > 0 ? 0.5f : 0.12f));
-        cam.x = b.x + leadX * cam.width / 35;
+        cam.x = b.x + leadX * cam.width / WIDE;
         cam.y = b.y + ahead * cam.width / wide * H * (race.place[0] > 0 ? 0.03f : 0.155f) + 0.8f;
         inside();
         // After the finish the view goes round to the windward side, where the crew cheers.
@@ -806,6 +825,11 @@ public final class App implements Race.Listener {
         p.text(s, x, y, size, 0, 0);
     }
 
+    private static String tenths(float v) {
+        int t = Math.round(v * 10);
+        return t / 10 + "." + t % 10;
+    }
+
     private int onward() {
         int next = save.open(save.race) ? save.race : save.next();
         return save.best[next] == 1 ? save.next() : next;
@@ -823,17 +847,32 @@ public final class App implements Race.Listener {
 
     private void settings(Paint p, float y) {
         float r = w * 0.036f;
-        sign(p, "bell", w * 0.26f, y, r, save.sound, SOUND, 0);
-        sign(p, "note", w * 0.40f, y, r, save.music, MUSIC, 0);
-        sign(p, "buzz", w * 0.54f, y, r, save.buzz, BUZZ, 0);
+        sign(p, "bell", w * 0.15f, y, r, save.sound, SOUND, 0);
+        sign(p, "note", w * 0.27f, y, r, save.music, MUSIC, 0);
+        sign(p, "buzz", w * 0.39f, y, r, save.buzz, BUZZ, 0);
         // How sharp the rivals are: one, two or three sails.
-        buttons.add(new Button(w * 0.71f, y, r * 2, EASE, 0));
+        buttons.add(new Button(w * 0.80f, y, r * 2.2f, EASE, 0));
+        buttons.add(new Button(w * 0.565f, y, r * 1.9f, PACE, 0));
+        arrows(p, w * 0.565f, y, r * 0.78f, 0.75f);
         for (int i = 0; i < 3; i++) {
             p.dye(INK[0], INK[1], INK[2], 0.75f);
             float q = 0.62f + 0.26f * i;
-            p.sign("sail", w * (0.655f + i * 0.052f), y + r * (0.9f - q), 0, r * q * 1.06f, 0, true, 0.13f, 0);
+            p.sign("sail", w * (0.745f + i * 0.052f), y + r * (0.9f - q), 0, r * q * 1.06f, 0, true, 0.13f, 0);
             p.wax(i <= save.ease ? 1 : 0.30f);
-            p.sign("sail", w * (0.655f + i * 0.052f), y + r * (0.9f - q), 0, r * q, 0, true, 0, 0);
+            p.sign("sail", w * (0.745f + i * 0.052f), y + r * (0.9f - q), 0, r * q, 0, true, 0, 0);
+        }
+    }
+
+    /** How fast the game runs: one, two or three arrows. */
+    private void arrows(Paint p, float x, float y, float r, float rim) {
+        for (int i = 0; i < 3; i++) {
+            float ax = x + (i - 1) * r * 1.15f;
+            if (rim > 0) {
+                p.dye(INK[0], INK[1], INK[2], rim);
+                p.sign("chevron", ax, y, 0, r * 1.06f, U.PI / 2, true, 0.13f, 0);
+            }
+            p.wax(i <= save.pace ? 1 : 0.30f);
+            p.sign("chevron", ax, y, 0, r, U.PI / 2, true, 0, 0);
         }
     }
 
@@ -893,6 +932,7 @@ public final class App implements Race.Listener {
         if (number >= 12 && number < 18 && world.clear) return "Your right of way";
         if (number < 12 && stole > 0) return "You took their wind";
         if (number < 12 && slack > 1.2f) return "No wind here";
+        if (cue()) return "Faster or slower";
         if (t > 7) return "";
         switch (number) {
             case 1: return "Zigzag into the wind";
@@ -907,13 +947,21 @@ public final class App implements Race.Listener {
         }
     }
 
-    private float sailedFrom, stole;
+    /** In the second race the button that sets the speed is shown once. */
+    private boolean cue() {
+        float t = race.time - sailedFrom;
+        return number == 1 && save.best[1] != 1 && race.state == Race.SAIL && race.place[0] == 0 && t > 11 && t < 17;
+    }
+
+    private float sailedFrom, stole, placePop;
+    private int placeHeld;
     private boolean wordLow;
 
     private void speak(float dt) {
         if (race.state != Race.SAIL) sailedFrom = race.time;
         if (show.finger) held += dt;
         stole -= dt;
+        placePop = Math.max(0, placePop - dt * 1.8f);
         slack = race.boats[0].lee > 0.45f && race.state == Race.SAIL ? slack + dt : 0;
         next = words();
         wordAge += dt;
@@ -940,7 +988,7 @@ public final class App implements Race.Listener {
 
     private void saying() {
         if (word.isEmpty() || wordShown < 0.02f) return;
-        float size = Math.min(w * 0.088f, w * 0.088f * w * 0.86f / Paint.width(word, w * 0.088f)), y = (wordLow ? h - bottom - w * 0.30f : top + w * 0.275f) - w * 0.02f * (1 - wordShown);
+        float size = Math.min(w * 0.088f, w * 0.088f * w * 0.69f / Paint.width(word, w * 0.088f)), y = (wordLow ? h - bottom - w * 0.30f : top + w * 0.275f) - w * 0.02f * (1 - wordShown);
         signs2.dye(INK[0], INK[1], INK[2], 0.92f * wordShown);
         signs2.text(word, w * 0.5f, y, size, 0.17f, 0);
         signs2.wax(wordShown);
@@ -950,7 +998,18 @@ public final class App implements Race.Listener {
     private void hud() {
         int n = looks.length;
         float step = Math.min(w * 0.115f, w * 0.62f / n), x0 = w * 0.05f, y = top + w * 0.035f;
-        line(signs, 0, x0 + step * n + w * 0.03f, y, w * 0.012f);
+        line(signs, 0, w * 0.86f, y, w * 0.012f);
+        // The gates still to come hang on the rope as beads; those behind are dyed.
+        int gates = race.course.gates.length, behind = race.place[0] > 0 ? gates : race.leg(race.boats[0]);
+        float from = x0 + step * n + w * 0.03f, gap = Math.min(w * 0.045f, (w * 0.85f - from) / gates);
+        for (int i = 0; i < gates; i++) {
+            float bx = w * 0.85f - gap * (gates - i - 0.4f), s = Math.min(w * 0.0135f, gap * 0.42f) * (i == behind ? 1.25f + 0.15f * U.sin(clock * 4) : 1);
+            float[] d = i < behind ? Livery.RED : i == gates - 1 ? Livery.GOLD : Livery.PALE;
+            signs.dye(INK[0], INK[1], INK[2], 1).kind(Paint.DISC, 0.1f, 0);
+            signs.disc(bx, y + w * 0.011f, 0, s * 1.4f);
+            signs.dye(d[0], d[1], d[2], 1).kind(Paint.DISC, 0.1f, 0);
+            signs.disc(bx, y + w * 0.011f, 0, s);
+        }
         for (int k = 0; k < 2; k++) for (int i = n - 1; i >= 0; i--) {
             // The player's flag hangs in front of the others when they change places.
             if (i == 0 != (k == 1)) continue;
@@ -961,20 +1020,32 @@ public final class App implements Race.Listener {
         if (race.state == Race.SAIL) {
             int p = 1;
             while (order[p - 1] != 0) p++;
-            float x = x0 + step * (slots[0] + 0.5f), yy = y + w * 0.142f;
+            if (p != placeHeld) {
+                placePop = placeHeld == 0 ? 0 : 1;
+                placeHeld = p;
+            }
+            float x = x0 + step * (slots[0] + 0.5f), yy = y + w * 0.142f, big = 1 + 0.55f * U.sin(U.PI * placePop);
             signs2.wax(1);
-            signs2.sign("seal", x, yy, 0, w * 0.039f, 0, true, 0, 0);
+            signs2.sign("seal", x, yy, 0, w * 0.039f * big, 0, true, 0, 0);
             float[] d = p == 1 ? Livery.RED : INK;
             signs2.dye(d[0], d[1], d[2], 1);
-            signs2.sign("seal", x, yy, 0, w * 0.034f, 0, true, 0, 0);
+            signs2.sign("seal", x, yy, 0, w * 0.034f * big, 0, true, 0, 0);
             signs2.wax(1);
-            signs2.text("" + p, x, yy + w * 0.0145f, w * 0.042f, 0.02f, 0);
+            signs2.text("" + p, x, yy + w * 0.0145f * big, w * 0.042f * big, 0.02f, 0);
         }
         saying();
         signs.dye(INK[0], INK[1], INK[2], 1);
         signs.sign("seal", w * 0.92f, top + w * 0.070f, 0, w * 0.050f, 0, true, 0, 0);
         signs.wax(0.95f);
         signs.sign("pause", w * 0.92f, top + w * 0.070f, 0, w * 0.028f, 0, true, 0, 0);
+        if (fly <= 0 && cue()) for (int k = 0; k < 2; k++) {
+            float q = (clock * 0.8f + k * 0.5f) % 1;
+            signs.wax(1 - q).kind(Paint.RING, 0.86f, 0);
+            signs.disc(w * 0.92f, top + w * 0.190f, 0, w * (0.050f + 0.055f * q));
+        }
+        signs.dye(INK[0], INK[1], INK[2], 1);
+        signs.sign("seal", w * 0.92f, top + w * 0.190f, 0, w * 0.050f, 0, true, 0, 0);
+        arrows(signs, w * 0.92f, top + w * 0.190f, w * 0.019f, 0);
         // The way to the next gate, when it lies outside the picture.
         Course.Gate q = race.next(race.boats[0]);
         if (q == null || fly > 0) return;
@@ -1135,14 +1206,22 @@ public final class App implements Race.Listener {
             signs2.wax(1);
             signs2.text("" + p, mx, my + w * 0.0145f, w * 0.042f * seen, 0.02f, 0);
         }
+        // By how much: against the first when beaten, against the second as soon as that one is in.
+        int other = -1;
+        for (int i = 1; i < n; i++) if (race.place[i] == (p == 1 ? 2 : 1)) other = i;
+        if (seen >= 1 && other > 0) {
+            float by = Math.max(0.1f, U.abs(race.finish[0] - race.finish[other]));
+            signs2.dye(INK[0], INK[1], INK[2], 1);
+            signs2.text(tenths(by) + (p == 1 ? " s ahead" : " s behind"), w * 0.5f, y0 + w * 0.335f + lift, w * 0.050f, 0.01f, 0);
+        }
         int prize = Gear.prize(number);
         boolean won = p == 1;
         if (won && number == Journey.RACES - 1) {
             // The last race of all is won.
-            title(signs2, "Master of the wind", w * 0.5f, y0 + w * 0.40f + lift, w * 0.105f * 0.74f * w / Paint.width("Master of the wind", w * 0.105f));
+            title(signs2, "Master of the wind", w * 0.5f, y0 + w * 0.45f + lift, w * 0.105f * 0.74f * w / Paint.width("Master of the wind", w * 0.105f));
         }
         float cy1 = y1 - w * 0.10f - (won ? w * 0.27f : !save.owns(prize) ? w * 0.13f : 0);
-        chart(signs, race.course, x0 + w * 0.07f, y0 + w * (won && number == Journey.RACES - 1 ? 0.46f : 0.29f), x1 - w * 0.07f, cy1 - w * 0.02f, lift, U.sat((pageAge - 0.7f) / 2.6f));
+        chart(signs, race.course, x0 + w * 0.07f, y0 + w * (won && number == Journey.RACES - 1 ? 0.52f : 0.37f), x1 - w * 0.07f, cy1 - w * 0.02f, lift, U.sat((pageAge - 0.7f) / 2.6f));
         if (won) {
             float r = w * 0.095f * (0.7f + 0.3f * U.sat((pageAge - 1.0f) / 0.3f)), y = y1 - w * 0.215f + lift;
             swatch(flat2, signs2, prize, w * 0.5f, y, r, true, 220);

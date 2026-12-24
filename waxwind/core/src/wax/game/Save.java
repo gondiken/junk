@@ -6,7 +6,7 @@ public final class Save {
     public final int[] best = new int[Journey.RACES];
     /** Things worn, by kind. */
     public final int[] worn = {0, 1, 2};
-    public int race, ease = 1;
+    public int race, ease = 1, pace = 1;
     public boolean sound = true, music = true, buzz = true, begun;
     public float zoom = 1;
 
@@ -27,7 +27,7 @@ public final class Save {
         StringBuilder s = new StringBuilder("waxwind 1\n");
         list(s, "best", best);
         list(s, "worn", worn);
-        s.append("race ").append(race).append("\nease ").append(ease).append("\nsound ").append(sound ? 1 : 0).append("\nmusic ").append(music ? 1 : 0)
+        s.append("race ").append(race).append("\nease ").append(ease).append("\npace ").append(pace).append("\nsound ").append(sound ? 1 : 0).append("\nmusic ").append(music ? 1 : 0)
             .append("\nbuzz ").append(buzz ? 1 : 0).append("\nbegun ").append(begun ? 1 : 0).append("\nzoom ").append(zoom).append('\n');
         return s.toString();
     }
@@ -51,11 +51,12 @@ public final class Save {
                 }
                 else if (q[0].equals("race")) s.race = Math.max(0, Math.min(Journey.RACES - 1, Integer.parseInt(q[1])));
                 else if (q[0].equals("ease")) s.ease = Math.max(0, Math.min(2, Integer.parseInt(q[1])));
+                else if (q[0].equals("pace")) s.pace = Math.max(0, Math.min(2, Integer.parseInt(q[1])));
                 else if (q[0].equals("sound")) s.sound = q[1].equals("1");
                 else if (q[0].equals("music")) s.music = q[1].equals("1");
                 else if (q[0].equals("buzz")) s.buzz = q[1].equals("1");
                 else if (q[0].equals("begun")) s.begun = q[1].equals("1");
-                else if (q[0].equals("zoom")) s.zoom = Math.max(0.6f, Math.min(2.6f, Float.parseFloat(q[1])));
+                else if (q[0].equals("zoom")) s.zoom = Math.max(0.6f, Math.min(1.6f, Float.parseFloat(q[1])));
             } catch (RuntimeException e) {
                 // A damaged line costs only itself.
             }

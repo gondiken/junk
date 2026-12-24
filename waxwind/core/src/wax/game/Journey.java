@@ -31,15 +31,15 @@ public final class Journey {
 
     /** Which way the wind's patches fall on each course. */
     private static final int[] SEED = {
-        5, 8, 11, 236, 17, 327, 652, 549, 669, 602, 775, 456,
-        2263, 5435, 4346, 3801, 376, 670, 900, 586, 584, 597, 590, 497,
-        2020, 2892, 1574, 4386, 729, 1054, 715, 520, 625, 1051, 319, 976};
+        5, 8, 11, 236, 324, 327, 959, 856, 976, 602, 775, 763,
+        2263, 5742, 4447, 3801, 477, 670, 1111, 586, 795, 698, 897, 708,
+        2020, 3103, 1574, 4597, 729, 1054, 715, 827, 625, 1262, 530, 1077};
 
     /** How well the best rival's sail is set; the player's is 1. Found with the test sailors of Season. */
     private static final float[] PACE = {
-        0.400f, 0.500f, 0.600f, 0.660f, 0.860f, 0.920f, 0.860f, 0.860f, 1.090f, 0.860f, 0.860f, 0.920f,
-        1.090f, 1.050f, 0.860f, 0.920f, 0.970f, 0.920f, 0.920f, 0.860f, 0.860f, 0.860f, 0.920f, 0.860f,
-        1.090f, 1.010f, 0.860f, 0.920f, 0.920f, 1.050f, 1.010f, 1.090f, 1.090f, 1.090f, 1.090f, 1.010f};
+        0.400f, 0.500f, 0.600f, 0.660f, 0.780f, 0.970f, 0.920f, 0.970f, 1.010f, 0.780f, 0.860f, 0.780f,
+        1.090f, 0.920f, 0.920f, 1.010f, 1.010f, 0.970f, 0.920f, 0.920f, 0.970f, 0.970f, 0.780f, 0.970f,
+        1.090f, 1.090f, 0.860f, 0.860f, 1.010f, 1.050f, 0.970f, 1.050f, 1.090f, 1.090f, 1.050f, 1.050f};
 
     private static Gate g(float x, float y, float half) { return new Gate(x, y, half, 0); }
     private static Gate g(float x, float y, float half, float turn) { return new Gate(x, y, half, turn); }
@@ -142,7 +142,7 @@ public final class Journey {
             float v = t[1] - i * 0.09f + (ease - 1) * 0.16f;
             wits[i] = Math.max(-1, Math.min(1.08f, v));
         }
-        Race r = new Race(c, w, wits, race >= 9, sea >= 2 && race % 6 != 0 || race == 12, sea >= 2);
+        Race r = new Race(c, w, wits, race < 9 ? 0 : sea < 3 ? 1 : 2, sea >= 2 && race % 6 != 0 || race == 12, sea >= 2);
         for (int i = 0; i < wits.length; i++) r.boats[i + 1].skill = PACE[race] - i * 0.018f + (ease - 1) * 0.05f;
         return r;
     }

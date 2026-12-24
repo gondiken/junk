@@ -22,6 +22,9 @@ public final class Race {
     public final boolean[] early;
     public int state = WAIT, done;
     public float time, clock;
+    /** How kind the wind is to each rival: a little more to one far behind the player, a little less to one far ahead. */
+    private final float[] pull;
+    private float pullWait;
     private float started;
     private boolean shy;
     private float[] markWait;
@@ -29,7 +32,7 @@ public final class Race {
     private final float[] lastAcross, lastAlong, bumpWait, side;
     public static final float COUNTDOWN = 8;
 
-    public Race(Course c, Wind w, float[] wits, boolean hunters, boolean running, boolean strict) {
+    public Race(Course c, Wind w, float[] wits, int hunters, boolean running, boolean strict) {
         course = c;
         wind = w;
         this.running = running;
@@ -45,11 +48,13 @@ public final class Race {
         lastAlong = new float[n];
         bumpWait = new float[n * n];
         side = new float[n];
+        pull = new float[n];
+        java.util.Arrays.fill(pull, 1);
         markWait = new float[n];
         for (int i = 0; i < n; i++) {
             Boat b = boats[i] = new Boat();
             b.mine = w.add(b);
-            if (i > 0) rivals[i - 1] = new Rival(b, wits[i - 1], hunters && i == 1, i);
+            if (i > 0) rivals[i - 1] = new Rival(b, wits[i - 1], i <= hunters, i);
         }
         for (int i = 0; i < n; i++) {
             // From a standing start the player has the end with free wind; in the running ones the middle.
@@ -133,6 +138,7 @@ public final class Race {
     private void tick(float dt) {
         time += dt;
         wind.set(time);
+        if (state == SAIL && place[0] == 0) gather(dt);
         drift(course.line, dt);
         for (Course.Gate g : course.gates) drift(g, dt);
         if (state == COUNT) {
@@ -151,7 +157,7 @@ public final class Race {
             boolean right = U.wrap(b.airFrom - b.heading) > 0;
             keep(b);
             // The last one out gets a kinder wind home.
-            b.help = done >= boats.length - 1 && boats.length > 1 ? 1.4f : 1;
+            b.help = done >= boats.length - 1 && boats.length > 1 ? 1.4f : i == 0 ? 1 : pull[i];
             b.step(wind, course, time, dt);
             if (!b.waiting && right != U.wrap(b.airFrom - b.heading) > 0 && b.spin <= 0) event(TACK, b, b.x, b.y);
             edges(i, dt);
@@ -371,6 +377,31 @@ public final class Race {
         Course.Gate g = next(boats[i]);
         float room = Math.max(1, g.half - 2), al = U.clamp(g.along(boats[i].x, boats[i].y), -room, room);
         return passed[i] * 1000 - Polar.time(g.x + g.ux * al - boats[i].x, g.y + g.uy * al - boats[i].y, wind.angle(), wind.base);
+    }
+
+    /** Seconds of sailing a boat still has before it, by the straight way through its gates. */
+    private float left(int i) {
+        if (place[i] > 0) return 0;
+        float x = boats[i].x, y = boats[i].y, t = 0, from = wind.angle();
+        for (int k = Math.max(0, passed[i]); k < course.gates.length; k++) {
+            Course.Gate g = course.gates[k];
+            float room = Math.max(1, g.half - 2), al = U.clamp(g.along(x, y), -room, room), gx = g.x + g.ux * al, gy = g.y + g.uy * al;
+            t += Polar.time(gx - x, gy - y, from, wind.base);
+            x = gx;
+            y = gy;
+        }
+        return t;
+    }
+
+    /** Keeps the fleet together, so that there is always somebody to race; it never lifts a rival past the player. */
+    private void gather(float dt) {
+        if ((pullWait -= dt) > 0) return;
+        pullWait = 0.5f;
+        float me = left(0);
+        for (int i = 1; i < boats.length; i++) {
+            float behind = left(i) - me - 1.5f - (i - 1) * 1.6f;
+            pull[i] += (1 + U.clamp(behind * 0.05f, -0.10f, 0.50f) - pull[i]) * 0.3f;
+        }
     }
 
     /** Place of a boat right now, 1 for the lead. */
