@@ -1,16 +1,18 @@
 sounds.bin was cut and tuned by art/sounds/build.py from these sources.
 
-1. Ball on racket and ground: ground1.ogg and ground2.ogg from Tennix 1.3.4 by Thomas Perl. Listed as public domain in
-   the package's Debian copyright file.
+1. Racket, bounces and net: Freesound recordings, all CC0 1.0, taken as cut in the GitHub projects
+   armaanpriyadarshan/rally-tennis and XiaoTianFan/Tenmulate:
+   jamesdrake89 (662258, 662263, 662265, 662266, 662269, 662270), rvdw2004 (709678),
+   13FPanska_Marval_Lukas (379335), itsadrizzit (439340), drivr3joe (533410), amsaenz03 (788264, 788265).
 
-2. Freesound recordings, all CC0 1.0, by way of the npm package com.mavrodiev.asset-library 1.4.0:
+2. More Freesound recordings, all CC0 1.0, by way of the npm package com.mavrodiev.asset-library 1.4.0:
    stream, Nox_Sound (548373); steps on concrete, cris (167685); steps on grass, Fission9 (521587);
    swing, Dalesome (352719).
 
 3. Waves, birds, crickets, road, wind chimes, drops, owl, and steps on gravel and snow: the npm package sounds-for-focus,
    MIT License, Copyright (c) 2026 @planetabhi. Its terms are below.
 
-4. Net sweep, clapping and instrument notes: the earshot project, MIT License, Copyright (c) 2026 Leon Lin.
+4. Shoe slides, clapping and instrument notes: the earshot project, MIT License, Copyright (c) 2026 Leon Lin.
    Its terms are below.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

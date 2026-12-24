@@ -327,7 +327,7 @@ public final class Play implements Match.Listener {
         int id = pace < 0.28f ? Sound.HIT_SOFT : pace > 0.68f || stroke >= Athlete.SMASH ? Sound.HIT_HARD : Sound.HIT;
         float back = Math.max(0, Math.min(1, (12 - a.z) / 24));
         snd.play(id, (0.95f - 0.42f * back) * (0.62f + 0.38f * pace), a.x * 0.12f, 0.97f + 0.05f * q, back);
-        snd.play(Sound.SWING, (0.05f + 0.20f * pace) * (1 - 0.7f * back), a.x * 0.12f, 0.9f + 0.3f * pace, back);
+        snd.play(Sound.SWING, (0.03f + 0.10f * pace) * (1 - 0.7f * back), a.x * 0.12f, 0.9f + 0.3f * pace, back);
         if (who == 0 && save.get("haptic", 1) == 1) app.os.tick(0.35f + 0.45f * pace);
         w.strikeAt(m.ball.x, m.ball.y, m.ball.z, pace);
         if (who == 1) w.near.split(); else w.far.split();

@@ -65,6 +65,6 @@ reflection, because of the packaged platform library.
 ## Credits
 
 - Body shapes start from the MakeHuman base mesh and targets (CC0), heavily restyled
-- Sounds are recordings from Tennix (public domain), Freesound (CC0), sounds-for-focus and earshot (both MIT), see
+- Sounds are recordings from Freesound (CC0), sounds-for-focus and earshot (both MIT), see
   `assets/sound-license.txt`
 - Stardos Stencil and Barlow Semi Condensed (SIL Open Font License), see `assets/font-license.txt`
