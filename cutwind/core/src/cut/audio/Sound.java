@@ -115,7 +115,7 @@ public final class Sound {
     };
     /** Four bars of eighths, a step of the scale for each, - for none. */
     private static final String[] SONG = {
-        "- - 4 - 2 - 1 2 - - - - - - - - - - 4 - 5 - 4 2 1 - - - - - - -",
+        "- - 4 - 6 - 5 4 - - - - - - - - - - 3 - 4 - 6 - 2 - 1 - - - - -",
         "4 - - 2 - - 0 - - - 2 3 4 - - - 5 - - 4 - - 2 - - - - - - - - -",
         "- 2 - 4 - - 6 - - - 5 - 4 - - - - 2 - 4 - - 1 - - - - - 0 1 2 -",
         "2 - - - 4 - 2 - - - - 1 2 - - - 5 - - - 4 - 2 - 1 - - - - - - -",

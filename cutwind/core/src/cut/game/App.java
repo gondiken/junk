@@ -337,8 +337,8 @@ public final class App {
             return;
         }
         if (!good) {
-            // The next try is easier, unless this one was flown on a beat, without looking.
-            if (rival < Rivals.EACH || match.read + 0.5f * match.dizzy < 0.25f * match.fought) save.lost++;
+            // The next try is easier, unless this one was flown on a beat or always at one height, without looking.
+            if (rival < Rivals.EACH || match.read + 0.5f * match.dizzy + match.same < 0.25f * match.fought) save.lost++;
             state = LOST;
             keep();
             return;
@@ -819,6 +819,8 @@ public final class App {
         float way = s == 0 ? -1 : 1, px = x + (lost ? way * fall * 0.5f : 0), py = y - (lost ? 2.6f * fall * fall : 0), a = lost ? way * 2.4f * fall : 0, seen = lost ? Math.min(1, 3 - 3 * fall) : 1;
         // A pair flies as one.
         for (int q = s == 1 && match.n == 3 ? 2 : s; q >= s; q--) {
+            // Of the pair in the air, one may be gone already.
+            if (!lost && i == have - 1 && state == FLY && match.n == 3 && s == 1 && match.state == Match.FIGHT && match.d.kites[q].cut) continue;
             Look l = match.looks[q];
             Art.Cut c = art.get("kite" + l.shape);
             float b = l.shape == 4 ? k * 0.8f : k, ox = q > s ? 0.2f : 0, oy = q > s ? 0.12f : 0;
@@ -828,9 +830,8 @@ public final class App {
     }
 
     /** What is left of a line: three strands that part one by one. */
-    private void strands(int s, float x, float y) {
-        Kite k = match.d.kites[s];
-        if (s == 1 && match.n == 3 && k.cut) k = match.d.kites[2];
+    private void strands(int s, int kite, float x, float y) {
+        Kite k = match.d.kites[kite];
         Art.Cut c = art.get("glass");
         int have = k.cut ? 0 : (int) Math.ceil(k.strands);
         for (int i = 0; i < 3; i++) {
@@ -848,7 +849,7 @@ public final class App {
             boolean glad = since < 1.6f && match.state == Match.FALL && match.last == s;
             match.beasts[s].face(art, x, y, glad ? 0.5f + 0.05f * (float) Math.sin(clock * 14) : 0.46f, glad ? 0.16f * (float) Math.sin(clock * 11) : 0);
             for (int i = match.need - 1; i >= 0; i--) kiteOf(s, i, x + way * (1.12f + i * 0.92f), y + 0.12f, 1);
-            if (state == FLY) strands(s, x + way * 0.68f, y - 0.52f);
+            if (state == FLY) for (int q = s; q <= (s == 1 ? match.n - 1 : 0); q++) strands(s, q, x + way * 0.68f, y - 0.52f - (q - s) * 0.2f);
         }
         if (state != FLY) return;
         ask += ((paused ? 1 : 0) - ask) * 0.25f;
@@ -880,6 +881,10 @@ public final class App {
             in = ease(match.time / 0.2f) * ease((1.15f - match.time) / 0.2f);
             word = left(0) == 1 ? "say.last" : "say.more";
             colour = match.looks[left(0) == 1 ? 1 : 0].line;
+        } else if (match.state == Match.FIGHT && since < 1.1f && match.n == 3 && (match.d.kites[1].cut || match.d.kites[2].cut)) {
+            in = ease(since / 0.2f) * ease((1.1f - since) / 0.2f);
+            word = "say.cut";
+            colour = match.looks[0].line;
         } else if (match.coach != null && match.state == Match.FIGHT) {
             word = match.coach.word();
             in = match.coach.in;

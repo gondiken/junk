@@ -8,7 +8,8 @@ first to part sends its kite off with the wind.
 - **The line has two parts.** The thick coloured half near the kite is coated with glass and bites; the pale thread below is bare
   and parts easily. So: cross their thread with your glass, and move fast, because a line only bites while it runs.
 - **Height is a choice.** Just below a rival you reach its bare thread. But the wind is weak low down: there your line sags and hardly
-  bites, and a kite far above cuts through it. Rivals know both. `cut.desktop.Heights` checks that no one height wins against all others.
+  bites, and a kite far above cuts through it. Rivals know both. Lost matches
+  make the next try easier, but not when they were flown on a beat or at one height throughout. `cut.desktop.Heights` checks that no one height wins against all others.
 - **The count** on top shows for each side its face, the kites it has left and the strands left in its line.
 - **Look, then pull.** A long pull cuts, rubbing on the spot hardly does, and later on a tap alone hardly does either. Circling on and
   on makes the kite dizzy. Any movement repeated on a beat gets read: the rival shuts its eyes, smiles and lets your line slide by.

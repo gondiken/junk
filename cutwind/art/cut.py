@@ -262,7 +262,7 @@ def title():
     add('title', Cut(W, H, p, 6, .04))
 
 
-WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Cut bare thread', below='Stay just below', low='Too low! Climb', slack='Losing? Let go',
+WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Cut bare thread', low='Too low! Climb',
              cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win')
 
 

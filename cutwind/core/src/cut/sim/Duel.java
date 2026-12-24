@@ -15,7 +15,7 @@ public final class Duel {
 
     public static final float STEP = 1 / 120f;
     /** Strands lost each second to a full-speed line at its best. */
-    public static final float BITE = 3.2f;
+    public static final float BITE = 4.2f;
 
     /** Kites bump on the roofs at ground, and tire above top. */
     public float wide = 10, top = 19, ground = 3.4f;
@@ -141,8 +141,8 @@ public final class Duel {
             stroke(a, hitA - fromA[p]);
             stroke(b, hitB - fromB[p]);
             float over = a.lift / b.lift;
-            hurtB[p] = BITE * over * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.45f + 0.55f * b.taut) / b.tough;
-            hurtA[p] = BITE / over * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.45f + 0.55f * a.taut) / a.tough;
+            hurtB[p] = BITE * over * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.2f + 0.8f * b.taut) / b.tough;
+            hurtA[p] = BITE / over * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.2f + 0.8f * a.taut) / a.tough;
             hurt(b, a, hurtB[p] * dt);
             hurt(a, b, hurtA[p] * dt);
         }

@@ -41,6 +41,9 @@ final class Match implements Duel.Ear {
     /** The beat in your finger, if there is one, and the seconds the rival could read it. */
     final Rhythm beat = new Rhythm();
     float read;
+    /** Your kite's usual height, how far it strays from it, and the seconds it hardly did. */
+    private float level = 9, stray = 3;
+    float same;
 
     // ---- The finger, one for each side ------------------------------------------------------------------------------------------------
     /** Where the finger leads the kite; the finger's id, and where it was. */
@@ -267,6 +270,9 @@ final class Match implements Duel.Ear {
                 beat.hear(lastX[0], lastY[0], real);
                 read += beat.sure * dt;
                 if (me.dizzy() > 0.2f) dizzy += dt;
+                level += (me.y - level) * Math.min(1, dt * 0.25f);
+                stray += (Math.abs(me.y - level) - stray) * Math.min(1, dt * 0.25f);
+                if (stray < 1.2f) same += dt;
                 if (!touched && !app.save.seen && !humans) demo(real);
                 else for (int s = 0; s < (humans ? 2 : 1); s++) steer(s, real);
                 for (int i = humans ? 2 : 1; i < n; i++) if (!d.kites[i].cut) {
@@ -508,6 +514,7 @@ final class Match implements Duel.Ear {
         // A pair must both go before the point is made.
         boolean gone = true;
         for (Kite q : d.kites) if (q.team == k.team && !q.cut) gone = false;
+        if (!gone && state == FIGHT) app.cut(by.team);
         if (!gone || state != FIGHT) return;
         won[by.team]++;
         last = by.team;

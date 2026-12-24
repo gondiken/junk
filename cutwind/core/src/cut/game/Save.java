@@ -71,6 +71,7 @@ final class Save {
                 // A broken line leaves that one thing as it was.
             }
         }
+        if (s.done > 0) s.teach[Coach.FLY] = 0;
         return s;
     }
 }
