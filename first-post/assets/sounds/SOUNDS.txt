@@ -1,0 +1,65 @@
+Recorded sounds in First Post
+
+assets/sounds comes from Kickabout, another game in this repository; its tools/make_sounds.py shapes them.
+Everything else you hear (music, sea and wind, menu sounds, the rubber stamp) is made by core/src/far/audio/Sound.java.
+
+The kicks, bounces, footsteps, whistle, posts, crowd, applause and birdsong are layered
+and shaped by tools/make_sounds.py from these sounds of earshot by Leon Lin
+(https://github.com/Leonxlnx/earshot, npm package @storytype/sounds-earshot):
+  applause-audience, ball-bounce, ball-kick, clap-hands, crowd-boo, crowd-cheer, forest-morning, land-dirt, land-grass, laugh-crowd, leather-grab, metal-drop, punch-body, step-grass, step-lawn, step-leaves, thump-door, thump-soft, whistle-referee, wind-trees
+
+
+The recordings behind those sounds are in the public domain (CC0 1.0 or a dedication):
+- "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-3-s2423.html>
+- "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-4-s2424.html>
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>
+- "impact-sounds/footstep_grass_001" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/impact-sounds>
+- "Ball Kicked" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ball-kicked-s1044.html>
+- "Balloon against wall #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/balloon-against-wall-2-s1826.html>
+- "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html>
+- "Feet in leaves #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-in-leaves-2-s2889.html>
+- "Applause concert bar #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-5-s2483.html>
+- "Applause Concert Bar #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-4-s2482.html>
+- "Applause concert bar #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-3-s2481.html>
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/>
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/>
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/>
+- "Small Crowd Laughing" by snakebarney (CC0 1.0), <https://freesound.org/people/snakebarney/sounds/138112/>
+- "Referee whistle sound.wav" by Rosa-Orenes256 (CC0 1.0), <https://freesound.org/people/Rosa-Orenes256/sounds/538422/>
+- "Booing Crowd" by NeoSpica (CC0 1.0), <https://freesound.org/people/NeoSpica/sounds/504621/>
+- "crowd booing" by HowardV (CC0 1.0), <https://freesound.org/people/HowardV/sounds/264378/>
+- "Wind in a cornfield" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/wind-in-a-cornfield-s1097.html>
+- "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html>
+- "Jumping on Grass #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-1-s1839.html>
+- "Jumping on grass #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-2-s1840.html>
+- "Punch #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punches-s0444.html>
+- "Punch #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-5-s2460.html>
+- "Punch #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-4-s2459.html>
+- "Punch #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-6-s2461.html>
+- "Fist Punch or kick" by rcroller (CC0 1.0), <https://freesound.org/people/rcroller/sounds/424144/>
+- "Face Punch, Body Impact, 4x" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/503277/>
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/>
+
+The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
