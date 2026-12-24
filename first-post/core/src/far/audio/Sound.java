@@ -208,6 +208,7 @@ public final class Sound {
             if (vData[i] == null) { slot = i; break; }
             if (vPos[i] > far) { far = vPos[i]; slot = i; }
         }
+        if (mus) gain *= led;
         vData[slot] = d; vPos[slot] = 0; vRate[slot] = rate; vMusic[slot] = mus;
         float p = Math.max(-1, Math.min(1, pan)) * 0.7f;
         vL[slot] = gain * (float) Math.sqrt((1 - p) / 2) * 1.25f;
@@ -300,6 +301,11 @@ public final class Sound {
     private static final int[] KEY = {-2, 0, -5, 3, -4, 5, -7, -2};
     private static final float[] PACE = {112, 108, 120, 118, 106, 124, 110, 104};
 
+    /** Where the music is: with the whole band in the menus, with only drums under a match, and with the band again for a goal. */
+    public static final int MENU = 0, MATCH = 1, PARTY = 2;
+    public volatile int scene;
+    private float band = 1, led = 1;
+
     /** How much is going on in the match, from 0 to 1: the drum and the claps follow it. */
     public volatile float heat = 0.7f;
     private float heatNow = 0.7f;
@@ -311,17 +317,23 @@ public final class Sound {
     private void tune(float dt) {
         musNow += ((otherMusic ? 0 : music) - musNow) * 0.008f;
         heatNow += (heat - heatNow) * 0.004f;
+        // The band leaves off at the kick-off and is back at once for a goal.
+        float w = scene == MATCH ? 0 : 1;
+        band += (w - band) * (w > band ? 0.03f : 0.0022f);
         if (musNow < 0.02f) return;
         wait -= dt;
         if (wait > 0) return;
         int at = step & 15, bar = step >> 4;
-        if (at == 0 && lifted) { lifted = false; if (PARTS[part] != 3) { part = 2; step = bar = 0; } }
+        if (at % 4 == 0 && lifted) { lifted = false; if (PARTS[part] != 3 || scene != MATCH && band < 0.9f) { part = 2; step = at = bar = 0; } }
         else if (at == 0 && bar == 8) { part = (part + 1) % PARTS.length; step = bar = 0; }
         int k = placeNow < 0 ? 0 : placeNow, kind = PARTS[part];
         // The second of each pair of steps comes a little late, which is what makes it dance.
         wait += 15 / PACE[k] * (at % 2 == 0 ? 1.12f : 0.88f);
         if (wait < 0) wait = 0;
         double key = 220 * Math.pow(2, KEY[k] / 12.0);
+        led = 1;
+        if (scene == MATCH && band < 0.35f) { pulse(at, bar, key); step++; return; }
+        led = Math.min(1, band * 1.1f);
         int[] c = (kind == 3 ? LIFT : WALK)[bar];
         int third = c[1] == 1 ? 3 : 4, root = c[0] > 6 ? c[0] - 12 : c[0];
         boolean breath = kind == 4;
@@ -356,6 +368,18 @@ public final class Sound {
             if (bar == 7 && at >= 12) voice(drum, 0.18f + 0.06f * (at - 12), 0.2f * (at - 13), 1.5 + 0.12 * (15 - at), true);
         }
         step++;
+    }
+
+    /** Under a match: a hand drum and a low string, no tune; it thins out while a line is being drawn and gathers when the ball moves. */
+    private void pulse(int at, int bar, double key) {
+        float h = heatNow;
+        padWant = 0;
+        if (at == 0 || at == 6 && h > 0.42f || at == 10 && h > 0.6f) voice(drum, (at == 0 ? 0.26f : 0.18f) * (0.5f + 0.5f * h), 0, at == 0 ? 0.92 : 1.05, true);
+        if (at == 8 && h > 0.3f) voice(drum, 0.13f, 0.1f, 1.35, true);
+        if ((at == 4 || at == 12) && h > 0.7f) voice(block, 0.12f * h, 0.4f, 1, true);
+        if (h > 0.8f && at % 4 == 2) voice(block, 0.06f, -0.4f, 1.33, true);
+        if (at == 0 && bar % 2 == 0) voice(bass, 0.30f, 0, key / 4 / 55, true);
+        if (at == 10 && bar % 2 == 1 && h > 0.5f) voice(bass, 0.20f, 0, key / 4 * Math.pow(2, 7 / 12.0) / 55, true);
     }
 
     private void note(double f, float gain, float pan) { voice(pluck, gain, pan, f / PLUCK, true); }

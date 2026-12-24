@@ -44,6 +44,13 @@ public final class Field {
     /** Who struck it last, when, and which way they were going. */
     private int striker = -1, struck;
     private float goX, goZ;
+    /** How the player on the ball stands to it when they decide: heading, speed, metres to the closest rival. */
+    private float headed, going, crowd;
+    /** The touch the last judged kick would be. */
+    public Touch touch;
+    /** The ball is on its way to somebody who will play it as it comes; whether that is the decision being waited for; and its last bit of path. */
+    private boolean soon, first1;
+    private final float[] inX = new float[WIND + 1], inY = new float[WIND + 1], inZ = new float[WIND + 1];
 
     public Field copy() {
         Field f = new Field();
@@ -63,6 +70,8 @@ public final class Field {
         // A keeper who is still on the ground is still on the ground.
         diving = o.diving; parry = o.parry; kMan = o.kMan; kx = o.kx; kz = o.kz; kd = o.kd; kv = o.kv; kzTo = o.kzTo; tPush = o.tPush; tMeet = o.tMeet; upV = o.upV; phi = o.phi; land = o.land; tx = o.tx; ty = o.ty; tz = o.tz; leapt = o.leapt;
         astray = o.astray;
+        headed = o.headed; going = o.going; crowd = o.crowd; soon = false; first1 = o.first1;
+        if (first1) for (int i = 0; i <= WIND; i++) { inX[i] = o.inX[i]; inY[i] = o.inY[i]; inZ[i] = o.inZ[i]; }
     }
 
     public Man keeper() {
@@ -112,22 +121,57 @@ public final class Field {
         striker = holder; struck = clock + wind;
         if (high()) {
             // The leap is under way already; now it is known where to.
-            goX = dx; goZ = dz;
+            goX = ballGoX = dx; goZ = ballGoZ = dz;
+            stance();
+            how = manner(k, ballX, ballY, ballZ);
             for (Act a : acts) if (a.man == holder && a.kind == Act.HEAD && a.at == clock) { a.dx = dx; a.dz = dz; a.power = power; }
             contact();
             return;
         }
-        // Which foot: whichever lets the body keep going round the way it runs.
-        float sp = (float) Math.hypot(h.vx, h.vz), way = sp > 1 ? (float) Math.atan2(h.vx, -h.vz) : h.face, to = (float) Math.atan2(dx, -dz), swing = turn(way, to, 9) - way;
-        int side = swing < -0.4f ? 1 : swing > 0.4f ? -1 : holder % 4 == 2 ? -1 : 1;
-        // A ball played behind is hooked round, the body only turns so far.
-        to = way + Math.max(-1.9f, Math.min(1.9f, swing));
-        goX = (float) Math.sin(to); goZ = -(float) Math.cos(to);
-        acts.add(new Act(holder, Act.KICK, clock + wind, restX(), ballY, restZ(), goX, goZ, power, side));
-        foot = side;
+        stance();
+        float x = restX(), z = restZ(), y = first1 ? inY[WIND] : ballY;
+        dx = k.tx - x; dz = (k.shot ? 0 : k.tz) - z; d = dist(dx, dz);
+        how = manner(k, x, y, z);
+        ballGoX = dx / d; ballGoZ = dz / d;
+        // The body goes its own way; the ball goes where the foot sends it.
+        goX = (float) Math.sin(how.face); goZ = -(float) Math.cos(how.face);
+        Act a = new Act(holder, Act.KICK, clock + wind, x, y, z, dx / d, dz / d, power, how.foot);
+        a.touch = how;
+        acts.add(a);
     }
 
-    private int foot;
+    private Touch how;
+    private boolean striking;
+    /** Which way the ball leaves; the body may well go another. */
+    private float ballGoX, ballGoZ;
+
+    /** Takes note of how the player on the ball is placed. */
+    private void stance() {
+        Man h = men[holder];
+        going = (float) Math.hypot(h.vx, h.vz);
+        headed = going > 1 ? (float) Math.atan2(h.vx, -h.vz) : h.face;
+        crowd = 9;
+        for (Man m : men) if (!m.ours && !m.keeper && !m.wall && m.beaten <= 6) crowd = Math.min(crowd, (float) Math.hypot(m.x - h.x, m.z - h.z));
+    }
+
+    private Touch manner(Kick k, float x, float y, float z) {
+        float dx = k.tx - x, dz = (k.shot ? 0 : k.tz) - z, to = (float) Math.atan2(dx, -dz);
+        if (y > 0.9f) {
+            Touch t = new Touch();
+            t.how = Touch.HEAD; t.face = to;
+            t.hard = Math.max(0, Math.min(1, 0.55f * Math.abs(Touch.wrap(to - headed)) / 1.9f + 0.2f * Math.max(0, 1 - crowd / 2) - 0.1f));
+            t.pace = 1 - 0.14f * t.hard;
+            return t;
+        }
+        float room = 1;
+        if (k.shot) {
+            // How much of the goal there is to see from here.
+            double open = Math.abs(Touch.wrap((float) (Math.atan2(Flight.GW - x, z) - Math.atan2(-Flight.GW - x, z))));
+            room = (float) Math.max(0, Math.min(1, (open - 0.10) / 0.24));
+        }
+        return Touch.of(headed, going, crowd, room, first1, dead, holder % 4 == 2 ? -1 : 1, dist(dx, dz), to, y, k, holder * 13 + touches);
+    }
+
     /** Who struck the ball last. */
     public int striker() { return striker; }
 
@@ -136,8 +180,8 @@ public final class Field {
     public int lead() { return high() ? 0 : dead ? RUNUP : WIND; }
 
     /** Where a rolling ball will be when it is struck. */
-    private float restX() { return ballX + bvx * wait(lead()); }
-    private float restZ() { return ballZ + bvz * wait(lead()); }
+    private float restX() { return first1 ? inX[WIND] : ballX + bvx * wait(lead()); }
+    private float restZ() { return first1 ? inZ[WIND] : ballZ + bvz * wait(lead()); }
     private float wait(int n) { float v = (float) Math.hypot(bvx, bvz), t = n * DT; return v < 0.01f ? 0 : Math.max(0, v * t - 0.5f * SLOW * t * t) / v; }
 
     /** How everybody will stand when the boot meets the ball. Touches are judged from here. */
@@ -145,14 +189,18 @@ public final class Field {
         Field f = copy();
         float x = restX(), z = restZ();
         f.striker = holder;
-        for (f.wind = lead(); f.wind > 0; f.wind--) { f.clock++; f.others(-1); f.roll(); }
+        f.stance();
+        for (f.wind = lead(); f.wind > 0; f.wind--) { f.clock++; f.others(-1); if (!first1) f.roll(); }
         f.ballX = x; f.ballZ = z;
+        if (first1) f.ballY = inY[WIND];
         return f;
     }
 
     /** Works out what comes of a touch without moving anybody. Only meaningful on a field made by ready(), or at contact. */
     public int judge(Kick k) {
         kick = k;
+        touch = striking ? how : manner(k, ballX, ballY, ballZ);
+        flight.ease = touch.pace; flight.curl = touch.curl;
         flight.build(ballX, ballY, ballZ, k, boots);
         decide();
         return result;
@@ -178,7 +226,9 @@ public final class Field {
     }
 
     private void contact() {
+        striking = true;
         judge(kick);
+        first1 = striking = false;
         touches++;
         dead = false;
         drawn = line();
@@ -192,10 +242,10 @@ public final class Field {
         if (down && who == kMan) parry = true;
         // A beaten keeper leaps like any other; the ball is just not there.
         // Those in the way of a shot turn a shoulder to it and make themselves small.
-        if (kick.shot) for (Man m : men) if (!m.ours && !m.keeper && !m.wall && dist(m.x - ballX, m.z - ballZ) < 7 && (m.x - ballX) * goX + (m.z - ballZ) * goZ > 0.75f * dist(m.x - ballX, m.z - ballZ)) m.brace = 30;
+        if (kick.shot) for (Man m : men) if (!m.ours && !m.keeper && !m.wall && dist(m.x - ballX, m.z - ballZ) < 7 && (m.x - ballX) * ballGoX + (m.z - ballZ) * ballGoZ > 0.75f * dist(m.x - ballX, m.z - ballZ)) m.brace = 30;
         if (diving && !down && who != kMan) acts.add(new Act(kMan, phi < 0 ? Act.CATCH : Act.DIVE, clock + Math.round((kDelay + tMeet) * Flight.RATE), tx, ty, tz, 0, 1, 0.6f, kd > 0 ? 1 : -1));
-        slides = false;
-        lunge(goX, goZ, 3.0f);
+        slides = soon = false;
+        lunge(ballGoX, ballGoZ, 3.0f);
         if (who < 0) return;
         // Whoever gets to the ball knows by now how they will meet it.
         Man m = men[who];
@@ -212,7 +262,21 @@ public final class Field {
         int side = m.keeper ? dx > 0 ? 1 : -1 : (dx * m.vz - dz * m.vx) > 0 ? -1 : 1;
         rise = -1;
         if (kind == Act.HEAD && m.ours) contest(m, t);
+        if (kind == Act.TRAP && result == RECEIVED && atOnce(m, t)) { soon = true; return; }
         acts.add(new Act(who, kind, clock + (diving && !down && m.keeper ? Math.round((kDelay + tMeet) * Flight.RATE) : when), flight.x[t], y, flight.z[t], m.ours ? -flight.x[t] / gd : dx / d, m.ours ? -flight.z[t] / gd : dz / d, m.keeper && !(kick.shot && diving && parry) ? 1 : 0.6f, kind == Act.TRAP ? 0 : side));
+        if (kind == Act.TRAP) { int b = Math.max(0, t - 3); acts.get(acts.size() - 1).touch = Touch.take(flight.x[b] - flight.x[t], flight.z[b] - flight.z[t], odd(who * 3 + touches, clock)); }
+    }
+
+    /** A loose ball brought under control, met from where it comes. */
+    private void took(Act a) { a.touch = Touch.take(-bvx, -bvz, odd(first, due)); acts.add(a); }
+
+    /** Whether somebody should play the ball as it comes instead of bringing it under control: no time for more, or a chance too good to wait. */
+    private boolean atOnce(Man m, int t) {
+        if (when < WIND + 8 || flight.y[t] > 0.85f || m.carry.length > 0) return false;
+        float x = flight.x[t], z = flight.z[t], near = 9, luck = odd(who * 5 + touches, clock);
+        for (Man o : men) if (!o.ours && !o.keeper) near = Math.min(near, dist(o.x + o.vx * 0.3f - x, o.z + o.vz * 0.3f - z) - (o.beaten > 0 ? 0 : dSpeed * 0.5f * Math.max(0, when * DT - 0.4f)));
+        boolean close = near < 1.5f, chance = dist(x, z) < 15 && Math.abs(x) < 11 && z > 3;
+        return luck < (close && chance ? 0.80f : chance ? 0.58f : close ? 0.66f : m.give >= 0 ? 0.55f : 0.20f);
     }
 
     /** Whoever stands over the ball throws a leg or the whole body at the kick, too late as it turns out, and is out of it for a moment. */
@@ -533,6 +597,18 @@ public final class Field {
         if (step == flight.frame) acts.add(new Act(-1, Act.POST, clock, ballX, ballY, ballZ, 0, 0, 1, 0));
         others(who);
         if (who >= 0 && !(diving && who == kMan)) meet(men[who], i);
+        if (soon && step >= when - WIND) {
+            // As it comes: this is the moment to say where to.
+            soon = false; first1 = true;
+            for (int j = 0; j <= WIND; j++) { int q = Math.min(flight.n - 1, i + j); inX[j] = flight.x[q]; inY[j] = Math.max(Flight.R, flight.y[q]); inZ[j] = flight.z[q]; }
+            holder = who;
+            Man h = men[holder];
+            if (h.from != 99) h.at = h.route.length;
+            settle = 0;
+            moving = false;
+            bvx = bvy = bvz = 0;
+            return !pass();
+        }
         if (step < when) return false;
         bvx = (flight.x[i] - flight.x[i - 1]) * Flight.RATE; bvy = (flight.y[i] - flight.y[i - 1]) * Flight.RATE; bvz = (flight.z[i] - flight.z[i - 1]) * Flight.RATE;
         if (result == RECEIVED) {
@@ -558,9 +634,13 @@ public final class Field {
 
     /** The holder's last stride to the ball. */
     private void windUp(Man h) {
-        roll();
-        float side = foot * 0.13f, x = ballX + bvx * wait2(wind - 1), z = ballZ + bvz * wait2(wind - 1);
-        h.arrive(x - goX * 0.30f + goZ * side, z - goZ * 0.30f - goX * side, wind * DT, goX * 3.0f, goZ * 3.0f);
+        float x, z;
+        if (first1) { int q = WIND - wind + 1; ballX = inX[q]; ballY = inY[q]; ballZ = inZ[q]; x = inX[WIND]; z = inZ[WIND]; }
+        else { roll(); x = ballX + bvx * wait2(wind - 1); z = ballZ + bvz * wait2(wind - 1); }
+        // Behind the ball for most ways of kicking it, right over it or past it for the sole and the heel.
+        boolean side0 = how.how == Touch.OUTSIDE && how.at < -50;
+        float side = how.foot * (side0 ? 0.24f : 0.13f), back = how.how == Touch.HEEL ? -0.17f : how.how == Touch.SOLE ? 0.12f : side0 ? 0.14f : 0.30f, on = how.how == Touch.HEEL ? 3.6f : how.how == Touch.SOLE ? 1.6f : 3.0f;
+        h.arrive(x - goX * back + goZ * side, z - goZ * back - goX * side, wind * DT, goX * on, goZ * on);
         h.face = turn(h.face, (float) Math.atan2(goX, -goZ), 13 * DT);
     }
     private float wait2(int n) { return wait(Math.max(0, n)); }
@@ -743,7 +823,7 @@ public final class Field {
     private static final int AHEAD = 260, STOP = 0, CLEAR = 1, PASS = 2, KEEP = 3;
     private final Ball guess = new Ball();
     private int clasp, gone, first, due, rivalry, does, toucher, touchedAt, spiltAt, ends, foot2;
-    private float awayX, awayZ, hardX, hardY, hardZ;
+    private float awayX, awayZ, bodyX, bodyZ, hardX, hardY;
     private boolean[] stray;
 
     boolean scrambling() { return spill; }
@@ -788,10 +868,10 @@ public final class Field {
         Man m = men[first];
         float x = wx[best], z = wz[best], y = wy[best], gap = other - best, d = dist(x - m.x, z - m.z), fx = (x - m.x) / d, fz = (z - m.z) / d;
         if (m.keeper) { does = STOP; acts.add(new Act(first, Act.CATCH, due, x, y, z, fx, fz, 1, x > m.x ? 1 : -1)); return; }
-        if (m.ours) { does = KEEP; acts.add(new Act(first, y > 1 ? Act.CHEST : Act.TRAP, due, x, y, z, -x / dist(x, z), -z / dist(x, z), 0.6f, 0)); return; }
+        if (m.ours) { does = KEEP; took(new Act(first, y > 1 ? Act.CHEST : Act.TRAP, due, x, y, z, -x / dist(x, z), -z / dist(x, z), 0.6f, 0)); return; }
         float chance = odd(first, due), near = dist(x, z);
         boolean own = toucher == first, hurried = gap < 50 || near < 15;
-        if (!hurried && !own) { does = KEEP; acts.add(new Act(first, y > 1 ? Act.CHEST : Act.TRAP, due, x, y, z, fx, fz, 0.6f, 0)); return; }
+        if (!hurried && !own) { does = KEEP; took(new Act(first, y > 1 ? Act.CHEST : Act.TRAP, due, x, y, z, fx, fz, 0.6f, 0)); return; }
         int to = hurried ? -1 : open(x, z);
         does = to < 0 ? CLEAR : PASS;
         float power;
@@ -814,9 +894,16 @@ public final class Field {
         }
         boolean head = y > 1.05f;
         if (head) { hardX = Math.min(hardX, 10); hardY = Math.min(Math.max(hardY, 3), 5.5f); }
-        // Whichever foot is on the outside of the turn.
-        foot2 = fx * awayZ - fz * awayX > 0 ? -1 : 1;
-        acts.add(new Act(first, head ? Act.HEAD : Act.KICK, due, x, y, z, awayX, awayZ, power, foot2));
+        Act a = new Act(first, head ? Act.HEAD : Act.KICK, due, x, y, z, awayX, awayZ, power, 1);
+        bodyX = awayX; bodyZ = awayZ; foot2 = 1;
+        if (!head) {
+            // The same feet as ours have: whatever part of them suits the way they come to it.
+            Kick k = new Kick(x + awayX * 20, 0, z + awayZ * 20, 0, hardY > 0, false);
+            a.touch = Touch.of((float) Math.atan2(fx, -fz), 4, gap < 30 ? 1.2f : 3, 1, true, false, first % 4 == 2 ? -1 : 1, does == PASS ? 12 : 24, (float) Math.atan2(awayX, -awayZ), y, k, first * 13 + due);
+            a.side = foot2 = a.touch.foot;
+            bodyX = (float) Math.sin(a.touch.face); bodyZ = -(float) Math.cos(a.touch.face);
+        }
+        acts.add(a);
     }
 
     /** The first step at which somebody could play the ball on its way, before a limit; -1 for never. */
@@ -906,7 +993,7 @@ public final class Field {
             if (held && i == who || clasp > 34 && i == toucher && clock - touchedAt < 24) { if (!held) { m.vx *= 0.95f; m.vz *= 0.95f; m.x += m.vx * DT; m.z += m.vz * DT; } continue; }
             m.brace = 0;
             m.mood = m.keeper ? ballZ < 26 && !held ? Man.KEEPER : Man.NONE : Man.NONE;
-            if (!held && i == first) { chase(m); pose(m); if (does != KEEP && due - clock < 17) m.face = turn(m.face, (float) Math.atan2(awayX, -awayZ), 9 * DT); continue; }
+            if (!held && i == first) { chase(m); pose(m); if (does != KEEP && due - clock < 17) m.face = turn(m.face, (float) Math.atan2(bodyX, -bodyZ), 9 * DT); continue; }
             if (i == toucher && clock - touchedAt < 20 && !m.keeper && m.beaten == 0 && (does == CLEAR || does == PASS || m.ours)) { m.vx *= 0.96f; m.vz *= 0.96f; m.x += m.vx * DT; m.z += m.vz * DT; }
             else if (m.beaten > 0) rival(m, i);
             else if (m.keeper) mind(m);
@@ -931,8 +1018,8 @@ public final class Field {
         float x = wx[t], z = wz[t];
         if (left <= 0) return;
         if (does == CLEAR || does == PASS) {
-            float px = x - awayX * 0.30f + awayZ * foot2 * 0.13f, pz = z - awayZ * 0.30f - awayX * foot2 * 0.13f;
-            if (left < 20) m.arrive(px, pz, left * DT, awayX * 2.6f, awayZ * 2.6f); else m.meet(px, pz, left * DT);
+            float px = x - bodyX * 0.30f + bodyZ * foot2 * 0.13f, pz = z - bodyZ * 0.30f - bodyX * foot2 * 0.13f;
+            if (left < 20) m.arrive(px, pz, left * DT, bodyX * 2.6f, bodyZ * 2.6f); else m.meet(px, pz, left * DT);
             return;
         }
         float dx = x - m.x, dz = z - m.z, d = dist(dx, dz), keep = Math.min(d, 0.38f);

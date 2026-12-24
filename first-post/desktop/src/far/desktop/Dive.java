@@ -8,6 +8,9 @@ import java.util.*;
 
 /** The keeper of a move from in front of the goal, or from the side. Usage: as Scene, counting first from the last strike; angle 0 is the front; an extra number watches that man. */
 final class Dive {
+    /** A step to look at instead of the last strike, seen from an angle to whoever is watched. */
+    private static final int AT = Integer.getInteger("at", -1);
+
     public static void main(String[] a) throws Exception {
         Move m = new Move(a[1]);
         Reel r = new Reel();
@@ -58,10 +61,11 @@ final class Dive {
             int has = r.held(i);
             if (has >= 0) { flesh.arms(has, bones[has], arms); r.carried(i, arms[0], arms[1], arms[2]); bx = r.ball(i, 0); by = r.ball(i, 1); bz = r.ball(i, 2); }
             int kick = 0; for (Act c : r.acts) if (c.kind == Act.KICK || c.kind == Act.HEAD) kick = c.at;
+            if (AT >= 0) kick = AT;
             if (i < first + kick || (i - first - kick) % every != 0) continue;
             int who = a.length > 9 ? Integer.parseInt(a[9]) : -1;
             if (who < 0) for (int k = 0; k < l.length; k++) if (r.field.men[k].keeper) who = k;
-            float an = turn, far = 6.2f / zoom, tx = r.who[who].x(i), tz = r.who[who].z(i);
+            float an = AT < 0 ? turn : turn - r.who[who].face(AT), far = 6.2f / zoom, tx = r.who[who].x(i), tz = r.who[who].z(i);
             cx = tx; cz = tz;
             o.cam.tanV = 0.40f; o.cam.y = 1.35f; o.cam.pitch = -0.06f;
             o.cam.x = cx + (float) Math.sin(an) * far; o.cam.z = cz + (float) Math.cos(an) * far; o.cam.yaw = an; o.cam.update();

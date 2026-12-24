@@ -11,6 +11,8 @@ public final class Act {
     /** Where the ball is met, which way it leaves (a unit direction on the ground), how hard (0..1), and the foot: 1 right, -1 left, 0 either. */
     public float x, y, z, dx, dz, power;
     public int side;
+    /** For a kick: how it is done; null for the plain way, straight ahead off the laces. */
+    public Touch touch;
 
     public Act(int man, int kind, int at, float x, float y, float z, float dx, float dz, float power, int side) {
         this.man = man; this.kind = kind; this.at = at; this.x = x; this.y = y; this.z = z; this.dx = dx; this.dz = dz; this.power = power; this.side = side;

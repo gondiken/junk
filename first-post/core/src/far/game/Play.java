@@ -731,6 +731,7 @@ final class Play {
         reach = Math.max(reach, (float) Math.hypot(x - downX, y - downY));
         if (!drawing && reach > 0.035f * span()) {
             drawing = true;
+            sway = 0;
             still();
         }
     }
@@ -832,6 +833,15 @@ final class Play {
         k.bend = Math.max(-lim, Math.min(lim, k.bend));
         k.snap();
         pre.choose(k);
+        // An awkward touch is an unsteady one: the line swings about where the finger points, slowly enough to let go at the right moment.
+        float hard = Math.max(0, pre.touch.hard - 0.04f);
+        if (hard > 0) {
+            float in = Math.min(1, sway * 4), a1 = hard * in * (float) Math.sin(sway * 2.9f), b2 = hard * in * (float) Math.sin(sway * 2.1f);
+            if (k.shot) { k.tx += 1.9f * a1; k.ty = Math.max(0.13f, k.ty + 0.8f * b2); }
+            else { float most = Math.min(2.8f, 0.15f * wl); k.tx = Math.max(-29.4f, Math.min(29.4f, k.tx - wz / wl * most * a1)); k.tz = Math.max(0.6f, Math.min(47, k.tz + wx / wl * most * a1)); }
+            k.snap();
+            pre.choose(k);
+        }
         kick = k;
         // Which team-mate this pass would reach, rivals left aside.
         int was = finds;
@@ -841,6 +851,8 @@ final class Play {
     }
 
     private int finds = -1, findsAt;
+    /** Seconds since the line was begun. */
+    private float sway;
     private final Flight loose = new Flight();
 
     /** The free end of the ribbon stirs beside the ball, asking to be pulled; on the very first move it reaches for the goal by itself. */
@@ -1024,7 +1036,10 @@ final class Play {
         for (Act a : reel.acts) if (a.at == i) {
             float x = pan(a.x);
             switch (a.kind) {
-                case Act.KICK: { boolean hard = a.power > 0.6f; snd.play(hard ? Sound.SHOT : Sound.KICK, 0.40f + 0.55f * a.power, x, 0.92f + 0.14f * a.power); os.tick(hard ? 0.8f : 0.45f); w.turf(a.x, a.z, a.dx, a.dz, a.power); break; }
+                case Act.KICK: { boolean hard = a.power > 0.6f; 
+                    // Flat and dull off the inside of the foot, short and light off heel, toe or sole.
+                    float tone = a.touch == null ? 1 : a.touch.how == Touch.INSIDE ? 0.93f : a.touch.how == Touch.HEEL || a.touch.how == Touch.OUTSIDE ? 1.10f : a.touch.how == Touch.SOLE || a.touch.how == Touch.CHIP ? 1.18f : a.touch.how == Touch.TOE ? 1.14f : 1;
+                    snd.play(a.touch != null && a.touch.how == Touch.SOLE ? Sound.TOUCH : hard ? Sound.SHOT : Sound.KICK, 0.40f + 0.55f * a.power, x, (0.92f + 0.14f * a.power) * tone); os.tick(hard ? 0.8f : 0.45f); w.turf(a.x, a.z, a.dx, a.dz, a.power); break; }
                 case Act.HEAD: snd.play(Sound.TOUCH, 0.75f, x, 0.86f); os.tick(0.45f); break;
                 case Act.NUDGE: snd.play(Sound.TOUCH, 0.18f, x, 1.12f); break;
                 case Act.TRAP: case Act.CHEST: snd.play(Sound.TOUCH, 0.4f, x, 1); os.tick(0.25f); break;
@@ -1098,8 +1113,12 @@ final class Play {
         return b.toString();
     }
 
+    /** A goal of ours, and the celebration after it. */
+    boolean cheering() { return state == GOAL && !foe || state == DONE; }
+
     void frame(float dt) {
         t += dt;
+        if (drawing) sway += dt;
         // The band plays up while things happen, and gives room for a thought.
         snd.heat = state == AIM ? drawing ? 0.35f : 0.5f : state == LOST ? 0.2f : 1;
         w.begin(dt);

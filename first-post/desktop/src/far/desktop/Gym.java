@@ -22,6 +22,9 @@ final class Gym {
         m.x = 0; m.z = 20; m.face = 0;
         float kx = 0, kz = 0, ky = Ball.R;
         int hit = 80;
+        // k:how:foot:at:goes:body:power:height, angles in degrees: one touch with one part of one foot.
+        String[] part = what.startsWith("k:") ? what.split(":") : null;
+        float goes = part == null ? 0 : Float.parseFloat(part[4]) * 0.017453f, body = part == null ? 0 : Float.parseFloat(part[5]) * 0.017453f;
         for (int i = 0; i < 260; i++) {
             if (what.equals("run")) m.legs(0, i < 30 ? 0 : i < 150 ? -7 : 0);
             else if (what.equals("walk")) m.legs(0, i < 30 ? 0 : i < 150 ? -1.5f : 0);
@@ -29,7 +32,7 @@ final class Gym {
             else if (what.equals("shuffle")) { m.mood = Man.ALERT; m.legs(i < 30 ? 0 : i < 90 ? 3f : i < 160 ? -3 : 0, 0); }
             else if (what.equals("turn")) { m.legs(i < 90 ? 0 : 5, i < 30 ? 0 : i < 90 ? -5 : 0); m.face += (Math.atan2(m.vx, -m.vz + 0.3) - m.face) * 0.12f; }
             else if (what.startsWith("mood")) m.mood = Integer.parseInt(what.substring(4));
-            else { m.legs(0, i < hit ? -4.3f : -2.2f); if (i == 0) m.vz = -4.3f; if (i == hit) { kx = m.x; kz = m.z; } }
+            else { m.legs(0, i < hit ? -4.3f : -2.2f); if (i == 0) m.vz = -4.3f; if (i == hit) { kx = m.x; kz = m.z; } if (part != null && i > hit - 20 && i < hit + 20) m.face += (body - m.face) * 0.15f; }
             t.add(m);
         }
         float pw = 1;
@@ -43,6 +46,24 @@ final class Gym {
         if (what.equals("chest")) acts.add(new Act(0, Act.CHEST, hit, 0, ky = 1.3f, kz - 0.2f, 0, -1, 0.6f, 0));
         if (what.equals("slide")) acts.add(new Act(0, Act.SLIDE, hit, 0.05f, ky, kz - 0.9f, 0, -1, 0.6f, 1));
         if (what.equals("block")) acts.add(new Act(0, Act.BLOCK, hit, 0.35f, ky = 0.3f, kz - 0.35f, 0, -1, 0.6f, 1));
+        // t:from:height:habit: taking a ball that comes from that way. n:way: a touch at a run, that way.
+        if (what.startsWith("t:") || what.startsWith("n:")) {
+            String[] q = what.split(":");
+            float w1 = Float.parseFloat(q[1]) * 0.017453f;
+            boolean take = q[0].equals("t");
+            ky = take ? Float.parseFloat(q[2]) : ky;
+            Act c = new Act(0, take ? Act.TRAP : Act.NUDGE, hit, kx + 0.05f, ky, kz - 0.38f, take ? 0 : (float) Math.sin(w1), take ? -1 : -(float) Math.cos(w1), 0.6f, 0);
+            if (take) { c.touch = new Touch(); c.touch.foot = 0; c.touch.face = w1; c.touch.hard = Float.parseFloat(q[3]); }
+            acts.add(c);
+        }
+        if (part != null) {
+            Touch u = new Touch();
+            u.how = Integer.parseInt(part[1]); u.foot = Integer.parseInt(part[2]); u.at = Float.parseFloat(part[3]); u.face = body;
+            ky = Float.parseFloat(part[7]);
+            float bx = (float) Math.sin(body), bz = -(float) Math.cos(body);
+            Act c = new Act(0, Act.KICK, hit, kx + bx * 0.30f - bz * u.foot * 0.13f, ky, kz + bz * 0.30f + bx * u.foot * 0.13f, (float) Math.sin(goes), -(float) Math.cos(goes), Float.parseFloat(part[6]), u.foot);
+            c.touch = u; acts.add(c);
+        }
         Motion q = new Motion(Body.of(l.her), 1.03f, 3);
         BufferedImage all = new BufferedImage(w * cols, h * ((count + cols - 1) / cols), BufferedImage.TYPE_INT_RGB);
         boolean ball = !acts.isEmpty();
@@ -50,7 +71,8 @@ final class Gym {
         for (int i = 0, n = 0; n < count && i < 260; i++) {
             o.begin(1 / 60f);
             float bx = ball ? acts.get(0).x : 0, bz = ball ? acts.get(0).z : -40;
-            if (ball && i > hit && !what.equals("trap")) bz -= (i - hit) * 0.3f;
+            if (ball && i < hit && what.startsWith("t:")) { bx += Math.sin(acts.get(0).touch.face) * (hit - i) * 0.1f; bz -= Math.cos(acts.get(0).touch.face) * (hit - i) * 0.1f; }
+            if (ball && i > hit && !what.equals("trap") && !what.startsWith("t:")) { bx += acts.get(0).dx * (i - hit) * 0.2f; bz += acts.get(0).dz * (i - hit) * 0.2f; }
             q.step(t, i, acts, 0, bx, ball ? ky : 1.5f, bz);
             if (i < first || (i - first) % every != 0) continue;
             float x = t.x(i), z = t.z(i);

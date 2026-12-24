@@ -13,6 +13,8 @@ public final class Flight {
     public float length;
     /** Speed off the boot. */
     public float speed;
+    /** Shares of the full pace and bend that this touch allows; see Touch. */
+    public float ease = 1, curl = 1;
     private final Ball b = new Ball();
 
     /** Longest bow at the middle that spin can give over a distance, by kind of touch. */
@@ -40,11 +42,11 @@ public final class Flight {
         float tx = k.tx, tz = k.shot ? 0 : k.tz, ty = k.shot ? Math.max(R, k.ty) : R, dx = tx - x0, dz = tz - z0, len = Math.max(0.6f, (float) Math.sqrt(dx * dx + dz * dz));
         dx /= len; dz /= len;
         length = len;
-        float lim = maxBend(len, k, high, boots), bend = Math.max(-lim, Math.min(lim, k.bend)), full = 8 * bend / len;
+        float lim = maxBend(len, k, high, boots) * curl, bend = Math.max(-lim, Math.min(lim, k.bend)), full = 8 * bend / len;
         float hard = lim > 0 ? Math.abs(bend) / lim : 0, s, up = 0, t;
         float rise = k.shot ? k.lift ? -0.13f : 0.03f : k.lift ? 0.08f : 0;
         if (k.shot) {
-            s = pace(len, k, high, boots) * (1 - 0.16f * hard);
+            s = pace(len, k, high, boots) * (1 - 0.16f * hard) * ease;
             t = len / (0.88f * s);
             up = (ty - y0) / t + 0.5f * (GRAV - rise * s) * t;
         } else if (air) {
@@ -52,7 +54,7 @@ public final class Flight {
             float a = high && !k.lift ? 0.05f : Math.max(0.46f, 0.78f - 0.012f * len), drop = y0 - R, c = (float) Math.tan(a);
             s = (float) Math.sqrt(GRAV * len * len / (2 * Math.max(0.2f, len * c + drop))) * (1 + 0.006f * len);
             up = s * c; t = len / s;
-        } else { s = ground(len); t = len / (0.8f * s); }
+        } else { s = ground(len) * (1 - 0.30f * (1 - ease)); t = len / (0.8f * s); }
         // Grass holds back some of the spin.
         if (!air) full *= 1.5f;
         float yaw = full / 2, turn = full / t;

@@ -16,7 +16,11 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
 - Every story match has a score and a minute; giving the ball away can end in a goal at the other end.
 - Offside counts. An orange line shows where it lies while you draw, a pennant marks whoever is beyond it, and a linesman runs along; after an offside
   pass the game goes back to the moment it was played and looks along the line.
-- The band (`core/src/far/audio/Sound.java`) is computed: it plays up while the ball moves and gives room while you think.
+- Players choose how to touch the ball (`core/src/far/sim/Touch.java`): fourteen places on either foot, from the laces over the inside and the
+  outside to the heel and the sole, picked by where they are heading, where the ball is to go, how far, how high, with what bend and who is near.
+  They play it first time when they are pressed or in front of goal, and bring it under control with foot, thigh or chest when they are not.
+- A touch from an awkward position is harder: less pace and bend, and a line that swings slowly about the finger, more so the more awkward it is. No chance in it.
+- The band (`core/src/far/audio/Sound.java`) is computed. It plays in the menus, leaves a match to a quiet drum, and is back at once for a goal.
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
   Open Dynamics Engine, so people push past, stumble and jostle instead of going through each other. Keepers in a dive and defenders in a slide are

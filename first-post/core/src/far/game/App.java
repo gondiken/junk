@@ -75,8 +75,8 @@ public final class App {
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 6) return;
-        save.put("rules", 6);
+        if (save.get("rules", 1) >= 7) return;
+        save.put("rules", 7);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -233,8 +233,10 @@ public final class App {
             play.frame(paused ? 0 : dt);
             if (was != Play.DONE && play.state == Play.DONE) finish();
             sound.place = world.island.id;
+            sound.scene = play.cheering() ? Sound.PARTY : Sound.MATCH;
             hud(dt);
         } else {
+            sound.scene = Sound.MENU; sound.heat = 0.7f;
             int is = screen == LETTER ? letterIsland : screen == HOME || screen == ROUTE || screen == BAG || screen == WATER ? island : world.island.id;
             // A new backdrop only while the curtain is closed, or gently when leafing through islands.
             world.island(islands[is]);

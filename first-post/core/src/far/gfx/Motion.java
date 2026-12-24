@@ -232,7 +232,7 @@ public final class Motion {
         reaching = 1;
         rate = 0.38f;
         float f = t.face(i);
-        if (now != null && (now.kind == Act.TRAP || now.kind == Act.NUDGE || now.kind == Act.BLOCK)) meet(now, i);
+        if (now != null && (now.kind == Act.TRAP || now.kind == Act.NUDGE || now.kind == Act.BLOCK)) meet(now, i, f);
         walk(t, i);
         base(t, i, f, lookX, lookY, lookZ);
         mood(t, i, f);
@@ -444,9 +444,19 @@ public final class Motion {
         }
     }
 
-    /** The kicking foot against the ball: steps from contact, how far along the kick, how far out to the foot's own side, height of the ankle, toes down, turned out. */
-    private static final float[][] DRIVE = {{-11, -1.00f, .24f, .14f, .8f, 0}, {-7, -1.08f, .30f, .60f, 1.5f, .1f}, {-3, -.64f, .20f, .32f, 1.35f, .15f}, {0, -.18f, .03f, .06f, .95f, .1f}, {3, .32f, -.03f, .26f, .85f, 0}, {8, .92f, -.16f, .84f, .55f, -.1f}, {12, .92f, -.14f, .56f, .35f, 0}, {17, .84f, -.02f, .0f, .0f, 0}},
-        PLACE = {{-11, -.80f, .20f, .08f, .5f, .2f}, {-7, -.82f, .24f, .30f, .9f, .6f}, {-3, -.52f, .14f, .16f, .4f, 1.1f}, {0, -.13f, .04f, .03f, .05f, 1.25f}, {3, .22f, .00f, .10f, .0f, 1.2f}, {7, .50f, -.04f, .24f, .05f, .7f}, {11, .56f, -.02f, .14f, .05f, .2f}, {15, .56f, .04f, .0f, .0f, 0}};
+    /**
+     * The kicking foot on its way through the ball, seen from where it is at contact: steps from contact, how far along the way the ball
+     * goes, height, toes down, and how far the foot has turned to the way it meets the ball. From side-foot to full drive and beyond.
+     */
+    private static final float[][] DRIVE = {{-11, -.82f, .10f, .8f, .3f}, {-7, -.90f, .54f, 1.5f, .6f}, {-3, -.46f, .26f, 1.35f, 1}, {0, 0, 0, .95f, 1}, {3, .50f, .20f, .85f, 1}, {8, 1.10f, .78f, .55f, .6f}, {12, 1.10f, .50f, .35f, .2f}, {17, 1.02f, 0, 0, 0}},
+        PLACE = {{-11, -.62f, .06f, .5f, .3f}, {-7, -.66f, .26f, .8f, .7f}, {-3, -.36f, .12f, .3f, 1}, {0, 0, 0, .05f, 1}, {3, .35f, .07f, .0f, 1}, {7, .62f, .20f, .05f, .7f}, {11, .66f, .11f, .05f, .3f}, {17, .60f, 0, 0, 0}},
+        FLICK = {{-11, -.26f, .08f, .3f, .4f}, {-7, -.36f, .12f, .4f, .8f}, {-3, -.20f, .05f, .35f, 1}, {0, 0, 0, .30f, 1}, {3, .26f, .06f, .25f, 1}, {7, .38f, .14f, .2f, .8f}, {11, .26f, .08f, .1f, .3f}, {17, .1f, 0, 0, 0}},
+        JAB = {{-11, -.50f, .06f, .5f, .5f}, {-7, -.52f, .22f, .7f, .9f}, {-3, -.30f, .08f, .25f, 1}, {0, 0, 0, .10f, 1}, {3, .34f, .10f, .05f, 1}, {7, .62f, .20f, .1f, .8f}, {11, .70f, .10f, .1f, .3f}, {17, .62f, 0, 0, 0}},
+        SCOOP = {{-11, -.70f, .08f, .7f, .3f}, {-7, -.74f, .40f, 1.2f, .7f}, {-3, -.38f, .14f, .7f, 1}, {0, 0, 0, .30f, 1}, {3, .30f, .17f, .10f, 1}, {7, .55f, .33f, .05f, .8f}, {11, .66f, .20f, .1f, .3f}, {17, .62f, 0, 0, 0}},
+        // The heel: over the ball first, then back into it, and on with the stride.
+        BACK = {{-13, -.06f, .20f, .2f, .6f}, {-8, -.36f, .22f, -.05f, 1}, {-4, -.30f, .06f, -.10f, 1}, {0, 0, 0, .05f, 1}, {3, .22f, .12f, .40f, 1}, {7, .32f, .26f, .75f, 1}, {11, .10f, .20f, .6f, .6f}, {17, 0, 0, 0, 0}},
+        // The sole: down on top of it and drawn away.
+        DRAG = {{-12, -.20f, .16f, .1f, .8f}, {-7, -.16f, .12f, -.25f, 1}, {-3, -.07f, .03f, -.22f, 1}, {0, 0, 0, -.15f, 1}, {4, .20f, -.03f, .0f, 1}, {8, .30f, -.05f, .25f, .8f}, {12, .16f, -.04f, .2f, .3f}, {17, 0, -.18f, 0, 0}};
     /** Trunk for a kick with the right foot: hips up, yaw, pitch, roll, bend, twist, side, nod, then the arm on the kicking side and the other one. */
     private static final float[][] SWING = {{-13, -.03f, .10f, -.02f, .0f, .02f, -.15f, 0, .40f, .15f, .35f, .1f, .7f, -.2f, .55f, 0, .5f}, {-7, -.05f, .42f, -.16f, -.16f, -.06f, -.72f, .05f, .52f, .55f, .50f, .1f, .8f, -.55f, 1.35f, 0, .35f}, {-2, -.05f, .16f, -.10f, -.26f, .10f, -.30f, .08f, .60f, .10f, .62f, .1f, .6f, -.15f, 1.35f, 0, .30f},
         {2, -.02f, -.16f, -.02f, -.24f, .24f, .16f, .06f, .55f, -.45f, .62f, .1f, .5f, .45f, 1.05f, .1f, .35f}, {8, .02f, -.34f, -.02f, -.14f, .22f, .42f, 0, .20f, -.72f, .55f, .1f, .4f, .95f, .60f, .2f, .55f}, {16, -.02f, -.12f, .04f, -.02f, .10f, .16f, 0, .1f, -.30f, .35f, .1f, .6f, .40f, .35f, .1f, .7f}, {25, -.02f, 0, .04f, 0, .06f, 0, 0, .05f, 0, .2f, .1f, .6f, 0, .2f, .1f, .6f}};
@@ -454,36 +464,61 @@ public final class Motion {
     private final float[] keep = new float[16];
 
     private void kick(Track t, Act a, int i, float f) {
-        float n = i - a.at, d = a.side < 0 ? -1 : 1, pw = a.power, high = Math.max(0, a.y - Ball.R);
+        float n = i - a.at, pw = a.power, high = Math.max(0, a.y - Ball.R), goes = (float) Math.atan2(a.dx, -a.dz);
+        Touch h = a.touch;
+        int how = h == null ? Touch.LACES : h.how;
+        float d = a.side < 0 ? -1 : 1, at = h == null ? 0 : h.at, body = h == null ? goes : h.face, off = wrap(goes - body), ab = Math.abs(at);
         int kf = d > 0 ? 0 : 1, sf = 1 - kf;
-        float rx = -a.dz * d, rz = a.dx * d, turn = (float) Math.atan2(a.dx, -a.dz);
-        // The standing foot goes down beside the ball.
-        float px = a.x - a.dx * (0.10f + 0.10f * high) - rx * (0.27f + 0.22f * high) * k, pz = a.z - a.dz * (0.10f + 0.10f * high) - rz * (0.27f + 0.22f * high) * k;
+        boolean heel = how == Touch.HEEL, sole = how == Touch.SOLE, flick = how == Touch.OUTSIDE && at < -50, front = !heel && !sole;
+        // bx, bz: the way the body goes; qx, qz: to the side of the kicking foot; hx, hz: the way that foot points as it meets the ball.
+        float bx = sin(body), bz = -cos(body), qx = -bz * d, qz = bx * d, to = sole ? body + d * 0.15f : goes + at * PI / 180 * d;
+        // The standing foot goes down beside the ball, clear of the way of the other.
+        float ahead = heel ? 0.02f : sole ? -0.24f : flick ? -0.16f : -0.10f - 0.10f * high, wide = (flick ? 0.40f : heel ? 0.25f : 0.27f + 0.05f * Math.min(1, Math.abs(off))) + 0.22f * high, turnS = body + clamp(off, -0.5f, 0.5f) * (front ? 0.5f : 0);
+        float px = a.x + (bx * ahead - qx * wide) * k, pz = a.z + (bz * ahead - qz * wide) * k;
         if (n < -5) {
             if (!stand) { stand = true; ox[sf] = fx[sf]; oz[sf] = fz[sf]; oy[sf] = fy[sf]; oyaw[sf] = yaw[sf]; lpitch[sf] = pitch[sf]; from = i; ox[kf] = fx[kf]; oz[kf] = fz[kf]; oy[kf] = fy[kf]; oyaw[kf] = yaw[kf]; lpitch[kf] = pitch[kf]; }
             float q = clamp((i - from + 1f) / Math.max(1, a.at - 5 - from), 0, 1), e = q * q * (3 - 2 * q);
-            set(sf, mix(ox[sf], px, e), oy[sf] * (1 - q) * (1 - q) + 0.13f * sin(PI * q), mix(oz[sf], pz, e), mix(lpitch[sf], -0.18f, Math.min(1, q * 1.5f)), oyaw[sf] + wrap(turn - oyaw[sf]) * e);
+            set(sf, mix(ox[sf], px, e), oy[sf] * (1 - q) * (1 - q) + 0.13f * sin(PI * q), mix(oz[sf], pz, e), mix(lpitch[sf], -0.18f, Math.min(1, q * 1.5f)), oyaw[sf] + wrap(turnS - oyaw[sf]) * e);
         } else if (stand) {
             // It leaves the ground once the body has gone past it.
-            float hx = t.x(i) - px, hz = t.z(i) - pz, gone = hyp(hx, hz), off = n < 2 ? 0 : Math.max(ease(5, 17, n) * (0.5f + 0.5f * pw), ease(0.40f * k, 0.62f * k, gone)), trail = Math.max(0, gone - 0.62f * k) / Math.max(0.1f, gone);
-            loose = off > 0.25f;
-            set(sf, px + a.dx * 0.10f * off + hx * trail, off * off * 0.14f, pz + a.dz * 0.10f * off + hz * trail, mix(-0.18f * (1 - ease(-5, -3, n)), 1.0f, off), turn);
+            float hx = t.x(i) - px, hz = t.z(i) - pz, gone = hyp(hx, hz), up = n < 2 ? 0 : Math.max(ease(5, 17, n) * (0.5f + 0.5f * pw), ease(0.40f * k, 0.62f * k, gone)), trail = Math.max(0, gone - 0.62f * k) / Math.max(0.1f, gone);
+            loose = up > 0.25f;
+            set(sf, px + bx * 0.10f * up + hx * trail, up * up * 0.14f, pz + bz * 0.10f * up + hz * trail, mix(-0.18f * (1 - ease(-5, -3, n)), 1.0f, up), turnS);
         }
+        // How much of a swing it is, for the trunk and the arms.
+        float big = how == Touch.LACES || how == Touch.INSTEP ? pw : how == Touch.CHIP ? 0.35f : how == Touch.TOE ? 0.4f : how == Touch.INSIDE ? 0.25f + 0.35f * pw : how == Touch.OUTSIDE && !flick ? 0.8f * pw : 0.1f;
         // The other one draws back, comes through and lands ahead.
         if (stand) {
-            keys(PLACE, n); System.arraycopy(key, 0, keep, 0, 6); keys(DRIVE, n);
-            float al = mix(keep[1], key[1], pw), la = mix(keep[2], key[2], pw) * k, h = mix(keep[3], key[3], pw), to = mix(keep[4], key[4], pw), out = mix(keep[5], key[5], pw);
+            float full = how == Touch.LACES || how == Touch.INSTEP ? pw * (1 - 0.35f * clamp(ab / 60, 0, 1)) : how == Touch.INSIDE ? 0.15f * pw : 0.75f * pw;
+            keys(heel ? BACK : sole ? DRAG : flick ? FLICK : how == Touch.TOE ? JAB : how == Touch.CHIP ? SCOOP : PLACE, n);
+            System.arraycopy(key, 0, keep, 0, 5);
+            boolean plain = how == Touch.LACES || how == Touch.INSTEP || how == Touch.INSIDE || how == Touch.OUTSIDE && !flick;
+            if (plain) { keys(DRIVE, n); for (int c0 = 1; c0 < 5; c0++) keep[c0] = mix(keep[c0], key[c0], full); }
+            // Where the ankle is when that part of the foot touches the ball.
+            float fore = heel ? -0.075f : how == Touch.TOE ? 0.175f : how == Touch.CHIP ? 0.13f : flick ? 0.09f : 0.085f * (1 - 0.35f * clamp(ab / 90, 0, 1)), inner = heel ? 0 : 0.048f * sin(at * PI / 180), reach = how == Touch.CHIP ? 0.075f : Ball.R;
+            float cx, cz, low = heel ? 0.05f : how == Touch.CHIP ? 0.01f : how == Touch.INSIDE ? 0.045f : 0.06f;
+            if (sole) { cx = a.x - bx * 0.05f * k; cz = a.z - bz * 0.05f * k; low = 0.20f; }
+            else {
+                // The inside of a right foot is on its left.
+                float ix = -cos(to) * d, iz = -sin(to) * d;
+                cx = a.x - a.dx * reach - (sin(to) * fore + ix * inner) * k; cz = a.z - a.dz * reach - (-cos(to) * fore + iz * inner) * k;
+            }
             float lift = high * ease(-9, -1, n) * (1 - ease(4, 18, n)), in = ease(-17, -9, n);
-            if (h + lift < 0) h = -lift;
-            float x = a.x + a.dx * al * k + rx * la, z = a.z + a.dz * al * k + rz * la, y = h * k + lift;
-            if (n > 7) {
+            // A leg swings from the hip: drawn back behind the body, and through after the ball.
+            float share = !front || flick ? 0 : n < 0 ? 0.45f : 0.35f, sx = a.dx * (1 - share) + bx * share, sz = a.dz * (1 - share) + bz * share, sl = hyp(sx, sz) + 0.01f;
+            if (sl < 0.5f) { sx = a.dx; sz = a.dz; sl = 1; }
+            float al = keep[1] * k, y = (keep[2] * k + low * k * (1 - ease(8, 16, n))) + lift, toe = keep[3], hd = body + wrap(to - body) * keep[4];
+            if (y < 0) y = 0;
+            float x = cx + sx / sl * al, z = cz + sz / sl * al;
+            float land = heel || sole ? 4 : 7;
+            if (n > land) {
                 // Comes down in front of the body wherever that has got to.
-                float q = ease(7, 16, n), vx = t.vx(i), vz = t.vz(i), v = hyp(vx, vz) + 0.3f, lx = t.x(a.at + 17) + vx / v * 0.30f * k + rx * 0.05f, lz = t.z(a.at + 17) + vz / v * 0.30f * k + rz * 0.05f;
+                float q = ease(land, 16, n), vx = t.vx(i), vz = t.vz(i), v = hyp(vx, vz) + 0.3f, lx = t.x(a.at + 17) + vx / v * 0.30f * k + qx * 0.05f, lz = t.z(a.at + 17) + vz / v * 0.30f * k + qz * 0.05f;
                 x = mix(x, lx, q); z = mix(z, lz, q);
             }
             // What was planted for the last stride stays until it pushes off.
-            if (n < -9) set(kf, mix(ox[kf], x, in), oy[kf] * (1 - ease(-17, -13, n)) + y * in, mix(oz[kf], z, in), mix(lpitch[kf], to, in), oyaw[kf] + wrap(turn + d * out - oyaw[kf]) * in);
-            else set(kf, x, y, z, to, turn + d * out);
+            if (n < -9) set(kf, mix(ox[kf], x, in), oy[kf] * (1 - ease(-17, -13, n)) + y * in, mix(oz[kf], z, in), mix(lpitch[kf], toe, in), oyaw[kf] + wrap(hd - oyaw[kf]) * in);
+            else set(kf, x, y, z, toe, hd);
         }
         if (stand && n >= 17) {
             // The kicking foot is down: the run goes on from it, and the other leg follows through.
@@ -496,13 +531,19 @@ public final class Motion {
         Clip[] kicks = Clip.of(Clip.KICK);
         Clip real = kicks[Math.abs(id * 3 + a.at) % kicks.length];
         real.at(real.hit + n * DT * Clip.RATE * (0.95f + 0.2f * pw), d < 0, swing.v);
-        swing.way = turn;
-        swing.trunk = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (0.45f + 0.5f * pw) * (1 - 0.8f * Math.min(1, high * 1.5f)); swing.arms = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (0.6f + 0.4f * pw);
+        // The trunk goes some of the way round with the leg.
+        swing.way = body + (front ? clamp(off, -1.2f, 1.2f) * 0.45f : 0);
+        swing.trunk = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (front ? 0.40f + 0.55f * big : 0.12f) * (1 - 0.8f * Math.min(1, high * 1.5f)); swing.arms = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (front ? 0.5f + 0.5f * big : 0.35f);
         keys(SWING, n);
-        float w = ease(-17, -11, n) * (1 - ease(17, 26, n)), m = 0.45f + 0.55f * pw;
+        float w = ease(-17, -11, n) * (1 - ease(17, 26, n)), m = front ? 0.35f + 0.65f * big : 0.15f;
         int ka = d > 0 ? RARM : LARM, oa = d > 0 ? LARM : RARM;
         g[UP] = mix(g[UP], key[1] * k, w); g[YAW] = mix(g[YAW], (key[2] * m + 0) * d, w); g[PITCH] = mix(g[PITCH], key[3] * m, w); g[ROLL] = mix(g[ROLL], key[4] * d * m - high * 0.55f * d * ease(-8, 0, n) * (1 - ease(4, 16, n)), w); g[BEND] = mix(g[BEND], key[5] * m, w); g[TWIST] = mix(g[TWIST], key[6] * m * d, w); g[SIDE] = mix(g[SIDE], key[7] * d * m + high * 0.2f * d, w);
-        g[NOD] = mix(g[NOD], key[8], w); g[LOOK] = mix(g[LOOK], n < 5 ? wrap(turn - f) * 0.3f : g[LOOK], w);
+        g[NOD] = mix(g[NOD], key[8], w); // A look at who it is for, before the eyes go to the ball.
+        float glance = ease(-17, -13, n) * (1 - ease(-8, -4, n));
+        g[LOOK] = mix(g[LOOK], n < 5 ? wrap(goes - f) * 0.3f : g[LOOK], w); g[LOOK] = mix(g[LOOK], clamp(wrap(goes - f), -1.3f, 1.3f), glance * (heel || sole ? 0.9f : 0.7f)); g[NOD] = mix(g[NOD], 0.05f, glance * 0.7f);
+        if (heel) { g[BEND] += 0.16f * w; g[TWIST] += d * 0.22f * w; }
+        if (sole) { g[UP] -= 0.03f * k * w; g[BEND] += 0.10f * w; }
+        if (how == Touch.CHIP) g[BEND] -= 0.10f * w * ease(-3, 3, n);
         for (int j = 0; j < 4; j++) { float s = j == 1 ? 0.35f + 0.65f * m : m; g[ka + j] = mix(g[ka + j], j == 3 ? key[9 + j] : key[9 + j] * s, w); g[oa + j] = mix(g[oa + j], j == 3 ? key[13 + j] : key[13 + j] * s, w); }
         rate = 0.55f;
     }
@@ -513,13 +554,29 @@ public final class Motion {
     private void set(int s, float x, float y, float z, float toes, float turn) { float[] q = put[s]; q[0] = x; q[1] = y; q[2] = z; q[3] = toes; q[4] = turn; q[5] = 1; }
 
     /** Makes a stride come out so that a foot is on its way through when the ball gets there. */
-    private void meet(Act a, int i) {
+    private void meet(Act a, int i, float f) {
         int left = a.at - i;
         if (left < 0) return;
         if (left >= before(a) - 1 || a.side == 0) {
             // Whichever foot will be closer to the middle of its swing.
             float q = table(V, FREQ, sp), h = frac(phase + q * left * DT), r0 = Math.abs(wrap((h - 0.84f) * 2 * PI)), r1 = Math.abs(wrap((h + 0.5f - 0.84f) * 2 * PI));
             a.side = r0 < r1 ? 1 : -1;
+            if (a.kind == Act.TRAP && a.touch != null) {
+                // The ball comes from there, seen from the body: the inside of one foot if hip and knee allow it, or the outside of the other.
+                Touch m = a.touch;
+                float r = wrap(m.face - f), best = 1e9f, y = a.y;
+                for (int d = -1; d <= 1; d += 2) for (int o = 0; o < 3; o++) {
+                    float at = o == 0 ? 88 : o == 1 ? 62 : -72, turn = wrap(r + at * PI / 180 * d) * d, c = Math.max(0, Math.max(turn - 1.25f, -0.5f - turn)) + o * 0.09f + 0.12f * Math.abs(turn - 0.5f) + (d == a.side ? 0 : 0.10f);
+                    if (o == 2 && m.hard > 0.7f) c -= 0.15f;
+                    if (c < best) { best = c; m.foot = d; m.at = at; m.how = o == 2 ? Touch.OUTSIDE : Touch.INSIDE; }
+                }
+                a.side = m.foot;
+                if (y > 0.58f) m.how = Touch.THIGH;
+                else if (y > 0.30f) { m.how = Touch.LACES; m.at = 0; }
+                else if (Math.abs(r) < 0.7f && y < 0.2f && m.hard < 0.34f) m.how = Touch.SOLE;
+                // From behind: it is taken along in the stride.
+                else if (Math.abs(r) > 2.1f) { m.how = Touch.INSTEP; m.at = 25; }
+            }
         }
         if (going && left > 0) {
             float q = table(V, FREQ, sp), h = phase + (a.side > 0 ? 0 : 0.5f) + q * left * DT, e = wrap((0.86f - h) * 2 * PI) / (2 * PI);
@@ -533,8 +590,29 @@ public final class Motion {
         int s = d > 0 ? 0 : 1;
         boolean light = a.kind == Act.NUDGE, block = a.kind == Act.BLOCK;
         float w = light ? ease(-6, -1, n) * (1 - ease(1, 6, n)) : block ? ease(-11, -1, n) * (1 - ease(3, 13, n)) : ease(-10, -2, n) * (1 - ease(2, 10, n));
-        float yw = f + (light ? -d * 0.1f : d * 1.0f), reach = light ? 0.20f : 0.12f, bx = a.x - sin(f) * reach * k, bz = a.z + cos(f) * reach * k, h = Math.max(0, a.y - 0.06f);
-        set(s, bx, h + (light ? 0.02f : 0.04f), bz, light ? 0.35f : -0.15f, yw);
+        float yw = f + (light ? -d * 0.1f : d * 1.0f), reach = light ? 0.20f : 0.12f, bx = a.x - sin(f) * reach * k, bz = a.z + cos(f) * reach * k, h = Math.max(0, a.y - 0.06f) + (light ? 0.02f : 0.04f), toe = light ? 0.35f : -0.15f;
+        if (light) {
+            // Straight on with the laces, to one side with the outside of the foot on that side or the inside of the other.
+            float goes = (float) Math.atan2(a.dx, -a.dz), r = clamp(wrap(goes - f), -1.4f, 1.4f), at = r * d > 0.12f ? -Math.min(62, r * d * 90) : r * d < -0.12f ? Math.min(80, -r * d * 95) : -10;
+            yw = f + r + at * PI / 180 * d;
+            float fore = 0.085f, inner = 0.045f * sin(at * PI / 180), on = n > 0 ? Math.min(0.12f, n * 0.03f) : n * 0.025f;
+            bx = a.x + a.dx * (on - Ball.R) - (sin(yw) * fore - cos(yw) * d * inner) * k; bz = a.z + a.dz * (on - Ball.R) - (-cos(yw) * fore - sin(yw) * d * inner) * k;
+            toe = mix(0.45f, 0.1f, Math.abs(at) / 80); h = 0.05f * k;
+        } else if (!block && a.touch != null) {
+            Touch t = a.touch;
+            float from = t.face, give = n > 0 ? Math.min(0.10f, n * 0.02f) : 0, dx = sin(from), dz = -cos(from);
+            if (t.how == Touch.THIGH) { yw = f + d * 0.1f; bx = a.x - sin(f) * 0.12f * k; bz = a.z + cos(f) * 0.12f * k; h = Math.max(0.26f, a.y - 0.37f - give * 0.8f); toe = 0.7f; }
+            else if (t.how == Touch.SOLE) { yw = f + d * 0.15f; bx = a.x - sin(f) * 0.05f * k; bz = a.z + cos(f) * 0.05f * k; h = 0.20f * k; toe = -0.2f; }
+            else if (t.how == Touch.LACES) { yw = f + d * 0.15f; bx = a.x - sin(yw) * 0.19f * k; bz = a.z + cos(yw) * 0.19f * k; h = Math.max(0.03f, a.y - Ball.R - 0.10f - give); toe = 0.30f; }
+            else {
+                boolean along = t.how == Touch.INSTEP;
+                float to = along ? f : from, fore = 0.075f, inner = 0.047f * sin(t.at * PI / 180), nx = along ? sin(f) : dx, nz = along ? -cos(f) : dz;
+                yw = to + t.at * PI / 180 * d;
+                bx = a.x - nx * (Ball.R + (along ? 0 : give)) - (sin(yw) * fore - cos(yw) * d * inner) * k; bz = a.z - nz * (Ball.R + (along ? 0 : give)) - (-cos(yw) * fore - sin(yw) * d * inner) * k;
+                h = Math.max(0.05f, a.y - 0.07f); toe = t.how == Touch.OUTSIDE ? 0.25f : 0;
+            }
+        }
+        set(s, bx, h, bz, toe, yw);
         put[s][5] = w;
         if (light) { g[NOD] = mix(g[NOD], 0.45f, w); return; }
         float q = block ? 1 : 0.6f;

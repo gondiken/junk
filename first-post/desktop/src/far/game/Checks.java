@@ -187,7 +187,8 @@ public final class Checks {
         Island is = new Island(0);
         Random r = new Random(5);
         float span = Math.min(w, h * 0.6f), worst = 0;
-        int drawn = 0, struck = 0, flown = 0, shots = 0;
+        float swayed = 0;
+        int hard = 0, drawn = 0, struck = 0, flown = 0, shots = 0;
         for (int go = 0; go < 160; go++) {
             int l = r.nextInt(80);
             Move q = m.story[l][0];
@@ -251,14 +252,17 @@ public final class Checks {
             if (shot && !seen) { p.cancel(); drawn--; continue; }
             if (shot) expect(p.kick.shot, "a line into the goal is a shot: move " + l + " to " + (int) x + " " + (int) y + ", goal " + (int) o.cam.project(-3.66f, 0, 0)[0] + " " + (int) o.cam.project(-3.66f, 0, 0)[1] + " to " + (int) o.cam.project(3.66f, 2.44f, 0)[0] + " " + (int) o.cam.project(3.66f, 2.44f, 0)[1]);
             // Where the drawn line ends is where the finger is; the bar and the posts are allowed a small pull.
-            if (f.frame < 0 && f.out != f.end) { worst = Math.max(worst, miss); expect(miss < 0.055f, "the line ends under the finger: move " + l + " off by " + Math.round(miss * 100) + "% of the width, " + p.kick); }
+            // An awkward touch swings about that place, and never far.
+            if (p.pre.touch.hard > 0.04f) { float[] g = o.cam.project(p.kick.tx, p.kick.shot ? p.kick.ty : 0, p.kick.shot ? 0 : p.kick.tz); swayed = Math.max(swayed, (float) Math.hypot(g[0] - x, g[1] - y) / span); hard++; }
+            else if (f.frame < 0 && f.out != f.end) { worst = Math.max(worst, miss); expect(miss < 0.055f, "the line ends under the finger: move " + l + " off by " + Math.round(miss * 100) + "% of the width, " + p.kick); }
             Kick k = p.kick;
             p.up(0, x + 2, y + 3);
             if (p.state == Play.FLY) struck++;
             for (int i = 0; i < 900 && p.state == Play.FLY; i++) p.frame(1 / 60f);
             if (p.state != Play.FLY) flown++;
         }
-        System.out.printf("%d lines drawn by a shaky finger, %d struck, %d played out, %d shots; the end was at most %.1f%% of the width from the finger%n", drawn, struck, flown, shots, worst * 100);
+        System.out.printf("%d lines drawn by a shaky finger, %d struck, %d played out, %d shots; the end was at most %.1f%% of the width from the finger; %d of them awkward, swinging by at most %.1f%%%n", drawn, struck, flown, shots, worst * 100, hard, swayed * 100);
+        expect(swayed < 0.30f, "an awkward line stays near the finger");
         expect(struck == drawn && flown == drawn, "every line is played");
     }
 
