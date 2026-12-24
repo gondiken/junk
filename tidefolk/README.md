@@ -1,4 +1,4 @@
-# Fish Battle
+# Rockpool Rumble
 
 Its first name was Tidefolk, which the folder, the app id and the file names keep so that updates install over older copies.
 
@@ -32,7 +32,7 @@ No Android Studio or SDK download is needed, only Ubuntu/Debian packages:
 
 ```sh
 sudo apt-get install openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java zip
-TIDE_KEYSTORE=/path/to/key VERSION_CODE=7 VERSION_NAME=2.5 ./build.sh     # makes build/tidefolk.apk
+TIDE_KEYSTORE=/path/to/key VERSION_CODE=8 VERSION_NAME=2.6 ./build.sh     # makes build/tidefolk.apk
 ./check.sh     # automatic checks; see the file for the other modes
 ```
 

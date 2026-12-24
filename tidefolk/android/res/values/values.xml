@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fish Battle</string>
+    <string name="app_name">Rockpool Rumble</string>
     <color name="water">#1F9AA3</color>
     <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/water</item>
