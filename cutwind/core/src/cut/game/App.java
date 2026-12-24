@@ -552,14 +552,14 @@ public final class App {
         button(SET, "gear", 9.05f, roof() - 1.0f, 0.5f, 13);
         if (place == Rivals.PLACES - 1 && save.done >= Rivals.ALL) {
             button(LONG, "long", 8.7f, 0.95f + floor(), 0.72f, 1);
-            for (int i = 0; i < Math.min(30, save.best); i++) art.lay(art.get("bow"), plain, 5 + (i - (Math.min(30, save.best) - 1) / 2f) * 0.31f, roof() - 3.85f - squeeze() * 0.62f - 0.1f, 0.27f, 0, 1, 0xd8452f, 0xffffff, 1);
+            for (int i = 0; i < Math.min(30, save.best); i++) art.lay(art.get("bow"), plain, 5 + (i - (Math.min(30, save.best) - 1) / 2f) * 0.31f, roof() - 3.45f - 1.75f * squeeze(), 0.27f, 0, 1, 0xd8452f, 0xffffff, 1);
         }
         if (panel > 0.01f) drawPanel();
     }
 
     private void title() {
         Art.Cut t = art.get("title");
-        float q = squeeze(), s = (4.6f + 2.8f * q) / t.w * 100, y = roof() - 1.5f - 0.85f * q, k = s, beads = roof() - 2.55f - 1.3f * q;
+        float q = squeeze(), s = (4.6f + 2.8f * q) / t.w * 100, y = roof() - 1.5f - 1.0f * q, k = s, beads = roof() - 2.98f - 1.75f * q;
         art.shade(t, 4.75f, y - 0.12f, k, 0.02f, 1, 0x1c1420, 0.35f);
         art.lay(t, sheet(0), 4.65f, y, k, 0.02f, 1, 0xffffff, 0xffffff, 1);
         // The six places as beads.

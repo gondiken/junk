@@ -1,6 +1,6 @@
 #!/bin/sh
 # Desktop checks; needs a JDK, gcc and Mesa (libegl-dev libgles-dev). Two or three minutes with four cores.
-# Every line shows rival:wins/games(seconds). Random taps should win the first three rivals, one lazy move (wiggle, circle) nothing
+# Every line shows rival:wins/games(seconds). Random taps should win most of the first three rivals, one lazy move (wiggle, circle) nothing
 # after them, a beginner the first five and half of the next ten, a middling thumb most of the first seventeen, an able one nearly all.
 set -eu
 cd "$(dirname "$0")"

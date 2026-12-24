@@ -254,13 +254,15 @@ def small():
 
 def title():
     f = skia.Font(skia.Typeface.MakeFromFile('art/rakkas.ttf'), 330)
-    p, x, W, H = None, 26, 1180, 400
-    for i, ch in enumerate('Cutwind'):
-        g = skia.Path(); g = f.getPath(f.textToGlyphs(ch)[0]) or g
-        q = skia.Path(g); q.transform(skia.Matrix().setRotate([-5, 3, -3, 4, -2, 3, -4][i])); q.offset(x, 290 + [6, -8, 4, 8, -6, 4, -4][i])
-        x += f.getWidths(f.textToGlyphs(ch))[0] + 2
-        p = q if p is None else cat(p, q)
-    W = int(x + 30)
+    p, W, H, k = None, 0, 654, 0
+    for line, x, y in (('Last Kite', 26, 280), ('Flying', 330, 540)):
+        for ch in line:
+            n = f.textToGlyphs(ch)[0]; g = f.getPath(n)
+            if g and ch != ' ':
+                q = skia.Path(g); q.transform(skia.Matrix().setRotate([-5, 3, -3, 4, -2, 3, -4][k % 7])); q.offset(x, y + [6, -8, 4, 8, -6, 4, -4][k % 7]); k += 1
+                p = q if p is None else cat(p, q)
+            x += f.getWidths([n])[0] * (0.7 if ch == ' ' else 1) + 2
+        W = max(W, int(x + 30))
     q = skia.Paint(); q.setStyle(skia.Paint.kStroke_Style); q.setStrokeWidth(17); q.setStrokeJoin(skia.Paint.kMiter_Join)
     fat = skia.Path(); skia.PathUtils.FillPathWithPaint(p, q, fat) if hasattr(skia, 'PathUtils') else q.getFillPath(p, fat); p = cat(p, fat)
     add('title', Cut(W, H, p, 6, .04))

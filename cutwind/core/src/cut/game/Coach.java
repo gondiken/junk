@@ -109,6 +109,12 @@ final class Coach {
         } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.35f && shown > 1.1f) hide(); // Nothing left to pull on.
     }
 
+    /** Between rounds: no word is carried over. */
+    void clear() {
+        if (now >= 0) hide();
+        in = 0;
+    }
+
     private void hide() {
         rest = now < BARE ? REST : AGAIN;
         now = -1;

@@ -52,8 +52,6 @@ final class Match implements Duel.Ear {
     /** How far a kite's lead may run ahead of it, and how much further than the finger it goes. */
     private static final float LEASH = 3.2f, REACH = 1.9f;
     boolean touched;
-    /** How well a line cuts while the kite only darts to where a tap sent it; a drag cuts at full strength. */
-    float tapped = 1;
     private float show;
 
     // ---- What flies about ----------------------------------------------------------------------------------------------------------------
@@ -110,6 +108,7 @@ final class Match implements Duel.Ear {
     /** Sends every kite that is down up again; one still in the air flies back to its place. */
     void launch() {
         state = RISE;
+        if (coach != null) coach.clear();
         time = 0;
         for (int i = 0; i < n; i++) {
             Kite k = d.kites[i];
@@ -202,7 +201,7 @@ final class Match implements Duel.Ear {
         }
         k.hold = on;
         // A pull the rival saw coming meets a line already let out.
-        k.firm = (finger[s] >= 0 ? 1 : tapped) * (1 - 0.85f * known());
+        k.firm = 1 - 0.85f * known();
         if (!on) { k.cx = k.cy = 0; return; }
         float ax = leadX[s] - k.x, ay = leadY[s] - k.y, l = (float) Math.sqrt(ax * ax + ay * ay), p = Math.min(1, Math.max(0, l - 0.08f) / 1.1f);
         // The kite arrives by itself: brake for the speed it already has.

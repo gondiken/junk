@@ -1,4 +1,6 @@
-# Cutwind
+# Last Kite Flying
+
+Formerly Cutwind; the folder, app id and signing key keep that name so that updates install over it.
 
 A kite duel for one Android phone, on marbled paper. Two kites, two lines: where the lines cross they saw at each other, and the
 first to part sends its kite off with the wind.
@@ -12,7 +14,7 @@ first to part sends its kite off with the wind.
   are. Rivals look ahead with the same rules. `cut.desktop.Heights` checks that every fixed height loses to some other. Lost matches make
   the next try easier, but not when they were flown on a beat or at one height throughout.
 - **The count** on top shows for each side its face, the kites it has left and the strands left in its line.
-- **Look, then pull.** A long pull cuts, rubbing on the spot hardly does, and later on a tap alone hardly does either. Circling on and
+- **Look, then pull.** A long pull cuts, rubbing on the spot hardly does. Circling on and
   on makes the kite dizzy. Any movement repeated on a beat gets read: the rival shuts its eyes, smiles and lets your line slide by.
 - **Three strands.** Each one lost takes a bow off the kite's tail and leaves a fray on the line.
 - **The sky is the wind.** It is pigment floating on water: kites comb it, gusts draw it sideways, whirlwinds wind it up, and every
