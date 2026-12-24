@@ -16,13 +16,13 @@ public final class Look2 {
         for (int i = 0; i < 6; i++) {
             Look l = Look.of(i); Scene sc = new Scene(p); sc.make(l, 5 + i);
             Route r = Route.read(Maker.draw(plan(i)).write());
-            Cliff c = new Cliff(p, l, r, 512, 14);
+            Cliff c = new Cliff(p, l, r, 512, 14, false);
             p.lampX = l.lampX; p.lampY = l.lampY; System.arraycopy(l.warm, 0, p.warmth, 0, 3);
             gl.clear(0.6f, 0.75f, 0.75f, 1);
             float hw = 1.3f, hh = hw * h / w, x = r.middle(4), y = 4;
             p.look(x, y, hw, hh);
             long t = System.nanoTime();
-            c.draw(x - hw, y - hh, x + hw, y + hh, 1 << 20, x, y, hw, hh);
+            c.draw(x - hw, y - hh, x + hw, y + hh, 1e9f, 1, 1, x, y, hw, hh);
             System.out.printf("%d: %.0f ms%n", i, (System.nanoTime() - t) / 1e6);
             if (a.length > 1) {
                 Maker.Way way = Maker.find(r, r.start(), 1500);
@@ -31,7 +31,7 @@ public final class Look2 {
                 for (int k = 0; k < 40; k++) b.step(1 / 60f, r.holds);
                 float z = a.length > 2 ? 0.55f : 1; p.look(b.cx, b.cy, hw * z, hh * z); 
                 sc.draw(b.cx, b.cy, hw * z, hh * z, i / 6f, 0, 0, 0);
-                c.draw(b.cx - hw, b.cy - hh, b.cx + hw, b.cy + hh, 1 << 20, b.cx, b.cy, hw * z, hh * z);
+                c.draw(b.cx - hw, b.cy - hh, b.cx + hw, b.cy + hh, 1e9f, 1, 1, b.cx, b.cy, hw * z, hh * z);
                 Props q = new Props(p); q.look = l;
                 for (Hold o : r.holds) if (Math.abs(o.y - b.cy) < 4) { if (o.type == Hold.ROOT) q.root(o, 0, 0, 0); else q.hold(o, 0, o == r.near(b.cx, b.cy + 1.1f, 1) ? 1 : 0, 0); }
                 q.ring(b.cx + 0.6f, b.cy + 0.9f, true, 0); q.rope(b.cx + 0.6f, b.cy + 0.9f, b.cx, b.cy - 0.05f, 0.5f, 0xF0E4C8, 0xD8452E);

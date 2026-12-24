@@ -73,6 +73,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
         sound = new Sound();
+        widest = getSharedPreferences("screen", 0).getInt("widest", 1080);
         app = new App(this, asset("strokes.bin"), new String(asset("routes.txt")), sound);
         // The recordings are large; the first screen does not wait for them.
         new Thread(new Runnable() {
@@ -172,20 +173,25 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     }
 
     private float slow;
-    private int frames;
+    private int frames, wanted;
 
     /** Draws fewer pixels on a phone that cannot keep up; the screen enlarges them. */
     private void pace(float raw) {
-        if (raw > 0.1f) return;
-        slow += (raw - slow) * 0.02f;
-        if (++frames < 240 || slow < 1 / 50f || widest <= 720) return;
+        if (raw < 0.1f && !app.covered()) {
+            slow += (raw - slow) * 0.02f;
+            if (++frames > 240 && slow > 1 / 50f && widest > 720) wanted = widest > 900 ? 900 : 720;
+        }
+        // The change of size can be seen, so it is made behind the curtain, and kept for the next time.
+        if (wanted == 0 || !app.covered()) return;
         frames = 0;
         slow = 1 / 60f;
-        final int less = widest > 900 ? 900 : 720;
+        final int less = wanted;
+        wanted = 0;
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 widest = less;
+                getSharedPreferences("screen", 0).edit().putInt("widest", less).apply();
                 view.fit(view.getWidth(), view.getHeight());
             }
         });

@@ -7,6 +7,10 @@ import umber.sim.*;
 
 /** Climbs whole routes through the touch screen with a shaky finger. Finger from to [miss] [film.png place climb skip every count] */
 public final class Finger {
+    /** Sees every frame, when set, up to so many. */
+    static Runnable watch;
+    static int most = 1 << 30;
+
     static int[] climb(final Tour o, int place, int number, long seed, float miss, final List<BufferedImage> film, final int skip, final int every, final int count) throws Exception {
         Hand.begin(o.app, place, number);
         final int[] n = {0};
@@ -15,15 +19,16 @@ public final class Finger {
         hand.frame = new Runnable() { public void run() {
             n[0]++;
             boolean keep = film != null && n[0] >= skip && (n[0] - skip) % every == 0 && film.size() < count;
-            o.gl.skip = !keep;
+            o.gl.skip = !keep && watch == null;
             o.app.frame(1 / 60f);
+            if (watch != null) watch.run();
             if (keep) film.add(o.gl.image());
         } };
         hand.rest(60);
         int plans = 0, moves = 0;
         Map<String, Integer> failed = new HashMap<String, Integer>();
         Maker.barred.clear();
-        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && plans < (place == 6 ? 220 : 40)) {
+        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && n[0] < most && plans < (place == 6 ? 220 : 40)) {
             Climber c = Hand.climber(o.app); Route r = Hand.route(o.app);
             for (int k = 0; k < 400 && (c.hanging || c.leaper != null || c.hands() + c.feet() < 2 && k < 200); k++) hand.rest(1);
             Hold[] now = new Hold[4];
@@ -63,7 +68,14 @@ public final class Finger {
         boolean top = Hand.climbing(o.app) && Hand.topped(o.app) >= 0;
         int falls = Hand.climbing(o.app) ? Hand.falls(o.app) : -1;
         System.out.printf("%d.%d %s in %d s: %d drags, %d went elsewhere, %d falls, %d plans%n", place, number, top ? "top" : "STUCK at " + Hand.climber(o.app).cy, n[0] / 60, hand.drags, hand.wrong, falls, plans);
-        if (film != null) hand.rest(300);
+        if (film != null) {
+            // On to the map, where the painting changes.
+            hand.rest(240);
+            o.app.touch(App.DOWN, 0, o.w / 2, o.h / 2);
+            hand.rest(4);
+            o.app.touch(App.UP, 0, o.w / 2, o.h / 2);
+            hand.rest(400);
+        }
         return new int[]{top ? 1 : 0, falls, hand.drags, hand.wrong};
     }
 

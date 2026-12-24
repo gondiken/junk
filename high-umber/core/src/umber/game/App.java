@@ -25,7 +25,13 @@ public final class App {
     private Props props;
     final Outfit outfit = new Outfit();
     private final int[] shown = new int[Gear.KINDS];
-    int tile = 768, budget = 90;
+    int tile = 768;
+
+    /** Behind the curtain there is time to paint a lot at once. */
+    float budget() { return sweep == 1 ? 450 : 24; }
+
+    /** Nothing can be seen of what lies under the curtain now. */
+    public boolean covered() { return sweep == 1; }
     public float tiltX, tiltY;
     private float wantTiltX, wantTiltY;
     private int w = 1080, h = 2340;
@@ -34,6 +40,7 @@ public final class App {
     private int next = -1;
     /** A sweep of the knife that changes the screen: 0 to 1 covers it, 1 to 2 uncovers it. */
     private float sweep = 2;
+    private int covered;
     private Look sweepLook = Look.of(0);
     Play play;
     private int playPlace, playRoute;
@@ -100,6 +107,7 @@ public final class App {
         figure.wear = outfit;
         letters = new Letters(paint);
         props = new Props(paint);
+        fresh = null;
         for (int i = 0; i < 3; i++) {
             views[i] = new Scene(paint);
             peaks[i] = null;
@@ -111,6 +119,12 @@ public final class App {
         }
         // The very first time there is no menu: it opens on the rock.
         if (save.moves == 0 && save.count(0) == 0 && play == null) begin(0, 0);
+        else if (next < 0) {
+            // The first thing seen is the curtain opening on finished paintings.
+            sweep = 1;
+            covered = 0;
+            sweepLook = lookOf(play != null ? playPlace : Math.round(at));
+        }
     }
 
     public void resized(int w, int h) {
@@ -158,12 +172,15 @@ public final class App {
             if (screen == MAP && next < 0) device.exit();
             else if (next < 0) go(MAP, lookOf(Math.round(at)));
         }
-        if (sweep < 2) {
+        // The curtain opens when everything behind it is finished.
+        boolean wait = sweep == 1 && ++covered < 90 && (covered < 2 || !ready());
+        if (sweep < 2 && !wait) {
             float was = sweep;
             sweep = Math.min(2, sweep + dt * (sweep < 1 ? 2.9f : 2.3f));
             // One whole frame is covered; the change is made behind it.
             if (was < 1 && sweep >= 1) {
                 sweep = 1;
+                covered = 0;
                 change();
             }
         }
@@ -190,6 +207,8 @@ public final class App {
         } else if (screen == WEAR) wearTouch(t);
         else mapTouch(t);
     }
+
+    private boolean ready() { return screen == CLIMB ? play == null || play.ready() : screen != MAP || mapReady; }
 
     private float top() { return top / w * 2; }
     private float bottom() { return bottom / w * 2; }
@@ -224,6 +243,9 @@ public final class App {
         if (to == CLIMB) {
             // The paintings make room for the climb.
             for (int i = 0; i < 3; i++) drop(i);
+            if (fresh != null) fresh.free();
+            fresh = null;
+            newPlace = -1;
             scene.make(lookOf(playPlace), playPlace * 7 + 3);
             play = new Play(this, Route.read(routes[playPlace * Save.ROUTES + playRoute]), playPlace, playRoute);
             giftKind = -1;
@@ -310,6 +332,10 @@ public final class App {
     // ---- The row of paintings ------------------------------------------------------------------------------------------------
 
     private static final float GAP = 2.35f;
+    /** The painting with the newest climb on it, which replaces the one shown. */
+    private Cliff fresh;
+    private float fade;
+    private boolean mapReady;
 
     private Route hill(int place) {
         if (hills[place] != null) return hills[place];
@@ -348,8 +374,8 @@ public final class App {
         drop(far);
         which[far] = place;
         views[far].make(lookOf(place), place * 7 + 3);
-        peaks[far] = new Cliff(paint, place == Look.COUNT ? null : Look.of(place), hill(place), w > 900 ? 768 : 512, 6);
-        peaks[far].paintedTo = height(place);
+        peaks[far] = new Cliff(paint, place == Look.COUNT ? null : Look.of(place), hill(place), w > 900 ? 768 : 512, 6, false);
+        peaks[far].paintedTo = save.open(place) ? height(place) : 0;
         return far;
     }
 
@@ -376,16 +402,41 @@ public final class App {
         }
         if (newPlace >= 0) {
             float was = newTime;
-            newTime += dt;
+            // It waits for the curtain.
+            if (sweep == 2) newTime += dt;
             if (was < 0.5f && newTime >= 0.5f) {
-                int i = slot(newPlace);
-                peaks[i].paintedTo = height(newPlace);
-                peaks[i].again();
+                // The brighter painting comes up over the one that was there.
+                fresh = new Cliff(paint, Look.of(newPlace), hill(newPlace), w > 900 ? 768 : 512, 6, false);
+                fresh.paintedTo = height(newPlace);
                 sound.play(Sound.KNIFE, 0.5f, 0.8f, 0);
             }
-            if (newTime > 2.5f) newPlace = -1;
+            if (newTime > 2.5f) {
+                if (fresh != null) {
+                    int i = slot(newPlace);
+                    peaks[i].free();
+                    peaks[i] = fresh;
+                    fresh = null;
+                }
+                newPlace = -1;
+            }
         }
         int a = (int) Math.floor(at + 0.001f);
+        // The paintings on both sides are made while nothing moves, so that a swipe always finds them finished.
+        mapReady = true;
+        if (sweep == 1 || finger < 0 && Math.abs(at - Math.round(at)) < 0.01f) {
+            int c = Math.round(at), before = 0;
+            for (int i = 0; i < 3; i++) before += which[i] < 0 ? 0 : 1 << which[i];
+            for (int k = 0; k < 3; k++) {
+                int place = c + (k == 2 ? -1 : k);
+                if (place < 0 || place > last) continue;
+                boolean had = (before >> place & 1) != 0;
+                int i = slot(place);
+                peaks[i].ahead(-1.8f, 0, 1.8f, hill(place).height, sweep == 1 ? 450 : 40);
+                if (had && peaks[i].ready()) continue;
+                mapReady = false;
+                break;
+            }
+        }
         // The world view of one painting: the foot of the hill stands on the lower edge.
         float hw = wide(tall), hh = hw * tall, foot = 0.95f;
         for (int place = a; place <= a + 1; place++) {
@@ -403,8 +454,12 @@ public final class App {
             p.look(cx, cy, hw, hh);
             p.show(views[i].canvas(), -hw * 1.05f, -foot, hw * 1.05f, cy + hh, 0.07f, 0.02f, 0.93f, 0.02f + 0.93f * Math.min(1, tall / 2.35f), 1, 0xE4D7BE, open ? 0 : 0.72f);
             float lx = Math.max(-hw * 1.02f, cx - hw);
-            peaks[i].paintedTo = open ? peaks[i].paintedTo : 0;
-            if (Math.abs(off) < 2.1f * hw) peaks[i].draw(-1.8f, 0, 1.8f, hill(place).height, newPlace == place && newTime > 0.5f ? 60 : startUp < 1 && place == save.page ? 110 : 700, cx, cy, hw, hh);
+            peaks[i].draw(-1.8f, 0, 1.8f, hill(place).height, 0, dt, 1, cx, cy, hw, hh);
+            if (fresh != null && place == newPlace) {
+                boolean done = fresh.ready();
+                fade = done ? Math.min(1, fade + dt * 1.6f) : 0;
+                fresh.draw(-1.8f, 0, 1.8f, hill(place).height, 120, dt, fade * fade * (3 - 2 * fade), cx, cy, hw, hh);
+            }
             props.look = l;
             props.turf(-hw * 1.05f, hw * 1.05f, 0.06f, 1.1f, 5 + place, (float) Math.sin(time * 0.9f));
             if (open) spots(place, tall, dt, cx, cy, hw, hh);

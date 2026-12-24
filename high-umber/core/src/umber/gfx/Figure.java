@@ -135,7 +135,7 @@ public final class Figure {
     }
 
     // Joints of the four limbs, for the rope and for touch.
-    private final float[] jx = new float[4], jy = new float[4], jz = new float[4], ex = new float[4], ey = new float[4], ez = new float[4];
+    final float[] jx = new float[4], jy = new float[4], jz = new float[4], ex = new float[4], ey = new float[4], ez = new float[4];
 
     /** The bend between a and e: as far out along the pole as the two lengths allow. */
     private void bend(int i, float ax, float ay, float az, float bx, float by, float bz, float l1, float l2, float px, float py, float pz) {
@@ -155,6 +155,21 @@ public final class Figure {
         jz[i] = az + dz * t + pz / pl * h;
     }
 
+    private Climber who;
+    private float stand, whoX, whoY;
+    private final float[] free = new float[4];
+
+    /** An elbow or a knee swings to a new side of its limb in a few frames, measured against the body. */
+    private void steady(int i, float x, float y, float z, Climber c, float dt) {
+        x += c.cx - whoX;
+        y += c.cy - whoY;
+        float dx = jx[i] - x, dy = jy[i] - y, dz = jz[i] - z, d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), most = 0.01f + 4.5f * dt;
+        if (d <= most || d > 1.5f) return;
+        jx[i] = x + dx / d * most;
+        jy[i] = y + dy / d * most;
+        jz[i] = z + dz / d * most;
+    }
+
     /** Paints the climber. Time is for breathing; focus is where to look. */
     public void draw(Climber c, float dt, float time, float focusX, float focusY) {
         mix();
@@ -168,7 +183,12 @@ public final class Figure {
         breathAt += dt * (1.7f + 5.5f * puff * puff);
         breath = (float) Math.sin(breathAt) * (1 + 4 * puff);
         float hipX = c.cx + Climber.DOWN * s, hipY = c.cy - Climber.DOWN * o, hipZ = 0.27f, chX = c.cx - Climber.UP * s, chY = c.cy + Climber.UP * o, chZ = 0.23f + 0.006f * breath;
-        if (c.standing) { hipZ = 0.2f; chZ = 0.2f; }
+        // Nothing about the body changes at once: letting go, taking hold and standing up all come over it.
+        boolean fresh = c != who;
+        who = c;
+        stand = fresh ? c.standing ? 1 : 0 : stand + ((c.standing ? 1 : 0) - stand) * Math.min(1, dt * 7);
+        hipZ += (0.2f - hipZ) * stand;
+        chZ += (0.2f - chZ) * stand;
         for (Climber.Limb l : c.limbs) {
             int i = l.index;
             float side = i % 2 == 0 ? -1 : 1, rx = l.rootX(), ry = l.rootY(), x = l.x, y = l.y;
@@ -177,34 +197,39 @@ public final class Figure {
             x += shake * (float) Math.sin(time * 61 + i);
             // A burning arm that hangs free is shaken out.
             if (!l.foot && l.state == Climber.FREE && !c.standing && l.tired > 0.25f) x += 0.035f * Math.min(1, l.tired * 1.5f) * (float) Math.sin(time * 27 + i);
-            boolean loose = l.state == Climber.FREE;
+            float loose = l.state == Climber.FREE ? 1 : 0;
+            loose = free[i] = fresh ? loose : free[i] + (loose - free[i]) * Math.min(1, dt * 11);
+            float wasX = jx[i], wasY = jy[i], wasZ = jz[i];
             if (l.foot) {
                 // Toes on the hold, heel hanging out from the wall.
-                float tz = loose ? 0.16f : 0.05f, ax = x + side * (loose ? 0.01f : 0.02f), ay = y + (loose ? 0.05f : 0.10f), az = loose ? 0.2f : 0.17f;
-                bend(i, hipX + side * 0.095f * o, hipY + side * 0.095f * s - 0.02f, hipZ, ax, ay, az, THIGH, SHIN, side * (loose ? 0.25f : 0.95f), loose ? 0.2f : 0.45f, loose ? -0.5f : 0.35f);
-                if (c.standing) bend(i, hipX + side * 0.09f, hipY, hipZ, ax, ay, 0.2f, THIGH, SHIN, side * 0.2f, 0, -0.6f);
+                float tz = 0.05f + 0.11f * loose, ax = x + side * (0.02f - 0.01f * loose), ay = y + 0.10f - 0.05f * loose, az = 0.17f + 0.03f * Math.max(loose, stand), on = 1 - stand;
+                bend(i, hipX + side * (0.095f * o * on + 0.09f * stand), hipY + (side * 0.095f * s - 0.02f) * on, hipZ, ax, ay, az, THIGH, SHIN, side * ((0.95f - 0.7f * loose) * on + 0.2f * stand), (0.45f - 0.25f * loose) * on, (0.35f - 0.85f * loose) * on - 0.6f * stand);
+                if (!fresh) steady(i, wasX, wasY, wasZ, c, dt);
                 ex[i] = ax;
                 ey[i] = ay;
                 ez[i] = az;
-                leg(i, side, hipX + side * 0.095f * o, hipY + side * 0.095f * s - 0.02f, hipZ, x, y, tz, loose, c.standing);
+                leg(i, side, hipX + side * 0.095f * o, hipY + side * 0.095f * s - 0.02f, hipZ, x, y, tz, Math.max(loose, stand));
             } else {
-                float wz = loose ? 0.2f : 0.09f, dx = x - rx, dy = y - ry, d = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f;
+                float wz = 0.09f + 0.11f * loose, dx = x - rx, dy = y - ry, d = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f;
                 // Shoulders rise and turn with a high reach.
                 float lift = Math.max(0, Math.min(1, (d - 0.45f) / 0.25f)), shX = rx + dx / d * 0.035f * lift, shY = ry + dy / d * 0.05f * lift;
                 float wx = x - dx / d * 0.085f, wy = y - dy / d * 0.085f;
-                bend(i, shX, shY, chZ, wx, wy, wz + 0.02f, UPPER * 0.93f, FORE * 0.93f, side * 0.8f, -0.75f, loose ? -0.1f : 0.6f);
+                bend(i, shX, shY, chZ, wx, wy, wz + 0.02f, UPPER * 0.93f, FORE * 0.93f, side * 0.8f, -0.75f, 0.6f - 0.7f * loose);
+                if (!fresh) steady(i, wasX, wasY, wasZ, c, dt);
                 ex[i] = wx;
                 ey[i] = wy;
                 ez[i] = wz + 0.02f;
-                arm(i, side, shX, shY, chZ, x, y, wz, l, loose);
+                arm(i, side, shX, shY, chZ, x, y, wz, l);
             }
         }
+        whoX = c.cx;
+        whoY = c.cy;
         torso(c, hipX, hipY, hipZ, chX, chY, chZ, s, o, dt);
         head(c, chX, chY, chZ, s, o, dt, focusX, focusY);
         lay();
     }
 
-    private void arm(int i, float side, float sx0, float sy0, float sz, float x, float y, float wz, Climber.Limb l, boolean loose) {
+    private void arm(int i, float side, float sx0, float sy0, float sz, float x, float y, float wz, Climber.Limb l) {
         int[] sleeve = top;
         // Upper arm: sleeve to the elbow; forearm bare; a paler, chalked hand.
         limb(10 + i, sx0, sy0, sz, jx[i], jy[i], jz[i], 0.064f, 0.058f, 0.046f, 0.95f, sleeve, 3, 3, 1, 0.02f);
@@ -249,14 +274,15 @@ public final class Figure {
     private final int[] handBase = new int[2];
     private final int[][] hands = new int[2][];
 
-    private void leg(int i, float side, float hx, float hy, float hz, float x, float y, float tz, boolean loose, boolean standing) {
+    private void leg(int i, float side, float hx, float hy, float hz, float x, float y, float tz, float loose) {
         limb(30 + i, hx, hy, hz, jx[i], jy[i], jz[i], 0.100f, 0.090f, 0.060f, 0.95f, legs, 3, 4, 1, 0.02f);
         limb(40 + i, jx[i], jy[i], jz[i], ex[i], ey[i], ez[i], 0.060f, 0.066f, 0.036f, 0.95f, legs, 3, 3, 1, 0.02f);
         // A bare ankle, then the shoe: heel towards the viewer, toes on the hold.
         put(Paint.DAB + i, ex[i], ey[i] + 0.012f, ez[i] + 0.02f, 1, 0, 0.075f, 0.055f, skin[2], skin[3], 0.4f);
         float hxl = ex[i], hyl = ey[i] - 0.035f, dx = x - hxl, dy = y - hyl;
-        if (standing || loose) { dx = side * 0.05f; dy = -0.07f; }
-        else if (Math.abs(dy) + Math.abs(dx) < 0.05f) dx += side * 0.05f;
+        if (Math.abs(dy) + Math.abs(dx) < 0.05f) dx += side * (0.05f - Math.abs(dy) - Math.abs(dx));
+        dx += (side * 0.05f - dx) * loose;
+        dy += (-0.07f - dy) * loose;
         float tx = x, ty = y + 0.012f;
         put(Paint.DAB + 1 + i, (hxl + tx) / 2, (hyl + ty) / 2, ez[i] + 0.03f, dx, dy, 0.155f, 0.105f, sole[1], sole[0], 0.4f);
         put(Paint.KNIFE + i, (hxl + tx) / 2 - 0.006f, (hyl + ty) / 2 + 0.012f, ez[i] + 0.04f, dx, dy, 0.135f, 0.085f, shoe[2], shoe[3], 0.42f);

@@ -29,6 +29,9 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 
 ## Checks
 
+`./run.sh Glitch 4 3 600 out.png` compares each frame of a climb with the next, moved along with the view: anything that blinks or jumps
+shows up as differing blocks (up to about 10 is normal movement). `JOPT=-Dlook=1` pinches and pushes the view, `JOPT=-Dbody=1` watches the joints.
+
 `./run.sh Lazy` climbs like someone who only pulls and jumps for the highest hold. It should top the first two climbs and little else;
 `Routes` keeps only climbs where it fails after that, and picks those that make the hardness rise from climb to climb. `-Dcare=true`
 makes it a sensible beginner, who should top the first two mountains.

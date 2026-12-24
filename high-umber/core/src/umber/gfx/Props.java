@@ -169,15 +169,16 @@ public final class Props {
         paint.ribbon(line, n, 0.031f, 0.031f, colour, mark, 1, 0.8f);
     }
 
-    /** The grass on top of the cliff and the ground below it: strokes along a level line. */
+    /** The grass on top of the cliff and the ground below it: strokes along a level line, each with its own place in the world. */
     public void turf(float x0, float x1, float y, float deep, int seed, float wind) {
-        int n = Math.max(2, (int) ((x1 - x0) / 0.13f));
+        float step = 0.13f;
+        int a = (int) Math.floor(x0 / step), b = (int) Math.ceil(x1 / step);
         for (int row = 0; row < 4; row++)
-            for (int i = 0; i < n; i++) {
-                float k = h(seed + row, i), q = h(seed + row + 40, i), x = x0 + (x1 - x0) * (i + k) / n, d = deep * (row == 0 ? 0.9f : 0.85f - 0.24f * row + 0.12f * q);
+            for (int i = a; i < b; i++) {
+                float k = h(seed + row, i), q = h(seed + row + 40, i), x = (i + k) * step, d = deep * (row == 0 ? 0.9f : 0.85f - 0.24f * row + 0.12f * q);
                 int c = row == 0 ? 0 : q < 0.25f ? row - 1 : row;
                 put((row == 3 ? Paint.RIDGED : Paint.KNIFE) + (int) (k * 5.9f), x, y - d * 0.5f - (row == 0 ? deep * 0.25f : 0.02f * q), row == 0 ? 0.3f * (q - 0.5f) : 1.57f + (q - 0.5f) * 0.9f, row == 0 ? 0.5f : d * 0.9f + 0.05f, row == 0 ? deep * 0.8f : 0.10f + 0.06f * k, look.grass[Math.min(3, c)], look.grass[Math.min(3, Math.max(0, c + (k < 0.5f ? 1 : -1)))], 0.5f);
             }
-        for (int i = 0; i < n; i++) if (h(seed + 9, i) < 0.55f) tuft(x0 + (x1 - x0) * (i + 0.5f) / n, y - 0.02f, 0.10f + 0.10f * h(seed + 8, i), seed + i, wind);
+        for (int i = a; i < b; i++) if (h(seed + 9, i) < 0.55f) tuft((i + 0.5f) * step, y - 0.02f, 0.10f + 0.10f * h(seed + 8, i), seed + i & 1023, wind);
     }
 }

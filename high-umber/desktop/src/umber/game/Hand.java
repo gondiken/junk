@@ -27,6 +27,9 @@ public final class Hand {
     public static float topped(App a) { return a.play.topped; }
     public static int ring(App a) { return a.play.ring; }
     public static int falls(App a) { return a.play.falls; }
+    /** Where the view is: middle x, y and half its width. */
+    public static float[] view(App a) { return new float[]{a.play.camX, a.play.camY, a.play.half}; }
+    public static umber.gfx.Figure figure(App a) { return a.figure; }
     public static void begin(App a, int place, int route) { a.save.moves = 50; a.begin(place, route); }
 
     private float px(float x) { return ((x - app.play.camX) / app.play.half + 1) / 2 * w; }

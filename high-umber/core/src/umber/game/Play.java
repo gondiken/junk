@@ -50,7 +50,7 @@ final class Play implements Climber.Listener {
         this.number = number;
         wall = place == Look.COUNT;
         look = wall ? null : Look.of(place);
-        cliff = new Cliff(app.paint, look, route, app.tile, 15);
+        cliff = new Cliff(app.paint, look, route, app.tile, 12, true);
         props = new Props(app.paint);
         lively = new float[route.holds.size()];
         chosen = new float[route.holds.size()];
@@ -68,8 +68,33 @@ final class Play implements Climber.Listener {
 
     void free() { cliff.free(); }
 
+    /** All that is in view and what comes next has been painted. */
+    boolean ready() { return cliff.ready(); }
+
+    // The light, which changes slowly between the places on the big wall.
+    private final float[] light = new float[9];
+    private boolean lightOn;
+
+    private void light(Look l, float dt) {
+        float k = lightOn ? 1 - (float) Math.exp(-dt * 1.5f) : 1;
+        lightOn = true;
+        light[0] += (l.lampX - light[0]) * k;
+        light[1] += (l.lampY - light[1]) * k;
+        light[2] += (l.gleam - light[2]) * k;
+        for (int i = 0; i < 3; i++) {
+            light[3 + i] += (l.warm[i] - light[3 + i]) * k;
+            light[6 + i] += (l.cool[i] - light[6 + i]) * k;
+        }
+        Paint p = app.paint;
+        p.lampX = light[0] + app.tiltX;
+        p.lampY = light[1] + app.tiltY;
+        p.gleam = light[2];
+        System.arraycopy(light, 3, p.warmth, 0, 3);
+        System.arraycopy(light, 6, p.coolth, 0, 3);
+    }
+
     /** The phone threw the pictures away: paint them again. */
-    void rebuild() { cliff = new Cliff(app.paint, look, route, app.tile, 15); props = new Props(app.paint); }
+    void rebuild() { cliff = new Cliff(app.paint, look, route, app.tile, 12, true); props = new Props(app.paint); }
 
     private void setRing(int i) {
         ring = i;
@@ -507,7 +532,7 @@ final class Play implements Climber.Listener {
     /** On the first climb a pale finger shows a move when nothing happens. */
     private void hint(float dt) {
         boolean early = app.save.moves < 4 && place == 0 && number == 0;
-        if (topped >= 0 || climber.hanging || finger >= 0 || idle < (early ? 1.1f : 14) || place > 0 || cliff.done < 1) {
+        if (topped >= 0 || climber.hanging || finger >= 0 || idle < (early ? 1.1f : 14) || place > 0) {
             hintLimb = null;
             return;
         }
@@ -543,30 +568,24 @@ final class Play implements Climber.Listener {
         Paint p = app.paint;
         float hh = half * tall, x0 = camX - half, x1 = camX + half, y0 = camY - hh, y1 = camY + hh;
         Look near = lookAt(camX, camY);
-        p.lampX = near.lampX + app.tiltX;
-        p.lampY = near.lampY + app.tiltY;
-        p.gleam = near.gleam;
-        System.arraycopy(near.warm, 0, p.warmth, 0, 3);
-        System.arraycopy(near.cool, 0, p.coolth, 0, 3);
+        light(near, dt);
         p.look(camX, camY, half, hh);
         app.scene.draw(camX, camY, half, hh, Math.min(1, camY / (route.height + 2)), Math.max(-1, Math.min(1, camX * 0.35f)), 0, 0);
-        cliff.draw(x0, y0, x1, y1, app.budget, camX, camY, half, hh);
-        float show = cliff.done;
+        cliff.draw(x0, y0, x1, y1, app.budget(), dt, 1, camX, camY, half, hh);
         props.look = lookAt(0, 0);
-        if (y0 < 0.4f) props.turf(x0 - 0.2f, x1 + 0.2f, 0.02f, 0.75f, 3, wind());
-        if (y1 > route.height - 0.3f) {
+        if (y0 < 0.6f) props.turf(x0 - 0.2f, x1 + 0.2f, 0.02f, 0.75f, 3, wind());
+        if (y1 > route.height - 0.5f) {
             props.look = lookAt(0, route.height);
             props.turf(route.left(route.height) + 0.1f, route.right(route.height) - 0.1f, route.height + 0.01f, 0.13f, 8, wind());
         }
         for (int i = 0; i < route.rings.size(); i++) {
             float[] r = route.rings.get(i);
-            if (r[1] > y0 - 0.3f && r[1] < y1 + 0.3f) props.ring(r[0], r[1], i <= ring, i == ring ? ringFlash : 0);
+            if (r[1] > y0 - 0.5f && r[1] < y1 + 0.5f) props.ring(r[0], r[1], i <= ring, i == ring ? ringFlash : 0);
         }
         for (int i = 0; i < lively.length; i++) {
             Hold h = route.holds.get(i);
-            if (h.y < y0 - 0.4f || h.y > y1 + (h.moves() ? 1.3f : 0.3f) || h.type == Hold.TOP) continue;
-            // They come up one after another while the wall is being painted.
-            if (show < 0.55f + 0.45f * Cliff.hash(i, 3, 5)) continue;
+            // A root shows from its top to its knot.
+            if ((h.moves() ? h.py : h.y) < y0 - 0.5f || h.y > y1 + 0.5f || h.type == Hold.TOP) continue;
             props.look = lookAt(h.x, h.y);
             if (h.type == Hold.ROOT) props.root(h, lively[i], chosen[i], time);
             else props.hold(h, lively[i], chosen[i], time);
@@ -589,17 +608,29 @@ final class Play implements Climber.Listener {
 
     private float wind() { return (float) Math.sin(time * 0.9f) + 0.5f * (float) Math.sin(time * 2.3f); }
 
+    private float clipX, clipY;
+
     private void rope(Paint p) {
         float hx = climber.cx + 0.13f * (float) Math.sin(climber.turn), hy = climber.cy - 0.05f;
         int a = app.outfit.rope, b = app.outfit.ropeMark;
-        if (topped < 1) {
-            float d = away(climber.ringX, climber.ringY, hx, hy);
-            props.rope(climber.ringX, climber.ringY, hx, hy, climber.hanging ? Math.max(0, climber.rope - d) : 0.30f, a, b);
+        // To the ring just reached the rope is drawn up, not there at once.
+        float up = 1 - ringFlash, rx = climber.ringX, ry = climber.ringY;
+        if (ringFlash > 0 && ring > 0) {
+            up = Math.min(1, up * 2.2f);
+            up = up * up * (3 - 2 * up);
+            float[] from = route.rings.get(ring - 1);
+            rx = from[0] + (rx - from[0]) * up;
+            ry = from[1] + (ry - from[1]) * up;
         }
+        clipX = rx;
+        clipY = ry;
+        float d = away(climber.ringX, climber.ringY, hx, hy);
+        props.rope(rx, ry, hx, hy, climber.hanging ? Math.max(0, climber.rope - d) : 0.30f, a, b);
         // Down through the rings already passed.
         for (int i = ring; i > 0; i--) {
             float[] r = route.rings.get(i), q = route.rings.get(i - 1);
-            if (r[1] > camY - half * tall - 0.2f && q[1] < camY + half * tall) props.rope(r[0], r[1], q[0], q[1], 0.16f, a, b);
+            float x = i == ring ? clipX : r[0], y = i == ring ? clipY : r[1];
+            if (y > camY - half * tall - 0.2f && q[1] < camY + half * tall) props.rope(x, y, q[0], q[1], 0.16f, a, b);
         }
         float[] r = route.rings.get(0);
         if (camY - half * tall < 3 && ring == 0 | !wall) props.rope(r[0], r[1], r[0] + 0.5f, 0.03f, 0.25f, a, b);
