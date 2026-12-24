@@ -43,14 +43,19 @@ def area(p):
 
 def logo(font, scale):
     f = TTFont(font)
-    word = 'Curling'
-    wide = sum(outline(f, ch)[1] for ch in word)
-    gap = 0.8
-    kk = (188 - 3.5 - gap * 6) / wide
-    w = Window(200, 100)
+    w = Window(200, 120)
     A, B, C = ('#f6f3e6', '#d6e8f2', '#a9cfe8'), ('#d6e8f2', '#f6f3e6', '#bcd9ec'), ('#fbe9b8', '#f6f3e6', '#d6e8f2')
-    x, base = 6, 72
-    for ch, c in zip(word, (A, B, C, A, B, C, A)):
+    G, H = ('#ffd873', '#f6b83c', '#e89a24'), ('#f9c650', '#ffd873', '#eba832')
+    line(w, f, 'Cathedral', 14, 172, 35, (G, H, G, G, H, G, H, G, H), 0.8)
+    line(w, f, 'Curling', 6, 188, 96, (A, B, C, A, B, C, A), 0.8)
+    return np.asarray(w.render(scale, lead=.95, seed=12, bloom=.12, light=1.35, solder=False))
+
+
+def line(w, f, word, x, width, base, colours, gap):
+    after_l = 3.5 if 'li' in word else 0
+    wide = sum(outline(f, ch)[1] for ch in word)
+    kk = (width - after_l - gap * (len(word) - 1)) / wide
+    for ch, c in zip(word, colours):
         o, adv = outline(f, ch)
         if ch == 'i':
             # The dot of the i is the target.
@@ -79,10 +84,10 @@ def logo(font, scale):
             for g in getattr(part, 'geoms', [part]):
                 if g.area > .5:
                     w.pane(list(g.exterior.coords), c[j], False)
-        x += adv * kk + gap + (3.5 if ch == 'l' else 0)
-    return w.render(scale, lead=.95, seed=12, bloom=.12, light=1.35, solder=False)
+        x += adv * kk + gap + (after_l if ch == 'l' else 0)
 
 
 if __name__ == '__main__':
-    im = logo(sys.argv[2], 1024 / 200)
-    Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(sys.argv[1])
+    im = logo(sys.argv[2], 1200 / 200)
+    # Stored in a size every phone can shrink smoothly; the game draws it 200 by 120.
+    Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).resize((1024, 512), Image.LANCZOS).save(sys.argv[1])

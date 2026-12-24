@@ -1,4 +1,4 @@
-# Curling
+# Cathedral Curling
 
 The game was first called Glass House; the folder and the app id keep that name so that updates still install.
 

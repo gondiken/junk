@@ -165,7 +165,7 @@ public final class App {
         world.floor();
         for (int m = 0; m < 2; m++) { world.stones(m == 0); for (float[] q : st) world.stone(q[0], 0, q[1], q[3], 1, q[2] == 0 ? a : b, m == 0 ? 0.25f : 1, 1, m == 0); }
         world.lights();
-        float lw = 300, lh = lw / 2, ly = ui.top + 18;
+        float lw = 292, lh = lw * 0.6f, ly = ui.top + 6;
         ui.soft(200 - lw * .5f, ly, lw, lh, 60, 0x04060A, 0.68f, 40);
         ui.picture(kit.logo, 200 - lw / 2, ly, lw, lh, 0, 0, 1, 1, 0xFFFFFF, 1, 1);
         float w = homeW(), cy = homeY(), pr = held == 0 ? 0.97f : 1 + 0.008f * (float) Math.sin(time * 2.2f);
@@ -182,7 +182,7 @@ public final class App {
     }
 
     private float homeW() { return Math.min(196, (ui.h - 420) * 0.46f); }
-    private float homeY() { return ui.top + 18 + 150 + (lowY() - 60 - (ui.top + 168)) * 0.47f; }
+    private float homeY() { return ui.top + 172 + (lowY() - 60 - (ui.top + 172)) * 0.47f; }
     private float lowY() { return ui.h - ui.bottom - 58; }
 
     /** The four small round windows: halls, puzzles, gear, two people. */
