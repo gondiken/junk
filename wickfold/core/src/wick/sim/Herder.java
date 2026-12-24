@@ -89,7 +89,7 @@ public final class Herder {
     private Beast aim, tired;
     /** Gives them room for a while when pressing does not help. */
     private float retreat;
-    private float bestWay, stuck, rested;
+    private float bestWay, stuck, rested, nearer = 1;
 
     public void step() {
         think -= World.DT;
@@ -101,6 +101,7 @@ public final class Herder {
                 run(w.x, w.y, true);
                 return;
             }
+        nearer = Math.min(1, nearer + 0.02f);
         // One animal to begin with: the one farthest from home, a duel's rival takes the nearest group instead.
         Beast far = null;
         float most = -1e9f;
@@ -185,8 +186,8 @@ public final class Herder {
             float back = 0;
             for (Beast b : world.flock)
                 if (b.with) back = Math.max(back, -((b.x - cx) * dir[0] + (b.y - cy) * dir[1]));
-            px = cx - dir[0] * (back + 1.75f * press(far));
-            py = cy - dir[1] * (back + 1.75f * press(far));
+            px = cx - dir[0] * (back + 1.75f * press(far) * nearer);
+            py = cy - dir[1] * (back + 1.75f * press(far) * nearer);
         }
         float miss = (1 - skill) * 1.6f;
         run(px + next() * miss, py + next() * miss, false);
@@ -200,6 +201,8 @@ public final class Herder {
         goalX = px;
         goalY = py;
         if (Math.hypot(px - dog.x, py - dog.y) < 0.25f) {
+            // Where it wanted to be, and nothing moves: goes closer, step by step.
+            nearer = Math.max(0.2f, nearer - 0.12f);
             dog.stop();
             return;
         }
