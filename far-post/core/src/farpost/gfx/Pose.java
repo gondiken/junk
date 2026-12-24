@@ -10,7 +10,9 @@ final class Pose {
         /** Ankles, in the figure's frame. */
         LF = 17, RF = 20, LFP = 23, RFP = 24, LTOE = 25, RTOE = 26,
         /** 0..1: hands reach for these points in the figure's frame instead. */
-        REACH = 27, LW = 28, RW = 31, N = 34;
+        REACH = 27, LW = 28, RW = 31,
+        /** Head to one side; then 0..1: elbows point the way LE and RE say, in the chest's frame; then how far each knee turns out. */
+        HROLL = 34, EW = 35, LE = 36, RE = 39, LK = 42, RK = 43, N = 44;
     final float[] v = new float[N];
 
     /** Rows of 3x4 matrices ready for the shader. */
@@ -30,10 +32,11 @@ final class Pose {
 
     /** Swaps left and right, for left-footers and dives the other way. */
     static void mirror(float[] p) {
-        p[PX] = -p[PX]; p[YAW] = -p[YAW]; p[ROLL] = -p[ROLL]; p[CYAW] = -p[CYAW]; p[CROLL] = -p[CROLL]; p[HYAW] = -p[HYAW];
-        swap(p, LH, RH); swap(p, LF, RF); swap(p, LW, RW);
+        p[PX] = -p[PX]; p[YAW] = -p[YAW]; p[ROLL] = -p[ROLL]; p[CYAW] = -p[CYAW]; p[CROLL] = -p[CROLL]; p[HYAW] = -p[HYAW]; p[HROLL] = -p[HROLL];
+        swap(p, LH, RH); swap(p, LF, RF); swap(p, LW, RW); swap(p, LE, RE);
         float f = p[LFP]; p[LFP] = p[RFP]; p[RFP] = f;
         f = p[LTOE]; p[LTOE] = -p[RTOE]; p[RTOE] = -f;
+        f = p[LK]; p[LK] = -p[RK]; p[RK] = -f;
     }
 
     private static void swap(float[] p, int l, int r) {
@@ -41,7 +44,7 @@ final class Pose {
     }
 
     // 3x3 matrices, row major.
-    private static void rot(float[] o, float yaw, float pitch, float roll) {
+    static void rot(float[] o, float yaw, float pitch, float roll) {
         float cy = U.cos(yaw), sy = U.sin(yaw), cx = U.cos(pitch), sx = U.sin(pitch), cz = U.cos(roll), sz = U.sin(roll);
         // Ry * Rx * Rz
         o[0] = cy * cz + sy * sx * sz; o[1] = -cy * sz + sy * sx * cz; o[2] = sy * cx;
@@ -49,7 +52,7 @@ final class Pose {
         o[6] = -sy * cz + cy * sx * sz; o[7] = sy * sz + cy * sx * cz; o[8] = cy * cx;
     }
 
-    private static void mul(float[] o, float[] x, float[] y) {
+    static void mul(float[] o, float[] x, float[] y) {
         for (int r = 0; r < 3; r++) for (int k = 0; k < 3; k++) o[r * 3 + k] = x[r * 3] * y[k] + x[r * 3 + 1] * y[3 + k] + x[r * 3 + 2] * y[6 + k];
     }
 
@@ -65,6 +68,29 @@ final class Pose {
         }
     }
 
+    /** The same pose seen from another spot and heading, so that whoever takes over the figure can carry on from it. */
+    static void rebase(float[] p, float x0, float z0, float h0, float x1, float z1, float h1) {
+        float y = p[YAW], ty = U.wrap(y + h0 - h1);
+        for (int i : new int[]{PX, LF, RF, LW, RW}) {
+            float wx = x0 + p[i] * U.cos(h0) + p[i + 2] * U.sin(h0) - x1, wz = z0 - p[i] * U.sin(h0) + p[i + 2] * U.cos(h0) - z1;
+            p[i] = wx * U.cos(h1) - wz * U.sin(h1); p[i + 2] = wx * U.sin(h1) + wz * U.cos(h1);
+        }
+        p[LTOE] = U.wrap(p[LTOE] + y * 0.5f + h0 - h1) - ty * 0.5f; p[RTOE] = U.wrap(p[RTOE] + y * 0.5f + h0 - h1) - ty * 0.5f; p[YAW] = ty;
+    }
+
+    /** Where the joints ended up: hips, neck, crown, then for the left and the right shoulder, elbow, wrist, hip, knee, ankle. For tests. */
+    void joints(float[] o) {
+        int[] b = {Figure.PELVIS, Figure.HEAD, Figure.HEAD, 3, 4, 5, 9, 10, 11, 6, 7, 8, 12, 13, 14};
+        float dc = U.cos(Figure.DROOP), ds = U.sin(Figure.DROOP);
+        for (int i = 0; i < 15; i++) {
+            float side = i < 9 ? 1 : -1, x = 0, y = 0; int k = i < 3 ? -1 : (i - 3) % 6;
+            if (i == 0) y = Figure.PELVIS_Y; else if (i == 1) y = Figure.NECK_Y; else if (i == 2) y = Figure.NECK_Y + 0.27f;
+            else if (k < 3) { float a = k == 0 ? 0 : k == 1 ? Figure.UARM : Figure.UARM + Figure.LARM; x = side * (Figure.SHOULDER_X + a * dc); y = Figure.SHOULDER_Y - a * ds; }
+            else { x = side * Figure.HIP_X; y = k == 3 ? Figure.HIP_Y : k == 4 ? Figure.HIP_Y - Figure.THIGH : Figure.ANKLE; }
+            for (int r = 0; r < 3; r++) o[i * 3 + r] = out[b[i] * 12 + r * 4] * x + out[b[i] * 12 + r * 4 + 1] * y + out[b[i] * 12 + r * 4 + 3];
+        }
+    }
+
     /** Builds the bones for a figure standing at (x, y, z) facing heading (0 looks along +z). size scales the whole body. */
     void bones(float x, float y, float z, float heading) {
         float[] o = {x, y, z}, hip = new float[3], chest = new float[3], neck = new float[3];
@@ -75,7 +101,7 @@ final class Pose {
         rot(rt, v[CYAW], v[CPITCH], v[CROLL]); mul(rc, rp, rt);
         at(chest, rp, 0, Figure.CHEST_Y - Figure.PELVIS_Y, 0, hip);
         put(Figure.CHEST, rc, chest, 0, Figure.CHEST_Y, 0);
-        rot(rt, v[HYAW], v[HPITCH], 0); mul(rh, rc, rt);
+        rot(rt, v[HYAW], v[HPITCH], v[HROLL]); mul(rh, rc, rt);
         at(neck, rc, 0, Figure.NECK_Y - Figure.CHEST_Y, 0, chest);
         put(Figure.HEAD, rh, neck, 0, Figure.NECK_Y, 0);
         for (int k = 0; k < 2; k++) {
@@ -85,10 +111,14 @@ final class Pose {
             at(t, rc, side * Figure.SHOULDER_X + v[h], Figure.SHOULDER_Y - Figure.CHEST_Y + v[h + 1], v[h + 2], chest);
             float r = v[REACH];
             if (r > 0) { at(a, base, v[w], v[w + 1], v[w + 2], o); for (int i = 0; i < 3; i++) t[i] = U.lerp(t[i], a[i], r); }
+            // A hand on its way past the shoulder goes round in front of it.
+            float close = 0.30f - U.sqrt((t[0] - s[0]) * (t[0] - s[0]) + (t[1] - s[1]) * (t[1] - s[1]) + (t[2] - s[2]) * (t[2] - s[2]));
+            if (close > 0) { dir(a, rc, side * 0.5f, -0.2f, 1.2f); for (int i = 0; i < 3; i++) t[i] += a[i] * close; }
             // Elbows point back, down and out; more outward when the arms are up.
             float up = U.clamp((t[1] - s[1]) / 0.4f, 0, 1);
-            dir(pole, rc, side * (0.35f + 0.6f * up), -0.55f, -0.8f + 0.3f * up);
-            limb(s, t, Figure.UARM, Figure.LARM, pole);
+            float own = 1 - U.clamp(v[EW], 0, 1); int e = k == 0 ? LE : RE;
+            dir(pole, rc, side * (0.35f + 0.6f * up) * own + v[e], -0.55f * own + v[e + 1], (-0.8f + 0.3f * up) * own + v[e + 2]);
+            t[1] = Math.max(t[1], 0.05f); limb(k, s, t, Figure.UARM, Figure.LARM, pole);
             int bone = k == 0 ? Figure.UARM_L : Figure.UARM_R;
             float sx = side * Figure.SHOULDER_X;
             float dc = U.cos(Figure.DROOP), ds = U.sin(Figure.DROOP);
@@ -102,8 +132,8 @@ final class Pose {
             float toe = v[k == 0 ? LTOE : RTOE], fp = v[k == 0 ? LFP : RFP];
             at(s, rp, side * Figure.HIP_X, Figure.HIP_Y - Figure.PELVIS_Y, 0, hip);
             at(t, base, v[f], v[f + 1], v[f + 2], o);
-            dir(pole, rp, side * 0.12f + U.sin(toe) * 0.8f, 0.05f, 1);
-            limb(s, t, Figure.THIGH, Figure.SHIN, pole);
+            dir(pole, rp, side * 0.12f + U.sin(toe) * 0.8f + v[k == 0 ? LK : RK], 0.05f + 0.9f * U.sin(U.clamp(v[PITCH], 0, 1.3f)) * U.smooth(1.0f, 0.4f, Math.abs(v[ROLL])), 1); // knees keep pointing ahead of someone bent over
+            t[1] = Math.max(t[1], 0.07f); limb(2 + k, s, t, Figure.THIGH, Figure.SHIN, pole);
             aimY(rt, s, b, pole); put(bone, rt, s, side * Figure.HIP_X, Figure.HIP_Y, 0);
             aimY(rt, b, t, pole); put(bone + 1, rt, b, side * Figure.HIP_X, Figure.HIP_Y - Figure.THIGH, 0);
             rot(c9, toe + v[YAW] * 0.5f, fp, 0); mul(rt, base, c9);
@@ -112,11 +142,15 @@ final class Pose {
     }
 
     private final float[] c9 = new float[9];
+    /** Which way each elbow and knee points, and the time since they last did; 0 forgets. */
+    private final float[][] bend = new float[4][3]; float dt;
+    /** How near the ground the middle of a knee or an elbow comes. */
+    private static final float LOW = 0.055f;
 
     private static void dir(float[] o, float[] m, float x, float y, float z) { for (int r = 0; r < 3; r++) o[r] = m[r * 3] * x + m[r * 3 + 1] * y + m[r * 3 + 2] * z; }
 
     /** Two-bone reach: puts the middle joint in b, pulls the target t in if it is too far. */
-    private void limb(float[] from, float[] to, float l1, float l2, float[] pole) {
+    private void limb(int which, float[] from, float[] to, float l1, float l2, float[] pole) {
         float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2], d = Math.max(1e-4f, U.sqrt(dx * dx + dy * dy + dz * dz));
         float max = (l1 + l2) * 0.997f, min = Math.abs(l1 - l2) + 0.06f, e = U.clamp(d, min, max);
         dx /= d; dy /= d; dz /= d;
@@ -124,7 +158,22 @@ final class Pose {
         float q = (l1 * l1 - l2 * l2 + e * e) / (2 * e), h = U.sqrt(Math.max(0, l1 * l1 - q * q));
         float p = pole[0] * dx + pole[1] * dy + pole[2] * dz, ux = pole[0] - p * dx, uy = pole[1] - p * dy, uz = pole[2] - p * dz, l = U.sqrt(ux * ux + uy * uy + uz * uz);
         if (l < 1e-3f) { ux = 0; uy = 0; uz = 1; l = 1; }
-        b[0] = from[0] + dx * q + ux / l * h; b[1] = from[1] + dy * q + uy / l * h; b[2] = from[2] + dz * q + uz / l * h;
+        ux /= l; uy /= l; uz /= l; float turn = 11;
+        // An elbow or knee that would go into the ground swings round until it rests on it.
+        if (from[1] + dy * q + uy * h < LOW && h > 0.01f && from[1] + dy * q + h > LOW) {
+            float wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux, m = h * U.sqrt(uy * uy + wy * wy), phi = U.atan2(wy, uy);
+            float g = m < 1e-4f ? 0 : (float) Math.acos(U.clamp((LOW - from[1] - dy * q) / m, -1, 1)), t1 = U.wrap(phi + g), t2 = U.wrap(phi - g), th = Math.abs(t1) < Math.abs(t2) ? t1 : t2, c = U.cos(th), n = U.sin(th);
+            float gx = ux * c + wx * n, gy = uy * c + wy * n; uz = uz * c + wz * n; ux = gx; uy = gy; pole[0] = ux; pole[1] = uy; pole[2] = uz; turn = 32;
+        }
+        // A knee or elbow swings round no faster than one can, however the wish turns.
+        float[] k = bend[which]; p = k[0] * dx + k[1] * dy + k[2] * dz; float vx = k[0] - p * dx, vy = k[1] - p * dy, vz = k[2] - p * dz, vl = U.sqrt(vx * vx + vy * vy + vz * vz);
+        if (dt > 0 && vl > 0.05f) {
+            vx /= vl; vy /= vl; vz /= vl;
+            float wx = dy * vz - dz * vy, wy = dz * vx - dx * vz, wz = dx * vy - dy * vx, a = U.atan2(ux * wx + uy * wy + uz * wz, ux * vx + uy * vy + uz * vz), most = turn * dt;
+            if (Math.abs(a) > most) { a = Math.signum(a) * most; float c = U.cos(a), n = U.sin(a); ux = vx * c + wx * n; uy = vy * c + wy * n; uz = vz * c + wz * n; pole[0] = ux; pole[1] = uy; pole[2] = uz; }
+        }
+        k[0] = ux; k[1] = uy; k[2] = uz;
+        b[0] = from[0] + dx * q + ux * h; b[1] = from[1] + dy * q + uy * h; b[2] = from[2] + dz * q + uz * h;
     }
 
     /** Arm bones are modelled along x with the elbow behind. */

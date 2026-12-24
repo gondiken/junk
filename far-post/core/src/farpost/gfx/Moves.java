@@ -94,88 +94,66 @@ final class Moves {
         return at;
     }
 
-    // ---------------------------------------------------------------- everyone else
+    // ---------------------------------------------------------------- the goalkeeper
 
-    /** up: metres off the ground; load: 0..1 sinking before the jump or taking the landing. */
-    static void wall(float[] o, float up, float load, float clock, int who) {
-        System.arraycopy(stand(), 0, o, 0, N);
-        float b = U.sin(clock * 2.1f + who * 1.7f), one = (who * 37 % 10) / 10f - 0.45f;
-        o[PY] = 0.93f + b * 0.004f - 0.15f * load; o[PZ] = -0.05f * load; o[CPITCH] = 0.05f + 0.10f * load; o[PITCH] = 0.03f + 0.22f * load; o[HYAW] = 0.10f * U.sin(clock * 0.7f + who * 2.3f); o[HPITCH] = 0.04f - 0.28f * load; o[YAW] = one * 0.16f; o[ROLL] = U.sin(clock * 0.9f + who) * 0.012f;
-        o[LF] = 0.13f; o[RF] = -0.13f;
-        // Hands together, low.
-        o[LH] = -0.150f; o[LH + 1] = -0.460f; o[LH + 2] = 0.165f; o[RH] = 0.150f; o[RH + 1] = -0.475f; o[RH + 2] = 0.185f;
-        if (up > 0) {
-            // Legs straighten off the ground, then fold a little; no two alike.
-            float k = U.smooth(0, 0.22f, up);
-            o[PY] += up; o[LF + 1] += up + 0.03f * k; o[RF + 1] += up + (0.06f + 0.05f * one) * k; o[LF + 2] -= (0.10f + 0.08f * one) * k; o[RF + 2] -= (0.17f - 0.10f * one) * k;
-            o[LFP] = 0.80f * U.smooth(0, 0.06f, up); o[RFP] = 0.95f * U.smooth(0, 0.06f, up); o[HPITCH] = -0.14f * k; o[PITCH] = -0.06f * k; o[CROLL] = one * 0.12f * k; o[LH + 1] += 0.03f * k; o[RH + 1] += 0.03f * k;
-        }
+    /**
+     * Waiting for the kick. crouch: 0 standing about, 1 set, on the toes, weight ahead; move: speed along the line;
+     * since: seconds from the kick, for the little hop that sets the feet.
+     */
+    static void keeperReady(float[] o, float clock, float crouch, float move, float since, int seed) {
+        Acts.idle(o, clock, seed);
+        float[] q = o; float n = Acts.drift(clock, seed, 21, 1.5f), m = Acts.drift(clock, seed, 22, 1.2f), b = Math.max(0, U.sin(clock * 5.2f)) * U.smooth(-0.2f, 0.5f, Acts.drift(clock, seed, 23, 0.9f)), c = crouch;
+        float hop = since >= 0 && since < 0.22f ? U.sin(since / 0.22f * U.PI) * 0.045f : 0, set = since < 0 ? 0 : U.smooth(0.12f, 0.28f, since);
+        q[PX] = U.lerp(q[PX], 0.030f * n * (1 - set), c); q[PY] = U.lerp(q[PY], 0.835f - 0.030f * set + 0.010f * b * (1 - set) + hop, c); q[PZ] = U.lerp(q[PZ], -0.13f, c);
+        q[YAW] = U.lerp(q[YAW], 0.05f * m * (1 - set), c); q[PITCH] = U.lerp(q[PITCH], 0.40f + 0.05f * set, c); q[ROLL] = U.lerp(q[ROLL], 0.03f * n * (1 - set) - 0.07f * U.clamp(move, -1, 1), c);
+        q[CYAW] = U.lerp(q[CYAW], -0.05f * m, c); q[CPITCH] = U.lerp(q[CPITCH], 0.20f, c); q[CROLL] = U.lerp(q[CROLL], -0.03f * n, c); q[HYAW] *= 1 - c; q[HPITCH] = U.lerp(q[HPITCH], -0.48f, c); q[HROLL] *= 1 - c;
+        float wide = 0.205f + 0.055f * set;
+        q[LF] = U.lerp(q[LF], wide, c); q[RF] = U.lerp(q[RF], -wide, c); q[LF + 2] = U.lerp(q[LF + 2], 0.01f, c); q[RF + 2] = U.lerp(q[RF + 2], -0.01f, c); q[LTOE] = U.lerp(q[LTOE], 0.30f, c); q[RTOE] = U.lerp(q[RTOE], -0.30f, c);
+        q[LFP] = (0.13f + 0.12f * b) * c + hop * 6; q[RFP] = (0.13f + 0.12f * b) * c + hop * 6; q[LF + 1] = 0.085f + (0.015f + 0.012f * b) * c + hop * 0.8f; q[RF + 1] = q[LF + 1];
+        // Gloves ahead of the hips, palms open, never quite still.
+        Acts.arm(q, 1, 0.115f + 0.03f * set, -0.300f + 0.02f * m + 0.03f * set, 0.270f + 0.02f * n, 0.8f, -0.25f, -0.75f, c); Acts.arm(q, -1, 0.115f + 0.03f * set, -0.300f - 0.02f * m + 0.03f * set, 0.270f - 0.02f * n, 0.8f, -0.25f, -0.75f, c);
     }
 
-    /** On the toes. move: speed along the line; at: where on the line; since: seconds from the kick, for the little hop that sets the feet. */
-    static void keeperReady(float[] o, float clock, float move, float at, float since) {
-        System.arraycopy(stand(), 0, o, 0, N);
-        float b = U.sin(clock * 3.3f), c = U.sin(clock * 1.25f), m = U.clamp(Math.abs(move) / 1.2f, 0, 1);
-        float hop = since >= 0 && since < 0.20f ? U.sin(since / 0.20f * U.PI) * 0.05f : 0, set = since < 0 ? 0 : U.smooth(0.10f, 0.26f, since);
-        o[PY] = 0.79f + b * 0.012f * (1 - set) + hop - 0.05f * set; o[PZ] = -0.10f; o[PITCH] = 0.32f + 0.06f * set; o[CPITCH] = 0.10f; o[HPITCH] = -0.32f; o[PX] = c * 0.02f * (1 - m); o[ROLL] = -c * 0.02f - 0.06f * U.clamp(move, -1, 1);
-        float wide = 0.27f + 0.05f * set;
-        o[LF] = wide; o[RF] = -wide; o[LTOE] = 0.36f; o[RTOE] = -0.36f; o[LF + 1] = 0.09f + Math.max(0, b) * 0.012f + hop * 0.8f; o[RF + 1] = 0.09f + Math.max(0, -b) * 0.012f + hop * 0.8f; o[LFP] = 0.08f + hop * 6; o[RFP] = 0.08f + hop * 6;
-        // Side steps: one foot waits on the ground while the other goes.
-        float ph = at / 0.42f, f = ph - (float) Math.floor(ph), l = f < 0.5f ? f * 2 : 1, r = f < 0.5f ? 0 : f * 2 - 1;
-        o[LF] += (l - f - 0.25f) * 0.42f * m; o[RF] += (r - f + 0.25f) * 0.42f * m; o[LF + 1] += f < 0.5f ? U.sin(l * U.PI) * 0.06f * m : 0; o[RF + 1] += f >= 0.5f ? U.sin(r * U.PI) * 0.06f * m : 0;
-        o[LH] = 0.17f + 0.05f * set; o[LH + 1] = -0.20f + b * 0.012f; o[LH + 2] = 0.34f; o[RH] = -0.17f - 0.05f * set; o[RH + 1] = -0.20f - b * 0.012f; o[RH + 2] = 0.34f;
+    /** A save made on the feet: hips and gloves where the simulation has them. The feet are left to step for themselves. */
+    static void keeperStop(float[] o, Keeper k, float clock, int seed) {
+        float hx = k.hx - k.x, hy = k.hy, side = U.clamp((k.tx - k.x) * 3, -1, 1);
+        keeperReady(o, clock, 1, 0, 9, seed);
+        float low = U.smooth(1.0f, 0.25f, hy), high = U.smooth(1.4f, 2.2f, hy), hop = Math.max(0, k.y - 0.95f), on = U.smooth(0, 0.12f, k.t);
+        o[PY] = k.y + 0.02f + 0.12f * low + 0.08f * high; o[PX] = U.clamp(hx, -0.3f, 0.3f) * 0.35f; o[PZ] = -0.13f - 0.20f * low + 0.10f * high; o[PITCH] = U.lerp(0.32f, 0.92f, low) * (1 - high * 0.95f); o[CPITCH] = 0.16f + 0.44f * low - 0.22f * high; o[HPITCH] = -0.25f - 0.40f * low - 0.28f * high;
+        o[ROLL] = -U.clamp(hx, -0.5f, 0.5f) * 0.34f; o[CROLL] = -U.clamp(hx, -0.5f, 0.5f) * 0.30f; o[YAW] = side * 0.12f * (1 - high); o[LK] = -0.45f * low * U.clamp(-side + 0.5f, 0, 1); o[RK] = 0.45f * low * U.clamp(side + 0.5f, 0, 1);
+        o[LF + 1] = 0.085f + hop; o[RF + 1] = 0.085f + hop; o[LFP] = 0.5f * high + 0.10f; o[RFP] = o[LFP]; int far = side > 0 ? RF : LF;
+        o[far + 2] -= 0.26f * low; o[far == LF ? LFP : RFP] += 0.7f * low;
+        o[REACH] = on; hands(o, hx, hy, 0.30f - 0.06f * low, k.holding ? 0.085f : 0.11f, 0, 1);
     }
 
-    /** The keeper with hips and gloves where the simulation has them. Figure space is centred on k.x. rise: seconds since getting up began, or below 0. */
-    static void keeperDive(float[] o, Keeper k, float[] tmp, float clock, float rise) {
-        float hx = k.hx - k.x, hy = k.hy;
-        keeperReady(tmp, clock, 0, 0, 9);
-        System.arraycopy(tmp, 0, o, 0, N);
-        o[REACH] = U.smooth(0.0f, 0.09f, k.t);
-        float gap = k.holding ? 0.085f : 0.11f;
-        if (k.standing) {
-            // On the feet: up on the toes, or down on one knee behind the ball.
-            float low = U.smooth(1.0f, 0.25f, hy), high = U.smooth(1.4f, 2.2f, hy), on = U.smooth(0, k.arrive, k.t), hop = Math.max(0, k.y - 0.95f);
-            o[PY] = k.y - 0.12f * low; o[PX] = hx * 0.10f; o[PZ] = -0.12f - 0.08f * low; o[PITCH] = U.lerp(0.26f, 0.60f, low) * (1 - high * 0.95f); o[CPITCH] = 0.12f + 0.28f * low - 0.14f * high; o[HPITCH] = -0.2f - 0.3f * low - 0.28f * high; o[ROLL] = -hx * 0.25f;
-            float side = Math.signum(k.tx - k.startX + 1e-5f), step = (k.x - k.startX);
-            // The near foot steps across, the other is drawn after it.
-            float a = U.smooth(0, k.arrive * 0.8f, k.t), c = U.smooth(k.arrive * 0.6f, k.arrive * 1.3f, k.t), total = (k.tx - k.startX) * 0.72f;
-            int near = side > 0 ? LF : RF, far = side > 0 ? RF : LF;
-            o[near] = side * 0.26f + total * a - step; o[near + 1] = 0.085f + U.sin(a * U.PI) * 0.07f + hop; o[far] = -side * 0.26f + total * c - step; o[far + 1] = 0.085f + U.sin(c * U.PI) * 0.05f + hop;
-            o[far + 2] = -0.24f * low * on; o[far == LF ? LFP : RFP] = 0.9f * low * on + 0.5f * high; o[near == LF ? LFP : RFP] = 0.45f * high;
-            hands(o, hx, hy, 0.24f, gap, 0, 1);
-            return;
-        }
-        float side = Math.signum(k.tx - k.startX + 1e-5f);
-        int near = side > 0 ? LF : RF, far = side > 0 ? RF : LF;
-        float u = U.clamp(k.t / k.push, 0, 1), off = U.smooth(k.push - 0.04f, k.push + 0.17f, k.t), down = U.smooth(k.land - 0.10f, k.land + 0.06f, k.t);
+    /** The keeper in a dive, hips and gloves where the simulation has them. Figure space is centred on k.x. */
+    static void keeperDive(float[] o, Keeper k, float clock, int seed) {
+        float hx = k.hx - k.x, hy = k.hy, side = Math.signum(k.tx - k.startX + 1e-5f);
+        keeperReady(o, clock, 1, 0, 9, seed);
+        int near = side > 0 ? LF : RF, far = side > 0 ? RF : LF, nk = side > 0 ? LK : RK, fk = side > 0 ? RK : LK, nfp = side > 0 ? LFP : RFP, ffp = side > 0 ? RFP : LFP;
+        float u = U.clamp(k.t / k.push, 0, 1), off = U.smooth(k.push - 0.05f, k.push + 0.20f, k.t), down = U.smooth(k.land - 0.08f, k.land + 0.10f, k.t), after = U.smooth(k.land, k.land + 0.45f, k.t);
         float l = Math.max(0.25f, U.len(hx, hy - k.y)), dx = hx / l, dy = (hy - k.y) / l;
-        // The trunk leads with the near shoulder, then lies along the line from hips to gloves.
-        float lean = -U.atan2(dx, Math.max(-0.1f, dy)) * off - side * 0.42f * U.smooth(0.2f, 1, u) * (1 - off);
-        o[PX] = 0; o[PY] = k.y; o[PZ] = U.lerp(-0.10f, -0.02f, off); o[ROLL] = lean * 0.92f; o[CROLL] = lean * 0.14f;
-        o[PITCH] = U.lerp(0.34f, 0.04f, off); o[CPITCH] = U.lerp(0.12f, 0.02f, off); o[YAW] = side * 0.30f * off * (1 - 0.4f * down); o[CYAW] = -side * 0.24f * off; o[HPITCH] = -0.18f; o[HYAW] = -side * 0.1f * off;
-        // Footwork: the near foot goes first and takes the weight, the far one pushes and follows.
-        float steps = k.steps(), at = k.x - k.startX, a = U.smooth(0, 0.62f, u), c = U.smooth(0.40f, 0.92f, u);
-        float nx = side * 0.27f + steps * a + side * 0.10f * a - at, fx = -side * 0.27f + steps * c + side * 0.16f * c - at, big = U.clamp(Math.abs(steps) * 1.4f, 0.25f, 1);
-        float ny = 0.085f + U.sin(a * U.PI) * 0.10f * big, fy = 0.085f + U.sin(c * U.PI) * 0.09f * big;
-        // In the air: the pushing leg trails long, the other knee is pulled up in front.
-        float wave = U.sin(U.clamp((k.t - k.push) / (k.land - k.push), 0, 1) * U.PI);
-        float tx = -dx * 0.80f, ty = Math.max(0.09f, k.y - Math.max(-0.05f, dy) * 0.80f - 0.02f), qx = -dx * 0.42f + dy * side * -0.10f, qy = Math.max(0.12f, k.y - Math.max(0, dy) * 0.52f + 0.10f * Math.abs(dx) * (1 - down) + 0.05f);
-        float nearOff = U.smooth(k.push, k.push + 0.13f, k.t), farOff = U.smooth(k.push - 0.05f, k.push + 0.10f, k.t);
-        o[near] = U.lerp(nx, tx, nearOff); o[near + 1] = U.lerp(ny, ty, nearOff); o[near + 2] = U.lerp(0, -0.10f, nearOff);
-        o[far] = U.lerp(fx, qx - side * 0.22f * down, farOff); o[far + 1] = U.lerp(fy, qy, farOff); o[far + 2] = U.lerp(0, 0.04f + 0.20f * wave, farOff);
-        o[near == LF ? LFP : RFP] = U.lerp(0.55f * U.smooth(0.7f, 1, u), 0.95f, nearOff); o[far == LF ? LFP : RFP] = U.lerp(0.5f * U.smooth(0.8f, 1, u), 0.7f, farOff);
-        o[LTOE] = 0.36f * (1 - off); o[RTOE] = -0.36f * (1 - off);
-        hands(o, hx, hy, U.lerp(0.24f, 0.10f, down), gap, U.lerp(0, dx, off), U.lerp(1, dy, off));
-        if (rise > 0) {
-            // On to a knee, then up.
-            float[] q = tmp;
-            q[PY] = 0.50f; q[PITCH] = 0.42f; q[CPITCH] = 0.12f; q[PX] = 0; q[PZ] = 0; q[near] = side * 0.20f; q[near + 1] = 0.10f; q[near + 2] = -0.34f; q[near == LF ? LFP : RFP] = 1.0f; q[far] = -side * 0.20f; q[far + 1] = 0.085f; q[far + 2] = 0.20f; q[HPITCH] = -0.1f;
-            float first = U.smooth(0, 0.45f, rise), then = U.smooth(0.42f, 0.95f, rise);
-            blend(o, o, q, first); o[REACH] = k.holding ? 1 : 1 - first;
-            if (k.holding) { o[LW] = U.lerp(o[LW], 0.10f, first); o[RW] = U.lerp(o[RW], -0.10f, first); o[LW + 1] = o[RW + 1] = U.lerp(o[LW + 1], 0.95f, first); o[LW + 2] = o[RW + 2] = U.lerp(o[LW + 2], 0.32f, first); }
-            if (then > 0) { react(q, HIPS, rise, clock, 0, 0); blend(o, o, q, then); }
-        }
+        // The trunk leads with the near shoulder, then lies along the line from hips to gloves; the chest stays open to the field and closes over the ball on the ground.
+        float lean = -U.atan2(dx, Math.max(-0.1f, dy)) * off - side * 0.50f * U.smooth(0.1f, 1, u) * (1 - off), air = U.clamp((k.t - k.push) / Math.max(0.1f, k.land - k.push), 0, 1), wave = U.sin(air * U.PI);
+        o[PX] = 0; o[PY] = U.lerp(k.y + 0.02f, k.y, off); o[PZ] = U.lerp(-0.12f, 0.0f, off); o[ROLL] = lean * U.lerp(0.80f, 0.94f, off) + side * 0.10f * wave; o[CROLL] = lean * U.lerp(0.25f, 0.10f, off) - side * 0.16f * wave + side * 0.10f * after;
+        o[PITCH] = U.lerp(0.38f, 0.02f, off); o[CPITCH] = U.lerp(0.20f, -0.06f, off) + 0.26f * down; o[YAW] = side * (0.20f * u * (1 - off) + 0.34f * off * (1 - 0.3f * down)); o[CYAW] = -side * 0.22f * off + side * 0.16f * after; o[HPITCH] = -0.22f + 0.10f * after; o[HYAW] = -side * 0.1f * off; o[HROLL] = side * 0.22f * off * (1 - after);
+        // Footwork: the far leg drives the body across, the near one steps out, takes the weight and pushes last.
+        float steps = k.steps(), at = k.x - k.startX, a = U.smooth(0, 0.55f, u), c = U.smooth(0.42f, 0.95f, u);
+        float nx = side * 0.21f + (steps + side * 0.20f) * a - at, fx = -side * 0.21f + steps * c + side * 0.10f * c - at, big = U.clamp(Math.abs(steps) * 1.4f, 0.25f, 1);
+        float ny = 0.085f + U.sin(a * U.PI) * 0.08f * big, fy = 0.085f + U.sin(c * U.PI) * 0.07f * big;
+        // In the air the last leg trails long and the far knee is drawn up and across; on the ground both go slack.
+        float tx = -dx * (0.80f - 0.10f * after), ty = Math.max(0.095f, k.y - Math.max(-0.05f, dy) * 0.80f - 0.02f), qx = -dx * U.lerp(0.36f, 0.58f, down) + dy * side * -0.10f, qy = Math.max(0.13f, k.y - Math.max(0, dy) * 0.46f + 0.16f * Math.abs(dx) * (1 - down) + 0.05f);
+        float nearOff = U.smooth(k.push - 0.01f, k.push + 0.14f, k.t), farOff = U.smooth(k.push - 0.09f, k.push + 0.10f, k.t);
+        o[near] = U.lerp(nx, tx, nearOff); o[near + 1] = U.lerp(ny, ty, nearOff); o[near + 2] = U.lerp(0, -0.14f - 0.06f * wave, nearOff);
+        o[far] = U.lerp(fx, qx, farOff); o[far + 1] = U.lerp(fy, qy, farOff); o[far + 2] = U.lerp(0, 0.16f + 0.18f * wave, farOff);
+        o[nfp] = U.lerp(0.75f * U.smooth(0.65f, 1, u), 0.95f, nearOff); o[ffp] = U.lerp(0.8f * U.smooth(0.55f, 1, u), 0.75f, farOff); o[fk] = -side * 0.30f * farOff * (1 - down); o[nk] = side * 0.10f * off;
+        o[LTOE] = U.lerp(0.30f, 0.05f, off); o[RTOE] = U.lerp(-0.30f, -0.05f, off);
+        // Before the push the arms dip and swing across; the gloves reach the ball together, the upper one behind it.
+        float wind = U.sin(U.PI * Math.min(1, u * 1.1f)) * (1 - off);
+        Acts.arm(o, 1, 0.16f, -0.36f, 0.20f - 0.10f * wind, 0.8f, -0.2f, -0.8f, wind); Acts.arm(o, -1, 0.16f, -0.36f, 0.20f - 0.10f * wind, 0.8f, -0.2f, -0.8f, wind);
+        for (int i = 0; i < 2; i++) { int e = i == 0 ? LE : RE; o[e] = U.lerp(o[e], (i == 0 ? 1 : -1) * 0.75f, off); o[e + 1] = U.lerp(o[e + 1], -0.55f, off); o[e + 2] = U.lerp(o[e + 2], -0.35f, off); }
+        o[REACH] = U.smooth(k.push * 0.55f, k.push + 0.10f, k.t);
+        hands(o, hx, hy, U.lerp(0.22f, 0.13f, down), k.holding ? 0.085f : 0.11f, dx, dy);
     }
 
     /** Wrists either side of a point, a little short of it so that the palms are on it. */
@@ -185,54 +163,12 @@ final class Moves {
         o[RW] = wx - dy * gap; o[RW + 1] = Math.max(0.07f, wy + dx * gap); o[RW + 2] = z;
     }
 
-    /** Turns the head towards something. heading: which way the figure faces. */
+    /** Turns the head, and a little of the chest, towards something. heading: which way the figure faces. */
     static void watch(float[] o, float x, float z, float heading, float tx, float ty, float tz, float k) {
-        float a = U.atan2(tx - x, tz - z) - heading; while (a > U.PI) a -= U.TAU; while (a < -U.PI) a += U.TAU;
-        float body = o[YAW] + o[CYAW];
-        o[HYAW] = U.lerp(o[HYAW], U.clamp(a - body, -1.1f, 1.1f), k * 0.85f); o[HPITCH] = U.lerp(o[HPITCH], U.clamp(-U.atan2(ty - 1.6f, U.len(tx - x, tz - z)) - o[PITCH] - o[CPITCH], -0.7f, 0.5f), k * 0.8f);
-    }
-
-    static final int JOY = 0, FIST = 1, HANDS_HEAD = 2, HIPS = 3, CLAP = 4, EASE = 5;
-
-    /** Reactions, played on the spot at (x, z). */
-    static void react(float[] o, int kind, float t, float clock, float x, float z) {
-        System.arraycopy(stand(), 0, o, 0, N);
-        o[PX] = x; o[PZ] = z;
-        float b = U.sin(clock * 2.2f);
-        switch (kind) {
-            case JOY: {
-                // Arms up, a couple of small jumps.
-                float j = t < 1.5f ? Math.abs(U.sin(t * 5.4f)) * 0.17f * U.smooth(1.5f, 0.9f, t) : 0;
-                o[PY] += j; o[LF + 1] += j * 0.9f; o[RF + 1] += j * 0.9f; o[LFP] = o[RFP] = j * 4;
-                o[LH] = 0.20f; o[LH + 1] = 0.45f; o[LH + 2] = 0.05f; o[RH] = -0.20f; o[RH + 1] = 0.45f; o[RH + 2] = 0.05f; o[HPITCH] = -0.22f; o[CPITCH] = -0.10f; o[CROLL] = U.sin(t * 5.4f) * 0.06f;
-                break;
-            }
-            case FIST: {
-                float k = U.smooth(0, 0.22f, t) * U.smooth(1.6f, 1.0f, t), pump = Math.max(0, U.sin(t * 7.5f)) * k;
-                o[RH] = U.lerp(-0.09f, -0.13f, k); o[RH + 1] = U.lerp(-0.46f, 0.02f - 0.22f * pump, k); o[RH + 2] = U.lerp(0.07f, 0.26f, k); o[PY] -= 0.05f * pump; o[CYAW] = 0.22f * k; o[HPITCH] = 0.05f * pump; o[PITCH] = 0.04f; o[LH] = 0.14f; o[LH + 1] = -0.44f;
-                break;
-            }
-            case EASE: o[HPITCH] = -0.02f; o[LH + 1] += b * 0.006f; break;
-            case HANDS_HEAD:
-                o[LH] = -0.055f; o[LH + 1] = 0.28f; o[LH + 2] = 0.03f; o[RH] = 0.055f; o[RH + 1] = 0.28f; o[RH + 2] = 0.03f; o[HPITCH] = 0.24f + 0.03f * b; o[CPITCH] = 0.05f;
-                break;
-            case CLAP: {
-                float c = Math.abs(U.sin(t * 9)) * 0.10f;
-                o[LH] = -0.125f + c; o[LH + 1] = -0.10f; o[LH + 2] = 0.33f; o[RH] = 0.125f - c; o[RH + 1] = -0.10f; o[RH + 2] = 0.33f; o[HPITCH] = -0.03f;
-                break;
-            }
-            default:
-                o[LH] = 0.02f; o[LH + 1] = -0.345f; o[LH + 2] = 0.05f; o[RH] = -0.02f; o[RH + 1] = -0.345f; o[RH + 2] = 0.05f; o[HPITCH] = 0.10f + 0.02f * b; o[PX] += 0.02f; o[ROLL] = 0.03f;
-        }
-        o[LF] += x; o[RF] += x; o[LF + 2] += z; o[RF + 2] += z;
-    }
-
-    /** At ease, for menus: weight on one leg, breathing. */
-    static void relax(float[] o, float clock) {
-        System.arraycopy(stand(), 0, o, 0, N);
-        float b = U.sin(clock * 1.9f), c = U.sin(clock * 0.45f), w = U.smooth(-0.6f, 0.6f, c) * 2 - 1;
-        o[PX] = 0.028f * w; o[PY] = 0.938f + b * 0.003f; o[ROLL] = 0.045f * w; o[CROLL] = -0.055f * w; o[YAW] = 0.05f * w; o[CPITCH] = 0.01f + b * 0.012f; o[HYAW] = 0.16f * U.sin(clock * 0.31f); o[HPITCH] = 0.02f * U.sin(clock * 0.53f);
-        o[LF] = 0.13f; o[RF] = -0.13f; o[RF + 2] = 0.05f;
-        o[LH] = 0.06f; o[LH + 1] = -0.478f + b * 0.004f; o[LH + 2] = 0.09f; o[RH] = -0.06f; o[RH + 1] = -0.478f + b * 0.004f; o[RH + 2] = 0.09f;
+        float a = U.wrap(U.atan2(tx - x, tz - z) - heading), body = o[YAW] + o[CYAW], rest = a - body;
+        // People do not look over the back of their own shoulder.
+        k *= U.smooth(2.6f, 1.9f, Math.abs(rest));
+        o[CYAW] += U.clamp(rest * 0.25f, -0.30f, 0.30f) * k;
+        o[HYAW] = U.lerp(o[HYAW], U.clamp(rest * 0.75f, -1.05f, 1.05f), k * 0.9f); o[HPITCH] = U.lerp(o[HPITCH], U.clamp(-U.atan2(ty - 1.6f, U.len(tx - x, tz - z)) - o[PITCH] - o[CPITCH], -0.7f, 0.5f), k * 0.8f);
     }
 }

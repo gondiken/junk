@@ -24,6 +24,8 @@ public final class Keeper {
     public boolean holding, touched, computer = true;
     /** True when the ball is close enough to stop on the feet. */
     public boolean standing;
+    /** Seconds with the ball in the gloves: it is drawn in from wherever it was caught. */
+    private float held;
     /** Seconds before a computer keeper moves, and how much of a bend is spotted straight away (0..1). */
     public float reaction = 0.3f, read = 0.5f, error = 0.1f;
     /** Metres a second along the line before the save, for the footwork. */
@@ -37,7 +39,7 @@ public final class Keeper {
 
     public void reset(float home, Rng r) {
         homeX = home; x = startX = fromX = hx = tx = home; y = HIPS; hy = ty = REST_Y;
-        state = READY; t = began = drift = 0; land = 9; holding = touched = decided = level = standing = false; seen = 0;
+        state = READY; held = t = began = drift = 0; land = 9; holding = touched = decided = level = standing = false; seen = 0;
         noiseX = r.gauss() * error; noiseY = r.gauss() * error * 0.6f; strayX = r.range(-1, 1);
     }
 
@@ -86,6 +88,8 @@ public final class Keeper {
             // In the air already: only the arms can still adjust.
             if (t > arrive) return;
             float a = U.clamp(toX - tx, -0.34f, 0.34f), c = U.clamp(toY - ty, -0.34f, 0.34f);
+            // A body thrown one way cannot reach back past where it left the ground.
+            if (!standing) { float side = Math.signum(vx); a = side * Math.max(side * a, Math.min(0, 0.60f - side * (tx - startX))); }
             tx += a; ty += c;
             if (!standing) { offX += a; offY += c; float l = U.len(offX, offY), m = REACH * 1.06f; if (l > m) { tx -= offX * (1 - m / l); ty -= offY * (1 - m / l); offX *= m / l; offY *= m / l; } }
             return;
@@ -144,14 +148,14 @@ public final class Keeper {
 
     void step() {
         if (state == READY) { hx = x; hy = REST_Y; y = HIPS; return; }
-        t += Ball.DT;
+        t += Ball.DT; if (holding) held += Ball.DT;
         if (standing) {
             float k = U.smooth(push * 0.4f, arrive, t), back = holding ? 0 : U.smooth(arrive + 0.22f, arrive + 0.75f, t);
             x = startX + steps * k;
             float hop = Math.max(0, ty - 2.0f), q = (t - push) / Math.max(0.1f, arrive - push);
             y = HIPS + (ty > 1.4f ? 0.12f * k * (1 - back) : 0) - 0.30f * U.smooth(0.9f, 0.2f, ty) * k * (1 - back) + (q > 0 && q < 2 ? hop * q * (2 - q) : 0);
             hx = U.lerp(U.lerp(startX, tx, k), x, back); hy = U.lerp(U.lerp(REST_Y, ty, k), REST_Y, back);
-            if (holding) { float h = U.smooth(arrive, arrive + 0.4f, t); hx = U.lerp(hx, x, h * 0.8f); hy = U.lerp(hy, 1.12f, h); y = U.lerp(y, HIPS + 0.08f, h); }
+            if (holding) { float h = U.smooth(0, 0.7f, held); hx = U.lerp(hx, x, h * 0.8f); hy = U.lerp(hy, 1.12f, h); y = U.lerp(y, HIPS + 0.08f, h); }
             return;
         }
         if (t < push) {
@@ -170,7 +174,7 @@ public final class Keeper {
         // Arms: from in front of the chest to full stretch, then down with the body.
         float k = U.clamp((t - push * 0.55f) / Math.max(0.08f, arrive - push * 0.55f), 0, 1); k = k * (2 - k) * (0.4f + 0.6f * k);
         float side = Math.signum(vx), ox = U.lerp(side * 0.12f, offX, k), oy = U.lerp(REST_Y - HIPS, offY, k);
-        if (t > arrive) { float d = U.smooth(arrive, land + 0.05f, t); ox = U.lerp(ox, side * 1.12f, d); oy = U.lerp(oy, -0.04f, d); if (holding) { float c = U.smooth(land - 0.05f, land + 0.35f, t); ox = U.lerp(ox, side * 0.55f, c); oy = U.lerp(oy, 0.02f, c); } }
+        if (t > arrive) { float d = U.smooth(arrive, land + 0.05f, t); ox = U.lerp(ox, side * 1.12f, d); oy = U.lerp(oy, -0.04f, d); if (holding) { float c = Math.min(U.smooth(land - 0.05f, land + 0.35f, t), U.smooth(0, 0.4f, held)); ox = U.lerp(ox, side * 0.55f, c); oy = U.lerp(oy, 0.02f, c); } }
         hx = x + ox; hy = Math.max(0.13f, y + oy);
     }
 

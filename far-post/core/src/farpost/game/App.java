@@ -221,6 +221,7 @@ public final class App {
     /** Where a point in the goal is on the screen, 0 to 1. */
     public float[] goalAt(float x, float y) { float[] o = {0.5f, 0.4f}; world.project(x, y, 0, o); return o; }
     /** Once a shot is on its way: the flick, in screen widths, that would meet it. */
+    public int ended() { return play == null || play.k == null || play.k.phase != farpost.sim.Kick.OVER ? -1 : play.k.result; }
     public float[] shot() {
         if (play == null || play.k.phase != Kick.FLIGHT || play.mine) return null;
         float g = 9.6f * (0.7f + 0.15f * save.touch) * ui.w / 720;

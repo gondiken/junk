@@ -40,6 +40,36 @@ public final class Look3D {
                 k.keeper.dive(go[0], go[1], -1);
                 for (float q = 0; q < at[p]; q += 1 / 60f) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
                 world.cam.want(0, 1.5f, 6.5f, 0, 1.2f, 0, 0.62f);
+            } else if (what.equals("keep")) {
+                // A person's save seen from behind the goal, a frame every 0.1 s. Extra: 10 * finger pattern + target.
+                int code = Integer.parseInt(a[7]), pat = code / 10;
+                float[][] t = {{3.0f, 1.9f}, {-2.8f, 0.3f}, {1.6f, 1.1f}, {0.2f, 1.2f}, {-1.0f, 2.2f}, {0.5f, 0.2f}};
+                float[] go = t[code % 10];
+                k.setup(-1, 21, 0); k.wall(0, 0, 9); k.keeper.computer = false; k.keeper.agility = 1.32f; s = new Strike(); s.aimX = go[0] - (pat == 3 ? 1.5f : 0); s.aimY = go[1]; s.speed = 25; s.dip = Strike.dipFor(25);
+                k.strike(s);
+                world.pose(k, true, true, 1 / 60f, true);
+                int n = 0; float when = 0.30f + p * 0.1f;
+                while (k.phase < Kick.FLIGHT || k.since < when && n < 900) {
+                    if (k.phase == Kick.FLIGHT && k.since > 0.30f) {
+                        float u = U.clamp((k.since - 0.30f) / (pat == 0 ? 0.03f : pat == 1 ? 0.25f : 0.5f), 0, 1);
+                        if (pat == 2) k.steer(U.lerp(-go[0], go[0], u), U.lerp(1.05f, go[1], u)); else k.steer(go[0] * u, U.lerp(1.05f, go[1], u));
+                    }
+                    k.advance(1 / 60f); world.pose(k, true, true, 1 / 60f, false); n++;
+                }
+                world.cam.want(k.keeper.x, 2.3f, -4.2f, k.keeper.x, 0.9f, 0.4f, 0.34f); world.showNet = false;
+            } else if (what.equals("glad")) {
+                // What everyone does after the kick, a frame every 0.35 s. Extra: 10 * way it ends (0 goal, 1 wide, 2 saved) + variation, + 100 to look at the wall and 200 at the keeper.
+                int code = Integer.parseInt(a[7]), who = code / 100, end = code / 10 % 10, how = code % 10;
+                k.setup(-2 + how, 22, 0); k.wall(4, 0.4f, 9.15f); k.wallJumps = true; k.wallJump = 0.35f; k.keeper.computer = false; if (end != 2) k.hasKeeper = who == 2;
+                s = new Strike(); s.aimX = end == 1 ? 4.6f : end == 2 ? 1.4f : -2.6f; s.aimY = 1.5f + how * 0.11f; s.speed = 26 + how * 0.3f; s.dip = Strike.dipFor(26);
+                k.strike(s); world.pose(k, false, true, 1 / 60f, true);
+                float when = p * 0.35f; int n = 0;
+                while ((k.phase == Kick.OVER ? k.t : -1) < when && n++ < 2000) {
+                    if (k.phase == Kick.FLIGHT && k.since > 0.4f && k.since < 0.43f) k.steer(end == 2 ? 1.4f : -1.9f, s.aimY);
+                    k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false);
+                }
+                float[] at = new float[45]; (who == 0 ? world.kicker : who == 1 ? world.wall[1] : world.keeper).joints(at);
+                if (who == 1) world.cam.want(at[0] + 1.5f, 1.9f, at[2] + 6.5f, at[0] + 0.4f, 0.85f, at[2], 0.23f); else world.cam.want(at[0] + 1.5f, 1.7f, at[2] + 6.0f, at[0], 0.85f, at[2], 0.20f);
             } else if (what.equals("icon")) {
                 // The moment the whole game is about, for the launcher and the title: a ball in the far top corner with the sun going down behind.
                 k.setup(-3, 21, 0); k.wall(0, 0, 9);

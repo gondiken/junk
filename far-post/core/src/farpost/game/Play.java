@@ -293,7 +293,7 @@ public final class Play {
 
     private boolean teaching() { return !mine && !a.save.knowsSave && stage == LIVE && k.phase == Kick.FLIGHT && k.since > 0.16f; }
 
-    private float hold() { return mode == PIECE && !Pieces.ALL[piece].done(k) ? 1.35f : mode == TARGETS ? 1.6f : 2.3f; }
+    private float hold() { return mode == PIECE && !Pieces.ALL[piece].done(k) ? 1.35f : mode == TARGETS ? 1.6f : mine && k.result == Kick.GOAL ? 4.2f : 2.6f; }
 
     private void struck() {
         Strike s = k.strike;
@@ -311,6 +311,11 @@ public final class Play {
     private void camera(float dt, float asp) {
         World w = a.world;
         frameUp();
+        if (mine && stage == AFTER && k.result == Kick.GOAL && stageT > 0.75f && mode != TARGETS) {
+            // The ball is in: now the one who put it there.
+            World.Actor p = w.kicker; float dx = w.cam.x - p.x, dz = w.cam.z - p.z, d = Math.max(0.5f, U.len(dx, dz)), far = U.clamp(d, 3.9f, 4.7f), go = U.smooth(0.75f, 1.6f, stageT);
+            w.cam.want(p.x + dx / d * far, 1.75f, p.z + dz / d * far, p.x, 1.15f, p.z, 0.36f); w.cam.glide(U.lerp(2, 6.5f, go), dt); return;
+        }
         if (mine && k.phase >= Kick.FLIGHT) {
             // Lean in after the ball.
             // Passing beside and above the kicker, never through them.

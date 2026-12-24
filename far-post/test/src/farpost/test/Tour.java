@@ -67,6 +67,19 @@ public final class Tour {
             float[] q = app.shot();
             for (int i = 1; i <= 5; i++) { app.move(1, (0.5f + q[0] * i / 5) * w, 0.8f * h + q[1] * w * i / 5, now); run(1 / 60f); }
             for (int i = 2; i < 14; i++) { shot("g" + (char) ('a' + i)); run(i < 10 ? 0.10f : 0.3f); }
+        } else if (part.equals("filmglad")) {
+            // What there is to see for five seconds after three goals.
+            int goals = 0;
+            for (int g = 0; g < 24 && goals < 3; g++) {
+                app.test("duel", 29 - g); run(0.6f);
+                app.down(1, 0.5f * w, 0.75f * h, now); float to = -0.23f + 0.02f * (g % 5), bend = 0.32f;
+                for (int i = 1; i <= 12; i++) { float q = i / 12f; now += 0.015f; app.move(1, (0.5f + to * q + bend * q * (1 - q)) * w, (0.75f - 0.33f * q) * h, now); app.frame(1 / 60f); }
+                app.up(1, (0.5f + to) * w, 0.42f * h, now);
+                for (int i = 0; i < 300 && app.ended() < 0; i++) run(1 / 60f);
+                System.out.println("try " + g + " ends " + app.ended()); if (app.ended() != farpost.sim.Kick.GOAL) continue;
+                for (int i = 0; i < 11; i++) { shot("j" + goals + (char) ('a' + i)); run(0.35f); }
+                goals++;
+            }
         } else if (part.equals("filmmiss")) {
             // High over the bar into the netting, and one against the post, seen from the side in the replay.
             app.test("free", 0); run(0.8f);

@@ -26,12 +26,11 @@ public final class World {
 
     /** Someone to draw: a pose already turned into bones. */
     public static final class Actor {
-        final Pose pose = new Pose();
-        final float[] goal = new float[Pose.N], tmp = new float[Pose.N];
+        final Body body = new Body();
         public Look look = new Look();
         final float[] slots = new float[Figure.SLOTS * 4];
         public boolean on;
-        float x, z, r = 0.45f;
+        public float x, z; float r = 0.45f;
         private Look last;
         private int lastHash;
 
@@ -41,12 +40,14 @@ public final class World {
             last = look; lastHash = h; look.slots(slots);
         }
 
-        /** Moves towards the wanted pose; rate 0 jumps there. */
-        void settle(float rate, float dt) {
-            float e = rate <= 0 ? 1 : U.ease(rate, dt);
-            for (int i = 0; i < Pose.N; i++) pose.v[i] += (goal[i] - pose.v[i]) * e;
+        /** From the pose wanted to bones, standing at the body's own root. */
+        void finish(boolean snap, float dt) {
+            body.finish(snap, dt);
+            float[] v = body.pose.v; float c = U.cos(body.h), s = U.sin(body.h);
+            x = body.x + v[Pose.PX] * c + v[Pose.PZ] * s; z = body.z - v[Pose.PX] * s + v[Pose.PZ] * c;
         }
-        void stand(float x, float y, float z, float heading) { pose.bones(x, y, z, heading); this.x = x + pose.v[0] * U.cos(heading) + pose.v[2] * U.sin(heading); this.z = z - pose.v[0] * U.sin(heading) + pose.v[2] * U.cos(heading); }
+        /** Fifteen joints, three numbers each: see Pose.joints. For tests. */
+        public void joints(float[] o) { body.pose.joints(o); }
     }
 
     private static final float FINE = 3.6f;
@@ -104,7 +105,7 @@ public final class World {
         shWorld = new Prog(gl, Shaders.WORLD_V, Shaders.SHADOW_CUT_F);
         shBody = new Prog(gl, Shaders.BODY_V, Shaders.SHADOW_F);
         shBall = new Prog(gl, Shaders.BALL_V, Shaders.SHADOW_F);
-        figure.build(gl, files);
+        figure.build(gl, files); Clip.load(files);
         fx = new Fx(gl);
         noise = noiseTexture();
         shadow = gl.shadowMap(SHADOW);
@@ -290,76 +291,177 @@ public final class World {
 
     // ------------------------------------------------------------------ posing
 
-    /** Everyone in a kick. right: the kicker's stronger foot. shown: seconds since the kick was decided, for reactions. */
+    /** Everyone in a kick. right: the kicker's stronger foot. */
     public void pose(Kick k, boolean computerKicks, boolean right, float dt, boolean snap) {
+        if (snap) { kicker.body.reset(); keeper.body.reset(); for (Actor a : wall) a.body.reset(); }
+        poseKicker(k, right, dt, snap);
+        keeper.on = k.hasKeeper;
+        if (k.hasKeeper) poseKeeper(k, dt, snap);
+        for (int i = 0; i < WALL; i++) { wall[i].on = i < k.wallX.length; if (wall[i].on) poseWall(k, i, dt, snap); }
+    }
+
+    /** No two kicks end alike, but the same kick always ends the same way. */
+    private static int fate(Kick k, int who) { return Math.abs(Float.floatToIntBits(k.bx * 31.7f + k.ball.x * 0f + (k.strike == null ? 0 : k.strike.aimX * 7.3f + k.strike.aimY * 3.1f + k.strike.speed)) / 8191 + who * 7919) % 9973; }
+
+    private void poseKicker(Kick k, boolean right, float dt, boolean snap) {
+        Body d = kicker.body; float[] g = d.want; Ball b = k.ball;
         // The kicker's frame: origin at the ball, facing where the ball is meant to go.
         float dir = U.atan2(-k.bx, k.bz) * 0.8f;
         if (k.strike != null) dir = U.lerp(dir, k.strike.yaw, 0.6f);
         facing = snap ? dir : facing + (dir - facing) * U.ease(9, dt);
-        float[] g = kicker.goal;
-        float rate = 0;
-        Ball b = k.ball;
         boolean over = k.phase == Kick.OVER;
-        if (k.phase <= Kick.RUN) { Moves.runUp(g, k.runUp() - k.gone, k.runUp(), k.pace, clock); rate = k.phase == Kick.WAIT ? 12 : 0; }
+        if (d.free < 0) {
+            d.x = k.bx; d.z = k.bz; d.h = U.PI - facing; d.loose = 0.55f; d.slack = 0.5f; d.down[0] = d.down[1] = false;
+            if (k.phase <= Kick.RUN) {
+                Moves.runUp(g, k.runUp() - k.gone, k.runUp(), k.pace, clock);
+                // Until the run begins this is a person waiting: shifting weight, looking at the goal.
+                float calm = k.phase == Kick.WAIT ? 1 : U.smooth(1.4f, 0.2f, k.pace);
+                if (calm > 0) {
+                    Acts.idle(still, clock, 5); float px = g[Pose.PX], pz = g[Pose.PZ], yaw = g[Pose.YAW];
+                    float[] keep = {g[Pose.LF], g[Pose.LF + 1], g[Pose.LF + 2], g[Pose.RF], g[Pose.RF + 1], g[Pose.RF + 2], g[Pose.LTOE], g[Pose.RTOE], g[Pose.LFP], g[Pose.RFP]};
+                    still[Pose.PX] += px; still[Pose.PZ] += pz; still[Pose.YAW] += yaw; still[Pose.CPITCH] += 0.05f; Acts.own(g, 1); Pose.blend(g, g, still, calm);
+                    for (int i = 0; i < 6; i++) g[Pose.LF + i] = keep[i]; g[Pose.LTOE] = keep[6]; g[Pose.RTOE] = keep[7]; g[Pose.LFP] = keep[8]; g[Pose.RFP] = keep[9];
+                }
+            } else Moves.swing(g, k.since);
+            if (!right) Pose.mirror(g);
+            if (k.phase >= Kick.FLIGHT) Moves.watch(g, k.bx, k.bz, d.h, b.x, b.y, b.z, U.smooth(0.12f, 0.5f, k.since));
+            if (k.phase >= Kick.FLIGHT && k.since > 0.74f) { d.finish(snap, dt); d.roam(fate(k, 0)); }
+            else { kicker.finish(snap, dt); return; }
+        }
+        // After the kick: a few steps on to see where it goes, then whatever it deserves.
+        d.loose = 1;
+        float away = U.PI - facing, sx = U.sin(away), sz = U.cos(away), t = over ? k.t : -1, side = d.seed % 2 == 0 ? 1 : -1;
+        if (t < 0.18f) d.roam(k.bx + sx * 2.2f + sz * 0.8f, k.bz + sz * 2.2f, 1.1f, clock, dt);
+        else if (k.result == Kick.GOAL) joy(d, k.bx, k.bz, away, side, t - 0.18f, dt, d.seed % 4);
         else {
-            float t = k.since;
-            Moves.swing(g, t);
-            if (t > 0.9f && over && k.t > 0.25f) { Moves.react(g, k.result == Kick.GOAL ? Moves.JOY : k.result == Kick.FRAME || k.result == Kick.SAVED ? Moves.HANDS_HEAD : Moves.HIPS, k.t - 0.25f, clock, Moves.END_X, Moves.END_Z); rate = 7; }
-            else if (t > 0.9f) { Moves.react(g, Moves.EASE, t, clock, Moves.END_X, Moves.END_Z); rate = 8; }
+            t -= 0.18f;
+            boolean near = k.result == Kick.SAVED || k.result == Kick.FRAME;
+            int how = (near ? 0 : 1) + d.seed / 5 % 3;
+            d.act(t < 0.12f ? Acts.NONE : how == 0 ? (t < 2.4f ? Acts.HEAD : Acts.HIPS) : how == 1 ? (t < 1.0f ? Acts.THROW : Acts.HIPS) : how == 2 ? (t < 2.6f ? Acts.BENT : Acts.HANG) : t < 1.9f ? Acts.FACE : Acts.HANG);
+            // Turning away and walking it off.
+            float go = how == 2 ? 2.7f : 1.5f;
+            if (t < go) d.roam(b.x, b.z, 0, clock, dt); else d.roam(k.bx + sz * side * 5 - sx * 4, k.bz - sx * side * 5 - sz * 4, 0.85f, clock, dt);
         }
-        if (!right) Pose.mirror(g);
-        if (k.phase >= Kick.FLIGHT) Moves.watch(g, k.bx, k.bz, U.PI - facing, b.x, b.y, b.z, U.smooth(0.12f, 0.5f, k.since));
-        kicker.settle(snap ? 0 : rate, dt);
-        kicker.stand(k.bx, 0, k.bz, U.PI - facing);
+        if (!(over && k.t > 1.4f)) Moves.watch(d.want, d.x, d.z, d.h, b.x, b.y, b.z, 0.9f);
+        kicker.finish(snap, dt);
+    }
 
-        keeper.on = k.hasKeeper;
-        if (k.hasKeeper) {
-            Keeper q = k.keeper;
-            g = keeper.goal;
-            rate = 24;
-            float idle = over ? k.t : 0;
-            if (q.state == Keeper.READY) {
-                Moves.keeperReady(g, clock, q.drift, q.x, k.phase >= Kick.FLIGHT ? k.since : -1);
-                if (idle > 0.35f) { Moves.react(g, k.result == Kick.GOAL ? Moves.HIPS : Moves.CLAP, idle, clock, 0, 0); rate = 8; }
-            } else {
-                Moves.keeperDive(g, q, keeper.tmp, clock, !q.standing && over ? q.t - q.land - 0.55f : -1);
-                rate = q.t < 0.08f ? 45 : q.standing ? 40 : 0;
-                if (rate == 0 && q.t < 0.2f) rate = U.lerp(45, 160, (q.t - 0.08f) / 0.12f);
-                if (q.standing && !q.holding && idle > 0.9f) { Moves.react(g, k.result == Kick.GOAL ? Moves.HIPS : Moves.CLAP, idle - 0.9f, clock, 0, 0); rate = 8; }
-            }
-            if (k.phase >= Kick.FLIGHT) Moves.watch(g, q.x, Keeper.Z, 0, b.x, b.y, q.holding ? 5 : b.z, q.holding ? 0.4f : U.smooth(0, 0.2f, k.since) * (q.state == Keeper.READY || q.standing ? 1 : 0.5f));
-            keeper.settle(snap ? 0 : rate, dt);
-            keeper.stand(q.x, 0, Keeper.Z - 0.12f, 0);
-        }
-        float air = U.sqrt(8 * k.wallJump / Ball.G);
-        for (int i = 0; i < WALL; i++) {
-            Actor a = wall[i];
-            a.on = i < k.wallX.length;
-            if (!a.on) continue;
-            float up = k.up(i), go = Kick.leaves(i), j = k.since - go, load = !k.wallJumps || k.phase < Kick.FLIGHT ? 0 : j < 0 ? U.smooth(-go, -0.03f, j) : j > air ? U.smooth(0, 0.07f, j - air) * U.smooth(0.38f, 0.10f, j - air) : 0;
-            Moves.wall(a.goal, up, load, clock, i);
-            boolean settled = over && k.t > 0.45f + 0.06f * i && j > air + 0.3f;
-            if (settled) Moves.react(a.goal, k.result == Kick.GOAL ? (i % 3 == 0 ? Moves.HIPS : i % 3 == 1 ? Moves.HANDS_HEAD : Moves.EASE) : (i % 3 == 0 ? Moves.CLAP : i % 3 == 1 ? Moves.FIST : Moves.EASE), k.t - 0.45f, clock + i, 0, 0);
-            float face = U.atan2(k.bx - k.wallX[i], k.bz - k.wallZ[i]);
-            // Once it is past, they turn to see where it went.
-            boolean past = k.phase >= Kick.FLIGHT && j > air * 0.4f && b.z < k.wallZ[i];
-            turn[i] = snap ? 0 : turn[i] + ((past && j > air + 0.2f ? 1 : 0) - turn[i]) * U.ease(4, dt);
-            float to = U.atan2(b.x - k.wallX[i], b.z - k.wallZ[i]) - face; while (to > U.PI) to -= U.TAU; while (to < -U.PI) to += U.TAU;
-            face += U.clamp(to, -2.6f, 2.6f) * turn[i] * 0.8f;
-            if (k.phase >= Kick.FLIGHT) Moves.watch(a.goal, k.wallX[i], k.wallZ[i], face, b.x, b.y, b.z, past ? 1 : 0.5f);
-            a.settle(snap ? 0 : up > 0 || load > 0 ? 60 : 9, dt);
-            a.stand(k.wallX[i], 0, k.wallZ[i], face);
+    /** Four ways to be glad. away: the way the kick went; side: which way to run. */
+    private void joy(Body d, float ox, float oz, float away, float side, float t, float dt, int how) {
+        float sx = U.sin(away), sz = U.cos(away), rx = sz * side, rz = -sx * side;
+        switch (how) {
+            case 0:
+                // Off towards the corner, arms out, a leap and a fist.
+                if (t < 2.1f) { d.act(t < 0.25f ? Acts.ROAR : Acts.WIDE); d.roam(ox + rx * 9 + sx * 5, oz + rz * 9 + sz * 5, 4.6f, clock, dt); }
+                else { if (t - dt < 2.1f && d.playing < 0) { d.play(Clip.JUMP, 0.45f, 1.15f); } d.act(d.playing >= 0 || t > 6.5f ? Acts.UP : Acts.PUMP); d.roam(ox - sx * 6, oz - sz * 6, 0, clock, dt); }
+                break;
+            case 1:
+                // Round towards the people behind, and down on the knees.
+                if (t < 1.75f) { d.act(t < 0.3f ? Acts.PUMP : Acts.WIDE); d.roam(ox + rx * 7 - sx * 5, oz + rz * 7 - sz * 5, 4.4f, clock, dt); }
+                else if (t < 5.2f) { d.slide(); d.act(t < 3.1f ? Acts.WIDE : t < 4.2f ? Acts.ROAR : Acts.UP); d.roam(0, 0, 0, clock, dt); }
+                else { d.rise(); d.act(Acts.CLAP); d.roam(ox - sx * 8, oz - sz * 8, 1.2f, clock, dt); }
+                break;
+            case 2:
+                // Turns round on the spot and lets it out.
+                if (t < 0.9f) { d.act(Acts.PUMP); d.roam(ox - sx * 9 + rx * 2, oz - sz * 9 + rz * 2, t < 0.25f ? 0 : 1.2f, clock, dt); }
+                else { d.act(t < 2.0f ? Acts.PUMP : t < 3.8f ? Acts.ROAR : Acts.UP); d.roam(ox - sx * 9 + rx * 2, oz - sz * 9 + rz * 2, t < 1.6f || t > 3.4f ? 1.3f : 0, clock, dt); }
+                break;
+            default:
+                // A trot, both hands to the sky, then to everyone.
+                d.act(t < 0.7f ? Acts.PUMP : t < 3.4f ? Acts.POINT : t < 4.6f ? Acts.WIDE : Acts.CLAP); d.roam(ox + rx * 6 + sx * (3 - t * 2), oz + rz * 6 + sz * (3 - t * 2), t < 0.4f ? 0 : 2.0f, clock, dt);
         }
     }
-    private float facing;
-    private final float[] turn = new float[WALL];
 
-    /** One person at ease for the menus; mood 1 raises the arms. */
+    private void poseKeeper(Kick k, float dt, boolean snap) {
+        Keeper q = k.keeper; Body d = keeper.body; float[] g = d.want; Ball b = k.ball;
+        boolean over = k.phase == Kick.OVER;
+        float idle = over ? k.t : 0;
+        boolean dived = q.state == Keeper.DIVE && !q.standing;
+        if (d.free < 0) {
+            d.x = q.x; d.z = Keeper.Z - 0.12f; d.h = 0; d.slack = 0.10f; d.stepTime = 0.17f; d.down[0] = d.down[1] = true; d.loose = 0.8f;
+            if (q.state == Keeper.READY) {
+                boolean soon = k.phase >= Kick.RUN;
+                crouch += ((soon ? 1 : 0.35f + 0.35f * U.smooth(-0.3f, 0.4f, Acts.drift(clock, 3, 31, 0.5f))) - crouch) * (snap ? 1 : U.ease(soon ? 7 : 1.6f, dt));
+                Moves.keeperReady(g, clock, crouch, q.drift, k.phase >= Kick.FLIGHT ? k.since : -1, 3);
+                if (k.phase >= Kick.FLIGHT && k.since < 0.22f) d.down[0] = d.down[1] = false;
+            } else {
+                // A new idea of where to go is run into, not jumped to.
+                if (was != q.startX * 31 + q.push || wasOn != q.standing) { was = q.startX * 31 + q.push; wasOn = q.standing; d.join(); }
+                if (q.standing) { Moves.keeperStop(g, q, clock, 3); d.stepTime = 0.13f; d.loose = 0.5f; if (q.y > Keeper.HIPS + 0.18f) d.down[0] = d.down[1] = false; }
+                else { Moves.keeperDive(g, q, clock, 3); d.loose = 0; d.down[0] = d.down[1] = false; }
+            }
+            if (k.phase >= Kick.FLIGHT) Moves.watch(g, q.x, Keeper.Z, 0, b.x, b.y, q.holding ? 5 : b.z, q.holding ? 0.4f : U.smooth(0, 0.2f, k.since) * (dived ? 0.5f : 1));
+            boolean done = !dived && !q.holding && k.phase >= Kick.FLIGHT && b.z < -0.6f || over && (dived ? q.t > q.land + (q.holding ? 0.75f : k.result == Kick.GOAL ? 0.60f : 0.30f) : idle > (q.state == Keeper.DIVE ? 0.45f : 0.30f));
+            keeper.finish(snap, dt);
+            if (!done) return;
+            d.roam(fate(k, 1)); d.carrying = q.holding; roamed = 0;
+            if (dived) {
+                // Rolls on to the front, hands under the shoulders, and up: a recording, laid the way the body lies.
+                float way = Math.signum(q.tx - q.startX + 1e-5f); float[] j = new float[45]; keeper.joints(j);
+                d.h = way * U.PI / 2; d.x = j[0] - way * 0.24f; d.z = j[2]; d.play(Clip.RISE, q.holding ? 1.15f : 0.55f, k.result == Kick.GOAL ? 1.15f : 1.6f);
+            }
+            return;
+        }
+        roamed += dt; d.loose = 1; float t = roamed - (dived ? (k.result == Kick.GOAL ? 2.0f : 1.4f) : 0), side = Math.signum(b.x - q.x + 0.01f);
+        if (d.playing >= 0) { d.act(Acts.NONE); d.roam(0, 9, 0, clock, dt); }
+        else if (d.carrying) { d.act(Acts.NONE); d.roam(d.x * 0.6f, 5, t < 0.6f ? 0 : 1.2f, clock, dt); }
+        else if (!over) { roamed = 0; d.act(Acts.NONE); d.roam(b.x, b.z, 0, clock, dt); }
+        else if (k.result == Kick.GOAL) {
+            int how = d.seed % 3;
+            d.act(t < 0.15f ? Acts.NONE : how == 0 ? (t < 1.1f ? Acts.THROW : Acts.HIPS) : how == 1 ? (t < 2.0f ? Acts.HEAD : Acts.HANG) : Acts.HIPS);
+            // Looks at it lying there, then goes to fetch it.
+            if (t < 1.6f) d.roam(b.x, b.z, 0, clock, dt); else d.roam(U.clamp(b.x, -3, 3), Math.max(-1.2f, b.z + 0.5f), 1.0f, clock, dt);
+        } else if (k.result == Kick.SAVED) { d.act(t < 0.1f ? Acts.NONE : t < 2.3f ? (d.seed % 2 == 0 ? Acts.PUMP : Acts.ROAR) : Acts.CLAP); d.roam(side, 9, t < 2 ? 0 : 0.9f, clock, dt); }
+        else { d.act(t < 0.3f ? Acts.NONE : t < 1.9f && k.result != Kick.BLOCKED ? Acts.SHRUG : Acts.CLAP); d.roam(t < 0.9f ? b.x : 0, t < 0.9f ? b.z : 9, 0, clock, dt); }
+        if (d.playing < 0 && t < 1.5f) Moves.watch(d.want, d.x, d.z, d.h, b.x, b.y, b.z, 0.8f);
+        keeper.finish(snap, dt);
+    }
+    private float crouch, was, roamed; private boolean wasOn;
+    private final float[] still = new float[Pose.N], heldAt = new float[3];
+
+    private void poseWall(Kick k, int i, float dt, boolean snap) {
+        Body d = wall[i].body; Ball b = k.ball; boolean over = k.phase == Kick.OVER, flying = k.phase >= Kick.FLIGHT;
+        float air = U.sqrt(8 * k.wallJump / Ball.G), up = k.up(i), go = Kick.leaves(i), j = k.since - go, lands = k.wallJumps ? air : 0;
+        if (d.free < 0) {
+            float load = !k.wallJumps || !flying ? 0 : j < 0 ? U.smooth(-go, -0.03f, j) : j > air ? U.smooth(0, 0.07f, j - air) * U.smooth(0.42f, 0.10f, j - air) : U.smooth(0.09f, 0, j);
+            brace += ((k.phase >= Kick.RUN ? 1 : 0) - brace) * (snap ? 1 : U.ease(5, dt) / Math.max(1, k.wallX.length));
+            d.x = k.wallX[i]; d.z = k.wallZ[i]; d.h = U.atan2(k.bx - k.wallX[i], k.bz - k.wallZ[i]); d.slack = 0.10f; d.down[0] = d.down[1] = up <= 0; d.loose = up > 0 || load > 0 ? 0.5f : 1;
+            Acts.wall(d.want, up, load, brace, clock, i);
+            boolean past = flying && b.z < k.wallZ[i];
+            if (flying) Moves.watch(d.want, d.x, d.z, d.h, b.x, b.y, b.z, past ? 1 : 0.7f); else Moves.watch(d.want, d.x, d.z, d.h, kicker.x, 1.5f, kicker.z, 0.5f);
+            wall[i].finish(snap, dt);
+            if (flying && j > lands + 0.20f + 0.09f * (i * 5 % 4) && (past || over)) d.roam(fate(k, i + 2));
+            return;
+        }
+        d.loose = 1;
+        float t = over ? k.t - 0.25f - 0.17f * (i * 3 % 5) : -1, side = i * 2 < k.wallX.length ? -1 : 1;
+        // Round to see where it went; then each to their own.
+        if (t < 0) { d.act(Acts.NONE); d.roam(b.x, b.z, 0, clock, dt); }
+        else if (k.result == Kick.GOAL) {
+            int how = (d.seed + i * 2) % 5;
+            d.act(how == 0 ? (t < 2.2f ? Acts.HEAD : Acts.HANG) : how == 1 ? (t < 1.0f ? Acts.THROW : Acts.HIPS) : how == 2 ? Acts.HIPS : how == 3 ? Acts.HANG : t < 2.6f ? Acts.BENT : Acts.HANG);
+            float leave = how == 4 ? 2.8f : 1.1f + 0.35f * how;
+            if (t < leave) d.roam(b.x, b.z, 0, clock, dt); else d.roam(k.wallX[i] + side * (3 + i), k.wallZ[i] + (how % 2 == 0 ? 6 : -3), 0.9f, clock, dt);
+        } else if (k.result == Kick.SAVED || k.result == Kick.BLOCKED) {
+            int how = (d.seed + i) % 3;
+            d.act(how == 0 ? Acts.CLAP : how == 1 ? (t < 2.4f ? Acts.PUMP : Acts.NONE) : Acts.NONE);
+            if (k.result == Kick.SAVED && how != 1) d.roam(keeper.x + side * 1.4f, 2.6f + 0.6f * i, t < 0.3f ? 0 : how == 2 ? 2.6f : 1.5f, clock, dt); else d.roam(b.x, b.z, 0, clock, dt);
+        } else {
+            d.act((d.seed + i) % 3 == 0 ? Acts.CLAP : (d.seed + i) % 3 == 1 ? Acts.HIPS : Acts.NONE);
+            if (t < 1.0f) d.roam(b.x, b.z, 0, clock, dt); else d.roam(k.wallX[i] + side * (2 + i), k.wallZ[i] + 3 * side, i % 2 == 0 ? 1.1f : 0, clock, dt);
+        }
+        if (!(over && k.t > 1.8f)) Moves.watch(d.want, d.x, d.z, d.h, b.x, b.y, b.z, 0.9f);
+        wall[i].finish(snap, dt);
+    }
+    private float facing, brace; private boolean carried;
+
+    /** One person at ease for the menus; mood 1 is glad, 2 keeps goal. */
     public void portrait(Actor a, float x, float z, float heading, float dt, int mood) {
-        a.on = true;
-        if (mood == 1) Moves.react(a.goal, Moves.FIST, clock % 3.2f, clock, 0, 0); else if (a.look.keeper && mood == 2) Moves.keeperReady(a.goal, clock, 0, 0, -1); else Moves.relax(a.goal, clock);
-        a.settle(8, dt);
-        a.stand(x, 0, z, heading);
+        boolean first = !a.on || a.body.free >= 0; a.on = true;
+        Body d = a.body; d.free = -1; d.x = x; d.z = z; d.h = heading; d.loose = 1; d.slack = 0.10f; d.stepTime = 0.30f; d.down[0] = d.down[1] = true;
+        if (a.look.keeper && mood == 2) Moves.keeperReady(d.want, clock, 0.85f, 0, -1, 3); else Acts.idle(d.want, clock, 4);
+        if (mood == 1) { float t = clock % 9.0f; int act = t < 3.2f ? Acts.PUMP : t < 5.6f ? Acts.UP : t < 6.0f ? Acts.NONE : Acts.CLAP; Acts.play(d.want, act, t < 3.2f ? t : t < 5.6f ? t - 3.2f : t - 6, clock, 4, act == Acts.UP ? U.smooth(5.6f, 5.2f, t) : act == Acts.CLAP ? U.smooth(9, 8.6f, t) : 1); }
+        a.finish(first, dt);
     }
     public void hideAll() { kicker.on = keeper.on = false; for (Actor a : wall) a.on = false; }
 
@@ -484,7 +586,7 @@ public final class World {
         for (int i = -2; i < WALL; i++) {
             Actor a = i == -2 ? kicker : i == -1 ? keeper : wall[i];
             if (!a.on) continue;
-            gl.v4(p.u("uBone[0]"), Figure.BONES * 3, a.pose.out);
+            gl.v4(p.u("uBone[0]"), Figure.BONES * 3, a.body.pose.out);
             Look l = a.look;
             if (colour) {
                 a.colours();
@@ -532,7 +634,7 @@ public final class World {
         cam.matrices(view, proj, w / (float) h);
         M4.mul(vp, proj, view);
         Ball b = k.ball;
-        boolean ball = showBall;
+        boolean ball = showBall; carried = k.hasKeeper && k.keeper.holding;
         spin(b.wx, b.wy, b.wz, dt);
 
         // Light's view of the middle of things.
@@ -653,7 +755,8 @@ public final class World {
     private void turf(Prog p) { col(p.u("uA"), place.grassA, 1); col(p.u("uB"), place.grassB, 1); gl.u1f(p.u("uSnow"), place.snow); }
 
     private void ballAt(Prog p, Ball b) { gl.v4(p.u("uRot[0]"), 3, rot); // Seen from the goal, a distant ball is drawn a little larger so it can be followed.
-        gl.u4f(p.u("uAt"), b.x, b.y, b.z, Goal.BALL * (cam.cut > -100 ? 1 + 0.40f * U.smooth(4, 20, b.z) : 1)); }
+        boolean up = carried && keeper.body.free >= 0; if (up) keeper.body.held(heldAt);
+        gl.u4f(p.u("uAt"), up ? heldAt[0] : b.x, up ? heldAt[1] : b.y, up ? heldAt[2] : b.z, Goal.BALL * (cam.cut > -100 ? 1 + 0.40f * U.smooth(4, 20, b.z) : 1)); }
 
     /** Soft darkening where feet and ball meet the grass, on top of the cast shadows. */
     private void contact(Ball b, boolean ball) {
