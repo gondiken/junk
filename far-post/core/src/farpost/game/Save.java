@@ -30,7 +30,10 @@ public final class Save {
     /** A cup in progress, or empty. */
     public String cup = "";
 
-    public Save(Platform os) { this.os = os; read(os.load("save")); }
+    /** Nothing saved yet: a new player. */
+    public final boolean fresh;
+
+    public Save(Platform os) { this.os = os; fresh = os.load("save") == null; read(os.load("save")); }
 
     private static String bits(boolean[] b) { StringBuilder s = new StringBuilder(); for (boolean v : b) s.append(v ? '1' : '0'); return s.toString(); }
     private static void bits(String s, boolean[] b) { for (int i = 0; s != null && i < b.length && i < s.length(); i++) b[i] = s.charAt(i) == '1'; }

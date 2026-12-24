@@ -142,13 +142,17 @@ def title():
 
 
 C = 112
-sheet = Image.new("RGBA", (1008, 400 + 8 * C)); logo = title(); sheet.paste(logo, (0, 0))
+SCENES = [(.47, .60, .33), (.50, .37, .20), (.50, .38, .20), (.46, .74, .23)]                                 # middle and half width of the part to show
+sheet = Image.new("RGBA", (1008, 400 + 8 * C + 224)); logo = title(); sheet.paste(logo, (0, 0))
 count = len(glob.glob(PICS + "/pic*k.png")); gear = count - 32
 for n in range(count):
     p = picture(n)
     if n < gear:                                            # clothes and balls fill their square; heads keep their framing
         b = p.getbbox(); p = p.crop(b); e = int(max(p.size) * 1.08); q = Image.new("RGBA", (e, e)); q.paste(p, ((e - p.width) // 2, (e - p.height) // 2)); p = q
     sheet.paste(p.resize((C, C), Image.LANCZOS), (n % 9 * C, 400 + n // 9 * C))
+for i in range(4):                                          # what each mode looks like, from test Tour, part "scenes"
+    p = Image.open(PICS + f"/scene{i}.png").convert("RGBA"); w, h = p.size; x, y, r = SCENES[i]
+    sheet.paste(p.crop((int((x - r) * w), int((y - r) * h), int((x + r) * w), int((y + r) * h))).resize((224, 224), Image.LANCZOS), (i * 252, 400 + 8 * C))
 open(os.path.join(ASSETS, "pictures.dat"), "wb").write(zlib.compress(np.asarray(sheet).tobytes(), 9))
 print(count, "pictures,", sheet.size, os.path.getsize(os.path.join(ASSETS, "pictures.dat")) // 1024, "KB")
 

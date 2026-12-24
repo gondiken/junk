@@ -15,6 +15,8 @@ final class Menus {
     private float t;
 
     Menus(App a) { this.a = a; }
+    /** Before anything is drawn, by the menus or over a pitch. */
+    void use(Ui u) { this.u = u; }
 
     /** How far the scene is lifted to clear the panel at the bottom. */
     float lift() {
@@ -44,8 +46,7 @@ final class Menus {
         else { a.save.write(); go(HOME); }
     }
 
-    void draw(float dt) {
-        u = a.ui; t += dt;
+    void draw(float dt) { t += dt;
         switch (screen) {
             case HOME: home(); break;
             case TOUR: tour(); break;
@@ -110,9 +111,12 @@ final class Menus {
         float y = b - 546;
         if (n >= 0) {
             Rival r = Rival.ALL[n];
-            if (u.card(x + 14, y, w - 28, 128, Ui.SEAL)) { a.tap(); foe = n; from = HOME; go(FOE); return; }
-            u.icon("play", x + 72, y + 64, 58, Ui.WHITE, 1);
-            u.fit(n == 0 ? "Play " + r.name : "Next up: " + r.name, x + 122, y + 46, 40, w - 170, Ui.WHITE, 1, 0); u.fit(Place.NAMES[r.place] + ", free-kick duel", x + 122, y + 90, 27, w - 170, 0xF4D9C4, 1, 0);
+            if (u.card(x + 14, y, w - 28, 128, Ui.SEAL)) { a.tap(); foe = n; a.save.place = r.place; a.duel(n, false); return; }
+            u.icon("play", x + 60, y + 64, 56, Ui.WHITE, 1);
+            head(n, x + 152, y + 62, 88);
+            u.fit(r.name, x + 218, y + 62, 46, 270, Ui.WHITE, 1, 0);
+            // What there is to win.
+            u.rect(x + w - 142, y + 12, 104, 100, 2, Ui.PAPER, 1); swatch(Gear.ALL[r.prizeKind][r.prize], x + w - 90, y + 62, 82);
         } else {
             if (u.card(x + 14, y, w - 28, 128, Ui.SEAL)) { a.tap(); foe = a.rng.i(32); from = HOME; go(FOE); return; }
             u.icon("play", x + 72, y + 64, 58, Ui.WHITE, 1);
@@ -123,14 +127,20 @@ final class Menus {
         for (boolean v : a.save.beaten) if (v) done++;
         for (boolean v : a.save.pieces) if (v) pieces++;
         for (boolean v : a.save.cups) if (v) cups++;
-        String[] name = {"Tour", "Cups", "Set pieces", "Targets", "Practice", "Locker"}, ic = {"globe", "trophy", "cone", "target", "ball", "shirt"};
-        String[] sub = {done + " of 32 beaten", a.cup != null && !a.cup.over() ? Cup.NAMES[a.cup.id] + " under way" : cups + " of 3 won", pieces + " of 48 done", "Ten balls each", "No score, no hurry", gearCount() + " of 39 pieces"};
+        String[] name = {"Rivals", "Cups", "Puzzles", "Targets", "Practice", "Locker"};
+        String[] sub = {done + " of 32", a.cup != null && !a.cup.over() ? Cup.NAMES[a.cup.id] : cups + " of 3", pieces + " of 48", "", "", gearCount() + " of 39"};
         int[] to = {TOUR, CUPS, PIECES, TARGETS, PRACTICE, LOCKER};
         for (int i = 0; i < 6; i++) {
             float bx = x + 14 + (i % 2) * (tw + 20), by = y + (i / 2) * 128;
             if (u.card(bx, by, tw, 112, Ui.STONE)) { a.tap(); if (to[i] == TOUR || to[i] == PIECES || to[i] == TARGETS) page = a.world.place.id; if (to[i] == TOUR && n >= 0) page = Rival.ALL[n].place; if (to[i] == PIECES) page = nextPiece() / Pieces.PER; go(to[i]); return; }
-            if (ic[i].equals("target")) { u.ring(bx + 50, by + 56, 22, 5, Ui.LEAF, 1); u.circle(bx + 50, by + 56, 9, Ui.LEAF, 1); } else u.icon(ic[i], bx + 50, by + 56, 46, Ui.LEAF, 1);
-            u.text(name[i], bx + 90, by + 40, 32, Ui.INK, 1, 0); u.fit(sub[i], bx + 90, by + 76, 22, tw - 104, Ui.GREY, 1, 0);
+            // A picture of what you do there.
+            float ps = 106, px = bx + 6, py = by + 2;
+            if (i == 1 || i == 5) u.rect(px, py, ps, ps, 1, i == 1 ? Ui.LEAF : U.mix(Ui.SAFFRON, Ui.PAPER, 0.45f), 1);
+            else u.d.picture((i == 0 ? 0 : i - 1) * 252, 1296, 224, 224, px, py, ps, ps, u.alpha);
+            if (i == 1) u.icon("trophy", px + ps / 2, py + ps / 2, 80, 0xF0BE5C, 1); else if (i == 5) swatch(a.save.wears(Gear.KIT), px + ps / 2, py + ps / 2, 84);
+            u.frame(px, py, ps, ps, 1, 2.4f, Ui.INK, 1);
+            boolean two = sub[i].length() > 0;
+            u.fit(name[i], bx + 128, by + (two ? 40 : 56), 32, tw - 134, Ui.INK, 1, 0); if (two) u.fit(sub[i], bx + 128, by + 78, 23, tw - 134, Ui.GREY, 1, 0);
         }
     }
     private int gearCount() { int n = 0; for (int k = 0; k < Gear.KINDS; k++) for (int i = 0; i < Gear.ALL[k].length; i++) if (a.save.owns(k, i)) n++; return n; }
@@ -139,7 +149,7 @@ final class Menus {
     // ------------------------------------------------------------------ the tour
 
     private void tour() {
-        bar("Tour", "Play anyone, in any order");
+        bar("Rivals", null);
         float ph = 4 * 142 + 26, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
@@ -160,7 +170,7 @@ final class Menus {
     }
 
     /** Someone's portrait, for lists. */
-    private void head(int rival, float x, float y, float s) {
+    void head(int rival, float x, float y, float s) {
         float q = s * 1.12f;
         u.rect(x - q / 2, y - q / 2, q, q, 2, U.mix(Rival.ALL[rival].look.shirt, Ui.PAPER, 0.55f), 1);
         cell(pictureOf(Gear.KINDS, 0) + rival, x, y, q);
@@ -170,7 +180,7 @@ final class Menus {
     private void foe() {
         Rival r = Rival.ALL[foe];
         bar(r.name, Place.NAMES[r.place]);
-        float ph = 540, y = u.h - u.bottom - ph, x = u.x0 + 60;
+        float ph = 452, y = u.h - u.bottom - ph, x = u.x0 + 60;
         u.panel(u.x0 + 24, y, 672, ph);
         u.para(r.line, x, y + 48, 32, 600, 40, Ui.INK, 1, 0);
         u.text(r.style(), x, y + 104, 26, Ui.GREY, 1, 0);
@@ -184,7 +194,6 @@ final class Menus {
         u.text(has ? "Already won" : "Win to earn", u.x0 + 196, y + 216, 23, has ? Ui.LEAF : Ui.GREY, 1, 0);
         u.fit(g.name, u.x0 + 196, y + 250, 33, 460, Ui.INK, 1, 0);
         stats(g, u.x0 + 196, y + 286);
-        if (u.stepper("Rounds", "Best of " + a.save.rounds, x, y + 354, 600, 150) != 0) { a.tap(); a.save.rounds = a.save.rounds == 3 ? 5 : a.save.rounds == 5 ? 7 : 3; a.save.write(); }
         if (u.button("Play", "play", u.x0 + 44, y + ph - 104, 632, 86, Ui.SEAL, Ui.WHITE)) { a.tap(); a.save.place = r.place; a.duel(foe, false); }
     }
 
@@ -242,7 +251,7 @@ final class Menus {
 
     private void pieces() {
         int all = 0; for (boolean v : a.save.pieces) if (v) all++;
-        bar("Set pieces", all + " of 48 done, as many tries as you like");
+        bar("Puzzles", all + " of 48 done");
         float ph = Pieces.PER * 98 + 26, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
@@ -253,14 +262,28 @@ final class Menus {
             float ry = y + 16 + i * 98, x = u.x0 + 40;
             if (u.card(x, ry, 640, 86, Ui.STONE)) { a.tap(); a.piece(n); return; }
             boolean d = a.save.pieces[n];
-            if (d) { u.circle(x + 48, ry + 43, 25, Ui.LEAF, 1); u.icon("check", x + 48, ry + 43, 32, Ui.WHITE, 1); } else { u.ring(x + 48, ry + 43, 25, 3, 0xA89E88, 1); u.text("" + (i + 1), x + 48, ry + 43, 26, Ui.GREY, 1, 1); }
+            task(p, x + 52, ry + 43, 62);
             u.fit(p.name, x + 94, ry + 30, 31, 470, Ui.INK, 1, 0); u.text(p.task(), x + 94, ry + 62, 23, Ui.GREY, 1, 0);
-            u.icon("fwd", x + 604, ry + 43, 28, Ui.LEAF, 1);
+            if (d) { u.circle(x + 596, ry + 43, 23, Ui.LEAF, 1); u.icon("check", x + 596, ry + 43, 30, Ui.WHITE, 1); } else u.icon("fwd", x + 600, ry + 43, 28, Ui.LEAF, 1);
         }
     }
 
+    /** What a puzzle asks for, drawn: a goal with the ball in it, a struck post, rings or discs to go through. */
+    void task(Pieces.Piece p, float x, float y, float s) {
+        float w = s, h = s * 0.62f, l = x - w / 2, t = y - h / 2, k = s * 0.085f;
+        boolean frame = p.need == Pieces.FRAME, rings = false, disc = false;
+        for (farpost.sim.Thing q : p.set(1).things) { rings |= q.kind == farpost.sim.Thing.RING; disc |= q.kind == farpost.sim.Thing.DISC; }
+        int c = frame ? Ui.SEAL : Ui.INK;
+        u.rect(l, t, w, h, 0, Ui.WHITE, 0.75f);
+        u.rect(l, t, k, h, 0, c, 1); u.rect(l + w - k, t, k, h, 0, c, 1); u.rect(l, t, w, k, 0, c, 1);
+        if (frame) { u.icon("ball", l + w - k / 2, t + k / 2, s * 0.40f, Ui.INK, 1); return; }
+        if (p.need == Pieces.SCORE) { u.icon("ball", x, y + h * 0.12f, s * 0.38f, Ui.INK, 1); return; }
+        if (disc) { float d = rings ? s * 0.17f : 0; u.circle(x + d, y + s * 0.04f, s * 0.21f, 0x2F7F9E, 1); u.circle(x + d, y + s * 0.04f, s * 0.13f, Ui.WHITE, 1); u.circle(x + d, y + s * 0.04f, s * 0.07f, 0x2F7F9E, 1); if (rings) u.ring(x - s * 0.16f, y + s * 0.04f, s * 0.22f, k * 0.9f, Ui.SAFFRON, 1); return; }
+        u.ring(x, y + s * 0.04f, s * 0.30f, k * 1.1f, Ui.SAFFRON, 1); if (p.need == Pieces.SCORE_THROUGH) u.icon("ball", x, y + s * 0.04f, s * 0.28f, Ui.INK, 1);
+    }
+
     private void targets() {
-        bar("Targets", "Ten balls, three points for the smallest disc");
+        bar("Targets", null);
         float ph = 238, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
@@ -272,18 +295,18 @@ final class Menus {
     }
 
     private void practice() {
-        bar("Practice", "At " + Place.NAMES[a.world.place.id]);
+        bar("Practice", null);
         float ph = 2 * 168 + 24, y = u.h - u.bottom - ph - 112;
         page = a.world.place.id;
         grounds(y);
         y += 112;
         u.panel(u.x0 + 24, y, 672, ph);
-        String[] n = {"Free kicks", "In goal"}, l = {"Put the ball anywhere. Wall and keeper as you like.", "One shot after another, whenever you are ready."}, ic = {"ball", "glove"};
+        String[] n = {"Free kicks", "In goal"}, ic = {"ball", "glove"};
         for (int i = 0; i < 2; i++) {
             float ry = y + 18 + i * 168, x = u.x0 + 42;
             if (u.card(x, ry, 636, 150, Ui.STONE)) { a.tap(); a.save.place = page; a.practise(i == 1); return; }
-            u.icon(ic[i], x + 70, ry + 75, 72, Ui.LEAF, 1);
-            u.text(n[i], x + 132, ry + 42, 36, Ui.INK, 1, 0); u.para(l[i], x + 132, ry + 82, 25, 460, 31, Ui.GREY, 1, 0);
+            u.icon(ic[i], x + 84, ry + 75, 96, Ui.LEAF, 1);
+            u.text(n[i], x + 168, ry + 75, 42, Ui.INK, 1, 0);
         }
     }
 
@@ -371,13 +394,13 @@ final class Menus {
     }
 
     private void settings() {
-        float t0 = bar("Settings", null), ph = 11 * 84 + 32, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24, b = u.h - u.bottom;
+        float t0 = bar("Settings", null), ph = 10 * 84 + 32, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24, b = u.h - u.bottom;
         u.panel(x, y, 672, b - y);
         float ly = u.list(y + 12, b - 12, ph - 16);
         Save s = a.save;
         int i = 0, d;
         boolean ch = false;
-        for (int n = 0; n < 11; n++) {
+        for (int n = 0; n < 10; n++) {
             float ry = ly + 6 + n * 84;
             u.alpha = u.edge(ry, 72);
             if (u.alpha <= 0) continue;
@@ -385,15 +408,14 @@ final class Menus {
             switch (n) {
                 case 0: d = u.stepper("Opponents", new String[]{"Easier", "As they are", "Harder"}[s.ease + 1], sx, ry, sw, lw); if (d != 0) { s.ease = (s.ease + 1 + d + 3) % 3 - 1; ch = true; } break;
                 case 1: d = u.stepper("Swipe power", new String[]{"Much lighter", "Lighter", "Normal", "Stronger", "Much stronger"}[s.touch], sx, ry, sw, lw); if (d != 0) { s.touch = U.clampi(s.touch + d, 0, 4); ch = true; } break;
-                case 2: d = u.stepper("Diving", new String[]{"Flick", "Touch the spot"}[s.saveStyle], sx, ry, sw, lw); if (d != 0) { s.saveStyle ^= 1; s.knowsSave = false; ch = true; } break;
-                case 3: d = u.stepper("Show the shot", new String[]{"Never", "Easier rivals", "Always"}[s.guide], sx, ry, sw, lw); if (d != 0) { s.guide = (s.guide + d + 3) % 3; ch = true; } break;
-                case 4: d = u.stepper("Duel length", "Best of " + s.rounds, sx, ry, sw, lw); if (d != 0) { s.rounds = U.clampi(s.rounds + 2 * d, 3, 7); ch = true; } break;
-                case 5: d = u.stepper("Sound", s.sound == 0 ? "Off" : "" + s.sound, sx, ry, sw, lw); if (d != 0) { s.sound = U.clampi(s.sound + d, 0, 10); ch = true; } break;
-                case 6: d = u.stepper("Music", s.music == 0 ? "Off" : "" + s.music, sx, ry, sw, lw); if (d != 0) { s.music = U.clampi(s.music + d, 0, 10); ch = true; } break;
-                case 7: if (u.toggle("Vibration", s.buzz, sx, ry, sw)) { s.buzz = !s.buzz; ch = true; } break;
-                case 8: if (u.toggle("Slow down at the goal", s.slow, sx, ry, sw)) { s.slow = !s.slow; ch = true; } break;
-                case 9: if (u.toggle("Kick with the left foot", s.leftFoot, sx, ry, sw)) { s.leftFoot = !s.leftFoot; ch = true; } break;
-                default: if (u.button("Show the hints again", sx, ry, sw, 72, false)) { s.knowsKick = s.knowsBend = s.knowsSave = false; ch = true; }
+                case 2: d = u.stepper("Show the shot", new String[]{"Never", "Easier rivals", "Always"}[s.guide], sx, ry, sw, lw); if (d != 0) { s.guide = (s.guide + d + 3) % 3; ch = true; } break;
+                case 3: d = u.stepper("Duel length", "Best of " + s.rounds, sx, ry, sw, lw); if (d != 0) { s.rounds = U.clampi(s.rounds + 2 * d, 3, 7); ch = true; } break;
+                case 4: d = u.stepper("Sound", s.sound == 0 ? "Off" : "" + s.sound, sx, ry, sw, lw); if (d != 0) { s.sound = U.clampi(s.sound + d, 0, 10); ch = true; } break;
+                case 5: d = u.stepper("Music", s.music == 0 ? "Off" : "" + s.music, sx, ry, sw, lw); if (d != 0) { s.music = U.clampi(s.music + d, 0, 10); ch = true; } break;
+                case 6: if (u.toggle("Vibration", s.buzz, sx, ry, sw)) { s.buzz = !s.buzz; ch = true; } break;
+                case 7: if (u.toggle("Slow down at the goal", s.slow, sx, ry, sw)) { s.slow = !s.slow; ch = true; } break;
+                case 8: if (u.toggle("Kick with the left foot", s.leftFoot, sx, ry, sw)) { s.leftFoot = !s.leftFoot; ch = true; } break;
+                default: if (u.button("Show me again", sx, ry, sw, 72, false)) { s.knowsKick = s.knowsBend = s.knowsSave = false; ch = true; }
             }
         }
         u.alpha = 1;
@@ -404,7 +426,6 @@ final class Menus {
     // ------------------------------------------------------------------ over a pitch
 
     void paused() {
-        u = a.ui;
         Play p = a.play;
         u.rect(-2, -2, u.w + 4, u.h + 4, 0, Ui.INK, 0.45f);
         float w = 560, h = 430, x = u.x0 + 80, y = u.h / 2 - h / 2;
@@ -417,7 +438,6 @@ final class Menus {
 
     /** After a duel, a puzzle or a round of targets. */
     void after(Play p) {
-        u = a.ui;
         float x = u.x0 + 24, cx = u.x0 + 360;
         if (p.mode == Play.PIECE) {
             u.over("Done!", cx, u.top + 120, 84, 0xF6D27A, 1, 1);
@@ -448,15 +468,22 @@ final class Menus {
         Gear g = cupKit ? Gear.ALL[Gear.KIT][9 + a.cup.id] : Gear.ALL[p.rival.prizeKind][p.rival.prize];
         int gn = cupKit ? 9 + a.cup.id : p.rival.prize;
         boolean show = prize || cupKit;
-        float h = show ? 480 : 316, y = u.h - u.bottom - h;
+        float ch = g.kind == Gear.KIT ? 222 : 312, h = show ? ch + 254 : 316, y = u.h - u.bottom - h;
         u.panel(x, y, 672, h);
         float by = y + h - 210;
         if (show) {
-            u.rect(x + 20, y + 20, 632, 150, 2, 0xE6CC94, 1);
-            swatch(g, x + 94, y + 94, 116);
-            u.text(cupKit ? "You won the " + Cup.NAMES[a.cup.id] : "Yours now", x + 172, y + 48, 23, Ui.LEAF, 1, 0); u.fit(g.name, x + 172, y + 82, 34, 460, Ui.INK, 1, 0); stats(g, x + 172, y + 118);
-            boolean on = a.save.worn[g.kind] == gn;
-            if (u.button(on ? "Wearing it" : "Wear it now", on ? "check" : "shirt", x + 20, y + 184, 632, 74, on ? Ui.PAPER : Ui.LEAF, on ? Ui.LEAF : Ui.WHITE) && !on) { a.tap(); a.save.worn[g.kind] = gn; a.save.write(); a.scene(App.HAPPY); if (g.kind == Gear.GLOVES) a.scene(App.GLOVES); a.tryOn(g); }
+            // The old piece and the new one side by side; the ticked one is on the player above.
+            for (int i = 0; i < 2; i++) {
+                int n = i == 0 ? p.before : gn;
+                Gear q = Gear.ALL[g.kind][n];
+                float bx = x + 20 + i * 322, bw = 310, bh = ch;
+                boolean on = a.save.worn[g.kind] == n;
+                if (u.card(bx, y + 20, bw, bh, on ? 0xE9C98A : Ui.PAPER) && !on) { a.tap(); a.save.worn[g.kind] = n; a.save.write(); a.scene(g.kind == Gear.GLOVES ? App.GLOVES : App.HAPPY); }
+                swatch(q, bx + bw / 2, y + 102, 138);
+                u.fit(q.name, bx + bw / 2, y + 196, 28, bw - 24, Ui.INK, 1, 1);
+                if (g.kind != Gear.KIT) stats(q, bx + 40, y + 246);
+                if (on) { u.circle(bx + bw - 36, y + 52, 21, Ui.LEAF, 1); u.icon("check", bx + bw - 36, y + 52, 28, Ui.WHITE, 1); }
+            }
         } else u.para(p.won ? "Well played. " + p.rival.name + " would like another go some day." : p.rival.name + " had the better of it this time.", cx, y + 42, 28, 600, 36, Ui.INK, 1, 1);
         if (p.cup) {
             if (u.button(a.cup.over() ? "See the draw" : "On to the " + Cup.ROUND[a.cup.round].toLowerCase(), "fwd", x + 20, by + 20, 632, 86, Ui.SEAL, Ui.WHITE)) { a.tap(); a.leave(); return; }
@@ -464,7 +491,7 @@ final class Menus {
             return;
         }
         int next = a.save.next();
-        if (p.won && next >= 0) { if (u.button("Next up: " + Rival.ALL[next].name, "fwd", x + 20, by, 632, 86, Ui.SEAL, Ui.WHITE)) { a.tap(); foe = next; if (screen != FOE) from = HOME; screen = FOE; a.leave(); return; } }
+        if (p.won && next >= 0) { if (u.button(Rival.ALL[next].name, "fwd", x + 20, by, 632, 86, Ui.SEAL, Ui.WHITE)) { a.tap(); foe = next; a.save.place = Rival.ALL[next].place; a.duel(next, false); return; } }
         else if (u.button("Play again", "play", x + 20, by, 632, 86, Ui.SEAL, Ui.WHITE)) { a.tap(); a.duel(p.rival.id, false); return; }
         if (p.won && next >= 0) { if (u.button("Again", x + 20, by + 104, 306, 78, false)) { a.tap(); a.duel(p.rival.id, false); return; } }
         else if (u.button("Someone else", x + 20, by + 104, 306, 78, false)) { a.tap(); page = p.rival.place; screen = TOUR; a.leave(); return; }

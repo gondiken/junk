@@ -6,6 +6,7 @@ import farpost.game.App;
 public final class Tour {
     static App app; static DeskGl gl; static int w, h; static String dir; static float now;
     static void run(float s) { gl.mute = true; for (float t = 0; t < s; t += 1 / 60f) { app.frame(1 / 60f); now += 1 / 60f; } gl.mute = false; }
+    static void until(String s) { for (int i = 0; i < 120 && !app.where().equals(s); i++) run(0.1f); }
     static void shot(String n) { app.frame(1 / 60f); gl.save(dir + "/" + n + ".png"); System.out.println(n + " " + app.where()); }
     static float ux(float x) { float uh = Math.max(1180, 720f * h / w), uw = uh * w / h; return ((uw - 720) / 2 + x) / uw * w; }
     /** y counted from the bottom when negative. */
@@ -22,15 +23,26 @@ public final class Tour {
         gl = new DeskGl(w, h, 4);
         Desk os = new Desk();
         String part = a[3];
-        if (part.equals("mid")) os.saved.put("save", "beaten=11111111111100000000000000000000\npieces=111111111110\ncups=100\nworn=3,2,2,1\nplayed=0\ntargets=12,0,7\nk1=1\nk2=1\nk3=1\nset=0,8,5,2,5,1,0,2\n");
+        if (!part.equals("new")) os.saved.put("save", "beaten=11111111111100000000000000000000\npieces=111111111110\ncups=100\nworn=3,2,2,1\nplayed=0\ntargets=12,0,7\nk1=1\nk2=1\nk3=1\nset=0,8,5,2,5,1,0,2\n");
         app = new App(os); app.attach(gl); app.resize(w, h, 0, 0);
         run(0.8f);
         if (part.equals("new")) {
-            shot("home"); tap(300, -480); run(0.8f); shot("foe"); tap(360, -60); run(0.9f); shot("kick0");
-            swipe(0.5f, 0.75f, 0.32f, 0.42f, 0, 0.16f); run(0.1f); shot("kick1"); run(0.35f); shot("kick2"); run(1.0f); shot("kick3");
-            run(2.4f); shot("save0"); app.down(1, 0.5f * w, 0.7f * h, now); run(1.75f); shot("save1"); app.move(1, 0.7f * w, 0.6f * h, now); run(0.25f); shot("save2"); app.up(1, 0.7f * w, 0.6f * h, now); run(0.8f); shot("save3");
-            for (int i = 0; i < 40 && !app.where().equals("play0.2"); i++) run(0.1f);
-            run(0.5f); shot("save4"); tap(230, -62); run(1.3f); shot("replay"); tap(230, -62); run(1.4f); shot("replay2"); tap(230, -62); run(1.4f); shot("replay3"); app.back(); run(0.2f); app.back(); run(0.2f); shot("pause");
+            // The first five minutes of a new player.
+            shot("a0"); run(0.4f); shot("a1");
+            app.down(1, 0.5f * w, 0.78f * h, now); for (int i = 1; i <= 8; i++) { now += 0.02f; app.move(1, (0.5f - 0.022f * i) * w, (0.78f - 0.045f * i) * h, now); app.frame(1 / 60f); } shot("a2");
+            app.up(1, 0.32f * w, 0.42f * h, now); run(0.5f); shot("a3"); run(0.9f); shot("a4");
+            until("play0.0"); run(0.2f); shot("b0"); run(1.5f); shot("b1");
+            app.down(1, 0.5f * w, 0.8f * h, now); app.frame(1 / 60f); app.up(1, 0.5f * w, 0.8f * h, now);
+            for (int i = 0; i < 400 && app.shot() == null; i++) run(1 / 60f);
+            run(0.8f); shot("b2"); run(0.35f); shot("b3"); run(0.5f); app.down(1, 0.3f * w, 0.55f * h, now); run(0.3f); shot("b4"); app.up(1, 0.3f * w, 0.55f * h, now); run(1); shot("b5");
+            until("play0.0"); run(0.8f); shot("c0"); swipe(0.5f, 0.78f, 0.5f, 0.44f, 0, 0.16f); run(1.5f); shot("c1");
+            until("play0.0"); run(0.8f); app.down(1, 0.5f * w, 0.8f * h, now); run(1.2f); app.move(1, 0.6f * w, 0.74f * h, now); run(0.3f); shot("d0"); app.up(1, 0.6f * w, 0.74f * h, now);
+            until("play0.0"); run(1.2f); for (int i = 0; i < 5; i++) { run(0.4f); shot("e" + i); }
+            app.test("win", 0); run(1.2f); shot("f0"); app.back(); run(0.8f); shot("home");
+        } else if (part.equals("scenes")) {
+            // Little pictures of the modes, for tools/make_icon.py.
+            app.bare = true;
+            app.test("duel", 12); run(0.8f); shot("scene0"); app.test("piece", 7); run(0.8f); shot("scene1"); app.test("targets", 4); run(0.8f); shot("scene2"); app.test("free", 0); run(0.8f); shot("scene3");
         } else if (part.startsWith("piece")) {
             int from = Integer.parseInt(part.substring(5)), step = 5;
             for (int i = from; i < 48; i += 4 * step) { app.test("piece", i); run(0.9f); shot("p" + (i / 10) + i % 10); }

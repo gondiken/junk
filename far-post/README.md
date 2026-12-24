@@ -3,7 +3,7 @@
 A calm free-kick game for Android: swipe to bend the ball round the wall, then dive in goal when the other side kicks. It is an original game with its own players, grounds, art and sound, made for personal use. Native, offline, no ads, purchases, timers or chance.
 
 - **Tour**: 32 rivals at eight grounds, each a little harder. Beating one wins a named piece of gear, shown beforehand.
-- **Cups**: three knock-outs of eight. **Set pieces**: 48 puzzles. **Targets**: ten balls, the same every time.
+- **Cups**: three knock-outs of eight. **Puzzles**: 48 set pieces to work out. **Targets**: ten balls, the same every time.
 - **Practice**: free kicks from anywhere, or saves, with no score kept.
 - **Locker**: your player, 39 kits, boots, balls and gloves. Gear helps a little; everything can be done with what you start with.
 
@@ -28,3 +28,7 @@ New gear goes at the end of its list in `Gear.java`, because saves refer to it b
 ## Credits
 
 Lettering: Kaisei Tokumin (SIL Open Font Licence, `assets/KAISEI-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`.
+
+## Design rule
+
+A new player should understand the game by looking and trying, not by reading. First launch opens on a pitch with an open goal; controls are shown by a moving ghost finger; modes, tasks and prizes are pictures.

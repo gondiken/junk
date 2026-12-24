@@ -32,10 +32,14 @@ public final class App {
     private boolean cutTo = true;
     private float turn;
     private int uiFinger = -1, detail = 2;
+    private boolean first;
+    /** Leaves everything but the pitch out, for taking pictures. */
+    public boolean bare;
 
     public App(Platform os) {
         this.os = os;
         save = new Save(os);
+        first = save.fresh;
         still.hasKeeper = false; still.cloth = true; still.setup(0, 12, 0);
         cup = save.cup.length() > 0 ? Cup.read(save.cup) : null;
     }
@@ -45,7 +49,7 @@ public final class App {
         this.gl = gl;
         Font f = new Font(gl, os);
         ui = new Ui(gl, f);
-        ui.d.picture(os.asset("pictures.dat"), 1008, 1296);
+        ui.d.picture(os.asset("pictures.dat"), 1008, 1520);
         int old = world == null ? save.place : world.place.id;
         world = new World(gl, f, os);
         ui.d.grain = world.noise;
@@ -103,13 +107,16 @@ public final class App {
     public void frame(float dt) {
         dt = Math.min(dt, 0.1f);
         clock += dt;
-        ui.begin(dt);
+        // A new player starts with a ball at their feet, not with a menu.
+        if (first) { first = false; if (play == null) duel(0, false); }
+        ui.begin(dt); menus.use(ui);
         gl.viewport(pw, ph);
         gl.clear(0, 0, 0);
         Play p = play;
         if (p != null && p.stage != Play.DONE) p.frame(paused ? 0 : dt, !paused, pw, ph);
         else menuScene(dt);
-        if (p != null) { p.hud(ui, dt); ui.enabled = true; if (paused && play != null) menus.paused(); }
+        if (bare) { }
+        else if (p != null) { p.hud(ui, dt); ui.enabled = true; if (paused && play != null) menus.paused(); }
         else menus.draw(dt);
         if (fade > 0) { fade = Math.max(0, fade - dt * 4.5f); ui.alpha = 1; ui.rect(-2, -2, ui.w + 4, ui.h + 4, 0, Ui.INK, fade * fade); }
         ui.end();
@@ -166,7 +173,7 @@ public final class App {
     void scene(int s, int of) {
         if (scene != s || sceneOf != of) turn = 0;
         scene = s; sceneOf = of;
-        world.hideAll(); world.clearTrail(); world.markA = world.spotA = 0; world.showBall = true;
+        world.hideAll(); world.clearTrail(); world.markA = world.spotA = 0; world.showBall = world.showNet = true;
         ball();
         still.setup(s == BALL ? 0 : 0.55f, s == BALL ? 12 : 12.25f, 0);
         still.wallX = new float[0]; still.wallZ = new float[0];
@@ -219,6 +226,8 @@ public final class App {
         float g = 9.6f * (0.7f + 0.15f * save.touch) * ui.w / 720;
         return new float[]{-(play.k.strike.aimX - play.k.keeper.x) / g, -(play.k.strike.aimY - 1.05f) / g / 0.62f};
     }
+    /** Where the ring round a coming shot is on the screen. */
+    public float[] ring() { if (play == null || play.mine || world.markA <= 0) return null; float[] o = new float[2]; world.project(world.markX, world.markY, farpost.sim.Keeper.Z, o); return o; }
     public boolean checkDuel() { return play.decided() && play.won == Play.goals(play.me) > Play.goals(play.them) && save.beaten[play.rival.id] | !play.won; }
     public String state() { return os.load("save") + (cup == null || cup.over() ? "" : cup.write()); }
     public boolean test(String what, int n) {

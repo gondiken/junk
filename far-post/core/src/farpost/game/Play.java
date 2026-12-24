@@ -34,6 +34,10 @@ public final class Play {
     int rounds, round;
     final List<Boolean> me = new ArrayList<Boolean>(), them = new ArrayList<Boolean>();
     boolean won, prizeNew;
+    /** The very first rival, met one thing at a time: an open goal, then a wall. */
+    final boolean lesson;
+    /** What was worn before the prize. */
+    int before;
     // Set pieces.
     int piece, tries;
     // Targets.
@@ -48,8 +52,9 @@ public final class Play {
     final Swipe swipe = new Swipe();
     private int finger = -1;
     private boolean swiping;
+    private boolean blocked;
     private float trailT = 9, anchorX, anchorY, atX, atY, lastTouch;
-    private boolean pressing, moved, fresh;
+    private boolean pressing, direct;
     private boolean anchored;
     // The words after a kick.
     String word = "", detail = "";
@@ -63,7 +68,8 @@ public final class Play {
     Play(App a, int mode, int place, Rival rival, boolean cup, long seed) {
         this.a = a; this.mode = mode; this.place = place; this.rival = rival; this.cup = cup;
         rng = new Rng(seed);
-        rounds = cup ? 5 : a.save.rounds;
+        lesson = rival != null && rival.id == 0 && !cup && !a.save.beaten[0];
+        rounds = cup ? 5 : lesson ? 3 : a.save.rounds;
         mine = mode != SAVES;
     }
 
@@ -95,7 +101,7 @@ public final class Play {
                 x = r.range(-1, 1) * (4 + 6 * l); z = r.range(16, 19.5f + 4.5f * l);
                 // Level after the last round: a step closer each time, until somebody settles it.
                 if (mode == DUEL && round >= rounds) { z = Math.max(12.5f, z - 1.4f * (round - rounds + 1)); x *= 0.75f; }
-                wall = wallFor(x, z, l); off = Math.signum(x + 0.01f) * r.range(0.15f, 0.55f); jump = U.lerp(0.22f, 0.42f, l);
+                wall = lesson && round < 2 ? round * 2 : wallFor(x, z, l); if (lesson && round == 0) x *= 0.4f; off = Math.signum(x + 0.01f) * r.range(0.15f, 0.55f); jump = U.lerp(0.22f, 0.42f, l);
             }
             k.wallJump = jump; k.wallJumps = true;
             float home = -Math.signum(x) * 0.22f;
@@ -152,7 +158,11 @@ public final class Play {
 
     private void frameUp() {
         float asp = a.ui.w / a.ui.h;
-        if (mine) a.world.frameShot(k.bx, k.bz, asp); else a.world.frameSave(k.bx, k.bz, asp);
+        if (mine) { a.world.showNet = true; a.world.frameShot(k.bx, k.bz, asp); return; }
+        a.world.frameSave(k.bx, k.bz, asp);
+        a.world.showNet = stage != READY || stageT > (a.save.knowsSave ? 0.60f : 1.05f);
+        // Over your own shoulder first, number and all, then up and back to see the whole goal.
+        if (stage == READY && stageT < (a.save.knowsSave ? 0.45f : 0.9f)) a.world.cam.want(k.keeper.startX - 0.75f, 1.95f, Keeper.Z - 2.7f, k.keeper.startX - 0.1f, 1.25f, 4, Math.max(0.30f, 0.44f * asp));
     }
 
     // ------------------------------------------------------------------ fingers. x and y are 0..1 across the screen
@@ -165,13 +175,14 @@ public final class Play {
         if (x < u.x0 + 110 && y < u.top + 100) return true;
         boolean idle = stage == READY && !swiping;
         if (mode == SAVES && idle) return y > u.h - u.bottom - 112;
-        return mode == FREE && idle && y > u.h - u.bottom - 190 && (x > u.x0 + 704 - 240 || x < u.x0 + 216 && y > u.h - u.bottom - 172);
+        return mode == FREE && idle && y > u.h - u.bottom - 190 && (x > u.x0 + 704 - 240 || x < u.x0 + 280 && y > u.h - u.bottom - 190);
     }
 
     void down(int id, float x, float y, float t) {
         if (finger >= 0) return;
         finger = id;
-        pressing = true; moved = false; atX = x; atY = y; anchorX = x; anchorY = y; anchored = k.phase == Kick.FLIGHT; fresh = true;
+        pressing = true; atX = x; atY = y; anchorX = x; anchorY = y; anchored = k.phase == Kick.FLIGHT; direct = false;
+        if (!mine && anchored) { a.world.onPlane(x, y, Keeper.Z, o); direct = Math.abs(o[0]) < 4.4f && o[1] > -0.2f && o[1] < 3.3f; }
         if (canKick()) {
             swiping = true; trailT = 0;
             swipe.begin(x * a.ui.w, y * a.ui.h, t);
@@ -188,7 +199,6 @@ public final class Play {
 
     void move(int id, float x, float y, float t) {
         if (id != finger) return;
-        if (U.dist(x, y, atX, atY) > 0.002f) moved = true;
         atX = x; atY = y;
         if (swiping) swipe.add(x * a.ui.w, y * a.ui.h, t);
         else if (!mine) guard();
@@ -200,7 +210,7 @@ public final class Play {
         finger = -1; pressing = false;
         if (!swiping) return;
         swiping = false;
-        if (!swipe.read(a.ui.w)) { k.stopRun(); stage = READY; trailT = 9; if (!a.save.knowsKick) say(""); return; }
+        if (!swipe.read(a.ui.w)) { k.stopRun(); stage = READY; trailT = 9; return; }
         aim(swipe.endX() / a.ui.w, swipe.endY() / a.ui.h);
         Save s = a.save;
         Gear boots = s.wears(Gear.BOOTS), ball = s.wears(Gear.BALL);
@@ -223,7 +233,8 @@ public final class Play {
             a.world.ray(sx, sy, o);
             float t = -a.world.cam.y / Math.min(-1e-4f, o[1]), gx = a.world.cam.x + o[0] * t, gz = a.world.cam.z + o[2] * t;
             if (gz > 0) x = k.bx + (gx - k.bx) * k.bz / Math.max(1.5f, k.bz - gz);
-            y = 0.05f;
+            // Finished near the goal it means low; a short flick just means that way, and higher the brisker it is.
+            y = gz > 4.5f || gz < 0 ? U.lerp(0.6f, 1.9f, U.clamp((swipe.pace - 0.6f) / 2.6f, 0, 1)) : 0.05f;
         }
         if (y > 1.95f) y = 1.95f + (y - 1.95f) * 0.6f;
         if (Math.abs(x) > 2.75f) x = Math.signum(x) * (2.75f + (Math.abs(x) - 2.75f) * 0.7f);
@@ -233,9 +244,9 @@ public final class Play {
     /** Moves the gloves. Only once the ball is on its way; before that the finger just rests. */
     private void guard() {
         if (stage != LIVE || k.phase != Kick.FLIGHT) return;
-        if (a.save.saveStyle == 1) {
-            if (!pressing || !fresh && U.dist(atX, atY, anchorX, anchorY) < 0.02f) return;
-            fresh = true;
+        if (direct) {
+            // Touched in the goal itself: go exactly there.
+            if (!pressing) return;
             a.world.onPlane(atX, atY, Keeper.Z, o);
             k.steer(o[0], o[1]);
         } else {
@@ -250,8 +261,6 @@ public final class Play {
 
     // ------------------------------------------------------------------ time
 
-    private void say(String s) { word = s; detail = ""; }
-
     void frame(float dt, boolean live, int pw, int ph) {
         clock += dt; stageT += live ? dt : 0; trailT += dt;
         World w = a.world;
@@ -259,13 +268,15 @@ public final class Play {
         if (stage == REPLAY) { replay(live ? dt : 0, asp, pw, ph); return; }
         float sp = 1;
         if (mine && stage == LIVE && a.save.slow && k.phase == Kick.FLIGHT && k.ball.z < 3.6f && k.ball.z > -0.8f && slowT < 0.5f) { sp = 0.42f; slowT += dt; }
+        // The first shots faced hang in the air until the keeper has been moved.
+        if (teaching() && slowT < 3.2f) { sp = 0.10f; slowT += dt; }
         float sd = live ? dt * sp : 0;
         boolean snap = stageT <= dt * 1.5f && stage == READY;
         int was = k.phase;
         k.advance(sd);
         if (was < Kick.FLIGHT && k.phase >= Kick.FLIGHT) struck();
         if (!mine && stage == LIVE && k.phase == Kick.FLIGHT) {
-            if (!anchored) { anchored = true; anchorX = atX; anchorY = atY; fresh = false; }
+            if (!anchored) { anchored = true; anchorX = atX; anchorY = atY; }
             guard();
         }
         events(k, 1);
@@ -276,6 +287,8 @@ public final class Play {
         w.draw(k, sd, pw, ph);
         if (live && stage == AFTER && stageT > hold()) on();
     }
+
+    private boolean teaching() { return !mine && !a.save.knowsSave && stage == LIVE && k.phase == Kick.FLIGHT && k.since > 0.16f; }
 
     private float hold() { return mode == PIECE && !Pieces.ALL[piece].done(k) ? 1.35f : mode == TARGETS ? 1.6f : 2.3f; }
 
@@ -308,7 +321,13 @@ public final class Play {
     private void guide(float dt) {
         World w = a.world;
         w.markA = 0;
-        if (mine || stage != LIVE || k.phase != Kick.FLIGHT || k.ball.z < Keeper.Z || k.keeper.touched) return;
+        if (mine) {
+            // Where the finger is pointing, printed in the goal itself; it stays while the ball flies.
+            if (swiping && swipe.read(a.ui.w)) { aim(swipe.endX() / a.ui.w, swipe.endY() / a.ui.h); w.markX = o[0]; w.markY = Math.max(0.15f, o[1]); w.markR = 0.30f; w.markA = 0.95f; }
+            else if (stage == LIVE && k.strike != null && (k.phase < Kick.FLIGHT || k.ball.z > 0.5f)) { w.markX = k.strike.aimX; w.markY = Math.max(0.15f, k.strike.aimY); w.markR = 0.30f; w.markA = 0.7f; }
+            return;
+        }
+        if (stage != LIVE || k.phase != Kick.FLIGHT || k.ball.z < Keeper.Z || k.keeper.touched) return;
         float l = mode == SAVES ? hard * 0.4f : level(), g = a.save.guide == 0 ? 0 : a.save.guide == 2 ? 1 : 1 - U.smooth(0.30f, 0.62f, l);
         if (g <= 0) return;
         float left = U.clamp(1 - k.since / Math.max(0.2f, arrival), 0, 1);
@@ -343,6 +362,7 @@ public final class Play {
         stage = AFTER; stageT = 0;
         Save s = a.save;
         int r = k.result;
+        if (mine) blocked = r == Kick.BLOCKED;
         boolean corner = r == Kick.GOAL && Math.abs(k.inX) > 2.35f && k.inY > 1.65f;
         if (mine) {
             good = r == Kick.GOAL;
@@ -424,11 +444,16 @@ public final class Play {
         Save s = a.save;
         s.duels++; if (won) s.duelsWon++;
         s.played[rival.id]++;
+        int kind = won && cup ? Gear.KIT : rival.prizeKind;
+        before = s.worn[kind];
         if (won) { s.wins[rival.id]++; prizeNew = !s.beaten[rival.id]; s.beaten[rival.id] = true; }
         if (cup) a.cupPlayed(won);
+        // Something new goes straight on; the old piece is one touch away.
+        boolean cupKit = cup && a.cup.champion == -1;
+        if (cupKit) s.worn[Gear.KIT] = 9 + a.cup.id; else if (won && prizeNew) { kind = rival.prizeKind; before = s.worn[kind]; s.worn[kind] = rival.prize; }
         s.write();
         a.sfx(won ? Sfx.WIN : Sfx.CLAP, 0.8f, 1, 0);
-        a.scene(won && prizeNew ? App.WITH_PRIZE : won ? App.HAPPY : App.RELAXED);
+        a.scene(won && prizeNew && !cupKit && kind == Gear.GLOVES ? App.GLOVES : won && prizeNew ? App.WITH_PRIZE : won ? App.HAPPY : App.RELAXED);
         a.fade = 0.8f;
     }
 
@@ -471,7 +496,7 @@ public final class Play {
         if (stage == DONE) { a.menus.after(this); return; }
         if (u.round("pause", u.x0 + 56, top + 44, 36, Ui.PAPER, 0.92f, Ui.INK)) { a.tap(); a.paused = true; cancel(); return; }
         if (mode == DUEL) board(u, cx, top);
-        else if (mode == PIECE) { Pieces.Piece p = Pieces.ALL[piece]; u.panel(cx - 230, top, 460, 92); u.fit(p.name, cx, top + 32, 32, 420, Ui.INK, 1, 1); u.fit(p.task(), cx, top + 66, 24, 420, Ui.LEAF, 1, 1); }
+        else if (mode == PIECE) { Pieces.Piece p = Pieces.ALL[piece]; u.panel(cx - 230, top, 460, 92); a.menus.task(p, cx - 180, top + 46, 60); u.fit(p.name, cx + 34, top + 32, 32, 350, Ui.INK, 1, 1); u.fit(p.task(), cx + 34, top + 66, 24, 350, Ui.LEAF, 1, 1); }
         else if (mode == TARGETS) { u.panel(cx - 230, top, 460, 92); u.text(score + (score == 1 ? " point" : " points"), cx, top + 34, 34, Ui.INK, 1, 1); for (int i = 0; i < 10; i++) { int v = i < shot || i == shot && stage >= AFTER ? shots[i] : -1; u.circle(cx - 171 + i * 38, top + 70, 9, v < 0 ? Ui.STONE : v == 0 ? 0xA89E88 : v == 1 ? 0x2F7F9E : v == 2 ? Ui.SAFFRON : 0xD9483B, 1); if (i == shot) u.ring(cx - 171 + i * 38, top + 70, 14, 3, Ui.INK, 0.8f); } }
         else if (mode == SAVES) { u.panel(cx - 190, top, 380, 92); u.text("Saved " + stopped + " of " + facedHere, cx, top + 46, 32, Ui.INK, 1, 1); }
         boolean idle = stage == READY && !swiping;
@@ -480,7 +505,8 @@ public final class Play {
 
         swipeLine(u);
         if (idle) hints(u, cx);
-        if (!mine && stage == LIVE && k.phase == Kick.FLIGHT && !a.save.knowsSave) u.note(a.save.saveStyle == 0 ? "Flick towards the ball" : "Touch where it is going", cx, u.h * 0.74f, 36, 1);
+        if (mode == TARGETS && mine && (stage == READY || stage == LIVE)) for (farpost.sim.Thing d : k.things) { float[] s = new float[2]; if (!d.done && a.world.project(d.x, d.y, d.z, s)) u.over("" + d.points, s[0] * u.w, s[1] * u.h, 34, Ui.WHITE, 1, 1); }
+        if (!mine && stage == LIVE) dive(u);
         if (stage == AFTER) {
             float e = U.smooth(0, 0.22f, stageT), y = u.h * 0.205f + top * 0.3f;
             u.over(word, cx, y + 14 * (1 - e), 68, good ? 0xF6D27A : Ui.WHITE, e, 1);
@@ -501,18 +527,19 @@ public final class Play {
 
     private void board(Ui u, float cx, float top) {
         int n = Math.max(rounds, Math.max(me.size(), them.size()) + (stage == READY || stage == LIVE ? (mine ? me : them).size() >= rounds ? 1 : 0 : 0)), first = Math.max(0, n - 7), show = n - first;
-        float pip = 30, w = 270 + show * pip, x = Math.min(cx - w / 2 + 34, u.x0 + 704 - w);
+        float pip = 30, w = 288 + show * pip, x = Math.min(cx - w / 2 + 34, u.x0 + 704 - w);
         x = Math.max(x, u.x0 + 112);
         u.panel(x, top - 2, w, 100);
         for (int r = 0; r < 2; r++) {
             List<Boolean> l = r == 0 ? me : them;
             float y = top + 27 + r * 44;
             boolean turn = (stage == READY || stage == LIVE) && (r == 0) == mine;
-            if (turn) u.circle(x + 22, y, 6, Ui.SAFFRON, 1);
-            u.fit(r == 0 ? "You" : rival.name, x + 38, y, 27, 156, Ui.INK, 1, 0);
-            u.text("" + goals(l), x + 222, y, 31, Ui.INK, 1, 1);
+            if (turn) u.rect(x + 8, y - 21, w - 16, 42, 2, Ui.SAFFRON, 0.38f);
+            if (r == 0) a.menus.swatch(a.save.wears(Gear.KIT), x + 32, y, 38); else a.menus.head(rival.id, x + 32, y, 32);
+            u.fit(r == 0 ? "You" : rival.name, x + 58, y, 27, 154, Ui.INK, 1, 0);
+            u.text("" + goals(l), x + 238, y, 31, Ui.INK, 1, 1);
             for (int i = 0; i < show; i++) {
-                float px = x + 262 + i * pip;
+                float px = x + 280 + i * pip;
                 int j = i + first;
                 if (j < l.size()) { if (l.get(j)) u.circle(px, y, 10, Ui.LEAF, 1); else { u.ring(px, y, 10, 3, 0xC9BFAD, 1); u.line(px - 4, y - 4, px + 4, y + 4, 3, 0xB4A995, 1); u.line(px - 4, y + 4, px + 4, y - 4, 3, 0xB4A995, 1); } }
                 else u.ring(px, y, 10, 3, turn && j == l.size() ? Ui.SAFFRON : 0xCBC1A8, 1);
@@ -534,9 +561,10 @@ public final class Play {
             float nx = U.clamp((x + f[0] * mw - gx) / sx, -14, 14), nz = U.clamp((y + f[1] * mh - gy) / sz, 11, 29);
             if (U.dist(nx, nz, freeX, freeZ) > 0.25f) { freeX = nx; freeZ = nz; next(false); a.fade = 0; }
         }
-        float bx = u.x0 + 16, by = u.h - u.bottom - 80;
-        if (u.button(freeWall ? "Wall on" : "Wall off", bx, by, 196, 72, freeWall)) { a.tap(); freeWall = !freeWall; next(false); a.fade = 0; }
-        if (u.button(freeKeeper ? "Keeper on" : "Keeper off", bx, by - 88, 196, 72, freeKeeper)) { a.tap(); freeKeeper = !freeKeeper; next(false); a.fade = 0; }
+        float bx = u.x0 + 16, by = u.h - u.bottom - 184;
+        u.panel(bx, by, 258, 176);
+        if (u.toggle("Wall", freeWall, bx + 20, by + 12, 218)) { a.tap(); freeWall = !freeWall; next(false); a.fade = 0; }
+        if (u.toggle("Keeper", freeKeeper, bx + 20, by + 90, 218)) { a.tap(); freeKeeper = !freeKeeper; next(false); a.fade = 0; }
     }
 
     private void swipeLine(Ui u) {
@@ -549,29 +577,54 @@ public final class Play {
         u.circle(swipe.endX(), swipe.endY(), 11, Ui.WHITE, al);
     }
 
+    /** Shows by doing, never by telling. */
     private void hints(Ui u, float cx) {
         float in = U.smooth(0.2f, 0.6f, stageT);
         if (!mine) {
-            u.over(rival == null ? "In goal" : rival.name + " to kick", cx, u.h * 0.205f + u.top * 0.3f, 48, Ui.WHITE, in, 1);
-            u.note("Tap when you are ready", cx, u.h * 0.74f, 34, in);
-            if (!a.save.knowsSave) u.note(a.save.saveStyle == 0 ? "Then flick the way the keeper should dive" : "Then touch where the ball is going", cx, u.h * 0.787f, 28, in);
+            // A seal under the thumb: press, and the kicker comes.
+            float q = U.smooth(a.save.knowsSave ? 0.45f : 0.9f, a.save.knowsSave ? 0.7f : 1.3f, stageT), y = padY(u), r = 62, p = clock % 1.5f / 1.5f;
+            u.ring(cx, y, r + 6 + 46 * p, 5, Ui.WHITE, q * 0.8f * (1 - p));
+            u.circle(cx + 3, y + 4, r, Ui.INK, q * 0.5f); u.circle(cx, y, r, Ui.SEAL, q); u.ring(cx, y, r, 4, Ui.INK, q);
+            u.icon("glove", cx, y, 78, Ui.WHITE, q);
             return;
         }
-        boolean curve = a.save.knowsKick && !a.save.knowsBend && a.save.kicks >= 2;
-        String s = !a.save.knowsKick ? "Swipe from the ball to the goal" : curve ? "Draw a curve and the ball will bend" : mode == PIECE && tries == 0 ? Pieces.ALL[piece].hint : "";
-        if (mode == DUEL && a.save.knowsKick && round == rounds && s.length() == 0) s = "Level. One more each, a step closer.";
-        if (s.length() > 0) u.note(s, cx, u.h * 0.205f + u.top * 0.3f, 36, in);
+        // On a puzzle, the last try stays on the glass, to be bettered.
+        if (mode == PIECE && tries > 0 && swipe.n > 1) for (int i = 1; i < swipe.n; i++) if ((i & 3) < 2) u.line(swipe.px[i - 1], swipe.py[i - 1], swipe.px[i], swipe.py[i], 5, 0xFFF3D6, 0.5f * in);
+        boolean curve = a.save.knowsKick && !a.save.knowsBend && k.wallX.length > 0 && (blocked || a.save.kicks >= 4);
         if (a.save.knowsKick && !curve) return;
-        // A ghost finger showing how.
+        // A ghost finger: down on the ball, away to the goal, and round the wall if there is one.
         float[] b = new float[2], g = new float[2];
-        if (!a.world.project(k.bx, 0.15f, k.bz, b) || !a.world.project(-1.7f, 1.5f, 0, g)) return;
-        float t = U.clamp(clock % 2.2f / 0.9f, 0, 1), al = in * U.smooth(2.1f, 1.5f, clock % 2.2f), bow = curve ? 0.16f : 0, lx = b[0] * u.w, ly = b[1] * u.h;
+        float side = -Math.signum(k.bx + 0.01f);
+        if (!a.world.project(k.bx, 0.15f, k.bz, b) || !a.world.project(curve ? side * 1.6f : -1.7f, 1.5f, 0, g)) return;
+        float c = clock % 2.4f, t = U.smooth(0.45f, 1.25f, c), al = in * U.smooth(2.3f, 1.7f, c), bow = curve ? 0.17f * side : 0, lx = b[0] * u.w, ly = b[1] * u.h, dx = 0, dy = -1;
+        u.ring(lx, ly, 40 + 34 * U.smooth(0.45f, 0, c), 6, Ui.WHITE, in * (c < 0.45f ? 1 : U.smooth(0.8f, 0.45f, c)));
         for (int i = 1; i <= 24; i++) {
-            float q = i / 24f * t, x = (U.lerp(b[0], g[0], q) - bow * 4 * q * (1 - q)) * u.w, y = U.lerp(b[1], g[1], q) * u.h;
-            u.line(lx, ly, x, y, 5 + 7 * i / 24f, 0xFFF3D6, al * 0.7f);
+            float q = i / 24f * t, x = (U.lerp(b[0], g[0], q) + bow * 4 * q * (1 - q)) * u.w, y = U.lerp(b[1], g[1], q) * u.h, l = U.len(x - lx, y - ly);
+            if (l > 0.01f) { dx = (x - lx) / l; dy = (y - ly) / l; }
+            u.line(lx, ly, x, y, 6 + 9 * i / 24f, 0xFFF3D6, al * 0.75f);
             lx = x; ly = y;
         }
-        u.circle(lx, ly, 26, Ui.WHITE, al * 0.45f); u.circle(lx, ly, 15, Ui.WHITE, al);
+        fingertip(u, lx, ly, al);
+        if (t > 0.98f) for (int i = -1; i < 2; i += 2) u.line(lx + dx * 52, ly + dy * 52, lx + dx * 28 + dy * 24 * i, ly + dy * 28 - dx * 24 * i, 8, Ui.WHITE, al);
+    }
+    private static void fingertip(Ui u, float x, float y, float al) { u.circle(x + 3, y + 4, 30, Ui.INK, al * 0.35f); u.circle(x, y, 30, Ui.WHITE, al * 0.55f); u.circle(x, y, 18, Ui.WHITE, al); }
+
+    private float padY(Ui u) { return u.h * 0.80f; }
+
+    /** While in goal: a line from thumb to finger, and for a first save a ghost showing where to go. */
+    private void dive(Ui u) {
+        if (pressing && !direct && k.phase <= Kick.FLIGHT) {
+            float x0 = anchorX * u.w, y0 = anchorY * u.h, x = atX * u.w, y = atY * u.h;
+            u.ring(x0, y0, 46, 4, Ui.WHITE, 0.6f);
+            if (k.phase == Kick.FLIGHT && U.dist(x0, y0, x, y) > 14) u.line(x0, y0, x, y, 9, 0xFFF3D6, 0.7f);
+            u.circle(x, y, 20, Ui.WHITE, 0.6f);
+        }
+        if (!teaching()) return;
+        float[] b = new float[2], g = new float[2];
+        if (!a.world.project(k.keeper.x, 1.0f, Keeper.Z, b) || !a.world.project(targetX, Math.max(0.3f, targetY), Keeper.Z, g)) return;
+        float c = slowT % 1.1f, t = U.smooth(0.1f, 0.7f, c), al = U.smooth(1.1f, 0.8f, c), x = U.lerp(b[0], g[0], t) * u.w, y = U.lerp(b[1], g[1], t) * u.h;
+        u.line(b[0] * u.w, b[1] * u.h, x, y, 12, 0xFFF3D6, al * 0.8f);
+        fingertip(u, x, y, al);
     }
 
     /** What the phone's back button does here. */

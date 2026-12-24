@@ -60,10 +60,10 @@ public final class BotTest {
     public static void main(String[] a) throws Exception {
         final int[][] shapes = {{1080, 2400}, {1080, 1920}, {1440, 3120}, {1600, 2560}, {1812, 2176}};
         final Throwable[] bad = new Throwable[1];
-        Thread[] th = new Thread[6];
+        Thread[] th = new Thread[7];
         for (int i = 0; i < th.length; i++) {
             final int n = i;
-            th[i] = new Thread() { public void run() { try { if (n < 5) matches(shapes[n], new float[]{60, 120, 90, 30, 144}[n], n); else monkey(); } catch (Throwable e) { e.printStackTrace(); bad[0] = e; } } };
+            th[i] = new Thread() { public void run() { try { if (n == 6) newcomer(); else if (n < 5) matches(shapes[n], new float[]{60, 120, 90, 30, 144}[n], n); else monkey(); } catch (Throwable e) { e.printStackTrace(); bad[0] = e; } } };
             th[i].start();
         }
         for (Thread t : th) t.join();
@@ -90,6 +90,26 @@ public final class BotTest {
         for (int i = seed; i < 48; i += 9) { b.app.test("piece", i); for (int k = 0; k < 6 && !b.app.where().endsWith(".4"); k++) { b.swipe(0.5f, 0.8f, 0.3f + 0.4f * b.r.nextFloat(), 0.42f, 0, 0.2f); b.run(3f); } b.app.back(); b.app.back(); b.app.test("leave", 0); }
         b.app.test("targets", seed); b.play(0.8f); b.app.back();
         System.out.printf("%dx%d at %.0f Hz, skill %.2f: won %d of 11 duels, %.0f s each:%s%n", s[0], s[1], hz, 0.55f + 0.1f * seed, won, secs / 11, log);
+    }
+
+    /** Someone who has never seen the game: it opens on a pitch, a short flick is a real shot, and touching the goal makes a save. */
+    static void newcomer() {
+        int on = 0, saves = 0;
+        for (int i = 0; i < 24; i++) {
+            BotTest b = new BotTest(1080, 2340, 60, 300 + i);
+            need(b.app.where().equals("play0.0") && b.app.kicking(), "opens on the pitch: " + b.app.where());
+            b.run(0.5f); float[] g = b.app.goalAt(0.5f - 0.2f * (i % 6), 1.2f); float q = 0.32f; b.swipe(0.5f, 0.80f, 0.5f + (g[0] - 0.5f) * q, 0.80f + (g[1] - 0.80f) * q, 0, 0.09f);
+            for (int j = 0; j < 400 && b.app.last() < 0; j++) b.step();
+            int r = b.app.last(); if (r == farpost.sim.Kick.GOAL || r == farpost.sim.Kick.SAVED || r == farpost.sim.Kick.FRAME) on++;
+            for (int j = 0; j < 600 && !(b.app.where().equals("play0.0") && !b.app.kicking()); j++) b.step();
+            b.run(1.5f); b.tap(0.5f * b.w, 0.8f * b.h);
+            for (int j = 0; j < 400 && b.app.ring() == null; j++) b.step();
+            b.run(1.0f); float[] m = b.app.ring(); b.app.down(1, m[0] * b.w, m[1] * b.h, b.now); b.run(0.2f); b.app.up(1, m[0] * b.w, m[1] * b.h, b.now);
+            for (int j = 0; j < 900 && b.app.last() < 0; j++) b.step();
+            if (b.app.last() != farpost.sim.Kick.GOAL) saves++;
+        }
+        System.out.println("newcomer: short flicks on goal " + on + " of 24, first shots kept out by touching the ring " + saves + " of 24");
+        need(on >= 20 && saves >= 14, "a newcomer gets on");
     }
 
     /** Presses anything, anywhere, for a long time. */
