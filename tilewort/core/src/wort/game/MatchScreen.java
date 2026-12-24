@@ -461,6 +461,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
 
     @Override
     void draw(Painter p) {
+        app.rival(place);
         p.mortar(place.mortar);
         p.table(place.table, 0, p.h, 0);
         drawRival(p);
@@ -468,6 +469,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         view.draw(p);
         if (dots > .02f && winner == -2) drawTargets(p);
         view.drawPlants(p, flowers);
+        view.drawWorth(p, app.signs);
         if (dots > .02f && winner == -2 && (armed == Seed.GRAFT || armed == Seed.SHEARS)) {
             for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
                 int i = Long.numberOfTrailingZeros(t);
@@ -531,9 +533,10 @@ final class MatchScreen extends Screen implements BoardView.Listener {
             float x = seedX(side, i++, n), y = side == 0 ? bottomY : topY, q = side == 0 ? 166 : 122;
             boolean left = (game.seeds[side] >> s & 1) != 0;
             boolean up = armed == s && game.turn == side;
-            float raise = up ? lift * 16 : 0;
+            float raise = up ? lift * 26 : 0;
+            if (up) p.soft(x, y, q * 1.05f, q, 0xffd27a, .75f * lift);
             p.soft(x + 4, y + 8, q * .64f, q * .60f, 0x000000, .45f);
-            int glaze = left ? up ? Painter.MINE + side : Painter.BARE : Painter.DARK;
+            int glaze = left ? Painter.MINE + side : Painter.DARK;
             boolean mine = left && game.turn == side && myTurn();
             p.tile(x, y - raise, q, glaze, glaze, 1, 1, 0, 60 + s, false, left && (mine || side == 1 && !two) ? 0 : .35f, false);
             if (left && !(up && dragging)) p.motif(app.seeds, s - 1, x, y - raise, q * .66f, 0, 1, mine || side == 1 ? 1 : .75f, .5f);

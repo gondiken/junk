@@ -217,12 +217,12 @@ def drift(m):
         c = np.array([-.10 + q * np.cos(a), -.08 + q * np.sin(a)])
         m.stroke(np.column_stack([np.linspace(-.10, c[0], 10), np.linspace(-.08, c[1], 10)]), .018, *CREAM, line=.010)
         for b in (-.7, 0, .7):
-            m.region(leaf(c[0], c[1], .20, .085, a + b), '#ffffff', '#d9cda8', line=.014)
+            m.region(leaf(c[0], c[1], .20, .085, a + b), '#cfe0f2', '#6f8fb8', line=.014)
     m.region(disc(-.10, -.08, .13), '#e0a050', '#8a4a16')
     for x, y, a in ((.66, -.62, -.5), (.80, -.10, -.2)):
         m.stroke(np.column_stack([np.linspace(x - .02, x - .16, 8), np.linspace(y, y + .16, 8)]), .018, *CREAM, line=.010)
         for b in (-.8, 0, .8):
-            m.region(leaf(x, y, .18, .08, a + b), '#ffffff', '#d9cda8', line=.014)
+            m.region(leaf(x, y, .18, .08, a + b), '#cfe0f2', '#6f8fb8', line=.014)
 
 
 def bramble(m):

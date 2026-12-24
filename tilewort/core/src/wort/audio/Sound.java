@@ -203,7 +203,8 @@ public final class Sound {
     private void note(int instrument, int note, float loud, float pan, float wet, float delay, boolean music) {
         Clip best = null;
         for (Clip c : instruments.get(instrument)) if (best == null || Math.abs(c.note - note) < Math.abs(best.note - note)) best = c;
-        start(best, Math.pow(2, (note - best.note) / 12.), loud, pan, wet, delay, music);
+        // The recorded harp stands a little below the other instruments.
+        start(best, Math.pow(2, (note - best.note + (instrument == HARP ? .08 : 0)) / 12.), loud, pan, wet, delay, music);
     }
 
     private void start(Clip c, double speed, float loud, float pan, float wet, float delay, boolean music) {
@@ -315,7 +316,7 @@ public final class Sound {
 
     private boolean add(Voice v, int frames) {
         short[] d = v.clip.data;
-        float g = (v.music ? musicGain * .55f : 1) / 32768;
+        float g = (v.music ? musicGain * .80f : 1) / 32768;
         for (int i = 0; i < frames; i++) {
             if (v.delay > 0) {
                 v.delay--;

@@ -1,6 +1,6 @@
 package wort.game;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import wort.audio.Sound;
 import wort.gfx.Assets;
@@ -24,7 +24,7 @@ public final class App {
     Save save;
     Painter painter;
     Sheet signs, seeds, gardeners, blooms;
-    private final Map<String, Sheet> flowers = new HashMap<String, Sheet>();
+    private final Map<String, Sheet> flowers = new LinkedHashMap<String, Sheet>(16, .75f, true);
     private Gl gl;
     Screen screen;
     private Screen next;
@@ -58,12 +58,17 @@ public final class App {
     /** A fresh drawing surface: everything on the graphics chip is loaded again. */
     public void created(Gl gl) {
         this.gl = gl;
-        flowers.clear();
         painter = new Painter(gl, assets);
-        signs = new Sheet(gl, assets, "signs", 5, 4);
-        seeds = new Sheet(gl, assets, "seeds", 4, 2);
-        gardeners = new Sheet(gl, assets, "gardeners", 4, 2);
-        blooms = new Sheet(gl, assets, "blooms", 6, 5);
+        if (signs == null) {
+            signs = new Sheet(gl, assets, "signs", 5, 4);
+            seeds = new Sheet(gl, assets, "seeds", 4, 2);
+            gardeners = new Sheet(gl, assets, "gardeners", 4, 2);
+            blooms = new Sheet(gl, assets, "blooms", 6, 5);
+        } else {
+            // The pages keep their sheets, so the same ones are filled again.
+            for (Sheet s : new Sheet[]{signs, seeds, gardeners, blooms}) s.load(gl);
+            for (Sheet s : flowers.values()) s.load(gl);
+        }
         painter.size(wide, high);
         for (int i = 0; i < 8; i++) {
             painter.set(Painter.MINE_ALL + i, Journey.GLAZES[i][0], Journey.GLAZES[i][1]);
@@ -193,14 +198,11 @@ public final class App {
         painter.set(Painter.THEIRS, g.light, g.deep);
     }
 
-    /** The large picture of a flower. Only a few are kept at a time. */
+    /** The large picture of a flower. Only those used last are kept. */
     Sheet flower(String name) {
         Sheet s = flowers.get(name);
         if (s == null) {
-            if (flowers.size() > 5) {
-                for (Sheet old : flowers.values()) old.delete();
-                flowers.clear();
-            }
+            if (flowers.size() > 7) flowers.remove(flowers.keySet().iterator().next()).delete();
             s = new Sheet(gl, assets, name, 4, 2);
             flowers.put(name, s);
         }
@@ -242,7 +244,7 @@ public final class App {
 
     /** The glaze of the tile that shows an item. */
     static int itemGlaze(int kind, int item) {
-        return kind == Journey.GLAZE ? Painter.MINE_ALL + item : kind == Journey.TILE ? Painter.BARE_ALL + item : kind == Journey.SEED ? Painter.BARE : Painter.MINE;
+        return kind == Journey.GLAZE ? Painter.MINE_ALL + item : kind == Journey.TILE ? Painter.BARE_ALL + item : Painter.MINE;
     }
 
     /** What lies on that tile. */

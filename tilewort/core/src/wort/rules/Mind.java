@@ -9,7 +9,7 @@ public final class Mind {
     /** What a rival cares for besides tiles: full blooms, room to grow, and keeping seeds for later. */
     public int bloom = 60, room = 12, thrift = 140;
     /** Positions it may look at before it settles for the best move so far. */
-    public int limit = 200000;
+    public int limit = 800000;
     private int seen;
     private boolean out;
     public volatile boolean cancel;
@@ -128,6 +128,10 @@ public final class Mind {
     }
 
     private int child(int ply, Garden from, int move, int depth, int alpha, int beta) {
+        if (++seen > limit || cancel) {
+            out = true;
+            return 0;
+        }
         Garden t = stack[ply];
         t.set(from);
         t.play(move);
@@ -139,10 +143,6 @@ public final class Mind {
         if (depth <= 0 || ply > 37) {
             if (g.over()) return finished(g);
             return judge(g);
-        }
-        if (++seen > limit || cancel) {
-            out = true;
-            return 0;
         }
         int n = g.moves(moves[ply]);
         if (n == 0) return finished(g);

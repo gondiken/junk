@@ -11,7 +11,10 @@ import wort.rules.Mind;
 import wort.rules.Plot;
 import wort.rules.Seed;
 
-/** Finds late positions in which exactly one move wins against perfect play, and prints them with their difficulty. */
+/**
+ * Finds late positions in which exactly one move wins against perfect play, and prints them with their difficulty.
+ * Arguments: a file with boards, a number to start the dice, seconds, and the one seed to use (0 for none) if not any.
+ */
 public final class MakePuzzles {
     private MakePuzzles() { }
 
@@ -28,8 +31,8 @@ public final class MakePuzzles {
         long until = System.currentTimeMillis() + 1000L * Integer.parseInt(args[2]);
         Random dice = new Random(Long.parseLong(args[1]));
         Mind quick = new Mind(), exact = new Mind();
-        quick.limit = 20000;
-        exact.limit = 400000;
+        quick.limit = 200000;
+        exact.limit = 4000000;
         int[] list = new int[600], work = new int[600];
         while (System.currentTimeMillis() < until) {
             String line = boards.get(dice.nextInt(boards.size())).split(" ")[0].replace('*', '.');
@@ -45,7 +48,7 @@ public final class MakePuzzles {
             if (g.over() || g.turn != 0) continue;
             int free = Long.bitCount(g.free());
             if (free < 5) continue;
-            int seed = dice.nextInt(3) == 0 ? 1 + dice.nextInt(6) : 0;
+            int seed = args.length > 3 ? Integer.parseInt(args[3]) : dice.nextInt(3) == 0 ? 1 + dice.nextInt(6) : 0;
             if (seed > 0) g.seeds[0] = 1 << seed;
             int n = g.moves(list), good = 0, win = -1;
             if (n < 4) continue;

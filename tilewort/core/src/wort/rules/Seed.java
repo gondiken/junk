@@ -6,7 +6,7 @@ public final class Seed {
     public static final int PLAIN = 0;
     /** Two in a straight row away from one's own garden. */
     public static final int CREEPER = 1;
-    /** A plant on any free tile. */
+    /** Two plants side by side anywhere, but not beside a rival. */
     public static final int DRIFT = 2;
     /** Takes every rival plant it touches that is not in full bloom, even bigger ones. */
     public static final int BRAMBLE = 3;
@@ -14,7 +14,7 @@ public final class Seed {
     public static final int EVERGREEN = 4;
     /** Takes one touching rival plant that is not in full bloom. */
     public static final int GRAFT = 5;
-    /** Removes one touching rival plant of any size. */
+    /** Removes one touching rival plant of any size, and the turn goes on. */
     public static final int SHEARS = 6;
     /** A plant on a pond. */
     public static final int LILY = 7;

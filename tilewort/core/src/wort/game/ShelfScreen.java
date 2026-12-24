@@ -129,6 +129,7 @@ final class ShelfScreen extends Screen {
         for (int k = 0; k < 4; k += 3) for (int i = 0; i < COUNT[k]; i++) {
             int item = i + FIRST[k];
             if (app.owns(k, item)) app.item(p, k, item, itemX(k, i), itemY(k, i), scale * .8f, 1);
+            else p.motif(k == 0 ? app.blooms : app.seeds, k == 0 ? item : item - 1, itemX(k, i), itemY(k, i), scale * .74f, scale * .74f, 0, 1, .55f, 0, .22f, .21f, .20f);
         }
         back.draw(p);
     }

@@ -85,9 +85,8 @@ public final class BoardView {
     }
 
     private int ground(Garden g, int t) {
-        if ((plot.water >> t & 1) != 0) return Painter.POND;
         int o = g.owner(t);
-        return o < 0 ? Painter.BARE : Painter.MINE + o;
+        return o >= 0 ? Painter.MINE + o : (plot.water >> t & 1) != 0 ? Painter.POND : Painter.BARE;
     }
 
     /** Shows the present garden at once, fully grown. */
@@ -271,7 +270,17 @@ public final class BoardView {
                 f = push[i] * .36f;
             }
             if (trial != null) ghostGround[i] = ground(trial, i);
-            p.tile(tileX(i), tileY(i), size, a, b, f, fx[i], fy[i], i, (plot.gold >> i & 1) != 0, 0, partySide >= 0 && to[i] == Painter.MINE + partySide);
+            p.tile(tileX(i), tileY(i), size, a, b, f, fx[i], fy[i], i, (plot.gold >> i & 1) != 0,
+                partySide >= 0 && to[i] == Painter.THEIRS - partySide ? .38f * ease((party - .5f) / 1.6f) : 0, partySide >= 0 && to[i] == Painter.MINE + partySide);
+        }
+    }
+
+    /** Three gold beads on each gilded tile: it counts as three on the rail above. */
+    public void drawWorth(Painter p, Sheet signs) {
+        for (int i = 0; i < plot.n; i++) if ((plot.gold >> i & 1) != 0) for (int k = -1; k <= 1; k++) {
+            float bx = tileX(i) + k * size * .15f, by = tileY(i) + size * (.375f - Math.abs(k) * .035f), q = size * .19f;
+            p.soft(bx + q * .08f, by + q * .14f, q * .62f, q * .58f, 0x000000, .5f);
+            p.motif(signs, App.BEAD, bx, by, q, q, 0, 1, 1, .5f, 1.05f, .74f, .24f);
         }
     }
 
@@ -294,14 +303,16 @@ public final class BoardView {
         }
         for (int i = 0; i < plot.n; i++) {
             if (who[i] >= 0 && grown[i] > 0) {
-                float wave = 0;
+                float wave = 0, open = grown[i];
                 if (partySide == who[i]) {
                     float far = party * 9 - (plot.bottom - plot.y[i]) - Math.abs(plot.x[i] - (plot.left + plot.right) / 2) * .4f;
                     if (far > 0 && far < 3) wave = (float) Math.sin(far / 3 * Math.PI);
-                }
-                float jump = (float) Math.sin(pop[i] * Math.PI) * .10f + wave * .16f;
+                    // The winner's whole garden comes into bloom from the bottom up.
+                    open += (4 - open) * ease(far / 4);
+                } else if (partySide >= 0) open -= Math.max(0, open - 1.4f) * .75f * ease((party - .5f) / 1.6f);
+                float jump = (float) Math.sin(pop[i] * Math.PI) * .10f + wave * .20f;
                 float sway = (float) Math.sin(time * .8f + i * 1.7f) * .025f + (float) Math.sin(time * 34 + i) * .05f * shake[i];
-                plant(p, flowers[who[i]], tileX(i), tileY(i), size * (1 + jump - .10f * shake[i]), turn[i] + sway + wave * .5f, grown[i], 1,
+                plant(p, flowers[who[i]], tileX(i), tileY(i), size * (1 + jump - .10f * shake[i]), turn[i] + sway + wave * .5f, open, 1,
                     (now.evergreen >> i & 1) != 0);
             }
             if (ghost[i] > .02f && who[i] < 0) {

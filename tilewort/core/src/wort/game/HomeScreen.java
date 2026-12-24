@@ -24,7 +24,7 @@ final class HomeScreen extends Screen {
         app.sound.place(g);
         dock = new Key[]{new Key(156, 0, 178, app.signs, App.PUZZLE), new Key(412, 0, 178, app.signs, App.TWO),
             new Key(668, 0, 178, app.signs, App.SHELF), new Key(924, 0, 178, app.signs, App.TOOLS)};
-        for (Key k : dock) k.glaze = Painter.BARE;
+        for (Key k : dock) k.glaze = Painter.DARK;
         scroll = clamp(g == 0 ? 0 : HEAD + g * TALL - (app.painter.h - TALL - 200) / 2);
     }
 
@@ -154,7 +154,9 @@ final class HomeScreen extends Screen {
             garden(p, g, y0);
         }
         float dockY = app.painter.h - app.bottom - 122;
-        for (int i = 0; i < 4; i++) p.soft(540, dockY + 150, 1000, 330, 0x000000, .24f);
+        // A ledge of dark clay for the other pages, with its shadow on the gardens.
+        p.soft(540, dockY - 108, 1300, 70, 0x000000, .55f);
+        p.table(0x3a302b, dockY - 112, p.h, 0);
         app.wear();
         for (Key k : dock) k.draw(p);
     }
@@ -189,7 +191,8 @@ final class HomeScreen extends Screen {
             float x = matchX(m.index), y = matchY(m.index) - scroll, s = 200 * (pressed == m.index ? 1 - .05f * sink : 1);
             boolean w = app.save.won(m.index);
             int glaze = w ? Painter.MINE : open ? Painter.BARE : Painter.STONE;
-            p.tile(x, y, s, glaze, glaze, 1, 1, 0, m.index + 20, false, (pressed == m.index ? .4f * sink : 0) + (open ? 0 : .35f), false);
+            if (m == ahead) p.soft(x, y, 190, 180, 0xffd27a, .55f + .15f * (float) Math.sin(age * 3));
+            p.tile(x, y, s, glaze, glaze, 1, 1, 0, m.index + 20, m == ahead, (pressed == m.index ? .4f * sink : 0) + (open ? 0 : .35f), false);
         }
         for (Journey.Match m : it.matches) {
             float x = matchX(m.index), y = matchY(m.index) - scroll;

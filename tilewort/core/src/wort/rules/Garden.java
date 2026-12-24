@@ -77,7 +77,8 @@ public final class Garden {
             case Seed.EVERGREEN:
                 return first | plot.around(first) & free;
             case Seed.DRIFT:
-                return free;
+                // Not beside a rival: out of nowhere it could take a whole young garden on the first move.
+                return free & ~plot.around(rival);
             case Seed.CREEPER: {
                 long out = 0;
                 for (long t = free; t != 0; t &= t - 1) if (run(side, Long.numberOfTrailingZeros(t)) != 0) out |= t & -t;
@@ -107,6 +108,20 @@ public final class Garden {
             if (root >= 0 && (free >> mid & 1) != 0 && (own[side] >> root & 1) != 0) return 1L << tile | 1L << mid;
         }
         return 0;
+    }
+
+    /** Where drifting seeds come down: on a tile and, if there is one, the free tile beside it with most friends. */
+    private long puff(int side, int tile) {
+        long bit = 1L << tile, second = 0;
+        int most = -1;
+        for (long t = plot.near[tile] & targets(side, Seed.DRIFT); t != 0; t &= t - 1) {
+            int c = Long.bitCount(plot.near[Long.numberOfTrailingZeros(t)] & own[side]);
+            if (c > most) {
+                most = c;
+                second = t & -t;
+            }
+        }
+        return bit | second;
     }
 
     public boolean canMove(int side) {
@@ -147,7 +162,7 @@ public final class Garden {
                 taken = bit;
                 break;
             default:
-                planted = s == Seed.CREEPER ? run(side, tile) : bit;
+                planted = s == Seed.CREEPER ? run(side, tile) : s == Seed.DRIFT ? puff(side, tile) : bit;
                 if (s == Seed.EVERGREEN) evergreen |= bit;
                 me |= planted;
                 for (long p = planted; p != 0; p &= p - 1) {
@@ -160,8 +175,9 @@ public final class Garden {
         }
         own[side] = me | taken;
         own[1 - side] = rival & ~taken;
-        turn = 1 - side;
-        if (!canMove(turn)) turn = side;
+        // A cut does not cost the turn.
+        turn = s == Seed.SHEARS ? side : 1 - side;
+        if (!canMove(turn)) turn = 1 - turn;
     }
 
     public int score(int side) {

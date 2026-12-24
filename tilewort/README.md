@@ -1,0 +1,39 @@
+# Tilewort
+
+A native Android puzzle duel. Two gardeners take turns planting in one garden of glazed tiles. Nothing is hidden and
+nothing is random: every move is visible to both, and the same position always gets the same answer from the rival.
+
+## Rules
+
+- Plant on a free tile up to two steps from your garden (the dots show where).
+- A plant grows with the number of its own kind beside it, up to three. Three is full bloom.
+- A new plant takes every rival plant it touches that is not bigger than itself. Full bloom cannot be taken.
+- When nobody can plant, the larger garden wins. Tiles with a gold rim count three.
+- Seeds work once a match and lie open for both sides: creeper (two in a row), drift (two anywhere away from the rival),
+  bramble (takes everything it touches short of full bloom), evergreen (never taken), graft (takes one plant), shears
+  (cuts one plant of any size, and you go on), lily (grows on a pond).
+
+The game teaches this without text: holding a finger on a tile shows what the move will do before it is made, and every
+seed plays its own small scene when touched on the shelf or before a match.
+
+There are 8 gardens with 40 matches, 48 end-of-match puzzles and two-player matches on one phone. Every match won brings
+something: 19 flowers, 7 glazes, 7 tile faces, 7 seeds, each shown before the match. No timers, payments or chance.
+
+## Build
+
+    WORT_KEYSTORE=/path/to/signing.keystore ./build.sh     # build/tilewort.apk
+
+`build.sh` lists the Ubuntu packages it needs. An update must be signed with the same key and have a higher
+`VERSION_CODE`, or Android refuses to install it over the old one. The key is not in this repository.
+
+`./check.sh` runs the checks, and its first lines list the others (difficulty, robot, icon).
+
+## Layout
+
+- `core/`: the game: `rules` (garden and rival), `gfx` (glaze shaders, painter), `game` (pages), `audio` (mixer, music)
+- `android/`: the shell for the phone. `desktop/`: the same game off-screen, for checks and pictures
+- `art/`: Python that paints the pictures (`build.sh`) and cuts the sounds (`sounds.py`)
+- `assets/`: what ships in the app, with the licences of sounds and lettering
+
+Plants, animals, signs and tiles are drawn by the scripts in `art/`. Sounds are recordings, credited in
+`assets/sound-license.txt`.

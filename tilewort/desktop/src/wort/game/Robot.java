@@ -32,8 +32,12 @@ public final class Robot {
     }
 
     void frame(double s) {
+        if (film == null) {
+            tour.pass(s);
+            return;
+        }
         tour.run(s);
-        if (film != null) try {
+        try {
             tour.picture(String.format("%s%04d.png", film, shot++));
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -47,12 +51,12 @@ public final class Robot {
         y += off();
         tour.touch(App.DOWN, x, y);
         for (int i = 0; i < 4; i++) {
-            tour.run(.017);
+            tour.pass(.017);
             x += off() * .12f;
             y += off() * .12f;
             tour.touch(App.MOVE, x, y);
         }
-        tour.run(.017);
+        tour.pass(.017);
         tour.touch(App.UP, x, y);
         frame(.05);
     }
@@ -62,7 +66,7 @@ public final class Robot {
         x0 += off(); y0 += off(); x1 += off(); y1 += off();
         tour.touch(App.DOWN, x0, y0);
         for (int i = 1; i <= 12; i++) {
-            tour.run(.017);
+            tour.pass(.017);
             tour.touch(App.MOVE, x0 + (x1 - x0) * i / 12 + off() * .1f, y0 + (y1 - y0) * i / 12 + off() * .1f);
         }
         frame(.05);
@@ -128,9 +132,31 @@ public final class Robot {
         }
     }
 
+    /** Solves puzzles by touch and goes from one to the next with the key on the page. */
+    private static void puzzles(int from, int to, int w, int h) {
+        Tour t = new Tour(w, h, "solved=" + ((1L << from) - 1) + "\n");
+        Robot r = new Robot(t, from);
+        t.run(.5);
+        t.app.go(MatchScreen.puzzle(t.app, from));
+        for (int i = from; i < to; i++) {
+            t.run(1.6);
+            MatchScreen m = (MatchScreen) r.screen();
+            if (m.puzzle != i) throw new IllegalStateException("Puzzle " + m.puzzle + " came instead of " + i);
+            if (!r.match()) throw new IllegalStateException("Puzzle " + i + " was not won");
+            r.tap(m.on.x, m.on.y);
+            System.out.print(i + " ");
+        }
+        System.out.println(w + "x" + h + " puzzles " + from + " to " + to + " solved, touches " + r.touches + ", landed wrong " + r.wrong);
+    }
+
+    /** Arguments: first match, end, width, height, and a folder for pictures. Numbers from 100 mean puzzles. */
     public static void main(String[] a) throws IOException {
         int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]), w = Integer.parseInt(a[2]), h = Integer.parseInt(a[3]);
         String out = a.length > 4 ? a[4] : null;
+        if (to > 100) {
+            puzzles(from - 100, to - 100, w, h);
+            return;
+        }
         StringBuilder log = new StringBuilder();
         int lost = 0, wrong = 0, touches = 0;
         for (int i = from; i < to; i++) {
@@ -146,6 +172,7 @@ public final class Robot {
             if (out != null) t.picture(out + "start" + i + ".png");
             MatchScreen m = (MatchScreen) r.screen();
             boolean won = r.match();
+            t.run(.05);
             if (out != null) t.picture(out + "end" + i + ".png");
             r.tap(m.again.x, m.again.y);
             t.run(1);
@@ -154,6 +181,7 @@ public final class Robot {
             wrong += r.wrong;
             touches += r.touches;
             log.append(won ? 'W' : '-');
+            System.out.print(i + " ");
         }
         System.out.println(w + "x" + h + " matches " + from + " to " + to + ": " + log + ", touches " + touches + ", landed wrong " + wrong);
     }

@@ -175,7 +175,7 @@ final class GateScreen extends Screen {
             for (int s = 1; s < Seed.COUNT; s++) if ((picked[1] >> s & 1) != 0) {
                 float sx = 900 + (i % 2) * 60 - (n > 1 ? 30 : 0), sy = y + (i++ - (n - 1) / 2f) * 128;
                 p.soft(sx + 4, sy + 8, 84, 80, 0x000000, .4f);
-                p.tile(sx, sy, 130, Painter.BARE, Painter.BARE, 1, 1, 0, s + 60, false, 0, false);
+                p.tile(sx, sy, 130, Painter.THEIRS, Painter.THEIRS, 1, 1, 0, s + 60, false, 0, false);
                 p.motif(app.seeds, s - 1, sx, sy, 84, 0, 1, 1, .5f);
             }
             p.text(place.keeper, 540, y + 372, 88, .5f, App.INK, 1, .8f);
@@ -184,6 +184,7 @@ final class GateScreen extends Screen {
         else {
             board.draw(p);
             board.drawPlants(p, new Sheet[]{app.mine(), app.flower(place.flower)});
+            board.drawWorth(p, app.signs);
         }
         if (slots > 0) seeds(p, 0);
         play.draw(p);

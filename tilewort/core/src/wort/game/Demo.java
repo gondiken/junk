@@ -12,21 +12,23 @@ final class Demo {
     private static final String[][] PLOTS = {
         null,
         {"-a..-", "--...", "-....-"},
-        {"-a...", "a...-", "-...b"},
+        {"-a...", ".....", "-b..."},
         {"-.bb-", "a.bb-", "-abb-"},
-        {"-abb-", "a.bb-", "-abb-"},
+        {"-a.bb", "..bb-"},
         {"-abb-", "aab.-", "-abb-"},
         {"-abb-", "aabbb", "-abb-"},
         {"-aa.-", "a.o..", "-ab.-"},
     };
-    private static final int[] TARGET = {0, 2, 6, 3, 3, 5, 5, 5};
+    private static final int[] TARGET = {0, 2, 7, 3, 5, 5, 5, 5};
+    /** What follows, for seeds that show their worth only then: the rival passes by the evergreen, and a cut makes room. */
+    private static final int[] THEN = {-1, -1, -1, -1, 1, -1, 5, -1};
     private final App app;
     private final int seed;
     private final Garden start;
     private Garden now;
     private BoardView view;
     private float clock;
-    private boolean done;
+    private boolean done, followed;
 
     Demo(App app, int seed) {
         this.app = app;
@@ -59,7 +61,7 @@ final class Demo {
         now = new Garden(start);
         view = new BoardView(now);
         clock = 0;
-        done = false;
+        done = followed = false;
     }
 
     void update(float dt) {
@@ -70,7 +72,12 @@ final class Demo {
             now.play(Garden.move(seed, target()));
             view.advance(now);
         }
-        if (clock > 4.2f) restart();
+        if (!followed && clock > 2.7f && THEN[seed] >= 0) {
+            followed = true;
+            now.play(Garden.move(Seed.PLAIN, THEN[seed]));
+            view.advance(now);
+        }
+        if (clock > (THEN[seed] < 0 ? 4.2f : 5.6f)) restart();
     }
 
     void draw(Painter p, float x, float y, float size) {

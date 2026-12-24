@@ -30,6 +30,13 @@ public final class Tour implements Platform {
     public void tick(float strength) { }
     public void exit() { }
 
+    /** Lets time pass without drawing. */
+    public void pass(double seconds) {
+        gl.skip = true;
+        for (int i = 0; i < Math.max(1, Math.round(seconds * 60)); i++) app.frame(1 / 60f);
+        gl.skip = false;
+    }
+
     public void run(double seconds) {
         gl.skip = true;
         for (int i = 0; i < Math.round(seconds * 60) - 1; i++) app.frame(1 / 60f);
@@ -39,7 +46,9 @@ public final class Tour implements Platform {
     }
 
     public void touch(int kind, float x, float y) {
-        app.touch(kind, 0, x * w / 1080f, y * w / 1080f);
+        // The same fitting of the page into the screen as in Painter.
+        float k = Math.min(w / 1080f, h / 1800f);
+        app.touch(kind, 0, x * k + (w - 1080 * k) / 2, y * k);
     }
 
     public void tap(float x, float y) {
