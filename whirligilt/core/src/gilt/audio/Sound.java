@@ -1,17 +1,17 @@
 package gilt.audio;
 
 /**
- * All sound. Everything heard starts from a recording in assets/sounds; the music is played on recorded koto, shamisen, flute and drums from
- * tunes written here. render is called from the audio thread, the rest from the game.
+ * All sound. Everything heard starts from a recording in assets/sounds; the music is a slow modern groove (electric piano, marimba,
+ * bass, pad and a drum machine, with a koto now and then) from tunes written here. render is called from the audio thread, the rest from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
-    public static final String[] FILES = {"clack_a", "clack_b", "clack_c", "smash", "tick", "topple", "over", "throw", "flick", "tap", "gather", "koto", "shamisen", "flute", "taiko", "taiko_hi", "block", "bell", "bowl", "hum"};
-    private static final int SMASH = 3, TICK = 4, TOPPLE = 5, OVER = 6, THROW = 7, FLICK = 8, TAP = 9, GATHER = 10, KOTO = 11, SHAMI = 12, FLUTE = 13, TAIKO = 14, HIGH = 15, BLOCK = 16, BELL = 17, BOWL = 18, HUM = 19;
-    private static final float[] KEY = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 62, 74, 45, 60, 76, 72, 57, 0};
+    public static final String[] FILES = {"clack_a", "clack_b", "clack_c", "smash", "tick", "topple", "over", "throw", "flick", "tap", "gather", "koto", "marimba", "keys", "bass", "pad", "kick", "clap", "hat", "bell", "bowl", "hum"};
+    private static final int SMASH = 3, TICK = 4, TOPPLE = 5, OVER = 6, THROW = 7, FLICK = 8, TAP = 9, GATHER = 10, KOTO = 11, MARIMBA = 12, KEYS = 13, BASS = 14, PAD = 15, KICK = 16, CLAP = 17, HAT = 18, BELL = 19, BOWL = 20, HUM = 21;
+    private static final float[] KEY = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 62, 62, 38, 62, 36, 39, 42, 72, 57, 0};
 
     private final float[][] rec = new float[FILES.length][];
-    private static final int V = 36;
+    private static final int V = 48;
     private final float[][] d = new float[V][];
     private final double[] pos = new double[V], step = new double[V];
     private final float[] gl = new float[V], gr = new float[V], wet = new float[V]; private final boolean[] mus = new boolean[V];
@@ -58,11 +58,12 @@ public final class Sound {
     public void no() { play(TAP, 0.5f, 0, 0.7f, 0); play(TAP, 0.4f, 0, 0.7f, 0.10f); }
     public void gather() { play(GATHER, 0.6f, 0, 1, 0.38f); }
     private void note(int inst, int key, float gain, float in) { play(inst, gain, (key % 5 - 2) * 0.12f, (float) Math.pow(2, (key - KEY[inst]) / 12.0), in); }
-    public void point() { note(TAIKO, 45, 0.8f, 0.25f); note(KOTO, 69, 0.6f, 0.30f); note(KOTO, 74, 0.6f, 0.42f); }
-    public void miss() { note(KOTO, 62, 0.55f, 0.35f); note(KOTO, 57, 0.55f, 0.60f); }
-    public void lose() { int[] k = {69, 67, 62, 57}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.5f, 0.16f * i); note(TAIKO, 45, 0.7f, 0.64f); }
-    public void win() { int[] k = {62, 64, 67, 69, 71, 74, 76, 79}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.55f, 0.10f + 0.075f * i); note(TAIKO, 45, 0.9f, 0.1f); note(TAIKO, 45, 0.7f, 0.72f); }
-    public void gilt() { note(BELL, 74, 0.45f, 0); note(BELL, 81, 0.35f, 0.10f); note(KOTO, 74, 0.6f, 0); note(KOTO, 78, 0.5f, 0.02f); note(KOTO, 81, 0.5f, 0.04f); note(TAIKO, 45, 0.8f, 0); note(BOWL, 50, 0.5f, 0); }
+    public void point() { note(KICK, 36, 0.7f, 0.25f); note(KEYS, 69, 0.6f, 0.30f); note(KEYS, 74, 0.6f, 0.42f); note(KEYS, 78, 0.5f, 0.42f); }
+    public void miss() { note(KEYS, 62, 0.55f, 0.35f); note(KEYS, 57, 0.55f, 0.60f); }
+    public void lose() { int[] k = {69, 67, 62, 57}; for (int i = 0; i < k.length; i++) note(KEYS, k[i], 0.5f, 0.16f * i); note(KICK, 36, 0.7f, 0.64f); }
+    public void win() { int[] k = {62, 64, 67, 69, 71, 74, 76, 79}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.55f, 0.10f + 0.075f * i); note(KICK, 36, 0.9f, 0.1f); note(KICK, 36, 0.7f, 0.72f); }
+    public void gain() { int[] k = {69, 74, 81}; for (int i = 0; i < 3; i++) note(KEYS, k[i], 0.5f, 0.05f + 0.07f * i); }
+    public void gilt() { note(BELL, 74, 0.45f, 0); note(BELL, 81, 0.35f, 0.10f); note(KOTO, 74, 0.6f, 0); note(KOTO, 78, 0.5f, 0.02f); note(KOTO, 81, 0.5f, 0.04f); note(KICK, 36, 0.8f, 0); note(BOWL, 50, 0.5f, 0); }
 
     private void voice(int f, float gain, float pan, float rate, float echo, boolean music) {
         if (rec[f] == null) return; int best = 0; double old = -1;
@@ -70,49 +71,57 @@ public final class Sound {
         pan = Math.max(-0.7f, Math.min(0.7f, pan)); d[best] = rec[f]; pos[best] = 0; step[best] = rate * 44100.0 / RATE;
         gl[best] = gain * (float) Math.sqrt(0.5 - pan / 2) * 1.41f; gr[best] = gain * (float) Math.sqrt(0.5 + pan / 2) * 1.41f; wet[best] = echo; mus[best] = music;
     }
-    private void tone(int inst, int key, float gain, float pan) { voice(inst, fight ? gain : gain * 1.6f, pan, (float) Math.pow(2, (key - KEY[inst]) / 12.0), 0.22f, true); }
+    private void tone(int inst, int key, float gain, float pan) { voice(inst, fight ? gain * 0.8f : gain * 1.6f, pan, (float) Math.pow(2, (key - KEY[inst]) / 12.0), 0.22f, true); }
 
     // ---- Music --------------------------------------------------------------------------------------------------------
-    /** Five-note scales; one for each place. Bright ones for grass and plum, darker for waves and storm. */
-    private static final int[][] SCALE = {{0, 2, 5, 7, 9}, {0, 1, 5, 7, 8}, {0, 2, 4, 7, 9}, {0, 2, 5, 7, 10}, {0, 1, 5, 7, 10}};
+    /** Five-note scales, one for each place: open ones for grass and plum, minor ones for waves, pine and storm. */
+    private static final int[][] SCALE = {{0, 2, 4, 7, 9}, {0, 3, 5, 7, 10}, {0, 2, 4, 7, 9}, {0, 2, 3, 7, 10}, {0, 3, 5, 7, 10}};
     private static final int[] ROOT = {62, 64, 60, 62, 59};
     private static int degree(int p, int s) { int o = Math.floorDiv(s, 5); return ROOT[p] + SCALE[p][s - o * 5] + 12 * o; }
     private static final int R = -99;
-    /** Riffs for the shamisen, two bars of eight; four each, played A A B A, C C B A and so on. */
+    /** Riffs for the marimba, two bars of eight; three each, played by FORM. */
     private static final int[][][] RIFF = {
-        {{0, R, 2, 3, R, 2, 0, R, 3, R, 4, 3, 2, R, 0, R}, {5, R, 4, 3, R, 4, 5, R, 4, 3, 2, R, 3, R, R, R}, {0, 0, R, 2, R, 3, 2, 0, R, -1, 0, R, 2, R, 3, R}},
-        {{0, 0, R, 1, 2, R, 1, R, 0, R, -1, R, 0, 0, R, R}, {3, R, 4, 3, 2, R, 1, 2, 3, R, 2, R, 1, R, 0, R}, {5, R, 5, 4, R, 3, R, 4, 3, R, 2, 1, 0, R, R, R}},
-        {{0, 2, 3, R, 4, R, 3, 2, 3, R, 2, R, 0, R, 2, R}, {5, R, 4, R, 5, 6, 5, R, 4, 3, 2, 3, 4, R, R, R}, {2, R, 2, 3, R, 4, 3, R, 2, R, 0, 2, R, 0, -1, R}},
-        {{0, R, R, 2, 3, R, 4, R, 3, 2, 0, R, 2, R, R, R}, {4, R, 5, R, 4, 3, R, 2, 3, R, R, 4, 2, R, 0, R}, {0, 0, 0, R, 3, R, 2, R, 0, 0, 0, R, 4, R, 3, R}},
-        {{0, 0, 1, 0, R, 0, 2, 1, 0, 0, 1, 0, R, 3, 2, 1}, {5, R, 4, 5, R, 3, 4, R, 2, 3, R, 1, 2, 1, 0, R}, {0, R, 3, 0, R, 4, 0, R, 5, R, 4, 3, 2, 1, 0, R}}};
+        {{0, R, 2, 3, R, 2, R, R, 3, R, 4, 3, R, R, 0, R}, {5, R, R, 3, R, 4, R, R, 4, 3, 2, R, 3, R, R, R}, {0, R, R, 2, R, 3, 2, R, R, -1, 0, R, 2, R, R, R}},
+        {{0, R, R, 1, 2, R, R, R, 0, R, -1, R, 0, R, R, R}, {3, R, 4, 3, R, R, 1, 2, 3, R, R, R, 1, R, 0, R}, {5, R, R, 4, R, 3, R, R, 3, R, 2, 1, R, R, R, R}},
+        {{0, R, 3, R, 4, R, 3, R, R, R, 2, R, 0, R, 2, R}, {5, R, 4, R, R, 6, 5, R, 4, R, 2, R, 4, R, R, R}, {2, R, R, 3, R, 4, R, R, 2, R, 0, R, R, 0, -1, R}},
+        {{0, R, R, 2, 3, R, R, R, 3, 2, 0, R, R, R, R, R}, {4, R, 5, R, R, 3, R, 2, 3, R, R, 4, R, R, 0, R}, {0, R, 0, R, 3, R, 2, R, R, R, 0, R, 4, R, 3, R}},
+        {{0, R, 1, 0, R, R, 2, 1, R, 0, 1, R, R, 3, R, R}, {5, R, 4, R, R, 3, 4, R, R, 3, R, 1, 2, R, 0, R}, {0, R, 3, R, R, 4, R, R, 5, R, 4, R, 2, 1, R, R}}};
     private static final int[] FORM = {0, 0, 1, 0, 2, 2, 1, 0};
-    private static final String[] LOW = {"x..x..x.x..x..x.", "x..x..x.x..xx.x.", "x.....x.x.x...x.", "x..xx...x..xx.x.", "x.xx..x.x.xx.xx."}, TOP = {"..x...x...x..xx.", "..x..x....x..x.x", "..x.x.x...x.x.xx", "..x...xx..x...x.", ".x..x.x..x..x.xx"};
-    private int beat, bar; private double wait = 0.8; private boolean was; private float calm;
+    /** The bass note and the chord above it for each of four turns, as steps of the scale. */
+    private static final int[][] CHORD = {{0, 2, 4, 6}, {-2, 1, 3, 5}, {-1, 2, 3, 6}, {-3, 0, 2, 5}};
+    /** Sixteenths of a bar. */
+    private static final String[] DRUM = {"x.....x...x.....", "x..x......x.....", "x.....x...x..x..", "x.........xx....", "x..x..x...x..x.."}, LINE = {"x.....x...x...x.", "x..x....x.x.....", "x.....x.x.....x.", "x......xx.......", "x..x..x.x..x..x."};
+    private int beat, bar; private double wait = 0.8; private boolean was;
 
+    /** The next sixteenth. */
     private void tune() {
         int p = place;
         if (fight != was) { was = fight; beat = 0; bar = 0; wait += 0.25; return; }
+        int s = beat % 16, half = (bar % 2 * 16 + s) / 2, turn = bar / 2 % 4; int[] c = CHORD[turn]; double pace;
         if (fight) {
-            float h = heat; boolean on = h > 0; int part = FORM[bar % 8], s = beat % 16; float g = on ? 1 : 0.55f;
-            if (LOW[p].charAt(s) == 'x' && (on || s % 8 == 0)) tone(TAIKO, 45, (s % 8 == 0 ? 0.62f : 0.42f) * g, -0.1f);
-            if (on && h > 0.35f && TOP[p].charAt(s) == 'x') tone(HIGH, 60, 0.22f + 0.18f * h, 0.25f);
-            if (s % 4 == 2 || h > 0.6f && s % 2 == 0) tone(BLOCK, 76, 0.13f * g, 0.4f);
-            int n = RIFF[p][part][s]; if (n != R && (on || bar % 2 == 0)) tone(SHAMI, degree(p, n), 0.34f * g * (s % 4 == 0 ? 1.12f : 0.92f), 0.12f);
-            if (on && s % 8 == 0) tone(KOTO, degree(p, bar % 4 == 3 ? -2 : -5), 0.30f, -0.3f);
-            if (on && h > 0.5f && s % 2 == 0) { int[] up = {0, 2, 3, 5, 7, 5, 3, 2}; tone(KOTO, degree(p, up[s / 2] + (part == 1 ? 1 : 0)), 0.17f, -0.35f); }
-            if (++beat % 16 == 0) bar++;
-            wait += 60.0 / (112 + 5 * p + 22 * Math.max(0, h - 0.4)) / 2;
+            float h = heat; boolean on = h > 0; int part = FORM[bar / 2 % 8]; float g = on ? 1 : 0.6f;
+            if (DRUM[p].charAt(s) == 'x' && (on || s == 0)) tone(KICK, 36, (s == 0 ? 0.62f : 0.48f) * g, 0);
+            if (on && s % 8 == 4) tone(CLAP, 39, 0.20f + 0.08f * h, 0.08f);
+            if (s % 4 == 2 || on && s % 2 == 0 || h > 0.6f) tone(HAT, 42, (s % 4 == 2 ? 0.13f : 0.07f) * g, 0.3f);
+            if (LINE[p].charAt(s) == 'x' && (on || s == 0)) tone(BASS, degree(p, c[0]) - 24 + (s == 14 ? 12 : 0), 0.46f * g, -0.05f);
+            if (s == 0 && bar % 2 == 0) for (int k = 1; k < 4; k++) tone(PAD, degree(p, c[k]), 0.085f, (k - 2) * 0.4f);
+            if (on && (s == 3 || s == 10)) for (int k = 1; k < 4; k++) tone(KEYS, degree(p, c[k]), 0.12f, -0.25f + 0.05f * k);
+            if (s % 2 == 0) { int n = RIFF[p][part][half]; if (n != R && (on || bar % 4 < 2)) tone(MARIMBA, degree(p, n) + 12, 0.24f * g * (s % 4 == 0 ? 1.1f : 0.9f), 0.15f); }
+            if (h > 0.5f && s % 2 == 1) { int[] up = {0, 2, 3, 5, 7, 5, 3, 2}; tone(KEYS, degree(p, up[s / 2]) + 12, 0.09f, -0.35f); }
+            pace = 96 + 3 * p + 14 * Math.max(0, h - 0.4);
         } else {
-            // Over the table: a koto, and now and then the flute.
-            int s = beat % 16; int[] low = {-5, -3, -2, -5}, pat = {0, R, 2, R, 3, R, 5, R, 4, R, 3, R, 2, R, R, R};
-            if (s == 0) tone(KOTO, degree(p, low[bar % 4]), 0.34f, -0.2f);
-            if (pat[s] != R && !(bar % 4 == 3 && s > 8)) tone(KOTO, degree(p, pat[s] + (bar % 4 == 1 ? 1 : bar % 4 == 2 ? -1 : 0)), 0.26f * (s % 4 == 0 ? 1.1f : 0.85f), 0.1f + 0.02f * s);
-            int[][] song = {{5, 0}, {7, 6}, {6, 10}, {4, 0}, {5, 8}, {3, 0}};
-            if (bar % 8 >= 4) for (int i = 0; i < song.length; i++) if ((bar % 8 - 4) * 16 + s == i * 11 + song[i][1] % 3) tone(FLUTE, degree(p, song[i][0]), 0.15f, 0.3f);
-            if (s == 8 && bar % 2 == 1) tone(TAIKO, 45, 0.16f, 0);
-            if (++beat % 16 == 0) bar++;
-            wait += 0.30;
+            // Over the table: slow chords on the electric piano, a soft beat, and now and then the koto.
+            if (s == 0) { tone(BASS, degree(p, c[0]) - 24, 0.28f, 0); if (bar % 2 == 0) for (int k = 1; k < 4; k++) tone(PAD, degree(p, c[k]), 0.08f, (k - 2) * 0.4f); }
+            if (s == 10) tone(BASS, degree(p, c[0]) - 24, 0.18f, 0);
+            if (s < 8 && s % 2 == 0) tone(KEYS, degree(p, c[s / 2]), 0.17f, -0.2f + 0.1f * s / 2);
+            if (s == 11) tone(KEYS, degree(p, c[2]) + 12, 0.10f, 0.25f);
+            if (bar % 8 >= 2) { if (s == 0 || s == 10) tone(KICK, 36, 0.20f, 0); if (s % 8 == 4) tone(CLAP, 39, 0.05f, 0.1f); if (s % 4 == 2) tone(HAT, 42, 0.045f, 0.3f); }
+            int[] song = {5, R, R, 7, R, 6, R, R, 4, R, R, 5, R, 3, R, R}; if (bar % 8 >= 4 && bar % 8 < 6 && s % 2 == 0 && song[half] != R) tone(KOTO, degree(p, song[half]), 0.13f, 0.3f);
+            pace = 78;
         }
+        if (++beat % 16 == 0) bar++;
+        // A little swing: every second sixteenth comes late.
+        wait += 60 / pace / 4 * (s % 2 == 0 ? 1.12 : 0.88);
     }
 
     /** Fills buf with n stereo frames. */

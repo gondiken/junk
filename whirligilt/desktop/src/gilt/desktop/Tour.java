@@ -17,7 +17,7 @@ public final class Tour {
     static void step() { clock += 1 / 60.0; app.frame(1 / 60f, clock); if (watch != null) watch.run(); }
     static void run(float t) { gl.skip = true; for (float k = 0; k < t - 1e-4; k += 1 / 60f) step(); }
 
-    /** A finger that plays through the touch screen: leads the top about and flicks at the rival. */
+    /** A finger that plays through the touch screen, with a person's unsteady aim, strength and timing: leads the top about and flicks at the rival. */
     static final Random rnd = new Random(5); static boolean held; static double next, flick;
     static void finger(double skill) {
         Bout b = app.fight(); if (b == null) return;
@@ -25,7 +25,7 @@ public final class Tour {
         if (b.state != Bout.RUN) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } return; }
         next -= 1 / 60.0; flick -= 1 / 60.0; Top me = b.world.tops[0]; int foe = -1; double best = 9; for (int i = 1; i < b.world.tops.length; i++) if (!b.gone(i)) { double d = Math.hypot(b.world.tops[i].p[0] - me.p[0], b.world.tops[i].p[1] - me.p[1]); if (d < best) { best = d; foe = i; } }
         if (foe < 0) return; float[] f = app.spot(foe), o = app.spot(0), c = app.spot(-1);
-        if (best < 0.13 && flick <= 0) { flick = 1.3; if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } double dx = f[0] - o[0], dy = f[1] - o[1], l = Math.hypot(dx, dy) + 1; swipe(o[0], o[1], (float) (o[0] + dx / l * 120 * s), (float) (o[1] + dy / l * 120 * s), 5); return; }
+        if (best < 0.13 && flick <= 0) { flick = 1.2 + 0.7 * rnd.nextDouble(); if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } double dx = f[0] - o[0], dy = f[1] - o[1], e = Math.atan2(dy, dx) + rnd.nextGaussian() * 0.22, l = (100 + 70 * rnd.nextDouble()) * s; swipe(o[0], o[1], (float) (o[0] + Math.cos(e) * l), (float) (o[1] + Math.sin(e) * l), 5); return; }
         double q = Math.hypot(me.p[0], me.p[1]); if (q < 0.09 && best < 0.12) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } return; }
         float x = q > 0.09 ? c[0] : f[0], y = q > 0.09 ? c[1] : f[1];
         if (!held) { app.touch(App.DOWN, 0, x, y, clock); held = true; lastX = x; lastY = y; } else { lastX += (x - lastX) * 0.08f; lastY += (y - lastY) * 0.08f; app.touch(App.MOVE, 0, lastX, lastY, clock); }

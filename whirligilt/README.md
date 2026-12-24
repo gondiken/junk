@@ -5,7 +5,7 @@ A game of fighting tops for Android, played offline against the computer. Everyt
 - Swipe up to throw your top into the bowl; a faster swipe throws harder.
 - Hold a finger in the bowl and the top leans and runs towards it. Leaning costs spin, more the longer it goes on, so let go to rest.
 - Flick towards a rival to strike it. Strikes cost spin as well, but the one that is struck loses more.
-- Knock the rival over the rim, best where the gold edge stops, or keep spinning longer. The ring around a top is the spin it has left.
+- Knock the rival over the rim, best where the gold edge stops, or keep spinning longer. With two rivals, the first to go gives you spin back. The ring around a top is the spin it has left.
 - Two fingers zoom.
 
 Thirty bowls in five places, and at the end a long bowl where one rival follows another: eight in one go win the last top. The top of the first rival in each bowl is won with it and
@@ -22,7 +22,7 @@ Set `GILT_KEYSTORE` to the release key. An update must be signed with the same k
 
     ./check.sh          # fairness, play through the touch screen, random fingers, awkward touches, blinks and jumps
     ./desk.sh && ./run.sh gilt.desktop.Tour out.png 540 1170 'save=won=9;top=6;thrown=1' go=9 wait=1 shot    # stills, see Tour.java
-    ./simrun.sh gilt.game.Tune 12    # new values for Match.TUNE after a change to the physics
+    ./simrun.sh gilt.game.Tune    # what to add to the rivals in Match.ROAD after a change to the physics
 
 In the table that `Robot` prints, the lazy players (still, chase, flick, tap) should fail after the first bowls, while calm, good and
 thumb get through with a share that sinks slowly.

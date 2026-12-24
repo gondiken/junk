@@ -1,16 +1,41 @@
 package gilt.game;
+
 import gilt.sim.*;
-/** Finds how much to add to each bowl's rivals so that three robot players together win a share that sinks evenly from bowl to bowl, and lazy ones do not get far. Prints the list for Match.TUNE, to be added to what is there. */
+import java.util.*;
+import java.util.concurrent.*;
+
+/**
+ * Finds how much to add to the skill and spin of each bowl's rivals (in Match.ROAD) so that an unsteady thumb wins a share that sinks evenly
+ * from bowl to bowl, both with the top just won and with any recent one, while lazy players stay behind. Tune [bowls, all without].
+ */
 public final class Tune {
+    /** The share of matches a player of this kind wins; newest: always with the top just won. */
+    static double share(Match m, int kind, int games, boolean newest, double ease) {
+        double wins = 0;
+        for (int g = 0; g < games; g++) {
+            Random r = new Random(g * 7919 + m.id * 31 + kind); int top = newest || m.id == 0 ? m.id : m.id - r.nextInt(Math.min(m.id, 7));
+            Bout b = new Bout(m, Design.ALL[top], g * 13 + 5, ease); Robot.Finger f = new Robot.Finger(kind, r);
+            while (!b.finished()) { b.ready(); b.launch((r.nextDouble() - .5) * .4, 1, .5 + .5 * r.nextDouble()); f.fresh(); double t = 0; while (b.state == Bout.RUN && t < 60) { f.run(b, 1 / 60.0); b.run(1 / 60.0); t += 1 / 60.0; } if (t >= 60) break; }
+            if (b.won > b.lost) wins++;
+        }
+        return wins / games;
+    }
+    static String tune(Match m) {
+        double[] skill = m.skill.clone(), spin = m.spin.clone(); double best = 9, want = .95 - .45 * m.id / 29; String s = "nothing fits";
+        for (double dk : new double[]{0, -.1, .1, -.2, .2, -.3, .3}) for (double ds : new double[]{0, -.05, .05, -.1, .1}) {
+            if (skill[0] + dk < -.05) continue;
+            for (int i = 0; i < skill.length; i++) { m.skill[i] = Math.max(0, skill[i] + dk); m.spin[i] = spin[i] + ds; }
+            double now = share(m, 6, 12, true, 0); if (Math.abs(now - want) > .28) continue;
+            double any = share(m, 6, 12, false, 0); if (Math.abs(any - want) > .35) continue;
+            double calm = share(m, 4, 10, true, 0), lazy = 0; for (int k = 0; k < 3; k++) lazy = Math.max(lazy, share(m, k, 10, false, 0));
+            double cost = Math.abs(now - want) + .7 * Math.abs(any - want) + .6 * Math.abs(calm - want + .35) + 1.5 * Math.max(0, lazy - .3) + .1 * (Math.abs(dk) + Math.abs(ds));
+            if (cost < best) { best = cost; s = String.format("skill %+.2f spin %+.2f: newest top %.2f, any %.2f, calm %.2f, lazy %.2f", dk, ds, now, any, calm, lazy); }
+        }
+        return String.format("bowl %d, wanted %.2f: %s", m.id + 1, want, s);
+    }
     public static void main(String[] a) throws Exception {
-        final int games = a.length > 0 ? Integer.parseInt(a[0]) : 20; final int n = Match.ROAD.length; final double[] out = new double[n], got = new double[n];
-        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(4);
-        for (int m = 0; m < n; m++) { final int mm = m; ex.submit(new Runnable() { public void run() {
-            double want = mm < 2 ? 0.95 : 0.92 - 0.44 * mm / 29, lo = -0.30, hi = 0.34;
-            for (int i = 0; i < 4; i++) { double k = (lo + hi) / 2; Match.ROAD[mm].tune(k); double s = (Robot.play(mm, 4, games)[0] + Robot.play(mm, 5, games)[0] + Robot.play(mm, 6, games)[0]) / 3; got[mm] = s; boolean lazy = mm > 4 && s > 0.35 && Math.max(Robot.play(mm, 2, games)[0], Robot.play(mm, 0, games)[0]) > 0.45; if (s > want || lazy) lo = k; else hi = k; out[mm] = k; }
-        } }); }
-        ex.shutdown(); ex.awaitTermination(1, java.util.concurrent.TimeUnit.HOURS);
-        StringBuilder s = new StringBuilder(); for (int m = 0; m < n; m++) s.append(String.format("%.2f, ", out[m] + Match.TUNE[m])); System.out.println(s);
-        for (double g : got) System.out.printf("%.0f ", 100 * g); System.out.println();
+        ExecutorService ex = Executors.newFixedThreadPool(4); List<Future<String>> all = new ArrayList<Future<String>>();
+        for (int i = 3; i < 30; i++) { if (a.length > 0 && !Arrays.asList(a).contains("" + (i + 1))) continue; final Match m = Match.ROAD[i]; all.add(ex.submit(new Callable<String>() { public String call() { return tune(m); } })); }
+        for (Future<String> f : all) System.out.println(f.get()); ex.shutdown();
     }
 }

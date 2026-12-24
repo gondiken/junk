@@ -34,7 +34,7 @@ public final class Bout {
         for (int i = 0; i <= n; i++) {
             double a = i == 0 ? -Math.PI / 2 : angle(i - 1, n), r = d.rim(a) + (i == 0 ? 0.030 : 0.066); Top t = world.tops[i];
             t.place(Math.cos(a) * r, Math.sin(a) * r, Dish.TABLE + 0.03, 0, 0, 0);
-            if (i > 0) brain[i] = new Brain(match.style[i - 1], Math.max(0, match.skill[i - 1] - ease), seed * 31 + i + (won + lost) * 7);
+            if (i > 0) brain[i] = new Brain(match.style[i - 1], Math.max(0, match.skill[i - 1] - 0.25 * ease), seed * 31 + i + (won + lost) * 7);
             if (i > 0 && match.id > 2) brain[i].thrift = 0.9;
         }
     }
@@ -42,11 +42,11 @@ public final class Bout {
     /** Throws all the tops at once. The direction is a unit vector, power 0 to 1. */
     public void launch(double dx, double dy, double power) {
         Dish d = world.dish; java.util.Random r = new java.util.Random(seed * 17 + won * 5 + lost);
-        state = RUN; time = 0; decided = false; next = -1;
+        state = RUN; time = 0; decided = false; next = -1; felled = 0;
         for (int i = 0; i < world.tops.length; i++) {
             double a = i == 0 ? -Math.PI / 2 : angle(i - 1, world.tops.length - 1), q = d.rim(a) * 0.74, x = Math.cos(a) * q, y = Math.sin(a) * q, vx, vy, spin;
             if (i == 0) { double k = Math.hypot(dx, dy) + 1e-9, v = 0.25 + 0.55 * power; vx = dx / k * v; vy = dy / k * v; spin = Top.FULL * (0.90 + 0.10 * power); }
-            else { double b = a + Math.PI + (r.nextDouble() - 0.5) * 1.3, v = 0.25 + 0.35 * r.nextDouble(); vx = Math.cos(b) * v; vy = Math.sin(b) * v; spin = Top.FULL * match.spin[i - 1]; }
+            else { double b = a + Math.PI + (r.nextDouble() - 0.5) * 1.3, v = 0.25 + 0.35 * r.nextDouble(); vx = Math.cos(b) * v; vy = Math.sin(b) * v; spin = Top.FULL * match.spin[i - 1] * (1 - 0.7 * ease); }
             world.tops[i].place(x, y, d.height(x, y) + 0.012, vx, vy, spin);
         }
     }
@@ -58,14 +58,21 @@ public final class Bout {
         world.run(dt);
         if (state == RUN) {
             if (chain && !gone(0) && gone(1)) {
-                if (next < 0) { next = 1.1; beaten++; Top t = world.tops[0]; double s = t.spin(), k = Math.min(Top.FULL, Math.abs(s) + 70) / Math.max(1, Math.abs(s)); for (int i = 0; i < 3; i++) t.l[i] *= k; }
+                if (next < 0) { next = 1.1; beaten++; relief(70); }
                 else if ((next -= dt) <= 0) { next = -1; rival(); }
                 return;
             }
+            // With more than one rival, each that falls gives some of its spin to the player.
+            int fell = 0; for (int i = 1; i < world.tops.length; i++) if (gone(i)) fell++;
+            if (fell > felled && fell < world.tops.length - 1 && !gone(0)) relief(110); felled = fell;
             boolean me = gone(0), all = true; for (int i = 1; i < world.tops.length; i++) all &= gone(i);
             if (me || all) { lastWon = all; decided = true; if (all) won++; else lost++; state = OVER; time = 0; for (Top t : world.tops) t.steer = false; }
         }
     }
+    private int felled;
+    /** Counts up whenever the player's top has gained spin from a fallen rival. */
+    public int gains;
+    private void relief(double more) { gains++; Top t = world.tops[0]; double s = t.spin(), k = Math.min(Top.FULL, Math.abs(s) + more) / Math.max(1, Math.abs(s)); for (int i = 0; i < 3; i++) t.l[i] *= k; }
     private void rival() {
         arrivals++;
         java.util.Random r = new java.util.Random(seed * 101 + beaten); int k = 1 + Math.min(28, beaten + r.nextInt(6)); if (k == mine.id) k = k % 28 + 1;

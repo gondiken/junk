@@ -12,7 +12,7 @@ Public domain (CC0) recordings behind those files:
 - "Fast Swoosh.wav" by swidmark (CC0 1.0), <https://freesound.org/people/swidmark/sounds/171321>
 - "Knock on Wood.wav" by thatkellytrna (CC0 1.0), <https://freesound.org/people/thatkellytrna/sounds/425780/>
 
-2. Koto, shamisen, flute, drums and wood block: FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, released
+2. Koto, marimba, electric piano, bass, pad and drums: FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, released
 under the same MIT licence. The tunes were written for this game.
 
 MIT License

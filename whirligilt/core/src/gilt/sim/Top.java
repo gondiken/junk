@@ -24,7 +24,9 @@ public final class Top {
     public boolean steer; public double tx, ty;
     /** A thrust in this direction, asked for once. */
     public double thrustX, thrustY; public boolean thrust;
-    double push, pushX, pushY, strain;
+    double push, pushX, pushY;
+    /** How weary of leaning, 0 to 1. */
+    public double strain;
     /** How weary of striking, 0 to 1.7. */
     public double tired;
     /** Energy after the last step (below -1: not known), what the bent surface could hold, and what it does hold. */

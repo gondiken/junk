@@ -8,7 +8,7 @@ import java.util.Random;
  * still: only throws. chase: always leans at the rival. flick: thrusts at the rival without a pause. tap: touches at random. calm: a middling player who thinks. good: a good one. thumb: flicks at what is near every second or so, rests between, and keeps off the rim.
  */
 public final class Robot {
-    /** The help that a player gets after losses, 0 to 0.22. */
+    /** The help that a player gets after losses, 0 to 0.30. */
     static double ease;
     static final String[] KIND = {"still", "chase", "flick", "tap", "calm", "good", "thumb"};
     public static void main(String[] a) throws Exception {

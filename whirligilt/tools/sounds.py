@@ -43,8 +43,10 @@ save('over', cut(mix(*parts), 1.3, .2))
 save('throw', cut(rec('swish-stick'), .5, .2)); save('flick', cut(rec('swish-fast'), .35, .15))
 save('tap', cut(pitch(tock, 1.5), .16, .08)); save('gather', mix((pitch(tock, 1.35), .7, 0), (pitch(tock, 1.6), .5, .09)))
 # Instruments, one note each; the game plays the tunes.
-save('koto', cut(note(107, 62, 105), 1.9, .5)); save('shamisen', cut(note(106, 62, 110), .8, .25)); save('flute', cut(note(77, 74, 85, 2.2), 2.2, .5))
-save('taiko', cut(note(116, 45, 118), 1.1, .4)); save('taiko_hi', cut(note(116, 60, 105), .6, .25)); save('block', cut(note(115, 76, 100), .25, .1)); save('bell', cut(rec('note-hand_bell'), 1.8, .8)); save('bowl', cut(rec('note-singing_bowl'), 3.0, 1.5))
+save('koto', cut(note(107, 62, 105), 1.9, .5)); save('marimba', cut(note(12, 62, 100), .9, .3)); save('keys', cut(note(4, 62, 88, 2.4), 2.4, .9)); save('bass', cut(note(33, 38, 105, 1.2), 1.2, .3))
+pad = cut(note(89, 62, 90, 5.0), 5.0, 2.2); pad[:int(.35 * R)] *= np.linspace(0, 1, int(.35 * R)); save('pad', pad)
+save('kick', cut(note(25, 36, 118, .6, drum=True), .5, .2)); save('clap', cut(note(25, 39, 100, .5, drum=True), .35, .15)); save('hat', cut(note(25, 42, 90, .3, drum=True), .12, .06))
+save('bell', cut(rec('note-hand_bell'), 1.8, .8)); save('bowl', cut(rec('note-singing_bowl'), 3.0, 1.5))
 # The hum of a top at speed: a steady stretch of a rubbed glass, joined end to end.
 g = rec('note-wine_glass'); a = g[int(.9 * R):int(.9 * R) + 40000]; x = 9000; loop = a[:-x].copy(); loop[:x] = a[:x] * np.sqrt(np.linspace(0, 1, x)) + a[-x:] * np.sqrt(np.linspace(1, 0, x)); save('hum', loop)
 f = np.abs(np.fft.rfft(loop * np.hanning(len(loop)))); print('hum pitch', f.argmax() * R / len(loop))

@@ -1,4 +1,4 @@
-"""The name and the few signs (assets/signs.png): 0 back, 1 bell, 2 bell silenced, 3 drum, 4 drum silenced, 5 spins long, 6 runs fast, 7 strikes hard."""
+"""The name and the few signs (assets/signs.png): 0 back, 1 bell, 2 bell silenced, 3 drum, 4 drum silenced, 5 spins long, 6 runs fast, 7 strikes hard. Below them the few words, see App.WORDS."""
 import sys
 from lacquer import *
 from PIL import Image
@@ -40,8 +40,20 @@ def signs(s):
     at(5, long); at(6, fast); at(7, hard)
     at(0, back); at(1, lambda: bell(True)); at(2, lambda: bell(False)); at(3, lambda: drum(True)); at(4, lambda: drum(False))
 
+WORDS = ['Swipe up', 'Hold to steer', 'Knock it out', 'Flick to strike', 'Let go to rest', 'Or outlast it', 'Aim for gaps', 'First to two',
+         'Your point', 'Their point', 'Spin ran out', 'Knocked out', 'You win', 'You lose']
+def words(s):
+    for i, w in enumerate(WORDS):
+        f = skia.Font(TF, 44); f.setEdging(skia.Font.Edging.kAntiAlias); g = f.textToGlyphs(w); p = skia.Path(); at = 0
+        for c, wide in zip(g, f.getWidths(g)):
+            q = f.getPath(c); m = skia.Matrix(); m.setTranslate(at, 0)
+            if q is not None: q.transform(m); p.addPath(q)
+            at += wide
+        s.save(); s.move(256 + 512 * (i % 2) - at / 2, 544 + 68 * (i // 2) + 44); s.fill(p, SHELL if w in ('Their point', 'You lose') else GOLD, 1); s.restore()
+
 if __name__ == '__main__':
     s = Sheet(2048, 2048, 2)
     t = Sheet(8, 8); w = title(t, 0, 0, 200)
     title(s, (1024 - w * .86) / 2, 200, 172); signs(s); a = s.array(); a[..., 2] = crackle(a[..., 2], 3, 24)
+    t = Sheet(2048, 2048, 2); words(t); a = np.maximum(a, t.array())
     Image.fromarray(a).resize((1024, 1024), Image.LANCZOS).save(sys.argv[1] + '/signs.png'); print('title width', w * .86)

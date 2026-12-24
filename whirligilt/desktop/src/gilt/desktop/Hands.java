@@ -45,6 +45,10 @@ public final class Hands {
         say("one finger leads while another flicks", most > before + 0.1 && me.steer); app.touch(App.UP, 1, 350, 650, Tour.clock); Tour.step(); say("the first goes on leading", me.steer || !running());
         app.touch(App.UP, 0, 250, 560, Tour.clock);
 
+        start("won=9;top=6;thrown=1"); enter(5); app.touch(App.DOWN, 0, 60, 1000, Tour.clock); Tour.run(0.5f); swipe(1, 300, 900, 300, 600); Tour.run(0.4f); say("a thumb rests while the tops stand ready and another finger throws", running()); app.touch(App.UP, 0, 60, 1000, Tour.clock);
+        start("won=9;top=6;thrown=1"); enter(5); app.touch(App.DOWN, 0, 60, 1000, Tour.clock); app.touch(App.DOWN, 1, 300, 900, Tour.clock); Tour.run(0.3f); app.touch(App.UP, 0, 60, 1000, Tour.clock); Tour.run(0.2f); for (int k = 1; k <= 5; k++) { Tour.step(); app.touch(App.MOVE, 1, 300, 900 - k * 60, Tour.clock); } Tour.step(); app.touch(App.UP, 1, 300, 600, Tour.clock); Tour.run(0.4f); say("the first of two fingers lifts and the second throws", running());
+        start("won=9;top=6;thrown=1"); enter(5); app.touch(App.DOWN, 0, 200, 600, Tour.clock); app.touch(App.DOWN, 1, 340, 600, Tour.clock); for (int k = 1; k <= 10; k++) { Tour.step(); app.touch(App.MOVE, 0, 200 - k * 10, 600, Tour.clock); app.touch(App.MOVE, 1, 340 + k * 10, 600, Tour.clock); } app.touch(App.UP, 0, 100, 600, Tour.clock); Tour.step(); app.touch(App.UP, 1, 440, 600, Tour.clock); Tour.run(0.5f); say("zooming throws nothing", !running());
+
         // The camera while a loser rolls away.
         int falls = 0, far = 0; double worst = 0; Tour.rnd.setSeed(3);
         for (int b = 6; b < 30; b += 4) { start("won=29;top=" + b + ";thrown=1"); enter(b); for (int k = 0; k < 60 * 25; k++) { Tour.finger(1); Tour.step(); if (app.where().startsWith("over")) { float[] c = app.spot(-1); double off = Math.abs(c[0] - W / 2.0) / W; worst = Math.max(worst, off); if (off > 0.3) far++; falls++; } } }

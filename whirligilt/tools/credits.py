@@ -14,7 +14,7 @@ Public domain (CC0) recordings behind those files:
 
 {chr(10).join(lines)}
 
-2. Koto, shamisen, flute, drums and wood block: FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, released
+2. Koto, marimba, electric piano, bass, pad and drums: FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, released
 under the same MIT licence. The tunes were written for this game.
 
 {mit}
