@@ -36,12 +36,10 @@ final class Dive {
         o.island(new Island(Integer.parseInt(a[2])));
         Look[] l = new Look[r.who.length];
         Motion[] q = new Motion[l.length];
-        boolean[] ours = new boolean[l.length];
         Body[] shapes = new Body[l.length]; float[] tall = new float[l.length]; float[][] bones = new float[l.length][]; float[] falls = new float[l.length], arms = new float[3];
         int[] skin = {0xF0C4A0, 0x8A5A3C, 0xC98F62, 0x5B3A29, 0xE0AC80};
         for (int i = 0; i < l.length; i++) {
             Man p = r.field.men[i];
-            ours[i] = p.ours;
             l[i] = p.ours ? new Look(skin[i % 5], 0x2A1E1C, i % 5, 0xD9483B, 0xFFF6E3, Look.BAND, 0x22385A, 0xFFF6E3, 0x3A2F33, 0xF1E4C8) : new Look(skin[(i + 2) % 5], 0x6B4030, i % 5, p.keeper ? 0xF3CF4F : 0x3E7CB1, 0xF6F1E2, 3, 0xF6F1E2, 0x3E7CB1, 0x222222, 0xFFFFFF);
             l[i].number(i * 3 + 7).who(i * 7, false);
             if (p.keeper) l[i].keeper();
@@ -54,7 +52,6 @@ final class Dive {
         for (int i = 0, n = 0; n < count && i < r.n; i++) {
             o.begin(1 / 60f);
             float bx = r.ball(i, 0), by = r.ball(i, 1), bz = r.ball(i, 2);
-            if (r.over >= 0 && r.field.result == Field.GOAL && i > r.over + 20) Embrace.lead(q, r.who, shapes, ours, r.field.striker(), i);
             for (int k = 0; k < q.length; k++) q[k].step(r.who[k], i, r.acts, k, bx, by, bz);
             for (int k = 0; k < q.length; k++) falls[k] = q[k].fall;
             flesh.step(bones, falls);
@@ -70,7 +67,7 @@ final class Dive {
             o.cam.x = cx + (float) Math.sin(an) * far; o.cam.z = cz + (float) Math.cos(an) * far; o.cam.yaw = an; o.cam.update();
             o.ballAt(bx, by, bz);
             o.drop(); o.close(true);
-            for (int k = 0; k < q.length; k++) o.person(q[k].out, l[k], r.who[k].x(i), r.who[k].z(i), k, 0);
+            for (int k = 0; k < q.length; k++) o.person(q[k].out, l[k], r.who[k].x(i), r.who[k].z(i), k, 0, r.field.result == Field.GOAL && r.over >= 0 && i > r.over + 15 && r.field.men[k].ours ? 1 : 0, 0, 0);
             o.scenery(); o.treads(); o.ballShade(); o.marks(0, 0, 0, false); o.people(); o.drawBall();
             all.getRaster().setRect(n % cols * w, n / cols * h, gl.image().getRaster());
             n++;

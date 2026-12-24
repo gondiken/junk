@@ -75,8 +75,8 @@ public final class App {
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 5) return;
-        save.put("rules", 5);
+        if (save.get("rules", 1) >= 6) return;
+        save.put("rules", 6);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -386,7 +386,7 @@ public final class App {
 
     private static final int CONT = 1, B_ROUTE = 2, B_BAG = 3, B_ALBUM = 4, B_WATER = 5, B_SET = 6, B_BACK = 7, PREV = 8, NEXT = 9, OPENED = 10,
             PAUSE = 11, UNDO = 12, LIFT = 13, RESUME = 14, AGAIN = 15, WAY = 16, LEAVE = 17, RETRY = 18, ON = 19, WATCH = 20, STORY = 21, ERASE = 22, KEEP = 23, SKIPW = 24,
-            WIDE = 25, LEVEL = 100, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, BUILD = 355, TIER = 360, SETS = 400, OLD = 1000;
+            SEE = 60, LEVEL = 100, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, BUILD = 355, TIER = 360, SETS = 400, OLD = 1000;
 
     private void press(int id) {
         sound.play(Sound.TAP, 0.5f, 0, 1);
@@ -404,6 +404,7 @@ public final class App {
             return;
         }
         if (id >= TAB) { tab = id - TAB; scroll = 0; return; }
+        if (id >= SEE && id < LEVEL) { play.visit(id - SEE); return; }
         if (id >= LEVEL) { if (playable(id - LEVEL)) startLevel(id - LEVEL, null); return; }
         switch (id) {
             case CONT: { int n = save.next(); if (n >= 0) startLevel(n % 10 == 9 && !playable(n) ? n - 9 : n, null); else go(WATER); break; }
@@ -419,7 +420,6 @@ public final class App {
             case PAUSE: paused = true; break;
             case UNDO: case RETRY: play.rewind(); break;
             case LIFT: play.recentre(); break;
-            case WIDE: play.widen(); break;
             case RESUME: paused = false; break;
             case AGAIN: paused = false; if (play.state == Play.DONE) { if (play.level < 0) save.put("water" + tier, Math.max(0, save.get("water" + tier, 1) - 1)); play.start(play.level, play.parts, world.island, null); } else play.again(); break;
             case WAY: paused = false; play.showWay(); break;
@@ -898,14 +898,21 @@ public final class App {
         }
         if (play.state == Play.AIM && !watching && !paused) {
             float y = ui.h - bottom - 62;
-            // A tab at the edge for a team-mate who stands outside the picture; pressing it steps back to show them.
+            // A tab at the edge for a team-mate who stands outside the picture; pressing it goes over to them.
+            float[] lastY = {-99, -99};
             for (int i = 0; i < play.f.men.length; i++) {
                 float[] at = play.beyond(i);
                 if (at == null) continue;
                 float k = w / 400f, tx = Math.max(17, Math.min(383, at[0] / k)), ty = Math.max(top + 60, Math.min(ui.h - bottom - 24, at[1] / k));
-                boolean on = !play.drawing && zone(WIDE, tx - 28, ty - 28, 56, 56);
+                // Two on the same edge stand one above the other.
+                int side = tx < 200 ? 0 : 1;
+                if (Math.abs(ty - lastY[side]) < 38) ty = lastY[side] + (lastY[side] > ui.h * 0.7f ? -38 : 38);
+                lastY[side] = ty;
+                boolean on = !play.drawing && zone(SEE + i, tx - 28, ty - 28, 56, 56);
                 ui.circle(tx + 1, ty + 1.5f, 15, INK, 0.4f); ui.circle(tx, ty, 15, on ? INK : PAPER, 1); ui.circle(tx, ty, 13, INK, 1);
                 ui.circle(tx, ty - 4, 3.6f, PAPER, 1); ui.rect(tx - 5.5f, ty + 0.8f, 11, 7.2f, 3, PAPER, 1);
+                // Beyond the line: with a pennant, as on the pitch.
+                if (play.pre.offside(i)) { float in = side == 0 ? 1 : -1, px = tx + in * 13; ui.rect(px - 0.8f, ty - 25, 1.6f, 20, 0.5f, INK, 1); ui.rect(in > 0 ? px : px - 13, ty - 25, 13, 8.5f, 1, Play.FLAG, 1); }
             }
             // Only when the view has been moved: a ball in a seal, to go back to it.
             if (play.moved && !play.drawing) {

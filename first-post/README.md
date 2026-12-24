@@ -2,7 +2,7 @@
 
 An Android football game about the last touch before the goal, and the two before that. You carry the mail between eight islands
 and play for each island's team. Draw a line from the ball and it follows it; your players run and pass by themselves until the move needs you.
-Pinch to look closer or wider; slide a finger in a circle to turn the view round the ball.
+Pinch to look closer or wider, move two fingers together to move the view, slide one finger in a circle to turn it round the ball.
 
 - 80 story moves on eight islands, plus 144 free-play moves in three strengths.
 - The world waits while you draw. Lost balls are taken back for free, as often as you like.
@@ -11,9 +11,12 @@ Pinch to look closer or wider; slide a finger in a circle to turn the view round
   one spot colour); only the players, the ball and your ribbon are in full colour.
 - The ball obeys gravity, drag, spin, turf and posts (`core/src/far/sim/Ball.java`); the line shown while drawing is the path it will take.
 
+- Offside counts. An orange line shows where it lies while you draw, a pennant marks whoever is beyond it, and a linesman runs along; after an offside
+  pass the game goes back to the moment it was played and looks along the line.
+- The band (`core/src/far/audio/Sound.java`) is computed: it plays up while the ball moves and gives room while you think.
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
-  Open Dynamics Engine, so people push past, stumble and hug instead of going through each other. Keepers in a dive and defenders in a slide are
+  Open Dynamics Engine, so people push past, stumble and jostle instead of going through each other. Keepers in a dive and defenders in a slide are
   let go: gravity, the grass and their own muscles decide how they land, roll and stop, and they get up from there. It changes how they look, not where the ball goes.
 
 ## Build

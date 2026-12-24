@@ -162,7 +162,7 @@ final class Maker {
         g.men = men.toArray(new Man[0]);
         for (Man m : g.men) { m.hx = m.x; m.hz = m.z; }
         g.dSpeed = 5.4f + 1.6f * hard; g.dDelay = 0.42f - 0.14f * hard;
-        g.kSpeed = 4.2f + 2.6f * hard - 1.2f * Math.max(0, 1 - hard / 0.13f); g.kDelay = 0.30f - 0.10f * hard;
+        g.kSpeed = 5.4f + 2.3f * hard - 1.8f * Math.max(0, 1 - hard / 0.06f); g.kDelay = 0.27f - 0.10f * hard;
         Man h = g.men[0];
         float dist = (float) Math.hypot(h.x, h.z), off = Math.max(0.7f, Math.min(3.2f, 0.6f + (dist - 7) * 0.12f));
         k.x = k.hx = Math.max(-3, Math.min(3, h.x / dist * off * 1.25f)); k.z = k.hz = Math.max(0.5f, h.z / dist * off);
@@ -306,7 +306,7 @@ final class Maker {
                 if (less > 0.92f - 0.3f * hard) continue;
             }
             Solver.Best b = s.solve(f, need, need > 2 ? 3 : 4);
-            if (b.p < 0.4f || b.way.size() != need || need > 1 && less > b.p - Math.max(0.02f, 0.12f - ease)) continue;
+            if (b.p < 0.35f || b.way.size() != need || need > 1 && less > b.p - Math.max(0.02f, 0.12f - ease)) continue;
             StringBuilder w = new StringBuilder();
             for (Kick k : b.way) w.append(w.length() > 0 ? " " : "").append(k);
             Made o = new Made();
@@ -337,7 +337,7 @@ final class Maker {
         final List<Object[]> jobs = new ArrayList<Object[]>();
         for (int i = 0; i < 8; i++) for (int l = 0; l < 12; l++) {
             float at = (i * 10 + Math.min(l, 9)) / 79f, hard = at * (0.9f + (l % 3 == 1 ? -0.12f : 0.1f));
-            jobs.add(new Object[]{"I " + i + " " + Math.min(l, 9) + " " + Math.max(0, l - 9), PLAN[i][l], Math.min(1, hard), 1 - 0.36f * at, 1000L + i * 100 + l});
+            jobs.add(new Object[]{"I " + i + " " + Math.min(l, 9) + " " + Math.max(0, l - 9), PLAN[i][l], Math.min(1, hard), 0.98f - 0.46f * at, 1000L + i * 100 + l});
         }
         for (int t = 0; t < 3; t++) for (int i = 0; i < 48; i++)
             jobs.add(new Object[]{"E " + t, i % 16, 0.12f + 0.36f * t, 0.97f - 0.14f * t, 90000L + t * 1000 + i});

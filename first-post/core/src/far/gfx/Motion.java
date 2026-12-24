@@ -30,11 +30,11 @@ public final class Motion {
     /** Channels of the trunk, head and arms; see base(). Arms: swing forward, out from the side, turned in, elbow. */
     private static final int UP = 0, YAW = 1, PITCH = 2, ROLL = 3, BEND = 4, TWIST = 5, SIDE = 6, LOOK = 7, NOD = 8, RARM = 9, LARM = 13, N = 17;
     private final float[] g = new float[N], c = new float[N], cv = new float[N];
-    private float rate, gaze;
+    private float rate, gaze, after;
     /** Fingers: how far they are spread to take a ball (0 to 1), how far they are to be closed, and how far they are. */
     private float open;
     /** How much the hands still go where the track wants them. */
-    private float reaching = 1;
+    private float reaching = 1, reach = 1, stretch;
     private final float[] grip = new float[2], curl = {0, 0};
 
     public Motion(Body b, float scale, int seed) {
@@ -316,35 +316,33 @@ public final class Motion {
                 break;
             case Man.WALL: g[BEND] += 0.10f; g[UP] -= 0.02f * k; both(0.30f, 0.02f, 0.95f, 0.62f); break;
             case Man.WINGS: { float w = 0.28f * sin(s * 4.2f); g[ROLL] += w * 0.5f; arms(0.05f, 1.50f + w, 0, 0.10f, 0.05f, 1.50f - w, 0, 0.10f); g[NOD] = -0.12f; g[BEND] -= 0.05f; break; }
-            case Man.FISTS: { float w = Math.max(0, sin(s * 5.5f)); arms(0.7f + 0.5f * w, 0.35f, 0.2f, 1.9f - 0.5f * w, 0.35f, 0.4f, 0.2f, 1.5f); g[NOD] = -0.1f; break; }
+            case Man.FISTS: { float w = Math.max(0, sin(s * 5.5f)); arms(0.35f + 0.55f * w, 0.55f, -0.35f, 1.95f - 0.35f * w, 0.20f, 0.50f, -0.25f, 1.55f); g[NOD] = -0.1f; break; }
             case Man.SKY: arms(2.75f, 0.12f, 0, 0.12f, 2.75f, 0.12f, 0, 0.12f); g[NOD] = -0.55f; g[BEND] -= 0.10f; break;
-            case Man.ARMS_UP: { float w = 0.12f * sin(s * 5); arms(0.35f, 2.35f + w, 0, 0.35f, 0.35f, 2.35f - w, 0, 0.35f); g[NOD] = -0.15f; g[BEND] -= 0.06f; break; }
-            case Man.HUG:
-                both(1.0f, 0.45f, 0.35f, 0.75f); g[BEND] += 0.12f; g[NOD] = 0.05f; g[UP] += t.hip(i) * k;
+            case Man.ARMS_UP: { float w = 0.12f * sin(s * 5); arms(0.35f, 2.58f + w, 0, 0.30f, 0.35f, 2.58f - w, 0, 0.30f); g[NOD] = -0.15f; g[BEND] -= 0.06f; break; }
+            case Man.LEAP: {
+                // Up and down on the spot, both arms or one fist in the air as each likes it.
+                float up = clamp(t.hip(i) / 0.12f, -0.6f, 1), w = 0.10f * sin(s * 4), one = sin(seed * 2.3f);
+                if (one > 0.2f) arms(0.55f, 2.45f + 0.18f * up + w, 0, 0.55f - 0.25f * up, 0.55f, 2.45f + 0.18f * up - w, 0, 0.55f - 0.25f * up);
+                else if (one > -0.45f) arms(1.85f + 0.50f * up, 0.40f, 0, 0.95f - 0.70f * up, 0.10f, 0.55f + w, 0.2f, 0.95f);
+                else arms(0.10f, 0.55f + w, 0.2f, 0.95f, 1.85f + 0.50f * up, 0.40f, 0, 0.95f - 0.70f * up);
+                g[BEND] += 0.05f - 0.08f * up; g[NOD] = -0.05f; g[UP] += t.hip(i) * k;
                 if (t.hip(i) > 0.012f) leave(t, i, f, t.hip(i), 0.10f);
                 break;
+            }
             case Man.CLAP: { float w = 0.5f + 0.5f * sin(s * 13); both(0.95f + 0.05f * w, 0.10f + 0.18f * w, 0.55f, 1.15f); g[NOD] = 0; break; }
             case Man.HANDS_ON_HEAD: both(1.75f, 1.05f, 0.35f, 2.35f); g[NOD] = 0.10f; g[BEND] = -0.05f; break;
             case Man.HIPS: both(-0.42f, 0.75f, 0.75f, 1.62f); g[NOD] = 0.42f; g[BEND] = 0.10f; break;
             case Man.KNEES: g[UP] -= 0.14f * k; g[PITCH] = 0.45f; g[BEND] = 0.62f; g[NOD] = 0.25f; both(1.12f, 0.12f, 0.1f, 0.22f); break;
             case Man.POSE: arms(-0.40f, 0.62f, 0.75f, 1.55f, 0.10f, 0.16f, 0.1f, 0.30f); g[ROLL] += 0.05f; g[SIDE] -= 0.06f; g[YAW] += 0.10f; break;
-            case Man.SALUTE: arms(1.45f, 0.95f, 0.85f, 2.28f, 0.02f, 0.10f, 0.1f, 0.12f); g[BEND] = -0.04f; g[NOD] = 0; break;
-            case Man.BESIDE: case Man.BESIDE_R: case Man.BESIDE_L: {
-                // An arm round a neighbour's shoulders, the free one in the air.
-                float w = 0.03f * sin(s * 2.1f);
-                both(0.05f, 0.35f, 0.1f, 0.45f);
-                int q = m == Man.BESIDE_R ? LARM : RARM;
-                if (m != Man.BESIDE) {
-                    // The free fist goes up and is shaken now and then, each in their own time; in between it rests.
-                    float on1 = ease(0.1f, 0.6f, sin(s * 0.9f + seed)), pump = Math.max(0, sin(s * 6.5f));
-                    g[q] = mix(0.12f, 1.0f + 0.5f * pump, on1); g[q + 1] = mix(0.22f, 1.35f + 0.35f * pump, on1); g[q + 2] = 0.1f; g[q + 3] = mix(0.35f, 1.15f - 0.55f * pump, on1);
-                }
-                g[ROLL] += w; g[NOD] = -0.03f; break; }
+            case Man.FLAG: arms(2.95f, 0.10f, 0, 0.05f, 0.02f, 0.12f, 0.1f, 0.15f); g[BEND] = -0.05f; g[NOD] = 0; break;
             case Man.WAIT: both(0.05f + 0.03f * sin(s), 0.14f, 0.2f, 0.32f); break;
             case Man.KNEEL: g[UP] -= 0.42f * k; g[BEND] = -0.12f; g[PITCH] = -0.05f; { float w = 0.1f * sin(s * 5); arms(0.5f, 1.9f + w, 0, 0.9f, 0.5f, 1.9f - w, 0, 0.9f); } break;
             default:
         }
-        if (m >= Man.WINGS && m <= Man.HUG || m == Man.ARMS_UP || m == Man.CLAP) rate = 0.22f; else if (m >= Man.BESIDE) rate = 0.12f; else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) rate = 0.10f;
+        // Arms that were up come down in their own time.
+        after = m >= Man.WINGS ? 1 : after * 0.95f;
+        if (m < Man.WINGS) rate = mix(rate, 0.13f, after);
+        if (m >= Man.WINGS && m <= Man.LEAP || m == Man.ARMS_UP || m == Man.CLAP) rate = 0.22f; else if (m >= Man.WAIT) rate = 0.12f; else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) rate = 0.10f;
     }
 
     // ---- Playing the ball --------------------------------------------------------------------------------------
@@ -592,24 +590,8 @@ public final class Motion {
     /** Straight up off both feet. */
     private void leave(Track t, int i, float f, float up, float wide) {
         fly = true; flyY = 0;
-        for (int s = 0; s < 2; s++) hang(t, i, f, s, 0.02f, wide, -0.96f + Math.min(0.1f, up * 0.3f), Math.min(0.7f, up * 6), 1);
+        for (int s = 0; s < 2; s++) hang(t, i, f, s, 0.02f, wide, -0.96f + Math.min(0.1f, up * 0.3f), Math.min(0.7f, up * 6), Math.min(1, 0.08f + up * 11));
         flyY = 0;
-    }
-
-    // ---- Hands on others ---------------------------------------------------------------------------------------
-
-    /** Places in the world the hands are led to, and how surely; see Embrace. */
-    private final float[][] aim = new float[2][3], flat = new float[2][3];
-    private final float[] led = new float[2], lead = new float[2];
-
-    void leave() { lead[0] = lead[1] = 0; }
-
-    /** A hand is to rest on a place of somebody's chest or hips, given in the modelled stance with the way that place faces. */
-    void want(int s, float[] bones, float x, float y, float z, float nx, float ny, float nz, float w) {
-        int e = (y > 1.12f ? C : S) * 12;
-        for (int c0 = 0; c0 < 3; c0++) flat[s][c0] = -(bones[e + c0 * 4] * nx + bones[e + c0 * 4 + 1] * ny + bones[e + c0 * 4 + 2] * nz);
-        for (int c0 = 0; c0 < 3; c0++) { float v = bones[e + c0 * 4] * x + bones[e + c0 * 4 + 1] * y + bones[e + c0 * 4 + 2] * z + bones[e + c0 * 4 + 3]; aim[s][c0] += (v - aim[s][c0]) * (led[s] < 0.02f ? 1 : 0.3f); }
-        lead[s] = w;
     }
 
     // ---- Bones -------------------------------------------------------------------------------------------------
@@ -656,19 +638,25 @@ public final class Motion {
             float ex = -m[1], ey = -m[4], ez = -m[7], bx = -m[2], by = -m[5], bz = -m[8];
             float lu = dist(b.rest[l + Body.UARM], b.rest[l + Body.FARM]) * k, lf = dist(b.rest[l + Body.FARM], b.rest[l + Body.HAND]) * k;
             float e = Math.max(0.05f, c[q + 3]), ce = cos(e), se = sin(e), gx = ex * ce + bx * se, gy = ey * ce + by * se, gz = ez * ce + bz * se, wx = bx * ce - ex * se, wy = by * ce - ey * se, wz = bz * ce - ez * se;
-            float hd = t.hand(i) * reaching;
-            led[s] += (lead[s] - led[s]) * 0.09f;
-            boolean on = led[s] > 0.02f && hd < 0.02f;
-            if (hd > 0.02f || on) {
+            if (s == 0) reach += clamp(reaching - reach, -0.2f, 0.05f);
+            if (s == 0) stretch += clamp(t.hand(i) - stretch, -0.05f, 1);
+            float hd = stretch * reach;
+            if (hd > 0.02f) {
                 // Reaching: the elbow is found from where the hand has to be.
                 float[] sh = p[l + Body.UARM], cr = r[C];
-                float px = sh[0] + ex * lu + gx * lf, py = sh[1] + ey * lu + gy * lf, pz = sh[2] + ez * lu + gz * lf, off = on ? 0 : d * 0.10f * k, w = ease(0, 1, on ? led[s] : hd), ax1 = on ? aim[s][0] : t.handX(i), ay1 = on ? aim[s][1] : t.handY(i), az1 = on ? aim[s][2] : t.handZ(i);
+                float px = sh[0] + ex * lu + gx * lf, py = sh[1] + ey * lu + gy * lf, pz = sh[2] + ez * lu + gz * lf, off = d * 0.10f * k, w = ease(0, 1, hd), ax1 = t.handX(i), ay1 = t.handY(i), az1 = t.handZ(i);
                 float tx = mix(px, ax1 + cr[0] * off, w) - sh[0], ty = mix(py, ay1 + cr[3] * off, w) - sh[1], tz = mix(pz, az1 + cr[6] * off, w) - sh[2];
-                float n = (float) Math.sqrt(tx * tx + ty * ty + tz * tz) + 1e-5f, len = Math.min(n, (lu + lf) * 0.996f);
+                float n = (float) Math.sqrt(tx * tx + ty * ty + tz * tz) + 1e-5f, len = clamp(n, (lu + lf) * 0.34f, (lu + lf) * 0.996f);
                 tx /= n; ty /= n; tz /= n;
                 float al = (lu * lu + len * len - lf * lf) / (2 * len), he = (float) Math.sqrt(Math.max(0, lu * lu - al * al));
                 // Elbows point out and down.
-                float qx = cr[0] * d * 0.7f - cr[1] * 0.7f, qy = cr[3] * d * 0.7f - cr[4] * 0.7f, qz = cr[6] * d * 0.7f - cr[7] * 0.7f, dt = qx * tx + qy * ty + qz * tz;
+                float qx = cr[0] * d * 0.7f - cr[1] * 0.7f, qy = cr[3] * d * 0.7f - cr[4] * 0.7f, qz = cr[6] * d * 0.7f - cr[7] * 0.7f, dt;
+                float[] el = lastElbow[s];
+                // An elbow swings round, it does not change its mind.
+                float much = ease(0, 0.7f, hd);
+                qx = mix(-bx, qx, much); qy = mix(-by, qy, much); qz = mix(-bz, qz, much);
+                qx = mix(el[0], qx, 0.22f); qy = mix(el[1], qy, 0.22f); qz = mix(el[2], qz, 0.22f);
+                dt = qx * tx + qy * ty + qz * tz;
                 qx -= tx * dt; qy -= ty * dt; qz -= tz * dt;
                 float ql = (float) Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-5f;
                 qx /= ql; qy /= ql; qz /= ql;
@@ -676,22 +664,14 @@ public final class Motion {
                 gx = (tx * len - ex * lu) / lf; gy = (ty * len - ey * lu) / lf; gz = (tz * len - ez * lu) / lf;
                 bx = -qx; by = -qy; bz = -qz; wx = -qx; wy = -qy; wz = -qz;
             }
+            lastElbow[s][0] = -bx; lastElbow[s][1] = -by; lastElbow[s][2] = -bz;
             limb(l + Body.UARM, ex, ey, ez, bx, by, bz);
             float[] a0 = p[l + Body.UARM], a1 = p[l + Body.FARM], a2 = p[l + Body.HAND];
             a1[0] = a0[0] + ex * lu; a1[1] = a0[1] + ey * lu; a1[2] = a0[2] + ez * lu;
             limb(l + Body.FARM, gx, gy, gz, wx, wy, wz);
-            if (led[s] > 0.3f) grip[s] = 0.1f;
             curl[s] += (mix(grip[s], -0.52f, Math.max(open, t.hand(i))) - curl[s]) * 0.16f;
             a2[0] = a1[0] + gx * lf; a2[1] = a1[1] + gy * lf; a2[2] = a1[2] + gz * lf;
             System.arraycopy(r[l + Body.FARM], 0, r[l + Body.HAND], 0, 9);
-            if (on && led[s] > 0.15f) {
-                // Laid flat on whoever it holds, as far as a wrist can.
-                float[] n = flat[s];
-                float dn = gx * n[0] + gy * n[1] + gz * n[2], nl = (float) Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) + 1e-5f, w = ease(0.15f, 0.8f, led[s]) * 0.9f * dn / (nl * nl);
-                System.arraycopy(r[l + Body.HAND], 0, was, 0, 9);
-                limb(l + Body.HAND, gx - n[0] * w, gy - n[1] * w, gz - n[2] * w, n[0], n[1], n[2]);
-                blend(r[l + Body.HAND], was, ease(0.15f, 0.8f, led[s]));
-            }
             // A loose wrist hangs a little, and the fingers close from the knuckles.
             bend(r[l + Body.HAND], s, 0.18f * (1 - Math.max(open, t.hand(i))) - 0.25f * t.hand(i));
             for (int j = 0; j < 2; j++) {
@@ -725,6 +705,8 @@ public final class Motion {
 
     /** How far a knee goes along with its foot: not all the way, and not at all when the foot points backwards. */
     private static float apart(float a) { return clamp(a, -0.9f, 0.9f) * clamp((PI - Math.abs(a)) / 0.9f, 0, 1); }
+
+    private final float[][] lastElbow = new float[2][3];
 
     private void leg(int s, float f) {
         int l = s * L, th = l + Body.THIGH, sh = l + Body.SHIN, ft = l + Body.FOOT;

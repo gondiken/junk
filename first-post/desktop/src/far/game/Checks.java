@@ -40,7 +40,7 @@ public final class Checks {
         System.out.println(n + " moves; " + none + " with no mirror image; stored ways that change with better boots: " + worse + " of " + 96 * Gear.SHOES.length);
         // Odd touches must always end, and end the same way twice.
         Random r = new Random(1);
-        int[] ends = new int[7];
+        int[] ends = new int[8];
         for (int i = 0; i < 20000; i++) {
             Move q = m.story[r.nextInt(80)][0];
             Kick k = new Kick(r.nextFloat() * 58 - 29, r.nextFloat() * 3, r.nextFloat() * 45, r.nextFloat() * 20 - 10, r.nextBoolean(), r.nextInt(3) == 0).snap();
@@ -49,7 +49,7 @@ public final class Checks {
             expect(x.result == y.result && x.ballX == y.ballX && x.ballZ == y.ballZ, "same touch, same end: " + k);
             for (Man b : x.men) expect(!Float.isNaN(b.x) && Math.abs(b.x) < 45 && b.z > -8 && b.z < 62, "player stays near the pitch: " + k + " " + b.x + "," + b.z);
         }
-        System.out.println("random touches: goal " + ends[1] + ", saved " + ends[2] + ", cut out " + ends[3] + ", out " + ends[4] + ", received " + ends[5] + ", loose " + ends[6]);
+        System.out.println("random touches: goal " + ends[1] + ", saved " + ends[2] + ", cut out " + ends[3] + ", out " + ends[4] + ", received " + ends[5] + ", loose " + ends[6] + ", offside " + ends[7]);
         for (int i = 0; i < Gear.KITS.length; i++) expect(Gear.earned(Gear.KITS[i].at) != null || i == 0, "kit " + i);
     }
 
@@ -121,7 +121,7 @@ public final class Checks {
         o.cam.size(w, h);
         Play p = new Play(o, new Sound(), NONE, new Save(NONE));
         float worstAim = 0, worstBend = 0;
-        int seen = 0, hidden = 0;
+        int seen = 0, hidden = 0, asked = 0;
         Island[] is = new Island[8];
         for (int i = 0; i < 8; i++) is[i] = new Island(i);
         boolean second = false;
@@ -139,7 +139,17 @@ public final class Checks {
                     float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
                     seen++;
                     if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.println("ball off screen in " + l); }
-                    for (int g = -1; g < 2; g += 2) { s = o.cam.project(g * 3.7f, 1, 0); if (s[0] < 2 || s[0] > w - 2 || s[1] < h * 0.07f) { hidden++; System.out.printf("goal off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); } }
+                    // Nobody shoots from afar, so the goal only has to be there for a shot; and whoever is out of the picture has a mark on its edge.
+                    if (!k.shot) {
+                        s = o.cam.project(k.tx, 0, k.tz);
+                        if (s[0] < 4 || s[0] > w - 4 || s[1] < h * 0.09f || s[1] > h) {
+                            int who = -1;
+                            for (int i = 0; i < p.pre.men.length; i++) if (p.pre.men[i].ours && i != p.f.holder && (who < 0 || Math.hypot(p.pre.men[i].x - k.tx, p.pre.men[i].z - k.tz) < Math.hypot(p.pre.men[who].x - k.tx, p.pre.men[who].z - k.tz))) who = i;
+                            p.visit(who); asked++;
+                            for (int i = 0; i < 90; i++) p.frame(1 / 60f);
+                        }
+                    }
+                    if (k.shot) for (int g = -1; g < 2; g += 2) { s = o.cam.project(g * 3.7f, 1, 0); if (s[0] < 2 || s[0] > w - 2 || s[1] < h * 0.07f) { hidden++; System.out.printf("goal off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); } }
                     s = o.cam.project(k.tx, k.shot ? k.ty : 0, k.shot ? 0 : k.tz);
                     if (s[0] < 4 || s[0] > w - 4 || s[1] < h * 0.09f || s[1] > h) { hidden++; System.out.printf("target off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); }
                     if (System.getProperty("say") != null) System.out.printf("ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f aims %.2f%n", p.ballX(), p.ballZ(), p.f.holder, o.cam.x, o.cam.y, o.cam.z, o.cam.yaw, o.cam.pitch, p.t);
@@ -157,7 +167,7 @@ public final class Checks {
             for (int f = 0; f < 60 * 90 && p.state != Play.DONE && p.state != Play.LOST; f++) { p.frame(1 / 60f); watch(p, o.cam, 1); }
             expect(p.state == Play.DONE, "move " + l + " plays back");
         }
-        System.out.printf("%d touches; worst aim error %.2f m, worst bend error %.2f m; %d targets out of view%n", seen, worstAim, worstBend, hidden);
+        System.out.printf("%d touches; worst aim error %.2f m, worst bend error %.2f m; %d targets out of view, %d after a press on the edge%n", seen, worstAim, worstBend, hidden, asked);
         expect(hidden == 0, "everything needed is in view");
         for (int i = 0; i < 2; i++) { System.out.printf("%s: ball at most %.2f of the way to the edge, past 0.85 in %d of %d frames; fastest turn %.1f a second%n", i == 0 ? "live" : "replay", edge[i], wide[i], frames[i], swing[i]); expect(edge[i] < 0.95f, "the camera keeps up with the ball"); }
     }
@@ -191,6 +201,15 @@ public final class Checks {
                 for (int i = 0; i < 20; i++) { p.move(1, cx - i * 3, cy); p.move(2, cx + 40 + i * 4, cy - 60 - i * 5); p.frame(1 / 60f); }
                 p.up(2, cx + 120, cy - 160); p.up(1, cx - 60, cy);
                 expect(o.cam.y < high * 0.95f, "spreading two fingers comes closer: " + high + " to " + o.cam.y);
+                // Two fingers side by side take the pitch along: the ball goes with them, and neither height nor direction changes much.
+                b = o.cam.project(p.ballX(), 0, p.ballZ());
+                high = o.cam.y;
+                float from = b[0], turned = o.cam.yaw;
+                p.down(1, cx - 60, h * 0.7f); p.down(2, cx + 60, h * 0.7f);
+                for (int i = 1; i <= 20; i++) { p.move(1, cx - 60 + i * 3, h * 0.7f); p.move(2, cx + 60 + i * 3, h * 0.7f); p.frame(1 / 60f); }
+                p.up(2, cx + 120, h * 0.7f); p.up(1, cx, h * 0.7f);
+                float gone = o.cam.project(p.ballX(), 0, p.ballZ())[0] - from;
+                expect(gone > 8 && Math.abs(o.cam.y - high) < high * 0.03f && Math.abs(o.cam.yaw - turned) < 0.03f, "two fingers move the view: ball by " + gone + " height " + high + " to " + o.cam.y + " turned " + (o.cam.yaw - turned));
                 p.recentre();
                 for (int i = 0; i < 120; i++) p.frame(1 / 60f);
                 b = o.cam.project(p.ballX(), 0, p.ballZ());
@@ -223,6 +242,8 @@ public final class Checks {
             float[] e = o.cam.project(f.x[f.end], p.kick.shot ? f.y[f.end] : 0, f.z[f.end]);
             float miss = (float) Math.hypot(e[0] - x, e[1] - y) / span;
             if (p.kick.shot) shots++;
+            boolean seen = o.cam.project(-3.66f, 0, 0)[0] > 0 && o.cam.project(3.66f, 0, 0)[0] < w && o.cam.project(0, 2.44f, 0)[1] > 0;
+            if (shot && !seen) { p.cancel(); drawn--; continue; }
             if (shot) expect(p.kick.shot, "a line into the goal is a shot: move " + l + " to " + (int) x + " " + (int) y + ", goal " + (int) o.cam.project(-3.66f, 0, 0)[0] + " " + (int) o.cam.project(-3.66f, 0, 0)[1] + " to " + (int) o.cam.project(3.66f, 2.44f, 0)[0] + " " + (int) o.cam.project(3.66f, 2.44f, 0)[1]);
             // Where the drawn line ends is where the finger is; the bar and the posts are allowed a small pull.
             if (f.frame < 0 && f.out != f.end) { worst = Math.max(worst, miss); expect(miss < 0.055f, "the line ends under the finger: move " + l + " off by " + Math.round(miss * 100) + "% of the width, " + p.kick); }
