@@ -263,7 +263,7 @@ def title():
 
 
 WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Cut bare thread', low='Too low! Climb',
-             cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win')
+             cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win', left='One left!', best='Winner!')
 
 
 def words():

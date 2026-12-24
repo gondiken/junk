@@ -19,7 +19,7 @@ first to part sends its kite off with the wind.
 - Six places with five rivals each. Every rival's prize hangs beside them beforehand: kites, lines, papers and tails. Kites and lines fly
   differently, and the shed lets you fly what you pick. After the last rival there is one long line of them, one kite each.
 - Two people can play on one phone, each on their own half.
-- No timers, chance, payments or missions. The only text: the title, a few words (`Coach.java`) until each has been followed once, and
+- No timers, chance, payments or missions. The only text: the title, a few words (`Coach.java`) until each has been followed once or twice, and
   how a round went.
 
 ## Build

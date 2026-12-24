@@ -10,11 +10,11 @@ final class Coach {
     static final int FLY = 0, CROSS = 1, PULL = 2, BARE = 3, LOW = 4, ALL = 5, TIMES = 4;
     private static final String[] WORD = {"fly", "cross", "pull", "bare", "low"};
     /** Longest and shortest time a word stays, and the rest before the next one. */
-    private static final float LONG = 9, SHORT = 1.7f, REST = 0.9f;
+    private static final float LONG = 5, SHORT = 1.7f, REST = 0.9f, AGAIN = 4;
 
     private final int[] left;
     private int now = -1;
-    private float shown, rest = 0.4f, way, low, glass;
+    private float shown, rest = 0.4f, way, low, glass, apart;
     private boolean followed;
     /** How far the word has come in, 0 to 1. */
     float in;
@@ -41,7 +41,7 @@ final class Coach {
         switch (what) {
             case FLY: return true;
             case CROSS: return known(FLY);
-            case PULL: return known(CROSS);
+            case PULL: return known(CROSS) && apart == 0;
             case BARE: return known(PULL) && (cuts > 0 || glass > 1.5f);
             case LOW: return known(PULL) && low > 1.6f;
             default: return false;
@@ -54,7 +54,7 @@ final class Coach {
         in += ((now >= 0 ? 1 : 0) - in) * Math.min(1, dt * 11);
         if (!on) { if (now >= 0 && shown > SHORT) hide(); return; }
         way = finger ? way + me.speed() * dt : way;
-        low = me.lift < 0.56f ? low + dt : 0;
+        low = me.lift < 0.56f && o.lift > me.lift + 0.12f ? low + dt : 0;
         boolean cross = false, bare = false;
         float theirs = 0;
         for (int j = 1; j < d.kites.length; j++) if (d.cross[j]) {
@@ -62,6 +62,7 @@ final class Coach {
             bare |= d.fromB[j] > d.kites[j].glass();
             theirs += d.hurtB[j];
         }
+        apart = cross ? 0 : apart + dt;
         // Sawing at the glass itself gets nowhere.
         if (cross) glass = bare ? 0 : glass + dt;
         if (now < 0) {
@@ -86,14 +87,18 @@ final class Coach {
             default: followed |= me.lift > 0.68f;
         }
         if (followed && shown > SHORT) {
-            // These two come back a few times: following them once is not yet knowing them.
-            if (now < BARE) left[now] = 0;
+            // These two come back once more: following them once is not yet knowing them.
+            left[now] = now < BARE ? 0 : Math.min(left[now], 1);
             hide();
-        } else if (shown > LONG) hide();
+        } else if (shown > LONG) hide(); else if (now == PULL && apart > 0.6f) {
+            // Nothing to pull on: it waits for the next crossing.
+            left[PULL]++;
+            hide();
+        }
     }
 
     private void hide() {
+        rest = now < BARE ? REST : AGAIN;
         now = -1;
-        rest = REST;
     }
 }

@@ -800,7 +800,7 @@ public final class App {
             Art.Cut say = art.get("say.lose");
             float ky = Math.min(cy + 3.75f, roof() - 1.3f);
             art.shade(say, 5.08f, ky - 0.11f, 1.1f * f, 0.02f, 1, 0x1c1420, 0.3f);
-            art.lay(say, plain, 5, ky, 1.1f * f, 0.02f, 1, 0xffffff, match.looks[1].line, 1);
+            art.lay(say, plain, 5, ky, 1.1f * f, 0.02f, 1, 0xffffff, deep(match.looks[1].line), 1);
         }
         button(AGAIN, "again", 6.4f, tall * 0.48f, 1.35f * f, 0);
         button(HOME, "back", 3.4f, tall * 0.48f, 0.95f * f, 13);
@@ -814,7 +814,11 @@ public final class App {
         int have = left(s);
         boolean lost = i >= have;
         float k = size * 0.25f, fall = lost && i == have && state == FLY ? Math.min(1, since / 0.9f) : 1;
-        if (lost) art.shade(art.get("kite" + match.looks[s].shape), x, y, k * 0.86f, 0, 1, 0x1c1420, 0.13f);
+        if (lost) {
+            Art.Cut mark = art.get("kite" + match.looks[s].shape);
+            art.lay(mark, plain, x, y, k * 0.86f, 0, 1, 0xffffff, 0xffffff, 0.38f);
+            art.shade(mark, x, y, k * 0.62f, 0, 1, 0x1c1420, 0.22f);
+        }
         if (lost && fall >= 1) return;
         float way = s == 0 ? -1 : 1, px = x + (lost ? way * fall * 0.5f : 0), py = y - (lost ? 2.6f * fall * fall : 0), a = lost ? way * 2.4f * fall : 0, seen = lost ? Math.min(1, 3 - 3 * fall) : 1;
         // A pair flies as one.
@@ -823,7 +827,8 @@ public final class App {
             if (!lost && i == have - 1 && state == FLY && match.n == 3 && s == 1 && match.state == Match.FIGHT && match.d.kites[q].cut) continue;
             Look l = match.looks[q];
             Art.Cut c = art.get("kite" + l.shape);
-            float b = l.shape == 4 ? k * 0.8f : k, ox = q > s ? 0.2f : 0, oy = q > s ? 0.12f : 0;
+            boolean pair = s == 1 && match.n == 3;
+            float b = (l.shape == 4 ? k * 0.8f : k) * (pair ? 0.56f : 1), ox = pair ? q > s ? 0.2f : -0.2f : 0, oy = pair ? q > s ? 0.1f : -0.1f : 0;
             art.shade(c, px + ox + 0.05f, py + oy - 0.07f, b, a, 1, 0x1c1420, 0.32f * seen);
             art.lay(c, l.paper, px + ox, py + oy, b, a, 1, 0xffffff, l.accent, seen);
         }
@@ -875,7 +880,7 @@ public final class App {
         if (match.state == Match.FALL || match.state == Match.OVER) {
             boolean end = match.won[one] >= match.need;
             in = ease((since - (end ? 0.35f : 0.1f)) / 0.22f);
-            word = two ? "say.cut" : end ? one == 0 ? "say.win" : "say.lose" : one == 0 ? "say.cut" : "say.lost";
+            word = two ? end ? "say.best" : "say.cut" : end ? one == 0 ? "say.win" : "say.lose" : one == 0 ? "say.cut" : "say.lost";
             colour = match.looks[one].line;
         } else if (match.state == Match.RISE && !two && match.need > 1 && Math.min(left(0), left(1)) == 1) {
             in = ease(match.time / 0.2f) * ease((1.15f - match.time) / 0.2f);
@@ -883,7 +888,7 @@ public final class App {
             colour = match.looks[left(0) == 1 ? 1 : 0].line;
         } else if (match.state == Match.FIGHT && since < 1.1f && match.n == 3 && (match.d.kites[1].cut || match.d.kites[2].cut)) {
             in = ease(since / 0.2f) * ease((1.1f - since) / 0.2f);
-            word = "say.cut";
+            word = "say.left";
             colour = match.looks[0].line;
         } else if (match.coach != null && match.state == Match.FIGHT) {
             word = match.coach.word();
@@ -891,9 +896,17 @@ public final class App {
         }
         if (word == null || in < 0.02f) return;
         Art.Cut c = art.get(word);
-        float size = (word.length() < 9 ? 1.25f : 0.9f) * (0.75f + 0.25f * in), y = roof() - 2.75f + 0.05f * (float) Math.sin(clock * 2.2f), a = 0.02f * (float) Math.sin(clock * 1.7f);
-        art.shade(c, 5.08f, y - 0.11f, size, a, 1, 0x1c1420, 0.3f * in);
-        art.lay(c, plain, 5, y, size, a, 1, 0xffffff, colour, in);
+        float size = Math.min(1.25f, 600 / c.w) * (0.75f + 0.25f * in), y = roof() - 2.75f + 0.05f * (float) Math.sin(clock * 2.2f), a = 0.02f * (float) Math.sin(clock * 1.7f);
+        float x = word.equals("say.best") ? one == 0 ? 2.7f : 7.3f : 5;
+        art.shade(c, x + 0.08f, y - 0.11f, size, a, 1, 0x1c1420, 0.3f * in);
+        art.lay(c, plain, x, y, size, a, 1, 0xffffff, deep(colour), in);
+    }
+
+    /** A line's colour, dark enough to read on white paper. */
+    private static int deep(int c) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        float k = Math.min(1, 115 / (0.3f * r + 0.59f * g + 0.11f * b + 1));
+        return (int) (r * k) << 16 | (int) (g * k) << 8 | (int) (b * k);
     }
 
     // ---- Frames -------------------------------------------------------------------------------------------------------------------------------------------------

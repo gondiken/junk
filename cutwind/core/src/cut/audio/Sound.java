@@ -166,7 +166,7 @@ public final class Sound {
         if (step == 14 && bar % 4 == 3) tone(BASS, c[0] + 7 > 50 ? c[0] - 5 : c[0] + 7, 0.2f * soft, 0, 0.25f);
         // The song rests while the other chords pass, and comes back a third higher at the end.
         int round = bar / 4 % 4, s = step % 2 == 0 && round != 2 ? song[p][bar % 4 * 8 + step / 2] : -1;
-        if (s >= 0) tone(LEAD[p], pitch(p, s + (round == 3 ? 2 : 0), step % 4 == 0 ? c : null), (step == 0 ? 0.25f : 0.21f) * soft, 0.25f, 1.4f);
+        if (s >= 0) tone(LEAD[p], pitch(p, s + (round == 3 ? 2 : 0), step % 4 == 0 ? c : null), (step == 0 ? 0.25f : 0.21f) * (LEAD[p] == VIBES ? 0.7f : 1) * soft, 0.25f, 1.4f);
         // Drums only in the match, softly; the harder the lines saw, the busier.
         if (f) {
             if (KICKS[p].charAt(step) == 'x') voice(KICK, 0.5f * soft, 1, 0, 9, 0.03f);
@@ -241,7 +241,7 @@ public final class Sound {
         for (int i = 0; i < tunes; i++) {
             tuneAt[i] -= n;
             if (tuneAt[i] > 0) continue;
-            if (tuneMidi[i] > 0) tone(tuneWhat[i], tuneMidi[i], 0.36f, 0, 1.6f); else voice(tuneWhat[i], 0.42f, 1, 0, 9, 0.2f);
+            if (tuneMidi[i] > 0) tone(tuneWhat[i], tuneMidi[i], tuneWhat[i] == VIBES ? 0.15f : 0.34f, 0, 1.6f); else voice(tuneWhat[i], 0.42f, 1, 0, 9, 0.2f);
             tunes--;
             tuneAt[i] = tuneAt[tunes]; tuneWhat[i] = tuneWhat[tunes]; tuneMidi[i] = tuneMidi[tunes];
             i--;
