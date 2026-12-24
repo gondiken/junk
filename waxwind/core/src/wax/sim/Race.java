@@ -393,6 +393,12 @@ public final class Race {
         return t;
     }
 
+    /** Seconds between the player and the first boat, or the second when the player was first; -1 while that is not known. */
+    public float gap() {
+        for (int i = 1; i < boats.length; i++) if (place[0] > 0 && place[i] == (place[0] == 1 ? 2 : 1)) return U.abs(finish[0] - finish[i]);
+        return -1;
+    }
+
     /** Keeps the fleet together, so that there is always somebody to race; it never lifts a rival past the player. */
     private void gather(float dt) {
         if ((pullWait -= dt) > 0) return;

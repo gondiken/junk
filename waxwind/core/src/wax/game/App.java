@@ -436,7 +436,7 @@ public final class App implements Race.Listener {
             case SOUND: sound.soundOn = save.sound = !save.sound; store(); break;
             case MUSIC: sound.musicOn = save.music = !save.music; store(); break;
             case BUZZ: save.buzz = !save.buzz; buzz(0.6f); store(); break;
-            case PACE: save.pace = (save.pace + 1) % 3; store(); break;
+            case PACE: save.pace = (save.pace + 1) % 3; save.told = true; store(); break;
             case EASE: save.ease = (save.ease + 1) % 3; store(); break;
             case PICK:
                 if (number == b.arg && save.open(b.arg)) start(b.arg);
@@ -544,6 +544,34 @@ public final class App implements Race.Listener {
     /** How much faster than life the three speeds are. */
     public static final float[] SPEED = {1, 1.6f, 2.3f};
     private float speed = 1;
+    /** How long a finger has lain still, where, and how many gates were behind when it came to rest. */
+    private float rest = -1, restX, restY;
+    private int restLeg;
+    /** Seconds of play since the start, as the player felt them. */
+    private float felt;
+
+    private boolean tight, helped;
+    private float cueAge;
+
+    /** Whether a boat is about to cross the finishing line. */
+    private boolean near(Boat b, float far) {
+        int last = race.course.gates.length - 1;
+        Course.Gate q = race.course.gates[last];
+        return race.leg(b) == last && U.abs(q.across(b.x, b.y)) < far && U.abs(q.along(b.x, b.y)) < q.half + 6;
+    }
+
+    /** Two boats come to the finishing line side by side: time slows and the view comes closer, until the player is in. */
+    private boolean tight() {
+        Boat b = race.boats[0];
+        if (!near(b, 11)) return false;
+        Course.Gate q = race.course.gates[race.course.gates.length - 1];
+        for (int i = 1; i < race.boats.length; i++) {
+            Boat o = race.boats[i];
+            float dx = o.x - b.x, dy = o.y - b.y;
+            if (race.place[i] == 0 && near(o, 16) && dx * dx + dy * dy < 13 * 13 && q.across(o.x, o.y) * q.across(b.x, b.y) > 0) return true;
+        }
+        return false;
+    }
 
     private void sail(float dt) {
         final float real = dt;
@@ -557,7 +585,22 @@ public final class App implements Race.Listener {
             idle = 0;
             cam.water(sx, sy, xy);
             float dx = xy[0] - b.x, dy = xy[1] - b.y;
-            if (dx * dx + dy * dy > 1) {
+            // A finger the view has left behind: the gate it pointed at is passed, or the boat has come up to it.
+            if (U.abs(sx - restX) + U.abs(sy - restY) > w * 0.03f || rest < 0) {
+                restX = sx;
+                restY = sy;
+                rest = 0;
+                restLeg = race.leg(b);
+            } else rest += dt;
+            boolean here = dx * dx + dy * dy < 25;
+            helped = number < 3 && rest > 1.5f && (here || race.leg(b) != restLeg && rest > 2.5f) || number < 2 && rest > 9;
+            if (helped) {
+                Helm.alone(race, b);
+                show.finger = true;
+            } else if (here) {
+                // Right under the finger there is no direction to read, so the boat keeps its course.
+                show.finger = true;
+            } else {
                 Helm.point(b, Helm.into(race, b, (float) Math.atan2(dx, dy), race.done >= race.boats.length - 1 ? 0.9f : Journey.reach(number)));
                 show.finger = true;
             }
@@ -566,10 +609,27 @@ public final class App implements Race.Listener {
             // Once everybody else is home the sailor brings a boat nobody steers in as well.
             if (idle > (race.done >= race.boats.length - 1 ? 3 : Journey.patience(number))) Helm.alone(race, b);
         }
+        if (!down) {
+            rest = -1;
+            helped = idle > Journey.patience(number);
+        }
+        // The button that sets the speed is shown once, in the first race after the very first, when nothing else is being said.
+        if (race.state != Race.SAIL || race.place[0] > 0) cueAge = 0;
+        else if (cueAge > 0) {
+            if ((cueAge += dt) > 6 && !save.told) {
+                save.told = true;
+                store();
+            }
+        } else if (number > 0 && !save.told && race.time - sailedFrom > 9 && word.isEmpty()) cueAge = 0.001f;
+        tight = race.place[0] == 0 && race.state == Race.SAIL && (tight ? near(race.boats[0], 18) : tight());
+        b.skill = race.place[0] == 0 && helped && Math.max(idle, rest) > 6 ? 0.62f : 1;
         if (steer < 0) pinched = false;
         // The chosen speed holds while one races; the finish is seen at its own pace.
-        speed += ((race.place[0] > 0 ? 1 : SPEED[save.pace]) - speed) * U.ease(dt, 0.25f);
-        dt *= speed;
+        speed += ((race.place[0] > 0 ? 1 : tight ? 0.75f : SPEED[save.pace]) - speed) * U.ease(dt, 0.25f);
+        if (race.state != Race.SAIL) felt = 0;
+        else if (race.place[0] == 0) felt += dt;
+        // Behind the result the others are brought home quickly, so that the lead can be told.
+        dt *= at == RESULT && race.gap() < 0 && pageAge < 12 ? 5 : speed;
         race.step(dt);
         if (race.place[0] > 0) {
             over += dt;
@@ -660,12 +720,12 @@ public final class App implements Race.Listener {
         float want = U.clamp((gy - b.y) / 22, -1, 1);
         if (race.state == Race.COUNT || race.holds(b)) want = race.course.gates[0].y > 6 ? 1 : -1;
         ahead += (want - ahead) * (jump ? 1 : U.ease(dt, 0.9f));
-        float wide = at == RESULT ? 38 : race.place[0] > 0 ? 10 : WIDE * save.zoom, H = wide * h / w / U.sin(cam.slant);
+        float wide = at == RESULT ? 38 : race.place[0] > 0 ? 10 : WIDE * save.zoom * (tight ? 0.80f : 1), H = wide * h / w / U.sin(cam.slant);
         float side = U.clamp((gx - b.x) * 0.22f, -wide * 0.20f, wide * 0.20f);
         leadX += (side - leadX) * (jump ? 1 : U.ease(dt, 0.8f));
-        cam.width += (wide - cam.width) * (jump ? 1 : U.ease(dt, race.place[0] > 0 ? 0.5f : 0.12f));
+        cam.width += (wide - cam.width) * (jump ? 1 : U.ease(dt, race.place[0] > 0 || tight || cam.width < wide * 0.98f && second < 0 ? 0.5f : 0.12f));
         cam.x = b.x + leadX * cam.width / WIDE;
-        cam.y = b.y + ahead * cam.width / wide * H * (race.place[0] > 0 ? 0.03f : 0.155f) + 0.8f;
+        cam.y = b.y + ahead * cam.width / wide * H * (race.place[0] > 0 ? 0.03f : ahead > 0 ? 0.155f : 0.105f) + 0.8f;
         inside();
         // After the finish the view goes round to the windward side, where the crew cheers.
         boolean near = race.place[0] > 0 && at == RACE;
@@ -932,7 +992,6 @@ public final class App implements Race.Listener {
         if (number >= 12 && number < 18 && world.clear) return "Your right of way";
         if (number < 12 && stole > 0) return "You took their wind";
         if (number < 12 && slack > 1.2f) return "No wind here";
-        if (cue()) return "Faster or slower";
         if (t > 7) return "";
         switch (number) {
             case 1: return "Zigzag into the wind";
@@ -947,11 +1006,7 @@ public final class App implements Race.Listener {
         }
     }
 
-    /** In the second race the button that sets the speed is shown once. */
-    private boolean cue() {
-        float t = race.time - sailedFrom;
-        return number == 1 && save.best[1] != 1 && race.state == Race.SAIL && race.place[0] == 0 && t > 11 && t < 17;
-    }
+    private boolean cue() { return cueAge > 0 && cueAge < 6; }
 
     private float sailedFrom, stole, placePop;
     private int placeHeld;
@@ -985,7 +1040,11 @@ public final class App implements Race.Listener {
             cam.screen(q.x, q.y, 0, xy);
             under |= U.abs(xy[1] - top - w * 0.25f) < w * (wordLow ? 0.13f : 0.08f) && xy[0] > 0 && xy[0] < w;
         }
-        boolean leave = !next.equals(word) && (wordAge > 1.6f || word.isEmpty()) || under != wordLow;
+        under |= cue();
+        // What is wrong is said at once, and no longer than it is.
+        boolean now = next.startsWith("Foul") || next.startsWith("Too"), was = word.startsWith("Foul") || word.startsWith("Too");
+        boolean leave = !next.equals(word) && (wordAge > (was ? 0.7f : 1.6f) || word.isEmpty() || now) || under != wordLow && (wordAge > 4 || cue());
+        if (now && leave) wordShown = Math.min(wordShown, 0.04f);
         wordShown += ((leave || word.isEmpty() ? 0 : 1) - wordShown) * U.ease(dt, 0.10f);
         if (leave && wordShown < 0.05f) {
             word = next;
@@ -1046,7 +1105,14 @@ public final class App implements Race.Listener {
         signs.sign("seal", w * 0.92f, top + w * 0.070f, 0, w * 0.050f, 0, true, 0, 0);
         signs.wax(0.95f);
         signs.sign("pause", w * 0.92f, top + w * 0.070f, 0, w * 0.028f, 0, true, 0, 0);
-        if (fly <= 0 && cue()) for (int k = 0; k < 2; k++) {
+        if (cue()) {
+            float size = w * 0.055f, x = w * 0.965f - Paint.width("Faster or slower", size) / 2;
+            signs2.dye(INK[0], INK[1], INK[2], 0.92f);
+            signs2.text("Faster or slower", x, top + w * 0.300f, size, 0.17f, 0);
+            signs2.wax(1);
+            signs2.text("Faster or slower", x, top + w * 0.300f, size, 0.02f, 0);
+        }
+        if (cue()) for (int k = 0; k < 2; k++) {
             float q = (clock * 0.8f + k * 0.5f) % 1;
             signs.wax(1 - q).kind(Paint.RING, 0.86f, 0);
             signs.disc(w * 0.92f, top + w * 0.190f, 0, w * (0.050f + 0.055f * q));
@@ -1058,7 +1124,7 @@ public final class App implements Race.Listener {
         Course.Gate q = race.next(race.boats[0]);
         if (q == null || fly > 0) return;
         cam.screen(q.x, q.y, 0, xy);
-        float m = w * 0.085f, hi = top + w * (word.isEmpty() ? 0.27f : 0.37f), lo = h - bottom - m, cx = U.clamp(xy[0], m, w - m), cy = U.clamp(xy[1], hi, lo);
+        float m = w * 0.085f, hi = top + w * (word.isEmpty() && !cue() ? 0.27f : 0.37f), lo = h - bottom - m, cx = U.clamp(xy[0], m, w - m), cy = U.clamp(xy[1], hi, lo);
         float out = Math.max(U.abs(cx - xy[0]), U.abs(cy - xy[1]));
         if (out < w * 0.04f) return;
         cam.screen(race.boats[0].x, race.boats[0].y, 0, xy);
@@ -1088,7 +1154,9 @@ public final class App implements Race.Listener {
         seal(signs, "go", w * 0.5f, y, w * 0.125f, Livery.RED, RESUME, 0, 0, 242);
         seal(signs, "again", w * 0.24f, y, w * 0.085f, Livery.NIGHT, AGAIN, 0, 0, 244);
         seal(signs, "cloths", w * 0.76f, y, w * 0.085f, Livery.NIGHT, TO_MAP, 0, 0, 246);
-        settings(signs, h - bottom - w * 0.14f);
+        float sy = h - bottom - w * 0.14f;
+        hang(flat, x0 - w * 0.03f, sy - w * 0.075f, x1 + w * 0.03f, sy + w * 0.075f, 0, Livery.NIGHT, Livery.NIGHT, 0.6f, 202, 0);
+        settings(signs, sy);
     }
 
     // ---- The chart: a course drawn in dye on pale cloth ----------------------------------------------------------
@@ -1215,12 +1283,10 @@ public final class App implements Race.Listener {
             signs2.text("" + p, mx, my + w * 0.0145f, w * 0.042f * seen, 0.02f, 0);
         }
         // By how much: against the first when beaten, against the second as soon as that one is in.
-        int other = -1;
-        for (int i = 1; i < n; i++) if (race.place[i] == (p == 1 ? 2 : 1)) other = i;
-        if (seen >= 1 && other > 0) {
-            float by = Math.max(0.1f, U.abs(race.finish[0] - race.finish[other]));
+        float gap = race.gap() * felt / Math.max(1, race.finish[0] - sailedFrom);
+        if (seen >= 1 && gap >= 0) {
             signs2.dye(INK[0], INK[1], INK[2], 1);
-            signs2.text(tenths(by) + (p == 1 ? " s ahead" : " s behind"), w * 0.5f, y0 + w * 0.335f + lift, w * 0.050f, 0.01f, 0);
+            signs2.text(tenths(Math.max(0.1f, gap)) + (p == 1 ? " s ahead" : " s behind"), w * 0.5f, y0 + w * 0.335f + lift, w * 0.050f, 0.01f, 0);
         }
         int prize = Gear.prize(number);
         boolean won = p == 1;
