@@ -416,31 +416,24 @@ public final class App {
         return shown[k][i];
     }
 
-    /** The name, its second O a knothole with a flag in it. */
+    /** The name, its O the hole with a flag in it. */
     public static void logo(Ui u, float x, float y, float px, float a) {
-        String l = "Kn", m = "th", r = "le";
-        float o = px * 0.60f, wl = u.width(l, px), wm = u.width(m, px), wr = u.width(r, px), all = wl + wm + wr + o * 2, q = x - all / 2;
+        String l = "G", r = "lf";
+        float o = px * 0.64f, wl = u.width(l, px), all = wl + o + u.width(r, px), q = x - all / 2;
         u.shade(q - 6, y - px * 0.72f, all + 12, px * 0.74f, 30, 46, a * 0.55f);
         u.text(l, q, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
         q += wl;
-        ring(u, q + o / 2, y - px * 0.27f, o * 0.46f, a, false);
-        q += o;
-        u.text(m, q, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
-        q += wm;
-        ring(u, q + o / 2, y - px * 0.27f, o * 0.46f, a, true);
-        q += o;
-        u.text(r, q, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
+        u.text(r, q + o, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
+        ring(u, q + o / 2, y - px * 0.27f, o * 0.46f, a);
     }
-    private static void ring(Ui u, float x, float y, float r, float a, boolean flag) {
+    private static void ring(Ui u, float x, float y, float r, float a) {
         u.disc(x, y, r + 2.2f, Ui.DARK, 0, a * 0.85f);
         u.disc(x, y, r, Ui.HOLLY, 1, a);
         u.disc(x, y, r * 0.86f, Ui.OAK, 4, a);
         u.ring(x, y, r * 0.72f, r * 0.05f, Ui.WALNUT, a * 0.7f);
         u.disc(x, y, r * 0.56f, Ui.DARK, 0, a);
-        if (flag) {
-            u.line(x, y + r * 0.1f, x, y - r * 2.15f, r * 0.13f, Ui.HOLLY, 1, a);
-            for (int i = 0; i < 9; i++) { float t = i / 9f; u.line(x + r * (0.10f + 1.25f * t), y - r * (2.05f - 0.42f * t), x + r * (0.10f + 1.25f * t), y - r * (1.28f + 0.34f * t) - r * 0.02f, r * 0.17f, Ui.MINE, 0, a); }
-        } else u.disc(x - r * 0.02f, y + r * 0.02f, r * 0.40f, Ui.MINE, 0, 0);
+        u.line(x, y + r * 0.1f, x, y - r * 2.6f, r * 0.13f, Ui.HOLLY, 1, a);
+        for (int i = 0; i < 9; i++) { float t = i / 9f; u.line(x + r * (0.10f + 1.25f * t), y - r * (2.5f - 0.42f * t), x + r * (0.10f + 1.25f * t), y - r * (1.73f + 0.34f * t) - r * 0.02f, r * 0.17f, Ui.MINE, 0, a); }
     }
 
     // ---- On the course ---------------------------------------------------------------------------------------
@@ -537,7 +530,7 @@ public final class App {
     private void home(float a) {
         Ui u = ui;
         float in = ease(age / 0.7f) * a;
-        logo(u, 200, top + 100, 74, a);
+        logo(u, 200, top + 112, 100, a);
         // Whom you meet next, what for, and how it stands.
         float y = top + 196;
         boolean started = count(1) + count(2) + count(3) > 0;

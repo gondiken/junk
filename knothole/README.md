@@ -1,4 +1,6 @@
-# Knothole
+# Golf
+
+It was first called Knothole; the folder, the app id and the file names keep that name so that updates install over it.
 
 Golf across strange landscapes, all inlaid from wood: orchards, canyon shelves, a toadstool hollow, whales asleep in the
 sea, long dunes, a meadow of clockwork, blossom cliffs and the moon. A native Android game, offline, for personal use.
