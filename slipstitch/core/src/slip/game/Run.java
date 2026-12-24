@@ -104,6 +104,18 @@ public final class Run {
         // Deep in the woods the skis lean towards home.
         float off = me.x - course.mid(me.z), deep = U.abs(off) - course.half(me.z) - 10;
         if (deep > 0) me.want -= Math.signum(off) * Math.min(1.9f, deep * 0.10f);
+        // On marked runs the skis run a little by themselves along the track, as in a groove; more so on the very first runs, even without a finger.
+        if (id >= 0 && going && !me.finished && me.nextGate < course.gates.size()) {
+            float look = 6 + me.speed() * 0.7f, to = (float) Math.atan2(course.line(me.z + look, me.lane) - me.x, look), away = U.wrap(to - me.want);
+            if (held && id < REIN.length && U.abs(aim) > 0.05f) me.want = to - U.clamp(away, -REIN[id], REIN[id]);
+            away = U.wrap(to - me.want);
+            if (held) me.want += away * U.mix(0.50f, 0.20f, U.sat(id / 12f)) * U.sat((U.abs(aim) - 0.05f) * 6) * (1 - U.step(0.6f, 1.1f, U.abs(away)));
+            else if (id < GROOVE.length) {
+                me.steering = true;
+                me.want = U.mix(U.clamp((float) Math.atan2(-me.ground[1], Math.max(0.05f, -me.ground[2])), -0.6f, 0.6f), to, GROOVE[id]);
+            }
+        }
+        idleFor = held || !going ? 0 : idleFor + dt;
         // Never so far across that the skis would point up the hill.
         me.want = U.clamp(me.want + help(me), -1.42f, 1.42f);
         // The legs check their speed before a bend by themselves, as anyone's do, though later than a cautious rival's.
@@ -127,9 +139,10 @@ public final class Run {
             Skier s = race.skiers[i];
             // Those far off need no moving about.
             if (i == 0 || U.abs(s.z - me.z) < 160 || !going) figures[i].step(s, course, dt);
-            trails[i].step(s);
+            trails[i].step(s, course);
         }
-        figures[0].cheer = me.finished && (alone() || place > 0 && place <= 3) && after > 0.3f ? 1 : 0;
+        // Second of two is a duel lost.
+        figures[0].cheer = me.finished && (alone() || place > 0 && place <= (figures.length == 2 ? 1 : 3)) && after > 0.3f ? 1 : 0;
         for (int i = 1; i < figures.length; i++) figures[i].cheer = race.skiers[i].finished && race.order[0] == i ? 1 : 0;
         eye.step(me, course, dt);
         spray(dt);
@@ -155,6 +168,12 @@ public final class Run {
         guess(me);
         sound.ski(going && !over || after < 4 && over ? me : null, course, dt);
     }
+
+    /** How far a finger can turn the skis off the track on the very first runs. */
+    private static final float[] REIN = {0.40f, 0.55f, 0.75f};
+    private static final float[] GROOVE = {0.85f, 0.6f, 0.45f, 0.3f};
+    /** Seconds without a finger on the way down. */
+    public float idleFor;
 
     /** A finger that nearly points through the next gate is taken to mean it. */
     private float help(Skier me) {
@@ -193,6 +212,8 @@ public final class Run {
     }
 
     World world;
+    /** After a crash whatever stands in the way of seeing it opens up. */
+    private float dazed;
 
     private void burst(Skier s, int n, float v) {
         if (world == null) return;
@@ -247,10 +268,11 @@ public final class Run {
     public void draw(World w, int width, int height, float dt, boolean others) {
         world = w;
         eye.apply(w.cam, course);
-        w.high = eye.rise > 0.25f;
-        w.back = Math.cos(eye.yaw * eye.swing + (1 - eye.swing) * U.PI) < 0 || eye.rise > 0.2f;
+        w.up = U.step(0.20f, 0.55f, eye.rise);
+        w.high = w.up > 0;
+        dazed += ((you().state == Skier.TUMBLE ? 1 : 0) - dazed) * U.ease(dt, 0.15f);
         w.round = eye.swing < 1;
-        w.clear = eye.rise > 0 ? 0.01f : over ? 3 : eye.swing > 0.9f ? 9.5f : 0.01f;
+        w.clear = eye.rise > 0 ? 0.01f : over ? 3 : eye.swing > 0.9f ? 9.5f + 4 * dazed : 0.01f;
         w.begin(width, height, dt);
         w.ground();
         Skier me = you();
@@ -259,8 +281,10 @@ public final class Run {
             for (int i = others ? figures.length - 1 : 0; i >= 0; i--) if (U.abs(race.skiers[i].z - me.z) < 260) w.trail(trails[i], figures[i].outfit.thread, 150, 1, 1);
             if (aheadN > 0) w.tack(ahead, aheadN, aheadShift, figures[0].outfit.thread, aheadStrong);
         } else {
-            float sewn = U.sat((eye.rise - 0.35f) / 0.65f);
-            for (int i = figures.length - 1; i >= 0; i--) w.embroider(trails[i], figures[i].outfit.thread, i == 0 ? 5.2f : 3.0f, i == 0 ? 1.9f : 1.7f, i == 0 ? sewn : 1, course.length + 30);
+            // The lines swell from what the skis left to broad cords; yours is sewn over once more, from the top.
+            float sewn = U.sat((eye.rise - 0.45f) / 0.55f);
+            for (int i = figures.length - 1; i >= 0; i--) w.embroider(trails[i], figures[i].outfit.thread, U.mix(0.46f, 3.0f, w.up), U.mix(1, 1.7f, w.up), 1, course.length + 160);
+            if (sewn > 0) w.embroider(trails[0], figures[0].outfit.thread, 5.2f, 1.9f, sewn, course.length + 30);
         }
         w.things(me.nextGate, me.lane);
         if (!w.high || eye.rise < 0.6f) for (int i = 0; i < figures.length; i++) {

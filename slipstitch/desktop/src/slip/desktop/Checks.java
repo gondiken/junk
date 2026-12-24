@@ -65,7 +65,7 @@ public final class Checks {
         System.out.println("      42 slopes looked at");
         Sound snd = new Sound();
         for (int m = 0; m < 6; m++) {
-            Run q = Season.ski(-1 - m, 1, Season.THUMB[1], 5, 1, NONE, snd);
+            Run q = Season.ski(-1 - m, 1, Season.THUMB[3], 5, 1, NONE, snd);
             check(q.over, "free run " + m + " ends after " + (int) q.you().finishTime + " s, " + q.you().falls + " falls");
             // Nobody at the controls: must still get down in the end.
             Run z = new Run(m * 6, 1, new Outfit(), 1, null, snd, NONE);

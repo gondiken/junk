@@ -175,8 +175,8 @@ public final class World {
         c = Look.rgb(look.shade);
         gl.set4(u("uShade"), c[0], c[1], c[2], 1);
         c = Look.rgb(look.fog);
-        gl.set4(u("uFog"), c[0], c[1], c[2], high ? look.haze * 0.22f : look.haze);
-        gl.set4(u("uEye"), cam.eye[0], cam.eye[1], cam.eye[2], high ? 0 : 0.0016f);
+        gl.set4(u("uFog"), c[0], c[1], c[2], look.haze * U.mix(1, 0.22f, up));
+        gl.set4(u("uEye"), cam.eye[0], cam.eye[1], cam.eye[2], 0.0016f * (1 - U.sat(up * 4)));
         if (p != GROUND) { gl.sampler(u("uCloth"), 1); gl.bindTexture(1, cloth, true); }
     }
 
@@ -362,12 +362,12 @@ public final class World {
 
     /** Seen from far above: everything is drawn, and the haze is thin. */
     public boolean high;
+    /** How far the change to that has come, 0..1. */
+    public float up;
     /** Things nearer to the eye than this fade away. */
     public float clear = 0.01f;
     /** The eye is turning round the skier: the land shows on all sides. */
     public boolean round;
-    /** Looking back up the hill. */
-    public boolean back;
     private final float[] pal = new float[80];
 
     public void sky(String name) {
@@ -395,7 +395,7 @@ public final class World {
             gl.bindTexture(0, sky, false);
             gl.sampler(u("uSky"), 0);
             gl.set4v(u("uRay"), 4, cam.rays);
-            gl.set4(u("uSpan"), 2.618f, 0.62f, 0.654f, back ? -1 : 1);
+            gl.set4(u("uSpan"), 2.618f, 0.62f, 0.654f, 0);
             gl.set4(u("uAir"), f[0], f[1], f[2], 0.42f);
             gl.bind(skyQuad, 0, SKY_S, false);
             gl.unbind(1);
@@ -411,6 +411,7 @@ public final class World {
         gl.depth(true, true);
         gl.blend(Gl.OFF);
         high = false;
+        up = 0;
     }
 
     /** A figure by itself, without a shadow. */
@@ -443,8 +444,8 @@ public final class World {
         gl.set4(u("uSeam"), c[0], c[1], c[2], look.seams);
         c = Look.rgb(look.track);
         gl.set4(u("uTrack"), c[0], c[1], c[2], 0.85f);
-        gl.set4(u("uCord"), pal[24], pal[25], pal[26], high ? 0 : 1);
-        gl.set4(u("uSize"), high ? 2 : 1, high ? 24 : 7, 0, 0);
+        gl.set4(u("uCord"), pal[24], pal[25], pal[26], 1 - up);
+        gl.set4(u("uSize"), 1 + up, 0, 0, 0);
         gl.unbind(3);
         for (int i = 0; i < chunkV.length; i++) {
             if (!high && chunkZ[i] + LONG < cam.eye[2] - (round ? 640 : 12) || chunkZ[i] > cam.eye[2] + (high ? 4000 : 640)) continue;
@@ -477,7 +478,7 @@ public final class World {
             float tint = U.hash(t.id * 31) * 0.98f + 0.01f, k = t.hit < 1.6f ? U.exp(-t.hit * 3.2f) * U.sin(t.hit * 17) : 0;
             float v = Math.max(4, U.sqrt(t.hitX * t.hitX + t.hitZ * t.hitZ)), bx = t.hitX / v * k, bz = t.hitZ / v * k;
             switch (t.kind) {
-                case Course.TREE: copy((ahead < 62 ? FIR : FAR) + t.id % 3, t.x, t.y - 0.1f, t.z, t.turn, high ? t.size * 1.8f : t.size, tint, bx, bz); break;
+                case Course.TREE: copy((ahead < 62 ? FIR : FAR) + t.id % 3, t.x, t.y - 0.1f, t.z, t.turn, t.size * (1 + 0.8f * up), tint, bx, bz); break;
                 case Course.ROCK: copy(ROCK, t.x, t.y, t.z, t.turn, t.size, 0.1f, 0, 0); break;
                 case Course.SNOWMAN: copy(SNOWMAN, t.x, t.y - 0.05f, t.z, t.turn, t.size, -0.01f, bx * 4, bz * 4); break;
                 case Course.HOUSE: copy(HUT, t.x, t.y - 0.25f, t.z, t.turn, t.size, -0.01f, 0, 0); break;
@@ -533,8 +534,8 @@ public final class World {
             float[] p = t.p;
             float px = p[k + 4], pz = -p[k + 3], fade = back < upto ? U.sat((p[k + 5] - upto + back) / 12) : 1;
             for (int s = -1; s <= 1; s += 2) {
-                float x = p[k] + px * 0.46f * s, z = p[k + 2] + pz * 0.46f * s;
-                o = put(o, x, course.height(x, z, null) + 0.012f, z, s, p[k + 5], p[k + 6], p[k + 7] * fade * strength, col);
+                float x = p[k] + px * Trail.HALF * s, z = p[k + 2] + pz * Trail.HALF * s;
+                o = put(o, x, p[k + (s < 0 ? 8 : 9)] + 0.02f, z, s, p[k + 5], p[k + 6], p[k + 7] * fade * strength, col);
             }
         }
         strip(o, wide);
@@ -550,7 +551,7 @@ public final class World {
             float dx = p[b] - p[a], dz = p[b + 2] - p[a + 2], l = half / Math.max(1e-3f, U.sqrt(dx * dx + dz * dz));
             for (int s = -1; s <= 1; s += 2) {
                 float x = p[k] + dz * l * s, z = p[k + 2] - dx * l * s;
-                o = put(o, x, Math.max(p[k + 1], course.height(x, z, null)) + 0.6f, z, s, p[k + 5] * 0.46f / half, 0, 1, col);
+                o = put(o, x, Math.max(p[k + 1], course.height(x, z, null)) + 0.6f * up, z, s, p[k + 5] * 0.46f / half, 0, 1, col);
             }
         }
         if (o > 20) strip(o, wide);
@@ -562,9 +563,20 @@ public final class World {
         for (float z = Math.max(1, from); z < to && z < x.length * 8 - 10; z += 1.6f) {
             int i = (int) (z / 8);
             float t = z / 8 - i, px = U.mix(x[i], x[i + 1], t * t * (3 - 2 * t)), al = 0.40f * U.sat((z - from) / 14) * U.sat((to - z) / 30);
-            for (int s = -1; s <= 1; s += 2) o = put(o, px + 0.46f * s, course.height(px, z, null) + 0.02f, z, s, z * 0.8f, 0, 1.001f + al, col);
+            for (int s = -1; s <= 1; s += 2) o = put(o, px + 0.46f * s, snow(course, px + 0.46f * s, z) + 0.02f, z, s, z * 0.8f, 0, 1.001f + al, col);
         }
         if (o > 20) strip(o, 1);
+    }
+
+    /** How high the snow is as drawn: flat between its corners, where the true slope is round. What lies on it needs this. */
+    static float snow(Course c, float x, float z) {
+        float step = LONG / ROWS, f = (z + Course.BEFORE) / step, r = (float) Math.floor(f), t = f - r;
+        float z0 = r * step - Course.BEFORE, z1 = z0 + step, m0 = c.mid(z0), m1 = c.mid(z1);
+        float g = (x - U.mix(m0, m1, t)) / Course.CELL, i = (float) Math.floor(g), s = g - i;
+        if (U.abs(g) > Course.HALF - 2) return c.height(x, z, null);
+        float a = c.height(m0 + (i + 1) * Course.CELL, z0, null), b = c.height(m1 + i * Course.CELL, z1, null);
+        if (s + t < 1) return a * s + b * t + c.height(m0 + i * Course.CELL, z0, null) * (1 - s - t);
+        return a * (1 - t) + b * (1 - s) + c.height(m1 + (i + 1) * Course.CELL, z1, null) * (s + t - 1);
     }
 
     private int put(int o, float x, float y, float z, float a, float b, float c, float d, float[] col) {
@@ -600,7 +612,7 @@ public final class World {
             float s0 = strength * U.sat(i / 3f) * U.sat((n - 1 - i) / (n * 0.5f));
             for (int s = -1; s <= 1; s += 2) {
                 float x = xz[i * 2] + dz * l * 0.46f * s, z = xz[i * 2 + 1] - dx * l * 0.46f * s;
-                o = put(o, x, course.height(x, z, null) + 0.02f, z, s, along, 0, 1.001f + s0, col);
+                o = put(o, x, snow(course, x, z) + 0.02f, z, s, along, 0, 1.001f + s0, col);
             }
         }
         if (o > 0) strip(o, 1);

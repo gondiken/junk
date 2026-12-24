@@ -10,11 +10,12 @@ import slip.sim.Skier;
 import slip.sim.U;
 
 /**
- * Robot thumbs ski all 36 races without pictures: one that just rests on the glass (it must not get far), then clumsy to sure.
+ * Robot thumbs ski all 36 races without pictures: one that just rests on the glass (it must not get far), one that taps
+ * anywhere (it should enjoy the first races), then clumsy to sure.
  * Arguments: the level and how many tries each. Printed for each: places, time, time of the winner, gates missed, falls.
  */
 public final class Season {
-    static final float[][] THUMB = {null, {0.34f, 0.17f, 0.90f}, {0.25f, 0.09f, 0.97f}, {0.17f, 0.03f, 1.0f}};
+    static final float[][] THUMB = {null, {}, {0.34f, 0.17f, 0.90f}, {0.25f, 0.09f, 0.97f}, {0.17f, 0.03f, 1.0f}};
 
     static Run ski(int id, int level, float[] th, int seed, float wax, Platform p, Sound snd) {
         Run r = new Run(id, level, new Outfit(), wax, null, snd, p);
@@ -27,7 +28,13 @@ public final class Season {
             r.held = true;
             r.aim = 0;
             if (th == null) { r.step(dt); continue; }
-            q.add(th != THUMB[1] ? Hand.read(r, th[0] * 0.8f) : Hand.see(r, th[0] * 0.8f));
+            if (th.length == 0) {
+                if (i % 25 == 0) { r.held = rnd.nextFloat() < 0.6f; x = rnd.nextFloat() * 2 - 1; }
+                r.aim = x;
+                r.step(dt);
+                continue;
+            }
+            q.add(th != THUMB[2] ? Hand.read(r, th[0] * 0.8f) : Hand.see(r, th[0] * 0.8f));
             float see = q.size() > th[0] / dt ? q.poll() : 0;
             drift += (rnd.nextGaussian() * th[1] * 6 - drift) * dt * 2.5f;
             x += U.clamp((see + drift - x) * 0.3f, -8 * dt, 8 * dt);

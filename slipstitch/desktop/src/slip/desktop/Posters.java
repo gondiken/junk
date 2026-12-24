@@ -44,7 +44,7 @@ public final class Posters {
                 k.x = c.mid(z) + 5 * U.sin(z / 26);
                 k.z = z;
                 k.y = c.height(k.x, z, null);
-                line.step(k);
+                line.step(k, c);
             }
             Eye eye = new Eye();
             k.place(c, c.mid(0), 0);
@@ -52,7 +52,8 @@ public final class Posters {
             eye.step(k, c, 0.01f);
             eye.rise = 1;
             eye.apply(world.cam, c);
-            world.high = world.back = true;
+            world.high = true;
+            world.up = 1;
             world.begin(w, h, 0);
             world.ground();
             world.embroider(line, new float[]{1, 0.97f, 0.9f}, 3.4f, 1.5f, 1, c.length + 20);

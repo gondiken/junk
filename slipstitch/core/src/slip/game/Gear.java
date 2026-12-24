@@ -85,14 +85,16 @@ public final class Gear {
                 break;
             case COAT:
                 o.set(Outfit.JACKET, g.main, g.second, g.motif);
-                o.set(Outfit.COLLAR, g.second, g.main, 0);
                 break;
             case TROUSERS:
                 o.set(Outfit.TROUSERS, g.main, g.second, g.motif);
                 o.set(Outfit.MITTS, g.second, g.main, 0);
                 break;
             case SKIS: o.set(Outfit.SKI, g.main, g.second, g.motif); break;
-            case SCARF: o.set(Outfit.SCARF, g.main, g.second, g.motif); break;
+            case SCARF:
+                o.set(Outfit.SCARF, g.main, g.second, g.motif);
+                o.set(Outfit.COLLAR, g.main, g.second, g.motif);
+                break;
             default: o.thread(g.main);
         }
     }

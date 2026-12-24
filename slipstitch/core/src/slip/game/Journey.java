@@ -99,7 +99,7 @@ public final class Journey {
     /** How good the best rival is, up to 1. */
     static float skill(int r, float level) {
         float t = r / (RACES - 1f), step = (r % EACH) / (EACH - 1f) * 0.10f - 0.05f;
-        return Math.min(1, 0.16f + 0.68f * t - 0.22f * Math.max(0, 3 - r) + step + (level - 1) * 0.22f - (kind(r) == TWIN ? 0 : 0.08f));
+        return Math.min(1, 0.16f + 0.68f * t - (kind(r) == TWIN ? 0.06f : 0.16f) * Math.max(0, 3 - r) + step + (level - 1) * 0.22f - (kind(r) == TWIN ? -0.06f : 0.08f));
     }
 
     /** The eight others one meets, each always dressed the same. */
@@ -125,6 +125,7 @@ public final class Journey {
         o.set(Outfit.SCARF, c[5], c[0], 3).set(Outfit.LENS, 0x2B3550, new int[]{0x9AD0E6, 0xF4A65A, 0xE58A92, 0xBFE0A0}[k % 4], 0);
         o.hat = c[7];
         o.scarf = k % 3 != 1;
+        if (o.scarf) o.set(Outfit.COLLAR, c[5], c[0], 3);
         o.thread(c[9]);
         return o;
     }

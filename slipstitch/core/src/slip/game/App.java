@@ -254,9 +254,17 @@ public final class App {
         else act(A_BACK);
     }
 
+    /** Takes off what was only being looked at. */
+    private void untry() {
+        if (trying < 0) return;
+        trying = -1;
+        dress();
+    }
+
     private void turnTo(int p) {
         page = p;
         open = 0;
+        untry();
         pressed = finger = held = -1;
         if (p == HOME || p == DRESS) {
             if (run == null || run.going || run.id < 0) { fromHome = true; home(); }
@@ -275,10 +283,11 @@ public final class App {
         sound.play("tap", 0.55f, 1, 0);
         device.tick(0.2f);
         if (a >= A_ITEM && a < A_LEFT) { wearOrShow(a - A_ITEM); return; }
-        if (a >= A_KIND && a < A_ITEM) { kind = a - A_KIND; trying = -1; return; }
+        if (a >= A_KIND && a < A_ITEM) { kind = a - A_KIND; untry(); return; }
         if (a >= A_NODE && a < A_KIND) {
             int r = a - A_NODE;
-            if (save.open(r) || r == race) race = r;
+            if (save.open(r)) race = r;
+            else nudge = 1;
             return;
         }
         if (a >= A_LEVEL && a < A_NODE) { save.level = a - A_LEVEL; wanted = Integer.MIN_VALUE; want(race); store(); return; }
@@ -288,7 +297,10 @@ public final class App {
             case A_DRESS: turnTo(DRESS); kind = Gear.COAT; trying = -1; spin = 0; break;
             case A_TUNE: turnTo(TUNE); break;
             case A_BACK: turnTo(HOME); break;
-            case A_GO: start(race); break;
+            case A_GO:
+                if (save.open(race)) start(race);
+                else { race = save.next(); shown = race / Journey.EACH; nudge = 1; }
+                break;
             case A_AGAIN: again(); break;
             case A_NEXT:
                 race = Math.min(Journey.RACES - 1, run.id + 1);
@@ -392,14 +404,16 @@ public final class App {
 
     // ---- Home, clothes, settings: the skier at the top of the mountain -----------------------------------------------------------
 
-    private float spin;
+    /** turned: scarves are looked at from behind. */
+    private float spin, turned;
     private int kind = Gear.COAT, trying = -1;
     private float dressIn;
 
     private void stage(float dt) {
         Run r = run;
+        turned += ((kind == Gear.SCARF ? 2.2f : 0) - turned) * U.ease(dt, 0.2f);
         dressIn += ((page == DRESS ? 1 : 0) - dressIn) * U.ease(dt, 0.18f);
-        r.eye.turn = (run.mountain() == 1 ? 0.62f : 0.38f) + 0.10f * U.sin(clock * 0.21f) * (1 - dressIn) + spin * dressIn;
+        r.eye.turn = (run.mountain() == 1 ? 0.62f : 0.38f) + 0.10f * U.sin(clock * 0.21f) * (1 - dressIn) + (spin + turned) * dressIn;
         r.eye.near = U.mix(4.7f, 3.9f, dressIn);
         r.eye.eyeHigh = U.mix(1.15f, 1.35f, dressIn);
         r.eye.lookHigh = U.mix(1.02f, 0.62f, dressIn);
@@ -443,7 +457,7 @@ public final class App {
     private void wardrobe() {
         backPatch();
         float mid = ui.wide / 2, base = ui.tall - ui.bottom;
-        ui.glow(mid, base - 60, 560, 330, 0x23304E, 0.40f);
+        ui.glow(mid, base - 60, 560, 330, 0x23304E, 0.55f);
         for (int k = 0; k < Gear.KINDS; k++) {
             float x = mid + (k - 2.5f) * 56, y = base - 34;
             float p = hot(A_KIND + k, x, y, 24);
@@ -462,11 +476,15 @@ public final class App {
             if (save.owns(g.id)) {
                 ui.bit("button", x + 1, y + 2.5f, step * 0.74f, 0, 0x1C2236, 0.55f);
                 ui.bit("button", x, y + p, step * 0.74f, 0.2f * i, g.main, 1);
-            } else ui.bit("ring", x, y, step * 0.62f, 0, g.main, 0.9f);
+            } else {
+                ui.bit("ring", x + 0.8f, y + 1.4f, step * 0.62f, 0, 0x1C2236, 0.7f);
+                ui.bit("ring", x, y, step * 0.62f, 0, g.main, 1);
+            }
         }
         Gear g = Gear.ALL[show];
-        ui.words(g.name, mid, base - 134, 21, CREAM, 1);
-        if (g.kind == Gear.SKIS) for (int i = 0; i < 5; i++) ui.bit("bead", mid + (i - 2) * 15, base - 160, 11, 0, i < g.extra ? GOLD : 0x59668A, 1);
+        ui.label(mid, base - 141, 200, 34, CREAM, 1);
+        ui.words(g.name, mid, base - 135, 18, INK, 1);
+        if (g.kind == Gear.SKIS) for (int i = 0; i < 5; i++) ui.bit("bead", mid + (i - 2) * 15, base - 169, 11, 0, i < g.extra ? GOLD : 0x59668A, 1);
         if (!save.owns(show)) {
             // Where it can be won: that mountain's race.
             int r = show - 6, m = r / Journey.EACH;
@@ -550,6 +568,7 @@ public final class App {
         for (int r = f; r < f + Journey.EACH; r++) if (save.open(r)) { race = r; if (save.best[r] != 1) break; }
     }
 
+    private float nudge;
     private Figure doll;
     private Outfit dollWears;
     private int dollRace = -1;
@@ -570,20 +589,23 @@ public final class App {
         boolean light = Look.ALL[shown].bright;
         ui.glow(mid, ui.top + 34, 420, 130, light ? CREAM : 0x23304E, light ? 0.7f : 0.42f);
         ui.words(Look.ALL[shown].name, mid + 10, ui.top + 42, 30, light ? INK : CREAM, 1);
-        int f = shown * Journey.EACH;
+        int f = shown * Journey.EACH, next = save.next();
+        nudge = Math.max(0, nudge - dt * 0.9f);
         float[][] at = new float[Journey.EACH][];
         for (int i = 0; i < Journey.EACH; i++) at[i] = ui.place(POSTER, nodes[shown][i][0], nodes[shown][i][1]);
         for (int i = 0; i < Journey.EACH; i++) {
             int r = f + i;
             float x = at[i][0], y = at[i][1], size = r == race ? 54 : 42;
             boolean op = save.open(r);
-            float p = op && U.abs(s) < 0.1f ? hot(A_NODE + r, x, y, 24) : 0;
+            float p = U.abs(s) < 0.1f ? hot(A_NODE + r, x, y, 24) : 0;
             if (op) {
                 boolean one = save.best[r] == 1;
+                // Asked for one that is still closed, the open one hops: this first.
+                if (r == next) y -= 16 * nudge * U.abs(U.sin(nudge * 9));
                 ui.glow(x + 1, y + 4, size * 1.5f, size * 1.5f, 0x1A2030, 0.55f);
                 ui.bit("button", x, y + p, size, 0.3f * i, one ? 0xFFC22E : save.best[r] > 0 ? 0xF0E6D2 : 0xE8503A, 1);
                 if (r == race) ui.bit("ring", x, y, 74, clock * 0.25f, CREAM, 1);
-            } else ui.bit("ring", x, y, 32, 0, INK, 0.75f);
+            } else ui.bit("ring", x, y + p, 32, 0, INK, 0.75f);
         }
         ui.dx = 0;
         backPatch();
@@ -593,7 +615,7 @@ public final class App {
         boolean op = save.open(race);
         ui.patch("kind" + Journey.kind(race), 52, y + 12, 78, 0, 1);
         if (save.best[race] > 0) ui.patch("place" + Math.min(6, save.best[race]), 82, y - 28, 40, 0, 1);
-        if (op) ui.patch("next", ui.wide - 60, y + 4, 100, hot(A_GO, ui.wide - 60, y + 4, 50), 1);
+        ui.patch("next", ui.wide - 60, y + 4, op ? 100 : 76, hot(A_GO, ui.wide - 60, y + 4, 50), op ? 1 : 0.45f);
         Gear g = Gear.prize(race);
         ui.card(mid - 4, base - 74, 134, CREAM, 1);
         ui.words(g.name, mid - 4, base - 18, 14, INK, 1);
@@ -617,8 +639,8 @@ public final class App {
         dollSkier.state = Skier.STAND;
         doll.step(dollSkier, run.course, dt);
         // A closer look at whatever the prize is.
-        float look = g.kind == Gear.HAT ? 1.45f : g.kind == Gear.SKIS ? 0.75f : g.kind == Gear.TROUSERS ? 0.75f : 1.10f, width = g.kind == Gear.HAT ? 0.95f : g.kind == Gear.SKIS ? 2.2f : 1.5f;
-        float a = U.sin(clock * 0.6f) * 0.7f + 0.25f + (g.kind == Gear.SKIS ? 0.5f : 0), d = 7;
+        float look = g.kind == Gear.HAT ? 1.45f : g.kind == Gear.SKIS ? 0.75f : g.kind == Gear.TROUSERS ? 0.98f : 1.10f, width = g.kind == Gear.HAT ? 0.95f : g.kind == Gear.SKIS ? 2.2f : g.kind == Gear.TROUSERS ? 2.15f : 1.5f;
+        float a = U.sin(clock * 0.6f) * 0.7f + 0.25f + (g.kind == Gear.SKIS ? 0.5f : g.kind == Gear.SCARF ? 2.6f : 0), d = 7;
         slip.gfx.Cam c = world.cam;
         c.eye[0] = U.sin(a) * d; c.eye[1] = look + (g.kind == Gear.SKIS ? 2.2f : 0.7f); c.eye[2] = U.cos(a) * d;
         c.dir[0] = -c.eye[0]; c.dir[1] = look - c.eye[1]; c.dir[2] = -c.eye[2];
@@ -673,7 +695,12 @@ public final class App {
 
     /** Waiting at the top: a loop of thread swings from side to side below the skier, asking for a finger. */
     private void invite() {
-        float t = Math.max(0, open - 0.3f), mid = ui.wide / 2, y = ui.tall * 0.84f, sx = mid + U.sin(t * 1.9f) * ui.wide * 0.27f, a = U.sat(t * 2);
+        loop(Math.max(0, open - 0.3f));
+        if (!save.begun) logo(U.sat(open - 0.3f));
+    }
+
+    private void loop(float t) {
+        float mid = ui.wide / 2, y = ui.tall * 0.84f, sx = mid + U.sin(t * 1.9f) * ui.wide * 0.27f, a = U.sat(t * 2);
         float px = 0, py = 0;
         for (int i = 0; i <= 14; i++) {
             float u = i / 14f, qx = mid + (sx - mid) * u * u, qy = U.mix(ui.tall * 0.70f, y, u);
@@ -684,7 +711,6 @@ public final class App {
         ui.glow(sx, y, 90, 90, 0x1A2030, 0.35f * a);
         ui.bit("ring", sx, y, 58 + 4 * U.sin(clock * 4), clock * 0.4f, CREAM, a);
         ui.bit("button", sx, y, 34, clock * 0.2f, thread(), a);
-        if (!save.begun) logo(U.sat(t));
     }
 
     private int thread() {
@@ -700,7 +726,7 @@ public final class App {
             // A loop of thread round the finger, tied to the skis.
             float y = Math.min(ui.tall - 60, ui.tall * 0.86f);
             ui.bit("ring", steerX, y, 40, clock, CREAM, 0.55f);
-        }
+        } else if (r.idleFor > 2) loop(r.idleFor - 2);
         if (r.alone()) return;
         int p = r.race.place(me);
         if (p != lastPlace) { lastPlace = p; placePop = 1; }
@@ -719,6 +745,7 @@ public final class App {
             if (i == 0) ui.bit("bead", x, y, 22, 0, CREAM, 1);
             ui.bit("bead", x, y, i == 0 ? 16 : 14, 0, col, 1);
         }
+        ui.glow(ui.wide - 32, ui.top + 34, 96, 96, 0x1A2030, 0.55f);
         ui.words("" + p, ui.wide - 32, ui.top + 48, 46 + 14 * placePop, p == 1 ? GOLD : CREAM, 1);
     }
 
@@ -753,7 +780,7 @@ public final class App {
             ui.patch("again", mid, y, 116, hot(A_AGAIN, mid, y, 58), 1);
             ui.patch("home", mid + 106, y + 12, 76, hot(A_HOME, mid + 106, y + 12, 38), 1);
         }
-        if (won != null) { ui.flush(); doll(won, dt, mid, base - 236 + 140 * (1 - in), 144); }
+        if (won != null && t > 4) { ui.flush(); doll(won, dt, mid, base - 236 + 140 * (1 - in), 144 * U.step(3.9f, 4.6f, t)); }
     }
 
     private void keep(Run r) {

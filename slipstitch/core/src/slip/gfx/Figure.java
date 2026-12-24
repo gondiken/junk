@@ -93,6 +93,8 @@ public final class Figure {
         spread = follow(spread, s.state == Skier.STAND ? 0.5f : s.air ? 0.3f : U.abs(s.lean) * 0.7f, dt, 0.1f);
         stagger = follow(stagger, s.bump, dt, 0.04f);
         happy = follow(happy, cheer, dt, 0.25f);
+        // Joy comes in waves: both poles up, one pump with the right, one with the left, and a hop from the knees.
+        party = cheer > 0 ? party + dt : 0;
         tumble = fall ? Math.min(1, tumble + dt * 7) : follow(tumble, 0, dt, 0.24f);
         float side = Math.signum(s.lean);
         // The inside pole touches the snow as one turn becomes the next.
@@ -128,7 +130,14 @@ public final class Figure {
         mouth = follow(mouth, s.state == Skier.TUMBLE ? 1 : done ? joy : s.air && s.airTime > 0.25f ? 0.9f : 0.12f, dt, 0.08f);
     }
 
-    private float idleTurn;
+    private float idleTurn, party;
+
+    /** How far an arm is thrown up while cheering, -1..1. */
+    private float pump(int arm) {
+        float t = party % 3.2f;
+        if (t < 1.2f) return U.sin(t * 10.5f);
+        return (t < 2.2f) == (arm == 0) ? U.sin((t - 1.2f) * 12.6f) : -0.9f;
+    }
 
     private void pose(Skier s, Course c, float dt) {
         float inv = 1 / U.sqrt(1 + s.ground[1] * s.ground[1] + s.ground[2] * s.ground[2]);
@@ -164,10 +173,10 @@ public final class Figure {
         float[] B = add(v(N[0] * U.cos(th), N[1] * U.cos(th), N[2] * U.cos(th)), L, U.sin(th));
         float[] P = add(add(base, B, hip), F, -0.06f - 0.17f * cr);
         P = add(P, L, U.sin(clock * 23) * 0.03f * stagger);
-        P = add(add(P, L, sway * idle), N, -0.055f * bounce * idle);
+        P = add(add(P, L, sway * idle), N, -0.055f * bounce * idle - 0.075f * happy * (0.5f - 0.5f * U.sin(party * 10.5f)));
         System.arraycopy(P, 0, hipAt, 0, 3);
         // Upper body: more upright than the legs, turned to where the run goes, folded forward when low.
-        float upper = th * 0.42f, bend = 0.26f + 0.42f * cr + 0.50f * tuck + 0.12f * U.sat(U.abs(th)) - 0.35f * happy + 0.25f * tumble;
+        float upper = th * 0.42f + 0.13f * happy * U.sin(party * 2), bend = 0.26f + 0.42f * cr + 0.50f * tuck + 0.12f * U.sat(U.abs(th)) - 0.35f * happy + 0.25f * tumble;
         float[] FF = turn(F, N, turnTo * 0.6f + idleTurn * 0.25f * idle), LL = M4.cross(N, FF);
         float[] C = unit(add(v(N[0] * U.cos(upper), N[1] * U.cos(upper), N[2] * U.cos(upper)), LL, U.sin(upper)));
         float[] axis = unit(add(v(C[0] * U.cos(bend), C[1] * U.cos(bend), C[2] * U.cos(bend)), FF, U.sin(bend)));
@@ -239,7 +248,7 @@ public final class Figure {
             float st = s.state == Skier.STAND ? 1 : 0, pu = s.push > 0 && !s.finished && s.state == Skier.RIDE && s.stateTime < 1.2f ? U.sin(U.sat(s.push) * U.PI) : 0;
             ox = U.mix(ox, 0.22f, st); oy = U.mix(oy, -0.20f, st); oz = U.mix(oz, 0.32f, st);
             oz = U.mix(oz, -0.30f, pu); oy = U.mix(oy, -0.36f, pu);
-            ox = U.mix(ox, 0.26f, happy); oy = U.mix(oy, 0.40f + 0.05f * U.sin(clock * 11 + i), happy); oz = U.mix(oz, 0.06f, happy);
+            ox = U.mix(ox, 0.26f, happy); oy = U.mix(oy, 0.30f + 0.17f * pump(i), happy); oz = U.mix(oz, 0.12f - 0.10f * pump(i), happy);
             ox = U.mix(ox, 0.34f, tumble); oy = U.mix(oy, 0.10f * sd, tumble);
             float[] hand = add(add(add(sh, chest[0], sd * ox), chest[1], oy), chest[2], oz);
             float[] elbowTo = add(add(add(v(0, 0, 0), chest[0], sd * (0.55f + 0.4f * tuck)), chest[1], -0.75f + 0.3f * tuck), chest[2], -0.45f);

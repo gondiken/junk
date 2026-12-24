@@ -64,8 +64,10 @@ final class Shaders {
         + "  c = mix(c, uDeep.rgb, off);\n"
         + "  c *= 1.0 + (t.a - 0.5) * uSnow2.w * (0.35 + 0.65 * near);\n"
         // Far off the snow is worked in longer stitches, or it would look bare.
-        + "  float big = uSize.x > 1.5 ? 1.0 : smoothstep(45.0, 130.0, dist) * 0.8;\n"
-        + "  vec4 t2 = texture(uStitch, vec3(vG * 0.25 / uSize.y, 0.0));\n"
+        + "  float up = uSize.x - 1.0, big = mix(smoothstep(45.0, 130.0, dist) * 0.8, 1.0, up);\n"
+        + "  vec4 t2 = vec4(0.0);\n"
+        + "  if (up < 1.0) t2 += texture(uStitch, vec3(vG * 0.25 / 7.0, 0.0)) * (1.0 - up);\n"
+        + "  if (up > 0.0) t2 += texture(uStitch, vec3(vG * 0.25 / 24.0, 0.0)) * up;\n"
         + "  c *= 1.0 + (t2.a - 0.5) * 0.20 * big;\n"
         + "  N = normalize(N + vec3(t2.r * 2.0 - 1.0, 0.0, t2.g * 2.0 - 1.0) * 0.38 * big);\n"
         + "  c *= mix(1.0, 0.80 + 0.26 * t2.b, big);\n"
@@ -108,7 +110,8 @@ final class Shaders {
         + "uniform mediump sampler2DArray uCloth; uniform float uClear;\n"
         + "void main() {\n"
         // What comes between the eye and the skier is unpicked, stitch by stitch.
-        + "  if (smoothstep(uClear * 0.62, uClear, length(uEye.xyz - vPos)) < fract(52.98 * fract(dot(floor(gl_FragCoord.xy / 2.0), vec2(0.0671, 0.00584)))) * 0.99 + 0.005) discard;\n"
+        + "  vec2 cell = floor(vUv * vec2(3.0, 1.0) + vec2(0.0, 0.5 * mod(floor(vUv.x * 3.0), 2.0)));\n"
+        + "  if (smoothstep(uClear * 0.62, uClear, length(uEye.xyz - vPos)) < fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.6) * 0.99 + 0.005) discard;\n"
         + "  vec4 t = texture(uCloth, vec3(vUv, floor(vCloth + 0.5)));\n"
         + "  vec3 N = normalize(gl_FrontFacing ? vNrm : -vNrm), T = normalize(vTan), B = cross(N, T);\n"
         + "  vec2 n = t.rg * 2.0 - 1.0;\n"
@@ -274,10 +277,11 @@ final class Shaders {
         + "void main() { vRay = uRay[0].xyz + uRay[1].xyz * aPos.x + uRay[2].xyz * aPos.y; gl_Position = vec4(aPos, 0.9999, 1.0); }\n";
     static final String SKY_F = HEAD
         + "in vec3 vRay; out vec4 o; uniform sampler2D uSky; uniform vec4 uSpan; uniform vec4 uAir;\n"
+        // One picture serves the whole round: folded to both sides and overhead, so that it has no edge anywhere.
         + "void main() {\n"
-        + "  float yaw = atan(-vRay.x * uSpan.w, vRay.z * uSpan.w), pitch = atan(vRay.y, length(vRay.xz));\n"
+        + "  float yaw = asin(clamp(-vRay.x / length(vRay.xz), -1.0, 1.0)), pitch = atan(vRay.y, length(vRay.xz));\n"
         + "  float down = abs(uSpan.y - pitch / uSpan.z);\n"
-        + "  vec3 c = mix(texture(uSky, vec2(0.5 + yaw / uSpan.x, down)).rgb, uAir.rgb, smoothstep(0.92, 0.99, down));\n"
+        + "  vec3 c = mix(texture(uSky, vec2(1.0 - abs(abs(0.5 + yaw / uSpan.x) - 1.0), down)).rgb, uAir.rgb, smoothstep(0.92, 0.99, down));\n"
         + "  o = vec4(mix(c, uAir.rgb, uAir.w * (0.45 + 0.55 * smoothstep(0.12, -0.12, pitch))), 1.0);\n"
         + "}\n";
 
