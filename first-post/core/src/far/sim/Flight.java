@@ -39,8 +39,9 @@ public final class Flight {
     public void build(float x0, float y0, float z0, Kick k, Boots boots) {
         n = 0; goal = out = frame = -1;
         boolean high = y0 > 0.9f, air = k.shot || k.lift || high;
-        float tx = k.tx, tz = k.shot ? 0 : k.tz, ty = k.shot ? Math.max(R, k.ty) : R, dx = tx - x0, dz = tz - z0, len = Math.max(0.6f, (float) Math.sqrt(dx * dx + dz * dz));
-        dx /= len; dz /= len;
+        float tx = k.tx, tz = k.shot ? 0 : k.tz, ty = k.shot ? Math.max(R, k.ty) : R, dx = tx - x0, dz = tz - z0, far = (float) Math.sqrt(dx * dx + dz * dz), len = Math.max(0.6f, far);
+        // A place right under the ball still has to lie in some direction.
+        if (far < 0.01f) { dx = 0; dz = -1; } else { dx /= far; dz /= far; }
         length = len;
         float lim = maxBend(len, k, high, boots) * curl, bend = Math.max(-lim, Math.min(lim, k.bend)), full = 8 * bend / len;
         float hard = lim > 0 ? Math.abs(bend) / lim : 0, s, up = 0, t;
@@ -57,7 +58,8 @@ public final class Flight {
         } else { s = ground(len) * (1 - 0.30f * (1 - ease)); t = len / (0.8f * s); }
         // Grass holds back some of the spin.
         if (!air) full *= 1.5f;
-        float yaw = full / 2, turn = full / t;
+        // However short the ball, nobody spins it faster than this.
+        float yaw = Math.max(-1.2f, Math.min(1.2f, full / 2)), turn = Math.max(-SPIN, Math.min(SPIN, full / t));
         b.ghost = true;
         // A few goes at it, each correcting what the last one missed by.
         for (int go = 0; go < 5; go++) {
@@ -80,7 +82,9 @@ public final class Flight {
                 s *= g; if (up > 0) up *= g;
             } else if (run < len * 0.98f) s *= 1.08f;
             yaw -= side / len;
-            turn = full / got;
+            yaw = Math.max(-1.5f, Math.min(1.5f, yaw));
+            s = Math.min(s, 45);
+            turn = Math.max(-SPIN, Math.min(SPIN, full / got));
             if (Math.abs(side) < 0.03f && Math.abs(missY) < 0.02f && Math.abs(missL) < 0.12f) break;
         }
         speed = s;
@@ -117,6 +121,7 @@ public final class Flight {
     }
 
     private static final int RATE_SUB = 2;
+    private static final float SPIN = 9;
 
     /** Puts a loose ball where this path was at a step, moving as it was. */
     public void at(int i, Ball o) {

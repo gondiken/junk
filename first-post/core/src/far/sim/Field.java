@@ -196,6 +196,9 @@ public final class Field {
         return f;
     }
 
+    /** Whether the ball is still on its way to whoever is to play it. */
+    public boolean coming() { return first1; }
+
     /** Works out what comes of a touch without moving anybody. Only meaningful on a field made by ready(), or at contact. */
     public int judge(Kick k) {
         kick = k;
@@ -752,7 +755,7 @@ public final class Field {
         loose.vx = bvx; loose.vy = bvy; loose.vz = bvz;
         if (who < 0) { free = true; held = false; return; }
         Man m = men[who];
-        float v = (float) Math.sqrt(bvx * bvx + bvz * bvz);
+        float v = Math.max(0.01f, (float) Math.sqrt(bvx * bvx + bvz * bvz));
         free = true;
         held = false;
         if (m.keeper) {
@@ -1006,7 +1009,9 @@ public final class Field {
             if (ends >= 0 && m.ours) sigh(m, i);
         }
         gone++;
-        if (!held && first < 0 && ends < 0 && gone > 200) foresee();
+        // A ball that nobody can get to, or that goes to and fro without end, is given up.
+        if (!held && first < 0 && ends < 0 && gone > 200) { foresee(); if (first < 0) ends = clock + 30; }
+        if (ends < 0 && clock - spiltAt > 1800) ends = clock + 30;
         apart(first);
         if (!held && first >= 0 && clock >= due && played()) return true;
         return ends >= 0 && clock >= ends;

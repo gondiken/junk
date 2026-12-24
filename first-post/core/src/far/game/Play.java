@@ -269,6 +269,8 @@ final class Play {
      * For a given direction of looking, each edge of the picture is a plane, so the closest spot can be worked out directly.
      */
     private void frameFor(Field g, float[] out) {
+        // What counts is where the ball will be played.
+        if (g.coming()) g = g.ready();
         // Whoever the move was made for is always in the picture.
         keep = skip = 0;
         boolean aims = false;
