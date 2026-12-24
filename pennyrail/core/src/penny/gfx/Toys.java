@@ -15,7 +15,7 @@ public final class Toys {
     private final Mesh[] engines = new Mesh[ENGINES], wagons = new Mesh[WAGONS], keys = new Mesh[KEYS], emblems = new Mesh[6], masters = new Mesh[6], signs = new Mesh[6];
     public final Mesh windup = new Mesh(), house = new Mesh(), houseTop = new Mesh(), gate = new Mesh(), post = new Mesh(), stop = new Mesh(), spot = new Mesh(),
         mouth = new Mesh(), burst = new Mesh(), token = new Mesh(), tokenDone = new Mesh(), rim = new Mesh(), goldStar = new Mesh(), greyStar = new Mesh(), back = new Mesh(), sign = new Mesh(), bell = new Mesh(),
-        needWagon = new Mesh(), dot = new Mesh(), sheet = new Mesh(), table = new Mesh();
+        needWagon = new Mesh(), dot = new Mesh(), sheet = new Mesh(), table = new Mesh(), wings = new Mesh(), fins = new Mesh();
     public final Mesh[] numbers = new Mesh[10];
 
     public Toys(String list) {
@@ -323,6 +323,13 @@ public final class Toys {
         }
         windup.turned(0, 0, 0, 2, new float[] {.012f, -.01f, .012f, .08f, .008f, .088f, 0, .09f}, 10, brass);
 
+        // Wings of an express: three swept feathers of brass on each side, small ones for its wagons.
+        float[] gold = part("brass");
+        for (int s = -1; s <= 1; s += 2) {
+            for (int k = 0; k < 3; k++) feather(wings, .12f - .13f * k, .22f + .06f * (2 - k), s * .12f, .52f - .09f * k, gold);
+            for (int k = 0; k < 2; k++) feather(fins, .04f - .12f * k, .22f + .05f * (1 - k), s * .12f, .34f - .07f * k, gold);
+        }
+
         // A station house one cell large, its door towards +x. The track enters at x = .5.
         float a = .36f, h = .5f;
         house.quad(Mesh.v(a, h, a), Mesh.v(a, h, -a), Mesh.v(a, 0, -a), Mesh.v(a, 0, a), front);
@@ -364,8 +371,8 @@ public final class Toys {
         float[][][] p = new float[n][ARC + 1][], uv = new float[n][ARC + 1][];
         for (int j = 0; j < n; j++) for (int i = 0; i <= ARC; i++) {
             double an = Math.PI * i / ARC;
-            float t = j / (n - 1f), k = (float) Math.sqrt(Math.max(0, 1 - t * t)), wob = 1 + .05f * (float) Math.sin(i * 1.7 + j * 2.1);
-            p[j][i] = Mesh.v(.34f - .82f * t, .66f * k * (float) Math.sin(an) * wob, .47f * k * (float) Math.cos(an) * wob);
+            float t = j / (n - 1f), k = (float) Math.sqrt(Math.max(0, 1 - t * t * t * t)), wob = 1 + .05f * (float) Math.sin(i * 1.7 + j * 2.1);
+            p[j][i] = Mesh.v(.34f - 1.04f * t, .66f * k * (float) Math.sin(an) * wob, .47f * k * (float) Math.cos(an) * wob);
             uv[j][i] = Mesh.v(hill[0] + (hill[2] - hill[0]) * i / ARC, hill[1] + (hill[3] - hill[1]) * t);
         }
         mouth.grid(p, uv, false);
@@ -406,8 +413,15 @@ public final class Toys {
 
     public Mesh[] all() {
         java.util.List<Mesh> l = new java.util.ArrayList<Mesh>();
-        for (Mesh[] a : new Mesh[][] {engines, wagons, keys, emblems, masters, signs, numbers, {table, windup, house, houseTop, gate, post, stop, spot, mouth, burst, token, tokenDone, rim, goldStar, greyStar, back, sign, bell, needWagon, dot, sheet}})
+        for (Mesh[] a : new Mesh[][] {engines, wagons, keys, emblems, masters, signs, numbers, {table, windup, house, houseTop, gate, post, stop, spot, mouth, burst, token, tokenDone, rim, goldStar, greyStar, back, sign, bell, needWagon, dot, sheet, wings, fins}})
             for (Mesh m : a) if (m != null) l.add(m);
         return l.toArray(new Mesh[0]);
+    }
+
+    private static void feather(Mesh m, float x, float y, float z, float long_, float[] uv) {
+        float s = Math.signum(z);
+        float[] root = Mesh.v(x + .09f, y, z), back = Mesh.v(x - .09f, y, z), tip = Mesh.v(x - long_ * .95f, y + long_ * .42f, z + s * long_ * .72f), edge = Mesh.v(x - long_ * .35f, y + long_ * .30f, z + s * long_ * .62f);
+        m.quad(root, edge, tip, back, uv);
+        m.wire(new float[][] {root, edge, tip}, .011f, 6, uv, false);
     }
 }

@@ -207,7 +207,17 @@ public final class Board {
         float ax = a.cx + .5f, az = a.cy + .5f, bx = b.cx + .5f, bz = b.cy + .5f;
         float[] c = toys.part(look == 0 ? "red" : "disc1");
         if (look == 1) c = new float[] {c[0] + .045f, c[1] + .045f, c[0] + .07f, c[1] + .07f};
-        rods.wire(new float[][] {{ax, .012f, az}, {(ax * 2 + bx) / 3, .012f, (az * 2 + bz) / 3}, {(ax + bx * 2) / 3, .012f, (az + bz * 2) / 3}, {bx, .012f, bz}}, .045f, 8, c, false);
+        // Between discs in one line the rod runs beside the track, not along it.
+        if (ax == bx) {
+            float s = ax > lay.w / 2f ? -.36f : .36f;
+            ax += s;
+            bx += s;
+        } else if (az == bz) {
+            float s = az > lay.h / 2f ? -.36f : .36f;
+            az += s;
+            bz += s;
+        }
+        rods.wire(new float[][] {{ax, .02f, az}, {(ax * 2 + bx) / 3, .02f, (az * 2 + bz) / 3}, {(ax + bx * 2) / 3, .02f, (az + bz * 2) / 3}, {bx, .02f, bz}}, .05f, 8, c, false);
         for (int i = 1; i < 4; i++) rods.turned(ax + (bx - ax) * i / 4, .03f, az + (bz - az) * i / 4, 0, new float[] {.07f, -.02f, .07f, .03f, .05f, .045f, 0, .05f}, 14, toys.part("cream"));
     }
 

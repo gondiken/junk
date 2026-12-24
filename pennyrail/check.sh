@@ -21,5 +21,5 @@ case ${1:-all} in
   sound|all) ./run.sh Listen "$OUT" ;;
 esac
 case ${1:-all} in
-  glitch|all) for k in play menu crash end; do ./run.sh Glitch "$OUT" $k & done; wait ;;
+  glitch|all) for k in play menu crash end zoom endless; do ./run.sh Glitch "$OUT" $k & done; wait ;;
 esac

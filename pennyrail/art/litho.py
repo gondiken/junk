@@ -138,7 +138,7 @@ class Sheet:
         gx, gy = nd.sobel(L, 1), nd.sobel(L, 0)
         edge = np.clip(np.hypot(gx, gy) * 1.5, 0, 1)
         spots = noise(H, W, 3.2 * s, rng) + .7 * noise(H, W, 11 * s, rng) + .8 * noise(H, W, 90 * s, rng)
-        m = np.clip((spots + edge * 1.5 * wear - (3.75 - wear * .9)) * 2.2, 0, 1)
+        m = np.clip((spots + edge * 1.5 * wear - (3.75 - wear * .9)) * 2.2, 0, 1) * (wear > 0)
         scr = skia.Surface(W, H)
         sc = scr.getCanvas()
         sc.clear(skia.ColorBLACK)

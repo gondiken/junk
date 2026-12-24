@@ -7,7 +7,7 @@ import penny.game.App;
 
 /**
  * Looks for things that jump, flash or vanish: draws every frame of a stretch of play and compares it with the ones around it.
- * ./run.sh Glitch out-folder play|menu|crash|end|zoom
+ * ./run.sh Glitch out-folder play|menu|crash|end|zoom|endless
  */
 final class Glitch {
     static final int W = 360, H = 780, B = 12;
@@ -24,7 +24,7 @@ final class Glitch {
         DesktopGl.init(W, H);
         d = new Desk();
         String k = a[1];
-        d.saved = k.equals("play") ? "" : Tour.save(k.equals("menu") ? "20,2,3" : k.equals("crash") ? "2,0,2" : k.equals("end") ? "2,0,1" : "64,7,7");
+        d.saved = k.equals("play") ? "" : Tour.save(k.equals("menu") ? "20,2,3" : k.equals("crash") ? "2,0,2" : k.equals("end") ? "2,0,1" : k.equals("endless") ? "64,5,8" : "64,7,7");
         d.open(W, H);
         d.run(1);
         if (k.equals("play")) {
@@ -35,6 +35,9 @@ final class Glitch {
             tap(.5f, .92f); go(1, "in"); tap(.5f, .92f); go(12, "crash and rewind"); d.app.touch(0, 3, W / 2f, H * .92f); go(2, "wind by hand"); d.app.touch(2, 3, W / 2f, H * .92f); go(1, "still");
         } else if (k.equals("end")) {
             tap(.5f, .92f); go(1, "in"); tap(.5f, .92f); go(2.0f, "run"); go(10, "end");
+        } else if (k.equals("endless")) {
+            tap(.5f, .92f); go(1, "in"); tap(.5f, .92f);
+            for (int i = 0; i < 12; i++) { go(1, "endless"); tap(.2f + .15f * (i % 5), .3f + .1f * (i % 4)); }
         } else {
             tap(.5f, .92f); go(1, "in"); tap(.5f, .92f); go(.5f, "run");
             d.app.touch(0, 1, 130, 330); d.app.touch(0, 2, 230, 400);

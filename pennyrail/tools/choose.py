@@ -43,12 +43,22 @@ def read(f):
     return out
 
 
+# The endless boards by their place in the files of Generate, picked from the measures of `./run.sh Proof boards <file>`: always going
+# the shortest way must end soon, thinking ahead must get far.
+ENDLESS = [34, 10, 7, 9, 3, 6, 4, 2]
 # Layouts that look fine in numbers but where an unsteady player got stuck, one per line: the train lines of the layout.
 BAN = set(open(os.path.join(os.path.dirname(__file__), 'unfair.txt')).read().split('\n'))
 
 
 def tag(v):
     return ' '.join(re.sub(r'\W', '', r) for r in v['text'].split('\n') if r.startswith('train')) + ' ' + re.sub(r'\W', '', v['text'].split('train')[0])
+
+
+def kinds(v):
+    """How many of the game's ideas a layout holds."""
+    c = v['cells']
+    return sum([any(x[1] == '+' for x in c), any(x[1] in '|-' for x in c), 'link ' in v['text'], '\nwagon ' in v['text'], any(x[1] in 'NESW' for x in c),
+                bool(re.search(r'train \w \d 3', v['text']))])
 
 
 def good(v):
@@ -78,7 +88,7 @@ def main(src, dst):
         [('w5a', 13), ('w5a', 18), ('w5b', 22), ('w5b', 26), ('w5b', 29), ('w5b', 31), ('w5c', 33), ('w5c', 36)],
         [('w6a', 18), ('w6a', 22), ('w6b', 25), ('w6b', 28), ('w6b', 31), ('w6c', 33), ('w6c', 35), ('w6c', 38)],
         [('w7a', 20), ('w7a', 24), ('w7a', 27), ('w7b', 30), ('w7b', 33), ('w7b', 36), ('w7d', 38), ('w7d', 41)],
-        [('w8a', 31), ('w8e', 34), ('w8d', 37), ('w8c', 38), ('w8a', 41), ('w8e', 44), ('w8d', 47), ('w8e', 50)]]
+        [('w8a', 28), ('w8c', 31), ('w8a', 34), ('w8c', 37), ('w8b', 38), ('w8c', 41), ('w8a', 44), ('w8c', 47)]]
     used, out, rows = set(), [], []
     for w, levels in enumerate(plan):
         for l, (n, want) in enumerate(levels):
@@ -87,7 +97,7 @@ def main(src, dst):
                 continue
             best, cost = None, 1e9
             for v in pool.get(n, []):
-                if v['text'] in used: continue
+                if v['text'] in used or w == 7 and kinds(v) < 3: continue
                 near = [o for o in rows[-6:]]
                 same = max([sum(a[0] == b[0] for a, b in zip(v['cells'], o['cells'])) / len(v['cells']) for o in near if (o['w'], o['h']) == (v['w'], v['h'])] or [0])
                 k = abs(v['effort'] - want) + 5 * max(0, same - .45) + .25 * abs(v['discs'] - v['trains'] * 1.7) + .03 * abs(v['time'] - 22)
@@ -100,10 +110,7 @@ def main(src, dst):
     # The endless boards: where foresight gets far and going the shortest way does not.
     out = []
     for w in range(8):
-        l = [(float(t.split('careful=')[1].split()[0]) - 1.2 * float(t.split('lazy=')[1].split()[0]), t.split('\n', 1)) for t in open(f'{src}/end/e{w}.txt').read().split('## ')[1:] if 'parade' in t]
-        l.sort(key=lambda q: -q[0])
-        head, body = l[0][1]
-        print('endless', w + 1, head)
+        head, body = open(f'{src}/end/e{w}.txt').read().split('## ')[ENDLESS[w]].split('\n', 1)
         out.append('\n'.join(r for r in body.split('\n') if r) + '\nworld %d\n' % w)
     open(os.path.join(os.path.dirname(dst), 'endless.txt'), 'w').write('\n'.join(out))
 

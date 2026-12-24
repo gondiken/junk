@@ -48,7 +48,7 @@ all toys and the launcher icon.
 - `art/`: Python scripts (skia, numpy, scipy) that print the tin sheets: separate inks slightly out of register, halftone dots,
   varnish, wear. `atlas.py` parts, `boards.py` the eight landscapes, `extras.py` table and name plate, `icon.py` the icon's ground.
 - `tools/choose.py` picks the layouts from what `Generate` made; `tools/unfair.txt` lists those that turned out unfair.
-  `tools/sounds.py` cuts the sounds.
+  `tools/order.py` puts them in order of difficulty. `tools/sounds.py` cuts the sounds.
 - `assets/layouts.txt`: two characters for each cell. First the open sides as a hex digit (north 1, east 2, south 4, west 8), then a
   mark: `n e s w` a disc and the side of its single track (capital: clockwork), `a` to `f` a station, `#` a buffer, `o` a tunnel,
   `+` a crossing, `|` and `-` a bridge. Below: `train colour cars speed x y side`, `wagon`, `link` (rod), `set` (disc starts turned),

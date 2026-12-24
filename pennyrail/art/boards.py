@@ -149,7 +149,7 @@ def meadow(s):
     for i, (x, y) in enumerate(scatter(r, 62, 105, 40, avoid=near)):
         k = i % 7
         if k in (0, 3): tree(s, x, y, r.uniform(24, 36), '#86a862', '#3f5c3a')
-        elif k == 1: house(s, x, y, r.uniform(62, 80), CREAM, '#c96a50')
+        elif k == 1: house(s, x, y, r.uniform(62, 80), CREAM, '#a88f68', '#5d4a38')
         elif k == 2:
             for q in range(3): sheep(s, x + (q - 1) * 34, y + (q % 2) * 20)
         elif k == 4: stook(s, x, y)
@@ -312,27 +312,31 @@ def park(s, x, y, w, h):
     for i in range(int(w / 38)): tree(s, x + 24 + i * 38, y + h * (.5 if i % 2 else .95), 19, '#86a862', '#3f5c3a')
 
 
+# The city is full of houses, so its inks are quiet: trains and stations have the strong ones.
+SOFT = '#75685a'
+
+
 def block(s, x, y, w, h):
     r = s.rng
     n = max(1, round(w / 74)); a = w / n
     for i in range(n):
-        wall = ['#efdcb4', '#dfae8a', '#c9d1b8', '#e8c98a', '#d9b8a4', '#b9cbd0'][r.integers(6)]
-        roof = ['#b8654c', '#7d8a94', '#a8553f', '#8d7f77', '#b98a45'][r.integers(5)]
+        wall = ['#e9dcbc', '#dccbb0', '#d3d2ba', '#e2d0a4', '#d8c7b4', '#cfd0c4'][r.integers(6)]
+        roof = ['#9a978c', '#b0a58c', '#a0958a', '#aa9a78', '#8f9490'][r.integers(5)]
         t = r.uniform(.42, .6) * h
         cx = x + a * i
         s.dark(box(cx + a * .85, y + h * .15, 26, h * .8), .5, 4)
-        s.shape(box(cx, y + t, a, h - t), wall, INK, 2, .72)
-        s.shape(path([(cx - 2, y + t), (cx + a + 2, y + t), (cx + a - 6, y + 6), (cx + 6, y + 6)]), roof, INK, 2.2, .85)
-        for q in np.arange(y + 16, y + t, 11): s.stroke(path([(cx + 5, q), (cx + a - 5, q)], False), mix(roof, INK, .35), 1.1)
+        s.shape(box(cx, y + t, a, h - t), wall, SOFT, 1.7, .66)
+        s.shape(path([(cx - 2, y + t), (cx + a + 2, y + t), (cx + a - 6, y + 6), (cx + 6, y + 6)]), roof, SOFT, 1.8, .74)
+        for q in np.arange(y + 16, y + t, 11): s.stroke(path([(cx + 5, q), (cx + a - 5, q)], False), mix(roof, SOFT, .45), 1)
         s.dark(box(cx, y + t - 10, a, 10), .4)
         k = max(2, int(a / 19))
         for yy in np.arange(y + t + 9, y + h - 24, 21):
-            for q in range(k): s.shape(box(cx + a * (q + .5) / k - 5, yy, 10, 13), '#587488' if r.uniform() < .8 else '#f3d98a', INK, 1.2)
+            for q in range(k): s.shape(box(cx + a * (q + .5) / k - 5, yy, 10, 13), '#93988f' if r.uniform() < .8 else '#f3d98a', SOFT, 1)
         aw = r.integers(3)
         if aw < 2:
-            for q in range(6): s.shape(box(cx + 4 + (a - 8) * q / 6, y + h - 19, (a - 8) / 6, 9), RED if (q % 2) ^ aw else CREAM)
-            s.stroke(box(cx + 4, y + h - 19, a - 8, 9), INK, 1.4)
-        s.shape(box(cx + a * .62, y + t * .3, 11, 20), mix(roof, INK, .25), INK, 1.6)
+            for q in range(6): s.shape(box(cx + 4 + (a - 8) * q / 6, y + h - 19, (a - 8) / 6, 9), '#a9a088' if (q % 2) ^ aw else CREAM)
+            s.stroke(box(cx + 4, y + h - 19, a - 8, 9), SOFT, 1.2)
+        s.shape(box(cx + a * .62, y + t * .3, 11, 20), mix(roof, SOFT, .3), SOFT, 1.4)
 
 
 def winter(s):
@@ -380,7 +384,7 @@ def fair(s):
         if i % 2 == 0: s.col.drawPath(path([(W / 2, H * .52), (W / 2 + 1900 * np.cos(t0), H * .52 + 1900 * np.sin(t0)), (W / 2 + 1900 * np.cos(t1), H * .52 + 1900 * np.sin(t1))]), paint('#e5c39b'))
     for i, (x, y) in enumerate(scatter(r, 40, 172, 30)):
         k = i % 8
-        if k in (0, 3, 6): tent(s, x, y, r.uniform(64, 86), [RED, '#4f86a8', '#d79a3a'][i % 3])
+        if k in (0, 3, 6): tent(s, x, y, r.uniform(64, 86), ['#cf9a80', '#8aa6ae', '#d9ae62'][i % 3])
         elif k == 1: wheel(s, x, y - 20, 62)
         elif k == 2: horse(s, x, y)
         elif k in (4, 7): balloons(s, x, y)
@@ -432,8 +436,8 @@ def balloons(s, x, y):
 
 def night(s):
     r = s.rng
-    s.col.clear(skia.Color(*rgb('#3c4a6b')))
-    fields(s, ['#3f4e70', '#465878', '#394766', '#4a5a72', '#435470'], 230, '#5f7290')
+    s.col.clear(skia.Color(*rgb('#463c56')))
+    fields(s, ['#4a4058', '#544962', '#433a51', '#5a4e62', '#4e445c'], 230, '#75687f')
     for x, y in scatter(r, 6, 420, 100):
         p = blob(r, x, y, 130, 66)
         s.shape(p, '#5c7ba0', '#29344f', 2.6, .3, soft=4)
@@ -456,12 +460,12 @@ def star(x, y, d, n=5, inner=.45, turn=0):
 
 def moon(s):
     r = s.rng
-    s.col.clear(skia.Color(*rgb('#c9c0bf')))
-    for _ in range(26): s.shape(blob(r, r.uniform(0, W), r.uniform(0, H), r.uniform(90, 230), r.uniform(60, 130)), ['#d6cdc8', '#bdb3b6', '#cfc3bd'][_ % 3], None, lift=.5 + .06 * (_ % 3), soft=12)
+    s.col.clear(skia.Color(*rgb('#a49da8')))
+    for _ in range(26): s.shape(blob(r, r.uniform(0, W), r.uniform(0, H), r.uniform(90, 230), r.uniform(60, 130)), ['#aea7b1', '#97909d', '#a7a0a9'][_ % 3], None, lift=.5 + .06 * (_ % 3), soft=12)
     for x, y in scatter(r, 70, 98, 10):
         d = r.choice([18, 26, 34, 58], p=[.35, .3, .2, .15])
-        s.shape(oval(x, y, d * 1.12, d * .78), '#e6ddd2', '#7a6d78', 1.8, .82, soft=3)
-        s.shape(oval(x, y + d * .05, d * .86, d * .56), '#9d92a0', '#7a6d78', 1.8, .22, soft=3)
+        s.shape(oval(x, y, d * 1.12, d * .78), '#bdb5bf', '#6b6070', 1.8, .82, soft=3)
+        s.shape(oval(x, y + d * .05, d * .86, d * .56), '#857c8c', '#6b6070', 1.8, .22, soft=3)
         s.dark(oval(x - d * .1, y - d * .08, d * .8, d * .46), .5, 2); s.light(oval(x + d * .12, y + d * .2, d * .7, d * .36), 1, 2)
     for i, (x, y) in enumerate(scatter(r, 30, 165, 40)):
         k = i % 6
@@ -473,9 +477,9 @@ def moon(s):
 
 def rocket(s, x, y):
     s.dark(oval(x + 18, y + 2, 34, 8), .7, 4)
-    for q in (-1, 1): s.shape(path([(x + q * 10, y - 30), (x + q * 27, y), (x + q * 10, y - 8)]), RED, INK, 2, .8)
+    for q in (-1, 1): s.shape(path([(x + q * 10, y - 30), (x + q * 27, y), (x + q * 10, y - 8)]), '#d79a3a', INK, 2, .8)
     s.shape(path([(x - 13, y - 6), (x - 16, y - 40), (x, y - 88), (x + 16, y - 40), (x + 13, y - 6)], True, False), CREAM, INK, 2.2, .85, soft=2)
-    s.shape(path([(x - 10, y - 60), (x, y - 90), (x + 10, y - 60)]), RED, INK, 2, .85)
+    s.shape(path([(x - 10, y - 60), (x, y - 90), (x + 10, y - 60)]), '#d79a3a', INK, 2, .85)
     s.shape(oval(x, y - 42, 6), '#5b8fb0', INK, 2); s.dark(path([(x + 3, y - 80), (x + 16, y - 40), (x + 13, y - 6), (x + 5, y - 6)]), .45)
     for q in range(3): s.shape(box(x - 13, y - 26 + q * 8, 26, 3), '#4f86a8')
 

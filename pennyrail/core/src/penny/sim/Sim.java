@@ -223,7 +223,8 @@ public final class Sim {
                 t.arriving = true;
                 break;
             }
-            t.off = r.len;
+            // A train that is still half in the tunnel when it bounces backs into the hill and comes out again.
+            if (r.kind[e] != Layout.MOUTH || t.off - r.len <= t.speed) t.off = r.len;
             trim(t);
             turn(t);
             return;
@@ -287,6 +288,21 @@ public final class Sim {
         o[2] = r.z[i] + (r.z[i + 1] - r.z[i]) * f;
     }
 
+    /** How far behind its nose the train is still in the tunnel it comes from. */
+    public float hiddenFrom(Train t) {
+        int last = t.path[t.n - 1];
+        if (t.gone || lay.rails.get(last >> 1).kind[last & 1] != Layout.MOUTH) return Float.MAX_VALUE;
+        int have = t.off;
+        for (int k = 1; k < t.n; k++) have += lay.rails.get(t.path[k] >> 1).len;
+        return have;
+    }
+
+    /** How far behind its nose the train has already gone into a tunnel. */
+    public float hiddenTo(Train t) {
+        Layout.Rail r = lay.rails.get(t.path[0] >> 1);
+        return r.kind[1 - (t.path[0] & 1)] == Layout.MOUTH ? t.off - r.len : 0;
+    }
+
     private float[][] spots = new float[0][];
     private int[] count = new int[0];
 
@@ -300,10 +316,10 @@ public final class Sim {
             count[a] = 0;
             if (t.gone) continue;
             int m = Math.max(2, Math.round((t.len - 2 * INSET) / 9f) + 1);
-            float inside = t.arriving ? t.off - lay.rails.get(t.path[0] >> 1).len : 0;
+            float inside = t.arriving ? t.off - lay.rails.get(t.path[0] >> 1).len : hiddenTo(t), from = hiddenFrom(t);
             for (int i = 0; i < m && count[a] < 32; i++) {
                 float d = INSET + (t.len - 2 * INSET) * i / (float) (m - 1);
-                if (d < inside) continue;
+                if (d < inside || d > from) continue;
                 at(t, d, p);
                 System.arraycopy(p, 0, spots[a], count[a]++ * 3, 3);
             }

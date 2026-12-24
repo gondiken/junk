@@ -31,7 +31,7 @@ public final class Play {
     private Sim sim;
     /** The moment of the last crash; its tumbled cars stand up again as time turns back. */
     private Sim wreck;
-    private float now, target, clock;
+    private float now, target, clock, idle;
     private boolean byHand;
     private final int[] shown;
     private final float[] flip, shake;
@@ -88,6 +88,11 @@ public final class Play {
         device.tick(.4f);
     }
 
+    /** Holds everything still, as when the phone is put away; the key goes on from there. */
+    public void pause() {
+        if (mode == RUN) still();
+    }
+
     /** Winds time back for as long as the key is held. */
     public void rewind(boolean hold) {
         if (hold && (mode == RUN || mode == WAIT) && sim.tick > 0 && !endless) {
@@ -108,9 +113,14 @@ public final class Play {
 
     /** Turns a disc. */
     public void tap(int i) {
-        if (mode != RUN && mode != WAIT) return;
         Layout.Point pt = lay.points.get(i);
         float pan = pan(pt.cx + .5f);
+        idle = 0;
+        if (mode != RUN && mode != WAIT) {
+            shake[i] = 1;
+            sound.play("locked", .25f, pan, 1.4f);
+            return;
+        }
         if (pt.clockwork) {
             shake[i] = 1;
             sound.play("locked", .5f, pan, 1);
@@ -154,6 +164,7 @@ public final class Play {
             touched[i] = false;
         }
         for (int i = 0; i < hop.length; i++) hop[i] = Math.max(0, hop[i] - dt * 3);
+        idle = mode == RUN ? idle + dt : 0;
         if (mode == RUN) {
             float speed = Sim.PACE;
             // The last one home hurries.
@@ -312,7 +323,7 @@ public final class Play {
         float up = f <= 0 ? 0 : .34f * (float) Math.sin(f * Math.PI);
         float jig = shake[i] * .09f * wave(clock, 55) + (sim.waiting[t.group] ? .05f * wave(clock, 38) : 0);
         float hint = 0;
-        if (first && mode == RUN && f <= 0) {
+        if (mode == RUN && f <= 0 && !t.clockwork && (first || idle > 9)) {
             float h = (clock * 1.3f) % 1;
             hint = h < .3f ? (float) Math.sin(h / .3f * Math.PI) * .09f : 0;
         }
@@ -334,17 +345,19 @@ public final class Play {
         }
         float[] c = Toys.TINT[e.colour];
         float j = joy[i], pop = j > 0 ? (float) Math.abs(Math.sin(j * 14)) * j * .13f : 0;
-        s.part(toys.house, m.id().move(x, 0, z).ry(a), c);
+        // With the door on the far side the house stands lower, so that the track into it stays in sight.
+        float tall = e.side == 0 ? .72f : 1;
+        s.part(toys.house, m.id().move(x, 0, z).ry(a).scale(1, tall, 1), c);
         s.part(toys.houseTop, m.move(0, pop, 0), c);
         s.part(toys.post, m.id().move(x, 0, z).ry(a).move(.415f, 0, -.27f), null);
         s.part(toys.gate, m.move(0, .17f, 0).rx(-1.45f * gate[i]), null);
-        float r = ready[i], lift = .87f + pop * 1.6f, size = .285f * (1 + .06f * wave(j * 20, 1) * j);
-        s.part(toys.sign(e.colour), m.id().move(x, lift, z + .02f).rx(1.57f - pitch).ry(j > 0 ? j * 12.566f * (j > .4f ? 1 : 0) : 0).scale(size, size, size), c);
+        float r = ready[i], lift = (e.side == 0 ? .74f : .87f) + pop * 1.6f, south = e.side == 0 ? .27f : .02f, size = .285f * (1 + .06f * wave(j * 20, 1) * j);
+        s.part(toys.sign(e.colour), m.id().move(x, lift, z + south).rx(1.57f - pitch).ry(j > 0 ? j * 12.566f * (j > .4f ? 1 : 0) : 0).scale(size, size, size), c);
         if (r > .02f) {
             // Still waiting for its wagon: a small one stands on the roof.
-            float q = .62f * r;
-            m.id().move(x + .02f, lift + .20f + .02f * wave(clock, 3), z + .22f).rx(.5f).scale(q, q, q);
-            s.part(toys.wagon(wagon), m, c);
+            float q = .78f * r;
+            m.id().move(x + (board.keepers[i][0] > x ? -.46f : .46f), lift + .08f + hopping(), z + south).rx(.3f).scale(q, q, q);
+            s.part(toys.wagon(wagon), m, c, Stage.PARTS, 0, 1, false);
         }
         float jump = j > 0 ? (float) Math.abs(Math.sin(j * 16)) * .2f * Math.min(1, j * 2) : .012f * Math.max(0, wave(clock + i * 1.7f, 1.3f + .2f * i));
         float sway = j > 0 ? .16f * wave(j, 22) : .035f * wave(clock * .9f + i * 2.3f, 1.1f + .17f * i);
@@ -353,12 +366,23 @@ public final class Play {
         s.cut(toys.master(e.colour), m.id().move(k[0], .03f + jump, k[1]).rx(-.72f).rz(sway).scale(.4f, .4f, .4f), Stage.PARTS);
     }
 
+    private float hopping() {
+        return .10f * (float) Math.abs(Math.sin(clock * 4.2f)) * (wave(clock, 2.1f) > 0 ? 1 : 0);
+    }
+
     private void waiting(Stage s, Toys toys, int i) {
         Layout.Wagon w = lay.wagons.get(i);
         Layout.Rail r = lay.rails.get(w.rail);
         int a = Math.max(0, w.off - 6), b = Math.min(r.len, w.off + 6);
         float dx = r.x[b] - r.x[a], dz = r.z[b] - r.z[a], l = (float) Math.sqrt(dx * dx + dz * dz);
-        car(s, toys, false, w.colour, w.x, r.y[w.off], w.z, dx / l, 0, dz / l, 0, 0, .012f * Math.max(0, wave(clock, 5)), true);
+        // It calls for its train: a ring in its colour runs out from it, and it hops in time with the small one on the roof.
+        float[] c = Toys.TINT[w.colour];
+        for (int k = 0; k < 2; k++) {
+            float u = (clock * .55f + k * .5f) % 1, big = .42f + .42f * u;
+            s.spot(toys.spot, m.id().move(w.x, .035f, w.z).scale(big * 1.15f, 1, big * 1.15f), c[0], c[1], c[2], (1 - u * u) * Math.min(1, u * 5), 1, .82f, .15f);
+        }
+        float hopping = hopping();
+        car(s, toys, false, w.colour, w.x, r.y[w.off], w.z, dx / l, 0, dz / l, 0, false, hopping, true);
     }
 
     private void train(Stage s, Toys toys, int i) {
@@ -369,12 +393,13 @@ public final class Play {
         if (!t.arriving && r.kind[1 - (t.path[0] & 1)] != Layout.POINT) f = Math.min(f, r.len - t.off);
         float d = 0, inside = t.arriving ? t.off + f - r.len : 0;
         int n = t.cars.length;
-        float tremble = mode == WAIT ? .004f * wave(clock + i, 47) : 0;
+        float tremble = mode == WAIT ? (t.speed > 2 ? .012f : .004f) * wave(clock + i, 47) : 0;
         float squash = Math.max(0, 1 - (sim.tick - t.bumpedAt) / 7f);
+        float deep = sim.hiddenFrom(t), gone = sim.hiddenTo(t);
         for (int k = 0; k < n; k++) {
             int c = t.cars[t.rev ? n - 1 - k : k], len = c == 0 ? Sim.ENGINE : Sim.CAR;
             float mid = d + len / 2f;
-            if (mid > inside - 12 || inside <= 0) {
+            if ((mid > inside - 12 || inside <= 0) && mid < deep + 1 && mid > gone - 1) {
                 sim.at(t, mid - len * .29f - f, p);
                 sim.at(t, mid + len * .29f - f, q);
                 float dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2], l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz), g = t.rev ? -1 : 1;
@@ -394,19 +419,21 @@ public final class Play {
                         up += .3f * fall * (float) Math.sin(w * Math.PI) + .13f * fall * w;
                     }
                 }
-                car(s, toys, c == 0, t.colour, x, y, z, dx / l * g, dy / l * g, dz / l * g, roll, clock, up, false);
+                car(s, toys, c == 0, t.colour, x, y, z, dx / l * g, dy / l * g, dz / l * g, roll, t.speed > 2, up, false);
             }
             d += len + Sim.GAP;
         }
     }
 
-    private void car(Stage s, Toys toys, boolean lead, int colour, float x, float y, float z, float fx, float fy, float fz, float roll, float time, float up, boolean still) {
+    private void car(Stage s, Toys toys, boolean lead, int colour, float x, float y, float z, float fx, float fy, float fz, float roll, boolean express, float up, boolean still) {
         float[] c = Toys.TINT[colour];
         float base = y + .066f;
         s.spot(toys.spot, m.id().move(x, y + .021f, z).axes(fx, fy, fz, 0, 1, 0).scale(lead ? .47f : .39f, 1, .25f), .02f, .015f, .01f, .6f * Math.max(0, 1 - up * 2), 0, .5f, 0);
         m.id().move(x, base + up, z);
         m.axes(fx, fy, fz, -fy * fx, (float) Math.sqrt(Math.max(0, 1 - fy * fy)), -fy * fz).rx(roll);
         s.part(lead ? toys.engine(engine) : toys.wagon(wagon), m, c);
+        // Express trains wear brass wings.
+        if (express) s.part(lead ? toys.wings : toys.fins, m, null, Stage.PARTS, .9f, 1, true);
         if (lead) {
             M4 k = w1.set(m).move(Toys.roofAt(engine), Toys.roof(engine), 0).scale(.128f, .128f, .128f);
             s.part(toys.emblem(colour), k, c);
