@@ -247,6 +247,7 @@ public final class App {
         otherSet = wd != world;
         landed = false;
         slide = from;
+        shrink = zoom > 1;
         load(wd);
         sound.play("slide", .3f, 0, 1);
     }
@@ -347,15 +348,13 @@ public final class App {
             int i = index;
             if (play.mode == Play.HOME) for (int k = PER - 1; k >= 0; k--) if (!done[world * PER + k]) i = k;
             // What was played is pushed off the table and comes back fresh.
-            if (play.mode != Play.WAIT || play.sim().tick > 0) go(world, i);
+            if (play.mode != Play.WAIT || play.sim().tick > 0) {
+                play.pause();
+                go(world, i);
+            }
             shrink = zoom > 1;
         } else if (screen == BOX) screen = TABLE;
         else device.exit();
-    }
-
-    /** Sets the same layout up afresh. */
-    private void again() {
-        put(world, index);
     }
 
     private void move(float dt) {
@@ -631,7 +630,7 @@ public final class App {
             return;
         }
         if (play.mode == Play.OVER) {
-            if (play.since > .6f) again();
+            if (play.since > .6f) go(world, index);
             else sound.play("flip", .15f, 0, 1.5f);
             return;
         }
@@ -1007,8 +1006,8 @@ public final class App {
         if (world > 0) return index == 0 && world < WORLDS - 1 ? NEW + world : -1;
         // After a crash: the same way again would end the same.
         if (index > 0 && begun && wait) return play.turned ? WIND : CHANGE;
-        if (index == 0) return wait ? WIND : play.turned ? MATCH : TAP;
-        return index == 1 ? MATCH : index == 2 ? APART : index == 3 ? LONG : index == 4 ? HOLD : index == 5 ? GOLD : -1;
+        if (index == 0) return wait ? WIND : play.unturned() ? TAP : MATCH;
+        return index == 1 ? MATCH : index == 2 ? APART : index == 3 ? LONG : index == 4 ? begun ? HOLD : WIND : index == 5 ? GOLD : -1;
     }
 
     private void sign(float away) {

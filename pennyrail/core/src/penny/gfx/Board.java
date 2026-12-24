@@ -11,7 +11,7 @@ public final class Board {
     public final Mesh plate = new Mesh(), rim = new Mesh(), bed = new Mesh(), rails = new Mesh(), walls = new Mesh(), rods = new Mesh();
     /** For each point and state the disc with its bit of track, heel to the south. */
     public final Mesh[][] discs;
-    /** Where each station's keeper stands: beside the house or before it, never on a track. */
+    /** Where each station's keeper stands: beside the house or before it, never on a track; null where there is no room. */
     public final float[][] keepers;
     private final Toys toys;
 
@@ -37,14 +37,15 @@ public final class Board {
 
     private float[] keeper(Layout.End e) {
         float x = e.cx + .5f, z = e.cy + .5f;
-        float[][] at = {{.68f, .36f}, {-.68f, .36f}, {.2f, .82f}, {-.2f, .82f}};
+        float[][] at = {{.68f, .36f}, {-.68f, .36f}, {.2f, .82f}, {-.2f, .82f}, {.68f, .05f}, {-.68f, .05f}};
         for (float[] a : at) {
             float px = x + a[0], pz = z + a[1];
             if (px < -.12f || px > lay.w + .12f || pz > lay.h + .3f) continue;
             int cx = (int) Math.floor(px), cy = (int) Math.floor(pz);
             if (cx < 0 || cx >= lay.w || cy >= lay.h || lay.arms[cy][cx] == 0) return new float[] {px, pz};
         }
-        return new float[] {x + (e.side == 0 ? -.3f : .3f), z + .62f};
+        // Tracks all round: better nobody than a coat under the roof.
+        return null;
     }
 
     /** The how manieth pair of joined discs this is. */

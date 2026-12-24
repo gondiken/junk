@@ -226,6 +226,22 @@ final class Hands {
         }
         check("a pinch that starts on two discs turns neither", d.app.disc(0) == a && d.app.disc(1) == b && d.app.zoom() != 1);
 
+        for (int way = 0; way < 2; way++) {
+            begin("1,0,1");
+            win(1, new Runnable() {
+                @Override
+                public void run() { pinch(); }
+            });
+            boolean large = d.app.zoom() > 1.5f;
+            if (way == 1) d.app.back();
+            float before = d.app.zoom(), most = 0;
+            for (int f = 0; f < 400; f++) {
+                frames(1);
+                most = Math.max(most, before - d.app.zoom());
+                before = d.app.zoom();
+            }
+            check("moving on while zoomed is one smooth move " + way, large && before == 1 && most < .4f);
+        }
         // A disc with a train on it only promises to turn; a pinch takes that back too.
         int kept = 0, promised = 0;
         for (int layout = 0; layout < 24; layout += 3) {

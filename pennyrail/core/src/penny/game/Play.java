@@ -50,6 +50,13 @@ public final class Play {
     public boolean first;
     /** Whether the player turned a disc since time last stood still. */
     public boolean turned;
+    private final int[] start;
+
+    /** Whether every disc lies as it did at the beginning. */
+    public boolean unturned() {
+        return java.util.Arrays.equals(start, sim.state);
+    }
+
 
     public Play(Layout l, Toys toys, int world, int seed, Sound sound, Platform device) {
         lay = l;
@@ -62,6 +69,7 @@ public final class Play {
         past.add(sim);
         int n = l.points.size();
         shown = sim.state.clone();
+        start = sim.state.clone();
         flip = new float[n];
         shake = new float[n];
         touched = new boolean[n];
@@ -373,13 +381,14 @@ public final class Play {
         if (r > .02f) {
             // Still waiting for its wagon: a small one stands on the roof.
             float q = .78f * r;
-            m.id().move(x + (board.keepers[i][0] > x ? -.46f : .46f), lift + .08f + hopping(), z + south).rx(.3f).scale(q, q, q);
+            m.id().move(x + (board.keepers[i] != null && board.keepers[i][0] > x ? -.46f : .46f), lift + .08f + hopping(), z + south).rx(.3f).scale(q, q, q);
             s.part(toys.wagon(wagon), m, c, Stage.PARTS, 0, 1, false);
             s.part(toys.emblem(e.colour), m.move(0, Toys.wagonRoof(wagon), 0).scale(.122f, .122f, .122f), c, Stage.PARTS, 0, 1, false);
         }
         float jump = j > 0 ? (float) Math.abs(Math.sin(j * 16)) * .2f * Math.min(1, j * 2) : .012f * Math.max(0, wave(clock + i * 1.7f, 1.3f + .2f * i));
         float sway = j > 0 ? .16f * wave(j, 22) : .035f * wave(clock * .9f + i * 2.3f, 1.1f + .17f * i);
         float[] k = board.keepers[i];
+        if (k == null) return;
         s.spot(toys.spot, m.id().move(k[0], .016f, k[1]).scale(.17f, 1, .1f), .02f, .015f, .01f, .55f, 3, .3f, 0);
         s.cut(toys.master(e.colour), m.id().move(k[0], .03f + jump, k[1]).rx(-.72f).rz(sway).scale(.4f, .4f, .4f), Stage.PARTS);
     }
