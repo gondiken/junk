@@ -20,6 +20,10 @@ public interface Gl {
     void drawTriangles(int first, int count);
     int alphaTexture(int w, int h, byte[] data);
     void bindTexture(int tex);
+    /** A repeating picture with four channels, kept on a texture unit of its own (1 or 2) from then on. */
+    void detail(int unit, int size, byte[] rgba);
+    /** Tells a sampler of the program in use which unit to read. */
+    void sampler(int loc, int unit);
     /** Pixels, measured from the bottom left. */
     void viewport(int x, int y, int w, int h);
     void clearDepth();

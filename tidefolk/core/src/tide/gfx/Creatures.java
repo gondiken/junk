@@ -32,46 +32,86 @@ public final class Creatures {
     };
 
     /** How large each creature is shown, and how high it swims. */
-    public static final float[] SIZE = {0.95f, 0.9f, 0.95f, 1.0f, 0.95f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.95f, 1.12f, 1.0f, 0.95f, 1.0f, 1.0f, 1.0f, 1.0f};
+    public static final float[] SIZE = {1.16f, 1.12f, 1.16f, 1.22f, 1.16f, 1.22f, 1.22f, 1.22f, 1.22f, 1.22f, 1.22f, 1.22f, 1.22f, 1.16f, 1.37f, 1.22f, 1.16f, 1.22f, 1.22f, 1.22f, 1.22f};
     public static final float[] HOVER = {0, 0.42f, 0.05f, 0, 0, 0.55f, 0.5f, 0.55f, 0, 0.2f, 0, 0, 0, 0.5f, 0.12f, 0.45f, 0, 0.25f, 0, 0, 0};
+
+
+    private static int mix(int a, int b, float t) {
+        int o = 0;
+        for (int i = 0; i < 24; i += 8) o |= (int) ((a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t) << i;
+        return o;
+    }
+
+    /** A pincer opening along +z: a swollen palm, two curved fingers with dark tips, and small teeth between them. */
+    private static void claw(Sculpt s, float x, float y, float z, float r, float ry, float rz, int main, int under, int tip) {
+        s.color(main, under).at(x, y, z, -0.08f, ry, rz).ball(r * 0.74f, r * 0.92f, r * 1.05f, 0, 16);
+        s.tube(10, 0.85f, 0, r * 0.38f, r * 0.45f, r * 0.55f, 0, r * 0.72f, r * 1.05f, r * 0.42f, 0, r * 0.66f, r * 1.6f, r * 0.27f);
+        s.tube(9, 0.85f, 0, -r * 0.42f, r * 0.45f, r * 0.42f, 0, -r * 0.48f, r * 1.05f, r * 0.32f, 0, -r * 0.3f, r * 1.5f, r * 0.2f);
+        s.color(tip).tube(9, 0.85f, 0, r * 0.665f, r * 1.58f, r * 0.275f, 0, r * 0.5f, r * 1.85f, r * 0.18f, 0, r * 0.2f, r * 2.05f, r * 0.05f);
+        s.tube(8, 0.85f, 0, -r * 0.3f, r * 1.48f, r * 0.205f, 0, -r * 0.14f, r * 1.7f, r * 0.13f, 0, r * 0.06f, r * 1.84f, r * 0.04f);
+        s.color(0xFFF1DC);
+        float[] m = s.place();
+        for (int i = 0; i < 3; i++) {
+            s.nudge(m, 0, r * 0.3f, r * (1.05f + i * 0.24f)).ball(r * 0.1f, r * 0.11f, r * 0.1f, 0, 6);
+            if (i < 2) s.nudge(m, 0, -r * 0.17f, r * (1.0f + i * 0.24f)).ball(r * 0.09f, r * 0.1f, r * 0.09f, 0, 6);
+        }
+    }
+
+    /** A leg of two parts with a knee and a dark point. */
+    private static void leg(Sculpt s, float x0, float y0, float z0, float x1, float y1, float z1, float x2, float y2, float z2, float w, int main, int under, int tip) {
+        s.color(main, under).at(0, 0, 0).tube(8, 1, x0, y0, z0, w, (x0 + x1) / 2, (y0 + y1) / 2 + w * 0.35f, (z0 + z1) / 2, w * 1.1f, x1, y1, z1, w * 0.72f);
+        float kx = x1 + (x2 - x1) * 0.55f, ky = y1 + (y2 - y1) * 0.55f, kz = z1 + (z2 - z1) * 0.55f;
+        s.tube(7, 1, x1, y1, z1, w * 0.78f, kx, ky, kz, w * 0.55f);
+        s.color(tip).tube(6, 1, kx, ky, kz, w * 0.56f, x2, y2, z2, w * 0.1f);
+    }
 
     public static Sculpt build(int k, int coat) {
         Sculpt s = new Sculpt();
         int[] c = COAT[k][coat];
         int a = c[0], b = c[1], u = c[2];
+        s.look(mix(a, 0x000000, 0.12f), 0.2f);
         switch (k) {
             case CRAB: {
-                s.bone(1).color(a, u).at(0, 0.36f, 0).ball(0.56f, 0.27f, 0.4f, 0, 20);
-                s.color(b, a).at(0, 0.43f, -0.02f).ball(0.44f, 0.24f, 0.31f, 0, 16);
-                s.crew(true).color(0xFFFFFF).at(0, 0.6f, -0.12f).ball(0.17f, 0.09f, 0.12f, 0, 10).at(0.24f, 0.57f, -0.08f).ball(0.075f, 0.06f, 0.07f, 0, 8).at(-0.24f, 0.57f, -0.08f).ball(0.075f, 0.06f, 0.07f, 0, 8).crew(false);
-                for (int i = -1; i <= 1; i += 2) s.color(a).at(0, 0, 0).tube(7, 1, i * 0.15f, 0.5f, 0.3f, 0.045f, i * 0.17f, 0.74f, 0.36f, 0.04f);
-                s.eyes(0.17f, 0.8f, 0.36f, 0.125f, 0.05f, -0.1f);
-                s.gloss(0.2f).color(0x9C3F2C).at(0, 0, 0).tube(6, 1, -0.11f, 0.4f, 0.365f, 0.014f, -0.05f, 0.355f, 0.395f, 0.018f, 0.05f, 0.355f, 0.395f, 0.018f, 0.11f, 0.4f, 0.365f, 0.014f).gloss(0.35f);
+                int d = mix(a, 0x5A1420, 0.45f);
+                s.skin(Sculpt.FRECKLED).gloss(0.55f).bone(1).color(a, u).at(0, 0.37f, 0).ball(0.57f, 0.25f, 0.41f, 0, 24);
+                s.color(mix(a, 0xB02A1E, 0.25f), a).at(0, 0.44f, -0.03f).ball(0.5f, 0.24f, 0.35f, 0, 22);
+                // The front edge is set with blunt spines.
+                for (int i = 0; i < 9; i++) {
+                    double t = Math.PI * (0.08 + 0.84 * i / 8);
+                    if (i > 2 && i < 6) continue;
+                    s.color(b, a).at((float) Math.cos(t) * 0.545f, 0.41f, 0.02f + (float) Math.sin(t) * 0.36f).ball(0.05f, 0.045f, 0.06f, 0, 8);
+                }
+                s.crew(true).color(0xFFFFFF).at(0, 0.635f, -0.12f).ball(0.17f, 0.07f, 0.12f, 0, 14).at(0.24f, 0.6f, -0.1f).ball(0.075f, 0.055f, 0.07f, 0, 10).at(-0.24f, 0.6f, -0.1f).ball(0.075f, 0.055f, 0.07f, 0, 10).crew(false);
+                s.color(b, a).at(0.33f, 0.555f, 0.06f).ball(0.06f, 0.05f, 0.06f, 0, 8).at(-0.33f, 0.555f, 0.06f).ball(0.06f, 0.05f, 0.06f, 0, 8);
+                for (int i = -1; i <= 1; i += 2) s.color(a, d).at(0, 0, 0).tube(9, 1, i * 0.15f, 0.48f, 0.28f, 0.06f, i * 0.165f, 0.62f, 0.33f, 0.045f, i * 0.17f, 0.76f, 0.35f, 0.05f);
+                s.look(a, 0.12f).eyes(0.17f, 0.82f, 0.36f, 0.13f, 0.08f, -0.08f);
+                s.skin(Sculpt.FRECKLED).gloss(0.5f);
                 for (int side = 0; side < 2; side++) {
                     s.mirror(side == 1);
                     for (int i = 0; i < 3; i++) {
                         float z = 0.12f - i * 0.2f;
-                        s.bone(4 + side * 3 + i).color(a, u).at(0, 0, 0).tube(7, 1, 0.42f, 0.34f, z, 0.075f, 0.68f, 0.42f, z - 0.03f - i * 0.05f, 0.062f, 0.82f, 0.02f, z - 0.05f - i * 0.08f, 0.028f);
+                        s.bone(4 + side * 3 + i);
+                        leg(s, 0.42f, 0.34f, z, 0.69f, 0.45f, z - 0.03f - i * 0.05f, 0.86f, 0.0f, z - 0.05f - i * 0.08f, 0.075f, a, u, d);
                     }
-                    s.bone(2 + side).color(a, u).at(0, 0, 0).tube(8, 1, 0.42f, 0.38f, 0.2f, 0.09f, 0.66f, 0.5f, 0.36f, 0.09f);
-                    s.at(0.68f, 0.6f, 0.46f, 0, -0.35f, 0).ball(0.2f, 0.22f, 0.25f, 0, 14);
-                    s.color(b, a).at(0.62f, 0.68f, 0.66f, -0.5f, -0.5f, 0).ball(0.075f, 0.09f, 0.22f, 0.5f, 10);
-                    s.color(b, a).at(0.6f, 0.5f, 0.66f, 0.2f, -0.6f, 0).ball(0.065f, 0.065f, 0.18f, 0.5f, 10);
+                    s.bone(2 + side).color(a, u).at(0, 0, 0).tube(10, 1, 0.42f, 0.38f, 0.2f, 0.09f, 0.6f, 0.46f, 0.26f, 0.105f, 0.68f, 0.52f, 0.36f, 0.08f);
+                    claw(s, 0.68f, 0.6f, 0.5f, side == 0 ? 0.225f : 0.2f, -0.38f, 0.12f, a, u, d);
                 }
                 s.mirror(false);
                 break;
             }
             case MINNOW: {
-                s.detail = 0.62f;
-                s.bone(1).color(b, u).gloss(0.6f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.1f, 0.14f, 0.27f, 0.55f, 14);
-                s.crew(true).color(0xFFFFFF).at(0, 0.05f, 0).ball(0.092f, 0.055f, 0.2f, 0, 10).crew(false);
-                s.color(a).at(0, 0, 0).fin(0.015f, 0.05f, 0.11f, -0.08f, 0.24f, -0.12f, 0.08f);
-                s.bone(2).color(b).at(0, 0, 0).fin(0.02f, -0.2f, 0, -0.42f, 0.16f, -0.36f, 0, -0.42f, -0.16f);
-                s.bone(1).eyes(0.07f, 0.035f, 0.17f, 0.05f, 0.9f, -0.1f);
+                s.detail = 0.68f;
+                s.skin(Sculpt.SCALES).look(b, 0.05f).bone(1).color(b, u).gloss(0.8f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.1f, 0.145f, 0.28f, 0.55f, 18);
+                s.crew(true).color(0xFFFFFF).at(0, 0.05f, -0.01f).ball(0.092f, 0.06f, 0.21f, 0, 12).crew(false);
+                s.skin(Sculpt.SMOOTH).color(a, mix(a, 0xFFFFFF, 0.4f)).at(0, 0, 0).fin(0.02f, 0.06f, 0.1f, -0.04f, 0.23f, -0.14f, 0.21f, -0.13f, 0.07f);
+                s.bone(2).color(b, mix(a, 0xFFFFFF, 0.35f)).at(0, 0, 0).fin(0.024f, -0.19f, 0.03f, -0.42f, 0.18f, -0.35f, 0, -0.42f, -0.18f, -0.19f, -0.03f);
+                s.bone(1).color(a, mix(a, 0xFFFFFF, 0.4f)).at(0.07f, -0.04f, 0.06f, 0, -0.8f, 0.4f).fin(0.012f, 0, 0.03f, -0.12f, 0.03f, -0.1f, -0.06f, 0, -0.03f).at(-0.07f, -0.04f, 0.06f, 0, 0.8f, -0.4f).fin(0.012f, 0, 0.03f, -0.12f, 0.03f, -0.1f, -0.06f, 0, -0.03f);
+                s.eyes(0.072f, 0.035f, 0.17f, 0.054f, 0.9f, -0.1f);
                 break;
             }
             case SHRIMP: {
-                s.detail = 0.75f;
+                s.detail = 0.8f;
+                s.skin(Sculpt.FRECKLED).gloss(0.6f).look(a, 0.05f);
                 for (int i = 0; i < 4; i++) {
                     s.bone(i == 0 ? 1 : i < 3 ? 2 : 3).color(i % 2 == 0 ? a : b, u).at(0, 0.3f - i * i * 0.02f + i * 0.015f, 0.08f - i * 0.15f, i * 0.15f, 0, 0).ball(0.16f - i * 0.02f, 0.17f - i * 0.022f, 0.15f, 0, 14);
                 }
@@ -85,12 +125,18 @@ public final class Creatures {
                     s.tube(5, 1, i * 0.08f, 0.22f, -0.14f, 0.03f, i * 0.19f, 0.12f, -0.14f, 0.024f, i * 0.2f, 0, -0.1f, 0.014f).bone(1);
                 }
                 s.bone(4).color(b, a).at(0, 0, 0).tube(6, 1, -0.1f, 0.26f, 0.2f, 0.04f, -0.2f, 0.27f, 0.34f, 0.04f).at(-0.21f, 0.28f, 0.42f).ball(0.06f, 0.06f, 0.1f, 0, 8);
-                s.bone(5).at(0, 0, 0).tube(6, 1, 0.1f, 0.26f, 0.2f, 0.05f, 0.22f, 0.3f, 0.36f, 0.055f);
-                s.color(a, u).at(0.23f, 0.33f, 0.52f).ball(0.12f, 0.12f, 0.17f, 0, 12).color(b).at(0.21f, 0.42f, 0.68f, -0.35f, 0, 0).ball(0.05f, 0.05f, 0.13f, 0.4f, 8);
+                s.bone(5).at(0, 0, 0).tube(8, 1, 0.1f, 0.26f, 0.2f, 0.05f, 0.18f, 0.27f, 0.3f, 0.062f, 0.22f, 0.3f, 0.38f, 0.055f);
+                claw(s, 0.23f, 0.32f, 0.5f, 0.125f, -0.1f, 0, a, u, mix(a, 0x3A1030, 0.5f));
                 break;
             }
             case URCHIN: {
-                s.bone(1).color(a, u).at(0, 0.42f, 0).ball(0.4f, 0.37f, 0.4f, 0, 18);
+                s.look(mix(a, b, 0.35f), 0.4f).gloss(0.6f).bone(1).color(a, u).at(0, 0.42f, 0).ball(0.4f, 0.37f, 0.4f, 0, 20);
+                s.color(mix(b, 0xFFFFFF, 0.25f), b);
+                for (int i = 0; i < 40; i++) {
+                    double y = 1 - 1.7 * (i + 0.9) / 40, h = Math.sqrt(1 - y * y), t = i * 2.39996 + 1.2;
+                    if (Math.sin(t) * h > 0.6 && y > -0.25 && y < 0.6) continue;
+                    s.at((float) (Math.cos(t) * h) * 0.39f, 0.42f + (float) y * 0.36f, (float) (Math.sin(t) * h) * 0.39f).ball(0.035f, 0.035f, 0.035f, 0, 6);
+                }
                 java.util.Random r = new java.util.Random(4);
                 int count = 58;
                 for (int i = 0; i < count; i++) {
@@ -107,24 +153,27 @@ public final class Creatures {
             case HERMIT: {
                 s.detail = 0.85f;
                 // The shell is its own bone, so it can fall away.
-                s.bone(2).color(b, 0x8B6A50).gloss(0.5f).at(0, 0.36f, -0.14f, -0.35f, 0, 0).ball(0.3f, 0.29f, 0.3f, 0, 16);
-                s.at(0.04f, 0.56f, -0.3f).ball(0.2f, 0.18f, 0.2f, 0, 12).at(0.08f, 0.69f, -0.42f).ball(0.125f, 0.115f, 0.125f, 0, 10).at(0.11f, 0.78f, -0.5f).ball(0.07f, 0.08f, 0.07f, 0, 8);
-                s.crew(true).color(0xFFFFFF).at(0, 0, 0).tube(6, 1, -0.28f, 0.36f, -0.05f, 0.03f, -0.13f, 0.62f, -0.02f, 0.04f, 0.13f, 0.62f, -0.02f, 0.04f, 0.28f, 0.36f, -0.05f, 0.03f).crew(false).gloss(0.35f);
+                s.bone(2).skin(Sculpt.SHELL).color(b, mix(b, 0x6B4A38, 0.5f)).gloss(0.6f).at(0, 0.34f, -0.1f, -0.75f, 0.5f, 0.1f).coil(0.11f, 0.2f, 0.5f, 3.4f, 0.8f, 14);
+                s.color(mix(b, 0xFFFFFF, 0.45f), b).coil(0.14f, 0.045f, 0.54f, 3.4f, 0.8f, 6);
+                s.crew(true).color(0xFFFFFF).at(0, 0, 0).tube(6, 1, -0.28f, 0.36f, -0.05f, 0.03f, -0.13f, 0.62f, -0.02f, 0.04f, 0.13f, 0.62f, -0.02f, 0.04f, 0.28f, 0.36f, -0.05f, 0.03f).crew(false).gloss(0.5f).skin(Sculpt.FRECKLED).look(a, 0.15f);
                 s.bone(1).color(a, u).at(0, 0.24f, 0.12f).ball(0.19f, 0.16f, 0.2f, 0, 14).at(0, 0.22f, -0.12f).ball(0.15f, 0.13f, 0.2f, 0, 10);
                 for (int i = -1; i <= 1; i += 2) s.at(0, 0, 0).tube(6, 1, i * 0.07f, 0.34f, 0.22f, 0.024f, i * 0.09f, 0.52f, 0.28f, 0.022f);
                 s.eyes(0.09f, 0.56f, 0.29f, 0.076f, 0.1f, -0.1f);
                 for (int side = 0; side < 2; side++) {
                     s.mirror(side == 1);
-                    s.bone(3 + side).color(a, u).at(0, 0, 0).tube(6, 1, 0.13f, 0.22f, 0.22f, 0.05f, 0.24f, 0.24f, 0.34f, 0.05f).at(0.23f, 0.27f, 0.44f).ball(side == 0 ? 0.12f : 0.08f, side == 0 ? 0.11f : 0.08f, side == 0 ? 0.15f : 0.12f, 0, 10);
+                    s.bone(3 + side).color(a, u).at(0, 0, 0).tube(8, 1, 0.13f, 0.22f, 0.22f, 0.05f, 0.24f, 0.24f, 0.36f, 0.055f);
+                    claw(s, 0.235f, 0.27f, 0.44f, side == 0 ? 0.12f : 0.085f, -0.25f, 0, a, u, mix(a, 0x4A1A20, 0.5f));
                     s.bone(5 + side);
-                    for (int i = 0; i < 2; i++) s.at(0, 0, 0).tube(5, 1, 0.13f, 0.2f, 0.1f - i * 0.16f, 0.04f, 0.32f, 0.22f, 0.12f - i * 0.18f, 0.034f, 0.4f, 0, 0.14f - i * 0.22f, 0.015f);
+                    for (int i = 0; i < 2; i++) leg(s, 0.13f, 0.2f, 0.1f - i * 0.16f, 0.33f, 0.25f, 0.12f - i * 0.18f, 0.42f, 0, 0.14f - i * 0.22f, 0.04f, a, u, mix(a, 0x4A1A20, 0.5f));
                 }
                 s.mirror(false);
                 break;
             }
             case JELLY: {
-                s.bone(1).color(a, b).gloss(0.8f).at(0, 0.62f, 0).lathe(20, 1, 0.3f, 0, 0.43f, -0.03f, 0.47f, 0.06f, 0.43f, 0.2f, 0.31f, 0.33f, 0.15f, 0.4f, 0.001f, 0.42f);
+                s.skin(Sculpt.JELLY).look(mix(a, 0xFFFFFF, 0.2f), 0.08f).bone(1).color(a, b).gloss(0.9f).at(0, 0.62f, 0).lathe(26, 1, 0.3f, 0, 0.43f, -0.03f, 0.47f, 0.06f, 0.43f, 0.2f, 0.31f, 0.33f, 0.15f, 0.4f, 0.001f, 0.42f);
                 s.color(b, u).at(0, 0.62f, 0).lathe(20, 1, 0.001f, 0.06f, 0.3f, 0, 0.43f, -0.03f);
+                // A frilled hem.
+                for (int i = 0; i < 18; i++) { double t = i * Math.PI / 9; s.color(b, a).at((float) Math.cos(t) * 0.45f, 0.6f, (float) Math.sin(t) * 0.45f).ball(0.065f, 0.05f, 0.065f, 0, 8); }
                 s.crew(true).color(0xFFFFFF);
                 for (int i = 0; i < 4; i++) {
                     double t = i * Math.PI / 2 + 0.78;
@@ -141,7 +190,7 @@ public final class Creatures {
                 break;
             }
             case PUFFER: {
-                s.bone(1).color(a, u).at(0, 0, 0).ball(0.35f, 0.33f, 0.4f, 0, 20);
+                s.skin(Sculpt.FRECKLED).gloss(0.6f).look(a, 0.25f).bone(1).color(a, u).at(0, 0, 0).ball(0.35f, 0.33f, 0.4f, 0, 24);
                 java.util.Random r = new java.util.Random(8);
                 for (int i = 0; i < 11; i++) {
                     double t = i * 2.4, h = 0.25 + 0.65 * r.nextFloat();
@@ -156,83 +205,90 @@ public final class Creatures {
                     if (z > 0.6f) continue;
                     s.color(u, b).at(0, 0, 0).tube(5, 1, x * 0.3f, (float) y * 0.29f, z * 0.35f, 0.028f, x * 0.44f, (float) y * 0.42f, z * 0.49f, 0.004f);
                 }
-                s.bone(1).crew(true).color(0xFFFFFF).at(0, 0, 0).fin(0.05f, 0.05f, 0.31f, -0.1f, 0.5f, -0.28f, 0.42f, -0.24f, 0.24f).crew(false);
-                s.bone(2).color(b, a).at(0, 0, 0).fin(0.05f, -0.34f, 0.07f, -0.62f, 0.2f, -0.56f, 0, -0.62f, -0.2f, -0.34f, -0.07f);
-                s.bone(4).color(b, a).at(0.33f, -0.02f, 0.02f, 0, -0.9f, 0).fin(0.03f, 0, 0.08f, -0.22f, 0.13f, -0.24f, -0.1f, 0, -0.08f);
+                s.bone(1).crew(true).color(0xFFFFFF).at(0, 0, 0).fin(0.05f, 0.05f, 0.3f, -0.06f, 0.5f, -0.24f, 0.5f, -0.3f, 0.4f, -0.24f, 0.22f).crew(false);
+                s.bone(2).color(b, mix(a, 0xFFFFFF, 0.4f)).at(0, 0, 0).fin(0.05f, -0.34f, 0.07f, -0.62f, 0.2f, -0.56f, 0, -0.62f, -0.2f, -0.34f, -0.07f);
+                s.bone(4).color(b, mix(a, 0xFFFFFF, 0.4f)).at(0.33f, -0.02f, 0.02f, 0, -0.9f, 0).fin(0.03f, 0, 0.08f, -0.22f, 0.13f, -0.24f, -0.1f, 0, -0.08f);
                 s.bone(5).at(-0.33f, -0.02f, 0.02f, 0, 0.9f, 0).fin(0.03f, 0, 0.08f, -0.22f, 0.13f, -0.24f, -0.1f, 0, -0.08f);
                 s.bone(1).eyes(0.19f, 0.1f, 0.3f, 0.115f, 0.45f, -0.1f);
                 s.color(0xE98C7A).gloss(0.3f).at(0, -0.06f, 0.4f).ball(0.075f, 0.05f, 0.05f, 0, 10).color(0x7A3B34).at(0, -0.06f, 0.435f).ball(0.045f, 0.02f, 0.03f, 0, 8);
                 break;
             }
             case ARCHER: {
-                s.bone(1).color(a, u).gloss(0.6f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.17f, 0.3f, 0.44f, 0.45f, 20);
+                s.skin(Sculpt.SCALES).look(mix(a, b, 0.25f), 0.2f).bone(1).color(a, u).gloss(0.85f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.17f, 0.3f, 0.44f, 0.45f, 20);
                 s.at(0, 0.05f, 0.4f, -0.35f, 0, 0).ball(0.09f, 0.1f, 0.2f, 0.4f, 12);
                 for (int i = 0; i < 3; i++) s.color(b, a).at(0, 0.14f - i * 0.035f, 0.14f - i * 0.2f).ball(0.165f - i * 0.026f, 0.15f - i * 0.02f, 0.05f, 0, 12);
-                s.crew(true).color(0xFFFFFF).at(0, 0, 0).fin(0.03f, 0.02f, 0.27f, -0.2f, 0.52f, -0.38f, 0.4f, -0.36f, 0.14f).fin(0.03f, -0.02f, -0.27f, -0.22f, -0.44f, -0.36f, -0.3f, -0.34f, -0.12f).crew(false);
-                s.bone(2).color(b).at(0, 0, 0).fin(0.025f, -0.4f, 0.03f, -0.68f, 0.22f, -0.6f, 0, -0.68f, -0.2f, -0.4f, -0.03f);
+                s.crew(true).color(0xFFFFFF).at(0, 0, 0).fin(0.035f, 0.02f, 0.27f, -0.2f, 0.52f, -0.38f, 0.4f, -0.36f, 0.14f).fin(0.03f, -0.02f, -0.27f, -0.22f, -0.44f, -0.36f, -0.3f, -0.34f, -0.12f).crew(false);
+                s.skin(Sculpt.SMOOTH).bone(2).color(b, mix(b, 0xFFFFFF, 0.5f)).at(0, 0, 0).fin(0.03f, -0.4f, 0.03f, -0.68f, 0.22f, -0.6f, 0, -0.68f, -0.2f, -0.4f, -0.03f);
                 s.bone(3).color(a, b).at(0.15f, -0.05f, 0.05f, 0, -0.7f, 0).fin(0.02f, 0, 0.05f, -0.2f, 0.06f, -0.2f, -0.1f, 0, -0.05f);
                 s.bone(4).at(-0.15f, -0.05f, 0.05f, 0, 0.7f, 0).fin(0.02f, 0, 0.05f, -0.2f, 0.06f, -0.2f, -0.1f, 0, -0.05f);
                 s.bone(1).eyes(0.115f, 0.1f, 0.3f, 0.095f, 0.75f, -0.15f);
                 break;
             }
             case WHELK: {
-                s.bone(1).color(u, a).at(0, 0.11f, 0.05f).ball(0.27f, 0.12f, 0.46f, 0, 16);
-                s.bone(2).gloss(0.55f);
-                float[][] w = {{0, 0.36f, -0.02f, 0.33f}, {0.02f, 0.62f, -0.12f, 0.25f}, {0.03f, 0.82f, -0.2f, 0.175f}, {0.035f, 0.97f, -0.26f, 0.11f}, {0.04f, 1.08f, -0.3f, 0.06f}};
-                for (int i = 0; i < w.length; i++) {
-                    s.color(a, u).at(w[i][0], w[i][1], w[i][2], -0.35f, 0, 0).ball(w[i][3], w[i][3] * 0.82f, w[i][3], 0, 16);
-                    if (i == 1) s.crew(true).color(0xFFFFFF); else s.color(b);
-                    if (i < 4) s.at(w[i][0], w[i][1] - w[i][3] * 0.38f, w[i][2] + 0.02f, -0.35f, 0, 0).ball(w[i][3] * 1.04f, w[i][3] * 0.16f, w[i][3] * 1.04f, 0, 16);
-                    s.crew(false);
-                }
-                s.bone(3).gloss(0.4f).color(u, a).at(0, 0.24f, 0.36f).ball(0.16f, 0.14f, 0.16f, 0, 14);
-                for (int i = -1; i <= 1; i += 2) s.at(0, 0, 0).tube(6, 1, i * 0.07f, 0.32f, 0.4f, 0.03f, i * 0.12f, 0.52f, 0.45f, 0.024f);
-                s.eyes(0.125f, 0.56f, 0.46f, 0.082f, 0.1f, -0.05f);
+                s.skin(Sculpt.FRECKLED).gloss(0.6f).bone(1).color(u, a).at(0, 0.11f, 0.05f).ball(0.29f, 0.12f, 0.48f, 0, 20);
+                // A frilled foot.
+                for (int i = 0; i < 16; i++) { double t = i * Math.PI / 8; s.color(mix(u, b, 0.35f), a).at((float) Math.cos(t) * 0.285f, 0.05f, 0.05f + (float) Math.sin(t) * 0.47f).ball(0.05f, 0.035f, 0.06f, 0, 6); }
+                s.bone(2).skin(Sculpt.SHELL).gloss(0.62f).color(a, mix(a, u, 0.45f)).at(0, 0.3f, -0.06f, -0.42f, 0.4f, 0).coil(0.13f, 0.25f, 0.68f, 4.1f, 1.2f, 15);
+                s.color(b).coil(0.165f, 0.07f, 0.72f, 4.1f, 1.2f, 7);
+                s.crew(true).color(0xFFFFFF).at(0.015f, 0.55f, -0.14f, -0.42f, 0, 0).lathe(20, 1, 0.215f, -0.045f, 0.24f, 0, 0.21f, 0.045f).crew(false);
+                s.bone(3).skin(Sculpt.FRECKLED).gloss(0.5f).color(u, a).at(0, 0.24f, 0.36f).ball(0.17f, 0.145f, 0.17f, 0, 16);
+                for (int i = -1; i <= 1; i += 2) s.at(0, 0, 0).tube(8, 1, i * 0.07f, 0.3f, 0.4f, 0.042f, i * 0.1f, 0.42f, 0.44f, 0.03f, i * 0.12f, 0.53f, 0.45f, 0.03f);
+                s.look(mix(u, a, 0.55f), 0.55f).eyes(0.125f, 0.57f, 0.46f, 0.09f, 0.1f, -0.05f);
                 break;
             }
             case EEL: {
                 for (int i = 0; i < 6; i++) {
-                    float z = 0.36f - i * 0.2f, rr = i == 0 ? 0.17f : 0.165f - i * 0.018f;
-                    s.bone(1 + i).color(a, u).gloss(0.65f).at(0, 0, z).ball(rr, rr * 1.12f, 0.17f, 0, 14);
-                    if (i < 5) s.color(b).at(0, 0, 0).fin(0.02f, z + 0.1f, rr * 0.95f, z, rr * 1.12f + 0.12f, z - 0.12f, rr * 1.05f + 0.1f, z - 0.12f, rr * 0.8f);
-                    if (i == 1 || i == 3) s.crew(true).color(0xFFFFFF).at(0, 0.02f, z - 0.08f).ball(rr * 1.06f, rr * 1.12f, 0.045f, 0, 14).crew(false);
+                    float z = 0.36f - i * 0.2f, rr = i == 0 ? 0.17f : 0.168f - i * 0.02f;
+                    s.skin(Sculpt.SCALES).bone(1 + i).color(a, u).gloss(0.85f).at(0, 0, z - 0.02f).ball(rr, rr * 1.12f, i == 0 ? 0.24f : 0.225f, 0, 18);
+                    s.color(b, a).at(0, rr * 0.35f, z - 0.05f).ball(rr * 0.99f, rr * 0.7f, 0.05f, 0, 14);
+                    s.skin(Sculpt.SMOOTH);
+                    if (i < 5) s.color(b, mix(b, 0xFFFFFF, 0.55f)).at(0, 0, 0).fin(0.024f, z + 0.12f, rr * 0.9f, z + 0.06f, rr * 1.12f + 0.12f, z - 0.05f, rr * 1.12f + 0.15f, z - 0.13f, rr * 1.05f + 0.1f, z - 0.12f, rr * 0.8f);
+                    if (i == 1 || i == 3) s.crew(true).color(0xFFFFFF).at(0, 0.0f, z - 0.09f).ball(rr * 1.06f, rr * 1.15f, 0.045f, 0, 16).crew(false);
                 }
-                s.bone(6).color(b).at(0, 0, 0).fin(0.02f, -0.68f, 0.05f, -0.92f, 0.13f, -0.86f, -0.08f, -0.68f, -0.05f);
-                s.bone(1).color(a, u).at(0, 0.0f, 0.5f).ball(0.12f, 0.1f, 0.13f, 0, 12);
-                s.color(b).at(0, -0.045f, 0.55f).ball(0.105f, 0.03f, 0.09f, 0, 10);
-                s.eyes(0.11f, 0.1f, 0.46f, 0.082f, 0.55f, -0.15f);
+                s.bone(6).color(b, mix(b, 0xFFFFFF, 0.55f)).at(0, 0, 0).fin(0.024f, -0.68f, 0.05f, -0.84f, 0.17f, -0.98f, 0.1f, -0.9f, -0.08f, -0.68f, -0.05f);
+                s.skin(Sculpt.SCALES).bone(1).color(a, u).at(0, 0.0f, 0.5f).ball(0.125f, 0.1f, 0.15f, 0, 16);
+                s.skin(Sculpt.SMOOTH).color(b).at(0, -0.045f, 0.56f).ball(0.108f, 0.03f, 0.1f, 0, 12);
+                for (int i = -1; i <= 1; i += 2) s.color(b).at(0, 0, 0).tube(6, 1, i * 0.04f, 0.05f, 0.62f, 0.02f, i * 0.06f, 0.12f, 0.68f, 0.014f, i * 0.09f, 0.13f, 0.74f, 0.008f);
+                s.look(a, 0.1f).eyes(0.115f, 0.1f, 0.46f, 0.088f, 0.55f, -0.15f);
                 break;
             }
             case STAR: {
-                s.bone(1).color(a, u).at(0, 0.2f, 0).ball(0.3f, 0.2f, 0.3f, 0, 18);
+                s.skin(Sculpt.FRECKLED).gloss(0.5f).bone(1).color(a, u).at(0, 0.2f, 0).ball(0.3f, 0.2f, 0.3f, 0, 20);
                 for (int i = 0; i < 5; i++) {
                     double t = Math.PI / 2 + i * Math.PI * 2 / 5 + Math.PI / 5;
                     float x = (float) Math.cos(t), z = (float) Math.sin(t);
-                    s.bone(2 + i).color(a, u).at(0, 0, 0).tube(12, 0.95f, x * 0.12f, 0.2f, z * 0.12f, 0.19f, x * 0.4f, 0.17f, z * 0.4f, 0.145f, x * 0.66f, 0.1f, z * 0.66f, 0.075f);
-                    for (int j = 0; j < 3; j++) {
-                        if (j == 1) s.crew(true).color(0xFFFFFF); else s.color(b);
-                        s.at(x * (0.3f + j * 0.14f), 0.33f - j * 0.05f - (j == 2 ? 0.01f : 0), z * (0.3f + j * 0.14f)).ball(0.055f - j * 0.009f, 0.04f, 0.055f - j * 0.009f, 0, 7).crew(false);
+                    s.bone(2 + i).color(a, u).at(0, 0, 0).tube(16, 0.95f, x * 0.1f, 0.2f, z * 0.1f, 0.2f, x * 0.34f, 0.17f, z * 0.34f, 0.16f, x * 0.55f, 0.13f, z * 0.55f, 0.11f, x * 0.72f, 0.12f, z * 0.72f, 0.055f);
+                    for (int j = 0; j < 5; j++) {
+                        if (j == 1) s.crew(true).color(0xFFFFFF); else s.color(b, a);
+                        float q = 0.28f + j * 0.105f, big = 0.06f - j * 0.008f;
+                        s.at(x * q, 0.345f - j * 0.038f - (j > 2 ? (j - 2) * 0.012f : 0), z * q).ball(big, 0.045f, big, 0, 9).crew(false);
+                        if (j < 4) for (int e = -1; e <= 1; e += 2) s.color(b, a).at(x * (q + 0.05f) - z * e * (0.1f - j * 0.018f), 0.265f - j * 0.03f, z * (q + 0.05f) + x * e * (0.1f - j * 0.018f)).ball(0.026f, 0.026f, 0.026f, 0, 6);
                     }
                 }
-                s.bone(1).eyes(0.1f, 0.38f, 0.15f, 0.095f, 0.1f, -0.35f);
-                s.gloss(0.2f).color(0x8F2F3E).at(0, 0.3f, 0.265f).ball(0.05f, 0.02f, 0.025f, 0, 8);
+                s.bone(1).look(mix(a, 0x000000, 0.08f), 0.3f).eyes(0.105f, 0.385f, 0.15f, 0.1f, 0.12f, -0.35f);
                 break;
             }
             case OCTOPUS: {
-                s.bone(1).color(a, a).at(0, 0.62f, -0.06f, -0.22f, 0, 0).ball(0.34f, 0.4f, 0.36f, 0, 20);
-                s.color(a, u).at(0, 0.34f, 0.04f).ball(0.29f, 0.2f, 0.28f, 0, 16);
-                s.crew(true).color(0xFFFFFF).at(0, 0.98f, -0.13f).ball(0.12f, 0.055f, 0.12f, 0, 10).at(0.19f, 0.88f, -0.19f, 0, 0, -0.5f).ball(0.07f, 0.045f, 0.07f, 0, 8).at(-0.19f, 0.88f, -0.19f, 0, 0, 0.5f).ball(0.07f, 0.045f, 0.07f, 0, 8).crew(false);
-                s.eyes(0.15f, 0.5f, 0.26f, 0.12f, 0.2f, -0.05f);
-                s.gloss(0.2f).color(0x7E2A55).at(0, 0.34f, 0.325f).ball(0.05f, 0.035f, 0.02f, 0, 8).gloss(0.4f);
+                s.skin(Sculpt.FRECKLED).gloss(0.6f).bone(1).color(a, a).at(0, 0.64f, -0.08f, -0.25f, 0, 0).ball(0.35f, 0.42f, 0.37f, 0, 24);
+                s.color(a, u).at(0, 0.34f, 0.04f).ball(0.29f, 0.2f, 0.28f, 0, 18);
+                s.crew(true).color(0xFFFFFF).at(0, 1.02f, -0.17f, -0.25f, 0, 0).ball(0.13f, 0.05f, 0.13f, 0, 14).at(0.2f, 0.92f, -0.22f, -0.2f, 0, -0.6f).ball(0.075f, 0.045f, 0.075f, 0, 10).at(-0.2f, 0.92f, -0.22f, -0.2f, 0, 0.6f).ball(0.075f, 0.045f, 0.075f, 0, 10).crew(false);
+                float[] sp = {0.27f, 0.72f, 0.12f, 0.05f, 0.31f, 0.6f, -0.05f, 0.04f, 0.13f, 0.88f, 0.13f, 0.045f, 0.23f, 0.82f, 0.06f, 0.03f};
+                for (int i = 0; i < 4; i++) for (int e = -1; e <= 1; e += 2) s.color(b, a).at(e * sp[i * 4], sp[i * 4 + 1], sp[i * 4 + 2]).ball(sp[i * 4 + 3], sp[i * 4 + 3] * 1.1f, sp[i * 4 + 3], 0, 9);
+                s.look(mix(a, 0x000000, 0.1f), 0.45f).eyes(0.155f, 0.5f, 0.26f, 0.125f, 0.2f, -0.05f);
+                s.skin(Sculpt.FRECKLED).gloss(0.55f);
                 for (int i = 0; i < 8; i++) {
                     double t = Math.PI / 8 + i * Math.PI / 4;
                     float x = (float) Math.cos(t), z = (float) Math.sin(t);
-                    s.bone(2 + i).color(a, b).at(0, 0, 0).tube(8, 1, x * 0.17f, 0.28f, z * 0.17f, 0.11f, x * 0.4f, 0.13f, z * 0.4f, 0.09f, x * 0.62f, 0.05f, z * 0.62f, 0.055f, x * 0.78f - z * 0.1f, 0.09f, z * 0.78f + x * 0.1f, 0.018f);
+                    s.bone(2 + i).color(a, u).at(0, 0, 0).tube(10, 1, x * 0.15f, 0.3f, z * 0.15f, 0.12f, x * 0.38f, 0.14f, z * 0.38f, 0.095f, x * 0.6f, 0.06f, z * 0.6f, 0.062f, x * 0.77f - z * 0.08f, 0.09f, z * 0.77f + x * 0.08f, 0.036f, x * 0.76f - z * 0.2f, 0.17f, z * 0.76f + x * 0.2f, 0.018f, x * 0.68f - z * 0.2f, 0.17f, z * 0.68f + x * 0.2f, 0.01f);
+                    // Suckers along the side that shows.
+                    s.color(u, b);
+                    for (int j = 0; j < 4; j++) { float q = 0.4f + j * 0.1f, w = 0.088f - j * 0.012f; s.at(x * q - z * w * 0.8f, 0.1f - j * 0.014f, z * q + x * w * 0.8f).ball(w * 0.36f, w * 0.36f, w * 0.36f, 0, 6); }
                 }
                 break;
             }
             case MANTIS: {
-                for (int i = 0; i < 5; i++) s.bone(i < 2 ? 1 : i < 4 ? 2 : 3).color(i % 2 == 0 ? a : u, b).gloss(0.6f).at(0, 0.3f, 0.1f - i * 0.17f).ball(0.2f - i * 0.012f, 0.16f - i * 0.008f, 0.13f, 0, 14);
+                s.skin(Sculpt.FRECKLED).look(b, 0.05f);
+                for (int i = 0; i < 5; i++) s.bone(i < 2 ? 1 : i < 4 ? 2 : 3).color(i % 2 == 0 ? a : mix(a, u, 0.6f), mix(b, a, 0.3f)).gloss(0.75f).at(0, 0.3f, 0.1f - i * 0.17f).ball(0.2f - i * 0.012f, 0.16f - i * 0.008f, 0.13f, 0, 14);
                 s.bone(1).crew(true).color(0xFFFFFF).at(0, 0.43f, -0.06f).ball(0.13f, 0.06f, 0.11f, 0, 10).crew(false);
                 s.bone(3).color(b, a);
                 for (int i = -2; i <= 2; i++) s.at(i * 0.09f, 0.28f, -0.74f, 0.2f, i * -0.35f, 0).ball(0.05f, 0.025f, 0.15f, 0, 8);
@@ -254,46 +310,54 @@ public final class Creatures {
                 break;
             }
             case FLYER: {
-                s.detail = 0.78f;
-                s.bone(1).color(a, u).gloss(0.7f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.12f, 0.13f, 0.38f, 0.5f, 16);
+                s.detail = 0.8f;
+                s.skin(Sculpt.SCALES).look(a, 0.1f).bone(1).color(a, u).gloss(0.7f).at(0, 0, 0, 0, (float) Math.PI, 0).ball(0.12f, 0.13f, 0.38f, 0.5f, 16);
                 s.crew(true).color(0xFFFFFF).at(0, 0.055f, -0.02f).ball(0.1f, 0.082f, 0.26f, 0, 12).crew(false);
-                s.color(a).at(0, 0, 0).fin(0.015f, -0.06f, 0.1f, -0.22f, 0.26f, -0.26f, 0.08f);
+                s.skin(Sculpt.SMOOTH).color(a, b).at(0, 0, 0).fin(0.02f, -0.04f, 0.1f, -0.14f, 0.25f, -0.24f, 0.24f, -0.26f, 0.07f);
                 s.bone(2).color(a, b).at(0, 0, 0).fin(0.02f, -0.32f, 0.02f, -0.58f, 0.2f, -0.5f, 0, -0.6f, -0.26f, -0.32f, -0.02f);
                 for (int side = 0; side < 2; side++) {
                     s.mirror(side == 1);
-                    s.bone(3 + side).color(b, a).at(0.1f, 0.02f, 0.08f, 0, 0, -(float) Math.PI / 2).fin(0.012f, 0.06f, 0, -0.02f, 0.38f, -0.22f, 0.46f, -0.3f, 0.3f, -0.2f, 0);
+                    s.bone(3 + side).color(a, mix(b, 0xFFFFFF, 0.3f)).at(0.1f, 0.02f, 0.08f, 0, 0, -(float) Math.PI / 2).fin(0.012f, 0.06f, 0, -0.02f, 0.38f, -0.22f, 0.46f, -0.3f, 0.3f, -0.2f, 0);
                 }
                 s.mirror(false).bone(1).eyes(0.085f, 0.045f, 0.24f, 0.068f, 0.75f, -0.1f);
                 break;
             }
             case TURTLE: {
-                s.bone(1).color(b, u).gloss(0.45f).at(0, 0.32f, -0.04f).lathe(22, 1.12f, 0.001f, -0.13f, 0.4f, -0.12f, 0.57f, -0.03f, 0.58f, 0.03f, 0.53f, 0.12f, 0.38f, 0.26f, 0.18f, 0.33f, 0.001f, 0.35f);
-                // Plates on the shell.
-                s.color(a, b).at(0, 0.65f, -0.04f).ball(0.17f, 0.045f, 0.19f, 0, 6);
+                int dark = mix(b, 0x201808, 0.45f);
+                s.skin(Sculpt.SHELL).bone(1).color(dark, u).gloss(0.5f).at(0, 0.32f, -0.04f).lathe(26, 1.12f, 0.001f, -0.13f, 0.4f, -0.12f, 0.56f, -0.04f, 0.58f, 0.02f, 0.53f, 0.12f, 0.38f, 0.26f, 0.18f, 0.33f, 0.001f, 0.35f);
+                // Plates on the shell, with dark seams between them, and a scalloped rim.
+                s.color(mix(b, 0xFFE9A0, 0.3f), b).gloss(0.7f).at(0, 0.655f, -0.04f, 0, 0.52f, 0).ball(0.2f, 0.05f, 0.22f, 0, 14);
                 for (int i = 0; i < 6; i++) {
                     double t = i * Math.PI / 3 + Math.PI / 6;
                     float x = (float) Math.cos(t), z = (float) Math.sin(t);
-                    if (i % 3 == 1) s.crew(true).color(0xFFFFFF); else s.crew(false).color(a, b);
-                    s.at(x * 0.36f, 0.565f, -0.04f + z * 0.4f, z * 0.62f, 0, -x * 0.62f).ball(0.145f, 0.04f, 0.155f, 0, 7);
+                    if (i % 3 == 1) s.crew(true).color(0xFFFFFF, 0xD8D0C8); else s.crew(false).color(mix(b, 0xFFE9A0, 0.2f), b);
+                    s.at(x * 0.355f, 0.565f, -0.04f + z * 0.4f, z * 0.62f, 0, -x * 0.62f).ball(0.178f, 0.05f, 0.19f, 0, 14);
                 }
-                s.crew(false);
-                s.bone(2).color(a, u).at(0, 0.32f, 0.6f).ball(0.11f, 0.1f, 0.18f, 0, 10).at(0, 0.4f, 0.82f).ball(0.185f, 0.165f, 0.2f, 0, 16);
-                s.eyes(0.13f, 0.47f, 0.92f, 0.09f, 0.45f, -0.1f);
-                s.gloss(0.2f).color(0x3B5B3A).at(0, 0.35f, 1.005f).ball(0.07f, 0.014f, 0.02f, 0, 8).gloss(0.45f);
+                s.crew(false).gloss(0.5f);
+                for (int i = 0; i < 18; i++) {
+                    double t = (i + 0.5) * Math.PI / 9;
+                    s.color(i % 2 == 0 ? mix(b, 0xFFE9A0, 0.35f) : b, dark).at((float) Math.cos(t) * 0.55f, 0.34f, -0.04f + (float) Math.sin(t) * 0.62f, 0, -(float) t, 0).ball(0.07f, 0.045f, 0.105f, 0, 8);
+                }
+                s.skin(Sculpt.FRECKLED).bone(2).color(a, u).at(0, 0.32f, 0.6f).ball(0.115f, 0.1f, 0.2f, 0, 14).at(0, 0.4f, 0.82f).ball(0.185f, 0.165f, 0.21f, 0, 20);
+                s.color(mix(a, 0x203018, 0.35f), a).at(0, 0.53f, 0.78f).ball(0.1f, 0.04f, 0.12f, 0, 10);
+                s.look(mix(a, 0x000000, 0.1f), 0.55f).eyes(0.13f, 0.47f, 0.92f, 0.095f, 0.45f, -0.1f);
+                s.skin(Sculpt.FRECKLED).gloss(0.45f);
                 for (int side = 0; side < 2; side++) {
                     s.mirror(side == 1);
-                    s.bone(3 + side).color(a, u).at(0.72f, 0.2f, 0.36f, 0, 0.45f, -0.15f).ball(0.33f, 0.06f, 0.16f, 0, 14);
-                    s.bone(5 + side).at(0.5f, 0.17f, -0.55f, 0, -0.6f, -0.1f).ball(0.2f, 0.05f, 0.12f, 0, 10);
+                    s.bone(3 + side).color(a, u).at(0, 0, 0).tube(12, 0.32f, 0.42f, 0.25f, 0.3f, 0.1f, 0.64f, 0.22f, 0.38f, 0.17f, 0.86f, 0.18f, 0.3f, 0.15f, 1.02f, 0.14f, 0.1f, 0.05f);
+                    s.bone(5 + side).tube(10, 0.35f, 0.32f, 0.22f, -0.45f, 0.09f, 0.5f, 0.18f, -0.58f, 0.12f, 0.66f, 0.14f, -0.72f, 0.04f);
                 }
                 s.mirror(false);
+                s.bone(1).color(a, u).at(0, 0, 0).tube(7, 0.6f, 0, 0.24f, -0.6f, 0.07f, 0, 0.2f, -0.82f, 0.015f);
                 break;
             }
             case CUTTLE: {
+                s.skin(Sculpt.FRECKLED).look(a, 0.6f);
                 s.bone(1).color(a, u).gloss(0.5f).at(0, 0, -0.14f).ball(0.26f, 0.18f, 0.42f, 0, 18);
                 for (int i = 0; i < 4; i++) s.color(b).at(0, 0.06f, 0.1f - i * 0.17f).ball(0.21f - i * i * 0.012f, 0.13f, 0.035f, 0, 12);
                 s.crew(true).color(0xFFFFFF).at(0, 0.17f, -0.17f).ball(0.07f, 0.035f, 0.2f, 0, 8).crew(false);
-                s.bone(2).color(b, u).at(0.24f, 0, -0.14f, 0, 0, -1.5f).fin(0.02f, 0.3f, 0, 0.12f, 0.13f, -0.2f, 0.14f, -0.4f, 0);
-                s.bone(3).at(-0.24f, 0, -0.14f, 0, 0, 1.5f).fin(0.02f, 0.3f, 0, 0.12f, 0.13f, -0.2f, 0.14f, -0.4f, 0);
+                s.bone(2).color(b, mix(u, 0xFFFFFF, 0.4f)).at(0.24f, 0, -0.14f, 0, 0, -1.5f).fin(0.025f, 0.3f, 0, 0.2f, 0.1f, 0.05f, 0.15f, -0.12f, 0.12f, -0.28f, 0.15f, -0.42f, 0);
+                s.bone(3).at(-0.24f, 0, -0.14f, 0, 0, 1.5f).fin(0.025f, 0.3f, 0, 0.2f, 0.1f, 0.05f, 0.15f, -0.12f, 0.12f, -0.28f, 0.15f, -0.42f, 0);
                 s.bone(1).color(a, u).at(0, 0, 0.3f).ball(0.19f, 0.16f, 0.17f, 0, 14).eyes(0.16f, 0.055f, 0.32f, 0.1f, 0.65f, -0.1f);
                 for (int i = 0; i < 6; i++) {
                     float x = (i % 3 - 1) * 0.09f, y = i < 3 ? 0.03f : -0.07f;
@@ -302,8 +366,8 @@ public final class Creatures {
                 break;
             }
             case SLUG: {
-                s.detail = 0.85f;
-                s.bone(1).color(a, u).gloss(0.6f).at(0, 0.13f, 0.14f).ball(0.17f, 0.15f, 0.24f, 0, 14);
+                s.detail = 0.9f;
+                s.skin(Sculpt.FRECKLED).look(a, 0.3f).bone(1).color(a, u).gloss(0.75f).at(0, 0.13f, 0.14f).ball(0.17f, 0.15f, 0.24f, 0, 14);
                 s.bone(2).at(0, 0.12f, -0.14f).ball(0.16f, 0.14f, 0.25f, 0, 14).bone(3).at(0, 0.09f, -0.36f).ball(0.1f, 0.08f, 0.17f, 0, 10);
                 for (int j = 0; j < 4; j++)
                     for (int i = -1; i <= 1; i++) {
@@ -318,6 +382,12 @@ public final class Creatures {
                 break;
             }
             case SEAHORSE: {
+                s.skin(Sculpt.FRECKLED).look(a, 0.3f);
+                // Bony rings around the body.
+                for (int i = 0; i < 9; i++) {
+                    float y = 0.7f - i * 0.062f, w = i < 4 ? 0.135f + i * 0.014f : 0.178f - (i - 3) * 0.013f;
+                    s.bone(i < 5 ? 1 : 2).gloss(0.5f).color(b, a).at(0, y, i < 5 ? 0.02f : 0.012f, 0.08f, 0, 0).lathe(14, 1.05f, w * 0.9f, -0.016f, w * 1.04f, 0, w * 0.9f, 0.016f);
+                }
                 s.bone(2).color(a, u).gloss(0.5f).at(0, 0, 0).tube(12, 1, 0, 0.44f, 0, 0.13f, 0, 0.24f, 0.02f, 0.1f, 0, 0.06f, -0.03f, 0.07f, 0, -0.02f, 0.08f, 0.05f, 0, 0.06f, 0.16f, 0.036f, 0, 0.1f, 0.08f, 0.018f);
                 s.bone(1).at(0, 0.52f, 0.02f).ball(0.17f, 0.23f, 0.18f, 0, 16).color(u).at(0, 0.5f, 0.07f).ball(0.125f, 0.19f, 0.15f, 0, 12);
                 s.color(a, u).at(0, 0, 0).tube(10, 1, 0, 0.66f, -0.02f, 0.12f, 0, 0.8f, 0.0f, 0.1f);
@@ -325,15 +395,15 @@ public final class Creatures {
                 s.crew(true).color(0xFFFFFF);
                 for (int i = 0; i < 4; i++) s.at(0, 0, 0).tube(5, 1, 0, 0.94f - i * 0.05f, -0.02f - i * 0.05f, 0.045f, 0, 1.08f - i * 0.09f, -0.09f - i * 0.075f, 0.012f);
                 s.crew(false).eyes(0.105f, 0.91f, 0.12f, 0.075f, 0.6f, -0.05f);
-                s.bone(3).color(b, a).at(0, 0, 0).fin(0.02f, -0.12f, 0.62f, -0.36f, 0.66f, -0.38f, 0.44f, -0.14f, 0.4f);
+                s.bone(3).color(b, 0xFFFFFF).at(0, 0, 0).fin(0.025f, -0.12f, 0.62f, -0.3f, 0.7f, -0.4f, 0.55f, -0.34f, 0.42f, -0.14f, 0.4f);
                 break;
             }
             case DRIFTWOOD: {
-                s.gloss(0.1f).bone(1).color(a, u).at(0, 0, 0).tube(11, 1, -0.82f, 0.2f, 0.06f, 0.13f, -0.4f, 0.25f, -0.02f, 0.2f, 0.1f, 0.24f, 0.04f, 0.21f, 0.5f, 0.28f, 0, 0.17f, 0.86f, 0.36f, -0.05f, 0.1f);
+                s.skin(Sculpt.BARK).gloss(0.12f).bone(1).color(mix(a, 0xFFFFFF, 0.25f), u).at(0, 0, 0).tube(13, 1, -0.82f, 0.2f, 0.06f, 0.13f, -0.4f, 0.25f, -0.02f, 0.2f, 0.1f, 0.24f, 0.04f, 0.21f, 0.5f, 0.28f, 0, 0.17f, 0.86f, 0.36f, -0.05f, 0.1f);
                 s.color(b, a).tube(9, 1, -0.5f, 0.45f, 0.12f, 0.08f, -0.1f, 0.5f, -0.06f, 0.12f, 0.3f, 0.52f, 0.04f, 0.1f, 0.62f, 0.66f, 0.1f, 0.05f);
                 s.color(a, u).tube(7, 1, -0.3f, 0.35f, 0, 0.09f, -0.42f, 0.7f, -0.08f, 0.06f, -0.36f, 0.95f, -0.04f, 0.025f).tube(6, 1, 0.3f, 0.35f, 0, 0.07f, 0.22f, 0.72f, 0.1f, 0.03f);
-                s.color(b).at(-0.93f, 0.2f, 0.07f).ball(0.03f, 0.11f, 0.11f, 0, 10).color(0x6DA05C, 0x3E6E45).at(0.12f, 0.45f, 0.14f).ball(0.2f, 0.07f, 0.12f, 0, 10).at(-0.55f, 0.41f, 0).ball(0.14f, 0.05f, 0.12f, 0, 9);
-                s.crew(true).gloss(0.4f).color(0xFFFFFF).at(0, 0, 0).tube(8, 1, 0.04f, 0.02f, 0.22f, 0.035f, 0.06f, 0.3f, 0.27f, 0.04f, 0.04f, 0.63f, 0.06f, 0.04f, 0.04f, 0.5f, -0.18f, 0.035f, 0.04f, 0.05f, -0.2f, 0.035f).crew(false);
+                s.color(b).at(-0.93f, 0.2f, 0.07f).ball(0.03f, 0.11f, 0.11f, 0, 10).skin(Sculpt.FRECKLED).color(0x8CC05C, 0x3E6E45).at(0.12f, 0.45f, 0.14f).ball(0.2f, 0.07f, 0.12f, 0, 10).at(-0.55f, 0.41f, 0).ball(0.14f, 0.05f, 0.12f, 0, 9);
+                s.skin(Sculpt.SMOOTH).crew(true).gloss(0.4f).color(0xFFFFFF).at(0, 0, 0).tube(8, 1, 0.04f, 0.02f, 0.22f, 0.035f, 0.06f, 0.3f, 0.27f, 0.04f, 0.04f, 0.63f, 0.06f, 0.04f, 0.04f, 0.5f, -0.18f, 0.035f, 0.04f, 0.05f, -0.2f, 0.035f).crew(false);
                 break;
             }
             case KELP: {
@@ -347,7 +417,7 @@ public final class Creatures {
                 break;
             }
             default: { // anemone
-                s.gloss(0.45f).bone(1).color(a, u).at(0, 0, 0).lathe(20, 1, 0.5f, 0, 0.42f, 0.08f, 0.36f, 0.24f, 0.38f, 0.4f, 0.44f, 0.5f, 0.4f, 0.56f, 0.2f, 0.52f, 0.001f, 0.5f);
+                s.skin(Sculpt.FRECKLED).look(a, 0.5f).gloss(0.55f).bone(1).color(a, u).at(0, 0, 0).lathe(26, 1, 0.5f, 0, 0.42f, 0.08f, 0.36f, 0.24f, 0.38f, 0.4f, 0.44f, 0.5f, 0.4f, 0.56f, 0.2f, 0.52f, 0.001f, 0.5f);
                 s.crew(true).color(0xFFFFFF);
                 for (int i = 0; i < 9; i++) {
                     double t = i * Math.PI * 2 / 9 + 0.35;
@@ -357,12 +427,12 @@ public final class Creatures {
                 for (int i = 0; i < 24; i++) {
                     double t = i * 2.39996;
                     float q = (float) Math.sqrt((i + 1) / 25.0), x = (float) Math.cos(t) * q, z = (float) Math.sin(t) * q;
-                    s.bone(2 + i % 5).color(b, a).at(0, 0, 0).tube(6, 1, x * 0.36f, 0.5f, z * 0.36f, 0.055f, x * 0.5f, 0.74f - q * 0.05f, z * 0.5f, 0.05f, x * 0.68f, 0.98f - q * 0.26f, z * 0.68f, 0.052f);
+                    s.skin(Sculpt.JELLY).bone(2 + i % 5).color(b, a).at(0, 0, 0).tube(7, 1, x * 0.36f, 0.5f, z * 0.36f, 0.055f, x * 0.5f, 0.74f - q * 0.05f, z * 0.5f, 0.05f, x * 0.68f, 0.98f - q * 0.26f, z * 0.68f, 0.052f);
                     s.color(0xFFFFFF, b).at(x * 0.68f, 0.99f - q * 0.26f, z * 0.68f).ball(0.062f, 0.062f, 0.062f, 0, 7);
                 }
             }
         }
-        return s;
+        return s.creases();
     }
 
     /** What a creature is doing at this moment. */

@@ -21,6 +21,14 @@ public final class Sculpt {
     public Sculpt bone(int b) { bone = b; return this; }
     public Sculpt crew(boolean on) { bone = (float) Math.floor(bone) + (on ? 0.5f : 0); return this; }
     public Sculpt gloss(float g) { gloss = g; return this; }
+    /** Kinds of skin, drawn by the shader. */
+    public static final int SMOOTH = 0, FRECKLED = 1, SCALES = 2, BARK = 3, SHELL = 4, JELLY = 5, PLAIN = 6;
+    private int skin;
+    public Sculpt skin(int k) { skin = k; return this; }
+    private int lid = 0x888888;
+    private float lidDown = 0.3f;
+    /** Colour and height of the eyelids (0 wide open, 1 half closed). */
+    public Sculpt look(int lidColor, float down) { lid = lidColor; lidDown = down; return this; }
 
     public Sculpt color(int c) { return color(c, c); }
 
@@ -39,6 +47,15 @@ public final class Sculpt {
         return this;
     }
 
+    float[] place() { return m.clone(); }
+
+    /** The same placement as before, moved a little in its own directions. */
+    Sculpt nudge(float[] was, float x, float y, float z) {
+        System.arraycopy(was, 0, m, 0, 12);
+        push(was, 1, x, y, z);
+        return this;
+    }
+
     /** Everything after this is flipped left to right. */
     public Sculpt mirror(boolean on) { mirror = on; return this; }
 
@@ -53,7 +70,7 @@ public final class Sculpt {
         k = k * k * (3 - 2 * k);
         v[n++] = wx; v[n++] = wy; v[n++] = wz; v[n++] = vx; v[n++] = vy; v[n++] = vz;
         v[n++] = br + (tr - br) * k; v[n++] = bg + (tg - bg) * k; v[n++] = bb + (tb - bb) * k;
-        v[n++] = gloss; v[n++] = bone;
+        v[n++] = skin == 0 ? gloss : skin + Math.min(0.95f, gloss); v[n++] = bone;
     }
 
     private void tri(float[] a, float[] b, float[] c) {
@@ -81,11 +98,14 @@ public final class Sculpt {
     /** Rounded body. pinch narrows it towards +z, as fish and snails do. */
     public Sculpt ball(float rx, float ry, float rz) { return ball(rx, ry, rz, 0, 14); }
 
-    public Sculpt ball(float rx, float ry, float rz, float pinch, int segs) {
-        int cols = seg(segs), rows = Math.max(4, cols * 2 / 3);
+    public Sculpt ball(float rx, float ry, float rz, float pinch, int segs) { return cap(rx, ry, rz, pinch, segs, Math.PI); }
+
+    /** The upper part of a ball, down to an angle from its top. */
+    private Sculpt cap(float rx, float ry, float rz, float pinch, int segs, double end) {
+        int cols = seg(segs), rows = Math.max(3, (int) Math.ceil(Math.max(4, cols * 2 / 3) * end / Math.PI));
         float[][][] p = new float[rows + 1][cols + 1][];
         for (int i = 0; i <= rows; i++) {
-            double a = Math.PI * i / rows;
+            double a = end * i / rows;
             for (int j = 0; j <= cols; j++) {
                 double c = -2 * Math.PI * j / cols;
                 float x = (float) (Math.sin(a) * Math.cos(c)), y = (float) Math.cos(a), z = (float) (Math.sin(a) * Math.sin(c));
@@ -152,6 +172,17 @@ public final class Sculpt {
         return this;
     }
 
+    /** A shell wound like a snail's: a tube that shrinks as it climbs around an axis, widest at the opening. */
+    public Sculpt coil(float r, float thick, float height, float turns, float start, int sides) {
+        int k = Math.round(turns * 7);
+        float[] q = new float[(k + 1) * 4];
+        for (int i = 0; i <= k; i++) {
+            float t = i / (float) k, s = (float) Math.pow(0.035, t) * (1 - t * 0.12f), a = start + t * turns * 6.283f;
+            q[i * 4] = (float) Math.cos(a) * r * s; q[i * 4 + 1] = height * (1 - s); q[i * 4 + 2] = (float) Math.sin(a) * r * s; q[i * 4 + 3] = thick * s;
+        }
+        return tube(sides, 1, q);
+    }
+
     private void ball2(float[] c) {
         if (c[3] < 0.012f) return;
         int cols = seg(8), rows = 4;
@@ -167,36 +198,133 @@ public final class Sculpt {
         grid(p, rows, cols);
     }
 
-    /** A thin fin in the yz plane, given as an outline of z, y pairs; both sides are visible. */
+    /**
+     * A fin in the yz plane, given as an outline of z, y pairs that begins and ends where it is attached. Rays run from
+     * there to a slightly notched edge; the fin is thicker at the root.
+     */
     public Sculpt fin(float thick, float... q) {
-        int k = q.length / 2;
-        float cz = 0, cy = 0;
-        for (int i = 0; i < k; i++) { cz += q[i * 2] / k; cy += q[i * 2 + 1] / k; }
-        for (int s = -1; s <= 1; s += 2)
-            for (int i = 0; i < k; i++) {
-                int j = (i + 1) % k;
-                float[] a = {s * thick, cy, cz, s, 0.15f, 0}, b = {0, q[i * 2 + 1], q[i * 2], s, 0.15f, 0}, c = {0, q[j * 2 + 1], q[j * 2], s, 0.15f, 0};
-                float turn = (q[i * 2] - cz) * (q[j * 2 + 1] - cy) - (q[i * 2 + 1] - cy) * (q[j * 2] - cz);
-                if (turn * s < 0) tri(a, b, c); else tri(a, c, b);
+        int k = q.length / 2, sub = detail < 0.7f ? 3 : 4, n = (k - 1) * sub;
+        float hz = (q[0] + q[k * 2 - 2]) / 2, hy = (q[1] + q[k * 2 - 1]) / 2;
+        float[] ez = new float[n + 1], ey = new float[n + 1];
+        for (int i = 0; i <= n; i++) {
+            int s = Math.min(k - 2, i / sub);
+            float t = i / (float) sub - s;
+            for (int d = 0; d < 2; d++) {
+                float a = q[Math.max(0, s - 1) * 2 + d], b = q[s * 2 + d], c = q[(s + 1) * 2 + d], e = q[Math.min(k - 1, s + 2) * 2 + d];
+                // Half way between straight and rounded, so that tips stay tips.
+                float r = 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t * t * t), v = (r + b + (c - b) * t) / 2;
+                if (d == 0) ez[i] = v; else ey[i] = v;
             }
+            if (i % 2 == 1) { ez[i] += (hz - ez[i]) * 0.07f; ey[i] += (hy - ey[i]) * 0.07f; }
+        }
+        float r0 = tr, g0 = tg, b0 = tb, r1 = br, g1 = bg, b1 = bb;
+        for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < n; i++)
+                for (int ring = 0; ring < 3; ring++) {
+                    float u = ring / 3f, w = (ring + 1) / 3f;
+                    float[][] p = new float[4][];
+                    for (int c = 0; c < 4; c++) {
+                        int e = i + (c == 1 || c == 2 ? 1 : 0);
+                        float d = c < 2 ? u : w, ridge = e % 2 == 0 ? 1 : 0.45f;
+                        float nz = (e % 2 == 0 ? 0 : (i % 2 == 0) == (c == 1 || c == 2) ? 0.25f : -0.25f);
+                        p[c] = new float[]{side * thick * (1 - d) * (0.55f + 0.45f * ridge), hy + (ey[e] - hy) * d, hz + (ez[e] - hz) * d, side, 0.1f, nz};
+                    }
+                    for (int t = 0; t < 2; t++) {
+                        float[] a = p[0], b = p[t + 1], c = p[t + 2];
+                        if (ring == 0 && t == 0) continue;
+                        float turn = (b[2] - a[2]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[2] - a[2]);
+                        float[][] o = turn * side < 0 ? new float[][]{a, b, c} : new float[][]{a, c, b};
+                        for (float[] x : o) {
+                            int e = x == p[0] || x == p[3] ? i : i + 1;
+                            float d = x == p[0] || x == p[1] ? u : w, m = d * 0.8f, k2 = e % 2 == 0 ? 1 : 0.8f;
+                            // Root in the first colour, edge in the second, with darker skin between the rays.
+                            tr = br = (r0 + (r1 - r0) * m) * k2; tg = bg = (g0 + (g1 - g0) * m) * k2; tb = bb = (b0 + (b1 - b0) * m) * k2;
+                            put(x[0], x[1], x[2], x[3], x[4], x[5]);
+                        }
+                    }
+                }
+        tr = r0; tg = g0; tb = b0; br = r1; bg = g1; bb = b1;
         return this;
     }
 
-    /** A big friendly eye looking along +z. */
+    /** An eye looking along +z, painted as on a fish print: paper white, a thin black ring, a round pupil. And an eyelid. */
     public Sculpt eye(float x, float y, float z, float r, float yaw, float pitch) {
+        r *= 0.86f;
         float g = gloss;
-        at(x, y, z, pitch, yaw, 0).gloss(0.9f).color(0xFFFFFF, 0xE4ECEF).ball(r, r, r, 0, 12);
-        at(x, y, z, pitch, yaw, 0).color(0x1B2430);
+        int sk = skin;
+        skin = PLAIN;
+        at(x, y, z, pitch, yaw, 0).gloss(0.9f).color(0xFFFFFF, 0xD9E2E8).ball(r, r, r, 0, 14);
         float[] keep = m.clone();
-        m[3] += m[2] * r * 0.42f; m[7] += m[6] * r * 0.42f; m[11] += m[10] * r * 0.42f;
-        ball(r * 0.68f, r * 0.74f, r * 0.66f, 0, 10);
+        disc(keep, r, 0.68f, 0.70f, 0x0B0E14, 0x0B0E14);
+        disc(keep, r, 0.55f, 0.755f, 0xFFFFFF, 0xFFFFFF);
+        disc(keep, r, 0.38f, 0.82f, 0x0B0E14, 0x0B0E14);
+        push(keep, r, 0.16f, 0.2f, 1.09f);
+        color(0xFFFFFF).gloss(0).ball(r * 0.11f, r * 0.11f, r * 0.06f, 0, 8);
+        // The lid is a shallow cap, a little larger than the eye, tipped forward.
         System.arraycopy(keep, 0, m, 0, 12);
-        m[3] += (m[0] * 0.26f + m[1] * 0.32f + m[2] * 0.96f) * r;
-        m[7] += (m[4] * 0.26f + m[5] * 0.32f + m[6] * 0.96f) * r;
-        m[11] += (m[8] * 0.26f + m[9] * 0.32f + m[10] * 0.96f) * r;
-        color(0xFFFFFF).ball(r * 0.2f, r * 0.2f, r * 0.15f, 0, 6);
+        float[] l = new float[12], o = keep.clone();
+        Rig.euler(l, 0.15f + lidDown * 0.5f, 0, x > 0 ? -0.16f : 0.16f);
+        for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) m[a * 4 + b] = o[a * 4] * l[b] + o[a * 4 + 1] * l[4 + b] + o[a * 4 + 2] * l[8 + b];
+        skin = sk == JELLY ? SMOOTH : sk;
+        gloss(0.35f).color(lid, dim(lid, 0.8f)).cap(r * 1.09f, r * 1.09f, r * 1.09f, 0, 14, 1.05 + lidDown * 0.45);
         gloss = g;
+        skin = sk;
         return this;
+    }
+
+    private static int dim(int c, float k) { return (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k); }
+
+    private void push(float[] keep, float r, float x, float y, float z) {
+        for (int a = 0; a < 3; a++) m[a * 4 + 3] = keep[a * 4 + 3] + (keep[a * 4] * x + keep[a * 4 + 1] * y + keep[a * 4 + 2] * z) * r;
+    }
+
+    /** A flat lens on the front of an eye. */
+    private void disc(float[] keep, float r, float w, float z, int top, int low) {
+        System.arraycopy(keep, 0, m, 0, 12);
+        push(keep, r, 0, 0, z);
+        color(top, low).gloss(0.9f).ball(r * w, r * w, r * 0.36f, 0, 14);
+    }
+
+    /** Darkens creases and places close to other parts, as soft light would. Call once, when the shape is complete. */
+    public Sculpt creases() {
+        final int N = 34;
+        float[] lo = {9, 9, 9}, hi = {-9, -9, -9};
+        for (int i = 0; i < n; i += STRIDE) for (int d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], v[i + d]); hi[d] = Math.max(hi[d], v[i + d]); }
+        float c = Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2])) / (N - 6);
+        for (int d = 0; d < 3; d++) lo[d] -= c * 3;
+        boolean[] full = new boolean[N * N * N];
+        for (int i = 0; i < n; i += STRIDE * 3)
+            for (int k = 0; k < 7; k++) {
+                float a = k < 3 ? k == 0 ? 1 : 0 : k == 6 ? 0.34f : k == 5 ? 0 : 0.5f, b = k < 3 ? k == 1 ? 1 : 0 : k == 6 ? 0.33f : k == 4 ? 0 : 0.5f, e = 1 - a - b;
+                full[cell(i, a, b, e, 0, lo, c) + N * cell(i, a, b, e, 1, lo, c) + N * N * cell(i, a, b, e, 2, lo, c)] = true;
+            }
+        float[] step = {2.2f, 3.4f, 5, 7}, weight = {1, 0.8f, 0.55f, 0.3f};
+        for (int i = 0; i < n; i += STRIDE) {
+            float open = 0, all = 0;
+            for (int k = 0; k < 20; k++) {
+                double y = 1 - 2 * (k + 0.5) / 20, h = Math.sqrt(1 - y * y), t = k * 2.39996;
+                float dx = (float) (Math.cos(t) * h), dy = (float) y, dz = (float) (Math.sin(t) * h), dot = dx * v[i + 3] + dy * v[i + 4] + dz * v[i + 5];
+                if (dot < 0.15f) continue;
+                float hit = 0;
+                for (int s = 0; s < 4 && hit == 0; s++) {
+                    float px = v[i] + v[i + 3] * c * 0.9f + dx * step[s] * c, py = v[i + 1] + v[i + 4] * c * 0.9f + dy * step[s] * c, pz = v[i + 2] + v[i + 5] * c * 0.9f + dz * step[s] * c;
+                    int ix = (int) ((px - lo[0]) / c), iy = (int) ((py - lo[1]) / c), iz = (int) ((pz - lo[2]) / c);
+                    if (ix < 0 || iy < 0 || iz < 0 || ix >= N || iy >= N || iz >= N) break;
+                    if (full[ix + N * iy + N * N * iz]) hit = weight[s];
+                }
+                open += dot * (1 - hit);
+                all += dot;
+            }
+            float a = all == 0 ? 1 : open / all;
+            if (v[i + 9] >= PLAIN) a = 0.6f + 0.4f * a;
+            a = 0.36f + 0.64f * Math.min(1, a * 1.12f);
+            for (int d = 6; d < 9; d++) v[i + d] = (float) Math.pow(v[i + d], 1 + (1 - a) * 0.5) * a;
+        }
+        return this;
+    }
+
+    private int cell(int i, float a, float b, float e, int d, float[] lo, float c) {
+        return (int) ((v[i + d] * a + v[i + STRIDE + d] * b + v[i + STRIDE * 2 + d] * e - lo[d]) / c);
     }
 
     /** Both eyes at once. */

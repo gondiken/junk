@@ -103,6 +103,25 @@ final class AndroidGl implements Gl {
     }
 
     public void bindTexture(int t) { GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t); }
+
+    public void detail(int unit, int n, byte[] d) {
+        GLES20.glGenTextures(1, one, 0);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + unit);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, one[0]);
+        GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
+        ByteBuffer b = ByteBuffer.allocateDirect(d.length);
+        b.put(d);
+        b.flip();
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, n, n, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, b);
+        GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR_MIPMAP_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_REPEAT);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_REPEAT);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+    }
+
+    public void sampler(int l, int unit) { GLES20.glUniform1i(l, unit); }
     public void viewport(int x, int y, int w, int h) { GLES20.glViewport(x, y, w, h); }
 
     public void band(int y, int h) {

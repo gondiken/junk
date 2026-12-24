@@ -57,7 +57,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
-        app = new App(this, asset("font.bin"));
+        app = new App(this, asset("font.bin"), asset("paper.bin"));
         app.unit = getResources().getDisplayMetrics().density;
         speaker = new Speaker(app.sound);
         view = new Surface(this);
@@ -122,9 +122,16 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         app.created(new AndroidGl());
     }
 
+    /** Picture pixels per screen pixel, lowered in two steps if a phone cannot keep up. */
+    private volatile float detail = 1;
+    private float slow, insetTop, insetBottom;
+
     @Override
     public void onSurfaceChanged(GL10 g, int w, int h) {
         app.resized(w, h);
+        if (view.getWidth() > 0) detail = w / (float) view.getWidth();
+        app.insets(insetTop * detail, insetBottom * detail);
+        slow = -2;
     }
 
     @Override
@@ -137,6 +144,17 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         else step += (raw - step) * 0.12f;
         app.frame(step, SystemClock.uptimeMillis() / 1000.0);
         if (raw > 0.05f) step = 1 / 60f;
+        // Smooth movement matters more than the last grain of the paper.
+        if (raw < 0.2f) slow = raw > 0.0205f ? slow + raw : Math.max(Math.min(slow, 0), slow - raw * 2);
+        if (slow > 2.5f && detail > 0.7f) {
+            slow = -2;
+            final float d = detail * 0.8f;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { view.getHolder().setFixedSize(Math.round(view.getWidth() * d), Math.round(view.getHeight() * d)); }
+            });
+        }
+        if (slow < 0) slow = Math.min(0, slow + raw);
     }
 
     /** 24-bit depth, a stencil for the shadows, and 4x smoothing where the phone has it. */
@@ -168,22 +186,22 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             switch (action) {
                 case MotionEvent.ACTION_DOWN:
                     requestUnbufferedDispatch(e);
-                    app.touch(App.DOWN, e.getPointerId(0), e.getX(), e.getY(), e.getEventTime() / 1000.0);
+                    app.touch(App.DOWN, e.getPointerId(0), e.getX() * detail, e.getY() * detail, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    app.touch(App.DOWN, e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime() / 1000.0);
+                    app.touch(App.DOWN, e.getPointerId(i), e.getX(i) * detail, e.getY(i) * detail, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_MOVE:
                     for (int k = 0; k < e.getPointerCount(); k++) {
                         int id = e.getPointerId(k);
                         for (int h = 0; h < e.getHistorySize(); h++)
-                            app.touch(App.MOVE, id, e.getHistoricalX(k, h), e.getHistoricalY(k, h), e.getHistoricalEventTime(h) / 1000.0);
-                        app.touch(App.MOVE, id, e.getX(k), e.getY(k), e.getEventTime() / 1000.0);
+                            app.touch(App.MOVE, id, e.getHistoricalX(k, h) * detail, e.getHistoricalY(k, h) * detail, e.getHistoricalEventTime(h) / 1000.0);
+                        app.touch(App.MOVE, id, e.getX(k) * detail, e.getY(k) * detail, e.getEventTime() / 1000.0);
                     }
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_POINTER_UP:
-                    app.touch(App.UP, e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime() / 1000.0);
+                    app.touch(App.UP, e.getPointerId(i), e.getX(i) * detail, e.getY(i) * detail, e.getEventTime() / 1000.0);
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     for (int k = 0; k < e.getPointerCount(); k++) app.touch(App.CANCEL, e.getPointerId(k), 0, 0, 0);
@@ -208,7 +226,9 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
                 }
             }
             float d = getResources().getDisplayMetrics().density;
-            app.insets(Math.max(top, 14 * d), Math.max(bottom, 10 * d));
+            insetTop = Math.max(top, 14 * d);
+            insetBottom = Math.max(bottom, 10 * d);
+            app.insets(insetTop * detail, insetBottom * detail);
             return in;
         }
 

@@ -57,7 +57,7 @@ public final class Robot {
             public void save(String t) { saved = t; }
             public void tick(float s) { }
             public void exit() { }
-        }, Files.readAllBytes(Paths.get("assets/font.bin")));
+        }, Files.readAllBytes(Paths.get("assets/font.bin")), Files.readAllBytes(Paths.get("assets/paper.bin")));
         app.created(gl);
         app.resized(w, h);
         app.insets(24 * k, 12 * k);
@@ -90,7 +90,7 @@ public final class Robot {
                         app.world.cam.project(Board.x(c[1]), 0.15f, Board.z(c[1]), xy);
                         float x = (xy[0] + 1) * 200, y = (1 - xy[1]) * hh / 2;
                         int n = m.window(0);
-                        float cw = (n == 4 ? 0.83f : 1) * 85 + 6, cx = 10 + cw * (c[0] + 0.5f);
+                        float cw = (n == 4 ? 0.83f : 1) * 88 + 6, cx = 10 + cw * (c[0] + 0.5f);
                         if (picks++ % 2 == 0) drag(cx, hh - app.bottom - 60, x, y + 34);
                         else { tap(cx, hh - app.bottom - 60); tap(x, y); }
                         need(java.util.Arrays.equals(b.kind, m.board[0].kind) && java.util.Arrays.equals(b.rank, m.board[0].rank), "pick went wrong: " + q.name + " round " + m.round + " slot " + c[1]);
@@ -101,7 +101,7 @@ public final class Robot {
                             app.background();
                             app = again();
                             need(!app.save.resume.isEmpty(), "nothing kept");
-                            tap(200, hh - app.bottom - 268 + 50);
+                            tap(200, hh - app.bottom - 263);
                             need(app.screen == App.PLAY && app.play.m.write().equals(s), "came back different");
                             m = app.play.m;
                         }
@@ -109,7 +109,7 @@ public final class Robot {
                     run(0.5f);
                     if (pics != null && m.round == 3) shot(pics + i + "d.png");
                     int round = m.round;
-                    tap(200, hh - app.bottom - 116 - 4 - 66 + 30);
+                    tap(200, hh - app.bottom - 122 - 4 - 66 + 28);
                     run(1.2f);
                     if (pics != null && round == 3) shot(pics + i + "b.png");
                     for (int s = 0; m.phase == Match.READY && s < 90; s++) run(0.5f);
@@ -133,7 +133,7 @@ public final class Robot {
     static final float[] xy = new float[2];
 
     static App again() throws Exception {
-        App b = new App(app.os, Files.readAllBytes(Paths.get("assets/font.bin")));
+        App b = new App(app.os, Files.readAllBytes(Paths.get("assets/font.bin")), Files.readAllBytes(Paths.get("assets/paper.bin")));
         b.created(gl);
         b.resized(w, h);
         b.insets(24 * k, 12 * k);

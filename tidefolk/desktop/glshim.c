@@ -70,6 +70,12 @@ F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return t; }
 F(void, bindT)(JNIEnv *j, jclass c, jint t) { glBindTexture(GL_TEXTURE_2D, t); }
+F(void, u1i)(JNIEnv *j, jclass c, jint l, jint u) { glUniform1i(l, u); }
+F(void, det)(JNIEnv *j, jclass c, jint u, jint n, jbyteArray a) {
+  GLuint t; glGenTextures(1, &t); glActiveTexture(GL_TEXTURE0 + u); glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, n, n, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);
+  glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); glActiveTexture(GL_TEXTURE0); check("detail"); }
 F(void, view)(JNIEnv *j, jclass c, jint x, jint y, jint w, jint h) { glViewport(x, y, w, h); }
 F(void, bnd)(JNIEnv *j, jclass c, jint y, jint h) { if (h > 0) { glEnable(GL_SCISSOR_TEST); glScissor(0, y, 16384, h); } else glDisable(GL_SCISSOR_TEST); }
 F(void, clrD)(JNIEnv *j, jclass c) { glDepthMask(1); glStencilMask(255); glClear(GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }

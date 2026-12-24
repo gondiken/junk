@@ -27,7 +27,7 @@ public final class Tour {
             public void save(String t) { saved = t; }
             public void tick(float s) { }
             public void exit() { System.out.println("exit"); }
-        }, Files.readAllBytes(Paths.get("assets/font.bin")));
+        }, Files.readAllBytes(Paths.get("assets/font.bin")), Files.readAllBytes(Paths.get("assets/paper.bin")));
         app.created(gl);
         app.resized(w, h);
         app.insets(24 * w / 400f, 12 * w / 400f);

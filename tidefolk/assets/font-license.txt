@@ -1,4 +1,14 @@
-Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+The lettering in font.bin comes from three typefaces, all under the SIL Open Font License 1.1: Zen Antique Soft, Kaisei Decol and Yuji Boku.
+
+Copyright 2021 The Zen Antique Project Authors (https://github.com/googlefonts/zen-antique)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Copyright 2020 The Kaisei Project Authors (https://github.com/Font-Kai/Kaisei) KaiseiDecol-Medium.ttf: Copyright 2020 The Kaisei Project Authors (https://github.com/Font-Kai/Kaisei) KaiseiDecol-Bold.ttf: Copyright 2020 The Kaisei Project Authors (https://github.com/Font-Kai/Kaisei)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

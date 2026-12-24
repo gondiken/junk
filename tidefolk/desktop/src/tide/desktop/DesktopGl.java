@@ -30,6 +30,8 @@ public final class DesktopGl implements Gl {
     static native void tris(int f, int n);
     static native int tex(int w, int h, byte[] a);
     static native void bindT(int t);
+    static native void det(int u, int n, byte[] a);
+    static native void u1i(int l, int u);
     static native void view(int x, int y, int w, int h);
     static native void clrD();
     static native void bnd(int y, int h);
@@ -65,6 +67,8 @@ public final class DesktopGl implements Gl {
     public void drawTriangles(int f, int n) { if (!skip) tris(f, n); }
     public int alphaTexture(int w, int h, byte[] d) { return tex(w, h, d); }
     public void bindTexture(int t) { bindT(t); }
+    public void detail(int u, int n, byte[] d) { det(u, n, d); }
+    public void sampler(int l, int u) { u1i(l, u); }
     public void viewport(int x, int y, int w, int h) { view(x, y, w, h); }
     public void band(int y, int h) { bnd(y, h); }
     public void clearDepth() { clrD(); }

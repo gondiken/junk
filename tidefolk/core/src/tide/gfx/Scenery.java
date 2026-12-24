@@ -27,36 +27,145 @@ public final class Scenery {
         return o;
     }
 
-    /** A rock from a few overlapping lumps. */
-    private void rock(float x, float z, float w, int top, int low) {
-        s.bone(0).gloss(0.12f);
-        int n = 2 + r.nextInt(2);
-        for (int i = 0; i < n; i++) {
-            float k = i == 0 ? 1 : f(0.45f, 0.75f);
-            s.color(mix(top, low, f(0, 0.25f)), low).at(x + (i == 0 ? 0 : f(-0.6f, 0.6f) * w), w * k * f(0.1f, 0.3f), z + (i == 0 ? 0 : f(-0.5f, 0.5f) * w), f(-0.3f, 0.3f), f(0, 3), f(-0.3f, 0.3f));
-            s.ball(w * k * f(0.8f, 1), w * k * f(0.6f, 0.85f), w * k * f(0.7f, 0.95f), f(-0.15f, 0.3f), 9);
-        }
+    private static float hash(int x, int y, int z) {
+        int h = x * 374761393 + y * 668265263 + z * 1274126177;
+        h = (h ^ h >>> 13) * 1274126177;
+        return ((h ^ h >>> 16) & 65535) / 65535f;
     }
 
-    private void kelp(float x, float z, float h, int a, int b) {
-        s.gloss(0.4f);
-        int n = 2 + r.nextInt(3);
-        for (int i = 0; i < n; i++) {
-            float bx = x + f(-0.25f, 0.25f), bz = z + f(-0.25f, 0.25f), hh = h * f(0.7f, 1), w = f(0.07f, 0.13f), c = f(-0.3f, 0.3f);
-            // Swaying more towards the tip is built in through several pieces.
-            for (int j = 0; j < 4; j++) {
-                float y0 = hh * j / 4, y1 = hh * (j + 1) / 4;
-                s.bone(0).color(mix(a, b, j / 4f), mix(a, b, 0.6f));
-                sway = j;
-                s.at(0, 0, 0);
-                int from = s.n;
-                s.tube(5, 0.3f, bx + (float) Math.sin(j * 1.3f + c) * 0.14f, y0, bz, w * (j == 0 ? 0.5f : 1), bx + (float) Math.sin((j + 1) * 1.3f + c) * 0.14f, y1, bz, w * (j == 3 ? 0.12f : 1));
-                bend(from, hh);
+    /** Smooth noise in space, from 0 to 1. */
+    static float noise(float x, float y, float z) {
+        int ix = (int) Math.floor(x), iy = (int) Math.floor(y), iz = (int) Math.floor(z);
+        x -= ix; y -= iy; z -= iz;
+        x = x * x * (3 - 2 * x); y = y * y * (3 - 2 * y); z = z * z * (3 - 2 * z);
+        float o = 0;
+        for (int k = 0; k < 8; k++) o += hash(ix + (k & 1), iy + (k >> 1 & 1), iz + (k >> 2)) * ((k & 1) == 0 ? 1 - x : x) * ((k >> 1 & 1) == 0 ? 1 - y : y) * ((k >> 2) == 0 ? 1 - z : z);
+        return o;
+    }
+
+    /** One weathered stone: a lump cut by a few flat faces, then roughened. Darker towards the sand, tinted on top. */
+    private void stone(float x, float y, float z, float w, float h, float d, int top, int low, int cover, int cols) {
+        int rows = cols * 2 / 3;
+        float seed = f(0, 90);
+        float[][] cut = new float[7][4];
+        for (float[] c : cut) {
+            double a = f(0, 6.283f), e = f(-0.25f, 0.95f), q = Math.sqrt(1 - e * e);
+            c[0] = (float) (Math.cos(a) * q); c[1] = (float) e; c[2] = (float) (Math.sin(a) * q); c[3] = f(0.66f, 0.9f);
+        }
+        float[][][] p = new float[rows + 1][cols + 1][6];
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            // The lowest part lies in the sand and is left out.
+            double a = Math.PI * 0.72 * i / rows, b = -2 * Math.PI * (j % cols) / cols;
+            float nx = (float) (Math.sin(a) * Math.cos(b)), ny = (float) Math.cos(a), nz = (float) (Math.sin(a) * Math.sin(b)), r = 1.02f;
+            for (float[] c : cut) {
+                float t = nx * c[0] + ny * c[1] + nz * c[2];
+                if (t > 0.05f) { float v = c[3] / t; if (v < r + 0.06f) { float m = Math.max(0, r + 0.06f - v); r = Math.min(r, v) - Math.max(0, 0.12f - m) * 0.12f; } }
+            }
+            r *= 0.88f + 0.26f * noise(nx * 1.9f + seed, ny * 1.9f, nz * 1.9f) + 0.09f * noise(nx * 5 + seed, ny * 5 + 7, nz * 5);
+            p[i][j][0] = nx * r * w; p[i][j][1] = ny * r * h; p[i][j][2] = nz * r * d;
+        }
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            float[] u = p[Math.min(rows, i + 1)][j], v = p[Math.max(0, i - 1)][j], l = p[i][(j + cols - 1) % cols], r = p[i][(j + 1) % cols], o = p[i][j];
+            float ax = u[0] - v[0], ay = u[1] - v[1], az = u[2] - v[2], bx = r[0] - l[0], by = r[1] - l[1], bz = r[2] - l[2];
+            o[3] = ay * bz - az * by; o[4] = az * bx - ax * bz; o[5] = ax * by - ay * bx;
+            if (i == 0 || o[3] * o[3] + o[4] * o[4] + o[5] * o[5] < 1e-12f) { o[3] = 0; o[4] = 1; o[5] = 0; }
+            if (o[3] * o[0] + o[4] * o[1] * 1.0f + o[5] * o[2] < 0) { o[3] = -o[3]; o[4] = -o[4]; o[5] = -o[5]; }
+        }
+        for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
+            float[] a = p[i][j], b = p[i][j + 1], c = p[i + 1][j + 1], e = p[i + 1][j];
+            float[][] t = i == 0 ? new float[][]{a, c, e} : new float[][]{a, b, c, a, c, e};
+            for (float[] q : t) {
+                float l = (float) Math.sqrt(q[3] * q[3] + q[4] * q[4] + q[5] * q[5]), ny = q[4] / l, wy = y + q[1], up = Math.max(0, Math.min(1, wy / (h * 1.1f)));
+                int k = mix(low, top, Math.max(0, Math.min(1, 0.25f + 0.55f * up + 0.35f * ny)));
+                float g = noise((x + q[0]) * 2.3f, wy * 2.3f, (z + q[2]) * 2.3f), m = Math.max(0, Math.min(1, (ny - 0.45f) * 2.6f + (g - 0.55f) * 2.4f));
+                if (cover >= 0) k = mix(k, cover, m * 0.85f);
+                float dark = 0.4f + 0.6f * Math.max(0, Math.min(1, wy / 0.7f + 0.1f));
+                point(x + q[0], wy, z + q[2], q[3] / l, ny, q[5] / l, k, shine > 0.5f ? 0.6f + 0.4f * dark : dark, shine);
             }
         }
     }
 
-    private float sway;
+    private void point(float x, float y, float z, float nx, float ny, float nz, int c, float dark, float gloss) {
+        if (s.n + Sculpt.STRIDE > s.v.length) s.v = java.util.Arrays.copyOf(s.v, s.v.length * 2);
+        float[] v = s.v;
+        v[s.n++] = x; v[s.n++] = y; v[s.n++] = z; v[s.n++] = nx; v[s.n++] = ny; v[s.n++] = nz;
+        v[s.n++] = (c >> 16 & 255) / 255f * dark; v[s.n++] = (c >> 8 & 255) / 255f * dark; v[s.n++] = (c & 255) / 255f * dark;
+        v[s.n++] = gloss; v[s.n++] = 0;
+    }
+
+    /** What grows or settles on the stones of each shore. */
+    private static final int[] COVER = {0x8FA85A, 0xF3E4D2, 0x6FA046, 0x7F9A6A, 0x93A04E, 0x7E9A72, 0x57B7C9, 0xF6FCFF};
+
+    private void rock(float x, float z, float w, int top, int low) {
+        int hue = mix(top, r.nextBoolean() ? 0xFFE2C0 : 0x8090B0, f(0, 0.22f));
+        stone(x, w * f(0.05f, 0.25f), z, w * f(0.85f, 1.1f), w * f(0.75f, 1.05f), w * f(0.75f, 1), hue, low, COVER[shore], 18);
+        int n = r.nextInt(3);
+        for (int i = 0; i < n; i++) {
+            float k = w * f(0.28f, 0.5f), a = f(0, 6.28f);
+            stone(x + (float) Math.cos(a) * w * 0.95f, k * 0.1f, z + (float) Math.sin(a) * w * 0.85f, k * f(0.8f, 1.1f), k * f(0.7f, 1), k, hue, low, COVER[shore], 11);
+        }
+    }
+
+    /** Long ribbons of kelp with side leaves. */
+    private void kelp(float x, float z, float h, int a, int b) {
+        s.gloss(0.45f);
+        int n = 2 + r.nextInt(3);
+        for (int i = 0; i < n; i++) {
+            float bx = x + f(-0.25f, 0.25f), bz = z + f(-0.25f, 0.25f), hh = h * f(0.7f, 1), w = f(0.09f, 0.15f), c = f(-3, 3);
+            int from = s.n;
+            float[] q = new float[7 * 4];
+            for (int k = 0; k < 7; k++) {
+                float y = k / 6f;
+                q[k * 4] = bx + (float) Math.sin(y * 5 + c) * 0.17f * (0.3f + y); q[k * 4 + 1] = y * hh; q[k * 4 + 2] = bz + (float) Math.cos(y * 4 + c) * 0.1f;
+                q[k * 4 + 3] = k == 0 ? w * 0.35f : k == 6 ? 0.008f : w * (1.1f - y * 0.5f);
+            }
+            s.bone(0).color(mix(a, b, f(0, 0.4f)), b).at(0, 0, 0).tube(7, 0.22f, q);
+            if (h > 1.1f) for (int k = 1; k < 5; k++) {
+                float sd = k % 2 == 0 ? 1 : -1, l = hh * 0.2f;
+                float qx = q[k * 4], qy = q[k * 4 + 1], qz = q[k * 4 + 2];
+                s.color(mix(a, 0xFFFFC0, 0.15f), a).tube(6, 0.25f, qx, qy, qz, w * 0.25f, qx + sd * l * 0.7f, qy + l * 0.35f, qz + 0.05f, w * 0.75f, qx + sd * l * 1.2f, qy + l * 0.95f, qz + 0.1f, 0.008f);
+            }
+            bend(from, hh);
+        }
+    }
+
+    /** A tuft of thin blades. */
+    private void grass(float x, float z, float h, int a, int b) {
+        s.gloss(0.35f);
+        int from = s.n;
+        for (int i = 0; i < 9; i++) {
+            float t = f(0, 6.28f), o = f(0.05f, 0.4f) * h, hh = h * f(0.5f, 1), bx = x + f(-0.12f, 0.12f), bz = z + f(-0.12f, 0.12f);
+            float ex = (float) Math.cos(t) * o, ez = (float) Math.sin(t) * o;
+            s.bone(0).color(mix(a, b, r.nextFloat() * 0.6f), b).at(0, 0, 0).tube(5, 0.3f, bx, 0, bz, 0.02f, bx + ex * 0.3f, hh * 0.55f, bz + ez * 0.3f, 0.032f, bx + ex, hh, bz + ez, 0.005f);
+        }
+        bend(from, h);
+    }
+
+    /** A flat, finely branching fan. */
+    private void fan(float x, float z, float h, int c, float yaw) {
+        s.gloss(0.3f);
+        int from = s.n;
+        twig(x, 0, z, (float) Math.cos(yaw), (float) Math.sin(yaw), 1.57f, h * 0.36f, h * 0.055f, c, 4);
+        for (int i = from; i < s.n; i += Sculpt.STRIDE) s.v[i + 10] = Math.max(0, s.v[i + 1] / h) * 0.4f;
+    }
+
+    private void twig(float x, float y, float z, float dx, float dz, float a, float l, float w, int c, int depth) {
+        float ex = (float) Math.cos(a) * l, ey = (float) Math.sin(a) * l;
+        s.bone(0).color(mix(c, 0xFFFFFF, 0.1f + 0.12f * (4 - depth)), c).at(0, 0, 0).tube(6, 1, x, y, z, w, x + ex * dx, y + ey, z + ex * dz, w * 0.72f);
+        if (depth == 0) return;
+        int n = depth > 2 ? 3 : 2;
+        for (int i = 0; i < n; i++) twig(x + ex * dx, y + ey, z + ex * dz, dx, dz, a + (i - (n - 1) / 2f) * f(0.5f, 0.75f) + f(-0.12f, 0.12f), l * f(0.68f, 0.85f), w * 0.72f, c, depth - 1);
+    }
+
+    /** A small star resting on the sand. */
+    private void star(float x, float z, float w, int c) {
+        s.gloss(0.35f);
+        float t0 = f(0, 6);
+        for (int i = 0; i < 5; i++) {
+            float t = t0 + i * 1.2566f, cx = (float) Math.cos(t), cz = (float) Math.sin(t);
+            s.bone(0).color(mix(c, 0xFFFFFF, 0.2f), mix(c, 0x402020, 0.3f)).at(0, 0, 0).tube(8, 0.7f, x, w * 0.16f, z, w * 0.3f, x + cx * w * 0.6f, w * 0.12f, z + cz * w * 0.6f, w * 0.2f, x + cx * w, w * 0.08f, z + cz * w, w * 0.06f);
+        }
+    }
 
     /** Gives plant vertices a sway that grows with height. */
     private void bend(int from, float h) {
@@ -66,12 +175,14 @@ public final class Scenery {
     private void coral(float x, float z, float h, int c, int kind) {
         s.bone(0).gloss(0.25f);
         if (kind == 0) {
-            // Branches.
-            int n = 6 + r.nextInt(4);
-            for (int i = 0; i < n; i++) {
-                float t = f(0, 6.28f), o = f(0.15f, 0.55f) * h, hh = h * f(0.6f, 1), w = h * 0.08f;
-                float ex = x + (float) Math.cos(t) * o, ez = z + (float) Math.sin(t) * o;
-                s.color(mix(c, 0xFFFFFF, 0.35f), c).at(0, 0, 0).tube(6, 1, x, 0, z, w * 1.2f, x + (ex - x) * 0.6f, hh * 0.45f, z + (ez - z) * 0.6f, w, ex, hh, ez, w * 0.75f);
+            // Branches that fork twice.
+            for (int i = 0; i < 6; i++) {
+                float t = i * 1.05f + f(-0.3f, 0.3f), o = f(0.2f, 0.4f) * h, w = h * 0.085f, mx = x + (float) Math.cos(t) * o * 0.55f, mz = z + (float) Math.sin(t) * o * 0.55f, my = h * f(0.35f, 0.5f);
+                s.color(mix(c, 0xFFFFFF, 0.12f), mix(c, 0x301828, 0.25f)).at(0, 0, 0).tube(7, 1, x, 0, z, w * 1.25f, mx, my, mz, w);
+                for (int k = 0; k < 3; k++) {
+                    float u = t + (k - 1) * 0.9f, ex = mx + (float) Math.cos(u) * o * 0.7f, ez = mz + (float) Math.sin(u) * o * 0.7f, ey = my + h * f(0.25f, 0.5f);
+                    s.color(mix(c, 0xFFFFFF, 0.55f), c).tube(7, 1, mx, my, mz, w * 0.9f, (mx + ex) / 2 + 0.02f, (my + ey) / 2, (mz + ez) / 2, w * 0.75f, ex, ey, ez, w * 0.5f);
+                }
             }
         } else if (kind == 1) {
             // Round brain coral.
@@ -99,12 +210,9 @@ public final class Scenery {
     }
 
     private void spiral(float x, float z, float w, int c) {
-        s.bone(0).gloss(0.5f);
         float a = f(0, 6.28f);
-        for (int i = 0; i < 5; i++) {
-            float k = 1 - i * 0.19f, d = i * 0.33f * w;
-            s.color(i % 2 == 0 ? c : mix(c, 0xFFFFFF, 0.4f), mix(c, 0x504040, 0.3f)).at(x + (float) Math.sin(a) * d, w * 0.3f * k, z + (float) Math.cos(a) * d).ball(w * 0.36f * k, w * 0.34f * k, w * 0.32f * k, 0, 9);
-        }
+        s.bone(0).gloss(0.6f).color(mix(c, 0xFFFFFF, 0.3f), mix(c, 0x604030, 0.25f)).at(x, w * 0.36f, z, 1.35f, a, 0).coil(w * 0.2f, w * 0.38f, w * 1.15f, 4, 0, 12);
+        s.color(mix(c, 0x803020, 0.45f)).coil(w * 0.27f, w * 0.1f, w * 1.2f, 4, 0, 6);
     }
 
     private void pebbles(int n, int a, int b, float lo, float hi) {
@@ -167,9 +275,13 @@ public final class Scenery {
 
     private void rope(float... q) { s.bone(0).gloss(0.1f).color(0xCDB083, 0x8A6E4C).at(0, 0, 0).tube(6, 1, q); }
 
+    private float shine = 0.1f;
+
     private void ice(float x, float z, float w, float h) {
-        s.bone(0).gloss(0.9f);
-        for (int i = 0; i < 3; i++) s.color(0xFFFFFF, 0x9CCBE6).at(x + f(-0.5f, 0.5f) * w, h * 0.3f, z + f(-0.4f, 0.4f) * w, f(-0.2f, 0.2f), f(0, 3), f(-0.25f, 0.25f)).ball(w * f(0.4f, 0.7f), h * f(0.6f, 1), w * f(0.4f, 0.7f), 0.2f, 6);
+        shine = 0.95f;
+        stone(x, h * 0.1f, z, w * 0.75f, h * f(1.2f, 1.7f), w * 0.7f, 0xF4FCFF, 0x6FB4DC, -1, 14);
+        for (int i = 0; i < 2; i++) stone(x + f(-0.8f, 0.8f) * w, h * 0.05f, z + f(-0.7f, 0.7f) * w, w * f(0.25f, 0.45f), h * f(0.4f, 0.9f), w * f(0.25f, 0.45f), 0xF4FCFF, 0x7FC0E2, -1, 10);
+        shine = 0.1f;
     }
 
     private void glow(float x, float z, float h, int c) {
@@ -177,7 +289,7 @@ public final class Scenery {
             float gx = x + f(-0.4f, 0.4f), gz = z + f(-0.4f, 0.4f), hh = h * f(0.5f, 1);
             int from = s.n;
             s.bone(0).gloss(0.4f).color(0x4B5AA6, 0x2C3672).at(0, 0, 0).tube(5, 1, gx, 0, gz, 0.04f, gx + 0.05f, hh, gz, 0.03f);
-            s.gloss(1.9f).color(c).at(gx + 0.05f, hh + 0.04f, gz).ball(0.11f, 0.11f, 0.11f, 0, 8);
+            s.gloss(1.9f).color(mix(c, 0xFFFFFF, 0.5f), c).at(gx + 0.05f, hh + 0.03f, gz).lathe(10, 1, 0.05f, -0.03f, 0.15f, -0.01f, 0.13f, 0.06f, 0.06f, 0.11f, 0.001f, 0.12f);
             bend(from, hh * 2);
         }
     }
@@ -214,6 +326,7 @@ public final class Scenery {
                 rock(x * k, near == 1 ? z : z * 1.15f, f(1.1f, 1.7f), mix(a, b, 0.4f), b);
             }
         });
+        dress();
         switch (shore) {
             case 0:
                 pebbles(90, 0xE9D9BE, 0xB59B80, 0.06f, 0.16f);
@@ -278,6 +391,19 @@ public final class Scenery {
                 for (int i = 0; i < 9; i++) coral(side(i) * f(5.5f, 6), f(-8, 8), f(0.45f, 0.75f), i % 2 == 0 ? 0xF29BA8 : 0xE8D6F2, i % 3);
                 for (int i = 0; i < 6; i++) kelp(side(i) * f(5.6f, 6.4f), f(-8.5f, 8.5f), f(0.6f, 1.1f), 0x9CCFB0, 0x4F9C96);
         }
+    }
+
+    /** Things close to the pool that every shore has in its own colours. */
+    private void dress() {
+        int[][] g = {{0x9CCB5A, 0x3E8A55}, {0xB9D77C, 0x5E9E74}, {0xB4D85C, 0x2F7A48}, {0x7FB59A, 0x2F5F62}, {0xB7C95E, 0x4F7A3E}, {0x8FBF82, 0x35685C}, {0x59D6D0, 0x3B4FB0}, {0x9FE0C8, 0x3F96A0}};
+        int[][] c = {{0xF2705C, 0xF7A64A, 0xE86FA0}, {0xF59AA6, 0xF9C987, 0xC79BE0}, {0xE8784E, 0xE9B93E, 0xD65F8E}, {0xF0604A, 0xF3A33C, 0xE2527E}, {0xE07A46, 0xD9A93C, 0xB85C7A}, {0xE07052, 0xD8A25A, 0x8E6FB0}, {0xA06BF0, 0x4FC3F0, 0xF07AC8}, {0xF58FB0, 0x9FB4F5, 0xF7C9DD}};
+        for (int i = 0; i < 20; i++) grass(side(i) * f(4.95f, 5.6f), -8.2f + i * 0.82f, f(0.5f, 0.95f), g[shore][0], g[shore][1]);
+        for (int i = 0; i < 9; i++) grass(f(-5, 5), -7.7f - f(0, 0.8f), f(0.5f, 1), g[shore][0], g[shore][1]);
+        for (int i = 0; i < 7; i++) coral(-4.9f + i * 1.63f + f(-0.3f, 0.3f), -7.9f - f(0, 0.5f), f(0.7f, 1.15f), c[shore][i % 3], (i + shore) % 3);
+        for (int i = 0; i < 8; i++) coral(side(i) * f(5.3f, 5.8f), -7 + i * 1.75f, f(0.55f, 0.95f), c[shore][(i + 1) % 3], (i / 2 + shore) % 3);
+        fan(-4.3f, -8.5f, 1.7f, c[shore][2], 0.15f); fan(4.6f, -8.4f, 1.5f, c[shore][0], -0.2f);
+        fan(-5.75f, -2.4f, 1.3f, c[shore][1], 0.5f); fan(5.8f, 1.5f, 1.3f, c[shore][2], -0.5f);
+        star(-4.75f, -4.6f, 0.24f, c[shore][0]); star(4.8f, 3.9f, 0.26f, c[shore][1]); star(4.6f, -6.6f, 0.2f, c[shore][2]);
     }
 
     private static int side(int i) { return (i & 1) == 0 ? -1 : 1; }
