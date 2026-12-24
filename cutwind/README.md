@@ -1,6 +1,6 @@
-# Last Kite Flying
+# Kite Fight
 
-Formerly Cutwind; the folder, app id and signing key keep that name so that updates install over it.
+First called Cutwind; the folder, app id and signing key keep that name so that updates install over it.
 
 A kite duel for one Android phone, on marbled paper. Two kites, two lines: where the lines cross they saw at each other, and the
 first to part sends its kite off with the wind.

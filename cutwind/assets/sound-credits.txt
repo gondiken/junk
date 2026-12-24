@@ -1,4 +1,4 @@
-SOUNDS OF LAST KITE FLYING
+SOUNDS OF KITE FIGHT
 
 Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
 @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.

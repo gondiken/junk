@@ -254,8 +254,8 @@ def small():
 
 def title():
     f = skia.Font(skia.Typeface.MakeFromFile('art/rakkas.ttf'), 330)
-    p, W, H, k = None, 0, 654, 0
-    for line, x, y in (('Last Kite', 26, 280), ('Flying', 330, 540)):
+    p, W, H, k = None, 0, 400, 0
+    for line, x, y in (('Kite Fight', 26, 290),):
         for ch in line:
             n = f.textToGlyphs(ch)[0]; g = f.getPath(n)
             if g and ch != ' ':
