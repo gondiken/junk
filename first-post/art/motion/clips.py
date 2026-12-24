@@ -92,7 +92,12 @@ def bake(folder, kind, name, a, b):
     way = soft(hip, 9) if travel else np.repeat(hip.mean(0)[None], n, 0)
     if kind == KICK: way = np.repeat(place('RightFoot')[hit][None], n, 0)
     root = (hip - way) / leg; root[:, 1] = (hip[:, 1] - floor - leg) / leg
-    chan += [root, quat(pel), quat(pel.transpose(0, 2, 1) @ che), quat(che.transpose(0, 2, 1) @ hea)]
+    lean = pel
+    if travel:
+        # Laid over a run of our own that already turns with the player: only how the hips swing about the way they are heading.
+        f = unit(soft((pel @ np.array([0, 0, -1.]))[:, [0, 2]], 7)); M = np.zeros((n, 3, 3)); M[:, 1, 1] = 1; M[:, 0, 0] = -f[:, 1]; M[:, 0, 2] = f[:, 0]; M[:, 2, 0] = -f[:, 0]; M[:, 2, 2] = -f[:, 1]
+        lean = M @ pel
+    chan += [root, quat(lean), quat(pel.transpose(0, 2, 1) @ che), quat(che.transpose(0, 2, 1) @ hea)]
     inv = che.transpose(0, 2, 1)
     for s in ('Right', 'Left'):
         u = unit(place(s + 'ForeArm') - place(s + 'Arm')); g = unit(place(s + 'Hand') - place(s + 'ForeArm'))

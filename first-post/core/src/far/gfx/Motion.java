@@ -222,6 +222,8 @@ public final class Motion {
         for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
         hurry = 1;
         put[0][5] = put[1][5] = 0;
+        // Whoever jumped for a header comes down from it before doing anything else.
+        for (Act a : acts) if (a.man == me && a.kind == Act.HEAD && i >= a.at && (i - a.at) * DT < Math.sqrt(2 * Math.max(0.03f, a.y - 1.67f * k) / Ball.GRAV) + 0.05f) now = a;
         fly = false;
         flyY = 0;
         fall = 0;
@@ -357,6 +359,8 @@ public final class Motion {
     /** The recording being followed and the one it is taking over from; where in them; how far the change has got. */
     private Clip clip, before;
     private int kind = -1, turnNo, idle;
+    private boolean frozen;
+    private final float[] froze = new float[Clip.W], hips = new float[3];
     private float at, was0, change = 1;
     /** Where each foot was put down, so that it stays there. */
     private final float[] offX = new float[2], offZ = new float[2], stoodX = new float[2], stoodZ = new float[2];
@@ -375,11 +379,16 @@ public final class Motion {
         else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) { if (still) want = Clip.SULK; else if (sp < 2.4f) { want = Clip.TRUDGE; feet = 0; trunk = 0.6f; arms = 0.85f; head = 0.7f; } }
         else if (m == Man.NONE || m == Man.WAIT || m == Man.POSE) { if (still && idle > 6) { want = Clip.IDLE; head = 0.35f; } }
         else if (m == Man.ALERT) { if (sp < 1.8f) { want = Clip.READY; head = 0.25f; if (!still) { feet = 0; arms = 0.7f; trunk = 0.4f; } } }
+        // The feet are needed for the ball.
+        if (now != null) feet = 0;
         if (want >= 0 && (want != kind || clip == null || at > clip.n - 14)) {
             // On to another one, never the one a neighbour is on.
             boolean first = want != kind;
             Clip[] all = Clip.of(want);
             before = act.arms > 0.02f || act.trunk > 0.02f ? clip : null; was0 = at;
+            // Changing again before the last change was through: go on from the pose itself.
+            frozen = before != null && change < 1;
+            if (frozen) System.arraycopy(act.v, 0, froze, 0, Clip.W);
             clip = all[((id * 3 + (first ? 0 : ++turnNo) * 2) % all.length + all.length) % all.length];
             kind = want; change = before == null ? 1 : 0;
             at = (want == Clip.IDLE || want == Clip.READY || want == Clip.TRUDGE || want == Clip.RUNJOY) && first ? odd(id, i) * clip.n * 0.6f : 0;
@@ -391,7 +400,9 @@ public final class Motion {
         float pace = Clip.RATE * DT * (0.92f + 0.16f * odd(id, 77));
         at += pace; was0 += pace;
         clip.at(at, false, act.v);
-        if (change < 1) { change = Math.min(1, change + 0.036f); before.at(was0, false, other); Clip.mix(act.v, other, 1 - change * change * (3 - 2 * change)); }
+        if (change < 1) { change = Math.min(1, change + 0.036f); if (frozen) System.arraycopy(froze, 0, other, 0, Clip.W); else before.at(was0, false, other); Clip.mix(act.v, other, 1 - change * change * (3 - 2 * change)); }
+        // Where the hips are only counts for somebody on the spot; a recorded run covers ground of its own.
+        for (int c = 0; c < 3; c++) if (want >= 0 && feet > 0 || act.feet <= 0) hips[c] = act.v[Clip.ROOT + c]; else act.v[Clip.ROOT + c] = hips[c];
         // A foot that is down stays where it was put.
         for (int s = 0; s < 2; s++) {
             int o = Clip.FOOT + s * 5;
@@ -690,7 +701,7 @@ public final class Motion {
         float top = 9;
         for (int s = 0; s < 2; s++) {
             foot(s);
-            if (wf > 0) step(s, f, wf);
+            if (wf > 0) step(s, f, wf); else gone[s] = 0;
             float d = s == 0 ? 1 : -1, hx = x + cos(f) * hipX * d, hz = z + sin(f) * hipX * d, q = hyp(ank[s][0] - hx, ank[s][2] - hz), l = (thigh + shin) * 0.997f;
             boolean carry = !air[s] && put[s][5] < 0.5f || put[s][5] >= 0.5f && put[s][1] < (loose ? 0.004f : 0.03f);
             if (carry && !fly && !lying && wf < 0.5f) top = Math.min(top, ank[s][1] + (float) Math.sqrt(Math.max(0.10f * k, l * l - q * q)));
@@ -829,10 +840,21 @@ public final class Motion {
     private void step(int s, float f, float w) {
         int o = Clip.FOOT + s * 5;
         float y = ankle + act.v[o + 1] * (thigh + shin), to = act.v[o + 4], ya = f + act.v[o + 3];
-        ank[s][0] = mix(ank[s][0], stoodX[s], w); ank[s][2] = mix(ank[s][2], stoodZ[s], w); ank[s][1] = mix(ank[s][1], y, w);
-        toes[s] = mix(toes[s], to, w); turned[s] += wrap(ya - turned[s]) * w;
-        if (w > 0.5f) { fx[s] = lx[s] = ank[s][0]; fz[s] = lz[s] = ank[s][2]; fy[s] = 0; yaw[s] = lyaw[s] = turned[s]; pitch[s] = clamp(to, 0, 0.6f); air[s] = stride[s] = false; u[s] = 0; }
+        // What is left of the old place shrinks as the recording takes over, so that nothing jumps halfway.
+        boolean leaving = w < gone[s];
+        float in = leaving ? 0 : w >= 1 ? 1 : 1 - (1 - w) / (1 - gone[s]);
+        float[] b = base[s];
+        if (gone[s] <= 0) { b[0] = ank[s][0]; b[1] = ank[s][1]; b[2] = ank[s][2]; b[3] = toes[s]; b[4] = turned[s]; }
+        b[0] += (stoodX[s] - b[0]) * in; b[2] += (stoodZ[s] - b[2]) * in; b[4] += wrap(ya - b[4]) * in;
+        // Giving it back, the foot comes down flat where it is.
+        if (leaving) { b[1] = ankle + (b[1] - ankle) * w / gone[s]; b[3] *= w / gone[s]; } else { b[1] += (y - b[1]) * in; b[3] += (to - b[3]) * in; }
+        gone[s] = w;
+        ank[s][0] = b[0]; ank[s][1] = b[1]; ank[s][2] = b[2]; toes[s] = b[3]; turned[s] = b[4];
+        fx[s] = lx[s] = b[0]; fz[s] = lz[s] = b[2]; fy[s] = 0; yaw[s] = lyaw[s] = b[4]; pitch[s] = 0; air[s] = stride[s] = false; u[s] = 0;
     }
+
+    private final float[][] base = new float[2][5];
+    private final float[] gone = new float[2];
 
     /** How far a knee goes along with its foot: not all the way, and not at all when the foot points backwards. */
     private static float apart(float a) { return clamp(a, -0.9f, 0.9f) * clamp((PI - Math.abs(a)) / 0.9f, 0, 1); }
