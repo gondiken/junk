@@ -488,6 +488,7 @@ public final class App {
 
     private float hinting, hintIn;
     private boolean stirred;
+    private String hintWords;
     private Play hintOf;
 
     private void hint(float dt) {
@@ -495,8 +496,9 @@ public final class App {
             hintOf = play;
             hinting = hintIn = 0;
             stirred = false;
+            hintWords = save.done[play.which] > 0 ? null : words(play.which);
         }
-        String t = save.done[play.which] > 0 ? null : words(play.which);
+        String t = hintWords;
         if (t == null) return;
         // Stays until it can have been read and the dog has been led for a while.
         if (shut < 0.3f) hinting += play.touched ? dt : dt * 0.25f;
@@ -513,7 +515,7 @@ public final class App {
         float e = 1 - (1 - hintIn) * (1 - hintIn), s = 21 * pt, all = 0;
         for (int i = 0; i < t.length(); i++) all += step(t.charAt(i));
         // Above the bottom edge, where neither the fold nor the marks are.
-        float y = h - bottom - 44 * pt + (1 - e) * 140 * pt, half = all * s * 0.5f + 26 * pt, x = w * 0.5f - all * s * 0.5f;
+        float y = h - bottom - 31 * pt + (1 - e) * 140 * pt, half = all * s * 0.5f + 26 * pt, x = w * 0.5f - all * s * 0.5f;
         brush.piece(art.get("rod"), 60 * pt, 0, 0, h - y, w * 0.5f - half * 0.6f, y, 0xFF503428);
         brush.piece(art.get("rod"), 60 * pt, 0, 0, h - y, w * 0.5f + half * 0.6f, y, 0xFF503428);
         brush.piece(art.get("blob"), half * 2.5f, 0, 0, 90 * pt, w * 0.5f, y + 5 * pt, 0x60180808);
@@ -532,6 +534,30 @@ public final class App {
     private float coaching;
 
     private float leaving;
+    /** Corners of the way the hand shows, and in the last two the place asked for. */
+    private final float[] path = new float[10];
+    private int pathN;
+
+    private void along(float t) {
+        float all = 0, px = play.dog.x, py = play.dog.y;
+        for (int i = 0; i < pathN; i++) {
+            all += (float) Math.hypot(path[i * 2] - px, path[i * 2 + 1] - py);
+            px = path[i * 2];
+            py = path[i * 2 + 1];
+        }
+        float to = all * t;
+        px = play.dog.x;
+        py = play.dog.y;
+        for (int i = 0; i < pathN; i++) {
+            float l = (float) Math.hypot(path[i * 2] - px, path[i * 2 + 1] - py) + 1e-4f, u = Math.min(1, to / l);
+            path[8] = px + (path[i * 2] - px) * u;
+            path[9] = py + (path[i * 2 + 1] - py) * u;
+            if (to <= l) return;
+            to -= l;
+            px = path[i * 2];
+            py = path[i * 2 + 1];
+        }
+    }
 
     private void coach(float dt) {
         World v = play.world;
@@ -557,22 +583,31 @@ public final class App {
         dy /= l;
         float t = coaching % 3.2f / 2.4f;
         float bx = cx - dx * 3.0f, by = cy - dy * 3.0f, ex = cx - dx * 0.4f, ey = cy - dy * 0.4f, x, y;
-        float q = Math.min(1, t);
-        if (q < 0.6f) {
-            float u = q / 0.6f;
-            u = u * u * (3 - 2 * u);
-            x = play.dog.x + (bx - play.dog.x) * u;
-            y = play.dog.y + (by - play.dog.y) * u;
-        } else {
-            float u = (q - 0.6f) / 0.4f;
-            x = bx + (ex - bx) * u;
-            y = by + (ey - by) * u;
+        // From the wrong side it goes round them, not through.
+        float ox = play.dog.x - cx, oy = play.dog.y - cy, across = ox * -dy + oy * dx, side = across < 0 ? -1 : 1;
+        boolean round = ox * dx + oy * dy > -1.5f && Math.abs(across) < 6;
+        if (!round) pathN = 0;
+        else {
+            path[0] = cx - dy * side * 3.4f + dx * 0.8f;
+            path[1] = cy + dx * side * 3.4f + dy * 0.8f;
+            path[2] = cx - dy * side * 2.6f - dx * 2.0f;
+            path[3] = cy + dx * side * 2.6f - dy * 2.0f;
+            pathN = 2;
         }
+        path[pathN * 2] = bx;
+        path[pathN * 2 + 1] = by;
+        path[pathN * 2 + 2] = ex;
+        path[pathN * 2 + 3] = ey;
+        pathN += 2;
+        along(Math.min(1, t));
+        x = path[8];
+        y = path[9];
         float a = leaving * Math.min(1, coaching * 3) * (t > 1 ? Math.max(0, 1 - (t - 1) * 5) : Math.min(1, t * 8)), px = play.view.toX(x), py = play.view.toY(y), s = 92 * pt;
         brush.alpha = a;
         brush.own = 0.4f;
         for (int i = 0; i < 9; i++) {
-            float u = i / 9f, qx = play.dog.x + (x - play.dog.x) * u, qy = play.dog.y + (y - play.dog.y) * u, z = 12 * pt;
+            along(Math.min(1, t) * i / 9f);
+            float qx = path[8], qy = path[9], z = 12 * pt;
             brush.piece(art.get("blob"), z * 1.6f, 0, 0, z * 1.6f, play.view.toX(qx), play.view.toY(qy), 0xB0200A08);
             brush.piece(art.get("blob"), z, 0, 0, z, play.view.toX(qx), play.view.toY(qy), 0xFFFFF8DC);
         }
@@ -844,7 +879,7 @@ public final class App {
     private Puppet[] cast;
     private Keeper host;
     private static final String[] CAST = {"goat", "ram", "goose", "sheep", "dark", "wolf", "lamb", "sheep"};
-    private static final float[] CAST_X = {-1.15f, 1.2f, -1.55f, -0.75f, 0.75f, 1.12f, -0.75f, 0.1f}, CAST_Y = {-1.5f, -1.6f, 0.15f, -0.5f, -0.6f, -2.9f, 0.55f, -0.85f};
+    private static final float[] CAST_X = {-1.15f, 1.35f, -1.65f, -0.75f, 0.8f, 1.3f, -0.95f, 0.1f}, CAST_Y = {-1.5f, -1.55f, 0.15f, -0.5f, -0.6f, -3.25f, 0.55f, -0.85f};
 
     public void company() { go(BOW, 35); }
 
@@ -871,10 +906,10 @@ public final class App {
         far.h = h;
         // As big as fits between the name and the sign.
         float s = Math.min(50 * pt, w / 8.2f), name = bar() + 22 * pt + s, from = name + 0.4f * s, room = h - bottom - 128 * pt - from;
-        far.s = Math.min(w / 4.3f, Math.min(104 * pt, room / 4.9f));
+        far.s = Math.min(w / 4.7f, Math.min(104 * pt, room / 5.1f));
         far.x = 12;
         far.y = 20;
-        far.y = 20 - ((from + Math.max(0, room - 4.9f * far.s) * 0.5f - h * 0.5f) / far.s + 1.9f) / View.FLAT;
+        far.y = 20 - ((from + Math.max(0, room - 5.1f * far.s) * 0.5f - h * 0.5f) / far.s + 2.1f) / View.FLAT;
         float cy = 22.5f;
         lamp(w * 0.5f, h * 0.5f, 1);
         ground.take(show);

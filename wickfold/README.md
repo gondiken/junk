@@ -9,7 +9,7 @@ the dog, keeps together, and has a mind of its own. Bring them through the land 
   sheep, and strays are what the wolves wait for.
 - Tap to send the dog round the flock to a place, or draw its way. Two fingers look around and zoom.
 - No timers, chance, payments or missions. Each valley gives one thing to wear for dog, sheep, lamp or theatre, shown beside it on the road.
-- No words in the game beyond its name.
+- Hardly any words: its name, and two or three where something new begins, until that valley is won.
 
 ## Build
 
