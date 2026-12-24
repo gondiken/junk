@@ -9,14 +9,14 @@ final class Shaders {
     /** Veneer, light and distance, shared by land and things. */
     private static final String COMMON = HEAD
         + "precision mediump sampler2DArray;\nprecision mediump sampler2DShadow;\n"
-        + "uniform sampler2DArray uWood;\nuniform sampler2DShadow uShade;\n"
+        + "uniform sampler2DArray uWood;\nuniform sampler2DShadow uShade, uNear;\nuniform mat4 uNearVP;\n"
         + "uniform vec4 uEye, uSun, uSunCol, uAmb, uHaze;\n"
         + "float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n"
         + "float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f);\n"
         + "  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }\n"
         // One sheet of wood: p in metres, grain turned by a, tile size s. fib gets the way its fibres lie and tilt.
         + "vec3 veneer(vec2 p, vec2 dx, vec2 dy, float a, float layer, float s, vec3 col, out vec3 fib) {\n"
-        + "  float c = cos(a), n = sin(a); mat2 r = mat2(c, -n, n, c) / s;\n"
+        + "  float c = cos(a), n = sin(a); vec2 q = s > 2.7 && layer < 5.5 ? vec2(.42, 1.45) : vec2(1); mat2 r = mat2(c * q.x, -n * q.y, n * q.x, c * q.y) / s;\n"
         + "  vec3 t = textureGrad(uWood, vec3(r * p, layer), r * dx, r * dy).rgb;\n"
         + "  fib = vec3(c, n, (t.b - .5) * 1.5);\n"
         + "  vec3 l = col * col;\n"
@@ -26,13 +26,17 @@ final class Shaders {
         + "  float b = .0006; const float e = .00042;\n"
         + "  return .25 * (texture(uShade, vec3(q.xy + vec2(-e, -e * .4), q.z - b)) + texture(uShade, vec3(q.xy + vec2(e * .4, -e), q.z - b))\n"
         + "    + texture(uShade, vec3(q.xy + vec2(e, e * .4), q.z - b)) + texture(uShade, vec3(q.xy + vec2(-e * .4, e), q.z - b))); }\n"
+        // Players, clubs, balls and the flag throw their own fine shadows, drawn anew for every picture.
+        + "float close(vec3 p, vec3 n) { vec3 q = (uNearVP * vec4(p + n * .035 + uSun.xyz * .02, 1)).xyz * .5 + .5; if (q.x < .0 || q.y < .0 || q.x > 1. || q.y > 1. || q.z > 1.) return 1.;\n"
+        + "  const float e = .0011; float b = .0008; float a = texture(uNear, vec3(q.xy, q.z - b)) * 2.;\n"
+        + "  for (int i = 0; i < 6; i++) { float t = float(i) * 1.0472 + .4; a += texture(uNear, vec3(q.xy + vec2(cos(t), sin(t)) * e, q.z - b)); } return a / 8.; }\n"
         // Sun, sky, the shimmer of the fibres and a thin varnish.
         + "vec3 light(vec3 c, vec3 n, vec3 v, vec3 t, float shimmer, float gloss, float sh) {\n"
         + "  float nl = max(dot(n, uSun.xyz), 0.) * sh;\n"
         + "  vec3 h = normalize(uSun.xyz + v); t = normalize(t - n * dot(n, t) * .75);\n"
         + "  float th = dot(t, h), an = pow(max(1. - th * th, 0.), 14.);\n"
         + "  float up = n.y * .5 + .5;\n"
-        + "  vec3 o = c * (uAmb.rgb * (.45 + .55 * up) + uSunCol.rgb * nl * (.86 + shimmer * an));\n"
+        + "  vec3 o = c * (uAmb.rgb * (.40 + .52 * up) + uSunCol.rgb * nl * (1.04 + shimmer * an));\n"
         + "  float f = pow(1. - max(dot(n, v), 0.), 5.);\n"
         + "  o += gloss * (uSunCol.rgb * pow(max(dot(n, h), 0.), 90.) * .5 * sh + uHaze.rgb * uHaze.rgb * (.02 + .3 * f));\n"
         + "  return o; }\n"
@@ -55,12 +59,15 @@ final class Shaders {
         + "  vec2 w0 = g * g * g / 6., w1 = (4. - 6. * f * f + 3. * f * f * f) / 6., w3 = f * f * f / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3;\n"
         + "  vec2 q0 = (i - .5 + w1 / a) / n, q1 = (i + 1.5 + w3 / b) / n;\n"
         + "  return mix(mix(texture(uArea, q1), texture(uArea, vec2(q0.x, q1.y)), a.x), mix(texture(uArea, vec2(q1.x, q0.y)), texture(uArea, q0), a.x), a.y); }\n"
+        // Hollows left by a round gouge, row beside row: which way the floor of each one leans.
+        + "vec2 gouge(vec2 p, float a, float w, float l) { float c = cos(a), n = sin(a); vec2 q = vec2(c * p.x + n * p.y, c * p.y - n * p.x) / vec2(l, w); float k = floor(q.y); q.x += hash(vec2(k, 4.)) * 5.; float j = floor(q.x);\n"
+        + "  vec2 g = vec2(q.x - j, q.y - k) - .5; g.y += (hash(vec2(j, k)) - .5) * .25; g *= vec2(.5, 1.); return vec2(c * g.x - n * g.y, n * g.x + c * g.y); }\n"
         + "void main() {\n"
         + "  vec2 p = vP.xz, dx = dFdx(p), dy = dFdy(p); float mpp = max(length(dx), length(dy)) + 1e-5, near = 1. / mpp;\n"
         + "  vec3 V = uEye.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN);\n"
         + "  float slope = 1. - N.y; vec4 z = areas(p), zx = dFdx(z), zy = dFdy(z), zp = 1. / max(sqrt(zx * zx + zy * zy), vec4(.004)); \n"
-        + "  vec3 fib, c; float shimmer = .5, gloss = .5, line = 0., sh = shade(vS, 0.); vec3 lineC = uPal[12].rgb;\n"
-        + "  float thin = clamp(.07 * near, .35, 2.6);\n"
+        + "  vec3 fib, c; float shimmer = .5, gloss = .5, line = 0., sh = min(shade(vS, 0.), close(vP, vN)); vec3 lineC = uPal[12].rgb;\n"
+        + "  float thin = clamp(.07 * near, .35, 2.6); vec2 lean = vec2(0); float det = dx.x * dy.y - dx.y * dy.x; det = abs(det) < 1e-9 ? 1e-9 : det;\n"
         + "  if (vDeep > 0.) {\n"
         // Water: long waves cut from dyed wood, with mother-of-pearl where it meets the land.
         + "    N = vec3(0, 1, 0); float t = uTime * .35;\n"
@@ -86,7 +93,8 @@ final class Shaders {
         + "    float vis = clamp(1.6 - fw * 3., 0., 1.);\n"
         + "    c *= mix(1., 1. - .5 * smoothstep(.5, 1., f), vis);\n"
         + "    line = max(seam(min(f, 1. - f) / max(fw, 1e-4), thin) * vis, seam(min(g, 1. - g) / max(fwidth(cut), 1e-4), thin * .8) * vis * .8) * .75;\n"
-        + "    if (z.a > 0.) { c = veneer(p, dx, dy, .3, uPal[11].a, 6., uPal[11].rgb, fib); c *= .72 + .28 * smoothstep(0., 1.6, z.a); shimmer = 1.; gloss = 1.; line = 0.;\n"
+        + "    lean = gouge(p, b * 1.3 + 1.57 + r * .6, 1.1, 4.6) * .95 * clamp(near * .16 - .25, 0., 1.) * (1. - rock * .4);\n"
+        + "    if (z.a > 0.) { lean *= .3; c = veneer(p, dx, dy, .3, uPal[11].a, 6., uPal[11].rgb, fib); c *= .72 + .28 * smoothstep(0., 1.6, z.a); shimmer = 1.; gloss = 1.; line = 0.;\n"
         + "      float ba = vP.y * 1.4 + .3 * noise(p * .2); line = seam(min(fract(ba), 1. - fract(ba)) / max(fwidth(ba), 1e-4), thin) * .5; }\n"
         + "    float px = zp.r, e = z.r;\n"
         + "    if (e > -1.5) {\n"
@@ -95,7 +103,10 @@ final class Shaders {
         + "      float wx = p.x / 5.6, cx = floor(wx), s = (p.y + abs(wx - cx - .5) * 5.6) / 2.6, k = floor(s), fs = s - k, side = step(.5, wx - cx), rr = hash(vec2(k, cx * 2. + side));\n"
         + "      vec4 fa = mod(k, 2.) < .5 ? uPal[4] : uPal[5]; vec3 fc = fa.rgb * (.93 + .14 * rr);\n"
         + "      vec3 fb, fv = veneer(p + rr * 40., dx, dy, side > .5 ? .785 : -.785, fa.a, 5., fc, fb);\n"
-        + "      float in1 = smoothstep(-.5, .5, e * px); c = mix(c, fv * (.8 + .2 * smoothstep(0., 1.4, e)), in1); if (e > 0.) fib = fb;\n"
+        + "      float in1 = smoothstep(-.5, .5, e * px); lean *= 1. - smoothstep(-1.6, -1.3, e);\n"
+        // The fairway is a thick board with a rounded edge.
+        + "      vec2 gr = (zx.r * vec2(dy.y, -dy.x) + zy.r * vec2(-dx.y, dx.x)) / det; lean -= gr / max(length(gr), 1.) * (smoothstep(-1.5, -.9, e) - smoothstep(-.1, .5, e)) * .8 * clamp(near * .3, 0., 1.);\n"
+        + "      c = mix(c, fv * (.8 + .2 * smoothstep(0., 1.4, e)), in1); if (e > 0.) fib = fb;\n"
         + "      float fv2 = clamp(1.5 - fwidth(s) * 4., 0., 1.), ln = max(seam(min(fs, 1. - fs) / max(fwidth(s), 1e-4), thin * .7), seam(min(abs(wx - cx - .5), .5 - abs(wx - cx - .5)) * 5.6 * px, thin * .7)) * fv2 * .42;\n"
         + "      line = mix(line, ln, in1); float br = seam(abs(e) * px, clamp(.16 * px, .8, 5.));\n"
         + "      if (br > 0.) { lineC = mix(lineC, vec3(.80, .60, .27), step(.01, br)); line = max(line, br * .9); }\n"
@@ -103,7 +114,7 @@ final class Shaders {
         + "    if (z.b > -.8) { px = zp.b;\n"
         // Sand: bird's-eye wood, burnt dark under its lip.
         + "      float in2 = smoothstep(-.5, .5, z.b * px); vec3 fb, sv = veneer(p, dx, dy, .9, uPal[7].a, 4., uPal[7].rgb, fb);\n"
-        + "      c = mix(c * mix(1., .75, smoothstep(-.8, 0., z.b)), sv * (.42 + .58 * smoothstep(0., 1.3, z.b)), in2); line = mix(line, 0., in2); if (z.b > 0.) { fib = fb; shimmer = .7; } line = max(line, seam(abs(z.b) * px, thin)); }\n"
+        + "      c = mix(c * mix(1., .75, smoothstep(-.8, 0., z.b)), sv * (.42 + .58 * smoothstep(0., 1.3, z.b)), in2); line = mix(line, 0., in2); if (z.b > 0.) { fib = fb; shimmer = .7; lean = gouge(p, .9, .42, 1.6) * .55 * clamp(near * .08 - .4, 0., 1.); vec2 gs = (zx.b * vec2(dy.y, -dy.x) + zy.b * vec2(-dx.y, dx.x)) / det; lean += gs / max(length(gs), 1.) * (1. - smoothstep(0., 1.3, z.b)) * .7; } line = max(line, seam(abs(z.b) * px, thin)); }\n"
         + "    px = near; for (int i = 0; i < 6; i++) { vec2 q2 = p - uDisc[i].xy; float R = uDisc[i].z, d = length(q2); if (R > 0. && d < R + .5) {\n"
         // Turning plates: a wheel of alternating woods in a brass rim.
         + "      float an = (atan(q2.y, q2.x) + uDisc[i].w) / 6.2832 * 12.; float k = floor(an), ff = an - k; float ringi = step(R * .55, d); k += ringi * 7.;\n"
@@ -114,10 +125,13 @@ final class Shaders {
         // Green: one fine pale sheet, with hair lines every 12 cm of height, in a double brass string.
         + "      float g1 = z.g, in3 = smoothstep(-.5, .5, g1 * px); vec3 fb, gv = veneer(p, dx, dy, .5, uPal[6].a, 7., uPal[6].rgb, fb);\n"
         + "      float ch = vP.y / .12, cf = fract(ch), cw = fwidth(ch); float cl = seam(min(cf, 1. - cf) / max(cw, 1e-4), clamp(.03 * px, .5, 1.6)) * clamp(1.4 - cw * 3., 0., 1.) * .30;\n"
-        + "      c = mix(c, gv, in3); if (g1 > 0.) { fib = fb; shimmer = .7; line = cl; lineC = uPal[6].rgb * .42; }\n"
+        + "      c = mix(c, gv, in3); lean *= 1. - in3; if (g1 > 0.) { fib = fb; shimmer = .7; line = cl; lineC = uPal[6].rgb * .42; }\n"
         + "      float br = max(seam(abs(g1) * px, clamp(.16 * px, 1., 6.)), seam(abs(g1 + .55) * px, clamp(.07 * px, .7, 3.)));\n"
         + "      if (br > 0.) { lineC = vec3(.86, .66, .30); line = max(line, br); } }\n"
         + "  }\n"
+        + "  if (vDeep <= 0.) { N = normalize(N + vec3(lean.x, 0, lean.y));\n"
+        // Close by, the pores of the wood show.
+        + "    float fine = clamp(near / 90. - .25, 0., 1.); if (fine > 0.) { mat2 r = mat2(fib.x, -fib.y, fib.y, fib.x) / 1.7; float po = textureGrad(uWood, vec3(r * p, 0.), r * dx, r * dy).r; c *= 1. + (po - .72) * .55 * fine; } }\n"
         + "  c = mix(c, lineC * lineC, line);\n"
         + "  vec3 T = vec3(fib.x, 0, fib.y) + N * fib.z;\n"
         + "  c = light(c, N, V, T, shimmer, gloss, sh);\n"
@@ -135,7 +149,7 @@ final class Shaders {
         + "  vec3 V = uEye.xyz - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0.) N = -N;\n"
         // Things right in front of the camera thin out, so nothing blocks the view.
         + "  if (dist < 9. && uGlow.w < .5) { float a = (dist - 4.) / 5.; vec2 k = mod(floor(gl_FragCoord.xy), 4.); float th = mod(k.x * 5. + k.y * 7. + 2. * floor(k.x * .5) * floor(k.y * .5), 16.) / 16.; if (th > a) discard; }\n"
-        + "  float layer = mod(vMat.x, 10.), turn = step(10., vMat.x);\n"
+        + "  float layer = mod(vMat.x, 10.), thin = step(19.5, vMat.x), turn = step(10., vMat.x) - thin;\n"
         + "  vec2 id = floor(vUv), f = vUv - id, sz = vMat.yz, m = vUv * sz; float r = hash(id + 3.);\n"
         + "  vec2 dx = dFdx(m), dy = dFdy(m); vec3 fib;\n"
         + "  vec3 col = vC * (.86 + .28 * r);\n"
@@ -144,13 +158,44 @@ final class Shaders {
         + "  vec2 g = min(f, 1. - f) / max(fwidth(vUv), vec2(1e-4)); float near = 1. / (length(dx) + length(dy) + 1e-5), w = clamp(.035 * near, .3, 1.8);\n"
         + "  float s = (1. - smoothstep(w * .5 - .5, w * .5 + .5, min(g.x, g.y))) * min(w, 1.);\n"
         + "  c = mix(c, c * .22, s * .8);\n"
-        + "  vec3 a = normalize(cross(vec3(.01, 1, .02), N)), T = mix(a, cross(N, a), turn) + N * fib.z;\n"
-        + "  c = light(c, N, V, T, layer > 6.5 ? 1.8 : .7, layer > 5.5 ? 2.2 : 1., shade(vS, 0.));\n"
+        + "  float cut = step(uGlow.w, .5) * step(layer, 5.5) * (1. - thin) * clamp(near / 14. - .3, 0., 1.);\n"
+        + "  vec3 a = normalize(cross(vec3(.01, 1, .02), N)); N = normalize(N + (a * (f.x - .5) - cross(N, a) * (f.y - .5)) * .62 * cut); vec3 T = mix(a, cross(N, a), turn) + N * fib.z;\n"
+        + "  float sh = min(shade(vS, 0.), close(vP, N)); vec3 wc = c;\n"
+        + "  c = light(c, N, V, T, layer > 6.5 ? 1.8 : .7, layer > 5.5 ? 2.2 : 1., sh);\n"
+        // Shavings are thin enough for the sun to shine through.
+        + "  c += thin * wc * uSunCol.rgb * (.75 * max(-dot(N, uSun.xyz), 0.) * (.35 + .65 * sh) + .10);\n"
         + "  c += uGlow.rgb;\n"
         + "  oC = vec4(finish(c, dist), 1); }\n";
 
     static final String SHADOW_V = HEAD + "in vec3 aPos;\nuniform mat4 uVP;\nvoid main() { gl_Position = uVP * vec4(aPos, 1); }\n";
     static final String SHADOW_F = HEAD + "void main() {}\n";
+
+    /** A carved figure: every point follows one or two joints. The wood is solid, so its grain runs through from facet to facet. */
+    static final String FIG_V = HEAD
+        + "in vec3 aPos, aNor, aCol; in vec2 aMat; in vec3 aBone;\nuniform mat4 uVP, uSunVP; uniform vec4 uB[48];\n"
+        + "out vec3 vP, vN, vC, vR; out vec4 vS; out float vAo; flat out float vWood;\n"
+        + "void main() { int a = int(aBone.x + .5) * 3, b = int(aBone.y + .5) * 3; vec4 r0 = mix(uB[b], uB[a], aBone.z), r1 = mix(uB[b + 1], uB[a + 1], aBone.z), r2 = mix(uB[b + 2], uB[a + 2], aBone.z), p = vec4(aPos, 1);\n"
+        + "  vP = vec3(dot(r0, p), dot(r1, p), dot(r2, p)); vN = vec3(dot(r0.xyz, aNor), dot(r1.xyz, aNor), dot(r2.xyz, aNor)); vC = aCol; vR = aPos; vWood = aMat.x; vAo = aMat.y; vS = uSunVP * vec4(vP, 1); gl_Position = uVP * vec4(vP, 1); }\n";
+
+    static final String FIG_F = COMMON
+        + "in vec3 vP, vN, vC, vR; in vec4 vS; in float vAo; flat in float vWood;\nuniform vec4 uGlow;\nout vec4 oC;\n"
+        + "void main() {\n"
+        + "  vec3 V = uEye.xyz - vP; float dist = length(V); V /= dist; vec3 S = normalize(vN), F = normalize(cross(dFdx(vP), dFdy(vP))); if (dot(F, S) < 0.) F = -F;\n"
+        + "  if (dist < 3.4 && uGlow.w < .5) { float a = (dist - 1.6) / 1.8; vec2 k = mod(floor(gl_FragCoord.xy), 4.); float th = mod(k.x * 5. + k.y * 7. + 2. * floor(k.x * .5) * floor(k.y * .5), 16.) / 16.; if (th > a) discard; }\n"
+        // Knife cuts leave flat faces; turned parts, such as eyes, are smooth and polished.
+        + "  float turned = step(9.5, vWood), layer = vWood - turned * 10.; vec3 N = normalize(mix(mix(F, S, .06), S, turned));\n"
+        + "  vec3 q = vR * 2.6; vec2 m = vec2(q.y, length(q.xz + vec2(.62, .37)) * 1.6), dx = dFdx(m), dy = dFdy(m); vec3 fib;\n"
+        + "  vec3 c = veneer(m, dx, dy, .06, layer, 1.5, vC, fib);\n"
+        + "  c *= mix(vec3(1), vec3(.50, .40, .34), (1. - vAo) * .8);\n"
+        + "  float sh = min(shade(vS, 0.), close(vP, S)); vec3 T = normalize(vec3(.05, 1, .03) + N * fib.z);\n"
+        + "  c = light(c, N, V, T, .5, mix(.8, .9, turned), sh) * mix(.42 + .58 * vAo, 1., turned * .5);\n"
+        + "  c += turned * .8 * smoothstep(.975, .985, dot(S, normalize(V + vec3(0, .55, 0) + uSun.xyz * .35)));\n"
+        + "  float rim = (1. - turned) * pow(1. - max(dot(S, V), 0.), 3.); c += vC * vC * uSunCol.rgb * rim * .22 * vAo * (.5 + .5 * S.y);\n"
+        + "  oC = vec4(finish(c + uGlow.rgb, dist), 1); }\n";
+
+    static final String FIG_SHADOW_V = HEAD + "in vec3 aPos, aNor, aCol; in vec2 aMat; in vec3 aBone;\nuniform mat4 uVP; uniform vec4 uB[48];\n"
+        + "void main() { int a = int(aBone.x + .5) * 3, b = int(aBone.y + .5) * 3; vec4 p = vec4(aPos, 1); gl_Position = uVP * vec4(dot(mix(uB[b], uB[a], aBone.z), p), dot(mix(uB[b + 1], uB[a + 1], aBone.z), p), dot(mix(uB[b + 2], uB[a + 2], aBone.z), p), 1); }\n";
+    static final String WARE_SHADOW_V = HEAD + "in vec3 aPos;\nuniform mat4 uVP, uM;\nvoid main() { gl_Position = uVP * uM * vec4(aPos, 1); }\n";
 
     static final String SKY_V = HEAD + "in vec2 aPos;\nuniform vec4 uR, uU, uF;\nout vec3 vD;\nvoid main() { vD = uF.xyz + uR.xyz * aPos.x + uU.xyz * aPos.y; gl_Position = vec4(aPos, .99999, 1); }\n";
 
@@ -166,7 +211,7 @@ final class Shaders {
         + "  vec3 fib, c; float an = a / 6.2832 * uKind.z, k = floor(an), f = an - k; float r = hash(vec2(k, 2.));\n"
         + "  vec3 col = mix(uSky[0].rgb, uSky[1].rgb, clamp(rad * .75, 0., 1.)); col *= mod(k, 2.) < .5 ? 1.03 : .93; col *= .97 + .06 * r;\n"
         + "  vec2 rp = vec2(rad * 14., (f - .5) * rad * 88. / uKind.z + k * 3.7), dx = vec2(g0.x, dFdx(el)) * 14., dy = vec2(g0.y, dFdy(el)) * 14.;\n"
-        + "  c = veneer(rp, dx, dy, 0., uSky[0].a, 6., col, fib);\n"
+        + "  c = veneer(rp, dx, dy, 0., uSky[0].a, 6., col, fib); c = mix(c, col * col * 1.08, .5);\n"
         + "  float ln = line((min(f, 1. - f)) * rad, .3) * .35; c = mix(c, c * .35, ln);\n"
         + "  if (uKind.w > .5) { vec2 g = p * 1.1, gi = floor(g), gf = g - gi - .5; float h = hash(gi); vec2 o = (vec2(hash(gi + 7.), hash(gi + 13.)) - .5) * .6; float st = length(gf - o) - .03 - .09 * h * h * h;\n"
         + "    vec3 pearl = .8 + .2 * cos(vec3(0, 2.1, 4.2) + h * 20. + uTime * .3); c = mix(c, pearl, (1. - smoothstep(0., fwidth(g.x) * 1.2, st)) * step(.35, h)); }\n"

@@ -6,11 +6,14 @@ import knot.sim.Land;
 
 /** Draws a hole: sky, land, things standing on it, and whatever moves. */
 public final class World {
-    private static final int SHADOW = 2048;
+    private static final int SHADOW = 2048, NEAR = 1024;
+    /** The carved players, in the order of Rival's faces, and the recorded movements. */
+    public final Figure[] cast;
+    public final Pose.Clip[] moves;
     final Gl gl;
     public final Camera cam = new Camera();
     public float time;
-    final int wood, shadow, land, thing, dark, sky, quad;
+    final int wood, shadow, near, land, thing, dark, fig, figDark, wareDark, sky, quad;
     public final Marks marks;
     private int landMesh = -1, landCount, farMesh = -1, farCount, thingMesh = -1, thingCount, area = -1;
     private Hole hole;
@@ -26,6 +29,13 @@ public final class World {
             gl.layer(wood, i, 1024, p.picture("wood" + i + ".jpg", s));
         }
         shadow = gl.shadowMap(SHADOW);
+        near = gl.shadowMap(NEAR);
+        cast = Figure.read(gl, p.asset("figures.bin"));
+        moves = Pose.read(p.asset("moves.bin"));
+        String[] joints = {"aPos", "aNor", "aCol", "aMat", "aBone"};
+        fig = gl.program(Shaders.FIG_V, Shaders.FIG_F, joints);
+        figDark = gl.program(Shaders.FIG_SHADOW_V, Shaders.SHADOW_F, joints);
+        wareDark = gl.program(Shaders.WARE_SHADOW_V, Shaders.SHADOW_F, new String[]{"aPos"});
         land = gl.program(Shaders.LAND_V, Shaders.LAND_F, new String[]{"aPos", "aNor"});
         thing = gl.program(Shaders.THING_V, Shaders.THING_F, new String[]{"aPos", "aNor", "aUv", "aCol", "aMat"});
         dark = gl.program(Shaders.SHADOW_V, Shaders.SHADOW_F, new String[]{"aPos"});
@@ -178,6 +188,8 @@ public final class World {
         gl.sampler(gl.uniform(p, "uWood"), 0);
         gl.sampler(gl.uniform(p, "uShade"), 1);
         gl.sampler(gl.uniform(p, "uArea"), 2);
+        gl.sampler(gl.uniform(p, "uNear"), 3);
+        gl.setMatrix(gl.uniform(p, "uNearVP"), nearVP);
         gl.setMatrix(gl.uniform(p, "uVP"), cam.vp);
         gl.setMatrix(gl.uniform(p, "uSunVP"), sunVP);
         gl.set4(gl.uniform(p, "uEye"), cam.x, cam.y, cam.z, 1);
@@ -188,10 +200,82 @@ public final class World {
         gl.set1(gl.uniform(p, "uTime"), time);
     }
 
-    /** Sky, land and everything that stands still. */
+    // What moves is first noted down, then drawn twice: once as the sun sees it, once as we do.
+    private static final class Item { int mesh, count; boolean carved; final float[] m = new float[16], bones = new float[Figure.BONES * 12]; }
+    private final Item[] items = new Item[24];
+    private int itemCount;
+    private final float[] nearVP = new float[16];
+
+    /** Starts noting down what moves in the next picture. */
+    public void begin() { itemCount = 0; }
+
+    private Item item(int mesh, int count) {
+        if (itemCount == items.length) itemCount--;
+        Item i = items[itemCount] == null ? items[itemCount] = new Item() : items[itemCount];
+        itemCount++;
+        i.mesh = mesh; i.count = count; i.carved = false;
+        return i;
+    }
+
+    public void figure(Figure f, Figure.Stand s) {
+        Item i = item(f.mesh, f.count);
+        i.carved = true;
+        System.arraycopy(s.bones, 0, i.bones, 0, s.bones.length);
+    }
+
+    /** Fine shadows for a stretch of ground of the given half width round a point. */
+    public void castNear(float x, float y, float z, float half) {
+        float yaw = (float) Math.atan2(sunDir[0], sunDir[2]), pitch = -(float) Math.asin(sunDir[1]);
+        float[] v = new float[16], p = new float[16];
+        M4.view(v, x + sunDir[0] * 40, y + sunDir[1] * 40, z + sunDir[2] * 40, yaw, pitch);
+        // Whole steps, so that edges do not swim as the middle moves.
+        float step = 2 * half / NEAR;
+        v[12] = Math.round(v[12] / step) * step; v[13] = Math.round(v[13] / step) * step;
+        M4.ortho(p, half, half, 1, 90);
+        M4.mul(nearVP, p, v);
+        gl.shadowBegin(near, NEAR);
+        gl.cull(false);
+        gl.blend(Gl.BLEND_OFF);
+        for (int k = 0; k < 2; k++) {
+            int q = k == 0 ? figDark : wareDark;
+            gl.use(q);
+            gl.setMatrix(gl.uniform(q, "uVP"), nearVP);
+            for (int i = 0; i < itemCount; i++) if (items[i].carved == (k == 0)) {
+                if (k == 0) gl.set4v(gl.uniform(q, "uB"), Figure.BONES * 3, items[i].bones); else gl.setMatrix(gl.uniform(q, "uM"), items[i].m);
+                gl.draw(items[i].mesh, 0, items[i].count);
+            }
+        }
+        gl.shadowEnd();
+    }
+
+    private void drawItems(float glow) {
+        for (int k = 0; k < 2; k++) {
+            int q = k == 0 ? fig : thing;
+            common(q);
+            gl.set4(gl.uniform(q, "uGlow"), 0, 0, 0, k == 0 ? glow : 1);
+            for (int i = 0; i < itemCount; i++) if (items[i].carved == (k == 0)) {
+                if (k == 0) gl.set4v(gl.uniform(q, "uB"), Figure.BONES * 3, items[i].bones); else gl.setMatrix(gl.uniform(q, "uM"), items[i].m);
+                gl.draw(items[i].mesh, 0, items[i].count);
+            }
+        }
+    }
+
+    /** Only what was noted down, for a picture of it alone. */
+    public void alone() {
+        gl.bind(0, wood, true);
+        gl.bind(1, shadow, false);
+        gl.bind(3, near, false);
+        gl.blend(Gl.BLEND_OFF);
+        gl.cull(false);
+        gl.depth(true, true);
+        drawItems(0);
+    }
+
+    /** Sky, land, everything that stands on it and all that was noted down. */
     public void scene() {
         gl.bind(0, wood, true);
         gl.bind(1, shadow, false);
+        gl.bind(3, near, false);
         gl.bind(2, area, false);
         gl.blend(Gl.BLEND_OFF);
         gl.cull(false);
@@ -225,6 +309,7 @@ public final class World {
         gl.set4v(gl.uniform(sky, "uSky"), 8, look.sky);
         gl.set4(gl.uniform(sky, "uKind"), (float) Math.tan(look.sunTurn), Math.min(look.sunHigh, 0.36f), 44, look.night ? 1 : 0);
         gl.draw(quad, 0, 3);
+        drawItems(0);
     }
 
     // ---- Things that move ------------------------------------------------------------------------------------
@@ -240,7 +325,7 @@ public final class World {
     private final Shapes sail = new Shapes();
 
     public Ware ball(knot.game.Gear.Piece p) { return new Ware(gl, Wares.ball(p)); }
-    public Ware club(knot.game.Gear.Piece p, int kind) { return new Ware(gl, Wares.club(p, kind)); }
+    public Ware club(knot.game.Gear.Piece p, int kind) { return new Ware(gl, Wares.club(p, kind, Wares.TALL)); }
     /** A club cut short, so that its head can be seen in a small frame. */
     public Ware stub(knot.game.Gear.Piece p, int kind) { return new Ware(gl, Wares.club(p, kind, 0.42f)); }
     public Ware feather(knot.game.Gear.Piece p) { return new Ware(gl, Wares.feather(p)); }
@@ -250,6 +335,7 @@ public final class World {
     public void wares() {
         gl.bind(0, wood, true);
         gl.bind(1, shadow, false);
+        gl.bind(3, near, false);
         gl.blend(Gl.BLEND_OFF);
         gl.cull(false);
         gl.depth(true, true);
@@ -263,23 +349,38 @@ public final class World {
     public void ball(Ware b, float x, float y, float z, float r, float[] rot) {
         for (int c = 0; c < 3; c++) { for (int i = 0; i < 3; i++) m[c * 4 + i] = rot[i * 3 + c] * r; m[c * 4 + 3] = 0; }
         m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
-        matrix(m);
-        gl.draw(b.mesh, 0, b.count);
+        System.arraycopy(m, 0, item(b.mesh, b.count).m, 0, 16);
     }
 
-    /** The club at a ball: dir is the aim, back how far it has swung (radians). */
-    public void club(Ware c, float x, float y, float z, float dir, float back, float size) {
-        float[] h = Wares.HANDS;
-        // Axis square to the shaft and the line of play.
-        float sx = h[0], sy = h[1], l = (float) Math.hypot(sx, sy), ax = -sy / l, ay = sx / l;
-        float co = (float) Math.cos(back), si = (float) Math.sin(back), k = 1 - co;
-        float[] r = {co + ax * ax * k, ay * ax * k, -ay * si, 0, ax * ay * k, co + ay * ay * k, ax * si, 0, ay * si, -ax * si, co, 0, 0, 0, 0, 1};
-        for (int i = 0; i < 3; i++) r[12 + i] = h[i] - (r[i] * h[0] + r[4 + i] * h[1] + r[8 + i] * h[2]);
-        float cd = (float) Math.cos(dir) * size, sd = (float) Math.sin(dir) * size;
-        float[] t = {cd, 0, sd, 0, 0, size, 0, 0, -sd, 0, cd, 0, x, y, z, 1};
-        M4.mul(m, t, r);
-        matrix(m);
-        gl.draw(c.mesh, 0, c.count);
+    /** The club in a figure's hands. line is where the face looks at the ball (the line of play), lie the way the shaft hangs there. */
+    public void club(Ware c, float[] grip, float[] shaft, float size) {
+        // The mesh leans from its head at the origin up to HANDS and faces -z.
+        float[] h = Wares.HANDS, u = {-h[0], -h[1], -h[2]}, f = {0, 0, -1};
+        float l = len(u);
+        for (int k = 0; k < 3; k++) u[k] /= l;
+        square(f, u);
+        float[] w = cross(u, f), d = shaft, e = new float[]{line[0], line[1], line[2]}, n = cross(lie, line);
+        // The face turns with the club about the plane it swings in.
+        float[] q = cross(n, d);
+        if (len(q) > 0.05f) { l = len(q); for (int k = 0; k < 3; k++) e[k] = q[k] / l; }
+        square(e, d);
+        float[] v = cross(d, e);
+        float s = size * CLUB;
+        for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) m[b * 4 + a] = (d[a] * u[b] + e[a] * f[b] + v[a] * w[b]) * s;
+        m[3] = m[7] = m[11] = 0; m[15] = 1;
+        for (int a = 0; a < 3; a++) m[12 + a] = grip[a] - (m[a] * h[0] + m[4 + a] * h[1] + m[8 + a] * h[2]) * Wares.TALL;
+        System.arraycopy(m, 0, item(c.mesh, c.count).m, 0, 16);
+    }
+    /** The line of play and the shaft's way down to the ball, as the figure addresses it. */
+    public final float[] line = {0, 0, -1}, lie = {0.7f, -0.7f, 0};
+    static final float CLUB = 0.5f;
+    private static float len(float[] a) { return (float) Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) + 1e-9f; }
+    private static float[] cross(float[] a, float[] b) { return new float[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; }
+    private static void square(float[] a, float[] to) {
+        float e = a[0] * to[0] + a[1] * to[1] + a[2] * to[2];
+        for (int k = 0; k < 3; k++) a[k] -= to[k] * e;
+        float l = len(a);
+        for (int k = 0; k < 3; k++) a[k] /= l;
     }
 
     /** Pole and pennant, which streams with the wind. */
@@ -288,8 +389,7 @@ public final class World {
         for (int i = 0; i < 16; i++) m[i] = ONE[i];
         m[0] = m[5] = m[10] = s;
         m[4] = lean * s; m[12] = x; m[13] = y; m[14] = z;
-        matrix(m);
-        gl.draw(pole.mesh, 0, pole.count);
+        System.arraycopy(m, 0, item(pole.mesh, pole.count).m, 0, 16);
         float w = (float) Math.hypot(wx, wz), dx = w < 0.2f ? 0.8f : wx / w, dz = w < 0.2f ? 0.6f : wz / w, sag = 0.75f / (1 + w * 0.6f);
         sail.n = 0;
         int k = 7;
@@ -306,7 +406,7 @@ public final class World {
             }
         }
         gl.update(cloth, sail.data(), sail.n);
-        gl.draw(cloth, 0, sail.n / Shapes.STRIDE);
+        System.arraycopy(m, 0, item(cloth, sail.n / Shapes.STRIDE).m, 0, 16);
     }
 
     /** Lets the menus draw over everything drawn so far. */
@@ -327,10 +427,12 @@ public final class World {
         System.arraycopy(v, 0, cam.vp, 0, 16);
         float ex = cam.x, ey = cam.y, ez = cam.z;
         cam.x = 0; cam.y = 0; cam.z = 40;
-        float[] sv = sunVP.clone(), sd = sunDir.clone(), hz = look.haze.clone();
+        float[] nv = nearVP.clone(), sv = sunVP.clone(), sd = sunDir.clone(), hz = look.haze.clone();
         // Off the shadow picture, lit from the upper left like the menus.
         java.util.Arrays.fill(sunVP, 0);
         sunVP[12] = 5; sunVP[15] = 1;
+        java.util.Arrays.fill(nearVP, 0);
+        nearVP[12] = 5; nearVP[15] = 1;
         sunDir[0] = -0.45f; sunDir[1] = 0.62f; sunDir[2] = 0.64f;
         look.haze[3] = 0;
         wares();
@@ -341,6 +443,7 @@ public final class World {
         matrix(m);
         gl.draw(w.mesh, 0, w.count);
         System.arraycopy(sv, 0, sunVP, 0, 16);
+        System.arraycopy(nv, 0, nearVP, 0, 16);
         System.arraycopy(sd, 0, sunDir, 0, 3);
         look.haze[3] = hz[3];
         System.arraycopy(was, 0, cam.vp, 0, 16);

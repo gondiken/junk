@@ -43,10 +43,10 @@ public final class Look {
     }
 
     public static final Look[] ALL = {
-        // Applewood: smoked oak and olive hills, cream fairways, a honey sky.
-        new Look(-0.75f, 0.55f, false, "efd2a0", 560, "8f8d92", "ffe9c4", "1.5 0.7 1.6",
-            "55602f/0 6d5a33/5 3f4b2a/5 7c7340/2  e4d3a0/1 d0bd84/1  a9cf9c/1  e9b469/3  2b6478/0 4a8c96/1  8a5232/2 a9713f/0 24150b",
-            "f8dfae/1 cf9553/0 fff0b8/0.10 fdf0d8/1  5f6d3c/0 8b8a4c/1 b9a86e/1 0/0", 0, 1),
+        // Applewood: smoked oak and green hills, cream fairways, a sky of dyed harewood.
+        new Look(-0.75f, 0.55f, false, "e8ecd8", 400, "86929e", "fff0d2", "1.5 0.7 1.6",
+            "5a7236/0 7a6a3a/5 46602f/5 87844a/2  f2dba6/1 dfc084/1  a4d49a/1  efb768/3  2b6478/0 4a8c96/1  8a5232/2 a9713f/0 24150b",
+            "fbeccb/1 98cfd2/1 fff4c8/0.10 fffaf0/1  4f6f46/0 7d9460/1 aebd8c/1 0/0", 0, 1),
         // The Shelves: padauk and cherry steps under a pale turquoise panel.
         new Look(0.9f, 0.6f, false, "f3cfa8", 620, "a08f8c", "ffe2bd", "1.3 0.62 1.2",
             "a5502c/2 8e3f26/5 b8683a/0 9a5a3a/2  ecd8a8/1 d9be86/1  9fcfa8/1  f0c27c/3  24606a/0 3f8a8c/1  a8492a/2 b9713f/0 2a120a",

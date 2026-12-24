@@ -27,24 +27,65 @@ final class Turnery {
         for (Prop p : h.props) one(s, h, p);
     }
 
-    /** A crown built from rings: radius at each of the rows is given by a rounded outline. */
-    private static void crown(Shapes s, float[][] leaf, float y0, float y1, float r, int kind, int seed, int rows, int segs) {
-        float px = 0, py = y0;
-        for (int k = 1; k <= rows; k++) {
-            float t = k / (float) rows, x;
-            if (kind == 0) x = (float) Math.sin(Math.acos(1 - 2 * t)); // ball
-            else if (kind == 1) x = (1 - t) * 1.06f * (t < 0.999f ? 1 : 0) + 0.02f; // cone
-            else x = (float) (Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.8)); // flame
-            if (k == rows) x = 0.002f;
-            float y = y0 + (y1 - y0) * t, h = Noise.hash(seed, k, 3);
-            int c = Math.min(3, (int) (t * 3.4f + h * 0.9f - 0.3f));
-            float wood = h > 0.8f ? 3 : h > 0.5f ? 1 : h > 0.25f ? 0 : 2;
-            s.paint(leaf[Math.max(0, c)], wood);
-            if (kind == 1 && k == 1) { s.ring(0.05f, y0 + 0.04f, r, y0, 0, segs, 0); px = r; }
-            s.ring(px, py, x * r, y, kind == 1 ? 0.01f : 0.035f * r, segs, k);
-            px = x * r; py = y;
+    /**
+     * A crown as the tree carvers of the Ore Mountains make it: tier above tier of thin shavings, each still fixed to the trunk and
+     * curled over at its end. shape gives the width of a tier at a height from 0 to 1.
+     */
+    private static void crown(Shapes s, float[][] leaf, float y0, float y1, float r, int kind, int seed, int tiers, int curls) {
+        for (int k = 0; k < tiers; k++) {
+            float t = (k + 0.5f) / tiers, x;
+            if (kind == 0) x = (float) Math.sin(Math.acos(1 - 2 * (0.12f + 0.84f * t))); // ball
+            else if (kind == 1) x = 1.04f - 0.86f * t; // cone
+            else x = (float) Math.pow(Math.sin(Math.PI * Math.pow(0.08f + 0.88f * t, 0.62)), 0.8); // flame
+            int n = Math.max(6, Math.round(curls * (0.5f + 0.5f * x)));
+            float gap = (y1 - y0) / tiers, y = y0 + gap * k, spin = k * 0.38f + Noise.hash(seed, k, 5) * 0.3f;
+            for (int i = 0; i < n; i++) {
+                float h = Noise.hash(seed + i, k, 3), g = Noise.hash(seed + i, k, 7), e = Noise.hash(seed + i, k, 11);
+                shaving(s, leaf, (i + spin + 0.4f * (h - 0.5f)) * 6.2832f / n, y + gap * 0.5f * (e - 0.5f), r * x * (0.80f + 0.30f * g), gap * (1.15f + 0.5f * e), 6.2832f / n * (0.34f + 0.1f * h), t + (h - 0.5f) * 0.5f, kind == 1 ? -0.35f : -0.1f + 0.7f * t);
+            }
         }
     }
+
+    private static final int ARM = 3, CURL = 6;
+    private static final float[] PATH = new float[(ARM + CURL + 1) * 5];
+
+    /** One shaving: out from the trunk at height y to a reach, then rolled up into a curl. wide is half its angle, rise lifts the arm. */
+    private static void shaving(Shapes s, float[][] leaf, float turn, float y, float reach, float roll, float wide, float shade, float rise) {
+        float q = Math.min(roll * 0.5f, reach * 0.42f), ca = (float) Math.cos(turn), sa = (float) Math.sin(turn), bx = reach - q, by = y + rise * reach * 0.5f;
+        float[] p = PATH;
+        int n = ARM + CURL;
+        for (int i = 0; i <= n; i++) {
+            float x, h;
+            if (i <= ARM) { float t = i / (float) ARM; x = 0.03f + (bx - 0.03f) * t; h = y + (by - y) * t * t; }
+            else {
+                // Up round the outside and back in, ever tighter.
+                float t = (i - ARM) / (float) CURL, a = -1.5708f + 5.2f * t, e = q * (1 - 0.62f * t);
+                x = bx + (float) Math.cos(a) * e; h = by + q + (float) Math.sin(a) * e - q * 0.15f * t;
+            }
+            p[i * 5] = x; p[i * 5 + 1] = h;
+            p[i * 5 + 4] = reach * wide * (i <= ARM ? 0.25f + 0.75f * i / ARM : 1 - 0.35f * (i - ARM) / CURL);
+        }
+        for (int i = 0; i <= n; i++) {
+            int a = Math.max(0, i - 1) * 5, b = Math.min(n, i + 1) * 5;
+            float dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-6f;
+            p[i * 5 + 2] = dy / l; p[i * 5 + 3] = -dx / l;
+        }
+        for (int i = 0; i < n; i++) {
+            float t = clamp(shade * 2.2f + 1.5f * i / n - 0.4f), pale = i / (float) n * 0.22f;
+            int c = Math.min(2, (int) t);
+            float f = t - c;
+            s.paint(mix(leaf[c][0], leaf[c + 1][0], f, pale, 0.96f), mix(leaf[c][1], leaf[c + 1][1], f, pale, 0.88f), mix(leaf[c][2], leaf[c + 1][2], f, pale, 0.62f), 21);
+            for (int k : CORNERS) {
+                int o = (i + (k == 1 || k == 2 || k == 4 ? 1 : 0)) * 5, side = k == 2 || k == 4 || k == 5 ? 1 : -1;
+                float x = p[o], w = p[o + 4] * side, nx = p[o + 2], tilt = 0.45f * side;
+                float mx = nx * ca - sa * tilt, mz = nx * sa + ca * tilt, ml = (float) Math.sqrt(mx * mx + mz * mz + p[o + 3] * p[o + 3]);
+                s.vertex(x * ca - w * sa, p[o + 1], x * sa + w * ca, mx / ml, p[o + 3] / ml, mz / ml, 0.1f + 0.8f * (o / 5) / n, 0.5f + 0.4f * side, reach * 2.5f, reach * wide * 2.5f);
+            }
+        }
+    }
+    private static final int[] CORNERS = {0, 1, 2, 3, 4, 5};
+    private static float clamp(float t) { return t < 0 ? 0 : t > 3 ? 3 : t; }
+    private static float mix(float a, float b, float t, float pale, float to) { float v = a + (b - a) * t; return v + (to - v) * pale; }
 
     static void one(Shapes s, Hole h, Prop p) {
         float[][] leaf = LEAF[h.world];
@@ -52,21 +93,19 @@ final class Turnery {
         float a = Noise.hash(p.seed, 9, 1);
         switch (p.kind) {
             case Prop.ROUND:
-                s.paint(WALNUT, 10); s.ring(0.15f, 0, 0.075f, 0.16f, -0.02f, 6, 0); s.ring(0.075f, 0.16f, 0.09f, 0.75f, 0, 6, 1);
-                crown(s, leaf, 0.65f, 1.85f, 0.62f, 0, p.seed, 7, 12);
+                s.paint(WALNUT, 10); s.ring(0.15f, 0, 0.075f, 0.16f, -0.02f, 6, 0); s.ring(0.075f, 0.16f, 0.05f, 1.75f, 0, 6, 1);
+                crown(s, leaf, 0.55f, 1.7f, 0.72f, 0, p.seed, 6, 15);
                 break;
             case Prop.CONE:
-                s.paint(WALNUT, 10); s.ring(0.11f, 0, 0.07f, 0.12f, -0.01f, 6, 0); s.ring(0.07f, 0.12f, 0.07f, 0.4f, 0, 6, 1);
-                crown(s, leaf, 0.3f, 1.15f, 0.55f, 1, p.seed, 3, 10);
-                crown(s, leaf, 0.85f, 1.6f, 0.42f, 1, p.seed + 1, 3, 10);
-                crown(s, leaf, 1.35f, 2.15f, 0.29f, 1, p.seed + 2, 3, 8);
+                s.paint(WALNUT, 10); s.ring(0.11f, 0, 0.07f, 0.12f, -0.01f, 6, 0); s.ring(0.07f, 0.12f, 0.02f, 2.2f, 0, 6, 1);
+                crown(s, leaf, 0.24f, 2.1f, 0.64f, 1, p.seed, 8, 15);
                 break;
             case Prop.POPLAR:
-                s.paint(WALNUT, 10); s.ring(0.08f, 0, 0.05f, 0.35f, 0, 6, 0);
-                crown(s, leaf, 0.22f, 2.7f, 0.3f, 2, p.seed, 9, 8);
+                s.paint(WALNUT, 10); s.ring(0.08f, 0, 0.02f, 2.7f, 0, 6, 0);
+                crown(s, leaf, 0.2f, 2.65f, 0.36f, 2, p.seed, 10, 9);
                 break;
             case Prop.BUSH:
-                crown(s, leaf, -0.1f, 0.77f, 0.6f, 0, p.seed, 5, 10);
+                crown(s, leaf, -0.05f, 0.62f, 0.66f, 0, p.seed, 3, 14);
                 break;
             case Prop.TOADSTOOL: {
                 s.paint(HOLLY, 11); s.ring(0.24f, -0.05f, 0.15f, 0.25f, -0.02f, 8, 0); s.ring(0.15f, 0.25f, 0.19f, 0.78f, 0, 8, 1);

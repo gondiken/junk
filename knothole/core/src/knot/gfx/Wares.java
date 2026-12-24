@@ -30,6 +30,8 @@ final class Wares {
 
     /** Where the hands hold it: the club swings about this point. */
     static final float[] HANDS = {-1.15f, 2.7f, 0.12f};
+    /** How much of that length a club in a figure's hands has. */
+    static final float TALL = 0.80f;
 
     static Shapes club(Gear.Piece p, int kind) { return club(p, kind, 1); }
     static Shapes club(Gear.Piece p, int kind, float tall) {

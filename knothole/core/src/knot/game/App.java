@@ -26,6 +26,7 @@ public final class App {
     private World world;
     Ui ui;
     World.Ware ballWare, rivalBall;
+    final World.Ware[] rivalClub = new World.Ware[4];
     final World.Ware[] clubWare = new World.Ware[4];
     private World.Ware feather;
     private final World.Ware[][] shown = new World.Ware[3][];
@@ -71,6 +72,7 @@ public final class App {
         world = new World(gl, os);
         ui = new Ui(gl, os, world.woods());
         rivalBall = world.ball(new Gear.Piece("", 0, 0x3a78b0, 0, 0xd8e4e4, 1, 0xf4ead0, 2));
+        for (int i = 0; i < 4; i++) rivalClub[i] = world.club(new Gear.Piece("", 0, 0x3f7090, 0, 0xe0cfa8, 1, 0xdca850, 0), i);
         for (int k = 0; k < 3; k++) shown[k] = null;
         ballWare = null;
         dress();
@@ -91,6 +93,7 @@ public final class App {
     private void store() { os.save(save.write()); }
 
     Gear.Piece gear(int kind) { return Gear.ALL[kind][save.wear[kind]]; }
+    int rivalFace() { return Rival.face(match); }
     void tick(float s) { if (save.buzz) os.tick(s); }
     boolean teach() { return save.shots < 3; }
 
@@ -334,13 +337,15 @@ public final class App {
 
         spotCount = 0;
         ui.begin(w, h);
-        gl.viewport(0, 0, w, h);
-        gl.clear(0.12f, 0.08f, 0.055f);
+        if (shut >= 1 || screen == MAP || screen == BAG) { gl.viewport(0, 0, w, h); gl.clear(0.12f, 0.08f, 0.055f); }
         if (shut >= 1) { shutters(); ui.flush(); return; }
         if (screen == PLAY || screen == RESULT) {
             world.cam.aspect = w / (float) h;
             world.cam.tan = Math.max(0.40f, Math.min(0.62f, 0.27f * h / w));
             world.cam.update();
+            play.note();
+            gl.viewport(0, 0, w, h);
+            gl.clear(0.12f, 0.08f, 0.055f);
             world.scene();
             play.draw();
             if (screen == PLAY) playing(); else result();
