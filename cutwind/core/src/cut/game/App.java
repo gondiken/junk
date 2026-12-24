@@ -299,7 +299,7 @@ public final class App {
                 dress(match.looks[i], 0);
                 match.looks[i].shape = save.myShape;
             } else {
-                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(4, save.lost) + (save.level == 0 ? 2f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
+                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(5, save.lost) + (save.level == 0 ? 2f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
                 dress(match.looks[i], r);
                 if (i == 2) { match.looks[i].shape = (match.looks[i].shape + 3) % 5; }
             }
