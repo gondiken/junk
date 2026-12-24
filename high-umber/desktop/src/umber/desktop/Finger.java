@@ -21,6 +21,8 @@ public final class Finger {
         } };
         hand.rest(60);
         int plans = 0, moves = 0;
+        Map<String, Integer> failed = new HashMap<String, Integer>();
+        Maker.barred.clear();
         while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && plans < (place == 6 ? 220 : 40)) {
             Climber c = Hand.climber(o.app); Route r = Hand.route(o.app);
             for (int k = 0; k < 400 && (c.hanging || c.leaper != null || c.hands() + c.feet() < 2 && k < 200); k++) hand.rest(1);
@@ -36,12 +38,22 @@ public final class Finger {
                 Maker.loose = false;
             }
             plans++;
-            if (w.moves.isEmpty()) { hand.rest(20); continue; }
+            if (w.moves.isEmpty()) { Maker.barred.clear(); failed.clear(); hand.rest(20); continue; }
             for (Maker.Spot m : w.moves) {
                 moves++;
+                // Arms that burn get a rest where the feet stand.
+                if (c.feet() > 0 && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.6f)
+                    for (int k = 0; k < 360 && !c.hanging && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.3f; k++) hand.rest(1);
                 boolean went = hand.move(m.limb, m.on[m.limb], 0.35f);
                 if (!went && System.getProperty("tell") != null) System.out.printf("  %d: limb %d to type %d at %.2f,%.2f leap %b; body %.2f,%.2f on %s%n", n[0], m.limb, m.on[m.limb].type, m.on[m.limb].x, m.on[m.limb].y, m.leap, c.cx, c.cy, c.limbs[m.limb].hold == null ? "nothing" : c.limbs[m.limb].hold.type + String.format(" %.2f,%.2f", c.limbs[m.limb].hold.x, c.limbs[m.limb].hold.y));
-                if (!went) break;
+                if (!went) {
+                    // Nobody tries the same thing for ever: after two failures it looks for another way.
+                    String what = m.limb + " " + r.holds.indexOf(m.on[m.limb]);
+                    Integer had = failed.get(what);
+                    failed.put(what, had == null ? 1 : had + 1);
+                    if (had != null) Maker.barred.add(what);
+                    break;
+                }
                 if (Hand.topped(o.app) >= 0 || !Hand.climbing(o.app)) break;
                 boolean same = true;
                 for (Climber.Limb l : c.limbs) if ((l.on() ? l.hold : null) != m.on[l.index]) same = false;

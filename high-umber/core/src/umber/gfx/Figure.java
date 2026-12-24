@@ -160,18 +160,23 @@ public final class Figure {
         mix();
         n = 0;
         float s = (float) Math.sin(c.turn), o = (float) Math.cos(c.turn);
-        breath = (float) Math.sin(time * 1.7f);
         // How straight the legs are says how close the hips are to the wall.
         float strain = 0;
-        for (Climber.Limb l : c.limbs) if (!l.foot) strain = Math.max(strain, l.slipping);
+        for (Climber.Limb l : c.limbs) if (!l.foot) strain = Math.max(strain, Math.max(l.slipping, l.tired));
+        // The breath gets quicker and deeper as the arms burn: the whole back heaves.
+        puff += (strain - puff) * Math.min(1, dt * 1.5f);
+        breathAt += dt * (1.7f + 5.5f * puff * puff);
+        breath = (float) Math.sin(breathAt) * (1 + 4 * puff);
         float hipX = c.cx + Climber.DOWN * s, hipY = c.cy - Climber.DOWN * o, hipZ = 0.27f, chX = c.cx - Climber.UP * s, chY = c.cy + Climber.UP * o, chZ = 0.23f + 0.006f * breath;
         if (c.standing) { hipZ = 0.2f; chZ = 0.2f; }
         for (Climber.Limb l : c.limbs) {
             int i = l.index;
             float side = i % 2 == 0 ? -1 : 1, rx = l.rootX(), ry = l.rootY(), x = l.x, y = l.y;
             // Tired arms tremble.
-            float shake = l.foot ? 0 : l.slipping * 0.012f;
+            float burn = l.foot ? 0 : Math.max(0, l.tired - 0.55f) / 0.45f, shake = l.foot ? 0 : Math.min(0.014f, l.slipping * 0.012f + burn * burn * 0.009f);
             x += shake * (float) Math.sin(time * 61 + i);
+            // A burning arm that hangs free is shaken out.
+            if (!l.foot && l.state == Climber.FREE && !c.standing && l.tired > 0.25f) x += 0.035f * Math.min(1, l.tired * 1.5f) * (float) Math.sin(time * 27 + i);
             boolean loose = l.state == Climber.FREE;
             if (l.foot) {
                 // Toes on the hold, heel hanging out from the wall.
@@ -203,13 +208,13 @@ public final class Figure {
         int[] sleeve = top;
         // Upper arm: sleeve to the elbow; forearm bare; a paler, chalked hand.
         limb(10 + i, sx0, sy0, sz, jx[i], jy[i], jz[i], 0.064f, 0.058f, 0.046f, 0.95f, sleeve, 3, 3, 1, 0.02f);
-        limb(20 + i, jx[i], jy[i], jz[i], ex[i], ey[i], ez[i], 0.048f, 0.047f, 0.030f, 0.95f, skin, 3, 3, 1, 0.05f);
+        limb(20 + i, jx[i], jy[i], jz[i], ex[i], ey[i], ez[i], 0.048f + 0.008f * l.tired, 0.047f + 0.010f * l.tired, 0.030f, 0.95f, fore(i, l), 3, 3, 1, 0.05f);
         put(Paint.EDGE + i, jx[i] * 0.86f + sx0 * 0.14f, jy[i] * 0.86f + sy0 * 0.14f, jz[i] + 0.05f, jy[i] - sy0, sx0 - jx[i], 0.12f, 0.03f, topMark[2], topMark[3], 0.5f);
         float dx = x - ex[i], dy = y - ey[i], d = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f;
         dx /= d;
         dy /= d;
         // Tired hands go red.
-        int warm = Tint.mix(Tint.mix(wear.skin, 0xF3E2CC, 0.42f), 0xD8281E, Math.min(1, l.slipping * 1.3f) * 0.85f);
+        int warm = Tint.mix(Tint.mix(wear.skin, 0xF3E2CC, 0.42f), 0xD8281E, Math.max(Math.min(1, l.slipping * 1.3f) * 0.85f, flush(l) * 0.7f));
         if (warm != handBase[i]) {
             handBase[i] = warm;
             hands[i] = Tint.paint(warm);
@@ -226,6 +231,21 @@ public final class Figure {
         put(Paint.DAB + 2, mx - side * 0.045f * Math.abs(dy), my + 0.005f, wz + 0.07f, -side * 0.7f + dx, dy, 0.058f, 0.029f, hand[2], hand[3], 0.4f);
     }
 
+    /** How red the arm is: nothing at first, then more and more. */
+    private static float flush(Climber.Limb l) { return Math.round(20 * Math.max(0, Math.min(1, (l.tired - 0.15f) / 0.75f))) / 20f; }
+
+    private int[] fore(int i, Climber.Limb l) {
+        int warm = Tint.mix(wear.skin, 0xD42A1C, flush(l) * 0.82f);
+        if (fores[i] == null || warm != foreBase[i]) {
+            foreBase[i] = warm;
+            fores[i] = Tint.paint(warm);
+        }
+        return fores[i];
+    }
+
+    private float puff, breathAt;
+    private final int[] foreBase = new int[2];
+    private final int[][] fores = new int[2][];
     private final int[] handBase = new int[2];
     private final int[][] hands = new int[2][];
 

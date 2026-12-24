@@ -13,6 +13,8 @@ P=""
 # A shaky finger climbs all 36 climbs; every line should say "top".
 for r in "0 9" "9 18" "18 27" "27 36"; do run Finger $r 0.1 & P="$P $!"; done
 all
+# Pulling and jumping alone should top no more than the first few.
+java -cp build/desk umber.desktop.Lazy -1 0.2 | tail -1
 # Random fingers on a phone, a wide screen and a phone on its first start, and the sound.
 run Tour build/monkey1.png 200 430 monkey:1:8000 still & P="$P $!"
 run Tour build/monkey2.png 430 300 monkey:2:8000 still & P="$P $!"

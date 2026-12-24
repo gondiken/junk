@@ -8,6 +8,9 @@ import umber.sim.*;
 
 /** The whole game: the row of paintings, the wardrobe and the climbs. */
 public final class App {
+    /** The rests on the big wall above the first one. */
+    private static final float WALL_RINGS = 20;
+
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
     private static final int MAP = 0, WEAR = 1, CLIMB = 2;
     final Platform device;
@@ -352,7 +355,7 @@ public final class App {
 
     /** How far up a painting is in full colour. */
     private float height(int place) {
-        if (place == Look.COUNT) return save.wallTops > 0 ? 99 : 0.5f + hill(place).height * save.wall / 24f;
+        if (place == Look.COUNT) return save.wallTops > 0 ? 99 : 0.5f + hill(place).height * save.wall / WALL_RINGS;
         int n = 0;
         for (int i = 0; i < Save.ROUTES; i++) if (save.done[place][i] > 0 && !(place == newPlace && i == newRoute && newTime < 0.5f)) n = i + 1;
         return n == 0 ? 0.35f : n == Save.ROUTES ? 99 : spotY(place, n - 1) + 0.28f;
@@ -433,7 +436,7 @@ public final class App {
         Paint p = paint;
         if (place == Look.COUNT) {
             Route r = hill(place);
-            float y = 0.75f + (r.height - 1.0f) * Math.min(24, save.wall) / 24f, x = r.middle(y);
+            float y = 0.75f + (r.height - 1.0f) * Math.min(WALL_RINGS, save.wall) / WALL_RINGS, x = r.middle(y);
             dab(x, y, true, false, save.wallTops > 0);
             hang(p, x, y, dt, cx, cy, hw, hh);
             return;

@@ -4,6 +4,8 @@ A climbing game for one Android phone. Drag a hand or a foot from hold to hold; 
 and slips. Every mountain on the map is a pale sketch, and each climb paints more of it in thick oil paint.
 
 - 6 mountains with 6 climbs each, and a 108 m wall through all of them that remembers how far you got.
+- Arms tire when they do the work: forearms redden, tremble and sweat, and pull with less strength. Standing well on the feet
+  brings them back, without any clock. A jump costs strength and needs both feet.
 - Falling is soft: the rope catches, and the climber is back at the last ring. No timers, chance, payments or missions.
 - Each climb gives one piece of clothing or gear, shown beside it on the map beforehand. A climb without a fall gets a gold dab.
 - Tap a hold instead of dragging to send the limb that suits it. Drag the body to lean. Two fingers look around and zoom.
@@ -26,6 +28,10 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 - Gear is saved by its place in the lists in `Gear.java`: only add at the end.
 
 ## Checks
+
+`./run.sh Lazy` climbs like someone who only pulls and jumps for the highest hold. It should top the first two climbs and little else;
+`Routes` keeps only climbs where it fails after that, and picks those that make the hardness rise from climb to climb. `-Dcare=true`
+makes it a sensible beginner, who should top the first two mountains.
 
 `./check.sh` lets a shaky finger climb everything through the touch screen, and throws random touches at it.
 `./run.sh Tour out.png 540 1170 run:2 still` takes pictures; see the words in `Tour.java`. `./run.sh Icon android/res` paints the icon.

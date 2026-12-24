@@ -32,6 +32,8 @@ public final class Climber {
         public float fx, fy, strain;
         /** 0 is fresh; at 1 the limb slips off. */
         public float slipping;
+        /** How spent the arm is: 0 fresh, 1 empty. It fills by pulling, more on a poor hold, and drains whenever the legs carry the weight. */
+        public float tired;
         private float since;
         /** A hand that caught the hold at full stretch: how much further than an arm it still is, for a moment. */
         float slack;
@@ -41,6 +43,8 @@ public final class Climber {
             foot = i > 1;
         }
 
+        /** The share of its strength an arm still has. */
+        float left() { return foot ? 1 : 1 - 0.68f * Hold.ramp(tired, 0.5f, 1f); }
         public boolean on() { return state == ON; }
         public float gripX() { return hold.x + grip; }
         public float gripY() { return hold.y; }
@@ -103,7 +107,7 @@ public final class Climber {
         hanging = lean = standing = false;
         for (Limb l : limbs) {
             Hold h = on[l.index];
-            l.slipping = l.strain = 0;
+            l.slipping = l.strain = l.tired = 0;
             if (h == null) {
                 free(l);
                 l.x = x + l.side() * 0.2f;
@@ -130,7 +134,7 @@ public final class Climber {
         for (int i = 0; i < 4; i++) {
             fx[i] = fy[i] = bx[i] = by[i] = 0;
             if (who[i] == null) continue;
-            float c = who[i].most(i > 1) * (i > 1 ? 1 + footBonus : 1 + handBonus) * (i > 1 ? 1.5f : 1f);
+            float c = who[i].most(i > 1) * (i > 1 ? 1 + footBonus : 1 + handBonus) * (i > 1 ? 1.5f : limbs[i].left());
             c2[i] = c * c;
         }
         for (int r = 0; r < rounds; r++) {
@@ -201,7 +205,7 @@ public final class Climber {
     private float strainOf(int i) {
         float d = len(fx[i], fy[i]);
         if (d < 0.02f) return 0;
-        float s = who[i].strength(i > 1, fx[i] / d, fy[i] / d) * (i > 1 ? 1 + footBonus : 1 + handBonus);
+        float s = who[i].strength(i > 1, fx[i] / d, fy[i] / d) * (i > 1 ? 1 + footBonus : 1 + handBonus) * limbs[i].left();
         return Math.min(4, d / Math.max(0.05f, s));
     }
 
@@ -240,6 +244,11 @@ public final class Climber {
                 e += 2.2f * over(-dy, 0.05f);
                 e += 4 * over(-dx * l.side(), 0.16f);
             }
+        }
+        // Without feet the arms do all the lifting: two pull the shoulders up to the hands, one alone not even near them.
+        if (feet() == 0 && hands() > 0) {
+            float low = hands() == 1 ? 0.42f : 0.10f;
+            for (int i = 0; i < 2; i++) if (limbs[i].on()) e += 90 * over(low - (limbs[i].gripY() - limbs[i].rootY(y, a)), 0);
         }
         if (lean) e += 30 * ((x - leanX) * (x - leanX) + (y - leanY) * (y - leanY));
         if (crouch > 0) e += 9 * crouch * over(y - (feetY() + 0.62f), 0);
@@ -380,7 +389,9 @@ public final class Climber {
         int hands = limbs[1 - l.index].on() ? 1 : 0;
         if (hands + feet() == 0) return false;
         float dy = h.y - 0.60f - UP - cy, dx = h.at(cx) - cx;
-        float up = feet() > 0 ? 0.72f : 0.16f;
+        // Two feet push best, and spent arms add little.
+        float up = feet() > 1 ? 0.72f : feet() > 0 ? 0.45f : 0.14f;
+        up *= 1 - 0.6f * Math.max(0, Math.max(limbs[0].tired, limbs[1].tired) - 0.4f);
         // Swinging towards it helps.
         float along = vx * Math.signum(dx);
         return dy < up && dy > -0.7f && Math.abs(dx) < 0.62f + clamp(along * 0.35f, 0, 0.6f) && h.y - l.rootY() < 1.5f;
@@ -649,12 +660,30 @@ public final class Climber {
         vy = (cy - oy) / DT;
         spin = clamp((turn - ot) / DT, -4.5f, 4.5f);
         for (Limb l : limbs) limb(l);
+        burn();
         // With no hand on the wall the body tips away from it.
         if (!flying && hands() == 0 && feet() > 0 && limbs[0].state != REACH && limbs[1].state != REACH) {
             tipping += DT;
             if (tipping > 0.9f) for (int i = 2; i < 4; i++) if (limbs[i].on()) let(limbs[i]);
         } else tipping = 0;
     }
+
+    /** An arm that pulls hard burns; one that only steadies the body gets its strength back. */
+    private void burn() {
+        for (int i = 0; i < 2; i++) {
+            Limb l = limbs[i];
+            if (standing || hanging) { l.tired = Math.max(0, l.tired - DT * 0.5f); continue; }
+            if (!l.on()) {
+                // Shaken out, as long as there is something to stand on.
+                if (feet() > 0) l.tired = Math.max(0, l.tired - DT * 0.16f);
+                continue;
+            }
+            float work = 0.6f * len(l.fx, l.fy) + 0.45f * Math.min(2, l.strain * l.left()) - EASY;
+            l.tired = clamp(l.tired + DT * work * (work > 0 ? BURN : 1.1f), 0, 1);
+        }
+    }
+
+    private static final float EASY = 0.24f, BURN = 0.32f;
 
     /** Seconds without a hand on the wall. */
     public float tipping;
@@ -758,6 +787,9 @@ public final class Climber {
                 }
             if (leapTime > 0.2f || stretched) {
                 pushed = true;
+                // A leap takes a lot out of both arms, most of all without feet to push from.
+                float spent = feet() > 0 ? 0.24f : 0.38f;
+                for (int i = 0; i < 2; i++) limbs[i].tired = Math.min(1, limbs[i].tired + spent);
                 vx = launchX;
                 vy = Math.max(vy, launchY * 0.98f);
                 float t = 0.02f;
@@ -775,6 +807,7 @@ public final class Climber {
             l.state = REACH;
             attach(l, l.hold, true);
             leaper = null;
+            l.tired = Math.min(1, l.tired + 0.20f / l.hold.most(false));
             // The arm gives a little as it takes the weight.
             goalX = cx;
             goalY = cy - 0.08f;

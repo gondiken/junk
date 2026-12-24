@@ -292,6 +292,12 @@ final class Play implements Climber.Listener {
                 best = h;
             }
         }
+        // The finger has run ahead of a hand at full stretch: a hold right under that hand will do.
+        if (best == null && !held.foot && fy > held.y + 0.2f)
+            for (int i = 0; i < route.holds.size(); i++) {
+                Hold h = route.holds.get(i);
+                if (Math.abs(h.y - held.y) < 0.2f && h.distance(held.x, held.y) < 0.12f && taken(h, held) <= (h.wide > 0.3f ? 3 : 1) && climber.reaches(held, h)) best = h;
+            }
         choiceAge += dt;
         if (best != choice || choiceAge > 0.12f) {
             boolean fresh = best != choice;
@@ -360,6 +366,8 @@ final class Play implements Climber.Listener {
         bits[o + 7] = (float) a;
     }
 
+    private final float[] drip = new float[2];
+
     void step(float dt) {
         time += dt;
         idle += dt;
@@ -385,6 +393,7 @@ final class Play implements Climber.Listener {
             bits[o] += bits[o + 2] * dt;
             bits[o + 1] += bits[o + 3] * dt;
         }
+        sweat(dt);
         ringFlash = Math.max(0, ringFlash - dt * 1.6f);
         camera(dt);
         hint(dt);
@@ -397,6 +406,22 @@ final class Play implements Climber.Listener {
             }
             lively[i] += (want - lively[i]) * Math.min(1, dt * 9);
             chosen[i] += (pick - chosen[i]) * Math.min(1, dt * 16);
+        }
+    }
+
+    /** An arm close to its end drips, and its pulse is felt in the phone. */
+    private void sweat(float dt) {
+        if (climber.hanging || climber.standing) return;
+        for (int i = 0; i < 2; i++) {
+            Climber.Limb l = climber.limbs[i];
+            if (!l.on() || l.tired < 0.6f) continue;
+            float far = Math.min(1, (l.tired - 0.6f) / 0.4f);
+            drip[i] -= dt * (0.8f + 2.2f * far);
+            if (drip[i] > 0) continue;
+            drip[i] = 0.7f + 0.6f * (float) Math.random();
+            spray((l.x + l.rootX()) / 2, (l.y + l.rootY()) / 2, 0xDDF0F2, 0.35f);
+            spray(l.x, l.y - 0.06f, 0xDDF0F2, 0.3f);
+            if (far > 0.35f) app.device.tick(0.08f + 0.17f * far);
         }
     }
 

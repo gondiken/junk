@@ -8,7 +8,7 @@ public final class Maker {
     /** What a route is made of. Shares are out of the hand holds. */
     static final class Plan {
         int seed;
-        float height = 9, gap = 0.42f, wander = 0.6f, extra = 0.5f, feet = 1;
+        float height = 9, gap = 0.42f, wander = 0.6f, extra = 0.5f, feet = 1, run = 4.1f;
         float edges, sides, domes;
         int roots, leaps, bare;
         Plan(int seed) { this.seed = seed; }
@@ -60,7 +60,7 @@ public final class Maker {
             side = -side;
             sinceSpecial++;
             float room = p.height - 1.2f - y;
-            if (y - ring > 4.1f && room > 1.6f) {
+            if (y - ring > p.run && room > 1.6f) {
                 // A ledge to rest on, with two good holds and a ring above it.
                 y += 0.42f;
                 float mx = o.middle(y);
@@ -158,6 +158,8 @@ public final class Maker {
 
     /** Also considers going back down, for finding a way out of a muddle. */
     static boolean loose;
+    /** Moves that have failed too often to try again, as limb and hold. */
+    static final Set<String> barred = new HashSet<String>();
 
     static final class Way { List<Spot> moves = new ArrayList<Spot>(); boolean done; int looked; float best; }
 
@@ -201,6 +203,7 @@ public final class Maker {
                 boolean foot = i > 1;
                 if (!foot && s.on[1 - i] == null) continue;
                 for (Hold h : r.holds) {
+                    if (!barred.isEmpty() && barred.contains(i + " " + r.holds.indexOf(h))) continue;
                     if (Math.abs(h.y - s.gy) > 1.9f || h == s.on[i] || rest != null && h.y > Math.max(rest[0].y, rest[1].y) + 0.1f) continue;
                     float dy = h.y - s.gy, dx = h.at(s.gx) - s.gx;
                     if (Math.abs(dx) > 1.1f) continue;

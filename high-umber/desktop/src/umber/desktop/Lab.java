@@ -44,6 +44,12 @@ public final class Lab {
     /** Plays planned moves through the live climber. Returns how many worked. */
     static int play(Route r, Maker.Way w, List<BufferedImage> film, float every) { return play(r, r.start(), w, film, every, true) ? 1 : 0; }
 
+    /** Whether play stops to rest, and the most spent an arm was in it. */
+    static final ThreadLocal<Boolean> NONSTOP = new ThreadLocal<Boolean>();
+    static final ThreadLocal<Float> BURNT = new ThreadLocal<Float>();
+
+    static float spent(Climber c) { return Math.max(c.limbs[0].tired, c.limbs[1].tired); }
+
     static boolean play(Route r, Hold[] st, Maker.Way w, List<BufferedImage> film, float every, boolean tell) {
         Climber c = new Climber();
         final int[] slips = {0, 0};
@@ -59,6 +65,9 @@ public final class Lab {
         for (Maker.Spot m : w.moves) {
             Climber.Limb l = c.limbs[m.limb];
             Hold h = m.on[m.limb];
+            // Arms that burn get a rest first, when the stance gives one.
+            if (NONSTOP.get() == null && spent(c) > 0.55f) for (int i = 0; i < 360 && spent(c) > 0.3f; i++) c.step(1 / 60f, r.holds);
+            BURNT.set(Math.max(BURNT.get() == null ? 0 : BURNT.get(), spent(c)));
             c.drag(l);
             float sx = l.x, sy = l.y;
             for (int i = 0; i < 130; i++) {
