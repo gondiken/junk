@@ -12,8 +12,9 @@ wash on eight kinds of handmade paper, and the interface is brush strokes, torn 
 vermilion, theirs in indigo. A creature that falls leaves its print on the paper.
 
 - **The hand:** each side holds a few creatures, open to both, and plays two a round. All cards come back for the next.
-  Hands start at three cards and grow to five over the first keepers.
-- **Shown, not told:** a match has no instructions. A card shows its whole group; whoever is carried, placed or tapped
+  Hands start at three cards and grow to five by the third keeper.
+- **Shown, not told:** the first visit opens in a match, and a match has no words in it at all, so that nobody has to be
+  able to read. Buttons carry marks. What a win brings is pictured between the two scores and joins the crew at once. A card shows its whole group; whoever is carried, placed or tapped
   shows whom they will go for (drops for those who shoot, an arrow for those who walk, ties for helpers); gold rings mean
   grown; a round won fills a ring. New features should keep to that instead of adding text.
 - **Creatures:** 21, each with its own behaviour. A second card on the same creature makes it grow.
@@ -29,7 +30,7 @@ No Android Studio or SDK download is needed, only Ubuntu/Debian packages:
 
 ```sh
 sudo apt-get install openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java zip
-TIDE_KEYSTORE=/path/to/key VERSION_CODE=4 VERSION_NAME=2.2 ./build.sh     # makes build/tidefolk.apk
+TIDE_KEYSTORE=/path/to/key VERSION_CODE=5 VERSION_NAME=2.3 ./build.sh     # makes build/tidefolk.apk
 ./check.sh     # automatic checks; see the file for the other modes
 ```
 

@@ -41,6 +41,9 @@ public final class Save {
     /** Notes a win. While hands are still growing, a new creature goes straight to the place that opens next. */
     public void won(Shore.Keeper k) {
         beaten[k.index] = true;
+        // What was won is put to use at once; it can be changed under Crew.
+        if (k.gift == Shore.COAT) coat[k.giftId] = 1;
+        if (k.gift == Shore.CHARM) for (int i = 0; i < 2; i++) if (charm[i] < 0) { charm[i] = k.giftId; break; }
         int place = 3 + k.index;
         if (k.gift == Shore.CREATURE && place < Shore.HAND && line[place] == Shore.START[place]) bring(k.giftId, place);
     }

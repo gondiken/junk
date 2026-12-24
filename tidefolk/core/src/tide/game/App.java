@@ -14,6 +14,12 @@ public final class App {
 
     static final int HOME = 0, JOURNEY = 1, KEEPER = 2, CREW = 3, PUZZLES = 4, FREE = 5, SETTINGS = 6, PLAY = 7, RULES = 8;
 
+    /** Marks that stand for what a button does: go on, once more, take back, the first page, the crew, the list. */
+    static final int GO = 0, AGAIN = 1, UNDO = 2, HOUSE = 3, CARDS = 4, LIST = 5;
+
+    /** Nothing has been saved yet: the very first visit goes straight to a match. */
+    private boolean fresh;
+
     final Platform os;
     public final Sound sound = new Sound();
     final Save save = new Save();
@@ -37,7 +43,9 @@ public final class App {
         this.os = os;
         font = new Ui.Font(fontFile);
         ui = new Ui(font);
-        save.read(os.load());
+        String kept = os.load();
+        fresh = kept == null;
+        save.read(kept);
         volumes();
     }
 
@@ -269,16 +277,70 @@ public final class App {
 
     void say(String s, float x, float y, float size, float align, int c, float max, boolean head) { ui.text(s, x, y, fit(s, size, max, head), align, c, 1, head); }
 
-    /** The main thing to do on a screen: one broad brush stroke with words left open in it. */
-    boolean act(String s, float x, float y, float w, float h, int c) {
+    /** The main thing to do on a screen: one broad brush stroke with a mark left open in it. */
+    boolean act(int mark, float x, float y, float w, float h, int c) {
         boolean p = pressing(x, y, w, h);
-        float t = drawn(0.12f), d = p ? 2 : 0, seed = 0.31f + s.length() * 0.137f;
-        ui.stroke(x - 6 + d, y - 4 + d, w + 12, h + 8, p ? Ui.mix(c, INK, 0.45f) : c, 1, seed, t);
+        float t = drawn(0.12f), d = p ? 2 : 0;
+        ui.stroke(x - 6 + d, y - 4 + d, w + 12, h + 8, p ? Ui.mix(c, INK, 0.45f) : c, 1, 0.31f + mark * 0.137f, t);
         ui.alpha = Math.max(0, t * 2 - 1);
-        say(s, x + w / 2 - 6 + d, y + h / 2 + d, Math.min(27, h * 0.44f), 0.5f, PAPER, w - 70, true);
+        mark(mark, x + w / 2 - 6 + d, y + h / 2 + d, h * 0.25f, PAPER);
         ui.alpha = 1;
         if (tap(x, y - 4, w, h + 8)) { hear(Sound.TAP); tick(0.3f); return true; }
         return false;
+    }
+
+    /** A smaller thing to do: a mark in a ring. */
+    boolean button(int mark, float x, float y) {
+        boolean p = pressing(x - 34, y - 34, 68, 68);
+        ui.enso(x, y, 25, p ? 6 : 3.4f, RED, 0.95f, 1 + mark * 0.7f, drawn(0.15f));
+        mark(mark, x, y, 10, INK);
+        if (tap(x - 34, y - 34, 68, 68)) { hear(Sound.TAP); tick(0.25f); return true; }
+        return false;
+    }
+
+    void mark(int mark, float x, float y, float r, int c) {
+        float w = r * 0.42f;
+        switch (mark) {
+            case GO:
+                for (int i = 0; i < 5; i++) { float q = 1 - i * 0.22f; poly(x - r * 0.25f, y, r * q, w, c); }
+                break;
+            case AGAIN: turn(x, y, r, w, 1, c); break;
+            case UNDO: turn(x, y, r, w, -1, c); break;
+            case HOUSE:
+                ui.line(x - r * 1.05f, y - r * 0.05f, x, y - r, w, c, ui.alpha); ui.line(x, y - r, x + r * 1.05f, y - r * 0.05f, w, c, ui.alpha);
+                ui.line(x - r * 0.7f, y, x - r * 0.7f, y + r * 0.85f, w, c, ui.alpha); ui.line(x + r * 0.7f, y, x + r * 0.7f, y + r * 0.85f, w, c, ui.alpha);
+                ui.line(x - r * 0.7f, y + r * 0.85f, x + r * 0.7f, y + r * 0.85f, w, c, ui.alpha);
+                break;
+            case CARDS:
+                ui.sheet(x - r * 1.5f, y - r * 1.0f, r * 1.6f, r * 2.1f, 0xE3D2B4, ui.alpha, 2);
+                ui.sheet(x - r * 0.9f, y - r * 1.3f, r * 2.3f, r * 2.6f, 0xFBF5E6, ui.alpha, 3);
+                pic(save.line[0], crewColor(), x + r * 0.25f, y, r * 2.6f);
+                break;
+            default:
+                for (int i = 0; i < 4; i++) ui.circle(x + (i % 2 - 0.5f) * r * 1.15f, y + (i / 2 - 0.5f) * r * 1.15f, r * 0.4f, c, ui.alpha);
+        }
+    }
+
+    private void poly(float x, float y, float r, float w, int c) {
+        ui.line(x - r * 0.5f, y - r, x + r * 1.1f, y, w, c, 1);
+        ui.line(x + r * 1.1f, y, x - r * 0.5f, y + r, w, c, 1);
+        ui.line(x - r * 0.5f, y + r, x - r * 0.5f, y - r, w, c, 1);
+    }
+
+    /** An arrow bent around: a full turn for once more, half a turn to the left for taking back. */
+    private void turn(float x, float y, float r, float w, int way, int c) {
+        double from = way > 0 ? -0.5 : 0.9 * Math.PI / 2, all = way > 0 ? 4.7 : -Math.PI * 1.15;
+        float ax = 0, ay = 0, bx = 0, by = 0;
+        for (int i = 0; i <= 16; i++) {
+            double t = from + all * i / 16;
+            ax = bx; ay = by;
+            bx = x + r * (float) Math.cos(t); by = y + r * (float) Math.sin(t);
+            if (i > 0) ui.line(ax, ay, bx, by, w, c, 1);
+        }
+        float dx = bx - ax, dy = by - ay, l = (float) Math.hypot(dx, dy), q = r * 0.62f;
+        dx = dx / l * q; dy = dy / l * q;
+        ui.line(bx + dx * 0.4f, by + dy * 0.4f, bx - dx * 0.5f - dy * 0.8f, by - dy * 0.5f + dx * 0.8f, w, c, 1);
+        ui.line(bx + dx * 0.4f, by + dy * 0.4f, bx - dx * 0.5f + dy * 0.8f, by - dy * 0.5f - dx * 0.8f, w, c, 1);
     }
 
     /** Words that do something, underlined with a thin brush. align as for text. */
@@ -408,6 +470,11 @@ public final class App {
         gl.viewport(0, 0, pw, ph);
         gl.clear(0.9f, 0.88f, 0.8f);
         live = true;
+        if (fresh) {
+            fresh = false;
+            Shore.Keeper n = save.next();
+            start(n, level(n), n.shore(), false);
+        }
         switch (screen) {
             case HOME: home(); break;
             case JOURNEY: journey(); break;
@@ -537,13 +604,12 @@ public final class App {
         ui.column(OLD[k], 34, mid - size * 0.5f, 30, c, 0.9f);
 
         boolean resume = !save.resume.isEmpty();
-        if (act(resume ? "Carry on" : n == null ? "Journey" : "Play", 40, y, 320, 70, RED)) {
+        if (act(GO, 40, y, 320, 70, RED)) {
             if (resume) resume();
             else if (n == null) go(JOURNEY);
             else start(n, level(n), n.shore(), false);
             return;
         }
-        ui.text(resume ? "" : n == null ? "Every keeper has been met." : n.name + ", " + Shore.NAME[n.shore()], 200, y + 88, 14.5f, 0.5f, c, 0.85f, false);
         String[] t = {"Journey", "Crew", "Puzzles", "Free match"};
         int[] who = {Kind.TURTLE, Kind.CRAB, Kind.OCTOPUS, Kind.MANTIS};
         for (int i = 0; i < 4; i++) {
@@ -562,8 +628,7 @@ public final class App {
             say(t[i], bx + 45 + sway, by + 119, 15.5f, 0.5f, INK, 80, true);
         }
         ui.dab(-6, y + 107, 406, y + 109, 2.4f, c, 0.7f, 0.5f, 1);
-        if (word("Settings", 112, base - 18, 15, 0.5f, c, RED)) { go(SETTINGS); return; }
-        if (word("How to play", 284, base - 18, 15, 0.5f, c, RED)) { rulesFrom = HOME; go(RULES); }
+        if (word("Settings", 200, base - 18, 15, 0.5f, c, RED)) go(SETTINGS);
     }
 
     private void resume() {
@@ -594,7 +659,6 @@ public final class App {
         if (backButton()) { go(HOME); return; }
         boolean open = save.open(page);
         heading(Shore.NAME[page]);
-        ui.text(Shore.ABOUT[page], 200, top + 64, 14.5f, 0.5f, c, 1, false);
         int turn = 0;
         if (flick < 0 && page < 7) turn = 1;
         if (flick > 0 && page > 0) turn = -1;
@@ -616,18 +680,18 @@ public final class App {
             if (i > 0) ui.dab(84, y, 384, y + 1, 1.8f, INK, 0.35f, i * 0.31f + page, drawn(0.05f * i));
             ui.stroke(10, y + 5, p ? 390 : 74, h - 10, p ? 0xE6CDA6 : shade(k), open ? 1 : 0.4f, k.index * 0.23f, 1);
             pic(k.line[0], 0, World.THEIRS, 46, m, Math.min(84, h * 1.12f), 0.4f, PAPER, open ? 0 : 0.7f);
-            say(k.name, 96, m - 12, 19, 0, open ? INK : 0x9A8F80, 230, true);
-            say((won ? "Brought you " : "Brings ") + lower(giftName(k.gift, k.giftId)), 96, m + 13, 13.5f, 0, open ? SOFT : 0xA89D8C, 246, false);
-            if (won) stamp(362, m, 13, RED, 1);
-            else if (open) arrow(364, m, true, SOFT);
+            say(k.name, 100, m, 20, 0, open ? INK : 0x9A8F80, 170, true);
+            // What there is to win lies in a ring; once it is yours, the ring is filled.
+            if (won) ui.circle(346, m, h * 0.36f, 0xE9C46A, 1);
+            ui.enso(346, m, h * 0.38f, 3.4f, open ? GOLD : 0xA89D8C, 1, 1 + i * 0.6f, 1);
+            if (open) giftPic(k.gift, k.giftId, 346, m, h * 0.82f);
             if (open && tap(0, y, 400, h)) { hear(Sound.TAP); tick(0.25f); chosen = k; go(KEEPER); return; }
         }
         if (!open) {
             pictures();
-            panel(36, split + 160, 328, 108);
-            int need = Shore.TO_OPEN - save.wins(page - 1);
-            ui.text("The tide is still high here", 200, split + 196, 19, 0.5f, INK, 1, true);
-            ui.text(need + (need == 1 ? " more win" : " more wins") + " at " + Shore.NAME[page - 1] + " will lower it.", 200, split + 226, 14, 0.5f, SOFT, 1, false);
+            panel(66, split + 170, 268, 84);
+            int have = save.wins(page - 1);
+            for (int i = 0; i < Shore.TO_OPEN; i++) pearl(200 + (i - (Shore.TO_OPEN - 1) / 2f) * 56, split + 212, 19, RED, i < have, 1);
         }
         if (turn != 0) { page += turn; hear(Sound.SWISH); fade = 0.9f; since = 0; seed = (seed + 0.37f) % 5; }
     }
@@ -647,10 +711,10 @@ public final class App {
     }
 
     /** A hand of cards as it will be held in a match. Returns the card that was tapped, or -1. */
-    private int cards(int[] crew, int n, int ink, float y, float w, float h) {
+    int cards(int[] crew, int n, int ink, float y, float w, float h, float restless) {
         int hit = -1;
         for (int i = 0; i < n; i++) {
-            float x = 200 + (i - (n - 1) / 2f) * (w + 7);
+            float x = 200 + (i - (n - 1) / 2f) * (w + 7) + restless * (float) Math.sin(time * 9 + i * 2);
             ui.sheet(x - w / 2, y - h / 2, w, h, 0xFBF5E6, 1, pressing(x - w / 2, y - h / 2, w, h) ? 1 : 4);
             ui.stroke(x - w * 0.46f, y - h * 0.36f, w * 0.94f, h * 0.72f, Ui.mix(PAPER, ink, 0.18f), 1, crew[i] * 0.37f, 1);
             troupe(crew[i], ink == World.THEIRS ? 0 : save.coat[crew[i]], ink, x, y, Math.min(w, h) * 1.02f, 0, 0, 9);
@@ -675,7 +739,7 @@ public final class App {
         y += gap;
         ui.wrap("\u201c" + k.says + "\u201d", 200, y + 20, 17.5f, 0.5f, 330, INK, 1, false);
         y += 74;
-        int t = cards(k.line, theirs, World.THEIRS, y + 34, 60, 68);
+        int t = cards(k.line, theirs, World.THEIRS, y + 34, 60, 68, 0);
         if (t >= 0) show(k.line[t], 0);
         for (int i = 0; i < k.charms.length; i++) {
             float x = 200 + (i - (k.charms.length - 1) / 2f) * 176;
@@ -692,9 +756,9 @@ public final class App {
         if (won) stamp(286, y + 20, 14, RED, 1);
         if (tap(110, y, 180, 120) && k.gift != Shore.CHARM && k.gift != Shore.PENNANT) show(k.giftId, k.gift == Shore.COAT ? 1 : 0);
         y += 128 + gap;
-        t = cards(save.line, mine, crewColor(), y + 34, 60, 68);
-        if (word("Change", 200, y + 86, 16, 0.5f, INK, RED) || t >= 0) { hear(Sound.TAP); openCrew(KEEPER); return; }
-        if (act("Start", 40, ui.h - bottom - 74, 320, 64, RED)) start(k, level(k), k.shore(), false);
+        t = cards(save.line, mine, crewColor(), y + 34, 60, 68, 0);
+        if (t >= 0) { hear(Sound.TAP); openCrew(KEEPER); return; }
+        if (act(GO, 40, ui.h - bottom - 74, 320, 64, RED)) start(k, level(k), k.shore(), false);
         details();
     }
 
@@ -729,16 +793,14 @@ public final class App {
         Kind k = Kind.ALL[detail];
         float t = Math.min(1, (time - detailT) * 4), e = 1 - (1 - t) * (1 - t);
         ui.rect(-10, -10, 420, ui.h + 20, 0, DARK, 0.62f * e);
-        float h = 556, y = (ui.h - h) / 2 + (1 - e) * 40;
+        float h = 500, y = (ui.h - h) / 2 + (1 - e) * 40;
         ui.sheet(18, y, 364, h, PAPER, 1, 8);
         ui.stroke(26, y + 42, 330, 176, shade(Shore.ALL[detail]), 1, detail * 0.37f, e);
         pic(detail, detailCoat, crewColor(), 178, y + 132, 252, 0.4f + (float) Math.sin(time * 0.7f) * 0.6f, 0, 0);
         ui.column(OLD[detail], 347, y + 44, 34, INK, 0.95f);
         ui.text(k.name, 42, y + 276, 28, 0, INK, 1, true);
-        ui.text(k.role + (k.count > 1 ? ", comes as " + k.count : ""), 42, y + 304, 15, 0, RED, 1, true);
-        float yy = y + 334;
-        yy += ui.wrap(k.about, 42, yy, 16.5f, 0, 316, INK, 1, false);
-        ui.wrap(k.tip, 42, yy + 4, 14.5f, 0, 316, SOFT, 1, false);
+        float yy;
+        ui.wrap(k.about, 42, y + 314, 19, 0, 316, INK, 1, false);
         String[] n = {"Health", "Damage", "Speed", "Reach"};
         float[] v = {(k.hp + (k.id == Kind.HERMIT ? 220 : 0)) * k.count / 1500f, k.damage * k.count / k.period / 160f, k.speed / 2.5f, k.damage == 0 ? 0 : (k.range + 0.4f) / 7};
         for (int i = 0; i < 4; i++) {
@@ -829,7 +891,7 @@ public final class App {
                 troupe(i, save.coat[i], crewColor(), x + 58, yy + 52, 97, 0xC9BB9F, own ? 0 : 0.93f, 9);
                 if (in) stamp(x + 18, yy + 18, 10, RED, 1);
                 say(Kind.ALL[i].name, x + 62, yy + 107, 15, 0.5f, own ? INK : SOFT, 112, true);
-                say(own ? Kind.ALL[i].role : "From " + Save.from(Shore.CREATURE, i).name, x + 62, yy + 124, 12.5f, 0.5f, SOFT, 112, false);
+                if (!own) say("From " + Save.from(Shore.CREATURE, i).name, x + 62, yy + 124, 12.5f, 0.5f, SOFT, 112, false);
                 if (tapped && py > y0 && tap(x, yy, 124, cell - 8)) {
                     if (!own || in || picked == i) { picked = -1; show(i, save.coat[i]); }
                     else { picked = i; hear(Sound.TAP); }
@@ -928,7 +990,6 @@ public final class App {
         backdrop();
         if (backButton()) { go(HOME); return; }
         heading("Free match");
-        ui.text("Anyone, anywhere. Nothing is at stake.", 200, top + 64, 14.5f, 0.5f, fg(), 1, false);
         float y = top + 86;
         panel(10, y, 380, 432);
         Shore.Keeper k = Shore.ALL[freeWho];
@@ -940,7 +1001,7 @@ public final class App {
         pic(k.line[0], 0, World.THEIRS, 122, y + 62, 118, 0.4f, 0, 0);
         ui.wrap(k.name, 194, y + 54, 20, 0, 140, INK, 1, true);
         ui.text(Shore.NAME[k.shore()], 194, y + (ui.width(k.name, 20, true) > 140 ? 104 : 80), 13.5f, 0, SOFT, 1, false);
-        int hit = cards(k.line, Match.size(Shore.HAND, k.charms), World.THEIRS, y + 152, 54, 58);
+        int hit = cards(k.line, Match.size(Shore.HAND, k.charms), World.THEIRS, y + 152, 54, 58, 0);
         ui.text("How far they think ahead", 28, y + 202, 14, 0, SOFT, 1, false);
         for (int i = 0; i < 6; i++) {
             float x = 20 + i * 60;
@@ -956,9 +1017,9 @@ public final class App {
         y += 444;
         if (y + 88 < ui.h - bottom - 78) {
             panel(10, y, 380, 86);
-            if (cards(save.line, Match.size(Shore.HAND, save.charms()), crewColor(), y + 43, 56, 64) >= 0 || tap(12, y, 376, 84)) { hear(Sound.TAP); openCrew(FREE); return; }
+            if (cards(save.line, Match.size(Shore.HAND, save.charms()), crewColor(), y + 43, 56, 64, 0) >= 0 || tap(12, y, 376, 84)) { hear(Sound.TAP); openCrew(FREE); return; }
         }
-        if (act("Start", 40, ui.h - bottom - 74, 320, 64, RED)) { start(k, freeLevel, freeShore, true); return; }
+        if (act(GO, 40, ui.h - bottom - 74, 320, 64, RED)) { start(k, freeLevel, freeShore, true); return; }
         if (hit >= 0) show(k.line[hit], 0);
         details();
     }
@@ -969,6 +1030,7 @@ public final class App {
         backdrop();
         if (backButton()) { store(); go(HOME); return; }
         heading("Settings");
+        if (word("How to play", 200, ui.h - bottom - 24, 15, 0.5f, fg(), RED)) { rulesFrom = SETTINGS; go(RULES); return; }
         float y = top + 70;
         panel(10, y, 380, 432);
         String[] n = {"Effects", "Water", "Music"};
@@ -993,7 +1055,6 @@ public final class App {
             choice(o[i], 26 + i * 118, y + 48, 112, 36, save.opponents == i, 17);
             if (tap(26 + i * 118, y + 42, 118, 48)) { save.opponents = i; hear(Sound.TAP); }
         }
-        ui.text("Changes how well they plan, never their numbers.", 32, y + 104, 13.5f, 0, SOFT, 1, false);
         ui.dab(26, y + 130, 376, y + 130, 2, INK, 0.35f, 0.9f, 1);
         save.takeBack = toggle("Take back picks", y + 160, save.takeBack);
         save.ticks = toggle("Vibration", y + 210, save.ticks);

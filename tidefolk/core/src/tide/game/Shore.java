@@ -36,8 +36,8 @@ public final class Shore {
 
         public int shore() { return index / KEEPERS; }
 
-        /** Creatures each side brings: three at first, and one more after every second keeper. */
-        public int size() { return Math.min(HAND, 3 + index / 2); }
+        /** Creatures each side brings: three at first, then four, then five. */
+        public int size() { return Math.min(HAND, 3 + index); }
     }
 
     private static int[] c(int... l) { return l; }
@@ -49,14 +49,14 @@ public final class Shore {
         // Morning Cove
         new Keeper("Odile", "New here? Take your time. The tide always does.", 0, CREATURE, HERMIT, c(), SHRIMP, STAR, MINNOW, CRAB, SHRIMP, MINNOW),
         new Keeper("Tomasz", "I put the big ones in front. That is the whole plan.", 0, CREATURE, PUFFER, c(), URCHIN, CRAB, SHRIMP, STAR, CRAB, DRIFTWOOD),
-        new Keeper("Wren", "Small fish, many fish.", 0, CHARM, Charm.PEBBLE, c(), MINNOW, HERMIT, SHRIMP, MINNOW, HERMIT, MINNOW),
+        new Keeper("Wren", "Small fish, many fish.", 0, CHARM, Charm.PEBBLE, c(), MINNOW, JELLY, SHRIMP, CRAB, HERMIT, MINNOW),
         new Keeper("Ishaan", "I like to keep my distance.", 0, COAT, CRAB, c(), SHRIMP, WHELK, MINNOW, SHRIMP, CRAB, WHELK),
         new Keeper("Bettina", "Nobody gets left behind with me.", 1, CREATURE, EEL, c(), STAR, JELLY, CRAB, HERMIT, JELLY, STAR),
         new Keeper("Old Fenn", "Show me what you have learned so far.", 1, CREATURE, FLYER, c(), CRAB, SHRIMP, PUFFER, JELLY, WHELK, HERMIT),
         // Shell Flats
         new Keeper("Pia", "Ever seen a fish fly?", 0, CREATURE, ARCHER, c(), FLYER, MINNOW, CRAB, FLYER, SHRIMP, STAR),
         new Keeper("Marlow", "Careful, they are prickly today.", 1, COAT, MINNOW, c(), URCHIN, CRAB, URCHIN, WHELK, JELLY, HERMIT),
-        new Keeper("Soledad", "One spark is usually enough.", 1, CHARM, Charm.HOOK, c(), EEL, STAR, HERMIT, EEL, CRAB, PUFFER),
+        new Keeper("Soledad", "One spark is usually enough.", 1, CHARM, Charm.HOOK, c(), EEL, MINNOW, EEL, SHRIMP, STAR, PUFFER),
         new Keeper("Jun", "I aim for the back.", 1, COAT, SHRIMP, c(), ARCHER, DRIFTWOOD, CRAB, ARCHER, STAR, SHRIMP),
         new Keeper("Ragna", "Mind the bang.", 1, CREATURE, OCTOPUS, c(Charm.PEBBLE), PUFFER, HERMIT, PUFFER, SHRIMP, MINNOW, CRAB),
         new Keeper("Captain Abiola", "A tidy crew is a happy crew.", 1, CHARM, Charm.GLASS, c(Charm.PEBBLE), CRAB, SHRIMP, EEL, JELLY, FLYER, WHELK),

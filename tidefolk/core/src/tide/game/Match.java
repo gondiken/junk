@@ -31,7 +31,7 @@ public final class Match {
             int[] crew = s == 0 ? mine : theirs;
             hand[s] = java.util.Arrays.copyOf(crew, Math.min(crew.length, size(size, charms[s])));
         }
-        first = 1;
+        first = 0;
         deal();
     }
 
