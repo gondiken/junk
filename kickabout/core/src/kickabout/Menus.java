@@ -138,16 +138,16 @@ final class Menus {
         float x = L() - 6, w = homeW(), in = 30, lx = x + in, lw = w - 2 * in;
         ui.panel(x, 30, w, 660);
         // The name, in two inks that do not quite line up.
-        // Two big words with the small ones stacked between them, as on a cup final poster.
-        float gap = 14, size = 100 * (lw - 2 * gap) / (ui.font.width("ROAD", 100) + ui.font.width("CUP", 100) + ui.font.width("THE", 44));
+        // Two big words with the small one between them, as on a cup final poster.
+        float gap = 14, size = 100 * (lw - 2 * gap) / (ui.font.width("ROAD", 100) + ui.font.width("CUP", 100) + ui.font.width("TO", 60));
         size = Math.min(size, 128);
-        float rw = ui.font.width("ROAD", size), mw = ui.font.width("THE", size * 0.44f), tx = x + w / 2 - (rw + mw + ui.font.width("CUP", size) + 2 * gap) / 2, mx = tx + rw + gap + mw / 2;
+        float rw = ui.font.width("ROAD", size), mw = ui.font.width("TO", size * 0.60f), tx = x + w / 2 - (rw + mw + ui.font.width("CUP", size) + 2 * gap) / 2, mx = tx + rw + gap + mw / 2;
         for (int i = 0; i < 2; i++) {
             float o = i == 0 ? 4 : 0, a = i == 0 ? 0.9f : 1;
             int c = i == 0 ? Ui.OCHRE : Ui.RED;
             ui.text("ROAD", tx + o, 110 + o, size, c, a, 0); ui.text("CUP", tx + rw + mw + 2 * gap + o, 110 + o, size, c, a, 0);
         }
-        ui.text("TO", mx, 110 - size * 0.27f, size * 0.44f, Ui.TEXT, 1, 1); ui.text("THE", mx, 110 + size * 0.27f, size * 0.44f, Ui.TEXT, 1, 1);
+        ui.text("TO", mx, 110, size * 0.60f, Ui.TEXT, 1, 1);
         Road r = g.road;
         float y = 188, rh = 104;
         boolean hd = ui.held(lx, y, lw, rh);

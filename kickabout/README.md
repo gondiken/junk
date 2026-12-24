@@ -1,4 +1,4 @@
-# Road to the Cup
+# Road to Cup
 
 Called Kickabout until version 1.3. The folder, packages and app id (`kickabout.android`) keep that name so that updates install
 over the old version with saves intact.
