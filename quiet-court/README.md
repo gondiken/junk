@@ -1,4 +1,4 @@
-# Quiet Court
+# Sunday Tennis
 
 A calm tennis game for Android phones, played with one thumb. Swipe to hit, tap to move. It is a native app that
 draws with OpenGL ES and reads touch directly, so a swipe counts on the very next frame.

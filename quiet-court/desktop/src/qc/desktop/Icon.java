@@ -29,10 +29,10 @@ public final class Icon {
         ui.surface(0, 0, 400, 400, 0x2C8088, 0);
         ui.paint = true;
         int white = 0xF9F7EC;
-        ui.text("Q", 200, 187, 222, 0.5f, white, 1, true);
+        ui.text("T", 186, 200, 240, 0.5f, white, 1, true);
         ui.flush(gl, s);
         w.itemBall(0xDDE94A, 0xDDE94A, 0xF7F5EA);
-        w.item(ui, World.BALL, null, 199, 187, 84, 0.5f, 1);
+        w.item(ui, World.BALL, null, 252, 238, 78, 0.5f, 1);
         BufferedImage im = gl.image();
         if (a.length > 1) ImageIO.write(cut(im, 1024), "png", new File(a[1]));
         ImageIO.write(size(im, 432), "png", new File(a[0], "drawable-xxxhdpi/icon_back.png"));

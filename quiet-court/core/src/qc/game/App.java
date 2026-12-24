@@ -539,19 +539,17 @@ public final class App {
         return -1;
     }
 
-    /** The name of the game, stencilled large, with the player's own ball for an "o". */
+    /** The name of the game, stencilled large, with the player's own ball for the dot of the "i". */
     private void logo(float y) {
         ui.soft(-60, -90, 520, y + 190, 0, ground, 0.42f, 60);
-        float size = 80, r = 18.2f, c = ui.width("C", size, true), u = ui.width("urt", size, true);
-        float all = c + 2 * r + 5 + u, x = 200 - all / 2, by = y + 75, bx = x + c + r + 2;
+        float size = 108, x = 200 - ui.width("Tennis", size, true) / 2, by = y + 76;
         for (int k = 1; k >= 0; k--) {
-            int col = k == 1 ? 0x10202A : LINE;
-            float a = k == 1 ? 0.28f : 1, d = k * 2.6f;
-            ui.text("Quiet", x + 3 + d * 0.8f, y + 14 + d, 64, 0, col, a, true);
-            ui.text("C", x + d * 0.8f, by + d, size, 0, col, a, true);
-            ui.text("urt", x + c + 2 * r + 5 + d * 0.8f, by + d, size, 0, col, a, true);
+            float d = k * 3;
+            ui.text("Sunday", x + 4 + d * 0.8f, y + 10 + d, 60, 0, k == 1 ? 0x10202A : LINE, k == 1 ? 0.28f : 1, true);
+            ui.text("Tennis", x + d * 0.8f, by + d, size, 0, k == 1 ? 0x10202A : LINE, k == 1 ? 0.28f : 1, true);
         }
-        picture(4, Data.BALLS[save.pick("ball", Data.BALLS)], bx, by + 7, 2 * r, 1);
+        float dot = x + ui.width("Tenn", size, true) + ui.width("i", size, true) / 2;
+        picture(4, Data.BALLS[save.pick("ball", Data.BALLS)], dot, by - 34, 31, 1);
     }
 
     private void home(float top) {
@@ -1121,7 +1119,7 @@ public final class App {
         option("Open every place", "Play anywhere without beating anyone first.", "openall", 0, "Off", "On");
         boolean reset = link(200, setY + 8, askReset ? "Tap again to erase everything" : "Erase progress");
         setY += 50;
-        ui.wrap("Everything is kept on this phone. Quiet Court never goes online.", 200, setY + 8, 13, 0.5f, 340, LINE, 0.9f, false);
+        ui.wrap("Everything is kept on this phone. The game never goes online.", 200, setY + 8, 13, 0.5f, 340, LINE, 0.9f, false);
         setY += 60;
         scrollMax = Math.max(0, setY - ui.h + 20);
         ui.dy = 0;

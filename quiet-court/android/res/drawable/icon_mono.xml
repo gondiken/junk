@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One-colour version for phones that tint icons to match the wallpaper: the stencilled Q around a ball. -->
+<!-- One-colour version for phones that tint icons to match the wallpaper: the stencilled T beside a ball. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M52,29 C39,30 32,39 32,51 C32,63 39,72 52,73 L52,68 C45,66 41,60 41,51 C41,42 45,36 52,34 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M56,29 C69,30 76,39 76,51 C76,61 71,69 63,72 C67,75 71,77 77,77 L77,79 C73,83 66,83 62,80 C58,78 56,75 56,72 L56,68 C63,66 67,60 67,51 C67,42 63,36 56,34 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M45,51 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M31,31.5 L42,31.5 L42,34 C37,35.5 36,39 34.5,46 L31,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M69.4,31.5 L58.4,31.5 L58.4,34 C63.4,35.5 64.4,39 65.9,46 L69.4,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44.8,31.5 L55.4,31.5 L55.4,76.6 L39.6,76.6 L39.6,74 L44.8,72.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M58,64.2 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z" />
 </vector>
