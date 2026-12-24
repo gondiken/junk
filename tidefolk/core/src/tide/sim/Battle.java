@@ -10,8 +10,12 @@ public final class Battle {
     public static final float DT = 1 / 30f;
     /** From this second on the tide rises and slowly wears everyone down, so no battle can go on forever. */
     public static final float TIDE = 28;
-    public static final float WIDE = 5.3f, LONG = 7.0f;
-    public static final float[] RANK_HP = {0, 1, 1.8f, 2.95f}, RANK_DMG = {0, 1, 1.72f, 2.7f};
+    public static final float WIDE = 4.9f, LONG = 6.2f;
+    /** How far the helpers reach: the places next to theirs, and the one before or behind. */
+    public static final float NEAR = 3.0f;
+    public static final float[] RANK_HP = {0, 1, 2, 3}, RANK_DMG = {0, 1, 1.9f, 2.8f};
+    /** Whoever has grown also takes up more room. */
+    public static final float[] RANK_WIDE = {0, 1.14f, 1.36f, 1.56f};
 
     public final Unit[][] team = new Unit[2][];
     public final ArrayList<Shot> shots = new ArrayList<Shot>();
@@ -29,7 +33,7 @@ public final class Battle {
         void on(int event, Unit u, float x, float z, float amount);
     }
     public static final int ATTACK = 0, HIT = 1, FALL = 2, PUFF = 3, SPARK = 4, MEND = 5, SHELL = 6, BACK_UP = 7, SPLASH = 8,
-            INK = 9, PULL = 10, LAND = 11, SHOOT = 12, STING = 13, VENOM = 14;
+            INK = 9, PULL = 10, LAND = 11, SHOOT = 12, STING = 13, VENOM = 14, BLOCK = 15, PRICK = 16;
     public Watcher watcher;
 
     public Battle(Board mine, Board theirs, int[] myCharms, int[] theirCharms) {
@@ -48,15 +52,15 @@ public final class Battle {
     /** Where the members of a group stand around their place. */
     public static void spot(int count, int i, float[] out) {
         out[0] = out[1] = 0;
-        if (count == 2) out[0] = i == 0 ? -0.46f : 0.46f;
+        if (count == 2) out[0] = i == 0 ? -0.52f : 0.52f;
         else if (count == 3) {
-            out[0] = i == 0 ? 0 : i == 1 ? -0.55f : 0.55f;
-            out[1] = i == 0 ? -0.36f : 0.3f;
+            out[0] = i == 0 ? 0 : i == 1 ? -0.66f : 0.66f;
+            out[1] = i == 0 ? -0.46f : 0.38f;
         } else if (count > 3 && i > 0) {
             // A ring around the middle one.
             float[] c = {1, 0.5f, -0.5f, -1, -0.5f, 0.5f}, s = {0, 0.866f, 0.866f, 0, -0.866f, -0.866f};
-            out[0] = c[i - 1] * 0.62f;
-            out[1] = s[i - 1] * 0.62f;
+            out[0] = c[i - 1] * 0.7f;
+            out[1] = s[i - 1] * 0.7f;
         }
     }
 
@@ -69,6 +73,7 @@ public final class Battle {
             int row = slot / Board.COLS;
             for (int i = 0; i < k.count; i++) {
                 Unit u = new Unit();
+                u.radius = k.radius * RANK_WIDE[b.rank[slot]];
                 u.k = k; u.side = side; u.slot = slot; u.rank = b.rank[slot]; u.index = i;
                 spot(k.count, i, o);
                 float z = Board.z(slot) + o[1];
@@ -82,7 +87,7 @@ public final class Battle {
                 if (has(side, Charm.ANCHOR)) { h *= 1.05f; u.fixed = true; }
                 if (!k.ranged() && has(side, Charm.HOOK)) d *= 1.10f;
                 if (k.count > 1 && has(side, Charm.NET)) d *= 1.10f;
-                if (row == 2 && has(side, Charm.CORK)) u.takeK = 0.85f;
+                if (row == Board.ROWS - 1 && has(side, Charm.CORK)) u.takeK = 0.85f;
                 if (has(side, Charm.SPOON)) u.healK = 1.35f;
                 u.maxHp = u.hp = k.hp * h;
                 u.damageK = d;
@@ -105,7 +110,7 @@ public final class Battle {
 
     /** Distance between the edges of two creatures. */
     private static float gap(Unit a, Unit b) {
-        return dist(a, b) - a.k.radius - b.k.radius;
+        return dist(a, b) - a.radius - b.radius;
     }
 
     private static Unit nearest(Unit u, Unit[] foes) {
@@ -163,11 +168,15 @@ public final class Battle {
         float a = amount;
         if (how != RAW) {
             a *= to.takeK * (1 - to.guardAura);
-            if (how == SHOT && to.k.id == Kind.CRAB) a *= 0.6f;
+            if (how == SHOT && to.k.id == Kind.CRAB) {
+                a *= 0.6f;
+                say(BLOCK, to, to.x, to.z, a);
+            }
         }
         if (how == CLOSE && to.k.id == Kind.URCHIN && from != null && from.k.id != Kind.URCHIN) {
             from.hurt += a * 0.4f;
             dealt[to.side][to.slot] += a * 0.4f;
+            say(PRICK, to, from.x, from.z, a * 0.4f);
         }
         if (how != RAW && (from == null || from.k.id != Kind.MANTIS)) to.shellHurt += a;
         else to.hurt += a;
@@ -231,11 +240,11 @@ public final class Battle {
             int id = a.k.id;
             if (!a.up() || id != Kind.TURTLE && id != Kind.SEAHORSE && id != Kind.KELP) continue;
             for (Unit u : team[s]) {
-                if (u == a && id != Kind.KELP || !u.alive || dist(a, u) > 2.7f) continue;
+                if (u == a && id != Kind.KELP || !u.alive || dist(a, u) > NEAR) continue;
                 if (id == Kind.TURTLE) u.guardAura = Math.max(u.guardAura, 0.15f + 0.05f * a.rank);
                 else if (id == Kind.SEAHORSE) u.hasteAura = Math.max(u.hasteAura, 0.17f + 0.08f * a.rank);
                 else {
-                    float r = 45 * a.damageK * a.healK;
+                    float r = 60 * a.damageK * a.healK;
                     if (r > u.regenAura) u.regenAura = r;
                     if (u.up() && u.hp < u.maxHp) mended[s][a.slot] += r * DT;
                 }
@@ -327,7 +336,7 @@ public final class Battle {
                 Unit f = farthest(u, foes, 5.5f);
                 if (f != null && gap(u, f) > 1.6f) {
                     u.special = 5.5f;
-                    float d = dist(u, f), want = u.k.radius + f.k.radius + 0.6f, m = f.fixed ? 0 : d - want;
+                    float d = dist(u, f), want = u.radius + f.radius + 0.6f, m = f.fixed ? 0 : d - want;
                     push(f, (u.x - f.x) / d * m, (u.z - f.z) / d * m);
                     hurt(u, f, 30 * u.damageK, SHOT);
                     u.target = f;
@@ -443,7 +452,7 @@ public final class Battle {
             for (Unit f : foes) {
                 if (!f.here) continue;
                 float dx = f.x - s.x1, dz = f.z - s.z1;
-                if ((float) Math.sqrt(dx * dx + dz * dz) - f.k.radius < 1.25f) hurt(s.from, f, s.damage, SHOT);
+                if ((float) Math.sqrt(dx * dx + dz * dz) - f.radius < 1.25f) hurt(s.from, f, s.damage, SHOT);
             }
             say(SPLASH, s.from, s.x1, s.z1, 1.25f);
         } else if (s.type == Shot.INK) {
@@ -473,13 +482,13 @@ public final class Battle {
             float sx = 0, sz = 0;
             for (Unit o : l) {
                 if (o == u || !o.here) continue;
-                float dx = u.x - o.x, dz = u.z - o.z, r = u.k.radius + o.k.radius;
+                float dx = u.x - o.x, dz = u.z - o.z, r = u.radius + o.radius;
                 if (dx > r || dx < -r || dz > r || dz < -r) continue;
                 float d = (float) Math.sqrt(dx * dx + dz * dz);
                 if (d >= r) continue;
                 float over = (r - d) * (u.moving > 0 || o.moving > 0 ? 0.32f : 0.2f);
                 // Heavy creatures give way less.
-                float w = o.fixed && o.k.still() ? 1 : o.k.radius / r;
+                float w = o.fixed && o.k.still() ? 1 : o.radius / r;
                 if (d < 1e-3f) { dx = (u.index & 1) == 0 ? 1 : -1; dz = 0; d = 1; }
                 sx += dx / d * over * w * 2;
                 sz += dz / d * over * w * 2;
@@ -555,9 +564,9 @@ public final class Battle {
             for (Unit f : team[1 - u.side]) {
                 if (!f.here) continue;
                 float d = dist(u, f);
-                if (d - f.k.radius > 2.1f) continue;
+                if (d - f.radius > 2.1f) continue;
                 hurt(u, f, 190 * u.damageK, SHOT);
-                float p = 1.5f / (0.6f + f.k.radius);
+                float p = 1.5f / (0.6f + f.radius);
                 push(f, (f.x - u.x) / (d + 0.01f) * p, (f.z - u.z) / (d + 0.01f) * p);
             }
         }

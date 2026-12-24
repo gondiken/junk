@@ -1,7 +1,7 @@
 # Tidefolk
 
-A calm drafting and auto-battle game for Android phones, set in tide pools. You and a keeper take turns picking
-creatures from two visible lines, place them on the sand, and watch the battle play out by itself.
+A calm drafting and auto-battle game for Android phones, set in tide pools. You and a keeper take turns playing
+creatures from two open hands, place them on the sand, and watch the battle play out by itself.
 
 It is an original game in the drafting auto-battler genre: its own creatures, people, places, art, sound and rules.
 It has no purchases, currencies, chests, timers, streaks, notifications, ads or network access, and nothing in the rules
@@ -11,11 +11,15 @@ It looks like gyotaku, the Japanese craft of printing fish with ink on paper: cr
 wash on eight kinds of handmade paper, and the interface is brush strokes, torn sheets and seals. Yours are printed in
 vermilion, theirs in indigo. A creature that falls leaves its print on the paper.
 
-- **The line:** six cards in a fixed order, three on offer. The one that is picked goes to the back.
+- **The hand:** each side holds a few creatures, open to both, and plays two a round. All cards come back for the next.
+  Hands start at three cards and grow to five over the first keepers.
+- **Shown, not told:** a match has no instructions. A card shows its whole group; whoever is carried, placed or tapped
+  shows whom they will go for (drops for those who shoot, an arrow for those who walk, ties for helpers); gold rings mean
+  grown; a round won fills a ring. New features should keep to that instead of adding text.
 - **Creatures:** 21, each with its own behaviour. A second card on the same creature makes it grow.
 - **Journey:** 8 shores with 6 keepers each. Four wins open the next shore. Every first win brings one thing that is
   named beforehand: 13 creatures, 12 keepsakes, gold leaf for all 21 creatures and 2 inks.
-- **Puzzles:** 36 set problems with few answers. **Free match:** any keeper, any shore, six strengths.
+- **Puzzles:** 36 set problems: place a whole hand so that it wins. **Free match:** any keeper, any shore, six strengths.
 - **Fair opponents:** they see what the player sees and use the same numbers; stronger ones only think further.
 - **Comfort:** take back picks, gentle, even or keen opponents, three battle speeds, unfinished matches are kept.
 
@@ -25,7 +29,7 @@ No Android Studio or SDK download is needed, only Ubuntu/Debian packages:
 
 ```sh
 sudo apt-get install openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java zip
-TIDE_KEYSTORE=/path/to/key VERSION_CODE=3 VERSION_NAME=2.1 ./build.sh     # makes build/tidefolk.apk
+TIDE_KEYSTORE=/path/to/key VERSION_CODE=4 VERSION_NAME=2.2 ./build.sh     # makes build/tidefolk.apk
 ./check.sh     # automatic checks; see the file for the other modes
 ```
 

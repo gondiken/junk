@@ -14,7 +14,7 @@ public final class Save {
     /** 0 gentle, 1 even, 2 keen. */
     public int opponents = 1;
     public int speed;
-    /** How many of the first-match hints were shown. */
+    /** No longer used; kept so that older files stay whole. */
     public int hints;
     /** A match that was left in the middle: "keeper level shore|crew charms|state". */
     public String resume = "";
@@ -30,6 +30,19 @@ public final class Save {
     public static Shore.Keeper from(int gift, int id) {
         for (Shore.Keeper k : Shore.ALL) if (k.gift == gift && k.giftId == id) return k;
         return null;
+    }
+
+    /** Puts a creature into the crew. If it is there already, the two change places. */
+    public void bring(int k, int place) {
+        for (int i = 0; i < line.length; i++) if (line[i] == k) line[i] = line[place];
+        line[place] = k;
+    }
+
+    /** Notes a win. While hands are still growing, a new creature goes straight to the place that opens next. */
+    public void won(Shore.Keeper k) {
+        beaten[k.index] = true;
+        int place = 3 + k.index;
+        if (k.gift == Shore.CREATURE && place < Shore.HAND && line[place] == Shore.START[place]) bring(k.giftId, place);
     }
 
     public int wins(int shore) {
@@ -107,7 +120,7 @@ public final class Save {
                 else if (k.equals("opponents")) opponents = Integer.parseInt(v);
                 else if (k.equals("speed")) speed = Integer.parseInt(v);
                 else if (k.equals("hints")) hints = Integer.parseInt(v);
-                else if (k.equals("resume")) resume = v;
+                else if (k.equals("resume")) resume = v.contains("|" + Match.FORM) ? v : "";
             } catch (RuntimeException x) {
                 // One damaged line should not cost the rest.
             }

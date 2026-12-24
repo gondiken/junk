@@ -33,26 +33,27 @@ public final class Checks {
             need(same.time == one.time && same.winner == one.winner && same.margin() == one.margin(), "the same battle ended differently");
             need(turned.time == one.time && turned.winner == (one.winner < 0 ? -1 : 1 - one.winner), "one side of the field is better");
         }
-        // Matches: counts, order of picking, and text form.
+        // Matches: counts, order of playing, and text form.
         for (int g = 0; g < 300; g++) {
             Shore.Keeper k = Shore.ALL[g % 48];
-            Match m = new Match(Shore.ALL[(g * 7 + 3) % 48].line, k.line, g % 3 == 0 ? new int[]{Charm.TABLE} : g % 3 == 1 ? new int[]{Charm.BOTTLE} : none, k.charms);
+            Match m = new Match(Shore.ALL[(g * 7 + 3) % 48].line, k.line, g % 3 == 0 ? new int[]{Charm.TABLE} : g % 3 == 1 ? new int[]{Charm.BOTTLE} : none, k.charms, k.size());
             int picks = 0;
             while (m.phase != Match.DONE) {
                 int last = -1, first = m.turn;
                 while (m.phase == Match.PICK) {
-                    int[] was = m.line[m.turn].clone();
+                    int[] was = m.hand[m.turn];
                     int[] p = Mind.choose(m, m.turn, 0, was);
-                    need(p[0] < m.window(m.turn) && m.board[m.turn].canPlace(p[1], was[p[0]]), "a pick that is not allowed");
+                    need(m.canPlay(m.turn, p[0]) && m.board[m.turn].canPlace(p[1], was[p[0]]), "a pick that is not allowed");
                     last = m.turn;
                     m.pick(m.turn, p[0], p[1]);
-                    need(m.line[last][5] == was[p[0]], "the card did not go to the back");
+                    need(m.played[last][p[0]] || m.phase == Match.PICK && m.left[0] + m.left[1] == 2 * Match.PICKS, "the card is still in the hand");
                     picks++;
-                    Match c = new Match(k.line, k.line, m.charms[0], m.charms[1]);
+                    Match c = new Match(k.line, k.line, m.charms[0], m.charms[1], 3);
                     c.read(m.write());
                     need(c.write().equals(m.write()), "text form changed a match");
                 }
                 need(last != first, "both have to pick equally often");
+                need(m.board[0].fits(m.hand[0][0]) || m.board[0].fits(m.hand[0][1]), "no room left");
                 int w = m.battle().finishNow().winner;
                 boolean table = g % 3 == 0;
                 m.finish(w);
@@ -87,7 +88,7 @@ public final class Checks {
         for (int i = 0; i < Puzzle.COUNT; i++) {
             Puzzle p = new Puzzle(i);
             int tries = 0;
-            while (!MakePuzzles.play(r, p.foe, p.line, p.picks, null)) need(++tries < 4000, "puzzle " + (i + 1) + " has no answer");
+            while (!MakePuzzles.play(r, p.foe, p.hand, null)) need(++tries < 4000, "puzzle " + (i + 1) + " has no answer");
         }
         // Sound stays inside its range, is not silent, and is quick to make.
         Sound o = new Sound();

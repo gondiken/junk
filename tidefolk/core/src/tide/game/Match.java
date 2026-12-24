@@ -5,14 +5,17 @@ import tide.sim.Board;
 import tide.sim.Charm;
 
 /**
- * The rules around the battles. Each side has a crew of six cards in a line. The front three are on offer; the one that
- * is picked goes to the back of the line. Both lines are always in view, so nothing about a match is left to chance.
+ * The rules around the battles. Each side holds a hand of creatures, open to both. The two play a card in turn until
+ * each has played two; every card can be played once a round, and all of them come back for the next. Nothing about a
+ * match is left to chance.
  */
 public final class Match {
-    public static final int CREW = 6, PEARLS = 3, MAX_ROUNDS = 7;
+    public static final int CREW = 6, PEARLS = 3, MAX_ROUNDS = 7, PICKS = 2;
     public static final int PICK = 0, READY = 1, DONE = 2;
 
-    public final int[][] line = new int[2][];
+    /** The cards in each hand, and which of them have been played in this round. */
+    public final int[][] hand = new int[2][];
+    public final boolean[][] played = new boolean[2][];
     public final int[][] charms;
     public final Board[] board = {new Board(), new Board()};
     /** The far side's view of the near side when the round began, used by the simpler opponents. */
@@ -21,10 +24,13 @@ public final class Match {
     public int round = 1, turn, phase = PICK, first;
     public int lastWinner = -2;
 
-    public Match(int[] mine, int[] theirs, int[] myCharms, int[] theirCharms) {
-        line[0] = mine.clone();
-        line[1] = theirs.clone();
+    /** Each side brings the first cards of its crew, size of them, and one more with the right keepsake. */
+    public Match(int[] mine, int[] theirs, int[] myCharms, int[] theirCharms, int size) {
         charms = new int[][]{myCharms, theirCharms};
+        for (int s = 0; s < 2; s++) {
+            int[] crew = s == 0 ? mine : theirs;
+            hand[s] = java.util.Arrays.copyOf(crew, Math.min(crew.length, size(size, charms[s])));
+        }
         first = 1;
         deal();
     }
@@ -40,7 +46,8 @@ public final class Match {
 
     public void set(Match m) {
         for (int s = 0; s < 2; s++) {
-            line[s] = m.line[s].clone();
+            hand[s] = m.hand[s].clone();
+            played[s] = m.played[s].clone();
             board[s] = m.board[s].copy();
             pearls[s] = m.pearls[s];
             left[s] = m.left[s];
@@ -49,11 +56,15 @@ public final class Match {
         round = m.round; turn = m.turn; phase = m.phase; first = m.first; lastWinner = m.lastWinner;
     }
 
+    /** Marks the text form of these rules; matches kept by older versions of the game cannot be carried on. */
+    static final String FORM = "2;";
+
     /** Everything that changes during a match, as text, so that an interrupted one can go on later. */
     public String write() {
-        StringBuilder o = new StringBuilder();
+        StringBuilder o = new StringBuilder(FORM);
         for (int s = 0; s < 2; s++) {
-            for (int k : line[s]) o.append(k).append(',');
+            o.append(hand[s].length).append(',');
+            for (int i = 0; i < hand[s].length; i++) o.append(hand[s][i]).append(',').append(played[s][i] ? 1 : 0).append(',');
             for (int i = 0; i < Board.SLOTS; i++) o.append(board[s].kind[i]).append(',').append(board[s].rank[i]).append(',');
             o.append(pearls[s]).append(',').append(left[s]).append(',');
         }
@@ -62,10 +73,16 @@ public final class Match {
     }
 
     public void read(String text) {
-        String[] t = text.split(",");
+        if (!text.startsWith(FORM)) throw new IllegalArgumentException("another form");
+        String[] t = text.substring(FORM.length()).split(",");
         int p = 0;
         for (int s = 0; s < 2; s++) {
-            for (int i = 0; i < CREW; i++) line[s][i] = Integer.parseInt(t[p++]);
+            hand[s] = new int[Integer.parseInt(t[p++])];
+            played[s] = new boolean[hand[s].length];
+            for (int i = 0; i < hand[s].length; i++) {
+                hand[s][i] = Integer.parseInt(t[p++]);
+                played[s][i] = t[p++].equals("1");
+            }
             for (int i = 0; i < Board.SLOTS; i++) board[s].put(i, Integer.parseInt(t[p++]), Integer.parseInt(t[p++]));
             pearls[s] = Integer.parseInt(t[p++]);
             left[s] = Integer.parseInt(t[p++]);
@@ -83,29 +100,43 @@ public final class Match {
         return false;
     }
 
-    public int window(int side) {
-        return has(charms[side], Charm.BOTTLE) ? 4 : 3;
+    static int size(int size, int[] charms) {
+        return size + (has(charms, Charm.BOTTLE) ? 1 : 0);
+    }
+
+    public boolean canPlay(int side, int card) {
+        return !played[side][card] && board[side].fits(hand[side][card]);
     }
 
     private void deal() {
-        left[0] = left[1] = round == 1 ? 3 : 2;
+        left[0] = left[1] = PICKS;
+        for (int s = 0; s < 2; s++) played[s] = new boolean[hand[s].length];
         boolean a = has(charms[0], Charm.TABLE), b = has(charms[1], Charm.TABLE);
         if (a && !b) first = 1;
         if (b && !a) first = 0;
         turn = first;
         phase = PICK;
         before = board[0].copy();
+        pass();
+    }
+
+    /** A side whose cards no longer fit anywhere is done for the round. */
+    private void pass() {
+        for (int s = 0; s < 2; s++) {
+            boolean any = false;
+            for (int i = 0; i < hand[s].length; i++) any |= canPlay(s, i);
+            if (!any) left[s] = 0;
+        }
+        if (left[turn] == 0) turn = 1 - turn;
+        if (left[0] + left[1] == 0) phase = READY;
     }
 
     public void pick(int side, int card, int slot) {
-        int[] l = line[side];
-        int k = l[card];
-        board[side].place(slot, k);
-        for (int i = card; i < l.length - 1; i++) l[i] = l[i + 1];
-        l[l.length - 1] = k;
+        board[side].place(slot, hand[side][card]);
+        played[side][card] = true;
         left[side]--;
         if (left[1 - side] > 0) turn = 1 - side;
-        if (left[0] + left[1] == 0) phase = READY;
+        pass();
     }
 
     public Battle battle() {

@@ -15,7 +15,7 @@ public final class Balance {
             int k = i == 0 && forced >= 0 ? forced : crew[r.nextInt(6)];
             int at = b.usual(k);
             for (int s = 0; s < Board.SLOTS; s++) if (b.kind[s] == k && b.rank[s] < 3 && r.nextInt(3) == 0) at = s;
-            b.place(at, k);
+            if (at >= 0) b.place(at, k);
         }
         return b;
     }
@@ -57,10 +57,11 @@ public final class Balance {
         for (int g = 0; g < 4000; g++) {
             Board base = random(r, 5, -1), y = random(r, 6, -1);
             int s = -1;
-            for (int i = 0; i < 15; i++) if (base.kind[i] >= 0 && base.rank[i] < 3) s = i;
+            for (int i = 0; i < Board.SLOTS; i++) if (base.kind[i] >= 0 && base.rank[i] < 3) s = i;
             if (s < 0) continue;
             Board up = base.copy(), wide = base.copy();
             up.rank[s]++;
+            if (wide.usual(base.kind[s]) < 0) continue;
             wide.place(wide.usual(base.kind[s]), base.kind[s]);
             grow += new Battle(up, y, NONE, NONE).finishNow().margin() - new Battle(wide, y, NONE, NONE).finishNow().margin();
             gn++;

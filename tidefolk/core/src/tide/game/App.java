@@ -182,7 +182,7 @@ public final class App {
     int crewColor() { return World.PENNANT[save.pennant]; }
 
     /** How far each creature turns its side to us, as fish do on a print. */
-    private static final float[] TURN = {-0.15f, 0.85f, 0.45f, 0, 0.15f, 0, 0.4f, 0.85f, 0.5f, 0.8f, 0, 0, 0.45f, 0.8f, 0.35f, 0.7f, 0.7f, 0.65f, 0, 0, 0};
+    static final float[] TURN = {-0.15f, 0.85f, 0.45f, 0, 0.15f, 0, 0.4f, 0.85f, 0.5f, 0.8f, 0, 0, 0.45f, 0.8f, 0.35f, 0.7f, 0.7f, 0.65f, 0, 0, 0};
 
     /** Queues a creature picture; it appears above everything drawn so far once pictures() is called. */
     void pic(int k, int coat, int crew, float x, float y, float size, float yaw, int shade, float shadeK) {
@@ -194,6 +194,57 @@ public final class App {
     }
 
     void pic(int k, int crew, float x, float y, float size) { pic(k, crew == World.THEIRS ? 0 : save.coat[k], crew, x, y, size, 0.45f, 0, 0); }
+
+    private static final float[][] TWO = {{-0.17f, -0.12f}, {0.17f, 0.12f}}, THREE = {{0, -0.2f}, {-0.23f, 0.12f}, {0.23f, 0.14f}},
+        SEVEN = {{-0.16f, -0.29f}, {0.18f, -0.25f}, {-0.31f, -0.02f}, {0.02f, 0}, {0.33f, 0.03f}, {-0.17f, 0.25f}, {0.18f, 0.28f}};
+
+    /** A card's whole group, as many as will stand on the sand. attack: seconds since they began to do what they do. */
+    void troupe(int k, int coat, int crew, float x, float y, float size, int shade, float shadeK, float attack) {
+        int n = Kind.ALL[k].count;
+        float[][] at = n == 2 ? TWO : n == 3 ? THREE : SEVEN;
+        float each = n == 1 ? k == Kind.EEL ? 1.3f : 1 : n == 2 ? 0.74f : n == 3 ? 0.64f : 0.42f;
+        for (int i = 0; i < n; i++) {
+            int was = pics.size();
+            pic(k, coat, crew, n == 1 ? x : x + at[i][0] * size, n == 1 ? y : y + at[i][1] * size, size * each, 0.45f, shade, shadeK);
+            if (pics.size() == was) continue;
+            Pic p = pics.get(was);
+            p.t += i * 0.61f;
+            p.attack = attack < 9 ? Math.max(0, attack - i * 0.07f) : 9;
+        }
+    }
+
+    /** What leaves a creature on its card when it acts: drops, a pebble in an arc, a spark, ink, or gold that mends. */
+    void deed(int k, float x, float y, float size, float t, int crew) {
+        float q = Math.min(1, t / 0.7f), fade = q < 0.7f ? 1 : (1 - q) / 0.3f;
+        if (fade <= 0) return;
+        int c = k == Kind.SLUG ? 0x7FA03A : crew, n = Kind.ALL[k].count;
+        switch (k) {
+            case Kind.SHRIMP: case Kind.SLUG: case Kind.SEAHORSE: case Kind.CUTTLE:
+                for (int i = 0; i < n; i++) {
+                    float ax = n == 1 ? 0.12f : (n == 2 ? TWO : THREE)[i][0] + 0.12f, ay = n == 1 ? -0.05f : (n == 2 ? TWO : THREE)[i][1];
+                    bead(x + (ax + 0.3f * q) * size, y + (ay - 0.16f * q) * size, size * 0.05f, c, fade);
+                }
+                break;
+            case Kind.ARCHER: {
+                float a = Math.max(0, q - 0.4f);
+                ui.dab(x + (0.2f + 0.3f * a) * size, y - (0.05f + 0.35f * a) * size, x + (0.2f + 0.3f * q) * size, y - (0.05f + 0.35f * q) * size, size * 0.07f, c, fade, 0.3f, 1);
+                break;
+            }
+            case Kind.WHELK: bead(x + (-0.05f + 0.5f * q) * size, y - (0.1f + 0.38f * (float) Math.sin(q * Math.PI)) * size, size * 0.07f, c, fade); break;
+            case Kind.EEL:
+                for (int i = 0; i < 4; i++) ui.dab(x + (0.12f + i * 0.09f) * size, y - (i % 2 == 0 ? 0.08f : 0.24f) * size, x + (0.21f + i * 0.09f) * size, y - (i % 2 == 0 ? 0.24f : 0.08f) * size, size * 0.05f, GOLD, fade, i * 0.3f, Math.max(0, Math.min(1, t * 8 - i)));
+                break;
+            case Kind.JELLY:
+                for (int i = 0; i < 4; i++) bead(x + (i - 1.5f) * 0.2f * size, y + (0.1f + i % 2 * 0.12f - 0.4f * q) * size, size * 0.045f, GOLD, fade);
+                break;
+            default:
+        }
+    }
+
+    private void bead(float x, float y, float r, int c, float a) {
+        ui.circle(x, y, r * 1.4f, INK, a);
+        ui.circle(x, y, r, c, a);
+    }
 
     void pictures() {
         ui.flush(gl, world.sh);
@@ -291,34 +342,13 @@ public final class App {
         ui.brush(TIDE, x, y + r * 0.04f, r * 1.5f, 0.5f, PAPER, a, 0.05f, 0);
     }
 
-    /** A small sign for a calling, cut into a seal. */
-    void sign(int k, float x, float y, float r, int c) {
-        int w = PAPER;
-        ui.seal(x, y, r, r, c, 1, k * 0.17f);
-        float q = r * 0.56f, t = r * 0.34f;
-        String s = Kind.ALL[k].role;
-        if (s.equals("Guard")) { cut(x - q, y - q * 0.7f, x + q, y - q * 0.7f, t, w); cut(x - q * 0.8f, y - q * 0.6f, x, y + q, t, w); cut(x + q * 0.8f, y - q * 0.6f, x, y + q, t, w); }
-        else if (s.equals("Shooter")) { ui.ring(x, y, q, t * 0.6f, w, 1); ui.circle(x, y, t * 0.6f, w, 1); }
-        else if (s.equals("Fighter")) { cut(x - q, y + q, x + q, y - q, t, w); cut(x - q, y - q, x + q, y + q, t, w); }
-        else if (s.equals("Healer")) { cut(x - q, y, x + q, y, t * 1.2f, w); cut(x, y - q, x, y + q, t * 1.2f, w); }
-        else if (s.equals("Swarm")) for (int i = 0; i < 3; i++) cut(x - q + i * q * 0.4f, y + (i - 1) * q * 0.75f, x + q * 0.2f + i * q * 0.4f, y + (i - 1) * q * 0.75f, t, w);
-        else if (s.equals("Spark")) { cut(x + q * 0.5f, y - q, x - q * 0.6f, y + q * 0.1f, t, w); cut(x - q * 0.6f, y + q * 0.1f, x + q * 0.6f, y - q * 0.1f, t * 0.8f, w); cut(x + q * 0.6f, y - q * 0.1f, x - q * 0.5f, y + q, t, w); }
-        else if (s.equals("Burst")) for (int i = 0; i < 4; i++) { float a = i * 0.785f, u = (float) Math.cos(a) * q, v = (float) Math.sin(a) * q; cut(x - u, y - v, x + u, y + v, t * 0.7f, w); }
-        else if (s.equals("Lobber")) { cut(x - q, y + q * 0.5f, x - q * 0.1f, y - q * 0.7f, t * 0.8f, w); cut(x - q * 0.1f, y - q * 0.7f, x + q * 0.7f, y, t * 0.8f, w); ui.circle(x + q * 0.8f, y + q * 0.65f, t * 0.6f, w, 1); }
-        else if (s.equals("Leaper")) { cut(x, y + q, x, y - q * 0.7f, t, w); cut(x, y - q, x - q * 0.8f, y, t, w); cut(x, y - q, x + q * 0.8f, y, t, w); }
-        else if (s.equals("Venom")) { ui.circle(x, y + q * 0.35f, q * 0.62f, w, 1); cut(x, y + q * 0.1f, x, y - q, t * 0.9f, w); }
-        else if (s.equals("Helper")) for (int i = 0; i < 2; i++) { cut(x - q * 0.8f, y + i * q * 0.8f, x, y - q * 0.8f + i * q * 0.8f, t, w); cut(x, y - q * 0.8f + i * q * 0.8f, x + q * 0.8f, y + i * q * 0.8f, t, w); }
-        else { cut(x - q, y - q * 0.5f, x + q, y - q * 0.5f, t * 1.2f, w); cut(x - q, y + q * 0.5f, x + q, y + q * 0.5f, t * 1.2f, w); }
-    }
-
-    private void cut(float x0, float y0, float x1, float y1, float w, int c) { ui.line(x0, y0, x1, y1, w * 0.8f, c, 1); }
-
-    /** A round won: a seal in the ink of its winner. Before that, a thin open ring. */
+    /** A round won: a ring filled with the ink of its winner. Before that, the open ring. */
     void pearl(float x, float y, float r, int c, boolean on, float t) {
-        if (!on) { ui.enso(x, y, r * 0.86f, r * 0.24f, INK, 0.38f, 2.2f + x * 0.01f, 1); return; }
-        float s = 1 + 0.7f * (1 - t);
-        ui.seal(x, y, r * s, r * s, c, Math.min(1, t * 2), x * 0.013f);
-        ui.brush(TIDE, x, y + r * 0.05f, r * 1.5f * s, 0.5f, PAPER, Math.min(1, t * 2), 0.05f, 0);
+        if (on) {
+            ui.circle(x, y, r * (0.84f + 0.5f * (1 - t)), c, Math.min(1, t * 2));
+            ui.blot(x, y, r * (0.98f + 0.7f * (1 - t)), c, 0.8f * Math.min(1, t * 2), 0.4f);
+        }
+        ui.enso(x, y, r * 0.86f, r * 0.24f, INK, on ? 0.75f * t : 0.38f, 2.2f + x * 0.01f, 1);
     }
 
     private void d(float x, float y, float q, float x0, float y0, float x1, float y1, float w, int c) { ui.dab(x + x0 * q, y + y0 * q, x + x1 * q, y + y1 * q, w * q, c, 1, (x0 + y1) * 0.07f + 1, 1); }
@@ -510,10 +540,10 @@ public final class App {
         if (act(resume ? "Carry on" : n == null ? "Journey" : "Play", 40, y, 320, 70, RED)) {
             if (resume) resume();
             else if (n == null) go(JOURNEY);
-            else { chosen = n; go(KEEPER); }
+            else start(n, level(n), n.shore(), false);
             return;
         }
-        ui.text(resume ? "You left in the middle of a match." : n == null ? "Every keeper has been met." : "Next: " + n.name + ", " + Shore.NAME[n.shore()], 200, y + 88, 14.5f, 0.5f, c, 0.85f, false);
+        ui.text(resume ? "" : n == null ? "Every keeper has been met." : n.name + ", " + Shore.NAME[n.shore()], 200, y + 88, 14.5f, 0.5f, c, 0.85f, false);
         String[] t = {"Journey", "Crew", "Puzzles", "Free match"};
         int[] who = {Kind.TURTLE, Kind.CRAB, Kind.OCTOPUS, Kind.MANTIS};
         for (int i = 0; i < 4; i++) {
@@ -616,11 +646,17 @@ public final class App {
         return c[(k.index * 5 + k.shore()) % 6];
     }
 
-    /** Six prints in a row; the ones on offer stand in a wash of their crew's ink. */
-    private void lineRow(int[] line, int crew, float y, float size, int window) {
-        float gap = 356f / 6;
-        ui.stroke(16, y - size * 0.62f, gap * window + 14, size * 1.24f, Ui.mix(PAPER, crew, 0.30f), 1, crew % 7 * 0.3f + 0.2f, drawn(0.1f) * 0.5f + 0.5f);
-        for (int i = 0; i < 6; i++) pic(line[i], crew, 22 + gap * (i + 0.5f), y, size * (i < window ? 1.22f : 1.0f));
+    /** A hand of cards as it will be held in a match. Returns the card that was tapped, or -1. */
+    private int cards(int[] crew, int n, int ink, float y, float w, float h) {
+        int hit = -1;
+        for (int i = 0; i < n; i++) {
+            float x = 200 + (i - (n - 1) / 2f) * (w + 7);
+            ui.sheet(x - w / 2, y - h / 2, w, h, 0xFBF5E6, 1, pressing(x - w / 2, y - h / 2, w, h) ? 1 : 4);
+            ui.stroke(x - w * 0.46f, y - h * 0.36f, w * 0.94f, h * 0.72f, Ui.mix(PAPER, ink, 0.18f), 1, crew[i] * 0.37f, 1);
+            troupe(crew[i], ink == World.THEIRS ? 0 : save.coat[crew[i]], ink, x, y, Math.min(w, h) * 1.02f, 0, 0, 9);
+            if (tap(x - w / 2, y - h / 2, w, h)) hit = i;
+        }
+        return hit;
     }
 
     private void keeper() {
@@ -629,35 +665,35 @@ public final class App {
         backdrop();
         if (backButton()) { page = k.shore(); go(JOURNEY); return; }
         heading(k.name);
-        float y = top + 66, h = ui.h - bottom - 92 - y, gap = Math.max(0, Math.min(30, (h - 424 - 44 * k.charms.length) / 5));
-        panel(10, y, 380, Math.min(h, 408 + 44 * k.charms.length + gap * 4.2f));
-        y += 14 + gap / 2;
-        ui.stroke(18, y - 2, 130, 92, shade(k), 1, k.index * 0.23f, drawn(0));
-        pic(k.line[0], 0, World.THEIRS, 80, y + 42, 108, 0.35f, 0, 0);
-        ui.wrap("\u201c" + k.says + "\u201d", 156, y + 26, 17.5f, 0, 216, INK, 1, false);
-        y += 100 + gap;
-        ui.text(k.name + (k.name.endsWith("s") ? "\u2019" : "\u2019s") + " line", 26, y, 15, 0, INK, 1, true);
-        lineRow(k.line, World.THEIRS, y + 42, 54, has(k.charms, Charm.BOTTLE) ? 4 : 3);
-        for (int i = 0; i < 6; i++) if (tap(24 + 58.6f * i, y + 14, 58, 58)) { show(k.line[i], 0); }
-        y += 86 + gap * 0.6f;
-        for (int c : k.charms) {
-            charm(c, 44, y + 10, 18);
-            ui.text(Charm.NAME[c], 72, y + 1, 14.5f, 0, INK, 1, true);
-            say(Charm.ABOUT[c], 72, y + 20, 13, 0, SOFT, 300, false);
-            y += 44;
+        // Their side above, yours below, as on the sand, and between them what there is to win.
+        float y0 = top + 62, end = ui.h - bottom - 88, y = y0, h = Math.min(end - y0, 560);
+        int theirs = Match.size(k.size(), k.charms), mine = Match.size(k.size(), save.charms());
+        y = y0 + (end - y0 - h) / 2;
+        panel(10, y, 380, h);
+        float block = 72 + (k.charms.length > 0 ? 40 : 0);
+        float gap = Math.max(4, (h - 74 - block - 128 - 100) / 4);
+        y += gap;
+        ui.wrap("\u201c" + k.says + "\u201d", 200, y + 20, 17.5f, 0.5f, 330, INK, 1, false);
+        y += 74;
+        int t = cards(k.line, theirs, World.THEIRS, y + 34, 60, 68);
+        if (t >= 0) show(k.line[t], 0);
+        for (int i = 0; i < k.charms.length; i++) {
+            float x = 200 + (i - (k.charms.length - 1) / 2f) * 176;
+            String nm = Charm.NAME[k.charms[i]];
+            float w = ui.width(nm, 14, true) + 34;
+            charm(k.charms[i], x - w / 2 + 12, y + 94, 14);
+            ui.text(nm, x - w / 2 + 34, y + 94, 14, 0, INK, 1, true);
         }
-        y += 4 + gap;
-        ui.text("Your line", 26, y, 15, 0, INK, 1, true);
-        if (word("Change", 372, y, 15, 1, INK, RED) || tap(14, y + 14, 372, 58)) { hear(Sound.TAP); openCrew(KEEPER); return; }
-        lineRow(save.line, crewColor(), y + 42, 54, has(save.charms(), Charm.BOTTLE) ? 4 : 3);
-        y += 84 + gap;
+        y += block + gap;
         boolean won = save.beaten[k.index];
-        ui.dab(24, y - 2, 378, y - 1, 2.2f, INK, 0.4f, 0.8f, drawn(0.2f));
-        giftPic(k.gift, k.giftId, 62, y + 42, 84);
-        ui.text(won ? "Already yours" : "A first win brings", 112, y + 15, 13, 0, SOFT, 1, false);
-        say(giftName(k.gift, k.giftId), 112, y + 35, 18, 0, INK, 220, true);
-        ui.wrap(giftAbout(k.gift, k.giftId), 112, y + 57, 12.5f, 0, 262, SOFT, 1, false);
-        if (won) stamp(360, y + 22, 13, RED, 1);
+        ui.stroke(110, y + 4, 180, 92, 0xEBDDB8, 1, k.index * 0.3f, drawn(0));
+        giftPic(k.gift, k.giftId, 200, y + 48, 108);
+        say(giftName(k.gift, k.giftId), 200, y + 110, 18, 0.5f, INK, 340, true);
+        if (won) stamp(286, y + 20, 14, RED, 1);
+        if (tap(110, y, 180, 120) && k.gift != Shore.CHARM && k.gift != Shore.PENNANT) show(k.giftId, k.gift == Shore.COAT ? 1 : 0);
+        y += 128 + gap;
+        t = cards(save.line, mine, crewColor(), y + 34, 60, 68);
+        if (word("Change", 200, y + 86, 16, 0.5f, INK, RED) || t >= 0) { hear(Sound.TAP); openCrew(KEEPER); return; }
         if (act("Start", 40, ui.h - bottom - 74, 320, 64, RED)) start(k, level(k), k.shore(), false);
         details();
     }
@@ -698,7 +734,6 @@ public final class App {
         ui.stroke(26, y + 42, 330, 176, shade(Shore.ALL[detail]), 1, detail * 0.37f, e);
         pic(detail, detailCoat, crewColor(), 178, y + 132, 252, 0.4f + (float) Math.sin(time * 0.7f) * 0.6f, 0, 0);
         ui.column(OLD[detail], 347, y + 44, 34, INK, 0.95f);
-        sign(detail, 347, y + 44 + OLD[detail].length() * 35 + 4, 12, RED);
         ui.text(k.name, 42, y + 276, 28, 0, INK, 1, true);
         ui.text(k.role + (k.count > 1 ? ", comes as " + k.count : ""), 42, y + 304, 15, 0, RED, 1, true);
         float yy = y + 334;
@@ -735,15 +770,12 @@ public final class App {
         if (detail >= 0) live = false;
         float y = top + 62;
         panel(8, y, 384, 126);
-        int window = has(save.charms(), Charm.BOTTLE) ? 4 : 3;
-        String help = picked >= 0 ? "Tap a place for the " + Kind.ALL[picked].name : "The first " + (window == 3 ? "three" : "four") + " are on offer when a match begins.";
-        say(help, 200, y + 19, 14, 0.5f, picked >= 0 ? RED : SOFT, 356, picked >= 0);
-        float gap = 62, ly = y + 64;
-        ui.stroke(10, ly - 34, gap * window + 12, 74, Ui.mix(PAPER, crewColor(), 0.28f), 1, 0.9f, drawn(0));
+        int size = Match.size(crewFrom == KEEPER ? chosen.size() : crewFrom == FREE ? Shore.HAND : save.next() == null ? Shore.HAND : save.next().size(), save.charms());
+        float gap = Math.min(74, 372f / size), ly = y + 54, left = 200 - gap * size / 2;
         // Dragging along the line changes the order.
-        if (live && held && dragged && pull < 0 && downY > ly - 36 && downY < ly + 50) { pull = Math.max(0, Math.min(5, (int) ((downX - 14) / gap))); hear(Sound.LIFT); }
+        if (live && held && dragged && pull < 0 && downY > ly - 36 && downY < ly + 50) { pull = Math.max(0, Math.min(size - 1, (int) ((downX - left) / gap))); hear(Sound.LIFT); }
         if (pull >= 0) {
-            int to = Math.max(0, Math.min(5, (int) ((px - 14) / gap)));
+            int to = Math.max(0, Math.min(size - 1, (int) ((px - left) / gap)));
             if (to != pull) {
                 int v = save.line[pull];
                 save.line[pull] = save.line[to];
@@ -754,15 +786,16 @@ public final class App {
             }
             if (!held) { pull = -1; store(); }
         }
-        for (int i = 0; i < 6; i++) {
-            float x = 14 + gap * (i + 0.5f);
+        for (int i = 0; i < size; i++) {
+            float x = left + gap * (i + 0.5f), shift = picked >= 0 ? 2.5f * (float) Math.sin(time * 9 + i * 2) : 0;
             int k = save.line[i];
-            if (picked >= 0) ui.enso(x, ly, 28, 4, RED, 0.6f + 0.3f * (float) Math.sin(time * 5), i, 1);
-            pic(k, crewColor(), pull == i ? px : x, pull == i ? ly - 8 : ly, pull == i ? 80 : 68);
+            // While one is waiting to come in, the places it can take are restless.
+            ui.sheet(x - gap / 2 + 3, ly - 42 + shift, gap - 6, 98, picked >= 0 ? 0xF6D6BE : 0xFBF5E6, 1, picked >= 0 ? 6 : 3);
+            troupe(k, save.coat[k], crewColor(), pull == i ? px : x, (pull == i ? ly - 12 : ly - 4) + shift, pull == i ? 80 : 66, 0, 0, 9);
             String nm = Kind.ALL[k].name;
-            say(nm.indexOf(' ') > 0 ? nm.substring(nm.lastIndexOf(' ') + 1) : nm, x, ly + 42, 12, 0.5f, INK, gap - 4, false);
-            if (tap(14 + gap * i, ly - 34, gap, 84)) {
-                if (picked >= 0) { save.line[i] = picked; picked = -1; hear(Sound.PLACE); tick(0.5f); store(); }
+            say(nm.indexOf(' ') > 0 ? nm.substring(nm.lastIndexOf(' ') + 1) : nm, x, ly + 43 + shift, 12.5f, 0.5f, INK, gap - 10, false);
+            if (tap(left + gap * i, ly - 42, gap, 100)) {
+                if (picked >= 0) { save.bring(picked, i); picked = -1; hear(Sound.PLACE); tick(0.5f); store(); }
                 else show(k, save.coat[k]);
             }
         }
@@ -787,16 +820,16 @@ public final class App {
             for (int i = 0; i < Kind.COUNT; i++) {
                 float x = 10 + i % 3 * 128, yy = y0 + 10 + i / 3 * cell - s;
                 if (yy > ui.h || yy + cell < y0) continue;
-                boolean own = save.owns(Shore.CREATURE, i), in = has(save.line, i), p = py > y0 && pressing(x, yy, 124, cell - 8);
+                boolean own = save.owns(Shore.CREATURE, i), in = has(java.util.Arrays.copyOf(save.line, size), i), p = py > y0 && pressing(x, yy, 124, cell - 8);
                 ui.sheet(x, yy, 124, cell - 8, own ? picked == i ? 0xF3CDB4 : PAPER : 0xE2D7C0, own ? 1 : 0.75f, p ? 1 : 4);
                 if (own) {
                     ui.stroke(x + 5, yy + 20, 112, 74, shade(Shore.ALL[i]), 1, i * 0.37f, 1);
-                    sign(i, x + 18, yy + 18, 9, INK);
                     ui.column(OLD[i], x + 110, yy + 17, 13.5f, INK, 0.8f);
                 }
-                pic(i, save.coat[i], crewColor(), x + 58, yy + 52, 97, 0.45f, 0xC9BB9F, own ? 0 : 0.93f);
+                troupe(i, save.coat[i], crewColor(), x + 58, yy + 52, 97, 0xC9BB9F, own ? 0 : 0.93f, 9);
+                if (in) stamp(x + 18, yy + 18, 10, RED, 1);
                 say(Kind.ALL[i].name, x + 62, yy + 107, 15, 0.5f, own ? INK : SOFT, 112, true);
-                say(own ? in ? "In your line" : Kind.ALL[i].role : "From " + Save.from(Shore.CREATURE, i).name, x + 62, yy + 124, 12.5f, 0.5f, in ? RED : SOFT, 112, false);
+                say(own ? Kind.ALL[i].role : "From " + Save.from(Shore.CREATURE, i).name, x + 62, yy + 124, 12.5f, 0.5f, SOFT, 112, false);
                 if (tapped && py > y0 && tap(x, yy, 124, cell - 8)) {
                     if (!own || in || picked == i) { picked = -1; show(i, save.coat[i]); }
                     else { picked = i; hear(Sound.TAP); }
@@ -867,13 +900,12 @@ public final class App {
         backdrop();
         if (backButton()) { go(HOME); return; }
         heading("Puzzles");
-        say("One crew to beat, a few picks, no answer from the other side.", 200, top + 66, 14, 0.5f, fg(), 372, false);
-        float y0 = top + 90, cell = Math.min(86, (ui.h - bottom - y0 - 10) / 9f), w = 94;
+        float y0 = top + 66, cell = Math.min(86, (ui.h - bottom - y0 - 10) / 9f), w = 94;
         for (int i = 0; i < Puzzle.COUNT; i++) {
             float x = 12 + i % 4 * w + w / 2, y = y0 + i / 4 * cell + cell / 2, r = cell * 0.39f;
             boolean on = save.solved[i], p = pressing(x - w / 2, y - cell / 2, w, cell);
             // Moons over the lagoon: open rings until they are solved, then filled.
-            if (on) ui.blot(x, y, r * 0.98f, 0xF3E9CF, 0.96f, i * 0.41f);
+            if (on) ui.circle(x, y, r * 0.93f, 0xF3E9CF, 0.96f);
             ui.enso(x, y, r, p ? 7 : 4, on ? GOLD : fg(), on ? 1 : 0.85f, i * 0.73f, drawn(i * 0.012f));
             ui.text("" + (i + 1), x, y, 21, 0.5f, on ? DARK : fg(), 1, true);
             if (tap(x - w / 2, y - cell / 2, w, cell)) { hear(Sound.TAP); startPuzzle(i); return; }
@@ -908,7 +940,7 @@ public final class App {
         pic(k.line[0], 0, World.THEIRS, 122, y + 62, 118, 0.4f, 0, 0);
         ui.wrap(k.name, 194, y + 54, 20, 0, 140, INK, 1, true);
         ui.text(Shore.NAME[k.shore()], 194, y + (ui.width(k.name, 20, true) > 140 ? 104 : 80), 13.5f, 0, SOFT, 1, false);
-        lineRow(k.line, World.THEIRS, y + 148, 52, has(k.charms, Charm.BOTTLE) ? 4 : 3);
+        int hit = cards(k.line, Match.size(Shore.HAND, k.charms), World.THEIRS, y + 152, 54, 58);
         ui.text("How far they think ahead", 28, y + 202, 14, 0, SOFT, 1, false);
         for (int i = 0; i < 6; i++) {
             float x = 20 + i * 60;
@@ -924,10 +956,11 @@ public final class App {
         y += 444;
         if (y + 88 < ui.h - bottom - 78) {
             panel(10, y, 380, 86);
-            lineRow(save.line, crewColor(), y + 43, 54, has(save.charms(), Charm.BOTTLE) ? 4 : 3);
-            if (tap(12, y, 376, 84)) { hear(Sound.TAP); openCrew(FREE); return; }
+            if (cards(save.line, Match.size(Shore.HAND, save.charms()), crewColor(), y + 43, 56, 64) >= 0 || tap(12, y, 376, 84)) { hear(Sound.TAP); openCrew(FREE); return; }
         }
-        if (act("Start", 40, ui.h - bottom - 74, 320, 64, RED)) start(k, freeLevel, freeShore, true);
+        if (act("Start", 40, ui.h - bottom - 74, 320, 64, RED)) { start(k, freeLevel, freeShore, true); return; }
+        if (hit >= 0) show(k.line[hit], 0);
+        details();
     }
 
     // ---- Settings --------------------------------------------------------------------------------------------------------------
@@ -982,11 +1015,10 @@ public final class App {
 
     int rulesFrom;
     private static final String[][] RULES_TEXT = {
-        {"The line", "You bring six creatures in a line. The first three are on offer. The card you pick goes to the back of the line, so you always know what comes next."},
-        {"Taking turns", "You and the keeper pick in turn, in full view of each other. Whoever lost the last round picks last, and so sees more."},
-        {"Places", "The front row meets the enemy first. Keep shooters and healers behind it. Until the battle begins you can move anyone, as often as you like."},
-        {"Growing", "Put a card on the same creature to make it grow, twice at most. A grown one is tougher and stronger, and it stays grown."},
-        {"The battle", "Your crew fights by itself, and everyone is well again for the next round. The first to three seals wins the match."},
+        {"Your hand", "You and the keeper bring creatures, and both hands lie open. You play two each round, in turn, and all your cards come back for the next."},
+        {"Places", "The front row meets the enemy first. Until the battle begins you can move anyone, as often as you like. Hold a finger on anyone to read about them."},
+        {"Growing", "A card on the same creature makes it grow, twice at most. Everyone stays on the sand for the whole match."},
+        {"The match", "Your crew fights by itself, and everyone gets up again afterwards. The first to win three rounds wins the match. Whoever lost a round plays last in the next."},
         {"No luck", "Nothing in the game is left to chance. The same crews in the same places always end the same way."},
     };
 
@@ -996,9 +1028,9 @@ public final class App {
         heading("How to play");
         float y = top + 66;
         panel(10, y, 380, ui.h - bottom - y - 4);
-        float room = (ui.h - bottom - y - 28) / 6;
-        int[] who = {Kind.SEAHORSE, Kind.STAR, Kind.CRAB, Kind.TURTLE, Kind.PUFFER, Kind.OCTOPUS};
-        for (int i = 0; i < 6; i++) {
+        float room = (ui.h - bottom - y - 28) / 5;
+        int[] who = {Kind.SEAHORSE, Kind.CRAB, Kind.TURTLE, Kind.PUFFER, Kind.OCTOPUS};
+        for (int i = 0; i < 5; i++) {
             float yy = y + 14 + i * room;
             if (i > 0) ui.dab(110, yy - 2, 372, yy - 2, 1.8f, INK, 0.3f, i, 1);
             ui.stroke(16, yy + 8, 88, Math.min(80, room - 16), shade(Shore.ALL[i]), 1, i * 0.4f, drawn(i * 0.06f));

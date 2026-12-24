@@ -18,20 +18,20 @@ public final class Mind {
 
     /** Returns {card, slot} for a side. Habit lists the cards this opponent is fond of, dearest first. */
     public static int[] choose(Match m, int side, int level, int[] habit) {
-        int[] line = m.line[side];
+        int[] line = m.hand[side];
         Board me = m.board[side], foe = m.board[1 - side];
-        int n = m.window(side);
+        int n = line.length;
         if (level == 0) {
             for (int k : habit)
                 for (int i = 0; i < n; i++)
-                    if (line[i] == k) {
+                    if (line[i] == k && !m.played[side][i]) {
                         int s = me.usual(k);
                         if (s >= 0) return new int[]{i, s};
                     }
         }
         if (level <= 1 && side == 1) foe = m.before;
         Board[] foes;
-        if (foe.groups() == 0) foes = new Board[]{expected(m.line[1 - side])};
+        if (foe.groups() == 0) foes = new Board[]{expected(m.hand[1 - side])};
         else if (level >= 4 && m.left[1 - side] > 0) foes = next(m, 1 - side);
         else foes = new Board[]{foe};
         int bc = -1, bs = -1;
@@ -39,13 +39,13 @@ public final class Mind {
         int[] slots = new int[Board.SLOTS];
         for (int i = 0; i < n; i++) {
             int k = line[i];
-            if (i > 0 && twice(line, i)) continue;
+            if (m.played[side][i] || twice(m, side, i)) continue;
             int c = 0, usual = me.usual(k);
             if (usual >= 0) slots[c++] = usual;
             for (int s = 0; s < Board.SLOTS; s++) if (s != usual && me.kind[s] == k && me.canPlace(s, k)) slots[c++] = s;
             if (level >= 3)
                 for (int r = 0; r < Board.ROWS; r++)
-                    for (int col = 0; col < Board.COLS; col += 2) {
+                    for (int col = 0; col < Board.COLS; col++) {
                         int s = r * Board.COLS + col;
                         if (s != usual && me.kind[s] < 0) slots[c++] = s;
                     }
@@ -60,31 +60,32 @@ public final class Mind {
         }
         if (bc < 0)
             for (int i = 0; i < n; i++)
-                for (int s = 0; s < Board.SLOTS; s++) if (me.canPlace(s, line[i])) return new int[]{i, s};
+                for (int s = 0; s < Board.SLOTS; s++) if (!m.played[side][i] && me.canPlace(s, line[i])) return new int[]{i, s};
         return new int[]{bc, bs};
     }
 
-    private static boolean twice(int[] line, int i) {
-        for (int j = 0; j < i; j++) if (line[j] == line[i]) return true;
+    private static boolean twice(Match m, int side, int i) {
+        for (int j = 0; j < i; j++) if (m.hand[side][j] == m.hand[side][i] && !m.played[side][j]) return true;
         return false;
     }
 
     private static Board expected(int[] line) {
         Board b = new Board();
-        for (int i = 0; i < 3; i++) b.place(b.usual(line[i]), line[i]);
+        for (int i = 0; i < Match.PICKS; i++) b.place(b.usual(line[i]), line[i]);
         return b;
     }
 
     /** What the other side may have after its next pick. */
     private static Board[] next(Match m, int side) {
-        int n = m.window(side);
-        Board[] l = new Board[n];
-        for (int i = 0; i < n; i++) {
-            l[i] = m.board[side].copy();
-            int k = m.line[side][i], s = l[i].usual(k);
-            if (s >= 0) l[i].place(s, k);
+        java.util.ArrayList<Board> l = new java.util.ArrayList<Board>();
+        for (int i = 0; i < m.hand[side].length; i++) {
+            if (m.played[side][i] || twice(m, side, i)) continue;
+            Board b = m.board[side].copy();
+            int k = m.hand[side][i], s = b.usual(k);
+            if (s >= 0) b.place(s, k);
+            l.add(b);
         }
-        return l;
+        return l.toArray(new Board[0]);
     }
 
     private static float value(Board mine, Board foe, Match m, int side) {

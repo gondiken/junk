@@ -5,7 +5,7 @@ public final class Unit {
     public Kind k;
     public int side, slot, rank, index;
     public float x, z, px, pz, face, pface;
-    public float hp, maxHp, shell, maxShell, damage, range, speedK = 1, damageK = 1, takeK = 1, healK = 1;
+    public float radius, hp, maxHp, shell, maxShell, damage, range, speedK = 1, damageK = 1, takeK = 1, healK = 1;
     public boolean alive = true, fixed;
     /** Seconds until the next attack may start, and time left in a wind-up (0 when not winding up). */
     public float cool, wind;

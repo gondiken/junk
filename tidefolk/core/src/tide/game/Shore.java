@@ -16,7 +16,7 @@ public final class Shore {
         "Rope, rust and a very patient tide.",
         "The water glows a little wherever something moves.",
         "Clear, cold and completely still."};
-    public static final int COUNT = 8, KEEPERS = 6;
+    public static final int COUNT = 8, KEEPERS = 6, HAND = 5;
     /** Wins on one shore that open the next, so one hard keeper never stands in the way. */
     public static final int TO_OPEN = 4;
 
@@ -35,6 +35,9 @@ public final class Shore {
         }
 
         public int shore() { return index / KEEPERS; }
+
+        /** Creatures each side brings: three at first, and one more after every second keeper. */
+        public int size() { return Math.min(HAND, 3 + index / 2); }
     }
 
     private static int[] c(int... l) { return l; }
@@ -44,9 +47,9 @@ public final class Shore {
 
     public static final Keeper[] ALL = {
         // Morning Cove
-        new Keeper("Odile", "New here? Take your time. The tide always does.", 0, CREATURE, HERMIT, c(), SHRIMP, MINNOW, STAR, CRAB, SHRIMP, MINNOW),
-        new Keeper("Tomasz", "I put the big ones in front. That is the whole plan.", 0, CREATURE, PUFFER, c(), CRAB, STAR, URCHIN, CRAB, SHRIMP, DRIFTWOOD),
-        new Keeper("Wren", "Small fish, many fish.", 0, CHARM, Charm.PEBBLE, c(), MINNOW, HERMIT, MINNOW, SHRIMP, HERMIT, MINNOW),
+        new Keeper("Odile", "New here? Take your time. The tide always does.", 0, CREATURE, HERMIT, c(), SHRIMP, STAR, MINNOW, CRAB, SHRIMP, MINNOW),
+        new Keeper("Tomasz", "I put the big ones in front. That is the whole plan.", 0, CREATURE, PUFFER, c(), URCHIN, CRAB, SHRIMP, STAR, CRAB, DRIFTWOOD),
+        new Keeper("Wren", "Small fish, many fish.", 0, CHARM, Charm.PEBBLE, c(), MINNOW, HERMIT, SHRIMP, MINNOW, HERMIT, MINNOW),
         new Keeper("Ishaan", "I like to keep my distance.", 0, COAT, CRAB, c(), SHRIMP, WHELK, MINNOW, SHRIMP, CRAB, WHELK),
         new Keeper("Bettina", "Nobody gets left behind with me.", 1, CREATURE, EEL, c(), STAR, JELLY, CRAB, HERMIT, JELLY, STAR),
         new Keeper("Old Fenn", "Show me what you have learned so far.", 1, CREATURE, FLYER, c(), CRAB, SHRIMP, PUFFER, JELLY, WHELK, HERMIT),
@@ -97,7 +100,7 @@ public final class Shore {
         new Keeper("Solveig", "Cold hands, calm heart.", 3, COAT, ANEMONE, c(Charm.SPOON), ANEMONE, OCTOPUS, KELP, SLUG, JELLY, CRAB),
         new Keeper("Bao", "Bigger is only bigger.", 3, COAT, STAR, c(Charm.BUTTON), STAR, SEAHORSE, STAR, EEL, URCHIN, SLUG),
         new Keeper("Ilse", "I used to be in a hurry, too.", 3, COAT, WHELK, c(Charm.GLASS), WHELK, CRAB, SHRIMP, TURTLE, WHELK, CUTTLE),
-        new Keeper("Mirembe", "Your line, please. I will read it.", 4, CHARM, Charm.TABLE, c(Charm.TABLE), OCTOPUS, EEL, HERMIT, SLUG, CRAB, SEAHORSE),
+        new Keeper("Mirembe", "Your crew, please. I will read them.", 4, CHARM, Charm.TABLE, c(Charm.TABLE), OCTOPUS, EEL, HERMIT, SLUG, CRAB, SEAHORSE),
         new Keeper("The Tide Itself", "You came all this way.", 4, PENNANT, 2, c(Charm.BUTTON), TURTLE, SEAHORSE, SHRIMP, MANTIS, SLUG, OCTOPUS),
     };
 

@@ -31,7 +31,7 @@ public final class Career {
                     Collections.shuffle(charms, r);
                     int[] ch = new int[Math.min(2, charms.size())];
                     for (int i = 0; i < ch.length; i++) ch[i] = charms.get(i);
-                    Match m = new Match(crew(r, own), k.line, ch, k.charms);
+                    Match m = new Match(crew(r, own), k.line, ch, k.charms, k.size());
                     while (m.phase != Match.DONE) {
                         while (m.phase == Match.PICK) {
                             int[] p = Mind.choose(m, m.turn, m.turn == 0 ? skills[s] : k.level, k.line);

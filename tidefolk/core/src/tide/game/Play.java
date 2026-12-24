@@ -9,7 +9,7 @@ import tide.sim.*;
 final class Play {
     private static final int DRAFT = 0, BATTLE = 1, AFTER = 2, OVER = 3;
     private static final int INK = App.INK, SOFT = App.SOFT, PAPER = App.PAPER, RED = App.RED, GOLD = App.GOLD, DARK = App.DARK;
-    private static final float[] GROWN = {1, 1.2f, 1.4f, 1.62f};
+    private static final float[] GROWN = {1, 1.17f, 1.5f, 1.8f};
     private static final float[] RATE = {1, 2, 4};
 
     private final App a;
@@ -18,7 +18,6 @@ final class Play {
     private final Shore.Keeper keeper;
     private final int puzzle, level, shore;
     private final boolean friendly;
-    private final int[] startLine;
 
     private int state = DRAFT;
     private float stateT;
@@ -30,14 +29,17 @@ final class Play {
     private float shake;
 
     // Where things are on the screen, in interface points.
-    private float cardY, infoY, fieldTop, fieldBottom;
-    private static final float CARD_W = 88, CARD_H = 122;
+    private float cardY, trayY, fieldTop, fieldBottom;
+    private static final float CARD_H = 122, GAP = 7, FOE_W = 54, FOE_H = 62;
 
-    // Touch: a chosen card, a card in the air, or a group being moved.
-    private int chosen = -1, card = -1, group = -1, over = -1, shown = -1;
-    private float fx, fy, sx, sy;
-    private boolean moved, onButton;
-    private final float[] cardX = new float[Kind.COUNT], cardS = new float[Kind.COUNT];
+    // Touch: a card or a group under the finger, the place below it, and the group that is being looked at.
+    private int card = -1, group = -1, over = -1, shown = -1;
+    private float fx, fy, sx, sy, pressT;
+    private int pressed = -1, pressedCoat;
+    private boolean moved;
+    /** How far each hand is raised: 1 while it is that side's turn. The near one also sinks away before a battle. */
+    private final float[] up = {0, 0};
+    private float sunk = 1, slim;
     private final float[] pop = new float[Board.SLOTS * 2];
 
     private volatile Match thought;
@@ -52,7 +54,7 @@ final class Play {
     private final float[] p2 = new float[2];
 
     Play(App app, Shore.Keeper k, int level, int shore, boolean friendly, int[] charms) {
-        this(app, k, -1, level, shore, friendly, new Match(app.save.line, k.line, charms, k.charms));
+        this(app, k, -1, level, shore, friendly, new Match(app.save.line, k.line, charms, k.charms, friendly ? Shore.HAND : k.size()));
     }
 
     Play(App app, int puzzle) {
@@ -68,10 +70,8 @@ final class Play {
         this.shore = shore;
         this.friendly = friendly;
         this.m = m;
-        startLine = m.line[0].clone();
         a.world.shore = shore;
         a.sound.place = shore;
-        for (int i = 0; i < cardX.length; i++) cardX[i] = -200;
         for (int i = 0; i < pop.length; i++) pop[i] = 1;
         layout();
     }
@@ -91,19 +91,19 @@ final class Play {
         ui.begin(a.pw, a.ph);
         float h = ui.h;
         cardY = h - a.bottom - CARD_H - 4;
-        infoY = cardY - 66;
-        fieldTop = a.top + 108;
-        fieldBottom = infoY - 2;
+        trayY = cardY - 14;
+        fieldTop = a.top + 112;
+        fieldBottom = trayY - 2;
         Camera c = a.world.cam;
         float aspect = a.pw / (float) a.ph;
         for (float d = 16; d < 60; d += 0.25f) {
             c.shift = 0;
             aim(c, d, aspect);
-            c.project(5.55f, 0, 6.4f, p2);
+            c.project(5.0f, 0, 4.4f, p2);
             float wide = p2[0];
-            c.project(0, 0, 6.75f, p2);
+            c.project(0, 0, 5.6f, p2);
             float low = p2[1];
-            c.project(0, 1.0f, -6.5f, p2);
+            c.project(0, 1.0f, -5.5f, p2);
             float high = p2[1];
             dist = d;
             float want = (fieldBottom - fieldTop) / h * 2, centre = 1 - (fieldTop + fieldBottom) / h;
@@ -113,13 +113,38 @@ final class Play {
     }
 
     private float dist, shift;
+    private static final float PITCH = 0.82f;
 
-    private void aim(Camera c, float d, float aspect) { c.look(0, 0, 0, d, 1.0f, 0, 0.36f, aspect); }
+    private void aim(Camera c, float d, float aspect) { c.look(0, 0, 0, d, PITCH, 0, 0.36f, aspect); }
 
     private void camera() {
         Camera c = a.world.cam;
         c.shift = shift + (shake > 0 ? (float) Math.sin(a.time * 60) * shake * 0.006f : 0);
-        aim(c, dist, a.pw / (float) a.ph);
+        c.look(closeX, 0, closeZ, dist * close, PITCH, 0, 0.36f, a.pw / (float) a.ph);
+    }
+
+    /** Where the view rests and how near it is: during a battle it draws in, without haste, on those who still stand. */
+    private float close = 1, closeX, closeZ;
+
+    private void follow(float dt) {
+        float k = 1, x = 0, z = 0;
+        if (state == BATTLE && !battle.over) {
+            float x0 = 9, x1 = -9, z0 = 9, z1 = -9;
+            for (Unit[] t : battle.team)
+                for (Unit u : t) {
+                    if (!u.alive) continue;
+                    x0 = Math.min(x0, u.x); x1 = Math.max(x1, u.x); z0 = Math.min(z0, u.z); z1 = Math.max(z1, u.z);
+                }
+            k = Math.max(0.7f, Math.min(1, Math.max((x1 - x0) / 2 + 2.3f, (z1 - z0) * 0.42f + 1.5f) / 4.9f));
+            // Never so far to a side that the edge of the shore comes in.
+            float free = 4.9f * (1 - k);
+            x = Math.max(-free, Math.min(free, (x0 + x1) / 2));
+            z = Math.max(-free, Math.min(free, (z0 + z1) / 2));
+        } else if (state == BATTLE || state == OVER || state == AFTER && stateT < HOMING) return;
+        float e = 1 - (float) Math.exp(-dt * (state == BATTLE ? 1.1f : 5));
+        close += (k - close) * e;
+        closeX += (x - closeX) * e;
+        closeZ += (z - closeZ) * e;
     }
 
     // ---- Touch -------------------------------------------------------------------------------------------------------------
@@ -131,37 +156,57 @@ final class Play {
     void down(float x, float y) {
         sx = fx = x; sy = fy = y;
         moved = false;
-        over = -1;
+        over = pressed = -1;
+        pressT = 0;
         if (!mayMove()) return;
-        if (y > cardY - 8) {
+        if (y > trayY && m.phase == Match.PICK) {
             int i = cardAt(x);
-            if (i >= 0 && mayPick()) {
-                card = i;
-                a.hear(Sound.LIFT);
-                a.tick(0.2f);
+            if (i >= 0) {
+                pressed = m.hand[0][i];
+                pressedCoat = coatOf(0, pressed);
+                if (mayPick() && m.canPlay(0, i)) {
+                    card = i;
+                    a.hear(Sound.LIFT);
+                    a.tick(0.2f);
+                }
             }
-        } else if (y > fieldTop && y < infoY) {
-            int s = slotAt(x, y, 34);
-            if (s >= 0 && m.board[0].kind[s] >= 0 && chosen < 0) {
+        } else if (y < fieldTop && y > a.top + 44 && puzzle < 0) {
+            for (int i = 0; i < m.hand[1].length; i++) if (Math.abs(x - foeX(i)) < FOE_W / 2 + 2) { pressed = m.hand[1][i]; pressedCoat = 0; }
+        } else if (y > fieldTop && y < trayY) {
+            int s = slotAt(x, y, 46), t = farAt(x, y);
+            if (s >= 0 && m.board[0].kind[s] >= 0) {
                 group = s;
+                pressed = m.board[0].kind[s];
+                pressedCoat = coatOf(0, pressed);
                 a.tick(0.2f);
-            }
+            } else if (t >= 0) { pressed = m.board[1].kind[t]; pressedCoat = 0; }
         }
     }
 
     void move(float x, float y) {
         fx = x; fy = y;
-        if (Math.abs(x - sx) + Math.abs(y - sy) > 9) moved = true;
+        if (Math.abs(x - sx) + Math.abs(y - sy) > 9) { moved = true; pressed = -1; }
         if (moved && (card >= 0 || group >= 0)) aimAt();
+    }
+
+    /** Resting a finger on anyone tells everything about them. */
+    private void press(float dt) {
+        if (pressed < 0) return;
+        pressT += dt;
+        if (pressT < 0.45f) return;
+        a.show(pressed, pressedCoat);
+        a.tick(0.4f);
+        pressed = card = group = over = -1;
+        moved = true;
     }
 
     /** The place under what is being carried. It floats above the finger, so that the finger does not hide it. */
     private void aimAt() {
         int was = over;
         over = -1;
-        int k = card >= 0 ? m.line[0][card] : m.board[0].kind[group];
-        if (fy < infoY + 26) {
-            int s = slotAt(fx, fy - LIFT, 80);
+        int k = card >= 0 ? m.hand[0][card] : m.board[0].kind[group];
+        if (fy < trayY + 30) {
+            int s = slotAt(fx, fy - LIFT, 95);
             if (s >= 0 && (group >= 0 ? s != group && !(m.board[0].kind[s] == k && m.board[0].rank[s] == m.board[0].rank[group]) : m.board[0].canPlace(s, k))) over = s;
         }
         if (over >= 0 && over != was) a.tick(0.12f);
@@ -172,46 +217,46 @@ final class Play {
     void up(float x, float y, boolean real) {
         fx = x; fy = y;
         int c = card, g = group, o = over;
-        card = group = over = -1;
+        card = group = over = pressed = -1;
         if (!real || !mayMove()) return;
+        if (state == AFTER) return;
         if (c >= 0) {
-            if (moved && o >= 0) { pick(c, o); return; }
-            if (!moved) {
-                chosen = chosen == c ? -1 : c;
-                shown = -1;
-                a.hear(Sound.TAP);
-            } else a.hear(Sound.BACK);
+            if (moved && o >= 0) pick(c, o, false);
+            else if (!moved) pick(c, m.board[0].natural(m.hand[0][c]), true);
+            else a.hear(Sound.BACK);
             return;
         }
-        if (g >= 0) {
-            if (moved && o >= 0) {
-                m.board[0].swap(g, o);
-                pop[g] = m.board[0].kind[g] >= 0 ? 0.4f : 1;
-                pop[o] = 0.4f;
-                a.hear(Sound.PLACE);
-                a.tick(0.4f);
-                shown = -1;
-            } else if (!moved) {
-                shown = shown == g ? -1 : g;
-                a.hear(Sound.TAP);
-            }
+        if (g >= 0 && moved) {
+            if (o < 0) return;
+            m.board[0].swap(g, o);
+            pop[g] = m.board[0].kind[g] >= 0 ? 0.4f : 1;
+            pop[o] = 0.4f;
+            a.hear(Sound.PLACE);
+            a.tick(0.4f);
+            shown = -1;
+            tell(0, o);
+            keep();
             return;
         }
-        if (moved || y < fieldTop || y > infoY) return;
-        int s = slotAt(x, y, 44);
-        if (chosen >= 0 && mayPick()) {
-            if (s >= 0 && m.board[0].canPlace(s, m.line[0][chosen])) { pick(chosen, s); return; }
-            chosen = -1;
-        }
-        // Tapping one of theirs tells about it.
-        int t = farAt(x, y);
-        if (t >= 0) { shown = Board.SLOTS + t; a.hear(Sound.TAP); }
-        else if (s < 0 || m.board[0].kind[s] < 0) shown = -1;
+        if (moved || y < fieldTop || y > trayY) return;
+        int t = g >= 0 ? g : farAt(x, y) >= 0 ? Board.SLOTS + farAt(x, y) : -1;
+        if (t >= 0 || shown >= 0) a.hear(Sound.TAP);
+        shown = shown == t ? -1 : t;
     }
 
+    private float cardW() {
+        int n = m.hand[0].length;
+        return Math.min(116, (388 - GAP * (n - 1)) / n);
+    }
+
+    private float cardX(int i) { return 200 + (i - (m.hand[0].length - 1) / 2f) * (cardW() + GAP); }
+
+    private float foeX(int i) { return 200 + (i - (m.hand[1].length - 1) / 2f) * (FOE_W + 6); }
+
+    private float foeY() { return a.top + 80 + 7 * up[1]; }
+
     private int cardAt(float x) {
-        int n = m.window(0);
-        for (int i = 0; i < n; i++) if (Math.abs(x - homeX(i)) < CARD_W * scaleOf(i) / 2 + 2) return i;
+        for (int i = 0; i < m.hand[0].length; i++) if (!m.played[0][i] && Math.abs(x - cardX(i)) < (cardW() + GAP) / 2) return i;
         return -1;
     }
 
@@ -228,7 +273,7 @@ final class Play {
 
     private int farAt(float x, float y) {
         int best = -1;
-        float w = 36;
+        float w = 46;
         for (int s = 0; s < Board.SLOTS; s++) {
             if (m.board[1].kind[s] < 0) continue;
             screen(Board.x(s), 0.3f, -Board.z(s));
@@ -246,33 +291,69 @@ final class Play {
 
     // ---- Picking -------------------------------------------------------------------------------------------------------------
 
-    private void pick(int c, int slot) {
+    private void pick(int c, int slot, boolean fly) {
+        int k = m.hand[0][c];
         history.add(m.copy());
-        boolean grow = m.board[0].kind[slot] >= 0;
         m.pick(0, c, slot);
-        chosen = -1;
         shown = -1;
-        pop[slot] = 0;
-        a.hear(grow ? Sound.GROW : Sound.PLACE);
-        a.tick(0.6f);
-        puff(Board.x(slot), Board.z(slot), grow ? GOLD : a.crewColor());
-        if (a.save.hints < 40) a.save.hints++;
+        if (fly) launch(0, slot, k, cardX(c), cardY + CARD_H * 0.42f, cardW());
+        else arrive(0, slot);
         keep();
         a.store();
     }
 
+    /** Cards on their way from a hand to the sand: kind, start, size, time; one for each place. */
+    private final float[][] flight = new float[Board.SLOTS * 2][];
+
+    private void launch(int side, int slot, int k, float x, float y, float size) {
+        flight[side * Board.SLOTS + slot] = new float[]{k, x, y, size, 0};
+        a.hear(Sound.SWISH);
+    }
+
+    private void arrive(int side, int slot) {
+        int i = side * Board.SLOTS + slot;
+        flight[i] = null;
+        pop[i] = 0;
+        boolean grow = m.board[side].rank[slot] > 1;
+        if (side == 0) { a.hear(grow ? Sound.GROW : Sound.PLACE); a.tick(0.6f); }
+        else a.sound.play(grow ? Sound.GROW : Sound.PLACE, 0.6f, 0, 0.85f);
+        puff(Board.x(slot), side == 0 ? Board.z(slot) : -Board.z(slot), grow ? GOLD : crewOf(side));
+        tell(side, slot);
+    }
+
+    private boolean flying() {
+        for (float[] q : flight) if (q != null) return true;
+        return false;
+    }
+
+    private void flights(float dt) {
+        for (int i = 0; i < flight.length; i++) {
+            float[] q = flight[i];
+            if (q == null) continue;
+            q[4] += dt / 0.34f;
+            int side = i / Board.SLOTS, s = i % Board.SLOTS, k = (int) q[0];
+            if (q[4] >= 1) { arrive(side, s); continue; }
+            float t = q[4] * q[4] * (3 - 2 * q[4]);
+            screen(Board.x(s), 0.4f, side == 0 ? Board.z(s) : -Board.z(s));
+            float x = q[1] + (p2[0] - q[1]) * t, y = q[2] + (p2[1] - q[2]) * t - 26 * (float) Math.sin(t * Math.PI);
+            a.troupe(k, coatOf(side, k), crewOf(side), x, y, q[3] + (72 - q[3]) * t, 0, 0, 9);
+        }
+    }
+
     private void takeBack() {
         m.set(history.remove(history.size() - 1));
-        chosen = shown = -1;
+        shown = -1;
+        told = -1;
         thinking = false;
         thought = null;
+        java.util.Arrays.fill(flight, null);
         a.hear(Sound.BACK);
         keep();
         a.store();
     }
 
     private void opponent(float dt) {
-        if (state != DRAFT || m.phase == Match.PICK && m.turn != 1) return;
+        if (state != DRAFT || flying() || m.phase == Match.PICK && m.turn != 1) return;
         if (m.phase == Match.PICK) {
             if (!thinking) {
                 thinking = true;
@@ -290,13 +371,12 @@ final class Play {
             }
             thinkT += dt;
             int[] r = answer;
-            if (r == null || thinkT < 0.75f) return;
+            if (r == null || thinkT < 1.0f) return;
             thinking = false;
             thought = null;
+            int k = m.hand[1][r[0]];
             m.pick(1, r[0], r[1]);
-            pop[Board.SLOTS + r[1]] = 0;
-            a.sound.play(Sound.PLACE, 0.6f, 0, 0.85f);
-            puff(Board.x(r[1]), -Board.z(r[1]), World.THEIRS);
+            launch(1, r[1], k, foeX(r[0]), foeY(), FOE_W);
             settled = false;
             keep();
         } else if (!settled) {
@@ -339,7 +419,7 @@ final class Play {
     private void begin() {
         state = BATTLE;
         stateT = 0;
-        chosen = shown = card = group = -1;
+        shown = card = group = told = -1;
         history.clear();
         battle = m.battle();
         battle.watcher = watcher;
@@ -431,6 +511,15 @@ final class Play {
                     else if (v == Shot.JET) hear(Sound.SPIT, x, 0.55f, 1);
                     else if (v != Shot.PEBBLE) hear(Sound.POP, x, 0.16f, 1.1f);
                     break;
+                case Battle.BLOCK:
+                    // The shot glances off the raised claws.
+                    hear(Sound.SNAP, x, 0.2f, 0.7f);
+                    ring(x, z, u.k.radius * GROWN[u.rank] + 0.35f, 0.25f, ink());
+                    for (int i = 0; i < 3; i++) add(x + r(0.4f), 0.7f, z + (u.side == 0 ? -0.5f : 0.5f), r(2.2f), 1.6f, (u.side == 0 ? -1 : 1) * 1.6f, 0.4f, 0.1f, crewOf(1 - u.side), 2, 3);
+                    break;
+                case Battle.PRICK:
+                    line(u.x + (x - u.x) * 0.3f, 0.5f, u.z + (z - u.z) * 0.3f, x, 0.5f, z, 0.07f, ink(), 0.22f);
+                    break;
                 case Battle.STING:
                     hear(Sound.POP, x, 0.22f, 0.8f);
                     ring(x, z, v + 0.6f, 0.3f, crewOf(u.side));
@@ -449,10 +538,9 @@ final class Play {
             if (!battle.over) battle.step();
             else ended += Battle.DT;
         }
-        if (battle.over && ended > 1.5f) {
+        if (battle.over && ended > 0.9f) {
             ended = 0;
             acc = 0;
-            state = AFTER;
             stateT = 0;
             a.since = 0;
             a.sound.battle = false;
@@ -467,19 +555,20 @@ final class Play {
                 return;
             }
             m.finish(w);
-            if (m.phase == Match.DONE) {
-                state = OVER;
-                boolean won = m.winner() == 0;
-                if (won && !friendly && !a.save.beaten[keeper.index]) { a.save.beaten[keeper.index] = true; gift = true; }
-                a.hear(won ? Sound.WIN : Sound.LOSE);
-                if (won) a.tick(0.8f);
-            } else a.hear(w == 0 ? Sound.GIFT : w < 0 ? Sound.RISE : Sound.LOSE);
+            state = m.phase == Match.DONE ? OVER : AFTER;
+            if (state == OVER && m.winner() == 0 && !friendly && !a.save.beaten[keeper.index]) {
+                a.save.won(keeper);
+                gift = true;
+            }
+            a.hear(w == 0 ? Sound.GIFT : w < 0 ? Sound.RISE : Sound.LOSE);
             keep();
             a.store();
         }
     }
 
     private float ended;
+
+    boolean fighting() { return state == BATTLE; }
 
     // ---- Particles ----------------------------------------------------------------------------------------------------------------
 
@@ -577,6 +666,11 @@ final class Play {
 
     private final float[] off = new float[2];
 
+    /** How somebody stands while nothing is going on: turned the way they are on their card. */
+    private float rest(int side, int k, int slot, int i) {
+        return (App.TURN[k] * 0.8f + 0.25f) * (side == 0 ? 1 : -1) + 0.14f * (float) Math.sin(a.time * 0.5f + slot * 2 + i);
+    }
+
     private void standing(int side, int slot, int k, int rank, float x, float y, float z, float grow, float ghost) {
         Kind q = Kind.ALL[k];
         for (int i = 0; i < q.count; i++) {
@@ -589,8 +683,9 @@ final class Play {
             st.down = 0;
             float b = grow < 1 ? 1 + (float) Math.sin(grow * Math.PI) * 0.25f : 1;
             float size = GROWN[rank] * Math.min(1, 0.25f + grow) * b;
-            float yaw = 0.22f * (float) Math.sin(a.time * 0.5f + slot * 2 + i) + (side == 0 ? 0.3f : 0);
-            creature(side, k, x + off[0], y + (1 - Math.min(1, grow)) * 0.7f, z + (side == 0 ? off[1] : -off[1]), yaw, size, 0xFFFFFF, ghost, 1 - ghost);
+            // Everyone does what they do once, as they arrive.
+            if (side * Board.SLOTS + slot == told && tellT > 0.35f + i * 0.08f) st.attack = tellT - 0.35f - i * 0.08f;
+            creature(side, k, x + off[0], y + (1 - Math.min(1, grow)) * 0.7f, z + (side == 0 ? off[1] : -off[1]), rest(side, k, slot, i), size, 0xFFFFFF, ghost, 1 - ghost);
         }
     }
 
@@ -617,8 +712,7 @@ final class Play {
         w.marks(true);
         w.shadows();
         w.bodies();
-        if (state == DRAFT) draftSigns();
-        else battleSigns();
+        if (state != DRAFT) battleSigns();
         for (float[] q : lines) {
             if (q[8] <= 0) continue;
             q[8] -= dt * rate;
@@ -633,7 +727,7 @@ final class Play {
 
     private void draftField(float dt) {
         World w = a.world;
-        int held = card >= 0 && moved ? m.line[0][card] : chosen >= 0 ? m.line[0][chosen] : -1;
+        int held = card >= 0 && moved ? m.hand[0][card] : -1;
         boolean moving = group >= 0 && moved;
         for (int s = 0; s < Board.SLOTS; s++) {
             float x = Board.x(s), z = Board.z(s);
@@ -642,54 +736,165 @@ final class Play {
             boolean grows = held >= 0 && k == held && free;
             int crew = w.ink(a.crewColor());
             // Every place is a ring in thin ink; the ones that are open fill with a wash.
-            if (s == over) { w.blot(x, z, 0.86f, grows ? GOLD : crew, 0.55f, s); w.ring(x, z, 0.92f, 0.2f, grows ? GOLD : crew, 1, s, 1); }
-            else if (free) { w.blot(x, z, 0.74f, grows ? GOLD : crew, 0.2f + 0.05f * (float) Math.sin(a.time * 4 + s * 0.4f), s); w.ring(x, z, 0.8f, 0.11f, grows ? GOLD : crew, 0.85f, s, 1); }
-            else w.ring(x, z, 0.78f, 0.07f, ink(), 0.34f, s * 0.7f, 1);
+            if (s == over) { w.blot(x, z, 1.0f, grows ? GOLD : crew, 0.55f, s); w.ring(x, z, 1.04f, 0.2f, grows ? GOLD : crew, 1, s, 1); }
+            else if (free) { w.blot(x, z, 0.86f, grows ? GOLD : crew, 0.2f + 0.05f * (float) Math.sin(a.time * 4 + s * 0.4f), s); w.ring(x, z, 0.92f, 0.11f, grows ? GOLD : crew, 0.85f, s, 1); }
+            else if (k < 0 && m.phase == Match.PICK) w.ring(x, z, 0.9f, 0.07f, ink(), 0.16f + 0.14f * up[0], s * 0.7f, 1);
             if (k >= 0 && !(moving && s == group)) w.blot(x, z, 0.76f, crew, 0.24f, s + 0.3f);
             if (m.board[1].kind[s] >= 0) w.blot(x, -z, 0.76f, w.ink(World.THEIRS), 0.24f, s + 0.6f);
         }
-        // Show how far the helpers reach.
-        for (int s = 0; s < Board.SLOTS; s++) {
-            int k = m.board[0].kind[s];
-            if ((shown == s || held >= 0 || moving) && (k == Kind.TURTLE || k == Kind.SEAHORSE || k == Kind.KELP) && !(moving && s == group)) aura(k, Board.x(s), Board.z(s), 0.5f);
-        }
-        int reach = held >= 0 ? held : moving ? m.board[0].kind[group] : -1;
-        if (over >= 0 && (reach == Kind.TURTLE || reach == Kind.SEAHORSE || reach == Kind.KELP)) aura(reach, Board.x(over), Board.z(over), 0.9f);
+        // What somebody would do from here: shown while they are carried, just after they arrive, and when tapped.
+        if (tellT > 2.4f) told = -1;
+        tellT += dt;
+        int at = -1, side0 = 0;
+        float strong = 1;
+        Board mine = m.board[0];
+        if (over >= 0) {
+            at = over;
+            mine = m.board[0].copy();
+            if (held >= 0) mine.place(over, held);
+            else mine.swap(group, over);
+        } else if (shown >= 0) { at = shown % Board.SLOTS; side0 = shown / Board.SLOTS; }
+        else if (told >= 0 && !(moving || held >= 0)) { at = told % Board.SLOTS; side0 = told / Board.SLOTS; strong = Math.min(1, Math.min(tellT * 4, (2.4f - tellT) * 2)); }
+        if (at >= 0) foresee(side0, at, mine, m.board[1], strong);
         for (int side = 0; side < 2; side++)
             for (int s = 0; s < Board.SLOTS; s++) {
                 int i = side * Board.SLOTS + s, k = m.board[side].kind[s];
                 pop[i] = Math.min(1, pop[i] + dt * 3.2f);
                 if (k < 0 || side == 0 && moving && s == group) continue;
                 float lift = shown == i ? 0.12f + 0.05f * (float) Math.sin(a.time * 5) : 0;
-                standing(side, s, k, m.board[side].rank[s], Board.x(s), lift, side == 0 ? Board.z(s) : -Board.z(s), pop[i], 0);
+                int rank = m.board[side].rank[s] - (flight[i] != null ? 1 : 0);
+                if (rank == 0) continue;
+                if (side == 0 && s == over && held == k) rank++;
+                crown(Board.x(s), side == 0 ? Board.z(s) : -Board.z(s), 0.85f, rank, s);
+                standing(side, s, k, rank, Board.x(s), lift, side == 0 ? Board.z(s) : -Board.z(s), pop[i], 0);
             }
         // Whatever is in the air follows the finger exactly.
-        if ((card >= 0 || moving) && moved && fy < cardY + 20) {
-            int k = card >= 0 ? m.line[0][card] : m.board[0].kind[group], rank = card >= 0 ? 1 : m.board[0].rank[group];
+        if ((card >= 0 || moving) && moved && fy < trayY + 26 && !(over >= 0 && held == m.board[0].kind[over])) {
+            int k = card >= 0 ? m.hand[0][card] : m.board[0].kind[group], rank = card >= 0 ? 1 : m.board[0].rank[group];
             w.cam.ground(fx / 200 - 1, 1 - (fy - LIFT) / ui.h * 2, 0.6f, p2);
             standing(0, 0, k, rank, p2[0], 0.6f, p2[1], 1, over >= 0 ? 0 : 0.25f);
         }
     }
 
-    private void aura(int k, float x, float z, float al) {
-        int c = k == Kind.TURTLE ? ink() : k == Kind.SEAHORSE ? GOLD : Look.ALL[shore].pigment;
-        a.world.ring(x, z, 2.7f, 0.16f, c, 0.7f * al, k + x, 1);
-        a.world.blot(x, z, 2.5f, c, 0.10f * al, k);
+    /** Whoever a helper reaches is tied to it by a stroke: ink for shelter, gold for haste, green for mending. */
+    private static int tie(int k) { return k == Kind.TURTLE ? 0x3A3540 : k == Kind.SEAHORSE ? GOLD : 0x5E9A5A; }
+
+    private static boolean ties(int k) { return k == Kind.TURTLE || k == Kind.SEAHORSE || k == Kind.KELP; }
+
+    private void tied(int k, float x, float z, float x1, float z1, float al, float seed) {
+        float dx = x1 - x, dz = z1 - z, l = (float) Math.sqrt(dx * dx + dz * dz) + 0.01f;
+        World w = a.world;
+        int c = k == Kind.TURTLE ? ink() : tie(k);
+        w.streak(x, 0.06f, z, x1, 0.06f, z1, 0.10f, c, 0.75f * al, seed);
+        w.ring(x1, z1, 0.72f, 0.1f, c, 0.8f * al, seed, 1);
+        // Something keeps running along the tie, from the one who gives to the one who gets.
+        float t = (a.time * 0.8f + seed) % 1;
+        w.blot(x + dx * t, z + dz * t, 0.16f, c, al * (float) Math.sin(t * Math.PI), seed);
     }
 
-    /** How often a creature has grown: gold seals. */
-    private void pips(float x, float z, int rank, float lift) {
-        for (int i = 0; i < rank - 1; i++) {
-            float dx = (i - (rank - 2) / 2f) * 0.36f;
-            a.world.seal(x, lift, z, dx, 0.17f, INK, 1);
-            a.world.seal(x, lift, z, dx, 0.13f, 0xE6B23C, 1);
+    /** The place whose creature has just arrived and is showing what it does. */
+    private int told = -1;
+    private float tellT;
+
+    private void tell(int side, int slot) { told = side * Board.SLOTS + slot; tellT = 0; }
+
+    private String visionOf = "";
+
+    /** Plays the battle ahead in thought, only until whoever stands here first does something, and draws what that is. */
+    private void foresee(int side, int slot, Board mine, Board theirs, float al) {
+        World w = a.world;
+        int k = (side == 0 ? mine : theirs).kind[slot];
+        if (k < 0) return;
+        float z0 = side == 0 ? Board.z(slot) : -Board.z(slot), x0 = Board.x(slot);
+        if (ties(k)) {
+            Board b = side == 0 ? mine : theirs;
+            for (int s = 0; s < Board.SLOTS; s++) {
+                if (s == slot || b.kind[s] < 0) continue;
+                float x = Board.x(s), z = side == 0 ? Board.z(s) : -Board.z(s);
+                if (Math.hypot(x - x0, z - z0) <= Battle.NEAR) tied(k, x0, z0, x, z, al, s * 0.3f);
+            }
+        }
+        if (Kind.ALL[k].damage == 0) return;
+        String key = side + "," + slot + java.util.Arrays.toString(mine.kind) + java.util.Arrays.toString(mine.rank) + java.util.Arrays.toString(theirs.kind);
+        if (!key.equals(visionOf)) {
+            visionOf = key;
+            aims.clear();
+            if (mine.groups() > 0 && theirs.groups() > 0) look(new Battle(mine, theirs, m.charms[0], m.charms[1]), side, slot, k == Kind.JELLY);
+        }
+        int crew = crewOf(side);
+        boolean far = Kind.ALL[k].ranged();
+        if (aims.isEmpty()) {
+            // Nobody to aim at yet: straight ahead.
+            float z1 = z0 + (side == 0 ? -1 : 1) * (far ? Math.min(6, Kind.ALL[k].range) : 1.9f);
+            if (k != Kind.JELLY && k != Kind.ANEMONE) path(k, x0, z0, x0, z1, crew, al * 0.8f, far);
+        }
+        for (int[] t : aims) {
+            float x1 = Board.x(t[1]), z1 = t[0] == 0 ? Board.z(t[1]) : -Board.z(t[1]);
+            boolean friend = t[0] == side;
+            w.ring(x1, z1, 1.0f, 0.13f, w.ink(friend ? GOLD : crew), 0.9f * al, t[1] * 0.4f, 1);
+            path(k, x0, z0, x1, z1, friend ? GOLD : crew, al, far);
         }
     }
 
-    private void draftSigns() {
-        for (int side = 0; side < 2; side++)
-            for (int s = 0; s < Board.SLOTS; s++)
-                if (m.board[side].kind[s] >= 0 && m.board[side].rank[s] > 1 && !(side == 0 && group == s && moved)) pips(Board.x(s), (side == 0 ? Board.z(s) : -Board.z(s)) + 0.78f, m.board[side].rank[s], 0.05f);
+    /** Whom a group turns to first, as {side, place}. */
+    private final ArrayList<int[]> aims = new ArrayList<int[]>();
+
+    private void look(Battle b, int side, int slot, boolean healer) {
+        boolean[] done = new boolean[8];
+        while (!b.over && b.time < (healer ? 14 : 8)) {
+            b.step();
+            boolean all = true;
+            for (Unit u : b.team[side]) {
+                if (u.slot != slot || done[u.index]) continue;
+                if (!u.alive) { done[u.index] = true; continue; }
+                Unit t = u.aim;
+                if (u.sinceAttack > 0 || t == null || healer && t.side != side) { all = false; continue; }
+                done[u.index] = true;
+                boolean have = false;
+                for (int[] q : aims) have |= q[0] == t.side && q[1] == t.slot;
+                if (!have) aims.add(new int[]{t.side, t.slot});
+            }
+            if (all) return;
+        }
+    }
+
+    /** Those who shoot send drops across; those who bite go there themselves, as one stroke with a point. */
+    private void path(int k, float x0, float z0, float x1, float z1, int c, float al, boolean far) {
+        World w = a.world;
+        float dx = x1 - x0, dz = z1 - z0, l = (float) Math.sqrt(dx * dx + dz * dz) + 0.01f, ux = dx / l, uz = dz / l;
+        int ink = w.ink(c);
+        if (far || k == Kind.JELLY) {
+            float high = k == Kind.WHELK ? 2.4f : k == Kind.ARCHER ? 1.1f : 0.5f;
+            int n = Math.max(3, Math.round(l / 1.1f));
+            for (int i = 0; i < n; i++) {
+                float t = (i + (a.time * 1.3f) % 1) / n, e = (float) Math.sin(t * Math.PI);
+                w.sprite(x0 + dx * t, 0.5f + high * e, z0 + dz * t, 0.19f, ink(), al * Math.min(1, e * 3), 2);
+                w.sprite(x0 + dx * t, 0.5f + high * e, z0 + dz * t, 0.145f, ink, al * Math.min(1, e * 3), 2);
+            }
+            return;
+        }
+        float a0 = 0.95f, grown = Math.min(1, (a.time * 0.9f) % 1.5f / 0.8f), end = a0 + (l - a0 - 0.8f) * grown;
+        if (end <= a0 + 0.1f) return;
+        float px = x0 + ux * end, pz = z0 + uz * end;
+        w.streak(x0 + ux * a0, 0.07f, z0 + uz * a0, px, 0.07f, pz, 0.2f, ink, 0.85f * al, 0.4f);
+        w.streak(px, 0.08f, pz, px - ux * 0.55f - uz * 0.45f, 0.08f, pz - uz * 0.55f + ux * 0.45f, 0.15f, ink, 0.9f * al, 0.2f);
+        w.streak(px, 0.08f, pz, px - ux * 0.55f + uz * 0.45f, 0.08f, pz - uz * 0.55f - ux * 0.45f, 0.15f, ink, 0.9f * al, 0.7f);
+    }
+
+    /** How often a creature has grown: it stands in gold, inside one ring or two. */
+    private void crown(float x, float z, float r, int rank, float seed) {
+        if (rank < 2) return;
+        a.world.blot(x, z, r * 1.1f, GOLD, 0.45f, seed);
+        for (int i = 1; i < rank; i++) a.world.ring(x, z, r * (0.95f + 0.27f * i), 0.12f, GOLD, 1, seed + i, 1);
+    }
+
+    /** Seconds after a battle at which everyone sets off home, and at which the next round begins. */
+    private static final float HOMING = 1.5f, AGAIN = 2.5f;
+
+    /** Which way to turn towards something. Never straight away from us: side on, a creature is easiest to know. */
+    private static float facing(Unit u, float dx, float dz) {
+        float side = Math.abs(dx) > 0.15f ? Math.signum(dx) : (u.index + u.slot) % 2 == 0 ? 1 : -1;
+        return (float) Math.atan2(dx + side * 0.75f * Math.abs(dz), dz);
     }
 
     private float mixed(float from, float to) { return from + (to - from) * Math.min(1, acc / Battle.DT); }
@@ -697,23 +902,32 @@ final class Play {
     private void battleField(float dt) {
         World w = a.world;
         float run = paused || state != BATTLE ? 0 : dt * RATE[a.save.speed];
+        // After a round everyone, the fallen too, gets up and goes back to where they stood.
+        float home = state != AFTER ? 0 : Math.max(0, Math.min(1, (stateT - HOMING) / 0.9f));
+        home = home * home * (3 - 2 * home);
         // The tide creeping in towards the end of a long battle.
         if (battle.time > Battle.TIDE - 3) w.blot(0, 0, 11, Look.ALL[shore].pigment, Math.min(0.45f, (battle.time - Battle.TIDE + 3) * 0.04f), 0.4f);
         for (int side = 0; side < 2; side++)
             for (Unit u : battle.team[side]) {
-                float x = mixed(u.px, u.x), z = mixed(u.pz, u.z), fall = u.alive ? 0 : Math.min(1, u.sinceFall / 0.3f);
+                float x = mixed(u.px, u.x), z = mixed(u.pz, u.z), fall = u.alive ? 0 : Math.min(1, u.sinceFall / 0.3f) * (1 - home);
                 boolean first = u.yaw > 8;
-                if (first) u.yaw = side == 0 ? 0.3f : 0;
-                float want = side == 0 ? (float) Math.PI : 0;
+                if (first) u.yaw = rest(side, u.k.id, u.slot, u.index);
+                float want = u.yaw;
                 Unit look = u.aim != null && u.aim.alive ? u.aim : null;
-                if (look != null && (look.x - u.x) * (look.x - u.x) + (look.z - u.z) * (look.z - u.z) > 0.01f) want = (float) Math.atan2(look.x - u.x, look.z - u.z);
+                if (look != null && (look.x - u.x) * (look.x - u.x) + (look.z - u.z) * (look.z - u.z) > 0.01f) want = facing(u, look.x - u.x, look.z - u.z);
                 if (u.leap >= 0) want = (float) Math.atan2(u.leapX1 - u.leapX0, u.leapZ1 - u.leapZ0);
-                if (battle.over) want = 0.3f;
+                if (battle.over) want = rest(side, u.k.id, u.slot, u.index);
                 if (!u.k.still() || u.k.id == Kind.ANEMONE) {
                     float d = want - u.yaw;
                     while (d > Math.PI) d -= 2 * Math.PI;
                     while (d < -Math.PI) d += 2 * Math.PI;
                     u.yaw += d * (1 - (float) Math.exp(-run * 9));
+                }
+                if (home > 0) {
+                    Battle.spot(u.k.count, u.index, off);
+                    x += (Board.x(u.slot) + off[0] - x) * home;
+                    z += ((side == 0 ? Board.z(u.slot) + off[1] : -Board.z(u.slot) - off[1]) - z) * home;
+                    u.yaw += (rest(side, u.k.id, u.slot, u.index) - u.yaw) * home;
                 }
                 u.stride += (u.moving - u.stride) * (1 - (float) Math.exp(-run * 8));
                 st.t = a.time * 1.15f + u.slot * 1.37f + u.index * 0.61f + side * 0.5f;
@@ -721,18 +935,20 @@ final class Play {
                 st.move = u.stride;
                 st.attack = u.sinceAttack + (acc < Battle.DT ? acc : Battle.DT);
                 st.hit = u.sinceHit + (acc < Battle.DT ? acc : Battle.DT);
-                if (battle.over && side == battle.winner) st.attack = (a.time + u.slot * 0.17f) % 0.9f;
+                if (battle.over && side == battle.winner && (state != AFTER || stateT < 1.2f)) st.attack = (a.time + u.slot * 0.17f) % 0.9f;
                 st.leap = u.leap;
-                st.bare = u.maxShell > 0 && u.shell <= 0;
-                st.puffed = u.puffed;
-                st.down = u.down;
+                st.bare = u.maxShell > 0 && u.shell <= 0 && home < 0.5f;
+                st.puffed = u.puffed && home < 0.5f;
+                st.down = home > 0 ? 0 : u.down;
                 float y = u.leap >= 0 ? (float) Math.sin(Math.min(1, u.leap) * Math.PI) * 2.3f : 0;
                 float size = GROWN[u.rank];
                 float red = u.sinceHit < 0.12f ? 0.38f * (1 - u.sinceHit / 0.12f) : 0;
                 int c = PAPER;
-                if (u.slow > 0) { c = ink(); red = 0.5f; }
+                if (home > 0) red = 0;
+                else if (u.slow > 0) { c = ink(); red = 0.5f; }
                 else if (u.venomTime > 0 && red < 0.2f) { c = 0x7FA03A; red = 0.34f + 0.08f * (float) Math.sin(a.time * 8); }
-                if (u.alive) w.blot(x, z, u.k.radius * GROWN[u.rank] * 1.15f, w.ink(crewOf(side)), 0.26f, u.slot + u.index);
+                if (u.alive || home > 0.2f) crown(x, z, u.k.radius * GROWN[u.rank] * 1.05f, u.rank, u.slot + u.index);
+                if (u.alive || home > 0.2f) w.blot(x, z, u.k.radius * GROWN[u.rank] * 1.15f, w.ink(crewOf(side)), 0.26f, u.slot + u.index);
                 if (fall == 0) creature(side, u.k.id, x, y, z, u.yaw, size, c, red, 1);
                 else {
                     // Whoever falls is pressed flat, and leaves a print on the paper until the round is over.
@@ -742,16 +958,24 @@ final class Play {
                     st.t = u.slot + u.index;
                     w.rig.begin(x, 0.03f + Creatures.HOVER[u.k.id] * size * (1 - fall), z, u.yaw, s * (1 + 0.06f * fall), s * Math.max(0.015f, 1 - fall), s * (1 + 0.06f * fall));
                     Creatures.pose(w.rig, u.k.id, st);
-                    w.add(u.k.id, coatOf(side, u.k.id), crewOf(side), c, 0, 0, Math.min(0.99f, Math.max(0.34f, 1.25f - u.sinceFall * 0.55f)));
+                    w.add(u.k.id, coatOf(side, u.k.id), crewOf(side), c, 0, 0, home > 0 ? 1 : Math.min(0.99f, Math.max(0.34f, 1.25f - u.sinceFall * 0.55f)));
                 }
-                if (u.up() && (u.k.id == Kind.TURTLE || u.k.id == Kind.SEAHORSE || u.k.id == Kind.KELP)) aura(u.k.id, x, z, 0.35f);
+                if (!battle.over && u.up() && ties(u.k.id)) {
+                    // One tie to each group, not to each of its members.
+                    int last = -1;
+                    for (Unit f : battle.team[side]) {
+                        if (f == u || !f.up() || f.slot == last || Math.hypot(f.x - u.x, f.z - u.z) > Battle.NEAR) continue;
+                        last = f.slot;
+                        tied(u.k.id, x, z, mixed(f.px, f.x), mixed(f.pz, f.z), 0.5f, f.slot * 0.3f);
+                    }
+                }
             }
         float f = Math.min(1, acc / Battle.DT) * Battle.DT;
-        for (Shot s : battle.shots) {
+        if (!battle.over) for (Shot s : battle.shots) {
             float t = Math.min(1, (s.t + f) / s.time), x = s.x0 + (s.x1 - s.x0) * t, z = s.z0 + (s.z1 - s.z0) * t;
             int ink = ink(), crew = w.ink(crewOf(s.from.side));
             switch (s.type) {
-                case Shot.BUBBLE: w.sprite(x, 0.42f, z, 0.24f, ink, 1, 1); w.sprite(x, 0.42f, z, 0.12f, crew, 1, 2); break;
+                case Shot.BUBBLE: drop(s, t, 0.42f, 0.2f, crew); break;
                 case Shot.JET: {
                     float q = Math.max(0, t - 0.22f), h0 = 0.7f + (float) Math.sin(q * Math.PI) * 0.7f, h1 = 0.7f + (float) Math.sin(t * Math.PI) * 0.7f, bx = s.x0 + (s.x1 - s.x0) * q, bz = s.z0 + (s.z1 - s.z0) * q;
                     w.streak(x, h1, z, bx, h0, bz, 0.15f, crew, 1, s.x0);
@@ -760,14 +984,23 @@ final class Play {
                 }
                 case Shot.PEBBLE:
                     w.blot(s.x1, s.z1, 1.1f, ink, 0.08f + 0.14f * t, 0.3f);
-                    w.sprite(x, 0.7f + (float) Math.sin(t * Math.PI) * 2.6f, z, 0.24f, ink, 1, 2);
+                    w.sprite(x, 0.7f + (float) Math.sin(t * Math.PI) * 2.6f, z, 0.27f, ink, 1, 2);
+                    w.sprite(x, 0.7f + (float) Math.sin(t * Math.PI) * 2.6f, z, 0.19f, crew, 1, 2);
                     break;
                 case Shot.INK: w.sprite(x, 0.5f + (float) Math.sin(t * Math.PI) * 0.8f, z, 0.3f, ink, 1, 2); break;
-                case Shot.VENOM: w.sprite(x, 0.35f, z, 0.17f, 0x7FA03A, 1, 2); break;
-                default: w.sprite(x, 0.55f, z, 0.13f, crew, 1, 2);
+                case Shot.VENOM: drop(s, t, 0.35f, 0.18f, 0x7FA03A); break;
+                default: drop(s, t, 0.55f, 0.15f, crew);
             }
         }
-        // Discs under pebbles were added after the marks list began, so they are drawn with it.
+    }
+
+    /** A shot: a drop of its crew's ink with a tail, so that it is plain where it comes from. */
+    private void drop(Shot s, float t, float y, float size, int c) {
+        World w = a.world;
+        float q = Math.max(0, t - 0.7f / (0.7f + (float) Math.hypot(s.x1 - s.x0, s.z1 - s.z0))), x = s.x0 + (s.x1 - s.x0) * t, z = s.z0 + (s.z1 - s.z0) * t;
+        w.streak(x, y, z, s.x0 + (s.x1 - s.x0) * q, y, s.z0 + (s.z1 - s.z0) * q, size * 0.55f, c, 0.7f, s.x0);
+        w.sprite(x, y, z, size * 1.3f, ink(), 1, 2);
+        w.sprite(x, y, z, size, c, 1, 2);
     }
 
     private void battleSigns() {
@@ -776,18 +1009,19 @@ final class Play {
                 if (!u.up()) continue;
                 boolean small = u.k.count > 3;
                 float share = u.hp / u.maxHp, w = small ? 0.2f : 0.3f + u.k.radius * 0.35f;
-                if (small && share > 0.99f || battle.over) continue;
+                if (battle.over) continue;
                 float x = mixed(u.px, u.x), z = mixed(u.pz, u.z), y = (Creatures.HOVER[u.k.id] + 0.75f + u.k.radius * 0.7f) * GROWN[u.rank];
                 if (small) y = 0.95f;
                 World o = a.world;
                 float h = small ? 0.06f : 0.10f;
                 // The health left is a loaded stroke over a dry one.
+                // Only the hurt carry one.
+                if (share > 0.99f && u.shell == u.maxShell) continue;
                 float full = Math.max(0.05f, w * share);
                 o.bar(x, y, z, 0, 0, w + 0.07f, h + 0.05f, Look.ALL[shore].paper, 0.8f, 0.2f);
                 o.bar(x, y, z, 0, 0, w, h * 0.4f, ink(), 0.45f, 0.4f);
                 o.bar(x, y, z, full - w, 0, full + 0.02f, h, o.ink(crewOf(side)), 1, 0.9f);
                 if (u.shell > 0) { float q = w * u.shell / u.maxShell; o.bar(x, y, z, q - w, h * 2f, q, h * 0.8f, ink(), 1, 0.6f); }
-                if (u.rank > 1 && u.index == 0) pips(x, z, u.rank, y + 0.24f);
             }
     }
 
@@ -797,25 +1031,60 @@ final class Play {
         a.world.shore = shore;
         for (int i = 0; i < quiet.length; i++) quiet[i] -= dt;
         shake = Math.max(0, shake - dt * 3.5f);
-        stateT += dt;
-        if (!paused) opponent(dt);
+        if (!paused) {
+            stateT += dt;
+            opponent(dt);
+            press(dt);
+            if (state == AFTER && (stateT > AGAIN)) next();
+        }
         battle(dt);
+        follow(paused ? 0 : dt);
         field(dt);
-        boolean sheet = paused || state == AFTER || state == OVER || a.detail >= 0;
+        boolean sheet = paused || state == OVER || a.detail >= 0;
         a.live = !sheet;
+        float ease = 1 - (float) Math.exp(-dt * 11);
+        boolean picking = state == DRAFT && m.phase == Match.PICK && !flying();
+        up[0] += ((picking && m.turn == 0 ? 1 : 0) - up[0]) * ease;
+        up[1] += ((picking && m.turn == 1 ? 1 : 0) - up[1]) * ease;
+        sunk += ((state == DRAFT && (m.phase == Match.PICK || flying()) ? 0 : 1) - sunk) * ease;
+        slim += ((state == DRAFT ? 0 : 1) - slim) * ease;
         header();
-        if (state == DRAFT) tray(dt);
+        if (state == DRAFT) tray();
+        flights(paused ? 0 : dt);
         if (state == BATTLE) battleBar();
+        if (state == AFTER || state == OVER && puzzle < 0) award();
         a.live = a.detail < 0;
         if (paused) pause();
-        else if (state == AFTER) after();
-        else if (state == OVER) over();
+        else if (state == OVER && (puzzle >= 0 || stateT > AWARD)) over();
         a.details();
+    }
+
+    /** By when a seal has been stamped in the middle and has flown to its ring. */
+    private static final float AWARD = 1.5f;
+
+    private float sealX(int side, int i) { return side == 0 ? 78 + i * 27 : 322 - i * 27; }
+
+    /** The round is worth a seal: it lands in the middle of the field and goes to its place in the score. */
+    private void award() {
+        int w = m.lastWinner;
+        if (stateT > AWARD) return;
+        a.pictures();
+        if (w < 0) {
+            // Even: two equal strokes, one of each side.
+            float y = (fieldTop + fieldBottom) / 2;
+            ui.alpha = Math.min(1, (AWARD - stateT) * 3);
+            for (int s = 0; s < 2; s++) ui.stroke(135, y + (s == 0 ? 8 : -36), 130, 28, crewOf(s), 1, s * 0.4f, Math.min(1, stateT * 3 - s * 0.4f));
+            ui.alpha = 1;
+            return;
+        }
+        float in = Math.min(1, stateT * 4), go = Math.max(0, Math.min(1, (stateT - 0.95f) / 0.5f));
+        go = go * go * (3 - 2 * go);
+        float x = 200 + (sealX(w, m.pearls[w] - 1) - 200) * go, y0 = (fieldTop + fieldBottom) / 2, y = y0 + (a.top + 22 - y0) * go;
+        a.pearl(x, y, 54 + (11.5f - 54) * go, crewOf(w), true, in);
     }
 
     void back() {
         if (state == OVER) leave();
-        else if (state == AFTER) next();
         else { paused = !paused; a.since = 0; }
     }
 
@@ -825,134 +1094,83 @@ final class Play {
         a.go(puzzle >= 0 ? App.PUZZLES : friendly ? App.FREE : App.JOURNEY);
     }
 
-    /** A strip of paper across the top: who plays, the score, and their line or how both sides are doing. */
+    /** A strip of paper across the top: the score, and the hand of the other side, held towards us. */
     private void header() {
         float y = a.top;
-        ui.sheet(-14, -30, 428, y + 132, PAPER, 1, 5);
-        boolean p = a.pressing(0, y - 8, 62, 58);
-        ui.dab(25, y + 9, 25, y + 32, p ? 9 : 6.5f, INK, 1, 0.3f, 1);
-        ui.dab(37, y + 9, 37, y + 32, p ? 9 : 6.5f, INK, 1, 0.8f, 1);
-        if (a.tap(0, y - 8, 62, 58)) { paused = true; a.since = 0; a.hear(Sound.TAP); }
-        if (puzzle >= 0) ui.text("Puzzle " + (puzzle + 1), 200, y + 20, 22, 0.5f, INK, 1, true);
-        else {
+        ui.sheet(-14, -30, 428, y + 30 + (puzzle >= 0 ? 48 : 48 + 72 * (1 - slim)), PAPER, 1, 5);
+        boolean p = a.pressing(0, y - 8, 56, 58);
+        ui.dab(23, y + 10, 23, y + 33, p ? 9 : 6.5f, INK, 1, 0.3f, 1);
+        ui.dab(35, y + 10, 35, y + 33, p ? 9 : 6.5f, INK, 1, 0.8f, 1);
+        if (a.tap(0, y - 8, 56, 52)) { paused = true; a.since = 0; a.hear(Sound.TAP); }
+        if (puzzle >= 0) { ui.text("Puzzle " + (puzzle + 1), 200, y + 22, 22, 0.5f, INK, 1, true); return; }
+        for (int s = 0; s < 2; s++)
             for (int i = 0; i < Match.PEARLS; i++) {
-                a.pearl(80 + i * 25, y + 20, 10.5f, a.crewColor(), i < m.pearls[0], 1);
-                a.pearl(378 - i * 25, y + 20, 10.5f, World.THEIRS, i < m.pearls[1], 1);
+                boolean landing = state >= AFTER && stateT < AWARD && s == m.lastWinner && i == m.pearls[s] - 1;
+                a.pearl(sealX(s, i), y + 22, 11.5f, crewOf(s), i < m.pearls[s] && !landing, 1);
             }
-            a.say(keeper.name, 229, y + 13, 18, 0.5f, INK, 152, true);
-            ui.text("Round " + m.round, 229, y + 32, 13, 0.5f, SOFT, 1, false);
-        }
-        if (state != DRAFT && battle != null) {
-            // Both crews as strokes that run dry from the middle outwards.
-            for (int s = 0; s < 2; s++) {
-                float h = battle.health(s), l = 176 * h, x = s == 0 ? 196 : 204, d = s == 0 ? -1 : 1;
-                ui.dab(x, y + 68, x + 178 * d, y + 69, 2, INK, 0.4f, s + 0.2f, 1);
-                if (h > 0.01f) ui.dab(x, y + 68, x + l * d, y + 68, 19, crewOf(s), 1, s * 0.5f + 0.1f, 1);
-            }
-            return;
-        }
-        if (puzzle >= 0) { ui.text("Arrange your crew so that it wins.", 200, y + 66, 15, 0.5f, SOFT, 1, false); return; }
-        // Their line, always in view.
-        int w = m.window(1);
-        float ly = y + 69;
-        boolean now = m.phase == Match.PICK && m.turn == 1 && state == DRAFT;
-        ui.stroke(10, ly - 25, 63 * w + 6, 50, Ui.mix(PAPER, World.THEIRS, now ? 0.44f : 0.24f), 1, 0.6f, 1);
-        for (int i = 0; i < 6; i++) {
-            float x = 14 + 62 * (i + 0.5f);
-            a.pic(m.line[1][i], World.THEIRS, x, ly, i < w ? 57 : 45);
-            if (state == DRAFT && a.tap(x - 31, ly - 26, 62, 52)) a.show(m.line[1][i], 0);
+        a.say(keeper.name, 200, y + 22, 18, 0.5f, INK, 98, true);
+        if (slim > 0.98f) return;
+        for (int i = 0; i < m.hand[1].length; i++) {
+            if (m.played[1][i]) continue;
+            int[] r = answer;
+            boolean out = thinking && r != null && r[0] == i && thinkT > 0.55f;
+            float cy = foeY() + (out ? 9 : 0) - 90 * slim, x = foeX(i);
+            ui.sheet(x - FOE_W / 2, cy - FOE_H / 2, FOE_W, FOE_H, out ? 0xD5DEEA : Ui.mix(0xE3D9C5, 0xFBF5E6, up[1]), 1, out ? 6 : 3);
+            a.troupe(m.hand[1][i], 0, World.THEIRS, x, cy, 54, PAPER, 0.25f * (1 - up[1]), 9);
         }
     }
 
-    private float homeX(int i) {
-        int n = m.window(0);
-        if (i < n) { float w = CARD_W * scaleOf(0) + 6; return 10 + w * (i + 0.5f); }
-        float left = 10 + (CARD_W * scaleOf(0) + 6) * n + 2;
-        return left + (394 - left) * (i - n + 0.5f) / (6 - n);
-    }
-
-    private float scaleOf(int i) { return m.window(0) == 4 ? 0.83f : 1; }
-
-    private void tray(float dt) {
-        // Everything of yours lies on a sheet that has been inked black.
-        ui.sheet(-14, infoY - 6, 428, ui.h - infoY + 40, DARK, 1, 0);
-        boolean ready = m.phase == Match.READY;
-        int n = m.window(0);
-        float ease = 1 - (float) Math.exp(-dt * 13);
-        // The waiting cards first, so that the ones on offer lie above them.
-        for (int i = 5; i >= 0; i--) {
-            int k = m.line[0][i];
-            boolean front = i < n;
-            float to = homeX(i), s = front ? scaleOf(i) : 0.44f;
-            if (cardX[k] < -100) { cardX[k] = to + 200; cardS[k] = s; }
-            cardX[k] += (to - cardX[k]) * ease;
-            cardS[k] += (s - cardS[k]) * ease;
-            if (card == i && moved && fy < cardY + 6) continue;
-            float w = CARD_W * cardS[k], h = CARD_H * cardS[k], cy = cardY + CARD_H - h / 2 - (chosen == i ? 9 : 0), x = cardX[k];
-            if (!front) cy = cardY + CARD_H - 40;
-            if (card == i && moved) { x += fx - sx; cy += Math.min(0, fy - sy); }
-            boolean on = front && m.phase == Match.PICK && m.turn == 0;
-            if (front) {
-                ui.sheet(x - w / 2, cy - h / 2, w, h, chosen == i ? 0xF6D6BE : on ? PAPER : 0xD9CFBC, 1, 0);
-                if (on) ui.stroke(x - w * 0.46f, cy - h * 0.36f, w * 0.94f, h * 0.5f, Ui.mix(PAPER, a.crewColor(), chosen == i ? 0.45f : 0.2f), 1, k * 0.37f, 1);
-                a.pic(k, coatOf(0, k), a.crewColor(), x - w * 0.03f, cy - h * 0.14f, w * 1.0f, 0.45f + (chosen == i ? (float) Math.sin(a.time * 2) * 0.4f : 0), 0xD9CFBC, on ? 0 : 0.35f);
-                ui.column(App.OLD[k], x + w * 0.39f, cy - h * 0.39f, 12.5f * cardS[k], INK, 0.85f);
+    /** Your hand, on a sheet that has been inked black. It rises when it is your turn and sinks when it is not. */
+    private void tray() {
+        ui.sheet(-14, trayY, 428, ui.h - trayY + 40, DARK, 1, 0);
+        float w = cardW();
+        int n = m.hand[0].length, turn = (int) (a.time / 1.5f) % n;
+        a.pictures();
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < n; i++) {
+                boolean lifted = card == i && moved;
+                if (m.played[0][i] && sunk < 0.5f || (card == i) != (pass == 1)) continue;
+                if (lifted && fy < trayY + 26 || sunk > 0.97f || m.played[0][i]) continue;
+                int k = m.hand[0][i];
+                boolean fits = m.canPlay(0, i);
+                float x = cardX(i), cy = cardY + CARD_H / 2 + 22 * (1 - up[0]) + 170 * sunk - (card == i ? 8 : 0);
+                if (lifted) { x += fx - sx; cy += Math.min(0, fy - sy); }
+                float dim = fits ? 1 - up[0] : 1;
+                ui.sheet(x - w / 2, cy - CARD_H / 2, w, CARD_H, Ui.mix(PAPER, 0xB9AE9B, dim), 1, card == i ? 6 : 0);
+                ui.stroke(x - w * 0.46f, cy - CARD_H * 0.38f, w * 0.94f, CARD_H * 0.58f, Ui.mix(PAPER, a.crewColor(), 0.2f), 1 - 0.7f * dim, k * 0.37f, 1);
+                // One after another they show what they do.
+                float t = turn == i && fits && up[0] > 0.8f ? a.time % 1.5f : 9;
+                float size = Math.min(w * 1.04f, 92), py = cy - CARD_H * 0.1f;
+                a.troupe(k, coatOf(0, k), a.crewColor(), x, py, size, 0xB9AE9B, 0.45f * dim, t);
                 String nm = Kind.ALL[k].name;
                 int cut = nm.indexOf(' ');
                 if (cut > 0 && ui.width(nm, 13.2f, true) > w - 8) {
-                    a.say(nm.substring(0, cut), x, cy + h * 0.21f, 13.2f, 0.5f, INK, w - 8, true);
-                    a.say(nm.substring(cut + 1), x, cy + h * 0.315f, 13.2f, 0.5f, INK, w - 8, true);
-                } else a.say(nm, x, cy + h * 0.28f, 14.5f, 0.5f, INK, w - 8, true);
-                a.say(Kind.ALL[k].role, x, cy + h * 0.42f, 12.5f, 0.5f, on ? RED : SOFT, w - 8, false);
-            } else {
-                ui.sheet(x - 15.5f, cy - 27, 31, 54, 0xB9AE9B, 1, 0);
-                a.pic(k, coatOf(0, k), a.crewColor(), x, cy, 38, 0.45f, 0xB9AE9B, 0.3f);
-                if (a.tap(x - 16, cy - 32, 32, 64)) a.show(k, coatOf(0, k));
+                    a.say(nm.substring(0, cut), x, cy + CARD_H * 0.29f, 13.2f, 0.5f, INK, w - 8, true);
+                    a.say(nm.substring(cut + 1), x, cy + CARD_H * 0.395f, 13.2f, 0.5f, INK, w - 8, true);
+                } else a.say(nm, x, cy + CARD_H * 0.35f, 14.5f, 0.5f, INK, w - 8, true);
+                a.pictures();
+                if (t < 1.2f) a.deed(k, x, py, size, t, a.crewColor());
             }
-        }
-        ui.text("then", (homeX(n) + homeX(5)) / 2, cardY + 34, 13.5f, 0.5f, 0xCFC4B0, 1, false);
-        a.pictures();
 
-        // What is chosen, or whose turn it is.
-        int info = chosen >= 0 ? m.line[0][chosen] : card >= 0 && moved ? m.line[0][card] : shown >= 0 ? m.board[shown / Board.SLOTS].kind[shown % Board.SLOTS] : -1;
-        if (info >= 0) {
-            ui.sheet(4, infoY - 8, 392, 66, PAPER, 1, 3);
-            Kind k = Kind.ALL[info];
-            int rank = shown >= 0 && chosen < 0 && card < 0 ? m.board[shown / Board.SLOTS].rank[shown % Board.SLOTS] : 1;
-            ui.text(k.name + (rank > 1 ? ", grown " + (rank == 2 ? "once" : "twice") : ""), 20, infoY + 12, 18, 0, INK, 1, true);
-            a.say(k.about, 20, infoY + 37, 14.5f, 0, INK, 362, false);
-            ui.text("More", 378, infoY + 12, 15, 1, RED, 1, true);
-            ui.dab(378 - ui.width("More", 15, true), infoY + 22, 380, infoY + 22, 3, RED, 1, 0.4f, 1);
-            if (a.tap(300, infoY - 8, 100, 66)) a.show(info, shown >= Board.SLOTS && chosen < 0 && card < 0 ? 0 : coatOf(0, info));
-        } else if (ready) {
-            boolean set = settled || puzzle >= 0;
-            if (!set) ui.text("They are having one last look.", 200, infoY + 28, 16, 0.5f, PAPER, 1, false);
-            else if (a.act("Begin", canTakeBack() ? 28 : 70, infoY + 1, 260, 52, RED)) { begin(); return; }
-        } else {
-            boolean me = m.turn == 0;
-            String s = me ? "Your pick" : keeper.name + (keeper.name.endsWith("s") ? "\u2019" : "\u2019s") + " pick";
-            String t = me ? hint() : "Your creatures can still be moved.";
-            float left = 20, room = canTakeBack() ? 262 : 360;
-            ui.dab(left, infoY + 4, left, infoY + 46, 7, me ? RED : 0x6F9BD0, 1, me ? 0.2f : 0.7f, 1);
-            a.say(s, left + 16, infoY + 14, 20, 0, PAPER, room - 16, true);
-            a.say(t, left + 16, infoY + 38, 14, 0, 0xCFC4B0, room - 16, false);
-        }
-        if (canTakeBack() && info < 0) {
-            if (a.word("Take back", 382, infoY + 24, 15.5f, 1, PAPER, RED)) takeBack();
+        if (m.phase == Match.READY && sunk > 0.6f && settled()) {
+            if (a.act("Fight", 60, cardY + 24, 280, 72, RED)) { begin(); return; }
+        } else if ((m.phase != Match.READY || !settled()) && !paused && a.detail < 0) a.since = 0;
+        if (shown >= 0) {
+            float y = trayY - 68;
+            int side = shown / Board.SLOTS, s = shown % Board.SLOTS;
+            Kind k = Kind.ALL[m.board[side].kind[s]];
+            ui.sheet(4, y, 392, 64, PAPER, 1, 3);
+            ui.text(k.name, 20, y + 20, 18, 0, INK, 1, true);
+            a.say(k.about, 20, y + 45, 14.5f, 0, INK, 362, false);
+            if (a.tap(4, y, 392, 64)) a.show(k.id, coatOf(side, k.id));
+        } else if (a.save.takeBack && !history.isEmpty() && card < 0 && !(group >= 0 && moved)) {
+            float t = ui.width("Take back", 15, true) + 30;
+            if (a.strip(6, trayY - 38, t, 34, PAPER)) takeBack();
+            ui.text("Take back", 6 + t / 2, trayY - 21, 15, 0.5f, INK, 1, true);
         }
     }
 
-    private boolean canTakeBack() { return a.save.takeBack && !history.isEmpty() && state == DRAFT; }
-
-    private String hint() {
-        int h = a.save.hints, l = m.left[0];
-        if (h == 0) return "Drag a creature onto the sand.";
-        if (h == 1) return "A picked card goes to the back of your line.";
-        if (h == 2) return "Big ones in front, shooters behind.";
-        if (h == 3) return "On the same creature, a card makes it grow.";
-        if (h == 4) return "Tap anyone to read what they do.";
-        return l + (l == 1 ? " pick left" : " picks left") + " this round";
-    }
+    private boolean settled() { return settled || puzzle >= 0; }
 
     private void battleBar() {
         float y = ui.h - a.bottom - 58;
@@ -974,112 +1192,64 @@ final class Play {
 
     private float sheet(float h) {
         a.pictures();
-        float t = Math.min(1, stateT * 3.5f), e = 1 - (1 - t) * (1 - t) * (1 - t);
+        float t = Math.min(1, (puzzle >= 0 ? stateT : stateT - AWARD) * 3.5f), e = 1 - (1 - t) * (1 - t) * (1 - t);
         ui.rect(-10, -10, 420, ui.h + 20, 0, DARK, 0.42f * e);
         float y = ui.h - (h + a.bottom + 8) * e;
         ui.sheet(6, y, 388, h + 2, PAPER, 1, 7);
         return y;
     }
 
-    /** The two who did most on each side: what they dealt, held off and mended. */
-    private void doers(float y) {
-        for (int s = 0; s < 2; s++) {
-            float x = s == 0 ? 22 : 206;
-            ui.text(s == 0 ? "Your best" : "Their best", x + 6, y + 12, 14, 0, crewOf(s), 1, true);
-            ui.dab(x + 4, y + 24, x + 166, y + 24, 2.4f, crewOf(s), 0.8f, s + 0.3f, a.drawn(0.2f));
-            int first = -1;
-            for (int j = 0; j < 2; j++) {
-                int b = -1;
-                for (int i = 0; i < Board.SLOTS; i++) if (m2.kind[s][i] >= 0 && i != first && (b < 0 || score(s, i) > score(s, b))) b = i;
-                if (b < 0) break;
-                if (j == 0) first = b;
-                float yy = y + 46 + j * 38;
-                a.pic(m2.kind[s][b], coatOf(s, m2.kind[s][b]), crewOf(s), x + 26, yy, 48, 0.45f, 0, 0);
-                a.say(Kind.ALL[m2.kind[s][b]].name, x + 56, yy - 8, 14.5f, 0, INK, 116, true);
-                float d = battle.dealt[s][b], h = battle.mended[s][b], t = battle.taken[s][b];
-                ui.text(h > d ? Math.round(h) + " mended" : t > d * 1.5f ? Math.round(t) + " held off" : Math.round(d) + " damage", x + 56, yy + 9, 13, 0, SOFT, 1, false);
-            }
-        }
-    }
-
-    private float score(int s, int i) { return battle.dealt[s][i] + battle.mended[s][i] + battle.taken[s][i] * 0.6f; }
-
-    /** The boards as they were in the battle that has just ended. */
-    private static final class Kinds { int[][] kind = new int[2][]; }
-    private final Kinds m2 = new Kinds();
-
-    private void remember() {
-        for (int s = 0; s < 2; s++) {
-            m2.kind[s] = new int[Board.SLOTS];
-            java.util.Arrays.fill(m2.kind[s], -1);
-            for (Unit u : battle.team[s]) m2.kind[s][u.slot] = u.k.id;
-        }
-    }
-
-    private void after() {
-        remember();
-        float y = sheet(298);
-        int w = m.lastWinner;
-        String title = w == 0 ? "The round is yours" : w == 1 ? "This round goes to " + keeper.name : "A draw. No seal for anyone.";
-        ui.text(title, 200, y + 32, a.fit(title, 25, 350, true), 0.5f, INK, 1, true);
-        for (int i = 0; i < 3; i++) {
-            float grow = Math.min(1, Math.max(0, stateT * 3.6f - 1.6f));
-            a.pearl(66 + i * 38, y + 66, 14, a.crewColor(), i < m.pearls[0], w == 0 && i == m.pearls[0] - 1 ? grow : 1);
-            a.pearl(334 - i * 38, y + 66, 14, World.THEIRS, i < m.pearls[1], w == 1 && i == m.pearls[1] - 1 ? grow : 1);
-        }
-        ui.text(w == 0 ? "They pick last now" : w == 1 ? "You pick last now" : "Same order as before", 200, y + 92, 13.5f, 0.5f, SOFT, 1, false);
-        doers(y + 106);
-        if (a.act("Round " + m.round, 60, y + 224, 280, 58, RED)) next();
-    }
-
     private void next() {
         state = DRAFT;
+        told = -1;
         stateT = 0;
         a.since = 0;
         settled = false;
         thinking = false;
         history.clear();
-        for (int i = 0; i < pop.length; i++) pop[i] = 0.55f;
+        for (int i = 0; i < pop.length; i++) pop[i] = 1;
         a.hear(Sound.SWISH);
     }
 
     private void over() {
-        remember();
         if (puzzle >= 0) {
-            float y = sheet(218);
-            ui.text(solvedNow ? "Solved" : "Not quite", 200, y + 34, 30, 0.5f, INK, 1, true);
-            ui.text(solvedNow ? "That was one way. There may be others." : "Everything is still where you put it.", 200, y + 66, 15, 0.5f, SOFT, 1, false);
+            float y = sheet(196);
+            ui.text(solvedNow ? "Solved" : "Not quite", 200, y + 38, 32, 0.5f, INK, 1, true);
             if (solvedNow) {
                 boolean more = puzzle + 1 < Puzzle.COUNT;
-                if (a.act(more ? "Next puzzle" : "Done", 60, y + 90, 280, 56, RED)) { if (more) a.startPuzzle(puzzle + 1); else leave(); return; }
-            } else if (a.act("Change something", 60, y + 90, 280, 56, RED)) { next(); m.phase = Match.READY; return; }
-            if (a.word(solvedNow ? "All puzzles" : "Start over", 200, y + 180, 18, 0.5f, INK, RED)) { if (solvedNow) leave(); else a.startPuzzle(puzzle); }
+                if (a.act(more ? "Next puzzle" : "Done", 60, y + 70, 280, 56, RED)) { if (more) a.startPuzzle(puzzle + 1); else leave(); return; }
+            } else if (a.act("Change something", 60, y + 70, 280, 56, RED)) { next(); m.phase = Match.READY; return; }
+            if (a.word(solvedNow ? "All puzzles" : "Start over", 200, y + 160, 18, 0.5f, INK, RED)) { if (solvedNow) leave(); else a.startPuzzle(puzzle); }
             return;
         }
         int w = m.winner();
         boolean won = w == 0;
-        float y = sheet(gift ? 372 : 296);
-        ui.text(won ? "The shore is yours" : w < 0 ? "The tide calls it even" : "Their tide, this time", 200, y + 34, 27, 0.5f, INK, 1, true);
-        ui.text(won ? keeper.name + " waves you on." : "Nothing is lost. The same match is waiting for you.", 200, y + 64, 14.5f, 0.5f, SOFT, 1, false);
-        float yy = y + 82;
+        float y = sheet(gift ? 356 : 236);
+        ui.text(won ? "You win" : w < 0 ? "Even" : keeper.name + " wins", 200, y + 38, 32, 0.5f, INK, 1, true);
         if (gift) {
-            float t = Math.min(1, Math.max(0, stateT * 1.6f - 0.5f)), pop = t < 1 ? t * (1 + 0.5f * (float) Math.sin(t * Math.PI)) : 1;
-            ui.enso(200, yy + 62, 64, 9, GOLD, 1, 1.1f, Math.max(0, stateT * 1.3f - 0.2f));
-            if (pop > 0.05f) a.giftPic(keeper.gift, keeper.giftId, 200, yy + 62, 132 * pop);
-            ui.text(App.giftName(keeper.gift, keeper.giftId), 200, yy + 143, 21, 0.5f, INK, 1, true);
-            ui.text(App.giftAbout(keeper.gift, keeper.giftId), 200, yy + 168, a.fit(App.giftAbout(keeper.gift, keeper.giftId), 14, 350, false), 0.5f, SOFT, 1, false);
-            if (a.act("Take it along", 60, yy + 190, 280, 56, RED)) { a.chosen = keeper; leave(); }
-            if (a.word("Open crew", 200, yy + 266, 16, 0.5f, INK, RED)) { leave(); a.openCrew(App.JOURNEY); }
+            float s = stateT - AWARD, t = Math.min(1, Math.max(0, s * 1.6f - 0.5f)), pop = t < 1 ? t * (1 + 0.5f * (float) Math.sin(t * Math.PI)) : 1, yy = y + 126;
+            ui.enso(200, yy, 64, 9, GOLD, 1, 1.1f, Math.max(0, s * 1.3f - 0.2f));
+            if (pop > 0.05f) a.giftPic(keeper.gift, keeper.giftId, 200, yy, 132 * pop);
+            ui.text(App.giftName(keeper.gift, keeper.giftId), 200, yy + 84, 21, 0.5f, INK, 1, true);
+            if (a.act("Go on", 60, yy + 110, 280, 56, RED)) { onwards(); return; }
+            if (a.word("Crew", 200, yy + 196, 17, 0.5f, INK, RED)) { leave(); a.openCrew(App.JOURNEY); }
             return;
         }
-        doers(yy);
-        if (a.act(won ? "Done" : "Try again", 60, y + 200, 280, 50, RED)) {
-            if (won) leave();
+        for (int s = 0; s < 2; s++) for (int i = 0; i < 3; i++) a.pearl(s == 0 ? 66 + i * 40 : 334 - i * 40, y + 84, 15, crewOf(s), i < m.pearls[s], 1);
+        if (a.act(won ? "Go on" : "Try again", 60, y + 114, 280, 56, RED)) {
+            if (won) onwards();
             else again();
             return;
         }
-        if (a.word(won ? "Play again" : "Leave", 122, y + 270, 16, 0.5f, INK, RED)) { if (won) again(); else leave(); return; }
-        if (a.word("Change crew", 278, y + 270, 16, 0.5f, INK, RED)) { leave(); a.chosen = keeper; a.openCrew(friendly ? App.FREE : App.KEEPER); return; }
+        if (a.word(won ? "Play again" : "Leave", 122, y + 202, 17, 0.5f, INK, RED)) { if (won) again(); else leave(); return; }
+        if (a.word("Crew", 278, y + 202, 17, 0.5f, INK, RED)) { leave(); a.chosen = keeper; a.openCrew(friendly ? App.FREE : App.KEEPER); return; }
+    }
+
+    /** On to whoever comes next. */
+    private void onwards() {
+        leave();
+        Shore.Keeper n = friendly ? null : a.save.next();
+        if (n != null) { a.chosen = n; a.go(App.KEEPER); }
     }
 
     private void again() {
@@ -1101,8 +1271,6 @@ final class Play {
             return;
         }
         if (a.word("Leave", 200, y + 242, 19, 0.5f, INK, RED)) { state = state == BATTLE ? AFTER : state; stop(); return; }
-        String note = a.save.effects + a.save.ambience + a.save.music > 0 ? puzzle >= 0 ? "" : "You can carry on from the first page." : "Sound is off.";
-        ui.text(note, 200, y + 284, 14, 0.5f, SOFT, 1, false);
     }
 
     /** Leaves in the middle; a running battle is fought again on return. */

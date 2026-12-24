@@ -14,7 +14,7 @@ public final class Charm {
         "All mending on your side is 35% stronger.",
         "Your back row takes 15% less damage.",
         "Grown creatures gain a further 8% health and damage.",
-        "You choose from four cards instead of three.",
+        "You bring one more creature to every match.",
         "Nothing can push or pull your crew, and it has 5% more health.",
         "You always pick last.",
         "Groups of two or more do 10% more damage.",

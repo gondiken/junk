@@ -62,6 +62,7 @@ public final class Robot {
         app.resized(w, h);
         app.insets(24 * k, 12 * k);
         app.save.speed = 2;
+        app.save.takeBack = true;
         int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]);
         String pics = a.length > 2 ? a[2] : null;
         for (int i = 0; i < from; i++) app.save.beaten[i] = true;
@@ -84,15 +85,18 @@ public final class Robot {
                     while (m.phase == Match.PICK) {
                         if (m.turn == 1) { run(0.1f); need(++wait < 80, "keeper never picks"); continue; }
                         run(0.4f);
-                        int[] c = Mind.choose(m, 0, 2 + tries % 3, m.line[0]);
+                        int[] c = Mind.choose(m, 0, 2 + tries % 3, m.hand[0]);
                         Board b = m.board[0].copy();
-                        b.place(c[1], m.line[0][c[0]]);
+                        // By turns: drag to a place, or tap and let it find its own.
+                        boolean drag = picks++ % 3 > 0;
+                        if (!drag) c[1] = b.natural(m.hand[0][c[0]]);
+                        b.place(c[1], m.hand[0][c[0]]);
                         app.world.cam.project(Board.x(c[1]), 0.15f, Board.z(c[1]), xy);
                         float x = (xy[0] + 1) * 200, y = (1 - xy[1]) * hh / 2;
-                        int n = m.window(0);
-                        float cw = (n == 4 ? 0.83f : 1) * 88 + 6, cx = 10 + cw * (c[0] + 0.5f);
-                        if (picks++ % 2 == 0) drag(cx, hh - app.bottom - 60, x, y + 34);
-                        else { tap(cx, hh - app.bottom - 60); tap(x, y); }
+                        int n = m.hand[0].length;
+                        float cw = Math.min(116, (388 - 7 * (n - 1)) / (float) n) + 7, cx = 200 + (c[0] - (n - 1) / 2f) * cw;
+                        if (drag) drag(cx, hh - app.bottom - 60, x, y + 34);
+                        else tap(cx, hh - app.bottom - 60);
                         need(java.util.Arrays.equals(b.kind, m.board[0].kind) && java.util.Arrays.equals(b.rank, m.board[0].rank), "pick went wrong: " + q.name + " round " + m.round + " slot " + c[1]);
                         // Leaving and coming back has to bring back the very same match.
                         if (picks % 9 == 0 && m.phase == Match.PICK) {
@@ -106,18 +110,18 @@ public final class Robot {
                             m = app.play.m;
                         }
                     }
-                    run(0.5f);
+                    run(1.2f);
                     if (pics != null && m.round == 3) shot(pics + i + "d.png");
                     int round = m.round;
-                    tap(200, hh - app.bottom - 122 - 4 - 66 + 28);
+                    tap(200, hh - app.bottom - 66);
+                    need(app.play.fighting(), "the battle did not begin");
                     run(1.2f);
                     if (pics != null && round == 3) shot(pics + i + "b.png");
                     for (int s = 0; m.phase == Match.READY && s < 90; s++) run(0.5f);
                     need(m.phase != Match.READY, "battle never ended");
-                    run(0.6f);
-                    if (m.phase != Match.DONE) tap(200, hh - app.bottom - 45);
+                    if (m.phase != Match.DONE) run(2.8f);
                 }
-                run(1);
+                run(2.6f);
                 if (pics != null && tries == 0) shot(pics + i + "o.png");
                 boolean won = m.winner() == 0;
                 need(app.save.resume.isEmpty(), "a finished match was kept");
