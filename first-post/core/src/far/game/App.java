@@ -473,7 +473,7 @@ public final class App {
             heroStands.cut(0); heroStands.add(hero);
             heroMotion.step(heroStands, ++heroAt, new ArrayList<Act>(), -9, c.x, c.y, c.z);
             world.close(true);
-            world.person(heroMotion.out, me, hero.x, hero.z, 39, 0.6f);
+            world.person(heroMotion.out, me, hero.x, hero.z, 39, 0.28f);
         }
         world.scenery();
         if (!near) { world.particles(); return; }

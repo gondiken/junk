@@ -32,9 +32,9 @@ final class Portrait {
             Motion p = new Motion(Body.of(l.her), l.tall, k);
             for (int f = 0; f < 60; f++) { o.begin(1 / 60f); p.step(t, f, new java.util.ArrayList<Act>(), 0, 0, 1.6f, 20); }
             o.close(true);
-            float[] g = q < 0 || a.length < 4 ? new float[]{0.5f, 0, 0, 0} : new float[][]{{0, 0, 0, 0}, {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}, {0.4f, 0, 0, 0}, {0, 1, 0, 0}, {1, 0, 0, 0}}[q % 8];
+            float[] g = q < 0 || a.length < 4 ? new float[]{0.5f, 0, 0, 0} : new float[][]{{0, 0, 0, 0}, {0.42f, 0, 0, 0}, {0, 0.85f, 0, 0}, {0, 0, 0.7f, 0}, {0, 0, 0, 1}, {0.4f, 0, 0, 0}, {0, 1, 0, 0}, {1, 0, 0, 0}}[q % 8];
             o.person(p.out, l, m.x, m.z, 39, g[0], g[1], g[2], g[3]);
-            o.cam.size(w, h); o.cam.tanV = 0.36f; o.cam.x = 0; o.cam.z = 14 + far; o.cam.y = far < 3 ? 1.72f : 1.35f; o.cam.yaw = 0; o.cam.pitch = -0.03f; o.cam.update();
+            o.cam.size(w, h); o.cam.tanV = 0.36f; float[] hd = p.joint(Body.HEAD); boolean close = far < 3; o.cam.x = close ? hd[0] : 0; o.cam.z = (close ? hd[2] : 14) + far; o.cam.y = close ? hd[1] + 0.02f : 1.35f; o.cam.yaw = 0; o.cam.pitch = -0.03f; o.cam.update();
             o.ballAt(0.55f, 0.11f, 14.3f);
             o.scenery(); o.ballShade(); o.marks(0, 0, 0, false); o.people(); o.drawBall();
             all.getRaster().setRect(q % 4 * w, q / 4 * h, gl.image().getRaster());

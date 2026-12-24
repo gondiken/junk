@@ -128,23 +128,25 @@ public final class Shaders {
             + "gl=0.05;sh=10.0;wrap=0.16;"
             + "}else if(m<2.5){"
             // Skin; on the face blush, lips and stubble. vT.x is painted on the lips, vT.y on cheeks and nose.
-            + "wrap=0.20;deep=vec3(0.24,0.06,0.025);gl=0.14;sh=22.0;lum=m<0.5?0.30:0.36;c*=vec3(0.88,0.83,0.78);"
-            + "if(m<0.5){c=mix(c,c*vec3(1.05,0.70,0.64),0.45*vT.y);c=mix(c,c*vec3(0.88,0.50,0.48),vT.x*0.8);c=mix(c,uBrow.rgb,vT.w*0.55);"
+            + "wrap=0.20;deep=vec3(0.24,0.06,0.025);gl=0.03;sh=14.0;lum=m<0.5?0.58:0.50;c*=vec3(0.88,0.83,0.78);"
+            + "if(m<0.5){c=mix(c,c*vec3(1.05,0.70,0.64),0.45*vT.y);c=mix(c,c*vec3(0.70,0.44,0.40),vT.x*0.75);c=mix(c,uBrow.rgb,vT.w*0.55);"
             + "float bd=smoothstep(-0.040,-0.062,vQ.y-uFace.z)*smoothstep(-0.045,-0.075,vQ.z)*uBrow.a*(1.0-vT.x);c=mix(c,uBrow.rgb,bd*0.55);}"
             + "}else if(m>10.5&&m<11.5){"
             // Hair: strands along each lock, and a band of light across them.
             + "if(dot(n,v)<0.0)n=-n;float a=texture2D(uD,vec2(vT.x*0.9+vT.w*7.0,vT.y*0.35)).b;c*=0.60+0.55*a+0.35*(vT.w-0.5);vec3 hv=normalize(uSun.xyz+v);float th=dot(normalize(vec3(0.0,1.0,0.0)-n*n.y+vec3(1e-4)),hv);"
-            + "wrap=0.14;c+=(c*1.4+0.010)*pow(max(0.0,1.0-th*th),22.0)*(0.3+0.7*a)*0.5;t=vec2(vT.y,(vT.x+vT.w)*0.10+vS.y*0.2);lum=0.36;"
+            + "wrap=0.34;c*=vec3(1.18,0.98,0.80);c+=(c*1.4+0.010)*pow(max(0.0,1.0-th*th),22.0)*(0.3+0.7*a)*0.5;t=vec2(vT.y,(vT.x+vT.w)*0.10+vS.y*0.2);lum=0.36;"
             + "}else if(m>11.5&&m<12.5){"
             // Eyes, with lids that close.
-            + "vec2 q=vT.xy;float a=length(q-vec2(uFace.x,0.0));if(vT.x>1.9)a=2.0;c=vec3(0.80,0.78,0.75)*(1.0-0.35*smoothstep(0.1,0.7,q.y));lum=0.0;"
-            + "float ir=1.0-smoothstep(0.52,0.57,a);c=mix(c,uIris.rgb*(0.55+0.9*smoothstep(0.48,0.22,a)),ir);c=mix(c,c*0.3,ir*smoothstep(0.42,0.53,a));c=mix(c,vec3(0.006),1.0-smoothstep(0.25,0.29,a));"
-            + "gl=0.5;sh=90.0;wrap=0.25;c*=1.0-0.45*smoothstep(0.25,0.75,q.y);if(length(q-vec2(uFace.x-0.17,0.20))<0.11)c=vec3(1.0);"
-            + "}else if(m>12.5&&m<13.5){lum=0.4;}else if(m>16.5){c=vec3(0.006);lum=0.0;}else if(m>15.5){c=mix(vec3(0.86,0.83,0.76),vec3(0.42,0.10,0.09),min(vT.x,1.0))*mix(1.0,0.22,step(1.5,vT.x))*(0.35+0.65*smoothstep(-0.045,-0.075,vQ.z));lum=0.0;gl=0.2;}"
+            + "vec2 q=vT.xy;float a=length(q-vec2(uFace.x,0.0));if(vT.x>1.9)a=2.0;c=mix(vec3(0.60,0.56,0.49),uTone.rgb,0.25)*(1.0-0.45*smoothstep(0.0,0.6,q.y));lum=0.0;"
+            + "float ir=1.0-smoothstep(0.60,0.66,a);c=mix(c,uIris.rgb*0.03+vec3(0.003),ir);"
+            + "gl=-0.4;wrap=0.25;"
+            + "}else if(m>12.5&&m<13.5){lum=0.4;}else if(m>16.5){c=vec3(0.006);lum=0.0;}else if(m>15.5){c=mix(vec3(0.62,0.59,0.52),vec3(0.42,0.10,0.09),min(vT.x,1.0))*mix(1.0,0.22,step(1.5,vT.x))*(0.35+0.65*smoothstep(-0.045,-0.075,vQ.z));lum=0.0;gl=0.2;}"
             // Leather and rubber.
             + "else{gl=m>5.5&&m<6.5||m>14.5?0.55:0.15;sh=40.0;c*=0.92+0.16*texture2D(uD,vQ.xy*3.0+vQ.z*2.0).a;}"
             + "float l=dot(n,uSun.xyz),s=sun(vP,normalize(vN),0.05);if(m<0.5||m>11.5&&m<13.5)s=0.45+0.55*s;ao*=0.55+0.45*smoothstep(-0.15,0.55,vP.y);"
-            + "vec3 d=max(vec3(0.0),(vec3(l)+wrap+deep)/(1.0+wrap+deep));vec3 o=c*(uLit.rgb*d*mix(vec3(s),vec3(1.0),deep*0.35)*mix(1.0,ao,0.55)+sky(n)*ao*mix(vec3(1.0),uGnd.rgb*3.2,0.30*(1.0-n.y)*0.5));"
+            + "vec3 d=max(vec3(0.0),(vec3(l)+wrap+deep)/(1.0+wrap+deep));"
+            // Skin is cut in two tones with a crisp edge between them, as an engraver would, not modelled softly.
+            + "if(m<2.5){float qd=dot(d,vec3(0.3333)),qs=0.16+0.60*smoothstep(0.26,0.38,qd);d*=mix(1.0,qs/max(qd,0.05),0.75);}vec3 o=c*(uLit.rgb*d*mix(vec3(s),vec3(1.0),deep*0.35)*mix(1.0,ao,0.55)+sky(n)*ao*mix(vec3(1.0),uGnd.rgb*3.2,0.30*(1.0-n.y)*0.5));"
             + "vec3 hh=normalize(uSun.xyz+v);float nv=max(0.0,dot(normalize(vN),v)),f=pow(1.0-nv,4.0);o+=uLit.rgb*pow(max(0.0,dot(n,hh)),sh)*gl*s*0.5+uSky.rgb*f*(0.10+gl*0.4)*ao;"
             + "vec3 z=film(haze(o,vP)),fl=film(haze(c*uLit.rgb*0.85,vP));"
             // Printed with everything else: the same ink in the shade, the same paper in the light, lines that close up where the form turns away.

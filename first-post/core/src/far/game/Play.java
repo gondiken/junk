@@ -1162,7 +1162,7 @@ final class Play {
         crowdAt++;
         for (int i = 0; i < crowd.length; i++) {
             if ((crowdAt + i) % 2 == 0 || crowdAt < 3) crowd[i].step(stand[i], 1000 + crowdAt, NOBODY, -9, bx, by, bz);
-            w.person(crowd[i].out, crowdLook[i], fans[i].x, fans[i].z, 28 + i, 0.4f, state == GOAL || state == DONE ? 0.8f : 0, 0, 0);
+            w.person(crowd[i].out, crowdLook[i], fans[i].x, fans[i].z, 28 + i, 0.25f, state == GOAL || state == DONE ? 0.8f : 0, 0, 0);
         }
         linesman(bx, by, bz);
         w.scenery();
@@ -1309,13 +1309,16 @@ final class Play {
 
     /** Faces follow what happens, each a little in their own time. */
     private void feel(int i, float dt) {
-        float smile = 0.10f, cheer = 0, sad = 0, effort = 0;
+        float smile = 0, cheer = 0, sad = 0, effort = 0;
         Man m = f.men[i];
         boolean over = reel.over >= 0 && s >= reel.over;
+        // Nobody holds one face for long: a shout comes and goes, at each one's own pace, with a plain face between.
+        float since = (s - reel.over) / 60 - i * 0.17f % 0.5f, own = (float) Math.sin(since * (2.1f + i % 5 * 0.45f) + i * 1.9f);
         if (over && f.result == Field.GOAL) {
-            if (m.ours) { smile = i % 3 == 1 ? 1 : 0.2f; cheer = i % 3 == 1 ? 0 : 0.9f; } else { smile = 0; sad = 0.75f; }
+            if (m.ours) { cheer = Math.max(0, own) * 0.85f; smile = own < 0 ? 0.42f : 0.10f; if (i % 4 == 2) { cheer = 0; smile = 0.30f + 0.2f * own; } } else { smile = 0; sad = 0.45f + 0.25f * own; }
+            if (since < 0) { smile = cheer = sad = 0; }
         } else if (over) {
-            if (m.ours) { smile = 0; sad = i == f.striker() ? 0.9f : 0.6f; } else smile = 0.7f;
+            if (m.ours) { smile = 0; sad = (i == f.striker() ? 0.75f : 0.45f) + 0.15f * own; } else smile = i % 3 == 0 ? 0.35f : 0.05f;
         } else {
             int k = (int) s;
             Track q = reel.who[i];
