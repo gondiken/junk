@@ -1,4 +1,6 @@
-# Waxwind
+# Sail in Style
+
+First called Waxwind, which the folder and the app id still say.
 
 A sailing race for Android, dyed like a batik cloth. You steer an outrigger with one finger: point where to go, read the
 wind on the water (dark dotted clouds are gusts, pale crackled streaks are the slack air behind sails and islands), choose

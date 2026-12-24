@@ -1,4 +1,4 @@
-Sounds of Waxwind
+Sounds of Sail in Style
 
 The effects and drums are made from sounds of earshot (npm @storytype/sounds-earshot), made by Leon Lin,
 used under the MIT licence below. earshot made them from these public domain recordings:

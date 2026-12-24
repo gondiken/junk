@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Waxwind</string>
+    <string name="app_name">Sail in Style</string>
     <color name="sea">#3C5C88</color>
     <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/sea</item>

@@ -601,7 +601,10 @@ public final class App implements Race.Listener {
                 // Right under the finger there is no direction to read, so the boat keeps its course.
                 show.finger = true;
             } else {
+                int side = b.hug;
                 Helm.point(b, Helm.into(race, b, (float) Math.atan2(dx, dy), race.done >= race.boats.length - 1 ? 0.9f : Journey.reach(number)));
+                // Up the wind the player chooses when to turn: a finger that only rests never turns the boat over.
+                if (number > 2 && rest > 0.7f && side != 0 && b.hug == -side) Helm.close(b, side);
                 show.finger = true;
             }
         } else if (race.state != Race.WAIT && race.place[0] == 0) {
@@ -896,7 +899,10 @@ public final class App implements Race.Listener {
     }
 
     private void home() {
-        title(signs, "Waxwind", w * 0.5f, Math.max(top + w * 0.17f, h * 0.17f - Math.max(0, w - 0.46f * h) * 0.5f), w * 0.225f * 0.84f * w / Paint.width("Waxwind", w * 0.225f));
+float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f, h * 0.135f);
+        float one = size * 3.05f * size / Paint.width("Sail in", size), two = size * 3.45f * size / Paint.width("Style", size);
+        title(signs, "Sail in", w * 0.5f, ty, Math.min(one, size));
+        title(signs, "Style", w * 0.5f, ty + size * 1.10f, Math.min(two, size * 1.35f));
         float y = h - bottom - w * 0.46f, beat = 1 + 0.025f * U.sin(clock * 2.6f);
         int next = onward();
         seal(signs, "go", w * 0.5f, y, w * 0.155f * beat, Livery.RED, GO, next, 0, 242);
@@ -992,6 +998,8 @@ public final class App implements Race.Listener {
         if (number >= 12 && number < 18 && world.clear) return "Your right of way";
         if (number < 12 && stole > 0) return "You took their wind";
         if (number < 12 && slack > 1.2f) return "No wind here";
+        if (edge > 1.5f) return "Point the other way";
+        if (number < 9 && lost > 25) return "Follow the arrow";
         if (t > 7) return "";
         switch (number) {
             case 1: return "Zigzag into the wind";
@@ -1009,7 +1017,8 @@ public final class App implements Race.Listener {
     private boolean cue() { return cueAge > 0 && cueAge < 6; }
 
     private float sailedFrom, stole, placePop;
-    private int placeHeld;
+    private int placeHeld, lostLeg;
+    private float lost, edge;
     private boolean gusty;
     private boolean wordLow;
 
@@ -1024,6 +1033,11 @@ public final class App implements Race.Listener {
         }
         gusty = blown;
         stole -= dt;
+        // A new leg starts the count of how long no gate was found.
+        if (race.state != Race.SAIL || race.leg(race.boats[0]) != lostLeg) lost = 0;
+        else lost += dt;
+        lostLeg = race.leg(race.boats[0]);
+        edge = race.boats[0].bounded ? edge + dt : 0;
         placePop = Math.max(0, placePop - dt * 1.8f);
         slack = race.boats[0].lee > 0.45f && race.state == Race.SAIL ? slack + dt : 0;
         next = words();
