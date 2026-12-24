@@ -125,7 +125,7 @@ public final class App {
         }
         if (run != null && loaded != run && world != null) {
             if (loaded == null || loaded.baked != run.baked) world.show(run.baked);
-            world.sky("sky" + run.mountain() + ".jpg");
+            world.sky("sky" + run.mountain() + ".webp");
             loaded = run;
         }
     }
@@ -512,7 +512,7 @@ public final class App {
                 @Override
                 public void run() {
                     int[] s = new int[2];
-                    byte[] b = Assets.source.picture("map" + m + ".jpg", s);
+                    byte[] b = Assets.source.picture("map" + m + ".webp", s);
                     openedW[m] = s[0];
                     opened[m] = b;
                 }
@@ -526,7 +526,7 @@ public final class App {
         if (posters[m] == 0) {
             int[] s = new int[2];
             byte[] b = opener != null && opener.isAlive() ? null : opened[m];
-            if (b == null) b = Assets.source.picture("map" + m + ".jpg", s);
+            if (b == null) b = Assets.source.picture("map" + m + ".webp", s);
             else { s[0] = openedW[m]; s[1] = b.length / 4 / s[0]; opened[m] = null; }
             posters[m] = gl.texture(s[0], s[1], 1, b, false, false);
         }

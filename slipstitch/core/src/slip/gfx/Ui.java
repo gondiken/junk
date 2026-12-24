@@ -22,7 +22,7 @@ public final class Ui {
         uScreen = gl.uniform(prog, "uScreen");
         uSheet = gl.uniform(prog, "uSheet");
         int[] s = new int[2];
-        byte[] p = Assets.source.picture("sheet.png", s);
+        byte[] p = Assets.source.picture("sheet.webp", s);
         sheet = gl.texture(s[0], s[1], 1, p, false, true);
         String[] l = new String(Assets.source.read("sheet.txt")).split("\n");
         String[] h = l[0].split(" ");

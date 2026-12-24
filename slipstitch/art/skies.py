@@ -110,7 +110,7 @@ class Cloth:
         sew(img, z, st, shade=shade)
         for e in self.extra:
             sew(img, z, np.asarray(e, np.float32), shade=shade)
-        save(path, img, 90)
+        save(path, img, 76)
         print(path, len(st))
 
 
@@ -159,7 +159,7 @@ def linen(out):
     c.range(672, 200, 15, 'a4bccb', '6f90b0', 'f6f1e8', 'a7bfd6', 110, 3)
     c.firs(690, 46, ['5f8f94', '4f8088', '74a09c'], 4)
     c.valley(676, ['e9ece4', 'd5e2df', 'f4efe2', 'c2d8d4', 'ece0c8', 'dbe6ea'], 6)
-    c.sew(out + '/sky0.jpg', 'e9dcc6', 1.12)
+    c.sew(out + '/sky0.webp', 'e9dcc6', 1.12)
 
 
 def indigo(out):
@@ -178,7 +178,7 @@ def indigo(out):
         px, py = r.uniform(0, W), r.uniform(705, 760)
         c.extra.append([[px - 4, py + j * 3.2, px + 4, py + j * 3.2, 3.4, 1.0, 0.80, 0.42] for j in range(3)])
     stars(c, 190, ['ffffff', 'dfe9ff', 'ffe9b8'])
-    c.sew(out + '/sky1.jpg', '1d2f5c', 1.12)
+    c.sew(out + '/sky1.webp', '1d2f5c', 1.12)
 
 
 def rose(out):
@@ -191,7 +191,7 @@ def rose(out):
     c.range(676, 180, 16, 'a9749c', '6c5388', 'fbc4b8', 'a880ae', 80, 3, -1)
     c.firs(692, 44, ['5d4676', '6d5084', '523d6a'], 4)
     c.valley(676, ['f0b9b0', 'dca0b0', 'f7cdb4', 'c592b2', 'e8a898', 'f3d6c4'], 6)
-    c.sew(out + '/sky2.jpg', 'c98a98', 1.10)
+    c.sew(out + '/sky2.webp', 'c98a98', 1.10)
 
 
 def larch(out):
@@ -203,7 +203,7 @@ def larch(out):
     c.range(690, 170, 14, 'd9a552', 'a9743c', 'f3d9a0', 'c79a5c', 24, 3)
     c.firs(700, 56, ['e0a23c', 'c97f2e', 'efbd58', 'a8622c', '6f8a56'], 4, 14)
     c.valley(684, ['efe2c4', 'e3c98c', 'f4ecd8', 'cfd6b8', 'e0b870', 'dfe4d4'], 6)
-    c.sew(out + '/sky3.jpg', 'e6d9bc', 1.12)
+    c.sew(out + '/sky3.webp', 'e6d9bc', 1.12)
 
 
 def silk(out):
@@ -214,7 +214,7 @@ def silk(out):
     c.range(650, 420, 7, 'a9dfe2', '4fa6b8', 'ffffff', 'a4d8e4', 420, 2)
     c.range(690, 240, 10, '8fd0d8', '3a8ea6', 'f2ffff', '86c6d6', 230, 3)
     c.valley(690, ['dff4f0', 'c4e8e8', 'f2fbf6', 'a8dce0', 'd4eef0'], 6, 90)
-    c.sew(out + '/sky4.jpg', 'bfe0dc', 1.12)
+    c.sew(out + '/sky4.webp', 'bfe0dc', 1.12)
 
 
 def aurora(out):
@@ -235,7 +235,7 @@ def aurora(out):
     c.firs(692, 46, ['33265a', '3e2f6a', '2b204c'], 4)
     c.valley(678, ['8a70b0', '7a62a4', '9c84c0', '6a5494', 'a890cc'], 6)
     stars(c, 150, ['fff2c4', 'ffffff', 'f7d37a'])
-    c.sew(out + '/sky5.jpg', '2c2050', 1.14)
+    c.sew(out + '/sky5.webp', '2c2050', 1.14)
 
 
 if __name__ == '__main__':

@@ -71,10 +71,18 @@ def pack(n, h, i):
 
 
 def write(path, layers):
+    """Each channel by itself, as steps from pixel to pixel wherever that packs smaller. Assets.tile puts them back."""
     h, w, c = layers[0].shape
-    raw = b''.join(l.tobytes() for l in layers)
+    flags, body = b'', b''
+    for l in layers:
+        for k in range(4):
+            steps = np.diff(l[..., k], axis=1, prepend=np.uint8(0))
+            tries = [zlib.compress(l[..., k].tobytes(), 9), zlib.compress(steps.tobytes(), 9)]
+            k = int(len(tries[1]) < len(tries[0]))
+            flags += struct.pack('<2i', k, len(tries[k]))
+            body += tries[k]
     with open(path, 'wb') as f:
-        f.write(struct.pack('<4i', w, h, len(layers), len(raw)) + zlib.compress(raw, 9))
+        f.write(struct.pack('<3i', w, h, len(layers)) + flags + body)
     print(path, w, h, len(layers))
 
 

@@ -175,6 +175,6 @@ def hexc(s):
     return np.array([int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)], np.float32)
 
 
-def save(path, img, q=92):
+def save(path, img, q=86):
     from PIL import Image
-    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path, quality=q)
+    Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path, quality=q, method=5)

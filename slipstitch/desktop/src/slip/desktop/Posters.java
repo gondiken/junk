@@ -2,14 +2,10 @@ package slip.desktop;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
-import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
-import javax.imageio.ImageWriteParam;
-import javax.imageio.ImageWriter;
 import slip.game.Eye;
 import slip.gfx.Look;
 import slip.gfx.Trail;
@@ -40,7 +36,7 @@ public final class Posters {
             s.trees = m == 4 ? 0.45f : 0.75f;
             Course c = new Course(s);
             world.show(new World.Baked(c, Look.ALL[m]));
-            world.sky("sky" + m + ".jpg");
+            world.sky("sky" + m + ".webp");
             Trail line = new Trail();
             Skier k = new Skier();
             k.state = Skier.RIDE;
@@ -74,14 +70,9 @@ public final class Posters {
                 t.append(String.format(java.util.Locale.ROOT, "%.4f %.4f\n", p[0], p[1]));
             }
             BufferedImage im = gl.image();
-            ImageWriter iw = ImageIO.getImageWritersByFormatName("jpg").next();
-            ImageWriteParam q = iw.getDefaultWriteParam();
-            q.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-            q.setCompressionQuality(0.88f);
-            try (javax.imageio.stream.ImageOutputStream o = ImageIO.createImageOutputStream(new FileOutputStream(new File("assets/map" + m + ".jpg")))) {
-                iw.setOutput(o);
-                iw.write(null, new IIOImage(im, null, null), q);
-            }
+            File raw = new File("build/map.png");
+            ImageIO.write(im, "png", raw);
+            Files.convert(raw, new File("assets/map" + m + ".webp"), ", quality=86, method=5");
         }
         try (FileWriter f = new FileWriter("assets/maps.txt")) { f.write(t.toString()); }
     }

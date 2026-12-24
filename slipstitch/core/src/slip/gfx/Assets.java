@@ -18,13 +18,20 @@ public final class Assets {
 
     public static int le(byte[] b, int o) { return b[o] & 255 | (b[o + 1] & 255) << 8 | (b[o + 2] & 255) << 16 | (b[o + 3] & 255) << 24; }
 
-    /** A baked surface: {width, height, layers} go to head. */
+    /** A baked surface: {width, height, layers} go to head. The file holds the four channels one after another. */
     public static byte[] tile(String name, int[] head) {
-        byte[] f = source.read(name), out = new byte[le(f, 12)];
-        head[0] = le(f, 0);
-        head[1] = le(f, 4);
-        head[2] = le(f, 8);
-        inflate(f, 16, out);
+        byte[] f = source.read(name);
+        int w = head[0] = le(f, 0), h = head[1] = le(f, 4), planes = 4 * (head[2] = le(f, 8));
+        byte[] out = new byte[w * h * planes], one = new byte[w * h];
+        int at = 12 + planes * 8;
+        for (int p = 0; p < planes; p++) {
+            inflate(f, at, one);
+            at += le(f, 16 + p * 8);
+            boolean steps = le(f, 12 + p * 8) == 1;
+            int o = p / 4 * w * h * 4 + p % 4;
+            for (int i = 0; i < one.length; i++, o += 4)
+                out[o] = steps && i % w > 0 ? (byte) (out[o - 4] + one[i]) : one[i];
+        }
         return out;
     }
 

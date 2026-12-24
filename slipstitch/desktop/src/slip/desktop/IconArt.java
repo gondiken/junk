@@ -24,7 +24,7 @@ public final class IconArt {
         sp.steep = 0;
         Course c = new Course(sp);
         w.show(new World.Baked(c, Look.ALL[0]));
-        w.sky("sky0.jpg");
+        w.sky("sky0.webp");
         Outfit o = new Outfit();
         for (int g : new Save().worn) Gear.wear(o, Gear.ALL[g]);
         Figure f = new Figure(o);

@@ -534,7 +534,7 @@ def main(font, out):
             i = distance_transform_edt(~a, return_distances=False, return_indices=True)
             b[..., :3] = b[..., :3][i[0], i[1]]
         sheet[y:y + h, x:x + w] = b
-    Image.fromarray(sheet).save(out + '/sheet.png')
+    Image.fromarray(sheet).save(out + '/sheet.webp', quality=95, exact=True, alpha_quality=100, method=5)
     with open(out + '/sheet.txt', 'w') as f:
         f.write('%d %d %d\n' % (W, H, SIZE))
         for k, v in where.items():
