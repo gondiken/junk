@@ -59,6 +59,9 @@ public final class Keeper {
     /** Metres covered on the feet before the push, and the wind of the dive. */
     public float steps() { return steps; }
 
+    /** Hips to gloves as the ball is met, in a dive. */
+    public float span() { return U.len(offX, offY); }
+
     /** The quickest this keeper can have the gloves there. */
     float need(float toX, float toY) { plan(toX, toY, x, 0, -1); return arrive; }
 

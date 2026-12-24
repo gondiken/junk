@@ -14,13 +14,13 @@ import farpost.Platform;
 final class Figure {
     static final int PELVIS = 0, CHEST = 1, HEAD = 2, UARM_L = 3, LARM_L = 4, HAND_L = 5, UARM_R = 6, LARM_R = 7, HAND_R = 8,
         THIGH_L = 9, SHIN_L = 10, FOOT_L = 11, THIGH_R = 12, SHIN_R = 13, FOOT_R = 14, BONES = 15;
-    static final int SKIN = 0, HAIR = 1, SHIRT = 2, TRIM = 3, SHORTS = 4, SOCKS = 5, BOOTS = 6, SOLE = 7, DARK = 8, SLEEVE = 9, GLOVE = 10, GLOVE2 = 11, EYE = 12, LACE = 13, BOOT2 = 14, SLOTS = 15;
+    static final int SKIN = 0, HAIR = 1, SHIRT = 2, TRIM = 3, SHORTS = 4, SOCKS = 5, BOOTS = 6, SOLE = 7, DARK = 8, SLEEVE = 9, GLOVE = 10, GLOVE2 = 11, EYE = 12, LACE = 13, BOOT2 = 14, BROW = 15, SLOTS = 16;
     static final int HAIRS = 12, FACES = 3;
     /** Joint positions when modelled. */
     static final float PELVIS_Y = 0.96f, CHEST_Y = 1.10f, NECK_Y = 1.485f, SHOULDER_X = 0.172f, SHOULDER_Y = 1.388f, UARM = 0.27f, LARM = 0.25f, HIP_X = 0.092f, HIP_Y = 0.92f, THIGH = 0.42f, SHIN = 0.415f, ANKLE = 0.085f;
     static final float DROOP = 0.80f;
     static final int STRIDE = 20;
-    private static final String[] ALWAYS = {"eyes", "shirt", "collar", "shorts", "legs", "socks", "boots", "sole", "laces", "arms"};
+    private static final String[] ALWAYS = {"eyes", "brows", "shirt", "collar", "shorts", "legs", "socks", "boots", "sole", "laces", "arms"};
 
     private int[] mesh;
     final Crowd crowd = new Crowd();
@@ -68,7 +68,7 @@ final class Figure {
     static final String[][] ALONE = {{}, {"shirt", "collar", "shorts"}, {"boots", "sole", "laces"}, {"gloves", "glovetrim"}};
 
     /** lod 0 close, 1 far. */
-    void draw(Gl gl, Look l, int lod, int alone) {
+    void draw(Gl gl, Look l, int lod, int alone, boolean fists) {
         if (alone > 0) { for (String s : ALONE[alone]) part(gl, s, lod); return; }
         for (String s : ALWAYS) part(gl, s, lod);
         part(gl, "head" + l.face % FACES, lod);
@@ -76,6 +76,6 @@ final class Figure {
         part(gl, "hair" + h, lod);
         if (h == 9) { part(gl, "hat", lod); part(gl, "brim", lod); }
         if (l.beard) part(gl, "beard", lod);
-        if (l.keeper) { part(gl, "gloves", lod); part(gl, "glovetrim", lod); } else part(gl, "hands", lod);
+        if (l.keeper) { part(gl, "gloves", lod); part(gl, "glovetrim", lod); } else part(gl, fists ? "fists" : "hands", lod);
     }
 }

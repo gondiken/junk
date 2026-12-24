@@ -56,7 +56,7 @@ public final class Look3D {
                     }
                     k.advance(1 / 60f); world.pose(k, true, true, 1 / 60f, false); n++;
                 }
-                world.cam.want(k.keeper.x, 2.3f, -4.2f, k.keeper.x, 0.9f, 0.4f, 0.34f); world.showNet = false;
+                if (a.length > 8) world.cam.want(k.keeper.x + 0.5f, 1.5f, 6.5f, k.keeper.x, 0.95f, 0.4f, 0.24f); else world.cam.want(k.keeper.x, 2.3f, -4.2f, k.keeper.x, 0.9f, 0.4f, 0.34f); world.showNet = false;
             } else if (what.equals("glad")) {
                 // What everyone does after the kick, a frame every 0.35 s. Extra: 10 * way it ends (0 goal, 1 wide, 2 saved) + variation, + 100 to look at the wall and 200 at the keeper.
                 int code = Integer.parseInt(a[7]), who = code / 100, end = code / 10 % 10, how = code % 10;
@@ -80,10 +80,16 @@ public final class Look3D {
                 world.showBall = false; gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/icon.png");
                 for (int c = 0; c < 2; c++) { gl.clear(c, c, c); world.still(k, 4, w, h); gl.save(a[0] + "/iconball" + (c == 0 ? "k" : "w") + ".png"); }
                 return;
+            } else if (what.equals("home")) {
+                // The person on the first screen, an instant every so often. Extra: 100 * mood + frames of 1/60 s between two pictures.
+                int mood = Integer.parseInt(a[7]) / 100, gap = Integer.parseInt(a[7]) % 100; world.hideAll(); k.wall(0, 0, 9);
+                world.kicker.look = new farpost.game.Save(new Desk()).me(false);
+                for (int i = 0; i <= p * gap + 30; i++) { world.portrait(world.kicker, 0, 12, 0.16f, 1 / 60f, mood, k.ball); world.tick(1 / 60f); }
+                world.cam.want(0.3f, 1.35f, 16.4f, 0.06f, 0.98f, 12, 0.25f);
             } else if (what.equals("faces")) {
                 world.hideAll();
                 Look l = world.kicker.look; l.hair = p; l.skin = p % 6; l.hairColor = p % 7; l.pattern = p; l.shirt2 = 0xD9573F;
-                for (int i = 0; i < 40; i++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, 0);
+                for (int i = 0; i < 40; i++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, 3, null);
                 world.cam.want(0.4f, 1.5f, a.length > 7 ? 13.6f : 15.4f, 0, a.length > 7 ? 1.55f : 0.95f, 12, 0.22f);
                 world.showBall = false;
             } else {

@@ -27,6 +27,12 @@ public final class World {
     /** Someone to draw: a pose already turned into bones. */
     public static final class Actor {
         final Body body = new Body();
+        final Face face = new Face();
+        boolean fists, portrait;
+        /** The way the body is turned; 0 looks along +z. */
+        public float facing() { return body.h; }
+        /** A mood that goes before what the arms are saying, or -1. */
+        int mood = -1;
         public Look look = new Look();
         final float[] slots = new float[Figure.SLOTS * 4];
         public boolean on;
@@ -43,7 +49,14 @@ public final class World {
         /** From the pose wanted to bones, standing at the body's own root. */
         void finish(boolean snap, float dt) {
             body.finish(snap, dt);
-            float[] v = body.pose.v; float c = U.cos(body.h), s = U.sin(body.h);
+            float[] v = body.pose.v, w = body.want;
+            if (body.free >= 0) fists = body.act == Acts.PUMP || body.act == Acts.HOP || body.act == Acts.ROAR || body.act == Acts.THROW; else if (!portrait) fists = false;
+            face.mood = mood >= 0 ? mood : body.free < 0 ? Face.CALM : Acts.mood(body.act, body.actT);
+            // Eyes get there before the head does, and wander when nothing is going on.
+            float idle = 0.35f * Acts.drift(body.lookT += dt, body.seed, 34, 1.9f);
+            face.lookX = (w[Pose.HYAW] + w[Pose.CYAW] - v[Pose.HYAW] - v[Pose.CYAW]) * 3 + idle; face.lookY = -(w[Pose.HPITCH] - v[Pose.HPITCH]) * 3;
+            face.step(dt, body.seed + look.number, snap);
+ float c = U.cos(body.h), s = U.sin(body.h);
             x = body.x + v[Pose.PX] * c + v[Pose.PZ] * s; z = body.z - v[Pose.PX] * s + v[Pose.PZ] * c;
         }
         /** Fifteen joints, three numbers each: see Pose.joints. For tests. */
@@ -293,6 +306,7 @@ public final class World {
 
     /** Everyone in a kick. right: the kicker's stronger foot. */
     public void pose(Kick k, boolean computerKicks, boolean right, float dt, boolean snap) {
+        kicker.portrait = false;
         if (snap) { kicker.body.reset(); keeper.body.reset(); for (Actor a : wall) a.body.reset(); }
         poseKicker(k, right, dt, snap);
         keeper.on = k.hasKeeper;
@@ -310,6 +324,7 @@ public final class World {
         if (k.strike != null) dir = U.lerp(dir, k.strike.yaw, 0.6f);
         facing = snap ? dir : facing + (dir - facing) * U.ease(9, dt);
         boolean over = k.phase == Kick.OVER;
+        kicker.mood = d.free >= 0 ? over ? -1 : Face.KEEN : k.phase == Kick.FLIGHT || k.phase == Kick.RUN ? Face.STRAIN : Face.KEEN;
         if (d.free < 0) {
             d.x = k.bx; d.z = k.bz; d.h = U.PI - facing; d.loose = 0.55f; d.slack = 0.5f; d.down[0] = d.down[1] = false;
             if (k.phase <= Kick.RUN) {
@@ -319,7 +334,7 @@ public final class World {
                 if (calm > 0) {
                     Acts.idle(still, clock, 5); float px = g[Pose.PX], pz = g[Pose.PZ], yaw = g[Pose.YAW];
                     float[] keep = {g[Pose.LF], g[Pose.LF + 1], g[Pose.LF + 2], g[Pose.RF], g[Pose.RF + 1], g[Pose.RF + 2], g[Pose.LTOE], g[Pose.RTOE], g[Pose.LFP], g[Pose.RFP]};
-                    still[Pose.PX] += px; still[Pose.PZ] += pz; still[Pose.YAW] += yaw; still[Pose.CPITCH] += 0.05f; Acts.own(g, 1); Pose.blend(g, g, still, calm);
+                    still[Pose.PX] += px; still[Pose.PZ] += pz; still[Pose.YAW] += yaw; still[Pose.CPITCH] += 0.05f; Acts.fidget(still, clock, 5, U.smooth(0.02f, 0, k.pace), false); Acts.own(g, 1); Pose.blend(g, g, still, calm);
                     for (int i = 0; i < 6; i++) g[Pose.LF + i] = keep[i]; g[Pose.LTOE] = keep[6]; g[Pose.RTOE] = keep[7]; g[Pose.LFP] = keep[8]; g[Pose.RFP] = keep[9];
                 }
             } else Moves.swing(g, k.since);
@@ -343,6 +358,7 @@ public final class World {
             if (t < go) d.roam(b.x, b.z, 0, clock, dt); else d.roam(k.bx + sz * side * 5 - sx * 4, k.bz - sx * side * 5 - sz * 4, 0.85f, clock, dt);
         }
         if (!(over && k.t > 1.4f)) Moves.watch(d.want, d.x, d.z, d.h, b.x, b.y, b.z, 0.9f);
+        if (d.act == Acts.HOP && d.playing < 0) d.down[0] = d.down[1] = false;
         kicker.finish(snap, dt);
     }
 
@@ -351,29 +367,32 @@ public final class World {
         float sx = U.sin(away), sz = U.cos(away), rx = sz * side, rz = -sx * side;
         switch (how) {
             case 0:
-                // Off towards the corner, arms out, a leap and a fist.
-                if (t < 2.1f) { d.act(t < 0.25f ? Acts.ROAR : Acts.WIDE); d.roam(ox + rx * 9 + sx * 5, oz + rz * 9 + sz * 5, 4.6f, clock, dt); }
-                else { if (t - dt < 2.1f && d.playing < 0) { d.play(Clip.JUMP, 0.45f, 1.15f); } d.act(d.playing >= 0 || t > 6.5f ? Acts.UP : Acts.PUMP); d.roam(ox - sx * 6, oz - sz * 6, 0, clock, dt); }
+                // Off towards the corner, arms out, a leap, up and down on the spot, then a hand to the ear.
+                if (t < 1.9f) { d.act(t < 0.25f ? Acts.ROAR : Acts.WIDE); d.roam(ox + rx * 9 - sx * 1.5f, oz + rz * 9 - sz * 1.5f, 4.4f, clock, dt); }
+                else {
+                    if (t - dt < 1.9f && d.playing < 0) d.play(Clip.JUMP, 0.45f, 1.15f);
+                    d.act(d.playing >= 0 ? Acts.UP : t < 4.6f ? Acts.HOP : t < 6.9f ? Acts.EARS : Acts.CLAP); d.roam(ox - sx * 6, oz - sz * 6, t > 5.2f ? 1.0f : 0, clock, dt);
+                }
                 break;
             case 1:
                 // Round towards the people behind, and down on the knees.
                 if (t < 1.75f) { d.act(t < 0.3f ? Acts.PUMP : Acts.WIDE); d.roam(ox + rx * 7 - sx * 5, oz + rz * 7 - sz * 5, 4.4f, clock, dt); }
-                else if (t < 5.2f) { d.slide(); d.act(t < 3.1f ? Acts.WIDE : t < 4.2f ? Acts.ROAR : Acts.UP); d.roam(0, 0, 0, clock, dt); }
-                else { d.rise(); d.act(Acts.CLAP); d.roam(ox - sx * 8, oz - sz * 8, 1.2f, clock, dt); }
+                else if (t < 4.6f) { d.slide(); d.act(t < 2.9f ? Acts.WIDE : t < 3.6f ? Acts.PUMP : Acts.UP); d.roam(0, 0, 0, clock, dt); }
+                else { d.rise(); d.act(t < 6.4f ? Acts.WAVE : Acts.CLAP); d.roam(ox - sx * 8, oz - sz * 8, 1.2f, clock, dt); }
                 break;
             case 2:
                 // Turns round on the spot and lets it out.
-                if (t < 0.9f) { d.act(Acts.PUMP); d.roam(ox - sx * 9 + rx * 2, oz - sz * 9 + rz * 2, t < 0.25f ? 0 : 1.2f, clock, dt); }
-                else { d.act(t < 2.0f ? Acts.PUMP : t < 3.8f ? Acts.ROAR : Acts.UP); d.roam(ox - sx * 9 + rx * 2, oz - sz * 9 + rz * 2, t < 1.6f || t > 3.4f ? 1.3f : 0, clock, dt); }
+                d.act(t < 1.8f ? Acts.PUMP : t < 3.3f ? Acts.ROAR : t < 5.0f ? Acts.HOP : Acts.WAVE); d.roam(ox - sx * 9 + rx * 2, oz - sz * 9 + rz * 2, t < 0.35f || t > 1.6f && t < 5.0f ? 0 : 1.3f, clock, dt);
                 break;
             default:
-                // A trot, both hands to the sky, then to everyone.
-                d.act(t < 0.7f ? Acts.PUMP : t < 3.4f ? Acts.POINT : t < 4.6f ? Acts.WIDE : Acts.CLAP); d.roam(ox + rx * 6 + sx * (3 - t * 2), oz + rz * 6 + sz * (3 - t * 2), t < 0.4f ? 0 : 2.0f, clock, dt);
+                // A trot, both hands to the sky, louder please, then thanks to everyone.
+                d.act(t < 0.8f ? Acts.PUMP : t < 2.4f ? Acts.POINT : t < 4.7f ? Acts.EARS : t < 6.2f ? Acts.WAVE : Acts.CLAP); d.roam(ox + rx * 6 + sx * (3 - t * 2), oz + rz * 6 + sz * (3 - t * 2), t < 0.4f ? 0 : 2.0f, clock, dt);
         }
     }
 
     private void poseKeeper(Kick k, float dt, boolean snap) {
         Keeper q = k.keeper; Body d = keeper.body; float[] g = d.want; Ball b = k.ball;
+        keeper.mood = d.free >= 0 && (k.phase == Kick.OVER) && d.playing < 0 ? -1 : k.result == Kick.GOAL ? Face.CROSS : q.state == Keeper.DIVE ? k.result == Kick.SAVED && k.t > 0.5f ? Face.GLAD : Face.STRAIN : Face.KEEN;
         boolean over = k.phase == Kick.OVER;
         float idle = over ? k.t : 0;
         boolean dived = q.state == Keeper.DIVE && !q.standing;
@@ -422,6 +441,8 @@ public final class World {
 
     private void poseWall(Kick k, int i, float dt, boolean snap) {
         Body d = wall[i].body; Ball b = k.ball; boolean over = k.phase == Kick.OVER, flying = k.phase >= Kick.FLIGHT;
+        d.pose.size = 0.95f + 0.10f * ((i * 37 + wall[i].look.number * 13) % 11) / 10f;
+        wall[i].mood = d.free >= 0 ? -1 : flying ? Face.STRAIN : k.phase >= Kick.RUN ? i % 2 == 0 ? Face.STRAIN : Face.SHOCK : Face.KEEN;
         float air = U.sqrt(8 * k.wallJump / Ball.G), up = k.up(i), go = Kick.leaves(i), j = k.since - go, lands = k.wallJumps ? air : 0;
         if (d.free < 0) {
             float load = !k.wallJumps || !flying ? 0 : j < 0 ? U.smooth(-go, -0.03f, j) : j > air ? U.smooth(0, 0.07f, j - air) * U.smooth(0.42f, 0.10f, j - air) : U.smooth(0.09f, 0, j);
@@ -457,13 +478,34 @@ public final class World {
     private float facing, brace; private boolean carried;
 
     /** One person at ease for the menus; mood 1 is glad, 2 keeps goal. */
-    public void portrait(Actor a, float x, float z, float heading, float dt, int mood) {
+    public void portrait(Actor a, float x, float z, float heading, float dt, int mood, Ball ball) {
         boolean first = !a.on || a.body.free >= 0; a.on = true;
-        Body d = a.body; d.free = -1; d.x = x; d.z = z; d.h = heading; d.loose = 1; d.slack = 0.10f; d.stepTime = 0.30f; d.down[0] = d.down[1] = true;
-        if (a.look.keeper && mood == 2) Moves.keeperReady(d.want, clock, 0.85f, 0, -1, 3); else Acts.idle(d.want, clock, 4);
-        if (mood == 1) { float t = clock % 9.0f; int act = t < 3.2f ? Acts.PUMP : t < 5.6f ? Acts.UP : t < 6.0f ? Acts.NONE : Acts.CLAP; Acts.play(d.want, act, t < 3.2f ? t : t < 5.6f ? t - 3.2f : t - 6, clock, 4, act == Acts.UP ? U.smooth(5.6f, 5.2f, t) : act == Acts.CLAP ? U.smooth(9, 8.6f, t) : 1); }
+        Body d = a.body; d.free = -1; d.x = x; d.z = z; d.h = heading; d.loose = 1; d.slack = 0.10f; d.stepTime = 0.30f; d.down[0] = d.down[1] = true; a.mood = Face.SMILE;
+        if (first) shown = 0;
+        a.portrait = true; a.fists = false; if (mood == 3) a.face.awake();
+        shown += dt;
+        if (a.look.keeper && mood == 2) { Moves.keeperReady(d.want, clock, 0.85f, 0, -1, 3); a.mood = Face.KEEN; }
+        else if (mood == 0 && ball != null) {
+            float t = (shown + 3.5f) % Acts.ROUND, h0 = shown < dt * 1.5f ? 1 : 0;
+            Acts.juggle(d.want, toy, t, clock, 4, d.down);
+            float c = U.cos(heading), s = U.sin(heading), bx = x + toy[0] * c + toy[2] * s, bz = z - toy[0] * s + toy[2] * c;
+            if (h0 == 0 && dt > 0) { float r = toy[1] < 0.13f ? 1 / 0.11f : 5; spin((bz - ball.z) / dt * r, 0, -(bx - ball.x) / dt * r, dt); if (toy[1] > 0.13f) spin(-6, 0, 0, dt); }
+            ball.x = bx; ball.y = toy[1]; ball.z = bz;
+            a.mood = toy[1] > 0.13f ? Face.KEEN : Acts.drift(clock, 4, 41, 0.7f) > -0.1f ? Face.SMILE : Face.CALM;
+        } else { Acts.idle(d.want, clock, 4); if (mood != 1 && ball != null) Acts.fidget(d.want, clock, 4, 1, true); }
+        if (mood == 1) {
+            float t = shown % 12.4f; int act = t < 1.8f ? Acts.PUMP : t < 4.2f ? Acts.HOP : t < 6.4f ? Acts.UP : t < 8.6f ? Acts.WAVE : t < 11.4f ? Acts.CLAP : Acts.NONE;
+            float since = t < 1.8f ? t : t < 4.2f ? t - 1.8f : t < 6.4f ? t - 4.2f : t < 8.6f ? t - 6.4f : t - 8.6f;
+            if (act != glad) { glad = act; d.join(); }
+            a.fists = act == Acts.PUMP || act == Acts.HOP;
+            Acts.play(d.want, act, since, clock, 4, 1); if (act == Acts.HOP) d.down[0] = d.down[1] = false; a.mood = act == Acts.NONE ? Face.SMILE : Acts.mood(act, since);
+        }
         a.finish(first, dt);
+        a.mood = -1;
     }
+    private float shown; private int glad; private final float[] toy = new float[3];
+    /** Time passes without a picture. For tests. */
+    public void tick(float dt) { clock += dt; }
     public void hideAll() { kicker.on = keeper.on = false; for (Actor a : wall) a.on = false; }
 
     /** From behind the kicker's shoulder: near enough to feel the run-up, wide enough for the goal to look as far off as it is. side: which way the kicker stands. */
@@ -592,13 +634,14 @@ public final class World {
             if (colour) {
                 a.colours();
                 gl.v4(p.u("uSlot[0]"), Figure.SLOTS, a.slots);
+                float[] f = a.face.out; gl.u4f(p.u("uFace"), f[0], f[1], f[2], f[3]); gl.u4f(p.u("uFace2"), f[4], f[5], f[6], f[7]);
                 col(p.u("uAlt"), l.shirt2, 1); col(p.u("uHair"), Look.HAIR[l.hairColor % Look.HAIR.length], 1); col(p.u("uTrim"), l.trim, 1); col(p.u("uBoot2"), l.boots2, 1); col(p.u("uIris"), l.eyes(), 1); gl.u1f(p.u("uCurl"), l.hair == 0 || l.hair == 2 || l.hair == 3 || l.hair == 7 ? 1 : l.hair == 10 ? -1 : 0); gl.u1f(p.u("uStubble"), l.face == 1 ? 0 : l.beard ? 0.55f : l.face == 2 ? 0.34f : 0.12f); gl.u1i(p.u("uPattern"), l.pattern); col(p.u("uNum"), l.numberColor(), 1);
                 int n = l.number;
                 digit(p.u("uD0"), n >= 10 ? n / 10 % 10 : n); digit(p.u("uD1"), n % 10); gl.u1f(p.u("uDigits"), n >= 10 ? 2 : 1);
             }
             // Nearer people get the finer model; what matters is how large they are on screen.
             float far = U.sqrt((a.x - cam.x) * (a.x - cam.x) + (a.z - cam.z) * (a.z - cam.z)) * cam.half;
-            figure.draw(gl, l, colour && far < FINE ? 0 : 1, alone);
+            figure.draw(gl, l, colour && far < FINE ? 0 : 1, alone, a.fists);
         }
     }
 

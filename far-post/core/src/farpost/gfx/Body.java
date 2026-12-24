@@ -21,7 +21,7 @@ final class Body {
     float free = -1;
     int seed;
     /** What the arms and back are doing while roaming, and for how long. */
-    int act; float actT;
+    int act; float actT, lookT;
     /** The recording being played from start to end, or -1. */
     int playing = -1; float playT, playRate = 1;
     /** Sliding on the knees: seconds, or below 0. */
@@ -106,7 +106,7 @@ final class Body {
             // Lean into the bend.
             want[ROLL] -= U.clamp(w * speed * 0.035f, -0.22f, 0.22f) * gait; want[CROLL] -= U.clamp(w * speed * 0.012f, -0.1f, 0.1f) * gait;
         }
-        if (carrying) Acts.carry(want, 1); else Acts.play(want, act, actT, clock, seed, 1);
+        if (carrying) Acts.carry(want, 1); else if (act == Acts.NONE) Acts.fidget(want, clock, seed, U.smooth(1.2f, 2.2f, actT) * (1 - gait), false); else Acts.play(want, act, actT, clock, seed, 1);
     }
 
     // ---------------------------------------------------------------- making it bodily

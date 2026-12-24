@@ -24,7 +24,7 @@ public final class Close {
                 world.hideAll();
                 Look l = new Look(); l.hair = i % 12; l.skin = (i * 5 + 1) % 6; l.hairColor = i % 7; l.face = i % 3; l.beard = i % 6 == 2; l.number = i; l.shirt = 0x3E7FC0; l.trim = 0xD9573F;
                 world.kicker.look = l;
-                for (int j = 0; j < 40; j++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, 0);
+                for (int j = 0; j < 40; j++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, 3, null);
                 if (i < 12) world.cam.want(0.45f, 1.68f, 13.05f, 0, 1.64f, 12, 0.2f); else world.cam.want(-0.8f, 1.72f, 11.2f, 0, 1.64f, 12, 0.2f);
                 world.cam.cut();
                 gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/head" + (i < 10 ? "0" : "") + i + ".png");
@@ -34,7 +34,7 @@ public final class Close {
         for (int i = 0; i < 8; i++) {
             world.hideAll();
             world.kicker.look = who[i] == -1 ? me : who[i] == -2 ? save.me(true) : i == 5 ? Rival.ALL[who[i]].inGoal() : Rival.ALL[who[i]].look;
-            for (int j = 0; j < 40; j++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, i == 5 || i == 6 ? 2 : 0);
+            for (int j = 0; j < 40; j++) world.portrait(world.kicker, 0, 12, 0, 1 / 20f, i == 5 || i == 6 ? 2 : i == 7 ? 1 : 3, null);
             world.cam.want(c[i][0], c[i][1], c[i][2], c[i][3], c[i][4], c[i][5], c[i][6]); world.cam.cut();
             gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/close" + i + ".png");
         }

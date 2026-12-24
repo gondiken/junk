@@ -27,7 +27,7 @@ public final class Look {
         int sk = SKIN[skin % SKIN.length], hc = HAIR[hairColor % HAIR.length];
         set(s, Figure.SKIN, sk); set(s, Figure.HAIR, hair == 7 ? U.mix(hc, sk, 0.45f) : hc); set(s, Figure.SHIRT, shirt); set(s, Figure.TRIM, trim); set(s, Figure.SHORTS, shorts); set(s, Figure.SOCKS, socks);
         set(s, Figure.BOOTS, boots); set(s, Figure.SOLE, U.luma(boots) > 0.5f ? U.mix(boots, 0x20222A, 0.6f) : boots2); set(s, Figure.DARK, 0x2A2020); set(s, Figure.SLEEVE, pattern == 5 ? shirt2 : shirt);
-        set(s, Figure.GLOVE, gloves); set(s, Figure.GLOVE2, gloves2); set(s, Figure.EYE, 0xF8F5F0); set(s, Figure.LACE, U.luma(boots) > 0.55f ? boots2 : 0xF1EEE6); set(s, Figure.BOOT2, boots2);
+        set(s, Figure.GLOVE, gloves); set(s, Figure.GLOVE2, gloves2); set(s, Figure.EYE, 0xF8F5F0); set(s, Figure.LACE, U.luma(boots) > 0.55f ? boots2 : 0xF1EEE6); set(s, Figure.BOOT2, boots2); set(s, Figure.BROW, U.mix(hc, 0x1A1210, 0.35f));
     }
 
     /** Iris: mostly browns, lighter for lighter hair and skin. */

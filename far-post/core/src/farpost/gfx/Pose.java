@@ -17,7 +17,7 @@ final class Pose {
 
     /** Rows of 3x4 matrices ready for the shader. */
     final float[] out = new float[Figure.BONES * 12];
-    private final float[] rp = new float[9], rc = new float[9], rh = new float[9], rt = new float[9], base = new float[9];
+    private final float[] rp = new float[9], rc = new float[9], rh = new float[9], rt = new float[9], base = new float[9], scaled = new float[9];
     private final float[] a = new float[3], b = new float[3], c = new float[3], s = new float[3], t = new float[3], pole = new float[3];
 
     static float[] stand() {
@@ -60,8 +60,15 @@ final class Pose {
         for (int r = 0; r < 3; r++) o[r] = m[r * 3] * x + m[r * 3 + 1] * y + m[r * 3 + 2] * z + from[r];
     }
 
-    private void put(int bone, float[] m, float[] w, float jx, float jy, float jz) {
-        int o = bone * 12;
+    /** Heads, hands and feet are drawn larger than life: these are carved figures, not photographs of people. */
+    static final float HEAD_SIZE = 1.20f, HAND_SIZE = 1.14f, FOOT_SIZE = 1.10f;
+
+    private void put(int bone, float[] m, float[] w, float jx, float jy, float jz) { put(bone, m, w, jx, jy, jz, 1, 1); }
+
+    /** wide: across and along; tall: up. */
+    private void put(int bone, float[] n, float[] w, float jx, float jy, float jz, float wide, float tall) {
+        int o = bone * 12; float[] m = scaled;
+        for (int r = 0; r < 3; r++) { m[r * 3] = n[r * 3] * wide; m[r * 3 + 1] = n[r * 3 + 1] * tall; m[r * 3 + 2] = n[r * 3 + 2] * wide; }
         for (int r = 0; r < 3; r++) {
             out[o + r * 4] = m[r * 3]; out[o + r * 4 + 1] = m[r * 3 + 1]; out[o + r * 4 + 2] = m[r * 3 + 2];
             out[o + r * 4 + 3] = w[r] - (m[r * 3] * jx + m[r * 3 + 1] * jy + m[r * 3 + 2] * jz);
@@ -103,7 +110,7 @@ final class Pose {
         put(Figure.CHEST, rc, chest, 0, Figure.CHEST_Y, 0);
         rot(rt, v[HYAW], v[HPITCH], v[HROLL]); mul(rh, rc, rt);
         at(neck, rc, 0, Figure.NECK_Y - Figure.CHEST_Y, 0, chest);
-        put(Figure.HEAD, rh, neck, 0, Figure.NECK_Y, 0);
+        put(Figure.HEAD, rh, neck, 0, Figure.NECK_Y, 0, HEAD_SIZE, HEAD_SIZE);
         for (int k = 0; k < 2; k++) {
             float side = k == 0 ? 1 : -1;
             int h = k == 0 ? LH : RH, w = k == 0 ? LW : RW;
@@ -111,6 +118,9 @@ final class Pose {
             at(t, rc, side * Figure.SHOULDER_X + v[h], Figure.SHOULDER_Y - Figure.CHEST_Y + v[h + 1], v[h + 2], chest);
             float r = v[REACH];
             if (r > 0) { at(a, base, v[w], v[w + 1], v[w + 2], o); for (int i = 0; i < 3; i++) t[i] = U.lerp(t[i], a[i], r); }
+            // The shoulder goes along with an arm that is lifted or stretched across.
+            float lift = U.smooth(-0.05f, 0.45f, t[1] - s[1]);
+            if (lift > 0) { dir(a, rc, -side * 0.022f * lift, 0.050f * lift, 0); for (int i = 0; i < 3; i++) s[i] += a[i]; }
             // A hand on its way past the shoulder goes round in front of it.
             float close = 0.30f - U.sqrt((t[0] - s[0]) * (t[0] - s[0]) + (t[1] - s[1]) * (t[1] - s[1]) + (t[2] - s[2]) * (t[2] - s[2]));
             if (close > 0) { dir(a, rc, side * 0.5f, -0.2f, 1.2f); for (int i = 0; i < 3; i++) t[i] += a[i] * close; }
@@ -118,13 +128,20 @@ final class Pose {
             float up = U.clamp((t[1] - s[1]) / 0.4f, 0, 1);
             float own = 1 - U.clamp(v[EW], 0, 1); int e = k == 0 ? LE : RE;
             dir(pole, rc, side * (0.35f + 0.6f * up) * own + v[e], -0.55f * own + v[e + 1], (-0.8f + 0.3f * up) * own + v[e + 2]);
-            t[1] = Math.max(t[1], 0.05f); limb(k, s, t, Figure.UARM, Figure.LARM, pole);
+            t[1] = Math.max(t[1], 0.05f);
+            // At full stretch the shoulder is pulled out after the hand, and the arm gives a little: a reach that is meant should look it.
+            float give = 1;
+            if (r > 0) {
+                float gx = t[0] - s[0], gy = t[1] - s[1], gz = t[2] - s[2], d = Math.max(0.01f, U.sqrt(gx * gx + gy * gy + gz * gz)), over = U.clamp(d - Figure.UARM - Figure.LARM + 0.02f, 0, 0.07f) * r;
+                s[0] += gx / d * over; s[1] += gy / d * over; s[2] += gz / d * over; give = 1 + r * U.clamp((d - over) / (Figure.UARM + Figure.LARM) - 1, 0, 0.20f);
+            }
+            limb(k, s, t, Figure.UARM * give, Figure.LARM * give, pole);
             int bone = k == 0 ? Figure.UARM_L : Figure.UARM_R;
             float sx = side * Figure.SHOULDER_X;
             float dc = U.cos(Figure.DROOP), ds = U.sin(Figure.DROOP);
-            aimX(rt, s, b, pole, side); put(bone, rt, s, sx, Figure.SHOULDER_Y, 0);
-            aimX(rt, b, t, pole, side); put(bone + 1, rt, b, sx + side * Figure.UARM * dc, Figure.SHOULDER_Y - Figure.UARM * ds, 0);
-            put(bone + 2, rt, t, sx + side * (Figure.UARM + Figure.LARM) * dc, Figure.SHOULDER_Y - (Figure.UARM + Figure.LARM) * ds, 0);
+            aimX(rt, s, b, pole, side); longer(rt, give); put(bone, rt, s, sx, Figure.SHOULDER_Y, 0);
+            aimX(rt, b, t, pole, side); longer(rt, give); put(bone + 1, rt, b, sx + side * Figure.UARM * dc, Figure.SHOULDER_Y - Figure.UARM * ds, 0); longer(rt, 1 / give);
+            put(bone + 2, rt, t, sx + side * (Figure.UARM + Figure.LARM) * dc, Figure.SHOULDER_Y - (Figure.UARM + Figure.LARM) * ds, 0, HAND_SIZE, HAND_SIZE);
         }
         for (int k = 0; k < 2; k++) {
             float side = k == 0 ? 1 : -1;
@@ -137,8 +154,19 @@ final class Pose {
             aimY(rt, s, b, pole); put(bone, rt, s, side * Figure.HIP_X, Figure.HIP_Y, 0);
             aimY(rt, b, t, pole); put(bone + 1, rt, b, side * Figure.HIP_X, Figure.HIP_Y - Figure.THIGH, 0);
             rot(c9, toe + v[YAW] * 0.5f, fp, 0); mul(rt, base, c9);
-            put(bone + 2, rt, t, side * Figure.HIP_X, Figure.ANKLE, 0);
+            put(bone + 2, rt, t, side * Figure.HIP_X, Figure.ANKLE, 0, FOOT_SIZE, 1);
         }
+        if (size != 1) grow(x, z);
+    }
+
+    /** Stretches a bone along its length. */
+    private static void longer(float[] m, float k) { m[0] *= k; m[3] *= k; m[6] *= k; }
+
+    /** How tall this person is, 1 being usual. */
+    float size = 1;
+    private void grow(float x, float z) {
+        for (int i = 0; i < out.length; i++) out[i] *= size;
+        for (int b = 0; b < Figure.BONES; b++) { out[b * 12 + 3] += x * (1 - size); out[b * 12 + 11] += z * (1 - size); }
     }
 
     private final float[] c9 = new float[9];

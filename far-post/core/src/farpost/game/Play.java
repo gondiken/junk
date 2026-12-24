@@ -347,13 +347,18 @@ public final class Play {
         a.buzz(mine ? 18 : 9, mine ? 150 : 70);
     }
 
+    /** Where round the kicker the camera stands while they celebrate. */
+    private float orbit;
+
     private void camera(float dt, float asp) {
         World w = a.world;
         frameUp();
-        if (mine && stage == AFTER && k.result == Kick.GOAL && stageT > 0.75f && mode != TARGETS) {
-            // The ball is in: now the one who put it there.
-            World.Actor p = w.kicker; float dx = w.cam.x - p.x, dz = w.cam.z - p.z, d = Math.max(0.5f, U.len(dx, dz)), far = U.clamp(d, 3.9f, 4.7f), go = U.smooth(0.75f, 1.6f, stageT);
-            w.cam.want(p.x + dx / d * far, 1.75f, p.z + dz / d * far, p.x, 1.15f, p.z, 0.36f); w.cam.glide(U.lerp(2, 6.5f, go), dt); return;
+        if (mine && stage == AFTER && k.result == Kick.GOAL && stageT > 0.55f && mode != TARGETS) {
+            // The ball is in: now the one who put it there, from the side their face is on.
+            World.Actor p = w.kicker; float dx = w.cam.x - p.x, dz = w.cam.z - p.z, d = Math.max(0.5f, U.len(dx, dz)), far = U.clamp(d, 3.9f, 4.7f), go = U.smooth(0.55f, 1.2f, stageT);
+            if (stageT - dt <= 0.55f) orbit = U.atan2(dx, dz);
+            float off = U.wrap(orbit - p.facing()), to = U.clamp(off, -0.55f, 0.55f) - off; orbit += U.clamp(to * 3, -2.2f, 2.2f) * go * dt;
+            w.cam.want(p.x + U.sin(orbit) * far, 1.60f, p.z + U.cos(orbit) * far, p.x, 1.10f, p.z, 0.36f); w.cam.glide(U.lerp(3, 7.5f, go), dt); return;
         }
         if (mine && k.phase >= Kick.FLIGHT) {
             // Lean in after the ball.

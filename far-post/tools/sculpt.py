@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 from concurrent.futures import ProcessPoolExecutor
 
 PELVIS, CHEST, HEAD, UARM, LARM, HAND, THIGH, SHIN, FOOT = 0, 1, 2, 3, 4, 5, 9, 10, 11
-SKIN, HAIR, SHIRT, TRIM, SHORTS, SOCKS, BOOTS, SOLE, DARK, SLEEVE, GLOVE, GLOVE2, EYE, LACE, BOOT2 = range(15)
+SKIN, HAIR, SHIRT, TRIM, SHORTS, SOCKS, BOOTS, SOLE, DARK, SLEEVE, GLOVE, GLOVE2, EYE, LACE, BOOT2, BROW = range(16)
 HY, HZ = 1.655, .012
 SX, SY, UA, LA, HIPX, DROOP = .172, 1.388, .27, .25, .092, .80
 AD = np.array([np.cos(DROOP), -np.sin(DROOP), 0.])          # along the left arm
@@ -95,46 +95,42 @@ FACES = [dict(jaw=1.0, chin=1.0, nose=1.0, lip=1.0, brow=1.0, cheek=1.0),
 def skull(q, f):
     m = mir(q)
     d = ell(q, (0, .032, -.012), (.106, .112, .121))
-    d = smin(d, ell(q, (0, -.040, .022), (.072 * (.5 + .5 * f['jaw']), .096, .086)), .035)
-    d = smin(d, ell(m, (.044 * f['jaw'], -.074, .012), (.032, .036, .044)), .035)
-    d = smin(d, ell(q, (0, -.112, .062), (.033 * f['chin'], .025 * f['chin'], .027)), .030)
+    d = smin(d, ell(q, (0, -.038, .022), (.078 * (.5 + .5 * f['jaw']), .088, .086)), .035)
+    d = smin(d, ell(m, (.046 * f['jaw'], -.068, .014), (.036, .036, .046)), .035)
+    d = smin(d, ell(q, (0, -.103, .060), (.037 * f['chin'], .024 * f['chin'], .028)), .030)
     return d
 
 
-def head(p, f):
+def head(p, f, bare=False):
+    """Plain, rounded and a little broad: eyes and brows are parts of their own, the mouth is painted on and can move."""
     q = p - V(0, HY, HZ); m = mir(q)
     d = skull(q, f)
-    d = smin(d, ell(m, (.050, -.026, .072), (.028 * f['cheek'], .022, .022)), .028)
-    d = smin(d, cap(m, (.012, .030, .103), (.056, .034, .083), .011 * f['brow'] ** .5, .008), .022)
-    # Eye hollows, then lids closed round the eyeball with an almond opening.
-    d = cut(d, ell(m, (.041, .003, .117), (.024, .016, .016)), .020)
-    lid = ln(m - V(.041, .002, .0835)) - .0268
-    lid = cut(lid, ell(m, (.0415, .0005, .112), (.0195, .0086, .024)), .0022)
-    d = smin(d, lid, .006)
-    d = cut(d, ell(m, (.0415, .0005, .114), (.0190, .0082, .020)), .0015)
+    d = smin(d, ell(m, (.046, -.036, .064), (.036 * f['cheek'], .030, .030)), .040)
+    d = smin(d, ell(q, (0, -.072, .070), (.042, .034, .034)), .040)                            # a soft muzzle for the mouth to sit on
+    d = cut(d, ell(m, (.036, .004, .135), (.026, .024, .022)), .030)
     n = f['nose']
-    nose = smin(cap(q, (0, .020, .104), (0, -.026, .121 + .006 * n), .0085, .0105), ell(q, (0, -.034, .124 + .006 * n), (.0135 * n, .0125, .0135)), .010)
-    nose = smin(nose, ell(m, (.0135 * n, -.038, .113), (.0085, .0085, .011)), .008)
-    d = smin(d, nose, .012)
-    d = cut(d, ell(m, (.0068 * n, -.0475, .119), (.0042, .0050, .0065)), .003)
-    # Mouth: a soft pad, two lips and the line between them, corners a touch up.
-    d = smin(d, ell(q, (0, -.072, .088), (.036, .024, .021)), .020)
-    x = np.abs(q[..., 0]); L = f['lip']
-    bend = np.stack([q[..., 0], q[..., 1] - 6.5 * x * x, q[..., 2] + 6.5 * x * x], -1)
-    d = smin(d, ell(bend, (0, -.0690, .1065), (.0265, .0056 * L, .0068)), .005)
-    d = smin(d, ell(bend, (0, -.0805, .1050), (.0220, .0066 * L, .0074)), .006)
-    d = cut(d, cap(bend, (-.027, -.0743, .1140), (.027, -.0743, .1140), .0014, flat=(2, .22)), .0025)
-    # Ears.
-    e = np.stack([m[..., 0] - .110, (q[..., 1] + .008) * .97 - (q[..., 2] + .012) * .22, (q[..., 2] + .012) * .97 + (q[..., 1] + .008) * .22], -1)
-    ear = ell(e, (0, 0, 0), (.011, .033, .020)); ear = cut(ear, ell(e, (.012, .002, .005), (.0085, .022, .011)), .005)
-    d = smin(d, ear, .008)
-    neck = cap(q, (0, -.075, -.020), (0, -.235, -.022), .0565, .063)
-    neck = smin(neck, cap(m, (.052, -.075, -.018), (.020, -.215, .030), .013, .012), .022)                # the cords either side
-    return smin(d, neck, .025)
+    nose = smin(cap(q, (0, .010, .100), (0, -.026, .118 + .006 * n), .0100, .0135 * n ** .5), ell(q, (0, -.031, .121 + .006 * n), (.0185 * n, .0145 * n ** .5, .0165)), .014)
+    d = smin(d, nose, .014)
+    if bare: return d
+    e = np.stack([m[..., 0] - .110, (q[..., 1] + .012) * .97 - (q[..., 2] + .012) * .22, (q[..., 2] + .012) * .97 + (q[..., 1] + .012) * .22], -1)
+    ear = ell(e, (0, 0, 0), (.0135, .031, .021)); ear = cut(ear, ell(e, (.016, .001, .004), (.0095, .019, .011)), .007)
+    d = smin(d, ear, .010)
+    neck = cap(q, (0, -.075, -.020), (0, -.235, -.022), .0440, .0540)
+    return smin(d, neck, .030)
 
 
 def eyes(p, f=None):
-    return ln(mir(p - V(0, HY, HZ)) - V(.041, .002, .0835)) - .0240
+    """Two dark, slightly domed ovals that follow the face."""
+    q = p - V(0, HY, HZ); m = mir(q)
+    d = np.sqrt(((m[..., 0] - .0365) / .0122) ** 2 + ((q[..., 1] - .003) / .0178) ** 2)
+    return np.maximum(smax(head(p, FACES[0]) - .0042 + .0026 * d * d, (d - 1) * .0122, .0025), .03 - q[..., 2])
+
+
+def brows(p):
+    q = p - V(0, HY, HZ); m = mir(q); t = (m[..., 0] - .0385) / .0215
+    y = q[..., 1] - .0385 + .0050 * t * t - .0010 * t
+    h = .0052 * np.sqrt(np.clip(1.06 - t ** 4, 0, 1)) * (1 - .22 * t)
+    return np.maximum(smax(head(p, FACES[0]) - .0046, np.maximum(np.abs(y) - h, (np.abs(t) - 1) * .0215), .0030), .02 - q[..., 2])
 
 
 # ------------------------------------------------------------------ hair
@@ -202,12 +198,12 @@ def hair(p, h):
         a = np.arctan2(q[..., 0], q[..., 2] + .066)
         return smin(d, b + .0022 * np.sin(a * 7 + q[..., 1] * 150), .009)
     if h == 10:  # headscarf
-        d = skull(q, FACES[0]) - .013
+        d = np.minimum(np.minimum(head(p, FACES[0], True), head(p, FACES[1], True)), head(p, FACES[2], True)) - .012
         d = smin(d, cap(q, (0, -.08, -.03), (0, -.20, -.020), .070, .098), .05)
-        d = smin(d, ell(m, (.106, -.010, -.014), (.027, .055, .040)), .03)
+        d = smin(d, ell(m, (.108, -.012, -.004), (.034, .062, .050)), .03)
         d = smin(d, ell(q, (0, -.185, .015), (.100, .040, .088)), .03)
         face = np.stack([q[..., 0], q[..., 1] + .018, np.maximum(0, .02 - q[..., 2])], -1)
-        d = cut(d, np.sqrt((face[..., 0] / .079) ** 2 + (face[..., 1] / .103) ** 2 + (face[..., 2] / .03) ** 2) * .08 - .08, .008)
+        d = cut(d, np.sqrt((face[..., 0] / .075) ** 2 + (face[..., 1] / .103) ** 2 + (face[..., 2] / .03) ** 2) * .08 - .08, .008)
         return d + noise(q * V(9, 26, 9)) * .0045 * sm(.02, -.10, q[..., 1]) + .0012 * np.sin(q[..., 1] * 120 + q[..., 2] * 90 + noise(q * 12) * 4)
     if h == 11:  # locs tied back
         d = scalp(p, .011, .084, .050, .010, -.060)
@@ -241,15 +237,15 @@ def brim(p):
 
 
 def beard(p):
-    q = p - V(0, HY, HZ)
-    x = np.abs(q[..., 0]); top = np.interp(x, [0, .030, .050, .075, .1], [-.052, -.056, -.052, -.022, .004])
-    d = skull(q, FACES[2]) - .0010 - .0060 * sm(.0, .035, top - q[..., 1])
-    d = smin(d, ell(q, (0, -.112, .070), (.040, .032, .032)), .02)
-    d = smin(d, ell(q, (0, -.060, .1085), (.030, .0085, .010)), .008)
+    """Grows on the face itself, so that it follows every cheek, with a moustache of its own over a mouth left free."""
+    q = p - V(0, HY, HZ); m = mir(q)
+    x = np.abs(q[..., 0]); top = np.interp(x, [0, .026, .042, .058, .075, .1], [-.0985, -.0950, -.0740, -.0440, -.022, .004])
+    d = head(p, FACES[2], True) - .0015 - .0085 * sm(.0, .030, top - q[..., 1])
+    d = smin(d, ell(q, (0, -.114, .072), (.040, .032, .032)), .02)
     d = smax(d, (q[..., 1] - top) * .8, .006)
     d = smax(d, (-.030 - q[..., 2]) * .8, .01)
-    d = cut(d, ell(q, (0, -.0750, .120), (.0285, .0165, .030)), .004)
-    return d + noise(q * V(190, 80, 190)) * .0016
+    lip = smin(cap(m, (.004, -.0530, .1120), (.022, -.0560, .1060), .0095, .0095), cap(m, (.022, -.0560, .1060), (.046, -.0760, .0840), .0095, .0080), .006)
+    return smin(d, lip, .006) + noise(q * V(190, 80, 190)) * .0014
 
 
 # ------------------------------------------------------------------ kit
@@ -365,14 +361,12 @@ def laces(p):
 
 def arms(p):
     a = arm(p); e, w = UA, UA + LA
-    d = cap(a, (.02, 0, 0), (e, 0, -.002), .053, .0405)
-    d = smin(d, ell(a, (.14, .006, .014), (.080, .041, .041)), .02)
-    d = smin(d, ell(a, (.17, -.004, -.020), (.075, .036, .030)), .02)
-    d = smin(d, cap(a, (e, 0, -.001), (e + .10, 0, .001), .0385, .0385), .02)
-    d = smin(d, ell(a, (e + .075, .004, .004), (.082, .044, .043)), .02)
-    d = smin(d, cap(a, (e + .10, 0, .001), (w + .02, 0, 0), .036, .0235), .02)
-    d = smin(d, cap(a, (w - .04, 0, 0), (w + .02, 0, 0), .0250, .0245, flat=(1, 1.22)), .012)
-    return cut(d, ell(a, (e, -.045, .02), (.03, .014, .03)), .02)
+    d = cap(a, (.02, 0, 0), (e, 0, -.002), .054, .0400)
+    d = smin(d, ell(a, (.13, .008, .012), (.095, .046, .046)), .02)
+    d = smin(d, cap(a, (e, 0, -.001), (e + .10, 0, .001), .0400, .0420), .02)
+    d = smin(d, ell(a, (e + .080, .003, .004), (.092, .0490, .0480)), .03)
+    d = smin(d, cap(a, (e + .10, 0, .001), (w + .02, 0, 0), .0380, .0270), .03)
+    return smax(cut(d, ell(a, (e, -.050, .02), (.03, .014, .03)), .02), .105 - a[..., 0], .02)       # the rest is never seen, and would only push through the shirt
 
 
 def rods(a, k, *segs):
@@ -393,6 +387,16 @@ def hands(p):
         d = smin(d, f, .0045)
     th = smin(cap(b, (.012, -.004, .022), (.044, -.010, .052), .0135, .0110), cap(b, (.044, -.010, .052), (.076, -.016, .062), .0108, .0088), .005)
     return smin(d, th, .010)
+
+
+def fists(p):
+    a = arm(p); b = a - V(UA + LA, 0, 0)
+    d = smin(ell(b, (.045, -.002, .002), (.046, .0225, .038)), cap(b, (-.02, 0, 0), (.02, 0, 0), .0240, .0235, flat=(1, 1.15)), .02)
+    for i in range(4):
+        z = .0285 - i * .0185; r = (.0128, .0134, .0128, .0114)[i]
+        d = smin(d, smin(cap(b, (.066, .008, z), (.092, -.004, z), r, r), cap(b, (.092, -.004, z), (.076, -.030, z), r, r * .95), .004), .0028)
+    d = smin(d, cap(b, (.076, -.030, .026), (.052, -.030, -.024), .0105, .0095), .006)
+    return smin(d, smin(cap(b, (.014, -.008, .030), (.050, -.022, .044), .0135, .0120), cap(b, (.050, -.022, .044), (.078, -.038, .016), .0118, .0100), .005), .006)
 
 
 def gloves(p):
@@ -432,7 +436,7 @@ def weight(kind, p):
     a = arm(p); U = np.where(left, UARM, UARM + 3)
     if kind == 'shirt':
         s = a[:, 0] + .25 * a[:, 1]
-        w = sm(-.075, .085, s) * sm(.095, .165, np.abs(x)) * sm(1.17, 1.32, y + .35 * np.maximum(0, np.abs(x) - .17))
+        w = sm(-.075, .085, s) * sm(.095, .165, np.abs(x)) * sm(1.215, 1.34, y + .35 * np.maximum(0, np.abs(x) - .17))
         t = sm(.93, 1.20, y)
         up = w > .02; low = y < .93                             # below the waist the shirt goes with the shorts under it
         T = np.where(left, THIGH, THIGH + 3); h = (1 - sm(.74, .93, y)) * (1 - sm(.80, .87, y) * (1 - sm(0, .05, np.abs(x))))
@@ -533,7 +537,8 @@ BODY = ((-.42, .80, -.22), (.42, 1.56, .24))
 HB = ((-.20, HY - .27, -.26), (.20, HY + .25, .19))
 PARTS = {}
 for i, f in enumerate(FACES): PARTS['head%d' % i] = (lambda p, f=f: head(p, f), SKIN, 'head', (-.14, HY - .245, -.15), (.14, HY + .16, .17), .0021, 9000, 1500)
-PARTS['eyes'] = (eyes, EYE, 'hair', (-.08, HY - .04, .05), (.08, HY + .04, .14), .003, 700, 120)
+PARTS['eyes'] = (eyes, EYE, 'hair', (-.08, HY - .03, .05), (.08, HY + .04, .15), .0014, 700, 160)
+PARTS['brows'] = (brows, BROW, 'hair', (-.08, HY + .01, .04), (.08, HY + .07, .15), .0014, 700, 160)
 for i in range(12): PARTS['hair%d' % i] = (lambda p, i=i: hair(p, i), HAIR if i != 10 else TRIM, 'hair', HB[0], HB[1], .0033, 5200, 900)
 PARTS['hat'] = (hat, TRIM, 'hair', HB[0], HB[1], .0033, 2600, 500)
 PARTS['brim'] = (brim, SHIRT, 'hair', HB[0], HB[1], .0033, 3000, 500)
@@ -548,6 +553,7 @@ PARTS['sole'] = (sole, SOLE, 'boots', (-.16, -.012, -.10), (.16, .03, .22), .002
 PARTS['laces'] = (laces, LACE, 'boots', (-.13, .055, .01), (.13, .105, .10), .0013, 1600, 0)
 PARTS['arms'] = (arms, SKIN, 'arms', (-.62, .90, -.08), (.62, 1.46, .08), .0045, 2600, 560)
 PARTS['hands'] = (hands, SKIN, 'hands', (-.70, .82, -.07), (.70, 1.10, .10), .0026, 4200, 420)
+PARTS['fists'] = (fists, SKIN, 'hands', (-.70, .82, -.07), (.70, 1.10, .10), .0026, 3400, 380)
 PARTS['gloves'] = (gloves, GLOVE, 'hands', (-.75, .78, -.10), (.75, 1.10, .13), .0032, 4200, 520)
 PARTS['glovetrim'] = (glove_trim, GLOVE2, 'hands', (-.75, .78, -.10), (.75, 1.13, .13), .0032, 3200, 420)
 

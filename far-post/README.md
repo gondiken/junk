@@ -21,6 +21,8 @@ The person's keeper (`Keeper.steer`) follows the finger until the feet leave the
 
 Low natural light, long shadows, haze and depth, seen as if through a camera. No outlines, paper or print textures: menus are set in light directly over the scene. Keep new screens in it.
 
+People are carved figures, not copies of real ones: heads, hands and feet a little large, dark oval eyes, thick brows, a drawn mouth. That is on purpose, since half-real faces look eerie. `Face` gives each a mood, blinks and eyes that follow the ball; nobody holds one pose for long (`Acts.fidget`). After a goal the camera comes round to the scorer's face.
+
 ## Build
 
 ```sh

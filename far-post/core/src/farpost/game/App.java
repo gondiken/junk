@@ -199,8 +199,8 @@ public final class App {
             still.ball.y = 0.11f; w.spin(0.25f, 1.1f, 0, dt);
             w.cam.want(0.10f, 0.46f, 13.25f, 0, 0.20f, 12, half * 1.5f);
         } else {
-            float sway = 0.22f * U.sin(turn * 0.5f), h = scene == RIVAL ? -0.12f : 0.16f;
-            w.portrait(w.kicker, 0, 12, h + sway + (scene == BOOTS ? 0.5f : 0), dt, scene == HAPPY || scene == WITH_PRIZE ? 1 : scene == GLOVES ? 2 : 0);
+            float sway = (scene == RELAXED || scene == RIVAL ? 0.06f : 0.22f) * U.sin(turn * 0.5f), h = scene == RIVAL ? -0.12f : 0.16f;
+            w.portrait(w.kicker, 0, 12, h + sway + (scene == BOOTS ? 0.5f : 0), dt, scene == HAPPY || scene == WITH_PRIZE ? 1 : scene == GLOVES ? 2 : scene == BOOTS || scene == FACE ? 3 : 0, still.ball);
             if (scene == BOOTS) w.cam.want(0.5f, 0.55f, 14.0f, 0.05f, 0.26f, 12, half * 1.35f);
             else if (scene == FACE) w.cam.want(0.25f, 1.62f, 14.2f, 0, 1.45f, 12, half * 1.35f);
             else w.cam.want(0.3f, 1.35f, 17.2f, 0.06f, 0.98f, 12, half);
