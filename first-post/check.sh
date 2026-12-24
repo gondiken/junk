@@ -5,11 +5,12 @@ cd "$(dirname "$0")"
 mkdir -p build/desk
 J=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
 gcc -shared -fPIC -O2 -o build/libglshim.so desktop/glshim.c -I"$J/include" -I"$J/include/linux" -lEGL -lGLESv2
-javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -d build/desk $(find core/src desktop/src -name '*.java')
-run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp build/desk "$@"; }
+javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "lib/*" -d build/desk $(find core/src desktop/src -name '*.java')
+run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp "build/desk:lib/*" "$@"; }
 run far.game.Checks rules
 run far.game.Checks sound
 run far.desktop.Limbs 0 80
+run far.desktop.Shoves 0 80
 # Lines drawn by a shaky finger, and two fingers on the view.
 run far.game.Checks hand 540 1170
 run far.game.Checks hand 1200 700

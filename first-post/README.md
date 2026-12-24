@@ -4,16 +4,21 @@ An Android football game about the last touch before the goal, and the two befor
 and play for each island's team. Draw a line from the ball and it follows it; your players run and pass by themselves until the move needs you.
 Pinch to look closer or wider; slide a finger in a circle to turn the view round the ball.
 
-- 80 story moves on eight islands, plus 132 free-play moves in three strengths.
+- 80 story moves on eight islands, plus 144 free-play moves in three strengths.
 - The world waits while you draw. Lost balls are taken back for free, as often as you like.
 - No timers, payments, adverts, missions, chance or network. Kits, boots, balls and ribbons come at fixed numbers of stamps.
 - The look: a line-engraved postage stamp, printed live by `core/src/far/gfx/Shaders.java`. Each island has three inks (line, tint and
   one spot colour); only the players, the ball and your ribbon are in full colour.
 - The ball obeys gravity, drag, spin, turf and posts (`core/src/far/sim/Ball.java`); the line shown while drawing is the path it will take.
 
+- Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
+- Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
+  Open Dynamics Engine, so people push past, stumble and link arms instead of going through each other. It changes how they look, not where the ball goes.
+
 ## Build
 
     ./build.sh          # build/first-post.apk; the comment at the top lists the Ubuntu packages it needs
+    # Runs on Android 8 or later.
     ./check.sh          # desktop checks: rules, sounds, shaky lines, all moves drawn by touch on four screen shapes, random input
 
 An update must be signed with the same key (`FIRSTPOST_KEYSTORE`) and have a higher `VERSION_CODE`, or the phone refuses it. The
@@ -26,8 +31,9 @@ key is not in this repository.
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
+    `far.desktop.Shoves` for limbs that go through somebody else,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
   All movement is computed in `core/src/far/gfx/Motion.java`; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
-- `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter.
+- `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter, `lib/LICENSES.txt` those for the physics engine in `lib/`.
 - Gear is saved by its place in the lists in `Gear.java`: only add new pieces at the end.

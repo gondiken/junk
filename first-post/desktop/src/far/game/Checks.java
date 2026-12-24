@@ -203,7 +203,7 @@ public final class Checks {
             float[] e = o.cam.project(f.x[f.end], p.kick.shot ? f.y[f.end] : 0, f.z[f.end]);
             float miss = (float) Math.hypot(e[0] - x, e[1] - y) / span;
             if (p.kick.shot) shots++;
-            if (shot) expect(p.kick.shot, "a line into the goal is a shot: move " + l);
+            if (shot) expect(p.kick.shot, "a line into the goal is a shot: move " + l + " to " + (int) x + " " + (int) y + ", goal " + (int) o.cam.project(-3.66f, 0, 0)[0] + " " + (int) o.cam.project(-3.66f, 0, 0)[1] + " to " + (int) o.cam.project(3.66f, 2.44f, 0)[0] + " " + (int) o.cam.project(3.66f, 2.44f, 0)[1]);
             // Where the drawn line ends is where the finger is; the bar and the posts are allowed a small pull.
             if (f.frame < 0 && f.out != f.end) { worst = Math.max(worst, miss); expect(miss < 0.055f, "the line ends under the finger: move " + l + " off by " + Math.round(miss * 100) + "% of the width, " + p.kick); }
             Kick k = p.kick;

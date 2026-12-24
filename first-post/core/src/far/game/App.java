@@ -71,10 +71,10 @@ public final class App {
         volumes();
     }
 
-    /** The ball and the moves changed in 1.1, and again in 1.2. Stamps earned before keep their place and get the new move's own line. */
+    /** The ball and the moves changed in 1.1, 1.2 and 1.3. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 3) return;
-        save.put("rules", 3);
+        if (save.get("rules", 1) >= 4) return;
+        save.put("rules", 4);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }

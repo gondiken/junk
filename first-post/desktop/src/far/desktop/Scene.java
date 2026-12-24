@@ -39,14 +39,16 @@ final class Scene {
         o.island(new Island(Integer.parseInt(a[2])));
         Look[] l = new Look[r.who.length];
         Motion[] q = new Motion[l.length];
+        Body[] shapes = new Body[l.length]; float[] tall = new float[l.length]; float[][] bones = new float[l.length][];
         int[] skin = {0xF0C4A0, 0x8A5A3C, 0xC98F62, 0x5B3A29, 0xE0AC80};
         for (int i = 0; i < l.length; i++) {
             Man p = r.field.men[i];
             l[i] = p.ours ? new Look(skin[i % 5], 0x2A1E1C, i % 5, 0xD9483B, 0xFFF6E3, Look.BAND, 0x22385A, 0xFFF6E3, 0x3A2F33, 0xF1E4C8) : new Look(skin[(i + 2) % 5], 0x6B4030, i % 5, p.keeper ? 0xF3CF4F : 0x3E7CB1, 0xF6F1E2, 3, 0xF6F1E2, 0x3E7CB1, 0x222222, 0xFFFFFF);
             l[i].number(i * 3 + 7).who(i * 7, false);
             if (p.keeper) l[i].keeper();
-            q[i] = new Motion(Body.of(false), 1.0f, i);
+            q[i] = new Motion(Body.of(false), 1.0f, i); shapes[i] = Body.of(false); tall[i] = 1; bones[i] = q[i].out;
         }
+        Flesh flesh = new Flesh(shapes, tall);
         BufferedImage all = new BufferedImage(w * cols, h * ((count + cols - 1) / cols), BufferedImage.TYPE_INT_RGB);
         o.cam.size(w, h);
         float cx = r.ball(0, 0), cz = r.ball(0, 2);
@@ -54,6 +56,7 @@ final class Scene {
             o.begin(1 / 60f);
             float bx = r.ball(i, 0), by = r.ball(i, 1), bz = r.ball(i, 2);
             for (int k = 0; k < q.length; k++) q[k].step(r.who[k], i, r.acts, k, bx, by, bz);
+            flesh.step(bones);
             float tx = r.over >= 0 && i > r.over + 20 && r.field.result == Field.GOAL ? r.who[0].x(i) * 0 + r.field.feastX : bx, tz = r.over >= 0 && i > r.over + 20 && r.field.result == Field.GOAL ? r.field.feastZ : bz;
             cx += (tx - cx) * 0.08f; cz += (tz - cz) * 0.08f;
             if (i < first || (i - first) % every != 0) continue;

@@ -17,21 +17,21 @@ public final class Flight {
 
     /** Longest bow at the middle that spin can give over a distance, by kind of touch. */
     public static float maxBend(float len, Kick k, boolean high, Boots s) {
-        float t = k.shot ? len / (pace(len, k, high, s) * 0.80f) : k.lift ? 0.55f + 0.052f * len : len / Math.max(6, 0.72f * ground(len));
+        float t = k.shot ? len / (pace(len, k, high, s) * 0.80f) : k.lift ? 0.55f + 0.052f * len : len / Math.max(7, 0.72f * ground(len));
         float a = k.shot || k.lift ? 11 : 3.6f;
         return Math.min(0.15f * len, a * t * t / 8 * s.bend / Boots.PLAIN.bend);
     }
 
     /** Speed for a pass along the ground so that it arrives firm but playable. */
     private static float ground(float len) {
-        float v = 6.2f + 0.10f * len, k = 0.0135f, c = 1.25f / k;
+        float v = 7.6f + 0.13f * len, k = 0.0135f, c = 1.25f / k;
         return (float) Math.sqrt((v * v + c) * Math.exp(2 * k * len) - c);
     }
 
     private static float pace(float len, Kick k, boolean high, Boots s) {
-        float top = s.shot * 1.18f;
-        if (high) return Math.min(top, 14.5f);
-        return k.lift ? Math.min(top * 0.80f, 11.5f + 0.44f * len) : Math.min(top, 15.5f + 0.72f * len);
+        float top = s.shot * 1.29f;
+        if (high) return Math.min(top, 16.5f);
+        return k.lift ? Math.min(top * 0.80f, 14 + 0.46f * len) : Math.min(top, 19 + 0.70f * len);
     }
 
     public void build(float x0, float y0, float z0, Kick k, Boots boots) {
@@ -49,7 +49,7 @@ public final class Flight {
             up = (ty - y0) / t + 0.5f * (GRAV - rise * s) * t;
         } else if (air) {
             // Steeper for short balls, flatter for long ones.
-            float a = high && !k.lift ? 0.05f : Math.max(0.55f, 0.84f - 0.011f * len), drop = y0 - R, c = (float) Math.tan(a);
+            float a = high && !k.lift ? 0.05f : Math.max(0.46f, 0.78f - 0.012f * len), drop = y0 - R, c = (float) Math.tan(a);
             s = (float) Math.sqrt(GRAV * len * len / (2 * Math.max(0.2f, len * c + drop))) * (1 + 0.006f * len);
             up = s * c; t = len / s;
         } else { s = ground(len); t = len / (0.8f * s); }

@@ -5,6 +5,7 @@ package far.sim;
  *   speeds | player ; player ; ... | known solution
  * A player is kind:x,z and then any of these, in decimetres: r&lt;touch&gt;,x,z,x,z... a run and the touch after which it begins (99 means
  * after their own pass); c,x,z... where they run with the ball when they get it; g&lt;n&gt; they pass on to player n without being asked.
+ * Whoever is in the attack more than once has several of each, used in turn after each of their passes.
  * Kinds: a (team-mate, the first has the ball), d (guards a place), mN (follows team-mate N), w (free kick wall), k (keeper).
  * A fifth number after the speeds means a dead ball. start is the opening scene; ready is the first moment that is the person's.
  */
@@ -30,10 +31,13 @@ public final class Move {
             for (int j = 2; j < q.length; j++) {
                 String[] r = q[j].split(",");
                 char t = r[0].charAt(0);
-                if (t == 'g') { a.give = Integer.parseInt(r[0].substring(1)); continue; }
+                if (t == 'g') { int g = Integer.parseInt(r[0].substring(1)); if (a.give < 0) a.give = g; else { a.gives = java.util.Arrays.copyOf(a.gives, a.gives.length + 1); a.gives[a.gives.length - 1] = g; } continue; }
                 float[] v = new float[r.length - 1];
                 for (int k = 0; k < v.length; k++) v[k] = Integer.parseInt(r[k + 1]) / 10f;
-                if (t == 'c') a.carry = v; else { a.route = v; a.from = Integer.parseInt(r[0].substring(1)); }
+                if (t == 'c') { if (a.carry.length == 0) a.carry = v; else a.ways = add(a.ways, v); continue; }
+                int from = Integer.parseInt(r[0].substring(1));
+                if (a.route.length == 0) { a.route = v; a.from = from; }
+                else { a.runs = add(a.runs, v); a.froms = java.util.Arrays.copyOf(a.froms, a.froms.length + 1); a.froms[a.froms.length - 1] = from; }
             }
         }
         start.place();
@@ -44,6 +48,8 @@ public final class Move {
         ready = f.copy();
         if (p.length > 2 && !p[2].trim().isEmpty()) way = kicks(p[2].trim());
     }
+
+    private static float[][] add(float[][] a, float[] v) { a = java.util.Arrays.copyOf(a, a.length + 1); a[a.length - 1] = v; return a; }
 
     public static Kick[] kicks(String s) {
         String[] k = s.trim().split(" ");
@@ -60,8 +66,11 @@ public final class Move {
             if (i > 0) b.append(';');
             b.append(m.ours ? "a" : m.keeper ? "k" : m.wall ? "w" : m.mark >= 0 ? "m" + m.mark : "d").append(':').append(Math.round((f.dead && i == f.holder ? f.ballX : m.x) * 10)).append(',').append(Math.round((f.dead && i == f.holder ? f.ballZ : m.z) * 10));
             if (m.route.length > 0) { b.append(":r").append(m.from); list(b, m.route); }
+            for (int k = 0; k < m.runs.length; k++) { b.append(":r").append(m.froms[k]); list(b, m.runs[k]); }
             if (m.carry.length > 0) { b.append(":c"); list(b, m.carry); }
+            for (float[] c : m.ways) { b.append(":c"); list(b, c); }
             if (m.give >= 0) b.append(":g").append(m.give);
+            for (int g : m.gives) b.append(":g").append(g);
         }
         return b.toString();
     }
