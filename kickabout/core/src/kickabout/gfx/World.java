@@ -62,6 +62,8 @@ public final class World {
         netP = new Prog(gl, Shaders.NET_V, Shaders.NET_F);
         signP = new Prog(gl, Shaders.SIGN_V, Shaders.SIGN_F);
         figure.build(gl);
+        gl.use(body.id);
+        for (int i = 0; i < Body.BONES; i++) { gl.u1f(body.u("uGirth[" + i + "]"), Body.GIRTH[i]); gl.u1f(body.u("uLength[" + i + "]"), Body.LENGTH[i]); }
         fx = new Fx(gl);
         noise = noiseTexture();
         Mesher m = new Mesher();
@@ -226,7 +228,8 @@ public final class World {
     private void light(Prog p) {
         Stadium s = stadium;
         gl.u3f(p.u("uSun"), s.sun[0], s.sun[1], s.sun[2]);
-        col(p.u("uSunCol"), s.sunCol, s.sunPow); col(p.u("uAmb"), s.amb, s.ambPow); col(p.u("uGround"), s.ground, s.ambPow * 0.9f); col(p.u("uFog"), s.fog, 1);
+col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"), s.paper, 1); col(p.u("uFog"), s.fog, 1);
+        gl.bind(1, noise); gl.u1i(p.u("uGrain"), 1);
         gl.u3f(p.u("uEye"), cam.x, cam.y, cam.z);
         gl.u1f(p.u("uFogFar"), s.fogFar);
     }
@@ -262,6 +265,7 @@ public final class World {
         gl.use(world.id);
         gl.m4(world.u("uVP"), vp);
         light(world);
+        col(world.u("uSkyLow"), stadium.skyLow, 1); col(world.u("uSkyTop"), stadium.skyTop, 1);
         gl.u1f(world.u("uTime"), clock % 1000); gl.u1f(world.u("uCheer"), Math.min(1, stadium.crowd * 0.0f + cheer));
         gl.u4f(world.u("uShadow"), 0, 0, 0, 0);
         gl.bind(0, noise); gl.u1i(world.u("uTex"), 0);
@@ -301,7 +305,7 @@ public final class World {
             gl.use(signP.id);
             gl.m4(signP.u("uVP"), vp);
             gl.bind(0, font.tex); gl.u1i(signP.u("uTex"), 0);
-            float dim = 0.55f + 0.45f * Math.min(1, stadium.ambPow + stadium.sunPow * 0.5f);
+            float dim = 0.96f;
             gl.u3f(signP.u("uTint"), dim, dim, dim);
             mesh(signs);
         }
@@ -330,15 +334,24 @@ public final class World {
         shadow(body, false);
         gl.u1f(body.u("uFade"), 1);
         gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
-        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); drawFigure(i, false); }
+        gl.u1f(body.u("uGroundShade"), 1);
+        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); if (looks[i] != null) { outline(LINE, 0.3f); drawFigure(i, true); outline(0, 0); } drawFigure(i, false); }
         gl.use(ballP.id);
         gl.m4(ballP.u("uVP"), vp);
         if (bare) ballAt(s);
         light(ballP);
         gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
         ballStyle(ballGear);
+        gl.u1f(ballP.u("uLine"), LINE * 1.3f * U.sqrt((s.bx - cam.x) * (s.bx - cam.x) + (s.by - cam.y) * (s.by - cam.y) + (s.bz - cam.z) * (s.bz - cam.z))); mesh(ballMesh);
+        gl.u1f(ballP.u("uLine"), 0);
         mesh(ballMesh);
     }
+
+    /** Width of the dark contour round players and the ball, as a share of their distance. */
+    private static final float LINE = 0.0010f;
+
+    /** Switches to drawing contours: the same mesh swollen a little and pushed back, so only its rim shows. */
+    private void outline(float width, float push) { gl.u1f(body.u("uLine"), width); gl.u1f(body.u("uPush"), push); }
 
     private void mesh(int[] m) { gl.draw(m, 0, m[3]); drawCalls++; }
 
@@ -393,7 +406,7 @@ public final class World {
     public void party(int fig, int kind) { anim.partyFig = fig; anim.party = kind; }
 
     private void ballStyle(Gear g) {
-        col(ballP.u("uBase"), g.a, 1); col(ballP.u("uInk"), g.b, 1); col(ballP.u("uAcc"), g.c, 1); gl.u1i(ballP.u("uStyle"), g.style);
+        col(ballP.u("uBase"), g.a, 1); col(ballP.u("uDark"), g.b, 1); col(ballP.u("uAcc"), g.c, 1); gl.u1i(ballP.u("uStyle"), g.style);
     }
 
     private final float[] flat = new float[16], turn = new float[12];
@@ -405,7 +418,7 @@ public final class World {
         flat[0] = 2 / w; flat[5] = 2 / h; flat[10] = -0.0005f; flat[12] = -1; flat[13] = -1; flat[14] = -0.9f; flat[15] = 1;
         gl.use(ballP.id); gl.blend(0); gl.depth(true, true);
         gl.m4(ballP.u("uVP"), flat);
-        gl.u3f(ballP.u("uSun"), -0.42f, 0.62f, 0.66f); gl.u3f(ballP.u("uSunCol"), 0.72f, 0.70f, 0.66f); gl.u3f(ballP.u("uAmb"), 0.62f, 0.66f, 0.74f); gl.u3f(ballP.u("uGround"), 0.40f, 0.44f, 0.52f);
+        gl.u3f(ballP.u("uSun"), -0.42f, 0.62f, 0.66f); menuInk(ballP);
         gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
         float a = clock * 0.5f, c = U.cos(a), s = U.sin(a), ct = 0.93f, st = 0.36f;
         turn[0] = c; turn[2] = s; turn[4] = st * s; turn[5] = ct; turn[6] = -st * c; turn[8] = -ct * s; turn[9] = st; turn[10] = ct * c;
@@ -418,6 +431,12 @@ public final class World {
             mesh(ballMesh);
         }
         gl.depth(false, false);
+    }
+
+    /** The menus are printed on cream paper in daylight, wherever the match is played. */
+    private void menuInk(Prog p) {
+        col(p.u("uSunCol"), 0xFFFFFF, 1); col(p.u("uInk"), 0x5E7383, 1); col(p.u("uPaper"), 0xFFF4D6, 1);
+        gl.bind(1, noise); gl.u1i(p.u("uGrain"), 1);
     }
 
     private final Look itemLook = new Look();
@@ -445,7 +464,7 @@ public final class World {
         flat[0] = 2 / w; flat[5] = 2 / h; flat[10] = -0.0005f; flat[12] = -1; flat[13] = -1; flat[14] = -0.5f; flat[15] = 1;
         gl.use(body.id); gl.blend(1); gl.depth(true, true);
         gl.m4(body.u("uVP"), flat);
-        gl.u3f(body.u("uSun"), -0.42f, 0.62f, 0.66f); gl.u3f(body.u("uSunCol"), 0.66f, 0.64f, 0.60f); gl.u3f(body.u("uAmb"), 0.62f, 0.66f, 0.74f); gl.u3f(body.u("uGround"), 0.40f, 0.44f, 0.52f);
+        gl.u3f(body.u("uSun"), -0.42f, 0.62f, 0.66f); menuInk(body);
         gl.u4f(body.u("uShadow"), 0, 0, 0, 0);
         gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
         for (int i = 0; i < n; i++) {

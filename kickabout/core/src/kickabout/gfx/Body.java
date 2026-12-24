@@ -13,7 +13,10 @@ final class Body {
     static final int HAIRS = 8;
     static final int STRIDE = 20;
     /** Joint offsets from the parent. */
-    static final float HIP_Y = 0.60f, HIP_Z = 0.115f, THIGH = 0.27f, SHIN = 0.25f, CHEST = 0.08f, NECK = 0.45f, SHOULDER_Y = 0.36f, SHOULDER_Z = 0.235f, UARM = 0.21f;
+    static final float HIP_Y = 0.795f, HIP_Z = 0.105f, THIGH = 0.36f, SHIN = 0.345f, CHEST = 0.08f, NECK = 0.475f, SHOULDER_Y = 0.36f, SHOULDER_Z = 0.232f, UARM = 0.255f;
+    /** The figure is modelled part by part at an easy size, then every part is stretched to a footballer's build: girth, length. */
+    private static final float HEAD_S = 0.70f;
+    static final float[] GIRTH = {0.94f, 0.96f, HEAD_S, 0.94f, 0.94f, 0.94f, 0.94f, 0.94f, 0.92f, 1, 0.94f, 0.92f, 1}, LENGTH = {1, 1.06f, HEAD_S, 0.255f / 0.21f, 1.16f, 0.255f / 0.21f, 1.16f, 0.36f / 0.27f, 0.345f / 0.25f, 1, 0.36f / 0.27f, 0.345f / 0.25f, 1};
 
     private float[] v = new float[1 << 15];
     private int nv, ni;
@@ -182,11 +185,11 @@ final class Body {
             part(s < 0 ? THIGH_L : THIGH_R, SHORTS);
             loft(10, 1, ring(-0.19f, 0.128f, 0.122f, 0, s * 0.006f), ring(-0.185f, 0.135f, 0.128f, 0, s * 0.006f), ring(-0.05f, 0.122f, 0.114f, 0, 0), ring(0.03f, 0.07f, 0.07f, 0, 0));
             part(s < 0 ? THIGH_L : THIGH_R, SKIN);
-            loft(14, 1, ring(-THIGH - 0.055f, 0.050f, 0.050f, 0, 0), ring(-THIGH - 0.02f, 0.071f, 0.070f, 0, 0), ring(-THIGH + 0.03f, 0.077f, 0.075f, 0, 0), ring(-0.14f, 0.088f, 0.086f, 0, 0));
+            loft(14, 1, ring(-0.27f - 0.055f, 0.050f, 0.050f, 0, 0), ring(-0.27f - 0.02f, 0.071f, 0.070f, 0, 0), ring(-0.27f + 0.03f, 0.077f, 0.075f, 0, 0), ring(-0.14f, 0.088f, 0.086f, 0, 0));
             part(s < 0 ? SHIN_L : SHIN_R, SKIN);
             loft(14, 1, ring(-0.08f, 0.074f, 0.072f, 0, 0), ring(-0.01f, 0.074f, 0.072f, 0, 0), ring(0.03f, 0.066f, 0.064f, 0, 0), ring(0.055f, 0.045f, 0.045f, 0, 0), ring(0.066f, 0, 0, 0, 0));
             part(s < 0 ? SHIN_L : SHIN_R, SOCKS);
-            loft(14, 1, ring(-SHIN - 0.02f, 0.062f, 0.060f, 0, 0), ring(-0.17f, 0.078f, 0.074f, -0.006f, 0), ring(-0.09f, 0.092f, 0.088f, -0.008f, 0), ring(-0.055f, 0.094f, 0.09f, -0.004f, 0), ring(-0.045f, 0.075f, 0.072f, 0, 0));
+            loft(14, 1, ring(-0.25f - 0.02f, 0.062f, 0.060f, 0, 0), ring(-0.17f, 0.078f, 0.074f, -0.006f, 0), ring(-0.09f, 0.092f, 0.088f, -0.008f, 0), ring(-0.055f, 0.094f, 0.09f, -0.004f, 0), ring(-0.045f, 0.075f, 0.072f, 0, 0));
             boot(s < 0 ? FOOT_L : FOOT_R, false);
         }
         // Shirt.
@@ -197,7 +200,7 @@ final class Body {
             int u = s < 0 ? UARM_L : UARM_R, l = s < 0 ? LARM_L : LARM_R;
             sleeve(u);
             part(u, SKIN);
-            loft(12, 1, ring(-UARM - 0.045f, 0.034f, 0.034f, 0, 0), ring(-UARM - 0.015f, 0.048f, 0.048f, 0, 0), ring(-UARM + 0.02f, 0.052f, 0.052f, 0, 0), ring(-0.13f, 0.057f, 0.057f, 0, 0));
+            loft(12, 1, ring(-0.21f - 0.045f, 0.034f, 0.034f, 0, 0), ring(-0.21f - 0.015f, 0.048f, 0.048f, 0, 0), ring(-0.21f + 0.02f, 0.052f, 0.052f, 0, 0), ring(-0.13f, 0.057f, 0.057f, 0, 0));
             part(l, SKIN);
             loft(12, 1, ring(-0.17f, 0.038f, 0.038f, 0, 0), ring(-0.06f, 0.050f, 0.050f, 0, 0), ring(0.0f, 0.050f, 0.050f, 0, 0), ring(0.030f, 0.040f, 0.040f, 0, 0), ring(0.048f, 0, 0, 0, 0));
         }
@@ -241,7 +244,9 @@ final class Body {
         ByteBuffer b = ByteBuffer.allocateDirect(nv * STRIDE).order(ByteOrder.nativeOrder());
         for (int i = 0; i < nv; i++) {
             int o = i * 8;
-            b.putFloat(v[o]).putFloat(v[o + 1]).putFloat(v[o + 2]);
+            int part = (int) v[o + 6];
+            float girth = GIRTH[part], length = LENGTH[part];
+            b.putFloat(v[o] * girth).putFloat(v[o + 1] * length).putFloat(v[o + 2] * girth);
             b.put((byte) (v[o + 3] * 127)).put((byte) (v[o + 4] * 127)).put((byte) (v[o + 5] * 127)).put((byte) 0);
             b.put((byte) v[o + 6]).put((byte) v[o + 7]).put((byte) 0).put((byte) 0);
         }

@@ -216,7 +216,7 @@ final class Animator {
     private void bones(float[] p, float x, float y, float z, float heading) {
         // Root: position, facing, then body roll and pitch around the hips.
         ident(root);
-        root[12] = x; root[13] = y + Body.HIP_Y + 0.02f + p[RY]; root[14] = z;
+        root[12] = x; root[13] = y + Body.HIP_Y + 0.02f + p[RY] * 1.32f; root[14] = z;
         rotY(root, -heading);
         rotX(root, p[RR]);
         rotZ(root, p[RP]);

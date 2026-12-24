@@ -12,12 +12,14 @@ public final class Stadium {
     public final int id;
     // Light and air.
     final float[] sun = {0.45f, 0.8f, 0.35f};
-    int sunCol = 0xFFF3DC, amb = 0x9DB8D8, ground = 0x6F8060, fog = 0xCFE4F2, skyTop = 0x5AA6E0, skyLow = 0xCFE8F7, grassA = 0x5FAE49, grassB = 0x54A041, outer = 0x5AA045, line = 0xFFFFFF;
+    int sunCol = 0xFFFFFF, fog = 0xCFE4F2, skyTop = 0x5AA6E0, skyLow = 0xCFE8F7, grassA = 0x5FAE49, grassB = 0x54A041, outer = 0x5AA045, line = 0xFFFFFF;
     /** Strength of the cross-wise mowing pattern. */
     float cross = 0.05f;
     /** Lettering places: centre x y z, direction x z, widest text, board colour. */
     final java.util.List<float[]> signs = new java.util.ArrayList<float[]>();
-    float fogFar = 190, sunPow = 0.78f, ambPow = 0.62f, crowd = 0.6f;
+    /** The dark ink printed over every colour in the shade, and the bare paper that shows where the light is strongest. */
+    int ink = 0x5C7683, paper = 0xFFF4D6;
+    float fogFar = 190, crowd = 0.6f;
     int[] mesh;
     private final Mesher m = new Mesher();
     private final Rng r;
@@ -44,7 +46,7 @@ public final class Stadium {
     int triangles() { return m.ni / 3; }
 
     private void sky() {
-        m.kind = 200;
+        m.kind = 185;
         int seg = 24;
         float R = 260;
         float[] y = {-30, 8, 40, 110, 240}, rad = {1, 1, 0.97f, 0.85f, 0.02f}, t = {0, 0.04f, 0.4f, 0.8f, 1};
@@ -53,6 +55,16 @@ public final class Stadium {
             int lo = U.mix(skyLow, skyTop, t[i]), hi = U.mix(skyLow, skyTop, t[i + 1]);
             m.quad(U.cos(a) * R * rad[i], y[i], U.sin(a) * R * rad[i], U.cos(b) * R * rad[i], y[i], U.sin(b) * R * rad[i],
                 U.cos(b) * R * rad[i + 1], y[i + 1], U.sin(b) * R * rad[i + 1], U.cos(a) * R * rad[i + 1], y[i + 1], U.sin(a) * R * rad[i + 1], lo, hi);
+        }
+        m.kind = 255;
+    }
+
+    /** The big flat sun or moon of the poster, low behind the far side. */
+    private void disc(float x, float y, float rad, int rgb) {
+        m.kind = 200;
+        for (int k = 0; k < 48; k++) {
+            float a = k * U.TAU / 48, b = (k + 1) * U.TAU / 48;
+            m.quad(x + U.cos(a) * rad, y + U.sin(a) * rad, -240, x + U.cos(b) * rad, y + U.sin(b) * rad, -240, x, y, -240, x, y, -240, rgb, rgb);
         }
         m.kind = 255;
     }
@@ -335,6 +347,8 @@ public final class Stadium {
     // ------------------------------------------------------------ the grounds
 
     private void village() {
+        skyTop = 0x86B9B0; skyLow = 0xF7E2AE; fog = 0xEBDCAE; ink = 0x5E7A78; grassA = 0x7FA653; grassB = 0x6F9A4C; outer = 0x7A9C4F; line = 0xFFF4DC;
+        disc(-62, 52, 24, 0xF2A65A);
         fence(0xF7F4EA);
         cross = 0;
         float z = -Pitch.HW - 4.2f;
@@ -397,8 +411,9 @@ public final class Stadium {
     }
 
     private void harbour() {
+        skyTop = 0x3E8FA6; skyLow = 0xF9E6BE; fog = 0xCFE0D2; ink = 0x4F7391; grassA = 0x7DAA62; grassB = 0x6C9D5A; outer = 0xE0C793; line = 0xFFF6E2;
+        disc(70, 46, 26, 0xF4D27A);
         sun[0] = -0.5f; sun[1] = 0.75f; sun[2] = 0.3f;
-        skyTop = 0x3F9BDC; skyLow = 0xD8F0FA; fog = 0xD3EAF5; grassA = 0x62B357; grassB = 0x57A64D; outer = 0xD8C9A4; ground = 0x9A9070;
         boards(0x2F7FB8, 0xF5F5F0);
         stand(-19, -Pitch.HW - 4.6f, 0, 1, 26, 6, 0.72f, 0xE6E2D8, 0x2F7FB8, true, 0x3E93C6);
         stand(19, -Pitch.HW - 4.6f, 0, 1, 26, 6, 0.72f, 0xE6E2D8, 0xE8A13A, true, 0xE8A13A);
@@ -431,8 +446,9 @@ public final class Stadium {
     }
 
     private void pines() {
+        skyTop = 0x6FA3B5; skyLow = 0xF9DCC4; fog = 0xF3DCCB; ink = 0x5A6E93; grassA = 0x6E9F6C; grassB = 0x5F9264; outer = 0xF4ECE0; line = 0xFFF8EC; fogFar = 230;
+        disc(40, 78, 22, 0xF08A6B);
         sun[0] = 0.55f; sun[1] = 0.62f; sun[2] = 0.42f;
-        skyTop = 0x6FB1E4; skyLow = 0xE8F3FA; fog = 0xDCEAF3; amb = 0xB2C8E4; grassA = 0x5DA860; grassB = 0x529C57; outer = 0xEEF3F7; ground = 0xAEBBC6; fogFar = 230;
         fence(0x8A6242);
         for (int s = -1; s <= 1; s += 2) stand(s * 21, -Pitch.HW - 4.6f, 0, 1, 24, 5, 0.6f, 0xA98660, 0xC24A3A, false, 0);
         // Chalet.
@@ -451,8 +467,9 @@ public final class Stadium {
     }
 
     private void desert() {
+        skyTop = 0xD4603C; skyLow = 0xF9C66F; fog = 0xF0A862; ink = 0x8A4F63; paper = 0xFFE7B0; grassA = 0x9BA14B; grassB = 0x8B9444; outer = 0xDD9A58; line = 0xFFF0CC;
+        disc(-20, 58, 40, 0xFBE3A4);
         sun[0] = -0.75f; sun[1] = 0.50f; sun[2] = 0.35f;
-        sunCol = 0xFFDDB0; amb = 0xC4A8B8; skyTop = 0x6D79C2; skyLow = 0xFFCB98; fog = 0xF7C79C; grassA = 0x7DBE52; grassB = 0x70B048; outer = 0xE2B27C; ground = 0xC08A62; sunPow = 0.86f;
         boards(0xC8674A, 0xF3DDB8);
         stand(0, -Pitch.HW - 4.6f, 0, 1, 66, 8, 0.78f, 0xE6C08E, 0xB95D43, false, 0);
         for (int s = -1; s <= 1; s += 2) stand(s * (Pitch.HL + 5), 0, -s, 0, 40, 6, 0.7f, 0xE6C08E, 0xB95D43, false, 0);
@@ -483,8 +500,9 @@ public final class Stadium {
     }
 
     private void city() {
-        night();
-        skyTop = 0x141B3C; skyLow = 0x4A4A86; fog = 0x3E4278; outer = 0x3B4152; grassA = 0x4C9E5C; grassB = 0x439153;
+        sun[0] = 0.25f; sun[1] = 0.92f; sun[2] = 0.30f;
+        skyTop = 0x1B2C4F; skyLow = 0xD8643F; fog = 0x6B4A63; ink = 0x4B5288; paper = 0xFFE3A8; grassA = 0x3F8C74; grassB = 0x357F6B; outer = 0x34405E; line = 0xFFF0D0; fogFar = 260;
+        disc(60, 82, 20, 0xF7E3B0);
         boards(0x4C5BD0, 0xE05A8A);
         stand(0, -Pitch.HW - 4.6f, 0, 1, 58, 5, 0.75f, 0x6A7086, 0x4C5BD0, false, 0);
         for (int s = -1; s <= 1; s += 2) { stand(s * (Pitch.HL + 5), 0, -s, 0, 34, 4, 0.7f, 0x6A7086, 0xE05A8A, false, 0); floodlight(s * 44, -36, true); floodlight(s * 44, 36, true); }
@@ -519,14 +537,10 @@ public final class Stadium {
         m.kind = 255;
     }
 
-    private void night() {
-        sun[0] = 0.25f; sun[1] = 0.92f; sun[2] = 0.30f;
-        sunCol = 0xF4F6FF; amb = 0x7C86C0; ground = 0x4A5A6A; sunPow = 0.80f; ambPow = 0.70f; fogFar = 260;
-    }
-
     private void arena() {
-        night();
-        skyTop = 0x0E1836; skyLow = 0x2F4C80; fog = 0x2E4673; outer = 0x3F8A4C; grassA = 0x55AC52; grassB = 0x4A9D49;
+        sun[0] = 0.25f; sun[1] = 0.92f; sun[2] = 0.30f;
+        skyTop = 0x142440; skyLow = 0x2E6C80; fog = 0x2F5F74; ink = 0x45609A; paper = 0xFFF0C0; grassA = 0x4F9C62; grassB = 0x428E58; outer = 0x3A8054; line = 0xFFF6E0; fogFar = 260;
+        disc(-70, 84, 15, 0xF3E9C8);
         boards(U.mix(c0, 0xFFFFFF, 0.05f), 0xF5F5F0);
         stand(0, -Pitch.HW - 4.6f, 0, 1, 78, 13, 0.93f, 0x8F97A8, 0x30508C, true, 0xDDE3EC);
         for (int s = -1; s <= 1; s += 2) {
