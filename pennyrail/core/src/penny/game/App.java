@@ -467,7 +467,7 @@ public final class App {
     // ---- Touch -------------------------------------------------------------------------------------------------------
 
     private int keyId = -1, dragId = -1;
-    private float glow = 1, starSide = 1, starAway, keyHeld, dragX, dragY;
+    private float glow = 1, calm = 1, squeeze, starSide = 1, starAway, keyHeld, dragX, dragY;
     private final float[][] fingers = new float[2][];
     private boolean pinching, shrink;
     private int trainId = -1;
@@ -965,12 +965,15 @@ public final class App {
         boolean wait = screen == PLAY ? play.mode == Play.WAIT || play.mode == Play.OVER : true;
         boolean held = keyId >= 0;
         glow += ((wait ? 1 : 0) - glow) * .12f;
-        float pulse = wait && !held ? (float) Math.max(0, Math.sin(clock * 3.2f)) : 0;
+        // Eased, so that a touch does not make the light jump.
+        calm += ((wait && !held ? 1 : 0) - calm) * .2f;
+        squeeze += ((held ? 1 : 0) - squeeze) * .45f;
+        float pulse = calm * (float) Math.max(0, Math.sin(clock * 3.2f));
         stage.spot(toys.spot, m.id().move(x, -300 * u, y).scale(230 * u, 1, 230 * u), .03f, .02f, .015f, .5f, 3, .1f, 0);
         if (glow > .01f) stage.spot(toys.spot, m.id().move(x, -290 * u, y).scale((215 + 26 * pulse) * u, 1, (215 + 26 * pulse) * u), 1, .80f, .36f, (.35f + .3f * pulse) * glow, 1, .82f, .13f);
         // Asking to be turned, it rocks a little; missed taps make it rock harder.
-        float rock = wait && !held ? .16f * (float) Math.sin(clock * 3.2f) + .35f * nudge * (float) Math.sin(clock * 26) : 0;
-        float down = held ? .92f : 1 + .05f * pulse;
+        float rock = calm * (.16f * (float) Math.sin(clock * 3.2f) + .35f * nudge * (float) Math.sin(clock * 26));
+        float down = 1 + .05f * pulse - .08f * squeeze;
         m.id().move(x, 0, y).rx(.42f).ry(play.keyTurn + rock + .35f).scale(r * down, r * down, r * down);
         stage.part(toys.key(key), m, null, Stage.PARTS, .9f, 1, false);
     }

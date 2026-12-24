@@ -44,7 +44,7 @@ def read(f):
 
 
 # The endless boards by their place in the files of Generate, picked from the measures of `./run.sh Proof boards <file>`: always going
-# the shortest way must end soon, thinking ahead must get far.
+# the shortest way must end soon, thinking ahead must get far. The fifth was made later and put in by hand.
 ENDLESS = [34, 10, 7, 9, 6, 6, 4, 2]
 # Layouts that look fine in numbers but where an unsteady player got stuck, one per line: the train lines of the layout.
 BAN = set(open(os.path.join(os.path.dirname(__file__), 'unfair.txt')).read().split('\n'))
