@@ -7,6 +7,7 @@ import slip.game.Platform;
 /**
  * Plays the real game by touch and takes pictures. Arguments: folder, width, height, then steps:
  * wait:secs  tap:x,y  down:x,y  move:x,y  up  shot:name  fall  ride:secs (steers by itself)  film:name,secs,every (a fourth word: does not steer)
+ * till:what,secs steers on until flip, rail, jump, bounce, splash or trip happens, or a thing (a letter of Spec.plan) is near, then secs more.
  * Places are parts of the screen, 0..1.
  */
 public final class Tour {
@@ -67,6 +68,22 @@ public final class Tour {
             else if (q[0].equals("fall")) {
                 // Waits for the next tumble.
                 for (int j = 0; j < 3600 && app.run.you().state != slip.sim.Skier.TUMBLE; j++) { gl.skip = true; app.frame(DT); }
+            }
+            else if (q[0].equals("till")) {
+                Hand hand = new Hand(app, w, h, 1, 0.09f, 5);
+                for (int j = 0; j < 5400 && !app.run.over; j++) {
+                    hand.step(DT);
+                    gl.skip = true;
+                    app.frame(DT);
+                    slip.sim.Skier s = app.run.you();
+                    boolean yes = v[0].equals("flip") ? s.trick != 0 : v[0].equals("rail") ? s.grind > 0.3f : v[0].equals("jump") ? s.air && s.airTime > 0.1f : v[0].equals("bounce") ? s.eBounce : v[0].equals("splash") ? s.eSplash : v[0].equals("trip") && s.eTrip;
+                    int k = "......LRPBISOGM".indexOf(v[0]);
+                    if (k >= 0) for (slip.sim.Course.Thing t : app.run.course.works) if (t.kind == k && t.z > s.z + 2 && t.z < s.z + 15) yes = true;
+                    if (yes) break;
+                }
+                int n = Math.round(Float.parseFloat(v[1]) / DT);
+                for (int j = 0; j < n; j++) { hand.step(DT); gl.skip = j < n - 1; app.frame(DT); }
+                hand.off();
             }
             else if (q[0].equals("ride") || q[0].equals("film")) {
                 boolean film = q[0].equals("film");

@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `slipstitch/`: native Android skiing game, all in embroidery. One finger, 36 races against computer rivals.
+- `slipstitch/`: Silk Slopes, a native Android skiing game, all in embroidery. One finger, 36 races against computer rivals.

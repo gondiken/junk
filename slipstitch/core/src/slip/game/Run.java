@@ -28,6 +28,8 @@ public final class Run {
     /** Hands on the glass: whether, and how far to the side of the skier, -1 (left edge) .. 1. */
     public boolean held;
     public float aim;
+    /** -1 pulled right down (plough) .. 1 pushed right up (crouch), and how long this touch has lasted. */
+    public float pace, touching = 9;
     public int place;
     public boolean alone;
     private final Sound sound;
@@ -100,10 +102,13 @@ public final class Run {
         me.steering = going && held && !me.finished;
         // The skis turn towards the finger: straight below or above it means straight on.
         float a = U.abs(aim), k = a < 0.05f ? 0 : (a - 0.05f) / 0.95f;
+        // A quick tap is a jump, not a turn: the skis take a moment to believe a new finger.
+        touching = held ? touching + dt : 0;
+        k *= 0.25f + 0.75f * U.step(0.04f, 0.15f, touching);
+        me.pace = me.steering ? pace : 0;
         me.want = eye.yaw - Math.signum(aim) * 1.22f * (float) Math.pow(U.sat(k), 0.92);
-        // Deep in the woods the skis lean towards home.
-        float off = me.x - course.mid(me.z), deep = U.abs(off) - course.half(me.z) - 10;
-        if (deep > 0) me.want -= Math.signum(off) * Math.min(1.9f, deep * 0.10f);
+        // Out among the trees the skis lean towards home, the further the more.
+        float off = me.x - course.mid(me.z), deep = U.abs(off) - course.half(me.z) + (id >= 0 && id < 6 ? 4 : -1);
         // On marked runs the skis run a little by themselves along the track, as in a groove; more so on the very first runs, even without a finger.
         if (id >= 0 && going && !me.finished && me.nextGate < course.gates.size()) {
             float look = 6 + me.speed() * 0.7f, to = (float) Math.atan2(course.line(me.z + look, me.lane) - me.x, look), away = U.wrap(to - me.want);
@@ -115,22 +120,36 @@ public final class Run {
                 me.want = U.mix(U.clamp((float) Math.atan2(-me.ground[1], Math.max(0.05f, -me.ground[2])), -0.6f, 0.6f), to, GROOVE[id]);
             }
         }
+        if (deep > 0 && going && !me.finished) {
+            float ahead = 7 + me.speed() * 0.4f, home = (float) Math.atan2(course.line(me.z + ahead, me.lane) - me.x, ahead), k2 = U.sat(deep / 7);
+            if (Math.signum(U.wrap(me.want - home)) == Math.signum(off)) me.want = U.mix(me.want, home, k2);
+            me.steering = true;
+        }
         idleFor = held || !going ? 0 : idleFor + dt;
         // Never so far across that the skis would point up the hill.
         me.want = U.clamp(me.want + help(me), -1.42f, 1.42f);
         // The legs check their speed before a bend by themselves, as anyone's do, though later than a cautious rival's.
-        me.brake = going && race.course.gates.size() > 0 ? Rival.check(me, course, 1.12f) : 0;
+        me.brake = going && race.course.gates.size() > 0 ? Rival.check(me, course, 1.25f) * (1 - U.sat(pace * 2)) : 0;
         int n = Math.max(1, Math.round(dt / Race.DT));
         race.dt = dt / n;
-        boolean gate = false, miss = false, land = false, fall = false, brush = false;
+        boolean gate = false, miss = false, land = false, fall = false, brush = false, jump = false, boost = false, bounce = false, trick = false, trip = false, splash = false, rail = false;
         float hard = 0;
         Course.Thing thing = null;
         for (int i = 0; i < n; i++) {
             race.step();
             for (int j = 0; j < race.skiers.length; j++) if (race.skiers[j].eThing != null) knock(race.skiers[j], j == 0);
             gate |= me.eGate; miss |= me.eMiss; land |= me.eLand; fall |= me.eTumble; brush |= me.eBrush;
+            jump |= me.eJump; boost |= me.eBoost; bounce |= me.eBounce; trick |= me.eTrick; trip |= me.eTrip; splash |= me.eSplash; rail |= me.eRail;
             if (me.eLand || me.eTumble || me.eBrush) hard = Math.max(hard, me.eStrength);
         }
+        if (jump) { sound.play("push", 0.5f, 1.35f, 0); device.tick(0.35f); burst(me, 5, 1.6f); }
+        if (boost) { sound.play("boost", 0.8f, 1, 0); device.tick(0.6f); }
+        if (bounce) { sound.play("boing", 0.9f, 1, 0); device.tick(0.8f); }
+        if (rail) { sound.play("rail", 0.7f, 1, 0); device.tick(0.5f); }
+        if (splash) { sound.play("splash", 0.8f, 1, 0); device.tick(0.6f); burst(me, 22, 4.5f); }
+        if (trip) { sound.play("thump", 0.7f, 1.15f, 0); device.tick(0.9f); burst(me, 10, 2.5f); }
+        if (trick) { sound.trick(me.landed); device.tick(0.7f); burst(me, 14, 3.2f); landed = me.landed; landedFor = 0; }
+        landedFor += dt;
         if (gate) { sound.gate(me.run); device.tick(0.25f); }
         if (land) { sound.play("land", U.clamp(0.25f + hard * 0.07f, 0, 0.9f), 1, 0); device.tick(U.clamp(hard / 9, 0.15f, 0.9f)); burst(me, 9, 2.0f); }
         if (fall) { sound.play("thump", 0.9f, 1, 0); device.tick(1); burst(me, 16, 3.5f); }
@@ -169,8 +188,35 @@ public final class Run {
         sound.ski(going && !over || after < 4 && over ? me : null, course, dt);
     }
 
+    /** Tricks in the last clean landing, and how long ago it was. */
+    public int landed;
+    public float landedFor = 9;
+
+    /** A tap or a flick up: jumps, or in the air goes over backwards when there is height enough. */
+    public void tap() {
+        Skier me = you();
+        if (!going || me.finished) return;
+        if (me.air && me.airTime > 0.10f && trick(3)) return;
+        me.jump();
+    }
+
+    /** A swipe in the air: 1 left, 2 right, 3 down (over backwards), 4 up (forwards). */
+    public boolean trick(int kind) {
+        if (!you().trick(course, kind)) return false;
+        sound.play("flip", 0.7f, 1, 0);
+        device.tick(0.3f);
+        return true;
+    }
+
+    /** How much of the music plays: the beat from the first push, more with speed, gates in a row and good landings. High in the air it holds its breath. */
+    public float music() {
+        Skier me = you();
+        sound.airy(me.air && me.airTime > 0.35f && !over ? 0.92f : 0);
+        return over ? 0.45f : 0.30f + 0.35f * U.sat((me.speed() - 10) / 14) + 0.25f * U.sat(me.run / 5f) + (me.boost > 0 ? 0.3f : 0);
+    }
+
     /** How far a finger can turn the skis off the track on the very first runs. */
-    private static final float[] REIN = {0.40f, 0.55f, 0.75f};
+    private static final float[] REIN = {0.16f, 0.26f, 0.42f, 0.6f, 0.75f};
     private static final float[] GROOVE = {0.85f, 0.6f, 0.45f, 0.3f};
     /** Seconds without a finger on the way down. */
     public float idleFor;
@@ -200,6 +246,7 @@ public final class Run {
         Course.Thing t = s.eThing;
         float d = U.abs(t.z - you().z);
         if (d > 90) return;
+        if (t.kind == Course.PAD || t.kind == Course.BUTTON || t.kind == Course.STREAM) return;
         int n = t.kind == Course.SNOWMAN ? 26 : 9;
         for (int i = 0; i < n; i++) {
             float a = U.hash(i * 7 + t.id) * 6.28f, h = U.hash(i * 13 + t.id), v = 1 + 3 * U.hash(i * 17 + t.id);
@@ -208,7 +255,7 @@ public final class Run {
             float y = t.kind == Course.SNOWMAN ? 0.2f + 1.5f * h : 1 + h * t.size * 0.7f, r = t.kind == Course.TREE ? (1 - h) * t.size * 0.2f : 0.35f;
             w.tuft(t.x + U.cos(a) * r, t.y + y, t.z + U.sin(a) * r, U.cos(a) * v + s.vx * 0.25f, 1.2f + 2 * h, U.sin(a) * v + s.vz * 0.25f, 0.8f + 0.7f * h, 0.16f + 0.16f * U.hash(i), white);
         }
-        if (mine) sound.play(t.kind == Course.SNOWMAN ? "poof" : t.kind == Course.TREE ? "tree" : "thump", 0.7f, 1, 0);
+        if (mine) sound.play(t.kind == Course.SNOWMAN ? "poof" : t.kind == Course.PENGUIN ? "squeak" : t.kind == Course.TREE ? "tree" : "thump", 0.7f, 1, 0);
     }
 
     World world;
@@ -228,10 +275,18 @@ public final class Run {
         puffWait -= dt;
         if (puffWait > 0 || world == null) return;
         puffWait = 0.022f;
+        // Loose fluff hangs in the air, so that speed shows by how it rushes past.
+        Skier y = you();
+        float fast = U.sat((y.speed() - 12) / 16);
+        if (going && !over && U.hash((int) (y.z * 71) + 3) < 0.35f + 0.65f * fast) {
+            float a = U.hash((int) (y.z * 37)) * 2 - 1, b = U.hash((int) (y.z * 59) + 1), d = 22 + 26 * U.hash((int) (y.z * 83) + 2), yaw = eye.yaw;
+            float fx = y.x + U.sin(yaw) * d + U.cos(yaw) * a * 9, fz = y.z + U.cos(yaw) * d - U.sin(yaw) * a * 9;
+            world.tuft(fx, course.height(fx, fz, null) + 1.0f + 4.5f * b, fz, 0, 1.4f, 0, 2.2f, 0.030f + 0.025f * b, white);
+        }
         for (int i = 0; i < race.skiers.length; i++) {
             Skier s = race.skiers[i];
             if (s.air || s.state != Skier.RIDE || U.abs(s.z - eye(0)) > 60 && i > 0) continue;
-            float v = s.speed(), p = course.powder(s.x, s.z), much = U.sat(s.skid * 1.6f + U.sat(U.abs(s.lean) - 0.62f) * 1.3f + p * 0.5f) * U.sat((v - 5) / 8);
+            float v = s.speed(), p = course.powder(s.x, s.z), much = U.sat((s.boost > 0 ? 0.5f : 0) + s.skid * 1.6f + U.sat(U.abs(s.lean) - 0.62f) * 1.3f + p * 0.5f) * U.sat((v - 5) / 8);
             float roll = U.hash((int) (s.z * 97) + i * 31);
             if (roll > much) continue;
             float side = s.lean > 0 ? -1 : 1, fx = U.sin(s.heading), fz = U.cos(s.heading), h = U.hash((int) (s.z * 53) + 7);
@@ -251,6 +306,7 @@ public final class Run {
         aheadStrong += ((show ? held ? 0.85f : 0.45f : 0) - aheadStrong) * 0.12f;
         if (aheadStrong < 0.02f) return;
         float x = s.x + U.sin(s.heading) * 1.1f, z = s.z + U.cos(s.heading) * 1.1f, h = s.heading, r = s.yawRate, v = Math.max(5, s.speed()), dt = 0.055f;
+        if (s.air) { aheadStrong *= 0.8f; return; }
         float to = held ? s.want : U.clamp((float) Math.atan2(-s.ground[1], Math.max(0.05f, -s.ground[2])), -0.6f, 0.6f);
         aheadShift = -s.z * 1f;
         for (int i = 0; i < 26; i++) {

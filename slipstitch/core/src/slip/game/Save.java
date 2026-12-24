@@ -10,6 +10,8 @@ public final class Save {
     public int race;
     public int level = 1;
     public boolean sound = true, music = true, buzz = true, begun;
+    /** What has been tried once, one bit each: jump, speed, trick, brake. */
+    public int knows;
     /** Your best line down each race: how far from the middle every 8 m, as text. */
     public final String[] line = new String[Journey.RACES];
     public final float[] time = new float[Journey.RACES];
@@ -26,11 +28,11 @@ public final class Save {
     }
 
     public String text() {
-        StringBuilder s = new StringBuilder("slipstitch 1\n");
+        StringBuilder s = new StringBuilder("slipstitch 2\n");
         list(s, "best", best);
         list(s, "worn", worn);
         s.append("race ").append(race).append("\nlevel ").append(level).append("\nsound ").append(sound ? 1 : 0).append("\nmusic ").append(music ? 1 : 0)
-            .append("\nbuzz ").append(buzz ? 1 : 0).append("\nbegun ").append(begun ? 1 : 0).append('\n');
+            .append("\nbuzz ").append(buzz ? 1 : 0).append("\nbegun ").append(begun ? 1 : 0).append("\nknows ").append(knows).append('\n');
         for (int i = 0; i < line.length; i++) if (line[i] != null) s.append("line").append(i).append(' ').append((int) (time[i] * 1000)).append(' ').append(line[i]).append('\n');
         return s.toString();
     }
@@ -44,6 +46,8 @@ public final class Save {
     public static Save read(String t) {
         Save s = new Save();
         if (t == null) return s;
+        // Before 1.2 the slopes were others, so the lines sewn on them no longer fit.
+        boolean same = !t.startsWith("slipstitch 1\n");
         for (String l : t.split("\n")) {
             String[] q = l.trim().split(" ");
             try {
@@ -58,7 +62,8 @@ public final class Save {
                 else if (q[0].equals("music")) s.music = q[1].equals("1");
                 else if (q[0].equals("buzz")) s.buzz = q[1].equals("1");
                 else if (q[0].equals("begun")) s.begun = q[1].equals("1");
-                else if (q[0].startsWith("line")) {
+                else if (q[0].equals("knows")) s.knows = Integer.parseInt(q[1]);
+                else if (same && q[0].startsWith("line")) {
                     int i = Integer.parseInt(q[0].substring(4));
                     if (i < s.line.length) { s.time[i] = Integer.parseInt(q[1]) / 1000f; s.line[i] = q[2]; }
                 }

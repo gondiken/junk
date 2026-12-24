@@ -33,9 +33,10 @@ public final class Listen {
             x += (Hand.see(r, 0.2f) - x) * 0.2f;
             r.held = r.going;
             r.aim = U.clamp(x, -1, 1);
+            if (r.going && Hand.works(r, 0.95f) && i % 6 == 0) r.tap();
             r.step(1 / 60f);
             s.music(!r.going ? 2 : r.mountain() == 1 || r.mountain() == 5 ? 1 : 0);
-            s.lively(!r.going ? 1 : r.over ? 0.75f : U.sat(r.you().run / 7f));
+            s.lively(!r.going ? 1 : r.music());
             s.render(b, n);
             ByteBuffer q = ByteBuffer.allocate(b.length * 2).order(ByteOrder.LITTLE_ENDIAN);
             for (short v : b) q.putShort(v);

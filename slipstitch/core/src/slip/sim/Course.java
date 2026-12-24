@@ -8,7 +8,11 @@ import java.util.List;
  * The shape is kept as a grid that follows the run's own bends and is read back as a smooth surface.
  */
 public final class Course {
-    public static final int TREE = 0, ROCK = 1, SNOWMAN = 2, BUSH = 3, HOUSE = 4, POLE = 5;
+    public static final int TREE = 0, ROCK = 1, SNOWMAN = 2, BUSH = 3, HOUSE = 4, POST = 5;
+    /** Things to do on the way: hop over, fly off, race along, bounce on, slide along, and mind. */
+    public static final int LOG = 6, RAMP = 7, PAD = 8, BUTTON = 9, RAIL = 10, STREAM = 11, BALL = 12, PENGUIN = 13, POM = 14;
+    /** The same as letters, for Spec.plan. */
+    private static final String LETTERS = "LRPBISOGM";
     /** Metres between grid points, and the grid's half width in points. */
     public static final float CELL = 1.5f;
     public static final int HALF = 44, COLS = HALF * 2 + 1;
@@ -26,6 +30,8 @@ public final class Course {
         public int jumps = 0;
         /** Two marked lanes side by side, one each. */
         public boolean twin;
+        /** What lies between the gates, one letter for each gap, over and over; see LETTERS, a dot leaves it empty. */
+        public String plan = "";
         /** Ice instead of packed snow, 0..1. */
         public float ice = 0;
     }
@@ -43,6 +49,10 @@ public final class Course {
         /** What a skier can run into; 0 for scenery. */
         public float solid;
         public int id;
+        /** For things to do: which way they face, how long that way, how wide and how high. */
+        public float dir, len, wide, high;
+        /** Those that move: from where, how far to both sides, how quickly and when. roll is how far a ball has turned. */
+        public float x0, sway, beat, phase, roll, side = 1;
         /** Seconds since it was last hit, for the picture. */
         public float hit = 99, hitX, hitZ;
     }
@@ -55,6 +65,9 @@ public final class Course {
     private final float[] grid;
     public final List<Gate> gates = new ArrayList<Gate>();
     public final List<Thing> things = new ArrayList<Thing>();
+    public final List<Thing> works = new ArrayList<Thing>();
+    private final Thing[][] worksBy;
+    private final Thing[] moving;
     /** Things by 12 m stretch, for quick looking up. */
     private final Thing[][] near;
     private static final float STRETCH = 12;
@@ -74,6 +87,7 @@ public final class Course {
         shape(r);
         line = new float[s.twin ? 3 : 1][(int) (BEFORE + length + AFTER) + 8];
         gates(r);
+        works();
         scenery(r);
         near = new Thing[(int) ((BEFORE + length + AFTER) / STRETCH) + 3][];
         List<List<Thing>> by = new ArrayList<List<Thing>>();
@@ -83,6 +97,75 @@ public final class Course {
             for (int j = k - 1; j <= k + 1; j++) if (j >= 0 && j < near.length) by.get(j).add(t);
         }
         for (int i = 0; i < near.length; i++) near[i] = by.get(i).toArray(new Thing[0]);
+        worksBy = new Thing[near.length][];
+        for (List<Thing> l : by) l.clear();
+        List<Thing> go = new ArrayList<Thing>();
+        for (Thing t : works) {
+            int k = (int) ((t.z + BEFORE) / STRETCH);
+            for (int j = k - 1; j <= k + 1; j++) if (j >= 0 && j < near.length) by.get(j).add(t);
+            if (t.sway > 0) go.add(t);
+        }
+        for (int i = 0; i < near.length; i++) worksBy[i] = by.get(i).toArray(new Thing[0]);
+        moving = go.toArray(new Thing[0]);
+        move(0);
+    }
+
+    public Thing[] worksNear(float z) {
+        int k = (int) ((z + BEFORE) / STRETCH);
+        return worksBy[k < 0 ? 0 : k >= near.length ? near.length - 1 : k];
+    }
+
+    /** Where everything that moves is at this time: always the same for the same time. */
+    public void move(float clock) {
+        for (Thing t : moving) {
+            float a = clock * t.beat + t.phase, off;
+            if (t.kind == PENGUIN) {
+                // To and fro at an even pace, turning round at each end.
+                float u = a / 6.2832f - (float) Math.floor(a / 6.2832f);
+                off = (u < 0.5f ? 4 * u - 1 : 3 - 4 * u) * t.sway;
+                t.side = u < 0.5f ? 1 : -1;
+            } else {
+                off = U.sin(a) * t.sway;
+                t.side = U.cos(a) >= 0 ? 1 : -1;
+            }
+            t.x = t.x0 + off * U.cos(t.dir);
+            if (t.kind == POM) {
+                float h = 6.6f, q = U.clamp(off / h, -0.95f, 0.95f);
+                t.y = t.high + h - h * U.sqrt(1 - q * q);
+            } else {
+                t.y = height(t.x, t.z, null);
+                t.roll = off / Math.max(0.2f, t.size);
+            }
+        }
+    }
+
+    /** How far a place is along and across a thing, seen the way it faces. */
+    public static float along(Thing t, float x, float z) { return (x - t.x) * U.sin(t.dir) + (z - t.z) * U.cos(t.dir); }
+    public static float across(Thing t, float x, float z) { return (x - t.x) * U.cos(t.dir) - (z - t.z) * U.sin(t.dir); }
+
+    /** The ramp or rail that carries someone at this place and height, or null. */
+    public Thing under(float x, float z, float y, float snow) {
+        for (Thing t : worksNear(z)) {
+            if (t.kind != RAMP && t.kind != RAIL) continue;
+            float a = along(t, x, z) + t.len / 2, c = U.abs(across(t, x, z));
+            if (a < 0 || a > t.len || c > t.wide / 2) continue;
+            if (y > snow + rise(t, a) - (t.kind == RAMP ? 0.6f : 0.42f)) return t;
+        }
+        return null;
+    }
+
+    /** How high a ramp or rail stands above the snow, a metres from its beginning. */
+    public static float rise(Thing t, float a) {
+        float s = a / t.len;
+        return t.kind == RAMP ? t.high * s * s : t.high * U.step(0, 2.6f, a);
+    }
+
+    /** Adds a thing's own shape to height and slopes. */
+    public static void add(Thing t, float x, float z, float[] out) {
+        float a = along(t, x, z) + t.len / 2, k = (rise(t, a + 0.05f) - rise(t, a - 0.05f)) / 0.1f;
+        out[0] += rise(t, a);
+        out[1] += k * U.sin(t.dir);
+        out[2] += k * U.cos(t.dir);
     }
 
     public Thing[] solidNear(float z) {
@@ -112,7 +195,7 @@ public final class Course {
             half[i] = spec.width * (1 + 0.16f * U.noise(z / 90, sd + 3)) + 6 * U.step(length - 60, length + 10, z);
             float slope = spec.slope + spec.steep * (U.noise(z / 150, sd + 9) * 0.7f + 0.55f * U.sin(z / 95 + p2));
             // A gentle shelf to stand on at the top, a long run-out at the bottom.
-            slope = U.mix(3.5f, slope, U.step(-6, 34, z));
+            slope = U.mix(4, slope + 10 * (1 - U.step(30, 120, z)), U.step(-3, 12, z));
             slope = U.mix(slope, 1.5f, U.step(length + 10, length + 90, z));
             slope = U.mix(slope, -5f, U.step(length + 110, length + 180, z));
             y -= CELL * (float) Math.tan(slope * U.PI / 180);
@@ -196,6 +279,9 @@ public final class Course {
     /** How deep the loose snow lies beside the firm track that winds from gate to gate. */
     public static final float LOOSE = 0.95f;
 
+    /** How far from the middle the posts of a pompom's frame stand. */
+    public static final float FRAME = 8.4f;
+
     /** Half the width of the track: from pole to pole. */
     public float track() { return spec.gateWide * 0.5f; }
 
@@ -211,14 +297,14 @@ public final class Course {
         return spec.twin ? Math.min(U.abs(x - line(z, 1)), U.abs(x - line(z, 2))) : U.abs(x - line(z, 0));
     }
 
-    public float tracked(float z) { return gates.isEmpty() ? 0 : U.step(20, 50, z) * (1 - U.step(length - 40, length - 15, z)); }
+    public float tracked(float z) { return gates.isEmpty() ? 0 : U.step(8, 34, z) * (1 - U.step(length - 40, length - 15, z)); }
 
     // ---- Gates and the best line -------------------------------------------------------------------------------
 
     private void gates(Rng r) {
         int lanes = spec.twin ? 2 : 1;
         List<float[]> pts = new ArrayList<float[]>();
-        float side = r.next() < 0.5f ? -1 : 1, z = 85;
+        float side = r.next() < 0.5f ? -1 : 1, z = 52;
         pts.add(new float[]{-BEFORE, 0});
         pts.add(new float[]{20, 0});
         int n = 0;
@@ -227,7 +313,7 @@ public final class Course {
             boolean jump = false;
             for (float[] l : lips) {
                 // Straight at the ramp, and room to land after it.
-                if (z > l[0] - 34 && z < l[0] + 48) { z = l[0] - 16; d *= 0.18f; jump = true; }
+                if (z > l[0] - 44 && z < l[0] + 48) { z = l[0] - 26; d *= 0.18f; jump = true; }
             }
             float room = half(z) - spec.gateWide * 0.5f - 1.5f - (spec.twin ? 8.5f : 0);
             d = U.clamp(d, -room, room);
@@ -247,7 +333,7 @@ public final class Course {
             float gap = (spec.gateEvery > 0 ? spec.gateEvery : 60) * r.range(0.88f, 1.18f);
             // Now and then two gates on the same side, so that the rhythm changes.
             if (r.next() < 0.16f && !jump) side = -side;
-            z += jump ? 64 : gap;
+            z += jump ? 88 : gap;
         }
         pts.add(new float[]{length, 0});
         pts.add(new float[]{length + AFTER, 0});
@@ -290,7 +376,112 @@ public final class Course {
         return t;
     }
 
+    // ---- Things to do ------------------------------------------------------------------------------------------------
+
+    private Thing work(int kind, float x, float z, float dir, float len, float wide, float high) {
+        Thing t = new Thing();
+        t.kind = kind;
+        t.x = t.x0 = x;
+        t.z = z;
+        t.y = height(x, z, null);
+        t.dir = dir;
+        t.len = len;
+        t.wide = wide;
+        t.high = high;
+        t.size = 1;
+        t.id = 5000 + works.size();
+        works.add(t);
+        return t;
+    }
+
+    private void works() {
+        Rng r = new Rng(spec.seed * 131L + 5);
+        for (float[] l : lips) for (int lane = spec.twin ? 1 : 0; lane <= (spec.twin ? 2 : 0); lane++) {
+            float z = l[0] - 3.5f;
+            work(RAMP, line(z, lane), z, dir(z, lane), 7, spec.twin ? 4.5f : 7, 0.8f);
+        }
+        if (spec.plan.isEmpty()) return;
+        // Straight into it: a pad right below the start.
+        for (int lane = spec.twin ? 1 : 0; lane <= (spec.twin ? 2 : 0); lane++) work(PAD, line(20, lane), 20, dir(20, lane), 6.5f, 2.6f, 0);
+        List<Float> gaps = new ArrayList<Float>();
+        if (gates.isEmpty()) for (float z = 95; z < length - 70; z += r.range(44, 60)) gaps.add(z);
+        else {
+            Gate was = null;
+            for (Gate g : gates) {
+                if (g.lane == 2) continue;
+                if (was != null && g.z - was.z > 34) gaps.add((g.z + was.z) / 2);
+                was = g;
+            }
+        }
+        int n = 0;
+        for (float z : gaps) {
+            boolean lip = false;
+            for (float[] l : lips) if (z > l[0] - 22 && z < l[0] + 46) lip = true;
+            if (lip) continue;
+            char k = spec.plan.charAt(n % spec.plan.length());
+            n++;
+            float s = r.next() < 0.5f ? -1 : 1, q = r.next();
+            for (int lane = spec.twin ? 1 : 0; lane <= (spec.twin ? 2 : 0); lane++) set(k, z, lane, s, q);
+        }
+    }
+
+    private float dir(float z, int lane) { return (float) Math.atan2(line(z + 4, lane) - line(z - 4, lane), 8); }
+
+    /** Sews one thing into the gap round z; s picks the side of the line, q varies it. */
+    private void set(char k, float z, int lane, float s, float q) {
+        float x = line(z, lane), d = dir(z, lane), cs = U.cos(d), sn = -U.sin(d), tight = spec.twin ? 0.75f : 1;
+        float side = s * 1.9f * tight;
+        switch (LETTERS.indexOf(k)) {
+            case 0: work(LOG, x, z, d, 0.7f, 2 * track() + 1.6f, 0.52f); break;
+            case 1: work(RAMP, x, z, d, 7, spec.twin ? 3.6f : 4.4f, 1.25f); break;
+            case 2: work(PAD, x + side * cs, z + side * sn, d, 6.5f, 2.6f, 0); break;
+            case 3: work(BUTTON, x + side * 0.6f * cs, z + side * 0.6f * sn, d, 3, 3, 0.35f); break;
+            case 4: work(RAIL, x + side * cs, z + side * sn, d, 17, 2.6f, 0.62f); break;
+            case 5: work(STREAM, spec.twin ? x : mid(z), z, spec.twin ? 0 : (float) Math.atan(midSlope(z)), 4.2f, spec.twin ? 15 : 2 * half(z) + 9, 0); break;
+            case 6: {
+                Thing t = work(BALL, x, z, d, 0, 0, 0);
+                t.size = 0.62f;
+                t.sway = 4.6f * tight;
+                t.beat = 1.5f + 0.5f * q;
+                t.phase = q * 6.28f;
+                break;
+            }
+            case 7: for (int i = 0; i < 3; i++) {
+                Thing t = work(PENGUIN, x, z + (i - 1) * 1.5f, d, 0, 0, 0);
+                t.size = 0.5f;
+                t.sway = 5.4f * tight;
+                t.beat = 1.0f;
+                t.phase = q * 6.28f + i * 0.55f;
+            }
+            break;
+            case 8: {
+                Thing t = work(POM, x, z, d, 0, 0, 0);
+                t.high = t.y + 0.85f;
+                t.size = 0.8f;
+                t.sway = 4.4f * tight;
+                t.beat = 1.25f;
+                t.phase = q * 6.28f;
+                for (int i = -1; i <= 1; i += 2) {
+                    // The frame it hangs from is as hard as it looks.
+                    Thing p = new Thing();
+                    p.kind = POST;
+                    p.x = x + i * FRAME * cs;
+                    p.z = z + i * FRAME * sn;
+                    p.y = height(p.x, p.z, null);
+                    p.size = 8;
+                    p.solid = 0.05f;
+                    p.id = 9000 + works.size();
+                    things.add(p);
+                }
+                break;
+            }
+            default:
+        }
+    }
+
     private boolean clearOfLine(float x, float z, float room) {
+        for (Thing t : works) if (t.kind == POM && U.abs(t.z - z) < 7 && U.abs(t.x0 - x) < FRAME + 1.5f) return false;
+        for (Thing t : works) if (U.abs(t.z - z) < t.len / 2 + 7 && U.abs(t.x - x) < Math.min(9, t.wide / 2 + t.sway) + 1.5f) return false;
         for (int l = spec.twin ? 1 : 0; l < line.length; l++) if (U.abs(line(z, l) - x) < room) return false;
         for (Gate g : gates) if (U.abs(g.z - z) < 4 && U.abs(g.x - x) < g.wide * 0.5f + 1) return false;
         return true;

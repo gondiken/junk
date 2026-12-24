@@ -110,6 +110,13 @@ public final class Checks {
         short[] snd = new short[534 * 2];
         for (int i = 0; i < secs * 60; i++) {
             if (r.nextInt(14) == 0) app.touch(r.nextInt(5) == 0 ? App.CANCEL : r.nextInt(3), r.nextInt(2), r.nextInt(270), r.nextInt(600));
+            // Real taps too, mostly low on the glass where the buttons are, or nothing would ever open.
+            if (r.nextInt(30) == 0) {
+                int x = r.nextInt(270), y = r.nextInt(3) == 0 ? r.nextInt(600) : 480 + r.nextInt(110), id = r.nextInt(2);
+                app.touch(App.CANCEL, id, x, y);
+                app.touch(App.DOWN, id, x, y);
+                app.touch(App.UP, id, x, y);
+            }
             if (r.nextInt(900) == 0) app.back();
             if (r.nextInt(2500) == 0) { app.background(); app.foreground(); }
             if (r.nextInt(9000) == 0) { app.created(gl); app.resized(270, 600); }

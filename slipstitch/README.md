@@ -1,11 +1,18 @@
-# Slipstitch
+# Silk Slopes
+
+First called Slipstitch; the folder, the app id and the code keep that name.
 
 A one-finger skiing game for Android in which everything is sewn: the snow is quilted cloth, the mountains are
 embroidery, the skiers are satin stitch and knitting, and your skis leave two lines of thread. Six mountains, 36 races
 against computer rivals, free runs, and 36 pieces of kit to win. Personal use; no ads, payments, timers, luck or network.
 
-Touch the glass to start, then keep a finger down: the skis turn towards it. Lift it and they follow the slope. In a
-race the packed track between the flags is fast and each pair of flags gives a push; loose snow beside it is slow.
+Touch the glass to start, then keep a finger down: the skis turn towards it. Lift it and they follow the slope. A tap,
+a flick up or a second finger jumps. Push the finger up to crouch and go faster (wider turns, harder falls), pull it down
+to brake. In the air, swipe any way for a flip or a spin; landed after a big jump it gives speed.
+
+In a race the packed track is fast and each pair of flags gives a push; loose snow beside it is slow. On the way are speed
+mats, ramps, logs, buttons to bounce on, rails to slide along, streams, rolling wool, penguins and swinging pompoms: one
+letter each in `Journey.PLAN`, new ones on every mountain.
 
 ## Build
 
@@ -15,12 +22,13 @@ Needs only Ubuntu/Debian packages, no Android Studio:
     SLIP_KEYSTORE=/path/to/signing.keystore VERSION_CODE=1 VERSION_NAME=1.0 ./build.sh
 
 The result is `build/slipstitch.apk` (Android 6 or later, OpenGL ES 3). Updates must be signed with the same key and
-have a higher version code (1.1 is 3). The key is not in this repository.
+have a higher version code (1.2 is 4). The key is not in this repository.
 
 ## Check
 
 `./check.sh` runs the rules, the saving and all slopes; its head lists the other checks, among them robot thumbs that ski
-every race (a finger that only rests must lose, tapping about wins the first two) and a scripted tour of the real screens that takes pictures.
+every race (tapping about can win the first; one that only rests, always crouches without jumping or only
+hops and spins must not get far), touches of every kind, and a scripted tour of the real screens that takes pictures.
 
 ## Layout
 

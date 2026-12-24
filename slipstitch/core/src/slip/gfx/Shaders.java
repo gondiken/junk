@@ -48,7 +48,7 @@ final class Shaders {
     static final String GROUND_F = HEAD + LIGHT
         + "in vec3 vPos; in vec3 vNrm; in vec2 vG; in vec2 vMap; out vec4 o;\n"
         + "uniform mediump sampler2DArray uStitch; uniform sampler2D uQuilt; uniform sampler2D uMap;\n"
-        + "uniform vec4 uSnow, uSnow2, uDeep, uSeam, uSize, uTrack, uCord;\n"  // cloth colours; w: patch contrast, thread contrast, deep-snow gloss, seam strength
+        + "uniform vec4 uSnow, uSnow2, uDeep, uSeam, uSize, uTrack, uCord; uniform vec4 uBlob[6];\n"  // cloth colours; w: patch contrast, thread contrast, deep-snow gloss, seam strength
         + "void main() {\n"
         + "  vec2 uv = vG * 0.25;\n"
         + "  vec4 t = texture(uStitch, vec3(uv, 0.0));\n"
@@ -87,9 +87,10 @@ final class Shaders {
         + "  float w = 0.013 + 0.0003 * dist, edge = 1.0 - smoothstep(w * 0.8, w, abs(to - 0.45));\n"
         + "  float dash = mix(smoothstep(0.30, 0.34, abs(fract(vG.y * 0.55) - 0.5) + 0.12), 0.7, smoothstep(30.0, 90.0, dist));\n"
         + "  c = mix(c, uCord.rgb, edge * dash * uCord.w * 0.85);\n"
+        + "  float sh = m.r; for (int i = 0; i < 6; i++) sh = max(sh, uBlob[i].w * smoothstep(uBlob[i].z, uBlob[i].z * 0.72, distance(vPos.xz + mid, uBlob[i].xy)));\n"
         + "  float occ = mix(0.86, clamp(t.b * 0.95 + 0.22, 0.0, 1.0), 0.35 + 0.65 * near);\n"
         + "  vec3 V = normalize(uEye.xyz - vPos);\n"
-        + "  o = vec4(haze(thread(c, N, T, V, occ, m.r, (0.55 + 0.3 * t.a) * (0.3 + 0.7 * near)), dist), 1.0);\n"
+        + "  o = vec4(haze(thread(c, N, T, V, occ, sh, (0.55 + 0.3 * t.a) * (0.3 + 0.7 * near)), dist), 1.0);\n"
         + "}\n";
 
     // ---- Cloth things that stand about: one mesh, many copies --------------------------------------------------
@@ -101,15 +102,17 @@ final class Shaders {
         + "void main() {\n"
         + "  float s = aHow.x, cs = cos(aAt.w), sn = sin(aAt.w);\n"
         + "  mat3 r = mat3(cs, 0.0, -sn, 0.0, 1.0, 0.0, sn, 0.0, cs);\n"
+        + "  float tint = aHow.y;\n"
+        + "  if (tint > 50.0) { float a = tint - 100.0, c = cos(a), q = sin(a); r = r * mat3(c, q, 0.0, -q, c, 0.0, 0.0, 0.0, 1.0); tint = 0.0; }\n"
         + "  vec3 p = r * aPos * s;\n"
         + "  float h = p.y;\n"
         + "  p.xz += aHow.zw * h * h * 0.06;\n"                                            // bent by a knock
-        + "  p.x += sin(uTime * 1.3 + aAt.x * 0.3 + aAt.z * 0.2) * h * h * 0.0011 * step(0.0, aHow.y);\n"
+        + "  p.x += sin(uTime * 1.3 + aAt.x * 0.3 + aAt.z * 0.2) * h * h * 0.0011 * step(0.0, tint) * step(aHow.y, 50.0);\n"
         + "  vPos = p + aAt.xyz; vNrm = r * aNrm; vTan = r * aTan; vUv = aUv;\n"
         + "  int i = int(aCol.x + 0.5);\n"
         + "  vec3 c = uPal[i].rgb;\n"
-        + "  if (i >= 1 && i <= 3) c = mix(c, uPal[i == 3 ? 2 : i + 1].rgb, abs(aHow.y) * 0.7);\n"
-        + "  if (i == 6 && aHow.y < -0.5) c = uPal[7].rgb;\n"
+        + "  if (i >= 1 && i <= 3) c = mix(c, uPal[i == 3 ? 2 : i + 1].rgb, abs(tint) * 0.7);\n"
+        + "  if (i == 6 && tint < -0.5) c = uPal[7].rgb;\n"
         + "  vCol = vec4(c * aCol.y, uPal[i].w); vCloth = aCol.z;\n"
         + "  gl_Position = uVP * vec4(roll(vPos), 1.0); }\n";
 

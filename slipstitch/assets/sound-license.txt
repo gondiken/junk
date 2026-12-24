@@ -1,27 +1,33 @@
-SOUNDS OF SLIPSTITCH
+SOUNDS OF SILK SLOPES
 
 The skis, snow, cloth, knocks, cheers and the notes the music is played with are made from sounds of "earshot" by
 Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
 @storytype/sounds-earshot 1.6.1 and then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
 
-Sounds used: blow-puff, clap-hands, cloth-flag, cloth-rustle, crowd-cheer, hurt-thud, ice_skate-glide, kick-soft, knock-soft, note-celesta, note-cowbell, note-dulcimer, note-felt_piano, note-glockenspiel, note-hand_bell, note-handpan, note-harp, note-kalimba, note-marimba, note-music_box, note-nylon_guitar, note-pizzicato, note-steel_guitar, note-upright_bass, note-vibraphone, note-xylophone, snare-brush, step-powder, step-snow, swipe-cloth, swish-soft, tambourine-hit, thump-soft, whoosh-cloth
+Sounds used: blow-puff, clap-hands, cloth-flag, cloth-rustle, crowd-cheer, hurt-thud, ice_skate-glide, kick-punch, kick-soft, knock-soft, land-wood, note-, note-cowbell, note-dulcimer, note-felt_piano, note-glockenspiel, note-harp, note-kalimba, note-marimba, note-steel_guitar, note-upright_bass, note-vibraphone, shaker-tick, slide-panel, snare-brush, snare-tight, splash-small, step-powder, step-snow, swipe-cloth, swish-soft, thump-soft, tock-wood, tom-high, tom-mid, toy-squeak, whoosh-cloth, whoosh-spin, whoosh_fast-sleeve
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0). No credit is asked for; thank you.
 
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> note-harp, note-marimba, thump-soft
-- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano, note-pizzicato
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> thump-soft, shaker-tick, tom-high, note-marimba, note-harp
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> cloth-rustle
-- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> thump-soft
-- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> cloth-flag, whoosh-cloth
-- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> cloth-flag, whoosh-cloth
-- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> cloth-flag, whoosh-cloth
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> thump-soft, kick-soft, snare-tight, tom-high, tom-mid, kick-punch
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> whoosh-cloth, cloth-flag
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> whoosh-cloth, cloth-flag
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> whoosh-cloth, cloth-flag
+- "Boomerang or stick, passage" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/boomerang-or-stick-passage-s2032.html> -> whoosh-spin
 - "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html> -> step-powder
+- "Squeaky Toy #1" by Breviceps (CC0 1.0), <https://freesound.org/people/Breviceps/sounds/468443/> -> toy-squeak
+- "Squeaky Toy 6" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/861824/> -> toy-squeak
 - "Skates on Ice.wav" by Rehanjo (CC0 1.0), <https://freesound.org/people/Rehanjo/sounds/593623/> -> ice_skate-glide
 - "180530 Ice scrapes like skating foley.flac" by TRP (CC0 1.0), <https://freesound.org/people/TRP/sounds/570990/> -> ice_skate-glide
 - "Blow hard #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/blow-hard-1-s1602.html> -> blow-puff
 - "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/> -> crowd-cheer
 - "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/> -> crowd-cheer
 - "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/> -> crowd-cheer
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html> -> land-wood
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html> -> land-wood
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
 
 ------------------------------------------------------------------------------
 MIT License

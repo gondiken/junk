@@ -33,7 +33,7 @@ public final class World {
 
     // ---- Props
     private final Mesh[] kinds;
-    private static final int FIR = 0, FIRS = 3, FAR = 3, ROCK = 6, SNOWMAN = 7, HUT = 8, GATEP = 9, BUNT = 10, ARCH = 11, START = 12, KINDS = 13;
+    private static final int FIR = 0, FIRS = 3, FAR = 3, ROCK = 6, SNOWMAN = 7, HUT = 8, GATEP = 9, BUNT = 10, ARCH = 11, START = 12, BUTTON = 13, WOOL = 14, PENGUIN = 15, GALLOWS = 16, POM = 17, BEAD = 18, KINDS = 19;
     private final float[][] copies = new float[KINDS][8 * 1100];
     private final int[] copyN = new int[KINDS], copyB = new int[KINDS];
 
@@ -62,6 +62,12 @@ public final class World {
         kinds[BUNT] = Props.bunting();
         kinds[ARCH] = Props.arch(11, true);
         kinds[START] = Props.arch(9, false);
+        kinds[BUTTON] = Props.button();
+        kinds[WOOL] = Props.wool();
+        kinds[PENGUIN] = Props.penguin();
+        kinds[GALLOWS] = Props.gallows();
+        kinds[POM] = Props.pom();
+        kinds[BEAD] = Props.bead();
         for (int i = 0; i < KINDS; i++) {
             kinds[i].upload(gl);
             copyB[i] = gl.buffer(copies[i], 8, true);
@@ -187,6 +193,9 @@ public final class World {
     private Course course;
     private int[] chunkV = new int[0], chunkMap = new int[0];
     private float[] chunkZ = new float[0];
+    private Mesh[] worksOf = new Mesh[0];
+    private int oneCopy = -1;
+    private final float[] blobs = new float[6 * 4];
     private int chunkI = -1, chunkN;
     private static final float[] D = across();
 
@@ -205,6 +214,7 @@ public final class World {
         float[][] corners;
         byte[][] maps;
         float[] z;
+        Mesh[] works;
         private final Look look;
 
         public Look look() { return look; }
@@ -216,6 +226,7 @@ public final class World {
             corners = new float[n][];
             maps = new byte[n][];
             z = new float[n];
+            works = new Mesh[n];
             final float[] sun = look.sunDir();
             final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
             Thread[] hands = new Thread[4];
@@ -227,6 +238,7 @@ public final class World {
                             z[i] = -Course.BEFORE + i * LONG;
                             corners[i] = corners(course, z[i]);
                             maps[i] = map(course, z[i], sun);
+                            works[i] = Props.works(course, z[i], z[i] + LONG);
                         }
                     }
                 };
@@ -272,6 +284,7 @@ public final class World {
             float[] sh = new float[SIZE * SIZE];
             float sx = -sun[0] / sun[1], sz = -sun[2] / sun[1];
             for (Course.Thing t : c.things) {
+                if (t.kind == Course.POST) continue;
                 float h = t.kind == Course.TREE ? t.size : t.kind == Course.SNOWMAN ? 1.8f * t.size : t.kind == Course.HOUSE ? t.size * 1.0f : t.size * 0.8f;
                 if (t.z + h * 2.5f < z0 || t.z - h * 2.5f > z0 + 92) continue;
                 float tx = t.x - c.mid(t.z) + 46, tz = t.z - z0;
@@ -295,6 +308,27 @@ public final class World {
                     if (q > 1.02f) s = 0;
                     int o = b * SIZE + a;
                     if (s > sh[o]) sh[o] = s;
+                }
+            }
+            // Things to do throw theirs too: a block as long, wide and high as they are.
+            for (Course.Thing t : c.works) {
+                float h = t.kind == Course.RAIL ? 0.5f : t.high;
+                if (h <= 0 || t.sway > 0 || t.z + 24 < z0 || t.z - 24 > z0 + 92) continue;
+                float tx = t.x - c.mid(t.z) + 46, tz = t.z - z0, reach = Math.max(t.len, t.wide) / 2 + 2.5f * h;
+                float wide = t.kind == Course.RAIL ? 0.22f : t.kind == Course.BUTTON ? 1.35f : t.wide / 2, len = t.kind == Course.BUTTON ? 1.35f : t.kind == Course.LOG ? 0.28f : t.len / 2;
+                float sn = U.sin(t.dir), cs = U.cos(t.dir);
+                int a0 = Math.max(0, (int) ((tx - reach) / per)), a1 = Math.min(SIZE - 1, (int) ((tx + reach) / per));
+                int b0 = Math.max(0, (int) ((tz - reach) / per)), b1 = Math.min(SIZE - 1, (int) ((tz + reach) / per));
+                for (int b = b0; b <= b1; b++) for (int a = a0; a <= a1; a++) {
+                    float most = 0, bend = c.mid(z0 + (b + 0.5f) * per) - c.mid(t.z);
+                    for (int k = 0; k < 6; k++) {
+                        float up = h * k / 5, px = (a + 0.5f) * per - tx + bend - sx * up, pz = (b + 0.5f) * per - tz - sz * up;
+                        float al = px * sn + pz * cs, ac = U.abs(px * cs - pz * sn);
+                        if (t.kind == Course.RAMP && up > Course.rise(t, U.clamp(al + len, 0, t.len)) + 0.05f) continue;
+                        most = Math.max(most, U.sat((len - U.abs(al)) / 0.12f + 0.5f) * U.sat((wide - ac) / 0.12f + 0.5f));
+                    }
+                    int o = b * SIZE + a;
+                    if (most > sh[o]) sh[o] = most;
                 }
             }
             byte[] m = new byte[SIZE * SIZE * 4];
@@ -327,6 +361,9 @@ public final class World {
         course = b.course;
         look = b.look;
         int n = b.corners.length, w = D.length;
+        for (Mesh m : worksOf) if (m != null) { gl.delete(m.vbo); gl.delete(m.ibo); }
+        worksOf = b.works;
+        for (Mesh m : worksOf) if (m != null) m.upload(gl);
         chunkV = new int[n];
         chunkMap = new int[n];
         chunkZ = b.z;
@@ -446,6 +483,21 @@ public final class World {
         gl.set4(u("uTrack"), c[0], c[1], c[2], 0.85f);
         gl.set4(u("uCord"), pal[24], pal[25], pal[26], 1 - up);
         gl.set4(u("uSize"), 1 + up, 0, 0, 0);
+        // Whatever moves carries its shadow with it.
+        java.util.Arrays.fill(blobs, 0);
+        int nb = 0;
+        if (!high) for (Course.Thing t : course.works) {
+            float dz = t.z - cam.eye[2];
+            if (t.sway == 0 || dz < -2 || dz > 170 || nb == 6) continue;
+            boolean pom = t.kind == Course.POM;
+            float up = pom ? t.y - t.high + 0.85f : t.size;
+            blobs[nb * 4] = t.x - sun[0] / sun[1] * up;
+            blobs[nb * 4 + 1] = t.z - sun[2] / sun[1] * up;
+            blobs[nb * 4 + 2] = pom ? 0.85f : t.size * 1.05f;
+            blobs[nb * 4 + 3] = pom ? 0.85f : 0.9f;
+            nb++;
+        }
+        gl.set4v(u("uBlob"), 6, blobs);
         gl.unbind(3);
         for (int i = 0; i < chunkV.length; i++) {
             if (!high && chunkZ[i] + LONG < cam.eye[2] - (round ? 640 : 12) || chunkZ[i] > cam.eye[2] + (high ? 4000 : 640)) continue;
@@ -485,6 +537,28 @@ public final class World {
                 default:
             }
         }
+        for (Course.Thing t : course.works) {
+            if (t.sway == 0 && t.kind != Course.BUTTON || !seen(t.z, 260)) continue;
+            float k = t.hit < 1.6f ? U.exp(-t.hit * 3.2f) * U.sin(t.hit * 17) : 0;
+            switch (t.kind) {
+                case Course.BUTTON: copy(BUTTON, t.x, t.y - 0.10f * k, t.z, t.dir, 1 + 0.14f * k, -0.01f, 0, 0); break;
+                case Course.BALL: copy(WOOL, t.x, t.y + t.size * 0.94f, t.z, t.dir, t.size, 100 - t.roll, 0, 0); break;
+                case Course.PENGUIN: {
+                    // Waddling: from foot to foot with a hop in it; a knock sends them up.
+                    float w = time * 9 + t.phase * 5, hop = 0.05f * U.abs(U.sin(w)) + (t.hit < 0.9f ? 1.6f * U.sin(t.hit / 0.9f * U.PI) : 0);
+                    copy(PENGUIN, t.x, t.y + hop, t.z, t.dir + t.side * (U.PI / 2 + 0.6f) + 0.10f * U.sin(w) + (t.hit < 0.9f ? t.hit * 7 : 0), 0.80f, 100 + 0.13f * U.sin(w), 0, 0);
+                    break;
+                }
+                case Course.POM: {
+                    float top = t.high - 0.85f + 7.65f, cy = t.y;
+                    copy(GALLOWS, t.x0, t.high - 0.85f, t.z, t.dir, 1, -0.01f, 0, 0);
+                    copy(POM, t.x, cy, t.z, t.dir, t.size, 100 + 0.7f * k, 0, 0);
+                    for (int i = 1; i <= 14; i++) { float q = i / 15f; copy(BEAD, U.mix(t.x, t.x0, q), U.mix(cy, top, q), t.z, 0, 0.075f, -0.01f, 0, 0); }
+                    break;
+                }
+                default:
+            }
+        }
         for (Course.Gate g : course.gates) {
             if (!seen(g.z, 330)) continue;
             float cs = U.cos(g.dir), sn = U.sin(g.dir), w = g.wide * 0.5f;
@@ -512,6 +586,13 @@ public final class World {
             gl.bind(copyB[k], 5, COPY_S, true);
             gl.indexed(kinds[k].ibo, kinds[k].m, copyN[k]);
         }
+        if (oneCopy < 0) oneCopy = gl.buffer(new float[]{0, 0, 0, 0, 1, -0.01f, 0, 0}, 8, false);
+        for (int i = 0; i < worksOf.length; i++) {
+            if (worksOf[i] == null || !high && (chunkZ[i] + LONG < cam.eye[2] - (round ? 200 : 8) || chunkZ[i] > cam.eye[2] + 300)) continue;
+            gl.bind(worksOf[i].vbo, 0, Mesh.SIZES, false);
+            gl.bind(oneCopy, 5, COPY_S, true);
+            gl.indexed(worksOf[i].ibo, worksOf[i].m, 1);
+        }
         gl.unbind(5);
     }
 
@@ -536,6 +617,9 @@ public final class World {
             for (int s = -1; s <= 1; s += 2) {
                 float x = p[k] + px * Trail.HALF * s, z = p[k + 2] + pz * Trail.HALF * s;
                 o = put(o, x, p[k + (s < 0 ? 8 : 9)] + 0.02f, z, s, p[k + 5], p[k + 6], p[k + 7] * fade * strength, col);
+                // Where they flew along the thread turns to gold.
+                float gold = p[k + 10];
+                if (gold > 0) { trail[o - 3] = U.mix(col[0], 1.0f, gold); trail[o - 2] = U.mix(col[1], 0.76f, gold); trail[o - 1] = U.mix(col[2], 0.16f, gold); }
             }
         }
         strip(o, wide);

@@ -155,7 +155,7 @@ public final class App {
         paused = false;
         won = null;
         kept = false;
-        held = -1;
+        held = spare = -1;
         open = 0;
     }
 
@@ -170,6 +170,14 @@ public final class App {
     private int pressed = -1, finger = -1, held = -1;
     private float downX, downY, x, y, slide, slideV, steerX;
     private boolean moved;
+    /** The finger on the way down: where it is, where it counts from, since when, and its last few places. */
+    private float steerY, restY, downFor, beganX, beganY;
+    private final float[] pathX = new float[6], pathY = new float[6];
+    private int pathN;
+    private boolean flicked, fresh;
+    /** A second finger that is down, ready to take over. */
+    private int spare = -1;
+    private float spareX, spareY;
     private float pressing;
 
     private float hot(int act, float x, float y, float r) {
@@ -208,8 +216,15 @@ public final class App {
                     finger = id;
                     moved = false;
                 } else if (page == RIDE && run != null && !paused && !run.over) {
+                    // A second finger while the first one steers: jump.
+                    if (held >= 0 && held != id && run.going) { spare = id; spareX = px; spareY = py; hop(true); continue; }
                     held = id;
-                    steerX = px;
+                    steerX = beganX = px;
+                    steerY = restY = beganY = py;
+                    downFor = 0;
+                    pathN = 0;
+                    flicked = false;
+                    fresh = run.going;
                     if (!run.going && open > 0.25f) {
                         run.go();
                         if (!save.begun) { save.begun = true; store(); }
@@ -217,7 +232,8 @@ public final class App {
                 } else if (finger < 0) { finger = id; pressed = -1; moved = false; }
                 if (finger == id) { downX = x = px; downY = y = py; slideV = 0; }
             } else if (kind == MOVE) {
-                if (id == held) steerX = px;
+                if (id == held) { steerX = px; steerY = py; }
+                if (id == spare) { spareX = px; spareY = py; }
                 if (id == finger) {
                     if (U.abs(px - downX) > 10 || U.abs(py - downY) > 10) moved = true;
                     if (moved && page == MAP) slide = (px - downX) / ui.wide;
@@ -226,7 +242,20 @@ public final class App {
                     y = py;
                 }
             } else {
-                if (id == held) held = -1;
+                if (id == spare) spare = -1;
+                if (id == held) {
+                    if (kind == UP && fresh && !flicked) {
+                        // What the finger did just before it left: next to nothing is a tap, a quick stroke a flick.
+                        boolean brief = downFor < 0.22f;
+                        int k = Math.min(pathN - 1, 5);
+                        float dx = px - (brief || k < 0 ? beganX : pathX[k]), dy = py - (brief || k < 0 ? beganY : pathY[k]);
+                        if (brief && U.abs(dx) + U.abs(dy) < 16) hop(true);
+                        else stroke(dx, dy, 30, 36);
+                    }
+                    held = -1;
+                    // The other thumb takes over.
+                    if (spare >= 0) { held = spare; spare = -1; steerX = beganX = spareX; steerY = restY = beganY = spareY; downFor = 0; pathN = 0; fresh = flicked = false; }
+                }
                 if (id == finger) {
                     int act = pressed;
                     finger = -1;
@@ -238,6 +267,131 @@ public final class App {
                 }
             }
         }
+    }
+
+    private void hop(boolean meant) {
+        if (page != RIDE || run == null || paused || run.over || !run.going) return;
+        boolean air = run.you().air && run.you().trick == 0;
+        run.tap();
+        if (air && run.you().trick != 0) learn(4);
+        else if (meant) learn(1);
+    }
+
+    /** A quick stroke of the finger: up from the snow is a jump, any way at all in the air a trick. Returns whether it was one. */
+    private boolean stroke(float dx, float dy, float inAir, float onSnow) {
+        if (page != RIDE || run == null || paused || run.over) return false;
+        Skier me = run.you();
+        if (me.air && me.airTime > 0.10f) {
+            if (dx * dx + dy * dy < inAir * inAir) return false;
+            if (run.trick(U.abs(dx) > U.abs(dy) ? dx < 0 ? 1 : 2 : dy > 0 ? 3 : 4)) learn(4);
+            return true;
+        }
+        if (-dy < onSnow || -dy < 1.5f * U.abs(dx)) return false;
+        hop(false);
+        return true;
+    }
+
+    /** Reads quick moves of the finger that steers: up is a jump, any way at all in the air is a trick. Slow ones set the pace. */
+    private void flick(float dt) {
+        if (held < 0) { run.pace = 0; return; }
+        downFor += dt;
+        System.arraycopy(pathX, 0, pathX, 1, 5);
+        System.arraycopy(pathY, 0, pathY, 1, 5);
+        pathX[0] = steerX;
+        pathY[0] = steerY;
+        pathN = Math.min(6, pathN + 1);
+        int k = Math.min(pathN - 1, Math.max(1, Math.round(0.08f / Math.max(0.004f, dt))));
+        if (k > 0 && k < 6) {
+            float dx = pathX[0] - pathX[k], dy = pathY[0] - pathY[k];
+            // While the finger stays down only a very quick one is a jump; pushing up briskly just means faster.
+            if (flicked) { if (dx * dx + dy * dy < 144) flicked = false; }
+            else flicked = stroke(dx, dy, 34, 88);
+        }
+        restY = U.clamp(restY, steerY - 74, steerY + 74);
+        float up = restY - steerY;
+        run.pace = Math.signum(up) * U.sat((U.abs(up) - 13) / 46);
+        if (run.pace > 0.6f) { paceFor += dt; if (paceFor > 0.5f) learn(2); }
+        else if (run.pace < -0.6f) { paceFor += dt; if (paceFor > 0.4f) learn(8); }
+        else paceFor = 0;
+    }
+
+    private float paceFor;
+
+    private void learn(int bit) {
+        if (run != null && run.going && (save.knows & bit) == 0) { save.knows |= bit; lessonAt = null; store(); }
+    }
+
+    /** What is being shown right now, 0 for nothing, how long, and the thing it is about. */
+    private int lesson, holds;
+    private float lessonFor, steered, braked;
+    private Course.Thing lessonAt;
+
+    /** The first time something new can be done, the world holds its breath for a moment. Returns how fast time runs. */
+    private float lessons(Run r, Skier me, float dt) {
+        int was = lesson;
+        lesson = 0;
+        boolean hold = false;
+        if (r.going && !r.over && me.state == Skier.RIDE) {
+            float v = Math.max(5, me.speed());
+            steered += held >= 0 && U.abs(r.aim) > 0.15f ? dt : 0;
+            if (steered > 0.9f) learn(16);
+            if ((save.knows & 1) == 0 && !me.air) {
+                for (Course.Thing t : r.course.worksNear(me.z + v * 0.5f)) if (t.kind == Course.LOG && t.z > me.z + 1 && t.z - me.z < v * 0.62f && U.abs(Course.across(t, me.x, me.z)) < t.wide / 2 + 1) {
+                    if (lessonAt != t) { lessonAt = t; lessonFor = 0; holds++; }
+                    lesson = 1;
+                    // Time slows twice at the most, and not for long.
+                    hold = holds <= 2 && lessonFor < 1.8f;
+                }
+            } else if ((save.knows & 5) == 1 && me.air && me.trick == 0 && me.airTime > 0.2f && me.left(r.course) > 1.05f) {
+                lesson = 4;
+                hold = was != 4 || lessonFor < 1.8f;
+            }
+            if (lesson == 0 && (save.knows & 16) == 0 && r.since > 0.5f) lesson = 16;
+            if (lesson == 0 && (save.knows & 2) == 0 && r.since > 1.2f && r.since < 11 && held >= 0 && !me.air) lesson = 2;
+            if (lesson == 0 && (save.knows & 26) == 18 && me.speed() > 25 && !me.air) {
+                lesson = 8;
+                braked += dt;
+                if (braked > 3.5f) learn(8);
+            }
+        }
+        if (lesson != was && lesson != 0 && lesson != 1) lessonFor = 0;
+        lessonFor += dt;
+        slowly += ((hold ? 0.06f : 1) - slowly) * U.ease(dt, hold ? 0.04f : 0.10f);
+        return slowly;
+    }
+
+    private float slowly = 1;
+
+    /** Two or three words and the finger's own move, drawn in thread. */
+    private void lesson(Run r) {
+        if (lesson == 0) return;
+        float a = U.sat(lessonFor * 6), mid = ui.wide / 2, y = ui.tall * 0.30f, t = lessonFor % 1.3f / 1.3f;
+        String[] say = lesson == 1 ? new String[]{"Tap", "to jump"} : lesson == 4 ? new String[]{"Swipe", "to flip"} : lesson == 16 ? new String[]{"Hold", "and slide to steer"} : lesson == 2 ? new String[]{"Push up", "to go faster"} : new String[]{"Pull down", "to brake"};
+        ui.glow(mid, y - 4, 330, 170, 0x1A2030, 0.62f * a);
+        ui.words(say[0], mid, y, 42, GOLD, a);
+        ui.words(say[1], mid, y + 31, 24, CREAM, a);
+        // The finger: a ring that beats, or slides the way to go.
+        float fx = held >= 0 ? steerX : mid, fy = held >= 0 ? Math.min(steerY, ui.tall - 110) - 74 : ui.tall * 0.74f, go = U.step(0.15f, 0.75f, t), fade = a * (1 - U.step(0.8f, 1, t));
+        if (lesson == 1) {
+            float beat = U.sin(t * U.PI);
+            ui.glow(fx, fy, 130, 130, 0x1A2030, 0.45f * a);
+            ui.bit("ring", fx, fy, 96 - 34 * beat, clock * 0.4f, CREAM, a);
+            ui.bit("button", fx, fy, 38 + 8 * beat, 0, GOLD, a);
+            return;
+        }
+        if (lesson == 16) {
+            float sx = mid + U.sin(lessonFor * 2.4f) * ui.wide * 0.24f, sy = ui.tall * 0.80f;
+            ui.glow(mid, sy, ui.wide * 0.8f, 130, 0x1A2030, 0.40f * a);
+            ui.cord(mid - ui.wide * 0.24f, sy, mid + ui.wide * 0.24f, sy, 6, CREAM, 0.8f * a);
+            ui.bit("ring", sx, sy, 58, clock * 0.4f, CREAM, a);
+            ui.bit("button", sx, sy, 38, 0, GOLD, a);
+            return;
+        }
+        float dir = lesson == 8 || lesson == 4 ? 1 : -1, y0 = fy - dir * 42, y1 = y0 + dir * 84 * go;
+        ui.glow(fx, fy, 130, 190, 0x1A2030, 0.45f * a);
+        if (go > 0.02f) ui.cord(fx, y0, fx, y1, 9, GOLD, fade);
+        ui.bit("ring", fx, y1, 52, clock * 0.4f, CREAM, fade);
+        ui.bit("button", fx, y1, 32, 0, GOLD, fade);
     }
 
     /** Whether the finger has left what it pressed. */
@@ -265,7 +419,7 @@ public final class App {
         page = p;
         open = 0;
         untry();
-        pressed = finger = held = -1;
+        pressed = finger = held = spare = -1;
         if (p == HOME || p == DRESS) {
             if (run == null || run.going || run.id < 0) { fromHome = true; home(); }
         }
@@ -363,14 +517,12 @@ public final class App {
     }
 
     private void music() {
-        boolean free = run != null && run.id < 0;
-        if (page != RIDE) { sound.music(2); sound.lively(1); sound.quiet(); return; }
+        if (page != RIDE) { sound.airy(0); sound.music(2); sound.lively(1); sound.quiet(); return; }
         if (run == null || !run.going) { sound.music(2); sound.lively(1); return; }
         int m = run.mountain();
         sound.music(m == 1 || m == 5 ? 1 : 0);
-        // Parts join in while the run flows: gates in a row, or simply gliding when alone.
-        float v = run.over ? 0.75f : free ? U.sat(run.since / 40) : U.sat(run.you().run / 7f);
-        if (paused) v = 0;
+        float v = run.music();
+        if (paused) { v = 0; sound.airy(0); }
         sound.lively(v);
         if (paused) sound.quiet();
     }
@@ -389,7 +541,7 @@ public final class App {
         float y = ui.top + 66;
         boolean light = Look.ALL[run != null ? run.mountain() : race / Journey.EACH].bright;
         ui.glow(ui.wide / 2, y - 14, 420, 170, light ? CREAM : 0x23304E, light ? 0.75f * a : 0.42f * a);
-        ui.words("Slipstitch", ui.wide / 2, y, 56, light ? INK : CREAM, a);
+        ui.words("Silk Slopes", ui.wide / 2, y, 52, light ? INK : CREAM, a);
         // Two ski tracks for an underline.
         for (int k = 0; k < 2; k++) {
             float px = 0, py = 0;
@@ -688,7 +840,12 @@ public final class App {
         float sx = r.eye.swing > 0.9f ? U.clamp(at[0], 0.3f, 0.7f) * ui.wide : ui.wide / 2;
         r.aim = U.clamp((steerX - sx) / (Math.min(ui.wide, 420) * 0.46f), -1, 1);
         if (!r.going && !fromHome) r.eye.swing = 1;
-        if (!paused) r.step(dt);
+        if (!paused) {
+            if (r.going && !r.over) flick(dt);
+            float run = lessons(r, me, dt);
+            r.step(dt * run);
+            dt *= run;
+        }
         r.draw(world, w, h, paused ? 0 : dt, true);
         float mid = ui.wide / 2;
         if (!r.going) { invite(); }
@@ -738,9 +895,23 @@ public final class App {
     private void riding(Run r, Skier me) {
         if (held >= 0) {
             // A loop of thread round the finger, tied to the skis.
-            float y = Math.min(ui.tall - 60, ui.tall * 0.86f);
-            ui.bit("ring", steerX, y, 40, clock, CREAM, 0.55f);
-        } else if (r.idleFor > 2) loop(r.idleFor - 2);
+            ui.bit("ring", steerX, steerY, 62, clock, CREAM, 0.45f);
+            // Chevrons above it for speed, below it for braking.
+            float p = r.pace, u = p > 0 ? -1 : 1;
+            for (int i = 0; i < 3; i++) {
+                float al = U.sat((U.abs(p) - i * 0.30f) * 4);
+                if (al <= 0) break;
+                float cy = steerY + u * (44 + i * 13 + (p > 0 ? 3 * U.sin(clock * 14 - i) : 0));
+                for (int s = -1; s <= 1; s += 2) ui.cord(steerX, cy, steerX + s * 15, cy - u * 9, 5.5f, p > 0 ? GOLD : CREAM, 0.95f * al);
+            }
+        } else if (r.idleFor > 2 && lesson == 0) loop(r.idleFor - 2);
+        lesson(r);
+        if (r.landedFor < 1.1f && lesson == 0) {
+            float q = r.landedFor, a = 1 - U.step(0.75f, 1.1f, q), size = 34 * (1 + 0.35f * U.sin(U.sat(q / 0.25f) * U.PI)) * U.step(0, 0.10f, q);
+            String say = r.landed == 1 ? "Nice" : r.landed == 2 ? "Double" : r.landed == 3 ? "Triple" : "Unreal";
+            ui.glow(ui.wide / 2, ui.tall * 0.26f, 210, 84, 0x1A2030, 0.45f * a);
+            ui.words(say, ui.wide / 2, ui.tall * 0.27f, size, GOLD, a);
+        }
         if (r.alone()) return;
         int p = r.race.place(me);
         if (p != lastPlace) { lastPlace = p; placePop = 1; }

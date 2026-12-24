@@ -6,8 +6,8 @@ import slip.sim.U;
 
 /** The line of thread one skier has sewn into the mountain. */
 public final class Trail {
-    /** x, y, z, dir x, dir z, metres along, skid, strength, height of the snow under both edges */
-    public static final int F = 10;
+    /** x, y, z, dir x, dir z, metres along, skid, strength, height of the snow under both edges, how golden */
+    public static final int F = 11;
     /** Half as wide as a pair of skis stands. */
     static final float HALF = 0.46f;
     public float[] p = new float[F * 512];
@@ -40,7 +40,8 @@ public final class Trail {
         p[o + 4] = hz;
         p[o + 5] = along;
         p[o + 6] = U.sat(s.skid * 1.5f);
-        p[o + 7] = s.air || s.state == Skier.TUMBLE ? 0 : 1;
+        p[o + 7] = s.air || s.on != null || s.state == Skier.TUMBLE ? 0 : 1;
+        p[o + 10] = U.sat(s.boost * 2.5f);
         float px = p[o + 4] * HALF, pz = -p[o + 3] * HALF;
         p[o + 8] = World.snow(c, s.x - px, s.z - pz);
         p[o + 9] = World.snow(c, s.x + px, s.z + pz);

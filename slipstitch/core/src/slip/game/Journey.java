@@ -18,20 +18,33 @@ public final class Journey {
 
     public static int kind(int r) { return KIND[r / EACH][r % EACH]; }
 
+    /**
+     * What lies between the gates of each race: L log, R ramp, P fast pad, B springy button, I rail, S stream, O rolling ball of
+     * wool, G penguins, M swinging pompom. Something new comes along every few races.
+     */
+    private static final String[] PLAN = {
+        "PLRPLR.L", "PLRPL", "BPLRB", "ILPIRL", "LBPRLI", "RILBPLR",
+        "OPLRO", "LOIBL", "OPRLO", "OLIBOP", "SPLRSI", "SOLPR",
+        "GRPLG", "SGIRLP", "GLPOR", "BGLSI", "RGOLPSI", "GSBPL",
+        "MPLRM", "LMISRO", "MGLBPO", "MLRPO", "BMLSPG", "OMILGR",
+        "LSPRLO", "GLMIPSOL", "MOBLSP", "SLRPM", "LGOIMLB", "OLSRMGPL",
+        "LOLMPSRG", "GMBSLP", "LMOLGSI", "MLOPSL", "OSLBMLG", "LGMROSILPMB"};
+
     public static Course.Spec spec(int r) {
         int m = r / EACH, k = kind(r);
         float t = r / (RACES - 1f);
         Course.Spec s = new Course.Spec();
         s.seed = 101 + r * 13;
-        s.slope = 12.5f + 4.0f * t;
+        s.plan = PLAN[r];
+        s.slope = 18.5f + 2.5f * t;
         s.steep = 1.6f + 2.2f * t;
-        s.bend = 26 + 16 * t;
-        s.length = 950 + 450 * t;
-        s.width = 20 - 2 * t;
-        s.gateEvery = 46;
-        s.swing = 7.0f + 2.0f * t;
-        s.gateWide = 7.4f - 2.0f * t;
-        s.trees = new float[]{0.45f, 0.35f, 0.5f, 0.9f, 0.25f, 0.5f}[m];
+        s.bend = 21 + 8 * t;
+        s.length = 1120 + 560 * t;
+        s.width = 16 - 1.5f * t;
+        s.gateEvery = 66 - 6 * t;
+        s.swing = 5.2f + 2.6f * t;
+        s.gateWide = 8.2f - 1.8f * t;
+        s.trees = new float[]{0.7f, 0.6f, 0.7f, 1.0f, 0.5f, 0.7f}[m];
         s.islands = 0.15f + 0.25f * t;
         s.bumps = 0.25f;
         if (m == 4) s.ice = 0.7f;
@@ -40,26 +53,26 @@ public final class Journey {
         switch (k) {
             case TWIN:
                 s.twin = true;
-                s.length = 700 + 250 * t;
-                s.bend = 9;
-                s.width = 20.5f;
-                s.gateEvery = 42;
-                s.swing = 5.0f + 0.8f * t;
-                s.gateWide = 5.4f - 1.0f * t;
+                s.length = 1000 + 400 * t;
+                s.bend = 7;
+                s.width = 19.5f;
+                s.gateEvery = 62 - 4 * t;
+                s.swing = 4.2f + 1.0f * t;
+                s.gateWide = 6.2f - 0.8f * t;
                 s.islands = 0;
                 break;
             case WOODS:
                 s.trees = 1;
                 s.islands = 0.9f + 0.7f * t;
-                s.powder = 0.22f;
-                s.width = 23;
-                s.gateEvery = 64;
-                s.swing = 9;
-                s.length *= 0.9f;
+                s.powder = 0.12f;
+                s.width = 20;
+                s.gateEvery = 68;
+                s.swing = 7.5f;
+                s.length *= 0.95f;
                 break;
             case JUMPS:
-                s.jumps = 3 + r / 16;
-                s.rollers = 0.8f;
+                s.jumps = 4 + r / 16;
+                s.rollers = 0.5f;
                 s.gully = Math.max(s.gully, 0.45f);
                 s.bend *= 0.75f;
                 break;
@@ -68,22 +81,23 @@ public final class Journey {
         return s;
     }
 
-    /** The slope for going down as one likes: long, wide, nobody else. */
+    /** The slope for going down as one likes: long, wide, nobody else, and full of things to play with. */
     public static Course.Spec free(int m) {
         Course.Spec s = new Course.Spec();
         s.seed = 900 + m * 7;
-        s.length = 3400;
-        s.slope = 12.5f;
+        s.plan = new String[]{"RPLBI", "RBOPIL", "BRSIPR", "OBRLIS", "GRPBSI", "RMBIPOG"}[m];
+        s.length = 3000;
+        s.slope = 18;
         s.steep = 2.4f;
-        s.bend = 34;
-        s.width = 24;
+        s.bend = 24;
+        s.width = 19;
         s.gateEvery = 0;
-        s.trees = new float[]{0.45f, 0.35f, 0.5f, 0.9f, 0.25f, 0.5f}[m];
+        s.trees = new float[]{0.7f, 0.6f, 0.7f, 1.0f, 0.5f, 0.7f}[m];
         s.islands = m == 3 ? 1.0f : 0.5f;
-        s.jumps = 4;
+        s.jumps = 6;
         s.gully = 0.3f;
         s.rollers = 0.3f;
-        s.powder = m == 3 ? 0.15f : 0;
+        s.powder = m == 3 ? 0.1f : 0;
         return s;
     }
 
@@ -92,14 +106,17 @@ public final class Journey {
         float best = skill(r, level);
         int n = kind(r) == TWIN ? 1 : kind(r) == WOODS ? 3 : 5;
         Rival[] v = new Rival[n];
-        for (int i = 0; i < n; i++) v[i] = new Rival(Math.max(-1.2f, best - i * (0.11f + 0.03f * (i & 1))), 40 + r * 7 + i * 3);
+        for (int i = 0; i < n; i++) v[i] = new Rival(Math.max(-1.6f, best - i * (0.11f + 0.03f * (i & 1))), 40 + r * 7 + i * 3);
+        if (r < 9) v[0].chase = true;
+        // In the first two races the whole field stays in sight, however someone finds their feet.
+        if (r < 2) for (Rival q : v) { q.chase = true; q.wait = r == 0 ? 3 : 1.4f; }
         return v;
     }
 
     /** How good the best rival is, up to 1. */
     static float skill(int r, float level) {
         float t = r / (RACES - 1f), step = (r % EACH) / (EACH - 1f) * 0.10f - 0.05f;
-        return Math.min(1, 0.16f + (r == 1 ? 0.25f : 0) + 0.08f * U.sat((r - 4) / 6f) + 0.68f * t - (kind(r) == TWIN ? 0.06f : 0.16f) * Math.max(0, 3 - r) + step + (level - 1) * 0.22f - (kind(r) == TWIN ? -0.06f : 0.08f));
+        return Math.min(1, 0.16f + (r == 0 ? -0.55f : r == 1 ? -0.05f : r == 2 ? -0.15f : r == 5 || r == 8 ? 0.14f : 0) + 0.08f * U.sat((r - 4) / 6f) + 0.68f * t - (kind(r) == TWIN ? 0.06f : 0.16f) * Math.max(0, 3 - r) + step + (level - 1) * 0.22f - (kind(r) == TWIN ? -0.06f : 0.08f));
     }
 
     /** The eight others one meets, each always dressed the same. */

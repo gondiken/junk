@@ -17,7 +17,7 @@ public final class Figure {
     public float flex;
     /** The face: goggles up on the hat 0..1, eyelids open 0..1, where the eyes glance, gladness, resolve, an open mouth. */
     public float goggles = 1, lids = 1, glanceX, glanceY, glad = 0.6f, keen, mouth;
-    private float idle = 1, sway, bounce;
+    private float idle = 1, sway, bounce, grab, grind;
 
     // Smoothed pose, each following its own aim.
     private float lean, crouch = 0.15f, tuck, turnTo, back, armOut = 0.3f, pitch, roll, spread, plantL, plantR, happy, stagger, tumble, skidTurn, lastSide, clock, look;
@@ -80,7 +80,7 @@ public final class Figure {
         clock += dt;
         boolean ride = s.state == Skier.RIDE, fall = s.state == Skier.TUMBLE;
         lean = follow(lean, fall ? 0 : s.lean, dt, 0.03f);
-        tuck = follow(tuck, ride && !s.finished ? s.tuck : 0, dt, 0.10f);
+        tuck = follow(tuck, ride && !s.finished ? U.step(0.15f, 1, s.tuck) : 0, dt, 0.10f);
         float want = 0.16f + s.squat * 0.72f + 0.14f * U.clamp(s.load - 1.1f, 0, 1.2f);
         if (s.state == Skier.STAND) want = 0.20f + 0.05f * U.sin(clock * 2.3f + s.id);
         // Between two turns the body rises and lightens, then sinks into the next.
@@ -166,8 +166,20 @@ public final class Figure {
             F = turn(F, X, p);
             base = add(add(mid, N, -0.42f), v(0, 1, 0), 0.10f * tumble);
         }
+        // A trick goes round the middle of the body; sliding along a rail the skis lie across it.
+        grab = follow(grab, s.trick != 0 ? 1 : 0, dt, 0.07f);
+        grind = follow(grind, s.grind, dt, 0.06f);
+        float[] SKY = v(0, 1, 0);
+        if (s.flip != 0 || s.twirl != 0) {
+            float[] mid = add(base, N, 0.75f);
+            N = turn(N, L, s.flip); F = turn(F, L, s.flip);
+            F = turn(F, N, s.twirl); L = turn(L, N, s.twirl);
+            base = add(mid, N, -0.75f);
+            if (s.flip != 0) SKY = N;
+        }
+        if (grind > 0.01f) { F = turn(F, N, 1.15f * grind); L = turn(L, N, 1.15f * grind); }
         System.arraycopy(base, 0, root, 0, 3);
-        float th = lean * 0.96f, cr = U.mix(crouch, 0.92f, tumble);
+        float th = lean * 0.96f, cr = U.mix(U.mix(U.mix(crouch, 0.92f, tumble), 0.95f, grab), 0.5f, grind);
         // Hips: over the feet, leaned into the turn, a little behind when low.
         float hip = U.mix(0.885f, 0.50f, cr);
         float[] B = add(v(N[0] * U.cos(th), N[1] * U.cos(th), N[2] * U.cos(th)), L, U.sin(th));
@@ -189,9 +201,9 @@ public final class Figure {
         float[] nk = add(waist, chest[1], 0.39f);
         // The head stays level and looks where they want to go.
         float bow = s.finished ? 0.28f * (1 - happy) * idle : 0;
-        float[] hf = turn(FF, v(0, 1, 0), look + idleTurn * idle);
-        hf[1] = hf[1] * 0.35f - 0.06f + 0.10f * glanceY * idle - bow;
-        float[] hu = unit(add(v(0, 1, 0), axis, 0.35f));
+        float[] hf = turn(FF, SKY, look + idleTurn * idle - 1.0f * grind);
+        if (s.flip == 0) hf[1] = hf[1] * 0.35f - 0.06f + 0.10f * glanceY * idle - bow;
+        float[] hu = unit(add(SKY, axis, 0.35f));
         float[] hs = unit(M4.cross(hu, hf));
         hu = unit(add(M4.cross(unit(hf), hs), L, U.sin(th) * 0.25f));
         set(HEAD, UP, v(0, 1.42f, 0), frame(hu, hf), nk);
@@ -209,11 +221,11 @@ public final class Figure {
         for (int i = 0; i < 2; i++) {
             int sd = i == 0 ? 1 : -1, bone = i == 0 ? LEFT : RIGHT;
             // The inside ski runs a little ahead and the feet part as the lean grows.
-            float ahead = 0.10f * U.clamp(lean * sd * 1.3f, -1, 1), out = 0.115f + 0.07f * spread + 0.05f * tuck;
+            float ahead = 0.10f * U.clamp(lean * sd * 1.3f, -1, 1), out = 0.115f + 0.07f * spread + 0.05f * tuck + 0.13f * s.plough;
             float[] foot = add(add(base, L, sd * out), F, ahead);
-            float splay = s.air ? sd * 0.03f : 0, tip = s.air ? 0.10f + 0.16f * U.sin(Math.min(3, s.airTime * 2)) : 0;
+            float splay = s.air ? sd * 0.03f : -sd * 0.30f * s.plough, tip = s.air ? 0.10f + 0.16f * U.sin(Math.min(3, s.airTime * 2)) : 0;
             if (tumble > 0.02f) { foot = add(foot, L, sd * 0.16f * tumble); splay += sd * 0.5f * tumble; tip += 0.4f * tumble * (i == 0 ? 1 : -0.6f); }
-            else if (!s.air) {
+            else if (!s.air && s.on == null) {
                 float h = c.height(foot[0], foot[2], g);
                 foot[1] = U.clamp(h, foot[1] - 0.12f, foot[1] + 0.12f);
             }
@@ -249,6 +261,8 @@ public final class Figure {
             ox = U.mix(ox, 0.22f, st); oy = U.mix(oy, -0.20f, st); oz = U.mix(oz, 0.32f, st);
             oz = U.mix(oz, -0.30f, pu); oy = U.mix(oy, -0.36f, pu);
             ox = U.mix(ox, 0.26f, happy); oy = U.mix(oy, 0.30f + 0.17f * pump(i), happy); oz = U.mix(oz, 0.12f - 0.10f * pump(i), happy);
+            if (grab > 0.01f) { ox = U.mix(ox, i == 0 ? 0.05f : 0.42f, grab); oy = U.mix(oy, i == 0 ? -0.42f : 0.16f, grab); oz = U.mix(oz, i == 0 ? 0.26f : 0.02f, grab); }
+            if (grind > 0.01f) { ox = U.mix(ox, 0.44f, grind); oy = U.mix(oy, 0.02f + 0.05f * U.sin(clock * 7 + i * 2), grind); oz = U.mix(oz, 0.06f, grind); }
             ox = U.mix(ox, 0.34f, tumble); oy = U.mix(oy, 0.10f * sd, tumble);
             float[] hand = add(add(add(sh, chest[0], sd * ox), chest[1], oy), chest[2], oz);
             float[] elbowTo = add(add(add(v(0, 0, 0), chest[0], sd * (0.55f + 0.4f * tuck)), chest[1], -0.75f + 0.3f * tuck), chest[2], -0.45f);

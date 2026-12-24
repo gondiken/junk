@@ -46,6 +46,7 @@ final class Hand {
             break;
         }
         if (!gate || tz - pz > 75) { tz = pz + 14 + v * 0.8f; tx = c.line(tz, s.lane); }
+        for (Course.Thing t : c.worksNear(pz + v * 0.6f)) if ((t.kind == Course.PAD || t.kind == Course.RAIL || t.kind == Course.BUTTON) && t.z - t.len / 2 > pz + 1) { tx = t.x - t.len / 2 * U.sin(t.dir); tz = t.z - t.len / 2 * U.cos(t.dir); }
         for (Course.Thing t : c.things) {
             if (t.solid == 0 || t.z < pz + 1 || t.z > s.z + 5 + v * 1.3f) continue;
             float at = px + (tx - px) * (t.z - pz) / (tz - pz), off = at - t.x;
@@ -58,8 +59,31 @@ final class Hand {
     static float read(slip.game.Run run, float ahead) {
         Skier s = run.you();
         float look = 4 + s.speed() * 0.55f, z = s.z + s.vz * ahead + look;
+        for (Course.Thing t : run.course.worksNear(z)) if ((t.kind == Course.PAD || t.kind == Course.RAIL) && U.abs(t.z - z) < t.len / 2 + 3 && t.z - t.len / 2 > s.z + 1)
+            return U.clamp(-((float) Math.atan2(t.x - s.x - s.vx * ahead, t.z - s.z) - run.eye.yaw) / 1.22f, -1, 1);
         return U.clamp(-((float) Math.atan2(run.course.line(z, s.lane) - s.x - s.vx * ahead, look) - run.eye.yaw) / 1.22f, -1, 1);
     }
+
+    /**
+     * What the fingers do besides steering: hop over what lies ahead, go round in the air, crouch where it is straight.
+     * sure 0..1 is how often they manage. Sets the run's pace and returns whether to tap now.
+     */
+    static boolean works(slip.game.Run run, float sure) {
+        Skier s = run.you();
+        Course c = run.course;
+        float v = s.speed();
+        float q = s.z + v * 0.8f, bend = U.abs(c.line(q + 10, s.lane) - 2 * c.line(q, s.lane) + c.line(q - 10, s.lane)) / 100;
+        run.pace = sure > 0.5f && v * v * bend < 8 ? sure : 0;
+        if (s.air) return s.trick == 0 && s.airTime > 0.15f && U.hash((int) (s.z / 40) * 13) < sure * 1.3f - 0.4f && s.left(c) > 0.80f;
+        for (int k = 0; k < 2; k++) for (Course.Thing t : c.worksNear(s.z + k * 14)) {
+            boolean over = t.kind == Course.LOG || t.kind == Course.STREAM || t.kind == Course.BALL || t.kind == Course.PENGUIN || t.kind == Course.POM;
+            float dz = t.z - s.z, luck = U.hash(t.id * 17 + 5);
+            if (over && dz > 1 && dz < v * (0.16f + 0.24f * U.hash(t.id)) && luck < sure && U.abs(Course.across(t, s.x, s.z)) < t.wide / 2 + 1.8f) return true;
+        }
+        return false;
+    }
+
+    private float hopped, press;
 
     void step(float dt) {
         if (app.page != App.RIDE || app.run == null) return;
@@ -73,7 +97,12 @@ final class Hand {
         aim = U.clamp(aim, w * 0.03f, w * 0.97f);
         float most = w * 4.0f * dt;
         x += U.clamp((aim - x) * 0.30f, -most, most);
-        float y = h * (0.82f + 0.02f * U.sin(s.z / 9));
+        hopped -= dt;
+        boolean hop = works(app.run, 0.95f) && hopped <= 0;
+        if (hop) hopped = 0.5f;
+        if (hop && down) { app.touch(App.DOWN, 1, x, h * 0.7f); app.touch(App.UP, 1, x, h * 0.7f); }
+        press += (app.run.pace - press) * Math.min(1, dt * 6);
+        float y = h * (0.82f + 0.005f * U.sin(s.z / 9) - 0.075f * press);
         if (!down) { app.touch(App.DOWN, 0, x, y); down = true; }
         else app.touch(App.MOVE, 0, x, y);
     }

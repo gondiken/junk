@@ -112,6 +112,19 @@ public final class Sound {
         play("turn", 0.35f, 1.1f, 0);
     }
 
+    /** A clean landing after so many tricks: as many bright steps up. */
+    public void trick(int n) {
+        for (int i = 0; i < Math.min(4, n + 1); i++) play("bell", 0.55f - 0.06f * i, (tune == 1 ? 0.8909f : 1) * (float) Math.pow(2, SCALE[i + 1] / 12f), 0);
+        play("boost", 0.6f, 1.12f, 0);
+    }
+
+    private float airy;
+
+    /** 0 on the snow .. 1 high in the air: the music holds its breath and drops back in on landing. */
+    public synchronized void airy(float v) { airyAim = v; }
+
+    private float airyAim, lowL, lowR;
+
     /** 0 the daylight tune, 1 the night tune, 2 the menus, -1 none. */
     public synchronized void music(int t) {
         if (t == tune) return;
@@ -132,6 +145,12 @@ public final class Sound {
 
     /** The skis: silent while they run flat, a low crunch when an edge bites, rougher when they slide. */
     public synchronized void ski(Skier s, Course c, float dt) {
+        if (s != null && s.on != null && s.on.kind == Course.RAIL && !s.air) {
+            edge.aim = 0.35f;
+            edge.rateAim = 1.7f;
+            slide.aim = 0.12f;
+            return;
+        }
         if (s == null || s.state == Skier.STAND || s.air) {
             edge.aim = slide.aim = 0;
             flap.aim = s != null && s.air ? 0.22f : 0;
@@ -181,19 +200,27 @@ public final class Sound {
                 outR += x * v.r;
                 v.at += v.rate;
             }
+            float dryL = outL, dryR = outR;
+            outL = outR = 0;
             for (int t = 0; t < 3; t++) {
                 boolean on = t == tune && m;
                 Part[] ps = tunes[t];
                 if (!on && ps[0].vol < 0.0005f) continue;
                 for (Part p : ps) {
                     float aim = on ? p.aim : 0;
-                    p.vol += (aim - p.vol) * (on ? 0.00003f : 0.0001f);
+                    p.vol += (aim - p.vol) * (on ? 0.00006f : 0.0001f);
                     // All parts keep running so that they stay together.
                     float x = p.next() * p.vol * 0.62f;
                     outL += x * Math.min(1, 1 - p.pan);
                     outR += x * Math.min(1, 1 + p.pan);
                 }
             }
+            airy += (airyAim - airy) * (airyAim > airy ? 0.00025f : 0.0012f);
+            float open = 1 - airy * 0.965f;
+            lowL += (outL - lowL) * open;
+            lowR += (outR - lowR) * open;
+            outL = dryL + lowL * (1 + 0.5f * airy);
+            outR = dryR + lowR * (1 + 0.5f * airy);
             // Loud moments are pressed down softly instead of cracking.
             float a = Math.max(U.abs(outL), U.abs(outR)) * limit;
             if (a > 27000) limit *= 27000 / a;

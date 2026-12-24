@@ -17,7 +17,7 @@ public final class Eye {
     public float rise;
     /** For the view from the front: turn, distance, height of the eye and of the point looked at, sideways shift. */
     public float turn = 0.35f, near = 4.6f, eyeHigh = 1.35f, lookHigh = 1.05f, frontFov = 40, aside;
-    private float x, y, z, wide, slope = -0.2f, dipY;
+    private float x, y, z, wide, rush, slope = -0.2f, dipY;
     private boolean fresh = true;
     private final float[] g = new float[3];
 
@@ -38,12 +38,13 @@ public final class Eye {
         float ground = c.height(s.x, s.z, null);
         dipY += (s.y - ground - dipY) * U.ease(dt, 0.25f);
         y = ground + dipY * 0.75f;
-        wide += (U.sat((v - 8) / 22) - wide) * U.ease(dt, 0.6f);
+        wide += (U.sat((v - 9) / 24) - wide) * U.ease(dt, 0.5f);
+        rush += (U.sat(s.boost * 2) - rush) * U.ease(dt, 0.12f);
     }
 
     public void apply(Cam c, Course course) {
         float k = swing * swing * (3 - 2 * swing);
-        float back = 7.4f + 1.9f * wide, high = 4.2f + 0.5f * wide;
+        float back = 6.1f + 1.5f * wide - 0.5f * rush, high = 3.35f + 0.25f * wide;
         // Turning round the skier from the front to the back.
         float a = yaw * k + (1 - k) * (U.PI + turn), dist = U.mix(near, back, k), sn = U.sin(a), cs = U.cos(a);
         float ground = y - slope * dist * cs * 0.92f * k;
@@ -51,7 +52,7 @@ public final class Eye {
         c.eye[2] = z - cs * dist;
         c.eye[1] = U.mix(Math.max(y + eyeHigh, course.height(c.eye[0], c.eye[2], null) + 0.35f), ground + high, k);
         float far = 11.5f, tx = x + (sn * far) * k + aside * (1 - k), tz = z + cs * far * k, ty = U.mix(y + lookHigh, y + slope * far + 0.75f, k);
-        c.fov = U.mix(frontFov, 58 + 9 * wide, k);
+        c.fov = U.mix(frontFov, 60 + 17 * wide + 7 * rush, k);
         c.near = 0.3f;
         c.far = 900;
         if (rise > 0) {

@@ -44,6 +44,7 @@ public final class Race {
     public void step() {
         if (!started) return;
         clock += dt;
+        course.move(clock);
         for (Rival r : rivals) r.think(this, dt);
         for (Skier s : skiers) {
             float z0 = s.z, x0 = s.x;
@@ -58,6 +59,7 @@ public final class Race {
         }
         for (int i = 0; i < skiers.length; i++) for (int j = i + 1; j < skiers.length; j++) elbows(skiers[i], skiers[j]);
         for (Course.Thing t : course.solidNear(skiers[0].z)) if (t.hit < 90) t.hit += dt;
+        for (Course.Thing t : course.works) if (t.hit < 90) t.hit += dt;
     }
 
     private void draft(Skier s) {
@@ -71,7 +73,7 @@ public final class Race {
     }
 
     /** The push a gate gives, in m/s. */
-    public static final float GATE_PUSH = 5.0f;
+    public static final float GATE_PUSH = 3.4f;
 
     private void gates(Skier s, float x0, float z0) {
         while (s.nextGate < course.gates.size()) {
