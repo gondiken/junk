@@ -14,7 +14,7 @@ final class Coach {
 
     private final int[] left;
     private int now = -1;
-    private float shown, rest = 0.4f, way, danger, glass, apart, idle, bite;
+    private float shown, rest = 0.4f, way, danger, glass, apart, idle, held, bite;
     private boolean followed;
     /** How far the word has come in, 0 to 1. */
     float in;
@@ -41,7 +41,7 @@ final class Coach {
         switch (what) {
             case FLY: return true;
             case CROSS: return known(FLY) && apart > 0.5f;
-            case PULL: return left[BARE] < TIMES && idle == 0;
+            case PULL: return left[BARE] < TIMES && held > 0.25f;
             case BARE: return known(FLY) && (bite > 0.2f || glass > 0.5f);
             case GUARD: return left[BARE] < TIMES && danger > 0.25f;
             default: return false;
@@ -55,7 +55,7 @@ final class Coach {
         if (!on) {
             if (now >= 0) hide();
             idle = 1;
-            apart = danger = glass = bite = 0;
+            apart = danger = glass = bite = held = 0;
             return;
         }
         way = finger ? way + me.speed() * dt : way;
@@ -71,6 +71,7 @@ final class Coach {
         }
         apart = cross ? 0 : apart + dt;
         idle = bare ? 0 : idle + dt;
+        held = bare ? held + dt : 0;
         // Their colour is on your pale.
         danger = mine > 0.15f ? danger + dt : Math.max(0, danger - dt * 2);
         bite = bare ? theirs : 0;
@@ -103,11 +104,7 @@ final class Coach {
             // Who cuts has crossed.
             if (now == PULL || now == BARE) left[CROSS] = 0;
             hide();
-        } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.35f) {
-            // Nothing to pull on: it waits for the next crossing.
-            left[PULL]++;
-            hide();
-        }
+        } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.35f && shown > 1.1f) hide(); // Nothing left to pull on.
     }
 
     private void hide() {
