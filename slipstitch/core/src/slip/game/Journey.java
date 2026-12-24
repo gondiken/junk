@@ -29,8 +29,8 @@ public final class Journey {
         s.length = 950 + 450 * t;
         s.width = 20 - 2 * t;
         s.gateEvery = 46;
-        s.swing = 6.0f + 2.6f * t;
-        s.gateWide = 9.0f - 2.0f * t;
+        s.swing = 7.0f + 2.0f * t;
+        s.gateWide = 7.4f - 2.0f * t;
         s.trees = new float[]{0.45f, 0.35f, 0.5f, 0.9f, 0.25f, 0.5f}[m];
         s.islands = 0.15f + 0.25f * t;
         s.bumps = 0.25f;
@@ -44,8 +44,8 @@ public final class Journey {
                 s.bend = 9;
                 s.width = 20.5f;
                 s.gateEvery = 42;
-                s.swing = 3.4f + 0.9f * t;
-                s.gateWide = 6.6f - 1.0f * t;
+                s.swing = 5.0f + 0.8f * t;
+                s.gateWide = 5.4f - 1.0f * t;
                 s.islands = 0;
                 break;
             case WOODS:
@@ -88,7 +88,7 @@ public final class Journey {
     }
 
     /** level: 0 gentle, 1 even, 2 keen. */
-    public static Rival[] rivals(int r, int level) {
+    public static Rival[] rivals(int r, float level) {
         float best = skill(r, level);
         int n = kind(r) == TWIN ? 1 : kind(r) == WOODS ? 3 : 5;
         Rival[] v = new Rival[n];
@@ -97,9 +97,9 @@ public final class Journey {
     }
 
     /** How good the best rival is, up to 1. */
-    static float skill(int r, int level) {
+    static float skill(int r, float level) {
         float t = r / (RACES - 1f), step = (r % EACH) / (EACH - 1f) * 0.10f - 0.05f;
-        return Math.min(1, -0.28f + 1.00f * t + step + (level - 1) * 0.22f - (kind(r) == TWIN ? 0 : 0.08f));
+        return Math.min(1, 0.16f + 0.68f * t - 0.22f * Math.max(0, 3 - r) + step + (level - 1) * 0.22f - (kind(r) == TWIN ? 0 : 0.08f));
     }
 
     /** The eight others one meets, each always dressed the same. */
@@ -114,13 +114,14 @@ public final class Journey {
         {0x23888E, 0xF6D27C, 6, 0x23304E, 0xF6D27C, 0x23888E, 0, Outfit.HELMET, 0x23888E, 0x17A0A4},
         {0xD94F86, 0xFFF3EA, 8, 0xF6EDE0, 0xFFF3EA, 0xD94F86, 5, Outfit.BEANIE, 0xD94F86, 0xE84A8C}};
     private static final int[] SKIN = {0xF0C8A8, 0xC98F66, 0x8A5A3E, 0xE4B48E, 0xB57A52, 0xF2CDB0, 0x6E4630, 0xD9A67E};
+    private static final int[] HAIR = {0xD9A441, 0x4A2E22, 0x2A2024, 0xB4552C, 0x33242A, 0xC8752E, 0x241C22, 0x6B3F28};
 
     public static Outfit rival(int r, int i) {
         int k = (r * 3 + i + (r / 2)) % 8;
         int[] c = CAST[k];
         Outfit o = new Outfit();
         o.set(Outfit.JACKET, c[0], c[1], c[2]).set(Outfit.COLLAR, c[1], c[0], 0).set(Outfit.TROUSERS, c[3], c[1], 0).set(Outfit.MITTS, c[4], c[0], 0);
-        o.set(Outfit.HAT, c[4], c[5], c[6]).set(Outfit.POM, c[5], c[5], 0).set(Outfit.SKI, c[8], c[1], c[2] % 4).set(Outfit.FACE, SKIN[k], 0, 0);
+        o.set(Outfit.HAT, c[4], c[5], c[6]).set(Outfit.POM, c[5], c[5], 0).set(Outfit.SKI, c[8], c[1], c[2] % 4).set(Outfit.FACE, SKIN[k], HAIR[k], 0);
         o.set(Outfit.SCARF, c[5], c[0], 3).set(Outfit.LENS, 0x2B3550, new int[]{0x9AD0E6, 0xF4A65A, 0xE58A92, 0xBFE0A0}[k % 4], 0);
         o.hat = c[7];
         o.scarf = k % 3 != 1;

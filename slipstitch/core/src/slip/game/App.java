@@ -145,8 +145,11 @@ public final class App {
 
     private void dress() { for (int g : save.worn) Gear.wear(you, Gear.ALL[g]); }
 
+    /** How often in a row this race went badly; the others then take it a little easier. */
+    private int lost, lostAt = -1;
+
     private void again() {
-        run = new Run(run, save.level, you, wax(), run.id >= 0 ? save.line[run.id] : null);
+        run = new Run(run, save.level - 0.3f * Math.min(3, lost), you, wax(), run.id >= 0 ? save.line[run.id] : null);
         fromHome = false;
         settle();
         paused = false;
@@ -756,6 +759,8 @@ public final class App {
     private void keep(Run r) {
         kept = true;
         if (r.id < 0) return;
+        lost = r.place <= 3 ? 0 : lostAt == r.id ? lost + 1 : 1;
+        lostAt = r.id;
         int b = save.best[r.id];
         boolean had = b == 1;
         if (b == 0 || r.place < b) save.best[r.id] = r.place;

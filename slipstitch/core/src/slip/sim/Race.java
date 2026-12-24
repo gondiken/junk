@@ -71,7 +71,7 @@ public final class Race {
     }
 
     /** The push a gate gives, in m/s. */
-    public static final float GATE_PUSH = 3.0f;
+    public static final float GATE_PUSH = 5.0f;
 
     private void gates(Skier s, float x0, float z0) {
         while (s.nextGate < course.gates.size()) {

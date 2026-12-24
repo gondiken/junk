@@ -193,11 +193,25 @@ public final class Course {
         return h;
     }
 
-    /** How deep the snow is off the prepared run, 0..1. */
+    /** How deep the loose snow lies beside the firm track that winds from gate to gate. */
+    public static final float LOOSE = 0.95f;
+
+    /** Half the width of the track: from pole to pole. */
+    public float track() { return spec.gateWide * 0.5f; }
+
+    /** How deep the snow is, 0..1: firm on the track through the gates, loose beside it, deep off the run. */
     public float powder(float x, float z) {
-        float o = U.abs(x - mid(z)) - half(z);
-        return Math.max(spec.powder, U.step(-0.5f, 3.5f, o));
+        float o = U.abs(x - mid(z)) - half(z), p = Math.max(spec.powder, U.step(-0.5f, 3.5f, o));
+        if (p >= LOOSE || gates.isEmpty()) return p;
+        return Math.max(p, LOOSE * U.step(track(), track() + 1.4f, beside(x, z)) * tracked(z));
     }
+
+    /** Metres to the middle of the nearest track, and how much of a track there is at z. */
+    public float beside(float x, float z) {
+        return spec.twin ? Math.min(U.abs(x - line(z, 1)), U.abs(x - line(z, 2))) : U.abs(x - line(z, 0));
+    }
+
+    public float tracked(float z) { return gates.isEmpty() ? 0 : U.step(20, 50, z) * (1 - U.step(length - 40, length - 15, z)); }
 
     // ---- Gates and the best line -------------------------------------------------------------------------------
 
@@ -209,7 +223,7 @@ public final class Course {
         pts.add(new float[]{20, 0});
         int n = 0;
         while (z < length - 45) {
-            float d = side * spec.swing * r.range(0.62f, 1.12f);
+            float d = side * spec.swing * r.range(0.80f, 1.12f);
             boolean jump = false;
             for (float[] l : lips) {
                 // Straight at the ramp, and room to land after it.
@@ -217,9 +231,7 @@ public final class Course {
             }
             float room = half(z) - spec.gateWide * 0.5f - 1.5f - (spec.twin ? 8.5f : 0);
             d = U.clamp(d, -room, room);
-            // The quick way is close round the inner pole.
-            float cut = Math.min(U.abs(d), spec.gateWide * 0.5f - 1.3f) * 0.7f;
-            pts.add(new float[]{z, d - Math.signum(d) * cut});
+            pts.add(new float[]{z, d});
             if (spec.gateEvery > 0) for (int l = 0; l < lanes; l++) {
                 Gate g = new Gate();
                 g.z = z;

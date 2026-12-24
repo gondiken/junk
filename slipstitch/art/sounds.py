@@ -112,7 +112,8 @@ def slide():
 # ---- Music ---------------------------------------------------------------------------------------------------------
 
 ROOT = {'nylon_guitar': 57, 'upright_bass': 38, 'vibraphone': 65, 'glockenspiel': 84, 'felt_piano': 72, 'pizzicato': 72.15, 'harp': 72, 'kalimba': 72,
-        'celesta': 72, 'dulcimer': 69, 'marimba': 72, 'hand_bell': 60, 'music_box': 84}
+        'celesta': 72, 'dulcimer': 69, 'marimba': 72, 'hand_bell': 60, 'music_box': 84,
+        'steel_guitar': 57, 'xylophone': 84, 'handpan': 57}
 CACHE = {}
 
 
@@ -153,90 +154,113 @@ class Tape:
 MAJ, MIN = (0, 4, 7), (0, 3, 7)
 
 
-def waltz():
-    """For the daylight mountains: a slow country waltz in D. A pair of turns takes about two bars."""
-    beat = 60 / 118
-    bar = 3 * beat
-    D, G, AA, BM, EM, FM = (50, MAJ), (43, MAJ), (45, MAJ), (47, MIN), (40, MIN), (42, MIN)
-    ch = [D, D, G, G, AA, AA, D, D, D, BM, G, EM, AA, AA, D, D, G, G, D, D, EM, AA, FM, BM, D, BM, G, EM, AA, AA, D, D]
-    tune = """
-    1:78 1:81 1:86|2:85 1:81|1:83 1:79 1:83|3:81|1:76 1:79 1:81|1.5:83 .5:81 1:79|2:78 1:76|3:74
-    1:78 1:81 1:86|1:85 1:86 1:90|2:88 1:86|1:83 1:79 1:76|1:81 1:85 1:88|1.5:86 .5:85 1:83|2:86 1:81|3:86
-    2:83 1:79|1:83 1:86 1:91|2:90 1:86|3:81|1:79 1:83 1:88|2:85 1:81|1:81 1:85 1:90|2:86 1:83
-    1:78 1:81 1:86|2:85 1:83|1:83 1:86 1:91|2:88 1:86|1:85 1:81 1:76|1:81 1:83 1:85|3:86|3:0"""
+def melody(tape, tune, bar, beat, voices):
+    """tune: bars split by |, notes as beats:pitch, 0 for a rest. voices: (instrument, steps up, loudness, length or None)."""
+    for i, b in enumerate(q for l in tune.strip().split('\n') for q in l.split('|')):
+        t = i * bar
+        for e in b.split():
+            d, p = e.split(':')
+            if int(p):
+                for name, up, vel, hold in voices:
+                    tape.add(tone(name, int(p) + up, vel * (1.12 if t % beat < 0.01 else 0.95), hold and float(d) * beat + hold), t)
+            t += float(d) * beat
+
+
+def reel():
+    """For the daylight mountains: a quick country reel in D. The beat stays; strings, tambourine and tune join in."""
+    beat = 60 / 140
+    bar = 4 * beat
+    D, G, AA, BM, EM = (50, MAJ), (43, MAJ), (45, MAJ), (47, MIN), (40, MIN)
+    a, b = [D, D, G, AA, D, BM, G, D], [G, D, EM, AA, G, D, AA, D]
+    ch = a + a + b + b[:4] + [G, BM, AA, D]
+    one = '1:86 .5:81 .5:83 1:86 1:90|1:88 .5:86 .5:83 2:81|1:83 .5:79 .5:83 1:86 1:91|1.5:90 .5:88 2:85|1:86 .5:81 .5:83 1:86 1:90|.5:90 .5:88 .5:86 .5:83 1:86 1:83|.5:79 .5:83 .5:86 .5:83 .5:81 .5:85 .5:88 .5:85|'
+    two = '1:91 .5:90 .5:91 1:86 1:83|1:90 .5:88 .5:90 1:86 1:81|.5:88 .5:90 .5:91 .5:88 1:83 1:79|1:85 .5:88 .5:85 2:81|1:91 .5:90 .5:91 1:95 1:91|1:90 .5:91 .5:90 1:86 1:90|.5:88 .5:86 .5:85 .5:83 .5:81 .5:83 .5:85 .5:88|'
+    tri = '1:91 .5:90 .5:91 1:86 1:83|1:90 .5:88 .5:90 1:86 1:81|.5:88 .5:90 .5:91 .5:88 1:83 1:79|1:85 .5:88 .5:85 2:81|1:91 .5:90 .5:91 1:95 1:91|1:90 .5:86 .5:90 1:95 1:90|.5:88 .5:86 .5:85 .5:83 .5:81 .5:83 .5:85 .5:88|1:86 1:98 1:86 1:0'
+    tune = one + '1:86 1:81 2:86|' + one + '1:86 1:90 1:86 1:0|' + two + '1:86 1:90 2:86|' + tri
     total = bar * 32
     low, mid, top, rhy = Tape(total), Tape(total), Tape(total), Tape(total)
+    # The walking bass is loudest to feel on a small speaker, so it sits an octave above a real one now and then.
     for i, (r, q) in enumerate(ch):
         t = i * bar
-        nxt = ch[(i + 1) % 32][0]
-        b = r if r >= 40 else r + 12
-        if i % 2 and nxt == r:
-            b = r + (7 if r + 7 < 53 else -5)
-        low.add(tone('upright_bass', b, 0.95), t)
-        for k in (1, 2):
+        b0 = r if r >= 40 else r + 12
+        fifth = b0 + 7 if b0 + 7 < 53 else b0 - 5
+        for k, (n, v) in enumerate(((b0, 0.95), (fifth, 0.75), (b0, 0.85), (fifth, 0.75))):
+            low.add(tone('upright_bass', n, v, 0.42), t + k * beat)
+        for k in (0, 2):
+            low.add(KICK, t + k * beat, 0.62)
+        for k in range(4):
             for j, n in enumerate(q):
                 p = r + n + 12
                 while p < 57:
                     p += 12
-                while p > 70:
+                while p > 69:
                     p -= 12
-                low.add(tone('nylon_guitar', p, 0.26 if k == 1 else 0.21, 0.55), t + k * beat + j * 0.012)
-        a = [r + 24 + n for n in (0, q[1], 7, 12, 7, q[1])]
-        for k, p in enumerate(a):
-            while p > 81:
+                low.add(tone('nylon_guitar', p, 0.24 if k % 2 else 0.19, 0.16), t + (k + 0.5) * beat + j * 0.008)
+        for k in (1, 3):
+            low.add(BRUSH, t + k * beat, 0.34)
+        # Rolled strings.
+        roll = [0, 7, 12, 7, 12 + q[1], 7, 12, 19]
+        for k, n in enumerate(roll):
+            p = r + 12 + n
+            while p > 79:
                 p -= 12
-            mid.add(tone('pizzicato', p, 0.34 if k % 2 == 0 else 0.24), t + k * beat / 2)
-        rhy.add(BRUSH, t + beat, 0.30)
-        rhy.add(BRUSH, t + 2 * beat, 0.42)
-        if i % 4 == 3:
-            rhy.add(BRUSH, t + 2.5 * beat, 0.22)
+            mid.add(tone('steel_guitar', p, 0.24 if k % 2 == 0 else 0.16, 0.34), t + k * beat / 2)
+            if k in (0, 3, 6):
+                mid.add(tone('pizzicato', p + 12 if p < 67 else p, 0.26), t + k * beat / 2)
+        for k in range(8):
+            rhy.add(TAMB, t + k * beat / 2, (0.05, 0.10, 0.20, 0.10)[k % 4])
+        for k in (1, 3):
+            rhy.add(CLAP, t + k * beat, 0.34)
+        if i % 8 == 7:
+            for k in (2.5, 3.25, 3.5):
+                rhy.add(CLAP, t + k * beat, 0.30)
         if i % 8 == 0:
-            rhy.add(tone('hand_bell', 74, 0.18), t)
-    for i, b in enumerate(q for l in tune.strip().split('\n') for q in l.split('|')):
-        t = i * bar
-        for e in b.split():
-            d, p = e.split(':')
-            if int(p):
-                top.add(tone('dulcimer', int(p) - 12, 0.42), t)
-                top.add(tone('glockenspiel', int(p), 0.10), t + 0.004)
-            t += float(d) * beat
-    return [low.done(), mid.done(), top.done(0.22), rhy.done(0.12)], total
+            rhy.add(tone('hand_bell', 74, 0.16), t)
+    melody(top, tune, bar, beat, (('dulcimer', -12, 0.40, None), ('xylophone', 0, 0.15, None), ('glockenspiel', 0, 0.05, None)))
+    return [low.done(0.10, 0.8), mid.done(0.14) * 1.5, top.done(0.18), rhy.done(0.10) * 2.4], total
 
 
-def nocturne():
-    """For the two night mountains: harp, vibraphone and kalimba in E minor."""
-    beat = 60 / 84
+def lanterns():
+    """For the two night mountains: quick and glowing, marimba and kalimba over hand drums in E minor."""
+    beat = 60 / 126
     bar = 4 * beat
     EM, C, G, D, AM, B = (40, MIN), (48, MAJ), (43, MAJ), (50, MAJ), (45, MIN), (47, MIN)
-    ch = [EM, C, G, D, EM, C, AM, B, C, G, AM, EM, C, D, EM, EM]
-    tune = """2:76 1:79 1:83|3:79 1:76|2:74 1:79 1:78|4:74|2:76 1:79 1:83|2:84 2:83|1:81 1:79 2:76|4:78
-    2:79 1:76 1:72|2:74 2:79|1:76 1:81 2:84|3:83 1:79|2:79 1:84 1:83|2:81 1:78 1:74|4:76|4:0"""
-    total = bar * 16
+    ch = [EM, EM, C, D, EM, G, AM, B, EM, EM, C, D, G, D, EM, EM, C, G, D, EM, C, G, D, D]
+    tune = """1.5:88 .5:83 1:86 1:83|.5:79 .5:81 .5:83 .5:81 2:79|1.5:84 .5:79 1:83 1:79|.5:78 .5:81 .5:86 .5:81 2:78|1.5:88 .5:83 1:86 1:91|1.5:90 .5:86 2:83|.5:84 .5:83 .5:81 .5:79 1:76 1:81|2:78 1:83 1:0
+    1.5:88 .5:83 1:86 1:83|.5:79 .5:81 .5:83 .5:81 2:79|1.5:84 .5:79 1:83 1:79|.5:78 .5:81 .5:86 .5:81 2:78|1:83 .5:86 .5:83 1:91 1:86|.5:90 .5:88 .5:86 .5:81 1:83 1:78|1.5:88 .5:83 2:79|4:0
+    1:84 1:88 1:91 1:88|1:86 1:83 2:79|.5:81 .5:83 .5:86 .5:90 1:88 1:86|2:88 1:83 1:0|1:84 1:88 1:91 1:95|1:93 1:91 2:86|.5:90 .5:88 .5:86 .5:83 .5:81 .5:83 .5:86 .5:90|1:86 1:81 1:78 1:0"""
+    total = bar * 24
     low, mid, top, rhy = Tape(total), Tape(total), Tape(total), Tape(total)
     for i, (r, q) in enumerate(ch):
         t = i * bar
-        low.add(tone('upright_bass', r, 0.9), t)
-        low.add(tone('upright_bass', r + 7 if r < 46 else r - 5, 0.55), t + 2.5 * beat)
-        pat = [0, 7, 12, 12 + q[1], 19, 12 + q[1], 12, 7]
-        for k, p in enumerate(pat):
-            low.add(tone('harp', r + 12 + p, 0.30 if k % 4 == 0 else 0.20), t + k * beat / 2)
-        for k, p in ((1.5, 24 + q[1]), (2.0, 31), (3.5, 24)):
-            pp = r + p
-            while pp > 84:
-                pp -= 12
-            mid.add(tone('kalimba', pp, 0.42), t + k * beat)
+        b0 = r if r < 50 else r - 12 + 12 * (r - 12 < 38)
+        for k, n, v in ((0, 0, 0.95), (1.5, 0, 0.6), (2, 7 if b0 < 46 else -5, 0.8), (3.5, 0, 0.6)):
+            low.add(tone('upright_bass', b0 + n, v, 0.5), t + k * beat)
+        for k, v in ((0, 0.6), (1.5, 0.34), (2, 0.5)):
+            low.add(KICK, t + k * beat, v)
         for k in (1, 3):
-            rhy.add(BRUSH, t + k * beat, 0.30)
-        rhy.add(tone('marimba', r + 24 if r < 46 else r + 12, 0.16), t + 3.5 * beat)
-    for i, b in enumerate(q for l in tune.strip().split('\n') for q in l.split('|')):
-        t = i * bar
-        for e in b.split():
-            d, p = e.split(':')
-            if int(p):
-                top.add(tone('vibraphone', int(p) - 12, 0.20, float(d) * beat + 0.8), t)
-                top.add(tone('celesta', int(p), 0.09), t)
-            t += float(d) * beat
-    return [low.done(0.22), mid.done(0.24), top.done(0.26), rhy.done(0.14)], total
+            low.add(BRUSH, t + k * beat, 0.32)
+        pat = [0, 7, 12, 7, 12 + q[1], 12, 19, 12]
+        for k, n in enumerate(pat):
+            p = r + 12 + n
+            while p > 76:
+                p -= 12
+            low.add(tone('harp', p, 0.20 if k % 2 == 0 else 0.13, 0.6), t + k * beat / 2)
+        for k, n in ((0, 12), (0.75, 12 + q[1]), (1.5, 19), (2.5, 24), (3, 19), (3.5, 12 + q[1])):
+            p = r + n + 12
+            while p > 84:
+                p -= 12
+            mid.add(tone('marimba', p, 0.30), t + k * beat)
+        for k in (1.5, 3.5):
+            mid.add(tone('kalimba', r + 24 + q[1] if r < 46 else r + 12 + q[1], 0.26), t + k * beat)
+        for k in range(8):
+            rhy.add(TAMB, t + k * beat / 2, (0.05, 0.07, 0.15, 0.07)[k % 4])
+        for k in (1, 3):
+            rhy.add(CLAP, t + k * beat, 0.24)
+        for k, n in ((0.5, 12), (2.25, 12), (3.25, 19)):
+            rhy.add(tone('handpan', r + n if r + n < 66 else r + n - 12, 0.20, 0.7), t + k * beat)
+    melody(top, tune, bar, beat, (('vibraphone', -12, 0.20, 0.5), ('celesta', 0, 0.13, None), ('kalimba', -12, 0.22, None)))
+    return [low.done(0.14, 0.9), mid.done(0.16), top.done(0.2), rhy.done(0.12) * 1.8], total
 
 
 def parlour():
@@ -300,9 +324,12 @@ def ima(x, STEP):
 
 
 def main():
-    global SRC, BRUSH
+    global SRC, BRUSH, KICK, CLAP, TAMB
     SRC, out = sys.argv[1], sys.argv[2]
     BRUSH = norm(filt(load('snare-brush'), 150, 4200), 0.8)
+    KICK = norm(filt(load('kick-soft'), 45, 2500), 0.9)[:int(0.3 * R)]
+    CLAP = norm(filt(load('clap-hands'), 300, 5000), 0.7)
+    TAMB = norm(filt(load('tambourine-hit'), 1500, 6000), 0.6)[:int(0.12 * R)] * np.linspace(1, 0, int(0.12 * R))
     cow = load('note-cowbell')
     snow, powder = load('step-snow'), load('step-powder')
     cloth, flag = load('swipe-cloth'), load('cloth-flag')
@@ -332,7 +359,7 @@ def main():
     for k in list(s):
         if k[0] != '~':
             s[k] = norm(s[k], 0.8)
-    for name, f in (('day', waltz), ('night', nocturne)):
+    for name, f in (('day', reel), ('night', lanterns)):
         parts, total = f()
         peak = np.abs(sum(parts)).max()
         for i, p in enumerate(parts):

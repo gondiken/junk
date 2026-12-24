@@ -66,7 +66,7 @@ public final class Run {
     public int mountain() { return id < 0 ? -1 - id : id / Journey.EACH; }
 
     /** The same mountain again, from the top. */
-    public Run(Run r, int level, Outfit you, float wax, String oldLine) {
+    public Run(Run r, float level, Outfit you, float wax, String oldLine) {
         id = r.id;
         sound = r.sound;
         device = r.device;
@@ -135,7 +135,12 @@ public final class Run {
         spray(dt);
         if (going) {
             since += dt;
-            eye.swing = Math.min(1, eye.swing + dt / 1.1f);
+            if (!over) eye.swing = Math.min(1, eye.swing + dt / 1.1f);
+            else if (after > 0.25f) {
+                // Round to the front: this is the moment to see a face.
+                eye.turn = turned; eye.near = 4.4f; eye.eyeHigh = 1.25f; eye.lookHigh = 1.62f; eye.frontFov = 44; eye.aside = 0;
+                eye.swing = Math.max(0, eye.swing - dt / 1.3f);
+            }
         }
         if (me.finished && place == 0) {
             place = race.place(me);
@@ -145,10 +150,10 @@ public final class Run {
         if (over) {
             after += dt;
             // Everyone gets down before the look back.
-            if (after > 2.0f) eye.rise = Math.min(1, eye.rise + dt / 3.0f);
+            if (after > 4.2f) eye.rise = Math.min(1, eye.rise + dt / 3.0f);
         }
         guess(me);
-        sound.ski(going && !over || after < 3 && over ? me : null, course, dt);
+        sound.ski(going && !over || after < 4 && over ? me : null, course, dt);
     }
 
     /** A finger that nearly points through the next gate is taken to mean it. */
@@ -160,11 +165,15 @@ public final class Run {
             float dz = g.z - me.z;
             if (dz > 10 + v * 1.4f) return 0;
             float room = g.wide * 0.5f - 0.9f, a = (float) Math.atan2(g.x - room - me.x, dz), b = (float) Math.atan2(g.x + room - me.x, dz);
-            float off = me.want < a ? a - me.want : me.want > b ? b - me.want : 0, u = U.abs(off) / 0.42f;
-            return u >= 1 ? 0 : off * 0.8f * (1 - u * u);
+            float off = me.want < a ? a - me.want : me.want > b ? b - me.want : 0, u = U.abs(off) / 0.17f;
+            // Only a finger that points somewhere is helped; one resting in the middle goes straight on.
+            return u >= 1 ? 0 : off * 0.75f * (1 - u * u) * U.sat((U.abs(aim) - 0.05f) * 6);
         }
         return 0;
     }
+
+    /** From which side the finish is watched: the emptier one. */
+    private float turned = 0.5f;
 
     public boolean alone() { return race.skiers.length == 1; }
 
@@ -240,7 +249,8 @@ public final class Run {
         eye.apply(w.cam, course);
         w.high = eye.rise > 0.25f;
         w.back = Math.cos(eye.yaw * eye.swing + (1 - eye.swing) * U.PI) < 0 || eye.rise > 0.2f;
-        w.clear = eye.swing > 0.9f && eye.rise == 0 ? 9.5f : 0.01f;
+        w.round = eye.swing < 1;
+        w.clear = eye.rise > 0 ? 0.01f : over ? 3 : eye.swing > 0.9f ? 9.5f : 0.01f;
         w.begin(width, height, dt);
         w.ground();
         Skier me = you();

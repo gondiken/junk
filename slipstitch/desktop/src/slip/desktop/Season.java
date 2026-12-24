@@ -9,9 +9,12 @@ import slip.gfx.Outfit;
 import slip.sim.Skier;
 import slip.sim.U;
 
-/** Robot thumbs, clumsy to sure, ski all 36 races without pictures: arguments are the level and how many tries each. */
+/**
+ * Robot thumbs ski all 36 races without pictures: one that just rests on the glass (it must not get far), then clumsy to sure.
+ * Arguments: the level and how many tries each. Printed for each: places, time, time of the winner, gates missed, falls.
+ */
 public final class Season {
-    static final float[][] THUMB = {{0.34f, 0.17f, 0.90f}, {0.25f, 0.09f, 0.97f}, {0.17f, 0.03f, 1.0f}};
+    static final float[][] THUMB = {null, {0.34f, 0.17f, 0.90f}, {0.25f, 0.09f, 0.97f}, {0.17f, 0.03f, 1.0f}};
 
     static Run ski(int id, int level, float[] th, int seed, float wax, Platform p, Sound snd) {
         Run r = new Run(id, level, new Outfit(), wax, null, snd, p);
@@ -21,11 +24,13 @@ public final class Season {
         r.step(dt);
         r.go();
         for (int i = 0; i < 60 * 240 && !r.over; i++) {
-            q.add(Hand.see(r, th[0] * 0.8f));
+            r.held = true;
+            r.aim = 0;
+            if (th == null) { r.step(dt); continue; }
+            q.add(th != THUMB[1] ? Hand.read(r, th[0] * 0.8f) : Hand.see(r, th[0] * 0.8f));
             float see = q.size() > th[0] / dt ? q.poll() : 0;
             drift += (rnd.nextGaussian() * th[1] * 6 - drift) * dt * 2.5f;
             x += U.clamp((see + drift - x) * 0.3f, -8 * dt, 8 * dt);
-            r.held = true;
             r.aim = U.clamp(x, -1, 1);
             r.step(dt);
         }
@@ -50,12 +55,12 @@ public final class Season {
                 public void run() {
                     Sound snd = new Sound();
                     for (int r; (r = next.getAndIncrement()) < Journey.RACES;) {
-                        StringBuilder b = new StringBuilder(String.format("%2d kind %d len %4.0f gates %2d |", r, Journey.kind(r), Journey.spec(r).length, new slip.sim.Course(Journey.spec(r)).gates.size()));
+                        StringBuilder b = new StringBuilder(String.format("%2d k%d |", r, Journey.kind(r)));
                         for (int h = 0; h < THUMB.length; h++) {
                             StringBuilder pl = new StringBuilder();
-                            float time = 0, best = 0, last = 0, top = 0;
-                            int miss = 0, hit = 0, falls = 0;
-                            for (int i = 0; i < tries; i++) {
+                            float time = 0, best = 0;
+                            int go = THUMB[h] == null ? 1 : tries, miss = 0, hit = 0, falls = 0;
+                            for (int i = 0; i < go; i++) {
                                 // Skis get better about as they are won.
                                 Run q = ski(r, level, THUMB[h], 11 + i * 7 + r, 1 - 0.022f * Math.min(5, r / 7), p, snd);
                                 Skier s = q.you();
@@ -64,10 +69,9 @@ public final class Season {
                                 miss += s.gatesMissed;
                                 hit += s.gatesHit;
                                 falls += s.falls;
-                                for (Skier o : q.race.skiers) if (o != s && !o.finished) last++;
                                 best += q.race.order[0] == 0 ? s.finishTime : q.race.skiers[q.race.order[0]].finishTime;
                             }
-                            b.append(String.format("  %s %5.1fs won in %5.1f missed %2.0f%% fell %d |", pl, time / tries, best / tries, 100f * miss / Math.max(1, miss + hit), falls));
+                            b.append(String.format("  %s %5.1f/%5.1f m%2.0f f%d |", pl, time / go, best / go, 100f * miss / Math.max(1, miss + hit), falls));
                         }
                         out[r] = b.toString();
                     }

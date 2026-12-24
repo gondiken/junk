@@ -74,20 +74,23 @@ def both(P, f):
 # ---- The clothes. Each gives a distance field; bones it may follow; how its threads lie ------------------------
 
 def jacket(P):
-    d, t = cone(P, (0, 0.86, -0.005), (0, 1.30, -0.005), 0.176, 0.182, (1.0, 1, 0.80))
-    d = d + puff(t, 5, 0.017)
-    d2, t2 = cone(P, (0, 1.32, -0.01), (0, 1.40, 0.0), 0.150, 0.095, (1.0, 1, 0.86))
-    d = join(d, d2, 0.06)
-    Q = P * np.array([1, 1, 1]) * 1.0
+    # A short padded jacket: broad shoulders, and a hem that stands out over the hips.
+    d, t = cone(P, (0, 0.88, -0.005), (0, 1.29, -0.005), 0.196, 0.184, (1.0, 1, 0.84))
+    d = d + puff(t, 4, 0.016)
+    d2, _ = cone(P, (0, 1.31, -0.01), (0, 1.405, 0.0), 0.165, 0.098, (1.0, 1, 0.84))
+    d = join(d, d2, 0.05)
+    band, _ = cone(P, (0, 0.815, -0.004), (0, 0.852, -0.004), 0.207, 0.207, (1.0, 1, 0.86))
+    d = join(d, band, 0.012)
+    Q = P.copy()
     Q[..., 0] = np.abs(Q[..., 0])
-    a, t = cone(Q, SH, EL, 0.088, 0.077)
-    a = a + puff(t, 3, 0.013)
-    b, t = cone(Q, EL, WR - dirn * 0.015, 0.078, 0.064)
-    b = b + puff(t, 3, 0.012)
-    d = join(d, join(a, b, 0.025), 0.05)
+    d = join(d, ball(Q, SH + [0.0, 0.0, 0.0], (0.094, 0.090, 0.092)), 0.05)
+    a, t = cone(Q, SH, EL, 0.086, 0.076)
+    a = a + puff(t, 3, 0.012)
+    b, t = cone(Q, EL, WR - dirn * 0.015, 0.077, 0.064)
+    b = b + puff(t, 3, 0.011)
+    d = join(d, join(a, b, 0.025), 0.04)
     # open hem
-    d = cut(d, 0.775 - P[..., 1], 0.03)
-    return d
+    return cut(d, 0.782 - P[..., 1], 0.012)
 
 
 def collar(P):
@@ -96,16 +99,16 @@ def collar(P):
 
 
 def trousers(P):
+    # Loose cloth that hangs from the hips, folds behind the knee and gathers over the boot.
     Q = P.copy()
     Q[..., 0] = np.abs(Q[..., 0])
-    d, _ = cone(P, (0, 0.90, -0.008), (0, 0.98, -0.005), 0.138, 0.120, (1, 1, 0.84))
-    a, t = cone(Q, HIP + [0.004, -0.02, 0], KNEE, 0.108, 0.088)
-    b, u = cone(Q, KNEE, ANK + [0, 0.13, 0], 0.090, 0.093)
-    b = b + 0.006 * np.sin(u * 17) * (u > 0.4)
-    leg = join(a, b, 0.03)
-    # keep the legs apart
-    leg = cut(leg, 0.012 - Q[..., 0], 0.02) if False else leg
-    d = join(d, leg, 0.045)
+    d, _ = cone(P, (0, 0.90, -0.012), (0, 0.98, -0.005), 0.142, 0.130, (1, 1, 0.88))
+    a, t = cone(Q, HIP + [0.002, -0.03, -0.004], KNEE, 0.098, 0.076)
+    b, u = cone(Q, KNEE, ANK + [0, 0.13, 0], 0.076, 0.084)
+    back = np.clip(-(Q[..., 2] - 0.0) / 0.05, 0, 1)
+    a = a + 0.005 * np.sin(t * 26) * np.clip(t * 3 - 1.9, 0, 1) * back
+    b = b + 0.006 * np.sin(u * 19) * np.clip(u * 3 - 1.2, 0, 1)
+    d = join(d, join(a, b, 0.03), 0.040)
     return d
 
 
@@ -127,7 +130,7 @@ def mitts(P):
     Q[..., 0] = np.abs(Q[..., 0])
     h = WR + dirn * 0.055
     d, _ = cone(Q, WR - dirn * 0.02, WR + dirn * 0.02, 0.052, 0.054)
-    d = join(d, ball(Q, h + [0, 0, 0.01], (0.060, 0.066, 0.062)), 0.03)
+    d = join(d, ball(Q, h + [0, 0, 0.01], (0.066, 0.072, 0.068)), 0.03)
     t, _ = cone(Q, h + [-0.03, 0.02, 0.045], h + [-0.012, -0.022, 0.066], 0.022, 0.020)
     return join(d, t, 0.018)
 
@@ -135,11 +138,22 @@ def mitts(P):
 HC = np.array([0, 1.575, 0.012])
 
 
+BIG, NECK = 1.26, np.array([0, 1.43, 0.004])  # heads are drawn life-size below and then enlarged about the neck
+
+
+def big(f):
+    return lambda P: f((P - NECK) / BIG + NECK) * BIG
+
+
 def head(P):
     d = ball(P, HC, (0.130, 0.150, 0.138))
     d = join(d, ball(P, HC + [0, -0.075, 0.035], (0.092, 0.075, 0.092)), 0.05)
     d = join(d, ball(P, HC + [0, -0.030, 0.142], (0.020, 0.023, 0.026)), 0.016)
-    n, _ = cone(P, (0, 1.36, -0.01), (0, 1.48, 0), 0.062, 0.062)
+    # ears
+    Q = P.copy()
+    Q[..., 0] = np.abs(Q[..., 0])
+    d = join(d, ball(Q, HC + [0.130, -0.012, -0.012], (0.020, 0.034, 0.024)), 0.010)
+    n, _ = cone(P, (0, 1.37, -0.01), (0, 1.48, 0), 0.056, 0.058)
     return join(d, n, 0.03)
 
 
@@ -217,21 +231,21 @@ def tassel(P):
 SATIN, KNIT, LINEN, FLEECE = 0, 1, 2, 3
 arms = ['uarmL', 'farmL', 'uarmR', 'farmR']
 PARTS = [
-    ('jacket', jacket, ['pelvis', 'chest'] + arms, 0.0125, 2600, SATIN, 0),
+    ('jacket', jacket, ['pelvis', 'chest'] + arms, 0.0115, 3000, SATIN, 0),
     ('collar', collar, ['chest'], 0.011, 220, KNIT, 1),
-    ('trousers', trousers, ['pelvis', 'thighL', 'shinL', 'thighR', 'shinR'], 0.0125, 1500, SATIN, 2),
+    ('trousers', trousers, ['pelvis', 'thighL', 'shinL', 'thighR', 'shinR'], 0.0115, 1900, LINEN, 2),
     ('boots', boots, ['footL', 'footR', 'shinL', 'shinR'], 0.010, 1000, SATIN, 3),
     ('mitts', mitts, ['farmL', 'farmR'], 0.009, 700, KNIT, 4),
-    ('head', head, ['head', 'chest'], 0.0095, 700, LINEN, 5),
-    ('lens', lens, ['head'], 0.008, 320, SATIN, 6),
-    ('strap', strap, ['head'], 0.0065, 380, SATIN, 7),
-    ('beanie', beanie, ['head'], 0.0095, 700, KNIT, 8),
-    ('pompom', pompom, ['head'], 0.0070, 700, FLEECE, 9),
-    ('flaps', flaps, ['head'], 0.0095, 700, FLEECE, 8),
-    ('helmet', helmet, ['head'], 0.0095, 800, SATIN, 8),
-    ('tassel', tassel, ['head'], 0.0095, 800, KNIT, 8),
+    ('head', big(head), ['head', 'chest'], 0.0100, 1100, LINEN, 5),
+    ('lens', big(lens), ['head'], 0.008, 320, SATIN, 6),
+    ('strap', big(strap), ['head'], 0.0065, 380, SATIN, 7),
+    ('beanie', big(beanie), ['head'], 0.0095, 700, KNIT, 8),
+    ('pompom', big(pompom), ['head'], 0.0070, 700, FLEECE, 9),
+    ('flaps', big(flaps), ['head'], 0.0095, 700, FLEECE, 8),
+    ('helmet', big(helmet), ['head'], 0.0095, 800, SATIN, 8),
+    ('tassel', big(tassel), ['head'], 0.0095, 800, KNIT, 8),
 ]
-BOX = {'jacket': ((-0.62, 0.70, -0.24), (0.62, 1.50, 0.24)), 'trousers': ((-0.26, 0.10, -0.2), (0.26, 1.10, 0.2)),
+BOX = {'jacket': ((-0.62, 0.72, -0.25), (0.62, 1.50, 0.24)), 'trousers': ((-0.26, 0.10, -0.2), (0.26, 1.10, 0.2)),
        'boots': ((-0.22, 0.0, -0.2), (0.22, 0.36, 0.24)), 'mitts': ((-0.62, 0.78, -0.12), (0.62, 1.06, 0.13)),
        'collar': ((-0.15, 1.24, -0.15), (0.15, 1.58, 0.16))}
 
@@ -253,7 +267,7 @@ def to_bone(p, name):
 
 
 def sew(name, f, bones, g, tris):
-    lo, hi = BOX.get(name, ((-0.24, 1.30, -0.36), (0.24, 1.90, 0.24)))
+    lo, hi = BOX.get(name, ((-0.30, 1.28, -0.42), (0.30, 2.02, 0.30)))
     ax = [np.arange(l, h, g) for l, h in zip(lo, hi)]
     P = np.stack(np.meshgrid(*ax, indexing='ij'), -1)
     v, t, _, _ = marching_cubes(f(P), 0, spacing=(g, g, g))
@@ -274,6 +288,8 @@ def sew(name, f, bones, g, tris):
 
 def bind(v, bones, soft=0.028):
     d = np.stack([to_bone(v, b) for b in bones], 1)
+    # what counts is how near the skin of a limb is: the trunk is twice as thick as an arm
+    d -= np.array([0.165 if b in ('pelvis', 'chest') and 'uarmL' in bones else 0.08 for b in bones])
     # a limb never follows the other side
     for i, b in enumerate(bones):
         if b[-1] == 'L' and b != 'pelvis':
@@ -290,6 +306,18 @@ def bind(v, bones, soft=0.028):
         ww = np.take_along_axis(w, o, 1)
     ww /= ww.sum(1, keepdims=True)
     return np.array([J[b] for b in bones])[o], ww
+
+
+def hem(v, ids, w):
+    """The lower edge of the jacket is carried along by the thighs, evenly from one to the other."""
+    k = np.clip((0.98 - v[:, 1]) / 0.16, 0, 1)
+    k = k * k * (3 - 2 * k) * 0.80 * (np.abs(v[:, 0]) < 0.27)
+    left = np.clip(0.5 + v[:, 0] / 0.22, 0, 1)
+    left = left * left * (3 - 2 * left)
+    low = k > 0.01
+    ids[low] = [J['pelvis'], J['thighL'], J['thighR']]
+    w[low] = np.stack([1 - k, k * left, k * (1 - left)], 1)[low]
+    return ids, w
 
 
 def wrap(v, n, t, bones, cloth, k_round):
@@ -346,6 +374,8 @@ def main(path):
     for name, f, bones, g, count, cloth, part in PARTS:
         v, n, t = sew(name, f, bones, g, count)
         ids, w = bind(v, bones)
+        if name == 'jacket':
+            ids, w = hem(v, ids, w)
         around = {SATIN: 2, KNIT: 4, LINEN: 3, FLEECE: 3}[cloth]
         out, tr = wrap(v, n, t, bones, cloth, around)
         base = len(verts)

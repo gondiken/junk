@@ -126,8 +126,8 @@ public final class Sound {
         p[0].aim = 1;
         if (p.length == 1) return;
         p[1].aim = U.step(0.10f, 0.35f, v);
-        p[3].aim = U.step(0.30f, 0.55f, v);
-        p[2].aim = U.step(0.50f, 0.85f, v);
+        p[2].aim = U.step(0.20f, 0.45f, v);
+        p[3].aim = U.step(0.50f, 0.80f, v);
     }
 
     /** The skis: silent while they run flat, a low crunch when an edge bites, rougher when they slide. */

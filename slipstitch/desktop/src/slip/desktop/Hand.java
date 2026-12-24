@@ -54,6 +54,13 @@ final class Hand {
         return U.clamp(-((float) Math.atan2(tx - px, tz - pz) - run.eye.yaw) / 1.22f, -1, 1);
     }
 
+    /** Someone who knows the game: looks past the next gate and rides the whole line. */
+    static float read(slip.game.Run run, float ahead) {
+        Skier s = run.you();
+        float look = 4 + s.speed() * 0.55f, z = s.z + s.vz * ahead + look;
+        return U.clamp(-((float) Math.atan2(run.course.line(z, s.lane) - s.x - s.vx * ahead, look) - run.eye.yaw) / 1.22f, -1, 1);
+    }
+
     void step(float dt) {
         if (app.page != App.RIDE || app.run == null) return;
         Skier s = app.run.you();

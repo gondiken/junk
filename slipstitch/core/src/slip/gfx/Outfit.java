@@ -30,13 +30,13 @@ public final class Outfit {
         set(TROUSERS, 0x2D3E63, 0xF6E7CB, 0);
         set(BOOTS, 0x3A3440, 0xE0B04A, 0);
         set(MITTS, 0xF0B840, 0xD8452F, 0);
-        set(FACE, 0xE9B996, 0xC98C70, 0);
+        set(FACE, 0xE9B996, 0x7A4326, 0);
         set(LENS, 0x35557F, 0xF4A65A, 0);
         set(STRAP, 0x2D3E63, 0xFFFFFF, 0);
         set(HAT, 0xF0B840, 0xD8452F, 6);
         set(POM, 0xF6E7CB, 0xF6E7CB, 0);
         set(SKI, 0xF0B840, 0xD8452F, 3);
         set(POLE, 0x4A4550, 0xD8452F, 0);
-        set(SCARF, 0xF6E7CB, 0xD8452F, 3);
+        set(SCARF, 0x2F8F8C, 0xF6E7CB, 3);
     }
 }

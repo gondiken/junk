@@ -176,7 +176,7 @@ public final class World {
         gl.set4(u("uShade"), c[0], c[1], c[2], 1);
         c = Look.rgb(look.fog);
         gl.set4(u("uFog"), c[0], c[1], c[2], high ? look.haze * 0.22f : look.haze);
-        gl.set4(u("uEye"), cam.eye[0], cam.eye[1], cam.eye[2], 0);
+        gl.set4(u("uEye"), cam.eye[0], cam.eye[1], cam.eye[2], high ? 0 : 0.0016f);
         if (p != GROUND) { gl.sampler(u("uCloth"), 1); gl.bindTexture(1, cloth, true); }
     }
 
@@ -301,6 +301,7 @@ public final class World {
             for (int b = 0; b < SIZE; b++) {
                 float z = z0 + (b + 0.5f) * per, half = c.half(z), pw = c.spec.powder;
                 float wob = 1.1f * U.noise(z / 5.5f, 3), wob2 = 1.1f * U.noise(z / 5.5f, 4);
+                float tr = c.tracked(z);
                 float start = U.sat((0.5f - U.abs(z)) * 3), end = z > c.length - 0.9f && z < c.length + 0.9f ? 1 : 0;
                 for (int a = 0; a < SIZE; a++) {
                     float d = (a + 0.5f) * per - 46, o = U.abs(d) - half - (d > 0 ? wob : wob2);
@@ -310,7 +311,10 @@ public final class World {
                     float mark = 0;
                     if (U.abs(d) < 11) mark = Math.max(start, end * ((((int) Math.floor(d) + (z > c.length ? 1 : 0)) & 1) == 0 ? 1 : 0));
                     m[k + 2] = (byte) (int) (mark * 255);
-                    m[k + 3] = (byte) 255;
+                    // How far from the middle of the track, half of the range being its edge; and the loose snow beside it.
+                    float to = tr > 0 ? U.mix(9, c.beside(d + c.mid(z), z), tr) / (2 * c.track()) : 1;
+                    m[k + 3] = (byte) (int) (255 * U.sat(to));
+                    if (to > 0.5f && tr > 0) m[k + 1] = (byte) (int) Math.max(m[k + 1] & 255, 255 * 0.7f * tr * U.step(0.5f, 0.62f, to));
                 }
             }
             return m;
@@ -360,6 +364,8 @@ public final class World {
     public boolean high;
     /** Things nearer to the eye than this fade away. */
     public float clear = 0.01f;
+    /** The eye is turning round the skier: the land shows on all sides. */
+    public boolean round;
     /** Looking back up the hill. */
     public boolean back;
     private final float[] pal = new float[80];
@@ -420,7 +426,7 @@ public final class World {
     private boolean seen(float z, float far) {
         if (high) return true;
         float dz = z - cam.eye[2];
-        return dz > -14 && dz < far;
+        return dz > (round ? -far : -14) && dz < far;
     }
 
     public void ground() {
@@ -435,10 +441,13 @@ public final class World {
         gl.set4(u("uDeep"), c[0], c[1], c[2], 1);
         c = Look.rgb(look.seam);
         gl.set4(u("uSeam"), c[0], c[1], c[2], look.seams);
+        c = Look.rgb(look.track);
+        gl.set4(u("uTrack"), c[0], c[1], c[2], 0.85f);
+        gl.set4(u("uCord"), pal[24], pal[25], pal[26], high ? 0 : 1);
         gl.set4(u("uSize"), high ? 2 : 1, high ? 24 : 7, 0, 0);
         gl.unbind(3);
         for (int i = 0; i < chunkV.length; i++) {
-            if (!high && chunkZ[i] + LONG < cam.eye[2] - 12 || chunkZ[i] > cam.eye[2] + (high ? 4000 : 640)) continue;
+            if (!high && chunkZ[i] + LONG < cam.eye[2] - (round ? 640 : 12) || chunkZ[i] > cam.eye[2] + (high ? 4000 : 640)) continue;
             gl.bindTexture(3, chunkMap[i], false);
             gl.set4(u("uChunk"), chunkZ[i], 0, 0, 0);
             gl.bind(chunkV[i], 0, GROUND_S, false);
@@ -602,6 +611,8 @@ public final class World {
     private void body(Figure f) {
         gl.set4v(u("uB"), 45, f.bones);
         gl.set1(u("uFlex"), f.flex);
+        gl.set4(u("uFace"), f.goggles, f.lids, f.glanceX, f.glanceY);
+        gl.set4(u("uMood"), f.glad, f.keen, f.mouth, 0);
         gl.set4v(u("uCol"), 16, f.outfit.a);
         gl.set4v(u("uCol2"), 16, f.outfit.b);
         gl.bind(skierV, 0, SKIER_S, false);
@@ -643,6 +654,7 @@ public final class World {
         // The tails use the skiers' shader with bones that change nothing.
         gl.set4v(u("uB"), 45, STILL);
         gl.set1(u("uFlex"), 0);
+        gl.set4(u("uFace"), 0, 0, 0, 0);
         int o = 0;
         float rx = f.bones[12], rz = f.bones[20];
         for (int t = 0; t < 2; t++) {
@@ -658,7 +670,7 @@ public final class World {
                     for (int j = 0; j < 3; j++) w[j] -= d[j] * e;
                     M4.unit(w);
                     float[] n = M4.cross(d, w);
-                    if (n[1] < 0) for (int j = 0; j < 3; j++) n[j] = -n[j];
+                    if (n[0] * f.rear[0] + (n[1] * (f.rear[1] + 0.6f)) + n[2] * f.rear[2] < 0) for (int j = 0; j < 3; j++) n[j] = -n[j];
                     float s = q[1] == 0 ? -0.047f : 0.047f, al = q[0] * 0.095f;
                     scarfV[o] = p[k] + w[0] * s; scarfV[o + 1] = p[k + 1] + w[1] * s; scarfV[o + 2] = p[k + 2] + w[2] * s;
                     scarfV[o + 3] = n[0] + w[0] * Math.signum(s) * 0.5f; scarfV[o + 4] = n[1] + w[1] * Math.signum(s) * 0.5f; scarfV[o + 5] = n[2] + w[2] * Math.signum(s) * 0.5f;

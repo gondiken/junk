@@ -16,15 +16,17 @@ public final class Rival {
     void join(Skier s, float slot) {
         me = s;
         this.slot = slot;
-        // Weaker skiers stand up taller and their skis run a little worse; nobody has better kit than you can win.
-        s.cloth = U.mix(1.60f, 0.97f, skill);
-        s.wax = U.mix(1.35f, 0.98f, skill);
     }
 
     public Skier skier() { return me; }
 
     void think(Race r, float dt) {
         Course c = r.course;
+        // Weaker skiers stand up taller and their skis run a little worse; nobody has better kit than you can win.
+        // But everyone is fresh at the top, so the pack leaves together; then it shows who can ski.
+        float fresh = 0.9f * (1 - U.step(60, 260, me.z));
+        me.cloth = U.mix(U.mix(1.60f, 0.97f, skill), 0.97f, fresh);
+        me.wax = U.mix(U.mix(1.35f, 0.98f, skill), 0.98f, fresh);
         float v = me.speed(), look = 4 + v * U.mix(0.50f, 0.62f, skill), z = me.z + look;
         // Each has their own way of cutting the line, and strays from it in their own rhythm.
         float stray = U.noise(me.z / 34, seed) * U.mix(3.4f, 0.55f, U.sat(skill)) + U.noise(me.z / 120, seed + 5) * U.mix(2.2f, 0.8f, U.sat(skill));

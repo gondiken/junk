@@ -15,6 +15,9 @@ public final class Figure {
     public final float[] bones = new float[180];
     public final Outfit outfit;
     public float flex;
+    /** The face: goggles up on the hat 0..1, eyelids open 0..1, where the eyes glance, gladness, resolve, an open mouth. */
+    public float goggles = 1, lids = 1, glanceX, glanceY, glad = 0.6f, keen, mouth;
+    private float idle = 1, sway, bounce;
 
     // Smoothed pose, each following its own aim.
     private float lean, crouch = 0.15f, tuck, turnTo, back, armOut = 0.3f, pitch, roll, spread, plantL, plantR, happy, stagger, tumble, skidTurn, lastSide, clock, look;
@@ -23,6 +26,8 @@ public final class Figure {
     static final int KNOTS = 9;
     final float[][] tail = new float[2][KNOTS * 3], was = new float[2][KNOTS * 3];
     private boolean fresh = true;
+    /** The way the back faces. */
+    final float[] rear = {0, 0, -1};
     private final float[] neck = new float[3], g = new float[3];
     /** Joy after a good finish, 0..1. */
     public float cheer;
@@ -88,16 +93,42 @@ public final class Figure {
         spread = follow(spread, s.state == Skier.STAND ? 0.5f : s.air ? 0.3f : U.abs(s.lean) * 0.7f, dt, 0.1f);
         stagger = follow(stagger, s.bump, dt, 0.04f);
         happy = follow(happy, cheer, dt, 0.25f);
-        tumble = fall ? Math.min(1, tumble + dt * 7) : follow(tumble, 0, dt, 0.13f);
+        tumble = fall ? Math.min(1, tumble + dt * 7) : follow(tumble, 0, dt, 0.24f);
         float side = Math.signum(s.lean);
         // The inside pole touches the snow as one turn becomes the next.
         if (ride && !s.air && side != lastSide && U.abs(s.leanRate) > 1.0f && tuck < 0.5f) { if (side > 0) plantL = 1; else plantR = 1; }
         if (U.abs(s.lean) > 0.06f) lastSide = side;
         plantL = Math.max(0, plantL - dt * 3.1f);
         plantR = Math.max(0, plantR - dt * 3.1f);
+        face(s, dt);
         pose(s, c, dt);
         scarf(s, dt);
     }
+
+    /** Someone waiting shifts from ski to ski, looks about and bounces in the knees; the face goes with the day. */
+    private void face(Skier s, float dt) {
+        boolean stand = s.state == Skier.STAND, done = s.finished;
+        float me = clock + s.id * 3.7f;
+        idle = follow(idle, stand ? 1 : done && s.speed() < 4 ? 0.6f : 0, dt, 0.15f);
+        sway = 0.045f * U.sin(me * 1.15f) + 0.02f * U.sin(me * 2.6f + 1);
+        float beat = me % 7.3f;
+        bounce = beat < 1.5f ? U.abs(U.sin(beat * 6.283f)) * (1 - beat / 1.5f) : 0;
+        // Eyes jump to a new place now and then, and the head comes after them.
+        int look = (int) (me / 1.7f);
+        float gx = U.hash(look * 13 + s.id) * 2 - 1, gy = U.hash(look * 29 + s.id) - 0.5f;
+        glanceX = follow(glanceX, stand || done ? gx : 0, dt, 0.03f);
+        glanceY = follow(glanceY, stand || done ? gy : 0, dt, 0.03f);
+        idleTurn = follow(idleTurn, gx * 0.42f, dt, 0.22f);
+        float b = me % 3.1f;
+        lids = b < 0.14f ? U.abs(b - 0.07f) / 0.07f : 1;
+        goggles = follow(goggles, stand || done ? 1 : 0, dt, 0.22f);
+        float joy = Math.max(happy, 0);
+        glad = follow(glad, done ? joy : s.state == Skier.TUMBLE ? 0 : 0.55f, dt, 0.2f);
+        keen = follow(keen, s.state == Skier.RIDE && !done ? 0.8f : done && joy < 0.3f ? 0.35f : 0, dt, 0.2f);
+        mouth = follow(mouth, s.state == Skier.TUMBLE ? 1 : done ? joy : s.air && s.airTime > 0.25f ? 0.9f : 0.12f, dt, 0.08f);
+    }
+
+    private float idleTurn;
 
     private void pose(Skier s, Course c, float dt) {
         float inv = 1 / U.sqrt(1 + s.ground[1] * s.ground[1] + s.ground[2] * s.ground[2]);
@@ -133,10 +164,11 @@ public final class Figure {
         float[] B = add(v(N[0] * U.cos(th), N[1] * U.cos(th), N[2] * U.cos(th)), L, U.sin(th));
         float[] P = add(add(base, B, hip), F, -0.06f - 0.17f * cr);
         P = add(P, L, U.sin(clock * 23) * 0.03f * stagger);
+        P = add(add(P, L, sway * idle), N, -0.055f * bounce * idle);
         System.arraycopy(P, 0, hipAt, 0, 3);
         // Upper body: more upright than the legs, turned to where the run goes, folded forward when low.
         float upper = th * 0.42f, bend = 0.26f + 0.42f * cr + 0.50f * tuck + 0.12f * U.sat(U.abs(th)) - 0.35f * happy + 0.25f * tumble;
-        float[] FF = turn(F, N, turnTo * 0.6f), LL = M4.cross(N, FF);
+        float[] FF = turn(F, N, turnTo * 0.6f + idleTurn * 0.25f * idle), LL = M4.cross(N, FF);
         float[] C = unit(add(v(N[0] * U.cos(upper), N[1] * U.cos(upper), N[2] * U.cos(upper)), LL, U.sin(upper)));
         float[] axis = unit(add(v(C[0] * U.cos(bend), C[1] * U.cos(bend), C[2] * U.cos(bend)), FF, U.sin(bend)));
         float[][] chest = frame(axis, FF);
@@ -147,17 +179,21 @@ public final class Figure {
         set(CHEST, UP, v(0, 1.03f, 0), chest, waist);
         float[] nk = add(waist, chest[1], 0.39f);
         // The head stays level and looks where they want to go.
-        float[] hf = turn(FF, v(0, 1, 0), look);
-        hf[1] = hf[1] * 0.35f - 0.06f;
+        float bow = s.finished ? 0.28f * (1 - happy) * idle : 0;
+        float[] hf = turn(FF, v(0, 1, 0), look + idleTurn * idle);
+        hf[1] = hf[1] * 0.35f - 0.06f + 0.10f * glanceY * idle - bow;
         float[] hu = unit(add(v(0, 1, 0), axis, 0.35f));
         float[] hs = unit(M4.cross(hu, hf));
         hu = unit(add(M4.cross(unit(hf), hs), L, U.sin(th) * 0.25f));
         set(HEAD, UP, v(0, 1.42f, 0), frame(hu, hf), nk);
         front[0] = U.sin(s.heading);
         front[1] = U.cos(s.heading);
-        neck[0] = nk[0] - chest[2][0] * 0.07f + chest[1][0] * 0.02f;
-        neck[1] = nk[1] - chest[2][1] * 0.07f + chest[1][1] * 0.02f;
-        neck[2] = nk[2] - chest[2][2] * 0.07f + chest[1][2] * 0.02f;
+        rear[0] = -chest[2][0];
+        neck[0] = nk[0] - chest[2][0] * 0.10f + chest[1][0] * 0.02f;
+        rear[1] = -chest[2][1];
+        neck[1] = nk[1] - chest[2][1] * 0.10f + chest[1][1] * 0.02f;
+        rear[2] = -chest[2][2];
+        neck[2] = nk[2] - chest[2][2] * 0.10f + chest[1][2] * 0.02f;
 
         // ---- Legs
         float edge = U.clamp(lean * 0.92f, -1.0f, 1.0f);
@@ -268,6 +304,14 @@ public final class Figure {
                 int o = i * 3;
                 float dx = p[o] - p[o - 3], dy = p[o + 1] - p[o - 2], dz = p[o + 2] - p[o - 1], l = Math.max(1e-4f, U.sqrt(dx * dx + dy * dy + dz * dz));
                 float e = (l - seg) / l, a = i == 1 ? 1 : 0.5f;
+                if (i > 1) {
+                    // Knitted wool does not fold sharply.
+                    float fx = p[o] - p[o - 6], fy = p[o + 1] - p[o - 5], fz = p[o + 2] - p[o - 4], fl = Math.max(1e-4f, U.sqrt(fx * fx + fy * fy + fz * fz)), least = 1.72f * seg;
+                    if (fl < least) { float q = (least - fl) / fl * 0.5f; p[o] += fx * q; p[o + 1] += fy * q; p[o + 2] += fz * q; }
+                    dx = p[o] - p[o - 3]; dy = p[o + 1] - p[o - 2]; dz = p[o + 2] - p[o - 1];
+                    l = Math.max(1e-4f, U.sqrt(dx * dx + dy * dy + dz * dz));
+                    e = (l - seg) / l;
+                }
                 p[o] -= dx * e * a; p[o + 1] -= dy * e * a; p[o + 2] -= dz * e * a;
                 if (tumble < 0.3f && it > 2) behind(p, o);
                 if (i > 1) { p[o - 3] += dx * e * 0.5f; p[o - 2] += dy * e * 0.5f; p[o - 1] += dz * e * 0.5f; }
@@ -279,14 +323,15 @@ public final class Figure {
     /** Keeps a knot on the outside of the back instead of hanging through the body. */
     private void behind(float[] p, int o) {
         float bx = neck[0] - hipAt[0], by = neck[1] - hipAt[1], bz = neck[2] - hipAt[2], l2 = bx * bx + by * by + bz * bz;
-        float t = U.clamp(((p[o] - hipAt[0]) * bx + (p[o + 1] - hipAt[1]) * by + (p[o + 2] - hipAt[2]) * bz) / l2, -0.9f, 1);
-        // Below the hips it hangs straight down past the trousers.
-        float q = Math.max(t, 0), low = Math.min(t, 0);
-        float dx = p[o] - hipAt[0] - bx * q, dz = p[o + 2] - hipAt[2] - bz * q;
-        float ahead = dx * front[0] + dz * front[1], aside = U.abs(dx * front[1] - dz * front[0]), deep = 0.155f - 0.05f * q + 0.03f * low;
-        if (aside > 0.24f || ahead < -deep) return;
-        p[o] -= front[0] * (ahead + deep);
-        p[o + 2] -= front[1] * (ahead + deep);
+        float t = U.clamp(((p[o] - hipAt[0]) * bx + (p[o + 1] - hipAt[1]) * by + (p[o + 2] - hipAt[2]) * bz) / l2, -0.5f, 1.5f);
+        float dx = p[o] - hipAt[0] - bx * t, dy = p[o + 1] - hipAt[1] - by * t, dz = p[o + 2] - hipAt[2] - bz * t;
+        float out = dx * rear[0] + dy * rear[1] + dz * rear[2], rx = dx - out * rear[0], ry = dy - out * rear[1], rz = dz - out * rear[2];
+        // A rounded back, fading out below the hem.
+        float side2 = (rx * rx + ry * ry + rz * rz) / (0.27f * 0.27f), deep = 0.215f * U.sqrt(Math.max(0, 1 - side2)) * (t < 0 ? 1 + 2 * t : 1);
+        if (side2 >= 1 || out >= deep) return;
+        p[o] += rear[0] * (deep - out);
+        p[o + 1] += rear[1] * (deep - out);
+        p[o + 2] += rear[2] * (deep - out);
     }
 
     private final float[] front = {0, 1};

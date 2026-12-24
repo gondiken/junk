@@ -6,6 +6,10 @@ final class Shaders {
 
     static final String HEAD = "#version 300 es\nprecision highp float;\n";
 
+    /** Far down the run the land rolls away out of sight, so that nobody sees where it ends. */
+    private static final String ROLL = "uniform vec4 uEye;\n"
+        + "vec3 roll(vec3 p) { float d = max(0.0, distance(p.xz, uEye.xz) - 340.0); p.y -= d * d * uEye.w; return p; }\n";
+
     /** Light for one point of a thread. T runs along it. */
     private static final String LIGHT =
         "uniform vec4 uSun;\n"        // direction to the sun, strength of sheen
@@ -27,16 +31,16 @@ final class Shaders {
 
     // ---- Snow ------------------------------------------------------------------------------------------------------
 
-    static final String GROUND_V = HEAD
+    static final String GROUND_V = HEAD + ROLL
         + "in vec3 aPos; in vec3 aNrm; in vec2 aG; uniform mat4 uVP; uniform vec4 uChunk;\n"
         + "out vec3 vPos; out vec3 vNrm; out vec2 vG; out vec2 vMap;\n"
         + "void main() { vPos = aPos; vNrm = aNrm; vG = aG; vMap = vec2((aG.x + 46.0) / 92.0, (aG.y - uChunk.x) / 92.0);\n"
-        + "  gl_Position = uVP * vec4(aPos, 1.0); }\n";
+        + "  gl_Position = uVP * vec4(roll(aPos), 1.0); }\n";
 
     static final String GROUND_F = HEAD + LIGHT
         + "in vec3 vPos; in vec3 vNrm; in vec2 vG; in vec2 vMap; out vec4 o;\n"
         + "uniform mediump sampler2DArray uStitch; uniform sampler2D uQuilt; uniform sampler2D uMap;\n"
-        + "uniform vec4 uSnow, uSnow2, uDeep, uSeam, uSize;\n"  // cloth colours; w: patch contrast, thread contrast, deep-snow gloss, seam strength
+        + "uniform vec4 uSnow, uSnow2, uDeep, uSeam, uSize, uTrack, uCord;\n"  // cloth colours; w: patch contrast, thread contrast, deep-snow gloss, seam strength
         + "void main() {\n"
         + "  vec2 uv = vG * 0.25;\n"
         + "  vec4 t = texture(uStitch, vec3(uv, 0.0));\n"
@@ -67,6 +71,12 @@ final class Shaders {
         + "  c *= mix(1.0, 0.80 + 0.26 * t2.b, big);\n"
         + "  c = mix(c, uSeam.rgb, q.b * uSeam.w * (1.0 - off) * far);\n"
         + "  c = mix(c, uDeep.rgb * 0.86, m.b * 0.8);\n"
+        // The track is a ribbon laid over the snow, sewn down along both edges.
+        + "  float to = texture(uMap, vMap).a, on = 1.0 - smoothstep(0.485, 0.505, to);\n"
+        + "  c = mix(c, uTrack.rgb * (1.0 + (t.a - 0.5) * 0.14), on * uTrack.w);\n"
+        + "  float w = 0.013 + 0.0003 * dist, edge = 1.0 - smoothstep(w * 0.8, w, abs(to - 0.45));\n"
+        + "  float dash = mix(smoothstep(0.30, 0.34, abs(fract(vG.y * 0.55) - 0.5) + 0.12), 0.7, smoothstep(30.0, 90.0, dist));\n"
+        + "  c = mix(c, uCord.rgb, edge * dash * uCord.w * 0.85);\n"
         + "  float occ = mix(0.86, clamp(t.b * 0.95 + 0.22, 0.0, 1.0), 0.35 + 0.65 * near);\n"
         + "  vec3 V = normalize(uEye.xyz - vPos);\n"
         + "  o = vec4(haze(thread(c, N, T, V, occ, m.r, (0.55 + 0.3 * t.a) * (0.3 + 0.7 * near)), dist), 1.0);\n"
@@ -74,7 +84,7 @@ final class Shaders {
 
     // ---- Cloth things that stand about: one mesh, many copies --------------------------------------------------
 
-    static final String PROP_V = HEAD
+    static final String PROP_V = HEAD + ROLL
         + "in vec3 aPos; in vec3 aNrm; in vec3 aTan; in vec2 aUv; in vec4 aCol; in vec4 aAt; in vec4 aHow;\n"
         + "uniform mat4 uVP; uniform vec4 uPal[20]; uniform float uTime;\n"
         + "out vec3 vPos; out vec3 vNrm; out vec3 vTan; out vec2 vUv; out vec4 vCol; out float vCloth;\n"
@@ -91,7 +101,7 @@ final class Shaders {
         + "  if (i >= 1 && i <= 3) c = mix(c, uPal[i == 3 ? 2 : i + 1].rgb, abs(aHow.y) * 0.7);\n"
         + "  if (i == 6 && aHow.y < -0.5) c = uPal[7].rgb;\n"
         + "  vCol = vec4(c * aCol.y, uPal[i].w); vCloth = aCol.z;\n"
-        + "  gl_Position = uVP * vec4(vPos, 1.0); }\n";
+        + "  gl_Position = uVP * vec4(roll(vPos), 1.0); }\n";
 
     static final String PROP_F = HEAD + LIGHT
         + "in vec3 vPos; in vec3 vNrm; in vec3 vTan; in vec2 vUv; in vec4 vCol; in float vCloth; out vec4 o;\n"
@@ -113,7 +123,7 @@ final class Shaders {
 
     static final String SKIER_V = HEAD
         + "in vec3 aPos; in vec3 aNrm; in vec3 aTan; in vec2 aUv; in vec2 aInfo; in vec2 aW;\n"
-        + "uniform mat4 uVP; uniform vec4 uB[45]; uniform vec4 uFlat; uniform vec4 uFlatN; uniform float uFlex;\n"
+        + "uniform mat4 uVP; uniform vec4 uB[45]; uniform vec4 uFlat; uniform vec4 uFlatN; uniform float uFlex; uniform vec4 uFace;\n"
         + "out vec3 vPos; out vec3 vNrm; out vec3 vTan; out vec2 vUv; out vec3 vRest; flat out vec2 vPart;\n"
         + "vec3 by(int b, vec4 p) { return vec3(dot(uB[b * 3], p), dot(uB[b * 3 + 1], p), dot(uB[b * 3 + 2], p)); }\n"
         + "void main() {\n"
@@ -122,8 +132,13 @@ final class Shaders {
         + "  int part = int(aInfo.x + 0.5); vPart = vec2(float(part & 15), float(part >> 4));\n"
         + "  vec4 p = vec4(aPos, 1.0);\n"
         + "  if ((part & 15) == 10) p.y += uFlex * p.z * p.z;\n"
+        // Goggles slide up on to the hat.
+        + "  vec4 nn = vec4(aNrm, 0.0);\n"
+        + "  if (((part & 15) == 6 || (part & 15) == 7) && uFace.x > 0.0) {\n"
+        + "    float s = sin(0.62 * uFace.x), c = cos(0.62 * uFace.x), g = 1.0 + 0.16 * uFace.x; vec2 h = vec2(1.630, 0.0);\n"
+        + "    p.x *= g; p.yz = h + mat2(c, -s, s, c) * (p.yz - h) * g; nn.yz = mat2(c, -s, s, c) * nn.yz; }\n"
         + "  vec3 q = by(a, p) * aW.x + by(b, p) * aW.y + by(c, p) * w3;\n"
-        + "  vec4 n = vec4(aNrm, 0.0), t = vec4(aTan, 0.0);\n"
+        + "  vec4 n = nn, t = vec4(aTan, 0.0);\n"
         + "  vNrm = by(a, n) * aW.x + by(b, n) * aW.y + by(c, n) * w3;\n"
         + "  vTan = by(a, t) * aW.x + by(b, t) * aW.y + by(c, t) * w3;\n"
         + "  if (uFlat.w > 0.5) { float h = dot(q - uFlatN.xyz * uFlatN.w, uFlatN.xyz); q -= uFlat.xyz * (h - 0.01) / dot(uFlat.xyz, uFlatN.xyz); }\n"
@@ -132,7 +147,7 @@ final class Shaders {
 
     static final String SKIER_F = HEAD + LIGHT
         + "in vec3 vPos; in vec3 vNrm; in vec3 vTan; in vec2 vUv; in vec3 vRest; flat in vec2 vPart; out vec4 o;\n"
-        + "uniform mediump sampler2DArray uCloth; uniform vec4 uCol[16]; uniform vec4 uCol2[16]; uniform float uShadow; uniform float uDim; uniform float uClear;\n"
+        + "uniform mediump sampler2DArray uCloth; uniform vec4 uCol[16]; uniform vec4 uCol2[16]; uniform float uShadow; uniform float uDim; uniform float uClear; uniform vec4 uFace; uniform vec4 uMood;\n"
         // The motifs worked into the clothes: how much of the second colour shows. u runs round, v up.
         + "float motif(float kind, vec2 p) {\n"
         + "  if (kind < 0.5) return 0.0;\n"
@@ -159,27 +174,56 @@ final class Shaders {
         + "  vec2 n = t.rg * 2.0 - 1.0;\n"
         + "  N = normalize(N + (T * n.x + B * n.y) * 0.62);\n"
         + "  vec4 c1 = uCol[part], c2 = uCol2[part];\n"
+        // Heads were enlarged about the neck; measure on them as if they had not been.
+        + "  vec3 rest = part >= 5 && part <= 9 ? (vRest - vec3(0.0, 1.43, 0.004)) / 1.26 + vec3(0.0, 1.43, 0.004) : vRest;\n"
         + "  float base = part == 0 ? 1.20 : part == 2 ? 0.62 : part == 8 ? 1.70 : part == 4 ? 0.90 : part == 3 ? 0.18 : 1.4;\n"
         + "  vec2 rep = part == 2 || part == 3 || part == 4 ? vec2(0.5) : vec2(1.0);\n"
-        + "  float m = part == 10 ? motif(c1.w, vec2(vRest.x * 3.0, vRest.z * 0.55)) : motif(c1.w, vec2(vUv.x * 0.5 * rep.x, vRest.y - base));\n"
+        + "  float m = part == 10 ? motif(c1.w, vec2(vRest.x * 3.0, vRest.z * 0.55)) : motif(c1.w, vec2(vUv.x * 0.5 * rep.x, rest.y - base));\n"
         + "  vec3 c = mix(c1.rgb, c2.rgb, clamp(m, 0.0, 1.0)) * (0.90 + 0.20 * t.a);\n"
-        + "  if (part == 6) { float s = smoothstep(-0.02, 0.05, vRest.y - 1.59 + vRest.x * 0.35); c = mix(c1.rgb, c2.rgb, s) * (0.9 + 0.2 * t.a); }\n"
-        + "  if (part == 5 && vRest.z > 0.06) {\n"                                                             // cheeks and a sewn smile
-        + "    vec2 f = vec2(abs(vRest.x), vRest.y - 1.575);\n"
-        + "    c = mix(c, vec3(0.86, 0.42, 0.36), 0.55 * smoothstep(0.034, 0.016, length(f - vec2(0.070, -0.045))));\n"
-        + "    float sm = abs(length(vec2(vRest.x, f.y + 0.040)) - 0.046); if (f.y < -0.062 && sm < 0.006) c = vec3(0.42, 0.16, 0.16);\n"
+        + "  if (part == 6) { float s = smoothstep(-0.02, 0.05, rest.y - 1.59 + rest.x * 0.35); c = mix(c1.rgb, c2.rgb, s) * (0.9 + 0.2 * t.a); }\n"
+        + "  float shine = part == 6 ? 2.2 : part == 2 ? 0.45 : part == 5 ? 0.22 : 1.0;\n"
+        + "  if (part == 0) {\n"
+        // Knitted hem and cuffs, and a zip.
+        + "    float rib = 0.80 + 0.20 * step(0.5, fract(vUv.x * 16.0));\n"
+        + "    float arm = dot(vec2(abs(vRest.x) - 0.185, vRest.y - 1.335), vec2(0.581, -0.814));\n"
+        + "    if (vRest.y < 0.872 && abs(vRest.x) < 0.25 || arm > 0.462 && abs(vRest.x) > 0.3) { c = c1.rgb * 0.62 * rib; shine = 0.3; }\n"
+        + "    if (vRest.z > 0.05 && vRest.y > 0.872 && abs(vRest.x) < 0.008) c = mix(c2.rgb, vec3(0.16, 0.15, 0.2), 0.45 * step(0.5, fract(vRest.y * 60.0)));\n"
+        + "  }\n"
+        + "  if (part == 2 && abs(vRest.x) > 0.13 && abs(vRest.z + 0.004) < 0.013) c = c2.rgb;\n"
+        + "  if (part == 5) {\n"
+        + "    vec3 f = rest - vec3(0.0, 1.575, 0.012); float ax = abs(f.x), sx = sign(f.x);\n"
+        // Hair under the hat, down to the nape and in front of the ears.
+        + "    float line = 0.050 - smoothstep(0.02, -0.02, f.z - 0.012) * 0.125 - smoothstep(0.076, 0.050, f.z) * 0.075;\n"
+        + "    float hair = step(line + 0.004 * sin(f.x * 420.0 + f.z * 380.0), f.y) * step(-0.055, -abs(f.x) * 0.0 + f.y + 0.03 + f.z * 0.0);\n"
+        + "    if (hair > 0.5 && ax < 0.136) { c = c2.rgb * (0.8 + 0.4 * t.a); shine = 1.3; }\n"
+        + "    else if (f.z > 0.03) {\n"
+        + "      c = mix(c, c * vec3(1.02, 0.70, 0.66), 0.75 * smoothstep(0.036, 0.012, length(vec2(ax - 0.078, f.y + 0.050))));\n"
+        + "      vec2 e = vec2(ax - 0.053, f.y + 0.006 - 0.02 * (1.0 - uFace.x));\n"
+        + "      float open = max(0.10, uFace.y); vec2 q = e / vec2(0.0150, 0.0215 * open);\n"
+        + "      float squint = uMood.x * smoothstep(0.0, 1.0, 1.0 - uFace.y);\n"
+        + "      if (dot(q, q) < 1.0) { c = vec3(0.10, 0.08, 0.11); shine = 1.5;\n"
+        + "        vec2 g = vec2(f.x - sx * 0.053 - 0.004 - uFace.z * 0.005, f.y - 0.002 - uFace.w * 0.004); if (open > 0.5 && length(g) < 0.0052) c = vec3(1.0); }\n"
+        // Brows: up when glad, down in the middle when they mean it.
+        + "      vec2 b = vec2(ax - 0.054, f.y - 0.030 - 0.006 * uMood.x + (ax - 0.054) * (0.10 - 0.55 * uMood.y) + 7.0 * (ax - 0.054) * (ax - 0.054));\n"
+        + "      if (abs(b.x) < 0.024 && abs(b.y) < 0.0052 - abs(b.x) * 0.09) c = c2.rgb * 0.75;\n"
+        // Mouth: a sewn line that curls up, or wide open.
+        + "      float w = 0.030 + 0.010 * uMood.x, m2 = f.x / w; float my = f.y + 0.070 - (0.010 + 0.008 * uMood.x - 0.012 * uMood.y) * m2 * m2;\n"
+        + "      if (abs(m2) < 1.0) { float gape = 0.021 * uMood.z * (1.0 - m2 * m2);\n"
+        + "        if (my < 0.0036 && my > -0.0036 - gape) { c = gape > 0.004 ? vec3(0.45, 0.10, 0.12) : vec3(0.36, 0.13, 0.14);\n"
+        + "          if (gape > 0.009 && my > -0.0045) c = vec3(0.98, 0.95, 0.9); } }\n"
+        + "    }\n"
         + "  }\n"
         + "  vec3 e = uEye.xyz - vPos; float d = length(e); vec3 V = e / d;\n"
-        + "  vec3 r = thread(c, N, T, V, clamp(t.b * 1.18, 0.0, 1.0), 0.0, part == 6 ? 2.2 : 1.0);\n"
+        + "  vec3 r = thread(c, N, T, V, clamp(t.b * 1.18, 0.0, 1.0), 0.0, shine);\n"
         + "  r += uSunCol.rgb * c * 0.35 * pow(1.0 - clamp(dot(normalize(vNrm), V), 0.0, 1.0), 3.0);\n"
         + "  o = vec4(haze(r, d), 1.0);\n"
         + "}\n";
 
     // ---- Lines of thread on the snow ---------------------------------------------------------------------------
 
-    static final String TRAIL_V = HEAD
+    static final String TRAIL_V = HEAD + ROLL
         + "in vec3 aPos; in vec4 aInfo; in vec3 aCol; uniform mat4 uVP; out vec3 vPos; out vec4 vInfo; out vec3 vCol;\n"
-        + "void main() { vPos = aPos; vInfo = aInfo; vCol = aCol; gl_Position = uVP * vec4(aPos, 1.0); }\n";
+        + "void main() { vPos = aPos; vInfo = aInfo; vCol = aCol; gl_Position = uVP * vec4(roll(aPos), 1.0); }\n";
 
     /** aInfo: across -1..1, metres along, skid 0..1, strength; strength over 1 is a single tacked line. */
     static final String TRAIL_F = HEAD + LIGHT
@@ -193,7 +237,7 @@ final class Shaders {
         + "    float r = length(vec2(x, max(0.0, w - e))) / w; if (r > 1.0) discard;\n"
         + "    N = normalize(vec3(-x / w * 0.9, 1.0, 0.0)); T = vec3(0.0, 0.0, 1.0); h = 1.0 - 0.4 * r; a = (vInfo.w - 1.0) * smoothstep(1.0, 0.8, r);\n"
         + "  } else {\n"
-        + "    float c = abs(x) - 0.20, w = 0.055 * uWide + 0.13 * sk, r = abs(c) / w;\n"
+        + "    float c = abs(x) - 0.20, w = 0.055 * uWide + 0.05 * sk, r = abs(c) / w;\n"
         + "    float edge = smoothstep(w + 0.03 + px, w, abs(c));\n"
         + "    if (edge <= 0.0) discard;\n"
         + "    vec2 s = vec2(c * sign(x) * 3.0 + 0.5, l * 1.7 + c * 2.4 * (1.0 - sk));\n"
@@ -232,7 +276,7 @@ final class Shaders {
         + "in vec3 vRay; out vec4 o; uniform sampler2D uSky; uniform vec4 uSpan; uniform vec4 uAir;\n"
         + "void main() {\n"
         + "  float yaw = atan(-vRay.x * uSpan.w, vRay.z * uSpan.w), pitch = atan(vRay.y, length(vRay.xz));\n"
-        + "  float down = uSpan.y - pitch / uSpan.z;\n"
+        + "  float down = abs(uSpan.y - pitch / uSpan.z);\n"
         + "  vec3 c = mix(texture(uSky, vec2(0.5 + yaw / uSpan.x, down)).rgb, uAir.rgb, smoothstep(0.92, 0.99, down));\n"
         + "  o = vec4(mix(c, uAir.rgb, uAir.w * (0.45 + 0.55 * smoothstep(0.12, -0.12, pitch))), 1.0);\n"
         + "}\n";

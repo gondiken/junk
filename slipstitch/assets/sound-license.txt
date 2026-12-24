@@ -4,7 +4,7 @@ The skis, snow, cloth, knocks, cheers and the notes the music is played with are
 Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
 @storytype/sounds-earshot 1.6.1 and then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
 
-Sounds used: blow-puff, cloth-flag, cloth-rustle, crowd-cheer, hurt-thud, ice_skate-glide, knock-soft, note-celesta, note-cowbell, note-dulcimer, note-felt_piano, note-glockenspiel, note-hand_bell, note-harp, note-kalimba, note-marimba, note-music_box, note-nylon_guitar, note-pizzicato, note-upright_bass, note-vibraphone, snare-brush, step-powder, step-snow, swipe-cloth, swish-soft, thump-soft, whoosh-cloth
+Sounds used: blow-puff, clap-hands, cloth-flag, cloth-rustle, crowd-cheer, hurt-thud, ice_skate-glide, kick-soft, knock-soft, note-celesta, note-cowbell, note-dulcimer, note-felt_piano, note-glockenspiel, note-hand_bell, note-handpan, note-harp, note-kalimba, note-marimba, note-music_box, note-nylon_guitar, note-pizzicato, note-steel_guitar, note-upright_bass, note-vibraphone, note-xylophone, snare-brush, step-powder, step-snow, swipe-cloth, swish-soft, tambourine-hit, thump-soft, whoosh-cloth
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0). No credit is asked for; thank you.
 

@@ -66,7 +66,7 @@ public final class Eye {
             ty = U.mix(ty, ly, r);
             tz = U.mix(tz, lz, r);
             c.fov = U.mix(c.fov, 41, r);
-            c.near = U.mix(0.3f, 30, r);
+            c.near = U.clamp((c.eye[1] - course.height(c.eye[0], c.eye[2], null)) * 0.2f, 0.3f, 30);
             c.far = U.mix(900, L * 3.2f, r);
         }
         c.dir[0] = tx - c.eye[0];

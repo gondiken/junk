@@ -101,7 +101,9 @@ public final class Skier {
             target = (float) Math.atan(a / G);
         }
         // The body rolls from edge to edge like a damped spring, quick but never at once.
-        float k = air ? 60 : 210, damp = air ? 14 : 24;
+        // Off the ground they draw themselves upright and land over their skis.
+        if (air) target *= 0.3f;
+        float k = air ? 90 : 210, damp = air ? 14 : 24;
         leanRate += (k * (target - lean) - damp * leanRate) * dt;
         lean += leanRate * dt;
         float rate = G * (float) Math.tan(U.clamp(lean, -1.15f, 1.15f)) / Math.max(v, 4.5f);
@@ -114,7 +116,8 @@ public final class Skier {
 
         // ---- Forces
         float ax = 0, ay = -G, az = 0;
-        boolean straight = U.abs(lean) < 0.32f && U.abs(err) < 0.3f && !tumbling && bump <= 0;
+        // Loose snow shakes the legs too much for a crouch.
+        boolean straight = U.abs(lean) < 0.32f && U.abs(err) < 0.3f && !tumbling && bump <= 0 && powder < 0.4f;
         quiet = straight ? quiet + dt : 0;
         tuck += ((quiet > 0.18f ? 1 : 0) - tuck) * U.ease(dt, tuck > 0.5f || quiet > 0 ? 0.28f : 0.14f);
         float area = U.mix(0.54f, 0.37f, tuck) * cloth * (1 - 0.34f * draft) + (tumbling ? 0.3f : 0);
@@ -138,16 +141,18 @@ public final class Skier {
             ax += f * sx; ay += f * sy; az += f * sz;
             float slip = U.sat((U.abs(side) - 0.35f) / 6);
             skid += (slip - skid) * U.ease(dt, 0.05f);
-            // Gliding.
+            // Gliding. Ploughing through loose snow takes more the faster one goes.
             float press = U.sqrt(G * G + f * f);
-            float mu = (U.mix(0.034f, 0.11f, powder) - 0.012f * c.spec.ice) * wax + (tumbling ? 0.32f : 0) + 0.22f * brake;
+            float mu = (U.mix(0.034f, U.mix(0.09f, 0.195f, U.step(6, 13, v)), powder) - 0.012f * c.spec.ice) * wax + (tumbling ? 0.32f : 0) + 0.22f * brake;
             if (finished) mu += 0.10f + 0.20f * U.step(8, 45, z - c.length);
             float fr = v > 0.3f ? mu * press / Math.max(v, 0.3f) : 0;
             ax -= fr * vx; ay -= fr * vy; az -= fr * vz;
             if (push > 0 && v < 14 && !finished) { ax += 4.6f * push * tx; ay += 4.6f * push * ty; az += 4.6f * push * tz; }
             // Come to a stop somewhere: pole along until the hill takes over again.
-            slow = v < 3 && !finished && !tumbling ? slow + dt : Math.max(0, slow - dt * 2);
+            slow = v < 3.6f && !finished && !tumbling ? slow + dt : Math.max(0, slow - dt * 2);
             if (slow > 1 && push < 0.2f) { push = 1; ePush = true; }
+            // Too slow for a jump's ramp: step up it, rather than hang there for good.
+            if (slow > 1 && ty > 0) { ax += G * ty * tx; ay += G * ty * ty; az += G * ty * tz; }
             if (ahead < 0.5f && !finished && !tumbling) { ax += 1.5f * tx; az += 1.5f * tz; }
             // Falling among the trees, they roll back out towards the run and do not stop in the woods.
             float out = x - c.mid(z), beyond = U.abs(out) - c.half(z) + 1;
@@ -188,7 +193,7 @@ public final class Skier {
             airTime += dt;
             load += (0.2f - load) * U.ease(dt, 0.1f);
         }
-        float sq = 0.32f * tuck + 0.30f * U.sat(U.abs(lean) / 0.9f) + 0.55f * landing + (air ? 0.2f : 0);
+        float sq = 0.32f * tuck + 0.30f * U.sat(U.abs(lean) / 0.9f) + 0.55f * landing + (air ? 0.12f + 0.45f * U.sat((y - ground[0]) / 0.9f) : 0);
         squat += (sq - squat) * U.ease(dt, 0.09f);
 
         if (tumbling) {

@@ -27,7 +27,7 @@ public final class Gear {
         g(1, COAT, "Red band", 0xD8402A, 0xF8EAD0, 1, 0),
         g(2, TROUSERS, "Navy", 0x2B3C66, 0xF8EAD0, 0, 0),
         g(3, SKIS, "First pair", 0xF0B02E, 0xD8432C, 3, 0),
-        g(4, SCARF, "Barber stripe", 0xF8EAD0, 0xD8432C, 3, 0),
+        g(4, SCARF, "Teal stripe", 0xF8EAD0, 0x23828A, 3, 0),
         g(5, THREAD, "Poppy", 0xE8402A, 0, 0, 0),
         // Linen Hill
         g(6, SCARF, "Sea and sand", 0x2E7F8C, 0xF4E3BC, 3, 0),
