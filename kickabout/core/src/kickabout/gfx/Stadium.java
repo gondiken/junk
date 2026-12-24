@@ -68,6 +68,9 @@ public final class Stadium {
 
     // ------------------------------------------------------------ building blocks
 
+    /** Materials, drawn with their own grain by the world shader. */
+    private static final int LEAF = 100, WOOD = 130, WALL = 135, TILE = 140, CONCRETE = 145, ROCK = 150, PLAIN = 255;
+
     private int person() {
         float f = r.f();
         if (f < 0.34f) return U.mix(c0, 0xFFFFFF, r.range(0, 0.2f));
@@ -78,17 +81,46 @@ public final class Stadium {
 
     private static final int[] SKINS = {0xF6D2B4, 0xEDBE98, 0xD9A077, 0xB47B52, 0x8C5A3A, 0x5F3C28};
 
-    /** A small seated figure facing (fx, fz). */
-    private void fan(float x, float y, float z, float fx, float fz) {
+    /** Someone in the stand facing (fx, fz): shoulders, arms, scarf, head and hair, all rounded. */
+    private void fan(float x, float y, float z, float fx, float fz) { fan(x, y, z, fx, fz, false); }
+
+    /** far: fewer sides for the rows that are never seen close up, which keeps the big arena light on the phone. */
+    private void fan(float x, float y, float z, float fx, float fz, boolean far) {
         m.kind = r.i(60);
-        int c = person(), skin = SKINS[r.i(6)], h = new int[]{0x2A2320, 0x5A3B26, 0xC9A05A, 0x8A8A8A, c}[r.i(5)];
-        float w = 0.24f, sx = -fz, sz = fx;
-        float x0 = x - sx * w, z0 = z - sz * w, x1 = x + sx * w, z1 = z + sz * w, d = 0.16f;
-        // Front, sides and top are all that is ever seen.
-        m.quad(x1 + fx * d, y, z1 + fz * d, x0 + fx * d, y, z0 + fz * d, x0 + fx * d * 0.6f, y + 0.62f, z0 + fz * d * 0.6f, x1 + fx * d * 0.6f, y + 0.62f, z1 + fz * d * 0.6f, U.mix(c, 0, 0.15f), c);
-        m.quad(x0 - fx * d, y + 0.6f, z0 - fz * d, x1 - fx * d, y + 0.6f, z1 - fz * d, x1 + fx * d, y + 0.62f, z1 + fz * d, x0 + fx * d, y + 0.62f, z0 + fz * d, c, c);
-        m.lathe(x, y + 0.80f, z, 6, skin, h, -0.17f, 0.08f, -0.05f, 0.18f, 0.07f, 0.18f, 0.18f, 0.10f, 0.2f, 0);
-        m.kind = 255;
+        int c = person(), skin = SKINS[r.i(6)], hair = new int[]{0x2A2320, 0x5A3B26, 0xC9A05A, 0x8A8A8A, 0x3A2A22}[r.i(5)];
+        float sx = -fz, sz = fx, s = r.range(0.92f, 1.08f);
+        // Torso: rings that are wider across than deep.
+        float[] ty = {0, 0.30f, 0.50f, 0.60f, 0.64f}, tw = {0.20f, 0.225f, 0.245f, 0.15f, 0.06f}, td = {0.15f, 0.15f, 0.14f, 0.09f, 0.05f};
+        rings(x, y, z, sx, sz, fx, fz, far ? 6 : 8, s, ty, tw, td, U.mix(c, 0, 0.22f), c);
+        int pose = r.i(5);
+        for (int k = -1; k <= 1; k += 2) {
+            float ax = x + sx * k * 0.23f * s, az = z + sz * k * 0.23f * s, ay = y + 0.50f * s;
+            boolean up = pose == 0 || pose == 1 && k > 0;
+            float ex = ax + sx * k * (up ? 0.14f : 0.05f) + fx * (up ? 0.05f : 0.10f), ez = az + sz * k * (up ? 0.14f : 0.05f) + fz * (up ? 0.05f : 0.10f), ey = ay + (up ? 0.17f : -0.24f);
+            if (far && !up) { m.pole(ax, ay, az, ax + fx * 0.22f, ay - 0.25f, az + fz * 0.22f, 0.055f * s, 3, U.mix(c, 0, 0.10f)); continue; }
+            m.pole(ax, ay, az, ex, ey, ez, 0.055f * s, far ? 3 : 5, U.mix(c, 0, 0.10f));
+            float hx = up ? ex + sx * k * 0.02f : ex - sx * k * 0.10f + fx * 0.20f, hz = up ? ez + sz * k * 0.02f : ez - sz * k * 0.10f + fz * 0.20f, hy = up ? ey + 0.24f : ey + 0.02f;
+            m.pole(ex, ey, ez, hx, hy, hz, 0.045f * s, far ? 3 : 5, skin);
+        }
+        if (r.chance(0.3f)) { int sc = r.chance(0.7f) ? c0 : c1; rings(x, y + 0.56f * s, z, sx, sz, fx, fz, 7, s, new float[]{0, 0.05f, 0.10f}, new float[]{0.13f, 0.15f, 0.10f}, new float[]{0.12f, 0.14f, 0.09f}, sc, U.mix(sc, 0xFFFFFF, 0.25f)); }
+        float hy = y + 0.80f * s;
+        if (far) m.lathe(x + fx * 0.02f, hy, z + fz * 0.02f, 6, skin, skin, -0.16f, 0.05f, 0, 0.165f, 0.12f, 0.12f);
+        else m.lathe(x + fx * 0.02f, hy, z + fz * 0.02f, 9, skin, skin, -0.16f, 0.03f, -0.12f, 0.115f, 0, 0.160f, 0.10f, 0.135f, 0.15f, 0.04f);
+        int top = r.chance(0.2f) ? c : hair;
+        m.lathe(x - fx * 0.025f, hy + 0.02f, z - fz * 0.025f, far ? 6 : 9, top, U.mix(top, 0xFFFFFF, 0.10f), -0.05f, 0.168f, 0.04f, 0.176f, 0.12f, 0.135f, 0.165f, 0.01f);
+        m.kind = PLAIN;
+    }
+
+    /** Stacked ovals: heights, half widths across (sx, sz) and half depths along (fx, fz). */
+    private void rings(float x, float y, float z, float sx, float sz, float fx, float fz, int seg, float s, float[] h, float[] w, float[] d, int lo, int hi) {
+        int base = m.nv, n = h.length;
+        for (int i = 0; i < n; i++) for (int k = 0; k <= seg; k++) {
+            float a = k * U.TAU / seg, c = U.cos(a), q = U.sin(a);
+            int p = Math.max(0, i - 1), t = Math.min(n - 1, i + 1);
+            float ny = (w[p] - w[t]) / Math.max(0.01f, h[t] - h[p]), nw = c / w[i] * 0.2f, nd = q / d[i] * 0.2f, l = 1 / U.sqrt(nw * nw + nd * nd + ny * ny);
+            m.vert(x + (sx * c * w[i] + fx * q * d[i]) * s, y + h[i] * s, z + (sz * c * w[i] + fz * q * d[i]) * s, (sx * nw + fx * nd) * l, ny * l, (sz * nw + fz * nd) * l, U.mix(lo, hi, i / (n - 1f)));
+        }
+        for (int i = 0; i < n - 1; i++) for (int k = 0; k < seg; k++) { int a = base + i * (seg + 1) + k, b = a + seg + 1; m.tri(a, b, a + 1); m.tri(b, b + 1, a + 1); }
     }
 
     /** Terraced stand along a line. (x, z) is the front centre, (fx, fz) points at the pitch. */
@@ -98,31 +130,49 @@ public final class Stadium {
             float y0 = i == 0 ? 0 : base + (i - 1) * rise, y1 = base + i * rise;
             float bx = cx - fx * i * dep, bz = cz - fz * i * dep;
             float ax = bx + sx * width / 2, az = bz + sz * width / 2, ex = bx - sx * width / 2, ez = bz - sz * width / 2;
+            m.kind = CONCRETE;
             int face = i == 0 ? U.mix(concrete, 0x20304A, 0.25f) : U.mix(concrete, 0, 0.18f);
             m.quad(ax, y0, az, ex, y0, ez, ex, y1, ez, ax, y1, az, face, face);
             m.quad(ax, y1, az, ex, y1, ez, ex - fx * dep, y1, ez - fz * dep, ax - fx * dep, y1, az - fz * dep, concrete, concrete);
+            m.kind = PLAIN;
             if (i == 0) continue;
             int n = (int) (width / 0.72f);
             for (int k = 0; k < n; k++) {
                 float u = (k + 0.5f) / n * width - width / 2;
                 if (Math.abs(U.abs(u) - width * 0.25f) < 0.55f) continue; // Aisles.
                 float px = bx + sx * u - fx * 0.55f, pz = bz + sz * u - fz * 0.55f;
-                if (r.chance(fill)) fan(px + r.range(-0.06f, 0.06f), y1 + 0.05f, pz, fx, fz);
+                if (r.chance(fill)) fan(px + r.range(-0.06f, 0.06f), y1 + 0.05f, pz, fx, fz, i > 2 && rows > 5);
                 else {
                     float w = 0.27f;
-                    m.quad(px + sx * w, y1 + 0.02f, pz + sz * w, px - sx * w, y1 + 0.02f, pz - sz * w, px - sx * w - fx * 0.12f, y1 + 0.52f, pz - sz * w - fz * 0.12f, px + sx * w - fx * 0.12f, y1 + 0.52f, pz + sz * w - fz * 0.12f, seat, seat);
+                    // A moulded seat: pan, back and the shadow line between them.
+                    m.quad(px + sx * w + fx * 0.30f, y1 + 0.20f, pz + sz * w + fz * 0.30f, px - sx * w + fx * 0.30f, y1 + 0.20f, pz - sz * w + fz * 0.30f, px - sx * w, y1 + 0.17f, pz - sz * w, px + sx * w, y1 + 0.17f, pz + sz * w, U.mix(seat, 0xFFFFFF, 0.10f), U.mix(seat, 0, 0.25f));
+                    m.quad(px + sx * w + fx * 0.30f, y1 + 0.13f, pz + sz * w + fz * 0.30f, px - sx * w + fx * 0.30f, y1 + 0.13f, pz - sz * w + fz * 0.30f, px - sx * w + fx * 0.30f, y1 + 0.20f, pz - sz * w + fz * 0.30f, px + sx * w + fx * 0.30f, y1 + 0.20f, pz + sz * w + fz * 0.30f, U.mix(seat, 0, 0.35f), U.mix(seat, 0, 0.2f));
+                    m.quad(px + sx * w, y1 + 0.17f, pz + sz * w, px - sx * w, y1 + 0.17f, pz - sz * w, px - sx * w - fx * 0.12f, y1 + 0.52f, pz - sz * w - fz * 0.12f, px + sx * w - fx * 0.12f, y1 + 0.52f, pz + sz * w - fz * 0.12f, U.mix(seat, 0, 0.22f), U.mix(seat, 0xFFFFFF, 0.08f));
                 }
             }
         }
         float top = base + rows * rise, bk = rows * dep;
+        // Steps down the aisles, a rail along the front.
+        m.kind = CONCRETE;
+        for (int i = 1; i < rows; i++) for (int k = -1; k <= 1; k += 2) {
+            float px = cx - fx * (i * dep - 0.22f) + sx * k * width * 0.25f, pz = cz - fz * (i * dep - 0.22f) + sz * k * width * 0.25f, yy = base + (i - 1) * rise;
+            float hx = Math.abs(sx) * 0.5f + Math.abs(fx) * 0.24f, hz = Math.abs(sz) * 0.5f + Math.abs(fz) * 0.24f;
+            m.box(px - hx, yy, pz - hz, px + hx, yy + rise / 2, pz + hz, U.mix(concrete, 0xFFFFFF, 0.10f), U.mix(concrete, 0xFFFFFF, 0.35f));
+        }
+        m.kind = PLAIN;
+        float ry = base + 0.55f;
+        m.pole(cx + sx * width / 2 + fx * 0.02f, ry, cz + sz * width / 2 + fz * 0.02f, cx - sx * width / 2 + fx * 0.02f, ry, cz - sz * width / 2 + fz * 0.02f, 0.035f, 6, 0xDDE2E8);
+        for (int k = 0; k <= (int) (width / 2.6f); k++) { float u = -width / 2 + k * 2.6f; m.pole(cx + sx * u + fx * 0.02f, base, cz + sz * u + fz * 0.02f, cx + sx * u + fx * 0.02f, ry, cz + sz * u + fz * 0.02f, 0.03f, 5, 0xC4CBD4); }
+        m.kind = WALL;
         float ax = cx - fx * bk + sx * width / 2, az = cz - fz * bk + sz * width / 2, ex = cx - fx * bk - sx * width / 2, ez = cz - fz * bk - sz * width / 2;
-        m.quad(ax, 0, az, ex, 0, ez, ex, top + 1.6f, ez, ax, top + 1.6f, az, U.mix(concrete, 0, 0.25f), U.mix(concrete, 0, 0.1f));
+        m.quad(ax, 0, az, ex, 0, ez, ex, top + (roof ? 1.6f : 0.3f), ez, ax, top + (roof ? 1.6f : 0.3f), az, U.mix(concrete, 0, 0.25f), U.mix(concrete, 0, 0.1f));
         for (int s = -1; s <= 1; s += 2) {
             float wx = cx + sx * s * width / 2, wz = cz + sz * s * width / 2;
             float qx = wx - fx * bk, qz = wz - fz * bk;
             if (s > 0) m.quad(qx, 0, qz, wx, 0, wz, wx, base, wz, qx, top, qz, concrete, U.mix(concrete, 0, 0.1f));
             else m.quad(wx, 0, wz, qx, 0, qz, qx, top, qz, wx, base, wz, concrete, U.mix(concrete, 0, 0.1f));
         }
+        m.kind = PLAIN;
         if (roof) {
             float h = top + 4.2f, reach = bk * 0.62f;
             float bx = cx - fx * (bk + 0.3f), bz = cz - fz * (bk + 0.3f), gx = bx + fx * reach, gz = bz + fz * reach;
@@ -154,12 +204,15 @@ public final class Stadium {
     }
 
     private void fence(int c) {
+        m.kind = WOOD;
         float x = Pitch.HL + 3.4f, z = Pitch.HW + 2.9f;
         // A few painted banners tied to the rail.
         for (int i = 0; i < 8; i++) {
             float cx = -35 + i * 10;
             int b = i % 4 == 0 ? c0 : i % 4 == 2 ? c1 : i % 4 == 1 ? 0xF4EBD6 : 0x2F6B57;
+            m.kind = PLAIN;
             m.box(cx - 2.3f, 0.12f, -z + 0.05f, cx + 2.3f, 0.95f, -z + 0.10f, b);
+            m.kind = WOOD;
             signs.add(new float[]{cx, 0.53f, -z + 0.13f, 1, 0, 4.1f, b});
         }
         for (float u = -x; u <= x; u += 2.05f) m.box(u - 0.07f, 0, -z - 0.07f, u + 0.07f, 1.0f, -z + 0.07f, c);
@@ -168,32 +221,47 @@ public final class Stadium {
             for (float u = -z; u <= z; u += 2.05f) m.box(s * x - 0.07f, 0, u - 0.07f, s * x + 0.07f, 1.0f, u + 0.07f, c);
             m.box(s * x - 0.04f, 0.42f, -z, s * x + 0.04f, 0.54f, z, c); m.box(s * x - 0.04f, 0.8f, -z, s * x + 0.04f, 0.92f, z, c);
         }
+        m.kind = PLAIN;
     }
 
     private void tree(float x, float z, float s, int leaf, int trunk) {
-        m.lathe(x, 0, z, 7, trunk, trunk, 0, 0.32f * s, 1.6f * s, 0.2f * s, 3f * s, 0.16f * s);
-        m.kind = 100;
-        int hi = U.mix(leaf, 0xFFF6B0, 0.22f), lo = U.mix(leaf, 0x10301C, 0.25f);
-        m.blob(x, 3.9f * s, z, 1.9f * s, 0.85f, 10, lo, hi);
-        m.blob(x + 1.0f * s, 3.2f * s, z + 0.4f * s, 1.25f * s, 0.85f, 9, lo, hi);
-        m.blob(x - 1.0f * s, 3.35f * s, z + 0.3f * s, 1.3f * s, 0.85f, 9, lo, hi);
-        m.kind = 255;
+        m.kind = WOOD;
+        m.lathe(x, 0, z, 9, U.mix(trunk, 0, 0.25f), trunk, 0, 0.42f * s, 0.25f * s, 0.29f * s, 1.6f * s, 0.21f * s, 3f * s, 0.16f * s);
+        for (int k = 0; k < 3; k++) { float a = k * 2.1f + x; m.pole(x, 2.1f * s, z, x + U.cos(a) * 1.1f * s, 3.3f * s, z + U.sin(a) * 1.1f * s, 0.08f * s, 5, trunk); }
+        m.kind = LEAF;
+        int hi = U.mix(leaf, 0xFFF6B0, 0.30f), lo = U.mix(leaf, 0x0E2A1A, 0.45f);
+        // Clumps of leaves round a crown; the shader frays their edges.
+        m.blob(x, 4.2f * s, z, 1.75f * s, 0.88f, 12, lo, hi);
+        for (int k = 0; k < 6; k++) {
+            float a = k * U.TAU / 6 + x * 1.3f, rr = r.range(1.05f, 1.45f) * s;
+            m.blob(x + U.cos(a) * rr, (3.45f + 0.5f * U.sin(k * 2.4f + z)) * s, z + U.sin(a) * rr, r.range(0.95f, 1.25f) * s, 0.86f, 10, lo, U.mix(leaf, hi, 0.7f));
+        }
+        m.blob(x + 0.4f * s, 5.2f * s, z + 0.2f * s, 1.0f * s, 0.9f, 10, leaf, hi);
+        m.kind = PLAIN;
     }
 
     private void pine(float x, float z, float s, int leaf, int snow) {
-        m.lathe(x, 0, z, 6, 0x6B4A34, 0x6B4A34, 0, 0.25f * s, 1.2f * s, 0.2f * s);
-        for (int i = 0; i < 4; i++) {
-            float y = (0.9f + i * 1.15f) * s, rr = (1.75f - i * 0.38f) * s;
-            m.lathe(x, y, z, 9, U.mix(leaf, 0, 0.12f), U.mix(leaf, snow, 0.15f + i * 0.2f), 0, rr, 0.12f * s, rr * 0.96f, 1.6f * s, 0.05f);
+        m.kind = WOOD;
+        m.lathe(x, 0, z, 7, 0x5B3E2B, 0x6B4A34, 0, 0.28f * s, 1.2f * s, 0.2f * s);
+        m.kind = LEAF;
+        for (int i = 0; i < 6; i++) {
+            float y = (0.8f + i * 0.80f) * s, rr = (1.80f - i * 0.27f) * s;
+            // Each tier droops at the rim and carries snow on its shoulders.
+            m.lathe(x, y, z, 11, U.mix(leaf, 0, 0.42f), U.mix(leaf, 0, 0.18f), 0.16f * s, rr * 0.35f, 0, rr, 0.10f * s, rr * 0.97f);
+            m.lathe(x, y, z, 11, U.mix(leaf, 0, 0.10f), U.mix(leaf, snow, 0.35f + i * 0.11f), 0.10f * s, rr * 0.97f, 0.42f * s, rr * 0.62f, 1.15f * s, 0.05f);
         }
+        m.kind = PLAIN;
     }
 
     private void hill(float x, float z, float rad, float h, int lo, int hi) {
-        m.lathe(x, -1, z, 22, lo, hi, 0, rad, h * 0.3f, rad * 0.86f, h * 0.62f, rad * 0.62f, h * 0.88f, rad * 0.32f, h, 0.01f);
+        m.kind = ROCK;
+        m.lathe(x, -1, z, 40, lo, hi, 0, rad, h * 0.3f, rad * 0.86f, h * 0.62f, rad * 0.62f, h * 0.88f, rad * 0.32f, h, 0.01f);
+        m.kind = PLAIN;
     }
 
     private void mountain(float x, float z, float rad, float h, int rock, int snow) {
-        int seg = 11;
+        m.kind = ROCK;
+        int seg = 17;
         float[][] ring = new float[4][seg + 1];
         float[] ry = {0, 0.42f, 0.70f, 1}, rr = {1, 0.52f, 0.25f, 0};
         for (int i = 0; i < 4; i++) for (int k = 0; k < seg; k++) ring[i][k] = rr[i] * rad * r.range(0.78f, 1.15f);
@@ -205,21 +273,39 @@ public final class Stadium {
             m.quad(x + U.cos(b) * ring[i][k + 1], ry[i] * h - 1, z + U.sin(b) * ring[i][k + 1], x + U.cos(a) * ring[i][k], ry[i] * h - 1, z + U.sin(a) * ring[i][k],
                 x + U.cos(a) * ring[i + 1][k], ry[i + 1] * h - 1, z + U.sin(a) * ring[i + 1][k], x + U.cos(b) * ring[i + 1][k + 1], ry[i + 1] * h - 1, z + U.sin(b) * ring[i + 1][k + 1], c, c);
         }
+        m.kind = PLAIN;
     }
 
     private void house(float x, float z, float w, float d, float h, int wall, int roof) {
+        m.kind = WALL;
         m.box(x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2, wall);
-        float o = 0.35f, rh = w * 0.42f;
+        m.box(x - w / 2 - 0.06f, 0, z - d / 2 - 0.06f, x + w / 2 + 0.06f, 0.55f, z + d / 2 + 0.06f, U.mix(wall, 0x4A4A4A, 0.45f));
+        float o = 0.45f, rh = w * 0.42f;
         // Gable towards the pitch.
         m.quad(x - w / 2, h, z + d / 2, x + w / 2, h, z + d / 2, x, h + rh, z + d / 2, x, h + rh, z + d / 2, wall, wall);
+        m.box(x + w * 0.20f, h + rh * 0.3f, z - 0.45f, x + w * 0.20f + 0.8f, h + rh + 0.9f, z + 0.35f, 0xA96A50); m.box(x + w * 0.20f - 0.1f, h + rh + 0.9f, z - 0.55f, x + w * 0.20f + 0.9f, h + rh + 1.1f, z + 0.45f, 0x8A8078);
+        m.kind = TILE;
         m.quad(x + w / 2 + o, h - o * 0.8f, z + d / 2 + o, x + w / 2 + o, h - o * 0.8f, z - d / 2 - o, x, h + rh + 0.05f, z - d / 2 - o, x, h + rh + 0.05f, z + d / 2 + o, roof, U.mix(roof, 0xFFFFFF, 0.12f));
         m.quad(x - w / 2 - o, h - o * 0.8f, z - d / 2 - o, x - w / 2 - o, h - o * 0.8f, z + d / 2 + o, x, h + rh + 0.05f, z + d / 2 + o, x, h + rh + 0.05f, z - d / 2 - o, U.mix(roof, 0, 0.12f), roof);
-        float f = z + d / 2 + 0.03f;
-        m.quad(x - 0.45f, 0, f, x + 0.45f, 0, f, x + 0.45f, 1.7f, f, x - 0.45f, 1.7f, f, 0x6A4A3A, 0x6A4A3A);
-        for (int s = -1; s <= 1; s += 2) {
-            float wx = x + s * w * 0.3f, wy = h * 0.5f;
-            m.quad(wx - 0.42f, wy - 0.05f, f, wx + 0.42f, wy - 0.05f, f, wx + 0.42f, wy + 0.85f, f, wx - 0.42f, wy + 0.85f, f, 0xBFE0EE, 0xE8F6FB);
+        m.kind = WOOD;
+        float f = z + d / 2, e = f + o;
+        // Barge boards along the gable give the roof some thickness.
+        for (int s = -1; s <= 1; s += 2) m.pole(x + s * (w / 2 + o), h - o * 0.8f - 0.05f, e, x, h + rh, e, 0.13f, 4, 0xF2EBDD);
+        m.box(x - 0.62f, 0, f, x + 0.62f, 1.95f, f + 0.08f, 0xF2EBDD); m.box(x - 0.46f, 0, f + 0.05f, x + 0.46f, 1.78f, f + 0.12f, new int[]{0x7A3F34, 0x3E5C74, 0x3F6B4E}[(int) Math.abs(x) % 3]);
+        for (int s = -1; s <= 1; s += 2) window(x + s * w * 0.31f, h * 0.48f, f, 0.55f, 0.62f);
+        window(x, h + rh * 0.34f, f, 0.36f, 0.42f);
+        m.kind = PLAIN;
+    }
+
+    /** Framed window with four panes and a sill, on a wall facing the pitch. */
+    private void window(float x, float y, float f, float w, float h) {
+        m.kind = PLAIN;
+        m.box(x - w - 0.1f, y - 0.1f, f, x + w + 0.1f, y + 2 * h + 0.1f, f + 0.07f, 0xF7F2E6);
+        for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) {
+            float x0 = x - w + i * (w + 0.04f), y0 = y + k * (h + 0.04f);
+            m.quad(x0, y0, f + 0.08f, x0 + w - 0.04f, y0, f + 0.08f, x0 + w - 0.04f, y0 + h - 0.04f, f + 0.08f, x0, y0 + h - 0.04f, f + 0.08f, 0x5F7F96, 0xBFE0EE);
         }
+        m.box(x - w - 0.18f, y - 0.2f, f, x + w + 0.18f, y - 0.1f, f + 0.2f, 0xEDE6D6);
     }
 
     private void floodlight(float x, float z, boolean on) {
@@ -240,8 +326,9 @@ public final class Stadium {
     private void onlookers(float z, float x0, float x1, float density) {
         for (float x = x0; x < x1; x += 0.8f) if (r.chance(density)) {
             float zz = z + r.range(-0.5f, 0.2f);
-            m.box(x - 0.13f, 0, zz - 0.1f, x + 0.13f, 0.55f, zz + 0.1f, 0x3E4A60);
-            fan(x, 0.5f, zz, 0, 1);
+            int jeans = new int[]{0x3E4A60, 0x2D3442, 0x6B5B4A, 0x4F6180}[r.i(4)];
+            for (int k = -1; k <= 1; k += 2) { m.pole(x + k * 0.09f, 0.05f, zz, x + k * 0.08f, 0.74f, zz, 0.085f, 6, jeans); m.box(x + k * 0.09f - 0.06f, 0, zz - 0.08f, x + k * 0.09f + 0.06f, 0.09f, zz + 0.17f, 0x2A2A30); }
+            fan(x, 0.68f, zz, 0, 1);
         }
     }
 
@@ -253,14 +340,30 @@ public final class Stadium {
         float z = -Pitch.HW - 4.2f;
         onlookers(z, -34, -9, 0.42f); onlookers(z, 12, 34, 0.42f);
         stand(0, -Pitch.HW - 5, 0, 1, 18, 4, 0.7f, 0xE7DCC4, 0x3F7F5A, false, 0);
-        // Pavilion with a clock.
+        // Pavilion with a clock and a veranda.
+        m.kind = WALL;
         m.box(-9, 0, -42, 9, 4.2f, -36.5f, 0xF6EEDC, 0xF6EEDC);
-        m.quad(-10, 4, -35.2f, 10, 4, -35.2f, 8, 7, -39.2f, -8, 7, -39.2f, 0xB5553F, 0xC76A52);
-        m.quad(10, 4, -35.2f, 10, 4, -43, 8, 7, -39.2f, 8, 7, -39.2f, 0xA54B38, 0xA54B38);
-        m.quad(-10, 4, -43, -10, 4, -35.2f, -8, 7, -39.2f, -8, 7, -39.2f, 0xA54B38, 0xA54B38);
-        m.box(-1.3f, 6, -39.5f, 1.3f, 9, -37.4f, 0xF6EEDC); m.lathe(0, 9, -38.4f, 4, 0xB5553F, 0xC76A52, 0, 2.1f, 2.2f, 0.01f);
-        m.quad(-0.8f, 6.9f, -37.35f, 0.8f, 6.9f, -37.35f, 0.8f, 8.4f, -37.35f, -0.8f, 8.4f, -37.35f, 0xFFFFFF, 0xFFFFFF);
-        m.box(-0.06f, 7.6f, -37.33f, 0.06f, 8.25f, -37.3f, 0x333333); m.box(-0.05f, 7.55f, -37.33f, 0.45f, 7.67f, -37.3f, 0x333333);
+        m.kind = TILE;
+        m.quad(-10.4f, 3.9f, -34.4f, 10.4f, 3.9f, -34.4f, 7.6f, 7.2f, -39.2f, -7.6f, 7.2f, -39.2f, 0xB5553F, 0xC76A52);
+        m.quad(10.4f, 3.9f, -34.4f, 10.4f, 3.9f, -43, 7.6f, 7.2f, -39.2f, 7.6f, 7.2f, -39.2f, 0xA54B38, 0xA54B38);
+        m.quad(-10.4f, 3.9f, -43, -10.4f, 3.9f, -34.4f, -7.6f, 7.2f, -39.2f, -7.6f, 7.2f, -39.2f, 0xA54B38, 0xA54B38);
+        m.kind = WOOD;
+        m.box(-10.4f, 3.66f, -34.5f, 10.4f, 3.92f, -34.3f, 0xFBF6EA);
+        for (int i = 0; i <= 8; i++) m.box(-10 + i * 2.5f - 0.08f, 0, -34.6f, -10 + i * 2.5f + 0.08f, 3.7f, -34.45f, 0xFBF6EA);
+        for (int i = 0; i < 6; i++) window(-7.5f + i * 3, 1.5f, -36.5f, 0.6f, 0.75f);
+        m.kind = WALL;
+        m.box(-1.35f, 5.4f, -39.5f, 1.35f, 9, -37.0f, 0xF6EEDC);
+        m.kind = WOOD;
+        m.box(-1.55f, 8.9f, -39.7f, 1.55f, 9.15f, -36.8f, 0xFBF6EA); m.box(-1.5f, 6.2f, -37.05f, 1.5f, 6.35f, -36.85f, 0xFBF6EA);
+        m.kind = TILE;
+        for (int k = 0; k < 4; k++) {
+            float[] px = {-1.75f, 1.75f, 1.75f, -1.75f}, pz = {-36.6f, -36.6f, -39.9f, -39.9f};
+            int q = (k + 1) % 4;
+            m.quad(px[k], 9.1f, pz[k], px[q], 9.1f, pz[q], 0, 11.6f, -38.25f, 0, 11.6f, -38.25f, 0xB5553F, 0xC76A52);
+        }
+        m.kind = PLAIN;
+        m.pole(0, 11.5f, -38.25f, 0, 12.8f, -38.25f, 0.05f, 5, 0x3A3A3A);
+        clock(0, 7.65f, -36.96f, 0.92f);
         int[] walls = {0xF2E3C6, 0xEFD0B0, 0xE6E9E4, 0xD9C7B2}, roofs = {0xB5553F, 0x7D5A48, 0x8C6B55};
         for (int i = 0; i < 9; i++) {
             float x = -88 + i * 22 + r.range(-3, 3);
@@ -277,6 +380,22 @@ public final class Stadium {
         clouds(9, 0xFFFFFF);
     }
 
+    /** Round clock face with hour marks, showing ten past ten. */
+    private void clock(float x, float y, float z, float rad) {
+        for (int k = 0; k < 28; k++) {
+            float a = k * U.TAU / 28, b = (k + 1) * U.TAU / 28;
+            m.quad(x + U.cos(a) * rad, y + U.sin(a) * rad, z + 0.02f, x + U.cos(b) * rad, y + U.sin(b) * rad, z + 0.02f, x, y, z + 0.02f, x, y, z + 0.02f, 0x4A3A30, 0x4A3A30);
+            m.quad(x + U.cos(a) * rad * 0.88f, y + U.sin(a) * rad * 0.88f, z + 0.04f, x + U.cos(b) * rad * 0.88f, y + U.sin(b) * rad * 0.88f, z + 0.04f, x, y, z + 0.04f, x, y, z + 0.04f, 0xFFFDF4, 0xFFFDF4);
+        }
+        for (int k = 0; k < 12; k++) hand(x, y, z + 0.05f, k * U.TAU / 12, rad * 0.68f, rad * 0.82f, 0.03f);
+        hand(x, y, z + 0.06f, U.PI / 6, 0, rad * 0.62f, 0.035f); hand(x, y, z + 0.07f, U.PI - U.PI / 5.4f, 0, rad * 0.45f, 0.05f);
+    }
+
+    private void hand(float x, float y, float z, float a, float from, float to, float w) {
+        float c = U.cos(a), s = U.sin(a);
+        m.quad(x + c * from + s * w, y + s * from - c * w, z, x + c * to + s * w, y + s * to - c * w, z, x + c * to - s * w, y + s * to + c * w, z, x + c * from - s * w, y + s * from + c * w, z, 0x2A2622, 0x2A2622);
+    }
+
     private void harbour() {
         sun[0] = -0.5f; sun[1] = 0.75f; sun[2] = 0.3f;
         skyTop = 0x3F9BDC; skyLow = 0xD8F0FA; fog = 0xD3EAF5; grassA = 0x62B357; grassB = 0x57A64D; outer = 0xD8C9A4; ground = 0x9A9070;
@@ -286,7 +405,9 @@ public final class Stadium {
         for (int s = -1; s <= 1; s += 2) stand(s * (Pitch.HL + 5), 0, -s, 0, 30, 4, 0.6f, 0xE6E2D8, 0x2F7FB8, false, 0);
         // Sea and quay.
         m.box(-240, -0.4f, -240, 240, 0.12f, -47, 0x3E9CC4, 0x4BB0D2);
+        m.kind = CONCRETE;
         m.box(-110, 0, -47.5f, 110, 0.6f, -45, 0xBDB3A0, 0xD6CCB8);
+        m.kind = PLAIN;
         for (int i = 0; i < 12; i++) boat(r.range(-90, 90), r.range(-120, -56), r.range(0.8f, 1.5f), i % 3 != 0);
         // Lighthouse on its rock.
         hill(66, -95, 14, 5, 0x8C8578, 0xA9A294);
@@ -316,7 +437,9 @@ public final class Stadium {
         for (int s = -1; s <= 1; s += 2) stand(s * 21, -Pitch.HW - 4.6f, 0, 1, 24, 5, 0.6f, 0xA98660, 0xC24A3A, false, 0);
         // Chalet.
         house(0, -36.5f, 13, 8, 4.4f, 0xA9713F, 0xF7FAFC);
+        m.kind = WOOD;
         m.box(-7.2f, 3.1f, -32.5f, 7.2f, 3.3f, -31, 0x7A5230); m.box(-7.2f, 3.9f, -31.1f, 7.2f, 4.05f, -31, 0x7A5230);
+        m.kind = PLAIN;
         for (int i = 0; i < 95; i++) {
             float x = r.range(-110, 110), z = r.range(-88, -40);
             if (Math.abs(x) < 10 && z > -46) continue;
@@ -333,12 +456,15 @@ public final class Stadium {
         boards(0xC8674A, 0xF3DDB8);
         stand(0, -Pitch.HW - 4.6f, 0, 1, 66, 8, 0.78f, 0xE6C08E, 0xB95D43, false, 0);
         for (int s = -1; s <= 1; s += 2) stand(s * (Pitch.HL + 5), 0, -s, 0, 40, 6, 0.7f, 0xE6C08E, 0xB95D43, false, 0);
+        m.kind = WALL;
         for (int s = -1; s <= 1; s += 2) { m.box(s * 37 - 2.5f, 0, -44, s * 37 + 2.5f, 13, -39, 0xDDAE78, 0xEBC394); m.lathe(s * 37, 13, -41.5f, 14, 0x4AA39A, 0x6CC4B8, 0, 2.5f, 1.4f, 2.2f, 2.5f, 1.2f, 3.1f, 0.01f); }
+        m.kind = PLAIN;
         for (int i = 0; i < 24; i++) palm(r.range(-85, 85), r.range(-66, -47), r.range(1, 1.5f));
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 8; i++) palm(s * r.range(54, 72), r.range(-34, 34), r.range(1, 1.4f));
         for (int i = 0; i < 8; i++) {
             float x = -170 + i * 48 + r.range(-10, 10), z = r.range(-200, -140), w = r.range(16, 28), h = r.range(20, 38);
-            m.lathe(x, -1, z, 9, 0xC4704C, 0xDB8C5E, 0, w * 1.25f, h * 0.4f, w * 0.95f, h * 0.45f, w * 0.85f, h * 0.95f, w * 0.78f, h, w * 0.7f, h, 0.01f);
+            m.kind = ROCK;
+            m.lathe(x, -1, z, 15, 0xC4704C, 0xDB8C5E, 0, w * 1.25f, h * 0.4f, w * 0.95f, h * 0.45f, w * 0.85f, h * 0.95f, w * 0.78f, h, w * 0.7f, h, 0.01f);
         }
         for (int i = 0; i < 7; i++) hill(-150 + i * 50, -105, 46, 6, 0xE0A871, 0xECBB86);
     }
@@ -367,6 +493,7 @@ public final class Stadium {
             boolean back = i % 2 == 0;
             float x = -130 + (i / 2) * 16.2f + r.range(-2, 2), z = back ? r.range(-120, -95) : r.range(-68, -52), w = r.range(9, 14), h = back ? r.range(24, 52) : r.range(9, 22), d = 9;
             int c = wall[r.i(5)];
+            m.kind = WALL;
             m.box(x - w / 2, 0, z - d, x + w / 2, h, z, c, U.mix(c, 0xFFFFFF, 0.12f));
             m.kind = 200;
             int lit = new int[]{0xFFD98A, 0xFFE9B8, 0xF7B26A, 0x9FD4F0}[r.i(4)];
@@ -394,7 +521,7 @@ public final class Stadium {
 
     private void night() {
         sun[0] = 0.25f; sun[1] = 0.92f; sun[2] = 0.30f;
-        sunCol = 0xF4F6FF; amb = 0x7C86C0; ground = 0x4A5A6A; sunPow = 0.80f; ambPow = 0.55f; fogFar = 260;
+        sunCol = 0xF4F6FF; amb = 0x7C86C0; ground = 0x4A5A6A; sunPow = 0.80f; ambPow = 0.70f; fogFar = 260;
     }
 
     private void arena() {

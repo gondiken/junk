@@ -165,7 +165,7 @@ public final class World {
 
     public void relook(Match m) { looks = Look.forMatch(m); }
     /** Height of the ball while it is being kept up, k running 0..1 between touches. */
-    public static float keepUp(float k, float every) { return 0.42f + 0.5f * Pitch.GRAVITY * every * every * k * (1 - k); }
+    public static float keepUp(float k, float every) { return 0.40f + 0.30f * Pitch.GRAVITY * every * every * k * (1 - k); }
     public int stadiumTriangles() { return stadium.triangles(); }
 
     public void netHit(float x, float y, float z, float speed) { netHit[0] = x; netHit[1] = y; netHit[2] = z; netV = Math.min(9, speed * 0.45f); netHit[3] = 0.05f; }
@@ -264,6 +264,7 @@ public final class World {
         light(world);
         gl.u1f(world.u("uTime"), clock % 1000); gl.u1f(world.u("uCheer"), Math.min(1, stadium.crowd * 0.0f + cheer));
         gl.u4f(world.u("uShadow"), 0, 0, 0, 0);
+        gl.bind(0, noise); gl.u1i(world.u("uTex"), 0);
         mesh(stadium.mesh);
         mesh(goals);
 
@@ -327,6 +328,7 @@ public final class World {
         gl.m4(body.u("uVP"), vp);
         light(body);
         shadow(body, false);
+        gl.u1f(body.u("uFade"), 1);
         gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
         for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); drawFigure(i, false); }
         gl.use(ballP.id);
@@ -359,18 +361,25 @@ public final class World {
         Look l = looks[i];
         gl.v4(body.u("uBone[0]"), 39, anim.out);
         if (!shadow) {
-            gl.v4(body.u("uSlot[0]"), Body.SLOTS, l.slots);
-            gl.u4f(body.u("uAlt"), l.slots[Body.SHIRT2 * 4], l.slots[Body.SHIRT2 * 4 + 1], l.slots[Body.SHIRT2 * 4 + 2], 1);
-            gl.u1i(body.u("uPattern"), l.pattern);
-            gl.u3f(body.u("uNum"), l.numberColor[0], l.numberColor[1], l.numberColor[2]);
-            int n = l.shirtNumber;
-            digit("uD0", n >= 10 ? n / 10 % 10 : n);
-            digit("uD1", n % 10);
-            gl.u1f(body.u("uDigits"), n >= 10 ? 2 : 1);
+            dress(l, l.shirtNumber);
         }
         gl.draw(figure.mesh, 0, figure.bodyCount);
         gl.draw(figure.mesh, figure.hairFirst[l.hair], figure.hairCount[l.hair]);
-        drawCalls += 2;
+        if (i % 11 == 0) gl.draw(figure.mesh, figure.keeperFirst, figure.keeperCount); else gl.draw(figure.mesh, figure.bareFirst, figure.bareCount);
+        float dx = anim.out[3] - cam.x, dz = anim.out[11] - cam.z;
+        if (!shadow && dx * dx + dz * dz < 18 * 18 * 0.25f / (cam.fov * cam.fov)) gl.draw(figure.mesh, figure.fineFirst, figure.fineCount);
+        drawCalls += 3;
+    }
+
+    /** Colours, pattern and number for the next draw; number 0 leaves the back plain. */
+    private void dress(Look l, int n) {
+        gl.v4(body.u("uSlot[0]"), Body.SLOTS, l.slots);
+        gl.u4f(body.u("uAlt"), l.slots[Body.SHIRT2 * 4], l.slots[Body.SHIRT2 * 4 + 1], l.slots[Body.SHIRT2 * 4 + 2], 1);
+        gl.u1i(body.u("uPattern"), l.pattern);
+        gl.u3f(body.u("uNum"), l.numberColor[0], l.numberColor[1], l.numberColor[2]);
+        digit("uD0", n >= 10 ? n / 10 % 10 : n);
+        digit("uD1", n % 10);
+        gl.u1f(body.u("uDigits"), n >= 10 ? 2 : 1);
     }
 
     private void digit(String u, int d) {
@@ -410,6 +419,95 @@ public final class World {
         }
         gl.depth(false, false);
     }
+
+    private final Look itemLook = new Look();
+    private final float[] itemBones = new float[Body.BONES * 12];
+    private float itemX, itemY, itemS;
+
+    /** Bone matrix for a menu item: turned about y by one angle, tipped by another, then put at its place on screen. */
+    private void itemBone(int b, float ox, float oy, float oz, float roll, float yaw, float tip) {
+        float cr = U.cos(roll), sr = U.sin(roll), cy = U.cos(yaw), sy = U.sin(yaw), ct = U.cos(tip), st = U.sin(tip);
+        // Local axes: x forwards, y up, z to the right hand. roll turns about x, for sleeves.
+        float[][] c = {{1, 0, 0}, {0, cr, sr}, {0, -sr, cr}};
+        float[] off = {ox, oy, oz};
+        int o = b * 12;
+        for (int k = 0; k < 4; k++) {
+            float x = k < 3 ? c[k][0] : off[0], y = k < 3 ? c[k][1] : off[1], z = k < 3 ? c[k][2] : off[2];
+            float px = x * cy + z * sy, pz = -x * sy + z * cy, py = y * ct - pz * st, qz = y * st + pz * ct;
+            itemBones[o + k] = px * itemS + (k == 3 ? itemX : 0); itemBones[o + 4 + k] = py * itemS + (k == 3 ? itemY : 0); itemBones[o + 8 + k] = qz * itemS;
+        }
+    }
+
+    /** Boots, gloves and shirts drawn over the menus as solid things. Gear alone, a club alone for its shirt, or both for a whole figure in that kit. at is as for ballIcons, with how solid it is last. */
+    public void itemIcons(Gear[] g, kickabout.data.Club[] c, float[] at, int n, float w, float h) {
+        if (n == 0) return;
+        java.util.Arrays.fill(flat, 0);
+        flat[0] = 2 / w; flat[5] = 2 / h; flat[10] = -0.0005f; flat[12] = -1; flat[13] = -1; flat[14] = -0.5f; flat[15] = 1;
+        gl.use(body.id); gl.blend(1); gl.depth(true, true);
+        gl.m4(body.u("uVP"), flat);
+        gl.u3f(body.u("uSun"), -0.42f, 0.62f, 0.66f); gl.u3f(body.u("uSunCol"), 0.66f, 0.64f, 0.60f); gl.u3f(body.u("uAmb"), 0.62f, 0.66f, 0.74f); gl.u3f(body.u("uGround"), 0.40f, 0.44f, 0.52f);
+        gl.u4f(body.u("uShadow"), 0, 0, 0, 0);
+        gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
+        for (int i = 0; i < n; i++) {
+            float x = at[i * 4], y = h - at[i * 4 + 1], r = at[i * 4 + 2], sway = U.sin(clock * 0.9f + i * 0.7f) * 0.16f;
+            gl.u3f(body.u("uEye"), x, y, 900);
+            gl.u1f(body.u("uFade"), at[i * 4 + 3]);
+            java.util.Arrays.fill(itemBones, 0);
+            itemX = x; itemY = y;
+            int first, count;
+            if (c[i] != null && g[i] != null) { wholeFigure(g[i], c[i], x, y, r, i); continue; }
+            if (c[i] != null) {
+                itemS = r * 3.1f; itemY = y - itemS * 0.18f;
+                itemLook.fill(c[i], PLAIN, 0);
+                itemBone(Body.TORSO, 0, 0, 0, 0, -U.PI / 2 + sway, 0.10f);
+                for (int k = -1; k <= 1; k += 2) itemBone(k < 0 ? Body.UARM_L : Body.UARM_R, 0, Body.SHOULDER_Y - 0.012f, k * (Body.SHOULDER_Z - 0.02f), k * -0.80f, -U.PI / 2 + sway, 0.10f);
+                first = figure.kitFirst; count = figure.kitCount;
+            } else if (g[i].kind == Gear.BOOTS) {
+                itemS = r * 8.0f; itemX = x - itemS * 0.045f; itemY = y + itemS * 0.02f;
+                itemLook.item(g[i]);
+                itemBone(Body.PELVIS, 0, 0, 0, 0, -0.42f + sway, 0.30f);
+                first = figure.bootFirst; count = figure.bootCount;
+            } else {
+                itemS = -r * 9.5f; itemY = y + itemS * 0.205f;
+                itemLook.item(g[i]);
+                itemBone(Body.PELVIS, 0, 0, 0, 0, U.PI / 2 + sway, 0.06f);
+                first = figure.gloveFirst; count = figure.gloveCount;
+            }
+            gl.v4(body.u("uBone[0]"), 39, itemBones);
+            dress(itemLook, 0);
+            gl.draw(figure.mesh, first, count);
+        }
+        gl.u1f(body.u("uFade"), 1);
+        gl.depth(false, false); gl.blend(0);
+    }
+
+    private final Animator itemAnim = new Animator();
+    private final Scene itemScene = new Scene();
+
+    /** Someone in the club's kit from head to toe: performing a celebration, or just standing there. */
+    private void wholeFigure(Gear g, kickabout.data.Club c, float x, float y, float r, int slot) {
+        int f = 1 + slot % 9, o = f * Scene.F;
+        boolean party = g.kind == Gear.PARTY;
+        float[] a = itemScene.fig;
+        a[o + Scene.H] = U.PI / 2 + (party ? g.index == 5 ? -1.1f : g.index == 2 ? -0.5f : 0 : U.sin(clock * 0.7f) * 0.35f); a[o + Scene.STATE] = party ? kickabout.sim.Player.CELEBRATE : kickabout.sim.Player.NORMAL; a[o + Scene.T] = clock;
+        itemScene.bx = 0; itemScene.by = 1; itemScene.bz = 20;
+        itemAnim.partyFig = party ? f : -1; itemAnim.party = g.index;
+        itemAnim.figure(f, itemScene, 1 / 60f, clock);
+        float s = r * 1.24f;
+        for (int b = 0; b < Body.BONES * 3; b++) {
+            float at = b % 3 == 0 ? x : b % 3 == 1 ? y - r * (party && g.index == 2 ? 0.62f : 1) : 0;
+            for (int k = 0; k < 4; k++) itemBones[b * 4 + k] = itemAnim.out[b * 4 + k] * s + (k == 3 ? at : 0);
+        }
+        gl.v4(body.u("uBone[0]"), 39, itemBones);
+        itemLook.fill(c, c.squad.size() > 9 ? c.squad.get(9) : PLAIN, 0);
+        dress(itemLook, itemLook.shirtNumber);
+        gl.draw(figure.mesh, 0, figure.bodyCount);
+        gl.draw(figure.mesh, figure.hairFirst[itemLook.hair], figure.hairCount[itemLook.hair]);
+        gl.draw(figure.mesh, figure.bareFirst, figure.bareCount);
+        if (r > 80) gl.draw(figure.mesh, figure.fineFirst, figure.fineCount);
+    }
+
+    private static final kickabout.data.PlayerInfo PLAIN = new kickabout.data.PlayerInfo();
 
     private void ballAt(Scene s) {
         float dx = s.bx - lastBx, dz = s.bz - lastBz, d = U.len(dx, dz);

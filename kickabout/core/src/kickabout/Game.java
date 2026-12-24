@@ -99,13 +99,25 @@ public final class Game {
     boolean posing() { return screen == HOME || screen == GEAR || screen == PRIZE; }
     int poseKind() {
         int k = screen == PRIZE && won != null ? won.kind : screen == GEAR ? menus.gearTab : Gear.BALL;
-        return k == Gear.PARTY ? kickabout.gfx.Scene.PARTY : k == Gear.GLOVES ? kickabout.gfx.Scene.HOLD : k == Gear.TRAIL ? kickabout.gfx.Scene.CIRCLE : kickabout.gfx.Scene.KEEP_UP;
+        return k == Gear.SHIRT ? kickabout.gfx.Scene.STAND : k == Gear.PARTY ? kickabout.gfx.Scene.PARTY : k == Gear.GLOVES ? kickabout.gfx.Scene.HOLD : k == Gear.TRAIL ? kickabout.gfx.Scene.CIRCLE : kickabout.gfx.Scene.KEEP_UP;
     }
 
     void ballIcon(Gear g, float x, float y, float r) {
         if (ballN == balls.length) return;
         balls[ballN] = g; ballAt[ballN * 4] = x; ballAt[ballN * 4 + 1] = y; ballAt[ballN * 4 + 2] = r;
         ballN++;
+    }
+
+    private final Gear[] items = new Gear[64];
+    private final kickabout.data.Club[] kits = new kickabout.data.Club[64];
+    private final float[] itemAt = new float[64 * 4];
+    private int itemN;
+
+    /** A solid boot, glove or shirt over the menus. Give a piece of gear, a club for its shirt, or both for a whole figure. r is half its height. */
+    void itemIcon(Gear g, kickabout.data.Club kit, float x, float y, float r) {
+        if (itemN == items.length) return;
+        items[itemN] = g; kits[itemN] = kit; itemAt[itemN * 4] = x; itemAt[itemN * 4 + 1] = y; itemAt[itemN * 4 + 2] = r; itemAt[itemN * 4 + 3] = ui.alpha;
+        itemN++;
     }
 
     /** A quiet computer match behind the menus. */
@@ -256,7 +268,7 @@ public final class Game {
         // The match behind the menus stays silent.
         if (screen != PLAY && id < Sfx.TAP) return;
         float k = set.effects / 4f;
-        if (k > 0) os.sound(id, U.clamp(v * k * 1.2f, 0, 1), pitch);
+        if (k > 0) os.sound(Sfx.take(id), U.clamp(v * k * 1.2f, 0, 1), pitch);
     }
 
     public void buzz(int ms, int strength) { if (set.haptics && screen == PLAY) os.vibrate(ms, strength); }
@@ -296,6 +308,8 @@ public final class Game {
         if (screen == HOME && transition < 0.5f) logo.draw(safeL + 26, 12, 520, vw, 720);
         world.ballIcons(balls, ballAt, transition > 0.5f ? 0 : ballN, vw, 720);
         ballN = 0;
+        world.itemIcons(items, kits, itemAt, transition > 0.5f ? 0 : itemN, vw, 720);
+        itemN = 0;
     }
 
     private void hud(float dt) {
@@ -354,7 +368,7 @@ public final class Game {
         ui.rect(bx, by, bw, 120, 32, Ui.PANEL, 0.90f * a);
         ui.rect(bx + 22, by + 104, half - 90, 6, 3, x.shirt, a); ui.rect(bx + half + 68, by + 104, half - 90, 6, 3, y.shirt, a);
         ui.alpha = a;
-        menus.kitIcon(x, bx + 76, by + 54, 88); menus.kitIcon(y, bx + bw - 76, by + 54, 88);
+        menus.kitIcon(x, bx + 76, by + 54, 84); menus.kitIcon(y, bx + bw - 76, by + 54, 84);
         ui.fit(x.name, bx + 136, by + 40, 38, half - 220, Ui.CREAM, 1, 0); ui.fit(y.name, bx + bw - 136, by + 40, 38, half - 220, Ui.CREAM, 1, 2);
         ui.text("Strength " + x.rating(), bx + 136, by + 78, 22, Ui.SOFT, 1, 0); ui.text("Strength " + y.rating(), bx + bw - 136, by + 78, 22, Ui.SOFT, 1, 2);
         ui.circle(ui.w / 2, by + 56, 42, Ui.CORAL, 1); ui.text("v", ui.w / 2, by + 52, 46, Ui.CREAM, 1, 1);

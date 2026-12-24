@@ -107,6 +107,13 @@ public final class Session {
                 m.step(m.cfg.human >= 0 ? pad : null);
                 if (first && ctl != null) { ctl.seen(pad); first = false; }
                 simTime += Match.DT;
+                Player on = m.controlled;
+                if (on != null && m.phase == Match.PLAY && on.y < 0.05f) {
+                    float sp = U.len(on.vx, on.vz);
+                    stride += sp * Match.DT;
+                    // Boots on turf, for the player under your thumb only.
+                    if (stride > 1.15f + sp * 0.10f) { stride = 0; if (sp > 2.5f) game.sound(Sfx.STEP, 0.05f + sp * 0.014f, 0.94f + (m.ticks() % 7) * 0.02f); }
+                }
                 cur.capture(m); cur.time = simTime;
                 events();
                 if (++recordStep % 4 == 0 && (m.phase == Match.PLAY || m.phase == Match.GOAL || m.phase == Match.DEAD)) { ring[ringAt].copy(cur); ringAt = (ringAt + 1) % RN; ringN = Math.min(RN, ringN + 1); }
@@ -178,6 +185,8 @@ public final class Session {
             if (Math.abs(mk.landX) > Pitch.HL + 1 || Math.abs(mk.landZ) > Pitch.HW + 2) mk.landing = false;
         }
     }
+
+    private float stride;
 
     /** The current message is a goal for the person's side and gets the full treatment. */
     public boolean big;

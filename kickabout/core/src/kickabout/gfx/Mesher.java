@@ -58,6 +58,7 @@ public final class Mesher {
             int p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1);
             float dy = rings[q * 2] - rings[p * 2], dr = rings[q * 2 + 1] - rings[p * 2 + 1];
             float l = Math.max(1e-5f, U.len(dy, dr)), nr = dy / l, ny = -dr / l;
+            if (r < 1e-3f && Math.abs(nr) < 0.2f) { nr = 0; ny = Math.signum(ny); } // The very top of something round.
             int c = U.mix(rgb, rgbTop, n == 1 ? 0 : i / (float) (n - 1));
             for (int k = 0; k <= seg; k++) {
                 float a = k * U.TAU / seg;

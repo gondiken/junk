@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Synthesises every sound in the game. Usage: make_sounds.py <assets dir> [preview dir]
+"""Builds every sound in the game. Usage: make_sounds.py <assets dir> <samples dir> [preview dir]
+
+Football, whistle, crowd and bird sounds are layered from the recording-based samples of npm package
+@storytype/sounds-earshot 1.x (its files/ folder; MIT, from CC0 recordings, credits in assets/SOUNDS.txt). Music, net and
+menu sounds are synthesised here. Needs ffmpeg to read the samples.
 
 Effects are 44.1 kHz mono WAV. The three looping layers are 32 kHz IMA ADPCM (.ima), decoded by core/.../Mixer.java.
 All loops are built with circular maths, so they join without a click.
 """
-import os, sys, wave
+import os, subprocess, sys, wave
 import numpy as np
 
 OUT = sys.argv[1]
-PREVIEW = sys.argv[2] if len(sys.argv) > 2 else None
+SRC = sys.argv[2]
+PREVIEW = sys.argv[3] if len(sys.argv) > 3 else None
 SR, LR = 44100, 32000
 rng = np.random.default_rng(7)
 
@@ -44,67 +49,96 @@ def save(name, x, peak):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(d.tobytes())
 
 
-def thump(f0, f1, d, dec):
-    q = t(d)
-    f = f1 + (f0 - f1) * np.exp(-q * 38)
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-q * dec)
+def rec(name, speed=1.0, sr=SR):
+    """A sample, played faster or slower."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(SRC, name + ".mp3"), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, "<f4").astype(float)
+    # MP3 adds silence at the front, which would be felt as lag.
+    x = x[max(0, int(np.argmax(np.abs(x) > .02 * np.abs(x).max())) - 40):]
+    x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
+    return x / np.abs(x).max()
 
 
-save("kick", fade(thump(210, 82, .16, 26) + .28 * noise(.16, 500, 2600) * np.exp(-t(.16) * 95)), .75)
-save("shot", fade(thump(250, 66, .24, 17) + .45 * noise(.24, 350, 3200) * np.exp(-t(.24) * 60)), .92)
-save("bounce", fade(thump(170, 95, .12, 34) + .12 * noise(.12, 400, 1800) * np.exp(-t(.12) * 80)), .6)
-q = t(.9)
-save("post", fade(sum(a * np.sin(2 * np.pi * f * q) * np.exp(-q * d) for f, a, d in ((523, 1, 6), (1318, .5, 9), (2093, .22, 14), (3170, .1, 20))) + .5 * thump(200, 90, .9, 30)), .6)
-q = t(.55)
-save("net", fade(noise(.55, 1400, 6500) * np.minimum(1, q / .03) * np.exp(-q * 8.5), .004, .1), .5)
-save("save", fade(thump(260, 120, .16, 32) + .8 * noise(.16, 600, 3000) * np.exp(-t(.16) * 55)), .75)
-q = t(.32)
-save("tackle", fade(noise(.32, 250, 1900) * np.minimum(1, q / .015) * np.exp(-q * 13) + .5 * thump(150, 70, .32, 24)), .65)
-
-
-def whistle(d):
-    q = t(d)
-    trill = .5 + .5 * np.sin(2 * np.pi * 27 * q)
-    x = np.sin(2 * np.pi * (1960 + 45 * trill) * q) + .35 * np.sin(2 * np.pi * (2390 + 40 * trill) * q)
-    return fade(x * (.62 + .38 * trill) + .05 * noise(d, 1500, 4000), .018, .07)
-
-
-gap = np.zeros(int(.09 * SR))
-save("whistle", whistle(.34), .42)
-save("whistle_end", np.concatenate([whistle(.22), gap, whistle(.22), gap, whistle(.75)]), .42)
-
-
-def voices(d, n, f0, bend, sr=SR):
-    """A small crowd singing one open vowel."""
-    q = t(d, sr)
-    x = np.zeros(len(q))
-    for _ in range(n):
-        f = f0 * 2 ** rng.normal(0, .38) * (1 + bend * q / d) * (1 + .012 * np.sin(2 * np.pi * rng.uniform(3, 6) * q + rng.uniform(0, 6)))
-        ph = 2 * np.pi * np.cumsum(f) / sr
-        s = sum(np.sin(k * ph + rng.uniform(0, 6)) / k ** 1.15 for k in range(1, 9))
-        st = rng.uniform(0, .25)
-        x += s * np.clip((q - st) / .22, 0, 1) * rng.uniform(.4, 1)
-    return band(x, 320, 1500, sr, .5) / n
-
-
-def claps(d, rate, env, sr=SR):
-    x = np.zeros(int(d * sr))
-    for _ in range(int(d * rate)):
-        at = rng.uniform(0, d - .06)
-        n = int(.05 * sr)
-        i = int(at * sr)
-        x[i:i + n] += band(rng.standard_normal(n), 900, 3200, sr) * np.exp(-np.arange(n) / sr * 130) * rng.uniform(.3, 1) * env(at)
+def layer(d, *parts):
+    """Adds (sound, gain, start time) together over d seconds."""
+    x = np.zeros(int(d * SR))
+    for y, g, at in parts:
+        i = int(at * SR)
+        y = y[:len(x) - i]
+        x[i:i + len(y)] += y * g
     return x
 
 
-q = t(3.2)
-env = np.minimum(1, q / .22) * np.exp(-np.maximum(0, q - .9) * 1.35)
-c = voices(3.2, 46, 235, .05)
-save("cheer", fade((c / np.abs(c).max() + .55 * noise(3.2, 380, 2200)) * env + .55 * claps(3.2, 150, lambda s: min(1, s / .5) * np.exp(-max(0, s - 1.2) * .9)), .02, .4), .7)
-q = t(1.5)
-c = voices(1.5, 34, 215, -.24)
-save("aww", fade((c / np.abs(c).max() + .3 * noise(1.5, 300, 1300)) * np.minimum(1, q / .16) * np.exp(-np.maximum(0, q - .35) * 2.6), .02, .2), .55)
-save("clap", fade(claps(1.9, 110, lambda s: min(1, s / .15) * np.exp(-s * 1.5)), .01, .3), .5)
+def warm(x, k):
+    """Gentle overdrive: gives deep thuds overtones that a phone speaker can play."""
+    return np.tanh(x * k) / np.tanh(k)
+
+
+def strike(sp, depth, slap, d):
+    """Boot on ball: the recorded thud, the skin of the ball ringing, and the slap of leather."""
+    x = layer(d, (band(warm(rec("ball-kick", sp), 3.2), 95, 2600), 1, 0), (band(warm(rec("ball-bounce", sp * .82), 2), 140, 1800), .75, 0),
+              (band(rec("clap-hands", sp * .62), 500, 3400), slap, .001), (band(warm(rec("thump-door", sp), 2), 80, 700), depth, .002))
+    return x
+
+
+for i, sp in enumerate((1.12, 1.0, 1.24)):
+    save("kick" + ("_" + "abc"[i] if i else ""), fade(strike(sp, .25, .20 + .05 * i, .26), .0004, .06), .8)
+for i, sp in enumerate((.86, .94)):
+    save("shot_b" if i else "shot", fade(warm(strike(sp, .9, .42, .36), 1.6), .0004, .1), .95)
+save("bounce", fade(layer(.24, (band(warm(rec("ball-bounce", .8), 2.4), 110, 1500), 1, 0), (band(rec("land-grass", 1.5), 150, 1600), .4, .002)), .0004, .05), .6)
+for i, sp in enumerate((1.25, 1.42, 1.12)):
+    save("step" + ("_" + "abc"[i] if i else ""), fade(layer(.2, (band(rec("land-grass", sp), 160, 2400), .7, 0), (band(rec("step-lawn", sp), 200, 5000), .8, 0), (band(rec("step-grass", sp), 1200, 7000), .22, .004)), .0005, .06), .5)
+q = t(1.1)
+# A hollow metal goal frame: the struck bar's overtones are not in tune with one another.
+save("post", fade(layer(1.1, (sum(a * np.sin(2 * np.pi * f * q + p) * np.exp(-q * d) for f, a, d, p in ((392, .7, 7, 0), (631, .9, 6, 1), (1087, .55, 8, 2), (1741, .35, 11, 3), (2688, .2, 16, 4))), .5, 0),
+                         (band(rec("metal-drop", 1.1), 300, 5000), .7, 0), (strike(1.05, .3, .3, .3), .8, 0)), .0005, .2), .72)
+q = t(.62)
+net = noise(.62, 1100, 7000) * np.minimum(1, q / .02) * np.exp(-q * 9)
+save("net", fade(layer(.62, (net * (.6 + .4 * np.sin(2 * np.pi * 31 * q) * np.exp(-q * 5)), .6, 0), (band(rec("step-leaves", 1.5), 900, 7000), .55, .02), (band(rec("thump-soft"), 60, 500), .5, 0)), .003, .12), .55)
+save("save", fade(layer(.34, (band(warm(rec("punch-body", 1.2)[int(.02 * SR):], 2.4), 120, 2600), .9, 0), (band(warm(rec("ball-kick", 1.3), 3), 110, 2500), .7, 0), (band(rec("leather-grab", 1.3), 500, 5000), .3, .02)), .0005, .08), .8)
+save("tackle", fade(layer(.5, (band(rec("land-dirt", 1.1), 110, 2500), 1, 0), (band(rec("step-lawn", .8), 150, 5000), .5, .05), (noise(.36, 700, 5200) * np.sin(np.pi * np.linspace(0, 1, int(.36 * SR))) ** 1.4, .16, .02)), .001, .1), .7)
+
+pea = rec("whistle-referee", 1.12)
+pea = pea[:int(.42 * SR)]
+
+
+def blast(d):
+    """The referee's whistle held for d seconds, by joining takes of its steady middle."""
+    head, mid, tail = pea[:int(.14 * SR)], pea[int(.10 * SR):int(.27 * SR)], pea[int(.22 * SR):]
+    x, n = head, int(.035 * SR)
+    up = np.linspace(0, 1, n)
+    for part in [mid] * max(0, int(round((d - len(head) / SR - len(tail) / SR) / (len(mid) / SR - .035)))) + [tail]:
+        x = np.concatenate([x[:-n], x[-n:] * np.sqrt(1 - up) + part[:n] * np.sqrt(up), part[n:]])
+    return fade(x, .006, .05)
+
+
+gap = np.zeros(int(.1 * SR))
+save("whistle", blast(.42), .5)
+save("whistle_end", np.concatenate([blast(.36), gap, blast(.36), gap, blast(1.0)]), .5)
+
+
+def people(d, name, n, lo, hi, spread, start, sr=SR, env=None):
+    """Many overlapping takes of a recorded crowd, at different speeds and moments, so a few dozen voices become a stand."""
+    x = np.zeros(int(d * sr))
+    for _ in range(n):
+        y = rec(name, rng.uniform(*spread), sr)
+        i = int(rng.uniform(0, start) * sr)
+        j = int(rng.uniform(0, .25) * len(y))
+        y = y[j:][:len(x) - i] * rng.uniform(.5, 1)
+        k = min(len(y), int(.06 * sr))
+        y[:k] *= np.linspace(0, 1, k)
+        x[i:i + len(y)] += y
+    x = band(x, lo, hi, sr)
+    return x / np.abs(x).max()
+
+
+q = t(4.2)
+env = np.minimum(1, q / .16) * np.exp(-np.maximum(0, q - 1.5) * .95)
+save("cheer", fade((warm(people(4.2, "crowd-cheer", 14, 180, 5200, (.78, 1.12), .5), 1.8) + .35 * people(4.2, "applause-audience", 6, 500, 6000, (.9, 1.2), .8)) * env, .02, .6), .8)
+q = t(1.9)
+save("aww", fade(people(1.9, "crowd-boo", 9, 180, 2200, (1.0, 1.32), .10) * np.minimum(1, q / .12) * np.exp(-np.maximum(0, q - .45) * 2.3), .02, .3), .6)
+q = t(2.6)
+save("clap", fade(people(2.6, "applause-audience", 9, 450, 7000, (.95, 1.3), .5) * np.minimum(1, q / .15) * np.exp(-np.maximum(0, q - .7) * 1.5), .01, .4), .55)
 
 
 def blip(f, d, dec):
@@ -119,37 +153,34 @@ save("switch", blip(784, .07, 55), .35)
 # ---------------------------------------------------------------- loops
 
 
-def periodic(sec, lo, hi):
+def murmur(sec, name, grains, spread, lo, hi, long):
+    """An endless stand: short pieces of recorded crowd scattered round a circle, too many to pick one out."""
+    src = {}
     n = int(sec * LR)
+    x = np.zeros(n)
+    for g in range(grains):
+        sp = round(rng.uniform(*spread), 2)
+        if sp not in src: src[sp] = rec(name, sp, LR)
+        y = src[sp]
+        m = int(rng.uniform(.6, 1) * long * LR)
+        j = rng.integers(0, max(1, int(len(y) * .85) - m))
+        p = y[j:j + m]
+        p = p / (np.sqrt((p ** 2).mean()) + .02) * np.sin(np.pi * np.linspace(0, 1, len(p))) ** 2
+        # Evenly spread starts keep the level steady; the jitter keeps it from pulsing.
+        i = (int((g + rng.uniform(0, 1)) / grains * n) + np.arange(len(p))) % n
+        x[i] += p
     f = np.fft.rfftfreq(n, 1 / LR) + 1e-9
     l = np.log2(f)
-    g = 1 / (1 + np.exp(-(l - np.log2(lo)) * 7)) / (1 + np.exp((l - np.log2(hi)) * 7)) / np.sqrt(f)
-    x = np.fft.irfft(g * np.exp(1j * rng.uniform(0, 2 * np.pi, len(f))), n)
+    x = np.fft.irfft(np.fft.rfft(x) / (1 + np.exp(-(l - np.log2(lo)) * 7)) / (1 + np.exp((l - np.log2(hi)) * 5)), n)
     return x / x.std()
 
 
-def wobble(sec, n, depth):
-    q = np.arange(int(sec * LR)) / LR
-    x = sum(np.sin(2 * np.pi * k * q / sec + rng.uniform(0, 6)) / np.sqrt(k) for k in range(1, n + 1))
-    return 1 + depth * x / np.abs(x).max()
-
-
 D = 16
-crowd = sum(periodic(D, lo, hi) * wobble(D, 26, .55) * a for lo, hi, a in ((160, 420, .8), (330, 700, 1), (550, 1100, .8), (900, 1800, .35), (1500, 3000, .12)))
+crowd = [murmur(D, "crowd-cheer", 420, (.62, .95), 150, 1500, 1.3) * .75 + murmur(D, "laugh-crowd", 200, (.6, .85), 160, 1300, .8) * .30
+         + murmur(D, "crowd-boo", 160, (.7, 1.0), 150, 1100, 1.4) * .40 + murmur(D, "applause-audience", 60, (.9, 1.2), 600, 4000, 1.2) * .06 for _ in range(2)]
 
 D = 24
-birds = periodic(D, 180, 900) * wobble(D, 7, .7) * .10 + periodic(D, 1200, 3800) * wobble(D, 9, .8) * .02
-n = len(birds)
-for _ in range(15):
-    at, base, reps = rng.uniform(0, D), rng.uniform(2500, 4300), rng.integers(2, 6)
-    vol = rng.uniform(.10, .34)
-    for r in range(reps):
-        d = rng.uniform(.06, .13)
-        q = t(d, LR)
-        f = base * (1 + rng.uniform(-.1, .16) * np.sin(np.pi * q / d) + rng.uniform(-.05, .05))
-        s = np.sin(2 * np.pi * np.cumsum(f) / LR) * np.sin(np.pi * q / d) ** 1.5 * vol
-        i = (int((at + r * rng.uniform(.13, .19)) * LR) + np.arange(len(s))) % n
-        birds[i] += s
+birds = [murmur(D, "wind-trees", 60, (.75, 1.0), 150, 3000, 2.4) * .045 + murmur(D, "forest-morning", 34, (.85, 1.0), 1800, 9000, 2.6) * .085 for _ in range(2)]
 
 # Music: slow, major, nothing that asks for attention.
 BPM, BARS = 70, 16
@@ -252,6 +283,6 @@ def loop(name, chans, rms):
     print(name, n / LR, "s")
 
 
-loop("crowd", [crowd, np.roll(crowd, int(5.3 * LR))], .16)
-loop("birds", [birds, np.roll(birds, int(.011 * LR))], .055)
+loop("crowd", crowd, .16)
+loop("birds", birds, .055)
 loop("music", music, .15)

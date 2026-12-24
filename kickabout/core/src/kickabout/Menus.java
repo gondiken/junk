@@ -157,8 +157,7 @@ final class Menus {
     private void gear(Gear p, float x, float y, float r) {
         switch (p.kind) {
             case Gear.BALL: g.ballIcon(p, x, y, r); break;
-            case Gear.BOOTS: ui.icon("boot", x, y + r * 0.06f, r * 2.3f, p.b, 1); ui.icon("boot", x, y - r * 0.06f, r * 2.1f, p.index == 0 ? Ui.SOFT : p.a, 1); break;
-            case Gear.GLOVES: ui.icon("glove", x, y, r * 2.1f, p.a, 1); break;
+            case Gear.BOOTS: case Gear.GLOVES: g.itemIcon(p, null, x, y, r); break;
             case Gear.SHIRT: {
                 Club c = new Club();
                 c.shirt = g.book.own.shirt; c.shirt2 = g.book.own.shirt2; c.pattern = p.index == 0 ? 1 : p.style;
@@ -169,7 +168,7 @@ final class Menus {
                 for (int i = 11; i >= 0; i--) ui.circle(x + r * 0.55f - i * r * 0.14f, y - r * 0.3f + i * r * 0.10f, r * (0.42f - i * 0.028f), p.style == 1 ? BAND[i / 2] : U.mix(p.a, p.b, i / 11f), p.index == 0 ? 0.35f : 0.9f);
                 ui.circle(x + r * 0.62f, y - r * 0.36f, r * 0.40f, 0xFFFFFF, 1);
                 break;
-            default: ui.icon("party", x, y, r * 2.1f, new int[]{Ui.CREAM, Ui.SKY, Ui.MINT, Ui.GOLD, Ui.SOFT, Ui.CORAL}[p.index], 1);
+            default: g.itemIcon(p, g.book.own, x, y, r * 1.15f);
         }
     }
 
@@ -250,7 +249,7 @@ final class Menus {
             float tx = x + i * (tw + 8);
             ui.rect(tx, 98, tw, 58, 20, on ? Ui.CREAM : Ui.PANEL, on ? 1 : 0.86f);
             ui.fit(Gear.KIND[i], tx + tw / 2, 127, 22, tw - 14, on ? Ui.INK : Ui.CREAM, 1, 1);
-            if (ui.hit(tx, 98, tw, 58)) { gearTab = i; g.preview = null; g.dress(); g.poseT = 0; tap(); }
+            if (ui.hit(tx, 98, tw, 58)) { gearTab = i; g.preview = null; g.dress(); g.poseT = 0; g.world.clearTrail(); tap(); }
         }
         Gear[] all = Gear.ALL[gearTab];
         int cols = 4;
@@ -343,25 +342,8 @@ final class Menus {
         if (ui.hit(x, y, w, h)) { picking = slot; pickNations = id >= Book.NATION; go(Game.PICK); }
     }
 
-    void kitIcon(Club c, float x, float y, float s) {
-        ui.icon("shirt", x, y + 3, s * 1.08f, Ui.INK, 0.45f);
-        ui.icon("shirt", x, y, s, c.shirt, 1);
-        float bw = s * 0.42f, bh = s * 0.52f, bx = x - bw / 2, by = y - s * 0.17f;
-        switch (c.pattern) {
-            case 1: for (int i = 0; i < 2; i++) ui.rect(bx + bw * (0.18f + i * 0.46f), by, bw * 0.18f, bh, 0, c.shirt2, 1); break;
-            case 2: for (int i = 0; i < 3; i++) ui.rect(bx, by + bh * (0.08f + i * 0.32f), bw, bh * 0.15f, 0, c.shirt2, 1); break;
-            case 3: ui.rect(x, by - s * 0.05f, bw / 2, bh + s * 0.05f, 2, c.shirt2, 1); break;
-            case 4: for (int i = 0; i < 9; i++) ui.rect(bx + bw * i / 9f, by + bh * i / 11f, bw / 9f + 1, bh * 0.22f, 0, c.shirt2, 1); break;
-            case 6: for (int i = 0; i < 8; i++) { float q = Math.abs(i - 3.5f) / 3.5f; ui.rect(bx + bw * i / 8f, by + bh * (0.46f - 0.30f * q), bw / 8f + 1, bh * 0.17f, 0, c.shirt2, 1); } break;
-            case 7: for (int i = 0; i < 4; i++) for (int j = 0; j < 5; j++) if ((i + j) % 2 == 0) ui.rect(bx + bw * i / 4f, by + bh * j / 5f, bw / 4f, bh / 5f, 0, c.shirt2, 1); break;
-            case 8: for (int i = 0; i < 5; i++) ui.rect(bx + bw * (0.08f + i * 0.2f), by, bw * 0.045f, bh, 0, c.shirt2, 1); break;
-            case 9: for (int i = 0; i < 10; i++) ui.rect(bx, by + bh * i / 10f, bw, bh / 10f + 0.5f, 0, U.mix(c.shirt, c.shirt2, i / 9f), 1); break;
-            case 10: for (int i = 0; i < 8; i++) for (int j = 0; j < 3; j++) { float q = (j * 0.4f + i * 0.05f); if (q < 0.92f) ui.rect(bx + bw * i / 8f, by + bh * q, bw / 8f + 1, bh * Math.min(0.2f, 1 - q), 0, c.shirt2, 1); } break;
-            case 11: ui.rect(x, by - s * 0.03f, bw / 2, bh / 2 + s * 0.03f, 0, c.shirt2, 1); ui.rect(bx, by + bh / 2, bw / 2, bh / 2, 0, c.shirt2, 1); break;
-            case 5: ui.rect(x - s * 0.385f, y - s * 0.17f, s * 0.11f, s * 0.14f, 3, c.shirt2, 1); ui.rect(x + s * 0.275f, y - s * 0.17f, s * 0.11f, s * 0.14f, 3, c.shirt2, 1); break;
-            default: ui.rect(x - s * 0.12f, y - s * 0.27f, s * 0.24f, s * 0.035f, 2, c.shirt2, 0.9f);
-        }
-    }
+    /** The club's shirt as a solid thing. s is about its width. */
+    void kitIcon(Club c, float x, float y, float s) { g.itemIcon(null, c, x, y, s * 0.5f); }
 
     // ------------------------------------------------------------ team picker
 
@@ -645,9 +627,7 @@ final class Menus {
         Club c = edit;
         float x = L(), w = R() - L();
         ui.panel(x, 100, 330, 590);
-        kitIcon(c, x + 165, 230, 210);
-        ui.rect(x + 105, 352, 120, 62, 12, c.shorts, 1);
-        ui.rect(x + 108, 424, 46, 70, 10, c.socks, 1); ui.rect(x + 176, 424, 46, 70, 10, c.socks, 1);
+        g.itemIcon(Gear.ALL[Gear.BALL][0], c, x + 165, 318, 184);
         ui.fit(c.name, x + 165, 540, 32, 300, Ui.CREAM, 1, 1); ui.text(c.code, x + 165, 578, 24, Ui.SOFT, 1, 1);
         if (ui.button("Rename", x + 40, 610, 118, 56, false)) { tap(); field = 0; g.os.askText("Club name", c.name, 18); }
         if (ui.button("Code", x + 172, 610, 118, 56, false)) { tap(); field = 1; g.os.askText("Three letters for the scoreboard", c.code, 3); }
@@ -762,7 +742,7 @@ final class Menus {
         float w = Math.min(900, R() - L()), x = ui.w / 2 - w / 2;
         ui.panel(x, 120, w, 480);
         ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop in the middle of a season and it will be exactly where you left it.", x + 50, 180, 27, w - 100, 40, Ui.CREAM, 1);
-        ui.para("All clubs and players are invented, including the players in the national teams. The lettering is Nunito and Lilita One, used under the SIL Open Font License. Everything else, from the stadiums to the sounds, was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.SOFT, 1);
+        ui.para("All clubs and players are invented, including the players in the national teams. The lettering is Nunito and Lilita One, used under the SIL Open Font License. The ball, whistle and crowd sounds are shaped from public domain recordings by way of Leon Lin's earshot (MIT licence). Everything else was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.SOFT, 1);
     }
 
     // ------------------------------------------------------------ over the match

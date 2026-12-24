@@ -57,6 +57,14 @@ final class Look {
         numberColor[0] = ((n >> 16) & 255) / 255f; numberColor[1] = ((n >> 8) & 255) / 255f; numberColor[2] = (n & 255) / 255f;
     }
 
+    /** Boots or gloves on their own, for the menus. */
+    void item(Gear g) {
+        java.util.Arrays.fill(slots, 1);
+        set(Body.BOOTS, g.a); set(Body.SOLE, g.b); set(Body.WHITE, U.luma(g.a) > 0.8f ? g.b : 0xFFFFFF); set(Body.SOCKS, 0x1B2230);
+        set(Body.HANDS, g.a); set(Body.SHORTS, U.mix(g.a, 0x141A2C, 0.62f)); set(Body.SHIRT, g.a); set(Body.SHIRT2, g.b);
+        pattern = 0;
+    }
+
     static Look[] forMatch(Match m) {
         Look[] l = new Look[22];
         int k0 = keeperColor(m.teams[0].club, m.teams[1].club, 0), k1 = keeperColor(m.teams[1].club, m.teams[0].club, k0);
