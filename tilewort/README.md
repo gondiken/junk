@@ -10,7 +10,7 @@ nothing is random: every move is visible to both, and the same position always g
 - A new plant takes every rival plant it touches that is not bigger than itself. Full bloom cannot be taken.
 - When nobody can plant, the larger garden wins. Tiles with a gold rim count three.
 - Seeds work once a match and lie open for both sides: creeper (two in a row), drift (two anywhere away from the rival),
-  bramble (takes everything it touches short of full bloom), evergreen (never taken), graft (takes one plant), shears
+  bramble (takes everything it touches short of full bloom), evergreen (never taken, and drawn as a tree so that it stands out), graft (takes one plant), shears
   (cuts one plant of any size, and you go on), lily (grows on a pond).
 
 A new player starts right in five tiny gardens, won in a few touches each, without passing a menu; they stay on the map

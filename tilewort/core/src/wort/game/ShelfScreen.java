@@ -76,7 +76,7 @@ final class ShelfScreen extends Screen {
             int item = heldItem + FIRST[heldKind];
             if (!app.owns(heldKind, item)) shiver = 1;
             else {
-                demo = heldKind == Journey.SEED ? new Demo(app, item) : null;
+                demo = heldKind == Journey.SEED ? new Demo(app, item, 0, "frostcup") : null;
                 if (heldKind == Journey.FLOWER && app.save.flower != item) {
                     app.save.flower = item;
                     sample.sow();
@@ -116,7 +116,7 @@ final class ShelfScreen extends Screen {
         if (demo != null) demo.draw(p, 540, (app.top + 20 + y0 - scale * .7f) / 2, 175);
         else {
             sample.draw(p);
-            sample.drawPlants(p, new Sheet[]{app.mine(), app.mine()});
+            sample.drawPlants(p, new Sheet[]{app.mine(), app.mine()}, app.seeds);
         }
         for (int k = 0; k < 4; k++) for (int i = 0; i < COUNT[k]; i++) p.bed(itemX(k, i), itemY(k, i), scale);
         for (int k = 0; k < 4; k++) for (int i = 0; i < COUNT[k]; i++) {

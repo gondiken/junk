@@ -23,23 +23,32 @@ final class Demo {
     /** What follows, for seeds that show their worth only then: the rival passes by the evergreen, and a cut makes room. */
     private static final int[] THEN = {-1, -1, -1, -1, 1, -1, 5, -1};
     private final App app;
-    private final int seed;
+    private final Sheet[] flowers;
+    final int seed, side;
+    /** How often the scene has been shown to its end. */
+    int rounds;
     private final Garden start;
     private Garden now;
     private BoardView view;
     private float clock;
     private boolean done, followed;
 
-    Demo(App app, int seed) {
+    /** The side that uses the seed: 0 is you, 1 the rival, who grows the given flower. */
+    Demo(App app, int seed, int side, String rival) {
         this.app = app;
         this.seed = seed;
-        start = new Garden(new Plot(PLOTS[seed]));
-        start.seeds[0] = 1 << seed;
+        this.side = side;
+        flowers = new Sheet[]{app.mine(), app.flower(rival)};
+        String[] rows = PLOTS[seed].clone();
+        if (side == 1) for (int i = 0; i < rows.length; i++) rows[i] = rows[i].replace('a', '#').replace('b', 'a').replace('#', 'b');
+        start = new Garden(new Plot(rows));
+        start.turn = side;
+        start.seeds[side] = 1 << seed;
         restart();
     }
 
     private int target() {
-        long t = start.targets(0, seed);
+        long t = start.targets(side, seed);
         int want = TARGET[seed];
         if ((t >> want & 1) != 0) return want;
         // Otherwise the most telling place: where most plants change hands.
@@ -77,13 +86,16 @@ final class Demo {
             now.play(Garden.move(Seed.PLAIN, THEN[seed]));
             view.advance(now);
         }
-        if (clock > (THEN[seed] < 0 ? 4.2f : 5.6f)) restart();
+        if (clock > (THEN[seed] < 0 ? 4.2f : 5.6f)) {
+            rounds++;
+            restart();
+        }
     }
 
     void draw(Painter p, float x, float y, float size) {
         view.fit(x, y, 1000, 1000, size);
         view.draw(p);
-        view.drawPlants(p, new Sheet[]{app.mine(), app.flower("frostcup")});
+        view.drawPlants(p, flowers, app.seeds);
         if (done && clock > 1.7f) return;
         // The seed comes down onto its tile.
         float t = Math.max(0, Math.min(1, clock / 1.1f)), e = t * t * (3 - 2 * t);

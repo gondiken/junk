@@ -4,6 +4,7 @@ import wort.gfx.Painter;
 import wort.gfx.Sheet;
 import wort.rules.Garden;
 import wort.rules.Plot;
+import wort.rules.Seed;
 
 /**
  * Draws a garden and lets it grow. It is told what the garden should look like and moves every tile and plant there at
@@ -288,8 +289,8 @@ public final class BoardView {
         }
     }
 
-    /** The plants, drawn after anything that should lie under them. */
-    public void drawPlants(Painter p, Sheet[] flowers) {
+    /** The plants, drawn after anything that should lie under them. Evergreens keep the shape they have among the seeds. */
+    public void drawPlants(Painter p, Sheet[] flowers, Sheet seeds) {
         for (int i = 0; i < plot.n; i++) for (int d = 0; d < 3; d++) {
             int j = plot.neighbour(i, d);
             if (j < 0 || who[i] < 0 || who[i] != who[j]) continue;
@@ -316,12 +317,13 @@ public final class BoardView {
                 } else if (partySide >= 0) open -= Math.max(0, open - 1.4f) * .75f * ease((party - .5f) / 1.6f);
                 float jump = (float) Math.sin(pop[i] * Math.PI) * .10f + wave * .20f;
                 float sway = (float) Math.sin(time * .8f + i * 1.7f) * .025f + (float) Math.sin(time * 34 + i) * .05f * shake[i];
-                plant(p, flowers[who[i]], tileX(i), tileY(i), size * (1 + jump - .10f * shake[i]), turn[i] + sway + wave * .5f, open, 1,
-                    (now.evergreen >> i & 1) != 0);
+                if ((now.evergreen >> i & 1) != 0) tree(p, seeds, tileX(i), tileY(i), size * (1 + jump), sway, grown[i], 1);
+                else plant(p, flowers[who[i]], tileX(i), tileY(i), size * (1 + jump - .10f * shake[i]), turn[i] + sway + wave * .5f, open, 1);
             }
             if (ghost[i] > .02f && who[i] < 0) {
                 float beat = 1 + .03f * (float) Math.sin(time * 5);
-                plant(p, flowers[now.turn], tileX(i), tileY(i), size * beat * (.6f + .4f * ghost[i]), turn[i], ghost[i] * (1 + ghostSize[i]), .82f * Math.min(1, ghost[i] * 1.4f), false);
+                if (trial != null && (trial.evergreen >> i & 1) != 0) tree(p, seeds, tileX(i), tileY(i), size * beat, 0, ghost[i], .82f * ghost[i]);
+                else plant(p, flowers[now.turn], tileX(i), tileY(i), size * beat * (.6f + .4f * ghost[i]), turn[i], ghost[i] * (1 + ghostSize[i]), .82f * Math.min(1, ghost[i] * 1.4f));
             }
         }
     }
@@ -332,7 +334,7 @@ public final class BoardView {
     }
 
     /** One plant; grown runs from 0 over 1 (a lone sprout) to 4 (full bloom). */
-    static void plant(Painter p, Sheet s, float x, float y, float size, float angle, float grown, float alpha, boolean evergreen) {
+    static void plant(Painter p, Sheet s, float x, float y, float size, float angle, float grown, float alpha) {
         float q = size * .985f, full = Math.max(0, grown - 3);
         // A ring that opens starts small and folded, a little turned.
         for (int ring = 2; ring >= 0; ring--) {
@@ -345,7 +347,14 @@ public final class BoardView {
         if (lone > 0) p.motif(s, 1, x, y, q * 1.25f * (.4f + .6f * lone), angle, lone, alpha, .5f);
         float h = Math.max(0, Math.min(1, grown));
         float spring = h < 1 ? ease(h) * (1 + .35f * (float) Math.sin(h * Math.PI)) : 1;
-        if (full < 1 && !evergreen) p.motif(s, 0, x, y, q * spring * 1.05f, angle, 1, alpha, .7f);
-        if (full > 0 || evergreen) p.motif(s, 5, x, y, q * (evergreen ? 1.35f * spring : 1), angle, 1, alpha * (evergreen ? 1 : full), 1.1f);
+        if (full < 1) p.motif(s, 0, x, y, q * spring * 1.05f, angle, 1, alpha, .7f);
+        if (full > 0) p.motif(s, 5, x, y, q, angle, 1, alpha * full, 1.1f);
+    }
+
+    /** An evergreen: it stands upright and never changes, whatever grows beside it. */
+    private static void tree(Painter p, Sheet seeds, float x, float y, float size, float lean, float grown, float alpha) {
+        float h = Math.max(0, Math.min(1, grown)), q = size * .86f * ease(h) * (1 + .35f * (float) Math.sin(h * Math.PI));
+        p.soft(x + size * .05f, y + size * .10f, q * .42f, q * .46f, 0x000000, .45f * alpha * h);
+        p.motif(seeds, Seed.EVERGREEN - 1, x, y, q, lean, 1, alpha, .7f);
     }
 }

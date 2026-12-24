@@ -170,6 +170,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         view.partySide = -1;
         view.party = 0;
         tossed = -1;
+        landed = 0;
         winner = -2;
         ended = 0;
         armed = 0;
@@ -221,6 +222,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
             hurt[i] = Math.max(0, hurt[i] - dt * 1.6f);
             turn[i] += ((winner == -2 && !game.over() && game.turn == i ? 1 : 0) - turn[i]) * Math.min(1, dt * 7);
         }
+        landed = Math.max(0, landed - dt);
         marks();
         view.update(dt);
         rail.update(dt, trialMove >= 0 && trial != null ? trial : game);
@@ -239,9 +241,11 @@ final class MatchScreen extends Screen implements BoardView.Listener {
                     tossed = 0;
                     hop[1] = .6f;
                 }
-                tossed += dt / .44f;
+                tossed += dt / (Garden.seed(answer) > 0 ? 1.15f : .44f);
                 if (tossed >= 1) {
                     int a = answer;
+                    landed = Garden.seed(a) > 0 ? .65f : 0;
+                    landing = a;
                     forget();
                     tossed = -1;
                     play(a);
@@ -282,6 +286,9 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     private final long[] wins = new long[64];
     /** How far the rival's seed has flown, or below 0; and how both sides feel. */
     private float tossed = -1;
+    /** The rival's special plant lies on its tile for a moment, until what it does has begun. */
+    private float landed;
+    private int landing;
     private final float[] hop = new float[2], hurt = new float[2], turn = new float[2];
 
     private void finish() {
@@ -551,7 +558,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         rail.draw(app, p, railY, 1);
         view.draw(p);
         if (dots > .02f && winner == -2) drawTargets(p);
-        view.drawPlants(p, flowers);
+        view.drawPlants(p, flowers, app.seeds);
         view.drawWorth(p, app.signs);
         if (dots > .02f && winner == -2 && (armed == Seed.GRAFT || armed == Seed.SHEARS)) {
             for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
@@ -561,12 +568,29 @@ final class MatchScreen extends Screen implements BoardView.Listener {
                 p.motif(app.seeds, armed - 1, view.tileX(i), view.tileY(i), s, 0, 1, dots, .8f);
             }
         }
-        if (tossed > 0 && answer >= 0) {
+        if (tossed > 0 && answer >= 0 && Garden.seed(answer) > 0) {
+            // A special plant rises out of its own place, large enough to be seen, before it comes down on the board.
+            int t = Garden.tile(answer), s = Garden.seed(answer), all = startSeeds(1);
+            float x0 = seedX(1, Integer.bitCount(all & (1 << s) - 1), Integer.bitCount(all));
+            float up = Math.min(1, tossed / .38f), e = Math.max(0, (tossed - .56f) / .44f);
+            up = up * up * (3 - 2 * up);
+            e *= e;
+            float hx = x0 + (540 - x0) * .4f, hy = topY + 190;
+            float x = x0 + (hx - x0) * up + (view.tileX(t) - hx) * e, y = topY + (hy - topY) * up + (view.tileY(t) - hy) * e;
+            float q = 80 + 170 * up + (view.size * .9f - 250) * e;
+            p.soft(x, y, q * .9f, q * .85f, 0xffd27a, .6f * up * (1 - e));
+            p.soft(x + 14, y + 26, q * .5f, q * .48f, 0x000000, .45f);
+            p.motif(app.seeds, s - 1, x, y, q, 0, 1, 1, .7f);
+        } else if (tossed > 0 && answer >= 0) {
             int t = Garden.tile(answer);
             float e = tossed * (.4f + .6f * tossed), x0 = 910, x = x0 + (view.tileX(t) - x0) * e;
             float y = topY + (view.tileY(t) - topY) * e - 190 * 4 * e * (1 - e) * .5f, q = 60 + 50 * e;
             p.soft(x + 14, y + 26, q * .6f, q * .55f, 0x000000, .4f);
             p.motif(app.blooms, Journey.sign(place.flower), x, y, q, tossed * 5, 1, 1, .7f);
+        }
+        if (landed > 0) {
+            int t = Garden.tile(landing);
+            p.motif(app.seeds, Garden.seed(landing) - 1, view.tileX(t), view.tileY(t), view.size * .86f, 0, 1, Math.min(1, landed / .2f), .7f);
         }
         if (winner == 0 || two && winner == 1) shower(p);
         drawSeeds(p, 0);
@@ -607,7 +631,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         float x = 170, y = topY, s = 226;
         face(p, x, y, s, 0);
         float jump = jump(0), sad = sad(0);
-        BoardView.plant(p, flowers[0], x, y - jump * 26 + sad * 8, s * (.80f + .08f * jump) * (1 - .12f * sad), age * .05f + hurt[0] * .12f * (float) Math.sin(age * 34), 4 - 2.4f * sad, 1, false);
+        BoardView.plant(p, flowers[0], x, y - jump * 26 + sad * 8, s * (.80f + .08f * jump) * (1 - .12f * sad), age * .05f + hurt[0] * .12f * (float) Math.sin(age * 34), 4 - 2.4f * sad, 1);
     }
 
     /** The tile under a side's face: it lights up when that side is to move. */
@@ -632,7 +656,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         float x = 910, y = topY, s = 250, bob = nod * (float) Math.sin(age * 5) * 5;
         face(p, x, y, s, 1);
         float jump = jump(1), sad = sad(1), up = jump * 26 - sad * 12, shake = hurt[1] * .10f * (float) Math.sin(age * 34);
-        if (two) BoardView.plant(p, flowers[1], x, y - up, s * (.76f + .08f * jump), age * .05f + shake, 4 - 2.4f * sad, 1, false);
+        if (two) BoardView.plant(p, flowers[1], x, y - up, s * (.76f + .08f * jump), age * .05f + shake, 4 - 2.4f * sad, 1);
         else if (puzzle >= 0) p.motif(app.signs, App.PUZZLE, x, y - up, s * .58f, shake, 1, 1, .6f);
         else p.motif(app.gardeners, match.garden, x, y + bob + 2 - up, s * (.80f + .06f * jump - .05f * sad), s * (.80f + .10f * jump - .12f * sad),
             bob * .006f + shake + sad * .16f, 1, 1, .5f, 1, 1, 1);
@@ -672,7 +696,8 @@ final class MatchScreen extends Screen implements BoardView.Listener {
             int glaze = left ? Painter.MINE + side : Painter.DARK;
             boolean mine = left && game.turn == side && myTurn();
             p.tile(x, y - raise, q, glaze, glaze, 1, 1, 0, 60 + s, false, left && (mine || side == 1 && !two) ? 0 : .35f, false);
-            if (left && !(up && dragging)) p.motif(app.seeds, s - 1, x, y - raise, q * .66f, 0, 1, mine || side == 1 ? 1 : .75f, .5f);
+            boolean flying = side == 1 && tossed > 0 && answer >= 0 && Garden.seed(answer) == s;
+            if (left && !flying && !(up && dragging)) p.motif(app.seeds, s - 1, x, y - raise, q * .66f, 0, 1, mine || side == 1 ? 1 : .75f, .5f);
         }
     }
 }

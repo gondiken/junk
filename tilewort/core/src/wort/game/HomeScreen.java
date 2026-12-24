@@ -187,7 +187,7 @@ final class HomeScreen extends Screen {
         for (int i = 0; i < n; i++) {
             boolean won = (app.save.sprouts >> i & 1) != 0;
             // One petal ring more for each garden along the row.
-            BoardView.plant(p, app.mine(), youngX(i), y, 142 * .92f, i, Math.min(4, 1 + i * .75f), won ? 1 : .8f, false);
+            BoardView.plant(p, app.mine(), youngX(i), y, 142 * .92f, i, Math.min(4, 1 + i * .75f), won ? 1 : .8f);
         }
     }
 

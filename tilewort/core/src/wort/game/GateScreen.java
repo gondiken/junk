@@ -13,7 +13,9 @@ final class GateScreen extends Screen {
     private Journey.Garden place;
     private BoardView board;
     private Demo demo;
-    private int demoSeed;
+    /** While nobody touches a seed, the garden and the seeds of this match are shown in turn. */
+    private boolean parade = true;
+    private float still;
     private final int[] picked = new int[2];
     private int slots;
     final Key play, back;
@@ -49,6 +51,8 @@ final class GateScreen extends Screen {
         picked[0] = trim(usable(app.save.chosen & earned), usable(earned), slots);
         picked[1] = two ? trim(usable(picked[1]), usable(earned), slots) : trim(m.seeds, m.seeds, slots);
         demo = null;
+        parade = true;
+        still = 0;
     }
 
     /** Leaves out the lily where there is no pond. */
@@ -81,6 +85,43 @@ final class GateScreen extends Screen {
         back.update(dt);
         board.update(dt);
         if (demo != null) demo.update(dt);
+        else still += dt;
+        if (parade && (demo == null ? still > 1.8f : demo.rounds > 0)) next();
+    }
+
+    /** Goes on to the next seed: yours, then the rival's, then the garden itself again. */
+    private void next() {
+        int at = demo == null ? 0 : demo.side * Seed.COUNT + demo.seed;
+        demo = null;
+        still = -2;
+        for (int k = at + 1; k < 2 * Seed.COUNT; k++) {
+            int side = k / Seed.COUNT, s = k % Seed.COUNT;
+            if (s == 0 || (picked[side] >> s & 1) == 0 || side == 1 && (picked[0] >> s & 1) != 0) continue;
+            demo = new Demo(app, s, side, place.flower);
+            return;
+        }
+    }
+
+    private float rivalX(int i) {
+        return 900 + (i % 2) * 60 - (Integer.bitCount(picked[1]) > 1 ? 30 : 0);
+    }
+
+    private float rivalY(int i) {
+        return topY + (i - (Integer.bitCount(picked[1]) - 1) / 2f) * 128;
+    }
+
+    /** One of the rival's seeds, which can be looked at but not changed. */
+    private int rivalAt(float x, float y) {
+        int i = 0;
+        for (int s = 1; s < Seed.COUNT; s++) if ((picked[1] >> s & 1) != 0) {
+            float dx = x - rivalX(i), dy = y - rivalY(i++);
+            if (dx * dx + dy * dy < 72 * 72) return s;
+        }
+        return 0;
+    }
+
+    private boolean shows(int s, int side) {
+        return demo != null && demo.seed == s && demo.side == side;
     }
 
     private int all() {
@@ -107,6 +148,7 @@ final class GateScreen extends Screen {
         else if (back.over(x, y)) back.held = true;
         else if (slots > 0 && (seedHeld = seedAt(x, y, 0)) > 0) seedSide = 0;
         else if (slots > 0 && two && (seedHeld = seedAt(x, y, 1)) > 0) seedSide = 1;
+        else if (!two && (seedHeld = rivalAt(x, y)) > 0) seedSide = 1;
         else if (Math.abs(y - boardY) < 330) {
             boardHeld = true;
             return;
@@ -129,8 +171,14 @@ final class GateScreen extends Screen {
                 app.go(new MatchScreen(app, match, picked[0], picked[1], ""));
             }
         } else if (back.held) back();
-        else if (seedHeld > 0) choose(seedHeld, seedSide);
-        else if (boardHeld && demo != null) demo = null;
+        else if (seedHeld > 0 && seedSide == 1 && !two) {
+            demo = new Demo(app, seedHeld, 1, place.flower);
+            parade = false;
+        } else if (seedHeld > 0) choose(seedHeld, seedSide);
+        else if (boardHeld && demo != null) {
+            demo = null;
+            parade = false;
+        }
         else if (boardHeld && two) {
             // Another board, from the gardens that are open.
             int n = app.journey.matches.size(), i = match.index;
@@ -145,13 +193,13 @@ final class GateScreen extends Screen {
     private void choose(int s, int side) {
         int bit = 1 << s;
         if ((picked[side] & bit) != 0) {
-            if (demo != null && demoSeed == s) picked[side] &= ~bit;
+            if (!parade && shows(s, side)) picked[side] &= ~bit;
         } else {
             for (int k = 1; Integer.bitCount(picked[side]) >= slots; k++) picked[side] &= ~(1 << k);
             picked[side] |= bit;
         }
-        demo = new Demo(app, s);
-        demoSeed = s;
+        demo = new Demo(app, s, side, place.flower);
+        parade = false;
         app.sound.play(Sound.LIFT, .7f, 0);
         app.tick(.3f);
     }
@@ -178,9 +226,10 @@ final class GateScreen extends Screen {
             p.bed(x, y, 440);
             p.tile(x, y, 440, Painter.THEIRS, Painter.THEIRS, 1, 1, 0, match.garden * 5 + 3, false, 0, false);
             p.motif(app.gardeners, match.garden, x, y + 6 + 4 * (float) Math.sin(age * 1.6f), 356, .012f * (float) Math.sin(age * 1.1f), 1, 1, .5f);
-            int n = Integer.bitCount(picked[1]), i = 0;
+            int i = 0;
             for (int s = 1; s < Seed.COUNT; s++) if ((picked[1] >> s & 1) != 0) {
-                float sx = 900 + (i % 2) * 60 - (n > 1 ? 30 : 0), sy = y + (i++ - (n - 1) / 2f) * 128;
+                float sx = rivalX(i), sy = rivalY(i++);
+                if (shows(s, 1)) p.soft(sx, sy, 150, 145, 0xffd27a, .9f);
                 p.soft(sx + 4, sy + 8, 84, 80, 0x000000, .4f);
                 p.tile(sx, sy, 130, Painter.THEIRS, Painter.THEIRS, 1, 1, 0, s + 60, false, 0, false);
                 p.motif(app.seeds, s - 1, sx, sy, 84, 0, 1, 1, .5f);
@@ -190,7 +239,7 @@ final class GateScreen extends Screen {
         if (demo != null) demo.draw(p, 540, boardY, Math.min(190, board.size * 1.7f));
         else {
             board.draw(p);
-            board.drawPlants(p, new Sheet[]{app.mine(), app.flower(place.flower)});
+            board.drawPlants(p, new Sheet[]{app.mine(), app.flower(place.flower)}, app.seeds);
             board.drawWorth(p, app.signs);
         }
         if (slots > 0) seeds(p, 0);
@@ -211,6 +260,7 @@ final class GateScreen extends Screen {
         for (int s = 1; s < Seed.COUNT; s++) if ((all() >> s & 1) != 0) {
             boolean in = (picked[side] >> s & 1) != 0;
             float x = seedX(i++, n), y = (side == 0 ? seedsY : topY) - (in ? 14 : -10), q = in ? 146 : 122;
+            if (shows(s, side)) p.soft(x, y, q * 1.1f, q * 1.05f, 0xffd27a, .9f);
             p.soft(x + 4, y + (in ? 20 : 8), q * .66f, q * .6f, 0x000000, .45f);
             int glaze = in ? Painter.MINE + side : Painter.STONE;
             p.tile(x, y, q, glaze, glaze, 1, 1, 0, s + 60, false, seedHeld == s && seedSide == side ? .3f : 0, false);
