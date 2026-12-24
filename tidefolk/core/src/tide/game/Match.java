@@ -104,6 +104,26 @@ public final class Match {
         return size + (has(charms, Charm.BOTTLE) ? 1 : 0);
     }
 
+    /** Whether both hold the same creatures and keepsakes on the near side, in whatever order. */
+    boolean sameCrew(Match m) {
+        return same(hand[0], m.hand[0]) && same(charms[0], m.charms[0]);
+    }
+
+    private static boolean same(int[] a, int[] b) {
+        int[] x = a.clone(), y = b.clone();
+        java.util.Arrays.sort(x);
+        java.util.Arrays.sort(y);
+        return java.util.Arrays.equals(x, y);
+    }
+
+    /** Puts the near side's cards in another order, played ones staying played. */
+    void order(int[] cards) {
+        boolean[] p = new boolean[cards.length];
+        for (int i = 0; i < cards.length; i++) for (int j = 0; j < cards.length; j++) if (hand[0][j] == cards[i]) p[i] = played[0][j];
+        hand[0] = cards.clone();
+        played[0] = p;
+    }
+
     public boolean canPlay(int side, int card) {
         return !played[side][card] && board[side].fits(hand[side][card]);
     }

@@ -631,6 +631,7 @@ public final class App {
         if (word("Settings", 200, base - 18, 15, 0.5f, c, RED)) go(SETTINGS);
     }
 
+    /** Goes on with an unfinished match, or begins it again if the crew has been changed since. */
     private void resume() {
         try {
             String[] p = save.resume.split("\\|", -1);
@@ -638,6 +639,12 @@ public final class App {
             Play q = new Play(this, Shore.ALL[h[0]], h[1], h[2], h[3] == 1, Save.ints(p[1]));
             q.m.read(p[2]);
             q.resumed();
+            Play now = new Play(this, Shore.ALL[h[0]], h[1], h[2], h[3] == 1, save.charms());
+            if (!q.m.sameCrew(now.m)) {
+                start(Shore.ALL[h[0]], h[1], h[2], h[3] == 1);
+                return;
+            }
+            q.m.order(now.m.hand[0]);
             play = q;
             go(PLAY);
         } catch (RuntimeException e) {

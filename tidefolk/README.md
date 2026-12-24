@@ -30,7 +30,7 @@ No Android Studio or SDK download is needed, only Ubuntu/Debian packages:
 
 ```sh
 sudo apt-get install openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java zip
-TIDE_KEYSTORE=/path/to/key VERSION_CODE=5 VERSION_NAME=2.3 ./build.sh     # makes build/tidefolk.apk
+TIDE_KEYSTORE=/path/to/key VERSION_CODE=6 VERSION_NAME=2.4 ./build.sh     # makes build/tidefolk.apk
 ./check.sh     # automatic checks; see the file for the other modes
 ```
 
