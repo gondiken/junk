@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `tilewort/`: Garden Duel, a native Android game. Two rivals plant in one garden of glazed tiles, with nothing hidden or random.
+- `tilewort/`: Garden Rivals, a native Android game. Two gardeners plant in one garden of glazed tiles, with nothing hidden or random.

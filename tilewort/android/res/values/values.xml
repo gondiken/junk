@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Garden Duel</string>
+    <string name="app_name">Garden Rivals</string>
     <color name="clay">#5E6C56</color>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/clay</item>
