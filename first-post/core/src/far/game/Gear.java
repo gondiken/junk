@@ -30,7 +30,7 @@ final class Gear {
         new Kit("Woollen", 64, 0xB23A46, 0xF4EDE0, Look.CHECK, 0x263A5C, 0xB23A46),
         new Kit("Lantern", 69, 0x272B55, 0xF5B54F, Look.SASH, 0x272B55, 0xF5B54F),
         new Kit("Lighthouse", 74, 0xF5EAD6, 0xD0483E, Look.HOOPS, 0x272B55, 0xD0483E),
-        new Kit("Island Eleven", 80, 0x1D6B57, 0xF3C95B, Look.PINS, 0xF7F0DC, 0x1D6B57)};
+        new Kit("Postcard FC", 80, 0x1D6B57, 0xF3C95B, Look.PINS, 0xF7F0DC, 0x1D6B57)};
 
     static final class Shoe {
         final String name, note; final int at, colour, line; final Boots boots;

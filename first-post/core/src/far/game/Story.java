@@ -9,7 +9,7 @@ final class Story {
         {"The envelope", "Your first morning on the mailboat Marigold. At the bottom of the sack lies an envelope thirty years late. The ink has run, and all it says is: To whoever is standing at the far post.",
             "Skipper Odile shrugs. \"Ask around. And while you're here, Marrow Quay are a player short.\""},
         {"Up on the moor", "Thistledown has more sheep than people, and the sheep hold their line better. Bram, who minds the gate, turns the envelope over twice.",
-            "\"There was a team once. The Island Eleven, one from every island. I kept their gate. Play for us and I'll tell you what I remember.\""},
+            "\"There was a team once. Postcard FC, one from every island. I kept their gate. Play for us and I'll tell you what I remember.\""},
         {"Warm ground", "The pitch at Ember Rock is never quite cold. Ishka bakes bread in a hole in the ground and will not discuss business until you have eaten.",
             "\"They never lost a match,\" Ishka says. \"They just stopped. One autumn the ferry timetable changed, and that was that.\""},
         {"Five fields high", "Everything on Saffron is yellow or about to be. Old Teodor watches from the windmill door and calls out passes before you have seen them.",

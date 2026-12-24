@@ -1,4 +1,4 @@
-# Football Story
+# Postcard FC
 
 Called First Post up to version 1.7; the folder, the app id and the signing key kept their names so that updates still install.
 
