@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.*;
 
-/** One body going through its paces, for looking at movement on its own. Usage: Gym out.png what cols count every island [side|front|back] */
+/** One body going through its paces, for looking at movement on its own. Usage: Gym out.png what cols count every island [side|front|back|hand|hand2|hand3|elbow|elbow2|elbow3] */
 final class Gym {
     public static void main(String[] a) throws Exception {
         int cols = Integer.parseInt(a[2]), count = Integer.parseInt(a[3]), every = Integer.parseInt(a[4]), w = 300, h = 380;
@@ -57,7 +57,13 @@ final class Gym {
             o.cam.size(w, h); o.cam.tanV = 0.30f; o.cam.y = 1.35f; o.cam.pitch = -0.05f;
             float far = 4.6f, an = view.equals("side") ? -1.35f : view.equals("front") ? 2.8f : view.equals("back") ? 0.3f : 0.9f;
             if (view.equals("up")) { o.cam.y = 2.9f; o.cam.pitch = -0.42f; far = 4.4f; an = -0.9f; }
-            o.cam.x = x + (float) Math.sin(an) * far; o.cam.z = z + (float) Math.cos(an) * far; o.cam.yaw = an; o.cam.update();
+            o.cam.x = x + (float) Math.sin(an) * far; o.cam.z = z + (float) Math.cos(an) * far; o.cam.yaw = an;
+            if (view.startsWith("hand") || view.startsWith("elbow")) {
+                float[] j = q.joint(view.startsWith("hand") ? Body.HAND : Body.FARM);
+                an = view.endsWith("2") ? 2.6f : view.endsWith("3") ? 0.6f : 1.35f; far = 1.1f; o.cam.tanV = Float.parseFloat(System.getProperty("tan", "0.3"));
+                o.cam.x = j[0] + (float) Math.sin(an) * far; o.cam.y = j[1]; o.cam.z = j[2] + (float) Math.cos(an) * far; o.cam.yaw = an; o.cam.pitch = -0.05f;
+            }
+            o.cam.update();
             o.ballAt(bx, ky, bz);
             o.close(true); o.person(q.out, l, x, z, 0, 0);
             o.scenery(); if (ball) o.ballShade(); o.marks(0, 0, 0, false); o.people(); if (ball) o.drawBall();

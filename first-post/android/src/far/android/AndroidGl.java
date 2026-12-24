@@ -76,7 +76,7 @@ final class AndroidGl implements Gl {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, b);
         int stride = 0, at = 0;
         for (int s : sizes) stride += s * 4;
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 11; i++) {
             if (i < sizes.length) {
                 GLES20.glEnableVertexAttribArray(i);
                 GLES20.glVertexAttribPointer(i, sizes[i], GLES20.GL_FLOAT, false, stride, at);

@@ -36,7 +36,7 @@ public final class World {
     /** People to be drawn this frame, gathered first because their shadows come before everything else. */
     private final float[][] bones = new float[48][];
     private final Look[] looks = new Look[48];
-    private final float[] manX = new float[48], manZ = new float[48], smile = new float[48];
+    private final float[] manX = new float[48], manZ = new float[48], mood = new float[48 * 4];
     private final int[] seat = new int[48];
     private int manN;
     private boolean near;
@@ -207,9 +207,12 @@ public final class World {
     }
 
     /** Somebody to be drawn this frame, by the bones of their body. Call before scenery(). seat keeps everybody's blinking apart. */
-    public void person(float[] body, Look l, float x, float z, int seat, float smile) {
+    public void person(float[] body, Look l, float x, float z, int seat, float smile) { person(body, l, x, z, seat, smile, 0, 0, 0); }
+
+    /** The same with a face to go with it: a smile, a cheer, sadness, effort, each from 0 to 1. */
+    public void person(float[] body, Look l, float x, float z, int seat, float smile, float cheer, float sad, float effort) {
         if (manN >= looks.length) return;
-        bones[manN] = body; looks[manN] = l; manX[manN] = x; manZ[manN] = z; this.smile[manN] = smile; this.seat[manN++] = seat;
+        bones[manN] = body; looks[manN] = l; manX[manN] = x; manZ[manN] = z; mood[manN * 4] = smile; mood[manN * 4 + 1] = cheer; mood[manN * 4 + 2] = sad; mood[manN * 4 + 3] = effort; this.seat[manN++] = seat;
     }
 
     /** Full detail and a close shadow, for one person near the camera. */
@@ -361,7 +364,7 @@ public final class World {
 
     private void parts(Look l, int lod, boolean face) {
         Body b = Body.of(l.her);
-        for (int j = 0; j < (face ? Body.PARTS : Body.PARTS - 2); j++) { Body.Piece p = b.part(j, lod, l); if (p != null) p.draw(gl); }
+        for (int j = 0; j < (face ? Body.PARTS - (lod == 1 ? 2 : 0) : Body.PARTS - 4); j++) { Body.Piece p = b.part(j, lod, l); if (p != null) p.draw(gl); }
     }
 
     /** Draws the people gathered by person(). */
@@ -373,7 +376,8 @@ public final class World {
         gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
         for (int i = 0; i < manN; i++) if (cam.project(manX[i], 1, manZ[i])[2] > -1) {
             float dx = manX[i] - cam.x, dz = manZ[i] - cam.z, d = dx * dx + dz * dz;
-            wear(looks[i], seat[i], smile[i], 0);
+            wear(looks[i], seat[i], 0);
+            gl.set4(s.figure.u("uMood"), mood[i * 4], mood[i * 4 + 1], mood[i * 4 + 2], mood[i * 4 + 3]);
             gl.set4v(s.figure.u("uB"), Body.BONES * 3, bones[i]);
             parts(looks[i], near || quality > 1 && d < 19 * 19 ? 0 : 1, d < 30 * 30);
         }
@@ -382,7 +386,7 @@ public final class World {
     }
 
     /** Sets the shader up for one person's clothes and face. only: 0 everything, 1 the shirt alone, 2 the boots alone. */
-    private void wear(Look l, int k, float smile, int only) {
+    private void wear(Look l, int k, int only) {
         int skin = l.skin, glove = l.keeper ? 0xF4F1E8 : skin;
         colour(Body.SKIN, skin); colour(Body.ARM, l.keeper ? l.shirt : skin); colour(Body.HANDS, glove); colour(Body.SHIRT, l.shirt); colour(Body.SHORTS, l.shorts); colour(Body.SOCK, l.socks);
         colour(Body.BOOT, l.boots); colour(Body.SOLE, lum(l.boots) > 90 ? 0x2A2A32 : 0xE9E2D2); colour(Body.STUD, 0xD8D2C4); colour(Body.ACCENT, l.extra); colour(Body.LACE, 0xF4F1E8); colour(Body.HAIR, l.hair); colour(Body.EYE, 0xFFFFFF);
@@ -398,7 +402,9 @@ public final class World {
         int no = l.number;
         gl.set4(s.figure.u("uNum"), no > 9 ? no / 10 : no, no % 10, no <= 0 ? 0 : no > 9 ? 2 : 1, 0);
         float bl = (time * 0.27f + k * 0.37f) % 1f, blink = calm ? 0 : Math.max(0, 1 - Math.abs(bl - 0.03f) / 0.018f);
-        gl.set4(s.figure.u("uFace"), smile, blink, Body.of(l.her).eye[1], 0);
+        // Eyes are never quite still.
+        float look = calm ? 0 : 0.10f * (float) Math.sin(Math.floor(time * 0.9f + k * 0.61f) * 12.9f + k);
+        gl.set4(s.figure.u("uFace"), look, blink, Body.of(l.her).eye[1], 0);
         s.figure.light("uIris", l.iris(), 1.3f, 1);
         s.figure.light("uBrow", lum(l.hair) > 170 ? Island.mix(l.hair, 0x6A5A50, 0.5f) : l.hair, 0.8f, l.beard ? 1 : 0);
     }
@@ -477,7 +483,7 @@ public final class World {
             light(s.figure, 1); flat(s.figure);
             gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
             Look l = kind == 0 ? shirts[i] : boots[i];
-            wear(l, 47, 0, kind + 1);
+            wear(l, 47, kind + 1); gl.set4(s.figure.u("uMood"), 0, 0, 0, 0);
             gl.set4v(s.figure.u("uB"), Body.BONES * 3, q.out);
             Body.of(false).part(kind == 0 ? 1 : 3, 0, l).draw(gl);
         }

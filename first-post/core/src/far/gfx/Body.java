@@ -8,9 +8,11 @@ import java.util.Map;
 public final class Body {
     /** Bones; add LEFT for the left limb. The fingers follow at the end, two joints of the right hand and then two of the left. */
     public static final int PELVIS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, CLAV = 5, UARM = 6, FARM = 7, HAND = 8, THIGH = 9, SHIN = 10, FOOT = 11, TOE = 12, LEFT = 8, FINGERS = 21, BONES = 25;
-    static final int SKIN = 0, ARM = 1, HANDS = 2, SHIRT = 3, SHORTS = 4, SOCK = 5, BOOT = 6, SOLE = 7, STUD = 8, ACCENT = 9, LACE = 10, HAIR = 11, EYE = 12, BROW = 13, CLOTH = 14, PEAK = 15, MATERIALS = 16;
+    static final int SKIN = 0, ARM = 1, HANDS = 2, SHIRT = 3, SHORTS = 4, SOCK = 5, BOOT = 6, SOLE = 7, STUD = 8, ACCENT = 9, LACE = 10, HAIR = 11, EYE = 12, BROW = 13, CLOTH = 14, PEAK = 15, TEETH = 16, LASH = 17, MATERIALS = 18;
     static final int FACES = 11;
-    static final int[] LAYOUT = {3, 3, 4, 4, 4, 2};
+    /** After whose face it is come the things a face does: blink, smile, cheer, look sad, strain. */
+    private static final int MOODS = 5;
+    static final int[] LAYOUT = {3, 3, 4, 4, 4, 2}, LIVELY = {3, 3, 4, 4, 4, 2, 3, 3, 3, 3, 3};
     private static final int STRIDE = 20;
     private static final String[] NAMES = {"PELVIS", "SPINE", "CHEST", "NECK", "HEAD", "CLAV", "UARM", "FARM", "HAND", "THIGH", "SHIN", "FOOT", "TOE"};
 
@@ -23,8 +25,20 @@ public final class Body {
         int buf = -1, idx = -1;
 
         void bind(Gl gl) {
-            if (buf < 0) { buf = gl.buffer(v, v.length, false); idx = gl.indices(f); }
-            gl.bind(buf, LAYOUT);
+            if (buf < 0) { float[] d = live == null ? v : woven(); buf = gl.buffer(d, d.length, false); idx = gl.indices(f); }
+            gl.bind(buf, live == null ? LAYOUT : LIVELY);
+        }
+        /** Changes of place for each thing a face does, or null. */
+        float[][] live;
+
+        private float[] woven() {
+            int n = v.length / STRIDE, s = STRIDE + 3 * MOODS;
+            float[] d = new float[n * s];
+            for (int i = 0; i < n; i++) {
+                System.arraycopy(v, i * STRIDE, d, i * s, STRIDE);
+                for (int k = 0; k < MOODS; k++) System.arraycopy(live[k], i * 3, d, i * s + STRIDE + k * 3, 3);
+            }
+            return d;
         }
         void draw(Gl gl) { bind(gl); gl.drawIndexed(idx, f.length); }
     }
@@ -76,7 +90,7 @@ public final class Body {
             // Mirrored, a turn goes the other way about.
             hinge[s] = new float[]{a[0], a[1] * m, a[2] * m};
             for (int f = 0; f < 2; f++) {
-                float on = (f == 0 ? 0.091f : 0.137f) * hand, deep = (f == 0 ? 0.012f : 0.004f) * hand;
+                float on = (f == 0 ? 0.122f : 0.162f) * hand, deep = (f == 0 ? 0.006f : 0.010f) * hand;
                 float[] w = rest[HAND + s * LEFT];
                 rest[FINGERS + s * 2 + f] = new float[]{w[0] + (d[0] * on + p[0] / q * deep) * m, w[1] + d[1] * on + p[1] / q * deep, w[2] + d[2] * on + p[2] / q * deep};
             }
@@ -90,16 +104,18 @@ public final class Body {
     private void fingers(float[] v) {
         for (int o = 0; o < v.length; o += STRIDE) {
             if ((int) (v[o + 18] + 0.5f) != HANDS) continue;
+            // Thumbs were marked when the body was made.
+            boolean apart = v[o + 14] < -0.4f;
+            v[o + 14] = 0;
+            if (apart) continue;
             int s = v[o] > 0 ? 0 : 1;
             float on = 0, by = 0;
             for (int c = 0; c < 3; c++) { float e = v[o + c] - rest[HAND + s * LEFT][c]; on += e * point[s][c]; by += e * thumb[s][c]; }
             on /= hand; by /= hand;
-            // It was modelled with the fingers spread as wide as they go: closer together, the thumb nearer, and all of it a size smaller.
-            float in = by > 0.057f ? -0.42f * (by - 0.040f) * soft(0.05f, 0.09f, on) : -0.34f * (by + 0.006f) * soft(0.095f, 0.20f, on), less = -0.09f * soft(0, 0.03f, on);
-            for (int c = 0; c < 3; c++) { float e = v[o + c] - rest[HAND + s * LEFT][c]; v[o + c] += in * hand * thumb[s][c] + e * less; }
-            on *= 1 + less;
-            float a = soft(0.078f, 0.104f, on), b = soft(0.126f, 0.148f, on);
-            if (a <= 0 || by > 0.057f) continue;
+            // The knuckles run back towards the little finger.
+            if (by < 0) on -= by * 0.45f;
+            float a = soft(0.108f, 0.134f, on), b = soft(0.150f, 0.174f, on);
+            if (a <= 0) continue;
             v[o + 6] = HAND + s * LEFT; v[o + 7] = FINGERS + s * 2; v[o + 8] = FINGERS + s * 2 + 1; v[o + 9] = 0;
             v[o + 10] = 1 - a; v[o + 11] = a * (1 - b); v[o + 12] = a * b; v[o + 13] = 0;
         }
@@ -149,17 +165,19 @@ public final class Body {
         }
         q.f = new short[t * 3];
         for (int i = 0; i < t; i++) { q.f[i * 3] = a0[i]; q.f[i * 3 + 1] = (short) (a0[i] + a1[i]); q.f[i * 3 + 2] = (short) (a0[i] + a2[i]); }
-        q.morph = new float[k][];
+        float[][] all = new float[k][];
         for (int i = 0; i < k; i++) {
             float g = in.readFloat() / 127;
             byte[] d = bytes(in, n * 3);
-            q.morph[i] = new float[n * 3];
-            for (int c = 0; c < 3; c++) for (int r = 0; r < n; r++) q.morph[i][r * 3 + c] = d[c * n + r] * g;
+            all[i] = new float[n * 3];
+            for (int c = 0; c < 3; c++) for (int r = 0; r < n; r++) all[i][r * 3 + c] = d[c * n + r] * g;
         }
+        q.morph = java.util.Arrays.copyOf(all, Math.min(k, FACES));
+        if (k > FACES) q.live = java.util.Arrays.copyOfRange(all, FACES, FACES + MOODS);
         return q;
     }
 
-    private static final String[] FACE = {"head", "eyes", "brows"};
+    private static final String[] FACE = {"head", "eyes", "brows", "lashes", "teeth"};
     private static final String[] HAIRS = {"short", "curly", "bun", "tail", "crop", "quiff", "cap", "band", "bob"};
     private static final String[] KIT = {"limbs", "shirt", "shorts", "boots", "socks"};
 
@@ -179,6 +197,7 @@ public final class Body {
         if (q == null) {
             q = new Piece();
             q.f = b.f;
+            q.live = b.live;
             q.v = b.v.clone();
             float[] mix = mix(l.face);
             for (int k = 0; k < b.morph.length; k++) if (mix[k] != 0) for (int r = 0, n = q.v.length / STRIDE; r < n; r++) for (int c = 0; c < 3; c++) q.v[r * STRIDE + c] += b.morph[k][r * 3 + c] * mix[k];
@@ -186,14 +205,14 @@ public final class Body {
         }
         return q;
     }
-    static final int PARTS = 9;
+    static final int PARTS = 11;
 
     /** A face from a number: the last digit leans it towards where people come from, the rest shapes nose, jaw and cheeks. */
     private static float[] mix(int face) {
         float[] m = new float[FACES];
         int k = face % 10, r = face / 10;
-        if (k < 3) m[k] = 1.5f; else if (k < 6) { m[k - 3] = 0.9f; m[(k + 1) % 3] = 0.5f; }
-        for (int i = 0; i < 3; i++) { r = r * 73 + 41; m[3 + (r >> 3 & 7)] += 0.35f + (r & 7) * 0.09f; }
+        if (k < 3) m[k] = 1.1f; else if (k < 6) { m[k - 3] = 0.7f; m[(k + 1) % 3] = 0.4f; }
+        for (int i = 0; i < 3; i++) { r = r * 73 + 41; m[3 + (r >> 3 & 7)] += 0.25f + (r & 7) * 0.06f; }
         return m;
     }
 }

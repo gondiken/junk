@@ -39,12 +39,12 @@ def rot(p,c,axis,ang):
     return c+q*C+np.cross(a,q)*S+np.outer(q@a,a)*(1-C)
 
 def body(sex):
-    d=macro(sex,muscle=.80 if sex=='male' else .66,weight=.36 if sex=='male' else .34,height=.55,prop=.95)
+    d=macro(sex,muscle=.68 if sex=='male' else .66,weight=.36 if sex=='male' else .34,height=.55,prop=.95)
     E='expression/units/caucasian/'
-    add=[('eyes/%s-eye-scale-incr',.45 if sex=='male' else .55)]
+    add=[('eyes/%s-eye-scale-incr',.95 if sex=='male' else 1.05),('eyes/%s-eye-height2-incr',.35),('eyes/%s-eye-bag-decr',.6)]
     for t,w in add:
         for s in 'lr': d+=w*T(t%s)
-    d+=.35*T(E+'mouth-corner-puller')+.10*T(E+'mouth-upward-retraction')+.10*T(E+'eyebrows-left-up')+.10*T(E+'eyebrows-right-up')
+    d+=.20*T(E+'mouth-corner-puller')+.12*T(E+'eyebrows-left-up')+.12*T(E+'eyebrows-right-up')+.40*T(E+'mouth-compression')
     if sex=='female': d+=.35*T('head/head-oval')+.35*T('mouth/mouth-upperlip-volume-incr')+.35*T('mouth/mouth-lowerlip-volume-incr')+.3*T('nose/nose-scale-horiz-decr')+.25*T('chin/chin-triangle')
     else: d+=.30*T('chin/chin-width-incr')+.25*T('chin/chin-prominent-incr')+.25*T('head/head-square')
     return d
@@ -59,6 +59,14 @@ FACES=[('african',lambda s:T('macrodetails/african-%s-young'%s)-(T('macrodetails
  ('cheek',lambda s:.9*T('cheek/l-cheek-bones-incr')+.9*T('cheek/r-cheek-bones-incr')),
  ('mouth',lambda s:.7*T('mouth/mouth-scale-horiz-incr')+.5*T('mouth/mouth-lowerlip-volume-incr')),
  ('brow',lambda s:.9*T('eyebrows/eyebrows-trans-down')+.6*T('forehead/forehead-nubian-incr')) ]
+U='expression/units/caucasian/'
+def both(n,k): return k*(T(U+n%'left')+T(U+n%'right'))
+# What a face can do, on top of whose it is.
+MOODS=[('blink',lambda s:both('eye-%s-closure',1.)),
+ ('smile',lambda s:.85*T(U+'mouth-corner-puller')+.25*T(U+'mouth-upward-retraction')+both('eye-%s-slit',.25)+both('eyebrows-%s-up',.2)),
+ ('cheer',lambda s:.20*T(U+'mouth-open')+.80*T(U+'mouth-corner-puller')+.30*T(U+'mouth-retraction')+.25*T(U+'mouth-upward-retraction')+both('eye-%s-slit',.35)+both('eyebrows-%s-up',.55)),
+ ('sad',lambda s:.65*T(U+'mouth-depression')+both('eyebrows-%s-inner-up',.9)+both('eye-%s-closure',.22)),
+ ('effort',lambda s:.45*T(U+'mouth-compression')+.25*T(U+'mouth-retraction')+both('eyebrows-%s-down',.75)+both('eye-%s-slit',.45))]
 FIX=np.array([-1,1,-1])*.1
 
 def stylise(d,sex,J):
@@ -67,8 +75,21 @@ def stylise(d,sex,J):
     k=.07 if sex=='male' else .10
     out=d+(d-J['HEAD'])*k*h
     for s in('','2'):
-        out=out+(d-J['HAND'+s])*.10*W[:,BI['HAND'+s]][:,None]
+        out=out+(d-J['HAND'+s])*.02*W[:,BI['HAND'+s]][:,None]
+    for s in '.R','.L': out=arm(out,s)
     return out
+def arm(d,s):
+    """An elbow no wider than the arm, half-way between shoulder and wrist where elbows are."""
+    u,e,w=joint(d,'upperarm01'+s),joint(d,'lowerarm01'+s),joint(d,'wrist'+s); side=np.sign(u[0])
+    a,b=e-u,w-e; la,lb=np.linalg.norm(a),np.linalg.norm(b); a/=la; b/=lb
+    k='' if s=='.R' else '2'; own=W[:,BI['UARM'+k]]+W[:,BI['FARM'+k]]+W[:,BI['HAND'+k]]
+    near=np.minimum(np.linalg.norm((d-u)-np.outer((d-u)@a,a),axis=1),np.linalg.norm((d-e)-np.outer((d-e)@b,b),axis=1))
+    # Joints are marked by small cubes that no bone carries.
+    own=np.where(W.sum(1)<.01,((near<.05)&(d[:,0]*side>0)&((d-u)@a>-.02)).astype(float),own)
+    t=np.where((d-e)@(a+b)<0,(d-u)@a/la-1,(d-e)@b/lb)
+    thin=np.interp(t,[-.45,-.15,.08,.35,.75,1.],[0,-.10,-.14,-.03,.0,.06])
+    ax=np.where((t<0)[:,None],a,b); r=(d-e)-ax*((d-e)*ax).sum(1)[:,None]
+    return d+r*(thin*own*(t<1.02))[:,None]+np.outer(np.clip(t+1,0,1)*own,a)*.024-np.outer(np.clip(t,0,1)*own,b)*.016
 
 def fingers(d,sexjoint,side,grip):
     """Curls the fingers; returns new vertices. Works on the A pose mesh."""
@@ -78,13 +99,25 @@ def fingers(d,sexjoint,side,grip):
     fdir=mid-wrist; fdir/=np.linalg.norm(fdir); across=idx-pky; across/=np.linalg.norm(across)
     palm=np.cross(fdir,across)*side; palm/=np.linalg.norm(palm)   # pointing out of the palm
     tip=jp('finger3-3','tail'); 
+    # Modelled with the fingers as far apart as they go; a hand at rest has them side by side, the thumb near the first.
+    flat=lambda v:(v-palm*(v@palm))/np.linalg.norm(v-palm*(v@palm))
+    d=d.copy(); way=flat(jp('finger3-3','tail')-mid)
+    for f,fan in((1,None),(2,11.),(4,-9.),(5,-24.)):
+        chain=['finger%d-%d%s'%(f,k,s) for k in(1,2,3)]; c=sexjoint(d,chain[0]); w=np.clip(sum(Wraw[x] for x in chain),0,1)[:,None]
+        now=flat(sexjoint(d,chain[2],'tail')-c); ang=math.atan2(np.cross(now,way)@palm,now@way)
+        turn=ang*.62 if fan is None else ang-math.radians(fan)*side
+        d=d*(1-w)+rot(d,c,palm,turn)*w
+    for f in range(1,6):
+        for k in(1,2,3):
+            n='finger%d-%d%s'%(f,k,s); a=sexjoint(d,n); b=sexjoint(d,n,'tail')-a; b/=np.linalg.norm(b); q=d-a
+            d=d+(q-np.outer(q@b,b))*np.clip(Wraw[n],0,1)[:,None]*(.10 if f==1 else .22)
     out=d.copy()
     for f in range(1,6):
         chain=['finger%d-%d%s'%(f,k,s) for k in(1,2,3)]
         P=[sexjoint(d,c) for c in chain]
         if f>1:
-            ang=[14+4*f,26+3*f,16]
-        else: ang=[8,14,10]
+            ang=[30+4*f,42+3*f,26]
+        else: ang=[16,22,18]
         wsum=[sum(Wraw[c] for c in chain[k:]) for k in range(3)]
         for k in(2,1,0):
             if f>1: ax=np.cross(fdir,palm)
@@ -92,7 +125,7 @@ def fingers(d,sexjoint,side,grip):
                 td=P[1]-P[0]; td/=np.linalg.norm(td)
                 ax=np.cross(td,palm*.75+(-across)*(.2) + fdir*(.35 if grip else 0))
             m=wsum[k]>1e-3
-            r=rot(out[m],P[k],ax,math.radians(ang[k]))
+            r=rot(out[m],P[k],ax,math.radians(ang[k])*(-1 if f>1 else 1))
             w=np.clip(wsum[k][m],0,1)[:,None]
             out[m]=out[m]*(1-w)+r*w
     # Handle: across the palm, leaning towards the fingers

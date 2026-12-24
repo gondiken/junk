@@ -3,7 +3,7 @@ from hair import *; from boot import Boot; import time, pickle
 from scipy.spatial import cKDTree as KD
 from PIL import Image
 sex=sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True)
-MAT='skin arm hand shirt bottom sock shoe sole outsole accent lace hair eye brow cloth peak'.split(); MI={m:i for i,m in enumerate(MAT)}
+MAT='skin arm hand shirt bottom sock shoe sole outsole accent lace hair eye brow cloth peak teeth lash'.split(); MI={m:i for i,m in enumerate(MAT)}
 d=body(sex)*FIX; d[:,1]-=d[verts(group('body')),1].min(); SC=(1.78 if sex=='male' else 1.72)/d[verts(group('body')),1].max(); d*=SC
 J0={'HEAD':joint(d,'head'),'HAND':joint(d,'wrist.R'),'HAND2':joint(d,'wrist.L')}
 neutral=d.copy()
@@ -77,8 +77,11 @@ def shirt():
     return V,Fc
 def shorts():
     P,Pf=cut(D,tf,[(np.array([0,waist,0]),np.array([0,1.,0])),(np.array([0,hipj[1]-(hipj[1]-kn[1])*.70,0]),np.array([0,-1.,0]))])
-    P,Pf=compact(P,Pf)[:2]; P,Pf=subdiv(P,Pf,1); n=normals(P,Pf); P=P+n*(.008+.040*np.clip((hipj[1]+.06-P[:,1])/.3,0,1))[:,None]
-    P,Pf=drape(P,Pf,bv,bfc,(P[:,1]>waist-.03)*1.,frames=32,shrink=-.05,gap=.005); return push(smooth(P,Pf,.3,1),Pf,.004),Pf
+    P,Pf=compact(P,Pf)[:2]; P,Pf=subdiv(P,Pf,1); own=wfrom(P); n=normals(P,Pf); P=P+n*(.008+.040*np.clip((hipj[1]+.06-P[:,1])/.3,0,1))[:,None]
+    P,Pf=drape(P,Pf,bv,bfc,(P[:,1]>waist-.03)*1.,frames=32,shrink=-.05,gap=.005); P=push(smooth(P,Pf,.3,1),Pf,.004)
+    # Each leg of the shorts stays on its own side, or they are taken for one skirt further on.
+    sd=own[:,BI['THIGH']]-own[:,BI['THIGH2']]; to=np.sign((sd*P[:,0]).sum()); m=abs(sd)>.45; g=to*np.sign(sd[m]); P[m,0]=g*np.maximum(g*P[m,0],.008)
+    return P,Pf,own
 def hem(V,Fc,w=.012,t=.0022):
     """Gives open edges thickness: a folded band just inside each border."""
     V=[*V];n=normals(np.array(V),Fc); c={}
@@ -95,8 +98,8 @@ def hem(V,Fc,w=.012,t=.0022):
         k=len(V); V+=[V[v]-n[v]*t*1.6-q*.001, V[v]-n[v]*t*2+q*w]; m[v]=k
     for a,b in ed: nf+=[[b,a,m[a],m[b]],[m[b],m[a],m[a]+1,m[b]+1]]
     return np.array(V),[*Fc,*nf]
-PV,PF_=shorts(); SV,SF=shirt(); print('shirt',len(SV),time.time()-t0); print('shorts',len(PV),time.time()-t0)
-sw,pw=wfrom(SV),wfrom(PV)
+PV,PF_,pw=shorts(); SV,SF=shirt(); print('shirt',len(SV),time.time()-t0); print('shorts',len(PV),time.time()-t0)
+sw=wfrom(SV)
 # The part of the shirt below the waist follows the hips, not the legs
 q=sw[:,BI['THIGH']]+sw[:,BI['THIGH2']]; sw[:,BI['PELVIS']]+=q*.75; sw[:,BI['THIGH']]*=.25; sw[:,BI['THIGH2']]*=.25
 sw=np.stack([smooth(sw[:,i:i+1],SF,.6,6)[:,0] for i in range(sw.shape[1])],1)
@@ -157,7 +160,7 @@ lips=mask('mpfb_lips.jpg')
 H=Head(bv,bfc,D,sex)
 # ---- Morphs of the face
 morph=[]
-for name,fn in FACES:
+for name,fn in FACES+MOODS:
     e=neutral+fn(sex)*FIX*SC*(W[:,BI['HEAD']]+.4*W[:,BI['NECK']])[:,None]
     # keep the neck joined to the body
     m=stylise(e,sex,J0)-stylise(neutral,sex,J0); eyef=(W[:,BI['HEAD']]>.5); morph.append(m)
@@ -213,7 +216,7 @@ scalp=np.array([1. if H.grows(p,.0) and p[1]>H.hj[1]-.05 else 0. for p in bv]); 
 # The hair is modelled on one skull, so faces change below the hairline only
 sidx=[bu[i] for i in np.where(scalp>.6)[0]]; hw=(W[:,BI['HEAD']]+.4*W[:,BI['NECK']])[:,None]
 near_=KD(D[sidx]).query(D[:N])[0]; g=np.clip(1-near_/.045,0,1); g=(g*g*(3-2*g))[:,None]
-for q in range(len(morph)): morph[q]=((morph[q]-morph[q][sidx].mean(0)*np.clip(hw[:len(morph[q])],0,1))*(1-g[:len(morph[q])]))
+for q in range(len(FACES)): morph[q]=((morph[q]-morph[q][sidx].mean(0)*np.clip(hw[:len(morph[q])],0,1))*(1-g[:len(morph[q])]))
 print('morphs',[round(float(abs(q).max()),3) for q in morph])
 # ---- Output: pieces in two weights, each point with its normal from the full shape
 out={}
@@ -233,13 +236,14 @@ def piece(name,V_,F_,mat,ao_,e,uv_,w,mo=None,lod=(0,0),nrm=None):
     if isinstance(w,list): w=np.array([[x.get(b,0) for b in B] if isinstance(x,dict) else x for x in w])
     w=np.array(w); N_=nrm if nrm is not None else normals(V_,tri)
     full_=lambda x:np.broadcast_to(x,(n_,)).astype(float)
-    at=np.concatenate([w,full_(mat)[:,None],full_(ao_)[:,None],full_(e)[:,None],np.array(uv_,float).reshape(-1,2)],1); mo=np.zeros((len(FACES),n_,3)) if mo is None else mo
+    at=np.concatenate([w,full_(mat)[:,None],full_(ao_)[:,None],full_(e)[:,None],np.array(uv_,float).reshape(-1,2)],1); mo=np.zeros((len(FACES)+len(MOODS),n_,3)) if mo is None else mo
     for k in(0,1):
         v,f=light(V_,tri,lod[k]) if lod[k] else (V_,tri)
         d,i=KD(V_).query(v,k=4); q=1/(d+1e-5); q/=q.sum(1,keepdims=True)
-        near=i[:,0]; W_=(w[i]*q[:,:,None]).sum(1); wi=np.argsort(-W_,1)[:,:4]; ww=np.take_along_axis(W_,wi,1); ww/=ww.sum(1,keepdims=True)
+        near=i[:,0]
         # Neighbours on the other side of a thin piece must not be mixed in
         nn=N_[near]; same=(np.einsum('ijk,ik->ij',N_[i],nn)>.3)*q; same/=same.sum(1,keepdims=True); nn=(N_[i]*same[:,:,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
+        W_=(w[i]*same[:,:,None]).sum(1); wi=np.argsort(-W_,1)[:,:4]; ww=np.take_along_axis(W_,wi,1); ww/=ww.sum(1,keepdims=True)
         a_=at[near]; g=len(B); ao2=(at[i][:,:,g+1]*same).sum(1); uv2=(at[i][:,:,g+3:]*same[:,:,None]).sum(1) if name not in('eyes',) else a_[:,g+3:]
         out[name+str(k)]=dict(V=v,F=np.array(f),N=nn,m=a_[:,g],ao=ao2,e=a_[:,g+2],uv=uv2,wi=wi,ww=ww,s=along(v,wi),mo=mo[:,near])
         print(name,k,len(v),len(f))
@@ -249,13 +253,22 @@ for sd in(-1,1):
     c=eyc+np.array([sd*.040,-.036,0]); q=bv[u]-c; face=np.maximum(face,np.exp(-(q[:,0]**2+q[:,1]**2)/.0005)*(bv[u][:,2]<eyc[2]+.03))
 nose=np.exp(-((bv[u][:,0])**2+(bv[u][:,1]-eyc[1]+.040)**2)/.00022)*(bv[u][:,2]<eyc[2]-.012)
 wu=bw[u]; top_=np.argmax(wu,1); arm=np.isin(top_,[BI[x] for x in('UARM','FARM','UARM2','FARM2')]); hand=np.isin(top_,[BI['HAND'],BI['HAND2']])
-sm=np.where(hand,MI['hand'],np.where(arm,MI['arm'],MI['skin'])); nb=normals(bv,bfc)[u]; isH=(bv[u][:,1]>nk[1]-.07)&(abs(bv[u][:,0])<.2)
-uvs=np.stack([lips[[bu[v] for v in u]],np.clip(face*.8+nose*.6,0,1)],1); mu=morph[:,[bu[v] for v in u]]; hf=[[re[v] for v in f] for f in HF]
-for nme,sel,lod in(('head',isH,(3000,560)),('limbs',~isH,(2600,640))):
+mouthin=[]; sm=np.where(hand,MI['hand'],np.where(arm,MI['arm'],MI['skin'])); nb=normals(bv,bfc)[u]; isH=(bv[u][:,1]>nk[1]-.07)&(abs(bv[u][:,0])<.2)
+
+# The inside of the mouth: whatever has lips or cheeks in front of it.
+lipv=[i for i,v in enumerate(u) if lips[bu[v]]>.5]; lc=bv[u][lipv]; lz=lc[:,2].min()
+for i,v in enumerate(u):
+    p=bv[v]
+    if isH[i] and abs(p[0])<.035 and lc[:,1].min()-.02<p[1]<lc[:,1].max()+.02 and lz+.010<p[2]<lz+.075:
+        l,_,_,_=bvh.ray_cast(Vector(p+np.array([0,0,-.0015])),Vector((0,0,-1.)))
+        if l is not None and p[2]-l[2]>.004: sm[i]=MI['teeth']; mouthin.append(i)
+print('inside of the mouth',len(mouthin))
+uvs=np.stack([lips[[bu[v] for v in u]],np.clip(face*.8+nose*.6,0,1)],1); uvs[mouthin,0]=2.; uvs[np.array([sum(Wraw['finger1-%d%s'%(k,q)][bu[v]] for k in(1,2,3) for q in('.R','.L')) for v in u])>.3,0]=-1.; mu=morph[:,[bu[v] for v in u]]; hf=[[re[v] for v in f] for f in HF]
+for nme,sel,lod in(('head',isH,(0,560)),('limbs',~isH,(2600,640))):
     ff=[f for f in hf if all(sel[v] for v in f)]; ids=sorted({v for f in ff for v in f}); r_={v:i for i,v in enumerate(ids)}
     piece(nme,bv[u][ids],[[r_[v] for v in f] for f in ff],sm[ids],skA[ids],scalp[u][ids],uvs[ids],wu[ids],mu[:,ids],lod,nb[ids])
 piece('shirt',SV,SF,MI['shirt'],shA,np.clip(sdd[2]*2,0,1),np.stack([sdd[0]*2,sdd[1]*2],1),sw,lod=(3400,760))
-hb=PV[:,1].min(); piece('shorts',PV,PF_,MI['bottom'],pA,np.clip((PV[:,1]-hb)*4,0,1),np.zeros((len(PV),2)),pw,lod=(1300,320))
+hb=PV[:,1].min(); piece('shorts',PV,PF_,MI['bottom'],pA,np.clip((PV[:,1]-hb)*4,0,1),np.zeros((len(PV),2)),pw,lod=(1500,320))
 sw_=[]
 toe_z=(sh('toe1-1.R')[2]+sh('toe3-1.R')[2])/2
 for v,w_ in zip(SHO.V,SHO.W):
@@ -264,12 +277,17 @@ piece('boots',SHO.V,SHO.F,np.array(SHO.E),SHO.A,0,SHO.U,sw_,lod=(3000,420))
 piece('socks',SOC.V,SOC.F,np.array(SOC.E),SOC.A,0,SOC.U,SOC.W,lod=(1500,260))
 V_=[];F_=[];U_=[];M_=[]
 for v,f,q,near_,uu in EY: b=len(V_);V_+=[*v];F_+=[[b+i for i in x] for x in f];U_+=[*q];M_.append(morph[:,[uu[i] for i in near_]])
-piece('eyes',V_,F_,MI['eye'],1.,0,U_,HW*len(V_),np.concatenate(M_,1),lod=(500,60))
+piece('eyes',V_,F_,MI['eye'],1.,0,U_,HW*len(V_),np.concatenate(M_,1),lod=(0,60))
 tr=KD(bv)
 def follow(V_): return morph[:,[bu[i] for i in tr.query(np.array(V_))[1]]]
 V_=[];F_=[];U_=[]
 for v,f,q in BR: b=len(V_);V_+=[*v];F_+=[[b+i for i in x] for x in f];U_+=[*q]
 piece('brows',V_,F_,MI['brow'],1.,.5,U_,HW*len(V_),follow(V_),lod=(0,40))
+for nme,gs,mt in(('teeth',('helper-upper-teeth','helper-lower-teeth'),'teeth'),('lashes',('helper-l-eyelashes-2','helper-r-eyelashes-2'),'lash')):
+    V_=[];F_=[];U_=[];M_=[]
+    for g in gs:
+        v,f,u_=compact(D,[F[i] for i in group(g)]); b=len(V_); V_+=[*v]; F_+=[[b+i for i in x] for x in f]; U_+=[(1. if 'tongue' in g else 0.,0.)]*len(v); M_.append(morph[:,u_])
+    piece(nme,V_,F_,MI[mt],1.,0,U_,HW*len(V_),np.concatenate(M_,1),lod=(900,60))
 for st in('short','curly','bun','tail','crop','quiff','cap','band','bob'):
     p=make(H,st)
     if hasattr(p,'tie') and st=='tail': p.add(p.tie[0],p.tie[1],1.,0,{'HEAD':1.})

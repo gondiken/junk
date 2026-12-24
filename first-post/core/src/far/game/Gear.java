@@ -70,7 +70,7 @@ final class Gear {
         new Ribbon("Chalk", 0, 0, 0xFFFBF0, 0xE9DCBC, 0x2F4A5E), new Ribbon("Registered", 5, 1, 0xFFFBF0, 0x2F7F86, 0x2F7F86), new Ribbon("Candy", 21, 2, 0xFFF3F0, 0xEF7F8E, 0xEF7F8E),
         new Ribbon("Dotted", 34, 3, 0xF6D24A, 0x22385A, 0x22385A), new Ribbon("Aurora", 60, 4, 0xFFFFFF, 0x55D6A8, 0x8F7BEA), new Ribbon("Lamplight", 72, 5, 0x2A2F5E, 0xFFD37A, 0xFFD37A)};
 
-    static final int[] SKIN = {0xF2C7A6, 0xE4B088, 0xCF9468, 0xB57A50, 0x8C5B3C, 0x69422D, 0x472C20};
+    static final int[] SKIN = {0xE6B08A, 0xDBA278, 0xCF9468, 0xB57A50, 0x8C5B3C, 0x69422D, 0x472C20};
     static final int[] HAIR = {0x1F1A1E, 0x4A2F22, 0x7B4B2A, 0xB87B3E, 0xE2BC6A, 0xB1452C, 0x8D8A93, 0xF0EDE6, 0x3F6FA8, 0xC05C8E};
     static final String[] HAIRS = {"Short", "Curls", "Bun", "Long", "Crop", "Quiff", "Mail cap", "Headband", "Bob"};
 

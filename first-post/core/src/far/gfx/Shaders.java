@@ -99,9 +99,9 @@ public final class Shaders {
             + "float wv=(m.r-0.5)*0.9+(f.r-0.5)*0.10;vec2 t=mix(vec2(q.x+q.y,q.x*0.5-q.y),vec2(q.x-q.y,q.x*0.5+q.y),band);t=mix(q+vec2(0.0,wv*2.5),t+wv*0.35,field);"
             + "vec3 z=film(haze(o,vP));gl_FragColor=vec4(grave(z,film(haze(mix(uR.rgb,mix(uA.rgb,uBb.rgb,band),field)*uLit.rgb*0.75,vP)),t,0.80),1.0);}", "aP");
         figure = new Prog(gl,
-            "uniform mat4 uVp;uniform vec4 uC[16],uFace;attribute vec4 aT;attribute vec2 aS;varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;" + BONES
-            // uFace: smile, blink, height of the eyes in the modelled stance. A smile lifts the corners of the mouth and the cheeks.
-            + "void main(){skin();vec3 q=aP;if(aS.x<0.5&&aP.y>uFace.z-0.14){vec3 m=vec3(abs(aP.x)-0.026,aP.y-uFace.z+0.071,0.0);float w=exp(-dot(m,m)*2600.0)*step(aP.z,0.0);q.y+=w*0.0085*uFace.x;q.x+=sign(aP.x)*w*0.0045*uFace.x;}"
+            "uniform mat4 uVp;uniform vec4 uC[18],uFace,uMood;attribute vec4 aT;attribute vec2 aS;attribute vec3 aE;attribute vec3 aF;attribute vec3 aG;attribute vec3 aH;attribute vec3 aI;varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;" + BONES
+            // uFace: way the eyes look, blink, height of the eyes in the modelled stance. uMood: how much of a smile, a cheer, a sad face and an effort.
+            + "void main(){skin();vec3 q=aP;q+=aE*uFace.y+aF*uMood.x+aG*uMood.y+aH*uMood.z+aI*uMood.w;"
             + "vP=pos(q);vN=dir(aN);vO=aN;vQ=aP;vT=aT;vS=aS;vC=uC[int(aS.x+0.5)].rgb;vC*=vC;gl_Position=uVp*vec4(vP,1.0);}",
             HP + "varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;uniform vec4 uFace,uTone,uKit,uTrim,uNum,uInk2,uIris,uBrow,uWear;uniform sampler2D uD,uF,uG;" + LIGHT + GRAVE
             // Shirt patterns, drawn from the shirt's own coordinates. uKit: second colour and pattern number.
@@ -123,24 +123,24 @@ public final class Shaders {
             + "c=mix(c,uTrim.rgb,max(1.0-smoothstep(0.036,0.040,vT.x),1.0-smoothstep(0.032,0.036,vT.y))*uTrim.a);"
             + "if(vO.z<-0.1){vec2 p=(vec2(-q.x,q.y)-vec2(0.092,0.335))/vec2(0.026,0.032);vec2 a=abs(p);float inb=max(a.x,a.y);float tooth=0.10*step(0.5,fract((a.x>a.y?p.y:p.x)*2.5));if(inb<1.0+tooth-0.1)c=vec3(0.95,0.90,0.78);if(inb<0.74)c=dot(uTrim.rgb,vec3(0.33))>0.45?vec3(0.62,0.05,0.05):uTrim.rgb;if(length(p-vec2(0.0,-0.05))<0.36)c=vec3(0.95,0.90,0.78);}"
             + "if(vO.z>0.1&&uNum.z>0.5){vec2 p=vec2(q.x,0.375-q.y);float w=0.105,hh=0.23,d=0.0;if(uNum.z<1.5)d=dig(uNum.x,vec2(p.x/w+0.5,p.y/hh));else d=max(dig(uNum.x,vec2(p.x/w+1.0,p.y/hh)),dig(uNum.y,vec2(p.x/w,p.y/hh)));c=mix(c,vec3(dot(uInk2.rgb,vec3(0.33))>0.3?0.02:0.75),smoothstep(0.30,0.38,d)*0.85);c=mix(c,uInk2.rgb,smoothstep(0.47,0.55,d));}}"
-            + "else if(m>4.5&&m<5.5){float y=vT.y;c=mix(c,uTrim.rgb,(step(0.875,y)*step(y,0.905)+step(0.925,y)*step(y,0.955))*uTrim.a);c*=0.90+0.16*abs(sin(vT.x*163.0));}"
+            + "else if(m>4.5&&m<5.5){float y=vT.y;c=mix(c,uTrim.rgb,(step(0.875,y)*step(y,0.905)+step(0.925,y)*step(y,0.955))*uTrim.a);lum=0.62;c*=0.90+0.16*abs(sin(vT.x*163.0));}"
             + "else if(m>3.5&&m<4.5)c=mix(c,uTrim.rgb,(1.0-smoothstep(0.050,0.058,vT.w))*uTrim.a);"
             + "gl=0.05;sh=10.0;wrap=0.16;"
             + "}else if(m<2.5){"
             // Skin; on the face blush, lips and stubble. vT.x is painted on the lips, vT.y on cheeks and nose.
-            + "wrap=0.20;deep=vec3(0.24,0.06,0.025);gl=0.14;sh=22.0;lum=0.70;"
+            + "wrap=0.20;deep=vec3(0.24,0.06,0.025);gl=0.14;sh=22.0;lum=m<0.5?0.30:0.36;c*=vec3(0.88,0.83,0.78);"
             + "if(m<0.5){c=mix(c,c*vec3(1.05,0.70,0.64),0.45*vT.y);c=mix(c,c*vec3(0.88,0.50,0.48),vT.x*0.8);c=mix(c,uBrow.rgb,vT.w*0.55);"
             + "float bd=smoothstep(-0.040,-0.062,vQ.y-uFace.z)*smoothstep(-0.045,-0.075,vQ.z)*uBrow.a*(1.0-vT.x);c=mix(c,uBrow.rgb,bd*0.55);}"
             + "}else if(m>10.5&&m<11.5){"
             // Hair: strands along each lock, and a band of light across them.
-            + "float a=texture2D(uD,vec2(vT.x*0.9+vT.w*7.0,vT.y*0.35)).b;c*=0.60+0.55*a+0.35*(vT.w-0.5);vec3 hv=normalize(uSun.xyz+v);float th=dot(normalize(vec3(0.0,1.0,0.0)-n*n.y+vec3(1e-4)),hv);"
-            + "wrap=0.14;c+=(c*1.4+0.010)*pow(max(0.0,1.0-th*th),22.0)*(0.3+0.7*a)*0.5;t=vec2(vT.y,(vT.x+vT.w)*0.10+vS.y*0.2);"
+            + "if(dot(n,v)<0.0)n=-n;float a=texture2D(uD,vec2(vT.x*0.9+vT.w*7.0,vT.y*0.35)).b;c*=0.60+0.55*a+0.35*(vT.w-0.5);vec3 hv=normalize(uSun.xyz+v);float th=dot(normalize(vec3(0.0,1.0,0.0)-n*n.y+vec3(1e-4)),hv);"
+            + "wrap=0.14;c+=(c*1.4+0.010)*pow(max(0.0,1.0-th*th),22.0)*(0.3+0.7*a)*0.5;t=vec2(vT.y,(vT.x+vT.w)*0.10+vS.y*0.2);lum=0.36;"
             + "}else if(m>11.5&&m<12.5){"
             // Eyes, with lids that close.
-            + "vec2 q=vT.xy;float a=length(q-vec2(0.0,0.02));if(q.x>1.9)a=2.0;c=vec3(0.80,0.78,0.75)*(1.0-0.35*smoothstep(0.1,0.7,q.y));lum=0.0;"
-            + "float ir=1.0-smoothstep(0.45,0.50,a);c=mix(c,uIris.rgb*(0.55+0.9*smoothstep(0.42,0.18,a)),ir);c=mix(c,c*0.3,ir*smoothstep(0.37,0.47,a));c=mix(c,vec3(0.006),1.0-smoothstep(0.21,0.25,a));"
-            + "gl=0.5;sh=90.0;wrap=0.25;if(q.y>0.62-1.6*uFace.y){vec3 k=uTone.rgb*uTone.rgb;c=k*0.80;gl=0.05;}else if(q.y>0.40-1.6*uFace.y)c*=0.35;"
-            + "}else if(m>12.5&&m<13.5){lum=0.4;}"
+            + "vec2 q=vT.xy;float a=length(q-vec2(uFace.x,0.0));if(vT.x>1.9)a=2.0;c=vec3(0.80,0.78,0.75)*(1.0-0.35*smoothstep(0.1,0.7,q.y));lum=0.0;"
+            + "float ir=1.0-smoothstep(0.52,0.57,a);c=mix(c,uIris.rgb*(0.55+0.9*smoothstep(0.48,0.22,a)),ir);c=mix(c,c*0.3,ir*smoothstep(0.42,0.53,a));c=mix(c,vec3(0.006),1.0-smoothstep(0.25,0.29,a));"
+            + "gl=0.5;sh=90.0;wrap=0.25;c*=1.0-0.45*smoothstep(0.25,0.75,q.y);if(length(q-vec2(uFace.x-0.17,0.20))<0.11)c=vec3(1.0);"
+            + "}else if(m>12.5&&m<13.5){lum=0.4;}else if(m>16.5){c=vec3(0.006);lum=0.0;}else if(m>15.5){c=mix(vec3(0.86,0.83,0.76),vec3(0.42,0.10,0.09),min(vT.x,1.0))*mix(1.0,0.22,step(1.5,vT.x))*(0.35+0.65*smoothstep(-0.045,-0.075,vQ.z));lum=0.0;gl=0.2;}"
             // Leather and rubber.
             + "else{gl=m>5.5&&m<6.5||m>14.5?0.55:0.15;sh=40.0;c*=0.92+0.16*texture2D(uD,vQ.xy*3.0+vQ.z*2.0).a;}"
             + "float l=dot(n,uSun.xyz),s=sun(vP,normalize(vN),0.05);if(m<0.5||m>11.5&&m<13.5)s=0.45+0.55*s;ao*=0.55+0.45*smoothstep(-0.15,0.55,vP.y);"
@@ -149,7 +149,7 @@ public final class Shaders {
             + "vec3 z=film(haze(o,vP)),fl=film(haze(c*uLit.rgb*0.85,vP));"
             // Printed with everything else: the same ink in the shade, the same paper in the light, lines that close up where the form turns away.
             + "float g=dot(z,vec3(0.30,0.59,0.11)),edge=smoothstep(0.42,0.04,nv);vec3 pr=mix(uInk.rgb,uTint.rgb,smoothstep(0.02,0.36,g));pr=mix(pr,uPaper.rgb,smoothstep(0.42,0.90,g));z=mix(z,pr,0.13);z=mix(z,uInk.rgb,0.40*smoothstep(0.30,0.0,g));z*=1.0-0.30*edge;"
-            + "gl_FragColor=vec4(grave(z,fl,t,lum*(0.80+0.25*edge)),1.0);}", "aP", "aN", "aB", "aW", "aT", "aS");
+            + "gl_FragColor=vec4(grave(z,fl,t,lum*(0.80+0.25*edge)),1.0);}", "aP", "aN", "aB", "aW", "aT", "aS", "aE", "aF", "aG", "aH", "aI");
         ball = new Prog(gl,
             "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;varying vec3 vN,vP,vO;void main(){vN=aN;vP=aP;vO=aC.rgb*2.0-1.0;gl_Position=uVp*vec4(aP,1.0);}",
             HP + "varying vec3 vN,vP,vO;uniform sampler2D uD;uniform vec4 uA,uBb;" + LIGHT + GRAVE

@@ -61,7 +61,7 @@ F(void, del)(JNIEnv *j, jclass c, jint b) { GLuint x = b; glDeleteBuffers(1, &x)
 F(void, bindB)(JNIEnv *j, jclass c, jint b, jintArray s) {
   glBindBuffer(GL_ARRAY_BUFFER, b); int n = (*j)->GetArrayLength(j, s); jint *p = (*j)->GetIntArrayElements(j, s, 0); int st = 0, o = 0;
   for (int i = 0; i < n; i++) st += p[i] * 4;
-  for (int i = 0; i < 6; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
+  for (int i = 0; i < 11; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
   (*j)->ReleaseIntArrayElements(j, s, p, JNI_ABORT); }
 F(void, tris)(JNIEnv *j, jclass c, jint f, jint n) { glDrawArrays(GL_TRIANGLES, f, n); check("draw"); }
 F(jint, idx)(JNIEnv *j, jclass c, jshortArray a) {

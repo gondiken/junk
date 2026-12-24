@@ -35,7 +35,7 @@ public final class Motion {
     private float open;
     /** How much the hands still go where the track wants them. */
     private float reaching = 1;
-    private final float[] grip = new float[2], curl = {0.5f, 0.5f};
+    private final float[] grip = new float[2], curl = {0, 0};
 
     public Motion(Body b, float scale, int seed) {
         this.b = b; k = scale; this.seed = seed * 1.7f;
@@ -283,7 +283,7 @@ public final class Motion {
             g[q + 3] = mix(0.24f, mix(0.35f + 0.9f * run, gait(10, at, run), fore), go);
         }
         // Never quite open and never quite still: closed a little more when running.
-        for (int s = 0; s < 2; s++) grip[s] = 0.62f + 0.35f * run + 0.05f * breath;
+        for (int s = 0; s < 2; s++) grip[s] = -0.30f + 0.62f * run + 0.04f * breath;
         look(t, i, f, lookX, lookY, lookZ);
     }
 
@@ -680,8 +680,8 @@ public final class Motion {
             float[] a0 = p[l + Body.UARM], a1 = p[l + Body.FARM], a2 = p[l + Body.HAND];
             a1[0] = a0[0] + ex * lu; a1[1] = a0[1] + ey * lu; a1[2] = a0[2] + ez * lu;
             limb(l + Body.FARM, gx, gy, gz, wx, wy, wz);
-            if (led[s] > 0.3f) grip[s] = 0.75f;
-            curl[s] += (Math.max(0.10f, mix(grip[s], 0.12f, Math.max(open, t.hand(i)))) - curl[s]) * 0.16f;
+            if (led[s] > 0.3f) grip[s] = 0.1f;
+            curl[s] += (mix(grip[s], -0.52f, Math.max(open, t.hand(i))) - curl[s]) * 0.16f;
             a2[0] = a1[0] + gx * lf; a2[1] = a1[1] + gy * lf; a2[2] = a1[2] + gz * lf;
             System.arraycopy(r[l + Body.FARM], 0, r[l + Body.HAND], 0, 9);
             if (on && led[s] > 0.15f) {
