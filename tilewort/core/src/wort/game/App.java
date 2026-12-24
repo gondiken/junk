@@ -46,7 +46,7 @@ public final class App {
     public App(Platform platform, Assets assets) {
         this.platform = platform;
         this.assets = assets;
-        journey = new Journey(assets.text("gardens.txt"), assets.text("puzzles.txt"));
+        journey = new Journey(assets.text("sprouts.txt"), assets.text("gardens.txt"), assets.text("puzzles.txt"));
         save = Save.read(platform.load());
         sound = new Sound(assets);
         sound.music = save.music;
@@ -78,7 +78,7 @@ public final class App {
         insets(insetTop, insetBottom);
         if (screen != null) return;
         boolean kept = save.match >= 0 && save.match < journey.matches.size() && save.moves.length() > 0;
-        screen = kept ? new MatchScreen(this, journey.matches.get(save.match), save.mine, save.theirs, save.moves) : new HomeScreen(this);
+        screen = kept ? new MatchScreen(this, journey.matches.get(save.match), save.mine, save.theirs, save.moves) : save.won == 0 && save.sprouts + 1 < 1 << journey.sprouts.size() ? sprout() : new HomeScreen(this);
     }
 
     public void resized(float w, float h) {
@@ -230,6 +230,17 @@ public final class App {
         int c = 0;
         for (Journey.Match m : journey.gardens.get(garden - 1).matches) if (save.won(m.index)) c++;
         return c >= 3;
+    }
+
+    /** The next of the tiny first gardens that is still to be won; a new player starts right in it. */
+    Screen sprout() {
+        for (Journey.Match m : journey.sprouts) if ((save.sprouts >> m.sprout & 1) == 0) return new MatchScreen(this, m, 0, 0, "");
+        return new HomeScreen(this);
+    }
+
+    /** To a match, by way of the page for choosing seeds only when there are seeds to choose. */
+    Screen toward(Journey.Match m) {
+        return GateScreen.slots(this, m) > 0 ? new GateScreen(this, m, false) : new MatchScreen(this, m, 0, 0, "");
     }
 
     /** The first match that is open and not won yet, starting from a garden; null when everything is won. */

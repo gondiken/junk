@@ -21,7 +21,7 @@ public final class Checks {
 
     public static void main(String[] a) {
         FileAssets files = new FileAssets("assets");
-        Journey j = new Journey(files.text("gardens.txt"), files.text("puzzles.txt"));
+        Journey j = new Journey(files.text("sprouts.txt"), files.text("gardens.txt"), files.text("puzzles.txt"));
         rules();
         journey(j);
         saves();
@@ -59,6 +59,7 @@ public final class Checks {
 
     private static void journey(Journey j) {
         that(j.gardens.size() == 8 && j.matches.size() == 40 && j.puzzles.size() == 48, "Eight gardens, forty matches, 48 puzzles");
+        that(j.sprouts.size() == 5, "Five tiny first gardens");
         Set<String> prizes = new HashSet<String>();
         for (Journey.Match m : j.matches) that(prizes.add(m.kind + " " + m.item), "Prize twice in match " + m.index);
         for (int i = 1; i < Journey.FLOWERS.length; i++) that(j.source(Journey.FLOWER, i) != null, "Flower " + i + " cannot be earned");
@@ -76,6 +77,10 @@ public final class Checks {
         Save t = Save.read(s.write());
         that(t.write().equals(s.write()), "A save reads back as it was");
         for (String bad : new String[]{"", "won", "won=x", "match=99999999999999", "flower=-4\nmoves=a,b"}) Save.read(bad);
+        // What version 1.0 wrote.
+        Save old = Save.read("won=4095\nsolved=255\nflower=2\nglaze=1\ntile=1\nseeds=6\nmusic=1\nsound=1\nbuzz=1\nkeen=2\nmatch=12\nmine=2\ntheirs=32\ngarden=2\nmoves=3\n");
+        that(old.won == 4095 && old.solved == 255 && old.flower == 2 && old.keen == 2 && old.match == 12 && old.moves.equals("3") && old.sprouts == 0
+            && old.lost == -1, "Progress from 1.0 is kept");
         that(Save.read(null).match == -1, "A new player has no open match");
     }
 

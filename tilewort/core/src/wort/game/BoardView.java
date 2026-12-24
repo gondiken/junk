@@ -34,6 +34,8 @@ public final class BoardView {
     /** Share of the bloom wave after the end, and which side it is for. */
     public float party;
     public int partySide = -1;
+    /** Plants that could be lost in the next move; they shiver now and then. */
+    public long nervous;
     private float time;
     public Listener listener;
 
@@ -211,6 +213,8 @@ public final class BoardView {
             boolean change = trial != null && ground(trial, i) != ground(now, i);
             push[i] += ((change ? 1 : 0) - push[i]) * Math.min(1, dt * (change ? 11 : 9));
             shake[i] += ((trial != null && who[i] >= 0 && trial.owner(i) != who[i] ? 1 : 0) - shake[i]) * Math.min(1, dt * 10);
+            float fear = (nervous >> i & 1) != 0 && trial == null ? (float) Math.max(0, Math.sin(time * 2.4f) - .55) * 1.5f : 0;
+            shake[i] = Math.max(shake[i], fear);
             if (planted) ghostSize[i] = trial.size(i);
             ghost[i] += ((planted ? 1 : 0) - ghost[i]) * Math.min(1, dt * (planted ? 13 : 16));
             pop[i] = Math.max(0, pop[i] - dt * 2.6f);

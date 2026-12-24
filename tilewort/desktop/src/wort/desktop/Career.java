@@ -27,7 +27,7 @@ public final class Career {
     public static void main(String[] a) throws Exception {
         final int games = Integer.parseInt(a[0]), keen = Integer.parseInt(a[1]), from = Integer.parseInt(a[2]), to = Integer.parseInt(a[3]);
         FileAssets files = new FileAssets("assets");
-        final Journey j = new Journey(files.text("gardens.txt"), files.text("puzzles.txt"));
+        final Journey j = new Journey(files.text("sprouts.txt"), files.text("gardens.txt"), files.text("puzzles.txt"));
         ExecutorService pool = Executors.newFixedThreadPool(4);
         List<Future<double[]>> all = new ArrayList<Future<double[]>>();
         for (final Journey.Match q : j.matches.subList(from, to)) for (int l = 0; l < 4; l++) {

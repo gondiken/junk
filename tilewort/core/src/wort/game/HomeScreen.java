@@ -11,7 +11,9 @@ final class HomeScreen extends Screen {
     private final Key[] dock;
     private float scroll, speed, startScroll, startY, startX, lastY;
     private boolean held, slid;
-    private int pressed = -1;
+    /** The tiny first gardens stand in a row under the name. */
+    private static final float YOUNG = 530;
+    private int pressed = -1, young = -1;
     private float sink;
     private final Journey.Match ahead;
 
@@ -30,6 +32,10 @@ final class HomeScreen extends Screen {
 
     private float clamp(float s) {
         return Math.max(0, Math.min(HEAD + app.journey.gardens.size() * TALL + 260 - app.painter.h, s));
+    }
+
+    private float youngX(int i) {
+        return 540 + (i - (app.journey.sprouts.size() - 1) / 2f) * 142;
     }
 
     private float matchX(int m) {
@@ -78,7 +84,11 @@ final class HomeScreen extends Screen {
             float dx = x - matchX(m.index), dy = y + scroll - matchY(m.index);
             if (dx * dx + dy * dy < 100 * 100 && app.open(m.garden)) pressed = m.index;
         }
-        if (pressed >= 0) app.sound.play(Sound.TAP, .5f, 0);
+        for (int i = 0; i < app.journey.sprouts.size(); i++) {
+            float dx = x - youngX(i), dy = y + scroll - YOUNG;
+            if (dx * dx + dy * dy < 72 * 72) young = i;
+        }
+        if (pressed >= 0 || young >= 0) app.sound.play(Sound.TAP, .5f, 0);
     }
 
     @Override
@@ -90,7 +100,7 @@ final class HomeScreen extends Screen {
         if (!held) return;
         if (!slid && Math.abs(y - startY) > 26) {
             slid = true;
-            pressed = -1;
+            pressed = young = -1;
             startScroll = scroll;
             startY = y;
         }
@@ -112,20 +122,21 @@ final class HomeScreen extends Screen {
             if (i == 2) app.go(new ShelfScreen(app));
             if (i == 3) app.go(new ToolScreen(app));
         }
-        if (pressed >= 0 && !slid) {
+        if (young >= 0 && !slid) app.go(new MatchScreen(app, app.journey.sprouts.get(young), 0, 0, ""));
+        else if (pressed >= 0 && !slid) {
             Journey.Match m = app.journey.matches.get(pressed);
             app.save.garden = m.garden;
-            app.go(new GateScreen(app, m, false));
+            app.go(app.toward(m));
         }
         held = false;
-        pressed = -1;
+        pressed = young = -1;
         if (Math.abs(speed) < 60) speed = 0;
     }
 
     @Override
     void cancel() {
         held = false;
-        pressed = -1;
+        pressed = young = -1;
         for (Key k : dock) k.held = false;
     }
 
@@ -148,6 +159,7 @@ final class HomeScreen extends Screen {
             p.text("Tilewort", 548, y + 14, 236, .5f, 0x1c1612, .35f, 0);
             p.text("Tilewort", 540, y, 236, .5f, 0xffe9b8, 1, 1.6f);
         }
+        if (scroll < HEAD + 200) young(p);
         for (int g = 0; g < n; g++) {
             float y0 = HEAD + g * TALL - scroll;
             if (y0 > p.h + 200 || y0 + TALL < -200) continue;
@@ -159,6 +171,24 @@ final class HomeScreen extends Screen {
         p.table(0x3a302b, dockY - 112, p.h, 0);
         app.wear();
         for (Key k : dock) k.draw(p);
+    }
+
+    private void young(Painter p) {
+        int n = app.journey.sprouts.size();
+        float y = YOUNG - scroll;
+        p.mortar(app.journey.gardens.get(0).mortar);
+        app.rival(app.journey.gardens.get(0));
+        for (int i = 0; i < n; i++) p.bed(youngX(i), y, 142);
+        for (int i = 0; i < n; i++) {
+            boolean won = (app.save.sprouts >> i & 1) != 0;
+            int glaze = won ? Painter.MINE : Painter.BARE;
+            p.tile(youngX(i), y, 142, glaze, glaze, 1, 1, 0, i + 5, false, young == i ? .3f : 0, false);
+        }
+        for (int i = 0; i < n; i++) {
+            boolean won = (app.save.sprouts >> i & 1) != 0;
+            // One petal ring more for each garden along the row.
+            BoardView.plant(p, app.mine(), youngX(i), y, 142 * .92f, i, Math.min(4, 1 + i * .75f), won ? 1 : .8f, false);
+        }
     }
 
     private void garden(Painter p, int g, float y0) {

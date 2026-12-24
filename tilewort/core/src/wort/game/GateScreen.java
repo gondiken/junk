@@ -30,6 +30,13 @@ final class GateScreen extends Screen {
         open(m);
     }
 
+    /** How many seeds each side brings to a match. */
+    static int slots(App app, Journey.Match m) {
+        int earned = app.earnedSeeds();
+        if (m.plot.water == 0) earned &= ~(1 << Seed.LILY);
+        return Math.min(Integer.bitCount(m.seeds), Integer.bitCount(earned));
+    }
+
     private void open(Journey.Match m) {
         match = m;
         place = app.journey.gardens.get(m.garden);

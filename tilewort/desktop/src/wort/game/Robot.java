@@ -149,8 +149,45 @@ public final class Robot {
         System.out.println(w + "x" + h + " puzzles " + from + " to " + to + " solved, touches " + r.touches + ", landed wrong " + r.wrong);
     }
 
-    /** Arguments: first match, end, width, height, and a folder for pictures. Numbers from 100 mean puzzles. */
+    /** Someone who has never seen the game: starts fresh and touches anything on the page at random, mostly what glows or moves. */
+    private static void beginner(int seed) {
+        Tour t = new Tour(540, 1170, null);
+        Robot r = new Robot(t, seed);
+        Random c = new Random(seed);
+        StringBuilder log = new StringBuilder("beginner " + seed + ":");
+        double clock = 0;
+        int sprouts = 0, won = 0, lost = 0;
+        boolean over = false;
+        while (clock < 1500 && won < 3) {
+            t.pass(.5 + c.nextDouble());
+            clock += 1;
+            pause();
+            Screen s = r.screen();
+            if (s instanceof HomeScreen) {
+                if (c.nextInt(3) == 0) r.tap(100 + c.nextInt(880), 700 + c.nextInt(300));
+                else r.tap(612 + won % 2 * 200, 855);
+            } else if (s instanceof GateScreen) r.tap(((GateScreen) s).play.x, ((GateScreen) s).play.y);
+            else if (s instanceof MatchScreen) {
+                MatchScreen m = (MatchScreen) s;
+                if (m.winner > -2 && !over && m.winner != 0) lost++;
+                over = m.winner > -2;
+                Key k = m.on.shown ? m.on : m.again.shown ? m.again : null;
+                if (k != null && c.nextInt(2) == 0) r.tap(k.x, k.y);
+                else r.tap(60 + c.nextInt(960), m.railY + 150 + c.nextInt((int) (m.bottomY - m.railY - 350)));
+            } else t.app.back();
+            Save v = t.app.save;
+            if (Integer.bitCount(v.sprouts) > sprouts) log.append(String.format("  tiny %d at %.0f s", ++sprouts, clock));
+            if (Long.bitCount(v.won) > won) log.append(String.format("  match %d at %.0f s", ++won, clock));
+        }
+        System.out.println(log + "  lost " + lost + "  touches " + r.touches);
+    }
+
+    /** Arguments: first match, end, width, height, and a folder for pictures. Numbers from 100 mean puzzles. Or: beginner, first, end. */
     public static void main(String[] a) throws IOException {
+        if (a[0].equals("beginner")) {
+            for (int i = Integer.parseInt(a[1]); i < Integer.parseInt(a[2]); i++) beginner(i);
+            return;
+        }
         int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]), w = Integer.parseInt(a[2]), h = Integer.parseInt(a[3]);
         String out = a.length > 4 ? a[4] : null;
         if (to > 100) {

@@ -15,6 +15,10 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     private final Journey.Match match;
     final int puzzle;
     final boolean two;
+    /** One of the tiny first gardens. */
+    private final boolean young;
+    /** It was won before, so that the ways back and out are worth showing. */
+    private final boolean known;
     private final Journey.Garden place;
     private Garden game;
     private final List<Garden> past = new ArrayList<Garden>();
@@ -62,7 +66,9 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         game = new Garden(plot);
         game.seeds[0] = mine;
         game.seeds[1] = theirs;
-        if (!two && puzzle < 0) {
+        young = m != null && m.sprout >= 0;
+        known = young && (app.save.won != 0 || (app.save.sprouts >> m.sprout & 1) != 0 || m.sprout > 2);
+        if (!two && puzzle < 0 && !young) {
             app.save.match = m.index;
             app.save.mine = mine;
             app.save.theirs = theirs;
@@ -97,6 +103,8 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         back.glaze = gate.glaze = again.glaze = Painter.DARK;
         again.shown = on.shown = gift.shown = false;
         back.shown = !moves.isEmpty();
+        // Nothing but the garden for someone who is new here.
+        gate.shown = !young || known;
         layout();
     }
 
@@ -108,8 +116,9 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         back.y = gate.y = again.y = on.y = gift.y = bottomY;
         gate.x = winner > -2 ? 140 : 940;
         again.x = 330;
+        on.x = young ? 540 : 940;
         float y0 = railY + 50, y1 = bottomY - 130;
-        view.fit(540, (y0 + y1) / 2, 1060, y1 - y0, 200);
+        view.fit(540, (y0 + y1) / 2, 1060, y1 - y0, young ? 270 : 200);
     }
 
     Garden now() {
@@ -133,7 +142,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         app.sound.play(Sound.PLANT, .8f, pan);
         game.play(move);
         view.advance(game);
-        rest = .30f;
+        rest = .16f;
         record();
     }
 
@@ -142,7 +151,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     }
 
     private void record() {
-        if (two || puzzle >= 0) return;
+        if (two || young || puzzle >= 0) return;
         StringBuilder b = new StringBuilder();
         for (int m : moves) b.append(b.length() > 0 ? "," : "").append(m);
         app.save.moves = game.over() ? "" : b.toString();
@@ -160,6 +169,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         view.show(game);
         view.partySide = -1;
         view.party = 0;
+        tossed = -1;
         winner = -2;
         ended = 0;
         armed = 0;
@@ -191,10 +201,12 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         asked = g;
         answer = -1;
         final int keen = app.save.keen;
+        // In the first two gardens a rival who has just won goes easier on you the next time.
+        final int slack = puzzle >= 0 ? 0 : match.slack + (match.index < 10 && match.index >= 0 && app.save.lost == match.index ? 160 * Math.min(3, app.save.losses) : 0);
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
-                int a = puzzle >= 0 ? m.choose(g, 40) : m.answer(g, match.depth, match.slack, keen);
+                int a = puzzle >= 0 ? m.choose(g, 40) : m.answer(g, match.depth, slack, young ? 1 : keen);
                 if (asked == g) answer = a;
             }
         }, "rival");
@@ -204,6 +216,12 @@ final class MatchScreen extends Screen implements BoardView.Listener {
 
     @Override
     void update(float dt) {
+        for (int i = 0; i < 2; i++) {
+            hop[i] = Math.max(0, hop[i] - dt * 1.9f);
+            hurt[i] = Math.max(0, hurt[i] - dt * 1.6f);
+            turn[i] += ((winner == -2 && !game.over() && game.turn == i ? 1 : 0) - turn[i]) * Math.min(1, dt * 7);
+        }
+        marks();
         view.update(dt);
         rail.update(dt, trialMove >= 0 && trial != null ? trial : game);
         for (Key k : new Key[]{back, gate, again, on, gift}) k.update(dt);
@@ -216,9 +234,18 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         if (thinks) {
             if (asked == null) think();
             if (answer >= 0 && !busy && rest <= 0) {
-                int a = answer;
-                forget();
-                play(a);
+                // The rival throws its seed from where it sits, so that it is clear who did this.
+                if (tossed < 0) {
+                    tossed = 0;
+                    hop[1] = .6f;
+                }
+                tossed += dt / .44f;
+                if (tossed >= 1) {
+                    int a = answer;
+                    forget();
+                    tossed = -1;
+                    play(a);
+                }
             }
         } else if (myTurn() && !two && !busy && rest <= 0 && !game.canMove(1) && game.seeds[0] == 0 && !pressing) {
             // Nobody can stop you any more: the rest of your garden grows by itself.
@@ -234,6 +261,29 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         if (winner > -2 && ended > 1.5f && !gate.shown) keys();
     }
 
+    /** Works out, once for each position, which plants every tile would win. */
+    private void marks() {
+        long key = game.own[0] * 31 + game.own[1] * 17 + game.turn * 7 + armed + (winner > -2 ? 99 : 0);
+        if (key == marked) return;
+        marked = key;
+        view.nervous = 0;
+        for (int i = 0; i < 64; i++) wins[i] = 0;
+        if (!myTurn()) return;
+        for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
+            int i = Long.numberOfTrailingZeros(t);
+            Garden g = new Garden(game);
+            g.play(Garden.move(armed, i));
+            wins[i] = armed == Seed.SHEARS ? 1L << i : g.taken;
+            view.nervous |= wins[i];
+        }
+    }
+
+    private long marked = -1;
+    private final long[] wins = new long[64];
+    /** How far the rival's seed has flown, or below 0; and how both sides feel. */
+    private float tossed = -1;
+    private final float[] hop = new float[2], hurt = new float[2], turn = new float[2];
+
     private void finish() {
         int d = game.score(0) - game.score(1);
         winner = d > 0 ? 0 : d < 0 ? 1 : -1;
@@ -245,13 +295,19 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         first = false;
         if (winner == 0 && !two) {
             if (puzzle >= 0) app.save.solved |= 1L << puzzle;
+            else if (young) app.save.sprouts |= 1 << match.sprout;
             else if (!app.save.won(match.index)) {
                 first = true;
                 app.save.won |= 1L << match.index;
                 if (match.kind == Journey.SEED && Integer.bitCount(app.save.chosen) < 3) app.save.chosen |= 1 << match.item;
             }
         }
-        if (puzzle < 0 && !two) {
+        if (puzzle < 0 && !two && !young) {
+            if (winner == 0) app.save.losses = 0;
+            else {
+                app.save.losses = app.save.lost == match.index ? app.save.losses + 1 : 1;
+                app.save.lost = match.index;
+            }
             app.save.match = -1;
             app.save.moves = "";
         }
@@ -262,7 +318,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     private void keys() {
         boolean over = winner > -2;
         layout();
-        gate.shown = true;
+        gate.shown = !young || known;
         back.shown = !over && !past.isEmpty();
         again.shown = over;
         on.shown = over && !two && winner == 0;
@@ -270,7 +326,12 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         if (gift.shown) gift.glaze = App.itemGlaze(match.kind, match.item);
         again.glaze = over && winner != 0 ? Painter.MINE : Painter.DARK;
         again.size = over && winner != 0 ? 196 : 168;
-        again.x = over && winner != 0 ? 940 : 330;
+        again.x = young ? winner != 0 ? 540 : 940 : over && winner != 0 ? 940 : 330;
+        if (young) {
+            on.size = 270;
+            again.shown = over && (winner != 0 || known);
+            if (winner != 0) again.size = 270;
+        }
     }
 
     // ---- Touch ----
@@ -278,7 +339,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     private Garden trial;
 
     float seedX(int side, int i, int count) {
-        return side == 0 ? 540 + (i - (count - 1) / 2f) * 176 : 380 + i * 128;
+        return side == 0 ? 540 + (i - (count - 1) / 2f) * 176 : 700 - i * 128;
     }
 
     /** The seed at a place among a side's pots, counting only those that are left. */
@@ -297,11 +358,26 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         return (past.isEmpty() ? game : past.get(0)).seeds[side];
     }
 
+    /** A finger on a rival plant that can be won means the move that wins it; if several do, the one that wins most. */
+    private int prey(float x, float y) {
+        int best = -1, most = 0;
+        for (long t = view.nervous; t != 0; t &= t - 1) {
+            int i = Long.numberOfTrailingZeros(t);
+            float dx = view.tileX(i) - x, dy = view.tileY(i) - y;
+            if (dx * dx + dy * dy > view.size * view.size * .2f) continue;
+            for (int k = 0; k < game.plot.n; k++) if ((wins[k] >> i & 1) != 0 && Long.bitCount(wins[k]) > most) {
+                most = Long.bitCount(wins[k]);
+                best = k;
+            }
+        }
+        return best;
+    }
+
     private void look(float x, float y) {
-        int best = -1;
+        int best = armed == 0 ? prey(x, y) : -1;
         float near = view.size * (dragging ? 1.25f : .98f);
         near *= near;
-        for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
+        if (best < 0) for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
             int i = Long.numberOfTrailingZeros(t);
             float dx = view.tileX(i) - x, dy = view.tileY(i) - y, d = dx * dx + dy * dy;
             // A little loyalty to the present tile keeps a trembling finger from flickering between two.
@@ -421,10 +497,14 @@ final class MatchScreen extends Screen implements BoardView.Listener {
             app.go(new PuzzleScreen(app));
             return;
         }
+        if (young) {
+            app.go(app.sprout());
+            return;
+        }
         Journey.Match m = app.ahead(match.garden);
         // A new garden is worth seeing on the map first.
         if (m == null || m.garden != match.garden) app.go(new HomeScreen(app));
-        else app.go(new GateScreen(app, m, false));
+        else app.go(app.toward(m));
     }
 
     private void leave() {
@@ -448,6 +528,8 @@ final class MatchScreen extends Screen implements BoardView.Listener {
     @Override
     public void turned(int tile, int side) {
         app.sound.play(Sound.TAKE, .7f, pan(tile));
+        hop[side] = 1;
+        hurt[1 - side] = 1;
         app.tick(.35f);
     }
 
@@ -464,6 +546,7 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         app.rival(place);
         p.mortar(place.mortar);
         p.table(place.table, 0, p.h, 0);
+        drawMine(p);
         drawRival(p);
         rail.draw(app, p, railY, 1);
         view.draw(p);
@@ -478,6 +561,14 @@ final class MatchScreen extends Screen implements BoardView.Listener {
                 p.motif(app.seeds, armed - 1, view.tileX(i), view.tileY(i), s, 0, 1, dots, .8f);
             }
         }
+        if (tossed > 0 && answer >= 0) {
+            int t = Garden.tile(answer);
+            float e = tossed * (.4f + .6f * tossed), x0 = 910, x = x0 + (view.tileX(t) - x0) * e;
+            float y = topY + (view.tileY(t) - topY) * e - 190 * 4 * e * (1 - e) * .5f, q = 60 + 50 * e;
+            p.soft(x + 14, y + 26, q * .6f, q * .55f, 0x000000, .4f);
+            p.motif(app.blooms, Journey.sign(place.flower), x, y, q, tossed * 5, 1, 1, .7f);
+        }
+        if (winner == 0 || two && winner == 1) shower(p);
         drawSeeds(p, 0);
         if (winner > -2 && gift.shown) p.soft(gift.x, gift.y, 300, 260, 0xffd27a, .5f + .1f * (float) Math.sin(age * 2));
         for (Key k : new Key[]{back, gate, again, on}) k.draw(p);
@@ -493,7 +584,11 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         if (armed == Seed.GRAFT || armed == Seed.SHEARS) return;
         for (long t = game.targets(game.turn, armed); t != 0; t &= t - 1) {
             int i = Long.numberOfTrailingZeros(t);
-            float s = view.size * (.66f + .08f * (float) Math.sin(age * 2.6f - (plotY(i) + plotX(i)) * .9f));
+            // A tile that wins plants calls louder than one that only grows the garden.
+            boolean good = wins[i] != 0;
+            float beat = (float) Math.sin(age * (good ? 4.2f : 2.6f) - (plotY(i) + plotX(i)) * .9f);
+            float s = view.size * (good ? 1.30f + .16f * beat : .62f + .06f * beat);
+            if (good) p.soft(view.tileX(i), view.tileY(i), view.size * .5f, view.size * .5f, 0xffc84a, (.55f + .2f * beat) * dots);
             if (two && game.turn == 1) p.motif(app.signs, App.DOT, view.tileX(i), view.tileY(i), s, s, 0, 1, .9f * dots, .4f, .45f, .75f, 1.9f);
             else p.motif(app.signs, App.DOT, view.tileX(i), view.tileY(i), s, 0, 1, .9f * dots, .4f);
         }
@@ -507,21 +602,59 @@ final class MatchScreen extends Screen implements BoardView.Listener {
         return game.plot.y[t];
     }
 
-    private void drawRival(Painter p) {
-        float x = 170, y = topY, s = 250;
-        float bob = nod * (float) Math.sin(age * 5) * 5;
+    /** Your own flower sits over your end of the count, across from the rival. */
+    private void drawMine(Painter p) {
+        float x = 170, y = topY, s = 226;
+        face(p, x, y, s, 0);
+        float jump = jump(0), sad = sad(0);
+        BoardView.plant(p, flowers[0], x, y - jump * 26 + sad * 8, s * (.80f + .08f * jump) * (1 - .12f * sad), age * .05f + hurt[0] * .12f * (float) Math.sin(age * 34), 4 - 2.4f * sad, 1, false);
+    }
+
+    /** The tile under a side's face: it lights up when that side is to move. */
+    private void face(Painter p, float x, float y, float s, int side) {
+        p.soft(x, y, s * .95f, s * .92f, 0xffd27a, .62f * turn[side]);
         p.soft(x + 6, y + 14, s * .62f, s * .58f, 0x000000, .5f);
-        p.tile(x, y, s, Painter.THEIRS, Painter.THEIRS, 1, 1, 0, 11, false, two && game.turn == 0 ? .5f : 0, false);
-        if (two) p.motif(app.blooms, Journey.sign(place.flower), x, y, s * .7f, age * .1f, 1, 1, .6f);
-        else if (puzzle >= 0) p.motif(app.signs, App.PUZZLE, x, y, s * .58f, 0, 1, 1, .6f);
-        else {
-            float gone = winner == 0 ? Math.min(1, ended * 2) * .05f : 0;
-            p.motif(app.gardeners, match.garden, x, y + bob + 2, s * .80f * (1 - gone), bob * .006f + gone * 2, 1, 1, .5f);
-        }
+        int glaze = Painter.MINE + side;
+        p.tile(x, y, s, glaze, glaze, 1, 1, 0, 11 + side * 9, false, winner > -2 ? .4f * sad(side) : .30f * (1 - turn[side]), winner == side);
+    }
+
+    private float jump(int side) {
+        float h = (float) Math.sin(Math.min(1, 1 - hop[side]) * Math.PI) * (hop[side] > 0 ? 1 : 0);
+        if (winner == side && ended < 3) h += Math.abs((float) Math.sin(ended * 5.2f)) * (1 - ended / 3);
+        return h;
+    }
+
+    private float sad(int side) {
+        return winner >= 0 && winner != side ? Math.min(1, ended / .8f) : 0;
+    }
+
+    private void drawRival(Painter p) {
+        float x = 910, y = topY, s = 250, bob = nod * (float) Math.sin(age * 5) * 5;
+        face(p, x, y, s, 1);
+        float jump = jump(1), sad = sad(1), up = jump * 26 - sad * 12, shake = hurt[1] * .10f * (float) Math.sin(age * 34);
+        if (two) BoardView.plant(p, flowers[1], x, y - up, s * (.76f + .08f * jump), age * .05f + shake, 4 - 2.4f * sad, 1, false);
+        else if (puzzle >= 0) p.motif(app.signs, App.PUZZLE, x, y - up, s * .58f, shake, 1, 1, .6f);
+        else p.motif(app.gardeners, match.garden, x, y + bob + 2 - up, s * (.80f + .06f * jump - .05f * sad), s * (.80f + .10f * jump - .12f * sad),
+            bob * .006f + shake + sad * .16f, 1, 1, .5f, 1, 1, 1);
         drawSeeds(p, 1);
-        if (Integer.bitCount(startSeeds(1)) == 0) {
+        if (Integer.bitCount(startSeeds(1)) == 0 && !young) {
             String name = puzzle >= 0 ? Integer.toString(puzzle + 1) : two ? place.name : place.keeper;
-            p.text(name, 330, y + 26, 84, 0, App.INK, .95f, .7f);
+            p.text(name, 540, y + 26, 84, .5f, App.INK, .95f, .7f);
+        }
+    }
+
+    /** The winner's flowers drift down over the garden. */
+    private void shower(Painter p) {
+        int cell = winner == 0 ? app.save.flower : Journey.sign(place.flower);
+        for (int i = 0; i < 34; i++) {
+            float a = i * .618034f % 1, b = i * .754877f % 1, t = ended - .35f - i * .085f;
+            if (t < 0) continue;
+            float fall = 330 + 210 * b, y = -80 + fall * t, sway = (float) Math.sin(t * (1.5f + a) + i);
+            if (y > p.h + 80) continue;
+            float x = 40 + 1000 * a + sway * 60, q = 58 + 62 * b;
+            p.soft(x + 12, y + 20, q * .5f, q * .45f, 0x000000, .3f);
+            // Tilting as they fall makes them look narrower and wider in turn.
+            p.motif(app.blooms, cell, x, y, q, q * (.72f + .28f * (float) Math.cos(t * 2.3f + i)), sway * .7f + i, 1, 1, .6f, 1, 1, 1);
         }
     }
 

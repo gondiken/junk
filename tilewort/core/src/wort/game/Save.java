@@ -6,6 +6,10 @@ import java.util.Map;
 /** Everything that is remembered, kept as short lines of text. */
 public final class Save {
     public long won, solved;
+    /** Tiny first gardens won, one bit for each. */
+    public int sprouts;
+    /** The match lost last and how often in a row: early rivals go easier on you after that. */
+    public int lost = -1, losses;
     public int flower, glaze, tile, chosen;
     public boolean music = true, sound = true, buzz = true;
     /** 0 gentle, 1 even, 2 keen. */
@@ -27,6 +31,9 @@ public final class Save {
         try {
             s.won = number(m, "won", 0);
             s.solved = number(m, "solved", 0);
+            s.sprouts = (int) number(m, "sprouts", 0);
+            s.lost = (int) number(m, "lost", -1);
+            s.losses = (int) number(m, "losses", 0);
             s.flower = (int) number(m, "flower", 0);
             s.glaze = (int) number(m, "glaze", 0);
             s.tile = (int) number(m, "tile", 0);
@@ -52,7 +59,7 @@ public final class Save {
     }
 
     public String write() {
-        return "won=" + won + "\nsolved=" + solved + "\nflower=" + flower + "\nglaze=" + glaze + "\ntile=" + tile + "\nseeds=" + chosen
+        return "won=" + won + "\nsolved=" + solved + "\nsprouts=" + sprouts + "\nlost=" + lost + "\nlosses=" + losses + "\nflower=" + flower + "\nglaze=" + glaze + "\ntile=" + tile + "\nseeds=" + chosen
             + "\nmusic=" + (music ? 1 : 0) + "\nsound=" + (sound ? 1 : 0) + "\nbuzz=" + (buzz ? 1 : 0) + "\nkeen=" + keen + "\nmatch=" + match
             + "\nmine=" + mine + "\ntheirs=" + theirs + "\ngarden=" + garden + "\nmoves=" + moves + "\n";
     }

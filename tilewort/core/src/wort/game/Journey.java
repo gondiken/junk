@@ -19,6 +19,8 @@ public final class Journey {
         {0xf3e2ac, 0xc8a254}, {0xf6f5f0, 0xbfbab6}, {0xc6d3ae, 0x8a9c62}, {0xe6dcee, 0xad9cc2}};
 
     public static final class Match {
+        /** Its number among the tiny first gardens, or -1. */
+        public int sprout = -1;
         public int index, garden, depth, slack, seeds, kind, item;
         public Plot plot;
     }
@@ -37,9 +39,11 @@ public final class Journey {
 
     public final List<Garden> gardens = new ArrayList<Garden>();
     public final List<Match> matches = new ArrayList<Match>();
+    /** Tiny gardens that come before everything else; each shows one idea and is over in a few moves. */
+    public final List<Match> sprouts = new ArrayList<Match>();
     public final List<Puzzle> puzzles = new ArrayList<Puzzle>();
 
-    public Journey(String gardenText, String puzzleText) {
+    public Journey(String sproutText, String gardenText, String puzzleText) {
         Garden g = null;
         int k = 0;
         for (String line : gardenText.trim().split("\n")) {
@@ -69,6 +73,16 @@ public final class Journey {
                 matches.add(m);
                 g.matches[k++] = m;
             }
+        }
+        for (String line : sproutText.trim().split("\n")) {
+            String[] f = line.trim().split(" ");
+            Match m = new Match();
+            m.index = -1;
+            m.sprout = sprouts.size();
+            m.depth = Integer.parseInt(f[0]);
+            m.slack = Integer.parseInt(f[1]);
+            m.plot = new Plot(f[2].split("/"));
+            sprouts.add(m);
         }
         for (String line : puzzleText.trim().split("\n")) {
             String[] f = line.trim().split(" ");

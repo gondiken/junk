@@ -13,7 +13,11 @@ nothing is random: every move is visible to both, and the same position always g
   bramble (takes everything it touches short of full bloom), evergreen (never taken), graft (takes one plant), shears
   (cuts one plant of any size, and you go on), lily (grows on a pond).
 
-The game teaches this without text: holding a finger on a tile shows what the move will do before it is made, and every
+A new player starts right in five tiny gardens, won in a few touches each, without passing a menu; they stay on the map
+under the name. Tiles that win plants glow, plants in danger shiver, and in the first two gardens a rival who has just won
+goes easier on you the next time.
+
+The game teaches the rest without text too: holding a finger on a tile shows what the move will do before it is made, and every
 seed plays its own small scene when touched on the shelf or before a match.
 
 There are 8 gardens with 40 matches, 48 end-of-match puzzles and two-player matches on one phone. Every match won brings
