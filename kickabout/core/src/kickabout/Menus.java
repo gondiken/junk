@@ -138,9 +138,9 @@ final class Menus {
         float x = L() - 6, w = homeW(), in = 30, lx = x + in, lw = w - 2 * in;
         ui.panel(x, 30, w, 660);
         // The name, in two inks that do not quite line up.
-        float size = 100 * lw / ui.font.width("KICKABOUT", 100);
+        float size = 100 * lw / ui.font.width("FOOTBALL", 100);
         size = Math.min(size, 128);
-        ui.text("KICKABOUT", x + w / 2 + 4, 110 + 4, size, Ui.OCHRE, 0.9f, 1); ui.text("KICKABOUT", x + w / 2, 110, size, Ui.RED, 1, 1);
+        ui.text("FOOTBALL", x + w / 2 + 4, 110 + 4, size, Ui.OCHRE, 0.9f, 1); ui.text("FOOTBALL", x + w / 2, 110, size, Ui.RED, 1, 1);
         Road r = g.road;
         float y = 188, rh = 104;
         boolean hd = ui.held(lx, y, lw, rh);
@@ -807,7 +807,7 @@ final class Menus {
         title("About");
         float w = Math.min(900, R() - L()), x = ui.w / 2 - w / 2;
         ui.panel(x, 120, w, 480);
-        ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop mid-season and it all waits for you.", x + 50, 180, 25, w - 100, 40, Ui.TEXT, 1);
+        ui.para("This is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop mid-season and it all waits for you.", x + 50, 180, 25, w - 100, 40, Ui.TEXT, 1);
         ui.para("All clubs and players are invented, including the players in the national teams. The lettering is League Gothic and Barlow, used under the SIL Open Font License. The ball, whistle and crowd sounds are shaped from public domain recordings by way of Leon Lin's earshot (MIT licence). Everything else was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.DIM, 1);
     }
 

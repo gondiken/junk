@@ -1,4 +1,7 @@
-# Kickabout
+# Football
+
+Called Kickabout until version 1.3. The folder, packages and app id (`kickabout.android`) keep that name so that updates install
+over the old version with saves intact.
 
 An offline 11-a-side football game for Android phones: a full, calm take on quick arcade football. Drag to run, one
 thumb for pass, shoot and sprint, matches of a minute and a half to ten minutes against the computer.
