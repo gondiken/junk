@@ -1,4 +1,4 @@
-"""The name and the few signs (assets/signs.png): 0 back, 1 bell, 2 bell silenced, 3 drum, 4 drum silenced."""
+"""The name and the few signs (assets/signs.png): 0 back, 1 bell, 2 bell silenced, 3 drum, 4 drum silenced, 5 spins long, 6 runs fast, 7 strikes hard."""
 import sys
 from lacquer import *
 from PIL import Image
@@ -30,6 +30,14 @@ def signs(s):
         for k in range(3): t = k * 2.094; curl(s, 11 * math.sin(t), -11 * math.cos(t), 11, t, .8, 8, 1, SHELL if on else GOLD, v)
         for k in range(12): t = k * .5236; s.dot(33 * math.sin(t), -33 * math.cos(t), 2.6, GOLD, 0)
         if not on: s.brush([(-44, 44), (44, -44)], 9, RED)
+    def long(): curl(s, 0, 0, 40, .4, 2.3, 13, 1, GOLD, 1)
+    def fast():
+        for k, (y, x0) in enumerate([(-22, -14), (0, -44), (22, -20)]): s.brush([(x0, y), (6, y)], lambda t: 3 + 8 * t, GOLD)
+        s.dot(24, 0, 23, GOLD)
+    def hard():
+        for k in range(8): t = k * .7854 + .39; r = 46 if k % 2 else 34; s.fill(poly([(r * math.sin(t), -r * math.cos(t)), (11 * math.sin(t + .5), -11 * math.cos(t + .5)), (11 * math.sin(t - .5), -11 * math.cos(t - .5))]), GOLD)
+        s.dot(0, 0, 12, SHELL)
+    at(5, long); at(6, fast); at(7, hard)
     at(0, back); at(1, lambda: bell(True)); at(2, lambda: bell(False)); at(3, lambda: drum(True)); at(4, lambda: drum(False))
 
 if __name__ == '__main__':

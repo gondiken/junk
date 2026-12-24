@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 ./desk.sh
 ./simrun.sh gilt.game.Robot 16
 ./simrun.sh gilt.game.Tops 6
+./simrun.sh gilt.game.Wall 6000
 export MEM=1200m
 ./run.sh gilt.desktop.Play each 0 0 9 4 & A=$!
 ./run.sh gilt.desktop.Play each 1 10 19 4 & B=$!

@@ -8,8 +8,8 @@ A game of fighting tops for Android, played offline against the computer. Everyt
 - Knock the rival over the rim, best where the gold edge stops, or keep spinning longer. The ring around a top is the spin it has left.
 - Two fingers zoom.
 
-Thirty bowls in five places, and a long bowl where one rival follows another. The top of the first rival in each bowl is won with it and
-turns vermilion. A broad foot runs fast and tires soon, a sharp one spins long and hardly moves, a toothed edge hits hard. No ads,
+Thirty bowls in five places, and at the end a long bowl where one rival follows another: ten in one go win the last top. The top of the first rival in each bowl is won with it and
+turns vermilion. The petals under a top show how long it spins, how fast it runs and how hard it strikes: a broad foot runs fast and tires soon, a sharp one spins long and hardly moves, a toothed edge hits hard. No ads,
 payments, timers or chance.
 
 ## Build

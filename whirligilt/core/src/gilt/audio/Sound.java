@@ -60,6 +60,7 @@ public final class Sound {
     private void note(int inst, int key, float gain, float in) { play(inst, gain, (key % 5 - 2) * 0.12f, (float) Math.pow(2, (key - KEY[inst]) / 12.0), in); }
     public void point() { note(TAIKO, 45, 0.8f, 0.25f); note(KOTO, 69, 0.6f, 0.30f); note(KOTO, 74, 0.6f, 0.42f); }
     public void miss() { note(KOTO, 62, 0.55f, 0.35f); note(KOTO, 57, 0.55f, 0.60f); }
+    public void lose() { int[] k = {69, 67, 62, 57}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.5f, 0.16f * i); note(TAIKO, 45, 0.7f, 0.64f); }
     public void win() { int[] k = {62, 64, 67, 69, 71, 74, 76, 79}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.55f, 0.10f + 0.075f * i); note(TAIKO, 45, 0.9f, 0.1f); note(TAIKO, 45, 0.7f, 0.72f); }
     public void gilt() { note(BELL, 74, 0.45f, 0); note(BELL, 81, 0.35f, 0.10f); note(KOTO, 74, 0.6f, 0); note(KOTO, 78, 0.5f, 0.02f); note(KOTO, 81, 0.5f, 0.04f); note(TAIKO, 45, 0.8f, 0); note(BOWL, 50, 0.5f, 0); }
 

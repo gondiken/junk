@@ -53,7 +53,7 @@ public final class World {
         f[0] = f[1] = 0; f[2] = -b.mass * G; q[0] = q[1] = q[2] = 0;
         double spin = b.spin(), fast = Math.abs(spin);
         turning(b, w);
-        b.onFoot = false;
+        b.onFoot = false; b.bent = 0; boolean free = !b.steer && b.push <= 0 && !b.thrust;
 
         steer(b, spin, fast, dt);
 
@@ -89,16 +89,36 @@ public final class World {
         cross(m, w, t);
         for (int i = 0; i < 3; i++) b.a[i] += m[i] * dt;
         norm(b.a);
+        // Steep walls throw a top up, but wood is no rubber ball.
+        if (b.v[2] > 0.75) b.v[2] = 0.75;
+        keep(b, free);
 
         if (!b.out && dish.inside(b.p[0], b.p[1]) < -0.004) { b.out = true; if (ear != null) ear.gone(b); }
         if (!b.down && !b.out && (b.a[2] < 0.945 && fast < 48 || b.a[2] < 0.2 || fast < 18)) { b.downFor += dt; if (b.downFor > 0.15) { b.down = true; if (ear != null) ear.fell(b); } }
         else if (!b.down) b.downFor = Math.max(0, b.downFor - dt);
     }
 
+    /** What is in the motion and the height together. */
+    public static double energy(Top b) {
+        double s = dot(b.l, b.a), across = Math.max(0, dot(b.l, b.l) - s * s);
+        return 0.5 * b.mass * dot(b.v, b.v) + 0.5 * s * s / b.i3 + 0.5 * across / b.i1 + b.mass * G * b.p[2];
+    }
+    /** Left to itself a top can only lose energy, or get back what it has just put into the bent surface. Small errors at steep places would add some; that is taken back here. */
+    private void keep(Top b, boolean free) {
+        double e = energy(b), more = e - b.had;
+        if (b.had < -1 || !free) b.lent = 0;
+        else if (more <= 0) b.lent = Math.min(b.bent, b.lent - more);
+        else if (more <= b.lent) b.lent -= more;
+        else {
+            double k = Math.sqrt(Math.max(0.5, 1 - (more - b.lent) / (e - b.mass * G * b.p[2] + 1e-12))); b.lent = 0;
+            for (int i = 0; i < 3; i++) { b.v[i] *= k; b.l[i] *= k; }
+            e = energy(b);
+        }
+        b.had = e;
+    }
+
     /** The surface under the point c: fills n, returns the gap between them. */
     private double surface(Top b) {
-        boolean table = b.out || dish.inside(c[0], c[1]) < 0;
-        if (table) { n[0] = n[1] = 0; n[2] = 1; return c[2] - Dish.TABLE; }
         dish.normal(c[0], c[1], n);
         return (c[2] - dish.height(c[0], c[1])) * n[2];
     }
@@ -106,23 +126,26 @@ public final class World {
     /** A ball at c on the body presses against the surface and rubs on it. */
     private void touch(Top b, double r, double rough, boolean foot, double dt) {
         double deep = r - surface(b);
-        if (deep <= 0 || deep > 0.02) return;
+        if (deep <= 0) return;
+        double bend = Math.min(deep, 0.006); b.bent += 1300 * bend * bend;
         for (int i = 0; i < 3; i++) m[i] = c[i] - n[i] * r - b.p[i];
         cross(t, w, m);
         for (int i = 0; i < 3; i++) t[i] += b.v[i];
         double vn = dot(t, n);
-        double press = Math.max(0, deep * 2600 - vn * (foot ? 9 : 5));
-        press = Math.min(press, 60);
+        // Wood on lacquer gives back little of a blow: the push fades as the two part.
+        double press = Math.max(0, bend * 2600 / (1 + 5 * Math.max(0, vn)) - vn * (foot ? 9 : 5));
+        press = Math.min(press, 40);
         for (int i = 0; i < 3; i++) t[i] -= n[i] * vn;
         double slip = Math.sqrt(dot(t, t));
         double grip = rough;
         if (foot) { b.onFoot = true; grip *= b.out ? 1 : dish.grip(c[0], c[1]); if (b.push > 0) grip *= 0.3; }
-        double rub = grip * press / (slip + 0.03);
+        // Never so much that it would turn the slip around within one step.
+        double rub = Math.min(grip * press / (slip + 0.03), 0.5 / (dt * (1 / b.mass + dot(m, m) / Math.min(b.i1, b.i3))));
         for (int i = 0; i < 3; i++) u[i] = n[i] * press - t[i] * rub;
         for (int i = 0; i < 3; i++) f[i] += u[i];
         cross(t, m, u);
         // Half of what the foot would lose in spin while it carries the top along is spared, so that steering is worth it.
-        double spare = foot ? 0.55 * dot(t, b.a) : 0.35 * dot(t, b.a);
+        double spare = foot && b.steer ? 0.55 * dot(t, b.a) : 0;
         for (int i = 0; i < 3; i++) q[i] += t[i] - b.a[i] * spare;
         if (foot) {
             // Turning on the spot also rubs, more on a broad foot.
@@ -141,13 +164,14 @@ public final class World {
             b.thrust = false;
             double k = Math.sqrt(b.thrustX * b.thrustX + b.thrustY * b.thrustY);
             if (!b.out && !b.down && k > 1e-6 && fast > 60) {
-                double power = Math.min(1, k) * Math.min(1, 0.35 + fast / 260) * Math.max(0.12, 1 - b.tired / 0.75);
-                b.push = 0.07; b.tired = Math.min(1.1, b.tired + 0.75);
+                double power = Math.min(1, k) * Math.min(1, 0.35 + fast / 260) * Math.max(0.05, 1 - b.tired / 0.8);
+                double weary = b.tired; b.push = 0.07; b.tired = Math.min(1.7, b.tired + 0.95);
                 double go = (1.70 + 28 * b.foot) * power * Math.pow(0.05 / b.mass, 0.35);
                 b.pushX = b.thrustX / k * go / b.push; b.pushY = b.thrustY / k * go / b.push;
                 // The speed is paid for with spin.
                 double cost = 0.8 * 0.5 * b.mass * go * go, e = 0.5 * b.i3 * fast * fast;
-                double now = Math.sqrt(Math.max(0.2, 1 - cost / e));
+                // One thrust right after another costs more and brings less.
+                double now = Math.sqrt(Math.max(0.2, 1 - cost / e)) * Math.max(0.5, 1 - (3 + 22 * weary) / fast);
                 for (int i = 0; i < 3; i++) b.l[i] -= b.a[i] * dot(b.l, b.a) * (1 - now);
                 // Some of the old speed across the new direction goes too, so that it flies where it was sent.
                 double x = b.thrustX / k, y = b.thrustY / k, along = b.v[0] * x + b.v[1] * y;
@@ -203,7 +227,7 @@ public final class World {
     /** A thrust that meets the other before it has run its course lands with all of its force. */
     private void spend(Top b, double x, double y) {
         if (b.push <= 0 || b.pushX * x + b.pushY * y <= 0) return;
-        b.v[0] += b.pushX * b.push; b.v[1] += b.pushY * b.push; b.push = 0;
+        b.v[0] += b.pushX * b.push; b.v[1] += b.pushY * b.push; b.push = 0; b.had = -9;
     }
 
     private void shake(Top b, double loss) {
@@ -224,7 +248,7 @@ public final class World {
         if (d2 > reach * reach || d2 < 1e-12) return;
         spend(a, dx, dy); spend(b, -dx, -dy);
         double dz = b.p[2] - b.low + b.edge - (a.p[2] - a.low + a.edge);
-        if (Math.abs(dz) > 0.030) return;
+        if (Math.abs(dz) > 0.044) return;
         double d = Math.sqrt(d2);
         nn[0] = dx / d; nn[1] = dy / d; nn[2] = Math.max(-0.25, Math.min(0.25, dz * 12)); norm(nn);
         for (int i = 0; i < 3; i++) { ra[i] = nn[i] * a.radius + a.a[i] * (a.edge - a.low); rb[i] = -nn[i] * b.radius + b.a[i] * (b.edge - b.low); }
@@ -236,6 +260,7 @@ public final class World {
         double over = reach - d, sum = a.mass + b.mass;
         for (int i = 0; i < 2; i++) { a.p[i] -= nn[i] * over * b.mass / sum * 0.2; b.p[i] += nn[i] * over * a.mass / sum * 0.2; }
         if (vn >= 0) return;
+        a.had = b.had = -9;
         double pa = Math.max(0, a.v[0] * nn[0] + a.v[1] * nn[1] - 0.22) + 0.04, pb = Math.max(0, -b.v[0] * nn[0] - b.v[1] * nn[1] - 0.22) + 0.04;
         // Whirling edges never rest against each other: they kick apart, the rougher the harder, and pay for it with spin.
         double whirl = Math.min(1, (Math.abs(a.spin()) + Math.abs(b.spin())) / 400), kick = 0.13 + (0.05 + 0.45 * (a.bite + b.bite)) * whirl;

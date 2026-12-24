@@ -9,7 +9,7 @@ final class Shade {
         + "uniform sampler2D uLight, uGrain;\nuniform vec4 uEye; uniform vec4 uGlow;\n"
         // What the room looks like in direction r: x sharp window, y soft light, z lamp.
         + "vec3 room(vec3 r) { vec2 p = r.xy / (1.0 + abs(r.z) + 0.0001); return texture2D(uLight, vec2(p.x, -p.y) * 0.5 + 0.5).xyz; }\n"
-        + "vec3 pearl(float t) { return 0.70 + 0.30 * cos(6.2832 * (vec3(0.02, 0.34, 0.46) + t * vec3(1.0, 0.70, 0.62))); }\n"
+        + "vec3 pearl(float t) { return 0.78 + 0.22 * cos(6.2832 * (vec3(0.02, 0.34, 0.46) + t * vec3(1.0, 0.70, 0.62))); }\n"
         // c: how much gold, red gold and shell; g: grain at this place; n surface, v to the eye, base the lacquer's own colour.
         + "vec3 matter(vec3 c, vec4 g, vec3 n, vec3 v, vec3 base, float shade, float hue) {\n"
         + "  float edge = 0.10;\n"
@@ -49,6 +49,11 @@ final class Shade {
         + "  c *= uArtBox.z * (1.0 - vMore.z);\n"
         + "  c.x = max(c.x, vMore.z);\n"
         + "  float hue = dot(vPos.xy, vec2(0.9, 0.6));\n"
+        // Hills and ridges carry gold on their backs, wells hold shell; rings around them show the slope.
+        + "  if (vMore.w < 2.0) { float s = mod(vMore.w, 1.0), k = (s + 0.004) / 0.0115, l = 1.0 - smoothstep(0.045, 0.085, abs(fract(k) - 0.35)); l *= 1.0 - smoothstep(0.030, 0.062, s); l = max(l * 0.85, 0.75 * (1.0 - smoothstep(0.0, 0.016, s)));\n"
+        + "    if (vMore.w > 0.9) c = vec3(c.xy * (1.0 - l), max(c.z, l)); else c.x = max(c.x, l); }\n"
+        // The table around the last bowl is gold all over.
+        + "  if (uArtBox.w < -0.5) c.x = max(c.x, 0.75);\n"
         + "  if (uArtBox.w > 0.5) for (int i = 0; i < 6; i++) { vec4 p = uPatch[i]; float d = length(vPos.xy - uAt2.xy - p.xy) / max(p.z, 0.0001); if (d < 1.0 && p.z > 0.0) {\n"
         + "    if (p.w > 0.5) { c = vec3(0.0, 0.0, 0.92); vec2 h = fract((vPos.xy - uAt2.xy - p.xy) / 0.011 * mat2(0.8, 0.6, -0.6, 0.8)); if (h.x < 0.07 || h.y < 0.07) c.z = 0.2; } else c = vec3(0.0, 0.62, 0.0);\n"
         + "    if (d > 0.93) c = vec3(1.0, 0.0, 0.0); } }\n"

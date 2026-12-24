@@ -125,6 +125,8 @@ final class Mesh {
                 double q = Math.sqrt(x * x + y * y) / R * 0.86 * 0.5; int o = i * 10;
                 row[j][o] = (float) x; row[j][o + 1] = (float) y; row[j][o + 2] = (float) z; row[j][o + 3] = (float) n[0]; row[j][o + 4] = (float) n[1]; row[j][o + 5] = (float) n[2];
                 row[j][o + 6] = (float) (0.5 + ca * q); row[j][o + 7] = (float) (0.5 - sa * q); row[j][o + 8] = (float) lip;
+                // How far it is from the top of a hill or ridge (or, 1 more, from the bottom of a well), for the lines that show it.
+                row[j][o + 9] = j > rings ? 9 : d.hill > 0 ? (float) Math.hypot(x, y) : d.hill < 0 ? 1 + (float) Math.hypot(x, y) : d.twin > 0 ? (float) Math.abs(y) : 9;
             }
         }
         for (int j = 0; j < rings + extra; j++) for (int i = 0; i < around; i++) {
@@ -137,7 +139,7 @@ final class Mesh {
     /** A flat sheet of table, x0..x1 by y0..y1, with the picture over all of it. */
     static Mesh sheet(float x0, float y0, float x1, float y1, float z) {
         Mesh m = new Mesh(); float[][] c = {{x0, y0, 0, 1}, {x1, y0, 1, 1}, {x1, y1, 1, 0}, {x0, y0, 0, 1}, {x1, y1, 1, 0}, {x0, y1, 0, 0}};
-        for (float[] q : c) m.put(q[0], q[1], z, 0, 0, 1, q[2], q[3], 0, 0);
+        for (float[] q : c) m.put(q[0], q[1], z, 0, 0, 1, q[2], q[3], 0, 9);
         return m;
     }
 }

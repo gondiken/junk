@@ -25,8 +25,10 @@ final class Save {
         return s;
     }
 
-    /** How many tops are yours; the last two are for the long bowl. */
-    int owned() { return Math.min(30, won + 1) + (best >= 5 && won >= 29 ? 1 : 0) + (best >= 12 && won >= 29 ? 1 : 0); }
+    /** How many tops are yours; the last one is won in the long bowl. */
+    int owned() { return won + 1 + (won == 30 && best >= LONG ? 1 : 0); }
+    /** How many must fall in the long bowl, in one go, for its top. */
+    static final int LONG = 10;
 
     String write() {
         StringBuilder b = new StringBuilder();

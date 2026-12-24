@@ -2,11 +2,11 @@ package gilt.sim;
 
 /**
  * The bowl. Its shape is a height over the table (metres), kept on a fine grid so that the physics and the picture use the same surface.
- * Beyond the rim there is only the table.
+ * Beyond the rim it falls steeply to the table.
  */
 public final class Dish {
-    public static final int N = 257;
-    public static final double SIZE = 0.24, TABLE = -0.022;
+    public static final int N = 301;
+    public static final double SIZE = 0.28, TABLE = -0.022;
     public static final float TABLE_F = (float) TABLE;
     private static final double CELL = 2 * SIZE / (N - 1);
 
@@ -55,7 +55,15 @@ public final class Dish {
     private static double smooth(double t) { return t * t * (3 - 2 * t); }
 
     private double shape(double x, double y) {
-        double r = Math.sqrt(x * x + y * y), a = r < 1e-9 ? 0 : Math.atan2(y, x), q = Math.min(1.12, r / rim(a));
+        double r = Math.sqrt(x * x + y * y), a = r < 1e-9 ? 0 : Math.atan2(y, x);
+        if (r > rim(a) && r > 1e-9) {
+            // Over the rounded lip and down the outside to the table, so that nothing meets a sudden step there.
+            double over = r - rim(a), k = rim(a) / r; return Math.max(TABLE, bowl(x * k, y * k) - Math.max(0, over - 0.005) * 4.5);
+        }
+        return bowl(x, y);
+    }
+    private double bowl(double x, double y) {
+        double r = Math.sqrt(x * x + y * y), a = r < 1e-9 ? 0 : Math.atan2(y, x), q = Math.min(1, r / rim(a));
         double q2 = q * q, wall = q2 * q2 * q2;
         double z = depth * (even * q2 + (1 - even) * wall);
         if (gaps > 0) { double g = gap(a), t = smooth(Math.max(0, Math.min(1, (q - 0.45) / 0.55))); z -= depth * g * t * (even * 0.5 + (1 - even)) * Math.min(1, wall * 1.1 + 0.25 * t); }
@@ -65,7 +73,7 @@ public final class Dish {
         return z;
     }
 
-    /** Height of the bowl; also valid a little beyond the rim. */
+    /** Height of the bowl; beyond the rim that of its outside and the table. */
     public double height(double x, double y) {
         double u = (x + SIZE) / CELL, v = (y + SIZE) / CELL;
         int i = (int) Math.max(0, Math.min(N - 2, u)), j = (int) Math.max(0, Math.min(N - 2, v));

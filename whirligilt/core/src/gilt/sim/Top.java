@@ -25,6 +25,8 @@ public final class Top {
     /** A thrust in this direction, asked for once. */
     public double thrustX, thrustY; public boolean thrust;
     double push, pushX, pushY, tired, strain;
+    /** Energy after the last step (below -1: not known), what the bent surface could hold, and what it does hold. */
+    double had = -9, bent, lent;
 
     // ---- What happened ----
     public boolean out, down, onFoot;
@@ -56,6 +58,6 @@ public final class Top {
         a[0] = 0; a[1] = 0; a[2] = 1;
         l[0] = 0; l[1] = 0; l[2] = i3 * spin * hand;
         steer = thrust = out = down = false;
-        push = tired = strain = scraped = downFor = age = 0;
+        had = -9; lent = 0; push = tired = strain = scraped = downFor = age = 0;
     }
 }
