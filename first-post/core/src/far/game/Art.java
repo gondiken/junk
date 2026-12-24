@@ -242,10 +242,10 @@ final class Art {
         float h = w * 1.26f, m = w * 0.07f, ix = x + m, iy = y + m, iw = w - 2 * m, ih = h - 2 * m;
         teeth(x + w * .02f, y + w * .03f, w, h, INK, 0.25f);
         teeth(x, y, w, h, PAPER, 1);
-        u.rect(ix, iy, iw, ih, 0.5f, is.low, 1);
+        u.rect(ix, iy, iw, ih, 0.5f, is.sheet, 1);
         float sky = ih * 0.25f;
-        u.rect(ix, iy, iw, sky * 0.45f, 0.5f, Mix.of(is.top, is.low, 0.35f), 1);
-        for (int i = 0; i < 5; i++) u.rect(ix, iy + sky + (ih - sky) * i / 5, iw, (ih - sky) / 5 + 0.4f, 0, i % 2 == 0 ? is.grassA : is.grassB, 1);
+        u.rect(ix, iy, iw, sky * 0.45f, 0.5f, Mix.of(is.tint, is.sheet, 0.55f), 1);
+        for (int i = 0; i < 5; i++) u.rect(ix, iy + sky + (ih - sky) * i / 5, iw, (ih - sky) / 5 + 0.4f, 0, Mix.of(is.tint, is.sheet, i % 2 == 0 ? 0.36f : 0.28f), 1);
         // Engraved over: sky light at the horizon, grass in bands cut opposite ways.
         float lp = Math.max(0.9f, w * 0.016f);
         u.hatch(ix, iy, iw, sky, lp, 0.55f, 0.08f, is.ink, 0.45f);
@@ -279,7 +279,7 @@ final class Art {
         }
         if (w > 50) {
             u.text(Integer.toString(number), ix + w * .05f, iy + w * .075f, w * 0.115f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 1, true);
-            if (w > 110) u.text("FAR POST", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
+            if (w > 110) u.text("FIRST POST", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
         }
         if (first) postmark(x + w * 0.80f, y + h * 0.86f, w * 0.20f, is.id == 7 ? 0xF6E3B8 : is.ink, 0.72f);
     }

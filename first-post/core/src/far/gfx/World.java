@@ -60,7 +60,8 @@ public final class World {
         Mesh g = new Mesh(1);
         g.color(0xF6F6F2).surface(Mesh.GRAIN, 0.12f, 0.8f);
         float w = Flight.GW + Flight.POST, h = Flight.GH + Flight.POST;
-        g.tube(12, Flight.POST, -w, 0, 0, -w, h, 0); g.tube(12, Flight.POST, w, 0, 0, w, h, 0); g.tube(12, Flight.POST, -w - Flight.POST, h, 0, w + Flight.POST, h, 0);
+        float r = 0.08f;
+        g.tube(12, r, -w, 0, 0, -w, h, 0); g.tube(12, r, w, 0, 0, w, h, 0); g.tube(12, r, -w - r, h, 0, w + r, h, 0);
         for (int k = -1; k <= 1; k += 2) g.tube(7, 0.035f, k * w, h, 0, k * w, h - 0.06f, -0.6f, k * w, h - 0.22f, -1.0f, k * w, 1.2f, -1.6f, k * w, 0.05f, -1.9f, k * w, 0.03f, -1.7f, k * w, 0.03f, 0);
         g.tube(7, 0.035f, -w, 0.03f, -1.9f, w, 0.03f, -1.9f);
         goalN = g.count();
@@ -145,7 +146,11 @@ public final class World {
         }
     }
 
-    public void netHit(float x, float y, float power) { netX = x; netY = y; netV = power; }
+    /** The net gives as far as the ball has pushed it, then springs back by itself. */
+    public void netPress(float x, float y, float z) {
+        float in = Flight.R - (z + Ball.DEEP - (Ball.DEEP - Ball.DEEP_TOP) * Math.min(1, y / Flight.GH)) + 0.02f;
+        if (in > netPush) { netX = x; netY = y; netPush = in; netV = 0; }
+    }
     public void netRest() { netPush = netV = 0; netFresh = false; }
 
     /** Turns the ball by the way it has moved. */
@@ -186,7 +191,11 @@ public final class World {
 
     private void ink(Shaders.Prog p) {
         p.rgb("uInk", island.ink, Math.max(3.2f, cam.w / 185f));
-        p.rgb("uPaper", island.paper, 0.10f);
+        // The ground takes a second pass of the tint, so that chalk, net and ball stay the palest things on it.
+        p.rgb("uPaper", p == s.grass ? Island.mix(island.sheet, island.tint, island.id == 7 ? 0.2f : island.id == 6 ? 0.45f : 0.58f) : island.sheet, 0.10f);
+        // People and the ball keep all their colours, so they stand out from the printed ground.
+        p.rgb("uTint", island.tint, p == s.figure || p == s.ball ? 0 : 0.88f);
+        p.rgb("uSpot", island.spot, 1);
     }
 
     /** Adds people for this frame and works out what they are doing. Call before scenery(). */
@@ -196,7 +205,7 @@ public final class World {
             int k = seat0 + i;
             boolean c = cheer != null && cheer[i], d = sad != null && sad[i];
             figure.pose(who[i], pose[k], time, dt, k, c, d, portrait);
-            figure.bones(pose[k], who[i].x, 0, who[i].z, who[i].face, Figure.SCALE);
+            figure.bones(pose[k], who[i].x, 0, who[i].z, who[i].face, portrait ? Figure.BIG : Figure.SCALE, who[i]);
             System.arraycopy(figure.out, 0, bones[k], 0, figure.out.length);
             float e = 1 - (float) Math.exp(-7 * dt), busy = who[i].act == Man.KICK && who[i].actT < 0.4f ? 0.25f : 0;
             smile[k] += ((c ? 1.15f : d ? -0.9f : portrait ? 0.55f : 0.12f) - smile[k]) * e; open[k] += ((c ? 0.95f : busy) - open[k]) * e;
@@ -416,8 +425,8 @@ public final class World {
     private boolean seen(Man m) { return cam.project(m.x, 1, m.z)[2] > 0.8f; }
 
     private void turnBall() {
-        // Drawn half as large again as life, so it is easy to follow.
-        float r = 0.165f, y = Math.max(r, by + 0.05f);
+        // Drawn a third larger than life, so it is easy to follow.
+        float r = 0.145f, y = Math.max(r, by + 0.03f);
         if (ball.v.length < ball0.n) ball.v = new float[ball0.n];
         float[] a = ball0.v, o = ball.v;
         for (int i = 0; i < ball0.n; i += Mesh.STRIDE) {
@@ -482,7 +491,7 @@ public final class World {
             m.face = (float) Math.PI + (kind == 0 ? 0.25f : 0.95f);
             float[] q = new float[Figure.P];
             q[8] = q[9] = 0.34f; q[10] = q[11] = 0.2f; q[14] = q[15] = 0.02f;
-            figure.bones(q, 0, 0, 0, m.face, Figure.SCALE);
+            figure.bones(q, 0, 0, 0, m.face, Figure.BIG);
             System.arraycopy(figure.out, 0, bones[47], 0, figure.out.length);
             gl.use(s.figure.id);
             gl.setMatrix(s.figure.u("uVp"), cam.vp);
@@ -505,7 +514,7 @@ public final class World {
     }
 
     /** No shadows, and lines close enough together for a small picture. */
-    private void flat(Shaders.Prog p) { gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * 1.05f); p.rgb("uInk", 0x22304A, 4.4f); }
+    private void flat(Shaders.Prog p) { gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * 1.05f); p.rgb("uInk", 0x22304A, 4.4f); p.rgb("uTint", 0, 0); }
 
     /** 0 everything, 1 only the shirt, 2 only the boots. */
     private int only;
@@ -524,12 +533,15 @@ public final class World {
     }
 
     /** A strip along a flight, facing the camera; kind 0 is the drawn ribbon. */
-    public void ribbon(Flight f, int from, int to, float width, int c, float alpha, float fadeTail) {
+    public void ribbon(Flight f, int from, int to, float width, int c, float alpha, float fadeTail) { ribbon(f, from, to, width, c, alpha, fadeTail, false); }
+
+    /** flat lays it on the grass below the flight, where the finger drew it. */
+    public void ribbon(Flight f, int from, int to, float width, int c, float alpha, float fadeTail, boolean flat) {
         float u = 0;
         to = Math.min(to, f.n - 1);
         float lx = 0, ly = 0, lz = 0;
         for (int i = from; i < to; i++) {
-            float ay = Math.max(0.07f, f.y[i] + 0.02f), by2 = Math.max(0.07f, f.y[i + 1] + 0.02f), dx = f.x[i + 1] - f.x[i], dy = by2 - ay, dz = f.z[i + 1] - f.z[i], d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            float ay = flat ? 0.07f : Math.max(0.07f, f.y[i] + 0.02f), by2 = flat ? 0.07f : Math.max(0.07f, f.y[i + 1] + 0.02f), dx = f.x[i + 1] - f.x[i], dy = by2 - ay, dz = f.z[i + 1] - f.z[i], d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 1e-4f) continue;
             float ex = cam.x - f.x[i], ey = cam.y - ay, ez = cam.z - f.z[i];
             float ox = dy * ez - dz * ey, oy = dz * ex - dx * ez, oz = dx * ey - dy * ex, l = (float) Math.sqrt(ox * ox + oy * oy + oz * oz) + 1e-6f;

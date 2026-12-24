@@ -23,7 +23,7 @@ public final class Tour {
             public void save(String s) { stored = s; }
             public void tick(float s) { }
             public void exit() { }
-        public void width(int n) { }
+            public void width(int n) { }
         }, Files.readAllBytes(Paths.get("assets/font.bin")), Files.readAllBytes(Paths.get("assets/moves.txt")));
         app.created(gl);
         app.resized(w, h);
@@ -40,6 +40,14 @@ public final class Tour {
         app.touch(App.DOWN, 0, ax * k, ay * k, t);
         for (int i = 1; i <= 24; i++) { float u = i / 24f, q = 1 - u; app.touch(App.MOVE, 0, (q * q * ax + 2 * q * u * bx + u * u * cx) * k, (q * q * ay + 2 * q * u * by + u * u * cy) * k, t); if (i % 2 == 0) run(0.017f); }
         if (lift) { run(0.1f); app.touch(App.UP, 0, cx * k, cy * k, t); run(0.02f); }
+    }
+
+    /** Two fingers either side of a point, moved from one distance apart to another. */
+    void pinch(float x, float y, float from, float to) {
+        float k = w / 400f;
+        app.touch(App.DOWN, 0, (x - from / 2) * k, y * k, t); app.touch(App.DOWN, 1, (x + from / 2) * k, y * k, t);
+        for (int i = 1; i <= 20; i++) { float d = from + (to - from) * i / 20; app.touch(App.MOVE, 0, (x - d / 2) * k, y * k, t); app.touch(App.MOVE, 1, (x + d / 2) * k, y * k, t); run(0.017f); }
+        app.touch(App.UP, 1, (x + to / 2) * k, y * k, t); app.touch(App.UP, 0, (x - to / 2) * k, y * k, t); run(0.3f);
     }
 
     /** Taps, drags, second fingers, the back button and leaving the app, all at random. */
@@ -75,6 +83,7 @@ public final class Tour {
                 case "tap": o.tap(f[1], f[2]); break;
                 case "hold": o.draw(f[1], f[2], f[3], f[4], f[5], f[6], false); break;
                 case "draw": o.draw(f[1], f[2], f[3], f[4], f[5], f[6], true); break;
+                case "pinch": o.pinch(f[1], f[2], f[3], f[4]); break;
                 case "finish": o.gl.skip = true; final Tour me = o; far.game.Checks.finish(o.app, new Runnable() { public void run() { me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } }); o.gl.skip = false; break;
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
                 case "saved": System.out.println(o.stored); break;

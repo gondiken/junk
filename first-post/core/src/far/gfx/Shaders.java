@@ -22,13 +22,16 @@ public final class Shaders {
      * surface, swell where it is dark, cross where it is darkest, and keep the same distance on the page however far away the surface is.
      */
     private static final String GRAVE =
-        "uniform vec4 uInk,uPaper;"
+        "uniform vec4 uInk,uPaper,uTint,uSpot;"
         // uInk: key ink and the distance between lines in pixels. uPaper: paper colour, and how much of it shows through.
         + "float cut(float t,float tone){float f=length(vec2(dFdx(t),dFdy(t)))+1e-7,s=log2(f*uInk.a),l=floor(s),r=s-l,k=exp2(-l),q=t*k,i=floor(q+0.5),d=abs(q-i),a=f*k;"
         + "float w=tone*0.5*(mod(i,2.0)<0.5?1.0+r:1.0-r);return clamp((w-d)/a+0.5,0.0,1.0)*clamp(w/a*1.6,0.0,1.0);}"
+        // The scenery is printed in three inks only: line ink, one tint over paper, and a spot colour for whatever was warm. uTint.a: how strictly.
+        + "vec3 press(vec3 u){float g=dot(u,vec3(0.30,0.59,0.11)),w=clamp((u.r-max(u.g,u.b))*3.4-0.30,0.0,1.0);vec3 b=mix(mix(uInk.rgb,uTint.rgb,smoothstep(0.02,0.36,g)),uPaper.rgb,smoothstep(0.42,0.90,g));"
+        + "b=mix(b,mix(uInk.rgb,uSpot.rgb,smoothstep(0.0,0.42,g))+0.25*max(0.0,g-0.5),w);return mix(u,b,uTint.a);}"
         + "vec3 grave(vec3 c,vec3 b,vec2 t,float m){float g=dot(c,vec3(0.30,0.59,0.11)),k=clamp(1.04-g*1.12,0.0,1.0);float e=cut(t.y,k*0.78*m);"
         + "e=max(e,cut((t.x+t.y)*0.7071,clamp((k-0.52)*1.9,0.0,1.0)*0.62*m));"
-        + "vec3 u=mix(mix(c,b,0.45),uPaper.rgb,uPaper.a);u=mix(u,uPaper.rgb,0.10*smoothstep(0.55,0.95,g));return mix(u,uInk.rgb,e*0.86);}";
+        + "vec3 u=mix(mix(c,b,0.45),uPaper.rgb,uPaper.a);u=mix(u,uPaper.rgb,0.10*smoothstep(0.55,0.95,g));return mix(press(u),uInk.rgb,e*0.86);}";
     private static final String BONES =
         "uniform vec4 uB[39];vec3 at(vec3 p,float b){int i=int(b+0.5)*3;vec4 q=vec4(p,1.0);return vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q));}"
         + "vec3 to(vec3 n,float b){int i=int(b+0.5)*3;return vec3(dot(uB[i].xyz,n),dot(uB[i+1].xyz,n),dot(uB[i+2].xyz,n));}"
@@ -194,7 +197,7 @@ public final class Shaders {
             + "vec3 o=air(d,1.0);"
             + "if(uAt.w>0.0&&d.y>0.0){vec2 k=vec2(atan(d.x,-d.z),d.y)*60.0,i=floor(k),f=fract(k)-0.5;float n=h(i);f+=(vec2(h(i+3.0),h(i+7.0))-0.5)*0.6;o+=vec3(1.0,0.93,0.8)*step(0.80,n)*smoothstep(0.10+0.05*fract(n*77.0),0.0,length(f))*uAt.w*(0.5+0.5*sin(uTime*1.5+n*600.0))*smoothstep(0.02,0.25,d.y);}"
             + "float r=acos(clamp(dot(d,uGlow.xyz),-1.0,1.0));o=mix(o,uDisc.rgb*(uAt.w>0.0?1.1*(0.85+0.3*texture2D(uD,d.xy*2.2).r):2.6),smoothstep(uDisc.a+0.003,uDisc.a-0.001,r)*step(0.001,uDisc.a));"
-            + "vec3 z=film(o);float n=texture2D(uD,vec2(d.x,d.y)*0.55).r-0.5;gl_FragColor=vec4(mix(z,uInk.rgb,0.60*cut(d.y+n*0.045+0.004*sin(d.x*30.0),(0.10+0.42*smoothstep(0.0,0.5,d.y))*(1.0-0.92*cov)*step(uDisc.a,r))),1.0);}", "aP");
+            + "vec3 z=film(o);float n=texture2D(uD,vec2(d.x,d.y)*0.55).r-0.5;gl_FragColor=vec4(mix(press(z),uInk.rgb,0.60*cut(d.y+n*0.045+0.004*sin(d.x*30.0),(0.10+0.42*smoothstep(0.0,0.5,d.y))*(1.0-0.92*cov)*step(uDisc.a,r))),1.0);}", "aP");
         sea = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;varying vec3 vP;void main(){vP=aP;gl_Position=uVp*vec4(aP,1.0);}",
             HP + "varying vec3 vP;uniform vec4 uA,uBb,uC2,uFog,uEye;" + film + far + GRAVE
             + "void main(){vec3 e=vP-uEye.xyz;float d=length(e);vec3 v=e/d;vec2 q=vP.xz;"

@@ -135,8 +135,8 @@ final class Maker {
         g.dSpeed = 4.7f + 1.5f * hard; g.dDelay = 0.42f - 0.14f * hard;
         g.kSpeed = 4.2f + 2.6f * hard - 1.5f * Math.max(0, 1 - hard / 0.13f); g.kDelay = 0.34f - 0.12f * hard;
         Man h = g.men[0];
-        float dist = (float) Math.hypot(h.x, h.z), off = Math.max(0.7f, Math.min(3.6f, 0.6f + (dist - 7) * 0.13f));
-        k.x = k.hx = h.x / dist * off * 1.25f; k.z = k.hz = Math.max(0.5f, h.z / dist * off);
+        float dist = (float) Math.hypot(h.x, h.z), off = Math.max(0.7f, Math.min(3.2f, 0.6f + (dist - 7) * 0.12f));
+        k.x = k.hx = Math.max(-3, Math.min(3, h.x / dist * off * 1.25f)); k.z = k.hz = Math.max(0.5f, h.z / dist * off);
         // Nobody may start on top of anybody else.
         for (int i = 0; i < g.men.length; i++) for (int j = 0; j < i; j++)
             if (!(g.men[i].wall && g.men[j].wall) && Math.hypot(g.men[i].x - g.men[j].x, g.men[i].z - g.men[j].z) < 1.7f) return null;

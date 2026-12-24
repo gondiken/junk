@@ -56,6 +56,7 @@ public final class Moves {
         d = new float[k.length][];
         for (int i = 0; i < k.length; i++) {
             f.strike(k[i]);
+            while (f.wind > 0) f.tick();
             int n = Math.min(12, Math.max(2, f.when / 4));
             d[i] = new float[n * 2];
             for (int j = 0; j < n; j++) { int t = Math.min(f.flight.n - 1, f.when * j / (n - 1)); d[i][j * 2] = f.flight.x[t]; d[i][j * 2 + 1] = f.flight.z[t]; }

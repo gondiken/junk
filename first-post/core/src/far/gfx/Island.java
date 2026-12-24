@@ -11,6 +11,9 @@ public final class Island {
     /** Strength of sun and sky, exposure, brightness of the haze and sky colours, glow round the sun, cloud amount, wear of the turf, smoothness and dryness of the rough. */
     public float sun = 2.1f, ambient = 1.0f, exposure = 0.80f, fogK = 1, skyK = 1, glow = 1, cloudy = 0.5f, worn = 1, smooth, dry = 0.6f;
     public int cloud = 0xFFFFFF, dirt = 0x9A7B52, paper = 0xF8EFDA;
+    /** The three inks of the island's stamp besides the line: tint, spot colour, and the paper it is all printed on. */
+    public int tint, spot, sheet;
+    public static final int[] TINT = {0x58ABA0, 0x9C88C4, 0xA0607A, 0xDDA62A, 0x7F9A6A, 0x45B8B4, 0x86ABDA, 0x4A4C98};
     /** What drifts in the air: 0 nothing, 1 petals, 2 ash, 3 rain, 4 snow, 5 fireflies. */
     public int air;
 
@@ -43,6 +46,9 @@ public final class Island {
         sun = q[0]; ambient = q[1]; exposure = q[2]; fogK = q[3]; skyK = q[4]; glow = q[5]; cloudy = q[6]; worn = q[7]; smooth = q[8]; dry = q[9];
         cloud = new int[]{0xFFFFFF, 0xFFF1EE, 0xF6B08A, 0xFFFFFF, 0xE6EBE4, 0xFFFFFF, 0xFFFFFF, 0x7F78AE}[id];
         paper = new int[]{0xF8EFDA, 0xF7EBE4, 0xFBE9CF, 0xFBF1D2, 0xF0EFE0, 0xF6F8EA, 0xF6F7F6, 0xEDE3D6}[id];
+        tint = TINT[id];
+        spot = new int[]{0xE4604C, 0xD9527E, 0xF0762E, 0xD8562B, 0xD98A3D, 0xF08A7B, 0xD5495A, 0xF5B04A}[id];
+        sheet = id == 7 ? 0xA9A4D2 : paper;
         dirt = id == 2 ? 0x4A3A3C : id == 3 ? 0xC79A5B : id == 6 ? 0x8FA0A8 : id == 7 ? 0x55506A : 0x9A7B52;
         if (id == 4) haze = 0.0066f;
         if (id == 7) haze = 0.0032f;
@@ -198,7 +204,7 @@ public final class Island {
         for (int i = 0; i < 2; i++, t += 1.5) leaf.card(x, s * 0.92f, z, s, 0.1f, 0.95f, 0.25f, (float) Math.cos(t), 0, (float) Math.sin(t), 0, 1, 0, 1, k);
     }
 
-    static int mix(int a, int b, float t) {
+    public static int mix(int a, int b, float t) {
         int r = (int) ((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t), g = (int) ((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t), l = (int) ((a & 255) * (1 - t) + (b & 255) * t);
         return r << 16 | g << 8 | l;
     }

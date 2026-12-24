@@ -23,32 +23,38 @@ final class Play {
     private final List<String> done = new ArrayList<String>();
     private String[] script;
     Look[] looks;
-    boolean lift, hint;
+    boolean hint;
     private Gear.Ribbon ribbon;
 
-    // Drawing.
+    // Drawing. The trail is kept as places in the world, so it stays put while the camera moves.
     boolean drawing;
-    private int finger = -1;
-    private float downX, downY, offX, offY, curX, curY;
-    private final float[] px = new float[600], py = new float[600];
+    private int finger = -1, second = -1, early = -1;
+    private float downX, downY, curX, curY, twoX, twoY, earlyX, earlyY;
+    private final float[] trailP = new float[600 * 3], px = new float[600], py = new float[600];
     private int pn;
-    final Flight aim = new Flight(), probe = new Flight();
+    /** Everybody where they will be when the ball is struck, and what a touch from there would do. */
+    private Field pre;
+    Flight aim;
     Kick kick;
-    private boolean overGoal;
+    private boolean overGoal, looking;
+    /** The person has moved the camera away from where it would stand by itself. */
+    boolean moved;
 
     // Smooth motion between the sixty steps a second.
     private float clock;
     private float[] prev = new float[0], now = new float[0];
-    private final List<float[]> film = new ArrayList<float[]>();
+    private final List<Man[]> film = new ArrayList<Man[]>();
+    private final List<float[]> filmBall = new ArrayList<float[]>();
     private float filmAt;
     private Man[] shown = new Man[0];
     private final Man[] crowd = new Man[9];
     private final Look[] crowdLook = new Look[9];
     private final boolean[] cheer = new boolean[24], sad = new boolean[24], crowdCheer = new boolean[9];
-    private float trail, afterT;
+    
 
     // Camera: where it stands, turn, tilt; and where it is heading.
     private final float[] cam = {0, 12, 40, 0, -0.34f}, to = {0, 12, 40, 0, -0.34f};
+    private final float[] camV = new float[5];
     private float camRate = 4;
 
     Play(World w, Sound s, Platform os, Save save) {
@@ -87,7 +93,7 @@ final class Play {
         f.boots = replay ? bootsFor() : Gear.shoe(save).boots;
         undo.clear();
         kicks.clear();
-        film.clear();
+        film.clear(); filmBall.clear();
         looks = new Look[f.men.length];
         shown = new Man[f.men.length];
         prev = new float[f.men.length * 3 + 3];
@@ -102,8 +108,8 @@ final class Play {
         Arrays.fill(cheer, false); Arrays.fill(sad, false); Arrays.fill(crowdCheer, false);
         grab(now); grab(prev);
         w.netRest();
-        lift = false;
         drawing = false;
+        moved = wide = false;
         kick = null;
         state = INTRO;
         faces = false;
@@ -112,7 +118,9 @@ final class Play {
         // Arrive from a little higher and further back.
         System.arraycopy(to, 0, cam, 0, 5);
         cam[0] += (float) Math.sin(to[3]) * 9; cam[2] += (float) Math.cos(to[3]) * 9; cam[1] += 5; cam[4] -= 0.05f;
+        Arrays.fill(camV, 0);
         camRate = 3.2f;
+        ready();
         snd.play(Sound.WHISTLE, 0.35f, 0, 1);
     }
 
@@ -137,18 +145,68 @@ final class Play {
      * For a given direction of looking, each edge of the picture is a plane, so the closest spot can be worked out directly.
      */
     private void frameFor(Field g, float[] out) {
+        skip = 0;
+        float all = frame(g, out);
+        if (wide || all < 27) return;
+        // Too many to show at a size worth looking at: leave out whoever costs the most, but never the person the move was made for.
+        int keep = 0;
+        Kick[] way = parts[part].way;
+        if (kicks.size() < way.length) {
+            Kick k = way[kicks.size()];
+            float best = 1e9f;
+            for (int i = 0; i < g.men.length; i++) if (g.men[i].ours && i != g.holder && !k.shot) {
+                Man m = g.men[i];
+                float d = (float) Math.hypot(m.x - k.tx, m.z - k.tz);
+                for (int r = 0; r * 2 < m.route.length; r++) d = Math.min(d, (float) Math.hypot(m.route[r * 2] - k.tx, m.route[r * 2 + 1] - k.tz));
+                if (d < best) { best = d; keep = 1 << i; }
+            }
+        }
+        for (int turn = 0; turn < 3 && all > 27; turn++) {
+            int who = -1, was = skip;
+            float least = all * 0.88f;
+            for (int i = 0; i < g.men.length; i++) {
+                if (!g.men[i].ours || i == g.holder || (keep & 1 << i) != 0 || (was & 1 << i) != 0) continue;
+                skip = was | 1 << i;
+                float d = frame(g, out);
+                if (d < least) { least = d; who = i; }
+            }
+            skip = who < 0 ? was : was | 1 << who;
+            all = frame(g, out);
+            if (who < 0) break;
+        }
+    }
+
+    private int skip;
+    /** Shows everybody, however small that makes them. */
+    boolean wide;
+
+    void widen() { wide = true; moved = true; frameFor(f, to); camRate = 4; }
+
+    /** Team-mates outside the picture: which edge of the screen they are nearest to, as x and y in pixels, or null when in view. */
+    float[] beyond(int i) {
+        Man m = f.men[i];
+        if (state != AIM || replay || !m.ours || i == f.holder) return null;
+        float[] p = w.cam.project(m.x, 0.9f, m.z);
+        float x = p[0], y = p[1], cw = w.cam.w, ch = w.cam.h;
+        if (p[2] < 0.5f) { x = m.x > cam[0] ? cw + 9 : -9; y = ch * 0.8f; }
+        if (x > -4 && x < cw + 4 && y > 0 && y < ch + 4) return null;
+        return new float[]{Math.max(0, Math.min(cw, x)), Math.max(ch * 0.12f, Math.min(ch, y))};
+    }
+
+    /** The closest view of everyone not left out; returns how far the ball is from the camera. */
+    private float frame(Field g, float[] out) {
         float bx = g.ballX, bz = g.ballZ;
         seeN = 0;
         see(-3.9f, 0, 0); see(3.9f, 0, 0); see(-3.7f, 2.7f, 0); see(3.7f, 2.7f, 0);
         see(bx - 1.2f, 0, bz + 0.6f); see(bx + 1.2f, 1.9f, bz);
         for (int i = 0; i < g.men.length; i++) {
             Man m = g.men[i];
-            if (!m.ours || i == g.holder) continue;
+            if (!m.ours || i == g.holder || (skip & 1 << i) != 0) continue;
             if (m.z < Math.max(bz + (m.from == 99 ? 14 : 8), 21)) { float room = m.from == 99 ? 4.2f : 2; see(m.x - room, 0, m.z); see(m.x + room, 1.9f, m.z); }
             if (g.touches + 1 >= m.from && m.running()) for (int k = m.at; k < m.at + 2 && k * 2 < m.route.length; k++) { see(m.route[k * 2] - 4, 0, m.route[k * 2 + 1]); see(m.route[k * 2] + 4, 0, m.route[k * 2 + 1]); }
         }
-        float dx = -bx * 0.8f, dz = -bz - 5, base = Math.max(-0.8f, Math.min(0.8f, (float) Math.atan2(-dx, -dz))), best = 1e9f;
-        float th = LENS * w.cam.aspect() * 0.86f, up = LENS * 0.62f, dn = LENS * 0.60f;
+        float dx = -bx * 0.8f, dz = -bz - 5, base = Math.max(-0.8f, Math.min(0.8f, (float) Math.atan2(-dx, -dz))), best = 1e9f, depth = 0;
+        float th = LENS * w.cam.aspect() * 0.86f, up = LENS * 0.62f, dn = LENS * 0.76f;
         for (int k = -16; k <= 16; k++) for (int j = 0; j < 7; j++) {
             float yaw = base + k * 0.05f, pitch = -0.32f - j * 0.055f;
             if (Math.abs(yaw) > 0.92f) continue;
@@ -170,20 +228,67 @@ final class Play {
             cost += 3 * Math.max(0, 9 - (u * cp + far * sp));
             if (cost >= best) continue;
             best = cost;
+            depth = ballF - far;
             out[0] = r * cy + u * sy * sp - far * sy * cp;
             out[1] = u * cp + far * sp;
             out[2] = -r * sy + u * cy * sp - far * cy * cp;
             out[3] = yaw; out[4] = pitch;
         }
+        return depth;
     }
 
+    /** Heads for its place like something with weight: gathers speed, and slows before it gets there. */
     private void camera(float dt) {
-        float e = 1 - (float) Math.exp(-camRate * dt);
-        for (int i = 0; i < 5; i++) cam[i] += (to[i] - cam[i]) * e;
+        float w0 = camRate * 1.25f, h = Math.min(dt, 0.05f) / 2;
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { camV[i] += (w0 * w0 * (to[i] - cam[i]) - 2 * w0 * camV[i]) * h; cam[i] += camV[i] * h; }
+        aimCam();
+    }
+
+    /** Lets the desktop tools stand somewhere else. */
+    float[] spy;
+
+    private void aimCam() {
+        float[] cam = spy != null ? spy : this.cam;
         w.cam.x = cam[0]; w.cam.y = cam[1]; w.cam.z = cam[2]; w.cam.yaw = cam[3]; w.cam.pitch = cam[4]; w.cam.tanV = LENS;
-        if (state == AIM && !w.calm) w.cam.x += 0.05f * (float) Math.sin(w.time * 0.4f);
         w.cam.update();
     }
+
+    /** Puts the camera somewhere at once, because a hand is moving it. */
+    private void hold() { System.arraycopy(cam, 0, to, 0, 5); Arrays.fill(camV, 0); moved = true; aimCam(); }
+
+    private final float[] spot = new float[2];
+
+    /** The ground under a place on the screen; the ball's place when there is none, or it is hopelessly far. */
+    private float[] under(float x, float y) {
+        if (w.cam.ground(x, y) && Math.hypot(w.cam.out[0] - cam[0], w.cam.out[1] - cam[2]) < 95) { spot[0] = w.cam.out[0]; spot[1] = w.cam.out[1]; }
+        else { spot[0] = f.ballX; spot[1] = f.ballZ; }
+        return spot;
+    }
+
+    /** Moves the camera over the ground, never losing sight of the pitch. */
+    private void slide(float dx, float dz) {
+        cam[0] += dx; cam[2] += dz;
+        aimCam();
+        float[] c = under(w.cam.w * 0.5f, w.cam.h * 0.5f);
+        cam[0] += Math.max(-31, Math.min(31, c[0])) - c[0]; cam[2] += Math.max(-3, Math.min(52, c[1])) - c[1];
+        hold();
+    }
+
+    /** Two fingers: spreading them comes closer to what lies between them, and it follows them about. */
+    private void pinch(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy) {
+        float was = (float) Math.hypot(ax - bx, ay - by), is = (float) Math.hypot(cx - dx, cy - dy);
+        float[] g = under((ax + bx) / 2, (ay + by) / 2);
+        float gx = g[0], gz = g[1], k = Math.max(0.8f, Math.min(1.25f, was / Math.max(20, is)));
+        // Not into the grass, and not out of the island.
+        k = Math.max(3.0f / cam[1], Math.min(Math.max(1, 21 / cam[1]), k));
+        cam[0] = gx + (cam[0] - gx) * k; cam[1] *= k; cam[2] = gz + (cam[2] - gz) * k;
+        aimCam();
+        g = under((cx + dx) / 2, (cy + dy) / 2);
+        slide(gx - g[0], gz - g[1]);
+    }
+
+    /** Back to the view the game would choose. */
+    void recentre() { moved = wide = false; frameFor(f, to); camRate = 4; }
 
     /** From the side, for watching a finished move again. */
     private void side() {
@@ -198,48 +303,96 @@ final class Play {
 
     // ---- Touch -------------------------------------------------------------------------------------------------
 
+    /** Works out how things will stand when the next touch is struck. */
+    private void ready() { pre = f.ready(); aim = pre.flight; }
+
     void down(int id, float x, float y) {
-        if (state == LOST && t > 0.35f) return;
-        if (state != AIM || replay) return;
-        if (finger >= 0) { if (id != finger) { lift = !lift; os.tick(0.25f); snd.play(Sound.TAP, 0.6f, 0, lift ? 1.2f : 0.9f); shape(); } return; }
+        if (replay) return;
+        if (state == INTRO) { state = AIM; t = 0.3f; }
+        if (state != AIM) { early = id; earlyX = x; earlyY = y; return; }
+        if (finger >= 0) {
+            if (second >= 0 || id == finger) return;
+            // A second finger is always for looking closer.
+            drawing = false; kick = null; finds = -1;
+            looking = true;
+            second = id; twoX = x; twoY = y;
+            return;
+        }
         finger = id;
-        reach = 0;
+        second = -1;
         downX = curX = x; downY = curY = y;
-        float[] b = w.cam.project(f.ballX, f.ballY, f.ballZ);
-        // The line always starts at the ball, so the thumb can stay clear of what it is drawing.
-        offX = b[0] - x; offY = b[1] - y;
-        pn = 0;
-        px[pn] = b[0]; py[pn++] = b[1];
+        looking = !nearBall(x, y);
         drawing = false;
         kick = null;
+        reach = 0;
+        pn = 0;
+        note(x, y);
+    }
+
+    /** A line starts at the ball or at the player who has it; everywhere else a finger moves the view. */
+    private boolean nearBall(float x, float y) {
+        Man h = f.men[f.holder];
+        float[] b = w.cam.project(f.ballX, f.ballY, f.ballZ);
+        float bx = b[0], by = b[1], r = 0.17f * span();
+        b = w.cam.project(h.x, 1.2f, h.z);
+        float dx = b[0] - bx, dy = b[1] - by, u = Math.max(0, Math.min(1, ((x - bx) * dx + (y - by) * dy) / (dx * dx + dy * dy + 1)));
+        return Math.hypot(x - bx - dx * u, y - by - dy * u) < r;
+    }
+
+    /** Remembers a place the finger has been: on the ground, or for the sky on a wall far behind the goal. */
+    private void note(float x, float y) {
+        if (pn == px.length) { for (int i = 1; i < pn / 2; i++) for (int c = 0; c < 3; c++) trailP[i * 3 + c] = trailP[i * 6 + c]; pn /= 2; }
+        float[] d = w.cam.ray(x, y);
+        float s = d[1] < -0.002f ? -cam[1] / d[1] : 1e9f;
+        if (d[2] < -0.01f) s = Math.min(s, (-40 - cam[2]) / d[2]);
+        s = Math.min(s, 400);
+        trailP[pn * 3] = cam[0] + d[0] * s; trailP[pn * 3 + 1] = cam[1] + d[1] * s; trailP[pn * 3 + 2] = cam[2] + d[2] * s;
+        pn++;
     }
 
     void move(int id, float x, float y) {
-        if (id != finger || state != AIM) return;
+        if (id == early) { earlyX = x; earlyY = y; }
+        if (state != AIM) return;
+        if (id == second) { if (finger >= 0) pinch(curX, curY, twoX, twoY, curX, curY, x, y); twoX = x; twoY = y; return; }
+        if (id != finger) return;
+        if (looking) {
+            if (second >= 0) pinch(curX, curY, twoX, twoY, x, y, twoX, twoY);
+            else if (reach > 0 || Math.hypot(x - downX, y - downY) > 0.02f * span()) {
+                reach = 1;
+                float[] g = under(curX, curY);
+                float gx = g[0], gz = g[1];
+                g = under(x, y);
+                float dx = gx - g[0], dz = gz - g[1], l = (float) Math.hypot(dx, dz), most = 0.10f * cam[1] + 1.2f, q = l > most ? most / l : 1;
+                slide(dx * q, dz * q);
+            }
+            curX = x; curY = y;
+            return;
+        }
+        if (Math.hypot(x - curX, y - curY) > 2) note(x, y);
         curX = x; curY = y;
         reach = Math.max(reach, (float) Math.hypot(x - downX, y - downY));
-        if (!drawing && Math.hypot(x - downX, y - downY) > 0.035f * span()) drawing = true;
-        float ax = x + offX, ay = y + offY;
-        if (Math.hypot(ax - px[pn - 1], ay - py[pn - 1]) > 2) {
-            if (pn == px.length) { for (int i = 1; i < pn / 2; i++) { px[i] = px[i * 2]; py[i] = py[i * 2]; } pn /= 2; }
-            px[pn] = ax; py[pn++] = ay;
-        }
-        if (drawing) shape();
+        if (!drawing && reach > 0.035f * span()) drawing = true;
     }
 
     void up(int id, float x, float y) {
+        if (id == early) early = -1;
+        if (id == second) { second = -1; reach = 1; return; }
         if (id != finger) return;
-        move(id, x, y);
+        if (second >= 0) { finger = second; second = -1; curX = twoX; curY = twoY; reach = 1; return; }
         finger = -1;
+        if (looking) { looking = false; return; }
+        // Fingers roll as they lift: a last small hop is not meant.
+        if (Math.hypot(x - curX, y - curY) > 0.03f * span()) { curX = x; curY = y; note(x, y); }
+        shape();
         finds = -1;
-        if (state != AIM) { drawing = false; return; }
-        if (!drawing) { lift = !lift; os.tick(0.25f); snd.play(Sound.TAP, 0.6f, 0, lift ? 1.2f : 0.9f); return; }
+        boolean drew = drawing;
         drawing = false;
-        // Bringing the finger back to the start calls the touch off.
+        if (state != AIM || !drew) return;
         // Following the hint closely enough is following it exactly.
         Kick s = suggestion();
-        if (s != null && kick != null && s.shot == kick.shot && s.lift == kick.lift && Math.hypot(s.tx - kick.tx, s.shot ? s.ty - kick.ty : s.tz - kick.tz) < (s.shot ? 0.7f : 2) && Math.abs(s.bend - kick.bend) < 1.3f) kick = s;
-        if (kick == null || Math.hypot(x - downX, y - downY) < Math.min(0.07f * span(), 0.6f * Math.max(0.05f * span(), reach))) { kick = null; return; }
+        if (s != null && kick != null && s.shot == kick.shot && Math.hypot(s.tx - kick.tx, s.shot ? s.ty - kick.ty : s.tz - kick.tz) < (s.shot ? 0.8f : 2.2f) && Math.abs(s.bend - kick.bend) < 1.3f) kick = s;
+        // Bringing the finger back to the start calls the touch off.
+        if (kick == null || Math.hypot(curX - downX, curY - downY) < Math.min(0.07f * span(), 0.6f * Math.max(0.05f * span(), reach))) { kick = null; return; }
         strike(kick);
     }
 
@@ -248,55 +401,70 @@ final class Play {
     /** The furthest the finger has been from where it went down. */
     private float reach;
 
-    void cancel() { finds = -1; finger = -1; drawing = false; kick = null; }
+    void cancel() { finds = -1; finger = second = early = -1; drawing = looking = false; kick = null; }
+
+    /** While drawing in a close view, the view follows the finger to the edge. */
+    private void follow(float dt) {
+        if (!drawing || !moved) return;
+        Camera c = w.cam;
+        float ex = curX < 0.10f * c.w ? curX / (0.10f * c.w) - 1 : curX > 0.90f * c.w ? 1 - (c.w - curX) / (0.10f * c.w) : 0, ey = curY < 0.20f * c.h ? 1 - curY / (0.20f * c.h) : curY > 0.94f * c.h ? -1 : 0;
+        float[] g = c.project(0, 2.6f, 0);
+        // No need to look past the goal.
+        if (g[2] > 0 && g[1] > 0.16f * c.h) ey = Math.min(0, ey);
+        if (ex == 0 && ey == 0) return;
+        float v = (3 + cam[1] * 0.9f) * dt, sy = (float) Math.sin(cam[3]), cy = (float) Math.cos(cam[3]);
+        slide((ex * cy - ey * sy) * v, (-ex * sy - ey * cy) * v);
+    }
 
     /** Turns the drawn line into a touch. */
-    private void shape() {
-        if (!drawing) return;
-        float ex = curX + offX, ey = curY + offY;
+    void shape() {
+        if (!drawing || pre == null) return;
         Camera c = w.cam;
-        if (Math.hypot(ex - px[0], ey - py[0]) < 0.04f * span()) { kick = null; overGoal = false; return; }
+        float[] b = c.project(f.ballX, f.ballY, f.ballZ);
+        float bx = b[0], by = b[1], ex = curX, ey = curY;
+        if (Math.hypot(ex - bx, ey - by) < 0.05f * span()) { kick = null; overGoal = false; finds = -1; return; }
         Kick k = new Kick();
-        k.lift = lift;
         float[] d = c.ray(ex, ey);
-        float gx = 0, gy = -9, dx = d[0], dy = d[1], dz = d[2], groundZ = -99;
+        float gx = 0, gy = 9, dx = d[0], dy = d[1], dz = d[2], groundZ = -99;
         if (dz < -0.02f) { float s = -c.z / dz; gx = c.x + dx * s; gy = c.y + dy * s; }
         if (dy < -0.005f) groundZ = c.z - dz * c.y / dy;
-        boolean goal = Math.abs(gx) < Flight.GW + 1.5f && gy > -0.05f && gy < Flight.GH + 1.6f && groundZ < 0.05f;
-        if (goal) { k.shot = true; k.tx = gx; k.ty = Math.max(0.13f, gy); k.tz = 0; }
-        else if (c.ground(ex, ey) && c.out[1] > 0.6f) { k.tx = Math.max(-29.4f, Math.min(29.4f, c.out[0])); k.tz = Math.min(47, c.out[1]); }
+        // Anything drawn to the goal or past it is a shot.
+        boolean goal = dz < -0.02f && groundZ < 0.10f && Math.abs(gx) < Flight.GW + 2.4f;
+        if (goal) {
+            k.shot = true; k.tz = 0;
+            float ax = Math.abs(gx);
+            k.tx = ax > 3.46f && ax < 3.62f ? Math.signum(gx) * 3.46f : gx;
+            k.ty = Math.max(0.13f, gy > 2.24f && gy < 2.80f ? 2.24f : Math.min(4.2f, gy));
+        } else if (c.ground(ex, ey) && c.out[1] > 0.6f) { k.tx = Math.max(-29.4f, Math.min(29.4f, c.out[0])); k.tz = Math.min(47, c.out[1]); }
         else { float s = dz < -0.02f ? (0.6f - c.z) / dz : 0; k.tx = Math.max(-29.4f, Math.min(29.4f, c.x + dx * s)); k.tz = 0.6f; }
         if (goal != overGoal) { overGoal = goal; if (goal) os.tick(0.2f); }
-        // How far the line bows out from a straight one, in pixels at its middle.
-        float lx = ex - px[0], ly = ey - py[0], len2 = lx * lx + ly * ly, len = (float) Math.sqrt(len2), a = 0, b = 0;
-        for (int i = 1; i < pn; i++) {
-            float qx = px[i] - px[0], qy = py[i] - py[0], u = (qx * lx + qy * ly) / len2;
-            if (u < 0 || u > 1) u = Math.max(0, Math.min(1, u));
-            float q = 4 * u * (1 - u), side = (qx * -ly + qy * lx) / len;
-            float step = (float) Math.hypot(px[i] - px[i - 1], py[i] - py[i - 1]);
-            a += side * q * step; b += q * q * step;
+        // How far the line bows out from a straight one, in pixels at its middle. A line begun beside the ball is eased onto it.
+        for (int i = 0; i < pn; i++) { float[] q = c.project(trailP[i * 3], trailP[i * 3 + 1], trailP[i * 3 + 2]); px[i] = q[0]; py[i] = q[1]; }
+        float lx = ex - bx, ly = ey - by, len2 = lx * lx + ly * ly, len = (float) Math.sqrt(len2), a = 0, bb = 0, ox = px[0] - bx, oy = py[0] - by;
+        for (int i = 1; i <= pn; i++) {
+            float qx = (i == pn ? ex : px[i]) - bx, qy = (i == pn ? ey : py[i]) - by, u = Math.max(0, Math.min(1, (qx * lx + qy * ly) / len2)), e = (1 - u) * (1 - u);
+            qx -= ox * e; qy -= oy * e;
+            float q = 4 * u * (1 - u), side = (qx * -ly + qy * lx) / len, hop = (float) Math.hypot((i == pn ? ex : px[i]) - px[i - 1], (i == pn ? ey : py[i]) - py[i - 1]);
+            a += side * q * hop; bb += q * q * hop;
         }
-        float bow = b > 0 ? a / b : 0, dead = 0.02f * len;
+        float bow = bb > 0 ? a / bb : 0, dead = 0.025f * len;
         bow = Math.abs(bow) < dead ? 0 : bow - Math.signum(bow) * dead;
         // What one metre of bend looks like from here.
-        k.bend = 0;
-        probe.build(f.ballX, f.ballY, f.ballZ, k, f.boots);
-        int mid = probe.end / 2;
-        float[] p = c.project(probe.x[mid], probe.y[mid], probe.z[mid]);
-        float mx = p[0], my = p[1];
-        float wx = k.tx - f.ballX, wz = k.tz - f.ballZ, wl = (float) Math.sqrt(wx * wx + wz * wz);
-        p = c.project(probe.x[mid] - wz / wl, probe.y[mid], probe.z[mid] + wx / wl);
-        float per = ((p[0] - mx) * -ly + (p[1] - my) * lx) / len;
-        if (Math.abs(per) > 1) k.bend = bow / per;
-        float lim = Flight.maxBend(wl, f.boots);
+        float mx = (f.ballX + k.tx) / 2, mz = (f.ballZ + k.tz) / 2, wx = k.tx - f.ballX, wz = k.tz - f.ballZ, wl = (float) Math.sqrt(wx * wx + wz * wz), my = k.shot ? k.ty * 0.5f : 0.1f;
+        b = c.project(mx, my, mz);
+        float qx = b[0], qy = b[1];
+        b = c.project(mx - wz / wl, my, mz + wx / wl);
+        float per = ((b[0] - qx) * -ly + (b[1] - qy) * lx) / len;
+        k.bend = Math.abs(per) > 1 ? bow / per : 0;
+        float lim = Math.max(Flight.maxBend(wl, k, false, f.boots), k.shot ? 0 : Flight.maxBend(wl, new Kick(0, 0, 0, 0, true, false), false, f.boots));
         k.bend = Math.max(-lim, Math.min(lim, k.bend));
         k.snap();
+        pre.choose(k);
         kick = k;
-        aim.build(f.ballX, f.ballY, f.ballZ, k, f.boots);
         // Which team-mate this pass would reach, rivals left aside.
         int was = finds;
-        finds = k.shot ? -1 : f.finds(aim);
-        findsAt = f.when(aim, finds);
+        finds = k.shot ? -1 : pre.finds(aim);
+        findsAt = pre.when(aim, finds);
         if (finds >= 0 && finds != was) { os.tick(0.3f); snd.play(Sound.TAP, 0.35f, pan(aim.x[findsAt]), 1.5f); }
     }
 
@@ -320,35 +488,37 @@ final class Play {
         if (whole && beat < 2.3f) w.spot(loose.x[39], loose.z[39], 0.35f, 0xFFFFFF, 0.8f * fade, true);
     }
 
+    /** For the desktop tools. */
+    void play(Kick k) { pre.choose(k); strike(k); }
+
     private void strike(Kick k) {
         undo.add(f.copy());
         kicks.add(k);
-        film.clear();
+        film.clear(); filmBall.clear();
+        if (pre == null || replay) ready();
+        pre.judge(k);
         f.strike(k);
-        float power = Math.min(1, f.flight.speed(1) / 25);
-        snd.play(k.shot ? Sound.SHOT : Sound.KICK, 0.55f + 0.4f * power, pan(f.ballX), 0.92f + 0.14f * power);
-        os.tick(k.shot ? 0.8f : 0.45f);
         state = FLY;
         t = 0;
         clock = 0;
-        trail = 0;
-        lift = false;
         kick = null;
+        early = -1;
         if (replay) return;
-        if (f.result == Field.RECEIVED) {
+        moved = wide = false;
+        if (pre.result == Field.RECEIVED) {
             // Head for the next view while the ball is on its way.
             Field g = f.copy();
             g.strike(k);
             while (!g.tick()) { }
             frameFor(g, to);
-            camRate = 2.6f;
+            camRate = Math.max(1.1f, Math.min(2.4f, 100f / (Field.WIND + pre.when)));
         } else {
-            float s = k.shot ? 0.16f : 0.10f;
-            to[0] = cam[0] + (f.flight.x[f.when] - cam[0]) * s; to[2] = cam[2] + (Math.max(4, f.flight.z[f.when]) - cam[2]) * s; to[1] = cam[1] * (1 - s * 0.9f); to[4] = cam[4] + 0.05f;
-            float dx = f.flight.x[f.when] * 0.7f - to[0], dz = f.flight.z[f.when] - to[2];
-            float turn = dz < -3 ? (float) Math.atan2(-dx, -dz) - cam[3] : 0;
+            // Closing in on where it is going, unhurried, so that the ball is seen to do the moving.
+            float s = k.shot ? 0.38f : 0.14f, ex = aim.x[pre.when], ez = Math.max(k.shot ? 0 : 4, aim.z[pre.when]);
+            to[0] = cam[0] + (ex - cam[0]) * s; to[2] = cam[2] + (ez - cam[2]) * s; to[1] = Math.max(2.6f, cam[1] * (1 - s * 0.95f)); to[4] = cam[4] + (k.shot ? 0.10f : 0.03f);
+            float dx = ex * 0.8f - to[0], dz = ez - to[2], turn = dz < -3 ? (float) Math.atan2(-dx, -dz) - cam[3] : 0;
             to[3] = cam[3] + Math.max(-0.3f, Math.min(0.3f, turn * 0.6f));
-            camRate = 2.2f;
+            camRate = 1.5f;
         }
     }
 
@@ -362,9 +532,6 @@ final class Play {
     String undoFrom() { Field g = undo.isEmpty() ? f : undo.get(undo.size() - 1); return g.ballX + "," + g.ballZ; }
     Kick lastKick() { return kicks.isEmpty() ? null : kicks.get(kicks.size() - 1); }
 
-    /** Whether lifting the ball could matter here. */
-    boolean canLift() { if (level >= 0 && level < 3) return false; for (Man m : f.men) if (!m.keeper && m != f.men[f.holder]) return true; return false; }
-
     int undoDepth() { return undo.size(); }
 
     /** Runs the last touch backwards and gives it back. */
@@ -377,8 +544,9 @@ final class Play {
         t = 0;
         filmAt = film.size() - 1;
         cancel();
+        moved = false;
         frameFor(f, to);
-        camRate = 4.5f;
+        camRate = 3.2f;
         Arrays.fill(sad, false);
         snd.play(Sound.REWIND, 0.5f, 0, 1);
     }
@@ -417,7 +585,14 @@ final class Play {
         boolean over;
         if (state == FLY) {
             int was = f.settle;
+            boolean waiting = f.wind > 0;
             over = f.tick();
+            if (waiting && f.wind == 0) {
+                Kick k = f.kick;
+                float power = Math.min(1, f.flight.speed / 25);
+                snd.play(k.shot ? Sound.SHOT : Sound.KICK, 0.40f + 0.55f * power, pan(f.ballX), 0.92f + 0.14f * power);
+                os.tick(k.shot ? 0.8f : 0.45f);
+            }
             if (f.result == Field.RECEIVED && was == 0 && f.settle > 0) { snd.play(Sound.TOUCH, 0.4f, pan(f.ballX), 1); os.tick(0.25f); }
             bounce();
             if (f.flight.frame == f.step) { snd.play(Sound.POST, 0.9f, pan(f.ballX), 1); os.tick(1); }
@@ -425,14 +600,14 @@ final class Play {
         } else if (state == GOAL || state == LOST || state == DONE) {
             f.after();
             bounce();
-            if (f.result == Field.OUT && f.flight.frame == f.step) snd.play(Sound.POST, 0.9f, 0, 1);
+            if (state == GOAL && !netted && f.ballZ < -0.8f) { netted = true; snd.play(Sound.NET, 0.8f, pan(f.ballX), 1); }
+            if (f.flight.frame == f.step) snd.play(Sound.POST, 0.9f, 0, 1);
         }
         grab(now);
-        if (state == FLY || state == LOST) {
-            float[] c = new float[now.length + f.men.length * 3];
-            System.arraycopy(now, 0, c, 0, now.length);
-            for (int i = 0; i < f.men.length; i++) { c[now.length + i * 3] = f.men[i].stride; c[now.length + i * 3 + 1] = f.men[i].vx; c[now.length + i * 3 + 2] = f.men[i].vz; }
-            if (film.size() < 900) film.add(c);
+        if ((state == FLY || state == LOST) && film.size() < 900) {
+            Man[] c = new Man[f.men.length];
+            for (int i = 0; i < c.length; i++) c[i] = f.men[i].copy();
+            film.add(c); filmBall.add(new float[]{f.ballX, f.ballY, f.ballZ});
         }
     }
 
@@ -445,7 +620,7 @@ final class Play {
         lastVy = vy;
     }
 
-    private boolean faces;
+    private boolean faces, netted;
 
     private float starX, starZ, starFace;
 
@@ -463,6 +638,7 @@ final class Play {
         }
         starFace = (float) Math.PI - yaw;
         camRate = 0.7f;
+        Arrays.fill(camV, 0);
     }
 
     /** Places people for the picture: the scorer facing us, two team-mates at the shoulders, nobody in the way. */
@@ -485,16 +661,18 @@ final class Play {
         if (f.result == Field.RECEIVED) {
             state = AIM;
             t = 0;
+            ready();
             if (replay) return;
             frameFor(f, to);
-            camRate = 5;
+            camRate = 2.6f;
+            // A finger already waiting at the ball goes straight on to the next line.
+            if (early >= 0) { int id = early; early = -1; if (nearBall(earlyX, earlyY)) down(id, earlyX, earlyY); }
             return;
         }
         t = 0;
         if (f.result == Field.GOAL) {
             state = GOAL;
-            w.netHit(f.ballX, f.ballY, 9.5f);
-            snd.play(Sound.NET, 0.8f, pan(f.ballX), 1);
+            netted = false;
             snd.play(Sound.CHEER, 0.7f, 0, 1);
             snd.play(Sound.GOAL, 0.6f, 0, 1);
             os.tick(1);
@@ -503,8 +681,8 @@ final class Play {
             Arrays.fill(crowdCheer, true);
             faces = false;
             // First the net, from a little closer.
-            to[0] = cam[0] + (f.ballX - cam[0]) * 0.22f; to[2] = cam[2] * 0.8f; to[1] = cam[1] * 0.82f;
-            to[3] = cam[3] * 0.8f; to[4] = cam[4] + 0.02f;
+            to[0] += (f.ballX - to[0]) * 0.25f; to[2] *= 0.80f; to[1] = Math.max(2.4f, to[1] * 0.80f);
+            to[3] *= 0.8f; to[4] += 0.03f;
             camRate = 1.6f;
             if (!replay) {
                 StringBuilder b = new StringBuilder();
@@ -532,18 +710,13 @@ final class Play {
     void frame(float dt) {
         t += dt;
         w.begin(dt);
-        float rate = 1;
         if (state == INTRO && t > 0.75f) { state = AIM; t = 0; }
         if (state == AIM && replay && t > 0.40f) {
             Kick[] k = Move.kicks(script[Math.min(part, script.length - 1)]);
             if (kicks.size() < k.length) strike(k[kicks.size()]);
         }
-        if (state == FLY) {
-            if (f.settle > 0) rate = 0.55f + 0.45f * f.settle / Field.SETTLE;
-            else if (f.kick.shot && f.when - f.step < 14 && f.step > 8) rate = 0.42f;
-        } else if (state == GOAL) rate = Math.min(1, 0.42f + t * 0.9f);
         if (state == FLY || state == GOAL || state == LOST || state == DONE) {
-            clock += dt * rate * Flight.RATE;
+            clock += dt * Flight.RATE;
             int guard = 0;
             while (clock >= 1 && guard++ < 8) { clock -= 1; step(); if (state == AIM) { clock = 0; System.arraycopy(now, 0, prev, 0, now.length); } }
             if (guard >= 8) clock = 0;
@@ -554,6 +727,7 @@ final class Play {
                 state = AIM; t = 0; clock = 0;
                 grab(now); grab(prev);
                 for (int i = 0; i < shown.length; i++) shown[i] = f.men[i].copy();
+                ready();
             }
         }
         if (state == GOAL && !faces && !replay && t > 1.15f) toFaces();
@@ -564,6 +738,8 @@ final class Play {
         }
         if (replay) side();
         camera(dt);
+        follow(dt);
+        shape();
         draw(dt);
     }
 
@@ -572,25 +748,32 @@ final class Play {
         float a = state == FLY || state == GOAL || state == LOST || state == DONE ? clock : 1;
         float bx, by, bz;
         if (state == BACK && !film.isEmpty()) {
-            float[] c = film.get(Math.max(0, Math.min(film.size() - 1, (int) filmAt)));
-            for (int i = 0; i < n; i++) { Man m = shown[i]; m.x = c[i * 3]; m.z = c[i * 3 + 1]; m.face = c[i * 3 + 2]; m.stride = c[now.length + i * 3]; m.vx = c[now.length + i * 3 + 1]; m.vz = c[now.length + i * 3 + 2]; m.act = Man.RUN; m.actT = 9; }
-            bx = c[n * 3]; by = c[n * 3 + 1]; bz = c[n * 3 + 2];
+            int at = Math.max(0, Math.min(film.size() - 1, (int) filmAt));
+            Man[] c = film.get(at);
+            for (int i = 0; i < n; i++) { shown[i].x = c[i].x; shown[i].z = c[i].z; shown[i].look(c[i]); }
+            float[] q = filmBall.get(at);
+            bx = q[0]; by = q[1]; bz = q[2];
         } else {
             for (int i = 0; i < n; i++) {
                 Man m = shown[i], q = f.men[i];
                 m.x = prev[i * 3] + (now[i * 3] - prev[i * 3]) * a; m.z = prev[i * 3 + 1] + (now[i * 3 + 1] - prev[i * 3 + 1]) * a;
                 float df = now[i * 3 + 2] - prev[i * 3 + 2];
                 m.face = Math.abs(df) > 1 ? now[i * 3 + 2] : prev[i * 3 + 2] + df * a;
-                m.act = q.act; m.actT = q.actT; m.actX = q.actX; m.actY = q.actY; m.stride = q.stride;
+                float face = m.face;
+                m.look(q);
+                m.face = face;
                 // While time stands still the runners ease to a rest instead of freezing in mid-stride.
                 float hold = state == AIM ? Math.max(0, 1 - t * 4) : 1;
                 m.vx = q.vx * hold; m.vz = q.vz * hold;
+                m.ax *= hold; m.az *= hold;
                 if (state == AIM && t > 0.4f && m.act != Man.HEAD) m.actT = 9;
+                if (state == AIM && m.act == Man.HEAD) m.actT = Math.min(m.actT, 0.22f);
             }
             bx = prev[n * 3] + (now[n * 3] - prev[n * 3]) * a; by = prev[n * 3 + 1] + (now[n * 3 + 1] - prev[n * 3 + 1]) * a; bz = prev[n * 3 + 2] + (now[n * 3 + 2] - prev[n * 3 + 2]) * a;
         }
         if (faces && (state == GOAL || state == DONE)) pose();
         w.ballAt(bx, by, bz);
+        if ((state == GOAL || state == DONE) && !faces) w.netPress(bx, by, bz);
         w.cast(shown, looks, n, 0, dt, cheer, sad, false);
         w.cast(crowd, crowdLook, crowd.length, 28, dt, crowdCheer, null, false);
         w.scenery();
@@ -608,9 +791,9 @@ final class Play {
                     float x = m.x, z = m.z, u = 0;
                     for (int k = m.at; k * 2 < m.route.length; k++) {
                         float rx = m.route[k * 2], rz = m.route[k * 2 + 1];
-                        w.dashes(x, z, rx, rz, u, 0xFFF1B8, show);
+                        w.dashes(x, z, rx, rz, u, OURS, show);
                         u += Math.hypot(rx - x, rz - z);
-                        if (k * 2 + 2 >= m.route.length) w.head(rx, rz, rx - x, rz - z, 0.55f, 0xFFF1B8, show);
+                        if (k * 2 + 2 >= m.route.length) w.head(rx, rz, rx - x, rz - z, 0.55f, OURS, show);
                         x = rx; z = rz;
                     }
                 }
@@ -621,15 +804,15 @@ final class Play {
             if (!drawing && suggestion() == null) looseEnd(show);
             Kick s = suggestion();
             if (s != null && !drawing) {
-                probe.build(f.ballX, f.ballY, f.ballZ, s, f.boots);
-                w.ribbon(probe, 0, probe.end, 0.10f, 0xFFF1B8, 0.45f + 0.15f * (float) Math.sin(w.time * 3), 0);
+                pre.judge(s);
+                w.ribbon(aim, 0, aim.end, 0.10f, 0xFFF1B8, 0.45f + 0.15f * (float) Math.sin(w.time * 3), 0);
                 if (!s.shot) w.spot(s.tx, s.tz, 0.8f, 0xFFF1B8, 0.8f, true);
             }
         }
         if (drawing && kick != null) {
             if (finds >= 0) { w.spot(aim.x[findsAt], aim.z[findsAt], 0.62f, 0xFFFFFF, 0.95f, true); w.spot(aim.x[findsAt], aim.z[findsAt], 0.55f, OURS, 0.8f, false); }
             else if (!kick.shot) w.spot(aim.x[aim.end], aim.z[aim.end], 0.55f, chalk, 0.8f, true);
-            w.ribbonShade(aim, 0, aim.end, 0.22f);
+            if (kick.shot) w.ribbonShade(aim, 0, aim.end, 0.22f);
         }
         w.ballShade();
         if (state == LOST && f.who >= 0) w.spot(f.men[f.who].x, f.men[f.who].z, 0.9f + 0.06f * (float) Math.sin(t * 6), w.island.ink, Math.min(1, t * 4), true);
@@ -637,12 +820,21 @@ final class Play {
         w.people();
         w.drawBall();
         if (drawing && kick != null) {
-            w.ribbon(aim, 0, aim.end, 0.21f, ribbon.base, 1, 0);
+            // A pass is drawn on the grass, so its line lies there, exactly under the finger; a thin arc above it shows a ball in the air.
+            w.ribbon(aim, 0, aim.end, 0.21f, ribbon.base, 1, 0, !kick.shot);
+            if (!kick.shot) {
+                float top = 0;
+                for (int i = 0; i <= aim.end && i < aim.n; i++) top = Math.max(top, aim.y[i]);
+                if (top > 0.6f) w.ribbon(aim, 0, aim.end, 0.055f, 0xFFFFFF, 0.9f, 0);
+            }
             if (!kick.shot) w.ribbon(aim, aim.end, Math.min(aim.n - 1, aim.end + 26), 0.10f, ribbon.base, 0.35f, 0);
             w.marks(ribbon.style, ribbon.a, ribbon.b, true);
-        } else if ((state == FLY || state == GOAL && t < 0.6f) && f.settle == 0) {
-            int at = Math.min(f.step, f.flight.n - 1);
-            w.ribbon(f.flight, Math.max(0, at - 22), at, 0.13f, ribbon.base, state == GOAL ? Math.max(0, 1 - t * 2) : 0.95f, 0.8f);
+        } else if (state == FLY && f.settle == 0 || state == GOAL && t < 0.5f) {
+            // The line that was drawn stays, and the ball uses it up.
+            Flight l = f.wind > 0 ? aim : f.flight;
+            int at = f.wind > 0 ? 0 : Math.min(f.step, l.n - 1);
+            if (!replay && at < l.end) w.ribbon(l, at, l.end, 0.12f, ribbon.base, 0.55f, 0);
+            if (f.wind == 0) w.ribbon(l, Math.max(0, at - 14), at, 0.10f, ribbon.base, state == GOAL ? Math.max(0, 0.7f - t * 2) : 0.7f, 0.9f);
             w.marks(ribbon.style, ribbon.a, ribbon.b, false);
         }
         w.particles();

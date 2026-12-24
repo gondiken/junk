@@ -1,5 +1,6 @@
 package far.game;
 
+import far.gfx.Island;
 import far.gfx.Look;
 import far.sim.Boots;
 
@@ -133,7 +134,7 @@ final class Gear {
 
     static Look rival(Save s, int island, int i, boolean keeper) {
         int c = away(s, island), t = AWAY[island][1];
-        if (keeper) { int g = 0, best = -1; for (int q : new int[]{0xE8C93F, 0x7B4FA0, 0xE8743A, 0x3FA7A0}) { int far = Math.min(apart(q, c), Math.min(apart(q, kit(s).shirt), apart(q, kit(s).second) + 60)) + (q == 0xE8C93F && island != 2 && island != 3 ? 40 : 0); if (far > best) { best = far; g = q; } } return new Look(SKIN[(island * 2 + 3) % 7], HAIR[(island + 1) % 7], (island * 3 + 4) % 6, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).keeper(); }
+        if (keeper) { int g = 0, best = -1; for (int q : new int[]{0xE8C93F, 0x7B4FA0, 0xE8743A, 0x3FA7A0}) { int far = Math.min(Math.min(apart(q, c), apart(q, Island.TINT[island])), Math.min(apart(q, kit(s).shirt), apart(q, kit(s).second) + 60)) + (q == 0xE8C93F && island != 3 ? 40 : 0); if (far > best) { best = far; g = q; } } return new Look(SKIN[(island * 2 + 3) % 7], HAIR[(island + 1) % 7], (island * 3 + 4) % 6, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).keeper(); }
         Look l = new Look(SKIN[(i * 2 + island) % 7], HAIR[(i * 3 + island) % 7], new int[]{4, 0, 3, 5, 1, 2}[(i + island) % 6], c, t, AWAY[island][2], t, c, 0x26232C, t).number(new int[]{5, 4, 6, 3, 2, 8}[i % 6]);
         l.beard = (i + island) % 4 == 1;
         return l;

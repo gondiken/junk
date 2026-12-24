@@ -1,127 +1,129 @@
 package far.sim;
 
 /**
- * The whole path of the ball after a touch, worked out in advance at 60 steps a second as if nobody were in the way.
- * The line on screen, the players' decisions and the ball itself all use this one path, so they can never disagree.
+ * The whole path of the ball after a touch, worked out in advance as if nobody were in the way: find the strike that sends a real
+ * ball where the line was drawn, then let it run. The line on screen, the players and the ball all use this one path.
  */
 public final class Flight {
-    public static final int RATE = 60, MAX = 270;
-    public static final float DT = 1f / RATE, R = 0.11f, GRAV = 9.8f;
-    /** Goal: inner half width and height; post radius. */
-    public static final float GW = 3.66f, GH = 2.44f, POST = 0.07f;
+    public static final int RATE = 60, MAX = 300;
+    public static final float DT = 1f / RATE, R = Ball.R, GRAV = Ball.GRAV, GW = Ball.GW, GH = Ball.GH, POST = Ball.POST;
     public final float[] x = new float[MAX], y = new float[MAX], z = new float[MAX];
-    /** Steps filled; step where the drawn line ends; step the ball goes in, leaves the pitch or hits the frame (-1 = never). */
+    /** Steps filled; step where the drawn line ends; step the ball goes in, leaves the pitch or strikes the frame (-1 = never). */
     public int n, end, goal, out, frame;
     public float length;
-    private final float[] cum = new float[65];
+    /** Speed off the boot. */
+    public float speed;
+    private final Ball b = new Ball();
 
-    /** Longest bow allowed for a distance. */
-    public static float maxBend(float len, Boots b) { return len * b.bend; }
+    /** Longest bow at the middle that spin can give over a distance, by kind of touch. */
+    public static float maxBend(float len, Kick k, boolean high, Boots s) {
+        float t = k.shot ? len / (pace(len, k, high, s) * 0.80f) : k.lift ? 0.55f + 0.052f * len : len / Math.max(6, 0.72f * ground(len));
+        float a = k.shot || k.lift ? 11 : 3.6f;
+        return Math.min(0.15f * len, a * t * t / 8 * s.bend / Boots.PLAIN.bend);
+    }
+
+    /** Speed for a pass along the ground so that it arrives firm but playable. */
+    private static float ground(float len) {
+        float v = 6.2f + 0.10f * len, k = 0.0135f, c = 1.25f / k;
+        return (float) Math.sqrt((v * v + c) * Math.exp(2 * k * len) - c);
+    }
+
+    private static float pace(float len, Kick k, boolean high, Boots s) {
+        float top = s.shot * 1.18f;
+        if (high) return Math.min(top, 14.5f);
+        return k.lift ? Math.min(top * 0.80f, 11.5f + 0.44f * len) : Math.min(top, 15.5f + 0.72f * len);
+    }
 
     public void build(float x0, float y0, float z0, Kick k, Boots boots) {
         n = 0; goal = out = frame = -1;
-        float tx = k.tx, tz = k.shot ? 0 : k.tz, dx = tx - x0, dz = tz - z0, len = Math.max(0.5f, (float) Math.sqrt(dx * dx + dz * dz));
-        float lim = maxBend(len, boots), b = Math.max(-lim, Math.min(lim, k.bend));
-        // Right of the direction of travel, seen from above with x to the right and -z ahead.
-        float px = -dz / len, pz = dx / len, cx = (x0 + tx) / 2 + px * b * 2, cz = (z0 + tz) / 2 + pz * b * 2;
-        float lx = x0, lz = z0;
-        cum[0] = 0;
-        for (int i = 1; i <= 64; i++) {
-            float t = i / 64f, u = 1 - t, qx = u * u * x0 + 2 * u * t * cx + t * t * tx, qz = u * u * z0 + 2 * u * t * cz + t * t * tz;
-            cum[i] = cum[i - 1] + (float) Math.hypot(qx - lx, qz - lz);
-            lx = qx; lz = qz;
-        }
-        float L = cum[64];
-        length = L;
-        boolean high = y0 > 0.9f;
-        float T, s0, dec = 0, arc = 0, endY = R;
+        boolean high = y0 > 0.9f, air = k.shot || k.lift || high;
+        float tx = k.tx, tz = k.shot ? 0 : k.tz, ty = k.shot ? Math.max(R, k.ty) : R, dx = tx - x0, dz = tz - z0, len = Math.max(0.6f, (float) Math.sqrt(dx * dx + dz * dz));
+        dx /= len; dz /= len;
+        length = len;
+        float lim = maxBend(len, k, high, boots), bend = Math.max(-lim, Math.min(lim, k.bend)), full = 8 * bend / len;
+        float hard = lim > 0 ? Math.abs(bend) / lim : 0, s, up = 0, t;
+        float rise = k.shot ? k.lift ? -0.13f : 0.03f : k.lift ? 0.08f : 0;
         if (k.shot) {
-            endY = Math.max(R, k.ty);
-            if (k.lift) { arc = Math.max(1.5f, Math.min(3.8f, 1.1f + 0.1f * L)); T = Math.max(1.75f * (float) Math.sqrt(2 * arc / GRAV), L / 19f); }
-            else { arc = 0.12f + 0.011f * L; T = L / (high ? boots.shot * 0.72f : boots.shot); }
-            T *= 1 + 0.022f * Math.max(0, L - 15);
-            s0 = L / T;
-        } else if (k.lift) {
-            arc = Math.max(high ? 0.5f : 1.6f, Math.min(4.5f, 0.15f * L));
-            T = 2 * (float) Math.sqrt(2 * arc / GRAV);
-            s0 = L / T;
-        } else {
-            s0 = Math.max(10, Math.min(21, 8 + 0.6f * L)) * (high ? 0.8f : 1);
-            dec = s0 * s0 * 0.64f / (2 * L);
-            T = L / (0.8f * s0);
-        }
-        int seg = 0;
-        float vx = 0, vy = 0, vz = 0;
-        for (int i = 0; ; i++) {
-            float t = i * DT;
-            if (t > T || i >= MAX) { end = Math.min(i, MAX - 1); break; }
-            float d = Math.min(L, s0 * t - 0.5f * dec * t * t), s = t / T;
-            while (seg < 63 && cum[seg + 1] < d) seg++;
-            float q = (seg + Math.min(1, (d - cum[seg]) / Math.max(1e-5f, cum[seg + 1] - cum[seg]))) / 64f, u = 1 - q;
-            float h = k.shot || k.lift ? y0 + (endY - y0) * s + 4 * arc * s * (1 - s) : Math.max(R, y0 - (y0 - R) * 2.2f * s);
-            if (put(u * u * x0 + 2 * u * q * cx + q * q * tx, Math.max(R, h), u * u * z0 + 2 * u * q * cz + q * q * tz)) { end = n - 1; tail(); return; }
-        }
-        if (n < 2) { put(tx, endY, tz); }
-        vx = (x[n - 1] - x[n - 2]) * RATE; vy = k.shot || k.lift ? (y[n - 1] - y[n - 2]) * RATE : 0; vz = (z[n - 1] - z[n - 2]) * RATE;
-        free(vx, vy, vz);
-    }
-
-    /** Adds a step; true once the ball has crossed the goal line. */
-    private boolean put(float px, float py, float pz) {
-        if (n >= MAX) return true;
-        x[n] = px; y[n] = py; z[n] = pz;
-        n++;
-        if (n > 1 && goal < 0 && out < 0) {
-            float zb = z[n - 2];
-            if (zb > 0.02f && pz <= 0.02f) {
-                float f = (zb - 0.02f) / Math.max(1e-5f, zb - pz), ax = x[n - 2] + (px - x[n - 2]) * f, ay = y[n - 2] + (py - y[n - 2]) * f;
-                float side = Math.abs(ax) - GW - POST, top = ay - GH - POST, hit = R + POST;
-                if ((Math.abs(side) < hit && ay < GH + 2 * POST) || (Math.abs(top) < hit && Math.abs(ax) < GW + 2 * POST)) { frame = n - 1; x[n - 1] = ax; y[n - 1] = ay; z[n - 1] = 0.03f; }
-                else if (side < 0 && top < 0) goal = n - 1;
-                else out = n - 1;
-                return true;
+            s = pace(len, k, high, boots) * (1 - 0.16f * hard);
+            t = len / (0.88f * s);
+            up = (ty - y0) / t + 0.5f * (GRAV - rise * s) * t;
+        } else if (air) {
+            // Steeper for short balls, flatter for long ones.
+            float a = high && !k.lift ? 0.05f : Math.max(0.55f, 0.84f - 0.011f * len), drop = y0 - R, c = (float) Math.tan(a);
+            s = (float) Math.sqrt(GRAV * len * len / (2 * Math.max(0.2f, len * c + drop))) * (1 + 0.006f * len);
+            up = s * c; t = len / s;
+        } else { s = ground(len); t = len / (0.8f * s); }
+        // Grass holds back some of the spin.
+        if (!air) full *= 1.5f;
+        float yaw = full / 2, turn = full / t;
+        b.ghost = true;
+        // A few goes at it, each correcting what the last one missed by.
+        for (int go = 0; go < 5; go++) {
+            aim(x0, y0, z0, dx, dz, s, yaw, up, turn, rise, air);
+            float px = x0, py = y0, pz = z0, along = 0, last = 0;
+            int i = 0;
+            for (; i < 600; i++) {
+                px = b.x; py = b.y; pz = b.z; last = along;
+                b.step();
+                along = (b.x - x0) * dx + (b.z - z0) * dz;
+                if (along >= len || !k.shot && air && b.bounced || b.in) break;
+                if (i > 20 && b.vx * dx + b.vz * dz < 0.3f) break;
             }
-            if (Math.abs(px) > 31.5f || pz > 60) { out = n - 1; return true; }
+            float q = along > len && along > last ? (len - last) / (along - last) : 1, ex = px + (b.x - px) * q - x0, ez = pz + (b.z - pz) * q - z0, ey = py + (b.y - py) * q, side = -ex * dz + ez * dx, got = Math.max(0.5f, (i + q) * Ball.DT), run = Math.min(len, ex * dx + ez * dz);
+            float missY = 0, missL = 0;
+            if (k.shot) { missY = ty - ey; up += missY / got; }
+            else if (air) {
+                missL = b.bounced ? len - run : -(ey - R) / Math.max(0.4f, -b.vy / Math.max(1, Math.abs(b.vx * dx + b.vz * dz)));
+                float g = Math.max(0.75f, Math.min(1.3f, 1 + 0.55f * missL / len));
+                s *= g; if (up > 0) up *= g;
+            } else if (run < len * 0.98f) s *= 1.08f;
+            yaw -= side / len;
+            turn = full / got;
+            if (Math.abs(side) < 0.03f && Math.abs(missY) < 0.02f && Math.abs(missL) < 0.12f) break;
         }
-        return false;
+        speed = s;
+        b.ghost = false;
+        aim(x0, y0, z0, dx, dz, s, yaw, up, turn, rise, air);
+        run(b, x0, z0, dx, dz, len, k.shot);
     }
 
-    /** What happens after the line is crossed or the frame is struck. */
-    private void tail() {
-        int i = n - 1;
-        if (i < 1) return;
-        float dt = DT, vx = (x[i] - x[i - 1]) / dt, vy = (y[i] - y[i - 1]) / dt, vz = (z[i] - z[i - 1]) / dt;
-        if (frame == i) {
-            // Off the wood and back into play, a little to the outside it was struck on.
-            float side = Math.abs(Math.abs(x[i]) - GW - POST) < R + POST ? Math.signum(Math.abs(x[i]) - GW - POST) * Math.signum(x[i]) : 0;
-            float sp = Math.max(6, Math.abs(vz));
-            vx = vx * 0.4f + side * 2.5f; vz = sp * 0.34f; vy = y[i] > GH - 0.1f ? 1.5f : Math.max(0, vy * 0.4f);
-        }
-        free(vx, vy, vz);
+    private void aim(float x0, float y0, float z0, float dx, float dz, float s, float yaw, float up, float turn, float rise, boolean air) {
+        float c = (float) Math.cos(yaw), q = (float) Math.sin(yaw);
+        b.x = x0; b.y = y0; b.z = z0;
+        // Out to the right of the target first, then turning left onto it.
+        b.vx = (dx * c - dz * q) * s; b.vz = (dz * c + dx * q) * s; b.vy = air ? up : 0;
+        b.turn = turn; b.rise = rise; b.roll = air ? 0 : s; b.in = false;
     }
 
-    private void free(float vx, float vy, float vz) {
+    /** Follows the ball until the time is up, noting what happens on the way. */
+    private void run(Ball b, float x0, float z0, float dx, float dz, float len, boolean shot) {
+        end = -1;
+        x[0] = b.x; y[0] = b.y; z[0] = b.z; n = 1;
         while (n < MAX) {
-            float px = x[n - 1], py = y[n - 1], pz = z[n - 1];
-            boolean ground = py <= R + 0.005f && Math.abs(vy) < 0.8f;
-            float sp = (float) Math.sqrt(vx * vx + vz * vz), slow = ground ? 3.6f * DT : 0.35f * DT;
-            float k = sp > slow ? (sp - slow) / sp : 0;
-            vx *= k; vz *= k;
-            if (ground) { vy = 0; py = R; } else vy -= GRAV * DT;
-            px += vx * DT; py += vy * DT; pz += vz * DT;
-            if (py < R) { py = R; vy = -vy * 0.5f; vx *= 0.8f; vz *= 0.8f; if (vy < 0.9f) vy = 0; }
-            if (goal >= 0) {
-                // The net takes the pace off.
-                float back = -1.7f + 0.4f * py / GH;
-                if (pz < back) { pz = back; vz = Math.abs(vz) * 0.08f; vx *= 0.3f; vy *= 0.3f; }
-                if (Math.abs(px) > GW - R) { px = Math.signum(px) * (GW - R); vx *= -0.1f; }
-                if (py > GH - R) { py = GH - R; vy = 0; }
+            boolean wood = false;
+            for (int i = 0; i < RATE_SUB; i++) { b.step(); wood |= b.wood; }
+            x[n] = b.x; y[n] = b.y; z[n] = b.z;
+            if (wood && frame < 0) frame = n;
+            if (goal < 0 && out < 0) {
+                if (b.in) goal = n;
+                else if (b.z < -R || Math.abs(b.x) > 31.5f || b.z > 60) out = n;
             }
-            if (put(px, py, pz) && goal != n - 1 && out != n - 1) {
-                if (n >= MAX) return;
-                if (frame == n - 1) { vz = Math.abs(vz) * 0.4f; vx *= 0.5f; }
-            }
+            if (end < 0 && ((b.x - x0) * dx + (b.z - z0) * dz >= len - (shot ? 0.02f : 0.05f) || goal >= 0 || out >= 0 || frame >= 0)) end = n;
+            n++;
         }
+        if (end < 0) end = Math.min(n - 1, 90);
+    }
+
+    private static final int RATE_SUB = 2;
+
+    /** Puts a loose ball where this path was at a step, moving as it was. */
+    public void at(int i, Ball o) {
+        i = Math.max(0, Math.min(n - 1, i));
+        int a = Math.max(0, i - 1);
+        o.x = x[i]; o.y = y[i]; o.z = z[i];
+        float k = i > a ? RATE : 0;
+        o.vx = (x[i] - x[a]) * k; o.vy = (y[i] - y[a]) * k; o.vz = (z[i] - z[a]) * k;
+        o.turn = o.rise = 0; o.roll = o.y < 0.13f ? (float) Math.hypot(o.vx, o.vz) : 0; o.in = goal >= 0 && i >= goal;
     }
 
     public float speed(int i) {

@@ -8,7 +8,6 @@ final class Solver {
     static final class Best { float p; List<Kick> way = new ArrayList<Kick>(); }
     /** Spread of a careful human: metres on the ground per metre of distance, metres at the goal. */
     float hand = 1.4f;
-    private final Field tmp = new Field();
     long strikes;
 
     Field play(Field s, Kick k) {
@@ -18,18 +17,12 @@ final class Solver {
         return f;
     }
 
-    private int outcome(Field s, Kick k, int[] who) {
-        // Deciding is enough to know the result; nobody has moved yet.
-        Man[] m = s.men;
-        tmp.men = m; tmp.holder = s.holder; tmp.ballX = s.ballX; tmp.ballY = s.ballY; tmp.ballZ = s.ballZ;
-        tmp.dSpeed = s.dSpeed; tmp.dDelay = s.dDelay; tmp.kSpeed = s.kSpeed; tmp.kDelay = s.kDelay; tmp.boots = s.boots;
-        Man h = m[s.holder];
-        int act = h.act, from = h.from; float at = h.actT, ax = h.actX, ay = h.actY, fa = h.face;
-        tmp.strike(k);
-        h.act = act; h.actT = at; h.actX = ax; h.actY = ay; h.face = fa; h.from = from;
+    /** What a touch comes to, from a field made by ready(); fills in the lift the game would choose. */
+    private int outcome(Field pre, Kick k, int[] who) {
+        pre.choose(k);
         strikes++;
-        if (who != null) who[0] = tmp.who;
-        return tmp.result;
+        if (who != null) who[0] = pre.who;
+        return pre.result;
     }
 
     private static final float[][] WOB = {{0, 0, 0}, {1, 0, .5f}, {-1, 0, -.5f}, {0, 1, .5f}, {0, -1, -.5f}, {.7f, .7f, -1}, {-.7f, -.7f, 1}, {.7f, -.7f, 0}, {-.7f, .7f, 0}};
@@ -51,19 +44,20 @@ final class Solver {
         return ok / (float) n;
     }
 
-    private static final float[] SX = {-3.2f, -2.4f, -1.4f, 0, 1.4f, 2.4f, 3.2f}, SY = {0.3f, 1.2f, 2.0f}, BB = {0, -0.13f, 0.13f, -0.07f, 0.07f};
+    private static final float[] SX = {-3.2f, -2.4f, -1.4f, 0, 1.4f, 2.4f, 3.2f}, SY = {0.3f, 1.2f, 2.0f}, BB = {0, -0.06f, 0.06f};
 
-    Kick shot(Field s, float[] p) {
-        float len = (float) Math.hypot(s.ballX, s.ballZ);
+    Kick shot(Field now, float[] p) {
+        float len = (float) Math.hypot(now.ballX, now.ballZ);
         Kick best = null;
         p[0] = 0;
         if (len > 34) return null;
-        for (int l = 0; l < 2; l++) for (float x : SX) for (float y : SY) for (float b : BB) {
-            if (l == 1 && b != 0) continue;
-            Kick k = new Kick(x, y, 0, b * len, l == 1, true);
+        Field s = now.ready();
+        for (float b : BB) for (float x : SX) for (float y : SY) {
+            if (p[0] > 0.99f) return best;
+            Kick k = new Kick(x, y, 0, b * len, false, true);
             if (outcome(s, k, null) != Field.GOAL) continue;
             float r = robust(s, k, Field.GOAL, -1);
-            if (r > p[0]) { p[0] = r; best = k.snap(); }
+            if (r > p[0] + (b != 0 ? 0.03f : 0)) { p[0] = r; best = k.snap(); outcome(s, best, null); }
         }
         return best;
     }
@@ -76,6 +70,7 @@ final class Solver {
         if (k != null) { b.p = p[0]; b.way.add(k); }
         if (depth <= 1 || b.p > 0.98f) return b;
         List<Object[]> cand = new ArrayList<Object[]>();
+        Field pre = s.ready();
         for (int i = 0; i < s.men.length; i++) {
             Man m = s.men[i];
             if (!m.ours || i == s.holder) continue;
@@ -91,30 +86,42 @@ final class Solver {
                     if (gz + oz < 1.5f) oz = 0;
                     float len = (float) Math.hypot(gx + ox - s.ballX, gz + oz - s.ballZ);
                     if (len < 3 || len > 45) continue;
-                    for (int l = 0; l < 2; l++) for (int c = 0; c < 3; c++) {
-                        Kick q = new Kick(gx + ox, 0, gz + oz, BB[c] * len, l == 1, false);
+                    for (int c = 0; c < 3; c++) {
+                        Kick q = new Kick(gx + ox, 0, gz + oz, BB[c] * len, false, false);
                         int[] w = new int[1];
-                        if (outcome(s, q, w) != Field.RECEIVED || w[0] != i) continue;
-                        float r = robust(s, q, Field.RECEIVED, i);
+                        if (outcome(pre, q, w) != Field.RECEIVED || w[0] != i) continue;
+                        float r = robust(pre, q, Field.RECEIVED, i);
                         if (r < 0.3f) continue;
                         q.snap();
-                        Field f = play(s, q);
-                        if (f.result != Field.RECEIVED) continue;
-                        float[] sp = new float[1];
-                        shot(f, sp);
-                        float goal = (float) Math.hypot(f.ballX, f.ballZ);
-                        cand.add(new Object[]{r * (0.03f + sp[0]) + 0.02f * r * Math.max(0, 30 - goal) / 30, q, f, r});
+                        float goal = (float) Math.hypot(q.tx, q.tz);
+                        cand.add(new Object[]{r * (1 + 0.6f * Math.max(0, 30 - goal) / 30) - (c > 0 ? 0.05f : 0), q, null, r});
                     }
                 }
             }
         }
-        Collections.sort(cand, new Comparator<Object[]>() { public int compare(Object[] a, Object[] c) { return Float.compare((Float) c[0], (Float) a[0]); } });
-        for (int i = 0; i < Math.min(wide, cand.size()); i++) {
-            Object[] c = cand.get(i);
+        Comparator<Object[]> order = new Comparator<Object[]>() { public int compare(Object[] a, Object[] c) { return Float.compare((Float) c[0], (Float) a[0]); } };
+        Collections.sort(cand, order);
+        // Only the most promising few are followed any further.
+        List<Object[]> good = new ArrayList<Object[]>();
+        for (Object[] c : cand) {
+            if (good.size() >= 7) break;
+            Field f = play(s, outcomeOf(pre, (Kick) c[1]));
+            if (f.result != Field.RECEIVED) continue;
+            float[] sp = new float[1];
+            shot(f, sp);
+            c[0] = (Float) c[3] * (0.03f + sp[0]) + 0.02f * (Float) c[3] * Math.max(0, 30 - (float) Math.hypot(f.ballX, f.ballZ)) / 30;
+            c[2] = f;
+            good.add(c);
+        }
+        Collections.sort(good, order);
+        for (int i = 0; i < Math.min(wide, good.size()); i++) {
+            Object[] c = good.get(i);
             Best n = solve((Field) c[2], depth - 1, wide);
             float v = n.p * (Float) c[3];
             if (v > b.p + 0.02f) { b.p = v; b.way = new ArrayList<Kick>(); b.way.add((Kick) c[1]); b.way.addAll(n.way); }
         }
         return b;
     }
+
+    private Kick outcomeOf(Field pre, Kick k) { outcome(pre, k, null); return k; }
 }

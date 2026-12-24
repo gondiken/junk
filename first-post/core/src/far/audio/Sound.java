@@ -1,12 +1,16 @@
 package far.audio;
 
 /**
- * All sound. Ball, net, post, whistle and crowd are recordings (assets/sounds); the air of each island, the paper and stamp noises
+ * All sound. Ball, net, post, whistle and crowd are recordings (assets/sounds), and so are the birds; the paper and stamp noises
  * and a slow plucked waltz written for the game are made while it runs. render is called from the audio thread; everything else may be called from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
     public static final int KICK = 0, SHOT = 1, TOUCH = 2, BOUNCE = 3, POST = 4, NET = 5, SAVE = 6, CHEER = 7, SIGH = 8, WHISTLE = 9, TAP = 10, GOAL = 11, STAMP = 12, REWIND = 13, PAGE = 14, COUNT = 15;
+    /** Voices of the islands, heard now and then with quiet between them; three calls of a robin, and crickets at night. */
+    private static final int CALLS = 4;
+    private final float[][] calls = new float[CALLS][];
+    private double callIn = 3;
 
     private final float[][] fx = new float[COUNT][];
     private final float[][] other = new float[COUNT][];
@@ -27,9 +31,8 @@ public final class Sound {
     /** Set while another app is playing music; the game's own music then stays silent. */
     public volatile boolean otherMusic;
     public volatile int place = -1;
-    private float masterNow, ambNow, musNow;
+    private float masterNow, musNow;
     private int placeNow = -1, seed = 12345;
-    private float lp1, lp2, lp3, br1, br2;
     private double t, wait;
     private int step;
     private final float[] echoL = new float[17280], echoR = new float[23040];
@@ -60,7 +63,7 @@ public final class Sound {
     }
 
     /** File names of the recordings and what they are for: effect, loudness. A second take of the same effect is used in turn. */
-    public static final String[] FILES = {"kick", "kick_b", "shot", "shot_b", "kick_c", "bounce", "post", "net", "save", "cheer", "aww", "whistle"};
+    public static final String[] FILES = {"kick", "kick_b", "shot", "shot_b", "kick_c", "bounce", "post", "net", "save", "cheer", "aww", "whistle", "bird_a", "bird_b", "bird_c", "crickets"};
     private static final int[] USE = {KICK, KICK, SHOT, SHOT, TOUCH, BOUNCE, POST, NET, SAVE, CHEER, SIGH, WHISTLE};
     private static final float[] LEVEL = {1.0f, 1.0f, 1.05f, 1.05f, 0.9f, 1.0f, 0.75f, 0.9f, 0.95f, 0.55f, 0.6f, 0.45f};
 
@@ -74,6 +77,7 @@ public final class Sound {
             float a = (short) (wav[44 + j * 2] & 255 | wav[45 + j * 2] << 8), b = (short) (wav[46 + j * 2] & 255 | wav[47 + j * 2] << 8);
             d[k] = (a + (b - a) * (float) (at - j)) / 32768;
         }
+        if (i >= USE.length) { calls[i - USE.length] = tail(d); return; }
         int id = USE[i];
         level[id] = LEVEL[i];
         if (i > 0 && USE[i - 1] == id) other[id] = tail(d); else fx[id] = tail(d);
@@ -227,23 +231,7 @@ public final class Sound {
                 if (vMusic[v]) { s *= musNow; ml += s * vL[v]; mr += s * vR[v]; } else { s *= fxGain; l += s * vL[v]; r += s * vR[v]; }
                 vPos[v] += vRate[v];
             }
-            // Island air, cross-faded when the place changes.
-            boolean same = placeNow == place;
-            ambNow += ((same ? ambience : 0) - ambNow) * 0.00006f;
-            if (!same && ambNow < 0.01f) placeNow = place;
-            if (ambNow > 0.002f && placeNow >= 0) {
-                float n = noise(), m = noise();
-                lp1 += (n - lp1) * 0.020f; lp2 += (m - lp2) * 0.022f; lp3 += (lp1 - lp3) * 0.02f; br1 += (n - br1) * 0.16f; br2 += (m - br2) * 0.14f;
-                // The sea is always somewhere near.
-                float w1 = 0.5f + 0.5f * (float) Math.sin(t * 0.55 + Math.sin(t * 0.13) * 1.4), w2 = 0.5f + 0.5f * (float) Math.sin(t * 0.43 + 2);
-                float sea = placeNow == 0 || placeNow == 5 || placeNow == 7 ? 1 : 0.45f, wind = placeNow == 1 || placeNow == 6 ? 1 : 0.35f;
-                float al = lp1 * (0.3f + 1.3f * w1 * w1) * sea + br1 * 0.10f * w1 * w1 * w1 * sea, ar = lp2 * (0.3f + 1.3f * w2 * w2) * sea + br2 * 0.10f * w2 * w2 * w2 * sea;
-                float g = 0.55f + 0.45f * (float) Math.sin(t * 0.31 + 2 * Math.sin(t * 0.17));
-                al += lp1 * wind * g; ar += lp2 * wind * (1.1f - g);
-                if (placeNow == 2) { al += lp3 * 3.2f; ar += lp3 * 3.2f; }
-                if (placeNow == 4) { al += (br1 - lp1) * 0.16f; ar += (br2 - lp2) * 0.16f; }
-                l += al * ambNow * 0.55f; r += ar * ambNow * 0.55f;
-            }
+            if ((i & 63) == 0) call(64f / RATE);
             if ((i & 63) == 0) tune(64f / RATE);
             // A soft reed under the plucked notes.
             padA += (padWant - padA) * 0.00006f;
@@ -266,6 +254,20 @@ public final class Sound {
             out[i * 2] = clip(l * masterNow);
             out[i * 2 + 1] = clip(r * masterNow);
         }
+    }
+
+    /** Lets something on the island be heard, near or far, and then waits. No constant rush of sea or wind: through a phone that is only noise. */
+    private void call(float dt) {
+        if (placeNow != place) { placeNow = place; callIn = 2.5; }
+        if (placeNow < 0 || ambience < 0.01f || (callIn -= dt) > 0) return;
+        boolean night = placeNow == 7;
+        // Few birds in the snow and by the volcano.
+        float rare = placeNow == 6 || placeNow == 4 ? 2.6f : 1, r = 0.5f + 0.5f * noise();
+        float[] d = calls[night ? 3 : Math.min(2, (int) (r * 3))];
+        if (d == null) { callIn = 10; return; }
+        float near = 0.5f + 0.5f * noise();
+        voice(d, ambience * (night ? 0.10f + 0.06f * near : 0.07f + 0.13f * near * near), noise() * 0.9f, night ? 0.96 + 0.05 * near : 0.82 + 0.04 * placeNow % 0.2 + 0.08 * near, false);
+        callIn = rare * (night ? 3.5 + 4 * near : r > 0.55f ? 1.1 + near : 6 + 9 * near);
     }
 
     private static short clip(float v) {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Desktop checks; needs a JDK, gcc and Mesa (libegl-dev libgles-dev). Prints what failed; takes about a minute.
+# Desktop checks; needs a JDK, gcc and Mesa (libegl-dev libgles-dev). Prints what failed; takes a few minutes.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build/desk
@@ -9,6 +9,9 @@ javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -d build/desk $(find c
 run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp build/desk "$@"; }
 run far.game.Checks rules
 run far.game.Checks sound
+# Lines drawn by a shaky finger, and two fingers on the view.
+run far.game.Checks hand 540 1170
+run far.game.Checks hand 1200 700
 # Every story move, drawn with a finger, on a tall phone, a short one, a tablet and an unfolded phone.
 for s in "540 1170" "540 960" "600 800" "1200 700"; do
   echo "Screen $s"
