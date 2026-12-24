@@ -1,0 +1,160 @@
+package wort.game;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Random;
+import wort.desktop.Tour;
+import wort.rules.Garden;
+import wort.rules.Mind;
+import wort.rules.Seed;
+
+/**
+ * Plays the real game through the glass, with a finger that lands beside its aim, trembles and slides.
+ * It only touches; it reads the board to know what it wants to do.
+ */
+public final class Robot {
+    public final Tour tour;
+    private final Random chance;
+    /** How far a touch lands from its aim, in page units; the page is 1080 wide. */
+    public float miss = 26;
+    public int wrong, touches, strength = 3;
+    /** Takes pictures of every step when set. */
+    public String film;
+    private int shot;
+
+    public Robot(Tour tour, long seed) {
+        this.tour = tour;
+        chance = new Random(seed);
+    }
+
+    private float off() {
+        return (float) Math.max(-2, Math.min(2, chance.nextGaussian())) * miss;
+    }
+
+    void frame(double s) {
+        tour.run(s);
+        if (film != null) try {
+            tour.picture(String.format("%s%04d.png", film, shot++));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A touch that wobbles while it lasts. */
+    void tap(float x, float y) {
+        touches++;
+        x += off();
+        y += off();
+        tour.touch(App.DOWN, x, y);
+        for (int i = 0; i < 4; i++) {
+            tour.run(.017);
+            x += off() * .12f;
+            y += off() * .12f;
+            tour.touch(App.MOVE, x, y);
+        }
+        tour.run(.017);
+        tour.touch(App.UP, x, y);
+        frame(.05);
+    }
+
+    void drag(float x0, float y0, float x1, float y1) {
+        touches++;
+        x0 += off(); y0 += off(); x1 += off(); y1 += off();
+        tour.touch(App.DOWN, x0, y0);
+        for (int i = 1; i <= 12; i++) {
+            tour.run(.017);
+            tour.touch(App.MOVE, x0 + (x1 - x0) * i / 12 + off() * .1f, y0 + (y1 - y0) * i / 12 + off() * .1f);
+        }
+        frame(.05);
+        tour.touch(App.UP, x1, y1);
+        frame(.05);
+    }
+
+    public Screen screen() {
+        return tour.app.screen;
+    }
+
+    /** Plays the match on the screen to its end; true when the player at the bottom won. */
+    public boolean match() {
+        MatchScreen m = (MatchScreen) screen();
+        for (int guard = 0; guard < 4000 && m.winner == -2; guard++) {
+            Garden g = m.now();
+            boolean mine = !g.over() && (g.turn == 0 || m.two);
+            if (!mine || m.view.busy()) {
+                if (!mine && !g.over()) pause();
+                frame(.1);
+                continue;
+            }
+            if (g.canMove(1 - g.turn) || g.seeds[g.turn] != 0) {
+                Mind mind = new Mind();
+                mind.limit = 40000;
+                int want = mind.choose(g, m.puzzle >= 0 ? 40 : strength), had = m.moves.size();
+                if (m.puzzle >= 0) {
+                    mind.limit = 4000000;
+                    want = mind.choose(g, 40);
+                }
+                play(m, want);
+                if (m.moves.size() == had || m.moves.get(had) != want) wrong++;
+            } else frame(.1);
+        }
+        frame(2.4);
+        return m.winner == 0;
+    }
+
+    /** Lets the rival's own thread think. */
+    private static void pause() {
+        try {
+            Thread.sleep(4);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void play(MatchScreen m, int move) {
+        int t = Garden.tile(move), s = Garden.seed(move);
+        float x = m.view.tileX(t), y = m.view.tileY(t);
+        if (s == Seed.PLAIN) {
+            tap(x, y);
+            return;
+        }
+        int side = m.now().turn, i = 0, n = Integer.bitCount(m.startSeeds(side));
+        for (int k = 1; k < s; k++) i += m.startSeeds(side) >> k & 1;
+        float sx = m.seedX(side, i, n), sy = side == 0 ? m.bottomY : m.topY;
+        if (chance.nextBoolean()) drag(sx, sy, x, y + 96);
+        else {
+            tap(sx, sy);
+            frame(.3);
+            tap(x, y);
+        }
+    }
+
+    public static void main(String[] a) throws IOException {
+        int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]), w = Integer.parseInt(a[2]), h = Integer.parseInt(a[3]);
+        String out = a.length > 4 ? a[4] : null;
+        StringBuilder log = new StringBuilder();
+        int lost = 0, wrong = 0, touches = 0;
+        for (int i = from; i < to; i++) {
+            Tour t = new Tour(w, h, "won=" + ((1L << i) - 1) + "\nseeds=254\nflower=" + i % 20 + "\ntile=" + i % 8 + "\nglaze=" + i % 8 + "\n");
+            Robot r = new Robot(t, i);
+            t.run(.5);
+            t.app.go(new GateScreen(t.app, t.app.journey.matches.get(i), false));
+            t.run(.8);
+            if (out != null) t.picture(out + "gate" + i + ".png");
+            GateScreen gate = (GateScreen) r.screen();
+            r.tap(540, gate.play.y);
+            t.run(1);
+            if (out != null) t.picture(out + "start" + i + ".png");
+            MatchScreen m = (MatchScreen) r.screen();
+            boolean won = r.match();
+            if (out != null) t.picture(out + "end" + i + ".png");
+            r.tap(m.again.x, m.again.y);
+            t.run(1);
+            if (m.winner != -2 || m.moves.size() != 0) throw new IllegalStateException("again did not start over in match " + i);
+            lost += won ? 0 : 1;
+            wrong += r.wrong;
+            touches += r.touches;
+            log.append(won ? 'W' : '-');
+        }
+        System.out.println(w + "x" + h + " matches " + from + " to " + to + ": " + log + ", touches " + touches + ", landed wrong " + wrong);
+    }
+}
