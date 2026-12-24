@@ -23,20 +23,21 @@ public final class Checks {
 
     public static void main(String[] a) throws Exception {
         Moves m = new Moves(Files.readAllBytes(Paths.get("assets/moves.txt")));
-        if (a[0].equals("rules")) rules(m); else if (a[0].equals("hand")) hand(m, Integer.parseInt(a[1]), Integer.parseInt(a[2])); else if (a[0].equals("touch")) touch(m, Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); else sound();
+        if (a[0].equals("rules")) rules(m, a.length > 2 ? Integer.parseInt(a[1]) : 0, a.length > 2 ? Integer.parseInt(a[2]) : 1); else if (a[0].equals("hand")) hand(m, Integer.parseInt(a[1]), Integer.parseInt(a[2])); else if (a[0].equals("touch")) touch(m, Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); else sound();
         System.out.println(bad == 0 ? a[0] + ": all passed" : a[0] + ": " + bad + " failed");
         System.exit(bad == 0 ? 0 : 1);
     }
 
-    static void rules(Moves m) {
+    /** The whole of it, or one part of several that can run side by side. */
+    static void rules(Moves m, int part, int of) {
         int n = 0, worse = 0, none = 0;
-        for (int l = 0; l < 80; l++) {
+        if (part == 0) for (int l = 0; l < 80; l++) {
             expect(m.story[l] != null, "move " + l + " exists");
             if (m.story[l] == null) continue;
             expect(m.story[l].length == (l % 10 == 9 ? 3 : 1), "move " + l + " has its parts");
             for (Move q : m.story[l]) { n++; whole(q, "move " + l); for (Gear.Shoe s : Gear.SHOES) if (Moves.play(q, q.way, s.boots).result != Field.GOAL) worse++; }
         }
-        for (int t = 0; t < 3; t++) { expect(m.extra[t].size() >= 35, "tier " + t + " has " + m.extra[t].size()); for (Move q : m.extra[t]) { n++; whole(q, "extra " + t); if (App.mirror(q) == null) none++; } }
+        if (part == 0) for (int t = 0; t < 3; t++) { expect(m.extra[t].size() >= 35, "tier " + t + " has " + m.extra[t].size()); for (Move q : m.extra[t]) { n++; whole(q, "extra " + t); if (App.mirror(q) == null) none++; } }
         System.out.println(n + " moves; " + none + " with no mirror image; stored ways that change with better boots: " + worse + " of " + 96 * Gear.SHOES.length);
         // Odd touches must always end, and end the same way twice.
         Random r = new Random(1);
@@ -44,6 +45,7 @@ public final class Checks {
         for (int i = 0; i < 20000; i++) {
             Move q = m.story[r.nextInt(80)][0];
             Kick k = new Kick(r.nextFloat() * 58 - 29, r.nextFloat() * 3, r.nextFloat() * 45, r.nextFloat() * 20 - 10, r.nextBoolean(), r.nextInt(3) == 0).snap();
+            if (i % of != part) continue;
             Field x = Moves.play(q, new Kick[]{k}, Boots.PLAIN), y = Moves.play(q, new Kick[]{Kick.parse(k.toString())}, Boots.PLAIN);
             ends[x.result]++;
             expect(x.result == y.result && x.ballX == y.ballX && x.ballZ == y.ballZ, "same touch, same end: " + k);

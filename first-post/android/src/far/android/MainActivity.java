@@ -30,6 +30,7 @@ import far.audio.Sound;
 import far.game.App;
 import far.game.Platform;
 import far.gfx.Body;
+import far.gfx.Clips;
 
 /** The Android shell: a full-screen drawing surface, touch input, sound, vibration and one save file. */
 public final class MainActivity extends Activity implements Platform, GLSurfaceView.Renderer {

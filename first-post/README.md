@@ -11,6 +11,9 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
   one spot colour); only the players, the ball and your ribbon are in full colour.
 - The ball obeys gravity, drag, spin, turf and posts (`core/src/far/sim/Ball.java`); the line shown while drawing is the path it will take.
 
+- A lost ball is not the end: defenders clear it when they are pressed and pass it when they are not, keepers punt or throw it out, and when it
+  falls to your side the attack goes on (`core/src/far/sim/Field.java`, from `spill`).
+- Every story match has a score and a minute; giving the ball away can end in a goal at the other end.
 - Offside counts. An orange line shows where it lies while you draw, a pennant marks whoever is beyond it, and a linesman runs along; after an offside
   pass the game goes back to the moment it was played and looks along the line.
 - The band (`core/src/far/audio/Sound.java`) is computed: it plays up while the ball moves and gives room while you think.
@@ -39,6 +42,8 @@ key is not in this repository.
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
   How they walk and run comes from recordings of real people (the motion files of [pybullet](https://pypi.org/project/pybullet/), zlib licence),
-  turned into the tables of `core/src/far/gfx/Gait.java` by `art/motion/strides.py`; everything else is computed in `core/src/far/gfx/Motion.java`; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
+  turned into the tables of `core/src/far/gfx/Gait.java` by `art/motion/strides.py`; how they celebrate, wait, sulk and kick follows
+  recordings from the Carnegie Mellon motion capture database, packed into `assets/clips.bin` by `art/motion/clips.py`; `core/src/far/gfx/Motion.java` joins these up and computes the rest; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
 - `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter, `lib/LICENSES.txt` those for the physics engine in `lib/`.
+- The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (bvh files by Bruce Hahne)
 - Gear is saved by its place in the lists in `Gear.java`: only add new pieces at the end.

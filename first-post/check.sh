@@ -7,7 +7,7 @@ J=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
 gcc -shared -fPIC -O2 -o build/libglshim.so desktop/glshim.c -I"$J/include" -I"$J/include/linux" -lEGL -lGLESv2
 javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "lib/*" -d build/desk $(find core/src desktop/src -name '*.java')
 run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp "build/desk:lib/*" "$@"; }
-run far.game.Checks rules
+P=""; for p in 0 1 2 3; do run far.game.Checks rules $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
 run far.game.Checks sound
 run far.desktop.Limbs 0 80
 run far.desktop.Shoves 0 80
