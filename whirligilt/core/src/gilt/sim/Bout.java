@@ -35,6 +35,7 @@ public final class Bout {
             double a = i == 0 ? -Math.PI / 2 : angle(i - 1, n), r = d.rim(a) + (i == 0 ? 0.030 : 0.066); Top t = world.tops[i];
             t.place(Math.cos(a) * r, Math.sin(a) * r, Dish.TABLE + 0.03, 0, 0, 0);
             if (i > 0) brain[i] = new Brain(match.style[i - 1], Math.max(0, match.skill[i - 1] - ease), seed * 31 + i + (won + lost) * 7);
+            if (i > 0 && match.id > 2) brain[i].thrift = 0.9;
         }
     }
 
@@ -45,7 +46,7 @@ public final class Bout {
         for (int i = 0; i < world.tops.length; i++) {
             double a = i == 0 ? -Math.PI / 2 : angle(i - 1, world.tops.length - 1), q = d.rim(a) * 0.74, x = Math.cos(a) * q, y = Math.sin(a) * q, vx, vy, spin;
             if (i == 0) { double k = Math.hypot(dx, dy) + 1e-9, v = 0.25 + 0.55 * power; vx = dx / k * v; vy = dy / k * v; spin = Top.FULL * (0.90 + 0.10 * power); }
-            else { double b = a + Math.PI + (r.nextDouble() - 0.5) * 1.3, v = 0.25 + 0.35 * r.nextDouble(); vx = Math.cos(b) * v; vy = Math.sin(b) * v; spin = Top.FULL * match.spin[i - 1] * (1 - 0.25 * ease); }
+            else { double b = a + Math.PI + (r.nextDouble() - 0.5) * 1.3, v = 0.25 + 0.35 * r.nextDouble(); vx = Math.cos(b) * v; vy = Math.sin(b) * v; spin = Top.FULL * match.spin[i - 1]; }
             world.tops[i].place(x, y, d.height(x, y) + 0.012, vx, vy, spin);
         }
     }

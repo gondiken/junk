@@ -28,7 +28,7 @@ final class Save {
     /** How many tops are yours; the last one is won in the long bowl. */
     int owned() { return won + 1 + (won == 30 && best >= LONG ? 1 : 0); }
     /** How many must fall in the long bowl, in one go, for its top. */
-    static final int LONG = 10;
+    static final int LONG = 8;
 
     String write() {
         StringBuilder b = new StringBuilder();

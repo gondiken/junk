@@ -8,7 +8,7 @@ A game of fighting tops for Android, played offline against the computer. Everyt
 - Knock the rival over the rim, best where the gold edge stops, or keep spinning longer. The ring around a top is the spin it has left.
 - Two fingers zoom.
 
-Thirty bowls in five places, and at the end a long bowl where one rival follows another: ten in one go win the last top. The top of the first rival in each bowl is won with it and
+Thirty bowls in five places, and at the end a long bowl where one rival follows another: eight in one go win the last top. The top of the first rival in each bowl is won with it and
 turns vermilion. The petals under a top show how long it spins, how fast it runs and how hard it strikes: a broad foot runs fast and tires soon, a sharp one spins long and hardly moves, a toothed edge hits hard. No ads,
 payments, timers or chance.
 
@@ -20,7 +20,7 @@ Set `GILT_KEYSTORE` to the release key. An update must be signed with the same k
 
 ## Check
 
-    ./check.sh          # fairness, play through the touch screen, random fingers, blinks and jumps
+    ./check.sh          # fairness, play through the touch screen, random fingers, awkward touches, blinks and jumps
     ./desk.sh && ./run.sh gilt.desktop.Tour out.png 540 1170 'save=won=9;top=6;thrown=1' go=9 wait=1 shot    # stills, see Tour.java
     ./simrun.sh gilt.game.Tune 12    # new values for Match.TUNE after a change to the physics
 

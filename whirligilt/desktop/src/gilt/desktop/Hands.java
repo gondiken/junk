@@ -1,0 +1,54 @@
+package gilt.desktop;
+
+import gilt.game.App;
+import gilt.sim.*;
+
+/** Tries the awkward things that fingers and players do, and says of each whether it went right: leaving early, resting fingers, second fingers, swipes that come too soon, and where the camera looks. */
+public final class Hands {
+    static Desk desk; static App app; static int bad; static final int W = 540, H = 1170;
+    static void start(String save) { desk = new Desk(); desk.saved = save.replace(';', '\n'); app = new App(desk); app.created(Tour.gl); app.resized(W, H); app.insets(40, 16); Tour.app = app; Tour.held = false; Tour.run(0.5f); }
+    static void say(String what, boolean ok) { System.out.println((ok ? "right  " : "WRONG  ") + what); if (!ok) bad++; }
+    static String kept(String key) { if (desk.saved != null) for (String l : desk.saved.split("\n")) if (l.startsWith(key + "=")) return l.substring(key.length() + 1); return "none"; }
+    static void enter(int bowl) { app.go(bowl); Tour.run(2.5f); }
+    static void swipe(int id, float x0, float y0, float x1, float y1) { app.touch(App.DOWN, id, x0, y0, Tour.clock); for (int k = 1; k <= 5; k++) { Tour.step(); app.touch(App.MOVE, id, x0 + (x1 - x0) * k / 5, y0 + (y1 - y0) * k / 5, Tour.clock); } Tour.step(); app.touch(App.UP, id, x1, y1, Tour.clock); Tour.step(); }
+    static void launch() { swipe(0, 270, 900, 270, 600); Tour.run(0.6f); }
+    static boolean running() { return app.where().startsWith("run"); }
+    /** Lets a top, 0 being the player's, fall at once. */
+    static void drop(int i) { app.fight().world.tops[i].down = true; Tour.step(); Tour.step(); }
+    static void win(int falls) { for (int k = 0; k < falls; k++) { if (k > 0) { Tour.run(4); } launch(); for (int i = 1; i < app.fight().world.tops.length; i++) app.fight().world.tops[i].down = true; Tour.step(); Tour.step(); } }
+
+    public static void main(String[] a) throws Exception {
+        Tour.gl = new DesktopGl(W, H); Tour.s = W / 400f; Tour.gl.skip = true;
+        for (float t : new float[]{0.05f, 0.6f, 1.7f, 2.5f}) { start("won=9;top=6;thrown=1"); enter(9); win(2); Tour.run(t); app.back(); Tour.run(1); say("a win counts when left after " + t + " s: won " + kept("won") + ", top " + kept("top"), kept("won").equals("10") && kept("top").equals("10")); }
+        start("won=9;top=6;thrown=1"); enter(9); win(2); say("a win is written down at once", kept("won").equals("10"));
+        start("won=29;top=6;thrown=1"); enter(29); win(3); app.back(); Tour.run(1); say("the last bowl's top is yours: top " + kept("top"), kept("won").equals("30") && kept("top").equals("30"));
+
+        start("won=30;top=6;thrown=1"); enter(30); launch();
+        for (int k = 0; k < 8; k++) { int n = app.fight().beaten; app.fight().world.tops[1].down = true; for (int q = 0; q < 200 && app.fight().beaten == n; q++) Tour.step(); for (int q = 0; q < 200 && app.fight().gone(1); q++) { Tour.step(); } }
+        say("the long bowl's best is kept while it goes on: " + kept("best"), Integer.parseInt(kept("best")) >= 8);
+        app.back(); Tour.run(1); say("its top is yours: top " + kept("top"), kept("top").equals("31"));
+        enter(3); for (int k = 0; k < 2; k++) { if (k > 0) Tour.run(4); launch(); drop(0); } boolean show = false; for (int k = 0; k < 240; k++) { Tour.step(); show |= app.where().equals("prize"); } say("a lost match elsewhere brings no prize", !show);
+        start("won=30;top=6;thrown=1"); enter(30); launch(); for (int k = 0; k < 8; k++) { int n = app.fight().beaten; app.fight().world.tops[1].down = true; for (int q = 0; q < 200 && app.fight().beaten == n; q++) Tour.step(); for (int q = 0; q < 200 && app.fight().gone(1); q++) Tour.step(); }
+        drop(0); show = false; for (int k = 0; k < 200; k++) { Tour.step(); show |= app.where().equals("prize"); } say("the long bowl shows its prize", show);
+
+        start("won=9;top=6;thrown=1"); enter(5); launch(); app.touch(App.DOWN, 0, 270, 560, Tour.clock); Tour.run(0.3f); drop(0); Tour.run(4); app.touch(App.UP, 0, 270, 560, Tour.clock); Tour.run(0.5f); say("lifting a finger held since the last fall throws nothing", !running());
+        for (float t : new float[]{0.05f, 0.2f, 0.5f, 1.2f}) { start("won=9;top=6;thrown=1"); enter(5); launch(); drop(0); Tour.run(t); swipe(0, 270, 900, 270, 600); Tour.run(2.2f); say("a swipe " + t + " s after a fall throws the next", running() || app.fight().won + app.fight().lost > 1); }
+        start("won=9;top=6;thrown=1"); enter(5); launch(); app.touch(App.DOWN, 0, 270, 560, Tour.clock); Tour.run(0.3f); drop(0); Tour.run(4); swipe(1, 300, 900, 300, 600); Tour.run(1); say("with one finger resting, another throws", running() || app.fight().won + app.fight().lost > 1); app.touch(App.UP, 0, 270, 560, Tour.clock);
+
+        double before = 0, most = 0; Top me = null; boolean leads = false;
+        for (int t = 0; t < 8 && !leads; t++) {
+            // Tried again when the fall happens to end in the middle of it.
+            start("won=9;top=6;thrown=1"); enter(5); launch(); app.touch(App.DOWN, 0, 250, 560, Tour.clock); Tour.run(0.2f); me = app.fight().world.tops[0]; before = most = me.tired;
+            app.touch(App.DOWN, 1, 200, 800, Tour.clock); for (int k = 1; k <= 5; k++) { Tour.step(); app.touch(App.MOVE, 1, 200 + k * 30, 800 - k * 30, Tour.clock); } for (int k = 0; k < 6; k++) { Tour.step(); most = Math.max(most, me.tired); }
+            leads = running();
+        }
+        say("one finger leads while another flicks", most > before + 0.1 && me.steer); app.touch(App.UP, 1, 350, 650, Tour.clock); Tour.step(); say("the first goes on leading", me.steer || !running());
+        app.touch(App.UP, 0, 250, 560, Tour.clock);
+
+        // The camera while a loser rolls away.
+        int falls = 0, far = 0; double worst = 0; Tour.rnd.setSeed(3);
+        for (int b = 6; b < 30; b += 4) { start("won=29;top=" + b + ";thrown=1"); enter(b); for (int k = 0; k < 60 * 25; k++) { Tour.finger(1); Tour.step(); if (app.where().startsWith("over")) { float[] c = app.spot(-1); double off = Math.abs(c[0] - W / 2.0) / W; worst = Math.max(worst, off); if (off > 0.3) far++; falls++; } } }
+        say(String.format("the bowl stays in view after a fall: worst %.0f%% of the width aside in %d frames", worst * 100, falls), far == 0);
+        System.out.println(bad == 0 ? "all right" : bad + " wrong"); System.exit(bad == 0 ? 0 : 1);
+    }
+}

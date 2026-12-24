@@ -8,9 +8,11 @@ import java.util.Random;
  * still: only throws. chase: always leans at the rival. flick: thrusts at the rival without a pause. tap: touches at random. calm: a middling player who thinks. good: a good one. thumb: flicks at what is near every second or so, rests between, and keeps off the rim.
  */
 public final class Robot {
+    /** The help that a player gets after losses, 0 to 0.22. */
+    static double ease;
     static final String[] KIND = {"still", "chase", "flick", "tap", "calm", "good", "thumb"};
     public static void main(String[] a) throws Exception {
-        final int games = a.length > 0 ? Integer.parseInt(a[0]) : 24; final int n = Match.ROAD.length; final double[][][] r = new double[n][KIND.length][];
+        ease = a.length > 1 ? Double.parseDouble(a[1]) : 0; final int games = a.length > 0 ? Integer.parseInt(a[0]) : 24; final int n = Match.ROAD.length; final double[][][] r = new double[n][KIND.length][];
         java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(4);
         for (int m = 0; m < n; m++) for (int k = 0; k < KIND.length; k++) { final int mm = m, kk = k; ex.submit(new Runnable() { public void run() { try { r[mm][kk] = play(mm, kk, games); } catch (Throwable t) { t.printStackTrace(); } } }); }
         ex.shutdown(); ex.awaitTermination(1, java.util.concurrent.TimeUnit.HOURS);
@@ -25,7 +27,7 @@ public final class Robot {
         double wins = 0, time = 0, falls = 0, rimW = 0, w = 0, rimL = 0, l = 0;
         for (int g = 0; g < games; g++) {
             Random r = new Random(g * 991 + m * 13 + kind);
-            Bout b = new Bout(Match.ROAD[m], pick(m, kind, r), g + 1, 0); Finger f = new Finger(kind, r);
+            Bout b = new Bout(Match.ROAD[m], pick(m, kind, r), g + 1, ease); Finger f = new Finger(kind, r);
             while (!b.finished()) {
                 b.ready(); b.launch((r.nextDouble() - .5) * .8, 1, 0.5 + 0.5 * r.nextDouble()); double t = 0; f.fresh();
                 while (b.state == Bout.RUN && t < 120) { f.run(b, 1 / 60.0); b.run(1 / 60.0); t += 1 / 60.0; }

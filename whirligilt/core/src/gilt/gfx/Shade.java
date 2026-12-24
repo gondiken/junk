@@ -53,7 +53,7 @@ final class Shade {
         + "  if (vMore.w < 2.0) { float s = mod(vMore.w, 1.0), k = (s + 0.004) / 0.0115, l = 1.0 - smoothstep(0.045, 0.085, abs(fract(k) - 0.35)); l *= 1.0 - smoothstep(0.030, 0.062, s); l = max(l * 0.85, 0.75 * (1.0 - smoothstep(0.0, 0.016, s)));\n"
         + "    if (vMore.w > 0.9) c = vec3(c.xy * (1.0 - l), max(c.z, l)); else c.x = max(c.x, l); }\n"
         // The table around the last bowl is gold all over.
-        + "  if (uArtBox.w < -0.5) c.x = max(c.x, 0.75);\n"
+        + "  if (uArtBox.w < -0.01) c.x = max(c.x, 0.75 * min(1.0, -uArtBox.w));\n"
         + "  if (uArtBox.w > 0.5) for (int i = 0; i < 6; i++) { vec4 p = uPatch[i]; float d = length(vPos.xy - uAt2.xy - p.xy) / max(p.z, 0.0001); if (d < 1.0 && p.z > 0.0) {\n"
         + "    if (p.w > 0.5) { c = vec3(0.0, 0.0, 0.92); vec2 h = fract((vPos.xy - uAt2.xy - p.xy) / 0.011 * mat2(0.8, 0.6, -0.6, 0.8)); if (h.x < 0.07 || h.y < 0.07) c.z = 0.2; } else c = vec3(0.0, 0.62, 0.0);\n"
         + "    if (d > 0.93) c = vec3(1.0, 0.0, 0.0); } }\n"

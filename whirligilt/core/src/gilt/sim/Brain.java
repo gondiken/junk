@@ -9,11 +9,13 @@ public final class Brain {
     public final int style;
     /** 0 a beginner, 1 a master. */
     public final double skill;
+    /** How well it saves its spin. Easier rivals must not wear themselves out, or a player who does nothing would win. */
+    public double thrift;
     private final Random rnd;
     private double think, wait, aimX, aimY, off, sinceDodge = 9, mood;
     private boolean lean, rest;
 
-    public Brain(int style, double skill, long seed) { this.style = style; this.skill = skill; rnd = new Random(seed); wait = 1.6 + 1.5 * rnd.nextDouble() - skill; mood = rnd.nextDouble() * 6; }
+    public Brain(int style, double skill, long seed) { this.style = style; this.skill = skill; thrift = skill; rnd = new Random(seed); wait = 1.6 + 1.5 * rnd.nextDouble() - skill; mood = rnd.nextDouble() * 6; }
 
     public void run(World w, int me, double dt) {
         Top t = w.tops[me];
@@ -66,7 +68,7 @@ public final class Brain {
                 strike = chance > (weak ? 0.1 : 0.42); }
         }
         // Leaning without a rest wears a top down, so a good player lets go whenever nothing is lost by it.
-        if (t.strain > 1 - 0.75 * skill && q < 0.6) rest = true; if (t.strain < 0.12 || q > safe) rest = false;
+        if (t.strain > 1 - 0.75 * thrift && q < 0.6) rest = true; if (t.strain < 0.12 || q > safe) rest = false;
         if (rest) lean = false;
         if (strike && wait <= 0 && best < 0.06 + 0.14 * skill && t.life() > 0.10) {
             // No thrust that would carry itself over the edge as well.

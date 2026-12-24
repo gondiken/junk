@@ -93,12 +93,12 @@ public final class Stage {
     }
 
     /** One place's sheet of table, its lower left corner at x, y. */
-    public void table(int place, float x, float y, float wide, float gain, float bright) { table(place, x, y, wide, gain, bright, false); }
-    public void table(int place, float x, float y, float wide, float gain, float bright, boolean gold) {
+    public void table(int place, float x, float y, float wide, float gain, float bright) { table(place, x, y, wide, gain, bright, 0); }
+    public void table(int place, float x, float y, float wide, float gain, float bright, float gold) {
         setting(1);
         gl.depth(true, true);
         float[] b = TABLE[place];
-        gl.set4(sAt, x, y, Dish.TABLE_F, wide); gl.set4(sAt2, 0, 0, 1, 0); gl.set4(sBase, b[0], b[1], b[2], bright); gl.set4(sBox, 1 / 1024f, 9.0f, gain, gold ? -1 : 0);
+        gl.set4(sAt, x, y, Dish.TABLE_F, wide); gl.set4(sAt2, 0, 0, 1, 0); gl.set4(sBase, b[0], b[1], b[2], bright); gl.set4(sBox, 1 / 1024f, 9.0f, gain, -gold);
         java.util.Arrays.fill(patch, 0); gl.set4v(sPatch, 6, patch);
         gl.bindTexture(2, tableArt[place]); gl.bindTexture(3, blank);
         if (sheet == 0) { Mesh m = Mesh.sheet(0, 0, 1, 2, 0); sheet = gl.buffer(m.d, m.n, false); }
