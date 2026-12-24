@@ -289,10 +289,10 @@ public final class Venue {
         m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.03f).mat(Mesh.BARK).color(0x6F5440);
         m.cone(0, 0, 0, 0.15f, 0.015f, 4.55f, far ? 5 : 8);
         m.mat(0).jitter(0).color(leaf);
-        int tiers = far ? 8 : 13;
+        int tiers = far ? 7 : 12;
         for (int i = 0; i < tiers; i++) {
             float t = i / (tiers - 1f), y = 0.70f + 3.95f * (1 - (float) Math.pow(1 - t, 1.35)), r = 1.45f * (float) Math.pow(1 - t * 0.93f, 0.9) * m.rand(0.9f, 1.08f);
-            int n = far ? 6 : t > 0.8f ? 6 : 8;
+            int n = far ? 5 : t > 0.6f ? 5 : 7;
             m.sway(0.2f + t);
             for (int k = 0; k < n; k++) {
                 float a = 6.2832f * (k + (i & 1) * 0.5f) / n + m.rand(-0.2f, 0.2f);
@@ -433,7 +433,7 @@ public final class Venue {
 
     private void pines(Mesh m) {
         fence(m, 0x8A6A4B, 0xA58460, 10.2f, 21);
-        for (int i = 0; i < 300; i++) {
+        for (int i = 0; i < 190; i++) {
             float x = m.rand(-60, 60), z = m.rand(-78, 14);
             if (Math.abs(x) < 12 && z > -25) continue;
             if (z > -5 && Math.abs(x) < 14) continue;
@@ -763,10 +763,10 @@ public final class Venue {
         m.jitter(0).color(0x2D3C5E).box(1.2f, 4.0f, 5.0f, 1.3f, 4.2f, 1.4f);
         m.color(0x8FA5C4).bar(1.2f, 6.0f, 4.0f, 2.2f, 8.4f, 7.2f, 0.42f, 10);
         m.sway(-1).color(0xFFD98F);
-        for (int i = -2; i <= 2; i++) m.box(i * 2.0f, 1.1f, 5.95f - Math.abs(i) * 0.42f, 0.8f, 1.2f, 0.25f);
+        for (int i = -2; i <= 2; i++) m.box(i * 2.0f, 1.1f, (float) Math.sqrt(6.1f * 6.1f - 4 * i * i) + 0.12f, 0.8f, 1.2f, 0.4f);
         m.sway(0).color(0x5B4B4B).box(0, 0, 6.15f, 1.0f, 0.95f, 0.2f);
         // Snowy pines.
-        for (int i = 0; i < 230; i++) {
+        for (int i = 0; i < 170; i++) {
             float x = m.rand(-70, 70), z = m.rand(-90, 14);
             if (Math.abs(x) < 14 && z > -27) continue;
             if (x > -19 && x < 0 && z > -55 && z < -28) continue;

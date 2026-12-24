@@ -56,6 +56,7 @@ public final class Play implements Match.Listener {
         w.setVenue(venue);
         app.showFigures(save.look(), save.hand(), rival == null ? app.partnerLook() : rival.look, other.hand);
         snd.place = venue.ambience;
+        gentle = drill != null && java.util.Arrays.asList(Drill.FIRST_STEPS).contains(drill);
         intro = mode == Match.PLAY ? INTRO : 0;
         Data.Ball b = Data.BALLS[save.pick("ball", Data.BALLS)];
         w.feltA = b.a;
@@ -112,6 +113,14 @@ public final class Play implements Match.Listener {
         }
     }
 
+    /** The shot being drawn or already asked for, shown as a path in the air. aimA fades it out. */
+    private float aimA;
+    private boolean aimServe;
+    /** In the first lessons the ball hangs in the air until the player swipes. */
+    private final boolean gentle;
+    private float waitT;
+    private final int[] outcome = new int[16];
+
     /** A swipe counts while the finger is still moving, so a late swipe is not lost to waiting for the lift. */
     private void use(Gesture q, boolean ended) {
         float k = STRENGTH[save.at("swipe", 1, 3)];
@@ -123,13 +132,17 @@ public final class Play implements Match.Listener {
             m.hold = false;
         }
         if (m.serveWaiting(0)) {
-            if (!ended) return;
             q.toServe(shot, m.p[0].x, m.boxSign(), k, safe);
-            m.serve(shot);
+            aimServe = true;
+            aimA = 1;
+            if (ended) m.serve(shot);
             return;
         }
         q.toShot(shot, m.p[0].x, k, safe);
-        m.arm(shot);
+        if (m.arm(shot)) {
+            aimServe = false;
+            aimA = 1;
+        }
     }
 
     // ---- Frame -------------------------------------------------------------------------------------------------
@@ -147,7 +160,7 @@ public final class Play implements Match.Listener {
             intro -= dt;
             return;
         }
-        float pace = PACES[save.at("pace", 1, 4)];
+        float pace = PACES[save.at("pace", 1, 4)] * hang(dt);
         acc += dt * pace;
         int guard = 0;
         while (acc >= Ball.DT && guard++ < 24) {
@@ -158,6 +171,9 @@ public final class Play implements Match.Listener {
         callT += dt;
         hintT += dt;
         markA = Math.max(0, markA - dt * 1.6f);
+        boolean asked = m.p[0].armed || m.phase == Match.TOSS && m.server() == 0;
+        for (Gesture q : g) asked |= q.active && q.usable();
+        if (!asked) aimA = Math.max(0, aimA - dt * 5);
         swipeFade = Math.max(0, swipeFade - dt * 3.2f);
         Athlete a = m.p[0];
         float sp = (float) Math.sqrt(a.vx * a.vx + a.vz * a.vz);
@@ -165,12 +181,42 @@ public final class Play implements Match.Listener {
         if (sp > 2 && stepT < 0) {
             stepT = 1.45f;
             w.stepAt(a.x, a.z + 0.1f);
-            snd.play(Sound.STEP, 0.5f, a.x * 0.08f, 0.9f + 0.2f * (float) Math.random());
+            snd.play(footstep(), 0.30f + 0.05f * Math.min(4, sp), a.x * 0.08f, 0.93f + 0.14f * (float) Math.random());
         }
+        // Shoes grip or slide when the player stops short or turns back
+        float turn = (a.vx - lastVx) / Math.max(dt, 0.005f);
+        gripT -= dt;
+        if (gripT < 0 && Math.abs(turn) > 26 && lastVx * turn < 0 && Math.abs(lastVx) > 2.5f && screechable()) {
+            gripT = 1.6f;
+            boolean clay = venue.surface == Surface.CLAY;
+            snd.play(clay ? Sound.SLIDE : Sound.SQUEAK, clay ? 0.55f : 0.16f, a.x * 0.08f, 0.92f + 0.16f * (float) Math.random());
+        }
+        lastVx = a.vx;
         if (m.phase == Match.FINISHED && !done) {
             doneT += dt;
             if (doneT > 1.5f) done = true;
         }
+    }
+
+    /** How much of its speed the game keeps while a lesson waits for a swipe. */
+    private float hang(float dt) {
+        Athlete a = m.p[0];
+        float left = a.z - 1.7f - m.ball.z;
+        boolean hold = gentle && !m.drill.serve && m.phase == Match.RALLY && m.receiver == 0 && !a.armed && m.bounces > 0 && left < 2.6f;
+        float k = hold ? Math.max(0, left / 2.6f) : 1;
+        waitT = k < 0.1f || gentle && m.serveWaiting(0) ? waitT + dt : 0;
+        return k;
+    }
+
+    private final Ball idle = new Ball();
+    private float lastVx, gripT;
+
+    private boolean screechable() {
+        return venue.surface != Surface.GRASS && venue.theme != 7;
+    }
+
+    private int footstep() {
+        return venue.theme == 7 ? Sound.STEP_SNOW : venue.surface == Surface.CLAY ? Sound.STEP_CLAY : venue.surface == Surface.GRASS ? Sound.STEP_GRASS : Sound.STEP;
     }
 
     public void draw(float dt) {
@@ -222,7 +268,7 @@ public final class Play implements Match.Listener {
             boolean flash = m.phase == Match.OVER && m.lastDrillGood;
             int tn = m.phase == Match.OVER ? m.drillBall - 1 : m.drillBall;
             tx = d.targetX(Math.max(0, tn));
-            w.box(tx, d.tz, d.hw, d.hl, flash ? 0xFFF0B0 : 0xFFFFFF, flash ? 0.42f : 0.20f + 0.03f * (float) Math.sin(clock * 2));
+            w.box(tx, d.tz, d.hw, d.hl, App.BALL, flash ? 0.62f : 0.26f + 0.06f * (float) Math.sin(clock * 2));
         }
         if (m.phase == Match.RALLY && m.receiver == 0) {
             if (save.get("marker", 1) == 1 && m.bounces == 0 && m.path.firstBounce >= 0) {
@@ -237,18 +283,34 @@ public final class Play implements Match.Listener {
                 w.disc(a.shot.x, a.shot.z, 0.2f, 0xFFE9A8, 0.7f);
             }
         }
-        if (toss && m.server() == 0 && save.get("aim", 1) == 1) w.ring(shot.x, shot.z, 0.5f, 0.13f, 0xFFE9A8, 0.8f);
+        if ((toss && m.server() == 0 || m.serveWaiting(0) && aimA > 0) && save.get("aim", 1) == 1) w.ring(shot.x, shot.z, 0.5f, 0.13f, App.BALL, 0.9f);
         if (markA > 0) w.ring(markX, markZ, 0.28f + 0.2f * (1 - markA), 0.07f, accent, markA * 0.6f);
         if (m.serveWaiting(0)) {
-            // The breathing ring: swipe as it opens fully.
+            // The circle fills and empties: a serve struck when it is full is the cleanest.
             float br = m.breath();
-            w.ring(a.x, a.z, 1.12f, 0.07f, accent, 0.65f);
-            w.ring(a.x, a.z, 0.35f + 0.77f * br, 0.12f, br > 0.86f ? 0xFFE9A8 : accent, 0.35f + 0.5f * br);
+            boolean full = br > 0.86f;
+            w.ring(a.x, a.z, 1.12f, 0.07f, full ? App.BALL : accent, full ? 1 : 0.7f);
+            w.disc(a.x, a.z, 0.2f + 0.92f * br, full ? App.BALL : accent, full ? 0.55f : 0.34f);
+            // Where a serve has to land
+            if (m.mode != Match.DRILL) w.box(m.boxSign() * 2.06f, -3.2f, 2.0f, 3.14f, App.BALL, 0.10f + 0.16f * br);
         }
         w.trail = true;
         w.portrait = false;
         w.motion = save.get("motion", 1) == 1;
-        w.draw(m.ballVisible ? m.ball : null, toss ? 0 : acc, dt);
+        boolean mine = m.serveWaiting(0);
+        if (mine) {
+            // The server bounces the ball while there is time: it is plain whose serve it is.
+            float u = clock * 1.45f % 1;
+            idle.set(m.ball);
+            idle.x = a.x - 0.42f * a.hand; idle.z = a.z - 0.42f;
+            // Down fast from the hand, up again into it
+            float d = Math.abs(2 * u - 1);
+            idle.y = 0.06f + 0.80f * (1 - (1 - d) * (1 - d));
+            idle.vx = idle.vz = 0;
+            idle.vy = 0;
+        }
+        w.trail = !mine;
+        w.draw(m.ballVisible ? m.ball : mine ? idle : null, toss || mine ? 0 : acc, dt);
     }
 
     // ---- What happened -----------------------------------------------------------------------------------------
@@ -263,8 +325,9 @@ public final class Play implements Match.Listener {
     public void onHit(int who, int stroke, float pace, float q) {
         Athlete a = m.p[who];
         int id = pace < 0.28f ? Sound.HIT_SOFT : pace > 0.68f || stroke >= Athlete.SMASH ? Sound.HIT_HARD : Sound.HIT;
-        float far = who == 0 ? 1 : 0.55f;
-        snd.play(id, far * (0.55f + 0.35f * pace), a.x * 0.12f, (0.95f + 0.08f * q) * (who == 0 ? 1 : 0.96f));
+        float back = Math.max(0, Math.min(1, (12 - a.z) / 24));
+        snd.play(id, (0.95f - 0.42f * back) * (0.62f + 0.38f * pace), a.x * 0.12f, 0.97f + 0.05f * q, back);
+        snd.play(Sound.SWING, (0.05f + 0.20f * pace) * (1 - 0.7f * back), a.x * 0.12f, 0.9f + 0.3f * pace, back);
         if (who == 0 && save.get("haptic", 1) == 1) app.os.tick(0.35f + 0.45f * pace);
         w.strikeAt(m.ball.x, m.ball.y, m.ball.z, pace);
         if (who == 1) w.near.split(); else w.far.split();
@@ -272,10 +335,11 @@ public final class Play implements Match.Listener {
 
     @Override
     public void onBounce(float x, float z, float speed, boolean good) {
-        int id = venue.surface == Surface.CLAY ? Sound.BOUNCE_CLAY : venue.surface == Surface.WOOD ? Sound.BOUNCE_WOOD : Sound.BOUNCE;
+        Surface u = venue.surface;
+        int id = u == Surface.CLAY ? Sound.BOUNCE_CLAY : u == Surface.WOOD ? Sound.BOUNCE_WOOD : u == Surface.GRASS ? Sound.BOUNCE_GRASS : u == Surface.CARPET ? Sound.BOUNCE_CARPET : Sound.BOUNCE;
         float d = (z + 14) / 28;
         w.bounceAt(x, z, m.ball.vx, m.ball.vz, Math.min(1, speed / 14));
-        snd.play(id, (0.25f + 0.55f * Math.max(0, Math.min(1, d))) * Math.min(1, 0.35f + speed * 0.05f), x * 0.12f, 1);
+        snd.play(id, (0.25f + 0.55f * Math.max(0, Math.min(1, d))) * Math.min(1, 0.35f + speed * 0.05f), x * 0.12f, 0.97f + 0.06f * (float) Math.random(), 1 - Math.max(0, Math.min(1, d)));
     }
 
     @Override
@@ -298,6 +362,7 @@ public final class Play implements Match.Listener {
     @Override
     public void onPoint(int winner, int result) {
         if (m.mode == Match.DRILL) {
+            outcome[Math.max(0, Math.min(15, m.drillBall - 1))] = m.lastDrillGood ? 1 : 2;
             if (m.lastDrillGood) snd.play(Sound.TARGET, 0.8f, 0, 1);
             return;
         }
@@ -320,7 +385,7 @@ public final class Play implements Match.Listener {
             say(winner == 0 ? "Your match" : rival.name + "\u2019s match", winner == 0 ? "Beautifully done" : "Well fought");
             return;
         }
-        if (winner == 0) snd.play(Sound.POINT, 0.7f, 0, 1);
+        if (winner == 0) snd.play(Sound.POINT, n >= 8 || result == Match.R_ACE ? 0.75f : 0.45f, 0, 1);
         else if (winner == 1) snd.play(Sound.REST, 0.5f, 0, 1);
         if (m.score.gameJustWon) say(winner == 0 ? "Game to you" : "Game to " + rival.name, m.score.games[0] + " \u2013 " + m.score.games[1]);
     }
@@ -359,13 +424,28 @@ public final class Play implements Match.Listener {
             ui.text(s.pointText(1), cx + 12, sy, pop(1), 0, popped[1] < 0.5f ? App.BALL : ink, 1, true);
             if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 39, 12, 0.5f, ink, 0.95f, true);
         } else {
-            String t = m.mode == Match.FREE_RALLY ? "Rally  " + (m.phase == Match.RALLY ? m.rallyHits : 0) : title;
-            String t2 = m.mode == Match.FREE_RALLY ? "Longest today " + m.longestRally : m.drillHits + " on target, ball " + Math.min(m.drill.balls, m.drillBall + 1) + " of " + m.drill.balls;
             board(ui, 56, y, 288, g);
-            ui.text(t, cx, y + 18, 21, 0.5f, ink, 1, true);
-            ui.text(t2, cx, y + 37, 13, 0.5f, ink, 0.95f, false);
-            if (m.mode == Match.DRILL && m.drillBall < 2) pill(ui, m.drill.hint, ui.h * 0.80f, 0.95f, g);
+            if (m.mode == Match.FREE_RALLY) {
+                ui.text("Rally  " + (m.phase == Match.RALLY ? m.rallyHits : 0), cx, y + 18, 21, 0.5f, ink, 1, true);
+                ui.text("Longest today " + m.longestRally, cx, y + 37, 13, 0.5f, ink, 0.95f, false);
+            } else {
+                // One box for each ball, painted in when it lands on target
+                int n = m.drill.balls;
+                float bw = 22, gap = 5, x0 = cx - (n * (bw + gap) - gap) / 2, by = gentle ? y + 14 : y + 27;
+                if (!gentle) ui.text(title, cx, y + 14, 17, 0.5f, ink, 1, true);
+                for (int i = 0; i < n; i++) {
+                    float x = x0 + i * (bw + gap);
+                    boolean now = i == m.drillBall && m.phase != Match.FINISHED;
+                    if (outcome[i] == 1) App.block(ui, x, by, bw, gentle ? 20 : 13, App.BALL, 1);
+                    else {
+                        App.box(ui, x, by, bw, gentle ? 20 : 13, now ? 2.4f : 1.2f, App.LINE, now ? 1 : 0.55f);
+                        if (outcome[i] == 2) ui.line(x + 5, by + (gentle ? 10 : 6.5f), x + bw - 5, by + (gentle ? 10 : 6.5f), 1.6f, ink, 0.55f);
+                    }
+                }
+                if (!gentle && m.drillBall < 1) pill(ui, m.drill.hint, ui.h * 0.80f, 0.95f, g);
+            }
         }
+        flight(ui);
         if (callT < 1.5f && !call.isEmpty()) {
             float al = Math.min(1, callT * 6) * Math.min(1, (1.5f - callT) * 3);
             float yy = ui.h * 0.455f - 6 * (1 - Math.min(1, callT * 5));
@@ -377,13 +457,44 @@ public final class Play implements Match.Listener {
             }
         }
         if (waiting) pill(ui, "Tap when you are ready", ui.h * 0.80f, 0.95f, g);
-        else if (m.serveWaiting(0) && m.mode != Match.DRILL && (save.get("matches", 0) < 3 || hintT > 6)) {
-            pill(ui, "Swipe up as the ring opens fully", ui.h * 0.80f, Math.min(1, hintT * 2) * 0.95f, g);
-        }
         if (swipeFade > 0) {
             float s = ui.scale();
             ui.line(sx[0] / s, sy[0] / s, sx[1] / s, sy[1] / s, 7, 0xFFFFFF, 0.28f * swipeFade);
             ui.circle(sx[1] / s, sy[1] / s, 6, 0xFFFFFF, 0.4f * swipeFade);
+        }
+    }
+
+    /** The path of the asked-for shot as a string of small balls, from the racket to where it will land. */
+    private void flight(Ui ui) {
+        float a = aimA, head = 1;
+        float tx = shot.x, tz = shot.z, pace = shot.pace, curl = shot.curl;
+        if (a <= 0 && waitT > 1.1f) {
+            // Nobody has swiped for a while: the ball shows where it would like to go.
+            boolean sv = m.serveWaiting(0);
+            tx = m.drill.targetX(m.drillBall); tz = m.drill.tz; pace = sv ? 0.6f : 0.35f; curl = 0;
+            float u = (waitT - 1.1f) % 1.9f / 1.9f;
+            head = Math.min(1, u * 1.8f);
+            a = Math.min(1, (1 - u) * 3);
+            aimServe = sv;
+        }
+        if (a <= 0 || save.get("aim", 1) == 0) return;
+        Athlete p = m.p[0];
+        boolean hung = m.phase == Match.RALLY && m.ballVisible;
+        float x0 = aimServe ? p.x + 0.2f : hung && m.receiver == 0 && m.bounces > 0 ? m.ball.x : p.x, z0 = aimServe ? p.z - 0.5f : p.z - 0.6f, y0 = aimServe ? 2.7f : 1;
+        float dx = tx - x0, dz = tz - z0, far = (float) Math.sqrt(dx * dx + dz * dz), up = aimServe ? 0.15f : far * (0.07f + 0.20f * (1 - pace) * (1 - pace));
+        // High enough to pass the net where it crosses
+        float n0 = z0 / (z0 - tz), need = 1.25f - (y0 * (1 - n0));
+        up = Math.max(up, need / Math.max(0.2f, 4 * n0 * (1 - n0)));
+        float s = ui.scale();
+        int n = 18;
+        for (int i = hung && waitT > 0 ? 0 : 2; i <= n; i++) {
+            float q = i / (float) n;
+            if (q > head) break;
+            float bow = curl * 4 * q * (1 - q) * far * 0.06f;
+            float[] o = w.cam.project(x0 + dx * q - bow, y0 * (1 - q) + up * 4 * q * (1 - q), z0 + dz * q);
+            if (o[2] <= 0) continue;
+            float r = Math.max(2f, 50 / o[2]);
+            ui.circle(o[0] / s, o[1] / s, r, App.BALL, a * (0.95f - 0.35f * q));
         }
     }
 

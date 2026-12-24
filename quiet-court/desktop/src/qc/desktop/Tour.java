@@ -31,13 +31,20 @@ public final class Tour {
         double now = 100;
         for (int i = 3; i < a.length; i++) {
             String[] q = a[i].split(":");
-            app.show(q[0], q.length > 1 ? Integer.parseInt(q[1]) : 0, q.length > 2 ? Integer.parseInt(q[2]) : 0);
+            boolean pause = q[0].endsWith("!"); // with the pause screen open
+            if (pause) q[0] = q[0].substring(0, q[0].length() - 1);
+            boolean idle = q[0].startsWith("~"); // nobody touches the screen
+            app.show(idle ? q[0].substring(1) : q[0], q.length > 1 ? Integer.parseInt(q[1]) : 0, q.length > 2 ? Integer.parseInt(q[2]) : 0);
             float secs = q.length > 3 ? Float.parseFloat(q[3]) : 0.6f;
             Bot bot = new Bot(app, w, h, 0.4f, 5 + i);
             for (double t = 0; t < secs; t += 1 / 60.0) {
                 now += 1 / 60.0;
-                bot.step(now);
+                if (!idle) bot.step(now);
                 gl.skip = t > 0.15 && t + 9.5 / 60 < secs;
+                app.frame(1 / 60f, now);
+            }
+            if (pause) {
+                app.back();
                 app.frame(1 / 60f, now);
             }
             if (q.length > 4) {

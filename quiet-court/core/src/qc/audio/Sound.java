@@ -3,22 +3,39 @@ package qc.audio;
 import java.util.Random;
 
 /**
- * All sound, made from scratch while the game runs: short synthesized effects, a living ambience for each venue and
- * slow generative music. render is called from the audio thread; everything else may be called from the game.
+ * All sound. Strikes, bounces, steps and places are recordings layered and varied beforehand (see art/sounds); the slow
+ * music is made while the game runs. render is called from the audio thread; everything else may be called from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
-    public static final int HIT = 0, HIT_SOFT = 1, HIT_HARD = 2, BOUNCE = 3, BOUNCE_CLAY = 4, BOUNCE_WOOD = 5, NET = 6,
-            CORD = 7, TAP = 8, POINT = 9, REST = 10, WIN = 11, STEP = 12, TARGET = 13, READY = 14, COUNT = 15;
+    public static final int HIT = 0, HIT_SOFT = 1, HIT_HARD = 2, BOUNCE = 3, BOUNCE_CLAY = 4, BOUNCE_GRASS = 5, BOUNCE_WOOD = 6, BOUNCE_CARPET = 7,
+            NET = 8, CORD = 9, TAP = 10, POINT = 11, REST = 12, WIN = 13, STEP = 14, STEP_CLAY = 15, STEP_GRASS = 16, STEP_SNOW = 17,
+            SLIDE = 18, SQUEAK = 19, SWING = 20, TARGET = 21, READY = 22, COUNT = 23;
+    private static final String[] NAMES = {"hit", "hit_soft", "hit_hard", "bounce_hard", "bounce_clay", "bounce_grass", "bounce_wood", "bounce_carpet",
+            "net", "cord", "tap", "clap", null, "clap_long", "step_hard", "step_clay", "step_grass", "step_snow",
+            "slide", "squeak", "swing", null, null};
+    /** Loops heard at each place, and how loud: two apiece. */
+    private static final String[][] PLACES = {{"sea", "open"}, {"leaves", null}, {"leaves", "water"}, {"open", "crickets"},
+            {"city", null}, {"open", null}, {"water", null}, {"peak", null}};
+    private static final float[][] LOUD = {{0.62f, 0.15f}, {0.5f, 0}, {0.42f, 0.14f}, {0.36f, 0.05f}, {0.5f, 0}, {0.4f, 0}, {0.34f, 0}, {0.42f, 0}};
 
-    private final float[][] fx = new float[COUNT][];
-    private static final int VOICES = 24;
+    private static final class Clip {
+        float[] s;
+        float rate;
+    }
+
+    private final java.util.HashMap<String, Clip[]> clips = new java.util.HashMap<String, Clip[]>();
+    private final Clip[][] fx = new Clip[COUNT][];
+    private final int[] last = new int[COUNT];
+
+    private static final int VOICES = 32, FX = 0, MUSIC = 1, PLACE = 2;
     private final float[][] vData = new float[VOICES][];
     private final double[] vPos = new double[VOICES], vRate = new double[VOICES];
-    private final float[] vL = new float[VOICES], vR = new float[VOICES];
+    private final float[] vL = new float[VOICES], vR = new float[VOICES], vDull = new float[VOICES], vLow = new float[VOICES];
+    private final int[] vBus = new int[VOICES];
     // Requests cross threads through a small ring.
     private final int[] qId = new int[64];
-    private final float[] qGain = new float[64], qPan = new float[64], qRate = new float[64];
+    private final float[] qGain = new float[64], qPan = new float[64], qRate = new float[64], qFar = new float[64];
     private volatile int qHead;
     private int qTail;
 
@@ -32,10 +49,10 @@ public final class Sound {
     private int placeNow = -1;
 
     private final Random rnd = new Random(9);
-    private int seed = 12345;
-    private float lp1, lp2, lp3, br, bl2;
     private double t;
-    // Occasional calls: birds, gulls, crickets, chimes.
+    private final double[] loopAt = new double[4];
+    private final Clip[] loop = new Clip[2];
+    private final int[] loopOf = {-1, -1};
     private float callT = 1.5f;
     private final Tone[] tones = new Tone[20];
     private double beat;
@@ -52,94 +69,68 @@ public final class Sound {
 
     public Sound() {
         for (int i = 0; i < tones.length; i++) tones[i] = new Tone();
-        fx[HIT] = hit(0.9f, 430, 0.075f, 0.55f);
-        fx[HIT_SOFT] = hit(0.55f, 360, 0.09f, 0.35f);
-        fx[HIT_HARD] = hit(1.0f, 520, 0.085f, 0.8f);
-        fx[BOUNCE] = thud(0.6f, 190, 0.05f, 0.25f);
-        fx[BOUNCE_CLAY] = thud(0.55f, 150, 0.055f, 0.5f);
-        fx[BOUNCE_WOOD] = thud(0.65f, 240, 0.07f, 0.12f);
-        fx[NET] = brush(0.30f, 0.16f, 900);
-        fx[CORD] = thud(0.4f, 320, 0.04f, 0.4f);
-        fx[TAP] = bell(0.18f, new float[]{660, 1320}, 0.07f, 0);
-        fx[POINT] = bell(0.26f, new float[]{523.25f, 783.99f}, 0.5f, 0.09f);
-        fx[REST] = bell(0.17f, new float[]{392, 329.63f}, 0.5f, 0.12f);
-        fx[WIN] = bell(0.26f, new float[]{392, 523.25f, 659.25f, 783.99f}, 1.0f, 0.16f);
-        fx[STEP] = brush(0.10f, 0.05f, 1500);
-        fx[TARGET] = bell(0.24f, new float[]{659.25f, 987.77f}, 0.4f, 0.06f);
-        fx[READY] = bell(0.10f, new float[]{440}, 0.5f, 0);
-    }
-
-    private float noise() {
-        seed = seed * 1103515245 + 12345;
-        return seed * 4.6566129e-10f;
-    }
-
-    /** A racket strike: a short felt thump over the ring of the strings. */
-    private float[] hit(float gain, float f, float dec, float bright) {
-        float[] o = new float[RATE / 3];
-        float l = 0, l2 = 0;
-        for (int i = 0; i < o.length; i++) {
-            float s = i / (float) RATE;
-            float n = noise();
-            l += (n - l) * (0.12f + 0.35f * bright);
-            l2 += (l - l2) * 0.6f;
-            float body = (float) Math.sin(2 * Math.PI * (f * 0.42 * s + 14 * (1 - Math.exp(-s * 60)) / 6)) * (float) Math.exp(-s / 0.035);
-            float ring = (float) (Math.sin(2 * Math.PI * f * s) + 0.5 * Math.sin(2 * Math.PI * f * 2.31 * s)) * (float) Math.exp(-s / dec) * 0.28f;
-            float snap = l2 * (float) Math.exp(-s / 0.012) * (0.9f + bright);
-            o[i] = gain * (0.75f * body + ring + snap) * Math.min(1, s * 1800);
+        try {
+            load(qc.gfx.Assets.get("sounds.bin"));
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
         }
-        return tail(o);
+        for (int i = 0; i < COUNT; i++) if (NAMES[i] != null) fx[i] = clips.get(NAMES[i]);
     }
 
-    private float[] thud(float gain, float f, float dec, float grit) {
-        float[] o = new float[RATE / 4];
-        float l = 0;
-        for (int i = 0; i < o.length; i++) {
-            float s = i / (float) RATE;
-            l += (noise() - l) * 0.22f;
-            o[i] = gain * ((float) Math.sin(2 * Math.PI * (f * s + 1.6 * (1 - Math.exp(-s * 50)))) * (float) Math.exp(-s / dec)
-                    + l * grit * 1.6f * (float) Math.exp(-s / (0.018 + grit * 0.03))) * Math.min(1, s * 1200);
+    private void load(byte[] file) throws java.io.IOException {
+        java.io.DataInputStream in = new java.io.DataInputStream(new java.io.BufferedInputStream(new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(file)), 1 << 16));
+        int n = in.readInt();
+        for (int i = 0; i < n; i++) {
+            byte[] name = new byte[in.readUnsignedByte()];
+            in.readFully(name);
+            Clip c = new Clip();
+            c.rate = in.readInt() / (float) RATE;
+            boolean packed = in.readBoolean();
+            c.s = new float[in.readInt()];
+            byte[] b = new byte[packed ? (c.s.length + 1) / 2 : c.s.length * 2];
+            in.readFully(b);
+            if (packed) unpack(b, c.s);
+            else for (int k = 0; k < c.s.length; k++) c.s[k] = (short) (b[2 * k] & 255 | b[2 * k + 1] << 8) / 32768f;
+            String key = new String(name, "US-ASCII");
+            Clip[] old = clips.get(key), all = new Clip[old == null ? 1 : old.length + 1];
+            if (old != null) System.arraycopy(old, 0, all, 0, old.length);
+            all[all.length - 1] = c;
+            clips.put(key, all);
         }
-        return tail(o);
     }
 
-    private float[] brush(float gain, float dec, float f) {
-        float[] o = new float[(int) (RATE * dec * 5)];
-        float l = 0, h = 0, k = (float) (1 - Math.exp(-2 * Math.PI * f / RATE));
-        for (int i = 0; i < o.length; i++) {
-            float s = i / (float) RATE;
-            l += (noise() - l) * k;
-            h += (l - h) * 0.02f;
-            o[i] = gain * (l - h) * 2.2f * (float) Math.exp(-s / dec) * Math.min(1, s * 300);
+    /** IMA ADPCM, four bits for each sample. */
+    private static void unpack(byte[] b, float[] o) {
+        int[] step = new int[89];
+        // The usual table of step sizes
+        String table = "7 8 9 10 11 12 13 14 16 17 19 21 23 25 28 31 34 37 41 45 50 55 60 66 73 80 88 97 107 118 130 143 157 173 190 209 230 253 279 307 337 371 408 449 494 544 598 658 724 796 876 963 1060 1166 1282 1411 1552 1707 1878 2066 2272 2499 2749 3024 3327 3660 4026 4428 4871 5358 5894 6484 7132 7845 8630 9493 10442 11487 12635 13899 15289 16818 18500 20350 22385 24623 27086 29794 32767";
+        int at = 0;
+        for (String q : table.split(" ")) step[at++] = Integer.parseInt(q);
+        int p = 0, i = 0;
+        for (int k = 0; k < o.length; k++) {
+            int c = b[k >> 1] >> ((k & 1) * 4) & 15, st = step[i], r = st >> 3;
+            if ((c & 4) != 0) r += st;
+            if ((c & 2) != 0) r += st >> 1;
+            if ((c & 1) != 0) r += st >> 2;
+            p = Math.max(-32768, Math.min(32767, (c & 8) != 0 ? p - r : p + r));
+            int m = c & 7;
+            i = Math.max(0, Math.min(88, i + (m < 4 ? -1 : (m - 3) * 2)));
+            o[k] = p / 32768f;
         }
-        return tail(o);
-    }
-
-    private float[] bell(float gain, float[] f, float dec, float gap) {
-        float[] o = new float[(int) (RATE * (dec * 4.5f + gap * f.length))];
-        for (int k = 0; k < f.length; k++) {
-            int at = (int) (k * gap * RATE);
-            for (int i = at; i < o.length; i++) {
-                float s = (i - at) / (float) RATE;
-                o[i] += gain * Math.min(1, s * 160) * (float) (Math.sin(2 * Math.PI * f[k] * s) * Math.exp(-s / dec)
-                        + 0.22 * Math.sin(2 * Math.PI * f[k] * 3.93 * s) * Math.exp(-s / (dec * 0.22)));
-            }
-        }
-        return tail(o);
-    }
-
-    private static float[] tail(float[] o) {
-        int n = Math.min(600, o.length);
-        for (int i = 0; i < n; i++) o[o.length - 1 - i] *= i / (float) n;
-        return o;
     }
 
     public void play(int id, float gain, float pan, float rate) {
+        play(id, gain, pan, rate, 0);
+    }
+
+    /** far: 0 beside the listener, 1 across the court, where the air takes the edge off. */
+    public synchronized void play(int id, float gain, float pan, float rate, float far) {
         int h = qHead;
         qId[h & 63] = id;
         qGain[h & 63] = gain;
         qPan[h & 63] = pan;
         qRate[h & 63] = rate;
+        qFar[h & 63] = far;
         qHead = h + 1;
     }
 
@@ -147,19 +138,66 @@ public final class Sound {
         int h = qHead;
         if (h - qTail > 60) qTail = h - 60;
         while (qTail < h) {
-            int k = qTail++ & 63, slot = 0;
-            double far = -1;
-            for (int i = 0; i < VOICES; i++) {
-                if (vData[i] == null) { slot = i; break; }
-                if (vPos[i] > far) { far = vPos[i]; slot = i; }
+            int k = qTail++ & 63, id = qId[k];
+            float g = qGain[k];
+            if (fx[id] != null) {
+                // Never the same recording twice running
+                int n = fx[id].length, v = n < 2 ? 0 : (last[id] + 1 + rnd.nextInt(n - 1)) % n;
+                last[id] = v;
+                voice(fx[id][v], g, qPan[k], qRate[k], qFar[k], FX, 0);
             }
-            vData[slot] = fx[qId[k]];
-            vPos[slot] = 0;
-            vRate[slot] = qRate[k];
-            float p = Math.max(-1, Math.min(1, qPan[k])) * 0.7f;
-            vL[slot] = qGain[k] * (float) Math.sqrt((1 - p) / 2) * 1.25f;
-            vR[slot] = qGain[k] * (float) Math.sqrt((1 + p) / 2) * 1.25f;
+            switch (id) {
+                case POINT:
+                    note("wood", 0, 0.30f * g, -0.1f, 0, FX);
+                    note("wood", 7, 0.30f * g, 0.1f, 0.10f, FX);
+                    break;
+                case REST:
+                    note("wood", -5, 0.26f * g, 0, 0, FX);
+                    break;
+                case WIN: {
+                    int[] up = {-5, 0, 4, 7, 12};
+                    for (int i = 0; i < 5; i++) note("wood", up[i], 0.34f * g, i * 0.12f - 0.25f, i * 0.15f, FX);
+                    break;
+                }
+                case TARGET:
+                    note("wood", 4, 0.34f * g, 0, 0, FX);
+                    note("wood", 11, 0.30f * g, 0, 0.07f, FX);
+                    break;
+                case READY:
+                    note("harp", -12, 0.20f * g, 0, 0, FX);
+                    break;
+                default:
+            }
         }
+    }
+
+    /** An instrument's note, in semitones above its own pitch, after a wait in seconds. */
+    private void note(String name, double up, float gain, float pan, float wait, int bus) {
+        voice(clips.get(name)[0], gain, pan, (float) Math.pow(2, up / 12), 0, bus, wait);
+    }
+
+    private void voice(Clip c, float gain, float pan, float rate, float far, int bus, float wait) {
+        int slot = 0;
+        double most = -1;
+        for (int i = 0; i < VOICES; i++) {
+            if (vData[i] == null) { slot = i; break; }
+            if (vPos[i] > most) { most = vPos[i]; slot = i; }
+        }
+        vData[slot] = c.s;
+        vRate[slot] = rate * c.rate;
+        vPos[slot] = -wait * RATE * vRate[slot];
+        vBus[slot] = bus;
+        vDull[slot] = 1 - 0.72f * far;
+        vLow[slot] = 0;
+        float p = Math.max(-1, Math.min(1, pan)) * 0.7f;
+        vL[slot] = gain * (float) Math.sqrt((1 - p) / 2) * 1.25f;
+        vR[slot] = gain * (float) Math.sqrt((1 + p) / 2) * 1.25f;
+    }
+
+    private static float at(float[] d, double p) {
+        int i = (int) p;
+        float a = d[i], b = d[i + 1 < d.length ? i + 1 : 0];
+        return a + (b - a) * (float) (p - i);
     }
 
     private void tone(double f, double slide, float a, float att, float dec, double secs, float pan, float fm, double vib) {
@@ -176,69 +214,59 @@ public final class Sound {
     /** Fills interleaved stereo samples. */
     public void render(short[] out, int frames) {
         take();
-        float fxGain = effects;
+        float fxGain = effects * 1.3f;
         for (int i = 0; i < frames; i++) {
             masterNow += (master - masterNow) * 0.0003f;
-            float l = 0, r = 0;
+            float l = 0, r = 0, ml = 0, mr = 0;
             for (int v = 0; v < VOICES; v++) {
                 float[] d = vData[v];
                 if (d == null) continue;
-                int p = (int) vPos[v];
+                double p = vPos[v];
+                vPos[v] += vRate[v];
+                if (p < 0) continue;
                 if (p + 1 >= d.length) {
                     vData[v] = null;
                     continue;
                 }
-                float f = (float) (vPos[v] - p), s = (d[p] + (d[p + 1] - d[p]) * f) * fxGain;
-                l += s * vL[v];
-                r += s * vR[v];
-                vPos[v] += vRate[v];
+                vLow[v] += (at(d, p) - vLow[v]) * vDull[v];
+                float q = vLow[v];
+                if (vBus[v] == FX) {
+                    l += q * vL[v] * fxGain;
+                    r += q * vR[v] * fxGain;
+                } else {
+                    float g = vBus[v] == MUSIC ? musNow : ambNow;
+                    ml += q * vL[v] * g;
+                    mr += q * vR[v] * g;
+                }
             }
-            float wet = (l + r) * 0.10f;
 
-            // Venue ambience, cross-faded when the place changes.
+            // The place, cross-faded when it changes. Each side hears another part of the loop, and the two drift apart.
             boolean same = placeNow == place;
             ambNow += ((same ? ambience : 0) - ambNow) * 0.00006f;
             if (!same && ambNow < 0.01f) placeNow = place;
-            float al = 0, ar = 0;
             if (ambNow > 0.002f && placeNow >= 0) {
-                float n = noise(), m = noise();
-                lp1 += (n - lp1) * 0.020f;
-                lp2 += (m - lp2) * 0.022f;
-                br += (n - br) * 0.14f;
-                bl2 += (m - bl2) * 0.12f;
-                lp3 += (lp1 - lp3) * 0.02f;
-                double tt = t;
-                float w1, w2, hi;
-                switch (placeNow) {
-                    case 0: // waves folding on sand
-                        w1 = 0.5f + 0.5f * (float) Math.sin(tt * 0.62 + Math.sin(tt * 0.13) * 1.5);
-                        w2 = 0.5f + 0.5f * (float) Math.sin(tt * 0.49 + 2);
-                        al = lp1 * (0.5f + 1.5f * w1 * w1) + br * 0.16f * w1 * w1 * w1;
-                        ar = lp2 * (0.5f + 1.5f * w2 * w2) + bl2 * 0.16f * w2 * w2 * w2;
-                        break;
-                    case 4: // a city far below
-                        w1 = 0.7f + 0.3f * (float) Math.sin(tt * 0.21);
-                        al = lp3 * 4.2f * w1 + lp1 * 0.18f;
-                        ar = lp3 * 4.2f * (1.4f - w1) + lp2 * 0.18f;
-                        break;
-                    case 6: // water trickling among the ferns
-                        w1 = 0.7f + 0.3f * (float) Math.sin(tt * 2.1 + 2 * Math.sin(tt * 0.9));
-                        al = lp1 * 0.35f + (br - lp1) * 0.10f * w1;
-                        ar = lp2 * 0.35f + (bl2 - lp2) * 0.10f * (1.5f - w1);
-                        break;
-                    default: // wind in leaves, grass or over snow
-                        hi = placeNow == 7 || placeNow == 5 ? 0.02f : 0.07f;
-                        w1 = 0.55f + 0.45f * (float) Math.sin(tt * 0.33 + Math.sin(tt * 0.17) * 2);
-                        w2 = 0.55f + 0.45f * (float) Math.sin(tt * 0.27 + 1.3);
-                        al = lp1 * (0.35f + 0.9f * w1) + br * hi * w1;
-                        ar = lp2 * (0.35f + 0.9f * w2) + bl2 * hi * w2;
+                for (int k = 0; k < 2; k++) {
+                    String name = PLACES[placeNow][k];
+                    if (name == null) continue;
+                    if (loop[k] == null || loopOf[k] != placeNow) {
+                        loop[k] = clips.get(name)[0];
+                        loopOf[k] = placeNow;
+                        loopAt[k * 2] = 0;
+                        loopAt[k * 2 + 1] = loop[k].s.length * 0.47;
+                    }
+                    float[] d = loop[k].s;
+                    float g = LOUD[placeNow][k] * ambNow * (0.8f + 0.2f * (float) Math.sin(t * 0.23 + k * 2)), h = 1.6f - g / (LOUD[placeNow][k] * ambNow);
+                    l += at(d, loopAt[k * 2]) * g;
+                    r += at(d, loopAt[k * 2 + 1]) * LOUD[placeNow][k] * ambNow * h;
+                    loopAt[k * 2] += loop[k].rate * 0.985;
+                    loopAt[k * 2 + 1] += loop[k].rate * 0.93;
+                    if (loopAt[k * 2] >= d.length) loopAt[k * 2] -= d.length;
+                    if (loopAt[k * 2 + 1] >= d.length) loopAt[k * 2 + 1] -= d.length;
                 }
-                l += al * ambNow * 0.62f;
-                r += ar * ambNow * 0.62f;
             }
 
             if ((i & 63) == 0) schedule(64f / RATE);
-            float tl = 0, tr = 0;
+            float tl = ml, tr = mr;
             for (Tone q : tones) {
                 if (!q.on) continue;
                 q.left -= 1.0 / RATE;
@@ -256,12 +284,12 @@ public final class Sound {
                 tl += s * (1 - q.pan);
                 tr += s * (1 + q.pan);
             }
-            // A soft pair of echoes stands in for a room.
+            // A soft pair of echoes for the music and the birds.
             float el = echoL[eL], er = echoR[eR];
             l += tl + el * 0.8f;
             r += tr + er * 0.8f;
-            echoL[eL] = (tl + wet * 0.5f) * 0.55f + er * 0.36f;
-            echoR[eR] = (tr + wet * 0.5f) * 0.55f + el * 0.36f;
+            echoL[eL] = tl * 0.55f + er * 0.36f;
+            echoR[eR] = tr * 0.55f + el * 0.36f;
             if (++eL == echoL.length) eL = 0;
             if (++eR == echoR.length) eR = 0;
             t += 1.0 / RATE;
@@ -287,40 +315,25 @@ public final class Sound {
             beat -= dt;
             if (beat <= 0) {
                 beat = 1.15;
-                double root = 196; // G
-                if (step % 8 == 0) {
-                    int[] c = CHORDS[(step / 8 + (step / 48)) % CHORDS.length];
-                    for (int k = 0; k < c.length; k++)
-                        tone(root * Math.pow(2, c[k] / 12.0), 0, 0.034f * musNow, 0.00002f, 0.99997f, 8.2, (k - 1.5f) * 0.35f, 0.12f, 0.0015);
-                }
-                if (rnd.nextFloat() < 0.42f) {
-                    int n = PENTA[rnd.nextInt(PENTA.length)] + 12;
-                    tone(root * Math.pow(2, n / 12.0), 0, 0.045f * musNow, 0.004f, 0.99994f, 0.05, rnd.nextFloat() - 0.5f, 0.35f, 0);
-                }
+                // Slow broken chords on a harp, with a felt piano answering now and then
+                int[] c = CHORDS[(step / 8 + step / 48) % CHORDS.length];
+                if (step % 8 == 0) for (int k = 0; k < c.length; k++)
+                    tone(196 * Math.pow(2, c[k] / 12.0), 0, 0.020f * musNow, 0.00002f, 0.99997f, 8.2, (k - 1.5f) * 0.35f, 0.10f, 0.0015);
+                if (step % 8 < 4) note("harp", c[step % 4] - 17, 0.15f - 0.02f * (step % 4), step % 4 * 0.2f - 0.3f, rnd.nextFloat() * 0.03f, MUSIC);
+                if (rnd.nextFloat() < 0.36f) note("felt", PENTA[rnd.nextInt(PENTA.length)] - 17, 0.10f + 0.05f * rnd.nextFloat(), rnd.nextFloat() - 0.5f, 0.02f + rnd.nextInt(2) * 0.57f, MUSIC);
                 step++;
             }
         }
         if (ambNow < 0.05f || placeNow < 0) return;
         callT -= dt;
         if (callT > 0) return;
-        float a = ambNow, pan = rnd.nextFloat() * 1.4f - 0.7f;
-        callT = 2.5f + rnd.nextFloat() * 6;
-        switch (placeNow) {
-            case 0:
-                if (rnd.nextFloat() < 0.4f) tone(1250 + rnd.nextInt(250), -900, 0.016f * a, 0.001f, 0.9996f, 0.28, pan, 0.8f, 0.02);
-                break;
-            case 1: case 2: case 3: case 6: {
-                int n = 2 + rnd.nextInt(4);
-                double f = placeNow == 2 ? 2100 : 2600 + rnd.nextInt(1300);
-                tone(f, (rnd.nextFloat() - 0.3f) * 4500, 0.014f * a, 0.004f, 0.9990f, 0.07 + 0.03 * n, pan, 0.2f, 0.03);
-                if (n > 3) callT = 0.18f + rnd.nextFloat() * 0.2f;
-                break;
-            }
-            case 5: case 4:
-                tone(3900 + rnd.nextInt(200), 0, 0.0045f * a, 0.002f, 0.9994f, 0.5, pan, 0.0f, 0.06);
-                break;
-            default:
-                tone(PENTA[rnd.nextInt(5)] * 60 + 780, 0, 0.012f * a, 0.002f, 0.99993f, 0.03, pan, 0.6f, 0);
+        float pan = rnd.nextFloat() * 1.4f - 0.7f;
+        callT = 5 + rnd.nextFloat() * 11;
+        // Birds in the woods, the garden, the fields and the glasshouse
+        if (placeNow == 1 || placeNow == 2 || placeNow == 3 || placeNow == 6) {
+            Clip[] b = clips.get("bird");
+            voice(b[rnd.nextInt(b.length)], 0.10f + 0.10f * rnd.nextFloat(), pan, 0.72f + 0.22f * rnd.nextFloat(), 0.35f + 0.4f * rnd.nextFloat(), PLACE, 0);
+            if (rnd.nextFloat() < 0.3f) callT = 1.2f + rnd.nextFloat();
         }
     }
 }

@@ -17,7 +17,7 @@ public final class Ui {
     private int n;
     private int vbo = -1, tex = -1;
     /** Textures lent by the world: noise, leaves and portraits. */
-    public int noise, leaf, faces;
+    public int noise, leaf, faces, grain;
     private final Font font;
     private float clipTop = -1e9f, clipBottom = 1e9f;
 
@@ -219,7 +219,7 @@ public final class Ui {
         y += dy;
         if (y + size < clipTop || y - size > clipBottom) return;
         float base = y + size * 0.35f;
-        float edge = Math.min(0.45f, 0.5f / (font.spread * 2 * k * px) + 0.02f);
+        float edge = Math.min(0.45f, 0.5f / (font.spread * 2 * k * px) + (size > 100 ? 0.004f : 0.02f));
         for (int i = 0; i < s.length(); i++) {
             float[] q = glyph(s.charAt(i), f);
             if (q[2] > 0) {
@@ -263,6 +263,8 @@ public final class Ui {
         gl.bindTexture(2, leaf);
         gl.sampler(s.uiFaces, 3);
         gl.bindTexture(3, faces);
+        gl.sampler(s.uiGrain, 4);
+        gl.bindTexture(4, grain);
         gl.bindTexture(tex);
         gl.bind(vbo, LAYOUT);
         gl.drawTriangles(0, n / STRIDE);

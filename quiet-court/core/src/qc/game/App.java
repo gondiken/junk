@@ -562,7 +562,7 @@ public final class App {
         int n = next();
         boolean fresh = save.get("steps", 0) == 0;
         String line = fresh ? "A few easy balls to learn the swipe" : n < 0 ? "Everyone beaten. Play whoever you like." : "Next: " + Data.ALL[n].name + " at " + Venue.ALL[n / 5].name;
-        if (button(24, y + 26, 352, 66, fresh ? "First steps" : "Play")) {
+        if (button(24, y + 26, 352, 66, "Play")) {
             if (fresh) steps(0);
             else if (n < 0) go(Screen.CIRCUIT);
             else {
@@ -765,7 +765,7 @@ public final class App {
             if (held && !dragged && py > top + 62 && over(0, y + ui.dy, 400, 92)) ui.rect(0, y, 400, 92, 0, LINE, 0.16f);
             court(d, 48, y + 46);
             stencil(ui, d.name, 88, y + 27, 23, 0, LINE, 1);
-            ui.wrap(d.hint, 88, y + 50, 13.5f, 0, 218, LINE, 0.95f, false);
+            ui.wrap(d.hint, 88, y + 50, 13.5f, 0, 252, LINE, 0.95f, false);
             int best = save.get("drill" + i, 0);
             if (best > 0) {
                 stencil(ui, Integer.toString(best), 376, y + 38, 30, 1, BALL, 1);
@@ -866,11 +866,22 @@ public final class App {
         ui.text("Change this whenever you like. Your training stays.", 24, y + 358, 13, 0, LINE, 0.9f, false);
     }
 
+    /** A practice point: a small ball with its seam. */
+    private void coin(float x, float y, float r, float a, boolean onPaint) {
+        if (onPaint) ui.circle(x, y, r + 1, ground, a);
+        ui.circle(x, y, r, BALL, a);
+        ui.line(x - r * 0.55f, y - r * 0.62f, x - r * 0.25f, y, 1.1f, 0xFFFFFF, a);
+        ui.line(x - r * 0.25f, y, x - r * 0.55f, y + r * 0.62f, 1.1f, 0xFFFFFF, a);
+        ui.line(x + r * 0.55f, y - r * 0.62f, x + r * 0.25f, y, 1.1f, 0xFFFFFF, a);
+        ui.line(x + r * 0.25f, y, x + r * 0.55f, y + r * 0.62f, 1.1f, 0xFFFFFF, a);
+    }
+
     private void tabTraining(float y) {
         scrollMax = 0;
         int pts = save.get("points", 0);
         stencil(ui, pts == 1 ? "1 practice point" : pts + " practice points", 24, y + 14, 25, 0, pts > 0 ? BALL : LINE, 1);
-        ui.wrap("Every finished match gives one, win or lose. The first win over someone gives another.", 24, y + 38, 13, 0, 352, LINE, 0.92f, false);
+        for (int i = 0; i < Math.min(pts, 21); i++) coin(31 + i * 16.8f, y + 43, 6, 1, false);
+        if (pts == 0) ui.text("Every finished match gives one, win or lose.", 24, y + 41, 14, 0, LINE, 0.95f, false);
         for (int i = 0; i < 6; i++) {
             float yy = y + 74 + i * 44;
             int lv = save.level(i), cost = Save.cost(lv);
@@ -883,8 +894,13 @@ public final class App {
             boolean can = lv < 10 && pts >= cost;
             if (lv >= 10) ui.text("Full", 344, yy + 20, 15, 0.5f, LINE, 1, true);
             else {
+                // What it costs is shown in balls, like the ones at the top
                 if (can) block(ui, 312, yy + 3, 64, 34, LINE, 1); else box(ui, 312, yy + 3, 64, 34, 1.4f, LINE, 0.45f);
-                ui.text("+ " + cost, 344, yy + 20, 19, 0.5f, can ? ground : LINE, can ? 1 : 0.6f, true);
+                int c = can ? ground : LINE;
+                float cx = 344 - cost * 7;
+                ui.rect(cx - 9, yy + 18.6f, 13, 2.8f, 0, c, can ? 1 : 0.6f);
+                ui.rect(cx - 3.9f, yy + 13.5f, 2.8f, 13, 0, c, can ? 1 : 0.6f);
+                for (int k = 0; k < cost; k++) coin(cx + 15 + k * 15, yy + 20, 6, can ? 1 : 0.5f, can);
                 if (can && hit(304, yy, 82, 42)) {
                     save.put("lv" + i, lv + 1);
                     save.add("points", -cost);
@@ -1178,7 +1194,17 @@ public final class App {
                     steps(stepsAt + 1);
                     return;
                 }
+                boolean first = save.get("steps", 0) == 0;
                 save.put("steps", 1);
+                save.add("struck", m.drillBall);
+                stepsAt = -1;
+                // Straight on to the first opponent, or back to where the lesson was opened
+                if (first) {
+                    rivalId = Math.max(0, next());
+                    venue = rivalId / 5;
+                    go(Screen.RIVAL);
+                } else go(Screen.PRACTICE);
+                return;
             } else save.max("drill" + drillAt, m.drillHits);
             save.add("struck", m.drillBall);
             won = true;
@@ -1310,12 +1336,18 @@ public final class App {
         String line = earned == 1 ? "1 practice point" : earned + " practice points";
         ui.text(openedLine.isEmpty() ? line : line + ". " + openedLine + ".", 200, y + 262, 15, 0.5f, BALL, 1, true);
         boolean more = cupRound >= 0 && cupRound < 2 && won;
-        String go = more ? "Next: " + Data.ALL[cup[cupRound + 1]].name : cupRound >= 0 ? "Done" : "Play again";
+        boolean onward = cupRound < 0 && firstWin && next() >= 0;
+        String go = more ? "Next: " + Data.ALL[cup[cupRound + 1]].name : cupRound >= 0 ? "Done" : onward ? "Next: " + Data.ALL[next()].name : "Play again";
         if (button(24, y + 286, 352, 62, go)) {
             if (more) {
                 cupRound++;
                 startMatch(cup[cupRound], new Score(true, 5, cupRound & 1));
             } else if (cupRound >= 0) afterResult();
+            else if (onward) {
+                rivalId = next();
+                venue = rivalId / 5;
+                go(Screen.RIVAL);
+            }
             else startMatch(rivalId, format());
             return;
         }

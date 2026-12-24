@@ -327,6 +327,7 @@ public final class World {
     public void lend(Ui ui) {
         ui.noise = noiseTex;
         ui.leaf = leafTex;
+        ui.grain = grainTex;
         ui.faces = faces[1];
     }
 
@@ -345,7 +346,7 @@ public final class World {
         gl.viewport(384, 384);
         gl.clearDepth();
         gl.clearTo((background >> 16 & 255) / 255f, (background >> 8 & 255) / 255f, (background & 255) / 255f, 1);
-        float cy = l.female() ? 1.555f : 1.615f, r = 0.215f;
+        float cy = l.female() ? 1.555f : 1.615f, r = 0.19f;
         float[] vp = {1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -0.2f, 0, 0, -cy / r, 0, 1};
         gl.blend(Gl.BLEND_OFF);
         gl.depth(true, true);
@@ -685,7 +686,9 @@ public final class World {
     /** Sends a look's colours to the character shader. */
     void paint(Look l) {
         int white = 0xF4F2EC;
-        int[] c = {l.skin, l.shirt, l.bottom, white, l.shoe, 0xF2F0EA, 0x7A4A34, l.shoeTrim(), white, l.hair, 0xFFFFFF, l.hair, l.cloth(), 0x15100E,
+        // Fair skin is toned down a little, or the sun washes the features out
+        int skin = Mesh.mix(l.skin, 0xD08A62, Math.max(0, Math.min(0.36f, ((l.skin >> 8 & 255) - 150) / 170f)));
+        int[] c = {skin, l.shirt, l.bottom, white, l.shoe, 0xF2F0EA, 0x7A4A34, l.shoeTrim(), white, l.hair, 0xFFFFFF, l.hair, l.cloth(), 0x15100E,
             l.racket, 0x2B2D31, 0x1C1D20, l.strings, 0xFFFFFF};
         for (int i = 0; i < c.length; i++) at(cols, i, c[i], 1);
         at(sets, 0, l.second, l.pattern);

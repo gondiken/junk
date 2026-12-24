@@ -22,7 +22,16 @@ no purchases, currencies, chests, timers, streaks, notifications, ads or network
 - **Hit:** swipe where the ball should go. A longer swipe lands deeper, a faster one hits harder, a curved one bends,
   and a downward one slices.
 - **Move:** tap the court.
-- **Serve:** swipe up as the ring around your player opens fully.
+- **Serve:** swipe towards the lit box. The circle under your player fills and empties; full gives the cleanest serve.
+
+While the finger moves, a string of small balls shows the path the shot will take. In the first lesson the ball hangs in
+the air until it is swiped, so there is nothing to read first.
+
+## Look
+
+Everything on the menus is painted on a court seen from above: white lines, stencil lettering, the yellow of a new ball for
+what matters now, and leaf shadows moving over it. Each place lends its court colour. Gear is the same 3D model the
+players carry, lying on the ground, and portraits are photographs of the real characters.
 
 ## Build
 
@@ -46,8 +55,16 @@ reflection, because of the packaged platform library.
 - `core/src/qc/sim`: ball flight, shots, players, scoring and the computer opponents. No drawing, fixed 120 steps a second
 - `core/src/qc/gfx`: the renderer, characters and their animation, the 8 places, interface shapes and text
 - `core/src/qc/game`: swipes, matches, screens, opponents, equipment and saving
-- `core/src/qc/audio`: effects, ambience and music, all synthesized
+- `core/src/qc/audio`: mixing, the sound of each place, and music
 - `android`: the app shell
-- `art`: the app icon as SVG, and the script that renders it into `android/res`
-- `desktop`: checks, tuning tools and off-screen pictures
-- `assets/font.bin`: Quicksand as a distance-field atlas (license in `assets/font-license.txt`)
+- `art/people`: makes the characters, clothes, rackets and leaves (`assets/models.bin`, `assets/leaves.bin`)
+- `art/sounds`: makes strikes, bounces, steps and places (`assets/sounds.bin`)
+- `desktop`: checks, tuning tools, off-screen pictures, and `Icon`, which draws the app icon with the game's own paint
+- `assets/font.bin`: the two typefaces as distance fields
+
+## Credits
+
+- Body shapes start from the MakeHuman base mesh and targets (CC0), heavily restyled
+- Sounds are layered from the [earshot](https://github.com/Leonxlnx/earshot) collection by Leon Lin (MIT), see
+  `assets/sound-license.txt`
+- Stardos Stencil and Barlow Semi Condensed (SIL Open Font License), see `assets/font-license.txt`

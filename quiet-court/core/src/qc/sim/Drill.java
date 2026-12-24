@@ -44,9 +44,9 @@ public final class Drill {
                 0, 12.5f, 1.0f, 8.4f, 17, 1.5f, 0, -10.0f, 3.4f, 1.8f),
         new Drill("At the net", "Stand close and swipe early, before the bounce.", false,
                 0, 3.6f, 0.9f, 8.5f, 17, 1.6f, 0, -8.0f, 3.6f, 3.4f),
-        new Drill("Serve down the middle", "Swipe as the ring opens fully. Aim beside the center line.", true,
+        new Drill("Serve down the middle", "Swipe as the circle fills. Aim beside the centre line.", true,
                 0, 12.2f, 0, 0, 0, 0, -0.9f, -5.0f, 1.0f, 1.5f),
-        new Drill("Serve out wide", "Swipe as the ring opens fully. Aim for the outer corner.", true,
+        new Drill("Serve out wide", "Swipe as the circle fills. Aim for the outer corner.", true,
                 0, 12.2f, 0, 0, 0, 0, -3.1f, -5.0f, 1.1f, 1.5f),
     };
 
@@ -56,7 +56,7 @@ public final class Drill {
                 0, 12.5f, 1.0f, 8.6f, 14, 0.8f, 0, -7.5f, 3.9f, 4.2f, 5),
         new Drill("First steps", "Lean your swipe to send the ball to either side. Tap the court to move.", false,
                 0, 12.5f, 0.9f, 8.6f, 14, 2.2f, -2.4f, -7.5f, 1.7f, 4.2f, 5),
-        new Drill("First steps", "Your serve. Swipe up as the ring opens fully.", true,
+        new Drill("First steps", "Your serve. Swipe up as the circle fills.", true,
                 0, 12.2f, 0, 0, 0, 0, -2.05f, -4.2f, 2.05f, 2.3f, 4),
     };
 }

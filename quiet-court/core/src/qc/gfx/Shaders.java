@@ -20,7 +20,7 @@ public final class Shaders {
     public final int scene, sceneVp, sceneTime, sceneMap, sceneTex, skin, skinVp, skinBones, skinCol, skinSet, skinNoise, skinSun, skinFade, cast, castMap, castSun, castBones, castScene, castSceneMap, castSceneSun, castSceneTex, castSceneTime, blur, blurTex, blurSet, 
             skyP, skyTop, skyHor, skySun, skyRay, skyMisc, water, waterVp, waterCol, waterDeep, waterTime,
             court, courtVp, courtTex, courtGrain, courtA, courtB, courtC, courtD, courtE, decal, decalVp, decalCol, decalTex,
-            waterTex, ui, uiScreen, uiTex, uiTime, uiNoise, uiLeaf, uiFaces, flat, flatVp, flatBones, flatDrop, flatCol, soft, softVp, softRight, softUp;
+            waterTex, ui, uiScreen, uiTex, uiTime, uiNoise, uiLeaf, uiFaces, uiGrain, flat, flatVp, flatBones, flatDrop, flatCol, soft, softVp, softRight, softUp;
     public final int[] courtMap = new int[3], courtShade = new int[3], courtLeaf = new int[1];
     private final int[][] env = new int[4][6];
 
@@ -267,7 +267,7 @@ public final class Shaders {
         ui = gl.program(
             "uniform vec4 uScr;attribute vec2 aP;attribute vec2 aL;attribute vec4 aC;attribute vec4 aS;varying vec2 vL;varying vec4 vC;varying vec4 vS;"
             + "void main(){vL=aL;vC=aC;vS=aS;gl_Position=vec4(aP.x*uScr.x-1.0,1.0-aP.y*uScr.y,0.0,1.0);}",
-            "precision highp float;varying vec2 vL;varying vec4 vC;varying vec4 vS;uniform sampler2D uT;uniform sampler2D uN;uniform sampler2D uL;uniform sampler2D uF;uniform vec4 uTm;"
+            "precision highp float;varying vec2 vL;varying vec4 vC;varying vec4 vS;uniform sampler2D uT;uniform sampler2D uN;uniform sampler2D uL;uniform sampler2D uF;uniform sampler2D uG;uniform vec4 uTm;"
             // One leaf picture laid over the page: middle, direction and size; the last argument blurs it
             + "float lf(vec2 p,vec2 o,float a,float z,vec2 cell,float b){vec2 q=p-o;float c=cos(a),s=sin(a);q=vec2(q.x*c+q.y*s,q.y*c-q.x*s)/z+0.5;vec2 e=smoothstep(vec2(0.5),vec2(0.30),abs(q-0.5));if(e.x*e.y<=0.0)return 0.0;return texture2D(uL,(cell+clamp(q,0.06,0.94))*0.25,b).a*e.x*e.y;}"
             + "float dap(vec2 p){float t=uTm.x;float w=sin(t*0.55)*0.035+sin(t*0.23+1.0)*0.04,v=sin(t*0.41+2.0)*0.04;"
@@ -277,14 +277,14 @@ public final class Shaders {
             // vS: half width, half height, corner radius, edge softness; a ring has its width in place of the height
             + "void main(){float a;float al=abs(vC.a);"
             + "if(vS.w<-2.5){vec4 t=texture2D(uF,vL);gl_FragColor=vec4(t.rgb,t.a*al);return;}"
-            + "if(vS.w<-1.5){vec2 p=vL,g=p+vec2(0.0,vS.x);float n1=texture2D(uN,g*0.0031).a,n2=texture2D(uN,g*0.021).a,n3=texture2D(uN,g*0.11).a;"
-            + "vec3 c=vC.rgb*vC.rgb;c*=0.72+0.20*n1+0.22*n2+0.34*n3;c*=1.0+0.10*(1.0-p.y*0.0011);float d=dap(p)*uTm.y;"
+            + "if(vS.w<-1.5){vec2 p=vL,g=p+vec2(0.0,vS.x);float n1=texture2D(uN,g*0.0031).a,n2=texture2D(uN,g*0.021).a,n3=texture2D(uG,g*0.0043).a,n4=texture2D(uG,g.yx*0.0019+0.3).a;"
+            + "vec3 c=vC.rgb*vC.rgb;c*=0.86+0.20*n1+0.16*n2+0.34*(n3-0.5)+0.26*(n4-0.5);c*=1.0+0.10*(1.0-p.y*0.0011);float d=dap(p)*uTm.y;"
             + "c*=mix(vec3(1.30,1.24,1.12),vec3(0.66,0.70,0.82),clamp(d*1.15,0.0,1.0));gl_FragColor=vec4(sqrt(c),1.0);return;}"
             + "if(vS.w<0.0){float d=texture2D(uT,vL).a;a=smoothstep(0.5-vS.x,0.5+vS.x,d+vS.y);}"
             + "else{vec2 h=vS.xy;float st=0.0;if(h.x<0.0){st=h.y;h=vec2(-h.x);}"
             + "vec2 q=abs(vL)-h+vS.z;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-vS.z;if(st>0.0)d=abs(d+st*0.5)-st*0.5;"
             + "a=1.0-smoothstep(-vS.w,vS.w,d);}"
-            + "if(vC.a<0.0){vec2 g=gl_FragCoord.xy*uTm.z;float w=texture2D(uN,g*0.0067+0.37).a,f=texture2D(uN,g*vec2(0.017,0.19)).a,e=texture2D(uN,g*0.23).a;al*=1.0-0.34*smoothstep(0.35,0.75,w)*smoothstep(0.40,0.66,f*0.6+e*0.4)-0.07*e;}"
+            + "if(vC.a<0.0){vec2 g=gl_FragCoord.xy*uTm.z;float w=texture2D(uN,g*0.0067+0.37).a,f=texture2D(uG,g*vec2(0.00041,0.0062)).a,e=texture2D(uG,g*0.0036+0.4).a;al*=1.0-0.42*smoothstep(0.30,0.72,w)*smoothstep(0.46,0.72,f*0.65+e*0.35)-0.10*e;}"
             + "gl_FragColor=vec4(vC.rgb,al*a);}",
             new String[]{"aP", "aL", "aC", "aS"});
         uiScreen = gl.uniform(ui, "uScr");
@@ -293,6 +293,7 @@ public final class Shaders {
         uiNoise = gl.uniform(ui, "uN");
         uiLeaf = gl.uniform(ui, "uL");
         uiFaces = gl.uniform(ui, "uF");
+        uiGrain = gl.uniform(ui, "uG");
         // The shadow of a thing lying on a page: every point slides away from the light by its height above the page.
         flat = gl.program("uniform mat4 uVp;uniform vec4 uD;attribute vec3 aP;attribute vec3 aN;attribute vec4 aM;attribute vec2 aU;" + bones
             + "void main(){vec3 n;vec3 p=sk(vec4(aP,1.0),aN,n);float t=max(p.z-uD.z,0.0);p.xy+=uD.xy*t;p.z=uD.z;gl_Position=uVp*vec4(p,1.0);}",
@@ -340,7 +341,7 @@ public final class Shaders {
     /** Clear daylight from the upper left, for things shown on their own. The eye is far away and there is no haze. */
     void studio(Gl gl) {
         gl.set4(env[1][0], -0.46f, 0.56f, 0.69f, 0);
-        linear(gl, env[1][1], 0xFFF1DC, 1.75f);
+        linear(gl, env[1][1], 0xFFF1DC, 1.45f);
         linear(gl, env[1][2], 0xC4DCEC, 0.52f);
         linear(gl, env[1][3], 0x9FA89C, 0.42f);
         gl.set4(env[1][4], 0, 0, 0, 0);
