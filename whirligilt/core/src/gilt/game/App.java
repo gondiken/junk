@@ -661,7 +661,7 @@ public final class App {
             if (!first || at > 5 || ran < 0.3f) return -1;
             if (at < 2 && ran > 0.3f && ran < 2.4f) return at == 0 ? KNOCK : OUTLAST;
             if (at == 0 && !touched) return HOLD;
-            return at > 0 && !flicked && ran > 2.4f ? FLICK : -1;
+            return at > 0 && !flicked && ran > (finger >= 0 && restT == 0 ? 3.6f : 2.4f) ? FLICK : -1;
         }
         if (bout.chain) return me.out ? OUT : RAN;
         if (bout.finished() && wait > 0.9f) return bout.lastWon ? WIN : LOSE;

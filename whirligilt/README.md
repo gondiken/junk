@@ -1,4 +1,6 @@
-# Whirligilt
+# Dizzy Duel
+
+(First called Whirligilt; the folder and the app id keep that name so that updates install over it.)
 
 A game of fighting tops for Android, played offline against the computer. Everything is black lacquer, sprinkled gold and shell inlay.
 

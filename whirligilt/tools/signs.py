@@ -7,7 +7,7 @@ TF = skia.Typeface.MakeFromFile('font/EagleLake.ttf')
 def title(s, x, y, size):
     """Thick gold letters; the dots of the i's are shell."""
     f = skia.Font(TF, size); f.setEdging(skia.Font.Edging.kAntiAlias)
-    word = 'Whirligilt'; at = x
+    word = 'Dizzy Duel'; at = x
     for ch in word:
         g = f.textToGlyphs('\u0131' if ch == 'i' and f.unicharToGlyph(0x131) else ch); p = f.getPath(g[0]); m = skia.Matrix(); m.setTranslate(at, y); p.transform(m)
         s.fill(p, GOLD, 1)
@@ -55,6 +55,6 @@ def words(s):
 if __name__ == '__main__':
     s = Sheet(2048, 2048, 2)
     t = Sheet(8, 8); w = title(t, 0, 0, 200)
-    title(s, (1024 - w * .86) / 2, 200, 172); signs(s); a = s.array(); a[..., 2] = crackle(a[..., 2], 3, 24)
+    size = min(172, 200 * 960 / w); title(s, 512 - w * size / 400, 200, size); signs(s); a = s.array(); a[..., 2] = crackle(a[..., 2], 3, 24)
     t = Sheet(2048, 2048, 2); words(t); a = np.maximum(a, t.array())
-    Image.fromarray(a).resize((1024, 1024), Image.LANCZOS).save(sys.argv[1] + '/signs.png'); print('title width', w * .86)
+    Image.fromarray(a).resize((1024, 1024), Image.LANCZOS).save(sys.argv[1] + '/signs.png'); print('title size', size)

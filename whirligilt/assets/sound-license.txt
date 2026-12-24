@@ -1,4 +1,4 @@
-The sounds of Whirligilt were made by tools/sounds.py from two sources.
+The sounds of Dizzy Duel were made by tools/sounds.py from two sources.
 
 1. Knocks, clacks, whooshes, bell, bowl and the hum: earshot by Leon Lin (MIT, https://github.com/Leonxlnx/earshot), as published in the npm
 package @storytype/sounds-earshot. Files used: coin-soft, hit-metal, hit-wood, knock-table, note-hand_bell, note-singing_bowl, note-wine_glass, swish-fast, swish-stick, tick-metal, tick-wood, tock-wood.
