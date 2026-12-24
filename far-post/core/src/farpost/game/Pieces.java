@@ -1,5 +1,6 @@
 package farpost.game;
 
+import farpost.sim.Goal;
 import farpost.sim.Kick;
 import farpost.sim.Thing;
 
@@ -11,6 +12,9 @@ public final class Pieces {
     /** What a finished kick has to have done. */
     public static final int THROUGH_ALL = 0, SCORE = 1, SCORE_THROUGH = 2, FRAME = 3;
 
+    /** The puzzles are written for a goal 6.4 m wide; this lays them out for a real one. */
+    static final float WIDE = Goal.HW / 3.2f, LONG = 1.12f;
+
     public static final class Piece {
         public final String name, hint;
         final float x, z, keeper;
@@ -18,7 +22,8 @@ public final class Pieces {
         final float off, dist, jump;
         final Thing[] things;
         Piece(String name, String hint, int need, float x, float z, float keeper, int wall, float off, float dist, float jump, Thing... t) {
-            this.name = name; this.hint = hint; this.need = need; this.x = x; this.z = z; this.keeper = keeper; this.wall = wall; this.off = off; this.dist = dist; this.jump = jump; things = t;
+            this.name = name; this.hint = hint; this.need = need; this.x = x * WIDE; this.z = z * LONG; this.keeper = keeper; this.wall = wall; this.off = off; this.dist = dist; this.jump = jump; things = new Thing[t.length];
+            for (int i = 0; i < t.length; i++) things[i] = t[i].spread(WIDE, LONG);
         }
         public Kick set(long seed) {
             Kick k = new Kick(seed);

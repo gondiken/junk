@@ -16,16 +16,16 @@ public final class Kicker {
         Strike best = null;
         for (int i = 0; i < 24; i++) {
             Strike s = new Strike();
-            float side = r.chance(0.5f) ? 1 : -1, wide = U.lerp(1.0f, 2.85f, (float) Math.sqrt(r.f()) * U.lerp(0.7f, 1, aim));
+            float side = r.chance(0.5f) ? 1 : -1, wide = U.lerp(1.1f, 3.3f, (float) Math.sqrt(r.f()) * U.lerp(0.7f, 1, aim));
             s.aimX = side * wide; s.aimY = r.chance(0.3f) ? r.range(0.3f, 0.7f) : r.range(0.7f, 2.1f);
-            s.speed = U.lerp(19, 25.5f, power) + r.range(-1.2f, 1.8f);
-            s.curl = r.range(-1, 1) * U.lerp(3, 14, bend);
+            s.speed = U.lerp(20.5f, 27f, power) + r.range(-1.2f, 1.8f);
+            s.curl = r.range(-1, 1) * U.lerp(2.5f, 9.5f, bend); s.speed = Strike.pace(s.speed, s.curl);
             s.dip = Strike.dipFor(s.speed);
             s.solve(k.bx, k.bz);
             if (best == null) best = s;
             if (clears(k, s)) { best = s; break; }
         }
-        float miss = U.lerp(0.50f, 0.16f, aim);
+        float miss = U.lerp(0.70f, 0.42f, aim);
         best.aimX += r.gauss() * miss; best.aimY = Math.max(0.2f, best.aimY + r.gauss() * miss * 0.6f);
         return best;
     }
@@ -38,7 +38,7 @@ public final class Kicker {
         for (int i = 0; i < 500 && b.z > 0; i++) {
             b.step();
             for (int w = 0; w < k.wallX.length; w++)
-                if (U.dist(b.x, b.z, k.wallX[w], k.wallZ[w]) < 0.45f && b.y < 1.95f + (k.wallJumps ? k.wallJump : 0)) return false;
+                if (U.dist(b.x, b.z, k.wallX[w], k.wallZ[w]) < 0.45f && b.y < 1.95f + (k.wallJumps ? k.wallJump * 0.9f : 0)) return false;
         }
         return true;
     }

@@ -4,13 +4,13 @@ import farpost.game.*;
 import farpost.gfx.*;
 import farpost.sim.*;
 
-/** Prints every piece of gear and every rival's head, twice each on black and white, for tools/make_icon.py. Argument: out dir. */
+/** Pictures every piece of gear and every rival's head, twice each on black and white, for tools/make_icon.py. Argument: out dir. */
 public final class Pictures {
     public static void main(String[] a) {
         int w = 448, h = w, n = 0;
         DeskGl gl = new DeskGl(w, h, 4);
         World world = new World(gl, new Font(gl, new Desk()), new Desk());
-        world.visit(1);
+        world.visit(2);
         Kick k = new Kick(1); k.setup(0, 12, 0);
         for (int kind = 0; kind < 5; kind++) for (int i = 0; i < (kind < 4 ? Gear.ALL[kind].length : 32); i++, n++) {
             world.hideAll();

@@ -2,7 +2,7 @@ package farpost.sim;
 
 import farpost.U;
 
-/** What the kicker asks of the ball, and the search for the launch that delivers it. */
+/** What the kicker asks of the ball, and the search for the launch that delivers it. Curl and dip are the pulls sideways and down at 25 m/s, in m/s2. */
 public final class Strike {
     /** Where the ball should cross the goal line. Below the grass means: along the ground, in that direction. */
     public float aimX, aimY, speed, curl, dip;
@@ -13,17 +13,20 @@ public final class Strike {
 
     public Strike copy() { Strike s = new Strike(); s.aimX = aimX; s.aimY = aimY; s.speed = speed; s.curl = curl; s.dip = dip; return s; }
 
-    public static float dipFor(float speed) { return U.lerp(5.0f, 3.0f, U.clamp((speed - 18) / 14, 0, 1)); }
+    public static float dipFor(float speed) { return U.lerp(1.6f, 3.4f, U.clamp((speed - 17) / 13, 0, 1)); }
+
+    /** The most a boot can spin a ball: about ten turns a second. */
+    public static final float MOST = 9.5f;
+    /** Slicing across the ball costs pace. */
+    public static float pace(float speed, float curl) { float k = Math.min(1.2f, Math.abs(curl) / MOST); return speed * (1 - 0.17f * k * k); }
 
     /** Sets b on its way. */
     public void launch(Ball o) {
         float c = U.cos(pitch);
         o.vx = U.sin(yaw) * c * speed; o.vz = -U.cos(yaw) * c * speed; o.vy = U.sin(pitch) * speed;
-        o.curl = curl; o.dip = low ? 0 : dip;
-        // Spin to match: around the upright axis for curl, forwards for dip.
-        o.wy = -curl * 3.2f;
-        float f = low ? speed / Goal.BALL * 0.7f : 10 + dip * 2;
-        o.wx = o.vz / speed * f; o.wz = -o.vx / speed * f;
+        // Spin about the upright axis bends it sideways; topspin about the level one pulls it down.
+        float per = 1 / (Ball.LIFT * 25), f = low ? speed / Goal.BALL * 0.5f : dip * per;
+        o.wy = -curl * per; o.wx = o.vz / speed * f; o.wz = -o.vx / speed * f;
     }
 
     /** Fills hit with where a ball struck this way crosses z = plane, ignoring everything in its path. {x, y, time} */

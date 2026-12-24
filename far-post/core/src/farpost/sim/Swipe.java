@@ -54,17 +54,17 @@ public final class Swipe {
     public Strike strike(float aimX, float aimY, float touch) {
         Strike s = new Strike();
         s.aimX = aimX; s.aimY = aimY;
-        s.speed = speedFor(pace * touch);
         s.curl = curlFor(bend);
+        s.speed = Strike.pace(speedFor(pace * touch), s.curl);
         s.dip = Strike.dipFor(s.speed);
         return s;
     }
 
-    public static float speedFor(float pace) { return 18.5f + 13f * (float) Math.pow(U.clamp((pace - 0.9f) / 4.6f, 0, 1), 0.75f); }
+    public static float speedFor(float pace) { return 18f + 14f * (float) Math.pow(U.clamp((pace - 0.8f) / 5.0f, 0, 1), 0.8f); }
 
     /** Drawing a bow to the right sends the ball out to the right and back to the left. */
     public static float curlFor(float bend) {
         float a = Math.abs(bend), k = U.clamp((a - 0.018f) / 0.17f, 0, 1);
-        return -Math.signum(bend) * 17f * (float) Math.pow(k, 0.9f);
+        return -Math.signum(bend) * Strike.MOST * (float) Math.pow(k, 0.85f);
     }
 }

@@ -46,6 +46,11 @@ public final class Tour {
         } else if (part.startsWith("piece")) {
             int from = Integer.parseInt(part.substring(5)), step = 5;
             for (int i = from; i < 48; i += 4 * step) { app.test("piece", i); run(0.9f); shot("p" + (i / 10) + i % 10); }
+        } else if (part.equals("sheets")) {
+            // What covers a match, and the sheet about one rival.
+            app.test("duel", 13); run(1); app.focus(false); app.focus(true); run(0.5f); shot("pause"); app.test("leave", 0); run(0.5f);
+            app.down(1, 0.25f * w, 0.76f * h, now); run(0.05f); app.up(1, 0.25f * w, 0.76f * h, now); run(1); shot("rivals");
+            app.down(1, 0.4f * w, 0.72f * h, now); run(0.05f); app.up(1, 0.4f * w, 0.72f * h, now); run(1.2f); shot("rival");
         } else if (part.equals("modes")) {
             app.test("targets", 5); run(0.8f); shot("targets0");
             swipe(0.5f, 0.75f, 0.45f, 0.42f, 0.08f, 0.2f); run(1.6f); shot("targets1");
@@ -53,6 +58,21 @@ public final class Tour {
             app.test("leave", 0); app.test("saves", 0); run(0.8f); shot("saves");
             app.test("leave", 0); app.test("win", 13); run(1.2f); shot("win"); app.test("win", 4); run(1.2f); shot("win2"); app.test("lose", 13); run(1.2f); shot("lose");
             app.test("leave", 0); app.test("pdone", 7); run(1.2f); shot("pdone"); app.test("tdone", 7); run(1.2f); shot("tdone");
+        } else if (part.equals("filmsave")) {
+            // A save from the kicker's first step to getting up again, then the first moments of its replay from two places.
+            app.test("saves", 0); run(1.5f);
+            app.down(1, 0.5f * w, 0.8f * h, now); run(0.05f);
+            for (int i = 0; i < 400 && app.shot() == null; i++) run(1 / 60f);
+            shot("g0"); run(0.35f); shot("g1");
+            float[] q = app.shot();
+            for (int i = 1; i <= 5; i++) { app.move(1, (0.5f + q[0] * i / 5) * w, 0.8f * h + q[1] * w * i / 5, now); run(1 / 60f); }
+            for (int i = 2; i < 14; i++) { shot("g" + (char) ('a' + i)); run(i < 10 ? 0.10f : 0.3f); }
+        } else if (part.equals("filmmiss")) {
+            // High over the bar into the netting, and one against the post, seen from the side in the replay.
+            app.test("free", 0); run(0.8f);
+            swipe(0.5f, 0.75f, 0.42f, 0.33f, 0.05f, 0.15f);
+            for (int i = 0; i < 12; i++) { shot("m" + (char) ('a' + i)); run(i < 2 ? 0.4f : 0.16f); }
+            run(0.6f); tap(230, -60); for (int i = 0; i < 8; i++) { run(0.42f); shot("r" + (char) ('a' + i)); }
         } else if (part.equals("film")) {
             for (int g = 0; g < 2; g++) {
                 app.test("duel", g == 0 ? 14 : 29); run(0.6f);

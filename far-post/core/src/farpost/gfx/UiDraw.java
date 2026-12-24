@@ -10,9 +10,7 @@ public final class UiDraw {
     private final Font font;
     private final ByteBuffer vb = ByteBuffer.allocateDirect(MAX * 4 * STRIDE).order(ByteOrder.nativeOrder());
     private final int[] mesh;
-    private final int prog, uScale, uTex, uImg, uPx, uGrain;
-    /** Grain texture for paper and ink, from the world. */
-    public int grain;
+    private final int prog, uScale, uTex, uImg, uPx;
     private int n;
     private float w, h, px = 1;
     public int screenH = 720;
@@ -20,7 +18,7 @@ public final class UiDraw {
     public UiDraw(Gl gl, Font font) {
         this.gl = gl; this.font = font;
         prog = gl.program(Shaders.UI_V, Shaders.UI_F);
-        uScale = gl.uniform(prog, "uScale"); uTex = gl.uniform(prog, "uTex"); uImg = gl.uniform(prog, "uImg"); uPx = gl.uniform(prog, "uPx"); uGrain = gl.uniform(prog, "uGrain");
+        uScale = gl.uniform(prog, "uScale"); uTex = gl.uniform(prog, "uTex"); uImg = gl.uniform(prog, "uImg"); uPx = gl.uniform(prog, "uPx");
         mesh = gl.mesh(STRIDE, new int[][]{{2, 0, 0}, {4, 0, 8}, {4, 0, 24}, {4, 1, 40}});
         ByteBuffer ib = ByteBuffer.allocateDirect(MAX * 24).order(ByteOrder.nativeOrder());
         for (int i = 0; i < MAX; i++) { int b = i * 4; ib.putInt(b).putInt(b + 1).putInt(b + 2).putInt(b).putInt(b + 2).putInt(b + 3); }
@@ -35,7 +33,7 @@ public final class UiDraw {
         vb.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >>> 24));
     }
 
-    public static final int PAPER = -1, WASH = -2, DIM = -3;
+    public static final int DUSK = -1, WASH = -2, DIM = -3, LENS = -4, LID = -5;
 
     public void rect(float x, float y, float rw, float rh, float r, float border, float soft, int argb) { rect(x, y, rw, rh, r, border, soft, argb, 0); }
     public void rect(float x, float y, float rw, float rh, float r, float border, float soft, int argb, int kind) {
@@ -110,7 +108,7 @@ public final class UiDraw {
         gl.blend(1); gl.depth(false, false);
         gl.u4f(uScale, 2 / w, -2 / h, -1, 1);
         gl.u1f(uPx, px);
-        gl.bind(0, font.tex); gl.u1i(uTex, 0); gl.bind(1, image); gl.u1i(uImg, 1); gl.bind(2, grain); gl.u1i(uGrain, 2);
+        gl.bind(0, font.tex); gl.u1i(uTex, 0); gl.bind(1, image); gl.u1i(uImg, 1);
         gl.upload(mesh, vb, n * 4 * STRIDE, null, 0, true);
         gl.draw(mesh, 0, n * 6);
         gl.blend(0);

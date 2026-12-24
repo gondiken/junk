@@ -20,7 +20,7 @@ public final class Save {
     public boolean leftFoot;
     // Settings.
     public int ease, sound = 8, music = 5, touch = 2, rounds = 5, guide = 1, saveStyle, cupEase;
-    public boolean buzz = true, slow = true, calm;
+    public boolean buzz = true, calm;
     public int place;
     // Lessons already seen.
     public boolean knowsKick, knowsBend, knowsSave;
@@ -54,7 +54,7 @@ public final class Save {
         leftFoot = yes(m.get("left"), false);
         int[] q = {ease, sound, music, touch, rounds, guide, saveStyle, place}; ints(m.get("set"), q);
         ease = U.clampi(q[0], -1, 1); sound = U.clampi(q[1], 0, 10); music = U.clampi(q[2], 0, 10); touch = U.clampi(q[3], 0, 4); rounds = q[4] == 3 || q[4] == 7 ? q[4] : 5; guide = U.clampi(q[5], 0, 2); saveStyle = U.clampi(q[6], 0, 1); place = U.clampi(q[7], 0, 7);
-        buzz = yes(m.get("buzz"), true); slow = yes(m.get("slow"), true); calm = yes(m.get("calm"), false);
+        buzz = yes(m.get("buzz"), true); calm = yes(m.get("calm"), false);
         knowsKick = yes(m.get("k1"), false); knowsBend = yes(m.get("k2"), false); knowsSave = yes(m.get("k3"), false);
         int[] j = new int[8]; ints(m.get("journal"), j);
         kicks = j[0]; goals = j[1]; faced = j[2]; saved = j[3]; corners = j[4]; framed = j[5]; duels = j[6]; duelsWon = j[7];
@@ -69,7 +69,7 @@ public final class Save {
         s.append("\nplayed=").append(ints(played)).append("\nwins=").append(ints(wins)).append("\ncupwins=").append(ints(cupWins)).append("\ntargets=").append(ints(targets)).append("\nworn=").append(ints(worn));
         s.append("\nme=").append(ints(new int[]{skin, hair, hairColor, number, face, beard ? 1 : 0})).append("\nleft=").append(leftFoot ? 1 : 0);
         s.append("\nset=").append(ints(new int[]{ease, sound, music, touch, rounds, guide, saveStyle, place}));
-        s.append("\nbuzz=").append(buzz ? 1 : 0).append("\nslow=").append(slow ? 1 : 0).append("\ncalm=").append(calm ? 1 : 0);
+        s.append("\nbuzz=").append(buzz ? 1 : 0).append("\ncalm=").append(calm ? 1 : 0);
         s.append("\nk1=").append(knowsKick ? 1 : 0).append("\nk2=").append(knowsBend ? 1 : 0).append("\nk3=").append(knowsSave ? 1 : 0);
         s.append("\njournal=").append(ints(new int[]{kicks, goals, faced, saved, corners, framed, duels, duelsWon})).append("\nfastest=").append(fastest).append("\nbendiest=").append(bendiest);
         s.append("\ncup=").append(cup).append('\n');

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bakes the UI font (Kaisei Tokumin, SIL OFL) and the hand-drawn icons into one signed-distance-field atlas.
+"""Bakes the UI font (Jost, SIL OFL) and the hand-drawn icons into one signed-distance-field atlas.
 
-Usage: bake_font.py <dir with kaisei-tokumin-latin-800-normal.woff> <assets dir>
+Usage: bake_font.py <dir with jost-latin-500-normal.woff> <assets dir>
 """
 import math, sys, zlib, os, tempfile
 from fontTools.ttLib import TTFont
@@ -16,7 +16,7 @@ ICON = 72
 tmp = tempfile.mkdtemp()
 fonts = []
 for n in ("latin",):
-    f = TTFont(os.path.join(SRC, f"kaisei-tokumin-{n}-800-normal.woff"))
+    f = TTFont(os.path.join(SRC, f"jost-{n}-500-normal.woff"))
     cmap = set(f.getBestCmap())
     f.flavor = None
     p = os.path.join(tmp, n + ".ttf")
@@ -211,6 +211,14 @@ def globe(d):
     d.ellipse(e, outline=255, width=int(S * .06))
 
 
+def speaker(d, on):
+    d.polygon(P((12, 38), (28, 38), (48, 20), (48, 80), (28, 62), (12, 62)), fill=255)
+    if on:
+        for r in (17, 32):
+            d.arc([S * v / 100 for v in (50 - r, 50 - r, 50 + r + 8, 50 + r)], -48, 48, fill=255, width=int(S * .07))
+    else: line(d, [(62, 38), (86, 62)], 8); line(d, [(86, 38), (62, 62)], 8)
+
+
 def dice(d):
     rr(d, 16, 16, 84, 84, 14)
     for a, b in ((34, 34), (66, 34), (50, 50), (34, 66), (66, 66)):
@@ -229,7 +237,8 @@ def eye(d):
 icons = [("pass", pass_), ("shoot", shoot), ("sprint", sprint), ("slide", slide), ("switch", switch), ("pause", pause), ("play", play),
          ("back", back), ("fwd", fwd), ("gear", gear), ("trophy", trophy), ("table", table), ("shirt", shirt), ("glove", glove),
          ("check", check), ("cross", cross), ("plus", plus), ("minus", minus), ("cone", cone), ("globe", globe), ("dice", dice),
-         ("tri", tri), ("eye", eye), ("ball", lambda d: ball(d, 50, 50, 40))]
+         ("tri", tri), ("eye", eye), ("ball", lambda d: ball(d, 50, 50, 40)),
+         ("sound", lambda d: speaker(d, True)), ("quiet", lambda d: speaker(d, False))]
 for n, f in icons:
     im = Image.new("L", (S, S), 0)
     f(ImageDraw.Draw(im))

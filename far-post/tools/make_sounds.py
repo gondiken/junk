@@ -3,7 +3,7 @@
 
 Struck, blown and shouted things start from Leon Lin's earshot sounds (MIT, npm @storytype/sounds-earshot, unpacked "files" folder),
 many of them made from public domain recordings; see assets/SOUND-CREDITS.txt. They are layered, tuned and given weight here.
-Music, chimes and the wind and crowd beds are synthesised.
+Music and chimes are synthesised; the people, birds and sea behind the game are recordings, never filtered noise.
 
 Effects are 44.1 kHz mono WAV. The four looping layers are 32 kHz IMA ADPCM (.ima), decoded by core/.../Mixer.java.
 All loops are built with circular maths, so they join without a click.
@@ -159,7 +159,7 @@ save("aww", fade((unit(v) + .55 * unit(band(boo, 200, 2600))) * swell(d, .14, .3
 hands = sum(roll(ear("applause-audience", s), 2.8, at) for s, at in ((1, .9), (1.08, 2.1), (.94, .2)))
 save("clap", fade(unit(hands) * swell(2.8, .12, .7, 1.2) + .25 * stack(2.8, (ear("clap-group", 1, None), 1, .02)), .004, .5), .62)
 
-# Buttons are stamps and paper.
+# Buttons: soft, dry taps.
 for n, sp in enumerate((1.12, 1.2)):
     save("tap" + ("" if n == 0 else "2"), fade(stack(.16, (lift(ear("stamp-press", sp, None), 300, 3000, 9), .8, 0), (ear("tick-wood", .72 * sp, None), .16, .001)), .001, .04), .42)
 save("back", fade(lift(ear("paper-card", 1.1, .06, .26), 60, 300, -9), .004, .06), .36)
@@ -184,64 +184,38 @@ save("win", fade(x, .002, .3), .5)
 # ---------------------------------------------------------------- loops
 
 
-def periodic(sec, lo, hi):
-    n = int(sec * LR)
-    f = np.fft.rfftfreq(n, 1 / LR) + 1e-9
-    l = np.log2(f)
-    g = 1 / (1 + np.exp(-(l - np.log2(lo)) * 7)) / (1 + np.exp((l - np.log2(hi)) * 7)) / np.sqrt(f)
-    x = np.fft.irfft(g * np.exp(1j * rng.uniform(0, 2 * np.pi, len(f))), n)
-    return x / x.std()
+def bed(sec, takes, step):
+    """A circular loop laid from overlapping recordings: a new take every step seconds, each rising out of the one before it."""
+    n = int(sec * LR); out = np.zeros(n); m = round(sec / step)
+    for k in range(m):
+        name, speed, g = takes[k % len(takes)]
+        x = ear(name, speed * rng.uniform(.97, 1.03), .05, None, sr=LR); x = x / x.std() * np.sin(np.pi * np.arange(len(x)) / len(x)) * g
+        np.add.at(out, (int(k * sec / m * LR) + np.arange(len(x))) % n, x)
+    return out
 
 
-def wobble(sec, n, depth):
-    q = np.arange(int(sec * LR)) / LR
-    x = sum(np.sin(2 * np.pi * k * q / sec + rng.uniform(0, 6)) / np.sqrt(k) for k in range(1, n + 1))
-    return 1 + depth * x / np.abs(x).max()
+def far(x, hi):
+    """Distance: the top of the sound is lost first."""
+    return band(np.pad(x, (0, LR // 10)), 90, hi, LR, .5)
 
 
-D = 16
-crowd = sum(periodic(D, lo, hi) * wobble(D, 26, .55) * a for lo, hi, a in ((160, 420, .8), (330, 700, 1), (550, 1100, .8), (900, 1800, .35), (1500, 3000, .12)))
-
-# Behind that wash, people talking: a voice each, short syllables, no words.
-murmur = np.zeros(D * LR)
-for _ in range(46):
-    f0, vol = rng.uniform(95, 215), rng.uniform(.3, 1); at = rng.uniform(0, D)
-    for _ in range(rng.integers(20, 44)):
-        at += rng.uniform(.12, .30) + (rng.random() < .16) * rng.uniform(.4, 1.6); d = rng.uniform(.09, .24); q = t(d, LR)
-        f = f0 * rng.uniform(.9, 1.18) * (1 - .10 * q / d); a, b = rng.uniform(320, 760), rng.uniform(950, 2100)
-        k = np.arange(1, 22); amp = (np.exp(-((k * f0 - a) / 170) ** 2) + .45 * np.exp(-((k * f0 - b) / 260) ** 2)) / k ** .25
-        x = (np.sin(2 * np.pi * np.cumsum(f) / LR * k[:, None]) * amp[:, None]).sum(0) * np.sin(np.pi * q / d) ** .7 * vol
-        np.add.at(murmur, (int(at * LR) + np.arange(len(x))) % len(murmur), x)
-crowd = crowd / crowd.std() + .75 * murmur / murmur.std()
-
+# People round a pitch: talk, a few laughs, now and then someone clapping or calling out.
 D = 24
-birds = periodic(D, 180, 900) * wobble(D, 7, .7) * .10 + periodic(D, 1200, 3800) * wobble(D, 9, .8) * .02
-n = len(birds)
-for _ in range(15):
-    at, base, reps = rng.uniform(0, D), rng.uniform(2500, 4300), rng.integers(2, 6)
-    vol = rng.uniform(.10, .34)
-    for r in range(reps):
-        d = rng.uniform(.06, .13)
-        q = t(d, LR)
-        f = base * (1 + rng.uniform(-.1, .16) * np.sin(np.pi * q / d) + rng.uniform(-.05, .05))
-        s = np.sin(2 * np.pi * np.cumsum(f) / LR) * np.sin(np.pi * q / d) ** 1.5 * vol
-        i = (int((at + r * rng.uniform(.13, .19)) * LR) + np.arange(len(s))) % n
-        birds[i] += s
+crowd = band(bed(D, (("cafe-busy", .92, 1), ("cafe-busy", 1.06, .9), ("cafe-busy", .84, .8)), 2.4), 140, 3400, LR); crowd /= crowd.std()
+for name, count, hi, level in (("laugh-crowd", 2, 2200, .55), ("crowd-cheer", 3, 1700, .7), ("clap-group", 4, 2600, .5)):
+    for k in range(count):
+        x = far(ear(name, rng.uniform(.9, 1.08), None, None, sr=LR), hi); x = x / np.abs(x).max() * level * 2.2; x = fade(x, .25 if name != "clap-group" else .01, .5, LR)
+        np.add.at(crowd, (int((k + rng.uniform(.1, .8)) * D / count * LR) + np.arange(len(x))) % len(crowd), x)
 
-for _ in range(5):
-    x = ear("chirp-robin", rng.uniform(.86, 1.12), None, sr=LR) * rng.uniform(.25, .6)
-    np.add.at(birds, (int(rng.uniform(0, D) * LR) + np.arange(len(x))) % n, x)
+# Robins: one near, the others answering from further off, with quiet in between.
+D = 32
+birds = np.zeros(D * LR)
+for k in range(11):
+    near = k % 4 == 0; x = ear("chirp-robin", rng.uniform(.88, 1.14), rng.uniform(0, .5), None, sr=LR); x = fade(x if near else far(x, rng.uniform(3200, 5200)), .02, .25, LR)
+    np.add.at(birds, (int((k + rng.uniform(0, .7)) * D / 11 * LR) + np.arange(len(x))) % len(birds), x * (rng.uniform(.7, 1) if near else rng.uniform(.12, .4)))
 
-# The sea, or wind in tall trees: slow swells that never quite repeat within the loop.
-D2 = 32
-q = np.arange(D2 * LR) / LR
-tide = sum((.5 + .5 * np.sin(2 * np.pi * c * q / D2 + p)) ** 3 for c, p in ((4, 0), (5, 2.1), (3, 4)))
-waves = periodic(D2, 120, 700) * (.25 + .5 * tide) + periodic(D2, 700, 3600) * (.05 + .30 * np.roll(tide, int(.7 * LR)) ** 1.6)
-sea = np.zeros(len(q))
-for k in range(9):
-    x = ear("waves-sand" if k % 2 else "waves-pebbles", rng.uniform(.85, 1.02), None, sr=LR); x = x * np.sin(np.pi * np.arange(len(x)) / len(x)) ** .6
-    np.add.at(sea, (int(k * D2 / 9 * LR) + np.arange(len(x))) % len(sea), x)
-waves = waves / waves.std() * .6 + sea / sea.std()
+# The sea: recorded waves breaking one after another on sand and pebbles.
+waves = bed(32, (("waves-sand", 1, 1), ("waves-pebbles", .95, .55), ("waves-sand", .88, .9)), 2.9)
 
 # Music: a nylon guitar in an easy six-eight, a low string, and now and then a small tune over the top.
 BARS, eighth = 24, .30
@@ -345,7 +319,7 @@ def loop(name, chans, rms):
 
 
 loop("crowd", [crowd, np.roll(crowd, int(5.3 * LR))], .16)
-loop("birds", [birds, np.roll(birds, int(.011 * LR))], .055)
+loop("birds", [birds, np.roll(birds, int(.011 * LR))], .036)
 loop("music", music, .13)
 loop("waves", [waves, np.roll(waves, int(3.7 * LR))], .10)
 

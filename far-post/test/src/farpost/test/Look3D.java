@@ -24,19 +24,32 @@ public final class Look3D {
             Strike s = new Strike(); s.aimX = 2.6f; s.aimY = 1.7f; s.speed = 25; s.curl = 10; s.dip = Strike.dipFor(25);
             world.kicker.on = true;
             if (what.equals("swing")) {
-                k.strike(s);
-                float at = new float[]{0, 0.07f, 0.13f, 0.17f, 0.20f, 0.26f, 0.38f, 0.7f}[p];
-                for (float t = 0; t < at; t += 1 / 60f) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
-                world.pose(k, false, true, 1 / 60f, at == 0);
-                world.cam.want(k.bx + 2.6f, 1.3f, k.bz + 1.5f, k.bx - 0.3f, 0.8f, k.bz, 0.32f);
+                // Eight moments from the finger going down to the ball well on its way.
+                float at = new float[]{0, 0.16f, 0.28f, 0.38f, 0.46f, 0.53f, 0.62f, 0.78f, 0.96f, 1.2f, 1.6f}[p];
+                k.run(); world.pose(k, false, true, 1 / 60f, true);
+                boolean hit = false;
+                for (float t = 0; t < at; t += 1 / 120f) { if (!hit && t > 0.12f) { k.strike(s); hit = true; } k.advance(1 / 120f); world.pose(k, false, true, 1 / 120f, false); }
+                world.cam.want(k.bx + 3.8f, 1.2f, k.bz + 1.2f, k.bx + 0.3f, 0.85f, k.bz + 0.4f, 0.48f);
             } else if (what.equals("dive")) {
-                k.strike(s); k.keeper.computer = false;
-                float[][] t = {{2.7f, 1.9f}, {2.7f, 1.9f}, {2.7f, 1.9f}, {2.7f, 1.9f}, {-2.5f, 0.3f}, {-2.5f, 0.3f}, {0.3f, 2.3f}, {-0.5f, 0.3f}};
-                float[] at = {0.10f, 0.25f, 0.45f, 0.8f, 0.25f, 0.5f, 0.3f, 0.35f};
-                for (float q = 0; q < 0.3f; q += 1 / 60f) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
-                k.keeper.dive(t[p][0], t[p][1]);
+                k.strike(s); k.keeper.computer = false; k.keeper.agility = 1; k.wall(0, 0, 9);
+                float[][] t = {{3.3f, 2.0f}, {-3.0f, 0.3f}, {1.8f, 1.1f}, {0.4f, 2.3f}};
+                float[] at = {0.12f, 0.30f, 0.48f, 0.66f, 0.84f, 1.05f, 1.35f, 2.0f};
+                while (k.phase != Kick.FLIGHT) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
+                for (float q = 0; q < 0.2f; q += 1 / 60f) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
+                float[] go = t[a.length > 7 ? Integer.parseInt(a[7]) : 0];
+                k.keeper.dive(go[0], go[1], -1);
                 for (float q = 0; q < at[p]; q += 1 / 60f) { k.advance(1 / 60f); world.pose(k, false, true, 1 / 60f, false); }
                 world.cam.want(0, 1.5f, 6.5f, 0, 1.2f, 0, 0.62f);
+            } else if (what.equals("icon")) {
+                // The moment the whole game is about, for the launcher and the title: a ball in the far top corner with the sun going down behind.
+                k.setup(-3, 21, 0); k.wall(0, 0, 9);
+                world.pose(k, false, true, 1 / 60f, true); world.hideAll(); world.skyOnly = true;
+                world.place.sunset(0.47f, 0.15f);
+                k.ball.x = 2.35f + 0.185f * 0.51f; k.ball.y = 0.5f + 0.545f * 0.51f; k.ball.z = 2.3f - 1.05f * 0.51f; world.spin(9, 7, 0, 0.13f);
+                world.cam.want(2.35f, 0.5f, 2.3f, 2.86f, 1.83f, 0, 0.62f); world.cam.cut();
+                world.showBall = false; gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/icon.png");
+                for (int c = 0; c < 2; c++) { gl.clear(c, c, c); world.still(k, 4, w, h); gl.save(a[0] + "/iconball" + (c == 0 ? "k" : "w") + ".png"); }
+                return;
             } else if (what.equals("faces")) {
                 world.hideAll();
                 Look l = world.kicker.look; l.hair = p; l.skin = p % 6; l.hairColor = p % 7; l.pattern = p; l.shirt2 = 0xD9573F;
@@ -45,7 +58,7 @@ public final class Look3D {
                 world.showBall = false;
             } else {
                 world.pose(k, false, true, 1 / 60f, true);
-                if (what.equals("back")) world.frameSave(k.bx, k.bz, w / (float) h); else world.frameShot(k.bx, k.bz, w / (float) h);
+                if (what.equals("back")) world.frameSave(k.bx, k.bz, w / (float) h); else world.frameShot(k.bx, k.bz, w / (float) h, 1);
             }
             world.cam.cut();
             gl.clear(0, 0, 0);

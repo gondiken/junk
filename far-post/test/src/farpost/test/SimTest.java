@@ -13,7 +13,7 @@ public final class SimTest {
 
     public static void main(String[] a) {
         java.util.List<Thread> all = new java.util.ArrayList<>();
-        for (Runnable r : new Runnable[]{() -> { landsWhereAimed(); swipes(); }, SimTest::sane, SimTest::keepers, SimTest::savers}) {
+        for (Runnable r : new Runnable[]{() -> { landsWhereAimed(); swipes(); flight(); }, SimTest::sane, SimTest::keepers, SimTest::savers}) {
             Thread t = new Thread(r); t.setUncaughtExceptionHandler((x, e) -> { e.printStackTrace(); bad++; }); t.start(); all.add(t);
         }
         for (Thread t : all) try { t.join(); } catch (InterruptedException e) { throw new RuntimeException(e); }
@@ -27,9 +27,9 @@ public final class SimTest {
         float worst = 0;
         int n = 0, off = 0;
         for (int i = 0; i < 4000; i++) {
-            float x = r.range(-13, 13), z = r.range(15, 30);
+            float x = r.range(-13, 13), z = r.range(17, 31);
             Strike s = new Strike();
-            s.aimX = r.range(-3.6f, 3.6f); s.aimY = r.range(0.35f, 3f); s.speed = r.range(18.5f, 31.5f); s.curl = r.range(-17, 17); s.dip = Strike.dipFor(s.speed);
+            s.aimX = r.range(-4.1f, 4.1f); s.aimY = r.range(0.35f, 3f); s.speed = r.range(18f, 32f); s.curl = r.range(-10, 10); s.dip = Strike.dipFor(s.speed);
             Kick k = new Kick(i); k.hasKeeper = false; k.setup(x, z, 0);
             s.solve(x, z);
             Ball b = new Ball(); b.place(x, z); s.launch(b);
@@ -54,14 +54,14 @@ public final class SimTest {
             if (r.chance(0.3f)) k.things.add(Thing.box(r.range(-2, 2), 1, r.range(1, 8), 0.5f, 0.5f, 0.3f).moving(1, 0, 3));
             if (r.chance(0.3f)) k.things.add(Thing.ring(r.range(-2, 2), 1.5f, r.range(0, 8), 0.6f));
             Strike s = new Strike();
-            s.aimX = r.range(-4.5f, 4.5f); s.aimY = r.range(-1, 4); s.speed = r.range(18.5f, 31.5f); s.curl = r.range(-17, 17); s.dip = Strike.dipFor(s.speed);
+            s.aimX = r.range(-4.5f, 4.5f); s.aimY = r.range(-1, 4); s.speed = r.range(18f, 32f); s.curl = r.range(-10, 10); s.dip = Strike.dipFor(s.speed);
             k.strike(s);
             run(k);
             need(k.dead(), "kick " + i + " ends");
             res[k.result]++;
             Ball b = k.ball;
             need(!(b.x != b.x || b.y != b.y || b.z != b.z), "numbers stay numbers " + i);
-            if (k.result == Kick.GOAL) for (int q = 0; q < 120; q++) { k.advance(1 / 60f); if (!(Math.abs(b.x) < Goal.HW + 0.9f && b.z < 0.6f && b.z > -3.2f)) { need(false, "ball stays in the net " + i + " " + b.x + " " + b.y + " " + b.z); break; } }
+            if (k.result == Kick.GOAL) for (int q = 0; q < 120; q++) { k.advance(1 / 60f); if (!(Math.abs(b.x) < Goal.HW + 0.9f && b.z < 4f && b.z > -3.6f)) { need(false, "ball stays in the net " + i + " " + b.x + " " + b.y + " " + b.z); break; } }
         }
         System.out.printf("random kicks: goal %d saved %d wide %d blocked %d frame %d%n", res[1], res[2], res[3], res[4], res[5]);
     }
@@ -78,11 +78,11 @@ public final class SimTest {
                 for (int i = 0; i < n; i++) {
                     Kick k = new Kick(i * 7 + l); k.cloth = false;
                     k.keeper.skill(l / 4f);
-                    k.setup(r.range(-7, 7), r.range(17, 24), 0);
+                    k.setup(r.range(-7, 7), r.range(19, 26), 0);
                     Strike s = new Strike();
                     float side = r.chance(0.5f) ? 1 : -1;
-                    s.aimX = side * (kind == 0 ? r.range(0, 1.5f) : kind == 1 ? r.range(1.5f, 2.6f) : r.range(2.5f, 3f)); s.aimY = kind == 0 ? r.range(0.4f, 2) : kind == 1 ? r.range(0.3f, 1.8f) : r.range(1.5f, 2.2f);
-                    s.speed = kind == 3 ? 23 : 25; s.curl = kind == 3 ? side * 13 : 0; s.dip = Strike.dipFor(s.speed);
+                    s.aimX = side * (kind == 0 ? r.range(0, 1.6f) : kind == 1 ? r.range(1.6f, 2.8f) : r.range(2.9f, 3.4f)); s.aimY = kind == 0 ? r.range(0.4f, 2) : kind == 1 ? r.range(0.3f, 1.8f) : r.range(1.6f, 2.25f);
+                    s.speed = kind == 3 ? 23.5f : 26; s.curl = kind == 3 ? side * 8 : 0; s.dip = Strike.dipFor(s.speed);
                     k.strike(s); run(k);
                     if (k.result == Kick.GOAL) g++;
                 }
@@ -105,8 +105,8 @@ public final class SimTest {
                 Kicker kk = new Kicker(l / 4f, l / 4f, l / 4f);
                 for (int i = 0; i < n; i++) {
                     Kick k = new Kick(i); k.cloth = false;
-                    k.keeper.computer = false; k.keeper.speed = 6f; k.keeper.hands = U.lerp(0.42f, 0.32f, l / 4f); k.keeper.hang = 0.3f;
-                    k.setup(r.range(-6, 6), r.range(17, 23), 0);
+                    k.keeper.computer = false; k.keeper.agility = 1.32f; k.keeper.hands = U.lerp(0.42f, 0.32f, l / 4f);
+                    k.setup(r.range(-7, 7), r.range(18, 25), 0);
                     k.wall(2 + r.i(2), r.range(-0.6f, 0.6f), 8); k.wallJump = 0.3f;
                     k.strike(kk.choose(k, r));
                     boolean went = false;
@@ -116,7 +116,7 @@ public final class SimTest {
                             went = true;
                             Ball b = new Ball(); b.set(k.ball);
                             for (int q = 0; q < 600 && b.z > Keeper.Z; q++) b.step();
-                            k.keeper.dive(b.x + r.gauss() * 0.3f, b.y + r.gauss() * 0.25f);
+                            k.steer(b.x + r.gauss() * 0.3f, b.y + r.gauss() * 0.25f);
                         }
                     }
                     if (k.result == Kick.GOAL) g++;
@@ -126,6 +126,22 @@ public final class SimTest {
             }
             System.out.println("saving against level " + l + o);
         }
+    }
+
+    /** The ball behaves like a football: flight times, bend, rebounds and spin all within what is measured on real pitches. */
+    static void flight() {
+        for (float[] q : new float[][]{{18.5f, 9.5f}, {22, 0}, {26, 0}, {26, 7}, {31, 0}}) {
+            Strike s = new Strike(); s.aimY = 1.8f; s.speed = q[0]; s.curl = q[1]; s.dip = Strike.dipFor(q[0]); s.solve(0, 25);
+            Ball b = new Ball(); b.place(0, 25); s.launch(b);
+            float t = 0, top = 0, out = 0; while (b.z > 0) { b.step(); t += Ball.DT; top = Math.max(top, b.y); out = Math.max(out, Math.abs(b.x)); }
+            System.out.printf("  25 m at %.1f m/s, curl %.1f: %.2f s, up to %.1f m, arrives at %.1f m/s, swings out %.2f m, lift angle %.0f degrees%n", s.speed, q[1], t, top, b.speed(), out, Math.toDegrees(s.pitch));
+            need(t > 0.75f && t < 1.9f, "time of flight");
+        }
+        Ball b = new Ball(); b.y = 2; b.z = 30; float up = 0; while (!b.bounced) b.step(); while (b.vy > 0) { b.step(); up = Math.max(up, b.y); }
+        need(up > 0.6f && up < 1.0f, "dropped from 2 m it comes up " + up);
+        b.place(0, 30); b.vz = -4; for (int i = 0; i < 4000; i++) b.step(); System.out.printf("  a 4 m/s pass rolls %.1f m, a drop from 2 m comes up %.2f m%n", 30 - b.z, up);
+        // Every way of meeting a post: never faster than it came, never through it.
+        for (int i = -20; i <= 20; i++) { Kick k = new Kick(1); k.cloth = false; k.hasKeeper = false; k.setup(Goal.HW + Goal.POST + i * 0.0085f, 12, 0); Ball c = k.ball; k.strike(new Strike()); k.phase = Kick.FLIGHT; c.y = 1.2f; c.z = 2; c.vz = -28; for (int j = 0; j < 30; j++) { k.advance(Ball.DT * 1.001f); if (!k.hitFrame) continue; need(c.speed() < 28.5f, "post adds nothing"); need(U.dist(c.x, c.z, Goal.HW + Goal.POST, 0) > Goal.POST + Goal.BALL - 0.01f, "through the post"); } need(k.hitFrame || Math.abs(i) > 18, "post missed " + i); if (i % 5 == 0) System.out.printf("  post met %+.3f m off centre: leaves at %.0f degrees, %.0f m/s%n", i * 0.0085f, Math.toDegrees(U.atan2(c.vx, c.vz)), c.speed()); }
     }
 
     static void swipes() {

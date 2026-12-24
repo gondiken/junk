@@ -29,6 +29,9 @@ public final class Thing {
 
     public Thing copy() { Thing t = new Thing(kind, x0, y0, z, r, w, h, d); t.moveX = moveX; t.moveY = moveY; t.period = period; t.points = points; t.look = look; return t; }
 
+    /** The same thing on a pitch laid out wider and longer. */
+    public Thing spread(float wide, float along) { Thing t = new Thing(kind, x0 * wide, y0, z * along, r, w * wide, h, d); t.moveX = moveX * wide; t.moveY = moveY; t.period = period; t.points = points; t.look = look; return t; }
+
     public void at(float clock) {
         float s = moveX == 0 && moveY == 0 ? 0 : U.sin(clock * U.TAU / period);
         x = x0 + moveX * s; y = y0 + moveY * s;
@@ -46,7 +49,7 @@ public final class Thing {
                     if (l < 0.05f + Goal.BALL * 0.8f && l > 1e-4f && b.vx * ex + b.vy * ey + b.vz * ez < 0) {
                         // A brush on the way through is forgiven.
                         if (q < r) { if (crossed && !done) { done = true; return 1; } return 0; }
-                        b.bounce(ex / l, ey / l, ez / l, 0.45f, 0.1f);
+                        b.hit(ex / l, ey / l, ez / l, 0.45f, 0.3f);
                         return 2;
                     }
                 }
@@ -63,7 +66,7 @@ public final class Thing {
         if (l > Goal.BALL) return 0;
         if (l < 1e-4f) { dz = 1; l = 1; dx = dy = 0; }
         if (b.vx * dx + b.vy * dy + b.vz * dz >= 0) return 0;
-        b.bounce(dx / l, dy / l, dz / l, 0.5f, 0.1f);
+        b.hit(dx / l, dy / l, dz / l, 0.5f, 0.35f);
         return 2;
     }
 
@@ -71,7 +74,7 @@ public final class Thing {
     static boolean capsule(Ball b, float x, float z, float y0, float y1, float r, float e) {
         float cy = U.clamp(b.y, y0, y1), dx = b.x - x, dy = b.y - cy, dz = b.z - z, l = U.sqrt(dx * dx + dy * dy + dz * dz);
         if (l > r + Goal.BALL || l < 1e-5f || b.vx * dx + b.vy * dy + b.vz * dz >= 0) return false;
-        b.bounce(dx / l, dy / l, dz / l, e, 0.25f);
+        b.hit(dx / l, dy / l, dz / l, e, 0.5f);
         return true;
     }
 }

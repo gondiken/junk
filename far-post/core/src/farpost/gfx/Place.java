@@ -50,11 +50,19 @@ public final class Place {
             case 6: lake(); break;
             default: crescent();
         }
+        near.mat = 0; near.kind = 0;
+        for (float i = -1.5f; i < 2; i++) near.pole(i * 11, 0, Goal.CATCH_Z - 0.05f, i * 11, Goal.CATCH_H, Goal.CATCH_Z - 0.05f, 0.04f, 6, 0x46505A);
     }
 
     private void light(float az, float el, int col, float pow, int amb, float ambPow, int ground) {
         sun[0] = U.sin(az) * U.cos(el); sun[1] = U.sin(el); sun[2] = -U.cos(az) * U.cos(el);
         sunCol = col; sunPow = pow; this.amb = amb; this.ambPow = ambPow; this.ground = ground;
+    }
+    /** The last minutes of sun, low in the given direction: the light of the icon and the title. */
+    public void sunset(float az, float el) {
+        light(az, el, 0xFF9E4A, 1.5f, 0x9FA9CC, 1.05f, 0xC08A60);
+        sky(0x23437E, 0xE08A5E, 0xFFC36B, 0xFFD27A);
+        cloud = 0.34f; cloudCol = 0xFFC9A0; night = 0; aurora = 0; birdsCount = 0; drift = 0;
     }
     private void sky(int top, int mid, int low, int glow) { skyTop = top; skyMid = mid; skyLow = low; this.glow = glow; }
     private void grass(int a, int b, int out) { grassA = a; grassB = b; outer = out; }
@@ -383,9 +391,9 @@ public final class Place {
     // ------------------------------------------------------------------ grounds
 
     private void bay() {
-        light(-2.35f, 0.72f, 0xFFEFD2, 0.78f, 0xB4D3E8, 0.62f, 0x7F9A78);
-        sky(0x3E8FCB, 0x93CDE6, 0xE4F1EA, 0xFFF0CC); cloud = 0.44f; haze = 0.0035f;
-        grass(0x4F9E58, 0x5EAE61, 0xD9C79A); waves = 0.7f; birds = 0.25f; crowd = 0.25f; birdsCount = 7;
+        light(0.62f, 0.30f, 0xFFDDAE, 2.7f, 0x9FBBD6, 0.62f, 0x6F6A48);
+        sky(0x4C86B4, 0x9CC3D2, 0xFBE3BC, 0xFFCF8E); cloud = 0.44f; haze = 0.0062f;
+        grass(0x56743A, 0x64833F, 0xC2A878); waves = 0.7f; birds = 0.25f; crowd = 0.25f; birdsCount = 7;
         water(-420, -460, 420, -34, -0.35f, 0x1F7E98);
         ridge(330, -1.5f, -0.25f, 34, 0.5f, 4, 0x5F8F84, 0x8FB49A, -1); ridge(380, 0.35f, 1.5f, 46, 0.4f, 9, 0x6E9A95, 0xA3BFB0, -1);
         // Quay, lighthouse and its rock.
@@ -414,9 +422,9 @@ public final class Place {
     }
 
     private void orchard() {
-        light(2.25f, 0.74f, 0xFFF2D6, 0.76f, 0xBBD2E4, 0.62f, 0x86A06A);
-        sky(0x4A93CC, 0xA4D3EA, 0xEEF4E6, 0xFFF3D0); cloud = 0.50f; haze = 0.004f;
-        grass(0x5BA64A, 0x6CB653, 0x7DB55A); birds = 1; crowd = 0.2f; drift = 1; birdsCount = 4;
+        light(-1.45f, 0.52f, 0xFFEBC8, 2.6f, 0xA6C4E4, 0.62f, 0x6E7444);
+        sky(0x3F7DBA, 0x92BEDD, 0xE6EBDD, 0xFFE3B0); cloud = 0.50f; haze = 0.004f;
+        grass(0x567A34, 0x66893C, 0x6E8C42); birds = 1; crowd = 0.2f; drift = 1; birdsCount = 4;
         ridge(240, -1.8f, 1.8f, 34, 0.25f, 5, 0x7DAE62, 0xA9CB85, 0); ridge(130, -1.4f, -0.1f, 15, 0.2f, 12, 0x6FA553, 0x93C06C, 0); ridge(140, 0.15f, 1.5f, 17, 0.2f, 15, 0x78AC58, 0x9CC574, 0);
         // Church.
         of(STONE); houseWall = STONE;
@@ -441,9 +449,9 @@ public final class Place {
     }
 
     private void kite() {
-        light(-2.5f, 0.85f, 0xFFF4DE, 0.80f, 0xB6D4F0, 0.62f, 0x84A878);
-        sky(0x2F7FC6, 0x86C3EA, 0xDCEEF2, 0xFFF6DC); cloud = 0.56f; haze = 0.0030f;
-        grass(0x55A552, 0x66B65C, 0x6DB257); birds = 0.6f; waves = 0.35f; crowd = 0.15f; drift = 1;
+        light(2.05f, 0.70f, 0xFFF3DC, 2.5f, 0x9CC2EE, 0.62f, 0x6C7A48);
+        sky(0x2A6DB4, 0x79B0DE, 0xD3E4EA, 0xFFF0D0); cloud = 0.56f; haze = 0.0030f;
+        grass(0x527636, 0x60863E, 0x67863F); birds = 0.6f; crowd = 0.15f; drift = 1;
         ridge(420, -3.2f, 3.2f, 150, 0.9f, 8, 0x6F8FA8, 0xEEF4F8, -30); ridge(250, -2f, 2f, 62, 0.6f, 3, 0x5E9468, 0x86AE86, -20); ridge(130, -1.6f, 1.6f, 20, 0.25f, 14, 0x63A552, 0x8CC26C, -7);
         // Terraces stepping away below, a windmill on the next rise.
         for (int i = 0; i < 7; i++) { float z = -26 - i * 7; int c = (i & 1) == 0 ? 0x7DBB5C : 0x92C766; m.box(-70, -2 - i * 1.3f, z - 7, 70, -0.6f - i * 1.3f, z, 0x8F7F5E, c); }
@@ -468,9 +476,9 @@ public final class Place {
     }
 
     private void foundry() {
-        light(2.15f, 0.50f, 0xFFD9A8, 0.92f, 0xA9B8D2, 0.60f, 0x8A7A60);
-        sky(0x5C89B8, 0xB9C6CE, 0xF6DDBB, 0xFFD296); cloud = 0.52f; cloudCol = 0xFFEBD4; haze = 0.0058f;
-        grass(0x67934A, 0x769F50, 0x9A8B72); crowd = 0.4f; birds = 0.3f; drift = 2; birdsCount = 5;
+        light(1.05f, 0.27f, 0xFFB673, 2.7f, 0x8F9FBE, 0.60f, 0x6A5538);
+        sky(0x4E6F98, 0xA3A9AE, 0xF7CB94, 0xFFAE60); cloud = 0.52f; cloudCol = 0xFFEBD4; haze = 0.0105f;
+        grass(0x5A7238, 0x687F40, 0x7D6B4C); crowd = 0.4f; birds = 0.3f; drift = 2; birdsCount = 5;
         int brick = 0xA5533C, b2 = 0x8E4634;
         of(BRICK);
         // The works: saw-tooth sheds, chimneys, a water tower.
@@ -497,9 +505,9 @@ public final class Place {
     }
 
     private void fort() {
-        light(-2.15f, 0.48f, 0xFFCE8C, 0.95f, 0xC0B4C4, 0.60f, 0xA88458);
-        sky(0x4F86BE, 0xE6C7A4, 0xFFE2B0, 0xFFC777); cloud = 0.36f; cloudCol = 0xFFE6CC; haze = 0.0052f;
-        grass(0x6F9E48, 0x80AC50, 0xD9B277); crowd = 0.45f; birds = 0.25f; drift = 4; birdsCount = 6;
+        light(-0.72f, 0.24f, 0xFFAE62, 2.8f, 0xA79CB4, 0.60f, 0x8A6236);
+        sky(0x4C78A8, 0xDDB488, 0xFFD08A, 0xFFAA50); cloud = 0.36f; cloudCol = 0xFFE6CC; haze = 0.0090f;
+        grass(0x5E783C, 0x6C8544, 0xC49A62); crowd = 0.45f; birds = 0.25f; drift = 4; birdsCount = 6;
         int wall = 0xE2AE6E, w2 = 0xD09A5C;
         ridge(300, -3.2f, 3.2f, 46, 0.5f, 7, 0xC89260, 0xE8BE8C, -4); ridge(180, -1.4f, 1.4f, 20, 0.3f, 17, 0xD6A468, 0xF0CC96, -2);
         of(STONE);
@@ -540,9 +548,9 @@ public final class Place {
     }
 
     private void rooftop() {
-        light(1.75f, 0.46f, 0xFFB287, 0.80f, 0x8E93C8, 0.70f, 0x5A5470);
-        sky(0x2A3470, 0x8A5C96, 0xF7A07A, 0xFFB27A); cloud = 0.48f; cloudCol = 0xFFB59E; haze = 0.0042f; night = 0.18f;
-        grass(0x3D8A62, 0x47976A, 0x47506E); crowd = 0.35f; birds = 0; waves = 0.2f; drift = 0;
+        light(-0.55f, 0.20f, 0xFF9A76, 1.9f, 0x7C82BE, 0.75f, 0x4A4668);
+        sky(0x1E2A5E, 0x6E4F8A, 0xF59468, 0xFF9E62); cloud = 0.48f; cloudCol = 0xFFB59E; haze = 0.0042f; night = 0.18f;
+        grass(0x39704C, 0x437C54, 0x3C4460); crowd = 0.35f; birds = 0; drift = 0;
         folk = new int[]{0xE8E2D4, 0xE86F53, 0x4A66B0, 0xE8B04A, 0x35A095, 0x9A5CA8, 0x2B3350, 0xC9CED6};
         of(CONCRETE);
         // The city, near blocks to far silhouettes.
@@ -580,9 +588,9 @@ public final class Place {
     }
 
     private void lake() {
-        light(-2.3f, 0.80f, 0xCFE0FF, 0.70f, 0x7F9BD0, 0.72f, 0x6E7EA8);
-        sky(0x0B1638, 0x1D356A, 0x4A74A0, 0x9FC4F0); cloud = 0.22f; cloudCol = 0x6D86B4; haze = 0.0045f; night = 1; aurora = 1; snow = 1;
-        grass(0x3E7C62, 0x4A896C, 0xE2EAF6); line = 0xFFD06A; crowd = 0.25f; birds = 0; waves = 0.3f; drift = 3; houseWall = PLANKS;
+        light(-2.3f, 0.80f, 0xD4E2FF, 1.7f, 0x6E8CC8, 0.62f, 0x5C6E9C);
+        sky(0x081230, 0x18305E, 0x3C6590, 0x9FC4F0); cloud = 0.22f; cloudCol = 0x6D86B4; haze = 0.0045f; night = 1; aurora = 1; snow = 1;
+        grass(0x3E6E54, 0x487A5C, 0xCAD6EA); line = 0xFFD06A; crowd = 0.25f; birds = 0; waves = 0.3f; drift = 3; houseWall = PLANKS;
         folk = new int[]{0xD9573F, 0xE8B04A, 0x4A7FB0, 0xF2EDE0, 0x5C8F6B, 0xB05A7A};
         ridge(330, -3.2f, 3.2f, 105, 0.95f, 2, 0x4A6690, 0xDDE8F8, -10); ridge(190, -2.0f, 2.0f, 30, 0.4f, 11, 0x35557A, 0x86A2C4, -3);
         water(-160, -150, 160, -33, -0.15f, 0x274E7C);
@@ -599,9 +607,9 @@ public final class Place {
     }
 
     private void crescent() {
-        light(2.6f, 1.0f, 0xFFF4E0, 0.74f, 0xA3B0DC, 0.80f, 0x8E98B8);
-        sky(0x0D1230, 0x232E60, 0x5B5688, 0xB9A6E0); cloud = 0.30f; cloudCol = 0x5C5F8E; haze = 0.0030f; night = 0.85f;
-        grass(0x3C9150, 0x49A05A, 0x2E6E46); crowd = 1; birds = 0; drift = 0;
+        light(2.6f, 1.0f, 0xFFF6E6, 2.3f, 0x8E9CD0, 0.62f, 0x586058);
+        sky(0x090D26, 0x1A2450, 0x474680, 0xB9A6E0); cloud = 0.30f; cloudCol = 0x5C5F8E; haze = 0.0030f; night = 0.85f;
+        grass(0x437A3A, 0x4F8843, 0x2C5A38); crowd = 1; birds = 0; drift = 0;
         folk = new int[]{0xF0A53A, 0xF6EEDC, 0x2B3A6B, 0xE86F53, 0x8FA6D8, 0xF0A53A, 0x2B3A6B};
         int con = 0x7E869E, a = 0x2B3A6B, b = 0xF0A53A, roof = 0xE9ECF4;
         m = near; boards(0x2B3A6B, 0xF0A53A, 0xF6EEDC);

@@ -7,7 +7,8 @@ import farpost.gfx.UiDraw;
 
 /** Immediate-mode interface: draw a control and learn in the same call whether it was tapped. A phone is 720 units wide. */
 public final class Ui {
-    public static final int PAPER = 0xF0E7D2, INK = 0x1C2340, SAFFRON = 0xDFA23C, LEAF = 0x2B5C78, SEAL = 0xBF3B27, STONE = 0xDCD3BC, GREY = 0x5C6078, WHITE = 0xFBF5E6;
+    /** Writing is warm light on the darkened picture; what can be pressed next is a small sun; cool sky blue marks what is done. */
+    public static final int LIGHT = 0xFFF6E8, DIM = 0xC3C9CE, SUN = 0xFFB84D, LAMP = 0xF7D9A0, SKY = 0xA9D4EA, NIGHT = 0x0D141C, FAINT = 0x6F7A84;
     public final UiDraw d;
     public final Font font;
     /** Size of the screen in units, the left edge of the 720-wide column everything sits in, and what the system's bars and camera hole cover. */
@@ -78,33 +79,31 @@ public final class Ui {
     public void line(float ax, float ay, float bx, float by, float t, int rgb, float a) { d.line(ax, ay, bx, by, t, k(rgb, a)); }
     public void icon(String n, float x, float y, float size, int rgb, float a) { d.icon(n, x, y, size, k(rgb, a)); }
 
-    /** A sheet of paper with an ink line round the inside, like the margin of a print. */
+    /** Dusk falling over the bottom of the picture, for lists and controls to sit in; or a soft pool of shade for something small. */
     public void panel(float x, float y, float pw, float ph) {
-        d.rect(x - 2, y + 5, pw + 6, ph + 4, 6, 0, 14, k(0x0B1226, 0.34f));
-        d.rect(x, y, pw, ph, 3, 0, 0, k(PAPER, 1), UiDraw.PAPER);
-        if (ph > 120) keyline(x + 9, y + 9, pw - 18, ph - 18, 0.85f);
+        if (pw > 600) { d.rect(-4, y - 130, w + 8, 170, 0, 0, 0, k(NIGHT, 0.80f), UiDraw.DUSK); d.rect(-4, y + 40, w + 8, h - y - 36, 0, 0, 0, k(NIGHT, 0.80f), UiDraw.DIM); }
+        else pool(x, y, pw, ph);
     }
-    /** A slip of paper pasted on the print, for a title. */
-    public void slip(float x, float y, float w, float h) {
-        d.rect(x + 3, y + 4, w, h, 2, 0, 6, k(0x0B1226, 0.30f));
-        d.rect(x, y, w, h, 2, 0, 0, k(PAPER, 1), UiDraw.PAPER);
-        keyline(x + 5, y + 5, w - 10, h - 10, 0.85f);
-    }
-    /** A short line on its own slip of paper, centred, for hints over grass, net or crowd. */
+    private void pool(float x, float y, float pw, float ph) { d.rect(x + 6, y + 6, pw - 6, ph - 12, Math.min(40, ph / 3), 0, 30, k(NIGHT, 0.62f)); }
+    /** Darkness at the head of the picture, for titles. */
+    public void lid(float height, float a) { d.rect(-4, -4, w + 8, height, 0, 0, 0, k(NIGHT, a), UiDraw.LID); }
+    /** The darker corners of a lens. */
+    public void lens(float a) { d.rect(0, 0, w, h, 0, 0, 0, k(0x05080C, a), UiDraw.LENS); }
+    /** A short line of writing over grass, net or crowd. */
     public void note(String s, float x, float y, float size, float a) {
-        float w = font.width(s, size) + size * 1.5f, h = size * 1.75f, al = alpha;
+        float tw = font.width(s, size), al = alpha;
         alpha *= a;
-        d.rect(x - w / 2 + 2, y - h / 2 + 3, w, h, 2, 0, 5, k(0x0B1226, 0.30f));
-        d.rect(x - w / 2, y - h / 2, w, h, 2, 0, 0, k(PAPER, 1), UiDraw.PAPER);
-        text(s, x, y, size, INK, 1, 1);
+        d.rect(x - tw / 2 - 8, y - size * 0.55f, tw + 16, size * 1.1f, size / 2, 0, size * 0.8f, k(NIGHT, 0.55f));
+        text(s, x, y, size, LIGHT, 1, 1);
         alpha = al;
     }
-    private void keyline(float x, float y, float w, float h, float a) { d.rect(x, y, w, h, 1, 2.2f, 0, k(INK, a)); }
-    /** A colour block printed very slightly off its outline. */
-    private void block(float x, float y, float w, float h, int bg, boolean hd) {
-        float o = hd ? 0 : 4;
-        d.rect(x + o, y + o, w - 4, h - 4, 3, 0, 0, k(hd ? U.mix(bg, INK, 0.18f) : bg, 1));
-        d.rect(x, y, w - 4, h - 4, 2, 2.6f, 0, k(INK, 1));
+    /** A hair of light under something. */
+    public void hair(float x, float y, float hw, float a) { d.rect(x, y, hw, 1.6f, 0, 0, 0, k(LIGHT, a)); }
+    /** The one thing to press: a low sun with its glow. */
+    public void sun(float x, float y, float r, boolean hd) {
+        d.rect(x - r, y - r, r * 2, r * 2, r, 0, r * (hd ? 0.75f : 0.5f), k(0xFF8A2A, 0.55f));
+        circle(x, y, r, SUN, 1);
+        d.rect(x - r * 0.72f, y - r * 0.86f, r * 1.3f, r * 1.2f, r * 0.6f, 0, r * 0.42f, k(0xFFE9B8, hd ? 0.9f : 0.62f));
     }
 
     /** align: 0 left, 1 centre, 2 right. y is the middle of the line. */
@@ -119,8 +118,7 @@ public final class Ui {
     /** Text over the scene, with a soft shadow so it reads on grass, sky or snow. */
     public void over(String s, float x, float y, float size, int rgb, float a, int align) {
         float tw = font.width(s, size), l = align == 0 ? x : align == 1 ? x - tw / 2 : x - tw;
-        d.text(s, l, y + size * 0.045f, size, k(0x14203A, 0.55f * a), 0.24f, 0.22f);
-        d.text(s, l, y + size * 0.015f, size, k(INK, 0.95f * a), size < 34 ? 0.21f : 0.17f, 0.015f);
+        d.text(s, l, y + size * 0.03f, size, k(0x05090F, 0.60f * a), 0.20f, 0.24f);
         d.text(s, l, y, size, k(rgb, a));
     }
     /** Wraps; returns the height used. */
@@ -136,59 +134,54 @@ public final class Ui {
         return y - y0 + lead;
     }
 
-    public boolean button(String label, float x, float y, float bw, float bh, boolean main) { return button(label, null, x, y, bw, bh, main ? SEAL : PAPER, main ? WHITE : INK); }
-    /** A bare card for the caller to fill in. */
-    public boolean card(float x, float y, float bw, float bh, int bg) {
+    /** A line of a list, or with main the one to press first: a sun on the left and room for the caller to fill in. */
+    public boolean card(float x, float y, float bw, float bh, boolean main) {
         boolean hd = held(x, y, bw, bh);
-        if (bg == STONE) { // A line in a list: a wash of colour that fades out, over a ruled edge.
-            d.rect(x, y, bw, bh, 2, 0, 0, k(hd ? 0x9DB2B8 : 0xC5CCC0, 0.95f), UiDraw.WASH);
-            d.rect(x, y + bh - 2.4f, bw, 2.4f, 0, 0, 0, k(INK, 0.75f)); d.rect(x, y, 5, bh, 0, 0, 0, k(INK, hd ? 1 : 0.9f));
-        } else block(x, y, bw, bh, bg, hd);
+        if (hd) d.rect(x - 20, y, bw + 20, bh, 0, 0, 0, k(main ? SUN : LIGHT, 0.26f), UiDraw.WASH);
+        if (main) sun(x + 46, y + bh / 2, Math.min(46, bh * 0.40f), hd);
+        hair(x, y + bh, bw, 0.20f);
         return hit(x, y, bw, bh);
     }
-    public boolean button(String label, String icon, float x, float y, float bw, float bh, int bg, int fg) {
+    /** A disc with the word beside it. */
+    /** Buttons under one another start here when it is above zero, so their icons stand in one line. */
+    public float column;
+    public boolean button(String label, String icon, float x, float y, float bw, float bh, boolean main) {
         boolean hd = held(x, y, bw, bh);
-        float g = hd ? 0 : 3;
-        block(x, y, bw, bh, bg, hd);
-        float s = Math.min(36, bh * 0.40f), my = y + bh / 2 + g / 2 - 1, tw = label == null ? 0 : Math.min(font.width(label, s), bw - (icon == null ? 32 : 48 + bh * 0.42f));
-        if (icon != null) {
-            float is = bh * 0.44f, total = is + (label == null ? 0 : tw + 14);
-            icon(icon, x + bw / 2 - total / 2 + is / 2, my, is, fg, 1);
-            if (label != null) fit(label, x + bw / 2 - total / 2 + is + 14, my, s, tw, fg, 1, 0);
-        } else fit(label, x + bw / 2, my, s, tw, fg, 1, 1);
+        float r = Math.min(40, bh * 0.44f), s = 34, tw = Math.min(font.width(label, s), bw - r * 2 - 18), l = column > 0 ? column + 38 - r : x + bw / 2 - (r * 2 + 18 + tw) / 2, my = y + bh / 2;
+        d.rect(l + r, my - r * 0.7f, r + 18 + tw, r * 1.4f, r * 0.7f, 0, r * 0.8f, k(NIGHT, 0.45f));
+        if (main) sun(l + r, my, r, hd); else { circle(l + r, my, r, hd ? LIGHT : NIGHT, hd ? 0.35f : 0.45f); ring(l + r, my, r, 2.4f, LIGHT, 0.9f); }
+        icon(icon, l + r, my, r * 1.05f, main ? NIGHT : LIGHT, 1);
+        fit(label, l + r * 2 + 18, my, s, tw + 1, LIGHT, 1, 0);
         return hit(x, y, bw, bh);
     }
-    public boolean round(String icon, float x, float y, float r, int bg, float ba, int fg) {
+    public boolean round(String icon, float x, float y, float r) {
         boolean hd = held(x - r - 8, y - r - 8, r * 2 + 16, r * 2 + 16);
-        // A square seal.
-        float q = r * 0.92f, o = hd ? 0 : 3;
-        d.rect(x - q + o, y - q + o, q * 2, q * 2, 5, 0, 0, k(hd ? U.mix(bg, INK, 0.18f) : bg, ba)); d.rect(x - q, y - q, q * 2, q * 2, 4, 2.6f, 0, k(INK, 1));
-        icon(icon, x + o / 2, y + o / 2, r * 1.02f, fg, 1);
+        d.rect(x - r, y - r, r * 2, r * 2, r, 0, 8, k(hd ? LIGHT : NIGHT, 0.40f)); ring(x, y, r, 2.2f, LIGHT, 0.85f);
+        icon(icon, x, y, r * 1.0f, LIGHT, 1);
         return hit(x - r - 8, y - r - 8, r * 2 + 16, r * 2 + 16);
     }
 
     /** Label with a value between two arrows. Returns -1, 0 or 1. */
     public int stepper(String label, String value, float x, float y, float sw, float lw) {
         float bh = 72;
-        fit(label, x, y + bh / 2, 30, lw - 12, INK, 1, 0);
+        fit(label, x, y + bh / 2, 30, lw - 12, DIM, 1, 0);
         float bx = x + lw, vw = sw - lw;
-        d.rect(bx, y + 4, vw, bh - 8, 2, 0, 0, k(STONE, 1)); d.rect(bx, y + 4, vw, bh - 8, 1, 2.2f, 0, k(INK, 0.85f)); d.rect(bx + 74, y + 4, 2.2f, bh - 8, 0, 0, 0, k(INK, 0.85f)); d.rect(bx + vw - 76, y + 4, 2.2f, bh - 8, 0, 0, 0, k(INK, 0.85f));
         boolean l = held(bx, y, 76, bh), r = held(bx + 76, y, vw - 76, bh);
-        if (l) rect(bx, y + 4, 76, bh - 8, 2, INK, 0.16f);
-        if (r) rect(bx + vw - 76, y + 4, 76, bh - 8, 2, INK, 0.16f);
-        icon("back", bx + 38, y + bh / 2, 32, LEAF, 1); icon("fwd", bx + vw - 38, y + bh / 2, 32, LEAF, 1);
-        fit(value, bx + vw / 2, y + bh / 2, 29, vw - 156, INK, 1, 1);
+        if (l) circle(bx + 38, y + bh / 2, 32, LIGHT, 0.25f);
+        if (r) circle(bx + vw - 38, y + bh / 2, 32, LIGHT, 0.25f);
+        icon("back", bx + 38, y + bh / 2, 30, SUN, 1); icon("fwd", bx + vw - 38, y + bh / 2, 30, SUN, 1);
+        fit(value, bx + vw / 2, y + bh / 2, 30, vw - 150, LIGHT, 1, 1);
+        hair(x, y + bh, sw, 0.14f);
         return hit(bx, y, 76, bh) ? -1 : hit(bx + 76, y, vw - 76, bh) ? 1 : 0;
     }
     public boolean toggle(String label, boolean on, float x, float y, float tw) {
-        float bh = 72, sw = 104, sx = x + tw - sw;
-        fit(label, x, y + bh / 2, 30, tw - sw - 20, INK, 1, 0);
-        // Two printed squares, the chosen one inked.
-        rect(on ? sx + sw / 2 : sx, y + 11, sw / 2, 50, 2, on ? SEAL : GREY, 1);
-        d.rect(sx, y + 11, sw, 50, 2, 2.4f, 0, k(INK, 1)); d.rect(sx + sw / 2 - 1.2f, y + 11, 2.4f, 50, 0, 0, 0, k(INK, 1));
-        icon(on ? "check" : "minus", on ? sx + sw * 0.75f : sx + sw * 0.25f, y + 36, 32, WHITE, 1);
+        float bh = 72, sx = x + tw - 40, my = y + bh / 2;
+        fit(label, x, my, 30, tw - 100, DIM, 1, 0);
+        // Sun up, or gone down.
+        if (on) sun(sx, my, 20, held(x, y, tw, bh)); else ring(sx, my, 20, 2.6f, LIGHT, 0.65f);
+        hair(x, y + bh, tw, 0.14f);
         return hit(x, y, tw, bh);
     }
     /** How good something is, 0 to 5. */
-    public void dots(int n, float x, float y, int rgb) { for (int i = 0; i < 5; i++) { rect(x + i * 21 - 7, y - 8, 14, 16, 2, i < n ? rgb : 0xCBC1A8, 1); } }
+    public void dots(int n, float x, float y, int rgb) { for (int i = 0; i < 5; i++) if (i < n) circle(x + i * 22, y, 7, rgb, 1); else ring(x + i * 22, y, 7, 1.8f, LIGHT, 0.45f); }
 }

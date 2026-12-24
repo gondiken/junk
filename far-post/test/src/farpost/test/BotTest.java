@@ -38,7 +38,7 @@ public final class BotTest {
             String s = app.where();
             if (s.endsWith(".4") || s.startsWith("menu")) return now - t0;
             if (s.endsWith(".0")) {
-                if (app.kicking()) { float[] g = app.goalAt((r.nextBoolean() ? 1 : -1) * (1.5f + good * 1.0f) + (float) r.nextGaussian() * (1 - good), 0.6f + 1.2f * r.nextFloat()); swipe(0.5f + 0.1f * r.nextFloat(), 0.8f, g[0], g[1], (r.nextFloat() - 0.5f) * 0.25f, 0.13f + 0.12f * r.nextFloat()); }
+                if (app.kicking()) { float[] g = app.goalAt((app.open() != 0 && r.nextFloat() < 0.8f ? app.open() : r.nextBoolean() ? 1 : -1) * (1.5f + good * 1.0f) + (float) r.nextGaussian() * (1 - good), 0.8f + 1.1f * r.nextFloat()); swipe(0.5f + 0.1f * r.nextFloat(), 0.8f, g[0], g[1], (r.nextFloat() - 0.5f) * 0.25f, 0.13f + 0.12f * r.nextFloat()); }
                 else {
                     run(0.3f); app.down(2, w * 0.5f, h * 0.7f, now);
                     for (int j = 0; j < 600 && app.shot() == null; j++) step();
@@ -58,6 +58,7 @@ public final class BotTest {
     static void need(boolean b, String s) { if (!b) throw new RuntimeException(s); }
 
     public static void main(String[] a) throws Exception {
+        if (a.length > 0) { System.out.println(ladder(Float.parseFloat(a[0]), 5)); return; }
         final int[][] shapes = {{1080, 2400}, {1080, 1920}, {1440, 3120}, {1600, 2560}, {1812, 2176}};
         final Throwable[] bad = new Throwable[1];
         Thread[] th = new Thread[7];
@@ -69,6 +70,17 @@ public final class BotTest {
         for (Thread t : th) t.join();
         if (bad[0] != null) System.exit(1);
         System.out.println("bot ok");
+    }
+
+    /** How many of the first, middle and last rivals someone of this skill beats. */
+    static String ladder(float skill, int seed) {
+        BotTest b = new BotTest(1080, 2340, 60, seed); StringBuilder o = new StringBuilder();
+        for (int from : new int[]{0, 4, 12, 20, 28}) {
+            int won = 0;
+            for (int i = 0; i < 16; i++) { b.app.test("duel", from + i % 4); b.play(skill); if (b.app.won()) won++; b.app.back(); b.run(0.1f); }
+            o.append("  ").append(from).append("+: ").append(won).append(" of 16");
+        }
+        return String.format("skill %.2f beats rivals from", skill) + o + "  kicks " + java.util.Arrays.toString(b.mine) + " faced " + java.util.Arrays.toString(b.theirs);
     }
 
     static void matches(int[] s, float hz, int seed) {

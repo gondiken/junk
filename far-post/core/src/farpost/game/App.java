@@ -52,7 +52,6 @@ public final class App {
         ui.d.picture(os.asset("pictures.dat"), 1008, 1520);
         int old = world == null ? save.place : world.place.id;
         world = new World(gl, f, os);
-        ui.d.grain = world.noise;
         world.detail = detail;
         world.visit(old);
         ui.size(pw, ph, cutTop, cutBottom);
@@ -110,6 +109,7 @@ public final class App {
         // A new player starts with a ball at their feet, not with a menu.
         if (first) { first = false; if (play == null) duel(0, false); }
         ui.begin(dt); menus.use(ui);
+        ui.lens(0.30f);
         gl.viewport(pw, ph);
         gl.clear(0, 0, 0);
         Play p = play;
@@ -118,7 +118,7 @@ public final class App {
         if (bare) { }
         else if (p != null) { p.hud(ui, dt); ui.enabled = true; if (paused && play != null) menus.paused(); }
         else menus.draw(dt);
-        if (fade > 0) { fade = Math.max(0, fade - dt * 4.5f); ui.alpha = 1; ui.rect(-2, -2, ui.w + 4, ui.h + 4, 0, Ui.INK, fade * fade); }
+        if (fade > 0) { fade = Math.max(0, fade - dt * 4.5f); ui.alpha = 1; ui.rect(-2, -2, ui.w + 4, ui.h + 4, 0, 0x05080C, fade * fade); }
         ui.end();
         ambience();
     }
@@ -193,7 +193,7 @@ public final class App {
         turn += dt;
         still.advance(dt);
         float asp = pw / (float) ph, half = Math.max(0.165f, 0.36f * asp);
-        if (scene == VIEW) { w.kicker.on = false; w.showBall = true; w.frameShot(U.sin(clock * 0.12f) * 3, 19, asp); w.cam.wy = 3.2f; }
+        if (scene == VIEW) { w.kicker.on = false; w.showBall = true; w.frameShot(U.sin(clock * 0.12f) * 3, 19, asp, 0); w.cam.wy = 3.2f; }
         else if (scene == BALL) {
             w.kicker.on = false;
             still.ball.y = 0.11f; w.spin(0.25f, 1.1f, 0, dt);
@@ -227,6 +227,8 @@ public final class App {
         return new float[]{-(play.k.strike.aimX - play.k.keeper.x) / g, -(play.k.strike.aimY - 1.05f) / g / 0.62f};
     }
     /** Where the ring round a coming shot is on the screen. */
+    /** The side of the goal the wall leaves open: 1 right, -1 left, 0 without a wall. For tests that aim like a person who looks. */
+    public int open() { if (play == null || play.k.wallX.length == 0) return 0; float m = 0; for (float v : play.k.wallX) m += v / play.k.wallX.length; float at = m * play.k.bz / Math.max(1, play.k.bz - play.k.wallZ[0]) - play.k.bx * play.k.wallZ[0] / Math.max(1, play.k.bz - play.k.wallZ[0]); return at > 0 ? -1 : 1; }
     public float[] ring() { if (play == null || play.mine || world.markA <= 0) return null; float[] o = new float[2]; world.project(world.markX, world.markY, farpost.sim.Keeper.Z, o); return o; }
     public boolean checkDuel() { return play.decided() && play.won == Play.goals(play.me) > Play.goals(play.them) && save.beaten[play.rival.id] | !play.won; }
     public String state() { return os.load("save") + (cup == null || cup.over() ? "" : cup.write()); }

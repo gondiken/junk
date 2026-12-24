@@ -3,6 +3,7 @@ package farpost.test;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import farpost.Rng;
+import farpost.U;
 import farpost.game.Pieces;
 import farpost.sim.*;
 
@@ -34,7 +35,7 @@ public final class PieceTest {
         Strike best = null; float bw = 0;
         for (; tries < 6000 && best == null; tries++) {
             Strike s = new Strike();
-            s.aimX = r.range(-3.1f, 3.1f); s.aimY = r.range(-0.1f, 2.5f); s.speed = r.range(18.5f, 30); s.curl = r.range(-15, 15); s.dip = Strike.dipFor(s.speed);
+            s.aimX = r.range(-3.5f, 3.5f); s.aimY = r.range(-0.1f, 2.5f); s.speed = r.range(18.5f, 31); s.curl = r.range(-9.5f, 9.5f); s.dip = Strike.dipFor(s.speed);
             float w = r.range(0, 5);
             if (p.done(go(p, 1, w, s))) { best = s; bw = w; found = tries; }
         }
@@ -43,9 +44,9 @@ public final class PieceTest {
         float top = 0;
         for (int round = 0; round < 60; round++) {
             Strike c = best.copy(); float w = bw;
-            if (round > 0) { c.aimX += r.gauss() * 0.4f; c.aimY += r.gauss() * 0.3f; c.curl += r.gauss() * 3; c.speed = Math.max(18.5f, Math.min(31, c.speed + r.gauss() * 1.5f)); w = Math.max(0, w + r.gauss() * 0.3f); }
+            if (round > 0) { c.aimX += r.gauss() * 0.4f; c.aimY += r.gauss() * 0.3f; c.curl = U.clamp(c.curl + r.gauss() * 1.8f, -9.8f, 9.8f); c.speed = Math.max(18.5f, Math.min(31, c.speed + r.gauss() * 1.5f)); w = Math.max(0, w + r.gauss() * 0.3f); }
             int ok = 0, m = 40;
-            for (int i = 0; i < m; i++) { Strike q = c.copy(); q.aimX += r.gauss() * 0.2f; q.aimY += r.gauss() * 0.15f; q.curl += r.gauss() * 1.5f; q.speed = Math.max(18.5f, q.speed + r.gauss() * 0.8f); if (p.done(go(p, i + 1, w + r.gauss() * 0.08f + 0.2f, q))) ok++; if (i == 12 && ok * 100f / 13 < top - 25) { m = 13; break; } }
+            for (int i = 0; i < m; i++) { Strike q = c.copy(); q.aimX += r.gauss() * 0.2f; q.aimY += r.gauss() * 0.15f; q.curl += r.gauss() * 0.9f; q.speed = Math.max(18.5f, q.speed + r.gauss() * 0.8f); if (p.done(go(p, i + 1, w + r.gauss() * 0.08f + 0.2f, q))) ok++; if (i == 12 && ok * 100f / 13 < top - 25) { m = 13; break; } }
             if (ok * 100f / m > top) { top = ok * 100f / m; best = c; bw = w; }
         }
         // The replay must be the same kick.

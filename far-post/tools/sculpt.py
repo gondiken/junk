@@ -581,7 +581,7 @@ def build(name):
         vv = vv - n / np.maximum(ln(n)[:, None], 1e-9) * np.clip(fn(vv), -.003, .003)[:, None] * .8
         n = np.stack([fn(vv + dv[i]) - fn(vv - dv[i]) for i in range(3)], -1); n /= np.maximum(ln(n), 1e-9)[:, None]
         if name == 'shirt':
-            # Printed in two tones, small creases would break the edge of the shade into blots: light the broad shape instead.
+            # In low sun, small creases would break the edge of the shade into blots: light the broad shape instead.
             near_by = cKDTree(vv).query(vv, 90 if len(ff) > 4000 else 24)[1]; m = n[near_by]
             m = (m * np.maximum(0, (m * n[:, None]).sum(-1) - .2)[..., None]).sum(1); n = n * .25 + m / ln(m)[:, None] * .75; n /= ln(n)[:, None]
         # Hollows are darker: how soon the way out is blocked.

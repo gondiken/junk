@@ -7,6 +7,14 @@ A calm free-kick game for Android: swipe to bend the ball round the wall, then d
 - **Practice**: free kicks from anywhere, or saves, with no score kept.
 - **Locker**: your player, 39 kits, boots, balls and gloves. Gear helps a little; everything can be done with what you start with.
 
+## Physics
+
+Sizes are real: a 7.32 by 2.44 m goal, the true box, kicks from 18 to 27 m at 65 to 115 km/h. The ball carries spin, which bends it, makes it dip and changes how it leaves turf, posts and boards; air slows it as measured in wind tunnels. The keeper reads, shuffles, pushes off one foot and then only gravity moves them, so a good corner is out of reach and a central shot is not.
+
+## Look
+
+Low natural light, long shadows, haze and depth, seen as if through a camera. No outlines, paper or print textures: menus are set in light directly over the scene. Keep new screens in it.
+
 ## Build
 
 ```sh
@@ -27,7 +35,7 @@ New gear goes at the end of its list in `Gear.java`, because saves refer to it b
 
 ## Credits
 
-Lettering: Kaisei Tokumin (SIL Open Font Licence, `assets/KAISEI-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`.
+Lettering: Jost (SIL Open Font Licence, `assets/JOST-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`.
 
 ## Design rule
 
