@@ -525,7 +525,7 @@ public final class App {
     private void home() {
         float y = ui.h - bottom - 236;
         float t = stampPage(y);
-        art.logo(200, t + 24, 60, world.calm ? 0 : clock);
+        art.logo(200, t + 24, Math.min(60, (y - t) * 0.19f), world.calm ? 0 : clock);
         int n = save.next(), s = save.solved();
         art.caps(n < 0 ? "Every letter delivered" : Island.NAME[n / 10] + "  \u00b7  " + (n % 10 + 1) + " of 10", 200, y + 20, 11.5f, 0.5f, INK, 1);
         button(CONT, 30, y + 34, 340, 66, n < 0 ? "Free play" : s == 0 ? "Play" : "Continue", RED, PAPER, 25);

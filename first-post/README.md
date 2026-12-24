@@ -1,6 +1,6 @@
-# Postcard FC
+# Football by Mail
 
-Called First Post up to version 1.7; the folder, the app id and the signing key kept their names so that updates still install.
+Called First Post up to version 1.7 and Postcard FC in 1.8; the folder, the app id and the signing key kept their names so that updates still install.
 
 An Android football game about the last touch before the goal, and the two before that. You carry the mail between eight islands
 and play for each island's team. Draw a line from the ball and it follows it; your players run and pass by themselves until the move needs you.

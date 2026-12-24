@@ -7,8 +7,8 @@ set -eu
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/share/java/com.android.android-23.jar}
 B=build/android
-VERSION_CODE=${VERSION_CODE:-9}
-VERSION_NAME=${VERSION_NAME:-1.8}
+VERSION_CODE=${VERSION_CODE:-10}
+VERSION_NAME=${VERSION_NAME:-1.9}
 rm -rf $B && mkdir -p $B/classes
 javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR:lib/*" -d $B/classes $(find core/src android/src -name '*.java')
 # The original type files stay out of the app; the baked letters are in font.bin.
