@@ -955,11 +955,19 @@ public final class App implements Race.Listener {
 
     private float sailedFrom, stole, placePop;
     private int placeHeld;
+    private boolean gusty;
     private boolean wordLow;
 
     private void speak(float dt) {
         if (race.state != Race.SAIL) sailedFrom = race.time;
         if (show.finger) held += dt;
+        // A gust that fills the sail is felt and heard as well as seen.
+        boolean blown = world.surge[0] > (gusty ? 0.25f : 0.6f) && race.state == Race.SAIL && race.place[0] == 0;
+        if (blown && !gusty) {
+            sound.play("splash", 0.30f, 1.15f, 0);
+            buzz(0.35f);
+        }
+        gusty = blown;
         stole -= dt;
         placePop = Math.max(0, placePop - dt * 1.8f);
         slack = race.boats[0].lee > 0.45f && race.state == Race.SAIL ? slack + dt : 0;

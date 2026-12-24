@@ -111,6 +111,7 @@ public final class World {
             Boat b = r.boats[i];
             looks[i].step(b, dt, time + i * 3.1f);
             looks[i].power += (U.step(0.42f, 0.88f, b.airSpeed / r.wind.base) - looks[i].power) * U.ease(dt, 0.35f);
+            surge[i] += (U.step(1.05f, 1.18f, b.airSpeed / r.wind.base) - surge[i]) * U.ease(dt, 0.3f);
             float hard = b.waiting ? 0 : U.sat((b.speed - 4.2f) / 4) + 1.4f * U.sat(U.abs(b.turn) - 0.45f) * U.sat(b.speed / 5);
             if (c.width < 90 && next() < hard * dt * 26) {
                 float s = next() < 0.5f ? -1 : 1, a = b.heading + s * (1.1f + next() * 0.6f), v = 0.9f + 1.6f * next();
@@ -140,6 +141,24 @@ public final class World {
         drops[o + 5] = vz;
         drops[o + 6] = 0;
         drops[o + 7] = size;
+    }
+
+    /** How much of a gust each boat has in its sail, 0..1. */
+    public final float[] surge = new float[8];
+
+    /** Threads of wax that race along a hull while a gust carries it. */
+    private void surges(Race r) {
+        for (int i = 0; i < r.boats.length; i++) {
+            Boat b = r.boats[i];
+            if (surge[i] < 0.05f || b.waiting) continue;
+            float sh = U.sin(b.heading), ch = U.cos(b.heading), z = r.course.wave(b.x, b.y, r.time) + 0.04f;
+            for (int k = 0; k < 6; k++) {
+                float q = (time * 1.5f + k * 0.377f) % 1, side = (k % 2 == 0 ? 1 : -1) * (2.7f + 0.55f * (k / 2)), f = 4.5f - 11 * q, l = 2.2f;
+                float x = b.x + sh * f + ch * side, y = b.y + ch * f - sh * side, on = surge[i] * U.sin(U.PI * q);
+                under.wax(1).kind(Paint.BAND, 0.3f, 0);
+                under.line(x, y, x - sh * l, y - ch * l, z, 0.24f, 0.06f, 0, 1, on, 0);
+            }
+        }
     }
 
     private float ringX, ringY, ringAge = 9;
@@ -269,6 +288,7 @@ public final class World {
         if (s.wind) wind(r, c);
         if (s.gates) gates(r, s);
         rings();
+        surges(r);
         if (s.you != null) asks(r, s);
         g.depth(false, false);
         g.blend(Gl.ALPHA);
