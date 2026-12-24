@@ -1,0 +1,286 @@
+package slip.game;
+
+import slip.audio.Sound;
+import slip.gfx.Figure;
+import slip.gfx.Look;
+import slip.gfx.Outfit;
+import slip.gfx.Trail;
+import slip.gfx.World;
+import slip.sim.Course;
+import slip.sim.Race;
+import slip.sim.Rival;
+import slip.sim.Skier;
+import slip.sim.U;
+
+/** One time down one mountain, from standing at the top to the look back from above. */
+public final class Run {
+    /** Number of the race, or -1 - mountain for a free run. */
+    public final int id;
+    public final Course course;
+    public final Race race;
+    public final World.Baked baked;
+    public final Figure[] figures;
+    public final Trail[] trails;
+    public final Eye eye = new Eye();
+    public boolean going, over;
+    /** Seconds since the start, and since the finish. */
+    public float since, after;
+    /** Hands on the glass: whether, and how far to the side of the skier, -1 (left edge) .. 1. */
+    public boolean held;
+    public float aim;
+    public int place;
+    public boolean alone;
+    private final Sound sound;
+    private final Platform device;
+    private float[] old;
+    private float puffWait;
+    private final float[] white;
+    /** The way ahead, x and z. */
+    private final float[] ahead = new float[2 * 26];
+    private int aheadN;
+    private float aheadShift, aheadStrong;
+
+    /** Can be made away from the drawing thread. */
+    public Run(int id, int level, Outfit you, float wax, String oldLine, Sound sound, Platform device) {
+        this.id = id;
+        this.sound = sound;
+        this.device = device;
+        boolean free = id < 0;
+        int m = free ? -1 - id : id / Journey.EACH;
+        course = new Course(free ? Journey.free(m) : Journey.spec(id));
+        baked = new World.Baked(course, Look.ALL[m]);
+        Rival[] rivals = free ? new Rival[0] : Journey.rivals(id, level);
+        race = new Race(course, rivals);
+        race.skiers[0].wax = wax;
+        figures = new Figure[race.skiers.length];
+        trails = new Trail[figures.length];
+        for (int i = 0; i < figures.length; i++) {
+            figures[i] = new Figure(i == 0 ? you : Journey.rival(id, i - 1));
+            trails[i] = new Trail();
+        }
+        int s = Look.ALL[m].snow;
+        white = new float[]{0.6f + 0.4f * (s >> 16 & 255) / 255f, 0.6f + 0.4f * (s >> 8 & 255) / 255f, 0.6f + 0.4f * (s & 255) / 255f};
+        if (oldLine != null) old = unpack(oldLine);
+    }
+
+    public int mountain() { return id < 0 ? -1 - id : id / Journey.EACH; }
+
+    /** The same mountain again, from the top. */
+    public Run(Run r, int level, Outfit you, float wax, String oldLine) {
+        id = r.id;
+        sound = r.sound;
+        device = r.device;
+        course = r.course;
+        baked = r.baked;
+        for (Course.Thing t : course.things) t.hit = 99;
+        race = new Race(course, id < 0 ? new Rival[0] : Journey.rivals(id, level));
+        race.skiers[0].wax = wax;
+        figures = new Figure[race.skiers.length];
+        trails = new Trail[figures.length];
+        for (int i = 0; i < figures.length; i++) {
+            figures[i] = new Figure(i == 0 ? you : Journey.rival(id, i - 1));
+            trails[i] = new Trail();
+        }
+        white = r.white;
+        if (oldLine != null) old = unpack(oldLine);
+    }
+
+    public Skier you() { return race.skiers[0]; }
+
+    public void go() {
+        if (going) return;
+        going = true;
+        race.go();
+        sound.play("push", 0.7f, 1, 0);
+        device.tick(0.5f);
+    }
+
+    public void step(float dt) {
+        Skier me = you();
+        me.steering = going && held && !me.finished;
+        // The skis turn towards the finger: straight below or above it means straight on.
+        float a = U.abs(aim), k = a < 0.05f ? 0 : (a - 0.05f) / 0.95f;
+        me.want = eye.yaw - Math.signum(aim) * 1.22f * (float) Math.pow(U.sat(k), 0.92);
+        // Deep in the woods the skis lean towards home.
+        float off = me.x - course.mid(me.z), deep = U.abs(off) - course.half(me.z) - 10;
+        if (deep > 0) me.want -= Math.signum(off) * Math.min(1.9f, deep * 0.10f);
+        // Never so far across that the skis would point up the hill.
+        me.want = U.clamp(me.want + help(me), -1.42f, 1.42f);
+        // The legs check their speed before a bend by themselves, as anyone's do, though later than a cautious rival's.
+        me.brake = going && race.course.gates.size() > 0 ? Rival.check(me, course, 1.12f) : 0;
+        int n = Math.max(1, Math.round(dt / Race.DT));
+        race.dt = dt / n;
+        boolean gate = false, miss = false, land = false, fall = false, brush = false;
+        float hard = 0;
+        Course.Thing thing = null;
+        for (int i = 0; i < n; i++) {
+            race.step();
+            for (int j = 0; j < race.skiers.length; j++) if (race.skiers[j].eThing != null) knock(race.skiers[j], j == 0);
+            gate |= me.eGate; miss |= me.eMiss; land |= me.eLand; fall |= me.eTumble; brush |= me.eBrush;
+            if (me.eLand || me.eTumble || me.eBrush) hard = Math.max(hard, me.eStrength);
+        }
+        if (gate) { sound.gate(me.run); device.tick(0.25f); }
+        if (land) { sound.play("land", U.clamp(0.25f + hard * 0.07f, 0, 0.9f), 1, 0); device.tick(U.clamp(hard / 9, 0.15f, 0.9f)); burst(me, 9, 2.0f); }
+        if (fall) { sound.play("thump", 0.9f, 1, 0); device.tick(1); burst(me, 16, 3.5f); }
+        else if (brush) { sound.play("brush", U.clamp(0.3f + hard * 0.08f, 0, 0.9f), 1, 0); device.tick(0.4f); }
+        for (int i = 0; i < figures.length; i++) {
+            Skier s = race.skiers[i];
+            // Those far off need no moving about.
+            if (i == 0 || U.abs(s.z - me.z) < 160 || !going) figures[i].step(s, course, dt);
+            trails[i].step(s);
+        }
+        figures[0].cheer = me.finished && (alone() || place > 0 && place <= 3) && after > 0.3f ? 1 : 0;
+        for (int i = 1; i < figures.length; i++) figures[i].cheer = race.skiers[i].finished && race.order[0] == i ? 1 : 0;
+        eye.step(me, course, dt);
+        spray(dt);
+        if (going) {
+            since += dt;
+            eye.swing = Math.min(1, eye.swing + dt / 1.1f);
+        }
+        if (me.finished && place == 0) {
+            place = race.place(me);
+            over = true;
+            sound.play(place == 1 && !alone() ? "win" : "done", 0.9f, 1, 0);
+        }
+        if (over) {
+            after += dt;
+            // Everyone gets down before the look back.
+            if (after > 2.0f) eye.rise = Math.min(1, eye.rise + dt / 3.0f);
+        }
+        guess(me);
+        sound.ski(going && !over || after < 3 && over ? me : null, course, dt);
+    }
+
+    /** A finger that nearly points through the next gate is taken to mean it. */
+    private float help(Skier me) {
+        float v = me.speed();
+        for (int i = me.nextGate; i < course.gates.size(); i++) {
+            Course.Gate g = course.gates.get(i);
+            if (g.lane != 0 && g.lane != me.lane || g.z - me.z < 4) continue;
+            float dz = g.z - me.z;
+            if (dz > 10 + v * 1.4f) return 0;
+            float room = g.wide * 0.5f - 0.9f, a = (float) Math.atan2(g.x - room - me.x, dz), b = (float) Math.atan2(g.x + room - me.x, dz);
+            float off = me.want < a ? a - me.want : me.want > b ? b - me.want : 0, u = U.abs(off) / 0.42f;
+            return u >= 1 ? 0 : off * 0.8f * (1 - u * u);
+        }
+        return 0;
+    }
+
+    public boolean alone() { return race.skiers.length == 1; }
+
+    private void knock(Skier s, boolean mine) {
+        Course.Thing t = s.eThing;
+        float d = U.abs(t.z - you().z);
+        if (d > 90) return;
+        int n = t.kind == Course.SNOWMAN ? 26 : 9;
+        for (int i = 0; i < n; i++) {
+            float a = U.hash(i * 7 + t.id) * 6.28f, h = U.hash(i * 13 + t.id), v = 1 + 3 * U.hash(i * 17 + t.id);
+            World w = world;
+            if (w == null) return;
+            float y = t.kind == Course.SNOWMAN ? 0.2f + 1.5f * h : 1 + h * t.size * 0.7f, r = t.kind == Course.TREE ? (1 - h) * t.size * 0.2f : 0.35f;
+            w.tuft(t.x + U.cos(a) * r, t.y + y, t.z + U.sin(a) * r, U.cos(a) * v + s.vx * 0.25f, 1.2f + 2 * h, U.sin(a) * v + s.vz * 0.25f, 0.8f + 0.7f * h, 0.16f + 0.16f * U.hash(i), white);
+        }
+        if (mine) sound.play(t.kind == Course.SNOWMAN ? "poof" : t.kind == Course.TREE ? "tree" : "thump", 0.7f, 1, 0);
+    }
+
+    World world;
+
+    private void burst(Skier s, int n, float v) {
+        if (world == null) return;
+        for (int i = 0; i < n; i++) {
+            float a = U.hash(i * 7 + (int) (s.z * 10)) * 6.28f, h = U.hash(i * 11 + 5);
+            world.tuft(s.x + U.cos(a) * 0.3f, s.y + 0.1f, s.z + U.sin(a) * 0.3f, U.cos(a) * v + s.vx * 0.6f, 1 + v * 0.7f * h, U.sin(a) * v + s.vz * 0.6f, 0.5f + 0.5f * h, 0.10f + 0.12f * h, white);
+        }
+    }
+
+    /** Fluff thrown up by the edges. */
+    private void spray(float dt) {
+        puffWait -= dt;
+        if (puffWait > 0 || world == null) return;
+        puffWait = 0.022f;
+        for (int i = 0; i < race.skiers.length; i++) {
+            Skier s = race.skiers[i];
+            if (s.air || s.state != Skier.RIDE || U.abs(s.z - eye(0)) > 60 && i > 0) continue;
+            float v = s.speed(), p = course.powder(s.x, s.z), much = U.sat(s.skid * 1.6f + U.sat(U.abs(s.lean) - 0.62f) * 1.3f + p * 0.5f) * U.sat((v - 5) / 8);
+            float roll = U.hash((int) (s.z * 97) + i * 31);
+            if (roll > much) continue;
+            float side = s.lean > 0 ? -1 : 1, fx = U.sin(s.heading), fz = U.cos(s.heading), h = U.hash((int) (s.z * 53) + 7);
+            // From the outer ski, away from the turn.
+            float ox = s.x + fz * 0.22f * side - fx * 0.5f, oz = s.z - fx * 0.22f * side - fz * 0.5f;
+            world.tuft(ox, s.ground[0] + 0.06f, oz, s.vx * 0.45f + fz * side * (1.2f + 2.6f * s.skid + h), 0.9f + 1.7f * h * (0.5f + much), s.vz * 0.45f - fx * side * (1.2f + 2.6f * s.skid + h),
+                0.35f + 0.4f * h, 0.07f + 0.14f * h * (0.6f + much), white);
+        }
+    }
+
+    private float eye(int i) { return you().z; }
+
+    /** Where the skis will take you in the next second or so. */
+    private void guess(Skier s) {
+        aheadN = 0;
+        boolean show = going && !over && s.state == Skier.RIDE;
+        aheadStrong += ((show ? held ? 0.85f : 0.45f : 0) - aheadStrong) * 0.12f;
+        if (aheadStrong < 0.02f) return;
+        float x = s.x + U.sin(s.heading) * 1.1f, z = s.z + U.cos(s.heading) * 1.1f, h = s.heading, r = s.yawRate, v = Math.max(5, s.speed()), dt = 0.055f;
+        float to = held ? s.want : U.clamp((float) Math.atan2(-s.ground[1], Math.max(0.05f, -s.ground[2])), -0.6f, 0.6f);
+        aheadShift = -s.z * 1f;
+        for (int i = 0; i < 26; i++) {
+            ahead[i * 2] = x;
+            ahead[i * 2 + 1] = z;
+            float err = U.wrap(to - h), a = U.clamp((held ? 3.6f : 1.5f) * err * v, -15.5f, 15.5f) / v;
+            r += (a - r) * U.ease(dt, 0.12f);
+            h += r * dt;
+            x += U.sin(h) * v * dt;
+            z += U.cos(h) * v * dt;
+        }
+        aheadN = 26;
+    }
+
+    public void draw(World w, int width, int height, float dt, boolean others) {
+        world = w;
+        eye.apply(w.cam, course);
+        w.high = eye.rise > 0.25f;
+        w.back = Math.cos(eye.yaw * eye.swing + (1 - eye.swing) * U.PI) < 0 || eye.rise > 0.2f;
+        w.clear = eye.swing > 0.9f && eye.rise == 0 ? 9.5f : 0.01f;
+        w.begin(width, height, dt);
+        w.ground();
+        Skier me = you();
+        if (!w.high) {
+            if (old != null && going) w.ghost(old, figures[0].outfit.thread, me.z - 6, me.z + 90);
+            for (int i = others ? figures.length - 1 : 0; i >= 0; i--) if (U.abs(race.skiers[i].z - me.z) < 260) w.trail(trails[i], figures[i].outfit.thread, 150, 1, 1);
+            if (aheadN > 0) w.tack(ahead, aheadN, aheadShift, figures[0].outfit.thread, aheadStrong);
+        } else {
+            float sewn = U.sat((eye.rise - 0.35f) / 0.65f);
+            for (int i = figures.length - 1; i >= 0; i--) w.embroider(trails[i], figures[i].outfit.thread, i == 0 ? 5.2f : 3.0f, i == 0 ? 1.9f : 1.7f, i == 0 ? sewn : 1, course.length + 30);
+        }
+        w.things(me.nextGate, me.lane);
+        if (!w.high || eye.rise < 0.6f) for (int i = 0; i < figures.length; i++) {
+            Skier s = race.skiers[i];
+            float dz = s.z - me.z;
+            if (i > 0 && (!others || dz > 260 || dz < -14 && eye.swing > 0.9f && eye.rise == 0)) continue;
+            w.rivals = i > 0;
+            w.skier(figures[i], s);
+        }
+        w.stepTufts(dt);
+        w.tufts();
+    }
+
+    // ---- A line kept as text: metres from the middle every 8 m ---------------------------------------------------------
+
+    public String pack() {
+        Trail t = trails[0];
+        StringBuilder b = new StringBuilder();
+        int k = 0;
+        for (float z = 0; z < course.length; z += 8) {
+            while (k < t.n - 1 && t.p[k * Trail.F + 2] < z) k++;
+            float d = t.p[k * Trail.F] - course.mid(t.p[k * Trail.F + 2]);
+            b.append((char) (40 + Math.round(U.clamp(d + 32, 0, 64) * 1.28f)));
+        }
+        return b.toString();
+    }
+
+    private float[] unpack(String s) {
+        float[] o = new float[s.length()];
+        for (int i = 0; i < o.length; i++) o[i] = course.mid(i * 8) + (s.charAt(i) - 40) / 1.28f - 32;
+        return o;
+    }
+}

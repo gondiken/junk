@@ -1,0 +1,82 @@
+package slip.desktop;
+
+import slip.audio.Sound;
+import slip.game.Gear;
+import slip.game.Journey;
+import slip.game.Platform;
+import slip.game.Run;
+import slip.gfx.Outfit;
+import slip.sim.Skier;
+import slip.sim.U;
+
+/** Robot thumbs, clumsy to sure, ski all 36 races without pictures: arguments are the level and how many tries each. */
+public final class Season {
+    static final float[][] THUMB = {{0.34f, 0.17f, 0.90f}, {0.25f, 0.09f, 0.97f}, {0.17f, 0.03f, 1.0f}};
+
+    static Run ski(int id, int level, float[] th, int seed, float wax, Platform p, Sound snd) {
+        Run r = new Run(id, level, new Outfit(), wax, null, snd, p);
+        java.util.Random rnd = new java.util.Random(seed);
+        java.util.ArrayDeque<Float> q = new java.util.ArrayDeque<Float>();
+        float dt = 1 / 60f, x = 0, drift = 0;
+        r.step(dt);
+        r.go();
+        for (int i = 0; i < 60 * 240 && !r.over; i++) {
+            q.add(Hand.see(r, th[0] * 0.8f));
+            float see = q.size() > th[0] / dt ? q.poll() : 0;
+            drift += (rnd.nextGaussian() * th[1] * 6 - drift) * dt * 2.5f;
+            x += U.clamp((see + drift - x) * 0.3f, -8 * dt, 8 * dt);
+            r.held = true;
+            r.aim = U.clamp(x, -1, 1);
+            r.step(dt);
+        }
+        return r;
+    }
+
+    public static void main(String[] a) throws Exception {
+        Files.use();
+        final int level = Integer.parseInt(a[0]), tries = Integer.parseInt(a[1]);
+        final Platform p = new Platform() {
+            public String load() { return null; }
+            public void save(String t) { }
+            public void tick(float s) { }
+            public void exit() { }
+        };
+        final String[] out = new String[Journey.RACES];
+        final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
+        Thread[] t = new Thread[4];
+        for (int k = 0; k < t.length; k++) {
+            t[k] = new Thread() {
+                @Override
+                public void run() {
+                    Sound snd = new Sound();
+                    for (int r; (r = next.getAndIncrement()) < Journey.RACES;) {
+                        StringBuilder b = new StringBuilder(String.format("%2d kind %d len %4.0f gates %2d |", r, Journey.kind(r), Journey.spec(r).length, new slip.sim.Course(Journey.spec(r)).gates.size()));
+                        for (int h = 0; h < THUMB.length; h++) {
+                            StringBuilder pl = new StringBuilder();
+                            float time = 0, best = 0, last = 0, top = 0;
+                            int miss = 0, hit = 0, falls = 0;
+                            for (int i = 0; i < tries; i++) {
+                                // Skis get better about as they are won.
+                                Run q = ski(r, level, THUMB[h], 11 + i * 7 + r, 1 - 0.022f * Math.min(5, r / 7), p, snd);
+                                Skier s = q.you();
+                                pl.append(q.over ? "" + q.place : "x");
+                                time += s.finished ? s.finishTime : 999;
+                                miss += s.gatesMissed;
+                                hit += s.gatesHit;
+                                falls += s.falls;
+                                for (Skier o : q.race.skiers) if (o != s && !o.finished) last++;
+                                best += q.race.order[0] == 0 ? s.finishTime : q.race.skiers[q.race.order[0]].finishTime;
+                            }
+                            b.append(String.format("  %s %5.1fs won in %5.1f missed %2.0f%% fell %d |", pl, time / tries, best / tries, 100f * miss / Math.max(1, miss + hit), falls));
+                        }
+                        out[r] = b.toString();
+                    }
+                }
+            };
+            t[k].start();
+        }
+        for (Thread x : t) x.join();
+        for (String s : out) System.out.println(s);
+        System.exit(0);
+    }
+}

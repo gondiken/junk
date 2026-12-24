@@ -1,0 +1,130 @@
+package slip.game;
+
+import slip.gfx.Outfit;
+import slip.sim.Course;
+import slip.sim.Race;
+import slip.sim.Rival;
+import slip.sim.U;
+
+/** Six mountains with six races each, every one a little harder than the last. */
+public final class Journey {
+    private Journey() { }
+
+    public static final int MOUNTAINS = 6, EACH = 6, RACES = MOUNTAINS * EACH;
+    public static final int PACK = 0, TWIN = 1, WOODS = 2, JUMPS = 3;
+    private static final int[][] KIND = {
+        {PACK, TWIN, JUMPS, PACK, WOODS, PACK}, {PACK, WOODS, TWIN, JUMPS, PACK, TWIN}, {JUMPS, PACK, TWIN, WOODS, PACK, JUMPS},
+        {WOODS, PACK, WOODS, TWIN, JUMPS, WOODS}, {TWIN, PACK, JUMPS, TWIN, WOODS, PACK}, {PACK, JUMPS, WOODS, TWIN, JUMPS, PACK}};
+
+    public static int kind(int r) { return KIND[r / EACH][r % EACH]; }
+
+    public static Course.Spec spec(int r) {
+        int m = r / EACH, k = kind(r);
+        float t = r / (RACES - 1f);
+        Course.Spec s = new Course.Spec();
+        s.seed = 101 + r * 13;
+        s.slope = 12.5f + 4.0f * t;
+        s.steep = 1.6f + 2.2f * t;
+        s.bend = 26 + 16 * t;
+        s.length = 950 + 450 * t;
+        s.width = 20 - 2 * t;
+        s.gateEvery = 46;
+        s.swing = 6.0f + 2.6f * t;
+        s.gateWide = 9.0f - 2.0f * t;
+        s.trees = new float[]{0.45f, 0.35f, 0.5f, 0.9f, 0.25f, 0.5f}[m];
+        s.islands = 0.15f + 0.25f * t;
+        s.bumps = 0.25f;
+        if (m == 4) s.ice = 0.7f;
+        if (m == 3) s.gully = 0.35f;
+        if (m == 2) s.gully = 0.5f;
+        switch (k) {
+            case TWIN:
+                s.twin = true;
+                s.length = 700 + 250 * t;
+                s.bend = 9;
+                s.width = 20.5f;
+                s.gateEvery = 42;
+                s.swing = 3.4f + 0.9f * t;
+                s.gateWide = 6.6f - 1.0f * t;
+                s.islands = 0;
+                break;
+            case WOODS:
+                s.trees = 1;
+                s.islands = 0.9f + 0.7f * t;
+                s.powder = 0.22f;
+                s.width = 23;
+                s.gateEvery = 64;
+                s.swing = 9;
+                s.length *= 0.9f;
+                break;
+            case JUMPS:
+                s.jumps = 3 + r / 16;
+                s.rollers = 0.8f;
+                s.gully = Math.max(s.gully, 0.45f);
+                s.bend *= 0.75f;
+                break;
+            default:
+        }
+        return s;
+    }
+
+    /** The slope for going down as one likes: long, wide, nobody else. */
+    public static Course.Spec free(int m) {
+        Course.Spec s = new Course.Spec();
+        s.seed = 900 + m * 7;
+        s.length = 3400;
+        s.slope = 12.5f;
+        s.steep = 2.4f;
+        s.bend = 34;
+        s.width = 24;
+        s.gateEvery = 0;
+        s.trees = new float[]{0.45f, 0.35f, 0.5f, 0.9f, 0.25f, 0.5f}[m];
+        s.islands = m == 3 ? 1.0f : 0.5f;
+        s.jumps = 4;
+        s.gully = 0.3f;
+        s.rollers = 0.3f;
+        s.powder = m == 3 ? 0.15f : 0;
+        return s;
+    }
+
+    /** level: 0 gentle, 1 even, 2 keen. */
+    public static Rival[] rivals(int r, int level) {
+        float best = skill(r, level);
+        int n = kind(r) == TWIN ? 1 : kind(r) == WOODS ? 3 : 5;
+        Rival[] v = new Rival[n];
+        for (int i = 0; i < n; i++) v[i] = new Rival(Math.max(-1.2f, best - i * (0.11f + 0.03f * (i & 1))), 40 + r * 7 + i * 3);
+        return v;
+    }
+
+    /** How good the best rival is, up to 1. */
+    static float skill(int r, int level) {
+        float t = r / (RACES - 1f), step = (r % EACH) / (EACH - 1f) * 0.10f - 0.05f;
+        return Math.min(1, -0.28f + 1.00f * t + step + (level - 1) * 0.22f - (kind(r) == TWIN ? 0 : 0.08f));
+    }
+
+    /** The eight others one meets, each always dressed the same. */
+    private static final int[][] CAST = {
+        // jacket, second, motif, trousers, hat, hat second, hat motif, hat shape, skis, thread
+        {0x2F7FB8, 0xF8F1E0, 10, 0xE9E2D2, 0x2F7FB8, 0xF8F1E0, 3, Outfit.TASSEL, 0x2F7FB8, 0x2B86D0},
+        {0xF0B52E, 0x35303C, 5, 0x35303C, 0x35303C, 0xF0B52E, 1, Outfit.HELMET, 0xF0B52E, 0xF0AE1C},
+        {0x3D8B57, 0xF2E6C2, 3, 0x6B4A36, 0xF2E6C2, 0x3D8B57, 6, Outfit.BEANIE, 0x3D8B57, 0x37A05A},
+        {0x7D55A8, 0xF2A5B4, 4, 0x3B2F5C, 0xF2A5B4, 0x7D55A8, 7, Outfit.BEANIE, 0xF2A5B4, 0x9A62D0},
+        {0xF4EFE4, 0x23304E, 2, 0x23304E, 0x9A6A44, 0xF1E0C4, 0, Outfit.FLAPS, 0xF4EFE4, 0x33425F},
+        {0xE8752A, 0xFFF1D8, 9, 0x2D6E78, 0x2D6E78, 0xFFF1D8, 3, Outfit.TASSEL, 0xE8752A, 0xF07A24},
+        {0x23888E, 0xF6D27C, 6, 0x23304E, 0xF6D27C, 0x23888E, 0, Outfit.HELMET, 0x23888E, 0x17A0A4},
+        {0xD94F86, 0xFFF3EA, 8, 0xF6EDE0, 0xFFF3EA, 0xD94F86, 5, Outfit.BEANIE, 0xD94F86, 0xE84A8C}};
+    private static final int[] SKIN = {0xF0C8A8, 0xC98F66, 0x8A5A3E, 0xE4B48E, 0xB57A52, 0xF2CDB0, 0x6E4630, 0xD9A67E};
+
+    public static Outfit rival(int r, int i) {
+        int k = (r * 3 + i + (r / 2)) % 8;
+        int[] c = CAST[k];
+        Outfit o = new Outfit();
+        o.set(Outfit.JACKET, c[0], c[1], c[2]).set(Outfit.COLLAR, c[1], c[0], 0).set(Outfit.TROUSERS, c[3], c[1], 0).set(Outfit.MITTS, c[4], c[0], 0);
+        o.set(Outfit.HAT, c[4], c[5], c[6]).set(Outfit.POM, c[5], c[5], 0).set(Outfit.SKI, c[8], c[1], c[2] % 4).set(Outfit.FACE, SKIN[k], 0, 0);
+        o.set(Outfit.SCARF, c[5], c[0], 3).set(Outfit.LENS, 0x2B3550, new int[]{0x9AD0E6, 0xF4A65A, 0xE58A92, 0xBFE0A0}[k % 4], 0);
+        o.hat = c[7];
+        o.scarf = k % 3 != 1;
+        o.thread(c[9]);
+        return o;
+    }
+}
