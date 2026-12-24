@@ -4,10 +4,13 @@ import kickabout.data.Book;
 import kickabout.data.Club;
 import kickabout.data.Clubs;
 import kickabout.data.Cup;
+import kickabout.data.Gear;
 import kickabout.data.League;
+import kickabout.data.Road;
 import kickabout.data.Store;
 import kickabout.gfx.Font;
 import kickabout.gfx.Gl;
+import kickabout.gfx.Logo;
 import kickabout.gfx.World;
 import kickabout.sim.Match;
 import kickabout.sim.MatchConfig;
@@ -19,9 +22,9 @@ import kickabout.ui.Ui;
 /** The application: owns the current screen, the match in progress and everything that is saved. */
 public final class Game {
     /** Screens. */
-    public static final int HOME = 0, QUICK = 1, LEAGUE = 2, CUP = 3, NATIONS = 4, CLUB = 5, PLAYER = 6, SETTINGS = 7, PICK = 8, PLAY = 9, KIT = 10, ABOUT = 11;
+    public static final int HOME = 0, QUICK = 1, LEAGUE = 2, CUP = 3, NATIONS = 4, CLUB = 5, PLAYER = 6, SETTINGS = 7, PICK = 8, PLAY = 9, KIT = 10, ABOUT = 11, ROAD = 12, GEAR = 13, PRIZE = 14;
     /** What the match in progress counts towards. */
-    public static final int FRIENDLY = 0, FOR_LEAGUE = 1, FOR_CUP = 2, FOR_NATIONS = 3, PRACTICE = 4, SHOOTOUT = 5;
+    public static final int FRIENDLY = 0, FOR_LEAGUE = 1, FOR_CUP = 2, FOR_NATIONS = 3, PRACTICE = 4, SHOOTOUT = 5, FOR_ROAD = 6;
 
     public final Platform os;
     public final Gl gl;
@@ -29,8 +32,19 @@ public final class Game {
     public final Book book = new Book();
     public League league;
     public Cup cup, nations;
+    public final Road road;
+    /** A piece being tried on without choosing it, the one just won, and which match of the Road is being played. */
+    Gear preview, won;
+    int roadMatch;
+    /** Clock for the figure on the home and gear screens. */
+    float poseT;
+    // Balls to draw over the menus this frame.
+    private final Gear[] balls = new Gear[16];
+    private final float[] ballAt = new float[16 * 4];
+    private int ballN;
     public final World world;
     public final Ui ui;
+    private final Logo logo;
     final Menus menus;
     public final Controls ctl = new Controls();
     public Session session;
@@ -55,11 +69,43 @@ public final class Game {
         league = League.load(os.load("league"));
         cup = Cup.load(os.load("cup"));
         nations = Cup.load(os.load("nations"));
+        road = Road.load(os.load("road"));
+        road.look(book.own);
         Font font = new Font(gl, os);
         world = new World(gl, font);
+        dress();
         ui = new Ui(gl, font);
+        logo = new Logo(gl, os.asset("logo.dat"));
         menus = new Menus(this);
         backdrop();
+    }
+
+    /** The piece in use, or the one being tried on. */
+    Gear wearing(int kind) { return preview != null && preview.kind == kind ? preview : road.wearing(kind); }
+
+    /** Put the current choice on the figures, the ball and its trail. */
+    void dress() {
+        world.ballGear = wearing(Gear.BALL); world.trailGear = wearing(Gear.TRAIL);
+        book.own.boots = wearing(Gear.BOOTS).index; book.own.gloves = wearing(Gear.GLOVES).index;
+        if (session != null && session.m.cfg.human < 0) {
+            Club c = session.m.teams[0].club;
+            c.boots = book.own.boots; c.gloves = book.own.gloves;
+            c.shirt = book.own.shirt; c.shirt2 = book.own.shirt2; c.shorts = book.own.shorts; c.socks = book.own.socks;
+            c.pattern = preview != null && preview.kind == Gear.SHIRT ? preview.style : book.own.pattern;
+            world.relook(session.m);
+        }
+    }
+
+    boolean posing() { return screen == HOME || screen == GEAR || screen == PRIZE; }
+    int poseKind() {
+        int k = screen == PRIZE && won != null ? won.kind : screen == GEAR ? menus.gearTab : Gear.BALL;
+        return k == Gear.PARTY ? kickabout.gfx.Scene.PARTY : k == Gear.GLOVES ? kickabout.gfx.Scene.HOLD : k == Gear.TRAIL ? kickabout.gfx.Scene.CIRCLE : kickabout.gfx.Scene.KEEP_UP;
+    }
+
+    void ballIcon(Gear g, float x, float y, float r) {
+        if (ballN == balls.length) return;
+        balls[ballN] = g; ballAt[ballN * 4] = x; ballAt[ballN * 4 + 1] = y; ballAt[ballN * 4 + 2] = r;
+        ballN++;
     }
 
     /** A quiet computer match behind the menus. */
@@ -67,15 +113,18 @@ public final class Game {
         MatchConfig c = new MatchConfig();
         c.human = -1; c.level = 2; c.length = 3600; c.fouls = false; c.tempo = 0.86f;
         c.seed = System.nanoTime();
-        c.home = book.own;
+        c.home = book.own.copy();
         c.away = book.get((int) ((c.seed >>> 8) % 30));
         session = new Session(this, c, set.ground);
+        // Home colours on the figures even when the opponent's are close.
+        dress();
         paused = false;
     }
 
     /** Continue a match that was being played when the graphics context was lost. */
     public void adopt(Game old) {
         if (old.screen != PLAY) return;
+        roadMatch = old.roadMatch;
         purpose = old.purpose; atHome = old.atHome; opponent = old.opponent;
         int lesson = old.session.lesson;
         session = new Session(this, old.session.m, old.session.ground);
@@ -140,7 +189,7 @@ public final class Game {
 
     // ------------------------------------------------------------ saving
 
-    public void saveAll() { os.save("settings", set.save()); os.save("club", Store.club(book.own)); saveComps(); }
+    public void saveAll() { os.save("settings", set.save()); os.save("club", Store.club(book.own)); os.save("road", road.save()); saveComps(); }
     void saveComps() {
         os.save("league", league == null ? "" : league.save());
         os.save("cup", cup == null ? "" : cup.save());
@@ -153,9 +202,12 @@ public final class Game {
         this.purpose = purpose; this.atHome = atHome; opponent = them;
         MatchConfig c = new MatchConfig();
         c.home = book.get(us).copy(); c.away = book.get(them).copy();
+        preview = null; dress();
+        if (us == Book.OWN) road.dress(c.home);
+        if (purpose == FOR_ROAD) c.grade = Road.grade(roadMatch, set.level);
         c.human = 0; c.level = set.level; c.length = Settings.SECONDS[set.length]; c.fouls = set.fouls; c.autoSwitch = set.autoSwitch;
         c.tempo = Settings.TEMPO[set.tempo];
-        c.knockout = purpose == FOR_CUP || purpose == FOR_NATIONS && !nations.inGroups();
+        c.knockout = purpose == FOR_CUP || purpose == FOR_ROAD || purpose == FOR_NATIONS && !nations.inGroups();
         c.practice = purpose == PRACTICE; c.shootoutOnly = purpose == SHOOTOUT;
         c.seed = System.nanoTime();
         session = new Session(this, c, ground);
@@ -163,7 +215,7 @@ public final class Game {
         paused = false; pausedTeam = false;
         go(PLAY);
         ctl.reset();
-        sound(Sfx.WHISTLE, 0.35f, 1);
+        if (session.introLeft <= 0) sound(Sfx.WHISTLE, 0.35f, 1);
     }
 
     /** Record the finished match once, then return to where it came from. */
@@ -176,6 +228,10 @@ public final class Game {
         else if (purpose == FOR_CUP) { cup.play(a, b, pens, book); to = CUP; }
         else if (purpose == FOR_NATIONS) { nations.play(a, b, pens, book); to = NATIONS; }
         else if (purpose == FRIENDLY) to = QUICK;
+        else if (purpose == FOR_ROAD) {
+            to = ROAD;
+            if (m.winner() == 0) { won = road.win(roadMatch); if (won != null) { to = PRIZE; preview = won; poseT = 0; } }
+        }
         saveAll();
         backdrop();
         go(to);
@@ -184,12 +240,15 @@ public final class Game {
     /** Leave without recording anything: the fixture can be played again later. */
     void leave() {
         if (purpose == PRACTICE) { set.taught = true; saveAll(); }
-        int to = purpose == FOR_LEAGUE ? LEAGUE : purpose == FOR_CUP ? CUP : purpose == FOR_NATIONS ? NATIONS : purpose == FRIENDLY ? QUICK : HOME;
+        int to = purpose == FOR_LEAGUE ? LEAGUE : purpose == FOR_CUP ? CUP : purpose == FOR_NATIONS ? NATIONS : purpose == FRIENDLY ? QUICK : purpose == FOR_ROAD ? ROAD : HOME;
         backdrop();
         go(to);
     }
 
-    void go(int s) { screen = s; transition = 1; ui.consume(); menus.enter(s); }
+    void go(int s) {
+        if (s != PRIZE) preview = null;
+        dress();
+        screen = s; transition = 1; ui.consume(); menus.enter(s); }
 
     // ------------------------------------------------------------ sound
 
@@ -220,6 +279,7 @@ public final class Game {
     public void frame(float dt) {
         dt = U.clamp(dt, 0, 0.1f);
         time += dt;
+        poseT += dt;
         transition = Math.max(0, transition - dt * 5);
         loops(dt);
         float vw = 720f * aspect;
@@ -233,16 +293,20 @@ public final class Game {
         if (session.fade > 0 && inMatch) ui.rect(0, 0, vw, 720, 0, Ui.INK, session.fade * session.fade * 0.85f);
         if (transition > 0) ui.rect(0, 0, vw, 720, 0, Ui.INK, transition * transition * 0.45f);
         ui.end();
+        if (screen == HOME && transition < 0.5f) logo.draw(safeL + 26, 12, 520, vw, 720);
+        world.ballIcons(balls, ballAt, transition > 0.5f ? 0 : ballN, vw, 720);
+        ballN = 0;
     }
 
     private void hud(float dt) {
         Match m = session.m;
         float L = safeL + 24, R = ui.w - safeR - 24;
-        boolean clean = session.replaying || paused || m.phase == Match.HALFTIME && m.phaseT > 0.6f || m.over() && m.phaseT > 0.9f;
+        boolean clean = session.replaying || paused || session.introLeft > 0 || m.phase == Match.HALFTIME && m.phaseT > 0.6f || m.over() && m.phaseT > 0.9f;
         if (!clean) {
             if (m.cfg.practice) { ui.rect(L, 18, 200, 50, 25, Ui.PANEL, 0.72f); ui.icon("cone", L + 34, 43, 32, Ui.GOLD, 1); ui.text("Practice", L + 62, 43, 25, Ui.CREAM, 1, 0); }
             else scoreboard(L, 18);
         }
+        if (playing() && session.introLeft > 0) { intro(); return; }
         if (playing()) {
             if (ui.round("pause", R - 34, 52, 32, Ui.PANEL, 0.6f, Ui.CREAM)) { paused = true; pausedTeam = false; ctl.reset(); sound(Sfx.TAP, 0.4f, 1); }
             if (!clean && m.phase != Match.GOAL) {
@@ -267,7 +331,8 @@ public final class Game {
                 ui.fit(s, ui.w / 2, 122, 27, tw - 50, Ui.CREAM, 1, 1);
             }
         }
-        if (session.noteT < 2.4f && !session.replaying) {
+        if (session.noteT < 2.4f && !session.replaying && session.big) goalBanner(session.noteT);
+        else if (session.noteT < 2.4f && !session.replaying) {
             float t = session.noteT, a = U.clamp(t * 6, 0, 1) * U.clamp((2.4f - t) * 3, 0, 1), y = 150 - 14 * (1 - U.clamp(t * 5, 0, 1));
             float tw = Math.max(ui.font.width(session.note, 46), ui.font.width(session.noteSub, 26)) + 90, th = session.noteSub.length() > 0 ? 112 : 78;
             ui.rect(ui.w / 2 - tw / 2, y, tw, th, 34, Ui.PANEL, 0.80f * a);
@@ -279,6 +344,46 @@ public final class Game {
         else if (m.phase == Match.FULLTIME && m.phaseT > 0.9f) menus.result();
     }
 
+    /** The match about to start, over the sweep in. */
+    private void intro() {
+        Match m = session.m;
+        float k = Session.INTRO - session.introLeft, a = U.clamp(k * 3, 0, 1) * U.clamp(session.introLeft * 3, 0, 1), s = 60 * (1 - U.smooth(0, 0.5f, k)) * (1 - U.smooth(0, 0.5f, k));
+        Club x = m.teams[0].club, y = m.teams[1].club;
+        float bw = Math.min(980, ui.w - 120), bx = ui.w / 2 - bw / 2, by = 486 + s, half = bw / 2;
+        ui.glow(bx - 4, by + 6, bw + 8, 128, 34, 14, 0x061018, 0.35f * a);
+        ui.rect(bx, by, bw, 120, 32, Ui.PANEL, 0.90f * a);
+        ui.rect(bx + 22, by + 104, half - 90, 6, 3, x.shirt, a); ui.rect(bx + half + 68, by + 104, half - 90, 6, 3, y.shirt, a);
+        ui.alpha = a;
+        menus.kitIcon(x, bx + 76, by + 54, 88); menus.kitIcon(y, bx + bw - 76, by + 54, 88);
+        ui.fit(x.name, bx + 136, by + 40, 38, half - 220, Ui.CREAM, 1, 0); ui.fit(y.name, bx + bw - 136, by + 40, 38, half - 220, Ui.CREAM, 1, 2);
+        ui.text("Strength " + x.rating(), bx + 136, by + 78, 22, Ui.SOFT, 1, 0); ui.text("Strength " + y.rating(), bx + bw - 136, by + 78, 22, Ui.SOFT, 1, 2);
+        ui.circle(ui.w / 2, by + 56, 42, Ui.CORAL, 1); ui.text("v", ui.w / 2, by + 52, 46, Ui.CREAM, 1, 1);
+        String where = kickabout.gfx.Stadium.NAMES[session.ground] + (purpose == FOR_ROAD ? ", match " + (roadMatch + 1) + " of " + Road.MATCHES : purpose == FOR_LEAGUE ? ", league" : purpose == FOR_CUP || purpose == FOR_NATIONS ? ", cup" : "");
+        float tw = ui.font.width(where, 25) + 56;
+        ui.rect(ui.w / 2 - tw / 2, by - 56, tw, 46, 23, Ui.PANEL, 0.78f); ui.text(where, ui.w / 2, by - 33, 25, Ui.MINT, 1, 1);
+        ui.text("Tap to start", ui.w / 2, 660, 23, Ui.CREAM, 0.6f + 0.2f * U.sin(time * 3), 1);
+        ui.alpha = 1;
+    }
+
+    private static final String GOAL = "GOAL!";
+
+    private void goalBanner(float t) {
+        float out = U.clamp((2.4f - t) * 3.5f, 0, 1), size = Math.min(190, ui.w * 0.14f), tw = ui.font.width(GOAL, size) * 1.04f, x = ui.w / 2 - tw / 2, y = 205;
+        int c = m0().shirt, tint = U.luma(c) < 0.35f ? U.mix(c, 0xFFFFFF, 0.35f) : c;
+        for (int i = 0; i < GOAL.length(); i++) {
+            String s = GOAL.substring(i, i + 1);
+            float k = U.clamp((t - i * 0.055f) * 4.2f, 0, 1), over = 1 + 1.5f * (1 - k) * (1 - k) - 0.10f * U.sin(k * U.PI), w = ui.font.width(s, size) * 1.04f, z = size * over, cx = x + w / 2, a = Math.min(1, k * 2) * out;
+            for (int e = 0; e < 8; e++) ui.text(s, cx + U.cos(e * U.TAU / 8) * 7, y + 4 + U.sin(e * U.TAU / 8) * 7, z, Ui.INK, a * 0.9f, 1);
+            ui.text(s, cx, y + 5, z, tint, a, 1); ui.text(s, cx, y - 3, z, Ui.CREAM, a, 1);
+            x += w;
+        }
+        float k = U.smooth(0.28f, 0.6f, t), bw = ui.font.width(session.noteSub, 34) + 76;
+        ui.rect(ui.w / 2 - bw / 2 * k, 306, bw * k, 58, 29, Ui.PANEL, 0.9f * out);
+        if (k > 0.8f) ui.text(session.noteSub, ui.w / 2, 335, 34, Ui.MINT, (k - 0.8f) * 5 * out, 1);
+    }
+
+    private Club m0() { return session.m.teams[0].club; }
+
     private void scoreboard(float x, float y) {
         Match m = session.m;
         Team a = m.teams[0], b = m.teams[1];
@@ -288,7 +393,8 @@ public final class Game {
         float sw = ui.font.width(score, 30), ww = 96 + 96 + sw + 34, cw = ui.font.width(clock, 23) + 32;
         ui.rect(x, y, ww + cw, 52, 26, Ui.PANEL, 0.78f);
         ui.rect(x + 14, y + 14, 9, 24, 4, a.club.shirt, 1); ui.text(a.club.code, x + 32, y + 26, 25, Ui.CREAM, 1, 0);
-        ui.text(score, x + ww / 2, y + 26, 30, 0xFFFFFF, 1, 1);
+        float pop = session.note.equals("Goal") ? Math.max(0, 1 - session.noteT * 1.6f) : 0;
+        ui.text(score, x + ww / 2, y + 26, 30 * (1 + 0.45f * pop), pop > 0 ? U.mix(0xFFFFFF, Ui.GOLD, pop) : 0xFFFFFF, 1, 1);
         ui.rect(x + ww - 23, y + 14, 9, 24, 4, b.club.shirt, 1); ui.text(b.club.code, x + ww - 32, y + 26, 25, Ui.CREAM, 1, 2);
         ui.text(clock, x + ww + cw / 2 - 6, y + 26, 23, Ui.MINT, 1, 1);
         if (pens) for (int s = 0; s < 2; s++) {

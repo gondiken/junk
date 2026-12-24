@@ -9,7 +9,7 @@ import kickabout.U;
 final class Body {
     static final int PELVIS = 0, TORSO = 1, HEAD = 2, UARM_L = 3, LARM_L = 4, UARM_R = 5, LARM_R = 6, THIGH_L = 7, SHIN_L = 8, FOOT_L = 9,
         THIGH_R = 10, SHIN_R = 11, FOOT_R = 12, BONES = 13;
-    static final int SKIN = 0, HAIR = 1, SHIRT = 2, SHIRT2 = 3, SHORTS = 4, SOCKS = 5, BOOTS = 6, WHITE = 7, DARK = 8, SLEEVE = 9, HANDS = 10, SLOTS = 11;
+    static final int SKIN = 0, HAIR = 1, SHIRT = 2, SHIRT2 = 3, SHORTS = 4, SOCKS = 5, BOOTS = 6, WHITE = 7, DARK = 8, SLEEVE = 9, HANDS = 10, SOLE = 11, SLOTS = 12;
     static final int HAIRS = 8;
     static final int STRIDE = 20;
     /** Joint offsets from the parent. */
@@ -75,6 +75,18 @@ final class Body {
         }
     }
 
+    /** Half width of the head at a height: a ball, a little fuller at the cheeks. */
+    private static float headR(float y) {
+        float q = (y - 0.235f) / 0.262f, k = (y - 0.145f) / 0.085f;
+        return 0.262f * U.sqrt(Math.max(0, 1 - q * q)) * (1 + 0.07f * (float) Math.exp(-k * k));
+    }
+
+    /** A small dab on the front of the head, seated on its surface. */
+    private void face(float z, float y, float ry, float rz) {
+        float r = headR(y);
+        ball(0.02f + U.sqrt(Math.max(0, r * r - z * z)), y, z, 0.012f, ry, rz, 6, 3);
+    }
+
     private void part(int b, int s) { bone = b; slot = s; }
 
     void build(Gl gl) {
@@ -83,7 +95,7 @@ final class Body {
         loft(14, 0.9f, ring(-0.09f, 0.135f, 0.20f, 0, 0), ring(-0.03f, 0.165f, 0.225f, 0, 0), ring(0.06f, 0.165f, 0.215f, 0, 0), ring(0.13f, 0.15f, 0.20f, 0, 0));
         for (int s = -1; s <= 1; s += 2) {
             part(s < 0 ? THIGH_L : THIGH_R, SHORTS);
-            loft(10, 1, ring(-0.19f, 0.128f, 0.122f, 0, s * 0.006f), ring(-0.185f, 0.135f, 0.128f, 0, s * 0.006f), ring(-0.05f, 0.13f, 0.118f, 0, 0), ring(0.05f, 0.09f, 0.08f, 0, 0));
+            loft(10, 1, ring(-0.19f, 0.128f, 0.122f, 0, s * 0.006f), ring(-0.185f, 0.135f, 0.128f, 0, s * 0.006f), ring(-0.05f, 0.122f, 0.114f, 0, 0), ring(0.03f, 0.07f, 0.07f, 0, 0));
             part(s < 0 ? THIGH_L : THIGH_R, SKIN);
             loft(10, 1, ring(-THIGH - 0.03f, 0.060f, 0.060f, 0, 0), ring(-THIGH + 0.03f, 0.078f, 0.076f, 0, 0), ring(-0.14f, 0.088f, 0.086f, 0, 0));
             part(s < 0 ? SHIN_L : SHIN_R, SKIN);
@@ -93,12 +105,14 @@ final class Body {
             part(s < 0 ? FOOT_L : FOOT_R, BOOTS);
             ball(0.055f, -0.032f, 0, 0.150f, 0.062f, 0.078f, 12, 7);
             ball(-0.02f, 0.0f, 0, 0.085f, 0.07f, 0.072f, 10, 6);
-            part(s < 0 ? FOOT_L : FOOT_R, WHITE);
+            part(s < 0 ? FOOT_L : FOOT_R, SOLE);
             loft(12, 1, ring(-0.083f, 0.125f, 0.062f, 0.045f, 0), ring(-0.062f, 0.146f, 0.075f, 0.05f, 0));
+            // A flash of the second colour over the laces.
+            ball(0.085f, 0.002f, 0, 0.062f, 0.036f, 0.045f, 8, 5);
         }
         // Shirt.
         part(TORSO, SHIRT);
-        loft(18, 0.88f, ring(-0.03f, 0.150f, 0.205f, 0, 0), ring(-0.02f, 0.165f, 0.222f, 0, 0), ring(0.08f, 0.162f, 0.215f, 0.004f, 0), ring(0.20f, 0.168f, 0.225f, 0.006f, 0),
+        loft(18, 0.88f, ring(-0.055f, 0.165f, 0.222f, 0, 0), ring(-0.05f, 0.182f, 0.242f, 0, 0), ring(-0.02f, 0.180f, 0.238f, 0, 0), ring(0.08f, 0.162f, 0.215f, 0.004f, 0), ring(0.20f, 0.168f, 0.225f, 0.006f, 0),
             ring(0.30f, 0.160f, 0.232f, 0.002f, 0), ring(0.37f, 0.135f, 0.205f, -0.004f, 0), ring(0.41f, 0.095f, 0.13f, -0.004f, 0), ring(0.425f, 0.07f, 0.085f, 0, 0));
         part(TORSO, SHIRT2);
         loft(12, 1, ring(0.40f, 0.092f, 0.10f, 0, 0), ring(0.428f, 0.088f, 0.094f, 0, 0), ring(0.435f, 0.07f, 0.07f, 0, 0));
@@ -107,7 +121,7 @@ final class Body {
         for (int s = -1; s <= 1; s += 2) {
             int u = s < 0 ? UARM_L : UARM_R, l = s < 0 ? LARM_L : LARM_R;
             part(u, SLEEVE);
-            loft(10, 1, ring(-0.165f, 0.074f, 0.074f, 0, 0), ring(-0.155f, 0.082f, 0.082f, 0, 0), ring(-0.05f, 0.083f, 0.083f, 0, 0), ring(0.02f, 0.078f, 0.075f, 0, 0), ring(0.065f, 0.045f, 0.045f, 0, 0));
+            loft(10, 1, ring(-0.165f, 0.074f, 0.074f, 0, 0), ring(-0.155f, 0.082f, 0.082f, 0, 0), ring(-0.05f, 0.083f, 0.083f, 0, 0), ring(0.02f, 0.078f, 0.075f, 0, 0), ring(0.055f, 0.055f, 0.055f, 0, 0), ring(0.075f, 0.028f, 0.028f, 0, 0), ring(0.080f, 0, 0, 0, 0));
             part(u, SKIN);
             loft(8, 1, ring(-UARM - 0.03f, 0.045f, 0.045f, 0, 0), ring(-UARM + 0.02f, 0.054f, 0.054f, 0, 0), ring(-0.13f, 0.058f, 0.058f, 0, 0));
             part(l, SKIN);
@@ -117,8 +131,9 @@ final class Body {
         }
         // Head: large and round, the friendliest part.
         part(HEAD, SKIN);
-        ball(0.02f, 0.235f, 0, 0.262f, 0.262f, 0.262f, 22, 14);
-        ball(0.075f, 0.13f, 0, 0.190f, 0.135f, 0.205f, 16, 8);
+        float[][] skull = new float[19][];
+        for (int i = 0; i < skull.length; i++) { float y = 0.235f - 0.262f * U.cos(U.PI * i / (skull.length - 1)); skull[i] = ring(y, headR(y), headR(y), 0.02f, 0); }
+        loft(28, 1, skull);
         ball(0.0f, 0.20f, -0.262f, 0.045f, 0.062f, 0.032f, 8, 6);
         ball(0.0f, 0.20f, 0.262f, 0.045f, 0.062f, 0.032f, 8, 6);
         ball(0.285f, 0.175f, 0, 0.034f, 0.030f, 0.034f, 8, 6);
@@ -128,10 +143,11 @@ final class Body {
             part(HEAD, WHITE);
             ball(0.276f, 0.250f, s * 0.088f, 0.008f, 0.012f, 0.010f, 6, 4);
             part(HEAD, HAIR);
-            ball(0.242f, 0.312f, s * 0.095f, 0.022f, 0.012f, 0.045f, 8, 4);
+            // Raised brows that follow the curve of the head.
+            for (int i = 0; i < 7; i++) { float z = 0.055f + i * 0.014f, q = (i - 3) / 3f; face(z * s, 0.322f - 0.010f * q * q, 0.013f, 0.016f); }
         }
         part(HEAD, DARK);
-        ball(0.256f, 0.105f, 0, 0.014f, 0.010f, 0.045f, 8, 4);
+        for (int i = 0; i < 15; i++) { float q = (i - 7) / 7f; face(q * 0.064f, 0.094f + 0.028f * q * q, 0.0085f, 0.0085f); }
         bodyCount = ni;
         for (int h = 0; h < HAIRS; h++) {
             hairFirst[h] = ni;

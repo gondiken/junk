@@ -13,6 +13,10 @@ public final class Stadium {
     // Light and air.
     final float[] sun = {0.45f, 0.8f, 0.35f};
     int sunCol = 0xFFF3DC, amb = 0x9DB8D8, ground = 0x6F8060, fog = 0xCFE4F2, skyTop = 0x5AA6E0, skyLow = 0xCFE8F7, grassA = 0x5FAE49, grassB = 0x54A041, outer = 0x5AA045, line = 0xFFFFFF;
+    /** Strength of the cross-wise mowing pattern. */
+    float cross = 0.05f;
+    /** Lettering places: centre x y z, direction x z, widest text, board colour. */
+    final java.util.List<float[]> signs = new java.util.ArrayList<float[]>();
     float fogFar = 190, sunPow = 0.78f, ambPow = 0.62f, crowd = 0.6f;
     int[] mesh;
     private final Mesher m = new Mesher();
@@ -132,23 +136,32 @@ public final class Stadium {
         }
     }
 
-    /** Low boards around the pitch in soft stripes. No adverts here. */
+    /** Low boards around the pitch in soft stripes. Club names only, no adverts here. */
     private void boards(int a, int b) {
         float x = Pitch.HL + 3.4f, z = Pitch.HW + 2.9f, h = 0.75f;
         for (int i = 0; i < 20; i++) {
             float u0 = -x + i * x / 10, u1 = u0 + x / 10;
             int c = i % 2 == 0 ? a : b;
             m.box(u0, 0, -z - 0.12f, u1, h, -z, c, U.mix(c, 0xFFFFFF, 0.3f));
+            signs.add(new float[]{(u0 + u1) / 2, h / 2, -z + 0.02f, 1, 0, x / 10 - 0.5f, c});
         }
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 12; i++) {
             float u0 = -z + i * z / 6, u1 = u0 + z / 6;
             int c = i % 2 == 0 ? a : b;
             m.box(s * x - 0.06f, 0, u0, s * x + 0.06f, h, u1, c, U.mix(c, 0xFFFFFF, 0.3f));
+            signs.add(new float[]{s * (x - 0.08f), h / 2, (u0 + u1) / 2, 0, s, z / 6 - 0.5f, c});
         }
     }
 
     private void fence(int c) {
         float x = Pitch.HL + 3.4f, z = Pitch.HW + 2.9f;
+        // A few painted banners tied to the rail.
+        for (int i = 0; i < 8; i++) {
+            float cx = -35 + i * 10;
+            int b = i % 4 == 0 ? c0 : i % 4 == 2 ? c1 : i % 4 == 1 ? 0xF4EBD6 : 0x2F6B57;
+            m.box(cx - 2.3f, 0.12f, -z + 0.05f, cx + 2.3f, 0.95f, -z + 0.10f, b);
+            signs.add(new float[]{cx, 0.53f, -z + 0.13f, 1, 0, 4.1f, b});
+        }
         for (float u = -x; u <= x; u += 2.05f) m.box(u - 0.07f, 0, -z - 0.07f, u + 0.07f, 1.0f, -z + 0.07f, c);
         m.box(-x, 0.42f, -z - 0.04f, x, 0.54f, -z + 0.04f, c); m.box(-x, 0.8f, -z - 0.04f, x, 0.92f, -z + 0.04f, c);
         for (int s = -1; s <= 1; s += 2) {
@@ -236,6 +249,7 @@ public final class Stadium {
 
     private void village() {
         fence(0xF7F4EA);
+        cross = 0;
         float z = -Pitch.HW - 4.2f;
         onlookers(z, -34, -9, 0.42f); onlookers(z, 12, 34, 0.42f);
         stand(0, -Pitch.HW - 5, 0, 1, 18, 4, 0.7f, 0xE7DCC4, 0x3F7F5A, false, 0);

@@ -226,7 +226,39 @@ def eye(d):
     circ(d, 50, 50, 17, 0); circ(d, 50, 50, 9)
 
 
-icons = [("pass", pass_), ("shoot", shoot), ("sprint", sprint), ("slide", slide), ("switch", switch), ("pause", pause), ("play", play),
+def boot(d):
+    # A low football boot seen from the side, toe to the right.
+    t = np.linspace(0, 1, 24)
+    def curve(a, b, c): return [((1 - k) ** 2 * a[0] + 2 * k * (1 - k) * b[0] + k * k * c[0], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * b[1] + k * k * c[1]) for k in t]
+    d.polygon(P(*(curve((10, 30), (4, 50), (9, 72)) + curve((9, 72), (50, 66), (92, 72)) + curve((96, 70), (97, 56), (78, 51)) + curve((78, 51), (58, 47), (46, 30)) + curve((46, 30), (28, 42), (10, 30)))), fill=255)
+    for a, b in ((13, 10), (27, 8), (60, 8), (74, 8), (86, 6)):
+        d.polygon(P((a, 73), (a + b, 73), (a + b - 2, 84), (a + 2, 84)), fill=255)
+    line(d, [(47, 47), (58, 38)], 5, 0); line(d, [(56, 53), (67, 44)], 5, 0)
+    line(d, [(30, 66), (40, 48)], 5, 0)
+
+
+def lock(d):
+    arc(d, 50, 40, 19, 180, 360, 9); line(d, [(31, 40), (31, 52)], 9); line(d, [(69, 40), (69, 52)], 9)
+    rr(d, 22, 46, 78, 86, 9); circ(d, 50, 62, 6, 0); line(d, [(50, 64), (50, 73)], 5, 0)
+
+
+def party(d):
+    circ(d, 50, 27, 13); line(d, [(50, 46), (50, 62)], 17)
+    line(d, [(44, 46), (18, 22)], 9); line(d, [(56, 46), (82, 22)], 9)
+    line(d, [(47, 64), (34, 88)], 10); line(d, [(53, 64), (66, 88)], 10)
+
+
+def road(d):
+    line(d, [(18, 84), (44, 84), (62, 72), (56, 58), (36, 52), (34, 38), (52, 30)], 9)
+    line(d, [(66, 10), (66, 46)], 6); d.polygon(P((66, 10), (92, 20), (66, 30)), fill=255)
+
+
+def comet(d):
+    circ(d, 72, 30, 19)
+    d.polygon(P((56, 18), (84, 46), (10, 90)), fill=255)
+
+
+icons = [("boot", boot), ("lock", lock), ("party", party), ("road", road), ("comet", comet), ("pass", pass_), ("shoot", shoot), ("sprint", sprint), ("slide", slide), ("switch", switch), ("pause", pause), ("play", play),
          ("back", back), ("fwd", fwd), ("gear", gear), ("trophy", trophy), ("table", table), ("shirt", shirt), ("glove", glove),
          ("check", check), ("cross", cross), ("plus", plus), ("minus", minus), ("cone", cone), ("globe", globe), ("dice", dice),
          ("tri", tri), ("eye", eye), ("ball", lambda d: ball(d, 50, 50, 40))]

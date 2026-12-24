@@ -3,6 +3,7 @@ package kickabout;
 import java.util.ArrayList;
 import java.util.List;
 
+import kickabout.data.Gear;
 import kickabout.gfx.Scene;
 import kickabout.gfx.World;
 import kickabout.sim.Match;
@@ -38,6 +39,12 @@ public final class Session {
     private float netX, netY, netZ;
     public float crowdLevel;
     private float introT;
+    /** Seconds left of the sweep over the ground before kick-off. */
+    public float introLeft;
+    static final float INTRO = 3.8f;
+    private static final int[] FRIENDS = {10, 7}, ALONE = {};
+    private boolean posed;
+    private int doneCam = -1;
     final World.Markers mk = new World.Markers();
 
     public final int ground;
@@ -51,14 +58,20 @@ public final class Session {
         for (int i = 0; i < RN; i++) ring[i] = new Scene();
         prev.capture(m); cur.capture(m); show.copy(cur);
         world.cam.cut();
+        introLeft = c0(m) ? INTRO : 0;
     }
 
+    private static boolean c0(Match m) { return m.cfg.human >= 0 && !m.cfg.practice && !m.cfg.shootoutOnly && m.ticks() == 0; }
+
+    private void endIntro() { introLeft = 0; game.sound(Sfx.WHISTLE, 0.35f, 1); }
+
     public void skip() {
+        if (introLeft > 0) { endIntro(); world.cam.cut(); return; }
         if (replaying) endReplay();
         else if (m.phase == Match.GOAL) { m.skipGoal(); replayDue = false; }
     }
 
-    public boolean skippable() { return replaying || m.phase == Match.GOAL && m.phaseT > 0.5f; }
+    public boolean skippable() { return introLeft > 0 && introLeft < INTRO - 0.3f || replaying || m.phase == Match.GOAL && m.phaseT > 0.5f; }
 
     /** Advance by real time and draw. live=false holds the match still (paused or behind a menu). */
     public void frame(float dt, boolean live, float aspect, Controls ctl, boolean showMarkers) {
@@ -66,10 +79,26 @@ public final class Session {
         introT += dt;
         fade = Math.max(0, fade - dt * 3.2f);
         crowdLevel = Math.max(0, crowdLevel - dt * 0.25f);
+        if (m.cfg.human < 0 && game.screen != Game.PLAY && game.posing()) { pose(dt, aspect); return; }
+        if (posed) { posed = false; world.party(-1, 0); world.cam.cut(); }
         if (replaying) { stepReplay(live ? dt : 0, aspect); return; }
+        if (introLeft > 0) {
+            if (live) introLeft -= dt;
+            show.copy(cur);
+            world.cam.zoom = game.set.camera;
+            world.cam.intro(1 - Math.max(0, introLeft) / INTRO, aspect, dt);
+            world.wind(-1, 0);
+            world.draw(show, null, dt, aspect);
+            if (introLeft <= 0) endIntro();
+            return;
+        }
         if (live) {
             if (ctl != null) ctl.fill(pad);
-            acc += Math.min(dt, 0.1f);
+            // The ball crossing the line is worth a second look, so time stretches for a moment.
+            boolean slow = m.phase == Match.GOAL && m.phaseT < 0.22f && !m.cfg.practice;
+            acc += Math.min(dt, 0.1f) * (slow ? 0.35f : 1);
+            // The crowd warms up as the ball nears either goal.
+            if (m.phase == Match.PLAY) crowdLevel = Math.max(crowdLevel, 0.45f * U.smooth(Pitch.HL - 22, Pitch.HL - 6, Math.abs(m.ball.x)));
             boolean first = true;
             while (acc >= Match.DT) {
                 acc -= Match.DT;
@@ -99,10 +128,28 @@ public final class Session {
         if (m.cfg.human < 0 && game.screen != Game.PLAY) { world.cam.menu(introT, dt); return; }
         if (m.isPens()) { world.cam.penalty(m.penEnd, dt); return; }
         if (m.phase == Match.GOAL && m.scorer != null && m.phaseT > 0.9f) { world.cam.hero(show.fig[fig(m.scorer) * Scene.F], show.fig[fig(m.scorer) * Scene.F + 2], m.phaseT, dt); return; }
+        if (m.phase == Match.FULLTIME && m.cfg.human >= 0) {
+            // Stay with someone from the winning side while the figures are read.
+            if (doneCam < 0) { Player b = m.scorer != null && m.winner() == m.scorer.side ? m.scorer : m.teams[Math.max(0, m.winner())].p[9]; doneCam = fig(b.off ? m.teams[b.side].p[1] : b); }
+            world.cam.hero(show.fig[doneCam * Scene.F], show.fig[doneCam * Scene.F + 2], m.phaseT, dt);
+            return;
+        }
         float lead = 0;
         if (m.cfg.human >= 0 && m.phase == Match.PLAY) lead = m.attacking() ? 4.5f : -1.5f;
         lead += U.clamp(m.ball.vx * 0.18f, -3, 3);
         world.cam.follow(show.bx, show.bz, lead, aspect, dt);
+    }
+
+    /** The figures on the home and gear screens. */
+    private void pose(float dt, float aspect) {
+        posed = true;
+        int k = game.poseKind();
+        int main = k == Scene.HOLD ? 0 : 9;
+        show.pose(k, main, game.screen == Game.HOME && aspect > 1.95f ? FRIENDS : ALONE, game.poseT, 0.74f);
+        world.party(k == Scene.PARTY ? main : -1, game.wearing(Gear.PARTY).index);
+        world.cam.showcase(0, 0, game.time, aspect, U.clamp(game.menus.edge() / (720 * aspect), 0.42f, 0.74f));
+        world.wind(-1, 0);
+        world.draw(show, null, dt, aspect);
     }
 
     static int fig(Player p) { return p.side * 11 + p.slot; }
@@ -132,16 +179,19 @@ public final class Session {
         }
     }
 
-    private void say(String a, String b) { note = a; noteSub = b; noteT = 0; }
+    /** The current message is a goal for the person's side and gets the full treatment. */
+    public boolean big;
+
+    private void say(String a, String b) { note = a; noteSub = b; noteT = 0; if (!a.equals("Goal")) big = false; }
 
     private void events() {
         for (Match.Event e : m.events) {
             boolean ours = e.side == m.cfg.human;
             switch (e.kind) {
-                case Match.E_KICK: game.sound(Sfx.KICK, 0.35f + e.v * 0.6f, 1.12f - e.v * 0.25f); if (ours && e.p == m.controlled) game.buzz(8, 60); break;
-                case Match.E_SHOT: game.sound(Sfx.SHOT, 0.8f, 1); crowdLevel = Math.max(crowdLevel, 0.35f); if (ours) game.buzz(14, 110); break;
+                case Match.E_KICK: game.sound(Sfx.KICK, 0.35f + e.v * 0.6f, 1.12f - e.v * 0.25f + U.sin(m.ticks() * 1.7f) * 0.05f); if (ours && e.p == m.controlled) game.buzz(8, 60); break;
+                case Match.E_SHOT: game.sound(Sfx.SHOT, 0.8f, 1); world.cam.nudge(U.clamp((e.v - 17) * 0.012f, 0, 0.10f)); crowdLevel = Math.max(crowdLevel, 0.35f); if (ours) game.buzz(14, 110); break;
                 case Match.E_BOUNCE: game.sound(Sfx.BOUNCE, U.clamp(e.v / 12, 0.05f, 0.5f), 1); break;
-                case Match.E_POST: game.sound(Sfx.POST, 0.7f, 1); game.buzz(20, 90); crowdLevel = 0.6f; break;
+                case Match.E_POST: game.sound(Sfx.POST, 0.7f, 1); world.cam.nudge(0.12f); game.buzz(20, 90); crowdLevel = 0.6f; break;
                 case Match.E_NET: if (m.phase == Match.GOAL || m.isPens() || e.v > 3) game.sound(Sfx.NET, 0.6f, 1); world.netHit(m.ball.x, m.ball.y, m.ball.z, m.ball.speed() + 8); break;
                 case Match.E_SAVE: game.sound(Sfx.SAVE, 0.8f, 1); game.sound(Sfx.CLAP, 0.35f, 1); crowdLevel = 0.5f; break;
                 case Match.E_CATCH: game.sound(Sfx.SAVE, 0.4f, 1.1f); break;
@@ -163,13 +213,18 @@ public final class Session {
 
     private void goal(Match.Event e) {
         boolean ours = e.side == m.cfg.human || m.cfg.human < 0;
+        big = false;
         game.sound(Sfx.CHEER, ours ? 0.8f : 0.45f, 1);
         crowdLevel = 1;
         world.cheer = ours ? 1 : 0.55f;
         if (ours) game.buzz(40, 120);
+        world.cam.nudge(0.12f);
+        world.party(ours && e.p != null && m.cfg.human >= 0 && e.side == e.p.side ? fig(e.p) : -1, game.wearing(Gear.PARTY).index);
+        if (ours && m.cfg.human >= 0 && !m.isPens()) world.confetti(m.ball.x > 0 ? 1 : -1, m.teams[0].club.shirt, m.teams[0].club.shirt2);
         if (e.v > 0.5f) { say("Scored", e.p == null ? "" : e.p.info.name); return; }
         Match.Goal g = m.goals.isEmpty() ? null : m.goals.get(m.goals.size() - 1);
         if (m.isPens()) { say("Goal", e.p.info.name + " from the spot"); return; }
+        big = ours && m.cfg.human >= 0;
         if (g != null) say("Goal", g.own ? g.name + ", own goal" : g.name + (m.cfg.practice ? "" : "  " + g.minute + "'"));
         replayDue = game.set.replays && !m.cfg.practice;
         replayEnd = m.ball.x > 0 ? 1 : -1;
@@ -182,7 +237,7 @@ public final class Session {
         if (ringN < 60) return;
         replaying = true;
         fade = 1;
-        world.cam.cut(); world.clearTrail();
+        world.cam.cut(); world.clearTrail(); world.clearPaper();
         // From about three seconds before the ball crossed the line to just after.
         replayTo = 1.0f; replayT = 0; replayFrom = 0;
         float goalAge = 2.7f;

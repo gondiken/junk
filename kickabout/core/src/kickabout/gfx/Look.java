@@ -2,6 +2,7 @@ package kickabout.gfx;
 
 import kickabout.U;
 import kickabout.data.Club;
+import kickabout.data.Gear;
 import kickabout.data.PlayerInfo;
 import kickabout.sim.Match;
 import kickabout.sim.Player;
@@ -37,7 +38,8 @@ final class Look {
     void fill(Club c, PlayerInfo p, int keeper) {
         set(Body.SKIN, SKIN[p.skin % SKIN.length]);
         set(Body.HAIR, HAIR[p.hairColor % HAIR.length]);
-        set(Body.BOOTS, BOOTS[p.boots % BOOTS.length]);
+        Gear bt = Gear.ALL[Gear.BOOTS][c.boots];
+        set(Body.BOOTS, c.boots > 0 ? bt.a : BOOTS[p.boots % BOOTS.length]); set(Body.SOLE, c.boots > 0 ? bt.b : 0xFFFFFF);
         set(Body.WHITE, 0xFFFFFF); set(Body.DARK, 0x2A2226);
         hair = p.hair % Body.HAIRS;
         shirtNumber = p.number;
@@ -45,9 +47,9 @@ final class Look {
         if (keeper != 0) {
             pattern = 0; body = keeper;
             set(Body.SHIRT, keeper); set(Body.SHIRT2, U.mix(keeper, 0, 0.35f)); set(Body.SLEEVE, keeper);
-            set(Body.SHORTS, U.mix(keeper, 0x181C28, 0.7f)); set(Body.SOCKS, keeper); set(Body.HANDS, 0xF6F6F0);
+            set(Body.SHORTS, U.mix(keeper, 0x181C28, 0.7f)); set(Body.SOCKS, keeper); set(Body.HANDS, Gear.ALL[Gear.GLOVES][c.gloves].a);
         } else {
-            pattern = c.pattern >= 5 ? 0 : c.pattern; body = c.pattern == 0 || c.pattern >= 4 ? c.shirt : U.mix(c.shirt, c.shirt2, 0.4f);
+            pattern = c.pattern == 5 ? 0 : c.pattern; body = c.pattern == 0 || c.pattern >= 4 && c.pattern <= 6 || c.pattern == 8 ? c.shirt : U.mix(c.shirt, c.shirt2, 0.4f);
             set(Body.SHIRT, c.shirt); set(Body.SHIRT2, c.shirt2); set(Body.SLEEVE, c.pattern == 5 ? c.shirt2 : c.shirt);
             set(Body.SHORTS, c.shorts); set(Body.SOCKS, c.socks); set(Body.HANDS, SKIN[p.skin % SKIN.length]);
         }

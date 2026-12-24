@@ -7,8 +7,10 @@ import kickabout.data.Club;
 import kickabout.data.Clubs;
 import kickabout.data.Cup;
 import kickabout.data.Formation;
+import kickabout.data.Gear;
 import kickabout.data.League;
 import kickabout.data.PlayerInfo;
+import kickabout.data.Road;
 import kickabout.data.Row;
 import kickabout.gfx.Stadium;
 import kickabout.sim.Match;
@@ -30,7 +32,7 @@ final class Menus {
 
     static final int[] KIT = {0xD23A34, 0xE86A2A, 0xF6C431, 0xFFF1C9, 0x7BC8A4, 0x2F8F57, 0x165C45, 0x2BA7A0, 0x8FD0F0, 0x2F7DD1, 0x24408F, 0x222A44,
         0x6B3FA0, 0xE8597A, 0xF29ABF, 0x7A1F3D, 0x8A4B2A, 0x8B95A5, 0x2A2A2A, 0xF4F4F0};
-    static final String[] PATTERNS = {"Plain", "Stripes", "Hoops", "Halves", "Sash", "Sleeves"};
+    static final String[] PATTERNS = {"Plain", "Stripes", "Hoops", "Halves", "Sash", "Sleeves", "Chevron", "Checks", "Pinstripe", "Fade", "Slant", "Quarters"};
     static final String[] TACTICS = {"Careful", "Balanced", "Adventurous"};
     static final String[] DIV = {"Division One", "Division Two", "Division Three"};
 
@@ -50,7 +52,7 @@ final class Menus {
     private float R() { return ui.w - ui.safeR - 36; }
 
     void draw(float dt) {
-        ui.rect(0, 0, ui.w, 720, 0, 0x0C2030, g.screen == Game.HOME ? 0.18f : 0.52f);
+        ui.rect(0, 0, ui.w, 720, 0, 0x0C2030, g.screen == Game.HOME ? 0.10f : g.posing() ? 0.14f : 0.52f);
         if (ui.dy != 0) scrollV = ui.dy / Math.max(dt, 0.004f);
         scroll += ui.dy + (ui.dy == 0 ? scrollV * dt : 0);
         scrollV *= 1 - Math.min(1, dt * 4);
@@ -65,6 +67,9 @@ final class Menus {
             case Game.SETTINGS: settings(L(), 104, false); break;
             case Game.PICK: pick(); break;
             case Game.ABOUT: about(); break;
+            case Game.ROAD: road(); break;
+            case Game.GEAR: gearScreen(); break;
+            case Game.PRIZE: prize(); break;
             default: home();
         }
     }
@@ -85,6 +90,7 @@ final class Menus {
             case Game.KIT: g.sound(Sfx.BACK, 0.4f, 1); g.go(Game.CLUB); return;
             case Game.PICK: g.sound(Sfx.BACK, 0.4f, 1); g.go(picking <= 1 ? Game.QUICK : picking == 2 ? Game.LEAGUE : picking == 3 ? Game.CUP : Game.NATIONS); return;
             case Game.ABOUT: g.sound(Sfx.BACK, 0.4f, 1); g.go(Game.SETTINGS); return;
+            case Game.PRIZE: g.won = null; stage = -1; g.go(Game.ROAD); return;
             default: g.sound(Sfx.BACK, 0.4f, 1); g.saveAll(); g.go(Game.HOME);
         }
     }
@@ -100,12 +106,11 @@ final class Menus {
 
     private void home() {
         float x = L() + 10;
-        ui.text("Kickabout", x + 3, 109, 96, Ui.INK, 0.35f, 0);
-        ui.text("Kickabout", x, 105, 96, Ui.CREAM, 1, 0);
-        ui.text("Football, whenever you feel like it", x + 5, 172, 27, Ui.CREAM, 0.95f, 0);
-        float bw = 400, bh = 112, gap = 18, y = 222;
+        float bw = 400, bh = 92, gap = 14, y = 196, full = bw * 2 + gap;
+        if (roadCard(x, y, full, 106)) { stage = -1; go(Game.ROAD); }
+        y += 106 + gap;
         String lg = g.league == null ? "Start a season" : g.league.finished() ? "Season finished" : DIV[g.league.userDiv()] + ", match " + (g.league.round + 1) + " of 18";
-        if (card("ball", "Quick match", "Any two teams", x, y, bw, bh, true)) go(Game.QUICK);
+        if (card("ball", "Quick match", "Any two teams", x, y, bw, bh, false)) go(Game.QUICK);
         if (card("table", "League", lg, x + bw + gap, y, bw, bh, false)) go(Game.LEAGUE);
         y += bh + gap;
         if (card("trophy", "Cup", cupLine(g.cup, "16 clubs, four rounds"), x, y, bw, bh, false)) go(Game.CUP);
@@ -113,10 +118,181 @@ final class Menus {
         y += bh + gap;
         if (card("cone", "Practice", "Empty pitch, no clock", x, y, bw, bh, false)) { tap(); g.start(Game.PRACTICE, Book.OWN, 20, true, 0); return; }
         if (card("glove", "Penalties", "A quick shootout", x + bw + gap, y, bw, bh, false)) { tap(); g.start(Game.SHOOTOUT, valid(set.home), other(), true, set.ground); return; }
-        // Squarer screens have no room beside the cards, so the two small buttons go underneath.
-        boolean narrow = R() - 250 < x + bw * 2 + gap * 2;
-        if (ui.button("My club", "shirt", R() - 250, narrow ? 620 : 588, 250, 76, 0x2B4E69, Ui.CREAM)) go(Game.CLUB);
-        if (ui.button("Settings", "gear", narrow ? R() - 518 : R() - 250, narrow ? 620 : 492, 250, 76, 0x2B4E69, Ui.CREAM)) go(Game.SETTINGS);
+        float sw = 196, sy = 638;
+        if (ui.button("Settings", "gear", R() - sw, sy, sw, 62, 0x2B4E69, Ui.CREAM)) go(Game.SETTINGS);
+        if (ui.button("My club", "shirt", R() - sw * 2 - 12, sy, sw, 62, 0x2B4E69, Ui.CREAM)) go(Game.CLUB);
+        if (ui.button("Gear", "boot", R() - sw * 3 - 24, sy, sw, 62, 0x2B4E69, Ui.CREAM)) go(Game.GEAR);
+    }
+
+    /** Right-hand end of what covers the left of a screen with a figure on it. */
+    float edge() { return g.screen == Game.HOME ? L() + 824 : L() + (g.screen == Game.GEAR ? Math.min(860, (R() - L()) * 0.66f) : Math.min(620, (R() - L()) * 0.56f)); }
+
+    private boolean roadCard(float x, float y, float w, float h) {
+        Road r = g.road;
+        boolean hd = ui.held(x, y, w, h);
+        ui.glow(x - 2, y + 4, w + 4, h + 4, 28, 10, 0x061018, 0.25f);
+        ui.rect(x, y, w, h, 26, hd ? 0xE8DFCB : Ui.CREAM, 0.98f);
+        ui.circle(x + 60, y + h / 2, 38, Ui.CORAL, 1); ui.icon("road", x + 60, y + h / 2, 48, Ui.CREAM, 1);
+        ui.text("The Road", x + 118, y + 34, 37, Ui.INK, 1, 0);
+        ui.fit(r.finished() ? "All 40 matches won" : "Match " + (r.done + 1) + " of 40 at " + Stadium.NAMES[Road.stage(r.done)], x + 118, y + 66, 22, w - 420, 0x4A6072, 1, 0);
+        ui.rect(x + 118, y + 82, w - 420, 9, 4.5f, 0xD8CDB6, 1);
+        if (r.done > 0) ui.rect(x + 118, y + 82, Math.max(9, (w - 420) * r.done / Road.MATCHES), 9, 4.5f, Ui.CORAL, 1);
+        if (!r.finished()) {
+            Gear p = Gear.prize(r.done);
+            ui.text("To win", x + w - 122, y + 34, 20, 0x4A6072, 1, 0);
+            ui.fit(p.name, x + w - 122, y + 62, 23, 112, Ui.INK, 1, 0);
+            ui.circle(x + w - 180, y + h / 2, 43, 0x2B4E69, 1);
+            gear(p, x + w - 180, y + h / 2, 29);
+        }
+        return ui.hit(x, y, w, h);
+    }
+
+    // ------------------------------------------------------------ the Road and what it gives
+
+    /** Open tab on the gear screen; the figure beside it changes to suit. */
+    int gearTab;
+    private int stage = -1, pickedMatch;
+
+    /** A small picture of a piece of gear. r is about half its height. */
+    private void gear(Gear p, float x, float y, float r) {
+        switch (p.kind) {
+            case Gear.BALL: g.ballIcon(p, x, y, r); break;
+            case Gear.BOOTS: ui.icon("boot", x, y + r * 0.06f, r * 2.3f, p.b, 1); ui.icon("boot", x, y - r * 0.06f, r * 2.1f, p.index == 0 ? Ui.SOFT : p.a, 1); break;
+            case Gear.GLOVES: ui.icon("glove", x, y, r * 2.1f, p.a, 1); break;
+            case Gear.SHIRT: {
+                Club c = new Club();
+                c.shirt = g.book.own.shirt; c.shirt2 = g.book.own.shirt2; c.pattern = p.index == 0 ? 1 : p.style;
+                kitIcon(c, x, y, r * 2.2f);
+                break;
+            }
+            case Gear.TRAIL:
+                for (int i = 11; i >= 0; i--) ui.circle(x + r * 0.55f - i * r * 0.14f, y - r * 0.3f + i * r * 0.10f, r * (0.42f - i * 0.028f), p.style == 1 ? BAND[i / 2] : U.mix(p.a, p.b, i / 11f), p.index == 0 ? 0.35f : 0.9f);
+                ui.circle(x + r * 0.62f, y - r * 0.36f, r * 0.40f, 0xFFFFFF, 1);
+                break;
+            default: ui.icon("party", x, y, r * 2.1f, new int[]{Ui.CREAM, Ui.SKY, Ui.MINT, Ui.GOLD, Ui.SOFT, Ui.CORAL}[p.index], 1);
+        }
+    }
+
+    private static final int[] BAND = {0xF0637A, 0xF79A4A, 0xF6DC4A, 0x6FD08A, 0x55B4EE, 0x9A7BEA};
+
+    private void road() {
+        title("The Road");
+        Road r = g.road;
+        if (stage < 0) { pickedMatch = Math.min(r.done, Road.MATCHES - 1); stage = Road.stage(pickedMatch); }
+        ui.text(r.done + " of 40 won", R(), 54, 28, Ui.MINT, 1, 2);
+        float x = L(), w = (R() - L() - 24) * 0.62f, y = 100, h = 590;
+        ui.panel(x, y, w, h);
+        if (stage > 0 && ui.round("back", x + 46, y + 46, 26, 0x2B4E69, 1, Ui.CREAM)) { stage--; tap(); }
+        if (stage < 5 && ui.round("fwd", x + w - 46, y + 46, 26, 0x2B4E69, 1, Ui.CREAM)) { stage++; tap(); }
+        ui.text(Stadium.NAMES[stage], x + w / 2, y + 36, 34, Ui.CREAM, 1, 1); ui.text(Stadium.MOODS[stage], x + w / 2, y + 68, 21, Ui.SOFT, 1, 1);
+        int a = Road.STAGE[stage], n = Road.STAGE[stage + 1] - a;
+        for (int i = 0; i < n; i++) {
+            float px = nodeX(i, n, x, w), py = nodeY(i, n, y);
+            if (i + 1 < n) {
+                float qx = nodeX(i + 1, n, x, w), qy = nodeY(i + 1, n, y);
+                for (int k = 1; k < 9; k++) ui.circle(U.lerp(px, qx, k / 9f), U.lerp(py, qy, k / 9f), 4.5f, a + i < r.done ? Ui.MINT : 0x4A6A82, 0.9f);
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            int m = a + i;
+            float px = nodeX(i, n, x, w), py = nodeY(i, n, y);
+            boolean won = m < r.done, next = m == r.done;
+            if (m == pickedMatch) ui.ring(px, py, 51 + (next ? 2 * U.sin(g.time * 3) : 0), 5, Ui.CREAM, 1);
+            ui.circle(px, py + 4, 43, Ui.INK, 0.5f);
+            ui.circle(px, py, 43, won ? 0x2F7C67 : next ? Ui.CORAL : 0x2B4E69, 1);
+            gear(Gear.prize(m), px, py, 25);
+            if (won) { ui.circle(px + 34, py - 32, 16, Ui.MINT, 1); ui.icon("check", px + 34, py - 32, 22, Ui.INK, 1); }
+            else { ui.circle(px + 34, py - 32, 16, Ui.INK, 1); ui.text("" + (m + 1), px + 34, py - 32, 18, Ui.CREAM, 1, 1); }
+            ui.fit(Gear.prize(m).name, px, i % 2 == 0 ? py + 64 : py - 66, 20, 150, won ? Ui.MINT : Ui.CREAM, 1, 1);
+            if (ui.hit(px - 56, py - 56, 112, 132)) { pickedMatch = m; tap(); }
+        }
+        int m = pickedMatch;
+        Club us = g.book.own, them = g.book.get(Road.opponent(m));
+        Gear p = Gear.prize(m);
+        float rx = x + w + 24, rw = R() - rx, cx = rx + rw / 2;
+        ui.panel(rx, y, rw, h);
+        ui.text("Match " + (m + 1), cx, y + 36, 30, Ui.CREAM, 1, 1);
+        kitIcon(us, cx - rw * 0.27f, y + 114, 88); kitIcon(them, cx + rw * 0.27f, y + 114, 88);
+        ui.text("v", cx, y + 112, 30, Ui.CREAM, 1, 1);
+        ui.fit(us.name, cx - rw * 0.25f, y + 180, 23, rw * 0.44f, Ui.MINT, 1, 1); ui.fit(them.name, cx + rw * 0.25f, y + 180, 23, rw * 0.44f, Ui.CREAM, 1, 1);
+        ui.text("Strength " + us.rating(), cx - rw * 0.25f, y + 208, 18, Ui.SOFT, 1, 1); ui.text("Strength " + them.rating(), cx + rw * 0.25f, y + 208, 18, Ui.SOFT, 1, 1);
+        float gr = Road.grade(m, set.level), bx = rx + 30, bw = rw - 60;
+        ui.text("How tough", bx, y + 252, 21, Ui.SOFT, 1, 0); ui.text(Skill.NAMES[Math.round(gr)], bx + bw, y + 252, 21, Ui.CREAM, 1, 2);
+        ui.rect(bx, y + 270, bw, 12, 6, 0x0E2435, 0.8f); ui.rect(bx, y + 270, Math.max(12, bw * (0.06f + 0.94f * gr / 4)), 12, 6, U.mix(Ui.MINT, Ui.CORAL, gr / 4), 1);
+        ui.rect(bx, y + 304, bw, 124, 22, 0x0E2435, 0.7f);
+        gear(p, bx + 62, y + 366, 38);
+        ui.text(m < r.done ? "Won" : "To win", bx + 122, y + 334, 19, m < r.done ? Ui.MINT : Ui.SOFT, 1, 0);
+        ui.fit(p.name, bx + 122, y + 364, 28, bw - 136, Ui.CREAM, 1, 0);
+        ui.fit(p.effect().length() > 0 ? p.effect() : Gear.ONE[p.kind], bx + 122, y + 396, 19, bw - 136, Ui.SOFT, 1, 0);
+        ui.enabled = m <= r.done;
+        if (ui.button(m <= r.done ? m < r.done ? "Play again" : "Play" : "Not yet", m <= r.done ? "ball" : "lock", bx, y + 446, bw, 84, Ui.CREAM, Ui.INK)) { tap(); g.saveAll(); g.roadMatch = m; g.start(Game.FOR_ROAD, Book.OWN, Road.opponent(m), true, Road.stage(m)); }
+        ui.enabled = true;
+        ui.fit(m > r.done ? "Win match " + (r.done + 1) + " first" : m == r.done ? "If you lose, just try again" : "You have this one already", cx, y + 560, 20, rw - 40, Ui.SOFT, 1, 1);
+    }
+
+    private static float nodeX(int i, int n, float x, float w) { return x + 88 + (w - 176) * i / (n - 1f); }
+    private static float nodeY(int i, int n, float y) { return y + 330 + (i % 2 == 0 ? 112 : -112) * (i == 0 || i == n - 1 ? 0.7f : 1); }
+
+    private boolean chosen(Gear p) { return p.kind == Gear.SHIRT ? p.index == 0 ? g.book.own.pattern <= 5 : g.book.own.pattern == p.style : g.road.worn[p.kind] == p.index; }
+
+    private void wear(Gear p) {
+        if (p.kind == Gear.SHIRT) { if (!chosen(p)) g.book.own.pattern = p.style; }
+        else g.road.worn[p.kind] = p.index;
+        g.preview = null;
+        g.dress(); g.saveAll();
+    }
+
+    private void gearScreen() {
+        title("Gear");
+        float x = L(), w = Math.min(860, (R() - L()) * 0.66f), tw = (w - 5 * 8) / 6;
+        for (int i = 0; i < Gear.KINDS; i++) {
+            boolean on = i == gearTab;
+            float tx = x + i * (tw + 8);
+            ui.rect(tx, 98, tw, 58, 20, on ? Ui.CREAM : Ui.PANEL, on ? 1 : 0.86f);
+            ui.fit(Gear.KIND[i], tx + tw / 2, 127, 22, tw - 14, on ? Ui.INK : Ui.CREAM, 1, 1);
+            if (ui.hit(tx, 98, tw, 58)) { gearTab = i; g.preview = null; g.dress(); g.poseT = 0; tap(); }
+        }
+        Gear[] all = Gear.ALL[gearTab];
+        int cols = 4;
+        float gap = 12, cw = (w - gap * (cols - 1)) / cols, ch = 162;
+        for (int i = 0; i < all.length; i++) {
+            Gear p = all[i];
+            float px = x + (i % cols) * (cw + gap), py = 172 + (i / cols) * (ch + gap);
+            boolean own = g.road.owns(p), on = own && chosen(p), trying = g.preview == p;
+            ui.rect(px, py, cw, ch, 22, ui.held(px, py, cw, ch) ? 0x2B4E69 : Ui.PANEL, 0.90f);
+            if (on || trying) ui.frame(px, py, cw, ch, 22, 4, on ? Ui.MINT : Ui.GOLD, 1);
+            gear(p, px + cw / 2, py + 56, 36);
+            ui.fit(p.name, px + cw / 2, py + 116, 22, cw - 20, own ? Ui.CREAM : Ui.SOFT, 1, 1);
+            String sub = !own ? "Road, match " + (p.match() + 1) : on ? "In use" : p.brief().length() > 0 ? p.brief() : "Tap to use";
+            ui.fit(sub, px + cw / 2, py + 141, 17, cw - 16, on ? Ui.MINT : Ui.SOFT, 1, 1);
+            if (!own) { ui.circle(px + cw - 24, py + 24, 16, Ui.INK, 0.8f); ui.icon("lock", px + cw - 24, py + 23, 22, Ui.SOFT, 1); }
+            if (ui.hit(px, py, cw, ch)) {
+                tap(); g.poseT = 0;
+                if (own) wear(p); else { g.preview = trying ? null : p; g.dress(); }
+            }
+        }
+        Gear v = g.preview != null ? g.preview : g.wearing(gearTab);
+        float fx = x + w + (R() - x - w) / 2;
+        if (g.preview != null || v.effect().length() > 0) {
+            float bw = Math.min(330, R() - x - w - 24);
+            ui.rect(fx - bw / 2, 606, bw, 84, 26, Ui.PANEL, 0.9f);
+            ui.fit(g.preview != null ? "Trying " + v.name : v.name, fx, 634, 24, bw - 24, Ui.CREAM, 1, 1); ui.fit(g.preview != null ? "Win it in match " + (v.match() + 1) + " of the Road" : v.effect(), fx, 664, 18, bw - 24, g.preview != null ? Ui.GOLD : Ui.SOFT, 1, 1);
+        }
+    }
+
+    private void prize() {
+        Gear p = g.won;
+        if (p == null) { g.go(Game.ROAD); return; }
+        float x = L(), w = Math.min(620, (R() - L()) * 0.56f), k = U.smooth(0, 0.5f, g.poseT);
+        ui.panel(x, 110, w, 500);
+        ui.text("Match " + (p.match() + 1) + " won", x + w / 2, 158, 28, Ui.MINT, 1, 1);
+        ui.circle(x + w / 2, 290, 92 * k, 0x2B4E69, 1); ui.ring(x + w / 2, 290, 92 * k, 5, Ui.GOLD, 0.9f);
+        gear(p, x + w / 2, 290, 58 * k);
+        ui.fit(p.name, x + w / 2, 424, 50, w - 60, Ui.CREAM, 1, 1);
+        ui.fit(p.effect().length() > 0 ? p.effect() : Gear.ONE[p.kind], x + w / 2, 470, 25, w - 60, Ui.SOFT, 1, 1);
+        float bw = (w - 84) / 2;
+        if (ui.button("Keep for later", x + 30, 516, bw, 68, false)) { g.won = null; go(Game.ROAD); stage = -1; return; }
+        if (ui.button("Use it now", "check", x + 54 + bw, 516, bw, 68, Ui.CREAM, Ui.INK)) { wear(p); g.won = null; go(Game.ROAD); stage = -1; }
     }
 
     private int valid(int id) { return id; }
@@ -176,6 +352,12 @@ final class Menus {
             case 2: for (int i = 0; i < 3; i++) ui.rect(bx, by + bh * (0.08f + i * 0.32f), bw, bh * 0.15f, 0, c.shirt2, 1); break;
             case 3: ui.rect(x, by - s * 0.05f, bw / 2, bh + s * 0.05f, 2, c.shirt2, 1); break;
             case 4: for (int i = 0; i < 9; i++) ui.rect(bx + bw * i / 9f, by + bh * i / 11f, bw / 9f + 1, bh * 0.22f, 0, c.shirt2, 1); break;
+            case 6: for (int i = 0; i < 8; i++) { float q = Math.abs(i - 3.5f) / 3.5f; ui.rect(bx + bw * i / 8f, by + bh * (0.46f - 0.30f * q), bw / 8f + 1, bh * 0.17f, 0, c.shirt2, 1); } break;
+            case 7: for (int i = 0; i < 4; i++) for (int j = 0; j < 5; j++) if ((i + j) % 2 == 0) ui.rect(bx + bw * i / 4f, by + bh * j / 5f, bw / 4f, bh / 5f, 0, c.shirt2, 1); break;
+            case 8: for (int i = 0; i < 5; i++) ui.rect(bx + bw * (0.08f + i * 0.2f), by, bw * 0.045f, bh, 0, c.shirt2, 1); break;
+            case 9: for (int i = 0; i < 10; i++) ui.rect(bx, by + bh * i / 10f, bw, bh / 10f + 0.5f, 0, U.mix(c.shirt, c.shirt2, i / 9f), 1); break;
+            case 10: for (int i = 0; i < 8; i++) for (int j = 0; j < 3; j++) { float q = (j * 0.4f + i * 0.05f); if (q < 0.92f) ui.rect(bx + bw * i / 8f, by + bh * q, bw / 8f + 1, bh * Math.min(0.2f, 1 - q), 0, c.shirt2, 1); } break;
+            case 11: ui.rect(x, by - s * 0.03f, bw / 2, bh / 2 + s * 0.03f, 0, c.shirt2, 1); ui.rect(bx, by + bh / 2, bw / 2, bh / 2, 0, c.shirt2, 1); break;
             case 5: ui.rect(x - s * 0.385f, y - s * 0.17f, s * 0.11f, s * 0.14f, 3, c.shirt2, 1); ui.rect(x + s * 0.275f, y - s * 0.17f, s * 0.11f, s * 0.14f, 3, c.shirt2, 1); break;
             default: ui.rect(x - s * 0.12f, y - s * 0.27f, s * 0.24f, s * 0.035f, 2, c.shirt2, 0.9f);
         }
@@ -485,7 +667,7 @@ final class Menus {
             }
         }
         int d = ui.stepper("Pattern", PATTERNS[c.pattern], rx + 24, 600, rw - 48, 130);
-        if (d != 0) { c.pattern = (c.pattern + d + 6) % 6; tap(); }
+        if (d != 0) { do c.pattern = (c.pattern + d + Club.PATTERNS) % Club.PATTERNS; while (c.pattern > 5 && !g.road.owns(Gear.ALL[Gear.SHIRT][c.pattern - 5])); tap(); }
     }
 
     private static final String[] HAIR = {"Short", "Side part", "Curls", "Afro", "Tied back", "Quiff", "Long", "Shaved"}, HAIRC = {"Black brown", "Brown", "Black", "Chestnut", "Blond", "Red", "Grey"},
@@ -528,7 +710,7 @@ final class Menus {
             y += 100;
         }
         p.pace = v[0]; p.shooting = v[1]; p.passing = v[2]; p.tackling = v[3];
-        ui.para("Nothing to earn or unlock. Set everyone as good as you like.", ix, 622, 21, iw, 28, Ui.SOFT, 1);
+        ui.para("Set everyone as you like. Boots and gloves won on the Road add a little on top.", ix, 622, 21, iw, 28, Ui.SOFT, 1);
     }
 
     void text(String s) {
@@ -579,8 +761,8 @@ final class Menus {
         title("About");
         float w = Math.min(900, R() - L()), x = ui.w / 2 - w / 2;
         ui.panel(x, 120, w, 480);
-        ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Stop in the middle of a season and it will be exactly where you left it.", x + 50, 180, 27, w - 100, 40, Ui.CREAM, 1);
-        ui.para("All clubs and players are invented, including the players in the national teams. The lettering is Nunito, used under the SIL Open Font License. Everything else, from the stadiums to the sounds, was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.SOFT, 1);
+        ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop in the middle of a season and it will be exactly where you left it.", x + 50, 180, 27, w - 100, 40, Ui.CREAM, 1);
+        ui.para("All clubs and players are invented, including the players in the national teams. The lettering is Nunito and Lilita One, used under the SIL Open Font License. Everything else, from the stadiums to the sounds, was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.SOFT, 1);
     }
 
     // ------------------------------------------------------------ over the match
@@ -674,10 +856,10 @@ final class Menus {
         float w = 640, x = ui.w / 2 - w / 2;
         ui.panel(x, 34, w, 652);
         int win = m.winner();
-        headline(m, win == 0 ? "You won" : win == 1 ? "Full time" : "A draw", x, 34, w);
+        headline(m, win == 0 ? "You won" : win == 1 ? g.purpose == Game.FOR_ROAD ? "Not this time" : "Full time" : "A draw", x, 34, w);
         if (!m.cfg.shootoutOnly) { scorers(m, x, 242, w, 4); stats(m, x, 356, w); }
-        boolean again = g.purpose == Game.FRIENDLY || g.purpose == Game.SHOOTOUT;
-        if (again && ui.button("Play again", x + 40, 618, 260, 56, false)) { tap(); int p = g.purpose; g.start(p, set.home, p == Game.SHOOTOUT ? other() : set.away, true, set.ground); return; }
+        boolean again = g.purpose == Game.FRIENDLY || g.purpose == Game.SHOOTOUT || g.purpose == Game.FOR_ROAD && win != 0;
+        if (again && ui.button("Play again", x + 40, 618, 260, 56, false)) { tap(); int p = g.purpose; if (p == Game.FOR_ROAD) { g.start(p, Book.OWN, g.opponent, true, g.session.ground); return; } g.start(p, set.home, p == Game.SHOOTOUT ? other() : set.away, true, set.ground); return; }
         if (ui.button("Done", again ? x + w - 300 : ui.w / 2 - 130, 618, 260, 56, true)) { tap(); g.finish(); }
     }
 }

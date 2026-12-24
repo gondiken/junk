@@ -82,7 +82,7 @@ public final class Match {
             if (cfg.human == 1) h = h.inAwayKit(a.shirt); else a = a.inAwayKit(h.shirt);
         }
         for (int s = 0; s < 2; s++) {
-            Skill sk = cfg.human >= 0 && s == cfg.human ? Skill.MATES : Skill.LEVELS[cfg.level];
+            Skill sk = cfg.human >= 0 && s == cfg.human ? Skill.MATES : cfg.grade >= 0 ? Skill.at(cfg.grade) : Skill.LEVELS[cfg.level];
             teams[s] = new Team(s, s == 0 ? h : a, sk);
             teams[s].human = s == cfg.human;
         }
@@ -244,6 +244,8 @@ public final class Match {
     private void finish() {
         emit(E_WHISTLE_END, -1, 1, null);
         owner = null;
+        int w = winner();
+        for (Team t : teams) for (Player p : t.p) if (!p.off) p.set(w < 0 ? Player.NORMAL : t.side == w ? Player.CELEBRATE : Player.SAD, 0);
         setPhase(FULLTIME);
     }
 
@@ -631,7 +633,10 @@ public final class Match {
                 float s = max * (p.effort == 2 ? 1 : 0.92f);
                 if (p.effort == 2 && p.energy > 0.1f && d > 2.5f) { s *= 1.27f; p.sprinting = true; }
                 if (p.effort == 1 && phase != PLAY) s *= 1.15f;
-                s = Math.min(s, d * 4.5f);
+                // Nobody sprints a yard: players away from the ball stroll the last few steps into place.
+                boolean busy = p == team(p).chaser || p == receiver || p == team(p).presser || p == team(p).second || p.keeper() || p == owner;
+                s = Math.min(s, busy || phase != PLAY ? d * 4.5f : 0.9f + d * 1.9f);
+                if (!busy && d < 0.7f && U.len(p.vx, p.vz) < 0.4f) s = 0;
                 dx = ex / d * s; dz = ez / d * s;
             }
         }
@@ -645,7 +650,9 @@ public final class Match {
         if (p.state != Player.KICK) {
             float sp = U.len(p.vx, p.vz);
             float want;
-            if (sp > 1.6f && !(p.keeper() && owner != p)) want = U.atan2(p.vz, p.vx);
+            // Slow steps are taken facing the ball, backwards or sideways if need be.
+            float turnAt = p == owner || p == controlled && team(p).human ? 1.6f : 3.1f;
+            if (sp > turnAt && !(p.keeper() && owner != p)) want = U.atan2(p.vz, p.vx);
             else want = p == owner ? p.heading : U.atan2(ball.z - p.z, ball.x - p.x);
             p.heading = U.turn(p.heading, want, (owner == p ? 11 : 9) * dt);
         }
@@ -1055,7 +1062,7 @@ public final class Match {
             float dx = 0, dz = 0;
             if (t.side == side && !p.keeper() && phaseT > 0.25f) {
                 float tx, tz;
-                if (p == scorer || scorer == null) { tx = t.dir * (HL - 5); tz = (p.z >= 0 ? 1 : -1) * (HW - 5); }
+                if (p == scorer || scorer == null) { tx = t.dir * (HL - 9); tz = HW - 6; }
                 else { tx = scorer.x - t.dir * 1.2f; tz = scorer.z + (p.slot - 5) * 0.35f; }
                 float ex = tx - p.x, ez = tz - p.z, d = U.len(ex, ez);
                 if (d > 1.3f) { float s = p == scorer ? 5.0f : 5.8f; dx = ex / d * s; dz = ez / d * s; }
@@ -1329,7 +1336,7 @@ public final class Match {
     private void idleAll(float dt) {
         for (Team t : teams) for (Player p : t.p) {
             if (p.off) continue;
-            if (p.state != Player.NORMAL && p.dur == 0) p.set(Player.NORMAL, 0);
+            if ((p.state == Player.HOLD || p.state == Player.THROW_READY) && p.dur == 0) p.set(Player.NORMAL, 0);
             timers(p, dt);
             p.vx *= 1 - 4 * dt; p.vz *= 1 - 4 * dt;
             integrate(p, dt);

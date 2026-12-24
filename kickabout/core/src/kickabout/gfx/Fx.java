@@ -49,6 +49,14 @@ final class Fx {
         n++;
     }
 
+    /** A tumbling scrap of paper. */
+    void flake(float x, float y, float z, float r, float turn, float spin, int argb) {
+        if (n >= MAX) return;
+        float k = PLAIN, c = U.cos(turn) * r, s = U.sin(turn) * r, h = U.cos(spin) * r * 0.7f, d = U.sin(spin) * r * 0.7f;
+        v(x - c, y - h, z - s - d, 0, 0, k, argb); v(x + c, y - h, z + s - d, 0, 0, k, argb); v(x + c, y + h, z + s + d, 0, 0, k, argb); v(x - c, y + h, z - s + d, 0, 0, k, argb);
+        n++;
+    }
+
     void strip(float x0, float y0, float z0, float x1, float y1, float z1, float w, int argb0, int argb1) {
         if (n >= MAX) return;
         float k = PLAIN;

@@ -5,6 +5,7 @@ import java.nio.ByteOrder;
 
 import kickabout.Rng;
 import kickabout.U;
+import kickabout.data.Gear;
 import kickabout.sim.Match;
 import kickabout.sim.Pitch;
 import kickabout.sim.Player;
@@ -21,11 +22,12 @@ public final class World {
 
     private final Gl gl;
     final Font font;
-    private final Prog world, body, grass, ballP, fxP, netP;
+    private final Prog world, body, grass, ballP, fxP, netP, signP;
     private final Body figure = new Body();
     private final Animator anim = new Animator();
     private final Fx fx;
     private final int noise;
+    private int[] signs;
     private int[] ground, ballMesh, goals, net;
     private Stadium stadium;
     private Look[] looks;
@@ -46,6 +48,10 @@ public final class World {
     /** Triangles sent last frame, for the performance test. */
     public int drawCalls;
 
+    // Confetti: x y z vx vy vz age colour.
+    private final float[] paper = new float[110 * 8];
+    private final Rng paperR = new Rng(5);
+
     public World(Gl gl, Font font) {
         this.gl = gl; this.font = font;
         world = new Prog(gl, Shaders.WORLD_V, Shaders.WORLD_F);
@@ -54,6 +60,7 @@ public final class World {
         ballP = new Prog(gl, Shaders.BALL_V, Shaders.BALL_F);
         fxP = new Prog(gl, Shaders.FX_V, Shaders.FX_F);
         netP = new Prog(gl, Shaders.NET_V, Shaders.NET_F);
+        signP = new Prog(gl, Shaders.SIGN_V, Shaders.SIGN_F);
         figure.build(gl);
         fx = new Fx(gl);
         noise = noiseTexture();
@@ -62,12 +69,13 @@ public final class World {
         m.quad(-s, 0, s, s, 0, s, s, 0, -s, -s, 0, -s, 0xFFFFFF, 0xFFFFFF);
         ground = m.build(gl);
         m = new Mesher();
-        float[] rings = new float[26];
-        for (int i = 0; i < 13; i++) { float a = -U.PI / 2 + U.PI * i / 12; rings[i * 2] = U.sin(a); rings[i * 2 + 1] = Math.max(0, U.cos(a)); }
-        m.lathe(0, 0, 0, 20, 0xFFFFFF, 0xFFFFFF, rings);
+        float[] rings = new float[42];
+        for (int i = 0; i < 21; i++) { float a = -U.PI / 2 + U.PI * i / 20; rings[i * 2] = U.sin(a); rings[i * 2 + 1] = Math.max(0, U.cos(a)); }
+        m.lathe(0, 0, 0, 34, 0xFFFFFF, 0xFFFFFF, rings);
         ballMesh = m.build(gl);
         goalMeshes();
         for (int i = 0; i < dust.length; i += 5) dust[i + 3] = 9;
+        for (int i = 0; i < paper.length; i += 8) paper[i + 6] = 99;
     }
 
     private int noiseTexture() {
@@ -147,17 +155,67 @@ public final class World {
         if (stadium != null) gl.upload(stadium.mesh, null, -1, null, -1, false);
         s.upload(gl);
         stadium = s;
+        letter(m);
         relook(m);
+        for (int i = 0; i < paper.length; i += 8) paper[i + 6] = 99;
         anim.reset();
         trailN = 0;
         cheer = 0;
     }
 
     public void relook(Match m) { looks = Look.forMatch(m); }
+    /** Height of the ball while it is being kept up, k running 0..1 between touches. */
+    public static float keepUp(float k, float every) { return 0.42f + 0.5f * Pitch.GRAVITY * every * every * k * (1 - k); }
     public int stadiumTriangles() { return stadium.triangles(); }
 
     public void netHit(float x, float y, float z, float speed) { netHit[0] = x; netHit[1] = y; netHit[2] = z; netV = Math.min(9, speed * 0.45f); netHit[3] = 0.05f; }
+    /** Paper thrown from behind the goal at x sign end, in two colours. */
+    public void confetti(float end, int a, int b) {
+        for (int i = 0; i < paper.length; i += 8) {
+            paper[i] = end * (Pitch.HL + paperR.range(-3, 3)); paper[i + 1] = paperR.range(3, 7); paper[i + 2] = paperR.range(-13, 13);
+            paper[i + 3] = -end * paperR.range(2, 10); paper[i + 4] = paperR.range(3, 8); paper[i + 5] = paperR.range(-2, 5);
+            paper[i + 6] = -paperR.range(0, 0.5f); paper[i + 7] = i / 8 % 3 == 0 ? 0xFFF6E3 : i / 8 % 3 == 1 ? a : b;
+        }
+    }
+
+    /** Club names and the ground's name on the boards. */
+    private void letter(Match m) {
+        String[] t = {m.teams[0].club.name, "Kickabout", m.teams[1].club.name, Stadium.NAMES[stadium.id]};
+        int max = 4000;
+        ByteBuffer vb = ByteBuffer.allocateDirect(max * 4 * 28).order(ByteOrder.nativeOrder()), ib = ByteBuffer.allocateDirect(max * 24).order(ByteOrder.nativeOrder());
+        int n = 0, k = 0;
+        for (float[] s : stadium.signs) {
+            String str = t[k++ % 4];
+            float size = 0.62f, w = font.width(str, size);
+            if (w > s[5]) { size *= s[5] / w; w = s[5]; }
+            float q = size / font.size, u = -w / 2;
+            int ink = U.luma((int) s[6]) > 0.6f ? 0x1C2C44 : 0xFFFFFF;
+            for (int i = 0; i < str.length() && n < max; i++) {
+                Font.Glyph g = font.glyph(str.charAt(i));
+                if (g.w > 0) {
+                    float u0 = u + g.ox * q, u1 = u0 + g.w * q, y1 = s[1] - size * 0.355f - g.oy * q, y0 = y1 - g.h * q;
+                    corner(vb, s, u0, y0, g.u0, g.v1, ink); corner(vb, s, u1, y0, g.u1, g.v1, ink); corner(vb, s, u1, y1, g.u1, g.v0, ink); corner(vb, s, u0, y1, g.u0, g.v0, ink);
+                    int b = n * 4;
+                    ib.putInt(b).putInt(b + 1).putInt(b + 2).putInt(b).putInt(b + 2).putInt(b + 3);
+                    n++;
+                }
+                u += g.adv * q;
+            }
+        }
+        vb.flip(); ib.flip();
+        if (signs == null) signs = new int[4];
+        int[] o = signs[0] != 0 ? signs : gl.mesh(28, new int[][]{{3, 0, 0}, {3, 0, 12}, {4, 1, 24}});
+        gl.upload(o, vb, n * 4 * 28, ib, n * 24, false);
+        signs = new int[]{o[0], o[1], o[2], n * 6};
+    }
+
+    private static void corner(ByteBuffer b, float[] s, float u, float y, float tu, float tv, int rgb) {
+        b.putFloat(s[0] + s[3] * u).putFloat(y).putFloat(s[2] + s[4] * u).putFloat(tu).putFloat(tv).putFloat(0);
+        b.put((byte) (rgb >> 16)).put((byte) (rgb >> 8)).put((byte) rgb).put((byte) 255);
+    }
+
     public void clearTrail() { trailN = 0; }
+    public void clearPaper() { for (int i = 0; i < paper.length; i += 8) paper[i + 6] = 99; }
 
     public void puff(float x, float z, float size) {
         int o = dustAt * 5;
@@ -186,14 +244,16 @@ public final class World {
         drawCalls = 0;
         cheer = Math.max(0, cheer - dt * 0.28f);
         netV += (-netHit[3] * 90 - netV * 7) * dt; netHit[3] += netV * dt;
-        cam.matrices(view, proj, aspect);
+        cam.matrices(view, proj, aspect, dt);
         M4.mul(vp, proj, view);
         gl.blend(0); gl.depth(true, true); gl.cull(false);
 
+        if (bare) { players(s, dt); gl.depth(false, false); return; }
         gl.use(grass.id);
         gl.m4(grass.u("uVP"), vp);
         light(grass);
         col(grass.u("uA"), stadium.grassA, 1); col(grass.u("uB"), stadium.grassB, 1); col(grass.u("uOut"), stadium.outer, 1); col(grass.u("uLine"), stadium.line, 0.95f);
+        gl.u1f(grass.u("uCross"), stadium.cross);
         gl.bind(0, noise); gl.u1i(grass.u("uTex"), 0);
         gl.offset(true);
         mesh(ground);
@@ -227,21 +287,23 @@ public final class World {
         gl.use(fxP.id);
         gl.m4(fxP.u("uVP"), vp);
         fx.begin();
+        // A soft pool of shade under every pair of feet keeps them planted.
+        for (int i = 0; i < 22; i++) if (visible(s, i)) { float up = Math.min(1, s.fig[i * Scene.F + 1]); fx.ground(s.fig[i * Scene.F], s.fig[i * Scene.F + 2], 0.62f, 0, Fx.DISC, 0, Fx.a(0x06140C, 0.42f * (1 - 0.6f * up))); }
+        fx.ground(s.bx, s.bz, 0.30f + 0.10f * Math.min(3, s.by), 0, Fx.DISC, 0, Fx.a(0x06140C, 0.45f / (1 + s.by)));
         if (mk != null) markers(s, mk);
         fx.flush(gl);
         gl.blend(0); gl.depth(true, true);
-
-        gl.use(body.id);
-        shadow(body, false);
-        gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
-        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, 0); drawFigure(i, false); }
-
-        gl.use(ballP.id);
-        light(ballP);
-        gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
-        mesh(ballMesh);
+        players(s, 0);
 
         gl.blend(1); gl.depth(true, false);
+        if (signs[3] > 0) {
+            gl.use(signP.id);
+            gl.m4(signP.u("uVP"), vp);
+            gl.bind(0, font.tex); gl.u1i(signP.u("uTex"), 0);
+            float dim = 0.55f + 0.45f * Math.min(1, stadium.ambPow + stadium.sunPow * 0.5f);
+            gl.u3f(signP.u("uTint"), dim, dim, dim);
+            mesh(signs);
+        }
         gl.use(netP.id);
         gl.m4(netP.u("uVP"), vp);
         gl.u4f(netP.u("uHit"), netHit[0], netHit[1], netHit[2], netHit[3]);
@@ -252,8 +314,28 @@ public final class World {
         gl.use(fxP.id);
         fx.begin();
         sprites(s, dt);
+        papers(dt);
         fx.flush(gl);
         gl.depth(false, false); gl.blend(0);
+    }
+
+    /** Draws the figures and the ball alone, with no ground around them. Used for the app icon. */
+    public boolean bare;
+
+    private void players(Scene s, float dt) {
+        gl.use(body.id);
+        gl.m4(body.u("uVP"), vp);
+        light(body);
+        shadow(body, false);
+        gl.bind(0, font.tex); gl.u1i(body.u("uTex"), 0);
+        for (int i = 0; i < 22; i++) if (visible(s, i)) { pose(s, i, dt); drawFigure(i, false); }
+        gl.use(ballP.id);
+        gl.m4(ballP.u("uVP"), vp);
+        if (bare) ballAt(s);
+        light(ballP);
+        gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
+        ballStyle(ballGear);
+        mesh(ballMesh);
     }
 
     private void mesh(int[] m) { gl.draw(m, 0, m[3]); drawCalls++; }
@@ -262,6 +344,7 @@ public final class World {
         int o = i * Scene.F;
         if (((int) s.fig[o + Scene.FL] & 1) != 0) return false;
         float x = s.fig[o], y = 0.9f, z = s.fig[o + 2];
+        if (U.dist(x, z, cam.x, cam.z) < cam.clear) return false;
         float w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
         if (w < 0.5f) return false;
         float cx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, m = 1 + 3.2f * proj[0] / w;
@@ -293,6 +376,39 @@ public final class World {
     private void digit(String u, int d) {
         Font.Glyph g = font.glyph((char) ('0' + d));
         gl.u4f(body.u(u), g.u0, g.v0, g.u1, g.v1);
+    }
+
+    /** The ball and trail in use. */
+    public Gear ballGear = Gear.ALL[Gear.BALL][0], trailGear = Gear.ALL[Gear.TRAIL][0];
+    /** How the person's scorer celebrates: figure index (-1 for nobody) and which celebration. */
+    public void party(int fig, int kind) { anim.partyFig = fig; anim.party = kind; }
+
+    private void ballStyle(Gear g) {
+        col(ballP.u("uBase"), g.a, 1); col(ballP.u("uInk"), g.b, 1); col(ballP.u("uAcc"), g.c, 1); gl.u1i(ballP.u("uStyle"), g.style);
+    }
+
+    private final float[] flat = new float[16], turn = new float[12];
+
+    /** Balls drawn over the menus. at holds x, y, radius, shade for each, in units where the screen is w by h. */
+    public void ballIcons(Gear[] g, float[] at, int n, float w, float h) {
+        if (n == 0) return;
+        java.util.Arrays.fill(flat, 0);
+        flat[0] = 2 / w; flat[5] = 2 / h; flat[10] = -0.0005f; flat[12] = -1; flat[13] = -1; flat[14] = -0.9f; flat[15] = 1;
+        gl.use(ballP.id); gl.blend(0); gl.depth(true, true);
+        gl.m4(ballP.u("uVP"), flat);
+        gl.u3f(ballP.u("uSun"), -0.42f, 0.62f, 0.66f); gl.u3f(ballP.u("uSunCol"), 0.72f, 0.70f, 0.66f); gl.u3f(ballP.u("uAmb"), 0.62f, 0.66f, 0.74f); gl.u3f(ballP.u("uGround"), 0.40f, 0.44f, 0.52f);
+        gl.u4f(ballP.u("uShadow"), 0, 0, 0, 0);
+        float a = clock * 0.5f, c = U.cos(a), s = U.sin(a), ct = 0.93f, st = 0.36f;
+        turn[0] = c; turn[2] = s; turn[4] = st * s; turn[5] = ct; turn[6] = -st * c; turn[8] = -ct * s; turn[9] = st; turn[10] = ct * c;
+        gl.v4(ballP.u("uRot[0]"), 3, turn);
+        for (int i = 0; i < n; i++) {
+            float x = at[i * 4], y = h - at[i * 4 + 1];
+            gl.u3f(ballP.u("uEye"), x, y, 900);
+            gl.u4f(ballP.u("uAt"), x, y, 0, at[i * 4 + 2]);
+            ballStyle(g[i]);
+            mesh(ballMesh);
+        }
+        gl.depth(false, false);
     }
 
     private void ballAt(Scene s) {
@@ -344,6 +460,10 @@ public final class World {
         }
     }
 
+    private static final int[] RAINBOW = {0xF0637A, 0xF79A4A, 0xF6DC4A, 0x6FD08A, 0x55B4EE, 0x9A7BEA};
+
+    private int trailColor(int i) { return trailGear.style == 1 ? RAINBOW[Math.min(5, i * 6 / 15)] : U.mix(trailGear.a, trailGear.b, Math.min(1, i / 12f)); }
+
     private void sprites(Scene s, float dt) {
         // A soft streak behind a fast ball.
         if (dt > 0) {
@@ -351,18 +471,36 @@ public final class World {
             trail[0] = s.bx; trail[1] = s.by; trail[2] = s.bz;
             trailN = Math.min(16, trailN + 1);
         }
+        float bright = trailGear.index == 0 ? 1 : 1.9f;
         for (int i = 0; i + 1 < trailN; i++) {
             float d = U.dist(trail[i * 3], trail[i * 3 + 2], trail[i * 3 + 3], trail[i * 3 + 5]);
             if (d > 2) { trailN = i + 1; break; }
             float sp = dt > 0 ? d / Math.max(dt, 0.004f) : 0;
             float a = U.clamp((sp - 13) / 14, 0, 1) * 0.42f * (1 - i / 15f);
-            if (a > 0.01f) fx.strip(trail[i * 3], trail[i * 3 + 1], trail[i * 3 + 2], trail[i * 3 + 3], trail[i * 3 + 4], trail[i * 3 + 5], 0.17f * (1 - i / 16f), Fx.a(0xFFFFFF, a), Fx.a(0xFFFFFF, a * 0.9f));
+            if (a > 0.01f) fx.strip(trail[i * 3], trail[i * 3 + 1], trail[i * 3 + 2], trail[i * 3 + 3], trail[i * 3 + 4], trail[i * 3 + 5], 0.19f * (1 - i / 16f), Fx.a(trailColor(i), a * bright), Fx.a(trailColor(i + 1), a * 0.9f * bright));
         }
         for (int i = 0; i < dust.length; i += 5) {
             if (dust[i + 3] > 0.6f) continue;
             dust[i + 3] += dt;
             float t = dust[i + 3] / 0.6f;
             fx.sprite(this, dust[i], dust[i + 1] + t * 0.25f, dust[i + 2], dust[i + 4] * (0.4f + t), Fx.DISC, 0.0f, Fx.a(stadium.id == 2 ? 0xFFFFFF : 0xE6E2C0, 0.32f * (1 - t)));
+        }
+    }
+
+    private void papers(float dt) {
+        for (int i = 0; i < paper.length; i += 8) {
+            if (paper[i + 6] > 5) continue;
+            paper[i + 6] += dt;
+            float a = paper[i + 6];
+            if (a < 0) continue;
+            if (paper[i + 1] > 0.05f) {
+                paper[i + 4] += (-1.7f - paper[i + 4]) * Math.min(1, dt * 1.6f);
+                float drag = 1 - Math.min(1, dt * 0.9f);
+                paper[i + 3] *= drag; paper[i + 5] *= drag;
+                paper[i] += (paper[i + 3] + U.sin(a * 3 + i) * 0.7f) * dt; paper[i + 1] = Math.max(0.05f, paper[i + 1] + paper[i + 4] * dt); paper[i + 2] += (paper[i + 5] + U.cos(a * 2.6f + i) * 0.7f) * dt;
+            }
+            boolean down = paper[i + 1] <= 0.05f;
+            fx.flake(paper[i], paper[i + 1], paper[i + 2], 0.13f, i + (down ? 0 : a * 3), down ? U.PI / 2 : a * (5 + i % 5), Fx.a((int) paper[i + 7], U.clamp(5 - a, 0, 1)));
         }
     }
 

@@ -19,6 +19,49 @@ public final class RuleTest {
         leagues();
         cups();
         System.out.println("leagues and cups ok");
+        road();
+    }
+
+    /** Every match gives its own piece, nothing is left out, saves are exact and the climb is steady. */
+    static void road() {
+        java.util.Set<Gear> seen = new java.util.HashSet<>();
+        Road r = new Road();
+        float last = -1;
+        for (int i = 0; i < Road.MATCHES; i++) {
+            Gear g = Gear.prize(i);
+            need(!r.owns(g) && g.match() == i && seen.add(g), "prize " + i + " is new");
+            if (i > 0) need(r.win(i - 1) == null, "an earlier match gives nothing twice");
+            need(i == 39 || r.win(i + 1) == null, "no skipping ahead");
+            need(r.win(i) == g && r.owns(g), "prize " + i + " is given");
+            r.worn[g.kind] = g.index;
+            Road s = Road.load(r.save());
+            need(s.done == r.done && java.util.Arrays.equals(s.worn, r.worn), "road save");
+            for (int lv = 0; lv < 5; lv++) need(Road.grade(i, lv) >= (i == 0 ? 0 : Road.grade(i - 1, lv)), "never gets easier");
+            need(Road.grade(i, 1) - last < 1.2f, "no jump"); last = Road.grade(i, 1);
+            need(Road.stage(i) >= 0 && Road.stage(i) < 6, "ground");
+        }
+        int all = 0; for (Gear[] k : Gear.ALL) all += k.length;
+        need(seen.size() == 40 && all == 40 + Gear.KINDS, "every piece is on the Road apart from the six starting ones");
+        for (String s : new String[]{null, "", "R1", "R1\n", "R1\n99\n9 9 9", "R1\nx\ny", "R1\n3\n1 5 5 5 5 5", "junk"}) { Road q = Road.load(s); for (int k = 0; k < Gear.KINDS; k++) need(q.owns(q.wearing(k)), "damaged saves are safe"); }
+        // The same steady player all the way along, always using the newest gear.
+        final String[] line = new String[8];
+        IntStream.range(0, 8).parallel().forEach(j -> {
+            int i = j * 39 / 7, n = 40, won = 0, gf = 0, ga = 0;
+            Road w = new Road();
+            for (int k = 0; k < i; k++) { Gear g = w.win(k); w.worn[g.kind] = g.index; }
+            for (int k = 0; k < n; k++) {
+                MatchConfig c = new MatchConfig();
+                c.home = Clubs.own().copy(); w.dress(c.home);
+                c.away = (Road.opponent(i) < Book.NATION ? Clubs.clubs().get(Road.opponent(i)) : Clubs.nations().get(Road.opponent(i) - Book.NATION)).copy();
+                c.human = 0; c.level = 1; c.grade = Road.grade(i, 1); c.knockout = true; c.seed = k * 91 + i;
+                Match m = new Match(c); Bot b = new Bot(m, 1, k);
+                while (!m.over()) { m.step(b.pad()); m.events.clear(); if (m.phase == Match.HALFTIME && m.phaseT > 0.05f) m.resume(); }
+                if (m.winner() == 0) won++;
+                gf += m.teams[0].score; ga += m.teams[1].score;
+            }
+            line[j] = String.format("road match %d: won %d of %d, goals %.1f to %.1f", i + 1, won, n, gf / (float) n, ga / (float) n);
+        });
+        for (String s : line) System.out.println(s);
     }
 
     static void match(int i) {

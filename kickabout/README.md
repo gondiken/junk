@@ -3,16 +3,20 @@
 An offline 11-a-side football game for Android phones: a full, calm take on quick arcade football. Drag to run, one
 thumb for pass, shoot and sprint, matches of a minute and a half to ten minutes against the computer.
 
-There is nothing to buy, earn, unlock or keep up with. No adverts, no accounts, no network permission. Every club,
-player, ground and setting is open from the start, and every player can be edited.
+There is nothing to buy or keep up with. No adverts, no accounts, no network permission. Every club, ground and setting
+is open from the start, and every player can be edited.
 
+- The Road: 40 matches that get slightly harder. Each win gives one named piece of gear (ball, boots, gloves, shirt
+  design, ball trail or celebration) that is shown beforehand. No chance, timers, currency or missions, and losing costs
+  nothing
 - Quick match, a three-division league, a club cup, a nations cup, penalties, and an empty pitch to practise on
 - Five levels (Gentle, Easy, Steady, Tough, Fierce) and three paces of play; the level never changes behind your back
 - 30 invented clubs, 32 countries with invented players, and one club of your own (name, kit, line-up, abilities)
 - Fouls, cards, free kicks, corners, penalties, golden goal and shootouts (fouls can be switched off)
 - Goal replays, six grounds, own sounds and music, left-handed layout, three button sizes
 
-All code, art, names and sound are original. The font is Nunito (SIL Open Font Licence, `assets/NUNITO-OFL.txt`).
+All code, art, names and sound are original. The lettering is Nunito, and Lilita One in
+the logo (both SIL Open Font Licence, texts in `assets/`).
 
 ## Build
 
@@ -31,19 +35,21 @@ Needs Android 8 or newer with OpenGL ES 3.
 
 - `core/` the game, plain Java 8 with no Android in it
   - `sim/` the match: ball, players, rules, computer opponents, at a fixed 120 steps a second
-  - `data/` clubs, league, cups, saving
+  - `data/` clubs, league, cups, the Road and its gear, saving
   - `gfx/`, `ui/` drawing; every model and stadium is generated in code
 - `android/` the thin phone layer: screen, touch, sound, files
 - `assets/` sounds and the baked font; `tools/` the Python scripts that made them (numpy, pillow, fonttools)
+  - `make_art.py` builds the app icon and logo from renders made by `test/.../IconArt.java`, so both show the game's own
+    player and ball
 - `test/` runs on a desktop JVM
 
 ## Test
 
-    javac -d /tmp/kb $(find core/src test/src -name '*.java' ! -name 'DeskGl.java' ! -name 'Look3D.java' ! -name 'Tour.java')
-    java -cp /tmp/kb kickabout.test.RuleTest   # 450 whole matches, leagues and cups, checked for impossible states
+    javac -d /tmp/kb $(find core/src test/src -name '*.java' ! -name 'DeskGl.java' ! -name 'Look3D.java' ! -name 'IconArt.java' ! -name 'Tour.java')
+    java -cp /tmp/kb kickabout.test.RuleTest   # 450 whole matches, leagues, cups and the Road, checked for impossible states
     java -cp /tmp/kb kickabout.test.SimTest    # score lines and statistics for each level
 
 `Tour` opens every screen by touch, plays a match through the real touch controls and saves stills. It draws with a
 real OpenGL ES 3 context, so it also needs the LWJGL 3.3 jars (core, opengles, egl and their natives) and Mesa:
 
-    EGL_PLATFORM=surfaceless java -cp "/tmp/kb:lwjgl/*" kickabout.test.Tour out 1200 540 menus   # or play, pens, more
+    EGL_PLATFORM=surfaceless java -cp "/tmp/kb:lwjgl/*" kickabout.test.Tour out 1200 540 menus   # or play, pens, more, road

@@ -19,6 +19,16 @@ public final class Skill {
         new Skill(3, 0.94f, 0.35f, 1.4f, 0.84f, 0.21f, 0.93f, 0.72f),
         new Skill(4, 0.99f, 0.23f, 1.0f, 1.05f, 0.16f, 1.00f, 1.0f),
     };
+    /** A strength between two levels. */
+    public static Skill at(float grade) {
+        int i = Math.max(0, Math.min(3, (int) grade));
+        float k = Math.max(0, Math.min(1, grade - i));
+        Skill a = LEVELS[i], b = LEVELS[i + 1];
+        return new Skill(i, mix(a.speed, b.speed, k), mix(a.think, b.think, k), mix(a.error, b.error, k), mix(a.tackle, b.tackle, k), mix(a.keeperReact, b.keeperReact, k), mix(a.keeperReach, b.keeperReach, k), mix(a.press, b.press, k));
+    }
+
+    private static float mix(float a, float b, float k) { return a + (b - a) * k; }
+
     /** Team-mates of the person playing: steady and reliable whatever the opponent's level. */
     public static final Skill MATES = new Skill(2, 1.00f, 0.24f, 1.0f, 0.95f, 0.17f, 0.98f, 0.8f);
 }

@@ -30,7 +30,7 @@ public final class Store {
             Club c = new Club();
             c.name = h[0]; c.code = h[1];
             c.shirt = num(h[2]); c.shirt2 = num(h[3]); c.shorts = num(h[4]); c.socks = num(h[5]);
-            c.pattern = num(h[6]) % 6; c.formation = num(h[7]) % Formation.ALL.length; c.tactic = num(h[8]) % 3;
+            c.pattern = Math.abs(num(h[6])) % Club.PATTERNS; c.formation = num(h[7]) % Formation.ALL.length; c.tactic = num(h[8]) % 3;
             for (int i = 1; i < l.length; i++) {
                 String[] f = l[i].split("\t");
                 PlayerInfo p = new PlayerInfo();

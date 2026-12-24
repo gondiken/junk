@@ -87,10 +87,10 @@ public final class Controls {
 
     public void draw(Ui ui, String[] icons, String[] labels, boolean penalty) {
         if (stickOn) {
-            ui.circle(stickX, stickY, 84, 0xFFFFFF, 0.10f); ui.ring(stickX, stickY, 84, 3, 0xFFFFFF, 0.35f);
+            ui.circle(stickX, stickY, 86, Ui.INK, 0.24f); ui.ring(stickX, stickY, 86, 4, 0xFFFFFF, 0.55f);
             float dx = knobX - stickX, dy = knobY - stickY, d = U.len(dx, dy);
             if (d > 78) { dx *= 78 / d; dy *= 78 / d; }
-            ui.circle(stickX + dx, stickY + dy, 38, 0xFFFFFF, 0.55f);
+            ui.circle(stickX + dx, stickY + dy + 3, 41, Ui.INK, 0.30f); ui.circle(stickX + dx, stickY + dy, 39, Ui.CREAM, 0.92f);
         } else {
             float x = left ? w - 190 : 190;
             ui.ring(x, 540, 70, 3, 0xFFFFFF, 0.20f); ui.circle(x, 540, 30, 0xFFFFFF, 0.16f);
@@ -100,8 +100,11 @@ public final class Controls {
             if (icons[i] == null) continue;
             boolean h = held(i);
             float r = h ? br[i] - 3 : br[i];
-            ui.circle(bx[i], by[i], r, h ? U.mix(col[i], 0xFFFFFF, 0.35f) : col[i], h ? 0.90f : 0.66f);
-            ui.ring(bx[i], by[i], r, 3, 0xFFFFFF, h ? 0.9f : 0.45f);
+            // A dark rim first, so the colour stays true over bright grass.
+            ui.circle(bx[i], by[i] + 3, br[i] + 5, Ui.INK, h ? 0.30f : 0.34f);
+            ui.circle(bx[i], by[i], r, U.mix(col[i], 0, 0.22f), 0.92f);
+            ui.circle(bx[i], by[i] - r * 0.05f, r * 0.93f, h ? U.mix(col[i], 0xFFFFFF, 0.35f) : col[i], 0.95f);
+            if (h) ui.ring(bx[i], by[i], r + 7, 4, 0xFFFFFF, 0.75f);
             ui.icon(icons[i], bx[i], by[i] - r * 0.12f, r * 0.92f, Ui.INK, 0.92f);
             ui.text(labels[i], bx[i], by[i] + r * 0.56f, r * 0.27f, Ui.INK, 0.9f, 1);
         }

@@ -10,8 +10,11 @@ import kickabout.U;
 public final class Club {
     public static final int SQUAD = 16;
     public String name = "Club", code = "CLB";
-    /** Shirt patterns: 0 plain, 1 stripes, 2 hoops, 3 halves, 4 sash, 5 sleeves. */
+    /** Shirt patterns: 0 plain, 1 stripes, 2 hoops, 3 halves, 4 sash, 5 sleeves, then the ones won on the Road: 6 chevron, 7 checks, 8 pinstripe, 9 fade, 10 slant, 11 quarters. */
     public int shirt = 0xE0503C, shirt2 = 0xFFFFFF, shorts = 0xFFFFFF, socks = 0xE0503C, pattern = 0;
+    public static final int PATTERNS = 12;
+    /** Gear worn by the whole team, 0 for each player's own. */
+    public int boots, gloves;
     public int formation = 0;
     /** 0 defend, 1 balanced, 2 attack. */
     public int tactic = 1;
@@ -27,7 +30,7 @@ public final class Club {
         Club c = new Club();
         c.name = name; c.code = code;
         c.shirt = shirt; c.shirt2 = shirt2; c.shorts = shorts; c.socks = socks; c.pattern = pattern;
-        c.formation = formation; c.tactic = tactic;
+        c.formation = formation; c.tactic = tactic; c.boots = boots; c.gloves = gloves;
         for (PlayerInfo p : squad) c.squad.add(p.copy());
         return c;
     }
@@ -57,7 +60,7 @@ public final class Club {
     }
 
     static int mainColor(Club c) {
-        return c.pattern == 1 || c.pattern == 2 || c.pattern == 3 ? U.mix(c.shirt, c.shirt2, 0.4f) : c.shirt;
+        return c.pattern >= 1 && c.pattern <= 3 || c.pattern == 7 || c.pattern >= 9 ? U.mix(c.shirt, c.shirt2, 0.4f) : c.shirt;
     }
 
     static final String[] FIRST = {"Arlo", "Bram", "Caio", "Dario", "Emre", "Finn", "Goran", "Hugo", "Idris", "Jonas",
