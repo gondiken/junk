@@ -34,7 +34,7 @@ public final class Camera {
         float d = zoom == 0 ? 0.84f : zoom == 1 ? 1f : 1.2f;
         // Narrow screens step back so the same width of pitch stays visible.
         d *= U.clamp(2.0f / aspect, 0.92f, 1.35f);
-        float cx = U.clamp(bx + lead, -Pitch.HL + 11 * d, Pitch.HL - 11 * d), cz = U.clamp(bz * 0.86f, -17f, 20f);
+        float cx = U.clamp(bx + lead, -Pitch.HL + 11 * d, Pitch.HL - (lead > 5 ? 11 - U.clamp(lead - 5, 0, 5) : 11) * d), cz = U.clamp(bz * 0.86f, -17f, 20f);
         // Low enough to see the stand and the sky line, high enough to read the gaps.
         aim(cx * 0.985f, 11.6f * d, cz + 24.2f * d, cx, 0.4f, cz - 2.6f, 0.47f);
         ease(3.4f, dt);

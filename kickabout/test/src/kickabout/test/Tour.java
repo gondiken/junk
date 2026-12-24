@@ -47,7 +47,7 @@ public final class Tour {
         float w = vw() - 72, pw = w * 0.62f; tap(36 + pw + 100, 100 + 22 + 172 + 23); snap("club_sel");
         tap(36 + pw + 100, 690 - 52); need(g.screen == Game.PLAYER, "player editor opens"); snap("player"); g.back(); need(g.screen == Game.CLUB, "back to club");
         tap(vw() - 160, 54); need(g.screen == Game.KIT, "kit opens"); tap(96, 636); need("Club name".equals(os.asked), "asks for a name"); g.textEntered("Şimşek Gücü"); need(g.book.own.name.equals("Şimşek Gücü"), "accented names kept"); snap("kit"); g.back(); g.back();
-        foot(2); need(g.screen == Game.SETTINGS, "settings opens"); snap("settings"); tap(vw() - 300, 104 + 8 + 64 * 8 + 30); need(g.screen == Game.ABOUT, "about opens"); snap("about");
+        foot(2); need(g.screen == Game.SETTINGS, "settings opens"); snap("settings"); tap(vw() - 110, 44); need(g.screen == Game.ABOUT, "about opens"); snap("about");
         g.back(); g.back(); need(g.screen == Game.HOME, "home again");
         g.saveAll();
         Game n = new Game(os, gl); need(n.league.season == 2 && n.cup.out() && n.nations.won() && n.book.own.name.equals("Şimşek Gücü"), "everything restored after restart");
@@ -59,15 +59,16 @@ public final class Tour {
     static void drag(int id, float x, float y) { float k = H / 720f; g.move(id, x * k, y * k); }
 
     static void play() {
-        g.set.level = 0; g.set.taught = true;
+        g.set.level = 0; 
         home(1); tap(vw() / 2, 646); need(g.screen == Game.PLAY, "match starts");
         Match m = g.session.m;
         wait(1.2f); still("intro"); need(g.session.introLeft > 0 && m.ticks() == 0, "nothing moves before kick-off"); tap(700, 300); need(g.session.introLeft <= 0, "a tap starts the match"); snap("kickoff");
+        need(m.attacking() && m.phase == Match.RESTART, "the person kicks off"); press(0, 200, 500); drag(0, 270, 500); wait(1.2f); need(m.phase == Match.PLAY && m.owner == m.controlled && m.owner.x > 0.5f, "running starts the match"); still("runoff"); lift(0);
         Bot b = new Bot(m, 1, 4);
         int goals = 0, n = 0; boolean half = false, pausedOnce = false; int gstate = 0;
         // Drive the real touch controls from the bot's wishes, drawing only a few frames a second of play.
         press(0, 200, 500);
-        boolean dp = false, ds = false, dr = false, defendShot = false, attackShot = false;
+        boolean dp = false, ds = false, dr = false, defendShot = false, attackShot = false, aimShot = false;
         for (int i = 0; i < 12000 && !m.over(); i++) {
             Pad p = null;
             for (int k = 0; k < 6; k++) p = b.pad();
@@ -77,6 +78,7 @@ public final class Tour {
             if (p.shoot != ds) { if (p.shoot) press(2, g.ctl.bx[1], g.ctl.by[1]); else lift(2); ds = p.shoot; }
             if (p.sprint != dr) { if (p.sprint) press(3, g.ctl.bx[2], g.ctl.by[2]); else lift(3); dr = p.sprint; }
             g.frame(1 / 20f);
+            if (g.aiming() && !aimShot) { still("aim"); aimShot = true; }
             if (!attackShot && m.owner != null && m.owner == m.controlled && m.owner.x > 15 && ds) { still("attack"); attackShot = true; }
             if (!defendShot && !m.attacking() && m.ball.x < -12 && m.phase == Match.PLAY) { still("defend"); defendShot = true; }
             if (m.phase == Match.GOAL && gstate == 0) { frames(24, 1 / 20f); still("goal"); gstate = 1; }
@@ -91,26 +93,27 @@ public final class Tour {
     }
 
     static void pens() {
-        g.set.taught = true;
+        
         home(5); need(g.screen == Game.PLAY && g.session.m.isPens(), "shootout starts");
         Match m = g.session.m; Rng r = new Rng(3);
-        boolean k1 = false, k2 = false; float px = 0;
+        boolean k1 = false, k2 = false, k3 = false; float px = 0;
         for (int i = 0; i < 6000 && !m.over(); i++) {
             if (m.phaseT < 0.1f && !m.penStruck) { lift(0); lift(2); press(0, 200, 500); drag(0, 200 + r.range(-75, 75), 500 + r.range(-60, 60)); }
             if (m.restartSide == 0 && !m.penStruck) { if (m.phaseT > 1 && m.phaseT < 1.1f) press(2, g.ctl.bx[1], g.ctl.by[1]); if (m.penPower > 0.6f) lift(2); }
             g.frame(1 / 30f);
             if (!k1 && m.restartSide == 0 && m.penCharging && m.penPower > 0.4f) { still("pen_kick"); k1 = true; }
+            if (!k3 && m.restartSide == 1 && m.phaseT > 0.8f && !m.penStruck) { still("pen_wait"); k3 = true; }
             if (!k2 && m.restartSide == 1 && m.penStruck && m.phaseT < 9 && m.penKeeper.state == Player.DIVE && m.penKeeper.t > 0.25f) { still("pen_keep"); k2 = true; }
         }
         need(m.over(), "shootout finishes"); wait(1.2f); snap("pen_result");
         System.out.println("pens " + m.penScore(0) + "-" + m.penScore(1));
         lift(0); lift(2); tap(vw() / 2 + 170, 646); need(g.screen == Game.HOME, "back home");
-        g.set.taught = false; home(6); need(g.session.lesson == 0, "practice teaches"); press(0, 200, 500); drag(0, 280, 480); wait(1f); snap("practice");
+        home(6); need(g.session.m.cfg.practice, "practice opens"); press(0, 200, 500); drag(0, 280, 480); wait(1f); snap("practice");
     }
 
     /** Lost graphics context, backgrounding, left-handed layout and the largest buttons. */
     static void more() {
-        g.set.level = 1; g.set.taught = true; g.set.leftHanded = true; g.set.buttonSize = 2; g.set.ground = 5; g.set.names = true;
+        g.set.level = 1;  g.set.leftHanded = true; g.set.buttonSize = 2; g.set.ground = 5; g.set.names = true;
         g.resize(W, H, 60, 0);
         home(1); tap(vw() / 2, 646); need(g.screen == Game.PLAY, "match starts");
         Match m = g.session.m; Bot b = new Bot(m, 1, 9); wait(5f); need(g.session.introLeft <= 0 && m.ticks() > 0, "the match starts by itself");
@@ -141,7 +144,7 @@ public final class Tour {
 
     /** The Road: play a match, win a piece, wear it, and find it again after a restart. */
     static void road() {
-        g.set.taught = true;
+        
         home(0); need(g.screen == Game.ROAD, "road opens"); snap("road");
         float w = (vw() - 72 - 24) * 0.62f, cx = 36 + w + 24 + (vw() - 36 - (36 + w + 24)) / 2;
         for (int n = 0; n < 40; n++) {

@@ -56,17 +56,6 @@ public final class Gear {
     /** Which match of the Road gives this piece, or -1 when it was there from the start. */
     public int match() { for (int i = 0; i < PRIZE.length; i++) if (PRIZE[i][0] == kind && PRIZE[i][1] == index) return i; return -1; }
 
-    /** What it does, in a few words; empty when it is only for looks. */
-    /** The same in few letters, for small tiles. */
-    public String brief() { return keeping > 0 ? "Saves +" + keeping : pace + shooting + passing == 0 ? "" : "Skills up to +" + Math.max(pace, Math.max(shooting, passing)); }
-
-    public String effect() {
-        if (keeping > 0) return "Goalkeeping +" + keeping;
-        if (pace + shooting + passing == 0) return "";
-        StringBuilder b = new StringBuilder();
-        if (pace > 0) b.append("Pace +").append(pace);
-        if (shooting > 0) b.append(b.length() > 0 ? ", " : "").append("Shooting +").append(shooting);
-        if (passing > 0) b.append(b.length() > 0 ? ", " : "").append("Passing +").append(passing);
-        return b.toString();
-    }
+    /** Whether it changes how your players play, or only how they look. */
+    public boolean lifts() { return pace + shooting + passing + keeping > 0; }
 }

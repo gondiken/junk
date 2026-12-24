@@ -549,7 +549,7 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
 
     /** What to point out on the pitch this frame. Figure indices, -1 for none. */
     public static final class Markers {
-        public int controlled = -1, target = -1, taker = -1;
+        public int controlled = -1, target = -1, carrier = -1;
         public int color = 0xFFFFFF;
         public float aimX, aimZ;
         public boolean aim;
@@ -570,7 +570,11 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
         }
         if (k.target >= 0 && k.target != k.controlled) {
             int o = k.target * Scene.F;
-            fx.ground(s.fig[o], s.fig[o + 2], 0.72f, 0, Fx.RING, 0.0f, Fx.a(0xFFFFFF, 0.55f));
+            fx.ground(s.fig[o], s.fig[o + 2], 0.78f, 0, Fx.RING, 0.4f, Fx.a(0x8FD3EC, 0.95f));
+        }
+        if (k.carrier >= 0) {
+            int o = k.carrier * Scene.F;
+            fx.ground(s.fig[o], s.fig[o + 2], 0.95f + 0.06f * U.sin(clock * 6), 0, Fx.RING, 0.9f, Fx.a(0xE8502F, 1));
         }
         if (k.landing) {
             float p = 0.75f + 0.12f * U.sin(clock * 7);

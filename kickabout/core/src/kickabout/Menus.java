@@ -147,12 +147,12 @@ final class Menus {
         ui.rect(lx, y, lw, rh, 2, hd ? 0x8F2F1E : Ui.RED, 1);
         ui.rect(lx + 6, y + 6, lw - 12, rh - 12, 0, 0, 0);
         ui.text("The Road", lx + 22, y + 38, 50, Ui.CARD, 1, 0);
-        ui.fit(r.finished() ? "All 40 matches won" : "Match " + (r.done + 1) + " of 40, " + Stadium.NAMES[Road.stage(r.done)], lx + 22, y + 78, 22, lw - 270, Ui.CARD, 1, 0);
+        ui.fit(r.finished() ? "All 40 matches won" : "Match " + (r.done + 1) + " of 40", lx + 22, y + 78, 22, lw - 270, Ui.CARD, 1, 0);
+        ui.circle(lx + lw - 56, y + rh / 2, 36, Ui.CARD, 1); ui.icon("play", lx + lw - 53, y + rh / 2, 44, Ui.RED, 1);
         if (!r.finished()) {
             Gear p = Gear.prize(r.done);
-            ui.stamp(lx + lw - 104, y + 8, 90, 88, 4, Ui.CARD, 1);
-            gear(p, lx + lw - 59, y + 52, 30);
-            ui.text("To win", lx + lw - 118, y + 40, 18, Ui.CARD, 0.9f, 2); ui.fit(p.name, lx + lw - 118, y + 64, 23, 130, Ui.CARD, 1, 2);
+            ui.stamp(lx + lw - 206, y + 8, 90, 88, 4, Ui.CARD, 1);
+            gear(p, lx + lw - 161, y + 52, 30);
         }
         if (ui.hit(lx, y, lw, rh)) { stage = -1; go(Game.ROAD); }
         String lg = g.league == null ? "Start a season" : g.league.finished() ? "Season finished" : DIV[g.league.userDiv()] + ", match " + (g.league.round + 1);
@@ -248,6 +248,8 @@ final class Menus {
             ui.fit(Gear.prize(m).name, px, i % 2 == 0 ? py + 72 : py - 72, 21, 150, Ui.TEXT, won || next ? 1 : 0.75f, 1);
             if (ui.hit(px - 56, py - 56, 112, 132)) { pickedMatch = m; tap(); }
         }
+        // The pointer that marks you on the pitch marks where you are here too.
+        if (r.done >= a && r.done < a + n) { int i = r.done - a; ui.pointer(nodeX(i, n, x, w), nodeY(i, n, y) - (i % 2 == 0 ? 80 : 112) + 5 * U.sin(g.time * 4), 40, Ui.GOLD, 1); }
         int m = pickedMatch;
         Club us = g.book.own, them = g.book.get(Road.opponent(m));
         Gear p = Gear.prize(m);
@@ -257,19 +259,18 @@ final class Menus {
         kitIcon(us, cx - rw * 0.27f, y + 114, 88); kitIcon(them, cx + rw * 0.27f, y + 114, 88);
         ui.text("v", cx, y + 112, 30, Ui.TEXT, 1, 1);
         ui.fit(us.name, cx - rw * 0.25f, y + 180, 23, rw * 0.44f, Ui.GREEN, 1, 1); ui.fit(them.name, cx + rw * 0.25f, y + 180, 23, rw * 0.44f, Ui.TEXT, 1, 1);
-        ui.text("Strength " + us.rating(), cx - rw * 0.25f, y + 208, 18, Ui.DIM, 1, 1); ui.text("Strength " + them.rating(), cx + rw * 0.25f, y + 208, 18, Ui.DIM, 1, 1);
         float gr = Road.grade(m, set.level), bx = rx + 30, bw = rw - 60;
-        ui.text("How tough", bx, y + 252, 21, Ui.DIM, 1, 0); ui.text(Skill.NAMES[Math.round(gr)], bx + bw, y + 252, 21, Ui.TEXT, 1, 2);
+        ui.text(Skill.NAMES[Math.round(gr)], cx, y + 244, 23, Ui.TEXT, 1, 1);
         ui.rect(bx, y + 270, bw, 12, 0, Ui.TINT, 0.8f); ui.rect(bx, y + 270, Math.max(12, bw * (0.06f + 0.94f * gr / 4)), 12, 0, Ui.RED, 1);
         ui.rect(bx, y + 304, bw, 124, 0, Ui.TINT, 0.7f);
         gear(p, bx + 62, y + 366, 38);
         ui.text(m < r.done ? "Won" : "To win", bx + 122, y + 334, 19, m < r.done ? Ui.GREEN : Ui.DIM, 1, 0);
         ui.fit(p.name, bx + 122, y + 364, 28, bw - 136, Ui.TEXT, 1, 0);
-        ui.fit(p.effect().length() > 0 ? p.effect() : Gear.ONE[p.kind], bx + 122, y + 396, 19, bw - 136, Ui.DIM, 1, 0);
+        if (p.lifts()) lifts(p, bx + 122, y + 386, bw - 150, 6, false); else ui.fit(Gear.ONE[p.kind], bx + 122, y + 396, 19, bw - 136, Ui.DIM, 1, 0);
         ui.enabled = m <= r.done;
-        if (ui.button(m <= r.done ? m < r.done ? "Play again" : "Play" : "Not yet", bx, y + 446, bw, 84, true)) { tap(); g.saveAll(); g.roadMatch = m; g.start(Game.FOR_ROAD, Book.OWN, Road.opponent(m), true, Road.stage(m)); }
+        if (ui.button(m <= r.done ? m < r.done ? "Play again" : "Play" : "", bx, y + 446, bw, 84, true)) { tap(); g.saveAll(); g.roadMatch = m; g.start(Game.FOR_ROAD, Book.OWN, Road.opponent(m), true, Road.stage(m)); }
         ui.enabled = true;
-        ui.fit(m > r.done ? "Win match " + (r.done + 1) + " first" : m == r.done ? "If you lose, just try again" : "You have this one already", cx, y + 560, 20, rw - 40, Ui.DIM, 1, 1);
+        if (m > r.done) ui.icon("lock", cx, y + 488, 54, Ui.TEXT, 0.9f);
     }
 
     /** One ink for each ground's stamps. */
@@ -290,6 +291,21 @@ final class Menus {
         else g.road.worn[p.kind] = p.index;
         g.preview = null;
         g.dress(); g.saveAll();
+    }
+
+    /** What a piece adds, as bars in the colours of the buttons they help. Words and the piece in use now (a tick on the bar) only where there is room. */
+    private void lifts(Gear p, float x, float y, float w, float h, boolean words) {
+        int[] v = p.kind == Gear.GLOVES ? new int[]{p.keeping} : new int[]{p.pace, p.shooting, p.passing}, c = p.kind == Gear.GLOVES ? new int[]{Ui.GREEN} : new int[]{Ui.OCHRE, Ui.RED, Ui.BLUE};
+        Gear now = g.road.wearing(p.kind);
+        int[] t = p.kind == Gear.GLOVES ? new int[]{now.keeping} : new int[]{now.pace, now.shooting, now.passing};
+        String[] n = p.kind == Gear.GLOVES ? new String[]{"Saves"} : new String[]{"Pace", "Shooting", "Passing"};
+        float lab = words ? 96 : 0, st = words ? 29 : h + 3, max = p.kind == Gear.GLOVES ? 10 : 7;
+        for (int i = 0; i < v.length; i++) {
+            float yy = y + i * st, bw = w - lab;
+            if (words) ui.text(n[i], x, yy + h / 2, 21, Ui.TEXT, 1, 0);
+            ui.rect(x + lab, yy, bw, h, 0, Ui.TINT, 1); if (v[i] > 0) ui.rect(x + lab, yy, bw * v[i] / max, h, 0, c[i], 1);
+            if (words && now != p && t[i] > 0) ui.rect(x + lab + bw * t[i] / max - 2, yy - 5, 4, h + 10, 0, Ui.TEXT, 1);
+        }
     }
 
     private void gearScreen() {
@@ -315,9 +331,10 @@ final class Menus {
             ui.rect(px + 8, py + 8, cw - 16, 92, 0, own ? STAGE[(i + gearTab) % 6] : 0xD6C7A0, 1);
             if (on || trying) ui.frame(px - 3, py - 3, cw + 6, ch + 6, 3, 6, on ? Ui.RED : Ui.OCHRE, 1);
             gear(p, px + cw / 2, py + 54, 37);
-            ui.fit(p.name, px + cw / 2, py + 121, 27, cw - 20, Ui.TEXT, 1, 1);
-            String sub = !own ? "Road, match " + (p.match() + 1) : on ? "In use" : p.brief().length() > 0 ? p.brief() : "Tap to use";
-            ui.fit(sub, px + cw / 2, py + 149, 17, cw - 16, on ? Ui.RED : Ui.DIM, 1, 1);
+            boolean lifts = p.lifts();
+            ui.fit(p.name, px + cw / 2, py + (lifts ? 119 : 131), 27, cw - 20, Ui.TEXT, 1, 1);
+            if (lifts) lifts(p, px + 14, py + 137, cw - 28, 5, false);
+            if (on) postmark(px + cw - 28, py + 82);
             if (!own) ui.icon("lock", px + cw - 26, py + 26, 26, Ui.TEXT, 0.8f);
             if (ui.hit(px, py, cw, ch)) {
                 tap(); g.poseT = 0;
@@ -326,10 +343,11 @@ final class Menus {
         }
         Gear v = g.preview != null ? g.preview : g.wearing(gearTab);
         float fx = x + w + (R() - x - w) / 2;
-        if (g.preview != null || v.effect().length() > 0) {
-            float bw = Math.min(330, R() - x - w - 24);
-            ui.panel(fx - bw / 2, 596, bw, 94);
-            ui.fit(g.preview != null ? "Trying " + v.name : v.name, fx, 628, 30, bw - 24, Ui.TEXT, 1, 1); ui.fit(g.preview != null ? "Win it in match " + (v.match() + 1) + " of the Road" : v.effect(), fx, 664, 18, bw - 24, g.preview != null ? Ui.OCHRE : Ui.DIM, 1, 1);
+        if (g.preview != null || v.lifts()) {
+            float bw = Math.min(330, R() - x - w - 24), up = v.lifts() ? v.kind == Gear.GLOVES ? 40 : 96 : 0;
+            ui.panel(fx - bw / 2, 104, bw, 94 + up - (g.preview == null ? 28 : 0));
+            if (up > 0) lifts(v, fx - bw / 2 + 24, 166, bw - 48, 10, true);
+            ui.fit(g.preview != null ? v.name : v.name, fx, 134, 30, bw - 24, Ui.TEXT, 1, 1); if (g.preview != null) ui.fit("Win it in match " + (v.match() + 1) + " of the Road", fx, 174 + up, 18, bw - 24, Ui.OCHRE, 1, 1);
         }
     }
 
@@ -342,7 +360,7 @@ final class Menus {
         ui.stamp(x + w / 2 - 110 * k, 290 - 104 * k, 220 * k, 208 * k, 6, 0xFFF9E8, 1); ui.rect(x + w / 2 - 94 * k, 290 - 88 * k, 188 * k, 176 * k, 0, STAGE[Road.stage(p.match())], 1);
         gear(p, x + w / 2, 290, 62 * k);
         ui.fit(p.name, x + w / 2, 424, 50, w - 60, Ui.TEXT, 1, 1);
-        ui.fit(p.effect().length() > 0 ? p.effect() : Gear.ONE[p.kind], x + w / 2, 470, 25, w - 60, Ui.DIM, 1, 1);
+        if (p.lifts()) lifts(p, x + w * 0.2f, p.kind == Gear.GLOVES ? 466 : 452, w * 0.6f, 6, false); else ui.text(Gear.ONE[p.kind], x + w / 2, 470, 23, Ui.DIM, 1, 1);
         float bw = (w - 84) / 2;
         if (ui.button("Keep for later", x + 30, 516, bw, 68, false)) { g.won = null; go(Game.ROAD); stage = -1; return; }
         if (ui.button("Use it now", x + 54 + bw, 516, bw, 68, true)) { wear(p); g.won = null; go(Game.ROAD); stage = -1; }
@@ -759,7 +777,7 @@ final class Menus {
     private void settings(float x, float y, boolean inMatch) {
         if (!inMatch) title("Settings");
         float w = (R() - L() - 24) / 2;
-        ui.panel(x, y - 6, w, 594); ui.panel(x + w + 24, y - 6, w, 594);
+        ui.panel(x, y - 6, w, 534); ui.panel(x + w + 24, y - 6, w, 534);
         float ix = x + 26, iw = w - 52, yy = y + 8, st = 64;
         int d;
         String[] vol = {"Off", "Quiet", "Medium", "Full", "Loud"};
@@ -781,8 +799,7 @@ final class Menus {
         if (ui.toggle("Vibration", set.haptics, ix, yy + st * 6, iw)) { set.haptics ^= true; tap(); }
         if (ui.toggle("Left-handed", set.leftHanded, ix, yy + st * 7, iw)) { set.leftHanded ^= true; tap(); }
         if (!inMatch) {
-            if (ui.button("Learn the controls", x + 26, yy + st * 8 + 4, w - 52, 54, false)) { tap(); set.taught = false; g.start(Game.PRACTICE, Book.OWN, 20, true, 0); return; }
-            if (ui.button("About", ix, yy + st * 8 + 4, iw, 54, false)) go(Game.ABOUT);
+            if (ui.button("About", R() - 150, 18, 150, 52, false)) go(Game.ABOUT);
         }
     }
 

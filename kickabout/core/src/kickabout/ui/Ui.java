@@ -102,6 +102,14 @@ public final class Ui {
 
     public void icon(String n, float x, float y, float size, int rgb, float a) { d.icon(n, x, y, size, k(rgb, a)); }
 
+    /** The mark that hangs over a player: a solid pointer with an ink edge. */
+    public void pointer(float x, float y, float size, int rgb, float a) { icon("tri", x, y + size * 0.04f, size * 1.5f, INK, a); icon("tri", x, y, size, rgb, a); }
+
+    /** The mark for where something is about to go: a ring and its centre. */
+    public void target(float x, float y, float r, int rgb, float a) {
+        ring(x, y, r + 2.5f, r * 0.30f + 5, INK, 0.9f * a); ring(x, y, r, r * 0.30f, rgb, a); circle(x, y, r * 0.30f + 2, INK, 0.9f * a); circle(x, y, r * 0.30f, rgb, a);
+    }
+
     public boolean button(String label, float x, float y, float bw, float bh, boolean primary) { return button(label, x, y, bw, bh, primary ? RED : CARD, primary ? CARD : TEXT); }
 
     /** A block of solid ink with the word left bare, or on plain paper a ruled box. */

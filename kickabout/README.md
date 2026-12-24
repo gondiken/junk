@@ -19,6 +19,10 @@ Everything is drawn like a mid-century football poster: a few flat, grainy inks 
 printed match programme. `gfx/Shaders.java` holds the ink rules (grain, shine, overprinting, outlines), `ui/Ui.java` the
 paper ones.
 
+There are no written lessons. The match explains itself with one colour rule, on the pitch and on the buttons: gold is the
+player under your thumb, blue is the team-mate a button acts on, red is where a shot will go or the player to tackle.
+Paths and targets show before a button is let go, and running with the stick is enough to kick off.
+
 Code, art, names and music are original. Pitch and crowd sounds are layered from CC0 recordings (credits in
 `assets/SOUNDS.txt`). The lettering is League Gothic and Barlow Semi Condensed (SIL Open Font Licence, texts in `assets/`).
 

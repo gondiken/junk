@@ -7,7 +7,6 @@ public final class Settings {
     /** 0..4. */
     public int effects = 3, crowd = 2, music = 2;
     public int ground = 0, home = 99, away = 3;
-    public boolean taught = false;
 
     public static final String[] LENGTHS = {"1:30", "2:30", "4:00", "6:00", "10:00"};
     public static final int[] SECONDS = {90, 150, 240, 360, 600};
@@ -22,7 +21,7 @@ public final class Settings {
         return "level=" + level + "\nlength=" + length + "\ntempo=" + tempo + "\ncamera=" + camera + "\nbuttons=" + buttonSize + "\nfouls=" + b(fouls)
             + "\nswitch=" + b(autoSwitch) + "\nreplays=" + b(replays) + "\nradar=" + b(radar) + "\nhaptics=" + b(haptics) + "\nleft=" + b(leftHanded)
             + "\nedge=" + b(edgeSprint) + "\nnames=" + b(names) + "\neffects=" + effects + "\ncrowd=" + crowd + "\nmusic=" + music + "\nground=" + ground + "\nhome=" + home
-            + "\naway=" + away + "\ntaught=" + b(taught);
+            + "\naway=" + away;
     }
 
     public void load(String s) {
@@ -52,7 +51,6 @@ public final class Settings {
             else if (k.equals("ground")) ground = U.clampi(v, 0, 5);
             else if (k.equals("home")) home = valid(v, 99);
             else if (k.equals("away")) away = valid(v, 3);
-            else if (k.equals("taught")) taught = v == 1;
         }
     }
 

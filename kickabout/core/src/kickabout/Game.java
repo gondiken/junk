@@ -136,9 +136,7 @@ public final class Game {
         if (old.screen != PLAY) return;
         roadMatch = old.roadMatch;
         purpose = old.purpose; atHome = old.atHome; opponent = old.opponent;
-        int lesson = old.session.lesson;
         session = new Session(this, old.session.m, old.session.ground);
-        session.lesson = lesson;
         screen = PLAY; paused = true;
     }
 
@@ -221,10 +219,9 @@ public final class Game {
         c.practice = purpose == PRACTICE; c.shootoutOnly = purpose == SHOOTOUT;
         c.seed = System.nanoTime();
         session = new Session(this, c, ground);
-        if (purpose == PRACTICE && !set.taught) session.lesson = 0;
         paused = false; pausedTeam = false;
         go(PLAY);
-        ctl.reset();
+        ctl.reset(); ctl.begin();
         if (session.introLeft <= 0) sound(Sfx.WHISTLE, 0.35f, 1);
     }
 
@@ -249,7 +246,6 @@ public final class Game {
 
     /** Leave without recording anything: the fixture can be played again later. */
     void leave() {
-        if (purpose == PRACTICE) { set.taught = true; saveAll(); }
         int to = purpose == FOR_LEAGUE ? LEAGUE : purpose == FOR_CUP ? CUP : purpose == FOR_NATIONS ? NATIONS : purpose == FRIENDLY ? QUICK : purpose == FOR_ROAD ? ROAD : HOME;
         backdrop();
         go(to);
@@ -317,6 +313,7 @@ public final class Game {
             if (m.cfg.practice) { ui.rect(L, 18, 150, 54, 2, Ui.PAPER, 1); ui.frame(L, 18, 150, 54, 2, 3, Ui.INK, 1); ui.text("Practice", L + 75, 45, 32, Ui.TEXT, 1, 1); }
             else scoreboard(L, 18);
         }
+        if (session.replaying && !paused) { ui.rect(L - 3, 15, 126, 60, 2, Ui.INK, 1); ui.rect(L, 18, 120, 54, 0, Ui.RED, 1); ui.text("Replay", L + 60, 45, 32, Ui.CREAM, 1, 1); }
         if (playing() && session.introLeft > 0) { intro(); return; }
         if (playing()) {
             if (ui.round("pause", R - 34, 50, 30, Ui.PAPER, 0.95f, Ui.TEXT)) { paused = true; pausedTeam = false; ctl.reset(); sound(Sfx.TAP, 0.4f, 1); }
@@ -325,22 +322,20 @@ public final class Game {
                 boolean kick = pen && m.restartSide == 0, keep = pen && !kick;
                 boolean hold = m.owner != null && m.owner.state == Player.HOLD && att;
                 boolean thr = m.phase == Match.RESTART && m.restart == Match.THROW && att;
-                String[] ic = pen ? new String[]{null, kick ? "shoot" : "glove", null} : att ? new String[]{"pass", "shoot", "sprint"} : new String[]{"switch", "slide", "sprint"};
-                String[] lb = pen ? new String[]{"", kick ? "SHOOT" : "DIVE", ""} : att ? new String[]{thr ? "THROW" : "PASS", hold ? "KICK" : thr ? "THROW" : "SHOOT", "SPRINT"} : new String[]{"SWITCH", "SLIDE", "SPRINT"};
-                ctl.draw(ui, ic, lb, pen);
+                boolean mine = att && (m.owner != null && m.owner == m.controlled || m.phase == Match.RESTART);
+                String[] lb = pen ? new String[]{null, kick ? "SHOOT" : "DIVE", null} : att ? new String[]{thr ? "THROW" : "PASS", hold ? "KICK" : thr ? "THROW" : "SHOOT", "SPRINT"} : new String[]{"SWITCH", "TACKLE", "SPRINT"};
+                shotOn = !pen && m.aimShot(session.pad, aim);
+                hot[0] = att ? mine ? 1 : 0.5f : session.mate != null ? 1 : 0.4f;
+                hot[1] = pen ? 1 : att ? shotOn || hold ? 1 : 0 : m.owner != null && m.controlled != null && U.dist(m.ball.x, m.ball.z, m.controlled.x, m.controlled.z) < 3.4f ? 1 : 0;
+                hot[2] = m.controlled != null ? U.clamp(m.controlled.energy * 3, 0.2f, 1) : 1;
+                if (!pen) { if (mine && !hold) passLine(m); goalMark(m, att, dt); mates(m, att, dt); }
+                ctl.draw(ui, lb, hot, m.phase == Match.RESTART && att && m.phaseT > 1 || pen && kick && m.phaseT > 0.4f, time, dt);
                 if (m.controlled != null && !pen) sprintBar(m.controlled);
                 if (m.charge >= 0) power(m);
-                if (pen) penaltyHud(m);
+                if (pen) penaltyHud(m, dt);
                 if (set.radar && !pen) radar(m);
-                if (set.names && !pen && m.controlled != null) nameTag(m.controlled);
             }
-            if (session.skippable()) caption(session.replaying ? "Replay. Tap to skip" : "Tap to continue", 684, 0.9f);
-            if (session.lesson >= 0) {
-                String s = Session.LESSONS[session.lesson];
-                float tw = Math.min(ui.font.width(s, 27) + 60, ui.w - 260);
-                ui.rect(ui.w / 2 - tw / 2, 92, tw, 60, 2, Ui.PAPER, 1); ui.frame(ui.w / 2 - tw / 2, 92, tw, 60, 2, 3, Ui.INK, 1);
-                ui.fit(s, ui.w / 2, 122, 27, tw - 40, Ui.TEXT, 1, 1);
-            }
+            if (session.skippable()) onward();
         }
         if (session.noteT < 2.4f && !session.replaying && session.big) goalBanner(session.noteT);
         else if (session.noteT < 2.4f && !session.replaying) {
@@ -371,7 +366,7 @@ public final class Game {
         String where = kickabout.gfx.Stadium.NAMES[session.ground] + (purpose == FOR_ROAD ? ", match " + (roadMatch + 1) + " of " + Road.MATCHES : purpose == FOR_LEAGUE ? ", league" : purpose == FOR_CUP || purpose == FOR_NATIONS ? ", cup" : "");
         float tw = ui.font.width(where, 32) + 60;
         ui.rect(ui.w / 2 - tw / 2, by - 50, tw, 50, 0, Ui.INK, 1); ui.text(where, ui.w / 2, by - 25, 32, Ui.CREAM, 1, 1);
-        caption("Tap to start", 662, 0.9f);
+        onward();
         ui.alpha = 1;
     }
 
@@ -419,27 +414,72 @@ public final class Game {
         }
     }
 
-    /** A line of small print on a strip of ink, readable over anything. */
-    private void caption(String s, float y, float a) {
-        float w = ui.font.width(s, 23) + 36;
-        ui.rect(ui.w / 2 - w / 2, y - 19, w, 38, 0, Ui.INK, 0.85f * a); ui.text(s, ui.w / 2, y, 23, Ui.CREAM, a, 1);
+    /** Two pointers, forward: a tap moves things on. */
+    private void onward() {
+        float x = ui.w / 2, y = 672, n = 3 * U.sin(time * 5);
+        ui.circle(x, y, 30, Ui.INK, 0.9f); ui.icon("right", x - 6 + n, y, 32, Ui.CREAM, 0.6f); ui.icon("right", x + 9 + n, y, 32, Ui.CREAM, 1);
     }
 
-    private final float[] pt = new float[2];
+    private final float[] pt = new float[2], aim = new float[2], hot = new float[3];
+    private boolean shotOn;
+    /** Whether the target is lying on the goal. */
+    public boolean aiming() { return shotOn && session.m.charge > 0.25f; }
+    private float aimZ, aimY, diveZ, diveY, edgeA;
+    // The pointer over your player slides across when control moves, so the eye can follow it.
+    private Player you;
+    private float youX, youY, fromX, fromY, glide, named;
 
-    private void nameTag(Player p) {
-        if (!world.project(p.x, 2.35f + p.y, p.z, pt)) return;
-        float x = pt[0] * ui.w, y = pt[1] * 720;
-        ui.text(p.info.name, x + 1, y - 20, 21, Ui.INK, 0.55f, 1);
-        ui.text(p.info.name, x, y - 21, 21, 0xFFFFFF, 0.95f, 1);
-        ui.icon("tri", x, y - 2, 17, session.m.attacking() ? Ui.GOLD : Ui.SKY, 1);
+    private void mates(Match m, boolean att, float dt) {
+        Player c = m.controlled, q = session.mate;
+        if (q != null && m.charge < 0 | !m.chargeShot && world.project(q.x, 2.35f + q.y, q.z, pt)) ui.pointer(pt[0] * ui.w, pt[1] * 720 - 4, 22, Ui.SKY, 1);
+        if (c == null || !world.project(c.x, 2.35f + c.y, c.z, pt)) return;
+        float x = pt[0] * ui.w, y = pt[1] * 720 - 8;
+        if (c != you) { if (you == null || Math.abs(youX - x) + Math.abs(youY - y) > 900) glide = 0; else { fromX = youX; fromY = youY; glide = 1; } you = c; named = 0; }
+        glide = Math.max(0, glide - dt * 4.5f); named += dt;
+        float k = glide * glide * (3 - 2 * glide);
+        youX = U.lerp(x, fromX, k); youY = U.lerp(y, fromY, k) - 40 * U.sin(k * U.PI);
+        ui.pointer(youX, youY, 36, Ui.GOLD, 1);
+        float a = U.clamp((1.7f - named) * 4, 0, 1);
+        if (set.names && a > 0 && glide == 0) { ui.text(c.info.name, x + 1, y - 30, 21, Ui.INK, 0.6f * a, 1); ui.text(c.info.name, x, y - 31, 21, 0xFFFFFF, a, 1); }
+    }
+
+    /** Dots running along the path the ball would take to the team-mate it would find; they lift off the grass for a high ball. */
+    private void passLine(Match m) {
+        Player c = m.controlled;
+        if (c == null || m.charge >= 0 && m.chargeShot) return;
+        float d = U.dist(m.ball.x, m.ball.z, session.passX, session.passZ), top = m.charge >= 0 ? Math.min(1, m.charge * 3) * (1.5f + d * 0.14f) : 0;
+        int n = Math.max(4, Math.min(14, (int) (d / 1.6f)));
+        for (int i = 0; i < n; i++) {
+            float t = (i + time * 2.2f % 1) / n;
+            if (t < 0.06f || !world.project(U.lerp(m.ball.x, session.passX, t), 0.12f + top * 4 * t * (1 - t), U.lerp(m.ball.z, session.passZ, t), pt)) continue;
+            float a = Math.min(1, Math.min(t, 1 - t) * 6), x = pt[0] * ui.w, y = pt[1] * 720;
+            ui.circle(x, y, 7.5f, Ui.INK, 0.6f * a); ui.circle(x, y, 5.2f, 0xA9E0F2, a);
+        }
+    }
+
+    /** The goal you attack: the same red target lies on it when a shot is on, and waits at the edge of the screen when it is far away. */
+    private void goalMark(Match m, boolean att, float dt) {
+        Player c = m.controlled;
+        boolean far = false;
+        if (shotOn) {
+            float e = U.ease(18, dt);
+            aimZ += (aim[0] - aimZ) * e; aimY += (aim[1] - aimY) * e;
+            if (world.project(Pitch.HL, aimY, aimZ, pt) && pt[0] * ui.w < ui.w - safeR - 20) {
+                boolean over = aimY > Pitch.GH - 0.1f;
+                ui.target(pt[0] * ui.w, pt[1] * 720, m.charge >= 0 && m.chargeShot ? 22 : 17, over ? Ui.SOFT : Ui.CORAL, 1);
+            } else far = true;
+        } else far = att && c != null && c.x < Pitch.HL - Match.SHOT_RANGE + 4;
+        edgeA += ((far ? 1 : 0) - edgeA) * U.ease(6, dt);
+        if (edgeA < 0.02f || !world.project(Pitch.HL, 1, 0, pt)) return;
+        float x = ui.w - safeR - 74 + 5 * U.sin(time * 4), y = U.clamp(pt[1] * 720, 150, 300);
+        ui.icon("right", x + 38, y, 62, Ui.INK, edgeA); ui.icon("right", x + 37, y, 44, Ui.CORAL, edgeA); ui.target(x, y, 19, Ui.CORAL, edgeA);
     }
 
     private void sprintBar(Player p) {
         float x = ctl.bx[2], y = ctl.by[2] + ctl.br[2] + 12, bw = 90;
         if (p.energy > 0.985f) return;
         ui.rect(x - bw / 2 - 3, y - 3, bw + 6, 15, 0, Ui.INK, 0.9f);
-        ui.rect(x - bw / 2, y, Math.max(2, bw * p.energy), 9, 0, p.energy < 0.25f ? Ui.CORAL : Ui.CREAM, 1);
+        ui.rect(x - bw / 2, y, Math.max(2, bw * p.energy), 9, 0, p.energy < 0.25f ? Ui.CORAL : Ui.GOLD, 1);
     }
 
     private void power(Match m) {
@@ -449,20 +489,23 @@ public final class Game {
         if (m.isPens()) { x = ui.w / 2; y = 640; bw = 260; }
         ui.rect(x - bw / 2 - 3, y - 3, bw + 6, 20, 0, Ui.INK, 0.9f);
         boolean high = m.chargeShot && m.charge > 0.86f;
-        ui.rect(x - bw / 2, y, Math.max(4, bw * m.charge), 14, 0, high ? Ui.CORAL : m.chargeShot ? Ui.GOLD : Ui.MINT, 1);
+        ui.rect(x - bw / 2, y, Math.max(4, bw * m.charge), 14, 0, high ? Ui.SOFT : m.chargeShot ? Ui.CORAL : Ui.SKY, 1);
         if (m.chargeShot) ui.rect(x - bw / 2 + bw * 0.86f, y, 2, 14, 0, 0xFFFFFF, 0.8f);
     }
 
-    private void penaltyHud(Match m) {
+    private void penaltyHud(Match m, float dt) {
         boolean kick = m.restartSide == 0;
         if (kick && !m.penStruck) {
             float gx = m.penEnd * Pitch.HL, z = m.penEnd * m.penAim * Pitch.GW * 0.93f, y = 0.25f + m.penAimY * 1.95f;
             if (world.project(gx, y, z, pt)) {
                 float x = pt[0] * ui.w, yy = pt[1] * 720, r = 24 + 14 * Math.max(0, m.penPower - 0.6f);
-                ui.ring(x, yy, r, 4, 0xFFFFFF, 0.95f); ui.circle(x, yy, 5, Ui.CORAL, 1);
+                ui.target(x, yy, r, Ui.CORAL, 1);
             }
+        } else if (!kick && !m.penStruck) {
+            m.aimDive(session.pad, aim);
+            diveZ += (aim[0] - diveZ) * U.ease(16, dt); diveY += (aim[1] - diveY) * U.ease(16, dt);
+            if (world.project(m.penEnd * Pitch.HL, diveY, diveZ, pt)) ui.target(pt[0] * ui.w, pt[1] * 720, 26, Ui.GOLD, 1);
         }
-        if (m.phaseT < 2.6f && !m.penStruck) caption(kick ? "Aim with the stick, hold SHOOT, let go" : "Hold the stick the way you want to dive", 100, U.clamp((2.6f - m.phaseT) * 2, 0, 1));
     }
 
     private void radar(Match m) {
@@ -470,12 +513,14 @@ public final class Game {
         // On squarer screens the buttons reach the middle: move the map to the top.
         if (Math.abs(ctl.bx[0] - ui.w / 2) < rw / 2 + ctl.br[0] + 8) y = 16;
         ui.rect(x, y, rw, rh, 1, Ui.INK, 0.38f); ui.frame(x, y, rw, rh, 1, 2.5f, Ui.CREAM, 0.75f); ui.rect(x + rw / 2 - 1, y, 2, rh, 0, Ui.CREAM, 0.45f);
+        // Each end in the colours of the side defending it.
+        ui.rect(x, y, 9, rh, 0, m.teams[0].club.shirt, 1); ui.rect(x + rw - 9, y, 9, rh, 0, m.teams[1].club.shirt, 1);
         float sx = rw / (2 * Pitch.HL), cy = y + rh / 2, cx = x + rw / 2;
         for (int s = 1; s >= 0; s--) for (Player p : m.teams[s].p) {
             if (p.off) continue;
             boolean c = p == m.controlled;
             float px = cx + U.clamp(p.x, -Pitch.HL, Pitch.HL) * sx, py = cy + U.clamp(p.z, -Pitch.HW, Pitch.HW) * sx;
-            if (c) ui.circle(px, py, 7, 0xFFFFFF, 0.95f);
+            if (c) ui.circle(px, py, 8, Ui.GOLD, 1);
             ui.circle(px, py, 4.6f, m.teams[s].club.shirt, 0.95f);
         }
         ui.circle(cx + U.clamp(m.ball.x, -Pitch.HL, Pitch.HL) * sx, cy + U.clamp(m.ball.z, -Pitch.HW, Pitch.HW) * sx, 3.4f, 0xFFFFFF, 1);

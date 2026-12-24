@@ -89,7 +89,9 @@ public final class Match {
         pens = new List[]{new ArrayList<Boolean>(), new ArrayList<Boolean>()};
         brain = new Brain(this);
         if (cfg.practice) for (Player p : teams[1].p) if (!p.keeper()) p.off = true;
-        firstKickoff = kickoffSide = cfg.practice ? 0 : rng.i(2);
+        // The person always has the first touch of a match; the other side starts the second half.
+        int toss = rng.i(2);
+        firstKickoff = kickoffSide = cfg.practice ? 0 : cfg.human >= 0 ? cfg.human : toss;
         if (cfg.shootoutOnly) {
             period = 3;
             place(KICKOFF, 0, 0, 0);
@@ -122,6 +124,9 @@ public final class Match {
         return lastSide == cfg.human;
     }
 
+    /** How far out a shot is still worth pointing at the goal for. */
+    public static final float SHOT_RANGE = 27;
+    private float kickoffRun;
     private int ticks;
     /** Steps taken since the match began. */
     public int ticks() { return ticks; }
@@ -456,12 +461,46 @@ public final class Match {
         return (k.z > ball.z * 0.15f ? -1 : 1) * 0.6f;
     }
 
+    /** Who a pass would go to now: whoever the stick points at, or with the stick at rest whoever is easiest to find. */
+    public Player meant(Player c, Pad pad, float reach, boolean high) {
+        float m = pad.mag(), h = m > 0.2f ? U.atan2(pad.mz, pad.mx) : c.heading;
+        Player to = aimMate(c, U.cos(h), U.sin(h), reach, high);
+        if (to != null || m > 0.2f) return to;
+        float bd = 1e9f;
+        for (int i = 1; i < 8; i++) {
+            Player q = aimMate(c, U.cos(h + i * U.PI / 4), U.sin(h + i * U.PI / 4), reach, high);
+            if (q != null && !q.keeper() && U.dist(q.x, q.z, c.x, c.z) < bd) { bd = U.dist(q.x, q.z, c.x, c.z); to = q; }
+        }
+        return to;
+    }
+
+    /** Where the ball would cross the line if it were shot now: world z and height. False when no shot is on. */
+    public boolean aimShot(Pad pad, float[] out) {
+        Player c = controlled;
+        if (c == null || pad == null || !(owner == c && c.state != Player.HOLD || phase == RESTART && taker == c && restart == FREEKICK)) return false;
+        float dir = team(c).dir;
+        if (U.dist(c.x, c.z, dir * HL, 0) > SHOT_RANGE || pad.mag() > 0.4f && pad.mx / pad.mag() * dir < -0.35f && U.dist(c.x, c.z, dir * HL, 0) > 16) return false;
+        float power = U.clamp(0.12f + (chargeShot ? Math.max(0, charge) : 0) * 0.92f, 0, 1.04f);
+        out[0] = humanAim(c, pad) * GW * 0.84f; out[1] = 0.25f + (float) Math.pow(power, 1.7f) * 2.35f;
+        return true;
+    }
+
+    /** Who the switch button would give the person next. */
+    public Player nextDefender() { return cfg.human < 0 || controlled == null ? null : bestDefender(human(), controlled); }
+
+    /** Where a penalty dive would go with the stick held like this: world z and height. */
+    public void aimDive(Pad pad, float[] out) {
+        float sx = pad.mx, sy = -pad.mz;
+        boolean side = Math.abs(sx) >= 0.28f;
+        out[0] = side ? penRight() * U.clamp(sx, -1, 1) * GW * 0.85f : 0; out[1] = U.clamp(side ? 0.95f + sy * 1.1f : 1.1f + sy, 0.35f, 2.0f);
+    }
+
     private void humanPass(Player c, Pad pad, float hold) {
         boolean high = hold > 0.24f;
         float m = pad.mag();
         float dx = m > 0.2f ? pad.mx / m : U.cos(c.heading), dz = m > 0.2f ? pad.mz / m : U.sin(c.heading);
         float reach = high ? 14 + U.clamp((hold - 0.2f) / 0.48f, 0, 1) * 24 : 13;
-        Player to = aimMate(c, dx, dz, reach, high);
+        Player to = meant(c, pad, reach, high);
         if (to == null) {
             float d = high ? reach : 12;
             float px = U.clamp(c.x + dx * d, -HL + 1, HL - 1), pz = U.clamp(c.z + dz * d, -HW + 1, HW - 1);
@@ -1242,6 +1281,7 @@ public final class Match {
         if (taker != null) {
             if (restart == KICKOFF) taker.heading = team(taker).dir > 0 ? 0 : U.PI;
         }
+        if (cfg.human >= 0 && restartSide != cfg.human) controlled = bestDefender(human(), null);
     }
 
     private void stepRestart(Pad pad, float dt) {
@@ -1266,6 +1306,9 @@ public final class Match {
             if (pad.shoot) { charge = U.clamp(pad.shootT / 0.75f, 0, 1); chargeShot = true; }
             else if (pad.pass && pad.passT > 0.18f) { charge = U.clamp((pad.passT - 0.18f) / 0.5f, 0, 1); chargeShot = false; }
             boolean ps = pad.passUp || (pad.pass && pad.passT > 0.68f), sh = pad.shootUp || (pad.shoot && pad.shootT > 0.95f);
+            // Running off with the ball is the most natural way to start, so it counts as taking the kick-off.
+            kickoffRun = restart == KICKOFF && m > 0.3f ? kickoffRun + dt : 0;
+            if (kickoffRun > 0.22f && !pad.pass && !pad.shoot && !ps && !sh) { kickoffRun = 0; setPhase(PLAY); owner = k; lastTouch = k; lastSide = k.side; return; }
             if (phaseT < 0.15f || !(ps || sh)) return;
             float hold = ps ? (pad.pass ? pad.passT : pad.passHeld) : (pad.shoot ? pad.shootT : pad.shootHeld);
             setPhase(PLAY);

@@ -85,24 +85,47 @@ public final class Controls {
     /** After the first simulation step has seen a tap, drop it. */
     public void seen(Pad p) { passTap = shootTap = false; p.pass = held(0); p.shoot = held(1); }
 
-    public void draw(Ui ui, String[] icons, String[] labels, boolean penalty) {
+    /** Seconds since the stick was last touched, and whether it has been used at all in this match. */
+    private float idle;
+    private boolean known;
+    private final float[] warm = new float[3], turn = new float[3];
+    private final String[] was = new String[3];
+
+    public void begin() { known = false; idle = 0; }
+
+    /**
+     * hot: how much each button would do now, 0 to 1. waiting: the match stands still until the person does something.
+     * Each button carries the mark it puts on the pitch: a blue pointer for a team-mate, a red target for the goal or a tackle.
+     */
+    public void draw(Ui ui, String[] labels, float[] hot, boolean waiting, float time, float dt) {
+        idle = stickOn ? 0 : idle + dt;
+        if (stickOn && U.len(mx, mz) > 0.3f) known = true;
         if (stickOn) {
             ui.circle(stickX, stickY, 86, Ui.INK, 0.24f); ui.ring(stickX, stickY, 86, 4, 0xFFFFFF, 0.55f);
             float dx = knobX - stickX, dy = knobY - stickY, d = U.len(dx, dy);
             if (d > 78) { dx *= 78 / d; dy *= 78 / d; }
             ui.circle(stickX + dx, stickY + dy + 3, 41, Ui.INK, 0.30f); ui.circle(stickX + dx, stickY + dy, 39, Ui.CREAM, 0.92f);
         } else {
-            float x = left ? w - 190 : 190;
-            ui.ring(x, 540, 70, 3, 0xFFFFFF, 0.20f); ui.circle(x, 540, 30, 0xFFFFFF, 0.16f);
+            // Until it has been used, the stick plays itself: a push, a sweep round, and back.
+            float x = left ? w - 190 : 190, a = known ? U.smooth(4, 5, idle) : 1, t = time * 0.42f % 1, out = 52 * a * U.smooth(0, 0.14f, t) * (1 - U.smooth(0.82f, 0.95f, t)), ang = -1.1f * U.sin(U.smooth(0.2f, 0.8f, t) * U.TAU);
+            ui.circle(x, 540, 80, Ui.INK, 0.10f + 0.16f * a); ui.ring(x, 540, 80, 4, 0xFFFFFF, 0.28f + 0.42f * a);
+            ui.circle(x + U.cos(ang) * out, 540 + U.sin(ang) * out, 37, Ui.CREAM, 0.28f + 0.6f * a);
         }
-        int[] col = {Ui.GREEN, Ui.RED, Ui.BLUE};
+        int[] col = {Ui.BLUE, Ui.RED, Ui.OCHRE};
         for (int i = 0; i < 3; i++) {
-            if (icons[i] == null) continue;
+            if (labels[i] == null) continue;
+            // A new job turns the button over like a disc of card.
+            if (!labels[i].equals(was[i])) { turn[i] = was[i] == null ? 0 : 1; was[i] = labels[i]; }
+            turn[i] = Math.max(0, turn[i] - dt * 5);
+            warm[i] += (hot[i] - warm[i]) * U.ease(10, dt);
             boolean h = held(i);
-            float r = h ? br[i] - 3 : br[i];
-            ui.circle(bx[i], by[i], br[i], h ? U.mix(col[i], Ui.CREAM, 0.35f) : col[i], 0.94f);
-            ui.ring(bx[i], by[i], br[i], 4, Ui.INK, 0.95f); ui.ring(bx[i], by[i], r - 9, 2, Ui.CREAM, 0.85f);
-            ui.fit(labels[i], bx[i], by[i], br[i] * 0.56f, br[i] * 1.5f, Ui.CREAM, 1, 1);
+            float breath = waiting && hot[i] > 0.5f ? 0.05f * (0.5f + 0.5f * U.sin(time * 5)) : 0, r = br[i] * (0.93f + 0.09f * warm[i] + breath) * (1 - 0.5f * U.sin(turn[i] * U.PI));
+            int c = U.mix(U.mix(col[i], Ui.INK, 0.45f), col[i], warm[i]);
+            ui.circle(bx[i], by[i], r, h ? U.mix(c, Ui.CREAM, 0.35f) : c, 0.94f);
+            ui.ring(bx[i], by[i], r, 4, Ui.INK, 0.95f); ui.ring(bx[i], by[i], r - (h ? 12 : 9), 2, Ui.CREAM, 0.35f + 0.5f * warm[i]);
+            float lit = 0.6f + 0.4f * warm[i], down = i == 2 ? 0 : r * 0.17f;
+            if (i == 0) ui.pointer(bx[i], by[i] - r * 0.42f, r * 0.42f, Ui.SKY, lit); else if (i == 1) ui.target(bx[i], by[i] - r * 0.40f, r * 0.22f, Ui.CREAM, lit);
+            ui.fit(labels[i], bx[i], by[i] + down, r * 0.50f, r * 1.5f, Ui.CREAM, lit, 1);
         }
     }
 }

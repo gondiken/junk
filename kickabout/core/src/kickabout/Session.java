@@ -11,7 +11,6 @@ import kickabout.sim.MatchConfig;
 import kickabout.sim.Pad;
 import kickabout.sim.Pitch;
 import kickabout.sim.Player;
-import kickabout.sim.Team;
 
 /** One match being played: fixed-step simulation, smooth drawing in between, sounds, replays. */
 public final class Session {
@@ -32,10 +31,10 @@ public final class Session {
     public String note = "", noteSub = "";
     public float noteT = 9;
     public float fade;
-    /** Practice prompts. */
-    public int lesson = -1;
-    private float lessonT;
-    private int lessonCount;
+    /** The team-mate a pass would find now, or the one the switch button would give. */
+    public Player mate;
+    /** Where a pass would go now. */
+    public float passX, passZ;
     private float netX, netY, netZ;
     public float crowdLevel;
     private float introT;
@@ -119,7 +118,6 @@ public final class Session {
                 if (++recordStep % 4 == 0 && (m.phase == Match.PLAY || m.phase == Match.GOAL || m.phase == Match.DEAD)) { ring[ringAt].copy(cur); ringAt = (ringAt + 1) % RN; ringN = Math.min(RN, ringN + 1); }
                 if (m.phase == Match.GOAL && replayDue && m.phaseT > 2.7f) { startReplay(); break; }
             }
-            if (lesson >= 0) lessons(dt);
         }
         show.blend(prev, cur, acc / Match.DT);
         camera(live ? dt : dt * 0.25f, aspect);
@@ -143,6 +141,8 @@ public final class Session {
         }
         float lead = 0;
         if (m.cfg.human >= 0 && m.phase == Match.PLAY) lead = m.attacking() ? 4.5f : -1.5f;
+        // Near their goal, look ahead so that the goal itself stays clear of the buttons.
+        if (m.cfg.human >= 0 && m.attacking()) lead += 7 * U.smooth(Pitch.HL - 34, Pitch.HL - 20, m.ball.x);
         lead += U.clamp(m.ball.vx * 0.18f, -3, 3);
         world.cam.follow(show.bx, show.bz, lead, aspect, dt);
     }
@@ -162,20 +162,28 @@ public final class Session {
     static int fig(Player p) { return p.side * 11 + p.slot; }
 
     private void marks() {
-        mk.controlled = mk.target = -1; mk.landing = false; mk.aim = false;
+        mate = null;
+        mk.controlled = mk.target = mk.carrier = -1; mk.landing = false; mk.aim = false;
         Player c = m.controlled;
         if (m.isPens() || m.over() || c == null) return;
         if (m.phase == Match.GOAL || m.phase == Match.HALFTIME) return;
         mk.controlled = fig(c);
-        mk.color = m.attacking() ? 0xFFF1A8 : 0x9FE3FF;
+        // Gold is always the player under your thumb, blue the team-mate a button acts on, red the player to stop.
+        mk.color = 0xFFD257;
         float mg = pad.mag();
         if (mg > 0.2f) { mk.aim = true; mk.aimX = pad.mx / mg; mk.aimZ = pad.mz / mg; }
         boolean mine = m.owner == c || m.phase == Match.RESTART && m.taker == c;
         if (mine) {
             float dx = mg > 0.2f ? pad.mx / mg : U.cos(c.heading), dz = mg > 0.2f ? pad.mz / mg : U.sin(c.heading);
             boolean high = m.charge > 0 && !m.chargeShot;
-            Player t = m.aimMate(c, dx, dz, high ? 14 + m.charge * 24 : 13, high);
-            if (t != null) mk.target = fig(t);
+            float reach = high ? 14 + m.charge * 24 : 12;
+            Player t = m.meant(c, pad, high ? reach : 13, high);
+            // With nobody there the ball still goes that way.
+            passX = t != null ? t.x : U.clamp(c.x + dx * reach, 1 - Pitch.HL, Pitch.HL - 1); passZ = t != null ? t.z : U.clamp(c.z + dz * reach, 1 - Pitch.HW, Pitch.HW - 1);
+            if (t != null) { mk.target = fig(t); mate = t; }
+        } else if (!m.attacking() && m.phase == Match.PLAY) {
+            mate = m.nextDefender();
+            if (m.owner != null && m.owner.side != c.side && m.owner.state != Player.HOLD) mk.carrier = fig(m.owner);
         }
         // Show where a high ball will land.
         if (m.owner == null && m.phase == Match.PLAY && (m.ball.y > 2.2f || m.ball.vy > 5)) {
@@ -278,30 +286,4 @@ public final class Session {
         world.cam.cut(); world.clearTrail();
         m.skipGoal();
     }
-
-    // ------------------------------------------------------------ first-time lessons
-
-    public static final String[] LESSONS = {
-        "Put your left thumb anywhere on the left and slide it to run",
-        "Tap PASS. The ball goes to the team-mate you point at",
-        "Hold PASS a moment for a high ball over the top",
-        "Get near the goal, then hold SHOOT and let go. Point up or down to pick a corner",
-        "Hold SPRINT to run faster. It tires your player, so use it in bursts",
-        "That is everything. When you defend, the same buttons become SWITCH and SLIDE. Enjoy the empty pitch"};
-
-    private void lessons(float dt) {
-        lessonT += dt;
-        boolean done = false;
-        switch (lesson) {
-            case 0: if (pad.mag() > 0.3f) lessonCount++; done = lessonCount > 90; break;
-            case 1: done = m.teams[0].passesDone >= 2; break;
-            case 2: if (m.ball.y > 3) lessonCount++; done = lessonCount > 10 && m.owner != null; break;
-            case 3: done = m.teams[0].shots >= 1 && m.phase == Match.PLAY && lessonT > 3 || m.teams[0].score > 0; break;
-            case 4: if (pad.sprint && pad.mag() > 0.3f) lessonCount++; done = lessonCount > 60; break;
-            default: if (lessonT > 9) { lesson = -1; return; }
-        }
-        if (done) { lesson++; lessonT = 0; lessonCount = 0; game.sound(Sfx.SWITCH, 0.4f, 1.2f); }
-    }
-
-    Team us() { return m.teams[0]; }
 }
