@@ -63,6 +63,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
         Body.file = asset("people.bin");
+        Clips.load(asset("clips.bin"));
         app = new App(this, asset("font.bin"), asset("moves.txt"));
         for (int i = 0; i < Sound.FILES.length; i++) app.sound.recording(i, asset("sounds/" + Sound.FILES[i] + ".wav"));
         speaker = new Speaker(app.sound);

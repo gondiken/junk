@@ -1018,10 +1018,7 @@ public final class Field {
             if (over < 26) { through(m); return; }
             m.go(feastX, feastZ, 6.4f);
             if (d > 1.5f) { m.mood = JOY[style]; return; }
-            boolean mobbed = false;
-            for (Man o : men) mobbed |= o.ours && o != m && dist(o.x - m.x, o.z - m.z) < 1.6f;
-            m.mood = mobbed && over < 330 ? Man.LEAP : style % 2 == 0 ? Man.ARMS_UP : Man.FISTS;
-            bounce(m, k, m.mood == Man.LEAP);
+            m.mood = style % 2 == 0 ? Man.ARMS_UP : Man.FISTS;
         } else if (m.ours) {
             // Everybody to the scorer: half round behind them, an arm's length apart, leaping; then still, as for a photograph.
             if (over < 14 + 40 * odd(k, 31)) { m.legs(m.vx * 0.6f, m.vz * 0.6f); if (over > 10) m.mood = Man.ARMS_UP; return; }
@@ -1031,24 +1028,10 @@ public final class Field {
             if (Math.hypot(m.x - s.x, m.z - s.z) > 2.6f) ox *= 1.6f;
             d = dist(s.x + ox - m.x, s.z - oz - m.z);
             m.go(s.x + ox, s.z - oz, 5.6f + 1.8f * odd(k, 32));
-            m.mood = d > 0.9f ? Man.ARMS_UP : over < 330 ? Man.LEAP : new int[]{Man.FISTS, Man.CLAP, Man.ARMS_UP, Man.FISTS, Man.CLAP, Man.ARMS_UP, Man.ARMS_UP, Man.CLAP}[seat % 8];
-            bounce(m, k, m.mood == Man.LEAP && d < 0.5f && Math.hypot(m.vx, m.vz) < 1);
+            m.mood = d > 0.9f ? Man.ARMS_UP : new int[]{Man.FISTS, Man.CLAP, Man.ARMS_UP, Man.FISTS, Man.CLAP, Man.ARMS_UP, Man.ARMS_UP, Man.CLAP}[seat % 8];
         } else {
             glum(m, k);
         }
-    }
-
-    /** Up and down, each a little out of time: down into the knees first, and whoever is in the air comes down before anything else. */
-    private void bounce(Man m, int k, boolean on) {
-        if (m.beat < 0) { if (!on) return; m.beat = 0.62f; }
-        float was = m.beat;
-        m.beat += DT * (2.0f + 0.35f * odd(k, 33));
-        if (m.beat >= 1) { m.beat -= 1; if (!on) m.beat = -1; }
-        else if (!on && was < 0.62f && m.beat >= 0.62f) m.beat = -1;
-        if (m.beat < 0) return;
-        m.mood = Man.LEAP;
-        float q = m.beat / 0.62f;
-        m.hip = q < 1 ? 0.19f * 4 * q * (1 - q) : -0.07f * (float) Math.sin(Math.PI * (m.beat - 0.62f) / 0.38f);
     }
 
     /** The move is over: a few more steps of whatever they were doing, then a stroll of their own. */

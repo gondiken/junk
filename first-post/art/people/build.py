@@ -121,16 +121,16 @@ ank=sh('foot.R')[1]; SOCK=kn[1]-.052
 P=Parts()  # everything that belongs to every person
 HF=[f for f in bfc if not all(top[v]|low[v] for v in f) and not all(bv[v,1]<SOCK-.03 for v in f)]
 def shoes():
-    out=Parts(); S=Boot()
+    out=Parts()
     for sd,s_ in((1,'.R'),(-1,'.L')):
-        fj=sh('foot'+s_); sel=[i for i in range(len(bv)) if bv[i,1]<.03 and bv[i,0]*sd>0]; q=bv[sel]; heel=q[q[:,2]>q[:,2].max()-.02].mean(0); toe=q[q[:,2]<q[:,2].min()+.03].mean(0)
-        dr=toe-heel; ang=math.atan2(dr[0],-dr[2])*.8; L=np.linalg.norm(dr[[0,2]]); k=(L+.030)/.297*1.03; C_,S_=math.cos(ang),math.sin(ang); R=np.array([[C_,0,-S_],[0,1,0],[S_,0,C_]])
-        base=np.array([fj[0],0,fj[2]])
-        for V_,F_,m,U_,_ in S.parts:
-            v=np.array(V_)*k; v[:,2]+=.004; v[:,0]*=sd; v=v@R.T+base
-            f_=[tuple(reversed(f)) if sd>0 else f for f in F_]
-            ao=np.clip(.45+v[:,1]*7,.45,1) if m!='outsole' else .5
-            out.add(v,f_,ao,MI[m],{'FOOT' if sd>0 else 'FOOT2':1.},U_)
+        fj=sh('foot'+s_); q=bv[(bv[:,1]<.16)&(bv[:,0]*sd>0)]; f=q[q[:,1]<.03]; heel=f[f[:,2]>f[:,2].max()-.02].mean(0); toe=f[f[:,2]<f[:,2].min()+.03].mean(0)
+        dr=toe-heel; ang=math.atan2(dr[0],-dr[2])
+        for V_,F_,m,U_ in Boot(q,fj,ang,sd).parts:
+            ao=np.clip(.45+V_[:,1]*7,.45,1) if m!='outsole' else .5
+            # The rim gives with the ankle.
+            up=np.clip((V_[:,1]-.062)/.05,0,1)*.45; w=np.zeros((len(V_),len(BI))); a='' if sd>0 else '2'
+            w[:,BI['SHIN'+a]]=up; w[:,BI['FOOT'+a]]=1-up
+            out.add(V_,F_,ao,MI[m],[*w],U_)
     return out
 SHO=shoes()
 def socks():
@@ -139,7 +139,7 @@ def socks():
     for sd,s_ in((1,'.R'),(-1,'.L')):
         f0,k0=sh('foot'+s_),sh('lowerleg01'+s_); V=[];F_=[]
         for j in range(n):
-            t=j/(n-1); y=.066+(SOCK-.066)*min(1,t*1.07); q=bv[(abs(bv[:,1]-y)<.035)&(bv[:,0]*sd>0)&(bv[:,2]>-.09)]; c=(q.max(0)+q.min(0))/2; u=(y-ank)/(SOCK-ank)
+            t=j/(n-1); y=.058+(SOCK-.058)*min(1,t*1.07); q=bv[(abs(bv[:,1]-y)<.035)&(bv[:,0]*sd>0)&(bv[:,2]>-.09)]; c=(q.max(0)+q.min(0))/2; u=(y-ank)/(SOCK-ank)
             for i in range(seg):
                 a=2*math.pi*i/seg; dv=np.array([math.sin(a),0,-math.cos(a)]); o=np.array([c[0],y,c[2]]); l,_,_,_=bvh.ray_cast(Vector(o),Vector(dv)); r=np.linalg.norm(np.array(l)-o) if l is not None else .04
                 g=.007*max(0,-dv[2])**.7*math.sin(np.clip((u-.12)/.72,0,1)*math.pi)**.5
@@ -272,7 +272,7 @@ hb=PV[:,1].min(); piece('shorts',PV,PF_,MI['bottom'],pA,np.clip((PV[:,1]-hb)*4,0
 sw_=[]
 toe_z=(sh('toe1-1.R')[2]+sh('toe3-1.R')[2])/2
 for v,w_ in zip(SHO.V,SHO.W):
-    k=np.clip((toe_z+.012-v[2])/.03,0,1); b_='FOOT' if 'FOOT' in w_ else 'FOOT2'; sw_.append({b_:1-k,b_.replace('FOOT','TOE'):k})
+    k=np.clip((toe_z+.012-v[2])/.03,0,1); b_='FOOT' if w_[BI['FOOT']]>w_[BI['FOOT2']] else 'FOOT2'; w_=np.array(w_); w_[BI[b_.replace('FOOT','TOE')]]=w_[BI[b_]]*k; w_[BI[b_]]*=1-k; sw_.append(w_)
 piece('boots',SHO.V,SHO.F,np.array(SHO.E),SHO.A,0,SHO.U,sw_,lod=(3000,420))
 piece('socks',SOC.V,SOC.F,np.array(SOC.E),SOC.A,0,SOC.U,SOC.W,lod=(1500,260))
 V_=[];F_=[];U_=[];M_=[]

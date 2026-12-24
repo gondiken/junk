@@ -38,7 +38,7 @@ public final class Motion {
     private final float[] grip = new float[2], curl = {0, 0};
 
     public Motion(Body b, float scale, int seed) {
-        this.b = b; k = scale; this.seed = seed * 1.7f;
+        this.b = b; k = scale; this.seed = seed * 1.7f; id = seed;
         float[][] q = b.rest;
         thigh = dist(q[Body.THIGH], q[Body.SHIN]) * k; shin = dist(q[Body.SHIN], q[Body.FOOT]) * k;
         ankle = q[Body.FOOT][1] * k; hipY = q[Body.THIGH][1] * k; hipX = q[Body.THIGH][0] * k;
@@ -225,6 +225,7 @@ public final class Motion {
         fly = false;
         flyY = 0;
         fall = 0;
+        swing.trunk = swing.arms = 0;
         open = 0;
         reaching = 1;
         rate = 0.38f;
@@ -233,6 +234,7 @@ public final class Motion {
         walk(t, i);
         base(t, i, f, lookX, lookY, lookZ);
         mood(t, i, f);
+        record(t, i, f, now);
         if (now != null) switch (now.kind) {
             case Act.KICK: kick(t, now, i, f); break;
             case Act.HEAD: header(t, now, i, f); break;
@@ -345,6 +347,77 @@ public final class Motion {
         if (m >= Man.WINGS && m <= Man.LEAP || m == Man.ARMS_UP || m == Man.CLAP) rate = 0.22f; else if (m >= Man.WAIT) rate = 0.12f; else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) rate = 0.10f;
     }
 
+    // ---- Recorded people ---------------------------------------------------------------------------------------
+
+    /** A recording laid over what was worked out: which way it faces, and how much of trunk, arms, head, and hips with feet it decides. */
+    private static final class Layer { final float[] v = new float[Clip.W]; float way, trunk, arms, head, feet; }
+    private final Layer act = new Layer(), swing = new Layer();
+    private final float[] other = new float[Clip.W];
+    private final int id;
+    /** The recording being followed and the one it is taking over from; where in them; how far the change has got. */
+    private Clip clip, before;
+    private int kind = -1, turnNo, idle;
+    private float at, was0, change = 1;
+    /** Where each foot was put down, so that it stays there. */
+    private final float[] offX = new float[2], offZ = new float[2], stoodX = new float[2], stoodZ = new float[2];
+    private final boolean[] stood = new boolean[2];
+
+    private static float odd(int a, int b) { int h = a * 374761393 + b * 668265263; h = (h ^ h >>> 13) * 1274126177; return ((h ^ h >>> 16) & 0xFFFF) / 65535f; }
+
+    /** What somebody does who has nothing to do with the ball right now: like a person, and like nobody else on the pitch. */
+    private void record(Track t, int i, float f, Act now) {
+        int m = t.mood(i), want = -1;
+        boolean still = !going && sp < 0.45f, joy = m >= Man.WINGS && m <= Man.LEAP || m == Man.ARMS_UP || m == Man.CLAP || m == Man.KNEEL;
+        float trunk = 1, arms = 1, head = 0.85f, feet = 1;
+        idle = still ? idle + 1 : 0;
+        if (now != null && now.kind != Act.TRAP && now.kind != Act.NUDGE || limp > 0.03f || t.hand(i) > 0.04f || Math.abs(t.roll(i)) > 0.05f) want = -1;
+        else if (joy) { want = still ? m == Man.CLAP && id % 3 != 0 ? Clip.LAUGH : Clip.CHEER : Clip.RUNJOY; if (!still) { feet = 0; trunk = 0.55f; head = 0.6f; } }
+        else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) { if (still) want = Clip.SULK; else if (sp < 2.4f) { want = Clip.TRUDGE; feet = 0; trunk = 0.6f; arms = 0.85f; head = 0.7f; } }
+        else if (m == Man.NONE || m == Man.WAIT || m == Man.POSE) { if (still && idle > 6) { want = Clip.IDLE; head = 0.35f; } }
+        else if (m == Man.ALERT) { if (sp < 1.8f) { want = Clip.READY; head = 0.25f; if (!still) { feet = 0; arms = 0.7f; trunk = 0.4f; } } }
+        if (want >= 0 && (want != kind || clip == null || at > clip.n - 14)) {
+            // On to another one, never the one a neighbour is on.
+            boolean first = want != kind;
+            Clip[] all = Clip.of(want);
+            before = act.arms > 0.02f || act.trunk > 0.02f ? clip : null; was0 = at;
+            clip = all[((id * 3 + (first ? 0 : ++turnNo) * 2) % all.length + all.length) % all.length];
+            kind = want; change = before == null ? 1 : 0;
+            at = (want == Clip.IDLE || want == Clip.READY || want == Clip.TRUDGE || want == Clip.RUNJOY) && first ? odd(id, i) * clip.n * 0.6f : 0;
+        }
+        float on = want >= 0 ? 1 : 0, fast = now != null ? 0.14f : 0.055f;
+        act.trunk = near(act.trunk, trunk * on, fast); act.arms = near(act.arms, arms * on, fast); act.head = near(act.head, head * on, fast); act.feet = near(act.feet, feet * on, want >= 0 && feet > 0 ? 0.05f : 0.10f);
+        act.way = f;
+        if (clip == null || act.arms + act.trunk <= 0) { kind = -1; stood[0] = stood[1] = false; return; }
+        float pace = Clip.RATE * DT * (0.92f + 0.16f * odd(id, 77));
+        at += pace; was0 += pace;
+        clip.at(at, false, act.v);
+        if (change < 1) { change = Math.min(1, change + 0.036f); before.at(was0, false, other); Clip.mix(act.v, other, 1 - change * change * (3 - 2 * change)); }
+        // A foot that is down stays where it was put.
+        for (int s = 0; s < 2; s++) {
+            int o = Clip.FOOT + s * 5;
+            float leg = thigh + shin, fx0 = t.x(i) + (act.v[o] * cos(f) - act.v[o + 2] * sin(f)) * leg, fz0 = t.z(i) + (act.v[o] * sin(f) + act.v[o + 2] * cos(f)) * leg;
+            boolean down = act.v[o + 1] < 0.012f && act.feet > 0.05f;
+            if (down && stood[s]) { offX[s] = stoodX[s] - fx0; offZ[s] = stoodZ[s] - fz0; }
+            float far = hyp(offX[s], offZ[s]), let = down && far < 0.10f ? 1 : down ? 0.95f : 0.86f;
+            offX[s] *= let; offZ[s] *= let;
+            stood[s] = down; stoodX[s] = fx0 + offX[s]; stoodZ[s] = fz0 + offZ[s];
+        }
+    }
+
+    private static float near(float a, float b, float most) { return a + clamp(b - a, -most, most); }
+
+    private final float[] m0 = new float[9], m1 = new float[9], m2 = new float[9];
+
+    private static void times(float[] a, float[] b, float[] o) { for (int y = 0; y < 9; y += 3) for (int x = 0; x < 3; x++) o[y + x] = a[y] * b[x] + a[y + 1] * b[x + 3] + a[y + 2] * b[x + 6]; }
+
+    /** Turns pelvis and trunk the way the recorded person had them. */
+    private void lay(Layer l, int bone, int parent, int part, float w) {
+        if (w <= 0) return;
+        Clip.matrix(l.v, part, m0);
+        if (parent < 0) { id(m1); turn(m1, 1, -l.way); times(m1, m0, m2); } else times(r[parent], m0, m2);
+        Clip.towards(r[bone], m2, w);
+    }
+
     // ---- Playing the ball --------------------------------------------------------------------------------------
 
     /** Values over time: time, then one row of numbers; smooth in between. */
@@ -408,6 +481,12 @@ public final class Motion {
             going = true; phase = 0.02f - kf * 0.5f;
             lift(sf); since[sf] = 0.52f; stride[sf] = true; stride[kf] = false;
         }
+        // Trunk and arms, and most of the way of the foot, as in people who were recorded kicking footballs.
+        Clip[] kicks = Clip.of(Clip.KICK);
+        Clip real = kicks[Math.abs(id * 3 + a.at) % kicks.length];
+        real.at(real.hit + n * DT * Clip.RATE * (0.95f + 0.2f * pw), d < 0, swing.v);
+        swing.way = turn;
+        swing.trunk = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (0.45f + 0.5f * pw) * (1 - 0.8f * Math.min(1, high * 1.5f)); swing.arms = ease(-18, -9, n) * (1 - ease(13, 25, n)) * (0.6f + 0.4f * pw);
         keys(SWING, n);
         float w = ease(-17, -11, n) * (1 - ease(17, 26, n)), m = 0.45f + 0.55f * pw;
         int ka = d > 0 ? RARM : LARM, oa = d > 0 ? LARM : RARM;
@@ -600,36 +679,59 @@ public final class Motion {
 
     private void body(Track t, int i, float f) {
         // The hips can be no higher than the legs reach.
-        float want = hipY + c[UP] + (fly ? flyY : 0), x = t.x(i), z = t.z(i);
+        float want = hipY + c[UP] + (fly ? flyY : 0), x = t.x(i), z = t.z(i), wf = act.feet * act.feet * (3 - 2 * act.feet);
+        if (wf > 0) {
+            float leg = thigh + shin, ox = act.v[Clip.ROOT] * leg * wf, oz = act.v[Clip.ROOT + 2] * leg * wf;
+            want = mix(want, ankle + leg * (1 + act.v[Clip.ROOT + 1]), wf);
+            x += ox * cos(f) - oz * sin(f); z += ox * sin(f) + oz * cos(f);
+        }
         boolean lying = Math.abs(c[ROLL]) > 0.6f || c[UP] < -0.5f * k;
         float[] fr = {0, 0, 0};
         float top = 9;
         for (int s = 0; s < 2; s++) {
             foot(s);
+            if (wf > 0) step(s, f, wf);
             float d = s == 0 ? 1 : -1, hx = x + cos(f) * hipX * d, hz = z + sin(f) * hipX * d, q = hyp(ank[s][0] - hx, ank[s][2] - hz), l = (thigh + shin) * 0.997f;
             boolean carry = !air[s] && put[s][5] < 0.5f || put[s][5] >= 0.5f && put[s][1] < (loose ? 0.004f : 0.03f);
-            if (carry && !fly && !lying) top = Math.min(top, ank[s][1] + (float) Math.sqrt(Math.max(0.10f * k, l * l - q * q)));
+            if (carry && !fly && !lying && wf < 0.5f) top = Math.min(top, ank[s][1] + (float) Math.sqrt(Math.max(0.10f * k, l * l - q * q)));
         }
         // Nobody sinks to their knees because a foot was left behind: the heel comes up instead.
         if (want > top) want = Math.max(top, Math.min(want, hipY - 0.13f * k));
-        float quick = lying || fly ? 1 : want < hip ? 0.45f : 0.30f;
+        float quick = lying || fly || wf > 0.9f ? 1 : want < hip ? 0.45f : 0.30f;
         hip += (want - hip) * quick;
         float[] a = r[P];
         id(a);
         turn(a, 1, -(f + c[YAW])); turn(a, 2, -c[ROLL]); turn(a, 0, -c[PITCH]);
+        lay(act, P, -1, Clip.PELVIS, act.trunk); lay(swing, P, -1, Clip.PELVIS, swing.trunk);
         float[] h = b.rest[Body.THIGH], o = b.rest[P];
         // Leaning turns the body about the hips, so the hips stay over the track.
         p[P][0] = x + a[2] * (o[2] - h[2]) * k + a[1] * (o[1] - h[1]) * k; p[P][1] = hip + a[4] * (o[1] - h[1]) * k + a[5] * (o[2] - h[2]) * k; p[P][2] = z + a[8] * (o[2] - h[2]) * k + a[7] * (o[1] - h[1]) * k;
         child(S, P); turn(r[S], 0, -c[BEND] * 0.40f); turn(r[S], 2, -c[SIDE] * 0.5f); turn(r[S], 1, -c[TWIST] * 0.4f);
         child(C, S); turn(r[C], 0, -c[BEND] * 0.60f); turn(r[C], 2, -c[SIDE] * 0.5f); turn(r[C], 1, -c[TWIST] * 0.6f);
+        float worn = Math.max(act.trunk, swing.trunk);
+        if (worn > 0) {
+            lay(act, C, P, Clip.CHEST, act.trunk); lay(swing, C, P, Clip.CHEST, swing.trunk);
+            System.arraycopy(r[P], 0, m2, 0, 9); Clip.towards(m2, r[C], 0.45f); Clip.towards(r[S], m2, worn);
+            place(p[C], C, S);
+        }
         // The eyes stay level and on the ball whatever the trunk does.
         float face = clamp(c[LOOK] - c[YAW] - c[TWIST], -1.25f, 1.25f), nod = c[NOD] - (c[PITCH] + c[BEND]) * (lying ? 0.35f : 0.85f), tilt = lying ? 0 : -(c[ROLL] + c[SIDE]) * 0.6f;
         nod = clamp(nod, -0.75f, 0.75f);
         child(Body.NECK, C); turn(r[Body.NECK], 1, -face * 0.4f); turn(r[Body.NECK], 0, -nod * 0.4f); turn(r[Body.NECK], 2, -tilt * 0.5f);
         child(Body.HEAD, Body.NECK); turn(r[Body.HEAD], 1, -face * 0.6f); turn(r[Body.HEAD], 0, -nod * 0.6f); turn(r[Body.HEAD], 2, -tilt * 0.5f);
+        if (act.head > 0) {
+            lay(act, Body.HEAD, C, Clip.HEAD, act.head * act.trunk);
+            System.arraycopy(r[C], 0, m2, 0, 9); Clip.towards(m2, r[Body.HEAD], 0.5f); Clip.towards(r[Body.NECK], m2, act.head * act.trunk);
+            place(p[Body.HEAD], Body.HEAD, Body.NECK);
+        }
         for (int s = 0; s < 2; s++) {
             int l = s * L, q = s == 0 ? RARM : LARM;
             float d = s == 0 ? 1 : -1, up = Math.max(0, c[q + 1] - 0.9f) * 0.40f + Math.max(0, c[q] - 1.3f) * 0.22f;
+            for (int q0 = 0; q0 < 2; q0++) {
+                Layer y = q0 == 0 ? act : swing;
+                // Lifted arms take the shoulder with them.
+                if (y.arms > 0) up = mix(up, Math.max(0, (float) Math.acos(clamp(-y.v[Clip.ARM + s * 9 + 1], -1, 1)) - 0.9f) * 0.36f, y.arms);
+            }
             child(l + Body.CLAV, C); turn(r[l + Body.CLAV], 2, d * up);
             place(p[l + Body.UARM], l + Body.UARM, l + Body.CLAV);
             float[] m = r[l + Body.UARM];
@@ -638,6 +740,26 @@ public final class Motion {
             float ex = -m[1], ey = -m[4], ez = -m[7], bx = -m[2], by = -m[5], bz = -m[8];
             float lu = dist(b.rest[l + Body.UARM], b.rest[l + Body.FARM]) * k, lf = dist(b.rest[l + Body.FARM], b.rest[l + Body.HAND]) * k;
             float e = Math.max(0.05f, c[q + 3]), ce = cos(e), se = sin(e), gx = ex * ce + bx * se, gy = ey * ce + by * se, gz = ez * ce + bz * se, wx = bx * ce - ex * se, wy = by * ce - ey * se, wz = bz * ce - ez * se;
+            for (int q0 = 0; q0 < 2; q0++) {
+                Layer y = q0 == 0 ? act : swing;
+                float wa = y.arms;
+                if (wa <= 0) continue;
+                wa = wa * wa * (3 - 2 * wa);
+                float[] v = y.v, cr = r[C];
+                int ao = Clip.ARM + s * 9;
+                float qx = mix(ex, cr[0] * v[ao] + cr[1] * v[ao + 1] + cr[2] * v[ao + 2], wa), qy = mix(ey, cr[3] * v[ao] + cr[4] * v[ao + 1] + cr[5] * v[ao + 2], wa), qz = mix(ez, cr[6] * v[ao] + cr[7] * v[ao + 1] + cr[8] * v[ao + 2], wa), l0 = 1 / ((float) Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-5f);
+                ex = qx * l0; ey = qy * l0; ez = qz * l0;
+                qx = mix(gx, cr[0] * v[ao + 3] + cr[1] * v[ao + 4] + cr[2] * v[ao + 5], wa); qy = mix(gy, cr[3] * v[ao + 3] + cr[4] * v[ao + 4] + cr[5] * v[ao + 5], wa); qz = mix(gz, cr[6] * v[ao + 3] + cr[7] * v[ao + 4] + cr[8] * v[ao + 5], wa);
+                l0 = 1 / ((float) Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-5f);
+                gx = qx * l0; gy = qy * l0; gz = qz * l0;
+                bx = mix(bx, cr[0] * v[ao + 6] + cr[1] * v[ao + 7] + cr[2] * v[ao + 8], wa); by = mix(by, cr[3] * v[ao + 6] + cr[4] * v[ao + 7] + cr[5] * v[ao + 8], wa); bz = mix(bz, cr[6] * v[ao + 6] + cr[7] * v[ao + 7] + cr[8] * v[ao + 8], wa);
+                float on = ex * gx + ey * gy + ez * gz, sq = ex * bx + ey * by + ez * bz;
+                bx -= ex * sq; by -= ey * sq; bz -= ez * sq;
+                l0 = 1 / ((float) Math.sqrt(bx * bx + by * by + bz * bz) + 1e-5f);
+                bx *= l0; by *= l0; bz *= l0;
+                float so = (float) Math.sqrt(Math.max(0, 1 - on * on));
+                wx = bx * on - ex * so; wy = by * on - ey * so; wz = bz * on - ez * so;
+            }
             if (s == 0) reach += clamp(reaching - reach, -0.2f, 0.05f);
             if (s == 0) stretch += clamp(t.hand(i) - stretch, -0.05f, 1);
             float hd = stretch * reach;
@@ -701,6 +823,15 @@ public final class Motion {
         // On the ground a foot turns about its ball, or its heel; in the air about the ankle.
         float on = 1 - clamp(y / (0.12f * k), 0, 1), t0 = Math.max(0, to), back = footLen * (1 - cos(t0)) + footUp * sin(t0), up = footLen * sin(t0) - footUp * (1 - cos(t0));
         ank[s][0] = x + sin(ya) * back * on; ank[s][2] = z - cos(ya) * back * on; ank[s][1] = ankle + y + up * on + Math.max(0, -to) * 0.05f * on;
+    }
+
+    /** The foot of the recorded person, and from now on this one's. */
+    private void step(int s, float f, float w) {
+        int o = Clip.FOOT + s * 5;
+        float y = ankle + act.v[o + 1] * (thigh + shin), to = act.v[o + 4], ya = f + act.v[o + 3];
+        ank[s][0] = mix(ank[s][0], stoodX[s], w); ank[s][2] = mix(ank[s][2], stoodZ[s], w); ank[s][1] = mix(ank[s][1], y, w);
+        toes[s] = mix(toes[s], to, w); turned[s] += wrap(ya - turned[s]) * w;
+        if (w > 0.5f) { fx[s] = lx[s] = ank[s][0]; fz[s] = lz[s] = ank[s][2]; fy[s] = 0; yaw[s] = lyaw[s] = turned[s]; pitch[s] = clamp(to, 0, 0.6f); air[s] = stride[s] = false; u[s] = 0; }
     }
 
     /** How far a knee goes along with its foot: not all the way, and not at all when the foot points backwards. */

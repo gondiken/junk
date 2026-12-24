@@ -58,10 +58,12 @@ final class Gym {
             float far = 4.6f, an = view.equals("side") ? -1.35f : view.equals("front") ? 2.8f : view.equals("back") ? 0.3f : 0.9f;
             if (view.equals("up")) { o.cam.y = 2.9f; o.cam.pitch = -0.42f; far = 4.4f; an = -0.9f; }
             o.cam.x = x + (float) Math.sin(an) * far; o.cam.z = z + (float) Math.cos(an) * far; o.cam.yaw = an;
-            if (view.startsWith("hand") || view.startsWith("elbow")) {
-                float[] j = q.joint(view.startsWith("hand") ? Body.HAND : Body.FARM);
+            if (view.startsWith("hand") || view.startsWith("elbow") || view.startsWith("foot") || view.startsWith("chest")) {
+                float[] j = q.joint(view.startsWith("foot") ? Body.FOOT : view.startsWith("chest") ? Body.CHEST : view.startsWith("hand") ? Body.HAND : Body.FARM);
                 an = view.endsWith("2") ? 2.6f : view.endsWith("3") ? 0.6f : 1.35f; far = 1.1f; o.cam.tanV = Float.parseFloat(System.getProperty("tan", "0.3"));
                 o.cam.x = j[0] + (float) Math.sin(an) * far; o.cam.y = j[1]; o.cam.z = j[2] + (float) Math.cos(an) * far; o.cam.yaw = an; o.cam.pitch = -0.05f;
+                if (view.startsWith("foot")) { o.cam.y += 0.32f; o.cam.pitch = -0.32f; }
+                if (view.startsWith("chest")) { o.cam.y += 0.12f; o.cam.x += (float) Math.sin(an) * 1.1f; o.cam.z += (float) Math.cos(an) * 1.1f; }
             }
             o.cam.update();
             o.ballAt(bx, ky, bz);
