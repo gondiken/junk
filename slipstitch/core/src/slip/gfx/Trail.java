@@ -27,8 +27,17 @@ public final class Trail {
         p[o] = s.x;
         p[o + 1] = s.y;
         p[o + 2] = s.z;
-        p[o + 3] = U.sin(s.heading);
-        p[o + 4] = U.cos(s.heading);
+        // Across the way they went, so that a slide sideways leaves no kink.
+        float hx = n > 0 ? dx / d : U.sin(s.heading), hz = n > 0 ? dz / d : U.cos(s.heading);
+        if (n > 0) {
+            hx = 0.55f * hx + 0.45f * p[o - F + 3];
+            hz = 0.55f * hz + 0.45f * p[o - F + 4];
+            float l = Math.max(0.05f, U.sqrt(hx * hx + hz * hz));
+            hx /= l;
+            hz /= l;
+        }
+        p[o + 3] = hx;
+        p[o + 4] = hz;
         p[o + 5] = along;
         p[o + 6] = U.sat(s.skid * 1.5f);
         p[o + 7] = s.air || s.state == Skier.TUMBLE ? 0 : 1;

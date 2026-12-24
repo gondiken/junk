@@ -272,7 +272,10 @@ public final class Run {
         w.high = w.up > 0;
         dazed += ((you().state == Skier.TUMBLE ? 1 : 0) - dazed) * U.ease(dt, 0.15f);
         w.round = eye.swing < 1;
-        w.clear = eye.rise > 0 ? 0.01f : over ? 3 : eye.swing > 0.9f ? 9.5f + 4 * dazed : 0.01f;
+        w.clear[0] = you().x;
+        w.clear[1] = you().y + 1;
+        w.clear[2] = you().z;
+        w.clear[3] = eye.rise > 0 || !going ? 0 : 1.9f + 1.6f * dazed;
         w.begin(width, height, dt);
         w.ground();
         Skier me = you();

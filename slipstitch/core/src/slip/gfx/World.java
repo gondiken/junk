@@ -364,8 +364,8 @@ public final class World {
     public boolean high;
     /** How far the change to that has come, 0..1. */
     public float up;
-    /** Things nearer to the eye than this fade away. */
-    public float clear = 0.01f;
+    /** Who must stay in sight (x, y, z), and how wide a gap is made in what stands before them; 0 for none. */
+    public final float[] clear = new float[4];
     /** The eye is turning round the skier: the land shows on all sides. */
     public boolean round;
     private final float[] pal = new float[80];
@@ -420,7 +420,7 @@ public final class World {
         gl.set4(u("uFog"), 0, 0, 0, 0);
         gl.set1(u("uShadow"), 0);
         gl.set4(u("uFlat"), 0, 0, 0, 0);
-        gl.set1(u("uClear"), 0.01f);
+        gl.set4(u("uClear"), 0, 0, 0, 0);
         body(f);
     }
 
@@ -504,7 +504,7 @@ public final class World {
         use(PROP);
         gl.set4v(u("uPal"), 20, pal);
         gl.set1(u("uTime"), time);
-        gl.set1(u("uClear"), clear);
+        gl.set4(u("uClear"), clear[0], clear[1], clear[2], clear[3]);
         for (int k = 0; k < KINDS; k++) {
             if (copyN[k] == 0) continue;
             gl.update(copyB[k], copies[k], copyN[k] * 8);
@@ -652,7 +652,7 @@ public final class World {
         gl.blend(Gl.OFF);
         gl.set1(u("uShadow"), 0);
         gl.set4(u("uFlat"), 0, 0, 0, 0);
-        gl.set1(u("uClear"), Math.min(clear, rivals ? 7.6f : 0.01f));
+        gl.set4(u("uClear"), clear[0], clear[1], clear[2], rivals ? clear[3] : 0);
         body(f);
     }
 

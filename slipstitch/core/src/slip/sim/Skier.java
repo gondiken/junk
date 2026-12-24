@@ -151,6 +151,8 @@ public final class Skier {
             // Come to a stop somewhere: pole along until the hill takes over again.
             slow = v < 3.6f && !finished && !tumbling ? slow + dt : Math.max(0, slow - dt * 2);
             if (slow > 1 && push < 0.2f) { push = 1; ePush = true; }
+            // Wedged between rocks: hop over them.
+            if (slow > 3.5f) { ax += fx * 2.6f / dt; az += fz * 2.6f / dt; ay += 3.6f / dt; safe = 1.3f; slow = 0; }
             // Too slow for a jump's ramp: step up it, rather than hang there for good.
             if (slow > 1 && ty > 0) { ax += G * ty * tx; ay += G * ty * ty; az += G * ty * tz; }
             if (ahead < 0.5f && !finished && !tumbling) { ax += 1.5f * tx; az += 1.5f * tz; }

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the game's checks on a desktop, using the same code as the phone.
 #   ./check.sh                 rules, saving, all 42 slopes, nobody gets stuck
-#   ./check.sh season 1 3      robot thumbs ski all 36 races: level 0-2, tries each
+#   ./check.sh season 1 3      robot thumbs, idle to sure, ski all 36 races: level 0-2, tries each
 #   ./check.sh careless 1 600  random fingers all over the glass: seed, seconds
 #   ./check.sh tour DIR 540 1200 wait:1 shot:first ...   plays by script and takes pictures (see Tour.java)
 #   ./check.sh maps            draws the six mountain pictures again

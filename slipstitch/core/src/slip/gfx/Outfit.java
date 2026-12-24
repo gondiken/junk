@@ -26,7 +26,7 @@ public final class Outfit {
 
     public Outfit() {
         set(JACKET, 0xD8452F, 0xF6E7CB, 1);
-        set(COLLAR, 0x2F8F8C, 0xF6E7CB, 3);
+        set(COLLAR, 0x3F7F3A, 0xF6E7CB, 3);
         set(TROUSERS, 0x2D3E63, 0xF6E7CB, 0);
         set(BOOTS, 0x3A3440, 0xE0B04A, 0);
         set(MITTS, 0xF0B840, 0xD8452F, 0);
@@ -37,6 +37,6 @@ public final class Outfit {
         set(POM, 0xF6E7CB, 0xF6E7CB, 0);
         set(SKI, 0xF0B840, 0xD8452F, 3);
         set(POLE, 0x4A4550, 0xD8452F, 0);
-        set(SCARF, 0x2F8F8C, 0xF6E7CB, 3);
+        set(SCARF, 0x3F7F3A, 0xF6E7CB, 3);
     }
 }

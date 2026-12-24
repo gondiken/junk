@@ -622,11 +622,25 @@ public final class App {
         if (save.owns(g.id)) ui.bit("button", mid + 48, base - 136, 24, 0, 0xFFC22E, 1);
         if (op) want(race);
         ui.flush();
-        doll(g, dt, mid - 4, base - 84, 108);
+        doll(g, dt, mid - 4, base - 87, 94);
     }
 
     /** You, wearing something, turning slowly, about tall units high round x, y. */
     private void doll(Gear g, float dt, float x, float y, float tall) {
+        if (g.kind == Gear.THREAD) {
+            // Thread is what the skis leave behind.
+            for (int k = -1; k <= 1; k += 2) {
+                float px = 0, py = 0;
+                for (int i = 0; i <= 18; i++) {
+                    float u = i / 18f, qx = x + tall * (0.26f * U.sin(u * 5.6f + 0.3f) * (0.5f + 0.5f * u) + k * (0.03f + 0.06f * u)), qy = y + tall * (u - 0.5f) * 0.86f;
+                    if (i > 0) ui.cord(px, py, qx, qy, tall * (0.03f + 0.045f * u), g.main, 1);
+                    px = qx;
+                    py = qy;
+                }
+            }
+            ui.flush();
+            return;
+        }
         if (doll == null || dollRace != g.id) {
             dollRace = g.id;
             dollWears = new Outfit();
@@ -745,8 +759,8 @@ public final class App {
             if (i == 0) ui.bit("bead", x, y, 22, 0, CREAM, 1);
             ui.bit("bead", x, y, i == 0 ? 16 : 14, 0, col, 1);
         }
-        ui.glow(ui.wide - 32, ui.top + 34, 96, 96, 0x1A2030, 0.55f);
-        ui.words("" + p, ui.wide - 32, ui.top + 48, 46 + 14 * placePop, p == 1 ? GOLD : CREAM, 1);
+        ui.bit("bead", ui.wide - 32, ui.top + 33, 54, 0, 0x2A3350, 1);
+        ui.words("" + p, ui.wide - 32, ui.top + 46, 38 + 12 * placePop, p == 1 ? GOLD : CREAM, 1);
     }
 
     /** The look back: your line sewn into the mountain, your rosette, and what you have won. */
@@ -763,10 +777,12 @@ public final class App {
         float base = ui.tall - ui.bottom, y = base - 62 + 160 * (1 - in);
         boolean free = r.id < 0;
         if (won != null) {
+            // It comes up once the skier is out of the picture.
+            float size = U.step(5.2f, 5.7f, t);
+            size *= 1 + 0.10f * U.sin(size * U.PI);
             ui.glow(mid, base - 130, 560, 460, 0x23304E, 0.60f * in);
-            float py = base - 226 + 140 * (1 - in);
-            ui.card(mid, py, 176, CREAM, in);
-            ui.words(won.name, mid, py + 75, 18, INK, in);
+            ui.card(mid, base - 226, 176 * size, CREAM, 1);
+            ui.words(won.name, mid, base - 226 + 75 * size, 18 * size, INK, 1);
         } else ui.glow(mid, base - 40, 560, 260, 0x23304E, 0.42f * in);
         boolean next = !free && r.id < Journey.RACES - 1 && save.open(r.id + 1);
         if (free) {
@@ -780,7 +796,8 @@ public final class App {
             ui.patch("again", mid, y, 116, hot(A_AGAIN, mid, y, 58), 1);
             ui.patch("home", mid + 106, y + 12, 76, hot(A_HOME, mid + 106, y + 12, 38), 1);
         }
-        if (won != null && t > 4) { ui.flush(); doll(won, dt, mid, base - 236 + 140 * (1 - in), 144 * U.step(3.9f, 4.6f, t)); }
+        float size = U.step(5.2f, 5.7f, t);
+        if (won != null && size > 0.05f) { ui.flush(); doll(won, dt, mid, base - 226 - 14 * size, 126 * size); }
     }
 
     private void keep(Run r) {

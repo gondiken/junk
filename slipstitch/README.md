@@ -4,7 +4,8 @@ A one-finger skiing game for Android in which everything is sewn: the snow is qu
 embroidery, the skiers are satin stitch and knitting, and your skis leave two lines of thread. Six mountains, 36 races
 against computer rivals, free runs, and 36 pieces of kit to win. Personal use; no ads, payments, timers, luck or network.
 
-Touch the glass to start, then keep a finger down: the skis turn towards it. Lift it and they follow the slope.
+Touch the glass to start, then keep a finger down: the skis turn towards it. Lift it and they follow the slope. In a
+race the packed track between the flags is fast and each pair of flags gives a push; loose snow beside it is slow.
 
 ## Build
 
@@ -14,12 +15,12 @@ Needs only Ubuntu/Debian packages, no Android Studio:
     SLIP_KEYSTORE=/path/to/signing.keystore VERSION_CODE=1 VERSION_NAME=1.0 ./build.sh
 
 The result is `build/slipstitch.apk` (Android 6 or later, OpenGL ES 3). Updates must be signed with the same key and
-have a higher version code. The key is not in this repository.
+have a higher version code (1.1 is 3). The key is not in this repository.
 
 ## Check
 
 `./check.sh` runs the rules, the saving and all slopes; its head lists the other checks, among them robot thumbs that ski
-every race and a scripted tour of the real screens that takes pictures.
+every race (a finger that only rests must lose, tapping about wins the first two) and a scripted tour of the real screens that takes pictures.
 
 ## Layout
 

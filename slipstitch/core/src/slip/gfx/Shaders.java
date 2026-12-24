@@ -29,6 +29,14 @@ final class Shaders {
         + "  return c;\n}\n"
         + "vec3 haze(vec3 c, float d) { float f = 1.0 - exp(-pow(d * uFog.w, 1.6)); return mix(c, uFog.rgb, f); }\n";
 
+    /** uClear: the skier to be kept in sight, and how wide a gap to keep; 0 for none. */
+    private static final String HIDES = "uniform vec4 uClear;\n"
+        + "bool hides(vec3 p) {\n"
+        + "  if (uClear.w <= 0.0) return false;\n"
+        + "  vec3 w = uClear.xyz - uEye.xyz, q = p - uEye.xyz; float l = length(w), t = dot(q, w) / l;\n"
+        + "  float k = max(smoothstep(uClear.w * 0.5, uClear.w, length(q - w / l * t) * mix(1.0, l / max(t, 0.5), 0.5)), smoothstep(l - 0.9, l + 0.3, t)) * smoothstep(0.6, 2.2, t);\n"
+        + "  return 0.12 + 0.88 * k < fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(0.0671, 0.00584))));\n}\n";
+
     // ---- Snow ------------------------------------------------------------------------------------------------------
 
     static final String GROUND_V = HEAD + ROLL
@@ -105,13 +113,12 @@ final class Shaders {
         + "  vCol = vec4(c * aCol.y, uPal[i].w); vCloth = aCol.z;\n"
         + "  gl_Position = uVP * vec4(roll(vPos), 1.0); }\n";
 
-    static final String PROP_F = HEAD + LIGHT
+    static final String PROP_F = HEAD + LIGHT + HIDES
         + "in vec3 vPos; in vec3 vNrm; in vec3 vTan; in vec2 vUv; in vec4 vCol; in float vCloth; out vec4 o;\n"
-        + "uniform mediump sampler2DArray uCloth; uniform float uClear;\n"
+        + "uniform mediump sampler2DArray uCloth;\n"
         + "void main() {\n"
-        // What comes between the eye and the skier is unpicked, stitch by stitch.
-        + "  vec2 cell = floor(vUv * vec2(3.0, 1.0) + vec2(0.0, 0.5 * mod(floor(vUv.x * 3.0), 2.0)));\n"
-        + "  if (smoothstep(uClear * 0.62, uClear, length(uEye.xyz - vPos)) < fract(sin(dot(cell, vec2(12.99, 78.23))) * 437.6) * 0.99 + 0.005) discard;\n"
+        // What comes between the eye and the skier turns to gauze, and only there.
+        + "  if (hides(vPos)) discard;\n"
         + "  vec4 t = texture(uCloth, vec3(vUv, floor(vCloth + 0.5)));\n"
         + "  vec3 N = normalize(gl_FrontFacing ? vNrm : -vNrm), T = normalize(vTan), B = cross(N, T);\n"
         + "  vec2 n = t.rg * 2.0 - 1.0;\n"
@@ -148,9 +155,9 @@ final class Shaders {
         + "  vPos = q; vUv = aUv; vRest = aPos;\n"
         + "  gl_Position = uVP * vec4(q, 1.0); }\n";
 
-    static final String SKIER_F = HEAD + LIGHT
+    static final String SKIER_F = HEAD + LIGHT + HIDES
         + "in vec3 vPos; in vec3 vNrm; in vec3 vTan; in vec2 vUv; in vec3 vRest; flat in vec2 vPart; out vec4 o;\n"
-        + "uniform mediump sampler2DArray uCloth; uniform vec4 uCol[16]; uniform vec4 uCol2[16]; uniform float uShadow; uniform float uDim; uniform float uClear; uniform vec4 uFace; uniform vec4 uMood;\n"
+        + "uniform mediump sampler2DArray uCloth; uniform vec4 uCol[16]; uniform vec4 uCol2[16]; uniform float uShadow; uniform float uDim; uniform vec4 uFace; uniform vec4 uMood;\n"
         // The motifs worked into the clothes: how much of the second colour shows. u runs round, v up.
         + "float motif(float kind, vec2 p) {\n"
         + "  if (kind < 0.5) return 0.0;\n"
@@ -167,7 +174,7 @@ final class Shaders {
         + "}\n"
         + "void main() {\n"
         // A rival right in front of the eye must not hide you.
-        + "  if (uShadow == 0.0 && smoothstep(uClear * 0.62, uClear, length(uEye.xyz - vPos)) < fract(52.98 * fract(dot(floor(gl_FragCoord.xy / 2.0), vec2(0.0671, 0.00584)))) * 0.99 + 0.005) discard;\n"
+        + "  if (uShadow == 0.0 && hides(vPos)) discard;\n"
         + "  if (uShadow > 0.0) { o = vec4(uShade.rgb * 0.92, uShadow); return; }\n"
         + "  int part = int(vPart.x + 0.5); float cloth = vPart.y;\n"
         + "  vec2 sc = cloth < 0.5 ? vec2(1.0, 4.6) : cloth < 1.5 ? vec2(1.0, 4.4) : cloth < 2.5 ? vec2(1.4, 6.0) : vec2(1.0, 4.0);\n"
@@ -277,10 +284,11 @@ final class Shaders {
         + "void main() { vRay = uRay[0].xyz + uRay[1].xyz * aPos.x + uRay[2].xyz * aPos.y; gl_Position = vec4(aPos, 0.9999, 1.0); }\n";
     static final String SKY_F = HEAD
         + "in vec3 vRay; out vec4 o; uniform sampler2D uSky; uniform vec4 uSpan; uniform vec4 uAir;\n"
-        // One picture serves the whole round: folded to both sides and overhead, so that it has no edge anywhere.
+        // One picture serves the whole round: folded to both sides and drawn out overhead, so that it has no edge anywhere.
         + "void main() {\n"
         + "  float yaw = asin(clamp(-vRay.x / length(vRay.xz), -1.0, 1.0)), pitch = atan(vRay.y, length(vRay.xz));\n"
-        + "  float down = abs(uSpan.y - pitch / uSpan.z);\n"
+        + "  float down = uSpan.y - pitch / uSpan.z;\n"
+        + "  if (down < 0.35) down = 0.35 * exp((down - 0.35) / 0.35);\n"
         + "  vec3 c = mix(texture(uSky, vec2(1.0 - abs(abs(0.5 + yaw / uSpan.x) - 1.0), down)).rgb, uAir.rgb, smoothstep(0.92, 0.99, down));\n"
         + "  o = vec4(mix(c, uAir.rgb, uAir.w * (0.45 + 0.55 * smoothstep(0.12, -0.12, pitch))), 1.0);\n"
         + "}\n";
