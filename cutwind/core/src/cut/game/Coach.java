@@ -40,8 +40,8 @@ final class Coach {
     private boolean time(int what, int cuts) {
         switch (what) {
             case FLY: return true;
-            case CROSS: return known(FLY);
-            case PULL: return known(CROSS) && apart == 0;
+            case CROSS: return known(FLY) && apart > 0.5f;
+            case PULL: return known(FLY) && apart == 0;
             case BARE: return known(PULL) && (cuts > 0 || glass > 1.5f);
             case LOW: return known(PULL) && low > 1.6f;
             default: return false;
@@ -52,7 +52,7 @@ final class Coach {
     void step(Duel d, Kite me, Kite o, boolean finger, float parted, int cuts, float dt) {
         boolean on = o != null && !me.cut;
         in += ((now >= 0 ? 1 : 0) - in) * Math.min(1, dt * 11);
-        if (!on) { if (now >= 0 && shown > SHORT) hide(); return; }
+        if (!on) { if (now >= 0) hide(); return; }
         way = finger ? way + me.speed() * dt : way;
         low = me.lift < 0.56f && o.lift > me.lift + 0.12f ? low + dt : 0;
         boolean cross = false, bare = false;
@@ -89,8 +89,10 @@ final class Coach {
         if (followed && shown > SHORT) {
             // These two come back once more: following them once is not yet knowing them.
             left[now] = now < BARE ? 0 : Math.min(left[now], 1);
+            // Who pulls has crossed.
+            if (now == PULL) left[CROSS] = 0;
             hide();
-        } else if (shown > LONG) hide(); else if (now == PULL && apart > 0.6f) {
+        } else if (shown > LONG || now == LOW && o.lift < me.lift + 0.04f) hide(); else if (now == PULL && apart > 0.6f) {
             // Nothing to pull on: it waits for the next crossing.
             left[PULL]++;
             hide();
