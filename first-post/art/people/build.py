@@ -101,7 +101,7 @@ def sleeves(V,Fc):
     X=smooth(V,Fc,.5,3); near=smooth(moved[:,None]*1.,Fc,.6,3); SLEEVE=near[:,0]; return V*(1-near*.8)+X*near*.8
 def shorts():
     P,Pf=cut(D,tf,[(np.array([0,waist,0]),np.array([0,1.,0])),(np.array([0,hipj[1]-(hipj[1]-kn[1])*.70,0]),np.array([0,-1.,0]))])
-    P,Pf=compact(P,Pf)[:2]; P,Pf=subdiv(P,Pf,1); own=wfrom(P); n=normals(P,Pf); P=P+n*(.008+.040*np.clip((hipj[1]+.06-P[:,1])/.3,0,1))[:,None]
+    P,Pf=compact(P,Pf)[:2]; P,Pf=subdiv(P,Pf,1); own=wfrom(P); n=normals(P,Pf); P=P+n*(.007+.021*np.clip((hipj[1]+.06-P[:,1])/.3,0,1))[:,None]
     P,Pf=drape(P,Pf,bv,bfc,(P[:,1]>waist-.03)*1.,frames=32,shrink=-.05,gap=.005); P=push(smooth(P,Pf,.3,1),Pf,.004)
     # Each leg of the shorts stays on its own side, or they are taken for one skirt further on.
     sd=own[:,BI['THIGH']]-own[:,BI['THIGH2']]; to=np.sign((sd*P[:,0]).sum()); m=abs(sd)>.45; g=to*np.sign(sd[m]); P[m,0]=g*np.maximum(g*P[m,0],.008)
