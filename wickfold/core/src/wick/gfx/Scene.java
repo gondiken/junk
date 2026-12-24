@@ -306,6 +306,11 @@ public final class Scene {
                 b.piece(blob, q, 0, 0, q * 0.7f, v.toX(a.x), v.toY(a.y) - 0.2f * v.s, 0xA0FF3010);
                 b.own = 0;
             }
+            if (a.kind == Kind.BELL && a.home < 0) {
+                b.own = 0.7f;
+                b.piece(blob, v.s * 2.4f, 0, 0, v.s * 1.6f, v.toX(a.x), v.toY(a.y) - 0.15f * v.s, 0x80FFF6D8);
+                b.own = 0;
+            }
             if (a.kind.worth > 1 && a.home < 0) {
                 b.own = 0.8f;
                 b.piece(art.get("blob"), v.s * 2.3f, 0, 0, v.s * 1.6f, v.toX(a.x), v.toY(a.y) - 0.2f * v.s, 0x90FFD040);

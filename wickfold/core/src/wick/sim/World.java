@@ -17,7 +17,8 @@ public final class World {
     /** What all of them count in a contest, and those that are gone. */
     public int worth, gone;
     /** Seconds until the next thunder, and how bright its lightning still is. */
-    public float thunder = 9, flash;
+    public float thunder = 7, flash;
+    private float quiet;
     /** 0 playing, 1 won, -1 failed. */
     public int over;
     public float time;
@@ -56,7 +57,7 @@ public final class World {
         for (float[] d : land.dogs) dogs.add(new Dog(d[0], d[1], dogs.isEmpty() || !land.duel));
         if (land.duel) rival = dogs.get(1);
         for (float[] w : land.wolves) wolves.add(new Wolf(w[0], w[1]));
-        for (int i = 0; i < wolves.size(); i++) wolves.get(i).wait = 5 + i * 5;
+        for (int i = 0; i < wolves.size(); i++) wolves.get(i).wait = (land.storm ? 13 : 5) + i * 5;
     }
 
     private float next() {
@@ -170,6 +171,7 @@ public final class World {
         }
         tug += dt;
         weary = land.duel ? Math.max(0, Math.min(1, (tug - 16) / 16)) : 0;
+        quiet += dt;
         if (land.storm && over == 0) storm(dt);
         gates(dt);
         for (int i = 0; i < wolves.size(); i++) wolf(wolves.get(i), dt);
@@ -280,8 +282,6 @@ public final class World {
         thunder = 11;
         flash = 1;
         tell(THUNDER, land.w / 2f, 0, 0);
-        int free = 0;
-        for (int i = 0; i < flock.size(); i++) if (flock.get(i).free()) free++;
         for (int i = 0; i < flock.size(); i++) {
             Beast b = flock.get(i);
             if (!b.free() || b.held != null || b.kind == Kind.FURY) continue;
@@ -290,12 +290,12 @@ public final class World {
             for (int j = 0; j < flock.size(); j++) {
                 Beast o = flock.get(j);
                 float x = b.x - o.x, y = b.y - o.y, l = (float) Math.sqrt(x * x + y * y);
-                if (o == b || !o.free() || l > 6) continue;
-                if (l < 2.2f) by++;
+                if (o == b || o.lost || l > 6) continue;
+                if (l < 1.9f) by++;
                 dx += x;
                 dy += y;
             }
-            if (by >= Math.min(2, free - 1)) {
+            if (by >= Math.min(3, flock.size() - lost - 1)) {
                 b.fear = Math.max(b.fear, 0.12f);
                 continue;
             }
@@ -307,6 +307,12 @@ public final class World {
             b.stirred = true;
             tell(BOLT, b.x, b.y, b.id);
         }
+    }
+
+    /** Does this dog keep a gate open? */
+    public boolean holds(Dog d) {
+        for (int i = 0; i < land.gates.size(); i++) if (Math.hypot(d.x - land.gates.get(i).x, d.y - land.gates.get(i).y) < 1.0f && d.points() == 0) return true;
+        return false;
     }
 
     private void gates(float dt) {
@@ -503,6 +509,7 @@ public final class World {
 
         // Home: once it sees the opening it knows where to go.
         boolean pulled = false;
+        Land.Fold to = null;
         float nearest = 1e9f;
         if (land.duel) for (int i = 0; i < land.folds.size(); i++) nearest = Math.min(nearest, land.folds.get(i).way[cell(b.x, b.y)]);
         for (int i = 0; i < land.folds.size() && b.bolt <= 0; i++) {
@@ -518,6 +525,7 @@ public final class World {
             // It does not go by itself to a shepherd whose dog never came near it.
             if (!in && land.duel && (b.by & (f.takes == Land.MINE ? 1 : 2)) == 0) continue;
             pulled = true;
+            if (!in) to = f;
             float g = in ? 1.6f : 1.15f * (1.25f - Math.min(1, walk / (reach + 1.4f)));
             if (in || l < 0.6f) {
                 dx = f.x - b.x;
@@ -542,6 +550,18 @@ public final class World {
         }
 
         b.stuck = pulled && b.speed() < 0.2f ? b.stuck + dt : Math.max(0, b.stuck - dt * 0.5f);
+        // Caught behind a corner of the fold: out in front of it first, along the wall if need be.
+        if (b.stuck > 1.5f && to != null) {
+            b.round = 1.4f;
+            b.stuck = 0;
+        }
+        b.round = to == null ? 0 : Math.max(0, b.round - dt);
+        if (b.round > 0 && b.bolt <= 0) {
+            float ox = to.mouthX() + to.outX * 1.2f - b.x, oy = to.mouthY() + to.outY * 1.2f - b.y, ol = (float) Math.sqrt(ox * ox + oy * oy) + 1e-4f;
+            wantX = ox / ol * 1.4f;
+            wantY = oy / ol * 1.4f;
+            if (ol < 0.4f) b.round = 0;
+        }
         float wl = (float) Math.sqrt(wantX * wantX + wantY * wantY);
         if (calm && !pulled) {
             wantX *= v;
@@ -567,7 +587,7 @@ public final class World {
         float l = (float) Math.sqrt(wx * wx + wy * wy);
         if (l > 0.15f) {
             float ux = wx / l, uy = wy / l, look = (0.45f + 0.35f * l) * (b.stuck > 1 ? 0.35f : 1);
-            for (int i = 0; i < land.walls.size(); i++) {
+            for (int i = 0; b.round <= 0 && i < land.walls.size(); i++) {
                 Land.Wall w = land.walls.get(i);
                 if (w.open) continue;
                 if (b.kind == Kind.GOAT && w.kind != Land.PEN && b.fear > 0.3f) continue;
@@ -752,6 +772,7 @@ public final class World {
             b.homeX = f.x - f.outX * 0.15f + (float) (q * Math.cos(g));
             b.homeY = f.y - f.outY * 0.15f + (float) (q * Math.sin(g)) * 0.9f;
             home++;
+            quiet = 0;
             if (f.takes == Land.MINE) mine += b.kind.worth;
             if (f.takes == Land.THEIRS) theirs += b.kind.worth;
             tell(HOME, b.x, b.y, b.id);
@@ -889,6 +910,12 @@ public final class World {
 
     // ---- How it ends ---------------------------------------------------------------------------------------------------------------
 
+    /** Enough are home, and the shepherd leaves the others be. */
+    private boolean resting() {
+        for (int i = 0; i < dogs.size(); i++) if (dogs.get(i).idle < 5) return false;
+        return true;
+    }
+
     private void judge() {
         int all = flock.size();
         if (land.duel) {
@@ -897,6 +924,7 @@ public final class World {
             if (mine > theirs + left || left == 0 && mine == theirs) over = 1;
             else if (theirs > mine + left) over = -1;
         } else if (home + lost == all) over = home >= land.need ? 1 : -1;
+        else if (home >= land.need && quiet > 18 && resting()) over = 1;
         else if (all - lost < land.need) over = -1;
         if (over != 0) tell(over > 0 ? WON : FAILED, 0, 0, 0);
     }

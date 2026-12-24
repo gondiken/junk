@@ -31,13 +31,15 @@ public final class Puppet {
     public boolean backs;
     /** Head down in full run; and thrown over: seconds until it gets up. */
     public boolean butts;
+    /** The big bell of the one they all follow. */
+    public Art.Piece bell;
     public float dazed;
 
     private final Art.Piece star;
 
     public Puppet(Art art, String name, float size, float leg, float seed) {
         this.size = size;
-        star = art.get("flower.0");
+        star = art.get("blob");
         this.leg = leg;
         this.seed = seed * 6.283f;
         dog = art.has(name + ".front");
@@ -273,7 +275,12 @@ public final class Puppet {
             brush.own = 0.9f;
             for (int i = 0; i < 4; i++) {
                 float a = breath * 5 + i * 1.571f, q = k * (0.40f + 0.08f * (float) Math.sin(a)) * in;
-                brush.piece(star, q, 0, 0, q, hx + k * 0.30f * (float) Math.cos(a), hy + k * 0.09f * (float) Math.sin(a), 0xFFFFE48A);
+                float qx = hx + k * 0.34f * (float) Math.cos(a), qy = hy + k * 0.11f * (float) Math.sin(a);
+                // A spark with four points.
+                brush.piece(star, q, 0, 0, q, qx, qy, 0x60A03000);
+                brush.piece(star, q, 0, 0, q * 0.26f, qx, qy, 0xFFFFE060);
+                brush.piece(star, q * 0.26f, 0, 0, q, qx, qy, 0xFFFFE060);
+                brush.piece(star, q * 0.5f, 0, 0, q * 0.5f, qx, qy, 0xFFFFFFE0);
             }
             brush.own = 0;
         }
@@ -296,9 +303,27 @@ public final class Puppet {
             body(0.38f, -0.06f);
             at(wearNeck, tx, ty - high, turn, 1);
         }
+
         body(0.43f + headX, -0.13f + headY);
         float t = turn + headTurn, hx = tx, hy = ty - high, c = (float) Math.cos(t), q = (float) Math.sin(t), f = Math.abs(down) < 0.15f ? 0.15f : down;
         at(head, hx, hy, t * f, f);
+        if (bell != null) {
+            // It swings with every step.
+            body(0.40f, 0.10f);
+            float swing = 0.30f * Math.min(1, run) * (float) Math.sin(phase * 4 * Math.PI) + 0.05f * (float) Math.sin(breath * 2 + seed);
+            b.own = Math.max(b.own, 0.35f);
+            float ok = k, okx = kx, bx0 = ox, by0 = oy;
+            ox += tx * kx;
+            oy += (ty - high + 0.09f) * k;
+            k *= 0.78f;
+            kx *= 0.78f;
+            at(bell, 0, 0, swing, 1);
+            k = ok;
+            kx = okx;
+            ox = bx0;
+            oy = by0;
+            b.own = 0;
+        }
         // The ear hangs back, and flicks now and then.
         float flick = (float) Math.max(0, Math.sin(breath * 1.3 + seed * 3) - 0.93) * 5 * (float) Math.sin(breath * 30);
         float ex = 0.02f, ey = -0.075f;

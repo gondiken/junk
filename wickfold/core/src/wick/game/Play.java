@@ -29,7 +29,10 @@ public final class Play {
     private boolean maybeTap;
     /** The dog runs straight to the finger, not along what it drew. And where that was last. */
     private boolean follows;
-    private float toX, toY, drawnX, drawnY;
+    private float drawnX, drawnY;
+    /** An order given while the dog was down. */
+    private boolean later;
+    private float laterX, laterY;
     /** How often the dog was led by hand and sent by a tap, for the words that explain it. */
     public int led, taps;
     private boolean pinching;
@@ -65,7 +68,10 @@ public final class Play {
             if (b.kind == Kind.GOOSE) p.wearNeck = null;
             p.wash = b.kind.wash;
             if (b.kind == Kind.FURY) p.wearHead = p.wearNeck = null;
-            if (b.kind == Kind.BELL) p.wearNeck = art.get("wear.1");
+            if (b.kind == Kind.BELL) {
+                p.bell = art.get("sign.bell");
+                p.wearHead = p.wearNeck = null;
+            }
             scene.flock[i] = p;
         }
         scene.dogs = new Puppet[world.dogs.size()];
@@ -120,7 +126,8 @@ public final class Play {
             fY = y;
             pressX = x;
             pressY = y;
-            maybeTap = follows = false;
+            maybeTap = follows = later = false;
+            drawnX = drawnY = -999;
             fingerFor = 0;
             pinching = false;
             touched = true;
@@ -132,13 +139,15 @@ public final class Play {
                 Dog best = null;
                 float near = 1e9f;
                 for (Dog d : world.dogs) {
+                    // The one that lies at a gate stays there, unless it is really meant.
+                    if (world.holds(d) && Math.hypot(d.x - wx, d.y - wy) > 1.5f) continue;
                     float q = Math.min((float) Math.hypot(d.x - wx, d.y - wy), (float) Math.hypot(d.endX() - wx, d.endY() - wy)) - (d == dog ? 0.7f : 0);
                     if (q < near) {
                         near = q;
                         best = d;
                     }
                 }
-                dog = best;
+                if (best != null) dog = best;
             }
             device.tick(0.15f);
             sound.play(Sound.TAP, 0.5f, 1, pan(wx));
@@ -146,7 +155,13 @@ public final class Play {
                 maybeTap = dog.sent;
                 return;
             }
-            if (dog.daze > 0) return;
+            // Thrown over: it goes as soon as it is up.
+            if (dog.daze > 0) {
+                later = true;
+                laterX = wx;
+                laterY = wy;
+                return;
+            }
             if (Math.hypot(dog.x - wx, dog.y - wy) < 0.7f) dog.stop();
             else {
                 world.send(dog, wx, wy);
@@ -215,25 +230,26 @@ public final class Play {
         // A line that begins at the dog is run as it is drawn. From anywhere else the dog simply runs to the finger, wherever that goes.
         follows = Math.hypot(wx - dog.x, wy - dog.y) > 2.2f;
         if (!follows) dog.lead(land, wx, wy);
-        toX = toY = -99;
+        drawnX = drawnY = -999;
     }
 
     /** Draws the line on to where the finger is now, over the land. */
     private void lead() {
-        if (finger < 0 || pinching || world.over != 0 || dog.daze > 0) return;
-        float wx = view.toWorldX(fX), wy = view.toWorldY(fY);
-        if (follows) {
-            if (Math.hypot(wx - toX, wy - toY) < 0.16f) return;
-            toX = wx;
-            toY = wy;
-            dog.stop();
-        } else {
-            if (Math.hypot(wx - dog.endX(), wy - dog.endY()) < 0.16f) return;
-            // The land moved, not the finger: the end of the line goes along, and makes no hook.
-            if (Math.hypot(fX - drawnX, fY - drawnY) < 1.5f) dog.drop();
-            drawnX = fX;
-            drawnY = fY;
+        if (finger < 0 || pinching || world.over != 0) return;
+        if (dog.daze > 0) {
+            // It asks again when the dog is up.
+            drawnX = drawnY = -999;
+            return;
         }
+        // While the finger rests, the place it showed stays the same, though the view moves on. At the edge of the screen it leads on.
+        boolean edge = fX < view.w * 0.07f || fX > view.w * 0.93f || fY < insetTop + view.h * 0.06f || fY > view.h * 0.92f, still = Math.hypot(fX - drawnX, fY - drawnY) < view.w * 0.012f;
+        if (still && !edge) return;
+        float wx = view.toWorldX(fX), wy = view.toWorldY(fY);
+        if (Math.hypot(wx - dog.endX(), wy - dog.endY()) < 0.16f) return;
+        if (follows) dog.stop();
+        else if (still) dog.drop();
+        drawnX = fX;
+        drawnY = fY;
         dog.lead(land, wx, wy);
         dog.sent = false;
     }
@@ -246,7 +262,15 @@ public final class Play {
         fingerFor += dt;
         sinceTouch += dt;
         if (runs) {
-            // A finger held still while the view moves on keeps leading.
+            if (later && dog.daze <= 0) {
+                later = false;
+                if (finger < 0) world.send(dog, laterX, laterY);
+                else {
+                    follows = true;
+                    drawnX = drawnY = -999;
+                    dog.sent = false;
+                }
+            }
             if (finger >= 0 && fingerFor > 0.32f) straight();
             if (finger >= 0 && fingerFor > 0.12f && !dog.sent) lead();
             if (world.over != 0) {

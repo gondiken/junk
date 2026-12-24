@@ -437,6 +437,7 @@ public final class App {
                 brush.piece(art.get("blob"), s * 1.0f, 0, 0, s * 0.8f, px, y, 0x90FFE6A0);
             }
             brush.put(art.get(headOf(b.kind)), px - 0.10f * s, y + 0.02f * s + drop, b.lost ? t * 3 : 0, s, 1, -1);
+            if (b.kind == Kind.BELL) brush.put(art.get("sign.bell"), px - 0.02f * s, y + 0.26f * s + drop, 0, s * 0.42f, 1, -1);
             brush.alpha = 1;
             brush.own = 0;
             brush.wash = 0;

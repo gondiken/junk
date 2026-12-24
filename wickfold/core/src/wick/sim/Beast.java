@@ -36,6 +36,8 @@ public final class Beast {
     /** Looks at the dog. */
     public boolean alert;
     public float stamp;
+    /** Seconds in which it walks out in front of the fold it stood stuck beside. */
+    public float round;
     /** The angry ram: seconds of its charge left, until it charges, and until it has breath again. */
     public float charge, warn, rest;
     /** In a contest: whose dog has moved it, 1 yours, 2 the other's, 3 both. */
