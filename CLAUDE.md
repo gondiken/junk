@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `far-post/`: "Top Corner", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
+- `far-post/`: "Freekick in Style", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
