@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `knothole/`: Golf, an Android golf game across landscapes inlaid from wood. Swipe shots, shape the flight, beat carved rivals.
+- `knothole/`: Golf to the Moon, an Android golf game across landscapes inlaid from wood. Swipe shots, shape the flight, beat carved rivals.

@@ -1,4 +1,4 @@
-# Golf
+# Golf to the Moon
 
 It was first called Knothole; the folder, the app id and the file names keep that name so that updates install over it.
 

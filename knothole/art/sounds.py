@@ -103,7 +103,7 @@ with open(f"{OUT}/sounds.bin", "wb") as f:
 
 rows = open(f"{EAR}/CREDITS-RECORDINGS.md", encoding="utf-8").read().split("\n")
 with open(f"{OUT}/sound-credits.txt", "w", encoding="utf-8") as f:
-    f.write("The sounds of Golf are cut and layered from these recordings.\n\n"
+    f.write("The sounds of Golf to the Moon are cut and layered from these recordings.\n\n"
             "earshot by Leon Lin (https://github.com/Leonxlnx/earshot), MIT licence, as packed in npm @storytype/sounds-earshot:\n  "
             + ", ".join(sorted(n for n in used if n[0] != "@")) + "\n\nRecordings behind them, all in the public domain (CC0 1.0):\n")
     keys = {n.replace("-", "/", 1) for n in used if n[0] != "@"}

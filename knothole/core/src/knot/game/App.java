@@ -416,7 +416,7 @@ public final class App {
         return shown[k][i];
     }
 
-    /** The name, its O the hole with a flag in it. */
+    /** The name: the O of Golf is the hole with a flag in it, the first O of Moon is the moon. */
     public static void logo(Ui u, float x, float y, float px, float a) {
         String l = "G", r = "lf";
         float o = px * 0.64f, wl = u.width(l, px), all = wl + o + u.width(r, px), q = x - all / 2;
@@ -425,7 +425,22 @@ public final class App {
         q += wl;
         u.text(r, q + o, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
         ring(u, q + o / 2, y - px * 0.27f, o * 0.46f, a);
+        float s = px * 0.5f, d = s * 0.66f, base = y + s * 0.98f;
+        String m = "to the M", n = "on";
+        float wm = u.width(m, s);
+        q = x - (wm + d + u.width(n, s)) / 2;
+        u.shade(q - 4, base - s * 0.72f, wm + d + u.width(n, s) + 8, s * 0.74f, 18, 34, a * 0.5f);
+        u.text(m, q, base, s, -1, Ui.HOLLY, 1, 1.8f, a);
+        q += wm;
+        u.text(n, q + d, base, s, -1, Ui.HOLLY, 1, 1.8f, a);
+        float mx = q + d / 2, my = base - s * 0.27f, mr = d * 0.46f;
+        u.disc(mx, my, mr + 1.8f, Ui.DARK, 0, a * 0.85f);
+        u.disc(mx, my, mr, MOON, 6, a);
+        u.disc(mx - mr * 0.30f, my - mr * 0.22f, mr * 0.24f, CRATER, 6, a);
+        u.disc(mx + mr * 0.36f, my + mr * 0.10f, mr * 0.17f, CRATER, 6, a);
+        u.disc(mx - mr * 0.08f, my + mr * 0.46f, mr * 0.20f, CRATER, 6, a);
     }
+    private static final float[] MOON = {0.95f, 0.93f, 0.84f}, CRATER = {0.66f, 0.68f, 0.72f};
     private static void ring(Ui u, float x, float y, float r, float a) {
         u.disc(x, y, r + 2.2f, Ui.DARK, 0, a * 0.85f);
         u.disc(x, y, r, Ui.HOLLY, 1, a);
@@ -530,7 +545,7 @@ public final class App {
     private void home(float a) {
         Ui u = ui;
         float in = ease(age / 0.7f) * a;
-        logo(u, 200, top + 112, 100, a);
+        logo(u, 200, top + 96, 84, a);
         // Whom you meet next, what for, and how it stands.
         float y = top + 196;
         boolean started = count(1) + count(2) + count(3) > 0;
