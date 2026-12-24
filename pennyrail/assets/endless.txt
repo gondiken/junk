@@ -1,0 +1,135 @@
+x 5 9
+....4b..4c
+..6 bwa dn
+..5 ....5 
+..7na a dn
+..5 ....5 
+..5 2oa dn
+..5 ....5 
+2abea a dw
+........1o
+set 2 1
+set 1 3
+set 4 3
+set 4 5
+parade a1 b1 c1 a1 a1 a1 b2 b1 a2 c1 c2 c2 c2 b1 a2 b2 b1 b1 b1 c2 b1 c1 a1 a2 b1 a2 b1 b2 c2 c1 a2 c2 c2 c2 c2 b1 b2 c1 b1 b1 a1 c2 a1 c2 b2 c2 b2 c1 c1 c1 b2 c2 b1 a2 b1 a2 a2 a1 c1 c2
+world 0
+
+x 5 9
+..4a......
+..7ea ee8o
+..5 ..5 ..
+6 bna dn..
+7e8b..5 ..
+5 ..2cdw..
+7sa a f+c 
+5 4o..5 5 
+3 bna bn9 
+set 3 1
+set 3 3
+set 3 5
+set 1 8
+parade a1 b1 c1 c1 c1 c1 a2 a1 a1 b1 a1 a2 b1 b2 b1 c2 a2 a1 a2 a2 b2 b1 c1 a2 a1 b2 b1 b2 a1 a2 a2 a2 b2 c2 b1 c2 b2 b1 b1 c1 c1 c2 b1 c1 c2 a1 c1 c2 a1 a1 b1 c1 a2 a2 b2 a1 b2 b2 c1 c2
+world 1
+
+x 5 9
+6 a es8b..
+7na f-a c 
+5 2odn2cdw
+7sa f-a 9 
+5 2ods....
+5 ..5 ....
+3 ee9 ....
+..5 ......
+..1a......
+set 2 2
+set 0 3
+set 1 6
+parade a1 b1 c1 a1 c1 b1 b1 b2 b1 a2 c1 a2 a2 a1 a1 c1 c2 a2 b2 c1 a1 a2 c2 a2 c2 c2 c1 b2 b2 c2 b2 c2 c1 b1 c1 b2 b2 c2 b2 a1 c1 b1 b2 b1 a2 c1 c2 c1 c2 a2 c1 b2 a2 c2 b2 c1 a2 a2 a2 b2
+world 2
+
+x 5 9
+..........
+........4a
+6 a a a dn
+7s8c....5 
+5 ......5 
+5 ..4b..5 
+7sa bwa dn
+3 ewa es9 
+..1o..1o..
+set 4 6
+set 1 7
+set 3 7
+link 1 7 3 7
+parade a1 b1 c1 a1 a1 b1 c1 a1 a2 a1 c2 a1 b2 a2 c2 a2 c2 a1 b2 a2 a1 c2 c2 b1 a1 a1 a1 c2 a2 c1 a1 c1 b1 a1 a1 c2 c1 c1 c2 b2 b2 c1 c2 a2 a2 a1 b1 c1 c1 c1 a1 c1 b1 a1 c1 a1 c2 a2 a1 a1
+world 3
+
+x 5 9
+4a..6 esc 
+5 ..5 1c5 
+7sa bna dw
+5 ......5 
+7s8o..2bds
+5 ......5 
+5 4d....5 
+5 5 2oa dn
+3 bea a 9 
+set 2 2
+set 4 2
+set 4 4
+set 4 7
+parade a1 b1 c1 d1 d1 b1 a1 c1 d1 b2 b1 d1 b1 d1 b1 b2 d1 a2 c1 c2 a2 c1 b1 c2 c2 b2 b2 d2 d1 a1 d2 b1 a2 a2 b2 c1 a2 c1 a2 b2 c2 d2 a2 b1 c2 d1 d2 a2 c1 b1 c1 a2 b1 c2 c2 c1 a2 c1 b2 c2
+world 4
+
+x 5 9
+4a........
+7sa a eec 
+5 ..4o5 5 
+5 ..5 1c5 
+5 2obea dn
+7na a es9 
+5 ....5 ..
+5 2ba dW..
+3 a a 9 ..
+set 0 1
+set 3 1
+set 3 5
+parade a1 b1 c1 b1 c1 a1 b2 a1 b2 c1 b1 b2 b1 b2 a2 c1 c2 b2 c2 c2 b2 b1 b2 b2 a2 b2 b2 c2 b2 b2 a2 b1 a1 a2 c1 a1 c2 a1 c1 a1 a2 a1 a1 b2 a1 b1 c2 a2 c1 c2 b2 b2 a2 b1 b2 c2 c1 a2 b1 c2
+world 5
+
+x 6 9
+..4c....4b..
+..7ea a bwc 
+..5 2oa a dw
+..7sa a 8d5 
+..5 6 a a dn
+..5 5 ....5 
+2ads5 4o..5 
+..3 f+bwa dn
+....3 a a 9 
+set 1 1
+set 1 3
+set 5 4
+set 1 6
+parade a1 b1 c1 d1 a1 d1 b1 c2 c1 c1 d2 a1 b2 d1 a1 c1 d1 b1 d1 a1 a2 a1 c1 a2 a2 b2 b1 c1 b2 a1 a1 a1 b1 c2 a2 c2 b2 c1 a2 a1 b1 a1 c2 b1 c2 d2 a1 c1 a1 d1 c1 c2 b1 b1 b2 a2 c1 a1 b1 a1
+world 6
+
+x 6 10
+....4c......
+..6 bea a c 
+..5 6 a a ds
+..5 7s8b..5 
+..3 f-a a ds
+2oa dw....5 
+....5 ..2adn
+....7ea es9 
+....5 ..1o..
+....1d......
+set 5 2
+set 2 3
+set 5 6
+set 4 7
+link 2 5 2 1
+parade a1 b1 c1 d1 b1 b1 c1 b1 d1 c2 b1 d1 d2 a2 c2 a1 c1 d2 d1 d1 d1 a2 a2 a2 b2 b2 a2 c1 d2 c2 b2 d1 d2 b1 d2 c2 d1 b2 a2 b1 c1 b2 c1 c2 d1 d2 a1 d1 b1 d1 c2 b2 a1 b2 c2 c2 b1 c2 b1 c2
+world 7
