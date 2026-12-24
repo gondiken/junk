@@ -217,7 +217,7 @@ public final class Motion {
 
     /** Works out step i. (lookX, lookY, lookZ) is what the eyes are on; acts are all touches known so far. */
     public void step(Track t, int i, List<Act> acts, int me, float lookX, float lookY, float lookZ) {
-        if (fresh) start(t, i);
+        if (fresh) { start(t, i); settle = true; }
         Act now = null;
         for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
         hurry = 1;
@@ -596,7 +596,7 @@ public final class Motion {
             float x = t.x(i), z = t.z(i), sF = sin(f), cF = cos(f), fold = ease(10, 34, n);
             set(s, x + (sF * mix(0.88f, 0.62f, fold) + cF * d * 0.05f) * k, 0.05f * down, z + (-cF * mix(0.88f, 0.62f, fold) + sF * d * 0.05f) * k, 0.55f, f + d * 0.3f); put[s][5] = down;
             set(1 - s, x + (sF * 0.30f - cF * d * 0.22f) * k, 0.03f, z + (-cF * 0.30f - sF * d * 0.22f) * k, 0.8f, f - d * 0.9f); put[1 - s][5] = down;
-            for (int q = 0; q < 2; q++) if (down > 0.5f) { fx[q] = put[q][0]; fz[q] = put[q][2]; fy[q] = 0; yaw[q] = put[q][4]; air[q] = false; }
+            for (int q = 0; q < 2; q++) if (down > 0.98f) { fx[q] = put[q][0]; fz[q] = put[q][2]; fy[q] = 0; yaw[q] = put[q][4]; air[q] = false; }
             // Down on the grass, it is the grass that stops them.
             fall = ease(0, 3, n);
         } else if (up < 1) { rise(t, i, f, up, -d, -0.42f, -0.95f, 0.42f); fall = 1 - ease(0, 0.28f, up); }
@@ -771,6 +771,27 @@ public final class Motion {
                 float so = (float) Math.sqrt(Math.max(0, 1 - on * on));
                 wx = bx * on - ex * so; wy = by * on - ey * so; wz = bz * on - ez * so;
             }
+            {
+                // Arms have weight: they gather speed, swing and settle, whoever is moving them.
+                float[] v = arm[s], cr = r[C];
+                float[] to = {ex, ey, ez, gx, gy, gz, bx, by, bz};
+                for (int j = 0; j < 9; j += 3) for (int c0 = 0; c0 < 3; c0++) {
+                    float goal = to[j] * cr[c0] + to[j + 1] * cr[c0 + 3] + to[j + 2] * cr[c0 + 6];
+                    int n = j + c0;
+                    if (settle) { v[n] = goal; v[n + 9] = 0; }
+                    else for (int half = 0; half < 2; half++) { v[n + 9] += ((goal - v[n]) * 44 * 44 - 2 * 44 * v[n + 9]) * DT / 2; v[n] += v[n + 9] * DT / 2; }
+                }
+                for (int j = 0; j < 9; j += 3) for (int y = 0; y < 3; y++) to[j + y] = cr[y * 3] * v[j] + cr[y * 3 + 1] * v[j + 1] + cr[y * 3 + 2] * v[j + 2];
+                float l0 = 1 / ((float) Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]) + 1e-5f), l1 = 1 / ((float) Math.sqrt(to[3] * to[3] + to[4] * to[4] + to[5] * to[5]) + 1e-5f);
+                ex = to[0] * l0; ey = to[1] * l0; ez = to[2] * l0; gx = to[3] * l1; gy = to[4] * l1; gz = to[5] * l1;
+                float on = ex * gx + ey * gy + ez * gz, sq = ex * to[6] + ey * to[7] + ez * to[8];
+                bx = to[6] - ex * sq; by = to[7] - ey * sq; bz = to[8] - ez * sq;
+                l0 = 1 / ((float) Math.sqrt(bx * bx + by * by + bz * bz) + 1e-5f);
+                bx *= l0; by *= l0; bz *= l0;
+                float so = (float) Math.sqrt(Math.max(0, 1 - on * on));
+                wx = bx * on - ex * so; wy = by * on - ey * so; wz = bz * on - ez * so;
+                if (s == 1) settle = false;
+            }
             if (s == 0) reach += clamp(reaching - reach, -0.2f, 0.05f);
             if (s == 0) stretch += clamp(t.hand(i) - stretch, -0.05f, 1);
             float hd = stretch * reach;
@@ -859,7 +880,8 @@ public final class Motion {
     /** How far a knee goes along with its foot: not all the way, and not at all when the foot points backwards. */
     private static float apart(float a) { return clamp(a, -0.9f, 0.9f) * clamp((PI - Math.abs(a)) / 0.9f, 0, 1); }
 
-    private final float[][] lastElbow = new float[2][3];
+    private final float[][] lastElbow = new float[2][3], arm = new float[2][18];
+    private boolean settle = true;
 
     private void leg(int s, float f) {
         int l = s * L, th = l + Body.THIGH, sh = l + Body.SHIN, ft = l + Body.FOOT;
@@ -877,11 +899,11 @@ public final class Motion {
         q = (float) Math.sqrt(kx * kx + ky * ky + kz * kz) + 1e-5f;
         kx /= q; ky /= q; kz /= q;
         float[] kn = lastKnee[s];
-        if (slow > 0.01f) {
-            // Falling or getting up, a knee swings round, it does not change its mind.
+        if (kn[0] != 0 || kn[2] != 0) {
+            // A knee, most of all when falling or getting up, swings round, it does not change its mind.
             float dot = kn[0] * dx + kn[1] * dy + kn[2] * dz, a0 = kn[0] - dx * dot, a1 = kn[1] - dy * dot, a2 = kn[2] - dz * dot, l0 = (float) Math.sqrt(a0 * a0 + a1 * a1 + a2 * a2) + 1e-5f;
             a0 /= l0; a1 /= l0; a2 /= l0;
-            float cs = clamp(a0 * kx + a1 * ky + a2 * kz, -1, 1), an = (float) Math.acos(cs), most = 0.09f + 0.25f * (1 - slow);
+            float cs = clamp(a0 * kx + a1 * ky + a2 * kz, -1, 1), an = (float) Math.acos(cs), most = 0.09f + 0.13f * (1 - slow);
             if (an > most) {
                 // Square to the leg, on the side of where it is going.
                 float b0 = dy * a2 - dz * a1, b1 = dz * a0 - dx * a2, b2 = dx * a1 - dy * a0, sg = b0 * kx + b1 * ky + b2 * kz < 0 ? -1 : 1, co = cos(most), si = sin(most) * sg;
