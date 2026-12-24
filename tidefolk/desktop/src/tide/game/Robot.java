@@ -1,0 +1,143 @@
+package tide.game;
+
+import java.nio.file.*;
+import tide.desktop.DesktopGl;
+import tide.sim.Board;
+
+/**
+ * Plays whole matches through the real screens, using nothing but touches, and stops at the first thing that does not
+ * go as expected. Usage: Robot first last [picture prefix]
+ */
+public final class Robot {
+    static String saved;
+    static App app;
+    static DesktopGl gl;
+    static int w = 540, h = 1170;
+    static float k = w / 400f, hh = h / k;
+
+    static void run(float s) { for (int i = 0, n = Math.max(1, Math.round(s * 60)); i < n; i++) app.frame(1 / 60f, 0); }
+
+    static void tap(float x, float y) {
+        app.touch(App.DOWN, 0, x * k, y * k, 0);
+        run(0.03f);
+        app.touch(App.UP, 0, x * k, y * k, 0);
+        run(0.03f);
+    }
+
+    static void drag(float x, float y, float x2, float y2) {
+        app.touch(App.DOWN, 0, x * k, y * k, 0);
+        for (int i = 1; i <= 6; i++) { app.touch(App.MOVE, 0, (x + (x2 - x) * i / 6) * k, (y + (y2 - y) * i / 6) * k, 0); run(0.017f); }
+        app.touch(App.UP, 0, x2 * k, y2 * k, 0);
+        run(0.03f);
+    }
+
+    /** After losing twice a person would try someone else. */
+    static void otherCrew(int seed) {
+        java.util.ArrayList<Integer> l = new java.util.ArrayList<Integer>();
+        for (int c = 0; c < tide.sim.Kind.COUNT; c++) if (app.save.owns(Shore.CREATURE, c)) l.add(c);
+        java.util.Collections.shuffle(l, new java.util.Random(seed));
+        for (int c = 0; c < 6; c++) app.save.line[c] = l.get(c);
+    }
+
+    static void need(boolean ok, String what) { if (!ok) throw new RuntimeException(what); }
+
+    static void shot(String f) throws Exception {
+        gl.skip = false;
+        app.frame(0.001f, 0);
+        gl.skip = true;
+        javax.imageio.ImageIO.write(gl.image(), "png", new java.io.File(f));
+    }
+
+    public static void main(String[] a) throws Exception {
+        Play.inline = true;
+        gl = new DesktopGl(w, h);
+        gl.skip = true;
+        app = new App(new Platform() {
+            public String load() { return saved; }
+            public void save(String t) { saved = t; }
+            public void tick(float s) { }
+            public void exit() { }
+        }, Files.readAllBytes(Paths.get("assets/font.bin")));
+        app.created(gl);
+        app.resized(w, h);
+        app.insets(24 * k, 12 * k);
+        app.save.speed = 2;
+        int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]);
+        String pics = a.length > 2 ? a[2] : null;
+        for (int i = 0; i < from; i++) app.save.beaten[i] = true;
+        if (from > 10) app.save.line = new int[]{0, 2, 11, 5, 9, 4};
+        int losses = 0, picks = 0;
+        for (int i = from; i < to; i++) {
+            Shore.Keeper q = Shore.ALL[i];
+            for (int tries = 0; ; tries++) {
+                need(tries < 25, "cannot beat " + q.name);
+                if (tries > 1) otherCrew(i * 31 + tries);
+                app.chosen = q;
+                app.go(App.KEEPER);
+                run(0.3f);
+                if (pics != null && tries == 0) shot(pics + i + "k.png");
+                tap(200, hh - app.bottom - 40);
+                need(app.screen == App.PLAY, "match did not start");
+                Match m = app.play.m;
+                while (m.phase != Match.DONE) {
+                    int wait = 0;
+                    while (m.phase == Match.PICK) {
+                        if (m.turn == 1) { run(0.1f); need(++wait < 80, "keeper never picks"); continue; }
+                        run(0.4f);
+                        int[] c = Mind.choose(m, 0, 2 + tries % 3, m.line[0]);
+                        Board b = m.board[0].copy();
+                        b.place(c[1], m.line[0][c[0]]);
+                        app.world.cam.project(Board.x(c[1]), 0.15f, Board.z(c[1]), xy);
+                        float x = (xy[0] + 1) * 200, y = (1 - xy[1]) * hh / 2;
+                        int n = m.window(0);
+                        float cw = (n == 4 ? 0.83f : 1) * 85 + 6, cx = 10 + cw * (c[0] + 0.5f);
+                        if (picks++ % 2 == 0) drag(cx, hh - app.bottom - 60, x, y + 34);
+                        else { tap(cx, hh - app.bottom - 60); tap(x, y); }
+                        need(java.util.Arrays.equals(b.kind, m.board[0].kind) && java.util.Arrays.equals(b.rank, m.board[0].rank), "pick went wrong: " + q.name + " round " + m.round + " slot " + c[1]);
+                        // Leaving and coming back has to bring back the very same match.
+                        if (picks % 9 == 0 && m.phase == Match.PICK) {
+                            String s = m.write();
+                            app.play.back(); run(0.1f);
+                            app.background();
+                            app = again();
+                            need(!app.save.resume.isEmpty(), "nothing kept");
+                            tap(200, hh - app.bottom - 268 + 50);
+                            need(app.screen == App.PLAY && app.play.m.write().equals(s), "came back different");
+                            m = app.play.m;
+                        }
+                    }
+                    run(0.5f);
+                    if (pics != null && m.round == 3) shot(pics + i + "d.png");
+                    int round = m.round;
+                    tap(200, hh - app.bottom - 116 - 4 - 66 + 30);
+                    run(1.2f);
+                    if (pics != null && round == 3) shot(pics + i + "b.png");
+                    for (int s = 0; m.phase == Match.READY && s < 90; s++) run(0.5f);
+                    need(m.phase != Match.READY, "battle never ended");
+                    run(0.6f);
+                    if (m.phase != Match.DONE) tap(200, hh - app.bottom - 45);
+                }
+                run(1);
+                if (pics != null && tries == 0) shot(pics + i + "o.png");
+                boolean won = m.winner() == 0;
+                need(app.save.resume.isEmpty(), "a finished match was kept");
+                app.back(); run(0.3f);
+                need(app.screen == App.JOURNEY, "did not leave the match");
+                if (won) { need(app.save.beaten[i], "win not noted"); break; }
+                losses++;
+            }
+        }
+        System.out.println("keepers " + from + ".." + (to - 1) + " beaten by touch, " + picks + " picks, " + losses + " matches lost on the way");
+    }
+
+    static final float[] xy = new float[2];
+
+    static App again() throws Exception {
+        App b = new App(app.os, Files.readAllBytes(Paths.get("assets/font.bin")));
+        b.created(gl);
+        b.resized(w, h);
+        b.insets(24 * k, 12 * k);
+        b.frame(0.01f, 0);
+        return b;
+    }
+}
