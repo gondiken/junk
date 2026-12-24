@@ -126,8 +126,17 @@ public final class Tour {
         Game n = new Game(os, gl); n.resize(W, H, 60, 0); n.adopt(g); g = n;
         need(g.session.m == m && g.paused && g.screen == Game.PLAY, "match survives a lost graphics context"); snap("adopted");
         tap(vw() / 2 + 30, 198); need(!g.paused, "resumes afterwards"); wait(2f); need(m.minute() >= t && m.teams[0].score >= s0, "match goes on");
-        // Every frame rate a phone may run at must play the match at the same speed.
-        for (int hz : new int[]{30, 60, 90, 120, 144}) { int c0 = m.ticks(); frames(hz * 2, 1f / hz); need(Math.abs(m.ticks() - c0 - 240) <= 2, "true speed at " + hz + " Hz"); }
+        // Every frame rate a phone may run at must play the match at the same speed. Goals slow time and replays stop it on
+        // purpose, so a stretch with either in it is measured again.
+        for (int hz : new int[]{30, 60, 90, 120, 144}) {
+            int c0, score; boolean clean;
+            do {
+                while (g.session.replaying || m.phase == Match.GOAL) g.frame(1 / 20f);
+                c0 = m.ticks(); score = m.teams[0].score + m.teams[1].score; frames(hz * 2, 1f / hz);
+                clean = score == m.teams[0].score + m.teams[1].score;
+            } while (!clean);
+            need(Math.abs(m.ticks() - c0 - 240) <= 2, "true speed at " + hz + " Hz");
+        }
     }
 
     /** The Road: play a match, win a piece, wear it, and find it again after a restart. */

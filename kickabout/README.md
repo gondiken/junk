@@ -13,10 +13,14 @@ is open from the start, and every player can be edited.
 - Five levels (Gentle, Easy, Steady, Tough, Fierce) and three paces of play; the level never changes behind your back
 - 30 invented clubs, 32 countries with invented players, and one club of your own (name, kit, line-up, abilities)
 - Fouls, cards, free kicks, corners, penalties, golden goal and shootouts (fouls can be switched off)
-- Goal replays, six grounds, own sounds and music, left-handed layout, three button sizes
+- Goal replays, six grounds, recorded pitch sounds, own music, left-handed layout, three button sizes
 
-All code, art, names and sound are original. The lettering is Nunito, and Lilita One in
-the logo (both SIL Open Font Licence, texts in `assets/`).
+Everything is drawn like a mid-century football poster: a few flat, grainy inks on cream paper, with menus laid out as a
+printed match programme. `gfx/Shaders.java` holds the ink rules (grain, shine, overprinting, outlines), `ui/Ui.java` the
+paper ones.
+
+Code, art, names and music are original. Pitch and crowd sounds are layered from CC0 recordings (credits in
+`assets/SOUNDS.txt`). The lettering is League Gothic and Barlow Semi Condensed (SIL Open Font Licence, texts in `assets/`).
 
 ## Build
 
@@ -38,9 +42,8 @@ Needs Android 8 or newer with OpenGL ES 3.
   - `data/` clubs, league, cups, the Road and its gear, saving
   - `gfx/`, `ui/` drawing; every model and stadium is generated in code
 - `android/` the thin phone layer: screen, touch, sound, files
-- `assets/` sounds and the baked font; `tools/` the Python scripts that made them (numpy, pillow, fonttools)
-  - `make_art.py` builds the app icon and logo from renders made by `test/.../IconArt.java`, so both show the game's own
-    player and ball
+- `assets/` sounds and the baked font; `tools/` the Python scripts that made them (numpy, scipy, pillow, fonttools)
+  - `make_art.py` builds the app icon from renders made by `test/.../IconArt.java`, so it shows the game's own player
 - `test/` runs on a desktop JVM
 
 ## Test

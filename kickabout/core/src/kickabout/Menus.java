@@ -790,7 +790,7 @@ final class Menus {
         title("About");
         float w = Math.min(900, R() - L()), x = ui.w / 2 - w / 2;
         ui.panel(x, 120, w, 480);
-        ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop in the middle of a season and it will be exactly where you left it.", x + 50, 180, 25, w - 100, 40, Ui.TEXT, 1);
+        ui.para("Kickabout is a small football game made for one person. It has no adverts, no shop, no coins, no daily rewards, no streaks and no connection to the internet. Gear comes only from winning matches on the Road, and you can always see what is next. Stop mid-season and it all waits for you.", x + 50, 180, 25, w - 100, 40, Ui.TEXT, 1);
         ui.para("All clubs and players are invented, including the players in the national teams. The lettering is League Gothic and Barlow, used under the SIL Open Font License. The ball, whistle and crowd sounds are shaped from public domain recordings by way of Leon Lin's earshot (MIT licence). Everything else was made for this game.", x + 50, 400, 23, w - 100, 34, Ui.DIM, 1);
     }
 
