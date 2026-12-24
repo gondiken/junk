@@ -21,7 +21,8 @@ public final class Venue {
     public boolean water;
     public int waterCol, waterDeep;
     public float waterY = -0.6f;
-    public float shadow = 0.26f;
+    /** How much of the sun a shadow takes away. */
+    public float shade = 0.86f;
     public int theme;
 
     private static Venue make(int theme, String name, String line, Surface s, int particles, float sx, float sy, float sz) {
@@ -98,8 +99,8 @@ public final class Venue {
 
     // ---- Building ----------------------------------------------------------------------------------------------
 
-    /** Ground, court and scenery go into m; the shadows of standing things go into sh. */
-    public void build(Mesh m, Mesh sh, Mesh waterMesh) {
+    /** Court furniture and scenery go into m. */
+    public void build(Mesh m, Mesh waterMesh) {
         if (theme == 0) skirt(m);
         int from = m.n;
         net(m);
@@ -116,7 +117,6 @@ public final class Venue {
             default: observatory(m);
         }
         m.groundShade(from);
-        m.shadowOnto(sh, from, sunX, sunY, sunZ, 0.012f, theme == 4 ? 14.5f : 34);
         if (water) {
             waterMesh.floor(-260, -330, 260, 60, waterY);
         }
@@ -217,18 +217,14 @@ public final class Venue {
 
     /** Someone sitting quietly: x and z place them, y is the seat height, yaw 0 faces the camera. */
     private void sitter(Mesh m, float x, float y, float z, float yaw, int shirt, int skin, int hair, int legs) {
-        m.at(x, y, z, yaw, 1.06f).jitter(0).sway(0);
-        m.color(shirt).blob(0, 0.34f, 0, 0.17f, 0.30f, 0.13f, 7, 10, 0);
-        for (int s = -1; s <= 1; s += 2) {
-            m.color(legs).bar(s * 0.09f, 0.08f, 0.02f, s * 0.11f, 0.08f, 0.40f, 0.075f, 7);
-            m.color(skin).bar(s * 0.11f, 0.08f, 0.40f, s * 0.11f, -0.36f, 0.42f, 0.05f, 7);
-            m.color(0xF3EFE6).blob(s * 0.11f, -0.38f, 0.48f, 0.055f, 0.045f, 0.12f, 4, 7, 0);
-            m.color(shirt).bar(s * 0.17f, 0.50f, 0, s * 0.21f, 0.30f, 0.06f, 0.05f, 6);
-            m.color(skin).bar(s * 0.21f, 0.30f, 0.06f, s * 0.09f, 0.15f, 0.27f, 0.037f, 6);
-        }
-        m.color(skin).cone(0, 0.58f, 0, 0.05f, 0.045f, 0.12f, 7);
-        m.blob(0, 0.79f, 0.01f, 0.105f, 0.135f, 0.115f, 8, 11, 0);
-        m.color(hair).blob(0, 0.835f, -0.022f, 0.116f, 0.115f, 0.118f, 7, 11, 0);
+        Models.load();
+        int[] c = new int[Models.MATERIALS];
+        java.util.Arrays.fill(c, 0xF1EFE9);
+        c[Models.SKIN] = skin; c[Models.SHIRT] = shirt; c[Models.BOTTOM] = legs; c[Models.HAIR] = hair;
+        c[Models.OUTSOLE] = 0x6B4A3A; c[Models.ACCENT] = shirt;
+        boolean she = ((shirt >> 3 ^ skin >> 9 ^ hair) & 1) == 0;
+        m.at(x, y, z, yaw + 3.14159f, 1).jitter(0).sway(0);
+        m.piece((she ? Models.female : Models.male).pieces.get("sitter"), c);
         m.origin();
     }
 
@@ -256,69 +252,101 @@ public final class Venue {
     }
 
     private void bush(Mesh m, float x, float z, float s, int c) {
-        m.origin().jitter(0.12f).sway(0.12f).color(c);
-        m.blob(x, 0.32f * s, z, 0.62f * s, 0.5f * s, 0.6f * s, 5, 8, 0.18f);
-        m.blob(x + 0.5f * s, 0.22f * s, z + 0.15f * s, 0.42f * s, 0.36f * s, 0.4f * s, 5, 7, 0.18f);
-        m.sway(0).jitter(0);
+        m.origin().jitter(0).sway(0.12f).color(c);
+        int cell = m.rnd.nextInt(3) == 0 ? Mesh.BROAD : Mesh.SMALL;
+        m.crown(cell, x, 0.34f * s, z, 0.62f * s, 0.48f * s, 0.6f * s, 20, 0.62f * s);
+        m.crown(cell, x + 0.5f * s, 0.24f * s, z + 0.15f * s, 0.42f * s, 0.34f * s, 0.4f * s, 11, 0.5f * s);
+        m.sway(0);
     }
 
     private void tree(Mesh m, float x, float z, float s, int leaf, int trunk) {
-        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.05f).color(trunk);
-        m.cone(0, 0, 0, 0.16f, 0.10f, 1.7f, 7);
-        m.bar(0, 1.3f, 0, 0.5f, 2.1f, 0.1f, 0.06f, 5);
-        m.sway(1).jitter(0.12f).color(leaf);
-        m.blob(0, 2.6f, 0, 1.15f, 0.95f, 1.1f, 7, 10, 0.14f);
-        m.blob(0.75f, 2.25f, 0.2f, 0.7f, 0.6f, 0.7f, 6, 8, 0.14f);
-        m.blob(-0.7f, 2.2f, -0.2f, 0.75f, 0.62f, 0.7f, 6, 8, 0.14f);
-        m.origin().sway(0).jitter(0);
+        tree(m, x, z, s, leaf, trunk, Mesh.BROAD, 1);
+    }
+
+    private void tree(Mesh m, float x, float z, float s, int leaf, int trunk, int cell, float full) {
+        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.03f).mat(Mesh.BARK).color(trunk);
+        m.cone(0, 0, 0, 0.20f, 0.12f, 0.5f, 9);
+        m.cone(0, 0.5f, 0, 0.12f, 0.085f, 1.3f, 9);
+        m.bar(0, 1.5f, 0, 0.55f, 2.3f, 0.12f, 0.055f, 6);
+        m.bar(0, 1.4f, 0, -0.50f, 2.2f, -0.2f, 0.050f, 6);
+        m.bar(0, 1.7f, 0, 0.05f, 2.7f, 0.1f, 0.06f, 6);
+        m.mat(0).sway(0.8f).jitter(0).color(leaf);
+        int k = Math.round(46 * full);
+        m.crown(cell, 0, 2.75f, 0, 1.10f, 0.85f, 1.05f, k, 0.78f);
+        m.crown(cell, 0.78f, 2.30f, 0.2f, 0.72f, 0.56f, 0.7f, k * 5 / 9, 0.70f);
+        m.crown(cell, -0.72f, 2.25f, -0.2f, 0.76f, 0.58f, 0.7f, k * 5 / 9, 0.70f);
+        m.crown(cell, 0.1f, 2.15f, 0.62f, 0.62f, 0.46f, 0.5f, k * 4 / 9, 0.66f);
+        m.origin().sway(0);
     }
 
     private void pine(Mesh m, float x, float z, float s, int leaf) {
-        m.at(x, 0, z, m.rand(0, 6), s).sway(0).color(0x7A5A40);
-        m.cone(0, 0, 0, 0.17f, 0.12f, 1.0f, 6);
-        m.jitter(0.12f).color(leaf);
-        for (int i = 0; i < 4; i++) {
-            m.sway(0.2f + i * 0.25f);
-            m.cone(0, 0.75f + i * 0.85f, 0, 1.35f - i * 0.27f, 0.04f, 1.55f, 9);
+        pine(m, x, z, s, leaf, Mesh.PINE);
+    }
+
+    /** Whorls of drooping branches; trees far away get fewer and bigger ones. */
+    private void pine(Mesh m, float x, float z, float s, int leaf, int cell) {
+        boolean far = z < -48 || Math.abs(x) > 38;
+        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.03f).mat(Mesh.BARK).color(0x6F5440);
+        m.cone(0, 0, 0, 0.15f, 0.015f, 4.55f, far ? 5 : 8);
+        m.mat(0).jitter(0).color(leaf);
+        int tiers = far ? 8 : 13;
+        for (int i = 0; i < tiers; i++) {
+            float t = i / (tiers - 1f), y = 0.70f + 3.95f * (1 - (float) Math.pow(1 - t, 1.35)), r = 1.45f * (float) Math.pow(1 - t * 0.93f, 0.9) * m.rand(0.9f, 1.08f);
+            int n = far ? 6 : t > 0.8f ? 6 : 8;
+            m.sway(0.2f + t);
+            for (int k = 0; k < n; k++) {
+                float a = 6.2832f * (k + (i & 1) * 0.5f) / n + m.rand(-0.2f, 0.2f);
+                float l = r * m.rand(0.9f, 1.1f);
+                m.frond(cell, 0, y, 0, a, l, l * 0.98f, 0.10f + 1.15f * t * t, 0.75f * (1 - 0.6f * t), far ? 1 : 2);
+                // The same branch seen from the side
+                float ca = (float) Math.cos(a), sa = (float) Math.sin(a), h = l * 0.62f, d = 0.24f - 0.95f * t * t;
+                m.card(cell, 0, y + h * 0.5f, 0, ca * l, -d * l, sa * l, 0, -h, 0, ca * 0.5f, 0.8f, sa * 0.5f, 0.95f, 0.62f);
+            }
         }
-        m.origin().sway(0).jitter(0);
+        m.origin().sway(0);
     }
 
     private void palm(Mesh m, float x, float z, float s) {
-        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.1f).color(0xA07C55);
+        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.10f).mat(Mesh.BARK).color(0x9A7A58);
         float px = 0, py = 0;
-        for (int i = 0; i < 6; i++) {
-            float nx = 0.02f * (i + 1) * (i + 1), ny = py + 0.72f;
-            m.bar(px, py, 0, nx, ny, 0, 0.15f - i * 0.012f, 7);
+        for (int i = 0; i < 14; i++) {
+            float q = (i + 1) * 0.45f, nx = 0.02f * q * q, ny = py + 0.31f;
+            float r = 0.15f - i * 0.0045f + (i == 0 ? 0.04f : 0);
+            m.bar(px, py, 0, nx, ny + 0.03f, 0, r, 9);
             px = nx;
             py = ny;
         }
-        m.jitter(0.14f);
-        for (int i = 0; i < 10; i++) {
-            double a = 2 * Math.PI * i / 10 + 0.2;
-            float ca = (float) Math.cos(a), sa = (float) Math.sin(a), up = i % 2 == 0 ? 0.5f : 0.15f;
-            float ox = px, oy = py, oz = 0, ow = 0.05f;
-            for (int k = 1; k <= 5; k++) {
-                float r = k * 0.42f, y = py + up * (float) Math.sin(k * 0.62f) * 1.4f - 0.055f * k * k;
-                float w = k == 5 ? 0.02f : 0.24f - 0.03f * k;
-                float nx = px + ca * r, nz = sa * r;
-                m.sway(0.5f + k * 0.25f).color(i % 2 == 0 ? 0x5E9A5A : 0x4C8652);
-                m.quad(ox - sa * ow, oy, oz + ca * ow, ox + sa * ow, oy, oz - ca * ow, nx + sa * w, y, nz - ca * w, nx - sa * w, y, nz + ca * w);
-                m.quad(ox + sa * ow, oy, oz - ca * ow, ox - sa * ow, oy, oz + ca * ow, nx - sa * w, y, nz + ca * w, nx + sa * w, y, nz - ca * w);
-                ox = nx; oy = y; oz = nz; ow = w;
-            }
+        m.jitter(0).mat(0).sway(0.9f);
+        int[] green = {0x7FB05E, 0x5F9A52, 0x8DB868, 0x4F8A4C};
+        for (int i = 0; i < 17; i++) {
+            float up = i < 6 ? 1.05f : i < 12 ? 0.55f : -0.05f;
+            m.color(i > 14 ? 0xB59A5C : green[i & 3]);
+            m.frond(Mesh.FROND, px, py + 0.05f, 0, i * 2.39996f, m.rand(1.9f, 2.35f), 0.95f, up + m.rand(-0.12f, 0.12f), i < 6 ? 1.7f : 1.9f, 6);
         }
-        m.origin().sway(0).jitter(0);
+        m.sway(0).jitter(0.05f).color(0x7A5B3A);
+        for (int i = 0; i < 4; i++) m.blob(px + 0.16f * (float) Math.cos(i * 1.7f), py - 0.08f, 0.16f * (float) Math.sin(i * 1.7f), 0.10f, 0.12f, 0.10f, 6, 8, 0);
+        m.origin().jitter(0);
+    }
+
+    /** Tufts of grass or wild flowers scattered beside the court. */
+    private void tufts(Mesh m, int cell, int n, float x0, float x1, float w, float h, int c) {
+        m.origin().jitter(0).sway(0.35f).color(c);
+        for (int i = 0; i < n; i++) {
+            float s = m.rnd.nextBoolean() ? 1 : -1, k = m.rand(0.7f, 1.25f);
+            m.tuft(cell, s * m.rand(x0, x1), -0.02f, m.rand(-25, 10), w * k, h * k, 2);
+        }
+        m.sway(0);
     }
 
     private void rock(Mesh m, float x, float z, float s, int c) {
-        m.origin().jitter(0.12f).color(c);
-        m.blob(x, 0.12f * s, z, 0.6f * s, 0.42f * s, 0.5f * s, 4, 7, 0.35f);
+        m.at(x, 0, z, m.rand(0, 6), s).jitter(0.03f).mat(Mesh.STONE + 20).color(c);
+        m.blob(0, 0.12f, 0, 0.6f, 0.42f, 0.5f, 9, 14, 0.13f);
+        m.origin().mat(0);
         m.jitter(0);
     }
 
     private void fence(Mesh m, int post, int rail, float x, float z) {
-        m.origin();
+        m.origin().mat(Mesh.BARK);
         for (int k = -1; k <= 1; k += 2) {
             for (int i = 0; i <= 12; i++) {
                 m.color(post);
@@ -335,10 +363,11 @@ public final class Venue {
         m.color(rail);
         m.box(0, 0.82f, -z, 2 * x, 0.09f, 0.06f);
         m.box(0, 0.45f, -z, 2 * x, 0.07f, 0.06f);
+        m.mat(0);
     }
 
     private void hills(Mesh m, final float base, final float amp, final float fx, final float phase, int c, float z0, float z1) {
-        m.origin().jitter(0.05f).color(c);
+        m.origin().jitter(0).mat(theme == 7 ? Mesh.SNOW : Mesh.WOODS).color(c);
         final float a = z0, b = z1;
         m.terrain(-190, 190, z0, z1, 46, 5, new Mesh.Height() {
             public float y(float x, float z) {
@@ -346,7 +375,7 @@ public final class Venue {
                 return -0.3f + (base + amp * (float) (Math.sin(x * fx + phase) + 0.5 * Math.sin(x * fx * 2.3 + phase * 2))) * (float) Math.sin(Math.min(1, k * 1.25f) * Math.PI / 2);
             }
         });
-        m.jitter(0);
+        m.jitter(0).mat(0);
     }
 
     // ---- The eight places --------------------------------------------------------------------------------------
@@ -360,9 +389,10 @@ public final class Venue {
         for (int i = 0; i < 9; i++) for (int k = -1; k <= 1; k += 2) m.cone(-9.5f + k * 0.95f, -1.2f, -25 - i * 2.9f, 0.08f, 0.08f, 2.0f, 6);
         // Boat house on stilts.
         m.at(-9.5f, 0, -52, 0.15f, 1.35f).color(0xEFE4CF).box(0, 0.2f, 0, 4.2f, 2.5f, 3.4f);
-        m.color(0xD97F5C);
+        m.mat(Mesh.TILES).color(0xD97F5C);
         m.quad(-2.5f, 2.6f, 2.1f, 2.5f, 2.6f, 2.1f, 2.5f, 4.0f, 0, -2.5f, 4.0f, 0);
         m.quad(2.5f, 2.6f, -2.1f, -2.5f, 2.6f, -2.1f, -2.5f, 4.0f, 0, 2.5f, 4.0f, 0);
+        m.mat(0);
         m.color(0xEFE4CF);
         m.tri(2.1f, 2.7f, 1.7f, 2.1f, 2.7f, -1.7f, 2.1f, 3.85f, 0);
         m.tri(-2.1f, 2.7f, -1.7f, -2.1f, 2.7f, 1.7f, -2.1f, 3.85f, 0);
@@ -398,22 +428,12 @@ public final class Venue {
     }
 
     private void reeds(Mesh m, int n, int c) {
-        m.origin();
-        for (int i = 0; i < n; i++) {
-            float s = m.rnd.nextBoolean() ? 1 : -1, x = s * m.rand(10, 16), z = m.rand(-24, 9);
-            for (int k = 0; k < 6; k++) {
-                float a = x + m.rand(-0.3f, 0.3f), b = z + m.rand(-0.3f, 0.3f), h = m.rand(0.5f, 1.1f), l = m.rand(-0.2f, 0.2f);
-                m.sway(1).jitter(0.2f).color(c);
-                m.tri(a - 0.03f, 0, b, a + 0.03f, 0, b, a + l, h, b);
-                m.tri(a + 0.03f, 0, b, a - 0.03f, 0, b, a + l, h, b);
-            }
-        }
-        m.sway(0).jitter(0);
+        tufts(m, Mesh.GRASS, n * 2, 9.8f, 16, 1.0f, 0.95f, c);
     }
 
     private void pines(Mesh m) {
         fence(m, 0x8A6A4B, 0xA58460, 10.2f, 21);
-        for (int i = 0; i < 150; i++) {
+        for (int i = 0; i < 300; i++) {
             float x = m.rand(-60, 60), z = m.rand(-78, 14);
             if (Math.abs(x) < 12 && z > -25) continue;
             if (z > -5 && Math.abs(x) < 14) continue;
@@ -424,33 +444,36 @@ public final class Venue {
         hills(m, 15, 5, 0.04f, 1, 0x7DA088, -190, -110);
         hills(m, 9, 4, 0.05f, 3, 0x5E8A68, -115, -80);
         // Cabin with warm windows.
-        m.at(-7.5f, 0, -30, 0.25f, 1.25f).jitter(0.08f).color(0x9B6E4A);
+        m.at(-7.5f, 0, -30, 0.25f, 1.25f).jitter(0.08f).mat(Mesh.PLANKS).color(0x9B6E4A);
         for (int i = 0; i < 9; i++) m.box(0, i * 0.28f, 0, 5, 0.26f, 3.6f);
-        m.jitter(0).color(0x5A4336);
+        m.jitter(0).mat(Mesh.TILES).color(0x5A4336);
         m.quad(-2.9f, 2.4f, 2.3f, 2.9f, 2.4f, 2.3f, 2.9f, 4.3f, 0, -2.9f, 4.3f, 0);
         m.quad(2.9f, 2.4f, -2.3f, -2.9f, 2.4f, -2.3f, -2.9f, 4.3f, 0, 2.9f, 4.3f, 0);
-        m.color(0x9B6E4A).tri(2.5f, 2.5f, 1.8f, 2.5f, 2.5f, -1.8f, 2.5f, 4.0f, 0);
+        m.mat(Mesh.PLANKS).color(0x9B6E4A).tri(2.5f, 2.5f, 1.8f, 2.5f, 2.5f, -1.8f, 2.5f, 4.0f, 0);
         m.tri(-2.5f, 2.5f, -1.8f, -2.5f, 2.5f, 1.8f, -2.5f, 4.0f, 0);
-        m.sway(-1).color(0xFFE2A0).box(-1.4f, 0.9f, 1.82f, 0.9f, 0.8f, 0.05f);
+        m.mat(0).sway(-1).color(0xFFE2A0).box(-1.4f, 0.9f, 1.82f, 0.9f, 0.8f, 0.05f);
         m.box(1.4f, 0.9f, 1.82f, 0.9f, 0.8f, 0.05f);
-        m.sway(0);
+        m.sway(0).color(0x6B4C36);
+        for (int s = -1; s <= 1; s += 2) {
+            m.box(1.4f * s, 0.78f, 1.85f, 1.15f, 0.12f, 0.12f);
+            m.box(1.4f * s, 1.68f, 1.85f, 1.15f, 0.10f, 0.10f);
+            m.box(1.4f * s, 0.9f, 1.86f, 0.05f, 0.8f, 0.05f);
+            m.box(1.4f * s, 1.27f, 1.86f, 0.9f, 0.05f, 0.05f);
+        }
         m.color(0x5A4336).box(0, 0, 1.82f, 0.85f, 1.8f, 0.05f);
-        m.color(0x9A938A).box(1.5f, 2.6f, -0.6f, 0.6f, 2.2f, 0.6f);
+        m.mat(Mesh.STONE).color(0x9A938A).box(1.5f, 2.6f, -0.6f, 0.6f, 2.2f, 0.6f);
+        m.mat(0);
         for (int i = 0; i < 40; i++) {
             float s = m.rnd.nextBoolean() ? 1 : -1, x = s * m.rand(10.8f, 16), z = m.rand(-24, 10);
             if (i % 4 == 0) rock(m, x, z, m.rand(0.6f, 1.6f), 0x9CA093);
             else bush(m, x, z, m.rand(0.5f, 1.1f), i % 2 == 0 ? 0x5E9152 : 0x7BA55C);
         }
-        flowers(m, 60, new int[]{0xF6E9B8, 0xE8B24F, 0xF3F0E4});
+        flowers(m, 66, new int[]{0xE4E6A8, 0xD8DFA0, 0xE8EAC8});
+        tufts(m, Mesh.GRASS, 90, 9.0f, 15.5f, 0.7f, 0.42f, 0x8FB765);
     }
 
     private void flowers(Mesh m, int n, int[] cs) {
-        for (int i = 0; i < n; i++) {
-            float s = m.rnd.nextBoolean() ? 1 : -1, x = s * m.rand(8.9f, 15), z = m.rand(-25, 10);
-            m.origin().sway(0.3f).color(cs[i % cs.length]);
-            m.blob(x, 0.24f, z, 0.09f, 0.07f, 0.09f, 3, 5, 0);
-        }
-        m.sway(0);
+        for (int i = 0; i < cs.length; i++) tufts(m, Mesh.FLOWERS, n / cs.length, 9.2f, 15, 0.62f, 0.5f, cs[i]);
     }
 
     private void terraces(Mesh m) {
@@ -458,35 +481,34 @@ public final class Venue {
         for (int side = -1; side <= 1; side++) {
             for (int i = 0; i < 9; i++) {
                 float h = 1.0f * (i + 1);
-                m.origin().jitter(0.05f).color(i % 2 == 0 ? 0x86A95F : 0x779C57);
+                m.origin().jitter(0).mat(Mesh.WOODS).color(i % 2 == 0 ? 0x93AE62 : 0x86A35B);
                 if (side == 0) m.box(0, h - 1.2f, -34 - i * 4.4f - 30, 150, 1.2f, 60 + 4.4f);
                 else m.box(side * (17 + i * 3.6f + 25), h - 1.2f, -20, 50, 1.2f, 90);
             }
         }
-        m.sway(0.1f);
         for (int i = 0; i < 8; i++) {
-            for (int k = 0; k < 26; k++) {
-                m.origin().jitter(0.12f).color(k % 3 == 0 ? 0x5C8A49 : 0x4F7D45);
-                m.blob(-40 + k * 3.2f, i + 1.12f, -35.3f - i * 4.4f, 1.55f, 0.55f, 0.8f, 4, 7, 0.12f);
+            for (int k = 0; k < 34; k++) {
+                m.origin().sway(0.08f).color(k % 3 == 0 ? 0x6FA050 : 0x5E9148);
+                m.crown(Mesh.SMALL, -40 + k * 2.4f, i + 1.05f, -35.3f - i * 4.4f, 1.45f, 0.62f, 0.8f, 13, 1.25f);
             }
             for (int k = 0; k < 14; k++) for (int s = -1; s <= 1; s += 2) {
-                m.color(k % 3 == 0 ? 0x5C8A49 : 0x4F7D45);
-                m.blob(s * (18.4f + i * 3.6f), i + 1.12f, -34 + k * 3.2f, 0.75f, 0.52f, 1.5f, 4, 7, 0.12f);
+                m.color(k % 3 == 0 ? 0x6FA050 : 0x5E9148);
+                m.crown(Mesh.SMALL, s * (18.4f + i * 3.6f), i + 1.05f, -34 + k * 3.2f, 0.75f, 0.56f, 1.6f, 12, 1.2f);
             }
         }
         m.sway(0).jitter(0);
         // A small open pavilion.
-        m.at(6.5f, 0, -27.5f, 0, 1.25f).color(0xD8C7A5).box(0, 0, 0, 5.4f, 0.3f, 3.8f);
-        m.color(0x8E4B3A);
+        m.mat(Mesh.STONE).at(6.5f, 0, -27.5f, 0, 1.25f).color(0xD8C7A5).box(0, 0, 0, 5.4f, 0.3f, 3.8f);
+        m.mat(0).color(0x8E4B3A);
         for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) m.cone(a * 2.2f, 0.3f, b * 1.4f, 0.12f, 0.11f, 2.5f, 8);
-        m.color(0x54616B);
+        m.mat(Mesh.TILES).color(0x54616B);
         float[][] e = {{-3.3f, 2.5f}, {3.3f, 2.5f}, {3.3f, -2.5f}, {-3.3f, -2.5f}};
         for (int i = 0; i < 4; i++) {
             float[] a = e[i], b = e[(i + 1) % 4];
             m.quad(a[0], 2.9f, a[1], b[0], 2.9f, b[1], b[0] * 0.45f, 3.7f, b[1] * 0.3f, a[0] * 0.45f, 3.7f, a[1] * 0.3f);
             m.quad(a[0] * 0.45f, 3.7f, a[1] * 0.3f, b[0] * 0.45f, 3.7f, b[1] * 0.3f, 0.4f * Math.signum(b[0]), 4.6f, 0, 0.4f * Math.signum(a[0]), 4.6f, 0);
         }
-        m.color(0xB9975F).box(0, 0.3f, -0.4f, 1.5f, 0.55f, 0.8f);
+        m.mat(0).color(0xB9975F).box(0, 0.3f, -0.4f, 1.5f, 0.55f, 0.8f);
         // Lantern strings along both sides.
         for (int s = -1; s <= 1; s += 2) {
             for (int i = 0; i < 6; i++) {
@@ -503,7 +525,9 @@ public final class Venue {
         }
         // Blossom trees.
         float[][] t = {{-11, -23, 1.7f}, {-12.6f, -11, 1.4f}, {12.4f, -15, 1.5f}, {12.6f, -2, 1.3f}, {-12.8f, 3, 1.4f}, {-4, -26, 1.5f}};
-        for (int i = 0; i < t.length; i++) tree(m, t[i][0], t[i][1], t[i][2], i % 2 == 0 ? 0xF2BFC4 : 0xF6D2CE, 0x7C5C4C);
+        for (int i = 0; i < t.length; i++) tree(m, t[i][0], t[i][1], t[i][2], i % 2 == 0 ? 0xF6B9C6 : 0xF8CFD2, 0x6B4E42, Mesh.BLOSSOM, 1.35f);
+        tufts(m, Mesh.GRASS, 80, 9.4f, 15, 0.7f, 0.42f, 0x9DBB66);
+        flowers(m, 26, new int[]{0xE8EAC8, 0xF0D8C8});
         for (int i = 0; i < 22; i++) bush(m, (m.rnd.nextBoolean() ? 1 : -1) * m.rand(10.5f, 14), m.rand(-26, 9), m.rand(0.5f, 1), 0x6E9A55);
         hills(m, 22, 8, 0.035f, 2, 0xA7BFA6, -230, -140);
     }
@@ -515,26 +539,30 @@ public final class Venue {
         for (int i = 0; i < 9; i++) lavender(m, -8.4f + i * 2.1f, -95, -27, 1.5f);
         fence(m, 0xE8DFCB, 0xF3ECDC, 10, 21.5f);
         // The mill tower; its sails are drawn separately because they turn.
-        m.at(MILL_X, 0, MILL_Z, 0, 1).jitter(0.05f).color(0xEEE3CC).cone(0, 0, 0, 3.0f, 2.1f, 8.2f, 14);
-        m.color(0x8F5B4B).cone(0, 8.2f, 0, 2.45f, 0.1f, 2.4f, 14);
+        m.at(MILL_X, 0, MILL_Z, 0, 1).mat(Mesh.STONE).color(0xE6DAC2).cone(0, 0, 0, 3.0f, 2.1f, 8.2f, 28);
+        m.mat(Mesh.TILES).color(0x9A5A45).cone(0, 8.2f, 0, 2.45f, 0.1f, 2.4f, 28);
+        m.mat(0);
         m.color(0x6B5C73).box(0, 0, 2.85f, 1.1f, 2.0f, 0.3f);
         m.box(0, 4.6f, 2.35f, 0.7f, 0.9f, 0.3f);
         m.color(0x6B5644).bar(0, 8.0f, 1.6f, 0, 8.0f, 3.1f, 0.16f, 6);
         // Farm house.
         m.at(-17, 0, -52, 0.4f, 1.6f).color(0xF0E2C8).box(0, 0, 0, 6, 2.6f, 4);
-        m.color(0xC2704F);
+        m.mat(Mesh.TILES).color(0xC2704F);
         m.quad(-3.3f, 2.5f, 2.4f, 3.3f, 2.5f, 2.4f, 3.3f, 4.2f, 0, -3.3f, 4.2f, 0);
         m.quad(3.3f, 2.5f, -2.4f, -3.3f, 2.5f, -2.4f, -3.3f, 4.2f, 0, 3.3f, 4.2f, 0);
+        m.mat(0);
         m.color(0x7788A8).box(-1.5f, 1, 2.02f, 0.8f, 1, 0.05f);
         m.box(1.5f, 1, 2.02f, 0.8f, 1, 0.05f);
         // Cypresses.
         for (int i = 0; i < 12; i++) {
             float x = -34 + i * 6.2f + m.rand(-1, 1), z = -64 + m.rand(-6, 6);
-            m.origin().jitter(0.1f).sway(0.4f).color(0x4F7458).blob(x, 3.4f, z, 0.95f, 3.6f, 0.95f, 8, 8, 0.1f);
+            m.origin().jitter(0).sway(0.4f).color(0x5F8258).crown(Mesh.SMALL, x, 2.4f, z, 0.95f, 2.6f, 0.95f, 46, 1.25f);
+            m.crown(Mesh.SMALL, x, 5.0f, z, 0.58f, 2.0f, 0.58f, 26, 0.95f);
         }
         m.sway(0);
         float[][] t = {{-12.5f, -23, 1.5f}, {12.8f, -12, 1.4f}, {-13, 2, 1.3f}};
-        for (float[] q : t) tree(m, q[0], q[1], q[2], 0x8DA765, 0x7C654C);
+        for (float[] q : t) tree(m, q[0], q[1], q[2], 0x9DB36B, 0x6C5744, Mesh.LONG, 1.2f);
+        tufts(m, Mesh.GRASS, 80, 9.2f, 11.2f, 0.7f, 0.40f, 0xB7B870);
         hills(m, 9, 4, 0.04f, 0.4f, 0xA99FC0, -210, -140);
         hills(m, 5, 2.5f, 0.05f, 2.4f, 0xB4AE92, -145, -100);
     }
@@ -542,14 +570,14 @@ public final class Venue {
     public static final float MILL_X = 9.5f, MILL_Z = -40;
 
     private void lavender(Mesh m, float x, float z0, float z1, float step) {
-        int[] c = {0x8D78C4, 0x9C86CF, 0x7F6BB6};
         for (float z = z1; z > z0; z -= step) {
             boolean away = z < -45;
-            step = away ? 3.2f : 1.7f;
-            m.origin().sway(0.35f).jitter(0.16f).color(c[m.rnd.nextInt(3)]);
-            m.blob(x, 0.34f, z, 0.62f, 0.46f, step * 0.63f, away ? 3 : 4, away ? 5 : 6, 0.22f);
+            step = away ? 1.7f : 0.62f;
+            m.origin().sway(0.30f).jitter(0).color(m.rnd.nextBoolean() ? 0xB9A6E0 : 0x9F8CD2);
+            float w = away ? 2.0f : 1.25f, h = away ? 1.0f : 0.86f;
+            m.tuft(Mesh.LAVENDER, x + m.rand(-0.12f, 0.12f), -0.02f, z, w, h, away ? 2 : 3);
         }
-        m.sway(0).jitter(0);
+        m.sway(0);
     }
 
     private void rooftop(Mesh m) {
@@ -566,7 +594,8 @@ public final class Venue {
             if (Math.abs(x) < 24 && z > -36) continue;
             float w = m.rand(7, 13), d = m.rand(7, 13), h = m.rand(-9, 5) + Math.max(0, (-z - 60) * 0.16f);
             if (Math.abs(x) < 34 && z > -65) h = Math.min(h, 1.5f);
-            m.origin().color(body[i % 5]).box(x, -40, z, w, 40 + h, d);
+            m.origin().mat(i % 3 == 0 ? Mesh.PLASTER : Mesh.STONE).color(body[i % 5]).box(x, -40, z, w, 40 + h, d);
+            m.mat(0).color(Mesh.mix(body[i % 5], 0xFFFFFF, 0.12f)).box(x, h, z, w + 0.4f, 0.35f, d + 0.4f);
             m.color(0x474560).box(x + 1, h, z, 1.6f, 1.1f, 1.6f);
             for (int a = 0; a < 5; a++) for (int b = 0; b < 7; b++) {
                 if (m.rnd.nextFloat() > 0.42f) continue;
@@ -606,13 +635,13 @@ public final class Venue {
     }
 
     private void bush2(Mesh m, float x, float z, int i) {
-        m.origin().jitter(0.14f).sway(0.3f).color(i % 2 == 0 ? 0x5F8F6E : 0x7A9D6B);
-        for (int k = -1; k <= 1; k++) m.blob(x, 0.95f + 0.1f * (k & 1), z + k * 0.8f, 0.55f, 0.6f, 0.6f, 5, 8, 0.2f);
-        m.sway(0).jitter(0);
+        m.origin().jitter(0).sway(0.25f).color(i % 2 == 0 ? 0x7DA873 : 0x93B271);
+        m.crown(i % 3 == 0 ? Mesh.LONG : Mesh.SMALL, x, 0.95f, z, 0.62f, 0.55f, 1.25f, 40, 0.72f);
+        m.sway(0);
     }
 
     private void dunes(Mesh m) {
-        m.origin().jitter(0.03f).color(0xE9C08A);
+        m.origin().jitter(0).mat(Mesh.SAND).color(0xE9C08A);
         m.terrain(-180, 180, -210, -30, 60, 26, new Mesh.Height() {
             public float y(float x, float z) {
                 float k = Math.min(1, (-30 - z) / 50f);
@@ -628,9 +657,8 @@ public final class Venue {
                 }
             });
         }
-        m.jitter(0);
-        // Low garden wall with arches of colour.
-        m.origin().color(0xE2B183);
+        // Low garden wall with a painted cap.
+        m.origin().mat(Mesh.PLASTER).color(0xE2B183);
         m.box(0, 0, -23, 23, 1.0f, 0.5f);
         m.color(0x3E8E86).box(0, 1.0f, -23, 23.2f, 0.1f, 0.6f);
         for (int s = -1; s <= 1; s += 2) {
@@ -656,8 +684,8 @@ public final class Venue {
             float s = m.rnd.nextBoolean() ? 1 : -1, x = s * m.rand(9.4f, 11), z = m.rand(-22, 8);
             if (i % 3 == 0) rock(m, x, z, m.rand(0.4f, 0.9f), 0xC99B72);
             else {
-                m.origin().jitter(0.08f).color(0x6FA07A).blob(x, 0.35f, z, 0.2f, 0.5f, 0.2f, 7, 8, 0.05f);
-                m.color(0xF2A7A0).blob(x, 0.86f, z, 0.08f, 0.06f, 0.08f, 3, 6, 0);
+                float k = m.rand(0.8f, 1.5f);
+                m.origin().sway(0).color(0x9DBE96).tuft(Mesh.AGAVE, x, -0.02f, z, k, k * 0.8f, 3);
             }
         }
         m.jitter(0);
@@ -687,10 +715,11 @@ public final class Venue {
         }
         m.box(0, 1.9f, -30, 2 * w, 0.12f, 0.12f);
         m.box(0, wall, -30, 2 * w, 0.14f, 0.14f);
-        m.color(0xB98F6C).jitter(0.08f);
+        m.mat(Mesh.STONE).color(0xB9805F);
         for (int s = -1; s <= 1; s += 2) m.box(s * (w - 1.1f), 0, -4, 2.0f, 0.55f, 52);
         m.box(0, 0, -28.6f, 24, 0.55f, 2);
         m.jitter(0);
+        m.mat(0);
         // Dense planting on the beds.
         for (int i = 0; i < 46; i++) {
             float s = i % 2 == 0 ? 1 : -1, x = s * (w - m.rand(0.6f, 1.7f)), z = -28 + i * 0.8f;
@@ -700,28 +729,22 @@ public final class Venue {
         float[][] pl = {{-11.9f, -24, 1.35f}, {11.9f, -20, 1.4f}, {-12, -8, 1.2f}, {12, -3, 1.2f}, {5, -28, 1.35f}, {-4, -28.5f, 1.5f}};
         for (float[] q : pl) palm(m, q[0], q[1], q[2]);
         for (int i = 0; i < 40; i++) {
-            m.origin().sway(0.2f).color(i % 3 == 0 ? 0xF1C5CF : i % 3 == 1 ? 0xF5EBCB : 0xE8A06E);
+            m.origin().sway(0.2f).color(i % 3 == 0 ? 0xF0D2D4 : i % 3 == 1 ? 0xECEAC8 : 0xE8D8B0);
             float s = m.rnd.nextBoolean() ? 1 : -1;
-            m.blob(s * m.rand(11.5f, 12.3f), 0.75f, m.rand(-28, 14), 0.13f, 0.11f, 0.13f, 4, 6, 0);
+            m.tuft(Mesh.FLOWERS, s * m.rand(11.5f, 12.3f), 0.52f, m.rand(-28, 14), 0.7f, 0.55f, 2);
         }
         m.sway(0);
         // Trees outside, seen through the glass.
-        for (int i = 0; i < 40; i++) tree(m, m.rand(-60, 60), m.rand(-85, -40), m.rand(2, 3.6f), 0x94B892, 0x8A7A66);
+        for (int i = 0; i < 40; i++) tree(m, m.rand(-60, 60), m.rand(-85, -40), m.rand(2, 3.6f), 0x9CBF8E, 0x8A7A66, Mesh.BROAD, 0.7f);
     }
 
     private void fern(Mesh m, float x, float y, float z, float s) {
-        m.at(x, y, z, m.rand(0, 6), s).jitter(0.15f);
-        for (int i = 0; i < 9; i++) {
-            double a = 2 * Math.PI * i / 9;
-            float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
-            m.sway(0.4f).color(i % 2 == 0 ? 0x4F8F5E : 0x6BA768);
-            float mx = ca * 0.45f, mz = sa * 0.45f, tx = ca * 0.95f, tz = sa * 0.95f;
-            for (int k = -1; k <= 1; k += 2) {
-                m.tri(0, 0, 0, mx - k * sa * 0.13f, 0.62f, mz + k * ca * 0.13f, mx + k * sa * 0.13f, 0.62f, mz - k * ca * 0.13f);
-                m.tri(tx, 0.42f, tz, mx - k * sa * 0.13f, 0.62f, mz + k * ca * 0.13f, mx + k * sa * 0.13f, 0.62f, mz - k * ca * 0.13f);
-            }
+        m.at(x, y, z, m.rand(0, 6), s).jitter(0).sway(0.4f);
+        for (int i = 0; i < 11; i++) {
+            m.color(i % 2 == 0 ? 0x5F9F5E : 0x7DB46C);
+            m.frond(Mesh.FERN, 0, 0, 0, i * 2.39996f, m.rand(0.8f, 1.15f), 0.42f, i < 4 ? 1.25f : 0.85f, 1.7f, 4);
         }
-        m.origin().sway(0).jitter(0);
+        m.origin().sway(0);
     }
 
     private void observatory(Mesh m) {
@@ -729,27 +752,26 @@ public final class Venue {
         // Low snow banks around a cleared court.
         for (int i = 0; i < 90; i++) {
             float s = m.rnd.nextBoolean() ? 1 : -1;
-            m.jitter(0.03f).color(0xDCE7F4);
-            if (i % 3 == 0) m.blob(m.rand(-11, 11), 0, -21 + m.rand(-1, 1), 1.6f, m.rand(0.4f, 0.8f), 0.9f, 5, 9, 0.1f);
-            else m.blob(s * m.rand(9.8f, 12), 0, m.rand(-22, 12), 0.9f, m.rand(0.35f, 0.75f), 1.7f, 5, 9, 0.1f);
+            m.jitter(0).mat(Mesh.SNOW).color(0xDCE7F4);
+            if (i % 3 == 0) m.blob(m.rand(-11, 11), 0, -21 + m.rand(-1, 1), 1.6f, m.rand(0.4f, 0.8f), 0.9f, 9, 16, 0.03f);
+            else m.blob(s * m.rand(9.8f, 12), 0, m.rand(-22, 12), 0.9f, m.rand(0.35f, 0.75f), 1.7f, 9, 16, 0.03f);
         }
         // The dome.
-        m.at(-9.5f, 0, -44, 0, 1).jitter(0.02f).color(0xD5DEEA).cone(0, 0, 0, 6.2f, 6.0f, 3.6f, 20);
-        m.color(0xAEBFD6).blob(0, 3.6f, 0, 5.9f, 5.6f, 5.9f, 14, 20, 0);
+        m.at(-9.5f, 0, -44, 0, 1).mat(Mesh.STONE).color(0xD5DEEA).cone(0, 0, 0, 6.2f, 6.0f, 3.6f, 40);
+        m.mat(Mesh.METAL).color(0xAEBFD6).blob(0, 3.6f, 0, 5.9f, 5.6f, 5.9f, 24, 40, 0);
+        m.mat(0);
         m.jitter(0).color(0x2D3C5E).box(1.2f, 4.0f, 5.0f, 1.3f, 4.2f, 1.4f);
         m.color(0x8FA5C4).bar(1.2f, 6.0f, 4.0f, 2.2f, 8.4f, 7.2f, 0.42f, 10);
         m.sway(-1).color(0xFFD98F);
         for (int i = -2; i <= 2; i++) m.box(i * 2.0f, 1.1f, 5.95f - Math.abs(i) * 0.42f, 0.8f, 1.2f, 0.25f);
         m.sway(0).color(0x5B4B4B).box(0, 0, 6.15f, 1.0f, 0.95f, 0.2f);
         // Snowy pines.
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 230; i++) {
             float x = m.rand(-70, 70), z = m.rand(-90, 14);
             if (Math.abs(x) < 14 && z > -27) continue;
             if (x > -19 && x < 0 && z > -55 && z < -28) continue;
             float s = m.rand(1.2f, 2.3f);
-            pine(m, x, z, s, 0x3D5F72);
-            m.at(x, 0, z, 0, s).color(0xE4EDF8);
-            for (int k = 0; k < 4; k++) m.cone(0, 1.22f + k * 0.85f, 0, 0.98f - k * 0.21f, 0.03f, 1.12f, 9);
+            pine(m, x, z, s, 0x8FA9B4, Mesh.SNOWY);
         }
         hills(m, 20, 9, 0.045f, 0.2f, 0x7F97BD, -200, -130);
         hills(m, 9, 5, 0.05f, 2, 0xA5B9D8, -135, -95);

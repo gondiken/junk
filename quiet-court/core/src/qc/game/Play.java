@@ -329,7 +329,7 @@ public final class Play implements Match.Listener {
 
     public void hud(Ui ui, float top) {
         float cx = 200, y = top + 12;
-        int ink = App.INK;
+        int ink = App.LINE, g = App.ground(venue);
         if (intro > 0) {
             card(ui);
             return;
@@ -342,44 +342,43 @@ public final class Play implements Match.Listener {
                     shown[i] = t;
                 }
             }
-            ui.shadow(62, y, 276, 50, 25, 0.22f);
-            ui.rect(62, y, 276, 50, 25, App.PAPER, 0.95f);
+            board(ui, 56, y, 288, g);
             boolean mine = m.server() == 0;
-            ui.text("You", 86, y + 18, 15, 0, ink, 1, true);
+            ui.text("You", 68, y + 19, 16, 0, ink, 1, true);
             String on = rival.name;
-            ui.text(on, 314, y + 18, 15, 1, ink, 1, true);
-            energy(ui, 86, y + 34, 62, 0, m.p[0].energy);
-            energy(ui, 314 - 62, y + 34, 62, 1, m.p[1].energy);
-            float sw = ui.width("You", 15, true), ow = ui.width(on, 15, true);
-            if (mine) ui.circle(86 + sw + 9, y + 18, 3.6f, 0xC9CF3E, 1);
-            else ui.circle(314 - ow - 9, y + 18, 3.6f, 0xC9CF3E, 1);
+            ui.text(on, 332, y + 19, 16, 1, ink, 1, true);
+            energy(ui, 68, y + 35, 70, 0, m.p[0].energy);
+            energy(ui, 332 - 70, y + 35, 70, 1, m.p[1].energy);
+            float sw = ui.width("You", 16, true), ow = ui.width(on, 16, true);
+            if (mine) ui.circle(68 + sw + 10, y + 19, 4, App.BALL, 1);
+            else ui.circle(332 - ow - 10, y + 19, 4, App.BALL, 1);
             Score s = m.score;
-            ui.text(s.pointText(0), cx - 12, y + (s.tiebreakOnly ? 26 : 20), pop(0), 1, popped[0] < 0.5f ? App.TEAL : ink, 1, true);
-            ui.text("\u2013", cx, y + (s.tiebreakOnly ? 26 : 20), 18, 0.5f, ink, 0.5f, false);
-            ui.text(s.pointText(1), cx + 12, y + (s.tiebreakOnly ? 26 : 20), pop(1), 0, popped[1] < 0.5f ? App.TEAL : ink, 1, true);
-            if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 40, 11, 0.5f, ink, 0.7f, false);
+            float sy = y + (s.tiebreakOnly ? 25 : 19);
+            ui.text(s.pointText(0), cx - 12, sy, pop(0), 1, popped[0] < 0.5f ? App.BALL : ink, 1, true);
+            ui.rect(cx - 5, sy - 1, 10, 3, 0, ink, 0.8f);
+            ui.text(s.pointText(1), cx + 12, sy, pop(1), 0, popped[1] < 0.5f ? App.BALL : ink, 1, true);
+            if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 39, 12, 0.5f, ink, 0.95f, true);
         } else {
             String t = m.mode == Match.FREE_RALLY ? "Rally  " + (m.phase == Match.RALLY ? m.rallyHits : 0) : title;
-            String t2 = m.mode == Match.FREE_RALLY ? "Longest today " + m.longestRally : m.drillHits + " on target  \u00b7  ball " + Math.min(m.drill.balls, m.drillBall + 1) + " of " + m.drill.balls;
-            ui.shadow(70, y, 260, 50, 25, 0.22f);
-            ui.rect(70, y, 260, 50, 25, App.PAPER, 0.95f);
-            ui.text(t, cx, y + 18, 17, 0.5f, ink, 1, true);
-            ui.text(t2, cx, y + 36, 12, 0.5f, ink, 0.75f, false);
-            if (m.mode == Match.DRILL && m.drillBall < 2) pill(ui, m.drill.hint, ui.h * 0.80f, 0.95f);
+            String t2 = m.mode == Match.FREE_RALLY ? "Longest today " + m.longestRally : m.drillHits + " on target, ball " + Math.min(m.drill.balls, m.drillBall + 1) + " of " + m.drill.balls;
+            board(ui, 56, y, 288, g);
+            ui.text(t, cx, y + 18, 21, 0.5f, ink, 1, true);
+            ui.text(t2, cx, y + 37, 13, 0.5f, ink, 0.95f, false);
+            if (m.mode == Match.DRILL && m.drillBall < 2) pill(ui, m.drill.hint, ui.h * 0.80f, 0.95f, g);
         }
         if (callT < 1.5f && !call.isEmpty()) {
             float al = Math.min(1, callT * 6) * Math.min(1, (1.5f - callT) * 3);
             float yy = ui.h * 0.455f - 6 * (1 - Math.min(1, callT * 5));
-            ui.text(call, cx + 0.6f, yy + 1.4f, 34, 0.5f, 0x14323A, al * 0.45f, true);
-            ui.text(call, cx, yy, 34, 0.5f, 0xFFFFFF, al, true);
+            ui.text(call, cx + 1.5f, yy + 2, 48, 0.5f, 0x10202A, al * 0.45f, true);
+            ui.text(call, cx, yy, 48, 0.5f, App.LINE, al, true);
             if (!sub.isEmpty()) {
-                ui.text(sub, cx + 0.5f, yy + 28 + 1, 16, 0.5f, 0x14323A, al * 0.45f, true);
-                ui.text(sub, cx, yy + 28, 16, 0.5f, 0xFFFFFF, al, true);
+                ui.text(sub, cx + 0.5f, yy + 35, 19, 0.5f, 0x10202A, al * 0.45f, true);
+                ui.text(sub, cx, yy + 34, 19, 0.5f, App.LINE, al, true);
             }
         }
-        if (waiting) pill(ui, "Tap when you are ready", ui.h * 0.80f, 0.95f);
+        if (waiting) pill(ui, "Tap when you are ready", ui.h * 0.80f, 0.95f, g);
         else if (m.serveWaiting(0) && m.mode != Match.DRILL && (save.get("matches", 0) < 3 || hintT > 6)) {
-            pill(ui, "Swipe up as the ring opens fully", ui.h * 0.80f, Math.min(1, hintT * 2) * 0.95f);
+            pill(ui, "Swipe up as the ring opens fully", ui.h * 0.80f, Math.min(1, hintT * 2) * 0.95f, g);
         }
         if (swipeFade > 0) {
             float s = ui.scale();
@@ -391,39 +390,48 @@ public final class Play implements Match.Listener {
     /** The size of a score, larger for a moment after it changes. */
     private float pop(int i) {
         float t = popped[i] / 0.35f;
-        return t >= 1 ? 25 : 25 + 7 * (1 - t) * (1 - t);
+        return t >= 1 ? 30 : 30 + 7 * (1 - t) * (1 - t);
     }
 
     /** Who is playing, where and for how long. */
     private void card(Ui ui) {
         float in = Math.min(1, (INTRO - intro) * 3), out = Math.min(1, intro * 3), a = Math.min(in, out);
         float y = ui.h * 0.60f + 14 * (1 - in);
-        ui.shadow(36, y, 328, 152, 26, 0.22f * a);
-        ui.rect(36, y, 328, 152, 26, App.PAPER, 0.96f * a);
-        App.face(ui, 100, y + 52, 29, save.look(), a);
-        App.face(ui, 300, y + 52, 29, rival.look, a);
-        ui.text("You", 100, y + 98, 16, 0.5f, App.INK, a, true);
-        ui.text(rival.name, 300, y + 98, 16, 0.5f, App.INK, a, true);
-        ui.text("meets", 200, y + 52, 15, 0.5f, App.INK, 0.6f * a, false);
+        int g = App.ground(venue);
+        ui.rect(0, y, 400, 164, 0, g, 0.94f * a);
+        App.block(ui, 0, y, 400, 5, App.LINE, a);
+        App.block(ui, 0, y + 159, 400, 5, App.LINE, a);
+        app.you(ui, 27, y + 28, 72, a);
+        app.face(ui, 301, y + 28, 72, rivalId(), a);
+        App.stencil(ui, "You", 118, y + 46, 30, 0, App.LINE, a);
+        App.stencil(ui, rival.name, 282, y + 84, 30, 1, App.LINE, a);
+        App.block(ui, 118, y + 64, 164, 2, App.LINE, a);
         Score s = m.score;
-        ui.text(venue.name + "  \u00b7  " + (s.tiebreakOnly ? "first to " + s.target : "first to " + s.target + " games"), 200, y + 128, 13.5f, 0.5f, App.TEAL, a, true);
+        ui.text(venue.name + ", " + (s.tiebreakOnly ? "first to " + s.target : "first to " + s.target + " games"), 200, y + 130, 15, 0.5f, App.LINE, a, true);
     }
 
-    static void pill(Ui ui, String s, float y, float a) {
-        float w = ui.width(s, 15, true) + 40;
-        if (w < 372) {
-            ui.rect(200 - w / 2, y - 19, w, 38, 19, 0x173A42, 0.72f * a);
-            ui.text(s, 200, y, 15, 0.5f, 0xFFFFFF, a, true);
-        } else {
-            ui.rect(24, y - 28, 352, 56, 24, 0x173A42, 0.72f * a);
-            ui.wrap(s, 200, y - 10, 15, 0.5f, 310, 0xFFFFFF, a, true);
-        }
+    int rivalId() {
+        for (int i = 0; i < Data.ALL.length; i++) if (Data.ALL[i] == rival) return i;
+        return 0;
+    }
+
+    /** The score board: a strip of the court with a line under it. */
+    private void board(Ui ui, float x, float y, float w, int g) {
+        ui.surface(x, y, w, 50, g, 0);
+        App.block(ui, x, y + 47, w, 3, App.LINE, 1);
+    }
+
+    static void pill(Ui ui, String s, float y, float a, int g) {
+        float w = Math.min(352, ui.width(s, 16, true)), lines = ui.width(s, 16, true) > 352 ? 2 : 1, h = 22 + lines * 22;
+        ui.rect(200 - w / 2 - 16, y - h / 2, w + 32, h, 0, g, 0.88f * a);
+        App.block(ui, 200 - w / 2 - 16, y + h / 2 - 3, w + 32, 3, App.LINE, a);
+        ui.wrap(s, 200, y - (lines - 1) * 11 - 1, 16, 0.5f, 352, App.LINE, a, true);
     }
 
     private void energy(Ui ui, float x, float y, float w, float align, float e) {
-        ui.rect(x, y - 2, w, 4, 2, App.INK, 0.14f);
+        ui.rect(x, y - 0.6f, w, 1.2f, 0, App.LINE, 0.45f);
         float f = Math.max(4, w * e);
-        ui.rect(align == 0 ? x : x + w - f, y - 2, f, 4, 2, e > 0.35f ? 0x6FAF9B : 0xE0A458, 1);
+        ui.rect(align == 0 ? x : x + w - f, y - 2.5f, f, 5, 0, e > 0.35f ? App.LINE : 0xF0A060, 1);
     }
 
     public void cancelTouches() {

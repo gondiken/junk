@@ -2,13 +2,16 @@ package qc.gfx;
 
 import java.util.Random;
 
-/** Builds coloured triangles in memory. Each vertex is position, normal, colour and one "sway" value. */
+/** Builds coloured triangles in memory. Each vertex is position, normal, colour, one "sway" value and a place in the picture atlas. */
 public final class Mesh {
-    public static final int[] LAYOUT = {3, 3, 4};
-    public static final int STRIDE = 10;
+    public static final int[] LAYOUT = {3, 3, 4, 2};
+    public static final int STRIDE = 12;
+    /** Texture position that means: no picture, plain colour. */
+    private static final float PLAIN = -9;
     public float[] v = new float[STRIDE * 3000];
     public int n; // floats used
     private float r = 1, g = 1, b = 1, sway;
+    private float mat = PLAIN;
     private float ox, oy, oz, cos = 1, sin, scale = 1;
     public final Random rnd;
     private float jitter;
@@ -64,6 +67,7 @@ public final class Mesh {
         v[n++] = nz * cos - nx * sin;
         v[n++] = r * k; v[n++] = g * k; v[n++] = b * k;
         v[n++] = sway;
+        v[n++] = mat; v[n++] = 0;
     }
 
     public void tri(float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz) {
@@ -200,20 +204,109 @@ public final class Mesh {
         return r;
     }
 
-    /** Appends the shadow that this mesh's triangles from first onwards cast on the ground along the light. */
-    public void shadowOnto(Mesh out, int firstFloat, float lx, float ly, float lz, float y, float limit) {
-        int end = n;
-        for (int i = firstFloat; i < end; i += STRIDE * 3) {
-            float[] q = new float[6];
-            boolean ok = true;
-            for (int k = 0; k < 3; k++) {
-                int o = i + k * STRIDE;
-                float t = (v[o + 1] - y) / ly;
-                q[k * 2] = v[o] - lx * t;
-                q[k * 2 + 1] = v[o + 2] - lz * t;
-                if (v[o + 1] < y - 0.02f || Math.abs(q[k * 2]) > limit || Math.abs(q[k * 2 + 1]) > limit) ok = false;
+    /** Surfaces the scenery shader knows how to draw. */
+    public static final int PLASTER = 0, PLANKS = 1, TILES = 2, STONE = 3, GLASS = 4, BARK = 5, WOODS = 6, SAND = 7, SNOW = 8, METAL = 9;
+
+    public Mesh mat(int k) {
+        mat = PLAIN - k;
+        return this;
+    }
+
+    /** Pictures of leaves in assets/leaves.bin. */
+    public static final int BROAD = 0, SMALL = 1, PINE = 2, FROND = 3, BLOSSOM = 4, GRASS = 5, LAVENDER = 6, FERN = 7, SNOWY = 8, AGAVE = 9, FLOWERS = 10, LONG = 11;
+
+    private void leafy(float x, float y, float z, float nx, float ny, float nz, float k, int cell, float u, float w) {
+        float keep = mat;
+        put(x, y, z, nx, ny, nz, k);
+        mat = keep;
+        v[n - 2] = (cell % 4 + 0.012f + 0.976f * u) / 4;
+        v[n - 1] = (cell / 4 + 0.012f + 0.976f * w) / 4;
+    }
+
+    /** A flat picture from corner a, with edges e (along u) and f (along v, which points down in the picture). */
+    public void card(int cell, float ax, float ay, float az, float ex, float ey, float ez, float fx, float fy, float fz,
+                     float nx, float ny, float nz, float top, float bottom) {
+        leafy(ax + fx, ay + fy, az + fz, nx, ny, nz, bottom, cell, 0, 1);
+        leafy(ax + ex + fx, ay + ey + fy, az + ez + fz, nx, ny, nz, bottom, cell, 1, 1);
+        leafy(ax + ex, ay + ey, az + ez, nx, ny, nz, top, cell, 1, 0);
+        leafy(ax + fx, ay + fy, az + fz, nx, ny, nz, bottom, cell, 0, 1);
+        leafy(ax + ex, ay + ey, az + ez, nx, ny, nz, top, cell, 1, 0);
+        leafy(ax, ay, az, nx, ny, nz, top, cell, 0, 0);
+    }
+
+    /** A rounded mass of leaves: many small pictures facing out, darker inside and underneath. */
+    public void crown(int cell, float cx, float cy, float cz, float rx, float ry, float rz, int count, float size) {
+        for (int i = 0; i < count; i++) {
+            // Even spread over a ball, a little shuffled
+            double h = 1 - 2 * (i + 0.5) / count, t = i * 2.39996 + rnd.nextFloat() * 0.6;
+            float q = (float) Math.sqrt(Math.max(0, 1 - h * h));
+            float nx = q * (float) Math.cos(t), ny = (float) h, nz = q * (float) Math.sin(t);
+            float in = 0.62f + 0.38f * (float) Math.sqrt(rnd.nextFloat());
+            float x = cx + nx * rx * in, y = cy + ny * ry * in, z = cz + nz * rz * in;
+            // The card leans off the surface so that the outline is broken by leaves
+            float ax = nx + rand(-0.7f, 0.7f), ay = ny + rand(-0.7f, 0.7f), az = nz + rand(-0.7f, 0.7f);
+            float l = (float) Math.sqrt(ax * ax + ay * ay + az * az) + 1e-3f;
+            ax /= l; ay /= l; az /= l;
+            float ux = az, uy = 0, uz = -ax;
+            l = (float) Math.sqrt(ux * ux + uz * uz) + 1e-3f;
+            ux /= l; uz /= l;
+            float wx = ay * uz - az * uy, wy = az * ux - ax * uz, wz = ax * uy - ay * ux;
+            double r = rnd.nextFloat() * 6.283;
+            float c = (float) Math.cos(r), s = (float) Math.sin(r), k = size * rand(0.8f, 1.2f);
+            float ex = (ux * c + wx * s) * k, ey = (uy * c + wy * s) * k, ez = (uz * c + wz * s) * k;
+            float fx = (wx * c - ux * s) * k, fy = (wy * c - uy * s) * k, fz = (wz * c - uz * s) * k;
+            float shade = (0.50f + 0.50f * in) * (0.70f + 0.30f * Math.max(-1, ny + 0.35f)) * rand(0.88f, 1.1f);
+            card(cell, x - (ex + fx) / 2, y - (ey + fy) / 2, z - (ez + fz) / 2, ex, ey, ez, fx, fy, fz, nx, ny * 0.8f + 0.35f, nz, shade, shade);
+        }
+    }
+
+    /** Upright pictures standing on the ground, crossed so that they look full from every side. */
+    public void tuft(int cell, float x, float y, float z, float w, float h, int cards) {
+        float a = rnd.nextFloat() * 3.14f;
+        for (int i = 0; i < cards; i++) {
+            float t = a + 3.14159f * i / cards, ex = (float) Math.cos(t) * w, ez = (float) Math.sin(t) * w;
+            card(cell, x - ex / 2, y + h, z - ez / 2, ex, 0, ez, 0, -h, 0, 0, 1, 0, 1.05f, 0.55f);
+        }
+    }
+
+    /** A leaf that arches out from a point: bends down by droop along its length and folds into a shallow V. */
+    public void frond(int cell, float x, float y, float z, float angle, float length, float width, float rise, float droop, int parts) {
+        float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle), px = x, py = y, pz = z, pitch = rise;
+        float base = sway;
+        for (int i = 0; i < parts; i++) {
+            float u0 = i / (float) parts, u1 = (i + 1f) / parts, st = length / parts;
+            float cp = (float) Math.cos(pitch), sp = (float) Math.sin(pitch);
+            float qx = px + ca * cp * st, qy = py + sp * st, qz = pz + sa * cp * st;
+            float nx = -ca * sp, ny = cp, nz = -sa * sp, sag = width * 0.22f;
+            for (int s = -1; s <= 1; s += 2) {
+                float ox = -sa * width / 2 * s, oz = ca * width / 2 * s, v1 = 0.5f + 0.5f * s;
+                float k = s > 0 ? 1.0f : 0.84f, k0 = k * (0.55f + 0.45f * u0), k1 = k * (0.55f + 0.45f * u1);
+                float mx = nx - sa * s * 0.35f, mz = nz + ca * s * 0.35f;
+                sway = base * u0;
+                leafy(px, py, pz, mx, ny, mz, k0, cell, u0, 0.5f);
+                leafy(px + ox, py - sag, pz + oz, mx, ny, mz, k0, cell, u0, v1);
+                sway = base * u1;
+                leafy(qx + ox, qy - sag, qz + oz, mx, ny, mz, k1, cell, u1, v1);
+                leafy(qx, qy, qz, mx, ny, mz, k1, cell, u1, 0.5f);
+                sway = base * u0;
+                leafy(px, py, pz, mx, ny, mz, k0, cell, u0, 0.5f);
+                sway = base * u1;
+                leafy(qx + ox, qy - sag, qz + oz, mx, ny, mz, k1, cell, u1, v1);
             }
-            if (ok) out.tri(q[0], y, q[1], q[2], y, q[3], q[4], y, q[5]);
+            px = qx; py = qy; pz = qz;
+            pitch -= droop / parts;
+        }
+        sway = base;
+    }
+
+    /** A sculpted piece placed as part of the scenery, with a colour for each material. */
+    public void piece(Models.Piece p, int[] colors) {
+        Models.Builder b = new Models.Builder();
+        b.add(p, null);
+        for (int i = 0; i < b.faces; i++) {
+            int o = (b.f[i] & 65535) * Models.Builder.STRIDE, m = (int) b.v[o + 6];
+            color(colors[m]);
+            put(b.v[o], b.v[o + 1], b.v[o + 2], b.v[o + 3], b.v[o + 4], b.v[o + 5], 1);
         }
     }
 }

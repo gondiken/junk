@@ -38,6 +38,25 @@ public final class Peek {
                 System.out.println(Venue.ALL[i].name + " triangles " + wd.triangles());
             }
             ImageIO.write(out, "png", new File(a[1]));
+        } else if (a[0].equals("faces")) {
+            // Close views of rivals, front and back
+            int cw = 360, ch = 640, n = 6, at = a.length > 2 ? Integer.parseInt(a[2]) : 0;
+            BufferedImage out = new BufferedImage(cw * n, ch * 2, BufferedImage.TYPE_INT_RGB);
+            wd.setVenue(Venue.ALL[a.length > 3 ? Integer.parseInt(a[3]) : 0]);
+            wd.far = null;
+            wd.portrait = a.length <= 4;
+            for (int i = 0; i < n * 2; i++) {
+                wd.near = new Figure(qc.game.Data.ALL[at + i % n].look, 1);
+                wd.near.z = 12;
+                boolean close = i < n;
+                wd.near.lookY = 1.6f; wd.near.lookZ = 16;
+                wd.near.pose(null, close ? 3.3f : 3.6f + i * 0.9f, 0.016f, 0);
+                c.x = 0; c.y = close ? 1.55f : 1.2f; c.z = close ? 14.2f : 16.2f; c.yaw = 0; c.pitch = -0.06f; c.tanV = close ? 0.36f : 0.42f;
+                wd.begin();
+                wd.draw(null, 0, 0.016f);
+                out.getGraphics().drawImage(gl.image().getSubimage((w - cw) / 2, (h - ch) / 2, cw, ch), i % n * cw, i / n * ch, null);
+            }
+            ImageIO.write(out, "png", new File(a[1]));
         } else {
             // Strokes: rows of kinds, columns of time.
             int[] kinds = {0, 1, 5};

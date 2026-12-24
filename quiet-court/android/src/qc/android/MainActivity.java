@@ -61,6 +61,9 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
+        qc.gfx.Assets.source = new qc.gfx.Assets.Source() {
+            public byte[] read(String name) { return asset(name); }
+        };
         app = new App(this, asset("font.bin"));
         app.unit = getResources().getDisplayMetrics().density;
         speaker = new Speaker(app.sound);

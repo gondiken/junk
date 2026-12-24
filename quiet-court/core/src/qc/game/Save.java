@@ -109,6 +109,14 @@ public final class Save {
         return s;
     }
 
+    /** The player's own choice of clothes, without an outfit over it. */
+    void plain(Look l) {
+        l.shirt = Data.CLOTH[at("shirt", 0, 12)];
+        l.trim = Data.CLOTH[at("trim", 7, 12)];
+        l.bottom = Data.CLOTH[at("bottom", 2, 12)];
+        l.pattern = Look.PLAIN;
+    }
+
     public Look look() {
         Look l = new Look(Data.SKIN[at("skin", 2, 8)], Data.HAIR[at("hair", 1, 10)], at("hairstyle", 7, 8), Data.CLOTH[at("shirt", 0, 12)],
                 Data.CLOTH[at("bottom", 2, 12)], Data.CLOTH[at("trim", 7, 12)], get("skirt", 0) == 1, 0.92f + 0.09f * at("build", 1, 3));

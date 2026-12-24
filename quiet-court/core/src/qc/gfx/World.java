@@ -19,9 +19,9 @@ public final class World {
     /** Lights the characters from the camera's side, for menus. */
     public boolean portrait;
 
-    private int sceneBuf = -1, sceneN, shadowBuf = -1, shadowN, waterBuf = -1, waterN, sailBuf = -1, quadBuf;
-    private int dynBuf = -1, softBuf = -1;
-    private final Mesh dyn = new Mesh(1), sails = new Mesh(1), sailsBase = new Mesh(1);
+    private int sceneBuf = -1, sceneN, waterBuf = -1, waterN, sailBuf = -1, quadBuf;
+    private int softBuf = -1;
+    private final Mesh sails = new Mesh(1), sailsBase = new Mesh(1);
     private float[] soft = new float[10 * 4000];
     private int softN;
     private final float[][] part = new float[90][7];
@@ -29,7 +29,7 @@ public final class World {
     private final float[] tx = new float[14], ty = new float[14], tz = new float[14];
     private int trailN;
 
-    private int groundBuf = -1, groundN, noiseTex, decalBuf = -1, decalN;
+    private int groundBuf = -1, groundN, noiseTex, grainTex, decalBuf = -1, decalN;
     private Ui.Font font;
     private int fontTex;
     // Puffs, marks and flashes
@@ -41,6 +41,20 @@ public final class World {
     /** The ball is drawn pressed flat for a moment after it is struck or lands. */
     private float squash;
 
+    /** Fine even speckle, for grit, felt and blades of grass. */
+    private static byte[] grain(int n) {
+        Random r = new Random(9);
+        float[] a = new float[n * n];
+        for (int i = 0; i < a.length; i++) a[i] = r.nextFloat() - 0.5f;
+        byte[] o = new byte[n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            int u = (y + n - 1) % n * n, d = (y + 1) % n * n, c = y * n, e = (x + 1) % n, w = (x + n - 1) % n;
+            float v = a[c + x] * 0.36f + (a[u + x] + a[d + x] + a[c + e] + a[c + w]) * 0.20f + (a[u + e] + a[u + w] + a[d + e] + a[d + w]) * 0.08f;
+            o[c + x] = (byte) Math.max(0, Math.min(255, Math.round(127.5f + 330 * v)));
+        }
+        return o;
+    }
+
     public World(Gl gl, Shaders s, Ui.Font font) {
         this.gl = gl;
         this.s = s;
@@ -49,6 +63,38 @@ public final class World {
         this.font = font;
         fontTex = gl.alphaTexture(font.tw, font.th, font.pixels);
         noiseTex = gl.tileTexture(256, 256, noise(256));
+        grainTex = gl.tileTexture(512, 512, grain(512));
+        for (int i = 0; i < 3; i++) {
+            int n = i == 0 ? 1024 : 256;
+            shade[i] = gl.target(n, n, false);
+        }
+        leafTex = gl.colorTexture(1024, 1024, leaves(), true);
+        rough = gl.target(256, 256, false);
+        roughWide = gl.target(1024, 1024, false);
+        faceBig = gl.target(384, 384, true);
+        faces = gl.target(1536, 1536, false);
+        sphere();
+    }
+
+    private int leafTex;
+
+    /** Unpacks the leaf pictures: colours at half size as differences along each row, then the full-size mask. */
+    private static byte[] leaves() {
+        byte[] f = Assets.get("leaves.bin"), o = new byte[1024 * 1024 * 4];
+        for (int c = 0; c < 3; c++) for (int y = 0; y < 512; y++) {
+            int v = 0;
+            for (int x = 0; x < 512; x++) {
+                v = v + f[c * 262144 + y * 512 + x] & 255;
+                byte q = (byte) (v << 2 | v >> 4);
+                int at = (y * 2 * 1024 + x * 2) * 4 + c;
+                o[at] = o[at + 4] = o[at + 4096] = o[at + 4100] = q;
+            }
+        }
+        for (int i = 0; i < 1024 * 1024; i++) {
+            int v = f[786432 + i] & 31;
+            o[i * 4 + 3] = (byte) (v << 3 | v >> 2);
+        }
+        return o;
     }
 
     /** Tiling noise with detail from coarse to fine, spread over the full range of brightness. */
@@ -177,10 +223,10 @@ public final class World {
     public void setVenue(Venue v) {
         if (v == venue) return;
         venue = v;
-        for (int b : new int[]{sceneBuf, shadowBuf, waterBuf}) if (b >= 0) gl.delete(b);
+        for (int b : new int[]{sceneBuf, waterBuf}) if (b >= 0) gl.delete(b);
         waterBuf = -1;
-        Mesh m = new Mesh(77 + v.theme), sh = new Mesh(1), wa = new Mesh(1);
-        v.build(m, sh, wa);
+        Mesh m = new Mesh(77 + v.theme), wa = new Mesh(1);
+        v.build(m, wa);
         Mesh gr = new Mesh(1);
         v.ground(gr);
         if (groundBuf >= 0) gl.delete(groundBuf);
@@ -191,8 +237,7 @@ public final class World {
         clearMarks();
         sceneBuf = gl.buffer(m.v, m.n, false);
         sceneN = m.count();
-        shadowBuf = gl.buffer(sh.v, sh.n, false);
-        shadowN = sh.count();
+        shadeStale = true;
         if (v.water) {
             waterBuf = gl.buffer(wa.v, wa.n, false);
             waterN = wa.count();
@@ -272,11 +317,200 @@ public final class World {
     }
 
 
+    // ---- Things on the menus -----------------------------------------------------------------------------------
+
+    private int[] faceBig, faces;
+    private final Look[] faceOf = new Look[64];
+    private final java.util.Map<String, int[]> things = new java.util.HashMap<String, int[]>();
+
+    /** Lends the interface the textures it shares with the world. */
+    public void lend(Ui ui) {
+        ui.noise = noiseTex;
+        ui.leaf = leafTex;
+        ui.faces = faces[1];
+    }
+
+    /** Whether a place in the portrait sheet (8 by 8) already shows this look. */
+    public boolean hasFace(int slot, Look l) {
+        return faceOf[slot] != null && faceOf[slot].same(l);
+    }
+
+    /** Takes someone's portrait. Costs a moment, so the caller asks for one per frame at most. */
+    public void takeFace(int slot, Look l, int background) {
+        Figure f = new Figure(l, 1);
+        f.x = f.z = 0;
+        f.lookX = 0.15f; f.lookY = 1.62f; f.lookZ = 6;
+        f.pose(null, 3.14159f - 0.42f, 0.016f, 0);
+        gl.into(faceBig);
+        gl.viewport(384, 384);
+        gl.clearDepth();
+        gl.clearTo((background >> 16 & 255) / 255f, (background >> 8 & 255) / 255f, (background & 255) / 255f, 1);
+        float cy = l.female() ? 1.555f : 1.615f, r = 0.215f;
+        float[] vp = {1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -0.2f, 0, 0, -cy / r, 0, 1};
+        gl.blend(Gl.BLEND_OFF);
+        gl.depth(true, true);
+        gl.cull(false);
+        studio(vp, 0.0008f);
+        colours(l);
+        gl.set4v(s.skinBones, Figure.BONES * 3, f.bones);
+        f.draw(gl, false);
+        f.free(gl);
+        // Half size into its place on the sheet, which smooths the edges
+        gl.into(faces);
+        gl.viewport(slot % 8 * 192, slot / 8 * 192, 192, 192);
+        gl.depth(false, false);
+        gl.use(s.blur);
+        gl.bindTexture(faceBig[1]);
+        gl.set4(s.blurSet, 0, 0, 0, 1);
+        gl.bind(quadBuf, new int[]{2});
+        gl.drawTriangles(0, 3);
+        gl.into(null);
+        gl.viewport(cam.w, cam.h);
+        faceOf[slot] = l;
+    }
+
+    /** Light for things shown on their own: sun from the upper left, as on the menus. */
+    private void studio(float[] vp, float metresPerPixel) {
+        gl.use(s.skin);
+        gl.setMatrix(s.skinVp, vp);
+        gl.bindTexture(noiseTex);
+        gl.set1(s.skinSun, 1);
+        s.studio(gl);
+        thingPixel = metresPerPixel / 100;
+    }
+
+    private float thingPixel;
+
+    private int[] thing(String name) {
+        int[] t = things.get(name);
+        if (t != null) return t;
+        Models.load();
+        Models.Builder b = new Models.Builder();
+        boolean she = name.startsWith("f ");
+        Models.Body body = she ? Models.female : Models.male;
+        int solid;
+        if (name.equals("racket")) {
+            b.add(Models.racket, null);
+            solid = b.faces;
+            b.add(Models.strings, null);
+        } else {
+            for (String p : name.substring(2).split(" ")) b.add(body.pieces.get(p), null);
+            solid = b.faces;
+        }
+        t = new int[]{gl.buffer(b.v, b.n * Models.Builder.STRIDE, false), gl.indices(b.f, b.faces), solid, b.faces};
+        things.put(name, t);
+        return t;
+    }
+
+    public static final int RACKET = 0, STRING = 1, SHOE = 2, KIT = 3, BALL = 4;
+
+    /** Shows a thing lying on the page. x, y are its middle in points, size its height in points; turn leans it over. */
+    public void item(Ui ui, int kind, Look l, float x, float y, float size, float turn, float a) {
+        float px = ui.scale(), k, mx = 0, my, mz = 0, tilt = 0, yaw = 0, thick = 0.02f;
+        int[] t;
+        if (kind == BALL) {
+            t = new int[]{ballBuf, ballIndex, ballFaces, ballFaces};
+            k = size / 2.0f; my = 0; thick = 1;
+            tilt = 0.5f; yaw = 0.7f;
+        } else if (kind == SHOE) {
+            t = thing("m shoes");
+            k = size / 0.30f; my = 0.06f; mz = -0.08f; yaw = 1.95f; tilt = 0.55f; thick = 0.07f;
+        } else if (kind == KIT) {
+            t = thing(l.female() ? l.skirt ? "f shirt skirt" : "f shirt shorts" : l.skirt ? "m shirt skirt" : "m shirt shorts");
+            k = size / 1.0f; my = l.female() ? 1.06f : 1.12f; yaw = 3.14159f; thick = 0.14f;
+        } else {
+            t = thing("racket");
+            k = size / 0.74f; my = 0.265f;
+            if (kind == STRING) { k = size / 0.15f; my = 0.50f; }
+            thick = 0.012f;
+        }
+        // Turn about the upright axis, tip towards the eye, then lean on the page
+        float cy = (float) Math.cos(yaw), sy = (float) Math.sin(yaw), ct = (float) Math.cos(tilt), st = (float) Math.sin(tilt), cr = (float) Math.cos(turn), sr = (float) Math.sin(turn);
+        float[] m = {cy, 0, sy, sy * st, ct, -cy * st, -sy * ct, st, cy * ct};
+        float[] bone = new float[Figure.BONES * 12];
+        for (int b = 0; b < Figure.BONES; b++) {
+            float sx = 0, sz = 0;
+            if (kind == SHOE) {
+                // The pair stands side by side
+                sx = b == Figure.FOOT2 ? 0.20f - 0.045f : -0.20f + 0.045f;
+                sz = b == Figure.FOOT2 ? 0.03f : -0.03f;
+            }
+            for (int r = 0; r < 3; r++) {
+                int o = b * 12 + r * 4;
+                for (int c = 0; c < 3; c++) {
+                    if (r == 2) bone[o + c] = m[6 + c];
+                    else if (r == 0) bone[o + c] = m[c] * cr + m[3 + c] * sr;
+                    else bone[o + c] = m[3 + c] * cr - m[c] * sr;
+                }
+                bone[o + 3] = bone[o] * (sx - mx) - bone[o + 1] * my + bone[o + 2] * (sz - mz);
+            }
+        }
+        float sx = 2 * k / 400, sq = 2 * k / ui.h, ox = 2 * (x + ui.dx) / 400 - 1, oy = 1 - 2 * (y + ui.dy + ui.slide) / ui.h;
+        float[] vp = {sx, 0, 0, 0, 0, sq, 0, 0, 0, 0, -0.3f / Math.max(1, thick), 0, ox, oy, 0, 1};
+        if (kind == STRING) {
+            // A close look at the strings, cut to a square: the edges of the view do the cutting
+            float side = size;
+            vp[0] = 2 * k / side; vp[5] = 2 * k / side;
+            vp[12] = vp[13] = 0;
+            gl.viewport(Math.round((x + ui.dx - side / 2) * px), Math.round((ui.h - y - ui.dy - ui.slide - side / 2) * px), Math.round(side * px), Math.round(side * px));
+        }
+        gl.cull(false);
+        gl.clearDepth();
+        // Its shadow, each spot darkened once
+        gl.blend(Gl.BLEND_ALPHA);
+        gl.depth(false, false);
+        gl.stencilClear();
+        gl.stencil(Gl.STENCIL_ONCE);
+        gl.use(s.flat);
+        gl.setMatrix(s.flatVp, vp);
+        gl.set4v(s.flatBones, Figure.BONES * 3, bone);
+        gl.set4(s.flatDrop, 0.42f, -0.50f, -thick, 0);
+        gl.set4(s.flatCol, 0.02f, 0.05f, 0.09f, 0.42f * a);
+        gl.bind(t[0], Models.Builder.LAYOUT);
+        gl.drawIndexed(t[1], 0, t[2]);
+        gl.stencil(Gl.STENCIL_OFF);
+        gl.blend(a < 0.99f ? Gl.BLEND_ALPHA : Gl.BLEND_OFF);
+        gl.depth(true, true);
+        studio(vp, 1 / (k * px));
+        s.fade(gl, a);
+        if (kind == BALL) {
+            int ka = feltA, kb = feltB, ks = seam;
+            feltA = itemA; feltB = itemB; seam = itemSeam;
+            paintBall();
+            feltA = ka; feltB = kb; seam = ks;
+        } else colours(l);
+        at(sets, 4, l == null ? 0 : l.eyes(), thingPixel);
+        gl.set4v(s.skinSet, 5, sets);
+        gl.set4v(s.skinBones, Figure.BONES * 3, bone);
+        gl.drawIndexed(t[1], 0, t[2]);
+        if (t[3] > t[2]) {
+            gl.blend(Gl.BLEND_ALPHA);
+            gl.depth(true, false);
+            gl.drawIndexed(t[1], t[2], t[3] - t[2]);
+        }
+        s.fade(gl, 1);
+        if (kind == STRING) gl.viewport(cam.w, cam.h);
+    }
+
+    /** Colours of the next ball shown with item. */
+    public void itemBall(int a, int b, int line) {
+        itemA = a; itemB = b; itemSeam = line;
+    }
+
+    private int itemA, itemB, itemSeam;
+
+    private void colours(Look l) {
+        paint(l);
+        at(sets, 4, l.eyes(), thingPixel);
+        gl.set4v(s.skinSet, 5, sets);
+    }
+
     /** Draws everything. Pass a null ball to leave it out; ahead is the time since the last simulation step. */
     public void draw(Ball ball, float ahead, float dt) {
         time += dt;
         cam.update();
         Venue w = venue;
+        shadows();
         gl.viewport(cam.w, cam.h);
         gl.clear((w.fog >> 16 & 255) / 255f, (w.fog >> 8 & 255) / 255f, (w.fog & 255) / 255f);
         gl.blend(Gl.BLEND_OFF);
@@ -297,6 +531,8 @@ public final class World {
         gl.depth(true, true);
         gl.use(s.court);
         gl.setMatrix(s.courtVp, cam.vp);
+        gl.sampler(s.courtGrain, 5);
+        gl.bindTexture(5, grainTex);
         gl.bindTexture(noiseTex);
         color(s.courtA, w.court, w.kind());
         color(s.courtB, w.apron, w.theme);
@@ -304,15 +540,22 @@ public final class World {
         color(s.courtD, w.lineCol, motion ? time : 0);
         color(s.courtE, w.wear(), w.theme == 4 || w.theme == 6 || w.theme == 7 ? 0 : 0.30f);
         s.light(gl, 3, w, cam, false);
+        for (int i = 0; i < 3; i++) {
+            gl.sampler(s.courtShade[i], i + 1);
+            gl.bindTexture(i + 1, shade[i][1]);
+            gl.set4v(s.courtMap[i], 1, map[i]);
+        }
         gl.bind(groundBuf, Mesh.LAYOUT);
         gl.drawTriangles(0, groundN);
 
         // Scenery
         gl.depth(true, true);
-        gl.cull(true);
         gl.use(s.scene);
         gl.setMatrix(s.sceneVp, cam.vp);
         gl.set1(s.sceneTime, motion ? time : 0);
+        gl.bindTexture(leafTex);
+        gl.sampler(s.sceneMap, 1);
+        gl.bindTexture(1, noiseTex);
         s.light(gl, 0, w, cam, false);
         gl.bind(sceneBuf, Mesh.LAYOUT);
         gl.drawTriangles(0, sceneN);
@@ -339,29 +582,6 @@ public final class World {
         gl.bind(decalBuf, new int[]{3, 2});
         gl.drawTriangles(0, decalN);
 
-        // Shadows on the ground, each spot darkened once.
-        gl.cull(false);
-        gl.depth(true, false);
-        gl.blend(Gl.BLEND_ALPHA);
-        gl.stencil(Gl.STENCIL_ONCE);
-        gl.use(s.shadow);
-        gl.setMatrix(s.shadowVp, cam.vp);
-        gl.set4(s.shadowSun, w.sunX, w.sunY, w.sunZ, 0.012f);
-        gl.set4(s.shadowCol, 0.10f, 0.12f, 0.20f, w.shadow);
-        float[] id = new float[Figure.BONES * 12];
-        for (int i = 0; i < Figure.BONES; i++) id[i * 12] = id[i * 12 + 5] = id[i * 12 + 10] = 1;
-        gl.set4v(s.shadowBones, Figure.BONES * 3, id);
-        gl.bind(shadowBuf, new int[]{3, 3, 3, 1});
-        gl.drawTriangles(0, shadowN);
-        for (int i = 0; i < 2; i++) {
-            Figure f = i == 0 ? near : far;
-            if (f == null) continue;
-            gl.set4v(s.shadowBones, Figure.BONES * 3, f.bones);
-            gl.bind(f.vbo(gl), Figure.LAYOUT);
-            gl.drawTriangles(0, f.count());
-        }
-        gl.stencil(Gl.STENCIL_OFF);
-
         particles(dt);
         float bx = 0, by = 0, bz = 0, br = 0;
         if (ball != null) {
@@ -382,23 +602,25 @@ public final class World {
         gl.depth(true, true);
         gl.use(s.skin);
         gl.setMatrix(s.skinVp, cam.vp);
+        gl.bindTexture(noiseTex);
         s.light(gl, 1, w, cam, portrait);
-        for (int i = 0; i < 2; i++) {
-            Figure f = i == 0 ? near : far;
-            if (f == null) continue;
-            gl.set4v(s.skinBones, Figure.BONES * 3, f.bones);
-            gl.bind(f.vbo(gl), Figure.LAYOUT);
-            gl.drawTriangles(0, f.count());
+        gl.set1(s.skinSun, 1);
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < 2; i++) {
+                Figure f = i == 0 ? near : far;
+                if (f == null) continue;
+                paint(f.look);
+                gl.set4v(s.skinBones, Figure.BONES * 3, f.bones);
+                f.draw(gl, pass == 1);
+            }
+            if (pass == 0 && ball != null) {
+                squash = Math.max(0, squash - dt * 9);
+                drawBall(ball, bx, by, bz, br * (1 + 0.16f * squash), br * (1 - 0.34f * squash), dt);
+            }
+            gl.blend(Gl.BLEND_ALPHA);
+            gl.depth(true, false);
         }
         if (ball != null) {
-            dyn.n = 0;
-            squash = Math.max(0, squash - dt * 9);
-            float flat = 1 - 0.34f * squash, wide = 1 + 0.16f * squash;
-            paintBall(ball, bx, by, bz, br * wide, br * flat, dt);
-            gl.use(s.scene);
-            dynBuf = send(dynBuf, dyn.v, dyn.n);
-            gl.bind(dynBuf, Mesh.LAYOUT);
-            gl.drawTriangles(0, dyn.count());
             softN = 0;
             if (dt > 0) {
                 for (int i = tx.length - 1; i > 0; i--) {
@@ -427,29 +649,139 @@ public final class World {
     /** Colours of the ball: felt, second half and seam. */
     public int feltA = 0xE6F06C, feltB = 0xE6F06C, seam = 0xFBFBEF;
     private float roll;
+    private int ballBuf, ballIndex, ballFaces;
+    private final float[] ballBones = new float[12];
+
+    private void sphere() {
+        int rows = 20, cols = 32;
+        float[] v = new float[(rows + 1) * (cols + 1) * Models.Builder.STRIDE];
+        short[] f = new short[rows * cols * 6];
+        int n = 0;
+        for (int i = 0; i <= rows; i++) for (int j = 0; j <= cols; j++) {
+            double a = Math.PI * i / rows, b = 2 * Math.PI * j / cols;
+            float x = (float) (Math.sin(a) * Math.cos(b)), y = (float) Math.cos(a), z = (float) (Math.sin(a) * Math.sin(b));
+            float[] q = {x, y, z, x, y, z, Models.FELT, 1, 0, 0, 0, 0, 0.95f, 0, 0, 0};
+            System.arraycopy(q, 0, v, n, q.length);
+            n += q.length;
+        }
+        for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
+            int a = i * (cols + 1) + j, b = a + cols + 1;
+            int[] q = {a, a + 1, b + 1, a, b + 1, b};
+            for (int k : q) f[ballFaces++] = (short) k;
+        }
+        ballBuf = gl.buffer(v, n, false);
+        ballIndex = gl.indices(f, ballFaces);
+    }
+
+    private final float[] cols = new float[Models.MATERIALS * 4], sets = new float[20];
+
+    private static void at(float[] o, int i, int c, float a) {
+        o[i * 4] = (c >> 16 & 255) / 255f;
+        o[i * 4 + 1] = (c >> 8 & 255) / 255f;
+        o[i * 4 + 2] = (c & 255) / 255f;
+        o[i * 4 + 3] = a;
+    }
+
+    /** Sends a look's colours to the character shader. */
+    void paint(Look l) {
+        int white = 0xF4F2EC;
+        int[] c = {l.skin, l.shirt, l.bottom, white, l.shoe, 0xF2F0EA, 0x7A4A34, l.shoeTrim(), white, l.hair, 0xFFFFFF, l.hair, l.cloth(), 0x15100E,
+            l.racket, 0x2B2D31, 0x1C1D20, l.strings, 0xFFFFFF};
+        for (int i = 0; i < c.length; i++) at(cols, i, c[i], 1);
+        at(sets, 0, l.second, l.pattern);
+        at(sets, 1, l.trim, 0);
+        at(sets, 2, l.racketTip, 0);
+        at(sets, 3, l.hair, 0);
+        at(sets, 4, l.eyes(), 2 * cam.tanV / cam.h);
+        gl.set4v(s.skinCol, Models.MATERIALS, cols);
+        gl.set4v(s.skinSet, 5, sets);
+    }
+
+    void paintBall() {
+        at(cols, Models.FELT, feltA, 1);
+        at(sets, 0, feltB, 0);
+        at(sets, 1, seam, 0);
+        at(sets, 4, 0, 2 * cam.tanV / cam.h);
+        gl.set4v(s.skinCol, Models.MATERIALS, cols);
+        gl.set4v(s.skinSet, 5, sets);
+    }
 
     /** A felt ball with its curved seam, rolling in the direction it flies. */
-    private void paintBall(Ball b, float x, float y, float z, float wide, float high, float dt) {
-        dyn.origin().color(feltA).blob(x, y, z, wide, high, wide, 14, 20, 0);
+    private void drawBall(Ball b, float x, float y, float z, float wide, float high, float dt) {
         float flat = (float) Math.sqrt(b.vx * b.vx + b.vz * b.vz) + 1e-3f, dx = b.vx / flat, dz = b.vz / flat;
         if (flat < 0.05f) { dx = 0; dz = 1; }
         roll = (roll + dt * Math.min(9, 1.5f + flat * 0.35f)) % 6.2831853f;
-        float c = (float) Math.cos(roll), s = (float) Math.sin(roll);
-        for (int i = 0; i < dyn.n; i += Mesh.STRIDE * 3) {
-            float nx = 0, ny = 0, nz = 0;
-            for (int k = 0; k < 3; k++) {
-                int o = i + k * Mesh.STRIDE;
-                nx += dyn.v[o + 3]; ny += dyn.v[o + 4]; nz += dyn.v[o + 5];
-            }
-            float along = (nx * dx + nz * dz) / 3, side = (nx * dz - nz * dx) / 3, up = ny / 3;
-            float f = along * c - up * s, u = along * s + up * c;
-            float q = side - 1.75f * f * u;
-            int col = Math.abs(q) < 0.13f ? seam : q > 0 ? feltA : feltB;
-            for (int k = 0; k < 3; k++) {
-                int o = i + k * Mesh.STRIDE;
-                dyn.v[o + 6] = (col >> 16 & 255) / 255f; dyn.v[o + 7] = (col >> 8 & 255) / 255f; dyn.v[o + 8] = (col & 255) / 255f;
-            }
+        float c = (float) Math.cos(roll), s1 = (float) Math.sin(roll);
+        // Columns: side, up and along, turned about the side axis
+        float[] m = {dz * wide, s1 * dx * wide, c * dx * wide, x, 0, c * high, -s1 * high, y, -dx * wide, s1 * dz * wide, c * dz * wide, z};
+        System.arraycopy(m, 0, ballBones, 0, 12);
+        paintBall();
+        gl.set4v(s.skinBones, 3, ballBones);
+        gl.bind(ballBuf, Models.Builder.LAYOUT);
+        gl.drawIndexed(ballIndex, 0, ballFaces);
+    }
+
+    /** For each shadow picture: middle x and z, one over half its width, strength. */
+    private final float[][] map = new float[3][4];
+    private final int[][] shade = new int[3][];
+    private int[] rough, roughWide;
+    private boolean shadeStale;
+
+    private void soften(int[] from, int[] to, int size, float sharp, float wide, float grow) {
+        gl.into(to);
+        gl.viewport(size, size);
+        gl.use(s.blur);
+        gl.bindTexture(from[1]);
+        gl.set4(s.blurSet, sharp, wide, grow, 0);
+        gl.bind(quadBuf, new int[]{2});
+        gl.drawTriangles(0, 3);
+    }
+
+    /** Draws what the sun sees onto pictures of the ground: the scenery once, the players every frame. */
+    private void shadows() {
+        Venue w = venue;
+        float tilt = (float) Math.sqrt(w.sunX * w.sunX + w.sunZ * w.sunZ) / w.sunY;
+        gl.blend(Gl.BLEND_OFF);
+        gl.cull(false);
+        gl.depth(false, false);
+        if (shadeStale) {
+            shadeStale = false;
+            float[] q = map[0];
+            q[0] = 0; q[1] = -1; q[2] = 1 / 25f; q[3] = w.shade;
+            gl.into(roughWide);
+            gl.viewport(1024, 1024);
+            gl.clearTo(0, 0, 0, 0);
+            gl.use(s.castScene);
+            gl.set4v(s.castSceneMap, 1, q);
+            gl.set4(s.castSceneSun, w.sunX, w.sunY, w.sunZ, 0);
+            gl.set1(s.castSceneTime, 0);
+            gl.bindTexture(leafTex);
+            gl.bind(sceneBuf, Mesh.LAYOUT);
+            gl.drawTriangles(0, sceneN);
+            soften(roughWide, shade[0], 1024, 0.0008f, 0.0075f, 1);
         }
+        for (int i = 0; i < 2; i++) {
+            Figure f = i == 0 ? near : far;
+            float[] q = map[i + 1];
+            q[3] = 0;
+            if (f == null) continue;
+            float half = 1.35f + 1.05f * tilt, l = tilt * w.sunY;
+            q[0] = f.x - (l < 1e-3f ? 0 : w.sunX / l) * tilt * 1.05f;
+            q[1] = f.z - (l < 1e-3f ? 0 : w.sunZ / l) * tilt * 1.05f;
+            q[2] = 1 / half;
+            q[3] = w.shade;
+            gl.blend(Gl.BLEND_OFF);
+            gl.into(rough);
+            gl.viewport(256, 256);
+            gl.clearTo(0, 0, 0, 0);
+            gl.use(s.cast);
+            gl.set4v(s.castMap, 1, q);
+            gl.set4(s.castSun, w.sunX, w.sunY, w.sunZ, 0);
+            gl.set4v(s.castBones, Figure.BONES * 3, f.bones);
+            f.draw(gl, false);
+            soften(rough, shade[i + 1], 256, 0.004f, 0.034f * 1.6f / half, 1);
+        }
+        gl.into(null);
     }
 
     /** A tapering streak through the ball's last positions, always turned towards the camera. */

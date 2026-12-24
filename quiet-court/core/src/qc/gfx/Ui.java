@@ -8,21 +8,25 @@ public final class Ui {
     public float alpha = 1;
     /** Offset added to everything drawn, used for sliding and scrolling. */
     public float dx, dy;
+    /** While true, shapes and text look painted on the ground: the surface shows through a little. */
+    public boolean paint;
     /** Moves everything drawn from now on in this frame; for panels that ease into place. */
     public float slide;
     private float px; // pixels per point
     private float[] v = new float[STRIDE * 6 * 3000];
     private int n;
     private int vbo = -1, tex = -1;
+    /** Textures lent by the world: noise, leaves and portraits. */
+    public int noise, leaf, faces;
     private final Font font;
     private float clipTop = -1e9f, clipBottom = 1e9f;
 
-    /** Distance-field glyph atlas with two weights. */
+    /** Distance-field glyph atlas with three fonts: text, stencil lettering, bold text. */
     public static final class Font {
         public int size, tw, th;
         public byte[] pixels;
-        /** Per weight and character: u, v, width, height, offset x, offset y, advance (in atlas pixels). */
-        public final float[][][] g = new float[2][256][];
+        /** Per font and character: u, v, width, height, offset x, offset y, advance (in atlas pixels). */
+        public final float[][][] g = new float[3][256][];
         public float spread;
 
         public Font(byte[] file) {
@@ -32,7 +36,7 @@ public final class Ui {
                 spread = in.readFloat();
                 tw = in.readInt();
                 th = in.readInt();
-                for (int w = 0; w < 2; w++) {
+                for (int w = 0; w < 3; w++) {
                     int c = in.readInt();
                     for (int i = 0; i < c; i++) {
                         int ch = in.readInt();
@@ -73,6 +77,7 @@ public final class Ui {
         h = ph / px;
         n = 0;
         alpha = 1;
+        paint = false;
         dx = dy = slide = 0;
         noClip();
     }
@@ -95,7 +100,7 @@ public final class Ui {
     private void v(float x, float y, float lx, float ly, int c, float a, float s0, float s1, float s2, float s3) {
         if (n + STRIDE > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
         v[n++] = x; v[n++] = y + slide; v[n++] = lx; v[n++] = ly;
-        v[n++] = (c >> 16 & 255) / 255f; v[n++] = (c >> 8 & 255) / 255f; v[n++] = (c & 255) / 255f; v[n++] = a * alpha;
+        v[n++] = (c >> 16 & 255) / 255f; v[n++] = (c >> 8 & 255) / 255f; v[n++] = (c & 255) / 255f; v[n++] = paint ? -a * alpha - 0.0001f : a * alpha;
         v[n++] = s0; v[n++] = s1; v[n++] = s2; v[n++] = s3;
     }
 
@@ -119,6 +124,27 @@ public final class Ui {
         r = Math.min(r, Math.min(hw, hh2));
         quad(cx - hw - e, cy - hh2 - e, cx + hw + e, cy + hh2 + e, -hw - e, -hh2 - e, hw + e, hh2 + e, c, a, hw, hh2, r, blur);
     }
+
+    /** A stretch of court seen from straight above, with sunlight falling through leaves. off moves its grain. */
+    public void surface(float x, float y, float ww, float hh, int c, float off) {
+        boolean keep = paint;
+        paint = false;
+        x += dx; y += dy;
+        quad(x, y, x + ww, y + hh, x, y + slide, x + ww, y + hh + slide, c, 1, off, 0, 0, -2);
+        paint = keep;
+    }
+
+    /** One of the small portraits in the picture the world keeps; u and v give its place, size its width there. */
+    public void portrait(float x, float y, float ww, float hh, float u, float vv, float uw, float vh, float a) {
+        boolean keep = paint;
+        paint = false;
+        x += dx; y += dy;
+        if (y + hh >= clipTop && y <= clipBottom) quad(x, y, x + ww, y + hh, u, vv + vh, u + uw, vv, 0xFFFFFF, a, 0, 0, 0, -3);
+        paint = keep;
+    }
+
+    /** Seconds, for the moving leaf shadows; strength of those shadows. */
+    public float time, leaves = 1;
 
     public void shadow(float x, float y, float ww, float hh, float r, float a) {
         soft(x, y + 3, ww, hh, r, 0x14323A, a, 9);
@@ -169,28 +195,33 @@ public final class Ui {
 
     public float width(String s, float size, boolean bold) {
         float k = size / font.size, t = 0;
+        int f = !bold ? 0 : size >= LETTERING ? 1 : 2;
         for (int i = 0; i < s.length(); i++) {
-            float[] q = glyph(s.charAt(i), bold);
+            float[] q = glyph(s.charAt(i), f);
             t += q[6] * k;
         }
         return t;
     }
 
-    private float[] glyph(char c, boolean bold) {
-        float[] q = font.g[bold ? 1 : 0][slot(c)];
-        return q != null ? q : font.g[bold ? 1 : 0]['?'];
+    /** Bold text from this size up is set in the stencil lettering. */
+    private static final float LETTERING = 17;
+
+    private float[] glyph(char c, int f) {
+        float[] q = font.g[f][slot(c)];
+        return q != null ? q : font.g[f]['?'];
     }
 
     /** align: 0 left, 0.5 centre, 1 right. y is the middle of the capital letters. */
     public void text(String s, float x, float y, float size, float align, int c, float a, boolean bold) {
         float k = size / font.size;
+        int f = !bold ? 0 : size >= LETTERING ? 1 : 2;
         x += dx - width(s, size, bold) * align;
         y += dy;
         if (y + size < clipTop || y - size > clipBottom) return;
         float base = y + size * 0.35f;
         float edge = Math.min(0.45f, 0.5f / (font.spread * 2 * k * px) + 0.02f);
         for (int i = 0; i < s.length(); i++) {
-            float[] q = glyph(s.charAt(i), bold);
+            float[] q = glyph(s.charAt(i), f);
             if (q[2] > 0) {
                 float x0 = x + q[4] * k, y0 = base + q[5] * k;
                 quad(x0, y0, x0 + q[2] * k, y0 + q[3] * k, q[0] / font.tw, q[1] / font.th, (q[0] + q[2]) / font.tw, (q[1] + q[3]) / font.th, c, a, edge, 0, 0, -1);
@@ -225,6 +256,13 @@ public final class Ui {
         gl.cull(false);
         gl.blend(Gl.BLEND_ALPHA);
         gl.set4(s.uiScreen, 2 / w, 2 / h, 0, 0);
+        gl.set4(s.uiTime, time, leaves, 1 / px, 0);
+        gl.sampler(s.uiNoise, 1);
+        gl.bindTexture(1, noise);
+        gl.sampler(s.uiLeaf, 2);
+        gl.bindTexture(2, leaf);
+        gl.sampler(s.uiFaces, 3);
+        gl.bindTexture(3, faces);
         gl.bindTexture(tex);
         gl.bind(vbo, LAYOUT);
         gl.drawTriangles(0, n / STRIDE);

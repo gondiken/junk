@@ -7,7 +7,8 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.zip.DeflaterOutputStream;
 
-/** Turns two Quicksand weights into one distance-field atlas. Usage: BakeFont medium.ttf bold.ttf out.bin */
+/** Turns the game's three fonts into one distance-field atlas: text, lettering, bold text.
+ *  Usage: BakeFont BarlowSemiCondensed-Medium.ttf StardosStencil-Bold.ttf BarlowSemiCondensed-Bold.ttf out.bin */
 public final class BakeFont {
     static final int SIZE = 40, SPREAD = 5, UP = 6, TW = 1024;
 
@@ -18,12 +19,12 @@ public final class BakeFont {
         int cx = 1, cy = 1, rowH = 0;
         ByteArrayOutputStream head = new ByteArrayOutputStream();
         DataOutputStream d = new DataOutputStream(head);
-        for (int w = 0; w < 2; w++) {
+        for (int w = 0; w < 3; w++) {
             Font f = Font.createFont(Font.TRUETYPE_FONT, new File(a[w])).deriveFont((float) SIZE * UP);
             FontRenderContext frc = new FontRenderContext(null, true, true);
             d.writeInt(chars.length());
             for (char c : chars.toCharArray()) {
-                if (!f.canDisplay(c)) throw new RuntimeException("font has no " + c);
+                if (!f.canDisplay(c)) System.out.println("font " + w + " has no " + c);
                 GlyphVector gv = f.createGlyphVector(frc, String.valueOf(c));
                 Rectangle2D r = gv.getVisualBounds();
                 float adv = gv.getGlyphMetrics(0).getAdvanceX() / UP;
@@ -63,7 +64,7 @@ public final class BakeFont {
         }
         int th = 1;
         while (th < cy + rowH + 1) th *= 2;
-        try (DataOutputStream o = new DataOutputStream(new DeflaterOutputStream(new FileOutputStream(a[2])))) {
+        try (DataOutputStream o = new DataOutputStream(new DeflaterOutputStream(new FileOutputStream(a[3])))) {
             o.writeInt(SIZE);
             o.writeFloat(SPREAD);
             o.writeInt(TW);

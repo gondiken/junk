@@ -3,29 +3,30 @@ package qc.gfx;
 import qc.sim.Athlete;
 
 /**
- * A character: one skinned mesh, posed from scratch each frame. Feet and racket hand are placed first and the limbs
- * are solved to reach them, which is why the racket really meets the ball.
+ * A character: one skinned mesh, posed from scratch each frame. Feet and racket are placed first and the limbs are
+ * solved to reach them, which is why the racket really meets the ball.
  */
 public final class Figure {
     static final int PELVIS = 0, CHEST = 1, HEAD = 2, UARM = 3, FARM = 4, RACKET = 5, UARM2 = 6, FARM2 = 7, THIGH = 8,
-            SHIN = 9, FOOT = 10, THIGH2 = 11, SHIN2 = 12, FOOT2 = 13, BONES = 14;
-    public static final int[] LAYOUT = {3, 3, 3, 3};
-    static final int STRIDE = 12;
-    private static final float UP = 0.285f, LOW = 0.275f, TH = 0.43f, SH = 0.42f, GRIP = 0.50f;
-
-    // Rest joints for a right-handed figure facing -z. The racket arm is on +x.
-    private static final float[][] JOINT = {
-        {0, 0.95f, 0}, {0, 1.08f, 0}, {0, 1.47f, 0}, {0.205f, 1.41f, 0}, {0.205f, 1.41f - UP, 0}, {0, 0, 0},
-        {-0.205f, 1.41f, 0}, {-0.205f, 1.41f - UP, 0}, {0.1f, 0.93f, 0}, {0.1f, 0.93f - TH, 0}, {0.1f, 0.08f, 0},
-        {-0.1f, 0.93f, 0}, {-0.1f, 0.93f - TH, 0}, {-0.1f, 0.08f, 0}};
+            SHIN = 9, FOOT = 10, THIGH2 = 11, SHIN2 = 12, FOOT2 = 13, HAND = 14, HAND2 = 15, NECK = 16, SPINE = 17, CLAV = 18, CLAV2 = 19,
+            TWIST = 20, TWIST2 = 21, TAIL = 22, BONES = 23;
+    private static final String[] NAME = {"PELVIS", "CHEST", "HEAD", "UARM", "FARM", null, "UARM2", "FARM2", "THIGH", "SHIN", "FOOT", "THIGH2", "SHIN2", "FOOT2",
+        "HAND", "HAND2", "NECK", "SPINE", "CLAV", "CLAV2", "FARM", "FARM2", "TAIL"};
+    private static final float GRIP = 0.50f;
 
     public final Look look;
     public final int hand; // +1 right-handed, -1 left-handed
-    private float[] v = new float[STRIDE * 6000];
-    private int n;
-    private int buffer = -1;
-    private int count;
+    private Models.Builder mesh = new Models.Builder();
+    private int buffer = -1, index = -1, count, solid;
+    /** What the graphics chip needs: for each bone, the change from the sculpted pose to the pose of this frame. */
     public final float[] bones = new float[BONES * 12];
+    /** Each bone's frame in the world: axes in columns 0 to 2, joint in column 3. */
+    private final float[] fr = new float[BONES * 12];
+    /** Where each joint is in the sculpted pose, and that pose's axes. */
+    private final float[][] rest = new float[BONES][3], axes = new float[BONES][9];
+    private final float up1, low1, thigh1, shin1, hipY, ankleY;
+    private final float[] wristFromGrip = new float[3], palmRest = new float[3], palmRest2 = new float[3], wristFromGrip2 = new float[3];
+    private final float[][] handAxes = new float[2][9];
 
     // Smoothed animation state.
     public float x, z, yaw;
@@ -46,279 +47,94 @@ public final class Figure {
         splitT = 0;
     }
 
+    // ---- Mesh --------------------------------------------------------------------------------------------------
+
     public Figure(Look look, int hand) {
         this.look = look;
         this.hand = hand;
-        build();
-    }
-
-    // ---- Mesh --------------------------------------------------------------------------------------------------
-
-    private float cr, cg, cb;
-    private boolean cloth; // colours come from the shirt's design
-
-    /** The same surface with more rings, so that a design printed on it has clean edges. */
-    private static float[][] finer(float[][] g, int k) {
-        float[][] o = new float[(g.length - 1) * k + 1][8];
-        for (int i = 0; i < o.length; i++) {
-            int a = Math.min(i / k, g.length - 2);
-            float t = i / (float) k - a;
-            for (int j = 0; j < 8; j++) o[i][j] = g[a][j] + (g[a + 1][j] - g[a][j]) * t;
-            o[i][5] = g[a][5]; o[i][6] = g[a][6];
+        Models.load();
+        Models.Body b = look.female() ? Models.female : Models.male;
+        for (int i = 0; i < BONES; i++) {
+            if (NAME[i] != null) rest[i] = b.joints.get(NAME[i]);
+            axes[i] = new float[]{1, 0, 0, 0, 1, 0, 0, 0, 1};
         }
-        return o;
-    }
-
-    private void color(int c) {
-        cr = (c >> 16 & 255) / 255f;
-        cg = (c >> 8 & 255) / 255f;
-        cb = (c & 255) / 255f;
-    }
-
-    private void put(float px, float py, float pz, float nx, float ny, float nz, int a, int b, float w) {
-        if (n + STRIDE > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
-        v[n++] = px; v[n++] = py; v[n++] = pz;
-        v[n++] = nx; v[n++] = ny; v[n++] = nz;
-        v[n++] = cr; v[n++] = cg; v[n++] = cb;
-        v[n++] = a; v[n++] = b; v[n++] = w;
-    }
-
-    /** Rings are {y, centre x, centre z, radius x, radius z, bone a, bone b, weight of a}. */
-    private void loft(float[][] g, int sides, int[] colors) {
-        float[][][] p = new float[g.length][sides + 1][6];
-        for (int i = 0; i < g.length; i++) {
-            float[] a = g[Math.max(0, i - 1)], b = g[Math.min(g.length - 1, i + 1)];
-            float dy = b[0] - a[0], dr = (b[3] + b[4] - a[3] - a[4]) * 0.5f;
-            if (Math.abs(dy) < 1e-4f) dy = 1e-4f;
-            for (int j = 0; j <= sides; j++) {
-                double t = 2 * Math.PI * j / sides;
-                float c = (float) Math.cos(t), s = (float) Math.sin(t);
-                float[] q = p[i][j];
-                q[0] = g[i][1] + c * g[i][3];
-                q[1] = g[i][0];
-                q[2] = g[i][2] + s * g[i][4];
-                float sg = Math.signum(dy);
-                float nx = c * dy * sg, ny = -dr * sg, nz = s * dy * sg;
-                if (g[i][3] < 0.004f) { nx = 0; nz = 0; ny = i == 0 ? -sg : sg; }
-                float l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6f;
-                q[3] = nx / l; q[4] = ny / l; q[5] = nz / l;
+        limbAxes(UARM, FARM, HAND, false);
+        limbAxes(UARM2, FARM2, HAND2, false);
+        limbAxes(THIGH, SHIN, FOOT, true);
+        limbAxes(THIGH2, SHIN2, FOOT2, true);
+        axes[TWIST] = axes[FARM];
+        axes[TWIST2] = axes[FARM2];
+        up1 = dist(rest[UARM], rest[FARM]);
+        low1 = dist(rest[FARM], rest[HAND]);
+        thigh1 = dist(rest[THIGH], rest[SHIN]);
+        shin1 = dist(rest[SHIN], rest[FOOT]);
+        hipY = rest[THIGH][1];
+        ankleY = rest[FOOT][1];
+        for (int i = 0; i < 2; i++) {
+            String q = i == 0 ? "" : "2";
+            float[] a = b.joints.get("GRIP_axis" + q), p = b.joints.get("GRIP_palm" + q), c = b.joints.get("GRIP_centre" + q);
+            float[] h = rest[i == 0 ? HAND : HAND2], w = i == 0 ? wristFromGrip : wristFromGrip2;
+            frame(a[0], a[1], a[2], p[0], p[1], p[2], handAxes[i]);
+            for (int k = 0; k < 3; k++) {
+                w[k] = 0;
+                for (int j = 0; j < 3; j++) w[k] += handAxes[i][j * 3 + k] * (h[j] - c[j]);
+                (i == 0 ? palmRest : palmRest2)[k] = p[k];
             }
         }
-        for (int i = 0; i + 1 < g.length; i++) {
-            color(colors[Math.min(i, colors.length - 1)]);
-            for (int j = 0; j < sides; j++) {
-                if (cloth) color(look.clothAt((g[i][0] + g[i + 1][0]) / 2, 2 * Math.PI * (j + 0.5) / sides));
-                vert(p[i][j], g[i]); vert(p[i + 1][j], g[i + 1]); vert(p[i + 1][j + 1], g[i + 1]);
-                vert(p[i][j], g[i]); vert(p[i + 1][j + 1], g[i + 1]); vert(p[i][j + 1], g[i]);
-            }
-        }
+        axes[HAND] = handAxes[0];
+        axes[HAND2] = handAxes[1];
+        build(b);
     }
 
-    private void vert(float[] q, float[] g) {
-        put(q[0], q[1], q[2], q[3], q[4], q[5], (int) g[5], (int) g[6], g[7]);
+    private static float dist(float[] a, float[] b) {
+        float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+        return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
-    private void ball(float cx, float cy, float cz, float rx, float ry, float rz, int bone, int rows, int sides) {
-        float[][] g = new float[rows + 1][];
-        for (int i = 0; i <= rows; i++) {
-            double a = Math.PI * i / rows;
-            float s = (float) Math.sin(a);
-            g[i] = new float[]{cy + (float) Math.cos(a) * ry, cx, cz, Math.max(0.001f, s * rx), Math.max(0.001f, s * rz), bone, bone, 1};
-        }
-        int c = ((int) (cr * 255 + 0.5f) << 16) | ((int) (cg * 255 + 0.5f) << 8) | (int) (cb * 255 + 0.5f);
-        loft(g, sides, new int[]{c});
+    /** Rows x, y, z by columns right, up, back: up along (u), back as close to (b) as it can be. */
+    private static void frame(float ux, float uy, float uz, float bx, float by, float bz, float[] o) {
+        float l = (float) Math.sqrt(ux * ux + uy * uy + uz * uz) + 1e-9f;
+        ux /= l; uy /= l; uz /= l;
+        float k = bx * ux + by * uy + bz * uz;
+        bx -= ux * k; by -= uy * k; bz -= uz * k;
+        l = (float) Math.sqrt(bx * bx + by * by + bz * bz) + 1e-9f;
+        bx /= l; by /= l; bz /= l;
+        o[0] = uy * bz - uz * by; o[3] = uz * bx - ux * bz; o[6] = ux * by - uy * bx;
+        o[1] = ux; o[4] = uy; o[7] = uz;
+        o[2] = bx; o[5] = by; o[8] = bz;
     }
 
-    private void arm(int u, int f, float x) {
-        int sl = look.pattern == Look.HALVES && x < 0 || look.pattern == Look.YOKE ? look.second : look.shirt, sk = look.skin, cu = look.pattern == Look.PLAIN ? sl : look.trim;
-        float y = 1.41f;
-        loft(new float[][]{
-            {y + 0.040f, x * 0.84f, 0, 0.006f, 0.006f, CHEST, u, 0.8f}, {y + 0.034f, x * 0.87f, 0, 0.036f, 0.034f, CHEST, u, 0.7f}, {y + 0.014f, x * 0.92f, 0, 0.054f, 0.052f, CHEST, u, 0.55f},
-            {y - 0.02f, x * 0.98f, 0, 0.058f, 0.060f, CHEST, u, 0.25f}, {y - 0.08f, x, 0, 0.057f, 0.060f, u, u, 1}, {y - 0.15f, x, 0, 0.061f, 0.064f, u, u, 1},
-            {y - 0.151f, x, 0, 0.049f, 0.050f, u, u, 1}, {y - 0.22f, x, 0, 0.045f, 0.046f, u, u, 1}, {y - UP + 0.03f, x, 0, 0.042f, 0.042f, u, f, 0.75f},
-            {y - UP - 0.03f, x, 0, 0.042f, 0.042f, u, f, 0.25f}, {y - UP - 0.09f, x, 0, 0.043f, 0.042f, f, f, 1}, {y - UP - 0.19f, x, 0, 0.033f, 0.032f, f, f, 1},
-            {y - UP - 0.191f, x, 0, 0.039f, 0.038f, f, f, 1}, {y - UP - 0.235f, x, 0, 0.038f, 0.037f, f, f, 1}, {y - UP - 0.236f, x, 0, 0.031f, 0.028f, f, f, 1},
-            {y - UP - LOW, x, 0, 0.041f, 0.034f, f, f, 1}, {y - UP - LOW - 0.045f, x, 0, 0.036f, 0.030f, f, f, 1}, {y - UP - LOW - 0.075f, x, 0, 0.004f, 0.004f, f, f, 1}},
-            12, new int[]{sl, sl, sl, sl, cu, cu, sk, sk, sk, sk, sk, u == UARM ? look.trim : sk, u == UARM ? look.trim : sk, sk, sk, sk, sk});
+    private void limbAxes(int a, int b, int c, boolean leg) {
+        float[] p = rest[a], q = rest[b], r = rest[c];
+        float[] w = {r[0] - p[0], r[1] - p[1], r[2] - p[2]}, m = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
+        float t = (m[0] * w[0] + m[1] * w[1] + m[2] * w[2]) / (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        float bx = leg ? 0 : m[0] - w[0] * t, by = leg ? 0 : m[1] - w[1] * t, bz = leg ? 1 : m[2] - w[2] * t;
+        axes[a] = new float[9];
+        axes[b] = new float[9];
+        frame(p[0] - q[0], p[1] - q[1], p[2] - q[2], bx, by, bz, axes[a]);
+        frame(q[0] - r[0], q[1] - r[1], q[2] - r[2], bx, by, bz, axes[b]);
     }
 
-    private void leg(int t, int s, int f, float x) {
-        int sk = look.skin, bo = look.skirt ? shade(look.bottom, 0.86f) : look.bottom, so = 0xF7F4EC;
-        float y = 0.93f, k = y - TH, hem = look.skirt ? 0.11f : 0.24f, q = look.skirt ? 0.84f : 1;
-        loft(new float[][]{
-            {y + 0.02f, x * 0.95f, 0, 0.088f * q, 0.098f * q, PELVIS, t, 0.7f}, {y - 0.06f, x, 0, 0.096f * q, 0.104f * q, PELVIS, t, 0.35f}, {y - hem + 0.05f, x, 0, 0.096f * q, 0.100f * q, t, t, 1},
-            {y - hem, x, 0, 0.098f * q, 0.101f * q, t, t, 1}, {y - hem - 0.001f, x, 0, 0.074f, 0.078f, t, t, 1}, {k + 0.09f, x, 0, 0.060f, 0.063f, t, t, 1},
-            {k + 0.03f, x, -0.004f, 0.054f, 0.058f, t, s, 0.72f}, {k - 0.03f, x, -0.002f, 0.050f, 0.053f, t, s, 0.28f}, {k - 0.12f, x, 0.014f, 0.055f, 0.060f, s, s, 1},
-            {k - 0.25f, x, 0.006f, 0.040f, 0.042f, s, s, 1}, {k - 0.251f, x, 0.006f, 0.045f, 0.047f, s, s, 1}, {0.10f, x, 0.004f, 0.040f, 0.043f, s, f, 0.6f},
-            {0.06f, x, 0.004f, 0.040f, 0.043f, f, f, 1}},
-            12, new int[]{bo, bo, bo, bo, sk, sk, sk, sk, sk, so, so, so});
-        // Shoe
-        color(look.shoe);
-        loft(new float[][]{{0.105f, x, 0.012f, 0.046f, 0.052f, f, f, 1}, {0.075f, x, -0.012f, 0.052f, 0.088f, f, f, 1}, {0.045f, x, -0.042f, 0.056f, 0.128f, f, f, 1},
-            {0.022f, x, -0.045f, 0.060f, 0.136f, f, f, 1}, {0.021f, x, -0.045f, 0.063f, 0.140f, f, f, 1}, {0.0f, x, -0.045f, 0.061f, 0.136f, f, f, 1},
-            {0.0f, x, -0.045f, 0.001f, 0.001f, f, f, 1}}, 14, new int[]{look.shoe, look.shoe, look.shoe, look.trim, look.trim, look.trim});
-    }
+    private static final String[] HAIR = {"hair_short", "hair_bun", "hair_tail", "hair_curly", "hair_cap", "hair_bob", null, "hair_band"};
 
-    static int shade(int c, float k) {
-        int r = Math.min(255, (int) ((c >> 16 & 255) * k)), g = Math.min(255, (int) ((c >> 8 & 255) * k)), b = Math.min(255, (int) ((c & 255) * k));
-        return r << 16 | g << 8 | b;
-    }
-
-    private void build() {
-        float w = look.build;
-        int sh = look.shirt, bo = look.bottom, tr = look.trim;
-        // Hips and torso
-        loft(new float[][]{
-            {0.868f, 0, 0, 0.02f, 0.02f, PELVIS, PELVIS, 1}, {0.875f, 0, 0, 0.10f * w, 0.070f * w, PELVIS, PELVIS, 1}, {0.90f, 0, 0, 0.155f * w, 0.104f * w, PELVIS, PELVIS, 1}, {0.94f, 0, 0, 0.176f * w, 0.128f * w, PELVIS, PELVIS, 1},
-            {0.98f, 0, 0, 0.150f * w, 0.106f * w, PELVIS, PELVIS, 1}, {1.02f, 0, 0, 0.120f * w, 0.085f * w, PELVIS, PELVIS, 1}},
-            20, new int[]{bo});
-        float[][] shirt = {
-            {0.972f, 0, 0, 0.176f * w, 0.131f * w, PELVIS, CHEST, 1f}, {1.0f, 0, 0, 0.170f * w, 0.126f * w, PELVIS, CHEST, 0.8f}, {1.05f, 0, 0, 0.160f * w, 0.118f * w, PELVIS, CHEST, 0.55f}, {1.13f, 0, 0, 0.160f * w, 0.116f * w, PELVIS, CHEST, 0.2f},
-            {1.24f, 0, 0, 0.180f * w, 0.126f * w, CHEST, CHEST, 1}, {1.33f, 0, 0, 0.197f * w, 0.128f * w, CHEST, CHEST, 1}, {1.392f, 0, 0, 0.199f * w, 0.114f * w, CHEST, CHEST, 1},
-            {1.430f, 0, 0, 0.176f * w, 0.098f * w, CHEST, CHEST, 1}, {1.456f, 0, 0, 0.120f * w, 0.080f * w, CHEST, CHEST, 1}, {1.474f, 0, 0, 0.070f, 0.064f, CHEST, CHEST, 1}};
-        if (look.pattern == Look.PLAIN) loft(shirt, 24, new int[]{sh, sh, sh, sh, tr, sh, sh, sh});
-        else {
-            cloth = true;
-            loft(finer(shirt, look.pattern == Look.SASH ? 9 : 5), look.pattern == Look.SASH ? 64 : look.pattern == Look.PINS ? 48 : 40, new int[]{sh});
-            cloth = false;
-        }
-        loft(new float[][]{{1.470f, 0, 0, 0.074f, 0.067f, CHEST, CHEST, 1}, {1.484f, 0, 0, 0.060f, 0.057f, CHEST, CHEST, 1}, {1.480f, 0, 0, 0.050f, 0.05f, CHEST, CHEST, 1}}, 18, new int[]{tr});
-        if (look.skirt) {
-            loft(new float[][]{{1.0f, 0, 0, 0.140f * w, 0.100f * w, PELVIS, PELVIS, 1}, {0.93f, 0, 0, 0.190f * w, 0.146f * w, PELVIS, PELVIS, 1},
-                {0.80f, 0, 0, 0.246f * w, 0.218f * w, PELVIS, PELVIS, 1}, {0.775f, 0, 0, 0.255f * w, 0.228f * w, PELVIS, PELVIS, 1}, {0.79f, 0, 0, 0.18f * w, 0.14f * w, PELVIS, PELVIS, 1}},
-                24, new int[]{bo, bo, tr, bo});
-        }
-        // Neck
-        int sk = look.skin;
-        loft(new float[][]{{1.42f, 0, 0.005f, 0.05f, 0.05f, CHEST, CHEST, 1}, {1.49f, 0, 0.002f, 0.047f, 0.048f, CHEST, HEAD, 0.5f}, {1.56f, 0, 0, 0.05f, 0.05f, HEAD, HEAD, 1}}, 12, new int[]{sk});
-        head();
-        arm(UARM, FARM, 0.205f * (0.5f + 0.5f * w));
-        arm(UARM2, FARM2, -0.205f * (0.5f + 0.5f * w));
-        leg(THIGH, SHIN, FOOT, 0.1f);
-        leg(THIGH2, SHIN2, FOOT2, -0.1f);
-        racket();
-        count = n / STRIDE;
-    }
-
-    private void head() {
-        int sk = look.skin, ha = look.hair;
-        float cy = 1.665f;
-        loft(new float[][]{
-            {cy + 0.148f, 0, 0.006f, 0.002f, 0.002f, HEAD, HEAD, 1}, {cy + 0.138f, 0, 0.006f, 0.052f, 0.058f, HEAD, HEAD, 1}, {cy + 0.105f, 0, 0.006f, 0.092f, 0.103f, HEAD, HEAD, 1},
-            {cy + 0.05f, 0, 0.004f, 0.114f, 0.126f, HEAD, HEAD, 1}, {cy, 0, 0, 0.117f, 0.126f, HEAD, HEAD, 1}, {cy - 0.05f, 0, -0.006f, 0.108f, 0.116f, HEAD, HEAD, 1},
-            {cy - 0.095f, 0, -0.016f, 0.082f, 0.094f, HEAD, HEAD, 1}, {cy - 0.128f, 0, -0.026f, 0.045f, 0.058f, HEAD, HEAD, 1}, {cy - 0.138f, 0, -0.03f, 0.002f, 0.002f, HEAD, HEAD, 1}},
-            18, new int[]{sk});
-        for (int s = -1; s <= 1; s += 2) {
-            color(sk);
-            ball(s * 0.117f, cy - 0.01f, 0.008f, 0.018f, 0.032f, 0.022f, HEAD, 5, 8);
-            color(0x2E2A2C);
-            ball(s * 0.044f, cy - 0.004f, -0.121f, 0.0125f, 0.0175f, 0.008f, HEAD, 5, 8);
-            color(shade(ha, 0.8f));
-            ball(s * 0.045f, cy + 0.034f, -0.119f, 0.024f, 0.0055f, 0.009f, HEAD, 4, 8);
-        }
-        color(shade(sk, 0.93f));
-        ball(0, cy - 0.028f, -0.125f, 0.014f, 0.019f, 0.017f, HEAD, 5, 8);
-        color(shade(sk, 0.62f));
-        ball(0, cy - 0.066f, -0.112f, 0.026f, 0.0055f, 0.008f, HEAD, 4, 8);
-        if (look.style != Look.SHAVED) hair(cy, ha);
-        if (look.style == Look.BAND || look.style == Look.TAIL) {
-            loft(new float[][]{{cy + 0.080f, 0, 0.004f, 0.114f, 0.124f, HEAD, HEAD, 1}, {cy + 0.078f, 0, 0.004f, 0.137f, 0.149f, HEAD, HEAD, 1},
-                {cy + 0.042f, 0, 0.004f, 0.139f, 0.151f, HEAD, HEAD, 1}, {cy + 0.040f, 0, 0.004f, 0.114f, 0.124f, HEAD, HEAD, 1}}, 24, new int[]{look.trim});
-        }
-        color(ha);
-        if (look.style == Look.BUN) ball(0, cy + 0.12f, 0.115f, 0.062f, 0.060f, 0.060f, HEAD, 7, 12);
-        if (look.style == Look.TAIL) {
-            ball(0, cy + 0.06f, 0.145f, 0.040f, 0.042f, 0.046f, HEAD, 6, 10);
-            ball(0, cy - 0.02f, 0.172f, 0.044f, 0.085f, 0.040f, HEAD, 7, 10);
-            ball(0, cy - 0.11f, 0.172f, 0.030f, 0.080f, 0.028f, HEAD, 7, 10);
-        }
-        if (look.style == Look.CAP) {
-            color(look.trim);
-            loft(new float[][]{{cy + 0.056f, 0, -0.10f, 0.085f, 0.09f, HEAD, HEAD, 1}, {cy + 0.050f, 0, -0.125f, 0.092f, 0.105f, HEAD, HEAD, 1}, {cy + 0.042f, 0, -0.125f, 0.09f, 0.103f, HEAD, HEAD, 1},
-                {cy + 0.042f, 0, -0.11f, 0.002f, 0.002f, HEAD, HEAD, 1}}, 18, new int[]{look.trim});
-        }
-    }
-
-    private void hair(float cy, int c) {
-        int rows = 11, sides = 24;
-        boolean cap = look.style == Look.CAP, curly = look.style == Look.CURLY, bob = look.style == Look.BOB;
-        float[][][] p = new float[rows + 1][sides + 1][];
-        for (int i = 0; i <= rows; i++) {
-            double a = Math.PI * 0.80 * i / rows;
-            for (int j = 0; j <= sides; j++) {
-                double t = 2 * Math.PI * (j % sides) / sides;
-                float s = (float) Math.sin(a), y = (float) Math.cos(a);
-                float px = (float) Math.cos(t) * s, pz = (float) Math.sin(t) * s;
-                float front = -pz; // the face is towards -z
-                float edge = front > 0 ? 0.36f + 0.10f * front : bob ? -0.95f : -0.52f;
-                if (front > -0.35f && front <= 0.05f) edge = bob ? -0.8f : 0.02f;
-                if (cap) edge = front > 0.3f ? 0.36f : 0.22f;
-                float k = curly ? 1.32f + 0.10f * (float) Math.sin(j * 2.6 + i * 1.9) : cap ? 1.13f : 1.10f + (front > 0.2f && y > 0.5f ? 0.04f : 0);
-                if (bob && y < 0.1f) k = 1.16f;
-                if (y < edge) k = 0.86f;
-                float hy = y < 0 && bob ? 0.150f : 0.143f;
-                p[i][j] = new float[]{px * 0.117f * k, cy + y * hy * k, 0.004f + pz * 0.128f * k, px, y, pz};
-            }
-        }
-        color(cap ? look.trim : c);
-        for (int i = 0; i < rows; i++) for (int j = 0; j < sides; j++) {
-            hv(p[i][j]); hv(p[i][j + 1]); hv(p[i + 1][j + 1]);
-            hv(p[i][j]); hv(p[i + 1][j + 1]); hv(p[i + 1][j]);
-        }
-        if (cap) {
-            color(c);
-            ball(0, cy - 0.015f, 0.04f, 0.121f, 0.075f, 0.098f, HEAD, 6, 14);
-        }
-    }
-
-    private void hv(float[] q) {
-        put(q[0], q[1], q[2], q[3], q[4], q[5], HEAD, HEAD, 1);
-    }
-
-    /** Racket along +y from the hand at the origin; the string bed faces z. */
-    private void racket() {
-        color(0x3B3E46);
-        loft(new float[][]{{-0.09f, 0, 0, 0.019f, 0.016f, RACKET, RACKET, 1}, {0.12f, 0, 0, 0.016f, 0.014f, RACKET, RACKET, 1}, {0.2f, 0, 0, 0.012f, 0.011f, RACKET, RACKET, 1}}, 8, new int[]{0x3B3E46});
-        float cy = 0.475f, rx = 0.128f, ry = 0.165f;
-        int seg = 26;
-        for (int s = -1; s <= 1; s += 2) tube(0, 0.18f, s * 0.062f, cy - 0.142f, 0.009f, look.racket);
-        for (int i = 0; i < seg; i++) {
-            double a = 2 * Math.PI * i / seg, b = 2 * Math.PI * (i + 1) / seg;
-            tube((float) Math.cos(a) * rx, cy + (float) Math.sin(a) * ry, (float) Math.cos(b) * rx, cy + (float) Math.sin(b) * ry, 0.0115f, a > 0.45 && a < Math.PI - 0.45 ? look.racketTip : look.racket);
-        }
-        for (int i = -4; i <= 4; i++) {
-            float x = i * 0.026f, h = ry * (float) Math.sqrt(1 - x * x / (rx * rx));
-            strip(x - 0.0022f, cy - h, x + 0.0022f, cy + h);
-        }
-        for (int i = -5; i <= 5; i++) {
-            float y = i * 0.028f, h = rx * (float) Math.sqrt(1 - y * y / (ry * ry));
-            strip(-h, cy + y - 0.0022f, h, cy + y + 0.0022f);
-        }
-    }
-
-    private void strip(float x0, float y0, float x1, float y1) {
-        color(look.strings);
-        for (int s = -1; s <= 1; s += 2) {
-            put(x0, y0, 0, 0, 0, s, RACKET, RACKET, 1); put(x1, y0, 0, 0, 0, s, RACKET, RACKET, 1); put(x1, y1, 0, 0, 0, s, RACKET, RACKET, 1);
-            put(x0, y0, 0, 0, 0, s, RACKET, RACKET, 1); put(x1, y1, 0, 0, 0, s, RACKET, RACKET, 1); put(x0, y1, 0, 0, 0, s, RACKET, RACKET, 1);
-        }
-    }
-
-    private void tube(float ax, float ay, float bx, float by, float r, int c) {
-        color(c);
-        float dx = bx - ax, dy = by - ay, l = (float) Math.sqrt(dx * dx + dy * dy);
-        float px = -dy / l, py = dx / l;
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI * i / 3, b = Math.PI * (i + 1) / 3;
-            float ca = (float) Math.cos(a), sa = (float) Math.sin(a), cb2 = (float) Math.cos(b), sb = (float) Math.sin(b);
-            float[][] q = {{ax + px * ca * r, ay + py * ca * r, sa * r}, {bx + px * ca * r, by + py * ca * r, sa * r},
-                {bx + px * cb2 * r, by + py * cb2 * r, sb * r}, {ax + px * cb2 * r, ay + py * cb2 * r, sb * r}};
-            int[] o = {0, 1, 2, 0, 2, 3};
-            for (int k : o) {
-                boolean f = k < 2;
-                put(q[k][0], q[k][1], q[k][2], px * (f ? ca : cb2), py * (f ? ca : cb2), f ? sa : sb, RACKET, RACKET, 1);
-            }
-        }
+    private void build(Models.Body b) {
+        float[] face = look.face();
+        mesh.add(b.pieces.get("skin"), face);
+        mesh.add(b.pieces.get("eyes"), face);
+        mesh.add(b.pieces.get("brows"), face);
+        if (b.pieces.containsKey("lashes")) mesh.add(b.pieces.get("lashes"), face);
+        mesh.add(b.pieces.get("shirt"), null);
+        mesh.add(b.pieces.get(look.skirt ? "skirt" : "shorts"), null);
+        mesh.add(b.pieces.get("socks"), null);
+        mesh.add(b.pieces.get("shoes"), null);
+        if (HAIR[look.style] != null) mesh.add(b.pieces.get(HAIR[look.style]), null);
+        if (look.style == Look.TAIL) mesh.add(b.pieces.get("tie"), null);
+        if (look.style == Look.BAND) mesh.add(b.pieces.get("band"), null);
+        if (look.style == Look.CAP) mesh.add(b.pieces.get("cap"), null);
+        mesh.add(Models.racket, null);
+        solid = mesh.faces;
+        mesh.add(Models.strings, null);
+        count = mesh.faces;
     }
 
     // ---- Pose --------------------------------------------------------------------------------------------------
@@ -394,9 +210,9 @@ public final class Figure {
         splitT += dt;
         moodNow += (mood - moodNow) * slow * 0.5f;
         calmNow += (calm - calmNow) * slow * 0.6f;
-        float rest = a == null || st ? 0 : calmNow * (1 - run);
+        float rest0 = a == null || st ? 0 : calmNow * (1 - run);
         float land = splitT < 0.42f && !st ? bump(splitT, 0.27f, 0.15f) : 0;
-        float wantCrouch = a == null ? 0 : mix(0.075f, 0.015f, rest) + 0.035f * run + 0.07f * land;
+        float wantCrouch = a == null ? 0 : mix(0.075f, 0.015f, rest0) + 0.035f * run + 0.07f * land;
         if (st && !over) wantCrouch += near * Math.max(0, Math.min(0.30f, (0.95f - cY) * 0.55f));
         if (stroke == Athlete.SERVE && u < 0) wantCrouch = 0.02f + 0.13f * bump(1 + u, 0.72f, 0.28f);
         crouch += (wantCrouch - crouch) * k;
@@ -413,37 +229,42 @@ public final class Figure {
         twist += (tw - twist) * (fresh ? 1 : 1 - (float) Math.exp(-dt * 30));
         float reachShift = st && !over ? Math.signum(cR) * Math.max(0, Math.abs(cR) - 0.85f) * 0.55f * near : 0;
         lean += ((st ? -reachShift * 0.55f : -dirR * run * 0.10f) - lean) * k;
-        float sway = a == null ? 0.012f * (float) Math.sin(breathe * 0.5f) : (1 - run) * (st ? 0 : 1) * mix(0.030f * (float) Math.sin(breathe * 1.7f), 0.015f * (float) Math.sin(breathe * 0.5f), rest);
-        float bob = run * 0.028f * (float) Math.abs(Math.sin(stride)) + (a == null ? 0 : (1 - run) * (1 - rest) * 0.012f * (float) Math.sin(breathe * 3.4f));
-        world(reachShift + sway, 0.93f - crouch + bob + hop, 0, t0);
+        float sway = a == null ? 0.012f * (float) Math.sin(breathe * 0.5f) : (1 - run) * (st ? 0 : 1) * mix(0.030f * (float) Math.sin(breathe * 1.7f), 0.015f * (float) Math.sin(breathe * 0.5f), rest0);
+        float bob = run * 0.028f * (float) Math.abs(Math.sin(stride)) + (a == null ? 0 : (1 - run) * (1 - rest0) * 0.012f * (float) Math.sin(breathe * 3.4f));
+        world(reachShift + sway, hipY - 0.035f - crouch + bob + hop, 0, t0);
         px = t0[0]; py = t0[1]; pz = t0[2];
 
         // Pelvis and chest orientation: turn (about y), pitch forward and roll.
         float hipTurn = facing - twist * 0.45f * hand - dirR * hand * run * 0.45f * (st ? 0.3f : 1) - (st ? 0 : run * 0.13f * (float) Math.sin(stride));
         float chestTurn = facing - twist * hand - dirR * hand * run * 0.22f * (st ? 0 : 1) + (st ? 0 : run * 0.20f * (float) Math.sin(stride));
-        float pitch = a == null ? 0.02f : mix(0.17f, 0.03f, rest) + 0.16f * run * dirF + crouch * 0.6f;
+        float pitch = a == null ? 0.02f : mix(0.17f, 0.03f, rest0) + 0.16f * run * dirF + crouch * 0.6f;
         if (stroke == Athlete.SERVE || stroke == Athlete.SMASH) pitch = u < 0 ? mix(0.05f, -0.24f, bump(1 + u, 0.62f, 0.4f)) : 0.42f * (1 - ease(u * 1.1f)) * ease(u * 6);
         basis(PELVIS, hipTurn, pitch * 0.4f, lean * hand * 0.5f);
-        place(PELVIS, px, py + 0.02f, pz);
-        attach(PELVIS, 0, JOINT[CHEST][1] - JOINT[PELVIS][1], 0, t0);
+        place(PELVIS, px, py + rest[PELVIS][1] - hipY, pz);
         float roll = lean * hand;
         if (stroke == Athlete.SERVE) roll += hand * 0.28f * bump(u < 0 ? 1 + u : 1 - u * 2, 0.95f, 0.5f);
         basis(CHEST, chestTurn, pitch, roll);
-        place(CHEST, t0[0], t0[1], t0[2]);
+        between(SPINE, PELVIS, CHEST);
+        join(SPINE, PELVIS, 0);
+        join(CHEST, SPINE, 0);
 
         // Head follows the ball.
-        attach(CHEST, 0, JOINT[HEAD][1] - JOINT[CHEST][1], -0.004f, t0);
+        offset(CHEST, HEAD, 0, t0);
         float want = (float) Math.atan2(-(lookX - t0[0]), -(lookZ - t0[2]));
         float d = wrap(want - facing);
         d = Math.max(-1.0f, Math.min(1.0f, d));
         headYaw += (d - headYaw) * slow;
         float dist = (float) Math.sqrt((lookX - t0[0]) * (lookX - t0[0]) + (lookZ - t0[2]) * (lookZ - t0[2])) + 0.3f;
-        float hp = -(float) Math.atan2(lookY - t0[1] - 0.15f, dist);
-        basis(HEAD, facing + headYaw, Math.max(-0.7f, Math.min(0.4f, hp)) + 0.30f * rest * Math.max(0, -moodNow), 0);
-        place(HEAD, t0[0], t0[1], t0[2]);
+        float hp = -(float) Math.atan2(lookY - t0[1] - 0.05f, dist);
+        basis(HEAD, facing + headYaw, Math.max(-0.7f, Math.min(0.4f, hp)) + 0.30f * rest0 * Math.max(0, -moodNow), 0);
+        between(NECK, CHEST, HEAD);
+        join(NECK, CHEST, 0);
+        join(HEAD, NECK, 0);
 
         legs(run, st, near, stroke, u, hop, back, a == null);
-        arms(st, u, stroke, back, volley, over, cR, cY, cF, run, k, a == null, a, rest);
+        arms(st, u, stroke, back, volley, over, cR, cY, cF, run, k, a == null, a, rest0);
+        hair(dt);
+        finish();
         fresh = false;
     }
 
@@ -479,14 +300,14 @@ public final class Figure {
                 r = mix(r, s * 0.17f + (stroke == Athlete.SERVE ? 0 : (back ? -0.08f : 0.08f)), stance);
                 if (stroke == Athlete.SERVE && u > 0 && s > 0) f = mix(f, 0.45f, bump(u, 0.3f, 0.4f));
             }
-            world(r, 0.08f + lift + hop * (s > 0 ? 1.3f : 0.9f), f, foot);
+            world(r, ankleY + lift + hop * (s > 0 ? 1.3f : 0.9f), f, foot);
             int t = i == 0 ? THIGH : THIGH2, sh = i == 0 ? SHIN : SHIN2, ft = i == 0 ? FOOT : FOOT2;
-            attach(PELVIS, s * hand * 0.1f, JOINT[THIGH][1] - JOINT[PELVIS][1], 0, hip);
+            offset(PELVIS, t, 0, hip);
             // Knees bend forwards and slightly out.
             world(s * 0.25f, 0, 1f, t2);
-            limb(t, sh, hip, foot, TH, SH, t2[0] - x, 0, t2[2] - z, t1);
+            limb(t, sh, hip, foot, thigh1, shin1, t2[0] - x, 0, t2[2] - z, t1);
             float toe = Math.max(0, -(float) Math.sin(ph)) * 0.0f + lift * 1.8f + (hop > 0 ? hop * 3 : 0);
-            basis(ft, yaw - s * hand * 0.22f - dirR * hand * run * 0.5f, toe, 0);
+            basis(ft, yaw - s * hand * 0.06f - dirR * hand * run * 0.5f, toe, 0);
             place(ft, t1[0], t1[1], t1[2]);
         }
     }
@@ -595,37 +416,208 @@ public final class Figure {
         rd[1] += (dy - rd[1]) * q;
         rd[2] += (rz - rd[2]) * q;
 
+        // How the palm sits round the handle: behind it for a forehand, in front for a backhand, on its side otherwise.
+        float wantPalm = !st ? 1.0f : over ? 0.9f : back ? volley ? 1.9f : 2.7f : volley ? 0.7f : 0.25f;
+        palm += (wantPalm - palm) * (fresh ? 1 : 1 - (float) Math.pow(1 - k, 1.6));
+
+        // Shoulder girdle rises with the arm.
         t2[0] = hr[0] + x; t2[1] = hr[1]; t2[2] = hr[2] + z;
-        attach(CHEST, hand * 0.205f, JOINT[UARM][1] - JOINT[CHEST][1], 0, hip);
+        shoulder(CLAV, UARM, t2, 1);
+        offset(CLAV, UARM, 0, hip);
         // Elbows point down, out and a little back.
-        world(0.8f, 0, -0.5f, foot);
-        limb(UARM, FARM, hip, t2, UP, LOW, foot[0] - x, -0.9f, foot[2] - z, t1);
-        float gx = t1[0], gy = t1[1], gz = t1[2];
+        world(over ? 1.0f : 0.8f, 0, -0.5f, foot);
         float ax = rd[0], ay = rd[1], az = rd[2];
-        if (st && Math.abs(u) < 0.10f && a != null) {
-            // Aim the strings exactly at the contact point.
-            float w = 1 - Math.abs(u) / 0.10f;
-            float l = (float) Math.sqrt(ax * ax + ay * ay + az * az) + 1e-4f;
-            float bx = a.hitX - gx, by = a.hitY - gy, bz = a.hitZ - gz, m = (float) Math.sqrt(bx * bx + by * by + bz * bz) + 1e-4f;
-            ax = mix(ax / l, bx / m, w); ay = mix(ay / l, by / m, w); az = mix(az / l, bz / m, w);
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) {
+                // Aim the strings exactly at the contact point.
+                if (!st || Math.abs(u) >= 0.10f || a == null) break;
+                float w = 1 - Math.abs(u) / 0.10f;
+                float l = (float) Math.sqrt(ax * ax + ay * ay + az * az) + 1e-4f;
+                float bx = a.hitX - t2[0], by = a.hitY - t2[1], bz = a.hitZ - t2[2], m = (float) Math.sqrt(bx * bx + by * by + bz * bz) + 1e-4f;
+                ax = mix(ax / l, bx / m, w); ay = mix(ay / l, by / m, w); az = mix(az / l, bz / m, w);
+            }
+            racketBone(t2[0], t2[1], t2[2], ax, ay, az);
+            grip(HAND, palm, wristFromGrip, t2[0], t2[1], t2[2], t0);
+            limb(UARM, FARM, hip, t0, up1, low1, foot[0] - x, -0.9f, foot[2] - z, t1);
+            place(HAND, t1[0], t1[1], t1[2]);
+            for (int i = 0; i < 3; i++) t2[i] += t1[i] - t0[i];
         }
-        racketBone(gx, gy, gz, ax, ay, az, over && u < 0 && u > -0.3f);
+        fr[RACKET * 12 + 3] = t2[0]; fr[RACKET * 12 + 7] = t2[1]; fr[RACKET * 12 + 11] = t2[2];
+        twist(TWIST, FARM, HAND, palmRest);
 
         t2[0] = hl[0] + x; t2[1] = hl[1]; t2[2] = hl[2] + z;
+        float two = 0;
         if (st && back && !volley) {
             // The second hand sits on the grip just above the first, wherever the arm really got to.
-            float w = u < 0 ? ease((1 + u) * 2.5f) : 1 - ease((u - 0.6f) / 0.4f);
+            two = u < 0 ? ease((1 + u) * 2.5f) : 1 - ease((u - 0.6f) / 0.4f);
             int o = RACKET * 12;
-            t2[0] = mix(t2[0], gx + bones[o + 1] * 0.10f, w);
-            t2[1] = mix(t2[1], gy + bones[o + 5] * 0.10f, w);
-            t2[2] = mix(t2[2], gz + bones[o + 9] * 0.10f, w);
+            grip(HAND2, 0.35f, wristFromGrip2, fr[o + 3] + fr[o + 1] * 0.095f, fr[o + 7] + fr[o + 5] * 0.095f, fr[o + 11] + fr[o + 9] * 0.095f, t0);
+            for (int i = 0; i < 3; i++) t2[i] = mix(t2[i], t0[i], two);
         }
-        attach(CHEST, -hand * 0.205f, JOINT[UARM][1] - JOINT[CHEST][1], 0, hip);
+        shoulder(CLAV2, UARM2, t2, -1);
+        offset(CLAV2, UARM2, 0, hip);
         world(idle ? -1.4f : -0.8f, 0, idle ? -0.2f : -0.5f, foot);
-        limb(UARM2, FARM2, hip, t2, UP, LOW, foot[0] - x, -0.9f, foot[2] - z, t1);
+        limb(UARM2, FARM2, hip, t2, up1, low1, foot[0] - x, -0.9f, foot[2] - z, t1);
+        // A free hand simply continues the forearm.
+        follow(HAND2, FARM2, two);
+        place(HAND2, t1[0], t1[1], t1[2]);
+        twist(TWIST2, FARM2, HAND2, palmRest2);
     }
 
-    private void racketBone(float gx, float gy, float gz, float ax, float ay, float az, boolean unused) {
+    private float palm = 1;
+
+    private void shoulder(int c, int arm, float[] target, int side) {
+        System.arraycopy(fr, CHEST * 12, fr, c * 12, 12);
+        join(c, CHEST, 0);
+        offset(CHEST, arm, 0, hip);
+        float dx = target[0] - hip[0], dy = target[1] - hip[1], dz = target[2] - hip[2];
+        float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4f;
+        int o = c * 12;
+        float up = (dx * fr[o + 1] + dy * fr[o + 5] + dz * fr[o + 9]) / l;
+        float t = side * (0.55f * Math.max(0, up + 0.15f) - 0.06f * Math.max(0, -up)), cs = (float) Math.cos(t), sn = (float) Math.sin(t);
+        for (int i = 0; i < 3; i++, o += 4) {
+            float a = fr[o], b = fr[o + 1];
+            fr[o] = a * cs + b * sn;
+            fr[o + 1] = b * cs - a * sn;
+        }
+    }
+
+    /** Closes a hand round the racket at a point of the handle. turn 0 puts the palm behind the strings; out is the wrist. */
+    private void grip(int h, float turn, float[] wrist, float gx, float gy, float gz, float[] out) {
+        int r = RACKET * 12, o = h * 12;
+        float c = (float) Math.cos(turn), s = (float) Math.sin(turn) * hand;
+        for (int i = 0; i < 3; i++) {
+            fr[o + i * 4 + 1] = fr[r + i * 4 + 1];
+            fr[o + i * 4 + 2] = fr[r + i * 4 + 2] * c + fr[r + i * 4] * s;
+        }
+        cross(o);
+        for (int i = 0; i < 3; i++) {
+            float g = i == 0 ? gx : i == 1 ? gy : gz;
+            out[i] = g + fr[o + i * 4] * wrist[0] + fr[o + i * 4 + 1] * wrist[1] + fr[o + i * 4 + 2] * wrist[2];
+        }
+    }
+
+    /** First axis from the other two; mirrored for left-handers. */
+    private void cross(int o) {
+        float ux = fr[o + 1], uy = fr[o + 5], uz = fr[o + 9], bx = fr[o + 2], by = fr[o + 6], bz = fr[o + 10];
+        fr[o] = (uy * bz - uz * by) * hand;
+        fr[o + 4] = (uz * bx - ux * bz) * hand;
+        fr[o + 8] = (ux * by - uy * bx) * hand;
+    }
+
+    private void square(int o) {
+        float l = (float) Math.sqrt(fr[o + 1] * fr[o + 1] + fr[o + 5] * fr[o + 5] + fr[o + 9] * fr[o + 9]) + 1e-6f;
+        for (int i = 1; i < 12; i += 4) fr[o + i] /= l;
+        float k = fr[o + 1] * fr[o + 2] + fr[o + 5] * fr[o + 6] + fr[o + 9] * fr[o + 10];
+        for (int i = 1; i < 12; i += 4) fr[o + i + 1] -= fr[o + i] * k;
+        l = (float) Math.sqrt(fr[o + 2] * fr[o + 2] + fr[o + 6] * fr[o + 6] + fr[o + 10] * fr[o + 10]) + 1e-6f;
+        for (int i = 2; i < 12; i += 4) fr[o + i] /= l;
+        cross(o);
+    }
+
+    private void between(int m, int a, int b) {
+        for (int i = 0; i < 12; i++) if (i % 4 != 3) fr[m * 12 + i] = (fr[a * 12 + i] + fr[b * 12 + i]) * 0.5f;
+        square(m * 12);
+    }
+
+    /** Gives hand h the direction it has in the sculpted pose relative to forearm f, except for a share kept as it is. */
+    private void follow(int h, int f, float keep) {
+        int o = h * 12, q = f * 12;
+        for (int c = 1; c < 3; c++)
+            for (int i = 0; i < 3; i++) {
+                float v = 0;
+                for (int j = 0; j < 3; j++) {
+                    // Column c of the hand's axes, seen in the forearm's sculpted axes
+                    float e = 0;
+                    for (int m = 0; m < 3; m++) e += axes[f][m * 3 + j] * axes[h][m * 3 + c];
+                    v += fr[q + i * 4 + j] * e;
+                }
+                fr[o + i * 4 + c] = mix(v, fr[o + i * 4 + c], keep);
+            }
+        square(o);
+    }
+
+    /** The lower forearm turns half way with the hand. */
+    private void twist(int t, int f, int h, float[] palmDir) {
+        int o = f * 12, q = h * 12, r = t * 12;
+        System.arraycopy(fr, o, fr, r, 12);
+        float ux = fr[o + 1], uy = fr[o + 5], uz = fr[o + 9];
+        float[] a = tw0, b = tw1;
+        turned(o, axes[f], palmDir, a);
+        turned(q, axes[h], palmDir, b);
+        float ka = a[0] * ux + a[1] * uy + a[2] * uz, kb = b[0] * ux + b[1] * uy + b[2] * uz;
+        a[0] -= ux * ka; a[1] -= uy * ka; a[2] -= uz * ka;
+        b[0] -= ux * kb; b[1] -= uy * kb; b[2] -= uz * kb;
+        float c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        float s = ux * (a[1] * b[2] - a[2] * b[1]) + uy * (a[2] * b[0] - a[0] * b[2]) + uz * (a[0] * b[1] - a[1] * b[0]);
+        double w = Math.atan2(s, c + 1e-6) * 0.5;
+        float cs = (float) Math.cos(w), sn = (float) Math.sin(w);
+        for (int k = 0; k < 3; k += 2) {
+            float x0 = fr[r + k], y0 = fr[r + 4 + k], z0 = fr[r + 8 + k];
+            fr[r + k] = x0 * cs + (uy * z0 - uz * y0) * sn;
+            fr[r + 4 + k] = y0 * cs + (uz * x0 - ux * z0) * sn;
+            fr[r + 8 + k] = z0 * cs + (ux * y0 - uy * x0) * sn;
+        }
+    }
+
+    private final float[] tw0 = new float[3], tw1 = new float[3];
+
+    /** A direction of the sculpted pose as a bone now carries it. */
+    private void turned(int o, float[] ax, float[] d, float[] out) {
+        for (int i = 0; i < 3; i++) {
+            out[i] = 0;
+            for (int j = 0; j < 3; j++) out[i] += fr[o + i * 4 + j] * (ax[j] * d[0] + ax[3 + j] * d[1] + ax[6 + j] * d[2]);
+        }
+    }
+
+    private float tailX, tailY, tailZ, tailVx, tailVy, tailVz;
+
+    /** A ponytail hangs from the head and swings as it moves. */
+    private void hair(float dt) {
+        join(TAIL, HEAD, 0);
+        int o = TAIL * 12, h = HEAD * 12;
+        float ax = fr[o + 3], ay = fr[o + 7], az = fr[o + 11], len = 0.24f;
+        if (fresh || Math.abs(tailX - ax) + Math.abs(tailZ - az) > 1.5f) {
+            tailX = ax; tailY = ay - len; tailZ = az;
+            tailVx = tailVy = tailVz = 0;
+        }
+        for (float left = Math.min(dt, 0.05f); left > 0; left -= 0.008f) {
+            float t = Math.min(left, 0.008f);
+            tailVy -= 22f * t;
+            float drag = 1 - 9f * t, ox = tailX, oy = tailY, oz = tailZ;
+            tailX += tailVx * drag * t; tailY += tailVy * drag * t; tailZ += tailVz * drag * t;
+            // Stay behind the head, then at the length of the hair
+            float bx = fr[h + 2], by = fr[h + 6], bz = fr[h + 10];
+            float d = (tailX - ax) * bx + (tailY - ay) * by + (tailZ - az) * bz;
+            if (d < 0.035f) { tailX += bx * (0.035f - d); tailY += by * (0.035f - d); tailZ += bz * (0.035f - d); }
+            // It never lifts far above hanging
+            tailY = Math.min(tailY, ay - len * 0.5f);
+            float dx = tailX - ax, dy = tailY - ay, dz = tailZ - az, l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-5f;
+            tailX = ax + dx / l * len; tailY = ay + dy / l * len; tailZ = az + dz / l * len;
+            tailVx = (tailX - ox) / t; tailVy = (tailY - oy) / t; tailVz = (tailZ - oz) / t;
+        }
+        fr[o + 1] = (ax - tailX) / len; fr[o + 5] = (ay - tailY) / len; fr[o + 9] = (az - tailZ) / len;
+        fr[o + 2] = fr[h + 2]; fr[o + 6] = fr[h + 6]; fr[o + 10] = fr[h + 10];
+        square(o);
+    }
+
+    /** Turns the frames into the changes the graphics chip applies to the sculpted mesh. */
+    private void finish() {
+        for (int b = 0; b < BONES; b++) {
+            float[] a = axes[b], j = rest[b];
+            for (int i = 0; i < 3; i++) {
+                int o = b * 12 + i * 4;
+                float m = 0;
+                for (int c = 0; c < 3; c++) {
+                    bones[o + c] = fr[o] * a[c * 3] + fr[o + 1] * a[c * 3 + 1] + fr[o + 2] * a[c * 3 + 2];
+                    m += bones[o + c] * j[c];
+                }
+                bones[o + 3] = fr[o + 3] - m;
+            }
+        }
+    }
+
+    private void racketBone(float gx, float gy, float gz, float ax, float ay, float az) {
         float l = (float) Math.sqrt(ax * ax + ay * ay + az * az) + 1e-5f;
         ax /= l; ay /= l; az /= l;
         // Strings face the net as far as the racket's direction allows.
@@ -637,9 +629,9 @@ public final class Figure {
         fx /= l; fy /= l; fz /= l;
         float sx = ay * fz - az * fy, sy = az * fx - ax * fz, sz = ax * fy - ay * fx;
         int o = RACKET * 12;
-        bones[o] = sx; bones[o + 1] = ax; bones[o + 2] = fx; bones[o + 3] = gx;
-        bones[o + 4] = sy; bones[o + 5] = ay; bones[o + 6] = fy; bones[o + 7] = gy;
-        bones[o + 8] = sz; bones[o + 9] = az; bones[o + 10] = fz; bones[o + 11] = gz;
+        fr[o] = sx; fr[o + 1] = ax; fr[o + 2] = fx; fr[o + 3] = gx;
+        fr[o + 4] = sy; fr[o + 5] = ay; fr[o + 6] = fy; fr[o + 7] = gy;
+        fr[o + 8] = sz; fr[o + 9] = az; fr[o + 10] = fz; fr[o + 11] = gz;
     }
 
     /** Centre of the strings in the world. */
@@ -660,26 +652,30 @@ public final class Figure {
         float qx = ux * cr - rx * sr, qy = uy * cr - ry * sr, qz = uz * cr - rz * sr;
         int o = b * 12;
         float m = hand;
-        bones[o] = ax * m; bones[o + 1] = qx; bones[o + 2] = bx;
-        bones[o + 4] = ay * m; bones[o + 5] = qy; bones[o + 6] = by;
-        bones[o + 8] = az * m; bones[o + 9] = qz; bones[o + 10] = bz;
+        fr[o] = ax * m; fr[o + 1] = qx; fr[o + 2] = bx;
+        fr[o + 4] = ay * m; fr[o + 5] = qy; fr[o + 6] = by;
+        fr[o + 8] = az * m; fr[o + 9] = qz; fr[o + 10] = bz;
     }
 
-    /** Moves bone b so that its rest joint lands on the given point. */
+    /** Puts a bone's joint at a point. */
     private void place(int b, float wx, float wy, float wz) {
-        int o = b * 12;
-        float[] j = JOINT[b];
-        bones[o + 3] = wx - bones[o] * j[0] - bones[o + 1] * j[1] - bones[o + 2] * j[2];
-        bones[o + 7] = wy - bones[o + 4] * j[0] - bones[o + 5] * j[1] - bones[o + 6] * j[2];
-        bones[o + 11] = wz - bones[o + 8] * j[0] - bones[o + 9] * j[1] - bones[o + 10] * j[2];
+        fr[b * 12 + 3] = wx;
+        fr[b * 12 + 7] = wy;
+        fr[b * 12 + 11] = wz;
     }
 
-    /** World position of a point given relative to bone b's joint, with x already mirrored for the hand. */
-    private void attach(int b, float lx, float ly, float lz, float[] out) {
-        int o = b * 12;
-        float[] j = JOINT[b];
-        float ax = lx * hand + j[0], ay = ly + j[1], az = lz + j[2];
-        for (int i = 0; i < 3; i++) out[i] = bones[o + i * 4] * ax + bones[o + i * 4 + 1] * ay + bones[o + i * 4 + 2] * az + bones[o + i * 4 + 3];
+    /** Where the joint of bone b is when it is carried by bone a. */
+    private void offset(int a, int b, float lift, float[] out) {
+        int o = a * 12;
+        float dx = rest[b][0] - rest[a][0], dy = rest[b][1] - rest[a][1] + lift, dz = rest[b][2] - rest[a][2];
+        for (int i = 0; i < 3; i++) out[i] = fr[o + i * 4] * dx + fr[o + i * 4 + 1] * dy + fr[o + i * 4 + 2] * dz + fr[o + i * 4 + 3];
+    }
+
+    private final float[] jo = new float[3];
+
+    private void join(int b, int a, float lift) {
+        offset(a, b, lift, jo);
+        place(b, jo[0], jo[1], jo[2]);
     }
 
     /** Two-bone reach from root to target, bending towards the pole. end receives where the limb really got to. */
@@ -714,29 +710,38 @@ public final class Figure {
         bx /= l; by /= l; bz /= l;
         float rx = uy * bz - uz * by, ry = uz * bx - ux * bz, rz = ux * by - uy * bx;
         int o = b * 12;
-        bones[o] = rx * hand; bones[o + 1] = ux; bones[o + 2] = bx;
-        bones[o + 4] = ry * hand; bones[o + 5] = uy; bones[o + 6] = by;
-        bones[o + 8] = rz * hand; bones[o + 9] = uz; bones[o + 10] = bz;
+        fr[o] = rx * hand; fr[o + 1] = ux; fr[o + 2] = bx;
+        fr[o + 4] = ry * hand; fr[o + 5] = uy; fr[o + 6] = by;
+        fr[o + 8] = rz * hand; fr[o + 9] = uz; fr[o + 10] = bz;
         place(b, ax, ay, az);
     }
 
     // ---- Drawing -----------------------------------------------------------------------------------------------
 
-    public int vbo(Gl gl) {
-        if (buffer < 0) buffer = gl.buffer(v, n, false);
-        return buffer;
+    /** Draws the solid parts, or the strings of the racket, which let the background through. */
+    public void draw(Gl gl, boolean strings) {
+        if (buffer < 0) {
+            buffer = gl.buffer(mesh.v, mesh.n * Models.Builder.STRIDE, false);
+            index = gl.indices(mesh.f, mesh.faces);
+        }
+        gl.bind(buffer, Models.Builder.LAYOUT);
+        if (strings) gl.drawIndexed(index, solid, count - solid);
+        else gl.drawIndexed(index, 0, solid);
     }
 
-    public int count() {
-        return count;
+    public int triangles() {
+        return count / 3;
     }
 
     public void lost() {
-        buffer = -1;
+        buffer = index = -1;
     }
 
     public void free(Gl gl) {
-        if (buffer >= 0) gl.delete(buffer);
-        buffer = -1;
+        if (buffer >= 0) {
+            gl.delete(buffer);
+            gl.delete(index);
+        }
+        lost();
     }
 }

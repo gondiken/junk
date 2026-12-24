@@ -37,7 +37,7 @@ public final class Tour {
             for (double t = 0; t < secs; t += 1 / 60.0) {
                 now += 1 / 60.0;
                 bot.step(now);
-                gl.skip = t + 1.5 / 60 < secs;
+                gl.skip = t > 0.15 && t + 9.5 / 60 < secs;
                 app.frame(1 / 60f, now);
             }
             if (q.length > 4) {

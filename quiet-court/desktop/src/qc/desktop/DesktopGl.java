@@ -28,7 +28,17 @@ public final class DesktopGl implements Gl {
     static native void del(int b);
     static native void bindB(int b, int[] s);
     static native void tris(int f, int n);
-    static native int tex(int w, int h, byte[] a, boolean tile);
+    static native int tex(int w, int h, byte[] a, boolean tile, boolean color);
+    static native int idx(short[] a, int n);
+    static native void drawI(int b, int f, int n);
+    static native void slot(int s, int t);
+    static native void samp(int l, int s);
+    static native void targ(int w, int h, boolean depth, int[] out);
+    static native void bindF(int f);
+    static native void clr4(float r, float g, float b, float a);
+    static native void clrD();
+    static native void clrS();
+    static native void view4(int x, int y, int w, int h);
     static native void bindT(int t);
     static native void view(int w, int h);
     static native void clr(float r, float g, float b);
@@ -61,9 +71,20 @@ public final class DesktopGl implements Gl {
     public void delete(int b) { del(b); }
     public void bind(int b, int[] s) { bindB(b, s); }
     public void drawTriangles(int f, int n) { if (!skip) tris(f, n); }
-    public int alphaTexture(int w, int h, byte[] d) { return tex(w, h, d, false); }
-    public int tileTexture(int w, int h, byte[] d) { return tex(w, h, d, true); }
+    public int alphaTexture(int w, int h, byte[] d) { return tex(w, h, d, false, false); }
+    public int tileTexture(int w, int h, byte[] d) { return tex(w, h, d, true, false); }
+    public int colorTexture(int w, int h, byte[] d, boolean tile) { return tex(w, h, d, tile, true); }
+    public int indices(short[] d, int n) { return idx(d, n); }
+    public void drawIndexed(int i, int f, int n) { if (!skip) drawI(i, f, n); }
+    public void bindTexture(int s, int t) { slot(s, t); }
+    public void sampler(int l, int s) { samp(l, s); }
+    public int[] target(int w, int h, boolean depth) { int[] o = new int[2]; targ(w, h, depth, o); return o; }
+    public void into(int[] t) { bindF(t == null ? -1 : t[0]); }
+    public void clearTo(float r, float g, float b, float a) { clr4(r, g, b, a); }
+    public void clearDepth() { clrD(); }
     public void bindTexture(int t) { bindT(t); }
+    public void stencilClear() { clrS(); }
+    public void viewport(int x, int y, int w, int h) { view4(x, y, w, h); }
     public void viewport(int w, int h) { view(w, h); }
     public void clear(float r, float g, float b) { clr(r, g, b); }
     public void depth(boolean t, boolean w) { dep(t, w); }

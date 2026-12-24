@@ -75,7 +75,7 @@ final class AndroidGl implements Gl {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, b);
         int stride = 0, at = 0;
         for (int s : sizes) stride += s * 4;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             if (i < sizes.length) {
                 GLES20.glEnableVertexAttribArray(i);
                 GLES20.glVertexAttribPointer(i, sizes[i], GLES20.GL_FLOAT, false, stride, at);
@@ -86,18 +86,37 @@ final class AndroidGl implements Gl {
 
     public void drawTriangles(int first, int n) { GLES20.glDrawArrays(GLES20.GL_TRIANGLES, first, n); }
 
-    public int alphaTexture(int w, int h, byte[] d) { return texture(w, h, d, false); }
-    public int tileTexture(int w, int h, byte[] d) { return texture(w, h, d, true); }
+    public int indices(short[] d, int n) {
+        java.nio.ShortBuffer b = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+        b.put(d, 0, n);
+        b.flip();
+        GLES20.glGenBuffers(1, one, 0);
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, one[0]);
+        GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, n * 2, b, GLES20.GL_STATIC_DRAW);
+        return one[0];
+    }
 
-    private int texture(int w, int h, byte[] d, boolean tile) {
+    public void drawIndexed(int i, int first, int n) {
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, i);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, n, GLES20.GL_UNSIGNED_SHORT, first * 2);
+    }
+
+    public int alphaTexture(int w, int h, byte[] d) { return texture(w, h, d, false, GLES20.GL_ALPHA); }
+    public int tileTexture(int w, int h, byte[] d) { return texture(w, h, d, true, GLES20.GL_ALPHA); }
+    public int colorTexture(int w, int h, byte[] d, boolean tile) { return texture(w, h, d, tile, GLES20.GL_RGBA); }
+
+    private int texture(int w, int h, byte[] d, boolean tile, int format) {
         GLES20.glGenTextures(1, one, 0);
         int t = one[0];
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t);
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
-        ByteBuffer b = ByteBuffer.allocateDirect(d.length);
-        b.put(d);
-        b.flip();
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_ALPHA, w, h, 0, GLES20.GL_ALPHA, GLES20.GL_UNSIGNED_BYTE, b);
+        ByteBuffer b = null;
+        if (d != null) {
+            b = ByteBuffer.allocateDirect(d.length);
+            b.put(d);
+            b.flip();
+        }
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, format, w, h, 0, format, GLES20.GL_UNSIGNED_BYTE, b);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, tile ? GLES20.GL_LINEAR_MIPMAP_LINEAR : GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, tile ? GLES20.GL_REPEAT : GLES20.GL_CLAMP_TO_EDGE);
@@ -107,7 +126,45 @@ final class AndroidGl implements Gl {
     }
 
     public void bindTexture(int t) { GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t); }
+    public void bindTexture(int slot, int t) {
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + slot);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+    }
+
+    public void sampler(int loc, int slot) { GLES20.glUniform1i(loc, slot); }
+
+    public int[] target(int w, int h, boolean depth) {
+        int t = texture(w, h, null, false, GLES20.GL_RGBA);
+        GLES20.glGenFramebuffers(1, one, 0);
+        int f = one[0];
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, f);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, t, 0);
+        if (depth) {
+            GLES20.glGenRenderbuffers(1, one, 0);
+            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, one[0]);
+            GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, w, h);
+            GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, one[0]);
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        return new int[]{f, t};
+    }
+
+    public void into(int[] t) { GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, t == null ? 0 : t[0]); }
+
+    public void clearTo(float r, float g, float b, float a) {
+        GLES20.glClearColor(r, g, b, a);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+    }
+
+    public void clearDepth() {
+        GLES20.glDepthMask(true);
+        GLES20.glClear(GLES20.GL_DEPTH_BUFFER_BIT);
+    }
+
     public void viewport(int w, int h) { GLES20.glViewport(0, 0, w, h); }
+    public void viewport(int x, int y, int w, int h) { GLES20.glViewport(x, y, w, h); }
+    public void stencilClear() { GLES20.glStencilMask(255); GLES20.glClear(GLES20.GL_STENCIL_BUFFER_BIT); }
 
     public void clear(float r, float g, float b) {
         GLES20.glDepthMask(true);

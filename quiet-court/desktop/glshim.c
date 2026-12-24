@@ -61,12 +61,13 @@ F(void, del)(JNIEnv *j, jclass c, jint b) { GLuint x = b; glDeleteBuffers(1, &x)
 F(void, bindB)(JNIEnv *j, jclass c, jint b, jintArray s) {
   glBindBuffer(GL_ARRAY_BUFFER, b); int n = (*j)->GetArrayLength(j, s); jint *p = (*j)->GetIntArrayElements(j, s, 0); int st = 0, o = 0;
   for (int i = 0; i < n; i++) st += p[i] * 4;
-  for (int i = 0; i < 4; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
+  for (int i = 0; i < 6; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
   (*j)->ReleaseIntArrayElements(j, s, p, JNI_ABORT); }
 F(void, tris)(JNIEnv *j, jclass c, jint f, jint n) { glDrawArrays(GL_TRIANGLES, f, n); check("draw"); }
-F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a, jboolean m) {
+F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a, jboolean m, jboolean col) {
+  GLenum fm = col ? GL_RGBA : GL_ALPHA;
   GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, w, h, 0, GL_ALPHA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);
+  jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, fm, w, h, 0, fm, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, m ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, m ? GL_REPEAT : GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, m ? GL_REPEAT : GL_CLAMP_TO_EDGE); if (m) glGenerateMipmap(GL_TEXTURE_2D); return t; }
 F(void, bindT)(JNIEnv *j, jclass c, jint t) { glBindTexture(GL_TEXTURE_2D, t); }
@@ -76,3 +77,19 @@ F(void, dep)(JNIEnv *j, jclass c, jboolean t, jboolean w) { if (t) glEnable(GL_D
 F(void, cul)(JNIEnv *j, jclass c, jboolean o) { if (o) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE); }
 F(void, bln)(JNIEnv *j, jclass c, jint m) { if (m == 2) { glDisable(GL_BLEND); return; } glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, m == 1 ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE); }
 F(void, ste)(JNIEnv *j, jclass c, jint m) { if (!m) { glDisable(GL_STENCIL_TEST); return; } glEnable(GL_STENCIL_TEST); glStencilFunc(GL_EQUAL, 0, 255); glStencilOp(GL_KEEP, GL_KEEP, GL_INCR); }
+F(jint, idx)(JNIEnv *j, jclass c, jshortArray a, jint n) { GLuint x; glGenBuffers(1, &x); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, x);
+  jshort *p = (*j)->GetShortArrayElements(j, a, 0); glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * 2L, p, GL_STATIC_DRAW); (*j)->ReleaseShortArrayElements(j, a, p, JNI_ABORT); return x; }
+F(void, drawI)(JNIEnv *j, jclass c, jint b, jint f, jint n) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b); glDrawElements(GL_TRIANGLES, n, GL_UNSIGNED_SHORT, (void *)(f * 2L)); check("drawI"); }
+F(void, slot)(JNIEnv *j, jclass c, jint s, jint t) { glActiveTexture(GL_TEXTURE0 + s); glBindTexture(GL_TEXTURE_2D, t); glActiveTexture(GL_TEXTURE0); }
+F(void, samp)(JNIEnv *j, jclass c, jint l, jint s) { glUniform1i(l, s); }
+F(void, targ)(JNIEnv *j, jclass c, jint w, jint h, jboolean dp, jintArray o) { GLuint t, f, rb; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+  if (dp) { glGenRenderbuffers(1, &rb); glBindRenderbuffer(GL_RENDERBUFFER, rb); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT16, w, h); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb); }
+  check("target"); glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+  jint r[2] = {f, t}; (*j)->SetIntArrayRegion(j, o, 0, 2, r); }
+F(void, bindF)(JNIEnv *j, jclass c, jint f) { glBindFramebuffer(GL_FRAMEBUFFER, f < 0 ? fbo : f); }
+F(void, clr4)(JNIEnv *j, jclass c, jfloat r, jfloat g, jfloat b, jfloat a) { glClearColor(r, g, b, a); glClear(GL_COLOR_BUFFER_BIT); }
+F(void, clrD)(JNIEnv *j, jclass c) { glDepthMask(1); glClear(GL_DEPTH_BUFFER_BIT); }
+F(void, clrS)(JNIEnv *j, jclass c) { glStencilMask(255); glClear(GL_STENCIL_BUFFER_BIT); }
+F(void, view4)(JNIEnv *j, jclass c, jint x, jint y, jint w, jint h) { glViewport(x, y, w, h); }

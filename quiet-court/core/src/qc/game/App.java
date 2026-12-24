@@ -7,7 +7,8 @@ import qc.sim.*;
 /** Screens and flow. Everything here runs on the drawing thread; touches arrive through a queue. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    static final int INK = 0x1F3B42, PAPER = 0xFBF7EC, CORAL = 0xDD7F5C, TEAL = 0x3F7F86, SAND = 0xEFE7D3, GOLD = 0xD9A441;
+    /** Everything on the menus is paint on a court: white lines, and the yellow of a new ball for what matters now. */
+    static final int LINE = 0xF7F5EA, BALL = 0xE9F05A;
 
     enum Screen { HOME, CIRCUIT, RIVAL, PRACTICE, PLAYER, JOURNAL, SETTINGS, PLAY, RESULT }
 
@@ -185,6 +186,7 @@ public final class App {
         tapped = false;
         swiped = 0;
         input();
+        portraits();
         boolean live = screen == Screen.PLAY && play != null;
         if (live && !paused) {
             play.update(dt, now);
@@ -196,6 +198,9 @@ public final class App {
             showcase(dt);
         }
         ui.begin(world.cam.w, world.cam.h);
+        world.lend(ui);
+        ui.time = save.get("motion", 1) == 1 ? clock : 0;
+        ground = ground(Venue.ALL[screen == Screen.PLAY || screen == Screen.RESULT ? play.venue.theme : venue]);
         float top = insetTop / ui.scale();
         if (!dragged && !held) {
             scroll += scrollV * dt;
@@ -214,10 +219,11 @@ public final class App {
             case PLAY: playing(top); break;
             default: result(top);
         }
+        lay();
         if (fade > 0) {
             ui.slide = ui.dy = 0;
             float f = Math.min(1, fade);
-            ui.rect(0, 0, 400, ui.h, 0, 0x1D4A52, f * f * (3 - 2 * f));
+            ui.rect(0, 0, 400, ui.h, 0, ground, f * f * (3 - 2 * f));
             fade -= dt * 3.6f;
         }
         ui.flush(gl, shaders);
@@ -340,33 +346,91 @@ public final class App {
         return true;
     }
 
-    private boolean button(float x, float y, float w, float h, String s, int bg, int fg) {
+    /** The colour of the ground on the menus; follows the court of the place. */
+    private int ground = 0x1F4D52;
+
+    /** A court's colour, deep enough for white paint to stand out. */
+    static int ground(Venue v) {
+        int c = v.court;
+        for (int i = 0; i < 12 && light(c) > 88; i++) c = Mesh.mix(c, 0x10202A, 0.10f);
+        return c;
+    }
+
+    static float light(int c) {
+        return (c >> 16 & 255) * 0.3f + (c >> 8 & 255) * 0.59f + (c & 255) * 0.11f;
+    }
+
+    /** Solid worn paint. */
+    static void block(Ui ui, float x, float y, float w, float h, int c, float a) {
+        ui.paint = true;
+        ui.rect(x, y, w, h, 0, c, a);
+        ui.paint = false;
+    }
+
+    /** Painted outline of a box. */
+    static void box(Ui ui, float x, float y, float w, float h, float t, int c, float a) {
+        block(ui, x, y, w, t, c, a);
+        block(ui, x, y + h - t, w, t, c, a);
+        block(ui, x, y + t, t, h - 2 * t, c, a);
+        block(ui, x + w - t, y + t, t, h - 2 * t, c, a);
+    }
+
+    /** Stencilled lettering in worn paint. */
+    static void stencil(Ui ui, String t, float x, float y, float size, float align, int c, float a) {
+        ui.paint = true;
+        ui.text(t, x, y, size, align, c, a, true);
+        ui.paint = false;
+    }
+
+    /** The main thing to press on a screen: a block of paint with the letters left out. */
+    private boolean button(float x, float y, float w, float h, String s) {
         boolean down = held && !dragged && over(x, y + ui.dy, w, h);
-        float k = down ? 0.97f : 1, g = (1 - k) / 2;
-        ui.shadow(x, y, w, h, h / 2, down ? 0.10f : 0.18f);
-        ui.rect(x + w * g, y + h * g, w * k, h * k, h / 2, bg, 1);
-        ui.text(s, x + w / 2, y + h / 2, h > 50 ? 20 : 16, 0.5f, fg, 1, true);
+        block(ui, x, y, w, h, down ? BALL : LINE, 1);
+        ui.text(s, x + w / 2, y + h / 2, h > 60 ? 34 : h > 50 ? 27 : 21, 0.5f, ground, 1, true);
         return hit(x, y + ui.dy, w, h);
     }
 
+    /** A quieter choice: words with a line painted under them. */
+    private boolean link(float x, float y, String t) {
+        float w = ui.width(t, 15, true);
+        boolean down = held && !dragged && over(x - w / 2 - 20, y + ui.dy - 22, w + 40, 44);
+        ui.text(t, x, y, 15, 0.5f, down ? BALL : LINE, 1, true);
+        block(ui, x - w / 2, y + 11, w, 1.6f, down ? BALL : LINE, 0.8f);
+        return hit(x - w / 2 - 24, y + ui.dy - 24, w + 48, 48);
+    }
+
+    /** Lays the ground over part of the screen. Its grain scrolls with the page and the leaf shadows stay. */
+    private void ground(float y, float h) {
+        ui.surface(0, y, 400, h, ground, scroll);
+    }
+
+    /** The lower part of a screen: a piece of court that slides up, edged by its baseline. */
     private void sheet(float y) {
         float q = Math.max(0, 1 - screenT * 4.2f);
         ui.slide = 70 * q * q * q;
-        ui.shadow(0, y - 4, 400, ui.h, 28, 0.25f);
-        ui.rect(0, y, 400, ui.h - y + 60, 28, PAPER, 1);
+        ui.surface(0, y, 400, ui.h - y + 80, ground, 0);
+        block(ui, 0, y, 400, 5, LINE, 1);
     }
 
     private boolean header(float top, String title) {
-        ui.rect(0, -20, 400, top + 82, 0, PAPER, 1);
-        ui.rect(0, top + 61.5f, 400, 1, 0, INK, 0.10f);
-        ui.text(title, 200, top + 32, 21, 0.5f, INK, 1, true);
+        ground(-20, top + 82);
+        block(ui, 0, top + 58, 400, 4, LINE, 1);
+        stencil(ui, title, 58, top + 31, 30, 0, LINE, 1);
         return backButton(top);
     }
 
     private boolean backButton(float top) {
-        ui.circle(36, top + 32, 19, SAND, 1);
-        chevron(33.5f, top + 32, -1, INK);
-        return hit(8, top + 4, 60, 58);
+        arrow(26, top + 31, -1);
+        return hit(4, top + 2, 60, 58);
+    }
+
+    /** A large painted chevron, for going back or turning a page. */
+    private void arrow(float x, float y, int dir) {
+        ui.soft(x - 8, y - 8, 16, 16, 8, ground, 0.75f, 22);
+        ui.paint = true;
+        ui.line(x - dir * 5, y - 10, x + dir * 5, y, 4.4f, LINE, 1);
+        ui.line(x + dir * 5, y, x - dir * 5, y + 10, 4.4f, LINE, 1);
+        ui.paint = false;
     }
 
     private void chevron(float x, float y, int dir, int c) {
@@ -379,21 +443,93 @@ public final class App {
         ui.line(x - 1.5f, y + 4, x + 5.5f, y - 4.5f, 2.6f, c, 1);
     }
 
-    /** A row of choices; returns the new choice. */
+    /** A row of choices between painted lines; returns the new choice. */
     private int choose(float x, float y, float w, float h, String[] names, int at) {
-        ui.rect(x, y, w, h, h / 2, INK, 0.08f);
         float cw = w / names.length;
         for (int i = 0; i < names.length; i++) {
-            if (i == at) ui.rect(x + i * cw + 3, y + 3, cw - 6, h - 6, h / 2, TEAL, 1);
-            ui.text(names[i], x + (i + 0.5f) * cw, y + h / 2, 14, 0.5f, i == at ? 0xFFFFFF : INK, 1, true);
+            if (i == at) ui.rect(x + i * cw, y, cw, h, 0, LINE, 1);
+            else if (i > 0 && i - 1 != at) block(ui, x + i * cw - 0.7f, y, 1.4f, h, LINE, 0.55f);
+            ui.text(names[i], x + (i + 0.5f) * cw, y + h / 2, 14, 0.5f, i == at ? ground : LINE, 1, true);
             if (hit(x + i * cw, y + ui.dy, cw, h)) at = i;
         }
+        box(ui, x, y, w, h, 1.4f, LINE, 0.55f);
         return at;
     }
 
     private void bar(float x, float y, float w, float v, int c) {
-        ui.rect(x, y - 3, w, 6, 3, INK, 0.11f);
-        ui.rect(x, y - 3, Math.max(6, w * v), 6, 3, c, 1);
+        ui.rect(x, y - 0.6f, w, 1.2f, 0, LINE, 0.45f);
+        block(ui, x, y - 3, Math.max(3, w * v), 6, c, 1);
+    }
+
+    // ---- Things and people on the menus ------------------------------------------------------------------------
+
+    private static final class Thing {
+        int kind;
+        Look look;
+        Data.Ball ball;
+        float x, y, size, turn, a;
+    }
+
+    private final java.util.List<Thing> things = new java.util.ArrayList<Thing>();
+
+    /** Puts an item on the page, to be drawn by the next call of lay. */
+    private void picture(int set, Data.Item it, float x, float y, float size, float a) {
+        if (y + ui.dy < -size || y + ui.dy > ui.h + size) return;
+        Thing t = new Thing();
+        t.kind = set;
+        t.look = save.look();
+        t.x = x; t.y = y + ui.dy; t.size = size; t.a = a;
+        t.turn = set == 0 ? 0.82f : set == 1 ? 0.5f : 0;
+        if (set == 0) {
+            t.look.racket = it.color;
+            t.look.racketTip = it.color2;
+        } else if (set == 1) t.look.strings = it.color;
+        else if (set == 2) t.look.shoe = it.color;
+        else if (set == 4) t.ball = (Data.Ball) it;
+        else if (it == Data.KITS[0]) save.plain(t.look);
+        else Save.wear(t.look, (Data.Kit) it);
+        things.add(t);
+    }
+
+    /** Draws what has been collected so far, then the items on top of it. */
+    private void lay() {
+        ui.flush(gl, shaders);
+        float dy = ui.dy;
+        ui.dy = 0;
+        for (Thing t : things) {
+            if (t.ball != null) world.itemBall(t.ball.a, t.ball.b, t.ball.seam);
+            world.item(ui, t.kind, t.look, t.x, t.y, t.size, t.turn, t.a);
+        }
+        ui.dy = dy;
+        things.clear();
+    }
+
+    private static final int YOU = 40;
+    private int wanted = -1;
+    private final Look[] wants = new Look[64];
+
+    /** Takes one missing portrait per frame, so that no frame has to wait for more. */
+    private void portraits() {
+        if (wanted < 0) return;
+        Look l = wants[wanted];
+        world.takeFace(wanted, l, wanted == YOU ? 0xB9C4B4 : Mesh.mix(Venue.ALL[wanted / 5].apron, 0xDCE4DE, 0.45f));
+        wanted = -1;
+    }
+
+    /** A small photograph of a rival, or of the player. */
+    void face(Ui ui, float x, float y, float size, int id, float a) {
+        Look l = id == YOU ? save.look() : Data.ALL[id].look;
+        ui.rect(x - 2.5f, y - 2.5f, size + 5, size + 5, 0, LINE, a);
+        ui.rect(x, y, size, size, 0, 0x9FB0AA, a);
+        if (world.hasFace(id, l)) ui.portrait(x, y, size, size, id % 8 / 8f, id / 8 / 8f, 1 / 8f, 1 / 8f, a);
+        else {
+            wants[id] = l;
+            wanted = id;
+        }
+    }
+
+    void you(Ui ui, float x, float y, float size, float a) {
+        face(ui, x, y, size, YOU, a);
     }
 
     // ---- Home --------------------------------------------------------------------------------------------------
@@ -403,42 +539,30 @@ public final class App {
         return -1;
     }
 
-    /** The name of the game, with the ball for an "o" and rings spreading from it as on still water. */
+    /** The name of the game, stencilled large, with the player's own ball for an "o". */
     private void logo(float y) {
-        ui.soft(-60, -90, 520, y + 190, 0, 0x14323A, 0.26f, 60);
-        float size = 66, r = 19.5f, c = ui.width("C", size, true), u = ui.width("urt", size, true), all = c + 2 * r + 6 + u;
-        float x = 200 - all / 2, bx = x + c + r + 2, by = y + 64;
-        for (int i = 0; i < 3; i++) {
-            float q = (clock / 7.8f + i / 3f) % 1, a = 0.30f * Math.min(1, q * 5) * (1 - q) * (1 - q);
-            ui.ring(bx, by, r + 6 + 110 * q, 2.2f - 1.2f * q, 0xFFFFFF, a);
-        }
+        ui.soft(-60, -90, 520, y + 190, 0, ground, 0.42f, 60);
+        float size = 80, r = 18.2f, c = ui.width("C", size, true), u = ui.width("urt", size, true);
+        float all = c + 2 * r + 5 + u, x = 200 - all / 2, by = y + 75, bx = x + c + r + 2;
         for (int k = 1; k >= 0; k--) {
-            int col = k == 1 ? 0x14323A : 0xFFFFFF;
-            float a = k == 1 ? 0.30f : 1, d = k * 2.2f;
-            // Letters set a little apart, for a calmer line.
-            String s = "quiet";
-            float gap = 5, w = ui.width(s, 29, true) + gap * (s.length() - 1), at = x + 5;
-            for (int i = 0; i < s.length(); i++) {
-                String t = s.substring(i, i + 1);
-                ui.text(t, at, y + 13 + d, 29, 0, col, a, true);
-                at += ui.width(t, 29, true) + gap;
-            }
-            ui.text("C", x, by + d, size, 0, col, a, true);
-            ui.text("urt", x + c + 2 * r + 6, by + d, size, 0, col, a, true);
-            if (k == 1) ui.circle(bx, by + 4 + d, r, col, a);
+            int col = k == 1 ? 0x10202A : LINE;
+            float a = k == 1 ? 0.28f : 1, d = k * 2.6f;
+            ui.text("Quiet", x + 3 + d * 0.8f, y + 14 + d, 64, 0, col, a, true);
+            ui.text("C", x + d * 0.8f, by + d, size, 0, col, a, true);
+            ui.text("urt", x + c + 2 * r + 5 + d * 0.8f, by + d, size, 0, col, a, true);
         }
-        picture(4, Data.BALLS[save.pick("ball", Data.BALLS)], bx, by + 4, r / 18.4f, 1);
+        picture(4, Data.BALLS[save.pick("ball", Data.BALLS)], bx, by + 7, 2 * r, 1);
     }
 
     private void home(float top) {
         logo(top + 40);
         float bottom = insetBottom / ui.scale();
-        float y = ui.h - bottom - 330;
+        float y = ui.h - bottom - 342;
         sheet(y);
         int n = next();
         boolean fresh = save.get("steps", 0) == 0;
         String line = fresh ? "A few easy balls to learn the swipe" : n < 0 ? "Everyone beaten. Play whoever you like." : "Next: " + Data.ALL[n].name + " at " + Venue.ALL[n / 5].name;
-        if (button(40, y + 26, 320, 60, fresh ? "First steps" : "Play", CORAL, 0xFFFFFF)) {
+        if (button(24, y + 26, 352, 66, fresh ? "First steps" : "Play")) {
             if (fresh) steps(0);
             else if (n < 0) go(Screen.CIRCUIT);
             else {
@@ -448,22 +572,28 @@ public final class App {
             }
             return;
         }
-        ui.text(line, 200, y + 104, 14, 0.5f, INK, 0.75f, false);
+        ui.text(line, 200, y + 110, 14.5f, 0.5f, LINE, 0.95f, false);
+        // Four service boxes
+        int pts = save.get("points", 0), longest = save.get("longest", 0);
         String[] a = {"Circuit", "Practice", "Player", "Journal"};
+        String[] b = {save.beatenTotal() + " of 40 beaten", "Free rally and drills", pts > 0 ? pts + (pts == 1 ? " point to train" : " points to train") : "Style, training and gear", longest > 0 ? "Longest rally " + longest : "Your story so far"};
         Screen[] to = {Screen.CIRCUIT, Screen.PRACTICE, Screen.PLAYER, Screen.JOURNAL};
+        float x0 = 24, y0 = y + 132, w = 176, h = 74;
         for (int i = 0; i < 4; i++) {
-            float x = 40 + (i % 2) * 164, yy = y + 128 + (i / 2) * 62;
-            if (button(x, yy, 156, 50, a[i], SAND, INK)) {
-                go(to[i]);
-                return;
-            }
-            if (i == 2 && save.get("points", 0) > 0) {
-                ui.circle(x + 142, yy + 10, 10, GOLD, 1);
-                ui.text(Integer.toString(Math.min(99, save.get("points", 0))), x + 142, yy + 10, 11, 0.5f, 0xFFFFFF, 1, true);
-            }
+            float x = x0 + i % 2 * w, yy = y0 + i / 2 * h;
+            boolean down = held && !dragged && over(x, yy, w, h);
+            if (down) block(ui, x, yy, w, h, BALL, 1);
+            stencil(ui, a[i], x + 16, yy + 28, 25, 0, down ? ground : LINE, 1);
+            ui.text(b[i], x + 16, yy + 51, 13, 0, down ? ground : i == 2 && pts > 0 ? BALL : LINE, i == 2 && pts > 0 ? 1 : 0.88f, false);
         }
-        ui.text("Settings", 200, y + 276, 16, 0.5f, TEAL, 1, true);
-        if (hit(120, y + 252, 160, 48)) go(Screen.SETTINGS);
+        box(ui, x0, y0, 2 * w, 2 * h, 3, LINE, 1);
+        block(ui, x0 + w - 1.5f, y0, 3, 2 * h, LINE, 1);
+        block(ui, x0, y0 + h - 1.5f, 2 * w, 3, LINE, 1);
+        for (int i = 0; i < 4; i++) if (hit(x0 + i % 2 * w, y0 + i / 2 * h, w, h)) {
+            go(to[i]);
+            return;
+        }
+        if (link(200, y + 308, "Settings")) go(Screen.SETTINGS);
     }
 
     // ---- Circuit -----------------------------------------------------------------------------------------------
@@ -471,20 +601,18 @@ public final class App {
     private void circuit(float top) {
         Venue v = Venue.ALL[venue];
         boolean open = save.open(venue);
-        ui.soft(-80, -80, 560, top + 200, 0, 0x14323A, 0.30f, 55);
-        ui.circle(36, top + 32, 19, PAPER, 0.95f);
-        chevron(33.5f, top + 32, -1, INK);
-        if (hit(8, top + 4, 60, 58)) {
+        ui.soft(-80, -80, 560, top + 210, 0, ground, 0.62f, 50);
+        if (backButton(top)) {
             go(Screen.HOME);
             return;
         }
-        ui.text(v.name, 200, top + 34, 26, 0.5f, 0xFFFFFF, 1, true);
-        ui.wrap(v.line, 200, top + 64, 14, 0.5f, 350, 0xFFFFFF, 0.95f, true);
-        ui.text(v.surface.name + " court", 200, top + 88, 13, 0.5f, 0xFFFFFF, 0.9f, false);
+        stencil(ui, v.name, 58, top + 31, 34, 0, LINE, 1);
+        ui.text(v.line, 58, top + 62, 14.5f, 0, LINE, 1, false);
+        ui.text(v.surface.name + " court", 58, top + 83, 14.5f, 0, LINE, 1, true);
         float bottom = insetBottom / ui.scale();
-        float y = ui.h - bottom - 426;
+        float y = ui.h - bottom - 436;
         // Page dots and arrows
-        for (int i = 0; i < 8; i++) ui.circle(200 + (i - 3.5f) * 15, y - 24, i == venue ? 5 : 3.4f, 0xFFFFFF, i == venue ? 1 : save.open(i) ? 0.75f : 0.35f);
+        for (int i = 0; i < 8; i++) ui.rect(58 + i * 24, top + (i == venue ? 103 : 104.5f), 18, i == venue ? 6 : 3, 0, i == venue ? BALL : LINE, i == venue ? 1 : save.open(i) ? 0.9f : 0.4f);
         if (swiped != 0 && venue - swiped >= 0 && venue - swiped < 8) {
             venue -= swiped;
             sound.play(Sound.TAP, 0.5f, 0, 1);
@@ -492,18 +620,16 @@ public final class App {
             return;
         }
         if (venue > 0) {
-            ui.circle(34, y - 24, 19, PAPER, 0.95f);
-            chevron(31.5f, y - 24, -1, INK);
-            if (hit(6, y - 54, 64, 58)) {
+            arrow(34, y - 120, -1);
+            if (hit(0, y - 160, 74, 80)) {
                 venue--;
                 go(Screen.CIRCUIT);
                 return;
             }
         }
         if (venue < 7) {
-            ui.circle(366, y - 24, 19, PAPER, 0.95f);
-            chevron(364, y - 24, 1, INK);
-            if (hit(330, y - 54, 64, 58)) {
+            arrow(366, y - 120, 1);
+            if (hit(326, y - 160, 74, 80)) {
                 venue++;
                 go(Screen.CIRCUIT);
                 return;
@@ -511,58 +637,38 @@ public final class App {
         }
         sheet(y);
         if (!open) {
-            ui.text("Not open yet", 200, y + 60, 22, 0.5f, INK, 1, true);
+            stencil(ui, "Not open yet", 24, y + 50, 32, 0, LINE, 1);
             int left = 3 - save.beatenAt(venue - 1);
             ui.wrap("Beat " + left + " more at " + Venue.ALL[venue - 1].name + " to play here. If you would rather wander, all places can be opened in Settings.",
-                    200, y + 96, 15, 0.5f, 310, INK, 0.8f, false);
+                    24, y + 90, 16, 0, 340, LINE, 0.95f, false);
+            for (int i = 0; i < 5; i++) {
+                face(ui, 24 + i * 73, y + 186, 60, venue * 5 + i, 1);
+                ui.text(Data.ALL[venue * 5 + i].name, 54 + i * 73, y + 264, 14, 0.5f, LINE, 1, true);
+            }
             return;
         }
         for (int i = 0; i < 5; i++) {
             Data.Rival r = Data.ALL[venue * 5 + i];
-            float yy = y + 16 + i * 64;
-            boolean down = held && over(20, yy, 360, 58);
-            ui.rect(20, yy, 360, 58, 18, SAND, down ? 0.7f : 1);
-            face(ui, 52, yy + 29, 22, r.look, 1);
-            ui.text(r.name, 84, yy + 20, 18, 0, INK, 1, true);
-            ui.text(r.style.label, 84, yy + 40, 13, 0, INK, 0.7f, false);
-            if (save.beaten(venue * 5 + i)) {
-                ui.circle(352, yy + 29, 12, 0x6FAF9B, 1);
-                check(352, yy + 29, 0xFFFFFF);
-            } else chevron(350, yy + 29, 1, INK);
-            if (hit(20, yy, 360, 58)) {
+            float yy = y + 12 + i * 66;
+            if (held && over(0, yy, 400, 64)) ui.rect(0, yy, 400, 64, 0, LINE, 0.16f);
+            face(ui, 24, yy + 8, 48, venue * 5 + i, 1);
+            stencil(ui, r.name, 88, yy + 24, 23, 0, LINE, 1);
+            ui.text(r.style.label, 88, yy + 46, 13.5f, 0, LINE, 0.9f, false);
+            if (save.beaten(venue * 5 + i)) check(362, yy + 32, BALL);
+            else chevron(360, yy + 32, 1, LINE);
+            block(ui, 24, yy + 63, 352, 1.4f, LINE, 0.6f);
+            if (hit(0, yy, 400, 64)) {
                 rivalId = venue * 5 + i;
                 go(Screen.RIVAL);
                 return;
             }
         }
         boolean had = save.get("cup" + venue, 0) > 0;
-        if (button(20, y + 344, 360, 50, had ? "Club day  \u00b7  won" : "Club day  \u00b7  three short matches", TEAL, 0xFFFFFF)) startCup();
+        if (button(24, y + 348, 352, 52, had ? "Club day, won" : "Club day")) startCup();
+        ui.text("Three short matches, the strongest last", 200, y + 414, 13, 0.5f, LINE, 0.9f, false);
     }
 
-    /** A small portrait: hair, face and shirt in a round frame. */
-    static void face(Ui ui, float x, float y, float r, Look l, float a) {
-        ui.circle(x, y, r, Mesh.mix(l.trim, 0xFFFFFF, 0.62f), a);
-        float k = r / 22, hy = y - 2 * k;
-        // Shoulders, kept inside the frame.
-        ui.rect(x - 12.5f * k, y + 10 * k, 25 * k, 9.5f * k, 8 * k, l.shirt, a);
-        if (l.pattern != Look.PLAIN) ui.rect(x - 9 * k, y + 13.5f * k, 18 * k, 3 * k, 1.5f * k, l.second, a);
-        if (l.style == Look.BOB) ui.rect(x - 11 * k, hy - 11 * k, 22 * k, 23 * k, 10 * k, l.hair, a);
-        if (l.style == Look.TAIL) ui.rect(x + 5 * k, hy - 6 * k, 8 * k, 19 * k, 4 * k, l.hair, a);
-        if (l.style == Look.BUN) ui.circle(x, hy - 12.5f * k, 4.8f * k, l.hair, a);
-        if (l.style == Look.CURLY) for (int i = 0; i < 9; i++) {
-            double t = Math.PI * (1.0 + (i - 0.5) / 7.0);
-            ui.circle(x + (float) Math.cos(t) * 9.2f * k, hy - 1.5f * k + (float) Math.sin(t) * 9.2f * k, 4.2f * k, l.hair, a);
-        }
-        ui.rect(x - 3 * k, y + 5 * k, 6 * k, 7 * k, 3 * k, Mesh.mix(l.skin, 0, 0.12f), a);
-        if (l.style != Look.SHAVED) ui.circle(x, hy - 1.2f * k, 10 * k, l.style == Look.CAP ? l.trim : l.hair, a);
-        ui.rect(x - 8.6f * k, hy - (l.style == Look.SHAVED ? 10 : 5.2f) * k, 17.2f * k, (l.style == Look.SHAVED ? 19 : 14.2f) * k, 7.6f * k, l.skin, a);
-        if (l.style == Look.CAP) ui.rect(x - 10.5f * k, hy - 5.6f * k, 21 * k, 3 * k, 1.5f * k, Mesh.mix(l.trim, 0, 0.18f), a);
-        if (l.style == Look.BAND || l.style == Look.TAIL) ui.rect(x - 9.4f * k, hy - 5.8f * k, 18.8f * k, 3.2f * k, 1.2f * k, l.trim, a);
-        for (int s = -1; s <= 1; s += 2) ui.circle(x + s * 3.5f * k, hy + 1.2f * k, 1.25f * k, 0x2E2A2C, a);
-        ui.line(x - 2.2f * k, hy + 5.4f * k, x, hy + 6.2f * k, 1.1f * k, Mesh.mix(l.skin, 0x5A2018, 0.55f), a);
-        ui.line(x, hy + 6.2f * k, x + 2.2f * k, hy + 5.4f * k, 1.1f * k, Mesh.mix(l.skin, 0x5A2018, 0.55f), a);
-        ui.ring(x, y, r, 1.3f, INK, 0.14f * a);
-    }
+
 
     private void startCup() {
         java.util.Random r = new java.util.Random(System.nanoTime());
@@ -585,33 +691,30 @@ public final class App {
 
     private void rival(float top) {
         Data.Rival r = Data.ALL[rivalId];
-        ui.circle(36, top + 32, 19, PAPER, 0.95f);
-        chevron(33.5f, top + 32, -1, INK);
-        if (hit(8, top + 4, 60, 58)) {
+        if (backButton(top)) {
             go(Screen.CIRCUIT);
             return;
         }
         float bottom = insetBottom / ui.scale();
         float y = ui.h - bottom - 440;
         sheet(y);
-        ui.text(r.name, 28, y + 34, 28, 0, INK, 1, true);
-        ui.text(Venue.ALL[r.venue].name, 372, y + 34, 13, 1, INK, 0.65f, false);
-        ui.wrap(r.line, 28, y + 64, 14.5f, 0, 344, INK, 0.85f, false);
+        stencil(ui, r.name, 24, y + 38, 42, 0, LINE, 1);
+        ui.text(Venue.ALL[r.venue].name, 376, y + 42, 14, 1, LINE, 0.95f, false);
+        ui.wrap(r.line, 24, y + 74, 15, 0, 352, LINE, 0.95f, false);
         int met = save.get("beat" + rivalId, 0);
-        ui.text(r.style.label + (r.hand < 0 ? ", left-handed" : "") + (met > 0 ? "  \u00b7  practising since you won" : ""), 28, y + 106, 14.5f, 0, TEAL, 1, true);
+        ui.text(r.style.label + (r.hand < 0 ? ", left-handed" : "") + (met > 0 ? ". Practising since you won." : ""), 24, y + 118, 14.5f, 0, LINE, 1, true);
         Stats me = save.stats(), it = r.stats.plus(new float[]{-0.12f, 0, 0.10f}[save.at("strength", 1, 3)] + save.practised(rivalId));
-        ui.text("You", 226, y + 128, 12, 0.5f - 0.5f, TEAL, 1, true);
-        ui.text(r.name, 372, y + 128, 12, 1, CORAL, 1, true);
+        ui.text("You", 124, y + 142, 13, 0, BALL, 1, true);
+        ui.text(r.name, 256, y + 142, 13, 0, LINE, 1, true);
         for (int i = 0; i < Stats.N; i++) {
-            float yy = y + 150 + i * 22;
-            ui.text(Stats.NAMES[i], 28, yy, 14, 0, INK, 0.9f, false);
-            bar(128, yy, 118, me.v[i], TEAL);
-            bar(254, yy, 118, it.v[i], CORAL);
+            float yy = y + 162 + i * 21;
+            ui.text(Stats.NAMES[i], 24, yy, 14.5f, 0, LINE, 0.95f, false);
+            bar(124, yy, 120, me.v[i], BALL);
+            bar(256, yy, 120, it.v[i], LINE);
         }
-        ui.text("Match", 28, y + 304, 14, 0, INK, 0.9f, true);
-        int f = save.at("format", 1, 4), nf = choose(92, y + 286, 280, 36, FORMATS, f);
+        int f = save.at("format", 1, 4), nf = choose(24, y + 294, 352, 38, FORMATS, f);
         save.put("format", nf);
-        if (button(40, y + 346, 320, 60, "Start", CORAL, 0xFFFFFF)) {
+        if (button(24, y + 350, 352, 66, "Start")) {
             cupRound = -1;
             startMatch(rivalId, format());
         }
@@ -646,32 +749,33 @@ public final class App {
     }
 
     private void practice(float top) {
-        ui.rect(0, 0, 400, ui.h, 0, PAPER, 0.93f);
+        ground(0, ui.h);
         ui.dy = -scroll;
         float y = top + 80;
-        ui.rect(20, y, 360, 92, 22, TEAL, 1);
-        ui.text("Free rally", 42, y + 28, 21, 0, 0xFFFFFF, 1, true);
-        ui.wrap("No score and no end. A patient partner sends every ball back to you.", 42, y + 52, 14, 0, 280, 0xFFFFFF, 0.95f, false);
-        chevron(354, y + 46, 1, 0xFFFFFF);
-        boolean tapFree = hit(20, y + ui.dy, 360, 92) && py > top + 62;
-        y += 108;
+        boolean down = held && !dragged && over(24, y + ui.dy, 352, 96);
+        block(ui, 24, y, 352, 96, down ? BALL : LINE, 1);
+        ui.text("Free rally", 42, y + 30, 30, 0, ground, 1, true);
+        ui.wrap("No score and no end. A patient partner sends every ball back to you.", 42, y + 58, 14.5f, 0, 290, ground, 1, false);
+        chevron(352, y + 30, 1, ground);
+        boolean tapFree = hit(24, y + ui.dy, 352, 96) && py > top + 62;
+        y += 112;
         int chosen = -1;
         for (int i = 0; i < Drill.ALL.length; i++) {
             Drill d = Drill.ALL[i];
-            ui.rect(20, y, 360, 84, 18, SAND, 1);
-            court(d, 52, y + 42);
-            ui.text(d.name, 88, y + 23, 17, 0, INK, 1, true);
-            ui.wrap(d.hint, 88, y + 44, 12.5f, 0, 214, INK, 0.75f, false);
+            if (held && !dragged && py > top + 62 && over(0, y + ui.dy, 400, 92)) ui.rect(0, y, 400, 92, 0, LINE, 0.16f);
+            court(d, 48, y + 46);
+            stencil(ui, d.name, 88, y + 27, 23, 0, LINE, 1);
+            ui.wrap(d.hint, 88, y + 50, 13.5f, 0, 218, LINE, 0.95f, false);
             int best = save.get("drill" + i, 0);
             if (best > 0) {
-                ui.text(best + " / 10", 360, y + 36, 16, 1, TEAL, 1, true);
-                ui.text("best", 360, y + 54, 12, 1, INK, 0.6f, false);
-            } else chevron(350, y + 42, 1, INK);
-            if (hit(20, y + ui.dy, 360, 84) && py > top + 62) chosen = i;
+                stencil(ui, Integer.toString(best), 376, y + 38, 30, 1, BALL, 1);
+                ui.text("best of 10", 376, y + 61, 12, 1, LINE, 0.9f, false);
+            } else chevron(362, y + 46, 1, LINE);
+            block(ui, 24, y + 91, 352, 1.4f, LINE, 0.6f);
+            if (hit(0, y + ui.dy, 400, 92) && py > top + 62) chosen = i;
             y += 94;
         }
-        ui.text("Replay first steps", 200, y + 18, 15, 0.5f, TEAL, 1, true);
-        boolean again = hit(100, y + ui.dy, 200, 40) && py > top + 62;
+        boolean again = link(200, y + 28, "Replay first steps") && py > top + 62;
         y += 60;
         scrollMax = Math.max(0, y - ui.h + 30);
         ui.dy = 0;
@@ -685,41 +789,35 @@ public final class App {
 
     /** A drill's court from above, with its target. */
     private void court(Drill d, float x, float y) {
-        Venue v = Venue.ALL[venue];
-        float k = 2.55f; // points per metre
-        ui.rect(x - 17, y - 34, 34, 68, 5, v.apron, 1);
-        ui.rect(x - 4.115f * k, y - 11.885f * k, 8.23f * k, 23.77f * k, 0, v.court, 1);
-        for (int s = -1; s <= 1; s += 2) {
-            ui.rect(x + s * 4.115f * k - 0.5f, y - 11.885f * k, 1, 23.77f * k, 0, v.lineCol, 0.9f);
-            ui.rect(x - 4.115f * k, y + s * 11.885f * k - 0.5f, 8.23f * k, 1, 0, v.lineCol, 0.9f);
-            ui.rect(x - 4.115f * k, y + s * 6.4f * k - 0.5f, 8.23f * k, 1, 0, v.lineCol, 0.9f);
-        }
-        ui.rect(x - 0.5f, y - 6.4f * k, 1, 12.8f * k, 0, v.lineCol, 0.9f);
-        ui.rect(x - 13, y - 0.8f, 26, 1.6f, 0, INK, 0.75f);
+        float k = 3.1f, w = 8.23f * k, l = 11.885f * k; // points per metre
+        ui.rect(x - w / 2, y - l, w, 2 * l, 0, LINE, 0.14f);
         for (int i = 0; i < 2; i++) {
             float tx = d.targetX(i);
-            if (i == 0 || tx != d.targetX(0)) ui.rect(x + (tx - d.hw) * k, y + (d.tz - d.hl) * k, 2 * d.hw * k, 2 * d.hl * k, 2, 0xFFE27A, 0.95f);
+            if (i == 0 || tx != d.targetX(0)) ui.rect(x + (tx - d.hw) * k, y + (d.tz - d.hl) * k, 2 * d.hw * k, 2 * d.hl * k, 0, BALL, 1);
         }
+        box(ui, x - w / 2, y - l, w, 2 * l, 1.3f, LINE, 1);
+        for (int s = -1; s <= 1; s += 2) block(ui, x - w / 2, y + s * 6.4f * k - 0.6f, w, 1.2f, LINE, 1);
+        block(ui, x - 0.6f, y - 6.4f * k, 1.2f, 12.8f * k, LINE, 1);
+        ui.rect(x - w / 2 - 4, y - 1, w + 8, 2, 0, LINE, 1);
     }
 
     // ---- Player ------------------------------------------------------------------------------------------------
 
     private void player(float top) {
-        ui.circle(36, top + 32, 19, PAPER, 0.95f);
-        chevron(33.5f, top + 32, -1, INK);
-        if (hit(8, top + 4, 60, 58)) {
+        if (backButton(top)) {
             go(Screen.HOME);
             return;
         }
         float bottom = insetBottom / ui.scale();
         float y = ui.h - bottom - 440;
         sheet(y);
-        int nt = choose(20, y + 16, 360, 38, new String[]{"Style", "Training", "Gear", "Look"}, tab);
+        int nt = pages(y + 5, TABS, tab);
         if (nt != tab) {
             tab = nt;
             scroll = 0;
         }
         float y0 = y + 66;
+        sheetTop = y;
         if (tab == 0) tabStyle(y0);
         else if (tab == 1) tabTraining(y0);
         else if (tab == 2) tabGear(y0);
@@ -728,43 +826,66 @@ public final class App {
         if (!l.same(shownNear) || shownHand != save.hand()) showNear(l, save.hand());
     }
 
+    private static final String[] TABS = {"Style", "Training", "Gear", "Look"};
+    private float sheetTop;
+
+    /** Large stencilled tabs; the open one is painted in. */
+    private int pages(float y, String[] names, int at) {
+        for (int i = 0; i < names.length; i++) {
+            if (i == at) block(ui, i * 100, y, 100, 44, LINE, 1);
+            else {
+                if (i > 0 && i - 1 != at) block(ui, i * 100 - 1, y, 2, 44, LINE, 1);
+            }
+            ui.text(names[i], i * 100 + 50, y + 22, 20, 0.5f, i == at ? ground : LINE, 1, true);
+        }
+        block(ui, 0, y + 44, 400, 3, LINE, 1);
+        for (int i = 0; i < names.length; i++) if (hit(i * 100, y, 100, 48)) at = i;
+        return at;
+    }
+
     private void tabStyle(float y) {
         int at = save.at("kind", 0, 8);
         scrollMax = 0;
+        float w = 176, h = 45;
         for (int i = 0; i < 8; i++) {
-            float x = 20 + (i % 2) * 182, yy = y + 4 + (i / 2) * 50;
-            boolean on = i == at;
-            ui.rect(x, yy, 178, 43, 15, on ? TEAL : SAND, 1);
-            ui.text(Data.KINDS[i].name, x + 89, yy + 21.5f, 15.5f, 0.5f, on ? 0xFFFFFF : INK, 1, true);
-            if (hit(x, yy, 178, 43)) save.put("kind", i);
+            float x = 24 + i % 2 * w, yy = y + 2 + i / 2 * h;
+            if (i == at) block(ui, x, yy, w, h, LINE, 1);
+            ui.text(Data.KINDS[i].name, x + 14, yy + h / 2, 19, 0, i == at ? ground : LINE, 1, true);
+            if (hit(x, yy, w, h)) save.put("kind", i);
         }
-        ui.text(Data.KINDS[at].line, 200, y + 220, 14.5f, 0.5f, INK, 0.9f, true);
+        box(ui, 24, y + 2, 2 * w, 4 * h, 2, LINE, 1);
+        block(ui, 24 + w - 1, y + 2, 2, 4 * h, LINE, 1);
+        for (int i = 1; i < 4; i++) block(ui, 24, y + 1 + i * h, 2 * w, 2, LINE, 1);
+        ui.text(Data.KINDS[at].line, 24, y + 206, 15, 0, LINE, 1, true);
         Stats s = save.stats();
         for (int i = 0; i < 6; i++) {
-            float x = 24 + (i % 2) * 182, yy = y + 250 + (i / 2) * 30;
-            ui.text(Stats.NAMES[i], x, yy, 13, 0, INK, 0.9f, false);
-            bar(x + 72, yy, 98, s.v[i], CORAL);
+            float yy = y + 232 + i * 20;
+            ui.text(Stats.NAMES[i], 24, yy, 14, 0, LINE, 0.95f, false);
+            bar(124, yy, 252, s.v[i], BALL);
         }
-        ui.text("Change this whenever you like. Your training stays with you.", 200, y + 347, 12.5f, 0.5f, INK, 0.65f, false);
+        ui.text("Change this whenever you like. Your training stays.", 24, y + 358, 13, 0, LINE, 0.9f, false);
     }
 
     private void tabTraining(float y) {
         scrollMax = 0;
         int pts = save.get("points", 0);
-        ui.text(pts == 1 ? "1 practice point" : pts + " practice points", 28, y + 16, 18, 0, INK, 1, true);
-        ui.wrap("Every finished match gives one, win or lose. The first win over someone gives another.", 28, y + 38, 12.5f, 0, 344, INK, 0.7f, false);
-        Stats s = save.stats();
+        stencil(ui, pts == 1 ? "1 practice point" : pts + " practice points", 24, y + 14, 25, 0, pts > 0 ? BALL : LINE, 1);
+        ui.wrap("Every finished match gives one, win or lose. The first win over someone gives another.", 24, y + 38, 13, 0, 352, LINE, 0.92f, false);
         for (int i = 0; i < 6; i++) {
-            float yy = y + 92 + i * 44;
+            float yy = y + 74 + i * 44;
             int lv = save.level(i), cost = Save.cost(lv);
-            ui.text(Stats.NAMES[i], 28, yy - 7, 15.5f, 0, INK, 1, true);
-            for (int k = 0; k < 10; k++) ui.rect(28 + k * 23, yy + 8, 19, 6, 3, k < lv ? CORAL : INK, k < lv ? 1 : 0.12f);
+            ui.text(Stats.NAMES[i], 24, yy + 11, 15.5f, 0, LINE, 1, true);
+            // Ten boxes to fill in, like a score card
+            for (int k = 0; k < 10; k++) {
+                if (k < lv) block(ui, 24 + k * 26, yy + 22, 22, 10, BALL, 1);
+                else box(ui, 24 + k * 26, yy + 22, 22, 10, 1.2f, LINE, 0.6f);
+            }
             boolean can = lv < 10 && pts >= cost;
-            if (lv >= 10) ui.text("Full", 346, yy + 2, 14, 0.5f, TEAL, 1, true);
+            if (lv >= 10) ui.text("Full", 344, yy + 20, 15, 0.5f, LINE, 1, true);
             else {
-                ui.rect(312, yy - 16, 66, 36, 18, can ? TEAL : INK, can ? 1 : 0.10f);
-                ui.text("+  " + cost, 345, yy + 2, 16, 0.5f, can ? 0xFFFFFF : INK, can ? 1 : 0.5f, true);
-                if (can && hit(304, yy - 20, 82, 44)) {
+                if (can) block(ui, 312, yy + 3, 64, 34, LINE, 1); else box(ui, 312, yy + 3, 64, 34, 1.4f, LINE, 0.45f);
+                ui.text("+ " + cost, 344, yy + 20, 19, 0.5f, can ? ground : LINE, can ? 1 : 0.6f, true);
+                if (can && hit(304, yy, 82, 42)) {
                     save.put("lv" + i, lv + 1);
                     save.add("points", -cost);
                     pts -= cost;
@@ -772,8 +893,7 @@ public final class App {
                 }
             }
         }
-        ui.text("Start training again", 200, y + 354, 13.5f, 0.5f, TEAL, 0.95f, true);
-        if (hit(100, y + 338, 200, 34)) {
+        if (link(200, y + 352, "Start training again")) {
             int back = 0;
             for (int i = 0; i < 6; i++) {
                 for (int k = 0; k < save.level(i); k++) back += Save.cost(k);
@@ -811,193 +931,131 @@ public final class App {
     }
 
     private void tabGear(float y) {
-        int ng = choose(20, y + 2, 360, 34, new String[]{"Racket", "String", "Shoes", "Outfit", "Ball"}, gearTab);
+        String key = GEAR[gearTab];
+        Data.Item[] items = SETS[gearTab];
+        int at = save.pick(key, items);
+        float listTop = y + 40, row = 92;
+        ui.dy = -scroll;
+        float yy = listTop + 2;
+        for (int i : order(items)) {
+            Data.Item it = items[i];
+            boolean ok = save.has(it), on = i == at;
+            float sy = yy + ui.dy;
+            if (sy > listTop - row && sy < ui.h) {
+                if (on) box(ui, 6, yy + 4, 388, row - 10, 3, BALL, 1);
+                else if (ok && held && !dragged && py > listTop && over(0, sy, 400, row)) ui.rect(0, yy, 400, row, 0, LINE, 0.16f);
+                picture(gearTab, it, 58 + (gearTab == 0 ? 3 : 0), yy + row / 2 - 1, gearTab == 4 ? 52 : gearTab == 2 ? 70 : gearTab == 3 ? 80 : gearTab == 0 ? 96 : 68, ok ? 1 : 0.38f);
+                ui.text(it.name, 126, yy + 23, 20, 0, LINE, ok ? 1 : 0.75f, true);
+                if (ok) {
+                    ui.text(it.line, 126, yy + 45, 13.5f, 0, LINE, 0.95f, false);
+                    float x = 126;
+                    for (int k = 0; k < 6; k++) {
+                        int v = Math.round(it.d[k] * 100);
+                        if (v == 0) continue;
+                        String t = (v > 0 ? "+" : "\u2013") + Math.abs(v) + " " + Stats.NAMES[k].toLowerCase(java.util.Locale.ROOT);
+                        if (x + ui.width(t, 13, true) > 380) break;
+                        ui.text(t, x, yy + 66, 13, 0, v > 0 ? BALL : LINE, v > 0 ? 1 : 0.85f, true);
+                        x += ui.width(t, 13, true) + 10;
+                    }
+                    if (on) check(368, yy + 24, BALL);
+                } else {
+                    ui.text(earn(it), 126, yy + 45, 13.5f, 0, LINE, 0.95f, false);
+                    if (it.how != Data.CLUB) bar(126, yy + 65, 200, save.progress(it) / (float) it.wins, BALL);
+                }
+                block(ui, 24, yy + row - 2, 352, 1.4f, LINE, 0.6f);
+            }
+            if (ok && py > listTop && hit(0, sy, 400, row)) save.put(key, i);
+            yy += row;
+        }
+        ui.dy = 0;
+        scrollMax = Math.max(0, yy - ui.h + 20);
+        // The tabs lie over the list
+        lay();
+        ui.surface(0, sheetTop, 400, listTop - sheetTop, ground, 0);
+        block(ui, 0, sheetTop, 400, 5, LINE, 1);
+        pages(sheetTop + 5, TABS, tab);
+        int ng = choose(24, y - 6, 352, 36, new String[]{"Racket", "String", "Shoes", "Outfit", "Ball"}, gearTab);
+        block(ui, 0, listTop - 2, 400, 2, LINE, 1);
         if (ng != gearTab) {
             gearTab = ng;
             scroll = 0;
         }
-        String key = GEAR[gearTab];
-        Data.Item[] items = SETS[gearTab];
-        int at = save.pick(key, items);
-        float listTop = y + 44;
-        ui.clip(listTop, 1e9f);
-        ui.dy = -scroll;
-        float yy = listTop + 4;
-        for (int i : order(items)) {
-            Data.Item it = items[i];
-            boolean ok = save.has(it), on = i == at;
-            // Rows slide under the tabs, so fade them out as they get there.
-            ui.alpha = Math.max(0, Math.min(1, (yy + ui.dy - listTop + 14) / 14));
-            ui.rect(20, yy, 360, 72, 18, SAND, ok ? 1 : 0.55f);
-            if (on) ui.ring2(20, yy, 360, 72, 18, 2.4f, TEAL);
-            ui.rect(28, yy + 8, 56, 56, 14, 0xCBDDD6, ok ? 0.9f : 0.5f);
-            picture(gearTab, it, 56, yy + 36, 1, ok ? 1 : 0.35f);
-            ui.text(it.name, 98, yy + 19, 16.5f, 0, INK, ok ? 1 : 0.6f, true);
-            if (ok) {
-                float x = 98;
-                boolean any = false;
-                for (int k = 0; k < 6; k++) {
-                    int v = Math.round(it.d[k] * 100);
-                    if (v == 0) continue;
-                    any = true;
-                    String t = (v > 0 ? "+" : "\u2013") + Math.abs(v) + " " + Stats.NAMES[k].toLowerCase(java.util.Locale.ROOT);
-                    if (x + ui.width(t, 11.5f, true) > 372) break;
-                    ui.text(t, x, yy + 57, 11.5f, 0, v > 0 ? 0x2F7F68 : 0xB5573A, 1, true);
-                    x += ui.width(t, 11.5f, true) + 9;
-                }
-                ui.text(it.line, 98, any ? yy + 38 : yy + 44, 12.5f, 0, INK, 0.7f, false);
-            } else {
-                ui.text(earn(it), 98, yy + 38, 12.5f, 0, INK, 0.75f, false);
-                if (it.how != Data.CLUB) bar(98, yy + 55, 180, save.progress(it) / (float) it.wins, 0x6FAF9B);
-            }
-            if (ok && py > listTop && hit(20, yy + ui.dy, 360, 72)) save.put(key, i);
-            yy += 80;
-        }
-        ui.alpha = 1;
-        ui.dy = 0;
-        ui.noClip();
-        scrollMax = Math.max(0, yy - ui.h + 20);
     }
 
-    /** A drawing of an item, about 50 points tall at scale 1. */
-    private void picture(int set, Data.Item it, float x, float y, float k, float a) {
-        if (set == 0) {
-            float cx = x + 5 * k, cy = y - 7 * k, c = 0.80f, s = 0.60f; // leaning to the right
-            for (int i = -2; i <= 2; i++) {
-                float w = 9.4f * (float) Math.sqrt(1 - i * i / 8.5f), h = 12.2f * (float) Math.sqrt(1 - i * i / 8.5f);
-                tilt(cx, cy, i * 3.6f, -h, i * 3.6f, h, c, s, 0.8f, 0x9AA6A8, 0.8f * a, k);
-                tilt(cx, cy, -w, i * 4.6f, w, i * 4.6f, c, s, 0.8f, 0x9AA6A8, 0.8f * a, k);
-            }
-            tilt(cx, cy, -5.5f, 10.5f, 0, 20, c, s, 2.4f, it.color, a, k);
-            tilt(cx, cy, 5.5f, 10.5f, 0, 20, c, s, 2.4f, it.color, a, k);
-            for (int i = 0; i < 24; i++) {
-                double t = 2 * Math.PI * i / 24, u = 2 * Math.PI * (i + 1) / 24;
-                tilt(cx, cy, (float) Math.cos(t) * 10, (float) Math.sin(t) * 13, (float) Math.cos(u) * 10, (float) Math.sin(u) * 13, c, s, 2.8f, i >= 13 && i < 23 ? it.color2 : it.color, a, k);
-            }
-            tilt(cx, cy, 0, 20, 0, 33, c, s, 4.2f, 0x3B3E46, a, k);
-        } else if (set == 1) {
-            // A small coil.
-            for (int i = 0; i < 4; i++) ui.ring(x, y, (19 - i * 3.4f) * k, 2.4f * k, i % 2 == 0 ? it.color : Mesh.mix(it.color, 0, 0.16f), a);
-            ui.ring(x, y, 20 * k, 1, INK, 0.25f * a);
-            ui.line(x + 14 * k, y + 12 * k, x + 21 * k, y + 19 * k, 2.2f * k, it.color, a);
-        } else if (set == 2) {
-            int d = Mesh.mix(it.color, 0, 0.18f);
-            ui.rect(x - 19 * k, y - 11 * k, 17 * k, 21 * k, 6 * k, it.color, a);
-            ui.rect(x - 19 * k, y - 1 * k, 39 * k, 12 * k, 7 * k, it.color, a);
-            ui.line(x - 5 * k, y - 7 * k, x + 7 * k, y + 1 * k, 7 * k, it.color, a);
-            ui.rect(x - 20 * k, y + 8 * k, 41 * k, 5 * k, 2.5f * k, light(it.color) ? 0xC9BFA8 : 0xF6F2E8, a);
-            for (int i = 0; i < 3; i++) ui.line(x + (-4 + i * 4) * k, y + (-7 + i * 2.8f) * k, x + (-7.5f + i * 4) * k, y + (-1.5f + i * 2.8f) * k, 1.6f * k, light(it.color) ? d : 0xF6F2E8, a);
-        } else if (set == 3) {
-            Look l = save.look();
-            if (it != Data.KITS[0]) Save.wear(l, (Data.Kit) it);
-            else {
-                l.shirt = Data.CLOTH[save.at("shirt", 0, 12)];
-                l.trim = Data.CLOTH[save.at("trim", 7, 12)];
-                l.bottom = Data.CLOTH[save.at("bottom", 2, 12)];
-                l.pattern = Look.PLAIN;
-            }
-            shirt(l, x, y, k, a);
-        } else {
-            Data.Ball b = (Data.Ball) it;
-            ui.circle(x, y, 18 * k, b.a, a);
-            if (b.a != b.b) ui.rect(x - 18 * k, y, 36 * k, 18 * k, 18 * k, b.b, a);
-            for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 10; i++) {
-                double t = -0.98 + 1.96 * i / 10, u = -0.98 + 1.96 * (i + 1) / 10;
-                ui.line(x + s * (24.5f - 15 * (float) Math.cos(t)) * k, y + 15.5f * (float) Math.sin(t) * k, x + s * (24.5f - 15 * (float) Math.cos(u)) * k, y + 15.5f * (float) Math.sin(u) * k, 2.4f * k, b.seam, a);
-            }
-            ui.ring(x, y, 18.4f * k, 1.1f, INK, 0.22f * a);
-        }
-    }
-
-    private void tilt(float cx, float cy, float ax, float ay, float bx, float by, float c, float s, float w, int col, float a, float k) {
-        ui.line(cx + (ax * c - ay * s) * k, cy + (ax * s + ay * c) * k, cx + (bx * c - by * s) * k, cy + (bx * s + by * c) * k, w * k, col, a);
-    }
-
-    /** A folded-flat outfit, printed with the same design the character wears. */
-    private void shirt(Look l, float x, float y, float k, float a) {
-        int sleeve = l.pattern == Look.YOKE ? l.second : l.shirt;
-        for (int s = -1; s <= 1; s += 2) {
-            ui.line(x + s * 9 * k, y - 15 * k, x + s * 17 * k, y - 7 * k, 9 * k, s < 0 && l.pattern == Look.HALVES ? l.second : sleeve, a);
-            ui.line(x + s * 14.5f * k, y - 3.4f * k, x + s * 20 * k, y - 8.6f * k, 2 * k, l.trim, a);
-        }
-        // The body is drawn as small cells that ask the design for their colour.
-        int rows = 18, cols = 14;
-        for (int i = 0; i < rows; i++) for (int j = 0; j < cols; j++) {
-            double c = -1 + 2 * (j + 0.5) / cols;
-            int col = l.pattern == Look.PLAIN ? l.shirt : l.clothAt(1.42f - 0.42f * (i + 0.5f) / rows, -Math.acos(c));
-            ui.rect(x + (-11 + 22f * j / cols) * k, y + (-19 + 28f * i / rows) * k, (22f / cols + 0.25f) * k, (28f / rows + 0.25f) * k, 0, col, a);
-        }
-        ui.rect(x - 11 * k, y + 11 * k, 22 * k, 10 * k, 2.5f * k, l.bottom, a);
-        ui.rect(x - 0.6f * k, y + 15 * k, 1.2f * k, 6 * k, 0, Mesh.mix(l.bottom, 0, 0.3f), a);
-        ui.rect(x - 4.5f * k, y - 20 * k, 9 * k, 3.6f * k, 1.8f * k, l.trim, a);
-    }
-
-    static boolean light(int c) {
-        return (c >> 16 & 255) * 0.3f + (c >> 8 & 255) * 0.59f + (c & 255) * 0.11f > 150;
-    }
-
+    /** Daubs of paint to choose from. */
     private void swatches(float y, String label, String key, int[] c, int d) {
-        ui.text(label, 28, y, 14, 0, INK, 0.9f, true);
+        ui.text(label, 24, y, 14.5f, 0, LINE, 1, true);
         int at = save.at(key, d, c.length);
-        float w = 272f / c.length, r = Math.min(12.5f, w * 0.44f);
+        float w = 290f / c.length;
         for (int i = 0; i < c.length; i++) {
-            float x = 104 + (i + 0.5f) * w;
-            if (i == at) ui.ring(x, y, r + 3, 2, INK, 1);
-            ui.circle(x, y, i == at ? r - 0.5f : r, c[i], 1);
-            ui.ring(x, y, r, 0.8f, INK, 0.2f);
-            if (hit(x - w / 2, y - 17, w, 34)) save.put(key, i);
+            float x = 86 + i * w;
+            if (i == at) ui.rect(x, y - 15, w, 30, 0, LINE, 1);
+            float e = i == at ? 3.5f : 1.5f;
+            ui.rect(x + e, y - 15 + e, w - 2 * e, 30 - 2 * e, 0, c[i], 1);
+            if (hit(x, y - 18, w, 36)) save.put(key, i);
         }
     }
 
     private void tabLook(float y) {
         scrollMax = 0;
-        swatches(y + 18, "Skin", "skin", Data.SKIN, 2);
-        swatches(y + 54, "Hair", "hair", Data.HAIR, 1);
+        swatches(y + 12, "Skin", "skin", Data.SKIN, 2);
+        swatches(y + 48, "Hair", "hair", Data.HAIR, 1);
         int hs = save.at("hairstyle", 7, 8);
-        for (int i = 0; i < 8; i++) {
-            float x = 24 + (i % 4) * 89, yy = y + 78 + (i / 4) * 38;
-            ui.rect(x, yy, 84, 32, 14, i == hs ? TEAL : SAND, 1);
-            ui.text(Data.HAIR_NAMES[i], x + 42, yy + 16, 13, 0.5f, i == hs ? 0xFFFFFF : INK, 1, true);
-            if (hit(x, yy, 84, 34)) save.put("hairstyle", i);
+        for (int k = 0; k < 2; k++) {
+            int n = choose(24, y + 74 + k * 36, 352, 36, new String[]{Data.HAIR_NAMES[k * 4], Data.HAIR_NAMES[k * 4 + 1], Data.HAIR_NAMES[k * 4 + 2], Data.HAIR_NAMES[k * 4 + 3]}, hs / 4 == k ? hs % 4 : -1);
+            if (n >= 0 && n + k * 4 != hs) save.put("hairstyle", n + k * 4);
         }
-        swatches(y + 176, "Shirt", "shirt", Data.CLOTH, 0);
-        swatches(y + 212, save.get("skirt", 0) == 1 ? "Skirt" : "Shorts", "bottom", Data.CLOTH, 2);
-        swatches(y + 248, "Trim", "trim", Data.CLOTH, 7);
-        save.put("skirt", choose(24, y + 276, 170, 34, new String[]{"Shorts", "Skirt"}, save.get("skirt", 0)));
-        save.put("left", choose(206, y + 276, 170, 34, new String[]{"Right", "Left"}, save.get("left", 0)));
-        save.put("build", choose(24, y + 320, 352, 34, new String[]{"Slim", "Medium", "Broad"}, save.at("build", 1, 3)));
+        swatches(y + 172, "Shirt", "shirt", Data.CLOTH, 0);
+        swatches(y + 208, save.get("skirt", 0) == 1 ? "Skirt" : "Shorts", "bottom", Data.CLOTH, 2);
+        swatches(y + 244, "Trim", "trim", Data.CLOTH, 7);
+        save.put("skirt", choose(24, y + 272, 170, 36, new String[]{"Shorts", "Skirt"}, save.get("skirt", 0)));
+        save.put("left", choose(206, y + 272, 170, 36, new String[]{"Right", "Left"}, save.get("left", 0)));
+        save.put("build", choose(24, y + 318, 352, 36, new String[]{"Slim", "Medium", "Broad"}, save.at("build", 1, 3)));
     }
 
     // ---- Journal -----------------------------------------------------------------------------------------------
 
     private void journal(float top) {
-        ui.rect(0, 0, 400, ui.h, 0, PAPER, 0.95f);
+        ground(0, ui.h);
         ui.dy = -scroll;
-        float y = top + 92;
-        String[][] rows = {
-            {"Matches finished", "" + save.get("matches", 0)}, {"Matches won", "" + save.get("won", 0)},
-            {"People beaten", save.beatenTotal() + " of 40"}, {"Longest rally in a match", save.get("longest", 0) + " shots"},
-            {"Longest free rally", save.get("longestFree", 0) + " shots"}, {"Balls struck", "" + save.get("struck", 0)},
-            {"Aces", "" + save.get("aces", 0)}, {"Winners", "" + save.get("winners", 0)}};
-        for (String[] r : rows) {
-            ui.text(r[0], 28, y, 16, 0, INK, 0.85f, false);
-            ui.text(r[1], 372, y, 17, 1, INK, 1, true);
-            ui.rect(28, y + 18, 344, 1, 0, INK, 0.08f);
-            y += 38;
+        float y = top + 96;
+        String[][] big = {{"" + save.get("won", 0), "matches won"}, {"" + save.beatenTotal(), "of 40 beaten"}, {"" + save.get("longest", 0), "longest rally"}};
+        for (int i = 0; i < 3; i++) {
+            stencil(ui, big[i][0], 24 + i * 120, y + 14, 58, 0, i == 1 ? BALL : LINE, 1);
+            ui.text(big[i][1], 26 + i * 120, y + 52, 14, 0, LINE, 1, false);
         }
-        y += 18;
-        ui.text("Places", 28, y, 19, 0, INK, 1, true);
-        y += 26;
+        y += 82;
+        block(ui, 24, y, 352, 3, LINE, 1);
+        y += 24;
+        String[][] rows = {
+            {"Matches finished", "" + save.get("matches", 0)}, {"Longest free rally", save.get("longestFree", 0) + " shots"},
+            {"Balls struck", "" + save.get("struck", 0)}, {"Aces", "" + save.get("aces", 0)}, {"Winners", "" + save.get("winners", 0)}};
+        for (String[] r : rows) {
+            ui.text(r[0], 24, y, 16, 0, LINE, 0.95f, false);
+            ui.text(r[1], 376, y, 16, 1, LINE, 1, true);
+            block(ui, 24, y + 17, 352, 1.2f, LINE, 0.5f);
+            y += 36;
+        }
+        y += 20;
+        stencil(ui, "Places", 24, y, 30, 0, LINE, 1);
+        y += 28;
         for (int v = 0; v < 8; v++) {
             Venue q = Venue.ALL[v];
             boolean open = save.open(v);
-            ui.rect(20, y, 360, 54, 17, SAND, open ? 1 : 0.5f);
-            ui.rect(32, y + 11, 32, 32, 10, q.court, open ? 1 : 0.4f);
-            ui.rect(36, y + 26, 24, 2, 1, q.lineCol, 0.9f);
-            ui.text(q.name, 78, y + 19, 16, 0, INK, open ? 1 : 0.5f, true);
-            ui.text(save.get("cup" + v, 0) > 0 ? "Club day won" : open ? "Club day still to win" : "Not open yet", 78, y + 37, 12.5f, 0, INK, open ? 0.7f : 0.45f, false);
-            for (int i = 0; i < 5; i++) ui.circle(290 + i * 16, y + 27, 5, save.beaten(v * 5 + i) ? 0x6FAF9B : INK, save.beaten(v * 5 + i) ? 1 : 0.15f);
-            y += 62;
+            float al = open ? 1 : 0.55f;
+            // A corner of the court in its own colours
+            ui.rect(24, y + 8, 46, 46, 0, q.apron, al);
+            ui.rect(24, y + 8, 33, 33, 0, q.court, al);
+            ui.rect(24, y + 38.5f, 35.5f, 2.6f, 0, q.lineCol, al);
+            ui.rect(57, y + 8, 2.6f, 33, 0, q.lineCol, al);
+            ui.text(q.name, 84, y + 21, 20, 0, LINE, open ? 1 : 0.75f, true);
+            ui.text(save.get("cup" + v, 0) > 0 ? "Club day won" : open ? "Club day still to win" : "Not open yet", 84, y + 43, 13.5f, 0, save.get("cup" + v, 0) > 0 ? BALL : LINE, open ? 0.95f : 0.75f, false);
+            for (int i = 0; i < 5; i++) {
+                float x = 294 + i * 17;
+                if (save.beaten(v * 5 + i)) block(ui, x, y + 25, 13, 13, BALL, 1); else box(ui, x, y + 25, 13, 13, 1.2f, LINE, 0.6f);
+            }
+            block(ui, 24, y + 63, 352, 1.2f, LINE, 0.5f);
+            y += 66;
         }
         scrollMax = Math.max(0, y - ui.h + 40);
         ui.dy = 0;
@@ -1010,8 +1068,8 @@ public final class App {
     private float setTop;
 
     private void option(String name, String note, String key, int d, String... v) {
-        ui.text(name, 24, setY, 16.5f, 0, INK, 1, true);
-        float h = note.isEmpty() ? 0 : ui.wrap(note, 24, setY + 21, 12.5f, 0, 352, INK, 0.7f, false);
+        ui.text(name, 24, setY, 16.5f, 0, LINE, 1, true);
+        float h = note.isEmpty() ? 0 : ui.wrap(note, 24, setY + 21, 13.5f, 0, 352, LINE, 0.92f, false);
         int at = save.at(key, d, v.length);
         boolean ok = py > setTop;
         boolean keep = tapped;
@@ -1027,7 +1085,7 @@ public final class App {
     }
 
     private void settings(float top) {
-        ui.rect(0, 0, 400, ui.h, 0, PAPER, 0.96f);
+        ground(0, ui.h);
         ui.dy = -scroll;
         setTop = top + 62;
         setY = top + 92;
@@ -1045,15 +1103,14 @@ public final class App {
         option("Vibration", "", "haptic", 1, "Off", "On");
         option("Moving scenery", "Petals, snow, leaves and water.", "motion", 1, "Still", "On");
         option("Open every place", "Play anywhere without beating anyone first.", "openall", 0, "Off", "On");
-        ui.text(askReset ? "Tap again to erase everything" : "Erase progress", 200, setY + 8, 15, 0.5f, 0xB5573A, 1, true);
-        boolean reset = py > setTop && hit(80, setY - 14 + ui.dy, 240, 44);
+        boolean reset = link(200, setY + 8, askReset ? "Tap again to erase everything" : "Erase progress");
         setY += 50;
-        ui.wrap("Everything is kept on this phone. Quiet Court never goes online.", 200, setY + 8, 12.5f, 0.5f, 300, INK, 0.6f, false);
+        ui.wrap("Everything is kept on this phone. Quiet Court never goes online.", 200, setY + 8, 13, 0.5f, 340, LINE, 0.9f, false);
         setY += 60;
         scrollMax = Math.max(0, setY - ui.h + 20);
         ui.dy = 0;
         if (header(top, "Settings")) go(Screen.HOME);
-        else if (reset) {
+        else if (reset && py > setTop) {
             if (askReset) {
                 save.clear();
                 volumes();
@@ -1068,30 +1125,31 @@ public final class App {
     private void playing(float top) {
         play.hud(ui, top);
         if (!paused) {
-            ui.circle(371, top + 37, 18, PAPER, 0.92f);
-            ui.rect(364.5f, top + 30, 4, 14, 2, INK, 1);
-            ui.rect(373.5f, top + 30, 4, 14, 2, INK, 1);
+            ui.surface(352, top + 12, 38, 50, ground, 0);
+            block(ui, 352, top + 59, 38, 3, LINE, 1);
+            ui.rect(363, top + 27, 5, 18, 0, LINE, 1);
+            ui.rect(374, top + 27, 5, 18, 0, LINE, 1);
             return;
         }
-        ui.rect(0, 0, 400, ui.h, 0, 0x14323A, 0.45f);
-        float y = ui.h * 0.5f - 150;
-        ui.shadow(40, y, 320, 300, 28, 0.3f);
-        ui.rect(40, y, 320, 300, 28, PAPER, 1);
-        ui.text("Paused", 200, y + 38, 24, 0.5f, INK, 1, true);
-        if (button(70, y + 72, 260, 54, "Carry on", CORAL, 0xFFFFFF)) {
+        ui.rect(0, 0, 400, ui.h, 0, 0x10202A, 0.45f);
+        float y = ui.h * 0.5f - 160;
+        ui.surface(0, y, 400, 320, ground, 0);
+        block(ui, 0, y, 400, 5, LINE, 1);
+        block(ui, 0, y + 315, 400, 5, LINE, 1);
+        stencil(ui, "Paused", 24, y + 42, 38, 0, LINE, 1);
+        if (button(24, y + 76, 352, 62, "Carry on")) {
             paused = false;
             held = false;
             return;
         }
-        ui.text("Footwork help", 200, y + 150, 13, 0.5f, INK, 0.75f, false);
-        int f = save.at("footwork", 1, 3), nf = choose(70, y + 164, 260, 36, new String[]{"Off", "Light", "Full"}, f);
+        ui.text("Footwork help", 24, y + 164, 14.5f, 0, LINE, 1, true);
+        int f = save.at("footwork", 1, 3), nf = choose(24, y + 180, 352, 38, new String[]{"Off", "Light", "Full"}, f);
         if (nf != f) {
             save.put("footwork", nf);
             play.readSettings();
         }
-        ui.text(play.m.mode == Match.FREE_RALLY ? "Finish" : "Leave the court", 200, y + 244, 16, 0.5f, TEAL, 1, true);
-        ui.text(play.m.mode == Match.PLAY ? "Nothing is lost by stopping." : "", 200, y + 268, 12.5f, 0.5f, INK, 0.65f, false);
-        if (hit(80, y + 220, 240, 60)) {
+        if (play.m.mode == Match.PLAY) ui.text("Nothing is lost by stopping.", 200, y + 288, 13, 0.5f, LINE, 0.9f, false);
+        if (link(200, y + 254, play.m.mode == Match.FREE_RALLY ? "Finish" : "Leave the court")) {
             paused = false;
             if (play.m.mode == Match.FREE_RALLY) free();
             cupRound = -1;
@@ -1177,78 +1235,83 @@ public final class App {
     /** New things sit on a card above the result, ready to be used at once. Returns where the result starts. */
     private float prizes(float y) {
         int n = Math.min(3, gained.size());
-        float h = 34 + n * 66, t = Math.max(0, 1 - Math.max(0, screenT - 0.35f) * 3);
+        float h = 46 + n * 72, t = Math.max(0, 1 - Math.max(0, screenT - 0.35f) * 3);
         ui.slide = 60 * t * t;
         ui.alpha = 1 - t;
-        float top = y - h - 14;
-        ui.shadow(20, top, 360, h, 24, 0.22f);
-        ui.rect(20, top, 360, h, 24, PAPER, 1);
-        ui.text(n == 1 ? "New in your bag" : "New in your bag, " + gained.size() + " things", 200, top + 20, 14, 0.5f, TEAL, 1, true);
+        float top = y - h;
+        ui.surface(0, top, 400, h + 20, ground, 0);
+        block(ui, 0, top, 400, 5, LINE, 1);
+        stencil(ui, n == 1 ? "New in your bag" : "New in your bag, " + gained.size() + " things", 24, top + 26, 23, 0, BALL, 1);
         for (int i = 0; i < n; i++) {
             int[] g = gained.get(i);
             Data.Item it = SETS[g[0]][g[1]];
-            float yy = top + 34 + i * 66;
-            picture(g[0], it, 60, yy + 28, 1, 1);
-            ui.text(it.name, 98, yy + 18, 17, 0, INK, 1, true);
-            ui.text(it.line, 98, yy + 38, 12, 0, INK, 0.7f, false);
+            float yy = top + 42 + i * 72;
+            picture(g[0], it, 58, yy + 36 + ui.slide, g[0] == 4 ? 42 : g[0] == 2 ? 52 : 62, 1 - t);
+            ui.text(it.name, 108, yy + 26, 20, 0, LINE, 1, true);
+            ui.text(it.line, 108, yy + 47, 13, 0, LINE, 0.95f, false);
             boolean on = save.pick(GEAR[g[0]], SETS[g[0]]) == g[1];
             float w = 66;
-            ui.rect(306, yy + 10, w, 36, 18, on ? 0x6FAF9B : TEAL, 1);
-            if (on) check(306 + w / 2, yy + 28, 0xFFFFFF);
-            else ui.text("Use", 306 + w / 2, yy + 28, 14.5f, 0.5f, 0xFFFFFF, 1, true);
-            if (!on && hit(298, yy + 4, w + 16, 48)) save.put(GEAR[g[0]], g[1]);
+            if (on) check(343, yy + 36, BALL);
+            else {
+                block(ui, 310, yy + 18, w, 36, LINE, 1);
+                ui.text("Use", 310 + w / 2, yy + 36, 19, 0.5f, ground, 1, true);
+            }
+            if (!on && hit(302, yy + 8, w + 16, 56)) save.put(GEAR[g[0]], g[1]);
         }
         ui.alpha = 1;
         ui.slide = 0;
+        lay();
         return y;
     }
 
     private void result(float top) {
         Match m = play.m;
         float bottom = insetBottom / ui.scale();
-        ui.rect(0, 0, 400, ui.h, 0, 0x14323A, 0.25f * Math.min(1, screenT * 3));
+        ui.rect(0, 0, 400, ui.h, 0, 0x10202A, 0.25f * Math.min(1, screenT * 3));
         float y = ui.h - bottom - (m.mode == Match.PLAY ? 440 : 390);
         if (m.mode == Match.PLAY && !gained.isEmpty()) y = prizes(y);
         sheet(y);
         if (m.mode == Match.DRILL) {
             boolean s = stepsAt >= 0;
-            ui.text(s ? "That is all there is to it" : m.drill.name, 200, y + 44, 24, 0.5f, INK, 1, true);
-            if (s) ui.wrap("Swipe to hit, tap to move, and serve as the ring opens. You can change how much help you get in Settings.", 200, y + 92, 16, 0.5f, 320, INK, 0.85f, false);
+            stencil(ui, s ? "That is all there is to it" : m.drill.name, 24, y + 46, s ? 28 : 36, 0, LINE, 1);
+            if (s) ui.wrap("Swipe to hit, tap to move, and serve as the ring opens. You can change how much help you get in Settings.", 24, y + 90, 16, 0, 340, LINE, 0.95f, false);
             else {
-                ui.text(Integer.toString(m.drillHits), 200, y + 126, 64, 0.5f, TEAL, 1, true);
-                ui.text("of " + m.drill.balls + " on target", 200, y + 172, 16, 0.5f, INK, 0.8f, false);
+                stencil(ui, Integer.toString(m.drillHits), 24, y + 136, 120, 0, BALL, 1);
+                ui.text("of " + m.drill.balls + " on target", 26, y + 202, 17, 0, LINE, 1, false);
             }
-            if (button(40, y + 250, 320, 58, s ? "Done" : "Once more", CORAL, 0xFFFFFF)) {
+            if (button(24, y + 246, 352, 66, s ? "Done" : "Once more")) {
                 if (s) afterResult(); else drill(drillAt);
                 return;
             }
             if (!s) {
-                ui.text("Back to practice", 200, y + 344, 16, 0.5f, TEAL, 1, true);
-                if (hit(80, y + 320, 240, 48)) afterResult();
+                if (link(200, y + 346, "Back to practice")) afterResult();
             }
             return;
         }
         Score sc = m.score;
         String head = cupWon ? "Club day is yours" : won ? "Your match" : play.rival.name + "\u2019s match";
-        ui.text(head, 200, y + 40, 26, 0.5f, INK, 1, true);
+        stencil(ui, head, 24, y + 40, 32, 0, LINE, 1);
         String a = Integer.toString(sc.tiebreakOnly ? sc.points[0] : sc.games[0]), b = Integer.toString(sc.tiebreakOnly ? sc.points[1] : sc.games[1]);
-        ui.text(a + " \u2013 " + b, 200, y + 86, 40, 0.5f, TEAL, 1, true);
-        ui.text("You", 118, y + 124, 13, 0.5f, INK, 0.7f, true);
-        ui.text(play.rival.name, 282, y + 124, 13, 0.5f, INK, 0.7f, true);
+        you(ui, 27, y + 75, 62, 1);
+        face(ui, 311, y + 75, 62, play.rivalId(), 1);
+        stencil(ui, a, 178, y + 107, 74, 1, won ? BALL : LINE, 1);
+        block(ui, 192, y + 104, 16, 5, LINE, 1);
+        stencil(ui, b, 222, y + 107, 74, 0, won ? LINE : BALL, 1);
         String[] n = {"Winners", "Aces", "Errors"};
         int[][] v = {m.winners, m.aces, m.errors};
         for (int i = 0; i < 3; i++) {
-            float yy = y + 148 + i * 25;
-            ui.text(n[i], 200, yy, 14.5f, 0.5f, INK, 0.8f, false);
-            ui.text("" + v[i][0], 118, yy, 16, 0.5f, INK, 1, true);
-            ui.text("" + v[i][1], 282, yy, 16, 0.5f, INK, 1, true);
+            float yy = y + 164 + i * 23;
+            ui.text(n[i], 200, yy, 15, 0.5f, LINE, 0.95f, false);
+            ui.text("" + v[i][0], 58, yy, 16, 0.5f, LINE, 1, true);
+            ui.text("" + v[i][1], 342, yy, 16, 0.5f, LINE, 1, true);
+            block(ui, 24, yy + 11, 352, 1.2f, LINE, 0.4f);
         }
-        ui.text("Longest rally: " + m.longestRally + " shots", 200, y + 224, 14.5f, 0.5f, INK, 0.8f, false);
+        ui.text("Longest rally, " + m.longestRally + " shots", 200, y + 234, 15, 0.5f, LINE, 0.95f, false);
         String line = earned == 1 ? "1 practice point" : earned + " practice points";
-        ui.text(openedLine.isEmpty() ? line : line + "  \u00b7  " + openedLine, 200, y + 254, 14.5f, 0.5f, 0x2F7F68, 1, true);
+        ui.text(openedLine.isEmpty() ? line : line + ". " + openedLine + ".", 200, y + 262, 15, 0.5f, BALL, 1, true);
         boolean more = cupRound >= 0 && cupRound < 2 && won;
         String go = more ? "Next: " + Data.ALL[cup[cupRound + 1]].name : cupRound >= 0 ? "Done" : "Play again";
-        if (button(40, y + 282, 320, 56, go, CORAL, 0xFFFFFF)) {
+        if (button(24, y + 286, 352, 62, go)) {
             if (more) {
                 cupRound++;
                 startMatch(cup[cupRound], new Score(true, 5, cupRound & 1));
@@ -1257,8 +1320,7 @@ public final class App {
             return;
         }
         if (cupRound < 0 || more) {
-            ui.text(more ? "Stop here" : "Back to the circuit", 200, y + 370, 16, 0.5f, TEAL, 1, true);
-            if (hit(80, y + 346, 240, 46)) afterResult();
+            if (link(200, y + 382, more ? "Stop here" : "Back to the circuit")) afterResult();
         }
     }
 

@@ -18,11 +18,27 @@ public interface Gl {
     /** Binds a buffer and its float attributes in order; sizes lists the component count of each. */
     void bind(int buffer, int[] sizes);
     void drawTriangles(int first, int count);
+    /** Corners of triangles as unsigned shorts, for meshes that share vertices. */
+    int indices(short[] data, int length);
+    void drawIndexed(int indices, int first, int count);
     int alphaTexture(int w, int h, byte[] data);
     /** A texture that tiles and is smoothed at a distance; sizes must be powers of two. */
     int tileTexture(int w, int h, byte[] data);
+    /** Red, green, blue and alpha bytes. */
+    int colorTexture(int w, int h, byte[] rgba, boolean tile);
     void bindTexture(int tex);
+    /** Binds to one of several slots; a program's sampler is pointed at a slot with sampler. */
+    void bindTexture(int slot, int tex);
+    void sampler(int loc, int slot);
+    /** A picture that can be drawn into: returns {frame, texture}. Depth lets solid things be drawn. */
+    int[] target(int w, int h, boolean depth);
+    /** Draws into a target from now on, or onto the screen when null. */
+    void into(int[] target);
+    void clearTo(float r, float g, float b, float a);
+    void clearDepth();
     void viewport(int w, int h);
+    void viewport(int x, int y, int w, int h);
+    void stencilClear();
     void clear(float r, float g, float b);
     void depth(boolean test, boolean write);
     void cull(boolean on);
