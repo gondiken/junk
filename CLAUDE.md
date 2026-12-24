@@ -11,3 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `waxwind/`: Android sailing race dyed like batik. Hold a finger where the boat should go and read the wind on the water.

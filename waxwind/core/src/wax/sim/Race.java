@@ -23,6 +23,7 @@ public final class Race {
     public int state = WAIT, done;
     public float time, clock;
     private float started;
+    private boolean shy;
     private float[] markWait;
     public Listener listener;
     private final float[] lastAcross, lastAlong, bumpWait, side;
@@ -180,7 +181,11 @@ public final class Race {
         b.bounded = false;
         if (b.y < course.bottom + m && ch < -0.05f) h = Math.signum(sh == 0 ? 1 : sh) * 1.50f;
         else if (b.y > course.top - m && ch > 0.05f) h = Math.signum(sh == 0 ? 1 : sh) * 1.66f;
-        boolean right = b.x > course.side - m && U.sin(h) > 0.05f, left = b.x < -course.side + m && U.sin(h) < -0.05f;
+        // Having turned from a side the player's boat holds that tack well clear of it, in one long leg.
+        if (b == boats[0] && U.abs(b.x) > course.side - m) shy = true;
+        if (U.abs(boats[0].x) < course.side - 24) shy = false;
+        float near = b == boats[0] && shy ? 24 : m;
+        boolean right = b.x > course.side - near && U.sin(h) > 0.05f, left = b.x < -course.side + near && U.sin(h) < -0.05f;
         if (right || left) {
             int s = right ? 1 : -1;
             // Up the wind the other tack leads away from the side; down the wind the boat runs along it.

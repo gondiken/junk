@@ -880,7 +880,9 @@ public final class App implements Race.Listener {
         Boat b = race.boats[0];
         if (fly > 0 || race.place[0] > 0) return "";
         if (b.spin > 0) return "Foul, turn around once";
+        if (race.state == Race.SAIL && race.holds(b)) return "Too early, go back";
         if (save.best[number] == 1) return "";
+        if (race.state == Race.COUNT && number >= 12) return "Wait for the beads";
         float t = race.state == Race.SAIL ? race.time - sailedFrom : -1;
         int at = race.leg(b), last = race.course.gates.length - 1;
         if (race.state == Race.WAIT) return number == 0 ? "Hold to steer" : "";
