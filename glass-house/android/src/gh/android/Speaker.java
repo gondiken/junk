@@ -62,7 +62,7 @@ final class Speaker implements Runnable {
             }
         } catch (RuntimeException e) {
             // The game stays playable when the phone cannot give it an audio stream.
-            android.util.Log.w("GlassHouse", "No sound", e);
+            android.util.Log.w("Curling", "No sound", e);
         } finally {
             running = false;
             if (t != null) t.release();

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Glass House</string>
+    <string name="app_name">Curling</string>
     <color name="night">#FF04060A</color>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/night</item>

@@ -1,4 +1,6 @@
-# Glass House
+# Curling
+
+The game was first called Glass House; the folder and the app id keep that name so that updates still install.
 
 A curling game for Android, played offline against the computer or with a friend on one phone. The stones are cut glass, the target is a
 rose window frozen into the ice, the players are robed animals thrown on it as coloured light.
