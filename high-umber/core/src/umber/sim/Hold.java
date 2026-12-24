@@ -23,6 +23,17 @@ public final class Hold {
     /** Roots hang from a fixed point. */
     public final float px, py, length;
     float ox, oy;
+    /** What is special about it: nothing, a crust that breaks away under load, or water running over it. */
+    public static final int FIRM = 0, CRUST = 1, WET = 2;
+    public int trait;
+    /** Of a crust: how much of it has gone, and then the seconds until it is whole again. */
+    public float worn, away;
+    /** Seconds of a climber's weight that a crust bears, and how long the rock takes to grow a new one. */
+    static final float BEARS = 7, GROWS = 6;
+
+    public boolean gone() { return away > 0; }
+
+    public void renew() { worn = away = 0; }
 
     public Hold(int type, float x, float y, float nx, float ny, float wide, int seed) {
         this(type, x, y, nx, ny, wide, seed, 0);
@@ -50,11 +61,11 @@ public final class Hold {
 
     /** What it can take in the direction (fx, fy), a unit vector: the way it would push the climber. */
     float strength(boolean foot, float fx, float fy) {
-        if (foot) return FOOT[type] * ramp(fy, 0.25f, 0.8f);
-        return HAND[type] * ramp(fx * nx + fy * ny, NONE[type], FULL[type]);
+        if (foot) return most(true) * ramp(fy, 0.25f, 0.8f);
+        return most(false) * ramp(fx * nx + fy * ny, NONE[type], FULL[type]);
     }
 
-    float most(boolean foot) { return foot ? FOOT[type] : HAND[type]; }
+    float most(boolean foot) { return foot ? FOOT[type] * (trait == WET ? 0.75f : 1) : HAND[type] * (trait == WET ? 0.62f : 1); }
 
     /** The cosine beyond which it gives nothing, measured from its best direction. */
     float limit(boolean foot) { return foot ? 0.35f : NONE[type] + 0.12f; }

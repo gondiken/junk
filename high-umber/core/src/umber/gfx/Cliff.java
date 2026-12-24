@@ -188,7 +188,7 @@ public final class Cliff {
 
     /** The paints at a height, the change between two places being ragged. */
     public static Look at(float x, float y) {
-        return Look.of((int) Math.floor((y + 1.6f * (noise(x * 0.8f, y * 0.8f, 3) - 0.5f)) / STRETCH) % Look.COUNT);
+        return Look.of((int) Math.floor((y + 1.6f * (noise(x * 0.8f, y * 0.8f, 3) - 0.5f)) / STRETCH) % 6);
     }
 
     private void one(int l, float x, float y, float r1, float r2, float r3) {

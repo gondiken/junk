@@ -23,6 +23,8 @@ public final class App {
     Figure figure;
     Letters letters;
     private Props props;
+    private Weather weather;
+    private float blown;
     final Outfit outfit = new Outfit();
     private final int[] shown = new int[Gear.KINDS];
     int tile = 768;
@@ -107,6 +109,7 @@ public final class App {
         figure.wear = outfit;
         letters = new Letters(paint);
         props = new Props(paint);
+        weather = new Weather(paint);
         fresh = null;
         for (int i = 0; i < 3; i++) {
             views[i] = new Scene(paint);
@@ -191,7 +194,7 @@ public final class App {
         else map(dt, tall);
         if (sweep < 2) curtain(tall);
         paint.lay();
-        sound.place(screen == CLIMB ? playPlace : Math.round(at), play == null ? 0 : play.climber.cy / play.route.height, screen == CLIMB);
+        sound.place(airOf(screen == CLIMB ? playPlace : Math.round(at)), play == null ? 0 : play.climber.cy / play.route.height, screen == CLIMB);
     }
 
     private void take(Touch t) {
@@ -230,6 +233,9 @@ public final class App {
         sweep = 0.999f;
         sweepLook = lookOf(place);
     }
+
+    /** The tunes were numbered before the last mountains came: the big wall is number 6. */
+    private static int airOf(int place) { return place >= Look.COUNT ? 6 : place < 6 ? place : place + 1; }
 
     private static Look lookOf(int place) { return Look.of(place >= Look.COUNT ? 5 : place); }
 
@@ -344,6 +350,11 @@ public final class App {
         r.height = place == Look.COUNT ? 4.5f : 3.6f + 0.2f * (place % 3);
         r.middle = new float[]{0.05f, 0.1f, 0.12f - 0.1f * (place % 2), -0.05f + 0.1f * (place % 3), 0.02f, 0};
         r.half = place == Look.COUNT ? new float[]{0.8f, 0.72f, 0.62f, 0.60f, 0.5f, 0.4f} : new float[]{1.42f, 1.16f, 0.88f, 0.52f + 0.05f * (place % 3), 0.16f, 0.1f};
+        if (place == 0) {
+            // Lower than the others, so that its last climb shows below the title.
+            r.height = 3.0f;
+            r.half = new float[]{1.42f, 1.10f, 0.72f, 0.26f, 0.1f};
+        }
         return hills[place] = r;
     }
 
@@ -461,6 +472,7 @@ public final class App {
                 fresh.draw(-1.8f, 0, 1.8f, hill(place).height, 120, dt, fade * fade * (3 - 2 * fade), cx, cy, hw, hh);
             }
             props.look = l;
+            if (open) air(place, dt, cx, cy, hw, hh);
             props.turf(-hw * 1.05f, hw * 1.05f, 0.06f, 1.1f, 5 + place, (float) Math.sin(time * 0.9f));
             if (open) spots(place, tall, dt, cx, cy, hw, hh);
             p.lay();
@@ -470,20 +482,38 @@ public final class App {
         bench(tall);
     }
 
+    /** What waits on the last mountains can be seen from afar: falling crumbs, wind, water. */
+    private void air(final int place, float dt, float cx, float cy, float hw, float hh) {
+        final Route r = hill(place);
+        if (place == 6) for (int i = 0; i < 12; i++) {
+            float t = (time * 0.35f + Cliff.hash(i, 1, 8)) % 1, x = r.middle(1.5f) + (Cliff.hash(i, 2, 8) - 0.5f) * 1.3f, y = 0.7f + 2 * Cliff.hash(i, 3, 8);
+            paint.stroke(Paint.DAB + i % 6, x, y - 0.9f * t * t, t * 5 + i, 0.05f, 0.04f, lookOf(place).crust[2], lookOf(place).crust[3], Math.min(1, 4 * t) * (1 - t * t), 0.7f);
+        }
+        if (place == 7) {
+            float f = Climber.gust(time * 1.3f + 3);
+            blown += f * dt * 2.6f;
+            weather.wind(cx, cy, hw, hh, blown, f, time, 0xF7E36A, 0xF08A9A);
+            for (int i = 0; i < 3; i++) weather.pennant(r.middle(1.2f + i) + (i % 2 == 0 ? 0.42f : -0.36f), 1.35f + i * 0.95f, f, time + i, i == 1 ? 0xF7E36A : 0xE8486A, 0xFFF6E2);
+        }
+        if (place == 8) weather.water(new Weather.Bed() { public float at(float y) { return r.middle(y) + 0.16f * (float) Math.sin(y * 2.1f); } }, 0.12f, 0.12f, r.height - 0.5f, 0, r.height, time, 5);
+    }
+
     private void title(float tall) {
         int page = Math.max(0, Math.min(Look.COUNT, Math.round(at)));
         float off = (page - at) * 2, y = tall - top() - 0.36f;
         if (page == 0) {
-            letters.write("HIGH", off - 0.24f, y + 0.09f, 0.25f, 0.22f, 0x2E101C, 0x6A2A1C, 0xFFF3D8, 1, 0.9f, Math.min(1, startUp * 1.2f));
-            letters.write("UMBER", off + 0.06f, y - 0.26f, 0.30f, 0.22f, 0x2E101C, 0x6A2A1C, 0xFFF3D8, 1, 0.9f, Math.max(0, Math.min(1, startUp * 1.2f - 0.3f)));
+            int one = 0x2E101C, two = 0x6A2A1C, under = 0xFFF3D8;
+            letters.write("CLIMB", off - 0.14f, y + 0.10f, 0.29f, 0.22f, one, two, under, 1, 0.9f, Math.min(1, startUp * 1.2f));
+            letters.write("IN", off - 0.57f, y - 0.20f, 0.14f, 0.22f, one, two, under, 1, 0.9f, Math.max(0, Math.min(1, startUp * 1.2f - 0.25f)));
+            letters.write("STYLE", off + 0.10f, y - 0.28f, 0.31f, 0.22f, one, two, under, 1, 0.9f, Math.max(0, Math.min(1, startUp * 1.2f - 0.35f)));
         }
         // Which painting this is, as a row of dabs.
         for (int i = 0; i <= Look.COUNT; i++) {
             Look l = lookOf(i);
             boolean here = i == page, open = save.open(i);
-            float s = here ? 0.088f : 0.05f;
+            float s = here ? 0.080f : 0.045f;
             int c = open ? l.rock[3] : 0xCFC2AA;
-            paint.stroke(Paint.DAB + i % 6, (i - Look.COUNT / 2f) * 0.088f - 0.12f, -tall + bottom() + 0.20f, 0.3f, s * 1.15f, s, c, open ? l.rock[4] : 0xDDD2BC, 1, 0.8f);
+            paint.stroke(Paint.DAB + i % 6, (i - Look.COUNT / 2f) * 0.071f - 0.12f, -tall + bottom() + 0.20f, 0.3f, s * 1.15f, s, c, open ? l.rock[4] : 0xDDD2BC, 1, 0.8f);
         }
     }
 
@@ -685,7 +715,7 @@ public final class App {
 
     private float cellX(int kind) { return (kind - 2.5f) * 0.318f; }
     private float cellY(int item, float tall) { return -tall + bottom() + 0.20f + (Gear.EACH - 1 - item) * rowOf(tall); }
-    private float rowOf(float tall) { return Math.min(0.30f, tall * 0.13f); }
+    private float rowOf(float tall) { return Math.min(0.21f, tall * 0.091f); }
 
     private void wardrobe(float dt, float tall) {
         int page = Math.max(0, Math.min(Look.COUNT, Math.round(at)));

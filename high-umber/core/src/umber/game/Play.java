@@ -52,6 +52,9 @@ final class Play implements Climber.Listener {
         look = wall ? null : Look.of(place);
         cliff = new Cliff(app.paint, look, route, app.tile, 12, true);
         props = new Props(app.paint);
+        weather = new Weather(app.paint);
+        climber.gusts = route.wind;
+        flags();
         lively = new float[route.holds.size()];
         chosen = new float[route.holds.size()];
         climber.listener = this;
@@ -94,7 +97,7 @@ final class Play implements Climber.Listener {
     }
 
     /** The phone threw the pictures away: paint them again. */
-    void rebuild() { cliff = new Cliff(app.paint, look, route, app.tile, 12, true); props = new Props(app.paint); }
+    void rebuild() { cliff = new Cliff(app.paint, look, route, app.tile, 12, true); props = new Props(app.paint); weather = new Weather(app.paint); }
 
     private void setRing(int i) {
         ring = i;
@@ -374,6 +377,68 @@ final class Play implements Climber.Listener {
         app.device.tick(0.5f);
     }
 
+    public void crumbled(Hold h) {
+        app.sound.play(Sound.SLIP, 0.9f, 0.62f, pan(h.x));
+        app.sound.play(Sound.STEP, 0.6f, 0.6f, pan(h.x));
+        app.device.tick(0.7f);
+        int[] c = lookAt(h.x, h.y).crust;
+        for (int i = 0; i < 16; i++) spray(h.x + (i % 5 - 2) * 0.05f, h.y - 0.02f, c[1 + i % 3], 0.9f);
+    }
+
+    private float crumbs, flap, blown;
+    private Weather weather;
+    private float[][] flags;
+
+    /** Two strips of cloth near each ring, where no hold is close enough to be taken for them. */
+    private void flags() {
+        flags = new float[route.rings.size()][4];
+        for (int i = 0; i < flags.length; i++) for (int k = 0; k < 2; k++) {
+            float best = -1;
+            for (int t = 0; t < 60; t++) {
+                float y = route.rings.get(i)[1] + 0.1f + 1.7f * k + (t / 12) * 0.25f, x = route.middle(y) + (t % 12 - 5.5f) * 0.24f, room = Math.min(0.9f, Math.min(x - route.left(y), route.right(y) - x));
+                for (Hold h : route.holds) for (int e = -1; e < 2; e++) room = Math.min(room, (float) Math.hypot(h.x - x - e * 0.3f, h.y - y + 0.15f));
+                if (room > best) {
+                    best = room;
+                    flags[i][2 * k] = x;
+                    flags[i][2 * k + 1] = y;
+                }
+            }
+        }
+    }
+
+
+    /** What the rock and the air do by themselves: crumbs that warn, water that drips off, cloth in the wind. */
+    private void air(float dt) {
+        float worst = 0;
+        Hold weak = null;
+        for (Climber.Limb l : climber.limbs) {
+            if (l.on() && l.hold.trait == Hold.CRUST && l.hold.worn > worst) {
+                worst = l.hold.worn;
+                weak = l.hold;
+            }
+            if (!l.foot && l.wet > 0.25f && l.hold == null | l.on() && Math.random() < dt * 3 * l.wet) spray(l.x, l.y - 0.05f, 0xD8F6FA, 0.12f);
+        }
+        if (weak != null && topped < 0) {
+            crumbs -= dt * (1.4f + 9 * worst * worst);
+            if (crumbs <= 0) {
+                crumbs = 1;
+                int[] c = lookAt(weak.x, weak.y).crust;
+                for (int i = 0; i < 2 + (int) (4 * worst); i++) spray(weak.x + 0.16f * ((float) Math.random() - 0.5f), weak.y - 0.05f, c[1 + i % 3], 0.22f);
+                app.sound.play(Sound.STEP, 0.12f + 0.34f * worst, 1.5f - 0.5f * worst, pan(weak.x));
+                app.device.tick(0.06f + 0.3f * worst * worst);
+            }
+        } else crumbs = 0.4f;
+        float force = climber.gusts > 0 ? climber.wind / climber.gusts : 0;
+        blown += force * dt * 7;
+        if (Math.abs(force) > 0.05f && topped < 0) {
+            flap -= dt * (1.2f + 2.6f * Math.abs(force));
+            if (flap <= 0) {
+                flap = 0.8f + 0.5f * (float) Math.random();
+                app.sound.play(Sound.CLOTH, 0.25f + 0.65f * Math.abs(force), 0.55f + 0.3f * (float) Math.random(), force > 0 ? -0.5f : 0.5f);
+            }
+        } else flap = 0;
+    }
+
     public void leapt() { app.sound.play(Sound.CLOTH, 0.8f, 1.2f, 0); }
 
     private void spray(float x, float y, int colour, float speed) {
@@ -419,6 +484,7 @@ final class Play implements Climber.Listener {
             bits[o + 1] += bits[o + 3] * dt;
         }
         sweat(dt);
+        air(dt);
         ringFlash = Math.max(0, ringFlash - dt * 1.6f);
         camera(dt);
         hint(dt);
@@ -471,6 +537,7 @@ final class Play implements Climber.Listener {
         // After a fall the climber is lowered to the ledge and takes hold again.
         if (climber.hanging && climber.hung > 1.5f && held == null) {
             Hold[] s = route.stances.get(ring);
+            for (Hold h : route.holds) h.renew();
             for (Climber.Limb l : climber.limbs) {
                 Hold h = s[l.index];
                 if (l.state == Climber.FREE && h != null && away(h.at(l.rootX()), h.y, l.rootX(), l.rootY()) < (l.foot ? 0.95f : 0.8f)) climber.to(l, h);
@@ -578,6 +645,15 @@ final class Play implements Climber.Listener {
             props.look = lookAt(0, route.height);
             props.turf(route.left(route.height) + 0.1f, route.right(route.height) - 0.1f, route.height + 0.01f, 0.13f, 8, wind());
         }
+        for (int i = 0; i < route.streams.size(); i++) {
+            final float[] s = route.streams.get(i);
+            weather.water(new Weather.Bed() { public float at(float y) { return Route.stream(s, y); } }, s[0], 0.05f, route.height - 0.04f, y0, y1, time, i * 7);
+        }
+        float force = route.wind > 0 ? climber.wind / route.wind : 0;
+        if (route.wind > 0) for (int i = 0; i < route.rings.size(); i++) {
+            float[] r = route.rings.get(i);
+            for (int k = 0; k < 2; k++) weather.pennant(flags[i][2 * k], flags[i][2 * k + 1], force, time + i + k * 2, (i + k) % 2 == 0 ? 0xF7D84A : 0xD8305E, 0xFFF6E2);
+        }
         for (int i = 0; i < route.rings.size(); i++) {
             float[] r = route.rings.get(i);
             if (r[1] > y0 - 0.5f && r[1] < y1 + 0.5f) props.ring(r[0], r[1], i <= ring, i == ring ? ringFlash : 0);
@@ -589,6 +665,7 @@ final class Play implements Climber.Listener {
             props.look = lookAt(h.x, h.y);
             if (h.type == Hold.ROOT) props.root(h, lively[i], chosen[i], time);
             else props.hold(h, lively[i], chosen[i], time);
+            if (h.trait == Hold.WET) weather.drops(h.x, h.y, time, i);
         }
         if (choice == route.top) {
             props.look = near;
@@ -602,11 +679,12 @@ final class Play implements Climber.Listener {
             int o = i * 8;
             if (bits[o + 4] > 0) p.stroke(Paint.DAB + i % 6, bits[o], bits[o + 1], bits[o + 7], bits[o + 6] * 1.6f, bits[o + 6], (int) bits[o + 5], (int) bits[o + 5], Math.min(1, bits[o + 4] * 3), 0.6f);
         }
+        if (route.wind > 0) weather.wind(camX, camY, half, hh, blown, force, time, 0xF7D84A, 0xF08A9A);
         if (hintLimb != null) ghost(p);
         p.lay();
     }
 
-    private float wind() { return (float) Math.sin(time * 0.9f) + 0.5f * (float) Math.sin(time * 2.3f); }
+    private float wind() { return climber.wind * 1.4f + (float) Math.sin(time * 0.9f) + 0.5f * (float) Math.sin(time * 2.3f); }
 
     private float clipX, clipY;
 

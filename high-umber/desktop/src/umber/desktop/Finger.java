@@ -28,7 +28,7 @@ public final class Finger {
         int plans = 0, moves = 0;
         Map<String, Integer> failed = new HashMap<String, Integer>();
         Maker.barred.clear();
-        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && n[0] < most && plans < (place == 6 ? 220 : 40)) {
+        while (Hand.climbing(o.app) && Hand.topped(o.app) < 0 && n[0] < most && plans < (place == umber.gfx.Look.COUNT ? 220 : 40)) {
             Climber c = Hand.climber(o.app); Route r = Hand.route(o.app);
             for (int k = 0; k < 400 && (c.hanging || c.leaper != null || c.hands() + c.feet() < 2 && k < 200); k++) hand.rest(1);
             Hold[] now = new Hold[4];
@@ -47,7 +47,7 @@ public final class Finger {
             for (Maker.Spot m : w.moves) {
                 moves++;
                 // Arms that burn get a rest where the feet stand.
-                if (c.feet() > 0 && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.6f)
+                if (c.feet() > 0 && !Lab.crusty(c) && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.6f)
                     for (int k = 0; k < 360 && !c.hanging && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.3f; k++) hand.rest(1);
                 boolean went = hand.move(m.limb, m.on[m.limb], 0.35f);
                 if (!went && System.getProperty("tell") != null) System.out.printf("  %d: limb %d to type %d at %.2f,%.2f leap %b; body %.2f,%.2f on %s%n", n[0], m.limb, m.on[m.limb].type, m.on[m.limb].x, m.on[m.limb].y, m.leap, c.cx, c.cy, c.limbs[m.limb].hold == null ? "nothing" : c.limbs[m.limb].hold.type + String.format(" %.2f,%.2f", c.limbs[m.limb].hold.x, c.limbs[m.limb].hold.y));

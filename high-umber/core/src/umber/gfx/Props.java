@@ -21,7 +21,21 @@ public final class Props {
 
     /** One hold. Lively, 0 to 1, makes it stand out while a hand or foot could go there; chosen, the one it would take. */
     public void hold(Hold o, float lively, float chosen, float time) {
+        if (o.trait == Hold.CRUST) {
+            crust(o, lively, chosen, time);
+            return;
+        }
         int[] c = look.hold;
+        if (o.trait == Hold.WET) {
+            // Water parts round it: a dark hollow, and foam along the top.
+            c = wet(c);
+            boolean chip = o.type == Hold.CHIP;
+            paint.stroke(Paint.DAB + (o.seed & 3), o.x, o.y - 0.07f, 0, (chip ? 0.17f : 0.30f) + o.wide * 2, chip ? 0.16f : 0.27f, 0x0A1C26, 0x12303E, 0.95f, 0.2f);
+            for (int i = 0; i < 6 && !chip; i++) {
+                float k = (i - 2.5f) / 2.5f, beat = 0.5f + 0.5f * (float) Math.sin(time * 9 + i * 2.4f + o.seed);
+                paint.stroke(Paint.DAB + i, o.x + k * (0.10f + o.wide), o.y + 0.055f - 0.05f * k * k + 0.025f * beat, -k, 0.07f + 0.03f * beat, 0.032f, 0xFFFFFF, 0xCDEEF4, 0.9f, 0.8f);
+            }
+        }
         int s = o.seed;
         float grow = 1 + 0.10f * lively + 0.16f * chosen, x = o.x, y = o.y;
         float r1 = h(s, 1), r2 = h(s, 2), r3 = h(s, 3);
@@ -77,6 +91,55 @@ public final class Props {
             }
             case Hold.LEDGE: ledge(o, grow, light, top, mid, dark); break;
             default:
+        }
+    }
+
+    private int[] wetOf, wetHold;
+
+    private int[] wet(int[] c) {
+        if (wetOf != c) {
+            wetOf = c;
+            wetHold = new int[]{Tint.mix(c[0], 0x081C28, 0.6f), Tint.mix(c[1], 0x8A2410, 0.5f), Tint.mix(c[2], 0xF2782C, 0.75f), 0xFFFFFF};
+        }
+        return wetHold;
+    }
+
+    /** Shards of dried mud, cracked apart from the start. Under load the cracks open, the ends drop off and it shakes. */
+    private void crust(Hold o, float lively, float chosen, float time) {
+        int[] c = look.crust;
+        int s = o.seed;
+        float up = o.type == Hold.SIDE ? (float) Math.atan2(o.ny, o.nx) - 1.5708f : 0, co = (float) Math.cos(up), si = (float) Math.sin(up);
+        // The scar it leaves, and leaves again.
+        paint.stroke(Paint.DAB + (s & 3), o.x, o.y - 0.03f, up, 0.27f, 0.12f, Tint.times(look.rock[0], 0.9f), look.rock[1], o.gone() || o.worn > 0 ? 1 : 0.6f, 0.2f);
+        float whole = o.gone() ? Math.max(0, 1 - o.away / 0.6f) : 1, worn = o.gone() ? 0 : o.worn;
+        if (whole <= 0) return;
+        // The hand hides the hold, so its cracks run out into the rock around it.
+        for (int i = 0; i < 9 && worn > 0.05f; i++) {
+            float a = i * 0.698f + 0.4f * h(s, 60 + i), reach = Math.min(1, worn * 1.25f) * (0.10f + 0.13f * h(s, 70 + i)), from = 0.09f, bend = a + 0.7f * (h(s, 80 + i) - 0.5f);
+            float ex = o.x + (from * 1.25f + reach) * (float) Math.cos(a), ey = o.y - 0.02f + (from * 0.7f + reach) * (float) Math.sin(a);
+            paint.stroke(Paint.EDGE + (i & 3), o.x + (from * 1.25f + reach / 2) * (float) Math.cos(a), o.y - 0.02f + (from * 0.7f + reach / 2) * (float) Math.sin(a), a, reach * 1.2f, 0.030f, 0x24101A, 0x3A1A22, 1, 0.1f);
+            if (worn > 0.45f) paint.stroke(Paint.EDGE + (i + 1 & 3), ex + 0.05f * (float) Math.cos(bend), ey + 0.05f * (float) Math.sin(bend), bend, 0.13f * (worn - 0.3f) * 1.6f, 0.022f, 0x24101A, 0x3A1A22, 1, 0.1f);
+        }
+        if (chosen > 0.02f) halo(o, chosen, time);
+        float grow = whole * (1 + 0.10f * lively + 0.14f * chosen), shake = worn > 0.3f ? (worn - 0.3f) * 0.012f : 0, wide = 0.085f + o.wide * 0.55f;
+        shadow(o.x, o.y - 0.05f, wide * 3.4f * grow, 0.24f * grow, up, 0.7f);
+        int light = Tint.mix(c[2], 0xFFFFFF, 0.2f * lively), top = Tint.mix(c[3], 0xFFFFFF, 0.4f * lively);
+        for (int i = 0; i < 4; i++) {
+            // The outer shards go first.
+            float gone = i == 0 ? 0.62f : i == 3 ? 0.36f : 2;
+            if (worn > gone) continue;
+            float k = h(s, 30 + i), q = h(s, 40 + i), open = 1 + 0.35f * worn, along = (i - 1.5f) * wide * 0.52f * open * grow, off = (-0.012f + 0.018f * k - worn * 0.030f * Math.abs(i - 1.5f)) * grow;
+            float a = up + (k - 0.5f) * 0.45f + (i - 1.5f) * -0.28f * worn, jx = shake * (float) Math.sin(time * 47 + i * 2), jy = shake * (float) Math.sin(time * 53 + i);
+            float x = o.x + along * co - off * si + jx, y = o.y + along * si + off * co + jy, w = wide * (0.66f + 0.2f * q) * grow;
+            put(Paint.DAB + (i + s & 3), x + 0.004f - si * -0.035f, y - 0.035f * co, a, w * 1.08f, 0.125f * grow, c[0], c[1], 0.5f);
+            put(Paint.KNIFE + (i + s & 7), x + si * 0.018f, y - 0.018f * co, a, w, 0.075f * grow, c[1], light, 0.6f);
+            put(Paint.RIDGED + (i + s) % 6, x - si * 0.008f, y + 0.008f * co, a, w * 0.98f, 0.036f * grow, light, top, 0.9f);
+        }
+        // Cracks between them.
+        for (int i = 0; i < 3; i++) {
+            float along = (i - 1) * wide * 0.52f * grow, w = (0.016f + 0.026f * worn) * grow;
+            if (i == 2 && worn > 0.36f || i == 0 && worn > 0.62f) continue;
+            put(Paint.EDGE + (i & 3), o.x + along * co + 0.02f * si, o.y + along * si - 0.022f * co, up + 1.57f + (h(s, 50 + i) - 0.5f) * 0.9f, 0.125f * grow, w, 0x1E0A12, 0x1E0A12, 0.3f);
         }
     }
 

@@ -53,7 +53,9 @@ public final class Save {
         if (text == null) return;
         try {
             String[] l = text.split("\n"), a = l[1].trim().split(" "), w = l[2].trim().split(" "), o = l[3].trim().split(" ");
-            for (int i = 0; i < Look.COUNT * ROUTES; i++) done[i / ROUTES][i % ROUTES] = bound(a[i], 2);
+            // Saves from before there were nine mountains are shorter; the big wall was then the seventh page.
+            boolean old = a.length <= 36;
+            for (int i = 0; i < Math.min(a.length, Look.COUNT * ROUTES); i++) done[i / ROUTES][i % ROUTES] = bound(a[i], 2);
             for (int i = 0; i < worn.length; i++) {
                 worn[i] = bound(w[i], Gear.EACH - 1);
                 if (!owns(i, worn[i])) worn[i] = 0;
@@ -61,6 +63,7 @@ public final class Save {
             sound = o[0].equals("1");
             music = o[1].equals("1");
             page = bound(o[2], Look.COUNT);
+            if (old && page == 6) page = Look.COUNT;
             wall = bound(o[3], 999);
             wallTops = bound(o[4], 999);
             moves = bound(o[5], 999);

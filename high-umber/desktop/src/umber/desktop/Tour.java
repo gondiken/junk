@@ -139,6 +139,7 @@ public final class Tour {
                 case "still": o.still(); break;
                 case "climb": Hand.begin(o.app, (int) f[1], (int) f[2]); o.run(2); break;
                 case "let": for (umber.sim.Climber.Limb l : Hand.climber(o.app).limbs) Hand.climber(o.app).free(l); break;
+                case "crust": for (umber.sim.Climber.Limb l : Hand.climber(o.app).limbs) if (l.on() && l.index < 2) l.hold.trait = umber.sim.Hold.CRUST; break;
                 case "tired": for (umber.sim.Climber.Limb l : Hand.climber(o.app).limbs) l.tired = l.index < 2 ? f[1] : 0; break;
                 case "film": for (int k = 0; k < f[1]; k++) { o.run(f[2]); o.still(); } break;
                 case "perf": o.perf(); break;

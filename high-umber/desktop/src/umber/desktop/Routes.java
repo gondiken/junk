@@ -7,11 +7,12 @@ import java.util.concurrent.*;
 
 /** Makes assets/routes.txt: for every climb it tries designs until one can be planned and played to the top without a slip. */
 public final class Routes {
-    /** place 0 to 5, climb 0 to 5; place 6 is the big wall. */
+    /** place 0 to 8, climb 0 to 5; place 9 is the big wall. */
     static Maker.Plan plan(int place, int climb, int seed) {
         Maker.Plan p = new Maker.Plan(seed);
-        float t = (place * 6 + climb) / 35f;
-        p.height = place == 0 && climb == 0 ? 6.2f : 7.5f + 0.7f * climb + 0.9f * place;
+        // The last three mountains start again a little easier: each has something new to get used to.
+        float t = place < 6 ? (place * 6 + climb) / 35f : 0.52f + 0.075f * climb + 0.04f * (place - 6);
+        p.height = place > 5 ? 9.2f + 0.6f * climb + 0.3f * (place - 6) : 0.9f * (place == 0 && climb == 0 ? 6.2f : 7.5f + 0.7f * climb + 0.9f * place);
         // Further apart, smaller, fewer to choose from: the first climb is a ladder, the last ones take thought at every move.
         p.gap = 0.36f + 0.15f * t;
         p.extra = 0.80f - 0.62f * t;
@@ -26,6 +27,10 @@ public final class Routes {
             case 2: p.domes = 0.22f + 0.05f * climb; p.edges = small * 0.7f; p.sides = climb > 2 ? 0.15f : 0.05f; break;
             case 3: p.roots = 1 + (climb + 1) / 3; p.edges = small * 0.7f; p.domes = 0.12f; p.sides = 0.12f; break;
             case 4: p.leaps = 1 + climb / 3; p.sides = 0.22f; p.edges = small * 0.65f; p.domes = 0.12f; break;
+            case 6: p.crust = 0.30f + 0.06f * climb; p.edges = 0.10f + 0.03f * climb; p.sides = climb > 1 ? 0.10f : 0; p.leaps = climb == 3 || climb == 5 ? 1 : 0; p.extra += 0.12f; break;
+            case 7: p.wind = 2.4f + 0.5f * climb; p.edges = 0.18f + 0.03f * climb; p.domes = climb > 1 ? 0.12f : 0; p.roots = climb == 2 || climb == 4 ? 2 : climb > 4 ? 1 : 0; p.leaps = climb == 3 || climb == 5 ? 1 : 0; break;
+            case 8: p.streams = 1 + (climb + 1) / 2; p.edges = 0.12f + 0.03f * climb; p.domes = 0.10f; p.sides = 0.10f; p.extra += 0.12f; p.roots = climb == 3 ? 1 : 0; p.leaps = climb == 4 ? 1 : 0;
+                if (climb == 5) { p.wind = 3f; p.crust = 0.25f; p.streams = 2; } break;
             default: p.edges = 0.34f; p.sides = 0.20f; p.domes = 0.26f + 0.02f * climb; p.roots = 1 + climb / 4; p.leaps = climb > 1 ? 1 : 0; p.bare = climb;
         }
         return p;
@@ -51,10 +56,10 @@ public final class Routes {
     static String make(int place, int climb) {
         int i = place * 6 + climb, found = 0;
         // Within a mountain it rises too, and the next one starts a little easier than the last one ended.
-        float want = 0.36f + 0.72f * (place * 5 + climb) / 30f, gear = place / 6f, best = 1e9f, bestHard = 0;
+        float want = place < 6 ? 0.36f + 0.72f * (place * 5 + climb) / 30f : 0.70f + 0.05f * climb + 0.04f * (place - 6), gear = Math.min(1, place / 6f), best = 1e9f, bestHard = 0;
         Route keep = null;
         String how = "";
-        for (int k0 = 1; k0 < (i < 24 ? 100 : 500) && found < (i < 6 ? 8 : 30); k0++) {
+        for (int k0 = 1; k0 < (i < 24 ? 100 : 500) && found < (i < 6 ? 8 : i < 36 ? 30 : 12); k0++) {
             int seed = 1000 * place + 100 * climb + k0 % 100 + k0 / 100 * 10000 + Integer.getInteger("salt", 0) * 100000;
             Route r = Route.read(Maker.draw(plan(place, climb, seed)).write());
             // Nobody should get up by pulling on the next highest thing, but for the first two climbs.
@@ -68,6 +73,11 @@ public final class Routes {
             for (int k = 0; fine && k < r.rings.size(); k++) {
                 Maker.Way w = Maker.findTo(r, r.stances.get(k), k + 1 < r.rings.size() ? r.stances.get(k + 1) : null, 350);
                 fine = w.done && Lab.play(r, r.stances.get(k), w, null, 1, false);
+                if (fine && r.wind > 0) {
+                    Lab.PHASE.set(4f);
+                    fine = Lab.play(r, r.stances.get(k), w, null, 1, false);
+                    Lab.PHASE.remove();
+                }
                 moves += w.moves.size();
                 ways.add(w);
             }
@@ -137,14 +147,14 @@ public final class Routes {
     }
 
     public static void main(String[] a) throws Exception {
-        final String[] out = new String[37];
+        final String[] out = new String[55];
         ExecutorService e = Executors.newFixedThreadPool(4);
         final boolean wallOnly = a.length > 1;
         // Only some, as -Donly=" 4 35 ", with other seeds from -Dsalt=1 on: for a climb that has shown a fault.
         String only = System.getProperty("only");
-        if (!wallOnly && System.getProperty("only") != null) { List<String> had = Files.readAllLines(Paths.get(a[0])); for (int i = 0; i < 37; i++) out[i] = had.get(i); }
-        if (wallOnly) { List<String> had = Files.readAllLines(Paths.get(a[0])); for (int i = 0; i < 36; i++) out[i] = had.get(i); out[36] = wall(); }
-        else for (int i = 35; i >= 0; i--) { if (only != null && !only.contains(" " + i + " ")) continue; final int k = i; e.submit(new Runnable() { public void run() { try { out[k] = k == 36 ? wall() : make(k / 6, k % 6); } catch (Throwable t) { t.printStackTrace(); } } }); }
+        if (!wallOnly && System.getProperty("only") != null) { List<String> had = Files.readAllLines(Paths.get(a[0])); for (int i = 0; i < 55; i++) out[i] = had.get(i); }
+        if (wallOnly) { List<String> had = Files.readAllLines(Paths.get(a[0])); for (int i = 0; i < 54; i++) out[i] = had.get(i); out[54] = wall(); }
+        else for (int i = 53; i >= 0; i--) { if (only != null && !only.contains(" " + i + " ")) continue; final int k = i; e.submit(new Runnable() { public void run() { try { out[k] = k == 54 ? wall() : make(k / 6, k % 6); } catch (Throwable t) { t.printStackTrace(); } } }); }
         e.shutdown(); e.awaitTermination(1, TimeUnit.HOURS);
         StringBuilder b = new StringBuilder();
         for (String s : out) b.append(s).append('\n');

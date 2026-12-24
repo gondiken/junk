@@ -321,16 +321,26 @@ public final class Figure {
             put(Paint.KNIFE + 3, cx - 0.07f * o, cy + 0.0f, bz + 0.036f, o, s - 0.25f, 0.2f, 0.11f, topMark[3], topMark[4], 0.42f);
             put(Paint.KNIFE + 5, cx + 0.07f * o, cy + 0.0f, bz + 0.036f, o, s + 0.25f, 0.2f, 0.11f, topMark[2], topMark[3], 0.42f);
         }
+        else if (wear.pattern == 3)
+            for (int k = 0; k < 4; k++) {
+                float t = 0.17f + k * 0.095f, side = 0.105f - k * 0.07f;
+                put(Paint.KNIFE + k, hx + ux * t + side * o, hy + uy * t + side * s, bz + 0.036f, -o * 0.72f + ux, -s * 0.72f + uy, 0.16f, 0.075f, topMark[2], topMark[3], 0.45f);
+            }
+        else if (wear.pattern == 4)
+            for (int k = 0; k < 9; k++) {
+                float t = 0.15f + (k / 3) * 0.12f, side = (k % 3 - 1) * 0.085f + (k / 3 % 2) * 0.04f - 0.02f;
+                put(Paint.DAB + k % 6, hx + ux * t + side * o, hy + uy * t + side * s, bz + 0.036f, 1, 0, 0.055f, 0.05f, topMark[2], topMark[3], 0.6f);
+            }
         // Harness, leg loops and the chalk bag swinging behind.
         float wx = hx + ux * 0.10f, wy = hy + uy * 0.10f;
         put(Paint.RIDGED, wx - 0.055f * o, wy - 0.055f * s, hz + 0.115f, o, s + 0.08f, 0.17f, 0.045f, harness[3], harness[4], 0.5f);
         put(Paint.RIDGED + 2, wx + 0.065f * o, wy + 0.065f * s, hz + 0.115f, o, s - 0.08f, 0.17f, 0.045f, harness[2], harness[3], 0.5f);
-        float tx = -c.vx * 0.05f, k = 90, d = 7;
+        float tx = -c.vx * 0.05f + c.wind * 0.022f, k = 90, d = 7;
         if (dt > 0) {
             float h = Math.min(dt, 0.03f);
             bag[1] += ((tx - bag[0]) * k - bag[1] * d) * h;
             bag[0] += bag[1] * h;
-            tailV += ((-c.vx * 0.05f - tailX) * 60 - tailV * 5) * h;
+            tailV += ((-c.vx * 0.05f + c.wind * 0.02f - tailX) * 60 - tailV * 5) * h;
             tailX += tailV * h;
         }
         float bx = wx + bag[0] + 0.05f, by = wy - 0.105f, z0 = hz + 0.17f, tall = wear.bagShape == 1 ? 1.3f : 1;
@@ -382,6 +392,23 @@ public final class Figure {
             put(Paint.KNIFE + 1, kx - 0.03f + tailX, ky - 0.055f, hz + 0.21f, -0.35f + tailX * 3, -1, 0.12f, 0.045f, hat[2], hat[3], 0.5f);
             put(Paint.KNIFE + 4, kx + 0.03f + tailX * 1.3f, ky - 0.06f, hz + 0.22f, 0.3f + tailX * 3, -1, 0.13f, 0.045f, hat[1], hat[2], 0.5f);
             put(Paint.DAB, kx, ky, hz + 0.23f, 1, 0, 0.05f, 0.04f, hat[3], hat[4], 0.5f);
+        } else if (wear.head == 6) {
+            // A flying cap, its goggles pushed round to the back.
+            ball(90, hx, hy + 0.03f - tip * 0.02f, hz + 0.09f, 0.102f, 0.102f, hat, 16, 0.11f, 0.05f, 0.2f, 1);
+            put(Paint.EDGE + 1, hx, hy + 0.05f, hz + 0.23f, 0, 1, 0.15f, 0.02f, hat[0], hat[1], 0.4f);
+            put(Paint.RIDGED + 1, hx, hy + 0.012f - tip * 0.02f, hz + 0.24f, 1, 0.05f, 0.20f, 0.03f, hat[0], hat[1], 0.5f);
+            for (int i = -1; i < 2; i += 2) {
+                put(Paint.DAB + 2, hx + i * 0.036f, hy + 0.012f - tip * 0.02f, hz + 0.25f, 1, 0, 0.068f, 0.06f, band[1], band[2], 0.7f);
+                put(Paint.DAB + 4, hx + i * 0.036f, hy + 0.014f - tip * 0.02f, hz + 0.26f, 1, 0, 0.04f, 0.035f, 0x24506A, 0xBFEDF4, 0.8f);
+            }
+            put(Paint.KNIFE + 2, hx + tailX * 0.7f, hy - 0.075f, hz + 0.2f, tailX * 4, -1, 0.09f, 0.045f, band[2], band[3], 0.5f);
+        } else if (wear.head == 7) {
+            // A rain hat with a long brim down the neck.
+            float y = hy + 0.015f - tip * 0.04f;
+            ball(91, hx, y - 0.02f, hz + 0.09f, 0.135f, 0.095f, hat, 18, 0.11f, 0.02f, 1, 0);
+            ball(92, hx - turn * 0.02f, y + 0.045f, hz + 0.15f, 0.09f, 0.08f, hat, 10, 0.085f, 0.12f, 0, 1);
+            put(Paint.KNIFE + 3, hx, y - 0.075f, hz + 0.25f, 1, 0, 0.20f, 0.05f, hat[3], hat[4], 0.6f);
+            put(Paint.EDGE + 2, hx, y + 0.0f, hz + 0.26f, 1, 0, 0.165f, 0.024f, band[2], band[1], 0.5f);
         } else {
             ball(89, hx, hy + 0.045f - tip * 0.02f, hz + 0.09f, 0.10f, 0.088f, hat, 15, 0.10f, 0.06f, 0, 1);
             // The peak turned backwards.

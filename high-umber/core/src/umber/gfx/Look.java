@@ -7,6 +7,8 @@ public final class Look {
     public int rareA, rareB;
     /** Holds from shade to light. */
     public int[] hold;
+    /** Holds that are only a crust. */
+    public int[] crust = {0x4A1620, 0xA2382E, 0xE0694A, 0xFBB492};
     /** Sky from the top down to the horizon, its clouds, and the far land from back to front. */
     public int[] sky, land;
     public int cloud, sun, haze;
@@ -22,8 +24,8 @@ public final class Look {
     public float lampX = -0.52f, lampY = 0.6f, gleam = 0.55f;
     public float[] warm = {1f, 0.95f, 0.82f}, cool = {1f, 0.95f, 0.8f};
 
-    public static final int COUNT = 6;
-    private static final Look[] ALL = {quarry(), slate(), dunes(), gorge(), chalk(), night()};
+    public static final int COUNT = 9;
+    private static final Look[] ALL = {quarry(), slate(), dunes(), gorge(), chalk(), night(), crumble(), pass(), falls()};
 
     public static Look of(int place) { return ALL[Math.max(0, Math.min(COUNT - 1, place))]; }
 
@@ -141,6 +143,81 @@ public final class Look {
         l.lean = 0.12f;
         l.round = 0.25f;
         l.sea = true;
+        return l;
+    }
+
+    /** Mustard earth pillars in a hot haze: some of it is hardly more than dried mud. */
+    private static Look crumble() {
+        Look l = new Look();
+        l.rock = new int[]{0x7A5430, 0x9C7032, 0xBC8C36, 0xD0A448, 0xE0BE6A};
+        l.rareA = 0xAE7A5C;
+        l.rareB = 0xE9DCA0;
+        l.hold = new int[]{0x1B1236, 0x382B70, 0x6656B4, 0xC2B6F4};
+        l.sky = new int[]{0x7E6FA6, 0xAD8DB2, 0xDDAFA8, 0xF6D3A4};
+        l.cloud = 0xFBE4CC;
+        l.sun = 0xFFF6D6;
+        l.haze = 0xEBC6A6;
+        l.land = new int[]{0xB98FA0, 0xA06E7C, 0x85505A, 0x5E3540};
+        l.grass = new int[]{0x3E3A24, 0x6C6C34, 0x9C9A4C, 0xCFCB80};
+        l.bloom = new int[]{0xB45FC0, 0xFFF1C8};
+        l.slabW = 0.62f;
+        l.slabH = 0.55f;
+        l.lean = 0.02f;
+        l.round = 0.45f;
+        l.crack = 0.8f;
+        l.bands = 0.5f;
+        l.grain = 0.2f;
+        l.stray = 0.35f;
+        return l;
+    }
+
+    /** Rose rock at a high pass, lilac morning, strips of cloth in the wind. */
+    private static Look pass() {
+        Look l = new Look();
+        l.rock = new int[]{0x46213F, 0x7F3A57, 0xB4606F, 0xD48E88, 0xEBBBA6};
+        l.rareA = 0x7E5C94;
+        l.rareB = 0xF0CFA0;
+        l.hold = new int[]{0x0C2234, 0x17566A, 0xBFEDE0, 0xF6FFF8};
+        l.sky = new int[]{0x8FA6D8, 0xB6BEE2, 0xE0CFE0, 0xFBE3D2};
+        l.cloud = 0xFFFFFF;
+        l.sun = 0xFFF9E6;
+        l.haze = 0xE6DAEA;
+        l.land = new int[]{0xE9EDF6, 0xB2BCDC, 0x8088B4, 0x565A86};
+        l.grass = new int[]{0x2E3A3A, 0x547060, 0x8BA57C, 0xCBD6A0};
+        l.bloom = new int[]{0xF7E36A, 0xFFFFFF};
+        l.slabW = 0.8f;
+        l.slabH = 1.5f;
+        l.lean = 0.55f;
+        l.round = 0.12f;
+        l.crack = 0.55f;
+        l.grain = 0.95f;
+        l.stray = 0.35f;
+        return l;
+    }
+
+    /** Black basalt behind falling water. */
+    private static Look falls() {
+        Look l = new Look();
+        l.rock = new int[]{0x0F161C, 0x1E2B32, 0x32464B, 0x506A69, 0x86A09A};
+        l.rareA = 0x4E6E34;
+        l.rareB = 0x8A5A3C;
+        l.hold = new int[]{0x3A1C12, 0xB4602A, 0xF8B94C, 0xFFEBA8};
+        l.crust = new int[]{0x3E1A2A, 0xA04A5A, 0xE79A98, 0xFFD9CC};
+        l.sky = new int[]{0x5E8C96, 0x92B4B2, 0xC8D4C4, 0xF4E0C2};
+        l.cloud = 0xFAF6EA;
+        l.sun = 0xFFF6DA;
+        l.haze = 0xD2DED6;
+        l.land = new int[]{0x9CBCB8, 0x6C9890, 0x3F6E5E, 0x234A3C};
+        l.grass = new int[]{0x12301F, 0x2A5E30, 0x5C9434, 0xAECB4E};
+        l.bloom = new int[]{0xFFFFFF, 0xF2A0B8};
+        l.slabW = 0.42f;
+        l.slabH = 2.3f;
+        l.lean = 0.02f;
+        l.round = 0.3f;
+        l.crack = 0.7f;
+        l.grain = 1.57f;
+        l.stray = 0.15f;
+        l.gleam = 0.8f;
         return l;
     }
 

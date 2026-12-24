@@ -10,8 +10,8 @@ javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -d build/desk $(find c
 run() { java -Dumber.shim="$PWD/build/libglshim.so" -cp build/desk umber.desktop."$@"; }
 all() { for p in $P; do wait "$p"; done; P=""; }
 P=""
-# A shaky finger climbs all 36 climbs; every line should say "top".
-for r in "0 9" "9 18" "18 27" "27 36"; do run Finger $r 0.1 & P="$P $!"; done
+# A shaky finger climbs all 54 climbs; every line should say "top".
+for r in "0 14" "14 27" "27 40" "40 54"; do run Finger $r 0.1 & P="$P $!"; done
 all
 # Pulling and jumping alone should top no more than the first few.
 java -cp build/desk umber.desktop.Lazy -1 0.2 | tail -1

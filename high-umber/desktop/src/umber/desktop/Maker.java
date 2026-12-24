@@ -10,7 +10,9 @@ public final class Maker {
         int seed;
         float height = 9, gap = 0.42f, wander = 0.6f, extra = 0.5f, feet = 1, run = 4.1f;
         float edges, sides, domes;
-        int roots, leaps, bare;
+        int roots, leaps, bare, streams;
+        /** The share of hand holds that are only crust, and the strongest gust. */
+        float crust, wind;
         Plan(int seed) { this.seed = seed; }
     }
 
@@ -138,9 +140,49 @@ public final class Maker {
                 if (!rest && two.distance(one.x, one.y) < 0.19f + one.wide * 0.5f) { o.holds.remove(i); break; }
             }
         }
+        surprises(p, o, r);
         o.top = new Hold(Hold.TOP, mx, p.height, 0, 1, 0.75f, count);
         o.holds.add(o.top);
         return o;
+    }
+
+    /** Crust, wind and water, on a finished climb; never where it rests. */
+    private static void surprises(Plan p, Route o, Random r) {
+        o.wind = p.wind;
+        Set<Hold> rests = new HashSet<Hold>();
+        for (Hold[] st : o.stances) rests.addAll(Arrays.asList(st));
+        for (int n = 0; n < p.streams; n++) {
+            float[] s = new float[2 + (int) Math.ceil(o.height * 2) + 1];
+            s[0] = mix(r, 0.17f, 0.26f);
+            float f = mix(r, 0.7f, 1.1f), a = mix(r, 0, 6.28f), side = n % 2 == 0 ? 1 : -1;
+            for (int i = 1; i < s.length; i++) {
+                float y = (i - 1) / 2f, x = side * 0.3f + 0.6f * (float) Math.sin(y * f + a);
+                // Past a rest it runs at the side.
+                for (int k = 0; k < o.rings.size(); k++) {
+                    float d = Math.abs(y - o.rings.get(k)[1] + 1), w = Math.max(0, 1 - Math.max(0, d - 1.0f) / 1.4f);
+                    x += (side * (0.95f + 0.25f * (n / 2)) - x) * w;
+                }
+                s[i] = o.middle(y) + x;
+            }
+            // Water falls: it never runs far sideways.
+            for (int k = 0; k < 60; k++) for (int i = 2; i < s.length; i++) {
+                float d = s[i] - s[i - 1], over = Math.abs(d) - 0.24f;
+                if (over > 0) {
+                    s[i] -= Math.signum(d) * over / 2;
+                    s[i - 1] += Math.signum(d) * over / 2;
+                }
+            }
+            o.streams.add(s);
+            for (Hold h : o.holds) if (!rests.contains(h) && h.type != Hold.LEDGE && h.type != Hold.ROOT && Math.abs(h.x - Route.stream(s, h.y)) < s[0] + 0.03f) h.trait = Hold.WET;
+        }
+        // Two crusts in a row at most on the way up.
+        int row = 0;
+        if (p.crust > 0) for (Hold h : o.holds) {
+            if (h.type == Hold.CHIP || h.type >= Hold.ROOT || rests.contains(h) || h.y < 2.2f || h.y > o.height - 0.6f) continue;
+            boolean c = row < 2 && r.nextFloat() < p.crust;
+            row = c ? row + 1 : 0;
+            if (c) h.trait = Hold.CRUST;
+        }
     }
 
     // ---- Finding a way ------------------------------------------------------------------------------------------------

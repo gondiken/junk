@@ -48,6 +48,15 @@ public final class Lab {
     static final ThreadLocal<Boolean> NONSTOP = new ThreadLocal<Boolean>();
     static final ThreadLocal<Float> BURNT = new ThreadLocal<Float>();
 
+    /** Where in the rhythm of the wind play starts. */
+    static final ThreadLocal<Float> PHASE = new ThreadLocal<Float>();
+
+    /** Whether the climber stands or hangs on something that will not bear it for long. */
+    static boolean crusty(Climber c) {
+        for (Climber.Limb l : c.limbs) if (l.on() && l.hold.trait == Hold.CRUST) return true;
+        return false;
+    }
+
     static float spent(Climber c) { return Math.max(c.limbs[0].tired, c.limbs[1].tired); }
 
     static boolean play(Route r, Hold[] st, Maker.Way w, List<BufferedImage> film, float every, boolean tell) {
@@ -58,7 +67,11 @@ public final class Lab {
             public void slipped(Climber.Limb l) { slips[l.foot ? 1 : 0]++; }
             public void caught(float s) { }
             public void leapt() { }
+            public void crumbled(Hold h) { }
         };
+        for (Hold h : r.holds) h.renew();
+        c.gusts = r.wind;
+        c.windTime = r.wind > 0 ? PHASE.get() == null ? 0 : PHASE.get() : 0;
         c.place(st, st[0].x + 0.2f, st[0].y - 0.75f);
         float t = 0, next = 0, cam = c.cy;
         int ok = 0;
@@ -66,7 +79,7 @@ public final class Lab {
             Climber.Limb l = c.limbs[m.limb];
             Hold h = m.on[m.limb];
             // Arms that burn get a rest first, when the stance gives one.
-            if (NONSTOP.get() == null && spent(c) > 0.55f) for (int i = 0; i < 360 && spent(c) > 0.3f; i++) c.step(1 / 60f, r.holds);
+            if (NONSTOP.get() == null && spent(c) > 0.55f && !crusty(c)) for (int i = 0; i < 360 && spent(c) > 0.3f; i++) c.step(1 / 60f, r.holds);
             BURNT.set(Math.max(BURNT.get() == null ? 0 : BURNT.get(), spent(c)));
             c.drag(l);
             float sx = l.x, sy = l.y;

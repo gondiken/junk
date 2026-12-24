@@ -80,7 +80,7 @@ public final class Sound {
     private volatile boolean climbing;
 
     public void place(int place, float height, boolean climbing) {
-        this.place = Math.max(0, Math.min(6, place));
+        this.place = Math.max(0, Math.min(9, place));
         this.height = height;
         this.climbing = climbing;
     }
@@ -137,6 +137,7 @@ public final class Sound {
     /** For each place: beats a minute, home note, and the steps of its scale. */
     private static final int[][] SCALE = {
         {66, 50, 0, 2, 4, 7, 9}, {56, 45, 0, 2, 3, 7, 10}, {60, 47, 0, 2, 5, 7, 9}, {70, 48, 0, 4, 5, 7, 11}, {62, 52, 0, 2, 4, 6, 9}, {50, 45, 0, 3, 5, 7, 10}, {58, 50, 0, 2, 5, 7, 11},
+        {64, 49, 0, 2, 3, 7, 9}, {72, 52, 0, 2, 4, 7, 9}, {54, 47, 0, 2, 4, 6, 7},
     };
     /** Four chords to a tune, as a bass step and three more notes above home, in half tones. */
     private static final int[][][] CHORDS = {
@@ -147,6 +148,9 @@ public final class Sound {
         {{0, 7, 14, 16}, {2, 9, 14, 18}, {-3, 4, 12, 16}, {0, 9, 14, 18}},
         {{0, 7, 15, 19}, {5, 12, 15, 20}, {-4, 3, 12, 15}, {0, 7, 14, 19}},
         {{0, 7, 14, 19}, {-5, 2, 11, 14}, {-3, 4, 12, 16}, {5, 12, 16, 19}},
+        {{0, 7, 15, 21}, {5, 9, 14, 17}, {-2, 5, 14, 19}, {0, 7, 14, 15}},
+        {{0, 7, 16, 19}, {7, 14, 19, 23}, {-3, 4, 16, 19}, {5, 12, 17, 21}},
+        {{0, 7, 16, 18}, {2, 9, 14, 18}, {-5, 2, 11, 16}, {0, 7, 11, 16}},
     };
     /** Melodies for the guitar over four bars of six: steps of the scale, 9 is a rest. */
     private static final int[][] LINE = {
@@ -157,6 +161,9 @@ public final class Sound {
         {5, 9, 9, 7, 9, 8, 7, 9, 9, 9, 9, 5, 6, 9, 9, 5, 9, 4, 3, 9, 9, 9, 9, 9},
         {5, 9, 9, 9, 6, 9, 4, 9, 9, 9, 9, 9, 3, 9, 9, 9, 5, 9, 2, 9, 9, 9, 9, 9},
         {4, 9, 5, 9, 7, 9, 6, 9, 9, 5, 9, 9, 4, 9, 5, 9, 3, 9, 4, 9, 9, 9, 9, 9},
+        {5, 5, 9, 7, 9, 6, 9, 5, 9, 9, 9, 9, 4, 4, 9, 6, 9, 5, 9, 3, 9, 9, 9, 9},
+        {5, 6, 7, 9, 8, 9, 7, 9, 5, 9, 9, 9, 6, 7, 8, 9, 7, 9, 5, 9, 9, 9, 9, 9},
+        {8, 9, 7, 9, 5, 9, 9, 6, 9, 5, 9, 9, 7, 9, 5, 9, 4, 9, 9, 3, 9, 9, 9, 9},
     };
     private static final int[][] ROLL = {{0, 2, 1, 3, 2, 1}, {0, 9, 1, 2, 9, 3}, {0, 1, 2, 9, 3, 2}, {0, 9, 2, 1, 3, 9}};
     /** Six eighths to a bar, eight bars to a verse, then two of quiet. */
@@ -196,7 +203,7 @@ public final class Sound {
         if (k < 9 && (bar % 2 == 0 || !low || in == 0)) harp(home + 12 + chordNow[k], (in == 0 ? 0.34f : 0.24f) * swell * (0.9f + 0.2f * chance()), -0.35f + 0.12f * k);
         if (in == 0 && bar % 2 == 0) guitar(home + chordNow[0] - (home + chordNow[0] > 51 ? 12 : 0), 0.26f, 0.2f);
         // The guitar sings in every second verse, and always near the top.
-        int s = LINE[(tune + verse / 2) % 7 == tune || verse % 4 < 2 ? tune : (tune + 3) % 7][tick % 24];
+        int s = LINE[tune > 6 || (tune + verse / 2) % 7 == tune || verse % 4 < 2 ? tune : (tune + 3) % 7][tick % 24];
         if (s < 9 && (verse % 2 == 1 || high) && (bar < 4 || !low)) guitar(scale(tune, s) + 12, 0.34f * swell, 0.25f);
         if (in == 0 && bar % 2 == 0 && (!low || verse % 2 == 1)) {
             int n = home + chordNow[0];
@@ -207,7 +214,7 @@ public final class Sound {
 
     // ---- The air of a place: now and then, with quiet between ------------------------------------------------------------------
 
-    private static final int[][] AIRS = {{BIRDS, BIRDS}, {GULLS, RIVER}, {CRICKETS, CHIMES}, {RIVER, BIRDS}, {GULLS, BIRDS}, {OWL, CRICKETS}, {BIRDS, OWL}};
+    private static final int[][] AIRS = {{BIRDS, BIRDS}, {GULLS, RIVER}, {CRICKETS, CHIMES}, {RIVER, BIRDS}, {GULLS, BIRDS}, {OWL, CRICKETS}, {BIRDS, OWL}, {CRICKETS, BIRDS}, {CHIMES, GULLS}, {RIVER, RIVER}};
     private double toAir = 2.5 * RATE;
     private int airTurn;
 

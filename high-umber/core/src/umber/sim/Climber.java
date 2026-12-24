@@ -35,6 +35,8 @@ public final class Climber {
         /** How spent the arm is: 0 fresh, 1 empty. It fills by pulling, more on a poor hold, and drains whenever the legs carry the weight. */
         public float tired;
         private float since;
+        /** A hand that was in the water holds less until it has dried: 1 wet, 0 dry. */
+        public float wet;
         /** A hand that caught the hold at full stretch: how much further than an arm it still is, for a moment. */
         float slack;
 
@@ -44,7 +46,7 @@ public final class Climber {
         }
 
         /** The share of its strength an arm still has. */
-        float left() { return foot ? 1 : 1 - 0.68f * Hold.ramp(tired, 0.5f, 1f); }
+        float left() { return foot ? 1 : (1 - 0.68f * Hold.ramp(tired, 0.5f, 1f)) * (1 - 0.22f * wet); }
         public boolean on() { return state == ON; }
         public float gripX() { return hold.x + grip; }
         public float gripY() { return hold.y; }
@@ -64,6 +66,8 @@ public final class Climber {
         void slipped(Limb l);
         void caught(float speed);
         void leapt();
+        /** A crust gave way. */
+        void crumbled(Hold h);
     }
 
     public final Limb[] limbs = {new Limb(0), new Limb(1), new Limb(2), new Limb(3)};
@@ -92,6 +96,17 @@ public final class Climber {
     public boolean standing;
     public float standX, standY;
     private int tick;
+    /** The strongest gust here; the wind now, to the right above 0; and the time in its rhythm, which never varies. */
+    public float gusts, wind, windTime;
+    /** Seconds from one gust to the next, and into that time: when it can first be felt, is strong, weakens and ends. */
+    public static final float EVERY = 8.5f, STIRS = 4.2f, BLOWS = 5.6f, WANES = 7.5f;
+
+    /** The wind at a time, -1 to 1: a long calm, a stir that says from where, a gust; from either side in turn. */
+    public static float gust(float t) {
+        int n = (int) (t / EVERY);
+        float u = t - n * EVERY, k = u < STIRS ? 0 : u < BLOWS - 0.5f ? 0.16f * Hold.ramp(u, STIRS, STIRS + 0.4f) : u < WANES ? 0.16f + 0.84f * Hold.ramp(u, BLOWS - 0.5f, BLOWS) : 1 - Hold.ramp(u, WANES, EVERY);
+        return n % 3 == 1 ? -k : k;
+    }
 
     private static float cos(float a) { return (float) Math.cos(a); }
     private static float sin(float a) { return (float) Math.sin(a); }
@@ -107,7 +122,7 @@ public final class Climber {
         hanging = lean = standing = false;
         for (Limb l : limbs) {
             Hold h = on[l.index];
-            l.slipping = l.strain = l.tired = 0;
+            l.slipping = l.strain = l.tired = l.wet = 0;
             if (h == null) {
                 free(l);
                 l.x = x + l.side() * 0.2f;
@@ -253,8 +268,10 @@ public final class Climber {
         if (lean) e += 30 * ((x - leanX) * (x - leanX) + (y - leanY) * (y - leanY));
         if (crouch > 0) e += 9 * crouch * over(y - (feetY() + 0.62f), 0);
         gather();
-        share(x, y, 0, 1, 0, 3);
-        float miss = Math.abs(gotX) + Math.abs(1 - gotY) + 1.6f * Math.abs(gotT);
+        // Into the wind the body leans by itself.
+        float lean0 = -0.7f * wind / G;
+        share(x, y, lean0, 1, 0, 3);
+        float miss = Math.abs(gotX - lean0) + Math.abs(1 - gotY) + 1.6f * Math.abs(gotT);
         return e + 0.75f * effort + 3.2f * miss;
     }
 
@@ -323,6 +340,7 @@ public final class Climber {
 
     /** Whether the limb gets to the hold without leaping. Leaves the climber as it was. */
     public boolean reaches(Limb l, Hold h) {
+        if (h.gone()) return false;
         float gx = goalX, gy = goalY, gt = goalTurn, wx = l.wantX, wy = l.wantY, cr = crouch;
         int s = l.state;
         boolean le = lean;
@@ -385,7 +403,7 @@ public final class Climber {
 
     /** Whether a leap from here could bring this hand to the hold. */
     public boolean leapable(Limb l, Hold h) {
-        if (l.foot || hanging || leaper != null || standing) return false;
+        if (l.foot || h.gone() || hanging || leaper != null || standing) return false;
         int hands = limbs[1 - l.index].on() ? 1 : 0;
         if (hands + feet() == 0) return false;
         float dy = h.y - 0.60f - UP - cy, dx = h.at(cx) - cx;
@@ -511,6 +529,7 @@ public final class Climber {
         l.y = l.gripY();
         l.since = 0;
         l.slipping = 0;
+        if (h.trait == Hold.WET && !l.foot) l.wet = 1;
         if (tell && listener != null) listener.grabbed(l, speed);
         if (hanging && !l.foot) hanging = false;
     }
@@ -559,8 +578,41 @@ public final class Climber {
                 goalY = clamp(goalY, cy - 0.6f, cy + 0.6f);
             }
             if (standing) stand(); else sub();
-            for (int i = 0; i < holds.size(); i++) if (holds.get(i).moves()) sway(holds.get(i));
+            if (gusts > 0) {
+                windTime += DT;
+                wind = gusts * gust(windTime) * (1 + 0.22f * sin(windTime * 7));
+            }
+            for (int i = 0; i < holds.size(); i++) {
+                Hold h = holds.get(i);
+                if (h.moves()) sway(h);
+                if (h.trait == Hold.CRUST) wear(h);
+            }
         }
+    }
+
+    /** A crust breaks after bearing the climber for a while; left alone it slowly closes again. */
+    private void wear(Hold h) {
+        if (h.away > 0) {
+            h.away = Math.max(0, h.away - DT);
+            if (h.away == 0) h.worn = 0;
+            return;
+        }
+        float load = 0;
+        for (Limb l : limbs) if (l.on() && l.hold == h) load += l.foot ? 0.5f : 1;
+        if (load == 0) {
+            h.worn = Math.max(0, h.worn - DT * 0.08f);
+            return;
+        }
+        h.worn += Math.min(1, load) * DT / Hold.BEARS;
+        if (h.worn < 1) return;
+        h.worn = 1;
+        h.away = Hold.GROWS;
+        for (Limb l : limbs) if (l.hold == h && l.state != FREE) {
+            if (l == leaper) leaper = null;
+            free(l);
+            l.last = null;
+        }
+        if (listener != null) listener.crumbled(h);
     }
 
     /** A root swings from its top; when held, the climber's weight moves it. */
@@ -568,7 +620,7 @@ public final class Climber {
         boolean held = false;
         for (Limb l : limbs) if (l.on() && l.hold == h) held = true;
         float x = h.x, y = h.y, k = held ? 0.9995f : 0.997f;
-        h.x += (h.x - h.ox) * k;
+        h.x += (h.x - h.ox) * k + 0.8f * wind * DT * DT;
         h.y += (h.y - h.oy) * k - G * DT * DT;
         h.ox = x;
         h.oy = y;
@@ -606,7 +658,7 @@ public final class Climber {
     }
 
     private void sub() {
-        float ax = 0, ay = -G, at = 0;
+        float ax = wind, ay = -G, at = 0;
         gather();
         int on = hands() + feet();
         boolean flying = false;
@@ -615,7 +667,7 @@ public final class Climber {
             float dx = goalX - cx, dy = goalY - cy, da = goalTurn - turn;
             // Muscles: quick but not springy. On the arms alone they are weaker, so the body swings.
             float k = feet() > 0 ? 62 : 30, d = feet() > 0 ? 13.5f : 6.5f;
-            float wx = clamp((dx * k - vx * d) / G, -0.9f, 0.9f), wy = clamp(1 + (dy * k - vy * d) / G, 0, 2.3f);
+            float wx = clamp((dx * k - vx * d - wind * (feet() > 0 ? 0.45f : 0.15f)) / G, -0.9f, 0.9f), wy = clamp(1 + (dy * k - vy * d) / G, 0, 2.3f);
             float wt = clamp((da * 70 - spin * 13) * INERTIA / G, -0.14f, 0.14f);
             share(cx, cy, wx, wy, wt, 5);
             ax += gotX * G;
@@ -672,6 +724,7 @@ public final class Climber {
     private void burn() {
         for (int i = 0; i < 2; i++) {
             Limb l = limbs[i];
+            if (!l.on() || l.hold.trait != Hold.WET) l.wet = Math.max(0, l.wet - DT / 5);
             if (standing || hanging) { l.tired = Math.max(0, l.tired - DT * 0.5f); continue; }
             if (!l.on()) {
                 // Shaken out, as long as there is something to stand on.
@@ -679,6 +732,8 @@ public final class Climber {
                 continue;
             }
             float work = 0.6f * len(l.fx, l.fy) + 0.45f * Math.min(2, l.strain * l.left()) - EASY;
+            // Holding on in a gust costs strength, the more so with one hand.
+            if (gusts > 0) work += Math.abs(wind) * (hands() > 1 ? 0.10f : 0.16f);
             l.tired = clamp(l.tired + DT * work * (work > 0 ? BURN : 1.1f), 0, 1);
         }
     }

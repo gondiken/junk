@@ -23,8 +23,10 @@ public final class Lazy {
             public void slipped(Climber.Limb l) { }
             public void caught(float s) { n[0]++; }
             public void leapt() { n[1]++; }
+            public void crumbled(Hold h) { }
         };
         int ring = 0;
+        c.gusts = r.wind;
         float high = 0, time = 0;
         start(c, r, 0);
         int still = 0;
@@ -56,7 +58,7 @@ public final class Lazy {
                     c.release(l, to);
                     for (int k = 0; k < 60 && !l.on() && !c.hanging; k++) { c.step(1 / 60f, r.holds); time += 1 / 60f; }
                 }
-                if (c.feet() > 0 && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.65f)
+                if (c.feet() > 0 && !Lab.crusty(c) && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.65f)
                     for (int k = 0; k < 240 && !c.hanging && Math.max(c.limbs[0].tired, c.limbs[1].tired) > 0.35f; k++) { c.step(1 / 60f, r.holds); time += 1 / 60f; }
                 if (c.hanging || c.hands() + c.feet() == 0) continue;
             }
@@ -111,6 +113,7 @@ public final class Lazy {
 
     static void start(Climber c, Route r, int ring) {
         Hold[] s = r.stances.get(ring);
+        for (Hold h : r.holds) h.renew();
         c.place(s, s[0].x + 0.2f, s[0].y - 0.75f);
         c.roped = true;
         c.ringX = r.rings.get(ring)[0];
@@ -123,13 +126,13 @@ public final class Lazy {
         List<String> all = Files.readAllLines(Paths.get(System.getProperty("routes", "assets/routes.txt")));
         float gear = a.length > 0 ? Float.parseFloat(a[0]) : -1, wait = a.length > 1 ? Float.parseFloat(a[1]) : 0.2f;
         int tops = 0;
-        for (int i = Integer.getInteger("from", 0); i < Integer.getInteger("to", 36); i++) {
+        for (int i = Integer.getInteger("from", 0); i < Integer.getInteger("to", 54); i++) {
             Route r = Route.read(all.get(i));
             // The gear a player would have by then, unless told otherwise.
-            float[] q = climb(r, gear < 0 ? i / 6 / 6f : gear, wait, Boolean.getBoolean("care"), a.length > 2);
+            float[] q = climb(r, gear < 0 ? Math.min(1, i / 6 / 6f) : gear, wait, Boolean.getBoolean("care"), a.length > 2);
             tops += q[0];
             System.out.printf("%d.%d %s falls %.0f leaps %.0f hands %.0f feet %.0f, %.1f of %.1f m, %.0f s%n", i / 6, i % 6, q[0] > 0 ? "TOP " : "no  ", q[1], q[2], q[3], q[4], q[5], r.height, q[6]);
         }
-        System.out.println("lazy tops " + tops + " of 36");
+        System.out.println("lazy tops " + tops + " of " + (Integer.getInteger("to", 54) - Integer.getInteger("from", 0)));
     }
 }
