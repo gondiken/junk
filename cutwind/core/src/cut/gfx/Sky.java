@@ -5,8 +5,10 @@ package cut.gfx;
  * marbler's comb, drops push it aside, gusts draw whole bands of it, and it slowly settles back.
  */
 public final class Sky {
-    /** Points to a unit, and the size of the net. */
-    private static final float FINE = 9.6f;
+    /** Points to a unit. */
+    private final float FINE;
+    /** Leaves the pigment alone; for checks of the rules only. */
+    public boolean asleep;
     public final int gw, gh;
     private final float wide, tall;
     /** Where the pigment came from, less where it is; and how far to the edge of each side's ink, less than 0 inside it. */
@@ -14,7 +16,7 @@ public final class Sky {
     private final float[] t0, t1, t2, t3;
     private final short[] half;
     private final Gl gl;
-    private final int program, uView, uFlow, uRed, uBlue, uPaper;
+    private final int program, uView, uFlow, uRed, uBlue;
     private int net;
     private static final float NONE = 0.6f;
     private float drift;
@@ -31,11 +33,17 @@ public final class Sky {
         + " vec3 pale = vec3(.97, .92, .82), c = ink * (.52 + .48 * smoothstep(.07 - w, .07 + w, t)); float u = t - .15, i = floor(u / .37), f = u - i * .37;\n"
         + " if (u > -w) { float thin = .055 - .006 * min(i, 5.); c = mix(c, i < 0. ? c : mod(i, 2.) < .5 ? pale : mix(pale, ink, .45), i < 0. ? 0. : smoothstep(-w, w, f) - smoothstep(thin - w, thin + w, f));\n"
         + "  c *= 1. + .16 * sin(u * 8.) * step(thin, f); } return mix(k, c, e); }\n"
-        + "void main() { vec4 n = texture(uNet, vNet); vec2 s = vAt + n.xy; vec2 q = vec2(s.x, -s.y) / vec2(10., 20.) + uFlow.xy;\n"
+        // Between the points of the net everything runs in smooth curves (a cubic B-spline out of four looks).
+        + "vec4 smoothly(vec2 u) { vec2 z = vec2(textureSize(uNet, 0)), p = u * z - .5, i = floor(p), f = p - i, g = 1. - f; vec2 a = g * g * g / 6., d = f * f * f / 6., b = 2. / 3. - f * f * .5 * (2. - f), c = 1. - a - b - d;\n"
+        + " vec2 s = a + b, t = c + d, l = (i - .5 + b / s) / z, h = (i + 1.5 + d / t) / z; return (texture(uNet, l) * s.x + texture(uNet, vec2(h.x, l.y)) * t.x) * s.y + (texture(uNet, vec2(l.x, h.y)) * s.x + texture(uNet, h) * t.x) * t.y; }\n"
+        + "void main() { vec4 n = smoothly(vNet); vec2 s = vAt + n.xy; vec2 q = vec2(s.x, -s.y) / vec2(10., 20.) + uFlow.xy;\n"
         + " vec3 k = mix(texture(uTile, q).rgb, textureLod(uTile, q, 9.).rgb, .24); float w = max(fwidth(n.z), .004) + .004; k = rings(k, n.z, uRed.rgb, w); w = max(fwidth(n.w), .004) + .004; k = rings(k, n.w, uBlue.rgb, w);\n"
         + " float up = clamp(vAt.y / uFlow.z, 0., 1.); k *= mix(1.03, .95, up); o = vec4(k, 1.); }";
 
-    public Sky(Gl gl, float wide, float tall) {
+    public Sky(Gl gl, float wide, float tall) { this(gl, wide, tall, 12); }
+
+    public Sky(Gl gl, float wide, float tall, float fine) {
+        FINE = fine;
         this.gl = gl;
         this.wide = wide;
         this.tall = tall;
@@ -50,7 +58,6 @@ public final class Sky {
         uFlow = gl.uniform(program, "uFlow");
         uRed = gl.uniform(program, "uRed");
         uBlue = gl.uniform(program, "uBlue");
-        uPaper = 0;
         gl.use(program);
         gl.setSampler(gl.uniform(program, "uTile"), 0);
         gl.setSampler(gl.uniform(program, "uNet"), 1);
@@ -90,6 +97,7 @@ public final class Sky {
 
     /** Moves everything within r of x, y. */
     private void patch(int how, float x, float y, float r, float p, float q, float reach) {
+        if (asleep) return;
         int i0 = Math.max(0, (int) ((x - r) * FINE)), i1 = Math.min(gw - 1, (int) ((x + r) * FINE) + 1);
         int j0 = Math.max(0, (int) ((y - r) * FINE)), j1 = Math.min(gh - 1, (int) ((y + r) * FINE) + 1);
         for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) {
@@ -140,7 +148,7 @@ public final class Sky {
 
     /** Draws a whole band sideways, as a gust does: m units at height y, less and less within tall of it. */
     public void band(float y, float tall, float m) {
-        if (Math.abs(m) < 1e-5f) return;
+        if (asleep || Math.abs(m) < 1e-5f) return;
         int j0 = Math.max(0, (int) ((y - tall * 2.2f) * FINE)), j1 = Math.min(gh - 1, (int) ((y + tall * 2.2f) * FINE));
         for (int j = j0; j <= j1; j++) {
             float d = (j / FINE - y) / tall, s = m * (float) Math.exp(-d * d);
@@ -165,6 +173,7 @@ public final class Sky {
 
     /** The pigment settles, and the wind carries the whole sheet along. settle: how fast, about 0.05. */
     public void step(float dt, float wind, float settle) {
+        if (asleep) return;
         drift = (drift - wind * dt * 0.1f) % 1f;
         turn = (turn + 1) % 3;
         float k = 1 - settle * dt * 3, g = settle * dt * 3 * 0.28f;
@@ -202,7 +211,7 @@ public final class Sky {
         gl.set4(uBlue, blue[0] + night * .25f, blue[1] + night * .25f, blue[2] + night * .25f, 1);
         gl.bind(1, net);
         gl.bind(0, tile);
-        float[] xs = {-1, wide + 1, wide + 1, -1}, ys = {tall + 1, tall + 1, -1, -1};
+        float[] xs = {-25, wide + 25, wide + 25, -25}, ys = {tall + 1, tall + 1, -1, -1};
         for (int i = 0; i < 4; i++) {
             quad[i * 8] = Float.floatToRawIntBits(xs[i]);
             quad[i * 8 + 1] = Float.floatToRawIntBits(ys[i]);

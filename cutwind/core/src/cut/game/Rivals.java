@@ -31,7 +31,7 @@ public final class Rivals {
 
     /** How good rival r is, 0 to 1. ease: 0 for as meant; each lost match and the gentle setting raise it. */
     public static float skill(int r, float ease) {
-        float s = r == 0 ? 0 : 0.10f + 0.90f * (float) Math.pow(r / 29f, 0.8f);
+        float s = r == 0 ? 0 : 0.08f + 0.60f * (float) Math.pow(r / 29f, 0.82f);
         return Math.max(0, Math.min(1.25f, s - ease * 0.12f));
     }
 
@@ -50,7 +50,7 @@ public final class Rivals {
         p.near = 0.05f;
         switch (WHO[r][3]) {
             case 1: p.high = -0.5f; break;
-            case 2: p.high = 0.6f; break;
+            case 2: p.high = 0.3f; break;
             case 3: p.bold = 1.4f; p.wary = 0.55f; p.near = 0.09f; break;
             case 4: p.bold = 0.85f; p.wary = 1.5f; p.near = 0.03f; break;
             default:
@@ -58,7 +58,7 @@ public final class Rivals {
         // The first few lines part easily.
         k.tough *= mix(0.55f, 1, Math.min(1, s * 3));
         if (r == 0) k.bite *= 0.5f;
-        if (pair(r)) { k.tough *= 0.72f; k.bite *= 0.72f; }
+        if (pair(r)) { k.tough *= 0.55f; k.bite *= 0.55f; }
     }
 
     static void wind(int r, Duel d) { blow(place(r), r % EACH, d); }

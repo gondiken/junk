@@ -6,6 +6,7 @@ public final class Rope {
     public final float[] x, y;
     private final float[] ox, oy;
     public float link;
+    private float last = 1 / 60f;
 
     public Rope(int n, float link) {
         this.n = n;
@@ -36,13 +37,21 @@ public final class Rope {
 
     /** Pulls the end along to x, y; the rest follows, slowed by the air and drawn by ax, ay. */
     public void step(float px, float py, float ax, float ay, float air, float dt, boolean held) {
-        float k = (float) Math.exp(-air * dt), m = 1.2f * dt * 60 * link + 0.4f;
+        if (dt <= 0) return;
+        // Time may run slower than a moment ago; speed is kept, not the length of the last step.
+        float k = (float) Math.exp(-air * dt) * Math.min(2, dt / last), m = 1.2f * dt * 60 * link + 0.4f;
         for (int i = 0; i < n; i++) {
             float vx = Math.max(-m, Math.min(m, (x[i] - ox[i]) * k)), vy = Math.max(-m, Math.min(m, (y[i] - oy[i]) * k));
             ox[i] = x[i];
             oy[i] = y[i];
             x[i] += vx + ax * dt * dt;
             y[i] += vy + ay * dt * dt;
+        }
+        last = dt;
+        // String does not fold sharply.
+        for (int i = 1; i < n - 1; i++) {
+            x[i] += ((x[i - 1] + x[i + 1]) / 2 - x[i]) * 0.3f;
+            y[i] += ((y[i - 1] + y[i + 1]) / 2 - y[i]) * 0.3f;
         }
         for (int q = 0; q < 6; q++) {
             if (held) { x[0] = px; y[0] = py; }

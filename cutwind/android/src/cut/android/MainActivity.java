@@ -3,10 +3,8 @@ package cut.android;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Rect;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioManager;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
@@ -24,6 +22,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 import java.util.Collections;
 import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -33,17 +32,12 @@ import cut.audio.Sound;
 import cut.game.App;
 import cut.game.Platform;
 
-/** The Android shell: a full-screen drawing surface, touch input, the way the phone is held, sound, vibration and one save file. */
-public final class MainActivity extends Activity implements Platform, GLSurfaceView.Renderer, SensorEventListener {
+/** The Android shell: a full-screen drawing surface, touch input, sound, vibration and one save file. */
+public final class MainActivity extends Activity implements Platform, GLSurfaceView.Renderer {
     private Surface view;
     private App app;
     private Sound sound;
     private Speaker speaker;
-    private SensorManager sensors;
-    private Sensor pull;
-    /** Gravity as the phone is usually held, so that the light rests in the middle. */
-    private float restX, restY = 0.7f, leanX, leanY = 0.7f;
-    private boolean felt;
     private Vibrator vibrator;
     private AndroidGl gl;
     private boolean fresh;
@@ -74,7 +68,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
 
         sound = new Sound();
         widest = getSharedPreferences("screen", 0).getInt("widest", 1080);
-        app = new App(this, asset("strokes.bin"), new String(asset("routes.txt")), sound);
+        app = new App(this, sound);
         // The recordings are large; the first screen does not wait for them.
         new Thread(new Runnable() {
             @Override
@@ -83,10 +77,8 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             }
         }, "recordings").start();
         speaker = new Speaker(sound);
-        sensors = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        pull = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         view = new Surface(this);
-        view.setEGLContextClientVersion(2);
+        view.setEGLContextClientVersion(3);
         view.setEGLConfigChooser(new Chooser());
         view.setPreserveEGLContextOnPause(true);
         view.setRenderer(this);
@@ -125,13 +117,10 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         view.onResume();
         sound.awake = true;
         speaker.start();
-        felt = false;
-        if (pull != null) sensors.registerListener(this, pull, SensorManager.SENSOR_DELAY_GAME);
     }
 
     @Override
     protected void onPause() {
-        if (pull != null) sensors.unregisterListener(this);
         sound.awake = false;
         speaker.stop();
         view.onPause();
@@ -197,32 +186,12 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         });
     }
 
-    // ---- The light follows the phone ---------------------------------------------------------------------------
-
-    @Override
-    public void onSensorChanged(SensorEvent e) {
-        float x = e.values[0] / 9.81f, y = e.values[1] / 9.81f;
-        if (!felt) {
-            felt = true;
-            leanX = restX = x;
-            leanY = restY = y;
-        }
-        leanX += (x - leanX) * 0.15f;
-        leanY += (y - leanY) * 0.15f;
-        restX += (x - restX) * 0.002f;
-        restY += (y - restY) * 0.002f;
-        app.tilt((leanX - restX) * 0.6f, (leanY - restY) * 0.6f);
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor s, int accuracy) { }
-
-    /** Plain colour: the paint is drawn flat, and its edges are part of the strokes. */
+    /** Plain colour: the edges of the paper are drawn smooth by the game itself. */
     private static final class Chooser implements GLSurfaceView.EGLConfigChooser {
         @Override
         public EGLConfig chooseConfig(EGL10 egl, EGLDisplay d) {
             int[] want = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 0,
-                EGL10.EGL_STENCIL_SIZE, 0, EGL10.EGL_RENDERABLE_TYPE, 4, EGL10.EGL_NONE};
+                EGL10.EGL_STENCIL_SIZE, 0, EGL10.EGL_RENDERABLE_TYPE, 0x40, EGL10.EGL_NONE};
             EGLConfig[] out = new EGLConfig[1];
             int[] n = new int[1];
             if (egl.eglChooseConfig(d, want, out, 1, n) && n[0] > 0) return out[0];
@@ -306,9 +275,9 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             fit(r - l, b - t);
             if (Build.VERSION.SDK_INT < 29) return;
             try {
-                // Reaches near the edge are moves of a hand or a foot, not the system's back gesture.
+                // Drags near the edge fly the kite; they are not the system's back gesture.
                 View.class.getMethod("setSystemGestureExclusionRects", java.util.List.class)
-                    .invoke(this, Collections.singletonList(new Rect(0, (b - t) / 2, r - l, b - t)));
+                    .invoke(this, Collections.singletonList(new Rect(0, (b - t) * 2 / 3, r - l, b - t)));
             } catch (ReflectiveOperationException e) {
                 // Edge swipes then behave as the system decides.
             }
@@ -317,7 +286,45 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
 
     // ---- Platform ----------------------------------------------------------------------------------------------
 
-    private byte[] asset(String name) {
+    @Override
+    public byte[] picture(String name, int[] size) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        // The colours under clear parts matter: they carry the light and the rims.
+        o.inPremultiplied = false;
+        o.inScaled = false;
+        o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap b;
+        if (name.equals("prints")) {
+            File f = new File(getFilesDir(), "prints.png");
+            b = f.exists() ? BitmapFactory.decodeFile(f.getPath(), o) : null;
+        } else {
+            byte[] raw = asset(name);
+            b = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+        }
+        if (b == null) return null;
+        size[0] = b.getWidth();
+        size[1] = b.getHeight();
+        ByteBuffer out = ByteBuffer.allocate(size[0] * size[1] * 4);
+        b.copyPixelsToBuffer(out);
+        b.recycle();
+        return out.array();
+    }
+
+    @Override
+    public void keep(String name, int side, byte[] rgba) {
+        Bitmap b = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        b.copyPixelsFromBuffer(ByteBuffer.wrap(rgba));
+        File f = new File(getFilesDir(), name + ".png"), t = new File(getFilesDir(), name + ".tmp");
+        try (FileOutputStream o = new FileOutputStream(t)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        } catch (IOException e) {
+            return;
+        }
+        if (!t.renameTo(f)) android.util.Log.w("Cutwind", "Could not store the prints");
+    }
+
+    @Override
+    public byte[] asset(String name) {
         try (InputStream in = getAssets().open(name)) {
             return all(in);
         } catch (IOException e) {

@@ -193,14 +193,15 @@ public final class App {
         l.line = Gear.LINE[save.myLine];
     }
 
-    static final int THEIRS = 0x1d5560;
+    /** The rivals' line: dark, and light where the sky is dark. */
+    private int theirs() { return place == 5 ? 0x7cc4c4 : 0x1d5560; }
 
     private void dress(Look l, int r) {
         l.shape = Rivals.shape(r);
         l.paper = sheet(Rivals.paper(r));
         l.accent = Rivals.paper(r) == 1 ? 0xe7c67c : Rivals.paper(r) == 13 ? 0x5fa39b : 0x2b3440;
         l.tail = Rivals.tail(r);
-        l.line = THEIRS;
+        l.line = theirs();
     }
 
     private void cat(Beast b) {
@@ -232,6 +233,7 @@ public final class App {
         if (!two && !endless) me.tough *= Math.max(1, 1.9f - 0.16f * r) * (save.level == 0 ? 1.35f : save.level == 2 ? 0.85f : 1);
         dress(match.looks[0]);
         cat(match.beasts[0]);
+        for (int i = 0; i < match.n; i++) match.looks[i].blink = 1.2f + i * 1.3f;
         for (int i = 1; i < match.n; i++) {
             if (two) {
                 Gear.fit(match.d.kites[i], save.myShape, save.myLine);
@@ -266,7 +268,7 @@ public final class App {
         time = 0;
         if (two) { state = good || match.won[1] >= match.need ? AWARD : LOST; prize = -1; pull(); keep(); return; }
         if (endless) {
-            if (good) { streak++; save.best = Math.max(save.best, streak); keep(); begin(); }
+            if (good) { streak++; save.best = Math.max(save.best, streak); keep(); want(FLY, place); }
             else state = LOST;
             return;
         }
@@ -403,6 +405,7 @@ public final class App {
             other.accent = Gear.ACCENT[save.myPaper];
             other.size = 0.44f * size * 0.62f;
             other.shape = 1;
+            size *= 1.5f;
             for (int q = 0; q < other.rope.n; q++) {
                 other.rope.x[q] = x + 0.10f * size * (float) Math.sin(q * 0.55f + clock * 2) ;
                 other.rope.y[q] = y + (0.62f - q * 0.092f) * size;
@@ -432,13 +435,13 @@ public final class App {
     private void drawPage() {
         scene();
         cat.draw(art, plain, wood, Gear.LINE[save.myLine]);
-        host.draw(art, plain, wood, THEIRS);
+        host.draw(art, plain, wood, theirs());
         mine.shadow(art, pet, 0.16f, -0.22f, 0.22f);
         mine.line(art, pet, plain, 0, 0);
         int base = place * Rivals.EACH, now = save.done - base;
         // The string of rivals, from the first to the last; yours up to where you got.
-        for (int i = 1; i < Rivals.EACH; i++) thread(nodeX(i - 1), nodeY(i - 1), nodeX(i), nodeY(i), 0.35f, i <= now ? Gear.LINE[save.myLine] : 0xcdb893, i <= now ? 0.055f : 0.035f, i <= now ? "glass" : "thread");
-        thread(7.65f, 2.5f, nodeX(0), nodeY(0), 0.2f, 0xcdb893, 0.035f, "thread");
+        for (int i = 1; i < Rivals.EACH; i++) thread(nodeX(i - 1), nodeY(i - 1), nodeX(i), nodeY(i), 0.35f, i <= now ? Gear.LINE[save.myLine] : 0xd9c6a2, i <= now ? 0.06f : 0.045f, i <= now ? "glass" : "thread");
+        thread(7.65f, 2.5f, nodeX(0), nodeY(0), 0.2f, 0xd9c6a2, 0.045f, "thread");
         for (int i = Rivals.EACH - 1; i >= 0; i--) {
             int r = base + i;
             float x = nodeX(i), y = nodeY(i), sway = 0.10f * (float) Math.sin(clock * 1.3f + i * 1.7f);
@@ -464,7 +467,7 @@ public final class App {
             if (r <= save.done) spot(HOLD + i, x - side * 0.6f, y, 1.7f);
             int[] p = Gear.PRIZE[r];
             if (!beaten) {
-                thread(x, y, gx, gy + 0.62f, -0.12f, 0xcdb893, 0.025f, "thread");
+                thread(x, y, gx, gy + (p[0] == Gear.TAIL ? 0.85f : 0.45f) * (next ? 1.2f : 0.85f), -0.05f, 0xcdb893, 0.025f, "thread");
                 gear(p[0], p[1], gx, gy, next ? 1.2f : 0.85f, 0.5f * sway, 1);
             } else {
                 art.shade(art.get("disc"), gx + 0.95f * side + 0.05f, gy + 0.27f, 0.62f, 0, 1, 0x1c1420, 0.3f);
@@ -696,7 +699,10 @@ public final class App {
             if (got) {
                 art.shade(art.get(c), x + 0.05f, y - 0.07f, 0.23f * pop, 0.4f, 1, 0x1c1420, 0.35f);
                 art.lay(art.get(c), l.paper, x, y, 0.23f * pop, 0.4f, 1, 0xffffff, l.accent, 1);
-            } else art.shade(art.get(c), x, y, 0.21f, 0, 1, place == 5 ? 0xb8c6e2 : 0x3a3040, 0.26f);
+            } else {
+                art.shade(art.get(c), x + 0.04f, y - 0.06f, 0.21f, 0, 1, 0x1c1420, 0.3f);
+                art.lay(art.get(c), plain, x, y, 0.20f, 0, 1, 0xffffff, 0xf2ead8, 0.9f);
+            }
         }
         button(HOME, "back", 5, roof() - 0.8f, 0.34f, 13);
     }
@@ -716,7 +722,7 @@ public final class App {
         else if (state == SHED) stepShed(dt);
         else if (match != null) {
             if (cover < 0.5f || state != FLY) match.step(dt);
-            if (state == FLY && match.state == Match.OVER) finish();
+            if (state == FLY && match.state == Match.OVER && nextState < 0) finish();
             sound.place(place, state == FLY, match == null ? 0 : match.heat);
         }
         draw();
@@ -732,7 +738,12 @@ public final class App {
         }
     }
 
+    /** Plays without showing anything; for checks. */
+    public boolean blind;
+
     private void draw() {
+        sky.asleep = blind;
+        if (blind) { spots = 0; return; }
         float sx = 2 * unit / w, sy = 2 * unit / h, ox = -5 * sx, oy = -1;
         if (match != null && state != PAGE && state != SHED) {
             // Leans in on the cut, and shakes a little.

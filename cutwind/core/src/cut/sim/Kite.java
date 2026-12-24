@@ -51,9 +51,10 @@ public final class Kite {
         sway += dt * (1.6f + 0.05f * hx);
         float wx = d.windX(x, y), wy = d.windY(x, y);
         if (cut) {
-            // Loose: it tumbles away with the wind.
-            vx += (wx * 1.5f + 2.6f * (hx < 5 ? -1 : 1) * 0.6f - vx) * dt * 1.4f;
-            vy += (2.2f + (float) Math.sin(sway * 3) * 1.6f - vy) * dt * 1.4f;
+            // Loose: it tumbles away with the wind, off to the nearer side.
+            float way = x < d.wide / 2 ? -1 : 1;
+            vx += (wx * 1.2f + way * (2.2f + 1.6f * (float) Math.sin(sway * 2.6f)) - vx) * dt * 2.2f;
+            vy += (3.4f + (float) Math.sin(sway * 3.4f) * 3 - vy) * dt * 2.2f;
             a += (float) Math.sin(sway * 2.1f) * 3.2f * dt;
             x += vx * dt;
             y += vy * dt;

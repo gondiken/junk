@@ -25,8 +25,8 @@ public final class Look {
     public float hum;
 
     public void reset(float x, float y) {
-        rope.put(x, y, 0, -1);
-        twin.put(x, y, 0.1f, -1);
+        rope.put(x, y, x < 5 ? 0.8f : -0.8f, -0.3f);
+        twin.put(x, y, x < 5 ? 0.7f : -0.7f, -0.4f);
         wound[0] = wound[1] = wound[2] = -1;
         bank = belly = 0;
     }
@@ -41,7 +41,7 @@ public final class Look {
         rope.step(tx, ty, gx, gy, 2.6f, dt, true);
         twin.step(tx, ty, gx + 6, gy + 1, 2.4f, dt, true);
         blink -= dt;
-        if (blink < -0.13f) blink = 1.6f + 2.4f * Math.abs((float) Math.sin(flap * 1.7f));
+        if (blink < -0.13f) blink = 1.6f + 2.4f * Math.abs((float) Math.sin(flap * 1.7f + shape));
     }
 
     private void bend(float x, float y, float a, Art.Cut c) {
@@ -130,7 +130,7 @@ public final class Look {
     public void line(Art art, Kite k, Art.Paper plain, float shiver, float at) {
         float whole = k.length(), w = 0.030f + 0.012f * Math.min(3, k.strands), along = 0;
         Art.Cut glass = art.get("glass"), bare = art.get("thread");
-        int steps = 36;
+        int steps = 56;
         float x0 = k.lx[0], y0 = k.ly[0];
         float edge = whole - k.coat;
         for (int pass = 0; pass < 2; pass++) {
@@ -143,7 +143,7 @@ public final class Look {
                 float x = k.lx[a] + (k.lx[a + 1] - k.lx[a]) * f, y = k.ly[a] + (k.ly[a + 1] - k.ly[a]) * f;
                 float dx = x - x0, dy = y - y0, l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-6f, nx = -dy / l, ny = dx / l;
                 if (shiver > 0 && i < steps) {
-                    float d = (whole - along - at) / 1.6f, q = shiver * 0.07f * (float) (Math.exp(-d * d) * Math.sin(along * 9 + flap * 14));
+                    float d = (whole - along - at) / 1.6f, q = shiver * 0.055f * (float) (Math.exp(-d * d) * Math.sin(along * 4.6f + flap * 9));
                     x += nx * q;
                     y += ny * q;
                 }

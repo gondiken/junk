@@ -16,7 +16,8 @@ public final class Duel {
     /** Strands lost each second to a full-speed line at its best. */
     public static final float BITE = 2.3f;
 
-    public float wide = 10, top = 19, ground = 1.6f;
+    /** Kites bump on the roofs at ground, and tire above top. */
+    public float wide = 10, top = 19, ground = 3.4f;
     public final Kite[] kites;
     public Ear ear;
     /** A steady side wind and the gust that rolls through: strength, and the height it is at. */

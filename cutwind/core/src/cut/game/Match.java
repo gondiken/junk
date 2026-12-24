@@ -74,16 +74,16 @@ final class Match implements Duel.Ear {
             looks[i] = new Look();
             beasts[i] = new Beast();
             pilots[i] = new Pilot(n, i * 31 + 7);
-            fallen[i] = new Rope(16, 0.2f);
-            trail[i] = new Rope(12, 0.2f);
+            fallen[i] = new Rope(26, 0.2f);
+            trail[i] = new Rope(30, 0.2f);
             Kite k = d.kites[i];
             k.team = i == 0 ? 0 : 1;
-            k.hx = i == 0 ? 2.35f : n == 2 ? 7.65f : i == 1 ? 8.45f : 6.75f;
+            k.hx = i == 0 ? 2.35f : n == 2 ? 7.65f : i == 1 ? 8.2f : 6.45f;
             k.hy = 2.5f;
             beasts[i].x = k.hx;
             beasts[i].y = 1.6f;
             beasts[i].flip = i == 0 ? 1 : -1;
-            if (n == 3 && i > 0) beasts[i].size = 0.46f;
+            if (n == 3 && i > 0) beasts[i].size = 0.44f;
         }
     }
 
@@ -272,9 +272,9 @@ final class Match implements Duel.Ear {
             if (fade[i] > 0) {
                 fade[i] -= dt * 0.55f;
                 Rope f = fallen[i], t = trail[i];
-                f.step(k.hx, k.hy, d.windX(5, 9), -11, 1.6f, dt, true);
+                f.step(k.hx, k.hy, d.windX(5, 9) + 2.5f * (float) Math.sin(time * 5), -26, 1.1f, dt, true);
                 float s = Look.SIZE / 100 * 10;
-                t.step(k.x, k.y - s, d.windX(5, 9), -5, 2.5f, dt, true);
+                t.step(k.x, k.y - s, d.windX(5, 9) + 5 * (float) Math.sin(time * 4 + 1), -15, 1.5f, dt, true);
             }
             darts(i, k, dt);
         }

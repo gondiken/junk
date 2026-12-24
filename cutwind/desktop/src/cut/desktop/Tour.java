@@ -11,7 +11,7 @@ import javax.imageio.ImageIO;
 /**
  * Plays through a script and puts pictures side by side: Tour out.png width height words...
  * new | done:N (a save with N rivals beaten) | set:TEXT (a line of the save) | page:P | fly:R | shed | wait:S | play:S (a thumb plays) | tap:X,Y | drag:X1,Y1,X2,Y2,S
- * | award (waits for the end of the match) | shot | film:N,GAP (N pictures, GAP seconds apart)
+ * | award (waits for the end of the match) | cut (until a kite is cut) | cross (until lines saw) | shot | film:N,GAP (N pictures, GAP seconds apart)
  */
 public final class Tour {
     static App app; static DesktopGl gl; static int W, H; static float unit; static Thumb thumb; static final float DT = 1 / 60f;
@@ -55,6 +55,8 @@ public final class Tour {
                 for (int k = 1; k <= n; k++) { app.touch(1, 9, x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n); step(DT, false); }
                 app.touch(2, 9, x2, y2);
             } else if (c.equals("award")) { for (int k = 0; k < 60 * 240 && app.state() == 1; k++) step(DT, true); System.out.println("state " + app.state() + " done " + app.done()); }
+            else if (c.equals("cut")) { for (int k = 0; k < 60 * 240 && Peek.state(app) != 2; k++) step(DT, true); }
+            else if (c.equals("cross")) { for (int k = 0; k < 60 * 60 && Peek.duel(app).hurtA[1] + Peek.duel(app).hurtB[1] < 1; k++) step(DT, true); }
             else if (c.equals("shot")) shots.add(gl.image());
             else if (c.startsWith("film")) for (int k = 0; k < Integer.parseInt(f[0]); k++) { step(Float.parseFloat(f[1]), true); shots.add(gl.image()); }
             else throw new RuntimeException(c);
