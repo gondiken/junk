@@ -4,12 +4,13 @@ A kite duel for one Android phone, on marbled paper. Two kites, two lines: where
 first to part sends its kite off with the wind.
 
 - **One finger.** Drag anywhere and the kite follows, faster for faster drags. Tap, and it darts there. Let go, and the line runs
-  slack: it gives instead of parting, but bites nothing.
-- **The line has two parts.** The thick coloured half near the kite is coated with glass and bites; the pale thread below is bare
-  and parts easily. So: cross their thread with your glass, and move fast, because a line only bites while it runs.
-- **Height is a choice.** Just below a rival you reach its bare thread. But the wind is weak low down: there your line sags and hardly
-  bites, and a kite far above cuts through it. Rivals know both. Lost matches
-  make the next try easier, but not when they were flown on a beat or at one height throughout. `cut.desktop.Heights` checks that no one height wins against all others.
+  slack: it is hard to cut, and cuts nothing.
+- **Color cuts pale.** The middle of every line is coloured and set with slivers of glass; both ends, below the kite and above the
+  spool, are pale and bare. Where colour is pulled across pale, the pale line is cut. Where colour meets colour, the harder pull wins.
+  Pale on pale does nothing. A burst at the crossing shows whose line is cutting, and only the line being cut trembles.
+- **No best height.** Your colour reaches their pale from above or below, and theirs reaches yours, so it depends on where both kites
+  are. Rivals look ahead with the same rules. `cut.desktop.Heights` checks that every fixed height loses to some other. Lost matches make
+  the next try easier, but not when they were flown on a beat or at one height throughout.
 - **The count** on top shows for each side its face, the kites it has left and the strands left in its line.
 - **Look, then pull.** A long pull cuts, rubbing on the spot hardly does, and later on a tap alone hardly does either. Circling on and
   on makes the kite dizzy. Any movement repeated on a beat gets read: the rival shuts its eyes, smiles and lets your line slide by.

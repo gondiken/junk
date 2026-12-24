@@ -146,13 +146,13 @@ public final class Look {
     /** 1 while the bare thread is shown as the thing to cut. */
     public float glow;
 
-    /** The line, from its spool to the kite: glass near the kite, bare thread below. */
+    /** The line, from its spool to the kite: coloured glass in the middle, pale thread at both ends. */
     public void line(Art art, Kite k, Art.Paper plain, float shiver, float at) {
         float whole = k.length(), w = 0.030f + 0.012f * Math.min(3, k.strands), along = 0;
         Art.Cut glass = art.get("glass"), bare = art.get("thread");
         int steps = 56;
         float x0 = k.lx[0], y0 = k.ly[0];
-        float edge = whole - k.glass();
+        float low = whole - k.glassEnd(), high = whole - k.glassTop();
         for (int pass = 0; pass < 2; pass++) {
             along = 0;
             x0 = k.lx[0]; y0 = k.ly[0];
@@ -167,14 +167,22 @@ public final class Look {
                     x += nx * q;
                     y += ny * q;
                 }
-                boolean g = along + l * 0.5f > edge;
-                float t = g ? w * 1.35f : w * 0.75f;
+                boolean g = along + l * 0.5f > low && along + l * 0.5f < high;
+                float t = g ? w * 1.55f : w * 0.62f;
                 if (pass == 0 && !g && glow > 0.02f) {
                     float q = w * (3.4f + 1.1f * (float) Math.sin(flap * 0.9f));
                     art.strand(bare, plain, x0, y0, nx * q, ny * q, x, y, nx * q, ny * q, 0.1f, 0.12f, 0xffc23c, 0.62f * glow);
                 }
                 if (pass == 0) art.strand(bare, plain, x0, y0, nx * (t + 0.03f), ny * (t + 0.03f), x, y, nx * (t + 0.03f), ny * (t + 0.03f), 0.1f, 0.12f, 0xfffaf0, 0.55f);
                 else art.strand(g ? glass : bare, plain, x0, y0, nx * t, ny * t, x, y, nx * t, ny * t, along * 1.25f, along * 1.25f + l * 1.25f, g ? line : 0xcdb893, 1);
+                // Slivers of glass stand out from the coloured part: this is what cuts.
+                if (pass == 1 && g && i < steps - 1) {
+                    int from = (int) ((whole - along) / 0.42f), to = (int) ((whole - along - l) / 0.42f);
+                    if (from != to) {
+                        float side = from % 2 == 0 ? 1 : -1;
+                        art.lay(art.get("sliver"), plain, x + nx * side * (t + 0.035f), y + ny * side * (t + 0.035f), 0.42f, (float) Math.atan2(ny * side, nx * side) - 1.57f, 1, line, line, 1);
+                    }
+                }
                 along += l;
                 x0 = x;
                 y0 = y;

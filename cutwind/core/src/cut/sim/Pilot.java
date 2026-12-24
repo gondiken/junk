@@ -11,12 +11,8 @@ public final class Pilot {
     public float awake;
     /** What it wants: to hurt, not to be hurt, to be high (or low when negative), to get close. */
     public float bold = 1, wary = 1, high, near = 0.05f, strong = 1;
-    /** How firmly it keeps to a plan: just below a kite that flies high, far above one that hides low. */
-    public float plan;
 
     private static final int WAYS = 12;
-    /** Below this the wind is too weak to follow anyone. */
-    private static final float LOW = 7.5f;
     private final Duel copy;
     private float wait, rest, swap;
     private float nextX, nextY;
@@ -102,24 +98,26 @@ public final class Pilot {
             }
             copy.step(h);
         }
-        float left = 0, s = 0, reach = 99, aim = 0, gap = 99;
+        float left = 0, s = 0, reach = 99;
         for (Kite o : copy.kites) {
             if (o.team == k.team || o.cut) continue;
             left += o.strands;
-            float off = Math.abs(o.x - k.x) + Math.abs(o.y - k.y);
-            if (off < gap) { gap = off; aim = o.y > LOW ? Math.max(LOW - 0.5f, o.y - 2.2f) : 13; }
-            // How far my kite is from the bare part of their line.
-            for (int i = 2; i < Kite.N; i++) {
-                float from = o.ll[Kite.N - 1] - o.ll[i], dx = k.x - o.lx[i], dy = k.y - o.ly[i];
-                float r = (float) Math.sqrt(dx * dx + dy * dy) + (from < o.glass() ? 1.5f : 0);
-                if (r < reach) reach = r;
+            // How far the coloured part of my line is from the pale parts of theirs.
+            float whole = k.length(), top = k.glassTop(), end = k.glassEnd();
+            for (int j = 1; j < Kite.N; j++) {
+                float at = whole - k.ll[j];
+                if (at < top || at > end) continue;
+                for (int i = 2; i < Kite.N; i++) {
+                    float from = o.length() - o.ll[i], dx = k.lx[j] - o.lx[i], dy = k.ly[j] - o.ly[i];
+                    float r = (float) Math.sqrt(dx * dx + dy * dy) + (from > o.glassTop() && from < o.glassEnd() ? 1.5f : 0);
+                    if (r < reach) reach = r;
+                }
             }
         }
         s += bold * (theirs - left) * 4 - wary * (mine - k.strands) * 4;
         if (k.cut) s -= 4 * wary;
         s -= near * reach;
         s += high * (k.y - 10) * 0.05f;
-        s -= plan * Math.abs(k.y - aim) * 0.05f;
         if (k.stun > 0) s -= 1.5f;
         if (k.y < d.ground + 1.6f) s -= 0.3f;
         return s;

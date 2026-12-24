@@ -48,8 +48,6 @@ public final class Rivals {
         p.high = 0;
         p.bold = p.wary = 1;
         p.near = 0.05f;
-        // The better ones keep just below you, and climb above you when you hide low.
-        p.plan = Math.min(1, s * 2.2f);
         switch (WHO[r][3]) {
             case 1: p.high = -0.5f; break;
             case 2: p.high = 0.3f; break;
@@ -58,7 +56,7 @@ public final class Rivals {
             default:
         }
         // The first few lines part easily.
-        k.tough *= mix(0.55f, 1, Math.min(1, s * 3));
+        k.tough *= mix(0.42f, 1, Math.min(1, s * 3));
         if (r == 0) k.bite *= 0.5f;
         if (r == 28) k.tough *= 0.85f;
         if (shape(r) == 6) k.tough *= 0.72f;

@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 ./run.sh Listen build/check.wav 0 5 fight
 P="java -Dcut.shim=$PWD/build/libglshim.so -cp build/desk cut.desktop"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS || true
-# Heights: every fixed height should take 35 to 60 of 100 points on average, so that none always wins.
+# Heights: every fixed height should take 45 to 70 of 100 points on average, so that none always wins.
 $P.Heights
 $P.Season taps 0 6 6 & $P.Season wiggle 0 12 5 & $P.Season circle 0 12 5 & $P.Season beginner 0 14 6 &
 wait

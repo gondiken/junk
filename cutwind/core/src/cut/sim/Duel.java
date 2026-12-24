@@ -1,10 +1,8 @@
 package cut.sim;
 
 /**
- * The fight. Where two lines cross they saw at each other. The glass-coated part of a line, the part near its kite, bites; the bare
- * thread below it bites half as well, and gives way sooner. A line only bites while it runs over the other one, so the faster kite wins
- * the touch, and a slack line gives instead of parting. So it pays to cross below the rival's glass; but the wind is weak low down, and
- * against a kite much lower than yours your own line is the stronger one.
+ * The fight. Colour cuts pale: where two lines cross, the coloured part, the part with glass on it, cuts the bare thread of the other as
+ * it is pulled across. Where colour meets colour only the slower line is cut; where pale meets pale, neither is. A slack line gives instead of parting.
  */
 public final class Duel {
     public interface Ear {
@@ -15,7 +13,7 @@ public final class Duel {
 
     public static final float STEP = 1 / 120f;
     /** Strands lost each second to a full-speed line at its best. */
-    public static final float BITE = 4.2f;
+    public static final float BITE = 5.2f;
 
     /** Kites bump on the roofs at ground, and tire above top. */
     public float wide = 10, top = 19, ground = 3.4f;
@@ -115,10 +113,10 @@ public final class Duel {
         return false;
     }
 
-    /** How well a line bites this far from its kite. */
-    public static float glass(Kite k, float from) { return Kite.clamp((k.glass() + 0.5f - from) * 2, 0.5f, 1); }
-    /** How easily it parts there. */
-    public static float bare(Kite k, float from) { return 1.15f - 0.55f * Kite.clamp((k.glass() + 0.5f - from) * 2, 0, 1); }
+    /** Is the line coloured this far from its kite? 1 for yes, 0 for pale, in between just at the edges. */
+    public static float colour(Kite k, float from) {
+        return Math.min(Kite.clamp((k.glassEnd() + 0.25f - from) * 2, 0, 1), Kite.clamp((from - k.glassTop() + 0.25f) * 2, 0, 1));
+    }
 
     /** A long pull one way cuts; rubbing to and fro on the spot hardly does. */
     private static void stroke(Kite k, float by) {
@@ -140,9 +138,10 @@ public final class Duel {
             float ra = Math.min(Math.abs(hitA - fromA[p]) / dt, a.speed() * 1.1f), rb = Math.min(Math.abs(hitB - fromB[p]) / dt, b.speed() * 1.1f);
             stroke(a, hitA - fromA[p]);
             stroke(b, hitB - fromB[p]);
-            float over = a.lift / b.lift;
-            hurtB[p] = BITE * over * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.2f + 0.8f * b.taut) / b.tough;
-            hurtA[p] = BITE / over * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.2f + 0.8f * a.taut) / a.tough;
+            // Colour cuts pale. Where colour meets colour the harder pull wins, and only the other line is cut. Pale cuts nothing.
+            float ca = colour(a, hitA), cb = colour(b, hitB), pa = ca * draw(a) * ra / 12 * a.bite, pb = cb * draw(b) * rb / 12 * b.bite;
+            hurtB[p] = BITE * Math.max(0, pa - cb * pb) * (1 - 0.4f * cb) * (0.2f + 0.8f * b.taut) / b.tough;
+            hurtA[p] = BITE * Math.max(0, pb - ca * pa) * (1 - 0.4f * ca) * (0.2f + 0.8f * a.taut) / a.tough;
             hurt(b, a, hurtB[p] * dt);
             hurt(a, b, hurtA[p] * dt);
         }

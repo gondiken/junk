@@ -66,7 +66,7 @@ final class Match implements Duel.Ear {
     private final int[] dropOf = new int[DROPS];
     private int drop;
     private final Rope[] fallen = new Rope[3], trail = new Rope[3];
-    private final float[] fade = new float[3], bareLow = new float[3];
+    private final float[] fade = new float[3], glassLow = new float[3], glassHigh = new float[3];
     private float seep, gustBits, crossed;
     private final boolean[] was;
     private int gustTurn = -1;
@@ -426,10 +426,15 @@ final class Match implements Duel.Ear {
     }
 
     float heat;
+    /** For each pair of lines: how plainly one is cutting the other just now, and whose it is. */
+    private final float[] burst = new float[9];
+    private final int[] burstOf = new int[9];
+    private final float[] force = new float[9];
     final float[] shiver = new float[3], shiverAt = new float[3];
 
     private void saws(float dt) {
         float h = 0;
+        for (int i = 0; i < burst.length; i++) burst[i] *= (float) Math.exp(-dt * 7);
         for (int i = 0; i < n; i++) shiver[i] *= (float) Math.exp(-dt * 12);
         seep -= dt;
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
@@ -444,8 +449,10 @@ final class Match implements Duel.Ear {
                 sound.play(Sound.CROSS, 0.5f, 1, pan);
                 if (i == 0) app.tick(0.25f);
             }
-            shiver[i] = Math.max(shiver[i], Math.min(1, much));
-            shiver[j] = Math.max(shiver[j], Math.min(1, much));
+            // Only the line that is being cut trembles.
+            shiver[i] = Math.max(shiver[i], Math.min(1, a * 1.6f));
+            shiver[j] = Math.max(shiver[j], Math.min(1, b * 1.6f));
+            if (much > 0.12f) { burst[p] = Math.min(1, burst[p] + dt * 14); force[p] += (Math.min(1, much / 2) - force[p]) * Math.min(1, dt * 10); burstOf[p] = b > a ? i : j; }
             shiverAt[i] = d.fromA[p];
             shiverAt[j] = d.fromB[p];
             if (much > 0.35f && seep < 0) {
@@ -454,7 +461,7 @@ final class Match implements Duel.Ear {
                 int w = b > a ? 0 : 1;
                 ink(d.atX[p] + (hash(bit) - 0.5f) * 0.3f, d.atY[p] + (hash(bit + 1) - 0.5f) * 0.3f, 0.05f + 0.04f * Math.min(2, much), w);
                 Kite l = b > a ? d.kites[j] : d.kites[i];
-                for (int q = 0; q < 2; q++) bit(d.atX[p], d.atY[p], (hash(bit + q) - 0.5f) * 7, (hash(bit + q + 7) - 0.3f) * 5, 0.13f, 0.45f, looks[l == d.kites[i] ? i : j].line);
+                for (int q = 0; q < 2; q++) bit(d.atX[p], d.atY[p], (hash(bit + q) - 0.5f) * 7, (hash(bit + q + 7) - 0.3f) * 5, 0.13f, 0.45f, Duel.colour(l, l == d.kites[i] ? d.fromA[p] : d.fromB[p]) < 0.5f ? 0xcdb893 : looks[l == d.kites[i] ? i : j].line);
                 sound.play(Sound.SAW, Math.min(1, 0.35f + much * 0.4f), 0.85f + 0.3f * Math.min(1.5f, much) + 0.12f * hash(bit), pan);
                 if (i == 0) app.tick(Math.min(0.6f, 0.2f + much * 0.25f));
             }
@@ -502,7 +509,8 @@ final class Match implements Duel.Ear {
         while (s > 1 && k.ll[Kite.N - 1] - k.ll[s] < from) s--;
         fallen[i].take(k.lx, k.ly, 0, s);
         trail[i].take(k.lx, k.ly, Kite.N - 1, Math.min(s, Kite.N - 2));
-        bareLow[i] = k.length() - k.glass();
+        glassLow[i] = k.length() - k.glassEnd();
+        glassHigh[i] = k.length() - k.glassTop();
         fade[i] = 1;
         sound.play(Sound.SNAP, 1, 1, (x - 5) / 6);
         app.tick(1);
@@ -542,9 +550,18 @@ final class Match implements Duel.Ear {
             Kite k = d.kites[i];
             if (!k.cut) looks[i].line(art, k, plain, shiver[i], shiverAt[i]);
             else if (fade[i] > 0) {
-                loose(art, plain, fallen[i], looks[i].line, Math.min(1, fade[i] * 2), bareLow[i], 99);
-                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2), 0, k.glass());
+                loose(art, plain, fallen[i], looks[i].line, Math.min(1, fade[i] * 2), glassLow[i], glassHigh[i]);
+                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2), k.glassTop(), k.glassEnd());
             }
+        }
+        // At the crossing, a burst in the colour of the line that cuts.
+        for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
+            float f = burst[i * n + j];
+            if (f < 0.05f || state != FIGHT) continue;
+            Look l = looks[burstOf[i * n + j]];
+            float s = (0.55f + 0.5f * force[i * n + j]) * f * (1 + 0.14f * (float) Math.sin(time * 37)), x = d.atX[i * n + j], y = d.atY[i * n + j], a = (float) Math.floor(time * 16) * 0.7f;
+            art.shade(art.get("burst"), x + 0.05f, y - 0.07f, s, a, 1, 0x1c1420, 0.3f);
+            art.lay(art.get("burst"), plain, x, y, s, a, 1, l.line, l.line, 1);
         }
         Art.Cut scrap = art.get("scrap"), bow = art.get("bow");
         for (int i = 0; i < BITS; i++) if (bt[i] > 0)

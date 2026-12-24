@@ -207,6 +207,10 @@ def small():
     # The hand that shows the first pull.
     hand = cat(spline([(62, 10), (44, 22), (46, 90), (40, 112), (22, 96), (10, 104), (22, 136), (48, 176), (60, 212, 1), (128, 212, 1), (140, 170), (146, 118), (132, 104), (118, 108), (112, 98), (98, 98), (90, 90), (80, 90), (80, 22)]))
     add('hand', Cut(156, 220, hand, 4).glue(spline([(62, 16), (53, 24), (54, 38), (72, 38), (72, 24)]), True).crease(line((98, 104), (99, 138))).crease(line((118, 112), (118, 142))).crease(line((82, 94), (82, 128))), .4, .05)
+    # Where lines saw: a burst in the colour of the line that cuts; and a sliver of glass.
+    burst = [(80 + r * math.cos(a), 80 + r * math.sin(a)) for i in range(18) for a, r in [(i * math.pi / 9 + .1, (72 if i % 4 == 0 else 58) if i % 2 == 0 else 30)]]
+    add('burst', Cut(160, 160, poly(*burst), 7, .04))
+    add('sliver', Cut(48, 48, poly((4, 40), (24, 4), (44, 40)), 4, .02))
     # Marks for the signs, cut out of white paper.
     B = 160
     def sign(n, *paths):
@@ -262,7 +266,7 @@ def title():
     add('title', Cut(W, H, p, 6, .04))
 
 
-WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Cut bare thread', low='Too low! Climb',
+WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Color cuts pale', guard='Guard your pale',
              cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win', left='One left!', best='Winner!')
 
 
