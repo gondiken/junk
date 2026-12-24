@@ -84,7 +84,14 @@ public final class Tour {
                 case "hold": o.draw(f[1], f[2], f[3], f[4], f[5], f[6], false); break;
                 case "draw": o.draw(f[1], f[2], f[3], f[4], f[5], f[6], true); break;
                 case "pinch": o.pinch(f[1], f[2], f[3], f[4]); break;
-                case "finish": o.gl.skip = true; final Tour me = o; far.game.Checks.finish(o.app, new Runnable() { public void run() { me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } }); o.gl.skip = false; break;
+                case "finish": {
+                    // A number keeps a still every so many frames on the way.
+                    final int every = f.length > 1 ? (int) f[1] : 0;
+                    final Tour me = o;
+                    o.gl.skip = true;
+                    far.game.Checks.finish(o.app, new Runnable() { int n; public void run() { if (every > 0 && ++n % every == 0) { me.gl.skip = false; me.still(); me.gl.skip = true; } else me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } });
+                    o.gl.skip = false; break;
+                }
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
                 case "saved": System.out.println(o.stored); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;

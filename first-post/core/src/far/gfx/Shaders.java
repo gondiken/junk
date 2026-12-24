@@ -33,7 +33,7 @@ public final class Shaders {
         + "e=max(e,cut((t.x+t.y)*0.7071,clamp((k-0.52)*1.9,0.0,1.0)*0.62*m));"
         + "vec3 u=mix(mix(c,b,0.45),uPaper.rgb,uPaper.a);u=mix(u,uPaper.rgb,0.10*smoothstep(0.55,0.95,g));return mix(press(u),uInk.rgb,e*0.86);}";
     private static final String BONES =
-        "uniform vec4 uB[63];attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;attribute vec4 aW;vec4 r0,r1,r2;"
+        "uniform vec4 uB[75];attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;attribute vec4 aW;vec4 r0,r1,r2;"
         + "void skin(){ivec4 i=ivec4(aB+0.5)*3;r0=uB[i.x]*aW.x+uB[i.y]*aW.y+uB[i.z]*aW.z+uB[i.w]*aW.w;r1=uB[i.x+1]*aW.x+uB[i.y+1]*aW.y+uB[i.z+1]*aW.z+uB[i.w+1]*aW.w;r2=uB[i.x+2]*aW.x+uB[i.y+2]*aW.y+uB[i.z+2]*aW.z+uB[i.w+2]*aW.w;}"
         + "vec3 pos(vec3 p){vec4 q=vec4(p,1.0);return vec3(dot(r0,q),dot(r1,q),dot(r2,q));}vec3 dir(vec3 n){return vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));}";
     private static final String HP = "#extension GL_OES_standard_derivatives : enable\nprecision highp float;";

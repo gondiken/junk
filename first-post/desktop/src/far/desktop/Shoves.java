@@ -29,11 +29,16 @@ final class Shoves {
             Flesh f = new Flesh(shape, tall);
             float[][][] p = new float[n][3][Body.BONES * 3], want = new float[n][3][Body.BONES * 3];
             float deep = 0;
+            boolean[] ours = new boolean[n];
+            for (int w = 0; w < n; w++) ours[w] = r.field.men[w].ours;
+            float[] fall = new float[n];
             for (int i = 0; i < r.n; i++) {
+                if (r.field.result == Field.GOAL && i > r.over + 20) Embrace.lead(o, r.who, shape, ours, r.field.striker(), i);
                 for (int w = 0; w < n; w++) { o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); keep(want[w], f, w, b[w]); }
                 f.overlap(b, before);
                 long t = System.nanoTime();
-                f.step(b);
+                for (int w = 0; w < n; w++) fall[w] = o[w].fall;
+                f.step(b, fall);
                 time += System.nanoTime() - t;
                 deep = Math.max(deep, f.overlap(b, after));
                 steps++;

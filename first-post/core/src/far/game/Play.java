@@ -50,6 +50,10 @@ final class Play {
     /** What the players' bodies make of their movements when they get in each other's way; and the bones of all of them. */
     private Flesh flesh;
     private float[][] bones;
+    private Body[] shapes;
+    private boolean[] ours;
+    private float[] falls;
+    private final float[] arms = new float[3];
     private float[][] poses = new float[0][], shown = new float[0][];
     private int posed, seam;
     private final Motion[] crowd = new Motion[9];
@@ -110,13 +114,13 @@ final class Play {
         int n = f.men.length, mates = 0, rivals = 0;
         looks = new Look[n];
         if (flesh != null) flesh.free();
-        bones = new float[n][];
-        Body[] shapes = new Body[n]; float[] tall = new float[n];
+        bones = new float[n][]; falls = new float[n];
+        shapes = new Body[n]; ours = new boolean[n]; float[] tall = new float[n];
         motion = new Motion[n]; poses = new float[n][BODY * 256]; shown = new float[n][BODY];
         for (int i = 0; i < n; i++) {
             Man m = f.men[i];
             looks[i] = m.ours ? i == 0 ? Gear.hero(save) : Gear.mate(save, mates++ + w.island.id) : Gear.rival(save, w.island.id, rivals++, m.keeper);
-            shapes[i] = Body.of(looks[i].her); tall[i] = looks[i].tall;
+            ours[i] = m.ours; shapes[i] = Body.of(looks[i].her); tall[i] = looks[i].tall;
             motion[i] = new Motion(shapes[i], tall[i], i + p * 5);
             bones[i] = motion[i].out;
         }
@@ -135,7 +139,6 @@ final class Play {
         faces = netted = false;
         fans(Man.NONE);
         t = 0;
-        seenAt = false;
         direct(0);
         // Arrive from a little higher and further back.
         System.arraycopy(to, 0, cam, 0, 5);
@@ -267,8 +270,38 @@ final class Play {
     /** Heads for its place like something with weight: gathers speed, and slows before it gets there. */
     private void camera(float dt) {
         float w0 = camRate * 1.25f, h = Math.min(dt, 0.05f) / 2;
-        for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { camV[i] += (w0 * w0 * (to[i] - cam[i]) - 2 * w0 * camV[i]) * h; cam[i] += camV[i] * h; }
+        // Where it heads for is itself on the move; going along with that, it never trails behind.
+        for (int i = 0; i < 5; i++) {
+            float v = dt < 0.001f ? 0 : (to[i] - was[i]) / dt;
+            if (Math.abs(v) > (i < 3 ? 30 : 3)) v = 0;
+            toV[i] += (v - toV[i]) * Math.min(1, dt * 9); was[i] = to[i];
+        }
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { camV[i] += (w0 * w0 * (to[i] - cam[i]) + 2 * w0 * (toV[i] - camV[i])) * h; cam[i] += camV[i] * h; }
+        if (spy == null && !faces && state != AIM && state != DONE && !moved) eye(dt);
         aimCam();
+    }
+    private final float[] was = new float[5], toV = new float[5];
+
+    /** Whatever else it is doing, the camera turns its head to keep the ball well inside the picture. */
+    private void eye(float dt) {
+        float x = reel.ball(s, 0) - cam[0], y = reel.ball(s, 1) - cam[1], z = reel.ball(s, 2) - cam[2];
+        float sy = (float) Math.sin(cam[3]), cy = (float) Math.cos(cam[3]), sp = (float) Math.sin(cam[4]), cp = (float) Math.cos(cam[4]);
+        if (!replay) {
+            // On its way to the next view it never overtakes the ball.
+            float on = -x * sy - z * cy, room = 10;
+            if (on < room && reel.ball(s, 2) > 1) { float back = Math.max(4 - on, (room - on) * (1 - (float) Math.exp(-dt * 9))); cam[0] += sy * back; cam[2] += cy * back; x -= sy * back; z -= cy * back; }
+        }
+        float r = x * cy - z * sy, u = x * sy * sp + y * cp + z * cy * sp, d = Math.max(0.4f, -x * sy * cp + y * sp - z * cy * cp);
+        float a = beyond(r / d, LENS * w.cam.aspect(), 0.42f, 0.74f, dt), b = beyond(u / d, LENS, 0.42f, 0.68f, dt);
+        cam[3] -= a; cam[4] += b;
+    }
+
+    /** By what angle to turn for something too near the edge: gently at first, and by all of it at the limit. */
+    private static float beyond(float at, float edge, float from, float to, float dt) {
+        float q = Math.abs(at) / edge;
+        if (q < from) return 0;
+        float near = (float) (Math.atan(Math.abs(at)) - Math.atan(edge * from)), must = Math.max(0, (float) (Math.atan(Math.abs(at)) - Math.atan(edge * to)));
+        return Math.signum(at) * Math.max(must, near * (1 - (float) Math.exp(-dt * 7)));
     }
 
     /** Lets the desktop tools stand somewhere else. */
@@ -369,22 +402,22 @@ final class Play {
 
     /** Where the ball is going to be, evened out, for a camera that follows. */
     private float lookX, lookZ;
-    private boolean seenAt;
     private int shot;
 
     /** Chooses where the camera heads while nobody is drawing. */
     private void direct(float dt) {
-        float bx = reel.ball(s + 14, 0), bz = reel.ball(s + 14, 2), k = seenAt ? 1 - (float) Math.exp(-dt * 2.6f) : 1;
-        lookX += (bx - lookX) * k; lookZ += (bz - lookZ) * k;
-        seenAt = true;
+        // The film is known ahead: the way of the ball evened out over what was and what comes, so that nothing lags.
+        float x = 0, z = 0, sum = 0;
+        for (int i = -20; i <= 30; i += 5) { float k = 1 - Math.abs(i - 5) / 32f; x += reel.ball(s + i, 0) * k; z += reel.ball(s + i, 2) * k; sum += k; }
+        lookX = x / sum; lookZ = z / sum;
         if (faces) { party(); return; }
         if (replay) { film(); return; }
-        if ((state == FLY || state == GOAL) && reel.over >= 0 && f.result != Field.CUT) { Act a = strikes(false); if (a != null && s > a.at + 4 && Math.hypot(a.x, a.z) > 9) { goalmouth(10.5f, 2.7f); camRate = 2.3f; } return; }
+        if ((state == FLY || state == GOAL) && reel.over >= 0 && f.result != Field.CUT) { Act a = strikes(false); if (a != null && s > a.at + 4 && Math.hypot(a.x, a.z) > 9) { goalmouth(Math.max(10.5f, Math.min(17, a.z * 0.62f)), 2.9f); camRate = 2.6f; } return; }
         if (state != INTRO) return;
         if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); camRate = 2.4f; return; }
         // The build-up, seen from behind the ball.
         chase((float) Math.atan2(lookX * 0.7f, lookZ + 4), 13, 5.6f, 7);
-        camRate = 2.2f;
+        camRate = 4;
     }
 
     /** Stands back from the ball at an angle, looking a little past it. */
@@ -411,24 +444,50 @@ final class Play {
         Act a = strikes(true);
         int last = a == null ? 0 : a.at;
         // Then at once to the goal, where the keeper is on the way.
-        if (reel.over >= 0 && s > last + Math.max(9, (reel.over - last) * 0.35f)) { goalmouth(8.2f, 1.5f); if (shot != 3) { shot = 3; cut(); } camRate = 3; return; }
-        if (s < last - 34) {
+        // Only once the ball is in front of the camera there: it is never lost from sight.
+        if (reel.over >= 0 && s > last + 9 && (shot == 3 || arrived())) { goalmouth(mouth(), 1.5f); if (shot != 3) { shot = 3; cut(); } camRate = 3; return; }
+        if (s < last - 34 || shot != 2 && s < last - 5 && !seen(a)) {
             shot = 1;
             float side = lookX > 0 ? -1 : 1, u = Math.min(1, s / Math.max(1f, last - 34f));
             chase(side * (0.85f - 0.45f * u), 9.5f - 1.0f * u, 3.0f, 2.5f);
-            camRate = 2.4f;
+            camRate = 5;
             return;
         }
         if (shot != 2) {
             shot = 2;
-            float side = a.dx * a.x > 0 ? 1 : -1, gx = a.x, gz = a.z, yaw = (float) Math.atan2(-a.dx, -a.dz) + side * 0.42f;
-            to[0] = gx + (float) Math.sin(yaw) * 5.4f; to[2] = gz + (float) Math.cos(yaw) * 5.4f; to[1] = 1.25f; to[3] = yaw - side * 0.10f; to[4] = -0.02f;
+            beside(a, to);
             cut();
         }
         // Turns with the ball without leaving its place.
         float x = reel.ball(s + 4, 0) - to[0], y = reel.ball(s + 4, 1) * 0.5f + 0.6f - to[1], z = reel.ball(s + 4, 2) - to[2], yaw = (float) Math.atan2(-x, -z);
         if (s > last) { to[3] += (near(yaw, to[3]) - to[3]) * 0.10f; to[4] += (Math.max(-0.2f, Math.min(0.12f, (float) Math.atan2(y, Math.hypot(x, z)))) - to[4]) * 0.10f; }
         camRate = 5;
+    }
+
+    /** How far out the camera at the goal stands: further on a narrow screen. */
+    private float mouth() { return Math.max(8.2f, Math.min(11, 4.6f / w.cam.aspect())); }
+
+    /** Whether the ball is well inside the picture from there, on its way in. */
+    private boolean arrived() {
+        float d = mouth() - reel.ball(s, 2);
+        return d > 2 && reel.ball(s + 1, 2) < reel.ball(s, 2) && Math.abs(reel.ball(s, 0) * 0.7f) < d * LENS * w.cam.aspect() * 0.7f && reel.ball(s, 1) - 1.5f < d * LENS * 0.6f;
+    }
+
+    /** Low down behind whoever strikes the ball, a little to the side. */
+    private static void beside(Act a, float[] o) {
+        float side = a.dx * a.x > 0 ? 1 : -1, yaw = (float) Math.atan2(-a.dx, -a.dz) + side * 0.42f;
+        o[0] = a.x + (float) Math.sin(yaw) * 5.4f; o[2] = a.z + (float) Math.cos(yaw) * 5.4f; o[1] = 1.25f; o[3] = yaw - side * 0.10f; o[4] = -0.02f;
+    }
+
+    /** Whether the ball is, and will be until it is struck, in the picture from there. */
+    private boolean seen(Act a) {
+        float[] o = new float[5];
+        beside(a, o);
+        for (float i = s; i < a.at; i += 4) {
+            float x = reel.ball(i, 0) - o[0], z = reel.ball(i, 2) - o[2], n = (float) Math.sin(o[3]), c = (float) Math.cos(o[3]), d = -x * n - z * c;
+            if (d < 1.5f || Math.abs(x * c - z * n) > d * LENS * w.cam.aspect() * 0.8f) return false;
+        }
+        return true;
     }
 
     /** The last strike in the film, or the latest one before now. */
@@ -438,7 +497,7 @@ final class Play {
         return b;
     }
 
-    private void cut() { System.arraycopy(to, 0, cam, 0, 5); Arrays.fill(camV, 0); }
+    private void cut() { System.arraycopy(to, 0, cam, 0, 5); System.arraycopy(to, 0, was, 0, 5); Arrays.fill(camV, 0); Arrays.fill(toV, 0); }
 
     /** In front of the scorer, who runs towards us with everybody after them and the goal behind. */
     private void party() {
@@ -701,7 +760,7 @@ final class Play {
         if (reel.over < 0) {
             // Head for the next view while the ball is on its way.
             frameFor(f, to);
-            camRate = Math.max(1.1f, Math.min(2.4f, 150f / (reel.n - s)));
+            camRate = Math.max(1.7f, Math.min(4.2f, 250f / (reel.n - s)));
         } else {
             // Closing in on where it is going, unhurried, so that the ball is seen to do the moving.
             float q = k.shot ? 0.38f : 0.14f, ex = line.x[when], ez = Math.max(k.shot ? 0 : 4, line.z[when]);
@@ -721,6 +780,8 @@ final class Play {
     /** For the automatic checks. */
     Kick lastKick() { return kicks.isEmpty() ? null : kicks.get(kicks.size() - 1); }
     int touches() { return kicks.size(); }
+    float shown(int c) { return reel.ball(s, c); }
+    boolean partying() { return faces; }
     float ballX() { return pre.ballX; }
     float ballZ() { return pre.ballZ; }
 
@@ -768,6 +829,8 @@ final class Play {
             if ((i + 1) * BODY > poses[0].length) for (int k = 0; k < poses.length; k++) poses[k] = Arrays.copyOf(poses[k], poses[k].length * 2);
             // Going on from a place it has been to before, the new film is eased onto the old.
             float q = seam >= 0 && i < seam + 20 ? (i - seam) / 20f : 1;
+            boolean feast = reel.over >= 0 && f.result == Field.GOAL && i > reel.over + 20;
+            if (feast) Embrace.lead(motion, reel.who, shapes, ours, f.striker(), i);
             for (int k = 0; k < motion.length; k++) {
                 float lx = reel.ball(i, 0), ly = reel.ball(i, 1), lz = reel.ball(i, 2);
                 if (reel.over >= 0 && f.result == Field.GOAL && f.men[k].ours && i > reel.over + 25) {
@@ -778,7 +841,10 @@ final class Play {
                 }
                 motion[k].step(reel.who[k], i, reel.acts, k, lx, ly, lz);
             }
-            flesh.step(bones);
+            for (int k = 0; k < motion.length; k++) falls[k] = motion[k].fall;
+            flesh.step(bones, falls);
+            int has = reel.held(i);
+            if (has >= 0) { flesh.arms(has, bones[has], arms); reel.carried(i, arms[0], arms[1], arms[2]); }
             for (int k = 0; k < motion.length; k++) {
                 float[] o = bones[k], p = poses[k];
                 for (int j = 0, at = i * BODY; j < BODY; j++, at++) p[at] = q < 1 ? p[at] + (o[j] - p[at]) * q : o[j];
@@ -892,10 +958,9 @@ final class Play {
                 if (reel.over >= 0 ? s >= reel.over : reel.n - 1 - s <= EARLY && (a == null || s > Math.min(a.at + 6, reel.n - 6))) settle();
             }
         }
-        if (state == GOAL && !faces && t > 1.7f) toFaces();
+        if (state == GOAL && !faces && t > 1.35f) toFaces();
         if (state == GOAL && t > 5.0f) {
-            if (part + 1 < parts.length) { told = false; begin(part + 1); return; }
-            state = DONE;
+            if (part + 1 < parts.length) { told = false; begin(part + 1); } else state = DONE;
         }
         if (spin != 0 && !looking && state == AIM) { pivot(hub); turn(hub[0], hub[1], spin * dt * 60); spin *= (float) Math.exp(-dt * 7); if (Math.abs(spin) < 0.0005f) spin = 0; }
         direct(dt);
@@ -918,6 +983,8 @@ final class Play {
             float[] p = poses[i], o = shown[i];
             int a = Math.min(step, posed) * BODY, b = Math.min(step + 1, posed) * BODY;
             for (int j = 0; j < BODY; j++) o[j] = p[a + j] + (p[b + j] - p[a + j]) * u0;
+            // Nobody walks across the lens.
+            if (state != AIM && Math.hypot(at(i, 0) - w.cam.x, at(i, 1) - w.cam.z) < 2.7f && w.cam.y < 3.5f) continue;
             w.person(o, looks[i], at(i, 0), at(i, 1), i, f.men[i].ours && state != LOST && (state == GOAL || state == DONE) ? 1 : 0);
         }
         crowdAt++;

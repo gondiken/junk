@@ -14,6 +14,8 @@ public final class Reel {
     public Track[] who;
     public final List<Act> acts = new ArrayList<Act>();
     private float[] ball = new float[3 * 1024];
+    /** The step from which somebody has the ball in their arms, and who; -1 for nobody. */
+    private int held = -1, holds;
     private final List<Mark> marks = new ArrayList<Mark>();
     /** Steps on film; the step at which it was settled, or -1. */
     public int n, over;
@@ -23,7 +25,7 @@ public final class Reel {
         field.boots = boots;
         who = new Track[field.men.length];
         for (int i = 0; i < who.length; i++) who[i] = new Track();
-        acts.clear(); marks.clear();
+        acts.clear(); marks.clear(); held = -1;
         n = 0; over = -1;
         keep();
         field.open();
@@ -34,6 +36,7 @@ public final class Reel {
         if (n * 3 + 3 > ball.length) ball = java.util.Arrays.copyOf(ball, ball.length * 2);
         ball[n * 3] = field.ballX; ball[n * 3 + 1] = field.ballY; ball[n * 3 + 2] = field.ballZ;
         for (int i = 0; i < who.length; i++) who[i].add(field.men[i]);
+        if (held < 0 && field.held() >= 0) { held = n; holds = field.held(); }
         n++;
         for (int i = acts.size(); i < field.acts.size(); i++) acts.add(field.acts.get(i));
     }
@@ -66,8 +69,16 @@ public final class Reel {
         field = k.f.copy();
         while (acts.size() > k.acts) acts.remove(acts.size() - 1);
         field.acts.addAll(acts);
-        n = k.at + 1; over = -1;
+        n = k.at + 1; over = held = -1;
         for (Track t : who) t.cut(n);
+    }
+
+    /** Who has the ball in their arms at a step, or -1. */
+    public int held(int i) { return held >= 0 && i >= held && i < n ? holds : -1; }
+    /** A ball in somebody's arms is where the arms are, once the body has been worked out; it gets there over a few steps. */
+    public void carried(int i, float x, float y, float z) {
+        float q = Math.min(1, (i - held + 1) / 7f);
+        ball[i * 3] += (x - ball[i * 3]) * q; ball[i * 3 + 1] += (y - ball[i * 3 + 1]) * q; ball[i * 3 + 2] += (z - ball[i * 3 + 2]) * q;
     }
 
     private float at(int i, int c) { return ball[Math.max(0, Math.min(n - 1, i)) * 3 + c]; }

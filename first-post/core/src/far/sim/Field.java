@@ -184,6 +184,8 @@ public final class Field {
         h.played(touches);
         if (flight.goal >= 0 || kick.shot) plan();
         // A beaten keeper leaps like any other; the ball is just not there.
+        // Those in the way of a shot turn a shoulder to it and make themselves small.
+        if (kick.shot) for (Man m : men) if (!m.ours && !m.keeper && !m.wall && dist(m.x - ballX, m.z - ballZ) < 7 && (m.x - ballX) * goX + (m.z - ballZ) * goZ > 0.75f * dist(m.x - ballX, m.z - ballZ)) m.brace = 30;
         if (diving && who != kMan) acts.add(new Act(kMan, phi < 0 ? Act.CATCH : Act.DIVE, clock + Math.round((kDelay + tMeet) * Flight.RATE), tx, ty, tz, 0, 1, 0.6f, kd > 0 ? 1 : -1));
         slides = false;
         lunge(goX, goZ, 3.0f);
@@ -203,7 +205,7 @@ public final class Field {
         int side = m.keeper ? dx > 0 ? 1 : -1 : (dx * m.vz - dz * m.vx) > 0 ? -1 : 1;
         rise = -1;
         if (kind == Act.HEAD && m.ours) contest(m, t);
-        acts.add(new Act(who, kind, clock + (diving && m.keeper ? Math.round((kDelay + tMeet) * Flight.RATE) : when), flight.x[t], y, flight.z[t], m.ours ? -flight.x[t] / gd : dx / d, m.ours ? -flight.z[t] / gd : dz / d, 0.6f, kind == Act.TRAP ? 0 : side));
+        acts.add(new Act(who, kind, clock + (diving && m.keeper ? Math.round((kDelay + tMeet) * Flight.RATE) : when), flight.x[t], y, flight.z[t], m.ours ? -flight.x[t] / gd : dx / d, m.ours ? -flight.z[t] / gd : dz / d, m.keeper && !(kick.shot && diving && parry) ? 1 : 0.6f, kind == Act.TRAP ? 0 : side));
     }
 
     /** Whoever stands over the ball throws a leg or the whole body at the kick, too late as it turns out, and is out of it for a moment. */
@@ -221,7 +223,7 @@ public final class Field {
         float x = ballX + gx * 0.55f, z = ballZ + gz * 0.55f, dx = x - m.x, dz = z - m.z, d = dist(dx, dz);
         boolean down = d > 1.5f && odd(lunger, clock) < 0.6f;
         int late = down ? 17 : 13;
-        m.beaten = down ? 95 : 34;
+        m.beaten = down ? 88 : 26;
         float fast = Math.min(6.2f, d / (late * DT) * 1.1f);
         m.lungeX = dx / d * fast; m.lungeZ = dz / d * fast;
         acts.add(new Act(lunger, down ? Act.SLIDE : Act.BLOCK, clock + late, m.x + dx * 0.9f, Flight.R, m.z + dz * 0.9f, dx / d, dz / d, 0.5f, dx * gz - dz * gx > 0 ? 1 : -1));
@@ -355,7 +357,7 @@ public final class Field {
     private boolean diving, parry;
     private int kMan;
     private float kx, kz, kd, kv, kzTo, tPush, tMeet, upV, phi, land, tx, ty, tz;
-    private static final float ARMS = 1.20f, STAND = 0.97f, LEAP = 0.74f;
+    private static final float ARMS = 1.20f, STAND = 0.97f, LEAP = 0.82f;
 
     private void plan() {
         Flight f = flight;
@@ -379,17 +381,23 @@ public final class Field {
             diving = true;
             kx = m.x; kz = m.z; tMeet = avail; land = -1;
             tx = m.x + side * d; ty = y; tz = Math.max(m.z - 0.8f, Math.min(m.z + 0.9f, f.z[t]));
-            parry = d > 1.75f || d > 0.9f && f.speed(t) > 20 || y > 2.4f;
+            parry = d > 1.75f || d > 0.9f && f.speed(t) > 23 || y > 2.4f;
             kd = side;
             if (d < 0.8f) { phi = -1; return; }
-            // The lower the ball and the longer the stretch, the flatter the body.
-            phi = Math.min(1.25f, 0.06f + 0.80f * Math.min(1, Math.max(0, y - 0.2f) / 2.1f) + Math.max(0, 1.7f - d) * 0.55f);
-            float hx = d - ARMS * (float) Math.cos(phi), hy = Math.max(0.20f, Math.min(1.45f, y - ARMS * (float) Math.sin(phi)));
-            float air = Math.min(avail * 0.58f, 0.22f + 0.07f * y);
+            // Off the ground well before the ball is there, and with a real spring for anything above the knees, so that the body is
+            // at full stretch and still in the air as it passes.
+            float air = Math.min(avail * 0.55f, 0.15f + 0.07f * Math.min(1, Math.max(0, d - 0.9f)) + 0.06f * Math.min(2, y)), drop = 0.5f * Ball.GRAV * air * air;
+            upV = 0.55f + 1.95f * Math.min(1, Math.max(0, y - 0.15f) / 1.5f);
+            float hy = LEAP + upV * air - drop;
+            if (y - hy > ARMS * 0.95f) hy = y - ARMS * 0.95f;
+            if (y - hy < -0.30f) hy = Math.max(0.42f, y + 0.30f);
+            upV = Math.max(-0.4f, (hy - LEAP + drop) / air);
+            hy = LEAP + upV * air - drop;
+            float v = Math.max(-0.6f, Math.min(ARMS * 0.97f, y - hy)), flat = (float) Math.sqrt(ARMS * ARMS - v * v), hx = d - flat;
+            phi = Math.max(0.10f, (float) Math.atan2(v, flat));
             tPush = avail - air;
-            kv = Math.max(0.2f, hx) / (tPush * 0.5f + air);
+            kv = Math.max(0.6f, hx) / (tPush * 0.5f + air);
             kzTo = (tz + 0.15f - m.z) / (tPush * 0.5f + air);
-            upV = (hy - LEAP + 0.5f * Ball.GRAV * air * air) / air;
             return;
         }
     }
@@ -399,25 +407,28 @@ public final class Field {
         float ox = m.x, oz = m.z, up = 0;
         if (phi < 0) {
             // Close enough to take standing up: get behind it, crouch or jump as it needs.
-            float left = tMeet - t, rise = ty > 1.95f ? ty - 1.95f : ty < 0.8f ? -0.42f * (1 - ty / 0.8f) : -0.05f;
+            float left = tMeet - t, rise = ty > 1.95f ? ty - 1.95f : ty < 0.8f ? -0.42f * (1 - ty / 0.8f) : -0.05f, up1 = ty > 1.95f ? (float) Math.sqrt(2 * rise / Ball.GRAV) : 0.24f;
             if (left > 0) { m.x += (tx - kd * 0.05f - m.x) * Math.min(1, DT / left * 1.6f); m.z += (Math.min(tz, kz + 0.2f) - m.z) * Math.min(1, DT / left) * 0.5f; }
-            float k = left > 0 ? Math.max(0, 1 - left / 0.24f) : ty > 1.95f ? Math.max(0, 1 + left / 0.24f) : 1;
-            m.hip += (rise * k - m.hip) * 0.45f;
+            // A jump goes up and comes down as gravity has it, with a bend of the knees before and after.
+            if (ty > 1.95f) { float q = left / up1; m.hip = q > 1 ? -0.16f * (float) Math.sin(Math.PI * Math.min(1, Math.max(0, (1.9f - q) / 0.9f))) : q > -1 ? rise * (1 - q * q) : -0.14f * (float) Math.sin(Math.PI * Math.min(1, (-1 - q) / 1.4f)); }
+            else m.hip += (rise * (left > 0 ? Math.max(0, 1 - left / 0.24f) : 1) - m.hip) * 0.45f;
             m.hand += (1 - m.hand) * 0.25f;
         } else {
             float lean = 1.5708f - phi, v = kv, y;
             if (t < tPush) {
-                float u = t / tPush;
+                float u = t / tPush, last = Math.min(0.26f, tPush), q = Math.max(0, (t - tPush + last) / last);
                 v = kv * u;
-                // Dip, then drive up off the far leg.
-                y = STAND - 0.13f + (LEAP - STAND + 0.13f) * u - 0.10f * (float) Math.sin(Math.PI * u);
-                m.roll = 0.30f * lean * u * u;
-                m.hand = Math.max(0, u - 0.5f);
+                // Quick steps if there is time for them, then down on to the near leg and a drive up off it.
+                y = STAND - 0.13f + (LEAP - STAND + 0.13f) * q - 0.17f * (float) Math.sin(Math.PI * Math.min(1, q * 1.12f));
+                m.roll = 0.34f * lean * q * q;
+                m.hand = Math.max(0, q - 0.55f);
             } else {
                 float a = t - tPush, whole = tMeet - tPush, q = a / whole;
                 y = LEAP + upV * a - 0.5f * Ball.GRAV * a * a;
-                m.roll = q < 1 ? lean * (0.30f + 0.70f * q) : Math.min(1.52f, lean + (a - whole) * 3.2f);
-                m.hand = Math.min(1, 0.5f + q);
+                m.roll = q < 1 ? lean * (0.34f + 0.66f * q) : Math.min(1.52f, lean + (a - whole) * 1.4f);
+                m.hand = Math.min(1, 0.45f + q);
+                // From here on the body falls and lands by itself.
+                m.loose = a > whole + 0.03f ? 1 : 0;
                 if (land < 0 && y < 0.21f && (upV - Ball.GRAV * a < 0)) land = t;
                 if (land >= 0) {
                     float s = t - land;
@@ -425,7 +436,9 @@ public final class Field {
                     y = 0.19f + 0.05f * (float) (Math.sin(Math.min(1, s / 0.22f) * Math.PI));
                     v = Math.max(0, kv - 7.5f * s);
                     m.roll = Math.min(1.52f, m.roll);
-                    if (s > 1.1f) { float g = Math.min(1, (s - 1.1f) / 0.9f); g = g * g * (3 - 2 * g); m.roll *= 1 - g; y += (STAND - 0.1f - y) * g; up = g; if (!(result == SAVED && !parry)) m.hand *= 1 - g; }
+                    // Beaten, there is no hurry to get up.
+                    float down = result == GOAL ? 1.5f : parry ? 0.30f : 0.8f;
+                    if (s > down) { float g = Math.min(1, (s - down) / 1.15f); m.loose = Math.max(0, 1 - g * 3.5f); m.roll *= 1 - g; y += (STAND - 0.06f - y) * g; up = g; if (!(result == SAVED && !parry)) m.hand = Math.max(0, 1 - g * 6); }
                 }
             }
             m.x += kd * v * DT; m.z += kzTo * v / kv * DT;
@@ -667,7 +680,11 @@ public final class Field {
         }
     }
 
+    /** Who has the ball in their arms, or -1. */
+    int held() { return held ? who : -1; }
+
     private int over;
+    private int[] seats = new int[0];
     /** Where the scorer goes, and how they feel about it. */
     public float feastX, feastZ;
     private static final int[] JOY = {Man.WINGS, Man.FISTS, Man.SKY, Man.ARMS_UP};
@@ -680,28 +697,37 @@ public final class Field {
             // Round in a curve and back up the pitch, towards everybody else.
             float side = Math.abs(goX) > 0.15f ? Math.signum(goX) : s.x > 0 ? 1 : -1;
             feastX = Math.max(-24, Math.min(24, s.x + side * 4.5f)); feastZ = Math.max(11, Math.min(27, s.z + 3.5f));
+            // Whoever will be there first has the place at the shoulder.
+            seats = new int[men.length];
+            for (int i = 0; i < men.length; i++) for (int j = 0; j < men.length; j++) {
+                float a = dist(men[i].x - feastX, men[i].z - feastZ) + 9 * odd(i, 31), b = dist(men[j].x - feastX, men[j].z - feastZ) + 9 * odd(j, 31);
+                if (men[j].ours && j != striker && j != i && (b < a || b == a && j < i)) seats[i]++;
+            }
         }
         int style = Math.abs((int) (flight.x[0] * 10) + touches) % 4;
         if (k == striker) {
             float d = dist(feastX - m.x, feastZ - m.z);
             if (over < 26) { through(m); return; }
             m.go(feastX, feastZ, 6.4f);
-            m.mood = d > 1.5f ? JOY[style] : over < 190 || mates() < 1 ? style % 2 == 0 ? Man.ARMS_UP : Man.FISTS : mates() == 1 ? Man.BESIDE_L : Man.BESIDE;
+            if (d > 1.5f) m.mood = JOY[style] ; else { boolean mobbed = false; for (Man o : men) mobbed |= o.ours && o != m && dist(o.x - m.x, o.z - m.z) < 0.9f; m.mood = mobbed ? over < 330 ? Man.HUG : Man.BESIDE : style % 2 == 0 ? Man.ARMS_UP : Man.FISTS; if (mobbed && over < 330) bounce(m, k); }
         } else if (m.ours) {
             // Everybody to the scorer: one at each shoulder, the rest close behind.
             if (over < 14 + 40 * odd(k, 31)) { m.legs(m.vx * 0.6f, m.vz * 0.6f); if (over > 10) m.mood = Man.ARMS_UP; return; }
-            int seat = 0;
-            for (int i = 0; i < k; i++) if (men[i].ours && i != striker) seat++;
-            float ox = new float[]{0.60f, -0.60f, 0.40f, -0.45f, 1.30f, -1.35f, 0.95f, -1.0f}[seat % 8], oz = new float[]{0.05f, 0.03f, 0.80f, 0.86f, 0.30f, 0.45f, 1.35f, 1.5f}[seat % 8], d;
+            int seat = seats[k];
+            float ox = new float[]{0.52f, -0.52f, 0.20f, -0.95f, 1.00f, -0.45f, 0.75f, -1.3f}[seat % 8], oz = new float[]{0.06f, 0.02f, 0.62f, 0.55f, 0.60f, 1.15f, 1.25f, 1.0f}[seat % 8], d;
             // Not through them: round the side first.
             if (Math.hypot(m.x - s.x, m.z - s.z) > 2.2f) ox *= 2;
             d = dist(s.x + ox - m.x, s.z - oz - m.z);
             m.go(s.x + ox, s.z - oz, 5.6f + 1.8f * odd(k, 32));
-            m.mood = d > 0.5f || over < 120 ? d < 1.6f ? Man.HUG : Man.ARMS_UP : seat == 0 ? Man.BESIDE_R : seat == 1 ? Man.BESIDE_L : seat % 2 == 0 ? Man.ARMS_UP : Man.FISTS;
+            m.mood = d > 0.5f || over < 330 || seat > 1 && seat < 4 ? d < 1.6f ? Man.HUG : Man.ARMS_UP : seat == 0 ? Man.BESIDE_R : seat == 1 ? Man.BESIDE_L : seat % 2 == 0 ? Man.CLAP : Man.FISTS;
+            if (d < 0.35f && over < 330) bounce(m, k);
         } else {
             glum(m, k);
         }
     }
+
+    /** Up and down together, each a little out of time. */
+    private void bounce(Man m, int k) { float a = (over * DT * 2.15f + 0.12f * odd(k, 33)) % 1, q = a / 0.62f; m.hip = q < 1 ? 0.13f * 4 * q * (1 - q) : -0.07f * (float) Math.sin(Math.PI * (a - 0.62f) / 0.38f); }
 
     /** The move is over: a few more steps of whatever they were doing, then a stroll of their own. */
     private void wind(Man m, int k) {
@@ -743,7 +769,8 @@ public final class Field {
             Man m = men[i];
             if (m.keeper && diving && step > 0) { leap(m, step * DT - kDelay); continue; }
             if (i == busy || (settle > 0 || wind > 0) && i == holder) continue;
-            m.mood = m.keeper ? Man.KEEPER : m.wall ? Man.WALL : m.ours ? Man.NONE : Man.ALERT;
+            m.mood = m.keeper ? Man.KEEPER : m.wall ? Man.WALL : m.ours ? Man.NONE : m.brace > 0 && step * DT > 0.12f ? Man.BRACE : Man.ALERT;
+            if (m.brace > 0) m.brace--;
             if (i == rise && step > 0 && step < when) { m.arrive(riseX, riseZ, (when - step) * DT, 0, 0); pose(m); continue; }
             if (m.ours) {
                 // Whoever has just played it follows through before doing anything else.
@@ -765,9 +792,21 @@ public final class Field {
 
     /** The keeper keeps between the ball and the goal, on the toes, a little late to every change. */
     private void mind(Man m) {
-        float d = dist(ballX, ballZ), off = Math.max(0.7f, Math.min(3.6f, 0.6f + (d - 7) * 0.13f));
-        m.tx = Math.max(-3.1f, Math.min(3.1f, ballX / d * off * 1.25f)); m.tz = Math.max(0.5f, ballZ / d * off);
-        m.pace = 4.6f;
+        if (wind > 0 && wind <= 26 && kick != null && (kick.shot || !dead)) {
+            // Somebody is about to strike it: stop, a little hop, and down on both feet as the boot meets the ball.
+            m.legs(0, 0);
+            if (kick.shot) m.hip = wind <= 13 ? 0.075f * (float) Math.sin(Math.PI * (13 - wind) / 13f) : -0.05f * (float) Math.sin(Math.PI * (26 - wind) / 13f);
+            return;
+        }
+        m.hip *= 0.8f;
+        float d = dist(ballX, ballZ), off = Math.max(0.6f, Math.min(4.0f, 0.5f + (d - 6) * 0.15f));
+        boolean alone = settle > 0 && !dead && d < 21 && men[holder].ours;
+        for (Man o : men) if (alone && !o.ours && !o.keeper && o.beaten == 0 && dist(o.x, o.z) < d && Math.abs(o.x * ballZ - o.z * ballX) / d < 2.6f) alone = false;
+        // Nobody else left: out to make the goal small.
+        if (alone) off = Math.max(off, Math.min(6.0f, (d - 6.5f) * 0.55f));
+        m.tx = ballX / d * off; if (off < 4) m.tx = Math.max(-3.1f, Math.min(3.1f, m.tx * 1.15f));
+        m.tz = Math.max(0.5f, ballZ / d * off);
+        m.pace = alone ? 5.6f : 4.6f;
         m.head();
     }
 
@@ -799,7 +838,7 @@ public final class Field {
             m.role = dead ? m.mark >= 0 && m.mark != holder ? FOLLOW : ZONE : nearer == 0 && mine < 20 ? PRESS : m.mark >= 0 && men[m.mark] != t ? FOLLOW : nearer == 1 && mine < 16 ? COVER : m.mark >= 0 ? FOLLOW : ZONE;
             m.swayX = (odd(i + 40, clock) - 0.5f) * 2.4f; m.swayZ = (odd(i + 80, clock) - 0.5f) * 1.8f;
         }
-        float px, pz, top = dSpeed, vx = 0, vz = 0, own = odd(i, 3);
+        float px, pz, top = dSpeed * (m.z > t.z + 0.5f ? 1.22f : 1), vx = 0, vz = 0, own = odd(i, 3);
         switch (m.role) {
             case PRESS: {
                 // Straight at them first, then side-on just out of reach, showing them the way they do not want.
@@ -816,7 +855,7 @@ public final class Field {
             }
             default:
                 // The line shuffles across with the ball, drops when it comes and steps up when it goes back.
-                px = m.hx * 0.86f + t.x * 0.24f + m.swayX; pz = m.swayZ + Math.max(2, Math.min(m.hz + 2, m.hz + (t.z - 24) * 0.30f));
+                px = m.hx * 0.86f + t.x * 0.24f + m.swayX; pz = m.swayZ * 0.35f + Math.max(2, Math.min(m.hz + 2, m.hz + (t.z - 24) * 0.30f));
                 if (t.z < pz + 3 && !dead) pz = Math.max(1.5f, t.z - 3 - own);
         }
         if (dead) { float bx = px - ballX, bz = pz - ballZ, bd = dist(bx, bz); if (bd < 9.3f) { px = ballX + bx / bd * 9.3f; pz = ballZ + bz / bd * 9.3f; } }
@@ -914,12 +953,17 @@ public final class Field {
     /** People face where they run, and the ball when they are not running far. */
     private void pose(Man m) {
         float sp = (float) Math.sqrt(m.vx * m.vx + m.vz * m.vz);
-        if (!m.keeper) { m.hip *= 0.85f; m.roll *= 0.85f; }
+        if (!m.keeper && m.mood != Man.HUG) { m.hip *= 0.85f; m.roll *= 0.85f; }
         if (m.wall || m == men[who < 0 ? 0 : who] && slides && result == CUT && !moving) return;
         if (m == men[Math.max(0, striker)] && clock - struck < 14 && !moving && over == 0) return;
         float ball = (float) Math.atan2(ballX - m.x, -(ballZ - m.z));
-        if (result == GOAL && over > 0) ball = m.ours ? (float) Math.PI : m.face;
-        float look = sp > (m.ours ? 1.6f : 2.6f) && !m.keeper ? (float) Math.atan2(m.vx, -m.vz) : ball;
+        if (result == GOAL && over > 0) {
+            Man s = men[Math.max(0, striker)];
+            // Towards somebody a step in front of the scorer, so that they close round without standing in the way.
+            ball = m == s ? (float) Math.PI : m.ours ? (float) Math.atan2(s.x - m.x, -(s.z + 0.55f - m.z)) : m.face;
+        }
+        // Defenders go sideways and backwards with their eyes on the ball, and only turn their backs on it to sprint.
+        float look = sp > (m.ours ? 1.6f : 4.1f) && !m.keeper ? (float) Math.atan2(m.vx, -m.vz) : ball;
         m.face = turn(m.face, look, (sp > 2.2f ? 7 : 4.5f) * DT);
     }
 }

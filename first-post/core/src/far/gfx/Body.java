@@ -6,8 +6,8 @@ import java.util.Map;
 
 /** The modelled people: two bodies in football kit with boots and hair, each in a full and a light version. Made by art/people. */
 public final class Body {
-    /** Bones; add LEFT for the left limb. */
-    public static final int PELVIS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, CLAV = 5, UARM = 6, FARM = 7, HAND = 8, THIGH = 9, SHIN = 10, FOOT = 11, TOE = 12, LEFT = 8, BONES = 21;
+    /** Bones; add LEFT for the left limb. The fingers follow at the end, two joints of the right hand and then two of the left. */
+    public static final int PELVIS = 0, SPINE = 1, CHEST = 2, NECK = 3, HEAD = 4, CLAV = 5, UARM = 6, FARM = 7, HAND = 8, THIGH = 9, SHIN = 10, FOOT = 11, TOE = 12, LEFT = 8, FINGERS = 21, BONES = 25;
     static final int SKIN = 0, ARM = 1, HANDS = 2, SHIRT = 3, SHORTS = 4, SOCK = 5, BOOT = 6, SOLE = 7, STUD = 8, ACCENT = 9, LACE = 10, HAIR = 11, EYE = 12, BROW = 13, CLOTH = 14, PEAK = 15, MATERIALS = 16;
     static final int FACES = 11;
     static final int[] LAYOUT = {3, 3, 4, 4, 4, 2};
@@ -32,6 +32,10 @@ public final class Body {
     /** Where every joint is in the modelled stance, and a few more places. */
     final float[][] rest = new float[BONES][];
     final float[] finger, eye, top;
+    /** What the fingers of each hand close about. */
+    final float[][] hinge = new float[2][], palm = new float[2][], point = new float[2][];
+    private final float[][] thumb = new float[2][];
+    private final float hand;
     final Map<String, Piece> pieces = new HashMap<String, Piece>();
     private final Map<Integer, Piece> heads = new HashMap<Integer, Piece>();
 
@@ -57,7 +61,48 @@ public final class Body {
         for (int n = in.readUnsignedByte(); n > 0; n--) { String k = name(in); j.put(k, new float[]{in.readFloat(), in.readFloat(), in.readFloat()}); }
         for (int i = 0; i < NAMES.length; i++) { rest[i] = j.get(NAMES[i]); if (i >= CLAV) rest[i + LEFT] = j.get(NAMES[i] + "2"); }
         finger = j.get("FINGER"); eye = j.get("EYE"); top = j.get("TOP");
-        for (int n = in.readUnsignedByte(); n > 0; n--) { String k = name(in); pieces.put(k, piece(in)); }
+        float[] h = rest[HAND], d = {finger[0] - h[0], finger[1] - h[1], finger[2] - h[2]}, p = {-0.606f, -0.775f, 0.17f};
+        float l = (float) Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), q = 0;
+        for (int c = 0; c < 3; c++) { d[c] /= l; q += p[c] * d[c]; }
+        for (int c = 0; c < 3; c++) p[c] -= d[c] * q;
+        q = (float) Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+        hand = l / 0.1267f;
+        for (int s = 0; s < 2; s++) {
+            float m = s == 0 ? 1 : -1;
+            palm[s] = new float[]{p[0] / q * m, p[1] / q, p[2] / q};
+            point[s] = new float[]{d[0] * m, d[1], d[2]};
+            float[] a = {(d[1] * p[2] - d[2] * p[1]) / q, (d[2] * p[0] - d[0] * p[2]) / q, (d[0] * p[1] - d[1] * p[0]) / q};
+            thumb[s] = new float[]{a[0] * m, a[1], a[2]};
+            // Mirrored, a turn goes the other way about.
+            hinge[s] = new float[]{a[0], a[1] * m, a[2] * m};
+            for (int f = 0; f < 2; f++) {
+                float on = (f == 0 ? 0.091f : 0.137f) * hand, deep = (f == 0 ? 0.012f : 0.004f) * hand;
+                float[] w = rest[HAND + s * LEFT];
+                rest[FINGERS + s * 2 + f] = new float[]{w[0] + (d[0] * on + p[0] / q * deep) * m, w[1] + d[1] * on + p[1] / q * deep, w[2] + d[2] * on + p[2] / q * deep};
+            }
+        }
+        for (int n = in.readUnsignedByte(); n > 0; n--) { String k = name(in); pieces.put(k, piece(in)); fingers(pieces.get(k).v); }
+    }
+
+    private static float soft(float a, float b, float x) { float t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+    /** The model's hands are of one piece; what lies beyond the knuckles is given to the finger joints here, thumbs apart. */
+    private void fingers(float[] v) {
+        for (int o = 0; o < v.length; o += STRIDE) {
+            if ((int) (v[o + 18] + 0.5f) != HANDS) continue;
+            int s = v[o] > 0 ? 0 : 1;
+            float on = 0, by = 0;
+            for (int c = 0; c < 3; c++) { float e = v[o + c] - rest[HAND + s * LEFT][c]; on += e * point[s][c]; by += e * thumb[s][c]; }
+            on /= hand; by /= hand;
+            // It was modelled with the fingers spread as wide as they go: closer together, the thumb nearer, and all of it a size smaller.
+            float in = by > 0.057f ? -0.42f * (by - 0.040f) * soft(0.05f, 0.09f, on) : -0.34f * (by + 0.006f) * soft(0.095f, 0.20f, on), less = -0.09f * soft(0, 0.03f, on);
+            for (int c = 0; c < 3; c++) { float e = v[o + c] - rest[HAND + s * LEFT][c]; v[o + c] += in * hand * thumb[s][c] + e * less; }
+            on *= 1 + less;
+            float a = soft(0.078f, 0.104f, on), b = soft(0.126f, 0.148f, on);
+            if (a <= 0 || by > 0.057f) continue;
+            v[o + 6] = HAND + s * LEFT; v[o + 7] = FINGERS + s * 2; v[o + 8] = FINGERS + s * 2 + 1; v[o + 9] = 0;
+            v[o + 10] = 1 - a; v[o + 11] = a * (1 - b); v[o + 12] = a * b; v[o + 13] = 0;
+        }
     }
 
     private static String name(DataInputStream in) throws IOException {

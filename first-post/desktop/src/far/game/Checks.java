@@ -96,6 +96,24 @@ public final class Checks {
         }
     }
 
+    /** How near the edge of the picture the ball has been: 0 the middle, 1 the edge; in play and in replays. */
+    private static final float[] edge = new float[2], swing = new float[2];
+    private static final int[] frames = new int[2], wide = new int[2];
+    private static float yaw, pitch;
+
+    private static void watch(Play p, Camera c, int kind) {
+        if (p.state == Play.AIM || p.state == Play.DONE || p.state == Play.LOST || p.partying()) { yaw = 99; return; }
+        float[] s = c.project(p.shown(0), p.shown(1), p.shown(2));
+        float e = s[2] < 0.3f ? 9 : Math.max(Math.abs(s[0] / c.w * 2 - 1), Math.abs(s[1] / c.h * 2 - 1));
+        frames[kind]++;
+        if (e > 0.85f) { wide[kind]++; if (System.getProperty("say") != null) System.out.printf("edge %.2f kind %d state %d ball %.1f %.1f %.1f cam %.1f %.1f %.1f yaw %.2f%n", e, kind, p.state, p.shown(0), p.shown(1), p.shown(2), c.x, c.y, c.z, c.yaw); }
+        edge[kind] = Math.max(edge[kind], e);
+        // Cuts aside, how fast the view turns.
+        float v = Math.max(Math.abs(c.yaw - yaw), Math.abs(c.pitch - pitch)) * 60;
+        if (v < 8) swing[kind] = Math.max(swing[kind], v);
+        yaw = c.yaw; pitch = c.pitch;
+    }
+
     static void touch(Moves m, int w, int h, int from, int to) throws Exception {
         DesktopGl gl = new DesktopGl(w, h);
         gl.skip = true;
@@ -114,6 +132,7 @@ public final class Checks {
             int part = -1, at = 0;
             for (int f = 0; f < 60 * 90 && p.state != Play.DONE && p.state != Play.LOST; f++) {
                 p.frame(1 / 60f);
+                watch(p, o.cam, 0);
                 if (part != p.part) { part = p.part; at = 0; }
                 if (p.state == Play.AIM && p.t > 0.9f && at < p.parts[part].way.length) {
                     Kick k = p.parts[part].way[at++];
@@ -135,11 +154,12 @@ public final class Checks {
             if (p.state != Play.DONE) continue;
             String rec = p.record();
             p.start(l, m.story[l], is[l / 10], rec);
-            for (int f = 0; f < 60 * 90 && p.state != Play.DONE && p.state != Play.LOST; f++) p.frame(1 / 60f);
+            for (int f = 0; f < 60 * 90 && p.state != Play.DONE && p.state != Play.LOST; f++) { p.frame(1 / 60f); watch(p, o.cam, 1); }
             expect(p.state == Play.DONE, "move " + l + " plays back");
         }
         System.out.printf("%d touches; worst aim error %.2f m, worst bend error %.2f m; %d targets out of view%n", seen, worstAim, worstBend, hidden);
         expect(hidden == 0, "everything needed is in view");
+        for (int i = 0; i < 2; i++) { System.out.printf("%s: ball at most %.2f of the way to the edge, past 0.85 in %d of %d frames; fastest turn %.1f a second%n", i == 0 ? "live" : "replay", edge[i], wide[i], frames[i], swing[i]); expect(edge[i] < 0.95f, "the camera keeps up with the ball"); }
     }
 
     /** A real finger: it lands beside the ball, shakes, sends uneven samples, rolls as it lifts, and sometimes brings a friend. */

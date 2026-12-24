@@ -13,7 +13,8 @@ Pinch to look closer or wider; slide a finger in a circle to turn the view round
 
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
-  Open Dynamics Engine, so people push past, stumble and link arms instead of going through each other. It changes how they look, not where the ball goes.
+  Open Dynamics Engine, so people push past, stumble and hug instead of going through each other. Keepers in a dive and defenders in a slide are
+  let go: gravity, the grass and their own muscles decide how they land, roll and stop, and they get up from there. It changes how they look, not where the ball goes.
 
 ## Build
 
@@ -30,10 +31,11 @@ key is not in this repository.
 - `android/` is the phone shell. `desktop/` runs the same renderer without a window:
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
-  - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
+  - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
     `far.desktop.Shoves` for limbs that go through somebody else,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
-  All movement is computed in `core/src/far/gfx/Motion.java`; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
+  How they walk and run comes from recordings of real people (the motion files of [pybullet](https://pypi.org/project/pybullet/), zlib licence),
+  turned into the tables of `core/src/far/gfx/Gait.java` by `art/motion/strides.py`; everything else is computed in `core/src/far/gfx/Motion.java`; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
 - `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter, `lib/LICENSES.txt` those for the physics engine in `lib/`.
 - Gear is saved by its place in the lists in `Gear.java`: only add new pieces at the end.

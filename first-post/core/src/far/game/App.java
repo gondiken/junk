@@ -28,6 +28,8 @@ public final class App {
     int screen = HOME, island;
     private int next = -1, tab, letterIsland, tier;
     private boolean leaving, paused, eraseAsk, watching;
+    /** Watching something out of the album, rather than the move just finished. */
+    private boolean fromAlbum;
     private float fade = 1, scroll, scrollV, scrollMax, clock, slam, letterT;
     private String earned;
     private Runnable then;
@@ -71,10 +73,10 @@ public final class App {
         volumes();
     }
 
-    /** The ball and the moves changed in 1.1, 1.2 and 1.3. Stamps earned before keep their place and get the new move's own line. */
+    /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 4) return;
-        save.put("rules", 4);
+        if (save.get("rules", 1) >= 5) return;
+        save.put("rules", 5);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -189,7 +191,7 @@ public final class App {
     /** Where "Next" leads after a move. */
     private void onward() {
         if (play.level < 0) { startWater(tier); return; }
-        if (watching) { go(ALBUM); return; }
+        if (watching && fromAlbum) { go(ALBUM); return; }
         final int is = play.level / 10;
         if (save.solvedAt(is) == 10 && save.get("left" + is, 0) == 0) {
             save.put("left" + is, 1);
@@ -363,7 +365,7 @@ public final class App {
     }
 
     private void leave() {
-        if (watching) go(ALBUM);
+        if (watching && fromAlbum) go(ALBUM);
         else if (play.level < 0) go(WATER);
         else toRoute(play.level / 10);
         save.flush();
@@ -389,7 +391,7 @@ public final class App {
     private void press(int id) {
         sound.play(Sound.TAP, 0.5f, 0, 1);
         os.tick(0.2f);
-        if (id >= OLD) { startLevel(id - OLD, save.text("move" + (id - OLD))); return; }
+        if (id >= OLD) { fromAlbum = true; startLevel(id - OLD, save.text("move" + (id - OLD))); return; }
         if (id >= SETS) { set(id - SETS); return; }
         if (id >= TIER) { startWater(id - TIER); return; }
         if (id >= BUILD) { save.put("her", id - BUILD); return; }
@@ -423,7 +425,7 @@ public final class App {
             case WAY: paused = false; play.showWay(); break;
             case LEAVE: leave(); break;
             case ON: onward(); break;
-            case WATCH: startLevel(play.level, save.text("move" + play.level)); break;
+            case WATCH: if (!watching) fromAlbum = false; startLevel(play.level, save.text("move" + play.level)); break;
             case STORY: letterIsland = island; leaving = save.get("left" + island, 0) == 1 && !leaving; after = -1; go(LETTER, new Runnable() { public void run() { letterT = 9; } }); break;
             case ERASE: if (eraseAsk) { save.clear(); save.flush(); island = 0; volumes(); go(HOME); } else eraseAsk = true; break;
             case KEEP: eraseAsk = false; break;
@@ -971,7 +973,8 @@ public final class App {
         float in = Math.min(1, slam * 3.2f), y = ui.h - bottom - 122 * in;
         if (play.level < 0 || watching) {
             art.sheet(16, y, 368, 200);
-            if (watching) { button(LEAVE, 36, y + 22, 156, 54, "Album", PAPER, INK, 17); button(WATCH, 208, y + 22, 156, 54, "Again", RED, PAPER, 17); }
+            if (watching && !fromAlbum) { button(WATCH, 36, y + 22, 110, 54, "Watch", PAPER, INK, 17); button(ON, 160, y + 22, 204, 54, "Next", RED, PAPER, 19); }
+            else if (watching) { button(LEAVE, 36, y + 22, 156, 54, "Album", PAPER, INK, 17); button(WATCH, 208, y + 22, 156, 54, "Again", RED, PAPER, 17); }
             else { button(AGAIN, 36, y + 22, 110, 54, "Again", PAPER, INK, 17); button(ON, 160, y + 22, 204, 54, "Next move", RED, PAPER, 18); }
             return;
         }

@@ -3,7 +3,7 @@ package far.sim;
 /** A player on the pitch. */
 public final class Man {
     /** What the body is up to when not playing the ball. */
-    public static final int NONE = 0, ALERT = 1, KEEPER = 2, WALL = 3, WINGS = 4, FISTS = 5, SKY = 6, HUG = 7, HANDS_ON_HEAD = 8, HIPS = 9, KNEES = 10, POSE = 11, CLAP = 12, ARMS_UP = 13, KNEEL = 14, SALUTE = 15, WAIT = 16, BESIDE = 17, BESIDE_R = 18, BESIDE_L = 19;
+    public static final int NONE = 0, ALERT = 1, KEEPER = 2, WALL = 3, WINGS = 4, FISTS = 5, SKY = 6, HUG = 7, HANDS_ON_HEAD = 8, HIPS = 9, KNEES = 10, POSE = 11, CLAP = 12, ARMS_UP = 13, KNEEL = 14, SALUTE = 15, WAIT = 16, BESIDE = 17, BESIDE_R = 18, BESIDE_L = 19, BRACE = 20;
     /** How quickly legs answer, in seconds: speed closes on what is wanted at this rate. */
     public static final float LEGS = 0.30f;
     public boolean ours, keeper, wall;
@@ -35,6 +35,10 @@ public final class Man {
     public int mood;
     /** Where the hands are going, and how much they are. */
     public float handX, handY, handZ, hand;
+    /** 1 while falling or down, when only gravity and the ground move the body; then back to 0 while getting up. */
+    public float loose;
+    /** Steps left of making oneself small in front of a shot. */
+    int brace;
 
     public Man copy() {
         Man m = new Man();
@@ -49,7 +53,7 @@ public final class Man {
     /** Copies how somebody looks, leaving the place alone. */
     public void look(Man o) {
         face = o.face; hip = o.hip; roll = o.roll;
-        handX = o.handX; handY = o.handY; handZ = o.handZ; hand = o.hand; mood = o.mood; vx = o.vx; vz = o.vz;
+        handX = o.handX; handY = o.handY; handZ = o.handZ; hand = o.hand; loose = o.loose; brace = o.brace; mood = o.mood; vx = o.vx; vz = o.vz;
     }
 
     public boolean running() { return at * 2 < route.length; }
