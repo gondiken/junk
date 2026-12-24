@@ -60,7 +60,7 @@ public final class Play implements Ball.Ear {
     // In flight
     private float left, themWait, rest, speedUp = 1;
     public int puffs;
-    private boolean swept;
+    private boolean swept, landed;
     private final float[][] puff = new float[4][];
     private static final int CHIPS = 90;
     private final float[][] chips = new float[CHIPS][];
@@ -71,6 +71,8 @@ public final class Play implements Ball.Ear {
     // Camera
     private float cx, cy, cz, lx, ly, lz, vcx, vcy, vcz, vlx, vly, vlz;
     private boolean cameraSet;
+    /** Seconds since your ball came to rest. */
+    private float quiet;
     private float heading;
 
     public Play(App app, World world, Hole hole, boolean duel, boolean decider, float rivalAim, float rivalPower, long seed, ExecutorService pool, boolean home) {
@@ -180,6 +182,7 @@ public final class Play implements Ball.Ear {
         s.trail = 0;
         s.fade = 1;
         s.struck = 0;
+        if (s == me) landed = false;
         s.lost = false;
         Club.hit(s.ball, c, d, p, l, strong);
         boolean sand = l < 0.9f && c != Club.PUTTER, mine = s == me;
@@ -283,7 +286,8 @@ public final class Play implements Ball.Ear {
                 if (themWait >= 0) { themWait -= dt; if (themWait < 0) themStrike(); }
                 // Once yours is home, theirs need not dawdle.
                 boolean alone = !me.ball.moving() && them.ball.moving();
-                speedUp += ((alone ? 2f : 1) - speedUp) * Math.min(1, dt * 3);
+                boolean high = me.ball.state == Ball.AIR && me.struck > 0.7f && (me.ball.vy > 0 || me.ball.y - hole.height(me.ball.x, me.ball.z) > 7);
+                speedUp += ((alone ? 2f : high ? 1.3f : 1) - speedUp) * Math.min(1, dt * 3);
                 left += dt * speedUp;
                 while (left >= Ball.DT) { left -= Ball.DT; one(me); one(them); }
                 trail(me); trail(them);
@@ -348,6 +352,7 @@ public final class Play implements Ball.Ear {
 
     public void heard(int what, float v, float x, float y, float z, Prop on) {
         float d = world.cam.distance(x, y, z), near = clamp(26 / (d + 8), 0.12f, 1), p = 0.94f + 0.12f * hand.nextFloat();
+        if (x == me.ball.x && z == me.ball.z) landed = true;
         switch (what) {
             case Ball.BOUNCE: app.sound.play(Sfx.TURF, near * (0.25f + v), p); dust(x, y, z, world.leafColour(), (int) (v * 9), 2); break;
             case Ball.GRASS: app.sound.play(Sfx.ROUGH, near * (0.3f + v), p); dust(x, y, z, new float[]{0.42f, 0.44f, 0.22f}, (int) (v * 10), 2); break;
@@ -356,7 +361,7 @@ public final class Play implements Ball.Ear {
             case Ball.SPRING: app.sound.play(Sfx.SPRING, near * (0.5f + v * 0.5f), p); dust(x, y, z, Ui.HOLLY, 8, 3); break;
             case Ball.BRASS: app.sound.play(Sfx.BRASS, near * (0.3f + v * 0.7f), p); break;
             case Ball.SPLASH: app.sound.play(hole.world == 6 ? Sfx.CLOUD : Sfx.SPLASH, Math.max(0.35f, near) * (0.5f + v * 0.5f), p); dust(x, y, z, hole.world == 6 ? new float[]{1, 0.93f, 0.9f} : new float[]{0.75f, 0.88f, 0.9f}, 26, 6); break;
-            case Ball.DROP: app.sound.play(Sfx.CUP, Math.max(0.6f, near), 1); app.tick(0.8f); dust(x, hole.cupY + 0.2f, z, Ui.BRASS, 18, 4); break;
+            case Ball.DROP: app.sound.play(Sfx.CUP, Math.max(0.6f, near), 1); app.tick(0.8f); dust(x, hole.cupY + 0.2f, z, Ui.BRASS, me.holed || me.strokes != 1 ? 18 : 60, me.strokes == 1 ? 6 : 4); break;
             case Ball.LIP: app.sound.play(Sfx.KNOCK, 0.4f, 1.3f); app.tick(0.3f); break;
             case Ball.FLAG: app.sound.play(Sfx.PIN, Math.max(0.4f, near), p); pinV += 3 + v * 8; break;
             default:
@@ -511,6 +516,8 @@ public final class Play implements Ball.Ear {
         want[3] = want[0] + s * 30; want[4] = want[1] - 30 * (float) Math.tan(pitch); want[5] = want[2] - c * 30;
     }
 
+    private static float turn(float a) { while (a > Math.PI) a -= 6.2832f; while (a < -Math.PI) a += 6.2832f; return a; }
+
     private void camera(float dt) {
         Ball b = me.ball;
         float stiff = 5;
@@ -546,13 +553,15 @@ public final class Play implements Ball.Ear {
             stiff = pulling ? 7 : 6;
             if (home && !pulling) { want[1] += 0.25f * (float) Math.sin(time * 0.35f); }
         } else if (phase == FLIGHT) {
-            boolean watch = !b.moving() && (them.ball.moving() || themWait >= 0) && me.struck > 1.2f;
+            quiet = b.moving() ? 0 : quiet + dt;
+            boolean watch = !b.moving() && (them.ball.moving() || themWait >= 0) && (me.struck > 60 || quiet > (b.state == Ball.SUNK ? 1.3f : 0.6f));
             Ball f = watch ? them.ball : b;
             float h = hypot(f.vx, f.vz);
             if (h > 1.5f) {
-                float to = (float) Math.atan2(f.vx, -f.vz), e = to - heading;
-                while (e > Math.PI) e -= 6.2832f;
-                while (e < -Math.PI) e += 6.2832f;
+                // Near the hole the view turns towards it, so that ball and flag stay in one picture.
+                float to = (float) Math.atan2(f.vx, -f.vz), gap = turn((float) Math.atan2(hole.cupX - f.x, f.z - hole.cupZ) - to), far = hypot(f.x - hole.cupX, f.z - hole.cupZ);
+                if (Math.abs(gap) < 1.7f) to += gap * clamp(1.15f - far / 60, 0, 0.8f);
+                float e = turn(to - heading);
                 heading += e * Math.min(1, dt * (f.state == Ball.AIR ? 1.6f : 0.5f));
             }
             float s = (float) Math.sin(heading), c = (float) Math.cos(heading), alt = f.y - Math.max(hole.height(f.x, f.z), hole.water), dc = hypot(f.x - hole.cupX, f.z - hole.cupZ);
@@ -572,7 +581,7 @@ public final class Play implements Ball.Ear {
                 want[3] = f.x + s * ahead; want[4] = f.y * 0.55f + gy * 0.45f; want[5] = f.z - c * ahead;
                 float pull = clamp(1 - dc / 45, 0, 1) * 0.6f;
                 want[3] += (hole.cupX - want[3]) * pull; want[4] += (hole.cupY - want[4]) * pull; want[5] += (hole.cupZ - want[5]) * pull;
-                stiff = me.struck < 0.35f && !watch ? 1.5f : f.state == Ball.AIR ? 4.2f : 2.6f;
+                stiff = watch ? 5 : me.struck < 0.35f ? 1.5f : f.state == Ball.AIR ? 4.2f : 2.6f;
             }
         } else if (phase == OVER) {
             float a = 0.5f + time * 0.10f;
@@ -613,6 +622,28 @@ public final class Play implements Ball.Ear {
     }
 
     public void draw() {
+        // While the fingertip shows how, the club and the ring follow it as they would follow a finger.
+        float p = demo();
+        if (p <= 0.02f) { scene(); return; }
+        float was = swing;
+        power = p;
+        swing = 0.35f + 1.75f * p;
+        preview();
+        scene();
+        power = 0;
+        swing = was;
+    }
+
+    private float demoAt() { float t = (ghost - 1.4f) / 2.8f; return t - (float) Math.floor(t); }
+    private float demo() {
+        if (phase != AIM || pulling || gazing || tap || club == Club.PUTTER || ghost < 1.4f || !app.teach()) return 0;
+        float t = demoAt();
+        // How far it is pulled is what the shot needs.
+        float want = Math.min(1, (float) Math.pow(toCup(me) / Club.REACH[club], 1.0));
+        return t < 0.74f ? want * Noise.smooth(0.12f, 0.62f, t) : t < 0.78f ? want * (1 - (t - 0.74f) / 0.04f) : 0;
+    }
+
+    private void scene() {
         Ball b = me.ball;
         world.wares();
         float cupS = Math.max(1, world.cam.distance(hole.cupX, hole.cupY, hole.cupZ) / 55);
@@ -641,6 +672,14 @@ public final class Play implements Ball.Ear {
         // The hole itself.
         m.disc(hole, hole.cupX, hole.cupZ, Ball.CUP * Math.max(1, cupS * 0.8f), Ui.DARK, 1);
         m.ring(hole, hole.cupX, hole.cupZ, Ball.CUP * Math.max(1, cupS * 0.8f), Ball.CUP * Math.max(1, cupS * 0.8f) * 1.28f, Ui.BRASS, 1);
+        if (decider) {
+            // The nearest ball wins: the green becomes a target, and each ball that lies still draws its own ring.
+            for (int i = 1; i <= 3; i++) { float r = i * i + 1; m.ring(hole, hole.cupX, hole.cupZ, r - 0.10f, r + 0.10f, Ui.BRASS, 0.75f); }
+            for (Side s : new Side[]{them, me}) if (s.strokes > 0 && !s.ball.moving() && !s.holed && toCup(s) < 60) {
+                float r = toCup(s), w = seen(0.10f, hole.cupX, hole.cupY, hole.cupZ, 1.8f);
+                m.ring(hole, hole.cupX, hole.cupZ, r - w, r + w, s == me ? Ui.MINE : Ui.THEIRS, 0.95f);
+            }
+        }
         slopes(m);
         drifting(m);
         lifts(m);
@@ -652,7 +691,7 @@ public final class Play implements Ball.Ear {
             m.ring(hole, b.x, b.z, r, r * 1.22f, Ui.MINE, 0.9f);
             if (power > 0) target(m, 1);
         }
-        if (phase == FLIGHT && club != Club.PUTTER && me.ball.state == Ball.AIR) {
+        if (phase == FLIGHT && club != Club.PUTTER && me.ball.state == Ball.AIR && !landed) {
             float r = seen(1.1f, landX, hole.height(landX, landZ), landZ, 9);
             m.ring(hole, landX, landZ, r * 0.8f, r, Ui.HOLLY, 0.5f);
         }
@@ -680,18 +719,23 @@ public final class Play implements Ball.Ear {
 
     private void ribbon(Marks m, Side s, float[] c) {
         if (s.trail < 2) return;
-        if (phase != FLIGHT) s.fade = Math.max(0, s.fade - 0.03f);
+        if (phase != FLIGHT || !s.ball.moving()) s.fade = Math.max(0, s.fade - lastDt * 1.4f);
         if (s.fade <= 0) return;
         int n = s.trail;
+        float lenOut = 0;
         float dist = world.cam.distance(s.tx[n - 1], s.ty[n - 1], s.tz[n - 1]), w = seen(0.09f, s.tx[n - 1], s.ty[n - 1], s.tz[n - 1], s == me ? 3f : 2.2f), run = 0;
-        for (int i = Math.max(1, n - 420); i <= n; i++) {
+        // Only the last stretch is kept, so that it never stands between the eye and the hole.
+        int from = n;
+        while (from > 1 && lenOut < 20) { from--; lenOut += Math.abs(s.tx[from] - s.tx[from - 1]) + Math.abs(s.ty[from] - s.ty[from - 1]) + Math.abs(s.tz[from] - s.tz[from - 1]); }
+        float parts = n - from + 1;
+        for (int i = from; i <= n; i++) {
             float ex = i == n ? s.ball.x : s.tx[i], ey = i == n ? s.ball.y : s.ty[i], ez = i == n ? s.ball.z : s.tz[i];
-            float t1 = (n - i) / 420f, t0 = (n - i + 1) / 420f, d0 = world.cam.distance(s.tx[i - 1], s.ty[i - 1], s.tz[i - 1]);
+            float t1 = (n - i) / parts, t0 = (n - i + 1) / parts, d0 = world.cam.distance(s.tx[i - 1], s.ty[i - 1], s.tz[i - 1]);
             run += 0.05f;
             if (d0 < 2) continue;
             // It lifts off and curls like a shaving behind a plane.
             float k0 = w * clamp(d0 / dist, 0.3f, 3) * (1 - t0) * clamp(i / 6f, 0, 1), k1 = w * clamp(d0 / dist, 0.3f, 3) * (1 - t1) * clamp((i + 1) / 6f, 0, 1);
-            m.strip(s.tx[i - 1], s.ty[i - 1], s.tz[i - 1], ex, ey, ez, k0, k1, c, s.fade * (0.95f - 0.6f * t0), s.fade * (0.95f - 0.6f * t1), run - 0.05f, run);
+            m.strip(s.tx[i - 1], s.ty[i - 1], s.tz[i - 1], ex, ey, ez, k0, k1, c, s.fade * 0.95f * (1 - t0 * t0), s.fade * 0.95f * (1 - t1 * t1), run - 0.05f, run);
         }
     }
 
@@ -816,7 +860,7 @@ public final class Play implements Ball.Ear {
             }
         }
         if (phase == AIM && !pulling && !gazing && app.teach() && ghost > 1.4f) hint(u);
-        if (phase == FLIGHT && puffs > 0 && me.ball.state == Ball.AIR && app.save.puffs < 3 && me.struck > 1.0f && me.struck < 3.4f && club != Club.PUTTER) {
+        if (phase == FLIGHT && puffs > 0 && me.ball.state == Ball.AIR && app.save.puffs < 2 && puffs == 2 && me.struck > 1.0f && me.struck < 2.15f && club != Club.PUTTER) {
             float t = (me.struck - 1.0f) / 1.2f;
             t -= (float) Math.floor(t);
             fingertip(u, 130 + 150 * Noise.smooth(0.15f, 0.7f, t), u.height * 0.60f, (float) Math.sin(Math.PI * t), 130, u.height * 0.60f);
@@ -825,10 +869,9 @@ public final class Play implements Ball.Ear {
 
     /** A pearl fingertip shows the pull. */
     private void hint(Ui u) {
-        float t = (ghost - 1.4f) / 2.6f;
-        t -= (float) Math.floor(t);
+        float t = demoAt();
         world.cam.project(me.ball.x, me.ball.y, me.ball.z, pr);
-        float x = (pr[0] + 1) * 200, y = (1 - pr[1]) / 2 * u.height, go = Noise.smooth(0.12f, 0.62f, t) * u.height * 0.2f, a = Noise.smooth(0, 0.1f, t) * (1 - Noise.smooth(0.72f, 0.82f, t));
+        float x = (pr[0] + 1) * 200, y = (1 - pr[1]) / 2 * u.height, go = Noise.smooth(0.12f, 0.62f, t) * u.height * 0.2f, a = Noise.smooth(0, 0.1f, t) * (1 - Noise.smooth(0.74f, 0.80f, t));
         fingertip(u, x, y + go, a, x, y);
     }
 

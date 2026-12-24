@@ -258,9 +258,24 @@ public final class Land {
         o.cupY = o.height(o.cupX, o.cupZ);
         o.route.add(0, new float[]{o.teeX, o.teeZ});
         o.route.add(new float[]{o.cupX, o.cupZ});
+        // Nothing tall may stand in the line of play or right behind the flag, where it would hide ball and cup.
+        for (int i = o.props.size() - 1; i >= 0; i--) {
+            Prop p = o.props.get(i);
+            if (p.kind == Prop.ROUND || p.kind == Prop.CONE || p.kind == Prop.POPLAR || p.kind == Prop.SPIRE || p.kind == Prop.CACTUS) if (inLine(p.x, p.z, 5.5f)) o.props.remove(i);
+        }
         // Things put down before the land was finished settle on it now.
         for (Prop p : o.props) p.y = o.height(p.x, p.z) - 0.05f * p.size;
         for (float[] q : o.discs) q[4] = o.height(q[0], q[1]);
         return o;
+    }
+
+    private boolean inLine(float x, float z, float gap) {
+        for (int i = 0; i + 1 < o.route.size(); i++) {
+            float[] a = o.route.get(i), b = o.route.get(i + 1);
+            float dx = b[0] - a[0], dz = b[1] - a[1], l = (float) Math.hypot(dx, dz);
+            float t = ((x - a[0]) * dx + (z - a[1]) * dz) / l, side = Math.abs((x - a[0]) * dz - (z - a[1]) * dx) / l;
+            if (t > 0 && t < l + (i + 2 == o.route.size() ? 30 : 0) && side < gap) return true;
+        }
+        return false;
     }
 }

@@ -45,7 +45,7 @@ public final class Marks {
 
     /** A flat ring lying on the land. */
     public void ring(Hole h, float x, float z, float r0, float r1, float[] c, float a) {
-        int m = 40;
+        int m = Math.max(40, Math.min(120, (int) (r1 * 9)));
         for (int i = 0; i < m; i++) {
             double t0 = i * Math.PI * 2 / m, t1 = (i + 1) * Math.PI * 2 / m;
             float c0 = (float) Math.cos(t0), s0 = (float) Math.sin(t0), c1 = (float) Math.cos(t1), s1 = (float) Math.sin(t1);

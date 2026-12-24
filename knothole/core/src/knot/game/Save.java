@@ -76,6 +76,8 @@ public final class Save {
             match = -1;
         }
         for (int k = 0; k < 3; k++) if (wear[k] < 0 || wear[k] >= Gear.ALL[k].length || !has(k, wear[k])) wear[k] = 0;
+        for (int i = 0; i < 4; i++) if (marks[i] < 0 || marks[i] > 3) marks[i] = 0;
+        for (int i = 0; i < best.length; i++) best[i] = Math.max(0, best[i]);
         if (match < 0 || match >= Rival.MATCHES || hole < 0 || hole > 3) match = -1;
     }
 }

@@ -70,7 +70,7 @@ final class Shaders {
         + "    c = veneer(p + r * 31., dx, dy, .12 * sin(p.x * .16 + k), uPal[8].a, 7., col, fib);\n"
         + "    float fw = fwidth(w1); fw = fw > .5 ? .5 : fw; c *= mix(1., .6 + .4 * smoothstep(0., .45, f), clamp(1.4 - fw * 5., 0., 1.));\n"
         + "    float a = seam(min(f, 1. - f) / max(fw, 1e-4), clamp(.1 * near, .3, 2.4)) * clamp(1.5 - fw * 4., 0., 1.);\n"
-        + "    float pl = smoothstep(.62, .9, r) * step(f, .16) * (1. - smoothstep(.1, .25, fw));\n"
+        + "    float pl = smoothstep(.62, .9, r) * (1. - smoothstep(.13 - fw * .5, .13 + fw * .5, abs(f - .13))) * (1. - smoothstep(.1, .25, fw));\n"
         + "    vec3 pearl = .55 + .45 * cos(vec3(0, 2.1, 4.2) + texture(uWood, vec3(p * .11, 6.)).b * 6. + dot(V, vec3(3, 5, 2)));\n"
         + "    float sd = vDeep / max(fwidth(vDeep), 1e-4), ring = smoothstep(.0, 1., sd) * (1. - smoothstep(.10, .16, vDeep - .05 * sin(uTime * .8 + p.x * .3)));\n"
         + "    c = mix(c, uPal[9].rgb * uPal[9].rgb * .25, a * .55);\n"

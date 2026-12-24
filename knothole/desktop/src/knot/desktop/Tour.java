@@ -20,12 +20,12 @@ public final class Tour {
         Desk desk = new Desk();
         if (a.length > 4) desk.saved = new String(Files.readAllBytes(Paths.get(a[4])), "UTF-8");
         DesktopGl gl = new DesktopGl(w, h);
-        App app = new App(desk, new Sound());
+        App app = new App(desk, new Sound(desk.asset("sounds.bin")));
         app.created(gl);
         app.resized(w, h);
         app.insets(26, 14);
         float hh = h * 400f / w, k = w / 400f;
-        Robot robot = new Robot();
+        Robot robot = new Robot(3);
         ArrayList<BufferedImage> shots = new ArrayList<BufferedImage>();
         for (String c : a[3].split(";")) {
             String[] p = c.trim().split(" +");
@@ -57,9 +57,13 @@ public final class Tour {
 
     static BufferedImage shot(App app, DesktopGl gl) { gl.skip = false; app.frame(0.0001f); return gl.image(); }
 
-    static void run(App app, DesktopGl gl, float s) {
+    static void run(App app, DesktopGl gl, float s) throws InterruptedException {
         gl.skip = true;
         int n = Math.max(1, Math.round(s * 60));
-        for (int i = 0; i < n; i++) app.frame(1 / 60f);
+        for (int i = 0; i < n; i++) {
+            app.frame(1 / 60f);
+            // Holes are shaped on another thread in real time.
+            if (app.shut() >= 1) Thread.sleep(12);
+        }
     }
 }

@@ -401,7 +401,7 @@ public final class App {
         int kind = code / 100;
         float dark = dim ? 0.78f : 0;
         if (kind == 0) world.display(wr, x, y, size * 0.40f, turn, 0.35f, 0.25f, 0, 0, 0, ui.height, dark);
-        else if (kind == 1) world.display(wr, x, y, size * 0.66f, 2.6f + 0.45f * (float) Math.sin(turn), 0.18f, 0.30f, -0.22f, 0.52f, 0.2f, ui.height, dark);
+        else if (kind == 1) world.display(wr, x, y, size * 0.98f, 2.6f + 0.45f * (float) Math.sin(turn), 0.18f, 0.30f, -0.12f, 0.36f, 0.2f, ui.height, dark);
         else world.display(wr, x, y, size * 0.62f, 0.35f * (float) Math.sin(turn), 0.1f, 0.35f, 0, 0.05f, 0, ui.height, dark);
     }
     private World.Ware wareOf(int code) {
@@ -497,8 +497,8 @@ public final class App {
         medal(Rival.face(match), bx, y, r * (lostTheirs ? 0.9f : 1), Ui.THEIRS, a, lostTheirs ? 0.6f * o : 0);
         if (play.decider) {
             // One shot each, nearest wins: how near is all that matters.
-            if (play.me.strokes > 0 && !play.me.ball.moving()) away(play.me, ax, y + r + 22, Ui.MINE, a);
-            if (play.them.strokes > 0 && !play.them.ball.moving()) away(play.them, bx, y + r + 22, Ui.THEIRS, a);
+            if (play.me.strokes > 0 && !play.me.ball.moving()) away(play.me, ax, y + r + 27, Ui.MINE, a);
+            if (play.them.strokes > 0 && !play.them.ball.moving()) away(play.them, bx, y + r + 27, Ui.THEIRS, a);
         } else {
             pegs(play.me.strokes, ax + (r + 13) * (1 - o), y + (r + 17) * o, 1, a, Ui.MINE, o);
             pegs(play.them.strokes, bx - (r + 13) * (1 - o), y + (r + 17) * o, -1, a, Ui.THEIRS, o);
@@ -514,7 +514,7 @@ public final class App {
 
     private void away(Play.Side s, float x, float y, float[] c, float a) {
         String t = s.holed || s.ball.state == 3 ? "0" : s.lost ? "\u2013" : String.valueOf(Math.round(play.toCup(s) * 10) / 10f);
-        ui.text(t, x, y, 17, 0, Ui.HOLLY, 1, 0.9f, a);
+        ui.text(t, x, y, 25, 0, Ui.HOLLY, 1, 0.9f, a);
     }
 
     /** Pegs in rows of five; side is which way they run, mid gathers them under the face. */
@@ -740,6 +740,7 @@ public final class App {
     }
 
     // For checks on a desktop.
+    public float clock() { return clock; }
     public World world() { return world; }
     public int screen() { return screen; }
     public float shut() { return shut; }

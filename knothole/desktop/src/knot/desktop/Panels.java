@@ -10,7 +10,7 @@ import knot.sim.*;
 /** Draws the eight landscape pictures of the map from the game itself: Panels assets/panels.jpg */
 public final class Panels {
     /** World's hole, metres short of the cup, height, aside, how far the aim is above the cup. */
-    private static final float[][] VIEW = {{1, 62, 20, 14, 4}, {3, 74, 24, -26, 2}, {2, 60, 15, 12, 5}, {4, 80, 22, 20, 3}, {1, 80, 20, -24, 3}, {3, 64, 21, 18, 3}, {2, 86, 26, 24, 0}, {0, 70, 16, -16, 6}};
+    private static final float[][] VIEW = {{1, 62, 20, 14, 4}, {3, 74, 24, -26, 2}, {1, 66, 19, -14, 5}, {4, 80, 22, 20, 3}, {1, 80, 20, -24, 3}, {4, 70, 26, -22, 2}, {2, 86, 26, 24, 0}, {0, 70, 16, -16, 6}};
 
     public static void main(String[] a) throws Exception {
         int w = 1024, h = 512;

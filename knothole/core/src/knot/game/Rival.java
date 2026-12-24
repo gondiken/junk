@@ -13,7 +13,7 @@ public final class Rival {
     public static int hole(int match, int n) { return n < 3 ? HOLES[match % 4][n] : match % 2 == 0 ? 0 : 4; }
 
     /** Spread of direction in radians. Gentle, even or keen shifts the whole road. */
-    public static float aim(int match, int level) { return (0.062f - 0.044f * match / 31f) * (level == 0 ? 1.35f : level == 1 ? 1 : 0.68f); }
+    public static float aim(int match, int level) { return (0.066f - 0.036f * match / 31f) * (level == 0 ? 1.35f : level == 1 ? 1 : 0.68f); }
     /** Spread of power as a share. */
-    public static float power(int match, int level) { return (0.125f - 0.085f * match / 31f) * (level == 0 ? 1.35f : level == 1 ? 1 : 0.68f); }
+    public static float power(int match, int level) { return (0.132f - 0.070f * match / 31f) * (level == 0 ? 1.35f : level == 1 ? 1 : 0.68f); }
 }

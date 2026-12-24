@@ -9,7 +9,9 @@ import knot.sim.Caddie;
 
 /** Plays with a finger that is not quite sure of itself. */
 final class Robot {
-    private final Random r = new Random(3);
+    private final Random r;
+
+    Robot(int seed) { r = new Random(seed); }
 
     /** Waits until it may aim; false if the match is over first. */
     static boolean ready(App app, DesktopGl gl) {
@@ -22,7 +24,7 @@ final class Robot {
         throw new RuntimeException("stuck in phase " + app.play.phase + " ball " + app.play.me.ball.state + " " + app.play.them.ball.state);
     }
 
-    void shots(App app, DesktopGl gl, float k, int n, float err, List<BufferedImage> film) {
+    void shots(App app, DesktopGl gl, float k, int n, float err, List<BufferedImage> film) throws InterruptedException {
         for (int s = 0; s < n; s++) {
             if (!ready(app, gl)) return;
             Play p = app.play;
