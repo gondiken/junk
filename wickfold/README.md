@@ -1,4 +1,4 @@
-# Wickfold
+# Shadow Shepherd
 
 A sheepdog game for one Android phone, played as a lamplit shadow theatre. Draw a line and the dog runs it; the flock keeps away from
 the dog, keeps together, and has a mind of its own. Bring them through the land and into the fold.
@@ -10,7 +10,7 @@ the dog, keeps together, and has a mind of its own. Bring them through the land 
   sheep, and strays are what the wolves wait for.
 - Draw a line, or press and hold, and the dog runs straight there. A tap sends it carefully round the flock instead. Two fingers look around and zoom.
 - No timers, chance, payments or missions. Each valley gives one thing to wear for dog, sheep, lamp or theatre, shown beside it on the road.
-- Hardly any words: its name, and two or three where something new begins, until that valley is won.
+- Hardly any words: its name (called Wickfold until 1.0; folder, app id and code keep that), and two or three where something new begins, until that valley is won.
 
 ## Build
 

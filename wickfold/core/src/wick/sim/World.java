@@ -309,9 +309,9 @@ public final class World {
         }
     }
 
-    /** Does this dog keep a gate open? */
+    /** Does this dog keep a gate open, or is it on its way to do so? */
     public boolean holds(Dog d) {
-        for (int i = 0; i < land.gates.size(); i++) if (Math.hypot(d.x - land.gates.get(i).x, d.y - land.gates.get(i).y) < 1.0f && d.points() == 0) return true;
+        for (int i = 0; i < land.gates.size(); i++) if (Math.hypot(d.endX() - land.gates.get(i).x, d.endY() - land.gates.get(i).y) < 1.0f) return true;
         return false;
     }
 

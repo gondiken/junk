@@ -31,7 +31,7 @@ public final class Play {
     private boolean follows;
     private float drawnX, drawnY;
     /** An order given while the dog was down. */
-    private boolean later;
+    private boolean later, laterDrawn;
     private float laterX, laterY;
     /** How often the dog was led by hand and sent by a tap, for the words that explain it. */
     public int led, taps;
@@ -158,6 +158,7 @@ public final class Play {
             // Thrown over: it goes as soon as it is up.
             if (dog.daze > 0) {
                 later = true;
+                laterDrawn = false;
                 laterX = wx;
                 laterY = wy;
                 return;
@@ -199,6 +200,13 @@ public final class Play {
         } else if (id == finger) {
             fX = x;
             fY = y;
+            if (dog.daze > 0) {
+                if (Math.hypot(x - pressX, y - pressY) < view.w * 0.022f && later) return;
+                later = laterDrawn = true;
+                laterX = view.toWorldX(x);
+                laterY = view.toWorldY(y);
+                return;
+            }
             if (maybeTap && Math.hypot(x - pressX, y - pressY) < view.w * 0.022f) return;
             straight();
             lead();
@@ -264,11 +272,14 @@ public final class Play {
         if (runs) {
             if (later && dog.daze <= 0) {
                 later = false;
-                if (finger < 0) world.send(dog, laterX, laterY);
+                if (finger < 0 && !laterDrawn) world.send(dog, laterX, laterY);
                 else {
                     follows = true;
-                    drawnX = drawnY = -999;
+                    dog.stop();
                     dog.sent = false;
+                    dog.lead(land, laterX, laterY);
+                    drawnX = fX;
+                    drawnY = fY;
                 }
             }
             if (finger >= 0 && fingerFor > 0.32f) straight();

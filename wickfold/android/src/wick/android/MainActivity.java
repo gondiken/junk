@@ -359,7 +359,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             return;
         }
         // Replaces the old file in one move, so a crash cannot leave half a save.
-        if (!t.renameTo(f)) android.util.Log.w("Wickfold", "Could not store progress");
+        if (!t.renameTo(f)) android.util.Log.w("ShadowShepherd", "Could not store progress");
     }
 
     @Override

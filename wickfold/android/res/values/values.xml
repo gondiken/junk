@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Wickfold</string>
+    <string name="app_name">Shadow Shepherd</string>
     <color name="curtain">#FF4A1008</color>
     <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/curtain</item>

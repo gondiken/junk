@@ -783,7 +783,7 @@ public final class App {
         brush.piece(art.get("blob"), 100 * pt, 0, 0, 36 * pt, far.toX(dx), far.toY(dy - 0.07f), 0x80180808);
         roadDog.draw(brush, far.toX(dx), far.toY(dy), dx, dy, far.s * 1.15f);
         cloth();
-        for (int i = 0; i < NAME.length(); i++) letter(i, w * 0.5f, top + 38 * pt, 34 * pt, 0);
+        for (int i = 0; i < NAME.length(); i++) letter(i, w * 0.5f, top + 36 * pt, Math.min(34 * pt, (w - 36 * pt) / (wide(0, NAME.length()) + 0.45f)), 0, false);
         sign("box", w - 52 * pt, h - bottom - 50 * pt, 76 * pt, 1);
     }
 
@@ -797,18 +797,31 @@ public final class App {
         ground.band(far, far.toY(a) < 0 && from == to ? 0 : far.toY(a), far.toY(b) > h && from == to ? h : far.toY(b), from, to, time, 1);
     }
 
-    private static final String NAME = "WICKFOLD";
+    private static final String NAME = "SHADOWSHEPHERD";
+    /** Where its second word begins. */
+    private static final int SECOND = 6;
+
+    /** How wide the letters from a to b stand, for letters one high. */
+    private float wide(int a, int b) {
+        float all = 0;
+        for (int k = a; k < b; k++) all += art.get("letter." + NAME.charAt(k)).wide + 0.10f;
+        return all - 0.10f;
+    }
+
+    /** The middle of a letter, from the middle of its row: both words in one row, or one below the other. */
+    private float across(int i, boolean two) {
+        float half = art.get("letter." + NAME.charAt(i)).wide * 0.5f, gap = 0.45f;
+        if (two) {
+            int a = i < SECOND ? 0 : SECOND, b = i < SECOND ? SECOND : NAME.length();
+            return wide(a, i) + 0.10f + half - wide(a, b) / 2;
+        }
+        return wide(0, i) + 0.10f + half + (i < SECOND ? 0 : gap) - (wide(0, NAME.length()) + gap) / 2;
+    }
 
     /** One letter of the name, all of them together centred at x. */
-    private void letter(int i, float x, float y, float s, float swing) {
-        float all = 0, at = 0;
-        for (int k = 0; k < NAME.length(); k++) {
-            float q = art.get("letter." + NAME.charAt(k)).wide + 0.10f;
-            if (k < i) at += q;
-            all += q;
-        }
+    private void letter(int i, float x, float y, float s, float swing, boolean two) {
         brush.own = 0.5f;
-        brush.put(art.get("letter." + NAME.charAt(i)), x + (at - all / 2) * s, y, swing, s, 1, -1);
+        brush.put(art.get("letter." + NAME.charAt(i)), x + (across(i, two) - art.get("letter." + NAME.charAt(i)).wide * 0.5f) * s, y, swing, s, 1, -1);
         brush.own = 0;
     }
 
@@ -910,20 +923,15 @@ public final class App {
         brush.piece(p, k, 0, 0, tall, 0, 0, -1);
         brush.piece(p, -k, 0, 0, tall, w, 0, -1);
         if (title) {
-            float s = Math.min(58 * pt, w / 7.2f), y = h * 0.40f;
-            for (int i = 0; i < NAME.length(); i++) {
-                float in = Math.max(0, Math.min(1, time * 2.2f - i * 0.12f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
-                float lift = (1 - t) * h * 0.7f, ly = y * e - (1 - e) * 60 * pt - lift;
-                float all = 0, at = 0;
-                for (int q = 0; q < NAME.length(); q++) {
-                    float z = art.get("letter." + NAME.charAt(q)).wide + 0.10f;
-                    if (q < i) at += z + 0;
-                    all += z;
-                }
-                float lx = w * 0.5f + (at - all / 2 + art.get("letter." + NAME.charAt(i)).wide * 0.5f) * s;
+            float s = Math.min(62 * pt, w * 0.90f / wide(SECOND, NAME.length()));
+            // The upper word's strings hang in front of nothing, so the lower word goes first.
+            for (int n = 0; n < NAME.length(); n++) {
+                int i = (n + SECOND) % NAME.length();
+                float y = h * 0.37f + (i < SECOND ? 0 : 1.35f * s), in = Math.max(0, Math.min(1, time * 2.2f - i * 0.08f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
+                float lift = (1 - t) * h * 0.7f, ly = y * e - (1 - e) * 60 * pt - lift, lx = w * 0.5f + across(i, true) * s;
                 brush.piece(art.get("rod"), 26 * pt, 0, 0, Math.max(0, ly - 0.9f * s), lx, 0, 0xFFB08060);
                 brush.blur = (1 - e) * 3;
-                letter(i, w * 0.5f, ly, s, 0.03f * (float) Math.sin(time * 1.7 + i));
+                letter(i, w * 0.5f, ly, s, 0.03f * (float) Math.sin(time * 1.7 + i), true);
                 brush.blur = 0;
             }
         }
@@ -964,7 +972,7 @@ public final class App {
         far.w = w;
         far.h = h;
         // As big as fits between the name and the sign.
-        float s = Math.min(50 * pt, w / 8.2f), name = bar() + 22 * pt + s, from = name + 0.4f * s, room = h - bottom - 128 * pt - from;
+        float s = Math.min(46 * pt, w / 8.8f), name = bar() + 20 * pt + s, from = name + 1.64f * s, room = h - bottom - 128 * pt - from;
         far.s = Math.min(w / 4.7f, Math.min(104 * pt, room / 5.1f));
         far.x = 12;
         far.y = 20;
@@ -1011,8 +1019,8 @@ public final class App {
         }
         cloth();
         for (int i = 0; i < NAME.length(); i++) {
-            float in = Math.max(0, Math.min(1, bowed * 1.6f - 0.6f - i * 0.12f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
-            letter(i, w * 0.5f, name - (1 - e) * 240 * pt, s, 0.03f * (float) Math.sin(time * 1.7 + i));
+            float in = Math.max(0, Math.min(1, bowed * 1.6f - 0.6f - i * 0.08f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
+            letter(i, w * 0.5f, name - (1 - e) * 240 * pt + (i < SECOND ? 0 : 1.24f) * s, s, 0.03f * (float) Math.sin(time * 1.7 + i), true);
         }
         float g = Math.min(1, Math.max(0, bowed - 2) / 0.35f);
         sign("map", w * 0.5f, h - bottom - 72 * pt + (1 - g) * 260 * pt, 92 * pt, 1);
