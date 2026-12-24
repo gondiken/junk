@@ -36,19 +36,18 @@ for name, px in (("mdpi", 108), ("hdpi", 162), ("xhdpi", 216), ("xxhdpi", 324), 
 
 
 def title():
-    """The name in plain light letters, the O of Post a sun about to set."""
+    """The name in plain light letters, the O of Top a sun about to set."""
     k = 2; W, H = 960 * k, 400 * k
     f = TTFont(os.path.join(FONTS, "jost-latin-600-normal.woff")); f.flavor = None
-    path = os.path.join(tempfile.mkdtemp(), "f.ttf"); f.save(path); font = ImageFont.truetype(path, 190 * k)
-    cap = -font.getbbox("P", anchor="ls")[1]; r = cap * .53; gap = 9 * k
+    path = os.path.join(tempfile.mkdtemp(), "f.ttf"); f.save(path); font = ImageFont.truetype(path, 136 * k)
+    cap = -font.getbbox("P", anchor="ls")[1]; r = cap * .54; gap, space = 6 * k, 44 * k
     word = Image.new("L", (W, H)); d = ImageDraw.Draw(word)
-    size = lambda s: sum(font.getlength(c) + gap for c in s) - gap
-    total = size("FAR") + 58 * k + size("P") + 2 * gap + 2 * r + size("ST")
-    x, y = (W - total) / 2, H / 2 + cap / 2
-    for c in "FAR": d.text((x, y), c, font=font, fill=255, anchor="ls"); x += font.getlength(c) + gap
-    x += 58 * k - gap
-    d.text((x, y), "P", font=font, fill=255, anchor="ls"); x += size("P") + gap * .4 + r; sun = (x, y - cap / 2); x += r + gap * 1.3
-    for c in "ST": d.text((x, y), c, font=font, fill=255, anchor="ls"); x += font.getlength(c) + gap
+    wide = lambda n, c: space if c == " " else 2 * r + gap * 1.4 if n == 1 else font.getlength(c) + gap
+    x, y = (W - sum(wide(n, c) for n, c in enumerate("TOP CORNER")) + gap) / 2, H / 2 + cap / 2
+    for n, c in enumerate("TOP CORNER"):
+        if n == 1: sun = (x + r, y - cap / 2)
+        elif c != " ": d.text((x, y), c, font=font, fill=255, anchor="ls")
+        x += wide(n, c)
     disc = Image.new("L", (W, H)); ImageDraw.Draw(disc).ellipse([sun[0] - r, sun[1] - r, sun[0] + r, sun[1] + r], fill=255)
     im = Image.new("RGBA", (W, H), (16, 26, 48, 0))
     im.putalpha(Image.fromarray(np.maximum(np.asarray(word), np.asarray(disc))).filter(ImageFilter.GaussianBlur(11 * k)).point(lambda v: v * 9 // 20))

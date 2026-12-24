@@ -1,4 +1,6 @@
-# Far Post
+# Top Corner
+
+Called Far Post until version 1.5; the folder, package and app id keep that name so that updates install over the old one.
 
 A calm free-kick game for Android: swipe to bend the ball round the wall, then dive in goal when the other side kicks. It is an original game with its own players, grounds, art and sound, made for personal use. Native, offline, no ads, purchases, timers or chance.
 
