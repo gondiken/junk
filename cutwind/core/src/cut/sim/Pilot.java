@@ -7,6 +7,8 @@ package cut.sim;
 public final class Pilot {
     /** Seconds between two thoughts, seconds looked ahead, how shaky its aim is, and how often it just idles, 0 to 1. */
     public float think = 0.25f, ahead = 0.7f, shaky = 0.1f, idle;
+    /** 1 when the other side repeats itself: then even a dozing pilot looks sharp. */
+    public float awake;
     /** What it wants: to hurt, not to be hurt, to be high (or low when negative), to get close. */
     public float bold = 1, wary = 1, high, near = 0.05f, strong = 1;
 
@@ -45,8 +47,8 @@ public final class Pilot {
         }
         if (rest > 0) return;
         if (wait > 0) return;
-        wait = think * (0.8f + 0.4f * roll());
-        if (roll() < idle) {
+        wait = (think + (Math.min(think, 0.25f) - think) * awake) * (0.8f + 0.4f * roll());
+        if (roll() < idle * (1 - awake)) {
             // Looks at the clouds for a while.
             rest = 0.5f + roll();
             k.hold = false;
@@ -63,7 +65,7 @@ public final class Pilot {
             k.hold = false;
             return;
         }
-        float a = (float) (Math.PI * 2 * (pick % WAYS) / WAYS) + (roll() - 0.5f) * 2 * shaky;
+        float a = (float) (Math.PI * 2 * (pick % WAYS) / WAYS) + (roll() - 0.5f) * 2 * shaky * (1 - 0.7f * awake);
         k.hold = true;
         k.cx = (float) Math.cos(a) * strong;
         k.cy = (float) Math.sin(a) * strong;

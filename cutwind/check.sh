@@ -13,5 +13,5 @@ $P.Season middling 0 15 6 & $P.Season middling 15 30 6 & $P.Season able 15 30 6 
 wait
 # Whole careers with won gear and help after losses: the beginner gets through all thirty, the mindless ones stay stuck early.
 P="java -Dcut.shim=$PWD/build/libglshim.so -cp build/desk cut.game"
-$P.Career beginner 1 90 & $P.Career taps 1 60 & $P.Career sides 1 60 & $P.Career circle 1 60 & $P.Career slow 1 60 &
+$P.Career beginner 1 90 & $P.Career taps 1 60 & $P.Career sides 1 60 & $P.Career circle 1 60 & $P.Career slow 1 60 & $P.Career strokes 1 45 & $P.Career eight 1 45 &
 wait

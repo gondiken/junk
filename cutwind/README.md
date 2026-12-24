@@ -7,6 +7,8 @@ first to part sends its kite off with the wind.
   slack: it gives instead of parting, but bites nothing.
 - **The line has two parts.** The thick coloured stretch near the kite is coated with glass and bites; the pale thread below is bare
   and weak. So: cross their thread with your glass, and move fast, because a line only bites while it runs.
+- **Look, then pull.** A long pull cuts, rubbing on the spot hardly does, and later on a tap alone hardly does either. Circling on and
+  on makes the kite dizzy. Any movement repeated on a beat gets read: the rival shuts its eyes, smiles and lets your line slide by.
 - **Three strands.** Each one lost takes a bow off the kite's tail and leaves a fray on the line.
 - **The sky is the wind.** It is pigment floating on water: kites comb it, gusts draw it sideways, whirlwinds wind it up, and every
   cut drops ink into it. After a win a sheet of paper is laid on it and pulled off, and that print can be flown as a kite's paper.
@@ -33,7 +35,8 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 
 ## Checks
 
-- `./check.sh`: robot thumbs play every rival through the touch screen; its first lines say what to expect.
+- `./check.sh`: robot thumbs play every rival through the touch screen; its first lines say what to expect. `cut.game.Career` plays from
+  the first launch on, with won gear: mindless movements must stay stuck early, a clumsy beginner must finish.
 - `./run.sh Tour out.png 540 1170 done:7 fly:7 play:4 shot`: pictures of anything; the words are listed in `Tour.java`.
 - `./run.sh Monkey 270 585 1 300`: random fingers, for crashes. `./run.sh Glitch 8 30 out.png`: things that blink between frames
   (fluttering bows count too, so look at the pictures).

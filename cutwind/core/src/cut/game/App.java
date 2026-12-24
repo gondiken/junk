@@ -336,8 +336,8 @@ public final class App {
             return;
         }
         if (!good) {
-            // The next try is easier, unless this one was flown in circles without looking.
-            if (rival < Rivals.EACH || match.dizzy < 0.22f * match.fought) save.lost++;
+            // The next try is easier, unless this one was flown on a beat, without looking.
+            if (rival < Rivals.EACH || match.read + 0.5f * match.dizzy < 0.25f * match.fought) save.lost++;
             state = LOST;
             keep();
             return;

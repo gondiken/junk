@@ -18,7 +18,9 @@ public final class Beast {
     private static final int[] FUR = {0xdcd6cc, 0x2f4f86, 0x7a5535, 0xa87a50, 0xc9b48e, 0xd08a35, 0x9a948c};
     /** So that two of a kind do not move as one. */
     public float quirk;
-    private float cheer, head = 0.6f, tail, time, hop, blink = 2;
+    /** It has read the other side, and shows it: eyes closed, smiling. */
+    public boolean smug;
+    private float grin, cheer, head = 0.6f, tail, time, hop, blink = 2;
 
     public void step(float dt, float kx, float ky, float reel) {
         time += dt;
@@ -30,6 +32,7 @@ public final class Beast {
         tail = (float) Math.sin(time * (mood > 0.2f ? 7 : 1.7f) + kind) * (mood > 0.2f ? 0.22f : 0.10f);
         mood *= (float) Math.exp(-dt * 0.35f);
         hop = mood > 0.25f ? Math.abs((float) Math.sin(time * (7 - 1.6f * quirk) + quirk)) * 0.35f * mood : 0;
+        grin += ((smug ? 1 : 0) - grin) * Math.min(1, dt * 6);
         cheer += ((mood > 0.3f ? 1 : 0) - cheer) * Math.min(1, dt * 8);
         blink -= dt;
         if (blink < -0.14f) blink = 1.4f + 2.2f * Math.abs((float) Math.sin(time * 3.1f + kind));
@@ -70,7 +73,7 @@ public final class Beast {
         float ha = head * flip;
         part(art, "head", nx, ny, ha, true);
         part(art, "head", nx, ny, ha, false);
-        if (blink < 0 || mood < -0.45f - 0.3f * quirk || cheer > 0.3f) {
+        if (blink < 0 || mood < -0.45f - 0.3f * quirk || cheer > 0.3f || grin > 0.5f) {
             Art.Cut h = art.get(NAME[kind] + ".head"), lid = art.get("disc");
             float ex = (j[6] - h.ax * h.w) * s * flip, ey = (h.ay * h.h - j[7]) * s, c = (float) Math.cos(ha), z = (float) Math.sin(ha);
             for (int e = 0; e < (kind == 6 ? 2 : 1); e++) {
@@ -78,7 +81,7 @@ public final class Beast {
                 art.shade(lid, mx, my, size * j[8] / 46, ha, 1, FUR[kind], 1);
                 // A closed eye is one dark stroke: arched up for joy, down for sleep and gloom.
                 Art.Cut t = art.get("thread");
-                float up = cheer > 0.3f ? 1 : -1, ax = 0, ay = 0;
+                float up = cheer > 0.3f || grin > 0.5f ? 1 : -1, ax = 0, ay = 0;
                 for (int i = 0; i <= 8; i++) {
                     float u = i / 4f - 1, lx = u * w * 0.95f, ly = up * (0.45f - 0.8f * u * u) * w * 0.75f, qx = mx + lx * c - ly * z, qy = my + lx * z + ly * c;
                     if (i > 0) {

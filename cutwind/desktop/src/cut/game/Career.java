@@ -5,7 +5,7 @@ import cut.desktop.Box;
 import cut.desktop.DesktopGl;
 import java.util.Random;
 
-/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|slow|beginner seed minutes (slow is a wide circle every two seconds). Prints the tries each rival took. */
+/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|slow|strokes|eight|beginner seed minutes (slow is a wide circle every two seconds). Prints the tries each rival took. */
 public final class Career {
     public static void main(String[] v) {
         final int W = 540, H = 1170;
@@ -32,6 +32,10 @@ public final class Career {
                 else if (who.equals("circle") || who.equals("slow")) {
                     float q = t * (who.equals("slow") ? 3 : 7), g = who.equals("slow") ? 3 : 2.1f;
                     a.touch(t == 0 ? App.DOWN : App.MOVE, 1, (5 + g * (float) Math.sin(q)) * U, H - (5 + g * (float) Math.cos(q)) * U);
+                }
+                else if (who.equals("strokes") || who.equals("eight")) {
+                    float q = 2.5f * t + 0.5f * (float) Math.sin(t * 0.6f), e = who.equals("eight") ? 2.1f * (float) Math.sin(2 * q) : 0;
+                    a.touch(t == 0 ? App.DOWN : App.MOVE, 1, (5 + e) * U, H - (6 + 4 * (float) Math.sin(q)) * U);
                 }
                 else if (t > next) {
                     boolean sides = who.equals("sides");

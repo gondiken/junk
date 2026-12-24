@@ -9,6 +9,7 @@ import cut.gfx.Sky;
 import cut.sim.Duel;
 import cut.sim.Kite;
 import cut.sim.Pilot;
+import cut.sim.Rhythm;
 
 /** One match: kites go up, lines cross, one is cut, and the next goes up, until one side has cut enough. */
 final class Match implements Duel.Ear {
@@ -34,6 +35,9 @@ final class Match implements Duel.Ear {
     int losses;
     /** Seconds fought, and how many of them your kite was dizzy. */
     float fought, dizzy;
+    /** The beat in your finger, if there is one, and the seconds the rival could read it. */
+    final Rhythm beat = new Rhythm();
+    float read;
 
     // ---- The finger, one for each side ------------------------------------------------------------------------------------------------
     /** Where the finger leads the kite; the finger's id, and where it was. */
@@ -164,6 +168,9 @@ final class Match implements Duel.Ear {
         }
     }
 
+    /** How well the rival knows your next move: only if you repeat yourself, and never the first rivals. */
+    float known() { return humans || d.kites[0].steady ? 0 : beat.sure; }
+
     void letGo() { finger[0] = finger[1] = -1; dash[0] = dash[1] = 0; }
 
     /** The lead stays near the kite, so that turning the finger back turns the kite back at once. */
@@ -188,7 +195,8 @@ final class Match implements Duel.Ear {
             on = true;
         }
         k.hold = on;
-        k.firm = finger[s] >= 0 ? 1 : tapped;
+        // A pull the rival saw coming meets a line already let out.
+        k.firm = (finger[s] >= 0 ? 1 : tapped) * (1 - 0.85f * known());
         if (!on) { k.cx = k.cy = 0; return; }
         float ax = leadX[s] - k.x, ay = leadY[s] - k.y, l = (float) Math.sqrt(ax * ax + ay * ay), p = Math.min(1, Math.max(0, l - 0.08f) / 1.1f);
         // The kite arrives by itself: brake for the speed it already has.
@@ -253,10 +261,16 @@ final class Match implements Duel.Ear {
         } else {
             if (state == FIGHT) {
                 fought += dt;
+                beat.hear(lastX[0], lastY[0], real);
+                read += beat.sure * dt;
                 if (me.dizzy() > 0.2f) dizzy += dt;
                 if (!touched && !app.save.seen && !humans) demo(real);
                 else for (int s = 0; s < (humans ? 2 : 1); s++) steer(s, real);
-                for (int i = humans ? 2 : 1; i < n; i++) if (!d.kites[i].cut) pilots[i].fly(d, i, dt);
+                for (int i = humans ? 2 : 1; i < n; i++) if (!d.kites[i].cut) {
+                    pilots[i].awake = known();
+                    beasts[i].smug = known() > 0.5f;
+                    pilots[i].fly(d, i, dt);
+                }
                 // A rival leaves a newcomer alone until the first touch.
                 if (!touched && !app.save.seen && !humans) d.kites[1].hold = false;
             } else {
