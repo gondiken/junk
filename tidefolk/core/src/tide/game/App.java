@@ -560,21 +560,23 @@ public final class App {
 
     /** The strokes of the title: a line from one point to another, or part of a turn around a centre. Heights are in x-heights. */
     private static final float[][] TITLE = {
-        {-0.1f, -1.58f, 1.25f, -1.7f, 0.30f}, {0.62f, -1.6f, 0.5f, 0.04f, 0.31f},
-        {1.42f, -0.95f, 1.36f, 0.04f, 0.27f}, {1.46f, -1.36f, 0.15f},
-        {2.12f, -0.44f, 0.43f, 0.21f, 5.4f, 0.96f}, {2.66f, -1.78f, 2.58f, 0.05f, 0.28f},
-        {3.08f, -0.47f, 3.86f, -0.6f, 0.18f}, {3.46f, -0.45f, 0.45f, 0.22f, 0.75f, 0.90f},
-        {4.52f, -1.34f, 0.27f, 0.22f, 3.0f, 0.50f}, {4.27f, -1.4f, 4.16f, 0.22f, 0.28f}, {3.98f, -0.86f, 4.78f, -1.0f, 0.20f},
-        {5.2f, -0.45f, 0.44f, 0.23f, 4.1f, 0.999f}, {6.04f, -1.8f, 5.94f, 0.04f, 0.28f},
-        {6.6f, -1.8f, 6.48f, 0.05f, 0.29f}, {7.2f, -1.0f, 6.58f, -0.42f, 0.22f}, {6.7f, -0.55f, 7.38f, 0.1f, 0.27f},
+        {0.3f, -1.62f, 0.16f, 0.06f, 0.32f}, {0.1f, -1.6f, 1.2f, -1.72f, 0.28f}, {0.28f, -0.84f, 0.98f, -0.92f, 0.23f},
+        {1.6f, -0.95f, 1.54f, 0.04f, 0.27f}, {1.64f, -1.38f, 0.15f},
+        {2.32f, -0.72f, 0.27f, 0.25f, 1.2f, 0.72f}, {2.3f, -0.22f, 0.29f, 0.27f, 4.3f, 0.7f},
+        {3.06f, -1.8f, 2.96f, 0.05f, 0.29f}, {3.4f, -0.52f, 0.37f, 0.2f, 3.3f, 0.46f}, {3.79f, -0.6f, 3.75f, 0.06f, 0.26f},
+        {4.98f, -1.66f, 4.86f, 0.02f, 0.32f}, {5.18f, -1.27f, 0.4f, 0.23f, 4.2f, 0.56f}, {5.2f, -0.44f, 0.48f, 0.25f, 4.3f, 0.6f},
+        {6.4f, -0.45f, 0.45f, 0.26f, 5.4f, 0.98f}, {6.86f, -0.93f, 6.82f, 0.06f, 0.26f},
+        {7.52f, -1.5f, 7.42f, 0.05f, 0.27f}, {8.2f, -1.56f, 8.1f, 0.05f, 0.28f}, {7.14f, -0.94f, 8.58f, -1.08f, 0.2f},
+        {8.96f, -1.8f, 8.86f, 0.05f, 0.29f},
+        {9.4f, -0.47f, 10.16f, -0.6f, 0.18f}, {9.78f, -0.45f, 0.44f, 0.22f, 0.75f, 0.90f},
     };
 
     /** The title, brushed stroke by stroke. x is its middle, y the line it stands on, size the height of a small letter. */
     void logo(float x, float y, float size, int c, float t) {
-        x -= 3.62f * size;
+        x -= 5.13f * size;
         for (int i = 0; i < TITLE.length; i++) {
             float[] q = TITLE[i];
-            float d = Math.max(0, Math.min(1, t * 9 - i * 0.55f)), px = x + q[0] * size, py = y + q[1] * size;
+            float d = Math.max(0, Math.min(1, t * 11 - i * 0.5f)), px = x + q[0] * size, py = y + q[1] * size;
             if (q.length == 3) { if (d > 0) ui.blot(px, py, q[2] * size * d, c, 1, 0.8f); }
             else if (q.length == 5) ui.dab(px, py, x + q[2] * size, y + q[3] * size, q[4] * size, c, 1, i * 0.43f + 0.1f, d);
             else ui.enso(px, py, q[2] * size, q[3] * size, c, 1, q[4], d * q[5]);
@@ -599,8 +601,8 @@ public final class App {
         pic(k, save.coat[k], crewColor(), 200, mid + 6, size, 0.45f + (float) Math.sin(time * 0.35f) * 0.35f, 0, 0);
         pics.get(pics.size() - 1).sheet = false;
         pictures();
-        logo(192, top + 86, 45, c, since);
-        stamp(372, top + 76, 15, RED, drawn(0.9f));
+        logo(180, top + 84, 33, c, since);
+        stamp(374, top + 78, 14, RED, drawn(0.9f));
         ui.column(OLD[k], 34, mid - size * 0.5f, 30, c, 0.9f);
 
         boolean resume = !save.resume.isEmpty();
@@ -1067,7 +1069,7 @@ public final class App {
         save.ticks = toggle("Vibration", y + 210, save.ticks);
         y += 268;
         panel(10, y - 26, 380, 138);
-        ui.wrap("Tidefolk is an original game. No chance, no timers, no purchases, and nothing leaves this phone. The look follows gyotaku, the Japanese craft of printing fish with ink on paper.", 200, y, 13.5f, 0.5f, 344, INK, 1, false);
+        ui.wrap("Fish Battle is an original game. No chance, no timers, no purchases, and nothing leaves this phone. The look follows gyotaku, the Japanese craft of printing fish with ink on paper.", 200, y, 13.5f, 0.5f, 344, INK, 1, false);
         ui.wrap("Lettering: Yuji Boku, Kaisei Decol and Zen Antique Soft, SIL Open Font License.", 200, y + 82, 12.5f, 0.5f, 344, SOFT, 1, false);
     }
 
