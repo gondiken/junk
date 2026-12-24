@@ -125,7 +125,7 @@ public final class Duel {
         k.run += by;
     }
 
-    static float draw(Kite k) { return 0.12f + 1.2f * Kite.clamp((Math.abs(k.run) - 0.9f) / 2.8f, 0, 1); }
+    static float draw(Kite k) { return k.firm * (0.12f + 1.2f * Kite.clamp((Math.abs(k.run) - 0.9f) / 2.8f, 0, 1)); }
 
     private void saw(int i, int j, float dt) {
         int p = i * n + j;

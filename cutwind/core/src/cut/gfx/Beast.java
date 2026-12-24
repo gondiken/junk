@@ -16,6 +16,8 @@ public final class Beast {
     public float spin, mood;
     /** The fur around the eyes. */
     private static final int[] FUR = {0xdcd6cc, 0x2f4f86, 0x7a5535, 0xa87a50, 0xc9b48e, 0xd08a35, 0x9a948c};
+    /** So that two of a kind do not move as one. */
+    public float quirk;
     private float cheer, head = 0.6f, tail, time, hop, blink = 2;
 
     public void step(float dt, float kx, float ky, float reel) {
@@ -23,11 +25,11 @@ public final class Beast {
         spin += reel * dt;
         float s = size / 100, nx = x, ny = y + 215 * s;
         float a = (float) Math.atan2(ky - ny, (kx - nx) * flip);
-        float want = mood < -0.2f ? -0.35f : Math.max(-0.25f, Math.min(1.05f, a * 0.8f - 0.12f));
+        float want = mood < -0.2f - 0.25f * quirk ? -0.35f + 0.3f * quirk : Math.max(-0.25f, Math.min(1.05f, a * 0.8f - 0.12f));
         head += (want - head) * Math.min(1, dt * 7);
         tail = (float) Math.sin(time * (mood > 0.2f ? 7 : 1.7f) + kind) * (mood > 0.2f ? 0.22f : 0.10f);
         mood *= (float) Math.exp(-dt * 0.35f);
-        hop = mood > 0.25f ? Math.abs((float) Math.sin(time * 7)) * 0.35f * mood : 0;
+        hop = mood > 0.25f ? Math.abs((float) Math.sin(time * (7 - 1.6f * quirk) + quirk)) * 0.35f * mood : 0;
         cheer += ((mood > 0.3f ? 1 : 0) - cheer) * Math.min(1, dt * 8);
         blink -= dt;
         if (blink < -0.14f) blink = 1.4f + 2.2f * Math.abs((float) Math.sin(time * 3.1f + kind));
@@ -62,13 +64,13 @@ public final class Beast {
         float gx = px + 0.2f * r * (float) Math.cos(spin), gy = py + 0.2f * r * (float) Math.sin(spin);
         // In joy the paw leaves the spool and waves.
         float aa = (float) Math.atan2(gy - shy, (gx - shx) * flip);
-        aa += (1.05f + 0.35f * (float) Math.sin(time * 11) - aa) * cheer;
+        aa += (1.05f + 0.35f * (float) Math.sin(time * (11 - 3 * quirk) + quirk * 2) - aa) * cheer;
         part(art, "arm", shx, shy, aa * flip, true);
         part(art, "arm", shx, shy, aa * flip, false);
         float ha = head * flip;
         part(art, "head", nx, ny, ha, true);
         part(art, "head", nx, ny, ha, false);
-        if (blink < 0 || mood < -0.45f || cheer > 0.3f) {
+        if (blink < 0 || mood < -0.45f - 0.3f * quirk || cheer > 0.3f) {
             Art.Cut h = art.get(NAME[kind] + ".head"), lid = art.get("disc");
             float ex = (j[6] - h.ax * h.w) * s * flip, ey = (h.ay * h.h - j[7]) * s, c = (float) Math.cos(ha), z = (float) Math.sin(ha);
             for (int e = 0; e < (kind == 6 ? 2 : 1); e++) {

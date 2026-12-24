@@ -21,6 +21,8 @@ public final class Kite {
     public boolean cut;
     /** How far its line has run one way over the other's; the tenth part counts the way back. */
     public float run;
+    /** How hard its line is drawn: 1 under a finger, less when a tap only sent the kite off. */
+    public float firm = 1;
     /** Turns made one way lately, in radians: circling on and on makes it dizzy and slow; turning back clears it. */
     public float spin;
     public float dizzy() { return clamp((Math.abs(spin) - 8) / 6, 0, 1); }
@@ -38,7 +40,7 @@ public final class Kite {
     public void set(Kite k) {
         fast = k.fast; turn = k.turn; grip = k.grip; coat = k.coat; bite = k.bite; tough = k.tough; team = k.team;
         hx = k.hx; hy = k.hy; x = k.x; y = k.y; vx = k.vx; vy = k.vy; a = k.a; taut = k.taut; strands = k.strands; cut = k.cut;
-        stun = k.stun; run = k.run; spin = k.spin; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
+        stun = k.stun; run = k.run; spin = k.spin; firm = k.firm; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
     }
 
     public float speed() { return (float) Math.sqrt(vx * vx + vy * vy); }

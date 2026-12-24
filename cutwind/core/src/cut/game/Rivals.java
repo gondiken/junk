@@ -32,7 +32,7 @@ public final class Rivals {
     /** How good rival r is, 0 to 1. ease: 0 for as meant; each lost match and the gentle setting raise it. */
     public static float skill(int r, float ease) {
         float s = r == 0 ? 0 : 0.08f + 0.60f * (float) Math.pow(r / 29f, 1.05f);
-        return Math.max(0, Math.min(1.25f, s - ease * 0.12f));
+        return Math.max(0, Math.min(1.25f, s - ease * 0.09f));
     }
 
     /** Sets a rival's kite and pilot. */

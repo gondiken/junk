@@ -40,6 +40,8 @@ final class Match implements Duel.Ear {
     /** How far a kite's lead may run ahead of it, and how much further than the finger it goes. */
     private static final float LEASH = 3.2f, REACH = 1.9f;
     boolean touched;
+    /** How well a line cuts while the kite only darts to where a tap sent it; a drag cuts at full strength. */
+    float tapped = 1;
     private float show;
 
     // ---- What flies about ----------------------------------------------------------------------------------------------------------------
@@ -48,7 +50,7 @@ final class Match implements Duel.Ear {
     private final int[] bc = new int[BITS];
     private int bit;
     private static final int DROPS = 24;
-    private final float[] dropX = new float[DROPS], dropY = new float[DROPS], dropR = new float[DROPS], dropTo = new float[DROPS];
+    private final float[] dropX = new float[DROPS], dropY = new float[DROPS], dropR = new float[DROPS], dropTo = new float[DROPS], dropWait = new float[DROPS];
     private final int[] dropOf = new int[DROPS];
     private int drop;
     private final Rope[] fallen = new Rope[3], trail = new Rope[3];
@@ -83,7 +85,7 @@ final class Match implements Duel.Ear {
             beasts[i].x = k.hx;
             beasts[i].y = 1.6f;
             beasts[i].flip = i == 0 ? 1 : -1;
-            if (n == 3 && i > 0) { beasts[i].size = 0.44f; k.hy = 2.25f; }
+            if (n == 3 && i > 0) { beasts[i].size = 0.44f; k.hy = 2.25f; beasts[i].quirk = i - 1; }
         }
     }
 
@@ -183,6 +185,7 @@ final class Match implements Duel.Ear {
             on = true;
         }
         k.hold = on;
+        k.firm = finger[s] >= 0 ? 1 : tapped;
         if (!on) { k.cx = k.cy = 0; return; }
         float ax = leadX[s] - k.x, ay = leadY[s] - k.y, l = (float) Math.sqrt(ax * ax + ay * ay), p = Math.min(1, Math.max(0, l - 0.08f) / 1.1f);
         // The kite arrives by itself: brake for the speed it already has.
@@ -349,7 +352,7 @@ final class Match implements Duel.Ear {
             }
         }
         for (int i = 0; i < DROPS; i++) {
-            if (dropR[i] >= dropTo[i]) continue;
+            if (dropR[i] >= dropTo[i] || (dropWait[i] -= dt) > 0) continue;
             float r = Math.min(dropTo[i], dropR[i] + (dropTo[i] - dropR[i]) * Math.min(1, dt * 7) + dt * 0.05f);
             sky.drop(dropX[i], dropY[i], dropR[i], r, dropOf[i]);
             dropR[i] = r;
@@ -386,7 +389,7 @@ final class Match implements Duel.Ear {
 
     private void ink(float x, float y, float r, int whose) {
         int i = drop++ % DROPS;
-        dropX[i] = x; dropY[i] = y; dropR[i] = 0.02f; dropTo[i] = r; dropOf[i] = whose;
+        dropX[i] = x; dropY[i] = y; dropR[i] = 0.02f; dropWait[i] = 0; dropTo[i] = r; dropOf[i] = whose;
     }
 
     float heat;
@@ -457,7 +460,9 @@ final class Match implements Duel.Ear {
         ink(x, y, 0.95f, by.team);
         for (int q = 0; q < 5; q++) {
             float a = q * 1.257f + 0.4f;
-            ink(x + 1.55f * (float) Math.cos(a), y + 1.55f * (float) Math.sin(a), 0.22f, by.team);
+            ink(x + 1.75f * (float) Math.cos(a), y + 1.75f * (float) Math.sin(a), 0.22f, by.team);
+            // They fall once the big one has spread.
+            dropWait[(drop - 1) % DROPS] = 0.22f + 0.05f * q;
         }
         for (int q = 0; q < 16; q++) bit(x, y, (hash(bit) - 0.5f) * 15, (hash(bit + 7) - 0.4f) * 13, 0.22f, 1.1f, q % 2 == 0 ? l.line : 0xfff6e4);
         int s = Kite.N - 1;

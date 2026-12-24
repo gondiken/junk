@@ -117,7 +117,13 @@ public final class App {
             tall = t;
             sky = new Sky(gl, 10, tall);
             sky.tile = tile;
-            if (state == FLY && match != null) { sky.clear(); begin(); }
+            if (state == FLY && match != null) {
+                // The phone was folded or turned: the kites go up again, the count stays.
+                int a = match.won[0], b = match.won[1], l = match.losses;
+                sky.clear();
+                begin();
+                match.won[0] = Math.min(match.need - 1, a); match.won[1] = Math.min(match.need - 1, b); match.losses = l;
+            }
         }
         tall = t;
         if (match == null) paint();
@@ -285,7 +291,7 @@ public final class App {
                 dress(match.looks[i], 0);
                 match.looks[i].shape = save.myShape;
             } else {
-                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(3, save.lost) + (save.level == 0 ? 1.6f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
+                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(3, save.lost) + (save.level == 0 ? 2f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
                 dress(match.looks[i], r);
                 if (i == 2) { match.looks[i].shape = (match.looks[i].shape + 3) % 5; }
             }
@@ -294,6 +300,8 @@ public final class App {
         match.need = two ? 3 : endless ? 1 : Rivals.cuts(r);
         if (two) Rivals.blow(place, 2, match.d); else Rivals.wind(r, match.d);
         if (two) match.d.whirl *= 0.7f;
+        // Tapping is enough for the first rivals; later lines want a pull.
+        if (!two) match.tapped = endless ? 0.2f : Math.max(0.2f, Math.min(1, 1.2f - 0.15f * r));
         match.launch();
         paused = false;
         state = FLY;
@@ -422,7 +430,8 @@ public final class App {
         float[] base = {1.35f, 0.62f, 0};
         for (int i = 0; i < 3; i++) {
             Art.Paper p = new Art.Paper(land, i, 2);
-            float y = base[i] * k;
+            // The ground stays under the creatures' feet, however wide the screen.
+            float y = base[i] * k - 1.6f * (k - 1);
             art.shade(strips[i], 5.1f, y + 0.12f * k, k, 0, 1, 0x1c1420, 0.22f);
             art.lay(strips[i], p, 5, y, k, 0, 1, 0xffffff, second[place][i], 1);
         }
@@ -533,7 +542,7 @@ public final class App {
         button(KIT, "shed", 3.95f, 0.95f + floor(), 0.62f, 0);
         button(SET, "gear", 9.05f, roof() - 1.0f, 0.5f, 13);
         if (place == Rivals.PLACES - 1 && save.done >= Rivals.ALL) {
-            button(LONG, "long", 8.7f, 0.95f + floor(), 0.72f, 10);
+            button(LONG, "long", 8.7f, 0.95f + floor(), 0.72f, 1);
             for (int i = 0; i < Math.min(30, save.best); i++) art.lay(art.get("bow"), plain, 5 + (i - (Math.min(30, save.best) - 1) / 2f) * 0.31f, roof() - 3.85f - squeeze() * 0.62f - 0.1f, 0.27f, 0, 1, 0xd8452f, 0xffffff, 1);
         }
         if (panel > 0.01f) drawPanel();
@@ -618,7 +627,11 @@ public final class App {
             for (int i = 0; i < b.length; i++) if (b[i]) o[q++] = i;
             for (int i = 0; i < b.length; i++) if (!b[i] && !(k == 1 && (i == 12 || i == 15 || i >= 16))) o[q++] = i;
             rack[k] = o;
-            roll[k] = push[k] = 0;
+            // Opened where what you wear can be seen.
+            int on = 0;
+            for (int i = 0; i < n; i++) if (o[i] == save.mine(k)) on = i;
+            roll[k] = Math.max(0, Math.min(Math.max(0, n * 2.15f - 9.6f), on * 2.15f - 4.3f));
+            push[k] = 0;
         }
         fitPet(true);
     }
@@ -688,7 +701,7 @@ public final class App {
                     continue;
                 }
                 if (on) {
-                    art.lay(art.get("disc"), gold, x, y, 1.62f, a, 1, 0xffffff, 0xffffff, 1);
+                    art.lay(art.get("disc"), gold, x, y, 1.62f, a, 1, 0xffdc8c, 0xffffff, 1);
                 }
                 gear(r, g, x, y, s, a, 1);
                 spot(ITEM + r * 30 + i, x, y, 0.98f);
@@ -722,7 +735,7 @@ public final class App {
                 int[] g = Gear.PRIZE[prize];
                 float gy = cy - 4.9f, k = f * (1 + 0.25f * (float) Math.sin(f * 3.14f));
                 art.shade(art.get("disc"), 5.1f, gy - 0.15f, 2.7f * k, 0, 1, 0x1c1420, 0.4f);
-                art.lay(art.get("disc"), gold, 5, gy, 2.6f * k, 0.1f * (float) Math.sin(clock), 1, 0xffffff, 0xffffff, 1);
+                art.lay(art.get("disc"), gold, 5, gy, 2.6f * k, 0.1f * (float) Math.sin(clock), 1, 0xffdc8c, 0xffffff, 1);
                 gear(g[0], g[1], 5, gy, (g[0] == Gear.TAIL ? 1.35f : 1.75f) * k, 0.08f * (float) Math.sin(clock * 1.6f), 1);
             }
         }
@@ -753,13 +766,19 @@ public final class App {
 
     private void drawLost() {
         float f = ease((time - 0.15f) / 0.35f);
-        if (endless) for (int i = 0; i < Math.min(40, streak); i++) art.lay(art.get("bow"), plain, 5 + (i % 10 - 4.5f) * 0.8f, tall * 0.68f - i / 10 * 0.7f, 0.6f * f, 0, 1, 0xd8452f, 0xffffff, 1);
-        if (!endless) {
-            // A card with both faces, and the kites each side cut.
-            Art.Cut c = art.get("sign");
-            float cy = tall * 0.70f - 0.6f, k = 3.0f * f;
-            art.tilt(c, null, 5.15f, cy - 0.2f, k, 0.02f, 1.55f, 0x1c1420, 0);
-            art.tilt(c, plain, 5, cy, k, 0.02f, 1.55f, 0xffffff, 0xffffff);
+        // A card with both faces and the kites each side cut; on the long line, a bow for each one beaten, and pale ones up to the best yet.
+        Art.Cut c = art.get("sign");
+        float cy = tall * 0.70f - 0.6f, k = 3.0f * f;
+        art.tilt(c, null, 5.15f, cy - 0.2f, k, 0.02f, 1.55f, 0x1c1420, 0);
+        art.tilt(c, plain, 5, cy, k, 0.02f, 1.55f, 0xffffff, 0xffffff);
+        if (endless) {
+            if (streak + save.best == 0) match.beasts[1].face(art, 5, cy, 1.2f * f, 0.06f * (float) Math.sin(clock * 6));
+            int most = Math.min(30, Math.max(streak, save.best)), rows = Math.max(1, (most + 9) / 10);
+            for (int i = 0; i < most; i++) {
+                int row = i / 10, n = Math.min(10, most - row * 10);
+                art.lay(art.get("bow"), plain, 5 + (i % 10 - (n - 1) / 2f) * 0.72f, cy + ((rows - 1) / 2f - row) * 1.0f, 0.62f * f, 0, 1, i < streak ? 0xd8452f : 0xb9aa94, 0xffffff, i < streak ? 1 : 0.45f);
+            }
+        } else {
             for (int s = 0; s < 2; s++) {
                 float x = s == 0 ? 2.7f : 7.3f, y = tall * 0.70f, big = (s == 0 ? 0.8f : 1.05f) * f;
                 match.beasts[s].face(art, x, y, big, s == 0 ? -0.12f : 0.06f * (float) Math.sin(clock * 6));
