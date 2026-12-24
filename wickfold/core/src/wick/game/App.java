@@ -218,6 +218,7 @@ public final class App {
         play.scene.draw(brush, q, play.warm);
         away();
         coach(dt);
+        hint(dt);
         cloth();
         marks();
         sign("map", 28 * pt, top + 26 * pt, 40 * pt, 1);
@@ -352,14 +353,27 @@ public final class App {
         if (play.land.duel) n -= v.lost;
         if (play.land.duel) {
             // Lamps between the two dogs: they fill from both sides; the middle one decides.
-            float gap = Math.min(24 * pt, 236 * pt / Math.max(1, n)), x = w * 0.5f - (n - 1) * gap / 2;
+            float gap = Math.min(22 * pt, 196 * pt / Math.max(1, n)), x = w * 0.5f - (n - 1) * gap / 2;
+            // Whose end is whose.
+            for (int i = 0; i < 2; i++) {
+                String d = play.dogOf(i);
+                float q = 40 * pt, dx = w * 0.5f + (i == 0 ? -1 : 1) * ((n - 1) * gap / 2 + 25 * pt), f = i == 0 ? 1 : -1;
+                brush.piece(art.get("blob"), 46 * pt, 0, 0, 44 * pt, dx, y, i == 0 ? 0xB0FF8040 : 0xB05080FF);
+                brush.wash = i == 0 ? 0 : Play.RIVAL;
+                brush.put(art.get(d + ".jaw"), dx + 0.03f * q * f, y + 0.10f * q, 0.1f * f, q, f, -1);
+                brush.put(art.get(d + ".head"), dx - 0.10f * q * f, y + 0.055f * q, 0, q, f, -1);
+                brush.put(art.get(d + ".ear"), dx - 0.10f * q * f, y - 0.05f * q, -0.18f * f, q, f, -1);
+                brush.wash = 0;
+            }
             for (int i = 0; i < n; i++) {
                 boolean mine = i < v.mine, their = i >= n - v.theirs, mid = n % 2 == 1 && i == n / 2;
                 float s = (mid ? 50 : 36) * pt * (mine || their ? 1 : 0.92f);
                 if (!mine && !their) brush.piece(art.get("blob"), s * 1.1f, 0, 0, s * 1.2f, x + i * gap, y, 0x60FFE9BC);
                 brush.own = mine || their ? 0.8f : 0.15f;
-                brush.put(art.get(mine || their ? "lamp.1" : "lamp.0"), x + i * gap, y - 0.27f * s - (mid ? 2 * pt : 0), 0.05f * (float) Math.sin(time * 2 + i), s, 1, mine ? 0xFFFF9C70 : their ? 0xFF9CB0FF : -1);
+                brush.wash = mine ? 0x70FF5A30 : their ? 0x903C6CFF : 0;
+                brush.put(art.get(mine || their ? "lamp.1" : "lamp.0"), x + i * gap, y - 0.27f * s - (mid ? 2 * pt : 0), 0.05f * (float) Math.sin(time * 2 + i), s, 1, -1);
                 brush.own = 0;
+                brush.wash = 0;
             }
             return;
         }
@@ -456,6 +470,64 @@ public final class App {
     }
 
     // ---- The hand that shows it once ---------------------------------------------------------------------------------------------------------
+
+    /** A few words for what is new, until the valley has been won. */
+    private static String words(int which) {
+        switch (which) {
+            case 0: return "GET BEHIND THEM";
+            case 1: return "DRAW SLOWLY";
+            case 2: return "GATHER THEM";
+            case 5: return "MOST SHEEP WINS";
+            case 13: return "MIND THE EDGE";
+            case 18: return "MATCH THE FLAGS";
+            case 24: return "CHASE THE WOLF";
+            case 30: return "TWO DOGS NOW";
+            default: return null;
+        }
+    }
+
+    private float hinting, hintIn;
+    private boolean stirred;
+    private Play hintOf;
+
+    private void hint(float dt) {
+        if (hintOf != play) {
+            hintOf = play;
+            hinting = hintIn = 0;
+            stirred = false;
+        }
+        String t = save.done[play.which] > 0 ? null : words(play.which);
+        if (t == null) return;
+        // Stays until it can have been read and the dog has been led for a while.
+        if (shut < 0.3f) hinting += play.touched ? dt : dt * 0.25f;
+        // The first valley has two: the second one once the flock has felt the dog.
+        if (play.which == 0 && !stirred) {
+            for (Beast b : play.world.flock) stirred |= b.fear > 0.35f;
+            hinting = Math.min(hinting, stirred ? 0 : 3);
+        }
+        boolean second = play.which == 0 && stirred && hinting > 0.4f;
+        boolean on = play.world.over == 0 && hinting > (stirred ? 0.4f : 0) && hinting < 4.5f;
+        hintIn = Math.max(0, Math.min(1, hintIn + (on ? dt / 0.45f : -dt / 0.3f)));
+        if (hintIn <= 0) return;
+        if (second) t = "WALK THEM HOME";
+        float e = 1 - (1 - hintIn) * (1 - hintIn), s = 21 * pt, all = 0;
+        for (int i = 0; i < t.length(); i++) all += step(t.charAt(i));
+        // Above the bottom edge, where neither the fold nor the marks are.
+        float y = h - bottom - 44 * pt + (1 - e) * 140 * pt, half = all * s * 0.5f + 26 * pt, x = w * 0.5f - all * s * 0.5f;
+        brush.piece(art.get("rod"), 60 * pt, 0, 0, h - y, w * 0.5f - half * 0.6f, y, 0xFF503428);
+        brush.piece(art.get("rod"), 60 * pt, 0, 0, h - y, w * 0.5f + half * 0.6f, y, 0xFF503428);
+        brush.piece(art.get("blob"), half * 2.5f, 0, 0, 90 * pt, w * 0.5f, y + 5 * pt, 0x60180808);
+        brush.piece(art.get("plaque"), half, 0, 0, 140 * pt, w * 0.5f, y, -1);
+        brush.own = 0.75f;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c != ' ') brush.put(art.get("letter." + c), x, y + 0.47f * s, 0, s, 1, 0xFFFFF0C0);
+            x += step(c) * s;
+        }
+        brush.own = 0;
+    }
+
+    private float step(char c) { return c == ' ' ? 0.45f : art.get("letter." + c).wide + 0.10f; }
 
     private float coaching;
 
@@ -797,9 +869,12 @@ public final class App {
         }
         far.w = w;
         far.h = h;
-        far.s = Math.min(w / 4.3f, 104 * pt);
+        // As big as fits between the name and the sign.
+        float s = Math.min(50 * pt, w / 8.2f), name = bar() + 22 * pt + s, from = name + 0.4f * s, room = h - bottom - 128 * pt - from;
+        far.s = Math.min(w / 4.3f, Math.min(104 * pt, room / 4.9f));
         far.x = 12;
         far.y = 20;
+        far.y = 20 - ((from + Math.max(0, room - 4.9f * far.s) * 0.5f - h * 0.5f) / far.s + 1.9f) / View.FLAT;
         float cy = 22.5f;
         lamp(w * 0.5f, h * 0.5f, 1);
         ground.take(show);
@@ -841,10 +916,9 @@ public final class App {
             p.draw(brush, far.toX(x), far.toY(y), x, y, far.s);
         }
         cloth();
-        float s = Math.min(50 * pt, w / 8.2f);
         for (int i = 0; i < NAME.length(); i++) {
             float in = Math.max(0, Math.min(1, bowed * 1.6f - 0.6f - i * 0.12f)), e = 1 - (1 - in) * (1 - in) * (1 - in);
-            letter(i, w * 0.5f, bar() + 0.17f * h * e - (1 - e) * 160 * pt, s, 0.03f * (float) Math.sin(time * 1.7 + i));
+            letter(i, w * 0.5f, name - (1 - e) * 240 * pt, s, 0.03f * (float) Math.sin(time * 1.7 + i));
         }
         float g = Math.min(1, Math.max(0, bowed - 2) / 0.35f);
         sign("map", w * 0.5f, h - bottom - 72 * pt + (1 - g) * 260 * pt, 92 * pt, 1);

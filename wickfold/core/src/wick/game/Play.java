@@ -43,7 +43,8 @@ public final class Play {
         this.save = save;
         world = new World(land, which + 1);
         dog = world.dogs.get(0);
-        rival = world.rival == null ? null : new Herder(world, world.rival, 1, land.rivalSkill * Math.max(0.4f, 1 - 0.2f * missed));
+        rival = world.rival == null ? null : new Herder(world, world.rival, 1, land.rivalSkill);
+        if (rival != null) rival.ease(Math.min(1, missed / 4f));
         scene = new Scene(art, land);
         scene.world = world;
         scene.flock = new Puppet[world.flock.size()];
@@ -67,7 +68,7 @@ public final class Play {
             // Whose dog is whose: the other fold's is blue all over.
             if (other) {
                 scene.dogs[i].wearNeck = art.get("neck.1");
-                scene.dogs[i].wash = 0x8C2F62F0;
+                scene.dogs[i].wash = RIVAL;
             }
         }
         scene.wolves = new Puppet[world.wolves.size()];
@@ -78,6 +79,14 @@ public final class Play {
             if (land.duel && i == 1) scene.keepers[i].tint = 0xFF8CA0F0;
             scene.keepers[i].faceTo = scene.keeperX(i) > land.folds.get(i).mouthX() ? -1 : 1;
         }
+    }
+
+    static final int RIVAL = 0x8C2F62F0;
+
+    /** The kind of my dog, or of the rival's. */
+    String dogOf(int side) {
+        int mine = save.worn[Gear.DOG], k = which / 6 + 1;
+        return Gear.DOGS[side == 0 ? mine : k == mine ? 0 : k];
     }
 
     static Puppet hound(Art art, int kind, int neck, int seed) {
@@ -196,7 +205,7 @@ public final class Play {
             rest = Math.min(rest + dt * slow, 0.08f);
             while (rest >= World.DT) {
                 rest -= World.DT;
-                if (rival != null && world.over == 0 && time > 0.8f) rival.step();
+                if (rival != null && world.over == 0 && rivalMayStart()) rival.step();
                 world.step();
                 time += World.DT;
             }
@@ -208,6 +217,9 @@ public final class Play {
         warm = Math.max(0, warm - dt * 1.2f);
         for (int i = 0; i < mark.length; i++) if (world.flock.get(i).home >= 0 || world.flock.get(i).lost) mark[i] += dt;
     }
+
+    /** The other shepherd waits for yours, but not for ever. */
+    private boolean rivalMayStart() { return touched || time > 20; }
 
     public float untouched() { return finger >= 0 || dog.points() > 0 ? 0 : sinceTouch; }
     public float time() { return time; }
@@ -253,6 +265,8 @@ public final class Play {
             Puppet p = scene.wolves[i];
             p.low01 = w.state == Wolf.STALK ? 1 : 0;
             p.pant = w.state == Wolf.DASH || w.state == Wolf.DRAG ? 1 : 0.2f;
+            p.backs = w.state == Wolf.DRAG && w.prey != null;
+            if (p.backs) p.turnTo(w.prey.x > w.x ? 1 : -1);
             if (w.state == Wolf.DEN) p.turnTo(w.x < land.w / 2f ? 1 : -1);
             p.step(w.x, w.y, w.vx, w.vy, dt);
         }

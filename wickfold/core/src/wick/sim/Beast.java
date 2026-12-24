@@ -4,6 +4,8 @@ package wick.sim;
 public final class Beast {
     /** Has met a dog; before that it does not think of going home. */
     boolean stirred;
+    /** For how long it has wanted to go home and not got on. */
+    float stuck;
     public final Kind kind;
     public final int id;
     public float x, y, vx, vy;

@@ -15,6 +15,14 @@ public final class Herder {
     /** What it is after, for the drawing of the tests. */
     public float goalX, goalY;
 
+    /** Slower on its feet and in its head, for one who has just lost to it. 0 to 1. */
+    private float ease;
+
+    public void ease(float e) {
+        ease = e;
+        dog.fast *= 1 - 0.45f * e;
+    }
+
     public Herder(World world, Dog dog, int fold, float skill) {
         this.world = world;
         this.dog = dog;
@@ -86,7 +94,7 @@ public final class Herder {
     public void step() {
         think -= World.DT;
         if (think > 0) return;
-        think = 0.3f + 0.3f * (1 - skill);
+        think = 0.3f + 0.3f * (1 - skill) + 0.7f * ease;
         // A wolf at work goes first.
         for (Wolf w : world.wolves)
             if (w.state == Wolf.DASH || w.state == Wolf.DRAG || w.state == Wolf.STALK && w.prey != null && Math.hypot(w.x - w.prey.x, w.y - w.prey.y) < 6) {

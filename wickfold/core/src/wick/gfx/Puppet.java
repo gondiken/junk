@@ -27,6 +27,8 @@ public final class Puppet {
     /** A colour over all of it, and how strongly. */
     public int wash;
     public boolean stands;
+    /** Walks backwards, pulling. */
+    public boolean backs;
 
     public Puppet(Art art, String name, float size, float leg, float seed) {
         this.size = size;
@@ -78,7 +80,7 @@ public final class Puppet {
         }
         // Turning over takes a moment's conviction, so that a flock does not flicker.
         turned += dt;
-        if (Math.abs(vx) > 0.3f && Math.abs(vx) > Math.abs(vy) * 0.45f && vx * faceTo < 0) wants += dt * (1 + Math.abs(vx)); else wants = 0;
+        if (!backs && Math.abs(vx) > 0.3f && Math.abs(vx) > Math.abs(vy) * 0.45f && vx * faceTo < 0) wants += dt * (1 + Math.abs(vx)); else wants = 0;
         if (wants > (dog ? 0.10f : 0.28f) && turned > (dog ? 0.25f : 0.7f)) {
             faceTo = -faceTo;
             // It turns to where it was looking.

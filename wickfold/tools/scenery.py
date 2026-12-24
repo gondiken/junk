@@ -261,6 +261,14 @@ def rod():
     s = Part('rod', (-.03, 0, .03, 1.0), 256); s.base = (60, 34, 28); s.rim = .6; s.body(poly((-.014, -.1), (.014, -.1), (.014, 1.1), (-.014, 1.1))); return s
 
 
+def plaque():
+    """A dark board for a word or two."""
+    s = Part('plaque', (-1.02, -.22, 1.02, .22), 200); s.base = (92, 34, 32); s.opaque = 1; s.mottle = .08; g = (244, 190, 80)
+    s.body(smooth([(-.94, -.17, 1), (0, -.185), (.94, -.17, 1), (.99, 0, 1), (.94, .17, 1), (0, .185), (-.94, .17, 1), (-.99, 0, 1)]))
+    for q in (-1, 1): s.ink(smooth([(-.92, .145 * q), (0, .158 * q), (.92, .145 * q)], False), .008, colour=g)
+    return s
+
+
 def letters():
     """The name, cut from hide: broad knife strokes with flared ends."""
     out = []
@@ -274,7 +282,21 @@ def letters():
         'K': (.76, [bar(.15, -.96, .15, 0, W), bar(.62, -.96, .20, -.46, W * .65), bar(.28, -.54, .66, 0, W)]),
         'F': (.62, [bar(.15, -.96, .15, 0, W), bar(.12, -.89, .56, -.89, W * .72), bar(.18, -.50, .47, -.50, W * .6)]),
         'O': (.84, [bowl(.42, -.48, .38, .50, W, 0, 2 * math.pi)]), 'L': (.62, [bar(.15, -.96, .15, 0, W), bar(.12, -.07, .56, -.07, W * .72)]),
-        'D': (.80, [bar(.15, -.96, .15, 0, W), bowl(.30, -.48, .44, .50, W, -1.75, 1.75)])}
+        'D': (.80, [bar(.15, -.96, .15, 0, W), bowl(.30, -.48, .44, .50, W, -1.75, 1.75)]),
+        'A': (.86, [bar(.12, 0, .43, -.98, W * .7), bar(.74, 0, .43, -.98, W), bar(.24, -.32, .62, -.32, W * .55, .01)]),
+        'B': (.72, [bar(.15, -.96, .15, 0, W), bowl(.28, -.72, .30, .26, W * .9, -1.75, 1.75), bowl(.28, -.25, .36, .27, W, -1.75, 1.75)]),
+        'E': (.64, [bar(.15, -.96, .15, 0, W), bar(.12, -.89, .56, -.89, W * .72), bar(.18, -.50, .47, -.50, W * .6), bar(.12, -.07, .58, -.07, W * .72)]),
+        'G': (.80, [bowl(.42, -.48, .37, .50, W, -.75, -5.6), bar(.68, -.40, .68, -.06, W * .85, .02), bar(.48, -.40, .74, -.40, W * .6, .02)]),
+        'H': (.82, [bar(.15, -.96, .15, 0, W), bar(.67, -.96, .67, 0, W), bar(.18, -.49, .64, -.49, W * .6, .01)]),
+        'M': (1.0, [bar(.16, -.96, .12, 0, W * .75), bar(.18, -.90, .50, -.18, W, .01), bar(.82, -.90, .50, -.18, W * .7, .01), bar(.84, -.96, .88, 0, W)]),
+        'N': (.84, [bar(.15, -.96, .15, 0, W * .75), bar(.16, -.92, .69, -.04, W, .01), bar(.69, -.96, .69, 0, W * .75)]),
+        'P': (.68, [bar(.15, -.96, .15, 0, W), bowl(.28, -.68, .34, .29, W, -1.75, 1.75)]),
+        'R': (.76, [bar(.15, -.96, .15, 0, W), bowl(.28, -.70, .33, .27, W, -1.75, 1.75), bar(.30, -.46, .68, 0, W)]),
+        'S': (.64, [bowl(.33, -.71, .26, .27, W * .9, -.55, -4.75), bowl(.31, -.25, .28, .27, W * .9, -1.6, 2.65)]),
+        'T': (.74, [bar(.37, -.96, .37, 0, W), bar(.06, -.89, .68, -.89, W * .75)]),
+        'U': (.82, [bar(.15, -.96, .15, -.30, W), bar(.67, -.96, .67, -.30, W * .8), bowl(.41, -.34, .345, .36, W, .0, math.pi)]),
+        'V': (.82, [bar(.10, -.96, .41, 0, W), bar(.72, -.96, .41, 0, W * .7)]),
+        'Y': (.80, [bar(.10, -.96, .40, -.44, W), bar(.70, -.96, .40, -.44, W * .7), bar(.40, -.50, .40, 0, W)])}
     for ch, (w, ps) in g.items():
         s = Part('letter.' + ch, (-.08, -1.12, w + .10, .12), 220); s.base = (250, 206, 110); s.body(*ps); s.dye(poly((-.2, -.5), (1.2, -.5), (1.2, .2), (-.2, .2)), (206, 72, 40), .16, .95); s.wide = w
         scatter(s, lambda x, y, r: place(comma(.075, .024, .3), x, y, -math.pi / 2 + .2), .10, seed=ord(ch), jitter=.06, room=.016); out.append(s)
@@ -285,4 +307,4 @@ def scenery():
     l = [oak(i) for i in range(3)] + [willow(i) for i in range(2)] + [pine(i) for i in range(3)] + [cypress(i) for i in range(2)] + [bare(i) for i in range(2)] + [reed()] + [rock(i) for i in range(2)] + [house()] + mill() + [crow()]
     l += [flower(i) for i in range(4)] + [tuft(i) for i in range(2)] + [stone(i) for i in range(3)] + [hedge(i) for i in range(3)] + [fence(i) for i in range(2)] + [pen(i) for i in range(2)] + [post(), lintel(), plank()]
     l += [banner('banner.pale', (74, 92, 96), headmark(False)), banner('banner.dark', (232, 168, 78), headmark(True)), banner('banner.mine', (190, 50, 36), pawmark), banner('banner.theirs', (62, 66, 124), pawmark)]
-    return l + [valance_tile(i) for i in range(6)] + [curtain(i) for i in range(6)] + [plain(i) for i in range(6)] + [rod()] + signs() + letters()
+    return l + [valance_tile(i) for i in range(6)] + [curtain(i) for i in range(6)] + [plain(i) for i in range(6)] + [rod(), plaque()] + signs() + letters()

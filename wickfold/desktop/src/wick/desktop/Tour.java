@@ -49,14 +49,16 @@ public final class Tour {
         shots.add(gl.image());
     }
 
-    /** Pictures of the dog, or of one animal, from near, while the shepherd works. */
+    /** Pictures of the dog, an animal, or a wolf (100 and up), from near, while the shepherd works; from 200 up the wolf, and nobody works. */
     void close(int n, float dt, int size, int who) {
         World v = app.play.world;
         Herder me = new Herder(v, v.dogs.get(0), app.play.land.duel ? 0 : -1, 0.8f);
+        boolean alone = who >= 200;
+        if (alone) who -= 100;
         for (int k = 0; k < n; k++) {
             gl.skip = true;
             for (int i = 0; i < Math.round(dt * 60) - 1; i++) {
-                if (v.over == 0) me.step();
+                if (v.over == 0 && !alone) me.step();
                 app.frame(1 / 60f);
             }
             gl.skip = false;

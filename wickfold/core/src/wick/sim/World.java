@@ -375,6 +375,7 @@ public final class World {
             }
         }
 
+        b.stuck = pulled && b.speed() < 0.2f ? b.stuck + dt : Math.max(0, b.stuck - dt * 0.5f);
         float wl = (float) Math.sqrt(wantX * wantX + wantY * wantY);
         if (calm && !pulled) {
             wantX *= v;
@@ -399,7 +400,7 @@ public final class World {
     private void steer(Beast b, float wx, float wy, float dt) {
         float l = (float) Math.sqrt(wx * wx + wy * wy);
         if (l > 0.15f) {
-            float ux = wx / l, uy = wy / l, look = 0.45f + 0.35f * l;
+            float ux = wx / l, uy = wy / l, look = (0.45f + 0.35f * l) * (b.stuck > 1 ? 0.35f : 1);
             for (int i = 0; i < land.walls.size(); i++) {
                 Land.Wall w = land.walls.get(i);
                 if (b.kind == Kind.GOAT && w.kind != Land.PEN && b.fear > 0.3f) continue;
@@ -506,7 +507,7 @@ public final class World {
         }
         if (b.held != null) {
             float e = Math.min(1, dt * 7);
-            b.x += (b.held.x + (b.held.vx > 0 ? -0.75f : 0.75f) - b.x) * e;
+            b.x += (b.held.x + (b.held.vx > 0 ? -1.0f : 1.0f) - b.x) * e;
             b.y += (b.held.y + 0.02f - b.y) * e;
             b.vx = b.held.vx * 0.5f;
             b.vy = b.held.vy * 0.5f;
