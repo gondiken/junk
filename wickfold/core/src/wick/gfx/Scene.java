@@ -245,6 +245,13 @@ public final class Scene {
             if (a.lost && a.lostTo == Beast.WOLF || a.lost && a.lostFor > 0.2f) continue;
             shade(b, v, a.x, a.y, 0.62f * a.kind.size, a.hop > 0 ? 0.25f : 0.5f);
         }
+        // In a contest each dog runs in the light of its own side.
+        if (nd > 0 && world.rival != null) for (int i = 0; i < nd; i++) {
+            Dog d = world.dogs.get(i);
+            b.own = 0.7f;
+            b.piece(art.get("blob"), v.s * 3.0f, 0, 0, v.s * 1.9f, v.toX(d.x), v.toY(d.y), d.mine ? 0x90FF7040 : 0x904078FF);
+            b.own = 0;
+        }
         for (int i = 0; i < nd; i++) if (!world.dogs.get(i).swims) shade(b, v, world.dogs.get(i).x, world.dogs.get(i).y, 0.72f, world.dogs.get(i).hop > 0 ? 0.25f : 0.5f);
         for (int i = 0; i < nk; i++) shade(b, v, keeperX[i], keeperY[i], 0.55f, 0.5f);
         float top = v.toWorldY(0) - 0.5f, bottom = v.toWorldY(v.h) + 3.2f, left = v.toWorldX(0) - 1.6f, right = v.toWorldX(v.w) + 1.6f;

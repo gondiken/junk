@@ -349,11 +349,12 @@ public final class App {
         World v = play.world;
         int n = v.flock.size();
         float y = top + 24 * pt;
+        if (play.land.duel) n -= v.lost;
         if (play.land.duel) {
             // Lamps between the two dogs: they fill from both sides; the middle one decides.
-            float gap = Math.min(24 * pt, 236 * pt / n), x = w * 0.5f - (n - 1) * gap / 2;
+            float gap = Math.min(24 * pt, 236 * pt / Math.max(1, n)), x = w * 0.5f - (n - 1) * gap / 2;
             for (int i = 0; i < n; i++) {
-                boolean mine = i < v.mine, their = i >= n - v.theirs, mid = i == n / 2;
+                boolean mine = i < v.mine, their = i >= n - v.theirs, mid = n % 2 == 1 && i == n / 2;
                 float s = (mid ? 50 : 36) * pt * (mine || their ? 1 : 0.92f);
                 if (!mine && !their) brush.piece(art.get("blob"), s * 1.1f, 0, 0, s * 1.2f, x + i * gap, y, 0x60FFE9BC);
                 brush.own = mine || their ? 0.8f : 0.15f;
@@ -458,11 +459,15 @@ public final class App {
 
     private float coaching;
 
+    private float leaving;
+
     private void coach(float dt) {
         World v = play.world;
         boolean show = v.over == 0 && shut <= 0 && play.untouched() > (play.which == 0 ? play.touched ? 3.5f : 1.0f : 9) && play.which < 3;
-        coaching = show ? coaching + dt : 0;
-        if (!show) return;
+        // Touched, it draws back at once, but does not blink out.
+        leaving = show ? 1 : Math.max(0, leaving - dt / 0.22f);
+        coaching = leaving > 0 && v.over == 0 ? coaching + (show ? dt : 0) : 0;
+        if (coaching == 0) return;
         // From the dog to the far side of the flock from home, then towards home.
         Land.Fold f = play.land.folds.get(0);
         float cx = 0, cy = 0;
@@ -491,7 +496,7 @@ public final class App {
             x = bx + (ex - bx) * u;
             y = by + (ey - by) * u;
         }
-        float a = Math.min(1, coaching * 3) * (t > 1 ? Math.max(0, 1 - (t - 1) * 5) : Math.min(1, t * 8)), px = play.view.toX(x), py = play.view.toY(y), s = 92 * pt;
+        float a = leaving * Math.min(1, coaching * 3) * (t > 1 ? Math.max(0, 1 - (t - 1) * 5) : Math.min(1, t * 8)), px = play.view.toX(x), py = play.view.toY(y), s = 92 * pt;
         brush.alpha = a;
         brush.own = 0.4f;
         for (int i = 0; i < 9; i++) {
@@ -547,7 +552,7 @@ public final class App {
             roadV *= (float) Math.exp(-dt * 3.2);
         }
         float s = w / 12.4f, high = h / (s * View.FLAT);
-        roadTo = Math.max(high / 2 - bar() / (s * View.FLAT) - 0.6f, Math.min(6 * BAND + 2 - high / 2 + 0.3f, roadTo));
+        roadTo = Math.max(high / 2 - bar() / (s * View.FLAT) - 1.7f, Math.min(6 * BAND + 2 - high / 2 + 0.3f, roadTo));
         roadY += (roadTo - roadY) * Math.min(1, dt * 18);
         far.w = w;
         far.h = h;
@@ -609,7 +614,7 @@ public final class App {
         roadDog.wag = 0.8f;
         roadDog.pant = 0.8f;
         roadDog.step(dx, dy, 0, 0, dt);
-        brush.piece(art.get("blob"), 100 * pt, 0, 0, 36 * pt, far.toX(dx), far.toY(dy), 0x80180808);
+        brush.piece(art.get("blob"), 100 * pt, 0, 0, 36 * pt, far.toX(dx), far.toY(dy - 0.07f), 0x80180808);
         roadDog.draw(brush, far.toX(dx), far.toY(dy), dx, dy, far.s * 1.15f);
         cloth();
         for (int i = 0; i < NAME.length(); i++) letter(i, w * 0.5f, top + 38 * pt, 34 * pt, 0);
@@ -767,7 +772,7 @@ public final class App {
     private Puppet[] cast;
     private Keeper host;
     private static final String[] CAST = {"goat", "ram", "goose", "sheep", "dark", "wolf", "lamb", "sheep"};
-    private static final float[] CAST_X = {-1.15f, 1.2f, -1.55f, -0.75f, 0.75f, 1.2f, -0.75f, 0.1f}, CAST_Y = {-1.5f, -1.6f, 0.15f, -0.5f, -0.6f, -2.9f, 0.55f, -0.85f};
+    private static final float[] CAST_X = {-1.15f, 1.2f, -1.55f, -0.75f, 0.75f, 1.12f, -0.75f, 0.1f}, CAST_Y = {-1.5f, -1.6f, 0.15f, -0.5f, -0.6f, -2.9f, 0.55f, -0.85f};
 
     public void company() { go(BOW, 35); }
 
@@ -804,7 +809,7 @@ public final class App {
         float t = bowed % 9;
         if (t > 6 && t < 6 + dt * 1.5f) host.cheer = 2.2f;
         host.step(dt);
-        float hx = 12, hy = cy - 2.1f;
+        float hx = 11.7f, hy = cy - 2.3f;
         // From the back to the front.
         float last = -9;
         boolean stood = false;
@@ -832,7 +837,7 @@ public final class App {
             p.wag = 1;
             if (t > 6 && t < 7.2f && p.joy <= 0) p.joy = 0.4f;
             p.step(x, y, 0, 0, dt);
-            shade(x, y, p.size);
+            shade(x, dog ? y - 0.07f : y, p.size);
             p.draw(brush, far.toX(x), far.toY(y), x, y, far.s);
         }
         cloth();

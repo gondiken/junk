@@ -67,7 +67,7 @@ public final class Play {
             // Whose dog is whose: the other fold's is blue all over.
             if (other) {
                 scene.dogs[i].wearNeck = art.get("neck.1");
-                scene.dogs[i].tint = 0xFF7C90EC;
+                scene.dogs[i].wash = 0x8C2F62F0;
             }
         }
         scene.wolves = new Puppet[world.wolves.size()];
@@ -387,15 +387,21 @@ public final class Play {
             mx += leadX;
             my += leadY;
         }
-        if (world.over > 0) {
-            Land.Fold h = land.folds.get(0);
+        if (land.duel) {
+            // Both folds, both dogs, everybody: a contest is seen whole.
+            want = Math.max(land.w + 0.4f, (land.h + 1.6f) / (tall * (1 - insetTop / view.h)));
+            mx = land.w / 2;
+            my = land.h / 2;
+        }
+        if (world.over > 0 || world.over < 0 && land.duel) {
+            Land.Fold h = land.folds.get(world.over > 0 ? 0 : 1);
             mx = h.x;
             my = h.y + (h.outY) * 2.5f;
             want = Math.min(most, 9.4f);
         }
         float k = placed ? 1 - (float) Math.exp(-dt * 2.6) : 1;
         // The first look is at home, then at the dog.
-        if (time < 0.9f && !touched) {
+        if (time < 0.9f && !touched && !land.duel) {
             mx = f.x;
             my = f.y + f.outY * 3;
         }
@@ -414,13 +420,13 @@ public final class Play {
             pushX -= pushX * back;
             pushY -= pushY * back;
         }
-        float wide = Math.min(land.w + 1.2f, seenW / zoom), high = wide * tall, bar = insetTop / (view.w / wide * View.FLAT);
+        float wide = Math.min(Math.max(land.w + 1.2f, land.duel ? seenW : 0), seenW / zoom), high = wide * tall, bar = insetTop / (view.w / wide * View.FLAT);
         view.s = view.w / wide;
         float ax = bound(seenX + pushX, wide / 2 - 0.5f, land.w - wide / 2 + 0.5f), ay = bound(seenY + pushY, high / 2 - 0.4f - bar, land.h - high / 2 + 0.8f);
         view.x = ax;
         view.y = ay;
         // Dogs must never leave the view while led.
-        if (!pinching && Math.abs(pushY) < 0.5f && Math.abs(pushX) < 0.5f) {
+        if (!(land.duel && world.over != 0) && !pinching && Math.abs(pushY) < 0.5f && Math.abs(pushX) < 0.5f) {
             view.x = bound(Math.max(dog.x - wide / 2 + 1.2f, Math.min(dog.x + wide / 2 - 1.2f, view.x)), wide / 2 - 0.5f, land.w - wide / 2 + 0.5f);
             view.y = bound(Math.max(dog.y - high / 2 + 1.3f, Math.min(dog.y + high / 2 - 2.4f - bar, view.y)), high / 2 - 0.4f - bar, land.h - high / 2 + 0.8f);
         }

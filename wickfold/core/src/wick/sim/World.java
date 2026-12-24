@@ -158,6 +158,13 @@ public final class World {
             d.step(this, dt);
             if (d.swims != wet) tell(SPLASH, d.x, d.y, 0);
         }
+        // Pulled to and fro between two dogs, they have enough of it at last, and go to the fold that is nearer.
+        if (mine + theirs != came) {
+            came = mine + theirs;
+            tug = 0;
+        }
+        tug += dt;
+        weary = land.duel ? Math.max(0, Math.min(1, (tug - 16) / 16)) : 0;
         for (int i = 0; i < wolves.size(); i++) wolf(wolves.get(i), dt);
         for (int i = 0; i < flock.size(); i++) {
             Beast b = flock.get(i);
@@ -167,6 +174,9 @@ public final class World {
         if (over == 0) judge();
     }
 
+    private float tug, weary;
+    private int came;
+
     private void decide(Beast b, float dt) {
         Kind k = b.kind;
         float fx = 0, fy = 0, scare = 0, near = 1e9f;
@@ -175,7 +185,7 @@ public final class World {
         for (int i = 0; i < dogs.size(); i++) {
             Dog d = dogs.get(i);
             float dx = b.x - d.x, dy = b.y - d.y, l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-4f, run = Math.min(1, d.speed() / 7);
-            float reach = k.flight * (0.72f + 0.5f * run) * (d.idle > 1.2f ? 0.8f : 1);
+            float reach = k.flight * (0.72f + 0.5f * run) * (d.idle > 1.2f ? 0.8f : 1) * (1 - 0.65f * weary);
             if (l < reach * 1.5f) b.alert = true;
             if (l < near) {
                 near = l;
@@ -187,7 +197,7 @@ public final class World {
             fx += dx / l * (0.35f + t);
             fy += dy / l * (0.35f + t);
             // Rushed: it runs for its life, and not with the others.
-            float rush = k == Kind.RAM ? 0.9f : 0.5f + 0.2f * d.speed();
+            float rush = k == Kind.RAM ? 0.9f : (0.5f + 0.2f * d.speed()) * (1 + 0.1f * (land.region - 1)) * (1 - weary);
             if (l < rush && d.speed() > 3.6f && b.bolt <= 0) {
                 b.bolt = 0.75f + 0.4f * b.mood;
                 float c = 0.45f, s = 0.9f * b.side;
@@ -329,6 +339,8 @@ public final class World {
 
         // Home: once it sees the opening it knows where to go.
         boolean pulled = false;
+        float nearest = 1e9f;
+        if (land.duel) for (int i = 0; i < land.folds.size(); i++) nearest = Math.min(nearest, land.folds.get(i).way[cell(b.x, b.y)]);
         for (int i = 0; i < land.folds.size() && b.bolt <= 0; i++) {
             Land.Fold f = land.folds.get(i);
             if (!f.takes(b)) continue;
@@ -336,8 +348,9 @@ public final class World {
             float front = (b.x - f.x) * f.outX + (b.y - f.y) * f.outY;
             boolean in = front < Land.Fold.R + 0.15f && Math.abs((b.x - f.x) * f.outY + (b.y - f.y) * f.outX) < Land.Fold.R && front > -Land.Fold.R;
             // The more are in, the more they call the others.
-            float walk = f.way[cell(b.x, b.y)], reach = land.duel ? 2.6f : 3.6f + Math.min(2.4f, 0.8f * f.inside);
+            float walk = f.way[cell(b.x, b.y)], reach = land.duel ? 2.6f + 30 * weary : 3.6f + Math.min(2.4f, 0.8f * f.inside);
             if (!in && (walk > reach + 1.4f || !b.stirred && f.inside == 0)) continue;
+            if (!in && land.duel && walk > nearest) continue;
             pulled = true;
             float g = in ? 1.6f : 1.15f * (1.25f - Math.min(1, walk / (reach + 1.4f)));
             if (in || l < 0.6f) {
@@ -708,8 +721,10 @@ public final class World {
     private void judge() {
         int all = flock.size();
         if (land.duel) {
-            if (mine * 2 > all) over = 1;
-            else if (theirs * 2 > all) over = -1;
+            // Over as soon as the other side cannot catch up any more. A draw is the guest's: yours.
+            int left = all - lost - mine - theirs;
+            if (mine > theirs + left || left == 0 && mine == theirs) over = 1;
+            else if (theirs > mine + left) over = -1;
         } else if (home + lost == all) over = home >= land.need ? 1 : -1;
         else if (all - lost < land.need) over = -1;
         if (over != 0) tell(over > 0 ? WON : FAILED, 0, 0, 0);

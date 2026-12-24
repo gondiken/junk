@@ -24,6 +24,8 @@ public final class Puppet {
     public float bleat, joy, hop, stamp, wag, pant, swim;
     public Art.Piece wearNeck, wearHead;
     public int tint = -1;
+    /** A colour over all of it, and how strongly. */
+    public int wash;
     public boolean stands;
 
     public Puppet(Art art, String name, float size, float leg, float seed) {
@@ -241,6 +243,8 @@ public final class Puppet {
         oy = py - air * k;
         float turn = pitch + (hop > 0 ? (0.5f - hop) * -0.7f * -1 : 0);
         if (stands) turn = 0;
+        int was = brush.wash;
+        if (wash != 0) brush.wash = wash;
         rc = (float) Math.cos(turn);
         rs = (float) Math.sin(turn);
         float c1 = Math.min(1, crouch), c2 = Math.max(0, crouch - 1), high = tall * (1 - 0.24f * c1 - 0.42f * c2) + lift + 0.004f * (float) Math.sin(breath * 2.4 + seed);
@@ -248,6 +252,7 @@ public final class Puppet {
         if (dog) hound(x, y, high, turn, c1, c2);
         else if (goose) bird(x, y, high, turn);
         else woolly(x, y, high, turn);
+        brush.wash = was;
         b = null;
     }
 

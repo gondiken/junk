@@ -48,9 +48,9 @@ public final class Season {
                 for (int i; (i = next.getAndIncrement()) < to; ) {
                     StringBuilder s = new StringBuilder(String.format("%2d ", i + 1));
                     for (String who : System.getProperty("who", "good_mid_chase_tap").split("_")) {
-                        int won = 0; float time = 0, home = 0, lost = 0; int runs = Integer.getInteger("runs", 3);
-                        for (int q = 0; q < runs; q++) { float[] o = play(text, i, who, q, who.length() == 3 && !who.equals("mid") ? Integer.getInteger("tap", 60) : Integer.getInteger("most", 110)); if (o[0] > 0) won++; time += o[1]; home += o[2]; lost += o[3]; }
-                        s.append(String.format("| %s %d/%d %3.0fs %4.1f -%3.1f ", who, won, runs, time / runs, home / runs, lost / runs));
+                        int won = 0, open = 0; float time = 0, home = 0, lost = 0; int runs = Integer.getInteger("runs", 3);
+                        for (int q = 0; q < runs; q++) { float[] o = play(text, i, who, q, who.length() == 3 && !who.equals("mid") ? Integer.getInteger("tap", 60) : Integer.getInteger("most", 110)); if (o[0] > 0) won++; if (o[0] == 0) open++; time += o[1]; home += o[2]; lost += o[3]; }
+                        s.append(String.format("| %s %d/%d %3.0fs %4.1f -%3.1f%s ", who, won, runs, time / runs, home / runs, lost / runs, open > 0 && !who.equals("chase") && !who.equals("tap") ? " " + open + " open" : ""));
                     }
                     lines[i] = s.toString();
                 }
