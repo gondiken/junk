@@ -244,6 +244,7 @@ public final class App {
         pull = 0;
         nextWorld = wd;
         nextIndex = i;
+        otherSet = wd != world;
         landed = false;
         slide = from;
         load(wd);
@@ -511,7 +512,7 @@ public final class App {
     private float emptyAt = -9, pull, drag, soft = 1, keyAway, unwrapped = -9;
     /** What the player asked for while a layout was still on its way: world * 100 + layout, and to play it. */
     private int wanted = -1;
-    private boolean eager, replay;
+    private boolean eager, replay, otherSet;
 
     private float keyX() {
         return w / 2f;
@@ -1094,7 +1095,8 @@ public final class App {
 
     private void slotDraw(int i, float x, float y) {
         int s = slots()[i];
-        float r = 72 * u;
+        // The plates of another set shrink away and grow in, one after the other.
+        float v = u * (sliding != 0 && otherSet ? .01f + .99f * ease(Math.abs(slide - 1) * 2 - (landed ? .06f * i : 0)) : 1), r = 72 * v;
         if (s >= 0) {
             int at = world * PER + s;
             boolean open = open(world, s), here = s == index;
@@ -1104,7 +1106,7 @@ public final class App {
             }
             plate(x, y, r, done[at], done[at] ? ACCENT[world] : null, 0);
             stage.part(toys.numbers[s + 1], m.id().move(x, 12 * u, y).scale(r * .56f, r * .56f, r * .56f), null);
-            if (done[at]) stage.part(clean[at] ? toys.goldStar : toys.greyStar, m.id().move(x + r * .72f, 40 * u, y - r * .70f).scale(27 * u, 27 * u, 27 * u), null);
+            if (done[at]) stage.part(clean[at] ? toys.goldStar : toys.greyStar, m.id().move(x + r * .72f, 40 * u, y - r * .70f).scale(27 * v, 27 * v, 27 * v), null);
             if (!open) dull(x, y, r, .72f);
         } else if (s == -4) {
             boolean here = index == PER, open = open(world, PER);
@@ -1120,18 +1122,18 @@ public final class App {
                 stage.part(lead ? toys.engine(engine) : toys.wagon(wagon), m, Toys.TINT[k / 3]);
             }
             if (!open) dull(x, y, r, .72f);
-            else if (best[world] > 0) number(best[world], x, y + r * 1.02f, 21 * u);
+            else if (best[world] > 0) number(best[world], x, y + r * 1.02f, 21 * v);
         } else {
             int kind = -1 - s, item = prize(world, kind);
             if (item < 0) return;
             boolean mine = owned(kind, item);
             plate(x, y, r, mine, mine ? new float[] {.95f, .80f, .42f} : null, 0);
-            toy(kind, item, x, y + 6 * u, 132 * u, -.5f + .25f * (float) Math.sin(clock * .9f + i), Toys.TINT[kind == 0 ? 1 : 0]);
+            toy(kind, item, x, y + 6 * u, 132 * v, -.5f + .25f * (float) Math.sin(clock * .9f + i), Toys.TINT[kind == 0 ? 1 : 0]);
             // What it takes: a tile for every layout still missing.
             int need = kind == 0 ? 3 : PER, have = Math.min(need, kind == 2 ? count(world, clean) : count(world, done));
             for (int k = 0; k < need; k++) {
                 float a = 1.5708f + (k - (need - 1) / 2f) * .29f;
-                float px = x + (float) Math.cos(a) * r * 1.13f, py = y + (float) Math.sin(a) * r * 1.13f, q = (kind == 2 ? 13 : 9) * u;
+                float px = x + (float) Math.cos(a) * r * 1.13f, py = y + (float) Math.sin(a) * r * 1.13f, q = (kind == 2 ? 13 : 9) * v;
                 boolean on = need - 1 - k < have;
                 if (kind == 2) stage.part(on ? toys.goldStar : toys.greyStar, m.id().move(px, 80 * u, py).scale(q, q, q), null);
                 else stage.part(toys.dot, m.id().move(px, 80 * u, py).scale(q, q, q), null, Stage.PARTS, on ? .9f : 0, 1, false);
