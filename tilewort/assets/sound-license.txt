@@ -1,4 +1,4 @@
-Sounds in Tilewort (sounds.bin)
+Sounds in Garden Duel (sounds.bin)
 
 All sounds were cut, filtered, levelled and compressed for the game by art/sounds.py.
 

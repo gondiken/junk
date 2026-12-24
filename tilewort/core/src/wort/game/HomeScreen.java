@@ -156,8 +156,8 @@ final class HomeScreen extends Screen {
         }
         if (scroll < HEAD) {
             float y = 330 + app.top * .6f - scroll;
-            p.text("Tilewort", 548, y + 14, 236, .5f, 0x1c1612, .35f, 0);
-            p.text("Tilewort", 540, y, 236, .5f, 0xffe9b8, 1, 1.6f);
+            p.text("Garden Duel", 546, y + 11, 172, .5f, 0x1c1612, .35f, 0);
+            p.text("Garden Duel", 540, y, 172, .5f, 0xffe9b8, 1, 1.6f);
         }
         if (scroll < HEAD + 200) young(p);
         for (int g = 0; g < n; g++) {

@@ -1,4 +1,4 @@
-# Tilewort
+# Garden Duel
 
 A native Android puzzle duel. Two gardeners take turns planting in one garden of glazed tiles. Nothing is hidden and
 nothing is random: every move is visible to both, and the same position always gets the same answer from the rival.
