@@ -413,8 +413,8 @@ public final class App {
         int page = Math.max(0, Math.min(Look.COUNT, Math.round(at)));
         float off = (page - at) * 2, y = tall - top() - 0.36f;
         if (page == 0) {
-            letters.write("HIGH", off - 0.24f, y + 0.09f, 0.25f, 0.22f, 0x5A2418, 0xB0561F, 0xFFF3D8, 1, 0.9f, Math.min(1, startUp * 1.2f));
-            letters.write("UMBER", off + 0.06f, y - 0.26f, 0.30f, 0.22f, 0x5A2418, 0xB0561F, 0xFFF3D8, 1, 0.9f, Math.max(0, Math.min(1, startUp * 1.2f - 0.3f)));
+            letters.write("HIGH", off - 0.24f, y + 0.09f, 0.25f, 0.22f, 0x2E101C, 0x6A2A1C, 0xFFF3D8, 1, 0.9f, Math.min(1, startUp * 1.2f));
+            letters.write("UMBER", off + 0.06f, y - 0.26f, 0.30f, 0.22f, 0x2E101C, 0x6A2A1C, 0xFFF3D8, 1, 0.9f, Math.max(0, Math.min(1, startUp * 1.2f - 0.3f)));
         }
         // Which painting this is, as a row of dabs.
         for (int i = 0; i <= Look.COUNT; i++) {

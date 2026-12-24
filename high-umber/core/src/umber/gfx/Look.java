@@ -30,9 +30,9 @@ public final class Look {
     /** A quarry in the morning: burnt orange stone, a teal sky. */
     private static Look quarry() {
         Look l = new Look();
-        l.rock = new int[]{0x3A1C2C, 0x74301F, 0xA94A22, 0xC96A2B, 0xDC8A40};
-        l.rareA = 0x8C3B4A;
-        l.rareB = 0xD9A04A;
+        l.rock = new int[]{0x452645, 0x7C3B45, 0xA65640, 0xBE704A, 0xCF8A5C};
+        l.rareA = 0x6E4468;
+        l.rareB = 0xD39A62;
         l.hold = new int[]{0x4A2A3A, 0xB08A78, 0xF2DFC0, 0xFFF6E2};
         l.sky = new int[]{0x1F6E86, 0x3F97A3, 0x86C2B8, 0xF1DDA9};
         l.cloud = 0xFBEBD0;
@@ -41,6 +41,9 @@ public final class Look {
         l.land = new int[]{0x7FA9A6, 0x5F8A86, 0x54705A, 0x3E5538};
         l.grass = new int[]{0x26361F, 0x4B6428, 0x7E8E34, 0xB9B04C};
         l.bloom = new int[]{0xF4C542, 0xE8E3D0};
+        l.grain = 1.35f;
+        l.stray = 0.4f;
+        l.crack = 0.3f;
         return l;
     }
 

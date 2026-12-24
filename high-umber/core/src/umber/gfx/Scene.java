@@ -46,7 +46,7 @@ public final class Scene {
             }
         for (int i = 0; i < 16; i++) {
             float a = i * 2.4f, d = 0.040f * (float) Math.sqrt((15.5f - i) / 16);
-            paint.stroke(Paint.KNIFE + (i & 7), sx + d * (float) Math.cos(a), sy + d * (float) Math.sin(a), a + 1.3f, 0.07f, 0.034f, l.sun, Tint.mix(l.sun, l.cloud, 0.5f), 1, 0.7f);
+            paint.stroke(Paint.KNIFE + (i & 7), sx + d * (float) Math.cos(a), sy + d * (float) Math.sin(a), a + 1.3f, 0.07f, 0.034f, l.sun, Tint.mix(l.sun, l.cloud, 0.5f), 1, 0.12f);
         }
         // Clouds: heaps of thick light paint with a shaded foot.
         for (int c = 0; c < (l.night ? 3 : 6); c++) {

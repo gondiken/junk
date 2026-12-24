@@ -33,6 +33,8 @@ public final class Climber {
         /** 0 is fresh; at 1 the limb slips off. */
         public float slipping;
         private float since;
+        /** A hand that caught the hold at full stretch: how much further than an arm it still is, for a moment. */
+        float slack;
 
         Limb(int i) {
             index = i;
@@ -209,7 +211,7 @@ public final class Climber {
 
     /** How bad it would be to hold still in this posture. */
     private float cost(float x, float y, float a) {
-        float e = 1.6f * a * a;
+        float e = 1.6f * a * a + 14 * over(Math.abs(a), 0.55f);
         for (Limb l : limbs) {
             float tx, ty, weight = 1;
             if (l.state == ON) {
@@ -223,7 +225,7 @@ public final class Climber {
             float rx = l.rootX(x, a), ry = l.rootY(y, a), dx = tx - rx, dy = ty - ry, d = len(dx, dy);
             if (weight < 1) {
                 // Close to a full stretch, but willing to go there: a hold just within reach is worth the stretch.
-                e += 26 * over(d, l.foot ? 0.78f : 0.62f) + 260 * over(Math.min(d, l.length() + 0.12f), l.length() * 0.95f);
+                e += 26 * over(d, l.foot ? 0.78f : 0.62f) + (l.state == REACH ? 1400 : 260) * over(Math.min(d, l.length() + 0.12f), l.length() * 0.95f);
                 if (l.foot) e += 14 * over(-d, -0.30f);
                 continue;
             }
@@ -392,6 +394,7 @@ public final class Climber {
         calmY = goalY;
         calmTurn = goalTurn;
         l.state = DRAG;
+        l.slack = 0;
         l.wantX = l.x;
         l.wantY = l.y;
         l.vx = l.vy = 0;
@@ -422,6 +425,7 @@ public final class Climber {
     public void to(Limb l, Hold h) {
         if (l.state == ON) l.last = l.hold;
         l.state = REACH;
+        l.slack = 0;
         l.hold = h;
         l.grip = place(l, h);
         l.since = 0;
@@ -478,6 +482,7 @@ public final class Climber {
     public void free(Limb l) {
         l.state = FREE;
         l.hold = null;
+        l.slack = 0;
         l.fx = l.fy = l.strain = l.slipping = 0;
         l.vx = vx;
         l.vy = vy;
@@ -605,6 +610,8 @@ public final class Climber {
             ax += gotX * G;
             ay += gotY * G;
             at += gotT * G / INERTIA * 0.55f + (da * 34 - spin * 7);
+            // Hanging from the arms alone, the body swings under its shoulders like any weight.
+            if (feet() == 0) at -= UP * G * sin(turn) / INERTIA * 0.6f + spin * 2;
             for (Limb l : limbs) {
                 if (!l.on()) continue;
                 float s = strainOf(l.index);
@@ -613,10 +620,18 @@ public final class Climber {
                 l.strain += (s - l.strain) * 0.03f;
                 tire(l);
             }
-        } else at -= spin * 1.5f + turn * 6;
+        } else at -= spin * 2f + sin(turn) * 9;
         if (lean && on > 0) {
             ax += clamp((leanX - cx) * 14, -3.4f, 3.4f);
             ay += clamp((leanY - cy) * 8, -1.5f, 1.5f);
+        }
+        // A hand that nearly has the next hold: the body gives it the last push.
+        if (on > 0 && !flying) for (Limb l : limbs) if (l.state == REACH && l.since > 0.3f) {
+            float dx = l.gripX() - l.x, dy = l.gripY() - l.y, d = len(dx, dy);
+            if (d < 0.02f || d > 0.4f) continue;
+            float push = Math.min(1, (l.since - 0.3f) * 2.5f) * 11;
+            ax += dx / d * push - vx * 2;
+            ay += dy / d * push - vy * 2;
         }
         vx += ax * DT;
         vy += ay * DT;
@@ -632,7 +647,7 @@ public final class Climber {
         ropeStep();
         vx = (cx - ox) / DT;
         vy = (cy - oy) / DT;
-        spin = clamp((turn - ot) / DT, -7, 7);
+        spin = clamp((turn - ot) / DT, -4.5f, 4.5f);
         for (Limb l : limbs) limb(l);
         // With no hand on the wall the body tips away from it.
         if (!flying && hands() == 0 && feet() > 0 && limbs[0].state != REACH && limbs[1].state != REACH) {
@@ -662,7 +677,7 @@ public final class Climber {
 
     /** Arms and legs end somewhere: keeps the body within reach of a limb that holds on. */
     private void tie(Limb l) {
-        float rx = l.rootX(), ry = l.rootY(), dx = l.gripX() - rx, dy = l.gripY() - ry, d = len(dx, dy), most = l.length();
+        float rx = l.rootX(), ry = l.rootY(), dx = l.gripX() - rx, dy = l.gripY() - ry, d = len(dx, dy), most = l.length() + l.slack;
         if (d <= most) return;
         if (l.foot && d > most + 0.03f) {
             let(l);
@@ -778,6 +793,7 @@ public final class Climber {
         if (l.state == ON) {
             l.x = l.gripX();
             l.y = l.gripY();
+            l.slack = Math.max(0, l.slack - 0.15f * DT);
             return;
         }
         if (l.state == FREE) {
@@ -810,7 +826,11 @@ public final class Climber {
         l.vx = (l.x - ox) / DT;
         l.vy = (l.y - oy) / DT;
         if (l.state == REACH) {
-            if (len(tx - l.x, ty - l.y) < 0.022f) attach(l, l.hold, true);
+            float left = len(tx - l.x, ty - l.y);
+            if (left < 0.022f || (l.since > 0.55f && left < 0.10f)) {
+                l.slack = left;
+                attach(l, l.hold, true);
+            }
             else if (l.since > 1.4f) {
                 Hold back = l.last;
                 if (back != null && back != l.hold && len(back.x - rx, back.y - ry) < l.length() * 1.05f) to(l, back);

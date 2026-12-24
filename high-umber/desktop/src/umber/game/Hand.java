@@ -52,6 +52,7 @@ public final class Hand {
         for (int i = 0; i < 80; i++) {
             frame.run();
             if (app.play == null || app.play.topped >= 0) return true;
+            if (i % 8 == 0 && System.getProperty("trace") != null) System.out.printf("    %d state %d hand %.2f,%.2f root %.2f,%.2f body %.2f,%.2f,%.2f goal %.2f,%.2f,%.2f v %.2f,%.2f to %.2f,%.2f%s%n", i, l.state, l.x, l.y, l.rootX(), l.rootY(), c.cx, c.cy, c.turn, c.goalX, c.goalY, c.goalTurn, c.vx, c.vy, to.x, to.y, c.leaper != null ? " leap" : "");
             if (i > 8 && l.on() && c.leaper == null) break;
         }
         boolean ok = l.on() && l.hold == to;
