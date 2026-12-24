@@ -11,6 +11,7 @@ import wax.sim.*;
 /**
  * Plays the real game by script and takes pictures: Tour DIR width height command...
  *   wait:S  shot:NAME  tap:X,Y (0..1 of the screen)  down:X,Y  move:X,Y  up  open:N  race:N  back  steer:S (a robot thumb sails)
+ *   home (sails until the boat is over the line)
  *   film:NAME,S,FPS (frames as NAME-0001.jpg)  finish (thumb sails to the end)  win:N (first N races count as won)
  */
 public final class Tour {
@@ -101,6 +102,7 @@ public final class Tour {
             else if (c[0].equals("back")) app.back();
             else if (c[0].equals("steer")) sail(Float.parseFloat(q[0]));
             else if (c[0].equals("finish")) sail(500);
+            else if (c[0].equals("home")) while (app.race.place[0] == 0) sail(1 / 60f);
             else if (c[0].equals("film") || c[0].equals("filmsail")) {
                 film = q[0];
                 filmed = 0;

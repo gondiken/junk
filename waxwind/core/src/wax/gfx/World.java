@@ -54,20 +54,19 @@ public final class World {
 
     /** The rectangle of water in view: left, bottom, right, top. */
     private final float[] seen = new float[4];
+    /** Whether the player now has to keep clear of somebody, or somebody of the player. */
+    public boolean yield, clear;
 
     private void look(Cam c) {
-        c.water(0, 0, tmp);
-        seen[0] = tmp[0];
-        seen[3] = tmp[1];
-        c.water(c.w, 0, tmp);
-        seen[2] = tmp[0];
-        seen[3] = Math.max(seen[3], tmp[1]);
-        c.water(0, c.h, tmp);
-        seen[0] = Math.min(seen[0], tmp[0]);
-        seen[1] = tmp[1];
-        c.water(c.w, c.h, tmp);
-        seen[2] = Math.max(seen[2], tmp[0]);
-        seen[1] = Math.min(seen[1], tmp[1]);
+        seen[0] = seen[1] = 1e9f;
+        seen[2] = seen[3] = -1e9f;
+        for (int i = 0; i < 4; i++) {
+            c.water(i % 2 * c.w, i / 2 * c.h, tmp);
+            seen[0] = Math.min(seen[0], tmp[0]);
+            seen[1] = Math.min(seen[1], tmp[1]);
+            seen[2] = Math.max(seen[2], tmp[0]);
+            seen[3] = Math.max(seen[3], tmp[1]);
+        }
     }
 
     public void step(Race r, Boats.Look[] looks, Cam c, float dt) {
@@ -255,7 +254,7 @@ public final class World {
         for (int i = 0; i < r.boats.length; i++) {
             Boat b = r.boats[i];
             if (b.x < seen[0] - 9 || b.x > seen[2] + 9 || b.y < seen[1] - 12 || b.y > seen[3] + 9) continue;
-            boats.add(solid, shade, b, looks[i], i, s.fine);
+            boats.add(solid, shade, b, looks[i], i, s.fine || c.width < 24);
         }
         // Shadows once per pixel, however many parts lie over each other.
         g.once(true);
@@ -425,7 +424,7 @@ public final class World {
             }
         }
         under.wax(0.9f).kind(Paint.DOTS, 1.4f, 0);
-        under.line(next.end(0, false), next.end(0, true), next.end(1, false), next.end(1, true), 0.03f, 0.13f, 0.13f, 0, next.half * 2 / 0.9f, 1, 1);
+        under.line(next.buoy(0, false), next.buoy(0, true), next.buoy(1, false), next.buoy(1, true), 0.03f, 0.13f, 0.13f, 0, next.half * 2 / 0.9f, 1, 1);
         if (line) return;
         int n = Math.max(2, Math.round(next.half * 2 / 5));
         for (int i = 0; i < n; i++) for (int k = 0; k < 2; k++) {
@@ -439,7 +438,7 @@ public final class World {
 
     private void buoys(Race r, Course.Gate q, boolean next, boolean end, int number) {
         for (int k = 0; k < 2; k++) {
-            float x = q.end(k, false), y = q.end(k, true), z = r.course.wave(x, y, r.time) + 0.10f * U.sin(time * 1.6f + x + k), tip = 0.05f * U.sin(time * 1.2f + y);
+            float x = q.buoy(k, false), y = q.buoy(k, true), z = r.course.wave(x, y, r.time) + 0.10f * U.sin(time * 1.6f + x + k), tip = 0.05f * U.sin(time * 1.2f + y);
             float[] body = next ? Livery.RED : Livery.PALE, band = next ? Livery.GOLD : Livery.SEA;
             float area = 230 + k + (next ? 2 : 0);
             // A woven float, a bamboo pole and a long pennant that tells the wind.
@@ -492,7 +491,7 @@ public final class World {
     private void asks(Race r, Show s) {
         Boat you = s.you;
         if (s.finger && !you.waiting) {
-            float h = you.aim, x = you.x + U.sin(h) * 4.4f, y = you.y + U.cos(h) * 4.4f, len = 15;
+            float h = you.spin > 0 ? you.heading : you.course, x = you.x + U.sin(h) * 4.4f, y = you.y + U.cos(h) * 4.4f, len = 15;
             under.dye(0.05f, 0.10f, 0.95f, 0.95f).kind(Paint.DOTS, 1.35f, 0);
             under.line(x, y, x + U.sin(h) * len, y + U.cos(h) * len, 0.04f, 0.27f, 0.20f, -time * 1.6f, len / 1.35f - time * 1.6f, 1, 0.55f);
             under.dye(0.05f, 0.10f, 0.95f, 1);
@@ -508,6 +507,23 @@ public final class World {
             over.dye(0.05f, 0.10f, 1.0f, s.hint);
             over.sign("finger", s.hintX, s.hintY, 0.05f, 2.1f * press, 0.25f, false, 0.0f, 0);
         }
+        if (you.spin > 0) {
+            // The penalty: the whole turn that has to be made is painted round the boat.
+            float a0 = you.heading, dir = you.spinSide, all = you.spin;
+            under.from();
+            for (int i = 0; i <= 30; i++) {
+                float a = a0 + dir * all * i / 30;
+                under.to(you.x + U.sin(a) * 5.6f, you.y + U.cos(a) * 5.6f, 0.42f, 1);
+            }
+            under.wax(0.95f).kind(Paint.BAND, 0.05f, 0);
+            under.lay(0.04f, 1);
+            float e = a0 + dir * all;
+            under.dye(1.15f, 0.45f, 0.35f, 1);
+            under.sign("chevron", you.x + U.sin(e) * 5.6f, you.y + U.cos(e) * 5.6f, 0.05f, 1.7f, e + dir * U.PI / 2, false, 0.13f, 0);
+            under.wax(1);
+            under.sign("chevron", you.x + U.sin(e) * 5.6f, you.y + U.cos(e) * 5.6f, 0.05f, 1.6f, e + dir * U.PI / 2, false, 0, 0);
+        }
+        yield = clear = false;
         if (!r.strict || r.state != Race.SAIL || r.place[0] > 0) return;
         for (int i = 1; i < r.boats.length; i++) {
             Boat o = r.boats[i];
@@ -516,6 +532,7 @@ public final class World {
             if (m < 0) continue;
             // The boat with the right of way lays its course across the water; the other one goes round it.
             boolean mine = Rules.yields(o, you);
+            if (mine) clear = true; else yield = true;
             Boat b = mine ? you : o;
             float cover = U.sat((4.5f - m) / 1.0f), h = b.heading;
             float[] d = mine ? Livery.RED : Livery.RIVALS[(i - 1) % 5].sail;

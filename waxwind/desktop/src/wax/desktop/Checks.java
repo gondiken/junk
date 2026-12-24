@@ -105,6 +105,8 @@ public final class Checks {
         int[] pages = new int[5];
         short[] ear = new short[1070];
         for (int f = 0; f < secs * 60; f++) {
+            // Every page and many races get their share.
+            if (f % 600 == 0 && seed % 2 == 1) { if (f / 600 % 2 == 1) a.open(1 + f / 1200 % 2); else a.start(n.nextInt(36)); }
             for (int i = 0; i < 4; i++) {
                 if (!down[i] && n.nextFloat() < 0.03f / (1 + 4 * i)) {
                     down[i] = true;

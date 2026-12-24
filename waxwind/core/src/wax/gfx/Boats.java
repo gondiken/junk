@@ -17,6 +17,9 @@ public final class Boats {
         int trailAt;
         float trailWait;
         final int seed;
+        /** How much the sailor turns to whoever is looking on, and where that is from the bow. */
+        public float glum, greet, from = U.PI;
+        float meet, to;
 
         public Look(Livery l, int seed) {
             livery = l;
@@ -42,6 +45,8 @@ public final class Boats {
             blink -= dt;
             if (blink < -0.14f) blink = 1.4f + 3 * U.hash(seed + (int) (t * 10));
             cheer = Math.max(0, cheer - dt * 0.25f);
+            to += (U.clamp(U.wrap(from - b.heading), -1.9f, 1.9f) - to) * U.ease(dt, 0.2f);
+            meet += (greet - meet) * U.ease(dt, 0.25f);
             wave = t;
             bob = b.speed;
             trailWait -= dt;
@@ -219,7 +224,7 @@ public final class Boats {
         // Two bent beams carry a float on either side.
         ink.dye(0.05f, 0.80f, 0.12f).with(20, 0.5f, 1.0f, 0.3f).area(base + 3);
         for (int e = 0; e < 2; e++) {
-            float f = e == 0 ? 1.25f : -1.45f;
+            float f = e == 0 ? 1.25f : -0.82f;
             path();
             for (int i = 0; i <= 8; i++) {
                 float a = i / 4f - 1, r = a * 2.02f;
@@ -342,6 +347,7 @@ public final class Boats {
     void start() { path(); }
     void via(float f, float r, float u, float radius) { to(f, r, u, radius); }
     void limb(int sides, float us, float vs) { tube(sides, us, vs, false); }
+    void cast(int sides, float us, float vs) { tube(sides, us, vs, true); }
     void ball(float f, float r, float u, float af, float ar, float au, float turn, int sides) { egg(f, r, u, af, ar, au, turn, sides); }
     void point(int i, float f, float r, float u, float s, float t) { put(i, f, r, u, s, t); }
     void sheet(int cols, int rows, boolean shadow) { done(cols, rows, shadow); }

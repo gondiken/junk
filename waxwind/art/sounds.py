@@ -56,7 +56,7 @@ def mix(*parts):
 
 # ---- Bronze ----------------------------------------------------------------------------------------------------
 
-def bar(f, long, bright, beat=6.0):
+def bar(f, long, bright, beat=2.5):
     """A struck bronze bar over its tube, played as a pair tuned a little apart so that the tone shimmers."""
     t = np.arange(int(long * 1.6 * R)) / R
     o = np.zeros(len(t))
@@ -70,12 +70,29 @@ def bar(f, long, bright, beat=6.0):
     return fade(o, 0.0008, 0.05)
 
 
-# Five even steps to the octave, the bright one of the two old tunings.
-STEPS = [0, 231, 474, 717, 955]
+# Five steps to the octave as a guitar or a piano would play them.
+STEPS = [0, 200, 400, 700, 900]
 
 
 def tone(n, base):
     return base * 2 ** ((n // 5) + STEPS[n % 5] / 1200)
+
+
+def pad(f, long):
+    """A soft held note: a few overtones that open and close slowly, two voices drifting apart."""
+    t = np.arange(int(long * R)) / R
+    o = np.zeros(len(t))
+    for k, g in ((1, 1.0), (2, 0.42), (3, 0.20), (4, 0.10), (6, 0.05)):
+        for d in (-0.7, 0.8):
+            o += g * np.sin(2 * np.pi * (f * k + d * k ** 0.5) * t + k)
+    return fade(o * (0.8 + 0.2 * np.sin(2 * np.pi * t / long)), 0.35, 0.5) * 0.3
+
+
+def bass(f, long):
+    """A round plucked bass."""
+    t = np.arange(int(long * R)) / R
+    o = sum(g * np.sin(2 * np.pi * f * k * t) * np.exp(-t * (1.6 + 2.2 * k)) for k, g in ((1, 1.0), (2, 0.6), (3, 0.35), (4, 0.18), (5, 0.10)))
+    return fade(o, 0.004, 0.06)
 
 
 def lay(o, x, at, g):
@@ -89,7 +106,7 @@ def lay(o, x, at, g):
 
 
 def race_tune():
-    bpm, bars = 138, 24
+    bpm, bars = 124, 24
     beat = 60 / bpm
     n = int(round(bars * 4 * beat * R))
     ground, melody, weave, top = (np.zeros(n) for _ in range(4))
@@ -107,39 +124,38 @@ def race_tune():
     B = [5, 4, 3, 4, 2, 3, 1, 2]
     C = [3, 5, 4, 2, 3, 1, 2, 0]
     song = A + B + A + C + B + C
-    gong = filt(load('gong-hit', 0, 5.0), 40)
-    gong = norm(fade(pitch(gong, 0.8), 0.002, 1.2))
-    low, high = norm(fade(load('conga-open', 0, 0.45))), norm(fade(load('bongo-high', 0, 0.3)))
-    deep, shake = norm(fade(load('frame_drum-deep', 0, 0.6))), norm(fade(load('cabasa-hit', 0, 0.16)))
-    clap = norm(fade(load('clave-click', 0, 0.12)))
+    kick, hat = norm(fade(load('kick-soft', 0, 0.35))), norm(fade(filt(load('hat-closed', 0, 0.10), 3000)))
+    conga, bongo = norm(fade(load('conga-open', 0, 0.45))), norm(fade(load('bongo-high', 0, 0.3)))
+    shake, clap = norm(fade(load('cabasa-hit', 0, 0.16))), norm(fade(load('clap-group', 0, 0.3), 0.001, 0.15))
     for b in range(bars):
         t0 = b * 4 * beat
-        if b % 8 == 0:
-            lay(ground, gong, t0, 0.55)
         for h in range(2):
             k = song[b * 2 + h]
-            play(ground, k, base / 2, 2.6, 0.35, t0 + h * 2 * beat, 0.34)
-            play(ground, k, base, 1.5, 0.5, t0 + h * 2 * beat, 0.16)
+            for i in (0, 0.75, 1.5):
+                lay(ground, bass(tone(k, base / 2), 0.55), t0 + (h * 2 + i) * beat, 0.42 if i == 0 else 0.30)
+            for m in (k + 5, k + 7, k + 9):
+                lay(ground, pad(tone(m, base / 2), 2.3 * beat), t0 + h * 2 * beat, 0.16)
             # The tune proper runs ahead of the slow note and lands on it.
             nx = song[(b * 2 + h + 1) % len(song)]
             line = [k + 5, None, k + 6, k + 5, None, nx + 6 if nx > k else nx + 4, nx + 5, None] if (b // 4) % 2 == 0 else [k + 5, k + 7, None, k + 6, k + 5, None, nx + 7, nx + 6]
             for i, m in enumerate(line):
                 if m is not None:
-                    play(melody, m, base, 0.8, 0.8, t0 + (h * 2 + i / 4) * beat, 0.21 if i % 4 else 0.27)
-            # Two players weave one fast line, each filling the other's gaps.
+                    play(melody, m, base, 0.9, 0.55, t0 + (h * 2 + i / 4) * beat, 0.21 if i % 4 else 0.27)
+            # A light, fast figure runs over it.
             for i in range(8):
                 m = k + 10 + [0, 1, 2, 1, 0, 2, 1, 2][i]
                 if b % 8 != 7:
-                    play(weave, m, base, 0.32, 1.0, t0 + (h * 2 + i / 4) * beat, 0.115 if i % 3 else 0.155)
-        for i, d in enumerate('L..hL.hhL..hL.h.' if b % 4 != 3 else 'L.hhL.hhLhLhhLhh'):
+                    play(weave, m, base, 0.32, 0.6, t0 + (h * 2 + i / 4) * beat, 0.07 if i % 3 else 0.11)
+        for i in range(4):
+            lay(ground, kick, t0 + i * beat, 0.50)
+            lay(top, hat, t0 + (i + 0.5) * beat, 0.16)
+        for i in (1, 3):
+            lay(top, clap, t0 + i * beat, 0.20)
+        for i, d in enumerate('...h..L...h.L...' if b % 4 != 3 else '...h..L.h.hhL.Lh'):
             if d != '.':
-                lay(ground, low if d == 'L' else high, t0 + i / 4 * beat + 0.003 * rng.standard_normal(), 0.33 if d == 'L' else 0.20)
-        lay(ground, deep, t0, 0.42)
-        lay(ground, deep, t0 + 2.5 * beat, 0.26)
-        for i in range(8):
-            lay(top, shake, t0 + i / 2 * beat, 0.20 if i % 2 else 0.12)
-        for i in (3, 6, 10, 14):
-            lay(top, clap, t0 + i / 4 * beat, 0.10)
+                lay(top, conga if d == 'L' else bongo, t0 + i / 4 * beat + 0.003 * rng.standard_normal(), 0.24 if d == 'L' else 0.15)
+        for i in range(16):
+            lay(top, shake, t0 + i / 4 * beat, 0.09 if i % 4 == 2 else 0.05)
     return [ground, melody, weave, top]
 
 
@@ -148,16 +164,15 @@ def home_tune():
     beat = 60 / bpm
     o = np.zeros(int(round(bars * 4 * beat * R)))
     song = [0, 2, 3, 5, 4, 2, 3, 0, 5, 7, 6, 4, 5, 3, 2, 3, 0, 2, 4, 3, 5, 3, 2, 0]
-    gong = norm(fade(pitch(filt(load('gong-hit', 0, 5.0), 40), 0.8), 0.002, 1.2))
     for b in range(bars):
         t0 = b * 4 * beat
-        if b % 4 == 0:
-            lay(o, gong, t0, 0.32)
         for h in range(2):
             k, nx = song[b * 2 + h], song[(b * 2 + h + 1) % len(song)]
-            lay(o, bar(tone(k, 73.4), 3.4, 0.3), t0 + h * 2 * beat, 0.30)
+            lay(o, bass(tone(k, 73.4), 1.6), t0 + h * 2 * beat, 0.34)
+            for m in (k + 5, k + 7, k + 9):
+                lay(o, pad(tone(m, 73.4), 2.4 * beat), t0 + h * 2 * beat, 0.20)
             for i, m in ((0, k + 5), (1.5, k + 7), (2, k + 6), (3, nx + 6 if nx > k else nx + 4), (3.5, nx + 5)):
-                lay(o, bar(tone(m, 146.8), 1.5, 0.6), t0 + (h * 2 + i / 2) * beat, 0.17)
+                lay(o, bar(tone(m, 146.8), 1.5, 0.4), t0 + (h * 2 + i / 2) * beat, 0.17)
             for i in range(4):
                 lay(o, bar(tone(k + 10 + [0, 2, 1, 2][i], 146.8), 0.5, 0.7), t0 + (h * 2 + i / 2 + 0.25) * beat, 0.055)
     return o
@@ -225,9 +240,9 @@ def main():
     s['ground'] = mix((norm(fade(load('land-dirt', 0, 0.5), 0.002, 0.2)), 0, 0.6), (norm(fade(pitch(load('door-knock', 0, 0.3), 0.7), 0.001, 0.1)), 0, 0.6))
     # Signs, tuned to the music.
     s['beat'] = norm(fade(load('knock-hollow', 0, 0.3), 0.001, 0.12), 0.75)
-    s['go'] = mix((norm(fade(filt(load('gong-hit', 0, 3.0), 40), 0.001, 1.2)), 0, 0.75), (bar(tone(5, 146.8), 1.4, 0.8), 0, 0.12))
+    s['go'] = mix((norm(fade(load('tom-floor', 0, 0.8), 0.001, 0.4)), 0, 0.6), (bar(tone(5, 146.8), 1.6, 0.8), 0, 0.22), (bar(tone(10, 146.8), 1.6, 0.8), 0, 0.18), (bar(tone(8, 146.8), 1.6, 0.8), 0, 0.14))
     s['gate'] = norm(mix(*[(bar(tone(k, 146.8), 0.9, 0.9), i * 0.075, 0.3) for i, k in enumerate((5, 7, 8, 10))]), 0.7)
-    s['win'] = norm(mix(*[(bar(tone(k, 146.8), 1.6, 0.9), i * 0.11, 0.3) for i, k in enumerate((5, 7, 8, 10, 8, 10, 12, 15))] + [(norm(fade(load('gong-hit', 0, 3.0), 0.001, 1.2)), 0.88, 0.5)]), 0.8)
+    s['win'] = norm(mix(*[(bar(tone(k, 146.8), 1.6, 0.9), i * 0.11, 0.3) for i, k in enumerate((5, 7, 8, 10, 8, 10, 12, 15))] + [(norm(fade(load('clap-group', 0, 0.6), 0.001, 0.3)), 0.88, 0.35)]), 0.8)
     s['done'] = norm(mix(*[(bar(tone(k, 146.8), 1.4, 0.6), i * 0.16, 0.3) for i, k in enumerate((8, 7, 5))]), 0.6)
     s['foul'] = norm(mix(*[(bar(tone(k, 73.4), 0.7, 0.8), i * 0.13, 0.3) for i, k in enumerate((4, 3))] + [(norm(fade(load('tom-floor', 0, 0.5))), 0, 0.3)]), 0.7)
     s['steal'] = norm(mix((bar(tone(12, 146.8), 0.9, 0.7), 0, 0.3), (bar(tone(13, 146.8), 0.9, 0.7), 0.07, 0.25)), 0.5)
@@ -236,9 +251,17 @@ def main():
     s['cloth'] = norm(fade(filt(rustle[:int(0.7 * R)], 100, 5000), 0.02, 0.25), 0.5)
     parts = race_tune()
     top = max(np.abs(sum(parts)).max(), 1e-9)
+    # A phone's speaker gives little below 200 Hz: the low notes get overtones there and the rest steps forward.
+    low = filt(parts[0], 75)
+    warm = filt(np.tanh(low / np.abs(low).max() * 3.2), 190, 2600)
+    parts[0] = low * 0.62 + warm * np.abs(low).max() * 0.30
+    parts[1], parts[2], parts[3] = parts[1] * 1.35, parts[2] * 1.45, parts[3] * 1.6
+    top = max(np.abs(sum(parts)).max(), 1e-9)
     for i, p in enumerate(parts):
         s['%%race%d' % i] = p / top * 0.95
     h = home_tune()
+    low = filt(h, 75)
+    h = low + filt(np.tanh(low / np.abs(low).max() * 3), 190, 2600) * np.abs(low).max() * 0.22
     s['%home0'] = h / np.abs(h).max() * 0.6
     head, body, at = [], [], 0
     for n, x in s.items():

@@ -23,23 +23,23 @@ public final class Journey {
         // Market Roads: crowded water, right of way, running starts.
         {4, 0.42f, 7.0f, 5, 6, 0.45f}, {4, 0.48f, 7.2f, 5, 7, 0.45f}, {5, 0.52f, 7.2f, 6, 7, 0.50f}, {5, 0.56f, 7.4f, 6, 7, 0.50f}, {5, 0.60f, 7.6f, 7, 8, 0.50f}, {5, 0.66f, 7.6f, 7, 8, 0.55f},
         // River Mouth: the tide.
-        {3, 0.40f, 7.0f, 5, 6, 0.40f}, {3, 0.60f, 7.0f, 5, 6, 0.45f}, {4, 0.62f, 7.2f, 6, 7, 0.45f}, {4, 0.66f, 7.4f, 7, 7, 0.50f}, {5, 0.68f, 7.4f, 7, 7, 0.50f}, {5, 0.74f, 7.6f, 7, 8, 0.55f},
+        {3, 0.40f, 7.0f, 5, 6, 0.40f}, {3, 0.60f, 7.0f, 5, 6, 0.45f}, {4, 0.62f, 7.2f, 6, 7, 0.45f}, {4, 0.66f, 7.4f, 7, 7, 0.50f}, {4, 0.60f, 7.4f, 7, 7, 0.50f}, {5, 0.74f, 7.6f, 7, 8, 0.55f},
         // Crane Strait: the wind swings.
-        {3, 0.46f, 7.0f, 15, 5, 0.45f}, {4, 0.68f, 7.2f, 16, 6, 0.45f}, {4, 0.72f, 7.4f, 18, 6, 0.50f}, {4, 0.76f, 7.4f, 18, 7, 0.50f}, {5, 0.78f, 7.6f, 20, 7, 0.55f}, {5, 0.84f, 7.8f, 20, 8, 0.60f},
+        {3, 0.46f, 7.0f, 15, 5, 0.45f}, {4, 0.50f, 7.2f, 11, 6, 0.45f}, {4, 0.72f, 7.4f, 18, 6, 0.50f}, {4, 0.70f, 7.4f, 17, 7, 0.50f}, {5, 0.78f, 7.6f, 20, 7, 0.55f}, {5, 0.84f, 7.8f, 20, 8, 0.60f},
         // Long Swell: waves to ride.
         {3, 0.54f, 8.0f, 6, 6, 0.40f}, {4, 0.78f, 8.4f, 7, 6, 0.45f}, {4, 0.82f, 8.6f, 9, 7, 0.45f}, {5, 0.86f, 8.8f, 10, 7, 0.50f}, {5, 0.92f, 9.0f, 12, 8, 0.50f}, {5, 1.00f, 9.4f, 14, 8, 0.55f}};
 
     /** Which way the wind's patches fall on each course. */
-    private static final int[] SEED = new int[RACES];
-    static {
-        for (int i = 0; i < RACES; i++) SEED[i] = i * 3 + 5;
-    }
+    private static final int[] SEED = {
+        5, 8, 11, 236, 17, 327, 652, 549, 669, 602, 775, 456,
+        2263, 5435, 4346, 3801, 376, 670, 900, 586, 584, 597, 590, 497,
+        2020, 2892, 1574, 4386, 729, 1054, 715, 520, 625, 1051, 319, 976};
 
     /** How well the best rival's sail is set; the player's is 1. Found with the test sailors of Season. */
     private static final float[] PACE = {
-        0.400f, 0.580f, 0.880f, 0.820f, 0.800f, 0.950f, 0.870f, 0.850f, 0.970f, 0.780f, 0.760f, 0.950f,
-        1.080f, 1.060f, 0.980f, 0.950f, 1.030f, 0.960f, 0.760f, 1.075f, 0.950f, 1.010f, 0.840f, 0.920f,
-        0.840f, 0.740f, 1.000f, 0.970f, 1.000f, 0.950f, 0.930f, 1.080f, 1.090f, 1.080f, 1.000f, 1.020f};
+        0.400f, 0.500f, 0.600f, 0.660f, 0.860f, 0.920f, 0.860f, 0.860f, 1.090f, 0.860f, 0.860f, 0.920f,
+        1.090f, 1.050f, 0.860f, 0.920f, 0.970f, 0.920f, 0.920f, 0.860f, 0.860f, 0.860f, 0.920f, 0.860f,
+        1.090f, 1.010f, 0.860f, 0.920f, 0.920f, 1.050f, 1.010f, 1.090f, 1.090f, 1.090f, 1.090f, 1.010f};
 
     private static Gate g(float x, float y, float half) { return new Gate(x, y, half, 0); }
     private static Gate g(float x, float y, float half, float turn) { return new Gate(x, y, half, turn); }
@@ -66,7 +66,7 @@ public final class Journey {
             case 6: return new Gate[]{g(0, 104, 12), g(0, 0, 12)};
             case 7: return new Gate[]{g(-26, 96, 10), g(34, 70, 9, -50), g(0, 0, 11)};
             case 8: return laps(122, 1, 24, 10);
-            case 9: return laps(96, 2, -18, 10);
+            case 9: return laps(112, 2, -28, 10);
             case 10: return new Gate[]{g(30, 110, 10), g(-46, 64, 9, 60), g(30, 24, 9), g(0, 112, 11), g(0, 2, 11)};
             case 11: return laps(112, 2, 24, 9);
             case 12: return laps(104, 1, 0, 14);
@@ -76,20 +76,20 @@ public final class Journey {
             case 16: return new Gate[]{g(-24, 104, 11), g(30, 16, 10), g(24, 112, 10), g(-46, 60, 9, 60), g(0, 2, 12)};
             case 17: return laps(120, 2, 26, 10);
             case 18: return laps(110, 1, 0, 11);
-            case 19: return laps(116, 1, 26, 11);
+            case 19: return laps(92, 2, -22, 11);
             case 20: return laps(96, 2, 20, 10);
             case 21: return new Gate[]{g(28, 112, 10), g(-46, 70, 9, 60), g(20, 10, 10), g(-20, 112, 10), g(0, 2, 11)};
             case 22: return laps(116, 2, -26, 10);
             case 23: return laps(124, 2, 28, 9);
             case 24: return laps(120, 1, 0, 11);
-            case 25: return laps(100, 2, 10, 10);
+            case 25: return new Gate[]{g(-26, 110, 10), g(44, 70, 9, -55), g(-16, 14, 10), g(20, 114, 10), g(0, 2, 11)};
             case 26: return new Gate[]{g(-14, 122, 10), g(52, 66, 9, -60), g(-10, 10, 10), g(14, 122, 10), g(0, 2, 11)};
             case 27: return laps(118, 2, 22, 10);
             case 28: return laps(128, 2, -24, 9);
             case 29: return laps(110, 3, 24, 9);
             case 30: return laps(120, 1, 16, 11);
             case 31: return laps(108, 2, 16, 10);
-            case 32: return new Gate[]{g(20, 126, 10), g(-52, 60, 9, 60), g(24, 10, 10), g(-20, 126, 10), g(0, 2, 11)};
+            case 32: return new Gate[]{g(20, 122, 10), g(-50, 74, 9, 60), g(24, 10, 10), g(-20, 126, 10), g(0, 2, 11)};
             case 33: return laps(124, 2, -26, 10);
             case 34: return laps(132, 2, 28, 9);
             default: return laps(118, 3, 26, 9);
@@ -118,8 +118,8 @@ public final class Journey {
     }
 
     /** The first races forgive much: how widely a finger may miss the gate, and seconds until the sailor steers alone. */
-    public static float reach(int race) { return race >= 6 ? 0.14f : new float[]{1.30f, 0.90f, 0.55f, 0.35f, 0.24f, 0.18f}[race]; }
-    public static float patience(int race) { return race >= 6 ? 1e9f : new float[]{0.5f, 1.2f, 3, 6, 8, 12}[race]; }
+    public static float reach(int race) { return race >= 6 ? 0.14f : new float[]{0.62f, 0.85f, 0.70f, 0.50f, 0.30f, 0.18f}[race]; }
+    public static float patience(int race) { return race >= 6 ? 1e9f : new float[]{1.0f, 1.0f, 1e9f, 1e9f, 1e9f, 1e9f}[race]; }
 
     public static int sea(int race) { return race / EACH; }
     public static int rivals(int race) { return (int) T[race][0]; }
@@ -132,8 +132,8 @@ public final class Journey {
         if (sea == 3) {
             boolean up = race % 2 == 0;
             c.tide = (up ? 1 : -1) * (1.0f + 0.08f * (race - 18));
-            c.tideX = race == 18 ? 30 : race % 3 == 0 ? 0 : race % 3 == 1 ? -30 : 28;
-            c.tideHalf = race % 3 == 0 && race != 18 ? 20 : 26;
+            c.tideX = race == 18 ? 30 : race == 21 ? 34 : race % 3 == 0 ? 0 : race % 3 == 1 ? -30 : 28;
+            c.tideHalf = race % 3 == 0 && race < 20 && race != 18 ? 20 : 26;
         }
         if (sea == 5) c.swell = 0.36f + 0.03f * (race - 30);
         Wind w = new Wind(t[2], t[3], 26 + race % 5 * 5, (int) t[4], t[5], c, SEED[race]);
@@ -142,7 +142,7 @@ public final class Journey {
             float v = t[1] - i * 0.09f + (ease - 1) * 0.16f;
             wits[i] = Math.max(-1, Math.min(1.08f, v));
         }
-        Race r = new Race(c, w, wits, race >= 15, sea >= 2 && race % 6 != 0 || race == 12, sea >= 2);
+        Race r = new Race(c, w, wits, race >= 9, sea >= 2 && race % 6 != 0 || race == 12, sea >= 2);
         for (int i = 0; i < wits.length; i++) r.boats[i + 1].skill = PACE[race] - i * 0.018f + (ease - 1) * 0.05f;
         return r;
     }

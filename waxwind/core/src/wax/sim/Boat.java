@@ -34,6 +34,11 @@ public final class Boat {
     public float aim;
     /** Angle kept to the wind instead of a heading: -1 or 1 for the side the wind comes over, 0 for none. */
     public int hug;
+    /** Seconds of rowing left after a standing start, and how much kinder the wind is to the last boat out. */
+    public float row, help = 1;
+    /** Where the bow is really being turned to, and a course the edge of the sea allows when the asked one leads out of it. */
+    public float course, bound;
+    public boolean bounded;
 
     private static float table(float[] t, float a) {
         float q = Math.min(11.999f, U.abs(a) / (U.PI / 12));
@@ -65,7 +70,11 @@ public final class Boat {
 
         float draw = drive(felt);
         sail(dt, U.abs(felt) > 0.30f ? 1 : 0);
-        float push = K * feltSpeed * feltSpeed * (draw > 0 ? draw * fill * skill : draw);
+        float push = K * feltSpeed * feltSpeed * (draw > 0 ? draw * fill * skill * help : draw);
+        if (row > 0) {
+            row -= dt;
+            push += Math.max(0, 1.5f * (1 - speed / 3.2f)) * U.sat(row);
+        }
         float pull = K * feltSpeed * feltSpeed * table(SIDE, felt) * fill;
         float slope = 0;
         if (c.swell > 0) {
@@ -123,12 +132,13 @@ public final class Boat {
             spin -= U.abs(turn) * dt;
         } else {
             if (hug != 0) aim = airFrom - hug * Polar.up(airSpeed);
-            float to = aim;
+            float to = bounded ? bound : aim;
+            if (fend > -9) fend -= dt;
             if (fend > 0) {
-                fend -= dt;
                 to = fendTo;
                 if (speed < 1.8f) speed += 2.2f * dt;
             }
+            course = to;
             float e = U.wrap(to - heading);
             // Exactly about-face goes through the side the boat already swings to.
             if (U.abs(e) > 2.9f && turn * e < 0) e = -e;
@@ -159,7 +169,8 @@ public final class Boat {
         x = px;
         y = py;
         heading = aim = h;
-        fend = speed = slip = turn = heel = heelRate = gx = gy = spin = 0;
+        fend = -9;
+        row = speed = slip = turn = heel = heelRate = gx = gy = spin = 0;
         fill = 0;
         hug = 0;
     }

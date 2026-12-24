@@ -49,6 +49,14 @@ public final class Rival {
             boat.aim = boat.airFrom + (boat.x > 0 ? 1.9f : -1.9f);
             boat.hug = 0;
             if (U.abs(boat.x) > r.course.side - 9) boat.waiting = true;
+            // Whoever has finished as well gets room to be cheered.
+            Boat o = r.boats[0];
+            float dx = boat.x - o.x, dy = boat.y - o.y, d = dx * dx + dy * dy;
+            if (boat != o && r.out(o) && d < 32 * 32) {
+                boat.waiting = d > 22 * 22 && boat.waiting;
+                float h = (float) Math.atan2(dx, dy), up = Polar.up(boat.airSpeed), off = U.wrap(h - boat.airFrom);
+                boat.aim = U.abs(off) < up ? boat.airFrom + (off < 0 ? -up : up) : h;
+            }
             return;
         }
         // Aim inside the gate, on the side that is nearer.
@@ -132,11 +140,13 @@ public final class Rival {
             for (Course.Island l : r.course.islands) left2 += behind(X, Y, tx, ty, l);
             // The buoy that is not the opening: a line that would cross outside the gate needs room.
             for (Boat o : r.boats) {
-                if (o == boat || o.waiting || r.out(o)) continue;
-                float m = Rules.meets(boat, vx, vy, o, 3.9f, 3.2f + 1.6f * wit);
+                // Others who are home keep out of the way; round the player's boat, seen close up then, the rest go wide.
+                boolean home = r.out(o);
+                if (o == boat || o.waiting || home && o != r.boats[0]) continue;
+                float m = Rules.meets(boat, vx, vy, o, home ? 11 : Rules.yields(boat, o) ? 5.2f : 3.9f, 3.6f + 1.8f * wit);
                 if (m < 0) continue;
                 danger = true;
-                cost += Rules.yields(boat, o) ? 8 - m : 2.4f - 0.3f * m;
+                cost += home || Rules.yields(boat, o) ? 11 - m : 2.4f - 0.3f * m;
             }
             if (hunter && r.boats[0] != boat) cost += hunt(r, h);
             float total = used + left2 + cost - (c == choice ? 0.4f : 0);

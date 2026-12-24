@@ -68,7 +68,9 @@ public final class Cloth {
         + " gl_Position=view*vec4(w,z,1.0); }\n";
     private static final String SEA_F = HEAD + OUT + PATTERN + "uniform sampler2D cloth; uniform vec4 swell; uniform vec4 tide; uniform vec4 hem; uniform vec4 mood;\n"
         + "in vec2 w; in float s; in float wave; in float flow;\n"
-        + "void main(){\n vec4 c=texture(cloth,w/19.0), b=textureLod(cloth,w/85.0+0.3,3.2), q=texture(cloth,w/2.6);\n"
+        + "void main(){\n vec4 c=texture(cloth,w/19.0), q=texture(cloth,w/2.6);\n"
+        // Four readings a little apart: one alone moves in steps that show as a comb along the wax lines.
+        + " vec2 at4=w/85.0+0.3; float o4=0.011; vec4 b=0.25*(textureLod(cloth,at4+vec2(o4,o4*0.4),3.2)+textureLod(cloth,at4+vec2(-o4*0.4,o4),3.2)+textureLod(cloth,at4+vec2(-o4,-o4*0.4),3.2)+textureLod(cloth,at4+vec2(o4*0.4,-o4),3.2));\n"
         // Billows bend the borders of a gust into the lobes of a cloud.
         + " float k=(s+(b.b-0.34)*0.17*smoothstep(0.02,0.12,abs(s-1.0))-0.28)/0.16;\n"
         + " if(k>5.0) k=5.0+(k-5.0)*1.5;\n float band=floor(k), px=abs(fract(k-0.5)-0.5)/max(fwidth(k),mood.y);\n"
@@ -82,16 +84,16 @@ public final class Cloth {
         + " d+=c.r*(0.05+0.28*calm);\n"
         + " vec3 e=vec3(d,0.0,0.0);\n"
         + " if(tide.x!=0.0){ float in1=1.0-smoothstep(0.93,0.95,flow+(b.b-0.4)*0.10); float m=pat(9.0,vec2(w.x,w.y-tide.w)/13.0*vec2(1.0,-sign(tide.x)));\n"
-        + "  float rim=1.0-smoothstep(0.0,0.02,abs(flow+(b.b-0.4)*0.10-0.94)); e.g+=in1*0.22; e.r*=1.0-in1*(0.40*smoothstep(0.6,0.8,m)-0.10*(1.0-smoothstep(0.1,0.3,m))); line=max(line,rim*0.8); }\n"
+        + "  float rim=1.0-smoothstep(0.0,0.02,abs(flow+(b.b-0.4)*0.10-0.94)); e.g+=in1*0.22; e.r*=1.0-in1*(1.0-0.8*gust)*(0.40*smoothstep(0.6,0.8,m)-0.10*(1.0-smoothstep(0.1,0.3,m))); line=max(line,rim*0.8); }\n"
         + " if(swell.x>0.0){ float z=sin(wave), h=cos(wave); e.r*=1.0-0.17*z; float cr=(1.0-smoothstep(0.03,0.09,abs(sin(wave*0.5-0.785+(b.b-0.4)*0.5))))*step(0.0,z); line=max(line,cr*0.75*smoothstep(0.30,0.55,b.g+0.12*sin(w.x*0.7))); }\n"
         + " e*=1.0-0.90*line;\n"
         + " e*=0.84+0.32*c.g; e*=0.92+0.16*q.a;\n"
-        // Past the hem: a waxed cord, a row of spears, a dark band.
+        // Past the hem: a waxed cord, a row of spears, then the cloth as it was before the first bath.
         + " vec2 o=vec2(abs(w.x)-hem.x, abs(w.y-hem.y)-hem.z); float out1=max(o.x,o.y), run=o.x>o.y?w.y:w.x;\n"
         + " if(out1>0.0){ vec3 h=vec3(0.95,0.25,0.10);\n"
         + "  if(out1<0.35) h=vec3(0.03); else if(out1<0.8) h=vec3(0.1,0.55,0.75); else if(out1<1.1) h=vec3(0.03);\n"
-        + "  else if(out1<8.1){ float m=pat(4.0,vec2(run/11.0,(out1-1.1)/7.0)); h=mix(vec3(1.0,0.30,0.12),vec3(0.10,0.60,0.70),smoothstep(0.18,0.40,m)); h*=1.0-0.95*smoothstep(0.60,0.84,m); }\n"
-        + "  else if(out1<8.5) h=vec3(0.03); else { float m=pat(5.0,w/9.0); h=vec3(1.05,0.40,0.16)*(1.0-0.45*smoothstep(0.6,0.8,m)); }\n"
+        + "  else if(out1<8.1){ float m=pat(4.0,vec2(run/11.0,(out1-1.1)/7.0)); h=mix(vec3(0.05,0.12,0.08),vec3(0.10,0.82,0.78),smoothstep(0.18,0.40,m)); h=mix(h,vec3(0.05,0.30,0.75),smoothstep(0.60,0.84,m)); }\n"
+        + "  else if(out1<8.5) h=vec3(0.10,0.80,0.80); else { float m=pat(5.0,w/9.0); h=vec3(0.06,0.12,0.08)+vec3(0.12,0.12,0.04)*smoothstep(0.6,0.8,m); }\n"
         + "  h+=vec3(0.4,0.15,0.0)*c.r*0.7; e=h*(0.84+0.32*c.g)*(0.92+0.16*q.a); }\n"
         + " dye=vec4(e,1.0); area=vec4(0.0,0.0,0.0,1.0);\n}\n";
 

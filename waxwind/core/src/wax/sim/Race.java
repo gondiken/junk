@@ -23,6 +23,7 @@ public final class Race {
     public int state = WAIT, done;
     public float time, clock;
     private float started;
+    private float[] markWait;
     public Listener listener;
     private final float[] lastAcross, lastAlong, bumpWait, side;
     public static final float COUNTDOWN = 8;
@@ -43,6 +44,7 @@ public final class Race {
         lastAlong = new float[n];
         bumpWait = new float[n * n];
         side = new float[n];
+        markWait = new float[n];
         for (int i = 0; i < n; i++) {
             Boat b = boats[i] = new Boat();
             b.mine = w.add(b);
@@ -69,6 +71,9 @@ public final class Race {
         for (int i = 0; i < boats.length; i++) if (boats[i] == b) return i;
         return -1;
     }
+
+    /** How many gates a boat has behind it. */
+    public int leg(Boat b) { return Math.max(0, passed[index(b)]); }
 
     /** True while a boat has to stay behind the start line. */
     public boolean holds(Boat b) { return state == COUNT && clock < 0.4f || early[index(b)]; }
@@ -107,6 +112,8 @@ public final class Race {
         state = SAIL;
         started = time;
         for (int i = 0; i < boats.length; i++) {
+            // From a standing start the crews row until the sail draws.
+            if (!running) boats[i].row = 4;
             if (running && boats[i].y > 0) early[i] = true;
             passed[i] = running ? -1 : 0;
             lastAcross[i] = across(i, course.line);
@@ -125,6 +132,8 @@ public final class Race {
     private void tick(float dt) {
         time += dt;
         wind.set(time);
+        drift(course.line, dt);
+        for (Course.Gate g : course.gates) drift(g, dt);
         if (state == COUNT) {
             float b = clock;
             clock -= dt;
@@ -139,6 +148,9 @@ public final class Race {
                 else rivals[i - 1].think(this, dt);
             }
             boolean right = U.wrap(b.airFrom - b.heading) > 0;
+            keep(b);
+            // The last one out gets a kinder wind home.
+            b.help = done >= boats.length - 1 && boats.length > 1 ? 1.4f : 1;
             b.step(wind, course, time, dt);
             if (!b.waiting && right != U.wrap(b.airFrom - b.heading) > 0 && b.spin <= 0) event(TACK, b, b.x, b.y);
             edges(i, dt);
@@ -162,25 +174,32 @@ public final class Race {
         } else b.hug = s;
     }
 
-    /** The hem of the cloth turns boats back, islands push them off, buoys nudge them. */
+    /** Before a boat runs out of the sea its course is laid along the hem, the way it points already. */
+    private void keep(Boat b) {
+        float m = 7.5f, up = Polar.up(b.airSpeed), h = b.aim, sh = U.sin(h), ch = U.cos(h);
+        b.bounded = false;
+        if (b.y < course.bottom + m && ch < -0.05f) h = Math.signum(sh == 0 ? 1 : sh) * 1.50f;
+        else if (b.y > course.top - m && ch > 0.05f) h = Math.signum(sh == 0 ? 1 : sh) * 1.66f;
+        boolean right = b.x > course.side - m && U.sin(h) > 0.05f, left = b.x < -course.side + m && U.sin(h) < -0.05f;
+        if (right || left) {
+            int s = right ? 1 : -1;
+            // Up the wind the other tack leads away from the side; down the wind the boat runs along it.
+            if (U.cos(h) > -0.2f && b.y < course.top - m) h = b.airFrom - s * up;
+            else h = s * (U.PI + 0.12f);
+            if (b.y < course.bottom + m && U.cos(h) < 0) h = -s * 1.45f;
+        }
+        if (h == b.aim) return;
+        b.bounded = true;
+        b.bound = U.wrap(h);
+    }
+
+    /** Nobody leaves the cloth; islands push boats off, buoys nudge them. */
     private void edges(int i, float dt) {
         Boat b = boats[i];
         float m = 2.5f;
         float ox = U.abs(b.x) - (course.side - m);
-        if (ox > 0) {
-            b.x -= Math.signum(b.x) * ox;
-            if (b.gx * b.x > 0) {
-                b.speed *= 0.995f;
-                if (U.sin(b.heading) * b.x > 0) turnIn(b, b.x > 0 ? 1 : -1);
-            }
-        }
-        if (b.y > course.top - m) {
-            b.y = course.top - m;
-            if (U.cos(b.heading) > 0) { b.hug = 0; b.aim = U.sin(b.heading) > 0 ? 2.0f : -2.0f; }
-        } else if (b.y < course.bottom + m) {
-            b.y = course.bottom + m;
-            if (U.cos(b.heading) < 0) { b.hug = 0; b.aim = U.sin(b.heading) > 0 ? 1.0f : -1.0f; }
-        }
+        if (ox > 0) b.x -= Math.signum(b.x) * ox;
+        b.y = U.clamp(b.y, course.bottom + m, course.top - m);
         // A boat that lies still at the edge is paddled round, wherever its sailor would rather go.
         boolean foot = b.y <= course.bottom + m + 0.01f, head = b.y >= course.top - m - 0.01f;
         if ((ox > -0.01f || foot || head) && b.speed < 1.1f && b.fend <= 0 && !b.waiting) {
@@ -212,27 +231,38 @@ public final class Race {
             }
         }
         if (state == WAIT) return;
-        buoys(b, course.line);
-        for (Course.Gate g : course.gates) buoys(b, g);
+        markWait[i] -= dt;
+        buoys(i, course.line, dt);
+        for (Course.Gate g : course.gates) buoys(i, g, dt);
     }
 
-    private void turnIn(Boat b, int s) {
-        boolean up = U.abs(U.wrap(b.heading - b.airFrom)) < 1.6f;
-        if (up && b.airSpeed > 0) b.hug = s > 0 ? 1 : -1;
-        else { b.hug = 0; b.aim = b.airFrom - s * 2.4f; }
-    }
-
-    private void buoys(Boat b, Course.Gate g) {
+    /** A buoy is a solid thing of rattan on a long line: hull and floats knock against it and push it aside. */
+    private void buoys(int i, Course.Gate g, float dt) {
+        Boat b = boats[i];
+        float fx = U.sin(b.heading), fy = U.cos(b.heading);
         for (int k = 0; k < 2; k++) {
-            float dx = b.x - g.end(k, false), dy = b.y - g.end(k, true), d = dx * dx + dy * dy;
-            if (d < 1.5f * 1.5f && d > 1e-4f) {
-                // It slides off along the hull, to the side it is already on.
-                float sx = U.cos(b.heading), sy = -U.sin(b.heading), s = dx * sx + dy * sy >= 0 ? 0.03f : -0.03f;
-                b.x += sx * s;
-                b.y += sy * s;
-                b.speed *= 0.998f;
+            float dx = g.buoy(k, false) - b.x, dy = g.buoy(k, true) - b.y;
+            if (dx * dx + dy * dy > 16) continue;
+            // Nearest place on the boat, taken as a broad beam from bow to stern.
+            float along = U.clamp(dx * fx + dy * fy, -2.0f, 2.0f), nx = dx - fx * along, ny = dy - fy * along, d = U.sqrt(nx * nx + ny * ny), in = 1.65f - d;
+            if (in <= 0 || d < 1e-3f) continue;
+            nx /= d;
+            ny /= d;
+            // The buoy gives most of the way, so it can stop nobody; it costs speed.
+            g.off[k * 2] += nx * in;
+            g.off[k * 2 + 1] += ny * in;
+            float close = b.gx * nx + b.gy * ny;
+            if (close > 0) shove(b, -nx * close * 1.6f * dt, -ny * close * 1.6f * dt);
+            if (close > 0.5f && markWait[i] <= 0) {
+                shove(b, -nx * close * 0.45f, -ny * close * 0.45f);
+                event(BUMP, b, g.buoy(k, false), g.buoy(k, true));
             }
+            markWait[i] = 1.5f;
         }
+    }
+
+    private void drift(Course.Gate g, float dt) {
+        for (int k = 0; k < 4; k++) g.off[k] -= g.off[k] * Math.min(1, 0.9f * dt);
     }
 
     private void gates(int i) {
@@ -259,6 +289,18 @@ public final class Race {
         }
     }
 
+    /** A boat held up by another one, which lies towards n, bears away from it and slides along its side. */
+    private void apart(Boat b, float nx, float ny, float dt) {
+        if (b.speed > 1.4f || b.waiting) return;
+        float side = U.cos(b.heading) * nx - U.sin(b.heading) * ny > 0 ? -1 : 1;
+        b.x += U.cos(b.heading) * side * 0.9f * dt;
+        b.y -= U.sin(b.heading) * side * 0.9f * dt;
+        // Then the finger has its say again for a while, whatever still touches.
+        if (b.fend > -1.5f || b.spin > 0) return;
+        b.fend = 1.2f;
+        b.fendTo = U.wrap(b.heading + side * 0.8f);
+    }
+
     private void contacts(float dt) {
         int n = boats.length;
         for (int k = 0; k < bumpWait.length; k++) bumpWait[k] -= dt;
@@ -266,7 +308,7 @@ public final class Race {
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
             Boat a = boats[i], b = boats[j];
             float dx = b.x - a.x, dy = b.y - a.y;
-            if (dx * dx + dy * dy > 70 || place[i] > 0 || place[j] > 0) continue;
+            if (dx * dx + dy * dy > 70 || place[i] > 0 && place[j] > 0 && i != 0) continue;
             // Each hull is three discs from bow to stern.
             float bestIn = 0, nx = 0, ny = 0, px = 0, py = 0;
             for (int p = -1; p <= 1; p++) for (int q = -1; q <= 1; q++) {
@@ -287,14 +329,18 @@ public final class Race {
             a.y -= ny * s;
             b.x += nx * s;
             b.y += ny * s;
+            // While two hulls still rub it is one bump, and one fault.
+            bumpWait[i * n + j] = Math.max(bumpWait[i * n + j], bumpWait[i * n + j] > 0 ? 1.2f : -1);
             float close = (b.gx - a.gx) * nx + (b.gy - a.gy) * ny;
             if (close < 0) {
                 shove(a, nx * close * 0.5f, ny * close * 0.5f);
                 shove(b, -nx * close * 0.5f, -ny * close * 0.5f);
             }
+            apart(a, nx, ny, dt);
+            apart(b, -nx, -ny, dt);
             if (close < -0.5f && bumpWait[i * n + j] <= 0) {
                 bumpWait[i * n + j] = 3;
-                event(BUMP, a, px, py);
+                if (place[i] == 0 && place[j] == 0) event(BUMP, a, px, py);
                 // The crowd at the start only bumps; from then on the rules hold.
                 if (strict && state == SAIL && time > started + 7 && place[i] == 0 && place[j] == 0 && a.spin <= 0 && b.spin <= 0) {
                     boolean yes = Rules.yields(a, b);

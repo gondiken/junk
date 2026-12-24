@@ -1,14 +1,14 @@
 Sounds of Waxwind
 
-The effects, drums and gong are made from sounds of earshot (npm @storytype/sounds-earshot), made by Leon Lin,
+The effects and drums are made from sounds of earshot (npm @storytype/sounds-earshot), made by Leon Lin,
 used under the MIT licence below. earshot made them from these public domain recordings:
 
 - "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710>: knock-hollow
 - "Door" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/door-s0015.html>: door-knock
 - "Door Knock" by Timmeh515 (CC0 1.0), <https://freesound.org/people/Timmeh515/sounds/413270/>: door-knock
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: bongo-high, cabasa-hit, clave-click, conga-open, frame_drum-deep, gong-hit, tom-floor
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: bongo-high, cabasa-hit, clap-group, conga-open, hat-closed, tom-floor
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>: cloth-rustle, leather-grab
-- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>: tom-floor
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>: hat-closed, kick-soft, tom-floor
 - "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html>: cloth-flag, whoosh-cloth
 - "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html>: cloth-flag, whoosh-cloth
 - "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html>: cloth-flag, whoosh-cloth
@@ -29,7 +29,7 @@ used under the MIT licence below. earshot made them from these public domain rec
 - "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html>: land-wood
 - "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html>: land-wood
 
-The tunes and the bronze bars that play them were written and tuned for this game (art/sounds.py).
+The tunes and the bars, bass and soft chords that play them were written and tuned for this game (art/sounds.py).
 
 ---
 

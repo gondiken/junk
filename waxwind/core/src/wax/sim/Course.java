@@ -7,6 +7,9 @@ public final class Course {
         /** Direction of the line between the two buoys. */
         public final float ux, uy;
 
+        /** How far each buoy has been pushed aside: it floats on a line and swims back. */
+        public final float[] off = new float[4];
+
         public Gate(float x, float y, float half, float degrees) {
             this.x = x;
             this.y = y;
@@ -16,6 +19,8 @@ public final class Course {
         }
 
         public float end(int i, boolean isY) { return isY ? y + uy * (i == 0 ? -half : half) : x + ux * (i == 0 ? -half : half); }
+        /** Where the buoy itself floats now. */
+        public float buoy(int i, boolean isY) { return end(i, isY) + off[i * 2 + (isY ? 1 : 0)]; }
         /** Position along the gate's line, 0 in the middle. */
         public float along(float px, float py) { return (px - x) * ux + (py - y) * uy; }
         public float across(float px, float py) { return (py - y) * ux - (px - x) * uy; }
@@ -54,7 +59,7 @@ public final class Course {
             b = Math.min(b, g.y - Math.abs(g.uy) * g.half);
         }
         top = t + 26;
-        bottom = b - 30;
+        bottom = b - 40;
     }
 
     public float tide(float x) {

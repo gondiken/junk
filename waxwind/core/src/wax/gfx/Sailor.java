@@ -51,7 +51,7 @@ final class Sailor {
         // Leaning out over the water, or folding down to pass under the boom.
         float lean = s * (0.10f + 0.62f * out) * q, fold = 0.75f * l.crouch, breath = 0.012f * U.sin(t * 1.9f + l.seed);
         float up = 0.60f * U.cos(lean) * (1 - 0.42f * fold), chestF = hipF + 0.05f + 0.30f * fold + 0.03f * U.sin(t * 0.8f + l.seed);
-        float chestR = hipR + U.sin(lean) * 0.60f, chestU = hipU + up + breath;
+        float chestR = hipR + U.sin(lean) * 0.60f, chestU = hipU + up + breath + 0.10f * U.sat(l.cheer * 1.5f) * U.abs(U.sin(t * 4.5f + l.seed));
 
         // Legs: feet planted in the hull while the body moves above them.
         for (int k = 0; k < 2; k++) {
@@ -74,27 +74,29 @@ final class Sailor {
             if (fine) w.ball(b[0] + 0.08f, b[1], b[2] + 0.02f, 0.15f, 0.058f, 0.045f, 0, 10);
         }
 
+        ink.dye(v.shirt2).area(legArea);
+        w.ball(hipF + 0.04f, hipR - s * 0.02f, hipU - 0.03f, 0.21f, 0.19f, 0.15f, 0, fine ? 12 : 8);
         // Body: hips, waist, chest and shoulders in a patterned shirt.
         ink.dye(v.shirt).with(v.shirtPattern, v.shirt2).area(shirtArea);
         w.start();
         float br = chestR - hipR, bf = chestF - hipF, bu = chestU - hipU;
-        w.via(hipF, hipR, hipU - 0.10f, 0.15f);
-        w.via(hipF + bf * 0.15f, hipR + br * 0.12f, hipU + bu * 0.12f, 0.175f);
+        w.via(hipF, hipR, hipU + 0.02f, 0.165f);
+        w.via(hipF + bf * 0.18f, hipR + br * 0.18f, hipU + bu * 0.18f, 0.175f);
         w.via(hipF + bf * 0.45f, hipR + br * 0.42f, hipU + bu * 0.45f, 0.152f);
         w.via(hipF + bf * 0.80f, hipR + br * 0.80f, hipU + bu * 0.80f, 0.188f);
         w.via(chestF, chestR, chestU, 0.165f);
         w.via(chestF + bf * 0.1f, chestR + br * 0.10f, chestU + bu * 0.12f, 0.075f);
-        w.limb(fine ? 12 : 7, 0.9f, 1);
+        w.cast(fine ? 12 : 7, 0.9f, 1);
 
         // Head: turned to the bow, the sail or a neighbour.
-        float headF = chestF + 0.05f + 0.10f * fold, headR = chestR + br * 0.20f, headU = chestU + 0.30f;
-        float turn = -s * 0.25f * q + l.look * 0.75f - l.reach * 0.35f;
+        float big = fine ? BIG : 1, headF = chestF + 0.05f + 0.10f * fold, headR = chestR + br * 0.20f, headU = chestU + (fine ? 0.33f : 0.30f);
+        float turn = U.mix(-s * 0.25f * q + l.look * 0.75f - l.reach * 0.35f, l.to, l.meet);
         ink.dye(v.skin).area(skinArea);
         w.start();
         w.via(chestF, chestR, chestU + 0.02f, 0.062f);
         w.via(headF - 0.01f, headR, headU - 0.08f, 0.058f);
         w.limb(6, 1, 1);
-        w.ball(headF, headR, headU, 0.128f, 0.108f, 0.150f, turn, fine ? 14 : 8);
+        w.ball(headF, headR, headU, 0.128f * big, 0.112f * big, 0.145f * big, turn, fine ? 14 : 8);
         float cf = U.cos(turn), sf = U.sin(turn);
         if (fine) face(w, ink, l, v, headF, headR, headU, turn, cf, sf, base);
         hat(w, ink, v, headF, headR, headU, turn, cf, sf, base, fine, t, l);
@@ -112,25 +114,25 @@ final class Sailor {
         w.limb(6, 0.5f, 0.3f);
 
         // Arms: the aft hand on the oar, the forward one on the sheet; both go up for a win.
-        float glad = U.sat(l.cheer * 1.5f), pump = 0.10f * U.sin(t * 9 + l.seed);
+        float glad = U.sat(l.cheer * 1.5f), pump = 0.15f * U.sin(t * 9 + l.seed);
         for (int k = 0; k < 2; k++) {
             float shF = chestF + (k == 0 ? -0.15f : 0.15f), shR = chestR - s * 0.02f, shU = chestU - 0.04f;
             set(a, shF, shR, shU);
             if (k == 0) set(b, handF, handR, handU);
             else set(b, U.mix(chestF + 0.42f, w.sheetF, 0.12f), U.mix(chestR - s * 0.26f, w.sheetR, 0.10f), chestU - 0.20f + 0.03f * U.sin(t * 2.3f + l.seed) + 0.10f * l.crouch);
-            if (glad > 0 && k == 1) set(b, U.mix(b[0], shF + 0.18f, glad), U.mix(b[1], shR - s * 0.05f, glad), U.mix(b[2], shU + 0.52f + pump, glad));
+            if (glad > 0 && k == 1) set(b, U.mix(b[0], shF + 0.50f, glad), U.mix(b[1], shR - s * 0.12f, glad), U.mix(b[2], shU + 0.30f + pump, glad));
             bend(a, b, 0.31f, 0.30f, k == 0 ? -0.15f : 0.1f, s * 0.55f, -0.8f, c);
             ink.dye(v.shirt).with(v.shirtPattern, v.shirt2).area(shirtArea);
             w.start();
-            w.via(a[0], a[1], a[2], 0.075f);
-            w.via(U.mix(a[0], c[0], 0.6f), U.mix(a[1], c[1], 0.6f), U.mix(a[2], c[2], 0.6f), 0.068f);
+            w.via(a[0], a[1], a[2], 0.088f);
+            w.via(U.mix(a[0], c[0], 0.6f), U.mix(a[1], c[1], 0.6f), U.mix(a[2], c[2], 0.6f), 0.080f);
             w.limb(fine ? 8 : 5, 0.9f, 0.5f);
             ink.dye(v.skin).area(skinArea);
             w.start();
-            w.via(U.mix(a[0], c[0], 0.55f), U.mix(a[1], c[1], 0.55f), U.mix(a[2], c[2], 0.55f), 0.050f);
-            w.via(c[0], c[1], c[2], 0.046f);
-            w.via(U.mix(c[0], b[0], 0.4f), U.mix(c[1], b[1], 0.4f), U.mix(c[2], b[2], 0.4f), 0.047f);
-            w.via(b[0], b[1], b[2], 0.031f);
+            w.via(U.mix(a[0], c[0], 0.55f), U.mix(a[1], c[1], 0.55f), U.mix(a[2], c[2], 0.55f), 0.060f);
+            w.via(c[0], c[1], c[2], 0.056f);
+            w.via(U.mix(c[0], b[0], 0.4f), U.mix(c[1], b[1], 0.4f), U.mix(c[2], b[2], 0.4f), 0.056f);
+            w.via(b[0], b[1], b[2], 0.040f);
             w.limb(fine ? 8 : 5, 1, 1);
             hand(w, b, c, fine);
             if (k == 1 && glad < 0.5f) {
@@ -170,55 +172,63 @@ final class Sailor {
         w.limb(5, 1, 1);
     }
 
+    /** Few marks, all inside the one area of the skin, so that no wax line breaks up so small a face. */
     private static void face(Boats w, Ink ink, Boats.Look l, Livery v, float f, float r, float u, float turn, float cf, float sf, float base) {
-        // Ears, nose, brows, eyes and mouth, all on the turned head: x forward, y to its right.
-        for (int s = -1; s <= 1; s += 2) w.ball(f - 0.005f * cf - s * 0.108f * sf, r - 0.005f * sf + s * 0.108f * cf, u - 0.01f, 0.022f, 0.013f, 0.034f, turn, 6);
+        for (int s = -1; s <= 1; s += 2) w.ball(f + BIG * (-0.005f * cf - s * 0.108f * sf), r + BIG * (-0.005f * sf + s * 0.108f * cf), u - 0.01f, 0.03f, 0.018f, 0.042f, turn, 6);
         w.start();
-        at(w, f, r, u, cf, sf, 0.118f, 0, 0.022f, 0.010f);
-        at(w, f, r, u, cf, sf, 0.140f, 0, -0.018f, 0.017f);
-        at(w, f, r, u, cf, sf, 0.120f, 0, -0.034f, 0.012f);
+        at(w, f, r, u, cf, sf, 0.112f, 0, 0.010f, 0.012f);
+        at(w, f, r, u, cf, sf, 0.142f, 0, -0.018f, 0.021f);
+        at(w, f, r, u, cf, sf, 0.116f, 0, -0.030f, 0.014f);
         w.limb(6, 1, 1);
-        ink.dye(v.hair).area(base + 3);
+        ink.dye(1.35f, 1.4f, 1.3f);
         boolean shut = l.blink < 0 || l.cheer > 0.4f;
         for (int s = -1; s <= 1; s += 2) {
-            float x = 0.110f, y = s * 0.043f;
-            w.ball(f + x * cf - y * sf, r + x * sf + y * cf, u + 0.016f, 0.012f, 0.017f, shut ? 0.003f : 0.011f, turn, 6);
-            w.start();
-            at(w, f, r, u, cf, sf, 0.112f, s * 0.020f, 0.046f, 0.005f);
-            at(w, f, r, u, cf, sf, 0.110f, s * 0.044f, 0.053f, 0.006f);
-            at(w, f, r, u, cf, sf, 0.094f, s * 0.066f, 0.046f, 0.004f);
-            w.limb(4, 1, 1);
+            // Eyes are two dark drops; shut or laughing, two small arches.
+            float x = 0.112f, y = s * 0.048f;
+            if (!shut) w.ball(f + BIG * (x * cf - y * sf), r + BIG * (x * sf + y * cf), u + 0.016f, 0.020f, 0.021f, 0.030f, turn, 8);
+            else {
+                w.start();
+                at(w, f, r, u, cf, sf, 0.112f, s * 0.026f, 0.006f, 0.008f);
+                at(w, f, r, u, cf, sf, 0.114f, s * 0.048f, 0.022f, 0.009f);
+                at(w, f, r, u, cf, sf, 0.098f, s * 0.068f, 0.006f, 0.008f);
+                w.limb(5, 1, 1);
+            }
         }
-        // A calm mouth, wider with the wind and open in a cheer.
-        float smile = 0.004f + 0.010f * l.lean + 0.014f * l.cheer;
-        ink.dye(0.35f, 0.5f, 0.9f).area(base + 3);
+        // A smile, open in a cheer.
+        float open = U.sat(l.cheer);
+        ink.dye(0.02f, 0.04f, 0.06f);
         w.start();
-        at(w, f, r, u, cf, sf, 0.092f, -0.034f, -0.062f + smile, 0.004f);
-        at(w, f, r, u, cf, sf, 0.108f, 0, -0.068f, 0.006f + 0.012f * U.sat(l.cheer));
-        at(w, f, r, u, cf, sf, 0.092f, 0.034f, -0.062f + smile, 0.004f);
-        w.limb(5, 1, 1);
+        at(w, f, r, u, cf, sf, 0.098f, -0.044f, -0.050f - 0.024f * l.glum, 0.007f);
+        at(w, f, r, u, cf, sf, 0.112f, -0.018f, -0.068f + 0.012f * l.glum - 0.008f * open, 0.009f + 0.012f * open);
+        at(w, f, r, u, cf, sf, 0.112f, 0.018f, -0.068f + 0.012f * l.glum - 0.008f * open, 0.009f + 0.012f * open);
+        at(w, f, r, u, cf, sf, 0.098f, 0.044f, -0.050f - 0.024f * l.glum, 0.007f);
+        w.limb(6, 1, 1);
         // Hair at the nape.
         ink.dye(v.hair).area(base + 4);
-        w.ball(f - 0.045f * cf, r - 0.045f * sf, u + 0.015f, 0.105f, 0.112f, 0.125f, turn, 12);
+        w.ball(f - BIG * 0.045f * cf, r - BIG * 0.045f * sf, u + 0.02f, BIG * 0.105f, BIG * 0.112f, BIG * 0.120f, turn, 12);
     }
 
+    /** Seen close the head is drawn a third larger than life, as a cloth painter would. */
+    private static final float BIG = 1.34f;
+
     private static void at(Boats w, float f, float r, float u, float cf, float sf, float x, float y, float z, float radius) {
-        w.via(f + x * cf - y * sf, r + x * sf + y * cf, u + z, radius);
+        w.via(f + BIG * (x * cf - y * sf), r + BIG * (x * sf + y * cf), u + BIG * z, BIG * radius);
     }
 
     private static void hat(Boats w, Ink ink, Livery v, float f, float r, float u, float turn, float cf, float sf, float base, boolean fine, float t, Boats.Look l) {
-        float area = base + 5;
+        // Pushed back from the face when the head turns to whoever looks on.
+        float area = base + 5, back = fine ? 0.45f + 0.55f * l.meet : 0;
         int cols = fine ? 25 : 13;
         // At racing distance the hat is drawn a little large: it is how a sailor is seen from above.
-        float g = fine ? 1 : 1.18f;
+        float g = fine ? BIG : 1.18f;
         float[][] cut = v.hatShape == 0 ? new float[][]{{0, 0.24f}, {0.10f, 0.185f}, {0.22f, 0.110f}, {0.345f, 0.030f}, {0.350f, 0.018f}, {0.12f, 0.085f}}
             : v.hatShape == 1 ? new float[][]{{0, 0.190f}, {0.08f, 0.185f}, {0.125f, 0.140f}, {0.140f, 0.062f}, {0.30f, 0.035f}, {0.375f, 0.052f}, {0.375f, 0.040f}, {0.13f, 0.045f}}
             : v.hatShape == 2 ? new float[][]{{0, 0.170f}, {0.07f, 0.160f}, {0.120f, 0.110f}, {0.138f, 0.055f}, {0.128f, 0.020f}}
             : new float[][]{{0, 0.150f}, {0.07f, 0.145f}, {0.115f, 0.105f}, {0.128f, 0.045f}};
         ink.dye(v.hat).with(v.hatShape == 2 ? 5 : v.hatShape == 3 ? -1 : 21, v.hatShape == 2 ? Livery.NIGHT : Livery.BROWN).area(area);
         for (int j = 0; j < cut.length; j++) for (int i = 0; i < cols; i++) {
-            float w0 = 2 * U.PI * i / (cols - 1), a = cut[j][0] * g, x = U.cos(w0) * a - 0.012f, y = U.sin(w0) * a;
-            w.point(j * cols + i, f + x * cf - y * sf, r + x * sf + y * cf, u + cut[j][1] * g + 0.02f - x * 0.10f, i / (cols - 1f), j / (cut.length - 1f));
+            float w0 = 2 * U.PI * i / (cols - 1), a = cut[j][0] * g, x = U.cos(w0) * a - 0.012f - back * 0.055f, y = U.sin(w0) * a;
+            w.point(j * cols + i, f + x * cf - y * sf, r + x * sf + y * cf, u + cut[j][1] * g * (1 - 0.15f * back) + (fine ? 0.045f : 0.02f) + x * (0.74f * back - 0.10f), i / (cols - 1f), j / (cut.length - 1f));
         }
         w.sheet(cols, cut.length, v.hatShape < 2);
         if (v.hatShape == 2) {
