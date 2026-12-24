@@ -10,7 +10,7 @@ final class Coach {
     static final int FLY = 0, CROSS = 1, PULL = 2, BARE = 3, GUARD = 4, ALL = 5, TIMES = 4;
     private static final String[] WORD = {"fly", "cross", "pull", "bare", "guard"};
     /** Longest and shortest time a word stays, and the rest before the next one. */
-    private static final float LONG = 5, SHORT = 1.7f, REST = 0.9f, AGAIN = 4;
+    private static final float LONG = 5, SHORT = 1.7f, REST = 0.9f, AGAIN = 6;
 
     private final int[] left;
     private int now = -1;
@@ -41,7 +41,7 @@ final class Coach {
         switch (what) {
             case FLY: return true;
             case CROSS: return known(FLY) && apart > 0.5f;
-            case PULL: return left[BARE] < TIMES && held > 0.25f;
+            case PULL: return left[BARE] < TIMES && held > 0.25f && bite < 0.5f;
             case BARE: return known(FLY) && (bite > 0.2f || glass > 0.5f);
             case GUARD: return left[BARE] < TIMES && danger > 0.25f;
             default: return false;
@@ -72,6 +72,8 @@ final class Coach {
         apart = cross ? 0 : apart + dt;
         idle = bare ? 0 : idle + dt;
         held = bare ? held + dt : 0;
+        // Whoever got this far can fly.
+        if (cross && finger && way > 2) left[FLY] = 0;
         // Their colour is on your pale.
         danger = mine > 0.15f ? danger + dt : Math.max(0, danger - dt * 2);
         bite = bare ? theirs : 0;
@@ -92,17 +94,17 @@ final class Coach {
         }
         shown += dt;
         switch (now) {
-            case FLY: followed |= way > 5; break;
+            case FLY: followed |= way > 5 || known(FLY); break;
             case CROSS: followed |= cross; break;
             case PULL: followed |= theirs > 0.8f; break;
             case BARE: followed |= bare && theirs > 0.5f; break;
             default: followed |= danger == 0;
         }
-        if (followed && shown > SHORT) {
+        if (followed && shown > (now <= CROSS ? 0.8f : SHORT)) {
             // These two come back once more: following them once is not yet knowing them.
             left[now] = now < BARE ? 0 : Math.min(left[now], 1);
             // Who cuts has crossed.
-            if (now == PULL || now == BARE) left[CROSS] = 0;
+            if (now >= PULL) left[CROSS] = 0;
             hide();
         } else if (shown > LONG) hide(); else if (now == PULL && idle > 0.35f && shown > 1.1f) hide(); // Nothing left to pull on.
     }

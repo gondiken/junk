@@ -58,7 +58,8 @@ public final class Rivals {
         // The first few lines part easily.
         k.tough *= mix(0.42f, 1, Math.min(1, s * 3));
         if (r < 3) { k.bite *= 0.5f + 0.05f * r; k.tough *= r == 0 ? 0.8f : 0.62f; }
-        if (r == 28 || r == 15) k.tough *= 0.8f;
+        if (r == 28 || r == 19) k.tough *= 0.8f;
+        if (r == 15) k.tough *= 0.65f;
         if (shape(r) == 6) k.tough *= 0.6f;
         if (pair(r)) { k.tough *= 0.55f; k.bite *= 0.55f; }
     }

@@ -34,7 +34,7 @@ final class Save {
     String text() {
         return "done " + done + "\nclean " + bits(clean) + "\nlost " + lost + "\nshape " + bits(shape) + "\npaper " + bits(paper) + "\nline " + bits(line)
             + "\ntail " + bits(tail) + "\nwear " + myShape + "," + myPaper + "," + myLine + "," + myTail + "\nset " + (sound ? 1 : 0) + "," + (tune ? 1 : 0) + "," + level
-            + "," + (seen ? 1 : 0) + "\nbest " + best + "\nteach " + Coach.text(teach) + "\n";
+            + "," + (seen ? 1 : 0) + "\nbest " + best + "\nwords " + Coach.text(teach) + "\n";
     }
 
     static Save of(String t) {
@@ -53,7 +53,7 @@ final class Save {
                 else if (k.equals("line")) read(v, s.line);
                 else if (k.equals("tail")) read(v, s.tail);
                 else if (k.equals("best")) s.best = Integer.parseInt(v);
-                else if (k.equals("teach")) Coach.read(v, s.teach);
+                else if (k.equals("words")) Coach.read(v, s.teach);
                 else if (k.equals("wear")) {
                     String[] f = v.split(",");
                     for (int q = 0; q < 4; q++) {
@@ -71,7 +71,7 @@ final class Save {
                 // A broken line leaves that one thing as it was.
             }
         }
-        if (s.done > 0) s.teach[Coach.FLY] = 0;
+        if (s.done > 0) s.teach[Coach.FLY] = s.teach[Coach.CROSS] = 0;
         return s;
     }
 }

@@ -308,8 +308,6 @@ public final class App {
         match.need = two ? 3 : endless ? 1 : Rivals.cuts(r);
         if (two) Rivals.blow(place, 2, match.d); else Rivals.wind(r, match.d);
         if (two) match.d.whirl *= 0.7f;
-        // Tapping is enough for the first rivals; later lines want a pull.
-        if (!two) match.tapped = endless ? 0.2f : Math.max(0.3f, Math.min(1, 1.2f - 0.15f * r));
         me.steady = !two && !endless && r < 3;
         match.coach = two || endless ? null : new Coach(save.teach);
         match.launch();
@@ -872,6 +870,8 @@ public final class App {
     }
 
     /** Two or three words cut like the title: what to do, or how the round went. */
+    private float veil = 1;
+
     private void drawWord() {
         String word = null;
         float in = 0;
@@ -898,6 +898,11 @@ public final class App {
         Art.Cut c = art.get(word);
         float size = Math.min(1.25f, 600 / c.w) * (0.75f + 0.25f * in), y = roof() - 2.75f + 0.05f * (float) Math.sin(clock * 2.2f), a = 0.02f * (float) Math.sin(clock * 1.7f);
         float x = word.equals("say.best") ? one == 0 ? 2.7f : 7.3f : 5;
+        // Your kite shows through when it flies behind a word.
+        Kite me = match.d.kites[0];
+        float near = Math.max(Math.abs(me.x - x) - c.w * size / 200, Math.abs(me.y - y) - 0.5f);
+        veil += ((near < 0.6f && !me.cut ? 0.55f : 1) - veil) * 0.15f;
+        in *= veil;
         art.shade(c, x + 0.08f, y - 0.11f, size, a, 1, 0x1c1420, 0.3f * in);
         art.lay(c, plain, x, y, size, a, 1, 0xffffff, deep(colour), in);
     }
@@ -966,14 +971,10 @@ public final class App {
         else if (match != null) {
             scene();
             match.drawGround(art, plain, wood);
-            if (state == FLY) {
-                art.view(fx, fy, -5 * fx, -1);
-                drawWord();
-                art.view(sx, sy, ox, oy);
-            }
             match.drawSky(art, plain);
             art.view(fx, fy, -5 * fx, -1);
             if (state == FLY) {
+                drawWord();
                 drawCount();
                 float[] q = match.hint();
                 if (q != null) {

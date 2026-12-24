@@ -450,14 +450,12 @@ final class Match implements Duel.Ear {
                 if (i == 0) app.tick(0.25f);
             }
             // Only the line that is being cut trembles.
-            shiver[i] = Math.max(shiver[i], Math.min(1, a * 1.6f));
-            shiver[j] = Math.max(shiver[j], Math.min(1, b * 1.6f));
+            if (a * 1.6f >= shiver[i]) { shiver[i] = Math.min(1, a * 1.6f); shiverAt[i] = d.fromA[p]; }
+            if (b * 1.6f >= shiver[j]) { shiver[j] = Math.min(1, b * 1.6f); shiverAt[j] = d.fromB[p]; }
             if (much > 0.05f) { burst[p] = Math.min(1, burst[p] + dt * 14); force[p] += (Math.min(1, much / 2) - force[p]) * Math.min(1, dt * 10); burstOf[p] = b > a ? i : j; }
             // Glass on glass, or a pull the rival saw coming: a white spark, and nothing gives.
             boolean met = Duel.colour(d.kites[i], d.fromA[p]) > 0.5f && Duel.colour(d.kites[j], d.fromB[p]) > 0.5f, seen = i == 0 && known() > 0.5f;
             if ((met || seen) && much < 0.3f && Math.max(d.kites[i].speed(), d.kites[j].speed()) > 2.5f) clink[p] = Math.min(1, clink[p] + dt * 16);
-            shiverAt[i] = d.fromA[p];
-            shiverAt[j] = d.fromB[p];
             if (much > 0.35f && seep < 0) {
                 // The line that is losing bleeds the other's colour; fibres fly.
                 seep = 0.085f;
