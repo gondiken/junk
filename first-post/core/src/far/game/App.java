@@ -106,8 +106,8 @@ public final class App {
         world.cam.size(w, h);
         world.island(islands[island]);
         // A lost surface restarts the part being played; touches already finished are kept.
-        if (old != null && screen == PLAY && play != null) { Play p = play; play = new Play(world, sound, os, save); play.start(p.level, p.parts, islands[old.island.id], null); }
-        else play = new Play(world, sound, os, save);
+        if (old != null && screen == PLAY && play != null) { Play p = play; play = new Play(world, sound, os, save); play.book = moves; play.start(p.level, p.parts, islands[old.island.id], null); }
+        else play = new Play(world, sound, os, save); play.book = moves;
     }
 
     public void resized(int w, int h) { this.w = Math.max(1, w); this.h = Math.max(1, h); if (world != null) world.cam.size(w, h); }
@@ -879,15 +879,19 @@ public final class App {
         String name = play.level >= 0 ? Story.MOVES[play.level / 10][play.level % 10] : "Free play";
         boolean done = play.state == Play.DONE;
         if (!done) {
+            if (play.level >= 0) score();
+            // The name of the move only while things get going.
             String nm = watching ? "Watching" : name;
-            ui.track = 1.5f;
-            float tw = ui.width(nm.toUpperCase(java.util.Locale.ROOT), 11.5f, true) + 30;
-            ui.track = 0;
-            ui.rect(201 - tw / 2, top + 11, tw, 26, 0, INK, 0.35f);
-            ui.rect(200 - tw / 2, top + 9, tw, 26, 0, PAPER, 1);
-            ui.rule(202 - tw / 2, top + 11, tw - 4, 22, 0.8f, INK, 1);
-            art.caps(nm, 200, top + 22, 11.5f, 0.5f, INK, 1);
-            if (play.parts.length > 1) for (int i = 0; i < play.parts.length; i++) { ui.circle(200 + (i - (play.parts.length - 1) / 2f) * 15, top + 46, 5, INK, 0.7f); ui.circle(200 + (i - (play.parts.length - 1) / 2f) * 15, top + 46, 3.4f, i < play.part || play.state == Play.GOAL && i == play.part ? Art.GOLD : i == play.part ? PAPER : FAINT, 1); }
+            float show = watching || play.level < 0 || paused ? 1 : play.foe ? 0 : play.state == Play.INTRO ? 1 : Math.max(0, 1 - play.t * 2), at = play.level >= 0 ? top + 47 : top + 22;
+            if (show > 0) {
+                ui.track = 1.5f;
+                float tw = ui.width(nm.toUpperCase(java.util.Locale.ROOT), 9.5f, true) + 24;
+                ui.track = 0;
+                ui.alpha = show;
+                ui.rect(200 - tw / 2, at - 9, tw, 18, 0, PAPER, 1);
+                art.caps(nm, 200, at, 9.5f, 0.5f, INK, 1);
+                ui.alpha = 1;
+            }
             art.round(34, top + 22, 18, zone(watching ? LEAVE : PAUSE, 6, top - 6, 58, 58));
             if (watching) art.arrow(33, top + 22, 13, -1, INK);
             else { ui.line(29.5f, top + 15.5f, 29.5f, top + 28.5f, 4, INK, 1); ui.line(38.5f, top + 15.5f, 38.5f, top + 28.5f, 4, INK, 1); }
@@ -958,6 +962,23 @@ public final class App {
         }
     }
 
+    /** Ours on the left, theirs on the right, each number beside its shirt's colours; a new one comes down like a rubber stamp. */
+    private void score() {
+        int is = play.level / 10, away = Gear.away(save, is), trim = Gear.AWAY[is][1];
+        Gear.Kit k = Gear.kit(save);
+        float y = top + 6, x = 200;
+        ui.rect(x - 60 + 1, y + 2, 120, 31, 0, INK, 0.35f);
+        ui.rect(x - 60, y, 120, 31, 0, PAPER, 1);
+        ui.rect(x - 57, y + 3, 10, 25, 0, k.shirt, 1); ui.rect(x - 47, y + 3, 4, 25, 0, k.second, 1);
+        ui.rect(x + 47, y + 3, 10, 25, 0, away, 1); ui.rect(x + 43, y + 3, 4, 25, 0, trim, 1);
+        ui.rule(x - 58, y + 2, 116, 27, 0.8f, INK, 1);
+        float hit = Math.max(0, Math.min(1, play.fresh() * 5)), big = 21 + (play.fresh() < 1 ? 16 * (1 - hit) : 0);
+        boolean theirs = play.foe;
+        ui.text("" + play.ours(), x - 26, y + 14.5f, theirs ? 21 : big, 0.5f, INK, 1, true);
+        ui.text("" + play.theirs(), x + 26, y + 14.5f, theirs ? big : 21, 0.5f, INK, 1, true);
+        ui.text(play.minute() + "\u2019", x, y + 15.5f, 11, 0.5f, INK, 0.75f, false);
+    }
+
     /** A close view of the goal while a shot is being drawn, since a finger can hide the real one. */
     private void goalWindow(Kick s) {
         float k = 25, gw = Flight.GW * k, gh = Flight.GH * k, cx = 200, base = top + 142;
@@ -1000,7 +1021,7 @@ public final class App {
         title(Story.MOVES[play.level / 10][play.level % 10], y + 27, 19);
         Boots shoes = Gear.SHOES[Math.min(7, save.get("boots" + play.level, 0))].boots;
         art.stamp(34, y + 50, 74, world.island, play.level % 10 + 1, moves.drawing(play.level, save.text("move" + play.level), shoes), false, Math.max(0, t * 1.4f));
-        art.caps(Island.NAME[play.level / 10] + "  \u00b7  " + (play.level % 10 + 1) + " of 10", 126, y + 62, 10.5f, 0, INK, 1);
+        art.caps(Island.NAME[play.level / 10] + "  \u00b7  " + (play.level % 10 + 1) + " of 10  \u00b7  " + play.ours() + "\u2013" + play.theirs(), 126, y + 62, 10.5f, 0, INK, 1);
         ui.italic = true;
         ui.text(play.first ? "First class. No touch taken back." : "Delivered.", 126, y + 84, 15.5f, 0, INK, 1, false);
         ui.italic = false;

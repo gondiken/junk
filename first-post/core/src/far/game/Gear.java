@@ -120,6 +120,15 @@ final class Gear {
         return l;
     }
 
+    /** Your own side's keeper: old Bram's place, seen when the others attack. */
+    static Look keep(Save s, int island) {
+        Kit k = kit(s);
+        int g = apart(0x2F7D5B, k.shirt) > 200 && apart(0x2F7D5B, away(s, island)) > 160 ? 0x2F7D5B : 0xE8C93F;
+        Look l = new Look(SKIN[1], HAIR[3], Look.SHORT, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).who(31, false).keeper();
+        l.beard = true;
+        return l;
+    }
+
     /** Opponents' first and second colours by island, with a change of shirt when yours looks too close. */
     static final int[][] AWAY = {{0x3E6FA8, 0xF6F1E2, 3}, {0x5E8C61, 0xF2E8C8, 2}, {0xE9A33C, 0x3A2A33, 1}, {0x2F6E8F, 0xFFF2CF, 2}, {0x9B5A3C, 0xEFE3C6, 5}, {0xF08A7B, 0xFFFFF5, 0}, {0x3B4F7D, 0xDDE8F4, 1}, {0xB24B73, 0xF6D9C0, 3}};
 

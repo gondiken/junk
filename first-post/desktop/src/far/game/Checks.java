@@ -82,6 +82,9 @@ public final class Checks {
         return o;
     }
 
+    /** Plays the ball to a place on the pitch, or at the goal with a height, whoever is there. */
+    public static void kick(App app, float x, float z, boolean shot) { app.play.play(new Kick(x, shot ? z : 0, shot ? 0 : z, 0, false, shot).snap()); }
+
     /** Draws the first touch of the stored way and keeps the finger down. */
     public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
 

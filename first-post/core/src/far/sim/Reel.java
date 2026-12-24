@@ -15,10 +15,12 @@ public final class Reel {
     public final List<Act> acts = new ArrayList<Act>();
     private float[] ball = new float[3 * 1024];
     /** The step from which somebody has the ball in their arms, and who; -1 for nobody. */
-    private int held = -1, holds;
+    private int held = -1, holds, until;
     private final List<Mark> marks = new ArrayList<Mark>();
     /** Steps on film; the step at which it was settled, or -1. */
     public int n, over;
+    /** The step at which the ball last became anybody's. */
+    public int spilt = -1;
 
     public void open(Move m, Boots boots) {
         field = m.start.copy();
@@ -26,7 +28,7 @@ public final class Reel {
         who = new Track[field.men.length];
         for (int i = 0; i < who.length; i++) who[i] = new Track();
         acts.clear(); marks.clear(); held = -1;
-        n = 0; over = -1;
+        n = 0; over = spilt = -1;
         keep();
         field.open();
         run();
@@ -36,7 +38,8 @@ public final class Reel {
         if (n * 3 + 3 > ball.length) ball = java.util.Arrays.copyOf(ball, ball.length * 2);
         ball[n * 3] = field.ballX; ball[n * 3 + 1] = field.ballY; ball[n * 3 + 2] = field.ballZ;
         for (int i = 0; i < who.length; i++) who[i].add(field.men[i]);
-        if (held < 0 && field.held() >= 0) { held = n; holds = field.held(); }
+        if (field.held() >= 0) { if (held < 0 || until < n) { held = n; holds = field.held(); } until = n + 1; }
+        if (field.scrambling() && spilt < from) spilt = n;
         n++;
         for (int i = acts.size(); i < field.acts.size(); i++) acts.add(field.acts.get(i));
     }
@@ -52,7 +55,8 @@ public final class Reel {
         } else over = n - 1;
     }
 
-    public void strike(Kick k) { field.strike(k); run(); }
+    private int from;
+    public void strike(Kick k) { from = n; field.strike(k); run(); }
 
     /** Films more of what follows the end, up to a step. */
     public void after(int to) { while (over >= 0 && n <= to) { field.after(); keep(); } }
@@ -69,12 +73,12 @@ public final class Reel {
         field = k.f.copy();
         while (acts.size() > k.acts) acts.remove(acts.size() - 1);
         field.acts.addAll(acts);
-        n = k.at + 1; over = held = -1;
+        n = k.at + 1; over = held = spilt = -1; from = 0;
         for (Track t : who) t.cut(n);
     }
 
     /** Who has the ball in their arms at a step, or -1. */
-    public int held(int i) { return held >= 0 && i >= held && i < n ? holds : -1; }
+    public int held(int i) { return held >= 0 && i >= held && i < until ? holds : -1; }
     /** A ball in somebody's arms is where the arms are, once the body has been worked out; it gets there over a few steps. */
     public void carried(int i, float x, float y, float z) {
         float q = Math.min(1, (i - held + 1) / 7f);

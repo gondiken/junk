@@ -112,18 +112,98 @@ final class Play {
         sideMotion = new Motion(Body.of(sideLook.her), 0.98f, 5);
         side.x = TOUCHLINE; side.z = 16; side.vx = side.vz = 0;
         told = false;
+        tally();
         begin(0);
+    }
+
+    // ---- The score ---------------------------------------------------------------------------------------------
+
+    /** Every move is part of a match: what the score is when it begins, and before which parts of it the other side scores as well. */
+    private int us, them, minute;
+    private boolean[] answers;
+    /** Where the other side's goals come from. */
+    Moves book;
+    /** Their goal is being shown: the same football, with the shirts the other way round. */
+    boolean foe;
+    private final java.util.Set<Integer> shownFoe = new java.util.HashSet<Integer>();
+
+    private void tally() {
+        int l = Math.max(0, level), h = (l * 7 + l / 10 * 3) % 8, n = parts.length;
+        answers = new boolean[n];
+        us = them = 0;
+        minute = level < 0 ? 0 : l == 0 ? 9 : 14 + (l * 37) % 70;
+        foe = false;
+        if (n > 1) {
+            // A cup match: behind at once, or caught up twice.
+            minute = 8;
+            if (l / 10 % 2 == 0) answers[0] = answers[1] = true; else answers[1] = answers[n - 1] = true;
+        } else if (l > 1) switch (h) {
+            case 1: us = them = 1; break;
+            case 2: case 6: answers[0] = true; break;
+            case 4: us = them = 2; minute = 60 + l % 30; break;
+            case 5: us = 1; answers[0] = true; break;
+            default:
+        }
+        if (level < 0) Arrays.fill(answers, false);
+    }
+
+    int ours() { return us + part + (!foe && (state == DONE || state == GOAL && t > 0.25f) ? 1 : 0); }
+    int theirs() {
+        int n = them;
+        for (int i = 0; i <= part; i++) if (answers[i]) n++;
+        return foe && (state != GOAL || t < 0.25f) ? n - 1 : n;
+    }
+    /** Seconds since the score last changed, for the stroke of the stamp. */
+    float fresh() { return state == GOAL ? t - 0.25f : 9; }
+    int minute() { return parts.length > 1 ? minute + part * 33 + (int) (s / 900) : minute + (int) (s / 900); }
+
+    /** The other side's goal before a part, once. False when there is none to show. */
+    private boolean answer(int p) {
+        if (!answers[p] || replay || book == null || !shownFoe.add(level * 4 + p)) return false;
+        for (int i = 0; i < 9; i++) {
+            Move m = book.story[level / 10 * 10 + (level * 3 + p * 2 + 4 + i) % 9][0];
+            reel.open(m, Boots.PLAIN);
+            for (Kick k : m.way) if (reel.over < 0) reel.strike(k);
+            if (reel.over < 0 || reel.field.result != Field.GOAL) continue;
+            foe = replay = true;
+            part = p;
+            kicks.clear();
+            for (Kick k : m.way) kicks.add(k);
+            cast();
+            Act a = strikes(true);
+            s = a == null ? 0 : Math.max(0, a.at - 150);
+            shot = 0;
+            scene();
+            return true;
+        }
+        return false;
+    }
+
+    private void answered() {
+        foe = replay = false;
+        told = false;
+        begin(part);
     }
 
     /** Onlookers are printed in one pale ink, so that every strong colour on the screen is somebody in the game. */
     private int faint(int c) { int g = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 5 + (c & 255) * 2) / 10; return Art.Mix.of(Art.Mix.of(g << 16 | g << 8 | g, 0xEDE3CC, 0.62f), w.island.ink, 0.12f); }
 
     private void begin(int p) {
+        if (answer(p)) return;
         part = p;
         reel.open(parts[p], replay ? bootsFor() : Gear.shoe(save).boots);
-        f = reel.field;
         kicks.clear();
         if (replay) for (Kick k : Move.kicks(script[Math.min(p, script.length - 1)])) if (reel.over < 0) { reel.strike(k); kicks.add(k); }
+        cast();
+        // The build-up is told once; after that each go starts just before the first decision.
+        s = replay || !told ? 0 : Math.max(0, reel.mark(0) - 50);
+        told = true;
+        scene();
+    }
+
+    /** Dresses everybody on the film. */
+    private void cast() {
+        f = reel.field;
         int n = f.men.length, mates = 0, rivals = 0;
         looks = new Look[n];
         if (flesh != null) flesh.free();
@@ -132,15 +212,16 @@ final class Play {
         motion = new Motion[n]; poses = new float[n][BODY * 256]; shown = new float[n][BODY]; face = new float[n][4];
         for (int i = 0; i < n; i++) {
             Man m = f.men[i];
-            looks[i] = m.ours ? i == 0 ? Gear.hero(save) : Gear.mate(save, mates++ + w.island.id) : Gear.rival(save, w.island.id, rivals++, m.keeper);
+            looks[i] = foe ? m.ours ? Gear.rival(save, w.island.id, rivals++, false) : m.keeper ? Gear.keep(save, w.island.id) : Gear.mate(save, mates++ + w.island.id) : m.ours ? i == 0 ? Gear.hero(save) : Gear.mate(save, mates++ + w.island.id) : Gear.rival(save, w.island.id, rivals++, m.keeper);
             shapes[i] = Body.of(looks[i].her); tall[i] = looks[i].tall;
-            motion[i] = new Motion(shapes[i], tall[i], i + p * 5);
+            motion[i] = new Motion(shapes[i], tall[i], i + part * 5);
             bones[i] = motion[i].out;
         }
         flesh = new Flesh(shapes, tall);
-        // The build-up is told once; after that each go starts just before the first decision.
-        s = replay || !told ? 0 : Math.max(0, reel.mark(0) - 50);
-        told = true;
+    }
+
+    /** Everything ready for the film to run. */
+    private void scene() {
         posed = Math.max(-1, (int) s - 40); seam = -1;
         heard = (int) s;
         pace = 1; boost = 1;
@@ -191,7 +272,7 @@ final class Play {
         // Whoever the move was made for is always in the picture.
         keep = skip = 0;
         boolean aims = false;
-        Kick[] way = parts[part].way;
+        Kick[] way = way();
         if (kicks.size() < way.length) {
             Kick k = way[kicks.size()];
             float best = 1e9f;
@@ -466,6 +547,13 @@ final class Play {
         lookX = x / sum; lookZ = z / sum;
         if (faces) { party(); return; }
         if (replay) { film(); return; }
+        // A ball that is anybody's is followed wherever it goes, until it is ours again.
+        if ((state == FLY || state == LOST) && reel.spilt >= 0 && s > reel.spilt + (kicks.size() > 0 && kicks.get(kicks.size() - 1).shot ? 26 : 4)) {
+            if (reel.over < 0 && reel.n - 1 - s < 70) { frameFor(f, to); camRate = 3.2f; return; }
+            // No further than the pitch goes.
+            lookZ = Math.min(lookZ, 33); lookX = Math.max(-22, Math.min(22, lookX));
+            chase(Math.max(-0.6f, Math.min(0.6f, lookX * 0.03f)), 13.5f, 7.2f, 5); camRate = 3.4f; return;
+        }
         if ((state == FLY || state == GOAL) && reel.over >= 0 && f.result != Field.CUT && f.result != Field.OFFSIDE) { Act a = strikes(false); if (a != null && s > a.at + 4 && Math.hypot(a.x, a.z) > 9) { goalmouth(Math.max(10.5f, Math.min(17, a.z * 0.62f)), 2.9f); camRate = 2.6f; } return; }
         if (state != INTRO) return;
         if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); camRate = 2.4f; return; }
@@ -579,6 +667,7 @@ final class Play {
     private void ready() { pre = f.ready(); aim = pre.flight; }
 
     void down(int id, float x, float y) {
+        if (foe) { answered(); return; }
         if (replay) return;
         spin = 0;
         // Tapping while the attack builds up moves it along.
@@ -811,7 +900,7 @@ final class Play {
         early = -1;
         spin = 0;
         moved = false;
-        if (reel.over < 0) {
+        if (reel.over < 0 && reel.spilt < 0) {
             // Head for the next view while the ball is on its way.
             frameFor(f, to);
             camRate = Math.max(1.7f, Math.min(4.2f, 250f / (reel.n - s)));
@@ -868,10 +957,14 @@ final class Play {
         again();
     }
 
+    private static final Kick[] NONE = {};
+    /** The way the move was made for, as long as it has not been lost and won back. */
+    private Kick[] way() { return f.astray ? NONE : parts[part].way; }
+
     /** The suggested touch, when the player is still on the suggested way. */
     private Kick suggestion() {
         if (!hint || state != AIM) return null;
-        Kick[] way = parts[part].way;
+        Kick[] way = way();
         return kicks.size() < way.length ? way[kicks.size()] : null;
     }
 
@@ -917,7 +1010,7 @@ final class Play {
         float left = reel.n - 1 - s, want = 1;
         if (open) want = left > 4 ? Math.min(1, (left - 3) / 24) : 0.008f * left;
         if (state == INTRO && left > 45) want = boost;
-        if (replay && !faces) { Act a = strikes(true); if (a != null && s > a.at - 16 && s < Math.max(a.at + 14, reel.over + 16)) want = 0.38f; }
+        if (replay && !faces && !foe) { Act a = strikes(true); if (a != null && s > a.at - 16 && s < Math.max(a.at + 14, reel.over + 16)) want = 0.38f; }
         if (!open && s > reel.over + 900) want = 0;
         pace = want < pace ? want : Math.min(want, pace + dt * 5);
         float was = s;
@@ -959,6 +1052,7 @@ final class Play {
         }
         if (f.result == Field.GOAL) {
             state = GOAL;
+            if (foe) { snd.play(Sound.SIGH, 0.6f, 0, 1); snd.play(Sound.WHISTLE, 0.3f, 0, 1); return; }
             snd.play(Sound.CHEER, 0.7f, 0, 1);
             snd.play(Sound.GOAL, 0.6f, 0, 1);
             snd.lift();
@@ -1034,7 +1128,8 @@ final class Play {
                 if (reel.over >= 0 ? s >= reel.over : reel.n - 1 - s <= EARLY && (a == null || s > Math.min(a.at + 6, reel.n - 6))) settle();
             }
         }
-        if (state == GOAL && !faces && t > 1.35f) toFaces();
+        if (foe && state == GOAL && t > 3.4f || foe && state == LOST) answered();
+        if (state == GOAL && !faces && t > (foe ? 1.0f : 1.35f)) toFaces();
         if (state == GOAL && t > 5.0f) {
             if (part + 1 < parts.length) { told = false; begin(part + 1); } else state = DONE;
         }
@@ -1131,7 +1226,7 @@ final class Play {
             chalk(f.drawn, 0.95f);
             w.spot(f.strayX, f.strayZ, 0.62f, w.island.ink, 0.5f, false);
             pennant(f.strayX, 2.05f, f.strayZ, 1.2f, 1);
-        } else if (state == LOST && f.who >= 0) w.spot(at(f.who, 0), at(f.who, 1), 0.9f + 0.06f * (float) Math.sin(t * 6), w.island.ink, Math.min(1, t * 4), true);
+        }
         w.marks(ribbon.style, ribbon.a, ribbon.b, false);
         w.people();
         w.drawBall();
@@ -1243,7 +1338,7 @@ final class Play {
         switch (lost) {
             case Field.SAVED: return f.flight.length > 0 && kicks.get(kicks.size() - 1).shot ? "The keeper gets there" : "The keeper comes and claims it";
             case Field.CUT: return "Cut out on the way";
-            case Field.LOOSE: return "Nobody reaches it";
+            case Field.LOOSE: return "They get there first";
             case Field.OFFSIDE: return "Offside";
             default: Kick k = kicks.get(kicks.size() - 1); return k.shot ? k.ty > Flight.GH ? "Over the bar" : "Just wide" : "Out of play";
         }

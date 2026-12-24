@@ -132,5 +132,7 @@ public final class Ball {
 
     public static final float FENCE = -4.45f;
 
+    void set(Ball o) { x = o.x; y = o.y; z = o.z; vx = o.vx; vy = o.vy; vz = o.vz; turn = o.turn; rise = o.rise; roll = o.roll; in = o.in; ghost = false; }
+
     public float speed() { return (float) Math.sqrt(vx * vx + vy * vy + vz * vz); }
 }

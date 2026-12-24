@@ -92,6 +92,8 @@ public final class Tour {
                     far.game.Checks.finish(o.app, new Runnable() { int n; public void run() { if (every > 0 && ++n % every == 0) { me.gl.skip = false; me.still(); me.gl.skip = true; } else me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } });
                     o.gl.skip = false; break;
                 }
+                // kick:x:z or kick:x:height:1 for a shot, then stills at an interval in seconds and how many.
+                case "kick": far.game.Checks.kick(o.app, f[1], f[2], f[3] > 0); for (int k = 0; k < f[5]; k++) { o.run(f[4]); o.still(); } break;
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
                 case "saved": System.out.println(o.stored); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;
