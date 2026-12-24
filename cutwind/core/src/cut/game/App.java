@@ -199,7 +199,15 @@ public final class App {
         l.paper = sheet(save.myPaper);
         l.accent = Gear.ACCENT[save.myPaper];
         l.tail = save.myTail;
-        l.line = Gear.LINE[save.myLine];
+        l.line = own();
+    }
+
+    /** Your line; the dark ones are lit up a little where the sky is dark. */
+    private int own() {
+        int c = Gear.LINE[save.myLine];
+        if (place != 5 || save.myLine < 3 || save.myLine > 5) return c;
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return r + (255 - r) * 2 / 5 << 16 | g + (255 - g) * 2 / 5 << 8 | b + (255 - b) * 2 / 5;
     }
 
     /** The rivals' line: dark, and light where the sky is dark; never close to yours. */
@@ -247,7 +255,7 @@ public final class App {
     /** Each side's ink has the colour of its line. */
     private void inks() {
         for (int i = 0; i < 3; i++) {
-            sky.red[i] = (Gear.LINE[save.myLine] >> 16 - 8 * i & 255) / 270f;
+            sky.red[i] = (own() >> 16 - 8 * i & 255) / 270f;
             sky.blue[i] = (theirs() >> 16 - 8 * i & 255) / 270f;
         }
     }
@@ -291,7 +299,7 @@ public final class App {
                 dress(match.looks[i], 0);
                 match.looks[i].shape = save.myShape;
             } else {
-                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(3, save.lost) + (save.level == 0 ? 2f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
+                Rivals.set(r, endless ? 1.5f - streak * 0.25f : Math.min(4, save.lost) + (save.level == 0 ? 2f : save.level == 2 ? -1 : 0), match.d.kites[i], match.pilot(i));
                 dress(match.looks[i], r);
                 if (i == 2) { match.looks[i].shape = (match.looks[i].shape + 3) % 5; }
             }
@@ -302,6 +310,7 @@ public final class App {
         if (two) match.d.whirl *= 0.7f;
         // Tapping is enough for the first rivals; later lines want a pull.
         if (!two) match.tapped = endless ? 0.2f : Math.max(0.2f, Math.min(1, 1.2f - 0.15f * r));
+        me.steady = !two && !endless && r < 3;
         match.launch();
         paused = false;
         state = FLY;
@@ -327,7 +336,8 @@ public final class App {
             return;
         }
         if (!good) {
-            save.lost++;
+            // The next try is easier, unless this one was flown in circles without looking.
+            if (rival < Rivals.EACH || match.dizzy < 0.22f * match.fought) save.lost++;
             state = LOST;
             keep();
             return;
@@ -471,7 +481,7 @@ public final class App {
             }
             if (i == 0) {
                 Art.Cut b = art.get("bow");
-                for (int q = 0; q < 3; q++) art.lay(b, plain, x + 0.08f * (float) Math.sin(q + clock * 2), y + (0.45f - q * 0.45f) * size, 0.42f * size, 0, 1, Gear.LINE[save.myLine], 0xffffff, 1);
+                for (int q = 0; q < 3; q++) art.lay(b, plain, x + 0.08f * (float) Math.sin(q + clock * 2), y + (0.45f - q * 0.45f) * size, 0.42f * size, 0, 1, own(), 0xffffff, 1);
             } else other.ribbon(art, plain);
         }
     }
@@ -492,13 +502,13 @@ public final class App {
 
     private void drawPage() {
         scene();
-        cat.draw(art, plain, wood, Gear.LINE[save.myLine]);
+        cat.draw(art, plain, wood, own());
         host.draw(art, plain, wood, theirs());
         mine.shadow(art, pet, 0.16f, -0.22f, 0.22f);
         mine.line(art, pet, plain, 0, 0);
         int base = place * Rivals.EACH, now = save.done - base;
         // The string of rivals, from the first to the last; yours up to where you got.
-        for (int i = 1; i < Rivals.EACH; i++) thread(nodeX(i - 1), nodeY(i - 1), nodeX(i), nodeY(i), 0.35f, i <= now ? Gear.LINE[save.myLine] : 0xd9c6a2, i <= now ? 0.06f : 0.045f, i <= now ? "glass" : "thread");
+        for (int i = 1; i < Rivals.EACH; i++) thread(nodeX(i - 1), nodeY(i - 1), nodeX(i), nodeY(i), 0.35f, i <= now ? own() : 0xd9c6a2, i <= now ? 0.06f : 0.045f, i <= now ? "glass" : "thread");
         thread(7.65f, 2.5f, nodeX(0), nodeY(0), 0.2f, 0xd9c6a2, 0.045f, "thread");
         for (int i = Rivals.EACH - 1; i >= 0; i--) {
             int r = base + i;
@@ -680,7 +690,7 @@ public final class App {
     private void drawShed() {
         Kite k = calm.kites[0];
         art.shade(art.get("spool"), k.hx + 0.09f, k.hy - 0.1f, 0.5f, clock, 1, 0x1c1420, 0.3f);
-        art.lay(art.get("spool"), wood, k.hx, k.hy, 0.5f, k.length() * 0.8f, 1, 0xffffff, Gear.LINE[save.myLine], 1);
+        art.lay(art.get("spool"), wood, k.hx, k.hy, 0.5f, k.length() * 0.8f, 1, 0xffffff, own(), 1);
         mine.shadow(art, k, 0.16f, -0.22f, 0.24f);
         mine.line(art, k, plain, 0, 0);
         mine.draw(art, k, plain);

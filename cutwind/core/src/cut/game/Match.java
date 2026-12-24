@@ -32,6 +32,8 @@ final class Match implements Duel.Ear {
     private final Sound sound;
     private float tall;
     int losses;
+    /** Seconds fought, and how many of them your kite was dizzy. */
+    float fought, dizzy;
 
     // ---- The finger, one for each side ------------------------------------------------------------------------------------------------
     /** Where the finger leads the kite; the finger's id, and where it was. */
@@ -104,7 +106,8 @@ final class Match implements Duel.Ear {
             stays[i] = !k.cut && again;
             k.cut = false;
             k.strands = 3;
-            k.stun = k.spin = 0;
+            k.stun = 0;
+            k.spin = stays[i] ? k.spin * 0.8f : 0;
             k.hold = false;
             looks[i].mend();
             if (stays[i]) { fromX[i] = k.x; fromY[i] = k.y; continue; }
@@ -249,6 +252,8 @@ final class Match implements Duel.Ear {
             if (time > 1.15f) { state = FIGHT; calm = 0; }
         } else {
             if (state == FIGHT) {
+                fought += dt;
+                if (me.dizzy() > 0.2f) dizzy += dt;
                 if (!touched && !app.save.seen && !humans) demo(real);
                 else for (int s = 0; s < (humans ? 2 : 1); s++) steer(s, real);
                 for (int i = humans ? 2 : 1; i < n; i++) if (!d.kites[i].cut) pilots[i].fly(d, i, dt);

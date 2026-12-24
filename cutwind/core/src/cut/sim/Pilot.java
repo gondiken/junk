@@ -15,6 +15,8 @@ public final class Pilot {
     private float wait, rest, swap;
     private float nextX, nextY;
     private int seed;
+    /** How fast each other kite's pull turns, as seen lately: someone who flies circles is easy to read. */
+    private final float[] swing = new float[3], pulled = new float[3];
 
     public Pilot(int kites, int seed) {
         copy = new Duel(kites);
@@ -28,6 +30,13 @@ public final class Pilot {
 
     public void fly(Duel d, int me, float dt) {
         Kite k = d.kites[me];
+        for (int i = 0; i < d.kites.length; i++) {
+            Kite o = d.kites[i];
+            float to = o.hold && o.cx * o.cx + o.cy * o.cy > 0.02f ? (float) Math.atan2(o.cy, o.cx) : pulled[i];
+            float by = dt > 0 ? Kite.clamp(Kite.wrap(to - pulled[i]) / dt, -9, 9) : 0;
+            swing[i] += (by - swing[i]) * Math.min(1, dt * 1.6f);
+            pulled[i] = to;
+        }
         wait -= dt;
         rest -= dt;
         if (swap > 0 && (swap -= dt) <= 0) {
@@ -78,6 +87,13 @@ public final class Pilot {
         int steps = Math.round(ahead / h);
         for (int i = 0; i < steps; i++) {
             if (c >= WAYS && c < WAYS * 2 && i == (int) (steps * 0.4f)) { k.cx = -k.cx; k.cy = -k.cy; }
+            for (int o = 0; o < copy.kites.length; o++) {
+                Kite q = copy.kites[o];
+                if (o == me || !q.hold) continue;
+                float w = swing[o] * h, cw = (float) Math.cos(w), sw = (float) Math.sin(w), cx = q.cx;
+                q.cx = cx * cw - q.cy * sw;
+                q.cy = cx * sw + q.cy * cw;
+            }
             copy.step(h);
         }
         float left = 0, s = 0, reach = 99;

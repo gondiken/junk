@@ -69,7 +69,13 @@ public final class Look {
 
     public void draw(Art art, Kite k, Art.Paper plain) {
         tails(art, k, plain);
-        body(art, k.x, k.y, k.a, plain, k.stun > 0 || k.cut || k.dizzy() > 0.5f);
+        body(art, k.x, k.y, k.a, plain, k.stun > 0 || k.cut || k.dizzy() > 0.35f);
+        float z = k.cut ? 0 : Math.min(1, k.dizzy() * 1.6f);
+        // Dizzy from circling: scraps go round its head, the way it turned.
+        if (z > 0.05f) for (int i = 0; i < 4; i++) {
+            float q = flap * 0.35f * Math.signum(k.spin) + i * 1.571f;
+            art.lay(art.get("drop"), plain, k.x + 0.95f * z * (float) Math.cos(q), k.y + 0.75f + 0.27f * z * (float) Math.sin(q), 0.42f * z, q, 1, i % 2 == 0 ? 0xf2c14e : 0xfff3dc, 0xffffff, 1);
+        }
     }
 
     /** The kite alone, for signs as well. */

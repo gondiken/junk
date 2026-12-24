@@ -5,7 +5,7 @@ import cut.desktop.Box;
 import cut.desktop.DesktopGl;
 import java.util.Random;
 
-/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|beginner seed minutes. Prints the tries each rival took. */
+/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|slow|beginner seed minutes (slow is a wide circle every two seconds). Prints the tries each rival took. */
 public final class Career {
     public static void main(String[] v) {
         final int W = 540, H = 1170;
@@ -29,7 +29,10 @@ public final class Career {
             float t = 0, next = .3f;
             while (a.state() == 1 && t < 240) {
                 if (thumb != null) thumb.step(a, DT, U, W, H);
-                else if (who.equals("circle")) a.touch(t == 0 ? App.DOWN : App.MOVE, 1, (5 + 2.2f * (float) Math.sin(t * 7)) * U, H - (5 + 2 * (float) Math.cos(t * 7)) * U);
+                else if (who.equals("circle") || who.equals("slow")) {
+                    float q = t * (who.equals("slow") ? 3 : 7), g = who.equals("slow") ? 3 : 2.1f;
+                    a.touch(t == 0 ? App.DOWN : App.MOVE, 1, (5 + g * (float) Math.sin(q)) * U, H - (5 + g * (float) Math.cos(q)) * U);
+                }
                 else if (t > next) {
                     boolean sides = who.equals("sides");
                     float x = sides ? k++ % 2 == 0 ? 1.5f : 8.5f : .6f + 8.8f * r.nextFloat(), y = sides ? 9 : 2 + 15 * r.nextFloat();
