@@ -122,7 +122,7 @@ final class Shaders {
         + "void main(){ vec3 c=vC,n=normalize(vN),v=normalize(uEye-vP); if(dot(n,v)<-.2) n=-n; float s=floor(vS+.5); float gloss=.03,power=24.,wrap=.22,fuzz=.10; vec3 l=vL,q=vec3(l.x,l.y-1.655,l.z-.012); float ax=abs(l.x);\n"
         + " vec3 ad=vec3(ax-.172,l.y-1.388,l.z); float al=ad.x*.6967-ad.y*.7174, ao=ad.x*.7174+ad.y*.6967;\n"
         + " if(s==2.){ float sl=ax>.10?edge(al+.10*ao-.012)*edge(ao+.074):0.; float k=0.; bool bodyP=sl<.5;\n"
-        + "  if(uPattern==1) k=edge(sin(l.x*(1.-.17*smoothstep(1.0,.86,l.y))*46.+1.57)); else if(uPattern==2) k=edge(sin(l.y*42.+.6)); else if(uPattern==3) k=edge(l.x); else if(uPattern==4) k=bodyP&&l.z>0.?1.-edge(abs(l.x*.75+l.y-1.2)-.055):0.; else if(uPattern==5) k=sl;\n"
+        + "  if(uPattern==1) k=edge(sin(l.x*(1.-.24*smoothstep(1.06,.87,l.y))*46.+1.57)); else if(uPattern==2) k=edge(sin(l.y*42.+.6)); else if(uPattern==3) k=edge(l.x); else if(uPattern==4) k=bodyP&&l.z>0.?1.-edge(abs(l.x*.75+l.y-1.2)-.055):0.; else if(uPattern==5) k=sl;\n"
         + "  else if(uPattern==6) k=bodyP?1.-edge(abs(l.y-1.235)-.040):0.; else if(uPattern==7) k=edge(sin(l.x*92.)-.80); else if(uPattern==8) k=smoothstep(1.38,.95,l.y);\n"
         // Woollen hats share this slot; only the shirt is patterned.
         + "  if(l.y<1.56){ c=mix(c,uAlt,k); vec3 base=c; float cuff=ax>.2&&ao>-.15?edge(al-.186):0.; float hem=1.-edge(l.y-.866); float tb=max(cuff,hem*.0); c=mix(c,uTrim,cuff);\n"
