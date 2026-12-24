@@ -41,27 +41,27 @@ def mix(*p):
 
 
 zipper = band(load('zip_tie-pull'), 500, 9000); peel = band(load('tape-peel'), 400, 7000); crack = hit(load('whip-crack'), .02)
-koto = load('note-koto'); paper = load('paper-page'); crumple = load('paper-crumple')
+# A steel string, tuned up from A to D.
+string = speed(load('note-steel_guitar'), 2 ** (5 / 12)); paper = load('paper-page'); crumple = load('paper-crumple')
 SOUNDS = [
     (cut(band(mix((hit(load('whoosh-rope'), .1), 1, 0), (hit(load('swipe-paper'), .06), .5, .03)), 150, 7000), .5, .03), 0),        # dart
     (cut(band(hit(load('cloth-flag'), .02), 180, 6000), .22, .006), 0),                                                                    # flutter
-    (cut(mix((zipper[int(.12 * R):int(.27 * R)], 1, 0), (peel[int(.36 * R):int(.5 * R)], .55, 0), (cut(speed(koto, 2.4), .14), .30, 0)), .15, .004), 0),  # saw
-    (cut(mix((crack, 1, 0), (speed(koto, .5), .8, .015), (hit(load('paper-tear')), .4, .05)), 1.3), 0),                                    # snap
-    (cut(mix((crack, .55, 0), (speed(koto, 1.33), .9, .005)), .7), 0),                                                                     # strand
+    (cut(mix((zipper[int(.12 * R):int(.27 * R)], 1, 0), (peel[int(.36 * R):int(.5 * R)], .55, 0), (cut(speed(string, 2.4), .14), .30, 0)), .15, .004), 0),  # saw
+    (cut(mix((crack, 1, 0), (speed(string, .5), .8, .015), (hit(load('paper-tear')), .4, .05)), 1.3), 0),                                    # snap
+    (cut(mix((crack, .55, 0), (speed(string, 1.33), .9, .005)), .7), 0),                                                                     # strand
     (cut(mix((hit(load('bag-drop')), 1, 0), (hit(crumple), .5, .02)), .5), 0),                                                             # bump
     (cut(hit(load('paper-card')), .16), 0),                                                                                              # tap
     (cut(hit(load('page-turn'), .12), .7, .02), 0),                                                                                      # paper
     (cut(load('stamp-press'), .34), 0),                                                                                                  # press
     (cut(band(load('crowd-cheer')[int(2.2 * R):], 200, 6500), 2.2, .25, .6), 0),                                                           # cheer
-    (cut(mix((cut(speed(koto, 3.0), .2), 1, 0), (zipper[int(.15 * R):int(.2 * R)], .4, 0)), .2), 0),                                       # cross
+    (cut(mix((cut(speed(string, 3.0), .2), 1, 0), (zipper[int(.15 * R):int(.2 * R)], .4, 0)), .2), 0),                                       # cross
     (cut(mix((hit(load('whoosh-cloth'), .2), .8, 0), (hit(load('cloth-flag')), .5, .15)), .75, .05), 0),                                   # launch
     (cut(hit(load('flick-paper')), .3), 0),                                                                                              # wear
     (cut(load('bicycle-freewheel'), .4), 0),                                                                                             # reel
     # The band.
-    (cut(koto, 1.7), 62), (cut(load('note-nylon_guitar'), 2.2), 57), (cut(load('note-dulcimer'), 2.6), 69), (cut(load('note-upright_bass'), 1.5), 38),
-    (cut(load('note-kalimba'), 1.2), 72), (cut(load('note-pizzicato'), .5), 72), (cut(load('note-banjo'), 1.1), 62), (cut(load('note-harp'), 2.4), 72),
-    (cut(load('darbuka-hit'), .45), 0), (cut(load('bongo-high'), .4), 0), (cut(load('frame_drum-deep'), .9), 0), (cut(load('tambourine-hit'), .5), 0),
-    (cut(load('shaker-tick'), .25), 0), (cut(load('clap-hands'), .26), 0),
+    (cut(load('note-electric_piano'), 3.4), 60), (cut(load('note-felt_piano'), 2.4), 72), (cut(load('note-vibraphone'), 3.0), 65), (cut(load('note-kalimba'), 1.2), 72),
+    (cut(load('note-steel_guitar'), 2.4), 57), (cut(load('note-round_bass'), 1.15), 28), (cut(load('kick-soft'), .5), 0), (cut(load('snare-brush'), .3), 0),
+    (cut(load('rim-click'), .3), 0), (cut(band(load('hat-closed'), 3000, 11000), .16), 0), (cut(load('shaker-tick'), .25), 0), (cut(load('clap-hands'), .26), 0),
     # Heard now and then: robin, goose, crow, goat, cricket's few strokes, owl.
     (cut(band(load('chirp-robin'), 900), 2.0, .02), 0), (cut(load('geese-honk'), 2.4, .02), 0), (cut(load('crow-caw'), 1.4, .02), 0), (cut(load('goat-bleat'), .98, .02), 0), (cut(load('owl-hoot'), 1.1, .02), 0),
 ]

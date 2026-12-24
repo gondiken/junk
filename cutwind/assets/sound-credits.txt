@@ -3,18 +3,19 @@ SOUNDS OF CUTWIND
 Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
 @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
 
-Sounds used: bag-drop, bicycle-freewheel, bongo-high, chirp-robin, clap-hands, cloth-flag, crow-caw, crowd-cheer, darbuka-hit, flick-paper, frame_drum-deep, geese-honk, goat-bleat, note-banjo, note-dulcimer, note-harp, note-kalimba, note-koto, note-nylon_guitar, note-pizzicato, note-upright_bass, owl-hoot, page-turn, paper-card, paper-crumple, paper-page, paper-tear, shaker-tick, stamp-press, swipe-paper, tambourine-hit, tape-peel, whip-crack, whoosh-cloth, whoosh-rope, zip_tie-pull
+Sounds used: bag-drop, bicycle-freewheel, chirp-robin, clap-hands, cloth-flag, crow-caw, crowd-cheer, flick-paper, geese-honk, goat-bleat, hat-closed, kick-soft, note-electric_piano, note-felt_piano, note-kalimba, note-round_bass, note-steel_guitar, note-vibraphone, owl-hoot, page-turn, paper-card, paper-crumple, paper-page, paper-tear, rim-click, shaker-tick, snare-brush, stamp-press, swipe-paper, tape-peel, whip-crack, whoosh-cloth, whoosh-rope, zip_tie-pull
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0):
 
 - "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> flick-paper, page-turn
 - "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> flick-paper, page-turn
 - "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> flick-paper, page-turn
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> bongo-high, darbuka-hit, frame_drum-deep, note-harp, shaker-tick, tambourine-hit
-- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-pizzicato
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> hat-closed, rim-click, shaker-tick
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> bag-drop
 - "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441> -> bag-drop
 - "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html> -> bag-drop
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click
 - "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> cloth-flag, whoosh-cloth
 - "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> cloth-flag, whoosh-cloth
 - "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> cloth-flag, whoosh-cloth

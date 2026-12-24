@@ -2,12 +2,12 @@ package cut.audio;
 
 /**
  * All sound. Paper, cloth, line and instruments are recordings (assets/sound-credits.txt); the tunes were written for the game and are
- * played on them while it runs, busier when lines are sawing. render is called from the sound thread, the rest from the game.
+ * played on them while it runs, with more drums when lines are sawing. render is called from the sound thread, the rest from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
     public static final int DART = 0, FLUTTER = 1, SAW = 2, SNAP = 3, STRAND = 4, BUMP = 5, TAP = 6, PAPER = 7, PRESS = 8, CHEER = 9, CROSS = 10, LAUNCH = 11, WEAR = 12, REEL = 13;
-    private static final int KOTO = 14, GUITAR = 15, DULCIMER = 16, BASS = 17, KALIMBA = 18, PIZZ = 19, BANJO = 20, HARP = 21, DUM = 22, TEK = 23, FRAME = 24, JINGLE = 25, SHAKE = 26, CLAP = 27, WILD = 28;
+    private static final int KEYS = 14, FELT = 15, VIBES = 16, KALIMBA = 17, STEEL = 18, BASS = 19, KICK = 20, BRUSH = 21, RIM = 22, HAT = 23, SHAKE = 24, CLAP = 25, WILD = 26;
     private static final float[] LEVEL = {0.34f, 0.30f, 0.42f, 0.9f, 0.62f, 0.6f, 0.45f, 0.5f, 0.6f, 0.4f, 0.32f, 0.5f, 0.5f, 0.3f};
 
     public volatile boolean on = true, music = true;
@@ -99,73 +99,82 @@ public final class Sound {
         if (s < note.length) voice(s, loud, Math.pow(2, (midi - note[s]) / 12.0), pan, hold, 0.30f);
     }
 
-    // ---- The tunes. Each place has its own beat, scale and song -----------------------------------------------------------------------
+    // ---- The tunes: slow beats, soft chords, a few notes on top. Each place has its own pace, chords and song ---------------------------
 
-    /** Seconds for each eighth, home note, instrument of the song, of its answer, and the scale. */
-    private static final float[] EIGHTH = {0.205f, 0.200f, 0.215f, 0.190f, 0.200f, 0.225f};
-    private static final int[] HOME = {62, 67, 60, 64, 62, 57}, LEAD = {KOTO, BANJO, GUITAR, DULCIMER, KOTO, KALIMBA}, SECOND = {GUITAR, PIZZ, PIZZ, HARP, GUITAR, HARP};
-    private static final int[][] SCALE = {{0, 2, 4, 5, 7, 9, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 4, 7, 9, 12, 14}, {0, 2, 3, 5, 7, 9, 10}, {0, 1, 4, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 8, 10}};
-    /** The strokes of a bar: D low, t high, . none. */
-    private static final String[] BEAT = {"D.t.D.t.t", "D..t.tD..t.t", "D.t..tD.t.t.", "D..t.t.D..t.t.", "Dt.tD.t.Dt.tDtt.", "D..t..D.t.D..t.Dt.t."};
-    /** Songs, a step of the scale for each eighth, - for none; the bars go A A B A C C B A. */
-    private static final String[][] SONG = {
-        {"0 - 2 - 4 - 5 4 2", "4 - 5 - 6 - 4 5 4", "7 - 6 - 5 - 4 2 0"},
-        {"0 - 2 4 - 2 5 - 4 2 - 1", "4 - 5 7 - 5 4 - 2 1 - 0", "7 - 7 6 - 5 4 5 4 2 - 4"},
-        {"0 - 1 - 2 3 - 2 - 1 2 -", "4 - 3 - 2 3 - 5 - 4 3 -", "5 - 6 - 5 4 3 4 - 3 2 1"},
-        {"0 - - 2 - 4 - 3 - - 2 - 1 -", "4 - - 5 - 6 - 7 - - 6 - 4 -", "7 - 6 5 - 4 - 5 - 4 3 - 2 -"},
-        {"0 1 2 - 2 3 2 1 0 - 1 - 2 1 0 -", "4 - 5 4 3 - 4 3 2 - 3 2 1 - 2 1", "7 - 6 5 4 - 5 4 3 4 3 2 1 2 1 0"},
-        {"0 - - 2 - - 4 - 3 - 2 - - 1 - - 2 - - -", "4 - - 5 - - 7 - 6 - 5 - - 4 - - 3 - 2 -", "7 - 9 7 - 5 6 - 4 - 5 - 4 3 - 2 1 - 0 -"},
+    /** Seconds for each sixteenth, the key, and the instrument of the song. */
+    private static final float[] SIXTEENTH = {0.183f, 0.174f, 0.190f, 0.170f, 0.179f, 0.197f};
+    private static final int[] KEY = {74, 77, 72, 67, 70, 73}, LEAD = {FELT, KALIMBA, VIBES, STEEL, FELT, VIBES}, SCALE = {0, 2, 4, 5, 7, 9, 11};
+    /** Eight chords for each place: the bass and four notes. The first four come round three times out of four. */
+    private static final int[][][] CHORD = {
+        {{43, 59, 62, 66, 69}, {42, 57, 61, 64, 69}, {40, 59, 62, 66, 67}, {45, 59, 62, 64, 67}, {47, 57, 62, 66, 69}, {40, 59, 62, 66, 67}, {43, 59, 62, 66, 69}, {45, 59, 62, 64, 67}},
+        {{41, 57, 60, 64, 67}, {38, 57, 60, 64, 65}, {46, 57, 62, 65, 69}, {36, 58, 62, 65, 67}, {45, 55, 60, 64, 67}, {38, 57, 60, 64, 65}, {43, 58, 62, 65, 69}, {36, 58, 62, 65, 67}},
+        {{45, 55, 59, 60, 64}, {41, 57, 60, 64, 67}, {36, 55, 59, 64, 67}, {43, 55, 59, 62, 64}, {41, 57, 60, 64, 67}, {40, 55, 59, 62, 67}, {38, 57, 60, 64, 65}, {43, 55, 59, 62, 64}},
+        {{40, 59, 62, 66, 67}, {36, 59, 64, 67, 71}, {45, 59, 60, 64, 67}, {47, 57, 62, 66, 69}, {36, 59, 64, 67, 71}, {38, 57, 59, 62, 66}, {40, 59, 62, 66, 67}, {40, 59, 62, 66, 67}},
+        {{39, 58, 62, 67, 70}, {38, 57, 60, 65, 69}, {36, 58, 62, 63, 67}, {41, 58, 60, 63, 67}, {43, 58, 62, 65, 69}, {36, 58, 62, 63, 67}, {39, 58, 62, 67, 70}, {41, 58, 60, 63, 67}},
+        {{37, 56, 60, 63, 65}, {46, 56, 60, 61, 65}, {42, 58, 61, 65, 68}, {44, 56, 60, 63, 65}, {41, 56, 60, 63, 68}, {46, 56, 60, 61, 65}, {42, 58, 61, 65, 68}, {44, 56, 60, 63, 65}},
     };
-    private static final int[] FORM = {0, 0, 1, 0, 2, 2, 1, 0}, ROOT = {0, 0, 3, 0, 4, 3, 4, 0};
-    private final int[][][] song = new int[6][3][];
+    /** Four bars of eighths, a step of the scale for each, - for none. */
+    private static final String[] SONG = {
+        "- - 4 - 2 - 1 2 - - - - - - - - - - 4 - 5 - 4 2 1 - - - - - - -",
+        "4 - - 2 - - 0 - - - 2 3 4 - - - 5 - - 4 - - 2 - - - - - - - - -",
+        "- 2 - 4 - - 6 - - - 5 - 4 - - - - 2 - 4 - - 1 - - - - - 0 1 2 -",
+        "2 - - - 4 - 2 - - - - 1 2 - - - 5 - - - 4 - 2 - 1 - - - - - - -",
+        "- - 4 5 - 4 - 2 - - - - - - - - - - 4 5 - 6 - 4 - - 2 - - - - -",
+        "6 - - - 4 - - - - - 2 - - - - - 5 - - - 4 - 2 - - - - - - - - -",
+    };
+    private static final String[] KICKS = {"x......x..x.....", "x.....x...x.....", "x.........x..x..", "x..x......x.....", "x......x.x......", "x.........x....."};
+    private final int[][] song = new int[6][];
     private int tune = -1, bar, step;
     private double wait = 0.4;
     private float wild = 9;
     private int odd = 7;
 
     public Sound() {
-        for (int p = 0; p < 6; p++) for (int s = 0; s < 3; s++) {
-            String[] t = SONG[p][s].split(" ");
-            song[p][s] = new int[t.length];
-            for (int i = 0; i < t.length; i++) song[p][s][i] = t[i].equals("-") ? -1 : Integer.parseInt(t[i]);
+        for (int p = 0; p < 6; p++) {
+            String[] t = SONG[p].split(" ");
+            song[p] = new int[t.length];
+            for (int i = 0; i < t.length; i++) song[p][i] = t[i].equals("-") ? -1 : Integer.parseInt(t[i]);
         }
     }
 
     private float roll() { odd = odd * 1103515245 + 12345; return (odd >>> 8 & 0xffff) / 65536f; }
 
-    private int pitch(int p, int s) { return HOME[p] + SCALE[p][s % 7] + 12 * (s / 7); }
+    private int[] chord(int p) { return CHORD[p][bar / 4 % 4 == 2 ? 4 + bar % 4 : bar % 4]; }
+
+    /** A step of the place's scale; on the beat it moves to the nearest note of the chord. */
+    private int pitch(int p, int s, int[] on) {
+        int m = KEY[p] + SCALE[s % 7] + 12 * (s / 7), best = m, far = 99;
+        if (on == null) return m;
+        for (int i = 1; i < on.length; i++) for (int o = 0; o <= 36; o += 12) {
+            int q = Math.abs(on[i] + o - m);
+            if (q < far) { far = q; best = on[i] + o; }
+        }
+        return best;
+    }
 
     private void beat() {
         int p = place;
         if (p != tune) { tune = p; bar = step = 0; }
         boolean f = fight;
-        float h = heat, swing = (0.88f + 0.12f * roll()) * duck;
-        String b = BEAT[p];
-        int n = b.length(), part = FORM[bar % 8], root = ROOT[bar % 8];
-        int[] t = song[p][part];
-        boolean second = bar / 8 % 2 == 1;
-        int s = t[step % t.length];
-        if (s >= 0) {
-            tone(second ? SECOND[p] : LEAD[p], pitch(p, s), (f ? 0.24f : 0.27f) * swing * (step == 0 ? 1.15f : 1), -0.25f, 1.2f);
-            // The answer, a third or a sixth below, on the longer notes.
-            if (bar % 2 == 1 && step % 3 == 0) tone(second ? LEAD[p] : SECOND[p], pitch(p, s + 5) - 12, 0.12f * swing, 0.35f, 0.9f);
-        }
-        char c = b.charAt(step);
-        if (c == 'D') {
-            int m = HOME[p] - 24 + SCALE[p][root];
-            if (step > 0 && step >= n / 2) m += 7;
-            while (m < 33) m += 12;
-            while (m > 48) m -= 12;
-            tone(BASS, m, 0.30f * duck, 0, 0.5f);
-        }
+        float h = heat, soft = (0.56f + 0.06f * roll()) * duck;
+        int[] c = chord(p);
+        // Soft keys: the chord on the one, and an echo of its top late in the bar.
+        if (step == 0) for (int i = 1; i < 5; i++) tone(KEYS, c[i], 0.17f * soft, -0.3f + 0.15f * i, 2.1f);
+        if (step == 10 && bar % 2 == 1) for (int i = 2; i < 5; i++) tone(KEYS, c[i], 0.09f * soft, -0.3f + 0.15f * i, 0.7f);
+        if (step == 0) tone(BASS, c[0], 0.34f * soft, 0, 0.75f);
+        if (step == 10) tone(BASS, c[0], 0.24f * soft, 0, 0.4f);
+        if (step == 14 && bar % 4 == 3) tone(BASS, c[0] + 7 > 50 ? c[0] - 5 : c[0] + 7, 0.2f * soft, 0, 0.25f);
+        // The song rests while the other chords pass, and comes back a third higher at the end.
+        int round = bar / 4 % 4, s = step % 2 == 0 && round != 2 ? song[p][bar % 4 * 8 + step / 2] : -1;
+        if (s >= 0) tone(LEAD[p], pitch(p, s + (round == 3 ? 2 : 0), step % 4 == 0 ? c : null), (step == 0 ? 0.25f : 0.21f) * soft, 0.25f, 1.4f);
+        // Drums only in the match, softly; the harder the lines saw, the busier.
         if (f) {
-            if (c == 'D') { voice(DUM, 0.42f * swing, 0.82, 0.05f, 9, 0.1f); if (step == 0) voice(FRAME, 0.30f, 1, 0, 9, 0.1f); }
-            if (c == 't') voice(TEK, 0.24f * swing, 1.35, 0.3f, 9, 0.1f);
-            if (c == '.' && h > 0.35f) voice(TEK, 0.13f * swing, 1.6, 0.4f, 9, 0.1f);
-            if (step % 2 == 0) voice(SHAKE, 0.08f + 0.10f * h, 1.1 + 0.05 * roll(), -0.4f, 9, 0);
-            if (h > 0.5f && c != '.') voice(JINGLE, 0.13f, 1, -0.3f, 9, 0.1f);
-        } else if (c == 'D' && step == 0) voice(FRAME, 0.2f, 1, 0, 9, 0.2f);
-        if (++step >= n) { step = 0; bar++; }
+            if (KICKS[p].charAt(step) == 'x') voice(KICK, 0.5f * soft, 1, 0, 9, 0.03f);
+            if (step == 4 || step == 12) { voice(BRUSH, 0.26f * soft, 1, 0.1f, 9, 0.15f); voice(RIM, 0.13f * soft, 1, 0.15f, 9, 0.2f); }
+            if (step % 2 == 0) voice(HAT, (step % 4 == 2 ? 0.12f : 0.07f) * soft, 1 + 0.04 * roll(), -0.25f, 9, 0.02f);
+            else if (h > 0.35f) voice(SHAKE, (0.05f + 0.07f * h) * soft, 1.05 + 0.05 * roll(), 0.35f, 9, 0);
+        } else if (step == 4 || step == 12) voice(RIM, 0.07f * soft, 1, 0.15f, 9, 0.35f);
+        if (++step >= 16) { step = 0; bar++; }
     }
 
     /** One of the place's own voices, once in a while. */
@@ -195,14 +204,14 @@ public final class Sound {
         if (what == LOSE) {
             duck = 0.25f;
             int[] d = {4, 2, 1, 0};
-            for (int i = 0; i < 4; i++) later(0.35f + i * 0.17f, GUITAR, pitch(p, d[i]) - 12);
+            for (int i = 0; i < 4; i++) later(0.35f + i * 0.19f, KEYS, pitch(p, d[i], null) - 12);
             return;
         }
         duck = 0.3f;
         int[] u = what == WON ? new int[]{0, 2, 4, 7, 9, 11, 14} : new int[]{0, 2, 4, 7};
-        for (int i = 0; i < u.length; i++) { later(0.3f + i * 0.085f, LEAD[p], pitch(p, u[i])); if (i % 2 == 0) later(0.3f + i * 0.085f, DUM, 0); }
+        for (int i = 0; i < u.length; i++) { later(0.3f + i * 0.085f, LEAD[p], pitch(p, u[i], null)); if (i % 2 == 0) later(0.3f + i * 0.085f, KICK, 0); }
         if (what == WON) {
-            for (int i = 0; i < 3; i++) later(1.0f + i * 0.02f, HARP, pitch(p, new int[]{7, 9, 11}[i]));
+            for (int i = 0; i < 3; i++) later(1.0f + i * 0.02f, KEYS, pitch(p, new int[]{0, 2, 4}[i], null));
             later(0.95f, CLAP, 0); later(1.15f, CLAP, 0); later(1.25f, CLAP, 0); later(1.45f, CLAP, 0);
             voice(CHEER, 0.30f, 1.12, 0, 9, 0.2f);
         }
@@ -225,7 +234,7 @@ public final class Sound {
         boolean playing = music && !otherMusic && data.length > 0;
         if (playing) {
             wait -= n / (double) RATE;
-            if (wait <= 0) { wait += EIGHTH[place] * (fight ? 1 - 0.06 * heat : 1.18); beat(); }
+            if (wait <= 0) { wait += SIXTEENTH[place] * (fight ? 1 : 1.08) * (step % 2 == 0 ? 1.14 : 0.86); beat(); }
         }
         if (on && data.length > 0) wild(n / (float) RATE);
         duck = Math.min(1, duck + n / (float) RATE * 0.45f);

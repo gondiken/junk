@@ -7,8 +7,8 @@ set -eu
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/share/java/com.android.android-23.jar}
 B=$(mktemp -d)
-VERSION_CODE=${VERSION_CODE:-1}
-VERSION_NAME=${VERSION_NAME:-1.0}
+VERSION_CODE=${VERSION_CODE:-2}
+VERSION_NAME=${VERSION_NAME:-1.1}
 mkdir -p $B/classes
 javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR" -d $B/classes $(find core/src android/src -name '*.java')
 mkdir -p $B/assets

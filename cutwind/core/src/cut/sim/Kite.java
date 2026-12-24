@@ -16,6 +16,8 @@ public final class Kite {
     public float a = (float) Math.PI / 2;
     /** How taut the line is, 0 to 1. */
     public float taut;
+    /** How hard the wind pulls up here: a high kite's line is strong and bites, a low one's is weak. */
+    public float lift = 1;
     /** What is left of the line: three strands. */
     public float strands = 3;
     public boolean cut;
@@ -42,11 +44,13 @@ public final class Kite {
     public void set(Kite k) {
         fast = k.fast; turn = k.turn; grip = k.grip; coat = k.coat; bite = k.bite; tough = k.tough; team = k.team;
         hx = k.hx; hy = k.hy; x = k.x; y = k.y; vx = k.vx; vy = k.vy; a = k.a; taut = k.taut; strands = k.strands; cut = k.cut;
-        stun = k.stun; run = k.run; spin = k.spin; firm = k.firm; steady = k.steady; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
+        stun = k.stun; run = k.run; spin = k.spin; firm = k.firm; steady = k.steady; lift = k.lift; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
     }
 
     public float speed() { return (float) Math.sqrt(vx * vx + vy * vy); }
     public float length() { return ll[N - 1]; }
+    /** How much of the line has glass, from the kite down: about half, whatever its length. */
+    public float glass() { return coat * 0.09f * length(); }
 
     static float wrap(float a) {
         while (a > Math.PI) a -= 2 * Math.PI;
@@ -70,6 +74,7 @@ public final class Kite {
             taut = 0;
             return;
         }
+        lift = clamp(0.45f + (y - d.ground - 1) * 0.07f, 0.45f, 1.1f);
         if (stun > 0) stun -= dt;
         float c = (float) Math.sqrt(cx * cx + cy * cy), pull = 0, sp = speed();
         boolean on = hold && stun <= 0;
@@ -123,7 +128,7 @@ public final class Kite {
     /** Lays the line: nearly straight when taut, hanging in a bow when slack. */
     public void lay() {
         float dx = x - hx, dy = y - hy, l = (float) Math.sqrt(dx * dx + dy * dy);
-        float bow = l * (0.02f + 0.085f * (1 - taut));
+        float bow = l * (0.015f + 0.085f * (1 - taut) + 0.055f * Math.max(0, 1 - lift));
         float mx = (x + hx) / 2, my = (y + hy) / 2 - 2 * bow;
         // A steep line bows sideways, downwind, not down.
         float steep = l < 0.01f ? 0 : Math.abs(dy) / l;

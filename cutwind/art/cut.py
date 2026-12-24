@@ -262,11 +262,32 @@ def title():
     add('title', Cut(W, H, p, 6, .04))
 
 
+WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Cut bare thread', below='Stay just below', low='Too low! Climb', slack='Losing? Let go',
+             cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win')
+
+
+def words():
+    """The few words of the first matches, cut like the title."""
+    f = skia.Font(skia.Typeface.MakeFromFile('art/rakkas.ttf'), 104)
+    f.setSubpixel(True)
+    for n, t in WORDS.items():
+        paths, x = [], 14
+        for i, ch in enumerate(t):
+            g = f.textToGlyphs(ch)[0]; q = f.getPath(g)
+            if q and ch != ' ':
+                q = skia.Path(q); q.transform(skia.Matrix().setRotate([-2.5, 2, -1.5, 3, -2][i % 5])); q.offset(x, 94 + [2, -2, 1, 3, -2, 1][i % 6]); paths.append(q)
+            x += f.getWidths([g])[0] + 5
+        p = cat(*paths); q = skia.Paint(); q.setStyle(skia.Paint.kStroke_Style); q.setStrokeWidth(17); q.setStrokeJoin(skia.Paint.kRound_Join)
+        fat = skia.Path(); skia.PathUtils.FillPathWithPaint(p, q, fat) if hasattr(skia, 'PathUtils') else q.getFillPath(p, fat)
+        # Coloured letters glued on a white strip that follows them.
+        c = Cut(int(x + 14), 132, cat(p, fat), 0, .03); c.white[:] = 1; add('say.' + n, c.glue(p, keep=False, shadow=.2))
+
+
 if __name__ == '__main__':
     import beasts
-    kites(); small(); title(); beasts.beasts(sys.modules['__main__'])
+    kites(); small(); title(); words(); beasts.beasts(sys.modules['__main__'])
     # Shelves, tallest first; each piece goes on the first shelf with room.
-    S, T, G = 2048, 2304, 6
+    S, T, G = 2048, 3072, 6
     sheet = np.zeros((T, S, 4), np.uint8); shelves = []; out = []; top = G
     for n, (im, ax, ay) in sorted(ALL.items(), key=lambda t: -t[1][0].shape[0]):
         h, w = im.shape[:2]

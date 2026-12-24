@@ -31,7 +31,7 @@ public final class Rivals {
 
     /** How good rival r is, 0 to 1. ease: 0 for as meant; each lost match and the gentle setting raise it. */
     public static float skill(int r, float ease) {
-        float s = r == 0 ? 0 : 0.08f + 0.56f * (float) Math.pow(r / 29f, 1.05f);
+        float s = r == 0 ? 0 : 0.08f + 0.53f * (float) Math.pow(r / 29f, 1.05f);
         return Math.max(0, Math.min(1.25f, s - ease * 0.09f));
     }
 
@@ -48,6 +48,8 @@ public final class Rivals {
         p.high = 0;
         p.bold = p.wary = 1;
         p.near = 0.05f;
+        // The better ones keep just below you, and climb above you when you hide low.
+        p.plan = Math.min(1, s * 2.2f);
         switch (WHO[r][3]) {
             case 1: p.high = -0.5f; break;
             case 2: p.high = 0.3f; break;

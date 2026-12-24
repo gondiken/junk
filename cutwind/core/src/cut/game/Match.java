@@ -21,7 +21,10 @@ final class Match implements Duel.Ear {
     /** Kites to cut, and how many each side has. */
     int need = 2;
     final int[] won = new int[2];
-    /** Papers of the kites each side lost, for the count on top. */
+    /** Who cut the last kite. */
+    int last;
+    /** Gives the first instructions; null when there are none to give. */
+    Coach coach;
     int state = RISE;
     float time, calm;
     /** Slow motion after a cut, and how far the view leans in on it. */
@@ -297,6 +300,11 @@ final class Match implements Duel.Ear {
         }
         air(dt);
         saws(dt);
+        if (coach != null && state == FIGHT) {
+            Kite o = nearest(0);
+            coach.step(d, me, o, finger[0] >= 0 || dash[0] > 0 && touched, o == null ? 0 : 3 - o.strands, won[0] + won[1], real);
+        }
+        for (int i = 1; i < n; i++) looks[i].glow += ((coach != null && state == FIGHT && coach.aim() ? 1 : 0) - looks[i].glow) * Math.min(1, real * 6);
         for (int i = 0; i < n; i++) {
             Kite k = d.kites[i];
             Look l = looks[i];
@@ -488,7 +496,7 @@ final class Match implements Duel.Ear {
         while (s > 1 && k.ll[Kite.N - 1] - k.ll[s] < from) s--;
         fallen[i].take(k.lx, k.ly, 0, s);
         trail[i].take(k.lx, k.ly, Kite.N - 1, Math.min(s, Kite.N - 2));
-        bareLow[i] = k.length() - k.coat;
+        bareLow[i] = k.length() - k.glass();
         fade[i] = 1;
         sound.play(Sound.SNAP, 1, 1, (x - 5) / 6);
         app.tick(1);
@@ -502,6 +510,7 @@ final class Match implements Duel.Ear {
         for (Kite q : d.kites) if (q.team == k.team && !q.cut) gone = false;
         if (!gone || state != FIGHT) return;
         won[by.team]++;
+        last = by.team;
         for (int q = 0; q < n; q++) if (d.kites[q].team == by.team) beasts[q].mood = 1;
         state = FALL;
         time = 0;
@@ -527,7 +536,7 @@ final class Match implements Duel.Ear {
             if (!k.cut) looks[i].line(art, k, plain, shiver[i], shiverAt[i]);
             else if (fade[i] > 0) {
                 loose(art, plain, fallen[i], looks[i].line, Math.min(1, fade[i] * 2), bareLow[i], 99);
-                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2), 0, k.coat);
+                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2), 0, k.glass());
             }
         }
         Art.Cut scrap = art.get("scrap"), bow = art.get("bow");

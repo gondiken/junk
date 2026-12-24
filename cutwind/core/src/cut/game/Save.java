@@ -14,8 +14,10 @@ final class Save {
     int level = 1;
     /** Most rivals beaten in one go on the long line. */
     int best;
+    /** How often each of the first instructions was still to be shown; 0 once it was followed. */
+    final int[] teach = new int[Coach.ALL];
 
-    Save() { shape[0] = paper[0] = line[0] = tail[0] = true; }
+    Save() { java.util.Arrays.fill(teach, Coach.TIMES); shape[0] = paper[0] = line[0] = tail[0] = true; }
 
     boolean[] list(int kind) { return kind == 0 ? shape : kind == 1 ? paper : kind == 2 ? line : tail; }
     int mine(int kind) { return kind == 0 ? myShape : kind == 1 ? myPaper : kind == 2 ? myLine : myTail; }
@@ -32,7 +34,7 @@ final class Save {
     String text() {
         return "done " + done + "\nclean " + bits(clean) + "\nlost " + lost + "\nshape " + bits(shape) + "\npaper " + bits(paper) + "\nline " + bits(line)
             + "\ntail " + bits(tail) + "\nwear " + myShape + "," + myPaper + "," + myLine + "," + myTail + "\nset " + (sound ? 1 : 0) + "," + (tune ? 1 : 0) + "," + level
-            + "," + (seen ? 1 : 0) + "\nbest " + best + "\n";
+            + "," + (seen ? 1 : 0) + "\nbest " + best + "\nteach " + Coach.text(teach) + "\n";
     }
 
     static Save of(String t) {
@@ -51,6 +53,7 @@ final class Save {
                 else if (k.equals("line")) read(v, s.line);
                 else if (k.equals("tail")) read(v, s.tail);
                 else if (k.equals("best")) s.best = Integer.parseInt(v);
+                else if (k.equals("teach")) Coach.read(v, s.teach);
                 else if (k.equals("wear")) {
                     String[] f = v.split(",");
                     for (int q = 0; q < 4; q++) {

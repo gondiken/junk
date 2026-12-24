@@ -2,8 +2,9 @@ package cut.sim;
 
 /**
  * The fight. Where two lines cross they saw at each other. The glass-coated part of a line, the part near its kite, bites; the bare
- * thread below it hardly does, and gives way sooner. A line only bites while it runs over the other one, so the faster kite wins the
- * touch, and a slack line gives instead of parting.
+ * thread below it bites half as well, and gives way sooner. A line only bites while it runs over the other one, so the faster kite wins
+ * the touch, and a slack line gives instead of parting. So it pays to cross below the rival's glass; but the wind is weak low down, and
+ * against a kite much lower than yours your own line is the stronger one.
  */
 public final class Duel {
     public interface Ear {
@@ -115,9 +116,9 @@ public final class Duel {
     }
 
     /** How well a line bites this far from its kite. */
-    public static float glass(Kite k, float from) { return Kite.clamp((k.coat + 0.5f - from) * 2, 0.12f, 1); }
+    public static float glass(Kite k, float from) { return Kite.clamp((k.glass() + 0.5f - from) * 2, 0.5f, 1); }
     /** How easily it parts there. */
-    public static float bare(Kite k, float from) { return 1.15f - 0.55f * Kite.clamp((k.coat + 0.5f - from) * 2, 0, 1); }
+    public static float bare(Kite k, float from) { return 1.15f - 0.55f * Kite.clamp((k.glass() + 0.5f - from) * 2, 0, 1); }
 
     /** A long pull one way cuts; rubbing to and fro on the spot hardly does. */
     private static void stroke(Kite k, float by) {
@@ -139,8 +140,9 @@ public final class Duel {
             float ra = Math.min(Math.abs(hitA - fromA[p]) / dt, a.speed() * 1.1f), rb = Math.min(Math.abs(hitB - fromB[p]) / dt, b.speed() * 1.1f);
             stroke(a, hitA - fromA[p]);
             stroke(b, hitB - fromB[p]);
-            hurtB[p] = BITE * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.45f + 0.55f * b.taut) / b.tough;
-            hurtA[p] = BITE * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.45f + 0.55f * a.taut) / a.tough;
+            float over = a.lift / b.lift;
+            hurtB[p] = BITE * over * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.45f + 0.55f * b.taut) / b.tough;
+            hurtA[p] = BITE / over * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.45f + 0.55f * a.taut) / a.tough;
             hurt(b, a, hurtB[p] * dt);
             hurt(a, b, hurtA[p] * dt);
         }

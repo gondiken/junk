@@ -5,8 +5,11 @@ first to part sends its kite off with the wind.
 
 - **One finger.** Drag anywhere and the kite follows, faster for faster drags. Tap, and it darts there. Let go, and the line runs
   slack: it gives instead of parting, but bites nothing.
-- **The line has two parts.** The thick coloured stretch near the kite is coated with glass and bites; the pale thread below is bare
-  and weak. So: cross their thread with your glass, and move fast, because a line only bites while it runs.
+- **The line has two parts.** The thick coloured half near the kite is coated with glass and bites; the pale thread below is bare
+  and parts easily. So: cross their thread with your glass, and move fast, because a line only bites while it runs.
+- **Height is a choice.** Just below a rival you reach its bare thread. But the wind is weak low down: there your line sags and hardly
+  bites, and a kite far above cuts through it. Rivals know both. `cut.desktop.Heights` checks that no one height wins against all others.
+- **The count** on top shows for each side its face, the kites it has left and the strands left in its line.
 - **Look, then pull.** A long pull cuts, rubbing on the spot hardly does, and later on a tap alone hardly does either. Circling on and
   on makes the kite dizzy. Any movement repeated on a beat gets read: the rival shuts its eyes, smiles and lets your line slide by.
 - **Three strands.** Each one lost takes a bow off the kite's tail and leaves a fray on the line.
@@ -15,7 +18,8 @@ first to part sends its kite off with the wind.
 - Six places with five rivals each. Every rival's prize hangs beside them beforehand: kites, lines, papers and tails. Kites and lines fly
   differently, and the shed lets you fly what you pick. After the last rival there is one long line of them, one kite each.
 - Two people can play on one phone, each on their own half.
-- No timers, chance, payments or missions, and no text but the title.
+- No timers, chance, payments or missions. The only text: the title, a few words (`Coach.java`) until each has been followed once, and
+  how a round went.
 
 ## Build
 
