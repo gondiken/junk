@@ -72,7 +72,7 @@ def title():
     m = skia.Matrix(); m.setScale(.93, .85, 512, 200); q = skia.Path(p); q.transform(m); s.stroke(q, INK, 4)
     m.setScale(.985, .965, 512, 200); q = skia.Path(p); q.transform(m); s.stroke(q, INK, 4)
     f = skia.Font(skia.Typeface.MakeFromFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts/chango.ttf')), 142)
-    word = 'PENNYRAIL'
+    word = 'TOY TRAINS'
     adv = [f.measureText(ch) for ch in word]; track = -4
     total = sum(adv) + track * (len(word) - 1); k = 830 / total; x = 512 - 415
     for i, ch in enumerate(word):

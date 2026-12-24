@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `pennyrail/`: Android puzzle game. Turn the discs of a printed-tin toy railway so that every train reaches its own station.
+- `pennyrail/`: "Toy Trains", an Android puzzle game. Turn the discs of a printed-tin toy railway so that every train reaches its own station.
