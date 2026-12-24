@@ -183,7 +183,7 @@ public final class World {
 
     /** Club names and the ground's name on the boards. */
     private void letter(Match m) {
-        String[] t = {m.teams[0].club.name, "Football", m.teams[1].club.name, Stadium.NAMES[stadium.id]};
+        String[] t = {m.teams[0].club.name, "Road to the Cup", m.teams[1].club.name, Stadium.NAMES[stadium.id]};
         int max = 4000;
         ByteBuffer vb = ByteBuffer.allocateDirect(max * 4 * 28).order(ByteOrder.nativeOrder()), ib = ByteBuffer.allocateDirect(max * 24).order(ByteOrder.nativeOrder());
         int n = 0, k = 0;

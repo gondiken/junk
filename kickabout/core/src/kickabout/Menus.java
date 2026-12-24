@@ -138,9 +138,16 @@ final class Menus {
         float x = L() - 6, w = homeW(), in = 30, lx = x + in, lw = w - 2 * in;
         ui.panel(x, 30, w, 660);
         // The name, in two inks that do not quite line up.
-        float size = 100 * lw / ui.font.width("FOOTBALL", 100);
+        // Two big words with the small ones stacked between them, as on a cup final poster.
+        float gap = 14, size = 100 * (lw - 2 * gap) / (ui.font.width("ROAD", 100) + ui.font.width("CUP", 100) + ui.font.width("THE", 44));
         size = Math.min(size, 128);
-        ui.text("FOOTBALL", x + w / 2 + 4, 110 + 4, size, Ui.OCHRE, 0.9f, 1); ui.text("FOOTBALL", x + w / 2, 110, size, Ui.RED, 1, 1);
+        float rw = ui.font.width("ROAD", size), mw = ui.font.width("THE", size * 0.44f), tx = x + w / 2 - (rw + mw + ui.font.width("CUP", size) + 2 * gap) / 2, mx = tx + rw + gap + mw / 2;
+        for (int i = 0; i < 2; i++) {
+            float o = i == 0 ? 4 : 0, a = i == 0 ? 0.9f : 1;
+            int c = i == 0 ? Ui.OCHRE : Ui.RED;
+            ui.text("ROAD", tx + o, 110 + o, size, c, a, 0); ui.text("CUP", tx + rw + mw + 2 * gap + o, 110 + o, size, c, a, 0);
+        }
+        ui.text("TO", mx, 110 - size * 0.27f, size * 0.44f, Ui.TEXT, 1, 1); ui.text("THE", mx, 110 + size * 0.27f, size * 0.44f, Ui.TEXT, 1, 1);
         Road r = g.road;
         float y = 188, rh = 104;
         boolean hd = ui.held(lx, y, lw, rh);
@@ -160,7 +167,7 @@ final class Menus {
         float eh = 51;
         if (entry("Quick match", "Any two teams", lx, y, lw, eh)) go(Game.QUICK);
         if (entry("League", lg, lx, y + eh, lw, eh)) go(Game.LEAGUE);
-        if (entry("Cup", cupLine(g.cup, "Sixteen clubs"), lx, y + eh * 2, lw, eh)) go(Game.CUP);
+        if (entry("Club cup", cupLine(g.cup, "Sixteen clubs"), lx, y + eh * 2, lw, eh)) go(Game.CUP);
         if (entry("Nations cup", cupLine(g.nations, "Thirty-two countries"), lx, y + eh * 3, lw, eh)) go(Game.NATIONS);
         if (entry("Penalties", "A quick shootout", lx, y + eh * 4, lw, eh)) { tap(); g.start(Game.SHOOTOUT, valid(set.home), other(), true, set.ground); return; }
         if (entry("Practice", "Empty pitch, no clock", lx, y + eh * 5, lw, eh)) { tap(); g.start(Game.PRACTICE, Book.OWN, 20, true, 0); return; }
@@ -550,7 +557,7 @@ final class Menus {
     // ------------------------------------------------------------ cups
 
     private void cup(Cup c, boolean nat) {
-        title(nat ? "Nations cup" : "Cup");
+        title(nat ? "Nations cup" : "Club cup");
         if (c == null) {
             float w = 700, x = ui.w / 2 - w / 2;
             ui.panel(x, 150, w, 370);
