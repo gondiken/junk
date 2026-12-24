@@ -11,4 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
-- `first-post/`: native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.
+- `first-post/`: Football Story, a native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.

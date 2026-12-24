@@ -44,14 +44,14 @@ final class Art {
     /** Small spaced capitals. */
     void caps(String t, float x, float y, float size, float align, int c, float a) { u.track = size * 0.14f; u.text(t.toUpperCase(java.util.Locale.ROOT), x, y, size, align, c, a, true); u.track = 0; }
 
-    /** FIRST POST over two lines, s as the height of a letter; the ball goes through as the O. */
+    /** FOOTBALL STORY over two lines, s as the height of a letter; the ball goes through as the O of the story. */
     void logo(float cx, float y, float s, float time) {
-        float size = s * 1.42f;
-        cutText("FIRST", cx - s * 0.52f, y + s * 0.5f, size, 0.5f, PAPER, INK, s * 0.10f);
-        // P ST, with the ball for the O.
-        float gap = s * 1.12f, w1 = u.width("P", size, true), w2 = u.width("ST", size, true) + s * 0.08f, total = w1 + gap + w2, x = cx - total / 2 + s * 0.16f, yy = y + s * 1.62f;
-        cutText("P", x, yy, size, 0, PAPER, INK, 0);
-        cutText("ST", x + w1 + gap, yy, size, 0, PAPER, INK, s * 0.08f);
+        float size = s * 1.42f, small = size * 4.8f * s / u.width("FOOTBALL", size, true);
+        cutText("FOOTBALL", cx, y + s * 0.55f, small, 0.5f, PAPER, INK, small * 0.07f);
+        // ST RY, with the ball for the O.
+        float gap = s * 1.12f, w1 = u.width("ST", size, true) + s * 0.08f, w2 = u.width("RY", size, true) + s * 0.08f, total = w1 + gap + w2, x = cx - total / 2, yy = y + s * 1.58f;
+        cutText("ST", x, yy, size, 0, PAPER, INK, s * 0.08f);
+        cutText("RY", x + w1 + gap, yy, size, 0, PAPER, INK, s * 0.08f);
         float bx = x + w1 + gap * 0.5f, by = yy + s * 0.01f, r = s * 0.51f;
         // The flight: in from the right, under the word, into the O.
         int n = 64;
@@ -279,7 +279,7 @@ final class Art {
         }
         if (w > 50) {
             u.text(Integer.toString(number), ix + w * .05f, iy + w * .075f, w * 0.115f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 1, true);
-            if (w > 110) u.text("FIRST POST", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
+            if (w > 110) u.text("FOOTBALL STORY", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
         }
         if (first) postmark(x + w * 0.80f, y + h * 0.86f, w * 0.20f, is.id == 7 ? 0xF6E3B8 : is.ink, 0.72f);
     }
