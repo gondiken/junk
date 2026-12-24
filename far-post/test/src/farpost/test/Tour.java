@@ -1,0 +1,66 @@
+package farpost.test;
+
+import farpost.game.App;
+
+/** Walks the menus and takes pictures. */
+public final class Tour {
+    static App app; static DeskGl gl; static int w, h; static String dir; static float now;
+    static void run(float s) { gl.mute = true; for (float t = 0; t < s; t += 1 / 60f) { app.frame(1 / 60f); now += 1 / 60f; } gl.mute = false; }
+    static void shot(String n) { app.frame(1 / 60f); gl.save(dir + "/" + n + ".png"); System.out.println(n + " " + app.where()); }
+    static float ux(float x) { float uh = Math.max(1180, 720f * h / w), uw = uh * w / h; return ((uw - 720) / 2 + x) / uw * w; }
+    /** y counted from the bottom when negative. */
+    static float uy(float y) { float uh = Math.max(1180, 720f * h / w); return (y < 0 ? uh - 18 + y : 18 + y) / uh * h; }
+    static void tap(float x, float y) { app.down(1, ux(x), uy(y), now); app.frame(1 / 60f); app.up(1, ux(x), uy(y), now + 0.03f); app.frame(1 / 60f); }
+    static void swipe(float x0, float y0, float x1, float y1, float bow, float secs) {
+        app.down(1, x0 * w, y0 * h, now); int n = Math.max(3, (int) (secs * 120));
+        for (int i = 1; i <= n; i++) { float q = i / (float) n; now += secs / n; if (i % 2 == 0) app.frame(1 / 60f); app.move(1, (x0 + (x1 - x0) * q + bow * 4 * q * (1 - q)) * w, (y0 + (y1 - y0) * q) * h, now); }
+        app.up(1, x1 * w, y1 * h, now);
+    }
+
+    public static void main(String[] a) {
+        dir = a[0]; w = Integer.parseInt(a[1]); h = Integer.parseInt(a[2]);
+        gl = new DeskGl(w, h, 4);
+        Desk os = new Desk();
+        String part = a[3];
+        if (part.equals("mid")) os.saved.put("save", "beaten=11111111111100000000000000000000\npieces=111111111110\ncups=100\nworn=3,2,2,1\nplayed=0\ntargets=12,0,7\nk1=1\nk2=1\nk3=1\nset=0,8,5,2,5,1,0,2\n");
+        app = new App(os); app.attach(gl); app.resize(w, h, 0, 0);
+        run(0.8f);
+        if (part.equals("new")) {
+            shot("home"); tap(300, -480); run(0.8f); shot("foe"); tap(360, -60); run(0.9f); shot("kick0");
+            swipe(0.5f, 0.75f, 0.32f, 0.42f, 0, 0.16f); run(0.1f); shot("kick1"); run(0.35f); shot("kick2"); run(1.0f); shot("kick3");
+            run(2.4f); shot("save0"); app.down(1, 0.5f * w, 0.7f * h, now); run(1.75f); shot("save1"); app.move(1, 0.7f * w, 0.6f * h, now); run(0.25f); shot("save2"); app.up(1, 0.7f * w, 0.6f * h, now); run(0.8f); shot("save3");
+            for (int i = 0; i < 40 && !app.where().equals("play0.2"); i++) run(0.1f);
+            run(0.5f); shot("save4"); tap(230, -62); run(1.3f); shot("replay"); tap(230, -62); run(1.4f); shot("replay2"); tap(230, -62); run(1.4f); shot("replay3"); app.back(); run(0.2f); app.back(); run(0.2f); shot("pause");
+        } else if (part.startsWith("piece")) {
+            int from = Integer.parseInt(part.substring(5)), step = 5;
+            for (int i = from; i < 48; i += 4 * step) { app.test("piece", i); run(0.9f); shot("p" + (i / 10) + i % 10); }
+        } else if (part.equals("modes")) {
+            app.test("targets", 5); run(0.8f); shot("targets0");
+            swipe(0.5f, 0.75f, 0.45f, 0.42f, 0.08f, 0.2f); run(1.6f); shot("targets1");
+            app.test("leave", 0); app.test("free", 0); run(0.8f); shot("free");
+            app.test("leave", 0); app.test("saves", 0); run(0.8f); shot("saves");
+            app.test("leave", 0); app.test("win", 13); run(1.2f); shot("win"); app.test("win", 4); run(1.2f); shot("win2"); app.test("lose", 13); run(1.2f); shot("lose");
+            app.test("leave", 0); app.test("pdone", 7); run(1.2f); shot("pdone"); app.test("tdone", 7); run(1.2f); shot("tdone");
+        } else if (part.equals("film")) {
+            for (int g = 0; g < 2; g++) {
+                app.test("duel", g == 0 ? 14 : 29); run(0.6f);
+                app.down(1, 0.5f * w, 0.75f * h, now);
+                for (int i = 1; i <= 12; i++) { float q = i / 12f; now += 0.015f; app.move(1, (0.5f + (g == 0 ? 0.14f : -0.2f) * q + 0.32f * q * (1 - q)) * w, (0.75f - 0.33f * q) * h, now); app.frame(1 / 60f); }
+                app.up(1, (g == 0 ? 0.64f : 0.3f) * w, 0.42f * h, now);
+                for (int i = 0; i < 14; i++) { shot("f" + g + (char) ('a' + i)); run(i < 4 ? 0.06f : 0.14f); }
+            }
+        } else {
+            shot("home2");
+            float[][] tiles = {{190, -340}, {520, -340}, {190, -220}, {520, -220}, {190, -90}, {520, -90}};
+            String[] n = {"tour", "cups", "pieces", "targets", "practice", "locker"};
+            for (int i = 0; i < 6; i++) {
+                tap(tiles[i][0], tiles[i][1]); run(0.8f); shot(n[i]);
+                if (i == 1) { tap(300, -550); run(0.8f); shot("bracket"); app.back(); }
+                if (i == 5) for (int k = 1; k < 5; k++) { tap(100 + k * 128, -615); run(0.8f); if (k == 2) { tap(480, -510); run(0.5f); } shot("locker" + k); }
+                app.back(); run(0.4f);
+            }
+            tap(660, -614); run(0.5f); shot("settings"); app.back(); run(0.3f); tap(60, -614); run(0.5f); shot("journal");
+        }
+        gl.check("tour");
+    }
+}

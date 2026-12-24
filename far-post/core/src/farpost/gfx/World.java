@@ -1,0 +1,669 @@
+package farpost.gfx;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.HashMap;
+
+import farpost.Platform;
+import farpost.Rng;
+import farpost.U;
+import farpost.sim.Ball;
+import farpost.sim.Goal;
+import farpost.sim.Keeper;
+import farpost.sim.Kick;
+import farpost.sim.NetCloth;
+import farpost.sim.Thing;
+
+/** Draws the ground, everyone on it, the ball and the net. */
+public final class World {
+    private static final class Prog {
+        final int id;
+        final HashMap<String, Integer> u = new HashMap<String, Integer>();
+        final Gl gl;
+        Prog(Gl gl, String v, String f) { this.gl = gl; id = gl.program(v, f); }
+        int u(String n) { Integer i = u.get(n); if (i == null) { i = gl.uniform(id, n); u.put(n, i); } return i; }
+    }
+
+    /** Someone to draw: a pose already turned into bones. */
+    public static final class Actor {
+        final Pose pose = new Pose();
+        final float[] goal = new float[Pose.N], tmp = new float[Pose.N];
+        public Look look = new Look();
+        final float[] slots = new float[Figure.SLOTS * 4];
+        public boolean on;
+        float x, z, r = 0.45f;
+        private Look last;
+        private int lastHash;
+
+        void colours() {
+            int h = look.skin + look.hair * 7 + look.hairColor * 57 + look.boots2 * 31 + look.shirt * 3 + look.trim * 5 + look.shorts * 11 + look.socks * 13 + look.boots * 17 + look.gloves * 19 + look.gloves2 * 23 + look.pattern * 101 + look.shirt2 * 29;
+            if (look == last && h == lastHash) return;
+            last = look; lastHash = h; look.slots(slots);
+        }
+
+        /** Moves towards the wanted pose; rate 0 jumps there. */
+        void settle(float rate, float dt) {
+            float e = rate <= 0 ? 1 : U.ease(rate, dt);
+            for (int i = 0; i < Pose.N; i++) pose.v[i] += (goal[i] - pose.v[i]) * e;
+        }
+        void stand(float x, float y, float z, float heading) { pose.bones(x, y, z, heading); this.x = x + pose.v[0] * U.cos(heading) + pose.v[2] * U.sin(heading); this.z = z - pose.v[0] * U.sin(heading) + pose.v[2] * U.cos(heading); }
+    }
+
+    private static final float FINE = 3.6f;
+    public static final int SHADOW = 2048, WALL = 6;
+    private final Gl gl;
+    final Font font;
+    private final Prog sky, world, body, ink, grass, blade, ballP, fxP, netP, shWorld, shBody, shBall;
+    private final Figure figure = new Figure();
+    private final Fx fx;
+    /** Grain, shared with the interface. */
+    public final int noise;
+    private int alone;
+    private final int[] shadow, screenQuad, ground, blades, ballMesh, frame, netMesh, unitBox, ring, dummy;
+    private int[] near, far;
+    public Place place;
+    public final Camera cam = new Camera();
+    public final float[] view = new float[16], proj = new float[16], vp = new float[16];
+    private final float[] shV = new float[16], shP = new float[16], shVP = new float[16], one = M4.id(), model = M4.id();
+    public float cheer;
+    private float clock;
+    /** Lower on slow phones. */
+    public int detail = 2;
+
+    public final Actor kicker = new Actor(), keeper = new Actor();
+    public final Actor[] wall = new Actor[WALL];
+    public boolean showBall = true, showNet = true;
+    /** Ball design. */
+    public int ballStyle, ballA = 0xFBF8F0, ballB = 0x1F2A44, ballC = 0xF0A53A;
+    /** Colours for rings and targets. */
+    public int accent = 0xF0A53A, trail = 0xFFF3D6;
+    private final float[] rot = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    private final float[] spots = new float[32];
+    private final float[] tr = new float[72 * 3];
+    private int trn;
+    private float trailFade;
+    /** Bits thrown up: x y z vx vy vz age life size colour. */
+    private final float[] bit = new float[90 * 10];
+    private int bitAt;
+    private final float[] drift = new float[70 * 4];
+    private final Rng rng = new Rng(4);
+    private final ByteBuffer netB = ByteBuffer.allocateDirect(NetCloth.N * 20).order(ByteOrder.nativeOrder());
+
+    public World(Gl gl, Font font, Platform files) {
+        this.gl = gl; this.font = font;
+        sky = new Prog(gl, Shaders.SKY_V, Shaders.SKY_F);
+        world = new Prog(gl, Shaders.WORLD_V, Shaders.WORLD_F);
+        body = new Prog(gl, Shaders.BODY_V, Shaders.BODY_F);
+        ink = new Prog(gl, Shaders.BODY_V, Shaders.INK_F);
+        grass = new Prog(gl, Shaders.GRASS_V, Shaders.GRASS_F);
+        blade = new Prog(gl, Shaders.BLADE_V, Shaders.BLADE_F);
+        ballP = new Prog(gl, Shaders.BALL_V, Shaders.BALL_F);
+        fxP = new Prog(gl, Shaders.FX_V, Shaders.FX_F);
+        netP = new Prog(gl, Shaders.NET_V, Shaders.NET_F);
+        shWorld = new Prog(gl, Shaders.WORLD_V, Shaders.SHADOW_CUT_F);
+        shBody = new Prog(gl, Shaders.BODY_V, Shaders.SHADOW_F);
+        shBall = new Prog(gl, Shaders.BALL_V, Shaders.SHADOW_F);
+        figure.build(gl, files);
+        fx = new Fx(gl);
+        noise = noiseTexture();
+        shadow = gl.shadowMap(SHADOW);
+        Mesher m = new Mesher();
+        m.quad(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 0);
+        screenQuad = m.build(gl);
+        m = new Mesher();
+        for (int i = 0; i < 8; i++) for (int j = 0; j < 8; j++) m.quad(-70 + i * 17.5f, 0, -31 + (j + 1) * 12.5f, -52.5f + i * 17.5f, 0, -31 + (j + 1) * 12.5f, -52.5f + i * 17.5f, 0, -31 + j * 12.5f, -70 + i * 17.5f, 0, -31 + j * 12.5f, 0, 0);
+        ground = m.build(gl);
+        blades = bladeMesh();
+        m = new Mesher();
+        float[] rings = new float[34];
+        for (int i = 0; i < 17; i++) { float a = -U.PI / 2 + U.PI * i / 16; rings[i * 2] = U.sin(a); rings[i * 2 + 1] = Math.max(0, U.cos(a)); }
+        m.lathe(0, 0, 0, 28, 0xFFFFFF, 0xFFFFFF, rings);
+        ballMesh = m.build(gl);
+        frame = frameMesh();
+        netMesh = netMesh();
+        unitBox = boxMesh();
+        ring = torus(0xF0A53A);
+        dummy = dummyMesh();
+        for (int i = 0; i < WALL; i++) wall[i] = new Actor();
+        for (int i = 0; i < drift.length; i += 4) { drift[i] = rng.range(-7, 7); drift[i + 1] = rng.range(0, 6); drift[i + 2] = rng.range(-10, 10); drift[i + 3] = rng.range(0, 9); }
+    }
+
+    // ------------------------------------------------------------------ shapes made once
+
+    private int noiseTexture() {
+        int n = 256;
+        ByteBuffer b = ByteBuffer.allocateDirect(n * n * 4);
+        float[][] ch = new float[3][n * n];
+        Rng r = new Rng(77);
+        for (int c = 0; c < 3; c++) for (int oct = 0; oct < 5; oct++) {
+            int g = 6 << oct;
+            float[] v = new float[g * g];
+            for (int i = 0; i < v.length; i++) v[i] = r.f();
+            float w = c == 0 ? 0.55f / (1 + oct * 0.9f) : 0.18f + oct * 0.06f;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                float fx = x * g / (float) n, fy = y * g / (float) n;
+                int x0 = (int) fx, y0 = (int) fy, x1 = (x0 + 1) % g, y1 = (y0 + 1) % g;
+                float tx = U.smooth(0, 1, fx - x0), ty = U.smooth(0, 1, fy - y0);
+                ch[c][y * n + x] += w * U.lerp(U.lerp(v[y0 * g + x0], v[y0 * g + x1], tx), U.lerp(v[y1 * g + x0], v[y1 * g + x1], tx), ty);
+            }
+        }
+        for (int c = 0; c < 3; c++) {
+            float lo = 9, hi = -9;
+            for (float f : ch[c]) { lo = Math.min(lo, f); hi = Math.max(hi, f); }
+            for (int i = 0; i < n * n; i++) ch[c][i] = (ch[c][i] - lo) / (hi - lo);
+        }
+        for (int i = 0; i < n * n; i++) b.put((byte) (ch[0][i] * 255)).put((byte) (ch[1][i] * 255)).put((byte) (ch[2][i] * 255)).put((byte) 255);
+        b.flip();
+        return gl.texture(n, n, 4, b, true, true);
+    }
+
+    private static final float BLADE_R = 3.6f;
+    private int bladeCount;
+
+    private int[] bladeMesh() {
+        int n = 9000;
+        ByteBuffer b = ByteBuffer.allocateDirect(n * 3 * 16).order(ByteOrder.nativeOrder()), ix = ByteBuffer.allocateDirect(n * 12).order(ByteOrder.nativeOrder());
+        Rng r = new Rng(31);
+        for (int i = 0; i < n; i++) {
+            float d = (float) Math.sqrt(r.f()) * BLADE_R, a = r.range(0, U.TAU), x = U.cos(a) * d, z = U.sin(a) * d;
+            byte lx = (byte) r.range(-120, 120), tone = (byte) r.range(-127, 127), lz = (byte) r.range(-120, 120), h = (byte) r.range(0, 127);
+            for (int k = 0; k < 3; k++) { b.putFloat(x).putFloat(z).putFloat(k); b.put(lx).put(tone).put(lz).put(h); ix.putInt(i * 3 + k); }
+        }
+        b.flip(); ix.flip();
+        int[] m = gl.mesh(16, new int[][]{{3, 0, 0}, {4, 2, 12}});
+        gl.upload(m, b, n * 48, ix, n * 12, false);
+        bladeCount = n * 3;
+        return m;
+    }
+
+    private int[] frameMesh() {
+        Mesher m = new Mesher();
+        float w = Goal.HW + Goal.POST, h = Goal.H + Goal.POST, r = Goal.POST;
+        int c = 0xFBFBF8;
+        for (int s = -1; s <= 1; s += 2) {
+            m.pole(s * w, 0, 0, s * w, h, 0, r, 16, c); m.blob(s * w, h, 0, r, 1, 12, c, c);
+            m.pole(s * w, h, 0, s * w, h, -Goal.ROOF, 0.03f, 8, 0xD5DAE0); m.pole(s * w, h, -Goal.ROOF, s * w, 0, -Goal.DEPTH, 0.03f, 8, 0xD5DAE0); m.pole(s * w, 0.03f, 0, s * w, 0.03f, -Goal.DEPTH, 0.03f, 8, 0xD5DAE0);
+        }
+        m.pole(-w, h, 0, w, h, 0, r, 16, c);
+        m.pole(-w, 0.03f, -Goal.DEPTH, w, 0.03f, -Goal.DEPTH, 0.03f, 8, 0xD5DAE0);
+        m.pole(-w, h, -Goal.ROOF, w, h, -Goal.ROOF, 0.014f, 6, 0xD5DAE0);
+        for (int s = -1; s <= 1; s += 2) { m.pole(s * 27, 0, 0, s * 27, 1.5f, 0, 0.03f, 6, 0xF6E9C8); m.kind = Place.LEAF; m.quad(s * 27, 1.1f, 0, s * 27 + 0.5f, 1.15f, 0, s * 27 + 0.5f, 1.45f, 0, s * 27, 1.5f, 0, 0xF0A53A, 0xF0A53A); m.kind = Place.PLAIN; }
+        return m.build(gl);
+    }
+
+    private int[] netMesh() {
+        ByteBuffer ib = ByteBuffer.allocateDirect(NetCloth.N * 24 * 4).order(ByteOrder.nativeOrder());
+        int n = 0;
+        for (int j = 0; j + 1 < NetCloth.CY; j++) for (int i = 0; i + 1 < NetCloth.CX; i++) { int a = j * NetCloth.CX + i, b = a + NetCloth.CX; ib.putInt(a).putInt(b).putInt(a + 1).putInt(b).putInt(b + 1).putInt(a + 1); n += 6; }
+        for (int s = 0; s < 2; s++) for (int j = 0; j + 1 < NetCloth.SY; j++) for (int i = 0; i + 1 < NetCloth.SX; i++) { int a = NetCloth.side(s, i, j), b = a + NetCloth.SX; ib.putInt(a).putInt(b).putInt(a + 1).putInt(b).putInt(b + 1).putInt(a + 1); n += 6; }
+        ib.flip();
+        int[] m = gl.mesh(20, new int[][]{{3, 0, 0}, {2, 0, 12}});
+        gl.upload(m, null, NetCloth.N * 20, ib, n * 4, true);
+        return new int[]{m[0], m[1], m[2], n};
+    }
+
+    private void fillNet(NetCloth c) {
+        netB.clear();
+        for (int j = 0; j < NetCloth.CY; j++) for (int i = 0; i < NetCloth.CX; i++) {
+            float v = j < NetCloth.ROOF_ROWS ? Goal.ROOF * j / (NetCloth.ROOF_ROWS - 1f) : Goal.ROOF + 2.56f * (j - NetCloth.ROOF_ROWS + 1f) / (NetCloth.CY - NetCloth.ROOF_ROWS);
+            netPoint(c, j * NetCloth.CX + i, 2 * Goal.HW * i / (NetCloth.CX - 1f), v);
+        }
+        for (int s = 0; s < 2; s++) for (int j = 0; j < NetCloth.SY; j++) for (int i = 0; i < NetCloth.SX; i++) netPoint(c, NetCloth.side(s, i, j), 1.45f * i / (NetCloth.SX - 1f), Goal.H * j / (NetCloth.SY - 1f));
+        netB.flip();
+    }
+
+    private void netPoint(NetCloth c, int n, float u, float v) { netB.putFloat(c.p[n * 3]).putFloat(c.p[n * 3 + 1]).putFloat(c.p[n * 3 + 2]).putFloat(u).putFloat(v); }
+
+    private int[] torus(int col) {
+        Mesher m = new Mesher();
+        int a = 40, b = 10;
+        float t = 0.05f;
+        for (int i = 0; i <= a; i++) for (int k = 0; k <= b; k++) {
+            float u = i * U.TAU / a, v = k * U.TAU / b, c = U.cos(u), s = U.sin(u);
+            m.vert(c * (1 + t * U.cos(v)), s * (1 + t * U.cos(v)), t * U.sin(v), c * U.cos(v), s * U.cos(v), U.sin(v), (i / 5 & 1) == 0 ? col : 0xFBF6EA);
+        }
+        for (int i = 0; i < a; i++) for (int k = 0; k < b; k++) { int p = i * (b + 1) + k, q = p + b + 1; m.tri(p, q, p + 1); m.tri(q, q + 1, p + 1); }
+        return m.build(gl);
+    }
+
+    /** A panelled board: a darker rim, a pale panel and two bands, so a plain obstacle does not look like a hole. */
+    private int[] boxMesh() {
+        Mesher m = new Mesher();
+        m.box(-1, -1, -1, 1, 1, 1, 0xB4B4B4, 0xC8C8C8);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) {
+            float x0 = -0.93f, x1 = 0.93f, y0 = i == 0 ? -0.90f : i == 1 ? -0.55f : 0.35f, y1 = i == 0 ? 0.90f : i == 1 ? -0.35f : 0.55f, z = s * (i == 0 ? 1.01f : 1.03f);
+            int c = i == 0 ? 0xF4F4F4 : 0xD6D6D6;
+            if (s > 0) m.quad(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, c, c); else m.quad(x1, y0, z, x0, y0, z, x0, y1, z, x1, y1, z, c, c);
+        }
+        return m.build(gl);
+    }
+
+    private int[] dummyMesh() {
+        // A practice mannequin: flat, rounded, on a sprung foot.
+        Mesher m = new Mesher();
+        m.lathe(0, 0, 0, 16, 0x2B3348, 0x3C4662, 0, 0.26f, 0.06f, 0.26f, 0.09f, 0.10f, 0.2f, 0.05f, 0.34f, 0.05f);
+        float[][] p = {{0.30f, 0.10f}, {0.34f, 0.17f}, {0.80f, 0.20f}, {1.20f, 0.245f}, {1.38f, 0.235f}, {1.46f, 0.10f}, {1.50f, 0.075f}, {1.56f, 0.115f}, {1.68f, 0.12f}, {1.77f, 0.07f}, {1.79f, 0}};
+        for (int i = 0; i + 1 < p.length; i++) {
+            float y0 = p[i][0], y1 = p[i + 1][0], w0 = p[i][1], w1 = p[i + 1][1], d = 0.055f;
+            int c = (y0 > 0.95f && y0 < 1.3f) ? 0xFBF6EA : 0xE4683F;
+            m.quad(-w0, y0, d, w0, y0, d, w1, y1, d, -w1, y1, d, c, c); m.quad(w0, y0, -d, -w0, y0, -d, -w1, y1, -d, w1, y1, -d, c, c);
+            m.quad(w0, y0, d, w0, y0, -d, w1, y1, -d, w1, y1, d, 0xB94E2E, 0xB94E2E); m.quad(-w0, y0, -d, -w0, y0, d, -w1, y1, d, -w1, y1, -d, 0xB94E2E, 0xB94E2E);
+        }
+        return m.build(gl);
+    }
+
+    public void visit(int id) {
+        if (place != null && place.id == id) return;
+        if (near != null) { gl.upload(near, null, -1, null, -1, false); gl.upload(far, null, -1, null, -1, false); }
+        place = new Place(id, figure.crowd);
+        near = place.near.build(gl); far = place.far.build(gl);
+        cheer = 0;
+    }
+    public int triangles() { return (near[3] + far[3]) / 3; }
+
+    // ------------------------------------------------------------------ posing
+
+    /** Everyone in a kick. right: the kicker's stronger foot. shown: seconds since the kick was decided, for reactions. */
+    public void pose(Kick k, boolean computerKicks, boolean right, float dt, boolean snap) {
+        // The kicker's frame: origin at the ball, facing where the ball is meant to go.
+        float dir = U.atan2(-k.bx, k.bz) * 0.8f;
+        if (k.strike != null) dir = U.lerp(dir, k.strike.yaw, 0.6f);
+        float[] g = kicker.goal;
+        float rate = 0;
+        if (k.phase == Kick.WAIT) { if (computerKicks) { Moves.approach(g, 0, 0.62f, kicker.tmp); breathe(g); } else Moves.ready(g, clock); rate = 14; }
+        else if (k.phase == Kick.RUN) {
+            if (computerKicks) { Moves.approach(g, Math.min(k.t, 0.62f - 0.035f), 0.62f, kicker.tmp); rate = 40; }
+            else { Moves.lead(g, k.t); rate = 45; }
+            float s = k.swing();
+            if (s > 0.5f) { Moves.swing(g, -0.06f * (1 - s) * 2); rate = 0; }
+        } else {
+            float t = k.since;
+            Moves.swing(g, t);
+            rate = 0;
+            if (t > 0.85f && k.phase == Kick.OVER) { Moves.react(g, k.result == Kick.GOAL ? Moves.JOY : k.result == Kick.FRAME || k.result == Kick.SAVED ? Moves.HANDS_HEAD : Moves.HIPS, k.t, clock, g[Pose.PX] = 0.20f, 0.42f); rate = 9; }
+            else if (t > 0.7f) rate = 12;
+        }
+        if (!right) Pose.mirror(g);
+        kicker.settle(snap ? 0 : rate, dt);
+        kicker.stand(k.bx, 0, k.bz, U.PI - dir);
+
+        keeper.on = k.hasKeeper;
+        if (k.hasKeeper) {
+            Keeper q = k.keeper;
+            g = keeper.goal;
+            rate = 22;
+            float x = q.x, idle = k.phase == Kick.OVER ? k.t : 0;
+            if (q.state == Keeper.READY) {
+                Moves.keeperReady(g, clock, 0);
+                if (idle > 0.35f) { Moves.react(g, k.result == Kick.GOAL ? Moves.HIPS : Moves.CLAP, idle, clock, 0, 0); rate = 8; }
+            } else {
+                Moves.keeperDive(g, q, keeper.tmp, clock);
+                rate = q.t < 0.1f ? 45 : 0;
+                if (snap) rate = 0;
+                if (q.holding && idle > 0.7f && Math.abs(q.tx - q.startX) < 0.9f) { g[Pose.REACH] = 1; }
+            }
+            keeper.settle(snap ? 0 : rate, dt);
+            keeper.stand(x, 0, Keeper.Z - 0.12f, 0);
+        }
+        for (int i = 0; i < WALL; i++) {
+            Actor a = wall[i];
+            a.on = i < k.wallX.length;
+            if (!a.on) continue;
+            Moves.wall(a.goal, k.wallY, clock, i);
+            if (k.phase == Kick.OVER && k.t > 0.4f) Moves.react(a.goal, k.result == Kick.GOAL ? (i % 2 == 0 ? Moves.HIPS : Moves.HANDS_HEAD) : (i % 2 == 0 ? Moves.CLAP : Moves.FIST), k.t - 0.4f, clock + i, 0, 0);
+            a.settle(snap || k.wallY > 0 ? (snap ? 0 : 40) : 10, dt);
+            a.stand(k.wallX[i], 0, k.wallZ[i], U.atan2(k.bx - k.wallX[i], k.bz - k.wallZ[i]));
+        }
+    }
+
+    private void breathe(float[] g) { g[Pose.PY] += U.sin(clock * 2.2f) * 0.006f; g[Pose.CPITCH] += U.sin(clock * 2.2f) * 0.015f; }
+
+    /** One person at ease for the menus; mood 1 raises the arms. */
+    public void portrait(Actor a, float x, float z, float heading, float dt, int mood) {
+        a.on = true;
+        if (mood == 1) Moves.react(a.goal, Moves.FIST, clock % 3.2f, clock, 0, 0); else if (a.look.keeper && mood == 2) Moves.keeperReady(a.goal, clock, 0); else Moves.relax(a.goal, clock);
+        a.settle(8, dt);
+        a.stand(x, 0, z, heading);
+    }
+    public void hideAll() { kicker.on = keeper.on = false; for (Actor a : wall) a.on = false; }
+
+    /** Behind the ball, looking at the goal: ball near the bottom, goal just above the middle and as wide as fits. */
+    public void frameShot(float bx, float bz, float aspect) {
+        float d = U.len(bx, bz), ux = bx / d, uz = bz / d, back = 6.2f, h = 2.5f, all = d + back;
+        // A goal seen from the side looks narrower, so it can come closer; tall screens decide by width, wide ones by height.
+        float half = Math.max(Goal.HW * (0.35f + 0.65f * uz) / all / 0.66f, 0.40f * aspect), v = half / aspect;
+        float ball = (h - 0.1f) / back, middle = ball - 0.62f * v;
+        cam.want(bx + ux * back, h, bz + uz * back, 0, h - middle * all, 0, half);
+    }
+
+    /** Behind the goal, looking out past the keeper. */
+    public void frameSave(float bx, float bz, float aspect) {
+        // High enough to look over the bar at the kicker, close enough for the goal to fill the width.
+        float half = Math.max(0.40f, 0.55f * aspect), v = half / aspect, h = 5.9f, back = 8.2f;
+        float far = (h - 1.0f) / (back + 20), mid = far + Math.min(0.32f, 0.36f * v);
+        cam.want(-bx * 0.04f, h, -back, bx * 0.06f, h - mid * (back + 4), 4, half);
+        cam.wCut = -2.6f;
+    }
+
+    // ------------------------------------------------------------------ effects
+
+    public void clearTrail() { trn = 0; trailFade = 0; }
+
+    public void burst(float x, float y, float z, int n, float speed, float up, float size, float life, int c, float grav) {
+        for (int i = 0; i < n; i++) {
+            int o = bitAt * 10;
+            float a = rng.range(0, U.TAU), s = speed * rng.range(0.3f, 1);
+            bit[o] = x; bit[o + 1] = y; bit[o + 2] = z; bit[o + 3] = U.cos(a) * s; bit[o + 4] = up * rng.range(0.4f, 1.1f); bit[o + 5] = U.sin(a) * s; bit[o + 6] = 0.0001f; bit[o + 7] = life * rng.range(0.6f, 1.1f); bit[o + 8] = size * rng.range(0.6f, 1.3f) * (grav > 0 ? 1 : -1); bit[o + 9] = Float.intBitsToFloat(c & 0xFFFFFF | 0x01000000);
+            bitAt = (bitAt + 1) % 90;
+        }
+    }
+    public void turfBits(float x, float z, float k) { burst(x, 0.05f, z, (int) (5 + 6 * k), 1.6f * k + 0.5f, 2.2f * k + 0.6f, 0.022f, 0.6f, U.mix(place.grassA, 0x3A2A18, 0.25f), 1); }
+    public int turfColour() { return place.grassA; }
+
+    private void bits(float dt) {
+        for (int i = 0; i < bit.length; i += 10) {
+            if (bit[i + 6] <= 0) continue;
+            bit[i + 6] += dt;
+            float k = bit[i + 6] / bit[i + 7];
+            if (k >= 1) { bit[i + 6] = 0; continue; }
+            boolean heavy = bit[i + 8] > 0;
+            bit[i + 4] -= (heavy ? 7.5f : 0.4f) * dt;
+            float drag = heavy ? 1 : 1 - 2.2f * dt;
+            bit[i + 3] *= drag; bit[i + 5] *= drag;
+            bit[i] += bit[i + 3] * dt; bit[i + 1] = Math.max(0.01f, bit[i + 1] + bit[i + 4] * dt); bit[i + 2] += bit[i + 5] * dt;
+            float s = Math.abs(bit[i + 8]);
+            fx.sprite(this, bit[i], bit[i + 1], bit[i + 2], heavy ? s : s * (0.6f + 1.6f * k), Fx.DISC, heavy ? 0.6f : 0, Fx.a(Float.floatToRawIntBits(bit[i + 9]) & 0xFFFFFF, (heavy ? 0.95f : 0.35f) * (1 - k)));
+        }
+    }
+
+    private void specks(float dt) {
+        int kind = place.drift;
+        if (kind == 0) return;
+        float fall = kind == 3 ? 0.75f : kind == 1 ? 0.35f : kind == 2 ? 0.6f : 0.03f;
+        int n = kind == 4 ? 26 : kind == 3 ? 70 : 24;
+        for (int i = 0; i < n; i++) {
+            int o = i * 4;
+            float ph = drift[o + 3];
+            drift[o] += (0.35f + 0.3f * U.sin(clock * 0.7f + ph)) * dt; drift[o + 1] -= fall * (0.7f + 0.3f * U.sin(ph * 5)) * dt;
+            if (drift[o + 1] < 0) drift[o + 1] += 6;
+            float cx = U.lerp(cam.x, cam.tx, 0.35f), cz = U.lerp(cam.z, cam.tz, 0.35f);
+            float x = cx + wrap(drift[o] - cx, 7), z = cz + wrap(drift[o + 2] - cz, 10), y = drift[o + 1], s = kind == 3 ? 0.022f : kind == 4 ? 0.012f : 0.035f;
+            int c = kind == 1 ? 0xFBE3E4 : kind == 2 ? ((i & 1) == 0 ? 0xD98A34 : 0xC4602E) : kind == 3 ? 0xFFFFFF : 0xFFE9BC;
+            float d = U.sqrt((x - cam.x) * (x - cam.x) + (y - cam.y) * (y - cam.y) + (z - cam.z) * (z - cam.z)), a = U.smooth(2.2f, 4.5f, d) * U.smooth(0, 0.4f, y) * U.smooth(6, 5.3f, y);
+            if (kind == 1 || kind == 2) s *= 0.65f + 0.35f * U.sin(clock * 3 + ph * 7);
+            fx.sprite(this, x, y, z, s, Fx.DISC, kind == 1 || kind == 2 ? 0.7f : 0.1f, Fx.a(c, a * (kind == 4 ? 0.55f : 0.85f)));
+        }
+    }
+    private static float wrap(float v, float half) { v = (v + half) % (2 * half); if (v < 0) v += 2 * half; return v - half; }
+
+    private void gulls() {
+        for (int i = 0; i < place.birdsCount; i++) {
+            float a = clock * (0.07f + 0.012f * i) + i * 1.9f, r = 26 + i * 5, x = U.cos(a) * r, z = -46 + U.sin(a) * r * 0.5f, y = 13 + i * 1.9f + U.sin(clock * 0.5f + i) * 0.8f;
+            float dx = -U.sin(a), dz = U.cos(a) * 0.5f, f = U.sin(clock * 6 + i * 2) * U.smooth(-0.2f, 0.7f, U.sin(clock * 0.6f + i * 1.3f)), w = 0.75f;
+            int c = Fx.a(place.id == 0 ? 0xFFFFFF : 0x3C4456, 0.9f);
+            float l = U.len(dx, dz); dx /= l; dz /= l;
+            for (int s = -1; s <= 1; s += 2) {
+                float mx = x - dz * s * w * 0.5f, mz = z + dx * s * w * 0.5f, my = y + (0.16f + 0.18f * f), tx = x - dz * s * w - dx * 0.25f, tz = z + dx * s * w - dz * 0.25f, ty = y + 0.10f + 0.5f * f;
+                fx.strip(x, y, z, mx, my, mz, 0.07f, c, c); fx.strip(mx, my, mz, tx, ty, tz, 0.045f, c, c);
+            }
+        }
+    }
+
+    /** Spins the drawn ball. */
+    public void spin(float wx, float wy, float wz, float dt) {
+        float w = U.sqrt(wx * wx + wy * wy + wz * wz);
+        if (w < 0.02f || dt <= 0) return;
+        float a = Math.min(w, 60) * dt, c = U.cos(a), s = U.sin(a), t = 1 - c, x = wx / w, y = wy / w, z = wz / w;
+        float[] r = {t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c};
+        float[] o = new float[9];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) o[i * 3 + j] = r[i * 3] * rot[j] + r[i * 3 + 1] * rot[4 + j] + r[i * 3 + 2] * rot[8 + j];
+        for (int i = 0; i < 3; i++) { float l = 1 / U.sqrt(o[i * 3] * o[i * 3] + o[i * 3 + 1] * o[i * 3 + 1] + o[i * 3 + 2] * o[i * 3 + 2]); for (int j = 0; j < 3; j++) rot[i * 4 + j] = o[i * 3 + j] * l; }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private void col(int loc, int rgb, float k) { gl.u3f(loc, ((rgb >> 16) & 255) / 255f * k, ((rgb >> 8) & 255) / 255f * k, (rgb & 255) / 255f * k); }
+
+    private void skyLight(Prog p) {
+        Place s = place;
+        col(p.u("uSkyTop"), s.skyTop, 1); col(p.u("uSkyMid"), s.skyMid, 1); col(p.u("uSkyLow"), s.skyLow, 1); col(p.u("uGlow"), s.glow, 1);
+        gl.u3f(p.u("uSun"), s.sun[0], s.sun[1], s.sun[2]); gl.u1f(p.u("uNight"), s.night);
+    }
+
+    private void light(Prog p) {
+        gl.use(p.id);
+        gl.m4(p.u("uVP"), vp);
+        skyLight(p);
+        Place s = place;
+        col(p.u("uSunCol"), s.sunCol, s.sunPow); col(p.u("uAmb"), s.amb, s.ambPow); col(p.u("uGround"), s.ground, s.ambPow * 0.75f);
+        gl.u3f(p.u("uEye"), cam.x, cam.y, cam.z); gl.u1f(p.u("uHaze"), s.haze);
+        gl.m4(p.u("uShVP"), shVP);
+        gl.u1i(p.u("uShade"), 2);
+        gl.u1f(p.u("uTime"), clock % 1000);
+    }
+
+    private void mesh(int[] m) { gl.draw(m, 0, m[3]); }
+
+    private void actors(Prog p, boolean colour) {
+        for (int i = -2; i < WALL; i++) {
+            Actor a = i == -2 ? kicker : i == -1 ? keeper : wall[i];
+            if (!a.on) continue;
+            gl.v4(p.u("uBone[0]"), Figure.BONES * 3, a.pose.out);
+            Look l = a.look;
+            if (colour) {
+                a.colours();
+                gl.v4(p.u("uSlot[0]"), Figure.SLOTS, a.slots);
+                col(p.u("uAlt"), l.shirt2, 1); col(p.u("uHair"), Look.HAIR[l.hairColor % Look.HAIR.length], 1); col(p.u("uTrim"), l.trim, 1); col(p.u("uBoot2"), l.boots2, 1); col(p.u("uIris"), l.eyes(), 1); gl.u1f(p.u("uCurl"), l.hair == 0 || l.hair == 2 || l.hair == 3 || l.hair == 7 ? 1 : l.hair == 10 ? -1 : 0); gl.u1f(p.u("uStubble"), l.face == 1 ? 0 : l.beard ? 0.55f : l.face == 2 ? 0.34f : 0.12f); gl.u1i(p.u("uPattern"), l.pattern); col(p.u("uNum"), l.numberColor(), 1);
+                int n = l.number;
+                digit(p.u("uD0"), n >= 10 ? n / 10 % 10 : n); digit(p.u("uD1"), n % 10); gl.u1f(p.u("uDigits"), n >= 10 ? 2 : 1);
+            }
+            // Nearer people get the finer model; what matters is how large they are on screen.
+            float far = U.sqrt((a.x - cam.x) * (a.x - cam.x) + (a.z - cam.z) * (a.z - cam.z)) * cam.half;
+            figure.draw(gl, l, colour && far < FINE ? 0 : 1, alone);
+        }
+    }
+
+    private void digit(int loc, int d) { Font.Glyph g = font.glyph((char) ('0' + d)); gl.u4f(loc, g.u0, g.v0, g.u1, g.v1); }
+
+    private void things(Prog p, Kick k, boolean colour) {
+        for (int i = 0; i < k.things.size(); i++) {
+            Thing t = k.things.get(i);
+            if (t.kind == Thing.DISC) continue;
+            float f = t.flash;
+            java.util.Arrays.fill(model, 0);
+            model[15] = 1; model[12] = t.x; model[13] = t.kind == Thing.DUMMY ? 0 : t.y; model[14] = t.z;
+            if (t.kind == Thing.BOX) { model[0] = t.w; model[5] = t.h; model[10] = t.d; }
+            else { float s = t.kind == Thing.RING ? t.r + 0.05f : 1; if (t.kind == Thing.RING && t.done) s *= 1 + 0.12f * f; model[0] = model[5] = model[10] = s; }
+            gl.m4(p.u("uM"), model);
+            if (colour) { int c = t.kind == Thing.BOX ? BOXES[t.look % BOXES.length] : t.done ? 0x5FC08A : 0xFFFFFF; gl.u4f(p.u("uTint"), (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, t.kind == Thing.BOX ? 0.0f : t.done && t.kind == Thing.RING ? 0.75f : 0); if (t.kind == Thing.BOX) { gl.u3f(p.u("uAmb"), (c >> 16 & 255) / 255f * 0.62f, (c >> 8 & 255) / 255f * 0.62f, (c & 255) / 255f * 0.62f); col(p.u("uSunCol"), U.mix(c, place.sunCol, 0.25f), place.sunPow * 0.85f); } }
+            mesh(t.kind == Thing.RING ? ring : t.kind == Thing.BOX ? unitBox : dummy);
+            if (colour && t.kind == Thing.BOX) { col(p.u("uAmb"), place.amb, place.ambPow); col(p.u("uSunCol"), place.sunCol, place.sunPow); }
+        }
+        gl.m4(p.u("uM"), one);
+        if (colour) gl.u4f(p.u("uTint"), 0, 0, 0, 0);
+    }
+    private static final int[] BOXES = {0xC98F55, 0x2F8F96, 0xE4683F, 0x7F93BC};
+
+    /** Something the interface wants marked in the scene. */
+    public float markX, markY, markA, markR = 0.3f;
+    /** Free kick spot ring. */
+    public float spotX, spotZ, spotA;
+
+    /** w and h are the pixels of the screen. dt 0 redraws a still scene. */
+    public void draw(Kick k, float dt, int w, int h) {
+        clock += dt;
+        cheer = Math.max(0, cheer - dt * 0.30f);
+        cam.matrices(view, proj, w / (float) h);
+        M4.mul(vp, proj, view);
+        Ball b = k.ball;
+        boolean ball = showBall;
+        spin(b.wx, b.wy, b.wz, dt);
+
+        // Light's view of the middle of things.
+        Place s = place;
+        float cx = 0, cz = 11, span = 17.5f;
+        M4.lookAt(shV, cx + s.sun[0] * 60, s.sun[1] * 60, cz + s.sun[2] * 60, cx, 0, cz);
+        java.util.Arrays.fill(shP, 0);
+        shP[0] = 1 / span; shP[5] = 1 / span; shP[10] = -2 / 90f; shP[14] = -(60 - 45) * 2 / 90f - 1; shP[15] = 1;
+        M4.mul(shVP, shP, shV);
+        gl.blend(0); gl.depth(true, true);
+        gl.beginShadow(shadow, SHADOW);
+        gl.use(shWorld.id);
+        gl.m4(shWorld.u("uVP"), shVP); gl.m4(shWorld.u("uM"), one); gl.u1f(shWorld.u("uTime"), clock % 1000); gl.u1f(shWorld.u("uCheer"), Math.min(1, cheer));
+        gl.u1f(shWorld.u("uCut"), cam.cut);
+        mesh(near); mesh(frame);
+        things(shWorld, k, false);
+        gl.use(shBody.id);
+        gl.m4(shBody.u("uVP"), shVP);
+        actors(shBody, false);
+        if (ball) { gl.use(shBall.id); gl.m4(shBall.u("uVP"), shVP); ballAt(shBall, b); mesh(ballMesh); }
+        gl.endShadow(w, h);
+        gl.bind(2, shadow[1]);
+
+        light(grass);
+        gl.bind(0, noise); gl.u1i(grass.u("uTex"), 0);
+        turf(grass);
+        col(grass.u("uOut"), s.outer, 1); col(grass.u("uLine"), s.line, 1); gl.u4f(grass.u("uField"), 27, 44, 3.4f, cam.cut > -100 ? 0.3f : 1);
+        contact(b, ball);
+        gl.v4(grass.u("uSpots[0]"), 8, spots);
+        mesh(ground);
+
+        if (detail > 0) {
+            light(blade);
+            gl.u1i(blade.u("uTex"), 0); turf(blade);
+            // Around the ball's spot, a little towards the eye.
+            float dx = cam.x - k.bx, dz = cam.z - k.bz, l = Math.max(1e-3f, U.len(dx, dz));
+            gl.u4f(blade.u("uAt"), k.bx + dx / l * 1.2f, 0, k.bz + dz / l * 1.2f, BLADE_R);
+            if (l < 14) gl.draw(blades, 0, detail > 1 ? bladeCount : bladeCount / 2);
+        }
+
+        light(world);
+        gl.u1i(world.u("uTex"), 0); gl.m4(world.u("uM"), one); gl.u1f(world.u("uCheer"), Math.min(1, cheer)); gl.u4f(world.u("uTint"), 0, 0, 0, 0);
+        gl.u1f(world.u("uCut"), cam.cut);
+        mesh(near); mesh(far);
+        gl.u1f(world.u("uCut"), -999); col(world.u("uAmb"), s.amb, s.ambPow * 1.25f); col(world.u("uGround"), s.amb, s.ambPow);
+        mesh(frame);
+        col(world.u("uAmb"), s.amb, s.ambPow); col(world.u("uGround"), s.ground, s.ambPow * 0.75f);
+        things(world, k, true);
+
+        light(ink); gl.u1f(ink.u("uInk"), 0.0030f * cam.half / 0.3f);
+        actors(ink, true);
+        light(body); gl.u1f(body.u("uInk"), 0);
+        gl.bind(1, font.tex); gl.u1i(body.u("uFont"), 1); gl.u1f(body.u("uFade"), 1);
+        actors(body, true);
+
+        if (ball) {
+            light(ballP);
+            ballAt(ballP, b);
+            gl.u1i(ballP.u("uStyle"), ballStyle); col(ballP.u("uC0"), ballA, 1); col(ballP.u("uC1"), ballB, 1); col(ballP.u("uC2"), ballC, 1);
+            mesh(ballMesh);
+        }
+
+        // Sky last: only where nothing else was drawn.
+        gl.use(sky.id);
+        skyLight(sky);
+        gl.bind(0, noise); gl.u1i(sky.u("uTex"), 0);
+        float hx = 1 / proj[0], hy = 1 / proj[5], sh = proj[9] / proj[5];
+        gl.u3f(sky.u("uRight"), view[0] * hx, view[4] * hx, view[8] * hx); gl.u3f(sky.u("uUp"), view[1] * hy, view[5] * hy, view[9] * hy);
+        gl.u3f(sky.u("uFwd"), -view[2] + view[1] * sh, -view[6] + view[5] * sh, -view[10] + view[9] * sh);
+        gl.u1f(sky.u("uTime"), clock % 5000); gl.u1f(sky.u("uCloud"), s.cloud); gl.u1f(sky.u("uAurora"), s.aurora); col(sky.u("uCloudCol"), s.cloudCol, 1);
+        mesh(screenQuad);
+
+        gl.blend(1); gl.depth(true, false);
+        if (showNet) {
+            fillNet(k.net);
+            gl.upload(netMesh, netB, NetCloth.N * 20, null, 0, true);
+            gl.use(netP.id);
+            gl.m4(netP.u("uVP"), vp);
+            int nc = U.mix(0xFFFFFF, s.amb, 0.25f);
+            gl.u4f(netP.u("uTint"), (nc >> 16 & 255) / 255f, (nc >> 8 & 255) / 255f, (nc & 255) / 255f, 0.80f);
+            mesh(netMesh);
+        }
+        gl.use(fxP.id);
+        gl.m4(fxP.u("uVP"), vp);
+        fx.begin();
+        if (spotA > 0) fx.ground(spotX, spotZ, 0.34f + 0.03f * U.sin(clock * 3), 0, Fx.RING, 0.15f, Fx.a(0xFFFFFF, spotA));
+        for (int i = 0; i < k.things.size(); i++) { Thing t = k.things.get(i); if (t.kind == Thing.DISC) disc(t); }
+        gulls();
+        specks(dt);
+        ballTrail(k, dt);
+        bits(dt);
+        if (markA > 0) { fx.upright(markX, markY, Keeper.Z, markR, Fx.RING, 0.35f, Fx.a(0xFFFFFF, markA)); fx.upright(markX, markY, Keeper.Z, markR * 0.18f, Fx.DISC, 0.8f, Fx.a(0xFFFFFF, markA)); }
+        fx.flush(gl);
+        gl.depth(false, false); gl.blend(0);
+    }
+
+    /** Just the kicker or the ball, nothing behind: for the pictures in lists. what: 0 person, 1 kit, 2 boots, 3 gloves, 4 ball. */
+    public void still(Kick k, int what, int w, int h) {
+        cam.matrices(view, proj, w / (float) h);
+        M4.mul(vp, proj, view);
+        java.util.Arrays.fill(shVP, 0); shVP[12] = 9; shVP[15] = 1; // nothing casts shadows
+        gl.blend(0); gl.depth(true, true); gl.bind(2, shadow[1]);
+        if (what == 4) { light(ballP); ballAt(ballP, k.ball); gl.u1i(ballP.u("uStyle"), ballStyle); col(ballP.u("uC0"), ballA, 1); col(ballP.u("uC1"), ballB, 1); col(ballP.u("uC2"), ballC, 1); mesh(ballMesh); return; }
+        alone = what;
+        light(ink); gl.u1f(ink.u("uInk"), 0.0075f * cam.half / 0.3f); actors(ink, true);
+        light(body); gl.u1f(body.u("uInk"), 0); gl.bind(1, font.tex); gl.u1i(body.u("uFont"), 1); gl.u1f(body.u("uFade"), 1); actors(body, true);
+        alone = 0;
+    }
+
+    private void turf(Prog p) { col(p.u("uA"), place.grassA, 1); col(p.u("uB"), place.grassB, 1); gl.u1f(p.u("uSnow"), place.snow); }
+
+    private void ballAt(Prog p, Ball b) { gl.v4(p.u("uRot[0]"), 3, rot); // Seen from the goal, a distant ball is drawn a little larger so it can be followed.
+        gl.u4f(p.u("uAt"), b.x, b.y, b.z, Goal.BALL * (cam.cut > -100 ? 1 + 0.55f * U.smooth(3, 18, b.z) : 1)); }
+
+    /** Soft darkening where feet and ball meet the grass, on top of the cast shadows. */
+    private void contact(Ball b, boolean ball) {
+        java.util.Arrays.fill(spots, 0);
+        int n = 0;
+        if (ball) { spots[0] = b.x; spots[1] = b.z; spots[2] = 0.17f + b.y * 0.35f; spots[3] = 0.62f * U.smooth(1.6f, 0.1f, b.y); n = 1; }
+        for (int i = -2; i < WALL && n < 8; i++) { Actor a = i == -2 ? kicker : i == -1 ? keeper : wall[i]; if (a.on) { spots[n * 4] = a.x; spots[n * 4 + 1] = a.z; spots[n * 4 + 2] = 0.55f; spots[n * 4 + 3] = 0.34f; n++; } }
+    }
+
+    private void disc(Thing t) {
+        float f = t.flash, s = t.r * (t.done ? 1 + 0.15f * f : 1);
+        int c = t.done ? 0x5FC08A : t.points >= 3 ? 0xD9483B : t.points == 2 ? 0xF0A53A : 0x2F7F9E;
+        fx.upright(t.x, t.y, 0.02f, s, Fx.TARGET, 0, Fx.a(c, t.done ? 0.35f + 0.5f * f : 0.95f));
+        if (f > 0) fx.upright(t.x, t.y, 0.03f, s * (1.1f + 1.2f * (1 - f)), Fx.RING, 0.2f, Fx.a(0xFFFFFF, f));
+    }
+
+    private int laid;
+    private void ballTrail(Kick k, float dt) {
+        Ball b = k.ball;
+        boolean live = k.phase == Kick.FLIGHT && b.speed() > 7;
+        if (live && dt > 0) {
+            if (trn == 0) trailFade = 1;
+            if (trn < 72) trn++;
+            laid++;
+            for (int i = trn - 1; i > 0; i--) { tr[i * 3] = tr[i * 3 - 3]; tr[i * 3 + 1] = tr[i * 3 - 2]; tr[i * 3 + 2] = tr[i * 3 - 1]; }
+            tr[0] = b.x; tr[1] = b.y; tr[2] = b.z;
+        } else trailFade = Math.max(0, trailFade - dt * 1.1f);
+        if (trn < 2 || trailFade <= 0) { if (trailFade <= 0 && !live) trn = 0; return; }
+        for (int i = 0; i + 1 < trn; i++) {
+            float t = i / (trn - 1f), u = (i + 1) / (trn - 1f), a = 0.78f * trailFade * (1 - t * t), c = 0.78f * trailFade * (1 - u * u);
+            fx.ribbon(tr[i * 3], tr[i * 3 + 1], tr[i * 3 + 2], tr[i * 3 + 3], tr[i * 3 + 4], tr[i * 3 + 5], 0.080f * (1 - 0.9f * t), 0.080f * (1 - 0.9f * u), laid - i, laid - i - 1, cam.x, cam.y, cam.z, Fx.a(trail, a), Fx.a(trail, c));
+        }
+    }
+
+    // ------------------------------------------------------------------ between the screen and the pitch
+
+    /** Projects a point to 0..1 across and down the screen. */
+    public boolean project(float x, float y, float z, float[] o) {
+        float w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        if (w < 0.05f) return false;
+        o[0] = 0.5f + 0.5f * (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w; o[1] = 0.5f - 0.5f * (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
+        return true;
+    }
+
+    /** The direction under a point of the screen (0..1), into o; the ray starts at the camera. */
+    public void ray(float sx, float sy, float[] o) {
+        float nx = sx * 2 - 1, ny = 1 - sy * 2, a = nx / proj[0], b = (ny + proj[9]) / proj[5];
+        for (int i = 0; i < 3; i++) o[i] = view[i * 4] * a + view[i * 4 + 1] * b - view[i * 4 + 2];
+    }
+
+    /** Where that ray meets the upright plane at z. */
+    public void onPlane(float sx, float sy, float z, float[] o) {
+        ray(sx, sy, o);
+        float t = Math.abs(o[2]) < 1e-5f ? 0 : (z - cam.z) / o[2];
+        o[0] = cam.x + o[0] * t; o[1] = cam.y + o[1] * t; o[2] = t;
+    }
+}

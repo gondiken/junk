@@ -1,0 +1,30 @@
+# Far Post
+
+A calm free-kick game for Android: swipe to bend the ball round the wall, then dive in goal when the other side kicks. It is an original game with its own players, grounds, art and sound, made for personal use. Native, offline, no ads, purchases, timers or chance.
+
+- **Tour**: 32 rivals at eight grounds, each a little harder. Beating one wins a named piece of gear, shown beforehand.
+- **Cups**: three knock-outs of eight. **Set pieces**: 48 puzzles. **Targets**: ten balls, the same every time.
+- **Practice**: free kicks from anywhere, or saves, with no score kept.
+- **Locker**: your player, 39 kits, boots, balls and gloves. Gear helps a little; everything can be done with what you start with.
+
+## Build
+
+```sh
+sudo apt-get install default-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java
+KEYSTORE=/path/to/signing.keystore ./build.sh    # makes build/far-post.apk
+```
+
+Always sign with the same key and raise `versionCode` in `android/AndroidManifest.xml`, or the phone will not install the new version over the old one. The key is not in this repository.
+
+## Layout
+
+- `core/`: the game in plain Java. `sim/` ball flight, wall and keeper; `game/` rules, menus, saving; `gfx/` drawing (OpenGL ES 3).
+- `android/`: the thin part that knows about the phone: screen, touch, sound, vibration.
+- `assets/`: made by the scripts in `tools/`: `sculpt.py` (people), `make_sounds.py`, `bake_font.py`, `make_icon.py` (icon, logo, pictures of gear).
+- `test/`: runs on a desktop with the LWJGL 3 jars (core, opengles, egl and their natives) on the class path. `SimTest` ball and keeper, `PieceTest` every set piece can be done, `BotTest` plays whole duels and taps at random; `Tour`, `Look3D`, `Close` and `Pictures` draw stills.
+
+New gear goes at the end of its list in `Gear.java`, because saves refer to it by position.
+
+## Credits
+
+Lettering: Kaisei Tokumin (SIL Open Font Licence, `assets/KAISEI-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`.

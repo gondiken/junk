@@ -1,0 +1,60 @@
+Sounds made from earshot by Leon Lin (https://github.com/Leonxlnx/earshot), MIT licence below, as packed in npm @storytype/sounds-earshot.
+Used: applause/audience, ball/bounce, ball/kick, chirp/robin, clap/group, clap/hands, cloth/rustle, crowd/boo, crowd/cheer, heavy_drop/floor, hit/metal, hit/wood, impact/punch, knock/wood, land/grass, leather/grab, page/turn, paper/card, punch/body, stamp/press, step/grass, swipe/cloth, tick/wood, waves/pebbles, waves/sand, whistle/referee
+
+Public domain (CC0) recordings behind them:
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>: `next/page`, `back/turn`, `back/leaf`, `flick/paper`, `slide/paper`, `page/turn`
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>: `next/page`, `back/turn`, `back/leaf`, `flick/paper`, `slide/paper`, `page/turn`
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>: `next/page`, `back/turn`, `back/leaf`, `flick/paper`, `slide/paper`, `page/turn`
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: `success/rise`, `success/fifth`, `success/triad`, `success/done`, `like/twinkle`, `error/fall`, `error/double`, `warning/pulse`, `delete/drop`, `notify/pair`, `notify/lift`, `notify/motif`, `notify/single`, `timer/done`, `send/lift`, `receive/drop`, `toggle/up`, `toggle/down`, `open/lift`, `close/drop`, `next/step`, `back/step`, `tap/tone`, `hover/tone`, `purchase/chime`, `thump/appear`, `boom/wide`, `rise/tension`, `stop/tape`, `stop/roll`, `swell/cymbal`, `swell/gong`, `roll/timpani`, `roll/drum`, `thump/soft`, `braam/brass`, `logo/duo`, `logo/motif`, `startup/rise`, `shutdown/fall`, `shine/air`, `anvil/strike`, `brake_drum/hit`, `level_up/fanfare`, `win/fanfare`, `coin/soft`, `power_up/rise`, `power_down/fall`, `secret/reveal`, `menu/move`, `menu/select`, `menu/back`, `lose/descend`, `heal/chime`, `checkpoint/chime`, `tom/floor`, `hat/closed`, `shaker/tick`, `snare/fat`, `rim/shot`, `tom/high`, `hat/pedal`, `tambourine/hit`, `tambourine/shake`, `conga/muted`, `bongo/high`, `bongo/low`, `darbuka/hit`, `frame_drum/deep`, `clave/click`, `cabasa/hit`, `slapstick/crack`, `timpani/hit`, `gong/hit`, `cymbal/orchestral`, `rim/click`, `hat/open`, `crash/bright`, `clap/group`, `conga/open`, `cajon/bass`, `shaker/roll`, `note/marimba`, `note/harp`
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>: `hit/drop`, `title/bag`, `title/door`, `impact/car`, `impact/slam`, `logo/bag`, `drop/sack`, `boom/deep`, `boom/short`, `slam/title`, `impact/suck`, `sting/reveal`, `cloth/rustle`, `belt/buckle`, `door/creak`, `lock/latch`, `book/place`, `leather/grab`, `bag/drop`, `knife/slice`, `pot/clang`
+- "Wooden chair falling on carpet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-chair-falling-on-carpet-s0516.html>: `heavy_drop/floor`
+- "Plant a wooden picket" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plant-a-wooden-picket-s1389.html>: `heavy_drop/floor`
+- "Fall 2 sheet steel bars #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html>: `heavy_drop/floor`
+- "Fall 2 sheet steel bars #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html>: `heavy_drop/floor`
+- "Ball Kicked" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ball-kicked-s1044.html>: `ball/kick`
+- "Balloon against wall #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/balloon-against-wall-2-s1826.html>: `ball/bounce`
+- "Robin #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-5-s1671.html>: `chirp/robin`
+- "Robin #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-7-s1673.html>: `chirp/robin`
+- "Robin #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-1-s1667.html>: `chirp/robin`
+- "Applause concert bar #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-5-s2483.html>: `applause/audience`
+- "Applause Concert Bar #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-4-s2482.html>: `applause/audience`
+- "Applause concert bar #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-3-s2481.html>: `applause/audience`
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/>: `crowd/cheer`
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/>: `crowd/cheer`
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/>: `crowd/cheer`
+- "Referee whistle sound.wav" by Rosa-Orenes256 (CC0 1.0), <https://freesound.org/people/Rosa-Orenes256/sounds/538422/>: `whistle/referee`
+- "Booing Crowd" by NeoSpica (CC0 1.0), <https://freesound.org/people/NeoSpica/sounds/504621/>: `crowd/boo`
+- "crowd booing" by HowardV (CC0 1.0), <https://freesound.org/people/HowardV/sounds/264378/>: `crowd/boo`
+- "Sea of the beach of Dellec #3" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/sea-of-the-beach-of-dellec-3-s2566.html>: `waves/pebbles`
+- "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html>: `waves/sand`
+- "Jumping on Grass #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-1-s1839.html>: `land/grass`
+- "Jumping on grass #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-2-s1840.html>: `land/grass`
+- "Punch #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punches-s0444.html>: `punch/body`
+- "Punch #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-5-s2460.html>: `punch/body`
+- "Punch #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-4-s2459.html>: `punch/body`
+- "Punch #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/punch-6-s2461.html>: `punch/body`
+- "Fist Punch or kick" by rcroller (CC0 1.0), <https://freesound.org/people/rcroller/sounds/424144/>: `punch/body`
+- "Face Punch, Body Impact, 4x" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/503277/>: `punch/body`
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/>: `clap/hands`
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
