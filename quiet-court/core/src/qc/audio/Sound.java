@@ -3,7 +3,7 @@ package qc.audio;
 import java.util.Random;
 
 /**
- * All sound. Strikes, bounces, steps and places are recordings layered and varied beforehand (see art/sounds); the slow
+ * All sound. Strikes, bounces, steps and places are recordings cut and tuned beforehand (see art/sounds); the slow
  * music is made while the game runs. render is called from the audio thread; everything else may be called from the game.
  */
 public final class Sound {
@@ -14,10 +14,10 @@ public final class Sound {
     private static final String[] NAMES = {"hit", "hit_soft", "hit_hard", "bounce_hard", "bounce_clay", "bounce_grass", "bounce_wood", "bounce_carpet",
             "net", "cord", "tap", "clap", null, "clap_long", "step_hard", "step_clay", "step_grass", "step_snow",
             "slide", "squeak", "swing", null, null};
-    /** Loops heard at each place, and how loud: two apiece. */
-    private static final String[][] PLACES = {{"sea", "open"}, {"leaves", null}, {"leaves", "water"}, {"open", "crickets"},
-            {"city", null}, {"open", null}, {"water", null}, {"peak", null}};
-    private static final float[][] LOUD = {{0.62f, 0.15f}, {0.5f, 0}, {0.42f, 0.14f}, {0.36f, 0.05f}, {0.5f, 0}, {0.4f, 0}, {0.34f, 0}, {0.42f, 0}};
+    /** The recording heard at each place, how loud, and the calls heard now and then. Where nothing would sound natural it is simply quiet. */
+    private static final String[] PLACES = {"sea", "birds", "stream", "crickets", "cars", "chimes", "drops", null};
+    private static final float[] LOUD = {0.30f, 0.11f, 0.08f, 0.05f, 0.16f, 0.05f, 0.12f, 0};
+    private static final String[] CALLS = {null, null, "bird", null, null, null, "bird", "owl"};
 
     private static final class Clip {
         float[] s;
@@ -50,9 +50,9 @@ public final class Sound {
 
     private final Random rnd = new Random(9);
     private double t;
-    private final double[] loopAt = new double[4];
-    private final Clip[] loop = new Clip[2];
-    private final int[] loopOf = {-1, -1};
+    private Clip[] loop;
+    private int loopOf = -1;
+    private double loopAt;
     private float callT = 1.5f;
     private final Tone[] tones = new Tone[20];
     private double beat;
@@ -240,29 +240,22 @@ public final class Sound {
                 }
             }
 
-            // The place, cross-faded when it changes. Each side hears another part of the loop, and the two drift apart.
+            // The place, cross-faded when it changes. The recording keeps its own rise and fall.
             boolean same = placeNow == place;
             ambNow += ((same ? ambience : 0) - ambNow) * 0.00006f;
             if (!same && ambNow < 0.01f) placeNow = place;
-            if (ambNow > 0.002f && placeNow >= 0) {
-                for (int k = 0; k < 2; k++) {
-                    String name = PLACES[placeNow][k];
-                    if (name == null) continue;
-                    if (loop[k] == null || loopOf[k] != placeNow) {
-                        loop[k] = clips.get(name)[0];
-                        loopOf[k] = placeNow;
-                        loopAt[k * 2] = 0;
-                        loopAt[k * 2 + 1] = loop[k].s.length * 0.47;
-                    }
-                    float[] d = loop[k].s;
-                    float g = LOUD[placeNow][k] * ambNow * (0.8f + 0.2f * (float) Math.sin(t * 0.23 + k * 2)), h = 1.6f - g / (LOUD[placeNow][k] * ambNow);
-                    l += at(d, loopAt[k * 2]) * g;
-                    r += at(d, loopAt[k * 2 + 1]) * LOUD[placeNow][k] * ambNow * h;
-                    loopAt[k * 2] += loop[k].rate * 0.985;
-                    loopAt[k * 2 + 1] += loop[k].rate * 0.93;
-                    if (loopAt[k * 2] >= d.length) loopAt[k * 2] -= d.length;
-                    if (loopAt[k * 2 + 1] >= d.length) loopAt[k * 2 + 1] -= d.length;
+            if (ambNow > 0.002f && placeNow >= 0 && PLACES[placeNow] != null) {
+                if (loopOf != placeNow) {
+                    loop = clips.get(PLACES[placeNow]);
+                    loopOf = placeNow;
+                    loopAt = 0;
                 }
+                float g = LOUD[placeNow] * ambNow;
+                float[] left = loop[0].s, right = loop[loop.length - 1].s;
+                l += at(left, loopAt) * g;
+                r += at(right, loopAt) * g;
+                loopAt += loop[0].rate;
+                if (loopAt >= left.length) loopAt -= left.length;
             }
 
             if ((i & 63) == 0) schedule(64f / RATE);
@@ -324,16 +317,11 @@ public final class Sound {
                 step++;
             }
         }
-        if (ambNow < 0.05f || placeNow < 0) return;
+        if (ambNow < 0.05f || placeNow < 0 || CALLS[placeNow] == null) return;
         callT -= dt;
         if (callT > 0) return;
-        float pan = rnd.nextFloat() * 1.4f - 0.7f;
-        callT = 5 + rnd.nextFloat() * 11;
-        // Birds in the woods, the garden, the fields and the glasshouse
-        if (placeNow == 1 || placeNow == 2 || placeNow == 3 || placeNow == 6) {
-            Clip[] b = clips.get("bird");
-            voice(b[rnd.nextInt(b.length)], 0.10f + 0.10f * rnd.nextFloat(), pan, 0.72f + 0.22f * rnd.nextFloat(), 0.35f + 0.4f * rnd.nextFloat(), PLACE, 0);
-            if (rnd.nextFloat() < 0.3f) callT = 1.2f + rnd.nextFloat();
-        }
+        callT = 9 + rnd.nextFloat() * 16;
+        Clip[] c = clips.get(CALLS[placeNow]);
+        voice(c[rnd.nextInt(c.length)], 0.10f + 0.08f * rnd.nextFloat(), rnd.nextFloat() * 1.4f - 0.7f, 0.94f + 0.1f * rnd.nextFloat(), 0.3f + 0.3f * rnd.nextFloat(), PLACE, 0);
     }
 }

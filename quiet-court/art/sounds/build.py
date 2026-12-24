@@ -1,14 +1,15 @@
 """Builds assets/sounds.bin: ball, racket, net, feet, air, people and places.
 
-Usage: build.py <folder with the earshot mp3 files> <out> [folder for wav copies to listen to]
+Usage: build.py <folder of source folders> <out> [folder for wav copies to listen to]
 
-Strikes and bounces are layered: a real recording for the grain of it, the few resonances a racket or a court adds,
-the short push of the ball itself, and the first reflections of an open-air court. Each comes in several versions,
-because the ear notices a repeated strike at once. Needs numpy, scipy and miniaudio.
+The ball, the racket and the places are real recordings, only cut, cleaned and tuned: anything built from noise ends up
+sounding like noise. The source folder holds one folder for each source named in assets/sound-license.txt:
+earshot, tennis, places and cc0. Needs numpy, scipy, miniaudio and ffmpeg.
 """
-import sys, struct, zlib, wave, os
+import sys, struct, zlib, wave, os, subprocess
 import numpy as np, miniaudio
-from scipy.signal import butter, sosfilt, resample_poly
+from scipy.signal import butter, sosfilt, sosfiltfilt, stft, istft
+from scipy.ndimage import uniform_filter1d
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 R = 48000
@@ -17,8 +18,24 @@ clips = []
 
 
 def rec(name, rate=R):
-    d = miniaudio.decode_file('%s/%s.mp3' % (SRC, name), output_format=miniaudio.SampleFormat.FLOAT32, nchannels=1, sample_rate=rate)
+    d = miniaudio.decode_file('%s/earshot/%s.mp3' % (SRC, name), output_format=miniaudio.SampleFormat.FLOAT32, nchannels=1, sample_rate=rate)
     return np.array(d.samples, dtype=np.float64)
+
+
+def real(path, rate=R, start=0., secs=None):
+    """A recording, as two rows: left and right."""
+    b = subprocess.run(['ffmpeg', '-v', 'error', '-i', '%s/%s' % (SRC, path), '-ac', '2', '-ar', str(rate), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(b, np.float32).reshape(-1, 2).T.astype(np.float64)[:, int(start * rate):]
+    return x if secs is None else x[:, :int(secs * rate)]
+
+
+def clean(x, rate, amount=1.6, floor=.06, hold=30):
+    """Takes the steady hiss of the microphone out, leaving what rises above it."""
+    f, t, z = stft(x, rate, nperseg=1024); m = np.abs(z)
+    hiss = np.percentile(m, hold, axis=-1, keepdims=True)
+    g = np.maximum(floor, 1 - (amount * hiss / (m + 1e-12)) ** 2)
+    g = uniform_filter1d(uniform_filter1d(g, 3, axis=-1), 3, axis=-2)
+    return istft(z * g, rate, nperseg=1024)[1][..., :x.shape[-1]]
 
 
 def band(x, lo=None, hi=None, order=2, rate=R):
@@ -77,66 +94,55 @@ def outdoors(x, near=0.16, far=0.05):
     return o
 
 
+def single(path, count, apart, before=.004):
+    """The clearest separate knocks in a recording: where each begins."""
+    x = real(path).mean(0); q = band(x, 150, 9000); e = uniform_filter1d(np.abs(q), int(.004 * R)); at = []
+    left = e.copy(); left[-min(int(.3 * R), len(e) // 3):] = 0
+    while len(at) < count and left.max() > 0:
+        i = int(left.argmax()); left[max(0, i - int(apart * R)):i + int(apart * R)] = 0
+        lead = np.nonzero(e[max(0, i - int(.03 * R)):i + 1] < .12 * e[i])[0]
+        at.append(max(0, i - int(.03 * R)) + (lead[-1] if len(lead) else 0) - int(before * R))
+    return x, sorted(max(0, i) for i in at)
+
+
 def level(x, peak): return x * peak / np.abs(x).max()
 
 
 def add(name, x, peak=.9, rate=R, pack=False): clips.append((name, rate, pack, level(x, peak) if peak else x))
 
 
-hit = rec('racket-hit'); ball = rec('ball-bounce')
+def knocks(path, count, apart, secs):
+    """Separate strikes out of one recording, loudest kept, each trimmed to where it begins."""
+    x, at = single('tennis/' + path, count, apart, .002)
+    return [level(cut(x, i / R, secs, .6, .0005), 1) for i in at]
 
 
-def strike(power, k):
-    """power 0 for a touch, 1 for a full swing."""
-    j = lambda s: 1 + rng.uniform(-s, s)
-    grain = cut(speed(hit, (0.93 + .12 * power) * j(.035)), .069, .20 - .04 * power, .75)
-    grain = level(band(grain, 230, 3200 + 6500 * power), 1)
-    bed = 470 + 95 * power + rng.uniform(-14, 14)
-    ring = modes(.16, [(bed, .017, 1), (bed * 1.63 * j(.01), .012, .62), (bed * 2.27 * j(.01), .0085, .42 + .25 * power), (bed * 3.4 * j(.02), .005, .25 + .35 * power), (152 * j(.04), .026, .5)])
-    snap = noise(.02, 1800, 5000 + 7000 * power, .0016 + .001 * power)
-    thump = push(.09, .0056 - .0018 * power, 118 + 20 * power)
-    o = mix((.62, grain), (.40, level(ring, 1)), (.10 + .26 * power, snap), (.52, level(thump, 1)))
-    # Pressed a little, as a microphone close to the court hears it
-    o = np.tanh(o * (1.1 + .9 * power))
-    return outdoors(o, .15, .035 + .04 * power)
+# A racket meeting a ball, and a ball meeting the ground. Nothing is added but the court around them.
+strikes = knocks('hits.mp3', 8, .45, .30) if os.path.exists(SRC + '/tennis/hits.mp3') else [
+    level(mix((.7, speed(knocks('ground1.ogg', 1, 1, .2)[0], k)), (.6, speed(knocks('ground2.ogg', 1, 1, .11)[0], k * .72))), 1) for k in (.70, .74, .78, .82, .86)]
+drops = knocks('bounce.mp3', 6, .30, .16) if os.path.exists(SRC + '/tennis/bounce.mp3') else [
+    speed(knocks('ground2.ogg', 1, 1, .11)[0], k) for k in (.50, .53, .56, .59)]
 
+for name, tune, top, loud in (('hit_soft', .92, 3600, .60), ('hit', 1., 9000, .82), ('hit_hard', 1.05, 15000, .97)):
+    for x in strikes: add(name, outdoors(np.tanh(band(speed(x, tune), 90, top) * (1.6 if name == 'hit_hard' else 1.1)), .10, .03), loud)
 
-for k in range(5): add('hit_soft', strike(.12, k), .62)
-for k in range(6): add('hit', strike(.5, k), .80)
-for k in range(5): add('hit_hard', strike(1., k), .95)
-
-
-def bounce(kind):
-    j = lambda s: 1 + rng.uniform(-s, s)
-    real = level(cut(speed(ball, 1.75 * j(.05)), .001, .10, .8), 1)
-    if kind == 'hard':
-        o = mix((.55, real), (.45, level(modes(.09, [(355 * j(.04), .011, 1), (610 * j(.04), .007, .6), (1120 * j(.05), .004, .4)]), 1)), (.22, noise(.03, 1500, 8000, .0028)))
-    elif kind == 'clay':
-        o = mix((.62, band(real, None, 1500)), (.30, level(modes(.08, [(250 * j(.05), .010, 1), (430 * j(.05), .006, .5)]), 1)), (.26, noise(.09, 900, 5200, .013)), (.10, noise(.14, 2500, 9000, .035, .004)))
-    elif kind == 'grass':
-        o = mix((.75, band(real, None, 900)), (.32, level(modes(.07, [(205 * j(.05), .010, 1), (330 * j(.05), .006, .4)]), 1)), (.13, noise(.07, 1800, 8000, .010, .002)))
-    elif kind == 'wood':
-        o = mix((.50, real), (.60, level(modes(.16, [(228 * j(.03), .026, 1), (392 * j(.03), .019, .7), (655 * j(.03), .012, .5), (1240 * j(.03), .006, .3)]), 1)), (.16, noise(.02, 1500, 7000, .002)))
-    else:
-        o = mix((.66, band(real, None, 2200)), (.36, level(modes(.08, [(300 * j(.04), .010, 1), (520 * j(.04), .006, .4)]), 1)), (.08, noise(.05, 1200, 5000, .007)))
-    return outdoors(np.tanh(o * 1.3), .10, .03)
-
-
-for kind in ('hard', 'clay', 'grass', 'wood', 'carpet'):
-    for k in range(4): add('bounce_' + kind, bounce(kind), .8)
+# Each ground lets a different part of the bounce through
+for kind, tune, top, loud in (('hard', 1.06, 7000, .8), ('clay', .94, 2600, .75), ('grass', .84, 1500, .7), ('wood', .90, 5000, .85), ('carpet', .96, 2200, .72)):
+    for k, x in enumerate(drops):
+        o = band(speed(x, tune), 80, top)
+        if kind == 'clay': o = mix((1, level(o, 1)), (.22, level(band(cut(real('places/nature/walk-on-gravel.mp3').mean(0), 5.3 + 1.7 * k, .11, .8, .004), 900, 6000), 1)))
+        if kind == 'grass': o = mix((1, level(o, 1)), (.16, level(band(cut(real('cc0/Effects/Footsteps/Footsteps-Grass-Boots.ogg').mean(0), .12 + .003 * k, .12, .8, .004), 900, 6000), 1)))
+        add('bounce_' + kind, outdoors(o, .09, .025), loud)
 
 for k in range(2):  # into the net: cloth and cords give, then the ball drops
     t = time(.5); shake = noise(.5, 350, 3800, .07, .006) * (1 + .7 * np.sin(2 * np.pi * (23 + 5 * k) * t))
     add('net', mix((.5, level(shake, 1)), (.55, level(push(.12, .012, 82), 1)), (.2, level(modes(.2, [(190, .05, 1), (311, .03, .5)]), 1))), .7)
     add('cord', outdoors(mix((.6, level(modes(.2, [(172 + 8 * k, .045, 1), (268, .03, .7), (905, .01, .4)]), 1)), (.4, noise(.05, 700, 5000, .006)), (.4, level(push(.08, .006, 120), 1))), .1, .02), .75)
 
-stone, gravel, lawn, snow = rec('step-stone'), rec('step-gravel'), rec('step-grass'), rec('step-snow')
-for k in range(4):
-    j = rng.uniform(.92, 1.1)
-    add('step_hard', mix((.8, level(band(cut(speed(stone, 1.25 * j), .08, .10, .7), 160, 3800), 1)), (.25, noise(.05, 900, 4200, .009, .003))), .5)
-    add('step_clay', mix((.7, level(band(cut(speed(gravel, 1.1 * j), .005, .16, .7), 200, 6000), 1)), (.4, level(push(.06, .010, 90), 1))), .5)
-    add('step_grass', mix((.6, level(band(cut(speed(lawn, 1.0 * j), .005, .17, .7), 200, 5500), 1)), (.5, level(push(.06, .012, 80), 1))), .45)
-    add('step_snow', level(band(cut(speed(snow, 1.05 * j), .005, .2, .7), 150, 6000), 1), .45)
+for name, path, lo, hi, secs in (('step_hard', 'cc0/Effects/Footsteps/Footsteps-Concrete-Corridor.ogg', 140, 5000, .13), ('step_clay', 'places/nature/walk-on-gravel.mp3', 160, 6500, .17),
+                                 ('step_grass', 'cc0/Effects/Footsteps/Footsteps-Grass-Boots.ogg', 110, 5000, .2), ('step_snow', 'places/nature/walk-in-snow.mp3', 120, 6000, .22)):
+    x, at = single(path, 5, .4)
+    for i in at: add(name, band(cut(x, i / R, secs, .7), lo, hi), .45)
 
 sweep = rec('broom-sweep')
 for k in range(2):
@@ -146,8 +152,8 @@ for k in range(3):  # a rubber sole that grips: the same slip and stick, many ti
     ph = 2 * np.pi * np.cumsum(f) / R; x = sum(np.sin(ph * n + n) / n ** 1.1 for n in range(1, 7))
     add('squeak', band(x * np.sin(np.pi * t / secs) ** .7 + .25 * noise(secs, 1500, 6000, .05, .01), 700, 6500), .4)
 
-air = rec('swing-blade'); soft = rec('swish-soft')
-for k in range(3): add('swing', mix((.7, level(band(cut(speed(soft, 1.35 + .2 * k), .02, .3, .6, .05), 200, 2600), 1)), (.4, level(band(cut(speed(air, .85 + .1 * k), 0, .28, .6, .04), 300, 5000), 1))), .5)
+stick = real('cc0/Effects/Moments/Whoosh-Stick.ogg').mean(0)
+for k in range(3): add('swing', band(cut(speed(stick, 1.0 + .13 * k), .03, .36, .6, .03), 180, 4200), .5)
 
 one = level(cut(rec('clap-hands'), .012, .2, .7), 1)
 
@@ -173,28 +179,42 @@ add('wood', cut(rec('note-marimba'), 0, 1.3, .6), .8)        # 523 Hz
 add('felt', cut(rec('note-felt_piano'), 0, 3.2, .6), .8)     # 1047 Hz
 add('harp', cut(rec('note-harp'), .015, 3.0, .6), .8)        # 523 Hz
 
-robin = rec('chirp-robin', R)
-for a, b in ((.03, .36), (.40, .86), (.88, 1.5)): add('bird', band(cut(robin, a, b - a, .2, .01), 1500, 9000), .5)
+HALF = 24000
 
 
-def loop(name, src, lo, hi, peak, k=1.):
-    """Six seconds joined end to start, at half the rate."""
-    x = band(rec(src), lo, hi); x = speed(x, k); x = resample_poly(x, 1, 2)
-    f = 24000; a = x[:len(x) - f].copy(); w = np.linspace(0, 1, f)
-    a[:f] = a[:f] * np.sqrt(w) + x[-f:] * np.sqrt(1 - w)
-    # Even out sudden loud moments, which would give the loop away
-    e = np.sqrt(np.convolve(np.concatenate([a, a, a]) ** 2, np.ones(9601) / 9601, 'same'))[len(a):2 * len(a)]; a *= (np.median(e) / (e + 1e-6)) ** .45
-    a = np.clip(a / np.sqrt((a ** 2).mean()) * peak, -.95, .95)
-    add(name, a, None, 24000, True)
+def place(name, path, start, secs, loud, lo=None, hi=None, hiss=0., deep=1., stereo=True):
+    """A stretch of a real place, joined end to start, with its own rise and fall kept.
+
+    deep above 1 makes the quiet moments quieter still, so that a wave comes, breaks and is gone."""
+    x = real(path, HALF, start, secs + 2)
+    if not stereo: x = x.mean(0, keepdims=True)
+    if lo: x = sosfiltfilt(butter(2, lo, 'high', fs=HALF, output='sos'), x)
+    if hi: x = sosfiltfilt(butter(1, hi, 'low', fs=HALF, output='sos'), x)
+    if hiss: x = clean(x, HALF, hiss)
+    if deep != 1:
+        e = np.sqrt(uniform_filter1d((x ** 2).mean(0), int(.5 * HALF))); e /= np.percentile(e, 95)
+        x = x * np.minimum(1.3, e ** (deep - 1))
+    f = 2 * HALF; w = np.linspace(0, 1, f); a = x[:, :-f].copy(); a[:, :f] = a[:, :f] * np.sqrt(w) + x[:, -f:] * np.sqrt(1 - w)
+    a = a / np.percentile(np.abs(a), 99.7) * loud * 1.2; a /= (1 + (a / .8) ** 4) ** .25  # rounds off stray knocks on the microphone
+    for side in a: add(name, side, None, HALF, True)
 
 
-loop('sea', 'waves-sand', 90, 5000, .12)
-loop('leaves', 'wind-trees', 150, 5200, .10, .85)
-loop('open', 'wind-open', 70, 2500, .12)
-loop('peak', 'wind-mountain', 70, 2000, .12)
-loop('city', 'city-distant', 60, 3000, .12)
-loop('water', 'stream-trickle', 250, 6000, .10)
-loop('crickets', 'night-crickets', 1500, 9000, .10)
+place('sea', 'places/nature/waves.mp3', 1.2, 58, .5, 60, 3600, deep=1.55)
+place('birds', 'places/animals/birds.mp3', 44, 34, .5, 1400, 7000, 1.6)
+place('stream', 'cc0/Soundscape/Bed/Bed-Stream.ogg', 2, 24, .5, 300, 3200, 2.2)
+place('crickets', 'places/animals/crickets.mp3', 20, 18, .5, 3200, 5200, 1.8)
+place('cars', 'places/urban/road.mp3', 36, 42, .5, 60, 700, deep=1.3, stereo=False)
+place('chimes', 'places/things/wind-chimes.mp3', 16, 36, .5, 1500, 7000, 1.5)
+place('drops', 'places/nature/droplets.mp3', 1, 34, .5, 500, 8000, 1.5, stereo=False)
+
+
+def call(name, path, start, secs, lo, hi):
+    x = clean(real(path, HALF, start, secs).mean(0), HALF); x = band(x, lo, hi, rate=HALF); f = int(.25 * HALF)
+    x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); add(name, x, .5, HALF, True)
+
+
+for at in (44.5, 59, 71.5): call('bird', 'places/animals/birds.mp3', at, 4.5, 1400, 8000)
+call('owl', 'places/animals/owl.mp3', 3.0, 2.6, 250, 4000); call('owl', 'places/animals/owl.mp3', 9.9, 2.9, 250, 4000)
 
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
 

@@ -58,13 +58,13 @@ reflection, because of the packaged platform library.
 - `core/src/qc/audio`: mixing, the sound of each place, and music
 - `android`: the app shell
 - `art/people`: makes the characters, clothes, rackets and leaves (`assets/models.bin`, `assets/leaves.bin`)
-- `art/sounds`: makes strikes, bounces, steps and places (`assets/sounds.bin`)
+- `art/sounds`: cuts and tunes the recordings into strikes, bounces, steps and places (`assets/sounds.bin`)
 - `desktop`: checks, tuning tools, off-screen pictures, and `Icon`, which draws the app icon with the game's own paint
 - `assets/font.bin`: the two typefaces as distance fields
 
 ## Credits
 
 - Body shapes start from the MakeHuman base mesh and targets (CC0), heavily restyled
-- Sounds are layered from the [earshot](https://github.com/Leonxlnx/earshot) collection by Leon Lin (MIT), see
+- Sounds are recordings from Tennix (public domain), Freesound (CC0), sounds-for-focus and earshot (both MIT), see
   `assets/sound-license.txt`
 - Stardos Stencil and Barlow Semi Condensed (SIL Open Font License), see `assets/font-license.txt`
