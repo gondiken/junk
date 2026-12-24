@@ -410,7 +410,8 @@ public final class Play {
         if (world.over > 0 || world.over < 0 && land.duel) {
             Land.Fold h = land.folds.get(world.over > 0 ? 0 : 1);
             mx = h.x;
-            my = h.y + (h.outY) * 2.5f;
+            // The prize and the sign are over and under it.
+            my = h.y + (h.outY < 0 ? -3.6f : h.outY * 2.5f);
             want = Math.min(most, 9.4f);
         }
         float k = placed ? 1 - (float) Math.exp(-dt * 2.6) : 1;
@@ -436,7 +437,7 @@ public final class Play {
         }
         float wide = Math.min(Math.max(land.w + 1.2f, land.duel ? seenW : 0), seenW / zoom), high = wide * tall, bar = insetTop / (view.w / wide * View.FLAT);
         view.s = view.w / wide;
-        float ax = bound(seenX + pushX, wide / 2 - 0.5f, land.w - wide / 2 + 0.5f), ay = bound(seenY + pushY, high / 2 - 0.4f - bar, land.h - high / 2 + 0.8f);
+        float ax = bound(seenX + pushX, wide / 2 - 0.5f, land.w - wide / 2 + 0.5f), ay = bound(seenY + pushY, high / 2 - 0.4f - bar, land.h - high / 2 + (land.duel && world.over > 0 ? 6 : 0.8f));
         view.x = ax;
         view.y = ay;
         // Dogs must never leave the view while led.

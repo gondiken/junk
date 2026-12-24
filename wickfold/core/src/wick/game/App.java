@@ -779,11 +779,11 @@ public final class App {
     private void inBox(float dt) {
         dress();
         if (stage == null) stage = Land.read("land 1 24 40\nneed 1\nclover 100 100 1\npath 9 -3 21 12 20 27 21")[0];
-        float floor = shelfY() - 74 * pt;
+        float floor = shelfY() - 86 * pt;
         far.w = w;
         far.h = h;
-        far.s = 122 * pt;
-        far.x = 12;
+        far.s = 112 * pt;
+        far.x = 11.9f;
         far.y = 20 + (h * 0.5f - floor) / (far.s * View.FLAT);
         lamp(w * 0.5f, floor - 80 * pt, 1);
         ground.take(stage);
@@ -793,10 +793,10 @@ public final class App {
         boxDog.turnTo(1);
         boxDog.step(11.12f, 20, 0, 0, dt);
         boxSheep.eats = time % 9 > 6;
-        boxSheep.step(12.86f, 20.1f, 0, 0, dt);
+        boxSheep.step(12.86f, 20.02f, 0, 0, dt);
         brush.piece(art.get("blob"), 230 * pt, 0, 0, 70 * pt, far.toX(11.17f), far.toY(20.02f), 0x80180808);
         brush.piece(art.get("blob"), 190 * pt, 0, 0, 60 * pt, far.toX(12.8f), far.toY(20.12f), 0x80180808);
-        boxSheep.draw(brush, far.toX(12.86f), far.toY(20.1f), 12.86f, 20.1f, far.s * 0.98f);
+        boxSheep.draw(brush, far.toX(12.86f), far.toY(20.02f), 12.86f, 20.02f, far.s * 0.98f);
         boxDog.draw(brush, far.toX(11.12f), far.toY(20), 11.12f, 20, far.s * 1.18f);
         // The shelf: a dark cloth to see the pieces against.
         float y = shelfY();
