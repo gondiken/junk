@@ -41,15 +41,16 @@ def signs(s):
     at(0, back); at(1, lambda: bell(True)); at(2, lambda: bell(False)); at(3, lambda: drum(True)); at(4, lambda: drum(False))
 
 WORDS = ['Swipe up', 'Hold to steer', 'Knock it out', 'Flick to strike', 'Let go to rest', 'Or outlast it', 'Aim for gaps', 'First to two',
-         'Your point', 'Their point', 'Spin ran out', 'Knocked out', 'You win', 'You lose']
+         'Your point', 'Their point', 'Spin ran out', 'Knocked out', 'You win', 'You lose',
+         'Beat eight']
 def words(s):
     for i, w in enumerate(WORDS):
-        f = skia.Font(TF, 44); f.setEdging(skia.Font.Edging.kAntiAlias); g = f.textToGlyphs(w); p = skia.Path(); at = 0
+        f = skia.Font(TF, 40); f.setEdging(skia.Font.Edging.kAntiAlias); g = f.textToGlyphs(w); p = skia.Path(); at = 0
         for c, wide in zip(g, f.getWidths(g)):
             q = f.getPath(c); m = skia.Matrix(); m.setTranslate(at, 0)
             if q is not None: q.transform(m); p.addPath(q)
             at += wide
-        s.save(); s.move(256 + 512 * (i % 2) - at / 2, 544 + 68 * (i // 2) + 44); s.fill(p, SHELL if w in ('Their point', 'You lose') else GOLD, 1); s.restore()
+        s.save(); s.move(256 + 512 * (i % 2) - at / 2, 544 + 58 * (i // 2) + 40); s.fill(p, SHELL if w in ('Their point', 'You lose', 'Knocked out', 'Spin ran out') else GOLD, 1); s.restore()
 
 if __name__ == '__main__':
     s = Sheet(2048, 2048, 2)

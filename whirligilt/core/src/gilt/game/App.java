@@ -110,7 +110,7 @@ public final class App {
     }
 
     private void begin(Bout b) {
-        bout = b; played = 0; prize = -1; owed = -1; taken = false; slow = 1; wait = 0; focus = 0; camZ = 1; pinch = 1; glideT = 1; arrivals = gains = 0; lineN = 0; wipe = true; hintIn = 0.6f; touched = false; fadeIn = 0;
+        bout = b; played = 0; without = strikes = 0; prize = -1; owed = -1; taken = false; slow = 1; wait = 0; focus = 0; camZ = 1; pinch = 1; glideT = 1; arrivals = gains = 0; lineN = 0; wipe = true; hintIn = 0.6f; touched = false; fadeIn = 0;
         for (int i = 0; i < 6; i++) lastOn[i] = false;
         b.world.ear = ear;
     }
@@ -214,7 +214,7 @@ public final class App {
         if (asked && bout.state == Bout.READY && glideT >= 1 && zoom >= 0.9f) throwIt(askX, askY, askP);
         int was = bout.state;
         if (bout.chain && bout.beaten > save.best) { if (save.best < Save.LONG && bout.beaten >= Save.LONG) { owed = 31; fresh = true; } save.best = bout.beaten; store(); }
-        bout.run(t * slow * 0.92f);
+        bout.run(t * slow);
         if (was == Bout.RUN && bout.state == Bout.OVER) { wait = 0; me.steer = false; if (bout.finished() && bout.lastWon && !bout.chain) record(); if (bout.lastWon) sound.point(); else sound.miss(); }
         shake *= (float) Math.exp(-dt * 9);
         for (int i = 0; i < w.tops.length; i++) { double s = bout.state == Bout.READY ? (i == 0 ? 0.5 : 0.8 * Math.sin(time * 1.3 + i)) : w.tops[i].spin(), v = Math.signum(s) * 26 * (1 - Math.exp(-Math.abs(s) / 60)); angle[i] += v * dt * (hold > 0 ? 0.2 : slow); }
@@ -228,7 +228,7 @@ public final class App {
                 if (!bout.finished()) { boolean a = asked; again(); asked = a; }
                 else if (bout.lastWon && !bout.chain) { won(); }
                 else if (owed == 31) { px = 0; py = 0.05f; pz = 0.5f; prizeT = 0; prizeRed = false; prize = 31; focus = 0; sound.win(); }
-                else if (lostAll) { if (at == save.won && at < 30 && played > 1) { save.lost++; store(); } double ease = at == save.won && at < 30 ? Math.min(0.30, 0.06 * Math.max(0, save.lost - 1)) : 0; Bout b = new Bout(all[at], Design.ALL[save.top], System.nanoTime() & 0xffffff, ease); Bout old = bout; begin(b); fromOld(old); }
+                else if (lostAll) { int idle = strikes == 0 ? without + 1 : 0; if (at == save.won && at < 30 && played > 1) { save.lost++; store(); } double ease = at == save.won && at < 30 ? Math.min(0.30, 0.06 * Math.max(0, save.lost - 1)) : 0; Bout b = new Bout(all[at], Design.ALL[save.top], System.nanoTime() & 0xffffff, ease); Bout old = bout; begin(b); without = idle; fromOld(old); }
             }
         }
         else { fell = false; dusk = Math.max(0, dusk - dt * 1.6f); }
@@ -345,12 +345,12 @@ public final class App {
         if (kind == MOVE) {
             float ox = fx, oy = fy; fx = x; fy = y; past(x, y, when);
             if (second >= 0 && both()) { pinched(); return; }
-            float mx = x - downX, my = y - downY; if (!moved && Math.hypot(mx, my) > u * 0.025f) { moved = true; upward = Math.abs(my) > Math.abs(mx) * 0.8f; }
+            float mx = x - downX, my = y - downY; if (!moved && Math.hypot(mx, my) > u * 0.025f) { moved = true; upward = Math.abs(my) > Math.abs(mx) * (inBowl ? downY < rowTop() ? 0.10f : 0.36f : 0.8f); }
             if (!inBowl) {
                 if (moved && !upward && downY > standTop()) { picking = true; pick = clampPick(pick - (x - ox) / (width * 0.26f)); }
                 else if (moved && !picking) { titleGoes = true; scroll += (y - oy) / width * WIDE * 1.12f; }
             } else if (bout.state == Bout.READY) {
-                if (moved && !upward) { picking = true; pick = clampPick(pick - (x - ox) / (width * 0.24f)); }
+                if (moved && !upward) { picking = true; pick = Math.max(save.top - 2, Math.min(save.top + 2, clampPick(pick - (x - ox) / (width * 0.24f)))); }
             } else if (bout.state == Bout.RUN) strike(when);
             return;
         }
@@ -401,7 +401,7 @@ public final class App {
         // A thumb is not a ruler: a flick that nearly points at a rival goes at it.
         double best = 0.45; int hit = -1; for (int k = 1; k < bout.world.tops.length; k++) { if (bout.gone(k)) continue; Top o = bout.world.tops[k]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay), cr = Math.abs(Math.atan2(tx * ay - ty * ax, tx * ax + ty * ay)); if (d < 0.22 && cr < best) { best = cr; hit = k; } }
         if (hit > 0) { Top o = bout.world.tops[hit]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay); tx = tx * 0.35 + ax / d * 0.65; ty = ty * 0.35 + ay / d * 0.65; l = Math.hypot(tx, ty); tx /= l; ty /= l; }
-        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; played += 1; sound.whoosh((float) p * 0.7f); files.tick(0.25f);
+        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; strikes++; played += 1; sound.whoosh((float) p * 0.7f); files.tick(0.25f);
         for (int k = 0; k < 14; k++) dust(me.p[0] + bx - tx * me.radius, me.p[1] + by - ty * me.radius, me.p[2], -tx * (0.1 + 0.3 * r()) + (r() - .5) * .2, -ty * (0.1 + 0.3 * r()) + (r() - .5) * .2, 0.05 + 0.2 * r(), true);
     }
     private boolean flicked;
@@ -412,6 +412,8 @@ public final class App {
         i = Math.max(0, Math.min(save.owned() - 1, i)); if (i == save.top) return; save.top = i; store(); sound.pick(); files.tick(0.2f);
         if (inBowl && bout != null && bout.state == Bout.READY) { int w = bout.won, l = bout.lost; Bout b = new Bout(all[at], Design.ALL[i], System.nanoTime() & 0xffffff, bout.ease); b.won = w; b.lost = l; bout = b; b.world.ear = ear; }
     }
+    /** Above this height on the screen a swipe before a throw is never meant for the row of tops. */
+    private float rowTop() { float[] o = new float[3]; stage.cam.project(bx, by - (float) bout.match.dish.rim(-Math.PI / 2) + 0.01f, Dish.TABLE_F, o); return o[1]; }
     private float standTop() { return height - insetBottom - width * 0.40f; }
     /** Did a tap land on the neighbour to the left or right? */
     private int beside(float x, float y) { float[] o = new float[3]; stage.cam.project(bx, by - (float) bout.match.dish.rim(-Math.PI / 2) - 0.045f, Dish.TABLE_F, o); if (Math.abs(y - o[1]) > width * 0.11f || save.owned() < 2) return 0; return x < o[0] - width * 0.13f ? -1 : x > o[0] + width * 0.13f ? 1 : 0; }
@@ -576,7 +578,19 @@ public final class App {
     }
     private void disc(float x, float y, float z, float r) { r *= 1.25f; soup.lying(x, y, z, r); }
 
+    /** A gold glint wanders over the low places in the rim while the word speaks of them. */
+    private void gaps() {
+        Dish d = bout.match.dish; float p = 0.35f + 0.65f * (float) Math.abs(Math.sin(time * 3)); bands.color(1, 0.80f, 0.42f, 0.9f * p * wordT);
+        for (int k = 0; k < d.gaps; k++) {
+            double mid = d.first + k * 2 * Math.PI / d.gaps; int n = 10; float[] o = new float[12];
+            for (int i = 0; i < n; i++) {
+                for (int e = 0; e < 2; e++) for (int w = 0; w < 2; w++) { double a = mid + ((i + e) / (double) n - 0.5) * d.wide * 1.6, r = d.rim(a) + (w == 0 ? -0.0030 : 0.0030); int j = (e * 2 + w) * 3; o[j] = (float) (r * Math.cos(a)) + bx; o[j + 1] = (float) (r * Math.sin(a)) + by; o[j + 2] = (float) d.height(d.rim(a) * Math.cos(a), d.rim(a) * Math.sin(a)) + 0.004f; }
+                bands.piece(o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[8], o[9], o[10], o[11], i, i + 1, 1, 1);
+            }
+        }
+    }
     private void hints() {
+        if (word == GAPS && wordT > 0) gaps();
         // Before the first throw a streak of gold shows the way; later a ring shows where a finger could go.
         float idle = -hintIn;
         if (bout.state == Bout.READY && finger < 0 && zoom > 0.95f && glideT >= 1 && (idle > 0 && !save.thrown || idle > 6)) {
@@ -585,7 +599,7 @@ public final class App {
         if (bout.state == Bout.RUN && !touched && ran > 1.6f && save.won < 2 && finger < 0) {
             Top o = bout.world.tops[1]; if (!bout.gone(1)) { float p = (ran % 1.1f) / 1.1f; bands.color(1, 0.80f, 0.42f, 0.9f * (1 - p)); band(bout.match.dish, (float) o.p[0], (float) o.p[1], 0.052f - 0.022f * p, 0.0022f, 0, 6.2832f, 40, 0.002f); }
         }
-        if (bout.state == Bout.RUN && !flicked && save.won >= 1 && save.won < 5 && ran > 2.5f) {
+        if (bout.state == Bout.RUN && (!flicked && save.won >= 1 && save.won < 6 && ran > 2.5f || dull())) {
             Top a = bout.world.tops[0], o = bout.world.tops[1]; double d = Math.hypot(o.p[0] - a.p[0], o.p[1] - a.p[1]); if (!bout.gone(1) && d < 0.16) { float t = (ran % 1.0f) / 0.7f; if (t < 1.25f) streak((float) a.p[0], (float) a.p[1], (float) (a.p[0] + (o.p[0] - a.p[0]) * 1.5), (float) (a.p[1] + (o.p[1] - a.p[1]) * 1.5), t); }
         }
     }
@@ -625,40 +639,45 @@ public final class App {
         if (inBowl || zoom > 0.5f) { if (save.won > 0 || bout != null && bout.state != Bout.READY) { soup.color(0.012f, 0.008f, 0.007f, 0.6f * zoom); soup.quad(s * -0.1f, top - s * 0.45f, s * 1.7f, top + s * 1.35f, 0, 0, 1, 1); stage.loose(soup, Stage.GRAINS, true, false, time); icon(0, s * 0.30f, top, s, 0.75f * zoom); } }
         if (m > 0.02f && title <= 0.9f) { soup.color(0.012f, 0.008f, 0.007f, 0.80f * m); soup.shade(0, 0, width, top + s * 1.1f, 1, 0.9f); soup.shade(0, top + s * 1.1f, width, top + s * 2.2f, 0.9f, 0); stage.loose(soup, Stage.GRAINS, true, false, time); }
         if (m > 0.02f) { icon(save.sound ? 1 : 2, width - s * 1.25f, top, s, m); icon(save.music ? 3 : 4, width - s * 2.45f, top, s, m); }
-        if (title > 0.01f) { float w = Math.min(width, height * 0.62f) * 0.86f, x = (width - w) / 2, y = insetTop + s * (1.7f - 0.9f * zoom), hh = w * 300 / 1024f; { soup.color(0.012f, 0.008f, 0.007f, 0.86f * title); soup.shade(0, 0, width, y + hh * 0.7f, 1, 1); soup.shade(0, y + hh * 0.7f, width, y + hh * 1.5f, 1, 0); stage.loose(soup, Stage.GRAINS, true, false, time); if (m > 0.02f) { icon(save.sound ? 1 : 2, width - s * 1.25f, top, s, m); icon(save.music ? 3 : 4, width - s * 2.45f, top, s, m); } } signs.color(1, 1, 1, Math.min(1, title)); signs.quad(x, y, x + w, y + hh, 0, 0, 1, 300 / 1024f); }
+        if (title > 0.01f) { float w = Math.min(width, (height - width) * 0.85f) * 0.86f, x = (width - w) / 2, y = insetTop + s * (1.7f - 0.9f * zoom), hh = w * 300 / 1024f; { soup.color(0.012f, 0.008f, 0.007f, 0.86f * title); soup.shade(0, 0, width, y + hh * 0.7f, 1, 1); soup.shade(0, y + hh * 0.7f, width, y + hh * 1.5f, 1, 0); stage.loose(soup, Stage.GRAINS, true, false, time); if (m > 0.02f) { icon(save.sound ? 1 : 2, width - s * 1.25f, top, s, m); icon(save.music ? 3 : 4, width - s * 2.45f, top, s, m); } } signs.color(1, 1, 1, Math.min(1, title)); signs.quad(x, y, x + w, y + hh, 0, 0, 1, 300 / 1024f); }
         gifts(m); words(); stage.loose(soup, Stage.GRAINS, true, false, time);
         stage.loose(signs, Stage.SIGNS, true, false, time);
         shutT = Math.max(0, shutT - 0.016f);
     }
     /** Two or three words where they help: what to do and what to aim for in the first bowls, and how a fall and a match ended. Drawn by tools/signs.py in this order. */
-    static final int SWIPE = 0, HOLD = 1, KNOCK = 2, FLICK = 3, REST = 4, OUTLAST = 5, GAPS = 6, TWO = 7, MINE = 8, THEIRS = 9, RAN = 10, OUT = 11, WIN = 12, LOSE = 13;
+    static final int SWIPE = 0, HOLD = 1, KNOCK = 2, FLICK = 3, REST = 4, OUTLAST = 5, GAPS = 6, TWO = 7, MINE = 8, THEIRS = 9, RAN = 10, OUT = 11, WIN = 12, LOSE = 13, EIGHT = 14;
     private int word = -1; private float wordT;
     private int wanted() {
-        if (bout == null || !inBowl || prize >= 0 || bout.chain) return -1;
-        Top me = bout.world.tops[0]; boolean first = at == save.won;
+        if (bout == null || !inBowl || prize >= 0) return -1;
+        Top me = bout.world.tops[0]; boolean first = at == save.won || bout.chain;
         if (bout.state == Bout.READY) {
             if (zoom < 0.95f || glideT < 1 || !first || bout.won + bout.lost > 0) return -1;
-            return at == 0 ? SWIPE : at == 3 ? TWO : at == 6 ? GAPS : -1;
+            return at == 0 ? SWIPE : at == 3 ? TWO : at == 6 ? GAPS : bout.chain ? EIGHT : -1;
         }
         if (bout.state == Bout.RUN) {
-            if (!first || at > 5) return -1;
+            if (at <= 5 && (me.strain > 0.6 && finger >= 0 || me.tired > 1.2)) return REST;
+            if (at > 5) return dull() ? FLICK : -1;
+            if (!first) return -1;
             if (at < 2 && ran > 0.3f && ran < 2.4f) return at == 0 ? KNOCK : OUTLAST;
             if (at == 0 && !touched) return HOLD;
-            if (at > 0 && !flicked && ran > 2.4f) return FLICK;
-            return me.strain > 0.6 && finger >= 0 ? REST : -1;
+            return at > 0 && !flicked && ran > 2.4f || dull() ? FLICK : -1;
         }
+        if (bout.chain) return me.out ? OUT : RAN;
         if (bout.finished() && wait > 0.9f) return bout.lastWon ? WIN : LOSE;
         if (save.won > 8 || bout.match.falls < 2 && !bout.lastWon && wait > 0.9f) return -1;
         return bout.lastWon ? bout.match.falls > 1 && wait > 0.25f ? MINE : -1 : wait < 0.9f ? me.out ? OUT : RAN : THEIRS;
     }
+    /** Matches lost in this bowl without a single strike, and the strikes in this match: after two the hint to strike comes back. */
+    private int without, strikes;
+    private boolean dull() { return without >= 2 && strikes == 0 && ran > 1.5f && ran < 6; }
     private void words() {
         int w = wanted(); float step = 1 / 60f; if (w != word) { wordT -= step * 6; if (wordT <= 0) { word = w; wordT = 0; } } else wordT = Math.min(1, wordT + step * 5);
         if (word < 0 || wordT <= 0) return;
-        float wide = Math.min(width, height * 0.62f) * 0.96f, high = wide * 68 / 512f, y; float[] o = new float[3];
-        if (word == TWO || word == GAPS) { stage.cam.project(bx, by - 0.01f, 0, o); y = o[1]; }
+        float wide = Math.min(width, height * 0.62f) * 0.96f, high = wide * 58 / 512f, y; float[] o = new float[3];
+        if (word == TWO || word == GAPS || word == EIGHT) { stage.cam.project(bx, by - 0.01f, 0, o); y = o[1]; }
         else { stage.cam.project(bx, by - (float) bout.match.dish.rim(-Math.PI / 2) - (word == SWIPE ? 0.115f : 0.075f), Dish.TABLE_F, o); y = Math.min(o[1], height - insetBottom - high * 0.8f); }
         float x = width / 2f, a = wordT * wordT * (3 - 2 * wordT); soup.color(0.012f, 0.008f, 0.007f, 0.80f * a); soup.quad(x - wide * 0.62f, y - high * 1.5f, x + wide * 0.62f, y + high * 1.5f, 0, 0, 1, 1);
-        float u = word % 2 * 0.5f, v = (544 + 68 * (word / 2)) / 1024f; signs.color(1, 1, 1, a); signs.quad(x - wide / 2, y - high / 2, x + wide / 2, y + high / 2, u, v, u + 0.5f, v + 68 / 1024f);
+        float u = word % 2 * 0.5f, v = (544 + 58 * (word / 2)) / 1024f; signs.color(1, 1, 1, a); signs.quad(x - wide / 2, y - high / 2, x + wide / 2, y + high / 2, u, v, u + 0.5f, v + 58 / 1024f);
     }
     /** What the chosen top is good at, in gold petals: how long it spins, how fast it runs, how hard it strikes. */
     private void gifts(float m) {

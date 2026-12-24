@@ -61,9 +61,9 @@ public final class Sound {
     public void point() { note(KICK, 36, 0.7f, 0.25f); note(KEYS, 69, 0.6f, 0.30f); note(KEYS, 74, 0.6f, 0.42f); note(KEYS, 78, 0.5f, 0.42f); }
     public void miss() { note(KEYS, 62, 0.55f, 0.35f); note(KEYS, 57, 0.55f, 0.60f); }
     public void lose() { int[] k = {69, 67, 62, 57}; for (int i = 0; i < k.length; i++) note(KEYS, k[i], 0.5f, 0.16f * i); note(KICK, 36, 0.7f, 0.64f); }
-    public void win() { int[] k = {62, 64, 67, 69, 71, 74, 76, 79}; for (int i = 0; i < k.length; i++) note(KOTO, k[i], 0.55f, 0.10f + 0.075f * i); note(KICK, 36, 0.9f, 0.1f); note(KICK, 36, 0.7f, 0.72f); }
+    public void win() { int[] k = {62, 64, 67, 69, 71, 74, 76, 79}; for (int i = 0; i < k.length; i++) { note(MARIMBA, k[i], 0.50f, 0.10f + 0.075f * i); if (i % 2 == 1) note(KEYS, k[i], 0.40f, 0.10f + 0.075f * i); } note(KICK, 36, 0.9f, 0.1f); note(KICK, 36, 0.7f, 0.72f); }
     public void gain() { int[] k = {69, 74, 81}; for (int i = 0; i < 3; i++) note(KEYS, k[i], 0.5f, 0.05f + 0.07f * i); }
-    public void gilt() { note(BELL, 74, 0.45f, 0); note(BELL, 81, 0.35f, 0.10f); note(KOTO, 74, 0.6f, 0); note(KOTO, 78, 0.5f, 0.02f); note(KOTO, 81, 0.5f, 0.04f); note(KICK, 36, 0.8f, 0); note(BOWL, 50, 0.5f, 0); }
+    public void gilt() { note(BELL, 74, 0.45f, 0); note(BELL, 81, 0.35f, 0.10f); note(KEYS, 74, 0.6f, 0); note(KEYS, 78, 0.5f, 0.02f); note(KEYS, 81, 0.5f, 0.04f); note(KICK, 36, 0.8f, 0); note(BOWL, 50, 0.5f, 0); }
 
     private void voice(int f, float gain, float pan, float rate, float echo, boolean music) {
         if (rec[f] == null) return; int best = 0; double old = -1;
