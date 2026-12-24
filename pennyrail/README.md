@@ -1,4 +1,4 @@
-# Toy Trains
+# Tin Town Trains
 
 A toy railway of old printed tin for Android. It was first called Pennyrail; the folder and the app id keep that name, so that updates install.
 
@@ -25,7 +25,7 @@ Native Android (OpenGL ES 2, Java, no libraries), portrait, offline, about 9 MB.
     ./build.sh
 
 makes `build/pennyrail.apk`; the needed Ubuntu packages are listed in the script. The signing key is not in this repository:
-`PENNY_KEYSTORE=/path/to/key PENNY_KEYPASS=... VERSION_CODE=3 VERSION_NAME=1.2 ./build.sh`. An update must be signed with the same
+`PENNY_KEYSTORE=/path/to/key PENNY_KEYPASS=... VERSION_CODE=4 VERSION_NAME=1.3 ./build.sh`. An update must be signed with the same
 key and needs a higher `VERSION_CODE`.
 
 ## Checks without a phone

@@ -72,21 +72,21 @@ def title():
     m = skia.Matrix(); m.setScale(.93, .85, 512, 200); q = skia.Path(p); q.transform(m); s.stroke(q, INK, 4)
     m.setScale(.985, .965, 512, 200); q = skia.Path(p); q.transform(m); s.stroke(q, INK, 4)
     f = skia.Font(skia.Typeface.MakeFromFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts/chango.ttf')), 142)
-    word = 'TOY TRAINS'
-    adv = [f.measureText(ch) for ch in word]; track = -4
-    total = sum(adv) + track * (len(word) - 1); k = 830 / total; x = 512 - 415
-    for i, ch in enumerate(word):
-        g = skia.Path(); f.getPath(f.textToGlyphs(ch)[0], g) if False else None
-        g = f.getPath(f.textToGlyphs(ch)[0])
-        cx = x + adv[i] * k / 2; t = (cx - 512) / 415
-        m = skia.Matrix(); m.setTranslate(-adv[i] / 2, 52)
-        g.transform(m); m.setScale(k, k * 1.18); g.transform(m); m.setRotate(t * 12.5); g.transform(m); m.setTranslate(cx, 178 + 40 * t * t); g.transform(m)
-        for d in range(12, 0, -1):
-            h = skia.Path(g); m.setTranslate(d * .8, d); h.transform(m); s.shape(h, '#a5301f', None)
-        h = skia.Path(g); m.setTranslate(9.6, 12); h.transform(m); s.stroke(h, INK, 4)
-        s.shape(g, '#f7ebcd', INK, 5, .95, soft=3)
-        s.shade.save(); s.shade.clipPath(g); s.dark(box(cx - 80, 190 + 40 * t * t, 160, 90), .32, 14); s.shade.restore()
-        x += (adv[i] + track) * k
+    # Two lines that follow the bend of the plate: word, width, height of the middle, stretch.
+    for word, wide, mid, tall in (('TIN TOWN', 430, 112, 1.0), ('TRAINS', 640, 212, 1.0)):
+        adv = [f.measureText(ch) for ch in word]; track = -4
+        k = wide / (sum(adv) + track * (len(word) - 1)); x = 512 - wide / 2
+        for i, ch in enumerate(word):
+            g = f.getPath(f.textToGlyphs(ch)[0])
+            cx = x + adv[i] * k / 2; t = (cx - 512) / 415
+            m = skia.Matrix(); m.setTranslate(-adv[i] / 2, 52)
+            g.transform(m); m.setScale(k, k * tall); g.transform(m); m.setRotate(t * 12.5); g.transform(m); m.setTranslate(cx, mid + 40 * t * t); g.transform(m)
+            for d in range(9, 0, -1):
+                h = skia.Path(g); m.setTranslate(d * .8, d); h.transform(m); s.shape(h, '#a5301f', None)
+            h = skia.Path(g); m.setTranslate(7.2, 9); h.transform(m); s.stroke(h, INK, 4)
+            s.shape(g, '#f7ebcd', INK, 4, .95, soft=3)
+            s.shade.save(); s.shade.clipPath(g); s.dark(box(cx - 80, mid + 10 + 40 * t * t, 160, 70), .32, 14); s.shade.restore()
+            x += (adv[i] + track) * k
     for x, y in ((62, 150), (962, 150), (66, 290), (958, 290)): s.shape(oval(x, y, 11), '#e3ae35', INK, 4, .95)
     save('title', s.finish(dots=5, slip=.9, wear=.5), 90, True)
 
