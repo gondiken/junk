@@ -209,7 +209,7 @@ final class Shaders {
         + "  float az = abs(mod(a0 - 2.3 + 3.14159, 6.28319) - 3.14159) - 2.3; vec2 g0 = vec2(dFdx(a0), dFdy(a0)), g1 = vec2(dFdx(a1), dFdy(a1)); g0 = dot(g0, g0) < dot(g1, g1) ? g0 : g1; vec2 p = vec2(az, el) * 14.;\n"
         + "  vec2 s = vec2(atan(uKind.x, 1.), uKind.y), q = vec2(mod(a0 - s.x + 3.14159, 6.28319) - 3.14159, el - s.y); float a = atan(q.y, q.x), rad = length(q);\n"
         + "  vec3 fib, c; float an = a / 6.2832 * uKind.z, k = floor(an), f = an - k; float r = hash(vec2(k, 2.));\n"
-        + "  vec3 col = mix(uSky[0].rgb, uSky[1].rgb, clamp(rad * .75, 0., 1.)); col *= mod(k, 2.) < .5 ? 1.03 : .93; col *= .97 + .06 * r;\n"
+        + "  vec3 col = mix(uSky[0].rgb, uSky[1].rgb, clamp(rad * 1.15 - .05, 0., 1.)); col *= mod(k, 2.) < .5 ? 1.03 : .93; col *= .97 + .06 * r;\n"
         + "  vec2 rp = vec2(rad * 14., (f - .5) * rad * 88. / uKind.z + k * 3.7), dx = vec2(g0.x, dFdx(el)) * 14., dy = vec2(g0.y, dFdy(el)) * 14.;\n"
         + "  c = veneer(rp, dx, dy, 0., uSky[0].a, 6., col, fib); c = mix(c, col * col * 1.08, .5);\n"
         + "  float ln = line((min(f, 1. - f)) * rad, .3) * .35; c = mix(c, c * .35, ln);\n"

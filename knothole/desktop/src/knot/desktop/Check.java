@@ -2,6 +2,7 @@ package knot.desktop;
 
 import java.util.*;
 import knot.game.*;
+import knot.gfx.*;
 import knot.sim.*;
 
 /** Quick checks of the rules around play: prizes, saving, damaged saves, opening of worlds, courses. */
@@ -10,6 +11,32 @@ public final class Check {
 
     private static void ok(boolean b, String what) {
         if (!b) { bad++; System.out.println("FAILED: " + what); }
+    }
+
+    /** Recorded movements: soles on the ground and never below it, standing feet do not slide, nothing jumps, both hands reach the club. */
+    private static void motion() {
+        Pose.Clip[] clips = Pose.read(new Desk().asset("moves.bin"));
+        ok(clips.length == Pose.UPSET + 1, "number of movements");
+        float[] p = new float[Pose.N], q = new float[Pose.N], head = new float[3], was = new float[3];
+        Figure.Stand st = new Figure.Stand();
+        for (int c = 0; c < clips.length; c++) {
+            Pose.Clip m = clips[c];
+            float step = m.fps / 60, slide = 0, low = 9, jump = 0, reach = 0;
+            for (float f = 0; f < m.n - 2; f += step) {
+                System.arraycopy(p, 0, q, 0, Pose.N);
+                m.at(p, f, false);
+                for (int i = 0; i < 6; i += 3) {
+                    low = Math.min(low, p[Pose.FOOT + i + 1]);
+                    if (f > 0 && c != Pose.WALK && p[Pose.FOOT + i + 1] < 0.0535f && q[Pose.FOOT + i + 1] < 0.0535f) slide = Math.max(slide, (float) Math.hypot(p[Pose.FOOT + i] - q[Pose.FOOT + i], p[Pose.FOOT + i + 2] - q[Pose.FOOT + i + 2]));
+                }
+                st.set(p, 0, 0, 0, 0, 1, c < 2 ? 1 : 0, 0, 0, false);
+                st.head(head, 0, 0.8f, 0);
+                if (f > 0) jump = Math.max(jump, (float) Math.sqrt(Math.pow(head[0] - was[0], 2) + Math.pow(head[1] - was[1], 2) + Math.pow(head[2] - was[2], 2)));
+                System.arraycopy(head, 0, was, 0, 3);
+                if (c < 2) reach = Math.max(reach, Math.abs(st.grip[0]) + Math.abs(st.grip[2]));
+            }
+            ok(low > (c == Pose.WALK ? 0.035f : 0.05f) && slide < 0.012f && jump < 0.035f && reach < 1, "movement " + c + ": lowest ankle " + low + ", slide " + slide + ", jump " + jump + ", reach " + reach);
+        }
     }
 
     public static void main(String[] a) {
@@ -59,6 +86,7 @@ public final class Check {
             for (int k = 0; k < 8; k++) g = Math.max(g, Math.abs(h.height(h.cupX + (float) Math.cos(k * 0.785) , h.cupZ + (float) Math.sin(k * 0.785)) - h.cupY));
             ok(d > 60 && d < 600 && g < 0.12f && h.par >= 3 && h.par <= 5, "hole " + w + "." + (i + 1) + " length " + d + " slope at the cup " + g + " par " + h.par);
         }
+        motion();
         System.out.println(bad == 0 ? "All checks passed." : bad + " failed.");
         System.exit(bad == 0 ? 0 : 1);
     }

@@ -31,11 +31,12 @@ public final class Panels {
             o.cam.y = Math.max(q.cupY + v[2], q.height(o.cam.x, o.cam.z) + 5);
             o.cam.lookAt(q.cupX, q.cupY + v[4], q.cupZ);
             o.cam.update();
+            o.begin();
+            o.flag(q.cupX, q.cupY, q.cupZ, 2.2f, 3, 1, knot.gfx.Ui.MINE, 0);
+            o.castNear(q.cupX, q.cupY, q.cupZ, 12);
             gl.viewport(0, 0, w, h);
             gl.clear(0, 0, 0);
             o.scene();
-            o.wares();
-            o.flag(q.cupX, q.cupY, q.cupZ, 2.2f, 3, 1, knot.gfx.Ui.MINE, 0);
             Image s = gl.image().getScaledInstance(512, 256, Image.SCALE_AREA_AVERAGING);
             g.drawImage(s, i % 2 * 512, i / 2 * 256, null);
         }

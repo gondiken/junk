@@ -97,11 +97,11 @@ final class Turnery {
                 crown(s, leaf, 0.55f, 1.7f, 0.72f, 0, p.seed, 6, 15);
                 break;
             case Prop.CONE:
-                s.paint(WALNUT, 10); s.ring(0.11f, 0, 0.07f, 0.12f, -0.01f, 6, 0); s.ring(0.07f, 0.12f, 0.02f, 2.2f, 0, 6, 1);
+                s.paint(WALNUT, 10); s.ring(0.11f, 0, 0.07f, 0.12f, -0.01f, 6, 0); s.ring(0.07f, 0.12f, 0.02f, 1.95f, 0, 6, 1);
                 crown(s, leaf, 0.24f, 2.1f, 0.64f, 1, p.seed, 8, 15);
                 break;
             case Prop.POPLAR:
-                s.paint(WALNUT, 10); s.ring(0.08f, 0, 0.02f, 2.7f, 0, 6, 0);
+                s.paint(WALNUT, 10); s.ring(0.08f, 0, 0.02f, 2.45f, 0, 6, 0);
                 crown(s, leaf, 0.2f, 2.65f, 0.36f, 2, p.seed, 10, 9);
                 break;
             case Prop.BUSH:

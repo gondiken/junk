@@ -36,9 +36,14 @@ touches and an unsteady finger. `./check.sh quick` takes seconds. Pictures on a 
 - `core/src/knot/audio`: mixer and the eight tunes.
 - `android/`: the app around it: touch, screen, speaker.
 - `desktop/`: the same game drawn offscreen, for checks and pictures.
-- `art/`: scripts that made what is in `assets/` and the icon.
+- `art/`: scripts that made what is in `assets/` and the icon. `carve.py` cuts the players (needs scikit-image and
+  fast-simplification), `moves.py` turns the recordings into their movements, `portraits.py` makes the badges from the heads.
 
 Saves refer to gear by its place in `Gear.java`, so add new pieces only at the end of a list.
 
 Sounds are recordings under open licences, listed in `assets/sound-credits.txt`. Lettering: Marko One (OFL,
 `assets/font-license.txt`).
+
+The players' swings, putts, walks and feelings are recordings from the Carnegie Mellon University motion capture database
+(mocap.cs.cmu.edu, free for any use; created with funding from NSF EIA-0196217), in Bruce Hahne's BVH edition from
+github.com/una-dinosauria/cmu-mocap.

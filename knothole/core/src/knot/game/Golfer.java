@@ -96,8 +96,14 @@ final class Golfer {
         rest(feetX(d, lefty) - 0.35f * (float) Math.sin(d), feetZ(d, lefty) + 0.35f * (float) Math.cos(d), facing(d));
     }
 
+    float x() { return x; }
+    float z() { return z; }
+
+    /** Shows a feeling, at a place, turned a way. */
     void feel(int clip, float px, float pz, float turn) {
-        x = px; z = pz; yaw = turn; act = clip; actAt = 0;
+        act = clip; actAt = 0; wyaw = turn;
+        if (Math.abs(px - x) + Math.abs(pz - z) < 0.05f) { become(ACT, 0.4f); return; }
+        x = px; z = pz; yaw = turn; shown = 0;
         become(ACT, 0.01f);
     }
 
@@ -152,6 +158,7 @@ final class Golfer {
         sway += dt;
         shown = Math.min(1, shown + dt * 3);
         if (state == IDLE || state == ACT) actAt += dt * world.moves[act].fps * (state == IDLE ? 0.8f : 1);
+        if (state == ACT) yaw = turnTo(yaw, wyaw, Math.min(1, dt * 5));
         if (state == DOWN && t >= hitIn) { state = THROUGH; t = 0; }
         if (state == WALK) {
             float dx = wx - x, dz = wz - z, l = (float) Math.sqrt(dx * dx + dz * dz), go = Math.min(l, dt * 1.75f * Math.min(1, 0.45f + l));

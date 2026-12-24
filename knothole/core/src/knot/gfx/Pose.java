@@ -12,7 +12,7 @@ public final class Pose {
     private Pose() {}
     public static final int N = 50, HIP = 0, HIPQ = 3, CHESTQ = 7, HEADQ = 11, HAND = 15, ELBOW = 21, FOOT = 27, FOOTQ = 33, KNEE = 41, CLUB = 47;
 
-    public static final int SWING = 0, PUTT = 1, WALK = 2, WAIT = 3, CALM = 4, GLAD = 5, PROUD = 6, SAD = 7, UPSET = 8, LAUGH = 9;
+    public static final int SWING = 0, PUTT = 1, WALK = 2, WAIT = 3, CALM = 4, GLAD = 5, PROUD = 6, SAD = 7, UPSET = 8;
 
     /** One recorded movement (art/moves.py). */
     public static final class Clip {

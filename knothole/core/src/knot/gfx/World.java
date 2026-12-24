@@ -383,6 +383,8 @@ public final class World {
         for (int k = 0; k < 3; k++) a[k] /= l;
     }
 
+    private int flagSide = 1;
+
     /** Pole and pennant, which streams with the wind. */
     public void flag(float x, float y, float z, float size, float wx, float wz, float[] col, float lean) {
         float s = size;
@@ -391,6 +393,13 @@ public final class World {
         m[4] = lean * s; m[12] = x; m[13] = y; m[14] = z;
         System.arraycopy(m, 0, item(pole.mesh, pole.count).m, 0, 16);
         float w = (float) Math.hypot(wx, wz), dx = w < 0.2f ? 0.8f : wx / w, dz = w < 0.2f ? 0.6f : wz / w, sag = 0.75f / (1 + w * 0.6f);
+        // Never seen edge on: the cloth keeps some of its width towards the eye.
+        float vx = x - cam.x, vz = z - cam.z, vl = (float) Math.hypot(vx, vz) + 1e-5f, out = (dz * vx - dx * vz) / vl, in = (dx * vx + dz * vz) / vl;
+        if (Math.abs(out) > 0.55f) flagSide = out > 0 ? 1 : -1;
+        else {
+            out = 0.55f * flagSide; in = in < 0 ? -0.835f : 0.835f;
+            dx = (vx * in - vz * out) / vl; dz = (vz * in + vx * out) / vl;
+        }
         sail.n = 0;
         int k = 7;
         for (int i = 0; i < k; i++) {

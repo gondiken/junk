@@ -256,6 +256,9 @@ public final class Play implements Ball.Ear {
         return me.strokes >= 10 && them.strokes >= 10;
     }
 
+    /** From which side the last picture of a hole is taken. */
+    private float stage, stageX, stageZ;
+
     private void finish() {
         phase = OVER;
         time = 0;
@@ -263,11 +266,19 @@ public final class Play implements Ball.Ear {
         else if (decider) winner = me.holed && them.holed ? 1 : me.away <= them.away ? 1 : 2;
         else if (me.holed && them.holed) winner = me.strokes < them.strokes ? 1 : me.strokes > them.strokes ? 2 : 3;
         else winner = me.holed ? 1 : them.holed ? 2 : 3;
-        // Both come to the flag, each on one side, and take it as it went.
-        float a = 0.42f;
+        // Both stand by the flag, one on each side, and take it as it went. Whoever is there already stays there.
+        stage = (float) Math.atan2(cx - hole.cupX, cz - hole.cupZ);
+        float dx = mine.x() - hole.cupX, dz = mine.z() - hole.cupZ, d = hypot(dx, dz), side = -1;
+        boolean here = d > 0.8f && d < 2.4f;
+        if (here) {
+            float a = (float) Math.atan2(dz, -dx), b = (float) Math.atan2(-dz, dx);
+            side = Math.abs(turn(a - stage)) < Math.abs(turn(b - stage)) ? -1 : 1;
+            stage = side < 0 ? a : b;
+        } else { d = 1.2f; dx = -(float) Math.cos(stage) * d; dz = (float) Math.sin(stage) * d; }
         mine.lefty = theirs.lefty = false;
-        mine.feel(winner == 1 ? hole.seed % 2 == 0 ? Pose.GLAD : Pose.PROUD : winner == 2 ? Pose.SAD : Pose.LAUGH, hole.cupX - 1.27f, hole.cupZ + 0.75f, a + 0.15f);
-        if (duel) theirs.feel(winner == 2 ? Pose.GLAD : winner == 1 ? hole.seed % 2 == 0 ? Pose.SAD : Pose.UPSET : Pose.LAUGH, hole.cupX + 1.45f, hole.cupZ - 0.1f, a - 0.35f);
+        mine.feel(winner == 1 ? hole.seed % 2 == 0 ? Pose.GLAD : Pose.PROUD : winner == 2 ? Pose.SAD : Pose.PROUD, hole.cupX + dx, hole.cupZ + dz, stage - side * 0.25f);
+        if (duel) theirs.feel(winner == 2 ? Pose.GLAD : winner == 1 ? hole.seed % 2 == 0 ? Pose.SAD : Pose.UPSET : Pose.CALM, hole.cupX - dx / d * 1.4f, hole.cupZ - dz / d * 1.4f, stage + side * 0.25f);
+        stageX = hole.cupX + (duel ? (dx - dx / d * 1.4f) * 0.4f : dx * 0.3f); stageZ = hole.cupZ + (duel ? (dz - dz / d * 1.4f) * 0.4f : dz * 0.3f);
         app.sound.play(winner == 1 ? Sfx.GOOD : winner == 3 ? Sfx.EVEN : Sfx.SOFT, 0.8f, 1);
         app.holeOver(this);
     }
@@ -639,9 +650,9 @@ public final class Play implements Ball.Ear {
                 stiff = watch ? 5 : me.struck < 0.35f ? 1.5f : f.state == Ball.AIR ? 4.2f : 2.6f;
             }
         } else if (phase == OVER) {
-            float a = 0.31f + 0.10f * (float) Math.sin(time * 0.35f), far = 8.9f;
-            want[0] = hole.cupX + (float) Math.sin(a) * far; want[1] = hole.cupY + 2.9f; want[2] = hole.cupZ + (float) Math.cos(a) * far;
-            want[3] = hole.cupX; want[4] = hole.cupY + 1.9f; want[5] = hole.cupZ;
+            float a = stage + 0.10f * (float) Math.sin(time * 0.35f), far = 8.9f;
+            want[0] = stageX + (float) Math.sin(a) * far; want[1] = hole.cupY + 2.9f; want[2] = stageZ + (float) Math.cos(a) * far;
+            want[3] = stageX; want[4] = hole.cupY + 1.9f; want[5] = stageZ;
             stiff = 2;
         }
         if (strike) {
