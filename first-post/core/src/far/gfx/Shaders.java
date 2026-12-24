@@ -119,7 +119,7 @@ public final class Shaders {
             // Cloth: creases that bend the light, a knit, piping, crest and number.
             + "vec2 u=vec2(vQ.x+vQ.z*0.7,vQ.y)*1.9+vec2(0.13*m,0.0);float e=0.016,h=texture2D(uD,u).g,hx=texture2D(uD,u+vec2(e,0.0)).g,hy=texture2D(uD,u+vec2(0.0,e)).g;"
             + "vec3 tx=normalize(cross(vec3(0.0,1.0,0.0),n)+vec3(1e-4)),b=cross(n,tx);float am=m>4.5?0.25:m<2.5?0.4:0.85;n=normalize(n+am*((h-hx)*tx+(h-hy)*b));ao*=mix(1.0,0.80+0.32*h,am);t.y+=(h-0.5)*0.022*am;"
-            + "if(m<3.5&&m>2.5){vec3 q=vQ-vec3(0.0,1.03,0.0);vec3 k=uKit.rgb*uKit.rgb;c=mix(c,k,pat(q,uKit.a));"
+            + "if(m<3.5&&m>2.5){vec3 q=vQ-vec3(0.0,1.03,0.0);vec3 k=uKit.rgb*uKit.rgb;float sl=smoothstep(0.46,0.54,vT.w),pk=uKit.a;c=mix(c,k,mix(pat(q,pk),pk>3.5&&pk<4.5?st(0.0,q.x):pk>0.5&&pk<1.5?w2(vT.y*3.2+0.35):0.0,sl));c*=1.0-0.35*smoothstep(0.05,0.0,abs(vT.w-0.5));"
             + "c=mix(c,uTrim.rgb,max(1.0-smoothstep(0.036,0.040,vT.x),1.0-smoothstep(0.032,0.036,vT.y))*uTrim.a);"
             + "if(vO.z<-0.1){vec2 p=(vec2(-q.x,q.y)-vec2(0.092,0.335))/vec2(0.026,0.032);vec2 a=abs(p);float inb=max(a.x,a.y);float tooth=0.10*step(0.5,fract((a.x>a.y?p.y:p.x)*2.5));if(inb<1.0+tooth-0.1)c=vec3(0.95,0.90,0.78);if(inb<0.74)c=dot(uTrim.rgb,vec3(0.33))>0.45?vec3(0.62,0.05,0.05):uTrim.rgb;if(length(p-vec2(0.0,-0.05))<0.36)c=vec3(0.95,0.90,0.78);}"
             + "if(vO.z>0.1&&uNum.z>0.5){vec2 p=vec2(q.x,0.375-q.y);float w=0.105,hh=0.23,d=0.0;if(uNum.z<1.5)d=dig(uNum.x,vec2(p.x/w+0.5,p.y/hh));else d=max(dig(uNum.x,vec2(p.x/w+1.0,p.y/hh)),dig(uNum.y,vec2(p.x/w,p.y/hh)));c=mix(c,vec3(dot(uInk2.rgb,vec3(0.33))>0.3?0.02:0.75),smoothstep(0.30,0.38,d)*0.85);c=mix(c,uInk2.rgb,smoothstep(0.47,0.55,d));}}"

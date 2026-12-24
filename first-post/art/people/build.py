@@ -1,6 +1,6 @@
 """Usage: build.py male|female  ->  $OUT/<sex>.pkl: a body, a football kit draped over it, boots and hair, each in a full and a light version."""
 from hair import *; from boot import Boot; import time, pickle
-from scipy.spatial import cKDTree as KD
+from scipy.spatial import cKDTree as KD, cKDTree
 from PIL import Image
 sex=sys.argv[1]; bpy.ops.wm.read_factory_settings(use_empty=True)
 MAT='skin arm hand shirt bottom sock shoe sole outsole accent lace hair eye brow cloth peak teeth lash'.split(); MI={m:i for i,m in enumerate(MAT)}
@@ -49,6 +49,8 @@ class Slices:
             for j,a in enumerate(s.a):
                 dn=eq[:,:2]@np.array([math.sin(a),-math.cos(a)]); s.R[i,j]=np.min(np.where(dn>1e-6,-eq[:,2]/np.maximum(dn,1e-6),9))
         from scipy.ndimage import gaussian_filter
+        # Cloth hangs from the chest; it does not follow the waist in.
+        hang=np.maximum.accumulate(s.R[::-1],0)[::-1]; k=.18+.47*np.cos(s.a)**2; s.R=s.R*(1-k)+hang*k
         s.R=gaussian_filter(s.R,(1.2,1.),mode=('nearest','wrap')); s.cz=np.convolve(np.pad(s.cz,2,'edge'),np.ones(5)/5,'valid')
         from scipy.interpolate import RegularGridInterpolator as G
         s.f=G((s.y,s.a),s.R,bounds_error=False,fill_value=None)
@@ -68,13 +70,35 @@ def shirt():
     for i,p in enumerate(V):
         k=np.clip((pit+.035-p[1])/.07,0,1)
         if k<=0 or abs(p[0])>.27: continue
-        R,z,r=S.at(p); g=np.clip((pit-p[1])/(pit-hem_y),0,1); goal=R+.012+(.016 if sex=='male' else .012)*g
+        R,z,r=S.at(p); g=np.clip((pit-p[1])/(pit-hem_y),0,1); goal=R+.012+.010*g
         if r<1e-4: continue
         q=goal/r; V[i,0]=p[0]*(1-k)+p[0]*q*k; V[i,2]=p[2]*(1-k)+(z+(p[2]-z)*q)*k
     pin=np.where(V[:,1]>nk[1]-.045,1,0.)*(abs(V[:,0])<.11)
     cb=np.concatenate([bv,PV]); cf=[*bfc,*[[len(bv)+v for v in f] for f in PF_]]
-    V,Fc=drape(V,Fc,cb,cf,pin,frames=40,stiff=5,shrink=-.035,gap=.005); V=smooth(V,Fc,.35,1); V=push(V,Fc,.006)
+    V,Fc=drape(V,Fc,cb,cf,pin,frames=40,stiff=5,shrink=-.035,gap=.005); V=smooth(V,Fc,.35,1); V=sleeves(V,Fc); V=push(V,Fc,.006)
     return V,Fc
+def sleeves(V,Fc):
+    """Takes the sleeves in to the arm: a loose one hangs like a wing as soon as the arm goes up."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra
+    V=V.copy(); moved=np.zeros(len(V),bool); e=np.array(sorted({(min(f[i],f[(i+1)%len(f)]),max(f[i],f[(i+1)%len(f)])) for f in Fc for i in range(len(f))})); l=np.linalg.norm(V[e[:,0]]-V[e[:,1]],axis=1)
+    G=coo_matrix((np.r_[l,l],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(len(V),len(V))).tocsr(); rim=border(Fc,len(V))
+    for s_,k in(('.R',''),('.L','2')):
+        a,b=sh('upperarm01'+s_),sh('lowerarm01'+s_); n=b-a; L=np.linalg.norm(n); n/=L; sd=np.sign(a[0])
+        # How far along the cloth it is to the cuff tells the sleeve from the shirt.
+        cuff=[i for i in np.nonzero(rim)[0] if V[i,0]*sd>abs(a[0])+.02 and V[i,1]>b[1]-.09]; geo=dijkstra(G,indices=cuff,min_only=True); print('cuff',len(cuff),'sleeve',(geo<.14).sum())
+        for i,p in enumerate(V):
+            if geo[i]>.185: continue
+            t=(p-a)@n; c=a+n*np.clip(t,-.02,L); d=p-a-n*t; r=np.linalg.norm(d)
+            if r<1e-4: continue
+            d/=r; l,_,_,_=bvh.ray_cast(Vector(a+n*max(t,.0)),Vector(d)); rb=min(np.linalg.norm(np.array(l)-(a+n*max(t,0))),.075) if l is not None else .05
+            u=np.clip(t/L,0,1); want=rb+.0085+.0075*np.clip((u-.25)/.5,0,1)
+            # Only below the arm near the shoulder does the cloth run on into the side of the shirt.
+            w=np.clip((.185-geo[i])/.07,0,1); w=w*w*(3-2*w)
+            if r>want: V[i]=p-d*(r-want)*w
+            elif r<rb+.006: V[i]=p+d*(rb+.006-r)*w
+            moved[i]=geo[i]<.14
+    global SLEEVE
+    X=smooth(V,Fc,.5,3); near=smooth(moved[:,None]*1.,Fc,.6,3); SLEEVE=near[:,0]; return V*(1-near*.8)+X*near*.8
 def shorts():
     P,Pf=cut(D,tf,[(np.array([0,waist,0]),np.array([0,1.,0])),(np.array([0,hipj[1]-(hipj[1]-kn[1])*.70,0]),np.array([0,-1.,0]))])
     P,Pf=compact(P,Pf)[:2]; P,Pf=subdiv(P,Pf,1); own=wfrom(P); n=normals(P,Pf); P=P+n*(.008+.040*np.clip((hipj[1]+.06-P[:,1])/.3,0,1))[:,None]
@@ -100,6 +124,11 @@ def hem(V,Fc,w=.012,t=.0022):
     return np.array(V),[*Fc,*nf]
 PV,PF_,pw=shorts(); SV,SF=shirt(); print('shirt',len(SV),time.time()-t0); print('shorts',len(PV),time.time()-t0)
 sw=wfrom(SV)
+# The side of the shirt belongs to the trunk, however close the arm hangs to it.
+TF=[f for f in bfc if bw[f][:,[BI[b+q] for b in('UARM','FARM','HAND') for q in('','2')]].sum(1).max()<.35]; tb=BVHTree.FromPolygons([Vector(p) for p in bv],TF)
+side=np.clip(1-SLEEVE*1.6,0,1)*np.clip((arm_y-.055-SV[:,1])/.03,0,1)
+for i in np.nonzero(side)[0]:
+    l,_,fi,_=tb.find_nearest(Vector(SV[i])); f=TF[fi]; q=np.array([1/(np.linalg.norm(bv[v]-np.array(l))+1e-4) for v in f]); sw[i]=sw[i]*(1-side[i])+(q[:,None]*bw[f]).sum(0)/q.sum()*side[i]
 # The part of the shirt below the waist follows the hips, not the legs
 q=sw[:,BI['THIGH']]+sw[:,BI['THIGH2']]; sw[:,BI['PELVIS']]+=q*.75; sw[:,BI['THIGH']]*=.25; sw[:,BI['THIGH2']]*=.25
 sw=np.stack([smooth(sw[:,i:i+1],SF,.6,6)[:,0] for i in range(sw.shape[1])],1)
@@ -267,7 +296,7 @@ uvs=np.stack([lips[[bu[v] for v in u]],np.clip(face*.8+nose*.6,0,1)],1); uvs[mou
 for nme,sel,lod in(('head',isH,(0,560)),('limbs',~isH,(2600,640))):
     ff=[f for f in hf if all(sel[v] for v in f)]; ids=sorted({v for f in ff for v in f}); r_={v:i for i,v in enumerate(ids)}
     piece(nme,bv[u][ids],[[r_[v] for v in f] for f in ff],sm[ids],skA[ids],scalp[u][ids],uvs[ids],wu[ids],mu[:,ids],lod,nb[ids])
-piece('shirt',SV,SF,MI['shirt'],shA,np.clip(sdd[2]*2,0,1),np.stack([sdd[0]*2,sdd[1]*2],1),sw,lod=(3400,760))
+piece('shirt',SV,SF,MI['shirt'],shA,np.clip(sw[:,BI['UARM']]+sw[:,BI['UARM2']]+sw[:,BI['FARM']]+sw[:,BI['FARM2']],0,1),np.stack([sdd[0]*2,sdd[1]*2],1),sw,lod=(3400,760))
 hb=PV[:,1].min(); piece('shorts',PV,PF_,MI['bottom'],pA,np.clip((PV[:,1]-hb)*4,0,1),np.zeros((len(PV),2)),pw,lod=(1500,320))
 sw_=[]
 toe_z=(sh('toe1-1.R')[2]+sh('toe3-1.R')[2])/2
