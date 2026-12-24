@@ -2,7 +2,8 @@ package far.sim;
 
 /** A player on the pitch. */
 public final class Man {
-    public static final int RUN = 0, KICK = 1, HEAD = 2, DIVE = 3, CATCH = 4, CHEER = 5, SAD = 6, SLIDE = 7, TRAP = 8, BLOCK = 9;
+    /** What the body is up to when not playing the ball. */
+    public static final int NONE = 0, ALERT = 1, KEEPER = 2, WALL = 3, WINGS = 4, FISTS = 5, SKY = 6, HUG = 7, HANDS_ON_HEAD = 8, HIPS = 9, KNEES = 10, POSE = 11, CLAP = 12, ARMS_UP = 13, KNEEL = 14, SALUTE = 15, WAIT = 16, BESIDE = 17, BESIDE_R = 18, BESIDE_L = 19;
     /** How quickly legs answer, in seconds: speed closes on what is wanted at this rate. */
     public static final float LEGS = 0.42f;
     public boolean ours, keeper, wall;
@@ -13,32 +14,46 @@ public final class Man {
     /** Next route point, and the touch after which the run begins. */
     public int at, from = 1;
     public float speed = 6.4f;
+    /** Where to run with the ball after getting it, before anything is asked of the player; and who to pass on to unasked, or -1. */
+    public float[] carry = new float[0];
+    public int along, give = -1;
     // Only for drawing.
-    /** Way faced, part of the running cycle (whole numbers are whole cycles), time into the present action. */
-    public float face, stride, actT = 9, actX, actY;
-    public int act;
-    /** Smoothed push of the legs, for leaning; height of the hips off the ground (0 = standing) and roll of a body in the air. */
-    public float ax, az, hip, roll;
+    /** Way faced; height of the hips off the ground (0 = standing) and lean of a body in the air. */
+    public float face, hip, roll;
+    /** What the body is up to when not playing the ball: one of the moods above. */
+    public int mood;
     /** Where the hands are going, and how much they are. */
     public float handX, handY, handZ, hand;
 
     public Man copy() {
         Man m = new Man();
         m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz;
-        m.route = route; m.at = at; m.from = from; m.speed = speed;
+        m.route = route; m.at = at; m.from = from; m.speed = speed; m.carry = carry; m.along = along; m.give = give;
         m.look(this);
         return m;
     }
 
     /** Copies how somebody looks, leaving the place alone. */
     public void look(Man o) {
-        face = o.face; stride = o.stride; actT = o.actT; act = o.act; actX = o.actX; actY = o.actY; ax = o.ax; az = o.az; hip = o.hip; roll = o.roll;
-        handX = o.handX; handY = o.handY; handZ = o.handZ; hand = o.hand; vx = o.vx; vz = o.vz;
+        face = o.face; hip = o.hip; roll = o.roll;
+        handX = o.handX; handY = o.handY; handZ = o.handZ; hand = o.hand; mood = o.mood; vx = o.vx; vz = o.vz;
     }
 
     public boolean running() { return at * 2 < route.length; }
 
-    void act(int a, float ax, float ay) { act = a; actT = 0; actX = ax; actY = ay; }
+    /** One step along the route, slowing down at its end. */
+    void run() {
+        float dx = route[at * 2] - x, dz = route[at * 2 + 1] - z, d = Math.max(0.1f, (float) Math.hypot(dx, dz));
+        boolean last = at * 2 + 2 >= route.length;
+        float v = last ? Math.min(speed, 1.2f + d * 1.6f) : speed;
+        legs(dx / d * v, dz / d * v);
+        if (d < (last ? 0.6f : 1.4f)) at++;
+    }
+
+    /** One step for a team-mate without the ball: the run if it has begun, or strolling up to keep in touch. */
+    void support(boolean begun) {
+        if (begun && running()) run(); else legs(0, z > 13 ? -1.3f : z > 7 ? -0.5f : 0);
+    }
 
     /** Share of a wanted change in speed that has been covered as ground after t seconds. */
     static float glide(float t) { return LEGS * (1 - (float) Math.exp(-t / LEGS)); }
@@ -51,11 +66,10 @@ public final class Man {
     }
 
     /** One step of running with the legs asking for a velocity. */
-    void legs(float wx, float wz) {
-        float e = 1 - (float) Math.exp(-Flight.DT / LEGS), ox = x, oz = z, ex = wx - vx, ez = wz - vz;
+    public void legs(float wx, float wz) {
+        float e = 1 - (float) Math.exp(-Flight.DT / LEGS), ex = wx - vx, ez = wz - vz;
         vx += ex * e; vz += ez * e;
         x += vx * Flight.DT; z += vz * Flight.DT;
-        ax += (ex / LEGS - ax) * 0.12f; az += (ez / LEGS - az) * 0.12f;
     }
 
     /** Runs so as to be at a point in exactly t seconds. */
@@ -66,6 +80,14 @@ public final class Man {
         if (w > 9) { wx *= 9 / w; wz *= 9 / w; }
         legs(wx, wz);
     }
+
+    /** Arrives at a point in t seconds with a given velocity, all in one bend. */
+    void arrive(float px, float pz, float t, float ux, float uz) {
+        // The last steps are carried by what has been gathered.
+        if (t > 0.055f) { vx += clip(6 * (px - x) / (t * t) - (4 * vx + 2 * ux) / t) * Flight.DT; vz += clip(6 * (pz - z) / (t * t) - (4 * vz + 2 * uz) / t) * Flight.DT; }
+        x += vx * Flight.DT; z += vz * Flight.DT;
+    }
+    private static float clip(float a) { return Math.max(-60, Math.min(60, a)); }
 
     /** Goes to a point at up to the given speed and comes to rest there. */
     void go(float tx, float tz, float top) {

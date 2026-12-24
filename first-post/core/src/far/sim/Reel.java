@@ -1,0 +1,76 @@
+package far.sim;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The film of a move. The rules run ahead to the next moment that needs a person and everything on the way is kept here, step by
+ * step, so that it can be shown at any speed, held back, wound back and seen again from another side.
+ */
+public final class Reel {
+    /** A moment to decide: when, how things stood, and how much had happened. */
+    private static final class Mark { int at, acts; Field f; }
+    public Field field;
+    public Track[] who;
+    public final List<Act> acts = new ArrayList<Act>();
+    private float[] ball = new float[3 * 1024];
+    private final List<Mark> marks = new ArrayList<Mark>();
+    /** Steps on film; the step at which it was settled, or -1. */
+    public int n, over;
+
+    public void open(Move m, Boots boots) {
+        field = m.start.copy();
+        field.boots = boots;
+        who = new Track[field.men.length];
+        for (int i = 0; i < who.length; i++) who[i] = new Track();
+        acts.clear(); marks.clear();
+        n = 0; over = -1;
+        keep();
+        field.open();
+        run();
+    }
+
+    private void keep() {
+        if (n * 3 + 3 > ball.length) ball = java.util.Arrays.copyOf(ball, ball.length * 2);
+        ball[n * 3] = field.ballX; ball[n * 3 + 1] = field.ballY; ball[n * 3 + 2] = field.ballZ;
+        for (int i = 0; i < who.length; i++) who[i].add(field.men[i]);
+        n++;
+        for (int i = acts.size(); i < field.acts.size(); i++) acts.add(field.acts.get(i));
+    }
+
+    /** Films on to the next decision or to the end of the attack. */
+    private void run() {
+        while (!field.tick()) keep();
+        keep();
+        if (field.result == Field.RECEIVED) {
+            Mark k = new Mark();
+            k.at = n - 1; k.acts = acts.size(); k.f = field.copy();
+            marks.add(k);
+        } else over = n - 1;
+    }
+
+    public void strike(Kick k) { field.strike(k); run(); }
+
+    /** Films more of what follows the end, up to a step. */
+    public void after(int to) { while (over >= 0 && n <= to) { field.after(); keep(); } }
+
+    /** Decisions so far, and the step of one of them. */
+    public int marks() { return marks.size(); }
+    public int mark(int i) { return marks.get(i).at; }
+    public Field then(int i) { return marks.get(i).f; }
+
+    /** Winds back to a decision: what came after it never happened. */
+    public void back(int i) {
+        while (marks.size() > i + 1) marks.remove(marks.size() - 1);
+        Mark k = marks.get(i);
+        field = k.f.copy();
+        while (acts.size() > k.acts) acts.remove(acts.size() - 1);
+        field.acts.addAll(acts);
+        n = k.at + 1; over = -1;
+        for (Track t : who) t.cut(n);
+    }
+
+    private float at(int i, int c) { return ball[Math.max(0, Math.min(n - 1, i)) * 3 + c]; }
+    /** The ball at a time between steps. */
+    public float ball(float t, int c) { int i = (int) Math.floor(t); float q = t - i, a = at(i, c); return a + (at(i + 1, c) - a) * q; }
+}

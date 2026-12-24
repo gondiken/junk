@@ -1,0 +1,683 @@
+package far.gfx;
+
+import far.sim.*;
+import java.util.List;
+
+/**
+ * Moves one body. Steps are taken sixty times a second along a track that is known a little way ahead, so feet are put down where the
+ * body will be and stay there, a kick is prepared on the run before the ball is met, and a header is timed from the leap.
+ */
+public final class Motion {
+    private static final int P = Body.PELVIS, S = Body.SPINE, C = Body.CHEST, L = Body.LEFT;
+    private static final float DT = 1 / 60f, PI = (float) Math.PI;
+
+    private final Body b;
+    private final float k, thigh, shin, ankle, hipY, hipX, footLen, footUp;
+    /** Skinning matrices, twelve numbers a bone. */
+    public final float[] out = new float[Body.BONES * 12];
+
+    // Turning and place of every bone, row by row.
+    private final float[][] r = new float[Body.BONES][9], p = new float[Body.BONES][3];
+    private final float[][] restIn = new float[Body.BONES][];
+
+    // Feet: 0 right, 1 left. Where each stands, or is on its way from and to.
+    private final float[] fx = new float[2], fy = new float[2], fz = new float[2], yaw = new float[2], pitch = new float[2], lx = new float[2], ly = new float[2], lz = new float[2], lyaw = new float[2], lpitch = new float[2], u = new float[2], du = new float[2];
+    private final boolean[] air = new boolean[2];
+    private float phase, sp, svx, svz, hip, ax, az;
+    private boolean going, fresh = true;
+    private float seed;
+
+    /** Channels of the trunk, head and arms; see base(). Arms: swing forward, out from the side, turned in, elbow. */
+    private static final int UP = 0, YAW = 1, PITCH = 2, ROLL = 3, BEND = 4, TWIST = 5, SIDE = 6, LOOK = 7, NOD = 8, RARM = 9, LARM = 13, N = 17;
+    private final float[] g = new float[N], c = new float[N], cv = new float[N];
+    private float rate, gaze;
+
+    public Motion(Body b, float scale, int seed) {
+        this.b = b; k = scale; this.seed = seed * 1.7f;
+        float[][] q = b.rest;
+        thigh = dist(q[Body.THIGH], q[Body.SHIN]) * k; shin = dist(q[Body.SHIN], q[Body.FOOT]) * k;
+        ankle = q[Body.FOOT][1] * k; hipY = q[Body.THIGH][1] * k; hipX = q[Body.THIGH][0] * k;
+        footLen = (q[Body.FOOT][2] - q[Body.TOE][2]) * k; footUp = (q[Body.FOOT][1] - q[Body.TOE][1]) * k;
+        for (int s = 0; s <= L; s += L) {
+            limb(s + Body.UARM, q[s + Body.UARM], q[s + Body.FARM], sub(q[s + Body.HAND], q[s + Body.FARM]), 1);
+            limb(s + Body.FARM, q[s + Body.FARM], q[s + Body.HAND], sub(q[s + Body.UARM], q[s + Body.FARM]), 1);
+            limb(s + Body.THIGH, q[s + Body.THIGH], q[s + Body.SHIN], new float[]{0, 0, -1}, 1);
+            limb(s + Body.SHIN, q[s + Body.SHIN], q[s + Body.FOOT], new float[]{0, 0, -1}, 1);
+        }
+    }
+
+    /** Remembers which way a limb and its bending side point in the modelled stance. */
+    private void limb(int i, float[] a, float[] e, float[] pole, float sign) {
+        float[] m = new float[9];
+        basis(m, e[0] - a[0], e[1] - a[1], e[2] - a[2], pole[0] * sign, pole[1] * sign, pole[2] * sign);
+        restIn[i] = m;
+    }
+
+    private static float[] sub(float[] a, float[] b) { return new float[]{a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
+    private static float dist(float[] a, float[] b) { float[] d = sub(a, b); return (float) Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]); }
+    private static float clamp(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+    private static float ease(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+    private static float mix(float a, float b, float t) { return a + (b - a) * t; }
+    private static float sin(float a) { return (float) Math.sin(a); }
+    private static float cos(float a) { return (float) Math.cos(a); }
+    private static float hyp(float a, float b) { return (float) Math.sqrt(a * a + b * b); }
+
+    /** Straight lines between points of a table. */
+    private static float table(float[] x, float[] y, float v) {
+        if (v <= x[0]) return y[0];
+        for (int i = 1; i < x.length; i++) if (v < x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (v - x[i - 1]) / (x[i] - x[i - 1]);
+        return y[y.length - 1];
+    }
+
+    // ---- Steps -------------------------------------------------------------------------------------------------
+
+    /** By speed over the ground, for somebody of ordinary height: strides a second, share of a stride on the ground, height of a passing foot. */
+    private static final float[] V = {0, 0.6f, 1.4f, 2.6f, 4, 6, 8}, FREQ = {0.75f, 0.80f, 0.98f, 1.32f, 1.44f, 1.62f, 1.90f}, DUTY = {0.68f, 0.66f, 0.61f, 0.44f, 0.36f, 0.30f, 0.25f}, LIFT = {0.05f, 0.07f, 0.10f, 0.22f, 0.36f, 0.48f, 0.54f};
+
+    public void reset() { fresh = true; }
+
+    private void start(Track t, int i) {
+        fresh = false;
+        float f = t.face(i);
+        for (int s = 0; s < 2; s++) { plant(t, i, s, f); air[s] = false; fx[s] = lx[s]; fz[s] = lz[s]; fy[s] = 0; yaw[s] = lyaw[s]; pitch[s] = 0; }
+        svx = t.vx(i); svz = t.vz(i); sp = hyp(svx, svz); going = false; hip = hipY; ax = az = 0; gaze = 0;
+        phase = frac(seed);
+        java.util.Arrays.fill(c, 0); java.util.Arrays.fill(cv, 0);
+        c[RARM + 1] = c[LARM + 1] = 0.12f; c[RARM + 3] = c[LARM + 3] = 0.2f;
+    }
+
+    private static float frac(float a) { return a - (float) Math.floor(a); }
+
+    /** Where a foot wants to be when standing at a step of the track; put into lx, lz, lyaw. */
+    private void plant(Track t, int i, int s, float f) {
+        int m = t.mood(i);
+        float d = s == 0 ? 1 : -1, w = (m == Man.KEEPER ? 0.21f : m == Man.ALERT ? 0.17f : m == Man.POSE ? 0.15f : m == Man.KNEEL ? 0.10f : 0.115f) * k, on = (m == Man.ALERT || m == Man.NONE ? 0.05f : m == Man.POSE ? 0.06f : 0.02f) * k * (s == ((int) seed & 1) ? 1 : -1);
+        lx[s] = t.x(i) + cos(f) * d * w + sin(f) * on; lz[s] = t.z(i) + sin(f) * d * w - cos(f) * on; lyaw[s] = f + d * (m == Man.POSE ? 0.35f : 0.16f);
+    }
+
+    private void walk(Track t, int i) {
+        float vx = (t.x(i + 2) - t.x(i - 2)) * 15, vz = (t.z(i + 2) - t.z(i - 2)) * 15, f = t.face(i);
+        if (i < 2 || i > t.n - 3) { vx = t.vx(i); vz = t.vz(i); }
+        float ox = svx, oz = svz;
+        svx += (vx - svx) * 0.30f; svz += (vz - svz) * 0.30f;
+        ax += ((svx - ox) * 60 - ax) * 0.10f; az += ((svz - oz) * 60 - az) * 0.10f;
+        sp = hyp(svx, svz) / k;
+        float ahead = hyp(t.x(i + 16) - t.x(i), t.z(i + 16) - t.z(i));
+        if (!going && (sp > 0.55f || ahead > 0.22f)) {
+            going = true;
+            // Off on whichever foot has been left behind.
+            float a = fx[0] * svx + fz[0] * svz, e = fx[1] * svx + fz[1] * svz;
+            int s = a < e ? 0 : 1;
+            phase = DUTY[0] - s * 0.5f;
+        } else if (going && sp < 0.40f && ahead < 0.15f) {
+            going = false;
+            for (int s = 0; s < 2; s++) if (air[s]) du[s] = (1 - u[s]) / Math.max(5, (1 - u[s]) * 18);
+        }
+        if (going) {
+            for (int s = 0; s < 2; s++) if (!air[s] && !air[1 - s] && !stand && hyp(fx[s] - t.x(i), fz[s] - t.z(i)) > 0.62f * k) phase = table(V, DUTY, sp) + 0.01f - s * 0.5f;
+            float along = sp > 0.1f ? (svx * sin(f) - svz * cos(f)) / (sp * k) : 1, small = 1 + 0.35f * (1 - Math.max(0, along)), q = table(V, FREQ, sp) * small, duty = table(V, DUTY, sp);
+            phase += q * DT * hurry;
+            for (int s = 0; s < 2; s++) {
+                float h = frac(phase + s * 0.5f), d = s == 0 ? 1 : -1;
+                if (h < duty) {
+                    if (air[s] && u[s] < 0.98f && u[s] > 0) { du[s] = 0.25f; swing(s); if (u[s] < 1) continue; }
+                    air[s] = stride[s] = false; u[s] = 0;
+                    // The heel comes up late while the ball of the foot stays.
+                    float g0 = h / duty, up = (0.45f + 0.50f * ease(1.5f, 5, sp)) * ease(0.50f, 1.0f, g0) * Math.max(0.25f, along);
+                    pitch[s] = mix(pitch[s], up, 0.6f);
+                } else {
+                    if (air[s] && !stride[s] && u[s] > 0.4f) {
+                        // A foot already on its way down from shuffling about is put down where it was going.
+                        du[s] = 0.09f; swing(s);
+                        if (u[s] >= 1) { air[s] = false; u[s] = 0; }
+                        continue;
+                    }
+                    if (!air[s]) { lift(s); since[s] = Math.min(0.9f, h); }
+                    else if (!stride[s]) { since[s] = clamp((h - u[s]) / Math.max(0.05f, 1 - u[s]), -9, 0.9f); turnOff[s] = true; }
+                    stride[s] = true;
+                    float left = (1 - h) / q, stay = duty / q * 0.5f;
+                    int at = i + Math.round((left + stay) * 60);
+                    float ff = t.face(Math.min(t.n - 1, i + (int) (left * 60))), w = mix(0.095f, 0.055f, ease(1, 5, sp)) * k, run = (float) Math.atan2(svx, -svz), da = wrap(run - ff);
+                    // Feet point where the body goes, unless it goes sideways or back.
+                    float to = ff + (Math.abs(da) < 1.0f ? da * 0.6f : 0);
+                    lx[s] = t.x(at) + cos(ff) * d * w + sin(run) * 0.02f; lz[s] = t.z(at) + sin(ff) * d * w - cos(run) * 0.02f; lyaw[s] = to + d * 0.10f;
+                    // Never further ahead than a leg can be put down under the body.
+                    int down = i + Math.round(left * 60);
+                    float hx = t.x(down), hz = t.z(down), rx = lx[s] - hx, rz = lz[s] - hz, rl = hyp(rx, rz), most = mix(0.30f, 0.46f, ease(1, 6, sp)) * k;
+                    if (rl > most) { lx[s] = hx + rx * most / rl; lz[s] = hz + rz * most / rl; }
+                    u[s] = (h - since[s]) / (1 - since[s]); du[s] = 0;
+                    if (turnOff[s]) { turnOff[s] = false; float a = u[s], e = a - 0.50f * sin(2 * PI * a) / (2 * PI); this.ox[s] = (fx[s] - lx[s] * e) / (1 - e); this.oz[s] = (fz[s] - lz[s] * e) / (1 - e); }
+                    swing(s);
+                }
+            }
+        } else for (int s = 0; s < 2; s++) {
+            stride[s] = false;
+            if (air[s]) { swing(s); if (u[s] >= 1) { air[s] = false; u[s] = 0; } }
+            else {
+                pitch[s] *= 0.8f;
+                if (air[1 - s] && u[1 - s] < 0.9f) continue;
+                float px = lx[s], pz = lz[s], py = lyaw[s];
+                plant(t, i + 14, s, t.face(i + 14));
+                float e = hyp(lx[s] - fx[s], lz[s] - fz[s]) + 0.18f * Math.abs(wrap(lyaw[s] - yaw[s]));
+                if (e > 0.11f * k) { float x = lx[s], z = lz[s], y = lyaw[s]; lift(s); lx[s] = x; lz[s] = z; lyaw[s] = y; du[s] = 1 / (13f + 14 * Math.min(0.5f, e)); }
+                else { lx[s] = px; lz[s] = pz; lyaw[s] = py; }
+            }
+        }
+    }
+
+    /** Part of the stride at which a foot left the ground. */
+    private final float[] since = new float[2];
+    private final boolean[] stride = new boolean[2], turnOff = new boolean[2];
+    private float hurry = 1;
+    private final float[] ox = new float[2], oy = new float[2], oz = new float[2], oyaw = new float[2];
+
+    /** A foot leaves the ground. */
+    private void lift(int s) { air[s] = true; u[s] = 0; ox[s] = fx[s]; oz[s] = fz[s]; oyaw[s] = yaw[s]; lpitch[s] = pitch[s]; oy[s] = fy[s]; }
+
+    private void swing(int s) {
+        u[s] = Math.min(1, u[s] + du[s]);
+        float a = u[s], e = a - 0.50f * sin(2 * PI * a) / (2 * PI), run = ease(1.7f, 4, sp), h = table(V, LIFT, sp) * k;
+        fx[s] = mix(ox[s], lx[s], e); fz[s] = mix(oz[s], lz[s], e);
+        fy[s] = oy[s] * (1 - a) + h * sin(PI * (float) Math.pow(a, 0.74));
+        yaw[s] = oyaw[s] + wrap(lyaw[s] - oyaw[s]) * ease(0.15f, 0.85f, a);
+        // Toes trail as the heel folds up, then come forward for the landing.
+        float fold = mix(0.35f, 1.35f, run), land = mix(-0.28f, 0.02f, run);
+        pitch[s] = a < 0.34f ? mix(lpitch[s], fold, ease(0, 0.34f, a)) : mix(fold, land, ease(0.34f, 0.92f, a));
+    }
+
+    private static float wrap(float a) { return a - Math.round(a / (2 * PI)) * 2 * PI; }
+
+    // ---- The whole body ----------------------------------------------------------------------------------------
+
+    private float wKick, legs;
+    /** Feet given a place by an action: x, y (of the ankle above where it stands flat), z, toes, turn; and how much. */
+    private final float[][] put = new float[2][6];
+
+    /** Works out step i. (lookX, lookY, lookZ) is what the eyes are on; acts are all touches known so far. */
+    public void step(Track t, int i, List<Act> acts, int me, float lookX, float lookY, float lookZ) {
+        if (fresh) start(t, i);
+        Act now = null;
+        for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
+        hurry = 1;
+        put[0][5] = put[1][5] = 0;
+        fly = false;
+        rate = 0.38f;
+        float f = t.face(i);
+        if (now != null && (now.kind == Act.TRAP || now.kind == Act.NUDGE || now.kind == Act.BLOCK)) meet(now, i);
+        walk(t, i);
+        base(t, i, f, lookX, lookY, lookZ);
+        mood(t, i, f);
+        if (now != null) switch (now.kind) {
+            case Act.KICK: kick(t, now, i, f); break;
+            case Act.HEAD: header(t, now, i, f); break;
+            case Act.TRAP: case Act.NUDGE: case Act.BLOCK: touch(now, i, f); break;
+            case Act.CHEST: chest(now, i); break;
+            case Act.SLIDE: slide(t, now, i, f); break;
+            case Act.DIVE: case Act.CATCH: save(t, now, i, f); break;
+        }
+        // Quick actions follow their keys; everything else gathers speed and slows down like something with weight.
+        for (int j = 0; j < N; j++) {
+            if (rate > 0.5f) { float was = c[j]; c[j] += (g[j] - c[j]) * rate; cv[j] = (c[j] - was) * 60; continue; }
+            float w = rate * 80, h = DT / 2;
+            for (int n = 0; n < 2; n++) { cv[j] += ((g[j] - c[j]) * w * w - 2 * w * cv[j]) * h; c[j] += cv[j] * h; }
+        }
+        body(t, i, f);
+    }
+
+    private static int before(Act a) { switch (a.kind) { case Act.KICK: return 17; case Act.HEAD: return 22; case Act.TRAP: return 14; case Act.NUDGE: return 9; case Act.DIVE: case Act.CATCH: return 60; case Act.SLIDE: return 16; default: return 14; } }
+    private static int after(Act a) { switch (a.kind) { case Act.KICK: return 25; case Act.HEAD: return 24; case Act.TRAP: return 10; case Act.NUDGE: return 7; case Act.DIVE: case Act.CATCH: return 240; case Act.SLIDE: return 110; case Act.CHEST: return 16; default: return 18; } }
+
+    /** Running, walking and standing, from the hips up. */
+    private void base(Track t, int i, float f, float lookX, float lookY, float lookZ) {
+        float run = ease(1.6f, 4.5f, sp), go = going ? ease(0.2f, 1.2f, sp) : 0, sF = sin(f), cF = cos(f), breath = sin((i * DT) * 1.7f + seed);
+        float along = sp > 0.2f ? (svx * sF - svz * cF) / (sp * k) : 1, a = phase * 2 * PI, big = 0.55f + 0.45f * ease(3, 7.5f, sp);
+        // Hips and shoulders answer each other: the right leg is furthest forward just before it lands at 0.
+        float w = cos(a + 0.35f) * go * along;
+        g[YAW] = -w * mix(0.07f, 0.15f, run) ; g[TWIST] = w * mix(0.13f, 0.36f, run);
+        g[SIDE] = sin(a + 0.3f) * 0.05f * go; g[ROLL] = -sin(a - 0.4f) * mix(0.035f, 0.06f, run) * go;
+        float push = (ax * sF - az * cF) / 9.8f, turn = (ax * cF + az * sF) / 9.8f;
+        push = clamp(push, -0.45f, 0.55f); turn = clamp(turn, -0.45f, 0.45f);
+        g[PITCH] = (0.02f * go + 0.05f * run) * along + push * 0.42f; g[BEND] = 0.03f + 0.10f * run + push * 0.35f + breath * 0.008f * (1 - go);
+        g[ROLL] += turn * 0.65f; g[SIDE] -= turn * 0.25f;
+        g[UP] = -mix(0.012f + 0.02f * go, 0.045f, run) * k - Math.abs(push) * 0.05f;
+        // Up over the standing leg when walking, up between steps when running.
+        g[UP] += mix(-0.018f, 0.034f, run) * go * k * -cos(2 * (a - table(V, DUTY, sp) * PI));
+        g[ROLL] += (1 - go) * 0.025f * sin(i * DT * 0.6f + seed);
+        for (int s = 0; s < 2; s++) {
+            int q = s == 0 ? RARM : LARM;
+            float o = cos(a + s * PI + 0.25f);
+            // Each arm goes with the other leg; the elbow closes in front and opens behind.
+            float sw = -o * along;
+            g[q] = go * (mix(0.30f, 0.62f * big + 0.1f, run) * sw - 0.10f * run) + (1 - go) * 0.02f; g[q + 1] = 0.13f + 0.09f * run + 0.10f * (1 - along) * go + breath * 0.006f; g[q + 2] = 0.25f * run + 0.1f;
+            g[q + 3] = 0.24f + go * (0.12f + 0.10f * sw) + run * (1.05f + 0.38f * sw);
+        }
+        look(t, i, f, lookX, lookY, lookZ);
+    }
+
+    private void look(Track t, int i, float f, float x, float y, float z) {
+        float dx = x - t.x(i), dz = z - t.z(i), d = hyp(dx, dz) + 0.01f, a = d < 0.6f ? 0 : clamp(wrap((float) Math.atan2(dx, -dz) - f), -1.9f, 1.9f);
+        gaze += (clamp(a, -1.15f, 1.15f) - gaze) * 0.12f;
+        g[LOOK] = gaze; g[NOD] = clamp((float) Math.atan2(1.6f * k - y, Math.max(1.2f, d)), -0.5f, 0.55f) * (d < 25 ? 1 : 0.4f);
+    }
+
+    private void arms(float a, float b, float c0, float d, float a2, float b2, float c2, float d2) {
+        g[RARM] = a; g[RARM + 1] = b; g[RARM + 2] = c0; g[RARM + 3] = d; g[LARM] = a2; g[LARM + 1] = b2; g[LARM + 2] = c2; g[LARM + 3] = d2;
+    }
+    private void both(float a, float b, float c0, float d) { arms(a, b, c0, d, a, b, c0, d); }
+
+    private void mood(Track t, int i, float f) {
+        int m = t.mood(i);
+        float go = going ? ease(0.6f, 3f, sp) : 0, on = 1 - go, s = (i * DT) + seed;
+        switch (m) {
+            case Man.ALERT:
+                g[UP] -= 0.055f * k * on; g[BEND] += 0.16f * on; g[PITCH] += 0.10f * on;
+                for (int q = RARM; q <= LARM; q += 4) { g[q] = mix(g[q], 0.25f, on * 0.8f); g[q + 1] += 0.18f * (1 - 0.6f * go); g[q + 3] = mix(g[q + 3], 0.85f, on * 0.8f); }
+                break;
+            case Man.KEEPER:
+                g[UP] -= 0.10f * k * (0.5f + 0.5f * on); g[BEND] += 0.20f; g[PITCH] += 0.16f; g[NOD] -= 0.15f;
+                both(0.42f, 0.42f, 0.15f, 0.95f);
+                break;
+            case Man.WALL: g[BEND] += 0.10f; g[UP] -= 0.02f * k; both(0.30f, 0.02f, 0.95f, 0.62f); break;
+            case Man.WINGS: { float w = 0.28f * sin(s * 4.2f); g[ROLL] += w * 0.5f; arms(0.05f, 1.50f + w, 0, 0.10f, 0.05f, 1.50f - w, 0, 0.10f); g[NOD] = -0.12f; g[BEND] -= 0.05f; break; }
+            case Man.FISTS: { float w = Math.max(0, sin(s * 5.5f)); arms(0.7f + 0.5f * w, 0.35f, 0.2f, 1.9f - 0.5f * w, 0.35f, 0.4f, 0.2f, 1.5f); g[NOD] = -0.1f; break; }
+            case Man.SKY: arms(2.75f, 0.12f, 0, 0.12f, 2.75f, 0.12f, 0, 0.12f); g[NOD] = -0.55f; g[BEND] -= 0.10f; break;
+            case Man.ARMS_UP: { float w = 0.12f * sin(s * 5); arms(0.35f, 2.35f + w, 0, 0.35f, 0.35f, 2.35f - w, 0, 0.35f); g[NOD] = -0.15f; g[BEND] -= 0.06f; break; }
+            case Man.HUG: both(1.15f, 0.62f, 0.75f, 0.85f); g[BEND] += 0.16f; g[NOD] = 0.10f; break;
+            case Man.CLAP: { float w = 0.5f + 0.5f * sin(s * 13); both(0.95f + 0.05f * w, 0.10f + 0.18f * w, 0.55f, 1.15f); g[NOD] = 0; break; }
+            case Man.HANDS_ON_HEAD: both(1.75f, 1.05f, 0.35f, 2.35f); g[NOD] = 0.10f; g[BEND] = -0.05f; break;
+            case Man.HIPS: both(-0.42f, 0.75f, 0.75f, 1.62f); g[NOD] = 0.42f; g[BEND] = 0.10f; break;
+            case Man.KNEES: g[UP] -= 0.14f * k; g[PITCH] = 0.45f; g[BEND] = 0.62f; g[NOD] = 0.25f; both(1.12f, 0.12f, 0.1f, 0.22f); break;
+            case Man.POSE: arms(-0.40f, 0.62f, 0.75f, 1.55f, 0.10f, 0.16f, 0.1f, 0.30f); g[ROLL] += 0.05f; g[SIDE] -= 0.06f; g[YAW] += 0.10f; break;
+            case Man.SALUTE: arms(1.45f, 0.95f, 0.85f, 2.28f, 0.02f, 0.10f, 0.1f, 0.12f); g[BEND] = -0.04f; g[NOD] = 0; break;
+            case Man.BESIDE: case Man.BESIDE_R: case Man.BESIDE_L: {
+                // An arm round a neighbour's shoulders, the free one in the air.
+                float w = 0.03f * sin(s * 2.1f), up = 0.10f * sin(s * 5);
+                arms(-0.42f, 1.52f + w, 0, 0.55f, -0.42f, 1.52f - w, 0, 0.55f);
+                int q = m == Man.BESIDE_R ? LARM : RARM;
+                if (m != Man.BESIDE) { g[q] = 0.5f; g[q + 1] = 2.2f + up; g[q + 2] = 0; g[q + 3] = 0.95f; }
+                g[ROLL] += w; g[NOD] = -0.03f; break; }
+            case Man.WAIT: both(0.05f + 0.03f * sin(s), 0.14f, 0.2f, 0.32f); break;
+            case Man.KNEEL: g[UP] -= 0.42f * k; g[BEND] = -0.12f; g[PITCH] = -0.05f; { float w = 0.1f * sin(s * 5); arms(0.5f, 1.9f + w, 0, 0.9f, 0.5f, 1.9f - w, 0, 0.9f); } break;
+            default:
+        }
+        if (m >= Man.WINGS && m <= Man.HUG || m == Man.ARMS_UP || m == Man.CLAP) rate = 0.22f; else if (m >= Man.BESIDE) rate = 0.12f; else if (m >= Man.HANDS_ON_HEAD && m <= Man.KNEES) rate = 0.10f;
+    }
+
+    // ---- Playing the ball --------------------------------------------------------------------------------------
+
+    /** Values over time: time, then one row of numbers; smooth in between. */
+    private final float[] key = new float[17];
+    private void keys(float[][] q, float t) {
+        int n = q.length, a = 0;
+        while (a < n - 2 && t >= q[a + 1][0]) a++;
+        float[] k0 = q[a], k1 = q[a + 1], b0 = q[Math.max(0, a - 1)], b1 = q[Math.min(n - 1, a + 2)];
+        float d = k1[0] - k0[0], w = clamp((t - k0[0]) / d, 0, 1), w2 = w * w, w3 = w2 * w;
+        for (int j = 1; j < k0.length; j++) {
+            float m0 = b0 == k0 ? 0 : (k1[j] - b0[j]) / (k1[0] - b0[0]) * d, m1 = b1 == k1 ? 0 : (b1[j] - k0[j]) / (b1[0] - k0[0]) * d;
+            key[j] = (2 * w3 - 3 * w2 + 1) * k0[j] + (w3 - 2 * w2 + w) * m0 + (3 * w2 - 2 * w3) * k1[j] + (w3 - w2) * m1;
+        }
+    }
+
+    /** The kicking foot against the ball: steps from contact, how far along the kick, how far out to the foot's own side, height of the ankle, toes down, turned out. */
+    private static final float[][] DRIVE = {{-11, -1.00f, .24f, .14f, .8f, 0}, {-7, -1.08f, .30f, .60f, 1.5f, .1f}, {-3, -.64f, .20f, .32f, 1.35f, .15f}, {0, -.18f, .03f, .06f, .95f, .1f}, {3, .32f, -.03f, .26f, .85f, 0}, {8, .92f, -.16f, .84f, .55f, -.1f}, {12, .92f, -.14f, .56f, .35f, 0}, {17, .84f, -.02f, .0f, .0f, 0}},
+        PLACE = {{-11, -.80f, .20f, .08f, .5f, .2f}, {-7, -.82f, .24f, .30f, .9f, .6f}, {-3, -.52f, .14f, .16f, .4f, 1.1f}, {0, -.13f, .04f, .03f, .05f, 1.25f}, {3, .22f, .00f, .10f, .0f, 1.2f}, {7, .50f, -.04f, .24f, .05f, .7f}, {11, .56f, -.02f, .14f, .05f, .2f}, {15, .56f, .04f, .0f, .0f, 0}};
+    /** Trunk for a kick with the right foot: hips up, yaw, pitch, roll, bend, twist, side, nod, then the arm on the kicking side and the other one. */
+    private static final float[][] SWING = {{-13, -.03f, .10f, -.02f, .0f, .02f, -.15f, 0, .40f, .15f, .35f, .1f, .7f, -.2f, .55f, 0, .5f}, {-7, -.05f, .42f, -.16f, -.16f, -.06f, -.72f, .05f, .52f, .55f, .50f, .1f, .8f, -.55f, 1.35f, 0, .35f}, {-2, -.05f, .16f, -.10f, -.26f, .10f, -.30f, .08f, .60f, .10f, .62f, .1f, .6f, -.15f, 1.35f, 0, .30f},
+        {2, -.02f, -.16f, -.02f, -.24f, .24f, .16f, .06f, .55f, -.45f, .62f, .1f, .5f, .45f, 1.05f, .1f, .35f}, {8, .02f, -.34f, -.02f, -.14f, .22f, .42f, 0, .20f, -.72f, .55f, .1f, .4f, .95f, .60f, .2f, .55f}, {16, -.02f, -.12f, .04f, -.02f, .10f, .16f, 0, .1f, -.30f, .35f, .1f, .6f, .40f, .35f, .1f, .7f}, {25, -.02f, 0, .04f, 0, .06f, 0, 0, .05f, 0, .2f, .1f, .6f, 0, .2f, .1f, .6f}};
+
+    private final float[] keep = new float[16];
+
+    private void kick(Track t, Act a, int i, float f) {
+        float n = i - a.at, d = a.side < 0 ? -1 : 1, pw = a.power, high = Math.max(0, a.y - Ball.R);
+        int kf = d > 0 ? 0 : 1, sf = 1 - kf;
+        float rx = -a.dz * d, rz = a.dx * d, turn = (float) Math.atan2(a.dx, -a.dz);
+        // The standing foot goes down beside the ball.
+        float px = a.x - a.dx * (0.10f + 0.10f * high) - rx * (0.27f + 0.22f * high) * k, pz = a.z - a.dz * (0.10f + 0.10f * high) - rz * (0.27f + 0.22f * high) * k;
+        if (n < -5) {
+            if (!stand) { stand = true; ox[sf] = fx[sf]; oz[sf] = fz[sf]; oy[sf] = fy[sf]; oyaw[sf] = yaw[sf]; lpitch[sf] = pitch[sf]; from = i; ox[kf] = fx[kf]; oz[kf] = fz[kf]; oy[kf] = fy[kf]; oyaw[kf] = yaw[kf]; lpitch[kf] = pitch[kf]; }
+            float q = clamp((i - from + 1f) / Math.max(1, a.at - 5 - from), 0, 1), e = q * q * (3 - 2 * q);
+            set(sf, mix(ox[sf], px, e), oy[sf] * (1 - q) * (1 - q) + 0.13f * sin(PI * q), mix(oz[sf], pz, e), mix(lpitch[sf], -0.18f, Math.min(1, q * 1.5f)), oyaw[sf] + wrap(turn - oyaw[sf]) * e);
+        } else if (stand) {
+            // It leaves the ground once the body has gone past it.
+            float hx = t.x(i) - px, hz = t.z(i) - pz, gone = hyp(hx, hz), off = n < 2 ? 0 : Math.max(ease(5, 17, n) * (0.5f + 0.5f * pw), ease(0.40f * k, 0.62f * k, gone)), trail = Math.max(0, gone - 0.62f * k) / Math.max(0.1f, gone);
+            loose = off > 0.25f;
+            set(sf, px + a.dx * 0.10f * off + hx * trail, off * off * 0.14f, pz + a.dz * 0.10f * off + hz * trail, mix(-0.18f * (1 - ease(-5, -3, n)), 1.0f, off), turn);
+        }
+        // The other one draws back, comes through and lands ahead.
+        if (stand) {
+            keys(PLACE, n); System.arraycopy(key, 0, keep, 0, 6); keys(DRIVE, n);
+            float al = mix(keep[1], key[1], pw), la = mix(keep[2], key[2], pw) * k, h = mix(keep[3], key[3], pw), to = mix(keep[4], key[4], pw), out = mix(keep[5], key[5], pw);
+            float lift = high * ease(-9, -1, n) * (1 - ease(4, 18, n)), in = ease(-17, -9, n);
+            if (h + lift < 0) h = -lift;
+            float x = a.x + a.dx * al * k + rx * la, z = a.z + a.dz * al * k + rz * la, y = h * k + lift;
+            if (n > 7) {
+                // Comes down in front of the body wherever that has got to.
+                float q = ease(7, 16, n), vx = t.vx(i), vz = t.vz(i), v = hyp(vx, vz) + 0.3f, lx = t.x(a.at + 17) + vx / v * 0.30f * k + rx * 0.05f, lz = t.z(a.at + 17) + vz / v * 0.30f * k + rz * 0.05f;
+                x = mix(x, lx, q); z = mix(z, lz, q);
+            }
+            // What was planted for the last stride stays until it pushes off.
+            if (n < -9) set(kf, mix(ox[kf], x, in), oy[kf] * (1 - ease(-17, -13, n)) + y * in, mix(oz[kf], z, in), mix(lpitch[kf], to, in), oyaw[kf] + wrap(turn + d * out - oyaw[kf]) * in);
+            else set(kf, x, y, z, to, turn + d * out);
+        }
+        if (stand && n >= 17) {
+            // The kicking foot is down: the run goes on from it, and the other leg follows through.
+            stand = loose = false;
+            for (int q = 0; q < 2; q++) { fx[q] = put[q][0]; fy[q] = put[q][1]; fz[q] = put[q][2]; yaw[q] = put[q][4]; pitch[q] = put[q][3]; air[q] = false; u[q] = 0; put[q][5] = 0; }
+            going = true; phase = 0.02f - kf * 0.5f;
+            lift(sf); since[sf] = 0.52f; stride[sf] = true; stride[kf] = false;
+        }
+        keys(SWING, n);
+        float w = ease(-17, -11, n) * (1 - ease(17, 26, n)), m = 0.45f + 0.55f * pw;
+        int ka = d > 0 ? RARM : LARM, oa = d > 0 ? LARM : RARM;
+        g[UP] = mix(g[UP], key[1] * k, w); g[YAW] = mix(g[YAW], (key[2] * m + 0) * d, w); g[PITCH] = mix(g[PITCH], key[3] * m, w); g[ROLL] = mix(g[ROLL], key[4] * d * m - high * 0.55f * d * ease(-8, 0, n) * (1 - ease(4, 16, n)), w); g[BEND] = mix(g[BEND], key[5] * m, w); g[TWIST] = mix(g[TWIST], key[6] * m * d, w); g[SIDE] = mix(g[SIDE], key[7] * d * m + high * 0.2f * d, w);
+        g[NOD] = mix(g[NOD], key[8], w); g[LOOK] = mix(g[LOOK], n < 5 ? wrap(turn - f) * 0.3f : g[LOOK], w);
+        for (int j = 0; j < 4; j++) { float s = j == 1 ? 0.35f + 0.65f * m : m; g[ka + j] = mix(g[ka + j], j == 3 ? key[9 + j] : key[9 + j] * s, w); g[oa + j] = mix(g[oa + j], j == 3 ? key[13 + j] : key[13 + j] * s, w); }
+        rate = 0.55f;
+    }
+
+    private boolean stand, loose;
+    private int from;
+
+    private void set(int s, float x, float y, float z, float toes, float turn) { float[] q = put[s]; q[0] = x; q[1] = y; q[2] = z; q[3] = toes; q[4] = turn; q[5] = 1; }
+
+    /** Makes a stride come out so that a foot is on its way through when the ball gets there. */
+    private void meet(Act a, int i) {
+        int left = a.at - i;
+        if (left < 0) return;
+        if (left >= before(a) - 1 || a.side == 0) {
+            // Whichever foot will be closer to the middle of its swing.
+            float q = table(V, FREQ, sp), h = frac(phase + q * left * DT), r0 = Math.abs(wrap((h - 0.84f) * 2 * PI)), r1 = Math.abs(wrap((h + 0.5f - 0.84f) * 2 * PI));
+            a.side = r0 < r1 ? 1 : -1;
+        }
+        if (going && left > 0) {
+            float q = table(V, FREQ, sp), h = phase + (a.side > 0 ? 0 : 0.5f) + q * left * DT, e = wrap((0.86f - h) * 2 * PI) / (2 * PI);
+            hurry = clamp(1 + e / (q * left * DT), 0.70f, 1.45f);
+        }
+    }
+
+    /** A foot goes to the ball and comes back into its stride. */
+    private void touch(Act a, int i, float f) {
+        float n = i - a.at, d = a.side < 0 ? -1 : 1;
+        int s = d > 0 ? 0 : 1;
+        boolean light = a.kind == Act.NUDGE, block = a.kind == Act.BLOCK;
+        float w = light ? ease(-6, -1, n) * (1 - ease(1, 6, n)) : block ? ease(-11, -1, n) * (1 - ease(6, 18, n)) : ease(-10, -2, n) * (1 - ease(2, 10, n));
+        float yw = f + (light ? -d * 0.1f : d * 1.0f), reach = light ? 0.20f : 0.12f, bx = a.x - sin(f) * reach * k, bz = a.z + cos(f) * reach * k, h = Math.max(0, a.y - 0.06f);
+        set(s, bx, h + (light ? 0.02f : 0.04f), bz, light ? 0.35f : -0.15f, yw);
+        put[s][5] = w;
+        if (light) { g[NOD] = mix(g[NOD], 0.45f, w); return; }
+        float q = block ? 1 : 0.6f;
+        g[UP] -= (block ? 0.12f : 0.045f) * k * w; g[BEND] += 0.10f * w; g[NOD] = mix(g[NOD], 0.5f, w); g[ROLL] -= d * 0.10f * w; 
+        for (int j = RARM; j <= LARM; j += 4) { g[j + 1] = mix(g[j + 1], 0.75f, w * q); g[j + 3] = mix(g[j + 3], 0.7f, w * q); g[j] = mix(g[j], -0.05f, w * q); }
+    }
+
+    private void chest(Act a, int i) {
+        float n = i - a.at, w = ease(-12, -1, n) * (1 - ease(4, 16, n));
+        g[PITCH] = mix(g[PITCH], -0.16f, w); g[BEND] = mix(g[BEND], -0.34f, w); g[UP] -= 0.05f * k * w; g[NOD] = mix(g[NOD], 0.55f, w);
+        for (int j = RARM; j <= LARM; j += 4) { g[j] = mix(g[j], -0.35f, w); g[j + 1] = mix(g[j + 1], 1.05f, w); g[j + 3] = mix(g[j + 3], 0.9f, w); }
+        rate = 0.45f;
+    }
+
+    /** Off the ground: hips follow a throw's path, and the feet hang from them. */
+    private boolean fly;
+    private float flyY;
+
+    private void header(Track t, Act a, int i, float f) {
+        float n = (i - a.at) * DT, need = a.y - 1.67f * k, h = Math.max(0.03f, need), up = (float) Math.sqrt(2 * h / Ball.GRAV);
+        float arch = ease(-up - 0.02f, -0.07f, n) * (1 - ease(-0.05f, 0.02f, n)), snap = ease(-0.06f, 0.015f, n) * (1 - ease(0.08f, 0.35f, n)), w = ease(-up - 0.14f, -up, n) * (1 - ease(up, up + 0.2f, n));
+        // Gather before the leap.
+        g[UP] -= 0.10f * k * ease(-up - 0.16f, -up - 0.05f, n) * (1 - ease(-up - 0.05f, -up + 0.03f, n)) + 0.09f * k * ease(up - 0.02f, up + 0.06f, n) * (1 - ease(up + 0.06f, up + 0.28f, n));
+        if (need < 0) { g[UP] += Math.max(-0.3f, need * 0.6f) * w; g[BEND] += -need * 0.7f * w; }
+        g[BEND] += -0.34f * arch + 0.42f * snap; g[PITCH] += -0.12f * arch + 0.10f * snap; g[NOD] = mix(g[NOD], -0.22f * arch + 0.38f * snap, w);
+        float turn = wrap((float) Math.atan2(a.dx, -a.dz) - f);
+        g[TWIST] += clamp(turn, -0.7f, 0.7f) * 0.6f * snap;
+        for (int j = RARM; j <= LARM; j += 4) { g[j] = mix(g[j], 0.75f * arch - 0.35f * snap + 0.15f, w); g[j + 1] = mix(g[j + 1], 0.95f - 0.25f * snap, w); g[j + 2] = mix(g[j + 2], 0.1f, w); g[j + 3] = mix(g[j + 3], 1.25f, w); }
+        rate = 0.5f;
+        if (need > 0.05f && n >= up && n < up + DT * 1.01f && sp > 0.5f) { for (int s = 0; s < 2; s++) { air[s] = false; u[s] = 0; } going = true; phase = 0.02f - 0.5f; }
+        if (need > 0.05f && n > -up && n < up) {
+            fly = true;
+            flyY = h - 0.5f * Ball.GRAV * n * n;
+            float q = (n + up) / (2 * up), kn = (1 - ease(0.3f, 0.75f, q)), back = ease(0.05f, 0.45f, q) * (1 - ease(0.55f, 1, q)), reach = 0.13f * ease(0.6f, 1, q), leave = ease(0, 0.10f, n + up + DT);
+            hang(t, i, f, 0, mix(0.10f, -0.05f, ease(0, 0.4f, q)) - 0.36f * back + 0.10f * ease(0.6f, 1, q), 0.10f, -0.86f + 0.34f * back - reach, mix(0.6f, 0.15f, reach / 0.13f) + 0.5f * back, leave);
+            hang(t, i, f, 1, 0.18f * kn - 0.24f * back + 0.04f, 0.10f, -0.85f + 0.36f * kn + 0.14f * back - reach, mix(0.7f, 0.15f, reach / 0.13f), leave);
+        }
+    }
+
+    /** Puts a foot a given way from the hips: forward, out, and up from them. */
+    private void hang(Track t, int i, float f, int s, float on, float side, float down, float toes, float w) {
+        float d = s == 0 ? 1 : -1, wx = fx[s], wz = fz[s], wy = air[s] ? fy[s] : 0;
+        fx[s] = t.x(i) + (sin(f) * on + cos(f) * side * d) * k; fz[s] = t.z(i) + (-cos(f) * on + sin(f) * side * d) * k;
+        fy[s] = Math.max(0, hipY + flyY + down * hipY - ankle * 0); air[s] = true; u[s] = 0.9f; du[s] = 0.1f; yaw[s] = f + d * 0.1f; pitch[s] = toes;
+        lx[s] = ox[s] = fx[s]; lz[s] = oz[s] = fz[s]; oy[s] = 0; lyaw[s] = oyaw[s] = yaw[s];
+        set(s, fx[s], fy[s], fz[s], toes, yaw[s]);
+        // Leaving the ground, the foot peels off from where it stood.
+        if (w < 1) { put[s][5] = w; fx[s] = lx[s] = ox[s] = wx; fz[s] = lz[s] = oz[s] = wz; fy[s] = wy; }
+    }
+
+    /** Down on one hip, the leading leg through the ball. */
+    private void slide(Track t, Act a, int i, float f) {
+        float n = i - a.at, d = a.side < 0 ? -1 : 1, down = ease(-15, -4, n) * (1 - ease(42, 78, n)), rise = ease(42, 78, n);
+        int s = d > 0 ? 0 : 1;
+        g[UP] = mix(g[UP], -(hipY - 0.17f * k), down); g[PITCH] = mix(g[PITCH], -0.95f, down); g[ROLL] = mix(g[ROLL], -d * 0.42f, down); g[BEND] = mix(g[BEND], 0.42f, down); g[NOD] = mix(g[NOD], 0.35f, down);
+        int in = d > 0 ? LARM : RARM, o = d > 0 ? RARM : LARM;
+        g[in] = mix(g[in], -0.85f, down); g[in + 1] = mix(g[in + 1], 0.55f, down); g[in + 3] = mix(g[in + 3], 0.25f, down); g[o] = mix(g[o], 0.4f, down); g[o + 1] = mix(g[o + 1], 1.2f, down); g[o + 3] = mix(g[o + 3], 0.5f, down);
+        float x = t.x(i), z = t.z(i), sF = sin(f), cF = cos(f);
+        set(s, x + (sF * 0.88f + cF * d * 0.05f) * k, 0.05f * down, z + (-cF * 0.88f + sF * d * 0.05f) * k, 0.55f, f + d * 0.3f); put[s][5] = down;
+        set(1 - s, x + (sF * 0.30f - cF * d * 0.22f) * k, 0.03f, z + (-cF * 0.30f - sF * d * 0.22f) * k, 0.8f, f - d * 0.9f); put[1 - s][5] = down;
+        for (int q = 0; q < 2; q++) if (down > 0.5f) { fx[q] = put[q][0]; fz[q] = put[q][2]; fy[q] = 0; yaw[q] = put[q][4]; air[q] = false; }
+        if (rise > 0 && rise < 1) g[BEND] += 0.5f * sin(rise * PI);
+        rate = 0.4f;
+    }
+
+    // ---- The keeper --------------------------------------------------------------------------------------------
+
+    private float dive;
+
+    /** The leap itself, hips and lean, is on the track; here the limbs go with it. */
+    private void save(Track t, Act a, int i, float f) {
+        float hipUp = t.hip(i), roll = t.roll(i), hand = t.hand(i), side = a.side * Math.signum(cos(f - PI) >= 0 ? -1 : 1);
+        // side: 1 when the ball is on the keeper's own right.
+        side = (a.x - t.x(Math.max(0, a.at - 40))) * cos(f) + (a.z - t.z(Math.max(0, a.at - 40))) * sin(f) >= 0 ? 1 : -1;
+        if (a.kind == Act.CATCH) {
+            float w = hand, low = ease(1.3f, 0.3f, a.y);
+            g[UP] = mix(g[UP], hipUp * k, 1); g[BEND] = mix(g[BEND], 0.10f + 0.75f * low, w); g[PITCH] = mix(g[PITCH], 0.45f * low, w); g[NOD] = mix(g[NOD], 0.2f, w);
+            rate = 0.35f;
+            return;
+        }
+        float flat = Math.min(1, roll / 1.2f), down = hipUp < -0.60f ? 1 : 0;
+        dive = roll * side;
+        if (roll < 0.02f && hipUp > -0.2f) { g[UP] = hipUp * k; return; }
+        rate = 0.55f;
+        g[UP] = hipUp * k; g[ROLL] = roll * side; g[PITCH] = 0.10f * (1 - flat); g[BEND] = mix(0.16f, -0.08f, flat) + 0.22f * down; g[SIDE] = 0.10f * side * flat * (1 - down); g[TWIST] = -0.25f * side * flat; g[YAW] = 0.12f * side * flat; g[NOD] = 0; g[LOOK] = 0;
+        both(0.6f, 0.4f + 1.9f * flat, 0, 0.5f * (1 - flat) + 0.12f);
+        // The leg nearer the ball pushes off and tucks, the other trails long.
+        int near = side > 0 ? 0 : 1;
+        float air2 = ease(-0.02f, 0.35f, roll);
+        for (int s = 0; s < 2; s++) {
+            boolean n = s == near;
+            float d = s == 0 ? 1 : -1, on = n ? mix(0.15f, 0.34f, flat) : mix(0.05f, -0.10f, flat), len = n ? mix(0.80f, 0.60f, flat) : mix(0.84f, 0.90f, flat) - 0.18f * down, wide = n ? 0.10f : 0.16f - 0.10f * down;
+            // In the frame of the leaning body.
+            float cr = cos(roll * side), sr = sin(roll * side), lat = d * wide, vx = lat * cr - len * hipY * sr / k * 1, vy = -lat * sr - len * hipY * cr / k;
+            float x = t.x(i) + (cos(f) * vx + sin(f) * on) * k, z = t.z(i) + (sin(f) * vx - cos(f) * on) * k, y = Math.max(0.02f, hipY + hipUp * k + vy * k);
+            set(s, x, y, z, n ? 0.7f : 0.9f, f + d * 0.2f);
+            put[s][5] = air2;
+            if (air2 > 0.6f) { fx[s] = x; fz[s] = z; fy[s] = 0; air[s] = false; yaw[s] = f; pitch[s] = 0; }
+        }
+        float up = i - a.at > 60 ? ease(1.45f, 0.1f, roll) : 0;
+        if (up > 0) g[BEND] += 0.6f * sin(up * PI);
+    }
+
+    // ---- Bones -------------------------------------------------------------------------------------------------
+
+    private final float[] tmp = new float[3];
+
+    private void body(Track t, int i, float f) {
+        // The hips can be no higher than the legs reach.
+        float want = hipY + c[UP] + (fly ? flyY : 0), x = t.x(i), z = t.z(i);
+        boolean lying = Math.abs(c[ROLL]) > 0.6f || c[UP] < -0.5f * k;
+        float[] fr = {0, 0, 0};
+        float top = 9;
+        for (int s = 0; s < 2; s++) {
+            foot(s);
+            float d = s == 0 ? 1 : -1, hx = x + cos(f) * hipX * d, hz = z + sin(f) * hipX * d, q = hyp(ank[s][0] - hx, ank[s][2] - hz), l = (thigh + shin) * 0.997f;
+            boolean carry = !air[s] && put[s][5] < 0.5f || put[s][5] >= 0.5f && put[s][1] < (loose ? 0.004f : 0.03f);
+            if (carry && !fly && !lying) top = Math.min(top, ank[s][1] + (float) Math.sqrt(Math.max(0.10f * k, l * l - q * q)));
+        }
+        // Nobody sinks to their knees because a foot was left behind: the heel comes up instead.
+        if (want > top) want = Math.max(top, Math.min(want, hipY - 0.13f * k));
+        float quick = lying || fly ? 1 : want < hip ? 0.45f : 0.30f;
+        hip += (want - hip) * quick;
+        float[] a = r[P];
+        id(a);
+        turn(a, 1, -(f + c[YAW])); turn(a, 2, -c[ROLL]); turn(a, 0, -c[PITCH]);
+        float[] h = b.rest[Body.THIGH], o = b.rest[P];
+        // Leaning turns the body about the hips, so the hips stay over the track.
+        p[P][0] = x + a[2] * (o[2] - h[2]) * k + a[1] * (o[1] - h[1]) * k; p[P][1] = hip + a[4] * (o[1] - h[1]) * k + a[5] * (o[2] - h[2]) * k; p[P][2] = z + a[8] * (o[2] - h[2]) * k + a[7] * (o[1] - h[1]) * k;
+        child(S, P); turn(r[S], 0, -c[BEND] * 0.40f); turn(r[S], 2, -c[SIDE] * 0.5f); turn(r[S], 1, -c[TWIST] * 0.4f);
+        child(C, S); turn(r[C], 0, -c[BEND] * 0.60f); turn(r[C], 2, -c[SIDE] * 0.5f); turn(r[C], 1, -c[TWIST] * 0.6f);
+        // The eyes stay level and on the ball whatever the trunk does.
+        float face = clamp(c[LOOK] - c[YAW] - c[TWIST], -1.25f, 1.25f), nod = c[NOD] - (c[PITCH] + c[BEND]) * (lying ? 0.35f : 0.85f), tilt = lying ? 0 : -(c[ROLL] + c[SIDE]) * 0.6f;
+        nod = clamp(nod, -0.75f, 0.75f);
+        child(Body.NECK, C); turn(r[Body.NECK], 1, -face * 0.4f); turn(r[Body.NECK], 0, -nod * 0.4f); turn(r[Body.NECK], 2, -tilt * 0.5f);
+        child(Body.HEAD, Body.NECK); turn(r[Body.HEAD], 1, -face * 0.6f); turn(r[Body.HEAD], 0, -nod * 0.6f); turn(r[Body.HEAD], 2, -tilt * 0.5f);
+        for (int s = 0; s < 2; s++) {
+            int l = s * L, q = s == 0 ? RARM : LARM;
+            float d = s == 0 ? 1 : -1, up = Math.max(0, c[q + 1] - 0.9f) * 0.40f + Math.max(0, c[q] - 1.3f) * 0.22f;
+            child(l + Body.CLAV, C); turn(r[l + Body.CLAV], 2, d * up);
+            place(p[l + Body.UARM], l + Body.UARM, l + Body.CLAV);
+            float[] m = r[l + Body.UARM];
+            System.arraycopy(r[C], 0, m, 0, 9);
+            turn(m, 2, d * c[q + 1]); turn(m, 0, c[q]); turn(m, 1, d * c[q + 2]);
+            float ex = -m[1], ey = -m[4], ez = -m[7], bx = -m[2], by = -m[5], bz = -m[8];
+            float lu = dist(b.rest[l + Body.UARM], b.rest[l + Body.FARM]) * k, lf = dist(b.rest[l + Body.FARM], b.rest[l + Body.HAND]) * k;
+            float e = Math.max(0.05f, c[q + 3]), ce = cos(e), se = sin(e), gx = ex * ce + bx * se, gy = ey * ce + by * se, gz = ez * ce + bz * se, wx = bx * ce - ex * se, wy = by * ce - ey * se, wz = bz * ce - ez * se;
+            float hd = t.hand(i);
+            if (hd > 0.02f) {
+                // Reaching: the elbow is found from where the hand has to be.
+                float[] sh = p[l + Body.UARM], cr = r[C];
+                float px = sh[0] + ex * lu + gx * lf, py = sh[1] + ey * lu + gy * lf, pz = sh[2] + ez * lu + gz * lf, off = d * 0.10f * k, w = ease(0, 1, hd);
+                float tx = mix(px, t.handX(i) + cr[0] * off, w) - sh[0], ty = mix(py, t.handY(i) + cr[3] * off, w) - sh[1], tz = mix(pz, t.handZ(i) + cr[6] * off, w) - sh[2];
+                float n = (float) Math.sqrt(tx * tx + ty * ty + tz * tz) + 1e-5f, len = Math.min(n, (lu + lf) * 0.996f);
+                tx /= n; ty /= n; tz /= n;
+                float al = (lu * lu + len * len - lf * lf) / (2 * len), he = (float) Math.sqrt(Math.max(0, lu * lu - al * al));
+                // Elbows point out and down.
+                float qx = cr[0] * d * 0.7f - cr[1] * 0.7f, qy = cr[3] * d * 0.7f - cr[4] * 0.7f, qz = cr[6] * d * 0.7f - cr[7] * 0.7f, dt = qx * tx + qy * ty + qz * tz;
+                qx -= tx * dt; qy -= ty * dt; qz -= tz * dt;
+                float ql = (float) Math.sqrt(qx * qx + qy * qy + qz * qz) + 1e-5f;
+                qx /= ql; qy /= ql; qz /= ql;
+                ex = (tx * al + qx * he) / lu; ey = (ty * al + qy * he) / lu; ez = (tz * al + qz * he) / lu;
+                gx = (tx * len - ex * lu) / lf; gy = (ty * len - ey * lu) / lf; gz = (tz * len - ez * lu) / lf;
+                bx = -qx; by = -qy; bz = -qz; wx = -qx; wy = -qy; wz = -qz;
+            }
+            limb(l + Body.UARM, ex, ey, ez, bx, by, bz);
+            float[] a0 = p[l + Body.UARM], a1 = p[l + Body.FARM], a2 = p[l + Body.HAND];
+            a1[0] = a0[0] + ex * lu; a1[1] = a0[1] + ey * lu; a1[2] = a0[2] + ez * lu;
+            limb(l + Body.FARM, gx, gy, gz, wx, wy, wz);
+            a2[0] = a1[0] + gx * lf; a2[1] = a1[1] + gy * lf; a2[2] = a1[2] + gz * lf;
+            System.arraycopy(r[l + Body.FARM], 0, r[l + Body.HAND], 0, 9);
+            leg(s, f);
+        }
+        for (int j = 0; j < Body.BONES; j++) {
+            float[] m = r[j], q = p[j], n = b.rest[j];
+            for (int y = 0; y < 3; y++) {
+                int e = j * 12 + y * 4;
+                out[e] = m[y * 3] * k; out[e + 1] = m[y * 3 + 1] * k; out[e + 2] = m[y * 3 + 2] * k;
+                out[e + 3] = q[y] - out[e] * n[0] - out[e + 1] * n[1] - out[e + 2] * n[2];
+            }
+        }
+    }
+
+    /** Ankles as they are now, with an action's wishes mixed in. */
+    private final float[][] ank = new float[2][3];
+    private final float[] toes = new float[2], turned = new float[2];
+
+    private void foot(int s) {
+        float w = put[s][5], x = fx[s], z = fz[s], y = air[s] ? fy[s] : 0, to = pitch[s], ya = yaw[s];
+        if (w > 0) { x = mix(x, put[s][0], w); y = mix(y, put[s][1], w); z = mix(z, put[s][2], w); to = mix(to, put[s][3], w); ya += wrap(put[s][4] - ya) * w; }
+        toes[s] = to; turned[s] = ya;
+        // On the ground a foot turns about its ball, or its heel; in the air about the ankle.
+        float on = 1 - clamp(y / (0.12f * k), 0, 1), t0 = Math.max(0, to), back = footLen * (1 - cos(t0)) + footUp * sin(t0), up = footLen * sin(t0) - footUp * (1 - cos(t0));
+        ank[s][0] = x + sin(ya) * back * on; ank[s][2] = z - cos(ya) * back * on; ank[s][1] = ankle + y + up * on + Math.max(0, -to) * 0.05f * on;
+    }
+
+    private void leg(int s, float f) {
+        int l = s * L, th = l + Body.THIGH, sh = l + Body.SHIN, ft = l + Body.FOOT;
+        place(p[th], th, P);
+        float[] h = p[th], a = ank[s];
+        float dx = a[0] - h[0], dy = a[1] - h[1], dz = a[2] - h[2], n = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-5f, len = clamp(n, Math.abs(thigh - shin) + 0.06f, (thigh + shin) * 0.999f);
+        dx /= n; dy /= n; dz /= n;
+        // Knees point between the way the hips and the foot face.
+        float d = s == 0 ? 1 : -1, ya = f + c[YAW] + clamp(wrap(turned[s] - f - c[YAW]), -0.9f, 0.9f) * 0.55f;
+        float[] pr = r[P];
+        float kx = mix(sin(ya), -pr[2], 0.35f), ky = -pr[5] * 0.6f + 0.05f, kz = mix(-cos(ya), -pr[8], 0.35f), q = kx * dx + ky * dy + kz * dz;
+        // When the leg points forward the knee goes up instead.
+        if (q > 0.80f || q < -0.80f) { float w = (Math.abs(q) - 0.80f) * 5; ky += w * Math.signum(q); q = kx * dx + ky * dy + kz * dz; }
+        kx -= dx * q; ky -= dy * q; kz -= dz * q;
+        q = (float) Math.sqrt(kx * kx + ky * ky + kz * kz) + 1e-5f;
+        kx /= q; ky /= q; kz /= q;
+        float al = (thigh * thigh + len * len - shin * shin) / (2 * len), he = (float) Math.sqrt(Math.max(0, thigh * thigh - al * al));
+        float tx = (dx * al + kx * he) / thigh, ty = (dy * al + ky * he) / thigh, tz = (dz * al + kz * he) / thigh;
+        float ux = (dx * len - tx * thigh) / shin, uy = (dy * len - ty * thigh) / shin, uz = (dz * len - tz * thigh) / shin;
+        limb(th, tx, ty, tz, kx, ky, kz);
+        // The shin's front: square to it, in the plane of the leg.
+        float px = kx - ux * (kx * ux + ky * uy + kz * uz), py = ky - uy * (kx * ux + ky * uy + kz * uz), pz = kz - uz * (kx * ux + ky * uy + kz * uz);
+        // Folded past level, the front of the shin faces down: use the thigh's hinge.
+        float hx = ty * kz - tz * ky, hy = tz * kx - tx * kz, hz = tx * ky - ty * kx;
+        px = hy * uz - hz * uy; py = hz * ux - hx * uz; pz = hx * uy - hy * ux;
+        limb(sh, ux, uy, uz, px, py, pz);
+        float[] m1 = p[sh], m2 = p[ft];
+        m1[0] = h[0] + tx * thigh; m1[1] = h[1] + ty * thigh; m1[2] = h[2] + tz * thigh;
+        m2[0] = m1[0] + ux * shin; m2[1] = m1[1] + uy * shin; m2[2] = m1[2] + uz * shin;
+        float[] fm = r[ft];
+        id(fm); turn(fm, 1, -turned[s]); turn(fm, 0, -toes[s]);
+        place(p[ft + 1], ft + 1, ft);
+        float on = 1 - clamp((a[1] - ankle) / (0.22f * k), 0, 1);
+        System.arraycopy(fm, 0, r[ft + 1], 0, 9);
+        // Toes stay flat while the heel comes up.
+        turn(r[ft + 1], 0, Math.max(0, toes[s]) * 0.85f * (toes[s] < 1.0f ? on : 0) + (toes[s] > 0 ? 0 : 0));
+    }
+
+    private static void id(float[] m) { java.util.Arrays.fill(m, 0); m[0] = m[4] = m[8] = 1; }
+
+    /** Turns about a local axis: 0 x, 1 y, 2 z. */
+    private static void turn(float[] a, int axis, float t) {
+        if (t == 0) return;
+        int i = (axis + 1) % 3, j = (axis + 2) % 3;
+        float co = cos(t), si = sin(t);
+        for (int q = 0; q < 9; q += 3) { float x = a[q + i], y = a[q + j]; a[q + i] = x * co + y * si; a[q + j] = y * co - x * si; }
+    }
+
+    /** Starts a bone where its parent carries it, turned the same way. */
+    private void child(int i, int parent) { System.arraycopy(r[parent], 0, r[i], 0, 9); place(p[i], i, parent); }
+
+    private void place(float[] o, int i, int parent) {
+        float[] m = r[parent], q = p[parent], a = b.rest[i], e = b.rest[parent];
+        float x = (a[0] - e[0]) * k, y = (a[1] - e[1]) * k, z = (a[2] - e[2]) * k;
+        for (int c0 = 0; c0 < 3; c0++) o[c0] = q[c0] + m[c0 * 3] * x + m[c0 * 3 + 1] * y + m[c0 * 3 + 2] * z;
+    }
+
+    /** Three directions as columns: along a limb, across it on its bending side, and square to both. */
+    private static void basis(float[] m, float dx, float dy, float dz, float px, float py, float pz) {
+        float n = 1 / ((float) Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6f);
+        dx *= n; dy *= n; dz *= n;
+        float q = px * dx + py * dy + pz * dz;
+        px -= dx * q; py -= dy * q; pz -= dz * q;
+        n = 1 / ((float) Math.sqrt(px * px + py * py + pz * pz) + 1e-6f);
+        px *= n; py *= n; pz *= n;
+        m[0] = dx; m[3] = dy; m[6] = dz; m[1] = px; m[4] = py; m[7] = pz;
+        m[2] = dy * pz - dz * py; m[5] = dz * px - dx * pz; m[8] = dx * py - dy * px;
+    }
+
+    private final float[] bas = new float[9];
+
+    private void limb(int i, float dx, float dy, float dz, float px, float py, float pz) {
+        basis(bas, dx, dy, dz, px, py, pz);
+        float[] q = restIn[i], o = r[i];
+        for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) o[y * 3 + x] = bas[y * 3] * q[x * 3] + bas[y * 3 + 1] * q[x * 3 + 1] + bas[y * 3 + 2] * q[x * 3 + 2];
+    }
+
+    /** Where a foot is on the ground, for its shadow; height in the third number. */
+    public void sole(int s, float[] o) { o[0] = ank[s][0]; o[1] = ank[s][2]; o[2] = ank[s][1] - ankle; o[3] = turned[s]; }
+
+    /** Middle of the hips and of the head, for the camera and for checks. */
+    public float[] joint(int i) { return p[i]; }
+}

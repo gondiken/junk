@@ -4,6 +4,7 @@ import android.opengl.GLES20;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.nio.ShortBuffer;
 import far.gfx.Gl;
 
 /** The renderer's graphics calls on the phone's OpenGL ES 2. */
@@ -75,7 +76,7 @@ final class AndroidGl implements Gl {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, b);
         int stride = 0, at = 0;
         for (int s : sizes) stride += s * 4;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             if (i < sizes.length) {
                 GLES20.glEnableVertexAttribArray(i);
                 GLES20.glVertexAttribPointer(i, sizes[i], GLES20.GL_FLOAT, false, stride, at);
@@ -85,6 +86,21 @@ final class AndroidGl implements Gl {
     }
 
     public void drawTriangles(int first, int n) { GLES20.glDrawArrays(GLES20.GL_TRIANGLES, first, n); }
+
+    public int indices(short[] d) {
+        ShortBuffer b = ByteBuffer.allocateDirect(d.length * 2).order(ByteOrder.nativeOrder()).asShortBuffer();
+        b.put(d);
+        b.flip();
+        GLES20.glGenBuffers(1, one, 0);
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, one[0]);
+        GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, d.length * 2, b, GLES20.GL_STATIC_DRAW);
+        return one[0];
+    }
+
+    public void drawIndexed(int b, int n) {
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, b);
+        GLES20.glDrawElements(GLES20.GL_TRIANGLES, n, GLES20.GL_UNSIGNED_SHORT, 0);
+    }
 
     public int alphaTexture(int w, int h, byte[] d) {
         GLES20.glGenTextures(1, one, 0);

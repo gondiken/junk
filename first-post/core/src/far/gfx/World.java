@@ -11,7 +11,6 @@ public final class World {
     private final Gl gl;
     private final Shaders s;
     public final Camera cam = new Camera();
-    public final Figure figure = new Figure();
     public Island island;
     public float time;
     public boolean calm;
@@ -26,8 +25,6 @@ public final class World {
     private final Mesh ball0 = new Mesh(1), ball = new Mesh(1), net = new Mesh(1);
     private float[] soft = new float[10 * 3000], rib = new float[10 * 6000];
     private int softN, ribN;
-    private final float[][] pose = new float[48][Figure.P], bones = new float[48][];
-    private final float[] smile = new float[48], open = new float[48];
     private final float[][] air = new float[70][6];
     private final float[] bits = new float[90 * 9];
     private final Random rnd = new Random(4);
@@ -37,8 +34,9 @@ public final class World {
     private int ballSkin = -1, ballBase, ballMark, ballKind;
 
     /** People to be drawn this frame, gathered first because their shadows come before everything else. */
-    private final Man[] men = new Man[48];
+    private final float[][] bones = new float[48][];
     private final Look[] looks = new Look[48];
+    private final float[] manX = new float[48], manZ = new float[48], smile = new float[48];
     private final int[] seat = new int[48];
     private int manN;
     private boolean near;
@@ -46,7 +44,6 @@ public final class World {
     public World(Gl gl, Shaders s, Ui.Font font) {
         this.gl = gl;
         this.s = s;
-        for (int i = 0; i < bones.length; i++) bones[i] = new float[Figure.BONES * 12];
         detail = gl.texture(Tex.N, Tex.N, Tex.ground(), true);
         leaves = gl.texture(512, 512, Tex.leaves(), false);
         cloth = gl.texture(256, 256, Tex.cloth(), true);
@@ -56,7 +53,6 @@ public final class World {
         quad = gl.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false);
         float e = 900, y = -4.2f;
         seaBuf = gl.buffer(new float[]{-e, y, 200, e, y, 200, e, y, -e, -e, y, 200, e, y, -e, -e, y, -e}, 18, false);
-        figure.build(gl);
         Mesh g = new Mesh(1);
         g.color(0xF6F6F2).surface(Mesh.GRAIN, 0.12f, 0.8f);
         float w = Flight.GW + Flight.POST, h = Flight.GH + Flight.POST;
@@ -146,6 +142,18 @@ public final class World {
         }
     }
 
+    /** Blades and crumbs of earth thrown up by a boot, the way it went. */
+    public void turf(float x, float z, float dx, float dz, float power) {
+        int left = 5 + (int) (power * 12);
+        for (int i = 0; i < bits.length && left > 0; i += 9) if (bits[i + 6] <= 0) {
+            left--;
+            float sp = (0.8f + rnd.nextFloat() * 2.6f) * (0.5f + power), side = (rnd.nextFloat() - 0.5f) * 1.6f;
+            bits[i] = x + (rnd.nextFloat() - 0.5f) * 0.2f; bits[i + 1] = 0.03f; bits[i + 2] = z + (rnd.nextFloat() - 0.5f) * 0.2f;
+            bits[i + 3] = dx * sp - dz * side; bits[i + 4] = 1.0f + rnd.nextFloat() * 1.8f * (0.5f + power); bits[i + 5] = dz * sp + dx * side;
+            bits[i + 6] = 0.35f + rnd.nextFloat() * 0.35f; bits[i + 7] = Island.mix(island.ink, island.tint, i / 9 % 3 * 0.3f); bits[i + 8] = 0.018f + rnd.nextFloat() * 0.026f;
+        }
+    }
+
     /** The net gives as far as the ball has pushed it, then springs back by itself. */
     public void netPress(float x, float y, float z) {
         float in = Flight.R - (z + Ball.DEEP - (Ball.DEEP - Ball.DEEP_TOP) * Math.min(1, y / Flight.GH)) + 0.02f;
@@ -198,20 +206,14 @@ public final class World {
         p.rgb("uSpot", island.spot, 1);
     }
 
-    /** Adds people for this frame and works out what they are doing. Call before scenery(). */
-    public void cast(Man[] who, Look[] as, int n, int seat0, float dt, boolean[] cheer, boolean[] sad, boolean portrait) {
-        near = portrait;
-        for (int i = 0; i < n; i++) {
-            int k = seat0 + i;
-            boolean c = cheer != null && cheer[i], d = sad != null && sad[i];
-            figure.pose(who[i], pose[k], time, dt, k, c, d, portrait);
-            figure.bones(pose[k], who[i].x, 0, who[i].z, who[i].face, portrait ? Figure.BIG : Figure.SCALE, who[i]);
-            System.arraycopy(figure.out, 0, bones[k], 0, figure.out.length);
-            float e = 1 - (float) Math.exp(-7 * dt), busy = who[i].act == Man.KICK && who[i].actT < 0.4f ? 0.25f : 0;
-            smile[k] += ((c ? 1.15f : d ? -0.9f : portrait ? 0.55f : 0.12f) - smile[k]) * e; open[k] += ((c ? 0.95f : busy) - open[k]) * e;
-            men[manN] = who[i]; looks[manN] = as[i]; seat[manN++] = k;
-        }
+    /** Somebody to be drawn this frame, by the bones of their body. Call before scenery(). seat keeps everybody's blinking apart. */
+    public void person(float[] body, Look l, float x, float z, int seat, float smile) {
+        if (manN >= looks.length) return;
+        bones[manN] = body; looks[manN] = l; manX[manN] = x; manZ[manN] = z; this.smile[manN] = smile; this.seat[manN++] = seat;
     }
+
+    /** Full detail and a close shadow, for one person near the camera. */
+    public void close(boolean on) { near = on; }
 
     /** Forgets the people gathered so far, when only their movement was wanted. */
     public void drop() { manN = 0; }
@@ -231,19 +233,17 @@ public final class World {
         movingFresh = manN > 0;
         if (movingFresh) {
             float x0 = bx, x1 = bx, z0 = bz, z1 = bz;
-            for (int i = 0; i < manN; i++) if (near || men[i].z > -3) { x0 = Math.min(x0, men[i].x); x1 = Math.max(x1, men[i].x); z0 = Math.min(z0, men[i].z); z1 = Math.max(z1, men[i].z); }
+            for (int i = 0; i < manN; i++) if (near || manZ[i] > -3) { x0 = Math.min(x0, manX[i]); x1 = Math.max(x1, manX[i]); z0 = Math.min(z0, manZ[i]); z1 = Math.max(z1, manZ[i]); }
             // Steps of a few metres, so the picture does not swim as people run.
-            float half = near ? 2.6f : 6 + 4 * (float) Math.ceil(Math.max(x1 - x0, z1 - z0) * 0.62f / 4), cx = Math.round((x0 + x1) / 4) * 2, cz = Math.round((z0 + z1) / 4) * 2;
-            if (near) { cx = men[0].x; cz = men[0].z; }
-            sunView(mMove, mMoveT, cx, cz, half, near ? 12 : 70);
+            float half = near ? 9 : 6 + 4 * (float) Math.ceil(Math.max(x1 - x0, z1 - z0) * 0.62f / 4), cx = Math.round((x0 + x1) / 4) * 2, cz = Math.round((z0 + z1) / 4) * 2;
+            // Close up, only what the camera has right in front of it.
+            if (near) { float[] g = cam.right(); cx = Math.round((cam.x + g[2] * 6.5f) * 2) * 0.5f; cz = Math.round((cam.z - g[0] * 6.5f) * 2) * 0.5f; }
+            sunView(mMove, mMoveT, cx, cz, half, near ? 24 : 70);
             gl.into(moving[0]); gl.viewport(MOVING, MOVING); gl.clear(1, 1, 1, 1);
             gl.use(s.castMan.id); gl.setMatrix(s.castMan.u("uVp"), mMove);
-            int d = near ? 0 : 1;
-            gl.bind(figure.buf[d], Figure.LAYOUT);
             for (int i = 0; i < manN; i++) {
-                gl.set4v(s.castMan.u("uB"), 39, bones[seat[i]]);
-                gl.drawTriangles(0, figure.bodyN[d]);
-                gl.drawTriangles(figure.hairAt[d][looks[i].style], figure.hairN[d][looks[i].style]);
+                gl.set4v(s.castMan.u("uB"), Body.BONES * 3, bones[i]);
+                parts(looks[i], near ? 0 : 1, false);
             }
             turnBall();
             gl.use(s.cast.id); gl.setMatrix(s.cast.u("uVp"), mMove);
@@ -353,60 +353,42 @@ public final class World {
 
     // ---- People ------------------------------------------------------------------------------------------------
 
-    private final float[] pal = new float[4 * Figure.SLOTS];
+    private final float[] pal = new float[4 * Body.MATERIALS];
 
-    /** kind: 0 cloth, 1 skin, 2 face, 3 hair, 4 leather, 5 eye, 6 metal, 7 plain. */
-    private void colour(int slot, int c, int kind) { pal[slot * 4] = (c >> 16 & 255) / 255f; pal[slot * 4 + 1] = (c >> 8 & 255) / 255f; pal[slot * 4 + 2] = (c & 255) / 255f; pal[slot * 4 + 3] = kind; }
-
-    public void rest(int i) { java.util.Arrays.fill(pose[i], 0); smile[i] = open[i] = 0; }
+    private void colour(int slot, int c) { pal[slot * 4] = (c >> 16 & 255) / 255f; pal[slot * 4 + 1] = (c >> 8 & 255) / 255f; pal[slot * 4 + 2] = (c & 255) / 255f; }
 
     private static int lum(int c) { return ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10; }
 
-    /** Draws the people gathered by cast(). */
+    private void parts(Look l, int lod, boolean face) {
+        Body b = Body.of(l.her);
+        for (int j = 0; j < (face ? Body.PARTS : Body.PARTS - 2); j++) { Body.Piece p = b.part(j, lod, l); if (p != null) p.draw(gl); }
+    }
+
+    /** Draws the people gathered by person(). */
     public void people() {
-        gl.stencil(Gl.STENCIL_OFF); gl.blend(Gl.BLEND_OFF); gl.depth(true, true); gl.cull(true);
-        gl.use(s.line.id);
-        gl.setMatrix(s.line.u("uVp"), cam.vp);
-        gl.set1(s.line.u("uW"), near ? 0.0010f : 0.00115f);
-        s.line.rgb("uCol", island.ink, 1);
-        gl.front(false);
-        for (int i = 0; i < manN; i++) if (seen(men[i])) {
-            int d = near ? 0 : 1, h = looks[i].style;
-            gl.bind(figure.buf[d], Figure.LAYOUT);
-            gl.set4v(s.line.u("uB"), 39, bones[seat[i]]);
-            gl.drawTriangles(0, figure.bodyN[d]);
-            gl.drawTriangles(figure.hairAt[d][h], figure.hairN[d][h]);
-        }
-        gl.front(true);
+        gl.stencil(Gl.STENCIL_OFF); gl.blend(Gl.BLEND_OFF); gl.depth(true, true); gl.cull(false);
         gl.use(s.figure.id);
         gl.setMatrix(s.figure.u("uVp"), cam.vp);
         light(s.figure, 1);
-        gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3);
-        for (int i = 0; i < manN; i++) if (seen(men[i])) {
-            Look l = looks[i];
-            int k = seat[i];
-            float dx = men[i].x - cam.x, dz = men[i].z - cam.z;
-            int d = near || quality > 1 && dx * dx + dz * dz < 17 * 17 ? 0 : 1;
-            wear(l, k);
-            gl.bind(figure.buf[d], Figure.LAYOUT);
-            gl.drawTriangles(0, figure.bodyN[d]);
-            gl.drawTriangles(figure.hairAt[d][l.style], figure.hairN[d][l.style]);
+        gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
+        for (int i = 0; i < manN; i++) if (cam.project(manX[i], 1, manZ[i])[2] > -1) {
+            float dx = manX[i] - cam.x, dz = manZ[i] - cam.z, d = dx * dx + dz * dz;
+            wear(looks[i], seat[i], smile[i], 0);
+            gl.set4v(s.figure.u("uB"), Body.BONES * 3, bones[i]);
+            parts(looks[i], near || quality > 1 && d < 19 * 19 ? 0 : 1, d < 30 * 30);
         }
-        gl.cull(false);
         gl.bindTexture(0, detail);
         manN = 0;
     }
 
-    /** Sets the shader up for one person's clothes and face. */
-    private void wear(Look l, int k) {
-        colour(Figure.SKIN, l.skin, 1); colour(Figure.HAIR, l.hair, 3); colour(Figure.SHIRT, l.shirt, 0); colour(Figure.TRIM, l.trim(), 0); colour(Figure.SHORTS, l.shorts, 0); colour(Figure.SOCKS, l.socks, 0);
-        colour(Figure.BOOTS, l.boots, 4); colour(Figure.SOLE, lum(l.boots) > 90 ? 0x2A2A32 : 0xE9E2D2, 4); colour(Figure.EYE, 0xFFFFFF, 5); colour(Figure.EXTRA, l.extra, 0); colour(Figure.FACE, l.skin, 2); colour(Figure.SLEEVE, l.shirt, 0);
-        colour(Figure.GLOVE, l.keeper ? 0xF4F1E8 : l.skin, l.keeper ? 0 : 1); colour(Figure.ARM, l.keeper ? l.shirt : l.skin, l.keeper ? 0 : 1); colour(Figure.LACE, 0xF4F1E8, 7); colour(Figure.METAL, 0xE8B64A, 6); colour(Figure.PEAK, 0x1A1A22, 4);
-        if (only > 0) for (int i = 0; i < Figure.SLOTS; i++) {
-            boolean shirt = i == Figure.SHIRT || i == Figure.TRIM || i == Figure.SLEEVE, boot = i == Figure.BOOTS || i == Figure.SOLE || i == Figure.LACE;
-            if (only == 1 ? !shirt : !boot) pal[i * 4 + 3] = -1;
-        }
-        gl.set4v(s.figure.u("uC"), Figure.SLOTS, pal);
+    /** Sets the shader up for one person's clothes and face. only: 0 everything, 1 the shirt alone, 2 the boots alone. */
+    private void wear(Look l, int k, float smile, int only) {
+        int skin = l.skin, glove = l.keeper ? 0xF4F1E8 : skin;
+        colour(Body.SKIN, skin); colour(Body.ARM, l.keeper ? l.shirt : skin); colour(Body.HANDS, glove); colour(Body.SHIRT, l.shirt); colour(Body.SHORTS, l.shorts); colour(Body.SOCK, l.socks);
+        colour(Body.BOOT, l.boots); colour(Body.SOLE, lum(l.boots) > 90 ? 0x2A2A32 : 0xE9E2D2); colour(Body.STUD, 0xD8D2C4); colour(Body.ACCENT, l.extra); colour(Body.LACE, 0xF4F1E8); colour(Body.HAIR, l.hair); colour(Body.EYE, 0xFFFFFF);
+        colour(Body.BROW, lum(l.hair) > 170 ? Island.mix(l.hair, 0x6A5A50, 0.5f) : l.hair); colour(Body.CLOTH, l.style == Look.CAP ? 0x22385A : l.shirt2); colour(Body.PEAK, 0x1A1A22);
+        gl.set4v(s.figure.u("uC"), Body.MATERIALS, pal);
+        gl.set4(s.figure.u("uWear"), only, only == 0 && !near ? 1 : only == 0 ? 0.6f : 0, l.keeper ? 1 : 0, 0);
         s.figure.rgb("uKit", l.shirt2, l.pattern);
         s.figure.light("uTrim", l.trim(), 1, 1);
         s.figure.rgb("uTone", l.skin, 1);
@@ -416,13 +398,10 @@ public final class World {
         int no = l.number;
         gl.set4(s.figure.u("uNum"), no > 9 ? no / 10 : no, no % 10, no <= 0 ? 0 : no > 9 ? 2 : 1, 0);
         float bl = (time * 0.27f + k * 0.37f) % 1f, blink = calm ? 0 : Math.max(0, 1 - Math.abs(bl - 0.03f) / 0.018f);
-        gl.set4(s.figure.u("uFace"), smile[k], open[k], Math.max(0, smile[k] - 0.4f) + Math.max(0, -smile[k]), Math.max(0, -smile[k]));
-        s.figure.light("uIris", l.iris(), 1.3f, blink);
+        gl.set4(s.figure.u("uFace"), smile, blink, Body.of(l.her).eye[1], 0);
+        s.figure.light("uIris", l.iris(), 1.3f, 1);
         s.figure.light("uBrow", lum(l.hair) > 170 ? Island.mix(l.hair, 0x6A5A50, 0.5f) : l.hair, 0.8f, l.beard ? 1 : 0);
-        gl.set4v(s.figure.u("uB"), 39, bones[k]);
     }
-
-    private boolean seen(Man m) { return cam.project(m.x, 1, m.z)[2] > 0.8f; }
 
     private void turnBall() {
         // Drawn a third larger than life, so it is easy to follow.
@@ -475,7 +454,7 @@ public final class World {
         Man m = new Man();
         for (int kind = 0; kind < 3; kind++) for (int i = 0; i < (kind == 0 ? shirts.length : kind == 1 ? boots.length : balls.length); i++, k++) {
             gl.viewport(k % WARD * cell, k / WARD * cell, cell, cell);
-            cam.tanV = kind == 0 ? 0.150f : kind == 1 ? 0.062f : 0.064f; cam.x = kind == 1 ? 0.02f : 0; cam.y = kind == 0 ? 1.66f : kind == 1 ? 0.62f : 0.38f; cam.z = 3; cam.pitch = kind == 0 ? -0.06f : kind == 1 ? -0.175f : -0.07f;
+            cam.tanV = kind == 0 ? 0.140f : kind == 1 ? 0.070f : 0.064f; cam.x = kind == 1 ? -0.035f : 0; cam.y = kind == 0 ? 1.41f : kind == 1 ? 0.62f : 0.38f; cam.z = 3; cam.pitch = kind == 0 ? -0.06f : kind == 1 ? -0.175f : -0.07f;
             cam.update();
             if (kind == 2) {
                 ballBase = balls[i][0]; ballMark = balls[i][1]; ballKind = balls[i][2];
@@ -488,20 +467,19 @@ public final class World {
                 gl.bind(ballBuf, SCENE); gl.drawTriangles(0, ball.count());
                 continue;
             }
-            m.face = (float) Math.PI + (kind == 0 ? 0.25f : 0.95f);
-            float[] q = new float[Figure.P];
-            q[8] = q[9] = 0.34f; q[10] = q[11] = 0.2f; q[14] = q[15] = 0.02f;
-            figure.bones(q, 0, 0, 0, m.face, Figure.BIG);
-            System.arraycopy(figure.out, 0, bones[47], 0, figure.out.length);
+            Track way = new Track();
+            m.face = (float) Math.PI + (kind == 0 ? 0.25f : 0.95f); m.mood = Man.NONE;
+            way.add(m);
+            Motion q = new Motion(Body.of(false), 1, 3);
+            q.step(way, 0, new java.util.ArrayList<Act>(), 0, 0, 1.6f, 9);
             gl.use(s.figure.id);
             gl.setMatrix(s.figure.u("uVp"), cam.vp);
             light(s.figure, 1); flat(s.figure);
-            gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3);
-            only = kind + 1;
-            wear(kind == 0 ? shirts[i] : boots[i], 47);
-            only = 0;
-            gl.bind(figure.buf[0], Figure.LAYOUT);
-            gl.drawTriangles(0, figure.bodyN[0]);
+            gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
+            Look l = kind == 0 ? shirts[i] : boots[i];
+            wear(l, 47, 0, kind + 1);
+            gl.set4v(s.figure.u("uB"), Body.BONES * 3, q.out);
+            Body.of(false).part(kind == 0 ? 1 : 3, 0, l).draw(gl);
         }
         gl.into(-1);
         gl.bindTexture(0, detail);
@@ -514,10 +492,7 @@ public final class World {
     }
 
     /** No shadows, and lines close enough together for a small picture. */
-    private void flat(Shaders.Prog p) { gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * 1.05f); p.rgb("uInk", 0x22304A, 4.4f); p.rgb("uTint", 0, 0); }
-
-    /** 0 everything, 1 only the shirt, 2 only the boots. */
-    private int only;
+    private void flat(Shaders.Prog p) { gl.set4(p.u("uSun"), -0.42f, 0.62f, 0.66f, 0); gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * 1.05f); p.rgb("uInk", 0x22304A, 4.4f); p.rgb("uTint", 0, 0); }
 
     // ---- Marks and ribbons -------------------------------------------------------------------------------------
 
@@ -581,6 +556,31 @@ public final class World {
     }
 
     public void spot(float x, float z, float r, int c, float a, boolean ring) { disc(x, z, r, c, a, ring ? 2 : 4); }
+    /** The dark there is under everybody: close round each foot, and faint below the body. Call between scenery() and the other marks. */
+    public void treads() {
+        for (int i = 0; i < manN; i++) {
+            float dx = manX[i] - cam.x, dz = manZ[i] - cam.z;
+            if (dx * dx + dz * dz > 45 * 45 || cam.project(manX[i], 0.5f, manZ[i])[2] < -1) continue;
+            Body b = Body.of(looks[i].her);
+            float[] m = bones[i], c = b.rest[0];
+            float hx = at(m, 0, 0, c), hy = at(m, 0, 1, c), hz = at(m, 0, 2, c);
+            shade(hx, hz, 1, 0, 0.62f, 0.62f, 0.34f * Math.max(0.2f, 1.25f - hy * 0.55f));
+            for (int k = 0; k < 2; k++) {
+                int f = k * Body.LEFT + Body.FOOT;
+                c = b.rest[f];
+                float x = at(m, f, 0, c), y = at(m, f, 1, c) - c[1], z = at(m, f, 2, c), fx = -m[f * 12 + 2], fz = -m[f * 12 + 10], l = (float) Math.sqrt(fx * fx + fz * fz) + 1e-4f, a = 0.80f * (1 - Math.max(0, Math.min(1, y / 0.30f)));
+                if (a > 0.02f) shade(x + fx / l * 0.06f, z + fz / l * 0.06f, fx / l, fz / l, 0.24f + y * 0.3f, 0.13f + y * 0.3f, a);
+            }
+        }
+    }
+    private static float at(float[] m, int bone, int row, float[] p) { int o = bone * 12 + row * 4; return m[o] * p[0] + m[o + 1] * p[1] + m[o + 2] * p[2] + m[o + 3]; }
+    private void shade(float x, float z, float ux, float uz, float l, float w, float a) {
+        float y = 0.014f, ax = ux * l, az = uz * l, bx = -uz * w, bz = ux * w;
+        int c = island.ink;
+        rv(x - ax - bx, y, z - az - bz, -1, -1, 6, c, a); rv(x + ax - bx, y, z + az - bz, 1, -1, 6, c, a); rv(x + ax + bx, y, z + az + bz, 1, 1, 6, c, a);
+        rv(x - ax - bx, y, z - az - bz, -1, -1, 6, c, a); rv(x + ax + bx, y, z + az + bz, 1, 1, 6, c, a); rv(x - ax + bx, y, z - az + bz, -1, 1, 6, c, a);
+    }
+
     /** Hatched ground: somebody else's. */
     public void guard(float x, float z, float r, int c, float a) { disc(x, z, r, c, a, 5); }
 

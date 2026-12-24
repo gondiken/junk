@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
 
 /** Draws the app icon with the game's own renderer: IconArt res-folder preview.png */
 public final class IconArt {
-    private static final int SIZE = 864, INK = Art.INK, PAPER = Art.PAPER, RED = Art.RED, NAVY = Art.NAVY;
+    private static final int SIZE = 864, INK = Art.INK, PAPER = Art.PAPER, RED = Art.RED;
     private static DesktopGl gl;
     private static Shaders sh;
     private static Ui ui;
@@ -98,7 +98,7 @@ public final class IconArt {
             ui.hatch(0, 0, 400, 400, 5.4f, 0.10f, 0.55f, 0x7A1C22, 0.55f);
             ui.rosette(200, 200, 96, 250, 30, 0, 0.55f, 0xFFD9A8, 0.30f);
         } else {
-            // One big stamp, a little askew, with the ball flying out of its picture on an airmail ribbon.
+            // One big stamp, a little askew, with the ball flying out of its picture along a chalk line.
             ui.spin(-0.10f, 200, 200);
             float x = 104, y = 96, w = 192, h = 208;
             ui.teeth(x + 4, y + 7, w, h, 16, 0x4A1018, 0.45f);
@@ -124,7 +124,7 @@ public final class IconArt {
             float px = 0, py = 0;
             for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= 72; i++) {
                 float t = i / 72f, q = 1 - t, X = q * q * q * a[0] + 3 * q * q * t * a[2] + 3 * q * t * t * a[4] + t * t * t * a[6], Y = q * q * q * a[1] + 3 * q * q * t * a[3] + 3 * q * t * t * a[5] + t * t * t * a[7];
-                if (i > 0) ui.line(px, py, X, Y, (pass == 0 ? 9 : 0) + 14 + 26 * t, pass == 0 ? INK : i / 5 % 4 == 0 ? RED : i / 5 % 4 == 2 ? NAVY : PAPER, 1);
+                if (i > 0) ui.line(px, py, X, Y, (pass == 0 ? 9 : 0) + 14 + 26 * t, pass == 0 ? INK : PAPER, 1);
                 px = X; py = Y;
             }
             ui.circle(bx + 3, by + 5, r + 5, INK, 1);

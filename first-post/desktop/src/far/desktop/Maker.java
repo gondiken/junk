@@ -36,8 +36,10 @@ final class Maker {
     }
 
     /** hard: 0..1 through the game. */
-    Field arrange(int kind, float hard) {
+    Move arrange(int kind, float hard) {
         men.clear();
+        passes = 0;
+        boolean dead = kind == FREE || kind == CORNER;
         float s = r.nextBoolean() ? 1 : -1, f = r.nextFloat();
         int extra = Math.round(hard * 2.4f + u(-0.4f, 0.4f));
         switch (kind) {
@@ -121,15 +123,21 @@ final class Maker {
                 d(-s * u(0, 6), u(19, 23), 1);
                 d(s * u(6, 12), u(14, 18), 2);
         }
+        if (kind == GIVE && r.nextFloat() < 0.6f) men.get(1).give = 0;
+        // Somebody sent away down the side keeps going for a while before looking up.
+        if ((kind == COUNTER || kind == SWITCH || kind == WEAVE) && r.nextFloat() < 0.5f) { Man m = men.get(kind == SWITCH ? 2 : 1); float ex = m.route[m.route.length - 2], ez = m.route[m.route.length - 1]; m.carry = new float[]{ex * u(0.55f, 0.9f), Math.max(8, ez - u(4, 8))}; }
         for (int i = 0; i < extra; i++) {
             Man h = men.get(0);
             float t = u(0.25f, 0.75f);
             d(h.x * t + u(-6, 6), Math.max(5, h.z * t + u(-3, 3)), -1);
         }
+        if (!dead) story(hard);
         Man k = new Man();
         k.keeper = true;
         men.add(k);
         Field g = new Field();
+        g.dead = dead;
+        if (dead) { g.ballX = men.get(0).x; g.ballZ = men.get(0).z; }
         g.men = men.toArray(new Man[0]);
         for (Man m : g.men) { m.hx = m.x; m.hz = m.z; }
         g.dSpeed = 4.7f + 1.5f * hard; g.dDelay = 0.42f - 0.14f * hard;
@@ -141,8 +149,72 @@ final class Maker {
         for (int i = 0; i < g.men.length; i++) for (int j = 0; j < i; j++)
             if (!(g.men[i].wall && g.men[j].wall) && Math.hypot(g.men[i].x - g.men[j].x, g.men[i].z - g.men[j].z) < 1.7f) return null;
         // Through the text form, so the solver sees exactly what the game will load.
-        return new Move(Move.text(g)).start;
+        Move m = new Move(Move.text(g));
+        // The build-up has to come off, all of it.
+        return m.ready.touches == passes && (dead || m.ready.clock > 50) ? m : null;
     }
+
+    private int passes;
+
+    /** Gives the attack a beginning: a run past somebody, or passes that bring the ball to where the person takes over. */
+    private void story(float hard) {
+        Man h = men.get(0);
+        float how = r.nextFloat(), side = h.x > 0 ? 1 : -1, x = h.x, z = h.z;
+        if (z > 36) how = 0;
+        if (how < 0.32f) {
+            // Runs with it, and round somebody who comes across.
+            float dx = side * u(-3, 7), dz = u(8, 13), swerve = u(1.6f, 3.0f) * (r.nextBoolean() ? 1 : -1);
+            h.x = Math.max(-28, Math.min(28, x + dx)); h.z = z + dz;
+            h.carry = new float[]{(h.x + x) / 2 + swerve, z + dz * 0.45f, x, z};
+            if (r.nextFloat() < 0.7f) d((h.x + x) / 2 - swerve * 0.35f, z + dz * 0.40f, -1);
+            wait(1.6f, 0);
+            return;
+        }
+        // Somebody further back starts it; the one who takes over runs on to the pass.
+        boolean two = how > 0.68f;
+        Man b = new Man();
+        b.ours = true; b.from = 99;
+        b.x = Math.max(-27, Math.min(27, x + side * u(-16, -8))); b.z = Math.min(46, z + u(3, 10));
+        float cx = b.x + u(-1, 3) * side, cz = b.z - u(3, 6);
+        b.carry = new float[]{cx, cz};
+        // After letting it go they keep up with play.
+        b.route = new float[]{cx + side * u(-4, 4), Math.max(10, cz - u(8, 14))};
+        float back = u(5, 8), over = u(-3, 3);
+        h.route = h.from == 99 ? h.route : new float[]{x, z};
+        boolean goes = h.from == 99;
+        h.x = Math.max(-28, Math.min(28, x + over)); h.z = z + back;
+        if (!goes) h.from = 1;
+        b.give = 1;
+        passes = 1;
+        shift(1);
+        men.add(0, b);
+        if (two) {
+            // One more on the way, who lays it off first time.
+            Man c = new Man();
+            c.ours = true; c.from = 0;
+            c.x = b.x + side * u(6, 10); c.z = b.z - u(8, 12);
+            c.route = new float[]{c.x + side * u(-1, 2), c.z + u(1, 3), c.x - side * u(2, 6), Math.max(9, c.z - 9)};
+            c.give = 1;
+            men.add(c);
+            b.give = men.size() - 1;
+            h.from = goes ? 99 : 1;
+            passes = 2;
+        }
+        wait(two ? 3.0f : 1.8f, passes);
+        if (goes) { h.x = x; h.z = z + 2; }
+    }
+
+    /** One more in front of the list: everybody who follows or finds somebody by number counts on. */
+    private void shift(int by) { for (Man m : men) { if (m.mark >= 0) m.mark += by; if (m.give >= 0) m.give += by; } }
+
+    /** Everybody else starts a little further back, and their runs wait for the build-up. */
+    private void wait(float secs, int touches) {
+        for (Man m : men) if (m != men.get(0) && m.ours && !(m.from == 1 && passes > 0 && m == men.get(1)) && m.give != 1) {
+            if (m.z > 13) m.z += 1.2f * secs;
+            if (m.from < 90) m.from += touches;
+        }
+    }
+
 
     static final class Made { String text; float p, less; int touches; }
 
@@ -152,9 +224,10 @@ final class Maker {
         Solver s = new Solver();
         int need = NEED[kind], seen = 0;
         Made best = null;
-        for (int tries = 0; tries < 60 && seen < 6; tries++) {
-            Field f = m.arrange(kind, hard);
-            if (f == null) continue;
+        for (int tries = 0; tries < 90 && seen < 6; tries++) {
+            Move v = m.arrange(kind, hard);
+            if (v == null) continue;
+            Field f = v.ready;
             float[] sp = new float[1];
             float less = 0;
             if (need > 1) {
@@ -172,9 +245,9 @@ final class Maker {
             StringBuilder w = new StringBuilder();
             for (Kick k : b.way) w.append(w.length() > 0 ? " " : "").append(k);
             Made o = new Made();
-            o.text = Move.text(f) + "|" + w; o.p = b.p; o.less = less; o.touches = need;
+            o.text = Move.text(v.start) + "|" + w; o.p = b.p; o.less = less; o.touches = need;
             // The stored solution must really work from the stored start.
-            Field c = new Move(o.text).start;
+            Field c = new Move(o.text).ready;
             for (Kick k : new Move(o.text).way) c = s.play(c, k);
             if (c.result != Field.GOAL) continue;
             seen++;

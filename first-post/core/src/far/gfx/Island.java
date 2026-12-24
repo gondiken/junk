@@ -33,8 +33,8 @@ public final class Island {
         int[] c = C[id];
         top = c[0]; low = c[1]; disc = c[2]; sea = c[3]; sea2 = c[4]; foam = c[5]; grassA = c[6]; grassB = c[7]; rough = c[8]; cliff = c[9];
         chalk = c[10]; lit = c[11]; shade = c[12]; fog = c[13]; ink = c[14]; accent = c[15];
-        float[][] s = {{-0.5f, 0.75f, 0.45f, -0.22f, 0.15f, 0.050f}, {0.55f, 0.62f, 0.5f, 0.2f, 0.12f, 0.062f}, {-0.6f, 0.55f, 0.55f, 0.10f, 0.10f, 0.095f}, {0.4f, 0.8f, 0.45f, 0.25f, 0.20f, 0.045f},
-            {-0.4f, 0.85f, 0.35f, -0.15f, 0.16f, 0.036f}, {0.5f, 0.8f, 0.4f, -0.24f, 0.20f, 0.042f}, {-0.6f, 0.6f, 0.5f, 0.22f, 0.11f, 0.040f}, {0.55f, 0.7f, 0.5f, 0.2f, 0.19f, 0.058f}};
+        float[][] s = {{-0.68f, 0.70f, 0.16f, -0.62f, 0.17f, 0.050f}, {0.70f, 0.62f, 0.16f, 0.55f, 0.13f, 0.062f}, {-0.72f, 0.52f, 0.14f, -0.46f, 0.10f, 0.095f}, {0.62f, 0.78f, 0.16f, 0.60f, 0.21f, 0.045f},
+            {-0.55f, 0.82f, 0.18f, -0.55f, 0.17f, 0.036f}, {0.65f, 0.75f, 0.16f, 0.58f, 0.20f, 0.042f}, {-0.72f, 0.58f, 0.16f, -0.55f, 0.12f, 0.040f}, {0.70f, 0.66f, 0.18f, 0.50f, 0.19f, 0.058f}};
         float l = (float) Math.sqrt(s[id][0] * s[id][0] + s[id][1] * s[id][1] + s[id][2] * s[id][2]);
         sunX = s[id][0] / l; sunY = s[id][1] / l; sunZ = s[id][2] / l; discX = s[id][3]; discY = s[id][4]; discR = s[id][5];
         stars = id == 7 ? 0.9f : 0;
@@ -392,8 +392,10 @@ public final class Island {
         for (int i = 0; i < 8; i++) house(-30 + i * 8.4f + m.rand(-0.6f, 0.6f), -17 - m.rand(0, 4), m.rand(-0.15f, 0.15f), m.rand(1.0f, 1.35f), wall[i % 6], roof[i % 6], roof[(i + 1) % 6]);
         for (int i = 0; i < 5; i++) house(-22 + i * 11.4f, -30 - m.rand(0, 5), m.rand(-0.2f, 0.2f), m.rand(1.3f, 1.6f), wall[(i + 3) % 6], roof[(i + 2) % 6], roof[i % 6]);
         m.at(15.5f, 0, -30, 0, 1).color(0xEFE0BF).box(0, 0, 0, 4, 11, 4);
-        m.color(0xFBF6E8).box(0, 8, 2.05f, 2.2f, 2.2f, 0.1f);
-        m.color(ink).box(0, 9.0f, 2.14f, 0.14f, 0.9f, 0.05f); m.box(0.25f, 8.95f, 2.14f, 0.6f, 0.14f, 0.05f);
+        // The harbour clock.
+        m.color(ink).box(0, 7.75f, 2.05f, 2.7f, 2.7f, 0.1f);
+        m.color(0xFBF6E8).box(0, 7.95f, 2.12f, 2.3f, 2.3f, 0.1f);
+        m.color(ink).box(0, 9.05f, 2.2f, 0.18f, 0.95f, 0.05f); m.box(0.3f, 9.02f, 2.2f, 0.75f, 0.18f, 0.05f);
         m.color(0x35606E).cone(0, 11, 0, 3.2f, 0, 4.2f, 4);
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 4; i++) tree(s * (37 + m.rand(0, 6)), 2 + i * 12 + m.rand(-3, 3), m.rand(1, 1.4f), 0x5E9E63);
         boat(-32, -72, 0.9f, 2.2f, 0xE4604C, 0xFBF3DF); boat(24, -80, -0.7f, 2.4f, 0x2A4658, 0xF6C98A); boat(4, -98, 1.4f, 2.2f, 0xF3E9D2, 0);
@@ -511,6 +513,8 @@ public final class Island {
             for (int k = 0; k < 4; k++) m.cone(k % 2 == 0 ? -2.2f : 2.2f, 0, k < 2 ? -1.8f : 1.8f, 0.16f, 0.16f, 2.8f, 5);
             m.color(0x8A7050).box(0, 2.6f, 0.4f, 6.2f, 0.25f, 5.6f);
             m.surface(Mesh.ROWS, 0.6f, 0.35f).color(i % 2 == 0 ? 0xC9B68B : 0xA8B79A).box(0, 2.85f, 0, 4.6f, 2.5f, 3.8f);
+            m.tri(-2.3f, 5.35f, 1.9f, 2.3f, 5.35f, 1.9f, 0, 7.35f, 1.9f);
+            m.tri(2.3f, 5.35f, -1.9f, -2.3f, 5.35f, -1.9f, 0, 7.35f, -1.9f);
             m.at(x, 2.15f * s, z, 0, s); gable(4.6f, 3.8f, 3.2f, 2.0f, 0.6f, 0x6F6246);
             m.at(x, 0, z, 0, s).sway(-1).color(0xFFD389).box(-1, 3.6f, 1.95f, 1.0f, 1.0f, 0.06f);
             m.sway(0).color(0xD98A3D).box(1.1f, 2.85f, 1.95f, 0.95f, 1.8f, 0.06f);

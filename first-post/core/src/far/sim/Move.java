@@ -3,11 +3,13 @@ package far.sim;
 /**
  * One move to finish, stored as a line of text:
  *   speeds | player ; player ; ... | known solution
- * A player is kind:x,z[:touch:x,z,x,z...] in decimetres. Kinds: a (team-mate, the first has the ball), d (guards a place),
- * mN (follows team-mate N), w (free kick wall), k (keeper). "touch" is when the run starts; 99 means after their own pass.
+ * A player is kind:x,z and then any of these, in decimetres: r&lt;touch&gt;,x,z,x,z... a run and the touch after which it begins (99 means
+ * after their own pass); c,x,z... where they run with the ball when they get it; g&lt;n&gt; they pass on to player n without being asked.
+ * Kinds: a (team-mate, the first has the ball), d (guards a place), mN (follows team-mate N), w (free kick wall), k (keeper).
+ * A fifth number after the speeds means a dead ball. start is the opening scene; ready is the first moment that is the person's.
  */
 public final class Move {
-    public final Field start = new Field();
+    public final Field start = new Field(), ready;
     public Kick[] way = new Kick[0];
 
     public Move(String line) {
@@ -15,6 +17,7 @@ public final class Move {
         String[] s = p[0].trim().split(",");
         start.dSpeed = Integer.parseInt(s[0]) / 100f; start.dDelay = Integer.parseInt(s[1]) / 100f;
         start.kSpeed = Integer.parseInt(s[2]) / 100f; start.kDelay = Integer.parseInt(s[3]) / 100f;
+        start.dead = s.length > 4;
         String[] m = p[1].trim().split(";");
         start.men = new Man[m.length];
         for (int i = 0; i < m.length; i++) {
@@ -24,15 +27,21 @@ public final class Move {
             char c = q[0].charAt(0);
             a.ours = c == 'a'; a.keeper = c == 'k'; a.wall = c == 'w';
             if (c == 'm') a.mark = Integer.parseInt(q[0].substring(1));
-            if (q.length > 3) {
-                a.from = Integer.parseInt(q[2]);
-                String[] r = q[3].split(",");
-                a.route = new float[r.length];
-                for (int k = 0; k < r.length; k++) a.route[k] = Integer.parseInt(r[k]) / 10f;
+            for (int j = 2; j < q.length; j++) {
+                String[] r = q[j].split(",");
+                char t = r[0].charAt(0);
+                if (t == 'g') { a.give = Integer.parseInt(r[0].substring(1)); continue; }
+                float[] v = new float[r.length - 1];
+                for (int k = 0; k < v.length; k++) v[k] = Integer.parseInt(r[k + 1]) / 10f;
+                if (t == 'c') a.carry = v; else { a.route = v; a.from = Integer.parseInt(r[0].substring(1)); }
             }
         }
         start.place();
         for (Man a : start.men) if (a != start.men[0]) a.face = (float) Math.atan2(start.ballX - a.x, -(start.ballZ - a.z));
+        Field f = start.copy();
+        f.open();
+        for (int i = 0; i < 1200 && !f.tick(); i++) { }
+        ready = f.copy();
         if (p.length > 2 && !p[2].trim().isEmpty()) way = kicks(p[2].trim());
     }
 
@@ -45,16 +54,17 @@ public final class Move {
 
     public static String text(Field f) {
         StringBuilder b = new StringBuilder();
-        b.append(Math.round(f.dSpeed * 100)).append(',').append(Math.round(f.dDelay * 100)).append(',').append(Math.round(f.kSpeed * 100)).append(',').append(Math.round(f.kDelay * 100)).append('|');
+        b.append(Math.round(f.dSpeed * 100)).append(',').append(Math.round(f.dDelay * 100)).append(',').append(Math.round(f.kSpeed * 100)).append(',').append(Math.round(f.kDelay * 100)).append(f.dead ? ",1|" : "|");
         for (int i = 0; i < f.men.length; i++) {
             Man m = f.men[i];
             if (i > 0) b.append(';');
-            b.append(m.ours ? "a" : m.keeper ? "k" : m.wall ? "w" : m.mark >= 0 ? "m" + m.mark : "d").append(':').append(Math.round(m.x * 10)).append(',').append(Math.round(m.z * 10));
-            if (m.route.length > 0) {
-                b.append(':').append(m.from).append(':');
-                for (int k = 0; k < m.route.length; k++) b.append(k > 0 ? "," : "").append(Math.round(m.route[k] * 10));
-            }
+            b.append(m.ours ? "a" : m.keeper ? "k" : m.wall ? "w" : m.mark >= 0 ? "m" + m.mark : "d").append(':').append(Math.round((f.dead && i == f.holder ? f.ballX : m.x) * 10)).append(',').append(Math.round((f.dead && i == f.holder ? f.ballZ : m.z) * 10));
+            if (m.route.length > 0) { b.append(":r").append(m.from); list(b, m.route); }
+            if (m.carry.length > 0) { b.append(":c"); list(b, m.carry); }
+            if (m.give >= 0) b.append(":g").append(m.give);
         }
         return b.toString();
     }
+
+    private static void list(StringBuilder b, float[] v) { for (float x : v) b.append(',').append(Math.round(x * 10)); }
 }

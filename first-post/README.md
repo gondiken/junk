@@ -1,7 +1,8 @@
 # First Post
 
 An Android football game about the last touch before the goal, and the two before that. You carry the mail between eight islands
-and play for each island's team. Draw a line from the ball and it follows it; pinch to look closer or wider, drag to look about.
+and play for each island's team. Draw a line from the ball and it follows it; your players run and pass by themselves until the move needs you.
+Pinch to look closer or wider; slide a finger in a circle to turn the view round the ball.
 
 - 80 story moves on eight islands, plus 132 free-play moves in three strengths.
 - The world waits while you draw. Lost balls are taken back for free, as often as you like.
@@ -24,7 +25,9 @@ key is not in this repository.
 - `android/` is the phone shell. `desktop/` runs the same renderer without a window:
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
-  - `far.game.Strip` lays the frames of one touch side by side, to judge movement,
+  - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
+- `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
+  All movement is computed in `core/src/far/gfx/Motion.java`; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
 - `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter.
 - Gear is saved by its place in the lists in `Gear.java`: only add new pieces at the end.

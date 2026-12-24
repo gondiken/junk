@@ -53,13 +53,13 @@ final class Art {
         cutText("P", x, yy, size, 0, PAPER, INK, 0);
         cutText("ST", x + w1 + gap, yy, size, 0, PAPER, INK, s * 0.08f);
         float bx = x + w1 + gap * 0.5f, by = yy + s * 0.01f, r = s * 0.51f;
-        // The flight: in from the right, under the word, into the O. Airmail stripes along it.
+        // The flight: in from the right, under the word, into the O.
         int n = 64;
         float[] a = {cx + s * 2.15f, yy + s * 0.62f, cx + s * 1.30f, yy + s * 1.42f, bx + s * 0.55f, yy + s * 1.20f, bx, by};
         float px = 0, py = 0;
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= n; i++) {
             float t = i / (float) n, q = 1 - t, X = q * q * q * a[0] + 3 * q * q * t * a[2] + 3 * q * t * t * a[4] + t * t * t * a[6], Y = q * q * q * a[1] + 3 * q * q * t * a[3] + 3 * q * t * t * a[5] + t * t * t * a[7];
-            if (i > 0) u.line(px, py, X, Y, s * ((pass == 0 ? 0.075f : 0) + 0.05f + 0.13f * t), pass == 0 ? INK : i / 3 % 3 == 0 ? RED : i / 3 % 3 == 1 ? PAPER : 0x4F84B8, 1);
+            if (i > 0) u.line(px, py, X, Y, s * ((pass == 0 ? 0.075f : 0) + 0.05f + 0.13f * t), pass == 0 ? INK : PAPER, 1);
             px = X; py = Y;
         }
         u.circle(bx + s * 0.04f, by + s * 0.05f, r + s * 0.05f, INK, 1);
@@ -271,7 +271,7 @@ final class Art {
                 for (float[] p : path) {
                     for (int i = 0; i + 3 < p.length; i += 2, at++) {
                         if (at > total * grow) break;
-                        u.line(cx + p[i] * k, gy + Math.max(0, p[i + 1]) * k, cx + p[i + 2] * k, gy + Math.max(0, p[i + 3]) * k, w * (pass == 0 ? 0.050f : 0.030f), pass == 0 ? is.ink : at % 3 == 0 ? RED : PAPER, 1);
+                        u.line(cx + p[i] * k, gy + Math.max(0, p[i + 1]) * k, cx + p[i + 2] * k, gy + Math.max(0, p[i + 3]) * k, w * (pass == 0 ? 0.050f : 0.030f), pass == 0 ? is.ink : PAPER, 1);
                     }
                     if (pass == 1 && at <= total * grow + 1) { u.circle(cx + p[0] * k, gy + p[1] * k, w * 0.036f, is.ink, 1); u.circle(cx + p[0] * k, gy + p[1] * k, w * 0.024f, PAPER, 1); }
                 }
@@ -378,8 +378,8 @@ final class Art {
         float px = 0, py = 0;
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= 18; i++) {
             float t = i / 18f, x = cx - s * .5f + s * t, y = cy + s * .22f * (float) Math.sin(t * 5.2 + 0.6);
-            boolean m = r.style == 0 || r.style == 2 || r.style == 3 ? i % 2 == 0 : r.style == 4 ? i < 10 : false;
-            if (i > 0) u.line(px, py, x, y, s * (pass == 0 ? .24f : .17f), pass == 0 ? INK : m ? (r.style == 0 && i % 4 == 0) || r.style == 4 && i < 5 ? r.b : r.a : r.style == 4 ? r.b : r.base, a);
+            boolean m = r.style == 2 || r.style == 3 ? i % 2 == 0 : r.style == 4 ? i < 10 : false;
+            if (i > 0) u.line(px, py, x, y, s * (pass == 0 ? .24f : .17f) * (r.style == 0 ? .75f : 1), pass == 0 ? INK : m ? r.style == 4 && i < 5 ? r.b : r.a : r.style == 4 ? r.b : r.base, a);
             if (i > 0 && pass == 1 && (r.style == 1 || r.style == 5)) u.line(px, py, x, y, s * .05f, r.a, a);
             px = x; py = y;
         }

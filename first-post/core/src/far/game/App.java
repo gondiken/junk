@@ -45,7 +45,10 @@ public final class App {
     private boolean backAsked, away;
 
     private final Man hero = new Man();
-    private final Man[] one = {hero};
+    private Motion heroMotion;
+    private final Track heroStands = new Track();
+    private int heroAt;
+    private boolean heroHer;
 
     public App(Platform p, byte[] font, byte[] moveFile) {
         final Platform real = p;
@@ -68,10 +71,10 @@ public final class App {
         volumes();
     }
 
-    /** The ball and the moves changed in 1.1. Stamps earned before keep their place and get the new move's own line. */
+    /** The ball and the moves changed in 1.1, and again in 1.2. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 2) return;
-        save.put("rules", 2);
+        if (save.get("rules", 1) >= 3) return;
+        save.put("rules", 3);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -159,7 +162,8 @@ public final class App {
     /** The same move the other way round, so the second time through feels new. Null when the mirrored way does not quite work out. */
     static Move mirror(Move m) {
         Field f = m.start.copy();
-        for (Man q : f.men) { q.x = -q.x; q.hx = -q.hx; float[] r = q.route.clone(); for (int i = 0; i < r.length; i += 2) r[i] = -r[i]; q.route = r; }
+        for (Man q : f.men) { q.x = -q.x; q.hx = -q.hx; float[] r = q.route.clone(); for (int i = 0; i < r.length; i += 2) r[i] = -r[i]; q.route = r; r = q.carry.clone(); for (int i = 0; i < r.length; i += 2) r[i] = -r[i]; q.carry = r; }
+        f.ballX = -f.ballX;
         StringBuilder b = new StringBuilder(Move.text(f)).append('|');
         for (int i = 0; i < m.way.length; i++) { Kick k = m.way[i]; b.append(i > 0 ? " " : "").append(new Kick(-k.tx, k.ty, k.tz, -k.bend, k.lift, k.shot)); }
         Move o = new Move(b.toString());
@@ -380,7 +384,7 @@ public final class App {
 
     private static final int CONT = 1, B_ROUTE = 2, B_BAG = 3, B_ALBUM = 4, B_WATER = 5, B_SET = 6, B_BACK = 7, PREV = 8, NEXT = 9, OPENED = 10,
             PAUSE = 11, UNDO = 12, LIFT = 13, RESUME = 14, AGAIN = 15, WAY = 16, LEAVE = 17, RETRY = 18, ON = 19, WATCH = 20, STORY = 21, ERASE = 22, KEEP = 23, SKIPW = 24,
-            WIDE = 25, LEVEL = 100, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, TIER = 360, SETS = 400, OLD = 1000;
+            WIDE = 25, LEVEL = 100, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, BUILD = 355, TIER = 360, SETS = 400, OLD = 1000;
 
     private void press(int id) {
         sound.play(Sound.TAP, 0.5f, 0, 1);
@@ -388,6 +392,7 @@ public final class App {
         if (id >= OLD) { startLevel(id - OLD, save.text("move" + (id - OLD))); return; }
         if (id >= SETS) { set(id - SETS); return; }
         if (id >= TIER) { startWater(id - TIER); return; }
+        if (id >= BUILD) { save.put("her", id - BUILD); return; }
         if (id >= STYLE) { save.put("style", id - STYLE); return; }
         if (id >= HAIRC) { save.put("hair", id - HAIRC); return; }
         if (id >= SKINS) { save.put("skin", id - SKINS); return; }
@@ -452,14 +457,22 @@ public final class App {
             c.x = 5 * (float) Math.sin(k * 0.07); c.y = 7.5f; c.z = 27; c.yaw = 0.05f * (float) Math.sin(k * 0.07); c.pitch = -0.20f;
         }
         c.update();
-        hero.x = 0; hero.z = 14; hero.face = (float) Math.PI - 0.30f;
+        hero.x = 1.5f; hero.z = 14; hero.face = (float) Math.PI - 0.30f;
         world.begin(dt);
         Gear.Ball b = Gear.ball(save);
         world.ballLook(save.get("ball", 0), b.base, b.mark, b.kind);
         float hf = hero.face + 0.24f, hd = 0.60f;
         world.ballAt(hero.x + hd * (float) Math.sin(hf), Flight.R, hero.z - hd * (float) Math.cos(hf));
         world.netRest();
-        if (near) world.cast(one, new Look[]{Gear.hero(save)}, 1, 39, dt, null, null, true);
+        if (near) {
+            Look me = Gear.hero(save);
+            if (heroMotion == null || me.her != heroHer) { heroHer = me.her; heroMotion = new Motion(Body.of(me.her), me.tall, 2); }
+            hero.mood = Man.POSE;
+            heroStands.cut(0); heroStands.add(hero);
+            heroMotion.step(heroStands, ++heroAt, new ArrayList<Act>(), -9, c.x, c.y, c.z);
+            world.close(true);
+            world.person(heroMotion.out, me, hero.x, hero.z, 39, 0.6f);
+        }
         world.scenery();
         if (!near) { world.particles(); return; }
         world.ballShade();
@@ -652,6 +665,13 @@ public final class App {
                 label(x, z, 86, 42, on);
                 ui.text(Gear.HAIRS[i], x + 43, z + 21, 13, 0.5f, on ? PAPER : INK, 1, true);
                 zone(STYLE + i, x, z, 86, 42);
+            }
+            for (int i = 0; i < 2; i++) {
+                float x = 202 + i * 91, z = yy + 100;
+                boolean on = save.get("her", 0) == i;
+                label(x, z, 86, 42, on);
+                ui.text(i == 0 ? "He" : "She", x + 43, z + 21, 13, 0.5f, on ? PAPER : INK, 1, true);
+                zone(BUILD + i, x, z, 86, 42);
             }
             scrollMax = 0;
         } else {
@@ -882,7 +902,7 @@ public final class App {
                 if (at == null) continue;
                 float k = w / 400f, tx = Math.max(17, Math.min(383, at[0] / k)), ty = Math.max(top + 60, Math.min(ui.h - bottom - 24, at[1] / k));
                 boolean on = !play.drawing && zone(WIDE, tx - 28, ty - 28, 56, 56);
-                ui.circle(tx + 1, ty + 1.5f, 15, INK, 0.4f); ui.circle(tx, ty, 15, on ? INK : PAPER, 1); ui.circle(tx, ty, 13, RED, 1);
+                ui.circle(tx + 1, ty + 1.5f, 15, INK, 0.4f); ui.circle(tx, ty, 15, on ? INK : PAPER, 1); ui.circle(tx, ty, 13, INK, 1);
                 ui.circle(tx, ty - 4, 3.6f, PAPER, 1); ui.rect(tx - 5.5f, ty + 0.8f, 11, 7.2f, 3, PAPER, 1);
             }
             // Only when the view has been moved: a ball in a seal, to go back to it.

@@ -33,7 +33,7 @@ public final class Moves {
 
     /** Plays touches from the start of a move without drawing anything. */
     public static Field play(Move m, Kick[] k, Boots b) {
-        Field f = m.start.copy();
+        Field f = m.ready.copy();
         f.boots = b;
         for (Kick q : k) {
             f.strike(new Kick(q.tx, q.ty, q.tz, q.bend, q.lift, q.shot));
@@ -51,7 +51,7 @@ public final class Moves {
         String[] parts = touches.split("/");
         int p = Math.min(parts.length, story[level].length) - 1;
         Kick[] k = Move.kicks(parts[p]);
-        Field f = story[level][p].start.copy();
+        Field f = story[level][p].ready.copy();
         f.boots = b;
         d = new float[k.length][];
         for (int i = 0; i < k.length; i++) {

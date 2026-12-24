@@ -33,13 +33,13 @@ public final class Shaders {
         + "e=max(e,cut((t.x+t.y)*0.7071,clamp((k-0.52)*1.9,0.0,1.0)*0.62*m));"
         + "vec3 u=mix(mix(c,b,0.45),uPaper.rgb,uPaper.a);u=mix(u,uPaper.rgb,0.10*smoothstep(0.55,0.95,g));return mix(press(u),uInk.rgb,e*0.86);}";
     private static final String BONES =
-        "uniform vec4 uB[39];vec3 at(vec3 p,float b){int i=int(b+0.5)*3;vec4 q=vec4(p,1.0);return vec3(dot(uB[i],q),dot(uB[i+1],q),dot(uB[i+2],q));}"
-        + "vec3 to(vec3 n,float b){int i=int(b+0.5)*3;return vec3(dot(uB[i].xyz,n),dot(uB[i+1].xyz,n),dot(uB[i+2].xyz,n));}"
-        + "vec3 sk(vec3 p,vec4 b){return at(p,b.x)*b.z+at(p,b.y)*(1.0-b.z);}vec3 rt(vec3 n,vec4 b){return to(n,b.x)*b.z+to(n,b.y)*(1.0-b.z);}";
+        "uniform vec4 uB[63];attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;attribute vec4 aW;vec4 r0,r1,r2;"
+        + "void skin(){ivec4 i=ivec4(aB+0.5)*3;r0=uB[i.x]*aW.x+uB[i.y]*aW.y+uB[i.z]*aW.z+uB[i.w]*aW.w;r1=uB[i.x+1]*aW.x+uB[i.y+1]*aW.y+uB[i.z+1]*aW.z+uB[i.w+1]*aW.w;r2=uB[i.x+2]*aW.x+uB[i.y+2]*aW.y+uB[i.z+2]*aW.z+uB[i.w+2]*aW.w;}"
+        + "vec3 pos(vec3 p){vec4 q=vec4(p,1.0);return vec3(dot(r0,q),dot(r1,q),dot(r2,q));}vec3 dir(vec3 n){return vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));}";
     private static final String HP = "#extension GL_OES_standard_derivatives : enable\nprecision highp float;";
     private static final String PACK = "varying float vD;vec4 pk(float d){vec3 e=fract(d*vec3(1.0,255.0,65025.0));e.xy-=e.yz/255.0;return vec4(e,1.0);}";
 
-    public final Prog scene, leaf, grass, figure, line, ball, cast, castLeaf, castMan, sky, sea, ui, soft, ribbon;
+    public final Prog scene, leaf, grass, figure, ball, cast, castLeaf, castMan, sky, sea, ui, soft, ribbon;
 
     /** A program with its uniforms looked up by name once. */
     public static final class Prog {
@@ -99,65 +99,57 @@ public final class Shaders {
             + "float wv=(m.r-0.5)*0.9+(f.r-0.5)*0.10;vec2 t=mix(vec2(q.x+q.y,q.x*0.5-q.y),vec2(q.x-q.y,q.x*0.5+q.y),band);t=mix(q+vec2(0.0,wv*2.5),t+wv*0.35,field);"
             + "vec3 z=film(haze(o,vP));gl_FragColor=vec4(grave(z,film(haze(mix(uR.rgb,mix(uA.rgb,uBb.rgb,band),field)*uLit.rgb*0.75,vP)),t,0.80),1.0);}", "aP");
         figure = new Prog(gl,
-            "uniform mat4 uVp;uniform vec4 uC[17];attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;attribute vec3 aT;varying vec3 vC,vN,vP,vQ,vT,vO;varying float vK,vM;" + BONES
-            + "void main(){vec3 p=sk(aP,aB);vN=rt(aN,aB);vO=aN;vP=p;vQ=aP-vec3(0.0,1.07,0.0);vec4 c=uC[int(aB.w+0.5)];vC=c.rgb*c.rgb;vM=c.a;vK=aB.w;vT=aT;gl_Position=c.a<0.0?vec4(2.0,2.0,2.0,1.0):uVp*vec4(p,1.0);}",
-            HP + "varying vec3 vC,vN,vP,vQ,vT,vO;varying float vK,vM;uniform vec4 uTone,uKit,uTrim,uNum,uInk2,uFace,uIris,uBrow;uniform sampler2D uD,uF;" + LIGHT + GRAVE
+            "uniform mat4 uVp;uniform vec4 uC[16],uFace;attribute vec4 aT;attribute vec2 aS;varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;" + BONES
+            // uFace: smile, blink, height of the eyes in the modelled stance. A smile lifts the corners of the mouth and the cheeks.
+            + "void main(){skin();vec3 q=aP;if(aS.x<0.5&&aP.y>uFace.z-0.14){vec3 m=vec3(abs(aP.x)-0.026,aP.y-uFace.z+0.071,0.0);float w=exp(-dot(m,m)*2600.0)*step(aP.z,0.0);q.y+=w*0.0085*uFace.x;q.x+=sign(aP.x)*w*0.0045*uFace.x;}"
+            + "vP=pos(q);vN=dir(aN);vO=aN;vQ=aP;vT=aT;vS=aS;vC=uC[int(aS.x+0.5)].rgb;vC*=vC;gl_Position=uVp*vec4(vP,1.0);}",
+            HP + "varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;uniform vec4 uFace,uTone,uKit,uTrim,uNum,uInk2,uIris,uBrow,uWear;uniform sampler2D uD,uF,uG;" + LIGHT + GRAVE
             // Shirt patterns, drawn from the shirt's own coordinates. uKit: second colour and pattern number.
-            + "float st(float e,float x){return smoothstep(e-0.012,e+0.012,x);}float w2(float x){float f=fract(x);return smoothstep(0.23,0.27,f)-smoothstep(0.73,0.77,f);}"
-            + "float pat(vec3 q,float t){if(t<0.5)return 0.0;if(t<1.5)return w2(q.y*7.0+0.35);if(t<2.5)return w2(q.x*8.0);"
-            + "if(t<3.5)return (1.0-st(0.05,abs(q.y-0.27-q.x*1.1)))*step(abs(q.x),0.185);if(t<4.5)return st(0.0,q.x);if(t<5.5)return 1.0-smoothstep(0.050,0.054,abs(q.y-0.27));"
+            + "float st(float e,float x){return smoothstep(e-0.004,e+0.004,x);}float w2(float x){float f=fract(x);return smoothstep(0.23,0.27,f)-smoothstep(0.73,0.77,f);}"
+            + "float pat(vec3 q,float t){if(t<0.5)return 0.0;if(t<1.5)return w2(q.y*6.4+0.35);if(t<2.5)return w2(q.x*8.0+0.5);"
+            + "if(t<3.5)return (1.0-st(0.052,abs(q.y-0.27-q.x*1.1)))*step(abs(q.x),0.20);if(t<4.5)return st(0.0,q.x);if(t<5.5)return 1.0-st(0.050,abs(q.y-0.27));"
             + "if(t<6.5)return abs(step(0.5,fract(q.x*9.0+0.25))-step(0.5,fract(q.y*9.0)));"
             + "if(t<7.5)return step(abs(q.y-0.27),0.045)*w2((q.x+q.y)*11.0);return smoothstep(0.80,0.85,fract(q.x*22.0+0.4));}"
-            + "float dig(float d,vec2 u){if(u.x<0.0||u.x>1.0||u.y<0.0||u.y>1.0)return 0.0;vec2 k=(vec2(mod(d,5.0),floor(d/5.0))+u)*vec2(0.2,0.5);float a=texture2D(uF,k).a;return a;}"
-            + "void main(){vec3 c=vC,n=normalize(vN),v=normalize(uEye.xyz-vP);float ao=vT.z,gl=0.0,sh=20.0,wrap=0.08;vec3 deep=vec3(0.0);float shade=1.0;"
-            + "if(vM<0.5){"
-            // Cloth: knit, creases that bend the light, piping, crest and number.
-            + "vec2 u=vec2(vT.x*2.0+vQ.x*1.3,vT.y*1.9+vQ.x*0.9);float e=0.018,h=texture2D(uD,u).g,hx=texture2D(uD,u+vec2(e,0.0)).g,hy=texture2D(uD,u+vec2(0.0,e)).g;"
-            + "vec3 t=normalize(cross(vec3(0.0,1.0,0.0),n)+vec3(1e-4)),b=cross(n,t);float am=vK>4.5&&vK<5.5?0.30:1.15;n=normalize(n+am*((h-hx)*t+(h-hy)*b));ao*=mix(1.0,0.72+0.45*h,am);"
-            + "bool top=vK<2.5||(vK>10.5&&vK<11.5);if(top){vec3 k=uKit.rgb*uKit.rgb;c=mix(c,k,pat(vQ,uKit.a));"
-            + "if(vK<2.5){c=mix(c,uTrim.rgb,(1.0-smoothstep(0.010,0.013,abs(abs(vO.x)-0.985)*0.6+0.0*vQ.y))*step(vQ.y,0.34)*uTrim.a);"
-            + "if(vO.z<-0.1){vec2 q=(vec2(-vQ.x,vQ.y)-vec2(0.092,0.345))/vec2(0.026,0.032);vec2 a=abs(q);float inb=max(a.x,a.y);float tooth=0.10*step(0.5,fract((a.x>a.y?q.y:q.x)*2.5));if(inb<1.0+tooth-0.1)c=vec3(0.95,0.90,0.78);if(inb<0.74)c=dot(uTrim.rgb,vec3(0.33))>0.45?vec3(0.62,0.05,0.05):uTrim.rgb;if(length(q-vec2(0.0,-0.05))<0.36)c=vec3(0.95,0.90,0.78);}"
-            + "if(vO.z>0.1&&uNum.z>0.5){vec2 q=vec2(vQ.x,0.365-vQ.y);float w=0.100,hh=0.215,m=0.0;if(uNum.z<1.5)m=dig(uNum.x,vec2(q.x/w+0.5,q.y/hh));else m=max(dig(uNum.x,vec2(q.x/w+1.0,q.y/hh)),dig(uNum.y,vec2(q.x/w,q.y/hh)));c=mix(c,vec3(dot(uInk2.rgb,vec3(0.33))>0.3?0.02:0.75),smoothstep(0.30,0.38,m)*0.85);c=mix(c,uInk2.rgb,smoothstep(0.47,0.55,m));}}}"
-            + "else if(vK>4.5&&vK<5.5){float y=vT.y;c=mix(c,uTrim.rgb,step(0.429,y)*step(y,0.436)+step(0.446,y)*step(y,0.453));c*=0.86+0.22*abs(sin(vT.x*125.0));}"
-            + "else if(vK>3.5&&vK<4.5){float x=abs(vQ.x);c=mix(c,uTrim.rgb,(1.0-smoothstep(0.10,0.13,abs(abs(vO.x)-1.0)))*step(vQ.y,-0.12)*uTrim.a);}"
-            + "float kn=texture2D(uD,vec2(vT.x*9.0+vQ.x*7.0,vT.y*17.0)).r;c*=0.80+0.30*kn;gl=0.05;sh=10.0;wrap=0.16;"
-            + "}else if(vM<2.5){"
-            // Skin, and on the face the features: blush, brows, lips, stubble.
-            + "float po=texture2D(uD,vT.xy*7.0+vQ.xy*3.0).a;c*=0.93+0.14*po;wrap=0.22;deep=vec3(0.30,0.075,0.03);gl=0.16;sh=22.0;"
-            + "if(vM>1.5){vec2 q=vT.xy;float a=abs(q.x);c=mix(c,c*vec3(1.06,0.72,0.66),0.55*exp(-pow(length(vec2(a-0.062,q.y+0.030))/0.030,2.0))+0.30*exp(-pow(length(vec2(q.x,q.y+0.030))/0.017,2.0)));"
-            + "float st2=smoothstep(-0.020,-0.055,q.y)*(1.0-smoothstep(0.075,0.115,a))*uBrow.a;c=mix(c,uBrow.rgb,st2*0.42*(0.6+0.6*po));"
-            // Shadow and lash line round the eye.
-            + "vec2 y=vec2(a-0.0425,q.y-0.016);float ed=length(y/vec2(0.0245,0.0165));c*=1.0-0.28*exp(-pow((ed-1.0)/0.30,2.0));"
-            + "float bx=clamp((a-0.018)/0.052,0.0,1.0),by=0.043+0.011*sin(bx*2.6)+uFace.z*0.010-uFace.w*0.010*(1.0-bx),bw=0.0062*(1.0-0.65*bx)*smoothstep(-0.02,0.10,bx+0.02)*step(a,0.070)*step(0.018,a);"
-            + "float br=1.0-smoothstep(bw*0.6,bw,abs(q.y-by));c=mix(c,uBrow.rgb,br*(0.72+0.35*po));"
-            // Mouth: uFace.x smiles, uFace.y opens.
-            + "float mx=a/(0.031+0.010*max(0.0,uFace.x)),cv=-0.064+uFace.x*0.0105*mx*mx-uFace.y*0.004;float in1=step(mx,1.0),gap=uFace.y*0.0135*(1.0-mx*mx);float my=q.y-cv;"
-            + "float up=0.0068*(1.0-mx*mx)*(1.0-0.30*exp(-pow(q.x/0.006,2.0))),lo=0.0088*(1.0-mx*mx);vec3 lip=c*vec3(0.92,0.52,0.50);"
-            + "c=mix(c,lip,in1*0.80*smoothstep(-lo-gap-0.0015,-lo-gap,my)*(1.0-smoothstep(up,up+0.0015,my)));"
-            + "c=mix(c,c*0.35,in1*(1.0-smoothstep(0.0006,0.0018,abs(my)))*(1.0-smoothstep(0.85,1.0,mx)));"
-            + "if(in1>0.5&&my<0.0&&my>-gap){c=my>-gap*0.42?vec3(0.86,0.83,0.77):vec3(0.16,0.035,0.035);gl=0.0;}}"
-            + "}else if(vM<3.5){"
+            + "float dig(float d,vec2 u){if(u.x<0.0||u.x>1.0||u.y<0.0||u.y>1.0)return 0.0;vec2 k=(vec2(mod(d,5.0),floor(d/5.0))+u)*vec2(0.2,0.5);return texture2D(uF,k).a;}"
+            // Boots stand among the blades, not on top of them.
+            + "void main(){float far=distance(vP,uEye.xyz);if(vP.y<0.09){float bl=texture2D(uG,vP.xz*1.7).g;if(vP.y<0.012+0.075*bl*bl*uWear.y)discard;}"
+            + "float m=floor(vS.x+0.5),ao=vT.z,gl=0.0,sh=20.0,wrap=0.10,lum=0.92;vec3 c=vC,n=normalize(vN),v=normalize(uEye.xyz-vP),deep=vec3(0.0);vec2 t=vec2(vQ.x+vQ.z,vS.y);"
+            + "if(uWear.x>0.5&&(uWear.x<1.5?abs(m-3.0)>0.5:m<5.5||m>10.5))discard;"
+            + "if(m>2.5&&m<5.5||m>13.5&&m<14.5||uWear.z>0.5&&m>0.5&&m<2.5){"
+            // Cloth: creases that bend the light, a knit, piping, crest and number.
+            + "vec2 u=vec2(vQ.x+vQ.z*0.7,vQ.y)*1.9+vec2(0.13*m,0.0);float e=0.016,h=texture2D(uD,u).g,hx=texture2D(uD,u+vec2(e,0.0)).g,hy=texture2D(uD,u+vec2(0.0,e)).g;"
+            + "vec3 tx=normalize(cross(vec3(0.0,1.0,0.0),n)+vec3(1e-4)),b=cross(n,tx);float am=m>4.5?0.25:m<2.5?0.4:0.85;n=normalize(n+am*((h-hx)*tx+(h-hy)*b));ao*=mix(1.0,0.80+0.32*h,am);t.y+=(h-0.5)*0.022*am;"
+            + "if(m<3.5&&m>2.5){vec3 q=vQ-vec3(0.0,1.03,0.0);vec3 k=uKit.rgb*uKit.rgb;c=mix(c,k,pat(q,uKit.a));"
+            + "c=mix(c,uTrim.rgb,max(1.0-smoothstep(0.036,0.040,vT.x),1.0-smoothstep(0.032,0.036,vT.y))*uTrim.a);"
+            + "if(vO.z<-0.1){vec2 p=(vec2(-q.x,q.y)-vec2(0.092,0.335))/vec2(0.026,0.032);vec2 a=abs(p);float inb=max(a.x,a.y);float tooth=0.10*step(0.5,fract((a.x>a.y?p.y:p.x)*2.5));if(inb<1.0+tooth-0.1)c=vec3(0.95,0.90,0.78);if(inb<0.74)c=dot(uTrim.rgb,vec3(0.33))>0.45?vec3(0.62,0.05,0.05):uTrim.rgb;if(length(p-vec2(0.0,-0.05))<0.36)c=vec3(0.95,0.90,0.78);}"
+            + "if(vO.z>0.1&&uNum.z>0.5){vec2 p=vec2(q.x,0.375-q.y);float w=0.105,hh=0.23,d=0.0;if(uNum.z<1.5)d=dig(uNum.x,vec2(p.x/w+0.5,p.y/hh));else d=max(dig(uNum.x,vec2(p.x/w+1.0,p.y/hh)),dig(uNum.y,vec2(p.x/w,p.y/hh)));c=mix(c,vec3(dot(uInk2.rgb,vec3(0.33))>0.3?0.02:0.75),smoothstep(0.30,0.38,d)*0.85);c=mix(c,uInk2.rgb,smoothstep(0.47,0.55,d));}}"
+            + "else if(m>4.5&&m<5.5){float y=vT.y;c=mix(c,uTrim.rgb,(step(0.875,y)*step(y,0.905)+step(0.925,y)*step(y,0.955))*uTrim.a);c*=0.90+0.16*abs(sin(vT.x*163.0));}"
+            + "else if(m>3.5&&m<4.5)c=mix(c,uTrim.rgb,(1.0-smoothstep(0.050,0.058,vT.w))*uTrim.a);"
+            + "gl=0.05;sh=10.0;wrap=0.16;"
+            + "}else if(m<2.5){"
+            // Skin; on the face blush, lips and stubble. vT.x is painted on the lips, vT.y on cheeks and nose.
+            + "wrap=0.20;deep=vec3(0.24,0.06,0.025);gl=0.14;sh=22.0;lum=0.70;"
+            + "if(m<0.5){c=mix(c,c*vec3(1.05,0.70,0.64),0.45*vT.y);c=mix(c,c*vec3(0.88,0.50,0.48),vT.x*0.8);c=mix(c,uBrow.rgb,vT.w*0.55);"
+            + "float bd=smoothstep(-0.040,-0.062,vQ.y-uFace.z)*smoothstep(-0.045,-0.075,vQ.z)*uBrow.a*(1.0-vT.x);c=mix(c,uBrow.rgb,bd*0.55);}"
+            + "}else if(m>10.5&&m<11.5){"
             // Hair: strands along each lock, and a band of light across them.
-            + "float a=texture2D(uD,vec2(vT.x*1.7,vT.y*0.35)).b;c*=0.50+0.85*a;ao*=0.85+0.15*a;vec3 hv=normalize(uSun.xyz+v);float th=dot(normalize(vec3(0.0,1.0,0.0)-n*n.y+vec3(1e-4)),hv);"
-            + "shade=1.0;gl=0.0;wrap=0.14;deep=vec3(0.0);float sp=pow(max(0.0,1.0-th*th),26.0)*(0.35+0.8*a);c+=(c*1.6+0.012)*sp*0.55;"
-            + "}else if(vM<4.5){"
-            // Leather or plastic: two tones and a crisp highlight.
-            + "if(vK>5.5&&vK<6.5){float z=vT.x*0.2,y=vT.y*0.125;float a=smoothstep(0.003,0.005,0.011-abs((z+0.035)*0.55-(0.072-y)))*step(0.05,abs(vO.x))*step(z,0.03)*step(-0.115,z);c=mix(c,uTrim.rgb,a);c=mix(c,c*0.55,smoothstep(0.045,0.055,z)*0.6);float seam=1.0-smoothstep(0.0008,0.0020,abs(z+0.120+0.02*vO.x*vO.x));c*=1.0-0.35*seam;}"
-            + "c*=0.94+0.12*texture2D(uD,vT.xy*1.5).a;gl=0.55;sh=48.0;"
-            + "}else if(vM<5.5){"
+            + "float a=texture2D(uD,vec2(vT.x*0.9+vT.w*7.0,vT.y*0.35)).b;c*=0.60+0.55*a+0.35*(vT.w-0.5);vec3 hv=normalize(uSun.xyz+v);float th=dot(normalize(vec3(0.0,1.0,0.0)-n*n.y+vec3(1e-4)),hv);"
+            + "wrap=0.14;c+=(c*1.4+0.010)*pow(max(0.0,1.0-th*th),22.0)*(0.3+0.7*a)*0.5;t=vec2(vT.y,(vT.x+vT.w)*0.10+vS.y*0.2);"
+            + "}else if(m>11.5&&m<12.5){"
             // Eyes, with lids that close.
-            + "vec2 q=vec2(vT.x,vT.y);float a=length((q-uFace.xy*0.0-vec2(0.0,0.02))*vec2(1.0,1.0));if(vT.x>2.0)a=2.0;c=vec3(0.80,0.78,0.75)*(1.0-0.35*smoothstep(0.1,0.7,q.y));"
+            + "vec2 q=vT.xy;float a=length(q-vec2(0.0,0.02));if(q.x>1.9)a=2.0;c=vec3(0.80,0.78,0.75)*(1.0-0.35*smoothstep(0.1,0.7,q.y));lum=0.0;"
             + "float ir=1.0-smoothstep(0.45,0.50,a);c=mix(c,uIris.rgb*(0.55+0.9*smoothstep(0.42,0.18,a)),ir);c=mix(c,c*0.3,ir*smoothstep(0.37,0.47,a));c=mix(c,vec3(0.006),1.0-smoothstep(0.21,0.25,a));"
-            + "gl=0.9;sh=120.0;wrap=0.25;float lid=mix(0.34-0.22*max(0.0,uFace.x)*uFace.y,-0.9,uIris.a)-0.22*q.x*q.x,ll=-0.52+0.20*q.x*q.x+0.14*max(0.0,uFace.x);"
-            + "if(q.y>lid||q.y<ll){vec3 k=uTone.rgb*uTone.rgb;c=k*0.86;gl=0.10;sh=20.0;deep=vec3(0.30,0.075,0.03);if(q.y<lid+0.13&&q.y>lid)c=uBrow.rgb*0.25;}"
-            + "else{float hl=1.0-smoothstep(0.07,0.12,length(q-vec2(0.15,0.17)));c+=vec3(0.9)*hl;}"
-            + "}else{gl=vM<6.5?1.1:0.10;sh=vM<6.5?34.0:12.0;}"
-            + "float l=dot(n,uSun.xyz);float s=sun(vP,normalize(vN),0.045);if(vM>1.5&&vM<2.5||vM>4.5&&vM<5.5)s=0.55+0.45*s;"
-            + "vec3 d=max(vec3(0.0),(vec3(l)+wrap+deep)/(1.0+wrap+deep));vec3 o=c*(uLit.rgb*d*mix(vec3(s),vec3(1.0),deep*0.35)*mix(1.0,ao,0.55)+sky(n)*ao);"
-            + "vec3 hh=normalize(uSun.xyz+v);float f=pow(1.0-max(0.0,dot(n,v)),4.0);float sp=pow(max(0.0,dot(n,hh)),sh)*gl*s;vec3 sc=vM>5.5&&vM<6.5?c*2.5:vec3(1.0);"
-            + "o+=uLit.rgb*sp*sc*0.55+uSky.rgb*f*(0.22+gl*0.5)*ao;if(vM>5.5&&vM<6.5)o+=c*sky(reflect(-v,n))*1.2;"
-            + "vec2 t=vec2(vT.x*0.5+vQ.x,vQ.y+vO.y*0.020+vQ.z*0.18);if(vM<0.5)t.y+=(texture2D(uD,vec2(vT.x*2.0+vQ.x*1.3,vT.y*1.9+vQ.x*0.9)).g-0.5)*0.026;"
-            + "if(vM>2.5&&vM<3.5)t=vec2(vT.y,vT.x*0.35);vec3 z=film(haze(o,vP));float lum=vM>4.5&&vM<5.5?0.0:vM>0.5&&vM<2.5?0.62:0.80;gl_FragColor=vec4(grave(z,film(haze(c*uLit.rgb*0.85,vP)),t,lum),1.0);}", "aP", "aN", "aB", "aT");
+            + "gl=0.5;sh=90.0;wrap=0.25;if(q.y>0.62-1.6*uFace.y){vec3 k=uTone.rgb*uTone.rgb;c=k*0.80;gl=0.05;}else if(q.y>0.40-1.6*uFace.y)c*=0.35;"
+            + "}else if(m>12.5&&m<13.5){lum=0.4;}"
+            // Leather and rubber.
+            + "else{gl=m>5.5&&m<6.5||m>14.5?0.55:0.15;sh=40.0;c*=0.92+0.16*texture2D(uD,vQ.xy*3.0+vQ.z*2.0).a;}"
+            + "float l=dot(n,uSun.xyz),s=sun(vP,normalize(vN),0.05);if(m<0.5||m>11.5&&m<13.5)s=0.45+0.55*s;ao*=0.55+0.45*smoothstep(-0.15,0.55,vP.y);"
+            + "vec3 d=max(vec3(0.0),(vec3(l)+wrap+deep)/(1.0+wrap+deep));vec3 o=c*(uLit.rgb*d*mix(vec3(s),vec3(1.0),deep*0.35)*mix(1.0,ao,0.55)+sky(n)*ao*mix(vec3(1.0),uGnd.rgb*3.2,0.30*(1.0-n.y)*0.5));"
+            + "vec3 hh=normalize(uSun.xyz+v);float nv=max(0.0,dot(normalize(vN),v)),f=pow(1.0-nv,4.0);o+=uLit.rgb*pow(max(0.0,dot(n,hh)),sh)*gl*s*0.5+uSky.rgb*f*(0.10+gl*0.4)*ao;"
+            + "vec3 z=film(haze(o,vP)),fl=film(haze(c*uLit.rgb*0.85,vP));"
+            // Printed with everything else: the same ink in the shade, the same paper in the light, lines that close up where the form turns away.
+            + "float g=dot(z,vec3(0.30,0.59,0.11)),edge=smoothstep(0.42,0.04,nv);vec3 pr=mix(uInk.rgb,uTint.rgb,smoothstep(0.02,0.36,g));pr=mix(pr,uPaper.rgb,smoothstep(0.42,0.90,g));z=mix(z,pr,0.13);z=mix(z,uInk.rgb,0.40*smoothstep(0.30,0.0,g));z*=1.0-0.30*edge;"
+            + "gl_FragColor=vec4(grave(z,fl,t,lum*(0.80+0.25*edge)),1.0);}", "aP", "aN", "aB", "aW", "aT", "aS");
         ball = new Prog(gl,
             "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;varying vec3 vN,vP,vO;void main(){vN=aN;vP=aP;vO=aC.rgb*2.0-1.0;gl_Position=uVp*vec4(aP,1.0);}",
             HP + "varying vec3 vN,vP,vO;uniform sampler2D uD;uniform vec4 uA,uBb;" + LIGHT + GRAVE
@@ -173,15 +165,11 @@ public final class Shaders {
             + "vec3 c=mix(uA.rgb,uBb.rgb,on);c*=1.0-0.55*clamp(seam,0.0,1.0);vec3 b=c;float l=dot(n,uSun.xyz),s=sun(vP,n,0.10);vec3 v=normalize(uEye.xyz-vP);"
             + "vec3 o=c*(uLit.rgb*max(0.0,l*0.9+0.1)*mix(s,1.0,step(0.4,l))+sky(n)*(0.55+0.45*smoothstep(-1.0,0.3,n.y)));o+=uLit.rgb*pow(max(0.0,dot(n,normalize(uSun.xyz+v))),40.0)*0.35;"
             + "gl_FragColor=vec4(grave(film(haze(o,vP)),film(haze(b*uLit.rgb,vP)),vec2(atan(n.z,n.x)*0.3,n.y*0.3),0.62),1.0);}", "aP", "aN", "aC");
-        line = new Prog(gl,
-            "uniform mat4 uVp;uniform float uW;attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;" + BONES
-            + "void main(){vec4 a=uVp*vec4(sk(aP,aB),1.0);vec3 n=rt(aN,aB);gl_Position=uVp*vec4(sk(aP,aB)+n*uW*a.w,1.0);}",
-            "precision mediump float;uniform vec4 uCol;void main(){gl_FragColor=uCol;}", "aP", "aN", "aB");
         // Depth as seen from the sun, for shadows.
         cast = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;" + "varying float vD;void main(){vec4 p=uVp*vec4(aP,1.0);vD=p.z*0.5+0.5;gl_Position=p;}", HP + PACK + "void main(){gl_FragColor=pk(vD);}", "aP");
         castLeaf = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec3 aM;varying float vD;varying vec2 vU;void main(){vec4 p=uVp*vec4(aP,1.0);vD=p.z*0.5+0.5;vU=aM.xy;gl_Position=p;}",
             HP + PACK + "varying vec2 vU;uniform sampler2D uD;void main(){if(texture2D(uD,vU).a<0.4)discard;gl_FragColor=pk(vD);}", "aP", "aN", "aC", "aM");
-        castMan = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aN;attribute vec4 aB;varying float vD;" + BONES + "void main(){vec4 p=uVp*vec4(sk(aP,aB),1.0);vD=p.z*0.5+0.5;gl_Position=p;}", HP + PACK + "void main(){gl_FragColor=pk(vD);}", "aP", "aN", "aB");
+        castMan = new Prog(gl, "uniform mat4 uVp;varying float vD;" + BONES + "void main(){skin();vec4 p=uVp*vec4(pos(aP),1.0);vD=p.z*0.5+0.5;gl_Position=p;}", HP + PACK + "void main(){gl_FragColor=pk(vD);}", "aP", "aN", "aB", "aW");
         String far = "uniform vec4 uTop,uLow,uGlow,uDisc,uCl;uniform sampler2D uD;uniform float uTime;"
             // uGlow: where the sun or moon stands, how strong. uDisc: colour and size. uCl: cloud colour and amount.
             + "float cov;vec3 air(vec3 d,float cl){cov=0.0;float y=max(d.y,0.0);vec3 o=mix(uLow.rgb,uTop.rgb,1.0-exp(-y*6.0));float g=max(0.0,dot(d,uGlow.xyz));o+=uDisc.rgb*(pow(g,10.0)*0.10+pow(g,90.0)*0.28)*uGlow.w;"
@@ -231,7 +219,7 @@ public final class Shaders {
             + "vec2 q=abs(vL)-h+vS.z;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-vS.z;if(st>0.0)d=abs(d+st*0.5)-st*0.5;"
             + "a=1.0-smoothstep(-vS.w,vS.w,d);}"
             // Everything is on the same stock: a trace of fibre in the paper.
-            + "float n=fract(sin(dot(floor(gl_FragCoord.xy*0.5),vec2(12.9898,78.233)))*43758.5453);c*=0.975+0.03*n;gl_FragColor=vec4(c,vC.a*a);}", "aP", "aL", "aC", "aS");
+            + "float n=fract(sin(dot(mod(floor(gl_FragCoord.xy*0.5),97.0),vec2(12.9898,78.233)))*43758.5453);c*=0.975+0.03*n;gl_FragColor=vec4(c,vC.a*a);}", "aP", "aL", "aC", "aS");
         soft = new Prog(gl,
             "uniform mat4 uVp;uniform vec4 uR,uU;attribute vec3 aP;attribute vec3 aL;attribute vec4 aC;varying vec2 vL;varying vec4 vC;"
             + "void main(){vL=aL.xy;vC=aC;gl_Position=uVp*vec4(aP+(uR.xyz*aL.x+uU.xyz*aL.y)*aL.z,1.0);}",
@@ -241,15 +229,16 @@ public final class Shaders {
             "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aL;attribute vec4 aC;varying vec3 vL;varying vec4 vC;void main(){vL=aL;vC=aC;gl_Position=uVp*vec4(aP,1.0);}",
             HP + "varying vec3 vL;varying vec4 vC;uniform vec4 uA,uBb,uT;"
             // uT: time, ribbon style.
-            + "void main(){float k=vL.z,a=vC.a;vec3 c=vC.rgb;if(k<0.5){float v=vL.y,s=fract((vL.x-uT.x*2.2)*0.55+v*0.22),t=uT.y;"
-            + "if(t<0.5){if(s<0.25)c=uA.rgb;else if(s>0.5&&s<0.75)c=uBb.rgb;}else if(t<1.5){if(abs(v)>0.55)c=uA.rgb;}"
-            + "else if(t<2.5){if(s<0.5)c=uA.rgb;}else if(t<3.5){vec2 g=vec2(fract(vL.x*1.1-uT.x*2.0)-0.5,v*0.55);if(length(g)<0.27)c=uA.rgb;}"
-            + "else if(t<4.5){c=mix(uA.rgb,uBb.rgb,0.5+0.5*sin(vL.x*0.9-uT.x*3.0));}else{float w=sin(vL.x*2.6-uT.x*5.0)*0.45;if(abs(v-w)<0.3)c=uA.rgb;}"
-            + "if(abs(v)>0.86)c*=0.62;}"
+            + "void main(){float k=vL.z,a=vC.a;vec3 c=vC.rgb;if(k<0.5){float v=vL.y,s=fract((vL.x-uT.x*0.7)*0.55+v*0.22),t=uT.y;"
+            + "if(t<0.5){float q=abs(v)+0.10*sin(vL.x*37.0+sin(vL.x*11.0)*2.0+v*5.0);c=mix(c,uBb.rgb,0.62*smoothstep(0.66,0.80,abs(v)));a*=smoothstep(1.04,0.92,q);}else if(t<1.5){if(abs(v)>0.55)c=uA.rgb;}"
+            + "else if(t<2.5){if(s<0.5)c=uA.rgb;}else if(t<3.5){vec2 g=vec2(fract(vL.x*1.1-uT.x*0.6)-0.5,v*0.55);if(length(g)<0.27)c=uA.rgb;}"
+            + "else if(t<4.5){c=mix(uA.rgb,uBb.rgb,0.5+0.5*sin(vL.x*0.9-uT.x*0.8));}else{float w=sin(vL.x*2.6-uT.x*1.2)*0.45;if(abs(v-w)<0.3)c=uA.rgb;}"
+            + "if(t>0.5&&abs(v)>0.86)c*=0.62;}"
             // Dashes for runs, thin rings for the space a defender guards.
             + "else if(k<1.5){if(fract(vL.x*0.9-uT.x*0.8)>0.55)discard;}"
             + "else if(k<2.5){float r=length(vL.xy);a*=smoothstep(1.0,0.97,r)*(0.28+0.72*smoothstep(0.86,0.90,r));}"
             // Ground a rival covers: engraved hatching, closing up towards the middle.
+            + "else if(k>5.5){float r=max(0.0,1.0-dot(vL.xy,vL.xy));a*=r*r;}"
             + "else if(k>4.5){float r=length(vL.xy),h=abs(fract((vL.x+vL.y)*5.0)-0.5)*2.0;a*=smoothstep(1.0,0.96,r)*(0.10+0.90*max(smoothstep(0.90,0.94,r),smoothstep(0.62-0.30*(1.0-r),0.42-0.30*(1.0-r),h)));}"
             + "else if(k>3.5){a*=smoothstep(1.0,0.8,length(vL.xy));}"
             + "gl_FragColor=vec4(c,a);}", "aP", "aL", "aC");

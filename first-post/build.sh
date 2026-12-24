@@ -7,13 +7,13 @@ set -eu
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/share/java/com.android.android-23.jar}
 B=build/android
-VERSION_CODE=${VERSION_CODE:-2}
-VERSION_NAME=${VERSION_NAME:-1.1}
+VERSION_CODE=${VERSION_CODE:-3}
+VERSION_NAME=${VERSION_NAME:-1.2}
 rm -rf $B && mkdir -p $B/classes
 javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR" -d $B/classes $(find core/src android/src -name '*.java')
 # The original type files stay out of the app; the baked letters are in font.bin.
 mkdir -p $B/assets/sounds
-cp assets/font.bin assets/font-license.txt assets/moves.txt $B/assets/
+cp assets/font.bin assets/font-license.txt assets/moves.txt assets/people.bin $B/assets/
 cp assets/sounds/* $B/assets/sounds/
 aapt2 compile --dir android/res -o $B/res.zip
 aapt2 link -o $B/base.apk -I "$JAR" --manifest android/AndroidManifest.xml -A $B/assets \

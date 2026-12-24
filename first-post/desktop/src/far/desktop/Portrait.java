@@ -24,10 +24,15 @@ final class Portrait {
             Man m = new Man();
             m.x = 0; m.z = 14; m.face = (float) Math.PI + (i >= 8 ? 2.7f : i % 2 == 0 ? 0.35f : -0.5f);
             int k = i % 8;
-            Look l = new Look(skin[k], hair[k], k, shirt[k], two[k], pat[k], two[k], shirt[k], 0x3A2F33, 0x22385A).number(k + 7);
+            Look l = new Look(skin[k], hair[k], k, shirt[k], two[k], pat[k], two[k], shirt[k], 0x3A2F33, 0x22385A).number(k + 7).who(i * 3 + 1, k == 2 || k == 3 || i == 8);
             if (k == 5) l.beard = true;
-            o.rest(39);
-            for (int f = 0; f < 60; f++) { o.begin(1 / 60f); o.cast(new Man[]{m}, new Look[]{l}, 1, 39, 1 / 60f, null, null, true); if (f < 59) o.drop(); }
+            Track t = new Track();
+            m.mood = Man.POSE;
+            t.add(m);
+            Motion p = new Motion(Body.of(l.her), l.tall, k);
+            for (int f = 0; f < 60; f++) { o.begin(1 / 60f); p.step(t, f, new java.util.ArrayList<Act>(), 0, 0, 1.6f, 20); }
+            o.close(true);
+            o.person(p.out, l, m.x, m.z, 39, 0.5f);
             o.cam.size(w, h); o.cam.tanV = 0.36f; o.cam.x = 0; o.cam.z = 14 + far; o.cam.y = far < 3 ? 2.0f : 1.35f; o.cam.yaw = 0; o.cam.pitch = -0.03f; o.cam.update();
             o.ballAt(0.55f, 0.11f, 14.3f);
             o.scenery(); o.ballShade(); o.marks(0, 0, 0, false); o.people(); o.drawBall();

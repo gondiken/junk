@@ -60,7 +60,7 @@ public final class Checks {
 
     /** Finds, by trying, the finger path whose touch matches the wanted one, then lets go. */
     static float[] draw(Play p, Kick k, Camera c, boolean go) {
-        float[] s = c.project(p.f.ballX, p.f.ballY, p.f.ballZ);
+        float[] s = c.project(p.ballX(), p.pre.ballY, p.ballZ());
         float bx = s[0], by = s[1];
         s = c.project(k.tx, k.shot ? k.ty : 0, k.shot ? 0 : k.tz);
         float ex = s[0], ey = s[1], dx = ex - bx, dy = ey - by, len = (float) Math.hypot(dx, dy), fx = bx, fy = by, bow = 0, lastBow = 0, lastBend = 0;
@@ -69,7 +69,7 @@ public final class Checks {
             p.down(0, fx, fy);
             for (int i = 1; i <= 30; i++) { float u = i / 30f, q = 4 * u * (1 - u) * bow; p.move(0, fx + dx * u - dy / len * q, fy + dy * u + dx / len * q); }
             p.shape();
-            if (p.kick == null) System.out.printf("no kick: %.0f %.0f to %.0f %.0f bow %.0f ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f%n", bx, by, ex, ey, bow, p.f.ballX, p.f.ballZ, p.f.holder, c.x, c.y, c.z, c.yaw, c.pitch);
+            if (p.kick == null) System.out.printf("no kick: %.0f %.0f to %.0f %.0f bow %.0f ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f%n", bx, by, ex, ey, bow, p.ballX(), p.ballZ(), p.f.holder, c.x, c.y, c.z, c.yaw, c.pitch);
             if (p.kick == null) return new float[]{99, 99};
             float got = p.kick.bend, miss = k.bend - got;
             if (Math.abs(miss) < 0.06f) break;
@@ -83,7 +83,7 @@ public final class Checks {
     }
 
     /** Draws the first touch of the stored way and keeps the finger down. */
-    public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.undoDepth(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
+    public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
 
     /** Plays the rest of the stored way in the running app; for pictures. */
     public static void finish(App a, Runnable frame) {
@@ -117,15 +117,15 @@ public final class Checks {
                 if (part != p.part) { part = p.part; at = 0; }
                 if (p.state == Play.AIM && p.t > 0.9f && at < p.parts[part].way.length) {
                     Kick k = p.parts[part].way[at++];
-                    float[] s = o.cam.project(p.f.ballX, 0, p.f.ballZ);
+                    float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
                     seen++;
                     if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.println("ball off screen in " + l); }
                     for (int g = -1; g < 2; g += 2) { s = o.cam.project(g * 3.7f, 1, 0); if (s[0] < 2 || s[0] > w - 2 || s[1] < h * 0.07f) { hidden++; System.out.printf("goal off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); } }
                     s = o.cam.project(k.tx, k.shot ? k.ty : 0, k.shot ? 0 : k.tz);
                     if (s[0] < 4 || s[0] > w - 4 || s[1] < h * 0.09f || s[1] > h) { hidden++; System.out.printf("target off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); }
-                    if (System.getProperty("say") != null) System.out.printf("ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f aims %.2f%n", p.f.ballX, p.f.ballZ, p.f.holder, o.cam.x, o.cam.y, o.cam.z, o.cam.yaw, o.cam.pitch, p.t);
+                    if (System.getProperty("say") != null) System.out.printf("ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f aims %.2f%n", p.ballX(), p.ballZ(), p.f.holder, o.cam.x, o.cam.y, o.cam.z, o.cam.yaw, o.cam.pitch, p.t);
                     float[] e = draw(p, k, o.cam, true);
-                    if (e[0] > 0.3f || e[1] > 0.25f) System.out.println("poor match in " + l + " touch " + at + ": wanted " + k + " from " + p.undoFrom() + " got " + p.lastKick());
+                    if (e[0] > 0.3f || e[1] > 0.25f) System.out.println("poor match in " + l + " touch " + at + ": wanted " + k + " from " + p.ballX() + "," + p.ballZ() + " got " + p.lastKick());
                     worstAim = Math.max(worstAim, e[0]); worstBend = Math.max(worstBend, e[1]);
                 }
             }
@@ -157,8 +157,9 @@ public final class Checks {
             int l = r.nextInt(80);
             Move q = m.story[l][0];
             p.start(l, new Move[]{q}, is, null);
+            while (p.state != Play.AIM) p.frame(1 / 60f);
             for (int i = 0; i < r.nextInt(70); i++) p.frame(1 / 60f);
-            float[] b = o.cam.project(p.f.ballX, 0, p.f.ballZ);
+            float[] b = o.cam.project(p.ballX(), 0, p.ballZ());
             double a = r.nextDouble() * 6.28, d = r.nextDouble() * 0.12 * span;
             float x0 = b[0] + (float) (Math.cos(a) * d), y0 = b[1] + (float) (Math.sin(a) * d);
             // Now and then the view is pinched closer first.
@@ -172,15 +173,15 @@ public final class Checks {
                 expect(o.cam.y < high * 0.95f, "spreading two fingers comes closer: " + high + " to " + o.cam.y);
                 p.recentre();
                 for (int i = 0; i < 120; i++) p.frame(1 / 60f);
-                b = o.cam.project(p.f.ballX, 0, p.f.ballZ);
+                b = o.cam.project(p.ballX(), 0, p.ballZ());
                 x0 = b[0]; y0 = b[1];
             }
             boolean shot = r.nextInt(3) == 0;
             float x1, y1;
             if (shot) { b = o.cam.project(r.nextFloat() * 6 - 3, 0.3f + r.nextFloat() * 1.7f, 0); x1 = b[0]; y1 = b[1]; }
-            else { b = o.cam.project(p.f.ballX * 0.6f + r.nextFloat() * 10 - 5, 0, 4 + r.nextFloat() * p.f.ballZ * 0.6f); x1 = Math.max(8, Math.min(w - 8, b[0])); y1 = b[1]; }
+            else { b = o.cam.project(p.ballX() * 0.6f + r.nextFloat() * 10 - 5, 0, 4 + r.nextFloat() * p.ballZ() * 0.6f); x1 = Math.max(8, Math.min(w - 8, b[0])); y1 = b[1]; }
             float bow = (r.nextFloat() - 0.5f) * 0.25f, dx = x1 - x0, dy = y1 - y0;
-            float[] ball = o.cam.project(p.f.ballX, p.f.ballY, p.f.ballZ);
+            float[] ball = o.cam.project(p.ballX(), p.pre.ballY, p.ballZ());
             // A line that ends on the ball itself is no line.
             if (Math.hypot(dx, dy) < 0.2 * span || Math.hypot(x1 - ball[0], y1 - ball[1]) < 0.08 * span) continue;
             // Nor can anyone touch a ball the camera has yet to reach.
@@ -208,7 +209,7 @@ public final class Checks {
             Kick k = p.kick;
             p.up(0, x + 2, y + 3);
             if (p.state == Play.FLY) struck++;
-            for (int i = 0; i < 400 && p.state == Play.FLY; i++) p.frame(1 / 60f);
+            for (int i = 0; i < 900 && p.state == Play.FLY; i++) p.frame(1 / 60f);
             if (p.state != Play.FLY) flown++;
         }
         System.out.printf("%d lines drawn by a shaky finger, %d struck, %d played out, %d shots; the end was at most %.1f%% of the width from the finger%n", drawn, struck, flown, shots, worst * 100);

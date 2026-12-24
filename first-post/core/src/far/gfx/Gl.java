@@ -18,6 +18,9 @@ public interface Gl {
     /** Binds a buffer and its float attributes in order; sizes lists the component count of each. */
     void bind(int buffer, int[] sizes);
     void drawTriangles(int first, int count);
+    /** A list of corners into the bound buffer, kept on the graphics side; values are read as 0 to 65535. */
+    int indices(short[] data);
+    void drawIndexed(int indices, int count);
     int alphaTexture(int w, int h, byte[] data);
     void bindTexture(int tex);
     /** A picture with four channels, smaller copies made for distance; repeat for tiling. Sizes are powers of two. */

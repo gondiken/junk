@@ -61,9 +61,13 @@ F(void, del)(JNIEnv *j, jclass c, jint b) { GLuint x = b; glDeleteBuffers(1, &x)
 F(void, bindB)(JNIEnv *j, jclass c, jint b, jintArray s) {
   glBindBuffer(GL_ARRAY_BUFFER, b); int n = (*j)->GetArrayLength(j, s); jint *p = (*j)->GetIntArrayElements(j, s, 0); int st = 0, o = 0;
   for (int i = 0; i < n; i++) st += p[i] * 4;
-  for (int i = 0; i < 4; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
+  for (int i = 0; i < 6; i++) if (i < n) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, p[i], GL_FLOAT, 0, st, (void *)(long)o); o += p[i] * 4; } else glDisableVertexAttribArray(i);
   (*j)->ReleaseIntArrayElements(j, s, p, JNI_ABORT); }
 F(void, tris)(JNIEnv *j, jclass c, jint f, jint n) { glDrawArrays(GL_TRIANGLES, f, n); check("draw"); }
+F(jint, idx)(JNIEnv *j, jclass c, jshortArray a) {
+  GLuint x; glGenBuffers(1, &x); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, x); int n = (*j)->GetArrayLength(j, a);
+  jshort *p = (*j)->GetShortArrayElements(j, a, 0); glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * 2L, p, GL_STATIC_DRAW); (*j)->ReleaseShortArrayElements(j, a, p, JNI_ABORT); return x; }
+F(void, elem)(JNIEnv *j, jclass c, jint b, jint n) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, b); glDrawElements(GL_TRIANGLES, n, GL_UNSIGNED_SHORT, 0); check("elem"); }
 F(jint, tex)(JNIEnv *j, jclass c, jint w, jint h, jbyteArray a) {
   GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, w, h, 0, GL_ALPHA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);

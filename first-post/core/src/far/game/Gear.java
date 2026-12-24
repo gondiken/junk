@@ -67,12 +67,12 @@ final class Gear {
     }
 
     static final Ribbon[] RIBBONS = {
-        new Ribbon("Airmail", 0, 0, 0xFFFBF0, 0xD5495A, 0x35507E), new Ribbon("Registered", 5, 1, 0xFFFBF0, 0x2F7F86, 0x2F7F86), new Ribbon("Candy", 21, 2, 0xFFF3F0, 0xEF7F8E, 0xEF7F8E),
+        new Ribbon("Chalk", 0, 0, 0xFFFBF0, 0xE9DCBC, 0x2F4A5E), new Ribbon("Registered", 5, 1, 0xFFFBF0, 0x2F7F86, 0x2F7F86), new Ribbon("Candy", 21, 2, 0xFFF3F0, 0xEF7F8E, 0xEF7F8E),
         new Ribbon("Dotted", 34, 3, 0xF6D24A, 0x22385A, 0x22385A), new Ribbon("Aurora", 60, 4, 0xFFFFFF, 0x55D6A8, 0x8F7BEA), new Ribbon("Lamplight", 72, 5, 0x2A2F5E, 0xFFD37A, 0xFFD37A)};
 
     static final int[] SKIN = {0xF2C7A6, 0xE4B088, 0xCF9468, 0xB57A50, 0x8C5B3C, 0x69422D, 0x472C20};
     static final int[] HAIR = {0x1F1A1E, 0x4A2F22, 0x7B4B2A, 0xB87B3E, 0xE2BC6A, 0xB1452C, 0x8D8A93, 0xF0EDE6, 0x3F6FA8, 0xC05C8E};
-    static final String[] HAIRS = {"Short", "Curls", "Bun", "Long", "Crop", "Quiff", "Mail cap", "Headband"};
+    static final String[] HAIRS = {"Short", "Curls", "Bun", "Long", "Crop", "Quiff", "Mail cap", "Headband", "Bob"};
 
     /** Kit, boots, ball and ribbon names earned by exactly this many stamps. */
     static String earned(int stamps) {
@@ -110,13 +110,13 @@ final class Gear {
     static Look hero(Save s) {
         Kit k = kit(s);
         int skin = Math.max(0, Math.min(SKIN.length - 1, s.get("skin", 2))), hair = Math.max(0, Math.min(HAIR.length - 1, s.get("hair", 1)));
-        return new Look(SKIN[skin], HAIR[hair], Math.max(0, Math.min(Look.HAIRS - 1, s.get("style", Look.CAP))), k.shirt, k.second, k.pattern, k.shorts, k.socks, shoe(s).colour, 0x22385A).number(7);
+        return new Look(SKIN[skin], HAIR[hair], Math.max(0, Math.min(Look.HAIRS - 1, s.get("style", Look.CAP))), k.shirt, k.second, k.pattern, k.shorts, k.socks, shoe(s).colour, 0x22385A).number(7).who(4, s.get("her", 0) == 1);
     }
 
     static Look mate(Save s, int i) {
         Kit k = kit(s);
-        Look l = new Look(SKIN[(i * 3 + 1) % SKIN.length], HAIR[(i * 5) % 6], new int[]{1, 5, 2, 4, 3, 0, 7}[i % 7], k.shirt, k.second, k.pattern, k.shorts, k.socks, 0x3A2F33, k.second).number(new int[]{10, 9, 4, 11, 8, 6, 5}[i % 7]);
-        l.beard = i % 7 == 3 || i % 7 == 4;
+        Look l = new Look(SKIN[(i * 3 + 1) % SKIN.length], HAIR[(i * 5) % 6], new int[]{1, 5, 2, 4, 3, 0, 8}[i % 7], k.shirt, k.second, k.pattern, k.shorts, k.socks, 0x3A2F33, k.second).number(new int[]{10, 9, 4, 11, 8, 6, 5}[i % 7]).who(i * 5 + 1, i % 7 == 2 || i % 7 == 4 || i % 7 == 6);
+        l.beard = i % 7 == 3 || i % 7 == 1;
         return l;
     }
 
@@ -134,9 +134,10 @@ final class Gear {
 
     static Look rival(Save s, int island, int i, boolean keeper) {
         int c = away(s, island), t = AWAY[island][1];
-        if (keeper) { int g = 0, best = -1; for (int q : new int[]{0xE8C93F, 0x7B4FA0, 0xE8743A, 0x3FA7A0}) { int far = Math.min(Math.min(apart(q, c), apart(q, Island.TINT[island])), Math.min(apart(q, kit(s).shirt), apart(q, kit(s).second) + 60)) + (q == 0xE8C93F && island != 3 ? 40 : 0); if (far > best) { best = far; g = q; } } return new Look(SKIN[(island * 2 + 3) % 7], HAIR[(island + 1) % 7], (island * 3 + 4) % 6, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).keeper(); }
+        if (keeper) { int g = 0, best = -1; for (int q : new int[]{0xE8C93F, 0x7B4FA0, 0xE8743A, 0x3FA7A0}) { int far = Math.min(Math.min(apart(q, c), apart(q, Island.TINT[island])), Math.min(apart(q, kit(s).shirt), apart(q, kit(s).second) + 60)) + (q == 0xE8C93F && island != 3 ? 40 : 0); if (far > best) { best = far; g = q; } } return new Look(SKIN[(island * 2 + 3) % 7], HAIR[(island + 1) % 7], (island * 3 + 4) % 6, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).who(island * 3 + 2, island % 3 == 1).keeper(); }
         Look l = new Look(SKIN[(i * 2 + island) % 7], HAIR[(i * 3 + island) % 7], new int[]{4, 0, 3, 5, 1, 2}[(i + island) % 6], c, t, AWAY[island][2], t, c, 0x26232C, t).number(new int[]{5, 4, 6, 3, 2, 8}[i % 6]);
-        l.beard = (i + island) % 4 == 1;
+        l.who(i * 5 + island * 3 + 9, l.style == Look.LONG || l.style == Look.BUN);
+        l.beard = (i + island) % 4 == 1 && !l.her;
         return l;
     }
 }
