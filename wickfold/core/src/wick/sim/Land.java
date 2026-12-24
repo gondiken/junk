@@ -50,7 +50,7 @@ public final class Land {
 
     public String name = "";
     public int region, need, w, h, pull;
-    public boolean duel;
+    public boolean duel, night;
     public float rivalSkill = 1;
     public final List<Wall> walls = new ArrayList<Wall>();
     public final List<Fold> folds = new ArrayList<Fold>();
@@ -87,6 +87,8 @@ public final class Land {
         return all.toArray(new Land[0]);
     }
 
+    public boolean edge() { return !gorges.isEmpty(); }
+
     private static float[] nums(String[] p, int from) {
         float[] f = new float[p.length - from];
         for (int i = from; i < p.length; i++) f[i - from] = Float.parseFloat(p[i]);
@@ -96,6 +98,7 @@ public final class Land {
     private void line(String[] p) {
         String k = p[0];
         if (k.equals("need")) need = Integer.parseInt(p[1]);
+        else if (k.equals("night")) night = true;
         else if (k.equals("duel")) {
             duel = true;
             rivalSkill = Float.parseFloat(p[1]);

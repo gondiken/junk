@@ -36,6 +36,8 @@ public final class Beast {
     /** Looks at the dog. */
     public boolean alert;
     public float stamp;
+    /** The angry ram: seconds of its charge left, until it charges, and until it has breath again. */
+    public float charge, warn, rest;
     float ax, ay;
     /** Goes along with the one a herder is after. */
     boolean with;

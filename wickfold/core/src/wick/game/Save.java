@@ -8,6 +8,12 @@ public final class Save {
     public final int[] worn = new int[Gear.KINDS];
     public boolean sound = true, music = true, shake = true;
 
+    /** The words that need not be shown any more, a bit for each. */
+    private int known;
+
+    public boolean knows(int word) { return (known >> word & 1) != 0; }
+    public void learn(int word) { known |= 1 << word; }
+
     public boolean owns(int kind, int item) {
         int v = Gear.valley(kind, item);
         return item == 0 || v >= 0 && done[v] > 0;
@@ -26,7 +32,7 @@ public final class Save {
         for (int v : done) b.append(v).append(' ');
         b.append('\n');
         for (int v : worn) b.append(v).append(' ');
-        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(shake ? 1 : 0).append('\n');
+        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(shake ? 1 : 0).append(' ').append(known).append('\n');
         return b.toString();
     }
 
@@ -44,6 +50,12 @@ public final class Save {
             sound = o[0].equals("1");
             music = o[1].equals("1");
             shake = o[2].equals("1");
+            if (o.length > 3) known = Integer.parseInt(o[3]);
+            else {
+                // From version 1.0: what those valleys had to teach then. How to steer has changed since.
+                int[] had = {0, -1, 2, 5, 13, 18, 24, 30};
+                for (int i = 0; i < had.length; i++) if (had[i] >= 0 && done[had[i]] > 0) learn(i);
+            }
         } catch (RuntimeException e) {
             // A damaged save keeps what could be read.
         }

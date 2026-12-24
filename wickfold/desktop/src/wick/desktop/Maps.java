@@ -25,7 +25,7 @@ public final class Maps {
             World v = new World(l[i], i + 1);
             s.world = v;
             s.flock = new Puppet[v.flock.size()];
-            for (int k = 0; k < s.flock.length; k++) { Beast q = v.flock.get(k); s.flock[k] = new Puppet(art, q.kind.name, q.kind.size, 1, 0); }
+            for (int k = 0; k < s.flock.length; k++) { Beast q = v.flock.get(k); s.flock[k] = new Puppet(art, q.kind.art, q.kind.size, 1, 0); }
             s.dogs = new Puppet[v.dogs.size()];
             for (int k = 0; k < s.dogs.length; k++) s.dogs[k] = new Puppet(art, k == 1 && l[i].duel ? "kelpie" : "collie", 1.12f, 1, 0);
             s.wolves = new Puppet[0];

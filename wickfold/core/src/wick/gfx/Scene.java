@@ -244,6 +244,11 @@ public final class Scene {
             Beast a = world.flock.get(i);
             if (a.lost && a.lostTo == Beast.WOLF || a.lost && a.lostFor > 0.2f) continue;
             shade(b, v, a.x, a.y, 0.62f * a.kind.size, a.hop > 0 ? 0.25f : 0.5f);
+            if (a.kind.worth > 1 && a.home < 0) {
+                b.own = 0.8f;
+                b.piece(art.get("blob"), v.s * 2.3f, 0, 0, v.s * 1.6f, v.toX(a.x), v.toY(a.y) - 0.2f * v.s, 0x90FFD040);
+                b.own = 0;
+            }
         }
         // In a contest each dog runs in the light of its own side.
         if (nd > 0 && world.rival != null) for (int i = 0; i < nd; i++) {

@@ -197,6 +197,8 @@ public final class App {
     // ---- The play ------------------------------------------------------------------------------------------------------------------------
 
     private float ended;
+    /** How dark it is, and where the dog's light is. */
+    private float nightNow, litX, litY;
     private int given = -1;
     private float dim = 1;
 
@@ -210,13 +212,28 @@ public final class App {
         float want = v.over < 0 ? 0.62f : 1;
         dim += (want - dim) * Math.min(1, dt * 2.5f);
         View q = play.view;
-        lamp(w * 0.5f, h * 0.46f, dim * (1 + 0.10f * play.warm));
+        // In the dark there is only the dog's own light, until it is won: then it is morning.
+        nightNow = play.land.night && v.over <= 0 ? shut >= 1 ? 1 : Math.min(1, nightNow + dt) : Math.max(0, nightNow - dt * 0.7f);
+        if (nightNow > 0) {
+            float lx = q.toX(play.lit().x), ly = q.toY(play.lit().y), e = shut >= 1 ? 1 : Math.min(1, dt * 7);
+            litX += (lx - litX) * e;
+            litY += (ly - litY) * e;
+            float m = nightNow * nightNow * (3 - 2 * nightNow);
+            lamp(w * 0.5f + (litX - w * 0.5f) * m, h * 0.46f + (litY - h * 0.46f) * m, dim);
+            brush.reach(Math.max(w, h) * 0.62f * (1 - m) + 3.6f * q.s * m, m);
+        } else lamp(w * 0.5f, h * 0.46f, dim * (1 + 0.10f * play.warm));
         ground.take(play.land);
         ground.band(q, 0, h, play.land.region - 1, play.land.region - 1, time, 1);
         brush.wash = 0;
         play.line(brush, 1);
         play.scene.draw(brush, q, play.warm);
         away();
+        if (nightNow > 0) {
+            // The theatre itself keeps its light.
+            brush.flush();
+            lamp(w * 0.5f, h * 0.46f, dim);
+            brush.reach(Math.max(w, h) * 0.62f, 0);
+        }
         coach(dt);
         hint(dt);
         cloth();
@@ -238,6 +255,7 @@ public final class App {
                 if (p[0] != Gear.DOG) save.worn[p[0]] = p[1];
             }
             missed = 0;
+            for (int i = 0; i < WORDS.length; i++) if (i != STEER && has(i, play.which)) save.learn(i);
             store();
             sound.win(is == 2);
             device.tick(1);
@@ -340,7 +358,7 @@ public final class App {
         for (int i = 0; i < 5; i++) brush.piece(p, s * 1.004f, 0, 0, s, (i + 0.5f) * s, y, -1);
     }
 
-    private static String headOf(Kind k) { return k.name + ".head"; }
+    private static String headOf(Kind k) { return k.art + ".head"; }
 
     private int[] slots;
     private World slotsOf;
@@ -350,7 +368,7 @@ public final class App {
         World v = play.world;
         int n = v.flock.size();
         float y = top + 24 * pt;
-        if (play.land.duel) n -= v.lost;
+        if (play.land.duel) n = v.worth - v.gone;
         if (play.land.duel) {
             // Lamps between the two dogs: they fill from both sides; the middle one decides.
             float gap = Math.min(22 * pt, 196 * pt / Math.max(1, n)), x = w * 0.5f - (n - 1) * gap / 2;
@@ -396,7 +414,7 @@ public final class App {
             }
         for (int i = 0; i < n; i++) {
             Beast b = v.flock.get(slots[i]);
-            float px = x + i * gap + (i >= play.land.need ? 0.8f * gap : 0), s = Math.min(62 * pt, gap * 2.6f) * (i >= play.land.need ? 0.78f : 1) * (b.kind == Kind.RAM ? 1.1f : b.kind == Kind.LAMB ? 0.8f : b.kind == Kind.GOOSE ? 1.35f : 1);
+            float px = x + i * gap + (i >= play.land.need ? 0.8f * gap : 0), s = Math.min(62 * pt, gap * 2.6f) * (i >= play.land.need ? 0.78f : 1) * (b.kind == Kind.RAM || b.kind == Kind.FURY ? 1.1f : b.kind == Kind.LAMB ? 0.8f : b.kind == Kind.GOOSE ? 1.35f : 1);
             float t = play.mark[slots[i]], drop = 0, a = 1;
             boolean in = b.home >= 0;
             if (in && t < 0.5f) s *= 1 + 0.55f * (float) Math.sin(Math.PI * t / 0.5f);
@@ -406,10 +424,10 @@ public final class App {
             }
             brush.alpha = a;
             brush.own = in ? 0.55f : 0;
-            brush.wash = in ? 0 : 0x707A5A58;
+            brush.wash = b.kind.wash != 0 ? b.kind.wash : in ? 0 : 0x707A5A58;
             if (!in && !b.lost) brush.piece(art.get("blob"), s * 0.95f, 0, 0, s * 0.8f, px, y, 0x50FFE9BC);
             if (in) {
-                brush.wash = 0;
+                brush.wash = b.kind.wash;
                 brush.piece(art.get("blob"), s * 1.0f, 0, 0, s * 0.8f, px, y, 0x90FFE6A0);
             }
             brush.put(art.get(headOf(b.kind)), px - 0.10f * s, y + 0.02f * s + drop, b.lost ? t * 3 : 0, s, 1, -1);
@@ -456,7 +474,11 @@ public final class App {
             float s = 44 * pt * (0.6f + 0.4f * a), flip = x < px ? -1 : 1;
             brush.alpha = a;
             brush.piece(art.get("blob"), s * 1.3f, 0, 0, s * 1.3f, px, py, b.held != null ? 0xC0A02010 : 0x90180808);
+            brush.wash = b.kind.wash;
+            brush.own = nightNow * 0.8f;
             brush.put(art.get(headOf(b.kind)), px - 0.10f * s * flip, py + 0.03f * s, 0, s, flip, -1);
+            brush.wash = 0;
+            brush.own = 0;
             brush.alpha = 1;
         }
     }
@@ -471,24 +493,35 @@ public final class App {
 
     // ---- The hand that shows it once ---------------------------------------------------------------------------------------------------------
 
-    /** A few words for what is new, until the valley has been won. */
-    private static String words(int which) {
-        switch (which) {
-            case 0: return "GET BEHIND THEM";
-            case 1: return "DRAW SLOWLY";
-            case 2: return "GATHER THEM";
-            case 5: return "MOST SHEEP WINS";
-            case 13: return "MIND THE EDGE";
-            case 18: return "MATCH THE FLAGS";
-            case 24: return "CHASE THE WOLF";
-            case 30: return "TWO DOGS NOW";
-            default: return null;
+    /** What can be new in a valley, and the few words for it. A save keeps them by their place: only add at the end. */
+    private static final String[] WORDS = {"GET BEHIND THEM", "TAP GOES ROUND", "GATHER THEM", "MOST SHEEP WINS", "MIND THE EDGE", "MATCH THE FLAGS",
+        "CHASE THE WOLF", "TWO DOGS NOW", "LET HIM CHASE YOU", "STAY CLOSE", "GOLD COUNTS THREE"};
+    private static final String[] THEN = {"WALK THEM HOME", "SWIPE GOES STRAIGHT", null, null, null, null, null, null, "THEN STEP ASIDE", null, null};
+    private static final int BEHIND = 0, STEER = 1, GATHER = 2, RIVAL = 3, EDGE = 4, FLAGS = 5, WOLF = 6, PAIR = 7, FURY = 8, NIGHT = 9, GOLD = 10;
+
+    private boolean has(int what, int which) {
+        Land l = lands[which];
+        switch (what) {
+            case BEHIND: return which == 0;
+            case STEER: return which > 0;
+            case GATHER: return which == 2;
+            case RIVAL: return l.duel;
+            case EDGE: return l.edge();
+            case FLAGS: return !l.duel && l.folds.size() > 1;
+            case WOLF: return !l.wolves.isEmpty();
+            case PAIR: return !l.duel && l.dogs.size() > 1;
+            case NIGHT: return l.night;
+            default:
+                for (Land.Start s : l.starts) if (s.kind == (what == FURY ? Kind.FURY : Kind.GOLD)) return true;
+                return false;
         }
     }
 
     private float hinting, hintIn;
     private boolean stirred;
-    private String hintWords;
+    /** What is shown one after the other: the word, and 0 or 1 for its first or second half. */
+    private final int[] hints = new int[2 * WORDS.length];
+    private int hintCount, hintAt;
     private Play hintOf;
 
     private void hint(float dt) {
@@ -496,24 +529,32 @@ public final class App {
             hintOf = play;
             hinting = hintIn = 0;
             stirred = false;
-            hintWords = save.done[play.which] > 0 ? null : words(play.which);
+            hintCount = hintAt = 0;
+            for (int i = 0; i < WORDS.length; i++) if (!save.knows(i) && has(i, play.which))
+                for (int k = 0; k < (THEN[i] == null ? 1 : 2); k++) hints[hintCount++] = i * 2 + k;
         }
-        String t = hintWords;
-        if (t == null) return;
-        // Stays until it can have been read and the dog has been led for a while.
+        if (hintAt >= hintCount) return;
+        int now = hints[hintAt];
+        if (play.which == 0 && !stirred) for (Beast b : play.world.flock) stirred |= b.fear > 0.35f;
+        // Each stays until it can have been read and the dog has been led for a while; the very first until the flock has felt the dog.
         if (shut < 0.3f) hinting += play.touched ? dt : dt * 0.25f;
-        // The first valley has two: the second one once the flock has felt the dog.
-        if (play.which == 0 && !stirred) {
-            for (Beast b : play.world.flock) stirred |= b.fear > 0.35f;
-            hinting = Math.min(hinting, stirred ? 0 : 3);
-        }
-        boolean second = play.which == 0 && stirred && hinting > 0.4f;
-        boolean on = play.world.over == 0 && hinting > (stirred ? 0.4f : 0) && hinting < 4.5f;
+        if (now == 0 && !stirred) hinting = Math.min(hinting, 3);
+        boolean on = play.world.over == 0 && hinting < 3.4f;
         hintIn = Math.max(0, Math.min(1, hintIn + (on ? dt / 0.45f : -dt / 0.3f)));
-        if (hintIn <= 0) return;
-        if (second) t = "WALK THEM HOME";
+        if (hintIn <= 0) {
+            if (!on && play.world.over == 0) {
+                // How to steer is known once it has been read; the rest when the valley is won.
+                if (now == STEER * 2 + 1) save.learn(STEER);
+                hintAt++;
+                hinting = 0;
+            }
+            return;
+        }
+        String t = now % 2 == 0 ? WORDS[now / 2] : THEN[now / 2];
         float e = 1 - (1 - hintIn) * (1 - hintIn), s = 21 * pt, all = 0;
         for (int i = 0; i < t.length(); i++) all += step(t.charAt(i));
+        // Long ones are written smaller.
+        s = Math.min(s, (w - 84 * pt) / all);
         // Above the bottom edge, where neither the fold nor the marks are.
         float y = h - bottom - 31 * pt + (1 - e) * 140 * pt, half = all * s * 0.5f + 26 * pt, x = w * 0.5f - all * s * 0.5f;
         brush.piece(art.get("rod"), 60 * pt, 0, 0, h - y, w * 0.5f - half * 0.6f, y, 0xFF503428);

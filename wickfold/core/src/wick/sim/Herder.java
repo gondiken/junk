@@ -114,6 +114,9 @@ public final class Herder {
                 for (Dog o : world.dogs) if (o != dog) s += 0.9f * Math.min(6, (float) Math.hypot(b.x - o.x, b.y - o.y));
             }
             if (tired != null && Math.hypot(b.x - tired.x, b.y - tired.y) < 3) s -= 12;
+            // The one worth three is worth a longer way; the angry ram comes last, or never.
+            if (world.land.duel) s += 1.5f * (b.kind.worth - 1);
+            if (b.kind == Kind.FURY) s -= 100;
             if (b == aim) s += 2;
             if (s > most) {
                 most = s;
@@ -138,6 +141,16 @@ public final class Herder {
         }
         aim = far;
         if (far == null) return;
+        if (far.kind == Kind.FURY) {
+            // It comes to the dog: so stand between it and home, and be gone when it charges.
+            Land.Fold f = foldOf(far);
+            homeward(f, far.x, far.y, dir);
+            if (far.charge > 0) {
+                float s = (dog.x - far.x) * -dir[1] + (dog.y - far.y) * dir[0] > 0 ? 1 : -1;
+                run(dog.x - dir[1] * s * 2, dog.y + dir[0] * s * 2, true);
+            } else run(far.x + dir[0] * 3.6f, far.y + dir[1] * 3.6f, far.warn > 0 || Math.hypot(dog.x - far.x, dog.y - far.y) > 6);
+            return;
+        }
         if (retreat > 0) {
             retreat -= think;
             float dx = dog.x - far.x, dy = dog.y - far.y, l = (float) Math.hypot(dx, dy) + 1e-4f;
@@ -151,7 +164,7 @@ public final class Herder {
         int n = 0;
         float fw = way(f, far.x, far.y);
         for (Beast b : world.flock) {
-            b.with = b.free() && foldOf(b) == f && (b == far || Math.hypot(b.x - far.x, b.y - far.y) < 4.5 && Math.abs(way(f, b.x, b.y) - fw) < 5 && sees(b.x, b.y, far.x, far.y));
+            b.with = b.free() && b.kind != Kind.FURY && foldOf(b) == f && (b == far || Math.hypot(b.x - far.x, b.y - far.y) < 4.5 && Math.abs(way(f, b.x, b.y) - fw) < 5 && sees(b.x, b.y, far.x, far.y));
             if (b.with) {
                 cx += b.x;
                 cy += b.y;

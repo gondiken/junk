@@ -12,6 +12,8 @@ public final class Dog {
     /** Seconds without anything to do. */
     public float idle = 9;
     public float bark;
+    /** Knocked over: seconds until it is up again. Orders are kept. */
+    public float daze;
     /** The line still to run: a ring of points. */
     private final float[] px = new float[MOST], py = new float[MOST];
     private int from, to;
@@ -81,6 +83,19 @@ public final class Dog {
 
     void step(World world, float dt) {
         Land land = world.land;
+        if (daze > 0) {
+            daze -= dt;
+            hop = Math.max(0, hop - dt / 0.5f);
+            float nx = x + vx * dt, ny = y + vy * dt, e = Math.max(0, 1 - dt * 3.2f);
+            if (land.shutToDog(nx, ny)) vx = vy = 0;
+            else {
+                x = nx;
+                y = ny;
+            }
+            vx *= e;
+            vy *= e;
+            return;
+        }
         float top = fast;
         swims = hop <= 0 && land.at(land.water, x, y) < -0.1f;
         if (swims) top *= 0.42f;

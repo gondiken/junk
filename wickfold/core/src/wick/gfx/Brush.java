@@ -7,7 +7,7 @@ public final class Brush {
         + "void main() { vUv = aUv; vTurn = aTurn; vOne = aOne; vTwo = aTwo; vS = aAt; gl_Position = vec4(aAt.x * uSize.x - 1.0, 1.0 - aAt.y * uSize.y, 0.0, 1.0); }";
     /** The lamp behind the screen: brightest at uLamp, and the weave of the cloth in front of everything. */
     static final String LAMP = "uniform vec4 uLamp; uniform vec4 uGlow; uniform sampler2D uTile;\n"
-        + "vec3 lamp(vec2 s) { vec2 d = (s - uLamp.xy) * uLamp.zw; float q = dot(d, d); float l = 0.70 + 0.42 / (1.0 + q * 1.7);\n"
+        + "vec3 lamp(vec2 s) { vec2 d = (s - uLamp.xy) * uLamp.z; float q = dot(d, d); float l = mix(0.70 + 0.42 / (1.0 + q * 1.7), 0.17 + 0.93 / (1.0 + q * q * 1.3), uLamp.w);\n"
         + " float w = texture2D(uTile, s * 0.0014).a; return uGlow.rgb * l * uGlow.a * (0.90 + 0.20 * w); }\n";
     private static final String FRAGMENT = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n"
         + "varying vec2 vUv; varying vec2 vTurn; varying vec4 vOne; varying vec4 vTwo; varying vec2 vS; uniform sampler2D uSheet;\n" + LAMP
@@ -20,12 +20,13 @@ public final class Brush {
     private int[] data = new int[32 * 1200];
     private int n;
     private int w, h;
-    float lampX, lampY, lampKX, lampKY, red = 1, green = 1, blue = 1, bright = 1;
+    float lampX, lampY, lampK, red = 1, green = 1, blue = 1, bright = 1;
     /** Out of focus: 0 pressed on the screen, 4 far from it. */
     public float blur;
     /** Does not dim with the lamp, 0 to 1. */
     public float own;
     public float alpha = 1;
+    private float night;
 
     public Brush(Gl gl, int sheet, int tile) {
         this.gl = gl;
@@ -48,15 +49,22 @@ public final class Brush {
     public void lamp(float x, float y, float reach, int colour, float bright) {
         lampX = x;
         lampY = y;
-        lampKX = lampKY = 1 / reach;
+        lampK = 1 / reach;
+        night = 0;
         red = (colour >> 16 & 255) / 255f;
         green = (colour >> 8 & 255) / 255f;
         blue = (colour & 255) / 255f;
         this.bright = bright;
     }
 
+    /** How far the lamp just set reaches, and how dark it is beyond, 0 to 1. */
+    public void reach(float reach, float night) {
+        lampK = 1 / reach;
+        this.night = night;
+    }
+
     void lampTo(int uLamp, int uGlow) {
-        gl.set4(uLamp, lampX, lampY, lampKX, lampKY);
+        gl.set4(uLamp, lampX, lampY, lampK, night);
         gl.set4(uGlow, red, green, blue, bright);
     }
 
