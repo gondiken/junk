@@ -101,7 +101,7 @@ final class Golfer {
 
     /** Shows a feeling, at a place, turned a way. */
     void feel(int clip, float px, float pz, float turn) {
-        act = clip; actAt = 0; wyaw = turn;
+        act = clip; actAt = clip == Pose.PROUD ? who * 23 % 40 : 0; wyaw = turn;
         if (Math.abs(px - x) + Math.abs(pz - z) < 0.05f) { become(ACT, 0.4f); return; }
         x = px; z = pz; yaw = turn; shown = 0;
         become(ACT, 0.01f);

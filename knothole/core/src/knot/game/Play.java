@@ -276,8 +276,10 @@ public final class Play implements Ball.Ear {
             stage = side < 0 ? a : b;
         } else { d = 1.2f; dx = -(float) Math.cos(stage) * d; dz = (float) Math.sin(stage) * d; }
         mine.lefty = theirs.lefty = false;
-        mine.feel(winner == 1 ? hole.seed % 2 == 0 ? Pose.GLAD : Pose.PROUD : winner == 2 ? Pose.SAD : Pose.PROUD, hole.cupX + dx, hole.cupZ + dz, stage - side * 0.25f);
-        if (duel) theirs.feel(winner == 2 ? Pose.GLAD : winner == 1 ? hole.seed % 2 == 0 ? Pose.SAD : Pose.UPSET : Pose.CALM, hole.cupX - dx / d * 1.4f, hole.cupZ - dz / d * 1.4f, stage + side * 0.25f);
+        // Only a winner jumps for joy and only a loser sulks; after a shared hole both feel the same.
+        int lost = hole.seed % 2 == 0 ? Pose.SAD : Pose.UPSET;
+        mine.feel(winner == 1 ? Pose.GLAD : winner == 3 ? Pose.PROUD : lost, hole.cupX + dx, hole.cupZ + dz, stage - side * 0.25f);
+        if (duel) theirs.feel(winner == 2 ? Pose.GLAD : winner == 3 ? Pose.PROUD : lost, hole.cupX - dx / d * 1.4f, hole.cupZ - dz / d * 1.4f, stage + side * 0.25f);
         stageX = hole.cupX + (duel ? (dx - dx / d * 1.4f) * 0.4f : dx * 0.3f); stageZ = hole.cupZ + (duel ? (dz - dz / d * 1.4f) * 0.4f : dz * 0.3f);
         app.sound.play(winner == 1 ? Sfx.GOOD : winner == 3 ? Sfx.EVEN : Sfx.SOFT, 0.8f, 1);
         app.holeOver(this);
