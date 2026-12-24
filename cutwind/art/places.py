@@ -39,7 +39,7 @@ def rooftops():
     mid = sheet(cat(*shape))
     for t in tops: mid.glue(t)
     for p, white in win: mid.glue(p, white)
-    near = [poly((-60, H + 20), (-60, SEAT + 60), (60, SEAT), (430, SEAT), (640, H - 40), (640, H + 20)), poly((560, H + 20), (560, H - 40), (770, SEAT), (1140, SEAT), (1260, SEAT + 60), (1260, H + 20)), box(-20, H - 60, W + 40, 100),
+    near = [poly((-60, H + 20), (-60, SEAT + 60), (60, SEAT), (440, SEAT), (600, SEAT + 52), (760, SEAT), (1140, SEAT), (1260, SEAT + 60), (1260, H + 20)),
             box(76, SEAT - 66, 44, 90), box(68, SEAT - 78, 60, 18), box(1082, SEAT - 50, 40, 80), box(1074, SEAT - 62, 56, 18)]
     n = sheet(cat(*near))
     for r in range(6):
@@ -63,13 +63,13 @@ def harbour():
         for c in range(14): m.crease(line((c * 90 + r * 30, 310 + r * 18), (c * 90 + 22 + r * 30, 302 + r * 18), (c * 90 + 50 + r * 30, 312 + r * 18)), .3)
     # Two moored boats with flat decks, and waves before them.
     hull = lambda x: spline([(x - 215, SEAT - 26, 1), (x - 180, SEAT, 1), (x + 165, SEAT, 1), (x + 225, SEAT - 40, 1), (x + 170, SEAT + 90), (x + 60, H + 60), (x - 100, H + 60), (x - 190, SEAT + 80)])
-    wave = [(-40, H - 30)]; wave = spline([(-40, H + 40, 1)] + [(x, H - (62 if i % 2 else 36)) for i, x in enumerate(range(-40, W + 90, 52))] + [(W + 60, H + 40, 1)])
-    n = sheet(cat(hull(300), hull(900), wave, *[cat(oval(x, SEAT + 50, 12)) for x in (1,)]))
+    wave = [(-40, H - 30)]; wave = spline([(-40, H + 40, 1)] + [(x, H - (88 if i % 2 else 70)) for i, x in enumerate(range(-40, W + 90, 52))] + [(W + 60, H + 40, 1)])
+    n = sheet(cat(hull(300), hull(900), wave))
     for x in (300, 900):
         n.glue(spline([(x - 206, SEAT + 6, 1), (x + 210, SEAT + 4, 1), (x + 196, SEAT + 30, 1), (x - 200, SEAT + 30, 1)]))
         for i in range(3): n.glue(oval(x - 110 + i * 110, SEAT + 62, 15), True)
     n.glue(wave)
-    for c in range(16): n.crease(line((c * 80, H - 16), (c * 80 + 20, H - 26), (c * 80 + 46, H - 14)), .3)
+    for c in range(16): n.crease(line((c * 80, H - 30), (c * 80 + 20, H - 40), (c * 80 + 46, H - 28)), .3)
     return far, m, n
 
 
@@ -83,11 +83,11 @@ def poplars():
         core.append(spline([(x + 3, 290 - t * .92, 1), (x - 2, 290 - t * .5), (x + 4, 290 - t * .14), (x + w * .62, 290 - t * .2), (x + w * .78, 290 - t * .5)]))
     m = sheet(cat(*parts))
     for p in core: m.glue(p)
-    n = sheet(cat(hills([(0, SEAT + 30), (110, SEAT, 1), (420, SEAT, 1), (600, SEAT + 80), (780, SEAT, 1), (1090, SEAT, 1), (1200, SEAT + 30)]), *[box(x, SEAT - 4 + (abs(600 - x) < 130) * 54, 14, 90) for x in (480, 540, 600, 660, 720)], poly((470, SEAT + 40), (600, SEAT + 72), (734, SEAT + 40), (734, SEAT + 52), (600, SEAT + 84), (470, SEAT + 52))))
+    n = sheet(hills([(0, SEAT + 30), (110, SEAT, 1), (420, SEAT, 1), (600, SEAT + 44), (780, SEAT, 1), (1090, SEAT, 1), (1200, SEAT + 30)]))
     r = np.random.default_rng(3)
     for _ in range(60):
         x, y = r.uniform(0, W), r.uniform(SEAT + 34, H - 10)
-        if 440 < x < 760 and y < SEAT + 100: continue
+        if 440 < x < 760 and y < SEAT + 66: continue
         n.glue(oval(x, y, 7, 7), r.random() < .4, shadow=.1) if r.random() < .5 else n.crease(line((x, y), (x + 4, y - 14), (x + 12, y - 20)), .4)
     return far, m, n
 
@@ -99,9 +99,9 @@ def cliffs():
     m = sheet(less(cat(hills([(0, 300), (1200, 300)]), poly((-30, 400), (-30, 130), (40, 96), (170, 110), (250, 150), (262, 230), (330, 262), (340, 400)), poly((760, 400), (764, 200), (800, 120), (930, 80), (1080, 90), (1230, 60), (1230, 400)), poly((430, 400), (440, 230), (470, 160), (540, 150), (560, 220), (580, 400))), spline([(860, 330, 1), (866, 240), (920, 180), (980, 230), (990, 330, 1)])))
     for y0, x0, x1 in ((150, -30, 246), (196, -30, 256), (246, -30, 300), (140, 800, 1230), (190, 772, 850), (190, 990, 1230), (240, 768, 850), (240, 1000, 1230), (210, 446, 556), (260, 436, 566)): m.crease(line(*[(x, y0 + r.uniform(-7, 7)) for x in np.linspace(x0, x1, 7)]), .34)
     m.glue(poly((-30, 130), (40, 96), (170, 110), (250, 150), (180, 134), (60, 122), (-30, 156))).glue(poly((800, 120), (930, 80), (1080, 90), (1230, 60), (1230, 84), (1080, 112), (940, 104), (806, 146)))
-    n = sheet(cat(poly((-30, 400), (-30, SEAT + 26), (70, SEAT), (440, SEAT), (470, SEAT + 40), (454, SEAT + 90), (510, H - 40), (520, 400)), poly((690, 400), (700, H - 30), (752, SEAT + 100), (736, SEAT + 44), (764, SEAT), (1130, SEAT), (1230, SEAT + 26), (1230, 400)), box(-20, H - 84, W + 40, 120)))
+    n = sheet(poly((-30, 400), (-30, SEAT + 26), (70, SEAT), (440, SEAT), (474, SEAT + 24), (520, SEAT + 36), (566, SEAT + 58), (640, SEAT + 54), (690, SEAT + 32), (738, SEAT + 26), (764, SEAT), (1130, SEAT), (1230, SEAT + 26), (1230, 400)))
     n.glue(poly((-30, SEAT + 26), (70, SEAT), (440, SEAT), (456, SEAT + 18), (300, SEAT + 26), (120, SEAT + 18), (-30, SEAT + 50))).glue(poly((750, SEAT + 18), (764, SEAT), (1130, SEAT), (1230, SEAT + 26), (1230, SEAT + 50), (1080, SEAT + 18), (900, SEAT + 27)))
-    for y0, x0, x1 in ((SEAT + 58, -30, 455), (SEAT + 100, -30, 460), (SEAT + 134, -30, 500), (SEAT + 58, 745, 1230), (SEAT + 100, 760, 1230), (SEAT + 134, 706, 1230)): n.crease(line(*[(x, y0 + r.uniform(-8, 8)) for x in np.linspace(x0, x1, 9)]), .34)
+    for y0, x0, x1 in ((SEAT + 58, -30, 500), (SEAT + 100, -30, 620), (SEAT + 134, 200, 1230), (SEAT + 58, 725, 1230), (SEAT + 96, 700, 1230)): n.crease(line(*[(x, y0 + r.uniform(-8, 8)) for x in np.linspace(x0, x1, 9)]), .34)
     return far, m, n
 
 
@@ -136,9 +136,10 @@ def mountain():
         parts.append(box(x - 6, b - 40, 12, 60))
     m = sheet(cat(*parts))
     for p in snow: m.glue(p)
-    n = sheet(cat(hills([(0, SEAT + 16), (100, SEAT, 1), (430, SEAT, 1), (520, SEAT + 64), (600, SEAT + 80), (680, SEAT + 64), (770, SEAT, 1), (1100, SEAT, 1), (1200, SEAT + 16)])))
-    n.glue(spline([(-30, SEAT + 18, 1), (100, SEAT, 1), (430, SEAT, 1), (490, SEAT + 44, 1), (440, SEAT + 40), (400, SEAT + 26), (340, SEAT + 42), (280, SEAT + 24), (210, SEAT + 44), (140, SEAT + 24), (60, SEAT + 46), (-30, SEAT + 34, 1)]), True)
-    n.glue(spline([(710, SEAT + 44, 1), (770, SEAT, 1), (1100, SEAT, 1), (1230, SEAT + 18, 1), (1230, SEAT + 38, 1), (1150, SEAT + 46), (1090, SEAT + 24), (1020, SEAT + 44), (950, SEAT + 24), (880, SEAT + 42), (820, SEAT + 24), (760, SEAT + 42)]), True)
+    n = sheet(cat(hills([(0, SEAT + 16), (100, SEAT, 1), (430, SEAT, 1), (520, SEAT + 36), (600, SEAT + 46), (680, SEAT + 36), (770, SEAT, 1), (1100, SEAT, 1), (1200, SEAT + 16)])))
+    top = [(-30, SEAT + 18, 1), (100, SEAT, 1), (430, SEAT, 1), (520, SEAT + 36), (600, SEAT + 46), (680, SEAT + 36), (770, SEAT, 1), (1100, SEAT, 1), (1230, SEAT + 20, 1)]
+    low = [(x, SEAT + (24 if i % 2 else 46) + 40 * math.exp(-((x - 600) / 110) ** 2)) for i, x in enumerate(range(1230, -40, -66))]
+    n.glue(spline(top + low), True)
     return far, m, n
 
 

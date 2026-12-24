@@ -1,7 +1,7 @@
 #!/bin/sh
 # Desktop checks; needs a JDK, gcc and Mesa (libegl-dev libgles-dev). Under a minute with four cores.
 # Every line shows rival:wins/games(seconds). Random taps should win the first three rivals, one lazy move (wiggle, circle) nothing
-# after them, a beginner most of the first ten, a middling thumb most of the first eighteen, an able one nearly all.
+# after them, a beginner the first five and half of the next ten, a middling thumb most of the first seventeen, an able one nearly all.
 set -eu
 cd "$(dirname "$0")"
 ./run.sh Listen build/check.wav 0 5 fight

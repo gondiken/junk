@@ -19,6 +19,11 @@ public final class Kite {
     /** What is left of the line: three strands. */
     public float strands = 3;
     public boolean cut;
+    /** How far its line has run one way over the other's; the tenth part counts the way back. */
+    public float run;
+    /** Turns made one way lately, in radians: circling on and on makes it dizzy and slow; turning back clears it. */
+    public float spin;
+    public float dizzy() { return clamp((Math.abs(spin) - 8) / 6, 0, 1); }
     /** Seconds of tumbling after touching the ground. */
     public float stun;
     public float sway;
@@ -33,7 +38,7 @@ public final class Kite {
     public void set(Kite k) {
         fast = k.fast; turn = k.turn; grip = k.grip; coat = k.coat; bite = k.bite; tough = k.tough; team = k.team;
         hx = k.hx; hy = k.hy; x = k.x; y = k.y; vx = k.vx; vy = k.vy; a = k.a; taut = k.taut; strands = k.strands; cut = k.cut;
-        stun = k.stun; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
+        stun = k.stun; run = k.run; spin = k.spin; sway = k.sway; hold = k.hold; cx = k.cx; cy = k.cy;
     }
 
     public float speed() { return (float) Math.sqrt(vx * vx + vy * vy); }
@@ -64,6 +69,8 @@ public final class Kite {
         if (stun > 0) stun -= dt;
         float c = (float) Math.sqrt(cx * cx + cy * cy), pull = 0, sp = speed();
         boolean on = hold && stun <= 0;
+        float before = a;
+        spin *= 1 - 0.4f * dt;
         if (on) {
             pull = clamp(c, 0, 1);
             float err = c > 0.12f ? wrap((float) Math.atan2(cy, cx) - a) : 0;
@@ -74,13 +81,15 @@ public final class Kite {
             float err = wrap((float) Math.PI / 2 + 0.35f * (float) Math.sin(sway * 1.7f) - a);
             a += clamp(err * 3, -3.2f, 3.2f) * dt * (stun > 0 ? 0.3f : 1);
         }
+        float by = a - before;
+        spin += spin * by < 0 ? by * 3 : by;
         taut += ((on ? 1 : 0) - taut) * Math.min(1, dt * 11);
         float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
         float along = vx * ca + vy * sa, side = -vx * sa + vy * ca;
         float quick = 5.2f;
         // Near the ground the wind is weak, and so is the kite.
         float air = clamp(0.62f + (y - d.ground) * 0.1f, 0.62f, 1);
-        along += (pull * fast * air - along) * dt * (pull > 0 ? quick : 2.4f);
+        along += (pull * fast * (1 - 0.55f * dizzy()) * air - along) * dt * (pull > 0 ? quick : 2.4f);
         side -= side * Math.min(1, dt * (on ? grip : 2.4f));
         vx = along * ca - side * sa;
         vy = along * sa + side * ca;
@@ -93,7 +102,7 @@ public final class Kite {
         if (y > d.top) vy -= (y - d.top) * 90 * dt;
         x += vx * dt;
         y += vy * dt;
-        x = clamp(x, 0.4f, d.wide - 0.4f);
+        x = clamp(x, 0.85f, d.wide - 0.85f);
         float low = d.ground + 0.75f;
         if (y < low) {
             y = low;

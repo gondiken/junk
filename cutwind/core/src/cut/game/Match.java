@@ -52,7 +52,7 @@ final class Match implements Duel.Ear {
     private final int[] dropOf = new int[DROPS];
     private int drop;
     private final Rope[] fallen = new Rope[3], trail = new Rope[3];
-    private final float[] fade = new float[3];
+    private final float[] fade = new float[3], bareLow = new float[3];
     private float seep, gustBits, crossed;
     private final boolean[] was;
     private int gustTurn = -1;
@@ -83,22 +83,29 @@ final class Match implements Duel.Ear {
             beasts[i].x = k.hx;
             beasts[i].y = 1.6f;
             beasts[i].flip = i == 0 ? 1 : -1;
-            if (n == 3 && i > 0) beasts[i].size = 0.44f;
+            if (n == 3 && i > 0) { beasts[i].size = 0.44f; k.hy = 2.25f; }
         }
     }
 
     Pilot pilot(int i) { return pilots[i]; }
 
-    /** Sends every kite that is down up again. */
+    private final boolean[] stays = new boolean[3];
+    private final float[] fromX = new float[3], fromY = new float[3];
+    private boolean again;
+
+    /** Sends every kite that is down up again; one still in the air flies back to its place. */
     void launch() {
         state = RISE;
         time = 0;
         for (int i = 0; i < n; i++) {
             Kite k = d.kites[i];
+            stays[i] = !k.cut && again;
             k.cut = false;
             k.strands = 3;
-            k.stun = 0;
+            k.stun = k.spin = 0;
             k.hold = false;
+            looks[i].mend();
+            if (stays[i]) { fromX[i] = k.x; fromY[i] = k.y; continue; }
             k.x = k.hx + (i == 0 ? 0.3f : -0.3f);
             k.y = 2.9f;
             k.vx = k.vy = 0;
@@ -107,6 +114,7 @@ final class Match implements Duel.Ear {
             k.lay();
             looks[i].reset(k.x, k.y - 0.8f);
         }
+        again = true;
         sound.play(Sound.LAUNCH, 0.7f, 1, 0);
     }
 
@@ -150,6 +158,8 @@ final class Match implements Duel.Ear {
             }
         }
     }
+
+    void letGo() { finger[0] = finger[1] = -1; dash[0] = dash[1] = 0; }
 
     /** The lead stays near the kite, so that turning the finger back turns the kite back at once. */
     private void leash(int s, Kite k) {
@@ -217,14 +227,20 @@ final class Match implements Duel.Ear {
                 Kite k = d.kites[i];
                 k.hold = false;
                 float f = Math.min(1, time / 1.15f);
-                f = 1 - (1 - f) * (1 - f);
+                f = stays[i] ? f * f * (3 - 2 * f) : 1 - (1 - f) * (1 - f);
                 float tx = i == 0 ? 2.6f : d.wide - 2.6f - (n == 3 && i == 2 ? 1.9f : 0), ty = d.top * (n == 3 && i == 2 ? 0.44f : 0.56f), sx = k.hx + (i == 0 ? 0.3f : -0.3f);
                 float px = k.x, py = k.y;
-                k.x = sx + (tx - sx) * f + (float) Math.sin(f * 6) * 0.3f;
-                k.y = 2.9f + (ty - 2.9f) * f;
+                if (stays[i]) {
+                    k.x = fromX[i] + (tx + (float) Math.sin(6) * 0.3f - fromX[i]) * f;
+                    k.y = fromY[i] + (ty - fromY[i]) * f;
+                } else {
+                    k.x = sx + (tx - sx) * f + (float) Math.sin(f * 6) * 0.3f;
+                    k.y = 2.9f + (ty - 2.9f) * f;
+                }
                 if (dt > 0) { k.vx = (k.x - px) / dt; k.vy = (k.y - py) / dt; }
-                k.a = 1.57f - k.vx * 0.06f;
-                k.taut = 1;
+                float to = 1.57f - Math.max(-0.7f, Math.min(0.7f, k.vx * 0.06f));
+                if (stays[i]) { float q = to - k.a; q -= 6.2832f * Math.round(q / 6.2832f); k.a += q * Math.min(1, dt * 7); } else k.a = to;
+                k.taut += (1 - k.taut) * Math.min(1, dt * 8);
                 k.lay();
             }
             if (time > 1.15f) { state = FIGHT; calm = 0; }
@@ -273,6 +289,7 @@ final class Match implements Duel.Ear {
                 fade[i] -= dt * 0.55f;
                 Rope f = fallen[i], t = trail[i];
                 f.step(k.hx, k.hy, d.windX(5, 9) + 2.5f * (float) Math.sin(time * 5), -26, 1.1f, dt, true);
+                f.lie(1.72f);
                 float s = Look.SIZE / 100 * 10;
                 t.step(k.x, k.y - s, d.windX(5, 9) + 5 * (float) Math.sin(time * 4 + 1), -15, 1.5f, dt, true);
             }
@@ -399,7 +416,7 @@ final class Match implements Duel.Ear {
                 // The line that is losing bleeds the other's colour; fibres fly.
                 seep = 0.085f;
                 int w = b > a ? 0 : 1;
-                ink(d.atX[p] + (hash(bit) - 0.5f) * 0.3f, d.atY[p] + (hash(bit + 1) - 0.5f) * 0.3f, 0.07f + 0.05f * Math.min(2, much), w);
+                ink(d.atX[p] + (hash(bit) - 0.5f) * 0.3f, d.atY[p] + (hash(bit + 1) - 0.5f) * 0.3f, 0.05f + 0.04f * Math.min(2, much), w);
                 Kite l = b > a ? d.kites[j] : d.kites[i];
                 for (int q = 0; q < 2; q++) bit(d.atX[p], d.atY[p], (hash(bit + q) - 0.5f) * 7, (hash(bit + q + 7) - 0.3f) * 5, 0.13f, 0.45f, looks[l == d.kites[i] ? i : j].line);
                 sound.play(Sound.SAW, Math.min(1, 0.35f + much * 0.4f), 0.85f + 0.3f * Math.min(1.5f, much) + 0.12f * hash(bit), pan);
@@ -426,7 +443,7 @@ final class Match implements Duel.Ear {
         float from = (float) Math.sqrt((x - k.x) * (x - k.x) + (y - k.y) * (y - k.y));
         if (left > 0) {
             l.wound[2 - left] = from;
-            ink(x, y, 0.34f, by.team);
+            ink(x, y, 0.27f, by.team);
             sound.play(Sound.STRAND, 0.9f, 1.15f - 0.12f * left, (x - 5) / 6);
             // The bow drops from the tail.
             int b = 4 + left * 4;
@@ -437,16 +454,17 @@ final class Match implements Duel.Ear {
             return;
         }
         // Cut: the line falls, the kite sails off, and ink opens in the sky.
-        ink(x, y, 1.15f, by.team);
+        ink(x, y, 0.95f, by.team);
         for (int q = 0; q < 5; q++) {
             float a = q * 1.257f + 0.4f;
-            ink(x + 1.9f * (float) Math.cos(a), y + 1.9f * (float) Math.sin(a), 0.30f, by.team);
+            ink(x + 1.55f * (float) Math.cos(a), y + 1.55f * (float) Math.sin(a), 0.22f, by.team);
         }
         for (int q = 0; q < 16; q++) bit(x, y, (hash(bit) - 0.5f) * 15, (hash(bit + 7) - 0.4f) * 13, 0.22f, 1.1f, q % 2 == 0 ? l.line : 0xfff6e4);
         int s = Kite.N - 1;
         while (s > 1 && k.ll[Kite.N - 1] - k.ll[s] < from) s--;
         fallen[i].take(k.lx, k.ly, 0, s);
         trail[i].take(k.lx, k.ly, Kite.N - 1, Math.min(s, Kite.N - 2));
+        bareLow[i] = k.length() - k.coat;
         fade[i] = 1;
         sound.play(Sound.SNAP, 1, 1, (x - 5) / 6);
         app.tick(1);
@@ -484,8 +502,8 @@ final class Match implements Duel.Ear {
             Kite k = d.kites[i];
             if (!k.cut) looks[i].line(art, k, plain, shiver[i], shiverAt[i]);
             else if (fade[i] > 0) {
-                loose(art, plain, fallen[i], looks[i].line, Math.min(1, fade[i] * 2));
-                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2));
+                loose(art, plain, fallen[i], looks[i].line, Math.min(1, fade[i] * 2), bareLow[i], 99);
+                loose(art, plain, trail[i], looks[i].line, Math.min(1, fade[i] * 2), 0, k.coat);
             }
         }
         Art.Cut scrap = art.get("scrap"), bow = art.get("bow");
@@ -498,12 +516,15 @@ final class Match implements Duel.Ear {
         }
     }
 
-    private void loose(Art art, Art.Paper plain, Rope r, int colour, float alpha) {
-        Art.Cut t = art.get("glass");
+    private void loose(Art art, Art.Paper plain, Rope r, int colour, float alpha, float glassFrom, float glassTo) {
+        Art.Cut glass = art.get("glass"), bare = art.get("thread");
+        float along = 0;
         float at = 0;
         for (int i = 1; i < r.n; i++) {
-            float dx = r.x[i] - r.x[i - 1], dy = r.y[i] - r.y[i - 1], l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, nx = -dy / l * 0.05f, ny = dx / l * 0.05f;
-            art.strand(t, plain, r.x[i - 1], r.y[i - 1], nx, ny, r.x[i], r.y[i], nx, ny, at, at + Math.min(1, l * 1.2f), colour, alpha);
+            float dx = r.x[i] - r.x[i - 1], dy = r.y[i] - r.y[i - 1], l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, w = along >= glassFrom && along < glassTo ? 0.05f : 0.03f, nx = -dy / l * w, ny = dx / l * w;
+            along += l;
+            boolean g = w > 0.04f;
+            art.strand(g ? glass : bare, plain, r.x[i - 1], r.y[i - 1], nx, ny, r.x[i], r.y[i], nx, ny, at, at + Math.min(1, l * 1.2f), g ? colour : 0xcdb893, alpha);
             at += l * 1.2f;
         }
     }

@@ -16,7 +16,7 @@ public final class Gear {
         {13, 11, 8, 6.4f, 1.1f, 1.1f},      // the moon
     };
     /** Lines: colour, and what it adds to the length of its glass, its bite and its toughness. */
-    static final int[] LINE = {0xd8452f, 0xe39a1c, 0x3f8f63, 0xb23a72, 0x3d6fc0, 0x8a55b8, 0xf0ece0};
+    static final int[] LINE = {0xd8452f, 0xe39a1c, 0x3f8f63, 0xb23a72, 0x3d6fc0, 0x8a55b8, 0x9ccb2a};
     static final float[][] LINES = {{0, 1, 1}, {1.2f, 1, 1}, {0, 1, 1.18f}, {-0.6f, 1.2f, 1}, {2.2f, 0.95f, 1}, {0.6f, 1.1f, 1.08f}, {1, 1.12f, 1.12f}};
     static final int TAILS = 6;
     /** Papers 0 to 15 are sheets of papers.jpg; from 16 on they are your own prints, one for each place. */

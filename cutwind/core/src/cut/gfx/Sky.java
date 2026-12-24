@@ -30,13 +30,12 @@ public final class Sky {
         + "void main() { vAt = aAt; vNet = aUv; gl_Position = vec4(aAt * uView.xy + uView.zw, 0., 1.); }";
     private static final String F = "#version 300 es\nprecision highp float; in vec2 vAt, vNet; out vec4 o; uniform sampler2D uTile, uNet; uniform vec4 uFlow, uRed, uBlue;\n"
         + "vec3 rings(vec3 k, float d, vec3 ink, float w) { float t = -d; if (t < -w) return k; float e = clamp(t / w * .5 + .5, 0., 1.);\n"
-        + " vec3 pale = vec3(.97, .92, .82), c = ink * (.52 + .48 * smoothstep(.07 - w, .07 + w, t)); float u = t - .15, i = floor(u / .37), f = u - i * .37;\n"
-        + " if (u > -w) { float thin = .055 - .006 * min(i, 5.); c = mix(c, i < 0. ? c : mod(i, 2.) < .5 ? pale : mix(pale, ink, .45), i < 0. ? 0. : smoothstep(-w, w, f) - smoothstep(thin - w, thin + w, f));\n"
-        + "  c *= 1. + .16 * sin(u * 8.) * step(thin, f); } return mix(k, c, e); }\n"
+        + " vec3 pale = vec3(.97, .92, .82), c = ink * mix(mix(.80, 1.3, uRed.w), 1., smoothstep(.07 - w, .07 + w, t)); float u = t - .15, i = floor(u / .37), f = u - i * .37;\n"
+        + " if (u > -w) { float z = smoothstep(-w, w, f) - smoothstep(.2 - w, .2 + w, f); c = mix(ink, mix(pale, ink, .12 + .1 * min(i, 3.)), z * step(-.5, i)); } return mix(k, c, e); }\n"
         // Between the points of the net everything runs in smooth curves (a cubic B-spline out of four looks).
         + "vec4 smoothly(vec2 u) { vec2 z = vec2(textureSize(uNet, 0)), p = u * z - .5, i = floor(p), f = p - i, g = 1. - f; vec2 a = g * g * g / 6., d = f * f * f / 6., b = 2. / 3. - f * f * .5 * (2. - f), c = 1. - a - b - d;\n"
         + " vec2 s = a + b, t = c + d, l = (i - .5 + b / s) / z, h = (i + 1.5 + d / t) / z; return (texture(uNet, l) * s.x + texture(uNet, vec2(h.x, l.y)) * t.x) * s.y + (texture(uNet, vec2(l.x, h.y)) * s.x + texture(uNet, h) * t.x) * t.y; }\n"
-        + "void main() { vec4 n = smoothly(vNet); vec2 s = vAt + n.xy; vec2 q = vec2(s.x, -s.y) / vec2(10., 20.) + uFlow.xy;\n"
+        + "void main() { vec4 n = smoothly(vNet); vec2 out2 = max(-vNet, vNet - 1.); n.zw += max(0., max(out2.x, out2.y)) * uFlow.w; vec2 s = vAt + n.xy; vec2 q = vec2(s.x, -s.y) / vec2(10., 20.) + uFlow.xy;\n"
         + " vec3 k = mix(texture(uTile, q).rgb, textureLod(uTile, q, 9.).rgb, .24); float w = max(fwidth(n.z), .004) + .004; k = rings(k, n.z, uRed.rgb, w); w = max(fwidth(n.w), .004) + .004; k = rings(k, n.w, uBlue.rgb, w);\n"
         + " float up = clamp(vAt.y / uFlow.z, 0., 1.); k *= mix(1.03, .95, up); o = vec4(k, 1.); }";
 
@@ -206,9 +205,9 @@ public final class Sky {
         gl.pour(net, gw, 0, gh, half);
         gl.use(program);
         gl.set4(uView, sx, sy, ox, oy);
-        gl.set4(uFlow, drift, 0, tall, 0);
-        gl.set4(uRed, red[0], red[1], red[2], 1);
-        gl.set4(uBlue, blue[0] + night * .25f, blue[1] + night * .25f, blue[2] + night * .25f, 1);
+        gl.set4(uFlow, drift, 0, tall, gw / FINE);
+        gl.set4(uRed, red[0], red[1], red[2], night);
+        gl.set4(uBlue, blue[0], blue[1], blue[2], 1);
         gl.bind(1, net);
         gl.bind(0, tile);
         float[] xs = {-25, wide + 25, wide + 25, -25}, ys = {tall + 1, tall + 1, -1, -1};

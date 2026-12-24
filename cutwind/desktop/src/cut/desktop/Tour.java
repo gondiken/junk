@@ -19,9 +19,10 @@ public final class Tour {
 
     static void step(float secs, boolean play) {
         int n = Math.max(1, Math.round(secs / DT));
-        for (int i = 0; i < n; i++) { if (play) thumb.step(app, DT, unit, W, H); gl.skip = i < n - 1; app.frame(DT); }
+        for (int i = 0; i < n; i++) { if (play) thumb.step(app, DT, unit, W, H); gl.skip = quiet || i < n - 1; app.frame(DT); }
         gl.skip = false;
     }
+    static boolean quiet;
     static float px(String s) { return (Float.parseFloat(s) - 5) * unit + W / 2f; }
     static float py(String s) { return H - Float.parseFloat(s) * unit; }
 
@@ -44,7 +45,9 @@ public final class Tour {
             String c = v[i], a = c.contains(":") ? c.substring(c.indexOf(':') + 1) : ""; String[] f = a.split(",");
             if (c.startsWith("page")) app.go(0, Integer.parseInt(a), Integer.parseInt(a) * 5);
             else if (c.startsWith("fly")) { int r = Integer.parseInt(a); app.go(1, r / 5, r); thumb = new Thumb(Peek.kites(app), 5, .3f, .6f, .3f, .1f); }
+            else if (c.equals("two")) { app.go(0, 0, 0); app.pair(); }
             else if (c.equals("shed")) app.go(4, app.done() / 5 % 6, 0);
+            else if (c.startsWith("win")) { Peek.win(app, Integer.parseInt(a)); step(DT, false); }
             else if (c.startsWith("wait")) step(Float.parseFloat(a), false);
             else if (c.startsWith("play")) step(Float.parseFloat(a), true);
             else if (c.startsWith("tap")) { app.touch(0, 9, px(f[0]), py(f[1])); step(DT, false); app.touch(2, 9, px(f[0]), py(f[1])); step(DT, false); }
@@ -54,9 +57,9 @@ public final class Tour {
                 app.touch(0, 9, x1, y1);
                 for (int k = 1; k <= n; k++) { app.touch(1, 9, x1 + (x2 - x1) * k / n, y1 + (y2 - y1) * k / n); step(DT, false); }
                 app.touch(2, 9, x2, y2);
-            } else if (c.equals("award")) { for (int k = 0; k < 60 * 240 && app.state() == 1; k++) step(DT, true); System.out.println("state " + app.state() + " done " + app.done()); }
-            else if (c.equals("cut")) { for (int k = 0; k < 60 * 240 && Peek.state(app) != 2; k++) step(DT, true); }
-            else if (c.equals("cross")) { for (int k = 0; k < 60 * 60 && Peek.duel(app).hurtA[1] + Peek.duel(app).hurtB[1] < 1; k++) step(DT, true); }
+            } else if (c.equals("award")) { quiet = true; for (int k = 0; k < 60 * 240 && app.state() == 1; k++) step(DT, true); quiet = false; System.out.println("state " + app.state() + " done " + app.done()); }
+            else if (c.equals("cut")) { quiet = true; for (int k = 0; k < 60 * 240 && Peek.state(app) != 2; k++) step(DT, true); quiet = false; step(DT, true); }
+            else if (c.equals("cross")) { quiet = true; for (int k = 0; k < 60 * 60 && Peek.duel(app).hurtA[1] + Peek.duel(app).hurtB[1] < 1; k++) step(DT, true); quiet = false; step(DT, true); }
             else if (c.equals("shot")) shots.add(gl.image());
             else if (c.startsWith("film")) for (int k = 0; k < Integer.parseInt(f[0]); k++) { step(Float.parseFloat(f[1]), true); shots.add(gl.image()); }
             else throw new RuntimeException(c);

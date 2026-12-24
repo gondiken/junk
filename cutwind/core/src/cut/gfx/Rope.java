@@ -21,6 +21,11 @@ public final class Rope {
         }
     }
 
+    /** It comes to lie on the ground at this height. */
+    public void lie(float low) {
+        for (int i = 0; i < n; i++) if (y[i] < low) { y[i] = oy[i] = low; ox[i] = x[i] - (x[i] - ox[i]) * 0.5f; }
+    }
+
     /** Takes over a line that was already lying somewhere. */
     public void take(float[] lx, float[] ly, int from, int to) {
         float l = 0;

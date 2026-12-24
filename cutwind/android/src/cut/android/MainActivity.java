@@ -121,6 +121,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
 
     @Override
     protected void onPause() {
+        app.away();
         sound.awake = false;
         speaker.stop();
         view.onPause();

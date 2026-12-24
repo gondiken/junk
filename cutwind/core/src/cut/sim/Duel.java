@@ -14,7 +14,7 @@ public final class Duel {
 
     public static final float STEP = 1 / 120f;
     /** Strands lost each second to a full-speed line at its best. */
-    public static final float BITE = 2.3f;
+    public static final float BITE = 3.2f;
 
     /** Kites bump on the roofs at ground, and tire above top. */
     public float wide = 10, top = 19, ground = 3.4f;
@@ -119,6 +119,14 @@ public final class Duel {
     /** How easily it parts there. */
     public static float bare(Kite k, float from) { return 1.15f - 0.55f * Kite.clamp((k.coat + 0.5f - from) * 2, 0, 1); }
 
+    /** A long pull one way cuts; rubbing to and fro on the spot hardly does. */
+    private static void stroke(Kite k, float by) {
+        if (k.run * by < 0) k.run = 0;
+        k.run += by;
+    }
+
+    static float draw(Kite k) { return 0.12f + 1.2f * Kite.clamp((Math.abs(k.run) - 0.9f) / 2.8f, 0, 1); }
+
     private void saw(int i, int j, float dt) {
         int p = i * n + j;
         Kite a = kites[i], b = kites[j];
@@ -127,10 +135,12 @@ public final class Duel {
             cross[p] = false;
             return;
         }
-        if (cross[p]) {
+        if (!cross[p]) a.run = b.run = 0; else {
             float ra = Math.min(Math.abs(hitA - fromA[p]) / dt, a.speed() * 1.1f), rb = Math.min(Math.abs(hitB - fromB[p]) / dt, b.speed() * 1.1f);
-            hurtB[p] = BITE * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.45f + 0.55f * b.taut) / b.tough;
-            hurtA[p] = BITE * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.45f + 0.55f * a.taut) / a.tough;
+            stroke(a, hitA - fromA[p]);
+            stroke(b, hitB - fromB[p]);
+            hurtB[p] = BITE * draw(a) * ra / 12 * a.bite * glass(a, hitA) * bare(b, hitB) * (0.45f + 0.55f * b.taut) / b.tough;
+            hurtA[p] = BITE * draw(b) * rb / 12 * b.bite * glass(b, hitB) * bare(a, hitA) * (0.45f + 0.55f * a.taut) / a.tough;
             hurt(b, a, hurtB[p] * dt);
             hurt(a, b, hurtA[p] * dt);
         }

@@ -30,7 +30,7 @@ public final class Art {
         + " if (m > 254.) { float a = texture(uCut, vUv, 2.6).a; o = vec4(vOne.rgb * vOne.a * a, vOne.a * a); return; }\n"
         + " vec4 c = texture(uCut, vUv); if (c.a < .004) discard;\n"
         + " float n = m < 16. ? 4. : m < 32. ? 2. : 1., i = mod(m, 16.); vec2 cell = vec2(mod(i, n), floor(i / n));\n"
-        + " vec2 g1 = dFdx(vPaper) / n, g2 = dFdy(vPaper) / n; vec3 p = textureGrad(uPaper, (cell + clamp(fract(vPaper), .004, .996)) / n, g1, g2).rgb;\n"
+        + " vec2 g1 = dFdx(vPaper) / n, g2 = dFdy(vPaper) / n; vec3 p = textureGrad(uPaper, (cell + clamp(1. - abs(mod(vPaper, 2.) - 1.), .004, .996)) / n, g1, g2).rgb;\n"
         + " float l = dot(p, vec3(.3, .55, .15)); vec3 k = mix(p * vOne.rgb, vTwo.rgb * (.78 + .5 * l), c.b);\n"
         + " k = mix(k, vec3(.975, .945, .875), c.g) * c.r * 2. * uAir.rgb; float a = c.a * vOne.a; o = vec4(k * a, a); }";
 

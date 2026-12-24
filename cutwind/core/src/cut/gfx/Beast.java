@@ -14,7 +14,9 @@ public final class Beast {
     public float x, y, flip = 1, size = 0.6f;
     /** Turn of the spool, and how it feels: up for joy, below 0 for gloom. */
     public float spin, mood;
-    private float head = 0.6f, tail, time, hop, blink = 2;
+    /** The fur around the eyes. */
+    private static final int[] FUR = {0xdcd6cc, 0x2f4f86, 0x7a5535, 0xa87a50, 0xc9b48e, 0xd08a35, 0x9a948c};
+    private float cheer, head = 0.6f, tail, time, hop, blink = 2;
 
     public void step(float dt, float kx, float ky, float reel) {
         time += dt;
@@ -26,6 +28,7 @@ public final class Beast {
         tail = (float) Math.sin(time * (mood > 0.2f ? 7 : 1.7f) + kind) * (mood > 0.2f ? 0.22f : 0.10f);
         mood *= (float) Math.exp(-dt * 0.35f);
         hop = mood > 0.25f ? Math.abs((float) Math.sin(time * 7)) * 0.35f * mood : 0;
+        cheer += ((mood > 0.3f ? 1 : 0) - cheer) * Math.min(1, dt * 8);
         blink -= dt;
         if (blink < -0.14f) blink = 1.4f + 2.2f * Math.abs((float) Math.sin(time * 3.1f + kind));
     }
@@ -57,18 +60,31 @@ public final class Beast {
         art.shade(spool, px + 0.09f, py - 0.08f, 0.42f * r, spin, 1, 0x1c1420, 0.3f);
         art.lay(spool, wood, px, py, 0.42f * r, spin, 1, 0xffffff, thread, 1);
         float gx = px + 0.2f * r * (float) Math.cos(spin), gy = py + 0.2f * r * (float) Math.sin(spin);
+        // In joy the paw leaves the spool and waves.
         float aa = (float) Math.atan2(gy - shy, (gx - shx) * flip);
+        aa += (1.05f + 0.35f * (float) Math.sin(time * 11) - aa) * cheer;
         part(art, "arm", shx, shy, aa * flip, true);
         part(art, "arm", shx, shy, aa * flip, false);
         float ha = head * flip;
         part(art, "head", nx, ny, ha, true);
         part(art, "head", nx, ny, ha, false);
-        if (blink < 0 && mood > -0.2f || mood < -0.45f) {
+        if (blink < 0 || mood < -0.45f || cheer > 0.3f) {
             Art.Cut h = art.get(NAME[kind] + ".head"), lid = art.get("disc");
             float ex = (j[6] - h.ax * h.w) * s * flip, ey = (h.ay * h.h - j[7]) * s, c = (float) Math.cos(ha), z = (float) Math.sin(ha);
             for (int e = 0; e < (kind == 6 ? 2 : 1); e++) {
-                float fx = ex + e * 56 * s * flip;
-                art.lay(lid, paper, nx + fx * c - ey * z, ny + fx * z + ey * c, size * j[8] / 56, ha, 1, 0xffffff, accent, 1);
+                float fx = ex + e * 56 * s * flip, mx = nx + fx * c - ey * z, my = ny + fx * z + ey * c, w = j[8] * s;
+                art.shade(lid, mx, my, size * j[8] / 46, ha, 1, FUR[kind], 1);
+                // A closed eye is one dark stroke: arched up for joy, down for sleep and gloom.
+                Art.Cut t = art.get("thread");
+                float up = cheer > 0.3f ? 1 : -1, ax = 0, ay = 0;
+                for (int i = 0; i <= 8; i++) {
+                    float u = i / 4f - 1, lx = u * w * 0.95f, ly = up * (0.45f - 0.8f * u * u) * w * 0.75f, qx = mx + lx * c - ly * z, qy = my + lx * z + ly * c;
+                    if (i > 0) {
+                        float dx = qx - ax, dy = qy - ay, l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, bold = 0.030f * size / 0.6f * (1.15f - 0.5f * u * u);
+                        art.strand(t, plain, ax, ay, -dy / l * bold, dx / l * bold, qx, qy, -dy / l * bold, dx / l * bold, 0.1f, 0.12f, 0x2a2024, 1);
+                    }
+                    ax = qx; ay = qy;
+                }
             }
         }
     }

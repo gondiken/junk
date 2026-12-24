@@ -31,6 +31,9 @@ public final class Look {
         bank = belly = 0;
     }
 
+    /** A new line, but the same kite where it is. */
+    public void mend() { wound[0] = wound[1] = wound[2] = -1; }
+
     public void step(Kite k, float wx, float wy, float dt) {
         float ca = (float) Math.cos(k.a), sa = (float) Math.sin(k.a), side = -k.vx * sa + k.vy * ca;
         bank += (Math.max(-1, Math.min(1, side * 0.14f)) - bank) * Math.min(1, dt * 9);
@@ -66,7 +69,7 @@ public final class Look {
 
     public void draw(Art art, Kite k, Art.Paper plain) {
         tails(art, k, plain);
-        body(art, k.x, k.y, k.a, plain, k.stun > 0 || k.cut);
+        body(art, k.x, k.y, k.a, plain, k.stun > 0 || k.cut || k.dizzy() > 0.5f);
     }
 
     /** The kite alone, for signs as well. */
@@ -80,12 +83,20 @@ public final class Look {
         float l = (float) Math.sqrt(lookX * lookX + lookY * lookY) + 1e-4f, r = 15 * e[2] * s * Math.min(1, l);
         for (int i = -1; i <= 1; i += 2) {
             float ex = e[0] * i * s * (1 - 0.07f * belly), ey = (e[1] - 7) * s, wx = x + ex * ca - ey * sa, wy = y + ex * sa + ey * ca;
+            if (blink < 0) {
+                // Shut: one dark stroke on the paper.
+                float w = 40 * s * e[2] * 0.95f, bx = 0, by = 0;
+                for (int q = 0; q <= 8; q++) {
+                    float u = q / 4f - 1, gx = u * w, gy = (0.8f * u * u - 0.45f) * w * 0.7f, hx = wx + gx * ca - gy * sa, hy = wy + gx * sa + gy * ca, dx = hx - bx, dy = hy - by, m = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, b = 0.028f * size / SIZE;
+                    if (q > 0) for (int o = 0; o < 2; o++) art.strand(art.get("thread"), plain, bx, by, -dy / m * b * (2.1f - o), dx / m * b * (2.1f - o), hx, hy, -dy / m * b * (2.1f - o), dx / m * b * (2.1f - o), 0.1f, 0.12f, o == 0 ? 0xf4ead6 : 0x241c22, 1);
+                    bx = hx; by = hy;
+                }
+                continue;
+            }
             art.shade(eye, wx + 0.03f, wy - 0.04f, size * e[2] * 1.1f, 0, 1, 0x1c1420, 0.35f);
             art.lay(eye, plain, wx, wy, size * e[2], a - 1.57f, 1, 0xffffff, 0xffffff, 1);
-            float up = blink < 0 ? 0.12f : 1;
             float qx = wx + (dizzy ? 0 : lookX / l * r), qy = wy + (dizzy ? 0 : lookY / l * r);
-            if (up == 1) art.lay(pupil, plain, qx, qy, size * e[2] * (dizzy ? 0.6f : 0.95f), 0, 1, 0xffffff, 0xffffff, 1);
-            else art.lay(art.get("disc"), paper, wx, wy, size * e[2] * 0.72f, a, 1, 0xffffff, accent, 1);
+            art.lay(pupil, plain, qx, qy, size * e[2] * (dizzy ? 0.6f : 0.95f), 0, 1, 0xffffff, 0xffffff, 1);
         }
     }
 
