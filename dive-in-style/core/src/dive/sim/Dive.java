@@ -243,7 +243,7 @@ public final class Dive {
                 nowGull = i;
             }
         }
-        if (spot.rockX > 0 && x < spot.rockX + 0.12f && y < spot.rockY + 0.30f && !hitRock) {
+        if (!hitRock && onRock()) {
             // Off the rock and into the water, any way it goes.
             hitRock = true;
             vx = 1.9f;
@@ -252,6 +252,17 @@ public final class Dive {
         }
         float sea = spot.sea(clock), low = y + body.reach(roll, 1);
         if (low <= sea && y < spot.high) land(sea);
+    }
+
+    /** Whether any part of the body has come down on the rocks at the foot. */
+    private boolean onRock() {
+        if (spot.rockX <= 0 || y > spot.rockY + 1.6f) return false;
+        float c = (float) Math.cos(roll), s = (float) Math.sin(roll), f = (float) Math.cos(yaw);
+        for (int j = 0; j < Body.J; j++) {
+            float bx = (body.x[j] - body.cx) * f, by = body.y[j] - body.cy;
+            if (x + bx * c + by * s < spot.rockX && y - bx * s + by * c < spot.rockY * 0.8f) return true;
+        }
+        return false;
     }
 
     /** True when gulls[i] was flown into. */
@@ -321,16 +332,21 @@ public final class Dive {
     /** Waves rather than throwing up both arms, and a little later. */
     public boolean modest;
 
+    /** How far along the diver comes up; partners turn away from each other. */
+    public float drift = 0.25f;
+
     private void rise(float dt) {
         float sea = spot.sea(clock), u = Math.min(1, t / 0.55f), e = u * u * (3 - 2 * u);
         float to = Math.round(upRoll / (2 * PI)) * 2 * PI;
         if (upRoll > to + PI * 0.9f) to += 2 * PI;
+        // Beside a partner the legs swing round on the free side.
+        if (drift < 0 && Math.cos(upRoll) < 0) to = (float) Math.floor(upRoll / (2 * PI)) * 2 * PI;
         roll = upRoll + (to - upRoll) * e;
         float bob = 0.03f * (float) Math.sin(clock * 3.2f) * u;
         // The head and the shoulders come out.
         float float_ = sea - 0.36f + bob + (entry == PERFECT ? 0.16f * (float) Math.max(0, Math.sin((t - 0.45f) * 5) * Math.exp(-(t - 0.45f) * 1.6)) * (t > 0.45f ? 1 : 0) : 0);
         y = upFrom + (float_ - upFrom) * e;
-        x = upX + 0.25f * e;
+        x = upX + drift * e;
         float turnTo = Math.round(upYaw / (2 * PI)) * 2 * PI + 0.35f;
         yaw = upYaw + (turnTo - upYaw) * e;
         body.go(glad && t > (modest ? 0.55f : 0.3f) ? entry == PERFECT && !modest ? Body.CHEER : Body.WAVE : Body.SWIM, 9, dt);
@@ -390,6 +406,12 @@ public final class Dive {
             o.clock += 1 / 60f;
             o.t += 1 / 60f;
             o.fly(1 / 60f);
+            if (!o.hitRock && o.onRock()) {
+                o.entry = FLOP;
+                o.entryX = o.x;
+                o.state = UNDER;
+                return;
+            }
             float sea = spot.sea(o.clock);
             if (o.y + o.body.reach(o.roll, 1) <= sea && o.y < spot.high) o.land(sea);
         }

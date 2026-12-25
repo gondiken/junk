@@ -173,9 +173,9 @@ public final class Play {
             if (spot.ringR > 0) pilot.power = aim(foe, spot.ringX);
             else if (spot.rockX > 0) pilot.power = 1;
             int most = Pilot.most(spot, foe.start, pilot.power, 1, 0.20f);
-            // The same rival every time, so that a second try is against something known; each loss makes him a little more careful.
-            float bold = level.bold * (1 - 0.05f * Math.min(6, save.lost[level.number]));
-            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * bold + 0.3f * steady(2)));
+            // The same rival every time, so that a second try is against something known. Every second loss takes half a turn off one dive.
+            int less = (save.lost[level.number] / 2 + 2 - round % DIVES) / DIVES;
+            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * level.bold + 0.3f * steady(2)) - less);
             pilot.late = (steady(3) + steady(4) - 1) * 1.6f * level.unsteady;
             // After two ties he wants too much.
             if (round > DIVES) {
@@ -269,6 +269,7 @@ public final class Play {
                 matePilot.want = spot.partner - (me.start == Spot.HANDS ? 1 : 0);
                 mate.whirl = 1.2f;
                 mate.modest = true;
+                me.drift = mate.drift = -0.45f;
                 mate.press();
                 mate.power = me.power;
                 mate.release();
@@ -281,7 +282,7 @@ public final class Play {
         }
     }
 
-    private static final float APART = 2.15f;
+    private static final float APART = 2.4f;
 
     /** Seconds until the hands meet the water, and where that is. */
     private static float fall(Dive d) { return (d.vy + (float) Math.sqrt(d.vy * d.vy + 2 * Dive.G * Math.max(0.1f, d.y - 0.9f))) / Dive.G; }
@@ -530,12 +531,14 @@ public final class Play {
 
     private void frameNow(boolean at, float dt) {
         Dive d = my ? me : foe;
-        float bar = barPx() / h, tall = d.start == Spot.HANDS ? 0.35f : 0, high = d.state >= Dive.AIR ? Math.min(d.y, spot.high + 1.6f) + 1.15f + tall * 0.6f : spot.high + 2.35f + tall;
+        float bar = barPx() / h, tall = d.start == Spot.HANDS ? 0.35f : 0, high = d.state >= Dive.AIR ? Math.min(d.y, spot.high + 1.6f) + 1.35f + tall * 0.5f : spot.high + 2.5f + tall * 0.7f;
         float low = -1.95f - spot.swell * 0.6f, least = 6.9f;
         // Room below for the choice of a start, so that it hides nothing in the water.
-        if (my && d.state < Dive.AIR && spot.starts > 1) low -= 0.75f;
+        boolean pick = my && d.state < Dive.AIR && spot.starts > 1;
+        float foot = pick ? (insetBottom + w * 0.275f) / h : 0;
+        if (pick) low += 1.5f;
         if (d.state >= Dive.UNDER) high = 4.4f;
-        float span = Math.max(least, (high - low) / (1 - bar)), wide = span * w / h;
+        float span = Math.max(least, (high - low) / (1 - bar - foot)), wide = span * w / h;
         // Always room for the leap itself.
         float need = d.state >= Dive.UNDER ? 3.4f : spot.partner > 0 ? across() + 1.7f : Math.min(4.6f, 1.0f + Math.max(2.4f, spot.ringX + spot.ringGo + 0.7f));
         // And for the one who waits behind.
@@ -555,6 +558,7 @@ public final class Play {
             float to = d.state == Dive.AIR ? d.x + d.vx * Math.min(0.5f, d.left()) : d.x + 0.35f;
             cx = Math.max(wide / 2 - 1.35f, to);
         }
+        if (pick) low = Math.min(low - 1.5f, low - foot * span);
         float s = h / span, e = at ? 1 : 1 - (float) Math.exp(-dt * (d.state == Dive.AIR ? 3.4f : d.state >= Dive.UNDER ? 2.2f : 4));
         // Zoom and place ease together, so that the water never leaves the bottom of the picture.
         scene.scale += (s - scene.scale) * e;
@@ -630,6 +634,7 @@ public final class Play {
         scene.ring(true, d.clock);
         scene.water.drawSplash(p, k);
         numbers(d);
+        scene.metres(jolt);
         if (spot.wind != 0) wind();
         p.plain();
         if (state == READY && me.state == Dive.READY && spot.starts > 1 && wipe < 0) starts(k);
@@ -705,7 +710,7 @@ public final class Play {
 
     private void wind() {
         float dir = spot.wind > 0 ? 1 : -1, l = scene.left(), wide = scene.right() - l;
-        int c = scene.k.ground == Look.BLACK ? 0xFF6A5A48 : scene.k.extra;
+        int c = scene.k.ground == Look.BLACK ? 0xFFA48E70 : scene.k.extra;
         for (int i = 0; i < 7; i++) {
             float u = (time * 0.35f + i * 0.377f) % 1.3f - 0.15f, x = dir > 0 ? l + u * wide : l + (1 - u) * wide, y = 1.4f + (i * 1.31f) % (spot.high + 0.6f), s = 0.55f + 0.1f * (i % 3);
             float was = p.alpha;
@@ -739,7 +744,12 @@ public final class Play {
                 float was = p.alpha;
                 p.alpha = 1 - gone;
                 if (popHow == Dive.PERFECT) wreathNumber(k, pop, x, y, tall);
-                else number(k, pop, x, y, tall, popHow == Dive.FLOP ? k.red : popHow == Dive.ROUGH ? (k.ground == Look.CREAM ? 0xFF6A5A48 : 0xFFC9B79A) : k.ground == Look.CREAM ? Look.BLACK : k.extra);
+                else if (popHow == Dive.FLOP) {
+                    // White in red, which reads on the clay and before any splash.
+                    Letters.draw(p, pop, x, y, tall, 0.44f, Look.BLACK);
+                    Letters.draw(p, pop, x, y, tall, 0.36f, Look.RED);
+                    Letters.draw(p, pop, x, y, tall, 0.135f, Look.WHITE);
+                } else number(k, pop, x, y, tall, popHow == Dive.ROUGH ? (k.ground == Look.CREAM ? 0xFF6A5A48 : 0xFFC9B79A) : k.ground == Look.CREAM ? Look.BLACK : k.extra);
                 if (my && synced) {
                     number(k, "+20", x, y - tall * 2.0f, tall * 0.55f, Look.OCHRE);
                 }
@@ -802,6 +812,8 @@ public final class Play {
         p.box(-2, hBar + key * 1.42f, w + 2, hBar + key * 1.54f, k.ground == Look.BLACK ? clay : dark);
         float tall = w * 0.098f, u = w * 0.01f;
         // You on the left; on the right the rival, or the wreath with what is needed.
+        // Tapping yourself leads out.
+        p.stroke(new float[]{w * 0.032f, mid - w * 0.020f, w * 0.015f, mid, w * 0.032f, mid + w * 0.020f}, 2, false, w * 0.008f, w * 0.008f, w * 0.008f, clay);
         head(mine, w * 0.105f, mid + u * 1.5f, w * 0.30f, 0, my || !level.contest ? 1 : 0.55f, clay);
         int s = Math.round(shown), f = Math.round(foeShown);
         boolean lead = level.contest ? score > foeScore : score >= goal;

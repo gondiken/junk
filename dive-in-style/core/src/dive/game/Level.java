@@ -89,7 +89,7 @@ public final class Level {
             case 0: return l.high(3).goal(20);
             case 1: return l.high(3.6f).goal(50);
             case 2: return l.high(3.6f).ring(2.1f, 0.62f).goal(80);
-            case 3: return l.high(5).goal(65);
+            case 3: return l.high(5).goal(60);
             case 4: return l.high(4.2f).against(GIRL, 0, 1, 0, 0.13f, 0.62f);
             // The harbour: a springy plank, hoops, a rolling sea, a dolphin with the wreath.
             case 5: return l.high(3.4f).plank().goal(60);
@@ -108,7 +108,7 @@ public final class Level {
             case 16: return l.high(5.6f).swing(0.12f).goal(85);
             case 17: return l.high(6).dim(1, 0.45f).goal(90);
             case 18: return l.high(6).swing(0.11f).ring(2.8f, 0.62f).swims(0.6f, 0.9f).goal(105);
-            case 19: return l.high(6).swing(0.09f).against(BEARD, 2, 9, 0, 0.14f, 0.86f);
+            case 19: return l.high(6).swing(0.09f).against(BEARD, 2, 9, 0, 0.05f, 0.70f);
             // The sea serpent: standing on the hands, gulls, a wild sea.
             case 20: return l.high(5.4f).goal(95);
             case 21: return l.high(5.8f).gulls(3.6f, 1.3f).goal(100);

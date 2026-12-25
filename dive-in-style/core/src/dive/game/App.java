@@ -187,7 +187,10 @@ public final class App {
         if (wipe >= 0) return;
         if (screen == HOME) device.exit();
         else if (screen == PLAY) go(ROAD, play.level.number);
-        else if (screen == SHELF && shown >= 0) shown = -1;
+        else if (screen == SHELF && onward >= 0) {
+            go(ROAD, onward);
+            onward = -1;
+        } else if (screen == SHELF && shown >= 0) shown = -1;
         else go(HOME, -1);
     }
 
@@ -284,6 +287,7 @@ public final class App {
                 break;
             }
             case SHELF:
+                if (onward >= 0) { click(); go(ROAD, onward); onward = -1; return; }
                 if (shown >= 0) { shown = -1; click(); return; }
                 if (near(x, y, cornerX(), cornerY(), w * 0.085f)) { click(); go(HOME, -1); return; }
                 for (int i = 0; i < Level.PLACES; i++) if (Math.abs(x - potX(i)) < w * 0.2f && y > potTop(i) && y < potTop(i) + potSize() * 1.05f && save.best[i].n > 1 && won(i)) {
@@ -300,7 +304,7 @@ public final class App {
                 int n = play.level.number;
                 if (b == Play.ROAD) go(ROAD, n);
                 else if (b == Play.AGAIN) go(PLAY, n);
-                else if (play.level.contest) { shown = play.level.place; go(SHELF, -1); }
+                else if (play.level.contest) { shown = play.level.place; onward = Math.min(Level.COUNT - 1, n + 1); go(SHELF, -1); }
                 else if (n + 1 < Level.COUNT) go(PLAY, n + 1);
                 else go(ROAD, n);
             }
@@ -715,6 +719,8 @@ public final class App {
 
     private boolean potsOld = true;
     private int shown = -1;
+    /** After a contest the new vase is shown, and then the road goes on to here. */
+    private int onward = -1;
     private float shownT;
     private static final int ART = 2048, CW = 1024, CH = 512;
 
@@ -828,6 +834,7 @@ public final class App {
             float r = w * 0.085f, y = h * 0.86f;
             Deco.wreath(pen, w * 0.5f, y, r * 1.5f * e, Look.OCHRE, k.red, 1);
             Letters.draw(pen, "" + save.best[shown].points, w * 0.5f, y + r * 0.5f, r, 0.15f, 0xFFFFD98A);
+            if (onward >= 0) Play.icon(pen, Play.NEXT, w * 0.84f, cornerY(), w * 0.095f * (1 + 0.03f * (float) Math.sin(time * 4)), true);
         } else Play.icon(pen, Play.HOME, cornerX(), cornerY(), w * 0.070f, false);
     }
 

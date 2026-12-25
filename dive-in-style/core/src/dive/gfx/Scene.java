@@ -554,7 +554,7 @@ public final class Scene {
             float t = i * dt, px = x + vx * t + 0.5f * spot.wind * t * t, py = y + vy * t - 0.5f * Dive.G * t * t;
             float sea = water.at(px);
             if (py < sea + 0.02f) break;
-            if (spot.rockX > 0 && px < spot.rockX + 0.12f && py < spot.rockY + 0.30f) {
+            if (spot.rockX > 0 && px < spot.rockX + 0.10f && py < spot.rockY * 0.8f + 0.85f) {
                 for (int q = -1; q < 2; q += 2) p.line(px - 0.12f, py - 0.12f * q, px + 0.12f, py + 0.12f * q, 0.05f, k.red);
                 break;
             }
