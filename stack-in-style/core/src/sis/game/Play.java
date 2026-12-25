@@ -67,8 +67,11 @@ public final class Play extends Scene implements Pile.Listener {
         ribbonAt = s.ribbon - 0.12f * Math.min(4, a.save.get("tries" + s.index, 0));
         // Losing makes the rivals a little less steady the next time, up to a point.
         soften = Math.min(4, a.save.get("tries" + s.index, 0));
+        bell = s.bells.clone();
+        for (int i = 1; i < bell.length; i += 2) bell[i] -= 0.12f * Math.min(4, a.save.get("tries" + s.index, 0));
         face = new Face[n];
         face[0] = new Face(a.art.kind(Road.HEAD_NAME[a.save.head()]), 0);
+        face[0].crowned = a.save.won() == Road.STOPS;
         for (int i = 1; i < n; i++) {
             int h = s.kind == Road.TWO ? (a.save.head() == Road.TOMATO ? Road.SUN : Road.TOMATO) : s.rivals[i - 1];
             // Your own head never sits opposite itself.
@@ -88,6 +91,9 @@ public final class Play extends Scene implements Pile.Listener {
     /** Both of these give a little more room after each loss. */
     private final int soften;
     private final float ribbonAt;
+    /** Place and height of each bell, and how long ago it rang. */
+    private final float[] bell;
+    private final float[] rung = new float[3];
 
     private boolean listed() { return stop.kind == Road.BELL || stop.kind == Road.ALL || stop.kind == Road.SAVE; }
 
@@ -112,12 +118,12 @@ public final class Play extends Scene implements Pile.Listener {
         String[] base = {"melon", "boat", "plank", "saw", "sled", "crescent"};
         k.add(base[stop.base] + "_0");
         for (int i = 0; i < face.length; i++) { k.add("bow_" + i); k.add("seat_" + i); }
-        for (String s : new String[]{"drum_0", "stool_0", "back_0", "again_0", "next_0", "w_win_0", "w_lose_0"}) k.add(s);
+        for (String s : new String[]{"drum_0", "stool_0", "crown_0", "egg_0", "rabbit_" + app.save.coat(4), "back_0", "again_0", "next_0", "w_win_0", "w_lose_0"}) k.add(s);
         if (stop.index >= 0 && stop.index <= 1) { k.add("w_drag_0"); k.add("w_turn_0"); k.add("w_go_0"); }
         if (stop.kind == Road.BELL) { k.add("bell_0"); k.add("w_bell_0"); }
         if (stop.kind == Road.ALL) k.add("w_all_0");
         if (stop.kind == Road.SAVE) k.add("w_all_0");
-        if (stop.kind == Road.TALL) { k.add("crown_0"); for (int i = 0; i < 10; i++) k.add("n_" + i + "_0"); }
+        if (stop.kind == Road.TALL) { k.add("w_record_0"); for (int i = 0; i < 10; i++) k.add("n_" + i + "_0"); }
         if (stop.prize == Road.ANIMAL) { k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("w_new_0"); }
         if (stop.prize == Road.COAT) { k.add(app.art.kinds[stop.prizeId].name + "_1"); k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("pot_0"); k.add("w_coat_0"); }
         if (stop.prize == Road.HEAD) { k.add(Road.HEAD_NAME[stop.prizeId] + "_1"); k.add("w_new_0"); k.add("crown_0"); }
@@ -148,7 +154,7 @@ public final class Play extends Scene implements Pile.Listener {
     void down(int id, float x, float y) {
         if (Math.hypot(x - backX(), y - backY()) < 0.62f * u) { pressed = 0; app.sound.tap(); return; }
         if (result != 0) {
-            if (since > 1.3f && Math.abs(x - cx) < 1.1f * u && Math.abs(y - goY()) < 0.95f * u) { pressed = 1; app.sound.tap(); }
+            if (since > goTime() && Math.abs(x - cx) < 1.1f * u && Math.abs(y - goY()) < 0.95f * u) { pressed = 1; app.sound.tap(); }
             return;
         }
         if (held >= 0 && finger >= 0 && id != finger && second < 0) { second = id; sx = x; sy = y; spinFrom = (float) Math.atan2(y - fy, x - fx); spinMoved = 0; spinTime = 0; return; }
@@ -228,9 +234,13 @@ public final class Play extends Scene implements Pile.Listener {
     private void steer(float dt) {
         liftNow += (1 - liftNow) * Math.min(1, dt * 11);
         Kind k = app.art.kinds[held];
-        float ty = wy(fy) + 1.25f * liftNow / zoom, tx = Math.max(-3.1f / zoom, Math.min(3.1f / zoom, wx(fx)));
+        float ty = wy(fy) + 1.25f * liftNow / zoom, tx = wx(fx);
         over = fy > gy - 2.0f * u;
         ha += (haWant - ha) * Math.min(1, dt * 16);
+        // No part of it leaves the screen, but its middle can always reach the ends of the base.
+        float c = (float) Math.cos(ha), s = (float) Math.sin(ha), left = 0, right = 0, edge = 3.3f / zoom;
+        for (float[] p : k.shape.piece) for (int i = 0; i < p.length; i += 2) { float v = c * p[i] - s * p[i + 1]; left = Math.min(left, v); right = Math.max(right, v); }
+        tx = Math.max(Math.min(-2.0f, -edge - left), Math.min(Math.max(2.0f, edge - right), tx));
         hx = tx; hy = ty;
         if (!over) { ghost = -99; return; }
         ty = Math.max(ty, 0.75f);
@@ -257,8 +267,14 @@ public final class Play extends Scene implements Pile.Listener {
         grown = Math.min(1, grown + dt * 6);
         // The pile and room for the next animal always fit under the top edge.
         float room = (app.h - app.top - gy) / u, need = pile.top() + 2.7f;
-        if (stop.kind == Road.BELL) need = Math.max(need, ribbonAt + 2.4f);
-        zoom += (Math.min(1.2f, room / need) - zoom) * Math.min(1, dt * 3);
+        if (stop.kind == Road.BELL) { need = Math.max(need, ribbonAt + 2.4f); for (int i = 1; i < bell.length; i += 2) need = Math.max(need, bell[i] + 1.6f); }
+        // What leans out over the side stays in the picture too.
+        float wide = 2.7f;
+        for (Body b : pile.world.bodies) if (!b.touchedGround && b.y > baseTop() - 0.6f) for (float[] p : b.shape.piece) for (int i = 0; i < p.length; i += 2) wide = Math.max(wide, Math.abs(b.worldX(p[i], p[i + 1])));
+        float goal = Math.min(Math.min(1.2f, room / need), 3.3f / Math.min(3.9f, wide));
+        // Room for the prize above the pile.
+        if (since > 0.9f && (paid || stop.kind == Road.TWO)) goal = Math.max(0.35f, Math.min(goal, (room - 6.0f) / (pile.top() + 0.2f)));
+        zoom += (goal - zoom) * Math.min(1, dt * (goal < zoom ? 4 : 1.2f));
         run(dt);
         nod += dt;
         if (reach && finger >= 0 && !lifted && held < 0 && mine() && pressTime > 0.2f) lift();
@@ -294,6 +310,8 @@ public final class Play extends Scene implements Pile.Listener {
         f.kind = b.kind; f.side = b.side; f.x0 = px(b.x); f.y0 = py(b.y); f.a = b.a;
         int n = 0;
         for (Fallen o : lost) if (o.side == b.side) n++;
+        // Beyond the last cushion they tumble off the table.
+        if (n >= pile.seats) { gone.add(new float[]{b.kind, px(b.x), py(b.y), b.a, b.x * 0.9f + 0.4f * (n % 3 - 1), 3.2f + 0.5f * (n % 2), 2.4f * (n % 2 * 2 - 1)}); return; }
         f.seat = n; f.wait = 0.10f * Math.min(n, 6);
         lost.add(f);
         if (result == 0) {
@@ -302,10 +320,19 @@ public final class Play extends Scene implements Pile.Listener {
         }
     }
 
+    /** Animals tumbling off: kind, place, turn and their speeds. */
+    private final ArrayList<float[]> gone = new ArrayList<float[]>();
+
     private void settled() {
         fill();
         if (stop.kind == Road.TALL) score = Math.max(score, pile.height());
-        if (stop.kind == Road.BELL && pile.top() >= ribbonAt) { ribbonSwing = 1; app.sound.bell(); end(1); }
+        boolean all = bell.length > 0;
+        for (int i = 0; i < bell.length; i += 2) {
+            if (rung[i / 2] == 0 && pile.topAt(bell[i], 0.3f) >= bell[i + 1] - 0.02f) { rung[i / 2] = 0.001f; app.sound.bell(); bits.burst(px(bell[i]), py(bell[i + 1]), u, 14, 2.4f, false); }
+            all &= rung[i / 2] > 0;
+        }
+        if (all) end(1);
+        else if (stop.kind == Road.BELL && bell.length == 0 && pile.top() >= ribbonAt) { ribbonSwing = 1; app.sound.bell(); end(1); }
         else if (listed() && left() == 0) end(stop.kind == Road.BELL ? 2 : 1);
         think = 0; plan = null; thought = null; act = 0; hurry = false;
     }
@@ -348,7 +375,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (brain != null) brain.stop = true;
         int glad = r == 1 ? 0 : r == 2 ? solo ? -1 : 1 : stop.kind == Road.TWO ? 1 - pile.loser : 0;
         for (int i = 0; i < face.length; i++) {
-            boolean won = r == 1 ? i == 0 : i != pile.loser;
+            boolean won = r == 1 ? i == 0 : r == 2 && solo ? false : i != pile.loser;
             if (stop.kind == Road.TALL) { record = score > bestBefore; won = record; }
             face[i].turn = false; face[i].jumping = won && (i == glad || r != 1); face[i].feel(won ? Face.GLAD : Face.SULK, 60);
         }
@@ -387,6 +414,8 @@ public final class Play extends Scene implements Pile.Listener {
             float ex = 2.02f * k;
             d.cord(px(x + c * ex), py(y + i * ex), px(g.px + 0.10f * k), py(g.py), 0.085f * s, 0xb98a55, 1);
         }
+        // Where both meet, one rope goes on up.
+        if (g.type == Base.HANG && !casting && py(g.py) < app.h + u) { d.cord(px(g.px), py(g.py) - 0.05f * s, px(g.px), app.h + u, 0.13f * s, 0xb98a55, 1); d.cord(px(g.px - 0.2f), py(g.py), px(g.px + 0.2f), py(g.py), 0.20f * s, 0xa87848, 1); }
         if (g.type == Base.TIP) { if (!casting) d.smudge(cx, py(0), 0.72f * s, 0.12f * s, 0.5f); d.figure(app.art.kind("drum"), 0, cx, py(0) - 0.02f * s, s * 1.03f, 0); }
         else if (!casting) d.smudge(px(x), py(0.0f), (g.type == Base.HANG ? 2.0f : 1.5f) * s, 0.13f * s, g.type == Base.HANG ? 0.25f : 0.5f);
         Kind k = app.art.kind(new String[]{"melon", "boat", "plank", "saw", "sled", "crescent"}[stop.base]);
@@ -452,6 +481,15 @@ public final class Play extends Scene implements Pile.Listener {
     }
 
     private void ribbon(float dt) {
+        for (int i = 0; i < bell.length; i += 2) {
+            // Each hangs on its own cord; once rung it is pulled up and away.
+            float r = rung[i / 2]; if (r > 0) rung[i / 2] = r += dt;
+            float up = Math.max(0, r - 1.1f), x = px(bell[i]), y = py(bell[i + 1]) + 0.86f * 0.92f * u + up * up * 14 * u, sw = r > 0 ? 0.5f * (float) Math.sin(r * 15) * Math.max(0, 1 - r * 0.7f) : 0.05f * (float) Math.sin(t * 1.7f + i);
+            if (y > app.h + 2 * u) continue;
+            d.cord(x, y - 0.06f * u, x, app.h + u, 0.05f * u, 0xe0412f, 1);
+            d.figure(app.art.kind("bell"), 0, x, y, 0.86f * u, sw, false, 0, 0.92f, 1, 1);
+        }
+        if (bell.length > 0) return;
         ribbonSwing = Math.max(0, ribbonSwing - dt * 0.3f);
         float y = py(ribbonAt), sag = 0.10f * u, ox = 0, oy = y;
         for (int i = 0; i <= 24; i++) { float q = i / 24f, x = app.w * q, yy = y + sag * (float) Math.cos(q * 6.283f) - sag + ribbonSwing * 0.12f * u * (float) Math.sin(q * 12.6f) * (float) Math.sin(t * 17); if (i > 0) d.cord(ox, oy, x, yy, 0.07f * u, 0xe0412f, 1); ox = x; oy = yy; }
@@ -473,6 +511,12 @@ public final class Play extends Scene implements Pile.Listener {
             float x = f.x0 + (tx - f.x0) * e, y = f.y0 + (ty - f.y0) * e + 2.0f * u * 4 * e * (1 - e) * 0.4f, a = f.a + (Math.round(f.a / 6.2832f) * 6.2832f - f.a) * e + 6.2832f * e;
             float dz = t * 3 + f.seat * 2;
             app.animal(f.kind, x, y, sz, a, f.k >= 1 ? x + (float) Math.cos(dz) * 50 : NO, y + (float) Math.sin(dz) * 50, f.k >= 1 ? 0.25f : 1.2f, 0);
+        }
+        for (int i = gone.size() - 1; i >= 0; i--) {
+            float[] g = gone.get(i); float q = app.dt;
+            g[5] -= 15 * q; g[1] += g[4] * u * q; g[2] += g[5] * u * q; g[3] += g[6] * q;
+            app.animal((int) g[0], g[1], g[2], u * zoom, g[3], NO, NO, 1.2f, 0);
+            if (g[2] < -2 * u) gone.remove(i);
         }
         // What is still to come, in line behind the player.
         if (listed()) for (int i = 0; i < bag.size(); i++) {
@@ -502,6 +546,9 @@ public final class Play extends Scene implements Pile.Listener {
             d.dim(0.72f + 0.28f * trayUp);
             d.smudge(x, y - 0.42f * u, 0.95f * u, 0.12f * u, 0.4f);
             d.figure(app.art.kind("stool"), 0, x, y - 0.50f * u, 1.62f * u, 0, false, 0, 0, 1, 0.8f);
+            // The cushions take the colour of the one whose turn it is.
+            d.prop("seat", Math.min(2, pile.turn), x, y + 0.03f * u, 1.36f * u, 0);
+            y += 0.10f * u;
             if (tray[i] < 0 || held >= 0 && heldSlot == i) { d.plainLook(); continue; }
             Kind k = app.art.kinds[tray[i]];
             float p = Math.max(0, trayPop[i]), grow = p * (1 + 0.35f * (float) Math.sin(p * Math.PI)), s = TRAY * u * Math.max(0.01f, grow);
@@ -533,36 +580,50 @@ public final class Play extends Scene implements Pile.Listener {
         }
     }
 
+    private float goTime() { return paid ? 2.3f : 1.3f; }
     private float shown = -1;
     private void finale(float dt) {
         if (since > 0.5f && since - dt <= 0.5f && result != 2) bits.shower(app.w, app.h, u, 130);
-        boolean win = result == 1 || result == 3 && (stop.kind == Road.TWO || record);
-        float in = Math.min(1, Math.max(0, since - 0.55f) * 3.2f), drop = 1 - (1 - in) * (1 - in), sy = app.h - app.top - 1.75f * u + (1 - drop) * 3.5f * u;
-        if (stop.kind == Road.TWO) sy = -99 * u;
-        String w = win ? "w_win" : "w_lose";
-        if (since > 1.7f && paid) w = stop.prize == Road.COAT ? "w_coat" : "w_new";
-        float flip = paid && since > 1.55f && since < 1.85f ? Math.abs(since - 1.7f) / 0.15f : 1;
-        if (paid && since > 1.75f) {
-            // The prize comes down on its own string.
-            float p = Math.min(1, (since - 1.75f) * 1.6f), e = 1 - (1 - p) * (1 - p), y = app.h - app.top - 4.1f * u + (1 - e) * 6 * u, sw = 0.10f * (float) Math.sin(t * 2.4f) * (1.6f - e);
-            if (shown < 0) { shown = 0; app.sound.prize(); }
+        boolean two = stop.kind == Road.TWO, win = result == 1 || two || record;
+        // First the result; with something won it makes way, the prize comes down, and then it is named.
+        float in = drop(since - 0.55f), sy = app.h - app.top - 1.75f * u + (1 - in) * 3.5f * u;
+        String w = record ? "w_record" : win ? "w_win" : "w_lose";
+        if (paid && since > 1.35f) { float out = Math.min(1, (since - 1.35f) * 4); sy += out * out * 3.5f * u; }
+        if (paid && since > 2.35f) { w = stop.prize == Road.COAT ? "w_coat" : "w_new"; sy = app.h - app.top - 1.75f * u + (1 - drop(since - 2.35f)) * 3.5f * u; }
+        float from = two ? 1.1f : 1.55f;
+        if ((paid || two) && since > from) {
+            // The prize, or the winner of two, comes down on a string of its own.
+            float e = drop((since - from) * 0.55f), y = app.h - app.top - 4.1f * u + (1 - e) * 6 * u, sw = 0.10f * (float) Math.sin(t * 2.4f) * (1.6f - e);
+            if (shown < 0) { shown = 0; if (paid) app.sound.prize(); }
+            shown += dt;
             d.cord(cx, y + 1.0f * u, cx, app.h + u, 0.05f * u, 0xf3ead2, 1);
-            if (stop.prize == Road.HEAD) { Face f = prizeFace == null ? prizeFace = new Face(app.art.kind(Road.HEAD_NAME[stop.prizeId]), 3) : prizeFace; f.mood = Face.GLAD; f.tick(dt); d.figure(f.kind, 1, cx, y - 1.1f * u, 1.7f * u, sw, false, 0, 0, 1, 1); eyes(f.kind, cx, y - 1.1f * u, 1.7f * u, sw); d.prop("crown", 0, cx, y + 1.25f * u, 0.8f * u, sw); }
-            else {
-                Kind a = app.art.kinds[stop.prizeId]; float s = 1.35f * u / a.shape.reach;
+            if (two || stop.prize == Road.HEAD) {
+                if (prizeFace == null) { prizeFace = new Face(two ? face[1 - Math.max(0, pile.loser)].kind : app.art.kind(Road.HEAD_NAME[stop.prizeId]), 3); prizeFace.crowned = true; }
+                prizeFace.mood = Face.GLAD; prizeFace.tick(dt);
+                d.figure(prizeFace.kind, 1, cx, y - 1.1f * u, 1.7f * u, sw, false, 0, 0, 1, 1); eyes(prizeFace.kind, cx, y - 1.1f * u, 1.7f * u, sw);
+                { float up = (Face.top(prizeFace.kind) + 0.12f) * 1.7f * u; d.prop("crown", 0, cx - (float) Math.sin(sw) * up, y - 1.1f * u + (float) Math.cos(sw) * up, 0.8f * u, sw); }
+            } else {
+                Kind a = app.art.kinds[stop.prizeId]; float s = 1.35f * u / a.shape.reach, turn = (shown - 1.0f) % 3.0f;
                 int coat = stop.prize == Road.COAT ? 1 : 0;
-                d.figure(a, coat, cx, y, s * a.scale, sw, false, a.shape.cx / a.scale, a.shape.cy / a.scale, 1, 1);
-                animalEyes(a, coat, cx, y, s, sw);
+                // A new animal shows what it does.
+                float[] m = coat == 1 ? new float[3] : App.act(a, turn);
+                if (coat == 0 && turn >= 0 && turn - dt < 0 && shown < 4.2f) Home.habitSound(app, a);
+                float ax = cx + m[0] * s * 0.8f, ay = y + m[1] * s * 0.5f;
+                d.figure(a, coat, ax, ay, s * a.scale, sw + m[2], false, a.shape.cx / a.scale, a.shape.cy / a.scale, 1, 1);
+                animalEyes(a, coat, ax, ay, s, sw + m[2]);
+                if (coat == 0) app.actMore(a, turn, cx, y, s);
                 if (coat == 1) d.prop("pot", 0, cx + 1.75f * u, y - 0.9f * u, 1.1f * u, -sw);
             }
         }
         Kind k = app.art.kind(w);
-        d.figure(k, 0, cx, sy, 4.3f * u / k.size, 0.025f * (float) Math.sin(t * 2.1f), false, k.x0 + k.size / 2, k.y0 + k.size * k.h / k.w / 2, 1, Math.max(0.03f, flip));
-        if (since > 1.3f) {
-            float q = Math.min(1, (since - 1.3f) * 4), z = q * (1 + 0.3f * (float) Math.sin(q * Math.PI)) * (pressed == 1 ? 0.9f : 1 + 0.03f * (float) Math.sin(t * 4));
+        d.figure(k, 0, cx, sy, 4.3f * u / k.size, 0.025f * (float) Math.sin(t * 2.1f), false, k.x0 + k.size / 2, k.y0 + k.size * k.h / k.w / 2, 1, 1);
+        if (since > goTime()) {
+            float q = Math.min(1, (since - goTime()) * 4), z = q * (1 + 0.3f * (float) Math.sin(q * Math.PI)) * (pressed == 1 ? 0.9f : 1 + 0.03f * (float) Math.sin(t * 4));
             d.prop(result == 2 || stop.kind >= Road.TALL ? "again" : "next", 0, cx, goY(), 1.75f * u * z, 0);
         }
     }
+    /** Coming down fast and stopping softly, over a third of a second. */
+    private static float drop(float s) { float q = Math.max(0, Math.min(1, s * 3.2f)); return 1 - (1 - q) * (1 - q); }
     private Face prizeFace;
     private void eyes(Kind k, float x, float y, float s, float a) {
         float c = (float) Math.cos(a), i = (float) Math.sin(a);

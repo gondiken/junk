@@ -65,9 +65,12 @@ public final class Draw {
 
     private void names(int p, int[] u, String... n) { for (int i = 0; i < n.length; i++) u[i] = gl.uniform(p, n[i]); }
 
+    /** How far above its place everything is drawn, while a new scene comes down. */
+    public float lift;
+
     public void begin(float w, float h) {
         this.w = w; this.h = h;
-        gl.viewport((int) w, (int) h);
+        if (lift == 0) gl.viewport((int) w, (int) h); else gl.viewport(0, (int) lift, (int) w, (int) h);
         gl.depth(false, false); gl.cull(false); gl.stencil(Gl.STENCIL_OFF); gl.blend(Gl.BLEND_ALPHA);
     }
 

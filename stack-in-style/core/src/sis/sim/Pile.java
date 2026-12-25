@@ -103,6 +103,26 @@ public final class Pile {
         return t;
     }
 
+    /** The highest point of what stands near a place, for a bell that hangs there. */
+    public float topAt(float x, float wide) {
+        float t = world.base.body.y;
+        for (int n = 0; n < world.bodies.size(); n++) {
+            Body b = world.bodies.get(n);
+            if (b == world.base.body || b.touchedGround) continue;
+            for (float[] p : b.shape.piece) for (int i = 0, o = p.length - 2; i < p.length; o = i, i += 2) {
+                float x0 = b.worldX(p[o], p[o + 1]), y0 = b.worldY(p[o], p[o + 1]), x1 = b.worldX(p[i], p[i + 1]), y1 = b.worldY(p[i], p[i + 1]);
+                // The part of this edge that lies between the two sides.
+                float lo = x - wide, hi = x + wide;
+                if (Math.max(x0, x1) < lo || Math.min(x0, x1) > hi) continue;
+                for (int k = 0; k < 2; k++) {
+                    float at = k == 0 ? Math.max(lo, Math.min(hi, x0)) : Math.max(lo, Math.min(hi, x1)), q = Math.abs(x1 - x0) < 1e-4f ? 0 : (at - x0) / (x1 - x0);
+                    t = Math.max(t, Math.abs(x1 - x0) < 1e-4f ? Math.max(y0, y1) : y0 + (y1 - y0) * q);
+                }
+            }
+        }
+        return t;
+    }
+
     static float highest(Body b) {
         float t = -9;
         for (float[] p : b.shape.piece) for (int i = 0; i < p.length; i += 2) t = Math.max(t, b.worldY(p[i], p[i + 1]));

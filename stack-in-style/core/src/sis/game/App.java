@@ -56,12 +56,14 @@ public final class App {
     }
 
     /** Backdrops first, so that the change can begin. */
-    private void ask(Scene s) {
+    void ask(Scene s) { ask(s, true); }
+    private void ask(Scene s, boolean animals) {
         art.wantPlain("place" + s.place()); art.wantPlain("table" + s.place());
         for (String k : keys(s)) {
             if (k.startsWith("place") || k.startsWith("table")) { art.wantPlain(k); continue; }
             int i = k.lastIndexOf('_');
             Kind m = art.kind(k.substring(0, i));
+            if (!animals && m.id >= 0) continue;
             boolean head = m.coats == 4;
             art.want(m.name, Integer.parseInt(k.substring(i + 1)), head && w < 1300 || m.w == 512 && m.id >= 0 && s instanceof Home && w < 1300);
         }
@@ -74,11 +76,13 @@ public final class App {
         // Home reads animals small and a match reads them large, so those are read again.
         HashSet<String> k = keys(s), stay = keys(scene);
         if (scene instanceof Home != s instanceof Home) for (int i = 0; i <= Kind.COUNT; i++) for (int c = 0; c < 2; c++) stay.remove(art.kinds[i].name + "_" + c);
-        fall = -1;
+        fall = -1; waited = 0;
+        ask(s, scene instanceof Home == s instanceof Home);
         art.wantPlain("place" + s.place()); art.wantPlain("table" + s.place());
         sound.sheet();
     }
 
+    private float waited;
     public void frame(float step, double now) {
         dt = Math.min(step, 0.05f);
         while (art.tend(dt)) { if (!art.wait) break; }
@@ -93,7 +97,8 @@ public final class App {
         }
         d.begin(w, h);
         if (!started) { if (!art.ready()) { gl.clear(0.93f, 0.87f, 0.74f); return; } started = true; }
-        if (next != null && (fall >= 0 || art.ready("place" + next.place()) && art.ready("table" + next.place()))) {
+        if (next != null) waited += dt;
+        if (next != null && (fall >= 0 || (waited > 0.5f || art.ready()) && art.ready("place" + next.place()) && art.ready("table" + next.place()))) {
             fall = Math.max(0, fall) + dt / 0.42f;
             if (fall >= 1) {
                 Scene old = scene;
@@ -110,7 +115,12 @@ public final class App {
         if (next != null && fall >= 0) {
             float e = fall * fall * (3 - 2 * fall), y = h * (1 - e);
             d.four(0, y - u * 0.5f, w, y - u * 0.5f, w, y, 0, y, 0x20140f, 1, 0.16f); d.flush();
-            backdrop(next.place(), y, 0, 0, 1);
+            // The next scene is painted on the sheet that comes down.
+            d.lift = y; d.begin(w, h);
+            float real = dt; dt = 0;
+            next.frame(0);
+            d.plainLook(); d.flush(); dt = real;
+            d.lift = 0; d.begin(w, h);
         }
         d.flush();
     }
@@ -138,6 +148,26 @@ public final class App {
             if (!Float.isNaN(lookX)) { float dx = lookX - px, dy = lookY - py, l = (float) Math.sqrt(dx * dx + dy * dy) + 1; gx = dx / l * 0.38f; gy = dy / l * 0.38f; }
             d.eye(px, py, k.eye[3 * i + 2] * z, gx, gy, open, lidOf(k, save.coat(kind), i), a, d.alpha);
         }
+    }
+    /** What an animal with a habit does to show it, some seconds in: aside, up and turned. */
+    static float[] act(Kind k, float t) {
+        float[] m = new float[3];
+        if (t < 0 || t > 1.8f) return m;
+        float calm = Math.min(1, (1.8f - t) * 3) * Math.min(1, t * 4);
+        if (k.habit == Kind.WALK) { m[0] = 0.55f * (float) Math.sin(t * 6.98f) * calm; m[2] = 0.07f * (float) Math.sin(t * 19) * calm; }
+        else if (k.habit == Kind.UPRIGHT) { float q = Math.min(1, t / 0.75f); m[1] = 4 * q * (1 - q) * 0.8f; m[2] = -6.2832f * q + (t > 0.75f ? 6.2832f + 0.22f * (float) Math.sin((t - 0.75f) * 16) * (float) Math.exp(-(t - 0.75f) * 4) : 0); }
+        else if (k.habit == Kind.STICK) m[2] = 3.1416f * Math.min(1, Math.min(t, 1.8f - t) * 3.4f);
+        else if (k.habit == Kind.SLIP) { m[0] = 0.75f * (float) Math.sin(t * 6.98f) * calm; m[2] = -0.16f * (float) Math.cos(t * 6.98f) * calm; }
+        else if (k.habit == Kind.HOP) { float q = t / 0.6f % 1; m[1] = 4 * q * (1 - q) * 0.95f; m[2] = 0.25f * (q - 0.5f) * calm; }
+        else { float q = t / 0.45f; if (q < 1) m[1] = 4 * q * (1 - q) * 0.45f; }
+        return m;
+    }
+    /** The rabbit that bounces off the hedgehog, the egg the hen leaves; size is that of the animal itself. */
+    void actMore(Kind k, float t, float x, float y, float size) {
+        if (t < 0 || t > 1.8f) return;
+        float top = k.shape.reach * size;
+        if (k.habit == Kind.PRICK) { float q = t / 0.6f % 1; animal(4, x + 0.1f * size, y + top * 0.55f + 0.42f * size + 4 * q * (1 - q) * 0.8f * size, size * 0.6f, 0.3f * (float) Math.sin(t * 9), Float.NaN, 0, 1.2f, 0); }
+        if (k.habit == Kind.EGG && t > 0.3f) { Kind e = art.kinds[Kind.EGG_KIND]; float q = Math.min(1, (t - 0.3f) * 3), b = Math.abs((float) Math.cos(q * 4.7f)) * (1 - q); d.figure(e, 0, x - top * 1.15f, y - top * 0.55f + b * size * 0.6f, size * e.scale * 1.2f, 0.3f * (1 - q), false, e.shape.cx / e.scale, e.shape.cy / e.scale, 1, 1); }
     }
     /** The lids of animals whose second coat changes the colour round the eye. */
     private static final String[] RECOAT = {"elephant", "croc", "cat", "bear", "whale", "rabbit", "frog", "hen", "puffer", "monkey", "dachs", "giraffe"};

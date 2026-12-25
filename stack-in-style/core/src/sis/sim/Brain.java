@@ -13,6 +13,8 @@ public final class Brain {
     /** Seconds it looks ahead. */
     public float ahead = 1.8f;
     public volatile boolean stop;
+    /** Bells it wants to reach: place and height by turns, for checks. */
+    public float[] bells;
 
     public static final class Plan { public int slot; public float x, a, lift; public double score = -1e9; }
 
@@ -43,6 +45,7 @@ public final class Brain {
                 int lost = q.fallen[me] - f + count(q);
                 double move = Math.abs(b.a - ha) + Math.abs(b.x - c.x) + b.speed(), tilt = Math.abs(q.world.base.body.a);
                 c.score = -lost * 60 - move * 1.5 - tilt * 7 - q.top() * .35;
+                if (bells != null) for (int i = 0; i < bells.length; i += 2) c.score += 5 * Math.min(bells[i + 1], q.topAt(bells[i], .3f));
                 if (style == LEANER) c.score += tilt * 13;
                 if (style == TALL) c.score += q.top() * .75;
                 if (style == HEAVY) c.score += b.mass * 1.6;

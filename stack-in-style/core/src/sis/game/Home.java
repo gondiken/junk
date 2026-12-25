@@ -11,7 +11,7 @@ final class Home extends Scene {
     private final Draw d;
     final int page;
     private final int fresh;
-    private final Face me;
+    private Face me;
     private final Face[] rival = new Face[6];
     private final Bits bits = new Bits();
     private float u, cx, t, scroll, pull, coast;
@@ -24,7 +24,7 @@ final class Home extends Scene {
     Home(App a, int won) { this(a, won, Math.min(Road.PLACES - 1, a.save.won() / 6)); }
     Home(App a, int won, int page) {
         app = a; d = a.d; fresh = won; this.page = page;
-        me = new Face(a.art.kind(Road.HEAD_NAME[a.save.head()]), 0);
+        me = new Face(a.art.kind(Road.HEAD_NAME[a.save.head()]), 0); me.crowned = a.save.won() == Road.STOPS;
         for (int i = 0; i < 6; i++) { Road.Stop s = Road.stop(page * 6 + i); if (s.kind == Road.DUEL) rival[i] = new Face(a.art.kind(Road.HEAD_NAME[s.rivals[0]]), i + 1); }
         for (int i = 0; i < letter.length; i++) letter[i] = -0.09f * i - 0.15f;
         java.util.Arrays.fill(hop, 9);
@@ -40,7 +40,7 @@ final class Home extends Scene {
         }
         for (int i = 0; i < Kind.COUNT; i++) { k.add(app.art.kinds[i].name + "_0"); if (app.save.ownsCoat(i)) k.add(app.art.kinds[i].name + "_1"); }
         k.add(me.kind.name + "_0"); k.add(me.kind.name + "_1");
-        for (String s : new String[]{"saw_0", "stool_0", "stool_1", "stool_2", "next_0", "back_0", "bell_0", "crown_0", "pot_0", "w_two_0", "w_tall_0", "sound_0", "sound_1", "music_0", "music_1"}) k.add(s);
+        for (String s : new String[]{"saw_0", "stool_0", "stool_1", "stool_2", "next_0", "back_0", "bell_0", "crown_0", "pot_0", "w_two_0", "egg_0", "w_tall_0", "sound_0", "sound_1", "music_0", "music_1"}) k.add(s);
         for (String l : LINE) for (char c : l.toCharArray()) if (c != ' ') k.add("t_" + c + "_0");
     }
     int place() { return page; }
@@ -117,9 +117,12 @@ final class Home extends Scene {
         else {
             int a = w - 20;
             if (!app.save.owns(a)) { app.sound.no(); hop[a] = 0.6f; return; }
-            hop[a] = 0; app.sound.call(a, 0, 0.6f);
+            hop[a] = 0; app.sound.call(a, 0, 0.6f); habitSound(app, app.art.kinds[a]);
             if (app.save.ownsCoat(a)) { app.save.set("coat" + a, 1 - app.save.coat(a)); app.sound.paint(); bits.burst(animalX(a), rowY() + 0.6f * u, u, 16, 2.6f, false); }
         }
+    }
+    static void habitSound(App app, Kind k) {
+        if (k.habit == Kind.HOP || k.habit == Kind.UPRIGHT || k.habit == Kind.EGG) app.sound.hop(0); else if (k.habit == Kind.STICK) app.sound.stick(0); else if (k.habit == Kind.PRICK) app.sound.prick(0); else if (k.habit == Kind.WALK) app.sound.walk(0);
     }
     private final float[] shake = new float[6];
 
@@ -130,7 +133,9 @@ final class Home extends Scene {
         app.sound.hop(0);
         if (n == h) { me.feel(Face.GLAD, 1.5f); return; }
         app.save.set("head", n);
-        app.go(new Home(app, -1, page));
+        me = new Face(app.art.kind(Road.HEAD_NAME[n]), 0); me.crowned = app.save.won() == Road.STOPS; me.feel(Face.GLAD, 1.2f);
+        app.ask(this);
+        bits.burst(meX(), bandY() + 0.5f * u, u, 14, 2.4f, false);
     }
 
     void back() { app.device.exit(); }
@@ -257,11 +262,14 @@ final class Home extends Scene {
             float x = animalX(i);
             if (x < -u || x > app.w + u) continue;
             Kind k = app.art.kinds[i];
-            float s = 0.62f * u / Math.max(0.62f, k.shape.reach), low = 9, q = hop[i], up = q < 1 ? 4 * q * (1 - q) * 0.45f * u : 0;
+            float s = 0.62f * u / Math.max(0.62f, k.shape.reach), low = 9, q = hop[i], up = q < 1 && !app.save.owns(i) ? 4 * q * (1 - q) * 0.45f * u : 0;
+            float[] m = App.act(k, app.save.owns(i) ? q / 2.2f : 9);
+            x += m[0] * s; up += m[1] * s;
             for (float[] p : k.shape.piece) for (int j = 1; j < p.length; j += 2) low = Math.min(low, p[j]);
             d.smudge(x, rowY(), 0.52f * u, 0.07f * u, 0.4f);
             if (!app.save.owns(i)) { d.mix = 0.90f; d.mixR = 0.035f; d.mixG = 0.02f; d.mixB = 0.03f; d.figure(k, 0, x, rowY() - low * s + up, s * k.scale, 0, false, k.shape.cx / k.scale, k.shape.cy / k.scale, 1, 1); d.plainLook(); continue; }
-            app.animal(i, x, rowY() - low * s + up, s, k.habit == Kind.UPRIGHT && q < 1 ? -6.2832f * q : 0, Float.NaN, 0, (t * 0.8f + i * 1.3f) % 3.6f < 0.13f ? -1 : 0.62f, q > 1 && q < 1.3f ? 0.12f * (float) Math.sin((q - 1) / 0.3f * Math.PI) : 0);
+            app.animal(i, x, rowY() - low * s + up, s, m[2], Float.NaN, 0, (t * 0.8f + i * 1.3f) % 3.6f < 0.13f ? -1 : 0.62f, q > 1 && q < 1.3f ? 0.12f * (float) Math.sin((q - 1) / 0.3f * Math.PI) : 0);
+            app.actMore(k, q / 2.2f, x, rowY() - low * s, s);
             if (app.save.ownsCoat(i)) d.prop("pot", 0, x + 0.46f * u, rowY() + 0.17f * u, 0.36f * u, 0);
         }
     }
