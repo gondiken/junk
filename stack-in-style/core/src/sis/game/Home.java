@@ -26,7 +26,7 @@ final class Home extends Scene {
         app = a; d = a.d; fresh = won; this.page = page;
         me = new Face(a.art.kind(Road.HEAD_NAME[a.save.head()]), 0); me.crowned = a.save.won() == Road.STOPS;
         for (int i = 0; i < 6; i++) { Road.Stop s = Road.stop(page * 6 + i); if (s.kind == Road.DUEL) rival[i] = new Face(a.art.kind(Road.HEAD_NAME[s.rivals[0]]), i + 1); }
-        for (int i = 0; i < letter.length; i++) letter[i] = -0.09f * i - 0.15f;
+        for (int i = 0; i < letter.length; i++) letter[i] = i < 5 ? -0.75f - 0.09f * i : 0.30f - 0.09f * i;
         java.util.Arrays.fill(hop, 9);
         layout();
     }

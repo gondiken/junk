@@ -141,7 +141,7 @@ public final class Play extends Scene implements Pile.Listener {
     private float wy(float y) { return (y - gy) / (u * zoom); }
     private float slotX(int i) { return cx + (i - 1) * 2.12f * u; }
     private float slotY() { return app.bottom + 0.55f * u - (1 - trayUp) * 0.18f * u; }
-    private float seatRow() { return gy - (face.length > 2 ? 1.62f : 1.36f) * u; }
+    private float seatRow() { return gy - (face.length > 2 ? 1.74f : 1.36f) * u; }
     private float faceX(int i) { float s = face.length > 2 ? 2.32f : 2.68f; return solo ? cx - s * u : face.length == 2 ? cx + (i == 0 ? -s : s) * u : cx + (i - 1) * s * u; }
     private float faceY() { return gy - 1.34f * u; }
     /** The three cushions lie between a player and the middle, or in front when three play. */
@@ -580,7 +580,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (w == null) { hint = 0; return; }
         hint = Math.min(1, hint + app.dt * 4);
         Kind k = app.art.kind(w);
-        float s = Math.min(3.6f * u, 0.82f * u * k.w / k.h) * ease(hint), y = stop.kind == Road.DUEL && held < 0 ? gy - 2.02f * u : app.h - app.top - 1.75f * u;
+        float s = Math.min(4.1f * u, 1.05f * u * k.w / k.h) * ease(hint), y = stop.kind == Road.DUEL && held < 0 ? gy - 2.02f * u : app.h - app.top - 1.75f * u;
         d.prop(w, 0, cx, y, s, 0.02f * (float) Math.sin(t * 2.5f));
         if (stop.index == 0 && turnsTaken == 0 && held < 0 && finger < 0) {
             float q = t * 0.55f % 1, e = ease(Math.min(1, q * 1.5f)), a = q < 0.08f ? q / 0.08f : q > 0.8f ? (1 - q) / 0.2f : 1, y0 = slotY() + 0.5f * u, y1 = py(2.6f), side = Math.min(1, Math.max(0, e * 2.2f - 0.9f)), x = slotX(2) + (cx - slotX(2)) * side * side * (3 - 2 * side);
@@ -613,7 +613,7 @@ public final class Play extends Scene implements Pile.Listener {
             boolean stuck = a != null && a.habit == Kind.STICK;
             if (stuck) tip += m[2];
             d.cord(cx, shelf, cx, app.h + u, 0.05f * u, 0xf3ead2, 1);
-            d.figure(app.art.kind("saw"), 0, cx, shelf - 0.10f * u, 0.82f * u, tip, false, 0, 0, 1, 1.1f);
+            d.figure(app.art.kind("saw"), 0, cx, shelf - 0.10f * u, 0.64f * u, tip, false, 0, 0, 1, 1.1f);
             if (a == null) {
                 if (prizeFace == null) prizeFace = new Face(two ? face[1 - Math.max(0, pile.loser)].kind : app.art.kind(Road.HEAD_NAME[stop.prizeId]), 3);
                 prizeFace.mood = Face.GLAD; prizeFace.crowned = two; prizeFace.tick(dt);
@@ -627,7 +627,7 @@ public final class Play extends Scene implements Pile.Listener {
                 d.figure(a, coat, ax, ay, s * a.scale, turned, false, a.shape.cx / a.scale, a.shape.cy / a.scale, 1, 1);
                 animalEyes(a, coat, ax, ay, s, turned);
                 if (coat == 0) app.actMore(a, turn, cx, shelf - foot, s);
-                if (coat == 1) d.prop("pot", 0, cx + 1.45f * u, shelf + 0.38f * u, 0.85f * u, 0);
+                if (coat == 1) d.prop("pot", 0, cx + 1.18f * u, shelf + 0.30f * u, 0.70f * u, 0);
             }
         }
         Kind k = app.art.kind(w);
