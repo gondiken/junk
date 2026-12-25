@@ -5,7 +5,7 @@ import dive.game.*;
 import dive.gfx.*;
 import dive.sim.*;
 
-/** Dives beside a partner with every strength and start: how near the two come, how the partner goes in, and whether the bonus is true. */
+/** Dives beside a partner with every strength and start: least room between them / how far she is in her tower, how the partner goes in, and whether the bonus is true. */
 public final class Pair {
     /** The least room between any two joints, one of each. */
     static float gap(Play p) {
@@ -23,8 +23,8 @@ public final class Pair {
     }
 
     public static void main(String[] a) {
-        for (int level : new int[]{25, 27, 36}) for (int start = 0; start < 3; start++) {
-            StringBuilder o = new StringBuilder("dive " + (level + 1) + " start " + start + ":");
+        for (int level : new int[]{25, 27, 36}) for (int off = 0; off < 3; off++) for (int start = 0; start < 3; start++) {
+            StringBuilder o = new StringBuilder("dive " + (level + 1) + " start " + start + (off == 0 ? "" : off == 1 ? " too few" : " too many") + ":");
             for (int q = 1; q <= 5; q++) {
                 Play p = new Play(Season.nogl, new Pen(Season.nogl), new Sound(), new Desk(null), new Save());
                 p.size(432, 936);
@@ -37,8 +37,8 @@ public final class Pair {
                 p.up();
                 Dive ghost = new Dive(p.spot);
                 Pilot f = new Pilot(ghost);
-                f.want = p.spot.partner - (start == Spot.HANDS ? 1 : 0);
-                float near = 9;
+                f.want = p.spot.partner - (start == Spot.HANDS ? 1 : 0) + (off == 1 ? -2 : off);
+                float near = 9, tower = 0;
                 for (int i = 0; i < 500 && !(p.me.state == Dive.UP && p.me.t > 0.9f); i++) {
                     if (p.me.state == Dive.AIR) {
                         ghost.copy(p.me);
@@ -48,8 +48,9 @@ public final class Pair {
                     }
                     p.step(1 / 60f);
                     near = Math.min(near, gap(p));
+                    tower = Math.max(tower, Clip.in(p.mate, 0));
                 }
-                o.append(String.format("  %.1f near %.1f you %d partner %d %d", q / 5f, near, p.me.entry, p.mate.entry, p.score));
+                o.append(String.format("  %.1f %.1f/%.2f (%d %d %d)", q / 5f, near, tower, p.me.entry, p.mate.entry, p.score));
             }
             System.out.println(o);
         }

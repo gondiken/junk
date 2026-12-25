@@ -131,7 +131,7 @@ public final class Level {
             case 35: return l.high(9).swell(0.5f).gulls(6.2f, 1.5f, 3.4f, -1.4f).goal(130);
             case 36: return l.high(9).partner(4).goal(165);
             case 37: return l.high(9.4f).wind(-0.7f).hoops(0.5f, 0.46f, 6.2f, 2.8f).ring(3.0f, 0.6f).goal(160);
-            case 38: return l.high(10).wind(0.8f).dim(0.5f, 0.45f).ring(3.6f, 0.62f).swims(0.5f, 0.9f).gold().goal(170);
+            case 38: return l.high(10).wind(0.8f).dim(0.5f, 0.45f).ring(3.6f, 0.62f).swims(0.5f, 0.9f).gold().goal(155);
             default: return l.high(10).swell(0.3f).ring(3.2f, 0.6f).gold().against(GOD, 12, 7, 0, 0.075f, 0.92f);
         }
     }

@@ -4,7 +4,7 @@ A cliff-diving game for Android, painted like an ancient Greek vase. Press to cr
 open out and go in straight. Three dives, and a score to reach or a rival to beat. No network, no payments, no timers.
 
 - The turn is real: the same push spins a curled-up body about four times faster than a stretched one, worked out from where the limbs are.
-- The water shows a reflection of how the diver would go in if the finger let go now: white is clean, orange rough, red flat.
+- The water shows a reflection of how the diver would go in if the finger let go now: bright is clean, dull rough, red flat.
 - 10 points for every half turn; an extra for going backwards, off the hands, through a hoop, into the wreath, with a twist or in step with a
   partner. Straight in: half as much again. Crooked: half. Flat: nothing.
 - 40 dives in 8 places, with something new in almost every one: wreaths, a springy plank, hoops, waves, rocks, standing backwards, twists, a

@@ -76,7 +76,7 @@ public final class Scene {
                 bird(3.35f, spot.high + 2.25f, 0.20f, time + 0.4f);
                 break;
             case 2:
-                island(4.9f, 1.5f);
+                island(5.7f, 1.5f);
                 sun(3.8f, spot.high - 0.6f, 0.34f);
                 break;
             case 3: case 6:

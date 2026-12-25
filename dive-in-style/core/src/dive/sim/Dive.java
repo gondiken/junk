@@ -23,6 +23,7 @@ public final class Dive {
     private float loadT;
     /** How far a springy plank is bent down. */
     public float bend;
+    private float bendV;
     /** Strength of the legs and speed of turning, a little different from diver to diver. */
     public float spring = 1, whirl = 1;
     /** Took off at this roll. */
@@ -110,9 +111,12 @@ public final class Dive {
     public float leapX(float p) {
         float v = 0.75f + 1.55f * p;
         // Far enough out that nobody meets the rock on the way round.
-        if (start == Spot.BACK) v = 1.05f + 1.0f * p;
+        if (start == Spot.BACK) v = 1.10f + 0.95f * p;
         if (start == Spot.HANDS) v = 1.65f + 0.55f * p;
-        return v * spring + spot.edgeV(clock);
+        // Beside a partner strength gives height, not distance, so that the two stay apart.
+        if (spot.partner > 0) v = start == Spot.FRONT ? 0.95f + 0.30f * p : start == Spot.BACK ? 1.05f + 0.20f * p : 1.65f + 0.10f * p;
+        // Into the wind everyone leans out further.
+        return v * spring + Math.max(0, -spot.wind) * 0.55f + spot.edgeV(clock);
     }
 
     public float leapY(float p) {
@@ -246,8 +250,8 @@ public final class Dive {
         if (!hitRock && onRock()) {
             // Off the rock and into the water, any way it goes.
             hitRock = true;
-            vx = 1.9f;
-            vy = 2.2f;
+            vx = 2.7f;
+            vy = 2.9f;
             push *= 0.6f;
         }
         float sea = spot.sea(clock), low = y + body.reach(roll, 1);
@@ -364,6 +368,11 @@ public final class Dive {
     private void one(float dt) {
         clock += dt;
         t += dt;
+        if (state >= AIR && spot.plank) {
+            // The plank swings back up and trembles until it lies still.
+            bendV += (-900 * bend - 7 * bendV) * dt;
+            bend += bendV * dt;
+        } else bendV = 0;
         switch (state) {
             case READY:
                 body.go(start == Spot.HANDS ? Body.HANDSTAND : pose, 7, dt);

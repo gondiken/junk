@@ -173,19 +173,53 @@ public final class Play {
             if (spot.ringR > 0) pilot.power = aim(foe, spot.ringX);
             else if (spot.rockX > 0) pilot.power = 1;
             int most = Pilot.most(spot, foe.start, pilot.power, 1, 0.20f);
-            // The same rival every time, so that a second try is against something known. Every second loss takes half a turn off one dive.
-            int less = (save.lost[level.number] / 2 + 2 - round % DIVES) / DIVES;
-            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * level.bold + 0.3f * steady(2)) - less);
+            // The same rival every time, so that a second try is against something known. Each loss makes him content with a little less.
+            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * level.bold + 0.3f * steady(2)));
             pilot.late = (steady(3) + steady(4) - 1) * 1.6f * level.unsteady;
+            pilot.twists = spot.twist && level.bold > 0.8f && round > 0 ? 1 : 0;
+            if (pilot.twists > 0 && pilot.want > 1) pilot.want--;
+            if (save.lost[level.number] > 0) ease(1 - 0.07f * Math.min(7, save.lost[level.number]));
             // After two ties he wants too much.
             if (round > DIVES) {
                 pilot.want = most + 1;
                 pilot.late = 0.25f;
             }
-            pilot.twists = spot.twist && level.bold > 0.8f && round > 0 ? 1 : 0;
-            if (pilot.twists > 0 && pilot.want > 1) pilot.want--;
             pilot.wait = 0.9f;
         }
+    }
+
+    /** Of the dives he could do, the best worth no more than this part of the one he planned. */
+    private void ease(float part) {
+        float late = pilot.late, best = late, least = 1e9f, top = -1;
+        int want = pilot.want, choice = want, low = 0;
+        float cap = worth(want, late) * part + 0.01f, lowLate = 0;
+        for (int k = want; k >= (foe.start == Spot.HANDS ? 0 : 1); k--) for (int i = 0; i < 4; i++) {
+            float l = i == 0 ? late : i == 1 ? 0 : i == 2 ? 0.07f : -0.07f, v = worth(k, l);
+            if (v <= cap && v > top) { top = v; choice = k; best = l; }
+            if (v > 0 && v < least) { least = v; low = k; lowLate = l; }
+        }
+        if (top <= 0) { choice = low; best = lowLate; }
+        pilot.want = choice;
+        pilot.late = best;
+    }
+
+    /** What the rival's dive would bring, tried out beforehand. */
+    private float worth(int want, float late) {
+        Dive d = new Dive(spot);
+        d.whirl = foe.whirl;
+        d.begin(foe.start);
+        d.clock = foe.clock;
+        Pilot q = new Pilot(d);
+        q.power = pilot.power;
+        q.want = want;
+        q.late = late;
+        q.twists = pilot.twists;
+        q.wait = 0.9f;
+        for (int i = 0; i < 600 && d.entry < 0; i++) {
+            q.step(1 / 60f);
+            d.step(1 / 60f);
+        }
+        return d.points();
     }
 
     /** A leap that lands at x. */
@@ -274,7 +308,7 @@ public final class Play {
                 mate.power = me.power;
                 mate.release();
                 // Comes down an arm's length beyond where you do.
-                mate.vx = Math.max(0.5f, across() - APART - lands(me) - mate.x) / fall(mate);
+                mate.vx = Math.max(mate.leapX(0), across() - APART - lands(me) - mate.x) / fall(mate);
             }
         } else if (me.state == Dive.AIR && me.hold) {
             me.release();
@@ -282,7 +316,7 @@ public final class Play {
         }
     }
 
-    private static final float APART = 2.4f;
+    private static final float APART = 2.2f;
 
     /** Seconds until the hands meet the water, and where that is. */
     private static float fall(Dive d) { return (d.vy + (float) Math.sqrt(d.vy * d.vy + 2 * Dive.G * Math.max(0.1f, d.y - 0.9f))) / Dive.G; }
@@ -522,7 +556,7 @@ public final class Play {
     private float barPx() { return insetTop + Math.min(w * 0.235f, h * 0.115f); }
 
     /** Where a partner's own zero lies. */
-    public float across() { return 5.9f; }
+    public float across() { return 6.6f; }
 
     /** Three dives each and still level. */
     private boolean tied() { return foe != null && foeN >= DIVES && gotN >= DIVES && !over; }
@@ -540,14 +574,14 @@ public final class Play {
         if (d.state >= Dive.UNDER) high = 4.4f;
         float span = Math.max(least, (high - low) / (1 - bar - foot)), wide = span * w / h;
         // Always room for the leap itself.
-        float need = d.state >= Dive.UNDER ? 3.4f : spot.partner > 0 ? across() + 1.7f : Math.min(4.6f, 1.0f + Math.max(2.4f, spot.ringX + spot.ringGo + 0.7f));
+        float need = d.state >= Dive.UNDER ? 3.4f : spot.partner > 0 ? across() + 2.1f : Math.min(4.6f, 1.0f + Math.max(2.4f, spot.ringX + spot.ringGo + 0.7f));
         // And for the one who waits behind.
         boolean both = foe != null && spot.swing == 0;
         if (both && d.state < Dive.AIR) need += 0.6f;
         if (wide < need && d.state < Dive.AIR) span *= Math.min(both ? 1.30f : 1.18f, need / wide);
         if (spot.partner > 0) {
             // Both of them, all the way.
-            float apart = d.state < Dive.AIR ? across() + 1.7f : Math.abs(across() - mate.x - d.x) + 2.4f;
+            float apart = d.state < Dive.AIR ? across() + 2.1f : Math.abs(across() - mate.x - d.x) + 2.4f;
             span = Math.max(span, apart * h / w);
         }
         wide = span * w / h;
