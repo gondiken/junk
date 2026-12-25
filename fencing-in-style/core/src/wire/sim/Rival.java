@@ -32,19 +32,19 @@ public final class Rival {
         // The kitchen: feints begin, and a shelf that is short.
         r("Lotte", 3.4f, "", "wind=.46 speed=1.7", "react=.31 wobble=.12 eager=.8 parry=.35 hop=.1 counter=.05 punish=.5 feint=.65 room=.08 dance=.6 learn=.35"),
         r("Hugo",  2.3f, "short", "wind=.45 speed=1.7", "react=.290 wobble=.12 eager=1.1 parry=.35 hop=.1 counter=.1 punish=.45 feint=.2 room=.0 dance=.6 rush=.4 learn=.4"),
-        r("Ines",  3.4f, "", "wind=.44 speed=1.6", "react=.270 wobble=.09 eager=.25 parry=.55 hop=.05 counter=.0 punish=.35 feint=.2 room=.0 dance=.35 learn=.3"),
+        r("Ines",  3.4f, "", "wind=.44 speed=1.6", "react=.300 wobble=.12 eager=.45 parry=.50 hop=.05 counter=.0 punish=.35 feint=.2 room=.0 dance=.35 learn=.3"),
         r("Karl",  3.2f, "", "wind=.46 arm=1.72 speed=1.4", "react=.300 wobble=.1 eager=.7 parry=.42 hop=.0 counter=.15 punish=.5 feint=.2 room=.1 dance=.5 learn=.45"),
         r("Vera",  2.8f, "", "wind=.42 speed=1.9", "react=.280 wobble=.1 eager=1.0 parry=.45 hop=.2 counter=.1 punish=.6 feint=.4 room=.1 dance=.8 learn=.4"),
         // The harbour: the low line.
-        r("Nils",  3.4f, "", "wind=.46 speed=1.6", "react=.265 wobble=.12 eager=1.0 parry=.42 hop=.05 counter=.05 punish=.4 low=.9 feint=.1 room=.05 dance=.5 learn=1"),
-        r("Dora",  3.4f, "", "wind=.44 speed=1.7", "react=.265 wobble=.11 eager=.9 parry=.45 hop=.1 counter=.05 punish=.5 low=.5 feint=.15 room=.05 dance=.6 learn=.95"),
+        r("Nils",  3.4f, "", "wind=.46 speed=1.6", "react=.265 wobble=.12 eager=1.0 parry=.42 hop=.05 counter=.05 punish=.4 low=.9 feint=.1 room=.05 dance=.5 learn=.75"),
+        r("Dora",  3.4f, "", "wind=.44 speed=1.7", "react=.265 wobble=.11 eager=.9 parry=.45 hop=.1 counter=.05 punish=.5 low=.5 feint=.15 room=.05 dance=.6 learn=.75"),
         r("Anton", 3.0f, "swing", "wind=.43 speed=1.8", "react=.260 wobble=.1 eager=.8 parry=.4 hop=.3 counter=.1 punish=.6 low=.35 feint=.3 room=.15 dance=.8 learn=.62"),
-        r("Mila",  2.2f, "short", "wind=.42 speed=1.9 leap=.70", "react=.255 wobble=.1 eager=1.5 parry=.5 hop=.0 counter=.15 punish=.6 low=.4 feint=.25 room=-.05 dance=.8 rush=.5 learn=1"),
+        r("Mila",  2.2f, "short", "wind=.42 speed=1.9 leap=.70", "react=.255 wobble=.1 eager=1.5 parry=.5 hop=.0 counter=.15 punish=.6 low=.4 feint=.25 room=-.05 dance=.8 rush=.5 learn=.75"),
         r("Jonas", 3.4f, "", "wind=.42 speed=1.8", "react=.265 wobble=.09 eager=.7 parry=.58 hop=.12 counter=.1 punish=.7 low=.4 feint=.4 again=.35 room=.1 dance=.7 learn=.68"),
         // The fair: running attacks, a shelf that rocks.
-        r("Carla", 3.4f, "", "wind=.44 speed=2.0", "react=.260 wobble=.1 eager=1.0 parry=.55 hop=.05 counter=.10 punish=.8 run=.7 room=.12 dance=.7 learn=1"),
+        r("Carla", 3.4f, "", "wind=.44 speed=2.0", "react=.260 wobble=.1 eager=1.0 parry=.55 hop=.05 counter=.10 punish=.8 run=.7 room=.12 dance=.7 learn=.85"),
         r("Boris", 3.0f, "rock", "wind=.43 speed=1.7 arm=1.58", "react=.255 wobble=.1 eager=.9 parry=.5 hop=.05 counter=.15 punish=.6 low=.3 feint=.25 room=.05 dance=.6 learn=.68"),
-        r("Lena",  3.4f, "", "wind=.40 speed=2.1", "react=.260 wobble=.09 eager=1.0 parry=.35 hop=.45 counter=.05 punish=.75 run=.6 feint=.3 low=.25 room=.35 dance=1 learn=.68"),
+        r("Lena",  3.4f, "", "wind=.40 speed=2.1", "react=.260 wobble=.09 eager=1.0 parry=.35 hop=.30 counter=.05 punish=.6 run=.6 feint=.3 low=.25 room=.35 dance=1 learn=.5"),
         r("Fritz", 3.2f, "", "wind=.41 speed=1.8", "react=.250 wobble=.09 eager=1.8 parry=.25 hop=.0 counter=.4 punish=.6 low=.3 feint=.2 room=-.1 dance=.6 rush=.7 learn=.68", "eager=.3 parry=.7 counter=.05 punish=.9 rush=0 room=.1"),
         r("Olga",  2.4f, "short rock", "wind=.40 speed=1.8 arm=1.6", "react=.250 wobble=.08 eager=1.0 parry=.55 hop=.0 counter=.15 punish=.7 low=.4 feint=.35 again=.4 room=0 dance=.7 learn=.72"),
         // Night: only a small lamp, and shadows.

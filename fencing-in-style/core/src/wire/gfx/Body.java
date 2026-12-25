@@ -17,7 +17,7 @@ public final class Body implements Wire.Warp {
     private final float[] s = new float[32], sv = new float[32];
     private static final int HIPX = 0, HIPY = 1, LEAN = 2, HANDX = 3, HANDY = 4, TIPA = 5, BACKX = 6, BACKY = 7, HEAD = 8, HANDZ = 9, TWIST = 10, NOD = 11, MASK = 12, BROW = 13, MOUTH = 14, TIPZ = 15;
     /** The quiver of the whole figure after a hit, and of the blade. */
-    private float climb, tell; private float shake, shakeT, whip, whipV, bend;
+    private static final float CLIMB = 0.72f; private float climb, tell; private float shake, shakeT, whip, whipV, bend;
     /** The tail of the sash and the plume, as chains. */
     private final float[] tx = new float[9], ty = new float[9], ox = new float[9], oy = new float[9];
     /** Where the point of the blade and the hand are now, in the world. */
@@ -25,8 +25,12 @@ public final class Body implements Wire.Warp {
     public float roll, dropY, dropX; private float pivotX, pivotY; private float fallV;
     /** Mood: -1 crushed, 0 calm, 1 delighted; masked while fencing. */
     public float mood; public boolean masked = true; public float party; public boolean sad;
+    /** When both are touched, one feels it later and takes it in another way: seconds. */
+    public float late;
     /** Looks away from the rival, to the viewer: 0 to 1. */
     public float facing;
+    /** At ease with the blade held low, where something hangs above. */
+    public boolean rest;
     private float wx, walkGoal; private boolean struckBefore; private float jump;
 
     public Body(Look l, int dir, float phase) { look = l; this.dir = dir; this.phase = phase; }
@@ -39,7 +43,7 @@ public final class Body implements Wire.Warp {
     private static float cos(float a) { return (float) Math.cos(a); }
     public void quiver(float much) { shake = Math.max(shake, much); shakeT = 0; }
     public void ring(float much) { whipV += much; }
-    public void restart() { fresh = true; roll = dropY = dropX = fallV = climb = 0; shake = 0; tx[0] = ty[0] = 0; party = 0; sad = false; }
+    public void restart() { fresh = true; roll = dropY = dropX = fallV = climb = 0; shake = 0; tx[0] = ty[0] = 0; party = 0; sad = false; late = 0; }
 
     /** Steps that have landed since this was last looked at. */
     public int landed;
@@ -48,20 +52,20 @@ public final class Body implements Wire.Warp {
     private void move(Fencer f, float other, float dt, float ahead) {
         float t = f.t + ahead, x = f.x * dir + (f.act == Fencer.HOP || f.act == Fencer.FALL ? 0 : f.v * dir * ahead), out = f.out, goalFeet = 0.31f; clock += dt; float br = sin(clock * 2.1f + phase) * 0.006f, gap = other * dir - x - out; int a = f.act;
         // The pose each act asks for: hip forward and up, lean, hand, blade angle, hand behind.
-        float hipX = 0, hipY = 0.80f - 0.05f * look.low, lean = 0.05f, hx = 0.50f, hy = 1.08f, ta = 0.16f, bx = -0.34f, by = 1.36f, head = 0, stiff = 240, damp = 24, hz = 0.02f, armStiff = 420, armDamp = 32, tz = 0; float k = 0; boolean lunging = false; float bob = sin(clock * 5.2f + phase) * 0.012f * look.bob * (1 - Math.min(1, Math.abs(f.v)));
+        float hipX = 0, hipY = 0.80f - 0.05f * look.low, lean = 0.05f, hx = 0.50f, hy = 1.08f, ta = 0.16f, bx = -0.47f, by = 1.47f, head = 0, stiff = 240, damp = 24, hz = 0.02f, armStiff = 420, armDamp = 32, tz = 0; float k = 0; boolean lunging = false; float bob = sin(clock * 5.2f + phase) * 0.012f * look.bob * (1 - Math.min(1, Math.abs(f.v)));
         hipY += bob + br; hy += bob * 1.6f; ta += sin(clock * 3.3f + phase * 2) * 0.03f; hx += cos(clock * 2.6f + phase) * 0.012f; float kick = 0;
         if (f.line == Fencer.LOW && (a == Fencer.WIND || a == Fencer.THRUST || a == Fencer.RECOVER)) { hipY -= 0.05f; }
         boolean low = f.line == Fencer.LOW;
         switch (a) {
             case Fencer.WIND: k = ease(t / Math.max(0.05f, f.wind) * 1.25f);
                 // Coils back like a spring: the elbow draws in, the body sinks, the blade levels at its mark.
-                hipX = -0.13f * k; hipY -= 0.10f * k; lean = 0.05f - 0.16f * k; hx = mix(0.50f, f.riposte ? 0.34f : 0.20f, k); hy = low ? mix(1.05f, 0.84f, k) : mix(1.08f, 1.20f, k); ta = low ? mix(0.16f, -0.24f, k) : mix(0.16f, -0.05f, k); bx = -0.30f; by = mix(1.36f, 1.46f, k); stiff = 420; damp = 34; armStiff = 620; armDamp = 40;
+                hipX = -0.13f * k; hipY -= 0.10f * k; lean = 0.05f - 0.16f * k; hx = mix(0.50f, f.riposte ? 0.34f : 0.20f, k); hy = low ? mix(1.05f, 0.84f, k) : mix(1.08f, 1.20f, k); ta = low ? mix(0.16f, -0.24f, k) : mix(0.16f, -0.05f, k); bx = -0.47f; by = mix(1.47f, 1.53f, k); stiff = 420; damp = 34; armStiff = 620; armDamp = 40;
                 if (f.running) { hipX = 0.10f * k; lean = 0.22f * k; } break;
             case Fencer.THRUST: case Fencer.RECOVER: lunging = true; break;
             case Fencer.PARRY: k = clamp(t / 0.05f); if (f.covers()) { if (low) { hx = 0.44f; hy = 0.90f; ta = -0.62f; } else { hx = 0.46f; hy = 1.10f; ta = 1.02f; } tz = 0.10f; armStiff = 1500; armDamp = 62; lean = -0.03f; } else { k = clamp((t - f.kit.cover) / f.kit.stray); if (low) { hx = mix(0.34f, 0.50f, k); hy = mix(0.80f, 1.08f, k); ta = mix(-1.1f, 0.16f, k); } else { hx = mix(0.30f, 0.50f, k); hy = mix(1.18f, 1.08f, k); ta = mix(1.75f, 0.16f, k * k); } hz = 0.10f * (1 - k); } break;
             case Fencer.OPEN: k = 1 - clamp((t - 0.30f) / 0.32f); lunging = f.out > 0.15f; hx = 0.42f; hy = mix(1.08f, 1.52f, k); ta = mix(0.16f, 2.1f, k); lean = -0.12f * k; hz = 0.12f * k; armStiff = 700; armDamp = 30; break;
             case Fencer.HOP: k = sin(clamp(t / 0.30f) * 3.1416f); hipX = 0.10f * k; hipY += 0.02f - (t > 0.30f ? 0.14f * (1 - clamp((t - 0.3f) / 0.14f)) : 0); lean = 0.18f * k; hx = 0.56f; bx = -0.18f; by = 1.30f + 0.12f * k; break;
-            case Fencer.STRUCK: k = 1 - clamp(t / 0.7f); lean = -0.34f * k; hipX = -0.12f * k; hipY -= 0.05f * k; hx = 0.40f; hy = mix(1.0f, 1.30f, k); ta = mix(-0.5f, 1.3f, k); bx = -0.42f; by = mix(1.05f, 1.5f, k); head = -0.35f * k; stiff = 170; damp = 13; armStiff = 170; armDamp = 11; break;
+            case Fencer.STRUCK: k = t < late ? 0 : 1 - clamp((t - late) / 0.7f); lean = -0.34f * k; hipX = -0.12f * k; hipY -= 0.05f * k; hx = 0.40f; hy = mix(1.0f, 1.30f, k); ta = mix(-0.5f, 1.3f, k); bx = -0.42f; by = mix(1.05f, 1.5f, k); head = -0.35f * k; if (late > 0) { hx = 0.44f; hy = mix(0.86f, 1.02f, k); ta = mix(-0.9f, 0.2f, k); bx = -0.20f; by = mix(0.86f, 1.05f, k); lean *= 0.55f; head = 0.12f * sin(t * 9) * (1 - k); } stiff = 170; damp = 13; armStiff = 170; armDamp = 11; break;
             case Fencer.FALL: k = clamp(t / 0.35f); lean = -0.5f * k; hx = 0.30f; hy = 1.45f + 0.12f * sin(t * 21); ta = 1.5f + sin(t * 17) * 0.7f; bx = -0.30f; by = 1.45f + 0.12f * sin(t * 21 + 2); break;
             default: // On guard: weight follows the steps.
                 lean += Math.max(-0.10f, Math.min(0.10f, f.v * dir * 0.05f)); hipX = f.v * dir * 0.02f; if (f.chance > 0) { hx = 0.40f; hy = 1.14f; ta = 0.0f; }
@@ -72,22 +76,24 @@ public final class Body implements Wire.Warp {
         if (lunging) {
             float far = Math.max(0.3f, f.far); k = clamp(out / 0.75f); float g = f.running ? 1 : k; hipOut = out * (f.running ? 0.95f : 0.74f); hipY = mix(0.76f, f.running ? 0.74f : 0.565f, g); lean = mix(0.05f, f.running ? 0.42f : 0.30f, g); head = -0.06f * g;
             if (a != Fencer.OPEN) { float ext = clamp(k * 1.6f + (a == Fencer.THRUST ? t / 0.05f : 0)); hx = mix(0.35f, 0.72f, ext); hy = low ? mix(1.0f, 0.80f, ext) : mix(1.1f, 1.10f, ext); ta = low ? -0.10f : 0.0f; stiff = 700; damp = 46; armStiff = 1500; armDamp = 66; }
-            bx = mix(-0.34f, -0.62f, g); by = mix(1.36f, 0.86f, g); if (a == Fencer.RECOVER) { stiff = 330; damp = 32; armStiff = 330; armDamp = 32; }
+            hx -= Math.max(0, Math.min(0.50f, 1.45f - gap)); /* No room to stretch when the rival is this close. */ bx = mix(-0.47f, -0.62f, g); by = mix(1.47f, 0.86f, g); if (a == Fencer.RECOVER) { stiff = 330; damp = 32; armStiff = 330; armDamp = 32; }
         }
         if (party > 0) { // Won: a leap or two, a flourish, or a deep bow, each at its own beat.
             float q = clock * (5.2f + 0.7f * look.cheer) + phase; lean = -0.02f; hipY = 0.86f; head = -0.12f; bx = -0.28f; by = 1.20f; hx = 0.47f; hy = 1.74f; ta = 1.30f + 0.18f * sin(q * 1.3f);
             if (look.cheer == 1) { hy = 1.40f + 0.12f * sin(q); ta = 1.1f + 0.8f * sin(q); bx = -0.30f; by = 1.62f + 0.05f * cos(q); } else if (look.cheer == 2) { float b = ease(sin(clock * 1.7f + phase) * 0.9f + 0.35f); lean = 0.55f * b; hx = mix(0.42f, 0.10f, b); hy = mix(1.45f, 0.92f, b); ta = mix(1.5f, 2.6f, b); bx = mix(-0.25f, -0.55f, b); by = mix(1.1f, 1.30f, b); head = 0.25f * b; }
             armStiff = 190; armDamp = 17; stiff = 170; damp = 17;
         } else if (sad) { float q = clock * 2.2f + phase; hipY = 0.82f; lean = 0.20f; head = 0.42f + 0.05f * sin(q); hx = 0.30f; hy = 0.78f; ta = -1.15f; bx = look.cheer == 1 ? 0.04f : -0.12f; by = look.cheer == 1 ? 1.40f : 0.72f; armStiff = 130; armDamp = 17; stiff = 120; damp = 18; }
-        else if (!masked && a == Fencer.GUARD) { hipY = 0.87f; lean = 0; hx = 0.26f; hy = 1.28f; ta = 1.42f; bx = -0.16f; by = 0.82f; armStiff = 160; armDamp = 20; goalFeet = 0.20f; }
+        else if (!masked && a == Fencer.GUARD) { hipY = 0.87f; lean = 0; hx = 0.26f; hy = 1.28f; ta = 1.42f; bx = -0.16f; by = 0.82f; armStiff = 160; armDamp = 20; goalFeet = 0.20f; if (rest) hy = 1.02f; }
+        if (climb > 0) { hx = 0.34f; hy = 1.66f; ta = 1.2f; bx = 0.10f; by = 1.62f; lean = 0.16f; hipY = 0.70f; fresh = climb > 0.70f; }
         spring(HIPX, hipX, stiff, damp, dt); spring(HIPY, hipY, stiff, damp, dt); spring(LEAN, lean, stiff * 0.8f, damp, dt); spring(HANDX, hx, armStiff, armDamp, dt); spring(HANDY, hy, armStiff, armDamp, dt); spring(TIPA, ta, armStiff * 0.8f, armDamp * 0.85f, dt);
         spring(BACKX, bx, 150, 15, dt); spring(BACKY, by, 150, 15, dt); spring(HEAD, head, 160, 16, dt); spring(HANDZ, hz, 300, 26, dt); spring(TIPZ, tz, 500, 34, dt); spring(MASK, masked ? 0 : 1, 90, 14, dt); spring(BROW, mood, 60, 12, dt); spring(NOD, facing, 50, 12, dt);
         bodyX = x + hipOut; feet(f, x, out, goalFeet, dt, lunging);
         // The fall from the shelf: over the back foot, then down.
         if (a == Fencer.FALL) { fallV += 7.5f * dt; roll -= dt * (2.2f + 4 * t); dropY -= fallV * dt; dropX -= 0.9f * dt; } else {
             // Back from below: a jump up on to the shelf.
-            if (dropY < -0.6f && climb <= 0) { climb = 0.45f; roll = 0; dropX = 0; fallV = 0; fresh = true; }
-            if (climb > 0) { climb = Math.max(0, climb - dt); float q = 1 - climb / 0.45f; dropY = -1.5f * (1 - q) + 1.3f * q * (1 - q) * 1.6f; if (climb == 0) dropY = 0; }
+            if (dropY < -0.6f && climb <= 0) { climb = CLIMB; roll = 0; fallV = 0; fresh = true; }
+            // Up beside the end of the shelf, with the knees drawn in, and only then forward on to it.
+            if (climb > 0) { climb = Math.max(0, climb - dt); float q = 1 - climb / CLIMB, up = clamp(q / 0.62f), on = ease((q - 0.45f) / 0.55f); dropX = -0.85f * (1 - on); dropY = q < 0.62f ? -1.9f + 2.25f * (1 - (1 - up) * (1 - up)) : 0.35f * (1 - (q - 0.62f) / 0.38f * (q - 0.62f) / 0.38f); if (climb == 0) { dropY = 0; dropX = 0; landed++; } }
             else if (dropY != 0) { dropY = 0; dropX = 0; fallV = 0; } roll *= Math.max(0, 1 - 9 * dt); }
         // Blade: how far the target pushes the point back, and its after-swing.
         float push = 0; if (f.stopped && f.act == Fencer.THRUST || f.sinceHit < 0.4f && f.act != Fencer.GUARD) push = 1; float goal = push * clamp(1.4f - f.sinceHit * 2.0f); bend += (goal - bend) * Math.min(1, dt * (goal > bend ? 60 : 9));
@@ -100,6 +106,7 @@ public final class Body implements Wire.Warp {
     private void feet(Fencer f, float x, float out, float spread, float dt, boolean lunging) {
         float v = f.v * dir; float[] goal = {x + spread + v * 0.09f, x - spread - 0.01f + v * 0.09f}; boolean air = f.act == Fencer.HOP && f.t < 0.30f || f.act == Fencer.FALL;
         if (fresh) { foot[0] = goal[0]; foot[1] = goal[1]; swing[0] = swing[1] = 1; }
+        if (climb > 0) { float k = Math.min(1, climb * 4); foot[0] = x + spread * 0.8f; foot[1] = x - spread * 0.8f; lift[0] = 0.24f * k; lift[1] = 0.16f * k; swing[0] = swing[1] = 1; return; }
         if (jump > 0.001f) { lift[0] = lift[1] = jump; foot[0] += (goal[0] - foot[0]) * Math.min(1, dt * 9); foot[1] += (goal[1] - foot[1]) * Math.min(1, dt * 9); return; }
         if (air) { float k = sin(clamp(f.t / 0.30f) * 3.1416f); foot[0] += (x + 0.36f - foot[0]) * Math.min(1, dt * 26); foot[1] += (x - 0.38f - foot[1]) * Math.min(1, dt * 40); lift[0] = 0.10f * k + 0.05f * k * k; lift[1] = 0.13f * k; swing[0] = swing[1] = 1; if (f.act == Fencer.FALL) lift[0] = Math.min(0.5f, f.t * 1.6f); return; }
         if (f.act == Fencer.WIND) { // The toes come up: the leap is near.
@@ -169,7 +176,10 @@ public final class Body implements Wire.Warp {
         sash(w, hx, hy, sl, cl, b);
         // ---- The arm behind.
         float bsx = shx - 0.10f, bsy = shy - 0.01f, bhx = hx + s[BACKX] + sl * 0.3f, bhy = s[BACKY] + jump + (hy - 0.80f) * 0.5f; float d = (float) Math.hypot(bhx - bsx, bhy - bsy), mx = UPPER + FORE - 0.01f; if (d > mx) { bhx = bsx + (bhx - bsx) / d * mx; bhy = bsy + (bhy - bsy) / d * mx; }
-        joint(bsx, bsy, bhx, bhy, UPPER, FORE, by() ? 1 : -1); arm(w, bsx, bsy, -0.09f, j[0], j[1], -0.13f, bhx, bhy, -0.12f, m, po); hand(w, j[0], j[1], bhx, bhy, -0.12f);
+        joint(bsx, bsy, bhx, bhy, UPPER, FORE, by() ? 1 : -1); float ez = -0.13f;
+        // With the hand raised behind, the elbow hangs back and low, clear of the head; on its way there it swings out to the side.
+        if (!by()) { float k = ease((bhy - bsy + 0.12f) / 0.24f) * 3.1416f, ux = j[0], uy = j[1]; joint(bsx, bsy, bhx, bhy, UPPER, FORE, 1); float mxx = (ux + j[0]) / 2, my = (uy + j[1]) / 2, ox2 = ux - mxx, oy2 = uy - my; j[0] = mxx + ox2 * cos(k); j[1] = my + oy2 * cos(k); ez -= (float) Math.hypot(ox2, oy2) * sin(k); }
+        arm(w, bsx, bsy, -0.09f, j[0], j[1], ez, bhx, bhy, -0.12f, m, po); hand(w, j[0], j[1], bhx, bhy, -0.12f);
         // ---- The head on its neck.
         head(w, nx, ny, lean);
         // ---- The arm with the blade.
@@ -209,7 +219,7 @@ public final class Body implements Wire.Warp {
         for (int i = 0; i < 3; i++) { float a = -0.30f + i * 0.34f, fx = ux * cos(a) + nx * sin(a), fy = uy * cos(a) + ny * sin(a), len = i == 1 ? 0.105f : 0.092f, sx = -fy * 0.011f, sy = fx * 0.011f, dx = nx * droop * 0.05f, dy = ny * droop * 0.05f; w.begin(R * 0.62f); w.p(hx + sx, hy + sy, z + i * 0.012f); w.p(hx + fx * len * 0.6f + sx, hy + fy * len * 0.6f + sy, z + i * 0.014f); w.p(hx + fx * len + dx, hy + fy * len + dy, z + i * 0.014f); w.p(hx + fx * len * 0.55f - sx, hy + fy * len * 0.55f - sy, z + i * 0.014f); w.p(hx - sx, hy - sy, z + i * 0.012f); w.sub = 3; w.end(false); }
         w.begin(R * 0.62f); w.p(hx, hy, z); w.p(hx - nx * 0.035f + ux * 0.02f, hy - ny * 0.035f + uy * 0.02f, z + 0.02f); w.p(hx - nx * 0.050f + ux * 0.060f, hy - ny * 0.050f + uy * 0.060f, z + 0.03f); w.end(false); w.sub = 3;
     }
-    public static final int[] SASH = {0xe9dcc0, 0xe0a92e, 0x2f8f83, 0x7a4fa0, 0xe9dcc0, 0xc7a13a, 0x3f7fb5, 0xd9628a};
+    public static final int[] SASH = {0xe9dcc0, 0xe0a92e, 0x2f8f83, 0x7a4fa0, 0xc8502e, 0x4b8f3a, 0x3f7fb5, 0xd9628a};
     private void sash(Wire w, float hx, float hy, float sl, float cl, float b) {
         w.color(look.sash == 0 ? 0xe9dcc0 : SASH[look.sash % SASH.length], 0.45f); int turns = look.sash % 4 == 1 ? 4 : look.sash % 4 == 2 ? 2 : 3; float th = look.sash >= 4 ? 1.25f : 1.05f;
         w.begin(R * th); for (int i = 0; i <= turns * 9; i++) { float a = i * 0.698f - 1.57f, h = 0.085f + 0.022f * i / 9f - 0.01f * turns; trunk(w, hx, hy, sl, cl, 0.006f + cos(a) * 0.104f * b, h, sin(a) * 0.098f * b); } w.sub = 3; w.end(false);

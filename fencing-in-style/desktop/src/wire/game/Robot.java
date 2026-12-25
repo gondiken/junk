@@ -42,16 +42,25 @@ final class Robot {
     }
     /** Plays one duel; the first number is the score of the robot, the second its rival's, the third the seconds. */
     static float[] play(String kind, Rival v, Kit kit, float ease, long seed) {
-        Duel d = new Duel(kit, v.kit); v.shelf(d); d.start(); Robot a = new Robot(kind, d, 0, seed); Brain b = new Brain(d, 1, v.habit, seed * 31 + 7); b.ease = ease;
+        Duel d = new Duel(kit, v.kit.gentle(ease)); v.shelf(d); d.start(); Robot a = new Robot(kind, d, 0, seed); Brain b = new Brain(d, 1, v.habit, seed * 31 + 7); b.ease = ease;
         final Brain bb = b; d.watch = new Duel.Watcher() { public void event(int k, int w) { if (k == Duel.E_RESET) bb.reset(); } };
         while (d.phase != Duel.OVER && d.clock < 400) { v.turn(d, b); a.step(Duel.DT); b.step(Duel.DT); d.step(); }
-        return new float[]{d.f[0].score, d.f[1].score, (float) d.clock};
+        return new float[]{d.f[0].score, d.f[1].score, (float) d.clock, d.thought[0]};
     }
     /** A career on the road with the gear won so far and the help after lost fights: how far each kind gets in 150 fights, and the most fights one rival took. */
     static void career() {
-        for (String k : KINDS) { StringBuilder o = new StringBuilder(); for (int s = 0; s < 6; s++) { int won = 0, lost = 0, most = 0, worst = 0; for (int f = 0; f < 150 && won < 30; f++) { int[] wear = new int[Gear.KINDS]; Random g = new Random(s * 31 + f); wear[Gear.BLADE] = g.nextInt(Gear.owned(Gear.BLADE, won)); wear[Gear.GUARD] = g.nextInt(Gear.owned(Gear.GUARD, won)); float[] q = play(k, Rival.ALL[won], Gear.kit(wear), Math.min(0.9f, lost * 0.18f), s * 977 + f * 13); if (q[0] > q[1]) { if (lost > most) { most = lost; worst = won + 1; } won++; lost = 0; } else lost++; } o.append(String.format("%4d(%d@%d)", won, most, worst)); } System.out.printf("%-10s%s%n", k, o); }
+        for (String k : KINDS) { StringBuilder o = new StringBuilder(); for (int s = 0; s < 6; s++) { int won = 0, lost = 0, help = 0, most = 0, worst = 0; for (int f = 0; f < 150 && won < 30; f++) { int[] wear = new int[Gear.KINDS]; Random g = new Random(s * 31 + f); wear[Gear.BLADE] = g.nextInt(Gear.owned(Gear.BLADE, won)); wear[Gear.GUARD] = g.nextInt(Gear.owned(Gear.GUARD, won)); float[] q = play(k, Rival.ALL[won], Gear.kit(wear), Math.min(1, help * 0.2f), s * 977 + f * 13); if (q[0] > q[1]) { if (lost > most) { most = lost; worst = won + 1; } won++; lost = 0; help = 0; } else { lost++; if (q[3] >= 3) help++; } } o.append(String.format("%4d(%d@%d)", won, most, worst)); } System.out.printf("%-10s%s%n", k, o); }
+    }
+    /** What rivals were doing when a kind of player touched them, and how often that player's lunges met a parry or nothing. */
+    static void how(String k, int from, int to) {
+        final String[] act = {"guard", "wind", "thrust", "recover", "parry", "open", "hop", "fall", "struck"};
+        for (int i = from; i < to; i++) { final TreeMap<String, Integer> m = new TreeMap<String, Integer>(); for (int s = 0; s < 60; s++) { Rival q = Rival.ALL[i]; final Duel d = new Duel(new Kit(), q.kit); q.shelf(d); d.start(); Robot a = new Robot(k, d, 0, s * 97 + i); final Brain b = new Brain(d, 1, q.habit, s * 31 + 7); final int[] was = new int[1];
+                d.watch = new Duel.Watcher() { public void event(int e, int w) { if (e == Duel.E_RESET) b.reset(); String t = e == Duel.E_HIT ? w == 0 ? "+" + act[was[0]] : "-hit" : e == Duel.E_BOTH ? "both" : e == Duel.E_PARRY && w == 1 ? "parried" : e == Duel.E_SHORT && w == 0 ? "short" : null; if (t != null) { Integer c = m.get(t); m.put(t, c == null ? 1 : c + 1); } } };
+                while (d.phase != Duel.OVER && d.clock < 400) { q.turn(d, b); a.step(Duel.DT); b.step(Duel.DT); was[0] = d.f[1].act; d.step(); } }
+            System.out.println(k + " " + Rival.ALL[i].name + " " + m); }
     }
     public static void main(String[] v) {
+        if (v.length > 0 && v[0].equals("how")) { how(v[1], Integer.parseInt(v[2]), Integer.parseInt(v[3])); return; }
         if (v.length > 0 && v[0].equals("career")) { career(); return; }
         int n = v.length > 0 ? Integer.parseInt(v[0]) : 40; System.out.print("rival     "); for (String k : KINDS) System.out.printf("%10s", k); System.out.println("   seconds");
         for (int i = v.length > 1 ? Integer.parseInt(v[1]) : 0, z = v.length > 2 ? Integer.parseInt(v[2]) : Rival.ALL.length; i < z; i++) {

@@ -22,7 +22,9 @@ public final class Brain {
     /** How well it reads one who always lunges the same way: it is ready before the point comes. */
     private float read() { return Math.min(1, h.learn * Math.max(0, plain - 0.35f) * 2.2f); }
     /** The help after lost fights is for those who fence, not for those who only lunge. */
-    private float mild() { return Math.max(0, 1 - 2.2f * plain); }
+    private float mild() { return Math.max(0, 1 - 1.5f * plain); }
+    /** Comes forward and lunges now, when a lesson waits for it. */
+    public void go() { if (me.act == Fencer.GUARD && answerAt < 0) { feet = -0.35f; next = 0.5f; if (d.gap() < me.kit.reach() - 0.1f) attack(false, false); } }
     public void reset() { answerAt = openAt = feintAt = -1; wait = 0.4f + 0.5f * r.nextFloat(); sawAct = -1; follow = false; }
 
     public void step(float dt) {
@@ -36,10 +38,10 @@ public final class Brain {
         if (openAt >= 0 && d.clock >= openAt) { openAt = -1; if ((it.exposed() || me.chance > 0) && soon(gap) < mine + 0.02f) attack(false, false); }
         if (me.chance > 0 && me.act == Fencer.GUARD && openAt < 0 && gap < mine + 0.1f) { openAt = (float) d.clock + 0.10f + 0.12f * r.nextFloat() + ease * 0.15f; if (!roll(Math.max(0.45f + 0.55f * h.punish, read()))) openAt += 0.6f; }
         if (me.act == Fencer.GUARD && wait <= 0 && answerAt < 0) {
-            float per = h.eager * dt * (1 - 0.45f * ease) * (1 - 0.6f * h.learn * plain);
+            float per = h.eager * dt * (1 - 0.45f * ease * mild()) * (1 - 0.6f * h.learn * plain) * (1 - 0.35f * read());
             if (follow) { follow = false; wait = 0.5f; if (gap < mine + 0.1f) attack(false, false); }
             else if (gap < mine - 0.08f && roll(per * (1.2f + d.quiet * 0.12f))) attack(true, false);
-            else if (h.run > 0 && gap > mine && gap < mine + 0.85f && roll(per * h.run * 1.6f)) attack(false, true);
+            else if (h.run > 0 && gap > mine && gap < mine + 0.85f && roll(per * h.run * 1.6f * (1 - 0.8f * read()))) attack(false, true);
         }
         walk(dt, gap, mine, its);
     }
@@ -66,7 +68,7 @@ public final class Brain {
                     float need = Math.max(0.02f, gap - it.kit.arm - Duel.BODY), leapT = it.fast * Math.min(1, need / Math.max(0.1f, it.far)) * 0.6f;
                     after = Math.max(late, it.wind + leapT - 0.13f + (r.nextFloat() - 0.5f) * h.wobble * (1 - 0.6f * read()));
                 }
-                answerLine = it.line == Fencer.LOW && !roll(0.12f + 0.5f * ease) ? Fencer.LOW : it.line; if (roll(0.25f * h.wobble / 0.1f) && h.low > 0) answerLine = 1 - answerLine;
+                answerLine = it.line == Fencer.LOW && !roll(0.12f + 0.5f * ease) ? Fencer.LOW : it.line; if (roll(0.25f * h.wobble / 0.1f * (1 - read())) && h.low > 0) answerLine = 1 - answerLine;
                 answerAt = answer == NONE ? -1 : (float) d.clock + after;
                 if (d.clock - lastWind > 0.5) { plain += (1 - plain) * 0.26f; } lastWind = d.clock;
             } else if (old == Fencer.WIND && it.act == Fencer.GUARD) {
@@ -75,9 +77,11 @@ public final class Brain {
             } else if (it.act == Fencer.PARRY) { jumpy += ((me.act == Fencer.WIND || me.sinceFeint < 0.3f ? 1 : 0.5f) - jumpy) * 0.25f; if (gap < mine - 0.05f && roll(h.punish)) openAt = (float) d.clock + react() + 0.04f; }
             else if (it.act == Fencer.RECOVER || it.act == Fencer.HOP) { if (roll(Math.max(h.punish, h.learn * plain * 1.6f) * (1 - 0.5f * ease * mild()))) openAt = (float) d.clock + react() * 0.65f; }
         }
+        // One who parries is not one who only lunges.
+        if (me.act == Fencer.OPEN && !beaten) plain *= 0.45f; beaten = me.act == Fencer.OPEN;
         if (it.act == Fencer.GUARD) { plain *= 0.9995f; jumpy *= 0.9995f; }
     }
-    private double lastWind = -9;
+    private double lastWind = -9; private boolean beaten;
 
     private void act(float gap, float mine) {
         answerAt = -1;

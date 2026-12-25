@@ -14,4 +14,6 @@ public final class Kit {
 
     public float reach() { return arm + leap + Duel.BODY; }
     public Kit copy() { Kit k = new Kit(); k.arm = arm; k.leap = leap; k.wind = wind; k.cover = cover; k.stray = stray; k.speed = speed; k.recover = recover; return k; }
+    /** The same with slower attacks, for a rival that has won too often. */
+    public Kit gentle(float ease) { Kit k = copy(); k.wind += 0.16f * ease; return k; }
 }

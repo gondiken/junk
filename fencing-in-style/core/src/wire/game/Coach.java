@@ -21,6 +21,9 @@ final class Coach {
     /** How fast time runs. */
     float pace() {
         if (gone || a.d == null || a.d.phase != Duel.FIGHT) return 1; Fencer me = a.d.f[0], it = a.d.f[1];
+        // Whoever does what the words say has done it right: the blade stays up until the rival's comes.
+        if (me.act == Fencer.PARRY && me.t > me.kit.cover - 0.10f && it.act != Fencer.OPEN && (it.act == Fencer.WIND || it.act == Fencer.THRUST && !it.stopped) && (lesson == BASICS && step == 2 || lesson == LOW && step == 0 && me.line == it.line)) me.t = me.kit.cover - 0.10f;
+        if (lesson == BASICS && step == 2 && a.d.quiet > 1.2f && a.brain != null) a.brain.go();
         boolean near = a.d.gap() < it.kit.reach() + 0.15f;
         if (lesson == BASICS) { if (step == 2 && it.act == Fencer.WIND && near && it.t > it.wind * 0.55f && !me.covers()) return 0.03f; if (step == 2 && it.act == Fencer.THRUST && near && !it.stopped && !me.covers()) return 0.25f; if (step == 3 && me.chance > 0 && me.chance < 0.45f) return 0.03f; }
         if (lesson == LOW && step == 0 && it.line == Fencer.LOW && it.act == Fencer.WIND && near && it.t > it.wind * 0.55f && !(me.covers() && me.line == Fencer.LOW)) return 0.03f;
@@ -41,7 +44,7 @@ final class Coach {
         if (lesson == BASICS) { boolean far = d.gap() > me.kit.reach() - 0.05f; if (step == 0) { words = "Drag to step"; hand = 0; } else if (step == 1) { words = far ? "Step closer" : "Flick to lunge"; hand = far ? 0 : 1; } else if (step == 2) { boolean now = it.act == Fencer.WIND && it.t > it.wind * 0.4f; words = "Tap to parry"; hand = 2; if (!now && t > 2.5f) { words = null; hand = -1; } } else { words = "Now strike!"; hand = 1; } }
         else if (lesson == FEINT) { words = "Flick, pull back"; hand = 3; if (t > 14) words = null; } else if (step == 0) { boolean now = it.act == Fencer.WIND && it.line == Fencer.LOW; words = "Swipe down"; hand = now || t < 3 ? 4 : -1; if (!now && t > 3) words = null; } else { words = "Flick down"; hand = 5; if (t > 10) words = null; }
         if (d.phase == Duel.POINT) return; if (words == null) { shown = Math.max(0, shown - dt * 3); return; } if (!words.equals(last)) { last = words; shown = 0; } shown = Math.min(1, shown + dt * 1.8f);
-        Wire v = s.hang; v.warp = null; v.color(App.INK, 0.6f); float k = 0.33f, y = 1.44f, tw = s.letters.width(words, k); s.letters.write(v, words, s.cx - tw / 2, y, 0.12f, k, 0.0155f, shown); if (hand >= 0) hand(s.over, s, hand);
+        Wire v = s.hang; v.warp = null; v.color(App.INK, 0.6f); float k = 0.33f, y = Math.max(1.90f, s.cy + s.tall() / 2 - 0.80f), tw = s.letters.width(words, k); s.letters.write(v, words, s.cx - tw / 2, y, 0.12f, k, 0.0155f, shown); if (hand >= 0) hand(s.over, s, hand);
     }
     private String last = "";
     /** A hand of wire that shows the movement, over the shelf at the lower right. */

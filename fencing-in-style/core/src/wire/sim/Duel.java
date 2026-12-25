@@ -23,6 +23,8 @@ public final class Duel {
     public float startGap = 1.75f;
     /** Seconds without a touch. */
     public float quiet;
+    /** How often each has tried a parry or taken a lunge back: signs of thought. */
+    public final int[] thought = {0, 0};
     public Watcher watch;
     private final int[] was = {0, 0};
     private float pending = -1; private int pendingBy;
@@ -39,7 +41,7 @@ public final class Duel {
         t += DT; clock += DT;
         if (phase == READY) { if (t > 0.7f) { phase = FIGHT; t = 0; say(E_FIGHT, 0); } return; }
         if (rocks > 0) slope = rocks * (float) Math.sin(clock * 0.95);
-        if (phase == POINT) { settle(); if (over() ? t > 1.5f : t > 1.3f && home()) { if (over()) { phase = OVER; t = 0; say(E_OVER, winner()); } else { start(); say(E_RESET, 0); } } return; }
+        if (phase == POINT) { settle(); if (over() ? t > 1.5f : t > (fell ? 0.9f : 1.3f) && home()) { if (over()) { phase = OVER; t = 0; say(E_OVER, winner()); } else { start(); say(E_RESET, 0); } } return; }
         if (phase == OVER) { settle(); return; }
         quiet += DT;
         for (Fencer a : f) a.step(DT, this);
@@ -47,13 +49,15 @@ public final class Duel {
             Fencer a = f[i];
             if (a.act != was[i]) {
                 if (a.act == Fencer.WIND) say(E_WIND, i); else if (a.act == Fencer.THRUST) say(E_LEAP, i); else if (a.act == Fencer.RECOVER && !a.stopped) say(E_SHORT, i);
-                else if (a.act == Fencer.PARRY) say(E_SWISH, i); else if (a.act == Fencer.HOP) say(E_HOP, i); else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) say(E_FEINT, i);
+                else if (a.act == Fencer.PARRY) { thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) say(E_HOP, i); else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { thought[i]++; say(E_FEINT, i); }
                 was[i] = a.act;
             }
         }
+        // Blades first: at close quarters the point is there before the bodies touch.
+        for (int i = 0; i < 2 && phase == FIGHT; i++) meet(i);
+        if (phase != FIGHT) return;
         bump(); edges();
         if (phase != FIGHT) return;
-        for (int i = 0; i < 2; i++) meet(i);
         if (pending >= 0) { pending += DT; if (pending > 0.05f) touch(pendingBy); }
     }
 
@@ -62,7 +66,6 @@ public final class Duel {
         float over = NEAR - gap();
         if (over > 0) {
             Fencer a = f[0], b = f[1]; float pa = 0.5f, pb = 0.5f;
-            if (a.act == Fencer.THRUST && !a.stopped) { a.stopped = true; a.met = a.out; } if (b.act == Fencer.THRUST && !b.stopped) { b.stopped = true; b.met = b.out; }
             if (a.v > 0 && b.v >= 0) { pa = 1; pb = 0; } else if (b.v < 0 && a.v <= 0) { pa = 0; pb = 1; }
             a.x -= over * pa; b.x += over * pb; if (a.v > 0) a.v = 0; if (b.v < 0) b.v = 0;
         }
@@ -95,12 +98,12 @@ public final class Duel {
     }
     private void point(int who) { last = who; if (who != 1) f[0].score++; if (who != 0) f[1].score++; phase = POINT; t = 0; pending = -1; quiet = 0; }
     private void settle() {
-        for (int i = 0; i < 2; i++) { Fencer a = f[i]; a.t += DT; a.sinceHit += DT; a.sinceClash += DT; if (t < 1.3f || over()) a.v = 0; if (a.act == Fencer.THRUST || a.act == Fencer.WIND || a.act == Fencer.RECOVER || a.act == Fencer.OPEN) { if (t > 0.35f) a.out = Math.max(0, a.out - DT * (0.2f + a.out * 5)); } }
+        for (int i = 0; i < 2; i++) { Fencer a = f[i]; a.t += DT; a.sinceHit += DT; a.sinceClash += DT; if (t < (fell ? 0.9f : 1.3f) || over()) a.v = 0; if (a.act == Fencer.THRUST || a.act == Fencer.WIND || a.act == Fencer.RECOVER || a.act == Fencer.OPEN) { if (t > 0.35f) a.out = Math.max(0, a.out - DT * (0.2f + a.out * 5)); } }
     }
     /** After a touch both walk back to where they began. */
     private boolean home() {
         float m = (left + right) / 2, h = Math.min(startGap, (right - left) / 2 - 0.35f); boolean there = true;
-        for (int i = 0; i < 2; i++) { Fencer a = f[i]; float goal = i == 0 ? m - h : m + h, d = goal - a.x; if (a.act != Fencer.GUARD) { if (a.act == Fencer.FALL) a.x = i == 0 ? left + 0.1f : right - 0.1f; a.go(Fencer.GUARD); a.running = false; } a.out = Math.max(0, a.out - DT * 3); float v = Math.max(-2.3f, Math.min(2.3f, d * 6)); a.v += Math.max(-14 * DT, Math.min(14 * DT, v - a.v)); a.x += a.v * DT; if (Math.abs(d) > 0.03f) there = false; }
+        for (int i = 0; i < 2; i++) { Fencer a = f[i]; float goal = i == 0 ? m - h : m + h, d = goal - a.x; if (a.act != Fencer.GUARD) { if (a.act == Fencer.FALL) a.x = i == 0 ? left + 0.1f : right - 0.1f; a.go(Fencer.GUARD); a.running = false; } if (fell && i == 1 - last && t < 1.65f) { a.v = 0; there = false; continue; } a.out = Math.max(0, a.out - DT * 3); float v = Math.max(-2.3f, Math.min(2.3f, d * 6)); a.v += Math.max(-14 * DT, Math.min(14 * DT, v - a.v)); a.x += a.v * DT; if (Math.abs(d) > 0.03f) there = false; }
         return there || t > 4;
     }
     /** Cuts the pause after a touch short. */

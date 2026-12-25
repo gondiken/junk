@@ -46,12 +46,14 @@ public final class Fencer {
         boolean quick = chance > 0 && (act == GUARD || act == PARRY);
         if (!quick && !free()) return false;
         riposte = quick; running = run && !quick; line = l; stopped = false; met = -1;
-        wind = quick ? 0.10f : run ? kit.wind + 0.10f : kit.wind;
+        wind = quick ? 0.12f : run ? kit.wind + 0.10f : kit.wind;
         // Steps already going forward carry into the lunge.
         float carry = Math.max(0, v * dir) * 0.09f;
         far = run ? 1.75f : kit.leap + carry; fast = run ? 0.42f : 0.15f + carry * 0.1f;
         chance = 0; go(WIND); return true;
     }
+    /** The answer after a parry begins at the first touch; the way the finger then goes chooses its line. */
+    public void aim(int l) { if (riposte && act == WIND) line = l; }
     /** Takes a lunge back before the leap. */
     public boolean feint() {
         if (act != WIND || riposte) return false;
