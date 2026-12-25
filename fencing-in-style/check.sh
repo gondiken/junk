@@ -14,4 +14,5 @@ wait $A; wait $B; wait $C
 ./run.sh wire.desktop.Glitch monkey 2 600 & B=$!
 ./run.sh wire.desktop.Glitch monkey 3 600 & C=$!
 wait $A; wait $B; wait $C
+./run.sh wire.desktop.Glitch elbows 'seen=1;taught=7;won=12' 120
 ./run.sh wire.desktop.Listen build/listen

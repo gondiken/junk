@@ -71,7 +71,7 @@ public final class App {
             case Duel.E_FEINT: sound.swish(pan, 1.2f); break;
             case Duel.E_SWISH: sound.swish(pan, 1); break;
             case Duel.E_HOP: sound.hop(pan); break;
-            case Duel.E_PARRY: { Body b = body[i], o = body[1 - i]; flash((b.handX + o.tipX) / 2, (b.handY + b.tipY) / 2 + 0.05f, 0.75f, 1); b.ring(7); o.ring(-11); sound.clash(pan); p.tick(0.5f); slow(0.35f, 0.10f); fright = 0.6f; break; }
+            case Duel.E_PARRY: { Body b = body[i], o = body[1 - i]; flash(b.handX * 0.6f + b.tipX * 0.4f, b.handY * 0.6f + b.tipY * 0.4f, 0.75f, 1); b.ring(7); o.ring(-11); sound.clash(pan); p.tick(0.5f); slow(0.35f, 0.10f); fright = 0.6f; break; }
             case Duel.E_HIT: case Duel.E_BOTH: {
                 for (int k = 0; k < 2; k++) if (kind == Duel.E_BOTH || k == i) { body[1 - k].quiver(1); Body b = body[k]; if (k == 1 && kind == Duel.E_BOTH) System.arraycopy(burst, 0, burst2, 0, 6); flash(d.f[1 - k].body() + d.f[1 - k].dir * 0.10f, b.tipY, 0.75f, k == 0 ? 2 : 3); }
                 body[1].late = kind == Duel.E_BOTH ? 0.28f : 0;
@@ -117,7 +117,7 @@ public final class App {
         leftover += g; while (leftover >= Duel.DT) { leftover -= Duel.DT; if (brain != null) { r.turn(d, brain); if (coach == null || !coach.calm()) brain.step(Duel.DT); } d.step(); }
         if (d.phase == Duel.OVER) over += dt; boolean between = d.phase == Duel.POINT && d.t > 0.45f || d.phase == Duel.OVER; for (int k = 0; k < 2; k++) { Body b = body[k]; b.masked = !(between && (d.phase == Duel.OVER || d.t > 0.45f + 0.35f * k)) && !(d.phase == Duel.READY && d.t < 0.12f && ringsA + ringsB + d.f[0].score + d.f[1].score == 0); if (d.phase == Duel.FIGHT) b.mood += (0 - b.mood) * Math.min(1, dt * 2); b.follow(d.f[k], d.f[1 - k].body(), Math.max(1e-4f, g), leftover); if (b.landed > 0) { b.landed = 0; sound.step((d.f[k].x - s.cx) / 4, Math.abs(d.f[k].v)); } }
         // The view keeps both in sight, a little closer when they are close.
-        float a = d.f[0].body(), b = d.f[1].body(), gap = b - a, want = Math.max(5.5f, Math.min(7.6f, gap + 2.75f)), mid = (a + b) / 2; if (d.phase == Duel.OVER && !two) { want = 3.1f * w / h; } if (paused) want = Math.max(want + 1.2f, 3.65f * w / h); if (coach != null && coach.speaks() && d.phase != Duel.OVER) want = Math.max(want, 3.10f * w / h); want = Math.max(want, 2.85f * w / h);
+        float a = d.f[0].body(), b = d.f[1].body(), gap = b - a, want = Math.max(5.5f, Math.min(7.6f, gap + 2.75f)), mid = (a + b) / 2; if (d.phase == Duel.OVER && !two) { want = 3.1f * w / h; } if (paused) want = Math.max(want + 1.2f, 3.65f * w / h); if (hint() || coach != null && coach.speaks() && d.phase != Duel.OVER) want = Math.max(want, 3.10f * w / h); want = Math.max(want, 2.85f * w / h);
         if (in < 0.03f) { s.wide = want; s.cx = mid; } else { s.wide += (want - s.wide) * Math.min(1, real * 2.6f); s.cx += (mid - s.cx) * Math.min(1, real * 4.5f); } s.cy = 0.33f + s.tall() * 0.235f; s.left = d.left; s.right = d.right; s.begin();
         drift(place, dt); boolean dark = !two && r.has("dark"), sw = !two && r.has("swing"); s.pool += ((dark ? 0.90f : place == 4 && !two ? 0.45f : 0) - s.pool) * Math.min(1, dt * 3); s.poolX = mid; s.poolY = 0.95f; s.lampX = sw ? 2.6f * (float) Math.sin(swing * 1.25) : 0; s.tilt = d.slope; ghostly = !two && r.has("screen") ? Math.min(1, ghostly + dt) : 0; s.begin();
         fright = Math.max(0, fright - dt * 1.2f); props(place, mid);
@@ -157,8 +157,12 @@ public final class App {
         burst[0] += dt; float t = burst[0] / 0.26f; if (t >= 1) return; int kind = (int) burst[4]; Wire v = s.over; v.warp = null; v.sides = 5; v.sub = 1; v.color(kind == 1 ? 0xfff0c0 : kind == 2 ? RED : looks[1].color, 0.5f); int n = kind == 1 ? 7 : 11; float r0 = 0.05f + 0.22f * ease(t), r1 = r0 + (kind == 1 ? 0.10f : 0.17f) * (1 - t * t);
         for (int i = 0; i < n; i++) { float a = i * 6.2832f / n + kind, m = i % 2 == 0 ? 1 : 0.72f; v.begin(0.010f * (1 - 0.6f * t)); v.p(burst[1] + (float) Math.cos(a) * r0 * m, burst[2] + (float) Math.sin(a) * r0 * m, burst[3]); v.p(burst[1] + (float) Math.cos(a) * r1 * m, burst[2] + (float) Math.sin(a) * r1 * m, burst[3]); v.end(false); }
     }
+    private float nameK = 0.42f;
+    /** Two words for one who has lost twice without ever trying to parry. */
+    private boolean hint() { return same >= 2 && !two && !line && coach == null && in < 8 && d.thought[0] == 0 && d.phase != Duel.OVER; }
     private void names(float dt) {
-        if (two || line || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); if (t <= 0.02f) return; String n = same >= 2 ? "Tap to parry" : Rival.ALL[rival].name; float k = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); if (k < 0.12f) return; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
+        if (hint()) { String n = "Tap to parry"; Wire v = s.hang; v.warp = null; v.color(INK, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, 0.33f) / 2, Math.max(1.90f, s.cy + s.tall() / 2 - 0.80f), 0.12f, 0.33f, 0.0155f, ease(in / 0.8f)); return; }
+        if (two || line || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); if (t <= 0.02f) return; String n = Rival.ALL[rival].name; if (in < 0.3f) nameK = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); float k = nameK; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
     }
 
     // ---- Signs: small shapes of wire that can be tapped ---------------------------------------------------------------
@@ -239,7 +243,7 @@ public final class App {
         for (int k = 0; k < Gear.KINDS; k++) { int own = Gear.owned(k, save.won), all = Gear.all(k); float y = cellY(k); v.color(INK, 0.5f); v.begin(0.008f); v.p(cellX(k, 0) - 0.22f, y + 0.19f, 0.06f); v.p(cellX(k, all - 1) + 0.22f, y + 0.19f, 0.06f); v.end(false);
             for (int i = 0; i < all; i++) { boolean have = i < own, on = save.wear[k] == i, news = shown >= 0 && Gear.PRIZE[shown] == k && Gear.which(shown) == i; float x = cellX(k, i); item(have ? v : s.ghost, k, i, x, y, 0.16f, on ? 0.84f : 0.76f, RED, news ? 0.7f * (float) Math.sin(time * 4) : 0); if (on) { v.color(GOLD, 0.8f); v.ring(x, y, 0.10f, 0.215f, 0.013f, 0, 0); } else if (news) { v.color(GOLD, 0.8f); v.ring(x, y, 0.10f, 0.20f + 0.015f * (float) Math.sin(time * 5), 0.008f, 0, 0); } } }
         // Three wires with beads: reach, quickness, parry.
-        int[] m = Gear.measures(save.wear); for (int k = 0; k < 3; k++) { float y = s.cy + s.tall() / 2 - 0.30f - k * 0.155f, x = edgeL() + 0.98f; v.color(INK, 0.6f); v.begin(0.006f); v.p(x, y, 0.12f); v.p(x + 0.70f, y, 0.12f); v.end(false); icon(v, k, x - 0.17f, y); v.color(RED, 0.6f); int n = Math.max(1, Math.min(7, m[k])); for (int i = 0; i < n; i++) v.bead(x + 0.06f + i * 0.096f, y, 0.12f, 0.036f); }
+        int[] m = Gear.measures(save.wear); for (int k = 0; k < 3; k++) { float y = s.cy + s.tall() / 2 - 0.30f - k * 0.155f, x = edgeL() + 0.93f; v.color(INK, 0.6f); v.begin(0.006f); v.p(x, y, 0.12f); v.p(x + 0.60f, y, 0.12f); v.end(false); icon(v, k, x - 0.17f, y); v.color(RED, 0.6f); int n = Math.max(1, Math.min(7, m[k])); for (int i = 0; i < n; i++) v.bead(x + 0.05f + i * 0.083f, y, 0.12f, 0.034f); }
         clearSigns(); sign(BACK, edgeL() + 0.32f, s.cy + s.tall() / 2 - 0.36f, 0.15f); sign(PLAY, edgeR() - 0.32f, 0.30f, 0.17f);
     }
     /** Reach: a long blade. Quickness: an arrow head with lines. Parry: a guard with a blade across. */
@@ -326,6 +330,7 @@ public final class App {
     }
     /** Rival shown and whether its blade is up, for the checks. */
     public Duel duel() { return d; }
+    public Body figure(int k) { return body[k]; }
     /** For the checks: the next fight of the road, and the way back to the road. */
     public void fightNext() { fight(Math.min(save.won, Save.ROAD - 1)); }
     public void go2() { go(ROAD); }

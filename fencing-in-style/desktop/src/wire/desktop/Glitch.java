@@ -7,9 +7,10 @@ import javax.imageio.ImageIO;
 import wire.game.App;
 
 /**
- * Two checks through the touch screen.
+ * Three checks through the touch screen.
  * Glitch play folder save seconds: draws every frame while a thinking player fences, and looks for what blinks (a frame unlike both neighbours, while those agree) or jumps (a change far above those around it).
  * Glitch monkey seed seconds: random fingers, also several at once, with pauses, returns and new sizes; it only has to survive and end on a known screen.
+ * Glitch elbows save seconds: elbows must swing, not snap.
  */
 public final class Glitch {
     static final int W = 480, H = 216; static int[] a, b; static int n, blinks, jumps; static final double[] was = new double[8]; static String dir; static BufferedImage prev, cur;
@@ -32,6 +33,15 @@ public final class Glitch {
         while (Tour.clock - t0 < seconds) { h.step(); Tour.step(1 / 60.0); }
         System.out.printf("%s: %d frames, blinks %d, jumps %d, ended at %s%n", save, n, blinks, jumps, Tour.app.where());
     }
+    /** Elbows seen from their shoulders: how often one moves further than 13 cm in a sixtieth of a second, and during what. */
+    static void elbows(String save, double seconds) throws Exception {
+        Tour.open(save, W, H); Tour.gl.skip = true; Tour.run(1); Tour.app.fightNext(); Hands h = new Hands(Tour.app, W, H, "thinker", 3); double t0 = Tour.clock; float[][] was = new float[2][]; String[] act = {"guard", "wind", "thrust", "recover", "parry", "open", "hop", "fall", "struck"}; java.util.TreeMap<String, Integer> far = new java.util.TreeMap<String, Integer>(); float most = 0; int frames = 0;
+        while (Tour.clock - t0 < seconds) {
+            h.step(); Tour.step(1 / 60.0); wire.sim.Duel d = Tour.app.duel(); if (d.phase == wire.sim.Duel.OVER) { Tour.app.fightNext(); was = new float[2][]; Tour.step(1 / 60.0); continue; } frames++;
+            for (int k = 0; k < 2; k++) { float[] e = Tour.app.figure(k).seen.clone(); if (was[k] != null) for (int i = 0; i < 4; i += i == 0 ? 3 : 9) { float m = (float) Math.hypot(e[i] - was[k][i], e[i + 1] - was[k][i + 1]); most = Math.max(most, m); if (m > 0.13f) { String n = (i == 0 ? "back arm, " : "sword arm, ") + act[d.f[k].act]; Integer c = far.get(n); far.put(n, c == null ? 1 : c + 1); } } was[k] = e; }
+        }
+        System.out.printf("%s: elbows in %d frames, furthest %.2f m, too far: %s%n", save, frames, most, far);
+    }
     static void monkey(long seed, double seconds) {
         Random r = new Random(seed); Tour.open(r.nextBoolean() ? "" : "seen=1;taught=7;won=" + r.nextInt(31), W, H); Tour.gl.skip = true; boolean[] on = new boolean[5]; float[] x = new float[5], y = new float[5]; double t0 = Tour.clock; java.util.TreeMap<String, Integer> seen = new java.util.TreeMap<String, Integer>();
         while (Tour.clock - t0 < seconds) {
@@ -41,5 +51,5 @@ public final class Glitch {
         }
         System.out.println("monkey " + seed + ": " + seen + " wins " + Tour.app.wins());
     }
-    public static void main(String[] v) throws Exception { if (v[0].equals("monkey")) monkey(Long.parseLong(v[1]), Double.parseDouble(v[2])); else { dir = v[1]; new File(dir).mkdirs(); play(v[2], Double.parseDouble(v[3])); } }
+    public static void main(String[] v) throws Exception { if (v[0].equals("monkey")) monkey(Long.parseLong(v[1]), Double.parseDouble(v[2])); else if (v[0].equals("elbows")) elbows(v[1], Double.parseDouble(v[2])); else { dir = v[1]; new File(dir).mkdirs(); play(v[2], Double.parseDouble(v[3])); } }
 }

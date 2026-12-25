@@ -64,7 +64,7 @@ public final class Body implements Wire.Warp {
             case Fencer.THRUST: case Fencer.RECOVER: lunging = true; break;
             case Fencer.PARRY: k = clamp(t / 0.05f); if (f.covers()) { if (low) { hx = 0.44f; hy = 0.90f; ta = -0.62f; } else { hx = 0.46f; hy = 1.10f; ta = 1.02f; } tz = 0.10f; armStiff = 1500; armDamp = 62; lean = -0.03f; } else { k = clamp((t - f.kit.cover) / f.kit.stray); if (low) { hx = mix(0.34f, 0.50f, k); hy = mix(0.80f, 1.08f, k); ta = mix(-1.1f, 0.16f, k); } else { hx = mix(0.30f, 0.50f, k); hy = mix(1.18f, 1.08f, k); ta = mix(1.75f, 0.16f, k * k); } hz = 0.10f * (1 - k); } break;
             case Fencer.OPEN: k = 1 - clamp((t - 0.30f) / 0.32f); lunging = f.out > 0.15f; hx = 0.42f; hy = mix(1.08f, 1.52f, k); ta = mix(0.16f, 2.1f, k); lean = -0.12f * k; hz = 0.12f * k; armStiff = 700; armDamp = 30; break;
-            case Fencer.HOP: k = sin(clamp(t / 0.30f) * 3.1416f); hipX = 0.10f * k; hipY += 0.02f - (t > 0.30f ? 0.14f * (1 - clamp((t - 0.3f) / 0.14f)) : 0); lean = 0.18f * k; hx = 0.56f; bx = -0.18f; by = 1.30f + 0.12f * k; break;
+            case Fencer.HOP: k = sin(clamp(t / 0.30f) * 3.1416f); hipX = 0.10f * k; hipY += 0.02f - (t > 0.30f ? 0.14f * (1 - clamp((t - 0.3f) / 0.14f)) : 0); lean = 0.18f * k; hx = 0.56f; bx = -0.48f; by = 1.40f + 0.10f * k; break;
             case Fencer.STRUCK: k = t < late ? 0 : 1 - clamp((t - late) / 0.7f); lean = -0.34f * k; hipX = -0.12f * k; hipY -= 0.05f * k; hx = 0.40f; hy = mix(1.0f, 1.30f, k); ta = mix(-0.5f, 1.3f, k); bx = -0.42f; by = mix(1.05f, 1.5f, k); head = -0.35f * k; if (late > 0) { hx = 0.44f; hy = mix(0.86f, 1.02f, k); ta = mix(-0.9f, 0.2f, k); bx = -0.20f; by = mix(0.86f, 1.05f, k); lean *= 0.55f; head = 0.12f * sin(t * 9) * (1 - k); } stiff = 170; damp = 13; armStiff = 170; armDamp = 11; break;
             case Fencer.FALL: k = clamp(t / 0.35f); lean = -0.5f * k; hx = 0.30f; hy = 1.45f + 0.12f * sin(t * 21); ta = 1.5f + sin(t * 17) * 0.7f; bx = -0.30f; by = 1.45f + 0.12f * sin(t * 21 + 2); break;
             default: // On guard: weight follows the steps.
@@ -176,17 +176,26 @@ public final class Body implements Wire.Warp {
         sash(w, hx, hy, sl, cl, b);
         // ---- The arm behind.
         float bsx = shx - 0.10f, bsy = shy - 0.01f, bhx = hx + s[BACKX] + sl * 0.3f, bhy = s[BACKY] + jump + (hy - 0.80f) * 0.5f; float d = (float) Math.hypot(bhx - bsx, bhy - bsy), mx = UPPER + FORE - 0.01f; if (d > mx) { bhx = bsx + (bhx - bsx) / d * mx; bhy = bsy + (bhy - bsy) / d * mx; }
-        joint(bsx, bsy, bhx, bhy, UPPER, FORE, by() ? 1 : -1); float ez = -0.13f;
+        float ez = -0.13f;
         // With the hand raised behind, the elbow hangs back and low, clear of the head; on its way there it swings out to the side.
-        if (!by()) { float k = ease((bhy - bsy + 0.12f) / 0.24f) * 3.1416f, ux = j[0], uy = j[1]; joint(bsx, bsy, bhx, bhy, UPPER, FORE, 1); float mxx = (ux + j[0]) / 2, my = (uy + j[1]) / 2, ox2 = ux - mxx, oy2 = uy - my; j[0] = mxx + ox2 * cos(k); j[1] = my + oy2 * cos(k); ez -= (float) Math.hypot(ox2, oy2) * sin(k); }
-        arm(w, bsx, bsy, -0.09f, j[0], j[1], ez, bhx, bhy, -0.12f, m, po); hand(w, j[0], j[1], bhx, bhy, -0.12f);
+        float pass = (float) Math.max(0, Math.min(0.05, clock - bent)) * 26; bent = clock;
+        float goal = by() ? 3.1416f : ease((bhy - bsy + 0.12f) / 0.24f) * 3.1416f; backTurn += Math.max(-pass, Math.min(pass, goal - backTurn)); ez -= elbow(bsx, bsy, bhx, bhy, -1, backTurn);
+        seen[0] = j[0] - bsx; seen[1] = j[1] - bsy; seen[2] = bsy; arm(w, bsx, bsy, -0.09f, j[0], j[1], ez, bhx, bhy, -0.12f, m, po); hand(w, j[0], j[1], bhx, bhy, -0.12f);
         // ---- The head on its neck.
         head(w, nx, ny, lean);
         // ---- The arm with the blade.
         float hax = hx + s[HANDX] + sl * 0.25f, hay = s[HANDY] + jump + (hy - 0.80f) * 0.55f, hz = 0.12f + s[HANDZ]; d = (float) Math.hypot(hax - shx, hay - shy); if (d > mx) { hax = shx + (hax - shx) / d * mx; hay = shy + (hay - shy) / d * mx; }
-        joint(shx, shy, hax, hay, UPPER, FORE, 1); if (j[1] > Math.max(shy, hay) + 0.05f) joint(shx, shy, hax, hay, UPPER, FORE, -1); arm(w, shx, shy, 0.09f, j[0], j[1], 0.13f, hax, hay, hz, m, po);
+        joint(shx, shy, hax, hay, UPPER, FORE, 1); float above = j[1] - Math.max(shy, hay); if (above > 0.05f) over = true; else if (above < -0.03f) over = false; armTurn += Math.max(-pass, Math.min(pass, (over ? 3.1416f : 0) - armTurn)); float az = 0.13f + elbow(shx, shy, hax, hay, 1, armTurn); seen[3] = j[0] - shx; seen[4] = j[1] - shy; arm(w, shx, shy, 0.09f, j[0], j[1], az, hax, hay, hz, m, po);
         blade(w, hax, hay, hz); w.warp = null;
     }
+    /** An elbow swings from one side of the arm to the other over time, never at once. */
+    private float bent, backTurn, armTurn; private boolean over;
+    /** The elbow turned by an angle round the line from shoulder to hand; returns how far it stands out to the side. */
+    private float elbow(float sx, float sy, float hx, float hy, int side, float angle) {
+        joint(sx, sy, hx, hy, UPPER, FORE, side); float ux = j[0], uy = j[1]; joint(sx, sy, hx, hy, UPPER, FORE, -side); float mx = (ux + j[0]) / 2, my = (uy + j[1]) / 2, ox = ux - mx, oy = uy - my, c = cos(angle); j[0] = mx + ox * c; j[1] = my + oy * c; return (float) Math.hypot(ox, oy) * Math.abs(sin(angle));
+    }
+    /** For the checks: where the elbows are, seen from their shoulders. */
+    public final float[] seen = new float[5];
     private boolean by() { return s[BACKX] > -0.05f; }
     private void trunk(Wire w, float hx, float hy, float sl, float cl, float x, float h, float z) { float k = clamp(h / 0.5f); /* the back curves a little */ float c = 0.02f * sin(k * 3.14f); w.p(hx + sl * h + cl * (x - c), hy + cl * h - sl * (x - c), z); }
 
