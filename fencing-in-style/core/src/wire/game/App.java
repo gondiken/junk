@@ -162,7 +162,7 @@ public final class App {
     private boolean hint() { return same >= 2 && !two && !line && coach == null && in < 8 && d.thought[0] == 0 && d.phase != Duel.OVER; }
     private void names(float dt) {
         if (hint()) { String n = "Tap to parry"; Wire v = s.hang; v.warp = null; v.color(INK, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, 0.33f) / 2, Math.max(1.90f, s.cy + s.tall() / 2 - 0.80f), 0.12f, 0.33f, 0.0155f, ease(in / 0.8f)); return; }
-        if (two || line || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); if (t <= 0.02f) return; String n = Rival.ALL[rival].name; if (in < 0.3f) nameK = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); float k = nameK; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
+        if (two || line || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); t *= ease((d.gap() - 2.3f) / 0.5f); if (t <= 0.02f) return; String n = Rival.ALL[rival].name; if (in < 0.3f) nameK = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); float k = nameK; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
     }
 
     // ---- Signs: small shapes of wire that can be tapped ---------------------------------------------------------------

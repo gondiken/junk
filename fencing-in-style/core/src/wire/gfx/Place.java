@@ -9,7 +9,7 @@ public final class Place {
         new Place(0xb4cbc6, 0xd9b27e, 0xfff4e0, 0x6f8496, -1.6f, 4.4f, 4.0f, 1.16f, 0.44f, -1.6f, 1.6f, 0.35f), // kitchen
         new Place(0xefe3cf, 0xa5b4ae, 0xffdcae, 0x7f8fb4, -3.8f, 3.2f, 4.6f, 1.18f, 0.44f, 0, 0, 0), // harbour, evening
         new Place(0xdb9a6a, 0xb06a44, 0xffe9c4, 0x7d5560, 1.8f, 4.0f, 4.2f, 1.20f, 0.38f, 0, 0, 0), // fair
-        new Place(0x7f8fb0, 0x8a6a58, 0xffd79a, 0x3d4a78, -1.2f, 2.9f, 3.2f, 1.45f, 0.34f, 0, 0, 0), // night
+        new Place(0x7f8fb0, 0x8a6a58, 0xffd79a, 0x5a6aa0, -1.2f, 2.9f, 3.2f, 1.50f, 0.50f, 0, 0, 0), // night
         new Place(0xc3c79d, 0x9c5a3c, 0xfff1cc, 0x6a7a6a, -2.0f, 4.2f, 4.2f, 1.18f, 0.42f, 1.8f, 1.7f, 0.4f), // palace
     };
 }
