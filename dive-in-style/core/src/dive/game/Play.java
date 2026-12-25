@@ -488,7 +488,7 @@ public final class Play {
         judge();
         sound.result(me.entry, synced, true);
         me.glad = me.entry >= Dive.CLEAN && !(over && !won);
-        mate.glad = synced || mate.entry >= Dive.CLEAN && me.entry > Dive.FLOP;
+        mate.glad = (synced || mate.entry >= Dive.CLEAN && me.entry > Dive.FLOP) && !(over && !won);
     }
 
     private int meTurns, mateTurns;
@@ -764,7 +764,7 @@ public final class Play {
                 boolean enough = my && enough(v);
                 float tall = w * (0.066f + 0.022f * tickPulse), y = scene.toY(d.y) + tall * 0.5f;
                 // Clear of a stretched body; with a partner, halfway between the two once they come close.
-                float beside = mate != null && my ? Math.min(1.45f, (across() - mate.x - d.x) * 0.5f) : 1.45f, x = scene.toX(d.x + beside);
+                float beside = mate != null && my ? Math.min(1.75f, (across() - mate.x - d.x) * 0.5f) : 1.75f, x = scene.toX(d.x + beside);
                 x = Math.min(x, w - tall * Letters.width("" + v) * 0.5f - w * 0.07f);
                 if (enough) wreathNumber(k, "" + v, x, y, tall);
                 else number(k, "" + v, x, y, tall, k.ground == Look.CREAM ? Look.BLACK : k.extra);
