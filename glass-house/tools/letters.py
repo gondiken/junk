@@ -44,20 +44,24 @@ def area(p):
 def logo(font, scale):
     f = TTFont(font)
     w = Window(200, 120)
-    A, B, C = ('#f6f3e6', '#d6e8f2', '#a9cfe8'), ('#d6e8f2', '#f6f3e6', '#bcd9ec'), ('#fbe9b8', '#f6f3e6', '#d6e8f2')
-    G, H = ('#ffd873', '#f6b83c', '#e89a24'), ('#f9c650', '#ffd873', '#eba832')
-    line(w, f, 'Cathedral', 14, 172, 35, (G, H, G, G, H, G, H, G, H), 0.8)
-    line(w, f, 'Curling', 6, 188, 96, (A, B, C, A, B, C, A), 0.8)
+    # Each letter of the big word in one jewel, from pale at the top to deep at the foot.
+    R, S, G, V, T = ('#ffd0c8', '#ff6a62', '#d8203a'), ('#d8ecff', '#6fb4ff', '#2468d8'), ('#fff0b0', '#ffcf4a', '#ee9a18'), ('#ecdcff', '#b48cff', '#7440d0'), ('#d4fbe8', '#5fdca0', '#149a62')
+    W = ('#fff4d6',)
+    line(w, f, 'Curling', 6, 188, 58, (S, G, R, T, V, S, G), 0.8)
+    line(w, f, 'in Style', 25, 150, 107, (W,) * 8, 1.6, cut=False)
     return np.asarray(w.render(scale, lead=.95, seed=12, bloom=.12, light=1.35, solder=False))
 
 
-def line(w, f, word, x, width, base, colours, gap):
-    after_l = 3.5 if 'li' in word else 0
+def line(w, f, word, x, width, base, colours, gap, cut=True):
+    after_l = 3.5 if word == 'Curling' else 0
     wide = sum(outline(f, ch)[1] for ch in word)
     kk = (width - after_l - gap * (len(word) - 1)) / wide
     for ch, c in zip(word, colours):
         o, adv = outline(f, ch)
-        if ch == 'i':
+        if not o:
+            x += adv * kk + gap
+            continue
+        if ch == 'i' and word == 'Curling':
             # The dot of the i is the target.
             dot = max(o, key=lambda p: min(b for _, b in p))
             o = [p for p in o if p is not dot]
@@ -73,11 +77,19 @@ def line(w, f, word, x, width, base, colours, gap):
         for q in sorted(o, key=lambda p: -abs(area(p))):
             g = Polygon([(x + a * kk, base - b * kk) for a, b in q]).buffer(0)
             body = g if body is None else body.union(g) if np.sign(area(q)) == s else body.difference(g)
+        if not cut:
+            for g in getattr(body, 'geoms', [body]):
+                hole = [list(q.coords) for q in g.interiors]
+                w.pane(list(g.exterior.coords), c[0], False)
+                for q in hole:
+                    w.pane(q, None, False)
+            x += adv * kk + gap
+            continue
         # Each letter is cut from several sheets, the way a glazier would have to.
         x0_, y0_, x1_, y1_ = body.bounds
         r = np.random.default_rng(ord(ch) * 7)
         ys = [y0_ - 9] + [y0_ + (y1_ - y0_) * t for t in (0.30 + r.uniform(-.07, .07), 0.66 + r.uniform(-.07, .07))] + [y1_ + 9]
-        tilt = r.uniform(-5, 5, 4)
+        tilt = r.uniform(-5, 5, 4) * min(1, (y1_ - y0_) / 45)
         for j in range(3):
             strip = Polygon([(x0_ - 5, ys[j] - tilt[j]), (x1_ + 5, ys[j] + tilt[j]), (x1_ + 5, ys[j + 1] + tilt[j + 1]), (x0_ - 5, ys[j + 1] - tilt[j + 1])])
             part = body.intersection(strip)
