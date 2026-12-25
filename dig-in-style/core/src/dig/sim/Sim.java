@@ -159,26 +159,28 @@ public final class Sim {
         for (int i = 0; i < N && !hot; i++) hot = mat[i] == EMBER;
         for (Plant p : plants) {
             if (p.full()) continue;
-            int need = 0, have = 0, low = p.y + DEEP * p.up;
+            int need = 0, have = 0, red = 0, yellow = 0, low = p.y + DEEP * p.up;
             // The thirsty plants of its colour that stand as high or higher take from the same water.
             for (Plant q : plants) if (q.hue == p.hue && !q.full() && (q.y - p.y) * down <= 0) need += q.need - q.had;
             for (int i = 0; i < N; i++) {
                 byte m = mat[i];
                 if (m != WATER && m != ICE && m != STEAM) continue;
                 if (hue[i] != p.hue && !(p.hue == MIX && (hue[i] == RED || hue[i] == YELLOW))) continue;
-                if (hot || turns || m == STEAM || (i / W - low) * down <= 0) have++;
+                if (hot || turns || m == STEAM || (i / W - low) * down <= 0) { if (p.hue != MIX || hue[i] == MIX) have++; else if (hue[i] == RED) red++; else yellow++; }
             }
+            // Red and yellow make orange in equal parts.
+            have += 2 * Math.min(red, yellow);
             if (have < need) return true;
         }
         return false;
     }
 
-    /** Water of another colour that lies in a plant's bowl. */
+    /** Water of another colour that lies in a plant's bowl. Red and yellow are welcome where orange is wanted. */
     public int wrong(Plant p) {
         int n = 0;
         for (int j = 0; j < DEEP; j++) for (int i = -BOWL + 1; i < BOWL; i++) {
             int k = (p.y + j * p.up) * W + p.x + i;
-            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue) n++;
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue && !(p.hue == MIX && hue[k] != BLUE)) n++;
         }
         return n;
     }
@@ -376,11 +378,41 @@ public final class Sim {
         still = 0;
     }
 
+    private int[] line = new int[N], met = new int[N];
+    private int round;
+
+    /** Where orange is wanted, red and yellow that are joined to the bowl by water find each other: the nearest comes first. */
+    private void stir(Plant p) {
+        if ((tick & 7) != 0) return;
+        int n = 0, spare = 0, swaps = 12;
+        round++;
+        for (int j = DEEP - 1; j >= 0; j--) for (int i = -BOWL + 1; i < BOWL; i++) {
+            int k = (p.y + j * p.up) * W + p.x + i;
+            if (k > W && k < N - W && mat[k] == WATER && hue[k] != MIX && hue[k] != BLUE) { line[n++] = k; met[k] = round; }
+        }
+        int bowl = n;
+        for (int at = 0; at < n && n < 3000 && spare < bowl && swaps > 0; at++) {
+            int c = line[at];
+            for (int k = 0; k < 4; k++) {
+                int q = c + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W);
+                if (met[q] == round || mat[q] != WATER) continue;
+                met[q] = round;
+                line[n++] = q;
+                if (spare >= bowl || swaps <= 0) continue;
+                int in = line[spare];
+                if (hue[q] == MIX) { hue[q] = hue[in]; hue[in] = MIX; }
+                else if (hue[q] == RED + YELLOW - hue[in]) hue[q] = hue[in] = MIX;
+                else continue;
+                spare++; swaps--; still = 0;
+            }
+        }
+    }
+
     private void drink() {
         for (Plant p : plants) {
             if (p.full()) continue;
             int sips = 2;
-            change(p); change(p);
+            if (p.hue == MIX) stir(p); else { change(p); change(p); }
             for (int j = DEEP + 1; j >= -14 && sips > 0; j--) for (int i = -BOWL - 3; i <= BOWL + 3 && sips > 0; i++) {
                 int k = (p.y + j * p.up) * W + p.x + i;
                 if (k < W || k >= N - W || p.x + i < 1 || p.x + i > W - 2) continue;
@@ -409,7 +441,7 @@ public final class Sim {
                     int n = i + (k == 0 ? 1 : W);
                     if (mat[n] == WATER && hue[n] != h && h != MIX && hue[n] != MIX && h != BLUE && hue[n] != BLUE) { hue[n] = MIX; hue[i] = MIX; break; }
                     // Colours spread into each other slowly.
-                    if (mat[n] == WATER && hue[n] != h && (roll() & 3) == 0) { hue[i] = hue[n]; hue[n] = h; break; }
+                    if (mat[n] == WATER && hue[n] != h && (roll() & 1) == 0) { hue[i] = hue[n]; hue[n] = h; break; }
                 }
                 for (int k = 0; k < 4; k++) {
                     int n = i + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W);

@@ -494,6 +494,7 @@ public final class App {
                     // Nothing more can be won this way: taking back steps forward.
                     button("undo", "undo", w / 2, low - 22 * u, 112 * u, false);
                     button("again", "again", w / 2 - 260 * u, low, 70 * u, false);
+                    if (save.shelf(0)) button("tool", "tool" + tool, w - side, low, 70 * u, false);
                     return;
                 }
                 button("undo", "undo", side, low, 70 * u, false);
