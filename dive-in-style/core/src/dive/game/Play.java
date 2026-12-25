@@ -9,11 +9,11 @@ public final class Play {
     public static final int READY = 0, RIVAL = 1, SHOW = 2, TURN = 3, END = 4;
     private static final int DIVES = 3;
 
-    private final Pen p;
+    private Pen p;
     private final Sound sound;
     private final Platform device;
     private final Save save;
-    public final Scene scene;
+    public Scene scene;
     public Level level;
     public Spot spot;
     public Dive me, foe, mate;
@@ -40,7 +40,7 @@ public final class Play {
 
     // The wipe: a border of the pot passes over, and behind it the next turn begins.
     private float wipe = -1;
-    private boolean wiped;
+    private boolean wiped, swap;
 
     private float popT = -1;
     private String pop = "";
@@ -62,6 +62,16 @@ public final class Play {
         this.device = device;
         this.save = save;
         scene = new Scene(gl, p);
+    }
+
+    /** A new drawing surface: the dive goes on where it was. */
+    public void renew(Gl gl, Pen p) {
+        this.p = p;
+        scene = new Scene(gl, p);
+        scene.size(w, h);
+        if (level == null) return;
+        scene.set(level.place, spot);
+        frameNow(true, 0);
     }
 
     public void size(int w, int h) {
@@ -107,6 +117,8 @@ public final class Play {
         gotN = foeN = used = foeUsed = 0;
         round = 0;
         won = over = false;
+        tieT = -1;
+        swap = false;
         ended = 0;
         wipe = -1;
         popT = -1;
@@ -138,6 +150,7 @@ public final class Play {
         state = my ? READY : RIVAL;
         t = 0;
         popT = -1;
+        tieT = -1;
         lastHalves = 0;
         track.clear();
         rushing = false;
@@ -160,9 +173,15 @@ public final class Play {
             if (spot.ringR > 0) pilot.power = aim(foe, spot.ringX);
             else if (spot.rockX > 0) pilot.power = 1;
             int most = Pilot.most(spot, foe.start, pilot.power, 1, 0.20f);
-            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * level.bold + 0.3f * steady(2)));
-            float ease = Math.min(0.09f, save.lost[level.number] * 0.012f);
-            pilot.late = (steady(3) + steady(4) - 1) * 1.6f * (level.unsteady + ease);
+            // The same rival every time, so that a second try is against something known; each loss makes him a little more careful.
+            float bold = level.bold * (1 - 0.05f * Math.min(6, save.lost[level.number]));
+            pilot.want = Math.max(foe.start == Spot.HANDS ? 0 : 1, (int) Math.floor(most * bold + 0.3f * steady(2)));
+            pilot.late = (steady(3) + steady(4) - 1) * 1.6f * level.unsteady;
+            // After two ties he wants too much.
+            if (round > DIVES) {
+                pilot.want = most + 1;
+                pilot.late = 0.25f;
+            }
             pilot.twists = spot.twist && level.bold > 0.8f && round > 0 ? 1 : 0;
             if (pilot.twists > 0 && pilot.want > 1) pilot.want--;
             pilot.wait = 0.9f;
@@ -179,9 +198,9 @@ public final class Play {
         return best;
     }
 
-    /** Numbers from 0 to 1 that depend only on the dive, the try and the round: the rival is not a dice roll for each frame. */
+    /** Numbers from 0 to 1 that depend only on the dive and the round: the rival is not a dice roll for each frame. */
     private float steady(int salt) {
-        int s = level.number * 7919 + save.lost[level.number] * 104729 + round * 1299709 + salt * 15485863 + 12345;
+        int s = level.number * 7919 + round * 1299709 + salt * 15485863 + 12345;
         s = (s ^ s >>> 13) * 1274126177;
         s ^= s >>> 16;
         return (s & 0xFFFF) / 65536f;
@@ -248,17 +267,25 @@ public final class Play {
             if (mate != null) {
                 matePilot = new Pilot(mate);
                 matePilot.want = spot.partner - (me.start == Spot.HANDS ? 1 : 0);
+                mate.whirl = 1.2f;
+                mate.modest = true;
                 mate.press();
                 mate.power = me.power;
                 mate.release();
-                // Keeps to that side of the water.
-                mate.vx *= 0.45f;
+                // Comes down an arm's length beyond where you do.
+                mate.vx = Math.max(0.5f, across() - APART - lands(me) - mate.x) / fall(mate);
             }
         } else if (me.state == Dive.AIR && me.hold) {
             me.release();
             sound.play(Sound.OPEN, 0.5f, 1, 0);
         }
     }
+
+    private static final float APART = 2.15f;
+
+    /** Seconds until the hands meet the water, and where that is. */
+    private static float fall(Dive d) { return (d.vy + (float) Math.sqrt(d.vy * d.vy + 2 * Dive.G * Math.max(0.1f, d.y - 0.9f))) / Dive.G; }
+    private float lands(Dive d) { float t = fall(d); return d.x + d.vx * t + 0.5f * spot.wind * t * t; }
 
     public void cancel() { up(); }
 
@@ -299,6 +326,8 @@ public final class Play {
             wipe += dt / 0.62f;
             if (wipe >= 0.5f && !wiped) {
                 wiped = true;
+                if (swap) my = !my;
+                swap = false;
                 turn();
                 frameNow(true, 0);
             }
@@ -315,7 +344,7 @@ public final class Play {
             if (was == Dive.READY && d.state == Dive.LOAD) sound.play(Sound.CROUCH, 0.5f, 0.9f, -0.2f);
         }
         was = d.state;
-        d.pose = my && time > 4 && d.state == Dive.READY && d.t % 9 > 6.5f ? Body.LOOK_ : Body.STAND;
+        d.pose = my && time > 4 && d.state == Dive.READY && d.t % 6 > 4.2f ? Body.LOOK_ : Body.STAND;
         d.step(go);
         track.see(d);
         if (my && mate != null) {
@@ -323,8 +352,10 @@ public final class Play {
             if (matePilot != null && mate.state == Dive.AIR) matePilot.step(go);
             mate.step(go);
             if (mw == Dive.AIR && mate.state == Dive.UNDER) {
+                mateTurns = turns(mate);
                 scene.water.splash(across() - mate.entryX, mate.entry, mate.entryV);
                 sound.splash(mate.entry, 0.5f, 0.5f);
+                if (state == SHOW) settle();
             }
         }
         Figure f = my ? mine : theirs;
@@ -358,9 +389,9 @@ public final class Play {
         if (was == Dive.UNDER && d.state == Dive.UP) {
             scene.water.stir(d.x + 0.2f);
             sound.play(Sound.RISE, 0.5f, 1, 0.1f);
-            f.face = d.entry >= Dive.CLEAN ? Figure.GLAD : d.entry == Dive.FLOP ? Figure.HURT : Figure.CALM;
+            f.face = over && my && !won ? Figure.SAD : d.entry >= Dive.CLEAN ? Figure.GLAD : d.entry == Dive.FLOP ? Figure.HURT : Figure.CALM;
         }
-        if (state == SHOW && d.state == Dive.UP && d.t > (over ? 0.9f : 1.0f) && wipe < 0) next();
+        if (state == SHOW && d.state == Dive.UP && d.t > (over ? 0.9f : tieT >= 0 ? 1.7f : 1.0f) && wipe < 0) next();
     }
 
     private void landed(Dive d, Figure f) {
@@ -372,13 +403,7 @@ public final class Play {
             shake = my ? 1 : 0.5f;
         }
         int pts = d.points();
-        if (my && mate != null && d.entry > Dive.FLOP) {
-            int have = Math.round((d.roll - d.from) / (float) Math.PI), his = matePilot.want;
-            if (have == his) {
-                synced = true;
-                pts += 20;
-            }
-        }
+        meTurns = turns(d);
         if (my) {
             device.tick(d.entry == Dive.FLOP ? 1 : d.entry == Dive.PERFECT ? 0.8f : 0.5f);
             used |= 1 << d.start;
@@ -402,9 +427,36 @@ public final class Play {
         state = SHOW;
         t = 0;
         rushing = false;
+        if (my && mate != null) {
+            // The verdict waits for the partner.
+            if (mate.state != Dive.AIR) settle();
+            return;
+        }
         judge();
-        sound.result(d.entry, d.onRing || d.onGold || synced, my);
+        sound.result(d.entry, d.onRing || d.onGold, my);
+        d.glad = d.entry >= Dive.CLEAN && tieT < 0 && !(over && my && !won);
     }
+
+    private static int turns(Dive d) { return Math.round((d.roll - d.from) / (float) Math.PI); }
+
+    /** Both are in the water: twenty more if both went in well with as many turns. */
+    private void settle() {
+        if (me.entry > Dive.FLOP && mate.entry > Dive.FLOP && meTurns == mateTurns) {
+            synced = true;
+            score += 20;
+            int i = (gotN + 11) % 12;
+            got[i] += 20;
+            pop = Integer.toString(got[i]);
+            track.points = got[i];
+            if (got[i] > top.points) top.copy(track);
+        }
+        judge();
+        sound.result(me.entry, synced, true);
+        me.glad = me.entry >= Dive.CLEAN && !(over && !won);
+        mate.glad = synced || mate.entry >= Dive.CLEAN && me.entry > Dive.FLOP;
+    }
+
+    private int meTurns, mateTurns;
 
     /** Is it decided? */
     private void judge() {
@@ -415,6 +467,10 @@ public final class Play {
         }
         boolean last = gotN >= DIVES && foeN >= DIVES && gotN == foeN;
         if (last && score != foeScore) { over = true; won = score > foeScore; }
+        else if (last) {
+            tieT = 0;
+            sound.tie();
+        }
         // The rival has no dive left and is already behind.
         else if (foeN >= DIVES && gotN == foeN - 1 && score > foeScore) { over = true; won = true; }
     }
@@ -429,8 +485,9 @@ public final class Play {
             return;
         }
         if (level.contest) {
+            // The other one steps up behind the border, not before.
             if (my) round++;
-            my = !my;
+            swap = true;
         } else round++;
         state = TURN;
         wipe = 0;
@@ -451,6 +508,11 @@ public final class Play {
             f.face = good ? Figure.SAD : Figure.GLAD;
             if (popHow == Dive.ROUGH) { to = Body.LOOK_; f.face = Figure.CALM; }
         }
+        if (tieT >= 0 && state == SHOW) {
+            // Level: neither glad nor sorry.
+            to = Body.LOOK_;
+            f.face = Figure.EFFORT;
+        }
         waiting.go(to, 6, dt);
     }
 
@@ -459,23 +521,35 @@ public final class Play {
     private float barPx() { return insetTop + Math.min(w * 0.235f, h * 0.115f); }
 
     /** Where a partner's own zero lies. */
-    private float across() { return 5.0f; }
+    public float across() { return 5.9f; }
+
+    /** Three dives each and still level. */
+    private boolean tied() { return foe != null && foeN >= DIVES && gotN >= DIVES && !over; }
+
+    private float tieT = -1;
 
     private void frameNow(boolean at, float dt) {
         Dive d = my ? me : foe;
-        float bar = barPx() / h, high = d.state >= Dive.AIR ? Math.min(d.y, spot.high + 1.6f) + 1.15f : spot.high + 2.35f;
-        float low = -1.95f - spot.swell * 0.6f, least = spot.partner > 0 ? 9.2f : 6.9f;
+        float bar = barPx() / h, tall = d.start == Spot.HANDS ? 0.35f : 0, high = d.state >= Dive.AIR ? Math.min(d.y, spot.high + 1.6f) + 1.15f + tall * 0.6f : spot.high + 2.35f + tall;
+        float low = -1.95f - spot.swell * 0.6f, least = 6.9f;
+        // Room below for the choice of a start, so that it hides nothing in the water.
+        if (my && d.state < Dive.AIR && spot.starts > 1) low -= 0.75f;
         if (d.state >= Dive.UNDER) high = 4.4f;
         float span = Math.max(least, (high - low) / (1 - bar)), wide = span * w / h;
         // Always room for the leap itself.
-        float need = d.state >= Dive.UNDER ? 3.4f : spot.partner > 0 ? 5.2f : Math.min(4.6f, 1.0f + Math.max(2.4f, spot.ringX + spot.ringGo + 0.7f));
+        float need = d.state >= Dive.UNDER ? 3.4f : spot.partner > 0 ? across() + 1.7f : Math.min(4.6f, 1.0f + Math.max(2.4f, spot.ringX + spot.ringGo + 0.7f));
         // And for the one who waits behind.
         boolean both = foe != null && spot.swing == 0;
         if (both && d.state < Dive.AIR) need += 0.6f;
         if (wide < need && d.state < Dive.AIR) span *= Math.min(both ? 1.30f : 1.18f, need / wide);
+        if (spot.partner > 0) {
+            // Both of them, all the way.
+            float apart = d.state < Dive.AIR ? across() + 1.7f : Math.abs(across() - mate.x - d.x) + 2.4f;
+            span = Math.max(span, apart * h / w);
+        }
         wide = span * w / h;
         float cx, cy = low + span / 2;
-        if (spot.partner > 0) cx = across() / 2;
+        if (spot.partner > 0) cx = d.state < Dive.AIR ? across() / 2 : (across() - mate.x + d.x) / 2;
         else if (d.state < Dive.AIR) cx = wide / 2 - (both ? 1.70f : Math.min(1.05f, wide * 0.27f));
         else {
             float to = d.state == Dive.AIR ? d.x + d.vx * Math.min(0.5f, d.left()) : d.x + 0.35f;
@@ -518,16 +592,18 @@ public final class Play {
             Figure o = my ? theirs : mine;
             scene.stander(o, waiting, -1.28f, spot.edgeY(d.clock), 0.12f, state == SHOW && waiting.now[Body.ARM0] > 1.6f && popHow < Dive.CLEAN ? 0.10f * Math.abs((float) Math.sin(time * 7)) : 0);
         }
+        // The round picture at the end has the diver in it; nobody is there twice.
+        gone = state == END ? Math.max(0, 1 - ended / 0.25f) : 1;
         trail(d);
         scene.gulls(d);
         if (mate != null && my) {
             p.push();
             p.move(across(), 0);
             p.scale(-1, 1);
-            scene.diver(third, mate, false);
+            diver(third, mate, false);
             p.pop();
         }
-        scene.diver(f, d, false);
+        diver(f, d, false);
         scene.hoops(true, passed, got);
         scene.ring(false, d.clock);
         scene.water.draw(p, k, scene.left(), scene.right(), scene.bottom(), 0);
@@ -541,12 +617,12 @@ public final class Play {
                 if (spot.mirror < 1) clear *= 0.75f + 0.25f * (float) Math.sin(time * 4);
                 if (ahead.entry >= 0) scene.mirror(ahead, ahead.entry, clear);
             }
-            if (d.state >= Dive.UNDER || d.y < 1.3f) scene.diver(f, d, true);
+            if (d.state >= Dive.UNDER || d.y < 1.3f) diver(f, d, true);
             if (mate != null && my && mate.y < 1.3f) {
                 p.push();
                 p.move(across(), 0);
                 p.scale(-1, 1);
-                scene.diver(third, mate, true);
+                diver(third, mate, true);
                 p.pop();
             }
             scene.everywhere();
@@ -559,8 +635,18 @@ public final class Play {
         if (state == READY && me.state == Dive.READY && spot.starts > 1 && wipe < 0) starts(k);
         bar(k);
         words(k);
+        if (tieT >= 0 && state == SHOW) level(k);
         if (state == END) end(k);
         if (wipe >= 0) border(k);
+    }
+
+    private float gone = 1;
+
+    private void diver(Figure f, Dive d, boolean sunk) {
+        float was = p.alpha;
+        p.alpha *= gone;
+        if (gone > 0) scene.diver(f, d, sunk);
+        p.alpha = was;
     }
 
     private float hoopMiss(Dive d, int i) { return hoopX(d, i) - spot.hoopX[i]; }
@@ -637,13 +723,14 @@ public final class Play {
             int v = d.worth();
             if (v > 0) {
                 boolean enough = my && enough(v);
-                float tall = w * (0.066f + 0.022f * tickPulse), x = scene.toX(d.x + 0.98f), y = scene.toY(d.y) + tall * 0.5f;
+                float tall = w * (0.066f + 0.022f * tickPulse), x = scene.toX(d.x + 1.12f), y = scene.toY(d.y) + tall * 0.5f;
+                if (mate != null && my) x = Math.max(w * 0.12f, scene.toX(d.x - 1.12f));
                 x = Math.min(x, w - tall * Letters.width("" + v) * 0.5f - w * 0.07f);
                 if (enough) wreathNumber(k, "" + v, x, y, tall);
                 else number(k, "" + v, x, y, tall, k.ground == Look.CREAM ? Look.BLACK : k.extra);
             }
         }
-        if (popT >= 0 && state != END) {
+        if (popT >= 0 && state != END && tieT < 0) {
             float e = Math.min(1, popT / 0.22f), over = 1 + 0.35f * (float) Math.sin(e * Math.PI);
             float gone = Math.max(0, (popT - 1.25f) / 0.35f);
             if (gone < 1) {
@@ -654,7 +741,7 @@ public final class Play {
                 if (popHow == Dive.PERFECT) wreathNumber(k, pop, x, y, tall);
                 else number(k, pop, x, y, tall, popHow == Dive.FLOP ? k.red : popHow == Dive.ROUGH ? (k.ground == Look.CREAM ? 0xFF6A5A48 : 0xFFC9B79A) : k.ground == Look.CREAM ? Look.BLACK : k.extra);
                 if (my && synced) {
-                    number(k, "+20", x, y - tall * 1.75f, tall * 0.55f, Look.OCHRE);
+                    number(k, "+20", x, y - tall * 2.0f, tall * 0.55f, Look.OCHRE);
                 }
                 p.alpha = was;
             }
@@ -664,6 +751,26 @@ public final class Play {
     private boolean enough(int v) {
         if (!level.contest) return score + v >= goal;
         return foeN >= DIVES && score + v > foeScore;
+    }
+
+    /** Level after three dives: the two scores with an equals sign, and one more dive each. */
+    private void level(Look k) {
+        tieT += 1 / 60f;
+        float e = Math.min(1, tieT / 0.25f), tall = w * 0.15f * e * (1 + 0.3f * (float) Math.sin(e * Math.PI)), y = h * 0.40f, q = tall * 0.30f;
+        if (tall < 2) return;
+        p.plain();
+        float side = Letters.width("" + score) * tall * 0.5f + tall * 0.75f;
+        // A frieze across the picture, like the one the score stands on.
+        int clay = k.ground == Look.BLACK ? k.skin : k.ground;
+        float mid = y - tall * 0.5f, half = tall * 1.35f, key = w * 0.034f * e;
+        p.box(-2, mid - half, w + 2, mid + half, Look.BLACK);
+        for (int i = -1; i < 2; i += 2) {
+            Deco.meander(p, -2, w + 2, mid + i * (half - key * 0.95f) - key * 0.5f, key, 0, clay);
+            p.box(-2, mid + i * half - key * 0.06f, w + 2, mid + i * half + key * 0.06f, clay);
+        }
+        number(k, "" + score, w * 0.5f - side, y, tall, 0xFFFFD98A);
+        number(k, "" + foeScore, w * 0.5f + side, y, tall, 0xFFFFD98A);
+        for (int i = -1; i < 2; i += 2) p.line(w * 0.5f - q, y - tall * 0.5f + i * tall * 0.13f, w * 0.5f + q, y - tall * 0.5f + i * tall * 0.13f, tall * 0.13f, Look.WHITE);
     }
 
     /** Edged, so that it reads on clay, gloss and people alike. */
@@ -826,12 +933,19 @@ public final class Play {
                 else if (n < 2 && me.left() > 0.7f && me.t > 0.12f) s = "HOLD";
             }
         }
+        if (state == READY && me.state == Dive.READY && tied()) s = "ONE MORE";
         if (s == null) return;
         told = me.state == Dive.AIR;
         float tall = w * (s.length() < 8 ? 0.088f : 0.056f);
         while (Letters.width(s) * tall > w * 0.68f) tall *= 0.95f;
         float y = barPx() + w * 0.10f + tall;
-        number(k, s, w * 0.61f, y, tall, k.ground == Look.CREAM ? Look.BLACK : Look.WHITE);
+        float x = w * 0.61f;
+        if (mate != null) {
+            // Between the two towers.
+            x = w * 0.5f;
+            y = scene.toY(spot.high - 0.9f);
+        }
+        number(k, s, x, y, tall, k.ground == Look.CREAM ? Look.BLACK : Look.WHITE);
         if (level.number == 0 && me.state <= Dive.LOAD) hand(w * 0.72f, h * 0.60f, me.state == Dive.LOAD ? 1 : Math.max(0, (float) Math.sin(time * 3)));
     }
 

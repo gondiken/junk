@@ -109,15 +109,16 @@ public final class Dive {
 
     public float leapX(float p) {
         float v = 0.75f + 1.55f * p;
-        if (start == Spot.BACK) v *= 0.88f;
-        if (start == Spot.HANDS) v = 0.65f + 1.15f * p;
+        // Far enough out that nobody meets the rock on the way round.
+        if (start == Spot.BACK) v = 1.05f + 1.0f * p;
+        if (start == Spot.HANDS) v = 1.65f + 0.55f * p;
         return v * spring + spot.edgeV(clock);
     }
 
     public float leapY(float p) {
         float v = 2.3f + 1.5f * p;
         if (spot.plank) v *= 1.22f;
-        if (start == Spot.HANDS) v = 0.5f + 0.9f * p;
+        if (start == Spot.HANDS) v = 1.1f + 0.8f * p;
         return v * spring;
     }
 
@@ -315,6 +316,11 @@ public final class Dive {
 
     private float upFrom, upX, upRoll, upYaw;
 
+    /** Whether there is a reason to cheer after coming up; whoever keeps the score decides. */
+    public boolean glad = true;
+    /** Waves rather than throwing up both arms, and a little later. */
+    public boolean modest;
+
     private void rise(float dt) {
         float sea = spot.sea(clock), u = Math.min(1, t / 0.55f), e = u * u * (3 - 2 * u);
         float to = Math.round(upRoll / (2 * PI)) * 2 * PI;
@@ -327,7 +333,7 @@ public final class Dive {
         x = upX + 0.25f * e;
         float turnTo = Math.round(upYaw / (2 * PI)) * 2 * PI + 0.35f;
         yaw = upYaw + (turnTo - upYaw) * e;
-        body.go(entry >= CLEAN && t > 0.3f ? Body.CHEER : Body.SWIM, 9, dt);
+        body.go(glad && t > (modest ? 0.55f : 0.3f) ? entry == PERFECT && !modest ? Body.CHEER : Body.WAVE : Body.SWIM, 9, dt);
     }
 
     // ---- Time --------------------------------------------------------------------------------------------------------------------

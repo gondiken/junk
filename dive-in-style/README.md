@@ -8,7 +8,7 @@ open out and go in straight. Three dives, and a score to reach or a rival to bea
 - 10 points for every half turn; an extra for going backwards, off the hands, through a hoop, into the wreath, with a twist or in step with a
   partner. Straight in: half as much again. Crooked: half. Flat: nothing.
 - 40 dives in 8 places, with something new in almost every one: wreaths, a springy plank, hoops, waves, rocks, standing backwards, twists, a
-  swinging mast, dark water, handstands, gulls, a partner, wind. Every fifth is a contest against a rival, who then joins you.
+  swinging mast, dark water, handstands, gulls, a partner, wind. Every fifth is a contest against a rival; most of them then join you.
 - Every dive gives one thing to wear or a diver to play, shown beside it on the road. Each place gives a vase with your own best dive painted on it.
 - Hardly any words: two to four where something new begins, until that dive is won.
 

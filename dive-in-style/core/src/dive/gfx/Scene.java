@@ -87,14 +87,14 @@ public final class Scene {
                 }
                 break;
             case 4:
-                for (int i = 0; i < 3; i++) dolphin(3.4f + i * 0.85f, 0.40f + 0.30f * (float) Math.sin(time * 1.4f + i * 1.2f), 0.55f, 0.7f * (float) Math.cos(time * 1.4f + i * 1.2f), 1);
+                for (int i = 0; i < 3; i++) dolphin(4.7f + i * 0.85f, 0.40f + 0.30f * (float) Math.sin(time * 1.4f + i * 1.2f), 0.55f, 0.7f * (float) Math.cos(time * 1.4f + i * 1.2f), 1);
                 break;
             case 5:
                 for (int i = 0; i < 40; i++) {
                     float x = (i % 5) * 1.35f - 1.2f + (i / 5 % 2) * 0.65f + 0.2f * noise(i), y = 1.35f + (i / 5) * 1.32f + 0.25f * noise(i + 7);
                     float s = 0.10f + 0.06f * noise(i + 3);
                     if (y > top + 0.3f || x < 0.25f && y < spot.high + 0.4f || spot.partner > 0 && x > 4.5f && y < spot.high + 0.4f) continue;
-                    if (i % 3 == 0) p.dot(x, y, s * 0.35f, c); else Deco.rosette(p, x, y, s, i % 4 == 1 ? k.red : c, k.ground);
+                    if (i % 3 != 0) Deco.rosette(p, x, y, s, i % 4 == 1 ? k.red : c, k.ground);
                 }
                 break;
             default:
@@ -205,7 +205,7 @@ public final class Scene {
     }
 
     private void cloud(float x, float y, float s, int i) {
-        for (int q = 0; q < 4; q++) p.oval(x + (q - 1.5f) * s * 0.55f, y + (q == 1 || q == 2 ? s * 0.16f : 0), s * 0.42f, s * 0.34f, k.water);
+        for (int q = 0; q < 4; q++) p.oval(x + (q - 1.5f) * s * 0.55f, y + (q == 1 || q == 2 ? s * 0.16f : 0), s * 0.42f, s * 0.34f, 0xFF3B2B16);
         for (int q = 0; q < 3; q++) p.arc(x + (q - 1) * s * 0.55f, y, s * 0.22f, s * 0.2f, 0.4, 3.4, s * 0.05f, k.wave);
     }
 

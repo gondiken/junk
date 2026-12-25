@@ -68,14 +68,13 @@ public final class App {
         pot = new Pot(gl);
         sheet = null;
         potSheet = null;
-        Play old = play;
-        play = new Play(gl, pen, sound, device, save);
+        if (play == null) play = new Play(gl, pen, sound, device, save);
+        else play.renew(gl, pen);
         play.insetTop = insetTop;
         play.insetBottom = insetBottom;
         sheets();
         demo = null;
-        if (old != null && screen == PLAY) play.begin(old.level.number);
-        else if (screen == PLAY) screen = HOME;
+        zones = null;
     }
 
     private static final int QUEUE = 256;
@@ -691,12 +690,14 @@ public final class App {
                 boolean on = save.worn[r] == i, have = save.owns(r, i);
                 if (on) pen.dot(cx, cy, rad * 1.12f, Look.WHITE);
                 pen.dot(cx, cy, rad, have ? Look.CLAY : 0xFF2C1F18);
-                if (have) Play.item(pen, cx, cy, rad * 0.70f, r, i, Look.DAY, time);
-                else {
+                Play.item(pen, cx, cy, rad * 0.70f, r, i, Look.DAY, time);
+                if (!have) {
+                    pen.dot(cx, cy, rad, 0xB81A110D);
                     // Where it is won.
                     int n = Gear.level(r, i) + 1;
                     pen.ring(cx, cy, rad * 0.94f, rad * 0.05f, 0xFF6A4A36);
-                    Letters.draw(pen, "" + n, cx, cy + rad * 0.32f, rad * 0.64f, 0.14f, 0xFF8A6A50);
+                    Letters.draw(pen, "" + n, cx + rad * 0.62f, cy + rad * 0.98f, rad * 0.46f, 0.30f, 0xFF120D0B);
+                    Letters.draw(pen, "" + n, cx + rad * 0.62f, cy + rad * 0.98f, rad * 0.46f, 0.15f, 0xFFD9A070);
                 }
             }
             pen.line(0, y0 + rowTall(), w, y0 + rowTall(), w * 0.004f, 0xFF6A3A20);

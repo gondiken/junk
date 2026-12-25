@@ -90,25 +90,25 @@ public final class Level {
             case 1: return l.high(3.6f).goal(50);
             case 2: return l.high(3.6f).ring(2.1f, 0.62f).goal(80);
             case 3: return l.high(5).goal(65);
-            case 4: return l.high(4.2f).against(YOUTH, 0, 5, 0xFF3F5A5E, 0.13f, 0.5f);
+            case 4: return l.high(4.2f).against(GIRL, 0, 1, 0, 0.13f, 0.62f);
             // The harbour: a springy plank, hoops, a rolling sea, a dolphin with the wreath.
             case 5: return l.high(3.4f).plank().goal(60);
             case 6: return l.high(4.4f).hoops(0.62f, 0.50f, 2.7f).goal(95);
-            case 7: return l.high(4.2f).swell(0.42f).goal(60);
-            case 8: return l.high(4.4f).ring(2.2f, 0.62f).swims(0.75f, 1.0f).goal(80);
-            case 9: return l.high(4.6f).plank().against(OLD, 3, 3, 0, 0.13f, 0.6f);
+            case 7: return l.high(4.2f).swell(0.42f).goal(70);
+            case 8: return l.high(4.4f).ring(2.2f, 0.62f).swims(0.75f, 1.0f).goal(90);
+            case 9: return l.high(4.6f).plank().against(OLD, 3, 3, 0, 0.13f, 0.70f);
             // The temple on the cliff: backwards, rocks below, two hoops.
             case 10: return l.high(4.6f).goal(70);
             case 11: return l.high(5.4f).rocks(1.75f, 0.75f).goal(90);
             case 12: return l.high(6).hoops(0.55f, 0.46f, 4.0f, 1.9f).goal(130);
             case 13: return l.high(7).ring(3.0f, 0.60f).gold().goal(140);
-            case 14: return l.high(5.6f).ring(2.5f, 0.6f).against(GIRL, 0, 1, 0, 0.095f, 0.8f);
+            case 14: return l.high(5.6f).ring(2.5f, 0.6f).against(YOUTH, 0, 5, 0xFF3F5A5E, 0.095f, 0.8f);
             // The ship by night: twists, the swinging mast, water that shows less.
-            case 15: return l.high(5.2f).goal(80);
-            case 16: return l.high(5.6f).swing(0.12f).goal(80);
-            case 17: return l.high(6).dim(1, 0.45f).goal(85);
-            case 18: return l.high(6).swing(0.11f).ring(2.8f, 0.62f).swims(0.6f, 0.9f).goal(95);
-            case 19: return l.high(6).swing(0.09f).against(BEARD, 2, 9, 0, 0.115f, 0.65f);
+            case 15: return l.high(5.2f).goal(85);
+            case 16: return l.high(5.6f).swing(0.12f).goal(85);
+            case 17: return l.high(6).dim(1, 0.45f).goal(90);
+            case 18: return l.high(6).swing(0.11f).ring(2.8f, 0.62f).swims(0.6f, 0.9f).goal(105);
+            case 19: return l.high(6).swing(0.09f).against(BEARD, 2, 9, 0, 0.14f, 0.86f);
             // The sea serpent: standing on the hands, gulls, a wild sea.
             case 20: return l.high(5.4f).goal(95);
             case 21: return l.high(5.8f).gulls(3.6f, 1.3f).goal(100);
@@ -120,17 +120,17 @@ public final class Level {
             case 26: return l.high(6.6f).gulls(4.6f, 1.5f, 2.6f, -1.2f).ring(2.6f, 0.58f).goal(135);
             case 27: return l.high(7).partner(4).swell(0.35f).goal(170);
             case 28: return l.high(7).hoops(0.6f, 0.44f, 5.4f, 3.4f, 1.6f).goal(185);
-            case 29: return l.high(6.8f).ring(2.9f, 0.6f).gold().against(SATYR, 4, 10, 0, 0.095f, 0.85f);
+            case 29: return l.high(6.8f).ring(2.9f, 0.6f).gold().against(SATYR, 4, 10, 0, 0.10f, 0.75f);
             // The tower of the labyrinth, by night: height and wind.
             case 30: return l.high(8).wind(1.1f).goal(130);
-            case 31: return l.high(8).wind(-0.9f).rocks(1.5f, 0.9f).goal(100);
+            case 31: return l.high(8).wind(-0.9f).rocks(1.5f, 0.9f).goal(110);
             case 32: return l.high(8.4f).dim(0.5f, 0.45f).ring(3.2f, 0.6f).goal(155);
             case 33: return l.high(8.4f).wind(1.0f).hoops(0.4f, 0.46f, 5.6f, 2.6f).gulls(4.1f, 1.4f).goal(185);
             case 34: return l.high(8.2f).wind(0.8f).against(KING, 14, 6, 0, 0.09f, 0.82f);
             // Olympus.
             case 35: return l.high(9).swell(0.5f).gulls(6.2f, 1.5f, 3.4f, -1.4f).goal(130);
-            case 36: return l.high(9).partner(5).goal(170);
-            case 37: return l.high(9.4f).swing(0.06f).hoops(0.5f, 0.46f, 6.2f, 2.8f).ring(3.0f, 0.6f).goal(160);
+            case 36: return l.high(9).partner(4).goal(165);
+            case 37: return l.high(9.4f).wind(-0.7f).hoops(0.5f, 0.46f, 6.2f, 2.8f).ring(3.0f, 0.6f).goal(160);
             case 38: return l.high(10).wind(0.8f).dim(0.5f, 0.45f).ring(3.6f, 0.62f).swims(0.5f, 0.9f).gold().goal(170);
             default: return l.high(10).swell(0.3f).ring(3.2f, 0.6f).gold().against(GOD, 12, 7, 0, 0.075f, 0.92f);
         }

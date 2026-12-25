@@ -22,6 +22,7 @@ public final class Body {
     /** A dive gone wrong. */
     public static final float[] FLOP =              {-0.25f, -0.45f, 0.75f, 2.00f, 1.20f, 0.45f, 0.85f, 0.8f, 0.8f, -0.25f, 0.55f, 0.55f, 0.95f, 0.3f, 0.2f, 0};
     public static final float[] CHEER =             {-0.10f, -0.18f, 0.60f, 2.65f, 2.35f, 0.30f, 0.45f, 0.25f, 0.25f, 0.05f, -0.10f, 0.05f, 0.05f, 0, 0, 0};
+    public static final float[] WAVE =              {0.02f, 0.05f, 0.55f, 2.75f, 0.30f, 0.55f, 0.50f, 0.2f, 0.2f, 0.08f, 0.00f, 0.08f, 0.05f, 0, 0, 0};
     public static final float[] SAD =               {0.35f, 0.55f, 0.35f, 0.15f, 0.05f, 0.15f, 0.12f, 0.05f, 0.05f, 0.15f, 0.00f, 0.25f, 0.12f, 0, 0, 0};
     /** Hand to the brow, looking down at the water. */
     public static final float[] LOOK_ =             {0.32f, 0.25f, 0.40f, 1.75f, -0.10f, 2.20f, 0.75f, 0.2f, 0.2f, 0.32f, 0.02f, 0.18f, 0.06f, 0, 0, 0};

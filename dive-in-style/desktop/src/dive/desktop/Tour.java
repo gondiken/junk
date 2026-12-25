@@ -142,6 +142,7 @@ public final class Tour {
             else if (p[0].equals("still")) t.still();
             else if (p[0].equals("tap")) t.tap(n[1] / 100, n[2] / 100);
             else if (p[0].equals("down")) { t.app.touch(App.DOWN, 0, n[1] / 100 * t.w, n[2] / 100 * t.h); }
+            else if (p[0].equals("foe")) t.app.play.foeScore = t.app.play.score + (int) n[1];
             else if (p[0].equals("up")) { t.app.touch(App.UP, 0, 0, 0); }
             else if (p[0].equals("screen")) { t.app.jump((int) n[1], (int) n[2] - 1); t.app.frame(1 / 60f); t.run(0.1f); }
             else if (p[0].equals("level")) { t.app.jump(App.PLAY, (int) n[1] - 1); t.run(0.1f); }

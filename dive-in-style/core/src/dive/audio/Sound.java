@@ -42,7 +42,7 @@ public final class Sound {
 
     // ---- What the game asks for: a small ring between the two threads -------------------------------------------------------------
 
-    private static final int ASK = 64, SPLASH = 100, HALF = 110, RESULT = 120, ENDED = 130;
+    private static final int ASK = 64, SPLASH = 100, HALF = 110, RESULT = 120, ENDED = 130, TIED = 131;
     private final int[] askWhat = new int[ASK];
     private final float[] askLoud = new float[ASK], askPitch = new float[ASK], askPan = new float[ASK];
     private volatile int asked, heard;
@@ -62,6 +62,7 @@ public final class Sound {
     /** One more half turn: a step up the scale each time. */
     public void turn(int n) { play(HALF, 1, n, 0); }
     public void result(int how, boolean more, boolean mine) { play(RESULT + how, mine ? 1 : 0.55f, more ? 2 : 1, 0); }
+    public void tie() { play(TIED, 1, 1, 0); }
     public void end(boolean won) { play(ENDED, won ? 1 : 0, 1, 0); }
 
     private volatile boolean flying;
@@ -262,6 +263,9 @@ public final class Sound {
                 tone(false, MUTED, t.home + 1, 0.4f * loud, 0, 0.46f, 0.3f, 0.2f);
                 if (loud < 0.9f) voice(false, LAUGH, 0.12f, 1, -0.3f, 0.35f, 1.0f, 0.5f, 0.1f);
             }
+        } else if (what == TIED) {
+            // The same two notes from either side, left open.
+            for (int k = 0; k < 4; k++) tone(false, k % 2 == 0 ? PIANO : MARIMBA, note(t, k < 2 ? 4 : 5) + 12, 0.34f, k % 2 == 0 ? -0.5f : 0.5f, 0.25f + k * 0.18f, 0.9f, 0.4f);
         } else if (what == ENDED) {
             if (loud > 0.5f) {
                 int[] up = {0, 2, 4, 7, 6, 7, 9, 11};
