@@ -11,3 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `tablet-list/`: F-Droid repository with the newest version of every Android game, so devices install and update them.
