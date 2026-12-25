@@ -15,6 +15,7 @@ import java.util.concurrent.*;
  * water to each plant. Check FILE PICTURE.png [first last]. The picture shows start, middle and end of the exact answer.
  */
 public final class Check {
+    private static boolean turns(List<String[]> plan) { for (String[] w : plan) if (w[0].equals("turn")) return true; return false; }
     static final class Run { boolean won; int dug, steps, bloom = -1; Sim s; ArrayList<BufferedImage> shots = new ArrayList<BufferedImage>(); }
 
     static Run play(Level l, List<String[]> plan, float wobble, long seed, boolean shots) {
@@ -26,6 +27,8 @@ public final class Check {
             h.act(); s.step(); r.steps++;
             if (s.bloomed() && !s.woken()) r.bloom = r.steps;
             if (s.woken()) break;
+            // The game may never call a bottle lost that is about to be won.
+            if (shots && r.bloom < 0 && r.steps % 120 == 0 && s.dry(turns(plan))) System.out.println("called lost at step " + r.steps + " <<<<");
             if (shots && r.steps % 40 == 0) r.shots.add(Lab.show(s));
         }
         for (int i = 0; i < 300 && r.bloom > 0; i++) s.step();

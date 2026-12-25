@@ -137,14 +137,14 @@ public final class App {
     private Sim sim;
     private byte[] pic;
     private float[] life = {}, open = {}, upset = {};
-    private boolean[] sipped = {}, bloomed = {};
+    private boolean[] sipped = {}, bloomed = {}, refused = {};
     private float steps, won = -1, since, idle, spin, spinTo, tubeShown, nudge, hint = -1, white, prizeAt;
     private int closed, stars, prize = -1, tries, undos, shown;
-    private boolean dry, failed, touched, labelGone;
+    private boolean end, dry, failed, touched, labelGone;
     private float check, labelAge;
     private final ArrayList<Sim.Kept> past = new ArrayList<Sim.Kept>();
     private Sim.Kept before;
-    /** The colour of the sand that went into the tube, for each hundredth of its length. */
+    /** The colours of the sand in the tube on top, which runs out as sand is dug. */
     private final int[] tube = new int[100];
 
     private void begin(int n) {
@@ -155,13 +155,16 @@ public final class App {
         labelGone = false;
         labelAge = 0;
         since = 0;
+        for (int i = 0; i < 100; i++) tube[i] = colorAt(20, level.top + 6 + (H - level.top - 14) * (99 - i) / 100f);
+        // The brush and the sponge are taken up for one bottle at a time.
+        tool = save.tool;
         renew();
         sound.place(n < 0 ? 0 : n / 6, n >= 0);
     }
 
     private void renew() {
         sim = level.build();
-        life = new float[sim.plants.length]; open = new float[life.length]; sipped = new boolean[life.length]; bloomed = new boolean[life.length];
+        life = new float[sim.plants.length]; open = new float[life.length]; sipped = new boolean[life.length]; bloomed = new boolean[life.length]; refused = new boolean[life.length];
         upset = new float[sim.foxes.length];
         won = -1; closed = -1; prize = -1; idle = 0; hint = -1; spin = spinTo = 0; dry = failed = false; touched = false;
         past.clear();
@@ -187,7 +190,7 @@ public final class App {
         if (screen == PLAY) mid = h - foot - (H / 2f - 5) * c;
         bottle.cx = w / 2; bottle.cy = screen == TITLE ? h - foot - (H / 2f - 5) * c : mid;
         float d = spinTo - spin, half = Math.abs((float) Math.sin(spin));
-        bottle.cell = c * (1 - 0.46f * half);
+        bottle.cell = c * (1 - 0.50f * half);
         bottle.turn = spin;
         base = c;
         floor = h - foot;
@@ -233,7 +236,13 @@ public final class App {
             } else upset[i] = 0;
         }
         failed = sim.woken();
-        if ((check -= dt) < 0) { check = 0.5f; dry = won < 0 && !sim.bloomed() && sim.dry(); }
+        if ((check -= dt) < 0) { check = 0.5f; dry = won < 0 && !sim.bloomed() && sim.dry(level.turns);
+            for (int i = 0; i < life.length; i++) {
+                boolean bad = won < 0 && sim.wrong(sim.plants[i]) > 12;
+                if (bad && !refused[i]) { sound.play(Sound.NO, 0.8f, 1.1f, pan(sim.plants[i].x)); device.tick(0.5f); }
+                refused[i] = bad;
+            }
+        }
         if (won < 0 && !failed && sim.plants.length > 0 && sim.bloomed()) win();
         if (won >= 0) triumph(dt);
         // Once everything lies still the picture of the grid is up to date.
@@ -243,7 +252,7 @@ public final class App {
         bottle.white = white;
         bottle.back = now < 0 ? 0xf6ead0 : LIGHT[now / 6];
         bottle.tint = Save.GLASS[save.glass];
-        garden.paint(bottle.paint, sim, time, life, open, now < 0 ? 0 : level.pic, upset);
+        garden.paint(bottle.paint, sim, time, life, open, now < 0 ? 0 : level.pic, upset, refused);
         tubeShown += (sim.dug - tubeShown) * Math.min(1, dt * 7);
     }
 
@@ -272,12 +281,13 @@ public final class App {
         tray = false;
         if (held >= 0) { held = -1; before = null; }
         if (now < 0) return;
-        boolean had = save.shelf(now / 6);
+        boolean had = save.shelf(now / 6), all = save.won() == 60;
         save.flowers[now] = Math.max(save.flowers[now], stars);
         if (!had && save.shelf(now / 6)) {
             prize = Save.PRIZE[now / 6];
             if (prize >= 100) save.glass = prize - 100; else newTool = true;
         }
+        end = !all && save.won() == 60;
         device.save(save.write());
         prizeAt = level.turns ? 2.5f : 2.9f;
         shown = 0;
@@ -305,7 +315,7 @@ public final class App {
 
     // ---- Specks that fly: grains to the tube, petals, drops --------------------------------------------------------------------------------------------
 
-    private static final class Mote { float x, y, vx, vy, t, life, size, turn, vt; int color, kind; float tx, ty; }
+    private static final class Mote { float x, y, vx, vy, t, life, size, turn, vt; int color, kind; }
     private final ArrayList<Mote> motes = new ArrayList<Mote>();
 
     private Mote mote(int kind, float x, float y, int color, float life, float size) {
@@ -321,6 +331,11 @@ public final class App {
         Mote m = mote(1, x, y, c[k % c.length], 1.2f + rnd.nextFloat() * 0.9f, (0.30f + rnd.nextFloat() * 0.25f) * u);
         m.vx = (float) Math.sin(a) * v; m.vy = -(float) Math.cos(a) * v - 160 * u; m.turn = a; m.vt = rnd.nextFloat() * 8 - 4;
     }
+    private void confetti(float x, float y) {
+        int[] c = {0xf2536b, 0xffc02e, 0xb566e0, 0xffffff, 0xff7a3c, 0xf59ac4};
+        Mote m = mote(1, x, y, c[rnd.nextInt(c.length)], 4.5f, (0.34f + rnd.nextFloat() * 0.3f) * u);
+        m.vx = (rnd.nextFloat() - 0.5f) * 300 * u; m.vy = (300 + rnd.nextFloat() * 300) * u; m.turn = rnd.nextFloat() * 6; m.vt = rnd.nextFloat() * 6 - 3;
+    }
     private void splash(float gx, float gy, int color) {
         Mote m = mote(2, bottle.px(gx, gy), bottle.py(gx, gy), color, 0.6f, (7 + rnd.nextFloat() * 8) * u);
         m.vx = (rnd.nextFloat() - 0.5f) * 900 * u; m.vy = -(300 + rnd.nextFloat() * 500) * u;
@@ -335,7 +350,6 @@ public final class App {
             Mote m = motes.get(i);
             m.t += dt;
             if (m.t >= m.life) { motes.remove(i); continue; }
-            if (m.kind == 0) continue;
             m.vy += (m.kind == 1 ? 520 : 1900) * u * dt;
             if (m.kind == 1) { m.vx *= 1 - 1.6f * dt; m.vy *= 1 - 1.6f * dt; }
             m.x += m.vx * dt; m.y += m.vy * dt; m.turn += m.vt * dt;
@@ -391,7 +405,7 @@ public final class App {
 
     private void rub(float x0, float y0, float x1, float y1) {
         int[] hard = {0};
-        int tool = now < 0 ? 0 : save.tool, wasDug = sim.dug, melted = sim.melted;
+        int tool = now < 0 ? 0 : this.tool, wasDug = sim.dug, melted = sim.melted;
         float a = bottle.gx(x0, y0), c = bottle.gy(x0, y0), d = bottle.gx(x1, y1), e = bottle.gy(x1, y1);
         int got = sim.rub(a, c, d, e, Save.REACH[tool], Save.TAKES[tool], hard);
         if (got > 0 || sim.melted > melted) {
@@ -402,18 +416,24 @@ public final class App {
             rubFor = Math.min(1, rubFor + got / 60f);
             carried += got;
             int color = Save.TAKES[tool] == Sim.SPONGE ? 0x6fc4f0 : Save.TAKES[tool] == Sim.BRUSH ? 0xf0d388 : colorAt(d, e);
-            if (now >= 0 && sim.dug > wasDug) {
-                float full = best() * 2;
-                for (int i = Math.min(99, (int) (wasDug / full * 100)); i <= Math.min(99, (int) (sim.dug / full * 100)); i++) tube[i] = color;
+            if (now >= 0 && sim.dug > wasDug && tubeShown < best() * 2) {
+                // What is dug runs out of the tube.
+                float tx = tubeX(tubeShown);
+                Mote m = mote(2, tx, tubeY() + 14 * u, tube[Math.max(0, Math.min(99, 99 - (int) (sim.dug / best() * 50)))], 0.6f, (5 + rnd.nextFloat() * 5) * u);
+                m.vx = (60 + rnd.nextFloat() * 120) * u; m.vy = 40 * u;
             }
             for (; carried > 26; carried -= 26) {
                 float r = Save.REACH[tool] * bottle.cell, gx = x1 + (rnd.nextFloat() - 0.5f) * r, gy = y1 + (rnd.nextFloat() - 0.5f) * r;
-                if (Save.TAKES[tool] != Sim.FINGER || now < 0) { Mote m = mote(2, gx, gy, color, 0.5f, (4 + rnd.nextFloat() * 5) * u); m.vx = (rnd.nextFloat() - 0.5f) * 700 * u; m.vy = -(100 + rnd.nextFloat() * 400) * u; continue; }
-                Mote m = mote(0, gx, gy, colorAt(bottle.gx(gx, gy), bottle.gy(gx, gy)), 0.42f + rnd.nextFloat() * 0.25f, (4.5f + rnd.nextFloat() * 5) * u);
-                m.tx = tubeX(sim.dug); m.ty = tubeY(); m.vx = (rnd.nextFloat() - 0.5f) * 260 * u; m.vy = -rnd.nextFloat() * 160 * u;
+                { Mote m = mote(2, gx, gy, Save.TAKES[tool] == Sim.FINGER ? colorAt(bottle.gx(gx, gy), bottle.gy(gx, gy)) : color, 0.5f, (4 + rnd.nextFloat() * 5) * u); m.vx = (rnd.nextFloat() - 0.5f) * 700 * u; m.vy = -(100 + rnd.nextFloat() * 400) * u; }
             }
             if (sim.melted > melted && since - lastCrack > 0.13f) { lastCrack = since; sound.play(Sound.CRACK, 0.6f, 0.9f + rnd.nextFloat() * 0.3f, pan(d)); }
             if (Save.TAKES[tool] == Sim.SPONGE && since - lastCrack > 0.2f) { lastCrack = since; sound.play(Sound.SPONGE, 0.6f, 0.9f + rnd.nextFloat() * 0.2f, pan(d)); }
+        }
+        else if (tool > 0 && Save.TAKES[tool] != Sim.FINGER && Math.hypot(x1 - x0, y1 - y0) > 2 * u && since - lastIdle > 0.8f) {
+            // This tool takes nothing here.
+            lastIdle = since;
+            for (Button k : buttons) if (k.name.equals("tool")) k.shake = 1;
+            sound.play(Sound.NO, 0.4f, 1.2f, 0);
         }
         if (hard[0] != 0 && since - lastScrape > 0.16f && Math.hypot(x1 - x0, y1 - y0) > 2 * u) {
             lastScrape = since;
@@ -422,11 +442,11 @@ public final class App {
             for (int i = 0; i < 2; i++) { Mote m = mote(2, x1, y1, 0xf0e4d0, 0.35f, (3 + rnd.nextFloat() * 4) * u); m.vx = (rnd.nextFloat() - 0.5f) * 800 * u; m.vy = -rnd.nextFloat() * 500 * u; }
         }
     }
-    private float lastCrack;
+    private float lastCrack, lastIdle;
 
     // ---- Buttons ---------------------------------------------------------------------------------------------------------------------------------------------
 
-    private static final class Button { String name, icon; float x, y, r, push, show, wobble; boolean big, here; }
+    private static final class Button { String name, icon; float x, y, r, push, show, wobble, shake; boolean big, here; }
     private final ArrayList<Button> buttons = new ArrayList<Button>();
 
     private void button(String name, String icon, float x, float y, float r, boolean big) {
@@ -460,17 +480,25 @@ public final class App {
             button("music", save.music ? "music1" : "music0", w - 84 * u, y, 60 * u, false);
             button("sound", save.sound ? "sound1" : "sound0", w - 218 * u, y, 60 * u, false);
         } else if (screen == PLAY) {
-            button("back", "shelf", side, insetTop + 76 * u, 60 * u, false);
+            if (won <= 1.25f) button("back", "shelf", side, insetTop + 76 * u, 60 * u, false);
             if (won < 0) {
                 float gap = 150 * u;
+                boolean lost = (failed || dry) && !past.isEmpty();
+                if (lost) {
+                    // Nothing more can be won this way: taking back steps forward.
+                    button("undo", "undo", w / 2, low - 22 * u, 112 * u, false);
+                    button("again", "again", w / 2 - 260 * u, low, 70 * u, false);
+                    return;
+                }
                 button("undo", "undo", side, low, 70 * u, false);
                 button("again", "again", side + gap, low, 70 * u, false);
-                if (level.turns) button("turn", "turn", w / 2 + 40 * u, low, 82 * u, false);
+                if (level.turns) button("turn", "turn", w / 2, low, 82 * u, false);
                 if (now >= 0 && (tries + undos / 4 >= 2 || since > 100)) button("hint", "lamp", w - side - gap, low, 70 * u, false);
-                if (save.shelf(0)) button("tool", "tool" + save.tool, w - side, low, 70 * u, false);
+                if (save.shelf(0)) button("tool", "tool" + tool, w - side, low, 70 * u, false);
             } else if (won > 1.25f) {
                 button("next", "play", w / 2, low - 22 * u, 112 * u, true);
                 button("again", "again", w / 2 - 260 * u, low, 70 * u, false);
+                button("back", "shelf", w / 2 + 260 * u, low, 70 * u, false);
             }
         }
     }
@@ -488,7 +516,8 @@ public final class App {
             for (int i = now + 1; i < 60 && to < 0; i++) if (save.flowers[i] == 0 && save.open(i)) to = i;
             if (to < 0) to = save.won() == 60 ? now + 1 < 60 ? now + 1 : -1 : save.next();
             // A new shelf is worth seeing before its first bottle.
-            if (to < 0 || prize >= 0) want(SHELF, to < 0 ? now : to); else want(PLAY, to);
+            if (end) want(TITLE, 0);
+            else if (to < 0 || prize >= 0) want(SHELF, to < 0 ? now : to); else want(PLAY, to);
         } else if (n.equals("undo")) {
             if (past.isEmpty() || Math.abs(spinTo - spin) > 0.001f) { nudge = 1; sound.play(Sound.NO, 0.5f, 1, 0); return; }
             Sim.Kept k = past.remove(past.size() - 1);
@@ -527,6 +556,8 @@ public final class App {
     // ---- Tools and glasses ------------------------------------------------------------------------------------------------------------------------------------
 
     private boolean tray, newTool;
+    /** The tool in hand in this bottle. */
+    private int tool;
     private float trayAt;
     private final float[] shake = new float[16];
     private float trayTop() { return h - insetBottom - (190 + 440) * u; }
@@ -541,7 +572,7 @@ public final class App {
             if (Math.abs(x - s[0]) > s[2] * 1.1f || Math.abs(y - s[1]) > 95 * u) continue;
             boolean has = save.has(i < 5 ? i : 100 + i - 5);
             if (!has) { shake[i] = 1; sound.play(Sound.NO, 0.6f, 1, 0); return; }
-            if (i < 5) save.tool = i; else save.glass = i - 5;
+            if (i < 5) { tool = i; if (Save.TAKES[i] == Sim.FINGER) save.tool = i; } else save.glass = i - 5;
             device.save(save.write());
             sound.play(i < 5 ? Sound.TAP : Sound.GLASS, 0.9f, 1.1f, 0);
             device.tick(0.4f);
@@ -630,7 +661,7 @@ public final class App {
         if (held >= 0) { titleAt = -4; return; }
         titleAt += dt;
         if (won >= 0 || titleAt < 0) return;
-        if (sim.dry()) { renew(); titleAt = -1; return; }
+        if (sim.dry(false)) { renew(); titleAt = -1; return; }
         float[] p = path(0, titleAt * 74), q = path(0, (titleAt - dt) * 74);
         if (p == null || q == null) return;
         sim.rub(q[0], q[1], p[0], p[1], 6, null);
@@ -709,7 +740,48 @@ public final class App {
         fly();
         if (now >= 0) tubeAndFlowers();
         guide();
+        if (now < 0) garland();
         if (tray) board();
+    }
+
+    /** On the title one flower stands for every shelf, in bloom once the shelf is finished; all ten, and petals fall. */
+    private void garland() {
+        int n = 0;
+        float wide = Math.min(w * 0.92f, 1100 * u);
+        for (int i = 0; i < 10; i++) {
+            boolean lit = save.shelf(i);
+            if (lit) n++;
+            bloom(w / 2 + (i - 4.5f) * wide / 10, floor + 26 * u, (lit ? 0.34f + 0.012f * (float) Math.sin(time * 2 + i) : 0.30f) * u, lit ? 1 : 0, i);
+        }
+        flush(b2, parts.texture);
+        if (n == 10 && rnd.nextInt(14) == 0) confetti(rnd.nextFloat() * w, -20 * u);
+    }
+
+    /** What a won tool does, shown in a round of sand: how wide its groove is, and what it takes. */
+    private void show(int tool, float x, float y, float r, float t) {
+        float far = (t * 0.55f) % 1.4f, reach = Save.REACH[tool] * 0.040f * r;
+        int takes = Save.TAKES[tool];
+        b.ink(0xfbe6b8, 1); desk.put(b, "dot", x, y, r * 1.74f / 32, 0);
+        b.ink(0xe8963f, 1); desk.put(b, "dot", x, y, r * 1.60f / 32, 0);
+        for (int i = 0; i < 90; i++) {
+            float a = i * 2.4f, q = (float) Math.sqrt(i / 90f) * r * 0.76f;
+            b.ink(i % 3 == 0 ? 0xc9652f : 0xf3b45a, 1); desk.put(b, "dot", x + (float) Math.cos(a) * q, y + (float) Math.sin(a) * q, r * 0.035f / 16, 0);
+        }
+        int all = 40, done = (int) (all * Math.min(1, far));
+        float x0 = x - r * 0.56f, step = r * 1.12f / all;
+        for (int k = 0; k < 2; k++) for (int i = 0; i <= all; i++) {
+            boolean open = i <= done;
+            if (k == 0 && takes == Sim.FINGER && !open) continue;
+            // First what lies there, then what the tool has taken away.
+            if (k == 0) b.ink(takes == Sim.SPONGE ? 0x1ea0ee : takes == Sim.BRUSH ? 0xf4dc98 : 0x8c3420, 1); else if (open) b.ink(0xfbf0d8, 1); else continue;
+            float g = k == 0 ? reach * (takes == Sim.FINGER ? 1.12f : 1) : reach * (takes == Sim.FINGER ? 0.92f : 1.04f);
+            desk.put(b, "dot", x0 + i * step, y, g * 2 / 32, 0);
+        }
+        if (takes == Sim.BRUSH) for (int i = done + 2; i <= all; i++) { b.ink(i % 2 == 0 ? 0xd8a860 : 0xfff2cc, 1); desk.put(b, "dot", x0 + i * step, y + (i * 7 % 11 - 5) * reach * 0.15f, r * 0.05f / 16, 0); }
+        float tx = x0 + done * step;
+        b.ink(0xffffff, 1);
+        desk.put(b, "disc", tx, y + r * 0.34f, r * 0.80f / 174, 0);
+        desk.put(b, "tool" + tool, tx, y + r * 0.34f, r * 0.56f / 120, 0);
     }
 
     /** The stopper falls into the neck when the picture is whole. */
@@ -748,7 +820,7 @@ public final class App {
     private float tubeLeft() { return Math.max(92 * u, w / 2 - 620 * u) + 92 * u; }
     private float tubeWide() { return Math.min(w - tubeLeft() - 60 * u, 900 * u); }
     private float tubeY() { return insetTop + 80 * u; }
-    private float tubeX(float dug) { return tubeLeft() + tubeWide() * (0.02f + 0.96f * Math.min(1, dug / (best() * 2))); }
+    private float tubeX(float dug) { return tubeLeft() + tubeWide() * (0.02f + 0.96f * (1 - Math.min(1, dug / (best() * 2)))); }
 
     private void tubeAndFlowers() {
         float x0 = tubeLeft(), wide = tubeWide(), y = tubeY(), hh = 27 * u, away = won < 0 ? 0 : ease((won - 2.0f) * 3), y1 = y;
@@ -773,8 +845,8 @@ public final class App {
         flush(desk);
         int have = won >= 0 ? stars : stars(sim.dug);
         for (int k = 0; k < 3; k++) {
-            float at = tubeX(best() * (k == 0 ? 2 : k == 1 ? 1.5f : 1)), fy = y1 - 16 * u + away * 22 * u, size = (0.40f + 0.12f * away) * u;
-            at += (w / 2 + (1 - k) * 150 * u - at) * away;
+            float at = tubeX(best() * (k == 0 ? 1.94f : k == 1 ? 1.5f : 1)), fy = y1 - 16 * u - away * 12 * u, size = (0.40f + 0.12f * away) * u;
+            at += (w / 2 + (k - 1) * 150 * u - at) * away;
             boolean lit = k < have;
             keepFlower[k] += ((lit ? 1 : 0) - keepFlower[k]) * 0.14f;
             float o = keepFlower[k], beat = won >= 1.2f + k * 0.28f && lit ? 1 + 0.55f * Math.max(0, 1 - (won - 1.2f - k * 0.28f) * 2.4f) : 1;
@@ -810,11 +882,7 @@ public final class App {
     private void fly() {
         for (Mote m : motes) {
             float t = m.t / m.life;
-            if (m.kind == 0) {
-                float e = t * t, x = m.x + m.vx * m.t + (m.tx - m.x - m.vx * m.t) * e, y = m.y + m.vy * m.t + (m.ty - m.y - m.vy * m.t) * e;
-                b.ink(m.color, 1);
-                desk.put(b, "dot", x, y, m.size / 14, 0);
-            } else if (m.kind == 1) {
+            if (m.kind == 1) {
                 b2.ink(m.color, Math.min(1, (1 - t) * 3));
                 parts.put(b2, "petal0", m.x, m.y, m.size, m.size * (0.4f + 0.6f * Math.abs((float) Math.sin(m.turn * 1.7f))), m.turn);
             } else { b.ink(m.color, Math.min(1, (1 - t) * 3)); desk.put(b, "dot", m.x, m.y, m.size / 14, 0); }
@@ -863,7 +931,7 @@ public final class App {
         plank(top, h - top + 10);
         for (int i = 0; i < 12; i++) {
             float[] s = spot(i);
-            boolean has = save.has(i < 5 ? i : 95 + i), on = i < 5 ? save.tool == i : save.glass == i - 5;
+            boolean has = save.has(i < 5 ? i : 95 + i), on = i < 5 ? tool == i : save.glass == i - 5;
             float x = s[0] + (float) Math.sin(shake[i] * 22) * shake[i] * 10 * u, y = s[1] + d, r = Math.min(s[2], 84 * u);
             if (on) { b.ink(0xffe9a8, 0.9f); desk.put(b, "glow", x, y, r * 2.9f / 128, 0); b.ink(0xfff0c0, 1); desk.put(b, "dot", x, y, r * 2.22f / 32, 0); }
             if (i < 5) {
@@ -871,12 +939,18 @@ public final class App {
                 desk.put(b, "disc", x, y, r * 2 / 174, 0);
                 b.ink(0xffffff, has ? 1 : 0.35f);
                 desk.put(b, "tool" + i, x, y, r * 1.30f / 120, 0);
+                // How wide it digs, and what it takes.
+                float g = Save.REACH[i] * 1.9f * u, gy = y + r + 22 * u;
+                b.ink(Save.TAKES[i] == Sim.SPONGE ? 0x1ea0ee : Save.TAKES[i] == Sim.BRUSH ? 0xf4dc98 : 0xfbe6b8, has ? 1 : 0.35f);
+                for (int k = -6; k <= 6; k++) desk.put(b, "dot", x + k * 6 * u, gy, g * 2 / 32, 0);
             } else {
-                b.ink(0x3a1e26, 1); desk.put(b, "dot", x, y, r * 1.72f / 32, 0);
-                b.ink(has ? Save.GLASS[i - 5] : 0x6a5040, 1); desk.put(b, "dot", x, y, r * 1.5f / 32, 0);
-                if (has) { b.ink(0xffffff, 0.7f); desk.put(b, "glow", x - r * 0.25f, y - r * 0.3f, r * 0.8f / 128, 0); }
+                flush(desk);
+                int kind = new int[]{0, 1, 3, 5, 6, 2, 0}[i - 5];
+                float jw = r * 0.98f;
+                if (has) for (int k = 0; k < 4; k++) jar(x, y + r, jw, 0, kind, 0, Save.GLASS[i - 5], true, 1);
+                else jar(x, y + r, jw, 0, kind, 0, 0x8a7060, true, 0.8f);
             }
-            if (!has) { float q = r * 0.62f; b.ink(0xffffff, 1); desk.put(b, "disc", x + r * 0.55f, y + r * 0.6f, q * 1.7f / 174, 0); desk.put(b, "idea" + Save.where(i < 5 ? i : 95 + i), x + r * 0.55f, y + r * 0.6f, q * 0.95f / 130, 0); }
+            if (!has) { float q = r * 0.62f; b.ink(0xffffff, 1); desk.put(b, "disc", x, y + r * 0.1f, q * 1.9f / 174, 0); desk.put(b, "idea" + Save.where(i < 5 ? i : 95 + i), x, y + r * 0.1f, q * 1.2f / 130, 0); }
         }
         flush(desk);
     }
@@ -884,12 +958,16 @@ public final class App {
     // ---- What lies on top of everything ----------------------------------------------------------------------------------------------------------------------------------------------
 
     private void top(float dt) {
+        if (screen == PLAY && end && won > 1.5f) {
+            if (won < 9 && rnd.nextFloat() < dt * 26) confetti(rnd.nextFloat() * w, -20 * u);
+            fly();
+        }
         if (screen == PLAY && prize >= 0 && won > prizeAt) {
             float t = won - prizeAt, k = pop(t * 2.6f), x = w / 2, y = h * 0.46f, r = 190 * u * k;
             b.ink(0x2c1710, 0.55f * ease(t * 3)); solid(0, 0, w, h);
             b.ink(0xffe9a8, 0.8f); desk.put(b, "rays", x, y, r * 5.2f / 420, time * 0.35f);
             b.ink(0xffffff, 1); desk.put(b, "disc2", x, y, r * 2 / 284, 0);
-            if (prize < 100) desk.put(b, "tool" + prize, x, y, r * 1.3f / 120, 0);
+            if (prize < 100) show(prize, x, y, r, t);
             else {
                 flush(desk);
                 float jw = r * 0.62f;
@@ -903,10 +981,11 @@ public final class App {
             boolean call = k.name.equals("undo") && (failed || dry) && !past.isEmpty() || k.name.equals("again") && (failed || dry) && past.isEmpty() || k.name.equals("next") && won > 2.6f || k.name.equals("play") && screen == TITLE
                 || k.name.equals("turn") && !labelGone && !level.words.isEmpty() || k.name.equals("tool") && newTool || k.name.equals("hint") && hint < 0 && k.wobble < 4;
             k.wobble += dt;
+            k.shake = Math.max(0, k.shake - dt * 2.2f);
             boolean dim = k.name.equals("undo") && past.isEmpty();
             float press = pressed == k ? 1 : 0;
             k.push += (press - k.push) * Math.min(1, dt * 22);
-            float s = k.show * (1 - 0.10f * k.push) * (call ? 1 + 0.07f * (float) Math.sin(time * 7) : 1), x = k.x + (dim ? (float) Math.sin(nudge * 20) * nudge * 9 * u : 0), y = k.y + 3 * u * k.push;
+            float s = k.show * (1 - 0.10f * k.push) * (call ? 1 + 0.07f * (float) Math.sin(time * 7) : 1), x = k.x + (dim ? (float) Math.sin(nudge * 20) * nudge * 9 * u : (float) Math.sin(k.shake * 22) * k.shake * 11 * u), y = k.y + 3 * u * k.push;
             if (call) { b.ink(0xfff0b8, 0.85f); desk.put(b, "glow", x, y, k.r * 3.6f / 128 * s, 0); }
             b.ink(dim ? 0xd8c4a8 : 0xffffff, dim ? 0.75f * k.show : k.show);
             desk.put(b, k.big ? "disc2" : "disc", x, y, k.r * 2 / (k.big ? 284f : 174f) * s, 0);
@@ -987,11 +1066,14 @@ public final class App {
         float[] f = desk.get("shade");
         b.ink(0x1c0c06, 0.4f);
         b.box(-w * 0.1f, insetTop + 138 * u, w * 1.1f, insetTop + 178 * u, f[0], (f[1] + f[3]) / 2, f[2], f[3]);
-        float x = w / 2 - 150 * u, y = insetTop + 78 * u;
+        float x = w / 2 - 190 * u, y = insetTop + 78 * u;
         flush(desk);
         bloom(x, y, 0.36f * u, 1, 0);
         flush(b2, parts.texture);
-        x = number(save.all(), x + 62 * u, y, 0.80f * u, 0xffe9c0);
+        x = number(save.all(), x + 62 * u, y, 0.80f * u);
+        float[] of = desk.get("of");
+        b.ink(0xffffff, 1);
+        desk.put(b, "of", x + (8 + of[4] / 2 * 0.62f) * u, y + 7 * u, 0.62f * u, 0);
         flush(desk);
     }
 
@@ -1013,7 +1095,7 @@ public final class App {
         if (prize < 100) desk.put(b, "tool" + prize, x, y, 74 * u / 120 * s, 0);
         else { desk.put(b, "jar", x, y, 74 * u / 120 * s, 0); b.ink(Save.GLASS[prize - 100], 1); desk.put(b, "dot", x + 3 * u, y + 14 * u, 30 * u / 32, 0); }
     }
-    private float number(int n, float x, float y, float k, int ink) {
+    private float number(int n, float x, float y, float k) {
         String s = Integer.toString(n);
         for (int i = 0; i < s.length(); i++) {
             float[] f = desk.get("d" + s.charAt(i));

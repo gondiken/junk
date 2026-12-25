@@ -203,7 +203,7 @@ def icons():
         p.path('M -10 40 L -10 -28 Q -10 -40 0 -40 Q 10 -40 10 -28 L 10 0 Q 30 -2 34 12 Q 36 28 28 42 Z', B)
         p.path('M -12 38 Q -34 20 -34 8 Q -28 0 -12 14 Z', B)
     icon('tool0', finger)
-    icon('tool1', lambda p: (p.line([(-30, 38), (24, -28)], B, 7), p.path('M 18 -34 L 36 -42 L 30 -22 Z', B), p.line([(-8, 4), (-2, 12)], B, 4), p.line([(8, -14), (13, -8)], B, 4)))
+    icon('tool1', lambda p: (p.path('M -34 42 Q -14 14 2 -4 Q 16 -20 22 -42', B, 9), p.path('M -4 4 Q 14 6 30 -2', B, 7), p.path('M 22 -4 Q 30 -22 48 -18 Q 44 0 22 -4 Z', B), p.path('M -12 14 Q -26 6 -30 -10', B, 6)))
 
     def brush(p):
         p.line([(34, -38), (4, -4)], B, 11)
@@ -474,6 +474,7 @@ if __name__ == '__main__':
     ideas()
     hand()
     label()
+    text('of', '/180', 60, '#d8b890')
     for i in range(10):
         text('d%d' % i, str(i), 96, '#ffeccb')
     for i, w in enumerate(WORDS):

@@ -175,12 +175,12 @@ def scene(n):
         with p.at(cx, cy):
             m.moon(p, d, 50)
         lay(0, 1)
-        if k == 0: on(lambda: m.fox(p, a, b, c), X, 2.6)
+        if k == 0: on(lambda: m.horse(p, '#3f8f7a', c, d), X, 2.6)
         if k == 1: on(lambda: m.cactus(p, '#3f7f6a', c, d), X, 2.4); on(lambda: m.owl(p, a, b, c), X - side * 150, 1.2)
         if k == 2: on(lambda: m.camel(p, a, c, '#3f7f7a'), X, 2.5)
         if k == 3: on(lambda: m.owl(p, a, b, c), X, 2.6)
         if k == 4: on(lambda: m.lizard(p, '#3f8f7a', d, c), 290, 2.2, dy=-40, turn=5)
-        if k == 5: on(lambda: m.fox(p, a, b, c), 200, 1.9); on(lambda: m.fox(p, '#e4964a', b, c), 410, 1.4, flip=True)
+        if k == 5: on(lambda: m.elephant(p, '#3f7f7a', a, c), X, 2.4)
         lay(1)
     elif sh == 6:
         with p.at(cx, cy, .9):

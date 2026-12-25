@@ -150,11 +150,37 @@ public final class Sim {
 
     // ---- A step ------------------------------------------------------------------------------------------------------------------------
 
-    /** Whether too little water is left for all the plants. */
-    public boolean dry() {
-        int all = 0;
-        for (Plant p : plants) all += Math.max(0, p.need - p.had);
-        return all > 0 && water() < all;
+    /**
+     * Whether too little water is left that could still get to the plants: it must have the right colour and lie higher than their bowls,
+     * unless coal can lift it or the bottle can be turned.
+     */
+    public boolean dry(boolean turns) {
+        boolean hot = false;
+        for (int i = 0; i < N && !hot; i++) hot = mat[i] == EMBER;
+        for (Plant p : plants) {
+            if (p.full()) continue;
+            int need = 0, have = 0, low = p.y + DEEP * p.up;
+            // The thirsty plants of its colour that stand as high or higher take from the same water.
+            for (Plant q : plants) if (q.hue == p.hue && !q.full() && (q.y - p.y) * down <= 0) need += q.need - q.had;
+            for (int i = 0; i < N; i++) {
+                byte m = mat[i];
+                if (m != WATER && m != ICE && m != STEAM) continue;
+                if (hue[i] != p.hue && !(p.hue == MIX && (hue[i] == RED || hue[i] == YELLOW))) continue;
+                if (hot || turns || m == STEAM || (i / W - low) * down <= 0) have++;
+            }
+            if (have < need) return true;
+        }
+        return false;
+    }
+
+    /** Water of another colour that lies in a plant's bowl. */
+    public int wrong(Plant p) {
+        int n = 0;
+        for (int j = 0; j < DEEP; j++) for (int i = -BOWL + 1; i < BOWL; i++) {
+            int k = (p.y + j * p.up) * W + p.x + i;
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue) n++;
+        }
+        return n;
     }
 
     /** A row of the finished picture closes again: sand where there was air, water or loose sand. */

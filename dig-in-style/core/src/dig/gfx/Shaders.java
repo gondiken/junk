@@ -104,7 +104,7 @@ final class Shaders {
         + "  if (fl.b > 0.004) { vec2 q = p + vec2(sin(p.y * 0.22 + t * 1.4), cos(p.x * 0.2 + t)) * 1.4; float s = texture(uField, q / S).b + 0.5 * (texture(uField, (q + vec2(2.2, 0.0)) / S).b + texture(uField, (q - vec2(2.2, 0.0)) / S).b + texture(uField, (q + vec2(0.0, 2.2)) / S).b + texture(uField, (q - vec2(0.0, 2.2)) / S).b);\n"
         + "    float n = texture(uSoft, (p + vec2(sin(t) * 2.0, g * t * 9.0)) / 60.0).y; float a = smoothstep(0.10, 0.9, s * (0.6 + n * 0.9)); vec3 c = mix(vec3(0.66, 0.71, 0.80), vec3(1.0), smoothstep(0.35, 0.75, n)); if (!solid && st.r < 0.5) col = mix(col, c, a * 0.88); }\n"
         // The round of the glass: darker and tighter at the sides.
-        + "  float side = 1.0 - smoothstep(0.0, 9.0, edge); col *= 1.0 - 0.42 * side * side; col *= 1.0 - 0.10 * smoothstep(0.55, 1.0, abs(u)); col *= mix(vec3(1.0), uTint.rgb, 0.10 + 0.75 * side);\n"
+        + "  float side = 1.0 - smoothstep(0.0, 9.0, edge); col *= 1.0 - 0.42 * side * side; col *= 1.0 - 0.10 * smoothstep(0.55, 1.0, abs(u)); col *= mix(vec3(1.0), uTint.rgb, 0.24 + 0.70 * side);\n"
         + "  col = mix(col, vec3(0.80, 0.90, 0.87) * uTint.rgb, 0.55 * (1.0 - smoothstep(-0.2, 0.9, edge)));\n"
         + "  float a = smoothstep(-1.6, -1.1, edge); if (edge < 0.0) { float r = -edge / 1.6; col = uTint.rgb * mix(vec3(0.88, 0.97, 0.94), vec3(0.36, 0.45, 0.45), smoothstep(0.35, 1.0, r)); a *= 0.92; }\n"
         + "  col = mix(col, vec3(1.0, 0.97, 0.88), uShow.x); a *= uShow.y; o = vec4(col * a, a); }";

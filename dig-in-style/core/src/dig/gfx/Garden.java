@@ -36,8 +36,8 @@ public final class Garden {
     private static float smooth(float t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
     /** life: how far each plant has straightened, 0 to 1; open: how far its flower is open, up to 1; kinds: which flower. */
-    public void paint(int[] target, Sim s, float time, float[] life, float[] open, int kinds, float[] upset) {
-        for (int i = 0; i < s.plants.length; i++) plant(s.plants[i], time + i * 1.7f, life[i], open[i], KIND[(kinds + i * 3) % KIND.length]);
+    public void paint(int[] target, Sim s, float time, float[] life, float[] open, int kinds, float[] upset, boolean[] refused) {
+        for (int i = 0; i < s.plants.length; i++) plant(s.plants[i], time + i * 1.7f, life[i], open[i], KIND[(kinds + i * 3) % KIND.length], refused[i]);
         for (int i = 0; i < s.foxes.length; i++) fox(s.foxes[i], time, upset[i]);
         gl.into(target[0], Sim.W * Bottle.PX, Sim.H * Bottle.PX);
         gl.clear(0, 0, 0, 0);
@@ -62,14 +62,14 @@ public final class Garden {
 
     private final float[] sx = new float[16], sy = new float[16];
 
-    private void plant(Sim.Plant p, float time, float life, float open, int[] k) {
+    private void plant(Sim.Plant p, float time, float life, float open, int[] k, boolean refused) {
         float up = p.up, x0 = (p.x + 0.5f) * C, y0 = (p.y + 3 * up) * C, turned = up > 0 ? 0 : (float) Math.PI;
         boolean dyed = p.hue != Sim.BLUE;
         int[] d = DYED[p.hue];
         int outer = dyed ? d[0] : k[2], inner = dyed ? d[1] : k[3], mid = dyed ? d[2] : k[4];
         // Thirsty, it hangs over and is dull; every sip lifts it.
-        float sad = 1 - smooth(life), sway = (float) Math.sin(time * 1.3f) * (0.05f + 0.05f * life);
-        int stem = blend(0x4f9a3a, 0x9a8f48, sad), leafy = blend(0x6cbf45, 0xb3a452, sad);
+        float sad = 1 - smooth(life), sway = (float) Math.sin(time * 1.3f) * (0.05f + 0.05f * life) + (refused ? 0.42f * (float) Math.sin(time * 15) * Math.max(0, (float) Math.sin(time * 2.2f)) : 0);
+        int stem = blend(0x4f9a3a, 0x7a6428, sad), leafy = blend(0x6cbf45, 0x8f7a30, sad);
         float len = (14.5f + 1.0f * life + (k[7] - 13f) * smooth(open)) * C, a = 0, x = x0, y = y0;
         int n = 12;
         float hang = 2.05f * sad;
@@ -92,16 +92,16 @@ public final class Garden {
         strip(sx, sy, n, 2.9f, 2.1f, stem);
         float hx = sx[n - 1], hy = sy[n - 1], ha = up > 0 ? a : (float) Math.PI - a;
         if (open < 0.02f) {
-            float g = 0.29f + 0.09f * life;
+            float g = 0.40f - 0.02f * life;
             float bx = hx + (float) Math.sin(ha) * 32 * g, by = hy - (float) Math.cos(ha) * 32 * g;
-            b.ink(blend(outer, 0x9c8a60, sad * 0.45f), 1);
+            b.ink(blend(outer, 0x7a4a3a, sad * 0.35f), 1);
             parts.put(b, "bud", bx, by, g, ha);
             b.ink(leafy, 1);
             parts.put(b, "husk", bx, by, g, ha);
         } else flower(b, parts, hx, hy, 0.47f * C / 5f * (0.4f + 0.6f * open), open, time, k[0], k[1], k[6] > 0, outer, inner, mid, ha);
         // What it asks for: a drop of its own water, until the first sip.
         if (life < 0.5f) {
-            float g = 0.125f * C * (1 + 0.10f * (float) Math.sin(time * 4)) * Math.min(1, (0.5f - life) * 4) / 5f * DROP;
+            float g = 0.135f * C * (1 + (refused ? 0.30f : 0.10f) * (float) Math.sin(time * (refused ? 12 : 4))) * Math.min(1, (0.5f - life) * 4) / 5f * DROP;
             b.ink(0x3a1e26, 1);
             parts.put(b, "drop", x0 - 7.2f * C, (p.y - 13 * up) * C, g * 1.32f, 0);
             b.ink(Bottle.WATER[p.hue], 1);
