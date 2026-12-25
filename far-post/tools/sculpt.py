@@ -13,7 +13,7 @@ import fast_simplification
 from scipy.spatial import cKDTree
 from concurrent.futures import ProcessPoolExecutor
 
-PELVIS, CHEST, HEAD, UARM, LARM, HAND, THIGH, SHIN, FOOT = 0, 1, 2, 3, 4, 5, 9, 10, 11
+PELVIS, CHEST, HEAD, UARM, LARM, HAND, THIGH, SHIN, FOOT, TOE = 0, 1, 2, 3, 4, 5, 9, 10, 11, 15
 SKIN, HAIR, SHIRT, TRIM, SHORTS, SOCKS, BOOTS, SOLE, DARK, SLEEVE, GLOVE, GLOVE2, EYE, LACE, BOOT2, BROW = range(16)
 HY, HZ = 1.655, .012
 SX, SY, UA, LA, HIPX, DROOP = .172, 1.388, .27, .25, .092, .80
@@ -250,7 +250,7 @@ def beard(p):
 
 # ------------------------------------------------------------------ kit
 
-TORSO = [(.830, .200, .146, 0, -.004), (.90, .194, .139, 0, -.003), (.98, .174, .118, 0, .003), (1.06, .160, .111, 0, .004), (1.14, .163, .114, 0, .004), (1.23, .176, .121, 0, .002),
+TORSO = [(.780, .199, .143, 0, -.005), (.83, .197, .141, 0, -.004), (.90, .191, .135, 0, -.002), (.98, .180, .126, 0, .001), (1.06, .172, .120, 0, .003), (1.14, .169, .118, 0, .004), (1.23, .176, .121, 0, .002),
          (1.31, .186, .122, 0, -.002), (1.37, .180, .108, 0, -.006), (1.42, .146, .088, 0, -.010), (1.45, .106, .076, 0, -.011), (1.475, .076, .068, 0, -.010), (1.50, .067, .065, 0, -.009), (1.54, .066, .064, 0, -.008)]
 
 
@@ -264,21 +264,24 @@ def folds(p):
     return -.0040 * np.abs(n) * waist - .0028 * n2 * hem - .0050 * np.abs(n3) * pit + .002 * n3 * sm(1.0, 1.3, y)
 
 
+def hem(p): return .814 + .018 * sm(.11, .20, np.abs(p[..., 0])) - .008 * sm(.0, -.10, p[..., 2])      # drops a little at the back, rises at the sides
+
+
 def shirt(p):
     m = mir(p); a = arm(p)
     d = loft(p, TORSO, 1, 2.35)
     d = smin(d, ell(m, (.066, 1.300, .070), (.074, .058, .052)), .045)                         # chest
     d = smin(d, ell(m, (.075, 1.330, -.070), (.070, .080, .046)), .045)                       # shoulder blades
     d = cut(d, ell(p, (0, 1.17, -.150), (.018, .20, .040)), .05)                                  # the hollow of the back
-    sl = cap(m, SH + AD * -.045 + AN * -.012, SH + AD * .205, .067, .0700)
+    sl = cap(m, SH + AD * -.045 + AN * -.010, SH + AD * .235, .0665, .0645)
     n = noise(np.stack([a[..., 0] * 26 + a[..., 2] * 8, a[..., 1] * 11, a[..., 2] * 11], -1) + 2)
-    sl = sl - .0048 * np.abs(n) * sm(.03, .10, a[..., 0]) - .004 * sm(.10, .2, a[..., 0]) * noise(np.stack([a[..., 0] * 5, a[..., 1] * 22, a[..., 2] * 22], -1))
-    d = smin(d, sl, .040) + folds(p) * sm(.10, .02, a[..., 0] * sm(.12, .17, m[..., 0]))
+    sl = sl - .0048 * np.abs(n) * sm(.03, .10, a[..., 0]) * sm(.21, .17, a[..., 0]) - .003 * sm(.10, .15, a[..., 0]) * sm(.21, .17, a[..., 0]) * noise(np.stack([a[..., 0] * 5, a[..., 1] * 22, a[..., 2] * 22], -1))
+    d = smin(d, sl, .026) + folds(p) * sm(.10, .02, a[..., 0] * sm(.12, .17, m[..., 0]))
     on = sm(.10, .16, m[..., 0]) * sm(-.17, -.11, a[..., 1])                                       # only the sleeve ends there, not the flank below it
-    d = smax(d, (a[..., 0] - .204) * on - (1 - on), .003)
-    d = cut(d, np.maximum(cap(m, SH + AD * .10, SH + AD * .5, .0580), .165 - a[..., 0]), .003)   # inside the sleeve
-    d = smax(d, .846 + .012 * np.cos(p[..., 0] * 12) - p[..., 1], .003)
-    d = cut(d, np.maximum(loft(p, [(y, w - .015, z - .015, c, e) for y, w, z, c, e in TORSO], 1, 2.35), p[..., 1] - .885), .003)
+    d = smax(d, (a[..., 0] - .222) * on - (1 - on), .003)
+    d = cut(d, np.maximum(cap(m, SH + AD * .10, SH + AD * .5, .0515), .165 - a[..., 0]), .003)   # inside the sleeve
+    d = smax(d, hem(p) - p[..., 1], .003)
+    d = cut(d, np.maximum(loft(p, [(y, w - .015, z - .015, c, e) for y, w, z, c, e in TORSO], 1, 2.35), p[..., 1] - .860), .003)
     # Neckline: a slanted ring the collar sits in.
     line = p[..., 1] - 1.4855 + (p[..., 2] + .007) * .42
     return smax(d, np.minimum(line, np.maximum(line, np.abs(p[..., 0]) - .11) + 0), .004)
@@ -300,7 +303,7 @@ def shorts(p):
     d = smin(d, leg, .030)
     n = noise(np.stack([p[..., 0] * 20, y * 5, p[..., 2] * 17], -1) + 3); n2 = noise(np.stack([p[..., 0] * 8, y * 19 + m[..., 0] * 22, p[..., 2] * 8], -1) + 8)
     d = d - .0068 * n * sm(.86, .62, y) - .006 * np.abs(n2) * np.exp(-((y - .80) / .07) ** 2)
-    d = smax(d, np.minimum(loft(p, TORSO, 1, 2.35) + .017, .5) - 9 * np.maximum(0, .868 - y), .01)      # stays under the shirt
+    d = smax(d, np.minimum(loft(p, TORSO, 1, 2.35) + .021, .5) - 9 * np.maximum(0, .842 - y), .01)      # stays under the shirt
     d = smax(d, .582 - y, .003)
     return cut(d, np.maximum(loft(m, [(.50, .0860, .0965, .096, .002), (.72, .087, .096, .096, 0)], 1, 2.15), y - .70), .003)
 
@@ -316,37 +319,42 @@ def legs(p):
 
 def socks(p):
     m = mir(p); y = p[..., 1]
-    d = loft(m, [(.045, .040, .050, HIPX, .010), (.085, .0385, .046, HIPX, .002), (.13, .0395, .043, HIPX, -.004), (.19, .045, .048, HIPX, -.007), (.27, .0560, .0605, HIPX, -.013), (.33, .0615, .0685, HIPX, -.015), (.39, .0600, .0650, HIPX, -.009), (.432, .0585, .0620, HIPX, -.005)], 1, 2.1)
-    d = smin(d, ell(m, (HIPX, .275, .034), (.030, .085, .020)), .02)                       # shin guard
+    d = loft(m, [(.052, .0290, .0380, HIPX, -.002), (.085, .0335, .0405, HIPX, -.002), (.125, .0335, .0385, HIPX, -.005), (.17, .0385, .0425, HIPX, -.008), (.22, .0475, .0515, HIPX, -.012), (.28, .0560, .0610, HIPX, -.015), (.335, .0595, .0660, HIPX, -.015), (.39, .0580, .0630, HIPX, -.009), (.432, .0580, .0615, HIPX, -.005)], 1, 2.1)
+    d = smin(d, ell(m, (HIPX, .275, .034), (.028, .085, .020)), .02)                       # shin guard
     ring = np.sqrt(np.maximum(np.abs(y - .417) - .010, 0) ** 2 + (np.sqrt(((m[..., 0] - HIPX) / .0585) ** 2 + ((p[..., 2] + .006) / .0620) ** 2) * .060 - .0605) ** 2) - .0045
     d = smin(d, ring, .003)
     n = noise(np.stack([m[..., 0] * 12, y * 38, p[..., 2] * 12], -1))
-    return d - .0045 * np.abs(n) * np.exp(-((y - .105) / .035) ** 2) - .0015 * n
+    return d - .0030 * np.abs(n) * np.exp(-((y - .135) / .025) ** 2) - .0012 * n
 
 
-def foot(m):
-    d = ell(m, (HIPX, .046, -.040), (.0355, .044, .043))
-    d = smin(d, cap(m, (HIPX + .001, .044, -.02), (HIPX + .002, .037, .060), .036, .0345), .03)
-    d = smin(d, ell(m, (HIPX + .004, .031, .118), (.0450, .0255, .088)), .030)
-    return smin(d, ell(m, (HIPX - .004, .028, .172), (.028, .0165, .036)), .02)
+# Along the foot: half width, half height, and where the middle is.
+LAST = [(-.079, .010, .014, 0, .043), (-.070, .0260, .0320, 0, .047), (-.048, .0350, .0450, 0, .055), (-.015, .0360, .0490, 0, .058), (.020, .0355, .0420, .001, .052), (.055, .0385, .0320, .003, .042),
+        (.090, .0435, .0255, .005, .0355), (.122, .0440, .0215, .004, .0315), (.152, .0375, .0175, .000, .0280), (.175, .0235, .0120, -.005, .0235), (.186, .0090, .0060, -.007, .0210)]
+top = lambda z: np.interp(z, [r[0] for r in LAST], [r[4] + r[2] for r in LAST])
+
+
+def foot(m): return loft(m - V(HIPX, 0, 0), [(z, w, h, x, y) for z, w, h, x, y in LAST], 2, 2.25)
+
+
+ANKLE = [(.050, .0405, .0480, HIPX, -.004), (.080, .0400, .0470, HIPX, -.003), (.0985, .0405, .0470, HIPX, -.002), (.112, .0415, .0480, HIPX, -.002)]
 
 
 def boots(p):
-    m = mir(p)
-    d = foot(m)
-    col = cap(m, (HIPX, .060, -.012), (HIPX, .100, -.014), .0425, .0450)
-    d = smin(d, col, .020)
-    d = smin(d, cap(m, (HIPX + .001, .073, .030), (HIPX + .002, .060, .072), .021, .018), .012)       # tongue and lacing
-    d = cut(d, cap(m, (HIPX, .100, -.014), (HIPX, .16, -.016), .0370, .040), .004)
-    d = d + .0012 * np.sin(m[..., 2] * 420) * sm(.10, .13, m[..., 2]) * sm(.190, .165, m[..., 2])   # grip on the toe
-    return smax(d, .0165 - m[..., 1], .004)
+    m = mir(p); y, z = m[..., 1], m[..., 2]
+    rim = .0960 + .010 * sm(.012, .044, z) + .007 * sm(-.030, -.050, z)                                # higher at the heel and the tongue
+    d = smin(foot(m), smax(loft(m, ANKLE, 1, 2.1), y - rim, .005), .012)
+    d = smin(d, cap(m, (HIPX + .001, .086, .030), (HIPX + .002, .064, .072), .0150, .0140), .010)      # tongue
+    d = cut(d, np.maximum(loft(m, [(q, w - .0052, h - .0052, c, e) for q, w, h, c, e in ANKLE], 1, 2.1), .060 - y), .003)
+    d = d + .0011 * np.sin(z * 420) * sm(.085, .11, z) * sm(.165, .145, z)                              # grip on the toe
+    d = d + .0016 * (np.exp(-((z - .088) / .004) ** 2) + np.exp(-((z - .101) / .004) ** 2)) * sm(.045, .058, y)      # creases where it bends
+    return smax(d, .0165 - y, .003)
 
 
 def sole(p):
-    m = mir(p)
-    q = np.stack([m[..., 0], np.full(m.shape[:-1], .036), m[..., 2]], -1)
-    d = smax(foot(q) + .0005, np.abs(m[..., 1] - .0145) - .0045, .004)
-    for x, z in ((-.022, -.055), (.022, -.055), (-.028, .075), (.034, .070), (-.022, .135), (.030, .130), (.004, .165)):
+    m = mir(p); z = m[..., 2]
+    q = np.stack([m[..., 0], np.interp(z, [r[0] for r in LAST], [r[4] for r in LAST]), z], -1)
+    d = smax(foot(q) - .0006, np.abs(m[..., 1] - .0145) - .0050, .003)
+    for x, z in ((-.021, -.052), (.021, -.052), (-.027, .072), (.034, .068), (-.024, .122), (.030, .118), (.002, .150)):
         d = smin(d, cap(m, (HIPX + x, .012, z), (HIPX + x, -.001, z), .0085, .0055), .004)
     return d
 
@@ -354,15 +362,15 @@ def sole(p):
 def laces(p):
     m = mir(p); d = np.full(m.shape[:-1], 9.)
     for i in range(5):
-        z = .032 + i * .0125; y = .0920 - i * .0050
-        d = np.minimum(d, cap(m, (HIPX - .017, y - .006, z), (HIPX + .001, y, z + .003), .0026)); d = np.minimum(d, cap(m, (HIPX + .001, y, z + .003), (HIPX + .020, y - .006, z), .0026))
-    return np.minimum(d, np.minimum(cap(m, (HIPX, .0955, .030), (HIPX - .020, .094, .024), .0024), cap(m, (HIPX, .0955, .030), (HIPX + .021, .094, .026), .0024)))
+        z = .034 + i * .0110; y = max(top(z), np.interp(z, [.030, .072], [.1008, .0780])) + .0008
+        d = np.minimum(d, cap(m, (HIPX - .015, y - .0052, z), (HIPX + .001, y, z + .003), .0026)); d = np.minimum(d, cap(m, (HIPX + .001, y, z + .003), (HIPX + .018, y - .0052, z), .0026))
+    return np.minimum(d, np.minimum(cap(m, (HIPX, .1010, .034), (HIPX - .019, .0965, .031), .0024), cap(m, (HIPX, .1010, .034), (HIPX + .020, .0965, .033), .0024)))
 
 
 def arms(p):
     a = arm(p); e, w = UA, UA + LA
-    d = cap(a, (.02, 0, 0), (e, 0, -.002), .054, .0400)
-    d = smin(d, ell(a, (.13, .008, .012), (.095, .046, .046)), .02)
+    d = cap(a, (.02, 0, 0), (e, 0, -.002), .050, .0395)
+    d = smin(d, ell(a, (.13, .008, .012), (.095, .0435, .0440)), .02)
     d = smin(d, cap(a, (e, 0, -.001), (e + .10, 0, .001), .0400, .0420), .02)
     d = smin(d, ell(a, (e + .080, .003, .004), (.092, .0490, .0480)), .03)
     d = smin(d, cap(a, (e + .10, 0, .001), (w + .02, 0, 0), .0380, .0270), .03)
@@ -436,7 +444,7 @@ def weight(kind, p):
     a = arm(p); U = np.where(left, UARM, UARM + 3)
     if kind == 'shirt':
         s = a[:, 0] + .25 * a[:, 1]
-        w = sm(-.075, .085, s) * sm(.095, .165, np.abs(x)) * sm(1.215, 1.34, y + .35 * np.maximum(0, np.abs(x) - .17))
+        w = sm(-.075, .085, s) * sm(.095, .165, np.abs(x)) * sm(1.215, 1.34, y + 4 * np.maximum(0, np.abs(x) - .188))
         t = sm(.93, 1.20, y)
         up = w > .02; low = y < .93                             # below the waist the shirt goes with the shorts under it
         T = np.where(left, THIGH, THIGH + 3); h = (1 - sm(.74, .93, y)) * (1 - sm(.80, .87, y) * (1 - sm(0, .05, np.abs(x))))
@@ -452,7 +460,7 @@ def weight(kind, p):
         return np.full(n, PELVIS), T, w
     if kind == 'legs': return T, T + 1, sm(.565, .440, y)
     if kind == 'socks': return T + 1, T + 2, sm(.130, .075, y)
-    return T + 2, T + 2, np.zeros(n)
+    return T + 2, np.where(left, TOE, TOE + 1), sm(.078, .118, z)                            # the sole bends across the ball of the foot
 
 
 # ------------------------------------------------------------------ spectators, seated ones with the seat at height 0
@@ -533,7 +541,7 @@ def build_fan(name):
 
 
 # name: field, slot, bones, box low, box high, cell, triangles close, triangles far
-BODY = ((-.42, .80, -.22), (.42, 1.56, .24))
+BODY = ((-.42, .78, -.22), (.42, 1.56, .24))
 HB = ((-.20, HY - .27, -.26), (.20, HY + .25, .19))
 PARTS = {}
 for i, f in enumerate(FACES): PARTS['head%d' % i] = (lambda p, f=f: head(p, f), SKIN, 'head', (-.14, HY - .245, -.15), (.14, HY + .16, .17), .0021, 9000, 1500)
@@ -543,7 +551,7 @@ for i in range(12): PARTS['hair%d' % i] = (lambda p, i=i: hair(p, i), HAIR if i 
 PARTS['hat'] = (hat, TRIM, 'hair', HB[0], HB[1], .0033, 2600, 500)
 PARTS['brim'] = (brim, SHIRT, 'hair', HB[0], HB[1], .0033, 3000, 500)
 PARTS['beard'] = (beard, HAIR, 'hair', HB[0], HB[1], .0028, 2600, 500)
-PARTS['shirt'] = (shirt, SHIRT, 'shirt', BODY[0], BODY[1], .0052, 9000, 1900)
+PARTS['shirt'] = (shirt, SHIRT, 'shirt', BODY[0], BODY[1], .0046, 9600, 1900)
 PARTS['collar'] = (collar, TRIM, 'chest', (-.10, 1.42, -.10), (.10, 1.54, .10), .0024, 1500, 260)
 PARTS['shorts'] = (shorts, SHORTS, 'shorts', (-.23, .56, -.17), (.23, 1.05, .17), .0050, 4200, 800)
 PARTS['legs'] = (legs, SKIN, 'legs', (-.20, .36, -.11), (.20, .82, .12), .0050, 1800, 460)

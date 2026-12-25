@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Turns recorded movement into the game's poses. Usage: bake_moves.py <folder with humanoid3d_*.txt> <assets dir>
+"""Turns recorded movement into the game's poses. Usage: bake_moves.py <folder with humanoid3d_*.txt> <assets dir> <folder of cmu-mocap>
+
+Free kicks, waiting, joy and frustration are from the Carnegie Mellon motion capture database (mocap.cs.cmu.edu, free for any use), in
+Bruce Hahne's bvh form: data/NNN/NNN_MM.bvh in github.com/una-dinosauria/cmu-mocap.
 
 The recordings are the motion capture clips that come with DeepMimic (MIT) in pybullet_data/data/motions, PyPI package pybullet
 (zlib licence). Each becomes a list of poses in the layout of core/.../Pose.java, 30 a second, with a flag for each foot that is on
@@ -67,10 +70,113 @@ def clip(name, loop, still=False, cut=(0, None)):
     print(name, len(P), "poses", round(end, 2), "s", round(speed, 2), "m/s", "feet down", on.mean(0).round(2)); return name, speed, P, on
 
 
+# ------------------------------------------------------------------ Carnegie Mellon
+
+IDLE, SET, CHEER, SULK, KICK = range(4, 9)
+# kind, recording, from, to in seconds; for a kick, about when the ball is struck
+TAKES = [
+    (IDLE, '137_41', 6, 18), (IDLE, '113_21', 0, 11), (IDLE, '111_28', 2, 15), (IDLE, '137_28', 13, 25), (IDLE, '40_10', 13, 26), (IDLE, '40_11', 15, 26), (IDLE, '137_19', 11, 22), (IDLE, '40_10', 30, 42),
+    (SET, '140_06', 1, 11), (SET, '140_07', 0, 10),
+    (CHEER, '79_69', .6, 5.9), (CHEER, '13_14', 9.4, 14.4), (CHEER, '14_17', 2.6, 8.8), (CHEER, '33_02', 4.9, 7.0), (CHEER, '80_43', .8, 7.0), (CHEER, '34_02', 0, 5.6), (CHEER, '142_09', 1.7, 3.6), (CHEER, '143_36', .6, 5.0),
+    (SULK, '79_71', .8, 8), (SULK, '79_74', .8, 7), (SULK, '142_15', 9, 16),
+    (KICK, '10_05', 2.5, 0), (KICK, '10_06', 3.4, 0), (KICK, '11_01', 3.4, 0)]
+UNIT, LEG, BESIDE = .0564444, .835, (0, -.11)      # bvh units to metres; the figure's leg; the kicking ankle from the ball at contact
+
+
+def turn(ax, d):
+    a = np.radians(d); c, s = np.cos(a), np.sin(a); o = np.zeros(a.shape + (3, 3)); i, j = (ax + 1) % 3, (ax + 2) % 3
+    o[..., ax, ax] = 1; o[..., i, i] = c; o[..., j, j] = c; o[..., i, j] = -s; o[..., j, i] = s
+    return o
+
+
+def bvh(name):
+    """Places in metres and turns of every joint, y up, left at +x when facing +z; and the seconds a frame takes."""
+    L = open(f"{sys.argv[3]}/data/{int(name.split('_')[0]):03d}/{name}.bvh").read().split('\n'); names, par, off, ch, st, k = [], [], [], [], [], 0
+    while not L[k].startswith('MOTION'):
+        t = L[k].split(); k += 1
+        if not t: continue
+        if t[0] in ('ROOT', 'JOINT', 'End'): names.append(t[1] if t[0] != 'End' else names[-1] + 'End'); par.append(st[-1] if st else -1); off.append(None); ch.append(0); cur = len(names) - 1
+        elif t[0] == '{': st.append(cur)
+        elif t[0] == '}': st.pop()
+        elif t[0] == 'OFFSET': off[cur] = [float(q) * UNIT for q in t[1:4]]
+        elif t[0] == 'CHANNELS': ch[cur] = int(t[1])
+    n = int(L[k + 1].split()[1]); ft = float(L[k + 2].split()[2]); m = np.array([np.array(x.split(), float) for x in L[k + 3:k + 3 + n]])[1:]
+    P, R, c = {}, {}, 0
+    for i, nm in enumerate(names):
+        if ch[i] == 6: P[nm] = m[:, :3] * UNIT; e = m[:, 3:6]; c = 6; R[nm] = turn(2, e[:, 0]) @ turn(1, e[:, 1]) @ turn(0, e[:, 2]); continue
+        u = names[par[i]]; P[nm] = P[u] + R[u] @ np.array(off[i]); R[nm] = R[u]
+        if ch[i] == 3: e = m[:, c:c + 3]; c += 3; R[nm] = R[u] @ turn(2, e[:, 0]) @ turn(1, e[:, 1]) @ turn(0, e[:, 2])
+    return P, R, ft
+
+
+unit = lambda v: v / np.maximum(1e-6, np.linalg.norm(v, axis=-1, keepdims=True))
+
+
+def soft(v, n):
+    """Evens out the shake of the markers."""
+    k = np.hanning(2 * n + 3)[1:-1]; k /= k.sum(); p = np.concatenate([np.repeat(v[:1], n, 0), v, np.repeat(v[-1:], n, 0)])
+    return np.stack([np.convolve(p[:, c], k, 'valid') for c in range(v.shape[1])], 1)
+
+
+def take(kind, name, a, b):
+    P, R, ft = bvh(name); ln = lambda x, y: np.linalg.norm(P[x][0] - P[y][0])
+    size = LEG / (ln('RightLeg', 'RightUpLeg') + ln('RightFoot', 'RightLeg')); arm = .52 / (ln('RightForeArm', 'RightArm') + ln('RightHand', 'RightForeArm')); P = {k: v * size for k, v in P.items()}; arm /= size
+    hips = (P['RightUpLeg'] + P['LeftUpLeg']) / 2; hit = 0
+    if kind == KICK:
+        # The boot meets the ball when it is quickest.
+        v = np.gradient(P['RightToeBase'], ft, axis=0); i0 = int((a - .5) / ft); at = i0 + int(np.argmax(np.linalg.norm(v, axis=1)[i0:int((a + .5) / ft)])); d = v[at - 2:at + 3].mean(0); face = np.arctan2(d[0], d[2]); a, b = 0, min(at * ft + 1.0, (len(hips) - 2) * ft)
+        go = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(soft(hips, 9)[:, [0, 2]], axis=0), axis=1))]); a = max(0, np.argmax(go > go[at] - 2.7) * ft); hit = round((at * ft - a) * FPS); a = at * ft - hit / FPS
+    n = int((b - a) * FPS); t = np.clip((a + np.arange(n) / FPS) / ft, 0, len(hips) - 1).round().astype(int)
+    if kind != KICK: f = R['Hips'][t if kind in (IDLE, SET) else t[:6]] @ np.array([0, 0, 1.]); face = np.arctan2(f[:, 0].mean(), f[:, 2].mean())
+    low = {s: np.percentile(P[s + 'Foot'][:, 1], 8) for s in ('Right', 'Left')}; floor = np.mean(list(low.values()))
+    origin = (hips[t].mean(0) if kind in (IDLE, SET) else hips[t[0]]) * (1, 0, 1); B = ry(face)
+    if kind == KICK: origin = P['RightFoot'][at] * (1, 0, 1) - B @ (BESIDE[0], 0, BESIDE[1])
+    place = lambda j: (P[j][t] - origin) @ B; spin = lambda j: B.T @ R[j][t]; o = np.zeros((n, N)); hip, che, hea = spin('Hips'), spin('Spine1'), spin('Head')
+    o[:, PX:PX + 3] = (hips[t] - origin) @ B + hip @ np.array([0, .04, 0]); o[:, PY] += ANKLE - floor
+    for i in range(n):
+        o[i, YAW:YAW + 3] = angles(hip[i]); o[i, CYAW:CYAW + 3] = angles(hip[i].T @ che[i]); y, p, r = angles(che[i].T @ hea[i]); o[i, HYAW], o[i, HYAW + 1], o[i, HROLL] = y, p, r
+    for c in (YAW, CYAW, HYAW): o[:, c] = np.unwrap(o[:, c])
+    # The head band sat askew on some.
+    o[:, HROLL] -= np.median(o[:, HROLL]); o[:, HYAW + 1] -= (np.median(o[:, HYAW + 1]) - .06) * .7
+    if kind in (IDLE, SET): o[:, HYAW] -= np.median(o[:, HYAW])
+    # People hold their heads level however the body leans; the big heads here make any tilt look bigger.
+    o[:, HROLL] -= (.7 if kind in (IDLE, SET) else .35) * (o[:, YAW + 2] + o[:, CYAW + 2] + o[:, HROLL])
+    o[:, EW] = 1; on = []
+    for s, h, f, fp, toe, e, kn, side in (('Left', LH, LF, LFP, LTOE, LE, LK, 1), ('Right', RH, RF, RFP, RTOE, RE, RK, -1)):
+        w = place(s + 'Hand') - place(s + 'Arm'); o[:, h:h + 3] = np.einsum('nji,nj->ni', che, w) * arm
+        q = place(s + 'ForeArm') - place(s + 'Arm'); w = unit(w); q = q - w * (q * w).sum(1, keepdims=True)
+        # A straight arm says little about its elbow: then it is where it hangs when somebody stands.
+        q = np.einsum('nji,nj->ni', che, q); much = np.clip((np.linalg.norm(q, axis=1, keepdims=True) - .02) / .05, 0, 1); o[:, e:e + 3] = soft(unit(q) * much + unit(np.array([[side * .35, -.4, -.8]])) * (1 - much), 2)
+        ank, to = place(s + 'Foot'), place(s + 'ToeBase'); d = to - ank; flat = np.hypot(d[:, 0], d[:, 2]); A, T = P[s + 'Foot'], P[s + 'ToeBase']; dd = T - A
+        rest = np.median(np.arctan2(-dd[:, 1], np.hypot(dd[:, 0], dd[:, 2]))[A[:, 1] < low[s] + .02]); up = np.maximum(0, A[t, 1] - low[s]); tl = np.percentile(T[:, 1], 8)
+        o[:, fp] = np.arctan2(-d[:, 1], flat) - rest; yaw = np.unwrap(np.arctan2(d[:, 0], d[:, 2])); o[:, toe] = yaw - o[:, YAW] * .5
+        o[:, toe] -= round(o[0, toe] / (2 * np.pi)) * 2 * np.pi
+        # On the ground the ball of the foot stays where it is.
+        tv = np.linalg.norm(np.gradient(to[:, [0, 2]], 1 / FPS, axis=0), axis=1); g = (tv < .35) & (T[t, 1] < tl + .035); shift = np.full((n, 2), np.nan); i = 0
+        while i < n:
+            if not g[i]: i += 1; continue
+            j = i
+            while j < n and g[j]: j += 1
+            if j - i > 3: shift[i:j] = to[i:j][:, [0, 2]].mean(0) - to[i:j][:, [0, 2]]; up[i:j] = np.where(up[i:j] < .02, 0, up[i:j])
+            i = j
+        ok = ~np.isnan(shift[:, 0]); x = np.arange(n); shift = np.stack([np.interp(x, x[ok], shift[ok, c]) for c in (0, 1)], 1) if ok.any() else np.zeros((n, 2))
+        o[:, f] = ank[:, 0] + shift[:, 0]; o[:, f + 1] = ANKLE + up; o[:, f + 2] = ank[:, 2] + shift[:, 1]; on.append(g)
+        k = place(s + 'Leg') - place(s + 'UpLeg'); w = unit(ank - place(s + 'UpLeg')); q = k - w * (k * w).sum(1, keepdims=True); q = np.einsum('nji,nj->ni', hip, q); q = unit(q)
+        o[:, kn] = np.where(q[:, 2] > 0, np.clip(q[:, 0] / np.maximum(q[:, 2], .25), -1.2, 1.2) - side * .12 - np.sin(o[:, toe]) * .8, 0) * np.clip((np.linalg.norm(k - w * (k * w).sum(1, keepdims=True), axis=1) - .015) / .05, 0, 1)
+    o = soft(o, 1); on = np.stack(on, 1)
+    if kind in (IDLE, SET):
+        # The end runs into the beginning.
+        m = FPS; e = np.arange(m)[:, None] / m; e = e * e * (3 - 2 * e); o[:m] = o[:m] * e + o[n - m:] * (1 - e); o = o[:-m]; on = on[:-m]
+    print(kind, name, len(o), 'poses, hit', hit, 'hips %.2f..%.2f' % (o[:, PY].min(), o[:, PY].max()), 'travel', np.round(o[-1, [PX, PZ]] - o[0, [PX, PZ]], 2), 'yaw %.1f..%.1f' % (o[:, YAW].min(), o[:, YAW].max()), 'heel %.2f' % o[:, [LFP, RFP]].max())
+    return kind, hit, o, on
+
+
+ANKLE = .085
 clips = [clip("walk", True), clip("run", True), clip("jump", False), clip("getup_facedown", False, True)]
+clips = [(i, speed, 0, P, on) for i, (_, speed, P, on) in enumerate(clips)] + [(k, 0, h, P, on) for k, h, P, on in (take(*t) for t in TAKES)]
 out = struct.pack("<i", len(clips))
-for name, speed, P, on in clips:
+for kind, speed, hit, P, on in clips:
     q = np.clip(np.round(P * 4000), -32767, 32767).astype("<i2")
-    out += struct.pack("<if", len(P), speed) + q.tobytes() + on.astype("u1").tobytes()
+    out += struct.pack("<iifi", kind, len(P), speed, hit) + q.tobytes() + on.astype("u1").tobytes()
 open(os.path.join(OUT, "moves.dat"), "wb").write(struct.pack("<i", len(out)) + zlib.compress(out, 9))
 print(os.path.getsize(os.path.join(OUT, "moves.dat")), "bytes")

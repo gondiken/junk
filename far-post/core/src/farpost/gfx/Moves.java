@@ -10,88 +10,23 @@ import static farpost.gfx.Pose.*;
 final class Moves {
     private Moves() {}
 
-    private static float[] p(float px, float py, float pz, float yaw, float pitch, float roll, float cyaw, float cpitch, float croll, float hyaw, float hpitch,
-                             float lhx, float lhy, float lhz, float rhx, float rhy, float rhz, float lfx, float lfy, float lfz, float rfx, float rfy, float rfz, float lfp, float rfp) {
-        float[] v = new float[N];
-        float[] s = {px, py, pz, yaw, pitch, roll, cyaw, cpitch, croll, hyaw, hpitch, lhx, lhy, lhz, rhx, rhy, rhz, lfx, lfy, lfz, rfx, rfy, rfz, lfp, rfp, 0.12f, -0.12f};
-        System.arraycopy(s, 0, v, 0, s.length);
-        return v;
-    }
-
     // ---------------------------------------------------------------- striking the ball. The ball is at the origin, the goal along +z, right-footed.
 
-    /** Hips where the standing foot goes in, the kicking leg cocked behind. */
-    private static final float[] BACK = p(0.40f, 0.845f, -0.42f, -0.62f, -0.06f, 0.10f, 0.66f, 0.02f, -0.08f, -0.06f, 0.30f, 0.44f, 0.02f, 0.30f, -0.28f, -0.30f, -0.22f, 0.245f, 0.085f, -0.03f, 0.10f, 0.52f, -1.02f, -0.10f, 1.25f);
-    private static final float[] HIT = p(0.265f, 0.865f, -0.11f, 0.10f, -0.06f, 0.14f, -0.06f, 0.18f, -0.08f, 0.0f, 0.30f, 0.44f, -0.10f, -0.10f, -0.24f, -0.34f, 0.14f, 0.245f, 0.085f, -0.03f, 0.0f, 0.150f, -0.10f, 0, 0.85f);
-    private static final float[] THROUGH = p(0.21f, 0.905f, 0.16f, 0.46f, -0.20f, 0.08f, -0.62f, 0.26f, 0.0f, 0.06f, 0.10f, 0.42f, -0.12f, -0.30f, -0.26f, -0.16f, 0.36f, 0.240f, 0.125f, 0.00f, 0.10f, 0.60f, 0.86f, 0.42f, 0.45f);
-    private static final float[] HOP = p(0.15f, 0.985f, 0.50f, 0.52f, -0.14f, 0.02f, -0.66f, 0.22f, 0.04f, 0.10f, -0.04f, 0.36f, -0.20f, -0.26f, -0.24f, -0.14f, 0.36f, 0.225f, 0.27f, 0.12f, 0.03f, 0.88f, 1.18f, 0.85f, 0.10f);
-    private static final float[] LAND = p(0.08f, 0.855f, 0.80f, 0.16f, 0.14f, -0.04f, -0.20f, 0.10f, 0.02f, 0.02f, -0.10f, 0.26f, -0.34f, 0.10f, -0.22f, -0.34f, 0.06f, 0.19f, 0.36f, 0.42f, 0.0f, 0.085f, 0.98f, 1.05f, 0.0f);
-    private static final float[] STEP = p(0.30f, 0.905f, 1.04f, -0.04f, 0.08f, 0.02f, 0.06f, 0.04f, 0, 0.0f, -0.08f, 0.16f, -0.42f, 0.04f, -0.16f, -0.38f, 0.14f, 0.44f, 0.15f, 1.14f, 0.05f, 0.105f, 0.98f, 0.15f, 0.30f);
-    private static final float[] WATCH = p(0.52f, 0.935f, 1.16f, 0, 0.02f, 0, 0, 0, 0, 0, -0.04f, 0.11f, -0.46f, 0.07f, -0.11f, -0.46f, 0.07f, 0.65f, 0.085f, 1.22f, 0.40f, 0.085f, 1.10f, 0, 0);
-    /** Where the follow-through ends, for whatever comes next. */
-    static final float END_X = 0.52f, END_Z = 1.16f;
-
-    private static void through(float[] o, float t, float[] times, float[]... poses) {
-        int i = 0;
-        while (i < times.length - 2 && t > times[i + 1]) i++;
-        float k = U.clamp((t - times[i]) / (times[i + 1] - times[i]), 0, 1);
-        float[] a = poses[Math.max(0, i - 1)], b = poses[i], c = poses[i + 1], d = poses[Math.min(poses.length - 1, i + 2)];
-        float h = times[i + 1] - times[i], h0 = i > 0 ? h / (times[i + 1] - times[i - 1]) : 0, h1 = i + 2 < times.length ? h / (times[i + 2] - times[i]) : 0;
-        float k2 = k * k, k3 = k2 * k;
-        for (int n = 0; n < N; n++) {
-            float m0 = (c[n] - a[n]) * h0, m1 = (d[n] - b[n]) * h1;
-            o[n] = (2 * k3 - 3 * k2 + 1) * b[n] + (k3 - 2 * k2 + k) * m0 + (-2 * k3 + 3 * k2) * c[n] + (k3 - k2) * m1;
-        }
+    /** The run-up with left metres to go of from: a recording, as far on as the run is. */
+    static void runUp(float[] o, Clip c, float left, float from) {
+        c.at(o, c.when(left / from * c.run()), null);
+        // A longer run than the recorded one is covered in longer strides.
+        float k = 1 + (U.clamp(from / c.run(), 1, 1.22f) - 1) * U.smooth(0.2f, 1.4f, left);
+        for (int i : new int[]{PX, LF, RF}) { o[i] *= k; o[i + 2] *= k; }
     }
 
-    private static final float[] SWING_T = {-0.074f, 0, 0.09f, 0.22f, 0.40f, 0.60f, 0.92f};
-    /** t seconds from contact, from the standing foot going in to well after. */
-    static void swing(float[] o, float t) { through(o, U.clamp(t, -0.074f, 0.92f), SWING_T, BACK, HIT, THROUGH, HOP, LAND, STEP, WATCH); }
+    /** t seconds after the ball has gone. The leg goes through as fast as it came, then settles to the pace of the recording. */
+    static void swing(float[] o, Clip c, float t) { c.at(o, c.hit / Clip.FPS + t + 0.09f * (1 - U.exp(-t / 0.13f)), null); }
 
-    /** The run comes in at an angle: which way is back from the ball, and which way the body faces. */
-    private static final float BX = 0.407f, BZ = -0.914f, FACE = -0.42f;
-    /** How far the hips still are from the moment of contact each time a foot comes down: left, right, left... and how long each stays. */
-    private static final float[] FALLS = {0.34f, 1.32f, 1.95f, 2.62f, 3.28f, 3.92f, 4.60f};
-    private static final float STAY = 0.58f, AHEAD = 0.27f, GO = 0.80f;
-
-    /** The run-up with left metres to go of from. The feet stay where they land, so the stride fits the ground at any speed. */
-    static void runUp(float[] o, float left, float from, float pace, float clock) {
-        if (left <= 0.34f) { swing(o, -left / 0.34f * 0.074f); return; }
-        System.arraycopy(stand(), 0, o, 0, N);
-        float amp = U.clamp(pace / 4.6f, 0, 1), still = 1 - U.clamp(pace / 1.2f, 0, 1);
-        float l = foot(o, LF, LFP, 0, left, from, 0.09f, amp), r = foot(o, RF, RFP, 1, left, from, -0.09f, amp);
-        // Which foot leads, for the arms and hips to answer.
-        float s = U.clamp((r - l) / 0.75f, -1.1f, 1.1f), b = U.sin(clock * 2.4f), sway = U.sin(clock * 1.3f);
-        o[PX] = HIT[PX] + BX * left + sway * 0.012f * still; o[PZ] = HIT[PZ] + BZ * left;
-        o[PY] = 0.915f - 0.035f * amp - 0.02f * Math.abs(s) + b * 0.005f * still;
-        o[YAW] = FACE + s * 0.16f * amp; o[PITCH] = 0.05f + 0.13f * amp; o[CYAW] = -s * 0.42f * amp; o[CPITCH] = 0.05f + b * 0.015f * still; o[HYAW] = s * 0.22f * amp; o[HPITCH] = 0.16f; o[ROLL] = sway * 0.015f * still;
-        float bend = U.lerp(-0.45f, -0.30f, amp);
-        o[LH] = 0.12f; o[LH + 1] = bend + b * 0.006f * still; o[LH + 2] = 0.09f - 0.30f * s * amp; o[RH] = -0.12f; o[RH + 1] = bend - b * 0.006f * still; o[RH + 2] = 0.09f + 0.30f * s * amp;
-        if (left < GO) {
-            // The last stride: the hips open and the kicking leg swings up behind while the other reaches for the ground.
-            float k = (GO - left) / (GO - 0.34f), e = k * k * (3 - 2 * k), hx = o[PX], hz = o[PZ], lx = o[LF], ly = o[LF + 1], lz = o[LF + 2];
-            for (int i = 0; i < N; i++) o[i] += (BACK[i] - o[i]) * e;
-            o[PX] = hx + (BACK[PX] - HIT[PX] - BX * 0.34f) * e; o[PZ] = hz + (BACK[PZ] - HIT[PZ] - BZ * 0.34f) * e;
-            o[LF] = lx; o[LF + 1] = ly; o[LF + 2] = lz;
-        }
-    }
-
-    /** Puts one foot down and picks it up again. Returns how far it is from the ball along the run. */
-    private static float foot(float[] o, int f, int fp, int first, float left, float from, float side, float amp) {
-        int i = first;
-        while (i + 2 < FALLS.length && FALLS[i] < left) i += 2;
-        // Down since FALLS[i], if that is behind us; otherwise that is where it is going.
-        float a, b, u;
-        if (FALLS[i] >= left) { a = FALLS[i]; b = i >= 2 ? FALLS[i - 2] : -1; u = b < 0 ? 0 : U.clamp((a - STAY - left) / (a - STAY - b), 0, 1); }
-        else { a = b = FALLS[i]; u = 0; }
-        float down = Math.min(a - AHEAD, from + (first == 1 ? -0.10f : 0.12f)), to = b < 0 ? down : b - AHEAD, at = U.lerp(down, to, u * u * (3 - 2 * u)), lift = U.sin(U.PI * U.clamp(u, 0, 1));
-        float past = U.clamp((a - AHEAD - left) / 0.31f, 0, 1.2f);
-        // Across the run, and for the standing foot into its place beside the ball.
-        o[f] = HIT[PX] + BX * at + side * 0.914f; o[f + 2] = HIT[PZ] + BZ * at + side * 0.407f;
-        if (first == 0 && b == FALLS[0]) { float e = u * u * (3 - 2 * u); o[f] = U.lerp(HIT[PX] + BX * down + side * 0.914f, BACK[LF], e); o[f + 2] = U.lerp(HIT[PZ] + BZ * down + side * 0.407f, BACK[LF + 2], e); }
-        o[f + 1] = 0.085f + lift * (0.10f + 0.24f * amp) * (1.35f - 0.7f * u) + 0.07f * past * past * (u > 0 ? 1 - u : 1) * amp;
-        o[fp] = u > 0 ? U.lerp(0.95f, -0.30f, U.smooth(0.15f, 0.9f, u)) * U.lerp(0.4f, 1, amp) : 0.75f * past * past * amp - 0.18f * (1 - U.smooth(0, 0.12f, a - left)) * amp;
-        return at;
+    /** Waiting at the place where the run starts, or where it was held up, looking at the ball. */
+    static void await(float[] o, Clip c, float left, float from, float clock, int seed) {
+        runUp(o, c, left, from); float x = o[PX], z = o[PZ];
+        Acts.idle(o, clock, seed); shift(o, x, z, U.atan2(-x, -z) * 0.7f);
     }
 
     // ---------------------------------------------------------------- the goalkeeper
@@ -102,6 +37,8 @@ final class Moves {
      */
     static void keeperReady(float[] o, float clock, float crouch, float move, float since, int seed) {
         Acts.idle(o, clock, seed);
+        // Recorded from somebody waiting for a ball: the knees, back and shoulders are theirs until the kick is struck.
+        float[] real = new float[N], mine = o.clone(); Clip.all[Clip.pick(Clip.SET, 1)].at(real, clock, null); float theirs = (since < 0 ? 0.75f : 0.75f * (1 - U.smooth(0, 0.16f, since))) * (1 - U.smooth(0.3f, 1.2f, Math.abs(move)));
         float[] q = o; float n = Acts.drift(clock, seed, 21, 1.5f), m = Acts.drift(clock, seed, 22, 1.2f), b = Math.max(0, U.sin(clock * 5.2f)) * U.smooth(-0.2f, 0.5f, Acts.drift(clock, seed, 23, 0.9f)), c = crouch;
         float hop = since >= 0 && since < 0.22f ? U.sin(since / 0.22f * U.PI) * 0.045f : 0, set = since < 0 ? 0 : U.smooth(0.12f, 0.28f, since);
         q[PX] = U.lerp(q[PX], 0.030f * n * (1 - set), c); q[PY] = U.lerp(q[PY], 0.835f - 0.030f * set + 0.010f * b * (1 - set) + hop, c); q[PZ] = U.lerp(q[PZ], -0.13f, c);
@@ -112,6 +49,7 @@ final class Moves {
         q[LFP] = (0.13f + 0.12f * b) * c + hop * 6; q[RFP] = (0.13f + 0.12f * b) * c + hop * 6; q[LF + 1] = 0.085f + (0.015f + 0.012f * b) * c + hop * 0.8f; q[RF + 1] = q[LF + 1];
         // Gloves ahead of the hips, palms open, never quite still.
         Acts.arm(q, 1, 0.115f + 0.03f * set, -0.300f + 0.02f * m + 0.03f * set, 0.270f + 0.02f * n, 0.8f, -0.25f, -0.75f, c); Acts.arm(q, -1, 0.115f + 0.03f * set, -0.300f - 0.02f * m + 0.03f * set, 0.270f - 0.02f * n, 0.8f, -0.25f, -0.75f, c);
+        if (theirs > 0) for (int i = 0; i < N; i++) if (i != LF && i != RF && i != LF + 2 && i != RF + 2) o[i] = U.lerp(o[i], U.lerp(mine[i], real[i], c), theirs * (i >= LH && i <= RH + 2 ? 0.3f : i >= EW ? 0.3f : 1));
     }
 
     /** A save made on the feet: hips and gloves where the simulation has them. The feet are left to step for themselves. */

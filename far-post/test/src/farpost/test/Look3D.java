@@ -80,6 +80,11 @@ public final class Look3D {
                 world.showBall = false; gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/icon.png");
                 for (int c = 0; c < 2; c++) { gl.clear(c, c, c); world.still(k, 4, w, h); gl.save(a[0] + "/iconball" + (c == 0 ? "k" : "w") + ".png"); }
                 return;
+            } else if (what.equals("clip") || what.equals("kickclip")) {
+                // One recording after another, eight moments of each. Extra: the first one.
+                boolean kc = what.equals("kickclip"); int c = Integer.parseInt(a[7]) + (kc ? p / 24 : p / 8); float fr = kc ? (p % 24 + 0.5f) / 24 : (p % 8 + 0.5f) / 8; world.hideAll(); k.wall(0, 0, 9); k.ball.x = 9;
+                float all = world.recorded(world.kicker, c, 0, 0, 12, 1 / 60f, true); world.recorded(world.kicker, c, all * fr, 0, 12, 1 / 60f, true);
+                float[] j = new float[45]; world.kicker.joints(j); if (kc) world.cam.want(j[0] - 4.9f, 1.2f, j[2] + 0.8f, j[0], 0.95f, j[2], 0.23f); else world.cam.want(j[0] + 1.6f, 1.45f, j[2] + 4.7f, j[0], 0.95f, j[2], 0.23f);
             } else if (what.equals("home")) {
                 // The person on the first screen, an instant every so often. Extra: 100 * mood + frames of 1/60 s between two pictures.
                 int mood = Integer.parseInt(a[7]) / 100, gap = Integer.parseInt(a[7]) % 100; world.hideAll(); k.wall(0, 0, 9);

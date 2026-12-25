@@ -7,7 +7,7 @@ import static farpost.gfx.Pose.*;
 /** What people do when they are not kicking or diving: wait, and answer to what just happened. Written over standing, walking or running. */
 final class Acts {
     private Acts() {}
-    static final int NONE = 0, HIPS = 1, HEAD = 2, WIDE = 3, UP = 4, PUMP = 5, CLAP = 6, POINT = 7, BENT = 8, ROAR = 9, THROW = 10, FACE = 11, SHRUG = 12, HANG = 13, EARS = 14, HOP = 15, WIPE = 16, QUAD = 17, TUG = 18, CROSS = 19, LOOSE = 20, ONE = 21, WAVE = 22, SHOUT = 23;
+    static final int NONE = 0, HIPS = 1, HEAD = 2, WIDE = 3, UP = 4, PUMP = 5, CLAP = 6, POINT = 7, BENT = 8, ROAR = 9, THROW = 10, FACE = 11, SHRUG = 12, HANG = 13, EARS = 14, HOP = 15, WIPE = 16, TUG = 18, LOOSE = 20, ONE = 21, WAVE = 22, SHOUT = 23;
 
     /** The face that goes with it. */
     static int mood(int act, float t) {
@@ -28,29 +28,8 @@ final class Acts {
         return 0.5f * U.sin(t + a * 3) + 0.32f * U.sin(t * 1.618f + a * 5 + 1) + 0.18f * U.sin(t * 2.71f + a * 7 + 2);
     }
 
-    /** Standing with nothing to do: the weight on one leg and now and then on the other, a look around, breath. */
-    static void idle(float[] o, float clock, int seed) {
-        System.arraycopy(stand(), 0, o, 0, N);
-        float w = U.clamp(drift(clock, seed, 1, 0.75f) * 4.2f, -1, 1), b = U.sin(clock * 1.75f + seed), s = drift(clock, seed, 2, 1.1f), l = Math.abs(w);
-        o[PX] = 0.078f * w + 0.010f * s; o[PZ] = 0.018f * drift(clock, seed, 3, 1.1f); o[PY] = 0.930f - 0.010f * (1 - l) + b * 0.003f;
-        o[ROLL] = 0.115f * w; o[YAW] = -0.16f * w; o[PITCH] = -0.03f; o[CROLL] = -0.175f * w; o[CYAW] = 0.13f * w + 0.08f * s; o[CPITCH] = 0.07f + b * 0.014f;
-        o[HYAW] = 0.42f * drift(clock, seed, 4, 0.8f); o[HPITCH] = 0.02f + 0.08f * drift(clock, seed, 5, 0.8f); o[HROLL] = 0.09f * w + 0.06f * drift(clock, seed, 6, 0.8f);
-        // The idle leg rests ahead, turned out, its knee soft.
-        float lf = U.clamp(-w, 0, 1), rf = U.clamp(w, 0, 1);
-        o[LF] = 0.125f + 0.055f * lf; o[RF] = -0.125f - 0.055f * rf; o[LF + 2] = 0.15f * lf - 0.02f; o[RF + 2] = 0.15f * rf - 0.02f;
-        o[LTOE] = 0.20f + 0.26f * lf; o[RTOE] = -0.20f - 0.26f * rf;
-        own(o, 1);
-        arm(o, 1, 0.075f + 0.02f * s + 0.03f * lf, -0.470f, 0.075f + 0.05f * drift(clock, seed, 7, 1.1f), 0.45f, -0.2f, -0.9f, 1); arm(o, -1, 0.070f - 0.02f * s + 0.03f * rf, -0.465f, 0.095f + 0.05f * drift(clock, seed, 8, 1.1f), 0.45f, -0.2f, -0.9f, 1);
-    }
-
-    private static final int[] FIDGETS = {ONE, LOOSE, WIPE, TUG, HIPS, QUAD, LOOSE, CROSS, ONE, SHRUG};
-
-    /** What someone does while they wait: every few seconds something small, never the same thing as the person beside them. */
-    static void fidget(float[] o, float clock, int seed, float k, boolean feet) {
-        float every = 5.2f + seed % 4 * 0.55f, q = (clock + seed * 2.3f) / every; int n = (int) Math.floor(q); float t = (q - n) * every, last = every - 1.1f;
-        int act = FIDGETS[Math.abs(n * 7 + seed * 3) % FIDGETS.length]; if (act == QUAD && !feet) act = LOOSE;
-        play(o, act, t, clock, seed + n, k * U.smooth(0, 0.45f, t) * U.smooth(last, last - 0.6f, t));
-    }
+    /** Standing with nothing to do: recordings of people waiting, everyone at another moment of them. */
+    static void idle(float[] o, float clock, int seed) { Clip.all[Clip.pick(Clip.IDLE, seed % 3)].at(o, clock + seed % 97 * 3.7f, null); }
 
     /** From here on the elbows of o point where they are told. */
     static void own(float[] o, float k) {
@@ -107,7 +86,7 @@ final class Acts {
             case CLAP: {
                 // Hands meet in front of the chest, one a little above the other, thrown apart between.
                 float beat = 2.5f + 0.35f * drift(clock, seed, 9, 0.4f), q = t * beat, u = q - (float) Math.floor(q), c = u < 0.62f ? U.sin(u / 0.62f * U.PI * 0.5f) : (float) Math.pow(1 - (u - 0.62f) / 0.38f, 1.6f), high = 0.06f + 0.10f * drift(clock, seed, 10, 0.5f);
-                arm(o, 1, -0.125f + 0.27f * c, -0.05f + high + 0.02f * c, 0.36f - 0.07f * c, 0.85f, -0.65f, -0.2f, in); arm(o, -1, -0.125f + 0.23f * c, -0.09f + high - 0.03f * c, 0.35f - 0.06f * c, 0.85f, -0.65f, -0.2f, in);
+                arm(o, 1, -0.125f + 0.27f * c, -0.05f + high + 0.02f * c, 0.36f - 0.07f * c, 0.30f, -1f, -0.25f, in); arm(o, -1, -0.125f + 0.23f * c, -0.09f + high - 0.03f * c, 0.35f - 0.06f * c, 0.30f, -1f, -0.25f, in);
                 o[HPITCH] -= 0.04f * in; o[CPITCH] += (0.03f - 0.05f * c) * in; o[CYAW] += 0.10f * n * in; o[PY] -= 0.012f * (1 - c) * in;
                 break;
             }
@@ -165,23 +144,12 @@ final class Acts {
                 arm(o, main, U.lerp(-0.16f, -0.02f, u), 0.250f, 0.150f, 0.9f, -0.45f, 0.2f, in); o[HPITCH] += 0.14f * in; o[HROLL] += main * 0.10f * (u - 0.5f) * in; o[CPITCH] += 0.05f * in;
                 break;
             }
-            case QUAD: {
-                // Heel to the seat, held behind, the other arm out for balance.
-                int f = main > 0 ? LF : RF, r = main > 0 ? LW : RW; float w = 0.012f * U.sin(t * 5);
-                o[PX] += (-main * 0.085f + w - o[PX]) * in; o[ROLL] += (-main * 0.03f - o[ROLL]) * in; o[CROLL] += main * 0.05f * in;
-                o[f] += (main * 0.105f - o[f]) * in; o[f + 1] += (0.66f - o[f + 1]) * in; o[f + 2] += (-0.29f - o[f + 2]) * in; o[main > 0 ? LFP : RFP] += 2.1f * in;
-                arm(o, main, 0.02f, -0.46f, -0.24f, 0.5f, 0.1f, -0.9f, in); arm(o, -main, 0.33f, -0.20f + w * 3, 0.10f, 0.4f, -0.8f, -0.4f, in); o[CPITCH] += 0.05f * in;
-                break;
-            }
             case TUG: {
                 // The shirt pulled away from the chest to let some air in.
                 float u = 0.5f + 0.5f * U.sin(t * 5.5f) * U.smooth(2.2f, 1.2f, t);
                 arm(o, main, -0.030f, -0.250f - 0.05f * u, 0.215f + 0.03f * u, 0.9f, -0.3f, -0.4f, in); o[HPITCH] += 0.34f * in; o[CPITCH] += 0.08f * in; o[CROLL] += 0.05f * U.sin(t * 2.7f) * in;
                 break;
             }
-            case CROSS:
-                arm(o, 1, -0.200f, -0.190f, 0.200f, 0.9f, -0.7f, 0, in); arm(o, -1, -0.190f, -0.225f, 0.165f, 0.9f, -0.7f, 0, in); o[CPITCH] -= 0.03f * in; o[HROLL] += 0.07f * n * in;
-                break;
             case LOOSE: {
                 // Shoulders rolled, arms shaken out, up on the toes and down again.
                 float q = t * 9, b = Math.max(0, U.sin(q)), e = U.smooth(3.2f, 2.2f, t);
@@ -231,9 +199,7 @@ final class Acts {
             o[PX] = 0.070f + 0.008f * drift(clock, seed, 2, 1.1f); o[ROLL] = 0.09f; o[CROLL] = -0.13f; o[YAW] = -0.10f; o[CYAW] = 0.10f + 0.08f * drift(clock, seed, 2, 1.0f); o[PY] = 0.925f + 0.003f * U.sin(clock * 1.75f);
             o[LF] = 0.115f; o[LF + 2] = -0.03f; o[LTOE] = 0.26f;
             o[RF] = bx; o[RF + 1] = 0.300f; o[RF + 2] = bz - 0.07f + roll; o[RFP] = -0.06f + roll * 2; o[RTOE] = -0.12f; down[0] = true; down[1] = false;
-            fidget(o, clock, seed, U.smooth(0.8f, 1.6f, t) * U.smooth(REST, REST - 0.8f, t), false);
-            // Fidgets may lift the heels; not this one.
-            o[RF] = bx; o[RF + 1] = 0.300f; o[RF + 2] = bz - 0.07f + roll; o[RFP] = -0.06f + roll * 2; o[LF + 1] = 0.085f; o[LFP] = 0;
+            o[LF + 1] = 0.085f; o[LFP] = 0;
             ball[0] = bx; ball[1] = 0.11f; ball[2] = bz + roll;
             return;
         }
@@ -294,8 +260,9 @@ final class Acts {
         float busy = calm * U.smooth(0.05f, 0, load);
         arm(o, 1, -0.150f, -0.455f + 0.01f * n, 0.165f, 0.8f, 0, -0.65f, 1);
         if (chest) arm(o, -1, -0.17f, -0.17f + 0.01f * m, 0.20f, 0.6f, -0.9f, 0, 1); else arm(o, -1, -0.150f, -0.475f + 0.01f * n, 0.190f, 0.8f, 0, -0.65f, 1);
-        // Until the run-up there is talk, a point, a tug at the shirt.
-        if (busy > 0.02f && up <= 0) { float every = 4.6f + 0.7f * (who % 3), q = (clock + who * 1.9f) / every; int k = (int) Math.floor(q); float t = (q - k) * every; int act = new int[]{SHOUT, NONE, TUG, LOOSE, NONE, WIPE, SHOUT, ONE}[Math.abs(k * 5 + who * 3) % 8]; play(o, act, t, clock, who + k, busy * U.smooth(0, 0.4f, t) * U.smooth(2.9f, 2.3f, t)); }
+        // Until the run-up they stand about like anybody; then hands go down and shoulders together. Some are ready early.
+        float ready = Math.max(who % 3 == 1 ? 0.85f : 0, U.smooth(0.05f, 0.75f, Math.max(brace, Math.max(load, up * 8)))); if (ready < 1) { float[] ease = new float[N]; idle(ease, clock, who); blend(o, ease, o, ready); }
+        if (busy > 0.02f && up <= 0) { float every = 4.6f + 0.7f * (who % 3), q = (clock + who * 1.9f) / every; int k = (int) Math.floor(q); float t = (q - k) * every; int act = new int[]{SHOUT, NONE, TUG, NONE, NONE, WIPE, SHOUT, NONE}[Math.abs(k * 5 + who * 3) % 8]; play(o, act, t, clock, who + k, busy * U.smooth(0, 0.4f, t) * U.smooth(2.9f, 2.3f, t)); }
         if (up > 0) {
             // The toes leave last; then the shins drift back a little, no two alike, and the arms float.
             float point = U.smooth(0, 0.05f, up);

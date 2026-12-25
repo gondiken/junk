@@ -24,11 +24,13 @@ final class Body {
     int act; float actT, lookT;
     /** The recording being played from start to end, or -1. */
     int playing = -1; float playT, playRate = 1;
+    /** How many recordings have been played since roaming began. */
+    int played;
     /** Sliding on the knees: seconds, or below 0. */
     float slide = -1;
     /** Hands stay on the ball. */
     boolean carrying;
-    private float phase, gait, slideX, slideZ, slideV, vx, vz;
+    private float phase, gait, bend, slideX, slideZ, slideV, vx, vz;
     private boolean joined, fresh = true;
     private final float[] off = new float[N], offV = new float[N], last = new float[N], vel = new float[N], soft = new float[N], softV = new float[N], cyc = new float[N], tmp = new float[N];
     private final float[] turnOff = new float[3], turnV = new float[3];
@@ -46,7 +48,7 @@ final class Body {
 
     /** The next pose comes from somebody else: run into it from here instead of jumping. */
     void join() { joined = true; }
-    void reset() { fresh = true; free = -1; playing = -1; slide = -1; act = Acts.NONE; carrying = false; speed = 0; gait = 0; }
+    void reset() { fresh = true; free = -1; playing = -1; slide = -1; act = Acts.NONE; carrying = false; speed = 0; gait = 0; bend = 0; }
 
     // ---------------------------------------------------------------- roaming
 
@@ -56,13 +58,15 @@ final class Body {
         float[] v = pose.v; float hx = x + v[PX] * U.cos(h) + v[PZ] * U.sin(h), hz = z - v[PX] * U.sin(h) + v[PZ] * U.cos(h), nh = U.wrap(h + (Math.abs(v[PITCH]) < 0.9f ? v[YAW] : 0));
         // Whatever way the hips were carried is kept up.
         float wx = vel[PX] * U.cos(h) + vel[PZ] * U.sin(h), wz = -vel[PX] * U.sin(h) + vel[PZ] * U.cos(h);
-        speed = U.clamp(wx * U.sin(nh) + wz * U.cos(nh), 0, 3); free = 0; act = Acts.NONE; actT = 0; this.seed = seed; phase = foot[1].z > 0 ? 0 : 0.5f; gait = speed > 0.3f ? 1 : 0;
+        speed = U.clamp(wx * U.sin(nh) + wz * U.cos(nh), 0, 3); free = 0; played = 0; act = Acts.NONE; actT = 0; this.seed = seed; phase = foot[1].z > 0 ? 0 : 0.5f; gait = speed > 0.3f ? 1 : 0;
         rebaseTo(hx, hz, nh); join();
     }
 
     private void rebaseTo(float nx, float nz, float nh) { x = nx; z = nz; h = nh; }
 
-    void play(int clip, float from, float rate) { playing = clip; playT = from; playRate = rate; speed = 0; gait = 0; join(); }
+    void play(int clip, float from, float rate) { playing = clip; playT = from; playRate = rate; played++; act = Acts.NONE; speed = 0; gait = 0; join(); }
+    /** The nth recording since roaming began, once. True while it runs. */
+    boolean once(int nth, int clip, float from, float rate) { if (played == nth - 1 && playing < 0) play(clip, from, rate); return played == nth && playing >= 0; }
     void act(int a) { if (act != a) { act = a; actT = 0; join(); } }
 
     /** Down on both knees and sliding on. */
@@ -79,8 +83,10 @@ final class Body {
             playT += dt * playRate; c.at(want, playT, turn); down[0] = c.down(playT, 0); down[1] = c.down(playT, 1); slack = 0.4f;
             if (carrying) Acts.carry(want, 1);
             else if (act != Acts.NONE) Acts.play(want, act, actT, clock, seed, playing == Clip.RISE ? U.smooth(2.2f, 2.8f, playT) : 1);
-            if (playT >= c.seconds()) { float[] v = want; float hx = x + v[PX] * U.cos(h) + v[PZ] * U.sin(h), hz = z - v[PX] * U.sin(h) + v[PZ] * U.cos(h); playing = -1; rebaseTo(hx, hz, U.wrap(h + v[YAW])); join(); }
-            return;
+            if (playT < c.seconds()) return;
+            // Over: whatever comes next starts from where the recording left the body.
+            float[] v = want; float hx = x + v[PX] * U.cos(h) + v[PZ] * U.sin(h), hz = z - v[PX] * U.sin(h) + v[PZ] * U.cos(h); playing = -1; rebaseTo(hx, hz, U.wrap(h + v[YAW])); join();
+            dx = gx - x; dz = gz - z; far = U.len(dx, dz); to = far > 0.05f ? U.atan2(dx, dz) : h; d = U.wrap(to - h); down[0] = down[1] = true; slack = 0.12f;
         }
         if (slide >= 0) {
             slide += dt; slideV = Math.max(0, slideV - dt * 3.0f); x += U.sin(h) * slideV * dt; z += U.cos(h) * slideV * dt;
@@ -90,7 +96,7 @@ final class Body {
         // Turn, then go; the sharper the turn the slower.
         float most = U.lerp(5.2f, 2.6f, U.clamp(speed / 4, 0, 1)), w = pace > 0 && far < 0.10f ? 0 : U.clamp(d * 5, -most, most), wish = pace <= 0 || far < 0.10f ? 0 : Math.min(pace, U.sqrt(2 * 2.6f * far) * 0.8f) * U.smooth(2.0f, 0.5f, Math.abs(d));
         if (pace <= 0 && Math.abs(d) < 0.30f && speed < 0.2f) w *= U.smooth(0.10f, 0.30f, Math.abs(d));
-        h = U.wrap(h + w * dt); speed += U.clamp(wish - speed, -3.4f * dt, 3.0f * dt);
+        bend += (w - bend) * U.ease(7, dt); h = U.wrap(h + w * dt); speed += U.clamp(wish - speed, -3.4f * dt, 3.0f * dt);
         x += U.sin(h) * speed * dt; z += U.cos(h) * speed * dt;
         Acts.idle(want, clock, seed);
         gait += (U.smooth(0.12f, 0.5f, speed) - gait) * U.ease(10, dt);
@@ -104,9 +110,9 @@ final class Body {
             Clip c = r > 0.5f ? b : a;
             if (gait > 0.5f) { down[0] = c.down(phase, 0); down[1] = c.down(phase, 1); slack = 0.5f; }
             // Lean into the bend.
-            want[ROLL] -= U.clamp(w * speed * 0.035f, -0.22f, 0.22f) * gait; want[CROLL] -= U.clamp(w * speed * 0.012f, -0.1f, 0.1f) * gait;
+            want[ROLL] -= U.clamp(bend * speed * 0.035f, -0.22f, 0.22f) * gait; want[CROLL] -= U.clamp(bend * speed * 0.012f, -0.1f, 0.1f) * gait;
         }
-        if (carrying) Acts.carry(want, 1); else if (act == Acts.NONE) Acts.fidget(want, clock, seed, U.smooth(1.2f, 2.2f, actT) * (1 - gait), false); else Acts.play(want, act, actT, clock, seed, 1);
+        if (carrying) Acts.carry(want, 1); else if (act != Acts.NONE) Acts.play(want, act, actT, clock, seed, 1);
     }
 
     // ---------------------------------------------------------------- making it bodily

@@ -8,16 +8,16 @@ import java.util.HashMap;
 import farpost.Platform;
 
 /**
- * The people in the game: sculpted parts (tools/sculpt.py) over fifteen bones, modelled facing +z, left hand at +x,
+ * The people in the game: sculpted parts (tools/sculpt.py) over seventeen bones, modelled facing +z, left hand at +x,
  * arms hanging DROOP below level, half way between down and up, so shoulders fold well both ways.
  */
 final class Figure {
     static final int PELVIS = 0, CHEST = 1, HEAD = 2, UARM_L = 3, LARM_L = 4, HAND_L = 5, UARM_R = 6, LARM_R = 7, HAND_R = 8,
-        THIGH_L = 9, SHIN_L = 10, FOOT_L = 11, THIGH_R = 12, SHIN_R = 13, FOOT_R = 14, BONES = 15;
+        THIGH_L = 9, SHIN_L = 10, FOOT_L = 11, THIGH_R = 12, SHIN_R = 13, FOOT_R = 14, TOE_L = 15, TOE_R = 16, BONES = 17;
     static final int SKIN = 0, HAIR = 1, SHIRT = 2, TRIM = 3, SHORTS = 4, SOCKS = 5, BOOTS = 6, SOLE = 7, DARK = 8, SLEEVE = 9, GLOVE = 10, GLOVE2 = 11, EYE = 12, LACE = 13, BOOT2 = 14, BROW = 15, SLOTS = 16;
     static final int HAIRS = 12, FACES = 3;
     /** Joint positions when modelled. */
-    static final float PELVIS_Y = 0.96f, CHEST_Y = 1.10f, NECK_Y = 1.485f, SHOULDER_X = 0.172f, SHOULDER_Y = 1.388f, UARM = 0.27f, LARM = 0.25f, HIP_X = 0.092f, HIP_Y = 0.92f, THIGH = 0.42f, SHIN = 0.415f, ANKLE = 0.085f;
+    static final float PELVIS_Y = 0.96f, CHEST_Y = 1.10f, NECK_Y = 1.485f, SHOULDER_X = 0.172f, SHOULDER_Y = 1.388f, UARM = 0.27f, LARM = 0.25f, HIP_X = 0.092f, HIP_Y = 0.92f, THIGH = 0.42f, SHIN = 0.415f, ANKLE = 0.085f, TOE_Y = 0.018f, TOE_Z = 0.098f;
     static final float DROOP = 0.80f;
     static final int STRIDE = 20;
     private static final String[] ALWAYS = {"eyes", "brows", "shirt", "collar", "shorts", "legs", "socks", "boots", "sole", "laces", "arms"};

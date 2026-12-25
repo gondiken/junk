@@ -28,6 +28,8 @@ public final class U {
     }
 
     /** Wrap to -PI..PI. */
+    /** What is left over, never below 0. */
+    public static float mod(float a, float b) { float r = a % b; return r < 0 ? r + b : r; }
     public static float wrap(float a) {
         while (a > PI) a -= TAU;
         while (a < -PI) a += TAU;

@@ -15,7 +15,7 @@ Sizes are real: a 7.32 by 2.44 m goal, the true box, kicks from 18 to 27 m at 65
 
 ## Movement
 
-Nobody plays fixed animations. Whoever is in charge (`World.pose`) says what is wanted, a pose from `Moves` or `Acts` or somewhere to go, and `Body` makes it bodily: feet stay planted until they step, one movement runs into the next, arms and head follow the trunk a little late, knees and elbows neither whip round nor go into the ground. Walking, running, jumping and getting up are recordings of a person (`Clip`, `assets/moves.dat`). `BodyTest` watches hundreds of kicks frame by frame for folding, skating, floating and sudden jumps; run it after any change to movement.
+Nobody plays fixed animations. Whoever is in charge (`World.pose`) says what is wanted, a pose from `Moves` or `Acts` or somewhere to go, and `Body` makes it bodily: feet stay planted until they step, one movement runs into the next, arms and head follow the trunk a little late, knees and elbows neither whip round nor go into the ground. Most of what people do is recorded from real people (`Clip`, `assets/moves.dat`): walking, running, jumping, getting up, waiting, celebrating, sulking and three real free kicks. A kick's run-up is played by the distance left to the ball, so it always meets it, and by the clock once the ball has gone. Only the keeper's dives, the wall's jump and a few gestures are written by hand. Feet have a toe joint, so soles bend, hands are kept outside the body, and loose cloth trails a little behind (`uSway`). `BodyTest` watches hundreds of kicks frame by frame for folding, skating, floating and sudden jumps; run it after any change to movement.
 
 The person's keeper (`Keeper.steer`) follows the finger until the feet leave the grass, then only the arms do. `TouchTest` asks for a far save in eleven ways (press, slow drag, flick, tap, early press) at four frame rates; each must be a real dive to that side.
 
@@ -39,13 +39,13 @@ Always sign with the same key and raise `versionCode` in `android/AndroidManifes
 - `core/`: the game in plain Java. `sim/` ball flight, wall and keeper; `game/` rules, menus, saving; `gfx/` drawing (OpenGL ES 3).
 - `android/`: the thin part that knows about the phone: screen, touch, sound, vibration.
 - `assets/`: made by the scripts in `tools/`: `sculpt.py` (people), `bake_moves.py` (recorded movement), `make_sounds.py`, `bake_font.py`, `make_icon.py` (icon, logo, pictures of gear).
-- `test/`: runs on a desktop with the LWJGL 3 jars (core, opengles, egl and their natives) on the class path. `SimTest` ball and keeper, `TouchTest` the keeper's controls, `BodyTest` how people move, `PieceTest` every set piece can be done, `BotTest` plays whole duels and taps at random; `Tour`, `Look3D`, `Close` and `Pictures` draw stills.
+- `test/`: runs on a desktop with the LWJGL 3 jars (core, opengles, egl and their natives) on the class path. `SimTest` ball and keeper, `TouchTest` the keeper's controls, `BodyTest` how people move, `PieceTest` every set piece can be done, `BotTest` plays whole duels and taps at random; `Tour`, `Look3D`, `Close` and `Pictures` draw stills; `Fit` follows one person closely through a kick.
 
 New gear goes at the end of its list in `Gear.java`, because saves refer to it by position.
 
 ## Credits
 
-Lettering: Jost (SIL Open Font Licence, `assets/JOST-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`. The recorded movements are made from the DeepMimic motion clips that come with Bullet Physics' pybullet 3.2.7 (zlib licence), retargeted and altered here.
+Lettering: Jost (SIL Open Font Licence, `assets/JOST-OFL.txt`). Many sounds start from earshot by Leon Lin (MIT) and the public domain recordings behind it, listed in `assets/SOUND-CREDITS.txt`. The recorded movements are made from the DeepMimic motion clips that come with Bullet Physics' pybullet 3.2.7 (zlib licence), retargeted and altered here. Kicks, waiting, joy and frustration come from the Carnegie Mellon motion capture database, in Bruce Hahne's bvh conversion (`una-dinosauria/cmu-mocap`): the data used in this project was obtained from mocap.cs.cmu.edu; the database was created with funding from NSF EIA-0196217.
 
 ## Design rule
 

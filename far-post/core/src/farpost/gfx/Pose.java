@@ -85,6 +85,13 @@ final class Pose {
         p[LTOE] = U.wrap(p[LTOE] + y * 0.5f + h0 - h1) - ty * 0.5f; p[RTOE] = U.wrap(p[RTOE] + y * 0.5f + h0 - h1) - ty * 0.5f; p[YAW] = ty;
     }
 
+    /** Turns a pose about the figure's own root and moves it. */
+    static void shift(float[] p, float x, float z, float turn) {
+        float c = U.cos(turn), s = U.sin(turn);
+        for (int i : new int[]{PX, LF, RF, LW, RW}) { float a = p[i], b = p[i + 2]; p[i] = a * c + b * s + x; p[i + 2] = -a * s + b * c + z; }
+        p[YAW] += turn; p[LTOE] += turn * 0.5f; p[RTOE] += turn * 0.5f;
+    }
+
     /** Where the joints ended up: hips, neck, crown, then for the left and the right shoulder, elbow, wrist, hip, knee, ankle. For tests. */
     void joints(float[] o) {
         int[] b = {Figure.PELVIS, Figure.HEAD, Figure.HEAD, 3, 4, 5, 9, 10, 11, 6, 7, 8, 12, 13, 14};
@@ -124,6 +131,7 @@ final class Pose {
             // A hand on its way past the shoulder goes round in front of it.
             float close = 0.30f - U.sqrt((t[0] - s[0]) * (t[0] - s[0]) + (t[1] - s[1]) * (t[1] - s[1]) + (t[2] - s[2]) * (t[2] - s[2]));
             if (close > 0) { dir(a, rc, side * 0.5f, -0.2f, 1.2f); for (int i = 0; i < 3; i++) t[i] += a[i] * close; }
+            if (r < 1) clear(rp, hip, s, t, 1 - r);
             // Elbows point back, down and out; more outward when the arms are up.
             float up = U.clamp((t[1] - s[1]) / 0.4f, 0, 1);
             float own = 1 - U.clamp(v[EW], 0, 1); int e = k == 0 ? LE : RE;
@@ -153,11 +161,31 @@ final class Pose {
             t[1] = Math.max(t[1], 0.07f); limb(2 + k, s, t, Figure.THIGH, Figure.SHIN, pole);
             aimY(rt, s, b, pole); put(bone, rt, s, side * Figure.HIP_X, Figure.HIP_Y, 0);
             aimY(rt, b, t, pole); put(bone + 1, rt, b, side * Figure.HIP_X, Figure.HIP_Y - Figure.THIGH, 0);
+            // The ball of the foot goes no lower than the grass; the toes stay flat on it while the heel comes up.
+            float drop = Figure.ANKLE - Figure.TOE_Y, ahead = Figure.TOE_Z * FOOT_SIZE, ball = 0;
+            for (int i = 0; i < 4; i++) { ball = t[1] - drop * U.cos(fp) - ahead * U.sin(fp); if (ball >= Figure.TOE_Y - 0.003f || fp <= 0) break; fp = Math.max(0, fp - (Figure.TOE_Y - ball) / 0.10f); }
+            float flat = Math.abs(v[ROLL]) < 0.9f ? U.smooth(0.085f, 0.030f, ball) : 0;
             rot(c9, toe + v[YAW] * 0.5f, fp, 0); mul(rt, base, c9);
             put(bone + 2, rt, t, side * Figure.HIP_X, Figure.ANKLE, 0, FOOT_SIZE, 1);
+            at(b, rt, 0, -drop, ahead, t);
+            rot(c9, toe + v[YAW] * 0.5f, fp - U.clamp(fp, 0, 1.05f) * flat, 0); mul(rt, base, c9);
+            put(Figure.TOE_L + k, rt, b, side * Figure.HIP_X, Figure.TOE_Y, Figure.TOE_Z, FOOT_SIZE, 1);
         }
         if (size != 1) grow(x, z);
     }
+
+    /** Hands stay outside the shirt and shorts: the wrist, and the palm a little further on, are pushed out of an oval round the hips. */
+    private void clear(float[] m, float[] hip, float[] from, float[] to, float k) {
+        float l = Math.max(0.05f, U.sqrt((to[0] - from[0]) * (to[0] - from[0]) + (to[1] - from[1]) * (to[1] - from[1]) + (to[2] - from[2]) * (to[2] - from[2])));
+        for (int n = 0; n < 2; n++) {
+            float on = n == 0 ? 0 : 0.10f / l, x = to[0] + (to[0] - from[0]) * on - hip[0], y = to[1] + (to[1] - from[1]) * on - hip[1], z = to[2] + (to[2] - from[2]) * on - hip[2];
+            float bx = m[0] * x + m[3] * y + m[6] * z, by = m[1] * x + m[4] * y + m[7] * z, bz = m[2] * x + m[5] * y + m[8] * z, e = U.sqrt(bx * bx / (WIDE * WIDE) + bz * bz / (DEEP * DEEP));
+            if (e >= 1 || e < 0.05f) continue;
+            float out = (1 / e - 1) * k * U.smooth(-0.42f, -0.30f, by) * U.smooth(0.42f, 0.30f, by); dir(a, m, bx * out, 0, bz * out);
+            for (int i = 0; i < 3; i++) to[i] += a[i];
+        }
+    }
+    private static final float WIDE = 0.235f, DEEP = 0.190f;
 
     /** Stretches a bone along its length. */
     private static void longer(float[] m, float k) { m[0] *= k; m[3] *= k; m[6] *= k; }
@@ -181,6 +209,8 @@ final class Pose {
     private void limb(int which, float[] from, float[] to, float l1, float l2, float[] pole) {
         float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2], d = Math.max(1e-4f, U.sqrt(dx * dx + dy * dy + dz * dz));
         float max = (l1 + l2) * 0.997f, min = Math.abs(l1 - l2) + 0.06f, e = U.clamp(d, min, max);
+        // A leg about to be straight eases into it: the knee would snap otherwise.
+        if (which >= 2) { float soft = max * 0.985f; if (e > soft) e = soft + (max - soft) * (1 - U.exp(-(d - soft) / (max - soft))); }
         dx /= d; dy /= d; dz /= d;
         if (e != d) { to[0] = from[0] + dx * e; to[1] = from[1] + dy * e; to[2] = from[2] + dz * e; }
         float q = (l1 * l1 - l2 * l2 + e * e) / (2 * e), h = U.sqrt(Math.max(0, l1 * l1 - q * q));
