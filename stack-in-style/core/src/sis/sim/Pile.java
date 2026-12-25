@@ -9,6 +9,8 @@ public final class Pile {
     /** Radius of the belly drawn for each, or the distance to the pivot. */
     static final float[] RADIUS = {6, 5, 9.5f, .12f, 7, 3.3f}, MOST = {.2f, .2f, .2f, .13f, .2f, .3f}, DEPTH = {.5f, .5f, 0, 0, .3f, .58f};
     public static final int SEATS = 3;
+    /** How many cushions each player has here. */
+    public int seats = SEATS;
     /** Nothing in hand; an animal on its way or still rocking; habits running before the next turn; over. */
     public static final int READY = 0, MOVING = 1, HABITS = 2, OVER = 3;
 
@@ -59,8 +61,8 @@ public final class Pile {
         Pile p = new Pile(kinds);
         p.world = world.copy(); p.players = players; p.turn = turn; p.dropped = dropped; p.phase = phase; p.loser = loser; p.baseType = baseType;
         System.arraycopy(fallen, 0, p.fallen, 0, 3);
-        p.quiet = quiet; p.time = time; p.serial = serial;
-        p.latest = latest == null || world.bodies.indexOf(latest) < 0 ? null : p.world.bodies.get(world.bodies.indexOf(latest));
+        p.seats = seats; p.quiet = quiet; p.time = time; p.serial = serial;
+        p.latest = latest == null ? null : world.bodies.indexOf(latest) < 0 ? latest : p.world.bodies.get(world.bodies.indexOf(latest));
         return p;
     }
 
@@ -107,6 +109,9 @@ public final class Pile {
         return t;
     }
 
+    /** The number of the animal put down last. */
+    public int last() { return latest == null ? -1 : latest.order; }
+
     /** Animals still up. */
     public int height() {
         int n = 0;
@@ -126,18 +131,20 @@ public final class Pile {
             if (b.down == 0) tell(FELL, b, b.knock);
             if (++b.down < 22) continue;
             world.remove(b);
+            // Whoever put down the last animal answers for what falls.
+            int who = latest == null ? turn : latest.side;
+            b.side = who;
             down.add(b);
-            if (b.kind != Kind.EGG_KIND && phase != OVER) {
-                int who = turn;
-                if (++fallen[who] >= SEATS && loser < 0) loser = who;
+            if (b.kind != Kind.EGG_KIND && loser < 0) {
+                if (++fallen[who] >= seats && loser < 0) loser = who;
             }
         }
         if (phase == MOVING || phase == HABITS) {
             boolean falling = false;
             for (int i = 0; i < list.size(); i++) if (list.get(i).touchedGround) falling = true;
-            quiet = !falling && world.quiet(.12f) ? quiet + 1 : 0;
+            quiet = !falling && world.quiet(.3f) ? quiet + 1 : 0;
             // A pile that keeps rocking a little must not hold up the match.
-            if (quiet > 10 || time > 420 && !falling) settled();
+            if (quiet > 8 || time > 270 && !falling) settled();
         }
     }
 

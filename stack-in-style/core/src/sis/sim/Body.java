@@ -17,6 +17,8 @@ public final class Body {
     public int down, turns, busy, hopped = -1, wait, kicks, sore;
     /** Hardest knock in the last step, for sounds. */
     public float knock;
+    /** For the picture only: where it was a step ago, and how far it is pressed together. */
+    public float ox, oy, oa, give, giveSpeed;
     float c = 1, s, dx, dy, x0, y0, a0;
     /** Placement in the world's list. */
     int index;

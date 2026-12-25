@@ -121,9 +121,9 @@ def table(i):
     p.lay(Y - 128, rgb(b), 1.2)
     for k in range(17): x = (k+.5)*W/16 - 32; p.lay(np.minimum(disc(x, 128, 42), Y - 118), rgb(c), .8, 3); p.lay(disc(x, 142, 10), rgb(e), .3, 0)
     for k in range(9):
-        x = (k+.0)*W/8; a0 = np.arctan2(Y-280, X-x); p.lay(44*(.6+.4*np.abs(np.cos(a0*3))) - np.hypot(X-x, Y-280), rgb(c), .6, 2); p.lay(disc(x, 280, 14), rgb(e), .3, 0)
-        x += W/16; u = np.abs(X-x) + np.abs(Y-280)*.8; p.lay(26 - u, rgb(e), .5, 2)
-    p.lay(np.minimum(Y - 384, 408 - Y), rgb(e), .6, 3); im = p.done(.7); H, X, Y, FIB, ROUGH, EDGE, EDGE2 = keep; return im
+        x = (k+.0)*W/8; a0 = np.arctan2(Y-280, X-x); p.lay(44*(.6+.4*np.abs(np.cos(a0*3))) - np.hypot(X-x, Y-280), rgb(b)*1.35+.008, .25, 0); p.lay(disc(x, 280, 14), rgb(b)*.8, .1, 0)
+        x += W/16; u = np.abs(X-x) + np.abs(Y-280)*.8; p.lay(22 - u, rgb(b)*1.3+.006, .2, 0)
+    p.lay(np.minimum(Y - 392, 402 - Y), rgb(b)*1.3+.006, .2, 0); im = p.done(.7); H, X, Y, FIB, ROUGH, EDGE, EDGE2 = keep; return im
 if __name__ == '__main__':
     out = sys.argv[1] + '/art'; os.makedirs(out, exist_ok=True)
     for i, f in enumerate([market, seaside, orchard, rooftop, snow, night]):

@@ -11,3 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `stack-in-style/`: native Android game. Take turns piling papier-mâché animals on a rocking base; whoever drops three loses.
