@@ -25,7 +25,13 @@ final class Face {
     /** Takes on a mood for some seconds, then calms down. */
     void feel(int m, float seconds) { if (m != mood) swellSpeed = m == SULK ? -2.2f : 3.2f; mood = m; hold = seconds; }
 
+    private int soon = -1;
+    private float wait, soonFor;
+    /** Takes on a mood a moment later. */
+    void feel(int m, float seconds, float after) { soon = m; soonFor = seconds; wait = after; }
+
     void tick(float dt) {
+        if (soon >= 0 && (wait -= dt) < 0) { feel(soon, soonFor); soon = -1; }
         t += dt * beat;
         if (hold > 0 && (hold -= dt) <= 0 && mood != CALM) { mood = CALM; swellSpeed = 1.2f; }
         swellSpeed += (-190 * swell - 13 * swellSpeed) * dt; swell += swellSpeed * dt;

@@ -9,7 +9,7 @@ import sis.sim.*;
 /**
  * Plays the game from a list of steps and puts the stills side by side: Tour out.png width height [save=text] step...
  * go=stop (100+place how high, 200+place two players)  home=won  page=n  wait=s  tap=x,y  drag=x0,y0,x1,y1,s  down=... (stays down)  up  turns=n (a thinking finger takes n turns)
- * lazy=n (drops anything anywhere)  finish  shot  film=count,seconds  back   Places are in a screen 400 wide, y down.
+ * lazy=n (drops anything anywhere)  finish  win (at once)  shot  film=count,seconds  back   Places are in a screen 400 wide, y down.
  */
 public final class Tour {
     static double clock = 100; static App app; static DesktopGl gl; static float s, lastX, lastY; static int H;
@@ -52,6 +52,7 @@ public final class Tour {
             else if (p[0].equals("up")) { app.touch(App.UP, 0, lastX, lastY, clock); run(0.05f); }
             else if (p[0].equals("turns")) { for (int k = 0; k < v[0]; k++) turn(good, true); }
             else if (p[0].equals("hold")) turn(good, false);
+            else if (p[0].equals("win")) app.match().win();
             else if (p[0].equals("lazy")) { for (int k = 0; k < v[0]; k++) turn(lazy, true); }
             else if (p[0].equals("finish")) { while (turn(v.length > 0 ? lazy : good, true)) { } }
             else if (p[0].equals("film")) { for (int k = 0; k < v[0]; k++) { run(Math.max(0, v[1] - 1 / 60f)); gl.skip = false; step(); out.add(gl.image()); } }

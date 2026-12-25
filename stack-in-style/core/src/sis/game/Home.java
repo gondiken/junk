@@ -37,6 +37,7 @@ final class Home extends Scene {
             if (rival[i] != null) { k.add(rival[i].kind.name + "_0"); k.add(rival[i].kind.name + "_1"); }
             if (s.rivals.length > 1) k.add(Road.HEAD_NAME[s.rivals[1]] + "_0");
             if (s.prize == Road.COAT) k.add(app.art.kinds[s.prizeId].name + "_1");
+            if (s.prize == Road.HEAD) k.add(Road.HEAD_NAME[s.prizeId] + "_0");
         }
         for (int i = 0; i < Kind.COUNT; i++) { k.add(app.art.kinds[i].name + "_0"); if (app.save.ownsCoat(i)) k.add(app.art.kinds[i].name + "_1"); }
         k.add(me.kind.name + "_0"); k.add(me.kind.name + "_1");
@@ -235,7 +236,7 @@ final class Home extends Scene {
     }
 
     private void prize(Road.Stop s, float x, float y, boolean open) {
-        if (s.prize == Road.HEAD) { d.prop("crown", 0, x, y + 0.2f * u, 0.55f * u, 0.05f); return; }
+        if (s.prize == Road.HEAD) { Kind h = app.art.kind(Road.HEAD_NAME[s.prizeId]); d.smudge(x, y, 0.32f * u, 0.05f * u, 0.4f); d.figure(h, 0, x, y, 0.62f * u, 0); beadEyes(h, x, y, 0.62f * u, 0); return; }
         Kind k = app.art.kinds[s.prizeId];
         float z = 0.44f * u / k.shape.reach, low = 9;
         for (float[] p : k.shape.piece) for (int q = 1; q < p.length; q += 2) low = Math.min(low, p[q]);

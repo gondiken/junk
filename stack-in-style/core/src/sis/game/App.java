@@ -134,7 +134,8 @@ public final class App {
         d.scenery("place" + place, (w - bw) / 2, lift + edge - 0.16f * bh, bw, bh, 0, 0, 1, 1, shadow, 0, 1, 1);
         float tw = Math.max(w, 6.4f * u), th = 3.2f * u;
         d.scenery("table" + place, (w - tw) / 2, lift + edge - th, tw, th, 0, 0.004f, 1, 0.996f, shadow * 0.7f, touch, 1, 1);
-        if (edge - th > 0) d.scenery("table" + place, (w - tw) / 2, lift, tw, edge - th + 1, 0, 0.84f, 1, 0.15f, 0, 0, 1, 1);
+        // On tall screens the cloth goes on as its own mirror picture, so that no seam shows.
+        if (edge - th > 0) d.scenery("table" + place, (w - tw) / 2, lift, tw, edge - th, 0, 0.996f, 1, -0.992f * (edge - th) / th, 0, 0, 1, 1);
     }
 
     /** An animal by its centre of mass. */

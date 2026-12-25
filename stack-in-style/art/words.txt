@@ -31,3 +31,5 @@ n_7=7
 n_8=8
 n_9=9
 w_record=New record!
+w_head=New head!
+w_bells=Ring both bells
