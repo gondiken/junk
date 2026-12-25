@@ -1,0 +1,32 @@
+{
+  "climb-in-style": {
+    "style": {"font": "caveat-brush", "size": 124, "ink": "#FFF3D6", "edge": "#1C0E2A"},
+    "shots": [["Cmoon.0", 0.2, 4.3], ["Cred.0", 0.1, 2.6], ["Cgreen.0", 0.1, 2.6], ["Cred.1", 1.4, 2.9], ["Cmap.0", 0.2, 3.2]],
+    "words": [["Climb an\noil painting", 150, 0.0, 3.0], ["Drag each hand\nand foot", 150, 4.4, 8.6]],
+    "music": {"bed": "high-umber", "from": 1.0, "gain": 2}, "effects": 4
+  },
+  "ski-in-style": {
+    "style": {"font": "caprasimo", "size": 104, "ink": "#FFF3E2", "edge": "#2B1B4A"},
+    "shots": [["Spink.0", 0.2, 4.4], ["Snight.1", 0.0, 2.9], ["Spink.1", 0.1, 3.5], ["Saur.0", 0.1, 2.3], ["Shome.0", 0.2, 3.0]],
+    "words": [["Everything here\nis sewn", 230, 0.0, 2.6], ["Steer with\none thumb", 230, 4.5, 7.2]],
+    "music": {"bed": "slipstitch", "from": 4.0, "gain": 0}, "effects": 0
+  },
+  "football-by-mail": {
+    "style": {"file": "$CHARTER", "size": 84, "ink": "#22314F", "label": "#F3E9CF"},
+    "shots": [["Fmill.0", 0.3, 4.4], ["Fvolc.0", 0.0, 3.6], ["Fsnow.0", 0.4, 5.6], ["Fhome.0", 0.2, 3.0]],
+    "words": [["Draw the shot", 270, 0.0, 2.0], ["Score.", 270, 4.5, 6.3], ["Every goal\nbecomes a stamp", 1330, 9.0, 11.2]],
+    "music": {"bed": "first-post", "from": 17.0, "gain": 5}, "effects": 2
+  },
+  "rockpool-rumble": {
+    "style": {"font": "yuji-boku", "size": 104, "ink": "#1B1719", "edge": "#F6EEDC", "spread": 16, "blur": 12},
+    "shots": [["Rwin.0", 3.6, 5.6], ["Rwin.0", 0.2, 3.4], ["Rwin.1", 0.8, 3.6], ["Rhome.0", 0.2, 3.0]],
+    "words": [["Fish prints\nthat fight", 1190, 0.0, 3.0], ["Place your crew", 1190, 5.7, 8.6]],
+    "music": {"bed": "tidefolk", "from": 3.0, "gain": 6}, "effects": 3
+  },
+  "garden-rivals": {
+    "style": {"font": "milonga", "size": 82, "ink": "#FFF1D0", "edge": "#2A1712"},
+    "shots": [["Gone.0", 0.1, 3.5], ["Gtwo.0", 0.2, 3.8], ["Gfin.0", 0.4, 5.2], ["Ghome.0", 0.2, 2.7]],
+    "words": [["One flower takes them all", 375, 0.0, 3.2], ["Outgrow your rival", 375, 3.8, 6.9]],
+    "music": {"bed": "tilewort", "from": 2.0, "gain": 5}, "effects": 3
+  }
+}
