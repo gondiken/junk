@@ -11,3 +11,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `fencing-in-style/`: Android game. A sword duel of bent-wire figures and their shadows on a plaster wall.
