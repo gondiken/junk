@@ -1,4 +1,4 @@
-Recorded sounds in Football by Mail
+Recorded sounds in Football in Style
 
 assets/sounds comes from Kickabout, another game in this repository; its tools/make_sounds.py shapes them.
 bird_a, bird_b, bird_c and crickets are cut from chirp-robin and night-crickets of the same collection, by way of Quiet Court

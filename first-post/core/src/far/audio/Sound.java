@@ -281,7 +281,7 @@ public final class Sound {
     // ---- The tune ----------------------------------------------------------------------------------------------
 
     /**
-     * A dance for a small island band, written for Football by Mail: strummed strings off the beat, a round bass, a wooden drum and claps,
+     * A dance for a small island band, written for Football in Style: strummed strings off the beat, a round bass, a wooden drum and claps,
      * and a tune handed from the wooden bars to a whistler. Sixteen steps a bar, eight bars a part.
      */
     private static final int REST = 99;

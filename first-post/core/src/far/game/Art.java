@@ -44,7 +44,7 @@ final class Art {
     /** Small spaced capitals. */
     void caps(String t, float x, float y, float size, float align, int c, float a) { u.track = size * 0.14f; u.text(t.toUpperCase(java.util.Locale.ROOT), x, y, size, align, c, a, true); u.track = 0; }
 
-    /** FOOTBALL BY MAIL over two lines, s as the height of a big letter; the ball flies from the second line into the first O. */
+    /** FOOTBALL IN STYLE over two lines, s as the height of a big letter; the ball flies from the second line into the first O. */
     void logo(float cx, float y, float s, float time) {
         // F OTBALL, with the ball for the first O.
         float size = s * 1.12f, gap = size * 0.80f, w1 = u.width("F", size, true), w2 = u.width("OTBALL", size, true), k = 5.15f * s / (w1 + gap + w2);
@@ -54,12 +54,12 @@ final class Art {
         cutText("OTBALL", x + w1 + gap, yy, size, 0, PAPER, INK, 0);
         float bx = x + w1 + gap * 0.5f, by = yy + s * 0.01f, r = size * 0.36f;
         // The second line ends where the first one does.
-        float big = s * 1.22f, small = big * 0.62f, wm = u.width("MAIL", big, true), wb = u.width("BY", small, true), fy = yy + s * 0.98f, mx = cx + 2.575f * s - wm, fx = mx - s * 0.17f - wb;
-        cutText("MAIL", mx, fy, big, 0, PAPER, INK, 0);
-        cutText("BY", fx, fy + big * 0.12f, small, 0, PAPER, INK, 0);
+        float big = s * 1.05f, small = big * 0.64f, wm = u.width("STYLE", big, true), wb = u.width("IN", small, true), fy = yy + s * 0.94f, mx = cx + 2.575f * s - wm, fx = mx - s * 0.17f - wb;
+        cutText("STYLE", mx, fy, big, 0, PAPER, INK, 0);
+        cutText("IN", fx, fy + big * 0.12f, small, 0, PAPER, INK, 0);
         // The flight: from under the second line, round and up into the O.
         int n = 64;
-        float[] a = {cx + s * 1.25f, fy + s * 0.74f, bx + s * 0.10f, fy + s * 1.02f, bx - s * 0.72f, fy + s * 0.30f, bx, by};
+        float[] a = {cx + s * 1.25f, fy + s * 0.72f, bx + s * 0.10f, fy + s * 1.02f, bx - s * 0.72f, fy + s * 0.30f, bx, by};
         float px = 0, py = 0;
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i <= n; i++) {
             float t = i / (float) n, q = 1 - t, X = q * q * q * a[0] + 3 * q * q * t * a[2] + 3 * q * t * t * a[4] + t * t * t * a[6], Y = q * q * q * a[1] + 3 * q * q * t * a[3] + 3 * q * t * t * a[5] + t * t * t * a[7];
@@ -283,7 +283,7 @@ final class Art {
         }
         if (w > 50) {
             u.text(Integer.toString(number), ix + w * .05f, iy + w * .075f, w * 0.115f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 1, true);
-            if (w > 110) u.text("FOOTBALL BY MAIL", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
+            if (w > 110) u.text("FOOTBALL IN STYLE", ix + w * .05f, iy + w * .165f, w * 0.045f, 0, is.id == 7 || is.id == 2 ? PAPER : INK, 0.85f, true);
         }
         if (first) postmark(x + w * 0.80f, y + h * 0.86f, w * 0.20f, is.id == 7 ? 0xF6E3B8 : is.ink, 0.72f);
     }

@@ -34,6 +34,8 @@ final class Gear {
 
     static final class Shoe {
         final String name, note; final int at, colour, line; final Boots boots;
+        /** The name with what it is, unless the name says so itself. */
+        String pair() { return name.matches(".*(Boots|Shoes|Slips|Runners)") ? name : name + " boots"; }
         Shoe(String name, String note, int at, int colour, float bend, float shot) { this.name = name; this.note = note; this.at = at; this.colour = colour; line = LINES[made++]; boots = new Boots(bend, shot); }
     }
 
@@ -78,7 +80,7 @@ final class Gear {
     static String earned(int stamps) {
         StringBuilder b = new StringBuilder();
         for (Kit k : KITS) if (k.at == stamps) b.append(b.length() > 0 ? " and " : "").append(k.name).append(" kit");
-        for (Shoe k : SHOES) if (k.at == stamps) b.append(b.length() > 0 ? " and " : "").append(k.name).append(" boots");
+        for (Shoe k : SHOES) if (k.at == stamps) b.append(b.length() > 0 ? " and " : "").append(k.pair());
         for (Ball k : BALLS) if (k.at == stamps) b.append(b.length() > 0 ? " and " : "").append(k.name).append(" ball");
         for (Ribbon k : RIBBONS) if (k.at == stamps) b.append(b.length() > 0 ? " and " : "").append(k.name).append(" ribbon");
         return b.length() == 0 ? null : b.toString();
