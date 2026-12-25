@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Golf to the Moon</string>
+    <string name="app_name">Golf in Style</string>
     <color name="walnut">#5C3A26</color>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/walnut</item>

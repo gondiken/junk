@@ -416,38 +416,37 @@ public final class App {
         return shown[k][i];
     }
 
-    /** The name: the O of Golf is the hole with a flag in it, the first O of Moon is the moon. */
+    /** The name: the O of Golf is the moon, with the flag standing in one of its craters. */
     public static void logo(Ui u, float x, float y, float px, float a) {
-        String l = "G", r = "lf";
-        float o = px * 0.64f, wl = u.width(l, px), all = wl + o + u.width(r, px), q = x - all / 2;
+        String l = "G", r = "lf", n = "in Style";
+        float o = px * 0.66f, wl = u.width(l, px), all = wl + o + u.width(r, px), q = x - all / 2, s = px * 0.5f, base = y + s * 0.98f, wn = u.width(n, s);
         u.shade(q - 6, y - px * 0.72f, all + 12, px * 0.74f, 30, 46, a * 0.55f);
         u.text(l, q, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
         q += wl;
         u.text(r, q + o, y, px, -1, Ui.HOLLY, 1, 2.2f, a);
-        ring(u, q + o / 2, y - px * 0.27f, o * 0.46f, a);
-        float s = px * 0.5f, d = s * 0.66f, base = y + s * 0.98f;
-        String m = "to the M", n = "on";
-        float wm = u.width(m, s);
-        q = x - (wm + d + u.width(n, s)) / 2;
-        u.shade(q - 4, base - s * 0.72f, wm + d + u.width(n, s) + 8, s * 0.74f, 18, 34, a * 0.5f);
-        u.text(m, q, base, s, -1, Ui.HOLLY, 1, 1.8f, a);
-        q += wm;
-        u.text(n, q + d, base, s, -1, Ui.HOLLY, 1, 1.8f, a);
-        float mx = q + d / 2, my = base - s * 0.27f, mr = d * 0.46f;
-        u.disc(mx, my, mr + 1.8f, Ui.DARK, 0, a * 0.85f);
-        u.disc(mx, my, mr, MOON, 6, a);
-        u.disc(mx - mr * 0.30f, my - mr * 0.22f, mr * 0.24f, CRATER, 6, a);
-        u.disc(mx + mr * 0.36f, my + mr * 0.10f, mr * 0.17f, CRATER, 6, a);
-        u.disc(mx - mr * 0.08f, my + mr * 0.46f, mr * 0.20f, CRATER, 6, a);
+        moon(u, q + o / 2, y - px * 0.27f, o * 0.47f, a);
+        u.shade(x - wn / 2 - 4, base - s * 0.72f, wn + 8, s * 0.74f, 18, 34, a * 0.5f);
+        u.text(n, x - wn / 2, base, s, -1, Ui.HOLLY, 1, 1.8f, a);
     }
-    private static final float[] MOON = {0.95f, 0.93f, 0.84f}, CRATER = {0.66f, 0.68f, 0.72f};
-    private static void ring(Ui u, float x, float y, float r, float a) {
+
+    private static final float[] MOON = {0.97f, 0.95f, 0.86f}, CRATER = {0.80f, 0.79f, 0.76f}, NIGHT = {0.62f, 0.63f, 0.70f};
+    /** Craters of the moon in the name: place and size as shares of its radius. */
+    private static final float[] CRATERS = {-0.46f, -0.34f, 0.27f, 0.50f, 0.46f, 0.17f, 0.50f, -0.22f, 0.10f, -0.40f, 0.58f, 0.13f, -0.72f, 0.16f, 0.08f};
+
+    private static void moon(Ui u, float x, float y, float r, float a) {
         u.disc(x, y, r + 2.2f, Ui.DARK, 0, a * 0.85f);
-        u.disc(x, y, r, Ui.HOLLY, 1, a);
-        u.disc(x, y, r * 0.86f, Ui.OAK, 4, a);
-        u.ring(x, y, r * 0.72f, r * 0.05f, Ui.WALNUT, a * 0.7f);
-        u.disc(x, y, r * 0.56f, Ui.DARK, 0, a);
-        u.line(x, y + r * 0.1f, x, y - r * 2.6f, r * 0.13f, Ui.HOLLY, 1, a);
+        // Lit from the upper left, with a rim of shade on the other side.
+        u.disc(x, y, r, NIGHT, 6, a);
+        u.disc(x - r * 0.08f, y - r * 0.08f, r * 0.89f, MOON, 6, a);
+        for (int i = 0; i < CRATERS.length; i += 3) {
+            float cx = x + r * CRATERS[i], cy = y + r * CRATERS[i + 1], c = r * CRATERS[i + 2];
+            u.disc(cx, cy, c, CRATER, 6, a);
+            u.disc(cx + c * 0.14f, cy + c * 0.14f, c * 0.80f, MOON, 6, a * 0.55f);
+        }
+        u.disc(x, y + r * 0.10f, r * 0.30f, Ui.BRASS, 7, a);
+        u.disc(x, y + r * 0.10f, r * 0.23f, Ui.DARK, 0, a);
+        u.line(x, y + r * 0.12f, x, y - r * 2.6f, r * 0.17f, Ui.DARK, 0, a * 0.55f);
+        u.line(x, y + r * 0.10f, x, y - r * 2.6f, r * 0.12f, Ui.HOLLY, 1, a);
         for (int i = 0; i < 9; i++) { float t = i / 9f; u.line(x + r * (0.10f + 1.25f * t), y - r * (2.5f - 0.42f * t), x + r * (0.10f + 1.25f * t), y - r * (1.73f + 0.34f * t) - r * 0.02f, r * 0.17f, Ui.MINE, 0, a); }
     }
 

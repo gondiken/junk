@@ -1,4 +1,4 @@
-The sounds of Golf to the Moon are cut and layered from these recordings.
+The sounds of Golf in Style are cut and layered from these recordings.
 
 earshot by Leon Lin (https://github.com/Leonxlnx/earshot), MIT licence, as packed in npm @storytype/sounds-earshot:
   blow-puff, bongo-low, book-place, chirp-robin, clave-click, click-thock, clock-ticktock, crow-caw, cup-set, frog-croak, golf-swing, hit-wood, jump-spring, knock-hollow, knock-soft, knock-wood, land-dirt, note-celesta, note-dulcimer, note-hand_bell, note-handpan, note-harp, note-koto, note-marimba, note-nylon_guitar, note-upright_bass, note-vibraphone, owl-hoot, pluck-kalimba_ring, rim-click, splash-plunge, splash-small, step-grass, step-lawn, step-snow, swish-cane, tick-wood, tock-wood, water-plop
