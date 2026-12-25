@@ -8,7 +8,7 @@ public final class Garden {
     private final Parts parts;
     private final int program, uSize;
     private final Batch b = new Batch();
-    private static final float C = Bottle.PX;
+    private static final float C = Bottle.PX, DROP = 3f;
 
     /** Petals, their number, outer and inner colour, the middle, the leaf, a second ring, and the height in cells. */
     private static final int[][] KIND = {
@@ -99,6 +99,14 @@ public final class Garden {
             b.ink(leafy, 1);
             parts.put(b, "husk", bx, by, g, ha);
         } else flower(b, parts, hx, hy, 0.47f * C / 5f * (0.4f + 0.6f * open), open, time, k[0], k[1], k[6] > 0, outer, inner, mid, ha);
+        // What it asks for: a drop of its own water, until the first sip.
+        if (life < 0.5f) {
+            float g = 0.125f * C * (1 + 0.10f * (float) Math.sin(time * 4)) * Math.min(1, (0.5f - life) * 4) / 5f * DROP;
+            b.ink(0x3a1e26, 1);
+            parts.put(b, "drop", x0 - 7.2f * C, (p.y - 13 * up) * C, g * 1.32f, 0);
+            b.ink(Bottle.WATER[p.hue], 1);
+            parts.put(b, "drop", x0 - 7.2f * C, (p.y - 13 * up) * C, g, 0);
+        }
         // The bowl stands in front of its water.
         float py = (p.y + 3.9f * up) * C;
         float ks = C / 10f * 0.98f;

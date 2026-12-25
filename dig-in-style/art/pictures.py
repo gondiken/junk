@@ -73,6 +73,8 @@ def scene(n):
         band(p, wave(y + r.uniform(-14, 14), r.uniform(8, 24), r.choice([1, 1.5, 2]), r.uniform(0, 6)), h)
     row(p, 246 + r.randint(0, 16), (n * 5 + sh) % 6, q['sky'][1] if k % 2 else c, d if k % 2 else q['sky'][3], r, 19 + k % 3 * 3)
     cx, cy = r.choice([130, 440]), 470 + r.randint(-30, 20)
+    # The sun and the moon keep clear of what stands in front.
+    if n not in (0, 6, 8, 12, 24, 27, 30, 33, 36): cx, cy = (112 if cx < 288 else 464), 352 + r.randint(0, 14)
     side = 1 if cx < 288 else -1
     X = 288 + side * 40
     dark = sh in (4, 5, 7, 9)
@@ -202,7 +204,7 @@ def scene(n):
         if k == 5: on(lambda: m.horse(p, b, c, a), X, 2.7)
         lay(1)
     elif sh == 8:
-        with p.at(cx, cy, .9):
+        with p.at(576 - cx, 350, .9):
             m.sun(p, a, c, 42)
         on(lambda: m.palm(p, b, G2, '#8fbf56'), 90 if side > 0 else 486, 2.6)
         lay(0, 1)

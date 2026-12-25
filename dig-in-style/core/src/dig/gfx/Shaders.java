@@ -15,22 +15,22 @@ final class Shaders {
     static final String PICTURE = HEAD + "uniform sampler2D uPic;\n"
         + "void main() { vec4 c = texture(uPic, vUv); float a = c.a * vOne.a; o = vec4(c.rgb * vOne.rgb * a, a); }";
 
-    /** The same, made of grains: vTurn.x is the size of a grain in the picture. */
+    /** The same, made of grains: uGrain.x is the size of a grain, w how far the colours are still missing. */
     static final String GRAINY = HEAD + "uniform sampler2D uPic, uNoise; uniform vec4 uGrain;\n"
         + "void main() { vec2 g = floor(gl_FragCoord.xy / uGrain.x); vec4 h = texelFetch(uNoise, ivec2(g) & 255, 0);\n"
         + "vec2 d = (g + 0.5 + (h.xy - 0.5) * 2.2) * uGrain.x - gl_FragCoord.xy; d.y = -d.y; vec4 c = texture(uPic, vUv + d * uGrain.yz);\n"
-        + "float a = step(0.5, c.a) * vOne.a; vec3 k = c.rgb * vOne.rgb * (0.84 + 0.32 * h.z); if (h.w > 0.97) k = mix(k, vec3(1.0, 0.96, 0.86), 0.5); o = vec4(k * a, a); }";
+        + "float a = step(0.5, c.a) * vOne.a; vec3 k = c.rgb * vOne.rgb * (0.84 + 0.32 * h.z); k = mix(k, vec3(0.86, 0.76, 0.56) * (0.7 + 0.4 * dot(k, vec3(0.33))) * (0.86 + 0.28 * h.z), uGrain.w); if (h.w > 0.97) k = mix(k, vec3(1.0, 0.96, 0.86), 0.5); o = vec4(k * a, a); }";
 
-    /** The wall behind: a grey picture that takes the shelf's colour, wood where its alpha says so, and leaf shadows that sway. */
+    /** The wall behind: a grey picture that takes the shelf's colour, and leaf shadows that sway. */
     static final String WALL = HEAD + "uniform sampler2D uPic, uLeaf; uniform vec4 uTint, uTime;\n"
         + "void main() { vec4 c = texture(uPic, vUv); float t = uTime.x; vec2 q = vUv * vec2(1.0, 1.0);\n"
         + "float s = texture(uLeaf, q + vec2(sin(t * 0.5) * 0.012 + sin(t * 0.83 + q.y * 3.0) * 0.006, sin(t * 0.37) * 0.008)).r;\n"
-        + "vec3 k = c.rgb * mix(uTint.rgb, vec3(1.0), c.a); k *= mix(vec3(0.50, 0.50, 0.62), vec3(1.0), s); o = vec4(k * vOne.rgb, 1.0); }";
+        + "vec3 k = c.rgb * uTint.rgb; k *= mix(vec3(0.50, 0.50, 0.62), vec3(1.0), s); o = vec4(k * vOne.rgb, 1.0); }";
 
     /** Everything inside the glass. vUv is the place in cells. */
     static final String SAND = HEAD
         + "uniform sampler2D uGrid, uField, uWater, uStill, uPic, uPaint, uNoise, uSoft, uLine;\n"
-        + "uniform vec4 uTime, uEye, uBack, uShow;\n"
+        + "uniform vec4 uTime, uEye, uBack, uShow, uTint;\n"
         // uTime: seconds, down (1 or -1), grain size in cells, glow; uEye: the middle of the view, tilt; uBack: colour of the light behind.
         + "const vec2 S = vec2(144.0, 272.0);\n"
         + "float sand(vec2 p) { return texture(uField, p / S).r; }\n"
@@ -97,14 +97,16 @@ final class Shaders {
         + "  if (st.b > 0.5) { vec2 r2 = p / uTime.z - 0.5, g2 = floor(r2), of = vec2(0.0), pk = g2; float nr = 9.0; for (int i = 0; i < 4; i++) { vec2 n = g2 + vec2(i & 1, i >> 1); vec4 v = texelFetch(uNoise, ivec2(n) & 255, 0); vec2 e = r2 - n - (v.xy - 0.5) * 0.85; float l = dot(e, e) * (0.75 + 0.6 * v.w); if (l < nr) { nr = l; pk = n; hs = v; of = e; } }\n"
         + "    vec2 q = (pk + 0.5 + (hs.xy - 0.5) * 1.3) * uTime.z; vec4 k = texture(uPaint, vec2(q.x / S.x, 1.0 - q.y / S.y));\n"
         + "    vec4 k0 = texture(uPaint, vec2(p.x / S.x, 1.0 - p.y / S.y)); vec4 sh = texture(uPaint, vec2((p.x - 0.9) / S.x, 1.0 - (p.y - 1.5) / S.y)); if (!solid) col *= 1.0 - 0.30 * sh.a;\n"
+        + "    float ring = 0.0; for (int i = 0; i < 8; i++) { float an = float(i) * 0.785; vec2 z = q + vec2(cos(an), sin(an)) * 1.5; ring = max(ring, texture(uPaint, vec2(z.x / S.x, 1.0 - z.y / S.y)).a); }\n"
+        + "    if (ring > 0.5) col = vec3(0.98, 0.91, 0.74) * (0.82 + 0.24 * hs.z) * (1.08 - 0.3 * nr);\n"
         + "    k = mix(k0, k, 0.8); if (k.a > 0.45) { col = k.rgb / k.a * (0.88 + 0.22 * hs.z) * (1.10 - 0.34 * nr - 0.14 * dot(of, vec2(0.5, 0.8))); if (hs.w > 0.985) col = mix(col, vec3(1.0), 0.4); } }\n"
         // Steam.
         + "  if (fl.b > 0.004) { vec2 q = p + vec2(sin(p.y * 0.22 + t * 1.4), cos(p.x * 0.2 + t)) * 1.4; float s = texture(uField, q / S).b + 0.5 * (texture(uField, (q + vec2(2.2, 0.0)) / S).b + texture(uField, (q - vec2(2.2, 0.0)) / S).b + texture(uField, (q + vec2(0.0, 2.2)) / S).b + texture(uField, (q - vec2(0.0, 2.2)) / S).b);\n"
         + "    float n = texture(uSoft, (p + vec2(sin(t) * 2.0, g * t * 9.0)) / 60.0).y; float a = smoothstep(0.10, 0.9, s * (0.6 + n * 0.9)); vec3 c = mix(vec3(0.66, 0.71, 0.80), vec3(1.0), smoothstep(0.35, 0.75, n)); if (!solid && st.r < 0.5) col = mix(col, c, a * 0.88); }\n"
         // The round of the glass: darker and tighter at the sides.
-        + "  float side = 1.0 - smoothstep(0.0, 9.0, edge); col *= 1.0 - 0.42 * side * side; col *= 1.0 - 0.10 * smoothstep(0.55, 1.0, abs(u));\n"
-        + "  col = mix(col, vec3(0.72, 0.84, 0.80), 0.55 * (1.0 - smoothstep(-0.2, 0.9, edge)));\n"
-        + "  float a = smoothstep(-1.6, -1.1, edge); if (edge < 0.0) { float r = -edge / 1.6; col = mix(vec3(0.80, 0.90, 0.86), vec3(0.34, 0.44, 0.44), smoothstep(0.35, 1.0, r)); a *= 0.92; }\n"
+        + "  float side = 1.0 - smoothstep(0.0, 9.0, edge); col *= 1.0 - 0.42 * side * side; col *= 1.0 - 0.10 * smoothstep(0.55, 1.0, abs(u)); col *= mix(vec3(1.0), uTint.rgb, 0.10 + 0.75 * side);\n"
+        + "  col = mix(col, vec3(0.80, 0.90, 0.87) * uTint.rgb, 0.55 * (1.0 - smoothstep(-0.2, 0.9, edge)));\n"
+        + "  float a = smoothstep(-1.6, -1.1, edge); if (edge < 0.0) { float r = -edge / 1.6; col = uTint.rgb * mix(vec3(0.88, 0.97, 0.94), vec3(0.36, 0.45, 0.45), smoothstep(0.35, 1.0, r)); a *= 0.92; }\n"
         + "  col = mix(col, vec3(1.0, 0.97, 0.88), uShow.x); a *= uShow.y; o = vec4(col * a, a); }";
 
     /** Light on the glass itself, over everything inside. */

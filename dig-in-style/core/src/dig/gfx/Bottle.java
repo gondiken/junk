@@ -27,7 +27,7 @@ public final class Bottle {
     /** Place on the screen: the middle, the size of a cell, how far it is turned. */
     public float cx, cy, cell, turn;
     public float tiltX, tiltY, white, alpha = 1, glow;
-    public int back = 0xf3e6cc;
+    public int back = 0xf3e6cc, tint = 0xffffff;
     private int iceCount = -1;
 
     public Bottle(Gl gl, int noise, int soft) {
@@ -36,7 +36,7 @@ public final class Bottle {
         this.soft = soft;
         sand = gl.program(Shaders.VERTEX, Shaders.SAND);
         gl.use(sand);
-        String[] names = {"uSize", "uTime", "uEye", "uBack", "uShow"};
+        String[] names = {"uSize", "uTime", "uEye", "uBack", "uShow", "uTint"};
         for (int i = 0; i < names.length; i++) uSand[i] = gl.uniform(sand, names[i]);
         String[] pics = {"uGrid", "uField", "uWater", "uStill", "uPic", "uPaint", "uNoise", "uSoft", "uLine"};
         for (int i = 0; i < pics.length; i++) gl.setSampler(gl.uniform(sand, pics[i]), i);
@@ -98,6 +98,9 @@ public final class Bottle {
         iceCount = -1;
         for (int i = 0; i < 12; i++) feed(s);
     }
+
+    /** The whole picture, without pockets of straw: for a finished bottle. */
+    public void whole(byte[] pic) { gl.renew(picture, W * 4, H * 4, pic); }
 
     private void stills(Sim s) {
         byte[] q = new byte[N * 4];
@@ -206,6 +209,7 @@ public final class Bottle {
         gl.set4(uSand[2], 72 + tiltX * 22, s.down > 0 ? 96 : 176, tiltX * 0.35f, 0);
         gl.set4(uSand[3], (back >> 16 & 255) / 255f, (back >> 8 & 255) / 255f, (back & 255) / 255f, 0);
         gl.set4(uSand[4], white, alpha, 0, 0);
+        gl.set4(uSand[5], (tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f, 0);
         int[] t = {grid, field, water, still, picture, paint[1], noise, soft, line};
         for (int i = 0; i < t.length; i++) gl.bind(i, t[i]);
         quad();

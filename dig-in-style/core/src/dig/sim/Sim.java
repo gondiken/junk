@@ -105,7 +105,12 @@ public final class Sim {
     // ---- The finger -----------------------------------------------------------------------------------------------------------------
 
     /** Rubs from one point to another. Returns the grains taken; hard: 1 if it scraped stone, clay or coal. */
-    public int rub(float x0, float y0, float x1, float y1, float r, int[] hard) {
+    public int rub(float x0, float y0, float x1, float y1, float r, int[] hard) { return rub(x0, y0, x1, y1, r, FINGER, hard); }
+
+    /** What a tool takes: all sand; only loose sand, which then counts for nothing; only water. */
+    public static final int FINGER = 0, BRUSH = 1, SPONGE = 2;
+
+    public int rub(float x0, float y0, float x1, float y1, float r, int what, int[] hard) {
         int got = 0;
         float dx = x1 - x0, dy = y1 - y0, len = dx * dx + dy * dy;
         int ax = (int) Math.floor(Math.min(x0, x1) - r), bx = (int) Math.ceil(Math.max(x0, x1) + r);
@@ -117,11 +122,13 @@ public final class Sim {
             if (ex * ex + ey * ey > r * r) continue;
             int i = y * W + x;
             byte m = mat[i];
+            if (what == SPONGE) { if (m == WATER || m == STEAM) { mat[i] = AIR; got++; } continue; }
+            if (what == BRUSH && m != LOOSE) continue;
             if (m == PACK || m == LOOSE) { mat[i] = AIR; got++; }
             else if (m == ICE) { mat[i] = WATER; rest[i] = 0; melted++; still = 0; cut = true; }
             else if ((m == SLAB || m == POT || m == EMBER || m == BALL) && hard != null) hard[0] = 1;
         }
-        if (got > 0) { dug += got; cut = true; still = 0; }
+        if (got > 0) { if (what == FINGER) dug += got; cut = true; still = 0; }
         return got;
     }
 
@@ -142,6 +149,23 @@ public final class Sim {
     }
 
     // ---- A step ------------------------------------------------------------------------------------------------------------------------
+
+    /** Whether too little water is left for all the plants. */
+    public boolean dry() {
+        int all = 0;
+        for (Plant p : plants) all += Math.max(0, p.need - p.had);
+        return all > 0 && water() < all;
+    }
+
+    /** A row of the finished picture closes again: sand where there was air, water or loose sand. */
+    public void close(int y, int top) {
+        if (y < top || y < 7 || y > H - 7) return;
+        for (int i = y * W; i < y * W + W; i++) {
+            byte m = mat[i];
+            if (m == WALL || m == POT || m == SLAB || m == EMBER || m == BALL || m == FOX) continue;
+            mat[i] = PACK; from[i] = (short) i; wet[i] = 0;
+        }
+    }
 
     /** All water already lies still. */
     public void calm() { Arrays.fill(rest, (byte) 50); }
@@ -505,7 +529,8 @@ public final class Sim {
     public static final class Kept {
         byte[] mat, hue, wet, rest, way;
         short[] from;
-        int down, tick, dug, odd, still;
+        public int down, tick, dug;
+        int odd, still;
         int[] b, p, f;
     }
 

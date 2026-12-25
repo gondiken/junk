@@ -3,14 +3,14 @@ package dig.gfx;
 import java.util.Random;
 
 /** Two small patterns that repeat: one where every point is its own grain, one soft and cloudy. */
-final class Noise {
+public final class Noise {
     private Noise() {}
-    static byte[] grains() {
+    public static byte[] grains() {
         byte[] b = new byte[256 * 256 * 4];
         new Random(3).nextBytes(b);
         return b;
     }
-    static byte[] soft() {
+    public static byte[] soft() {
         byte[] b = new byte[256 * 256 * 4];
         for (int c = 0; c < 4; c++) {
             float[] v = new float[65536];
