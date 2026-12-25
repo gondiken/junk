@@ -141,7 +141,7 @@ public final class App {
     private float steps, won = -1, since, idle, spin, spinTo, tubeShown, nudge, hint = -1, white, prizeAt;
     private int closed, stars, prize = -1, tries, undos, shown;
     private boolean end, dry, failed, touched, labelGone;
-    private float check, labelAge;
+    private float check, labelAge, refuse;
     private final ArrayList<Sim.Kept> past = new ArrayList<Sim.Kept>();
     private Sim.Kept before;
     /** The colours of the sand in the tube on top, which runs out as sand is dug. */
@@ -190,7 +190,8 @@ public final class App {
         if (screen == PLAY) mid = h - foot - (H / 2f - 5) * c;
         bottle.cx = w / 2; bottle.cy = screen == TITLE ? h - foot - (H / 2f - 5) * c : mid;
         float d = spinTo - spin, half = Math.abs((float) Math.sin(spin));
-        bottle.cell = c * (1 - 0.50f * half);
+        // Turning, it draws back just far enough to stay whole.
+        bottle.cell = Math.min(c, w * 0.97f / ((W + 4) * Math.abs((float) Math.cos(spin)) + H * half));
         bottle.turn = spin;
         base = c;
         floor = h - foot;
@@ -237,11 +238,16 @@ public final class App {
         }
         failed = sim.woken();
         if ((check -= dt) < 0) { check = 0.5f; dry = won < 0 && !sim.bloomed() && sim.dry(level.turns);
+            boolean any = false;
             for (int i = 0; i < life.length; i++) {
                 boolean bad = won < 0 && sim.wrong(sim.plants[i]) > 12;
                 if (bad && !refused[i]) { sound.play(Sound.NO, 0.8f, 1.1f, pan(sim.plants[i].x)); device.tick(0.5f); }
                 refused[i] = bad;
+                any |= bad;
             }
+            refuse = any ? refuse + 0.5f : 0;
+            // A bowl full of the wrong water, and nothing moves any more.
+            dry |= refuse > 2.5f && sim.still > 200;
         }
         if (won < 0 && !failed && sim.plants.length > 0 && sim.bloomed()) win();
         if (won >= 0) triumph(dt);
@@ -471,7 +477,7 @@ public final class App {
         float low = h - insetBottom - 92 * u, side = Math.max(92 * u, w / 2 - 620 * u);
         if (screen == TITLE) {
             low = h - insetBottom - 140 * u;
-            button("play", "play", w / 2, low, 132 * u, true);
+            button("play", "play", w / 2, low + 8 * u, 124 * u, true);
             button("shelf", "shelf", w / 2 - 290 * u, low + 10 * u, 78 * u, false);
             button("sound", save.sound ? "sound1" : "sound0", w / 2 + 290 * u, low + 10 * u, 78 * u, false);
         } else if (screen == SHELF) {
@@ -493,7 +499,7 @@ public final class App {
                 button("undo", "undo", side, low, 70 * u, false);
                 button("again", "again", side + gap, low, 70 * u, false);
                 if (level.turns) button("turn", "turn", w / 2, low, 82 * u, false);
-                if (now >= 0 && (tries + undos / 4 >= 2 || since > 100)) button("hint", "lamp", w - side - gap, low, 70 * u, false);
+                if (now >= 0 && (tries + undos / 3 >= 2 || since > 60)) button("hint", "lamp", w - side - gap, low, 70 * u, false);
                 if (save.shelf(0)) button("tool", "tool" + tool, w - side, low, 70 * u, false);
             } else if (won > 1.25f) {
                 button("next", "play", w / 2, low - 22 * u, 112 * u, true);
@@ -751,7 +757,7 @@ public final class App {
         for (int i = 0; i < 10; i++) {
             boolean lit = save.shelf(i);
             if (lit) n++;
-            bloom(w / 2 + (i - 4.5f) * wide / 10, floor + 26 * u, (lit ? 0.34f + 0.012f * (float) Math.sin(time * 2 + i) : 0.30f) * u, lit ? 1 : 0, i);
+            bloom(w / 2 + (i - 4.5f) * wide / 10, floor + 6 * u, (lit ? 0.34f + 0.012f * (float) Math.sin(time * 2 + i) : 0.30f) * u, lit ? 1 : 0, i);
         }
         flush(b2, parts.texture);
         if (n == 10 && rnd.nextInt(14) == 0) confetti(rnd.nextFloat() * w, -20 * u);
@@ -970,7 +976,7 @@ public final class App {
             if (prize < 100) show(prize, x, y, r, t);
             else {
                 flush(desk);
-                float jw = r * 0.62f;
+                float jw = r * 0.80f;
                 jar(x, y + jw * 0.95f, jw, now, level.kind, 0, Save.GLASS[prize - 100], false, 1);
             }
             flush(desk);
@@ -978,7 +984,7 @@ public final class App {
         for (Button k : buttons) {
             k.show += ((k.here ? 1 : 0) - k.show) * Math.min(1, dt * 14);
             if (k.show < 0.02f) continue;
-            boolean call = k.name.equals("undo") && (failed || dry) && !past.isEmpty() || k.name.equals("again") && (failed || dry) && past.isEmpty() || k.name.equals("next") && won > 2.6f || k.name.equals("play") && screen == TITLE
+            boolean call = k.name.equals("undo") && (failed || dry || refuse > 2.5f) && !past.isEmpty() && won < 0 || k.name.equals("again") && (failed || dry) && past.isEmpty() || k.name.equals("next") && won > 2.6f || k.name.equals("play") && screen == TITLE
                 || k.name.equals("turn") && !labelGone && !level.words.isEmpty() || k.name.equals("tool") && newTool || k.name.equals("hint") && hint < 0 && k.wobble < 4;
             k.wobble += dt;
             k.shake = Math.max(0, k.shake - dt * 2.2f);

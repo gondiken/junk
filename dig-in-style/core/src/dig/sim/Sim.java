@@ -359,10 +359,28 @@ public final class Sim {
 
     // ---- Drinking, soaking, boiling ----------------------------------------------------------------------------------------------------------
 
+    /** Its own water pushes water of another colour out of a plant's bowl, a drop at a time. */
+    private void change(Plant p) {
+        int in = -1, out = -1;
+        for (int j = DEEP - 1; j >= 0 && in < 0; j--) for (int i = -BOWL + 1; i < BOWL; i++) {
+            int k = (p.y + j * p.up) * W + p.x + i;
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue) { in = k; break; }
+        }
+        if (in < 0) return;
+        for (int j = -1; j >= -14 && out < 0; j--) for (int i = -BOWL - 3; i <= BOWL + 3; i++) {
+            int k = (p.y + j * p.up) * W + p.x + i;
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] == p.hue) { out = k; break; }
+        }
+        if (out < 0) return;
+        byte h = hue[in]; hue[in] = hue[out]; hue[out] = h;
+        still = 0;
+    }
+
     private void drink() {
         for (Plant p : plants) {
             if (p.full()) continue;
             int sips = 2;
+            change(p); change(p);
             for (int j = DEEP + 1; j >= -14 && sips > 0; j--) for (int i = -BOWL - 3; i <= BOWL + 3 && sips > 0; i++) {
                 int k = (p.y + j * p.up) * W + p.x + i;
                 if (k < W || k >= N - W || p.x + i < 1 || p.x + i > W - 2) continue;

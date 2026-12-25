@@ -143,7 +143,7 @@ def scene(n):
             for x, s in ((110, 1.2), (290, 1.8), (470, 1.1)): on(lambda: m.boat(p, c, b, a if x != 290 else d, d), x, s, dy=14)
         lay(1)
         for i in range(3):
-            with p.at(90 + i * 190, 905 + (i % 2) * 40, .6, 0, i % 2 == 0):
+            with p.at(90 + i * 190, 868 + (i % 2) * 30, .6, 0, i % 2 == 0):
                 m.fish(p, d, a, c)
     elif sh == 3:
         for x, hh, s in ((130, 300, 210), (430, 360, 240), (300, 220, 190)):
