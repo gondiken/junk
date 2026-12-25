@@ -15,7 +15,6 @@ w_go=Let go
 w_choose=You choose
 w_bell=Ring the bell
 w_all=Stack them all
-w_save=Three more!
 w_win=You win!
 w_lose=Oh no!
 w_new=New friend!

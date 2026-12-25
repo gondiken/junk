@@ -30,7 +30,9 @@ public final class Play extends Scene implements Pile.Listener {
     // The one in the air: place in the stage's measure.
     private int held = -1, heldSlot, finger = -1, second = -1;
     private float hx, hy, ha, haWant, grown, fx, fy, startX, startY, sx, sy, spinFrom, spinMoved, spinTime, sixth, ghost = -99, liftNow;
-    private boolean lifted, over;
+    private boolean lifted, over, reach;
+    /** How far the animal has come from its stool to the finger, and whether all three should nod. */
+    private float fly = 1, nod = 9;
     private int pressed = -1;
     private float pressTime;
 
@@ -114,7 +116,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (stop.index >= 0 && stop.index <= 1) { k.add("w_drag_0"); k.add("w_turn_0"); k.add("w_go_0"); }
         if (stop.kind == Road.BELL) { k.add("bell_0"); k.add("w_bell_0"); }
         if (stop.kind == Road.ALL) k.add("w_all_0");
-        if (stop.kind == Road.SAVE) k.add("w_save_0");
+        if (stop.kind == Road.SAVE) k.add("w_all_0");
         if (stop.kind == Road.TALL) { k.add("crown_0"); for (int i = 0; i < 10; i++) k.add("n_" + i + "_0"); }
         if (stop.prize == Road.ANIMAL) { k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("w_new_0"); }
         if (stop.prize == Road.COAT) { k.add(app.art.kinds[stop.prizeId].name + "_1"); k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("pot_0"); k.add("w_coat_0"); }
@@ -155,8 +157,23 @@ public final class Play extends Scene implements Pile.Listener {
         for (int i = 0; i < 3; i++) if (tray[i] >= 0 && Math.abs(x - slotX(i)) < 1.06f * u && y < app.bottom + 2.25f * u) {
             finger = id; heldSlot = i; fx = startX = x; fy = startY = y; lifted = false; pressTime = 0; trayPop[i] = Math.max(trayPop[i], 1);
             app.sound.touch();
+            heldBefore = i; reach = false;
             return;
         }
+        // Held on the stage, the animal touched last comes to the finger; a mere tap only makes the three nod.
+        if (y > gy - 1.0f * u) {
+            int i = heldBefore;
+            if (tray[i] < 0) i = tray[1] >= 0 ? 1 : tray[0] >= 0 ? 0 : 2;
+            if (tray[i] < 0) return;
+            finger = id; heldSlot = i; fx = startX = x; fy = startY = y; lifted = false; reach = true; pressTime = 0; app.sound.touch();
+        }
+    }
+    private int heldBefore = 1;
+
+    private void lift() {
+        lifted = true; held = tray[heldSlot]; ha = haWant = trayTurn[heldSlot]; grown = 0; liftNow = reach ? 1 : 0; fly = reach ? 0 : 1;
+        hx = wx(slotX(heldSlot)); hy = wy(slotY() + 0.6f * u); fromX = hx; fromY = hy;
+        app.sound.pick();
     }
 
     void move(int id, float x, float y) {
@@ -172,9 +189,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (id != finger) return;
         fx = x; fy = y;
         if (!lifted && Math.hypot(x - startX, y - startY) > 0.16f * u) {
-            lifted = true; held = tray[heldSlot]; ha = haWant = trayTurn[heldSlot]; grown = 0; liftNow = 0;
-            hx = wx(slotX(heldSlot)); hy = wy(slotY() + 0.6f * u); fromX = hx; fromY = hy;
-            app.sound.pick();
+            lift();
         }
     }
 
@@ -190,13 +205,14 @@ public final class Play extends Scene implements Pile.Listener {
         if (id != finger) return;
         finger = -1; second = -1;
         if (!lifted) {
+            if (reach) { nod = 0; return; }
             if (!cancel && tray[heldSlot] >= 0) { trayTurn[heldSlot] -= (float) Math.PI / 4; turned = true; app.sound.turn(); }
             return;
         }
         lifted = false;
         steer(0);
         // Over nothing but the table, or still down by the others: it goes back.
-        if (cancel || !mine() || !over || ghost < baseTop() - 0.4f) { trayTurn[heldSlot] = haWant; trayShown[heldSlot] = ha; trayPop[heldSlot] = 0.4f; held = -1; app.sound.no(); return; }
+        if (cancel || !mine() || !over || fly < 0.6f || ghost < baseTop() - 0.4f) { trayTurn[heldSlot] = haWant; trayShown[heldSlot] = ha; trayPop[heldSlot] = 0.4f; held = -1; app.sound.no(); return; }
         release();
     }
 
@@ -224,6 +240,7 @@ public final class Play extends Scene implements Pile.Listener {
             hy = pile.world.landing(k.shape, hx, up, ha) + 0.03f;
         }
         ghost = pile.world.landing(k.shape, hx, hy, ha);
+        if (fly < 1) { fly = Math.min(1, fly + dt * 5); float e = ease(fly); hx = fromX + (hx - fromX) * e; hy = fromY + (hy - fromY) * e; if (e < 0.9f) ghost = -99; }
     }
 
     void back() { app.home(-1); }
@@ -243,6 +260,8 @@ public final class Play extends Scene implements Pile.Listener {
         if (stop.kind == Road.BELL) need = Math.max(need, ribbonAt + 2.4f);
         zoom += (Math.min(1.2f, room / need) - zoom) * Math.min(1, dt * 3);
         run(dt);
+        nod += dt;
+        if (reach && finger >= 0 && !lifted && held < 0 && mine() && pressTime > 0.2f) lift();
         if (held >= 0 && finger >= 0 && lifted) steer(dt);
         if (result == 0 && pile.phase == Pile.READY) ready(dt);
         app.sound.heat(result != 0 ? 0 : Math.max(0, Math.min(1, (pile.top() - 3.2f) / 4f + (Math.abs(pile.world.base.body.a) / pile.world.base.most - 0.5f) * 0.5f)));
@@ -417,7 +436,7 @@ public final class Play extends Scene implements Pile.Listener {
         stage(f, lookX, lookY, false);
         if (held >= 0 && ghost > baseTop() - 0.4f && hy - ghost > 0.12f) {
             // Where it would come down.
-            d.alpha = 0.30f; d.mix = 0.55f; d.mixR = d.mixG = d.mixB = 1;
+            d.alpha = 0.62f; d.mix = 0.12f; d.mixR = d.mixG = d.mixB = 1;
             Kind k = app.art.kinds[held];
             d.figure(k, app.save.coat(held), px(hx), py(ghost), u * zoom * k.scale, ha, false, k.shape.cx / k.scale, k.shape.cy / k.scale, 1, 1);
             d.plainLook();
@@ -445,7 +464,7 @@ public final class Play extends Scene implements Pile.Listener {
     private void people(float lookX, float lookY) {
         for (int i = 0; i < face.length; i++) {
             float x = faceX(i);
-            if (since > 0.2f || result == 0 || solo) for (int n = 0; n < pile.seats; n++) { d.smudge(seatX(i, n), seatRow() + 0.02f * u, 0.32f * u, 0.06f * u, 0.35f); d.prop("seat", Math.min(2, i), seatX(i, n), seatRow() + 0.10f * u, (face.length > 2 ? 0.60f : 0.70f) * u, 0); }
+            for (int n = 0; n < pile.seats; n++) { d.smudge(seatX(i, n), seatRow() + 0.02f * u, 0.32f * u, 0.06f * u, 0.35f); d.prop("seat", Math.min(2, i), seatX(i, n), seatRow() + 0.10f * u, (face.length > 2 ? 0.60f : 0.70f) * u, 0); }
         }
         for (int i = 0; i < face.length; i++) face[i].draw(d, faceX(i), faceY(), (face.length > 2 ? 0.86f : 0.95f) * u, lookX, lookY);
         for (Fallen f : lost) {
@@ -488,7 +507,7 @@ public final class Play extends Scene implements Pile.Listener {
             float p = Math.max(0, trayPop[i]), grow = p * (1 + 0.35f * (float) Math.sin(p * Math.PI)), s = TRAY * u * Math.max(0.01f, grow);
             // Turned, some would reach past their stool.
             s *= Math.min(1, 1.18f / k.shape.reach);
-            float press = finger >= 0 && heldSlot == i && !lifted ? 0.05f : 0, hop = trayUp > 0.5f && finger < 0 ? Math.max(0, (float) Math.sin(t * 2.2f - i * 0.9f) - 0.86f) * 0.7f : 0;
+            float press = finger >= 0 && heldSlot == i && !lifted ? 0.05f : 0, hop = nod < 0.5f ? 0.35f * (float) Math.sin(nod * 6.283f) * (float) Math.sin(nod * 6.283f) : trayUp > 0.5f && finger < 0 ? Math.max(0, (float) Math.sin(t * 2.2f - i * 0.9f) - 0.86f) * 0.7f : 0;
             app.animal(tray[i], x, y + 0.02f * u - lowest(k, trayShown[i]) * s + hop * u * 0.6f, s, trayShown[i], NO, NO, (t * 0.8f + i * 1.3f) % 3.1f < 0.13f ? -1 : 0.62f, press - hop * 0.2f);
             d.plainLook();
         }
@@ -500,7 +519,7 @@ public final class Play extends Scene implements Pile.Listener {
         String w = null;
         if (stop.kind == Road.BELL && turnsTaken == 0) w = "w_bell";
         if (stop.kind == Road.ALL && turnsTaken == 0) w = "w_all";
-        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "w_save";
+        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "w_all";
         if (stop.index == 0 && mine()) w = held >= 0 && lifted && over ? turnsTaken < 3 ? "w_go" : null : turnsTaken < 2 ? "w_drag" : !turned && turnsTaken < 7 ? "w_turn" : null;
         if (stop.index == 1 && mine() && !turned && turnsTaken < 3 && held < 0) w = "w_turn";
         if (w == null) { hint = 0; return; }
