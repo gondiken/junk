@@ -18,9 +18,9 @@
     "music": {"bed": "first-post", "from": 17.0, "gain": 5}, "effects": 2
   },
   "rockpool-rumble": {
-    "style": {"font": "yuji-boku", "size": 104, "ink": "#1B1719", "edge": "#F6EEDC", "spread": 16, "blur": 12},
-    "shots": [["Rwin.0", 3.6, 5.6], ["Rwin.0", 0.2, 3.4], ["Rwin.1", 0.8, 3.6], ["Rhome.0", 0.2, 3.0]],
-    "words": [["Fish prints\nthat fight", 1190, 0.0, 3.0], ["Place your crew", 1190, 5.7, 8.6]],
+    "style": {"font": "yuji-boku", "size": 124, "bold": 3, "ink": "#1B1719", "edge": "#F6EEDC", "spread": 16, "blur": 12},
+    "shots": [["Rwin.0", 4.1, 5.2], ["Rwin.0", 0.2, 3.3], ["Rwin.1", 0.8, 3.8], ["Rhome.0", 0.2, 2.8]],
+    "words": [["Fish prints\nthat fight", 1270, 0.0, 3.0], ["Place your crew", 1375, 5.3, 8.3, 700]],
     "music": {"bed": "tidefolk", "from": 3.0, "gain": 6}, "effects": 3
   },
   "garden-rivals": {

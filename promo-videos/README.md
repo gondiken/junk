@@ -1,6 +1,6 @@
 # promo-videos
 
-Short vertical clips (1080 x 1920, 60 frames a second, 12 to 15 seconds) of five games in this repo, for TikTok, YouTube Shorts and
+Short vertical clips (1080 x 1920, 60 frames a second, 15 to 16 seconds) of five games in this repo, for TikTok, YouTube Shorts and
 Instagram: Climb in Style (`high-umber/`), Ski in Style (`slipstitch/`), Football by Mail (`first-post/`), Rockpool Rumble (`tidefolk/`)
 and Garden Rivals (`tilewort/`).
 

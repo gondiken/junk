@@ -16,9 +16,14 @@ def font(folder, name, size):
 
 
 def caption(fonts, style, text, file, wide=0):
-    """One line or two, in the lettering of the game, on a clear picture as wide as the clip."""
-    f = ImageFont.truetype(style['file'], style['size']) if 'file' in style else font(fonts, style['font'], style['size'])
-    lines, gap = text.split('\n'), int(style['size'] * 1.08)
+    """One line or two, in the lettering of the game, on a clear picture as wide as the clip. A label is at least "wide", other words at most."""
+    size, lines = style['size'], text.split('\n')
+    f = ImageFont.truetype(style['file'], size) if 'file' in style else font(fonts, style['font'], size)
+    most = max(f.getlength(s) for s in lines)
+    if wide and 'label' not in style and most > wide:
+        size = int(size * wide / most)
+        f = f.font_variant(size=size)
+    gap = int(size * 1.08)
     h = gap * len(lines) + 120
     im = Image.new('RGBA', (W, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -37,7 +42,7 @@ def caption(fonts, style, text, file, wide=0):
         im.paste(Image.new('RGBA', im.size, style['edge']), (0, 0), a.filter(ImageFilter.GaussianBlur(style.get('blur', 7))).point(lambda v: min(255, int(v * 1.5))))
         d = ImageDraw.Draw(im)
     for (x, y), s in zip(at, lines):
-        d.text((x, y), s, font=f, fill=style['ink'], stroke_width=style.get('line', 0), stroke_fill=style.get('edge'))
+        d.text((x, y), s, font=f, fill=style['ink'], stroke_width=style.get('bold', 0), stroke_fill=style['ink'])
     im.save(file)
     return h
 
