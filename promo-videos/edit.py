@@ -15,7 +15,7 @@ def font(folder, name, size):
     return ImageFont.truetype(ttf, size)
 
 
-def caption(fonts, style, text, file):
+def caption(fonts, style, text, file, wide=0):
     """One line or two, in the lettering of the game, on a clear picture as wide as the clip."""
     f = ImageFont.truetype(style['file'], style['size']) if 'file' in style else font(fonts, style['font'], style['size'])
     lines, gap = text.split('\n'), int(style['size'] * 1.08)
@@ -25,7 +25,7 @@ def caption(fonts, style, text, file):
     at = [((W - d.textlength(s, font=f)) / 2, 50 + i * gap) for i, s in enumerate(lines)]
     if 'label' in style:
         # A printed label with a double rule.
-        w = max(d.textlength(s, font=f) for s in lines) / 2 + 54
+        w = max(max(d.textlength(s, font=f) for s in lines) / 2 + 54, wide / 2)
         d.rectangle([W / 2 - w, 22, W / 2 + w, h - 22], fill=style['label'])
         d.rectangle([W / 2 - w + 10, 32, W / 2 + w - 10, h - 32], outline=style['ink'], width=4)
         d.rectangle([W / 2 - w + 18, 40, W / 2 + w - 18, h - 40], outline=style['ink'], width=1)
@@ -43,7 +43,7 @@ def caption(fonts, style, text, file):
 
 
 def make(name, clip, takes, beds, fonts, out):
-    args, chains, n = [], [], 0
+    args, chains, cuts, n = [], [], [], 0
     total = 0
     for s in clip['shots']:
         take, start, secs = s[0], s[1], s[2]
@@ -54,14 +54,17 @@ def make(name, clip, takes, beds, fonts, out):
         chains.append(f'[{n + 1}:a]aresample=48000,atempo={speed},apad,atrim=0:{secs},afade=t=in:d=0.02,afade=t=out:st={secs - 0.06}:d=0.06,asetpts=PTS-STARTPTS[a{n // 2}]')
         n += 2
         total += secs
+        cuts.append(total)
     k = n // 2
     chains.append(''.join(f'[v{i}][a{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=1[pic][fx]')
     last = 'pic'
-    for i, (text, y, begin, end) in enumerate(clip['words']):
+    for i, (text, y, begin, end, *wide) in enumerate(clip['words']):
         png = f'{out}/.{name}{i}.png'
-        caption(fonts, clip['style'], text, png)
+        caption(fonts, clip['style'], text, png, *wide)
         args += ['-loop', '1', '-framerate', str(FPS), '-t', str(end), '-i', png]
-        chains.append(f"[{n}:v]format=rgba,fade=t=in:st={begin}:d=0.16:alpha=1,fade=t=out:st={end - 0.2}:d=0.2:alpha=1[w{i}]")
+        # Words that last until a cut go with it; others fade.
+        away = '' if any(abs(end - c) < 0.02 for c in cuts) else f',fade=t=out:st={end - 0.2}:d=0.2:alpha=1'
+        chains.append(f"[{n}:v]format=rgba,fade=t=in:st={begin}:d=0.16:alpha=1{away}[w{i}]")
         chains.append(f"[{last}][w{i}]overlay=0:'{y}+26*pow(max(0,1-(t-{begin})/0.25),3)':enable='between(t,{begin},{end})':eof_action=pass[o{i}]")
         last = f'o{i}'
         n += 1
