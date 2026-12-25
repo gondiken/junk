@@ -542,10 +542,10 @@ public final class App {
     /** The name of the game, stencilled large, with the player's own ball for the dot of the "i". */
     private void logo(float y) {
         ui.soft(-60, -90, 520, y + 190, 0, ground, 0.42f, 60);
-        float size = 108, x = 200 - ui.width("Tennis", size, true) / 2, by = y + 76;
+        float size = 108, x = 200 - ui.width("Tennis", size, true) / 2, by = y + 34, right = 200 + ui.width("Tennis", size, true) / 2;
         for (int k = 1; k >= 0; k--) {
             float d = k * 3;
-            ui.text("Sunday", x + 4 + d * 0.8f, y + 10 + d, 60, 0, k == 1 ? 0x10202A : LINE, k == 1 ? 0.28f : 1, true);
+            ui.text("in Style", right - 4 + d * 0.8f, y + 96 + d, 54, 1, k == 1 ? 0x10202A : LINE, k == 1 ? 0.28f : 1, true);
             ui.text("Tennis", x + d * 0.8f, by + d, size, 0, k == 1 ? 0x10202A : LINE, k == 1 ? 0.28f : 1, true);
         }
         float dot = x + ui.width("Tenn", size, true) + ui.width("i", size, true) / 2;
