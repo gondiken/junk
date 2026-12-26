@@ -422,7 +422,7 @@ public final class Pond {
     public int marks() { return over != 1 ? 0 : you.snaps + you.cuts > 0 ? 1 : you.missed > 0 ? 2 : 3; }
 
     /** A strong fish needs more turns, a strong rod fewer. */
-    public int grit(Fish f) { return (int) U.clamp(Math.round(f.kind.stamina * 6 * (0.6f + 0.4f * f.scale) * (1 + 0.15f * water.hard)), 3, 7); }
+    public int grit(Fish f) { return (int) U.clamp(Math.round(f.kind.stamina * 6 * (0.6f + 0.4f * f.scale) * (1 + 0.15f * water.hard) * (f.size() > 2.2f ? 1.35f : 1)), 3, 9); }
 
     /** Starts the fish's next move. */
     private void next(Fish f, Tackle t) {
@@ -522,7 +522,8 @@ public final class Pond {
         if (with < -0.55f) {
             t.stroke = 0.22f;
             if (--f.stub > 0) {
-                f.moveT = Math.min(f.moveT, tell(f));
+                // Time to see that it worked and to swipe again.
+                f.moveT = Math.min(f.moveT, tell(f) + grace(f) - 1.05f);
                 f.shaken = 0;
                 f.y -= 0.10f;
                 f.vy = -1.6f;

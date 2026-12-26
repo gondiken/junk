@@ -85,7 +85,7 @@ public final class Journey {
             case 32: q = w(a(L), m(a(ANGLER, 2, 105), a(SQUID, 2, 95)), m(a(ANGLER, 1), a(SQUID, 1)), a(ROCK, 55, 26, 18)); q.night = true; q.crabs = 1; break;
             case 33: q = w(a(M, S), m(a(SWORDFISH, 1, 84, 66), a(TUNA, 1, 80, 45)), m(a(SWORDFISH, 1), a(TUNA, 1)), a(ROCK, 80, 18, 12)); q.swell = 0.16f; q.jellies = 1; break;
             case 34: q = w(a(L), m(a(COELACANTH, 1, 69, 70), a(ANGLER, 1, 100), a(SQUID, 2, 100)), m(a(COELACANTH, 1), a(SQUID, 1)), a(ROCK, 50, 30, 20)); q.night = true; q.jellies = 1; break;
-            default: q = w(a(M, L, S, T), m(a(SWORDFISH, 1, 95, 50), a(TUNA, 2, 95), a(SQUID, 3, 110), a(ANGLER, 1, 110), a(MACKEREL, 4, 110)), m(), a(ROCK, 50, 24, 16)); q.swell = 0.10f; q.rival = 0.68f; q.hooks = 5;
+            default: q = w(a(M, L, S, T), m(a(SWORDFISH, 1, 95, 50), a(TUNA, 2, 95), a(SQUID, 3, 110), a(ANGLER, 1, 110), a(MACKEREL, 4, 110)), m(), a(ROCK, 50, 24, 16)); q.swell = 0.10f; q.rival = 0.64f; q.hooks = 5;
         }
         q.place = n;
         q.name = REGIONS[region(n)];
