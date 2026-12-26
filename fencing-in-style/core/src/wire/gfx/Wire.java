@@ -111,6 +111,13 @@ public final class Wire {
         float o = rough; rough = 0.25f; wrap(ax, ay, az, bx, by, bz, r * 1.28f, r * 0.50f, 5); rough = 0; begin(r * 0.46f); float dx = bx - ax, dy = by - ay; p(bx, by, bz + r * 1.2f); p(bx - dy * 0.22f + dx * 0.05f, by + dx * 0.22f + dy * 0.05f, bz + r * 2.0f); p(bx - dy * 0.42f + dx * 0.22f, by + dx * 0.42f + dy * 0.22f, bz + r * 1.8f); int d = sub; sub = 2; end(false); sub = d; rough = o;
     }
     /** A round bead. */
+    /** A stiff card that faces the room, with its corners cut. */
+    public void card(float x0, float y0, float x1, float y1, float z) {
+        if (verts + 9 > 65000) return; while ((verts + 9) * F > v.length) v = java.util.Arrays.copyOf(v, v.length * 2); while (count + 24 > n.length) n = java.util.Arrays.copyOf(n, n.length * 2);
+        float e = 0.035f; float[] xs = {(x0 + x1) / 2, x0 + e, x1 - e, x1, x1, x1 - e, x0 + e, x0, x0}, ys = {(y0 + y1) / 2, y0, y0, y0 + e, y1 - e, y1, y1, y1 - e, y0 + e}; int first = verts;
+        for (int i = 0; i < 9; i++) { int f = verts++ * F; v[f] = xs[i]; v[f + 1] = ys[i]; v[f + 2] = z; v[f + 3] = 0; v[f + 4] = 0; v[f + 5] = 1; v[f + 6] = r; v[f + 7] = g; v[f + 8] = b; v[f + 9] = 0; v[f + 10] = 0; v[f + 11] = 0; }
+        for (int i = 1; i < 9; i++) { n[count++] = (short) first; n[count++] = (short) (first + i); n[count++] = (short) (first + (i == 8 ? 1 : i + 1)); }
+    }
     public void bead(float x, float y, float z, float size) {
         begin(size); int o = sides; float rg = rough; rough = 0; sides = 10; float s = size; for (int i = 0; i <= 6; i++) { float a = i / 6f * 3.14159265f; p(x - COS(a) * s, y, z, Math.max(0.05f, SIN(a))); } int k = m; for (int i = 0; i < k * 4; i++) c[i] = q[i]; int from = verts; tube(k, false); sides = o; rough = rg;
         float cx = x, cy = y, cz = z; if (warp != null) { w3[0] = x; w3[1] = y; w3[2] = z; warp.at(w3); cx = w3[0]; cy = w3[1]; cz = w3[2]; }

@@ -42,7 +42,7 @@ public final class Stage {
         + " vec3 col=a*u_wood.rgb*(u_glow.rgb*d*1.12*(1.0-s)*p+u_dim.rgb*u_dim.a*0.95*c*(0.55+0.45*p)*(1.0-0.3*s)); col+=(u_glow.rgb*g*(1.0-s*0.8)*p)*a*0.9; gl_FragColor=vec4(tone(col),1.0); }";
 
     public static final float DEEP = 1.0f, THICK = 0.13f;
-    public Gl gl; public int w = 1, h = 1; public final Letters letters;
+    public Gl gl; public int w = 1, h = 1; public final Letters letters, print;
     /** Everything that moves is bent anew into this each frame. */
     public final Wire live = new Wire();
     /** Lies on top of everything, without a shadow. */
@@ -63,7 +63,7 @@ public final class Stage {
     private static final int MVP = 0, MOVE = 1, LAMP = 2, GLOW = 3, DIM = 4, POOL = 5, EYE = 6, WALL = 7, WOOD = 8, FAT = 9, COL = 10, SHELF = 11, MAP = 12, WIN = 13, TEX = 14, REL = 15, SHA = 16;
     private final java.util.ArrayList<Wire> still = new java.util.ArrayList<Wire>(); private final java.util.ArrayList<float[]> moves = new java.util.ArrayList<float[]>();
 
-    public Stage(Files f) { files = f; letters = new Letters(f); place(0); }
+    public Stage(Files f) { files = f; letters = new Letters(f, false); print = new Letters(f, true); place(0); }
     private int tex(String n, boolean repeat) { Pic p = files.picture(n); return gl.texture(p.w, p.h, p.rgba, repeat); }
     public void created(Gl g) {
         gl = g; String[] a3 = {"a_pos", "a_nor", "a_col", "a_run"};

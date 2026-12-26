@@ -43,7 +43,7 @@ public final class Glitch {
         System.out.printf("%s: elbows in %d frames, furthest %.2f m, too far: %s%n", save, frames, most, far);
     }
     static void monkey(long seed, double seconds) {
-        Random r = new Random(seed); Tour.open(r.nextBoolean() ? "" : "seen=1;taught=7;offered=31;won=" + r.nextInt(31), W, H); Tour.gl.skip = true; boolean[] on = new boolean[5]; float[] x = new float[5], y = new float[5]; double t0 = Tour.clock; java.util.TreeMap<String, Integer> seen = new java.util.TreeMap<String, Integer>();
+        Random r = new Random(seed); Tour.open(r.nextBoolean() ? "" : "seen=1;taught=7;offered=63;won=" + r.nextInt(31), W, H); Tour.gl.skip = true; boolean[] on = new boolean[5]; float[] x = new float[5], y = new float[5]; double t0 = Tour.clock; java.util.TreeMap<String, Integer> seen = new java.util.TreeMap<String, Integer>();
         while (Tour.clock - t0 < seconds) {
             int i = r.nextInt(5); if (!on[i]) { if (r.nextInt(4) == 0) { on[i] = true; x[i] = r.nextFloat() * W; y[i] = r.nextFloat() * H; Tour.app.touch(App.DOWN, i, x[i], y[i], Tour.clock); } } else if (r.nextInt(5) == 0) { on[i] = false; Tour.app.touch(r.nextInt(9) == 0 ? App.CANCEL : App.UP, i, x[i], y[i], Tour.clock); } else { x[i] += (r.nextFloat() - 0.5f) * 90; y[i] += (r.nextFloat() - 0.5f) * 60; Tour.app.touch(App.MOVE, i, x[i], y[i], Tour.clock); }
             int q = r.nextInt(3000); if (q == 0) Tour.app.back(); else if (q == 1) { Tour.app.background(); Tour.step(1 / 60.0); Tour.app.foreground(); } else if (q == 2) Tour.app.created(Tour.gl); else if (q == 3) Tour.app.resized(W, H);

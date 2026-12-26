@@ -32,7 +32,7 @@ Those made from recordings go back to these, in the public domain (CC0 1.0 or an
 
 LETTERING
 
-Hershey Script Simplex, drawn by Dr. A. V. Hershey at the U.S. National Bureau of Standards. The font data in the machine-readable form
+Hershey Script Simplex and Sans Simplex, drawn by Dr. A. V. Hershey at the U.S. National Bureau of Standards. The font data in the machine-readable form
 used here was distributed by James Hurt, Cognition, Inc., and taken from the Python package Hershey-Fonts by apshu (MIT).
 
 MIT License
