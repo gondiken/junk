@@ -684,7 +684,7 @@ public final class App {
             else b.drop(k);
         }
         hint = "";
-        hintA = rush = tilt = flash = lost = idle = caught = hideT = 0;
+        hintA = rush = tilt = flash = lost = idle = caught = hideT = nextT = 0;
         early = 0;
         java.util.Arrays.fill(upT, 0);
         fresh.clear();
@@ -772,6 +772,9 @@ public final class App {
         }
     }
 
+    /** A tap while a fish comes aboard: where the next cast goes, and how long it is still wanted. */
+    private float nextX, nextT;
+
     private void upWater(boolean tap, boolean real) {
         Tackle t = pond.you;
         t.release();
@@ -792,6 +795,10 @@ public final class App {
                 }
                 pond.cast(t, U.abs(vx) + U.abs(vy) < 0.5f ? nowX - downX : vx, vy);
             }
+        } else if (t.state == Tackle.LANDING && tap) {
+            // Ahead of its time: the cast follows as soon as the fish is aboard.
+            nextX = x;
+            nextT = 1.6f;
         } else if (t.state == Tackle.WATER && tap) {
             if (U.abs(x - t.x) > 1.5f) pond.castTo(t, x);
             else t.drag(0, -0.45f);
@@ -821,6 +828,14 @@ public final class App {
         scene.step(dt * slow);
         camera(dt * Math.max(0.5f, slow));
         events();
+        if (nextT > 0) {
+            nextT -= dt;
+            if (p.over != 0 || !fresh.isEmpty()) nextT = 0;
+            else if (t.state == Tackle.READY) {
+                nextT = 0;
+                p.castTo(t, nextX);
+            }
+        }
         idle = finger >= 0 || t.state != Tackle.READY ? 0 : idle + dt;
         flash = Math.max(0, flash - dt * 2);
         saidT = Math.max(0, saidT - dt * 1.1f);
@@ -1024,7 +1039,7 @@ public final class App {
                         if (idle > 0.3f && !theirs) s = p.tackle[1].lures > 1 ? "Last casts" : "Last cast";
                         x = p.tackle[1].seatX;
                         y = 2.2f;
-                    } else if (n < 3 && idle > 0.6f || idle > 7) {
+                    } else if (fresh.isEmpty() && (n < 3 && idle > 0.6f || idle > 7)) {
                         s = "Tap the water";
                         x = p.W * 0.62f;
                         y = 2.2f;
@@ -1103,7 +1118,7 @@ public final class App {
 
     /** Beside the fish that hide, and out of the way of what is said about the fight. */
     private void hiding(Tackle t) {
-        if (hider == null || hideT <= 0 || hideT > 1.9f || !hider.free()) return;
+        if (hider == null || hideT <= 0 || hideT > 1.9f || hider.state != Fish.FLEE) return;
         String s = "The others hide";
         float half = Brush.width(s, 22) / 2 + 10, x = U.clamp(paperX(hider.x), half + 10, wide - half - 10), y = paperY(hider.y) + 46;
         if (t.state == Tackle.FIGHT && t.fish != null && U.abs(paperY(t.fish.y) - y) < 105 && U.abs(paperX(t.fish.x) - x) < half + 85) return;
@@ -1213,7 +1228,7 @@ public final class App {
             b.print("glow", x, y - 8, 1, 0.5f, 0.5f, 0, 1);
             word(hint, x, y, size, hintA);
         }
-        if (t.state == Tackle.READY && !save.won[number] && number < 3 && idle > 0.6f && p.over == 0) target();
+        if (t.state == Tackle.READY && !save.won[number] && number < 3 && idle > 0.6f && p.over == 0 && fresh.isEmpty()) target();
         b.plain();
     }
 

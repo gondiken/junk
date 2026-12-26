@@ -614,7 +614,7 @@ public final class Pond {
         }
         t.due = 0;
         // Stopping a strong run wears the line, the more the fresher the fish.
-        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (forced ? 1.05f + 0.35f * water.hard : 0.35f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (forced ? 1.05f + 0.75f * water.hard : 0.35f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
         if (!forced) f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
         if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
         for (int i = 0; i < t.trains; i++) t.train[i].turned = 0;

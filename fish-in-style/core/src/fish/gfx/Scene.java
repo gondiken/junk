@@ -335,6 +335,12 @@ public final class Scene {
                 float d = U.len(f.x - place.lampX, f.y - place.lampY);
                 gain *= 0.45f + 0.75f * U.exp(-d * d * 0.07f);
             }
+            if (f.wary && f.state == Fish.FLEE) {
+                // Frightened: it lights up while it makes for cover.
+                float a = U.sat((2.3f - f.t) * 2);
+                gain = U.mix(gain, 0.80f, a);
+                cover = U.mix(cover, 0.88f, a);
+            }
         } else if (f.state == Fish.HOOKED || f.state == Fish.MOUTH) {
             gain = kind == Kind.SQUID || kind == Kind.OCTOPUS ? 1.0f : 0.95f;
             bones = 0.62f;
