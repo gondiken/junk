@@ -405,18 +405,51 @@ public final class Play {
     }
 
     private final Ball past = new Ball();
+    private float lookSide;
+
+    /** From which side the one who scored is not hidden by anybody, before, at and after the moment that decided it. */
+    private float side(Look2 l) {
+        float best = 1e9f, side = 1;
+        float now = camSide, first = still(l.when).side;
+        for (int n = 0; n < 11; n++) {
+            float c = n == 0 ? first : (n % 2 == 0 ? 1 : -1) * (.7f + (n - 1) / 2 * .6f), bad = n == 0 ? 0 : .08f + .05f * Math.abs(c - first);
+            for (int j = 0; j < 4; j++) {
+                Still q = still(l.when - .5f + j * .3f);
+                camSide = c;
+                eye(q.camX, q.camZ);
+                s.eye.ready(p.w, p.h);
+                if (!s.eye.see(q.x[l.shooter], 1.2f, q.z[l.shooter])) { bad += 3; continue; }
+                float x = s.eye.px, d = s.eye.depth, m = s.eye.scale(d);
+                if (x < p.w * .06f || x > p.w * .94f) bad += 2;
+                for (int i = 0; i < body.length; i++) {
+                    if (i == l.shooter || !s.eye.see(q.x[i], 1.2f, q.z[i])) continue;
+                    // Somebody behind hides nothing, but the two still melt into one another.
+                    bad += (s.eye.depth < d ? 1.5f : i == l.guard ? .6f : .2f) * M.smooth(.85f, .25f, Math.abs(s.eye.px - x) / m) * (j == 1 || j == 2 ? 2.2f : 1);
+                }
+            }
+            if (bad < best) { best = bad; side = c; }
+        }
+        camSide = now;
+        return side;
+    }
 
     private void drawLook() {
+        if (shown == null) lookSide = side(look);
         Still q = shown = still(lookAt);
         int[] numbers = new int[g.court.sheets.size()];
         for (int i = 0; i < numbers.length; i++) { Court.Sheet c = g.court.sheets.get(i); numbers[i] = c.value; c.value = q.sheet[i]; }
         float now = camSide;
-        camSide = q.side;
+        camSide = lookSide;
         eye(q.camX, q.camZ);
         camSide = now;
         float close = M.smooth(0, .7f, heldT) * (1 - M.smooth(look.when, look.when + .4f, lookAt));
-        s.eye.fov *= 1 - .08f * close;
-        s.eye.shiftY = -.09f;
+        s.eye.fov *= 1.09f - .47f * close;
+        if (close > 0) {
+            // Leans in on the two it is about, and back out for the flight of the ball.
+            float ax = q.x[look.shooter], az = q.z[look.shooter], far = M.len(ax - s.eye.x, az - s.eye.z), in = .75f * close, up = s.eye.y + M.sin(s.eye.pitch) / M.cos(s.eye.pitch) * far;
+            s.eye.aim(s.eye.x, s.eye.y, s.eye.z, M.lerp(s.eye.x + M.sin(s.eye.yaw) * far, ax, in), M.lerp(up, 1.35f, in), M.lerp(s.eye.z - M.cos(s.eye.yaw) * far, az, in));
+        }
+        s.eye.shiftY = -.05f;
         s.eye.ready(p.w, p.h);
         System.arraycopy(q.turn, 0, past.turn, 0, 9);
         past.x = q.bx; past.y = q.by; past.z = q.bz; past.netX = q.nx; past.netY = q.ny; past.netZ = q.nz; past.in = q.in;
@@ -584,10 +617,16 @@ public final class Play {
         float in = M.smooth(0, .16f, wordT), out = M.smooth(wordFor - .18f, wordFor, wordT), y = 31 - k.top * .8f - (1 - in) * 6;
         if (out > 0) y -= out * 30;
         // On the side of whoever it is about, so that the hoop stays free.
-        float w = Kit.wide(Letters.SMALL, word, 4.6f), more = extra == null ? 0 : 15, all = w + 7 + more, x = wordSide < 0 ? k.left + 4 + all / 2 : k.wide - k.right - 4 - all / 2;
+        float w = Kit.wide(Letters.SMALL, word, 4.6f), more = extra == null ? 0 : 15, all = w + 7 + more, size = 1;
+        if (s.eye.see(0, Court.RIM, Court.HOOP_Z)) {
+            float hoop = s.eye.px / k.u, half = 1.05f * s.eye.scale(s.eye.depth) / k.u, free = wordSide < 0 ? hoop - half - k.left - 5 : k.wide - k.right - 5 - hoop - half;
+            size = M.clamp(free / all, .6f, 1);
+        }
+        all *= size; more *= size;
+        float x = wordSide < 0 ? k.left + 4 + all / 2 : k.wide - k.right - 4 - all / 2;
         k.sheet(x, y, all, 10, Kit.CREAM, -.012f, 1.2f, 63);
         k.sheet(x - all / 2, y, 2.4f, 11, wordColor, .02f, .5f, 64);
-        k.text(word, x + more / 2 + .6f, y + .1f, 4.6f, .5f, Kit.INK);
+        k.text(word, x + more / 2 + .6f, y + .1f, 4.6f * size, .5f, Kit.INK);
         if (extra != null) { k.sheet(x - all / 2 + 7.6f, y, 13, 13, wordColor, .05f, 1, 65); k.big(extra, x - all / 2 + 7.4f, y + .2f, 6.6f, .5f, Scene.ink(wordColor), 0); }
     }
 

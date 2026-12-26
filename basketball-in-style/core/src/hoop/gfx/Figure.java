@@ -389,7 +389,7 @@ public final class Figure {
         a = Math.abs(M.wrap(a));
         float side = M.smooth(.7f, 1.35f, a), back = M.smooth(1.5f, 2.3f, a);
         float front = look.cut == 8 ? .34f : .50f;
-        float low = look.cut == 7 || look.cut == 8 || look.cut == 4 ? -.55f : -.42f;
+        float low = look.cut == 7 || look.cut == 8 || look.cut == 4 ? -.90f : -.78f;
         return M.lerp(M.lerp(front, .02f, side), low, back);
     }
 
@@ -425,8 +425,8 @@ public final class Figure {
         float ahead = fw[0] * cx + fw[1] * cy + fw[2] * cz, right = rt[0] * cx + rt[1] * cy + rt[2] * cz;
         tip = -(up[0] * cx + up[1] * cy + up[2] * cz) * .55f;
         // The angle on the head that points at the eye; angles grow to the figure's right, which is the screen's left when it faces us.
-        turned = -M.atan2(right, ahead);
-        facing = ahead;
+        turned = seen(-M.atan2(right, ahead));
+        facing = M.cos(turned) * M.len(right, ahead);
         int skin = look.skin, shade = M.mix(skin, 0x3a1430, .30f);
         // Things that hang behind.
         boolean behind = M.cos(turned) > 0;
@@ -442,6 +442,12 @@ public final class Figure {
         hair();
         if (look.band != 0) band(.30f, .52f, look.band);
         if (!behind) back(m);
+    }
+
+    /** Paper heads are cut either with a face or from behind: turning, they keep the face for longer and then flip over quickly, so that no head is ever a blank cheek. */
+    private static float seen(float a) {
+        float b = Math.abs(a);
+        return Math.signum(a) * (b < 1.55f ? b * .726f : b < 1.8f ? M.lerp(1.125f, 3.0f, M.smooth(1.55f, 1.80f, b)) : M.lerp(3.0f, M.PI, (b - 1.8f) / (M.PI - 1.8f)));
     }
 
     private void features(Mood m, int shade) {

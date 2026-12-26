@@ -78,7 +78,7 @@ public final class Match {
             float x = PLACES[k][0], z = PLACES[k][1];
             if (m.team != turn) {
                 // Between their player and the hoop.
-                float r = Court.toHoop(x, z), w = (r - (k == 0 ? 1.75f : 1.5f)) / r;
+                float r = Court.toHoop(x, z), w = (r - (k == 0 ? 1.75f - .6f * onto[turn] : 1.5f - .3f * onto[turn])) / r;
                 x *= w;
                 z = Court.HOOP_Z + (z - Court.HOOP_Z) * w;
             }
@@ -194,13 +194,20 @@ public final class Match {
             if (l > .35f && i % side == 0) ready = false;
         }
         Man s = starter(), g = guardOfStarter();
-        if (ball.state != Ball.PASSED && ball.by != g && t > .15f) {
+        if (ball.state != Ball.PASSED && !(ball.state == Ball.HELD && ball.by == g) && t > .15f) {
             // Whoever is defending picks the ball up on the way.
-            if (ball.state == Ball.HELD || ball.state == Ball.DRIBBLED || M.len(ball.x - g.x, ball.z - g.z) < .9f || t > 1.0f) { ball.state = Ball.HELD; ball.by = g; ball.in = false; }
-            else { float k = 1 - M.exp(-6 * dt); ball.vx += ((g.x - ball.x) * 3 - ball.vx) * k; ball.vz += ((g.z - ball.z) * 3 - ball.vz) * k; }
+            if (M.len(ball.x - g.x, ball.z - g.z) < .7f && ball.y < 2.1f || t > 4.5f) { ball.state = Ball.HELD; ball.by = g; ball.in = false; g.had = 0; }
+            else {
+                // They go and fetch it, and it rolls a little their way.
+                float dx = ball.x - g.x, dz = ball.z - g.z, l = Math.max(.1f, M.len(dx, dz)), k = 1 - M.exp(-4 * dt), v = Math.min(4.5f, l * 3);
+                ball.vx += (-dx / l * v - ball.vx) * k;
+                ball.vz += (-dz / l * v - ball.vz) * k;
+                g.mx = dx / l;
+                g.mz = dz / l;
+            }
         }
-        if (ball.state != Ball.PASSED && ball.by == g && ((ready && t > .7f) || t > 3.2f)) toss(g, s, 7.5f);
-        if (ball.state == Ball.PASSED && phase == CHECK && t > 5) give(s);
+        if (ball.state == Ball.HELD && ball.by == g && M.len(ball.x - g.x, ball.z - g.z) < .75f && Math.abs(ball.y - 1.15f) < .5f && ((ready && t > .7f) || t > 3.2f)) toss(g, s, 7.5f);
+        if (ball.state == Ball.PASSED && phase == CHECK && t > 9) give(s);
     }
 
     private void start(Man s) {
@@ -520,7 +527,7 @@ public final class Match {
         float before = m.open;
         m.open = Math.min(before, (before + room(m)) * .5f);
         // A finger is only noticed with the next picture: that much is forgiven.
-        m.window = window(m, m.open, lay) + (m.person ? .011f : 0);
+        m.window = window(m, m.open, lay) + (m.person ? .014f : 0);
         float e = m.t - m.ideal, over = Math.max(0, Math.abs(e) - m.window), sign = e < 0 ? -1 : 1, d = Court.toHoop(ball.x, ball.z);
         float dx = -ball.x, dz = Court.HOOP_Z - ball.z, rise = Court.RIM + .03f - ball.y, ang = lay ? 1.16f : M.lerp(1.02f, .90f, M.clamp((d - 2) / 6, 0, 1));
         if (d < .25f) { dx = 0; dz = -.25f; d = .25f; }
@@ -561,6 +568,8 @@ public final class Match {
         lastTeam = m.team;
         shotWhy = reason(m, kind);
         m.brain.shot();
+        // Somebody who always throws at once is soon met at once.
+        onto[m.team] = M.clamp(onto[m.team] + (shotFar > 4.5f && m.had < 1.7f ? .35f : -.15f), 0, 1);
         Event v = say(Event.SHOT, m);
         v.sheet = m.from;
         v.why = shotWhy;
@@ -593,7 +602,7 @@ public final class Match {
 
     /** Throws to a team-mate, a little ahead of them. */
     private void toss(Man m, Man to, float speed) {
-        float dx = to.x + to.vx * .25f - ball.x, dz = to.z + to.vz * .25f - ball.z, l = Math.max(.5f, M.len(dx, dz)), time = l / speed;
+        float dx = to.x + to.vx * .25f - ball.x, dz = to.z + to.vz * .25f - ball.z, l = Math.max(.5f, M.len(dx, dz)), time = Math.min(1.05f, l / speed);
         ball.release(dx / time, (1.25f - ball.y) / time + .5f * Ball.G * time, dz / time);
         ball.state = Ball.PASSED;
         ball.by = to;
@@ -637,6 +646,8 @@ public final class Match {
     /** Whoever reaches past the ball leans the wrong way for a moment, and the other is warned. */
     private void missedReach(Man m) {
         m.tired = Math.max(m.tired, .85f);
+        // On ice there is nothing to stop with.
+        if (ice > 0) m.go(Man.STUMBLE);
         Man h = handler();
         if (h == null || h.team == m.team || M.len(h.x - m.x, h.z - m.z) > 1.8f) return;
         h.sinceReached = 0;
@@ -744,7 +755,7 @@ public final class Match {
         if (swish && !ball.touchedRim && !ball.touchedBoard && shotKind == Man.SHOOT) v++;
         score[team] += v;
         // Those who score from far get less room next time; those who run at the hoop get more.
-        onto[team] = M.clamp(onto[team] + (shotFar > 4.5f ? .4f : -.3f), 0, 1);
+        onto[team] = M.clamp(onto[team] + (shotFar > 4.5f ? .25f : -.3f), 0, 1);
         Event e = say(Event.SCORE, shooter);
         e.value = v;
         e.why = shotWhy;
@@ -808,17 +819,19 @@ public final class Match {
 
     private void carry(Man m, float dt) {
         float rx = M.cos(m.face), rz = M.sin(m.face), fx = m.dx(), fz = m.dz(), ox = ball.x, oy = ball.y, oz = ball.z;
-        float ahead, right, up, k = 26;
+        float ahead, right, up, k = 26, hoop = 0;
+        boolean held = ball.state == Ball.HELD;
         if (ball.state == Ball.HELD) {
             float s = m.state == Man.FAKE ? m.t < .17f ? m.t / .30f : M.lerp(.57f, 0, (m.t - .17f) / .23f) : m.t / Math.max(.1f, m.ideal);
             if (!m.raising()) { ahead = .30f; right = .05f; up = 1.15f; }
-            else if (m.state == Man.DUNK) { ahead = M.lerp(.25f, .50f, s); right = .10f; up = M.lerp(1.0f, 2.62f * m.size, M.smooth(.2f, .95f, s)); k = 40; }
+            else if (m.state == Man.DUNK) { ahead = M.lerp(.25f, .50f, s); right = .10f; up = M.lerp(1.0f, 2.62f * m.size, M.smooth(.2f, .95f, s)); k = 40; hoop = M.smooth(.55f, 1, s); }
             else if (m.state == Man.LAYUP) { ahead = M.lerp(.28f, .42f, s); right = M.lerp(.05f, .16f, s) * m.side; up = M.lerp(1.0f, 2.42f * m.size, M.smooth(.3f, 1, s)); k = 40; }
             else { ahead = M.lerp(.30f, .24f, s); right = .08f; up = M.lerp(1.0f, 2.30f * m.size, M.smooth(.05f, .95f, s)); k = 40; }
             up += m.y;
             if (m.state == Man.FAKE && m.t > .37f) { ball.state = Ball.DRIBBLED; m.beat = .1f; }
             ball.wx *= 1 - 8 * dt;
             ball.wz *= 1 - 8 * dt;
+            ball.off = Float.NaN;
         } else {
             Man d = nearest(m);
             float near = d == null ? 9 : M.len(d.x - m.x, d.z - m.z), low = M.smooth(1.9f, 1.0f, near), run = M.smooth(1, 4, m.speed()), pace = M.lerp(1 / .62f, 1 / .47f, Math.max(low, run));
@@ -831,7 +844,7 @@ public final class Match {
             // Changes hands while the ball is away from them.
             if (m.sideTo != m.side) m.side += M.clamp(m.sideTo - m.side, -dt * 8.5f, dt * 8.5f);
             float hand = M.lerp(M.lerp(1.0f, .92f, run), .66f, low) * m.size, p = m.beat, q;
-            if (Math.abs(m.side) < .9f) hand *= .72f;
+            hand *= M.lerp(.72f, 1, M.smooth(.45f, 1, Math.abs(m.side)));
             if (p < .16f) q = 1 - .06f * M.sin(p / .16f * M.PI);
             else if (p < .5f) { float u = (p - .16f) / .34f; q = 1 - (.55f * u + .45f * u * u); }
             else if (p < .88f) { float u = 1 - (p - .5f) / .38f; q = 1 - u * u; }
@@ -843,8 +856,10 @@ public final class Match {
             ball.wz = -9 * fx * run;
         }
         float tx = m.x + fx * ahead + rx * right, tz = m.z + fz * ahead + rz * right, e = 1 - M.exp(-k * dt);
+        if (hoop > 0) { tx = M.lerp(tx, 0, hoop); tz = M.lerp(tz, Court.HOOP_Z, hoop); up = M.lerp(up, Court.RIM + .17f, hoop); }
         if (m.had < .32f && !m.raising()) {
             // Just caught: the hands bring it in from where it was.
+            ball.off = Float.NaN;
             if (ball.state == Ball.DRIBBLED) { up = 1.0f * m.size + m.y; m.beat = 0; }
             float q = M.smooth(0, .32f, m.had), gx = tx - ball.x, gy = up - ball.y, gz = tz - ball.z, l = M.len(gx, gy, gz), most = (3 + 8 * q) * dt, f = l < 1e-4f ? 0 : Math.min(1, Math.max(most / l, 1 - M.exp(-14 * q * dt)));
             f = Math.min(f, l < 1e-4f ? 0 : 9 * dt / l);
@@ -853,9 +868,15 @@ public final class Match {
             ball.z += m.vz * dt + gz * f;
         } else {
         // Follows the body at once and the hand a little later.
-        ball.x += m.vx * dt + (tx - ball.x - m.vx * dt) * e;
-        ball.z += m.vz * dt + (tz - ball.z - m.vz * dt) * e;
-        ball.y += (up - ball.y) * (ball.state == Ball.DRIBBLED && Math.abs(up - ball.y) < .3f ? 1 : e);
+        float most = held ? 9 * dt : 1;
+        ball.x += m.vx * dt + M.clamp((tx - ball.x - m.vx * dt) * e, -most, most);
+        ball.z += m.vz * dt + M.clamp((tz - ball.z - m.vz * dt) * e, -most, most);
+        if (!held) {
+            // The bounce begins at the height where the hands had it.
+            if (Float.isNaN(ball.off)) ball.off = ball.y - up;
+            ball.off *= M.exp(-11 * dt);
+            ball.y = Math.max(Ball.R, up + ball.off);
+        } else { ball.off = Float.NaN; ball.y += M.clamp((up - ball.y) * e, -9 * dt, 9 * dt); }
         }
         if (dt > 0) { ball.vx = (ball.x - ox) / dt; ball.vy = (ball.y - oy) / dt; ball.vz = (ball.z - oz) / dt; }
         if (phase == LIVE && mustClear && m.team == turn && Court.beyond(m.x, m.z)) {

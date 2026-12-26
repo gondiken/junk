@@ -5,6 +5,8 @@ import hoop.M;
 /** A real basketball: 24 cm across, 0.6 kg. */
 public final class Ball {
     public static final float R = .12f, G = 9.81f;
+    /** While bounced: how much higher it still is than the bounce, after a catch. */
+    float off = Float.NaN;
     public static final int HELD = 0, DRIBBLED = 1, FREE = 2, PASSED = 3;
     public int state = FREE;
     public Man by;

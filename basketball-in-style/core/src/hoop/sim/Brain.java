@@ -301,7 +301,7 @@ public final class Brain {
         float d = Court.toHoop(hx, hz), ux = -hx / Math.max(.1f, d), uz = (Court.HOOP_Z - hz) / Math.max(.1f, d);
         if (of == h) {
             Court.Sheet s = g.court.at(hx, hz);
-            float threat = g.mustClear ? .1f : M.clamp((s.value - .6f) / 2.4f, 0, 1), sag = Math.min(m.sag, m.sag * (1 - .9f * g.onto[h.team])), away = M.lerp(1.15f + 1.5f * sag, 1.0f + .75f * sag, threat) - .22f * g.onto[h.team];
+            float threat = g.mustClear ? .1f : M.clamp((s.value - .6f) / 2.4f, 0, 1), sag = Math.min(m.sag, m.sag * (1 - .9f * g.onto[h.team])), away = M.lerp(1.15f + 1.5f * sag, 1.0f + .75f * sag, threat) - .30f * g.onto[h.team];
             if (order == STAND_OFF) away = 3.4f;
             if (order == STAY_CLOSE) away = .85f;
             if (d < 3) away = Math.min(away, .85f);

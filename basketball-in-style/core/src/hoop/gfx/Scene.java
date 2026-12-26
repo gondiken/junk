@@ -146,9 +146,19 @@ public final class Scene {
 
     private void ground() {
         p.floor(true);
-        // The ground narrows towards the eye, so that no corner of it lies behind.
-        float turn = Math.abs(M.sin(eye.yaw)), front = eye.z - 1.4f, reach = front - 40 * turn - 1;
-        Cut g = new Cut(new float[]{-40, 40, 40, eye.x + 7, eye.x - 7, -40}, new float[]{4.85f, 4.85f, -Math.max(-4, reach), -front + 7 * turn, -front + 7 * turn, -Math.max(-4, reach)}, new int[]{6}, new int[]{0, 1, 2, 0, 2, 5, 5, 2, 3, 5, 3, 4});
+        // The ground reaches everywhere, but what lies behind the eye is cut off.
+        float[] cx = {-60, 60, 60, -60}, cz = {-4.85f, -4.85f, 40, 40}, gx = new float[6], gy = new float[6];
+        float sy = M.sin(eye.yaw), cy = M.cos(eye.yaw);
+        int n = 0;
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            float fi = (cx[i] - eye.x) * sy + (eye.z - cz[i]) * cy - 1.2f, fj = (cx[j] - eye.x) * sy + (eye.z - cz[j]) * cy - 1.2f;
+            if (fi > 0) { gx[n] = cx[i]; gy[n++] = -cz[i]; }
+            if (fi > 0 != fj > 0) { float f = fi / (fi - fj); gx[n] = M.lerp(cx[i], cx[j], f); gy[n++] = -M.lerp(cz[i], cz[j], f); }
+        }
+        int[] tri = new int[Math.max(0, n - 2) * 3];
+        for (int i = 0; i < n - 2; i++) { tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = i + 2; }
+        Cut g = new Cut(java.util.Arrays.copyOf(gx, n), java.util.Arrays.copyOf(gy, n), new int[]{n}, tri);
         if (p.stand(g, eye, 0, 0, 0, 1, 0, 0, 0, 0, -1, 7)) p.lay(g, place.ground, 1);
         if (stand(apron, 0, Court.DEEP / 2)) p.lay(apron, place.base, 1);
         for (int i = 0; i < sheets.length; i++) {

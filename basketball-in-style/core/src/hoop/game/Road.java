@@ -133,14 +133,14 @@ public final class Road {
         teach(stop(5, PLAIN, 11, null, BLOCKS, 1, HOLD, 6, JUNO), Coach.WAIT),
         // The beach: other numbers, and a friend.
         teach(stop(6, CORNERS, 11, "Corners are 4", BIG, 2, GOLD, 3, OTTO), Coach.OUT),
-        teach(stop(7, MIDDLE, 11, "3 close to the hoop", CROSSES, 2, SHEETS, 5, RIO), Coach.CROSS),
+        teach(stop(7, MIDDLE, 11, "3 beside the hoop", CROSSES, 2, SHEETS, 5, RIO), Coach.CROSS),
         teach(stop(8, PLAIN, 11, null, STEALS, 1, HOLD, 7, MINA), Coach.STEAL),
         teach(stop(9, PLAIN, 11, null, PASSES, 2, LEAD, 4, DEV, FAYE), Coach.PASS),
         stop(10, CORNERS, 11, "Corners are 4", PASSES, 3, BIG, 3, OTTO, RIO),
         stop(11, DEEP, 13, "Far away is 4", SHEETS, 5, HOLD, 8, FAYE, JUNO),
         // The rooftop: whoever scores goes on.
         keep(stop(12, PLAIN, 11, "Score and keep the ball", LEAD, 5, SHEETS, 5, SUNNY)),
-        keep(stop(13, CORNERS, 11, "Score and keep the ball", FAKES, 2, HOLD, 6, BO)),
+        keep(stop(13, CORNERS, 9, "Score and keep the ball", FAKES, 2, HOLD, 5, BO)),
         swish(stop(14, PLAIN, 13, "Only net: 1 more", SWISHES, 2, STEALS, 1, LUX)),
         keep(stop(15, DEEP, 13, "Score and keep the ball", PASSES, 3, LEAD, 5, DEV, MINA)),
         swish(stop(16, MIDDLE, 13, "Only net: 1 more", SWISHES, 3, BLOCKS, 1, BO, SUNNY)),
@@ -148,7 +148,7 @@ public final class Road {
         // The glass garden: numbers grow again, and there are three of you.
         back(stop(18, PLAIN, 13, "Numbers grow back", BIG, 4, LEAD, 4, IVY)),
         back(stop(19, ISLANDS, 13, "Numbers grow back", FAKES, 2, STEALS, 2, ZED)),
-        back(stop(20, PLAIN, 13, "Numbers grow back", PASSES, 4, HOLD, 8, IVY, RIO, FAYE)),
+        back(stop(20, PLAIN, 17, "Numbers grow back", PASSES, 4, HOLD, 8, IVY, RIO, FAYE)),
         back(stop(21, SIDES, 13, "Right side pays more. Grow back", BIG, 4, CROSSES, 2, LUX, KITO)),
         back(stop(22, ISLANDS, 15, "Numbers grow back", SHEETS, 6, BLOCKS, 2, ZED, BO, DEV)),
         back(keep(stop(23, CORNERS, 15, "Grow back. Keep the ball", LEAD, 5, GOLD, 5, IVY, ZED))),
@@ -165,7 +165,7 @@ public final class Road {
         keep(ahead(stop(32, DEEP, 17, "They start with 2. Keep the ball", LEAD, 3, STEALS, 2, VERA, ZED), 2)),
         straight(stop(33, RICH, 21, "Numbers drop to 1", SHEETS, 8, BLOCKS, 2, VERA, BEAR, FAYE)),
         keep(swish(stop(34, SIDES, 17, "Keep the ball. Only net: 1 more", FAKES, 3, HOLD, 11, ACE))),
-        back(stop(35, RICH, 25, "The last match. Numbers grow back", LEAD, 6, SHEETS, 9, ACE, VERA, NICO)),
+        back(stop(35, RICH, 25, "Numbers grow back", LEAD, 6, SHEETS, 9, ACE, VERA, NICO)),
     };
 
     public static final String[] ASK = {"Score from # places", "Win by # points", "They get # or less", "# baskets after a fake", "# baskets after a pass", "Steal it # times", "Block # shots", "Only net # times",
