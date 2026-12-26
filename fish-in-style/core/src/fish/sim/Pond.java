@@ -1131,6 +1131,9 @@ public final class Pond {
                 Tackle t = tackle[q.by];
                 // The small one is gone; another swims in later.
                 q.go(Fish.EATEN);
+                q.into = f;
+                q.offX = q.x - f.noseX();
+                q.offY = q.y - f.noseY();
                 f.by = t.who;
                 t.fish = f;
                 f.go(Fish.HOOKED);
@@ -1147,6 +1150,18 @@ public final class Pond {
     }
 
     private void eaten(Fish f) {
+        float a = f.swallowed();
+        if (a >= 0) {
+            // Held across the jaws for a moment, then drawn in.
+            Fish p = f.into;
+            float in = U.step(0.25f, 1, a), near = 1 - 0.75f * U.step(0, 0.4f, a);
+            f.x = U.mix(p.noseX() + f.offX * near, p.x, in);
+            f.y = U.mix(p.noseY() + f.offY * near, p.y, in);
+            f.pitch += (p.pitch * p.face * f.face - f.pitch) * U.ease(5, 1 / 60f);
+            p.gape = Math.max(p.gape, 0.95f * (1 - U.step(0.6f, 1, a)));
+            return;
+        }
+        f.into = null;
         f.x = -2;
         f.y = f.homeY;
         if (f.t > 5) {

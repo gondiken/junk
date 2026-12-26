@@ -151,6 +151,7 @@ public final class Scene {
         swimmer.dry = false;
         for (Tackle t : p.tackle) if (t.state != Tackle.READY && t.state != Tackle.BROKEN && !hoisted(t)) line(t, p);
         // A fish that goes under a boat passes behind it, like its line.
+        for (Fish f : p.fish) if (f.swallowed() >= 0) fish(f, 1);
         for (Fish f : p.fish) if (f.state == Fish.HOOKED && !hoisted(p.tackle[f.by])) fish(f, f.by == 0 ? 1 : dim);
         crabs(p, dim);
         cover(p, true, dim);
@@ -200,9 +201,13 @@ public final class Scene {
             // Behind every fish, its posts in one piece down to the bed.
             float right = p.you.seatX + 0.55f, top = p.you.seatY + 0.10f;
             b.tone(0.62f * dim, 0.95f);
-            b.print("jetty", right, top, 2.45f, 0.97f, 0.05f, 0, 1);
-            float foot = p.bed(right - 0.3f) + 0.12f;
-            for (float y = top + 2.45f * 0.92f; y < foot; y += 2.45f * 0.42f) post(right, y, U.sat((foot - y) / (2.45f * 0.42f)));
+            Assets.Print l = Assets.get("jetty");
+            float wide = 2.45f * l.w / l.h * 0.92f;
+            for (float r = right; r > 0; r -= wide) {
+                b.print("jetty", r, top, 2.45f, 0.97f, 0.05f, 0, 1);
+                float foot = p.bed(Math.max(0, r - 0.3f)) + 0.12f;
+                for (float y = top + 2.45f * 0.92f; y < foot; y += 2.45f * 0.42f) post(r, y, U.sat((foot - y) / (2.45f * 0.42f)));
+            }
         }
         if (region == 0 && p.water.on != Water.ICE) {
             b.tone(0.62f * dim, 0.8f);
@@ -319,7 +324,7 @@ public final class Scene {
         }
         float power = f.beatPower;
         swimmer.over = f.bow;
-        swimmer.draw(kind, f.x, f.y, f.size(), f.face, f.wantFace, f.pitch, f.roll, f.beat, power, f.gape, curl, gain, cover, bones, fill);
+        swimmer.draw(kind, f.x, f.y, f.size() * (1 - 0.45f * Math.max(0, f.swallowed())), f.face, f.wantFace, f.pitch, f.roll, f.beat, power, f.gape, curl, gain, cover, bones, fill);
         mouth[(f.id & 63) * 2] = swimmer.mouthX;
         mouth[(f.id & 63) * 2 + 1] = swimmer.mouthY;
         swimmer.over = 1;
@@ -356,11 +361,11 @@ public final class Scene {
             ex = mouth[(t.fish.id & 63) * 2];
             ey = mouth[(t.fish.id & 63) * 2 + 1];
         }
-        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.055f + 0.05f * t.strain;
+        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.022f + 0.022f * t.strain;
         int n = 28;
         float half = 0.0155f + 0.004f * U.sat(t.tension);
         for (int i = 0; i <= n; i++) {
-            float k = i / (float) n, bow = 4 * k * (1 - k), w = hum * U.sin(k * U.PI * 5) * U.sin(time * 95) * bow;
+            float k = i / (float) n, bow = 4 * k * (1 - k), w = hum * U.sin(k * U.PI * 9) * U.sin(time * 95) * bow;
             q[i * 3] = t.tipX + dx * k + sag * bow * (dx > 0 ? -0.5f : 0.5f) - dy / l * w;
             q[i * 3 + 1] = t.tipY + dy * k + sag * bow * 0.8f + dx / l * w;
             q[i * 3 + 2] = half * (1 - 0.35f * t.strain);

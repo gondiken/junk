@@ -35,6 +35,10 @@ public final class Fish {
     /** How far open the mouth is, 0..1; how far it has rolled over with tiredness, 0..1. */
     public float gape, roll;
     public boolean airborne, inCover;
+    /** Who swallows it now, and where it was before those jaws when they closed. */
+    Fish into;
+    float offX, offY;
+    static final float GULP = 0.65f;
     /** Following the one that is hooked, on the same line. */
     public int train;
     /** Aboard: which of the wanted ones it is, counted from 0 along the top; -1 when it was not asked for. */
@@ -57,6 +61,9 @@ public final class Fish {
     public float power() { return kind.power * (0.5f + 0.5f * scale); }
     /** Weight as shown on scales, in the kilos of this small world. */
     public float weight() { return size() * size() * size() * 0.8f; }
+    /** How far it has gone down a pike's throat: 0..1, or -1 when it is not on its way. */
+    public float swallowed() { return state == EATEN && into != null && t < GULP ? t / GULP : -1; }
+
     public boolean free() { return state <= FLEE && state != MOUTH || state == STALK; }
     public float noseX() { return x + face * U.cos(pitch) * size() * 0.45f; }
     public float noseY() { return y + U.sin(pitch) * size() * 0.45f; }
