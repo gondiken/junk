@@ -129,7 +129,8 @@ public final class App {
             }
         } else {
             sound.place(0, 0);
-            loom.cloth(backTexture, back.w, back.h, 0, 0, ui.s, 1.05f, 1, page == HOME ? 0 : 0.42f, false);
+            if ((page == HOME) != named) weaveBack();
+            loom.cloth(backTexture, back.w, back.h, 0, 0, ui.s, 1.05f, 1, page == HOME ? 0 : 0.3f, false);
             if ((int) (clock / 0.16f) != (int) ((clock - dt) / 0.16f) && page == HOME) dirty = true;
             if (page == CARPETS) hung();
             if (dirty) { dirty = false; draw(); }
@@ -148,6 +149,7 @@ public final class App {
     public void open(int where) {
         if (where != TABLE && table != null) { table.close(); table = null; }
         page = where;
+        
         scroll = scrollV = 0;
         chosen = -1;
         if (where == JOURNEY) { chosen = save.next(); scroll = 9999; layJourney(); }
@@ -227,7 +229,6 @@ public final class App {
         if (won) { save.carpets.add(0, t.number + "|" + t.plan.country + "|" + t.rug.dye + "|" + Store.write(t.w)); while (save.carpets.size() > 12) save.carpets.remove(12); }
         save.game = null;
         save.write();
-        if (prize >= 0) t.banner(prize < 6 ? "You may now play the " + Say.PEOPLE[prize] : "New border: " + Worlds.BORDER[prize - 9], prize < 6 ? Say.HEAD[prize] + "0" : "gift", -1, 0);
     }
     int prize = -1;
 
@@ -301,6 +302,7 @@ public final class App {
     /** The carpet behind the pages: a border, a field of flowers, and the name of the game tied into it. */
     private void weaveBack() {
         Cloth c = back;
+        named = page == HOME;
         c.clear();
         int[] d = Worlds.DYE[0];
         int red = Cloth.wool(0x9A2E2A), deep = Cloth.wool(0x7C2224), dark = Cloth.wool(Look.WALNUT), blue = Cloth.wool(0x24406A), gold = Cloth.wool(d[1]), ivory = Cloth.wool(d[2]);
@@ -320,6 +322,7 @@ public final class App {
             }
             c.px(x, y, k);
         }
+        if (!named) { gl.renew(backTexture, c.w, 0, c.h, c.a); return; }
         m.plain();
         int[] a = m.size("title1"), b = m.size("title2");
         int ty = ui.top + 34, mid = c.w / 2;
@@ -337,6 +340,9 @@ public final class App {
         under = y0 + band;
     }
     private int under;
+    private boolean named;
+    /** Pages stand a little lower on tall screens. */
+    private int first(int need) { return ui.top + 38 + Math.max(0, (ui.h - ui.bottom - ui.top - 46 - need) / 3); }
 
     private void title(String t, String back) {
         ui.label(ui.x0 + 30, ui.top + 4, 204, 26, 0xA8342C);
@@ -357,7 +363,7 @@ public final class App {
                 boolean dn = "play".equals(ui.pressed);
                 ui.text(on ? "Continue" : save.count() == 0 ? "Play" : "Play on", mid, y + (bh + 14) / 2f - 16 + (dn ? 1 : 0), 19, Look.INK, 1);
                 String s = on ? (save.number >= 0 ? Worlds.ALL[save.number].name : "Free game") : "World " + (n + 1) + ": " + Worlds.ALL[n].name;
-                ui.text(s, mid, y + (bh + 14) / 2f + 7 + (dn ? 1 : 0), 11, 0x5A3C1C, 1);
+                ui.text(s, mid, y + (bh + 14) / 2f + 7 + (dn ? 1 : 0), 11, Look.INK, 1);
                 y += bh + 22;
                 ui.wordButton("journey", "Journey  " + save.count() + " of " + Worlds.ALL.length, mid - 78, y, 156, bh - 6, 2, true);
                 y += bh + 1;
@@ -377,7 +383,7 @@ public final class App {
             case JOURNEY: journey(); break;
             case PEOPLE: {
                 title("Your people", "home");
-                int y = ui.top + 38;
+                int y = first(312);
                 ui.label(x + 4, y, 232, 178, 0x7A6250);
                 for (int i = 0; i < 6; i++) {
                     boolean has = (save.peoples >> i & 1) != 0;
@@ -387,8 +393,8 @@ public final class App {
                     ui.icon(Say.HEAD[i] + "0", bx + 20, by + 20, null);
                     ui.m.draw(ui.c, "walker0", bx + 32, by + 3, Look.TEAM[i]);
                     ui.m.plain();
-                    ui.text(Say.PEOPLE[i], bx + 34, by + 40, 12, Look.INK, 1, has ? 1 : 0.6f);
-                    ui.text(has ? "know " + Say.LEARN[World.KNOWS[i]] : "win world " + (winWhere(i) + 1), bx + 34, by + 55, 8.5f, 0x7A6250, 1);
+                    ui.text(Say.PEOPLE[i], bx + 34, by + 40, 12, Look.INK, 1, has ? 1 : 0.8f);
+                    ui.text(has ? "know " + Say.LEARN[World.KNOWS[i]] : "win world " + (winWhere(i) + 1), bx + 34, by + 55, 9, 0x5C4434, 1);
                 }
                 y += 184;
                 int rows = 4, step = 24;
@@ -400,7 +406,7 @@ public final class App {
                     ui.button("dye" + i, bx, by, 50, step - 4, i == save.border ? 0 : 4, has);
                     int[] q = Worlds.DYE[i];
                     if (has) for (int k = 0; k < 40; k++) { ui.c.rect(bx + 5 + k, by + 4, 1, 12, Cloth.wool(q[0])); ui.c.rect(bx + 5 + k, by + 4, 1, 2, Cloth.wool(k / 3 % 2 == 0 ? q[1] : q[0])); ui.c.rect(bx + 5 + k, by + 14, 1, 2, Cloth.wool(k / 3 % 2 == 0 ? q[2] : q[3])); int a = Math.abs(k % 10 - 5); ui.c.rect(bx + 5 + k, by + 7 + a, 1, Math.max(0, 6 - 2 * a), Cloth.wool(a < 2 ? q[1] : q[2])); }
-                    else ui.text(i == 0 ? "" : "world " + (winWhere(i + 9) + 1), bx + 25, by + 5, 8.5f, 0x7A6250, 1, 0.8f);
+                    else ui.text(i == 0 ? "" : "world " + (winWhere(i + 9) + 1), bx + 25, by + 5, 8.5f, 0x5C4434, 1);
                 }
                 break;
             }
@@ -408,7 +414,7 @@ public final class App {
                 title("Free game", "home");
                 String[] heads = {"Carpet", "Country", "Rivals", "Strength"};
                 String[][] v = {{"Small", "Middle", "Large"}, {"Meadow", "Woods", "Hills", "Lakes", "Isles", "Dry"}, {"One", "Two", "Three"}, {"Gentle", "Fair", "Strong", "Masters"}};
-                int y = ui.top + 38;
+                int y = first(314);
                 for (int k = 0; k < 4; k++) {
                     int per = v[k].length > 4 ? 3 : v[k].length, rows = (v[k].length + per - 1) / per, ph = 24 + rows * 27;
                     ui.label(x + 4, y, 232, ph, 0x7A6250);
@@ -425,7 +431,7 @@ public final class App {
             }
             case LESSONS: {
                 title("Lessons with the cat", "home");
-                int y = ui.top + 38, step = Math.min(44, (ui.h - ui.bottom - y - 50) / 5);
+                int y = first(300), step = Math.min(50, (ui.h - ui.bottom - y - 50) / 5);
                 for (int i = 0; i < Lesson.NAME.length; i++) {
                     int bx = x + 6 + i % 2 * 117, by = y + i / 2 * step;
                     boolean done = (save.lessons >> i & 1) != 0, d = ui.button("teach" + i, bx, by, 110, step - 5, 4, true);
@@ -478,7 +484,7 @@ public final class App {
                 ui.text(q.news, x + 16, y + 24, 11, 0x8A3A20, 0);
                 ui.text(q.goal < 90 ? "First to " + q.goal + " stars" : "Most stars after " + q.rows + " turns", x + 16, y + 40, 10.5f, Look.INK, 0);
                 for (int k = 0; k < q.rivals.length; k++) { int o = q.rivals[k]; if (o == save.people) o = (o + 1) % 6; ui.icon(Say.HEAD[o] + "1", x + 30 + k * 28, y + 68, null); }
-                ui.text(q.rivals.length == 1 ? "Your rival" : "Your rivals", x + 18, y + 82, 9.5f, 0x7A6250, 0);
+                ui.text(q.rivals.length == 1 ? q.extra > 0 ? "Rival, +" + q.extra + " thread a turn" : "Your rival" : q.extra > 0 ? "Rivals, +" + q.extra + " thread a turn each" : "Your rivals", x + 18, y + 82, 9.5f, 0x7A6250, 0);
                 String pz = q.prize < 6 ? "Wins: the " + Say.PEOPLE[Math.max(0, q.prize)] : "Wins: " + Worlds.BORDER[q.prize - 9] + " border";
                 ui.text(pz, x + 226, y + 42, 9.5f, done ? 0x9C8A70 : 0x4C6A2A, 2);
                 ui.wordButton("go", done ? "Play again" : "Play", x + 128, y + 62, 96, 34, 0, may);
@@ -487,7 +493,7 @@ public final class App {
                 boolean d = ui.button("world" + i, x + 8, y, 224, ROLL - 5, 4, may);
                 ui.c.rect(x + 12, y + 3 + (d ? 1 : 0), 16, ROLL - 11, Cloth.wool(may ? dye : 0x9C8A70));
                 ui.text("" + (i + 1), x + 20, y + 5.5f + (d ? 1 : 0), 10, 0xFFF4DE, 1);
-                ui.text(q.name, x + 34, y + 4.5f + (d ? 1 : 0), 12, Look.INK, 0, may ? 1 : 0.55f);
+                ui.text(q.name, x + 34, y + 4.5f + (d ? 1 : 0), 12, Look.INK, 0, may ? 1 : 0.8f);
                 if (done) ui.icon("tick", x + 218, y + 11 + (d ? 1 : 0), null);
                 else if (!may) { ui.m.wash = 0xB6A58A; ui.m.washed = 0.4f; ui.icon("lock", x + 218, y + 11, null); ui.m.plain(); }
                 y += ROLL;

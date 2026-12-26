@@ -158,11 +158,11 @@ public final class Ui {
     }
 
     /** A thick little rug to press. Colours: 0 gold, 1 red, 2 blue, 3 green, 4 cotton. */
-    public static final int[] BUTTON = {0xD89A30, 0xA8342C, 0x2B4A74, 0x5F7440, 0xE2D3B2};
+    public static final int[] BUTTON = {0xF0B244, 0xB23A30, 0x2B4A74, 0x5F7A40, 0xF6EACD};
     public boolean button(String id, int x, int y, int bw, int bh, int colour, boolean live) {
         boolean down = live && id.equals(pressed);
         int b = BUTTON[colour];
-        if (!live) b = Cloth.mix(b, 0xB6A58A, 0.72f);
+        if (!live) b = Cloth.mix(b, 0xCDBE9F, 0.8f);
         if (down) { b = Cloth.mix(b, 0, 0.14f); y += 1; }
         int e = Cloth.wool(Look.WALNUT), f = Cloth.wool(b), l = Cloth.wool(Cloth.mix(b, 0xFFF0D0, 0.42f)), d = Cloth.wool(Cloth.mix(b, 0, 0.3f));
         for (int j = 0; j < bh; j++) {
@@ -193,7 +193,7 @@ public final class Ui {
         boolean d = button(id, x, y, bw, bh, colour, live);
         float size = Math.min(bh * 0.52f, 15);
         while (wide(t, size) > bw - 8) size -= 0.5f;
-        text(t, x + bw / 2f, y + (bh - size * 1.18f) / 2 + (d ? 1 : 0), size, colour == 4 || colour == 0 ? Look.INK : 0xFFF4DE, 1, live ? 1 : 0.55f);
+        text(t, x + bw / 2f, y + (bh - size * 1.18f) / 2 + (d ? 1 : 0), size, colour == 4 || colour == 0 ? Look.INK : 0xFFF4DE, 1, live ? 1 : 0.75f);
     }
     public void iconButton(String id, String icon, int x, int y, int bw, int bh, int colour, boolean live) {
         boolean d = button(id, x, y, bw, bh, colour, live);
@@ -206,7 +206,7 @@ public final class Ui {
     public void icon(String n, int cx, int cy, int[] team) { int[] r = m.size(n); m.draw(c, n, cx - r[2] / 2, cy - r[3] / 2, team); }
     /** A row of threads: how many are in, how many are still to come. */
     public void pips(int x, int y, int full, int all, int room) {
-        int step = Math.min(6, Math.max(2, (room + 1) / Math.max(1, all)));
+        int step = Math.min(9, Math.max(2, (room + 1) / Math.max(1, all)));
         int wd = Math.max(1, step - 1);
         for (int i = 0; i < all; i++) { c.rect(x + i * step, y, wd, 5, Cloth.wool(i < full ? 0xD0622E : 0xB9A88A)); if (i < full && wd > 2) c.px(x + i * step + 1, y + 1, Cloth.wool(0xF2C060)); }
     }

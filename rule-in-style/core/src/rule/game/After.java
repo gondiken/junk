@@ -8,6 +8,7 @@ import rule.sim.World;
 final class After {
     private After() { }
 
+    static final int TALL = 226;
     static int rival(World w) {
         int r = w.winner != 0 ? w.winner : -1;
         if (r < 0) for (int i = 1; i < w.players; i++) if (r < 0 || w.p[i].stars > w.p[r].stars) r = i;
@@ -16,10 +17,18 @@ final class After {
 
     static void draw(Table t, Ui u) {
         World w = t.w;
-        int ph = 208, y = u.h - u.bottom - ph - 4, x = u.x0 + 4, r = rival(w);
+        int ph = 226, y = u.h - u.bottom - ph - 4, x = u.x0 + 4, r = rival(w);
         boolean won = w.winner == 0;
         u.label(x, y, 232, ph, Look.TEAM[t.rug.team(w.winner)][0] & 0xFFFFFF);
         u.text(won ? "You win!" : t.people(w.winner) + " win", u.w / 2f, y + 7, 19, won ? Panel.GREEN : Panel.RED, 1);
+        int z = t.app.prize;
+        if (won && z >= 0) {
+            String s = z < 6 ? "You may now play the " + Say.PEOPLE[z] : "New border: " + Worlds.BORDER[z - 9];
+            int wd = Math.round(u.wide(s, 12)) + 40, bx = u.w / 2 - wd / 2;
+            u.label(bx, y - 25, wd, 25, 0xDEA43A);
+            u.icon(z < 6 ? Say.HEAD[z] + "0" : "gift", bx + 18, y - 13, null);
+            u.text(s, bx + 32, y - 20, 12, Panel.INK, 0);
+        }
         // One column for each people, one line for each kind of star.
         String[] names = {"Towns", "Gardens", "Wonders", "Honours"};
         int n = w.players, col = 124 / n, a = y + 32;
@@ -42,12 +51,12 @@ final class After {
         int d = Math.abs(me[far] - it[far]);
         if (!w.p[0].alive || w.count(0) == 0) why = "Your last town was taken.";
         else if (w.p[0].stars == w.p[r].stars) why = "Level on stars! " + (won ? "You gathered" : "They gathered") + " more threads each turn, and that decides.";
-        else why = names[far] + " decided it: " + (won ? "you had " : "they had ") + d + (d == 1 ? " star" : " stars") + " more.";
+        else why = names[far] + " decided it: " + d + (d == 1 ? " star" : " stars") + " more" + (won ? " for you." : " for them.");
         u.lines(why, u.w / 2f, a, 214, 11, Panel.INK, 1);
-        a += w.p[0].stars == w.p[r].stars ? 27 : 15;
+        a += Math.round(u.tall(why, 214, 11)) + 4;
         if (t.app.save.coach) {
-            u.m.draw(u.c, won ? "cathappy" : "cat", x + 6, y + ph - 70, null);
-            u.lines(advice(t, r, won), x + 42, Math.max(a + 1, y + ph - 62), 182, 10.5f, Panel.SOFT, 0);
+            u.m.draw(u.c, won ? "cathappy" : "cat", x + 6, y + ph - 68, null);
+            String say = advice(t, r, won, far); u.lines(say, x + 44, y + ph - 52 - u.tall(say, 180, 10.5f) / 2, 180, 10.5f, Panel.INK, 0);
         }
         int by = y + ph - 32;
         u.wordButton("home", "Home", x + 8, by, 50, 26, 4, true);
@@ -56,34 +65,32 @@ final class After {
         u.wordButton(next ? "next" : "journey", next ? "Next world" : t.number >= 0 ? "Journey" : "New game", x + 122, by, 100, 26, 0, true);
     }
 
-    /** One remark, from numbers that can be checked. */
-    static String advice(Table t, int r, boolean won) {
+    /** One remark, from numbers that can be checked, about whatever made the difference. */
+    static String advice(Table t, int r, boolean won, int far) {
         World w = t.w;
         World.Player a = w.p[0], b = w.p[r];
         int ta = w.count(0), tb = w.count(r), ka = Integer.bitCount(a.known), kb = Integer.bitCount(b.known);
-        int size = 0, big = 0;
-        for (World.Town c : w.towns) { if (c.owner == 0) size += c.size; if (c.owner == r) big += c.size; }
         int lost = 0;
         for (int[] d : w.deeds) if (d[0] == World.N_TAKEN && d[4] == 0) lost++;
         float idle = t.turns == 0 ? 0 : t.idle / (float) t.turns;
-        int honours = 0, wonders = 0;
-        for (int h : w.honour) if (h == r) honours++;
-        for (int i = 0; i < 3; i++) if (w.wonderBy[i] == r) wonders++;
-        if (won) {
-            if (ta > tb) return "You had " + ta + " towns, they had " + tb + ". More towns, more threads.";
-            if (a.joined > b.joined && a.joined >= 3) return "Your road joined " + a.joined + " towns. That paid every turn.";
-            if (Panel.from(w, 0)[2] > Panel.from(w, r)[2]) return "You were first with the wonders. Well timed!";
-            if (size > big) return "You had few towns, but large ones. That works too.";
-            return "Well woven! Every honour counted.";
+        if (won) switch (far) {
+            case 0:
+                if (ta > tb) return "You had " + ta + " towns, they had " + tb + ". Every town gives a star and threads.";
+                return "You fed your towns well. Every size is a star.";
+            case 1: return "Two stars for each garden. Well planned!";
+            case 2: return "You finished your wonders in time. Well timed!";
+            default: return "Your honours made the difference. Hold on to them until the end.";
         }
-        if (lost > 0) return "You lost " + (lost == 1 ? "a town" : lost + " towns") + ". A soldier in the town next to an angry rival keeps it safe.";
-        if (tb >= ta + 2) return "They had " + tb + " towns, you had " + ta + ". Send soldiers to the springs early.";
-        if (idle > 5) return "About " + Math.round(idle) + " threads lay unused each turn. Put them into something, even half done.";
-        if (a.joined * 2 < ta + 1 && b.joined >= 3) return "Your towns were not joined. A road brings a thread from every town, every turn.";
-        if (honours >= 2) return "They held " + honours + " honours, 2 stars each. Tap your head at the top to see who leads.";
-        if (wonders >= 2) return "They finished " + wonders + " wonders. Begin one as soon as you may.";
-        if (kb >= ka + 3) return "They knew " + kb + " patterns, you knew " + ka + ". Mills and markets pay back for a long time.";
-        if (big > size) return "Their towns were larger. Food makes towns grow, and every size is a star.";
-        return "So close! Watch the race at the top: the last stars can come from an honour.";
+        if (lost > 0) return "You lost " + (lost == 1 ? "a town" : lost + " towns") + ". Keep a soldier in the town next to an angry rival.";
+        if (idle > 5) return "About " + Math.round(idle) + " threads lay unused each turn. Weave with all of them, even if it stays half done.";
+        switch (far) {
+            case 0:
+                if (tb >= ta + 1) return "They had " + tb + " towns, you had " + ta + ". Send soldiers to the springs early.";
+                if (a.joined < b.joined) return "They joined " + b.joined + " towns by road, you " + a.joined + ". Each joined town pays every turn.";
+                return "Their towns were larger. Food makes towns grow, and every size is a star.";
+            case 1: return a.knows(World.GARDENS) ? "A garden in each town is two stars. Save threads for them near the end." : "They wove gardens, two stars each. Learn Mills, then Gardens.";
+            case 2: return "Begin a wonder as soon as you may. The page behind your head shows what each one needs.";
+            default: return kb >= ka + 2 ? "They knew " + kb + " patterns, you knew " + ka + ". Whoever knows most holds two stars." : "They held more honours, 2 stars each. Tap your head at the top to see who leads.";
+        }
     }
 }

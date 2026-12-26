@@ -7,7 +7,7 @@ import rule.sim.World;
 /** One idea on a tiny carpet: the cat sets it up, the pupil tries, and only the idea works. */
 public final class Lesson {
     public static final String[] NAME = {"Food and growth", "A new town", "Roads", "Two together", "Take shelter", "The mill", "Friends", "From afar", "Take a town", "Cut the road"};
-    public static final String[] ICON = {"orchard", "spring", "road", "sword", "forest1", "mill", "gift", "archer0", "elephant0", "way"};
+    public static final String[] ICON = {"orchard", "spring", "road", "walker0", "forest1", "mill", "bale", "archer0", "elephant0", "rider0"};
     private static final String[] TASK = {
         "Weave both orchards. Food makes the town grow, and every size is a star.",
         "Walk to the spring, then weave a town there.",

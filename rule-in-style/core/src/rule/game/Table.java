@@ -76,6 +76,7 @@ public final class Table {
         cy = c < 0 ? rug.land.h / 2f : rug.top(w.towns.get(c).at) + T / 2f - 40;
         if (w.winner >= 0) { phase = OVER; rug.open = true; rug.rows = w.rows; java.util.Arrays.fill(rug.shown, 1); rug.all(); }
         else if (w.now != 0) phase = RIVALS;
+        if (w.turn == 1 && phase == PLAY && number > -2) { banner(w.goal < 90 ? "First to " + w.goal + " stars wins" : "Most stars after " + w.rows + " turns wins", "star", 0, 0); bannerAge = -0.8f; }
         hold();
     }
 
@@ -115,7 +116,7 @@ public final class Table {
             else if (p.woven < 1) { p.woven = Math.min(1, p.woven + d / 0.35f); fresh = true; }
         }
         for (int i = notes.size() - 1; i >= 0; i--) if ((notes.get(i).age += dt) > 1.3f) notes.remove(i);
-        if (!banners.isEmpty()) { bannerAge += dt * (banners.size() > 3 ? 1.8f : 1); if (bannerAge > 2.1f) { banners.remove(0); bannerAge = 0; dirty = true; } }
+        if (!banners.isEmpty() && page == NONE) { bannerAge += dt * (banners.size() > 3 ? 1.8f : 1); if (bannerAge > 2.1f) { banners.remove(0); bannerAge = 0; dirty = true; } }
         play(d);
         if (!busy()) {
             if (phase == RIVALS) rivals();
@@ -318,7 +319,7 @@ public final class Table {
     private int upTo;
     private void last(float dt) {
         if (since < 0.5f) return;
-        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; glideTo(rug.land.w / 2f, rug.land.h / 2f - 2, whole()); for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
+        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; { float room = app.h - (ui.top + ui.bottom + After.TALL + 12) * ui.s, k = Math.min(app.w / (rug.land.w + 8f), room / (rug.land.h + 10f)); glideTo(rug.land.w / 2f, rug.land.h / 2f + (app.h / 2f - ui.top * ui.s - room / 2) / k, k); } for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
         rug.rows = Math.min(w.rows, rug.rows + dt * Math.max(4, w.rows * 0.4f));
         rug.border();
         for (int i = 0; i < rug.shown.length; i++) if (rug.shown[i] < 1) { float k = (since - 0.7f - 1.6f * (w.h - 1 - w.y(i)) / w.h) / 0.5f; if (k > rug.shown[i]) { rug.shown[i] = Math.min(1, k); rug.stale(i); if (k >= 1) rug.around(i); } }
@@ -596,7 +597,8 @@ public final class Table {
         for (int n = 0; n < 3 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && (e[0] == World.N_MOVE || e[0] == World.N_HIT)) go = e;
         int[] buy = w.p[0].threads > 0 ? m.idea(w) : null;
         // A town that can be founded comes before walking away from the spring.
-        if (buy != null && buy[0] >= 0 && buy[1] == World.TOWN) go = null;
+        if (buy != null && (buy[0] >= 0 && buy[1] == World.TOWN || quiet && w.turn == 1)) go = null;
+        boolean first = quiet && w.turn <= 2;
         if (go != null) {
             World.Unit u = w.byId(go[0] == World.N_MOVE ? go[2] : go[1]);
             if (u != null) {
@@ -605,7 +607,7 @@ public final class Table {
                 choose(u);
                 if (hit) aim = go[6];
                 point = hit ? go[6] : go[4];
-                say(why);
+                say(first ? "Walk on: tap the biggest gold sign." : why);
                 return;
             }
         }
@@ -616,15 +618,15 @@ public final class Table {
                 World.Unit u = w.unit(buy[0]);
                 if (buy[1] == World.TOWN && u != null) choose(u); else pick(buy[0]);
                 kind = buy[1];
-                say(Say.because(w, buy[0], buy[1]));
+                say(first && buy[1] == World.WORK ? "Tap Weave to put threads in. Food makes the town grow!" : Say.because(w, buy[0], buy[1]));
             }
             return;
         }
         point = -1;
         drop();
-        say("All done. End the turn.");
+        say(first ? "That was your turn. Now tap End turn." : "All done. End the turn.");
     }
-    int point = -1;
+    public int point = -1;
     void say(String t) { cat = t; catFor = auto ? 9 : 7; dirty = fresh = true; app.sound(Sfx.CAT, 1); }
 
     // ---- Drawing ---------------------------------------------------------------------------------------------------------------------------------------------------

@@ -32,7 +32,7 @@ final class Panel {
                 }
                 if (t.cat != null) cat(t, u, top);
         }
-        if (!t.banners.isEmpty() && t.page != Table.PATTERNS && t.page != Table.GIFT) banner(t, u);
+        if (!t.banners.isEmpty() && t.page == Table.NONE) banner(t, u);
     }
 
     // ---- Who leads -----------------------------------------------------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ final class Panel {
             int[] team = Look.TEAM[t.rug.team(i)];
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
-            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + 6, 17, i == lead ? RED : INK, 1);
+            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead ? INK : SOFT, 1);
             u.hit("head" + i, x, y, each, 28);
         }
         // The race: one row of knots, as long as the goal.
@@ -107,7 +107,7 @@ final class Panel {
         }
         int ex = x + 178;
         boolean d = u.button("end", ex, y + 1, 58, 36, 0, live && (t.lesson == null || t.lesson.turns));
-        if (live) { u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 9.5f, 0x5A3C1C, 1); }
+        if (live) { u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 10, INK, 1); }
         else if (t.phase != Table.PLAY) { u.icon(t.head(w.now), ex + 29, y + 19, null); }
         return y - 4;
     }
@@ -130,7 +130,7 @@ final class Panel {
             boolean food = s[0] >= 0 && s[1] == 0;
             u.text("" + s[2], bx + 50, y + 4, 14, INK, 1);
             u.icon(food ? "food" : "thread", bx + 62, y + 12, null);
-            u.text("to go", bx + 56, y + 22, 8.5f, SOFT, 1);
+            u.text("to go", bx + 56, y + 21, 9, INK, 1);
         }
         return y - 3;
     }
@@ -329,7 +329,7 @@ final class Panel {
         int[] g = w.p[0].gifts.get(0), two = World.gifts(g[1]);
         int y = u.h / 2 - 90, x = u.x0 + 4;
         u.label(x, y, 232, 178, Look.TEAM[t.rug.team(0)][0] & 0xFFFFFF);
-        u.icon("star", u.w / 2 - 62, y + 18, null); u.icon("star", u.w / 2 + 62, y + 18, null);
+        { int e = Math.round(u.wide(t.town(g[0]) + " grows!", 15)) / 2 + 12; u.icon("star", u.w / 2 - e, y + 17, null); u.icon("star", u.w / 2 + e, y + 17, null); }
         u.text(t.town(g[0]) + " grows!", u.w / 2f, y + 8, 15, INK, 1);
         u.text("It is size " + g[1] + " now. Choose a gift:", u.w / 2f, y + 27, 10.5f, SOFT, 1);
         for (int i = 0; i < 2; i++) {
@@ -338,7 +338,7 @@ final class Panel {
             int o = d ? 1 : 0;
             u.m.draw(u.c, Say.GIFT_ICON[two[i]], bx + 34, by + (two[i] == World.G_WALL ? 0 : 10) + o, Look.TEAM[t.rug.team(0)]);
             u.text(Say.GIFT[two[i]], bx + 52, by + 52 + o, 12.5f, INK, 1);
-            u.lines(Say.GIFT_DOES[two[i]], bx + 52, by + 69 + o, 90, 10.5f, 0x5C4434, 1);
+            u.lines(Say.GIFT_DOES[two[i]], bx + 52, by + 69 + o, 92, 11, INK, 1);
         }
     }
 
@@ -377,7 +377,7 @@ final class Panel {
     private static void stars(Table t, Ui u) {
         World w = t.w;
         int y = headerEnd(u) + 8, x = u.x0 + 4, row = 17;
-        u.label(x, y, 232, 236, Look.SAFFRON);
+        u.label(x, y, 232, 262, Look.SAFFRON);
         u.iconButton("close", "cross", x + 205, y + 6, 20, 20, 1, true);
         u.text(w.goal < 90 ? "First to " + w.goal + " stars wins" : "Most stars after " + w.rows + " turns wins", x + 12, y + 8, 13.5f, INK, 0);
         int a = y + 30;
@@ -399,7 +399,7 @@ final class Panel {
             u.text(Say.HONOUR[k], x + 30, a, 10, INK, 0);
             int h = w.honour[k];
             if (h >= 0) { u.c.diamond(x + 176, a + 6, 5, Look.TEAM[t.rug.team(h)][0]); u.text("" + w.honourCount(h, k), x + 186, a, 10, INK, 0); }
-            else u.text("from " + w.honourLeast(k), x + 172, a, 9.5f, SOFT, 0);
+            else u.text("min " + w.honourLeast(k), x + 160, a, 9.5f, SOFT, 0);
             u.text("you " + w.honourCount(0, k), x + 224, a, 9.5f, h == 0 ? GREEN : SOFT, 2);
             a += 15;
         }
