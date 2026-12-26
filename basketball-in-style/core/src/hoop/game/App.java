@@ -161,7 +161,10 @@ public final class App {
 
     static Look rivalLook(Road.Stop st, int q, Look you) {
         Look first = Road.look(st.rivals[0], null);
-        if (Play.near(first.shirt, you.shirt)) { int c = first.shirt; first.shirt = Play.near(first.trim, you.shirt) ? 0x2A1A3C : first.trim; first.trim = c; }
+        // Never the colour of our side, nor of the floor they play on.
+        int own = first.shirt;
+        for (int c : new int[]{own, first.trim, 0x2A1A3C, 0xF6EBD6, 0x23306B}) if (!Play.near(c, you.shirt) && !Place.floor(st.place, c)) { first.shirt = c; break; }
+        if (first.shirt != own) { first.trim = Play.near(own, first.shirt) ? 0xF6EBD6 : own; first.stripe = first.trim; if (Play.near(first.trim, first.shirt)) first.trim = 0x2A1A3C; }
         Look l = Road.look(st.rivals[q], first);
         if (q == 0) l = first;
         return l;
@@ -214,7 +217,7 @@ public final class App {
         if (at == PLAY || at == LESSON) { play.draw(); if (at == PLAY) pauseThings(); }
         else page();
         // A new page slides in under a sheet that is pulled away.
-        if (since < .32f) { float f = M.smooth(0, .32f, since); k.sheet(k.wide / 2 + k.wide * 1.15f * f, 50, k.wide * 1.08f, 116, s.place.sheet[3][0], .02f, 2, 91); }
+        if (since < .32f) { float f = M.smooth(0, .32f, since); k.sheet(k.wide / 2 + k.wide * 1.15f * f, 50, k.wide * 1.08f, 116 + 2 * k.top, s.place.sheet[3][0], .02f, 2, 91); }
         p.flush();
     }
 
@@ -229,6 +232,7 @@ public final class App {
         float drift = .12f * M.sin(clock * .25f);
         if (both) { s.eye.fov = 31; s.eye.aim(drift, 1.9f, 12.9f, 0, 1.75f, 4); s.eye.shiftY = -.035f; }
         else { s.eye.fov = 27; s.eye.aim(drift, 1.75f, 11.9f, 0, 1.45f, 4); s.eye.shiftY = at == HOME ? .03f : 0; }
+        s.eye.fov = 2 * (float) Math.toDegrees(Math.atan(Math.tan(Math.toRadians(s.eye.fov / 2)) * (1 + k.top / 50)));
         s.eye.ready(w, h);
         s.begin();
         Body[] b = at == FREE ? new Body[0] : bodies;
@@ -281,7 +285,7 @@ public final class App {
     // ---- Home ---------------------------------------------------------------------------------------------------
 
     private void home() {
-        logo(k, s, k.left + 5, 15, 1);
+        logo(k, s, k.left + 5, 15, Math.min(1, (k.wide - k.right - 84 - k.left - 5) / 116));
         int n = save.next();
         boolean first = save.games == 0;
         float x = k.wide - k.right - 43, y = 34;
@@ -333,14 +337,14 @@ public final class App {
             char ch = t.charAt(i);
             float ww = Letters.width(Letters.BIG, ch) * z, up = (M.hash(i, 6) - .5f) * 2.2f * size;
             k.sheet(at + ww / 2 - .3f * size, y + up + .5f * size, ww + 1.4f * size, z * 1.34f, 0xFBF1DC, (M.hash(i, 7) - .5f) * .10f, 1.1f * size, 100 + i);
-            Letters.write(k.p, Letters.BIG, "" + ch, (at - .2f * size) * k.u, (y + up) * k.u, z * k.u, 0, c[i], .25f * k.u);
+            Letters.write(k.p, Letters.BIG, "" + ch, (at - .2f * size) * k.u, (y + up + k.top) * k.u, z * k.u, 0, c[i], .25f * k.u);
             at += ww + 1.1f * size;
         }
         k.sheet(x + 24 * size, y + 14.5f * size, 38 * size, 9.6f * size, 0x2A1A3C, -.025f, 1 * size, 112);
         k.big("in Style", x + 24 * size, y + 14.6f * size, 5.6f * size, .5f, 0xF7B51F, 0);
         // A ball hops along beside the words.
         float hop = Math.abs(M.sin(k.clock * 3.1f)), tt = k.clock * .9f;
-        s.ball((x + 49.5f * size) * k.u, (y + (15.5f - 4.5f * hop) * size) * k.u, 4.6f * size * k.u, new float[]{M.cos(tt), 0, M.sin(tt), 0, 1, 0, -M.sin(tt), 0, M.cos(tt)}, 1);
+        s.ball((x + 49.5f * size) * k.u, (y + k.top + (15.5f - 4.5f * hop) * size) * k.u, 4.6f * size * k.u, new float[]{M.cos(tt), 0, M.sin(tt), 0, 1, 0, -M.sin(tt), 0, M.cos(tt)}, 1);
     }
 
     // ---- The road -----------------------------------------------------------------------------------------------
@@ -398,7 +402,7 @@ public final class App {
     /** Each place as a strip of cut paper behind its six stops. */
     private void land(int i, float x, float ww) {
         Place q = places[i];
-        k.sheet(x + ww / 2, 50, ww + 2, 108, q.sky, 0, 0, 120 + i);
+        k.sheet(x + ww / 2, 50, ww + 2, 108 + 2 * k.top, q.sky, 0, 0, 120 + i);
         float mid = x + ww / 2;
         switch (i) {
             case 0: for (int j = 0; j < 4; j++) { k.cut(HOUSE, x + 14 + j * 30, 52, 26, 30 + j % 2 * 7, 0, j % 2 == 0 ? 0xE98A66 : 0xD9694E, .8f, j); k.sheet(x + 14 + j * 30, 36, 5, 7, 0x39224A, 0, 0, j); } break;
@@ -408,8 +412,8 @@ public final class App {
             case 4: k.cut(HILL, mid, 58, ww, 40, 0, 0x93B3D6, .5f, 3); k.cut(HILL, mid + 5, 60, -ww, 25, 0, 0xF4F7F7, .5f, 4); for (int j = 0; j < 4; j++) k.cut(HOUSE, x + 18 + j * 28, 58, 13, 15, 0, new int[]{0xD9363E, 0xF2B21B, 0x23306B, 0xE77B3A}[j], .5f, j); break;
             default: for (int j = 0; j < 16; j++) k.cut(Shapes.star(1), x + 5 + j * 7.2f, 44 - 26 * M.hash(j, 9), 3, 3, .2f * M.sin(clock + j), 0xF7C531, 0, j); k.cut(BSUN, x + 30, 60, 36, 36, clock * .1f, 0x4C3E9A, .5f, 3); for (int j = 0; j < 7; j++) k.cut(LAMP, x + 60 + j * 9, 34 + 3 * M.sin(j), 7, 8, .05f * M.sin(clock + j), new int[]{0xF7C531, 0xF05A3C, 0xF07EA6}[j % 3], .4f, j);
         }
-        k.sheet(mid, 82, ww + 2, 56, q.sheet[2][0], 0, .8f, 130 + i);
-        k.sheet(mid, 101, ww + 2, 10, q.sheet[3][0], .004f, .6f, 136 + i);
+        k.sheet(mid, 82 + k.top / 2, ww + 2, 56 + k.top, q.sheet[2][0], 0, .8f, 130 + i);
+        k.sheet(mid, 101 + k.top / 2, ww + 2, 10 + k.top, q.sheet[3][0], .004f, .6f, 136 + i);
         k.sheet(x + 33, 21, Kit.wide(Letters.BIG, Place.NAMES[i], 5) + 8, 9, Kit.CREAM, -.012f, .8f, 140 + i);
         k.big(Place.NAMES[i], x + 33, 21.1f, 5, .5f, Kit.INK, 0);
     }
@@ -496,12 +500,14 @@ public final class App {
         float x = k.wide - k.right - 7.5f;
         if (!paused) {
             if (play.g.phase == Match.OVER) return;
+            k.shift = -.8f * k.top;
             float d = k.button(PAUSE, 0, x, 7.5f, 11, 10, Kit.CREAM, 46);
             for (int i = -1; i <= 1; i += 2) k.cut(Kit.BAR, x + i * 1.6f, 7.5f + d, 4.4f, 3, 0, Kit.INK, 0, 2);
+            k.shift = 0;
             return;
         }
         k.p.alpha = .6f;
-        k.sheet(k.wide / 2, 50, k.wide + 9, 112, Kit.INK, 0, 0, 47);
+        k.sheet(k.wide / 2, 50, k.wide + 9, 112 + 2 * k.top, Kit.INK, 0, 0, 47);
         k.p.alpha = 1;
         float cx = k.wide / 2;
         k.sheet(cx, 50, 96, 78, Kit.CREAM, .006f, 2, 48);
@@ -572,12 +578,12 @@ public final class App {
         // The coach says one thing.
         if (save.coach) {
             float y = 88;
-            k.sheet(k.left + 44, y - 1.5f, 80, 22, Kit.CREAM, .006f, 1.2f, 58);
+            k.sheet(k.left + 41, y - 1f, 74, 23, Kit.CREAM, .006f, 1.2f, 58);
             k.sheet(k.left + 10.5f, y - 1.8f, 14, 24, 0x1F8A6B, -.03f, .8f, 59);
             face(k, Coach.look(), k.left + 10.5f, y - 1, 9.5f);
-            k.text(w ? "Next time, too:" : "Next time:", k.left + 20, y - 8.6f, 2.9f, 0, 0x6A5A6E);
-            k.lines(Coach.ADVICE[tip], k.left + 20, y - 4.4f, 3.4f, 0, 42, Kit.INK);
-            small(DRILL, tip, k.left + 73, y + .5f, 18, 11, "Practise", 0x1F8A6B, 3.4f);
+            k.text(w ? "Next time, too:" : "Next time:", k.left + 20, y - 9.2f, 2.9f, 0, 0x6A5A6E);
+            k.lines(Coach.ADVICE[tip], k.left + 20, y - 4.8f, 3.3f, 0, 38, Kit.INK);
+            small(DRILL, tip, k.left + 67.5f, y + .5f, 18, 11, "Practise", 0x1F8A6B, 3.4f);
         }
         float x = k.wide - k.right - 26;
         if (!free) {
@@ -648,7 +654,7 @@ public final class App {
             boolean own = save.owns(i), on = worn(i) && own;
             float d = k.button(ITEM, i.id, x, y, cw - 2, ch - 2, on ? Kit.GOLD : own ? 0xF3E3C4 : 0xDACBAE, 80 + n);
             k.item(s, i, x, y + d - 2.4f, Math.min(ch * .27f, cw * .25f), own ? 0 : .6f);
-            k.fit(Letters.SMALL, own ? i.name : "Win match " + (i.stop + 1), x, y + d + ch * .36f, 2.7f, .5f, cw - 5, own ? Kit.INK : 0x54463E, 0);
+            k.fit(Letters.SMALL, own ? i.name : "Win match " + (i.stop + 1), x, y + d + ch * .36f, own ? 2.9f : 3.3f, .5f, cw - 5, own ? Kit.INK : 0x54463E, 0);
         }
     }
 
@@ -764,7 +770,7 @@ public final class App {
         if (playing) play.touch(kind, id, x, y);
     }
 
-    private Kit.Area inside(float px, float py) { Kit.Area a = k.at(px, py); if (a == null) return null; float x = px / k.u, y = py / k.u; return x >= a.x0 - 1 && x <= a.x1 + 4 && y >= a.y0 - 4 && y <= a.y1 + 1 ? a : null; }
+    private Kit.Area inside(float px, float py) { Kit.Area a = k.at(px, py); if (a == null) return null; float x = px / k.u, y = py / k.u - k.top; return x >= a.x0 - 1 && x <= a.x1 + 4 && y >= a.y0 - 4 && y <= a.y1 + 1 ? a : null; }
 
     private void act(int id, int arg) {
         sound.play("tick", .5f, 1, 0);

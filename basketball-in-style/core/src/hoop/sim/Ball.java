@@ -148,10 +148,31 @@ public final class Ball {
     }
 
     /** The throw that would drop into the target from here at this angle, as {along, up}; the drag is small enough to make up for by hand. */
+    /** Speeds along the floor and upwards that carry the ball this far and this high, air included; it comes down steeply enough to fit the ring. */
     static float[] arc(float flat, float rise, float angle) {
-        float t = (float) Math.tan(angle), c = M.cos(angle), k = flat * t - rise;
-        if (k < .05f) k = .05f;
+        float t = Math.max((float) Math.tan(angle), .95f + 2 * rise / flat);
+        // From close by it also has to pass the near side of the ring on its way up.
+        if (flat < 2.2f && rise > 0) { float x1 = Math.max(.12f, flat - .39f), r = x1 / flat; t = Math.max(t, (rise * (1 + r) + .05f / (1 - r)) / x1); }
+        t = Math.min(6.5f, t);
+        float l = M.sqrt(1 + t * t), c = 1 / l, k = Math.max(.05f, flat * t - rise);
         float v = M.sqrt(G * flat * flat / (2 * c * c * k));
-        return new float[]{v * c, v * M.sin(angle)};
+        for (int n = 0; n < 8; n++) {
+            float vx = v * c, vy = v * t * c, x = 0, y = 0, dt = 1 / 240f, ox = 0, oy = 0;
+            for (int i = 0; i < 900; i++) {
+                vy -= G * dt;
+                float d = 1 - .012f * M.len(vx, vy) * dt;
+                vx *= d;
+                vy *= d;
+                ox = x;
+                oy = y;
+                x += vx * dt;
+                y += vy * dt;
+                if (vy < 0 && y < rise) break;
+            }
+            float got = oy > y ? ox + (x - ox) * M.clamp((oy - rise) / (oy - y), 0, 1) : x;
+            if (Math.abs(got - flat) < .004f) break;
+            v *= 1 + .5f * (flat / Math.max(.1f, got) - 1);
+        }
+        return new float[]{v * c, v * t * c};
     }
 }

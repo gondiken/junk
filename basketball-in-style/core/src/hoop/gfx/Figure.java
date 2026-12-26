@@ -447,7 +447,7 @@ public final class Figure {
     private void features(Mood m, int shade) {
         for (int s = -1; s <= 1; s += 2) {
             float vis = onHead(EYE, s * .42f, .02f, .235f, .17f * Math.max(.12f, m.lid), .95f, 0, 0);
-            if (vis < .12f) continue;
+            if (vis < .30f) continue;
             piece(EYE, 0xFBF4E4, 0);
             onHead(EYE, s * .42f + M.clamp(m.look, -.5f, .5f) * .22f, .0f, .13f, .145f * Math.max(.12f, m.lid), .97f, 0, 0);
             piece(EYE, 0x1d1424, 0);

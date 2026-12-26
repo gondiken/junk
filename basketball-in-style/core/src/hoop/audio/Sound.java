@@ -42,11 +42,11 @@ public final class Sound {
     }
 
     private final HashMap<String, short[]> clips = new HashMap<String, short[]>();
-    /** Every tune is made of parts; the pages have three tunes, play has two. */
-    private final Part[][] tunes = new Part[6][];
-    private static final String[] NAMES = {"menu0", "menu1", "menu2", "play0", "play1", "after0"};
+    /** Every tune is made of parts; the pages and play have three tunes, the result has two. */
+    private final Part[][] tunes = new Part[8][];
+    private static final String[] NAMES = {"menu0", "menu1", "menu2", "play0", "play1", "after0", "after1", "play2"};
     private final Voice[] voices = new Voice[18];
-    private int turn, tune = -1, kind = -1, lastMenu = -1, lastPlay;
+    private int turn, tune = -1, kind = -1, lastMenu = -1, lastPlay, lastAfter;
     public volatile boolean soundOn = true, musicOn = true, otherMusic, away;
     private boolean hush;
     private float limit = 1, outL, outR;
@@ -55,7 +55,7 @@ public final class Sound {
         byte[] f = Assets.source.read("sounds.bin");
         int n = (f[0] & 255) | (f[1] & 255) << 8 | (f[2] & 255) << 16 | (f[3] & 255) << 24;
         String[] all = new String(f, 4, n).split("\n");
-        for (int t = 0; t < NAMES.length; t++) tunes[t] = new Part[t == 3 || t == 4 ? 3 : 1];
+        for (int t = 0; t < NAMES.length; t++) tunes[t] = new Part[t == 3 || t == 4 || t == 7 ? 3 : 1];
         for (String s : all) {
             String[] q = s.split(" ");
             Part p = new Part();
@@ -91,8 +91,8 @@ public final class Sound {
         if (k == kind) return;
         kind = k;
         if (k == MENU) start(lastMenu = (lastMenu + 1) % 3);
-        else if (k == PLAY) start(3 + (lastPlay = 1 - lastPlay));
-        else if (k == AFTER) start(5);
+        else if (k == PLAY) start((lastPlay = (lastPlay + 1) % 3) == 2 ? 7 : 3 + lastPlay);
+        else if (k == AFTER) start(5 + (lastAfter = 1 - lastAfter));
         else tune = -1;
     }
 

@@ -275,9 +275,23 @@ def after():
     return b, [o, q]
 
 
+def sunday():
+    """F, 100: the other tune for the result, with guitar and a walking bass."""
+    b = Band(100, 8, 0.20)
+    o, q = b.track(), b.track()
+    b.beat(q, D['kick'], 'x.....x.x.......' 'x.....x.x....x..', 0.52)
+    b.beat(q, D['snare'], '....x.......x..o', 0.36)
+    b.beat(q, D['hat'], 'x.xox.xox.xox.xo', 0.18)
+    b.beat(q, D['cow'], '....x.......x...', 0.12, range(4, 8))
+    bassline(b, o, [[(0, 41, 4), (4, 45, 4), (8, 48, 4), (12, 45, 4)], [(0, 38, 4), (4, 41, 4), (8, 45, 4), (12, 43, 4)], [(0, 43, 4), (4, 46, 4), (8, 50, 4), (12, 46, 4)], [(0, 36, 4), (4, 40, 4), (8, 43, 4), (12, 40, 4)]], 0.55, 'note-upright_bass')
+    chords(b, o, [(57, 60, 64), (57, 60, 65), (58, 62, 65), (58, 64, 67)], [[2, 6, 11, 14]], 0.15, 'note-nylon_guitar', 0.7, 0.24)
+    melody(b, o, [[(0, 81), (3, 84), (6, 81), (8, 79), (12, 77)], [(2, 77), (4, 81), (8, 77), (11, 74)], [(0, 74), (3, 77), (6, 82), (10, 81), (12, 77)], [(0, 79), (4, 76), (6, 79), (8, 84), (12, 82)]], 0.25, 'note-marimba', 0.8, range(8))
+    return b, [o, q]
+
+
 def game(which):
     """During play only a beat, in three layers that come in as the match gets close: drums, percussion, bass."""
-    b = Band((100, 112)[which], 8, (0.16, 0.08)[which])
+    b = Band((100, 112, 92)[which], 8, (0.16, 0.08, 0.20)[which])
     p = [b.track() for _ in range(3)]
     if which == 0:
         b.beat(p[0], D['kick'], 'x.....x...x.....' 'x.....x...x..x..', 0.5)
@@ -286,6 +300,13 @@ def game(which):
         b.beat(p[1], D['conga'], '...x......x..x..', 0.26)
         b.beat(p[1], D['muted'], '.o....o....o...o', 0.24)
         bassline(b, p[2], [[(0, 38, 3), (6, 38, 1), (9, 41, 2), (12, 43, 2)], [(0, 38, 3), (6, 38, 1), (9, 36, 2), (14, 37, 1)]], 0.5)
+    elif which == 2:
+        b.beat(p[0], D['kick'], 'x..x......x.....' 'x..x....x.x.....', 0.5)
+        b.beat(p[0], D['clap'], '....x.......x...', 0.34)
+        b.beat(p[1], D['shaker'], 'x.xxx.xxx.xxx.xx', 0.24)
+        b.beat(p[1], D['rim'], '..x....x..x....x', 0.24)
+        b.beat(p[1], D['muted'], 'o......o.o......', 0.24)
+        bassline(b, p[2], [[(0, 40, 3), (3, 47, 1), (7, 50, 2), (10, 47, 3)], [(0, 43, 3), (3, 50, 1), (7, 47, 2), (10, 45, 2), (14, 42, 1)]], 0.5)
     else:
         b.beat(p[0], D['soft'], 'x...x...x...x...' 'x...x...x..xx...', 0.5)
         b.beat(p[0], D['rim'], '....x..x....x...', 0.36)
@@ -384,7 +405,7 @@ def main():
     s['lose'] = row(ep, (69, 67, 64, 62), 0.16)
     s['prize'] = row(vib, (81, 84, 89, 93), 0.09)
     s['star'] = row(vib, (86, 93), 0.06)
-    songs = {'menu0': street(), 'menu1': bright(), 'menu2': corner(), 'after0': after(), 'play0': game(0), 'play1': game(1)}
+    songs = {'menu0': street(), 'menu1': bright(), 'menu2': corner(), 'after0': after(), 'after1': sunday(), 'play0': game(0), 'play1': game(1), 'play2': game(2)}
     for n, (b, parts) in songs.items():
         if not n.startswith('play'):
             parts = [sum(parts)]

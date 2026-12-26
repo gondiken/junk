@@ -31,7 +31,7 @@ All of these run the phone's code on a desktop (JDK, gcc, Mesa with EGL). `KEEP=
 
 ## Layout
 
-- `core/src/hoop/sim`: ball, players, rules, rivals. Nothing random decides a throw: distance, space, timing and speed do.
+- `core/src/hoop/sim`: ball, players, rules, rivals. Nothing random decides your throw: distance, space, timing and speed do.
 - `core/src/hoop/gfx`: `Paper` cuts, shades and lays every sheet; figures, places, letters.
 - `core/src/hoop/game`: the road, prizes (`Gear`, saved by position: only add at the end), coach, pages, saving.
 - `core/src/hoop/audio`: mixer. `android`: the shell. `desktop`: checks and test players.

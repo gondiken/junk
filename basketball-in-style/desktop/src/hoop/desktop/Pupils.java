@@ -7,10 +7,10 @@ import hoop.sim.*;
 /**
  * Stand-ins for people of different kinds, playing every stop of the road: Pupils [games a stop] [kind...].
  * tapper: thumbs anywhere. rush: always runs at the hoop. lazy: always throws from where the ball comes. bomb: always the nearest high number.
- * faker: fakes every time, then runs. plan: follows the coach with unsteady hands. sharp: the same with good hands.
+ * faker: fakes every time, then runs. plan: follows the coach with unsteady hands. sharp: the same with good hands. grabby: throws at once and presses Steal all the time.
  */
 public final class Pupils {
-    static final String[] KINDS = {"tapper", "rush", "lazy", "bomb", "faker", "plan", "sharp"};
+    static final String[] KINDS = {"tapper", "rush", "lazy", "bomb", "faker", "plan", "sharp", "grabby"};
 
     static final class Hand {
         final int kind;
@@ -60,7 +60,7 @@ public final class Pupils {
             if (t < until) return;
             boolean close = g.closeIn(m);
             if (kind == 1) { go(m, 0, Court.HOOP_Z + .4f); if (dist < 2.3f) { up(m, .56f); } return; }
-            if (kind == 2) { up(m, close ? .56f : .47f); return; }
+            if (kind == 2 || kind == 7) { up(m, close ? .56f : .47f); return; }
             if (kind == 3) {
                 Court.Sheet b = best(g, m, d, 9);
                 go(m, b.x, b.z);
@@ -106,7 +106,10 @@ public final class Pupils {
             return b;
         }
 
+        float since;
+
         void defend(Match g, Man m) {
+            if (kind == 7) { since += 1 / 60f; Man o = g.handler(); if (o != null && o.team != m.team && M.len(o.x - m.x, o.z - m.z) < 1.4f && since > .45f + .3f * r()) { m.steal = true; since = 0; } }
             if (down) { down = false; m.hold = false; m.letGo = true; }
             Man h = g.handler();
             if (h == null) {
@@ -164,6 +167,7 @@ public final class Pupils {
                 if (e.what == Event.SHOT && e.who.team == 0) sum[2]++;
                 if (e.what == Event.SHOT && e.who.team == 1) sum[3]++;
                 if (e.what == Event.BLOCK) sum[4 + e.who.team]++;
+                if (e.what == Event.REACHED) sum[22 + e.who.team]++;
                 if (e.what == Event.STEAL) sum[6 + e.who.team]++;
             }
             g.events.clear();
@@ -196,7 +200,7 @@ public final class Pupils {
             for (int n = 0; n < Road.COUNT; n++) { System.out.printf("%3d", won[k][n] * 10 / games); all += won[k][n]; }
             float g = games * Road.COUNT;
             float[] s = sums[k];
-            System.out.printf("  %2d%%  %.0f s  in %.1f/%.1f of %.1f/%.1f  blocks %.1f/%.1f steals %.1f/%.1f%n", all * 100 / (games * Road.COUNT), s[8] / g, s[0] / g, s[1] / g, s[2] / g, s[3] / g, s[4] / g, s[5] / g, s[6] / g, s[7] / g);
+            System.out.printf("  %2d%%  %.0f s  in %.1f/%.1f of %.1f/%.1f  blocks %.1f/%.1f steals %.1f/%.1f of %.1f/%.1f%n", all * 100 / (games * Road.COUNT), s[8] / g, s[0] / g, s[1] / g, s[2] / g, s[3] / g, s[4] / g, s[5] / g, s[6] / g, s[7] / g, s[22] / g, s[23] / g);
             System.out.print("   ours:");
             for (int w = 0; w < 8; w++) System.out.printf(" %s %.1f,", Why.OURS[w], s[10 + w] / g);
             System.out.print("\n   theirs:");

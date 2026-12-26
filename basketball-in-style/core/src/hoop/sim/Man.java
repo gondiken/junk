@@ -42,6 +42,8 @@ public final class Man {
     /** How long they have had the ball. */
     public float had;
     public float tired;
+    /** How long this player still guards the ball after somebody reached for it. */
+    public float wary, sinceReached = 9;
     /** How far they trust that a raised ball will be thrown. */
     public float trust = 1;
     /** Their old places, for others to react late to. */

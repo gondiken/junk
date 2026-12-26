@@ -21,14 +21,14 @@ public final class Hands {
             m.mx = m.mz = 0;
             m.press = m.letGo = m.steal = m.pass = false;
             hand.step(p.g, m, 1 / 60f);
-            float ox = 30 * u, oy = 72 * u;
+            float ox = 30 * u, oy = 72 * u + top;
             boolean go = M.len(m.mx, m.mz) > .1f;
             if (go && !stick) { app.touch(App.DOWN, 1, ox, oy); stick = true; }
             if (stick) app.touch(App.MOVE, 1, ox + m.mx * 8 * u, oy + m.mz * 8 * u);
             if (!go && stick) { app.touch(App.UP, 1, 0, 0); stick = false; }
-            if (m.press && !pad) { app.touch(App.DOWN, 2, (wide - 19) * u, 76 * u); pad = true; }
+            if (m.press && !pad) { app.touch(App.DOWN, 2, (wide - 19) * u, 76 * u + 1.8f * top); pad = true; }
             if (pad && !hand.down) { app.touch(App.UP, 2, 0, 0); pad = false; }
-            if (m.steal || m.pass) { app.touch(App.DOWN, 3, (wide - 44) * u, 86 * u); app.touch(App.UP, 3, 0, 0); }
+            if (m.steal || m.pass) { app.touch(App.DOWN, 3, (wide - 44) * u, 86 * u + 1.8f * top); app.touch(App.UP, 3, 0, 0); }
             m.mx = mx; m.mz = mz;
             m.press = m.letGo = m.steal = m.pass = false;
             if (!hand.down && p.g.phase != Match.LIVE && pad) { app.touch(App.UP, 2, 0, 0); pad = false; }
@@ -43,7 +43,8 @@ public final class Hands {
         Tour.text = stop > 0 ? upTo(stop) : null;
         DesktopGl gl = new DesktopGl(W, H);
         App app = Tour.app(gl, W, H);
-        float u = H / 100f, wide = W / u;
+        float u = Math.min(H / 100f, W / 196f), wide = W / u;
+        top = (H / u - 100) / 2 * u;
         Hands h = new Hands(app, Integer.parseInt(a[2]), Integer.parseInt(a[3]), u, wide);
         gl.skip = true;
         for (int i = 0; i < 20; i++) app.frame(1 / 60f);
@@ -62,5 +63,10 @@ public final class Hands {
         System.out.println(n + " pictures, page " + app.at + (app.play != null ? " score " + app.play.g.score[0] + ":" + app.play.g.score[1] : ""));
     }
 
-    static void tap(App app, float x, float y) { app.touch(App.DOWN, 0, x, y); app.frame(1 / 60f); app.touch(App.UP, 0, x, y); app.frame(1 / 60f); }
+    /** Space above the pages on squarer screens, in pixels. */
+    static float top;
+
+    static void tap(App app, float x, float y) {
+        y += top;
+        app.touch(App.DOWN, 0, x, y); app.frame(1 / 60f); app.touch(App.UP, 0, x, y); app.frame(1 / 60f); }
 }

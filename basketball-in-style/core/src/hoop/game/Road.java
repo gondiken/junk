@@ -149,26 +149,26 @@ public final class Road {
         back(stop(18, PLAIN, 13, "Numbers grow back", BIG, 4, LEAD, 4, IVY)),
         back(stop(19, ISLANDS, 13, "Numbers grow back", FAKES, 2, STEALS, 2, ZED)),
         back(stop(20, PLAIN, 13, "Numbers grow back", PASSES, 4, HOLD, 8, IVY, RIO, FAYE)),
-        back(stop(21, SIDES, 13, "The right side is worth more", BIG, 4, CROSSES, 2, LUX, KITO)),
+        back(stop(21, SIDES, 13, "Right side pays more. Grow back", BIG, 4, CROSSES, 2, LUX, KITO)),
         back(stop(22, ISLANDS, 15, "Numbers grow back", SHEETS, 6, BLOCKS, 2, ZED, BO, DEV)),
         back(keep(stop(23, CORNERS, 15, "Grow back. Keep the ball", LEAD, 5, GOLD, 5, IVY, ZED))),
         // The snow village: slippery ground, poor numbers.
         ice(stop(24, PLAIN, 13, "Slippery", LEAD, 4, FAKES, 2, NORA)),
         ice(stop(25, POOR, 11, "Slippery. Few high numbers", CROSSES, 2, HOLD, 6, BEAR)),
         ice(stop(26, CORNERS, 13, "Slippery", PASSES, 4, BIG, 3, NORA, OTTO)),
-        straight(ice(stop(27, DEEP, 13, "Numbers drop to 1", SHEETS, 7, LEAD, 4, NICO))),
-        ice(ahead(stop(28, PLAIN, 15, "They start with 2", HOLD, 11, STEALS, 2, BEAR, OTTO, NORA), 2)),
-        ice(straight(stop(29, ISLANDS, 15, "Numbers drop to 1", SHEETS, 7, PASSES, 4, BEAR, NORA))),
+        straight(ice(stop(27, DEEP, 13, "Slippery. Numbers drop to 1", SHEETS, 7, LEAD, 4, NICO))),
+        ice(ahead(stop(28, PLAIN, 15, "Slippery. They start with 2", HOLD, 11, STEALS, 2, BEAR, OTTO, NORA), 2)),
+        ice(straight(stop(29, ISLANDS, 15, "Slippery. Numbers drop to 1", SHEETS, 7, PASSES, 4, BEAR, NORA))),
         // The night fair: everything together.
         stop(30, RICH, 21, "High numbers everywhere", BIG, 6, LEAD, 6, VERA),
         swish(back(stop(31, ISLANDS, 17, "Grow back. Only net: 1 more", SWISHES, 3, HOLD, 11, NICO, LUX))),
         keep(ahead(stop(32, DEEP, 17, "They start with 2. Keep the ball", LEAD, 3, STEALS, 2, VERA, ZED), 2)),
         straight(stop(33, RICH, 21, "Numbers drop to 1", SHEETS, 8, BLOCKS, 2, VERA, BEAR, FAYE)),
         keep(swish(stop(34, SIDES, 17, "Keep the ball. Only net: 1 more", FAKES, 3, HOLD, 11, ACE))),
-        back(stop(35, RICH, 25, "The last match", LEAD, 6, SHEETS, 9, ACE, VERA, NICO)),
+        back(stop(35, RICH, 25, "The last match. Numbers grow back", LEAD, 6, SHEETS, 9, ACE, VERA, NICO)),
     };
 
-    public static final String[] ASK = {"Score from # sheets", "Win by # points", "They get # or less", "# baskets after a fake", "# baskets after a pass", "Steal it # times", "Block # shots", "Only net # times",
+    public static final String[] ASK = {"Score from # places", "Win by # points", "They get # or less", "# baskets after a fake", "# baskets after a pass", "Steal it # times", "Block # shots", "Only net # times",
         "# baskets worth 3 or more", "# baskets after a sharp turn", "# baskets from far", "Dunk # times", "# throws in the gold"};
 
     public static String ask(int kind, int n) {
@@ -177,7 +177,7 @@ public final class Road {
     }
 
     /** How strong somebody plays at a stop, 0..1; easier takes some off again. */
-    public static float level(int n, int easier) { float t = n / 35f; return Math.max(0, .88f * (float) Math.pow(t, .72) - .13f * easier); }
+    public static float level(int n, int easier) { float t = n / 35f; return Math.max(0, .98f * (float) Math.pow(t, .66) - .13f * easier); }
 
     public static Man man(Player p, int team, int id, float level) {
         Man m = new Man(team, id);
@@ -186,8 +186,8 @@ public final class Road {
         m.far = a[0]; m.drive = a[1]; m.trick = a[2]; m.share = a[3]; m.jumpy = a[4]; m.thief = a[5]; m.sag = a[6];
         m.pace = a[7] * k; m.touch = a[8]; m.spring = a[9]; m.size = a[10]; m.hands = a[11];
         float raw = Math.max(0, 1 - level * 5);
-        m.shaky = .115f - .078f * level + .10f * raw;
-        m.lag = .43f - .27f * level + .22f * raw;
+        m.shaky = .108f - .076f * level + .15f * raw;
+        m.lag = .42f - .28f * level + .22f * raw;
         m.pace *= 1 - .10f * raw;
         return m;
     }
@@ -218,7 +218,7 @@ public final class Road {
         m[0] = new Man(0, 0);
         m[0].person = true;
         // The first stops forgive an unsteady thumb.
-        for (int i = 0; i < 1; i++) m[i].touch = 1 + 1.6f * (float) Math.pow(Math.max(0, 1 - level * 2.4f), 1.5);
+        for (int i = 0; i < 1; i++) m[i].touch = 1 + 2.4f * (float) Math.pow(Math.max(0, 1 - level * 2.4f), 1.5);
         for (int i = 1; i < side; i++) m[i] = man(i == 1 ? LOLA : SAM, 0, i, .35f + .4f * level);
         return m;
     }

@@ -60,7 +60,7 @@ public final class Brain {
 
     /** How likely this player is to make a throw from here with this much room. */
     private float make(Match g, float d, float room, boolean close) {
-        float base = close ? .125f : d < 3 ? .10f : M.lerp(.092f, .040f, M.clamp((d - 3) / 6f, 0, 1)), w = base * (.20f + .80f * room) * m.touch + .012f;
+        float w = Match.base(d, close) * (.12f + .88f * room) * m.touch + .012f;
         // The share of a bell curve this wide that falls inside.
         float q = w / Math.max(.012f, m.shaky) * .7f;
         return M.clamp(1 - M.exp(-q * q * 1.15f) * .98f, .03f, .98f);
@@ -146,6 +146,14 @@ public final class Brain {
             default:
                 fresh();
         }
+    }
+
+    /** Somebody reached for the ball and missed: go, on the other side of them. */
+    void reachedAt(Match g, Man d) {
+        if (m.person || g.mustClear || order != NONE || plan == UP) return;
+        plan = DRIVE;
+        t = 0;
+        way = d.x > m.x ? -1 : 1;
     }
 
     private void drive(Match g, Man d, float dt) {
@@ -293,7 +301,7 @@ public final class Brain {
         float d = Court.toHoop(hx, hz), ux = -hx / Math.max(.1f, d), uz = (Court.HOOP_Z - hz) / Math.max(.1f, d);
         if (of == h) {
             Court.Sheet s = g.court.at(hx, hz);
-            float threat = g.mustClear ? .1f : M.clamp((s.value - .6f) / 2.4f, 0, 1), away = M.lerp(1.15f + 1.5f * m.sag, 1.0f + .75f * m.sag, threat);
+            float threat = g.mustClear ? .1f : M.clamp((s.value - .6f) / 2.4f, 0, 1), sag = Math.min(m.sag, m.sag * (1 - .9f * g.onto[h.team])), away = M.lerp(1.15f + 1.5f * sag, 1.0f + .75f * sag, threat) - .22f * g.onto[h.team];
             if (order == STAND_OFF) away = 3.4f;
             if (order == STAY_CLOSE) away = .85f;
             if (d < 3) away = Math.min(away, .85f);

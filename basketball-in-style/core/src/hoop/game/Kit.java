@@ -6,13 +6,18 @@ import hoop.sim.Why;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/** Cut-paper pieces for the pages: signs, words, pads, small pictures; and where fingers can press. A hundred steps make the height. */
+/** Cut-paper pieces for the pages: signs, words, pads, small pictures; and where fingers can press. A hundred steps make the height of a phone. */
 public final class Kit {
     public static final int CREAM = 0xFBF1DC, INK = 0x2A1A3C, GOLD = 0xF7B51F, RED = 0xE4502F, BLUE = 0x2B59B8, GREEN = 0x1F8A6B, PALE = 0xE9D9BC, GREY = 0xB9A98F;
     public final Paper p;
     public float u, wide;
     /** Space taken by a camera hole on either side. */
     public float left, right;
+    /** Space above and below the hundred steps. */
+    public float top;
+    /** Whatever is drawn now stands this much lower. */
+    public float shift;
+    static final float LEAST = 196;
     public float clock;
 
     public static final class Area { int id, arg; float x0, y0, x1, y1; }
@@ -24,18 +29,19 @@ public final class Kit {
 
     public Kit(Paper p) { this.p = p; }
 
-    public void size(int w, int h) { u = h / 100f; wide = w / u; }
-    public void begin() { areas.clear(); }
+    /** On squarer screens the pages are laid out as wide as on a phone, and stand in the middle of the height. */
+    public void size(int w, int h) { u = Math.min(h / 100f, w / LEAST); wide = w / u; top = (h / u - 100) / 2; }
+    public void begin() { areas.clear(); shift = 0; }
 
     public void area(int id, int arg, float x0, float y0, float x1, float y1) {
         Area a = new Area();
-        a.id = id; a.arg = arg; a.x0 = x0; a.y0 = y0; a.x1 = x1; a.y1 = y1;
+        a.id = id; a.arg = arg; a.x0 = x0; a.y0 = y0 + shift; a.x1 = x1; a.y1 = y1 + shift;
         areas.add(a);
     }
 
     /** What lies under a finger, topmost first; a miss by a little still counts. */
     public Area at(float px, float py) {
-        float x = px / u, y = py / u;
+        float x = px / u, y = py / u - top;
         for (int i = areas.size() - 1; i >= 0; i--) { Area a = areas.get(i); if (x >= a.x0 && x <= a.x1 && y >= a.y0 && y <= a.y1) return a; }
         for (int i = areas.size() - 1; i >= 0; i--) { Area a = areas.get(i); if (x >= a.x0 - 3 && x <= a.x1 + 3 && y >= a.y0 - 3 && y <= a.y1 + 3) return a; }
         return null;
@@ -53,13 +59,13 @@ public final class Kit {
     /** A piece of paper with its middle at (x, y). */
     public void sheet(float x, float y, float w, float h, int color, float turn, float lift, int seed) {
         Cut c = box(w, h, seed);
-        p.flat(c, x * u, y * u, u, turn, seed);
+        p.flat(c, x * u, (y + top + shift) * u, u, turn, seed);
         if (lift > 0) p.shade(c, lift * .5f * u, lift * u, lift * u, 0x1a1330, .34f);
         p.lay(c, color, 1);
     }
 
     public void cut(Cut c, float x, float y, float sx, float sy, float turn, int color, float lift, int seed) {
-        p.flat(c, x * u, y * u, sx * u, sy * u, turn, seed);
+        p.flat(c, x * u, (y + top + shift) * u, sx * u, sy * u, turn, seed);
         if (lift > 0) p.shade(c, lift * .5f * u, lift * u, lift * u, 0x1a1330, .34f);
         p.lay(c, color, 1);
     }
@@ -73,15 +79,15 @@ public final class Kit {
         return d;
     }
 
-    public float big(String s, float x, float y, float size, float align, int color, float lift) { return Letters.write(p, Letters.BIG, s, x * u, y * u, size * u, align, color, lift * u) / u; }
-    public float text(String s, float x, float y, float size, float align, int color) { return Letters.write(p, Letters.SMALL, s, x * u, y * u, size * u, align, color, 0) / u; }
-    public float lines(String s, float x, float y, float size, float align, float most, int color) { return Letters.lines(p, Letters.SMALL, s, x * u, y * u, size * u, align, most * u, color) / u; }
+    public float big(String s, float x, float y, float size, float align, int color, float lift) { return Letters.write(p, Letters.BIG, s, x * u, (y + top + shift) * u, size * u, align, color, lift * u) / u; }
+    public float text(String s, float x, float y, float size, float align, int color) { return Letters.write(p, Letters.SMALL, s, x * u, (y + top + shift) * u, size * u, align, color, 0) / u; }
+    public float lines(String s, float x, float y, float size, float align, float most, int color) { return Letters.lines(p, Letters.SMALL, s, x * u, (y + top + shift) * u, size * u, align, most * u, color) / u; }
     public static float wide(int face, String s, float size) { return Letters.width(face, s) * size; }
     /** Words made smaller until they fit. */
     public float fit(int face, String s, float x, float y, float size, float align, float most, int color, float lift) {
         float w = Letters.width(face, s) * size;
         if (w > most) size *= most / w;
-        return Letters.write(p, face, s, x * u, y * u, size * u, align, color, lift * u) / u;
+        return Letters.write(p, face, s, x * u, (y + top + shift) * u, size * u, align, color, lift * u) / u;
     }
 
     // ---- Small pictures -----------------------------------------------------------------------------------------
@@ -132,7 +138,7 @@ public final class Kit {
                 int c = s.ballColor, d = s.ballInk;
                 s.ballColor = a; s.ballInk = b;
                 float t = clock * .8f, cs = M.cos(t), sn = M.sin(t);
-                s.ball(x * u, y * u, r * .85f * u, new float[]{cs, 0, sn, 0, 1, 0, -sn, 0, cs}, 1);
+                s.ball(x * u, (y + top + shift) * u, r * .85f * u, new float[]{cs, 0, sn, 0, 1, 0, -sn, 0, cs}, 1);
                 s.ballColor = c; s.ballInk = d;
                 return;
             }
@@ -146,7 +152,7 @@ public final class Kit {
 
     /** The picture for why a basket fell. */
     public static int reasonLesson(int why, boolean theirs) {
-        if (theirs) switch (why) { case Why.SPACE: return Coach.GUARD; case Why.PAST: return Coach.GUARD; case Why.FAKE: return Coach.WAIT; case Why.CROSS: return Coach.WAIT; case Why.BOARD: return Coach.OUT; case Why.STEAL: return Coach.CROSS; default: return -1; }
-        switch (why) { case Why.EARLY: case Why.LATE: return Coach.SPACE; case Why.CROWDED: return Coach.PAST; case Why.BLOCKED: return Coach.FAKE; case Why.FAR: return Coach.BIG; default: return -1; }
+        if (theirs) switch (why) { case Why.REACHED: return Coach.STEAL; case Why.STOOD: return Coach.WAIT; case Why.SPACE: return Coach.GUARD; case Why.PAST: return Coach.GUARD; case Why.FAKE: return Coach.WAIT; case Why.CROSS: return Coach.WAIT; case Why.BOARD: return Coach.OUT; case Why.STEAL: return Coach.CROSS; default: return -1; }
+        switch (why) { case Why.REACHED: return Coach.CROSS; case Why.STOOD: return Coach.SPACE; case Why.EARLY: case Why.LATE: return Coach.SPACE; case Why.CROWDED: return Coach.PAST; case Why.BLOCKED: return Coach.FAKE; case Why.FAR: return Coach.BIG; default: return -1; }
     }
 }

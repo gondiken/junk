@@ -23,14 +23,14 @@ public final class Coach {
         "They are all near you? Pass to the one with space."};
     /** The same idea afterwards, as advice. */
     public static final String[] ADVICE = {
-        "When you have space, wait for the gold.",
-        "When they stand close, run past them.",
+        "Free? Wait for the gold.",
+        "They stand close? Run past.",
         "Shoot from high numbers first.",
-        "Tap for a fake when they like to jump.",
-        "Stay close to them, so they have no gold.",
-        "Jump when their feet leave the ground.",
+        "They like to jump? Tap for a fake.",
+        "Stay close. No space, no gold.",
+        "Jump only when they jump.",
         "Be under the hoop when they miss.",
-        "Turn sharply when they run beside you.",
+        "They run beside you? Turn sharply.",
         "Steal when the ball is on your side.",
         "Look for the friend with space."};
 

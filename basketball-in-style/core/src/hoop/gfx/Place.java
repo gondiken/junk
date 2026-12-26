@@ -27,6 +27,15 @@ public final class Place {
     final ArrayList<Prop> props = new ArrayList<Prop>();
     final ArrayList<Fan> fans = new ArrayList<Fan>();
 
+    private static final Place[] KEPT = new Place[COUNT];
+
+    /** Whether a shirt of this colour would be lost on the floor of a place. */
+    public static boolean floor(int place, int color) {
+        if (KEPT[place] == null) KEPT[place] = new Place(place);
+        for (int i = 1; i < 5; i++) for (int c : KEPT[place].sheet[i]) if (Math.abs((c >> 16 & 255) - (color >> 16 & 255)) + Math.abs((c >> 8 & 255) - (color >> 8 & 255)) + Math.abs((c & 255) - (color & 255)) < 95) return true;
+        return false;
+    }
+
     private Prop add(Cut c, float x, float y, float z, float sx, float sy, int color) {
         Prop p = new Prop();
         p.c = c;

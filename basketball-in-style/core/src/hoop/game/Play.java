@@ -51,14 +51,13 @@ public final class Play {
         s.court(g.court);
         looks = new Look[g.men.length];
         body = new Body[g.men.length];
-        Look theirs = coach != null ? Coach.look() : Road.look(stop.rivals[0], null);
-        if (near(theirs.shirt, you.shirt)) { int c = theirs.shirt; theirs.shirt = near(theirs.trim, you.shirt) ? 0x2A1A3C : theirs.trim; theirs.trim = c; }
+        Look theirs = coach != null ? Coach.look() : App.rivalLook(stop, 0, you);
         for (int i = 0; i < looks.length; i++) {
             int q = i % g.side;
             if (i == 0) looks[i] = you;
             else if (i < g.side) { looks[i] = Road.look(i == 1 ? Road.LOLA : Road.SAM, you); }
             else if (coach != null) looks[i] = i == g.side ? theirs : Road.look(Road.PIP, theirs);
-            else looks[i] = q == 0 ? withShirt(Road.look(stop.rivals[0], null), theirs) : Road.look(stop.rivals[q], theirs);
+            else looks[i] = q == 0 ? theirs : Road.look(stop.rivals[q], theirs);
             body[i] = new Body(looks[i], i * 5 + (coach != null ? 3 : stop.n));
         }
         for (int i = 0; i < g.score[1]; i++) { Piece c = new Piece(); c.team = 1; c.value = 1; c.sheet = -1; c.color = theirs.shirt; c.t = 9; strip.add(c); }
@@ -70,7 +69,6 @@ public final class Play {
     /** The screen was made anew. */
     void moved(Scene s, Kit k) { this.s = s; this.k = k; p = s.p; }
 
-    private static Look withShirt(Look l, Look t) { l.shirt = t.shirt; l.trim = t.trim; return l; }
     static boolean near(int a, int b) { return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) < 130; }
     int color(int team) { return looks[team * g.side].shirt; }
     /** Our colour for marks and pads. Gold always means room to shoot, so a golden shirt lends its other colour. */
@@ -212,6 +210,7 @@ public final class Play {
                 if (ours) {
                     missed[e.why]++;
                     if (coach == null && (e.why == Why.EARLY || e.why == Why.LATE || e.why == Why.CROWDED || e.why == Why.FAR) && e.who.person) say(Why.OURS[e.why], null, 0x8C7C6A, 1.1f);
+                    else if (coach == null && e.why == Why.TOUGH) say("So close!", null, 0x8C7C6A, 1.1f);
                 } else if (coach == null && e.why == Why.CROWDED) say("Good defending", null, color(0), 1.1f);
                 break;
             case Event.BLOCK: sound.play("slap", .9f, 1, pan); if (ours) blocks++; cheer = Math.max(cheer, .7f); if (coach == null) say("Blocked!", null, color(e.who.team), 1.2f); buzz = ours ? .8f : .5f; break;
@@ -244,13 +243,13 @@ public final class Play {
     // ---- Words --------------------------------------------------------------------------------------------------
 
     private String word, extra;
-    private int wordColor;
+    private int wordColor, wordSide = -1;
     private float wordT = 9, wordFor;
 
     private void say(String w, String more, int color, float time) {
         // A basket's words are not pushed away by smaller news.
         if (extra != null && more == null && wordT < 1.2f) return;
-        word = w; extra = more; wordColor = color; wordT = 0; wordFor = time;
+        word = w; extra = more; wordColor = color; wordSide = color == color(1) ? 1 : -1; wordT = 0; wordFor = time;
     }
 
     private void banner(float dt) { if (look == null) wordT += dt; hitT += dt; }
@@ -300,12 +299,12 @@ public final class Play {
 
     private void eye(float cx, float cz) {
         // A little to one side, so that nobody hides exactly behind the player in front.
-        float ex = cx * .74f + camSide * 1.4f, ez = cz + 6.5f, ey = 4.2f, low = M.atan2(ey, 5.75f), high = M.atan2(ey - 4.05f, ez - Court.BOARD_Z);
+        float ex = cx * .74f + camSide * (2.7f - 1.3f * Math.min(1, Math.abs(cx) / 3)), ez = cz + 6.5f, ey = 4.2f, low = M.atan2(ey, 5.75f), high = M.atan2(ey - 4.05f, ez - Court.BOARD_Z);
         s.eye.fov = (float) Math.toDegrees(low - high) / .86f;
         float pitch = -(low + high) / 2 - .012f, far = 10, side = M.atan2(cx * .50f - ex, ez - 3.2f);
         s.eye.shiftX = 0;
         // The hoop stays between the two score strips, whatever corner the ball is in.
-        float half = (float) Math.atan(Math.tan(Math.toRadians(s.eye.fov / 2)) * p.w / p.h), free = (float) Math.atan(Math.tan(half) * .21f), hoop = M.atan2(-ex, ez - 1.4f);
+        float half = (float) Math.atan(Math.tan(Math.toRadians(s.eye.fov / 2)) * p.w / p.h), gap = 1 - (k.left + 29 + stripWide()) / (k.wide / 2), free = Math.max(.02f, (float) Math.atan(Math.tan(half) * gap) - .085f), hoop = M.atan2(-ex, ez - 1.4f);
         side = M.clamp(side, hoop - free, hoop + free);
         s.eye.aim(ex, ey, ez, ex + M.sin(side) * far, ey + M.sin(pitch) / M.cos(pitch) * far, ez - M.cos(side) * far);
     }
@@ -319,13 +318,16 @@ public final class Play {
         final float[] lid, brow, mouth, open, gaze, fist, swing, x, z;
         final float[] turn = new float[9];
         float bx, by, bz, nx, ny, nz, camX, camZ, side, t = -1, room;
+        /** The numbers on the floor, and how many pieces lay on the strips. */
+        final int[] sheet = new int[24];
+        int pieces;
         int holder;
         boolean in;
 
         Still(int n) { world = new float[n][63]; lid = new float[n]; brow = new float[n]; mouth = new float[n]; open = new float[n]; gaze = new float[n]; fist = new float[n]; swing = new float[n]; x = new float[n]; z = new float[n]; }
     }
 
-    private static final class Look2 { float when; int why, shooter, guard; boolean ours; }
+    private static final class Look2 { float when, end; int why, shooter, guard; boolean ours; }
 
     private final Still[] ring = new Still[420];
     private int at;
@@ -345,6 +347,8 @@ public final class Play {
         }
         System.arraycopy(g.ball.turn, 0, q.turn, 0, 9);
         q.bx = g.ball.x; q.by = g.ball.y; q.bz = g.ball.z; q.nx = g.ball.netX; q.ny = g.ball.netY; q.nz = g.ball.netZ; q.in = g.ball.in;
+        for (int i = 0; i < g.court.sheets.size(); i++) q.sheet[i] = g.court.sheets.get(i).value;
+        q.pieces = strip.size();
         q.camX = camX; q.camZ = camZ; q.side = camSide;
         Man h = g.handler();
         q.holder = -1;
@@ -363,33 +367,36 @@ public final class Play {
         l.guard = -1;
         float best = 9;
         for (int i = 0; i < body.length; i++) if (g.men[i].team != m.team) { float d = M.len(g.men[i].x - m.x, g.men[i].z - m.z); if (d < best) { best = d; l.guard = i; } }
-        l.when = l.why == Why.FAKE ? now - m.sinceFooled + .22f : l.why == Why.CROSS ? now - m.sinceBeaten + .12f : l.why == Why.BOARD ? now - m.sinceBoard : l.why == Why.PASS ? now - m.sinceCatch + .1f : l.why == Why.PAST ? up - .05f : up + .12f;
+        l.when = l.why == Why.FAKE ? now - m.sinceFooled + .22f : l.why == Why.CROSS ? now - m.sinceBeaten + .12f : l.why == Why.BOARD ? now - m.sinceBoard : l.why == Why.PASS ? now - m.sinceCatch + .1f : l.why == Why.REACHED ? now - m.sinceReached + .1f : l.why == Why.STOOD ? now : l.why == Why.PAST ? up - .05f : up + .12f;
         decide = l;
     }
 
     /** A reason that is new, or that comes back, is worth a second look; at most two in a match. */
     private void plan(Event e) {
-        if (!save.coach || looks2 >= 2 || decide == null || g.phase == Match.OVER || e.why == Why.TOUGH || e.why == Why.STEAL) return;
+        if (!save.coach || looks2 >= 2 || decide == null || g.phase == Match.OVER || e.why == Why.TOUGH || e.why == Why.STOOD && e.who.team == 0 || e.why == Why.STEAL) return;
         int id = e.why + (e.who.team == 0 ? 0 : 16), times = 0;
         for (Piece c : strip) if (c.team == e.who.team && c.why == e.why && c.sheet >= 0) times++;
         if (!(save.seen[id] == 0 || (save.seen[id] < 4 && times >= 2 && e.who.team == 1))) return;
         save.seen[id]++;
         looks2++;
         pendingLook = decide;
+        pendingLook.end = g.clock + .55f;
         pendingLook.why = e.why;
     }
 
+    /** Slower and slower up to the moment that decided it, a rest there, and on until the ball has dropped through. */
     private void lookBack(float dt) {
         lookT += dt;
-        float slow = .42f;
-        if (lookAt < look.when) lookAt = Math.min(look.when, lookAt + dt * M.lerp(1, slow, M.smooth(look.when - .8f, look.when - .3f, lookAt)));
-        else if (lookT > (look.when - oldestShown) / slow + 9) lookT = 99;
-        if (lookAt >= look.when) heldT += dt;
-        if (heldT > 1.9f || lookT > 7) endLook();
+        if (lookAt < look.when) lookAt = Math.min(look.when, lookAt + dt * M.lerp(1, .42f, M.smooth(look.when - .8f, look.when - .3f, lookAt)));
+        else if (heldT < 1.5f) heldT += dt;
+        else lookAt += dt * M.lerp(.5f, 1.1f, M.smooth(look.when, look.when + .4f, lookAt));
+        if (lookAt > look.end || lookT > 9) endLook();
     }
-    private float heldT, oldestShown;
+    private float heldT;
+    /** The moment of the past that is being drawn. */
+    private Still shown;
 
-    private void endLook() { look = null; heldT = 0; aimCamera(.0001f); }
+    private void endLook() { look = null; shown = null; heldT = 0; aimCamera(.0001f); }
 
     private Still still(float t) {
         Still b = null;
@@ -400,12 +407,14 @@ public final class Play {
     private final Ball past = new Ball();
 
     private void drawLook() {
-        Still q = still(lookAt);
+        Still q = shown = still(lookAt);
+        int[] numbers = new int[g.court.sheets.size()];
+        for (int i = 0; i < numbers.length; i++) { Court.Sheet c = g.court.sheets.get(i); numbers[i] = c.value; c.value = q.sheet[i]; }
         float now = camSide;
         camSide = q.side;
         eye(q.camX, q.camZ);
         camSide = now;
-        float close = M.smooth(0, .7f, heldT);
+        float close = M.smooth(0, .7f, heldT) * (1 - M.smooth(look.when, look.when + .4f, lookAt));
         s.eye.fov *= 1 - .08f * close;
         s.eye.shiftY = -.09f;
         s.eye.ready(p.w, p.h);
@@ -434,6 +443,7 @@ public final class Play {
             s.circle(bx, bz, .42f, .05f, looks[look.guard].shirt, close);
         }
         s.players(b, g.men, past);
+        for (int i = 0; i < numbers.length; i++) g.court.sheets.get(i).value = numbers[i];
         for (int i = 0; i < b.length; i++) {
             System.arraycopy(kept[i], 0, b[i].world, 0, kept[i].length);
             Figure.Mood m = b[i].mood;
@@ -473,14 +483,16 @@ public final class Play {
         p.flush();
         if (coach == null) scores();
         if (look == null) pads();
+        k.shift = -.8f * k.top;
         if (coach != null) card();
+        k.shift = 0;
         if (look == null) words();
         else {
             k.sheet(k.wide / 2, 88, 74, 13, look.ours ? 0xFFF6E0 : Kit.CREAM, -.01f, 1.4f, 61);
             k.sheet(k.wide / 2 - 35, 88, 9, 16, looks[look.ours ? 0 : g.side].shirt, .04f, 1.0f, 62);
             face(looks[look.ours ? 0 : g.side], k.wide / 2 - 35, 87.5f, 7);
             k.fit(Letters.SMALL, (look.ours ? Why.OURS : Why.THEIRS)[look.why], k.wide / 2 + 4, 88.2f, 6, .5f, 60, Kit.INK, 0);
-            k.text("Tap to go on", k.wide / 2 + 4, 97.6f, 2.6f, .5f, Kit.CREAM);
+            k.text("Tap to go on", k.wide / 2 + 4, 96.9f, 3.6f, .5f, Kit.CREAM);
         }
     }
 
@@ -525,15 +537,15 @@ public final class Play {
 
     // ---- Score --------------------------------------------------------------------------------------------------
 
-    float stripWide() { return Math.min(46, k.wide / 2 - k.left - 48); }
+    float stripWide() { return Math.min(46, k.wide / 2 - k.left - 53); }
 
     /** Two strips that fill up to the number needed. Every piece is as wide as the basket was worth. */
     private void scores() {
-        for (int team = 0; team < 2; team++) strip(team, team == 0 ? k.left + 3 : k.wide - k.right - 16, 3, stripWide(), 1, true);
+        for (int team = 0; team < 2; team++) strip(team, team == 0 ? k.left + 3 : k.wide - k.right - 16, 3 - k.top * .8f, stripWide(), 1, true);
         if (stop.rule != null) {
             float w = Kit.wide(Letters.SMALL, stop.rule, 2.9f) + 5;
-            k.sheet(k.left + 3 + w / 2, 18.5f, w, 6, Kit.CREAM, .008f, .6f, 71);
-            k.text(stop.rule, k.left + 3 + w / 2, 18.6f, 2.9f, .5f, Kit.INK);
+            k.sheet(k.left + 3 + w / 2, 18.5f - k.top * .8f, w, 6, Kit.CREAM, .008f, .6f, 71);
+            k.text(stop.rule, k.left + 3 + w / 2, 18.6f - k.top * .8f, 2.9f, .5f, Kit.INK);
         }
     }
 
@@ -546,13 +558,14 @@ public final class Play {
         face(looks[team * g.side], x + d * 5.4f * size, mid + .2f, 7.2f * size);
         k.sheet(x0 + d * w / 2, mid, w + 1.4f, h * .78f, Kit.INK, 0, .7f, 42 + team);
         for (int i = 1; i < g.target; i++) k.sheet(x0 + d * i * one, mid, .25f, h * .5f, 0x55466B, 0, 0, 2);
-        for (Piece c : strip) {
+        for (int i = 0; i < pieces(); i++) {
+            Piece c = strip.get(i);
             if (c.team != team) continue;
             float a = sum * one, b = Math.min(g.target, sum + c.value) * one, cx = x0 + d * (a + b) / 2, f = c.sheet < 0 || !fly ? 1 : M.clamp((c.t - .1f) / .85f, 0, 1);
             sum += c.value;
             if (b - a < .1f) continue;
             float pop = f >= 1 && fly ? 1 + .25f * Math.max(0, 1 - (c.t - .95f) * 4) : 1;
-            if (f < 1) { s.peel(c.sheet, f, (cx - (b - a) / 2) * k.u, (mid - h * .33f) * k.u, (cx + (b - a) / 2) * k.u, (mid + h * .33f) * k.u, c.number); continue; }
+            if (f < 1) { s.peel(c.sheet, f, (cx - (b - a) / 2) * k.u, (mid + k.top - h * .33f) * k.u, (cx + (b - a) / 2) * k.u, (mid + k.top + h * .33f) * k.u, c.number); continue; }
             k.sheet(cx, mid, b - a - .5f, h * .66f * pop, c.color, 0, .3f, 80 + sum);
             if (c.sheet >= 0) k.big("" + c.value, cx, mid + .1f, h * .36f * pop, .5f, Scene.ink(c.color), 0);
         }
@@ -560,20 +573,22 @@ public final class Play {
     }
 
     /** The number changes when the piece arrives. */
-    private int shown(int team) { int n = 0; for (Piece c : strip) if (c.team == team && (c.t > .9f || c.sheet < 0)) n += c.value; return n; }
+    private int shown(int team) { int n = 0; for (int i = 0; i < pieces(); i++) { Piece c = strip.get(i); if (c.team == team && (c.t > .9f || c.sheet < 0)) n += c.value; } return n; }
+    private int pieces() { return shown == null ? strip.size() : Math.min(shown.pieces, strip.size()); }
 
     /** A small head with somebody's own skin and hair, in the colours of their shirt. */
     void face(Look l, float x, float y, float r) { App.face(k, l, x, y, r); }
 
     private void words() {
         if (word == null || wordT > wordFor || g.phase == Match.OVER && extra == null) return;
-        float in = M.smooth(0, .16f, wordT), out = M.smooth(wordFor - .18f, wordFor, wordT), y = 31 - (1 - in) * 6;
+        float in = M.smooth(0, .16f, wordT), out = M.smooth(wordFor - .18f, wordFor, wordT), y = 31 - k.top * .8f - (1 - in) * 6;
         if (out > 0) y -= out * 30;
-        float w = Kit.wide(Letters.SMALL, word, 4.6f), more = extra == null ? 0 : 15, all = w + 7 + more;
-        k.sheet(k.wide / 2, y, all, 10, Kit.CREAM, -.012f, 1.2f, 63);
-        k.sheet(k.wide / 2 - all / 2, y, 2.4f, 11, wordColor, .02f, .5f, 64);
-        k.text(word, k.wide / 2 + more / 2 + .6f, y + .1f, 4.6f, .5f, Kit.INK);
-        if (extra != null) { k.sheet(k.wide / 2 - all / 2 + 7.6f, y, 13, 13, wordColor, .05f, 1, 65); k.big(extra, k.wide / 2 - all / 2 + 7.4f, y + .2f, 6.6f, .5f, Scene.ink(wordColor), 0); }
+        // On the side of whoever it is about, so that the hoop stays free.
+        float w = Kit.wide(Letters.SMALL, word, 4.6f), more = extra == null ? 0 : 15, all = w + 7 + more, x = wordSide < 0 ? k.left + 4 + all / 2 : k.wide - k.right - 4 - all / 2;
+        k.sheet(x, y, all, 10, Kit.CREAM, -.012f, 1.2f, 63);
+        k.sheet(x - all / 2, y, 2.4f, 11, wordColor, .02f, .5f, 64);
+        k.text(word, x + more / 2 + .6f, y + .1f, 4.6f, .5f, Kit.INK);
+        if (extra != null) { k.sheet(x - all / 2 + 7.6f, y, 13, 13, wordColor, .05f, 1, 65); k.big(extra, x - all / 2 + 7.4f, y + .2f, 6.6f, .5f, Scene.ink(wordColor), 0); }
     }
 
     /** What the coach says during a lesson. */
@@ -593,16 +608,17 @@ public final class Play {
         k.button(App.SKIP, 0, k.wide - k.right - 14, 9, 22, 10, Kit.CREAM, 69);
         k.text("Skip", k.wide - k.right - 14, 9.1f, 4.2f, .5f, Kit.INK);
         // A hand shows the thumb what to do, as long as it has not worked yet.
+        k.shift = 0;
         int hand = Coach.HAND[coach.lesson];
         if (coach.got > 0 || hand == 0) return;
         if (hand == 3 && stickId < 0) {
-            float a = clock % 1.6f / 1.6f, hx = k.left + 24, hy = 74;
+            float a = clock % 1.6f / 1.6f, hx = k.left + 24, hy = padY() - 2;
             float[] way = lessonWay();
             float go = M.smooth(.15f, .7f, a) * 12;
             k.cut(Kit.HAND, hx + way[0] * go + 1, hy + way[1] * go + 5, 5, 6, 0, Kit.CREAM, .8f, 5);
         }
-        if (hand == 1 && padId < 0 && g.handler() == me) k.cut(Kit.HAND, padX() + 3, padY() + 6 + 1.5f * M.sin(clock * 7), 5, 6, 0, Kit.CREAM, .8f, 5);
-        if (hand == 2 && smallId < 0) k.cut(Kit.HAND, smallX() + 2, smallY() + 5 + 1.5f * M.sin(clock * 7), 4.4f, 5.4f, 0, Kit.CREAM, .8f, 5);
+        if (hand == 1 && padId < 0 && g.handler() == me) k.cut(Kit.HAND, padX() + 1, Math.min(94 + k.top, padY() + 17.5f) + 1.5f * M.sin(clock * 7), 5, 6, 0, Kit.CREAM, .8f, 5);
+        if (hand == 2 && smallId < 0) k.cut(Kit.HAND, smallX() - 2, smallY() - 14 + 1.5f * M.sin(clock * 7), 4.4f, 5.4f, M.PI, Kit.CREAM, .8f, 5);
     }
 
     private float[] lessonWay() {
@@ -620,9 +636,9 @@ public final class Play {
 
     public Look[] looks() { return looks; }
     float padX() { return k.wide - k.right - 19; }
-    float padY() { return 76; }
+    float padY() { return 76 + k.top * .8f; }
     float smallX() { return k.wide - k.right - 44; }
-    float smallY() { return 86; }
+    float smallY() { return 86 + k.top * .8f; }
 
     private void pads() {
         if (g.phase == Match.OVER) return;
@@ -632,16 +648,16 @@ public final class Play {
         // Where the left thumb is, or could go.
         float a = clock;
         if (stickId >= 0) {
-            float bx = ox / k.u, by = oy / k.u, dx = (sx - ox) / k.u, dy = (sy - oy) / k.u, l = M.len(dx, dy), q = l > 10 ? 10 / l : 1;
+            float bx = ox / k.u, by = oy / k.u - k.top, dx = (sx - ox) / k.u, dy = (sy - oy) / k.u, l = M.len(dx, dy), q = l > 10 ? 10 / l : 1;
             p.alpha = .55f;
             k.cut(Kit.DISC, bx, by, 9.5f, 9.5f, 0, Kit.CREAM, 0, 7);
             p.alpha = 1;
             k.cut(Kit.DISC, bx + dx * q, by + dy * q, 5.2f, 5.2f, 0, tone(), .8f, 8);
         } else {
             p.alpha = .5f;
-            k.cut(Kit.DISC, k.left + 24, 76, 9.5f, 9.5f, 0, Kit.CREAM, 0, 7);
+            k.cut(Kit.DISC, k.left + 24, padY(), 9.5f, 9.5f, 0, Kit.CREAM, 0, 7);
             p.alpha = 1;
-            for (int i = 0; i < 4; i++) { float t = i * M.PI / 2; k.cut(Kit.TRI, k.left + 24 + M.cos(t) * 6.3f, 76 + M.sin(t) * 6.3f, 1.6f, 1.6f, t, Kit.INK, 0, 7); }
+            for (int i = 0; i < 4; i++) { float t = i * M.PI / 2; k.cut(Kit.TRI, k.left + 24 + M.cos(t) * 6.3f, padY() + M.sin(t) * 6.3f, 1.6f, 1.6f, t, Kit.INK, 0, 7); }
         }
         boolean down = padId >= 0;
         float px = padX(), py = padY() + (down ? .8f : 0);
@@ -672,7 +688,7 @@ public final class Play {
     void touch(int kind, int id, float x, float y) {
         if (kind == App.DOWN) {
             if (look != null) { if (lookT > .25f) endLook(); return; }
-            float ux = x / k.u, uy = y / k.u;
+            float ux = x / k.u, uy = y / k.u - k.top;
             if (ux < k.wide * .46f) { if (stickId < 0) { stickId = id; ox = sx = x; oy = sy = y; } return; }
             boolean one = g.side == 1 && g.handler() == me;
             if (!one && M.len(ux - smallX(), uy - smallY()) < 11.5f && M.len(ux - smallX(), uy - smallY()) < M.len(ux - padX(), uy - padY())) { smallId = id; small = true; sound.play("tick", .2f, 1, .3f); return; }
