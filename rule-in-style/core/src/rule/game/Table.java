@@ -189,6 +189,7 @@ public final class Table {
         notes.add(q);
     }
     void banner(String t, String icon, int owner, int colour) {
+        if (lesson != null) return;
         Banner b = new Banner();
         b.t = t; b.icon = icon; b.team = owner < 0 ? null : Look.TEAM[rug.team(owner)]; b.colour = colour;
         banners.add(b);
@@ -595,9 +596,10 @@ public final class Table {
         settle();
         if (!w.p[0].gifts.isEmpty()) { page = GIFT; dirty = true; return; }
         if (lesson != null) { lesson.ended(this); if (phase != PLAY) return; }
-        if (app.save.coach && lesson == null && warned != w.turn && w.p[0].threads > Math.max(5, w.p[0].income * 1.4f) && new Mind(0, Mind.even(), 1, 7).idea(w) != null) {
+        if (app.save.coach && lesson == null && warned != w.turn && w.p[0].threads > Math.max(2, w.p[0].income * 0.8f) && new Mind(0, Mind.even(), 1, 7).idea(w) != null) {
             warned = w.turn;
-            idea(false);
+            drop();
+            auto = false;
             say(w.p[0].threads + " threads are left. Weave first? Or tap End turn again.");
             return;
         }
@@ -674,7 +676,7 @@ public final class Table {
         }
         if (buy != null) {
             point = -1;
-            if (buy[0] < 0) { drop(); if (!quiet) { page = PATTERNS; pattern = buy[1]; } else pattern = buy[1]; say(quiet ? "Open the book: learn " + Say.LEARN[buy[1]] + "." : Say.LEARN_DOES[buy[1]]); }
+            if (buy[0] < 0) { drop(); if (!quiet) { page = PATTERNS; pattern = buy[1]; } else pattern = buy[1]; say(quiet ? "Open the book: learn " + Say.LEARN[buy[1]] + "." : w.turn >= w.last() ? Say.because(w, -1, buy[1]) : Say.LEARN_DOES[buy[1]]); }
             else {
                 World.Unit u = w.unit(buy[0]);
                 if (buy[1] == World.TOWN && u != null) choose(u); else pick(buy[0]);

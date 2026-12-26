@@ -56,9 +56,9 @@ final class After {
         for (int i = 0; i < n; i++) u.text("" + w.p[i].stars, x + 98 + i * col + col / 2f, a + 2, 14, i == w.winner ? Panel.RED : Panel.INK, 1);
         // What the others still won after the person's last turn.
         boolean late = false;
-        for (int i = 1; i < n; i++) if (t.gain[i] > 0) { late = true; u.text("+" + t.gain[i], x + 98 + i * col + col / 2f + (w.p[i].stars > 9 ? 11 : 7), a + 4, 9, Panel.GREEN, 0); }
+        for (int i = 1; i < n; i++) if (t.gain[i] > 0) { late = true; if (n > 3) u.text("+" + t.gain[i], x + 98 + i * col + col / 2f, a + 15, 8.5f, Panel.GREEN, 1); else u.text("+" + t.gain[i], x + 98 + i * col + col / 2f + (w.p[i].stars > 9 ? 11 : 7), a + 4, 9, Panel.GREEN, 0); }
         if (late) u.text("+ last turn", x + 48, a + 5, 8.5f, Panel.GREEN, 0);
-        a += 21;
+        a += late && n > 3 ? 25 : 21;
         String why;
         int d = Math.abs(me[far] - it[far]);
         if (!w.p[0].alive || w.count(0) == 0) why = "Your last town was taken.";

@@ -50,7 +50,7 @@ final class Panel {
             int[] team = Look.TEAM[t.rug.team(i)];
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
-            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
+            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? n > 3 ? 17 : 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
             if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], n < 4 ? cx + (i == lead ? 27 : 24) : cx + 14, y + (n < 4 ? 3 : 19), 8.5f, GREEN, n < 4 ? 0 : 1);
             u.hit("head" + i, x, y, each, 28);
         }
@@ -361,18 +361,19 @@ final class Panel {
         int ph = met && p.alive ? 196 : 66;
         u.label(x, y, 232, ph, team[0] & 0xFFFFFF);
         u.iconButton("close", "cross", x + 205, y + 6, 20, 20, 1, true);
-        if (!met) { u.text("Nobody has met them yet", x + 14, y + 12, 13, INK, 0); u.text("Send soldiers out to find them.", x + 14, y + 32, 10.5f, SOFT, 0); return; }
+        if (!met) { u.text("You have not met them yet", x + 14, y + 12, 13, INK, 0); u.text("Send soldiers out to find them.", x + 14, y + 32, 10.5f, SOFT, 0); return; }
         u.icon(t.head(o), x + 24, y + 21, null);
         u.text(t.people(o), x + 44, y + 7, 15, INK, 0);
-        u.text(p.alive ? w.count(o) + (w.count(o) == 1 ? " town, " : " towns, ") + w.army(o) + " soldiers" + (t.gain[o] > 0 ? ". " + t.gained(o) : "") : "Gone from the carpet", x + 44, y + 25, 9.5f, SOFT, 0);
+        u.text(p.alive ? w.count(o) + (w.count(o) == 1 ? " town, " : " towns, ") + w.army(o) + " soldiers" : "Gone from the carpet", x + 44, y + (t.gain[o] > 0 ? 22 : 25), 10, SOFT, 0);
+        if (p.alive && t.gain[o] > 0) { String s = "Last turn: " + t.gained(o); float size = 9; while (u.wide(s, size) > 180) size -= 0.25f; u.text(s, x + 44, y + 33, size, GREEN, 0); }
         if (!p.alive) return;
         int m = p.mood[0];
         for (int k = 0; k < 7; k++) {
             int bx = x + 12 + k * 30, col = k < 3 ? new int[]{0xA8301F, 0xC05A34, 0xD09050}[k] : k == 3 ? 0xCDBB94 : new int[]{0xA8B070, 0x7E9A50, 0x56803C}[k - 4];
-            u.c.rect(bx, y + 46, 28, 9, Cloth.wool(col));
-            if (k == m + 3) { u.c.frame(bx - 2, y + 44, 32, 13, 2, Cloth.wool(Look.WALNUT)); u.icon(t.head(o), bx + 14, y + 51, null); }
+            u.c.rect(bx, y + 49, 28, 9, Cloth.wool(col));
+            if (k == m + 3) { u.c.frame(bx - 2, y + 47, 32, 13, 2, Cloth.wool(Look.WALNUT)); u.icon(t.head(o), bx + 14, y + 54, null); }
         }
-        u.text(w.war(0, o) ? "At war" : Say.MOOD[m + 3], x + 12, y + 66, 13, m < 0 || w.war(0, o) ? RED : m > 0 ? GREEN : INK, 0);
+        u.text(w.war(0, o) ? "At war" : Say.MOOD[m + 3], x + 12, y + 68, 13, m < 0 || w.war(0, o) ? RED : m > 0 ? GREEN : INK, 0);
         u.lines(Say.why(p.why[0]), x + 12, y + 82, 208, 10.5f, SOFT, 0);
         u.icon("way", x + 20, y + 107, null);
         u.lines(road ? "A road joins you: both get +2 threads a turn." : m < 0 ? "Once they calm down, a road would help both." : "Join your roads to their town: +2 threads a turn for both.", x + 34, y + 100, 190, 10, INK, 0);

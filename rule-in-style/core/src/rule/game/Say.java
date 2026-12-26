@@ -39,7 +39,7 @@ public final class Say {
             case World.Y_GIFT: return "They liked your present.";
             case World.Y_LAND: return "Your soldiers walk on their land.";
             case World.Y_STRUCK: return "Because of the fighting.";
-            case World.Y_AHEAD: return "You are far ahead, and it worries them.";
+            case World.Y_AHEAD: return "You were far ahead, and that worried them.";
             case World.Y_TOWN: return "You founded a town close to theirs.";
             case World.Y_TIME: return "Time has calmed them.";
             case World.Y_PEACE: return "Peace was made.";
@@ -82,6 +82,7 @@ public final class Say {
     }
     /** Why the cat thinks this is a good idea. */
     public static String because(World w, int at, int kind) {
+        if (w.turn >= w.last() && (at < 0 || kind >= World.UNIT)) return "The last turn: spend what is left.";
         if (at < 0) return "Learn " + LEARN[kind] + ".";
         if (kind >= World.UNIT) return "One more soldier would help.";
         if (kind >= World.WONDER) return "A wonder! Be the first to finish it.";

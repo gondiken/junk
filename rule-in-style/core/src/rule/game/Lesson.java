@@ -15,7 +15,7 @@ public final class Lesson {
         "Beat the Wolf without losing a heart. A friend beside him makes your blow stronger.",
         "The Wolves strike next. Stand where your spearman loses the least, then end the turn.",
         "You have threads for one mill. Weave it where it brings 3 food.",
-        "The Rams are wary. A present makes them friendlier. Tap their head at the top.",
+        "The Rams do not know you yet. A present makes friends. Tap their head.",
         "Beat the Wolf without losing a heart. Archers hit from two steps away, where he cannot hit back.",
         "Beat the guard with the elephant, step into the town, then end the turn to keep it.",
         "Stand on the Wolves' road, then end the turn. A cut road brings them no threads."};

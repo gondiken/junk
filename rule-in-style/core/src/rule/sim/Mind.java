@@ -138,6 +138,7 @@ public final class Mind {
     }
 
     private float threat(World w, int at) {
+        if ((w.rule & World.PEACE) != 0) return 0;
         float n = 0;
         for (int i = 0; i < w.units.size(); i++) {
             World.Unit v = w.units.get(i);
