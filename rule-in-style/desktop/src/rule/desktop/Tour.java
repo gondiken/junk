@@ -91,6 +91,7 @@ public final class Tour {
         ImageIO.write(o, "png", new File(name));
     }
     /** Plays by doing only what the cat says, with real presses, for a number of turns. */
+    static final java.util.TreeSet<String> spoken = new java.util.TreeSet<String>();
     static void follow(Table t, int turns) throws Exception {
         int stop = t.w.turn + turns;
         for (int n = 0; n < 60 * turns && t.w.turn < stop && t.w.winner < 0; n++) {
@@ -102,12 +103,13 @@ public final class Tour {
             if (t.page != Table.NONE) { press("close", 0.1f); continue; }
             press("cat", 0.1f);
             String before = t.write(), said = t.cat;
-            if (said != null && said.contains("End")) { press("end", 0.1f); continue; }
+            if (said == null) { run(0.5f); continue; }
+            if (said.contains("End")) { press("end", 0.1f); continue; }
             if (t.page == Table.BOOK) press("study", 0.1f);
-            else if (said != null && said.contains("Found town")) press("found", 0.3f);
+            else if (said.contains("Found town")) press("found", 0.3f);
             else if (t.aim >= 0) press("strike", 0.3f);
             else if (t.soldier >= 0 && t.point >= 0) { run(0.6f); float[] p = app.tileAt(t.point); tap(p[0], p[1]); run(0.3f); }
-            else press("weave", 0.1f);
+            else { spoken.add(said); press("weave", 0.1f); }
             if (before.equals(t.write()) && t.phase == Table.PLAY) System.out.println("Nothing happened: turn " + t.w.turn + " cat \"" + said + "\" soldier " + t.soldier + " point " + t.point + " tile " + t.tile + " kind " + t.kind);
         }
     }

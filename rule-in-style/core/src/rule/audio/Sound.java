@@ -3,14 +3,16 @@ package rule.audio;
 import rule.game.Sfx;
 
 /**
- * All sound. Everything is recorded (assets/sound-credits.txt); the six tunes were written for the game and are played on recorded
- * instruments while it runs: with a gentle beat in the menus, thinned out to slow chords with long rests while a carpet is woven.
+ * All sound. Everything is recorded (assets/sound-credits.txt); the tunes were written for the game and are played on recorded
+ * instruments while it runs. Each place has its own: the menus, a world at peace, a war, the last turns. A tune never plays twice running, and
+ * each time other instruments sing it.
  * render is called from the sound thread, the rest from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
-    private static final int FELT = Sfx.COUNT, KEYS = FELT + 1, GUITAR = FELT + 2, VIBES = FELT + 3, KALIMBA = FELT + 4, PLUCK = FELT + 5, MARIMBA = FELT + 6, BASS = FELT + 7, KICK = FELT + 8, BRUSH = FELT + 9, RIM = FELT + 10, HAT = FELT + 11, SHAKE = FELT + 12, CONGA = FELT + 13;
-    private static final float[] LEVEL = {0.42f, 0.50f, 0.55f, 0.20f, 0.30f, 0.30f, 0.25f, 0.60f, 0.45f, 0.65f, 0.28f, 0.60f, 0.55f, 0.5f, 0.45f, 0.5f, 0.45f, 0.45f, 0.34f, 0.42f, 0.42f, 0.42f, 0.38f, 0.42f, 0.35f, 0.20f, 0.45f};
+    private static final int PIANO = Sfx.COUNT, KEYS = PIANO + 1, STEEL = PIANO + 2, MARIMBA = PIANO + 3, KALIMBA = PIANO + 4, PLUCK = PIANO + 5, GUITAR = PIANO + 6, VIBES = PIANO + 7, MALLET = PIANO + 8, BASS = PIANO + 9, GRIT = PIANO + 10,
+        KICK = PIANO + 11, SNARE = PIANO + 12, CLAP = PIANO + 13, HAT = PIANO + 14, RING = PIANO + 15, SHAKE = PIANO + 16, BELLS = PIANO + 17, CONGA = PIANO + 18, TOM = PIANO + 19, DARBUKA = PIANO + 20, CRASH = PIANO + 21;
+    private static final float[] LEVEL = {0.42f, 0.52f, 0.58f, 0.24f, 0.30f, 0.30f, 0.27f, 0.75f, 0.60f, 0.80f, 0.32f, 0.66f, 0.62f, 0.55f, 0.5f, 0.55f, 0.5f, 0.5f, 0.36f, 0.46f, 0.34f, 0.62f, 0.60f, 0.5f, 0.35f, 0.22f, 0.5f, 0.30f, 0.45f, 0.5f};
 
     public volatile boolean on = true, music = true;
     /** Another app is playing: its music goes first. */
@@ -54,15 +56,16 @@ public final class Sound {
         asked = i + 1;
     }
 
-    private volatile boolean table;
+    public static final int MENU = 0, LESSON = 1, PEACE = 2, WAR = 3, LAST = 4;
+    private volatile int place;
     private volatile float late;
 
-    /** Whether a carpet is on the loom (1) or a page is open (0), and how much of it is done: towards the end the tunes grow a little fuller. */
-    public void place(int place, float late) { table = place >= 1; this.late = late; }
+    /** Where the player is, and how much of the world's time has gone: the longer it lasts, the fuller the band. */
+    public void place(int place, float late) { this.place = place; this.late = late; }
 
     // ---- Voices ------------------------------------------------------------------------------------------------------------------------
 
-    private static final int VOICES = 40;
+    private static final int VOICES = 48;
     private final short[][] vData = new short[VOICES][];
     private final double[] vAt = new double[VOICES], vStep = new double[VOICES];
     private final float[] vL = new float[VOICES], vR = new float[VOICES], vEcho = new float[VOICES], vNow = new float[VOICES], vOut = new float[VOICES];
@@ -95,98 +98,140 @@ public final class Sound {
 
     // ---- The tunes -------------------------------------------------------------------------------------------------------------------------
 
-    /** Kinds of chords: four notes above the root. */
-    private static final int[][] SORT = {{4, 7, 11, 14}, {3, 7, 10, 14}, {5, 7, 10, 14}, {4, 7, 9, 14}, {4, 9, 10, 14}, {3, 7, 10, 17}};
-    /** One tune: its key, seconds a sixteenth, swing, who sings and who plays the chords, eight chords as root and kind, and four bars of melody in steps of the scale. */
+    /** Kinds of chords, as four notes above the root: major and minor with a ninth, both with a seventh, hanging, dominant, minor without the ninth. */
+    private static final int[][] SORT = {{4, 7, 12, 14}, {3, 7, 12, 14}, {4, 7, 11, 14}, {3, 7, 10, 14}, {5, 7, 12, 14}, {4, 7, 10, 14}, {3, 7, 10, 12}};
+    /**
+     * One tune. Everything is written in sixteenths: the kick and the chords (x), the bass (0 the root, 1 the fifth, 2 the octave), the runs
+     * (0 to 3 the notes of the chord, 4 to 7 an octave higher) and two verses of four bars, in steps of the scale (0 to 9, a to c for the steps below).
+     */
     private static final class Tune {
-        final int key, lead, base; final float pace, swing; final int[] chord; final int[] song = new int[64]; final String kick; final int[] scale;
-        Tune(int key, boolean minor, float pace, float swing, int lead, int base, String kick, String melody, int... chord) {
-            this.key = key; this.pace = pace; this.swing = swing; this.lead = lead; this.base = base; this.kick = kick; this.chord = chord;
-            scale = minor ? new int[]{0, 2, 3, 5, 7, 9, 10} : new int[]{0, 2, 4, 5, 7, 9, 11};
-            String t = melody.replace(" ", "");
-            for (int i = 0; i < 64; i++) song[i] = t.charAt(i) == '.' ? -1 : t.charAt(i) - '0';
+        final int key, beats, bassist; final float swing; final int[] chord, scale, players, song = new int[128]; final String kick, stab, bass, run;
+        Tune(int key, boolean minor, int beats, float swing, int[] players, int bassist, String kick, String stab, String bass, String run, String one, String two, int... chord) {
+            this.key = key; this.beats = beats; this.swing = swing; this.players = players; this.bassist = bassist; this.kick = kick; this.stab = stab; this.bass = bass; this.run = run; this.chord = chord;
+            scale = minor ? new int[]{0, 2, 3, 5, 7, 8, 10} : new int[]{0, 2, 4, 5, 7, 9, 11};
+            String t = (one + two).replace(" ", "");
+            for (int i = 0; i < 128; i++) { char c = t.charAt(i); song[i] = c == '.' ? 99 : c >= 'a' ? 'a' - 1 - c : c - '0'; }
         }
     }
+    private static final int[][] SING = {{STEEL, MARIMBA, MALLET}, {MALLET, PLUCK, VIBES}, {KALIMBA, STEEL, PIANO}, {GUITAR, MALLET, STEEL}};
     private static final Tune[] ALL = {
-        new Tune(65, false, 0.172f, 0.10f, VIBES, FELT, "x.....x...x.....", "4...2.1.....2... 4...5.4......... 7...6.4.....2... 1.......2.......", 5, 0, 2, 1, 7, 1, 0, 2, 10, 0, 9, 1, 7, 1, 0, 2),
-        new Tune(67, false, 0.158f, 0.06f, GUITAR, KEYS, "x..x......x.....", "2.4...5.4...2... 1...2.....4..... 7.6...4.5...4... 2...1...0.......", 7, 0, 4, 1, 0, 0, 2, 2, 7, 0, 11, 1, 9, 1, 2, 4),
-        new Tune(62, true, 0.180f, 0.14f, KALIMBA, FELT, "x.......x.x.....", "..0.2...4..4.... ..6.4...2....... ..0.2...4..7.... 6...4...2.......", 2, 1, 7, 4, 2, 1, 0, 3, 10, 0, 5, 0, 7, 1, 9, 2),
-        new Tune(70, false, 0.166f, 0.04f, PLUCK, KEYS, "x.....x.....x...", "4.4...5...2..... 4.4...7...6..... 5.5...4...2..... 1...2...0.......", 10, 0, 7, 5, 3, 0, 5, 2, 7, 1, 2, 1, 3, 0, 5, 4),
-        new Tune(64, true, 0.190f, 0.08f, MARIMBA, FELT, "x..x..x...x.....", "4.....2.4....... 6.....4.2....... 4.....2.0...1... 2...............", 4, 1, 9, 4, 0, 0, 2, 3, 9, 1, 2, 4, 7, 0, 11, 2),
-        new Tune(68, false, 0.162f, 0.12f, VIBES, GUITAR, "x...x.....x.....", "2...3.4......... 6...5.4...2..... 4...3.2...1..... 0.......4.......", 8, 0, 1, 0, 5, 1, 3, 4, 1, 0, 0, 5, 10, 1, 3, 2)};
-    private int tune = -1, bar, step, rest;
-    private boolean was;
+        // The menus.
+        new Tune(60, false, 116, 0.05f, SING[0], BASS, "x...x...x...x...", "..x...x...x...x.", "0..0..2...0..01.", "0.2.1.3.4.3.1.2.",
+            "4..4..5.4...2... 1..1..2.4....... 4..4..5.7...5... 4..2..1.2.......", "7...6.5.4...5... 4...2.1.2....... 7...6.5.7...8... 7..5..4.4.......", 0, 0, 7, 0, 9, 1, 5, 2),
+        new Tune(65, false, 122, 0f, SING[2], BASS, "x...x...x...x..x", "x..x..x...x..x..", "0.0...02..0.1.2.", "0123412343210123",
+            "2.2.4...2.2.5... 4.4.2...1....... 2.2.4...2.2.7... 5.4.2...4.......", "7..5..4..2..4... 5..4..2..1..2... 7..5..4..7..8... 9..7..5..4......", 5, 2, 7, 0, 4, 6, 9, 1),
+        new Tune(62, false, 112, 0.10f, SING[1], BASS, "x..x..x...x.x...", "....x..x....x..x", "0..2..0.0..2..1.", "..0.2.4...0.3.5.",
+            "0.2.4..2..4.5... 4.2.1..2....a... 0.2.4..2..4.7... 5.4.2..4........", "9..7.5..7..5.4.. 5..4.2..4..2.1.. 9..7.5..7..8.9.. 7..5.4..2.......", 9, 1, 5, 0, 0, 0, 7, 4),
+        new Tune(67, false, 126, 0f, SING[3], BASS, "x...x...x...x...", "x.x...x.x.x...x.", "0.2.0.2.0.2.0.12", "4.2.0.2.4.2.0.2.",
+            "4.....4.5.4.2... 1.....1.2.1.a... 4.....4.5.7.5... 4.2.1.2.0.......", "2.4.5.4.7....... 2.4.5.4.8....... 9.7.5.7.4...5... 4.2.1...2.......", 0, 0, 5, 2, 9, 3, 7, 5),
+        // A world at peace.
+        new Tune(64, false, 108, 0.08f, SING[2], BASS, "x.....x.x.......", "....x.......x...", "0.....0.2...0...", "0.2.3.1.4.2.3.1.",
+            "2...4.5...4..... 1...2.4......... 2...4.7...5..... 4...2.1.........", "5..4..2...4..... 7..5..4...2..... 5..4..2...4.5... 4...............", 0, 2, 9, 1, 5, 2, 7, 4),
+        new Tune(69, true, 114, 0.04f, SING[1], BASS, "x..x....x..x....", "..x.....x.....x.", "0..0..0.2..0..1.", "0.13.2.4.13.2.5.",
+            "4..2..0...2..... 4..5..4...2..... 4..2..0...2.4... 5..4..2.........", "7...4...6..4..2. 4.......2....... 7...4...6..7..9. 7...............", 0, 1, 8, 2, 3, 0, 10, 0),
+        new Tune(62, true, 118, 0f, SING[0], BASS, "x...x...x...x...", "...x...x...x...x", "0...0.2.0...0.1.", "0.0.2.2.4.4.2.2.",
+            "0.2.4...4.2.4... 5.4.2...0....... 0.2.4...4.5.7... 6.5.4...2.......", "4.4...6.7...6... 4.4...2.4....... 4.4...6.7...9... 8.7...6.4.......", 0, 3, 5, 1, 10, 0, 3, 0),
+        new Tune(67, false, 104, 0.14f, SING[3], BASS, "x.....xx..x.....", "x.....x.....x...", "0.....0...2.0.1.", "0..2..4..3..1...",
+            "4.5.4.2...1.2... 4............... 4.5.4.2...4.5... 7...............", "9..7..5...7..... 5..4..2...4..... 9..7..5...4.2... 1...2...........", 5, 0, 4, 6, 2, 3, 7, 5),
+        new Tune(65, false, 120, 0.03f, SING[0], BASS, "x...x..xx...x...", "..x..x....x..x..", "0..00.2...0.0.2.", "4.3.2.1.0.1.2.3.",
+            "0..2..4..2..0... 1..2..4..5..4... 0..2..4..5..7... 5..4..2..1......", "7.7.5...4.4.2... 5.5.4...2....... 7.7.8...9.9.7... 8.7.5...4.......", 9, 3, 7, 0, 5, 2, 0, 0),
+        // War.
+        new Tune(62, true, 128, 0f, SING[1], GRIT, "x..x..x.x..x..x.", "x.......x..x....", "0.00.00.0.00.01.", "0.0.3.0.1.0.3.1.",
+            "0..0..2.0...4... 5..4..2.1....... 0..0..2.0...4... 7..6..4.5...4...", "7.7.7...6.4.6... 7.......4....... 7.7.7...8.7.6... 4...............", 0, 1, 8, 0, 10, 0, 0, 1),
+        new Tune(64, true, 132, 0f, SING[0], GRIT, "x.....x.x.x.....", "..x..x..x.....x.", "00.00.0200.00.12", "4.3.4.1.4.3.4.0.",
+            "4...4.5.4.2.1... 2...0........... 4...4.5.7.5.4... 6...4...........", "9.8.7...7.6.4... 5.4.2...4....... 9.8.7...7.8.9... 7...............", 0, 1, 5, 1, 8, 2, 7, 6),
+        new Tune(60, true, 124, 0.04f, SING[3], GRIT, "x..x....x.x.x...", "x..x..x.........", "0..00..2.0.00.2.", "0.4.0.3.0.2.0.1.",
+            "2.2.0.2.4....... 2.2.0.2.5...4... 2.2.0.2.4...7... 6.4.5.2.4.......", "4..5..7..5..4... 2..4..5..4..2... 4..5..7..8..9... 7...7...7.......", 0, 1, 10, 0, 8, 2, 10, 4),
+        // The last turns.
+        new Tune(66, false, 132, 0f, SING[2], BASS, "x...x...x...x...", "x..x..x...x..x..", "0.2.0.2.0.2.0.22", "0123456701234567",
+            "4.4.4.5.7...5... 4.4.4.2.4....... 4.4.4.5.7...8... 9...7...5.......", "9...8.7.5...7... 8...7.5.4....... 9...8.7.9...9... 9.8.7.8.9.......", 5, 0, 7, 0, 9, 1, 0, 0),
+        new Tune(64, true, 130, 0f, SING[0], BASS, "x...x...x...x.x.", "..x...x...x...x.", "0..0..0.0..0..12", "0.2.4.6.5.4.3.1.",
+            "0.2.4.2.7...6... 4.2.4.5.4....... 0.2.4.2.7...8... 9.8.7.6.7.......", "7.7...9.8.7..... 6.6...8.7.6..... 7.7...9.8.7.6... 4...6...7.......", 0, 1, 8, 2, 10, 0, 3, 0)};
+    /** Which tunes belong to a place: from, to. */
+    private static final int[][] OF = {{0, 4}, {4, 9}, {4, 9}, {9, 12}, {12, 14}};
+    private final int[] heardLast = {-1, -1, -1, -1, -1};
+    private int tune = -1, singer, bar, step, room = -1;
     private double wait = 0.4;
     private int odd = (int) System.nanoTime() | 1;
     private float roll() { odd = odd * 1103515245 + 12345; return (odd >>> 8 & 0xffff) / 65536f; }
 
-    /** A note of the chord in the middle of the keyboard. */
+    /** A note of the chord in a part of the keyboard. */
     private static int note(int root, int up, int low) { int n = root + up; while (n < low) n += 12; while (n >= low + 12) n -= 12; return n; }
 
     private static int pitch(Tune t, int s, int root, int kind, boolean on) {
-        int m = t.key + t.scale[s % 7] + 12 * (s / 7), best = m, far = 3;
+        int oct = Math.floorDiv(s, 7), m = t.key + t.scale[s - oct * 7] + 12 * oct, best = m, far = 3;
         if (!on) return m;
-        for (int u : SORT[kind]) { int n = note(root, u, m - 6), q = Math.abs(n - m); if (q < far) { far = q; best = n; } }
+        for (int i = -1; i < 4; i++) { int n = note(root, i < 0 ? 0 : SORT[kind][i], m - 6), q = Math.abs(n - m); if (q < far) { far = q; best = n; } }
         return best;
     }
 
     private float duck = 1;
 
-    /** A new tune, never the one just heard. */
-    private void other() { int n; do n = (int) (roll() * ALL.length) % ALL.length; while (n == tune); tune = n; bar = step = 0; }
+    /** The next tune of this place, never the one it had last, and with another singer. */
+    private void other(int p) {
+        int from = OF[p][0], n = OF[p][1] - from, k = p == LESSON ? PEACE : p, t;
+        do t = from + (int) (roll() * n) % n; while (t == heardLast[k]);
+        heardLast[k] = tune = t;
+        singer = (int) (roll() * 3) % 3;
+        bar = step = 0;
+    }
 
+    /** One sixteenth; returns how long it lasts. */
     private double beat() {
-        boolean t = table;
-        if (tune < 0) other();
-        if (t != was) { was = t; rest = 0; other(); return 0.6; }
-        if (rest > 0) { rest--; return 0.5; }
-        Tune q = ALL[tune];
-        int k = bar % 8, root = q.chord[k * 2], kind = q.chord[k * 2 + 1];
-        if (t) still(q, root, kind); else full(q, root, kind);
-        double w = q.pace * (t ? 1.25 - 0.1 * late : 1) * (step % 2 == 0 ? 1 + q.swing : 1 - q.swing);
-        if (++step >= 16) {
-            step = 0;
-            bar++;
-            // While weaving, a tune of about a minute and then as long a silence.
-            if (bar >= (t ? 16 : 32)) { rest = t ? 40 + (int) (roll() * 40) : 5; other(); }
+        int p = place;
+        // A new place is heard at the next beat, with a crash; peace waits for the end of a bar.
+        if (room != p && (step % 4 == 0 && (p != PEACE || room == MENU) || step == 0)) {
+            boolean same = room >= 0 && OF[room][0] == OF[p][0], first = room < 0;
+            room = p;
+            if (!same) { other(p); if (!first) voice(CRASH, 0.16f * duck, 1, 0.2f, 9, 0.2f); }
         }
+        Tune q = ALL[tune];
+        play(q, bar, step);
+        double w = 15.0 / q.beats * (step % 2 == 0 ? 1 + q.swing : 1 - q.swing);
+        if (++step >= 16) { step = 0; if (++bar >= 40) other(room); }
         return w;
     }
 
-    /** In the menus: everybody plays. */
-    private void full(Tune q, int root, int kind) {
-        float soft = (0.62f + 0.05f * roll()) * duck;
-        int part = bar / 4 % 8, low = note(root, 0, 33);
-        if (step == 0 || step == 6 && bar % 2 == 1 || step == 10 && part % 3 == 2) for (int i = 0; i < 4; i++) tone(q.base, note(root, SORT[kind][i], 57), (step == 0 ? 0.19f : 0.12f) * soft, -0.3f + 0.2f * i, step == 0 ? 2.0f : 0.8f);
-        if (part > 0) {
-            if (step == 0) tone(BASS, low, 0.42f * soft, 0, 0.8f);
-            if (step == 7) tone(BASS, low + 7, 0.22f * soft, 0, 0.2f);
-            if (step == 10) tone(BASS, low + (bar % 2 == 0 ? 12 : 0), 0.30f * soft, 0, 0.5f);
+    /** The parts, eight bars each: a start, verse, second verse, a rest on runs alone, and everybody together. */
+    private void play(Tune q, int bar, int step) {
+        int part = bar / 8, k = bar % 4, root = q.key + q.chord[k * 2], kind = q.chord[k * 2 + 1];
+        boolean menu = room == MENU, war = room == WAR, last = room == LAST, lesson = room == LESSON, quiet = part == 3, all = part == 4, fill = bar % 8 == 7 && step >= 12;
+        float soft = (menu ? 0.60f : lesson ? 0.38f : room == PEACE ? 0.42f + 0.10f * Math.min(1, late * 1.5f) : 0.56f) * duck, low = quiet && !war && !last ? 0 : 1;
+        // Chords: the piano where it is lively, softer keys at peace.
+        int keys = menu && tune % 2 == 1 || last ? PIANO : war ? GUITAR : KEYS;
+        if (q.stab.charAt(step) == 'x' && (part > 0 || bar >= 4) && !(quiet && step % 8 != 0)) for (int i = 0; i < (war ? 3 : 4); i++) tone(keys, note(root, SORT[kind][i], war ? 50 : 58), 0.165f * soft, -0.35f + 0.2f * i, quiet ? 1.6f : 0.16f);
+        char b = q.bass.charAt(step);
+        if (b != '.' && low > 0 && (part > 0 || bar >= 4 || war || last)) {
+            // Doubled an octave up, for the small speakers of a phone.
+            int m = note(root, 0, 31) + (b == '1' ? 7 : b == '2' ? 12 : 0);
+            tone(q.bassist, m, (q.bassist == GRIT ? 0.24f : 0.30f) * soft, 0, 0.17f);
+            tone(q.bassist, m + 12, (q.bassist == GRIT ? 0.22f : 0.24f) * soft, 0, 0.14f);
         }
-        boolean sings = part == 1 || part == 2 || part == 4 || part == 6 || part == 7;
-        int s = sings ? q.song[bar % 4 * 16 + step] : -1;
-        if (s >= 0) tone(q.lead, pitch(q, s + (part >= 6 ? 2 : 0), root, kind, step % 4 == 0), 0.25f * soft, 0.25f, 1.4f);
-        // Between the verses a broken chord runs, each time on another instrument.
-        if (!sings && part != 0 && step % 3 == 0) tone(part == 3 ? MARIMBA : KALIMBA, note(root, SORT[kind][(step / 3 + bar) % 4], 69), 0.11f * soft, -0.4f + 0.05f * step, 0.5f);
-        if (part < 1) return;
-        if (q.kick.charAt(step) == 'x') voice(KICK, 0.50f * soft, 1, 0, 9, 0.03f);
-        if (step == 4 || step == 12) { voice(tune % 2 == 0 ? RIM : BRUSH, 0.15f * soft, 1, 0.12f, 9, 0.28f); voice(BRUSH, 0.13f * soft, 1, 0.1f, 9, 0.15f); }
-        if (step % 2 == 0) voice(HAT, (step % 4 == 2 ? 0.09f : 0.04f) * soft, 1 + 0.04 * roll(), -0.25f, 9, 0.02f);
-        else if (part > 2) voice(SHAKE, (0.03f + 0.025f * roll()) * soft, 1.05 + 0.05 * roll(), 0.35f, 9, 0);
-        if (part > 3 && (step == 3 || step == 11 || step == 14)) voice(CONGA, 0.12f * soft, step == 14 ? 1.2 : 1, -0.35f, 9, 0.1f);
-    }
-
-    /** While a carpet is woven: long chords, a note here and there. */
-    private void still(Tune q, int root, int kind) {
-        float soft = (0.40f + 0.10f * late) * duck;
-        if (step == 0 && bar % 2 == 0 || step == 0 && late > 0.6f) { for (int i = 0; i < 4; i++) tone(q.base, note(root, SORT[kind][i], 57), 0.16f * soft, -0.3f + 0.2f * i, 3.2f); tone(BASS, note(root, 0, 33), 0.28f * soft, 0, 1.2f); }
-        int s = q.song[bar % 4 * 16 + step];
-        if (s >= 0 && bar >= 2 && (step % 4 == 0 || late > 0.6f) && roll() < 0.8f) tone(q.lead, pitch(q, s, root, kind, true), 0.21f * soft, roll() - 0.5f, 2.2f);
+        char r = q.run.charAt(step);
+        if (r != '.' && (part == 0 || quiet || last || all && step % 2 == 0)) { int n = r - '0'; tone(part == 0 ? KALIMBA : war ? PLUCK : MARIMBA, note(root, SORT[kind][n % 4], 64) + (n >= 4 ? 12 : 0), (part == 0 || quiet ? 0.22f : 0.14f) * soft, -0.4f + 0.05f * step, 0.4f); }
+        int s = part == 0 || quiet && !menu ? 99 : q.song[(part == 1 || quiet ? 0 : part == 2 ? 64 : bar / 4 % 2 * 64) + k * 16 + step];
+        if (s != 99) {
+            int m = pitch(q, s, root, kind, step % 4 == 0);
+            tone(q.players[(singer + (all ? 1 : 0)) % 3], m + (m < 62 ? 12 : 0), (room == PEACE ? 0.29f : 0.36f) * soft, 0.2f, 0.5f);
+            if (all && !lesson) tone(PLUCK, m + (m < 62 ? 24 : 12), 0.14f * soft, -0.3f, 0.3f);
+        }
+        // Drums.
+        if (lesson && bar < 8) return;
+        if (bar % 8 == 0 && step == 0 && bar > 0 && !quiet) voice(CRASH, 0.13f * soft, 1, 0.25f, 9, 0.15f);
+        if (fill) { voice(war ? TOM : CONGA, 0.34f * soft, 1.35 - 0.12 * (step - 12), 0.3f - 0.2f * (step - 12), 9, 0.12f); if (step > 12) voice(SNARE, 0.16f * soft, 1, 0, 9, 0.1f); }
+        if (low > 0 && q.kick.charAt(step) == 'x' && !(part == 0 && bar < 2)) voice(KICK, 0.50f * soft, 1, 0, 9, 0.02f);
+        if (low > 0 && (step == 4 || step == 12) && (part > 0 || bar >= 4)) { voice(SNARE, (room == PEACE ? 0.22f : 0.34f) * soft, 1, 0.05f, 9, 0.12f); if (menu || last || all) voice(CLAP, 0.24f * soft, 1, -0.1f, 9, 0.2f); }
+        if (step % 4 == 2) voice(all || last ? RING : HAT, (all || last ? 0.20f : 0.26f) * soft, 1, -0.25f, all || last ? 0.12f : 9, 0.02f);
+        else if (step % 2 == 0 || last || war) voice(HAT, (0.10f + 0.05f * roll()) * soft, 1 + 0.03 * roll(), -0.25f, 9, 0.02f);
+        if (part >= 1) voice(SHAKE, (step % 4 == 0 ? 0.13f : 0.07f + 0.03f * roll()) * soft, 1.05 + 0.05 * roll(), 0.35f, 9, 0);
+        if (all && step % 8 == 4) voice(BELLS, 0.22f * soft, 1, 0.4f, 9, 0.1f);
+        if (war) { if (step == 0 || step == 3 || step == 6 || step == 11) voice(TOM, (step == 0 ? 0.40f : 0.24f) * soft, step == 0 ? 0.8 : 1 + step * 0.03, -0.2f, 9, 0.15f); if (step == 10 || step == 14 || step == 15) voice(DARBUKA, 0.20f * soft, 1, 0.3f, 9, 0.1f); }
+        else if (part >= 2 && (step == 3 || step == 6 || step == 11 || step == 14)) voice(CONGA, 0.15f * soft, step == 14 || step == 6 ? 1.2 : 1, -0.35f, 9, 0.08f);
     }
 
     private void answer(int what, float loud, float pitch, float pan) {
         if (what == Sfx.WIN || what == Sfx.LOSS || what == Sfx.WONDER) duck = 0.2f;
-        voice(what, loud * LEVEL[what], pitch, pan, 9, what == Sfx.TOWN || what == Sfx.GROW || what == Sfx.LEARN || what == Sfx.GIFT || what == Sfx.FRIEND || what >= Sfx.WONDER && what <= Sfx.LOSS ? 0.4f : 0.10f);
+        voice(what, loud * LEVEL[what], pitch, pan, 9, what == Sfx.TOWN || what == Sfx.GROW || what == Sfx.LEARN || what == Sfx.GIFT || what == Sfx.FRIEND || what >= Sfx.WONDER && what <= Sfx.LOSS || what == Sfx.HORN ? 0.4f : 0.10f);
     }
 
     // ---- Mixing --------------------------------------------------------------------------------------------------------------------------------
@@ -207,7 +252,7 @@ public final class Sound {
             wait -= n / (double) RATE;
             if (wait <= 0) wait += beat();
         }
-        duck = Math.min(1, duck + n / (float) RATE * 0.35f);
+        duck = Math.min(1, duck + n / (float) RATE * 0.5f);
         float to = awake ? 1 : 0;
         for (int f = 0; f < n; f++) {
             float l = 0, r = 0, el = 0, er = 0;

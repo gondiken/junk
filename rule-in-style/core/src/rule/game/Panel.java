@@ -56,14 +56,14 @@ final class Panel {
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
             u.text("" + q.stars, cx + cw - 5, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
             if (!slim) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
-            if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && !slim) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
+            if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
         }
         y += 31;
         World.Player p = w.p[0];
         u.mat(x, y, 66, 21, 0xC0482C, Look.PAPER, 1);
         u.icon("thread", x + 11, y + 10.5f, 15 + 3 * t.thump, null);
         String have = "" + Math.round(t.threadsShown);
-        u.text(have, x + 21, y + 3, 13, INK, 0);
+        u.fit(have, x + 21, y + 3, 39 - u.wide("+" + p.income, 9.5f), 13, INK, 0);
         u.text("+" + p.income, x + 62, y + 6, 9.5f, GREEN, 2);
         u.hit("purse", x, y - 1, 66, 26);
         boolean none = t.unread(), d = "book".equals(u.pressed);
@@ -258,7 +258,7 @@ final class Panel {
         boolean d = u.button("weave", x + 158, a + 1, 70, 34, 0, have > 0);
         u.text(have >= left ? "Weave" : "Begin", x + 193, a + 4 + (d ? 1 : 0), 14, INK, 1);
         int turns = have >= left ? 0 : (left - have + Math.max(1, w.p[0].income) - 1) / Math.max(1, w.p[0].income);
-        u.text(have >= left ? left + " threads" : "done in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 20 + (d ? 1 : 0), 9, INK, 1);
+        u.text(have >= left ? left + " threads" : "in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 20 + (d ? 1 : 0), 9, INK, 1);
         return y;
     }
 
@@ -279,7 +279,7 @@ final class Panel {
         float y = weave(t, u, l, q.at, x, end, 46, c[0]);
         u.text(t.town(k), x + 9, y + 6, 13.5f, INK, 0);
         String what = "size " + q.size + (q.craft == C_TRADE ? ", trade" : q.craft == C_LEARN ? ", learning" : q.craft == C_ARMS ? ", arms" : "");
-        u.text(what, x + 15 + u.wide(t.town(k), 13.5f), y + 10, 9.5f, SOFT, 0);
+        u.fit(what, x + 15 + u.wide(t.town(k), 13.5f), y + 10, 122 - u.wide(t.town(k), 13.5f), 9.5f, SOFT, 0);
         gains(u, new int[]{0, q.gThreads, q.gIdeas, 0}, x + 142, y + 7, 11);
         int need = w.need(q);
         u.icon("food", x + 15, y + 32, 13, null);
@@ -501,7 +501,7 @@ final class Panel {
         if (f != null) {
             u.mat(u.x0 + 11, a, 218, 30, 0x37702F, 0xFFF6DC, 1);
             u.icon("fair", u.x0 + 26, a + 15, 20, null);
-            u.text(Say.FAIR[f[0]] + (f[1] == w.turn ? ", at the end of this turn: +" : " in " + (f[1] - w.turn) + (f[1] - w.turn == 1 ? " turn: +" : " turns: +")) + f[2], u.x0 + 41, a + 3, 11, INK, 0);
+            u.fit(Say.FAIR[f[0]] + (f[1] == w.turn ? " when this turn ends: +" : " in " + (f[1] - w.turn) + (f[1] - w.turn == 1 ? " turn: +" : " turns: +")) + f[2], u.x0 + 41, a + 3, 182, 11, INK, 0);
             u.fit("For " + Say.FAIR_HOW[f[0]] + ". You: " + w.fairScore(0, f[0]), u.x0 + 41, a + 16.5f, 182, 9.5f, SOFT, 0);
         }
         a += 34;
@@ -518,7 +518,7 @@ final class Panel {
             float a = y + 42 + k * 30;
             u.icon(PURSE_ICON[k], u.x0 + 28, a + 13, 22, Say.team(w, 0), s[k] == 0 ? 0.6f : 0);
             u.text(PURSE[k], u.x0 + 46, a, 13, INK, 0);
-            u.fit(PURSE_HOW[k], u.x0 + 46, a + 15, 150, 9.5f, SOFT, 0);
+            u.fit(PURSE_HOW[k], u.x0 + 46, a + 15, 146 - 10 * Integer.toString(s[k]).length() / 2, 9.5f, SOFT, 0);
             u.text((s[k] > 0 ? "+" : "") + s[k], u.x0 + 222, a + 3, 15, s[k] < 0 ? RED : s[k] == 0 ? SOFT : GREEN, 2);
         }
         u.line(u.x0 + 16, y + 226, u.x0 + 224, y + 226, 2, 0xC9A46A, 0xE8CF9C);

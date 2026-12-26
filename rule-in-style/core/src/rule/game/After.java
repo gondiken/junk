@@ -10,7 +10,7 @@ final class After {
 
     /** The lesson that goes with the last advice, or -1. */
     private static int lesson;
-    static final int TALL = 258;
+    static final int TALL = 268;
     static int rival(World w) {
         int r = w.winner != 0 ? w.winner : -1;
         if (r < 0) for (int i = 1; i < w.players; i++) if (r < 0 || w.p[i].stars > w.p[r].stars) r = i;
@@ -23,8 +23,9 @@ final class After {
         boolean won = w.winner == 0;
         u.mat(x, y, 232, TALL, Say.team(w, w.winner)[0], Look.PAPER, 3);
         u.icon("head_" + Say.FOLKNAME[w.p[w.winner].people], x + 26, y + 20, 34, Say.team(w, w.winner));
-        u.text(won ? "You win!" : t.people(w.winner) + " win", x + 48, y + 7, 20, won ? Panel.GREEN : Panel.RED, 0);
-        u.text(w.stop > 0 ? "after " + w.turn + " turns" : "most stars, " + w.turn + " turns", x + 222, y + 14, 9.5f, Panel.SOFT, 2);
+        String length = w.stop > 0 ? "after " + w.turn + " turns" : "most stars, " + w.turn + " turns";
+        u.fit(won ? "You win!" : t.people(w.winner) + " win", x + 48, y + 7, 168 - u.wide(length, 9.5f), 20, won ? Panel.GREEN : Panel.RED, 0);
+        u.text(length, x + 222, y + 14, 9.5f, Panel.SOFT, 2);
         int z = t.app.prize;
         String more = won && z >= 0 ? z < 6 ? "You may now play the " + Say.PEOPLE[z] + "!" : "A new loom: " + Worlds.LOOM[z - 9] : t.app.freed ? "The next world is open too" : null;
         if (more != null) {
@@ -60,9 +61,9 @@ final class After {
         else why = Say.SOURCE[far] + " decided it: " + d + (d == 1 ? " star" : " stars") + " more for " + (won ? "you." : "them.");
         u.fit(why, u.w / 2f, a, 212, 12, Panel.INK, 1);
         if (t.app.save.coach) {
-            u.icon(won ? "cathappy" : "cat", x + 23, a + 34, 36, null);
+            u.icon(won ? "cathappy" : "cat", x + 23, a + 36, 36, null);
             String say = advice(t, r, won, far);
-            u.lines(say, x + 44, a + 34 - u.tall(say, 180, 10.5f) / 2, 180, 10.5f, Panel.INK, 0);
+            u.lines(say, x + 44, a + 36 - u.tall(say, 180, 10.5f) / 2, 180, 10.5f, Panel.INK, 0);
         } else lesson = -1;
         int by = y + TALL - 33;
         u.wordButton("home", "Home", x + 8, by, 50, 27, 4, true);

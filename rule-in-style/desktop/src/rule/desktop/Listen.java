@@ -5,7 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.FileOutputStream;
 
-/** Writes the sound of a place to a wav file and prints how loud each second is: Listen out.wav menu|play|effects seconds */
+/** Writes the sound of a place to a wav file and prints how loud each second is: Listen out.wav menu|lesson|peace|war|last|effects seconds */
 public final class Listen {
     public static void main(String[] v) throws Exception {
         Sound s = new Sound();
@@ -15,7 +15,7 @@ public final class Listen {
         int n = Sound.RATE * Integer.parseInt(v[2]), peak = 0;
         short[] b = new short[192 * 2];
         ByteArrayOutputStream o = new ByteArrayOutputStream();
-        s.place(v[1].equals("play") ? 1 : 0, 0.5f);
+        s.place(Math.max(0, java.util.Arrays.asList("menu", "lesson", "peace", "war", "last").indexOf(v[1])), 0.5f);
         double sum = 0;
         for (int f = 0; f < n; f += 192) {
             if (fx && f % 72000 == 0) s.play(f / 72000 % rule.game.Sfx.COUNT, 1, 1, 0);

@@ -3,17 +3,17 @@ SOUNDS OF RULE IN STYLE
 Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
 @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
 
-Sounds used: arrow-hit, bell-shop, belt-buckle, bow-shot, cabasa-hit, cat-meow, cloth-rustle, cloth-tear, conga-muted, hammer-nail, hat-closed, horse-trot, impact-deep, kick-soft, knock-soft, knock-wood, land-heavy, note-celesta, note-electric_piano, note-felt_piano, note-kalimba, note-marimba, note-nylon_guitar, note-soft_pluck, note-upright_bass, note-vibraphone, open-lift, page-turn, rim-click, shaker-tick, shield-block, shine-glint, snare-brush, sparkle-magic, splash-small, step-floorboard, step-grass, swell-cymbal, swipe-cloth, tap-soft, thump-soft, tick-wood, tock-wood, whoosh-cloth
+Sounds used: arrow-hit, bell-shop, belt-buckle, bow-shot, break-crate, cabasa-hit, cat-meow, clap-group, clap-hands, cloth-rustle, cloth-tear, conga-muted, crash-bright, crowd-cheer, darbuka-hit, hammer-nail, hat-closed, hat-open, hit-punch, hit-wood, horse-trot, impact-deep, kick-punch, knock-soft, knock-wood, note-celesta, note-electric_piano, note-grand_piano, note-kalimba, note-mallet_synth, note-marimba, note-muted_guitar, note-pizzicato, note-round_bass, note-saw_lead, note-steel_drum, note-upright_bass, note-vibraphone, open-lift, page-turn, shaker-tick, shield-block, shine-glint, snare-tight, sparkle-magic, splash-small, step-floorboard, step-grass, swipe-cloth, tambourine-hit, tap-soft, tick-wood, tock-wood, tom-floor, whoosh-cloth
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
 
 - "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> page-turn
 - "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> page-turn
 - "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> page-turn
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> cabasa-hit, conga-muted, hat-closed, note-marimba, open-lift, rim-click, shaker-tick, swell-cymbal, thump-soft
-- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> cabasa-hit, clap-group, conga-muted, crash-bright, darbuka-hit, hat-closed, hat-open, note-marimba, open-lift, shaker-tick, tambourine-hit, tom-floor
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-pizzicato
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> belt-buckle, cloth-rustle
-- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click, thump-soft
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, hat-open, kick-punch, snare-tight, tom-floor
 - "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> whoosh-cloth
 - "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> whoosh-cloth
 - "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> whoosh-cloth
@@ -27,10 +27,14 @@ Those made from recordings go back to these, all in the public domain (CC0 1.0 o
 - "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-3-s1891.html> -> cat-meow
 - "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-1-s1889.html> -> cat-meow
 - "Horse Trotting" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/horse-trotting-s0610.html> -> horse-trot
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/> -> crowd-cheer
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/> -> crowd-cheer
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/> -> crowd-cheer
 - "An arrow on a target" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/an-arrow-on-a-target-s0548.html> -> arrow-hit
 - "Arrow strike.mp3 (by plantmonkey)" by plantmonkey (CC0 1.0), <https://freesound.org/people/plantmonkey/sounds/410751> -> arrow-hit
 - "Arrow Impact 4 (by Ali_6868)" by Ali_6868 (CC0 1.0), <https://freesound.org/people/Ali_6868/sounds/384911> -> arrow-hit
 - "Archery" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/archery-s0549.html> -> bow-shot
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
 
 # earshot sounds
 
