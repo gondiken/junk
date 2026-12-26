@@ -14,7 +14,7 @@ import java.io.IOException;
 import farpost.Mixer;
 import farpost.game.Sfx;
 
-/** Short effects through SoundPool; the four loops through one mixed stream on its own thread. */
+/** Short effects through SoundPool; the loops through one mixed stream on its own thread. */
 final class PhoneSound {
     private final SoundPool pool;
     private final int[] ids = new int[Sfx.NAMES.length];
@@ -50,7 +50,7 @@ final class PhoneSound {
     }
 
     void loop(int layer, float v) {
-        mixer.volume(layer, layer == 1 && othersPlaying ? 0 : v);
+        mixer.volume(layer, Sfx.music(layer) && othersPlaying ? 0 : v);
         if (v > 0) synchronized (gate) { gate.notifyAll(); }
     }
 

@@ -15,7 +15,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
 - `fencing-in-style/`: Android game. A sword duel of bent-wire figures and their shadows on a plaster wall.
 - `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
-- `far-post/`: "Freekick in Style", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
+- `far-post/`: "Freekick in Style", native Android free-kick game made of coloured powder, offline and free of purchases. Built with `build.sh`, no Gradle.
 - `first-post/`: Football in Style, a native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.
 - `cutwind/`: Kite Fight, an Android kite duel on marbled paper. Cut the rival's line with yours, one finger.
 - `waxwind/`: "Sail in Style", Android sailing race dyed like batik. Hold a finger where the boat should go and read the wind on the water.
