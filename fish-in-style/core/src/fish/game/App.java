@@ -812,6 +812,8 @@ public final class App {
         idle = finger >= 0 || t.state != Tackle.READY ? 0 : idle + dt;
         flash = Math.max(0, flash - dt * 2);
         saidT = Math.max(0, saidT - dt * 1.1f);
+        // The next bolt is coming: no word from before may hold the hand back.
+        if (said.equals("Too early") && t.fish != null && p.open(t.fish)) saidT = 0;
         for (int i = 0; i < 2; i++) heavier[i] = Math.max(0, heavier[i] - dt * 1.2f);
         lost = Math.max(0, lost - dt * 1.2f);
         caught = Math.max(0, caught - dt * 1.4f);
@@ -827,7 +829,7 @@ public final class App {
             }
             upT[i] = Math.max(0, upT[i] - dt);
         }
-        if (p.water.contest()) tilt += (U.clamp((p.total(0) - p.total(1)) * 0.05f, -0.30f, 0.30f) - tilt) * U.ease(3, dt);
+        if (p.water.contest()) tilt += (U.clamp((p.total(0) - p.total(1)) * 0.05f, wide > 0.6f * tall ? -0.10f : -0.30f, wide > 0.6f * tall ? 0.10f : 0.30f) - tilt) * U.ease(3, dt);
         sound.work(p, dt);
         sound.lively(t.state == Tackle.FIGHT ? 0.45f + 0.5f * U.sat(t.tension) : t.state == Tackle.BITE ? 0.4f : p.over != 0 ? 0 : 0.14f);
         hints(dt);
@@ -1363,7 +1365,7 @@ public final class App {
         return (pond.over == 1) == (who == 0) ? 1 : -0.6f;
     }
 
-    private int listed() { return tall < 620 ? 4 : 5; }
+    private int listed() { return wide > 0.6f * tall ? 4 : 5; }
 
     /** The heaviest few are drawn, the rest only counted. */
     private boolean shown(Pond p, int who, Fish f) {

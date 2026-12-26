@@ -393,6 +393,8 @@ public final class Pond {
         t.streak = t.rub = 0;
         t.swX = t.swY = 0;
         t.stroke = 0.3f;
+        t.wayX = 0;
+        t.wayY = -1;
         t.fish.turned = t.fish.shaken = 9;
         t.fish.stub = 1;
         t.fish.answered = true;
@@ -505,8 +507,13 @@ public final class Pond {
             l = U.len(x, y);
             if (l < 0.85f) return;
         }
-        // One stroke counts once, however long it is.
-        boolean fresh = t.stroke <= 0;
+        // One stroke counts once, however long it is; the next begins with a lift or a change of direction.
+        boolean fresh = t.stroke <= 0 || (x * t.wayX + y * t.wayY) / l < 0.2f;
+        t.wayX = x / l;
+        t.wayY = y / l;
+        // Whoever only scribbles does not see it coming.
+        boolean aimed = t.calm > 0.35f;
+        t.calm = 0;
         t.stroke = 0.16f;
         if (fresh && f.move == 'r' && f.bolts > 0 && f.turned > 0.6f && f.vigour > 0) tell(EARLY, f.x, f.y, t.who);
         if (!fresh || !open(f)) return;
@@ -523,14 +530,14 @@ public final class Pond {
                 return;
             }
             // Seen coming, before it bolts at all: worth two.
-            t.quick = f.coiled && f.move != 'z' && f.move != 'J';
+            t.quick = aimed && f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
-        } else if ((with > 0.2f || f.feint)) {
+        } else if ((with > -0.1f || f.feint) && f.shaken > 0.5f) {
             // The wrong way: it is off with a jerk.
             f.answered = true;
             t.streak = 0;
             if (f.coiled && !f.feint) { f.coiled = false; f.moveT = tell(f); }
-            miss(t, f, 0.8f, true);
+            miss(t, f, 1.15f, true);
         }
     }
 
@@ -585,6 +592,7 @@ public final class Pond {
         f.turned += dt;
         f.shaken += dt;
         t.stroke -= dt;
+        t.calm += dt;
         boolean spent = f.vigour <= 0;
         float s = 0.75f + 0.45f * f.power() + 0.2f * water.hard;
         if (!spent) swipe(t, f);
