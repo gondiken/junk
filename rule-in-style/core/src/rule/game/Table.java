@@ -301,7 +301,7 @@ public final class Table {
         long t0 = System.nanoTime();
         while (System.nanoTime() - t0 < 7000000L) {
             if (w.winner >= 0 && lesson != null) { phase = PLAY; lesson.finished(this, w.winner == 0); return; }
-            if (w.winner >= 0) { phase = LAST; since = 0; dirty = true; return; }
+            if (w.winner >= 0) { gains(); phase = LAST; since = 0; dirty = true; return; }
             if (w.now == 0) { phase = ROW; since = 0; app.sound(Sfx.COMB, 1); return; }
             boolean more = steps++ < 300 && minds[w.now].step(w);
             if (!more) { steps = 0; w.end(); }
@@ -325,8 +325,7 @@ public final class Table {
         for (World.Unit u : w.units) { Piece p = pieces.get(u.id); if (p != null) p.hearts = u.hearts; }
         past.clear();
         hurry = 1;
-        for (int i = 0; i < w.players; i++) { int[] f = Panel.from(w, i); gain[i] = 0; for (int k = 0; k < 4; k++) { more[i][k] = f[k] - was[i][k]; gain[i] += more[i][k]; } }
-        gain[0] = 0;
+        gains();
         app.sound(Sfx.TURN, 1);
         app.store();
     }
@@ -334,7 +333,7 @@ public final class Table {
     private int upTo;
     private void last(float dt) {
         if (since < 0.5f) return;
-        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; { float room = app.h - (ui.top + ui.bottom + After.TALL + 12 + (number >= 0 && w.winner == 0 && app.save.won[number] == 0 ? 26 : 0)) * ui.s, k = Math.min(app.w / (rug.land.w + 8f), room / (rug.land.h + 10f)); glideTo(rug.land.w / 2f, rug.land.h / 2f + (app.h / 2f - ui.top * ui.s - room / 2) / k, k); } for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
+        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; { float room = app.h - (ui.top + ui.bottom + After.TALL + 12 + (number >= 0 && w.winner == 0 && app.save.won[number] <= 0 ? 26 : 0)) * ui.s, k = Math.min(app.w / (rug.land.w + 8f), room / (rug.land.h + 10f)); glideTo(rug.land.w / 2f, rug.land.h / 2f + (app.h / 2f - ui.top * ui.s - room / 2) / k, k); } for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
         rug.rows = Math.min(w.rows, rug.rows + dt * Math.max(4, w.rows * 0.4f));
         rug.border();
         for (int i = 0; i < rug.shown.length; i++) if (rug.shown[i] < 1) { float k = (since - 0.7f - 1.6f * (w.h - 1 - w.y(i)) / w.h) / 0.5f; if (k > rug.shown[i]) { rug.shown[i] = Math.min(1, k); rug.stale(i); if (k >= 1) rug.around(i); } }
@@ -381,13 +380,15 @@ public final class Table {
     private boolean pinched;
     String held;
     private float heldFor;
+    /** This touch has woven already, when it came down; lifting the finger does nothing more. */
+    private boolean woven;
 
     public void touch(int what, int id, float x, float y, float t) {
         if (what == App.DOWN) {
             hurry = phase == RIVALS || phase == ROW ? 5 : 1;
             if (fingers == 0) {
                 String b = ui.at(x, y);
-                if (b != null) { ui.pressed = b; dirty = true; app.sound(Sfx.TAP, 1); if (b.equals("weave")) { held = b; heldFor = 0; press(b); } return; }
+                if (b != null) { ui.pressed = b; dirty = true; app.sound(Sfx.TAP, 1); woven = b.equals("weave"); if (woven) { held = b; heldFor = 0; press(b); } return; }
                 if (page != NONE) return;
                 sx = x; sy = y; moved = 0; downAt = t; pinched = false;
                 vx = vy = 0;
@@ -420,7 +421,7 @@ public final class Table {
         }
         if (k < 0) {
             String b = ui.pressed;
-            boolean again = held != null;
+            boolean again = woven && b != null && b.equals("weave");
             ui.pressed = null; held = null; dirty = true;
             if (what == App.UP && b != null && !again && b.equals(ui.at(x, y))) press(b);
             return;
@@ -577,6 +578,10 @@ public final class Table {
     final int[] gain = new int[4];
     private final int[][] more = new int[4][4];
     private int[][] was = new int[4][4];
+    private void gains() {
+        for (int i = 0; i < w.players; i++) { int[] f = Panel.from(w, i); gain[i] = 0; for (int k = 0; k < 4; k++) { more[i][k] = f[k] - was[i][k]; gain[i] += more[i][k]; } }
+        gain[0] = 0;
+    }
     private int warned, spoke;
     String gained(int o) {
         String[] n = {"town size", "gardens", "wonder", "honours"};
@@ -648,6 +653,9 @@ public final class Table {
         int[] go = null;
         for (int n = 0; n < 3 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && (e[0] == World.N_MOVE || e[0] == World.N_HIT)) go = e;
         int[] buy = w.p[0].threads > 0 ? m.idea(w) : null;
+        // Asked again without having followed him: something else, if there is anything.
+        String same = go == null ? "" : w.turn + ":" + go[0] + ":" + go[2] + ":" + go[4];
+        if (go != null && !quiet && same.equals(said) && buy != null) { go = null; said = ""; } else if (!quiet) said = same;
         // A town that can be founded comes before walking away from the spring.
         if (buy != null && (buy[0] >= 0 && buy[1] == World.TOWN || quiet && w.turn == 1)) go = null;
         boolean first = quiet && w.turn <= 2;
@@ -680,6 +688,7 @@ public final class Table {
         say(first ? "That was your turn. Now tap End turn." : "All done. End the turn.");
     }
     public int point = -1;
+    private String said = "";
     void say(String t) { cat = t; catFor = auto ? 9 : 7; dirty = fresh = true; app.sound(Sfx.CAT, 1); }
 
     // ---- Drawing ---------------------------------------------------------------------------------------------------------------------------------------------------

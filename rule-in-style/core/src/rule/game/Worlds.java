@@ -55,10 +55,10 @@ public final class Worlds {
         p("Sworn Friends", "Your two rivals are allies", 11, 14, Land.LAKES, 56, 28, 26, World.ALLIES, 0.65f, -1, 16, WOLF, WARRIOR, FOX, EVEN),
         p("Quiet Years", "No fighting at all", 12, 14, Land.MEADOW, 167, 26, 28, World.PEACE, 0.5f, -1, 17, RAM, GROWER, TURTLE, TRADER),
         p("The Late Start", "The others already have two towns", 11, 14, Land.HILLS, 49, 28, 26, World.HEADSTART, 0.8f, 1, 18, CRANE, SETTLER, PEACOCK, CALM),
-        p("Four Corners", "Three rivals", 13, 16, Land.MEADOW, 310, 28, 26, 0, 0.85f, -1, 19, FOX, EVEN, TURTLE, TRADER, WOLF, WARRIOR),
+        p("Four Corners", "Three rivals", 13, 16, Land.MEADOW, 233, 28, 26, 0, 0.65f, -1, 19, FOX, EVEN, TURTLE, TRADER, WOLF, WARRIOR),
         p("Short Carpet", "Only 14 turns", 10, 12, Land.LAKES, 66, 14, 99, 0, 0.95f, -1, 20, PEACOCK, GROWER, RAM, SETTLER),
-        p("Wolf Winter", "Two warlike rivals", 11, 14, Land.FOREST, 207, 28, 26, 0, 0.75f, 0, 21, WOLF, WARRIOR, FOX, WARRIOR),
-        p("Island Kings", "Three rivals across the sea", 13, 16, Land.ISLANDS, 380, 28, 26, 0, 1f, 1, 22, TURTLE, SETTLER, CRANE, TRADER, PEACOCK, BUILDER),
+        p("Wolf Winter", "Two warlike rivals", 11, 14, Land.FOREST, 174, 28, 26, 0, 0.7f, 0, 21, WOLF, WARRIOR, FOX, WARRIOR),
+        p("Island Kings", "Three rivals across the sea", 13, 16, Land.ISLANDS, 380, 28, 26, 0, 0.95f, 0, 22, TURTLE, SETTLER, CRANE, TRADER, PEACOCK, BUILDER),
         p("Desert Wonders", "Few springs, wonders worth 5 stars", 12, 14, Land.DRY, 223, 28, 28, World.RACE, 0.8f, 0, 23, RAM, BUILDER, FOX, EVEN),
         p("The Great Carpet", "Everything you know", 13, 17, Land.LAKES, 150, 30, 30, 0, 1f, 2, 24, WOLF, EVEN, CRANE, SETTLER, TURTLE, BUILDER),
     };

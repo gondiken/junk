@@ -31,6 +31,12 @@ final class After {
             u.icon(z < 6 ? Say.HEAD[z] + "0" : "gift", bx + 18, y - 13, null);
             u.text(s, bx + 32, y - 20, 12, Panel.INK, 0);
         }
+        if (t.app.freed) {
+            String s = "The next world is open too";
+            int wd = Math.round(u.wide(s, 12)) + 16, bx = u.w / 2 - wd / 2;
+            u.label(bx, y - 25, wd, 25, 0xDEA43A);
+            u.text(s, u.w / 2f, y - 20, 12, Panel.INK, 1);
+        }
         // One column for each people, one line for each kind of star.
         String[] names = {"Town sizes", "Gardens", "Wonders", "Honours"};
         int n = w.players, col = 124 / n, a = y + 32;
@@ -48,6 +54,10 @@ final class After {
         u.c.rect(x + 10, a, 212, 1, Cloth.wool(0xB9A27A));
         u.text("Stars", x + 13, a + 3, 13, Panel.INK, 0);
         for (int i = 0; i < n; i++) u.text("" + w.p[i].stars, x + 98 + i * col + col / 2f, a + 2, 14, i == w.winner ? Panel.RED : Panel.INK, 1);
+        // What the others still won after the person's last turn.
+        boolean late = false;
+        for (int i = 1; i < n; i++) if (t.gain[i] > 0) { late = true; u.text("+" + t.gain[i], x + 98 + i * col + col / 2f + (w.p[i].stars > 9 ? 11 : 7), a + 4, 9, Panel.GREEN, 0); }
+        if (late) u.text("+ last turn", x + 48, a + 5, 8.5f, Panel.GREEN, 0);
         a += 21;
         String why;
         int d = Math.abs(me[far] - it[far]);

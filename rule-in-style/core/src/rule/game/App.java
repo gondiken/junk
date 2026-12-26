@@ -222,8 +222,10 @@ public final class App {
         boolean won = t.w.winner == 0;
         sound(won ? Sfx.WIN : Sfx.LOSS, 1);
         prize = -1;
+        freed = !won && t.number >= 0 && t.number + 1 < Worlds.ALL.length && save.won[t.number] == -2;
+        if (!won && t.number >= 0 && save.won[t.number] <= 0 && save.won[t.number] > -3) save.won[t.number]--;
         if (won && t.number >= 0) {
-            boolean first = save.won[t.number] == 0;
+            boolean first = save.won[t.number] <= 0;
             if (first || t.w.turn < save.won[t.number]) save.won[t.number] = t.w.turn;
             int z = Worlds.ALL[t.number].prize;
             if (first && z >= 0) { prize = z; if (z < 6) save.peoples |= 1 << z; else { save.borders |= 1 << z - 9; save.border = z - 9; } }
@@ -233,6 +235,8 @@ public final class App {
         save.write();
     }
     int prize = -1;
+    /** The third loss has just opened the next world. */
+    boolean freed;
 
     // ---- Fingers on the pages -----------------------------------------------------------------------------------------------------------------------
 
@@ -478,10 +482,10 @@ public final class App {
 
     // The journey: rolled carpets, the first at the top; the chosen one lies open and shows what waits there.
     private static final int ROLL = 28;
-    private int opened() { return 108 + (save.coach && chosen >= 0 && chosen <= save.next() && Worlds.LESSON[chosen] >= 0 ? 28 : 0); }
+    private int opened() { return 108 + (save.coach && chosen >= 0 && chosen <= save.open() && Worlds.LESSON[chosen] >= 0 ? 28 : 0); }
     private void layJourney() { int y = 0; for (int i = 0; i < chosen; i++) y += ROLL; scroll = Math.max(0, y - 90); }
     private void journey() {
-        int x = ui.x0, top = ui.top + 36, end = ui.h - ui.bottom - 2, open = save.next();
+        int x = ui.x0, top = ui.top + 36, end = ui.h - ui.bottom - 2, open = save.open();
         scrollMax = Math.max(0, Worlds.ALL.length * ROLL + opened() - ROLL + 16 - (end - top));
         ui.band(top, end);
         int y = top + 4 - Math.round(scroll);

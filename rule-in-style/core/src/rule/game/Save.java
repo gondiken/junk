@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 /** What is kept between games. */
 public final class Save {
-    /** For each world of the journey: turns needed to win it, 0 if not yet won. */
+    /** For each world of the journey: turns needed to win it; not yet won, how often it was lost, as 0 to -3. */
     public final int[] won = new int[Worlds.ALL.length];
     /** Peoples and borders that have been won, and the ones in use. */
     public int peoples = 1, borders = 1, people, border;
@@ -58,6 +58,12 @@ public final class Save {
     }
 
     /** The next world of the journey that is not won yet. */
-    public int next() { for (int i = 0; i < won.length; i++) if (won[i] == 0) return i; return won.length - 1; }
+    public int next() {
+        for (int i = 0; i < won.length; i++) if (won[i] <= 0 && won[i] > -3) return i;
+        for (int i = 0; i < won.length; i++) if (won[i] <= 0) return i;
+        return won.length - 1;
+    }
+    /** The last world that may be played: after three losses the next one opens too, so that nobody gets stuck. */
+    public int open() { int n = 0; while (n < won.length - 1 && (won[n] > 0 || won[n] <= -3)) n++; return n; }
     public int count() { int n = 0; for (int v : won) if (v > 0) n++; return n; }
 }

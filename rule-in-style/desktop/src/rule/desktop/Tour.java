@@ -141,7 +141,12 @@ public final class Tour {
     static Mind me(Table t) { return new Mind(0, Mind.even(), 1, 7 + t.w.turn); }
     static float f(String s) { return Float.parseFloat(s); }
     static void press(String b) throws Exception { press(b, 0.6f); }
-    static void press(String b, float after) throws Exception { run(0.06f); float[] p = app.button(b); if (p == null) throw new Exception("no button " + b); tap(p[0], p[1]); run(after); }
+    static void press(String b, float after) throws Exception { run(0.06f); float[] p = app.button(b); if (p == null) throw new Exception("no button " + b);
+        int had = app.table == null ? 0 : app.table.w.p[0].threads;
+        tap(p[0], p[1]);
+        if (b.equals("weave") && app.table != null && had - app.table.w.p[0].threads > 1) System.out.println("FAULT: one tap wove " + (had - app.table.w.p[0].threads) + " threads");
+        run(after);
+    }
     /** Waits until the person may act, or everything is over. */
     static void ready() { for (int n = 0; n < 3600 && !app.table.mine() && app.table.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(0.3f); }
     /** Only the last frame before a picture is painted. */

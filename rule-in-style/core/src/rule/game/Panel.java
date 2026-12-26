@@ -45,13 +45,13 @@ final class Panel {
         int lead = 0;
         for (int i = 1; i < n; i++) if (w.p[i].stars > w.p[lead].stars) lead = i;
         for (int i = 0; i < n; i++) {
-            int x = x0 + i * each, cx = x + each / 2;
+            int x = x0 + i * each, cx = x + each / 2 - (n == 3 ? 5 : 0);
             boolean known = i == 0 || w.p[0].met[i] || !w.p[i].alive;
             int[] team = Look.TEAM[t.rug.team(i)];
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
             u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
-            if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], cx + 14, y + 21, 8.5f, GREEN, 1);
+            if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], n < 4 ? cx + (i == lead ? 27 : 24) : cx + 14, y + (n < 4 ? 3 : 19), 8.5f, GREEN, n < 4 ? 0 : 1);
             u.hit("head" + i, x, y, each, 28);
         }
         // The race: one row of knots, as long as the goal.
