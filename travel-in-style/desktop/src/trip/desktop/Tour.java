@@ -52,6 +52,7 @@ public final class Tour {
             else if (c.equals("menu") || c.equals("album") || c.equals("tips") || c.equals("play")) { auto.go(c); run(0.6f); }
             else if (c.equals("until")) { String n = a[++i]; int g = 0; while (!(auto.at() + "/" + (auto.trip() == null ? "" : auto.trip().here())).contains(n) && !auto.ended()) { auto.act(); if (g++ > 4000) throw new Exception("never " + n + ", at " + auto.at()); } }
             else if (c.equals("says")) { String n = a[++i]; int g = 0; while (!app.words().contains(n)) { if (auto.ended() || g++ > 6000) { System.out.println("nobody says " + n); break; } auto.act(); } }
+            else if (c.equals("tie")) { int g = auto.a.ties; while (auto.a.ties == g && !auto.ended()) auto.act(); }
             else if (c.equals("memory")) { int g = 0; while (!app.remembering()) { if (auto.ended() || g++ > 6000) { System.out.println("no memory"); break; } auto.act(); } }
             else if (c.equals("shot")) { Thread.sleep(150); run(0.05f); shot(); }
             else if (c.equals("journey")) {

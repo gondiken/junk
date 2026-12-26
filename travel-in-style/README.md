@@ -4,11 +4,12 @@ A story game for one Android phone or tablet, in which everything is made of str
 a barn and drives to the sea, forty years late. You drive it, and you decide who sits next to whom.
 
 - **At the wheel.** Hold to drive, let go to roll. Hills, waves, ramps, and animals that jump aside for the horn. People talk while you drive;
-  after a hard bump they start their line again.
+  after a hard bump they start their line again. Rolls of tape hang in the air: let go over a ramp to glide and catch them. Each reminds a rider of
+  something they know and makes the next big jump longer, and six of them tie two people together for one more talk.
 - **The big jump.** Between two stretches the bus takes off. Everybody floats out of their seat and can be put down in another one before she
-  lands. A faster run-up gives more time.
+  lands.
 - **One rule.** The bubble over a rider shows what is on their mind. Seat them next to somebody who knows about it, and they talk
-  on the road. Two good talks finish a rider's story; the conductor punches the ticket. Eight tickets keep the road open on the way out, nine on the way home.
+  on the road. Two good talks finish a rider's story; the conductor punches the ticket. Nine tickets keep the road open.
 - **Seven seats**, and more people than that. A rider whose ticket is punched will step off to make room, but can't help anybody after that.
 - **Lost property** from forty years ago lies on the rack. Each thing belongs to somebody.
 - **Two chapters**, about fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper

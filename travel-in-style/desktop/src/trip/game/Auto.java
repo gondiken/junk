@@ -14,7 +14,8 @@ public final class Auto {
     public int ways;
     /** The gas: -1 as a sensible driver, 0 never, 1 always. */
     public int foot = -1;
-    public String drove() { return a.motor.flights + " flights, " + String.format("%.1f", a.motor.aloft) + " s in the air, " + a.motor.bumps + " hard landings, " + a.repeats + " lines said again, rolls " + a.motor.took + " of " + a.motor.hung; }
+    public String drove() { return a.motor.flights + " flights, " + String.format("%.1f", a.motor.aloft) + " s in the air, " + a.motor.bumps + " hard landings, " + a.repeats + " lines said again, rolls " + a.motor.took + " of " + a.motor.hung + ", tickets " + seen.punched.size() + ", " + a.ties + " ties"; }
+    private Trip seen;
     private Object planned;
     private int[] want;
     private int tries;
@@ -57,7 +58,7 @@ public final class Auto {
 
     /** One sensible touch for whatever is on the screen; then a moment goes by. */
     public void act() {
-        App.Beat b = a.now;
+        App.Beat b = a.now; if (a.t != null) seen = a.t;
         // At the wheel: gas between the talks, and all the way to a jump; the horn when somebody is in the way.
         boolean fly = b instanceof App.Leap && ((App.Leap) b).up, talk = b instanceof App.Say && !((App.Say) b).asking;
         gas(foot >= 0 ? (foot == 1 || foot == 2 && !a.motor.air) && a.page == null && a.motor.on && !fly && !(b instanceof App.Say && ((App.Say) b).asking) : a.page == null && a.motor.on && !fly && !(b instanceof App.Say) && b != null && !who.equals("random"));
@@ -86,6 +87,8 @@ public final class Auto {
         Trip t = a.t;
         run(8);
         if (s.warn != null) { press("yes"); return; }
+        // The first jump: a new player follows the finger.
+        if (s instanceof App.Leap && s.shown() >= 0 && tries++ < 6) { int[] o = ((App.Leap) s).one(); World.Body b = a.w.body(o[0]); drag(x(b), y(b), a.w.busX() + App.SX[o[2]], a.w.busY() + App.seatY(o[2]) - 170); return; }
         if (!s.left.isEmpty()) {
             World.Body b = a.w.body(s.left.get(0));
             for (int i = Trip.SEATS - 1; i >= 0; i--) if (t.seat[i] < 0 && !t.gone(i)) { run(30); drag(x(b), y(b), a.w.busX() + App.SX[i], a.w.busY() + App.seatY(i) - 170); return; }

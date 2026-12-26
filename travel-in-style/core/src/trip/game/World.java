@@ -235,7 +235,7 @@ public final class World {
             if (g == 1) { x0 = f * 86; y0 = 16 + q * 8; } else if (g == 2) { x0 = f * 72; y0 = -44 + q * 10; } else if (g == 3) { x0 = f * 74; y0 = 26; x1 = f * -52; y1 = 20 + q * 9; } else if (g == 4) { x0 = f * 50; y0 = -4 + q * 12; }
             if (b.up && g < 3) { x1 = f * -58; y1 = -52 + q * 12; }
         } else if (b.up) { x0 = f * 66; y0 = -58 + 8 * (float) Math.sin(t * 7); }
-        else if (b.mood.equals("wow")) { x0 = f * 52; y0 = -34; x1 = f * -46; y1 = -34; }
+        else if (b.mood.equals("wow")) { x0 = f * 84; y0 = -30; x1 = f * -80; y1 = -22; }
         else if (b.mood.equals("glad")) { x0 = f * 64; y0 = -30 + 6 * (float) Math.sin(t * 6); }
         if (b.act != null) {
             if (b.act.equals("cheer")) { float q = (float) Math.sin(time * 11 + b.who); x0 = 64; y0 = -66 + 18 * q; x1 = -62; y1 = -66 - 18 * q; }
@@ -294,7 +294,7 @@ public final class World {
     public float inY(float y) { return (y - camY()) / zoom; }
     public void wide() { tzoom = 1; tax = 0.5f; tay = 0.52f; tfx = ink.W / 2; tfy = 0.52f * ink.H; }
     /** On the road: far enough away to see what is coming. */
-    public void ride(float z) { tzoom = z; tax = 0.03f; tay = 0.70f; tfx = 0; tfy = road; }
+    public void ride(float z) { tzoom = z; tax = 0.03f; tay = 0.745f; tfx = 0; tfy = road; }
     public void close(Body a, Body b) {
         float x = b == null ? footX(a) : (footX(a) + footX(b)) / 2, d = b == null ? 0 : Math.abs(footX(a) - footX(b));
         tzoom = Math.min(1.7f, Math.min(ink.W, 1300) / (d + 420));

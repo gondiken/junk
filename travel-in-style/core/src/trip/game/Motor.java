@@ -15,6 +15,8 @@ final class Motor {
     boolean on, gas;
     /** The road goes on making bumps of its own. */
     boolean making;
+    /** Somebody is talking. */
+    boolean easy;
     float v, vy; boolean air;
     /** Where she must stand still, or far away. */
     float stopAt = 1e9f;
@@ -58,7 +60,10 @@ final class Motor {
     private void more() {
         while (making && end < w.travelled + 5200) {
             float x = end + 260; String way = WAY[w.land.n]; made++;
-            switch (way.charAt((made + tune) % way.length())) {
+            char what = way.charAt((made + tune) % way.length());
+            // While somebody talks the road is kinder: one thing at a time, and nobody stands in the way.
+            if (easy) what = what == 'b' || what == 'u' ? 'h' : what == 'R' || what == 'g' ? 'r' : what == 'S' ? 's' : what;
+            switch (what) {
                 case 'h': put(World.HUMP, x, 1100, 130); put(World.HUMP, x + 1250, 1100, 170); reel(x + 2150, 1330); break;
                 case 'H': put(World.HILL, x, 3200, 430); reel(x + 1700, 1450); reel(x + 2600, 1500); break;
                 case 'w': put(World.WAVES, x, 3000, 110); reel(x + 1700, 1210); break;
