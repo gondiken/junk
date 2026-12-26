@@ -142,6 +142,7 @@ public final class Play {
             f.age = time;
             f.add(x, y, time);
             if (stick < 0) stick = at;
+            held();
             return;
         }
         if (f == null) return;
@@ -157,6 +158,7 @@ public final class Play {
             m.steerX = m.steerZ = 0;
             for (int i = 0; i < 3; i++) if (fingers[i].id >= 0) { stick = i; fingers[i].x0 = fingers[i].x; fingers[i].y0 = fingers[i].y; }
         }
+        held();
         if (kind == App.CANCEL) return;
         f.add(x, y, time);
         float held = time - f.age, all = U.len(f.x - f.x0, f.y - f.y0);
@@ -167,6 +169,8 @@ public final class Play {
     }
 
     private static final float FULL = 74;
+
+    private void held() { m.holding = stick >= 0; }
 
     private void steer(Finger f, float time) {
         float dx = f.x - f.x0, dy = f.y - f.y0, d = U.len(dx, dy);
@@ -221,6 +225,7 @@ public final class Play {
     void letGo() {
         for (Finger f : fingers) f.id = -1;
         stick = -1;
+        held();
         m.steerX = m.steerZ = 0;
     }
 
@@ -397,8 +402,13 @@ public final class Play {
             }
         }
         if (m.state == Match.DRAW && m.drawEarly > 0 && m.time - m.drawEarly < 0.05f) once(2, "Too soon", 9);
+        heard.clear();
+        heard.addAll(m.events);
         m.events.clear();
     }
+
+    /** What happened in the last picture, for the coach. */
+    final java.util.ArrayList<Match.Event> heard = new java.util.ArrayList<Match.Event>();
 
     private void once(int which, String s, int most) {
         if (said[which]++ < most) say(s, Ui.PALE, 1.5f);

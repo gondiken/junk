@@ -8,10 +8,10 @@ import java.nio.file.Paths;
 import javax.imageio.ImageIO;
 
 /** What the phone gives the game, on a desktop. */
-final class Desk {
+public final class Desk {
     private Desk() { }
 
-    static void assets() {
+    public static void assets() {
         final String dir = System.getProperty("assets", "assets");
         Assets.source = new Assets.Source() {
             public byte[] read(String n) {

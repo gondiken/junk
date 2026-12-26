@@ -26,6 +26,7 @@ final class Puppet {
         s = null;
         n = 6 + k.side;
         a = new Actor("keeper", c);
+        a.scale = 1.12f;
         phase = n * 1.7f;
     }
 

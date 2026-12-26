@@ -11,6 +11,8 @@ public final class Match {
     /** Why a shot went in. */
     public static final int SLID = 0, REBOUND = 1, UNSEEN = 2, CLOSE = 3, FAST = 4, EMPTY = 5, OTHER = 6;
     public static final int SITS = 14;
+    /** As on any pond: seven goals and the match is over. */
+    public static final int ENOUGH = 7;
 
     public static final class Event {
         public int what, side;
@@ -258,7 +260,7 @@ public final class Match {
     }
 
     /** How a puck slows: hardly on black ice, a lot in the white scrapings. */
-    static float drag(float v, float white) { return 0.7f + 0.07f * v + white * (9 + 0.55f * v); }
+    static float drag(float v, float white) { return 0.7f + 0.07f * v + white * (14 + 0.9f * v); }
 
     public void pass(Skater from, Skater to, float speed) {
         if (carrier != from) return;
@@ -365,6 +367,7 @@ public final class Match {
     public void flick(float dx, float dz, float hard) {
         float l = U.len(dx, dz);
         if (l < 1e-4f || me == null) return;
+        idle = 0;
         dx /= l;
         dz /= l;
         if (state == DRAW) {
@@ -439,6 +442,7 @@ public final class Match {
     /** A tap: to the team-mate nearest to it. Without the puck, take that one over. */
     public void tap(float x, float z) {
         if (state != PLAY || me == null) return;
+        idle = 0;
         Skater to = null;
         float best = 1e9f;
         for (Skater m : all) {
@@ -469,7 +473,7 @@ public final class Match {
         }
     }
 
-    void step(float dt) {
+    public void step(float dt) {
         time += dt;
         tick++;
         if (state == DRAW) {
@@ -500,6 +504,8 @@ public final class Match {
         if (me != null) steer();
         flying += dt;
         shotAge += dt;
+        idle += dt;
+        unsteered = holding ? 0 : unsteered + dt;
         savedAgo += dt;
         crossed += dt;
         ready -= dt;
@@ -508,6 +514,8 @@ public final class Match {
         if (carrier != null) carry(dt);
         else { fly(dt / 2); if (carrier == null) fly(dt / 2); }
         for (Keeper k : keeper) {
+            if (!shot) k.shotFor = -1;
+            if (carrier != null) k.oldZ = k.z;
             k.move(rink, px, pz, dt);
             if (k.hold > 0 && live) hold(k, dt);
         }
@@ -517,7 +525,7 @@ public final class Match {
         }
         if (live && carrier == null && flying > 7 && keeper[0].hold <= 0 && keeper[1].hold <= 0) { flying = 0; pvx -= px * 0.4f; pvz -= pz * 0.15f; }
         if (state == GOAL && time > 2.6f && !lesson) {
-            if (sudden) finish();
+            if (sudden || score[0] >= ENOUGH || score[1] >= ENOUGH) finish();
             else if (clock <= 0) endPeriod();
             else faceOff();
         }
@@ -558,6 +566,14 @@ public final class Match {
         say(BACK, s.x, s.z, 1, s.side, s);
     }
 
+    /** Seconds since a finger last did anything, and since it last steered. */
+    public float idle, unsteered;
+    /** A finger lies on the glass. */
+    public boolean holding;
+
+    /** With no finger on the glass the piece skates by itself, so that nobody stands frozen and whoever only taps can play too. */
+    public boolean resting() { return unsteered > 0.3f && !holding && !lesson; }
+
     /** The finger's skater. It changes by itself only when it would be silly not to. */
     private void steer() {
         if (state == PLAY) {
@@ -572,6 +588,8 @@ public final class Match {
             }
         }
         float l = U.len(steerX, steerZ);
+        if (l > 0.08f) idle = unsteered = 0;
+        else if (state == PLAY && resting()) return;
         if (l > 0.08f) {
             me.wantX = steerX / Math.max(1, l);
             me.wantZ = steerZ / Math.max(1, l);
@@ -755,13 +773,13 @@ public final class Match {
             float d = Math.min(U.len(s.x - px, s.z - pz), U.len(s.bladeX() - px, s.bladeZ() - pz) + 0.25f), r = 0.95f * (0.75f + 0.25f * s.kind.reach);
             if (d < r && 1 - d / r + 0.25f > worst) { worst = 1 - d / r + 0.25f; by = s; }
         }
-        for (Keeper k : keeper) if (k.side != c.side && U.len(px - k.x, pz - k.z) < 0.85f) {
+        for (Keeper k : keeper) if (k.side != c.side && U.len(px - k.x, pz - k.z) < 1.3f) {
             // Skating into the keeper hands it the puck.
             catchIt(k);
             return;
         }
         if (by == null) { grip = Math.min(1, grip + dt * 1.6f); return; }
-        grip -= dt * (0.5f + 1.3f * worst) / c.kind.stands;
+        grip -= dt * (0.6f + 1.5f * worst) * (by == me ? 1 : 0.45f + 1.1f * brain[by.side].style.press) / (c.kind.stands > 1 ? 1.2f : 1);
         if (grip > 0) return;
         c.blind = 0.55f;
         c.slow = 0.2f;
@@ -892,28 +910,30 @@ public final class Match {
     /** The puck reaches a keeper. */
     private boolean meets(Keeper k, float ox, float oz, float v) {
         boolean towards = k.side == 0 ? pvz > 0 : pvz < 0;
-        float a = k.z;
-        boolean through = (oz - a) * (pz - a) <= 0 && towards;
+        float a = k.z, was = k.oldZ;
+        k.oldZ = a;
+        // The keeper steps in and out itself, so where it stood before counts for where the puck was before.
+        boolean through = (oz - was) * (pz - a) <= 0 && towards;
         if (!through) {
             // A slow puck at its feet is simply picked up.
             if (state == PLAY && v < 9 && U.len(px - k.x, pz - k.z) < 0.75f && py < 0.9f && flying > 0.12f) { catchIt(k); return true; }
             return false;
         }
-        float t = Math.abs(pz - oz) < 1e-6f ? 0 : (a - oz) / (pz - oz), x = ox + (px - ox) * t, off = x - k.x;
+        float t = Math.abs(pz - oz) < 1e-6f ? 0 : U.sat((a - oz) / (pz - oz)), x = ox + (px - ox) * t, off = x - k.x;
         if (py > 1.5f || Math.abs(off) > k.cover(off < 0 ? -1 : 1) + 0.09f) return false;
         if (shot) { k.saved = 0; savedAgo = 0; savedBy = k.side; }
         px = x;
         pz = a + (k.side == 0 ? -0.12f : 0.12f);
         float wide = off / (Keeper.HALF + Keeper.THROW);
-        if (v < 13 || Math.abs(wide) < 0.24f) {
+        if (v < 13 || Math.abs(wide) < 0.42f) {
             catchIt(k);
             return true;
         }
         say(SAVE, px, pz, U.sat(v / 26), k.side, null);
         // Off the shield or the pad, out to that side.
         float hard = U.clamp(v / 24, 0.6f, 1.25f);
-        pvx = Math.signum(off) * (2.2f + 5.5f * Math.abs(wide)) * hard;
-        pvz = (k.side == 0 ? -1 : 1) * (5.4f - 2.2f * Math.abs(wide)) * hard;
+        pvx = Math.signum(off) * (4.4f + 5.0f * Math.abs(wide)) * hard;
+        pvz = (k.side == 0 ? -1 : 1) * (4.2f - 2.0f * Math.abs(wide)) * hard;
         pvy = 0.8f;
         last = nearest(k.side, null) == null ? last : last;
         shot = false;
@@ -951,15 +971,18 @@ public final class Match {
             float room = 3;
             for (Skater o : all) if (o.side != k.side && o.out <= 0) room = Math.min(room, U.line(o.x, o.z, px, pz, s.x, s.z));
             float d = U.len(s.x - px, s.z - pz), q = room - Math.abs(d - 7) * 0.12f - rink.white(px, pz, s.x, s.z);
+            q -= room < 1.2f ? 3 * (1.2f - room) : 0;
             if (q > best) { best = q; to = s; }
         }
         if (to == null) return;
+        // Nobody free: it waits a little longer for someone to get away.
+        if (best < -0.4f && k.saved < 2.2f) { k.hold = 0.12f; return; }
         float d = U.len(to.x + to.vx * 0.4f - px, to.z + to.vz * 0.4f - pz);
         Skater f = to;
         launch(f, to.x + to.vx * 0.4f - px, to.z + to.vz * 0.4f - pz, U.clamp(9 + d * 0.55f, 10, 17), 0);
         f.since = 9;
         goingTo = to;
-        for (Skater o : all) if (o.side != k.side && U.len(o.x - k.x, o.z - k.z) < 2.4f) o.blind = Math.max(o.blind, 0.35f);
+        for (Skater o : all) if (o.side != k.side && U.len(o.x - k.x, o.z - k.z) < 5) o.blind = Math.max(o.blind, 0.55f);
         if (k.side == 0 && me != null) me = to;
         say(PASS, px, pz, 0.5f, k.side, null);
     }
@@ -1047,6 +1070,6 @@ public final class Match {
         float tx = part * (Rink.MOUTH - 0.20f);
         float room = k.room(rink, sx, sz, tx, shotSpeed(s, 0.7f, carrier == null), x, v);
         if (screened(sx, sz, tx, line, s, k)) room += 0.16f;
-        return U.sat((room - 0.05f) / 0.18f);
+        return U.sat((room - 0.01f) / 0.10f);
     }
 }

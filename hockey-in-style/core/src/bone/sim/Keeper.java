@@ -4,11 +4,13 @@ package bone.sim;
 public final class Keeper {
     public final int side;
     public float x, z, vx, face;
+    /** Where it stood when the puck was last looked at. */
+    float oldZ;
     /** Reach to either side: the shield and the stick thrown out, 0..1. */
     public float left, right;
     /** How it plays: sideways speed, how long it takes to see things, how far out it stands. */
     public float quick = 3.1f, slow = 0.13f, out = 1.15f;
-    public static final float HALF = 0.60f, THROW = 0.42f, PUSH = 17f;
+    public static final float HALF = 0.73f, THROW = 0.44f, PUSH = 9f;
     /** Holds the puck until it throws it out. */
     public float hold;
     public float saved = 9, beaten = 9;
@@ -24,26 +26,39 @@ public final class Keeper {
 
     public void reset(Rink r) {
         x = vx = 0;
-        z = line(r) - (side == 0 ? out : -out);
+        z = oldZ = line(r) - (side == 0 ? out : -out);
         face = side == 0 ? U.PI : 0;
         left = right = hold = 0;
         shotFor = -1;
         for (int i = 0; i < seenX.length; i++) { seenX[i] = 0; seenZ[i] = 0; }
     }
 
+    /** Puts it where it belongs for a puck that has been at px, pz for a while. */
+    public void stand(Rink r, float px, float pz) {
+        reset(r);
+        float line = line(r), d = deep(out, px, Math.abs(line - pz));
+        x = place(r, line, out, px, pz, side);
+        z = oldZ = line + (side == 0 ? -d : d);
+        for (int i = 0; i < seenX.length; i++) { seenX[i] = px; seenZ[i] = pz; }
+    }
+
     /** Where it would like to stand for a puck at px, pz. */
     static float place(Rink r, float line, float out, float px, float pz, int side) {
         float in = side == 0 ? line - pz : pz - line;
-        if (in < 0.35f) return U.clamp(px, -1, 1) * 0.92f;
-        float d = U.len(px, in);
-        // In front of the middle of the net, a little towards the near post.
-        return U.clamp(px / d * (out + 0.12f) * 1.02f, -0.95f, 0.95f);
+        if (in < 0.35f) return U.clamp(px, -1, 1) * 1.0f;
+        // Halfway between the lines from the puck to both posts, as far out as it stands.
+        return px * Math.min(1, deep(out, px, in) / in);
+    }
+
+    /** How far out: less for a puck that is near, and close to the post for one at the side. */
+    static float deep(float out, float px, float in) {
+        return Math.min(out * U.sat(0.35f + in / 5) * 0.92f, 1.08f * Math.max(0.3f, in) / Math.max(0.01f, U.abs(px)));
     }
 
     void move(Rink r, float px, float pz, float dt) {
         seenX[at] = px;
         seenZ[at] = pz;
-        int back = Math.min(63, Math.round((slow * 0.7f) / dt));
+        int back = Math.min(63, Math.round((slow * 1.3f) / dt));
         int i = (at - back + 64) % 64;
         at = (at + 1) % 64;
         float line = line(r), aim = place(r, line, out, seenX[i], seenZ[i], side), reachL = 0, reachR = 0, top = quick;
@@ -63,7 +78,7 @@ public final class Keeper {
         x += vx * dt;
         left = U.to(left, reachL, dt * 7);
         right = U.to(right, reachR, dt * 7);
-        float in = Math.abs(line - pz), deep = out * U.sat(0.35f + in / 5) * U.cos(U.clamp(x, -1, 1) * 0.75f);
+        float deep = deep(out, seenX[i], Math.abs(line - seenZ[i]));
         z = U.ease(z, line + (side == 0 ? -deep : deep), 9, dt);
         float f = U.atan2(px - x, pz - z), home = side == 0 ? U.PI : 0;
         f = home + U.clamp(U.turn(home, f), -0.9f, 0.9f);

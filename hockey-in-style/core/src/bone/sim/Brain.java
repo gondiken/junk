@@ -15,7 +15,7 @@ public final class Brain {
     private float goX, goZ;
     private boolean firstTouch;
     private float heldFor;
-    /** Rivals that only stand and watch, for lessons. */
+    /** For lessons: somebody else moves these. */
     public boolean still;
 
     Brain(Match m, int side, Style style) {
@@ -39,13 +39,10 @@ public final class Brain {
 
     private float ahead() { return side == 0 ? -1 : 1; }
 
-    private boolean mine(Skater s) { return s.side == side && s.out <= 0 && !(side == 0 && s == m.me); }
+    private boolean mine(Skater s) { return s.side == side && s.out <= 0 && (!(side == 0 && s == m.me) || m.resting()); }
 
     void run(float dt) {
-        if (still) {
-            for (Skater s : m.all) if (mine(s)) s.wantX = s.wantZ = 0;
-            return;
-        }
+        if (still) return;
         if (m.state == Match.GOAL) { rest(); return; }
         calm -= dt;
         Skater c = m.carrier;
@@ -93,7 +90,7 @@ public final class Brain {
     }
 
     /** Goes to where the puck and this skater can meet soonest. */
-    void meet(Skater s) {
+    public void meet(Skater s) {
         float x = m.px, z = m.pz, vx = m.pvx, vz = m.pvz, top = Math.max(3, s.kind.speed * s.fit);
         for (float t = 0; t < 2.2f; t += 0.08f) {
             float d = U.len(x - s.x, z - s.z);
@@ -139,7 +136,7 @@ public final class Brain {
         // The keeper follows the puck across as fast as it can.
         float p = k.x, v = k.vx, dt = 1 / 40f;
         for (float s = 0; s < t; s += dt) {
-            float f = U.sat((s - k.slow * 0.7f) / t), aim = Keeper.place(m.rink, line, k.out, U.mix(m.px, x, f), U.mix(m.pz, z, f), k.side);
+            float f = U.sat((s - k.slow * 1.3f) / t), aim = Keeper.place(m.rink, line, k.out, U.mix(m.px, x, f), U.mix(m.pz, z, f), k.side);
             v = U.to(v, U.clamp((aim - p) * 11, -k.quick, k.quick), Keeper.PUSH * dt);
             p += v * dt;
         }
@@ -148,7 +145,7 @@ public final class Brain {
     }
 
     /** How clear the way is for a pass: metres between it and the nearest rival, less for those further along who have time to step in. */
-    float lane(float ax, float az, float bx, float bz, float speed) {
+    public float lane(float ax, float az, float bx, float bz, float speed) {
         float worst = 3, d = Math.max(0.1f, U.len(bx - ax, bz - az));
         for (Skater o : m.all) {
             if (o.side == side || !o.free()) continue;
@@ -174,12 +171,12 @@ public final class Brain {
             if (t != null && mine(t)) meet(t);
             return;
         }
-        if (c.side != side || side == 0 && c == m.me) return;
+        if (c.side != side || side == 0 && c == m.me && !m.resting()) return;
         heldFor += dt;
         wait -= dt;
         if (wait <= 0) {
             wait = style.think * (0.8f + 0.4f * U.hash(m.seed + 11 * ++thought));
-            if (decide(c, goal)) return;
+            if (!(side == 0 && c == m.me && (heldFor < 2.2f || m.idle < 2.2f)) && decide(c, goal)) return;
             path(c, goal);
         }
         go(c, goX, goZ, 1);
@@ -347,7 +344,7 @@ public final class Brain {
         float lead = c == null ? 0 : 0.28f;
         float tx = x + gx / g * gap + (c == null ? 0 : c.vx * lead), tz = z + gz / g * gap + (c == null ? 0 : c.vz * lead);
         go(s, tx, tz, 1);
-        if (c != null && calm <= 0 && winder == null && d < 2.1f && s.free() && s.slow <= 0 && c.side != side) {
+        if (c != null && s != m.me && calm <= 0 && winder == null && d < 2.1f && s.free() && s.slow <= 0 && c.side != side) {
             winder = s;
             winding = 0.24f;
             float l = Math.max(0.1f, d);

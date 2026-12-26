@@ -20,7 +20,6 @@ final class Coach {
     boolean over;
     private String says;
     private float saysFor;
-    private boolean praised;
     private float handT;
     private float evade = -1;
 
@@ -37,7 +36,7 @@ final class Coach {
     /** The match a lesson is played in. */
     static Match match(int which, Kind[] mine, int seed) {
         Rink r = new Rink(8.2f, 17.5f, which == 6 ? 0.78f : 0.18f, which == 2 ? 0.3f : 1, 0, 0, new float[0][], new float[0][]);
-        Style home = new Style().feet(0.95f).keeper(3.2f, 0.13f, 1.15f), away = new Style().feet(0.8f).defend(0, 1, 0).keeper(which == 0 ? 0.2f : 2.7f, 0.12f, 1.2f);
+        Style home = new Style().feet(0.95f).keeper(3.2f, 0.13f, 1.15f), away = new Style().feet(0.8f).defend(0, 1, 0).keeper(which == 0 ? 0.2f : which == 2 ? 1.9f : 2.5f, which == 2 ? 0.19f : 0.15f, 1.1f);
         Kind[] page = {Kind.PAGE, Kind.PAGE, Kind.PAGE};
         Match m = new Match(r, page, page, home, away, 600, seed);
         m.lesson = true;
@@ -80,8 +79,9 @@ final class Coach {
         m.shot = false;
         m.flying = 0;
         m.clock = 600;
-        for (Keeper k : m.keeper) { k.reset(m.rink); k.saved = 9; }
-        m.keeper[1].x = 0;
+        for (Keeper k : m.keeper) { k.stand(m.rink, m.px, m.pz); k.saved = 9; }
+        m.shotAge = 9;
+        m.shots[1] = 0;
     }
 
     private void set() {
@@ -89,7 +89,7 @@ final class Coach {
         rest = -1;
         still = 0;
         evade = -1;
-        slow = tries == 0 && good == 0 ? 0.6f : good == 0 ? 0.8f : 1;
+        slow = tries >= 3 * (good + 1) ? 0.45f : tries == 0 && good == 0 || tries > 1 + good ? 0.6f : good == 0 ? 0.8f : 1;
         m.crossed = 9;
         float s = good % 2 == 0 ? 1 : -1, g = -m.rink.goal;
         for (int i = 0; i < 6; i++) off(i);
@@ -102,7 +102,7 @@ final class Coach {
                 put(1, 3.4f, -7.5f, up);
                 if (stage == 0) off(1);
                 give(0);
-                if (stage == 2) { put(0, 0.5f, -7.5f, up); off(1); give(0); }
+                if (stage == 2) { put(0, 0.5f, -7.5f, up); off(1); give(0); m.keeper[1].x = -0.85f; }
                 break;
             case 1:
                 put(0, -3.6f * s, g + 5.4f, up);
@@ -112,10 +112,11 @@ final class Coach {
             case 2:
                 // The same distance to both; one way is worn white.
                 put(0, 0, g + 8.6f, up);
-                put(1, -3.9f, g + 4.4f, up);
-                put(2, 3.9f, g + 4.4f, up);
+                put(1, -4.3f, g + 3.7f, up);
+                put(2, 4.3f, g + 3.7f, up);
+                put(3, 0, g + 4.3f, 0);
                 for (int i = 0; i < 60; i++) {
-                    float t = i / 59f, x = -s * (0.6f + 2.9f * t), z = g + 7.6f - 3.0f * t;
+                    float t = i / 59f, x = -s * (0.6f + 3.2f * t), z = g + 7.6f - 3.6f * t;
                     for (int j = 0; j < 7; j++) m.rink.cut(x + 0.5f * U.sin(j * 2.1f + i), z + 0.6f * U.cos(j * 3.3f + i), 1);
                     for (int j = 0; j < 3; j++) {
                         p.w.worn.skate(20 + j, x - 0.8f, z + 0.9f * U.sin(i * 1.3f + j * 2), 0);
@@ -139,7 +140,7 @@ final class Coach {
                 break;
             case 5:
                 put(0, -2.4f * s, g + 6.6f, up);
-                put(1, 1.9f * s, g + 3.2f, up);
+                put(1, 2.7f * s, g + 2.6f, up);
                 give(0);
                 break;
             case 6:
@@ -163,19 +164,18 @@ final class Coach {
         good++;
         tell(s, 1.6f);
         rest = 1.6f;
-        praised = true;
     }
 
     private void fail(String s) {
         tries++;
         tell(s, 1.9f);
         rest = 1.9f;
-        praised = false;
     }
 
     /** Runs before the match itself. Answers how fast time goes. */
     float run(float dt) {
         time += dt;
+        if (rest >= 0) p.heard.clear();
         saysFor -= dt;
         handT += dt;
         if (rest >= 0) {
@@ -188,9 +188,11 @@ final class Coach {
         }
         still += dt;
         if (time > LONG + 6) { finish(); return 1; }
-        for (Match.Event e : m.events) hear(e);
+        for (Match.Event e : p.heard) hear(e);
+        if (rest >= 0) return 0.75f;
         float g = -m.rink.goal;
         Skater me = m.all[0];
+        for (Skater s : m.all) s.wantX = s.wantZ = 0;
         switch (which) {
             case 0:
                 if (stage == 0 && U.len(me.x - 2.6f, me.z + 2.5f) < 1.2f) { stage = 1; win("Good!"); }
@@ -202,6 +204,10 @@ final class Coach {
             case 2:
                 hold(1);
                 hold(2);
+                // He goes for any puck that takes its time.
+                if (m.carrier == null && m.goingTo != null && m.flying > 0.18f && !m.shot) m.brain[1].meet(m.all[3]);
+                if (m.carrier == m.all[3]) fail("Too slow on white ice");
+                else if (m.carrier == null && m.flying > 0.9f) fail(m.passWhite > 0.35f ? "Too slow on white ice" : "Again");
                 break;
             case 3: attackers(g); break;
             case 4: carrierRuns(dt); break;
@@ -212,7 +218,7 @@ final class Coach {
                 Skater b = m.all[3];
                 // He stands in the way and follows the puck a little.
                 float tx = U.clamp(m.px, -m.rink.w + 1.6f, m.rink.w - 1.6f) * 0.92f;
-                b.wantX = U.clamp((tx - b.x) * 0.8f, -0.55f, 0.55f);
+                b.wantX = U.clamp((tx - b.x) * 0.8f, -0.35f, 0.35f);
                 b.wantZ = 0;
                 if (m.carrier == b) fail("He caught it");
                 else if (m.carrier == m.all[1] && still > 0.3f) win("Round him!");
@@ -221,7 +227,7 @@ final class Coach {
             default: chaser(dt);
         }
         // Whoever only waits is shown again.
-        if (still > 9 && which != 3 && which != 4) { still = 0; handT = 0; tell(IDEA[which], 2.5f); if (m.carrier == null) set(); }
+        if (still > 9 && which != 3 && which != 4) { still = 0; handT = 0; if (m.carrier == null) set(); }
         return slow;
     }
 
@@ -250,19 +256,21 @@ final class Coach {
             m.shoot(b, k.x > 0 ? -1.0f : 1.0f, 0.9f, true);
         } else if (m.carrier == me) win("You shut the pass");
         else if (m.keeper[0].hold > 0) win("Your keeper had that");
-        else if (m.carrier == null && still > 6) fail("Again");
+        else if (m.carrier == null && still > 4 && m.shots[1] > 0) win("Nothing got through");
+        else if (still > 7) fail("Again");
     }
 
     private void carrierRuns(float dt) {
         Skater a = m.all[3], me = m.all[0];
         if (m.state != Match.PLAY) return;
         if (m.carrier == a) {
-            float d = U.len(a.x - me.x, a.z - me.z);
+            float d = U.len(m.px - me.x, m.pz - me.z);
             a.wantZ = 0.62f;
             a.wantX = U.clamp(-a.x * 0.08f, -0.3f, 0.3f);
             // A lunge from too far away is seen, and he steps aside.
-            if (me.lunge > 0.2f && d > 2.5f && evade < 0) evade = me.x < a.x ? 1 : 2;
-            if (evade > 0) { a.wantX = evade == 1 ? 0.9f : -0.9f; }
+            if (me.lunge > 0.1f && d > 3.1f && evade < 0) { evade = me.x < a.x ? 1 : 2; me.blind = 1.6f; }
+            if (evade > 0) { a.wantX = evade == 1 ? 0.75f : -0.75f; me.slow = 0.5f; }
+            if (evade > 0 && a.z > me.z + 0.6f) { fail("Too early: wait"); return; }
             if (a.z > 11) { fail(evade > 0 ? "Too early: wait" : "Now go to him"); }
         } else if (m.carrier == me || m.carrier == null && m.last == me && still > 0.4f) win("Got it!");
         else if (m.keeper[0].hold > 0) fail("Again");
@@ -301,6 +309,7 @@ final class Coach {
 
     private void hear(Match.Event e) {
         if (rest >= 0) return;
+        if (which == 2 && e.what == Match.CATCH && e.side == 0) { if (m.passWhite < 0.35f) win("Fast over black ice"); else fail("Too slow on white ice"); return; }
         if (e.what == Match.SCORED) {
             if (which == 3) fail("Stand between the two");
             else if (which == 0 && stage == 2) win("Goal!");
@@ -309,11 +318,11 @@ final class Coach {
             else if (which == 5) win(m.why == Match.REBOUND ? "That is a rebound" : "Goal!");
         } else if (e.what == Match.SAVE && e.side == 1) {
             if (which == 5 && e.force > 0.4f) tell("Now! Shoot again", 1.5f);
-            else if (which == 2) fail(m.passWhite > 0.35f && m.crossed < 1.5f || p.flicked > 0 && m.passWhite > 0.35f ? "Too slow on white ice" : "I was ready");
+            else if (which == 2) fail(m.passWhite > 0.35f ? "Too slow on white ice" : "I was ready");
             else if (which > 0) fail("I was ready");
             else set();
         } else if ((e.what == Match.MISS || e.what == Match.POST) && (which == 1 || which == 2)) fail("Just wide");
-        else if (e.what == Match.STEAL && e.side == 1 && which < 3) fail("Again");
+        else if (e.what == Match.STEAL && e.side == 1 && which < 2) fail("Again");
     }
 
     private void finish() {
@@ -327,7 +336,7 @@ final class Coach {
         float y = u.top + 16;
         u.tablet("bone", 60, y, 880, 128, 1);
         u.sign("coach", 134, y + 64, 48, Ui.INK, 1);
-        String s = saysFor > 0 && says != null ? says : line();
+        String s = saying();
         u.fit(true, s, 540, y + 64, 60, 680, 1, Ui.INK, 1);
         for (int i = 0; i < need; i++) u.sign("puck", 500 + (i - (need - 1) / 2f) * 64, y + 166, 26, i < good ? Ui.GOLD : 0x8DA0A4, i < good ? 1 : 0.55f);
         if (rest < 0 && good < need) hand(u);
@@ -338,7 +347,7 @@ final class Coach {
         switch (which) {
             case 0: return stage == 0 ? "Drag to skate" : stage == 1 ? "Flick to pass" : "Flick to shoot";
             case 1: return m.carrier == m.all[0] ? "Pass across" : "Shoot at once!";
-            case 2: return m.carrier == m.all[0] ? "Pass over black ice" : "Shoot at once!";
+            case 2: return "Pass over black ice";
             case 3: return "Stand between the two";
             case 4: return U.len(m.px - m.all[0].x, m.pz - m.all[0].z) < 2.9f ? "Flick at him!" : "Get in his way";
             case 5: return m.shots[0] > 0 && m.shotAge < 3 ? "Shoot again!" : "Shoot at the far side";
@@ -360,7 +369,7 @@ final class Coach {
                 else { x1 = 0.9f; z1 = g; }
                 break;
             case 1: if (m.carrier == m.all[0] || m.coming() && m.me == m.all[0]) { x1 = m.all[1].x; z1 = m.all[1].z; } else { x0 = m.all[1].x; z0 = m.all[1].z; x1 = -0.7f * s * -1; z1 = g; x1 = 0.9f * s; } break;
-            case 2: if (m.carrier == m.all[0]) { x1 = 3.9f * s; z1 = g + 4.4f; } else { x0 = m.me.x; z0 = m.me.z; x1 = 0.9f * s; z1 = g; } break;
+            case 2: if (m.carrier == m.all[0]) { x1 = 4.3f * s; z1 = g + 3.7f; } else return; break;
             case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = (m.all[3].x + m.all[4].x) / 2; z1 = (m.all[3].z + m.all[4].z) / 2; drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
             case 4: x0 = m.all[0].x; z0 = m.all[0].z; x1 = m.px; z1 = m.pz; if (U.len(x1 - x0, z1 - z0) > 2.9f) return; break;
             case 5: x1 = 0.95f * s; z1 = g; break;
@@ -377,5 +386,9 @@ final class Coach {
         u.sign("finger", hx + 14, hy + 60, 58, Ui.PALE, al);
     }
 
-    boolean praise() { return praised; }
+    String saying() { return saysFor > 0 && says != null ? says : line(); }
+
+    int right() { return good; }
+
+    int wrong() { return tries; }
 }

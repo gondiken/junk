@@ -2,8 +2,8 @@ package bone.sim;
 
 /** Computer against computer, to see whether matches look like hockey: Lab [matches]. */
 public final class Lab {
-    static final String[] WHAT = {"pass", "shot", "catch", "save", "post", "wall", "hit", "steal", "goal", "whistle", "drop", "foul", "back", "miss", "block", "horn", "lunge", "snow", "stuck"};
-    static final String[] WHY = {"slid", "rebound", "unseen", "close", "fast", "empty", "other"};
+    public static final String[] WHAT = {"pass", "shot", "catch", "save", "post", "wall", "hit", "steal", "goal", "whistle", "drop", "foul", "back", "miss", "block", "horn", "lunge", "snow", "stuck"};
+    public static final String[] WHY = {"slid", "rebound", "unseen", "close", "fast", "empty", "other"};
 
     static void play(String name, Kind[] a, Kind[] b, Style s, Style t, int n) {
         int[] ev = new int[WHAT.length], why = new int[7], goals = new int[2], shots = new int[2];
@@ -41,11 +41,13 @@ public final class Lab {
         Style weak = new Style().feet(0.75f).mind(0.5f, 0.1f, -0.35f, 0.1f).defend(0.1f, 1, 0).keeper(2.4f, 0.18f, 1.0f);
         Style mid = new Style().feet(0.88f).mind(0.32f, 0.6f, -0.12f, 0.6f).defend(0.4f, 1, 1).keeper(3.0f, 0.15f, 1.1f);
         Style top = new Style().feet(1).mind(0.2f, 1, -0.02f, 1).defend(0.7f, 1, 2).keeper(3.5f, 0.12f, 1.2f);
+        if (a.length < 2) {
         play("weak-weak", p, p, weak, weak, n);
         play("mid-weak", p, p, mid, weak, n);
         play("mid-mid", p, p, mid, mid, n);
         play("top-mid", p, p, top, mid, n);
         play("top-top", p, p, top, top, n);
-        for (Kind k : n > 30 ? new Kind[0] : Kind.values()) play(k + "S vs pages", new Kind[]{k, k, k}, p, mid, mid, n);
+        }
+        for (Kind k : Kind.values()) play(k + "S vs pages", new Kind[]{k, k, k}, p, mid, mid, n);
     }
 }

@@ -38,15 +38,15 @@ public final class Rivals {
 
     private static Style s(float level) {
         // level 0..1 through the whole journey.
-        float l = level;
+        float l = 0.03f + 0.80f * (float) Math.pow(level, 0.72);
         return new Style().feet(0.66f + 0.33f * l).mind(0.60f - 0.42f * l, 0.05f + 0.95f * l, -0.38f + 0.36f * l, 0.05f + 0.9f * l).defend(0.10f + 0.65f * l, 1, 0)
             .keeper(2.2f + 1.9f * l, 0.20f - 0.10f * l, 1.0f + 0.2f * l).draw(0.62f - 0.34f * l);
     }
 
     public static final Team[] ALL = {
         // Mill Pond: soft snow, everything to learn.
-        new Team("Pond Pages", RED, "PPP", "They shoot from anywhere", "Make their keeper slide", 0, s(0.00f)),
-        new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.04f)),
+        new Team("Pond Pages", RED, "PPP", "They shoot from anywhere", "Make their keeper slide", 0, new Style().feet(0.46f).mind(1.2f, 0, -0.55f, 0).defend(0, 1, 0).keeper(1.6f, 0.30f, 0.9f).draw(1.0f)),
+        new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.02f).keeper(1.9f, 0.24f, 0.95f)),
         new Team("Bakers", RED, "PRP", "They chase the puck", "Pass before they reach you", 2, s(0.09f).defend(0.35f, 2, 0)),
         new Team("Night Watch", RED, "RPR", "Hard to knock over", "Take the pass, not the rook", 3, s(0.13f)),
         new Team("Bell Ringers", RED, "PNP", "They pass across the goal", "Stand in the pass", 3, s(0.17f).mind(0.42f, 0.75f, -0.2f, 0.6f)),
