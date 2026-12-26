@@ -282,6 +282,64 @@ def ideas():
         p.line([(-38, 52), (38, 52)], '#a05a2c', 8)
     flat('idea9', 130, 130, hour)
 
+    def moss(p):
+        for i, (x, y, r) in enumerate(((-38, 26, 20), (-14, 14, 25), (16, 16, 25), (40, 28, 19), (0, 34, 26), (-26, 38, 18), (28, 40, 18))):
+            p.oval(x, y, r, r, G if i % 2 else '#7cc04a')
+        for x, y in ((-30, 22), (6, 10), (32, 26), (-4, 36)):
+            p.oval(x, y, 5, 5, W)
+        drop(p, 0, -36, .42, BL)
+    flat('idea10', 130, 130, moss)
+
+    def gate(p):
+        for y in (30, 48):
+            p.line([(-54, y), (54, y)], '#8a4f28', 9)
+        for x in (-40, -14, 14, 40):
+            p.line([(x - 7, 54), (x + 7, 24)], '#d89a54', 7)
+        bloom(p, 0, -14, .92, '#f2536b', Y)
+    flat('idea11', 130, 130, gate)
+    flat('idea12', 130, 130, lambda p: (drop(p, -28, -10, .72, '#2fb04c'), drop(p, 28, 8, .72, '#8a3ed6')))
+
+    def molten(p):
+        p.path('M -54 -6 Q -30 -34 0 -18 Q 30 -34 54 -6 L 54 44 Q 0 58 -54 44 Z', '#e8481a')
+        p.path('M -46 2 Q -20 -14 0 2 Q 24 18 46 0', '#ffc83e', 9)
+        p.path('M -44 28 Q -16 14 8 28 Q 26 38 44 26', '#ff8a24', 7)
+        p.poly([(4, -58), (34, -34), (22, -8), (-6, -16)], '#2f7f6c')
+        p.poly([(4, -58), (34, -34), (10, -34)], '#a8dcc8')
+    flat('idea13', 130, 130, molten)
+
+    def climb(p):
+        for x, y, r in ((0, -34, 20), (-22, -22, 16), (22, -20, 16), (0, -16, 18)):
+            p.oval(x, y, r, r * .9, W)
+        for x in (-24, 0, 24):
+            p.path('M %d 50 Q %d 34 %d 22 Q %d 10 %d 0' % (x, x - 12, x, x + 12, x), W, 8)
+        p.poly([(-12, -30), (0, -46), (12, -30)], BL)
+        p.line([(0, -34), (0, -12)], BL, 8)
+    flat('idea14', 130, 130, climb)
+
+    def chain(p):
+        bloom(p, -32, -26, .58, '#ffc02e', '#7a3418')
+        p.path('M -6 -26 Q 34 -28 32 2', K, 7)
+        p.poly([(18, -4), (46, -4), (32, 16)], K)
+        bloom(p, 30, 36, .52, '#f2536b', Y)
+    flat('idea15', 130, 130, chain)
+
+    def floors(p):
+        for y, x0, x1 in ((-22, -52, 20), (22, -20, 52)):
+            p.line([(x0, y), (x1, y)], '#5a5862', 12)
+        drop(p, -22, -46, .34, BL)
+        p.path('M 36 -24 L 36 -4', BL, 9)
+        bloom(p, 22, 0, .40, '#f2536b', Y)
+        p.path('M -36 24 L -36 44', BL, 9)
+        bloom(p, -8, 44, .34, '#ffc02e', '#7a3418')
+    flat('idea16', 130, 130, floors)
+
+    def every(p):
+        for k, h in enumerate((BL, G, Y, '#ff8a24', R, '#8a3ed6')):
+            with p.at(0, 0, 1, 60 * k):
+                p.path('M 0 -10 Q -24 -34 0 -58 Q 24 -34 0 -10 Z', h)
+        p.oval(0, 0, 13, 13, W)
+    flat('idea17', 130, 130, every)
+
 
 def hand():
     def f(p):
@@ -307,7 +365,8 @@ def text(name, s, size, ink, w=None):
     put(name, surf.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType).astype(float))
 
 
-WORDS = ['Rub the sand', 'Loose sand pours', 'Share the water', 'Stones roll', 'Rub to melt', 'Keep foxes dry', 'Match the colors', 'Hot coals make steam', 'Corks float', 'Turn it over']
+WORDS = ['Rub the sand', 'Loose sand pours', 'Share the water', 'Stones roll', 'Rub to melt', 'Keep foxes dry', 'Match the colors', 'Hot coals make steam', 'Corks float', 'Turn it over',
+         'Moss drinks first', 'Flowers open gates', 'Blue and yellow?', 'Glass melts and sets', 'Steam climbs']
 
 
 def label():
@@ -405,15 +464,15 @@ def jar_mask(kind):
 
 def jars():
     lv = re.split(r'(?m)^(?=bottle )', open(OUT + '/bottles.txt').read())[1:]
-    a = np.zeros((5 * JH, 12 * JW, 4), np.uint8)
+    a = np.zeros((9 * JH, 12 * JW, 4), np.uint8)
     for n, t in enumerate(lv):
         kind, top = [int(v) for v in t.split()[1:3]]
         d, u, gy = jar_mask(kind)
         im = np.asarray(Image.fromarray(pictures.scene(n)).resize((JW, JH), Image.LANCZOS)).astype(float)
         a[n // 12 * JH:(n // 12 + 1) * JH, n % 12 * JW:(n % 12 + 1) * JW] = np.dstack([im, 255. * ((d > 0) & (gy >= top))]).astype(np.uint8)
     Image.fromarray(a).quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(OUT + '/jars.png')
-    a = np.zeros((JH, 8 * JW, 4), np.uint8)
-    for k in range(8):
+    a = np.zeros((JH, 11 * JW, 4), np.uint8)
+    for k in range(11):
         d, u, gy = jar_mask(k)
         al = np.where(d > 0, .10 + .20 * np.abs(u) ** 4, 0)
         c = np.ones((JH, JW, 3)) * np.array([236, 246, 238.])
@@ -474,7 +533,7 @@ if __name__ == '__main__':
     ideas()
     hand()
     label()
-    text('of', '/180', 60, '#d8b890')
+    text('of', '/324', 60, '#d8b890')
     for i in range(10):
         text('d%d' % i, str(i), 96, '#ffeccb')
     for i, w in enumerate(WORDS):

@@ -1,9 +1,9 @@
-# The sixty bottles, six to a shelf. Every bottle carries one answer, which check.sh plays. See Level.java for the words.
+# The bottles, six to a shelf. Every bottle carries one answer, which check.sh plays. See Level.java for the words.
 
 # ---- 1. Dig ----
 bottle 0 60
 pic 0
-best 330
+best 190
 words 0
 pool 72 96 38 22 86
 cave p 47 129 97 129 86 160 58 160
@@ -27,11 +27,12 @@ rub 100 96 116 130 112 156 72 188 72 196
 
 bottle 5 78
 pic 3
-best 1950
+best 1090
 pool 62 106 24 15 98
 cave o 74 160 26 14
 pot 72 220 380
-rub 80 114 114 140 114 178 74 212
+rub 73 119 73 133 74 147 74 161 74 175 74 189 74 203 74 211
+settle
 
 bottle 0 60
 pic 4
@@ -44,16 +45,17 @@ rub 46 94 88 126 92 150 56 172 60 196 108 218
 
 bottle 2 60
 pic 5
-best 2700
+best 2100
 pool 34 92 26 26 72
 slab c 74 62 74 178 5
 pot 112 176 240
-rub 34 112 40 190 90 192 90 158 108 158
+rub 44 116 44 130 44 144 44 158 52 172 66 186 80 190 94 186 108 174 108 174
+settle
 
 # ---- 2. Loose sand ----
 bottle 0 60
 pic 6
-best 2200
+best 2130
 words 1
 pool 72 80 36 13 74
 loose b 30 108 114 156
@@ -62,20 +64,17 @@ rub 42 86 18 110 18 164 66 196
 
 bottle 1 66
 pic 7
-best 2800
+best 1790
 pool 72 88 34 14 82
 loose b 2 114 142 132
 cave o 104 200 22 24
 pot 44 212 340
-rub 104 130 104 184
+rub 51 99 51 113 51 127 51 141 51 155 51 169 51 183 48 197 47 203
 settle
-rub 56 98 40 120 42 204
-settle
-rub 42 120 42 204
 
 bottle 0 60
 pic 8
-best 2300
+best 1980
 pool 34 84 24 18 74
 loose p 68 60 140 60 140 160 84 160
 pot 112 216 420
@@ -83,7 +82,7 @@ rub 34 94 34 160 54 192 106 208
 
 bottle 5 78
 pic 9
-best 1800
+best 1460
 pool 60 104 20 14 96
 loose o 56 156 24 22
 cave c 98 128 116 186 6
@@ -93,7 +92,7 @@ rub 46 112 20 150 24 190 48 216
 
 bottle 2 60
 pic 10
-best 2400
+best 2310
 pool 72 82 38 14 74
 loose b 48 102 96 190
 slab c 36 108 36 186 4
@@ -103,7 +102,7 @@ rub 38 88 22 110 22 180 40 206 66 218
 
 bottle 0 60
 pic 11
-best 1250
+best 1200
 loose b 2 60 142 84
 pool 72 118 34 16 110
 slab c 28 150 116 150 5
@@ -113,7 +112,7 @@ rub 42 122 16 146 18 196
 # ---- 3. Sharing ----
 bottle 0 60
 pic 12
-best 2300
+best 2010
 words 2
 pool 72 86 40 20 76
 pot 32 190 420
@@ -123,7 +122,7 @@ rub 98 98 112 184
 
 bottle 1 66
 pic 13
-best 1550
+best 1370
 pool 50 96 28 17 88
 pot 44 170 260
 pot 100 214 320
@@ -133,7 +132,7 @@ rub 52 164 96 206
 
 bottle 2 60
 pic 14
-best 3500
+best 3100
 pool 72 84 40 18 72
 pot 26 194 300
 pot 72 234 260
@@ -146,7 +145,7 @@ rub 36 188 40 210 66 226
 
 bottle 3 48
 pic 15
-best 2950
+best 2610
 pool 72 72 40 14 64
 pot 34 160 240
 pot 110 160 240
@@ -159,7 +158,7 @@ rub 40 154 50 190 68 224
 
 bottle 0 60
 pic 16
-best 3900
+best 3480
 pool 34 84 24 14 76
 pool 112 84 24 14 76
 slab c 4 122 82 146 5
@@ -171,18 +170,20 @@ rub 38 94 88 124 96 150 88 190 110 218
 
 bottle 6 58
 pic 17
-best 3450
+best 2730
 pool 72 80 38 17 68
 loose b 34 112 108 152
 pot 38 188 440
 pot 104 226 440
-rub 38 88 20 120 32 178
-rub 106 88 126 120 118 180 108 218
+rub 42 90 29 104 27 118 27 132 27 146 27 160 35 174 35 179
+settle
+rub 33 148 45 162 59 176 73 190 87 204 100 217
+settle
 
 # ---- 4. Rolling stones ----
 bottle 0 60
 pic 18
-best 1850
+best 1620
 words 3
 pool 72 82 36 14 75
 ball 72 136 11
@@ -191,7 +192,7 @@ rub 44 88 34 130 44 180 68 204
 
 bottle 1 66
 pic 19
-best 1750
+best 1540
 pool 42 96 24 18 86
 cave o 72 166 24 14
 cave c 72 176 72 214 6
@@ -207,7 +208,7 @@ rub 40 108 50 150 56 158
 
 bottle 0 60
 pic 20
-best 2100
+best 1890
 slab c 14 104 58 142 5
 slab c 130 104 86 142 5
 pool 72 108 44 28 92
@@ -221,7 +222,7 @@ rub 72 146 66 158
 
 bottle 2 60
 pic 21
-best 2300
+best 2000
 pool 72 80 38 13 72
 loose b 56 116 88 176
 ball 72 104 10
@@ -230,7 +231,7 @@ rub 40 86 24 120 24 176 42 200 66 210
 
 bottle 5 78
 pic 22
-best 1400
+best 1230
 pool 60 104 20 12 97
 ball 82 130 8
 ball 58 150 8
@@ -240,7 +241,7 @@ rub 72 110 102 140 108 206
 
 bottle 0 60
 pic 23
-best 3300
+best 2230
 pool 72 82 46 14 74
 ball 36 126 11
 ball 108 126 11
@@ -249,13 +250,15 @@ pot 108 224 320
 slab c 72 130 72 180 5
 slab c 20 174 44 174 4
 slab c 100 196 126 196 4
-rub 62 92 60 150 58 182 44 194
-rub 82 92 82 178 88 202 104 217
+rub 55 95 55 109 55 123 55 137 55 151 55 165 54 179 40 193 40 193
+settle
+rub 59 182 72 192 86 201 100 215 104 217
+settle
 
 # ---- 5. Ice ----
 bottle 0 60
 pic 24
-best 1200
+best 1070
 words 4
 ice o 72 92 34 20
 pot 72 200 420
@@ -265,27 +268,40 @@ rub 50 84 94 84 94 100 50 100
 
 bottle 6 58
 pic 25
-best 2400
+best 1240
 ice o 40 88 24 20
 ice o 104 110 22 18
 pot 72 206 700
-rub 40 100 68 196
-rub 104 120 76 196
-rub 26 90 54 90 54 80 28 80 28 98 52 98
-rub 92 108 118 108 118 116 92 116 92 100 116 100
+rub 94 126 94 140 94 154 94 168 85 182 75 196 75 197
+rub 97 95 111 95
+rub 89 104 119 104
+rub 88 113 120 113
+rub 93 122 115 122
+settle
 
 bottle 2 60
 pic 26
-best 800
+best 480
 pool 40 92 28 20 80
 ice c 84 66 84 140 9
 slab c 84 150 84 214 6
 pot 116 178 420
-rub 52 104 84 122 112 168
+rub 92 143 104 155 113 169 113 169
+rub 84 59 84 59
+rub 80 68 88 68
+rub 80 77 88 77
+rub 80 86 88 86
+rub 80 95 88 95
+rub 80 104 88 104
+rub 80 113 88 113
+rub 80 122 88 122
+rub 80 131 88 131
+rub 80 140 88 140
+settle
 
 bottle 1 66
 pic 27
-best 2450
+best 2170
 ice b 36 84 108 104
 ball 72 122 12
 pot 72 208 420
@@ -296,18 +312,22 @@ rub 40 102 104 102
 
 bottle 0 60
 pic 28
-best 3050
+best 2050
 pool 72 84 36 14 76
 ice c 20 134 124 134 8
 cave o 72 160 34 16
 pot 28 214 300
 pot 116 214 300
-rub 42 90 22 126 22 180 26 206
-rub 102 90 122 126 122 180 118 206
+rub 72 142 66 156 52 170 47 184 33 198 31 205
+rub 18 131 126 131
+rub 20 140 124 140
+settle
+rub 103 166 105 180 107 194 113 205
+settle
 
 bottle 5 78
 pic 29
-best 1800
+best 1500
 ice o 62 108 20 18
 loose b 70 140 110 176
 pot 90 222 460
@@ -317,7 +337,7 @@ rub 48 104 76 104 76 112 48 112 50 98 72 98
 # ---- 6. Sleeping foxes ----
 bottle 0 60
 pic 30
-best 2150
+best 1870
 words 5
 pool 72 86 36 18 77
 fox 72 160
@@ -326,7 +346,7 @@ rub 44 94 26 130 26 180 66 212
 
 bottle 1 66
 pic 31
-best 1500
+best 1310
 pool 44 96 26 18 86
 fox 80 158
 pot 104 200 320
@@ -335,42 +355,47 @@ rub 62 108 104 140 106 192
 
 bottle 2 60
 pic 32
-best 2600
+best 1830
 pool 36 84 26 16 75
 pool 108 84 26 16 75
 fox 36 150
 fox 108 200
 pot 36 224 360
 pot 108 150 360
-rub 108 96 108 142
-rub 48 96 66 130 66 180 42 216
+rub 108 100 108 114 108 128 108 141
+settle
+rub 100 144 92 154 81 168 67 182 53 196 39 210 39 215
+settle
 
 bottle 0 60
 pic 33
-best 1150
+best 760
 pool 72 84 36 16 74
 pot 62 160 300
 ball 62 126 10
 cave c 84 160 110 190 5
 fox 114 214
-rub 44 92 30 126 40 150 58 154
+rub 79 99 79 113 79 127 70 141 65 151
+settle
 
-bottle 6 58
+bottle 4 60
 pic 34
-best 3750
-ball 72 122 10
-pool 72 82 36 18 72
-fox 72 176
-pot 40 220 300
-pot 104 220 300
-slab c 34 150 56 150 4
-slab c 88 150 110 150 4
-rub 42 88 18 130 22 180 38 212
-rub 102 88 126 130 122 180 106 212
+best 1770
+pool 34 90 26 23 72
+slab c 72 60 72 156 4
+ice o 72 178 24 10
+pot 112 150 190
+fox 72 222
+rub 38 108 44 172
+rub 52 172 92 172
+rub 52 180 92 180
+rub 54 187 90 187
+rub 94 174 112 140
+
 
 bottle 0 60
 pic 35
-best 2450
+best 2140
 ice o 36 88 24 18
 loose b 80 106 124 150
 fox 84 194
@@ -380,21 +405,23 @@ rub 40 98 58 160 58 208 80 214 110 222
 rub 20 88 52 88 52 80 24 80 24 96 48 96
 
 # ---- 7. Two waters ----
-bottle 2 60
+bottle 0 60
 pic 36
-best 2600
-words 6
-pool 38 86 28 17 78 red
-pool 106 86 28 17 78 yellow
-slab c 72 62 72 120 4
-pot 38 196 340 red
-pot 106 196 340 yellow
-rub 38 98 38 188
-rub 106 98 106 188
+best 3080
+pool 36 98 18 32 100 yellow
+pool 114 84 20 15 80 red
+pot 20 224 240 yellow
+pot 86 176 360 mix
+fox 60 212
+rub 22 110 10 118 8 150 16 214
+settle
+rub 112 94 92 166
+rub 40 124 52 140 80 166
+
 
 bottle 0 60
 pic 37
-best 2350
+best 2090
 pool 38 86 28 17 78 red
 pool 106 86 28 17 78 yellow
 pot 72 204 500 mix
@@ -403,46 +430,51 @@ rub 100 98 76 160
 settle
 rub 72 160 72 196
 
-bottle 1 66
+bottle 6 60
 pic 38
-best 3550
-pool 44 94 24 16 85 red
-pool 100 94 24 16 85 yellow
-pot 104 170 260 red
-pot 40 216 260 yellow
-slab c 72 66 72 108 4
-slab c 34 150 92 138 5
-rub 58 102 84 122 104 140 104 162
+best 2540
+pool 32 88 24 20 74 red
+pool 114 84 20 15 79 yellow
+slab c 72 60 72 150 4
+slab c 22 138 68 138 4
+pot 112 146 460 mix
+fox 72 214
+rub 18 100 10 116 10 146 40 166 72 168 96 164 110 136
 settle
-rub 114 104 128 134 128 182 100 206 46 210
+rub 114 94 113 136
+
 
 bottle 0 60
 pic 39
-best 3450
-pool 36 86 26 18 76 red
-pool 108 86 26 18 76 yellow
-pot 30 176 240 red
-pot 114 176 240 yellow
-pot 72 226 300 mix
-rub 30 98 30 168
-rub 114 98 114 168
-rub 40 172 68 216
-rub 104 172 76 216
+best 4050
+pool 122 86 16 15 80
+pool 72 82 18 14 77 red
+pool 24 84 18 15 79 yellow
+pot 96 154 380 mix
+pot 32 220 260
+fox 60 184
+rub 26 94 78 130 92 144
+rub 76 92 94 142
+settle
+rub 132 92 134 112 134 160 110 200 40 212
 
-bottle 3 48
+
+bottle 2 60
 pic 40
-best 2400
-pool 72 68 38 14 60 red
-ice o 72 164 24 14 yellow
-pot 34 214 240 red
-pot 106 214 240 yellow
-rub 44 76 40 104 28 160 32 206
-rub 84 168 104 206
-rub 54 164 90 164 90 158 56 158
+best 3370
+pool 30 84 20 15 73 red
+pool 114 84 20 15 73
+pot 42 152 260
+pot 104 216 240 red
+fox 70 186
+rub 112 94 64 128 46 142
+settle
+rub 18 92 12 112 12 158 30 196 60 204 98 208
+
 
 bottle 5 78
 pic 41
-best 2900
+best 2570
 pool 58 104 16 14 96 red
 pool 92 112 16 14 104 yellow
 fox 72 158
@@ -455,17 +487,18 @@ rub 90 196 72 206
 # ---- 8. Hot coals ----
 bottle 0 60
 pic 42
-best 2200
+best 1330
 words 7
 pool 36 196 26 20 182
 ember c 62 236 96 236 6
 pot 108 120 220
-rub 38 212 54 230 72 224
-rub 76 224 104 166 104 112
+rub 59 224 51 210 51 196 51 182 62 168 76 154 90 140 101 126 104 118
+rub 49 213 59 224
+settle
 
 bottle 2 60
 pic 43
-best 2200
+best 1870
 pool 72 84 36 15 75
 ember c 34 146 110 146 7
 pot 72 212 360
@@ -473,7 +506,7 @@ rub 40 92 16 130 18 176 66 204
 
 bottle 1 66
 pic 44
-best 3000
+best 2730
 pool 46 150 28 20 138
 ember o 104 226 18 8
 pot 108 110 200
@@ -484,41 +517,49 @@ rub 106 214 116 170 114 104
 
 bottle 0 60
 pic 45
-best 3350
+best 1230
 pool 34 176 24 22 160
 ember c 40 238 80 238 6
 slab c 52 150 112 164 5
 fox 28 122
 pot 72 108 240
-rub 36 194 44 228 60 226
-rub 70 226 126 176 122 140 82 124 80 104
+rub 40 225 40 211 40 197 40 183 40 169 40 155 41 141 55 127 65 113 68 106
+rub 41 197 41 211 41 225 41 225
+settle
 
-bottle 5 78
+bottle 0 60
 pic 46
-best 2200
-ice o 46 196 24 18
-ember o 96 238 20 8
-pot 88 128 240
-rub 46 204 74 232 90 226
-rub 28 196 64 196 64 188 32 188 32 204 58 204
-rub 98 226 104 170 94 122
+best 3450
+pool 30 84 20 15 75 red
+pool 114 84 20 15 75
+pot 46 146 280
+pot 112 222 260 red
+ember c 66 186 96 186 5
+fox 20 240
+rub 112 94 70 126 50 136
+settle
+rub 18 92 12 112 12 158 34 204 66 212 104 214
 
-bottle 2 60
+
+bottle 0 60
 pic 47
-best 4400
-pool 36 160 26 20 146 red
-pool 108 86 26 17 78 yellow
-ember c 58 238 90 238 6
-pot 34 100 200 red
-pot 110 200 320 yellow
-rub 108 96 110 192
-rub 38 176 52 224 66 226
-rub 74 226 70 150 60 106 40 94
+best 3320
+pool 110 124 20 32 126
+cave b 6 68 40 100
+pot 20 90 80
+pot 120 224 240
+cave b 12 206 64 214
+ember c 16 219 32 219 5
+rub 24 100 24 208
+rub 96 122 60 204
+settle
+rub 112 148 119 214
+
 
 # ---- 9. Corks ----
 bottle 1 66
 pic 48
-best 900
+best 830
 words 8
 pool 44 98 24 18 88
 cave c 72 160 72 208 9
@@ -531,51 +572,64 @@ rub 80 166 108 168
 
 bottle 2 60
 pic 49
-best 2850
+best 1700
 pool 34 96 24 28 74
 slab c 74 62 74 176 5
 cork 104 186 8
 pot 116 170 200
-rub 34 116 38 198 100 204
-rub 98 202 94 160 108 156
+rub 40 123 40 137 40 151 47 165 61 179 75 188 89 181 103 171 112 168
+settle
 
 bottle 0 60
 pic 50
-best 2050
+best 1680
 pool 72 86 34 16 78
 pot 72 210 320
 cork 106 172 8
 slab c 44 124 104 124 5
 rub 46 92 24 124 24 180 50 200 62 204
 
-bottle 0 60
+bottle 10 60
 pic 51
-best 3550
-pool 72 84 38 16 75
-cork 40 150 10
-ball 104 150 10
-pot 40 214 300
-pot 104 214 300
-slab c 32 180 62 180 4
-slab c 82 180 112 180 4
-rub 48 92 22 140 22 180 38 206
-rub 96 92 122 140 122 180 106 206
+best 2440
+pool 50 82 22 15 74
+ball 94 92 8
+slab c 104 116 110 116 4
+slab c 64 116 82 116 4
+slab c 32 116 42 116 4
+slab c 103 156 110 156 4
+slab c 36 156 83 156 4
+slab c 108 156 108 116 4
+cave b 40 121 103 151
+water b 40 138 103 151 yellow
+pot 116 224 420 yellow
+pot 28 224 380
+cork 64 136 7
+rub 93 150 93 168 116 212
+settle
+rub 98 98 98 112
+rub 90 98 90 112
+rub 94 100 94 114
+settle
+rub 50 92 53 118
+rub 46 146 28 152 28 212
+
 
 bottle 5 78
 pic 52
-best 1250
+best 860
 pool 62 106 22 18 94
 cave o 72 166 24 14
 cork 72 170 8
 fox 72 228
 pot 118 206 200
 slab c 82 146 110 124 4
-rub 56 114 56 156
-rub 90 160 112 164 116 198
+rub 69 123 69 137 71 151 85 163 94 177 108 191 114 197
+settle
 
 bottle 0 60
 pic 53
-best 3250
+best 2480
 pool 36 86 26 18 76
 ice o 108 88 24 18
 cork 72 150 9
@@ -584,23 +638,26 @@ pot 36 220 320
 pot 108 220 320
 slab c 27 162 50 162 4
 slab c 94 162 117 162 4
-rub 32 98 32 128 13 150 13 198 30 212
-rub 108 98 110 128 131 150 131 198 114 212
-rub 92 88 124 88 124 80 94 80 94 96 120 96
+rub 22 101 22 115 22 129 22 143 18 157 16 171 16 185 26 199 33 211
+settle
+rub 44 212 58 212 72 212 86 212 100 213 104 217
+settle
 
 # ---- 10. Turn it over ----
 bottle 7 6
 pic 54
-best 1750
+best 1570
 words 9
 pool 40 206 28 20 192
 pot 104 74 300 over
-rub 40 190 100 82
 turn
+settle
+rub 52 188 52 174 52 160 52 146 57 132 71 118 85 104 99 90 101 83
+settle
 
 bottle 4 6
 pic 55
-best 3550
+best 3180
 pool 72 66 40 18 57
 cave o 102 220 24 14
 pot 36 206 280
@@ -614,7 +671,7 @@ turn
 
 bottle 7 6
 pic 56
-best 2400
+best 2110
 loose b 2 146 104 176
 pool 72 214 36 16 206
 pot 36 100 300 over
@@ -623,7 +680,7 @@ turn
 
 bottle 4 6
 pic 57
-best 2900
+best 2540
 pool 40 72 26 18 62
 pool 104 206 26 18 196
 pot 104 84 280 over
@@ -636,7 +693,7 @@ turn
 
 bottle 7 6
 pic 58
-best 2450
+best 2140
 pool 36 70 26 18 60 red
 pool 108 206 26 18 196 yellow
 pot 108 100 260 yellow over
@@ -649,18 +706,1096 @@ turn
 
 bottle 4 6
 pic 59
-best 4400
+best 2500
 pool 72 60 40 22 48
 slab c 30 104 104 104 5
 cave o 72 240 26 12
 pot 36 206 240
 pot 108 206 240
 pot 72 170 200 over
-rub 108 70 122 96 72 136 44 172 38 198
-rub 72 136 100 172 106 198
+rub 97 77 107 91 116 105 116 119 113 133 112 147 112 161 112 175 112 189 111 197
 settle
-rub 40 200 54 214 60 234
-rub 72 232 72 182
+rub 106 176 92 176 78 179 64 182 50 191 40 199
+settle
+
+# ---- 11. Moss that drinks first ----
+# Moss intro
+bottle 2 60
+pic 60
+best 1430
+words 10
+pool 72 86 34 15 83
+moss 220 b 54 128 90 142
+pot 72 204 520
+rub 46 94 40 130 46 170 68 196
+
+# Two ways
+bottle 8 60
+pic 61
+best 2070
+pool 50 84 30 16 81
+slab c 3 136 10 136 4
+slab c 42 136 110 136 4
+slab c 140 136 141 136 4
+moss 560 b 14 154 80 166
+slab c 3 172 88 172 4
+cave b 14 132 38 153
+cave b 14 142 90 153
+cave b 114 132 136 152
+fox 114 204
+pot 58 234 560
+rub 74 90 122 126
+rub 124 148 106 170 92 190 66 224
+
+# Soak
+bottle 0 60
+pic 62
+best 2290
+pool 32 86 24 17 80
+pool 108 86 18 14 81 red
+slab c 3 130 4 130 4
+slab c 40 130 141 130 4
+moss 520 b 22 150 102 162
+slab c 3 167 106 167 4
+slab c 140 167 141 167 4
+cave b 8 126 36 150
+cave b 20 138 106 149
+pot 112 222 620
+rub 94 94 28 122
+settle
+rub 110 144 122 150 122 176 114 212
+rub 26 102 24 122
+
+# Dose
+bottle 9 60
+pic 63
+best 910
+pool 72 94 40 24 89
+slab c 124 152 141 152 4
+slab c 3 152 92 152 4
+cave b 94 148 122 160
+cave b 26 157 122 196
+pot 108 194 420
+fox 40 196
+rub 108 91 120 94 124 112 110 144
+
+# One gallery
+bottle 10 60
+pic 64
+best 2850
+pool 32 86 24 20 75 red
+pool 108 86 24 17 78
+slab c 3 130 54 130 4
+slab c 90 130 141 130 4
+moss 620 b 34 150 110 162
+slab c 30 168 114 168 4
+cave b 58 126 86 150
+cave b 24 136 120 149
+slab c 72 176 72 250 4
+pot 30 226 320 red
+pot 114 226 390
+rub 28 140 18 150 18 190 28 216
+rub 46 98 68 122
+settle
+rub 114 142 124 150 124 190 116 216
+rub 98 98 78 122
+
+# Two galleries
+bottle 0 60
+pic 65
+best 2290
+pool 122 82 16 12 81 red
+pool 80 80 18 12 77 yellow
+pool 30 84 22 16 76
+slab c 140 114 141 114 4
+slab c 3 114 106 114 4
+cave b 110 110 136 132
+cave b 8 120 124 131
+moss 300 b 40 132 114 141
+slab c 36 146 141 146 4
+slab c 3 146 4 146 4
+cave b 8 130 32 163
+cave b 8 151 134 163
+moss 400 b 36 164 110 172
+slab c 140 177 141 177 4
+slab c 3 177 110 177 4
+pot 98 232 520
+rub 124 92 124 108
+settle
+rub 88 90 120 106
+settle
+rub 124 160 126 190 108 222
+rub 46 96 84 106 118 108
+
+
+# ---- 12. Gates that a flower opens ----
+# Gate intro
+bottle 2 60
+pic 66
+best 1240
+words 11
+pool 36 84 24 14 80
+pool 106 84 20 14 79
+cave b 98 98 114 186
+pot 36 196 380
+pot 106 200 380
+gate 0 94 104 118 104 4
+rub 36 96 36 186
+
+# Prepare
+bottle 8 60
+pic 67
+best 2830
+pool 116 86 20 16 83
+pool 36 84 22 14 78
+cave b 28 98 44 134
+cave b 26 134 94 148
+slab c 52 128 98 128 4
+cave b 86 134 110 176
+fox 98 176
+pot 120 226 400
+pot 36 236 400
+gate 0 24 104 48 104 4
+rub 41 146 41 160 31 160 31 146 36 226
+rub 124 98 134 130 134 190 122 216
+
+# Chain
+bottle 0 60
+pic 68
+best 2990
+pool 30 84 20 14 81
+pool 72 92 16 14 85 red
+pool 114 84 20 14 81 yellow
+cave b 66 104 78 116
+cave b 108 96 120 108
+cave b 66 112 78 150
+cave b 108 104 120 150
+pot 30 170 300
+pot 30 232 300 red
+pot 116 232 300 yellow
+gate 0 62 109 82 109 4
+gate 1 104 101 124 101 4
+rub 72 148 72 186 40 222
+rub 114 148 114 222
+rub 26 96 28 160
+
+# Last not first
+bottle 10 60
+pic 69
+best 2690
+pool 72 90 44 26 81
+cave b 58 112 86 126
+cave b 60 124 84 208
+fox 72 208
+pot 28 196 420
+pot 116 196 420
+gate 0 52 120 92 120 5
+rub 108 85 124 96 124 160 118 186
+settle
+rub 38 102 18 108 18 160 26 186
+
+# Stone lid
+bottle 2 60
+pic 70
+best 1980
+pool 120 84 16 13 79
+pool 56 82 30 17 69
+slab c 134 108 141 108 4
+slab c 88 108 102 108 4
+slab c 3 108 56 108 4
+cave b 62 112 82 180
+ball 72 122 8
+fox 72 216
+cave b 66 180 78 202
+slab c 94 250 94 108 4
+pot 118 190 300
+pot 26 206 360
+gate 0 60 138 84 138 4
+rub 120 92 118 180
+settle
+rub 64 152 52 160 28 196
+rub 68 94 72 112
+
+# Gate drops the stone
+bottle 9 60
+pic 71
+best 570
+pool 38 86 29 22 71
+pot 14 130 260
+cave b 66 96 86 138
+ball 76 98 8
+pot 122 174 300
+slab c 3 140 24 140 4
+slab c 56 140 60 140 4
+slab c 92 140 141 140 4
+cave b 28 136 52 147
+cave b 64 136 88 147
+cave b 24 146 132 170
+cave b 64 170 88 180
+cave b 71 180 81 200
+fox 76 214
+cave b 4 130 16 132
+gate 0 64 112 88 112 4
+rub 14 80 10 90 12 120
+settle
+rub 52 101 86 136
+
+
+# ---- 13. Green and purple ----
+# Green
+bottle 10 60
+pic 72
+best 2050
+words 12
+pool 24 84 17 15 77 yellow
+pool 66 84 19 15 79
+slab c 94 60 94 136 4
+pot 116 196 420 green
+fox 56 206
+rub 24 94 60 140 108 186
+rub 66 94 60 140
+
+# Share blue
+bottle 0 60
+pic 73
+best 3800
+pool 22 86 16 14 80 red
+pool 72 86 20 20 76
+pool 122 86 16 14 80 yellow
+slab c 72 116 72 250 4
+pot 34 214 520 purple
+pot 110 214 520 green
+rub 54 84 44 92 40 130 34 204
+rub 28 98 38 134
+settle
+rub 80 104 98 130 110 204
+rub 116 98 102 134
+
+# Red drinks first
+bottle 8 60
+pic 74
+best 2900
+pool 118 86 18 14 84 red
+pool 72 82 18 12 79
+pool 26 86 18 14 85 yellow
+slab c 140 130 141 130 4
+slab c 3 130 104 130 4
+moss 440 b 42 150 122 162
+slab c 38 167 141 167 4
+slab c 3 167 4 167 4
+cave b 108 126 136 150
+cave b 38 138 124 149
+pot 32 222 480 green
+rub 118 98 122 126
+settle
+rub 34 144 22 150 22 176 30 212
+rub 82 92 114 124
+rub 40 96 110 124
+
+# One hole
+bottle 1 66
+pic 75
+best 2710
+pool 28 104 16 13 99 red
+pool 72 90 18 12 87
+pool 116 104 16 13 100 yellow
+slab c 3 134 56 134 4
+slab c 88 134 141 134 4
+cave b 58 130 86 158
+slab c 72 176 72 250 4
+pot 34 218 300 red
+pot 110 218 480 green
+rub 60 146 44 166 36 208
+rub 38 114 66 130
+settle
+rub 80 156 96 172 108 208
+rub 72 100 72 130
+rub 106 114 78 130
+
+# Three colours
+bottle 9 60
+pic 76
+best 2070
+pool 20 84 16 15 76 red
+pool 72 82 18 17 65 yellow
+pool 124 84 16 15 76
+pot 20 172 200 mix
+pot 124 172 200 green
+slab c 3 136 26 136 4
+slab c 58 136 86 136 4
+slab c 118 136 141 136 4
+cave b 30 132 54 143
+cave b 90 132 114 143
+cave b 10 142 134 166
+slab c 72 140 72 176 4
+rub 56 81 46 96 44 130
+rub 26 96 38 126
+settle
+rub 80 96 98 130
+rub 118 96 104 126
+
+# Both up
+bottle 7 6
+pic 77
+best 4990
+pool 28 212 20 16 208
+pool 116 212 20 16 208 yellow
+cave b 18 26 126 44
+cave p 18 40 126 40 126 48 84 60 60 60 18 48
+slab c 14 20 130 20 4
+slab c 42 54 58 63 3
+slab c 86 63 102 54 3
+cave b 20 40 34 54
+cave b 110 40 124 54
+pot 72 150 400 green
+rub 28 200 27 50
+rub 116 200 117 50
+rub 72 58 72 140
+turn
 settle
 turn
 
+
+# ---- 14. Molten glass ----
+# Glass bridge
+bottle 0 60
+pic 78
+best 940
+words 13
+pool 28 84 22 15 75
+lava o 72 96 17 13
+pot 110 180 340
+slab c 3 142 6 142 4
+slab c 38 142 56 142 4
+slab c 88 142 141 142 4
+cave b 10 138 34 149
+cave b 60 138 84 149
+cave b 10 148 120 172
+cave b 54 172 90 199
+rub 72 104 72 136
+settle
+rub 26 94 22 134
+
+# Stone in the drain
+bottle 10 60
+pic 79
+best 1150
+pool 116 84 24 15 74
+pot 32 170 360
+slab c 138 136 141 136 4
+slab c 84 136 106 136 4
+slab c 3 136 52 136 4
+cave b 110 132 134 143
+cave b 56 132 80 143
+cave b 22 142 134 166
+cave b 56 166 80 179
+cave b 63 179 73 198
+fox 68 212
+ball 68 100 9
+rub 74 108 74 132
+rub 68 108 68 132
+rub 62 108 62 132
+settle
+rub 118 96 122 128
+
+# Sand bridge
+bottle 0 60
+pic 80
+best 1080
+pool 116 84 24 15 78
+pot 26 170 340
+slab c 3 136 52 136 4
+slab c 78 136 106 136 4
+slab c 138 136 141 136 4
+cave b 56 132 74 143
+cave b 110 132 134 143
+cave b 14 142 134 166
+cave b 47 166 83 186
+loose p 49 83 81 83 76 113 54 113
+slab c 87 68 87 132 3
+rub 65 110 65 130
+settle
+rub 65 110 65 130
+settle
+rub 118 96 122 128
+
+# Pit and moss
+bottle 1 66
+pic 81
+best 1400
+pool 40 98 24 15 87
+lava o 76 118 15 11
+slab c 3 146 20 146 4
+slab c 52 146 58 146 4
+slab c 90 146 141 146 4
+cave b 24 142 48 176
+cave b 62 142 86 152
+cave b 24 152 126 176
+cave b 56 176 88 198
+moss 260 b 94 176 116 186
+slab c 3 204 118 204 4
+slab c 140 204 141 204 4
+pot 100 234 400
+rub 76 128 74 140
+settle
+rub 124 172 128 208 108 226
+rub 38 112 36 138
+
+# Green over glass
+bottle 8 60
+pic 82
+best 1410
+pool 124 82 15 13 76
+pool 92 80 14 12 75 yellow
+lava o 44 90 17 13
+pot 22 170 420 green
+slab c 140 134 141 134 4
+slab c 72 134 108 134 4
+slab c 3 134 40 134 4
+cave b 112 130 136 141
+cave b 44 130 68 141
+cave b 12 140 136 164
+cave b 39 164 73 184
+rub 46 100 56 128
+settle
+rub 124 92 124 126
+rub 94 90 120 126
+
+# Red, glass, blue
+bottle 0 60
+pic 83
+best 1350
+pool 124 82 15 13 76 red
+pool 88 84 18 15 75
+lava o 36 88 17 13
+pot 14 170 280
+slab c 140 134 141 134 4
+slab c 60 134 108 134 4
+slab c 3 134 28 134 4
+cave b 112 130 136 141
+cave b 32 130 56 141
+cave b 6 140 136 164
+moss 300 b 69 163 103 173
+cave b 29 164 59 190
+slab c 62 130 62 68 4
+rub 38 98 44 128
+settle
+rub 124 92 124 126
+settle
+rub 96 96 120 126
+
+
+# ---- 15. Steam that lifts ----
+# Sand on the coals
+bottle 2 60
+pic 84
+best 1280
+words 14
+pool 26 84 18 13 76
+pot 118 170 290
+slab c 3 136 6 136 4
+slab c 38 136 60 136 4
+slab c 88 136 141 136 4
+cave b 10 132 34 143
+cave b 64 132 84 143
+cave b 10 142 128 166
+cave b 59 166 89 174
+ember c 64 178 84 178 4
+loose p 59 84 89 84 84 100 64 100
+slab c 55 140 55 152 3
+slab c 93 140 93 152 3
+rub 74 98 74 130
+settle
+rub 74 98 74 130
+settle
+rub 24 94 22 130
+
+# Boiler
+bottle 9 60
+pic 85
+best 470
+pool 24 106 19 15 95
+lava o 70 104 16 13
+cave b 106 76 138 144
+pot 122 82 130
+slab c 3 140 6 140 4
+slab c 38 140 54 140 4
+slab c 86 140 104 140 4
+slab c 140 140 141 140 4
+cave b 10 136 34 147
+cave b 58 136 82 147
+cave b 108 136 136 147
+cave b 10 146 138 170
+cave b 53 170 87 194
+ember c 112 174 134 174 5
+rub 70 112 70 134
+settle
+rub 24 116 22 134
+
+# Steam opens the way
+bottle 0 60
+pic 86
+best 190
+pool 120 112 19 14 99
+pool 74 82 18 13 76 red
+cave b 6 76 38 146
+pot 22 82 110
+cave b 66 92 82 112
+pot 74 126 220 red
+slab c 138 144 141 144 4
+slab c 40 144 106 144 4
+slab c 3 144 4 144 4
+cave b 110 140 134 151
+cave b 8 140 36 151
+cave b 6 150 134 170
+ember c 10 174 32 174 5
+moss 300 b 52 169 92 179
+gate 0 56 98 92 98 4
+rub 120 122 122 138
+
+# Coals and a hole
+bottle 8 60
+pic 87
+best 2110
+pool 24 84 18 16 71
+ball 108 88 9
+pot 130 170 280
+slab c 3 134 6 134 4
+slab c 38 134 44 134 4
+slab c 72 134 84 134 4
+slab c 116 134 141 134 4
+cave b 10 130 34 141
+cave b 48 130 68 141
+cave b 88 130 112 141
+cave b 8 140 138 164
+cave b 43 164 73 172
+ember c 48 176 68 176 4
+loose p 43 82 73 82 68 98 48 98
+cave b 88 164 112 177
+cave b 95 177 105 196
+fox 100 210
+slab c 39 138 39 150 3
+slab c 77 138 77 150 3
+rub 58 96 58 128
+settle
+rub 58 96 58 128
+settle
+rub 102 96 94 130
+rub 108 96 100 130
+rub 114 96 106 130
+settle
+rub 24 96 22 128
+
+# Boiler and two more
+bottle 0 60
+pic 88
+best 930
+pool 19 110 14 12 106 red
+lava o 78 106 15 12
+pool 48 92 17 14 83
+cave b 110 68 140 144
+pot 125 76 100
+slab c 3 140 4 140 4
+slab c 34 140 66 140 4
+slab c 96 140 108 140 4
+cave b 8 136 30 147
+cave b 70 136 92 147
+cave b 112 136 138 147
+cave b 8 146 140 170
+moss 240 b 34 169 58 179
+cave b 67 170 95 196
+ember c 116 174 136 174 5
+rub 79 112 81 134
+settle
+rub 19 118 18 132
+settle
+rub 48 102 46 116 24 132
+
+# Glass or sand
+bottle 10 60
+pic 89
+best 2090
+pool 122 84 17 16 71
+lava o 86 82 15 13
+loose p 65 82 35 82 40 98 60 98
+pot 14 170 110
+slab c 140 134 141 134 4
+slab c 102 134 108 134 4
+slab c 62 134 74 134 4
+slab c 3 134 34 134 4
+cave b 112 130 136 141
+cave b 78 130 98 141
+cave b 38 130 58 141
+cave b 6 140 136 164
+cave b 73 164 103 172
+ember c 78 176 98 176 4
+cave b 33 164 63 188
+slab c 107 150 107 138 3
+slab c 69 150 69 138 3
+rub 50 96 50 106 82 122 88 130
+settle
+rub 50 94 50 106 82 122 88 130
+settle
+rub 84 90 74 100 50 120 48 130
+settle
+rub 122 96 124 126
+
+
+# ---- 16. One thing opens another ----
+# The door
+bottle 9 60
+pic 90
+best 1310
+pool 24 84 19 16 73 red
+pool 114 84 24 16 76
+pot 20 176 240 red
+pot 126 176 300
+slab c 3 138 26 138 4
+slab c 58 138 141 138 4
+cave b 30 134 54 145
+cave b 10 144 134 168
+moss 240 b 87 167 113 177
+gate 0 76 144 76 170 4
+rub 28 98 40 132
+settle
+rub 98 94 48 132
+
+# Be ready
+bottle 0 60
+pic 91
+best 660
+pool 122 82 15 12 77 red
+pool 78 84 18 16 73
+cave b 70 98 86 140
+pot 124 122 220 red
+lava o 30 90 17 14
+pot 13 176 240
+slab c 92 140 141 140 4
+slab c 54 140 64 140 4
+slab c 3 140 24 140 4
+cave b 68 136 88 147
+cave b 28 136 50 147
+cave b 4 146 94 168
+cave b 23 168 55 202
+slab c 3 210 84 210 4
+gate 0 60 106 96 106 4
+rub 34 102 39 134
+settle
+rub 124 92 124 112
+
+# Half a pool
+bottle 2 60
+pic 92
+best 2650
+pool 36 98 18 32 100
+slab c 91 78 91 106 4
+slab c 137 78 137 106 4
+pool 114 84 18 15 78 yellow
+cave b 100 94 128 132
+pot 20 224 240
+pot 86 176 360 green
+gate 0 97 107 131 107 4
+rub 22 110 10 118 8 150 18 214
+settle
+rub 114 128 92 166
+rub 40 124 52 140 80 166
+
+# The green door
+bottle 8 60
+pic 93
+best 1410
+pool 124 82 16 14 76 yellow
+pool 88 82 16 16 72
+lava o 26 84 15 12
+pot 124 170 240 green
+pot 14 170 150
+slab c 118 134 141 134 4
+slab c 52 134 86 134 4
+slab c 3 134 24 134 4
+cave b 90 130 114 141
+cave b 28 130 48 141
+cave b 4 140 136 164
+cave b 24 164 52 188
+gate 0 74 166 74 144 4
+rub 28 94 38 128
+settle
+rub 88 96 100 130
+rub 122 94 106 128
+
+# Let the heat in
+bottle 9 60
+pic 94
+best 3000
+lava o 72 90 16 14
+cave b 63 98 81 140
+pool 24 90 17 15 83
+pool 38 220 26 17 218 red
+pool 110 220 26 17 216
+pot 20 166 280
+cave b 106 68 139 100
+pot 124 90 110
+gate 0 58 112 86 112 4
+rub 22 100 18 156
+rub 114 96 120 208
+settle
+rub 72 138 92 170 100 208
+
+# Both ends
+bottle 10 60
+pic 95
+best 1420
+pool 24 82 17 13 79 red
+pool 72 86 18 17 70
+lava o 110 84 15 12
+pot 18 170 190
+pot 130 170 190
+slab c 3 134 50 134 4
+slab c 80 134 84 134 4
+slab c 112 134 141 134 4
+cave b 54 130 76 141
+cave b 88 130 108 141
+cave b 8 140 140 164
+moss 300 b 29 163 55 173
+cave b 84 164 112 186
+rub 106 94 98 128
+settle
+rub 30 92 58 122 64 130
+settle
+rub 70 100 65 130
+
+
+# ---- 17. Two floors and two sides ----
+# There and back
+bottle 7 6
+pic 96
+best 3250
+pool 34 212 24 18 203
+cave b 22 26 126 44
+cave p 22 40 126 40 126 58 98 58 22 46
+cave b 26 40 42 52
+slab c 18 20 130 20 4
+slab c 50 52 96 63 3
+pot 112 150 260
+rub 34 200 34 48
+rub 112 56 112 140
+turn
+settle
+turn
+
+# Two storeys
+bottle 8 60
+pic 97
+best 930
+pool 18 82 13 13 76 red
+pool 64 82 18 16 71
+lava o 118 84 17 14
+pot 24 198 320
+slab c 3 118 4 118 4
+slab c 36 118 108 118 4
+slab c 140 118 141 118 4
+cave b 8 114 32 125
+cave b 112 114 136 125
+cave b 8 124 136 144
+moss 280 b 46 143 86 153
+slab c 3 158 108 158 4
+slab c 140 158 141 158 4
+cave b 112 142 136 166
+cave b 14 164 136 186
+cave b 108 186 140 208
+slab c 92 66 92 114 3
+rub 118 96 124 112
+settle
+rub 18 92 20 110
+settle
+rub 60 94 40 106 24 112
+
+# The thirsty bird
+bottle 0 60
+pic 98
+best 4840
+pool 24 84 17 15 75 red
+cave b 54 118 90 172
+water b 54 128 90 172
+slab c 50 130 50 176 4
+slab c 94 130 94 176 4
+slab c 50 176 94 176 4
+ball 56 88 8
+ball 90 88 8
+pot 30 192 190
+pot 112 234 240 red
+fox 72 206
+rub 56 122 40 124 30 182
+rub 52 98 60 120
+rub 56 98 66 120
+rub 60 98 70 120
+settle
+rub 84 98 76 120
+rub 88 98 80 120
+rub 94 98 86 120
+settle
+rub 16 94 9 130 9 200 30 214 84 218 108 226
+
+# One pipe, two flowers
+bottle 8 60
+pic 99
+best 2570
+pool 112 88 24 20 71
+slab c 72 126 72 60 4
+pot 32 130 200
+pot 104 224 480
+fox 36 214
+moss 200 b 38 166 78 176
+rub 126 98 131 118 120 142 72 146 48 142 34 122
+wait 900
+rub 116 140 106 214
+
+# Glass, then stone
+bottle 10 60
+pic 100
+best 680
+pool 124 82 15 15 70
+lava o 88 82 15 13
+ball 24 88 9
+pot 122 194 200
+slab c 140 112 141 112 4
+slab c 104 112 108 112 4
+slab c 36 112 72 112 4
+slab c 3 112 4 112 4
+cave b 112 108 136 119
+cave b 76 108 100 119
+cave b 8 108 32 119
+cave b 8 118 136 136
+cave b 72 136 104 154
+slab c 36 160 141 160 4
+slab c 3 160 4 160 4
+cave b 8 134 32 166
+cave b 8 166 130 186
+cave b 8 186 32 199
+cave b 15 199 25 218
+fox 20 232
+rub 88 92 88 106
+settle
+rub 30 96 26 108
+rub 24 96 20 108
+rub 18 96 14 108
+settle
+rub 124 94 124 106
+
+# Moss upstairs
+bottle 7 6
+pic 101
+best 5170
+pool 26 212 18 16 211 red
+pool 70 232 20 18 226
+cave b 18 26 126 44
+cave p 18 40 126 40 126 56 98 56 60 48 18 48
+slab c 14 20 130 20 4
+slab c 82 50 96 56 3
+cave b 20 40 34 54
+cave b 60 40 74 54
+pot 114 150 260
+moss 360 b 36 24 126 30
+rub 26 200 27 50
+turn
+settle
+turn
+settle
+rub 68 216 67 50
+rub 112 54 114 140
+turn
+settle
+turn
+
+
+# ---- 18. All of it ----
+# Yellow in the stone
+bottle 10 60
+pic 102
+best 3030
+pool 116 84 20 15 84
+cave b 28 118 64 168
+water b 28 128 64 168 yellow
+slab c 68 172 68 130 4
+slab c 24 172 24 130 4
+slab c 24 172 68 172 4
+ball 64 88 8
+ball 28 88 8
+pot 108 190 320 green
+fox 44 206
+moss 200 b 114 140 134 152
+rub 62 122 84 130 102 180
+rub 68 98 58 120
+rub 64 98 54 120
+rub 60 98 48 120
+settle
+rub 34 98 44 120
+rub 30 98 40 120
+rub 24 98 34 120
+settle
+rub 112 96 106 180
+
+# Coals above, fox below
+bottle 0 60
+pic 103
+best 1130
+pool 24 84 19 17 68
+ball 122 92 9
+pot 24 204 280
+slab c 3 120 4 120 4
+slab c 36 120 52 120 4
+slab c 84 120 108 120 4
+slab c 140 120 141 120 4
+cave b 8 116 32 127
+cave b 56 116 80 127
+cave b 112 116 136 127
+cave b 8 126 136 146
+cave b 53 146 83 154
+ember c 58 158 78 158 4
+loose p 54 83 82 83 77 97 59 97
+slab c 3 162 108 162 4
+slab c 140 162 141 162 4
+cave b 112 144 136 170
+cave b 14 168 136 190
+cave b 112 190 136 203
+cave b 119 203 129 222
+fox 124 236
+slab c 49 124 49 132 3
+slab c 87 124 87 132 3
+rub 68 94 68 114
+settle
+rub 116 100 118 116
+rub 122 100 124 116
+rub 128 100 130 116
+settle
+rub 22 96 20 112
+
+# Three holes
+bottle 8 60
+pic 104
+best 2610
+pool 20 86 17 22 70
+loose p 41 83 67 83 62 97 46 97
+lava o 86 80 13 10
+ball 118 88 8
+pot 131 170 120
+slab c 3 134 4 134 4
+slab c 32 134 34 134 4
+slab c 58 134 62 134 4
+slab c 90 134 96 134 4
+slab c 122 134 141 134 4
+cave b 8 130 28 141
+cave b 38 130 54 141
+cave b 66 130 86 141
+cave b 100 130 118 141
+cave b 6 140 140 164
+cave b 32 164 58 172
+ember c 37 176 53 176 4
+cave b 63 164 91 181
+cave b 99 164 119 172
+cave b 104 172 114 192
+fox 109 206
+rub 54 94 46 128
+settle
+rub 54 94 46 128
+settle
+rub 84 88 77 128
+settle
+rub 112 96 103 130
+rub 118 96 109 130
+rub 124 96 115 130
+settle
+rub 19 102 18 126
+
+# The long way round
+bottle 2 60
+pic 105
+best 3030
+pool 114 84 20 15 74 red
+cave b 104 94 124 132
+pool 30 84 20 15 75
+pot 92 150 280
+pot 26 216 260 red
+ember c 40 184 60 184 5
+moss 260 b 72 176 88 190
+gate 0 100 108 128 108 4
+rub 32 94 68 130 88 140
+settle
+rub 118 128 130 146 130 176 104 206 36 208
+
+# Everything
+bottle 0 60
+pic 106
+best 2060
+pool 18 82 13 13 76 red
+pool 88 82 15 17 68
+ball 122 92 9
+pot 24 204 220
+slab c 3 120 4 120 4
+slab c 36 120 40 120 4
+slab c 68 120 108 120 4
+slab c 140 120 141 120 4
+cave b 8 116 32 127
+cave b 44 116 64 127
+cave b 112 116 136 127
+cave b 8 126 136 146
+cave b 39 146 69 154
+ember c 44 158 64 158 4
+loose p 40 75 68 75 63 89 45 89
+moss 220 b 79 145 105 155
+slab c 3 164 108 164 4
+slab c 140 164 141 164 4
+cave b 112 144 136 172
+cave b 14 170 136 192
+cave b 112 192 136 205
+cave b 119 205 129 222
+fox 124 236
+slab c 35 124 35 132 3
+slab c 73 124 73 132 3
+slab c 108 68 108 116 3
+rub 54 86 54 114
+settle
+rub 116 100 118 116
+rub 122 100 124 116
+rub 128 100 130 116
+settle
+rub 18 92 20 112
+settle
+rub 88 96 78 104 24 106 22 112
+
+# Let it all go
+bottle 9 60
+pic 107
+best 1170
+pool 22 84 15 14 76 red
+pot 22 150 200 red
+slab c 64 76 64 104 4
+slab c 104 76 104 104 4
+cave b 69 78 99 103
+ball 84 88 12
+cave b 69 102 99 126
+cave b 66 124 102 172
+water b 66 131 102 172
+slab c 62 132 62 176 4
+slab c 106 132 106 176 4
+slab c 62 176 106 176 4
+lava o 124 86 15 15
+cave b 28 184 138 195
+cave b 32 190 50 204
+slab c 60 200 104 200 4
+cave b 110 194 138 216
+cave b 116 118 138 186
+fox 20 244
+pot 40 210 130
+slab c 104 113 114 113 3
+water b 52 226 97 240 yellow
+slab c 52 222 96 222 3
+slab c 52 244 96 244 3
+slab c 48 222 48 244 3
+pot 124 246 240 yellow
+gate 0 64 106 104 106 4
+gate 1 100 222 100 244 4
+rub 126 98 127 122
+settle
+rub 100 125 120 125
+rub 106 232 112 236 122 238
+rub 22 94 22 140

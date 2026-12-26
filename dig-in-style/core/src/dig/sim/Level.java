@@ -6,9 +6,10 @@ import java.util.List;
 /**
  * One bottle, read from assets/bottles.txt. A line is a word and numbers, in grid cells:
  * bottle KIND TOP, pic N (TOP is the row where the sand begins), then things in the order they are put in:
- * loose, cave, water, ice, ember, slab, sand, each with a shape: o x y rx ry | c x0 y0 x1 y1 r | b x0 y0 x1 y1 | p x y x y x y ... ;
+ * loose, cave, water, ice, ember, lava, slab, sand, each with a shape: o x y rx ry | c x0 y0 x1 y1 r | b x0 y0 x1 y1 | p x y x y x y ... ;
  * pool x y rx ry LEVEL (a cave with water up to that row); a colour can follow water, pool and ice: red, yellow.
- * pot x y NEED [red|yellow|mix] [over]; fox x y; ball x y r; cork x y r. words TEXT. best N: grains for the finest flower.
+ * moss NEED and a shape (drinks NEED drops); gate PLANT x0 y0 x1 y1 r (gone once that plant, from 0, blooms);
+ * pot x y NEED [red|yellow|mix|green|purple] [over]; fox x y; ball x y r; cork x y r. words TEXT. best N: grains for the finest flower.
  * do ...: an answer, for the robots: rub x y x y ..., settle, wait N, turn.
  */
 public final class Level {
@@ -17,6 +18,10 @@ public final class Level {
     public final List<String[]> put = new ArrayList<String[]>();
     public final List<String[]> answer = new ArrayList<String[]>();
     public boolean turns;
+    /** The first sixty bottles are gentle with their flowers; the puzzles after them are not. */
+    public float second = 1.5f, third = 2;
+    /** Flowers for this much dug sand. */
+    public int stars(int dug) { return dug <= best ? 3 : dug <= best * second ? 2 : 1; }
 
     public static List<Level> read(String text) {
         List<Level> all = new ArrayList<Level>();
@@ -31,6 +36,7 @@ public final class Level {
                 l.kind = Integer.parseInt(w[1]);
                 l.top = Integer.parseInt(w[2]);
                 l.turns = Shape.turns(l.kind);
+                if (all.size() > 60) { l.second = 1.3f; l.third = 1.6f; }
             } else if (w[0].equals("pic")) l.pic = Integer.parseInt(w[1]);
             else if (w[0].equals("best")) l.best = Integer.parseInt(w[1]);
             else if (w[0].equals("words")) l.words = s.substring(6);
@@ -63,6 +69,8 @@ public final class Level {
             if (s.equals("red")) return Sim.RED;
             if (s.equals("yellow")) return Sim.YELLOW;
             if (s.equals("mix")) return Sim.MIX;
+            if (s.equals("green")) return Sim.GREEN;
+            if (s.equals("purple")) return Sim.PURPLE;
         }
         return Sim.BLUE;
     }
@@ -91,6 +99,8 @@ public final class Level {
         List<Sim.Ball> balls = new ArrayList<Sim.Ball>();
         List<Sim.Plant> plants = new ArrayList<Sim.Plant>();
         List<Sim.Fox> foxes = new ArrayList<Sim.Fox>();
+        List<Sim.Moss> mosses = new ArrayList<Sim.Moss>();
+        List<Sim.Gate> gates = new ArrayList<Sim.Gate>();
         for (String[] w : put) {
             String a = w[0];
             if (a.equals("pot")) {
@@ -112,6 +122,18 @@ public final class Level {
                 b.x = (int) v[0]; b.y = (int) v[1]; b.r = (int) v[2]; b.cork = a.equals("cork");
                 s.setBall(b);
                 balls.add(b);
+            } else if (a.equals("moss")) {
+                Sim.Moss m = new Sim.Moss();
+                m.need = Integer.parseInt(w[1]);
+                String[] q = java.util.Arrays.copyOfRange(w, 1, w.length);
+                m.cells = fill(s, q, numbers(q, 2), Sim.MOSS);
+                mosses.add(m);
+            } else if (a.equals("gate")) {
+                float[] v = numbers(w, 1);
+                Sim.Gate q = new Sim.Gate();
+                q.plant = (int) v[0]; q.x0 = v[1]; q.y0 = v[2]; q.x1 = v[3]; q.y1 = v[4]; q.r = v[5];
+                q.cells = fill(s, new String[]{"", "c"}, new float[]{v[1], v[2], v[3], v[4], v[5]}, Sim.GATE);
+                gates.add(q);
             } else if (a.equals("pool")) {
                 float[] v = numbers(w, 1);
                 for (int i = 0; i < Sim.N; i++) {
@@ -122,7 +144,7 @@ public final class Level {
                 }
             } else {
                 byte m = a.equals("loose") ? Sim.LOOSE : a.equals("cave") ? Sim.AIR : a.equals("water") ? Sim.WATER : a.equals("ice") ? Sim.ICE : a.equals("ember") ? Sim.EMBER
-                    : a.equals("slab") ? Sim.SLAB : a.equals("sand") ? Sim.PACK : (byte) -1;
+                    : a.equals("lava") ? Sim.LAVA : a.equals("slab") ? Sim.SLAB : a.equals("sand") ? Sim.PACK : (byte) -1;
                 if (m < 0) throw new IllegalArgumentException("What is " + a + "?");
                 float[] v = numbers(w, 2);
                 for (int i = 0; i < Sim.N; i++) if (s.mat[i] != Sim.WALL && inside(w, v, i % W, i / W)) { s.mat[i] = m; s.hue[i] = hue(w); }
@@ -131,7 +153,16 @@ public final class Level {
         s.balls = balls.toArray(new Sim.Ball[0]);
         s.plants = plants.toArray(new Sim.Plant[0]);
         s.foxes = foxes.toArray(new Sim.Fox[0]);
+        s.mosses = mosses.toArray(new Sim.Moss[0]);
+        s.gates = gates.toArray(new Sim.Gate[0]);
         s.calm();
         return s;
+    }
+
+    private static int[] fill(Sim s, String[] w, float[] v, byte m) {
+        int[] c = new int[Sim.N];
+        int n = 0;
+        for (int i = 0; i < Sim.N; i++) if (s.mat[i] != Sim.WALL && inside(w, v, i % Sim.W, i / Sim.W)) { s.mat[i] = m; c[n++] = i; }
+        return java.util.Arrays.copyOf(c, n);
     }
 }

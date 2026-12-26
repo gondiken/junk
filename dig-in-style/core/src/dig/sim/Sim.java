@@ -11,9 +11,12 @@ import java.util.Arrays;
  */
 public final class Sim {
     public static final int W = 144, H = 272, N = W * H;
-    public static final byte AIR = 0, WALL = 1, PACK = 2, LOOSE = 3, WATER = 4, SLAB = 5, BALL = 6, ICE = 7, EMBER = 8, POT = 9, STEAM = 10, FOX = 11;
-    /** Colours of water. MIX is what red and yellow make together. */
-    public static final byte BLUE = 0, RED = 1, YELLOW = 2, MIX = 3;
+    public static final byte AIR = 0, WALL = 1, PACK = 2, LOOSE = 3, WATER = 4, SLAB = 5, BALL = 6, ICE = 7, EMBER = 8, POT = 9, STEAM = 10, FOX = 11, MOSS = 12, GATE = 13, LAVA = 14, GLASS = 15;
+    /** Colours of water. MIX is the orange that red and yellow make together. */
+    public static final byte BLUE = 0, RED = 1, YELLOW = 2, MIX = 3, GREEN = 4, PURPLE = 5;
+    /** What two of the first three make, and what the others are made of. */
+    static byte blend(int a, int b) { return a + b == 3 ? MIX : a + b == 2 ? GREEN : PURPLE; }
+    static boolean part(byte of, byte h) { return of > YELLOW && h <= YELLOW && h != (of == MIX ? BLUE : of == GREEN ? RED : YELLOW); }
     /** Half the widest roof that holds. */
     static final int ARCH = 26;
 
@@ -54,11 +57,31 @@ public final class Sim {
     }
     public static final int SOAK = 10;
 
+    /** Dry moss drinks any water it touches until it has had enough; then it is green, and water runs past it. */
+    public static final class Moss {
+        public int[] cells;
+        public int need, had;
+        public boolean full() { return had >= need; }
+    }
+    /** A bar that is gone once its plant blooms. */
+    public static final class Gate {
+        public float x0, y0, x1, y1, r;
+        public int plant;
+        public boolean open;
+        int[] cells;
+    }
+
     public Ball[] balls = new Ball[0];
     public Plant[] plants = new Plant[0];
     public Fox[] foxes = new Fox[0];
+    public Moss[] mosses = new Moss[0];
+    public Gate[] gates = new Gate[0];
+    /** A plant with molten glass in its bowl. */
+    public boolean burnt;
+    /** The bottle is won: whatever still runs wakes nobody. */
+    public boolean safe;
     /** For sounds: what happened since the game last looked. */
-    public int fell, ran, hissed, drunk, crumbled, melted;
+    public int fell, ran, hissed, drunk, crumbled, melted, soaked, opened, set;
 
     // ---- Shapes the level is made of ----------------------------------------------------------------------------------------------
 
@@ -104,7 +127,7 @@ public final class Sim {
 
     // ---- The finger -----------------------------------------------------------------------------------------------------------------
 
-    /** Rubs from one point to another. Returns the grains taken; hard: 1 if it scraped stone, clay or coal. */
+    /** Rubs from one point to another; a thinner groove costs as much as a finger's. Returns the grains taken; hard: 1 if it scraped stone, clay or coal. */
     public int rub(float x0, float y0, float x1, float y1, float r, int[] hard) { return rub(x0, y0, x1, y1, r, FINGER, hard); }
 
     /** What a tool takes: all sand; only loose sand, which then counts for nothing; only water. */
@@ -126,9 +149,9 @@ public final class Sim {
             if (what == BRUSH && m != LOOSE) continue;
             if (m == PACK || m == LOOSE) { mat[i] = AIR; got++; }
             else if (m == ICE) { mat[i] = WATER; rest[i] = 0; melted++; still = 0; cut = true; }
-            else if ((m == SLAB || m == POT || m == EMBER || m == BALL) && hard != null) hard[0] = 1;
+            else if ((m == SLAB || m == POT || m == EMBER || m == BALL || m == MOSS || m == GATE || m == GLASS) && hard != null) hard[0] = 1;
         }
-        if (got > 0) { if (what == FINGER) dug += got; cut = true; still = 0; }
+        if (got > 0) { if (what == FINGER) dug += r < 6 ? Math.round(got * 6 / r) : got; cut = true; still = 0; }
         return got;
     }
 
@@ -145,7 +168,7 @@ public final class Sim {
     }
     public boolean woken() {
         for (Fox f : foxes) if (f.awake()) return true;
-        return false;
+        return burnt;
     }
 
     // ---- A step ------------------------------------------------------------------------------------------------------------------------
@@ -155,32 +178,37 @@ public final class Sim {
      * unless coal can lift it or the bottle can be turned.
      */
     public boolean dry(boolean turns) {
-        boolean hot = false;
-        for (int i = 0; i < N && !hot; i++) hot = mat[i] == EMBER;
+        // Coal lifts only water that lies no lower than the coal itself; molten glass can come to the water.
+        boolean lava = false;
+        int coal = -1;
+        for (int i = 0; i < N; i++) { if (mat[i] == LAVA) lava = true; else if (mat[i] == EMBER) coal = down < 0 && coal >= 0 ? coal : i / W; }
         for (Plant p : plants) {
             if (p.full()) continue;
-            int need = 0, have = 0, red = 0, yellow = 0, low = p.y + DEEP * p.up;
+            int need = 0, have = 0, one = 0, two = 0, under = 0, beneath = 0, low = p.y + DEEP * p.up;
             // The thirsty plants of its colour that stand as high or higher take from the same water.
             for (Plant q : plants) if (q.hue == p.hue && !q.full() && (q.y - p.y) * down <= 0) need += q.need - q.had;
             for (int i = 0; i < N; i++) {
                 byte m = mat[i];
                 if (m != WATER && m != ICE && m != STEAM) continue;
-                if (hue[i] != p.hue && !(p.hue == MIX && (hue[i] == RED || hue[i] == YELLOW))) continue;
-                if (hot || turns || m == STEAM || (i / W - low) * down <= 0) { if (p.hue != MIX || hue[i] == MIX) have++; else if (hue[i] == RED) red++; else yellow++; }
+                if (hue[i] != p.hue && !part(p.hue, hue[i])) continue;
+                if (lava || turns || coal >= 0 && (i / W - coal) * down <= 1 || m == STEAM || (i / W - low) * down <= 0) { if (hue[i] == p.hue) have++; else if (hue[i] == (p.hue == MIX ? RED : BLUE)) one++; else two++; }
+                else if (hue[i] != p.hue) { if (hue[i] == (p.hue == MIX ? RED : BLUE)) under++; else beneath++; }
             }
-            // Red and yellow make orange in equal parts.
-            have += 2 * Math.min(red, yellow);
+            // Two colours make a third in equal parts, and the one that falls lifts the one that lies below.
+            int high = one;
+            one += Math.min(under, two); two += Math.min(beneath, high);
+            have += 2 * Math.min(one, two);
             if (have < need) return true;
         }
         return false;
     }
 
-    /** Water of another colour that lies in a plant's bowl. Red and yellow are welcome where orange is wanted. */
+    /** Water of another colour that lies in a plant's bowl. The two that make its own are welcome. */
     public int wrong(Plant p) {
         int n = 0;
         for (int j = 0; j < DEEP; j++) for (int i = -BOWL + 1; i < BOWL; i++) {
             int k = (p.y + j * p.up) * W + p.x + i;
-            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue && !(p.hue == MIX && hue[k] != BLUE)) n++;
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue && !part(p.hue, hue[k])) n++;
         }
         return n;
     }
@@ -190,7 +218,7 @@ public final class Sim {
         if (y < top || y < 7 || y > H - 7) return;
         for (int i = y * W; i < y * W + W; i++) {
             byte m = mat[i];
-            if (m == WALL || m == POT || m == SLAB || m == EMBER || m == BALL || m == FOX) continue;
+            if (m == WALL || m == POT || m == SLAB || m == EMBER || m == BALL || m == FOX || m == MOSS) continue;
             mat[i] = PACK; from[i] = (short) i; wet[i] = 0;
         }
     }
@@ -204,7 +232,7 @@ public final class Sim {
         Arrays.fill(live, false);
         for (int y = 1; y < H - 1; y++) for (int i = y * W + 1; i < y * W + W - 1; i++) {
             byte m = mat[i];
-            if (m != WATER && m != LOOSE) continue;
+            if (m != WATER && m != LOOSE && m != LAVA) continue;
             for (int k = Math.max(1, y - 9); k <= Math.min(H - 2, y + 9); k++) live[k] = true;
             break;
         }
@@ -216,9 +244,11 @@ public final class Sim {
         still++;
         grains();
         if (steamy) steam();
+        lava();
         for (Ball b : balls) roll(b);
         level();
         drink();
+        moss();
         if (cut || tick % 8 == 0) { islands(); cut = false; }
         if (tick % 3 == 0) arches();
         if (tick % 4 == 0) touch();
@@ -293,11 +323,10 @@ public final class Sim {
                 if (mat[i - g] == WATER) { swap(i, i - g); continue; }
                 if (mat[i + s] == AIR && mat[i + s - g] == AIR) { swap(i, i + s - g); continue; }
                 if (mat[i - s] == AIR && mat[i - s - g] == AIR) { swap(i, i - s - g); continue; }
+                // Against a cold ceiling it turns back into drops.
+                if (++rest[i] > 110) { mat[i] = WATER; rest[i] = 0; way[i] = 0; continue; }
                 if (way[i] == 0) way[i] = (byte) s;
                 if (mat[i + way[i]] == AIR) swap(i, i + way[i]); else way[i] = (byte) -way[i];
-                // Against a cold ceiling it turns back into drops.
-                int at = mat[i] == STEAM ? i : -1;
-                if (at >= 0 && ++rest[at] > 90) { mat[at] = WATER; rest[at] = 0; way[at] = 0; }
             }
         }
     }
@@ -320,7 +349,6 @@ public final class Sim {
                 if (mat[i] != WATER || rest[i] < 3 || seen[i] == mark) continue;
                 // The highest drop of a pool that has not been looked at: gather the pool.
                 int a = 0, b = 0, holes = 0;
-                byte h = hue[i];
                 queue[b++] = i;
                 seen[i] = mark;
                 int top = height(i), low = top;
@@ -329,7 +357,7 @@ public final class Sim {
                     for (int k = 0; k < 4; k++) {
                         int n = q + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W);
                         if (seen[n] == mark) continue;
-                        if (mat[n] == WATER && rest[n] >= 3 && hue[n] == h) { seen[n] = mark; queue[b++] = n; }
+                        if (mat[n] == WATER && rest[n] >= 3) { seen[n] = mark; queue[b++] = n; }
                         else if (mat[n] == AIR && n != q + g && height(n) < top - 1) { seen[n] = mark; queue[N - ++holes] = n; }
                     }
                 }
@@ -366,12 +394,12 @@ public final class Sim {
         int in = -1, out = -1;
         for (int j = DEEP - 1; j >= 0 && in < 0; j--) for (int i = -BOWL + 1; i < BOWL; i++) {
             int k = (p.y + j * p.up) * W + p.x + i;
-            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue) { in = k; break; }
+            if (k >= 0 && k < N && mat[k] == WATER && hue[k] != p.hue && !part(p.hue, hue[k])) { in = k; break; }
         }
         if (in < 0) return;
         for (int j = -1; j >= -14 && out < 0; j--) for (int i = -BOWL - 3; i <= BOWL + 3; i++) {
             int k = (p.y + j * p.up) * W + p.x + i;
-            if (k >= 0 && k < N && mat[k] == WATER && hue[k] == p.hue) { out = k; break; }
+            if (k >= 0 && k < N && mat[k] == WATER && (hue[k] == p.hue || part(p.hue, hue[k]))) { out = k; break; }
         }
         if (out < 0) return;
         byte h = hue[in]; hue[in] = hue[out]; hue[out] = h;
@@ -381,14 +409,14 @@ public final class Sim {
     private int[] line = new int[N], met = new int[N];
     private int round;
 
-    /** Where orange is wanted, red and yellow that are joined to the bowl by water find each other: the nearest comes first. */
+    /** Where orange, green or purple is wanted, the two waters it is made of that are joined to the bowl by water find each other: the nearest comes first. */
     private void stir(Plant p) {
         if ((tick & 7) != 0) return;
         int n = 0, spare = 0, swaps = 12;
         round++;
         for (int j = DEEP - 1; j >= 0; j--) for (int i = -BOWL + 1; i < BOWL; i++) {
             int k = (p.y + j * p.up) * W + p.x + i;
-            if (k > W && k < N - W && mat[k] == WATER && hue[k] != MIX && hue[k] != BLUE) { line[n++] = k; met[k] = round; }
+            if (k > W && k < N - W && mat[k] == WATER && part(p.hue, hue[k])) { line[n++] = k; met[k] = round; }
         }
         int bowl = n;
         for (int at = 0; at < n && n < 3000 && spare < bowl && swaps > 0; at++) {
@@ -400,8 +428,8 @@ public final class Sim {
                 line[n++] = q;
                 if (spare >= bowl || swaps <= 0) continue;
                 int in = line[spare];
-                if (hue[q] == MIX) { hue[q] = hue[in]; hue[in] = MIX; }
-                else if (hue[q] == RED + YELLOW - hue[in]) hue[q] = hue[in] = MIX;
+                if (hue[q] == p.hue) { hue[q] = hue[in]; hue[in] = p.hue; }
+                else if (hue[q] != hue[in] && part(p.hue, hue[q])) hue[q] = hue[in] = p.hue;
                 else continue;
                 spare++; swaps--; still = 0;
             }
@@ -412,7 +440,8 @@ public final class Sim {
         for (Plant p : plants) {
             if (p.full()) continue;
             int sips = 2;
-            if (p.hue == MIX) stir(p); else { change(p); change(p); }
+            if (p.hue > YELLOW) stir(p);
+            change(p); change(p);
             for (int j = DEEP + 1; j >= -14 && sips > 0; j--) for (int i = -BOWL - 3; i <= BOWL + 3 && sips > 0; i++) {
                 int k = (p.y + j * p.up) * W + p.x + i;
                 if (k < W || k >= N - W || p.x + i < 1 || p.x + i > W - 2) continue;
@@ -439,7 +468,7 @@ public final class Sim {
                 byte h = hue[i];
                 for (int k = 0; k < 2; k++) {
                     int n = i + (k == 0 ? 1 : W);
-                    if (mat[n] == WATER && hue[n] != h && h != MIX && hue[n] != MIX && h != BLUE && hue[n] != BLUE) { hue[n] = MIX; hue[i] = MIX; break; }
+                    if (mat[n] == WATER && hue[n] != h && h <= YELLOW && hue[n] <= YELLOW) { hue[n] = hue[i] = blend(h, hue[n]); break; }
                     // Colours spread into each other slowly.
                     if (mat[n] == WATER && hue[n] != h && (roll() & 1) == 0) { hue[i] = hue[n]; hue[n] = h; break; }
                 }
@@ -451,6 +480,7 @@ public final class Sim {
             if (wet[i] > 0 && (tick & 31) == 0) wet[i]--;
         }
         for (Fox f : foxes) {
+            if (safe) { for (int i = -14; i <= 14; i++) for (int j = 0; j < 24; j++) { int k = (f.y - j) * W + f.x + i; if (k > W && f.x + i > 0 && f.x + i < W && mat[k] == WATER) mat[k] = AIR; } continue; }
             if (f.awake()) continue;
             for (int i = -11; i <= 11; i++) for (int j = 0; j < 12; j++) {
                 int k = (f.y - j) * W + f.x + i;
@@ -465,6 +495,66 @@ public final class Sim {
             if (y + k < H && mat[i + k * W] == m || y - k >= 0 && mat[i - k * W] == m) return true;
         }
         return false;
+    }
+
+    /** Molten glass creeps down and spreads; where water meets it, the water boils and the glass sets. */
+    private boolean molten = true;
+    private void lava() {
+        if (!molten || tick % 3 != 0) return;
+        molten = false;
+        int g = down * W;
+        for (int row = 1; row < H - 1; row++) {
+            int y = down > 0 ? H - 1 - row : row, base = y * W;
+            boolean flip = (tick / 3 + row & 1) == 0;
+            for (int c = 1; c < W - 1; c++) {
+                int i = base + (flip ? c : W - 1 - c);
+                if (mat[i] != LAVA) continue;
+                molten = true;
+                boolean hard = false;
+                for (int k = 0; k < 4; k++) {
+                    int n = i + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W);
+                    if (mat[n] == WATER) { mat[n] = STEAM; rest[n] = 0; way[n] = 0; steamy = true; hissed++; hard = true; }
+                    else if (mat[n] == ICE) { mat[n] = WATER; rest[n] = 0; melted++; still = 0; }
+                }
+                if (hard) { mat[i] = GLASS; set++; still = 0; cut = true; continue; }
+                if (open(i + g)) { swap(i, i + g); still = 0; continue; }
+                // What lies still sets through and through, from its skin inwards.
+                if ((mat[i - 1] == GLASS || mat[i + 1] == GLASS || mat[i - W] == GLASS || mat[i + W] == GLASS) && (roll() & 7) == 0) { mat[i] = GLASS; set++; still = 0; continue; }
+                int s = way[i] == 0 ? (roll() & 1) == 0 ? 1 : -1 : way[i], best = 99, to = 0;
+                for (int k = 0; k < 2; k++, s = -s) for (int d = 1; d < 40 && d < best; d++) {
+                    if (!open(i + s * d)) break;
+                    if (open(i + s * d + g)) { best = d; to = s; break; }
+                }
+                if (to != 0) { way[i] = (byte) to; swap(i, i + to); still = 0; if (!flip != to > 0) c++; }
+            }
+        }
+        for (Plant p : plants) {
+            int n = 0;
+            for (int j = 0; j < DEEP; j++) for (int i = -BOWL + 1; i < BOWL; i++) if (mat[(p.y + j * p.up) * W + p.x + i] == LAVA) n++;
+            if (n > 5 && !p.full()) burnt = true;
+        }
+        if (!safe) for (Fox f : foxes) for (int i = -11; i <= 11; i++) for (int j = 0; j < 12; j++) if (mat[(f.y - j) * W + f.x + i] == LAVA) f.wet += SOAK;
+    }
+
+    private void moss() {
+        for (Moss m : mosses) {
+            if (m.full()) continue;
+            int sips = 10;
+            for (int k = 0, n = m.cells.length, at = n == 0 ? 0 : (roll() & 0xffff) % n; k < n && sips > 0; k++) {
+                int i = m.cells[(at + k) % n];
+                for (int q = 0; q < 4 && sips > 0; q++) {
+                    int o = i + (q == 0 ? -1 : q == 1 ? 1 : q == 2 ? -W : W);
+                    if (mat[o] == WATER) { mat[o] = AIR; m.had++; soaked++; sips--; still = 0; if (m.full()) sips = 0; }
+                }
+            }
+        }
+        for (Gate q : gates) if (!q.open && plants[q.plant].full()) {
+            q.open = true;
+            opened++;
+            for (int i : q.cells) if (mat[i] == GATE) mat[i] = AIR;
+            cut = true;
+            still = 0;
+        }
     }
 
     // ---- What holds the sand up -------------------------------------------------------------------------------------------------------------------
@@ -484,8 +574,32 @@ public final class Sim {
             }
         }
         for (int i = W; i < N - W; i++) if (mat[i] == PACK && seen[i] != mark) { mat[i] = LOOSE; crumbled++; still = 0; }
+        if (set == 0) return;
+        // Set glass that hangs on nothing is soft again. On a molten pool that lies on something it floats.
+        mark++;
+        a = b = 0;
+        int g = down * W;
+        for (int i = W; i < N - W; i++) {
+            if (mat[i] != GLASS) continue;
+            for (int k = 0; k < 4; k++) {
+                byte m = mat[i + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W)];
+                if (m == PACK || m != GLASS && firm(m)) { seen[i] = mark; queue[b++] = i; break; }
+            }
+            if (seen[i] == mark || mat[i + g] != LAVA) continue;
+            int n = i + g;
+            while (mat[n] == LAVA || mat[n] == GLASS) n += g;
+            if (mat[n] == PACK || firm(mat[n])) { seen[i] = mark; queue[b++] = i; }
+        }
+        while (a < b) {
+            int q = queue[a++];
+            for (int k = 0; k < 4; k++) {
+                int n = q + (k == 0 ? -1 : k == 1 ? 1 : k == 2 ? -W : W);
+                if (mat[n] == GLASS && seen[n] != mark) { seen[n] = mark; queue[b++] = n; }
+            }
+        }
+        for (int i = W; i < N - W; i++) if (mat[i] == GLASS && seen[i] != mark) { mat[i] = LAVA; molten = true; still = 0; }
     }
-    private static boolean firm(byte m) { return m == WALL || m == SLAB || m == POT || m == EMBER || m == FOX || m == ICE; }
+    private static boolean firm(byte m) { return m == WALL || m == SLAB || m == POT || m == EMBER || m == FOX || m == ICE || m == MOSS || m == GATE || m == GLASS; }
 
     private void arches() {
         int g = down * W;
@@ -607,7 +721,9 @@ public final class Sim {
         short[] from;
         public int down, tick, dug;
         int odd, still;
-        int[] b, p, f;
+        int[] b, p, f, m;
+        boolean[] g;
+        boolean burnt;
     }
 
     public Kept keep() {
@@ -624,6 +740,11 @@ public final class Sim {
         for (int i = 0; i < plants.length; i++) k.p[i] = plants[i].had;
         k.f = new int[foxes.length];
         for (int i = 0; i < foxes.length; i++) k.f[i] = foxes[i].wet;
+        k.m = new int[mosses.length];
+        for (int i = 0; i < mosses.length; i++) k.m[i] = mosses[i].had;
+        k.g = new boolean[gates.length];
+        for (int i = 0; i < gates.length; i++) k.g[i] = gates[i].open;
+        k.burnt = burnt;
         return k;
     }
 
@@ -639,7 +760,10 @@ public final class Sim {
         }
         for (int i = 0; i < plants.length; i++) plants[i].had = k.p[i];
         for (int i = 0; i < foxes.length; i++) foxes[i].wet = k.f[i];
-        steamy = true;
+        for (int i = 0; i < mosses.length; i++) mosses[i].had = k.m[i];
+        for (int i = 0; i < gates.length; i++) gates[i].open = k.g[i];
+        burnt = k.burnt;
+        molten = steamy = true;
         cut = true;
     }
 }

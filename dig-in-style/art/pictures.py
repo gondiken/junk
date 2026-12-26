@@ -1,4 +1,4 @@
-"""The sixty sand pictures, 4 points to a grid cell: pictures.py <assets folder>. Flat sands only; the game draws the grains."""
+"""The sand pictures, 4 points to a grid cell: pictures.py <assets folder>. Flat sands only; the game draws the grains."""
 import math
 import os
 import random
@@ -21,6 +21,14 @@ SHELVES = [
     dict(sky=['#2a1a20', '#4c1f24', '#80292a', '#b8402a'], land=['#3a2226', '#5c2c2a', '#241519', '#7c3a2c', '#4a2426'], f=['#1d1216', '#e8542a', '#f7b733', '#f3dcb8']),
     dict(sky=['#e4b04a', '#d8c45c', '#9cb856', '#5e9c56'], land=['#2f6e48', '#4a8a4e', '#1f4f3a', '#6ca452', '#2f6e48'], f=['#d23c2e', '#17302a', '#f2a42c', '#f6e6b4']),
     dict(sky=['#17122e', '#2a1c4a', '#48245e', '#76306a'], land=['#a03c66', '#d05c5e', '#5e2258', '#e88a54', '#8a2f60'], f=['#f2e2c0', '#e2503a', '#f3b63c', '#2f8c86']),
+    dict(sky=['#d9c88a', '#b9bf78', '#8aa868', '#5f8f62'], land=['#2f5a3c', '#47784a', '#223f30', '#6b9a52', '#2f5a3c'], f=['#c94f3a', '#f4ead0', '#24201c', '#e9a83e']),
+    dict(sky=['#f2c9b0', '#eba695', '#dd8088', '#b8607e'], land=['#3f7f72', '#5c9f86', '#2a5a56', '#8fbf94', '#3f7f72'], f=['#8c2f58', '#fbeed2', '#3a1a34', '#f5c247']),
+    dict(sky=['#3b2a66', '#5a3f8c', '#8a63ae', '#bb8fc4'], land=['#3f8a4a', '#66ab54', '#2a6040', '#94c661', '#3f8a4a'], f=['#7a35b0', '#f4ebcf', '#241640', '#f0c13e']),
+    dict(sky=['#1c2a33', '#2d454c', '#4f6a62', '#a8794e'], land=['#7a3220', '#b2522a', '#4a1f1a', '#d97a34', '#7a3220'], f=['#e8a04a', '#f6e6c2', '#15181c', '#3f9a86']),
+    dict(sky=['#eef0e4', '#c9dcd6', '#96bcc0', '#6694a4'], land=['#34566a', '#4f7a8c', '#23394c', '#7fa3a8', '#34566a'], f=['#c8453a', '#fbf4de', '#1b2734', '#e6a13a']),
+    dict(sky=['#f3d06a', '#eeae52', '#de8146', '#b85444'], land=['#2c4a72', '#44689a', '#1d3050', '#6f92ba', '#2c4a72'], f=['#c03a34', '#f8edcc', '#18223c', '#2f9a8c']),
+    dict(sky=['#101c3a', '#1c3160', '#34548a', '#7486ae'], land=['#c9a25c', '#e2c27c', '#8c6a3c', '#f0dba2', '#c9a25c'], f=['#e05a44', '#f7ecd0', '#0e1730', '#f0bb48']),
+    dict(sky=['#4a1030', '#8a1f3e', '#c8403e', '#ec7f42'], land=['#5a1f4a', '#7f3460', '#36122f', '#aa4f6c', '#5a1f4a'], f=['#f5c04a', '#fbeccb', '#240a20', '#2f9c94']),
 ]
 
 
@@ -77,7 +85,7 @@ def scene(n):
     if n not in (0, 6, 8, 12, 24, 27, 30, 33, 36): cx, cy = (112 if cx < 288 else 464), 352 + r.randint(0, 14)
     side = 1 if cx < 288 else -1
     X = 288 + side * 40
-    dark = sh in (4, 5, 7, 9)
+    dark = sh in (4, 5, 7, 9, 12, 13, 16)
     if dark:
         for i in range(16):
             x, y = r.uniform(20, W - 20), r.uniform(310, horizon - 60)
@@ -215,6 +223,88 @@ def scene(n):
         if k == 4: on(lambda: m.lizard(p, a, c, b), 290, 2.3, dy=-50, turn=6)
         if k == 5: on(lambda: m.parrot(p, c, b, a, d), 190, 1.9, dy=-130); on(lambda: m.parrot(p, a, b, c, d), 400, 1.9, dy=-90, flip=True)
         lay(1)
+    elif sh == 10:
+        with p.at(cx, cy, .9): m.sun(p, b, d, 40)
+        for x, s in ((40, 2.6), (536, 2.3)): on(lambda: m.pine(p, q['land'][2], q['land'][1], c), x, s)
+        lay(0, 1)
+        if k == 0: on(lambda: m.snail(p, a, d, c), 288, 2.7)
+        if k == 1:
+            for x, s, h in ((140, 1.9, 70), (300, 2.6, 84), (450, 1.6, 60)): on(lambda: m.mushroom(p, a if x != 450 else d, b, c, h), x, s)
+        if k == 2: on(lambda: m.frog(p, q['land'][3], b, c), 288, 2.5)
+        if k == 3: on(lambda: m.owl(p, d, b, c), 288, 2.5)
+        if k == 4: on(lambda: m.turtle(p, a, d, c), 288, 2.6)
+        if k == 5: on(lambda: m.mushroom(p, a, b, c, 90), 170, 2.5); on(lambda: m.snail(p, d, b, c), 410, 1.4)
+        lay(1)
+    elif sh == 11:
+        with p.at(cx, cy, .9): m.sun(p, d, a, 40, 12)
+        lay(0, 1)
+        if k == 0: on(lambda: m.bee(p, d, c, b), 280, 2.6, dy=-100)
+        if k == 1:
+            for x, s in ((100, 2.0), (230, 2.6), (360, 2.2), (480, 2.6)): on(lambda: m.tulip(p, a if x in (100, 360) else b, d, G2), x, s)
+        if k == 2: on(lambda: m.cat(p, a, b, c), 280, 2.4)
+        if k == 3: on(lambda: m.windmill(p, b, a, c), X, 2.5); on(lambda: m.tulip(p, d, a, G2), X - side * 170, 1.7)
+        if k == 4: on(lambda: m.butterfly(p, a, d, c), 288, 2.8, dy=-150)
+        if k == 5: on(lambda: m.vase(p, b, a, d), 288, 2.4); on(lambda: m.flower(p, d, a, c, G2, 60, 9), 288, 1.9, dy=-250)
+        lay(1)
+    elif sh == 12:
+        with p.at(cx, cy): m.moon(p, d, 48)
+        lay(0, 1)
+        if k == 0: on(lambda: m.grapes(p, a, '#a05ad0', G2, c), 288, 2.6, dy=-30)
+        if k == 1: on(lambda: m.peacock(p, a, G1, d, c), 288, 2.5)
+        if k == 2: on(lambda: m.frog(p, G2, d, c), 288, 2.5)
+        if k == 3: on(lambda: m.parrot(p, G2, a, d, c), 288, 2.6, dy=-110)
+        if k == 4: on(lambda: m.vase(p, G1, b, a), 180, 2.2); on(lambda: m.vase(p, a, d, b, 90), 400, 1.9)
+        if k == 5: on(lambda: m.grapes(p, G2, G1, a, c), 170, 1.9, dy=-70); on(lambda: m.grapes(p, a, '#a05ad0', G2, c), 400, 1.9, dy=-30)
+        lay(1)
+    elif sh == 13:
+        lay(0, 1)
+        if k == 0: on(lambda: m.lantern(p, a, c, b), 288, 2.5, dy=-60)
+        if k == 1: on(lambda: m.volcano(p, q['land'][2], q['land'][3], a, b), 288, 2.4)
+        if k == 2: on(lambda: m.vase(p, d, b, a), 288, 2.8)
+        if k == 3: on(lambda: m.cat(p, c, a, d), 288, 2.4)
+        if k == 4:
+            for x, y, s in ((130, -210, 1.4), (300, -120, 1.8), (460, -230, 1.3)): on(lambda: m.lantern(p, a if x != 300 else d, c, b), x, s, dy=y)
+        if k == 5: on(lambda: m.lizard(p, d, a, c), 290, 2.3, dy=-40, turn=-6)
+        lay(1)
+    elif sh == 14:
+        lay(0, 1)
+        if k == 0: on(lambda: m.teapot(p, a, b, c, '#ffffff'), 270, 2.5)
+        if k == 1: on(lambda: m.train(p, a, d, c, '#ffffff'), 288, 2.6)
+        if k == 2: on(lambda: m.whale(p, c, b, a), 270, 2.5, dy=20)
+        if k == 3: on(lambda: m.balloon(p, a, b, c), 180, 2.2, dy=-120); on(lambda: m.balloon(p, d, c, a), 430, 1.4, dy=-250)
+        if k == 4: on(lambda: m.lighthouse(p, b, a, d), 200, 2.4); on(lambda: m.boat(p, c, b, a, d), 440, 1.2, dy=10)
+        if k == 5: on(lambda: m.teapot(p, d, c, b, '#ffffff'), 200, 1.8); on(lambda: m.vase(p, a, b, c, 80), 440, 1.7)
+        lay(1)
+    elif sh == 15:
+        with p.at(cx, cy, .9): m.sun(p, b, a, 42, 14)
+        lay(0, 1)
+        if k == 0: on(lambda: m.octopus(p, a, b, c), 288, 2.6, dy=10)
+        if k == 1: on(lambda: m.fish(p, d, c, b), 288, 2.8, dy=-110)
+        if k == 2: on(lambda: m.elephant(p, c, a, b), 288, 2.4)
+        if k == 3: on(lambda: m.boat(p, c, b, a, d), 288, 2.7, dy=16)
+        if k == 4: on(lambda: m.bird(p, a, c, b), 300, 2.6, dy=-150)
+        if k == 5: on(lambda: m.train(p, d, b, c, b), 288, 2.6)
+        lay(1)
+    elif sh == 16:
+        with p.at(cx, cy): m.moon(p, d, 50)
+        lay(0, 1)
+        if k == 0: on(lambda: m.camel(p, a, b, c), 270, 2.6)
+        if k == 1: on(lambda: m.tower(p, a, d, b), 180, 2.5); on(lambda: m.house(p, b, a, c), 390, 2.0)
+        if k == 2: on(lambda: m.cat(p, '#6f97d8', d, c), 288, 2.4)
+        if k == 3: on(lambda: m.bighorn(p, a, b, c), 288, 2.6)
+        if k == 4: on(lambda: m.swan(p, b, d, a), 288, 2.6)
+        if k == 5: on(lambda: m.owl(p, a, b, c), 288, 2.5)
+        lay(1)
+    elif sh == 17:
+        with p.at(cx, cy, .9): m.sun(p, a, b, 42, 20)
+        lay(0, 1)
+        if k == 0: on(lambda: m.peacock(p, d, G2, a, c), 288, 2.6)
+        if k == 1: on(lambda: m.horse(p, b, a, c), 280, 2.6)
+        if k == 2: on(lambda: m.turtle(p, d, a, c), 288, 2.6)
+        if k == 3: on(lambda: m.octopus(p, a, c, d), 288, 2.6, dy=10)
+        if k == 4: on(lambda: m.rocket(p, b, d, a), 288, 2.6, dy=-190, turn=12)
+        if k == 5: on(lambda: m.vase(p, d, a, b), 288, 2.6); on(lambda: m.flower(p, a, b, c, G2, 70, 12), 288, 2.0, dy=-270)
+        lay(1)
     else:
         lay(0, 1)
         if k == 0: on(lambda: m.rocket(p, a, b, c), X, 2.6, dy=-190, turn=14)
@@ -234,9 +324,9 @@ def scene(n):
 
 if __name__ == '__main__':
     out = sys.argv[1]
-    sheet = Image.new('RGB', (12 * 146, 5 * 274))
+    sheet = Image.new('RGB', (12 * 146, 9 * 274))
     size = 0
-    for n in range(60):
+    for n in range(108):
         im = Image.fromarray(scene(n)).quantize(48, dither=Image.Dither.NONE)
         f = '%s/pic%02d.png' % (out, n)
         im.save(f)
