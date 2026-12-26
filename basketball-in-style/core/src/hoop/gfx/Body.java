@@ -325,7 +325,11 @@ public final class Body {
     private void head(float dt, Man m) {
         int n = NECK * 3, h = HEAD * 3, q = NOSE * 3;
         float fx = world[q] - world[n], fz = world[q + 2] - world[n + 2], a = M.atan2(fx, -fz), want = 0;
-        if (lookX != 0 || lookZ != 0) want = M.clamp(M.wrap(M.atan2(lookX - m.x, -(lookZ - m.z)) - a), -1.15f, 1.15f) * .85f;
+        if (lookX != 0 || lookZ != 0) {
+            // What lies behind is not worth a twisted neck.
+            float to = M.wrap(M.atan2(lookX - m.x, -(lookZ - m.z)) - a);
+            want = M.clamp(to, -1.15f, 1.15f) * .85f * M.smooth(2.5f, 1.7f, Math.abs(to));
+        }
         headTurn += (want - headTurn) * M.ease(7, dt);
         float c = M.cos(headTurn), s = M.sin(headTurn);
         for (int i : new int[]{q}) {

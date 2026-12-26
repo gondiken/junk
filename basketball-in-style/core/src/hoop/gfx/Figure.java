@@ -425,7 +425,7 @@ public final class Figure {
         float ahead = fw[0] * cx + fw[1] * cy + fw[2] * cz, right = rt[0] * cx + rt[1] * cy + rt[2] * cz;
         tip = -(up[0] * cx + up[1] * cy + up[2] * cz) * .55f;
         // The angle on the head that points at the eye; angles grow to the figure's right, which is the screen's left when it faces us.
-        turned = seen(-M.atan2(right, ahead));
+        turned = seen(-M.atan2(right, ahead), front);
         facing = M.cos(turned) * M.len(right, ahead);
         int skin = look.skin, shade = M.mix(skin, 0x3a1430, .30f);
         // Things that hang behind.
@@ -445,9 +445,10 @@ public final class Figure {
     }
 
     /** Paper heads are cut either with a face or from behind: turning, they keep the face for longer and then flip over quickly, so that no head is ever a blank cheek. */
-    private static float seen(float a) {
-        float b = Math.abs(a);
-        return Math.signum(a) * (b < 1.55f ? b * .726f : b < 1.8f ? M.lerp(1.125f, 3.0f, M.smooth(1.55f, 1.80f, b)) : M.lerp(3.0f, M.PI, (b - 1.8f) / (M.PI - 1.8f)));
+    private static float seen(float a, float chest) {
+        // As long as the chest faces us, the head never shows its back.
+        float b = Math.abs(a), flip = 1.55f + 1.35f * M.smooth(.05f, .4f, chest);
+        return Math.signum(a) * (b < flip ? Math.min(b, 1.55f) * .726f : b < flip + .25f ? M.lerp(1.125f, 3.0f, M.smooth(flip, flip + .25f, b)) : M.lerp(3.0f, M.PI, (b - flip - .25f) / (M.PI - flip - .25f)));
     }
 
     private void features(Mood m, int shade) {
