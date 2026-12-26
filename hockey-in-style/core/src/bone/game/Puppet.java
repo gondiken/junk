@@ -13,7 +13,7 @@ final class Puppet {
     private float phase, topple, toppleX, wave, lift, hop, hopV;
     /** What is left of a way that the rules take in one step, to the bench at the side and back. */
     private float farX, farZ, wasX, wasZ;
-    private float look, nod, arm, armUp, twist, lean, leanX, leanZ;
+    private float look, nod, arm, armUp, twist, lean, leanX, leanZ, meet;
 
     Puppet(Skater s, Coat c) {
         this.s = s;
@@ -34,9 +34,12 @@ final class Puppet {
 
     /** The swing of a stick t seconds after the puck has gone: right through, then slowly back. */
     private static float swing(float t) {
-        if (t < 0.07f) return U.mix(0.9f, -1.0f, t / 0.07f);
+        if (t < 0.07f) return U.mix(0.25f, -1.0f, t / 0.07f);
         return -1.0f * (1 - U.step(0.16f, 0.62f, t));
     }
+
+    /** How far to the right of its face a skater holds the stick. */
+    private static final float STICK = 0.61f;
 
     private boolean fresh;
 
@@ -82,6 +85,14 @@ final class Puppet {
             toArm = 0.10f * U.sin(phase * 0.7f) - 0.16f * st * go;
             if (m.carrier == s) toArm = 0.26f * U.sin(t * 9) * U.sat(v / 5) + 0.05f;
             if (m.goingTo == s && m.carrier == null) toArm = m.ready > 0 && s == m.me ? 0.95f : 0.25f;
+            // Turns to bring the stick to a puck that arrives on the wrong side, and is still turned that way when it leaves.
+            float toMeet = 0, near = U.len(m.px - x, m.pz - z);
+            boolean comes = m.state == Match.PLAY && m.goingTo == s && m.carrier == null && near < 4.5f, has = m.carrier == s;
+            if (comes || has && near > 0.4f) toMeet = U.clamp(U.turn(f + STICK, U.atan2(m.px - x, m.pz - z)), -2.4f, 2.4f);
+            else if (s.swing < 0.22f) toMeet = meet;
+            meet += U.clamp(U.ease(0, toMeet - meet, comes ? 14 : 9, dt), -13 * dt, 13 * dt);
+            a.face += meet;
+            toLook = U.clamp(toLook - meet, -1.25f, 1.25f);
             if (s.lunge > 0) { tx += U.sin(f) * 0.26f; tz += U.cos(f) * 0.26f; toArm = -0.35f; }
             if (m.brain[side].winder == s) { tx -= U.sin(f) * 0.16f; tz -= U.cos(f) * 0.16f; toArm = 0.6f; }
             if (s.dizzy > 0) {

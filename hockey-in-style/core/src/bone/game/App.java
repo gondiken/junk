@@ -202,7 +202,7 @@ public final class App {
     int suggested() {
         int n = save.next();
         // Whoever has gone past a team that is too hard for now is offered the one after it.
-        if (match > n) for (int i = n + 1; i < Places.ALL; i++) if (!save.won[i]) { if (save.open(i)) return i; break; }
+        if (match > n) for (int i = n + 1; i < Places.ALL; i++) if (!save.won[i] && save.tries[i] < Save.TRIES && save.open(i)) return i;
         if (!save.finished()) return n;
         for (int i = 0; i < Places.ALL; i++) if (!save.crown[i]) return i;
         return Places.ALL - 1;
@@ -313,11 +313,14 @@ public final class App {
         weight[5] = 0.6f * c[Play.LOOSE];
         for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.REBOUND) weight[BACK] += p.m.score[1] > p.m.score[0] ? 2 : 1;
         weight[CUT] = 0.7f * c[Play.CUT];
-        int best = -1;
-        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
         // A clear win by the main idea is worth saying first.
         int across = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && sort(g) == Play.ACROSS) across++;
+        // Nobody who has just done it is told to do it.
+        boolean knows = across > 0 && 2 * across >= p.m.score[0];
+        if (knows) weight[1] = 0;
+        int best = -1;
+        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
         if (end && across > 1 && p.m.score[0] - p.m.score[1] >= 3 && save.lastAdvice != SAYING && lastEnd != SAYING) best = -1;
         adviceLesson = best == CUT ? 1 : best == BACK ? -1 : best;
         if (best >= 0) save.lastAdvice = best;
@@ -334,7 +337,7 @@ public final class App {
                 // The same goals as in the list on the card.
                 int won = 0, round = 0, plain = 0;
                 for (int[] g : p.m.goals) if (g[0] == 0) { int r = sort(g); if (r == Match.SLID) plain++; if (r == Play.ACROSS + 2) won++; if (r == Play.ACROSS + 3) round++; }
-                if (across > 1) say[0] = across + " goals straight after a pass across. That is the way!";
+                if (across > 0) say[0] = (across == 1 ? "A goal" : across + " goals") + " straight after a pass across. That is the way!";
                 if (won > 1) say[1] = won + " goals right after you won the puck. Their keeper had no time.";
                 if (round > 0) say[2] = "You skated round their keeper. He slides late, that is why it works.";
                 if (plain > 0) say[3] = plain == 1 ? "You shot while their keeper was out of place. More of that!" : plain + " goals while he was out of place. A pass across opens it too.";
@@ -848,17 +851,17 @@ public final class App {
         Coat mine = Gear.team(save);
         float y = low() - 170;
         boolean on = wonNow;
-        // Lost, and no lesson to offer: playing again is the big button, the team the small one.
-        final boolean retry = !on && !(remarkLesson >= 0 && save.coach);
         // Lost here often enough: the road goes on past this team, for now.
         final boolean past = !on && match + 1 < Places.ALL && !save.won[match] && !save.won[match + 1] && save.open(match + 1);
+        // Lost, and no lesson to offer: playing again is the big button, the team the small one.
+        final boolean retry = !on && (past || !(remarkLesson >= 0 && save.coach));
         if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (past) { match++; show(RIVAL); } else if (retry) show(TEAM); else startMatch(); } });
         u.sign(past ? "next" : retry ? "team" : "again", 190, y + 60, 40, Ui.INK, 1);
         u.text(false, past ? "Match " + (match + 2) : retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
         if (button("on", "amber", 360, y, 600, 170)) {
             if (on && firstWin && Gear.PRIZE[match] >= 0) go(PRIZE);
             else if (on) turn(toRival(suggested()));
-            else if (remarkLesson >= 0 && save.coach) turn(new Runnable() { public void run() { startLesson(remarkLesson, true); } });
+            else if (!retry) turn(new Runnable() { public void run() { startLesson(remarkLesson, true); } });
             else turn(new Runnable() { public void run() { startMatch(); } });
         }
         String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : save.finished() ? "Next crown" : "Next match" : retry ? "Play again" : "Show me how";

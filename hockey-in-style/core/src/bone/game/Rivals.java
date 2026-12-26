@@ -69,7 +69,7 @@ public final class Rivals {
             new Team("Duck Hunters", MOSS, "PPQ", "They shoot at every chance", "Take your own rebounds", 5, s(1.08f).mind(0.3f, 0.3f, -0.6f, 0.5f).glove(0.10f).tries(8).bold(1)),
             new Team("Weavers", MOSS, "QPP", "Their queen passes over white ice", "Stay between him and your goal", 3, s(0.83f).slips().mind(0.26f, 0.8f, -0.34f, 0.8f)),
             new Team("Frog Catchers", MOSS, "NPN", "Very fast", "Let them come, then lunge", 4, s(0.88f).defend(0.6f, 2, 0)),
-            new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Pass round them off the planks", 6, s(0.80f).defend(0.3f, 1, 2)),
+            new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Wait until the red ring is gone", 1, s(0.80f).defend(0.3f, 1, 2)),
             new Team("Marsh Riders", MOSS, "NNN", "Three knights: fast, but wide turns", "Turn away when one lunges", 7, s(1.04f).defend(0.5f, 1, 1)),
             new Team("Old Herons", MOSS, "BQB", "They wait for one mistake", "Black ice, quick passes", 2, s(0.87f).tries(0).defend(0.35f, 1, 2)),
             // Ship Harbour: pools.

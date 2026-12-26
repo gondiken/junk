@@ -25,18 +25,16 @@ public final class Save {
         return won.length - 1;
     }
 
-    /** One team may stay unbeaten behind you once you have tried it this often. */
+    /** A team may stay unbeaten behind you once you have tried it this often. */
     public static final int TRIES = 3;
 
     public boolean open(int match) {
-        int n = next();
-        if (match <= n || won[match]) return true;
-        if (tries[n] < TRIES) return false;
-        for (int i = n + 1; i < match; i++) if (!won[i]) return false;
+        // Every team before it is beaten, or has been tried often enough.
+        if (!won[match]) for (int i = 0; i < match; i++) if (!won[i] && tries[i] < TRIES) return false;
         return true;
     }
 
-    public boolean finished() { return won[won.length - 1]; }
+    public boolean finished() { for (boolean w : won) if (!w) return false; return true; }
 
     public Kind[] kinds() {
         Kind[] k = new Kind[3];
