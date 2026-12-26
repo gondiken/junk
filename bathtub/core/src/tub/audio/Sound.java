@@ -54,7 +54,7 @@ public final class Sound {
     }
 
     /** Which music: the waltz of the title, quiet chords by day, tiptoe at night, a story page, or the organ. */
-    public static final int TITLE = 0, DAY = 1, NIGHT = 2, STORY = 3, PLAYS = 4, LISTS = 5;
+    public static final int TITLE = 0, DAY = 1, NIGHT = 2, STORY = 3, PLAYS = 4, LISTS = 5, FRESH = 6;
     private volatile int mood, tuneOf;
     private volatile boolean rain;
     private float drip = 1;
@@ -119,9 +119,20 @@ public final class Sound {
     private float duck = 1;
     private float roll() { odd = odd * 1103515245 + 12345; return (odd >>> 8 & 0xffff) / 65536f; }
 
+    /** The end of the waltz as far as it is known, with one more note; then the day's music goes on. */
+    public void newNote(int known) { fresh = known; mood = FRESH; }
+    private volatile int fresh;
+    private double latest() {
+        int from = Math.max(0, fresh - 6), i = from + tick++;
+        if (i >= fresh) { mood = DAY; return 1.6; }
+        boolean end = i == fresh - 1; int n = WALTZ[i * 2]; tone(FELT, n, end ? 0.34f : 0.2f, 0, 2.2f); if (end) { tone(CELESTA, n + 12, 0.26f, 0.2f, 2.2f); tone(KEYS, n - 12, 0.14f, -0.2f, 2.2f); }
+        return WALTZ[i * 2 + 1] * 0.36;
+    }
+
     /** Plays one step and says how long it lasts. */
     private double beat() {
         int m = mood; if (m != was) { was = m; bar = step = at_ = tick = left = 0; }
+        if (m == FRESH) return latest();
         int t = (tuneOf * 2 + (m == NIGHT ? 1 : 0) + (m == LISTS ? 3 : 0)) % 5; double s;
         if (m == TITLE || m == PLAYS) return waltz(m == PLAYS);
         int[] c = CHORD[t][bar % 4]; if (m == NIGHT) tiptoe(t, c); else if (m == DAY) still(t, c); else lists(t, c, m == STORY);

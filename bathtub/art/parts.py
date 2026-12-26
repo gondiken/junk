@@ -10,7 +10,7 @@ def smoke(s): lantern(s, 0); s.pen([[(0, 14), (-7, 2), (4, -10), (-5, -24), (3, 
 def blotch(s, r, seed, a=.95):
     g = np.random.default_rng(seed); n = 14; t = np.linspace(0, 6.28, n, endpoint=False); q = np.stack([np.cos(t) * r * g.uniform(.8, 1.12, n), np.sin(t) * r * g.uniform(.8, 1.12, n)], 1)
     s.wash(blob(q), a, yellow=True, wob=2.2, edge=.5, pool=.7)
-    for _ in range(5): b, d = g.uniform(0, 6.28), r * g.uniform(1.12, 1.4); s.wash(oval(np.cos(b) * d, np.sin(b) * d, *g.uniform(1, 3.6, 1).repeat(2)), a, yellow=True, wob=.2)
+    for _ in range(0 if r > 60 else 5): b, d = g.uniform(0, 6.28), r * g.uniform(1.12, 1.4); s.wash(oval(np.cos(b) * d, np.sin(b) * d, *g.uniform(1, 3.6, 1).repeat(2)), a, yellow=True, wob=.2)
 def disc(s, r, d, yellow=False, seed=1): 
     q = oval(0, 0, r, r, lop=.03, seed=seed); s.paper(q, 1.5); s.wash(oval(0, 0, r - 1, r - 1, lop=.03, seed=seed), d, yellow=yellow, pool=.8, wob=1.4); s.pen(q, 2.6, closed=True)
 def panel(s, w, h, seed=2):
@@ -34,6 +34,7 @@ def icon(s, n):
     if n in ('music', 'nomusic'):
         s.fill(poly(oval(-12, 14, 8, 6, -.3))); s.fill(poly(oval(12, 9, 8, 6, -.3))); s.pen([[(-5, 13), (-5, -16)], [(19, 8), (19, -21)]], 3.4); s.pen([(-5, -15), (19, -20)], 7)
         if n == 'nomusic': s.pen([(-24, -20), (26, 20)], 4)
+    if n == 'head': s.fill(blob([(-8, 3), (-5, -4), (3, -6.5), (8, -3), (5, 4), (-3, 6.5)])); s.pen([(7, -2), (7.5, -34)], 2.6)
     if n == 'cross': s.pen([[(-15, -15), (15, 15)], [(15, -15), (-15, 15)]], 6)
     if n == 'tick': s.pen([(-16, 0), (-5, 13), (18, -16)], 6.5, smooth=False)
     if n == 'what': s.pen([(-10, -12), (-5, -21), (6, -21), (11, -11), (4, -2), (0, 7)], 5); s.fill(poly(oval(0, 17, 3.6, 3.6)))
@@ -61,7 +62,7 @@ def icon(s, n):
     if n == 'set': s.pen([[(-20, y), (20, y)] for y in (-13, 0, 13)], 3); [(s.paper(poly(oval(x, y, 6, 6)), 0), s.wash(oval(x, y, 5, 5), 1.2, yellow=True, wob=.1), s.pen(oval(x, y, 5.6, 5.6), 2.2, closed=True)) for x, y in ((8, -13), (-9, 0), (3, 13))]
     if n == 'notes':
         q = [(-17, -21), (9, -21), (18, -12), (18, 21), (-17, 21)]; s.paper(poly(q), 0); s.pen(q, 2.6, closed=True, smooth=False); s.pen([(9, -21), (9, -12), (18, -12)], 2, smooth=False); s.wash(s.stroke_path([(-10, -5), (11, -5)], 6, taper=0), 1.2, yellow=True, wob=.3); s.pen([[(-10, -5), (11, -5)], [(-10, 4), (11, 4)], [(-10, 12), (4, 12)]], 2)
-ICONS = 'moon book list back next play hint sound mute music nomusic cross tick what basket paperball hand zzz eye on off dab arrow star nostar spill cloud lit ladder hatch smear set notes'.split()
+ICONS = 'head moon book list back next play hint sound mute music nomusic cross tick what basket paperball hand zzz eye on off dab arrow star nostar spill cloud lit ladder hatch smear set notes'.split()
 def porterchair(s):
     chair(s, 0); s.push(-4, -30); c = WHO['porter']; s.pop()
     # The porter asleep on a chair, a lantern at their feet.

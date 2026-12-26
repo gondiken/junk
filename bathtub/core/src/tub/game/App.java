@@ -66,7 +66,7 @@ public final class App {
     // ---- Going from screen to screen ---------------------------------------------------------------------------
     private void go(Runnable r) { if (then == null) { then = r; } }
     public void show(final int s) { go(new Runnable() { @Override public void run() { set(s); } }); }
-    private void set(int s) { screen = s; since = 0; scroll = scrollTo = 0; if (s != PLAY && s != CAUGHT) play = null; heard(); sound.mood(s == PLAY || s == CAUGHT ? Sound.DAY : s == STORY ? Sound.STORY : s == TITLE ? Sound.TITLE : Sound.LISTS); if (s != PLAY && s != CAUGHT) sound.night(night, false); if (s == NIGHTS) scroll = scrollTo = Math.max(0, (save.next(nights.size()) / 5 - 3) * 190); }
+    private void set(int s) { screen = s; since = 0; rang = false; scroll = scrollTo = 0; if (s != PLAY && s != CAUGHT) play = null; heard(); sound.mood(s == PLAY || s == CAUGHT ? Sound.DAY : s == STORY ? Sound.STORY : s == TITLE ? Sound.TITLE : Sound.LISTS); if (s != PLAY && s != CAUGHT) sound.night(night, false); if (s == NIGHTS) scroll = scrollTo = Math.max(0, (save.next(nights.size()) / 5 - 3) * 190); }
     /** Starts a night, with the pages that come before it if they have not been read. */
     public void night(final int n) {
         go(new Runnable() { @Override public void run() {
@@ -214,7 +214,7 @@ public final class App {
         String refuse = play.refusing(), q = !refuse.isEmpty() ? refuse : play.phase != Play.NIGHT && !play.word.isEmpty() ? play.word : question(n);
         words(q, w / 2 + 26 * u, ty, q.length() > 34 ? 50 * u : 60 * u, w - 270 * u, ink);
         // Stars and crumpled theories.
-        for (int i = 0; i < Math.min(play.tries, 9); i++) art.put("paperball", w - (44 + (i % 3) * 30) * u, ty + (30 - (i / 3) * 28) * u, u * 1.35f);
+        for (int i = 0; i < Math.min(play.phase == Play.NIGHT || play.phase == Play.SOLVED ? play.tries - 1 : play.tries, 9); i++) art.put("paperball", w - (44 + (i % 3) * 30) * u, ty + (30 - (i / 3) * 28) * u, u * 1.35f);
         float y1 = h - insetBottom - 10 * u, y0 = y1 - 196 * u, mid = (y0 + y1) / 2;
         art.plain(); art.panel(14 * u, y0, w - 14 * u, y1);
         Who who = play.shown();
@@ -269,21 +269,44 @@ public final class App {
     // ---- Caught ------------------------------------------------------------------------------------------------
     private void caughtCard() {
         Night n = play.night; art.need("big"); art.begin(0, n.past, null); art.plain(); art.whole("paper", 0, 0, w, h, 0, 0, w / 512 / u, h / 512 / u);
-        float come = Math.min(1, since * 1.5f), cy = h * 0.56f; int many = n.kind == Night.FIND ? n.truth.size() : 0; art.come = come; art.mark = n.past ? 1 : 0; art.ghost = art.mark;
-        art.put("blot624", w / 2, cy, 6.6f * u); art.plain(); art.come = Math.max(0, Math.min(1, since * 1.6f - 0.35f));
+        float come = Math.min(1, since * 1.5f), cy = h * 0.55f; int many = n.kind == Night.FIND ? n.truth.size() : 0; art.come = come; art.mark = n.past ? 1 : 0; art.ghost = art.mark;
+        art.put("blot624", w / 2, cy, 6.1f * u); art.plain(); art.come = Math.max(0, Math.min(1, since * 1.6f - 0.35f));
         String say = n.says.contains("~") ? n.says.substring(0, n.says.indexOf('~')).trim() : n.says;
-        if (n.kind != Night.FIND) { art.fit("thing_" + n.things.get(0), w / 2, cy, 520 * u, 520 * u); }
+        if (n.kind != Night.FIND) { if (n.kind == Night.RELAY) art.fit("tubwalk", w / 2, cy, 640 * u, 640 * u); else art.fit("thing_" + n.things.get(0), w / 2, cy, 520 * u, 520 * u); }
         else for (int i = 0; i < many; i++) {
             Who p = n.truth.get(i).who; String s = "big_" + p.look; float k = (many == 1 ? 4.1f : many == 2 ? 3.1f : 2.3f) * u, x = w / 2 + (many == 1 ? -30 : many == 2 ? (i == 0 ? -235 : 235) : (i - 1) * 330 - 30) * u, y = cy + 400 * u;
-            art.put(s, x, y, k, many == 2 && i == 1, 0); art.put("thing_" + n.things.get(i), x + (many == 2 && i == 1 ? -1 : 1) * (many == 3 ? 120 : 175) * u, y - 10 * u, 2.6f * u * (many == 1 ? 1 : many == 2 ? 0.8f : 0.55f));
+            art.put(s, x, y, k, many == 2 && i == 1, 0); float side = (many == 2 && i == 1 ? -1 : 1) * (many == 3 ? 120 : 175) * u; if (many == 2) art.fit("thing_" + n.things.get(i), x + side * 0.86f, y - 85 * u, 165 * u, 190 * u); else art.put("thing_" + n.things.get(i), x + side, y - 10 * u, 2.6f * u * (many == 1 ? 1 : 0.55f));
         }
         art.plain(); art.come = Math.max(0, Math.min(1, since * 2 - 1.1f));
         words(n.kind == Night.QUIET ? "Not a trace!" : n.kind == Night.RELAY ? "Everybody!" : names(n), w / 2, insetTop + 130 * u, 96 * u, w - 100 * u, Art.INK);
         if (!say.isEmpty()) { float hh = art.words("“" + say + "”", w / 2, 0, 70 * u, w - 170 * u, Art.INK, false); words("“" + say + "”", w / 2, insetTop + 235 * u + hh / 2, 70 * u, w - 170 * u, Art.INK); }
+        proof(n, cy - 470 * u);
+        if (night < nights.size()) tune(save.next(nights.size()), h - insetBottom - 345 * u);
         if ((night < nights.size() ? save.nights[night] == 2 : star) && since > 0.9f) { float p = Math.min(1, (since - 0.9f) * 3), y = h - insetBottom - 230 * u; art.plain(); art.put("star", w / 2 - 170 * u, y, 2.6f * u * (1 + (1 - p) * 0.8f)); art.word("First try!", w / 2 - 90 * u, y, 62 * u, 0, Art.INK); }
         if (since > 0.9f) { art.plain(); button("on", "next", w / 2, h - insetBottom - 100 * u, 66 * u, true, new Runnable() { @Override public void run() { onward(); } }); }
         art.plain();
     }
+    /** Every trace of the morning, ticked off one after the other: this is why it can have been nobody else. */
+    private void proof(Night n, float y) {
+        if (n.kind != Night.FIND) return; int c = n.found.size(), i = 0; float s = Math.min(150 * u, (w - 90 * u) / c);
+        for (int t : n.found) {
+            float x = w / 2 + (i - (c - 1) / 2f) * s, a = Math.max(0, Math.min(1, (since - 0.7f - i * 0.12f) * 5)); i++; if (a <= 0) continue;
+            icon(t, x, y, s * 0.86f * (1.3f - 0.3f * a), 0); art.put("tick", x + s * 0.3f, y + s * 0.32f, s / 95);
+        }
+        art.plain();
+    }
+    /** Mr. Bell's waltz as far as it is written down: every night that is solved brings back one note. */
+    private void tune(int known, float y) {
+        float x0 = w / 2 - 450 * u, wide = 900 * u, gap = 13 * u, step = (wide - 40 * u) / (Sound.WALTZ.length / 2); art.plain(); art.tint = Art.INK; art.alpha = 0.55f;
+        for (int i = -2; i <= 2; i++) art.line(x0, y + i * gap, x0 + wide, y + i * gap, 2.2f * u);
+        for (int i = 0; i < known; i++) {
+            boolean last = first && i == known - 1; float age = last ? since - 1.4f : 1; if (age < 0) break;
+            int[] at = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 6, 6}; int m = Sound.WALTZ[i * 2]; float x = x0 + 30 * u + i * step, yy = y + (4 - ((m / 12 - 5) * 7 + at[m % 12] - 2)) * gap / 2, k = 0.95f * u * (1 + 1.5f * Math.max(0, 1 - age * 3));
+            art.plain(); if (last) art.put("blot341", x, yy - 8 * u, 0.55f * u); art.put("head", x, yy, k);
+        }
+        art.plain(); if (first && !rang && since > 1.4f) { rang = true; sound.newNote(known); }
+    }
+    private boolean rang;
     private static String names(Night n) { StringBuilder b = new StringBuilder(); int c = n.truth.size(); for (int i = 0; i < c; i++) b.append(i == 0 ? "" : i == c - 1 ? " and " : ", ").append(n.truth.get(i).who.name); return b.append("!").toString(); }
 
     // ---- Story pages -------------------------------------------------------------------------------------------
