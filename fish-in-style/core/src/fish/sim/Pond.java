@@ -508,6 +508,13 @@ public final class Pond {
             // A short one counts when the finger lifts.
             if (l < (t.flick ? 0.28f : 0.7f)) { t.flick = false; return; }
         }
+        float with = (f.runX * x + f.runY * y) / l;
+        if (with > -0.3f && with < 0.15f && t.held && open(f)) {
+            // Sideways: it may still curve the right way, so wait a moment for the rest of the stroke.
+            if (t.doubt < 0) t.doubt = 0;
+            if (t.doubt < 0.15f && U.len(t.goX, t.goY) < 1.6f) return;
+        }
+        t.doubt = -1;
         t.flick = false;
         t.used = true;
         // One stroke counts once, however long it is; the next begins with a lift or a change of direction.
@@ -521,8 +528,7 @@ public final class Pond {
         if (fresh && f.move == 'r' && f.bolts > 0 && f.turned > 0.6f && f.vigour > 0) tell(EARLY, f.x, f.y, t.who);
         if (!fresh || !open(f)) return;
         t.goX = t.goY = 0;
-        float with = (f.runX * x + f.runY * y) / l;
-        if (with < -0.55f) {
+        if (with < -0.3f) {
             t.stroke = 0.22f;
             if (--f.stub > 0) {
                 // Time to see that it worked and to swipe again.
@@ -534,9 +540,9 @@ public final class Pond {
                 return;
             }
             // Seen coming, before it bolts at all: worth two.
-            t.quick = aimed && f.coiled && f.move != 'z' && f.move != 'J';
+            t.quick = aimed && with < -0.55f && f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
-        } else if ((with > -0.1f || f.feint) && f.shaken > 0.5f) {
+        } else if (f.shaken > 0.5f) {
             // The wrong way: it is off with a jerk.
             f.answered = true;
             t.streak = 0;
@@ -597,6 +603,7 @@ public final class Pond {
         f.shaken += dt;
         t.stroke -= dt;
         t.calm += dt;
+        if (t.doubt >= 0) t.doubt += dt;
         boolean spent = f.vigour <= 0;
         float s = 0.75f + 0.45f * f.power() + 0.2f * water.hard;
         if (!spent) swipe(t, f);

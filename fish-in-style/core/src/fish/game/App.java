@@ -1037,8 +1037,8 @@ public final class App {
     }
 
     /** The far side of the rings: words there cover neither them nor the fish. */
-    private static float beyond(Fish f) {
-        float a = Scene.above(f);
+    private float beyond(Fish f) {
+        float a = scene.ringTo;
         // Not over the boat either: then it goes below the fish.
         if (a < 0 && f.y + a < 0.95f) return f.y - a + 0.15f;
         return f.y + a + (a < 0 ? -0.42f : 0.42f);
@@ -1431,7 +1431,9 @@ public final class App {
                 }
                 if (many > listed()) {
                     b.tone(1, 0.9f);
-                    b.text("and " + (many - listed()) + " more", x, y + 13, 16, 0.5f);
+                    float rest = 0;
+                    for (Fish f : p.best[who]) if (f != null && !shown(p, who, f)) rest += f.weight();
+                    b.text("and " + (many - listed()) + " more, " + kilos(rest), x, y + 13, 16, 0.5f);
                     y += 18;
                 }
                 b.tone(1, 1);

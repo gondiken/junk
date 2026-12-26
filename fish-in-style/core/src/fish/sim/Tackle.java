@@ -35,6 +35,8 @@ public final class Tackle {
     float swX, swY, goX, goY, stroke, wayX, wayY, calm = 9;
     /** This touch has made its stroke; the finger lifted before it had made one. */
     boolean used, flick;
+    /** Seconds since a stroke went sideways, neither right nor wrong yet; below 0 when none did. */
+    float doubt = -1;
     /** Wear still to come from a miss; what the line rubbed on, see why; fish turned one after the other. */
     float due;
     int rub;
@@ -78,6 +80,7 @@ public final class Tackle {
         // A finger put down anew starts a stroke of its own.
         swX = swY = goX = goY = stroke = 0;
         used = flick = false;
+        doubt = -1;
         held = true;
         px = py = 0;
     }

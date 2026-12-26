@@ -84,6 +84,7 @@ public final class Scene {
 
     public void step(float dt) {
         time += dt;
+        hang(dt);
         for (int i = 0; i < 2; i++) snapT[i] += dt;
         for (int i = 0; i < BITS; i++) {
             int o = i * F;
@@ -378,10 +379,17 @@ public final class Scene {
         b.plain();
     }
 
-    /** Where the rings hang, measured from the fish: over it, or under it close to the surface. */
-    public static float above(Fish f) {
-        float up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size();
-        return f.y - up < 0.35f && !f.airborne ? up : -up;
+    /** Where the rings hang, measured from your fish: over it, or under it close to the surface. They glide from one to the other. */
+    private float ringAt;
+    public float ringTo;
+
+    private void hang(float dt) {
+        Fish f = pond.you.fish;
+        if (f == null) { ringTo = 0; return; }
+        float up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size(), most = 0.42f + 0.45f * f.size();
+        boolean first = ringTo == 0, under = ringTo > 0 ? f.y - most < 0.75f : f.y - up < 0.35f;
+        ringTo = under && !f.airborne ? up : -up;
+        ringAt = first ? ringTo : ringAt + (ringTo - ringAt) * U.ease(9, dt);
     }
 
     /** Rings over a hooked fish, one for each turn it takes; a turn fills one with light. */
@@ -389,7 +397,7 @@ public final class Scene {
         Fish f = t.fish;
         if (t.who != 0 || t.state != Tackle.FIGHT || f == null) return;
         int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
-        float r = 0.095f, gap = 0.32f, y = f.y + above(f);
+        float r = 0.095f, gap = Math.min(0.32f, 2.1f / n), y = f.y + ringAt;
         for (int i = 0; i < n; i++) {
             float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
             b.tone(1.1f, 0.95f);
