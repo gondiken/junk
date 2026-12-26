@@ -5,7 +5,7 @@
 1 find | raincoat@51 | ruler:30314151 | ruler dot otto stork | 11 |  | I will put it to good use.
 1 find | broom@01 | otto:3231211101 | rosa crumb otto stork | 61 |  | It is for something heavy. No, light!
 1 find | trumpet@32 | rosa:1011213132 | ruler dot crumb rosa stork | 01 |  | Oh! You did not see me.
-1 find | saw@60 | ruler:303141516160 | ruler rosa stork crumb otto dot | 01 |  | Everything has its place. Even this.
+1 find | saw@21 | crumb:5251413121 | ruler rosa stork crumb otto dot | 01 |  | It is for bread. Very big bread.
 2 find | bell@21 | finn:20303121 | crumb dot otto finn ruler | 11 | rain | Aye. You caught me. Not a word!
 2 find | globe@30 | pickle:4252626151413130 | otto dot ruler finn stork pickle |  | soot | I am an old lady. I forget things.
 2 find | funnel@62 | dot:40303141515262 | stork finn ruler otto dot rosa crumb pickle | 11 | rain | Is he awake? No? Good.

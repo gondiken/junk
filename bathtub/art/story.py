@@ -90,7 +90,7 @@ def nobody(s):
     s.wash(rect(20, G - 30, 340, G - 4), .1, soft=6, edge=0); P(s, 'crumb', 92, G + 4, 1.1, True, look=-.3, eye='shut'); P(s, 'pickle', 176, G + 6, 1.15, False, eye='shut', look=-.1); P(s, 'dot', 262, G + 6, 1.2, True, look=-.4, mouth='o')
 def whisper(s):
     back(s, .62, 5); ground(s); window(s, 40, 70, 54, 76); moon(s, 67, 104, 13); hd = WHO['otto']['head']; P(s, 'porter', 176, k=1.32, eye='wide', mouth='o', look=.02)
-    P(s, 'rosa', 70, k=1.3, arm=(20, -12), hold=1, eye='wide'); P(s, 'crumb', 288, k=1.3, flip=True, arm=(22, -12), hold=1, eye='wide'); s.push(140, G + 6); P(s, 'dot', 98, 0, 1.25, True, arm=(26, -5), hold=1, mouth='grin'); s.pop(); lantern_(s, 206, 320, 70)
+    P(s, 'rosa', 70, k=1.3, arm=(20, -12), hold=1, eye='wide'); P(s, 'crumb', 288, k=1.3, flip=True, arm=(22, -12), hold=1, eye='wide'); s.push(140, G + 6); P(s, 'dot', 98, 0, 1.25, True, arm=(26, -5), hold=1, mouth='grin'); s.pop(); lantern_(s, 146, 378, 70)
 def attic(s):
     back(s, 1.05, 6); door(s, 196, 300, 92, 170, True, True, .8); s.paper(poly([(176, 300), (344, 300), (344, 312), (176, 312)])); box(s, 170, 300, 346, 312, .5, 2)
     for i in range(7): x, y = 170 - 22 * i, 312 + 21 * i; box(s, x - 26, y, x + 4, y + 8, .4, 1.8); s.pen([(x - 24, y + 8), (x - 24, y + 21)], 1.6)

@@ -7,6 +7,10 @@ house where things vanish at night. (This file does not tell the story. `assets/
 - **Reading traces.** Every neighbour has habits they never notice: one bumps the lamps, one straightens the pictures, one is followed by
   the cat. In the morning the traces are left. Pick up a neighbour, drag them through the rooms to the missing thing, and the
   night plays as you think it was. It is solved when it leaves exactly the traces that were found. What nobody touched is a clue too.
+- **Every night opens with what happened.** The first shows all of it, the second only a glow with a question mark, later ones what was touched and
+  how the thing vanished. Nights 8 and 9 show the walk again, because ladder, rain and soot are new. A tap skips it.
+- **Tap a trace** and the neighbours who do such a thing light up; a question mark means nobody knows yet.
+- **The right one, led the wrong way,** is told so, with what the way has to pass. Ladder and lift glow for whoever can use them.
 - **43 nights in six chapters**, with a new idea every few nights, 18 story pages, and after the end any number of extra nights, each made
   on the device and checked to have one answer.
 - **A wrong theory says what is wrong with it.** The lantern button helps one step at a time. A star is for the first try without help.

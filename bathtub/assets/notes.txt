@@ -1,7 +1,7 @@
 # night | pictures | what the porter noted
-2 | tin1 clock1 lamp1 | Everybody leaves traces. They never notice.
+2 | tin1 clock1 lamp1 | They always do the same things. Tap what glows!
 3 | tin0 cross lamp0 | What nobody touched is a clue too!
-4 | porter | I sat here all night. Nobody passed me.
+4 | porter | You sat here all night. Nobody passed you.
 6 | foot_heel_wet what plant0 | Think of the way. What would they have touched?
 8 | ladder foot_big_wet foot_big_wet | Rain! The ladder makes shoes wet, for two rooms.
 9 | hatch foot_small_soot foot_small_soot | Coal! The cellar makes shoes black, for two rooms.
