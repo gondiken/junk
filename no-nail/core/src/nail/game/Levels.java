@@ -131,7 +131,7 @@ public final class Levels {
             int far = 0; for (Pole p : f.poles) if (p.kind == Pole.NEST && p.y < BAR) far++;
             b.goal(holder < 0 ? "Open the bars" : "Clear the far side", holder < 0 ? -1 : 12, holder < 0 ? -1 : far); if (holder >= 0 && over < 3) b.bar("Get across", 0, over / 3f);
             if (b.stage >= 2 && b.stage < 4 && over >= 3 && far == 0 && open) { b.hush(); int h = on.who; holder = h; b.tell(h, "That's everyone. Go on."); b.tell(NAIL, "Not without you!"); b.tell(h, h == KEY ? "Somebody has to hold it, Nail." : h == SHOE ? "Ha. My luck held long enough." : "Don't be soft. Go."); b.tell(NAIL, "We'll come back. I promise."); b.to(4); }
-            if (b.stage == 4 && b.quiet()) b.win();
+            if (b.stage == 4 && b.quiet()) { b.praise = "Three got across, because one stayed."; b.win(); }
         }
         public void after(Battle b, Story s) { if (holder < 0) holder = SHOE; s.left = holder; s.is[holder] = Story.RED; s.tidy(); s.follow = 20; }
     }
@@ -153,7 +153,10 @@ public final class Levels {
         public void news(Battle b, float[] e) { turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.follow += 4; }
     }
-    static void over(Battle b) { if (b.nests() == 0 && b.reds() == 0 && b.f.beasts() == 0 && b.f.filings(1) < 5) { if (b.stage < 90) { b.to(90); } else if (b.quiet() && b.since > 0.8f) b.win(); } }
+    static void over(Battle b) {
+        // Rust lets go of the tins once nothing feeds it: no hunt for the last splinters.
+        if (b.nests() == 0 && b.reds() == 0 && b.f.beasts() == 0) { for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 1) b.f.life[i] -= 0.006f; if ((b.letGo += Field.DT) > 6) for (Pole p : b.f.poles) if (p.kind == Pole.TIN && p.side == 1) { p.side = 2; p.count = 0; b.letGo = 4.5f; break; } } else b.letGo = 0;
+        if (b.nests() == 0 && b.reds() == 0 && b.f.beasts() == 0 && b.f.filings(1) < 5) { if (b.stage < 90) { b.to(90); } else if (b.quiet() && b.since > 0.8f) b.win(); } }
     static void turned(Battle b, float[] e) {
         int w = (int) e[3];
         if (e[0] == Field.CLEANED) { b.st.rang |= 1 << w; b.say(w, THANKS[w]); }
@@ -289,7 +292,7 @@ public final class Levels {
             if (b.stage == 0 && b.since > 0.8f) { b.say(b.any(), "The stove! Light all three rings."); if (foe != null) b.say(SCISSORS, "You left us. We noticed. / I noticed."); b.next(); }
             int on = 0; for (int i = 0; i < 3; i++) { boolean held = false; for (Pole p : b.f.poles) if (p.side == 0 && (p.captain() || p.kind == Pole.TACK) && Field.dist(p.x, p.y, AT[i][0], AT[i][1]) < 1.0f) held = true; if (held) on++; b.spots.get(i)[3] = lit || held ? 1 : 0; }
             wait -= Field.DT; if (!lit && wait <= 0) { wait = 11; float x = n++ % 2 == 0 ? 1.0f : 9.0f; b.f.flakes(x, n % 3 == 0 ? 15.4f : 1.2f, 16 + n * 3, 1.2f); if (n == 2 || n == 6) { b.f.magnet(10 - x, 1.4f); if (n == 2) b.say(b.any(), "A magnet! It plucks us bare. Ring it!"); } if (n % 4 == 0) b.f.lump(10 - x, 1.2f); }
-            if (!lit) { heat = on == 3 ? Math.min(1, heat + Field.DT / 24) : Math.max(0, heat - Field.DT / 40); b.bar(on == 3 ? "Hold them!" : "Stand on all three", 1, heat); if (heat >= 1) { lit = true; b.sound(Sfx.WON); b.to(60); b.say(NAIL, "Warm! It's warm!"); } }
+            if (!lit) { heat = on == 3 ? Math.min(1, heat + Field.DT / 24) : Math.max(0, heat - Field.DT / 40); b.bar(on == 3 ? "Hold them!" : "Stand on all three", 1, heat); if (heat >= 1) { lit = true; b.sound(Sfx.WON); b.to(60); b.say(NAIL, "Warm! It's warm!"); b.praise = "You held all three, and the heat dried them out."; } }
             else { b.goal("Dry them out", 12, b.nests()); for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 1) b.f.life[i] -= Field.DT * 0.35f; for (Pole p : b.f.poles) if (p.kind == Pole.NEST) { p.health -= Field.DT * 0.07f; p.make = 0; if (p.health <= 0) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } }
                 // The heat dries whatever crept up here, and the tins as well.
                     else if (p.side == 1 && (p.kind == Pole.MAGNET || p.kind == Pole.LUMP || p.kind == Pole.HOPPER) && b.since > 3) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } else if (p.side == 1 && p.kind == Pole.TIN && b.since > 5) p.side = 2; over(b); }
@@ -514,7 +517,7 @@ public final class Levels {
         float wait = 18; int n; public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "We need a chain, floor to shelf."); b.say(b.any(), "Tins and tacks can hold it too."); b.next(); } if (b.stage == 1 && b.since > 70) { b.say(NAIL, "I tack, we step on, I tack again."); b.next(); }
             wait -= Field.DT; if (wait <= 0) { wait = 15; n++; float x = n % 2 == 0 ? 0.9f : 9.1f, y = 4 + n * 5.3f % 16; b.f.flakes(x, y, 12 + n, 1.0f); if (n % 4 == 2) b.f.hopper(x, y); if (n % 3 == 0) b.f.coin(x < 5 ? 0 : 10, y, x < 5 ? 3 : -3, 0.6f); }
-            boolean on = joined(b.f, low, high); hold = on ? hold + Field.DT / 5 : Math.max(0, hold - Field.DT / 10); b.bar(on ? "Hold it!" : "Chain, floor to shelf", 0, Math.max(hold, 0.0f)); if (hold >= 1) b.win();
+            boolean on = joined(b.f, low, high); hold = on ? hold + Field.DT / 5 : Math.max(0, hold - Field.DT / 10); b.bar(on ? "Hold it!" : "Chain, floor to shelf", 0, Math.max(hold, 0.0f)); if (hold >= 1) { b.praise = "One chain, from the floor to the shelf."; b.win(); }
         }
         static boolean joined(Field f, Pole a, Pole z) { java.util.ArrayList<Pole> r = new java.util.ArrayList<Pole>(); r.add(a); for (int i = 0; i < r.size(); i++) for (nail.sim.Link l : f.links) if (l.side == 0 && l.whole) { Pole o = l.a == r.get(i) ? l.b : l.b == r.get(i) ? l.a : null; if (o != null && !r.contains(o)) { r.add(o); if (o == z) return true; } } return false; }
         public void news(Battle b, float[] e) { turned(b, e); }

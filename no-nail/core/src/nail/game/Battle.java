@@ -68,6 +68,8 @@ public final class Battle {
     /** Without a filing, a loose splinter or a tin to draw on nothing can change any more. */
     private float bare;
     private void dry() { if (result != PLAY || level instanceof Lessons.Lesson) return; bare = f.filings(0) == 0 && f.filings(2) == 0 && f.count(Pole.TIN, 0) == 0 && f.count(Pole.TIN, 2) == 0 ? bare + Field.DT : 0; if (bare > 4) lose("No iron left anywhere.", "Keep one tin clean: filings grow there."); }
+    /** What the result card says when the battle was won in its own way; seconds since the last source of rust went. */
+    public String praise; float letGo;
     /** With the nests gone the sign says what is still in the way. */
     private void left() {
         boolean clean = goalIcon >= 0 && goalIcon != 111 && goalLeft == 0 && goalBar < 0; if (!clean && !owed || level instanceof Lessons.Lesson) return;
