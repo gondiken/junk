@@ -1,0 +1,43 @@
+package chalk.sim;
+
+import java.util.*;
+
+/** Finds her way: along everything that carries, over small gaps, and through springs and rushes. */
+public final class Nav {
+    public static final int WALK = 0, HOP = 1, STEP = 2; public static final float FAR = 3.1f, HIGH = 1.35f;
+    public static final class Go { public int how; public Path path; public float s; Go(int h, Path p, float s) { how = h; path = p; this.s = s; } }
+    private final World w; public boolean reached; private int n; private Path[] pa = new Path[600]; private float[] ps = new float[600], px = new float[600], py = new float[600], cost = new float[600]; private int[] from = new int[600], how = new int[600]; private boolean[] set = new boolean[600]; private int[] first, last; private Path[] list;
+    private float goalX; private final Set<Long> barred = new HashSet<Long>();
+    Nav(World w) { this.w = w; }
+    private void node(Path p, float s) { if (n == ps.length) { int m = n * 2; pa = Arrays.copyOf(pa, m); ps = Arrays.copyOf(ps, m); px = Arrays.copyOf(px, m); py = Arrays.copyOf(py, m); cost = Arrays.copyOf(cost, m); from = Arrays.copyOf(from, m); how = Arrays.copyOf(how, m); set = Arrays.copyOf(set, m); } pa[n] = p; ps[n] = s; px[n] = p.px(s); py[n] = p.py(s); cost[n] = 1e9f; from[n] = -1; set[n] = false; n++; }
+    private static boolean is(Path p, int c) { return p.kind == Path.LINE && p.col == c && !p.live; }
+    public List<Go> way(Path at, float s, float gx, float gy, Path want) { barred.clear(); goalX = gx; for (int t = 0; ; t++) { List<Go> g = once(at, s, gx, gy, want, t < 5); if (g != null) return g; } }
+    private List<Go> once(Path at, float s, float gx, float gy, Path want, boolean check) {
+        n = 0; int m = 0; list = new Path[w.paths.size()]; first = new int[list.length]; last = new int[list.length]; int home = 0; for (Path p : w.paths) { if (!p.walk() || p.live && p.len() < .4f) continue; list[m] = p; first[m] = n; float l = p.len(); int k = Math.max(1, (int) Math.ceil(l / .5f)); for (int i = 0; i <= k; i++) node(p, l * i / k); last[m] = n - 1; if (p == at) home = m; m++; }
+        node(at, s); int start = n - 1; cost[start] = 0; java.util.PriorityQueue<float[]> q = new java.util.PriorityQueue<float[]>(256, new Comparator<float[]>() { @Override public int compare(float[] a, float[] b) { return Float.compare(a[0], b[0]); } }); q.add(new float[]{0, start}); int best = start; float score = 1e9f; int[] own = new int[n]; for (int i = 0; i < m; i++) for (int j = first[i]; j <= last[i]; j++) own[j] = i; own[start] = home;
+        while (!q.isEmpty()) {
+            float[] h = q.poll(); int a = (int) h[1]; if (set[a]) continue; set[a] = true; Path p = pa[a]; float X = px[a], Y = py[a]; boolean blue = is(p, Path.BLUE), pink = is(p, Path.PINK);
+            float dy = gy - Y, d = want != null ? (p == want ? Math.abs(ps[a] - want.nearest(gx, gy)) * .5f : 50 + Math.abs(X - gx)) : Math.abs(X - gx) + (dy > 0 ? .35f * dy : .8f * -dy); if ((!blue && !pink || p == want) && d * 3 + cost[a] * .02f < score) { score = d * 3 + cost[a] * .02f; best = a; }
+            if (pink) { float nx = -p.sy(ps[a], .3f), ny = p.sx(ps[a], .3f); if (ny < 0) { nx = -nx; ny = -ny; } flight(a, X, Y, nx * World.SPRING, ny * World.SPRING, p, q); continue; }
+            if (blue) { float e = p.len(); if (a != start || true) flight(a, p.px(e), p.py(e), p.sx(e, .5f) * World.RUSH, p.sy(e, .5f) * World.RUSH, p, q); continue; }
+            int me = own[a]; if (a == start) { for (int j = first[me]; j <= last[me]; j++) if (Math.abs(ps[j] - ps[a]) < .56f) relax(a, j, Math.abs(ps[j] - ps[a]), WALK, q); } else { if (a > first[me]) relax(a, a - 1, climb(p, ps[a], -1) * (ps[a] - ps[a - 1]), WALK, q); if (a < last[me]) relax(a, a + 1, climb(p, ps[a], 1) * (ps[a + 1] - ps[a]), WALK, q); }
+            for (int i = 0; i < m; i++) { if (i == me) continue; Path o = list[i]; if (!near(o, X, Y)) continue; float t = o.nearest(X, Y); if (o.near < .3f) { int j = first[i] + Math.round(t / Math.max(.01f, o.len()) * (last[i] - first[i])); if (is(o, Path.BLUE) && t > o.len() * .7f) continue; relax(a, j, .05f + o.near, STEP, q); }
+                for (int j = first[i]; j <= last[i]; j++) { float ex = px[j] - X, ey = py[j] - Y; if (Math.abs(ex) > FAR || ey > HIGH || ey < -14 || set[j] || ex * ex + ey * ey < .09f) continue; if (is(o, Path.BLUE) && j > first[i] + (last[i] - first[i]) / 2) continue; float c = cost[a] + 1.1f + Math.abs(ex) * 1.15f + Math.abs(ey) * .25f; if (c >= cost[j] || barred.contains((long) a << 32 | j)) continue; if (!free(X, Y, px[j], py[j])) continue; relax(a, j, c - cost[a], HOP, q); } } }
+        List<Go> way = new ArrayList<Go>(); int a = best; while (a != start) { int b = from[a]; if (how[a] == HOP && check && !lands(b, a)) { barred.add((long) b << 32 | a); return null; } way.add(0, new Go(how[a] == 9 ? -1 : how[a], pa[a], ps[a])); a = b; }
+        // Only the way up to the first flight can be known for sure; afterwards she looks again.
+        for (int i = 0; i < way.size(); i++) if (way.get(i).how < 0) { while (way.size() > i) way.remove(way.size() - 1); break; }
+        for (int i = way.size() - 2; i >= 0; i--) if (way.get(i).how == WALK && way.get(i + 1).how == WALK && way.get(i).path == way.get(i + 1).path) way.remove(i);
+        Path p = pa[best]; float bx = px[best], by = py[best]; if (want == null && !way.isEmpty() || best == start) { float t = p.nearest(gx, gy); if (Math.abs(t - ps[best]) < .7f && (way.isEmpty() || way.get(way.size() - 1).path == p) && !is(p, 1) && !is(p, 2)) { if (way.isEmpty()) way.add(new Go(WALK, p, t)); else if (way.get(way.size() - 1).how == WALK) way.get(way.size() - 1).s = t; else way.add(new Go(WALK, p, t)); bx = p.px(t); by = p.py(t); } }
+        // A step onto another path begins where she stands, not at the nearest post.
+        for (int i = 0; i + 1 < way.size(); i++) if (way.get(i + 1).how == STEP && way.get(i).how == WALK) { Go g = way.get(i + 1); g.s = g.path.nearest(way.get(i).path.px(way.get(i).s), way.get(i).path.py(way.get(i).s)); } if (!way.isEmpty() && way.get(0).how == STEP) way.get(0).s = way.get(0).path.nearest(at.px(s), at.py(s));
+        reached = want != null ? p == want : Math.abs(bx - gx) < .8f && gy - by < 2.8f; return way; }
+    private static float climb(Path p, float s, int dir) { float up = p.sy(s, .3f) * dir; return up > 0 ? 1 + up * .8f : 1; }
+    private static boolean near(Path o, float x, float y) { if (o.kind != Path.LINE) return x > o.x[0] - FAR && x < o.x[o.n - 1] + FAR; for (int i = 0; i < o.n; i += 4) if (Math.abs(o.x[i] - x) < FAR + 1) return true; return Math.abs(o.x[o.n - 1] - x) < FAR + 1; }
+    private void relax(int a, int b, float c, int h, java.util.PriorityQueue<float[]> q) { c += cost[a]; if (set[b] || c >= cost[b]) return; cost[b] = c; from[b] = a; how[b] = h; q.add(new float[]{c, b}); }
+    private boolean free(float x, float y, float tx, float ty) { float[] v = Girl.arc(x, y, tx, ty); int k = 9; for (int i = 1; i < k; i++) { float t = v[2] * i / k, a = x + v[0] * t, b = y + v[1] * t - World.G * t * t / 2; if (w.solid(a, b + .3f) || w.solid(a, b + 1.8f) || w.solid(a + Math.signum(v[0]) * .22f, b + .4f)) return false; } return true; }
+    /** Does the hop come down where it should, with everything drawn in between? */
+    private boolean lands(int a, int b) { float[] v = Girl.arc(px[a], py[a], px[b], py[b]); float x = px[a], y = py[a], vy = v[1], t = 0; while (t < v[2] + .1f) { float ox = x, oy = y; vy -= World.G / 60; x += v[0] / 60; y += vy / 60; t += 1 / 60f; if (vy < 3) for (Path p : w.paths) if (p.walk() && !(p == pa[a] && t < .12f)) { float s = p.cross(ox, oy + .02f, x, y, true); if (s >= 0) return p == pa[b] && Math.abs(p.px(s) - px[b]) < .9f; } } return true; }
+    private void flight(int a, float x, float y, float vx, float vy, Path off, java.util.PriorityQueue<float[]> q) {
+        float t = 0; y += .03f; while (t < 3 && y > -5) { float ox = x, oy = y, d = goalX - x, h = 1 / 60f; if (Math.abs(d) < 3 || Math.signum(d) != Math.signum(vx) || Math.abs(vx) < 4) vx += Math.max(-1, Math.min(1, d)) * 13 * h; vx += w.wind(x, y + 1, false) * h; vy += (w.wind(x, y + 1, true) - World.G) * h; vy = Math.max(-22, vy); x += vx * h; y += vy * h; t += h; if (w.solid(x + Math.signum(vx) * .22f, y + .35f)) { x = ox; vx = 0; } if (vy > 0 && w.solid(x, y + 1.95f)) { vy = 0; y = oy; }
+            if (vy <= 3) { for (int i = 0; i < list.length && list[i] != null; i++) { Path p = list[i]; if (p == off && t < .15f) continue; float s = p.cross(ox, oy + .02f, x, y, true); if (s >= 0) { int j = first[i] + Math.round(s / Math.max(.01f, p.len()) * (last[i] - first[i])); relax(a, j, 2 + t * 3, 9, q); return; } } } } }
+}
