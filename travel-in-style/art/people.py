@@ -39,51 +39,69 @@ def arm(s, p, col, side, up, skin, w, cuff=None, short=False):
     else: hand(s, x - 6 * side, y + 14, skin, side * 25, side)
 
 
+KNEE, FAR, HIPY = (CX + 78, 322), (CX + 62, 312), 318     # where the shins of a sitter hang from, and what they lean about
+
+
+def shinof(c):
+    """A sitter's lower leg with its shoe, hanging straight down from the knee at (60, 30). The game puts two of them in, and moves them."""
+    s = Sheet(130, 260, c.get('k', 1.0))
+    legs, shoe, small = c.get('legs', '#3d3a4d'), c.get('shoe', '#2f2733'), c.get('small', 0)
+    skirt = c.get('skirt')
+    lc = legs if not c.get('bare') else c['skin']
+    foot = 30 + 512 - KNEE[1] - small * .9
+    w = 46 if not skirt else 27
+    shin = stroke([(60, 32), (57, foot - 14)], w, w * .72)
+    s.fill(shin, dark(lc, .10), ang=88)
+    s.dry(moved(shin, -8, 0), light(lc, .22), ang=88, much=.5, soft=6, inside=shin)
+    s.dry(moved(shin, 12, 0), dark(lc, .5), ang=88, much=.55, soft=6, inside=shin)
+    s.dry(oval(60, 52, 34, 20), dark(lc, .6), ang=4, much=.6, soft=8, inside=shin)
+    sh = blob((40, foot + 2), (42, foot - 20), (58, foot - 26), (72, foot - 16), (98, foot - 5), (104, foot + 8), (98, foot + 12), (44, foot + 12))
+    s.fill(sh, shoe, rough=.7)
+    s.dry(moved(sh, 2, -8), light(shoe, .35), much=.42, soft=5, inside=sh)
+    return s
+
+
 def body(c, pose):
-    s = Sheet(W, STAND if pose == 'stand' else SIT, c.get('k', 1.0))
+    """sit, up (a hand in the air), out (a hand held out): on a seat, the legs turned to the right. stand, sup, dance: on their feet."""
+    stands = pose in ('stand', 'sup', 'dance', 'dance2')
+    s = Sheet(W, STAND if stands else SIT, c.get('k', 1.0))
     sw, hw, coat, skin = c.get('sh', 66), c.get('hip', 64), c['coat'], c['skin']
     legs, shoe, small = c.get('legs', '#3d3a4d'), c.get('shoe', '#2f2733'), c.get('small', 0)
-    sit = pose != 'stand'
     top = 62
     skirt = c.get('skirt')
-    if sit:
+    if not stands:
         hip = 300
-        foot = 505 - small * .9
-        kx = 40 if not skirt else 30
-        for sd in (-1, 1):
-            shin = stroke([(CX + sd * kx, 345), (CX + sd * (kx - 3), foot - 14)], 44 if not skirt else 25, 32 if not skirt else 20)
-            lc = legs if not c.get('bare') else skin
-            s.fill(shin, dark(lc, .12), ang=88)
-            s.dry(moved(shin, -7, 0), light(lc, .22), ang=88, much=.5, soft=6, inside=shin)
-            s.dry(moved(shin, 12, 0), dark(lc, .5), ang=88, much=.6, soft=6, inside=shin)
-            sh = blob((CX + sd * kx - 20, foot - 2), (CX + sd * (kx + 2) - 14, foot - 20), (CX + sd * (kx + 2) + 14, foot - 20), (CX + sd * (kx + 4) + 21, foot + 1), (CX + sd * (kx + 5), foot + 17))
-            s.fill(sh, shoe, rough=.7)
-            s.dry(moved(sh, -3, -7, 1, 1), light(shoe, .35), much=.42, soft=5, inside=sh)
         if skirt:
-            lap = blob((CX - hw - 8, hip - 40), (CX + hw + 8, hip - 40), (CX + hw + 24, 352), (CX + 48, 404), (CX - 48, 404), (CX - hw - 24, 352))
-            s.fill(lap, skirt, ang=84)
-            s.dry(blob((CX - hw - 20, 330), (CX + hw + 20, 330), (CX + 50, 420), (CX - 50, 420)), dark(skirt, .45), ang=84, much=.5, inside=lap)
-            s.dry(box(CX - hw, hip - 26, CX + hw - 26, hip + 26, 20), light(skirt, .3), ang=6, much=.42, inside=lap)
+            lap = blob((CX - hw - 6, hip - 30), (CX + 10, hip - 40), (CX + 74, hip - 14), (CX + 112, hip + 4), (CX + 120, hip + 34), (CX + 108, 392), (CX + 52, 388), (CX + 20, 350), (CX - hw - 2, 346))
+            s.fill(lap, skirt, ang=10)
+            s.dry(blob((CX - hw, 330), (CX + 60, 336), (CX + 118, 330), (CX + 110, 400), (CX + 50, 396), (CX + 10, 356)), dark(skirt, .5), ang=14, much=.6, soft=12, inside=lap)
+            s.dry(blob((CX - 10, hip - 30), (CX + 70, hip - 12), (CX + 112, hip + 10), (CX + 60, hip + 16)), light(skirt, .35), ang=12, much=.55, inside=lap)
         else:
-            for sd in (-1, 1):
-                kn = blob((CX + sd * 4, hip - 26), (CX + sd * (hw + 6), hip - 30), (CX + sd * (kx + 34), 340), (CX + sd * (kx + 6), 372), (CX + sd * (kx - 26), 350))
-                s.fill(kn, legs, ang=80)
-                s.dry(oval(CX + sd * kx - 6, 330, 18, 15), light(legs, .32), ang=10, much=.5, soft=8, inside=kn)
-                s.dry(oval(CX + sd * kx + 14, 366, 26, 12), dark(legs, .5), ang=10, much=.6, soft=6, inside=kn)
-        low = hip + 22
-        tor = blob((CX - 20, top), (CX - sw + 8, top + 20), (CX - sw - 4, top + 66), (CX - hw - 2, low - 60), (CX - hw - 8, low - 8), (CX, low + 8), (CX + hw + 8, low - 8), (CX + hw + 2, low - 60), (CX + sw + 4, top + 66), (CX + sw - 8, top + 20), (CX + 20, top))
+            for (kx, ky), hx, hy, q in ((FAR, 14, 296, .22), (KNEE, -18, 306, 0)):
+                th = stroke([(CX + hx, hy), ((CX + hx + kx) / 2, (hy + ky) / 2 - 4), (kx, ky - 2)], 66 if hw > 58 else 60, 52)
+                col = dark(legs, q) if q else legs
+                s.fill(th, col, ang=8)
+                s.dry(moved(th, 0, -18), light(col, .32), ang=8, much=.55, soft=8, inside=th)
+                s.dry(moved(th, 6, 22), dark(col, .55), ang=8, much=.62, soft=7, inside=th)
+        low = hip + 16
+        tor = blob((CX - 20, top), (CX - sw + 8, top + 20), (CX - sw - 4, top + 66), (CX - hw - 2, low - 60), (CX - hw - 6, low + 2), (CX - 10, low + 12), (CX + hw + 4, low - 12), (CX + hw + 2, low - 60), (CX + sw + 4, top + 66), (CX + sw - 8, top + 20), (CX + 20, top))
     else:
         foot = 645 - small * 1.7
         hip = 330
         for sd in (-1, 1):
             lx = 27
-            shin = stroke([(CX + sd * lx, hip), (CX + sd * lx, foot - 14)], 47 if not skirt else 25, 34 if not skirt else 20, soft=False)
+            kick = pose == 'dance' and sd > 0
+            base = foot
+            if kick: foot = base - 62 + small * .3
+            shin = stroke([(CX + sd * lx, hip), (CX + sd * lx + 34, (hip + foot) / 2 + 6), (CX + sd * lx + 14, foot - 14)] if kick else [(CX + sd * lx, hip), (CX + sd * lx, foot - 14)], 47 if not skirt else 25, 34 if not skirt else 20, soft=kick)
+            if kick: lx += 14
             lc = legs if not c.get('bare') else skin
             s.fill(shin, dark(lc, .05), ang=88)
             s.dry(moved(shin, 13, 0), dark(lc, .5), ang=88, much=.6, soft=7, inside=shin)
             s.dry(moved(shin, -8, 0), light(lc, .22), ang=88, much=.45, soft=7, inside=shin)
             sh = blob((CX + sd * lx - 21, foot - 2), (CX + sd * (lx + 2) - 14, foot - 20), (CX + sd * (lx + 2) + 14, foot - 20), (CX + sd * (lx + 5) + 21, foot + 1), (CX + sd * (lx + 6), foot + 16))
             s.fill(sh, shoe, rough=.7)
+            foot = base
         low = c.get('long', 420) - small * .6
         fl = c.get('flare', 6)
         if skirt:
@@ -97,23 +115,34 @@ def body(c, pose):
     s.dry(moved(tor, 52, 4), dark(coat, .5), ang=84, much=.62, soft=16, inside=tor)
     s.dry(moved(tor, -58, 0), light(coat, .28), ang=84, much=.5, soft=16, inside=tor)
     s.fill(box(CX - 17, 44, CX + 17, 82, 9), dark(skin, .14), rough=.5)
-    c['wear'](s, tor, low, pose)
-    under = c.get('hold')
-    if under and pose != 'stand': under(s, pose, 0)
+    plain = 'stand' if stands else 'sit'
+    c['wear'](s, tor, low, plain)
+    under = c.get('hold') if not pose.startswith('dance') else None
+    if under and not stands: under(s, plain, 0)
     el = c.get('elbow', 20)
     slv = c.get('sleeve', coat)
     aw = c.get('aw', 42)
+    raised = {'up': 1, 'out': 1, 'sup': 1}.get(pose, 0) * c.get('hand', 1)
     for sd in (-1, 1):
         S = (CX + sd * (sw - 13), top + 40)
-        if pose == 'up' and sd == c.get('hand', 1):
-            arm(s, [S, (CX + sd * (sw + el + 16), top + 126), (CX + sd * (sw + el + 20), top + 48)], slv, sd, True, skin, aw, c.get('cuff'))
-        elif pose == 'stand' and not c.get('standhold'):
-            arm(s, [S, (CX + sd * (sw + el), 212), (CX + sd * (sw + el - 2), 312)], slv, sd, False, skin, aw, c.get('cuff'))
+        X = CX + sd * (sw + el)
+        if c.get('drives') and not stands:
+            arm(s, [S, (CX + sd * (sw - 4) + 20, 196), (CX + 78 + 12 * sd, 214 - 8 * sd)], slv, sd, False, skin, aw, c.get('cuff'))
+        elif pose == 'dance':
+            arm(s, [S, (X + sd * 12, 112), (X + sd * 20, 74)] if sd < 0 else [S, (X + 6, 170), (X + 34, 134)], slv, sd, True, skin, aw, c.get('cuff'))
+        elif pose == 'dance2':
+            arm(s, [S, (X + sd * 4, 150), (X - sd * 22, 214)] if sd < 0 else [S, (X + 10, 104), (X + 8, 66)], slv, sd, sd > 0, skin, aw, c.get('cuff'))
+        elif pose == 'out' and sd == raised:
+            arm(s, [S, (X, 196), (X + sd * 36, 176)], slv, sd, True, skin, aw, c.get('cuff'))
+        elif sd == raised:
+            arm(s, [S, (X + sd * 16, top + 126), (X + sd * 20, top + 48)], slv, sd, True, skin, aw, c.get('cuff'))
+        elif stands and not c.get('standhold'):
+            arm(s, [S, (X, 212), (X - sd * 2, 312)], slv, sd, False, skin, aw, c.get('cuff'))
         else:
-            arm(s, [S, (CX + sd * (sw + el), 208), (CX + sd * c.get('reach', 34), 262)], slv, sd, False, skin, aw, c.get('cuff'))
+            arm(s, [S, (X, 208), (CX + sd * c.get('reach', 34), 262)], slv, sd, False, skin, aw, c.get('cuff'))
     if under:
-        if pose == 'up': SKIP[0] = c.get('hand', 1)
-        under(s, pose, 1)
+        SKIP[0] = raised
+        under(s, plain, 1)
         SKIP[0] = 0
     return s
 
@@ -391,7 +420,7 @@ def fisher(col):
     def f(s, tor, low, pose):
         s.fill(blob((CX - 32, 52), (CX, 60), (CX + 32, 52), (CX + 34, 84), (CX, 94), (CX - 34, 84)), light(col, .12), ang=88)
         for r in range(5):
-            for i in range(-5, 6): s.line([(CX + i * 17 - 5, 128 + r * 30), (CX + i * 17, 136 + r * 30), (CX + i * 17 + 5, 128 + r * 30)], 3.2, light(col, .4), a=.8 if abs(i) < 5 else .35)
+            for i in range(-5, 6): s.fill(stroke([(CX + i * 17 - 5, 128 + r * 30), (CX + i * 17, 136 + r * 30), (CX + i * 17 + 5, 128 + r * 30)], 3.2), light(col, .4), rough=.4, a=.8, inside=box(CX - 60, 100, CX + 60, 280))
     return f
 def oar(s, pose, z):
     if z != 1: return
@@ -495,7 +524,12 @@ who('felix', skin='#8f5a3c', hair='#1f1a24', coat='#3f4f8a', legs='#3f4f8a', sho
 # You, the driver: seen at the wheel; short brown hair, mustard jacket, blue cap
 def you_wear(s, tor, low, pose):
     lapels(s, '#d9822b', '#f3e8d2', None, 130); front(s, tor, low, '#d9822b')
-who('you', skin='#c98a62', hair='#5b3423', coat='#d9822b', legs='#3d4a66', shoe='#6b3a22', sh=62, hip=58, wear=you_wear, reach=36, long=390,
+def steer(s, pose, z):
+    if pose == 'stand': return
+    if z == 0: s.line([(CX + 66, 340), (CX + 86, 226)], 11, '#5b4038', soft=False); return
+    s.fill(cut(oval(CX + 82, 216, 17, 52, 14), oval(CX + 82, 216, 8, 42, 14)), '#2b2733', rough=.6)
+    for sd in (-1, 1): hand(s, CX + 82 + 9 * sd, 220 - 26 * sd, C['you']['skin'], 40, sd)
+who('you', skin='#c98a62', hair='#5b3423', coat='#d9822b', legs='#3d4a66', shoe='#6b3a22', sh=62, hip=58, wear=you_wear, hold=steer, drives=1, long=390,
     back=hairback('#5b3423', lambda x, y, d, t: [blob((x - 60 - d * .3, y - 40), (x + 56, y - 40), (x + 58 - d, y + 30), (x - 62 - d * .3, y + 36))]), over=lambda s, x, y, d, t: [painted(s, blob((x - 60 - d * .3, y + 4), (x - 62, y - 40), (x, y - 62), (x + 58, y - 40), (x + 58, y - 2), (x + 46 + d * .3, y - 30), (x + d, y - 42), (x - 44 + d * .3, y - 28)), '#5b3423', 60), cap('#3f6f9a', '#f0e2c4', '#e6b23c')(s, x, y, d, t)], rx=54, ry=63, nose=(20, 11), gap=22)
 
 
@@ -550,6 +584,7 @@ def rest():
 
 
 def bodyof(n, pose): rest(); return goat(pose, 'calm') if n == 'goat' else body(C[n], pose)
+def shin(n): rest(); return shinof(C[n])
 def headof(n, turn, mood, neck=262): rest(); return goathead(turn, mood) if n == 'goat' else head(C[n], turn, mood, neck)
 
 

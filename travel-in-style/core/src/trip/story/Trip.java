@@ -216,7 +216,7 @@ public final class Trip {
         }
         int helps = 0;
         for (Event e : out) if (e.kind != TELL) helps++;
-        if (best != null && helps < 3) out.add(0, best);
+        if (best != null && helps < 2) out.add(0, best);
         return out;
     }
     private static float weight(Event e) { return e.kind == LETTER || e.kind == BROTHERS ? 24 : 10 * e.help.size() + (e.help.size() > 1 ? 1 : 0); }

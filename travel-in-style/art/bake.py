@@ -45,10 +45,11 @@ def pack(items, width, name, q=84):
 
 def person(n):
     it = {}
-    for p in ('sit', 'up', 'stand'): it[p] = P.bodyof(n, p).image()
+    for p in ('sit', 'stand') if n == 'goat' else ('sit', 'up', 'out', 'stand', 'sup', 'dance', 'dance2'): it[p] = P.bodyof(n, p).image()
+    if n != 'goat': it['shin'] = P.shin(n).image()
     for t, ms in ((0, ('calm', 'blink', 'talk', 'glad')), (1, ('calm', 'blink', 'talk', 'glad', 'sad', 'wow'))):
         for m in ms: it['%s%d' % (m, t)] = P.headof(n, t, m).image()
-    return n, pack(it, 1024, 'who_' + n, 86)
+    return n, pack(it, 1024, 'who_' + n, 80)
 
 
 def region(n):

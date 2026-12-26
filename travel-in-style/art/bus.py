@@ -8,7 +8,7 @@ TITLE = skia.Typeface.MakeFromFile(HERE + '/fonts/lilita-one-latin-400-normal.tt
 RED, CREAM, WOOD = '#cf3a2b', '#f3e3c3', '#a9693a'
 W, H = 1080, 1020
 UP, LOW = (76, 462), (524, 872)     # ceiling and floor of the two decks
-SEATU, SEATL = (182, 402, 622, 842), (318, 508, 698)
+SEATU, SEATL = (182, 402, 622, 842), (318, 506, 694)
 
 
 def words(t, x, y, size, face=TITLE, mid=True):
@@ -28,12 +28,15 @@ def window(s, x0, y0, x1, y1, r=16):
     s.fill(poly((x0 + 24, y1), (x0 + 58, y1), (x0 + 96, y0), (x0 + 62, y0)), '#ffffff', a=.13, ang=-60, inside=box(x0, y0, x1, y1, r))
 
 
-def bench(s, x0, x1, floor):
-    y = floor - 104
-    s.fill(box(x0, y - 84, x1, y + 18, 16), dark('#3f7f7a', .1), ang=4); s.dry(box(x0, y - 84, x1, y - 50, 16), light('#3f7f7a', .3), ang=4, much=.5, soft=8)
-    s.fill(box(x0 - 2, y - 90, x1 + 2, y - 78, 6), WOOD, ang=2, rough=.6)
-    s.fill(box(x0 - 4, y + 6, x1 + 4, y + 34, 9), '#3f7f7a', ang=3); s.dry(box(x0, y + 24, x1, y + 38), dark('#3f7f7a', .6), ang=3, much=.7, soft=5)
-    for x in (x0 + 12, x1 - 20): s.fill(box(x, y + 34, x + 9, floor, 2), '#5b4038', rough=.5)
+def bench(s, x, floor):
+    """A seat from the side, for somebody at x who looks ahead: a high back, a deep cushion."""
+    g, y = '#3f7f7a', floor - 96
+    s.fill(box(x - 32, y + 22, x + 4, floor, 4), '#5b4038', ang=88, rough=.6); s.fill(box(x - 48, floor - 9, x + 22, floor, 4), '#5b4038', rough=.6)
+    b = poly((x - 70, floor - 226), (x - 44, floor - 226), (x - 36, y + 26), (x - 62, y + 26))
+    s.fill(b, dark(g, .16), ang=86); s.dry(poly((x - 56, floor - 220), (x - 44, floor - 220), (x - 36, y + 10), (x - 48, y + 10)), light(g, .3), ang=86, much=.55, soft=6, inside=b)
+    s.fill(box(x - 74, floor - 234, x - 40, floor - 218, 7), WOOD, ang=2, rough=.6)
+    c = box(x - 56, y - 6, x + 38, y + 28, 11)
+    s.fill(c, g, ang=3); s.dry(box(x - 40, y - 8, x + 34, y + 6), light(g, .35), ang=3, much=.6, soft=6, inside=c); s.dry(box(x - 54, y + 16, x + 38, y + 32), dark(g, .6), ang=3, much=.7, soft=5, inside=c)
 
 
 def back():
@@ -53,8 +56,8 @@ def back():
     for x in (292, 516, 740): s.fill(oval(x, 114, 13, 9), '#ffe9a8', rough=.5); s.fill(box(x - 14, 98, x + 14, 109, 4), '#c69a3a', rough=.4)
     for x in (412, 600): s.fill(oval(x, 562, 12, 8), '#ffe9a8', rough=.5); s.fill(box(x - 13, 547, x + 13, 557, 4), '#c69a3a', rough=.4)
     for i in range(8): s.fill(box(58 + i * 17, 826 - i * 42, 58 + i * 17 + 44, 838 - i * 42, 3), WOOD, ang=2, rough=.6)
-    for x0, x1 in ((94, 270), (314, 490), (534, 710), (754, 930)): bench(s, x0, x1, UP[1])
-    for x0, x1 in ((242, 394), (430, 582), (618, 770)): bench(s, x0, x1, LOW[1])
+    for x in SEATU: bench(s, x, UP[1])
+    for x in SEATL: bench(s, x, LOW[1])
     # The conductor's folding seat
     s.fill(box(84, 764, 190, 782, 7), WOOD, ang=2); s.line([(100, 782), (100, 872)], 8, '#5b4038', soft=False); s.line([(174, 782), (174, 872)], 8, '#5b4038', soft=False)
     s.fill(box(40, 456, 1040, 474), WOOD, ang=1); s.fill(box(40, 868, 1040, 888), WOOD, ang=1)

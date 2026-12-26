@@ -17,7 +17,7 @@ rider viktor Viktor 2 glasses lamp bus
 
 way sea lemon/harbour tunnel snow/gorge hut town/forest houses mill/lake village
 drive 0 2 1 1 1 2 2 2 1
-goal 8
+goal 9
 thing photo
 thing pattern
 thing lunch
@@ -269,7 +269,7 @@ tilda+glad: Then I know where to put my chair.
 talk tilda 1 bo
 bo: You want it dark? Mid-ocean. No moon. You can read by the stars.
 tilda+wow: Read!
-bo: Badly. That's how I ended up in Portugal.
+bo: Badly. That's how I ended up in the wrong harbour. For six years.
 
 talk tilda 2 rico A
 rico: I'll climb up and put hats on them. Little tin hats. The light goes down, the sky stays dark.
@@ -605,7 +605,7 @@ emil: There's a letter, driver. From a museum. They want her.
 
 scene goal2
 emil: They say nobody needs an old bus any more. Lukas will be at the last stop, counting.
-emil+glad: Eight punched tickets, and she stays on the road. Shall we?
+emil+glad: Nine punched tickets, and she stays on the road. Shall we?
 
 scene sea
 bruno: One, please. To the end.
@@ -621,6 +621,7 @@ scene lemon
 pia: One child, please. I'm travelling alone. For business.
 emil: And what's in the box?
 pia: Business.
+emil? you: I'll ring her grandfather. He must be out looking for her.
 jun: Shh. Do you hear that? ...No. It's gone. May I sit where it's quiet?
 [ida=A] emil+glad: Smell that! Ida's bees did all this. She left us a jar.
 
@@ -713,7 +714,7 @@ scene last
 emil: Last bend. There's somebody at the stop.
 [bruno] bruno: What time is it?
 [bruno] emil: Four minutes past nine.
-[!bruno] emil: She comes every year, on this night.
+[!bruno] emil: Somebody who promised to see us home.
 
 scene end1
 ruth: You're late.
@@ -741,7 +742,7 @@ ruth: You're late.
 bruno: I know.
 
 scene count
-lukas: Good evening. Eight tickets, said the museum. I'm counting.
+lukas: Good evening. Does anybody still need her? One moment. I'm counting.
 scene open
 lukas+glad: Enough! She stays on the road.
 [viktor] viktor: I should like to withdraw my letter.
