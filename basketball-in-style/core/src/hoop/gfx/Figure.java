@@ -438,8 +438,6 @@ public final class Figure {
         for (int i = 0; i < FACE.x.length; i++) p.put(i, hx + (ux * FACE.x[i] * RX + vx * FACE.y[i] * RY) * size * big, hy + (uy * FACE.x[i] * RX + vy * FACE.y[i] * RY) * size * big, hd, FACE.x[i] * .05f, FACE.y[i] * .06f);
         piece(FACE, skin, 1.1f);
         if (look.beard > 0 && M.cos(turned) > -.2f) beard();
-        // A bald head from behind has two folds in the neck.
-        if (look.cut == 5 && M.cos(turned) < -.5f) for (int i = 0; i < 2; i++) { onHead(MOUTH, M.PI, -.50f - .17f * i, .36f - .06f * i, .045f, .92f, 0, 1.4f); piece(MOUTH, shade, 0); }
         features(m, shade);
         hair();
         if (look.band != 0) band(.30f, .52f, look.band);
@@ -499,8 +497,10 @@ public final class Figure {
     }
 
     private void hair() {
-        if (look.cut == 5) return;
-        float grow = look.cut == 1 ? .42f : look.cut == 7 ? .16f : look.cut == 8 ? .16f : .07f;
+        // A shaved head shows its short stubble from behind, down to the neck.
+        boolean bald = look.cut == 5;
+        if (bald && M.cos(turned) > -.5f) return;
+        float grow = bald ? 0 : look.cut == 1 ? .42f : look.cut == 7 ? .16f : look.cut == 8 ? .16f : .07f;
         for (int i = 0; i < STEPS; i++) {
             float u = -1 + 2f * i / (STEPS - 1), a = (float) Math.asin(M.clamp(u, -1, 1)) + turned, low = line(a) + tip * M.cos(a - turned) * .9f + (look.cut == 7 ? .05f * (i % 2) : .025f * (M.hash(i, 5) - .5f) * 2);
             float r = 1 + grow, round = M.sqrt(Math.max(0, 1 - u * u * .98f)), top = round * 1.02f * r + (r - 1) * .1f;
@@ -511,7 +511,8 @@ public final class Figure {
             spot(i, u * M.lerp(1.02f, wide, .4f), Math.min(low, top - .02f));
             spot(2 * STEPS - 1 - i, u * wide, top);
         }
-        piece(CAP, look.hair, .8f);
+        if (bald) piece(CAP, M.mix(look.skin, 0x241A22, .42f), 0);
+        else piece(CAP, look.hair, .8f);
     }
 
     private void band(float low, float high, int color) {

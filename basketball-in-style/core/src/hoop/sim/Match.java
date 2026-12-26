@@ -584,8 +584,8 @@ public final class Match {
         if (m.sinceBoard < 1.4f) return Why.BOARD;
         if (m.sinceCatch < 1.3f && m.open > .55f) return Why.PASS;
         if (kind != Man.SHOOT && m.open > .3f && blockers(m) == 0) return Why.PAST;
-        if (m.open > .55f) return Why.SPACE;
         Man d = nearest(m);
+        if (m.open > .55f && (d == null || M.len(d.x - m.x, d.z - m.z) > 1.15f)) return Why.SPACE;
         boolean near = d != null && M.len(d.x - m.x, d.z - m.z) < 2.2f && d.state != Man.JUMP && d.state != Man.LAND && d.y == 0;
         return near ? Why.STOOD : Why.TOUGH;
     }

@@ -22,11 +22,12 @@ Give the signing key in `BASKET_KEYSTORE` (it is not in this repository) and rai
 
 All of these run the phone's code on a desktop (JDK, gcc, Mesa with EGL). `KEEP=1` skips compiling.
 
-- `./run.sh Pupils 10 plan`: test players (tapper, rush, lazy, bomb, faker, plan, sharp) play every stop; prints wins and reasons.
+- `./run.sh Pupils 10 plan`: test players (tapper, rush, lazy, bomb, faker, plan, sharp, grabby) play every stop; prints wins and reasons.
 - `./run.sh Lessons 12`: pupils who do the coach's idea, the usual mistake, nothing, or anything.
 - `./run.sh Checks rules`, `./run.sh Checks careless 1 8`: saves, clothes, phone calls; random fingers for 8 minutes.
 - `./run.sh Tour dir - "wait 1" "shot home" "tap 179 34"`: pictures by script, places in hundredths of the height.
 - `./run.sh Hands dir stop kind seed from seconds every`: a robot plays with two thumbs on the glass and is filmed.
+- `./run.sh Gold`: throws let go in the gold from every distance; all must go in.
 - `./run.sh Listen out.wav stop kind seconds`, `./run.sh Cost stop`, `./run.sh Icon out.png 512`.
 
 ## Layout
