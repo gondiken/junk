@@ -53,7 +53,7 @@ public final class Ui {
         texture = loom.gl().texture(w, h, null, false);
     }
 
-    public void begin() { c.all(); c.clear(); words.clear(); hits.clear(); from = -9999; to = 9999; fresh = true; m.plain(); }
+    public void begin() { c.all(); c.clear(); words.clear(); hits.clear(); labels.clear(); from = -9999; to = 9999; fresh = true; m.plain(); }
     public void band(int a, int b) { from = a; to = b; c.clip(0, a, w, b - a); }
     public void unband() { from = -9999; to = 9999; c.all(); }
 
@@ -145,7 +145,26 @@ public final class Ui {
     // ---- Cloth pieces -----------------------------------------------------------------------------------------------------------------------
 
     /** A cotton label with a woven edge in one colour and corners cut in steps. */
+    private final ArrayList<int[]> labels = new ArrayList<int[]>();
+    /** For checks: words that run off the screen, over the edge of their label or into each other. */
+    public ArrayList<String> faults() {
+        ArrayList<String> l = new ArrayList<String>();
+        for (int i = 0; i < words.size(); i++) {
+            Word a = words.get(i);
+            float ax = a.x, bx = a.x + wide(a.t, a.size), ay = a.y + a.size * 0.2f, by = a.y + a.size * 1.02f;
+            if (ax < 1 || bx > w - 1 || ay < 0 || by > h) l.add("off the screen: " + a.t);
+            int[] in = null;
+            for (int[] q : labels) if ((ax + bx) / 2 >= q[0] && (ax + bx) / 2 <= q[0] + q[2] && (ay + by) / 2 >= q[1] && (ay + by) / 2 <= q[1] + q[3]) in = q;
+            if (in != null && (ax < in[0] + 2 || bx > in[0] + in[2] - 2 || ay < in[1] + 1 || by > in[1] + in[3] - 2)) l.add("over the edge: " + a.t);
+            for (int j = 0; j < i; j++) {
+                Word b = words.get(j);
+                if (a.t.trim().length() > 0 && b.t.trim().length() > 0 && b.x < bx - 0.5f && b.x + wide(b.t, b.size) > ax + 0.5f && b.y + b.size * 0.2f < by - 0.5f && b.y + b.size * 1.02f > ay + 0.5f) l.add("into each other: " + b.t + " / " + a.t);
+            }
+        }
+        return l;
+    }
     public void label(int x, int y, int lw, int lh, int edge) {
+        labels.add(new int[]{x, y, lw, lh});
         int e = Cloth.wool(edge), d = Cloth.wool(Cloth.mix(edge, 0, 0.35f)), l = Cloth.wool(Cloth.mix(edge, 0xFFF4DC, 0.55f));
         for (int j = 0; j < lh; j++) {
             int cut = Math.max(0, 3 - Math.min(j, lh - 1 - j));

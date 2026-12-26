@@ -24,7 +24,10 @@ lesson 9 FAILED press end wait 6
 # Each should end with "No fault"; no line may say that a button is off the screen or a game differs after a restart.
 for r in "270 585 1" "400 640 2" "300 500 3"; do ./run.sh Monkey $r 7 & done
 wait
-# Good players should win the first worlds always and the last ones about half the time; random tapping only the first two.
+# No line may begin with FIT: such words do not fit their labels. Also lists all the cat says.
+for r in "1 6" "7 12" "13 16" "17 20"; do ./run.sh Words $r & done
+wait
+# Good players should win the first worlds always and the last ones about half the time; random tapping about half of the first two.
 ./run.sh Career 8
 # Each way to play should win about its even share; no line may say STORE differs or STUCK.
 ./run.sh Arena 120 11 14 3 28 28

@@ -17,6 +17,7 @@ public final class Monkey {
         App app = start(box, gl, w, h);
         int restarts = 0, lost = 0, presses = 0, ended = 0;
         boolean over = false;
+        java.util.HashSet<String> odd = new java.util.HashSet<String>();
         for (int n = 0; n < rounds * 1000; n++) {
             int k = r.nextInt(1000);
             float x = r.nextFloat() * w, y = r.nextFloat() * h;
@@ -43,6 +44,7 @@ public final class Monkey {
             }
             int f = 1 + r.nextInt(12);
             for (int i = 0; i < f; i++) app.frame(r.nextInt(50) == 0 ? 0.1f : 1 / 60f);
+            for (String q : app.ui().faults()) if (odd.add(q.replaceAll("[0-9]+", "#"))) System.out.println("FIT " + q + "  (page " + app.page + ")");
             boolean now = app.table != null && app.table.phase == Table.OVER;
             if (now && !over) ended++;
             over = now;

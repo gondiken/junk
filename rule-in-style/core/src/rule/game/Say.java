@@ -65,7 +65,7 @@ public final class Say {
     }
     public static String does(World w, int who, int at, int kind) {
         if (kind >= World.UNIT) { int k = kind - World.UNIT; return World.HEARTS[k] + " hearts, hits for " + World.HIT[k] + (World.REACH[k] > 1 ? " from 2 steps away" : "") + (World.STEPS[k] > 1 ? ", walks " + World.STEPS[k] : "") + (k == World.ELEPHANT ? ", walls do not help" : ""); }
-        if (kind >= World.WONDER) return "+" + w.wonderStars() + " stars. " + WONDER_DOES[kind - World.WONDER] + ". Only one people can finish it";
+        if (kind >= World.WONDER) return "+" + w.wonderStars() + " stars. " + WONDER_DOES[kind - World.WONDER] + ". Only one people can have it";
         int f = w.food(at, kind);
         switch (kind) {
             case World.WORK: return "+" + f + " food helps the town grow";

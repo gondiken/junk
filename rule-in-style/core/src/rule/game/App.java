@@ -498,7 +498,7 @@ public final class App {
                 ui.text(i + 1 + "  " + q.name, x + 16, y + 6, 14, Look.INK, 0);
                 if (done) { ui.icon("tick", x + 180, y + 13, null); ui.text(save.won[i] + " turns", x + 226, y + 8, 9.5f, 0x5C4636, 2); }
                 ui.text(q.news, x + 16, y + 24, 11, 0x8A3A20, 0);
-                ui.text(q.goal < 90 ? "Race to " + q.goal + " stars" : "Most stars after " + q.rows + " turns", x + 16, y + 40, 10.5f, Look.INK, 0);
+                ui.text(q.goal < 90 ? "Race to " + q.goal + " stars" : "Most stars, " + q.rows + " turns", x + 16, y + 40, 10.5f, Look.INK, 0);
                 for (int k = 0; k < q.rivals.length; k++) { int o = q.rivals[k]; if (o == save.people) o = (o + 1) % 6; ui.icon(Say.HEAD[o] + "1", x + 30 + k * 28, y + 68, null); }
                 ui.text((q.rivals.length == 1 ? "Rival: " : "Rivals: ") + Worlds.strength(q), x + 18, y + 82, 9.5f, 0x5C4636, 0);
                 String pz = q.prize < 6 ? "Wins: the " + Say.PEOPLE[Math.max(0, q.prize)] : "Wins: " + Worlds.BORDER[q.prize - 9] + " border";

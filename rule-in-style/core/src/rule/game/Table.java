@@ -439,7 +439,7 @@ public final class Table {
 
     // ---- What a tap means ----------------------------------------------------------------------------------------------------------------------------------
 
-    void drop() { soldier = tile = kind = aim = -1; reach = null; dirty = fresh = true; }
+    public void drop() { soldier = tile = kind = aim = -1; reach = null; dirty = fresh = true; }
 
     /** Lets everything that is still moving arrive at once. */
     void settle() { while (busy()) play(10); }
@@ -468,8 +468,8 @@ public final class Table {
     /** Whether a soldier has somebody to strike from where it stands. */
     boolean target(World.Unit u) { for (World.Unit v : w.units) if (v.owner != u.owner && w.war(u.owner, v.owner) && w.mayHit(u, v)) return true; return false; }
 
-    void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) reach = w.walk(u); if (w.may(0, u.at, World.TOWN) && u.owner == 0) kind = World.TOWN; show(u.at); }
-    void pick(int i) {
+    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) reach = w.walk(u); if (w.may(0, u.at, World.TOWN) && u.owner == 0) kind = World.TOWN; show(u.at); }
+    public void pick(int i) {
         drop();
         tile = i;
         ArrayList<Integer> c = choices(i);
@@ -505,7 +505,7 @@ public final class Table {
     void after() { dirty = fresh = true; cat = null; since = 0; if (lesson == null) app.store(); }
 
     /** Everything that can be woven on a tile now, best first. */
-    ArrayList<Integer> choices(int i) {
+    public ArrayList<Integer> choices(int i) {
         ArrayList<Integer> l = new ArrayList<Integer>();
         if (!mine() || i < 0) return l;
         int[] order = {World.TOWN, World.WORK, World.UNIT, World.UNIT + 1, World.UNIT + 2, World.UNIT + 3, World.UNIT + 4, World.FEAST, World.WALL, World.MILL, World.BAZAAR, World.GARDEN, World.PLOT,
@@ -558,7 +558,7 @@ public final class Table {
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); rug.w = w; rug.all(); pieces.clear(); for (World.Unit u : w.units) piece(u); int t = tile, k = kind; drop(); if (t >= 0) { pick(t); if (choices(t).contains(k)) kind = k; } app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; idea(false); return; }
         if (b.equals("patterns")) { page = PATTERNS; pattern = -1; for (int k = 0; k < World.LEARNINGS; k++) if (w.mayLearn(0, k) && w.p[0].learn[k] > 0) pattern = k; dirty = true; return; }
-        if (b.startsWith("p:")) { pattern = Integer.parseInt(b.substring(2)); dirty = true; return; }
+        if (b.startsWith("p:")) { cat = null; pattern = Integer.parseInt(b.substring(2)); dirty = true; return; }
         if (b.startsWith("head")) { who = Integer.parseInt(b.substring(4)); page = who == 0 ? STARS : RIVAL; dirty = true; return; }
         if (b.equals("stars")) { page = STARS; dirty = true; return; }
         if (b.equals("give")) { if (mine() && w.give(0, who)) { past.clear(); listen(); after(); } else no(); return; }
@@ -655,6 +655,8 @@ public final class Table {
         int[] go = null;
         for (int n = 0; n < 3 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && (e[0] == World.N_MOVE || e[0] == World.N_HIT)) go = e;
         int[] buy = w.p[0].threads > 0 ? m.idea(w) : null;
+        // With much in hand, weaving comes before looking around.
+        if (go != null && buy != null && go[0] == World.N_MOVE && w.p[0].threads > w.p[0].income * 1.2f && w.item[go[4]] < World.SPRING && w.townAt(go[4]) < 0) go = null;
         // On the last turn only a walk that founds a town is worth anything.
         if (go != null && w.turn >= w.last() && go[0] == World.N_MOVE && w.item[go[4]] != World.SPRING) go = null;
         // Asked again without having followed him: something else, if there is anything.

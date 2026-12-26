@@ -35,5 +35,5 @@ update must use the same key and a higher `VERSION_CODE`. The key is not in this
 
 - `./check.sh`: lessons (the idea wins, careless moves don't), random fingers with restarts and lost screens, robots of different skill on all twenty
   worlds, and a tournament between ways to play.
-- `./run.sh Words 1 5`: everything the cat says in worlds 1 to 5, the last turn apart.
+- `./run.sh Words 1 5`: everything the cat says in worlds 1 to 5, the last turn apart, and any words that do not fit their labels.
 - `./run.sh Tour out.png 1080 2340 0.4 press play wait 1 shot cat 3 shot`: pictures of anything; the words are in `Tour.java`.

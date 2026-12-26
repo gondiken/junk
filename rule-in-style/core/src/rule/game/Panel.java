@@ -50,8 +50,8 @@ final class Panel {
             int[] team = Look.TEAM[t.rug.team(i)];
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
-            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? n > 3 ? 17 : 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
-            if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], n < 4 ? cx + (i == lead ? 27 : 24) : cx + 14, y + (n < 4 ? 3 : 19), 8.5f, GREEN, n < 4 ? 0 : 1);
+            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : n > 3 ? 5.5f : 7), i == lead ? n > 3 ? 17 : 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
+            if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], n < 4 ? cx + (i == lead ? 27 : 24) : cx + 14, y + (n < 4 ? 3 : 20), 8.5f, GREEN, n < 4 ? 0 : 1);
             u.hit("head" + i, x, y, each, 28);
         }
         // The race: one row of knots, as long as the goal.
@@ -157,26 +157,28 @@ final class Panel {
     /** The things that can be woven here, the chosen one explained, and the button that puts threads in. */
     private static int options(Table t, Ui u, int at, ArrayList<Integer> l, String title, String sub, int below) {
         World w = t.w;
-        int rows = l.size() > 1 ? (l.size() + 4) / 5 : 0, ph = 62 + rows * 42, y = below - ph, x = u.x0 + 3;
+        int rows = l.size() > 1 ? (l.size() + 4) / 5 : 0, x = u.x0 + 3, k = t.kind;
+        boolean told = k >= 0 && l.contains(k), must = told && k == World.WORK && t.unlearned(at);
+        String does = !told ? "" : (must ? "Learn " + Say.LEARN[World.pattern(w.item[at])] + " first. Then " : "") + Say.does(w, 0, at, k);
+        int ph = Math.max(62, 41 + Math.round(u.tall(does, 150, 9))) + rows * 42, y = below - ph;
         u.label(x, y, 234, ph, Look.TEAM[t.rug.team(0)][0] & 0xFFFFFF);
         u.text(title, x + 9, y + 5, 12.5f, INK, 0);
         if (sub != null) u.text(sub, x + 226, y + 7, 9.5f, SOFT, 2);
         for (int i = 0; i < l.size() && rows > 0; i++) {
-            int k = l.get(i), bx = x + 8 + i % 5 * 44, by = y + 21 + i / 5 * 42;
-            boolean on = k == t.kind;
-            u.button("kind" + k, bx, by, 40, 39, on ? 0 : 4, true);
-            if (k == World.WALL) u.m.draw(u.c, "wall", bx + 2, by - 8, null); else u.m.draw(u.c, Rug.picture(k, w.item[at]), bx + 2, by + 1, Look.TEAM[t.rug.team(0)]);
-            int left = w.cost(0, at, k) - (w.plan[at] == k ? w.done[at] : 0);
+            int o = l.get(i), bx = x + 8 + i % 5 * 44, by = y + 21 + i / 5 * 42;
+            boolean on = o == t.kind;
+            u.button("kind" + o, bx, by, 40, 39, on ? 0 : 4, true);
+            if (o == World.WALL) u.m.draw(u.c, "wall", bx + 2, by - 8, null); else u.m.draw(u.c, Rug.picture(o, w.item[at]), bx + 2, by + 1, Look.TEAM[t.rug.team(0)]);
+            int left = w.cost(0, at, o) - (w.plan[at] == o ? w.done[at] : 0);
             u.c.rect(bx + 27, by + 27, 12, 11, Cloth.wool(Look.WALNUT));
             u.c.rect(bx + 28, by + 28, 10, 9, Cloth.flat(left <= w.p[0].threads ? 0xF6E6B8 : 0xCDBFA4));
             u.text("" + left, bx + 33, by + 27.2f, 8.5f, INK, 1);
         }
-        int k = t.kind, yy = y + 20 + rows * 42;
-        if (k >= 0 && l.contains(k)) {
+        int yy = y + 20 + rows * 42;
+        if (told) {
             int all = w.cost(0, at, k), done = w.plan[at] == k ? w.done[at] : 0;
             u.text(Say.kind(w, at, k), x + 9, yy + 1, 12, INK, 0);
-            boolean must = k == World.WORK && t.unlearned(at);
-            u.lines((must ? "Learn " + Say.LEARN[World.pattern(w.item[at])] + " first. Then " : "") + Say.does(w, 0, at, k), x + 9, yy + 15, 150, 9, SOFT, 0);
+            u.lines(does, x + 9, yy + 15, 150, 9, SOFT, 0);
             if (must) { u.wordButton("learnit", "Learn", x + 165, yy + 7, 60, 26, 2, true); return y - 2; }
             u.pips(x + 165, yy + 2, done, all, 60);
             boolean d = u.button("weave", x + 165, yy + 11, 60, 24, 1, w.p[0].threads > 0);
@@ -196,7 +198,7 @@ final class Panel {
             String sub = c.size >= World.MOST ? "Full size" : "Food " + c.food + " of " + c.need() + " to grow";
             String title = t.town(town) + "  +" + w.gives(town);
             if (!l.isEmpty()) { int y = options(t, u, i, l, t.town(town), sub, below); return y; }
-            return info(t, u, below, t.town(town), sub + ". Gives " + w.gives(town) + " threads a turn." + (w.army(0) >= w.room(0) ? " No room for more soldiers: found or grow towns." : ""), "town" + c.size, owner, null, null, 0);
+            return info(t, u, below, t.town(town), sub + ". Gives " + w.gives(town) + (w.gives(town) == 1 ? " thread" : " threads") + " a turn." + (w.army(0) >= w.room(0) ? " No room for more soldiers: found or grow towns." : ""), "town" + c.size, owner, null, null, 0);
         }
         if (!l.isEmpty()) return options(t, u, i, l, name(t, i), owner == 0 ? t.town(w.of[i]) : null, below);
         if (town >= 0) {
@@ -319,10 +321,13 @@ final class Panel {
         u.label(x0 - 1, y, 234, foot - 4, 0x7A6250);
         int k = t.pattern;
         if (k < 0) { u.lines("Choose a pattern to learn. Each new town makes patterns one thread dearer.", x0 + 10, y + 14, 214, 11.5f, INK, 0); return; }
-        u.text(Say.LEARN[k], x0 + 9, y + 6, 13, INK, 0);
+        u.text((t.cat != null ? "The cat would learn " : "") + Say.LEARN[k], x0 + 9, y + 6, t.cat != null ? 11.5f : 13, t.cat != null ? 0xA8481E : INK, 0);
         String more = "";
         for (int s = 0; s < 3; s++) if (World.WONDER_NEEDS[w.wonders[s]] == k && w.wonderBy[s] < 0) more = " Opens a wonder: " + Say.WONDER[w.wonders[s]] + ".";
-        u.lines(Say.LEARN_DOES[k] + more, x0 + 9, y + 21, w.mayLearn(0, k) ? 150 : 214, 9.5f, SOFT, 0);
+        String does = (t.cat != null && w.turn >= w.last() ? "The last turn: spend what is left. " : "") + Say.LEARN_DOES[k] + more;
+        float size = 9.5f, room = w.mayLearn(0, k) ? 150 : 214;
+        while (u.tall(does, room, size) > foot - 28) size -= 0.25f;
+        u.lines(does, x0 + 9, y + 21, room, size, SOFT, 0);
         if (w.mayLearn(0, k)) {
             u.pips(x0 + 165, y + 12, p.learn[k], w.learnCost(0, k), 60);
             boolean d = u.button("weave", x0 + 165, y + 24, 60, 28, 1, p.threads > 0 && t.mine());
