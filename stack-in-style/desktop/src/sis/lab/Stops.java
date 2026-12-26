@@ -20,7 +20,7 @@ public final class Stops {
         Random rnd = new Random(seed); boolean duel = s.kind == Road.DUEL; int n = 1 + s.rivals.length; Pile p = new Pile(kinds, s.base, n); p.seats = s.seats;
         for (int i = 0; i + 2 < s.ready.length; i += 3) p.place((int) s.ready[i], s.ready[i + 1], s.ready[i + 2], -1);
         if (s.ready.length > 0) for (int i = 0; i < 240; i++) p.world.step();
-        p.lull(); p.hush = s.kind == Road.SAVE; p.deep = p.hush ? 1.2f : 1; boolean[] rung = new boolean[3]; me.bells = s.bells.length > 0 ? s.bells : null; List<Integer> bag = new ArrayList<Integer>(); int[] tray = {-1, -1, -1};
+        p.lull(); p.hush = s.kind == Road.SAVE; p.deep = p.hush ? 1.2f : 1; boolean[] rung = new boolean[3]; if (me == ME[3] || me == ME[4]) me.rascal = duel ? RASCAL * (me == ME[4] ? 1 : .5f) : -RASCAL; me.bells = s.bells.length > 0 ? s.bells : null; List<Integer> bag = new ArrayList<Integer>(); int[] tray = {-1, -1, -1};
         if (!duel) for (int k : s.set) bag.add(k); p.turn = duel && s.index > 0 ? rnd.nextInt(n) : 0;
         for (int turn = 0; turn < 90; turn++) {
             for (int i = 0; i < 3; i++) if (tray[i] < 0) { if (bag.isEmpty() && duel) { for (int k : s.set) bag.add(k); Collections.shuffle(bag, rnd); } if (!bag.isEmpty()) tray[i] = bag.remove(0); }
@@ -32,7 +32,8 @@ public final class Stops {
         }
         return true;
     }
-    static { ME[4].rascal = Float.parseFloat(System.getProperty("rascal", "4")); ME[3].rascal = ME[4].rascal / 2; }
+    /** How much the thoughtful ones like to leave others awake for a rival; alone they avoid it. */
+    static final float RASCAL = Float.parseFloat(System.getProperty("rascal", "4"));
     static final String WHO = System.getProperty("who", "01234");
     static float high; static final boolean MEASURE = Boolean.getBoolean("measure");
     public static void main(String[] a) throws Exception {
