@@ -7,8 +7,8 @@ set -eu
 cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/share/java/com.android.android-23.jar}
 B=build/android
-VERSION_CODE=${VERSION_CODE:-7}
-VERSION_NAME=${VERSION_NAME:-2.5}
+VERSION_CODE=${VERSION_CODE:-8}
+VERSION_NAME=${VERSION_NAME:-2.6}
 rm -rf $B && mkdir -p $B/classes
 javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR" -d $B/classes $(find core/src android/src -name '*.java')
 aapt2 compile --dir android/res -o $B/res.zip

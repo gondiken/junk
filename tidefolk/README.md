@@ -15,10 +15,18 @@ vermilion, theirs in indigo. A creature that falls leaves its print on the paper
 
 - **The hand:** each side holds a few creatures, open to both, and plays two a round. All cards come back for the next.
   Hands start at three cards and grow to five by the third keeper.
-- **Shown, not told:** the first visit opens in a match, and a match has no words in it at all, so that nobody has to be
-  able to read. Buttons carry marks. What a win brings is pictured between the two scores and joins the crew at once. A card shows its whole group; whoever is carried, placed or tapped
+- **Shown, not told:** the first visit opens in a match, and buttons there carry marks. What a win brings is pictured
+  between the two scores and joins the crew at once. A card shows its whole group; whoever is carried, placed or tapped
   shows whom they will go for (drops for those who shoot, an arrow for those who walk, ties for helpers); gold rings mean
-  grown; a round won fills a ring. New features should keep to that instead of adding text.
+  grown; a round won fills a ring.
+- **The one rule:** every creature beats some and loses to others, so bring and play those who beat theirs. Gold under a
+  card means it beats whoever stands in the gold ring, blue that it loses. This is fought out by the real rules
+  (`Duel`), never written down by hand. Simulated players who follow it win far more than those who play at random.
+- **The coach:** an old octopus with six lessons (`Lesson`), each a few small positions that only its idea wins. One is
+  offered before a keeper it helps against; all can be replayed under Lessons. After a battle a few words say what
+  decided it (`Reason`), and after a lost match there is a round to try again or a creature to bring. The coach can be
+  switched off in the pause, under Lessons and in the settings; then a match has no words at all. Words stay short,
+  plain and large enough for a child, and `./check.sh` tests that they are true.
 - **Creatures:** 21, each with its own behaviour. A second card on the same creature makes it grow.
 - **Journey:** 8 shores with 6 keepers each. Four wins open the next shore. Every first win brings one thing that is
   named beforehand: 13 creatures, 12 keepsakes, gold leaf for all 21 creatures and 2 inks.
@@ -32,7 +40,7 @@ No Android Studio or SDK download is needed, only Ubuntu/Debian packages:
 
 ```sh
 sudo apt-get install openjdk-21-jdk aapt apksigner zipalign dalvik-exchange libandroid-23-java zip
-TIDE_KEYSTORE=/path/to/key VERSION_CODE=8 VERSION_NAME=2.6 ./build.sh     # makes build/tidefolk.apk
+TIDE_KEYSTORE=/path/to/key VERSION_CODE=9 VERSION_NAME=2.7 ./build.sh     # makes build/tidefolk.apk
 ./check.sh     # automatic checks; see the file for the other modes
 ```
 
