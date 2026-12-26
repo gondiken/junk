@@ -50,7 +50,7 @@ public final class Tour {
             return;
         }
         List<BufferedImage> shots = new ArrayList<BufferedImage>();
-        try { go(a, i, shots); } catch (Exception e) { System.out.println(e); run(0.02f); shots.add(gl.image()); }
+        try { go(a, i, shots); } catch (Exception e) { e.printStackTrace(); run(0.02f); shots.add(gl.image()); }
         if (!shots.isEmpty()) save(shots, a[0], w, h, k);
     }
 
@@ -62,10 +62,11 @@ public final class Tour {
             else if (c.equals("tap")) tap(f(a[++i]), f(a[++i]));
             else if (c.equals("tile")) { ready(); float[] p = app.tileAt(Integer.parseInt(a[++i]) + Integer.parseInt(a[++i]) * t.w.w); tap(p[0], p[1]); }
             else if (c.equals("press")) press(a[++i]);
+            else if (c.equals("clear")) clear(t);
             else if (c.equals("hits")) { for (rule.game.Ui.Hit q : app.ui().hits) System.out.print(q.id + " "); System.out.println(); }
             else if (c.equals("faults")) { for (String q : app.ui().faults()) System.out.println("FIT " + q); }
             else if (c.equals("open")) { app.open(Integer.parseInt(a[++i])); run(0.1f); }
-            else if (c.equals("begin")) { app.begin(Integer.parseInt(a[++i]) - 1); run(0.5f); }
+            else if (c.equals("begin")) { app.jump(Integer.parseInt(a[++i]) - 1); run(0.5f); }
             else if (c.equals("drag")) { float x = f(a[++i]), y = f(a[++i]), x1 = f(a[++i]), y1 = f(a[++i]); app.touch(App.DOWN, 0, x, y); for (int n = 1; n <= 20; n++) { app.touch(App.MOVE, 0, x + (x1 - x) * n / 20, y + (y1 - y) * n / 20); app.frame(DT); } app.touch(App.UP, 0, x1, y1); run(0.05f); }
             else if (c.equals("auto")) for (int n = Integer.parseInt(a[++i]); n > 0 && t.w.winner < 0; n--) { ready(); t.robot(me(t), true); ready(); }
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
@@ -144,6 +145,8 @@ public final class Tour {
             t.robot(me(t), true);
         }
     }
+    /** Takes the first of whatever is offered. */
+    static void clear(Table t) throws Exception { ready(); run(0.5f); for (int n = 0; n < 40 && t.page != Table.NONE; n++) { press(t.page == Table.GIFT ? "gift" + t.w.gifts(0, t.w.p[0].gifts.get(0)[1])[0] : t.page == Table.WAY ? "way0" : t.page == Table.OFFER ? "yes" : "close", 0.5f); } }
     static Mind me(Table t) { return new Mind(0, Mind.even(), 1, 7 + t.w.turn); }
     static float f(String s) { return Float.parseFloat(s); }
     static void press(String b) throws Exception { press(b, 0.6f); }

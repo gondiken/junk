@@ -26,10 +26,10 @@ public final class Say {
         DYE_NAME = {"Red", "Blue", "Yellow", "Green", "Brown", "Violet"},
         DYE_DOES = {"soldiers hit 1 harder", "every town has 1 idea more", "joined towns bring 1 thread more", "towns need less food to grow", "everything costs 1 less", "3 stars"};
 
-    static final String[] WORK = {"", "Orchard", "Pasture", "Hunting lodge", "Nets", "Wheat field", "Quarry", "Pearl divers", "Dye works", "Vegetables", "Mill", "Spinning house", "Sawmill", "Market", "School", "Harbour", "Garden", "Theatre", "Fort", "Smithy", "Monument", "Road", "Feast", "Town wall", "Town"},
-        WORK_ICON = {"", "orchard", "pasture", "lodge", "nets", "field", "quarry", "pearls", "dyeworks0", "plot", "mill", "spinnery", "sawmill", "market", "school", "harbour", "garden", "theatre", "fort", "smithy", "monument", "road", "feast", "wall", "town1"};
+    static final String[] WORK = {"", "Orchard", "Pasture", "Hunting lodge", "Nets", "Wheat field", "Quarry", "Pearl divers", "Dye works", "Vegetables", "Mill", "Spinning house", "Sawmill", "Market", "School", "Harbour", "Garden", "Theatre", "Fort", "Smithy", "Monument", "Road", "Feast", "Town wall", "Town", "Make it richer", "Festival"},
+        WORK_ICON = {"", "orchard", "pasture", "lodge", "nets", "field", "quarry", "pearls", "dyeworks0", "plot", "mill", "spinnery", "sawmill", "market", "school", "harbour", "garden", "theatre", "fort", "smithy", "monument", "road", "feast", "wall", "town1", "rich", "fair"};
     static final String[] WORK_DOES = {"", "", "", "", "", "", "", "", "", "", "Best among fields", "Best among pastures", "Best among woods", "Best among many works", "Ideas for new inventions", "Joins towns over the sea", "2 stars", "3 stars", "Shelters soldiers, throws stones", "Best beside quarries. Soldiers cost 2 less", "4 stars",
-        "Towns joined to your first town bring threads", "14 food for this town", "Two rounds to take it, and it throws stones", ""};
+        "Towns joined to your first town bring threads", "14 food for this town, once a turn", "One round more to take it, and it throws stones", "", "More from the same work, every turn", "3 stars. Each one costs 15 more than the last"};
 
     static final String[] SOLDIER = {"Spear", "Scout", "Rider", "Archer", "Shield", "Sword", "Lancer", "Longbow", "Catapult", "Elephant", "Mender", "Founder", "Ship", "Warship", "Beast", "Moth", "Great moth", "Moth nest", "Hut"},
         SOLDIER_ICON = {"spear", "scout", "rider", "archer", "shield", "sword", "lancer", "longbow", "catapult", "elephant", "mender", "founder", "ship", "warship"},
@@ -68,7 +68,7 @@ public final class Say {
         FAIR_HOW = {"the most food a turn", "the most inventions", "the most figures beaten since the last fair", "the most friends, folk and peoples", "the most dyes", "the most works"}, FAIR_ICON = {"food", "idea", "sword", "peace", "hank5", "sawmill"};
 
     static final String[] GIFT = {"Threads", "A spear", "Town wall", "Workshops", "Full barn", "A guard", "Festival", "A great beast", "Town of trade", "Town of learning", "Town of arms", "Grand festival", "A founder", "Ideas"},
-        GIFT_DOES = {"", "A soldier joins you now", "Two rounds to take the town, and it throws stones", "2 threads more every turn", "Food towards the next size", "A strong soldier joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
+        GIFT_DOES = {"", "A soldier joins you now", "Harder to take, and it throws stones", "2 threads more every turn", "Food towards the next size", "A strong soldier joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
         GIFT_ICON = {"thread", "spear", "wall", "thread", "food", "guard", "star", "beast", "market", "school", "smithy", "star", "founder", "idea"};
 
     static final String[] FOLK = {"Button", "Thimble", "Bobbin", "Tassel", "Pompom", "Ribbon", "Knot", "Toggle", "Spool", "Fringe", "Patch", "Lace"},
@@ -102,6 +102,8 @@ public final class Say {
 
     /** What a work here would bring each turn, for buttons and labels: {food, threads, ideas, stars}. */
     static int[] gain(World w, int at, int kind) {
+        if (kind == RICH) { int[] m = MORE[w.work[at]]; return m == null ? new int[4] : new int[]{m[0], m[1], m[2], 0}; }
+        if (kind == FESTIVAL) return new int[]{0, 0, 0, FESTIVAL_STARS};
         if (kind < WORKS) { int[] b = w.brings(0, at, kind); return new int[]{b[0], b[1], b[2], kind == GARDEN ? 2 : kind == THEATRE ? 3 : kind == MONUMENT ? 4 : 0}; }
         return new int[]{0, 0, 0, kind >= WONDER && kind < UNIT ? w.wonderStars() : 0};
     }
@@ -137,6 +139,8 @@ public final class Say {
         if (kind >= WONDER) return "Only one people can finish it. " + w.wonderStars() + " stars!";
         if (kind == ROAD) return "Joined towns bring threads every turn.";
         if (kind == WALL) return "Walls make a town hard to take.";
+        if (kind == RICH) return "The town's hands are busy, but this work can bring more.";
+        if (kind == FESTIVAL) return "Threads turn into stars. The first ones are cheap.";
         if (kind == FEAST) return "The town grows a lot faster.";
         if (kind == DYEWORKS) return DYE_DOES[w.item[at] - DYE].substring(0, 1).toUpperCase() + DYE_DOES[w.item[at] - DYE].substring(1) + ".";
         int[] g = gain(w, at, kind);

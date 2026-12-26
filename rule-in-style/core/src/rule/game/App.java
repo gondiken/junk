@@ -117,8 +117,10 @@ public final class App {
                 table.draw(loom);
                 if (table.cat != null && (int) (table.catFor * 6) != (int) ((table.catFor - dt) * 6)) table.dirty = true;
                 if (table.dirty) { table.dirty = false; Panel.draw(table, ui); }
-                Panel.notes(table, ui, loom);
+                loom.view(ui.s, 0, 0);
+                table.labels(loom);
                 ui.draw(0, 1);
+                Panel.notes(table, ui, loom);
             }
         } else {
             sound.place(0, 0);
@@ -160,7 +162,8 @@ public final class App {
     /** Goes somewhere behind a short curtain. */
     private void go(final int where) { fade(new Runnable() { public void run() { open(where); } }); }
     private void fade(Runnable r) { if (then == null) { then = r; } }
-    /** For checks: goes there at once. */
+    /** For checks: plays that world, from the next picture on. */
+    public void jump(final int number) { curtain = 1; fade(new Runnable() { public void run() { begin(number); } }); }
     public void open(int where) {
         if (where != TABLE && table != null) { table.close(); table = null; }
         page = where;

@@ -46,7 +46,7 @@ public final class Mind {
         if (!q.gifts.isEmpty()) { w.take(me, gift(w, q.gifts.get(0))); return true; }
         if (!q.offers.isEmpty()) { int[] o = q.offers.get(0); w.answer(me, would(w, o[0], o[1], o[2], o[3])); return true; }
         if (q.study < 0) { int k = study(w); if (k >= 0) { w.study(me, k); if (q.study >= 0) return true; } }
-        if (day != w.turn) { day = w.turn; java.util.Arrays.fill(rested, false); phase = 0; spent = 0; roads = null; sites = null; look(w); politics(w); }
+        if (day != w.turn) { day = w.turn; java.util.Arrays.fill(rested, false); phase = 0; spent = skill <= 0 && w.turn % 3 != 0 ? 99 : roll() < (1 - skill) * 0.75f ? 58 : 0; roads = null; sites = null; look(w); politics(w); }
         if (phase == 0) { if (units(w)) return true; phase = 1; }
         if (spent++ < 60 && spend(w)) return true;
         return false;
@@ -257,6 +257,7 @@ public final class Mind {
             World.Unit u = w.units.get(i);
             if (u.owner != me || u.moved || rested[u.id & 16383]) continue;
             rested[u.id & 16383] = true;
+            if (roll() < (1 - skill) * 0.45f) continue;
             if (walk(w, u)) return true;
         }
         return false;
@@ -387,7 +388,7 @@ public final class Mind {
         if (q.threads <= 0) return false;
         int cap = w.capital(me);
         if (cap < 0) return false;
-        best = 0.55f;
+        best = 0.55f / (1 + Math.max(0, q.threads - 2 * q.income) / (2f * Math.max(8, q.income)));
         bAt = -1;
         float h = Math.min(16, left - 1), st = star(w);
         for (World.Folk f : w.folk) if (f.wish == WISH_GIFT && f.friend < 0 && q.seen[f.at] && q.threads >= w.folkGift(me)) { w.giveFolk(me, f); return true; }
@@ -400,8 +401,9 @@ public final class Mind {
         for (int i = 0; i < w.of.length; i++) {
             if (w.of[i] < 0 || w.owner(i) != me) continue;
             int it = w.item[i];
-            if (w.work[i] != 0 || w.townAt(i) >= 0) continue;
             World.Town v = w.towns.get(w.of[i]);
+            if (w.may(me, i, RICH)) { int[] b = MORE[w.work[i]]; think(w, i, RICH, (b[0] * (v.size >= MOST ? 0 : 1.9f * t[GROW]) + b[1] * 1.7f + b[2] * 1.6f * t[LEARN]) * h, w.cost(me, i, RICH)); }
+            if (w.work[i] != 0 || w.townAt(i) >= 0) continue;
             // Moths come for works that nobody looks after, but that is no reason to leave land bare.
             for (int k = ORCHARD; k < WORKS; k++) {
                 if (it != 0 ? World.workOf(it) != k : k < PLOT) continue;
@@ -417,9 +419,9 @@ public final class Mind {
                 think(w, i, k, val, w.cost(me, i, k));
             }
             if (it == 0 && w.land[i] != HILL && !w.wet(i)) for (int s = 0; s < w.wonders.length; s++) {
-                if (w.wonderBy[s] >= 0 || !w.may(me, i, WONDER + w.wonders[s])) continue;
+                if (w.wonderBy[s] >= 0 || !w.may(me, i, Rules.WONDER + w.wonders[s])) continue;
                 float val = w.wonderStars() * st + 24 + (w.wonders[s] == LOOM ? 10 * h : w.wonders[s] == STARGAZER ? 6 * h : 1.5f * towns * h);
-                think(w, i, WONDER + w.wonders[s], val * t[WONDER] * (w.land[i] == SAND ? 1.05f : 1), w.cost(me, i, WONDER + w.wonders[s]));
+                think(w, i, Rules.WONDER + w.wonders[s], val * t[WONDER] * (w.land[i] == SAND ? 1.05f : 1), w.cost(me, i, Rules.WONDER + w.wonders[s]));
             }
         }
         for (int k = 0; k < w.towns.size(); k++) {
@@ -428,6 +430,7 @@ public final class Mind {
             boolean risk = danger(w, v.at);
             if (w.may(me, v.at, WALL)) think(w, v.at, WALL, risk ? 26 : 4 * t[ARMY], w.cost(me, v.at, WALL));
             if (w.may(me, v.at, FEAST)) think(w, v.at, FEAST, (14f * 1.9f / 1.6f) * (v.size > 7 ? 1.1f : 0.8f), w.cost(me, v.at, FEAST));
+            if (w.may(me, v.at, FESTIVAL)) think(w, v.at, FESTIVAL, FESTIVAL_STARS * st * t[HONOUR], w.cost(me, v.at, FESTIVAL));
             if (v.fed) continue;
             if (w.may(me, v.at, UNIT + SCOUT) && scouts == 0 && w.turn < w.last() / 2) think(w, v.at, UNIT + SCOUT, 6 * t[EXPLORE], 3);
             if (founders == 0 && left > 14 && w.may(me, v.at, UNIT + FOUNDER) && site(w, v.at) >= 0) think(w, v.at, UNIT + FOUNDER, 56 * t[SPREAD] * Math.min(1, left / 26f), w.cost(me, v.at, UNIT + FOUNDER));
@@ -441,7 +444,7 @@ public final class Mind {
                 if (u == CATAPULT) good *= war ? 1.1f : 0.4f;
                 int same = count(w, u);
                 good *= 1.15f - 0.12f * Math.min(5, same);
-                think(w, v.at, UNIT + u, good * need * (risk ? 2.2f : 1) * (w.unit(v.at) == null ? 1 : 0.9f) * 0.95f, c);
+                think(w, v.at, UNIT + u, good * need * (risk ? 2.2f : 1) * (w.unit(v.at) == null ? 1 : 0.9f) * 0.95f, c + (army > 2 ? Math.round(Math.min(10, h) * 0.7f) : 0));
             }
         }
         // The next stretch of road to a town that is not joined yet.

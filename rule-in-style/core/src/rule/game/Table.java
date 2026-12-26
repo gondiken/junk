@@ -40,7 +40,7 @@ public final class Table {
     public int phase = PLAY;
     float since;
     /** The page laid over the table. */
-    public static final int NONE = 0, BOOK = 1, GIFT = 2, RIVAL = 3, STARS = 4, MENU = 5, WAY = 6, OFFER = 7, WONDERS_PAGE = 8;
+    public static final int NONE = 0, BOOK = 1, GIFT = 2, RIVAL = 3, STARS = 4, MENU = 5, WAY = 6, OFFER = 7, WONDERS_PAGE = 8, PURSE = 9;
     public int page = NONE, who, pattern = -1;
     /** What the cat says, and for how long. */
     public String cat;
@@ -408,7 +408,7 @@ public final class Table {
                 if (b != null) { b.x = mx(n[6]); b.y = my(n[6]); b.lean = 0; }
                 break;
             }
-            case World.N_STONE: { Piece p = pieces.get(n[3]); if (p != null) { p.hearts -= 2; p.red = 1; } note("Stones -2", "heart", n[4], 0xFFD0C0); if (see(n[4])) app.sound(Sfx.HIT, 1.3f); break; }
+            case World.N_STONE: { Piece p = pieces.get(n[3]); if (p != null) { p.hearts -= n[5]; p.red = 1; } note("Stones -" + n[5], "heart", n[4], 0xFFD0C0); if (see(n[4])) app.sound(Sfx.HIT, 1.3f); break; }
             case World.N_GONE: {
                 Piece p = pieces.get(n[2]);
                 if (p == null) break;
@@ -639,7 +639,7 @@ public final class Table {
     void after() { dirty = true; cat = null; point = -1; since = 0; if (lesson == null) app.store(); }
 
     private static final int[] WORK_ORDER = {ORCHARD, PASTURE, NETS, FIELD, LODGE, QUARRY, PEARLS, DYEWORKS, PLOT, MILL, SPINNERY, SAWMILL, SMITHY, MARKET, SCHOOL, HARBOUR, GARDEN, THEATRE, MONUMENT, FORT},
-        TOWN_ORDER = {UNIT + FOUNDER, UNIT + SCOUT, UNIT + SPEAR, UNIT + ARCHER, UNIT + SHIELD, UNIT + RIDER, UNIT + SWORD, UNIT + LONGBOW, UNIT + LANCER, UNIT + CATAPULT, UNIT + ELEPHANT, UNIT + MENDER, UNIT + SHIP, UNIT + WARSHIP, FEAST, WALL};
+        TOWN_ORDER = {UNIT + FOUNDER, UNIT + SCOUT, UNIT + SPEAR, UNIT + ARCHER, UNIT + SHIELD, UNIT + RIDER, UNIT + SWORD, UNIT + LONGBOW, UNIT + LANCER, UNIT + CATAPULT, UNIT + ELEPHANT, UNIT + MENDER, UNIT + SHIP, UNIT + WARSHIP, FEAST, WALL, FESTIVAL};
     /** Everything that can be woven now: on a tile, or, for a town, anywhere in its land. */
     public ArrayList<Integer> choices(int i) {
         ArrayList<Integer> l = new ArrayList<Integer>();
@@ -648,11 +648,13 @@ public final class Table {
         if (t >= 0 && w.owner(i) == 0) {
             for (int k : TOWN_ORDER) if (w.may(0, i, k)) l.add(k);
             for (int k : WORK_ORDER) if (places(t, k).length > 0) l.add(k);
+            if (places(t, RICH).length > 0) l.add(RICH);
             for (int k : w.wonders) if (places(t, WONDER + k).length > 0) l.add(WONDER + k);
             return l;
         }
         for (int k : WORK_ORDER) if (w.may(0, i, k)) l.add(k);
         for (int k : w.wonders) if (w.may(0, i, WONDER + k)) l.add(WONDER + k);
+        if (w.may(0, i, RICH)) l.add(RICH);
         if (w.may(0, i, ROAD)) l.add(ROAD);
         return l;
     }
@@ -703,7 +705,7 @@ public final class Table {
             if (k == kind && spots.length == 0) { weave(tile, k); return; }
             kind = k;
             int t = tile < 0 ? -1 : w.townAt(tile);
-            spots = t >= 0 && k < UNIT && k != FEAST && k != WALL ? places(t, k) : new int[0];
+            spots = t >= 0 && k < UNIT && k != FEAST && k != WALL && k != FESTIVAL ? places(t, k) : new int[0];
             if (spots.length > 0) show(tile);
             dirty = true;
             return;
@@ -737,6 +739,7 @@ public final class Table {
         if (b.equals("study")) { if (!w.mayLearn(0, pattern)) { no(); return; } remember(); w.study(0, pattern); app.sound(Sfx.WEAVE, 1.2f); page = NONE; listen(); after(); return; }
         if (b.startsWith("head")) { who = Integer.parseInt(b.substring(4)); page = who == 0 ? STARS : RIVAL; dirty = true; return; }
         if (b.equals("stars")) { page = STARS; dirty = true; return; }
+        if (b.equals("purse")) { page = PURSE; dirty = true; return; }
         if (b.equals("wonders")) { page = WONDERS_PAGE; dirty = true; return; }
         if (b.equals("give")) { if (mine() && w.give(0, who)) { past.clear(); listen(); after(); } else no(); return; }
         if (b.startsWith("ask")) { ask(Integer.parseInt(b.substring(3))); return; }
@@ -879,7 +882,7 @@ public final class Table {
         }
         int[] b = p.threads > 0 ? buy(w) : null;
         if (b != null) {
-            int t = b[1] >= UNIT || b[1] == FEAST || b[1] == WALL ? b[0] : b[0];
+            int t = b[0];
             pick(t);
             kind = b[1];
             say(Say.because(w, b[0], b[1]));
@@ -916,6 +919,8 @@ public final class Table {
             else if (w.land[i] == HILL) l.still("hill1", null, x - 12, y - 24, 0.68f, 1);
         }
         if (town && w.towns.get(w.townAt(i)).wall) l.still("wall", null, x, y + 13, 1.16f, 1);
+        // A golden rope lies around a richer work.
+        if (w.rich[i] && !town) ring(l, x, y - 6, 50, 7, 0xF6B828, 0xFFE89A);
         if (s != null) {
             if (f != null && live) {
                 if (f[0] > 0) { float a = f[0] / 0.45f; bend.at(x, y, k); bend.wound = Math.min(1, a); bend.clock = clock; bend.stretch = a > 1 ? 0.16f * (float) Math.sin((a - 1) * 9) * Math.max(0, 2 - a) : 0; l.live(s, team == null ? Look.PLAIN : team, bend); }
@@ -924,7 +929,8 @@ public final class Table {
         if (w.plan[i] != 0 && see(i)) {
             int kd = w.plan[i], o = w.planBy[i];
             String n = kd >= UNIT ? null : o == 0 || kd < WONDER ? kd >= WONDER ? "wonder" + (kd - WONDER) : kd == DYEWORKS ? "dyeworks" + (w.item[i] - DYE) : Say.WORK_ICON[kd] : "wonder" + (kd - WONDER);
-            if (n != null && kd != FEAST && kd != WALL) {
+            if (kd == RICH) ring(l, x, y - 6, 50, 7, Look.mix(0xF6B828, 0xB8A890, 1 - w.done[i] / (float) w.cost(o, i, kd)), 0xFFE89A);
+            else if (n != null && kd != FEAST && kd != WALL && kd != FESTIVAL) {
                 l.still(n, Say.team(w, o), x, y, 0.94f, 0.28f);
                 bend.at(x, y, 0.94f); bend.wound = Math.max(0.06f, w.done[i] / (float) w.cost(o, i, kd)); bend.clock = clock;
                 l.live(n, Say.team(w, o), bend);
@@ -974,7 +980,7 @@ public final class Table {
         float jx = shake > 0 ? (float) Math.sin(clock * 71) * shake * 5 * ui.s : 0, jy = shake > 0 ? (float) Math.cos(clock * 83) * shake * 4 * ui.s : 0;
         float ox = app.w / 2f - cx * z + jx, oy = app.h / 2f - cy * z + jy;
         l.view(z, ox, oy);
-        field.draw(l, clock, page == BOOK || page == RIVAL || page == STARS || page == MENU || page == WAY || page == WONDERS_PAGE ? 0.62f : 1);
+        field.draw(l, clock, page == BOOK || page == RIVAL || page == STARS || page == MENU || page == WAY || page == WONDERS_PAGE || page == PURSE ? 0.62f : 1);
         int x0 = Math.max(0, (int) Math.floor(-ox / z / T) - 1), x1 = Math.min(w.w - 1, (int) Math.floor((app.w - ox) / z / T) + 1), y0 = Math.max(0, (int) Math.floor(-oy / z / T) - 1), y1 = Math.min(w.h - 1, (int) Math.floor((app.h - oy) / z / T) + 2);
         boolean live = z * T > 74 * app.w / 1080f;
         World.Unit s = soldier >= 0 ? w.byId(soldier) : null;
@@ -1072,6 +1078,7 @@ public final class Table {
     // ---- For checks --------------------------------------------------------------------------------------------------------------------------------------------------
 
     /** A computer player takes the person's turn; `ends` also ends it. */
+    public void robotSteps(Mind m, int most) { settle(); page = NONE; drop(); for (int n = 0; n < most && w.winner < 0 && m.step(w); n++) { } listen(); page = NONE; after(); }
     public void robot(Mind m, boolean ends) {
         settle();
         page = NONE;

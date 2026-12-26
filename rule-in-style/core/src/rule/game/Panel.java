@@ -30,6 +30,7 @@ final class Panel {
             case Table.RIVAL: rival(t, u); break;
             case Table.STARS: stars(t, u); break;
             case Table.WONDERS_PAGE: wonders(t, u); break;
+            case Table.PURSE: purse(t, u); break;
             default: menu(t, u);
         }
     }
@@ -55,7 +56,7 @@ final class Panel {
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
             u.text("" + q.stars, cx + cw - 5, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
             if (!slim) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
-            if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 21 : 30), y + 24, 11, null); if (t.gain[i] > 0 && t.since < 5 && !slim) u.text("+" + t.gain[i], cx + cw - 5, y + 18.5f, 8.5f, GREEN, 2); }
+            if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && !slim) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
         }
         y += 31;
         World.Player p = w.p[0];
@@ -64,6 +65,7 @@ final class Panel {
         String have = "" + Math.round(t.threadsShown);
         u.text(have, x + 21, y + 3, 13, INK, 0);
         u.text("+" + p.income, x + 62, y + 6, 9.5f, GREEN, 2);
+        u.hit("purse", x, y - 1, 66, 26);
         boolean none = t.unread(), d = "book".equals(u.pressed);
         u.mat(x + 68, y, 100, 21, none ? 0xF6B828 : 0x2A5CA8, none ? 0xFFE9A8 : d ? 0xD8D0BC : Look.PAPER, 1);
         u.hit("book", x + 68, y - 1, 100, 26);
@@ -248,6 +250,7 @@ final class Panel {
         String does = Say.does(w, at, k);
         if (k >= UNIT) { int s = k - UNIT; float q = x + 104; u.icon("heart", q, a + 8, 10, null); u.text("" + HEARTS[s], q + 7, a + 2, 10, INK, 0); if (HIT[s] > 0) { u.icon("sword", q + 27, a + 8, 10, null); u.text("" + HIT[s], q + 34, a + 2, 10, INK, 0); } }
         else if (!spots && k != ROAD) gains(u, g, x + 100, a + 1, 11);
+        if (k >= UNIT && k != UNIT + FOUNDER && k != UNIT + SCOUT && w.army(0) >= 3) does += ". Takes 1 thread a turn";
         if (does.length() > 0) u.lines(does, x + 9, a + 16, 146, 9.5f, SOFT, 0);
         else if (!spots) u.text(g[0] > 0 ? "Food every turn: the town grows" : g[1] > 0 ? "Threads every turn" : g[2] > 0 ? "Ideas every turn" : "", x + 9, a + 17, 9.5f, SOFT, 0);
         if (spots) { u.mat(x + 158, a + 2, 70, 32, 0xF6B828, 0xFFE9A8, 1); u.lines("Now tap a place", x + 193, a + 6, 58, 10.5f, INK, 1); return y; }
@@ -323,25 +326,25 @@ final class Panel {
     private static void book(Table t, Ui u) {
         World w = t.w;
         World.Player p = w.p[0];
-        float row = Math.min(47, (u.h - u.top - u.bottom - 158) / 6f), y = page(u, "What to invent?", "book", null, 38 + 6 * row + 96, 0x1F4F92);
+        float row = Math.min(47, (u.h - u.top - u.bottom - 158) / 6f), y = page(u, "Inventions", "book", null, 38 + 6 * row + 96, 0x1F4F92);
         closeButton(u, y);
         int next = p.age() < 3 ? AGE[p.age() + 1] - p.inventions() : 0;
-        if (next > 0) u.text(next + " more: a new age", u.x0 + 198, y + 15, 9, SOFT, 2);
+        if (next > 0) u.text(next + " to a new age", u.x0 + 198, y + 15, 10, SOFT, 2);
         float a = y + 37;
         for (int l = 0; l < 6; l++) {
             float ry = a + l * row;
             // The cord that joins an invention with the one after it.
-            for (int k = 0; k < 5; k++) { boolean on = p.knows(l * 6 + k); u.line(u.x0 + 26 + k * 37.4f, ry + row / 2 - 1, u.x0 + 26 + (k + 1) * 37.4f, ry + row / 2 - 1, 5, on ? 0x2A6FD0 : 0xC9BB9E, on ? 0x9CCBFF : 0xC9BB9E); }
+            for (int k = 0; k < 5; k++) { boolean on = p.knows(l * 6 + k); u.line(u.x0 + 27 + k * 36.8f, ry + row / 2 - 1, u.x0 + 27 + (k + 1) * 36.8f, ry + row / 2 - 1, 5, on ? 0x2A6FD0 : 0xC9BB9E, on ? 0x9CCBFF : 0xC9BB9E); }
         }
         u.over();
         for (int l = 0; l < 6; l++) for (int k = 0; k < 6; k++) {
             int n = l * 6 + k;
-            float bx = u.x0 + 9 + k * 37.4f, by = a + l * row;
+            float bx = u.x0 + 11 + k * 36.8f, by = a + l * row;
             boolean has = p.knows(n), may = w.mayLearn(0, n);
-            u.mat(bx, by, 35, row - 4, n == t.pattern ? 0xF6B828 : has ? 0x37702F : may ? 0x1F4F92 : 0xA89A84, n == t.pattern ? 0xFFE9A8 : has ? 0xCDE6B4 : may ? 0xFFF7E4 : 0xDDD2BE, n == t.pattern ? 2 : 1);
+            u.mat(bx, by, 34, row - 4, n == t.pattern ? 0xF6B828 : has ? 0x37702F : may ? 0x1F4F92 : 0xA89A84, n == t.pattern ? 0xFFE9A8 : has ? 0xCDE6B4 : may ? 0xFFF7E4 : 0xDDD2BE, n == t.pattern ? 2 : 1);
             u.hit("p:" + n, bx - 1, by - 2, 37, row);
-            u.icon(Say.LEARN_ICON[n], bx + 17.5f, by + (row - 12) / 2, row - 17, Say.learnTeam(n), has || may ? 0 : 0.45f);
-            u.fit(Say.LEARN[n], bx + 17.5f, by + row - 14, 32, 7.5f, has || may ? INK : 0x85786A, 1);
+            u.icon(Say.LEARN_ICON[n], bx + 17, by + (row - 13) / 2, row - 19, Say.learnTeam(n), has || may ? 0 : 0.45f);
+            u.fit(Say.LEARN[n], bx + 17, by + row - 16, 29, 7.5f, has || may ? INK : 0x85786A, 1);
             if (p.study == n) u.icon("idea", bx + 29, by + 5, 11, null);
             else if (has) u.icon("tick", bx + 29, by + 6, 0.1f, null);
         }
@@ -505,21 +508,39 @@ final class Panel {
         u.wordButton("wonders", "Wonders of this world", u.x0 + 40, a, 160, 26, 2, true);
     }
 
+    private static final String[] PURSE = {"Towns", "Works", "Joined towns", "Friends and trade", "Everything else", "Soldiers"}, PURSE_HOW = {"larger towns and markets give more", "pastures, lodges, quarries, markets", "roads from your first town", "folk, and roads to friendly peoples", "2 for everybody, and the World Loom", "the first three cost nothing, the others 1 each"}, PURSE_ICON = {"town1", "sawmill", "road", "peace", "thread", "sword"};
+    private static void purse(Table t, Ui u) {
+        World w = t.w;
+        int[] s = w.purse(0);
+        float y = page(u, "Threads each turn", "thread", null, 268, 0xC0482C);
+        closeButton(u, y);
+        for (int k = 0; k < 6; k++) {
+            float a = y + 42 + k * 30;
+            u.icon(PURSE_ICON[k], u.x0 + 28, a + 13, 22, Say.team(w, 0), s[k] == 0 ? 0.6f : 0);
+            u.text(PURSE[k], u.x0 + 46, a, 13, INK, 0);
+            u.fit(PURSE_HOW[k], u.x0 + 46, a + 15, 150, 9.5f, SOFT, 0);
+            u.text((s[k] > 0 ? "+" : "") + s[k], u.x0 + 222, a + 3, 15, s[k] < 0 ? RED : s[k] == 0 ? SOFT : GREEN, 2);
+        }
+        u.line(u.x0 + 16, y + 226, u.x0 + 224, y + 226, 2, 0xC9A46A, 0xE8CF9C);
+        u.text("Every turn", u.x0 + 46, y + 233, 14, INK, 0);
+        u.text("+" + w.p[0].income, u.x0 + 222, y + 232, 16, GREEN, 2);
+    }
+
     private static void wonders(Table t, Ui u) {
         World w = t.w;
         int n = w.wonders.length;
-        float row = Math.min(43, (u.h - u.top - u.bottom - 90) / (float) n), y = page(u, "Wonders", "wonder1", null, 50 + n * row, 0x1F4F92);
+        float row = Math.min(46, (u.h - u.top - u.bottom - 90) / (float) n), y = page(u, "Wonders", "wonder1", null, 50 + n * row, 0x1F4F92);
         closeButton(u, y);
-        u.text("Each only once. " + w.wonderStars() + " stars.", u.x0 + 198, y + 15, 9.5f, SOFT, 2);
+        u.text(w.wonderStars() + " stars each, once", u.x0 + 198, y + 15, 10, SOFT, 2);
         for (int i = 0; i < n; i++) {
             int k = w.wonders[i], by = w.wonderBy[i], need = WONDER_NEEDS[k];
             float a = y + 38 + i * row;
             u.mat(u.x0 + 10, a, 220, row - 3, by >= 0 ? Say.team(w, by)[0] : w.mayWonder(0, k) ? 0xF6B828 : 0xB79C78, by >= 0 ? 0xE6DCC8 : 0xFFF7E4, 1);
             u.icon("wonder" + k, u.x0 + 30, a + (row - 3) / 2, row - 9, null, by > 0 ? 0.4f : 0);
-            u.text(Say.WONDER_NAME[k], u.x0 + 51, a + 3, 12, INK, 0);
-            u.fit(Say.WONDER_DOES[k], u.x0 + 51, a + 17, 174, 9.5f, SOFT, 0);
+            u.text(Say.WONDER_NAME[k], u.x0 + 51, a + 2.5f, 12, INK, 0);
+            u.fit(Say.WONDER_DOES[k], u.x0 + 51, a + 16.5f, 174, 9.5f, SOFT, 0);
             boolean met = by <= 0 || w.p[0].met[by];
-            u.fit(by == 0 ? "Yours" : by > 0 ? "Woven by " + (met ? "the " + Say.PEOPLE[w.p[by].people] : "somebody far away") : w.mayWonder(0, k) ? "You can begin: " + w.cost(0, -1, WONDER + k) + " threads" : "Needs: " + Say.LEARN[need], u.x0 + 51, a + 28, 170, 9.5f, by == 0 ? GREEN : by > 0 ? RED : w.mayWonder(0, k) ? GREEN : SOFT, 0);
+            u.fit(by == 0 ? "Yours" : by > 0 ? "Woven by " + (met ? "the " + Say.PEOPLE[w.p[by].people] : "somebody far away") : w.mayWonder(0, k) ? "You can begin: " + w.cost(0, -1, WONDER + k) + " threads" : "Needs: " + Say.LEARN[need], u.x0 + 51, a + 27.5f, 170, 9.5f, by == 0 ? GREEN : by > 0 ? RED : w.mayWonder(0, k) ? GREEN : SOFT, 0);
         }
     }
 
@@ -546,7 +567,6 @@ final class Panel {
 
     /** News that goes by at the top, drawn at once. */
     static void notes(Table t, Ui u, Loom loom) {
-        t.labels(loom);
         if (t.banners.isEmpty() || t.page != Table.NONE || t.bannerAge < 0 && t.w.turn > 1) return;
         Table.Banner b = t.banners.get(0);
         float a = Math.max(0, t.bannerAge), in = Math.min(1, a * 6), out = Math.max(0, Math.min(1, (1.7f - a) * 6)), k = Math.min(in, out), size = 14;
@@ -555,5 +575,6 @@ final class Panel {
         loom.mat(x, y, wd, 32, b.bad ? 0xB4301E : 0xC97F12, b.bad ? 0xFFE2D8 : 0xFFF6DC, 2, k);
         loom.sign(b.icon, b.team, x + 20, y + 16, 24 * (0.8f + 0.2f * k), k, 0, 0);
         if (k > 0.5f) u.words(b.t, x + 36, y + 16 - size * 0.62f, size, INK);
+        loom.flush();
     }
 }

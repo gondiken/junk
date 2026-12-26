@@ -24,7 +24,7 @@ public final class Store {
     private static int flags(boolean... f) { int v = 0; for (int i = 0; i < f.length; i++) if (f[i]) v |= 1 << i; return v; }
 
     /** Saved games of version 1 had other rules; they are not read any more. */
-    private static final int FORMAT = 200;
+    private static final int FORMAT = 201;
 
     private static int[] whole(short[] a) { int[] b = new int[a.length]; for (int i = 0; i < a.length; i++) b[i] = a[i]; return b; }
     /** Runs of the same number, for maps that are mostly alike. */
@@ -42,9 +42,10 @@ public final class Store {
         Out o = new Out();
         for (int v : new int[]{FORMAT, w.w, w.h, w.players, w.turn, w.rows, w.goal, w.now, w.winner, w.nextUnit, w.rule, w.human ? 1 : 0, w.stop, w.pace}) o.n(v);
         o.ns(w.wonders); o.ns(w.wonderBy); o.ns(w.wonderAt); o.ns(w.honour); o.ns(w.fairs);
-        for (byte[] b : new byte[][]{w.land, w.item, w.work, w.plan, w.done, w.planBy}) o.ns(runs(wide(b)));
+        for (byte[] b : new byte[][]{w.land, w.item, w.work, w.plan, w.planBy}) o.ns(runs(wide(b)));
+        o.ns(runs(whole(w.done)));
         o.ns(runs(whole(w.of)));
-        o.bits(w.road);
+        o.bits(w.road); o.bits(w.rich);
         o.n(w.towns.size());
         for (World.Town t : w.towns) for (int v : new int[]{t.at, t.owner, t.size, t.food, t.name, t.craft, t.stars, t.first, t.shop, t.taker, t.siege, t.mend, flags(t.capital, t.wall, t.joined, t.fed, t.held)}) o.n(v);
         o.n(w.units.size());
@@ -53,7 +54,7 @@ public final class Store {
         for (World.Folk f : w.folk) for (int v : new int[]{f.at, f.unit, f.wish, f.arg, f.brings, f.friend, f.name}) o.n(v);
         for (int k = 0; k < w.players; k++) {
             World.Player p = w.p[k];
-            for (int v : new int[]{p.people, p.threads, p.beaten, p.beatenBefore, p.stars, p.seenCount, p.study, p.loose, p.prize, p.beastMade, p.extra, p.alive ? 1 : 0, (int) (p.known & 0x3FFFFFFF), (int) (p.known >> 30)}) o.n(v);
+            for (int v : new int[]{p.people, p.threads, p.beaten, p.beatenBefore, p.stars, p.seenCount, p.study, p.loose, p.prize, p.beastMade, p.extra, p.festivals, p.alive ? 1 : 0, (int) (p.known & 0x3FFFFFFF), (int) (p.known >> 30)}) o.n(v);
             o.ns(p.learn); o.ns(p.mood); o.ns(p.why); o.ns(p.asked); o.ns(p.since); o.ns(p.swap);
             o.bits(p.seen); o.bits(p.gave); o.bits(p.met); o.bits(p.struck); o.bits(p.ally); o.bits(p.way);
             o.list(p.gifts); o.list(p.offers);
@@ -72,10 +73,12 @@ public final class Store {
         World w = new World(i.n(), i.n(), i.n());
         w.turn = i.n(); w.rows = i.n(); w.goal = i.n(); w.now = i.n(); w.winner = i.n(); w.nextUnit = i.n(); w.rule = i.n(); w.human = i.n() == 1; w.stop = i.n(); w.pace = i.n();
         w.wonders = i.ns(); w.wonderBy = i.ns(); w.wonderAt = i.ns(); w.honour = i.ns(); w.fairs = i.ns();
-        for (byte[] b : new byte[][]{w.land, w.item, w.work, w.plan, w.done, w.planBy}) into(b, i.ns());
+        for (byte[] b : new byte[][]{w.land, w.item, w.work, w.plan, w.planBy}) into(b, i.ns());
+        int[] in = unrun(i.ns(), w.done.length);
+        for (int k = 0; k < in.length; k++) w.done[k] = (short) in[k];
         int[] of = unrun(i.ns(), w.of.length);
         for (int k = 0; k < of.length; k++) w.of[k] = (short) of[k];
-        w.road = i.bits();
+        w.road = i.bits(); w.rich = i.bits();
         for (int k = i.n(); k > 0; k--) {
             World.Town t = new World.Town();
             t.at = i.n(); t.owner = i.n(); t.size = i.n(); t.food = i.n(); t.name = i.n(); t.craft = i.n(); t.stars = i.n(); t.first = i.n(); t.shop = i.n(); t.taker = i.n(); t.siege = i.n(); t.mend = i.n();
@@ -93,7 +96,7 @@ public final class Store {
         for (int k = i.n(); k > 0; k--) { World.Folk f = new World.Folk(); f.at = i.n(); f.unit = i.n(); f.wish = i.n(); f.arg = i.n(); f.brings = i.n(); f.friend = i.n(); f.name = i.n(); w.folk.add(f); }
         for (int k = 0; k < w.players; k++) {
             World.Player p = w.p[k];
-            p.people = i.n(); p.threads = i.n(); p.beaten = i.n(); p.beatenBefore = i.n(); p.stars = i.n(); p.seenCount = i.n(); p.study = i.n(); p.loose = i.n(); p.prize = i.n(); p.beastMade = i.n(); p.extra = i.n(); p.alive = i.n() == 1;
+            p.people = i.n(); p.threads = i.n(); p.beaten = i.n(); p.beatenBefore = i.n(); p.stars = i.n(); p.seenCount = i.n(); p.study = i.n(); p.loose = i.n(); p.prize = i.n(); p.beastMade = i.n(); p.extra = i.n(); p.festivals = i.n(); p.alive = i.n() == 1;
             p.known = i.n(); p.known |= (long) i.n() << 30;
             p.learn = i.ns(); p.mood = i.ns(); p.why = i.ns(); p.asked = i.ns(); p.since = i.ns(); p.swap = i.ns();
             p.seen = i.bits(); p.gave = i.bits(); p.met = i.bits(); p.struck = i.bits(); p.ally = i.bits(); p.way = i.bits();

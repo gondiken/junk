@@ -1,4 +1,5 @@
 """The name of the game laid in rope, and faces of the peoples."""
+import math
 from cord import *
 from figures import FOLK, head
 
@@ -44,6 +45,12 @@ d = Draw('undo', 13); d.line([(30, 30), (62, 28), (84, 48), (78, 76), (50, 88), 
 d = Draw('fast', 14); d.bent([(12, 16), (44, 50), (12, 84)], IV).bent([(52, 16), (84, 50), (52, 84)], IV)
 d = Draw('zzz', 10)
 for x, y, k in ((10, 58, 1), (46, 26, .8), (74, 2, .62)): d.bent([(x, y), (x + 32 * k, y), (x, y + 34 * k), (x + 32 * k, y + 34 * k)], 0x3F56B0, 0x90A8F0, 10 * k + 1)
+d = Draw('rich', 8)
+d.line([(50 + 34 * math.sin(q * math.pi / 6), 52 - 32 * math.cos(q * math.pi / 6)) for q in range(13)], 0xF6B828, 0xFFE89A, 12)
+for q in range(6):
+    a = q * math.pi / 3 + .5
+    d.bead(50 + 34 * math.cos(a), 52 + 32 * math.sin(a), 8, (0xE0482E, 0xFFF6DC)[q % 2])
+d.line([(50, 38), (50, 66)], 0x3E8A3A, 0x9CD66A, 9).line([(36, 52), (64, 52)], 0x3E8A3A, 0x9CD66A, 9)
 d = Draw('raft', 8)
 for k, y in enumerate((82, 92)): d.line([(4 + k * 5, y), (30, y + 7), (70, y + 7), (96 - k * 5, y)], 0xC98A44, WOOD, 9)
 d = Draw('head_folk', 8); d.fill(el(50, 58, 30, 32), (50, 90), 0xF2D27A, 0xFFF0C0).line([(22, 46), (34, 14), (50, 4), (66, 14), (78, 46)], 0x2F7FA8, 0x7FC0DC, 10).bead(50, 2, 8, 0xF25C8A).bead(40, 56, 4.6).bead(60, 56, 4.6).line([(42, 70), (50, 76), (58, 70)], INK, w=4)

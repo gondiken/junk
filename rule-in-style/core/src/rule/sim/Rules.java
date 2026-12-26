@@ -12,7 +12,7 @@ public final class Rules {
 
     // ---- What can be woven ------------------------------------------------------------------------------------------------------
     public static final int ORCHARD = 1, PASTURE = 2, LODGE = 3, NETS = 4, FIELD = 5, QUARRY = 6, PEARLS = 7, DYEWORKS = 8, PLOT = 9, MILL = 10, SPINNERY = 11, SAWMILL = 12, MARKET = 13, SCHOOL = 14,
-        HARBOUR = 15, GARDEN = 16, THEATRE = 17, FORT = 18, SMITHY = 19, MONUMENT = 20, WORKS = 21, ROAD = 21, FEAST = 22, WALL = 23, TOWN = 24, WONDER = 40, UNIT = 60;
+        HARBOUR = 15, GARDEN = 16, THEATRE = 17, FORT = 18, SMITHY = 19, MONUMENT = 20, WORKS = 21, ROAD = 21, FEAST = 22, WALL = 23, TOWN = 24, RICH = 25, FESTIVAL = 26, WONDER = 40, UNIT = 60;
     /** The work that uses each good thing. */
     public static final int[] WORK_OF = {0, ORCHARD, PASTURE, LODGE, NETS, FIELD, QUARRY, PEARLS};
 
@@ -28,8 +28,10 @@ public final class Rules {
     private static final int[] IDEAS = {14, 30, 52, 84, 125, 170};
     public static int ideas(int k) { return IDEAS[k % 6]; }
 
-    public static final int[] WORK_COST = {0, 4, 5, 5, 5, 6, 7, 12, 10, 7, 14, 14, 14, 16, 16, 16, 24, 32, 16, 18, 46, 2, 20, 10, 0},
+    public static final int[] WORK_COST = {0, 4, 5, 5, 5, 6, 7, 12, 10, 7, 14, 14, 14, 16, 16, 16, 24, 32, 16, 18, 46, 2, 20, 16, 0},
         WORK_NEEDS = {-1, -1, HERDING, HUNTING, FISHING, FARMING, STONEWORK, COMPASS, -1, FARMING, MILLS, SPINNING, SAWMILLS, MARKETS, WRITING, HARBOURS, GARDENS, THEATRES, FORTS, SWORDS, MASONS, ROADS, FEASTS, SHIELDS, -1};
+    /** Works that can be woven richer, from the second age on, and what more they bring then: food, threads, ideas. */
+    public static final int[][] MORE = {null, {2, 0, 0}, {1, 1, 0}, {0, 1, 0}, {2, 0, 0}, {2, 0, 0}, {0, 1, 0}, {0, 2, 0}, {0, 1, 0}, {2, 0, 0}, {3, 0, 0}, {0, 2, 0}, {0, 2, 0}, {0, 2, 0}, {0, 0, 3}, {1, 2, 0}, null, null, null, {0, 2, 0}, null};
     /** What a work brings every turn by itself: food, threads, ideas. */
     public static final int[][] BRINGS = {{0, 0, 0}, {2, 0, 0}, {1, 1, 0}, {0, 2, 0}, {2, 0, 0}, {3, 0, 0}, {0, 2, 0}, {0, 4, 0}, {0, 2, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}, {0, 1, 0}, {0, 2, 0}, {0, 0, 3}, {1, 2, 0},
         {0, 0, 0}, {0, 0, 1}, {0, 0, 0}, {0, 1, 0}, {0, 0, 0}};
@@ -51,8 +53,8 @@ public final class Rules {
     // ---- Wonders ------------------------------------------------------------------------------------------------------------------------
     public static final int INN = 0, TOWER = 1, GATE = 2, WHEEL = 3, STABLE = 4, LIBRARY = 5, LOOM = 6, LIGHTHOUSE = 7, GIANT = 8, TERRACES = 9, MASKS = 10, STARGAZER = 11, DRUM = 12, BRIDGE = 13, WONDERS = 14;
     public static final int[] WONDER_NEEDS = {ROADS, HUNTING, SHIELDS, WATERING, RIDING, WRITING, SPINNING, HARBOURS, SWORDS, GARDENS, THEATRES, COMPASS, LANCES, ENVOYS},
-        WONDER_COST = {50, 40, 54, 64, 54, 50, 70, 70, 90, 80, 100, 86, 86, 80};
-    public static final int WONDER_STARS = 4;
+        WONDER_COST = {80, 60, 80, 95, 80, 75, 110, 105, 140, 120, 150, 130, 130, 120};
+    public static final int WONDER_STARS = 4, FESTIVAL_STARS = 3;
 
     // ---- Peoples, crafts, ages and ways -----------------------------------------------------------------------------------------------------
     public static final int FOX = 0, RAM = 1, CRANE = 2, TURTLE = 3, WOLF = 4, PEACOCK = 5, PEOPLES = 6;
