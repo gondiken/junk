@@ -11,7 +11,7 @@ final class Home extends Scene {
     private static final float STEP = 1.62f, GATE = 2.0f;
     /** The road never rolls so fast that its pictures can't be read in time. */
     private static final float FAST = 20;
-    private static final int PLAY = 40, TWO = 41, TALL = 42, DEN = 43, SOUND = 44, MUSIC = 45;
+    private static final int PLAY = 40, TWO = 41, TALL = 42, DEN = 43, SOUND = 44, MUSIC = 45, OWL = 46;
     private final App app;
     private final Draw d;
     private final int fresh, now;
@@ -51,7 +51,7 @@ final class Home extends Scene {
             }
         }
         for (int a : BOARD) { k.add(app.art.kinds[a].name + "_0"); if (app.save.coat(a) > 0) k.add(app.art.kinds[a].name + "_1"); }
-        for (String s : new String[]{"sun_0", "tomato_0", "step_0", "step_1", "step_2", "star_0", "gift_0", "pebble_0", "pebble_1", "card_0", "card_1", "card_2", "w_play_0", "w_two_0", "w_tall_0", "w_mine_0", "bell_0", "crown_0", "pot_0", "t_Z_0", "sound_0", "sound_1", "music_0", "music_1"}) k.add(s);
+        for (String s : new String[]{"sun_0", "tomato_0", "step_0", "step_1", "step_2", "star_0", "gift_0", "pebble_0", "pebble_1", "card_0", "card_1", "card_2", "owl_0", "w_play_0", "w_two_0", "w_tall_0", "w_mine_0", "bell_0", "crown_0", "pot_0", "t_Z_0", "sound_0", "sound_1", "music_0", "music_1"}) k.add(s);
         for (String l : LINE) for (char c : l.toCharArray()) if (c != ' ') k.add("t_" + c + "_0");
         for (int i = 0; i < 10; i++) k.add("n_" + i + "_0");
     }
@@ -79,6 +79,8 @@ final class Home extends Scene {
     // ---- The boards ----------------------------------------------------------------------------------------------
 
     private static final int[] BOARD = {0, 6, 3, 4};
+    private float playX() { return cx + 0.62f * u; }
+    private float owlX() { return cx - 2.55f * u; }
     private float playY() { return app.bottom + 2.72f * u; }
     private float cardX(int i) { return cx + (i - 1) * 2.14f * u; }
     private float cardY() { return app.bottom + 0.98f * u; }
@@ -87,7 +89,8 @@ final class Home extends Scene {
 
     private int at(float x, float y) {
         for (int i = 0; i < 2; i++) if (Math.hypot(x - soundX(i), y - soundY()) < 0.5f * u) return SOUND + i;
-        if (Math.abs(x - cx) < 2.3f * u && Math.abs(y - playY()) < 0.72f * u) return PLAY;
+        if (Math.abs(x - owlX()) < 0.72f * u && Math.abs(y - playY()) < 0.85f * u) return OWL;
+        if (Math.abs(x - playX()) < 2.3f * u && Math.abs(y - playY()) < 0.72f * u) return PLAY;
         for (int i = 0; i < 3; i++) if (Math.abs(x - cardX(i)) < 1.05f * u && Math.abs(y - cardY()) < 0.85f * u) return TWO + i;
         if (y > edge()) for (int i = 0; i < Road.STOPS; i++) if (Math.abs(x - stopX(i)) < 0.8f * u && y > stopY(i) - 0.2f * u && y < stopY(i) + 1.4f * u && shown(stopY(i) + 0.4f * u) > 0.4f) return i;
         return -1;
@@ -109,13 +112,14 @@ final class Home extends Scene {
         finger = -1;
         int was = target; target = -1;
         if (lost || was < 0 || moved > 0.3f * u || at(x, y) != was) return;
-        if (was == PLAY) { app.sound.tap(); app.play(Road.stop(Math.min(now, Road.STOPS - 1))); }
+        if (was == PLAY) { app.sound.tap(); app.playNext(Math.min(now, Road.STOPS - 1)); }
+        else if (was == OWL) { app.sound.tap(); app.school(page); }
         else if (was == TWO) { app.sound.tap(); app.play(Road.two(Math.min(now / 6, page), app.save.owned())); }
         else if (was == TALL) { app.sound.tap(); app.play(Road.tall(Math.min(now / 6, page), app.save.owned())); }
         else if (was == DEN) { app.sound.tap(); app.go(new Den(app, page)); }
         else if (was == SOUND) app.toggle("sound");
         else if (was == MUSIC) app.toggle("music");
-        else if (was <= now) { app.sound.tap(); app.play(Road.stop(was)); }
+        else if (was <= now) { app.sound.tap(); if (was == now) app.playNext(was); else app.play(Road.stop(was)); }
         // A stop that waits sends the look back to where you stand.
         else { app.sound.no(); shake[was] = 1; aim = camera(now); }
     }
@@ -276,9 +280,11 @@ final class Home extends Scene {
     }
 
     private void boards(boolean casting) {
-        d.prop("w_play", 0, cx, playY(), 4.3f * u * (target == PLAY ? 0.94f : 1 + 0.018f * (float) Math.sin(t * 3.4f)), 0);
+        if (!casting) { App.owl(app, owlX(), playY() - 0.52f * u, 1.12f * u * (target == OWL ? 0.92f : 1), app.save.coach(), 1, t); Say.card(d, "Lessons", owlX() + 0.02f * u, playY() - 0.66f * u, 0.27f * u, 3 * u, 1, Say.PAPER); }
+        else d.figure(app.art.kind("owl"), 0, owlX(), playY() - 0.52f * u, 1.12f * u, 0);
+        d.prop("w_play", 0, playX(), playY(), 4.15f * u * (target == PLAY ? 0.94f : 1 + 0.018f * (float) Math.sin(t * 3.4f)), 0);
         // The number of the stop it opens.
-        { float x = cx + 1.92f * u, y = playY() + 0.30f * u; d.figure(app.art.kind("step"), 0, x, y, 0.92f * u, 0.06f); if (!casting) number(Math.min(now + 1, Road.STOPS), x, y + 0.23f * u, 0.38f * u); }
+        { float x = playX() + 1.86f * u, y = playY() + 0.30f * u; d.figure(app.art.kind("step"), 0, x, y, 0.92f * u, 0.06f); if (!casting) number(Math.min(now + 1, Road.STOPS), x, y + 0.23f * u, 0.38f * u); }
         for (int i = 0; i < 3; i++) {
             float x = cardX(i), y = cardY(), z = target == TWO + i ? 0.93f : 1, s = u * z;
             d.prop("card", i, x, y, 2.14f * s, 0);

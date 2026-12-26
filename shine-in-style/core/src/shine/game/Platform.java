@@ -1,0 +1,13 @@
+package shine.game;
+
+import shine.gfx.Files;
+
+/** What the game needs from the device. */
+public interface Platform extends Files {
+    String load();
+    void save(String text);
+    /** A light tick; strength 0..1. */
+    void tick(float strength);
+    /** Leaves the app. */
+    void exit();
+}

@@ -82,4 +82,16 @@ static void volcano(void) { int b = 0x6a4660; ruff(0xe0412f, 0xffc93c); { float 
     for (int i = 0; i < 3; i++) { float a = 1.0f + i * .75f; } bend(-.02f, .98f, 0, -.06f, 1.2f, 0, -.22f, 1.3f, 0, .11f, .04f, 0xf0632b, .06f); bend(.02f, .98f, 0, .05f, 1.25f, 0, .02f, 1.42f, 0, .12f, .04f, 0xffb52e, .06f); bend(.05f, .98f, 0, .1f, 1.15f, 0, .26f, 1.24f, 0, .1f, .04f, 0xe0412f, .06f); face(0, .56f, .34f, 1, 0x2a1526, 0xf0832b, .065f); }
 static void volcanoP(V *c, V p, V n, int s) { ruffP(c, p, WHITE); if (p.y > .55f && p.y < 1.06f && c->x < .3f) { float e = .83f + .07f * sinf(p.x * 24) + .07f * sinf(p.x * 11 + 1); dab(c, 0xffb52e, in(e - .035f - p.y)); dab(c, 0xe0412f, in(e - p.y)); } if (p.y < .5f && p.z > 0) dots(c, -.44f, .3f, 0, .16f, .44f, .3f, 11, .02f, 0xffb52e); faceP(c, 0, .56f, 1, 0xe0613c); }
 static Model Volcano = {"volcano", volcano, volcanoP, -.72f, -.02f, .72f, 1.48f, 512, 4, 2, EYES(0, .56f, 1, 0x6a4660), 1};
-#define PEOPLE &Sun, &Pear, &Tomato, &Onion, &Teapot, &Cactus, &Mushroom, &Snowman, &Moon, &Pumpkin, &Volcano
+
+/* The coach: an owl with golden glasses. The brows and the beak carry the mood. */
+static void owl(void) { int b = 0x7d5aa6; ruff(0xffc93c, 0x2f9c6d); ov(0, .62f, 0, .47f, .45f, .38f, 0, b, 0);
+    for (int i = -1; i <= 1; i += 2) { float up = scheme == 3 ? -.10f : scheme == 2 ? .05f : 0; bend(i * .22f, .96f, .02f, i * .36f, 1.10f + up, .02f, i * .46f, 1.24f + up, 0, .10f, .025f, 0x5d3f87, .06f); ov(i * .19f, .70f, .32f, .165f, .165f, .055f, 0, 0xf6e6c4, .01f);
+        V q = sub(P, v3(i * .19f, .70f, .385f)); float r = sqrtf(q.x * q.x + q.y * q.y) - .165f; put(sqrtf(r * r + q.z * q.z) - .020f, 0xf2b01e, 0);
+        ov(i * .45f, .50f, .06f, .09f, .20f, .16f, i * .25f, 0x5d3f87, .03f); }
+    { V q = sub(P, v3(0, .73f, .40f)); float d = fmaxf(fabsf(q.x) - .03f, fabsf(sqrtf(q.x * q.x + (q.y + .03f) * (q.y + .03f)) - .035f) - .012f); put(fmaxf(d, fabsf(q.z) - .02f), 0xf2b01e, 0); }
+    float o = scheme == 1 ? .07f : scheme == 2 ? .05f : 0; ca(0, .62f, .36f, 0, .51f, .44f, .065f, .02f, 0xf0832b, .01f); if (o > 0) ca(0, .53f - o * .3f, .34f, 0, .47f - o, .40f, .045f, .015f, 0xd96a1c, .01f); }
+static void owlP(V *c, V p, V n, int s) { ruffP(c, p, WHITE); if (p.z > 0 && p.y > .18f && p.y < .5f && fabsf(p.x) < .30f) for (int j = 0; j < 4; j++) for (int i = -2; i <= 2; i++) { float x = i * .13f + (j & 1) * .065f, y = .22f + j * .075f; if (fabsf(x) < .27f) curve(c, x - .04f, y + .02f, x, y - .035f, x + .04f, y + .02f, .010f, 0xf6e6c4); }
+    if (p.z > 0 && p.y > .92f && c->x > .1f) { flower(c, 0, .98f, .06f, 6, 0, 0xffc93c, 0xe0412f); }
+    if (scheme == 1 && p.z > 0) { spot(c, -.36f, .52f, .05f, 0xf08a8a); spot(c, .36f, .52f, .05f, 0xf08a8a); } }
+static Model Owl = {"owl", owl, owlP, -.62f, -.02f, .62f, 1.32f, 512, 4, 2, {{-.18f, .70f, .125f, 0x7d5aa6}, {.18f, .70f, .125f, 0x7d5aa6}}, 1};
+#define PEOPLE &Owl, &Sun, &Pear, &Tomato, &Onion, &Teapot, &Cactus, &Mushroom, &Snowman, &Moon, &Pumpkin, &Volcano

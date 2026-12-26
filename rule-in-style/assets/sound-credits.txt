@@ -1,0 +1,78 @@
+SOUNDS OF RULE IN STYLE
+
+Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
+@storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
+
+Sounds used: arrow-hit, bell-shop, belt-buckle, bow-shot, cabasa-hit, cat-meow, cloth-rustle, cloth-tear, conga-muted, hammer-nail, hat-closed, horse-trot, impact-deep, kick-soft, knock-soft, knock-wood, land-heavy, note-celesta, note-electric_piano, note-felt_piano, note-kalimba, note-marimba, note-nylon_guitar, note-soft_pluck, note-upright_bass, note-vibraphone, open-lift, page-turn, rim-click, shaker-tick, shield-block, shine-glint, snare-brush, sparkle-magic, splash-small, step-floorboard, step-grass, swell-cymbal, swipe-cloth, tap-soft, thump-soft, tick-wood, tock-wood, whoosh-cloth
+
+Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> page-turn
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> page-turn
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> page-turn
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> cabasa-hit, conga-muted, hat-closed, note-marimba, open-lift, rim-click, shaker-tick, swell-cymbal, thump-soft
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> belt-buckle, cloth-rustle
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click, thump-soft
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> whoosh-cloth
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> whoosh-cloth
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> whoosh-cloth
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html> -> step-floorboard
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html> -> step-floorboard
+- "Cloth" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cloth-s0013.html> -> cloth-tear
+- "Nail and Hammer #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/nail-and-hammer-1-s0005.html> -> hammer-nail
+- "Meow Cat #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-10-s1898.html> -> cat-meow
+- "Meow cat #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-7-s1895.html> -> cat-meow
+- "Meow cat #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-5-s1893.html> -> cat-meow
+- "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-3-s1891.html> -> cat-meow
+- "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-1-s1889.html> -> cat-meow
+- "Horse Trotting" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/horse-trotting-s0610.html> -> horse-trot
+- "An arrow on a target" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/an-arrow-on-a-target-s0548.html> -> arrow-hit
+- "Arrow strike.mp3 (by plantmonkey)" by plantmonkey (CC0 1.0), <https://freesound.org/people/plantmonkey/sounds/410751> -> arrow-hit
+- "Arrow Impact 4 (by Ali_6868)" by Ali_6868 (CC0 1.0), <https://freesound.org/people/Ali_6868/sounds/384911> -> arrow-hit
+- "Archery" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/archery-s0549.html> -> bow-shot
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

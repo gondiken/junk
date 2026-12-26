@@ -1,0 +1,103 @@
+SOUNDS OF WHO TOOK THE BATHTUB?
+
+Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
+@storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The organ pipe is our own, and so are the tunes.
+
+Sounds used: apple-bite, bed-creak, bin-lid, blow-puff, brass-low, break-crate, cat-meow, chirp-robin, clap-hands, clock-tick, conga-muted, conga-open, dog-small, drip-plink, floor-creak, gasp-breath, hat-closed, hat-open, jump-spring, kick-soft, knock-soft, knock-wood, match-strike, note-banjo, note-celesta, note-cowbell, note-electric_piano, note-felt_piano, note-harpsichord, note-marimba, note-muted_guitar, note-nylon_guitar, note-pizzicato, note-reed_piano, note-upright_bass, note-vibraphone, note-xylophone, page-turn, paper-crumple, pencil-write, pop-mouth, pot_lid-set, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-brush, snare-tight, snore-person, step-floorboard, step-wood, swing-creak, switch-lamp, tap-soft, tap-table, water-pour, whoosh-fast
+
+Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> page-turn
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> page-turn
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> page-turn
+- "Plop Sound made with my mouth" by BlueSiren (CC0 1.0), <https://freesound.org/people/BlueSiren/sounds/414384> -> pop-mouth
+- "A soft mouth pop" by OZØNA (CC0 1.0), <https://freesound.org/people/OZ%C3%98NA/sounds/721073> -> pop-mouth
+- "Tongue pop" by OZØNA (CC0 1.0), <https://freesound.org/people/OZ%C3%98NA/sounds/721074> -> pop-mouth
+- "SWOSH-01 44.1kHz.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/59988> -> whoosh-fast
+- "Whoosh #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-10-s1798.html> -> whoosh-fast
+- "Fast whoosh, bamboo swoosh through air, version 2" by zapsplat.com (CC0 1.0), <https://freesound.org/people/zapsplat.com/sounds/719637> -> whoosh-fast
+- "Whoosh #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-5-s1797.html> -> whoosh-fast
+- "swosh-08.flac - 'stick cutting air'" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/59995> -> whoosh-fast
+- "Switch desk lamp" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/switch-desk-lamp-s0036.html> -> switch-lamp
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> conga-muted, conga-open, hat-closed, hat-open, note-marimba, rim-click, shaker-tick
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> brass-low, note-felt_piano, note-pizzicato
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, hat-open, kick-soft, rim-click, snare-tight
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html> -> step-floorboard
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html> -> step-floorboard
+- "Squeaking parquet #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/squeaking-parquet-1-s3051.html> -> floor-creak
+- "Squeaking parquet #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/squeaking-parquet-2-s3052.html> -> floor-creak
+- "Squeaking parquet #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/squeaking-parquet-3-s3053.html> -> floor-creak
+- "Plastic cover #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plastic-cover-6-s2900.html> -> bin-lid
+- "Plastic cover #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plastic-cover-3-s2897.html> -> bin-lid
+- "Plastic cover #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plastic-cover-4-s2898.html> -> bin-lid
+- "Pencil #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-2-s3233.html> -> pencil-write
+- "Pencil, signature #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-2-s3237.html> -> pencil-write
+- "Pencil, signature #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-1-s3236.html> -> pencil-write
+- "Small ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-ratchet-s0794.html> -> ratchet-wrench
+- "Large ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/large-ratchet-s0795.html> -> ratchet-wrench
+- "Blow hard #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/blow-hard-1-s1602.html> -> blow-puff
+- "Swing, very loaded" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/swing-very-loaded-s1093.html> -> swing-creak
+- "Squeaky metal bed" by richwise (CC0 1.0), <https://freesound.org/people/richwise/sounds/871185/> -> bed-creak
+- "Eat a Rusk" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/eat-a-rusk-s0407.html> -> apple-bite
+- "Aluminum lid 20 cm" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/couvercle-en-aluminium-20cm-sample-s0379.html> -> pot_lid-set
+- "LBS_FX DOG Small Alert Bark001.wav" by LittleBigSounds (CC0 1.0), <https://freesound.org/people/LittleBigSounds/sounds/163459/> -> dog-small
+- "Barking of a Spitz" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-of-a-spitz-s0682.html> -> dog-small
+- "Small dog bark" by giddster (CC0 1.0), <https://freesound.org/people/giddster/sounds/484297/> -> dog-small
+- "Meow Cat #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-10-s1898.html> -> cat-meow
+- "Meow cat #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-7-s1895.html> -> cat-meow
+- "Meow cat #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-5-s1893.html> -> cat-meow
+- "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-3-s1891.html> -> cat-meow
+- "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-1-s1889.html> -> cat-meow
+- "Robin #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-5-s1671.html> -> chirp-robin
+- "Robin #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-7-s1673.html> -> chirp-robin
+- "Robin #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-1-s1667.html> -> chirp-robin
+- "Man Snoring" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-snoring-s0170.html> -> snore-person
+- "Male Gasp 1.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344407/> -> gasp-breath
+- "Male Gasp 4.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344415/> -> gasp-breath
+- "Gasp 4.wav" by jayfrosting (CC0 1.0), <https://freesound.org/people/jayfrosting/sounds/333396/> -> gasp-breath
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

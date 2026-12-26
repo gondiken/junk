@@ -12,7 +12,7 @@ import farpost.sim.Kick;
 /** The whole game: one of these lives as long as the program does. */
 public final class App {
     /** What stands behind the menus. */
-    static final int RELAXED = 0, HAPPY = 1, WITH_PRIZE = 2, RIVAL = 3, BALL = 4, GLOVES = 5, BOOTS = 6, VIEW = 7, FACE = 8;
+    static final int RELAXED = 0, HAPPY = 1, WITH_PRIZE = 2, RIVAL = 3, BALL = 4, GLOVES = 5, BOOTS = 6, VIEW = 7, FACE = 8, BEATEN = 9;
 
     final Platform os;
     final Save save;
@@ -52,7 +52,7 @@ public final class App {
         ui.d.picture(os.asset("pictures.dat"), 1008, 1520);
         int old = world == null ? save.place : world.place.id;
         world = new World(gl, f, os);
-        world.detail = detail;
+        weigh(); ui.d.noise = world.noise;
         world.visit(old);
         ui.size(pw, ph, cutTop, cutBottom);
         cutTo = true;
@@ -65,8 +65,9 @@ public final class App {
         cutTo = true;
     }
 
-    /** For a phone that cannot keep up: fewer blades of grass first. False when there is nothing left to leave out. */
-    public boolean lighter() { if (detail == 0) return false; world.detail = --detail; return true; }
+    /** For a phone that cannot keep up: a coarser picture under the grains and fewer loose ones first. False when there is nothing left to leave out. */
+    public boolean lighter() { if (detail == 0) return false; detail--; weigh(); return true; }
+    private void weigh() { world.fine = detail == 2 ? 1 : detail == 1 ? 0.8f : 0.66f; world.powder.plenty = detail == 2 ? 1 : detail == 1 ? 0.6f : 0.35f; }
 
     /** Going to or coming back from the background. */
     public void focus(boolean on) {
@@ -108,26 +109,30 @@ public final class App {
         clock += dt;
         // A new player starts with a ball at their feet, not with a menu.
         if (first) { first = false; if (play == null) duel(0, false); }
-        ui.begin(dt); menus.use(ui);
-        ui.lens(0.30f);
+        Ui.tone(world.tone); ui.begin(dt); menus.use(ui);
         gl.viewport(pw, ph);
-        gl.clear(0, 0, 0);
+        { int q = world.tone.paper; gl.clear((q >> 16 & 255) / 255f, (q >> 8 & 255) / 255f, (q & 255) / 255f); }
         Play p = play;
         if (p != null && p.stage != Play.DONE) p.frame(paused ? 0 : dt, !paused, pw, ph);
         else menuScene(dt);
         if (bare) { }
         else if (p != null) { p.hud(ui, dt); ui.enabled = true; if (paused && play != null) menus.paused(); }
         else menus.draw(dt);
-        if (fade > 0) { fade = Math.max(0, fade - dt * 4.5f); ui.alpha = 1; ui.rect(-2, -2, ui.w + 4, ui.h + 4, 0, 0x05080C, fade * fade); }
+        if (fade > 0) { fade = Math.max(0, fade - dt * 4.5f); ui.veil(U.mix(world.tone.paper, world.tone.sky, 0.35f), fade); }
         ui.end();
-        ambience();
+        ambience(dt);
     }
 
-    private void ambience() {
+    private int tune = -1; private float tuneT; private boolean wasOn = true;
+    private void ambience(float dt) {
         boolean on = play != null && play.stage != Play.DONE;
         float s = save.sound / 10f, q = on ? 1 : 0.5f;
         os.loop(0, s * q * 0.55f * world.place.crowd * (1 + 0.5f * Math.min(1, world.cheer)));
-        os.loop(1, save.music / 10f * (on ? 0.32f : 0.62f));
+        // A tune is played twice through at most, and coming back from the pitch always brings another one.
+        float m = save.music / 10f;
+        if (on != wasOn || !on && (tuneT += dt) > 2 * Sfx.LASTS[Math.max(0, tune)]) { if (!on) tune = (tune + 1) % Sfx.TUNES.length; tuneT = 0; wasOn = on; }
+        for (int i = 0; i < Sfx.TUNES.length; i++) os.loop(Sfx.TUNES[i], !on && i == tune ? m * 0.62f : 0);
+        os.loop(Sfx.BEAT, on ? m * 0.34f : 0);
         os.loop(2, s * q * 0.55f * world.place.birds);
         os.loop(3, s * q * 0.6f * world.place.waves);
     }
@@ -200,7 +205,7 @@ public final class App {
             w.cam.want(0.10f, 0.46f, 13.25f, 0, 0.20f, 12, half * 1.5f);
         } else {
             float sway = (scene == RELAXED || scene == RIVAL ? 0.06f : 0.22f) * U.sin(turn * 0.5f), h = scene == RIVAL ? -0.12f : 0.16f;
-            w.portrait(w.kicker, 0, 12, h + sway + (scene == BOOTS ? 0.5f : 0), dt, scene == HAPPY || scene == WITH_PRIZE ? 1 : scene == GLOVES ? 2 : scene == BOOTS || scene == FACE ? 3 : 0, still.ball);
+            w.portrait(w.kicker, 0, 12, h + sway + (scene == BOOTS ? 0.5f : 0), dt, scene == HAPPY || scene == WITH_PRIZE ? 1 : scene == BEATEN ? 4 : scene == GLOVES ? 2 : scene == BOOTS || scene == FACE ? 3 : 0, still.ball);
             if (scene == BOOTS) w.cam.want(0.5f, 0.55f, 14.0f, 0.05f, 0.26f, 12, half * 1.35f);
             else if (scene == FACE) w.cam.want(0.25f, 1.62f, 14.2f, 0, 1.45f, 12, half * 1.35f);
             else w.cam.want(0.3f, 1.35f, 17.2f, 0.06f, 0.98f, 12, half);

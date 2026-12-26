@@ -31,7 +31,7 @@ public final class Athlete {
     }
 
     public float reach() {
-        return 1.45f + 0.25f * stats.v[Stats.AGILITY];
+        return 1.45f + 0.25f * stats.v[Stats.AGILITY] + (z * side < 5.5f ? 0.15f + 0.25f * stats.v[Stats.VOLLEY] : 0);
     }
 
     public float topSpeed() {

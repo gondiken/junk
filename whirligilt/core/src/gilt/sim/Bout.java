@@ -51,6 +51,9 @@ public final class Bout {
         }
     }
 
+    /** Starts a stretch of practice from where the tops have been put. */
+    public void practise(Brain... b) { state = RUN; time = 0; decided = false; next = -1; felled = 0; brain = b; won = lost = 0; }
+
     public void run(double dt) {
         time += dt;
         if (state == READY) return;
@@ -66,6 +69,7 @@ public final class Bout {
             int fell = 0; for (int i = 1; i < world.tops.length; i++) if (gone(i)) fell++;
             if (fell > felled && fell < world.tops.length - 1 && !gone(0)) relief(110); felled = fell;
             boolean me = gone(0), all = true; for (int i = 1; i < world.tops.length; i++) all &= gone(i);
+            if (chain) all = false;
             if (me || all) { lastWon = all; decided = true; if (all) won++; else lost++; state = OVER; time = 0; for (Top t : world.tops) t.steer = false; }
         }
     }

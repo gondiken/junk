@@ -75,6 +75,8 @@ public final class Sound {
     public void call(int animal, float pan, float gain) { if (animal < CALL.length) play(VOICE + CALL[animal], gain, pan, CALL_RATE[animal] * (0.97f + 0.02f * (++turn % 4)), 0); }
     public void snore(float pan) { play(FILES.length - 2, 0.13f, pan, 1.1f + 0.08f * (++turn % 5), 0); }
     public void wake(int animal, float pan) { play(FILES.length - 1, 0.35f, pan, 1.3f, 0); call(animal, pan, 0.4f); }
+    /** Two rising notes: that was right. */
+    public void good() { note(BELL, 67, 0.4f, 0); note(BELL, 74, 0.45f, 0.10f); }
     public void tap() { play(TAP, 0.6f, 0, 1, 0); }
     public void touch() { play(TOUCH, 0.5f, 0, 1, 0); }
     public void pick() { play(PICK, 0.5f, 0, 1.1f, 0); }

@@ -270,7 +270,8 @@ final class Play {
      */
     private void frameFor(Field g, float[] out) {
         // What counts is where the ball will be played.
-        if (g.coming()) g = g.ready();
+        nowX = g.ballX; nowZ = g.ballZ;
+        if (!g.dead) g = g.ready();
         // Whoever the move was made for is always in the picture.
         keep = skip = 0;
         boolean aims = false;
@@ -317,6 +318,7 @@ final class Play {
     private boolean far;
 
     private int skip, keep;
+    private float nowX, nowZ;
 
     /** Goes over to somebody outside the picture, with the ball still in it if there is room. */
     void visit(int i) {
@@ -349,10 +351,12 @@ final class Play {
     private float frame(Field g, float[] out) {
         float bx = g.ballX, bz = g.ballZ;
         seeN = 0;
-        if (!far) { see(-3.9f, 0, 0); see(3.9f, 0, 0); see(-3.7f, 2.7f, 0); see(3.7f, 2.7f, 0); }
+        if (!far) { see(-4.6f, 0, 0); see(4.6f, 0, 0); see(-3.7f, 2.7f, 0); see(3.7f, 2.7f, 0); }
         // Some of the way there, at least.
         else see(bx * 0.75f, 0, bz - 12);
         see(bx - 1.7f, 0, bz + 0.8f); see(bx + 1.7f, 1.9f, bz);
+        // On its way it is somewhere else still.
+        if (g != f) { see(nowX - 0.5f, 0, nowZ + 0.5f); see(nowX + 0.5f, 0, nowZ); }
         for (int i = 0; i < g.men.length; i++) {
             Man m = g.men[i];
             if (!m.ours || i == g.holder || (skip & 1 << i) != 0) continue;
@@ -383,7 +387,7 @@ final class Play {
             float r = (a + b) / 2, lo = c + up * far, hi = d - dn * far, u = lo + (hi - lo) * 0.80f;
             float ballF = -bx * sy * cp - bz * cy * cp;
             // Unused height is wasted picture, a steep look flattens everyone, and turning away from the goal is confusing.
-            float cost = ballF - far + Math.abs(k) * 0.35f + j * 0.30f + 9 * Math.max(0, (hi - lo) / ((up + dn) * (ballF - far)) - 0.35f);
+            float cost = ballF - far + Math.abs(k) * 0.35f + 15 * Math.max(0, Math.abs(yaw) - Math.max(0.55f, Math.abs(base))) + j * 0.30f + 9 * Math.max(0, (hi - lo) / ((up + dn) * (ballF - far)) - 0.35f);
             // Seen from too low, the way forward is squashed flat and hard to draw on.
             cost += 3 * Math.max(0, 8.2f - (u * cp + far * sp));
             if (cost >= best) continue;
@@ -558,7 +562,7 @@ final class Play {
         }
         if ((state == FLY || state == GOAL) && reel.over >= 0 && f.result != Field.CUT && f.result != Field.OFFSIDE) { Act a = strikes(false); if (a != null && s > a.at + 4 && Math.hypot(a.x, a.z) > 9) { goalmouth(Math.max(10.5f, Math.min(17, a.z * 0.62f)), 2.9f); camRate = 2.6f; } return; }
         if (state != INTRO) return;
-        if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); camRate = 2.4f; return; }
+        if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); camRate = 3.2f; return; }
         // The build-up, seen from behind the ball.
         chase((float) Math.atan2(lookX * 0.7f, lookZ + 4), 13, 5.6f, 7);
         camRate = 4;
@@ -680,7 +684,7 @@ final class Play {
             // A second finger is always for looking closer.
             drawing = false; kick = null; finds = -1;
             looking = true;
-            second = id; twoX = x; twoY = y;
+            second = id; twoX = x; twoY = y; camRate = 2.6f;
             return;
         }
         finger = id;
@@ -917,7 +921,7 @@ final class Play {
         if (reel.over < 0 && reel.spilt < 0) {
             // Head for the next view while the ball is on its way.
             frameFor(f, to);
-            camRate = Math.max(1.7f, Math.min(4.2f, 250f / (reel.n - s)));
+            camRate = Math.max(2.2f, Math.min(4.6f, 330f / (reel.n - s)));
         } else {
             // Closing in on where it is going, unhurried, so that the ball is seen to do the moving.
             float q = k.shot ? 0.38f : 0.14f, ex = line.x[when], ez = Math.max(k.shot ? 0 : 4, line.z[when]);
@@ -1062,7 +1066,7 @@ final class Play {
         if (reel.over < 0) {
             state = AIM;
             ready();
-            if (!moved) { frameFor(f, to); camRate = 2.6f; }
+            if (!moved) { frameFor(f, to); camRate = 4; }
             // A finger already waiting at the ball goes straight on to the next line.
             if (early >= 0) { int id = early; early = -1; if (nearBall(earlyX, earlyY)) { down(id, earlyX, earlyY); move(id, lateX, lateY); } else if (nearBall(lateX, lateY)) down(id, lateX, lateY); }
             return;

@@ -46,6 +46,9 @@ public final class Boat {
         return U.mix(t[i], t[i + 1], q - i);
     }
 
+    /** What a hull at full flight throws up holds it back. */
+    static float spray(float v) { return v < 9.5f ? 0 : 0.05f * (v - 9.5f) * (v - 9.5f); }
+
     public static float drive(float felt) { return table(DRIVE, felt); }
 
     public void step(Wind w, Course c, float t, float dt) {
@@ -85,7 +88,9 @@ public final class Boat {
         }
         // Above hull speed the boat skims and drags less.
         float skim = 1.10f - 0.24f * U.step(4.5f, 8f, speed);
-        float drag = K * skim * speed * U.abs(speed) + 0.10f * U.abs(turn) * speed + 0.02f * speed;
+        // A flapping sail holds the boat back: that is what a turn through the wind costs.
+        float flap = row > 0 ? 0 : 0.42f * (1 - fill) * U.sat((0.75f - U.abs(felt)) * 4);
+        float drag = K * skim * speed * U.abs(speed) + 0.10f * U.abs(turn) * speed + (0.02f + flap) * speed + spray(speed);
         speed += (push - drag + slope * 0.75f) * dt;
         slip += ((felt > 0 ? -1 : 1) * pull - KEEL * slip) * dt;
 
@@ -120,7 +125,7 @@ public final class Boat {
         boom += U.clamp(gap, -max, max);
         // A sail on the wrong side, or one still swinging, does not draw.
         float ok = fills * U.sat(1.25f - U.abs(gap) * 1.6f);
-        fill += (ok - fill) * U.ease(dt, ok > fill ? 0.38f : 0.12f);
+        fill += (ok - fill) * U.ease(dt, ok > fill ? 0.62f : 0.12f);
         shake += ((1 - fill) - shake) * U.ease(dt, 0.15f);
     }
 
@@ -160,9 +165,9 @@ public final class Boat {
         mine.ax = U.sin(a);
         mine.ay = U.cos(a);
         mine.length = RIG * 6.4f;
-        mine.width = 2.1f;
+        mine.width = 2.6f;
         mine.spread = 0.075f;
-        mine.strength = 0.62f * (0.25f + 0.75f * fill);
+        mine.strength = 0.75f * (0.25f + 0.75f * fill);
     }
 
     public void place(float px, float py, float h) {
@@ -174,4 +179,6 @@ public final class Boat {
         fill = 0;
         hug = 0;
     }
+
+    public boolean near(Boat o, float d) { return (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < d * d; }
 }

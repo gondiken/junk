@@ -5,12 +5,12 @@ import sis.sim.*;
 /** The road: six places of six stops, what each asks and what it gives. */
 public final class Road {
     /** A match, reaching the ribbon, stacking all that is given, and adding to a pile without waking anyone. */
-    public static final int DUEL = 0, BELL = 1, ALL = 2, SAVE = 3, TALL = 4, TWO = 5;
+    public static final int DUEL = 0, BELL = 1, ALL = 2, SAVE = 3, TALL = 4, TWO = 5, LESSON = 6;
     public static final int ANIMAL = 0, COAT = 1, HEAD = 2;
     public static final int PLACES = 6, STOPS = 36;
     /** Players' heads in saved order; the first is yours from the start. */
-    public static final String[] HEAD_NAME = {"sun", "tomato", "teapot", "cactus", "pumpkin", "snowman", "volcano", "pear", "onion", "mushroom", "moon"};
-    static final int SUN = 0, TOMATO = 1, TEAPOT = 2, CACTUS = 3, PUMPKIN = 4, SNOWMAN = 5, VOLCANO = 6, PEAR = 7, ONION = 8, MUSHROOM = 9, MOON = 10;
+    public static final String[] HEAD_NAME = {"sun", "tomato", "teapot", "cactus", "pumpkin", "snowman", "volcano", "pear", "onion", "mushroom", "moon", "owl"};
+    static final int SUN = 0, TOMATO = 1, TEAPOT = 2, CACTUS = 3, PUMPKIN = 4, SNOWMAN = 5, VOLCANO = 6, PEAR = 7, ONION = 8, MUSHROOM = 9, MOON = 10, OWL = 11;
 
     public static final class Stop {
         public int index, kind, base, place, prize, prizeId;
@@ -104,5 +104,12 @@ public final class Road {
 
     /** As high as you can, on the base of a place, with the animals you have. */
     public static Stop tall(int place, int[] owned) { Stop s = solo(TALL, ALL_STOPS[place * 6].base, -1, 0, 0, owned); s.place = place; s.index = -1; return s; }
+    /** A lesson with the coach, before the backdrop of a place. */
+    static Stop lesson(int kind, int place) {
+        java.util.TreeSet<Integer> k = new java.util.TreeSet<Integer>(), b = new java.util.TreeSet<Integer>();
+        for (Drill.Pose p : Drill.POSE[kind]) { for (int t : p.tray) if (t >= 0) k.add(t); for (int i = 0; i < p.ready.length; i += 3) k.add((int) p.ready[i]); b.add(p.base); }
+        int[] set = new int[k.size()]; int n = 0; for (int q : k) set[n++] = q;
+        Stop s = solo(LESSON, Drill.POSE[kind][0].base, -1, 0, 0, set); s.place = place; s.index = -1; s.rivals = new int[]{OWL}; s.brains = new Brain[]{new Brain(ST, 1, 0, 1)}; return s;
+    }
     public static Stop two(int place, int[] owned) { Stop s = solo(TWO, ALL_STOPS[place * 6].base, -1, 0, 0, owned); s.place = place; s.index = -1; return s; }
 }

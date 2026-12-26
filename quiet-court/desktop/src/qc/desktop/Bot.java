@@ -13,7 +13,8 @@ public final class Bot {
     private float x0, y0, x1, y1;
     private int lastHit = -2;
     private double at = -1;
-    public boolean taps;
+    /** Hits hard only when the ball is a weak one. */
+    public boolean plan;
 
     public Bot(App app, float w, float h, float sloppy, long seed) {
         this.app = app;
@@ -64,7 +65,8 @@ public final class Bot {
             float to = m.p[1].x > 0 ? -2.6f : 2.6f;
             if (r.nextFloat() < 0.25f) to = -to;
             float tan = (to - m.p[0].x) / 9.5f;
-            begin(now, (float) Math.atan(tan), 105 + 25 * r.nextFloat(), 0.055f + 0.05f * r.nextFloat());
+            boolean fast = plan && m.weak;
+            begin(now, (float) Math.atan(tan), 105 + 25 * r.nextFloat(), fast ? 0.035f + 0.01f * r.nextFloat() : plan ? 0.08f + 0.04f * r.nextFloat() : 0.055f + 0.05f * r.nextFloat());
         }
     }
 }

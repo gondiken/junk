@@ -17,6 +17,8 @@ public final class Gesture {
     public boolean moved;
     private float peak, bend;
     private float unit = 1;
+    /** Finger speeds, in points per millisecond, that ask for the slowest and the hardest stroke. */
+    private static final float SLOW = 0.3f, FAST = 3.2f;
 
     /** Positions are in pixels, unit is pixels per density-independent point, time is in seconds. */
     public void down(int id, float px, float py, double time, float unit) {
@@ -46,6 +48,8 @@ public final class Gesture {
     }
 
     public void move(float px, float py, double time) {
+        // A finger that rested says nothing meanwhile: its speed counts from when it started to move
+        if (time - t[n - 1] > 0.05) add(curX, curY, time - 0.02);
         curX = px;
         curY = py;
         curT = time;
@@ -96,9 +100,9 @@ public final class Gesture {
         dy = Math.max(Math.abs(dy), Math.abs(dx) * 0.35f + 1e-3f);
         float tan = clamp(dx / dy, -2.4f, 2.4f);
         float len = length() * strength;
-        float pace = clamp((peak * strength - 0.35f) / 2.35f, 0, 1);
+        float pace = clamp((peak * strength - SLOW) / (FAST - SLOW), 0, 1);
         float depth = 2.6f + 8.0f * clamp((len - 36) / 135, 0, 1.12f);
-        if (pace > 0.55f) depth = Math.max(depth, 6.5f);
+        if (pace > 0.45f) depth = Math.max(depth, 6.5f);
         float x = fromX + 9.5f * tan * (0.55f + 0.45f * (depth + 11) / 21.5f);
         if (safe) {
             x = clamp(x, -3.65f, 3.65f);
@@ -106,6 +110,11 @@ public final class Gesture {
         } else {
             x = clamp(x, -5.6f, 5.6f);
             depth = Math.min(depth, 12.4f);
+        }
+        if (active) {
+            // The finger is still moving: a slow swipe is on its way to being a long one, and a short one is not over yet
+            depth = Math.max(depth, 8.6f);
+            if (len < 75) pace = Math.max(pace, 0.3f);
         }
         if (slice) pace = Math.min(pace, 0.4f);
         float c = Math.abs(bend) < 0.07f ? 0 : clamp(bend * 4.5f, -1, 1);

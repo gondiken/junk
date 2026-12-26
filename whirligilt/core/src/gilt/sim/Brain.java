@@ -3,7 +3,7 @@ package gilt.sim;
 import java.util.Random;
 
 /** How a rival plays. It asks for the same things a finger can: a place to lean towards, and now and then a thrust. */
-public final class Brain {
+public class Brain {
     /** DRIFT hardly steers, HUNT chases, HOLD keeps the middle, RING circles the wall and dives, SLY waits for a mistake. */
     public static final int DRIFT = 0, HUNT = 1, HOLD = 2, RING = 3, SLY = 4;
     public final int style;
@@ -12,8 +12,8 @@ public final class Brain {
     /** How well it saves its spin. Easier rivals must not wear themselves out, or a player who does nothing would win. */
     public double thrift;
     private final Random rnd;
-    private double think, wait, aimX, aimY, off, sinceDodge = 9, mood;
-    private boolean lean, rest;
+    double aimX, aimY; private double think, wait, off, sinceDodge = 9, mood;
+    boolean lean; private boolean rest;
 
     public Brain(int style, double skill, long seed) { this.style = style; this.skill = skill; thrift = skill; rnd = new Random(seed); wait = 1.6 + 1.5 * rnd.nextDouble() - skill; mood = rnd.nextDouble() * 6; }
 
@@ -59,18 +59,22 @@ public final class Brain {
             case HUNT: go(px, py); strike = chance > 0.05 - 0.2 * rich || rnd.nextDouble() < 0.25; break;
             case HOLD: if (r > 0.035) go(0, 0); strike = best < 0.10 && chance > 0.0; break;
             case RING: {
-                double hand = t.hand, b = a + hand * 0.75, k = w.dish.rim(b) * 0.60;
+                double hand = t.hand, b = a + hand * 0.75, k = w.dish.rim(b) * 0.50;
                 if (best < 0.10 && push > 0.2) go(px, py); else go(Math.cos(b) * k, Math.sin(b) * k);
                 strike = best < 0.17 && (push > 0.1 || q > 0.45 && rnd.nextDouble() < 0.4); break; }
             default: {
                 boolean weak = rich > 0.12 || foe.life() < 0.35;
-                if (weak || chance > 0.45) go(px, py); else if (best < 0.11) go(x - dx / d * 0.08 - x * 0.45, y - dy / d * 0.08 - y * 0.45); else if (q > 0.5) go(x * 0.5, y * 0.5);
+                if (weak || chance > 0.45) go(px, py); else if (best < 0.11) go(-dy / d * t.hand * 0.06, dx / d * t.hand * 0.06); else if (q > 0.5) go(x * 0.5, y * 0.5);
                 strike = chance > (weak ? 0.1 : 0.42); }
         }
+        // With the edge behind itself it makes for the middle, round the other.
+        if (!strike && w.open(foe, t, null) > 0 && rnd.nextDouble() < 0.7 * skill) { double side = dx * y - dy * x > 0 ? 1 : -1; go(x * 0.3 - dy / d * side * 0.05, y * 0.3 + dx / d * side * 0.05); }
+        // The better it plays, the more it keeps its strikes for a rival with the edge behind it.
+        if (w.open(t, foe, null) > 0) strike |= rnd.nextDouble() < 0.4 + 0.6 * skill; else if (rnd.nextDouble() < 0.7 + 0.3 * skill) strike = false;
         // Leaning without a rest wears a top down, so a good player lets go whenever nothing is lost by it.
         if (t.strain > 1 - 0.75 * thrift && q < 0.6) rest = true; if (t.strain < 0.12 || q > safe) rest = false;
         if (rest) lean = false;
-        if (strike && wait <= 0 && best < 0.06 + 0.14 * skill && t.life() > 0.10) {
+        if (strike && wait <= 0 && best < 0.08 + 0.10 * skill && t.life() > 0.10) {
             // No thrust that would carry itself over the edge as well.
             double after = q + 0.55 * (dx * x + dy * y) / (d * rim) * (w.dish.gap(Math.atan2(y + dy, x + dx)) > 0.3 ? 1.3 : 1);
             if (after > 1.0 && rnd.nextDouble() < skill) return;
@@ -81,6 +85,6 @@ public final class Brain {
 
     /** Rivals leave each other alone; number 0 is always the player. */
     private static boolean friends(int a, int b) { return a > 0 && b > 0; }
-    private void go(double x, double y) { lean = true; aimX = x; aimY = y; }
-    private void thrust(Top t, double x, double y, double p) { double k = p / (Math.hypot(x, y) + 1e-9); t.thrust = true; t.thrustX = x * k; t.thrustY = y * k; wait = (2.6 - 1.5 * skill) * (0.8 + 0.5 * rnd.nextDouble()); }
+    final void go(double x, double y) { lean = true; aimX = x; aimY = y; }
+    final void thrust(Top t, double x, double y, double p) { double k = p / (Math.hypot(x, y) + 1e-9); t.thrust = true; t.thrustX = x * k; t.thrustY = y * k; wait = (2.6 - 1.5 * skill) * (0.8 + 0.5 * rnd.nextDouble()); }
 }
