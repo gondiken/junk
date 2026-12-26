@@ -885,7 +885,7 @@ public final class App {
                     if (who == 0) {
                         slow = 0.25f;
                         turns++;
-                        if (p.you.quick && number > 0) say("Quick!", x, y);
+                        if (p.you.quick && (number > 0 || turns > 3)) say("Quick!", x, y);
                         device.tick(1);
                     }
                     break;
@@ -996,8 +996,7 @@ public final class App {
                 case Tackle.FIGHT:
                     if (f == null) break;
                     x = f.x;
-                    y = f.y + 0.5f * f.size() * 0.5f + 0.75f;
-                    if (f.y > p.D - 3.2f) y = f.y - 1.6f;
+                    y = beyond(f);
                     if (f.airborne && n < 12 && pond.open(f)) {
                         s = "Swipe down!";
                         y = 2.4f;
@@ -1030,8 +1029,25 @@ public final class App {
     private void say(String s, float x, float y) {
         said = s;
         saidX = x;
-        saidY = y - 1.75f;
+        saidY = U.clamp(y - 1.4f, 0.8f, pond.D);
         saidT = 1;
+    }
+
+    /** The far side of the rings: words there cover neither them nor the fish. */
+    private static float beyond(Fish f) {
+        float a = Scene.above(f);
+        // Not over the boat either: then it goes below the fish.
+        if (a < 0 && f.y + a < 0.95f) return f.y - a + 0.15f;
+        return f.y + a + (a < 0 ? -0.42f : 0.42f);
+    }
+
+    /** The place nearest to x where a word leaves the line free. */
+    private float clear(Tackle t, float x, float y, float half) {
+        float at = U.clamp(paperX(x), half + 10, wide - half - 10);
+        if (t.state != Tackle.FIGHT || y > t.y + 0.1f) return at;
+        float line = paperX(t.tipX + (t.x - t.tipX) * U.sat((y - t.tipY) / Math.max(0.1f, t.y - t.tipY))), side = at < line ? -1 : 1;
+        if (line + side * 2 * half < 10 || line + side * 2 * half > wide - 10) side = -side;
+        return U.abs(at - line) >= half ? at : line + side * half;
     }
 
     private final float[] heavier = new float[2];
@@ -1085,11 +1101,17 @@ public final class App {
         stroke();
         sign(BACK, 30, top / u + 26, 16, true);
         lures();
+        if (t.state == Tackle.LANDING) saidT = 0;
         if (saidT > 0) {
             float half = Brush.width(said, 26) / 2 + 10;
-            word(said, U.clamp(paperX(saidX), half, wide - half), U.clamp(paperY(saidY) - 26 * (1 - saidT), top / u + 150, tall - bottom / u - 90), 26, U.sat(saidT * 3));
+            Fish f = t.fish;
+            if (t.state == Tackle.FIGHT && f != null && !f.airborne) {
+                saidX = f.x;
+                saidY = beyond(f);
+            }
+            word(said, clear(t, saidX, saidY, half), paperY(saidY) + 8, 26, U.sat(saidT * 3));
         }
-        if (hintA > 0 && hint.length() > 0) {
+        else if (hintA > 0 && hint.length() > 0) {
             float size = 27, half = Brush.width(hint, size) / 2 + 10, x = U.clamp(paperX(hintX), half + 16, wide - half - 16), y = U.clamp(paperY(hintY), 200, tall - bottom / u - 100);
             b.tone(0.08f, 0.42f * hintA);
             b.print("glow", x, y - 8, 1, 0.5f, 0.5f, 0, 1);
@@ -1340,11 +1362,11 @@ public final class App {
         return (pond.over == 1) == (who == 0) ? 1 : -0.6f;
     }
 
-    private static final int SHOWN = 5;
+    private int listed() { return tall < 620 ? 4 : 5; }
 
     /** The heaviest few are drawn, the rest only counted. */
-    private static boolean shown(Pond p, int who, Fish f) {
-        for (int i = 0; i < SHOWN; i++) if (p.best[who][i] == f) return true;
+    private boolean shown(Pond p, int who, Fish f) {
+        for (int i = 0; i < listed(); i++) if (p.best[who][i] == f) return true;
         return false;
     }
 
@@ -1376,6 +1398,8 @@ public final class App {
             b.line(mid, by0 - 13, mid, by0, 1.8f);
             loop(mid, by0, 5.5f, 0, 6.4f, 1.8f, 0);
             b.line(mid - 92, by0 + down, mid + 92, by0 - down, 2.4f);
+            float longest = 0.5f;
+            for (Fish[] c : p.best) for (Fish f : c) if (f != null) longest = Math.max(longest, f.size());
             for (int who = 0; who < 2; who++) {
                 float d = who == 0 ? -1 : 1, x = mid + d * 92, low = 0;
                 boat(looks[who], who, x + d * 2, hy + low, 54, -d);
@@ -1384,22 +1408,24 @@ public final class App {
                 int many = 0;
                 for (Fish f : p.best[who]) if (f != null) many++;
                 for (Fish f : p.best[who]) if (f != null && shown(p, who, f)) need += 0.80f * (14 + 24 * f.size());
-                float fit = Math.min(grow, (tall - bottom / u - 74 - 60 - HOOKS - 34 - (many > SHOWN ? 18 : 0) - y) / Math.max(1, Math.max(need, 110)));
+                float fit = Math.min(grow, (tall - bottom / u - 74 - 60 - HOOKS - 46 - (many > listed() ? 18 : 0) - y) / Math.max(1, Math.max(need, 110)));
                 y = hang + 16;
                 b.tone(1, 0.9f);
                 b.line(x, hang, x, y + 6, 1.1f);
                 for (Fish f : p.best[who]) {
                     if (f == null || !shown(p, who, f)) continue;
-                    float s = Math.min(92, (14 + 24 * f.size()) * fit);
+                    // Side by side they keep their proportions, with room for the weight.
+                    Assets.Print m = Assets.get(thumb(f.kind));
+                    float s = Math.min((14 + 24 * f.size()) * fit * 1.15f, 108 * (0.35f + 0.65f * f.size() / longest) * m.h / m.w);
                     b.tone(1.1f, 1);
-                    b.print(thumb(f.kind), x - d * 18, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
+                    b.print(thumb(f.kind), x - d * 27, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
                     b.tone(1, 0.9f);
                     b.text(kilos(f.weight()), mid + d * (wide / 2 - 14), y + s * 0.4f + 5, 15, who == 0 ? 0 : 1);
                     y += Math.max(15, s * 0.80f);
                 }
-                if (many > SHOWN) {
+                if (many > listed()) {
                     b.tone(1, 0.9f);
-                    b.text("and " + (many - SHOWN) + " more", x, y + 13, 16, 0.5f);
+                    b.text("and " + (many - listed()) + " more", x, y + 13, 16, 0.5f);
                     y += 18;
                 }
                 b.tone(1, 1);

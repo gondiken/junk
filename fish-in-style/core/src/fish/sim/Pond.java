@@ -836,7 +836,8 @@ public final class Pond {
             for (Tackle t : tackle) if (t.lures > 0) more = true;
             int free = 0;
             for (Fish f : fish) if (f.state != Fish.LANDED) free++;
-            float a = total(0), b = total(1);
+            // As the scales show it: a tenth of a kilo decides, no less.
+            int a = Math.round(total(0) * 10), b = Math.round(total(1) * 10);
             // Whoever is out of hooks and behind has lost; there is nothing left to wait for.
             boolean out = tackle[0].lures <= 0 && b > a || tackle[1].lures <= 0 && a > b && !you.busy();
             if (more && free > 0 && !out) return;

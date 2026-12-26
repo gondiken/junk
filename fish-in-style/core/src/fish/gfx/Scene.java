@@ -370,13 +370,18 @@ public final class Scene {
         b.plain();
     }
 
+    /** Where the rings hang, measured from the fish: over it, or under it close to the surface. */
+    public static float above(Fish f) {
+        float up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size();
+        return f.y - up < 0.35f && !f.airborne ? up : -up;
+    }
+
     /** Rings over a hooked fish, one for each turn it takes; a turn fills one with light. */
     private void rings(Tackle t) {
         Fish f = t.fish;
         if (t.who != 0 || t.state != Tackle.FIGHT || f == null) return;
         int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
-        float r = 0.095f, gap = 0.32f, up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size();
-        float y = f.y - up < 0.35f && !f.airborne ? f.y + up : f.y - up;
+        float r = 0.095f, gap = 0.32f, y = f.y + above(f);
         for (int i = 0; i < n; i++) {
             float x = f.x + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
             b.tone(1.1f, 0.95f);
