@@ -957,8 +957,8 @@ final class Play {
         } else if (state == AIM && mode == MATCH && card != null && advice != null && tipped && !(dragging && aimed && advice.kind != Coach.GUARD)) { x = advice.x; z = advice.z; if (advice.kind != Coach.HIT && advice.kind != Coach.GUARD) r = 0.4f; }
         if (z < 0 || a <= 0) return;
         world.onLight();
-        world.disc(2, x, z, r * 1.9f, r * 1.9f, 0, 0xFFC040, 0.45f * a, 1.1f);
-        world.disc(1, x, z, r, r, 0, 0xFFD870, a, 0.16f);
+        world.disc(2, x, z, r * 2.0f, r * 2.0f, 0, 0xFF9A00, 0.55f * a, 1.1f);
+        world.disc(1, x, z, r, r, 0, 0xFFA000, 0.75f * a, 0.2f);
     }
 
     /** Swept streaks and frost. */
