@@ -68,6 +68,7 @@ public final class Tour {
             if (s.equals("lesson")) app.openLesson(n);
             if (s.equals("prize")) app.open(App.PRIZE, n);
             if (s.equals("match")) { app.match = n; app.startMatch(); }
+            if (s.equals("end")) { app.match = n; app.startMatch(); run(1); app.play.m.score[0] = 4; app.play.m.score[1] = 2; app.play.m.state = bone.sim.Match.OVER; secs += 3; }
             if (s.equals("press")) continue;
             run(secs);
             shot(f);

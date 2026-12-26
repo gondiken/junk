@@ -4,6 +4,7 @@ import bone.sim.*;
 
 /** People made of numbers, playing every match of the road: Robots [matches each] [robot]. */
 public final class Robots {
+    static final float F = Float.parseFloat(System.getProperty("f", "0.25"));
     static final int DEF = Integer.getInteger("def", 1);
     static final String[] WHO = {"idle", "masher", "shooter", "runner", "learner", "planner", "tapper"};
 
@@ -52,11 +53,11 @@ public final class Robots {
                     else tap(12 * r() - 6, me.z + 16 * r() - 10);
                     return;
                 case 2: case 3: {
-                    // Straight at goal and a hard shot as soon as it is near; without the puck, straight at it.
+                    // Straight at goal and a hard shot as soon as it is near and a person could have seen it; without the puck, straight at it.
                     if (mine) {
                         steer(-me.x * 0.15f, g - me.z);
                         float from = who == 2 ? 11 : 5.5f;
-                        if (U.len(me.x, me.z - g) < from && wait < 0) { wait = 0.4f; flick((r() < 0.5f ? -0.9f : 0.9f) - m.px, g - m.pz, 0.9f); }
+                        if (U.len(me.x, me.z - g) < from && wait < 0 && with > 0.3f) { wait = 0.4f; flick((r() < 0.5f ? -0.9f : 0.9f) - m.px, g - m.pz, 0.9f); }
                     } else chase();
                     return;
                 }
@@ -70,6 +71,12 @@ public final class Robots {
         void tap(float x, float z) { m.tap(x, z); }
 
         void steer(float x, float z) { float l = Math.max(1e-3f, U.len(x, z)); m.steerX = x / l; m.steerZ = z / l; }
+
+        /** Two of them against this one: no team-mate is between the puck and our goal. */
+        boolean alone() {
+            for (Skater s : m.all) if (s.side == 0 && s != m.me && s.out <= 0 && s.z > m.pz + 0.5f) return false;
+            return m.pz > -1;
+        }
 
         void chase() {
             Skater me = m.me;
@@ -116,6 +123,7 @@ public final class Robots {
                     flick(side - me.x, g - me.z, 0.8f);
                 }
             } else if (m.carrier != null && m.carrier.side == 1 && DEF == 1) chase();
+            else if (m.carrier != null && m.carrier.side == 1 && DEF == 5 && !alone()) chase();
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 2) { m.steerX = m.steerZ = 0; }
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 3) {
                 // On the line to our goal, a stick's length away, and a lunge when he is close.
@@ -130,8 +138,8 @@ public final class Robots {
                 float home = m.rink.goal, bd = 99;
                 for (Skater s : m.all) if (s.side == 1 && s != c && s.out <= 0 && U.len(s.x, s.z - home) < bd) { bd = U.len(s.x, s.z - home); o = s; }
                 float d = U.len(m.px - me.x, m.pz - me.z);
-                if (d < (good ? 1.9f : 2.3f) && wait < 0 && c.lunge <= 0) { wait = good ? 1.2f : 0.9f; flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
-                float x = o == null ? c.x : U.mix(c.x, o.x, good ? 0.35f : 0.2f), z = o == null ? c.z : U.mix(c.z, o.z, good ? 0.35f : 0.2f) + 0.7f;
+                if (d < 2.2f && wait < 0) { wait = good ? 1.2f : 0.9f; flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
+                float x = o == null ? c.x : U.mix(c.x, o.x, F), z = o == null ? c.z : U.mix(c.z, o.z, F) + 0.7f;
                 float ex = x - me.x, ez = z - me.z;
                 if (U.len(ex, ez) < 0.3f) m.steerX = m.steerZ = 0; else steer(ex, ez);
             } else chase();

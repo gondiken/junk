@@ -105,6 +105,8 @@ public final class Match {
 
     private static void set(Keeper k, Style s) {
         k.quick = s.quick;
+        k.glove = s.glove;
+        k.read = s.read;
         k.slow = s.slow;
         k.out = s.out;
     }
@@ -360,6 +362,22 @@ public final class Match {
         s.swing = 0;
         s.swingHard = 0.5f;
         say(LUNGE, s.x, s.z, 0.5f, s.side, s);
+        swerve(s);
+    }
+
+    /** From too far away a lunge is seen coming: the one with the puck cuts to the side. The better the team, the more often. */
+    private void swerve(Skater s) {
+        Skater c = carrier;
+        if (c == null || c.side == s.side || c == me || lesson || !c.free()) return;
+        float dx = c.x - s.x, dz = c.z - s.z, d = Math.max(0.1f, U.len(dx, dz));
+        if (d < 1.75f || d > 3.4f || U.hash(seed + tick) > brain[c.side].style.eyes) return;
+        dx /= d;
+        dz /= d;
+        // To the side it is already going, unless the planks are there.
+        float to = c.vx * -dz + c.vz * dx >= 0 ? 1 : -1;
+        if (Math.abs(c.x - dz * to * 2) > rink.w - 0.5f) to = -to;
+        c.vx = c.vx * 0.5f - dz * to * 4.6f;
+        c.vz = c.vz * 0.5f + dx * to * 4.6f;
     }
 
     // ---- A person's finger ----
@@ -930,7 +948,7 @@ public final class Match {
         px = x;
         pz = a + (k.side == 0 ? -0.12f : 0.12f);
         float wide = off / (Keeper.HALF + Keeper.THROW);
-        if (v < 13 || Math.abs(wide) < 0.42f) {
+        if (v < 13 || Math.abs(wide) < k.glove) {
             catchIt(k);
             return true;
         }
@@ -1044,7 +1062,7 @@ public final class Match {
         time = 0;
         Skater by = shooter != null && shooter.side == side && shotAge < 3 ? shooter : last != null && last.side == side ? last : nearest(side, null);
         shooter = by;
-        goals.add(new int[]{side, why, by == null ? 0 : by.kind.ordinal(), period});
+        goals.add(new int[]{side, why, by == null ? 0 : by.kind.ordinal(), period, crossed - Math.min(shotAge, 1.5f) < 1.3f ? 1 : 0});
         shot = false;
         carrier = null;
         goingTo = null;

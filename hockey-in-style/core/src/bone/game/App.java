@@ -271,7 +271,7 @@ public final class App {
     }
 
     private void pause() {
-        if (play == null) return;
+        if (play == null || play.m.state == Match.OVER) return;
         paused = true;
         play.letGo();
     }
@@ -298,7 +298,7 @@ public final class App {
     private String advice(Play p, boolean end) {
         int[] c = p.count;
         float[] weight = new float[Coach.COUNT];
-        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
+        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID && g[4] == 1) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
         int slid = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
         weight[1] = c[Play.STILL] - 1.5f * slid;
@@ -346,8 +346,8 @@ public final class App {
             if (p >= 0) save.owned[p] = true;
             if (remarkLesson >= 0) remark = "You won! Next time: " + Character.toLowerCase(tip(remarkLesson).charAt(0)) + tip(remarkLesson).substring(1) + ".";
         }
+        if (firstWin && match == Places.ALL - 1) { remark = "Every team on the road is beaten! Now win the crowns."; remarkLesson = -1; }
         keep();
-        sound.play(wonNow ? "cheer" : "aww", 0.8f, 1, 0);
     }
 
     private static String tip(int l) {
@@ -408,9 +408,10 @@ public final class App {
             if (coach != null && !coach.over) k = coach.run(dt);
             play.run(dt * k);
             if (coach == null && play.m.state == Match.OVER && play.m.time < 9) {
-                play.m.time += dt * 0;
+                // Written down at once: leaving now, or the phone going off, costs no win.
+                if (overFor == 0) finish();
                 overFor += dt;
-                if (overFor > 2.6f) { finish(); go(RESULT); }
+                if (overFor > 2.6f) { sound.play(wonNow ? "cheer" : "aww", 0.8f, 1, 0); go(RESULT); }
             } else overFor = 0;
         } else play.still();
     }
@@ -502,6 +503,8 @@ public final class App {
                     m.glad = m.bounce = wonNow;
                     m.glum = !wonNow;
                 }
+                // At the end of the road the coach comes to cheer as well.
+                if (wonNow && firstWin && match == Places.ALL - 1) stand("coach", Play.COACH, 1.15f, -4.2f, 0, 1.0f).bounce = true;
                 break;
             case PRIZE: {
                 Gear.Item p = Gear.ALL[Math.max(0, Gear.PRIZE[match])];
@@ -773,6 +776,9 @@ public final class App {
             u.fit(false, t.answer, 180, y + 174, 54, 750, 0, Ui.INK, 1);
         } else u.fit(false, trait(t.kinds), 180, y + 172, 46, 750, 0, 0x6A4A34, 1);
         if (match == 1 && !save.won[1]) news(u, "Three short periods, or first to seven", y);
+        if (match == 3 && !save.won[3]) news(u, "A late hit costs 14 seconds", y);
+        float sl = rink(match).slopeX;
+        if (sl != 0 && (match % Places.EACH != 0 || save.won[match])) news(u, sl > 0 ? "The ice slopes to the right" : "The ice slopes to the left", y);
         if (match % Places.EACH == 0 && !save.won[match]) {
             String nw = match == 0 ? "Pond rules: three a side, no offside" : Places.NEWS[match / Places.EACH];
             news(u, nw, y);
@@ -795,7 +801,7 @@ public final class App {
 
     private void result(Ui u) {
         final Rivals.Team t = Rivals.ALL[match];
-        head(wonNow ? "You win!" : done.score[1] - done.score[0] == 1 ? "So close!" : "They win");
+        head(wonNow && firstWin && match == Places.ALL - 1 ? "The whole road is yours!" : wonNow ? "You win!" : done.score[1] - done.score[0] == 1 ? "So close!" : "They win");
         Coat mine = Gear.team(save);
         float y = low() - 170;
         boolean on = wonNow;
@@ -817,17 +823,17 @@ public final class App {
             u.tablet("bone", 40, y, 920, 168, 1);
             u.token("amber", 120, y + 84, 52, 1);
             u.sign("coach", 120, y + 84, 35, Ui.INK, 1);
-            int n = u.lines(false, remark, 0, 0, 50, 740, 0, 0, 0);
-            u.lines(false, remark, 196, y + 86 - (n - 1) * 28, 50, 740, 0, Ui.INK, 1);
+            int n = u.lines(false, remark, 0, 0, 50, 690, 0, 0, 0);
+            u.lines(false, remark, 196, y + 86 - (n - 1) * 28, 50, 690, 0, Ui.INK, 1);
         }
         // Every goal, in order, with what let it in.
         int g = done.goals.size(), rows = Math.min(g, 7);
         boolean sums = g > 7;
         ArrayList<int[]> list = new ArrayList<int[]>();
-        if (!sums) for (int[] q : done.goals) list.add(new int[]{q[0], q[1], 1, q[3]});
-        else for (int side = 0; side < 2; side++) for (int r = 0; r < 7; r++) {
+        if (!sums) for (int[] q : done.goals) list.add(new int[]{q[0], sort(q), 1, q[3]});
+        else for (int side = 0; side < 2; side++) for (int r = 0; r < 8; r++) {
             int c = 0;
-            for (int[] q : done.goals) if (q[0] == side && q[1] == r) c++;
+            for (int[] q : done.goals) if (q[0] == side && sort(q) == r) c++;
             if (c > 0) list.add(new int[]{side, r, c, 0});
         }
         rows = list.size();
@@ -844,16 +850,19 @@ public final class App {
             int[] q = list.get(i);
             float yy = y + 164 + (i + 0.5f) * step;
             dab(u, 116, yy, 26, q[0] == 0 ? mine : t.coat);
-            String s = (sums ? q[2] + " x " : "") + (q[1] == Match.SLID && q[0] == 1 ? "Your keeper not there yet" : Play.COUNT[q[1]]);
+            String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper not there yet" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : Play.COUNT[q[1]]);
             u.fit(false, s, 164, yy + 2, 48, 620, 0, q[0] == 0 ? Ui.INK : 0x7A3426, 1);
             if (!sums) u.text(false, q[3] > 3 ? "extra" : "period " + q[3], 910, yy + 2, 38, 2, 0x8A6E50, 1);
         }
         if (crownNow) {
-            u.tablet("amber", 280, y - 110, 440, 92, 1);
-            u.sign("crown", 340, y - 64, 30, Ui.INK, 1);
-            u.fit(false, "Won by 3: crown!", 384, y - 62, 48, 320, 0, Ui.INK, 1);
+            u.tablet("amber", 220, y - 110, 560, 92, 1);
+            u.sign("crown", 286, y - 64, 30, Ui.INK, 1);
+            u.fit(false, "By 3 or more: crown!", 332, y - 62, 48, 410, 0, Ui.INK, 1);
         }
     }
+
+    /** What a goal is counted under: those after a pass across have their own line. */
+    private static int sort(int[] goal) { return goal[1] == Match.SLID && goal[4] == 1 ? Play.ACROSS : goal[1]; }
 
     private void prize(Ui u) {
         final int n = Gear.PRIZE[match];
@@ -1004,8 +1013,8 @@ public final class App {
             u.tablet("bone", 40, y, 920, 172, a);
             u.token("amber", 120, y + 86, 52, a);
             u.sign("coach", 120, y + 86, 35, Ui.INK, a);
-            int n = u.lines(false, halfWord, 0, 0, 50, 740, 0, 0, 0);
-            u.lines(false, halfWord, 196, y + 88 - (n - 1) * 28, 50, 740, 0, Ui.INK, a);
+            int n = u.lines(false, halfWord, 0, 0, 50, 690, 0, 0, 0);
+            u.lines(false, halfWord, 196, y + 88 - (n - 1) * 28, 50, 690, 0, Ui.INK, a);
         }
         u.soft(200, u.top + 150, 600, 90, 0x0A1216, 0.5f * a);
         u.tablet("dark", 310, u.top + 152, 380, 84, 0.9f * a);

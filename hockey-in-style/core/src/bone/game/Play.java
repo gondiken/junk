@@ -7,9 +7,10 @@ import bone.sim.*;
 public final class Play {
     static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Loose puck"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck", "Pass across the keeper"};
+    static final int ACROSS = 7;
 
-    final Match m;
+    public final Match m;
     final World w;
     final App app;
     final int place;
@@ -317,7 +318,19 @@ public final class Play {
         w.mark(1, 0.75f, o, 1.1f, 0.9f, 0, 0, 0xFFB52A, 0.55f * b);
     }
 
+    /** Where the ice slopes, loose snow runs downhill: which way the puck will drift is there to see. */
+    private void drift() {
+        float d = m.rink.slopeX;
+        if (d == 0) return;
+        for (int i = 0; i < 44; i++) {
+            float all = 2 * m.rink.w - 1, a = U.hash(i * 7 + 1) * all + clock * Math.abs(d) * (0.7f + 0.6f * U.hash(i * 3)), t = a % all / all;
+            float x = (t - 0.5f) * all * Math.signum(d), z = (U.hash(i * 5 + 2 + (int) (a / all) * 13) - 0.5f) * 2 * (m.rink.l - 1.5f);
+            w.mark(1, x, z, 0.95f, 0.10f, 0, 0, 0xF4FAFC, 0.95f * U.sat(Math.min(t, 1 - t) * 8));
+        }
+    }
+
     private void marks() {
+        drift();
         net(gold0, gold1, (int) goldSide);
         // A warm light round the puck, so that it is never lost.
         if (m.state != Match.OVER) {

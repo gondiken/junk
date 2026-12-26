@@ -8,8 +8,8 @@ final class Coach {
     static final int COUNT = 8;
     static final String[] NAME = {"Skate, pass, shoot", "Make him slide", "Use black ice", "Stand in the pass", "When to lunge", "Take the rebound", "Off the planks", "Turn away"};
     /** What he says when a lesson begins, and when it has been understood. */
-    static final String[] IDEA = {"Drag to skate", "A keeper who slides cannot stop", "White ice slows the puck", "Leave the shot to your keeper", "Wait until he is close", "Shoot wide, then shoot again", "The puck comes back at an angle", "Let him lunge, then go past"};
-    static final String[] DONE = {"Now you can play", "Pass across, shoot at once", "Black ice keeps it fast", "Block the pass, not the shot", "Close, then lunge", "Always follow your shot", "Planks go round people", "A lunge leaves him behind"};
+    static final String[] IDEA = {"Drag to skate", "A sliding keeper comes late", "White ice slows the puck", "Your keeper takes the shot, you the pass", "Wait until he is close", "Shoot at the far side, then again", "The puck comes back at an angle", "Let him lunge, then go past"};
+    static final String[] DONE = {"Now you can play", "Pass across, shoot at once", "Black ice keeps it fast", "You shut the pass, he takes the shot", "Close, then lunge", "Always follow your shot", "Planks go round people", "A lunge leaves him behind"};
     private static final float LONG = 75;
 
     final int which;
@@ -319,8 +319,8 @@ final class Coach {
             else if (which == 5) win(m.why == Match.REBOUND ? "That is a rebound" : "Goal!");
         } else if (e.what == Match.SAVE && e.side == 1) {
             if (which == 5 && e.force > 0.4f) tell("Now! Shoot again", 1.5f);
-            else if (which == 2) fail(m.passWhite > 0.35f ? "Too slow on white ice" : "I was ready");
-            else if (which > 0) fail("I was ready");
+            else if (which == 2) fail(m.passWhite > 0.35f ? "Too slow on white ice" : "He was ready");
+            else if (which > 0) fail("He was ready");
             else set();
         } else if ((e.what == Match.MISS || e.what == Match.POST) && (which == 1 || which == 2)) fail("Just wide");
         else if (e.what == Match.STEAL && e.side == 1 && which < 2) fail("Again");
@@ -335,11 +335,11 @@ final class Coach {
     /** The hand that shows what to do. */
     void hud(Ui u) {
         float y = u.top + 16;
-        u.tablet("bone", 60, y, 880, 128, 1);
-        u.sign("coach", 134, y + 64, 48, Ui.INK, 1);
+        u.tablet("bone", 60, y, 880, need > 0 ? 184 : 128, 1);
+        u.sign("coach", 134, y + (need > 0 ? 92 : 64), 48, Ui.INK, 1);
         String s = saying();
         u.fit(true, s, 540, y + 64, 60, 680, 1, Ui.INK, 1);
-        for (int i = 0; i < need; i++) u.sign("puck", 500 + (i - (need - 1) / 2f) * 64, y + 166, 26, i < good ? Ui.GOLD : 0x8DA0A4, i < good ? 1 : 0.55f);
+        for (int i = 0; i < need; i++) u.sign("puck", 500 + (i - (need - 1) / 2f) * 64 + 40, y + 144, 25, i < good ? 0xB06A08 : 0x6A5638, i < good ? 1 : 0.8f);
         if (rest < 0 && good < need) hand(u);
     }
 
@@ -371,7 +371,7 @@ final class Coach {
                 break;
             case 1: if (m.carrier == m.all[0] || m.coming() && m.me == m.all[0]) { x1 = m.all[1].x; z1 = m.all[1].z; } else { x0 = m.all[1].x; z0 = m.all[1].z; x1 = -0.7f * s * -1; z1 = g; x1 = 0.9f * s; } break;
             case 2: if (m.carrier == m.all[0]) { x1 = 4.3f * s; z1 = g + 3.7f; } else return; break;
-            case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = (m.all[3].x + m.all[4].x) / 2; z1 = (m.all[3].z + m.all[4].z) / 2; drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
+            case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = U.mix(m.all[3].x, m.all[4].x, 0.4f); z1 = U.mix(m.all[3].z, m.all[4].z, 0.4f); drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
             case 4: x0 = m.all[0].x; z0 = m.all[0].z; x1 = m.px; z1 = m.pz; if (U.len(x1 - x0, z1 - z0) > 2.9f) return; break;
             case 5: x1 = 0.95f * s; z1 = g; break;
             case 6: if (m.carrier != m.all[0]) return; x1 = m.rink.w * s; z1 = (z0 + g + 3.6f) / 2 + 0.6f; p.w.path(x1, z1, m.all[1].x, m.all[1].z, 0.06f, -handT * 9, 0xFFC04A, 0.6f); break;

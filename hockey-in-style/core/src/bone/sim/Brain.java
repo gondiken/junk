@@ -174,6 +174,8 @@ public final class Brain {
         if (c.side != side || side == 0 && c == m.me && !m.resting()) return;
         heldFor += dt;
         wait -= dt;
+        // Someone coming in makes a good player look up at once: rushing at the puck with nobody in the pass helps them.
+        if (side == 1 && !m.lesson && wait > 0.09f && pressure(c) > 0.3f) wait = Math.min(wait, 0.09f + 0.5f * (1 - U.sat(style.eyes)));
         if (wait <= 0) {
             wait = style.think * (0.8f + 0.4f * U.hash(m.seed + 11 * ++thought));
             if (!(side == 0 && c == m.me && (heldFor < 2.2f || m.idle < 2.2f)) && decide(c, goal)) return;
@@ -197,7 +199,7 @@ public final class Brain {
         if (front && d < 5.2f && heldFor > 0.8f && clear > 0.5f) shoots = true;
         // Passing: the best place for the next touch.
         Skater best = null;
-        float top = hurry > 0.6f ? 0.10f : 0.32f;
+        float top = hurry > 0.3f ? 0.10f : 0.32f;
         for (Skater t : m.all) {
             if (t.side != side || t == c || !t.free()) continue;
             float w = U.len(t.x - m.px, t.z - m.pz) / 16, x = t.x + t.vx * w * 0.8f, z = t.z + t.vz * w * 0.8f;
@@ -317,18 +319,21 @@ public final class Brain {
                 calm = 3.0f - 1.9f * style.press;
             }
         }
+        // Whoever stands off with a finger leaves the puck to a team-mate and has one of the passes.
+        Skater off = side == 0 && c != null && m.me != null && !m.resting() && m.me.out <= 0 && U.len(m.me.x - m.px, m.me.z - m.pz) > 2.4f ? m.me : null;
         Skater first = null, second = null;
         for (int r = 0; r < 2; r++) {
             float best = 1e9f;
             Skater b = null;
             for (Skater s : m.all) {
-                if (s.side != side || s.out > 0 || s == first) continue;
+                if (s.side != side || s.out > 0 || s == first || r == 0 && s == off) continue;
                 // Coming from behind the puck counts as further away.
                 float d = U.len(s.x - x, s.z - z) + Math.max(0, (s.z - z) * ahead()) * 0.9f + (s.dizzy > 0 ? 4 : 0);
                 if (d < best) { best = d; b = s; }
             }
             if (r == 0) first = b; else second = b;
         }
+        if (off != null) second = off;
         for (Skater s : m.all) {
             if (!mine(s) || s == winder) continue;
             if (s == first) press(s, c, x, z, home);
@@ -363,6 +368,8 @@ public final class Brain {
             if (d < da) { b = a; a = o; da = d; } else b = o;
         }
         Skater t = s == second || b == null ? a : b;
+        if (side == 0 && second == m.me && m.me != null && s != second && b != null
+            && U.line(m.me.x, m.me.z, m.px, m.pz, b.x, b.z) < U.line(m.me.x, m.me.z, m.px, m.pz, a.x, a.z)) t = a;
         if (t == null) { go(s, 0, home + ahead() * 3.5f, 0.9f); return; }
         if (style.guard == 0) {
             // Stands off: guards the front of the goal and leaves the edges.

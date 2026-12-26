@@ -14,6 +14,10 @@ public final class Keeper {
 
     /** How hard it pushes off: the quicker the keeper, the sooner it has caught up with a pass across. */
     float push() { return 9 * (0.45f + 0.55f * quick / 3); }
+    /** How much of its reach holds a puck instead of letting it jump off, 0..1. */
+    public float glove = 0.42f;
+    /** How well it reads a skater, 0..1: a good one glides along with a puck that is carried, but no one with a pass. */
+    public float read;
     /** Holds the puck until it throws it out. */
     public float hold;
     public float saved = 9, beaten = 9;
@@ -64,7 +68,7 @@ public final class Keeper {
         int back = Math.min(63, Math.round((slow * 1.3f) / dt));
         int i = (at - back + 64) % 64;
         at = (at + 1) % 64;
-        float line = line(r), aim = place(r, line, out, seenX[i], seenZ[i], side), reachL = 0, reachR = 0, top = quick, push = push();
+        float line = line(r), aim = place(r, line, out, seenX[i] + lead(i, back, dt), seenZ[i], side), reachL = 0, reachR = 0, top = quick, push = push();
         saved += dt;
         beaten += dt;
         if (shotFor >= 0) {
@@ -87,6 +91,14 @@ public final class Keeper {
         f = home + U.clamp(U.turn(home, f), -0.9f, 0.9f);
         face += U.turn(face, f) * Math.min(1, 9 * dt);
         if (U.abs(vx) > 0.5f) r.cut(x, z, U.abs(vx) * dt * 0.06f);
+    }
+
+    /** Where a carried puck will have gone since it was seen there. */
+    private float lead(int i, int back, float dt) {
+        if (read <= 0) return 0;
+        int j = (i + 58) % 64;
+        float v = (seenX[i] - seenX[j]) / (6 * dt), vz = (seenZ[i] - seenZ[j]) / (6 * dt);
+        return read * v * back * dt * U.sat((9.5f - U.len(v, vz)) / 2);
     }
 
     /** How far it covers to a side (-1 or 1) at this moment. */
