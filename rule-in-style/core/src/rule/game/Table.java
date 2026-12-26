@@ -68,6 +68,7 @@ public final class Table {
     /** Things on tiles that are just being wound: tile, age. */
     private final HashMap<Integer, float[]> fresh = new HashMap<Integer, float[]>();
     float clock, hurry = 1, shake;
+    private float waited;
     /** A world that plays by itself behind the pages, or one that is only looked at. */
     boolean demo, still;
     private int warm = -1;
@@ -159,7 +160,11 @@ public final class Table {
         clock += dt;
         since += dt;
         if (warm >= 0) { warmUp(); return; }
-        float d = dt * (phase == PLAY ? 1 : hurry * (app.save.fast ? 2 : 1));
+        waited = phase == RIVALS ? waited + dt : 0;
+        // The longer the others take, the faster they go; only blows against the person keep their time.
+        boolean slow = false;
+        for (Act a : acts) if (a.n[0] == World.N_HIT && mineHit(a.n)) slow = true;
+        float d = dt * (phase == PLAY ? 1 : hurry * (app.save.fast ? 2 : 1) * (demo ? 1 : Math.min(slow ? 1.4f : 7, 1 + Math.max(0, waited - 0.8f) * 1.3f)));
         if (catFor > 0 && (catFor -= dt) <= 0) { cat = null; point = -1; dirty = true; }
         field.frame(dt);
         for (int i = opening.size() - 1; i >= 0; i--) {
@@ -733,7 +738,7 @@ public final class Table {
         if (b.equals("givefolk")) { World.Folk f = folkHere(); if (f == null) return; past.clear(); if (!w.giveFolk(0, f)) { no(); return; } listen(); after(); return; }
         if (b.equals("war")) { w.mood(0, who, -6, World.Y_STRUCK); w.mood(who, 0, -6, World.Y_STRUCK); past.clear(); listen(); page = NONE; after(); return; }
         if (b.equals("learnit")) { int k = tile < 0 ? -1 : missing(tile); page = BOOK; pattern = k; dirty = true; return; }
-        if (b.equals("next")) { settle(); if (unread()) { press("book"); return; } onward(); return; }
+        if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } onward(); return; }
         if (b.equals("end")) { end(); return; }
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; idea(false); return; }
@@ -841,13 +846,24 @@ public final class Table {
         return null;
     }
     /** Points at something sensible to do, and says why in a few words. */
+    private boolean weaveIdea() {
+        int[] b = buy(w);
+        if (b == null) return false;
+        pick(b[0]);
+        kind = b[1];
+        say(Say.because(w, b[0], b[1]));
+        return true;
+    }
     void idea(boolean quiet) {
         if (!mine() || busy()) return;
         auto = quiet;
         World.Player p = w.p[0];
         drop();
         point = -1;
-        if (unread()) {
+        // In the first turn something is made at once; the book can wait until everybody has moved.
+        boolean first = w.turn == 1;
+        if (first && p.threads > 0 && weaveIdea()) return;
+        if (unread() && (!first || next() == null)) {
             int k = -1;
             World c = w.copy();
             c.news = null;
@@ -884,14 +900,7 @@ public final class Table {
                 return;
             }
         }
-        int[] b = p.threads > 0 ? buy(w) : null;
-        if (b != null) {
-            int t = b[0];
-            pick(t);
-            kind = b[1];
-            say(Say.because(w, b[0], b[1]));
-            return;
-        }
+        if (p.threads > 0 && weaveIdea()) return;
         say("All done for now. End the turn!");
     }
     private boolean near(int i) { for (World.Folk f : w.folk) if (w.p[0].seen[f.at] && f.friend < 0 && w.far(f.at, i) <= 3) return true; return false; }
@@ -980,6 +989,11 @@ public final class Table {
     private final float[] rx = new float[33], ry = new float[33];
     private void ring(Loom l, float x, float y, float r, float thick, int a, int b) { for (int i = 0; i < 33; i++) { double q = i / 32.0 * Math.PI * 2; rx[i] = x + r * (float) Math.cos(q); ry[i] = y + r * 0.42f * (float) Math.sin(q); } l.cord(rx, ry, 33, thick, a, b, 1, 0.25f); }
 
+    private void dot(Loom l, int i) {
+        float r = i == point && cat != null ? 15 + 4 * (float) Math.sin(clock * 7) : 10.5f, px = mx(i), py = (w.y(i) + 0.5f) * T;
+        l.bead(px, py, r + 3.4f, 0x5A2E0E, 0.85f, 0.4f); l.bead(px, py, r, 0xFFD24A, 1, 0);
+    }
+
     public void draw(Loom l) {
         float jx = shake > 0 ? (float) Math.sin(clock * 71) * shake * 5 * ui.s : 0, jy = shake > 0 ? (float) Math.cos(clock * 83) * shake * 4 * ui.s : 0;
         float ox = app.w / 2f - cx * z + jx, oy = app.h / 2f - cy * z + jy;
@@ -993,12 +1007,9 @@ public final class Table {
         int sel = s != null ? s.at : tile;
         if (sel >= 0 && see(sel)) frame(l, sel, 0xFFFFFF, 0xF6B828, 6);
         for (int i : spots) frame(l, i, 0xFFF6DC, 0xF6B828, 7);
-        if (reach != null && s != null && !busy()) for (int i = 0; i < reach.length; i++) if (reach[i] > 0) {
-            float r = i == point && cat != null ? 15 + 4 * (float) Math.sin(clock * 7) : 10.5f, px = mx(i), py = (w.y(i) + 0.5f) * T;
-            l.bead(px, py, r + 3.4f, 0x5A2E0E, 0.85f, 0.4f); l.bead(px, py, r, 0xFFD24A, 1, 0);
-        }
+        boolean dots = reach != null && s != null && !busy();
         for (int y = y0; y <= y1; y++) {
-            for (int x = x0; x <= x1; x++) { int i = y * w.w + x; if (see(i) && field.shown[i] >= 1) tile(l, i, live); }
+            for (int x = x0; x <= x1; x++) { int i = y * w.w + x; if (see(i) && field.shown[i] >= 1) tile(l, i, live); if (dots && reach[i] > 0) dot(l, i); }
             for (Piece p : pieces.values()) {
                 int row = Math.max(0, Math.min(w.h - 1, (int) Math.floor((p.y - 0.4f * T) / T)));
                 if (row != y) continue;

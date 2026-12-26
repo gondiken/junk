@@ -38,7 +38,7 @@ public final class Ui {
     }
 
     public void size(int pw, int ph, float insetTop, float insetBottom) {
-        s = Math.min(pw / 240f, ph / 400f);
+        s = Math.min(pw / 240f, ph / 470f);
         w = (int) Math.ceil(pw / s); h = (int) Math.ceil(ph / s);
         x0 = (w - 240) / 2;
         top = Math.round(insetTop / s); bottom = Math.round(insetBottom / s);

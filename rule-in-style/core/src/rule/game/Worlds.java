@@ -25,7 +25,7 @@ public final class Worlds {
         return q;
     }
     public static final Plan[] ALL = {
-        p("First Threads", "Grow a town, find a place for another", 12, 15, Land.MEADOW, 252, 30, 36, PEACE, 0, -6, RAM, RAM),
+        p("First Threads", "A short one first: grow, and found a town", 12, 15, Land.MEADOW, 252, 30, 36, PEACE, 0, -6, RAM, RAM),
         p("Two Hills", "Soldiers may fight here", 14, 17, Land.MEADOW, 258, 36, 54, 0, 0.05f, -3, 10, CRANE),
         p("Deep Woods", "Woods shelter whoever stands in them", 15, 19, Land.WOODS, 1203, 42, 80, 0, 0.1f, -2, PEACOCK, PEACOCK, TURTLE),
         p("Lake Country", "Fish, nets, and ways over the water", 16, 20, Land.LAKES, 1301, 45, 90, 0, 0.1f, -2, 11, TURTLE, FOX),

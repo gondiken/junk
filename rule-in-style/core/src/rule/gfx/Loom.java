@@ -19,7 +19,7 @@ public final class Loom {
         + "void main() {\n"
         + " vec4 t = texture(uPic, vTurn.x > 4.0 ? vUv : vec2(0.0)); float v = vUv.y, e = 1.0 - vTwo.a, aa = max(fwidth(v), 0.001);\n"
         + " if (vTurn.x > 4.0) { o = vec4(mix(t.rgb * vOne.rgb, vTwo.rgb * t.a, vTwo.a), t.a) * vOne.a; return; }\n"
-        + " float r = sqrt(v * v + e * e);\n"
+        + " float r = vTurn.y > 0.5 && vTurn.x > 2.0 ? length(vUv) : sqrt(v * v + e * e);\n"
         + " if (vTurn.x > 2.0) { float s = 1.0 - smoothstep(0.25, 1.0, r); o = vec4(vOne.rgb, 1.0) * (s * vOne.a); return; }\n"
         + " float a = 1.0 - smoothstep(1.0 - aa * 0.5, 1.0 + aa * 0.5, r); if (a <= 0.0) discard;\n"
         + " float z = sqrt(max(0.0, 1.0 - min(r * r, 1.0)));\n"
@@ -192,9 +192,9 @@ public final class Loom {
         float rr = r * grow;
         if (m == 1 || m == 2 && Math.abs(bx[0] - bx[1]) + Math.abs(by[0] - by[1]) < 0.02f) {
             room();
-            float t = shade ? 3 : 0;
-            corner(bx[0] - rr, by[0] - rr, -grow, -grow, t, 0, one, full); corner(bx[0] + rr, by[0] - rr, grow, -grow, t, 0, one, full);
-            corner(bx[0] + rr, by[0] + rr, grow, grow, t, 0, one, full); corner(bx[0] - rr, by[0] + rr, -grow, grow, t, 0, one, full);
+            float t = shade ? 3 : 0, round = shade ? 1 : 0;
+            corner(bx[0] - rr, by[0] - rr, -grow, -grow, t, round, one, full); corner(bx[0] + rr, by[0] - rr, grow, -grow, t, round, one, full);
+            corner(bx[0] + rr, by[0] + rr, grow, grow, t, round, one, full); corner(bx[0] - rr, by[0] + rr, -grow, grow, t, round, one, full);
             return;
         }
         float px = 0, py = 0, pnx = 0, pny = 0, ptx = 0, pty = 0, pu = 0;

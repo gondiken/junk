@@ -55,7 +55,7 @@ final class Panel {
             u.icon("head_" + Say.FOLKNAME[q.people], cx + (slim ? 11 : 15), y + 14.5f, slim ? 19 : 25, c, q.alive ? 0 : 0.7f);
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
             u.text("" + q.stars, cx + cw - 5, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
-            if (!slim) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
+            if (cw > 60) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
             if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
         }
         y += 31;
@@ -108,7 +108,7 @@ final class Panel {
         if (unread || next != null) {
             boolean d = u.button("next", x + 126, y, 76, 38, 0, true);
             float j = d ? 1 : 0;
-            if (unread) { u.icon("idea", x + 142, y + 19 + j, 23, null); u.text("Invent", x + 155, y + 11 + j, 13, INK, 0); }
+            if (next == null) { u.icon("idea", x + 142, y + 19 + j, 23, null); u.text("Invent", x + 155, y + 11 + j, 13, INK, 0); }
             else { u.icon(Say.figure(t.w, next.kind, 0, 0), x + 144, y + 19 + j, 30, Say.team(t.w, 0)); u.text("Next", x + 162, y + 11 + j, 14, INK, 0); }
             boolean e = u.button("end", x + 205, y, 29, 38, 5, true);
             u.icon("fast", x + 219.5f, y + 13 + (e ? 1 : 0), 14, null);

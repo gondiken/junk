@@ -411,6 +411,7 @@ public final class App {
                 ui.mat(x + 13, y + 4 + j, 24, ROLL - 13, may ? c : 0x9C8A70, may ? Look.mix(c, 0, 0.35f) : 0x8A7C68, 0);
                 ui.text("" + (i + 1), x + 25, y + 7 + j, 12, 0xFFFFFF, 1);
                 ui.text(q.name, x + 44, y + 6.5f + j, 13.5f, may ? INK : 0x85786A, 0);
+                ui.text(q.w + " by " + q.h, x + 206, y + 9.5f + j, 9.5f, 0x85786A, 2);
                 if (done) ui.icon("tick", x + 218, y + 15 + j, 16, null); else if (!may) ui.icon("lock", x + 218, y + 15 + j, 15, null, 0.3f);
                 else ui.icon("go", x + 218, y + 15 + j, 15, null);
                 y += ROLL;

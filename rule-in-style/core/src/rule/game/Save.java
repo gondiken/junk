@@ -76,7 +76,7 @@ public final class Save {
         for (int i = 0; i < won.length; i++) if (won[i] <= 0) return i;
         return won.length - 1;
     }
-    /** The last world that may be played: after three losses the next one opens too, so that nobody gets stuck. */
-    public int open() { int n = 0; while (n < won.length - 1 && (won[n] > 0 || won[n] <= -3)) n++; return n; }
+    /** How far the journey is open: the first three worlds at once, then one more with every win, or with three losses in a world. */
+    public int open() { int n = 0; while (n < won.length - 1 && (won[n] > 0 || won[n] <= -3)) n++; return Math.max(2, n); }
     public int count() { int n = 0; for (int v : won) if (v > 0) n++; return n; }
 }
