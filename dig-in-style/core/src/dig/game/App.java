@@ -700,6 +700,7 @@ public final class App {
     private int[] step(int n) {
         int from = 0, rubs = 0, steps = 0;
         String[] before = null;
+        boolean wait = false;
         for (String[] a : level.answer) {
             if (a[0].equals("turn")) {
                 if (steps == n) return new int[]{from, rubs, 0};
@@ -707,9 +708,11 @@ public final class App {
                 before = null;
                 from = rubs;
             }
-            else if (a[0].equals("settle")) before = null;
+            else if (a[0].equals("settle")) wait = true;
             else if (a[0].equals("rub")) {
                 boolean beside = before != null && Math.hypot(Float.parseFloat(a[1]) - Float.parseFloat(before[1]), Float.parseFloat(a[2]) - Float.parseFloat(before[2])) < 9;
+                // The same rub once more, for a second helping of sand, is not a step of its own.
+                if (wait) { beside = java.util.Arrays.equals(a, before); wait = false; }
                 if (!beside) { if (steps == n) return new int[]{from, rubs, 0}; steps++; from = rubs; }
                 rubs++;
                 before = a;

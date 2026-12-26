@@ -1100,27 +1100,28 @@ rub 62 108 62 132
 settle
 rub 118 96 122 128
 
-# Cover the moss
+# Red, glass, blue
 bottle 0 60
 pic 80
-best 1000
-pool 22 84 17 15 73
-lava o 92 84 13 11
-pot 130 174 280
-slab c 3 134 4 134 4
-slab c 36 134 44 134 4
-slab c 76 134 92 134 4
-slab c 124 134 141 134 4
-cave b 8 130 32 141
-cave b 48 130 72 141
-cave b 96 130 120 141
-cave b 8 140 140 166
-cave b 92 166 116 176
-moss 900 b 44 170 76 178
-cave b 44 162 76 169
-rub 86 92 62 130
+best 1350
+pool 124 82 15 13 76 red
+pool 88 84 18 15 75
+lava o 36 88 17 13
+pot 14 170 280
+slab c 140 134 141 134 4
+slab c 60 134 108 134 4
+slab c 3 134 28 134 4
+cave b 112 130 136 141
+cave b 32 130 56 141
+cave b 6 140 136 164
+moss 300 b 69 163 103 173
+cave b 29 164 59 190
+slab c 62 130 62 68 4
+rub 38 98 44 128
 settle
-rub 22 96 20 128
+rub 124 92 124 126
+settle
+rub 96 96 120 126
 
 # Pit and moss
 bottle 1 66
@@ -1164,28 +1165,28 @@ settle
 rub 124 92 124 126
 rub 94 90 120 126
 
-# Red, glass, blue
+# Cover the moss
 bottle 0 60
 pic 83
-best 1350
-pool 124 82 15 13 76 red
-pool 88 84 18 15 75
-lava o 36 88 17 13
-pot 14 170 280
-slab c 140 134 141 134 4
-slab c 60 134 108 134 4
-slab c 3 134 28 134 4
-cave b 112 130 136 141
-cave b 32 130 56 141
-cave b 6 140 136 164
-moss 300 b 69 163 103 173
-cave b 29 164 59 190
-slab c 62 130 62 68 4
-rub 38 98 44 128
+best 1000
+pool 22 84 17 15 73
+lava o 92 84 13 11
+pot 130 174 280
+slab c 3 134 4 134 4
+slab c 36 134 44 134 4
+slab c 76 134 92 134 4
+slab c 124 134 141 134 4
+cave b 8 130 32 141
+cave b 48 130 72 141
+cave b 96 130 120 141
+cave b 8 140 140 166
+cave b 92 166 116 176
+moss 900 b 44 170 76 178
+cave b 44 162 76 169
+slab c 88 101 88 134 3
+rub 86 92 62 130
 settle
-rub 124 92 124 126
-settle
-rub 96 96 120 126
+rub 22 96 20 128
 
 
 # ---- 15. Steam that lifts ----
@@ -1235,30 +1236,9 @@ rub 70 112 70 134
 settle
 rub 24 116 22 134
 
-# Steam opens the way
-bottle 0 60
-pic 86
-best 190
-pool 120 112 19 14 99
-pool 74 82 18 13 76 red
-cave b 6 76 38 146
-pot 22 82 110
-cave b 66 92 82 112
-pot 74 126 220 red
-slab c 138 144 141 144 4
-slab c 40 144 106 144 4
-slab c 3 144 4 144 4
-cave b 110 140 134 151
-cave b 8 140 36 151
-cave b 6 150 134 170
-ember c 10 174 32 174 5
-moss 300 b 52 169 92 179
-gate 0 56 98 92 98 4
-rub 120 122 122 138
-
 # Coals and a hole
 bottle 8 60
-pic 87
+pic 86
 best 2110
 pool 24 84 18 16 71
 ball 108 88 9
@@ -1288,6 +1268,27 @@ rub 108 96 100 130
 rub 114 96 106 130
 settle
 rub 24 96 22 128
+
+# Steam opens the way
+bottle 0 60
+pic 87
+best 190
+pool 120 112 19 14 99
+pool 74 82 18 13 76 red
+cave b 6 76 38 146
+pot 22 82 110
+cave b 66 92 82 112
+pot 74 126 220 red
+slab c 138 144 141 144 4
+slab c 40 144 106 144 4
+slab c 3 144 4 144 4
+cave b 110 140 134 151
+cave b 8 140 36 151
+cave b 6 150 134 170
+ember c 10 174 32 174 5
+moss 300 b 52 169 92 179
+gate 0 56 98 92 98 4
+rub 120 122 122 138
 
 # Boiler and two more
 bottle 0 60
@@ -1499,26 +1500,26 @@ rub 22 94 22 128
 # The thirsty bird
 bottle 0 60
 pic 98
-best 4840
+best 4700
 pool 24 84 17 15 75 red
 cave b 54 118 90 172
 water b 54 128 90 172
 slab c 50 130 50 176 4
 slab c 94 130 94 176 4
 slab c 50 176 94 176 4
-ball 56 88 8
-ball 90 88 8
+ball 63 88 8
+ball 82 88 8
 pot 30 192 190
 pot 112 234 240 red
 fox 72 206
 rub 56 122 40 124 30 182
-rub 52 98 60 120
-rub 56 98 66 120
-rub 60 98 70 120
+rub 59 98 59 120
+rub 63 98 63 120
+rub 67 98 67 120
 settle
-rub 84 98 76 120
-rub 88 98 80 120
-rub 94 98 86 120
+rub 78 98 78 120
+rub 82 98 82 120
+rub 86 98 86 120
 settle
 rub 16 94 9 130 9 200 30 214 84 218 108 226
 
@@ -1573,7 +1574,7 @@ bottle 7 6
 pic 101
 best 5170
 pool 26 212 18 16 211 red
-pool 70 232 20 18 226
+pool 70 232 20 18 230
 cave b 18 26 126 44
 cave p 18 40 126 40 126 56 98 56 60 48 18 48
 slab c 14 20 130 20 4
@@ -1600,34 +1601,34 @@ turn
 # Yellow in the stone
 bottle 10 60
 pic 102
-best 3030
+best 2950
 pool 116 84 20 15 84
 cave b 28 118 64 168
 water b 28 128 64 168 yellow
 slab c 68 172 68 130 4
 slab c 24 172 24 130 4
 slab c 24 172 68 172 4
-ball 64 88 8
-ball 28 88 8
+ball 56 88 8
+ball 36 88 8
 pot 108 190 390 green
 fox 44 206
 moss 200 b 114 140 134 152
 slab c 92 146 92 62 3
 rub 62 122 80 128 82 150 94 166 103 180
-rub 68 98 58 120
-rub 64 98 54 120
-rub 60 98 48 120
+rub 60 98 60 120
+rub 56 98 56 120
+rub 52 98 52 120
 settle
-rub 34 98 44 120
-rub 30 98 40 120
-rub 24 98 34 120
+rub 40 98 40 120
+rub 36 98 36 120
+rub 32 98 32 120
 settle
 rub 112 96 106 180
 
 # Stone, steam, sand, stone
 bottle 0 60
 pic 103
-best 1640
+best 1580
 cave b 20 108 56 164
 water b 20 118 56 164
 slab c 16 122 16 168 4
