@@ -46,6 +46,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh sim.Truth                          # is the gold in the net true?
     ./sim.sh sim.Past                           # how far from the keeper do goals go past?
     ./sim.sh game.Listen                        # levels and tunes in the real mixer
+    ./sim.sh audio.Songs /tmp/songs             # wrong notes and loudness of every song; with a folder, writes them as WAV files
     ./sim.sh game.Reader 4                      # can somebody who only shoots 0.3 s after seeing gold win?
     ./sim.sh game.Across 6                      # how often rivals shoot, and after a pass across
     ./sim.sh game.Stall 4                       # does the puck ever get stuck, or a match never end?
@@ -57,7 +58,7 @@ An update needs the same key and a higher `VERSION_CODE`.
 
 - `core/src/bone/sim` the rules: puck, skaters, keepers, how teams think. No pictures, 120 steps a second.
 - `core/src/bone/game` pages, match on the glass, coach, teams, gear, saving.
-- `core/src/bone/gfx`, `core/src/bone/audio` drawing (OpenGL ES 3) and mixing.
+- `core/src/bone/gfx`, `core/src/bone/audio` drawing (OpenGL ES 3) and mixing. The songs are written as text in `audio/Song.java`, and `audio/Band.java` plays them while the game runs.
 - `android` the phone around it, `desktop` the checks.
-- `art` makes the assets: `pieces.py` carves the figures (needs Blender's `bpy`), `icon.py` the icon, `sounds.py` the sounds.
+- `art` makes the assets: `pieces.py` carves the figures (needs Blender's `bpy`), `icon.py` the icon, `sounds.py` the sounds and drums, `music.py` the notes of the band.
 - `assets/sound-credits.txt` where the sounds come from, and the licences of the fonts are next to them.
