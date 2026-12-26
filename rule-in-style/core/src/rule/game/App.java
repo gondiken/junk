@@ -254,12 +254,14 @@ public final class App {
         }
     }
     private float lastT;
+    /** The world to go on with after a lesson, or -1. */
+    int pending = -1;
 
     /** The device's back button. */
     private void leave() {
         if (page == TABLE && table != null) {
             if (table.page != Table.NONE && table.page != Table.GIFT) { table.press("close"); return; }
-            if (table.lesson != null) { go(LESSONS); return; }
+            if (table.lesson != null) { press("quit"); return; }
             if (table.soldier >= 0 || table.tile >= 0) { table.drop(); return; }
             go(HOME);
         } else if (page == HOME) p.exit(); else go(HOME);
@@ -278,15 +280,15 @@ public final class App {
         else if (b.equals("coach")) { save.coach = !save.coach; save.write(); }
         else if (b.startsWith("world")) { chosen = Integer.parseInt(b.substring(5)); }
         else if (b.equals("go")) { final int n = chosen; fade(new Runnable() { public void run() { begin(n); } }); return; }
-        else if (b.equals("next")) { final int n = table.number + 1; fade(new Runnable() { public void run() { begin(n); } }); return; }
+        else if (b.equals("next")) { go(JOURNEY); return; }
         else if (b.equals("restart")) {
             final Table t = table;
             fade(new Runnable() { public void run() { if (t.number >= 0) begin(t.number); else start(t.plan, -1, Worlds.make(t.plan, save.people)); } });
             return;
         }
-        else if (b.equals("lesson") || b.equals("nextlesson")) { final int n = table.lesson.number + (b.equals("lesson") ? 0 : 1); if (n >= Lesson.NAME.length) go(LESSONS); else fade(new Runnable() { public void run() { lesson(n); } }); return; }
-        else if (b.equals("quit")) { go(LESSONS); return; }
-        else if (b.startsWith("teach")) { final int n = Integer.parseInt(b.substring(5)); fade(new Runnable() { public void run() { lesson(n); } }); return; }
+        else if (b.equals("lesson") || b.equals("nextlesson")) { if (b.equals("nextlesson") && pending >= 0) { final int k = pending; pending = -1; if (save.game != null && save.number == k) fade(new Runnable() { public void run() { if (!resume()) begin(k); } }); else fade(new Runnable() { public void run() { begin(k); } }); return; } final int n = table.lesson.number + (b.equals("lesson") ? 0 : 1); if (n >= Lesson.NAME.length) go(LESSONS); else fade(new Runnable() { public void run() { lesson(n); } }); return; }
+        else if (b.equals("quit")) { go(pending >= 0 ? JOURNEY : LESSONS); pending = -1; return; }
+        else if (b.startsWith("teach") || b.startsWith("first")) { final int n = Integer.parseInt(b.substring(5)); pending = b.startsWith("first") ? table != null ? table.number : chosen : -1; fade(new Runnable() { public void run() { lesson(n); } }); return; }
         else if (b.startsWith("folk")) { save.people = Integer.parseInt(b.substring(4)); save.write(); }
         else if (b.startsWith("dye")) { save.border = Integer.parseInt(b.substring(3)); save.write(); }
         else if (b.startsWith("set")) { int k = b.charAt(3) - '0', v = b.charAt(4) - '0'; save.free[k] = v; save.write(); }
@@ -466,11 +468,12 @@ public final class App {
     private static int winWhere(int prize) { for (int i = 0; i < Worlds.ALL.length; i++) if (Worlds.ALL[i].prize == prize) return i; return 0; }
 
     // The journey: rolled carpets, the first at the top; the chosen one lies open and shows what waits there.
-    private static final int ROLL = 28, OPENED = 112;
+    private static final int ROLL = 28;
+    private int opened() { return 108 + (save.coach && chosen >= 0 && chosen <= save.next() && Worlds.LESSON[chosen] >= 0 ? 28 : 0); }
     private void layJourney() { int y = 0; for (int i = 0; i < chosen; i++) y += ROLL; scroll = Math.max(0, y - 90); }
     private void journey() {
         int x = ui.x0, top = ui.top + 36, end = ui.h - ui.bottom - 2, open = save.next();
-        scrollMax = Math.max(0, Worlds.ALL.length * ROLL + OPENED - ROLL + 16 - (end - top));
+        scrollMax = Math.max(0, Worlds.ALL.length * ROLL + opened() - ROLL + 16 - (end - top));
         ui.band(top, end);
         int y = top + 4 - Math.round(scroll);
         for (int i = 0; i < Worlds.ALL.length; i++) {
@@ -478,7 +481,7 @@ public final class App {
             boolean done = save.won[i] > 0, may = i <= open;
             int dye = Worlds.DYE[i % 16][0];
             if (i == chosen) {
-                ui.label(x + 6, y, 228, OPENED - 4, dye);
+                ui.label(x + 6, y, 228, opened() - 4, dye);
                 ui.text(i + 1 + "  " + q.name, x + 16, y + 6, 14, Look.INK, 0);
                 if (done) { ui.icon("tick", x + 180, y + 13, null); ui.text(save.won[i] + " turns", x + 226, y + 8, 9.5f, 0x7A6250, 2); }
                 ui.text(q.news, x + 16, y + 24, 11, 0x8A3A20, 0);
@@ -487,8 +490,13 @@ public final class App {
                 ui.text(q.rivals.length == 1 ? q.extra > 0 ? "Rival, +" + q.extra + " thread a turn" : "Your rival" : q.extra > 0 ? "Rivals, +" + q.extra + " thread a turn each" : "Your rivals", x + 18, y + 82, 9.5f, 0x7A6250, 0);
                 String pz = q.prize < 6 ? "Wins: the " + Say.PEOPLE[Math.max(0, q.prize)] : "Wins: " + Worlds.BORDER[q.prize - 9] + " border";
                 ui.text(pz, x + 226, y + 42, 9.5f, done ? 0x9C8A70 : 0x4C6A2A, 2);
+                if (save.coach && may && Worlds.LESSON[i] >= 0) {
+                    boolean had = (save.lessons >> Worlds.LESSON[i] & 1) != 0, d = ui.button("first" + Worlds.LESSON[i], x + 14, y + 100, 210, 26, had ? 4 : 3, true);
+                    ui.m.draw(ui.c, "cat", x + 18, y + 94 + (d ? 1 : 0), null);
+                    ui.text((had ? "Lesson again: " : "The cat's lesson: ") + Lesson.NAME[Worlds.LESSON[i]], x + 54, y + 106 + (d ? 1 : 0), 11, had ? Look.INK : 0xFFF4DE, 0);
+                }
                 ui.wordButton("go", done ? "Play again" : "Play", x + 128, y + 62, 96, 34, 0, may);
-                y += OPENED;
+                y += opened();
             } else {
                 boolean d = ui.button("world" + i, x + 8, y, 224, ROLL - 5, 4, may);
                 ui.c.rect(x + 12, y + 3 + (d ? 1 : 0), 16, ROLL - 11, Cloth.wool(may ? dye : 0x9C8A70));

@@ -16,15 +16,15 @@ public final class Lesson {
         "The Wolves strike next. Stand where your spearman loses the least, then end the turn.",
         "You have threads for one mill. Weave it where it brings 3 food.",
         "The Rams are wary. A present makes them friendlier. Tap their head at the top.",
-        "Beat the Wolf without losing a heart. An archer hits from two steps, so nobody hits back.",
+        "Beat the Wolf without losing a heart. Archers hit from two steps away, where he cannot hit back.",
         "Beat the guard with the elephant, step into the town, then end the turn to keep it.",
         "Stand on the Wolves' road, then end the turn. A cut road brings them no threads."};
     private static final String[] GOOD = {
         "The town grew! Now it feeds more soldiers and gives a star more.", "A new town: one star, one thread every turn, and new land.", "Joined! A thread more, every single turn.", "Two together: 3 hearts instead of 2.",
         "The woods took one heart off every blow.", "Three fields, three food. Leave room for fields around a mill.", "Friends do not attack, and a road to them pays both of you.", "Not a scratch. Archers like a spearman in front of them.",
         "It is yours. Stand in a town for a whole round to take it.", "Their far town pays nothing extra while you stand there."};
-    private static final String[] BAD = {"", "", "", "He hit back, or he still stands. Move the second spearman beside him first, then strike.", "That hurt more than it had to. Woods and mountains take one heart off each blow.",
-        "That mill has fewer fields beside it. Look for the grass that touches three.", "", "Too close: he hits back. Stay two steps away.", "Not yet. The town changes hands after a whole round inside it.", "Their road still runs. Step right onto it."};
+    private static final String[] BAD = {"The threads went somewhere else. Each orchard needs two.", "Step onto the blue star itself, then put all four threads into the town.", "The road does not reach yet. The shortest way takes two tiles.", "He hit back, or he still stands. Move the second spearman beside him first, then strike.", "That hurt more than it had to. Woods and mountains take one heart off each blow.",
+        "Look for the grass that touches three fields, and put all four threads into a mill there.", "The threads went somewhere else. A present takes three.", "Too close: he hits back. Stay two steps away.", "Not yet. The town changes hands after a whole round inside it.", "Their road still runs. Step right onto it."};
     public final int number;
     public final boolean turns;
     private boolean done, failed;
@@ -68,7 +68,7 @@ public final class Lesson {
                 o.p[0].known |= 1 << World.FARMING | 1 << World.MILLS; o.p[0].threads = 4; break;
             }
             case 6: o = blank(6, 7, 1); town(o, 0, 1, 5, 2, true); town(o, 1, 4, 1, 2, true); o.p[1].mood[0] = 0; o.p[0].threads = 3; break;
-            case 7: o = blank(6, 6, 4); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, World.WALKER, 3, 1, 2); unit(o, 0, World.ARCHER, 3, 4, 0); break;
+            case 7: o = blank(6, 6, 4); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, World.WALKER, 3, 1, 4); unit(o, 0, World.ARCHER, 1, 4, 0); unit(o, 0, World.ARCHER, 4, 4, 0); break;
             case 8: o = blank(6, 6, 4); war(o); town(o, 0, 0, 5, 1, true); town(o, 1, 3, 2, 2, false).wall = true; town(o, 1, 5, 0, 1, true); o.towns.get(2).wall = false; unit(o, 1, World.WALKER, 3, 2, 4); unit(o, 0, World.ELEPHANT, 2, 3, 0); unit(o, 0, World.WALKER, 3, 4, 0); break;
             default: {
                 o = blank(6, 7, 4); war(o); town(o, 0, 0, 6, 1, true); town(o, 1, 1, 1, 2, true); town(o, 1, 5, 1, 1, false); o.towns.get(1).wall = false;
@@ -91,6 +91,8 @@ public final class Lesson {
     }
     public static Mind[] minds(int n) { return new Mind[]{null, new Mind(1, Worlds.mind(n == 4 ? Worlds.WARRIOR : Worlds.CALM), 1, n)}; }
 
+    /** For checks. */
+    public String state() { return NAME[number] + ": " + (done ? "GOOD" : failed ? "FAILED" : "open"); }
     boolean free() { return !done && !failed; }
 
     void header(Table t, Ui u) {
@@ -104,7 +106,7 @@ public final class Lesson {
         if (done || failed) {
             int by = y + h + 6;
             u.wordButton("lesson", "Once more", u.x0 + 24, by, 88, 28, failed ? 0 : 4, true);
-            u.wordButton(done ? "nextlesson" : "quit", done ? "Go on" : "Leave", u.x0 + 128, by, 88, 28, done ? 0 : 4, true);
+            u.wordButton(done ? "nextlesson" : "quit", done ? t.app.pending >= 0 ? "To the carpet" : "Go on" : "Leave", u.x0 + 128, by, 88, 28, done ? 0 : 4, true);
         } else if (number == 6) {
             int by = y + h + 6;
             u.label(u.x0 + 150, by, 86, 32, Look.TEAM[1][0] & 0xFFFFFF);
@@ -127,13 +129,13 @@ public final class Lesson {
         for (World.Unit u : w.units) if (u.owner == 1) foe = u; else { mine++; lost += u.most() - u.hearts; }
         if ((int) (t.since * 6) != (int) ((t.since - dt) * 6) && t.since < 1.6f) t.dirty = true;
         switch (number) {
-            case 0: if (w.towns.get(0).size > 1 && p.gifts.isEmpty()) good(t); break;
-            case 1: if (w.count(0) == 2) good(t); break;
-            case 2: if (p.joined == 2) good(t); else if (p.threads == 0) bad2(t); break;
+            case 0: if (w.towns.get(0).size > 1 && p.gifts.isEmpty()) good(t); else if (p.threads == 0 && p.gifts.isEmpty()) bad(t); break;
+            case 1: if (w.count(0) == 2) good(t); else if (p.threads == 0) bad(t); else for (World.Unit u : w.units) if (u.moved && w.item[u.at] != World.SPRING) { bad(t); break; } break;
+            case 2: if (p.joined == 2) good(t); else if (p.threads == 0) bad(t); break;
             case 3: if (foe == null && lost == 0) good(t); else if (lost > 0 || foe == null || spent(w)) bad(t); break;
             case 4: if (w.turn > 5) { int h = 0; for (World.Unit u : w.units) if (u.owner == 0) h = u.hearts; if (h > 0 && w.land[at(w)] == World.FOREST) good(t); else bad(t); } break;
-            case 5: for (int i = 0; i < w.work.length; i++) if (w.work[i] == World.MILL) { if (before == 0 && w.food(i, World.MILL) == 3) good(t); else bad(t); } break;
-            case 6: if (w.p[1].mood[0] >= 1) good(t); break;
+            case 5: for (int i = 0; i < w.work.length; i++) if (w.work[i] == World.MILL) { if (before == 0 && w.food(i, World.MILL) == 3) good(t); else bad(t); return; } if (p.threads == 0) bad(t); break;
+            case 6: if (w.p[1].mood[0] >= 1) good(t); else if (p.threads < 3) bad(t); break;
             case 7: if (foe == null && lost == 0) good(t); else if (lost > 0 || mine == 0 || spent(w)) bad(t); break;
             case 8: if (w.turn > 5) { if (w.count(0) > 1) good(t); else if (w.turn > 8 || mine == 0) bad(t); } break;
             default: if (w.turn > 5) { World.Unit u = null; for (World.Unit v : w.units) if (v.owner == 0) u = v; if (u != null && w.road[u.at]) good(t); else bad(t); }
@@ -141,6 +143,5 @@ public final class Lesson {
     }
     private static int at(World w) { for (World.Unit u : w.units) if (u.owner == 0) return u.at; return 0; }
     private static boolean spent(World w) { for (World.Unit u : w.units) if (u.owner == 0 && (!u.acted && !u.moved)) return false; for (World.Unit u : w.units) if (u.owner == 0 && !u.acted) for (World.Unit v : w.units) if (v.owner == 1 && w.mayHit(u, v)) return false; return true; }
-    private void bad2(Table t) { failed = true; BAD[2] = "The road does not reach yet. The shortest way takes two tiles."; t.app.sound(Sfx.NO, 1); t.drop(); t.dirty = true; }
     void ended(Table t) { }
 }

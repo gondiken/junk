@@ -63,6 +63,9 @@ public final class Worlds {
         p("The Great Carpet", "Everything you know", 13, 17, Land.LAKES, 20, 30, 30, 0, 1, 1, 24, WOLF, EVEN, CRANE, SETTLER, TURTLE, BUILDER),
     };
 
+    /** The cat's lesson that helps most in each world, or -1. */
+    public static final int[] LESSON = {-1, 3, 4, 2, 6, 7, 5, 1, 8, 9, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+
     /** A game for people number `mine` against the plan's rivals. */
     public static World make(Plan q, int mine) {
         World w = Land.make(q.w, q.h, q.rivals.length + 1, q.country, q.seed, q.rows, q.goal);

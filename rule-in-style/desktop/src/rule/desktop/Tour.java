@@ -69,6 +69,7 @@ public final class Tour {
             else if (c.equals("auto")) for (int n = Integer.parseInt(a[++i]); n > 0 && t.w.winner < 0; n--) { ready(); t.robot(me(t), true); ready(); }
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
             else if (c.equals("pace")) pace(Integer.parseInt(a[++i]));
+            else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
             else if (c.equals("acts")) { ready(); t.robot(me(t), false); run(1); }
             else if (c.equals("end")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.w.winner < 0) t.robot(me(t), true); } for (int n = 0; n < 1200 && t.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(2); }
             else if (c.equals("shot")) { run(0.05f); shots.add(gl.image()); }

@@ -8,6 +8,8 @@ import rule.sim.World;
 final class After {
     private After() { }
 
+    /** The lesson that goes with the last advice, or -1. */
+    private static int lesson;
     static final int TALL = 226;
     static int rival(World w) {
         int r = w.winner != 0 ? w.winner : -1;
@@ -58,10 +60,12 @@ final class After {
             u.m.draw(u.c, won ? "cathappy" : "cat", x + 6, y + ph - 68, null);
             String say = advice(t, r, won, far); u.lines(say, x + 44, y + ph - 52 - u.tall(say, 180, 10.5f) / 2, 180, 10.5f, Panel.INK, 0);
         }
+        else lesson = -1;
         int by = y + ph - 32;
         u.wordButton("home", "Home", x + 8, by, 50, 26, 4, true);
         u.wordButton("restart", "Again", x + 64, by, 50, 26, 4, true);
         boolean next = won && t.number >= 0 && t.number + 1 < Worlds.ALL.length;
+        if (!won && lesson >= 0) { u.wordButton("first" + lesson, "Lesson", x + 122, by, 48, 26, 3, true); u.wordButton("journey", t.number >= 0 ? "Journey" : "New game", x + 176, by, 48, 26, 4, true); return; }
         u.wordButton(next ? "next" : "journey", next ? "Next world" : t.number >= 0 ? "Journey" : "New game", x + 122, by, 100, 26, 0, true);
     }
 
@@ -73,6 +77,7 @@ final class After {
         int lost = 0;
         for (int[] d : w.deeds) if (d[0] == World.N_TAKEN && d[4] == 0) lost++;
         float idle = t.turns == 0 ? 0 : t.idle / (float) t.turns;
+        lesson = -1;
         if (won) switch (far) {
             case 0:
                 if (ta > tb) return "You had " + ta + " towns, they had " + tb + ". Every town gives a star and threads.";
@@ -81,12 +86,13 @@ final class After {
             case 2: return "You finished your wonders in time. Well timed!";
             default: return "Your honours made the difference. Hold on to them until the end.";
         }
-        if (lost > 0) return "You lost " + (lost == 1 ? "a town" : lost + " towns") + ". Keep a soldier in the town next to an angry rival.";
+        if (lost > 0) { lesson = 4; return "You lost " + (lost == 1 ? "a town" : lost + " towns") + ". Keep a soldier in the town next to an angry rival."; }
         if (idle > 5) return "About " + Math.round(idle) + " threads lay unused each turn. Weave with all of them, even if it stays half done.";
         switch (far) {
             case 0:
-                if (tb >= ta + 1) return "They had " + tb + " towns, you had " + ta + ". Send soldiers to the springs early.";
-                if (a.joined < b.joined) return "They joined " + b.joined + " towns by road, you " + a.joined + ". Each joined town pays every turn.";
+                if (tb >= ta + 1) { lesson = 1; return "They had " + tb + " towns, you had " + ta + ". Send soldiers to the springs early."; }
+                if (a.joined < b.joined) { lesson = 2; return "They joined " + b.joined + " towns by road, you " + a.joined + ". Each joined town pays every turn."; }
+                lesson = 5;
                 return "Their towns were larger. Food makes towns grow, and every size is a star.";
             case 1: return a.knows(World.GARDENS) ? "A garden in each town is two stars. Save threads for them near the end." : "They wove gardens, two stars each. Learn Mills, then Gardens.";
             case 2: return "Begin a wonder as soon as you may. The page behind your head shows what each one needs.";
