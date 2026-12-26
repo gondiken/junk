@@ -1,5 +1,5 @@
 """Draws the letters and the stamped signs as distances to their edges, so that the game can wax and dye them at any size.
-R is the shape, G the wax lines inside it. usage: stamps.py <Ribeye.ttf> <assets folder> [picture.png]"""
+R is the shape, G the wax lines inside it. usage: stamps.py <Ribeye.ttf> <Andika-Bold.ttf> <assets folder> [picture.png]"""
 import math
 import sys
 import numpy as np
@@ -9,7 +9,7 @@ from pack import tile
 
 K = 4                      # drawing is done this much larger
 SPREAD = 10                # pixels of the atlas from full inside to full outside, each way
-W, H = 1024, 1024
+W, H = 1024, 1536
 
 
 def sdf(a):
@@ -252,9 +252,55 @@ def seal(d):        # a stamped sun, the ground of every button
     d.line(arc(0, 0, 0.70, 0, 360, 200), 0.022, line=True)
 
 
+def shell(d):       # the coach's back, seen from above
+    d.fill(closed((0, 0.98), (0.50, 0.80), (0.78, 0.25), (0.72, -0.40), (0.34, -0.88), (0, -0.98), (-0.34, -0.88), (-0.72, -0.40), (-0.78, 0.25), (-0.50, 0.80)))
+    rim = closed((0, 0.80), (0.40, 0.66), (0.61, 0.22), (0.56, -0.34), (0.27, -0.72), (0, -0.80), (-0.27, -0.72), (-0.56, -0.34), (-0.61, 0.22), (-0.40, 0.66))
+    d.line(rim + rim[:1], 0.030, line=True)
+    row = [(0, 0.56), (0, 0.10), (0, -0.36)]
+    for x, y in row:
+        h = [(x + 0.25 * math.cos(math.radians(60 * i)), y + 0.235 * math.sin(math.radians(60 * i))) for i in range(7)]
+        d.line(h, 0.026, line=True)
+        d.blob(x, y, 0.055, line=True)
+    for s in (-1, 1):
+        for y, x1, y1 in ((0.33, 0.57, 0.40), (-0.13, 0.62, -0.08), (-0.56, 0.38, -0.60)):
+            d.line([(s * 0.13, y), (s * 0.25, y), (s * x1, y1)], 0.024, line=True)
+            d.blob(s * 0.42, y - 0.20 if y > 0 else y + 0.22, 0.04, line=True)
+    for i in range(22):
+        t = 2 * math.pi * i / 22
+        d.line([(0.63 * math.sin(t) * 1.05, 0.80 * math.cos(t) * 1.03), (0.70 * math.sin(t) * 1.08, 0.89 * math.cos(t) * 1.05)], 0.018, line=True)
+
+
+def flipper(d):     # a front one, from the shoulder at the left to its tip
+    d.fill(closed((-0.92, 0.10), (-0.40, 0.42), (0.30, 0.30), (0.95, -0.42), (0.55, -0.30), (0.05, -0.16), (-0.50, -0.28), (-0.92, -0.20)))
+    for k, (x, y) in enumerate(((-0.62, 0.05), (-0.34, 0.14), (-0.05, 0.13), (0.23, 0.06), (0.48, -0.10))):
+        d.blob(x, y, 0.085 - k * 0.010, line=True)
+
+
+def paddle(d):      # a hind one
+    d.fill(closed((-0.85, 0.16), (-0.2, 0.34), (0.55, 0.36), (0.88, 0.02), (0.50, -0.26), (-0.2, -0.24), (-0.85, -0.14)))
+    for x, y in ((-0.45, 0.02), (-0.10, 0.06), (0.25, 0.07)):
+        d.blob(x, y, 0.075, line=True)
+
+
+def face(d):        # its head from above, the eyes at the sides
+    d.fill(closed((0, 0.95), (0.40, 0.72), (0.56, 0.25), (0.46, -0.35), (0.40, -0.95), (-0.40, -0.95), (-0.46, -0.35), (-0.56, 0.25), (-0.40, 0.72)))
+    for s in (-1, 1):
+        d.line(curve((s * 0.10, -0.20), (s * 0.20, 0.10), (s * 0.12, 0.42)), 0.028, line=True)
+        d.blob(s * 0.22, -0.60, 0.07, line=True)
+    d.blob(0, -0.42, 0.07, line=True)
+    for s in (-1, 1):
+        d.blob(s * 0.09, 0.78, 0.03, line=True)
+
+
+def seal2(d):       # a plain round stamp
+    d.blob(0, 0, 0.98)
+
+
 # Atlas places are counted by the order here: only add at the end. The name is what the game asks for.
 SMALL = [go, again, cloths, sail, pause, back, bell, note, buzz, home, hull, hat, chevron, finger, drop, star, tick, people]
 LARGE = [fish, turtle, ray, lotus, bird, seal]
+PARTS = [shell, flipper, paddle, face, seal2]
+PRINT = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-+/!?:'"
 CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-+/'
 
 
@@ -287,12 +333,34 @@ def main():
         lines.append('@%s %d %d %d %d 0 0' % (fn.__name__, x, y, px, px))
         x += px
         last = px
+    # The plain print for everything that has to be read, under names that begin with ~, in units of its letter height 48.
+    f = ImageFont.truetype(sys.argv[2], 48 * K)
+    x, y, row = 0, y + last, 72
+    for c in PRINT:
+        l, t, rr, b = f.getbbox(c, anchor='ls')
+        w = int((rr - l) / K) + 2 * SPREAD + 3
+        if x + w > W:
+            x, y = 0, y + row
+        im = Image.new('L', (w * K, row * K))
+        ImageDraw.Draw(im).text((SPREAD * K - l, 49 * K), c, font=f, fill=255, anchor='ls')
+        r[y:y + row, x:x + w] = sdf(im)
+        lines.append('~%s %d %d %d %d %.3f %.3f' % (c, x, y, w, row, (SPREAD - l / K) / 48, f.getlength(c) / K / 48))
+        x += w
+    x, y = 0, y + row
+    for fn, px in [(q, 124) for q in PARTS]:
+        d = Pen(px)
+        fn(d)
+        r[y:y + px, x:x + px] = sdf(d.a)
+        g[y:y + px, x:x + px] = sdf(d.b)
+        lines.append('@%s %d %d %d %d 0 0' % (fn.__name__, x, y, px, px))
+        x += px
+    last = 124
     assert y + last <= H, (y, last)
     a = np.stack([r, g, np.zeros_like(r), np.zeros_like(r)], -1)
-    tile(sys.argv[2] + '/stamps.bin', a[None])
-    open(sys.argv[2] + '/stamps.txt', 'w').write('\n'.join(lines) + '\n')
-    if len(sys.argv) > 3:
-        Image.fromarray(np.stack([(r > 127) * 90 + (r > 127) * (g > 127) * 160, r // 2, (r > 127) * 60], -1).astype(np.uint8)).save(sys.argv[3])
+    tile(sys.argv[3] + '/stamps.bin', a[None])
+    open(sys.argv[3] + '/stamps.txt', 'w').write('\n'.join(lines) + '\n')
+    if len(sys.argv) > 4:
+        Image.fromarray(np.stack([(r > 127) * 90 + (r > 127) * (g > 127) * 160, r // 2, (r > 127) * 60], -1).astype(np.uint8)).save(sys.argv[4])
 
 
 main()
