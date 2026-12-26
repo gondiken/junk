@@ -122,13 +122,15 @@ final class Den extends Scene {
         for (float[] p : k.shape.piece) for (int q = 1; q < p.length; q += 2) low = Math.min(low, p[q]);
         int coat = s.prize == Road.COAT ? 1 : 0;
         d.figure(k, coat, x, y - low * z, z * k.scale, 0, false, k.shape.cx / k.scale, k.shape.cy / k.scale, 1, 1);
-        if (d.has(k, coat)) for (int e = 0; e < k.lid.length; e++) d.eye(x + (k.eye[3 * e] - k.shape.cx / k.scale) * z * k.scale, y - low * z + (k.eye[3 * e + 1] - k.shape.cy / k.scale) * z * k.scale, k.eye[3 * e + 2] * z * k.scale, 0, 0, 0.7f, App.lidOf(k, coat, e), 0, keep);
+        float shown = d.shown(k, coat);
+        if (shown > 0) for (int e = 0; e < k.lid.length; e++) d.eye(x + (k.eye[3 * e] - k.shape.cx / k.scale) * z * k.scale, y - low * z + (k.eye[3 * e + 1] - k.shape.cy / k.scale) * z * k.scale, k.eye[3 * e + 2] * z * k.scale, 0, 0, 0.7f, App.lidOf(k, coat, e), 0, keep * shown);
         if (coat == 1) d.prop("pot", 0, x + 0.36f * size, y + 0.24f * size, 0.38f * size, 0);
     }
 
     static void eyes(Draw d, Kind k, float x, float y, float s, float a, float t) {
         float c = (float) Math.cos(a), i = (float) Math.sin(a);
-        if (d.has(k, 0)) for (int e = 0; e < k.lid.length; e++) { float ex = k.eye[3 * e] * s, ey = k.eye[3 * e + 1] * s; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * s, -0.2f, 0, t % 3.4f < 0.13f ? -1 : 0.55f, k.lid[e], a, d.alpha); }
+        float shown = d.shown(k, 0);
+        if (shown > 0) for (int e = 0; e < k.lid.length; e++) { float ex = k.eye[3 * e] * s, ey = k.eye[3 * e + 1] * s; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * s, -0.2f, 0, t % 3.4f < 0.13f ? -1 : 0.55f, k.lid[e], a, d.alpha * shown); }
     }
 
     String where() { return "den"; }

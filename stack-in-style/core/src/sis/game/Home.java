@@ -9,6 +9,8 @@ final class Home extends Scene {
     private static final String[] LINE = {"STACK", "in Style"};
     /** Heights along the road, in measures: from stop to stop, and the room for the name of a place. */
     private static final float STEP = 1.62f, GATE = 2.0f;
+    /** The road never rolls so fast that its pictures can't be read in time. */
+    private static final float FAST = 20;
     private static final int PLAY = 40, TWO = 41, TALL = 42, DEN = 43, SOUND = 44, MUSIC = 45;
     private final App app;
     private final Draw d;
@@ -131,8 +133,8 @@ final class Home extends Scene {
         for (int i = 0; i < shake.length; i++) shake[i] = Math.max(0, shake[i] - dt * 2.5f);
         if (fresh >= 0 && t > 0.9f && at < now && now < Road.STOPS) { float was = at; at = Math.min(now, at + dt * 0.95f); aim = camera(at); if ((int) (was * 4) != (int) (at * 4)) app.sound.hop(0); if (at >= now) me.feel(Face.GLAD, 1.2f); }
         if (finger < 0) {
-            if (aim == aim) { roll += (aim - roll) * Math.min(1, dt * 5); if (Math.abs(aim - roll) < 0.01f && (fresh < 0 || at >= now)) aim = Float.NaN; }
-            roll += coast * dt; coast *= Math.max(0, 1 - 3 * dt);
+            if (aim == aim) { roll += Math.max(-FAST * dt, Math.min(FAST * dt, (aim - roll) * Math.min(1, dt * 5))); if (Math.abs(aim - roll) < 0.01f && (fresh < 0 || at >= now)) aim = Float.NaN; }
+            coast = Math.max(-FAST, Math.min(FAST, coast)); roll += coast * dt; coast *= Math.max(0, 1 - 3 * dt);
             if (roll < 0) roll += -roll * Math.min(1, dt * 12);
             if (roll > last()) roll += (last() - roll) * Math.min(1, dt * 12);
         }

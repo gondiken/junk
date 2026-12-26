@@ -46,7 +46,7 @@ final class Face {
         if (jumping) { float q = t * 2.1f % 1; hop = Math.max(0, 4 * q * (1 - q)) * 0.17f; tilt *= 2.4f; }
         if (mood == SULK) { tilt = 0.07f + 0.012f * (float) Math.sin(t); }
         float k = scale * (1 + 0.22f * up), sy = 1 + swell + 0.012f * (float) Math.sin(t * 2.4f), sx = 1 - swell * 0.6f;
-        d.smudge(x, y + 0.03f * scale, 0.62f * k, 0.12f * k, hop > 0 ? 0.25f : 0.42f);
+        d.smudge(x, y + 0.03f * scale, 0.62f * k, 0.12f * k, (hop > 0 ? 0.25f : 0.42f) * d.alpha);
         float py = y + (hop + 0.10f * up) * scale;
         // The dark volcano needs more light to stand out at night.
         boolean dark = kind.name.equals("volcano");
@@ -54,12 +54,13 @@ final class Face {
         d.figure(kind, mood, x, py, k, tilt, false, 0, 0, sx, sy);
         if (dark) { d.red /= 1.45f; d.green /= 1.4f; d.blue /= 1.4f; }
         float c = (float) Math.cos(tilt), s = (float) Math.sin(tilt);
-        if (d.has(kind, mood)) for (int i = 0; i < kind.lid.length; i++) {
+        float shown = d.shown(kind, mood) * d.alpha;
+        if (shown > 0) for (int i = 0; i < kind.lid.length; i++) {
             float ex = kind.eye[3 * i] * sx * k, ey = kind.eye[3 * i + 1] * sy * k, r = kind.eye[3 * i + 2] * k;
             float px = x + c * ex - s * ey, qy = py + s * ex + c * ey, gx = glanceX, gy = glanceY;
             if (!Float.isNaN(lookX)) { float dx = lookX - px, dy = lookY - qy, l = (float) Math.sqrt(dx * dx + dy * dy) + 1; gx = dx / l * 0.40f; gy = dy / l * 0.40f; }
             float open = blink < 0 ? Math.abs(blink + 0.08f) / 0.08f * 2 - 1 : mood == SHOCK ? 1.2f : mood == SULK ? 0.18f : mood == GLAD ? 0.62f : 0.55f;
-            d.eye(px, qy, r * (mood == SHOCK ? 1.16f : 1), gx, gy - (mood == SULK ? 0.2f : 0), Math.min(open, 1.2f), kind.lid[i], tilt, 1);
+            d.eye(px, qy, r * (mood == SHOCK ? 1.16f : 1), gx, gy - (mood == SULK ? 0.2f : 0), Math.min(open, 1.2f), kind.lid[i], tilt, shown);
         }
         if (crowned) { float up = (top(kind) + 0.12f) * sy; d.prop("crown", 0, x - s * up * k, py + c * up * k, 0.46f * k, tilt); }
     }
