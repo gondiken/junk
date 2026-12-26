@@ -10,6 +10,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 
 ## Projects
 
+- `dive-in-style/`: Android cliff-diving game, painted like a Greek vase. Hold to spin, let go to enter the water straight.
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
 - `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
 - `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
