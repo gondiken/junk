@@ -68,12 +68,12 @@ final class Coach {
         if (lesson == MIDDLE) { double a = -2.2 + round * 2.1; at[0] = new double[]{a, 0.74, 0.8}; at[1] = new double[]{a + 0.6, 0.34, 0.8}; Trainer s = new Trainer(Trainer.STALK, 3); s.patience = 0.7; h[1] = s; }
         if (lesson == REST) { at[0] = new double[]{-Math.PI / 2, 0.12, 0.50}; at[1] = new double[]{Math.PI / 2, 0.55, 0.50}; h[1] = new Trainer(Trainer.ROUND, 1); }
         if (lesson == LOW) ((Trainer) h[1]).around = d.first;
-        if (lesson == THREE) h[1] = new Brain(Brain.HUNT, 0.40, chance.nextInt(1000));
+        if (lesson == THREE) { at[1][2] = 0.55; h[1] = new Brain(Brain.HUNT, Math.max(0.15, 0.45 - 0.10 * round), chance.nextInt(1000)); }
         if (lesson == TWO) { at[0] = new double[]{-Math.PI / 2, 0.25, 0.55}; at[1] = new double[]{2.3, 0.40, 0.7}; at[2] = new double[]{0.8, 0.40, 0.7}; }
         for (int i = 0; i < n; i++) { double a = at[i][0], r = d.rim(a) * at[i][1], px = Math.cos(a) * r, py = Math.sin(a) * r; wd.tops[i].place(px, py, d.height(px, py) + 0.004, 0, 0, 45 + (Top.FULL - 45) * at[i][2]); }
         // Running along the edge, so that it does not roll back by itself.
         if (lesson == MIDDLE) { double a = at[0][0], v = 0.55 * (round % 2 == 0 ? 1 : -1); me.v[0] = -Math.sin(a) * v; me.v[1] = Math.cos(a) * v; }
-        b.practise(h); g.fresh(); for (int i = 0; i < n; i++) if (round > 1) g.glideFrom(i, x[i], y[i], z[i]); held = safe = firm = 0; stage2 = false; flicks = 0; flickAt = -1;
+        b.practise(h); g.fresh(); for (int i = 0; i < n; i++) if (round > 1) g.glideFrom(i, x[i], y[i], z[i]); held = safe = firm = 0; onGold = 0; stage2 = false; flicks = 0; flickAt = -1;
     }
 
     /** How fast time runs in a lesson. */
@@ -83,6 +83,7 @@ final class Coach {
         World wd = g.bout.world;
         if ((lesson == EDGE || lesson == LOW) && g.gold > 0.2f && g.goldNow) return good == 0 ? 0.30f : 0.55f;
         if (lesson == TWO && g.goldNow) return 0.55f;
+        if (lesson == THREE && (g.goldNow || g.redNow)) return 0.5f;
         if (lesson == MIDDLE && g.redNow) return good == 0 ? 0.35f : good == 1 ? 0.45f : 0.55f;
         return 1;
     }
@@ -107,8 +108,10 @@ final class Coach {
         if (firm > 0) { }
         else if (lesson == EDGE || lesson == LOW) { if (g.goldNow && good < 2) tell("Gold! Flick at it now!", SPEAK); else if (sayT > 1.3f) tell("Wait for the gold edge...", LOOK); }
         if (lesson == MIDDLE) {
-            double r = Math.hypot(me.p[0], me.p[1]) / wd.dish.rim(Math.atan2(me.p[1], me.p[0])); if (g.redNow) { safe = 0; if (t > 0.4f) tell("Red! Hold a finger in the middle!", SPEAK); } else if (r < 0.52) safe += dt;
-            if (safe > 0.7f && b.state == Bout.RUN) { win("Safe! No edge behind you now."); return; }
+            double r = Math.hypot(me.p[0], me.p[1]) / wd.dish.rim(Math.atan2(me.p[1], me.p[0])); if (g.redNow) { safe = 0; if (t > 0.4f) tell("Red! Hold a finger in the middle!", SPEAK); } else if (r < 0.52) safe += dt; if (finger) held += dt;
+            if (safe > 0.7f && b.state == Bout.RUN && flicks > 0) { retry("Don't flick here. Hold in the middle!"); return; }
+            if (safe > 1.6f && b.state == Bout.RUN && held < 0.3f) { retry("Hold a finger in the middle this time."); return; }
+            if (safe > 0.7f && b.state == Bout.RUN && held >= 0.3f) { win("Safe! No edge behind you now."); return; }
         }
         if (lesson == REST && b.state == Bout.RUN) {
             if (!stage2) { keep(foe, 0.50); keep(me, 0.30); if (finger) held += dt; else if (held == 0 && t > 6) tell("Put a finger down and hold it!", SPEAK); if (held > 1.6f) { stage2 = true; tell("Now lift your finger. Spin longer than me!", SPEAK); level(me, 0.34); level(foe, 0.85); held = 0; flicks = 0; } }
@@ -126,18 +129,21 @@ final class Coach {
     private static void level(Top o, double life) { double k = (45 + (Top.FULL - 45) * life) / Math.max(1, Math.abs(o.spin())); for (int i = 0; i < 3; i++) o.l[i] *= k; }
     private static void keep(Top o, double life) { if (!o.out && !o.down && o.life() < life) level(o, life); }
 
-    /** A flick by the player; gold: whether the edge behind a rival was lit. Whether it was any good shows only when it lands. */
-    void flicked(boolean gold) {
-        if (lesson < 0) { strikes++; used |= gold; return; }
-        if (phase != RUN) return; flicks++;
+    /** A flick by the player; gold: whether the edge behind a rival was lit; at: whether it went towards such a rival. */
+    void flicked(boolean gold, boolean at) {
+        if (lesson < 0) { strikes++; if (gold && !at) astray++; used |= gold; counted = at; if (at) { golds++; aimed = g.bout.world.tops[0].age; } return; }
+        if (phase != RUN) return; flicks++; if (at) onGold++;
+        if (gold && !at && (lesson == EDGE || lesson == LOW)) { firmly("Flick towards my top!", LOOK); return; }
         if ((lesson == EDGE || lesson == LOW) && !gold) firmly("Too soon. Wait until it is gold.", LOOK); else if (lesson == EDGE || lesson == LOW) flickAt = g.bout.world.tops[0].age;
         else if (lesson == REST && stage2) firmly("Flicking costs spin too. Just rest!", SPEAK);
     }
-    private int golden, hits;
+    /** Whether the last flick already counts as one on gold; a flick just before the edge lights up counts when it lands. */
+    private boolean counted; private int golden, met, onGold; private double aimed = -1;
     /** Looks whether a strike of the player has landed, and whether the edge behind the rival was lit then. */
     void landed() {
-        Top me = g.bout.world.tops[0]; if (me.golden < golden || me.landed < hits) golden = hits = 0; boolean good = me.golden > golden, hit = me.landed > hits; golden = me.golden; hits = me.landed;
-        if (good) { golds++; if (g.save.golds < 99) g.save.golds++; }
+        Top me = g.bout.world.tops[0]; if (me.golden < golden || me.met < met) golden = met = 0; boolean good = me.golden > golden, hit = me.met > met; golden = me.golden; met = me.met;
+        if (hit) aimed = -1; if (aimed >= 0 && me.age - aimed > 0.5) { aimed = -1; wide++; }
+        if (good) { onGold++; if (!counted) { counted = true; golds++; } if (g.save.golds < 99) g.save.golds++; }
         if (hit) flickAt = -1; if (lesson >= 0 && phase == RUN && good && (lesson == EDGE || lesson == LOW)) firmly("Good strike! Once more on gold.", SPEAK);
     }
 
@@ -149,8 +155,8 @@ final class Coach {
             else if (lesson == LOW) { if (why == GOLD) win("Out, over the low edge!"); else retry("Out! But wait for gold this time."); }
             else if (lesson == MIDDLE) retry("Nice! But now try to get away.");
             else if (lesson == REST) win("You spun longer. Resting won it!");
-            else if (lesson == THREE) win("You beat me!"); else win("Both out! One by one.");
-        } else retry(lesson == REST ? held > 0.5f ? "You held too long. Rest more this time." : flicks > 0 ? "Each flick costs spin. Rest this time." : "Mine spun longer. Once more!" : why == EDGED ? "I struck while your edge was red. Get away sooner!" : why == LEAPT ? "You flew over the edge yourself!" : me.out ? "Over the edge! Keep nearer the middle." : "Your spin ran out. Rest more.");
+            else if (lesson == THREE) { if (onGold > 0) win("You beat me!"); else retry("Good! Now win with a flick on gold."); } else win("Both out! One by one.");
+        } else retry(me.out && lesson == REST ? "Over the edge! No flick now, just rest." : why == LEAPT && lesson != THREE && lesson != TWO ? "You flew over! Flick towards my top." : lesson == REST ? held > 0.5f ? "You held too long. Rest more this time." : flicks > 0 ? "Each flick costs spin. Rest this time." : "Mine spun longer. Once more!" : why == EDGED ? "I struck while your edge was red. Get away sooner!" : why == LEAPT ? "You flew over the edge yourself!" : me.out ? "Over the edge! Keep nearer the middle." : "Your spin ran out. Rest more.");
     }
 
     // ---- Why a top fell -----------------------------------------------------------------------------------------------
@@ -170,15 +176,15 @@ final class Coach {
     }
 
     // ---- What happened in a match -------------------------------------------------------------------------------------
-    /** Strikes, those of them on gold, moments with a gold edge that went by, how long the finger was down, how long the falls lasted, and how the player's falls were lost. */
-    private int strikes, golds, missed; private float hold, fight; private final int[] lost = new int[9], fell = new int[9]; private int falls; private int shown; private float goldFor; private boolean used;
+    /** Flicks, those of them made on gold, those of these that touched nothing, those made while an edge was gold but not towards that top, moments with a gold edge that went by, how long the finger was down, how long the falls lasted, and how the player's falls were lost. */
+    private int strikes, golds, wide, astray, missed; private float hold, fight; private final int[] lost = new int[9], fell = new int[9]; private int falls; private int shown; private float goldFor; private boolean used;
     private int reason = -1;
-    void match() { strikes = golds = missed = shown = golden = hits = falls = 0; used = false; goldFor = 0; hold = fight = 0; java.util.Arrays.fill(lost, 0); reason = -1; summary = -1; again = 0; summed = false; reel.end(); reel.clear(); }
+    void match() { strikes = golds = astray = missed = shown = golden = met = wide = falls = 0; aimed = -1; used = false; goldFor = 0; hold = fight = 0; java.util.Arrays.fill(lost, 0); reason = -1; summary = -1; again = 0; summed = false; reel.end(); reel.clear(); }
     /** The bowl is left: whatever was being said about it ends. */
     void left() { summary = -1; again = 0; reel.end(); reason = -1; }
     void watch(float dt, boolean run) {
         landed(); if (!run) return;
-        fight += dt; if (g.bout.world.tops[0].steer) hold += dt;
+        fight += dt; if (g.pressed()) hold += dt;
         if (g.goldNow) goldFor += dt; else { if (goldFor > 0.35f && !used) missed++; goldFor = 0; used = false; }
     }
     /** A fall in a match has ended. */
@@ -208,15 +214,18 @@ final class Coach {
         return true;
     }
     /** Advice beyond that of the first three lessons, by the number kept in the save. */
-    private static final int COSTLY = 6, WELL = 7, KINDS = 8;
+    private static final int COSTLY = 6, WELL = 7, WIDE = 8, STRAY = 9, KINDS = 10;
     private void advice() {
         boolean won = g.bout.lastWon, two = g.bout.world.tops.length > 2; line1 = g.bout.chain ? "You're out" : won ? "You win!" : "You lose"; tip = null; tipLesson = -1;
-        line2 = g.bout.chain ? "Tops beaten: " + g.bout.beaten : strikes == 0 ? null : "Strikes on gold: " + golds + " of " + strikes;
+        line2 = g.bout.chain ? "Tops beaten: " + g.bout.beaten : strikes == 0 ? null : "Flicks on gold: " + golds + " of " + strikes;
         int[] score = new int[KINDS]; float share = strikes == 0 ? 0 : golds / (float) strikes; int struckOut = 0; for (int i = 0; i < falls; i++) if (fell[i] == GOLD) struckOut++;
         // Only what the falls really show: each piece of advice needs its own proof.
         if (lost[EDGED] > 0) score[MIDDLE] = 4 + 2 * lost[EDGED]; else if (lost[SHOVED] + lost[SLID] + lost[LEAPT] > 0) score[MIDDLE] = 3;
         if (lost[EMPTY] > 0) { if (hold > fight * 0.5f) score[REST] = 5; if (strikes - golds >= 3) score[COSTLY] = 5 + lost[EMPTY]; if (two) score[TWO] = 2; if (missed > 1) score[EDGE] = 3; }
         if (strikes >= 3 && share < 0.3f && score[COSTLY] == 0) score[EDGE] = won ? 2 : 4; else if (!won && missed >= 3 && golds < missed) score[EDGE] = 3;
+        if (wide >= 3 || wide == 2 && golds <= 3) score[WIDE] = won ? 2 : 5;
+        if (astray >= 2 && astray * 2 >= strikes - golds) { score[STRAY] = won ? 2 : Math.max(5, score[COSTLY] + 1); score[COSTLY] = 0; if (strikes > 0) score[EDGE] = 0; }
+        if (won && struckOut == 0 && astray < 2) score[EDGE] = Math.max(score[EDGE], 1);
         if (!won && strikes == 0) score[EDGE] = Math.max(score[EDGE], 4);
         if (won && struckOut >= g.bout.match.falls) { java.util.Arrays.fill(score, 0); score[WELL] = 1; }
         int best = -1; for (int k = 0; k < KINDS; k++) if (score[k] > 0 && (best < 0 || score[k] > score[best]) && k != g.save.tip) best = k;
@@ -224,10 +233,12 @@ final class Coach {
         if (best == MIDDLE) tip = lost[EDGED] > 0 ? "Red edge behind you? Go to the middle." : "Keep nearer the middle.";
         if (best == REST) tip = "You held for long. Let go to save spin.";
         if (best == COSTLY) tip = "Every flick costs spin. Save it for gold.";
+        if (best == WIDE) tip = "Good timing, but " + wide + " flicks missed. Aim well!";
+        if (best == STRAY) tip = "Flick at the top whose edge is gold.";
         if (best == TWO) tip = "Knock one out early: you gain its spin.";
         if (best == WELL) tip = "Great timing!";
         // The way to a won top is not cut short by a lesson; the coach's page has them all.
-        if (best >= 0 && !won) tipLesson = best == COSTLY ? EDGE : best; g.save.tip = best; g.store();
+        if (best >= 0 && !won) tipLesson = best == COSTLY || best == WIDE || best == STRAY ? EDGE : best; g.save.tip = best; g.store();
     }
 
     // ---- Fingers ------------------------------------------------------------------------------------------------------
@@ -290,7 +301,7 @@ final class Coach {
 
     private void panel(String s, int m, float a, boolean beads) {
         float u = u(), size = u * 0.056f, own = u * 0.30f, x0 = g.width / 2f - u * 0.48f, y = low(), left = x0 + own * 0.92f, right = g.width / 2f + u * 0.48f; java.util.List<String> l = w.lines(s, size, right - left - size * 1.5f);
-        float hh = size * (1.25f * l.size() + 0.8f), foot = beads && NEED[lesson] > 1 ? size * 0.9f : 0; g.soup.color(0.012f, 0.008f, 0.007f, 0.88f); g.soup.shade(0, y - u * 0.30f, g.width, y - u * 0.14f, 0, 1); g.soup.shade(0, y - u * 0.14f, g.width, g.height, 1, 1); g.stage.loose(g.soup, Stage.GRAINS, true, false, g.time);
+        float hh = size * (1.25f * l.size() + 0.8f), foot = beads && NEED[lesson] > 1 ? size * 0.9f : 0; y = Math.min(y, g.height - g.insetBottom - u * 0.03f - (hh + foot) / 2); g.soup.color(0.012f, 0.008f, 0.007f, 0.88f); g.soup.shade(0, y - u * 0.30f, g.width, y - u * 0.14f, 0, 1); g.soup.shade(0, y - u * 0.14f, g.width, g.height, 1, 1); g.stage.loose(g.soup, Stage.GRAINS, true, false, g.time);
         w.card(left, y - (hh + foot) / 2, right, y + (hh + foot) / 2, 1);
         for (int i = 0; i < l.size(); i++) w.dark(l.get(i), (left + right) / 2, y - foot / 2 + (i - (l.size() - 1) / 2f) * size * 1.25f, size, a);
         if (foot > 0) for (int i = 0; i < NEED[lesson]; i++) { float bx = (left + right) / 2 + (i - (NEED[lesson] - 1) / 2f) * size * 1.0f, by = y + (hh + foot) / 2 - size * 0.75f; if (i < good) w.tick(bx, by, size * 0.95f, 1); else { w.soup.color(0.13f, 0.065f, 0.04f, 0.35f); w.line(".", bx, by - size * 0.30f, size * 1.3f, 0.13f, 0.065f, 0.04f, 0.4f); } }

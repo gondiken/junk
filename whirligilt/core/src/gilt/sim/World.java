@@ -268,6 +268,7 @@ public final class World {
         spend(a, dx, dy); spend(b, -dx, -dy);
         double dz = b.p[2] - b.low + b.edge - (a.p[2] - a.low + a.edge);
         if (Math.abs(dz) > 0.044) return;
+        a.meets(); b.meets();
         double d = Math.sqrt(d2);
         nn[0] = dx / d; nn[1] = dy / d; nn[2] = Math.max(-0.25, Math.min(0.25, dz * 12)); norm(nn);
         for (int i = 0; i < 3; i++) { ra[i] = nn[i] * a.radius + a.a[i] * (a.edge - a.low); rb[i] = -nn[i] * b.radius + b.a[i] * (b.edge - b.low); }

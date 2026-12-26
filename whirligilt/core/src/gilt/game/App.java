@@ -455,7 +455,9 @@ public final class App {
         // A thumb is not a ruler: a flick that nearly points at a rival goes at it.
         double best = 0.45; int hit = -1; for (int k = 1; k < bout.world.tops.length; k++) { if (bout.gone(k)) continue; Top o = bout.world.tops[k]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay), cr = Math.abs(Math.atan2(tx * ay - ty * ax, tx * ax + ty * ay)); if (d < 0.22 && cr < best) { best = cr; hit = k; } }
         if (hit > 0) { Top o = bout.world.tops[hit]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay); tx = tx * 0.35 + ax / d * 0.65; ty = ty * 0.35 + ay / d * 0.65; l = Math.hypot(tx, ty); tx /= l; ty /= l; }
-        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; strikes++; played += 1; coach.flicked(goldNow || glowMax() > 0.35f); sound.whoosh((float) p * 0.7f); files.tick(0.25f);
+        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; strikes++; played += 1;
+        boolean at = false; for (int k = 1; k < Math.min(4, bout.world.tops.length); k++) if (glow[k] > 0.35f && !bout.gone(k)) { Top o = bout.world.tops[k]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1]; at |= tx * ax + ty * ay > 0.8 * Math.hypot(ax, ay); }
+        coach.flicked(goldNow || glowMax() > 0.35f, at); sound.whoosh((float) p * 0.7f); files.tick(0.25f);
         for (int k = 0; k < 14; k++) dust(me.p[0] + bx - tx * me.radius, me.p[1] + by - ty * me.radius, me.p[2], -tx * (0.1 + 0.3 * r()) + (r() - .5) * .2, -ty * (0.1 + 0.3 * r()) + (r() - .5) * .2, 0.05 + 0.2 * r(), true);
     }
     private boolean flicked;
@@ -474,6 +476,7 @@ public final class App {
     /** Did a tap land on the neighbour to the left or right? */
     private int beside(float x, float y) { float[] o = new float[3]; stage.cam.project(bx, by - (float) bout.match.dish.rim(-Math.PI / 2) - 0.045f, Dish.TABLE_F, o); if (Math.abs(y - o[1]) > width * 0.11f || save.owned() < 2) return 0; return x < o[0] - width * 0.13f ? -1 : x > o[0] + width * 0.13f ? 1 : 0; }
 
+    boolean pressed() { return finger >= 0; }
     float signSize() { return width * 0.115f; }
     boolean backSign(float x, float y) { float s = signSize(); return inBowl && y <= insetTop + s * 1.5f && x < s * 1.5f; }
     private boolean sign(float x, float y) {

@@ -43,7 +43,10 @@ public final class Top {
     /** Whether that blow was a strike: whoever dealt it had thrown itself forward just before. */
     public boolean struckByLeap;
     /** Strikes of this top that landed on another one, and those with the edge open behind it; each leap counts once. */
-    public int landed, golden; private double landedAt = -9, goldenAt = -9;
+    public int landed, golden;
+    /** Leaps that touched another top at all. */
+    public int met; private double metAt = -9, landedAt = -9, goldenAt = -9;
+    void meets() { if (age - leaptAt < 0.5 && metAt != leaptAt) { metAt = leaptAt; met++; } }
     void lands(boolean open) { if (landedAt != leaptAt) { landedAt = leaptAt; landed++; } if (open && goldenAt != leaptAt) { goldenAt = leaptAt; golden++; } }
     /** When it last threw itself forward, in its own age. */
     public double leaptAt = -9;
@@ -75,6 +78,6 @@ public final class Top {
         a[0] = 0; a[1] = 0; a[2] = 1;
         l[0] = 0; l[1] = 0; l[2] = i3 * spin * hand;
         steer = thrust = out = down = false;
-        had = -9; lent = 0; struckAt = leaptAt = goneAt = -9; struckBy = -1; struckHard = 0; struckOpen = struckByLeap = false; landedAt = goldenAt = -9; push = tired = dazed = strain = scraped = downFor = age = 0;
+        had = -9; lent = 0; struckAt = leaptAt = goneAt = -9; struckBy = -1; struckHard = 0; struckOpen = struckByLeap = false; metAt = landedAt = goldenAt = -9; push = tired = dazed = strain = scraped = downFor = age = 0;
     }
 }
