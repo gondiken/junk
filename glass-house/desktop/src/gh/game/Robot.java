@@ -10,7 +10,7 @@ import java.util.Random;
 public final class Robot {
     static double clock = 100;
     static App app;
-    static final float S = 2.7f;
+    static float S = 2.7f;
     static long spent, frames;
 
     static void step() { clock += 1 / 60.0; long a = System.nanoTime(); app.frame(1 / 60f, clock); spent += System.nanoTime() - a; frames++; }

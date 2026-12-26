@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.List;
 import java.util.zip.DeflaterOutputStream;
 
-/** Bakes the lettering into distance fields. Usage: Letters regular.pfb bold.pfb italic.pfb out.bin */
+/** Bakes the lettering into distance fields. Usage: Letters plain.ttf bold.ttf numbers.ttf print.ttf out.bin */
 final class Letters {
     static final int SIZE = 46, UP = 5, SPREAD = 6;
 
@@ -47,10 +47,11 @@ final class Letters {
         want.add(new int[]{1, 0x2013}); want.add(new int[]{2, 0x2019}); want.add(new int[]{3, 0x2026});
         FontRenderContext frc = new FontRenderContext(null, true, true);
         List<Cell> cells = new ArrayList<Cell>();
-        int[] count = new int[3];
-        for (int w = 0; w < 3; w++) {
+        int[] count = new int[4];
+        for (int w = 0; w < 4; w++) {
             Font f = Font.createFont(Font.TRUETYPE_FONT, new File(a[w])).deriveFont((float) SIZE * UP);
             for (int[] c : want) {
+                if (w == 3 && c[0] > 160) continue;
                 if (!f.canDisplay(c[1]) && c[1] != 0xB7) continue;
                 GlyphVector g = f.createGlyphVector(frc, new String(Character.toChars(c[1])));
                 Cell o = new Cell();
@@ -89,9 +90,9 @@ final class Letters {
         int th = Integer.highestOneBit(y + row - 1) * 2;
         byte[] sheet = new byte[tw * th];
         for (Cell o : cells) for (int j = 0; j < o.ch; j++) System.arraycopy(o.px, j * o.cw, sheet, (o.y + j) * tw + o.x, o.cw);
-        DataOutputStream d = new DataOutputStream(new DeflaterOutputStream(new FileOutputStream(a[3])));
+        DataOutputStream d = new DataOutputStream(new DeflaterOutputStream(new FileOutputStream(a[4])));
         d.writeInt(SIZE); d.writeFloat(SPREAD); d.writeInt(tw); d.writeInt(th);
-        for (int w = 0; w < 3; w++) {
+        for (int w = 0; w < 4; w++) {
             d.writeInt(count[w]);
             for (Cell o : cells) if (o.w == w) { d.writeInt(o.slot); for (float q : new float[]{o.x, o.y, o.cw, o.ch, o.ox, o.oy, o.adv}) d.writeFloat(q); }
         }

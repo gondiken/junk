@@ -10,6 +10,11 @@ public final class Save {
     /** A match left half way: match, end, points, first thrower, and each finished end. */
     public int[] open = new int[0];
 
+    /** Whether the coach speaks; for each lesson 0 new, 1 seen, 2 done; how often each of the coach's ideas was carried out; the last advice. */
+    public boolean coach = true;
+    public final int[] lessons = new int[Lessons.COUNT], good = new int[Coach.KINDS];
+    public int advised;
+
     public static Save read(String s) {
         Save o = new Save();
         if (s == null) return o;
@@ -19,6 +24,9 @@ public final class Save {
                 if (p[0].equals("taught")) o.taught = true;
                 else if (p[0].equals("sound")) o.sound = p[1].equals("1");
                 else if (p[0].equals("music")) o.music = p[1].equals("1");
+                else if (p[0].equals("coach")) { o.coach = p[1].equals("1"); o.advised = Integer.parseInt(p[2]); }
+                else if (p[0].equals("lessons")) for (int i = 1; i < p.length; i++) o.lessons[i - 1] = Integer.parseInt(p[i]);
+                else if (p[0].equals("good")) for (int i = 1; i < p.length; i++) o.good[i - 1] = Integer.parseInt(p[i]);
                 else if (p[0].equals("won")) for (int i = 1; i < p.length; i++) o.won[Integer.parseInt(p[i])] = true;
                 else if (p[0].equals("solved")) for (int i = 1; i < p.length; i++) o.solved[Integer.parseInt(p[i])] = true;
                 else if (p[0].equals("kit")) for (int i = 0; i < 4; i++) o.kit[i] = Integer.parseInt(p[i + 1]);
@@ -27,6 +35,7 @@ public final class Save {
                 // A damaged line loses only itself.
             }
         }
+        if (o.taught && o.lessons[0] == 0) o.lessons[0] = 2;
         for (int k = 0; k < 4; k++) if (!o.has(k, o.kit[k])) o.kit[k] = 0;
         return o;
     }
@@ -40,6 +49,10 @@ public final class Save {
         for (int i = 0; i < solved.length; i++) if (solved[i]) b.append(' ').append(i);
         b.append("\nkit");
         for (int k : kit) b.append(' ').append(k);
+        b.append("\ncoach ").append(coach ? 1 : 0).append(' ').append(advised).append("\nlessons");
+        for (int k : lessons) b.append(' ').append(k);
+        b.append("\ngood");
+        for (int k : good) b.append(' ').append(k);
         b.append("\nopen");
         for (int k : open) b.append(' ').append(k);
         return b.append('\n').toString();

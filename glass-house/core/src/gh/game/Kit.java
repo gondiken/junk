@@ -7,13 +7,16 @@ public final class Kit {
     public static final int IVORY = 0xF4ECD6, GOLD = 0xFFC64A, DIM = 0x8C97AB, INK = 0x141822, RED = 0xE0203C, BLUE = 0x2A68C0;
     public final Ui ui;
     public final World world;
-    public int beasts, logo, parts, stones;
+    /** The coach's place among the heads, after the twelve beasts. */
+    public static final int COACH = 12;
+    public int beasts, logo, parts, stones, coach;
 
     public Kit(Ui ui, World world) { this.ui = ui; this.world = world; }
 
     public void created() {
         beasts = world.tex("beasts.png", false);
         logo = world.tex("logo.png", false);
+        coach = world.tex("coach.png", false);
         parts = world.partsTexture();
         stones = world.topsTexture();
     }
@@ -40,7 +43,37 @@ public final class Kit {
     }
 
     public void head(int i, float cx, float cy, float w, float lit, float a) {
-        ui.picture(parts, cx - w / 2, cy - w * 0.58f, w, w * 1.16f, (i % 4) * 200 / 1024f, (i / 4) * 236 / 1024f, 200 / 1024f, 232 / 1024f, 0xFFFFFF, a, lit);
+        ui.picture(parts, cx - w / 2, cy - w * 0.58f, w, w * 1.16f, headX(i) / 1024f, headY(i) / 1024f, 200 / 1024f, 232 / 1024f, 0xFFFFFF, a, lit);
+    }
+
+    private static int headX(int i) { return i == COACH ? 806 : i % 4 * 200; }
+    private static int headY(int i) { return i == COACH ? 330 : i / 4 * 236; }
+
+    /** The coach's own window. */
+    public void coach(float cx, float cy, float w, float a) {
+        float h = w * 1.32f;
+        ui.soft(cx - w / 2 - 3, cy - h * 0.22f, w + 6, h * 0.72f + 6, 12, 0x020306, 0.55f * a, 14);
+        ui.picture(coach, cx - w / 2, cy - h / 2, w, h, 0, 0, 1, 1, 0xFFFFFF, a, 1);
+    }
+
+    /** A plain pale pane held in lead, to write on. */
+    public void slab(float x, float y, float w, float h, float a) {
+        ui.soft(x - 4, y - 2, w + 8, h + 10, 14, 0x020306, 0.55f * a, 10);
+        ui.rect(x, y, w, h, 11, 0x2A303C, a);
+        ui.rect(x + 1, y + 1, w - 2, h - 2, 10, 0x7C8596, 0.6f * a);
+        ui.rect(x + 3, y + 3, w - 6, h - 6, 8, 0xFBF5E4, a);
+    }
+
+    /** The coach says something, in clear print: at most two lines. */
+    public void card(String s, float y, float a) {
+        ui.print = true;
+        float size = 16.5f, max = 282;
+        boolean two = ui.width(s, size, false) > max;
+        float w = 366, h = two ? 58 : 44, x = 200 - w / 2, yy = y - (1 - a) * 10;
+        slab(x, yy, w, h, a);
+        head(COACH, x + 32, yy + h / 2 - 3, 50, 1, a);
+        ui.wrap(s, x + 66, yy + h / 2 - (two ? size * 0.69f : 0), size, 0, max, INK, a, false);
+        ui.print = false;
     }
 
     /** A broom, its head in its own colour. */
@@ -152,7 +185,7 @@ public final class Kit {
         piece(12 - sway * 6, 5, 10, 24, 50, 26, 0, 806, 270, 100, 52, 0xFFFFFF, a);
         piece(0, 0, 50, 126, 100, 130, 0.10f + sway * 0.05f, 806, 0, 200, 260, r, a);
         float nx = 8 + sway * 6, ny = -118;
-        piece(nx, ny, 54, 124, 112, 130, sway * 0.06f, beast % 4 * 200, beast / 4 * 236, 200, 232, 0xFFFFFF, a);
+        piece(nx, ny, 54, 124, 112, 130, sway * 0.06f, headX(beast), headY(beast), 200, 232, 0xFFFFFF, a);
         if (broom >= 0) piece(nx - 2, ny + 14, 12, 12, 150, 150, arm, 0, 712, 300, 300, mix(r, Data.BROOM_COLOURS[broom], 0.35f), a);
         else piece(nx - 2, ny + 14, 10, 14, 120, 60, 0.5f + arm, 310, 712, 240, 120, r, a);
     }
