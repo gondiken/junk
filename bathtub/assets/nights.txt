@@ -1,0 +1,44 @@
+# chapter kind | what is missing and where | who went where | awake | rooms nobody passed | weather, -clues taken away | words ~ question
+1 find | umbrella@42 | dot:404142 | dot | | | Don’t tell him!
+1 find | pan@52 | otto:3231415152 | stork otto |  |  | Shh! He must not know.
+1 find | pram@40 | stork:2221314140 | crumb dot stork |  |  | Please. Not a word to him.
+1 find | raincoat@51 | ruler:30314151 | ruler dot otto stork | 11 |  | I will put it to good use.
+1 find | broom@01 | otto:3231211101 | rosa crumb otto stork | 61 |  | It is for something heavy. No, light!
+1 find | trumpet@32 | rosa:1011213132 | ruler dot crumb rosa stork | 01 |  | Oh! You did not see me.
+1 find | saw@60 | ruler:303141516160 | ruler rosa stork crumb otto dot | 01 |  | Everything has its place. Even this.
+2 find | bell@21 | finn:20303121 | crumb dot otto finn ruler | 11 | rain | Aye. You caught me. Not a word!
+2 find | globe@30 | pickle:4252626151413130 | otto dot ruler finn stork pickle |  | soot | I am an old lady. I forget things.
+2 find | funnel@62 | dot:40303141515262 | stork finn ruler otto dot rosa crumb pickle | 11 | rain | Is he awake? No? Good.
+2 find | bellows@60 | stork:22213141516160 | finn pickle stork crumb dot rosa otto ruler | 11 | soot | I never lose a thing. I only move it.
+2 find | rope@01 | finn:20101101 | stork dot otto ruler rosa pickle finn crumb | 21 31 | rain | She will need air. Plenty of air.
+2 find | mirror@00 | crumb:5251413121110100 | otto finn rosa crumb ruler dot stork pickle | 61 | rain soot | I bake at night. Who can sleep?
+2 find | stick@11 | pickle:425251413132221211 | ruler pickle rosa stork finn dot otto crumb | 61 21 | soot | My eyes are bad. My ears are not.
+2 find | washboard@62 | dot:403031324241516162 | pickle crumb finn rosa dot ruler otto stork | 21 | rain soot | I can keep a secret. Can you?
+3 find | bucket@60 boot@41 | ruler:303141516160 pickle:423222213141 | ruler pickle dot finn |  |  | Nobody sleeps here. Have you noticed?
+3 find | scarf@22 key@51 | otto:32312122 stork:2221314151 | stork dot rosa ruler otto | 11 |  | I once climbed that ladder. Long ago.
+3 find | teapot@42 drum@40 | finn:20101121314142 rosa:101121314140 | rosa crumb pickle dot stork finn |  | rain | We all sail in the same ship here.
+3 find | suitcase@00 net@20 | pickle:42322221110100 crumb:525141312120 | finn pickle crumb rosa otto dot | 61 |  | The pipes, dear. Listen to the pipes.
+3 find | barrel@61 jar@42 | stork:222131415161 rosa:101121314142 | otto dot crumb pickle finn stork ruler rosa |  | soot | One long letter I never forgot.
+3 find | skates@41 kettle@62 | finn:20303141 ruler:303141516162 | rosa pickle ruler crumb dot finn stork otto | 11 | rain | I hear music in the wind. Don’t you?
+3 find | tray@52 wheel@22 | otto:3231415152 dot:40302010111222 | pickle ruler crumb dot stork finn rosa otto |  | rain soot | Strong arms, soft feet. I try!
+4 find | hat@60 | bell:1211213141516160 | stork ruler rosa finn dot otto crumb pickle bell |  | sleeper | Zzz… play… zzz…
+4 find | sewing@42 hose@40 | crumb:52514142 bell:121121314140 | stork ruler rosa finn dot otto crumb pickle bell |  | sleeper | It must breathe, like good dough.
+4 find | accordion@20 fan@61 | crumb:525141312120 bell:12112131415161 | stork ruler rosa finn dot otto crumb pickle bell |  | sleeper | Take a bun. Forget my face.
+4 find | pillow@22 spoon@41 | crumb:525141312122 bell:1211213141 | stork ruler rosa finn dot otto crumb pickle bell | 61 | soot sleeper | He never comes for bread any more.
+4 find | pipe@61 alarm@42 | pickle:4232222131415161 bell:121121314142 | stork ruler rosa finn dot otto crumb pickle bell |  | rain sleeper | I had a dog once. How he barked!
+4 find | pegs@62 flute@31 pin@52 | stork:22213141516162 rosa:10112131 bell:12112131415152 | stork ruler rosa finn dot otto crumb pickle bell |  | rain sleeper | It has to go up. All the way up.
+4 find | book@21 chess@60 tyre@51 | crumb:5251413121 ruler:303141516160 bell:121121314151 | stork ruler rosa finn dot otto crumb pickle bell |  | soot sleeper | Almost done. It only needs to rise.
+5 find | cake@12 key@51 | crumb:52514131211112 stork:2221314151 | rosa pickle otto crumb ruler finn stork |  | past | Fresh rolls for the music man. ~ Who left the cake, who borrowed the key?
+5 find | jar@01 globe@30 | rosa:101101 otto:324252514131212030 | crumb stork otto finn ruler pickle rosa |  | past | I sing along every night. ~ Who left the jam, who borrowed the globe?
+5 find | trumpet@11 scarf@22 | otto:3242413121201011 ruler:30312122 | crumb finn ruler rosa pickle stork otto |  | rain past | I always listen on the stairs. ~ Who played along, who borrowed the scarf?
+5 find | fish@12 alarm@42 | finn:2030404131211112 rosa:101121314142 | stork otto pickle rosa ruler crumb finn | 01 | rain past | He plays so well! I brought a present. ~ Who left the fish, who borrowed the alarm?
+5 find | bone@62 book@21 | pickle:4241516162 otto:324252626151413121 | pickle finn ruler otto stork rosa crumb |  | soot past | My dog loves the high notes. ~ Who hid the bone, who borrowed the book?
+5 find | note@22 drum@40 | ruler:30312122 finn:20101121313040 | rosa otto crumb pickle finn ruler stork |  | soot rain past | The music is lovely. But that dog! ~ Who wrote the note, who borrowed the drum?
+5 find | note@12 flute@10 | stork:22211112 pickle:424131211110 | crumb finn otto pickle stork ruler rosa |  | soot rain past | It was so dark. I never bring a letter to the wrong door… ~ Who brought the note, who borrowed the flute?
+6 quiet | metronome@22 | pickle:42322221110102 | stork otto rosa pickle ruler |  | -22B | Not a creak!
+6 quiet | kite@41 | dot:40413121 finn:2021110102 | crumb rosa dot finn ruler |  | arms3 -11P | He turned over once. Only once.
+6 quiet | candlestick@52 | crumb:52514142 pickle:42322212 dot:404131322212110102 | pickle rosa dot ruler stork crumb otto | 21 | arms3 -22B -41S | Three pairs of hands. No sound.
+6 quiet | bottle@21 can@10 | otto:32312111 dot:40413121110102 finn:201011 pickle:42413121110102 | crumb otto stork dot finn pickle ruler |  | arms2 -11P -21S -31D | Two things in one night!
+6 quiet | dumbbell@32 | otto:323130 dot:40302010 rosa:1011 pickle:42322212110102 | crumb stork ruler dot pickle rosa otto | 21 | soot arms2 -11L -22B | We are getting good at this.
+6 quiet | horn@42 | dot:4041423231 otto:32312111 finn:2021110102 | stork otto rosa crumb dot finn ruler |  | rain arms2 -11P -21S -42B | Everything is up there now. Almost.
+6 relay | bathtub@22 bathtub@32 bathtub@31 bathtub@30 bathtub@20 bathtub@21 bathtub@11 bathtub@01 bathtub@02 | crumb:5222 ruler:3032 dot:4031 finn:2030 rosa:1020 otto:3221 stork:2211 pickle:4201 bell:1202 | rosa finn stork ruler otto dot pickle crumb bell | | rain sleeper | Everybody. Even him. ~ Who took the bathtub?

@@ -2,7 +2,7 @@ Recorded sounds in Football in Style
 
 assets/sounds comes from Kickabout, another game in this repository; its tools/make_sounds.py shapes them.
 bird_a, bird_b, bird_c and crickets are cut from chirp-robin and night-crickets of the same collection, by way of Quiet Court
-(art/sounds/build.py there). Everything else you hear (music, menu sounds, the rubber stamp) is made by core/src/far/audio/Sound.java.
+(art/sounds/build.py there). Everything else you hear (music, menu sounds, the rubber stamp) is made by core/src/far/audio/Sound.java and Song.java.
 
 The kicks, bounces, footsteps, whistle, posts, crowd, applause and birdsong are layered
 and shaped by tools/make_sounds.py from these sounds of earshot by Leon Lin

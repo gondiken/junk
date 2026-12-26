@@ -140,6 +140,17 @@ public final class Art {
         box(c, x, y, size, a, 1, p == null ? 1 : p.dense, thin, p != null && p.whole);
     }
 
+    /** A cut stretched to half and tall to each side of x, y; its shadow if p is null. */
+    public void stretch(Cut c, Paper p, float x, float y, float half, float tall, int tint, float alpha) {
+        need(c.sheet, p == null ? paper : p.texture);
+        if (p == null) { one = abgr(tint, alpha); two = 255 << 24; } else colours(p, tint, tint, alpha);
+        float pu = half * 0.35f, pv = tall * 0.35f;
+        corner(x - half, y + tall, c.u, c.v, 0, 0);
+        corner(x + half, y + tall, c.u + c.du, c.v, pu, 0);
+        corner(x + half, y - tall, c.u + c.du, c.v + c.dv, pu, pv);
+        corner(x - half, y - tall, c.u, c.v + c.dv, 0, pv);
+    }
+
     private void box(Cut c, float x, float y, float size, float a, float flip, float dense, float thin, boolean whole) {
         float s = size / 100, ca = (float) Math.cos(a) * s, sa = (float) Math.sin(a) * s;
         flip *= thin;

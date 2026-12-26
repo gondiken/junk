@@ -113,12 +113,13 @@ final class Shade {
     static final String LOOSE_V =
         "attribute vec3 aPos; attribute vec2 aUv; attribute vec4 aCol; uniform mat4 uVp; varying vec2 vUv; varying vec4 vCol;\n"
         + "void main() { vUv = aUv; vCol = aCol; gl_Position = uVp * vec4(aPos, 1.0); }\n";
-    /** uKind.x: 0 round grains, 1 powdered bands (v across), 2 a picture in gold, red and shell. */
+    /** uKind.x: 0 round grains, 1 powdered bands (v across), 2 a picture in gold, red and shell, 3 print and cards in one colour. */
     static final String LOOSE_F = HEAD
         + "varying vec2 vUv; varying vec4 vCol; uniform vec4 uKind; uniform sampler2D uArt;\n"
         + "void main() {\n"
         + "  if (uKind.x < 0.5) { vec2 p = vUv * 2.0 - 1.0; float a = 1.0 - smoothstep(0.55, 1.0, dot(p, p)); gl_FragColor = vec4(vCol.rgb, vCol.a * a); }\n"
         + "  else if (uKind.x < 1.5) { float g = texture2D(uGrain, vUv * vec2(1.0, 0.045)).x, w = 1.0 - abs(vUv.y * 2.0 - 1.0); float a = smoothstep(g * 0.35 - 0.05, g * 0.35 + 0.22, w * vCol.a * 1.25); gl_FragColor = vec4(vCol.rgb * (0.75 + 0.45 * g), a * min(1.0, vCol.a * 1.6)); }\n"
+        + "  else if (uKind.x > 2.5) { gl_FragColor = vec4(vCol.rgb * (0.95 + 0.07 * texture2D(uGrain, gl_FragCoord.xy / 512.0).y), vCol.a * texture2D(uArt, vUv).x); }\n"
         + "  else { vec3 c = texture2D(uArt, vUv).rgb; vec4 g = texture2D(uGrain, gl_FragCoord.xy / 512.0);\n"
         + "    float a = smoothstep(g.x - 0.12, g.x + 0.12, c.x * 1.25 - 0.13), b = smoothstep(g.x - 0.12, g.x + 0.12, c.y * 1.25 - 0.13), s = smoothstep(0.15, 0.75, c.z);\n"
         + "    float lit = 0.72 + 0.35 * g.y + 0.30 * sin(gl_FragCoord.x * 0.004 + gl_FragCoord.y * 0.002 + uKind.y);\n"

@@ -143,7 +143,7 @@ public final class Checks {
                     Kick k = p.parts[part].way[at++];
                     float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
                     seen++;
-                    if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.println("ball off screen in " + l); }
+                    if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.printf("ball off screen in %d: %.0f %.0f%n", l, s[0], s[1]); }
                     // Nobody shoots from afar, so the goal only has to be there for a shot; and whoever is out of the picture has a mark on its edge.
                     if (!k.shot) {
                         s = o.cam.project(k.tx, 0, k.tz);

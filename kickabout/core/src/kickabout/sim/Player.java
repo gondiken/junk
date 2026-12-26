@@ -30,7 +30,7 @@ public final class Player {
     float tx, tz;
     int effort;
     float runT, sx, sz;
-    boolean slideHit;
+    boolean slideHit, slideOn;
     /** Reaction clock for keepers. */
     float react;
 

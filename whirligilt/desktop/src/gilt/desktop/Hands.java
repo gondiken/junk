@@ -6,7 +6,7 @@ import gilt.sim.*;
 /** Tries the awkward things that fingers and players do, and says of each whether it went right: leaving early, resting fingers, second fingers, swipes that come too soon, and where the camera looks. */
 public final class Hands {
     static Desk desk; static App app; static int bad; static final int W = 540, H = 1170;
-    static void start(String save) { desk = new Desk(); desk.saved = save.replace(';', '\n'); app = new App(desk); app.created(Tour.gl); app.resized(W, H); app.insets(40, 16); Tour.app = app; Tour.held = false; Tour.run(0.5f); }
+    static void start(String save) { desk = new Desk(); desk.saved = save.replace(';', '\n') + (save.contains("coach") ? "" : "\ncoach=0"); app = new App(desk); app.created(Tour.gl); app.resized(W, H); app.insets(40, 16); Tour.app = app; Tour.held = false; Tour.run(0.5f); }
     static void say(String what, boolean ok) { System.out.println((ok ? "right  " : "WRONG  ") + what); if (!ok) bad++; }
     static String kept(String key) { if (desk.saved != null) for (String l : desk.saved.split("\n")) if (l.startsWith(key + "=")) return l.substring(key.length() + 1); return "none"; }
     static void enter(int bowl) { app.go(bowl); Tour.run(2.5f); }
@@ -56,6 +56,18 @@ public final class Hands {
         int falls = 0, far = 0; double worst = 0; Tour.rnd.setSeed(3);
         for (int b = 6; b < 30; b += 4) { start("won=29;top=" + b + ";thrown=1"); enter(b); for (int k = 0; k < 60 * 25; k++) { Tour.finger(1); Tour.step(); if (app.where().startsWith("over")) { float[] c = app.spot(-1); double off = Math.abs(c[0] - W / 2.0) / W; worst = Math.max(worst, off); if (off > 0.3) far++; falls++; } } }
         say(String.format("the bowl stays in view after a fall: worst %.0f%% of the width aside in %d frames", worst * 100, falls), far == 0);
+        // The coach.
+        String on = "won=9;top=6;thrown=1;coach=1;seen="; float stand = H * 0.9f;
+        start(on + "0"); Tour.run(0.6f); swipe(0, 270, stand, 270, stand); Tour.run(1.2f); say("a lesson comes before the bowl: " + app.where(), app.where().startsWith("lesson 0"));
+        app.back(); Tour.run(1.5f); say("back ends the lesson and the bowl follows: " + app.where(), app.where().startsWith("ready bowl 10") && kept("seen").equals("1"));
+        app.back(); Tour.run(1.2f); swipe(0, 270, stand, 270, stand); Tour.run(1.2f); say("one lesson a bowl, the next one with the next visit: " + app.where(), app.where().startsWith("lesson 1"));
+        start(on + "63"); Tour.run(0.6f); swipe(0, 270, stand, 270, stand); Tour.run(1.5f); say("no lesson is given twice: " + app.where(), app.where().startsWith("ready"));
+        start(on + "63"); enter(9); win(2); Tour.run(3.2f); say("the coach sums up a match: " + app.where(), app.where().startsWith("summary")); swipe(0, 270, 1100, 270, 1100); Tour.run(0.4f); say("a tap goes on to the prize", app.where().equals("prize")); app.back(); Tour.run(1); say("and the top is yours", kept("top").equals("10"));
+        for (float t : new float[]{0.05f, 0.9f, 2.6f, 3.5f}) { start(on + "63"); enter(9); win(2); Tour.run(t); app.back(); Tour.run(1); say("a win counts when left after " + t + " s with the coach on: " + app.where(), kept("won").equals("10") && kept("top").equals("10") && app.where().startsWith("table")); }
+        start(on + "63"); enter(5); for (int k = 0; k < 2; k++) { if (k > 0) Tour.run(5); launch(); drop(0); } Tour.run(2.8f); say("it sums up a lost match too: " + app.where(), app.where().startsWith("summary")); Tour.run(9); say("and goes on by itself: " + app.where(), app.where().startsWith("ready bowl 6 0:0"));
+        start(on + "63"); enter(5); swipe(0, W - 30, 70, W - 30, 70); say("the owl in the corner turns the coach off", kept("coach").equals("0")); launch(); drop(0); Tour.run(4); say("then a fall ends as before: " + app.where(), app.where().startsWith("ready"));
+        start(on + "63"); Tour.run(0.6f); swipe(0, 340, 70, 340, 70); Tour.run(0.6f); say("the owl on the table opens its page: " + app.where(), app.where().startsWith("coach")); swipe(0, 270, 350, 270, 350); Tour.run(1.2f); say("a lesson can be played again: " + app.where(), app.where().startsWith("lesson 0")); app.back(); Tour.run(1.5f); say("and leads back to the page: " + app.where(), app.where().startsWith("coach")); app.back(); Tour.run(1); say("and to the table: " + app.where(), app.where().startsWith("table"));
+
         System.out.println(bad == 0 ? "all right" : bad + " wrong"); System.exit(bad == 0 ? 0 : 1);
     }
 }

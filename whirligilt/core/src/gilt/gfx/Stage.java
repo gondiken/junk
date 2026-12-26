@@ -14,7 +14,7 @@ public final class Stage {
     private int sVp, sAt, sEye, sGlow, sBase, sTops, sLamp, sAt2, sMine, sTheirs, sPatch, sBox;
     private int tVp, tTurn, tTeeth, tEye, tGlow, tBase, tCrown, tWhirl, tFade, tSecond;
     private int lVp, lEye, lGlow, lKind;
-    private int light, grain, crowns, rings, signs, blank;
+    private int light, grain, crowns, rings, signs, print, owl, blank;
     private final int[] bowlArt = new int[5], tableArt = new int[5];
     private final int[][] tops = new int[Design.ALL.length * 2][];
     private int soup, sheet, flat;
@@ -52,7 +52,7 @@ public final class Stage {
         light = load("light.png", false); grain = load("grain.png", true);
         Pic c = files.picture("crowns.jpg");
         crowns = g.texture(c.w, c.h, c.rgba, false); rings = whirled(c);
-        signs = load("signs.png", false);
+        signs = load("signs.png", false); print = load("print.png", false); owl = load("owl.png", false);
         for (int i = 0; i < 5; i++) { bowlArt[i] = load("bowl" + i + ".jpg", false); tableArt[i] = load("table" + i + ".jpg", false); }
         blank = g.texture(1, 1, new byte[]{0, 0, 0, -1}, true);
         java.util.Arrays.fill(tops, null);
@@ -188,15 +188,15 @@ public final class Stage {
     }
 
     // ---- Loose things ----
-    public static final int GRAINS = 0, BANDS = 1, SIGNS = 2, CROWNS = 3;
+    public static final int GRAINS = 0, BANDS = 1, SIGNS = 2, CROWNS = 3, PRINT = 4, OWL = 5;
     /** Draws and empties the soup: in the room, or flat on the screen in pixels from the top left. */
     public void loose(Soup s, int kind, boolean flat, boolean add, float time) {
         if (s.empty()) return;
         gl.use(loose);
         if (flat) { java.util.Arrays.fill(ortho, 0); ortho[0] = 2f / w; ortho[5] = -2f / h; ortho[10] = 1; ortho[12] = -1; ortho[13] = 1; ortho[15] = 1; gl.setMatrix(lVp, ortho); gl.depth(false, false); }
         else { gl.setMatrix(lVp, cam.vp); gl.depth(true, false); }
-        gl.set4(lEye, cam.ex, cam.ey, cam.ez, 0); gl.set4(lGlow, glow, 0, 0, 0); gl.set4(lKind, Math.min(kind, 2), time, 0, 0);
-        gl.bindTexture(2, kind == CROWNS ? crowns : signs);
+        gl.set4(lEye, cam.ex, cam.ey, cam.ez, 0); gl.set4(lGlow, glow, 0, 0, 0); gl.set4(lKind, kind == PRINT ? 3 : Math.min(kind, 2), time, 0, 0);
+        gl.bindTexture(2, kind == CROWNS ? crowns : kind == PRINT ? print : kind == OWL ? owl : signs);
         gl.cull(false); gl.blend(add ? Gl.BLEND_ADD : Gl.BLEND_ALPHA);
         gl.update(soup, s.d, s.n); gl.bind(soup, Soup.PARTS); gl.drawTriangles(0, s.n / 9);
         s.clear();

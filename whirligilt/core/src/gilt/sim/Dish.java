@@ -93,6 +93,15 @@ public final class Dish {
     /** Above zero inside the rim: how far it is to it. */
     public double inside(double x, double y) { return rim(Math.atan2(y, x)) - Math.sqrt(x * x + y * y); }
 
+    /** How far it is from a place to the rim in a direction (a unit vector). */
+    public double room(double x, double y, double ux, double uy) {
+        double s = 0; while (s < 2 * SIZE && inside(x + ux * s, y + uy * s) > 0) s += 0.004;
+        return s;
+    }
+
+    /** How near the rim must be behind a top for a strike to carry it out: further where the rim is low. */
+    public double reach(double x, double y) { return 0.085 + 0.045 * gap(Math.atan2(y, x)); }
+
     public double grip(double x, double y) {
         for (int i = 0; i < patches; i++) {
             double a = patchTurn + i * 2 * Math.PI / patches, dx = x - patchAt * Math.cos(a), dy = y - patchAt * Math.sin(a);

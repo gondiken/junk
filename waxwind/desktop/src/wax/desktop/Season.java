@@ -6,13 +6,13 @@ import wax.sim.*;
 
 /** Robot thumbs sail every race: what a tapper, a lazy pointer, a thoughtful beginner and a sharp sailor would get. */
 public final class Season {
-    static final int TAPPER = 0, LAZY = 1, STEADY = 2, SHARP = 3;
+    static final int TAPPER = 0, LAZY = 1, STEADY = 2, SHARP = 3, LEARNT = 4;
 
     static Race sail(int race, int ease, int who, long seed, float[] out) {
         Race r = Journey.make(race, ease);
         Random n = new Random(seed);
         Boat b = r.boats[0];
-        Rival mind = new Rival(b, who == SHARP ? 0.95f : 0.35f, false, 0);
+        Rival mind = new Rival(b, who == SHARP ? 0.95f : who == LEARNT ? 0.6f : 0.35f, false, 0);
         b.skill = 1;
         final int[] c = new int[12];
         r.listener = new Race.Listener() {
@@ -38,12 +38,12 @@ public final class Season {
                 Course.Gate g = r.next(b);
                 if (g != null) Helm.point(b, Helm.into(r, b, (float) Math.atan2(g.x - b.x, g.y - b.y), Journey.reach(race)));
             } else {
-                // Decides like a rival, but a beginner looks away now and then and points a little off.
-                if (who == STEADY && n.nextFloat() < dt / 9) wrong = 1.5f;
+                // Decides like a rival, one that does not read the water unless the turtle's lessons were learnt; a beginner looks away now and then and points a little off.
+                if (who != SHARP && n.nextFloat() < dt / 9) wrong = 1.5f;
                 wrong -= dt;
                 if (wrong <= 0) {
                     mind.think(r, dt);
-                    if (who == STEADY && b.hug == 0) b.aim += 0.10f * U.sin(r.time * 0.9f + seed);
+                    if (who != SHARP && b.hug == 0) b.aim += 0.10f * U.sin(r.time * 0.9f + seed);
                 }
             }
             r.step(dt);
