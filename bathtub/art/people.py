@@ -1,317 +1,180 @@
-"""The people of the house in their nightclothes. Side view, facing right; feet stand on y = 0, up is negative."""
+"""The people of the house as their own warmth. Side view, turned a little to us, facing right; feet stand on y = 0, up is negative.
+Everybody is warm in another place: that, and the shape, is how one knows them."""
 import numpy as np
-from ink import *
+from heat import *
 
-def lerp(a, b, t): return a + (b - a) * t
+def V(*a): return np.array(a, float)
 def knee(hip, foot, l1, l2, bend=1):
     """Where the joint between two bones lies."""
     h, f = np.array(hip, float), np.array(foot, float); d = f - h; L = min(np.hypot(*d), (l1 + l2) * .999); u = d / (np.hypot(*d) + 1e-6)
     a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); s = np.sqrt(max(l1 * l1 - a * a, 0)); return h + u * a + np.array([u[1], -u[0]]) * s * bend
 
 class Pose:
-    """phase: 0..1 of a walk or None; arm, arm2: where the hands go, from the shoulder; look: head tilt; eye: open, shut, wide, down."""
-    def __init__(s, phase=None, arm=None, arm2=None, lean=0, look=0, eye='open', mouth='flat', lift=0, crouch=0, hold=None, sway=0, feet=None):
+    """phase: 0..1 of a walk or None; arm, arm2: where the hands go from the shoulder, in parts of the arm; look: head tilt; eye: open, shut, wide, down, sly;
+    mouth: flat, smile, o, grin; feet: where they stand; crouch: how far down, 0..1; hop: how far off the floor."""
+    def __init__(s, phase=None, arm=None, arm2=None, lean=0, look=0, eye='open', mouth='flat', crouch=0, hold=None, feet=None, hop=0, sway=0, fling=0):
         s.__dict__.update(locals()); del s.__dict__['s']
 
+# h: height of the shoulders. head: half width, half height. heat: middle of the body, rim of it, face, hands, legs. step: half a stride. lift: how high the feet go.
 WHO = {
-    # height to shoulder, half width of shoulder, belly, hem; hem height; head size; skin and cloth darkness
-    'stork':  dict(h=172, sh=15, bel=15, hem=21, hemy=62, head=(17, 21), skin=.10, cloth=.16, leg=.10, shoe=16),
-    'ruler':  dict(h=132, sh=14, bel=14, hem=24, hemy=20, head=(15, 19), skin=.10, cloth=.85, leg=.1, shoe=13),
-    'rosa':   dict(h=118, sh=18, bel=22, hem=33, hemy=22, head=(17, 19), skin=.42, cloth=.20, leg=.42, shoe=13),
-    'finn':   dict(h=122, sh=20, bel=26, hem=21, hemy=52, head=(18, 19), skin=.20, cloth=.08, leg=.08, shoe=17),
-    'dot':    dict(h=60,  sh=11, bel=14, hem=17, hemy=22, head=(18, 19), skin=.26, cloth=.12, leg=.12, shoe=10),
-    'otto':   dict(h=134, sh=36, bel=27, hem=17, hemy=54, head=(15, 18), skin=.14, cloth=.75, leg=.14, shoe=14),
-    'crumb':  dict(h=112, sh=22, bel=38, hem=31, hemy=36, head=(20, 19), skin=.55, cloth=.05, leg=.7, shoe=15),
-    'pickle': dict(h=68,  sh=13, bel=19, hem=24, hemy=12, head=(15, 16), skin=.12, cloth=.45, leg=.1, shoe=12),
-    'porter': dict(h=122, sh=17, bel=18, hem=18, hemy=58, head=(17, 19), skin=.22, cloth=1.0, leg=.95, shoe=15),
-    'bell':   dict(h=120, sh=18, bel=25, hem=27, hemy=44, head=(18, 21), skin=.12, cloth=.28, leg=.12, shoe=13),
+    'stork':  dict(h=170, sh=15, bel=17, hem=23, hemy=70, head=(17, 23), heat=(.66, .36, .86, .42, .60), limb=10, shoe=20, step=36, lift=26, stoop=.10),
+    'ruler':  dict(h=138, sh=14, bel=13, hem=31, hemy=13, head=(16, 20), heat=(.52, .30, .97, .74, .5), limb=9, shoe=13, step=17, lift=8, stoop=0),
+    'rosa':   dict(h=116, sh=17, bel=22, hem=38, hemy=30, head=(18, 20), heat=(.92, .46, .84, .80, .72), limb=11, shoe=14, step=26, lift=16, stoop=0),
+    'finn':   dict(h=122, sh=25, bel=32, hem=27, hemy=52, head=(19, 19), heat=(.62, .36, .92, .80, .54), limb=16, shoe=20, step=28, lift=14, stoop=0),
+    'dot':    dict(h=60, sh=12, bel=15, hem=21, hemy=24, head=(20, 20), heat=(.98, .60, .98, .95, .92), limb=9, shoe=12, step=17, lift=15, stoop=0),
+    'otto':   dict(h=140, sh=40, bel=24, hem=19, hemy=60, head=(15, 18), heat=(.74, .46, .80, .86, .66), limb=19, shoe=17, step=29, lift=13, stoop=.03),
+    'crumb':  dict(h=108, sh=24, bel=43, hem=35, hemy=36, head=(20, 19), heat=(1.0, .50, .90, 1.0, .66), limb=16, shoe=17, step=22, lift=12, stoop=0),
+    'pickle': dict(h=70, sh=14, bel=21, hem=28, hemy=11, head=(17, 18), heat=(.50, .28, .80, .94, .5), limb=10, shoe=11, step=11, lift=7, stoop=.34),
+    'porter': dict(h=122, sh=18, bel=18, hem=20, hemy=54, head=(18, 20), heat=(.50, .30, .92, .84, .42), limb=12, shoe=15, step=26, lift=12, stoop=0),
+    'bell':   dict(h=124, sh=18, bel=25, hem=31, hemy=40, head=(19, 22), heat=(.60, .34, .70, 1.0, .74), limb=11, shoe=14, step=22, lift=9, stoop=.04),
 }
+for n, d in dict(rosa=dict(sh=14, bel=15, hem=30, h=114), finn=dict(sh=20, bel=19, hem=20, limb=13), otto=dict(h=98, sh=15, bel=13, hem=15, hemy=42, head=(17, 19), limb=10, shoe=12, step=24, lift=20), crumb=dict(h=120, sh=18, bel=20, hem=22, limb=12),
+                 pickle=dict(h=118, sh=14, bel=14, hem=27, hemy=16, head=(16, 19), heat=(.84, .46, .92, .9, .6), shoe=12, step=20, lift=10, stoop=0)).items(): WHO[n + '2'] = {**WHO[n], **d, 'young': True}
 
-# Eleven years ago some of them looked different.
-for n, d in dict(rosa=dict(sh=15, bel=16, hem=26, h=116), finn=dict(sh=17, bel=17, hem=17), otto=dict(h=98, sh=14, bel=12, hem=13, hemy=40, head=(16, 18), cloth=.18, shoe=12), crumb=dict(h=118, sh=17, bel=18, hem=20, head=(17, 20)),
-                 pickle=dict(h=116, sh=14, bel=14, hem=23, hemy=18, head=(15, 18), cloth=.62, shoe=12)).items(): WHO[n + '2'] = {**WHO[n], **d, 'young': True}
+def hand(s, at, to, r, heat, grip=False, far=False, spread=1.0, bell=False):
+    """A palm and fingers that melt together. to: the way the arm comes in."""
+    to = to / (np.hypot(*to) + 1e-6); n = V(-to[1], to[0]); e = heat - .22 - (.08 if far else 0); c = heat - (.10 if far else 0); P = [([at - to * r * .5, at + to * r * .35], [r * 1.55, r * 1.75], c, e)]
+    for i, a in enumerate((-.62, -.2, .2, .58)):
+        d = to * np.cos(a * spread) + n * np.sin(a * spread); b = at + to * r * .45 + n * (i - 1.5) * r * .40; L = r * (1.05 if not grip else .45) * (1.35 if bell else 1) * (1 - .12 * abs(i - 1.3))
+        P.append(([b, b + d * L], [r * .66, r * .50], c + (.06 if bell else 0), e + (.1 if bell else 0)))
+    d = to * .45 - n * .9; P.append(([at - to * r * .1 - n * r * .5, at + d * r * 1.25], [r * .72, r * .55], c, e)); s.flesh(P)
 
-def leg(s, hip, foot, w, d, shoe, who, up=0, far=False, s_still=False):
-    l = max(4, np.hypot(hip[0] - foot[0], hip[1] - foot[1] + 3) * .503 if s_still else (abs(hip[1]) + 1) * .512); k = knee(hip, (foot[0], foot[1] - 3), l, l, 1); dark = .35 if far else 0
-    bare = who == 'bell'
-    p = s.stroke_path([hip, k, (foot[0], foot[1] - 3)], w, taper=0, press=.1, wob=.2); s.paper(p, .8); s.wash(p, d + dark * .5, edge=.6, wob=.4)
-    s.pen([[(hip[0] - w * .5, hip[1]), (k[0] - w * .5, k[1]), (foot[0] - w * .42, foot[1] - 4)], [(hip[0] + w * .5, hip[1]), (k[0] + w * .5, k[1]), (foot[0] + w * .42, foot[1] - 5)]], 1.3)
-    s.push(foot[0], foot[1], up)
-    a = shoe
-    if bare:
-        f = [(-a * .35, -7), (-a * .42, -1), (a * .2, 0), (a * .85, 0), (a * .95, -3), (a * .4, -6), (a * .1, -9)]
-        s.paper(blob(f), .8); s.wash(blob(f), d + dark * .4, edge=.4, wob=.3); s.pen(f, 1.3, closed=True); s.pen([[(a * (.62 + .11 * i), -1.2), (a * (.64 + .11 * i), -3)] for i in range(3)], .8)
-    elif who == 'rosa' or who == 'ruler':
-        f = [(-a * .5, -8), (-a * .5, -1), (a * .1, -1), (a * .9, 0), (a * .95, -3), (a * .35, -7), (0, -10)]
-        s.paper(blob(f), .8); s.wash(blob(f), 1.0, wob=.3); s.pen(f, 1.3, closed=True); s.pen([(-a * .45, -3), (-a * .5, 0)], 2.4)
-        if who == 'rosa': s.paper(oval(a * .75, -6, 3.4, 3)); s.pen(oval(a * .75, -6, 3.2, 3, lop=.1), 1, closed=True)
-    else:
-        big = 1.15 if who in ('otto', 'finn', 'crumb') else 1
-        f = [(-a * .5, -7), (-a * .6, -1), (a * .2, 0), (a * .95 * big, 0), (a * 1.02 * big, -4), (a * .5, -8 * big), (0, -9)]
-        s.paper(blob(f), .8); s.wash(blob(f), {'stork': 1.0, 'finn': 1.1, 'otto': .2, 'crumb': 1.1, 'dot': .9, 'pickle': .8, 'porter': 1.4}.get(who, .8), wob=.3); s.pen(f, 1.4, closed=True)
-        if who == 'dot':
-            for x in (.55, .8): s.paper(oval(a * x, -9, 1.6, 4, .3), .6); s.pen(oval(a * x, -9.5, 1.6, 4, .3), .9, closed=True)
-        if who == 'pickle': s.wash(oval(a * .7, -7, 5, 4), .2); s.pen([[(a * .7 + np.cos(t) * 4, -8 + np.sin(t) * 3), (a * .7 + np.cos(t) * 6.5, -8 + np.sin(t) * 5)] for t in np.linspace(3.3, 6.4, 7)], .9)
+def arm(s, sh, h, c, who, far=False, grip=False, bend=-1, L=None):
+    w = c['limb']; core, rim, _, hd, _ = c['heat']; L = L or c['h'] * (.235 if c['h'] > 90 else .30); d = np.array(h, float); l = np.hypot(*d) + 1e-6; to = np.array(sh) + d * min(1, L * 1.97 / l); e = knee(sh, to, L, L, bend)
+    k = -.10 if far else 0; cloth = core * .55 + rim * .45 + k; r = max(4.2, w * .40)
+    if who == 'otto' and not c.get('young'): s.flesh([([sh, lerp(np.array(sh), e, .5), e], [w * 1.35, w * 1.5, w * .92], .95 + k, .50 + k), ([e, lerp(e, to, .35), to], [w * .95, w * 1.05, w * .55], .84 + k, .46 + k)])
+    else: s.flesh([([sh, e], [w * 1.25, w], cloth + .06, rim + k), ([e, lerp(e, to, .82)], [w, w * .86], cloth, rim + k)])
+    v = to - e; hand(s, to, v, r * (1.25 if who in ('crumb', 'finn') else 1), hd, grip, far, .5 if grip else 1, who == 'bell'); return to
+
+def leg(s, hip, foot, c, who, up, far, still):
+    w = c['limb']; t = c['heat'][4] - (.10 if far else 0); l = max(4, np.hypot(hip[0] - foot[0], hip[1] - foot[1] + 4) * .504 if still else (abs(hip[1]) + 2) * .52); a = V(foot[0], foot[1] - 5); k = knee(hip, a, l, l, 1); cold = -.20
+    s.flesh([([hip, k], [w * 1.2, w * .92], t + .04, t - .24), ([k, a], [w * .92, w * .66], t - .06, t - .28)])
+    s.push(foot[0], foot[1], up); q = c['shoe']; sh = .30 - (.06 if far else 0)
+    if who == 'bell':
+        P = [([(-q * .35, -4), (q * .55, -3)], [8, 6], .86, .56)] + [([(q * .55, -3), (q * (.85 + .06 * (i % 2)), -2.6 - i * .5)], [3.4, 2.8], .9, .62) for i in range(3)]; s.flesh(P)
+    elif who in ('ruler', 'rosa') or who == 'pickle' and c.get('young'): s.flesh([([(-q * .42, -5), (q * .2, -5), (q * .85, -2.6)], [9, 8, 4.4], sh + .16, sh - .04), ([(-q * .5, -5), (-q * .52, -1)], [4, 3], sh, sh - .1)])
+    else: big = 1.25 if who in ('otto', 'finn', 'crumb') else 1; s.flesh([([(-q * .32, -4.6 * big), (q * .72, -4 * big)], [9 * big, 8 * big], sh + .14, sh - .06)])
     s.pop()
 
-def hand(s, p, ang, skin, big=1.0, grip=False):
-    s.push(p[0], p[1], ang, big)
-    if grip: f = [(-2, -3.6), (4, -4.2), (6.5, -1), (5.5, 3.4), (0, 4)]
-    else: f = [(-2, -3), (3, -3.6), (9, -2.6), (10, -.4), (6, 1), (9, 2.4), (6, 3.6), (0, 3.4)]
-    s.paper(blob(f), .7); s.wash(blob(f), skin, wob=.2, edge=.35); s.pen(f, 1.15, closed=True)
-    s.pen([(1, -3.2), (3.5, -6.2), (5, -5.4)] if not grip else [(1, -4), (4.5, -5)], 1.5); s.pop()
+def face(s, who, p, c, t):
+    rx, ry = c['head']; f = c['heat'][2]; yo = c.get('young'); at = lambda x, y: V(x * rx, y * ry)
+    # Skull, jaw, cheek and nose flow into one warm shape; the nose is the coldest part of anybody.
+    nose = dict(stork=(1.62, .30, .62, .26), ruler=(1.22, .04, .40, .20), rosa=(1.18, .10, .44, .30), finn=(1.30, .10, .62, .46), dot=(1.10, .06, .34, .24), otto=(1.18, .16, .50, .36), crumb=(1.26, .14, .62, .50), pickle=(1.36, .26, .52, .30), porter=(1.24, .10, .50, .32), bell=(1.42, .24, .66, .36))[who]
+    jaw = dict(stork=(.24, .78, 1.0), ruler=(.30, .66, .8), otto=(.34, .62, 1.45), dot=(.14, .48, 1.35), crumb=(.18, .56, 1.6), finn=(.25, .5, 1.4), bell=(.22, .66, 1.2)).get(who, (.26, .60, 1.1))
+    P = [([at(-.12, -.28), at(.12, -.02)], [rx * 1.86, rx * 1.78], f, f - .30), ([at(jaw[0], jaw[1] - .1), at(jaw[0] + .08, jaw[1])], [rx * jaw[2] * 1.05, rx * jaw[2]], f - .02, f - .28),
+         ([at(.62, -.22), at(nose[0], nose[1])], [rx * nose[3], rx * nose[2]], f - .16, f - .40)]
+    if who in ('finn', 'crumb', 'dot', 'bell'): P.append(([at(.42, .34)], [rx * .95], f + .04, f - .2))
+    s.flesh(P, melt=20); s.cool(poly(oval(*at(nose[0] + .02, nose[1] + .02), rx * nose[2] * .36, rx * nose[2] * .34)), .22, 1.6)
+    # Eyes: the hottest spots, with a cold pupil that says where they look.
+    e = p.eye; ex, ey = rx * .50, -ry * .20; er = 5.3 if who not in ('dot', 'rosa') else 6.2; two = ((ex + er * 1.62, ey - .3, er * .84), (ex, ey, er))
+    for i, (x, y, r) in enumerate(two):
+        if e == 'shut': s.body(stroke([(x - r * .8, y), (x, y + r * .42), (x + r * .8, y - .2)], 2.5), .14); continue
+        k = {'wide': 1.28, 'down': .86, 'sly': .9}.get(e, 1); s.body(oval(x, y, r * k * .98, r * k * 1.12), 1.0, .97, 2); dx, dy = {'down': (.25, .38), 'sly': (-.42, .1), 'wide': (.12, 0)}.get(e, (.34, .04)); s.body(oval(x + dx * r, y + dy * r, r * (.44 if e != 'wide' else .34), r * (.56 if e != 'wide' else .42)), .02)
+        if e in ('sly', 'down'): s.cool(poly(np.vstack([oval(x, y, r * 1.1, r * 1.2)[15:], [(x + r * 1.1, y - r * .15), (x - r * 1.1, y - r * (.05 if e == 'sly' else .25))]])), .36)
+    br = {'wide': -4.2, 'shut': 1.5, 'down': -.5, 'sly': 1.8}.get(e, 0); bw = {'otto': 4.6, 'finn': 4.6, 'crumb': 4.2, 'bell': 4.4, 'stork': 3.2, 'pickle': 2.6}.get(who, 2.6); ti = 1.8 if e == 'sly' else -.8
+    s.body(stroke([(ex - 5.5, ey - 9.4 + br - ti), (ex + 1, ey - 11 + br), (ex + 6, ey - 9.8 + br + ti)], bw, bw * .8), .16 if who not in ('bell', 'pickle') or yo else .42)
+    s.body(stroke([(ex + 9, ey - 10 + br + ti), (ex + 14, ey - 9.6 + br - ti)], bw * .85, bw * .6), .16 if who not in ('bell', 'pickle') or yo else .42)
+    mx, my = jaw[0] * rx + rx * .34, ry * (jaw[1] + .02)
+    if who == 'finn' and not yo: return
+    m = p.mouth
+    if m == 'o': s.body(oval(mx + 1, my, 4.2, 5.2), 1.0, .30, 3)
+    elif m == 'grin': z = [(mx - 8, my - 4), (mx + 1, my - 2.6), (mx + 8, my - 5), (mx + 5, my + 3), (mx - 2, my + 4)]; s.body(blob(z), .06); s.body(poly([(mx - 6, my - 3), (mx + 1, my - 2), (mx + 6.5, my - 4), (mx + 5, my - .6), (mx - 4, my + .4)]), 1.0)
+    else: s.body(stroke({'flat': [(mx - 5, my), (mx + 1, my + .8), (mx + 5, my - .6)], 'smile': [(mx - 7, my - 2.6), (mx - 1, my + 1.8), (mx + 6, my - 2.6)], 'sad': [(mx - 5, my + 2), (mx, my - .4), (mx + 5, my + 2.6)]}[m], 2.7, 2.1), .12)
 
-def arm(s, sh, h, w, sleeve, skin, who, cuff=.62, bend=-1, pattern=None, far=False, grip=False):
-    d = np.hypot(h[0], h[1]); L = WHO[who]['h'] * .235 if who not in ('dot', 'pickle') or WHO[who].get('young') else WHO[who]['h'] * .30
-    to = np.array(sh) + np.array(h) * min(1, L * 1.97 / (d + 1e-6)); e = knee(sh, to, L, L, bend); c = e + (to - e) * cuff
-    ang = np.arctan2(*(to - e)[::-1]); hand(s, to, ang, skin + (.12 if far else 0), (.95 if WHO[who].get('young') else {'otto': 1.35, 'finn': 1.2, 'dot': .75, 'pickle': .8, 'crumb': 1.2}.get(who, 1)), grip)
-    if cuff < .95:
-        p = s.stroke_path([e, to], w * .62, taper=0, press=.1, wob=.1); s.paper(p, .6); s.wash(p, skin + (.1 if far else 0), wob=.3, edge=.4)
-        n = np.array([-(to - e)[1], (to - e)[0]]) / (np.hypot(*(to - e)) + 1e-6) * w * .3; s.pen([[c + n, to + n * .8], [c - n, to - n * .8]], 1.15)
-    q = [np.array(sh, float), e, c]; p = s.stroke_path(q, w, taper=0, press=.12, wob=.3); s.paper(p, .8); s.wash(p, sleeve + (.14 if far else 0), wob=.5)
-    if pattern: pattern(s, p, q, w)
-    v = [np.array(sh), e, c]; k = []
-    for g in (1, -1):
-        l = []
-        for i, a in enumerate(v):
-            t = (v[min(i + 1, 2)] - v[max(i - 1, 0)]); t = t / (np.hypot(*t) + 1e-6); l.append(a + np.array([-t[1], t[0]]) * w * .5 * g * (1.12 if i == 2 else 1))
-        k.append(l)
-    s.pen(k + ([[k[0][2], k[1][2]]] if who != 'otto' or WHO[who].get('young') else []), 1.45)
-    if who == 'otto' and not WHO[who].get('young'):
-        z = oval(sh[0], sh[1] + 2, w * .62, w * .62); s.paper(z, .5); s.wash(z, WHO[who]['cloth'], wob=.3); s.pen(z[10:], 1.4)
-    return to, ang
+def specs(s, rx, ry, r):
+    """Glass lets no warmth through: black panes."""
+    for x in (rx * .50 + r * 1.75, rx * .46): s.body(oval(x, -ry * .19, r, r * .96), .03, .16, 2.4); s.body(stroke([(x - r * .5, -ry * .19 - r * .3), (x - r * .1, -ry * .19 - r * .55)], 2), .42)
+    s.body(stroke([(rx * .46 - r, -ry * .22), (-rx * .5, -ry * .08)], 2.2), .10)
 
-def face(s, who, p, c):
-    """Head drawn around 0, 0 (its middle), looking right."""
-    rx, ry = c['head']; sk = c['skin']; o = lambda *q: [(x * rx, y * ry) for x, y in q]
-    jaw = {'stork': [(-.75, -.6), (-.9, .1), (-.55, .75), (.1, 1.02), (.62, .95), (.78, .4), (.82, -.3), (.55, -.95), (-.2, -1.05)],
-           'otto': [(-.85, -.6), (-.95, .2), (-.7, .85), (.2, 1.1), (.85, .95), (.95, .3), (.85, -.4), (.4, -1), (-.3, -1.02)],
-           'dot': [(-.95, -.4), (-1, .3), (-.6, .85), (.15, 1), (.75, .8), (.98, .25), (.88, -.4), (.4, -.98), (-.45, -.98)],
-           }.get(who, [(-.9, -.5), (-.98, .2), (-.62, .82), (.1, 1.02), (.7, .85), (.9, .3), (.86, -.35), (.45, -.98), (-.35, -1.0)])
-    h = blob(o(*jaw)); s.paper(h, 1); s.wash(h, sk, edge=.35, wob=.4); 
-    # Shade at the back of the head and a warm cheek.
-    s.wash(blob(o((-.95, -.5), (-.98, .3), (-.6, .85), (-.25, .9), (-.5, .2), (-.5, -.6))), .16 + sk * .3, edge=0, wob=1.2)
-    s.wash(oval(rx * .42, ry * .38, rx * .24, ry * .16), .17 + sk * .25, edge=0, soft=1.4)
-    s.pen(o(*jaw), 1.6, closed=True)
-    n = {'stork': 1.75, 'ruler': 1.0, 'rosa': .95, 'finn': 1.25, 'dot': .62, 'otto': .9, 'crumb': 1.15, 'pickle': 1.3, 'bell': 1.45, 'porter': 1.0}[who]
-    droop = {'stork': .30, 'bell': .34, 'pickle': .25}.get(who, .08)
-    nose = o((.72, -.16), (.80 + .30 * n, -.02 + droop * .4), (.84 + .42 * n, .14 + droop), (.72 + .28 * n, .30 + droop * .8), (.68, .26))
-    np_ = curve(nose); s.paper(poly(np_), .2); s.wash(poly(np_), sk + .10, edge=.3, wob=.3); s.pen(nose, 1.6, taper=.2)
-    # Eyes: the near one, and the far one just showing.
-    ex, ey = rx * .44, -ry * .16
-    e = p.eye
-    if e == 'shut': s.pen([[(ex - 3.6, ey), (ex, ey + 2), (ex + 3.6, ey + .3)], [(ex + 8, ey + .4), (ex + 10, ey + 1.6), (ex + 12, ey + .2)]], 1.3)
-    else:
-        big = 1.5 if e == 'wide' else 1; oy = 1.4 if e == 'down' else 0
-        if e == 'wide':
-            for x in (ex, ex + 9): q = oval(x, ey, 4.4, 5); s.paper(q, 0); s.pen(q, 1.1, closed=True)
-        s.fill(poly(oval(ex + (1 if e == 'wide' else 0), ey + oy, 1.75, 2.3 if e != 'wide' else 1.9)), 2.2, 0); s.fill(poly(oval(ex + 9.4, ey + oy, 1.5, 2.1)), 2.2, 0)
-    br = {'open': 0, 'wide': -4, 'shut': 1, 'down': -1}[e]; bw = {'otto': 2.8, 'finn': 3, 'crumb': 2.4, 'bell': 2.4, 'stork': 2}.get(who, 1.3)
-    s.pen([[(ex - 4.5, ey - 6.5 + br), (ex, ey - 8.4 + br), (ex + 4, ey - 7 + br)], [(ex + 7.5, ey - 7.5 + br), (ex + 11, ey - 7.8 + br)]], bw)
-    mx, my = rx * .60, ry * .58
-    if who not in ('otto', 'finn') or c.get('young'):
-        m = {'flat': [(mx - 5, my), (mx + 1, my + .8), (mx + 5, my)], 'smile': [(mx - 6, my - 2), (mx - 1, my + 1.5), (mx + 5, my - 1.5)],
-             'sad': [(mx - 5, my + 2), (mx, my), (mx + 5, my + 2.4)], 'o': oval(mx + 1, my + .5, 2.6, 3.2), 'grin': [(mx - 7, my - 3), (mx - 2, my + 2.5), (mx + 5, my - 2)]}[p.mouth]
-        if p.mouth == 'o': s.fill(poly(m), 1.8, 0)
-        else: s.pen(m, 1.4, taper=.6)
-    ear = oval(-rx * .28, ry * .06, rx * .17, ry * .2, .1)
-    if who not in ('rosa', 'dot', 'ruler', 'pickle'): s.paper(ear, .3); s.wash(ear, sk + .06, wob=.2); s.pen(ear, 1.2, closed=True); s.pen([(-rx * .32, 0), (-rx * .24, ry * .1)], .8)
-
-def tufts(s, pts, r, w=1.1, d=1.6, n=60, seed=1, spread=1.0):
-    """Curly or bristly hair as short pen marks over an area."""
-    g = np.random.default_rng(seed); l = []
-    for _ in range(n):
-        i = g.integers(len(pts)); x, y = pts[i]; x += g.normal(0, r * .25); y += g.normal(0, r * .25); a = g.uniform(0, 6.28); q = r * .28 * spread
-        l.append([(x + np.cos(a + t) * q, y + np.sin(a + t) * q) for t in np.linspace(0, 4.2, 6)])
-    s.pen(l, w, d)
-
-def hair(s, who, c, p, back=False):
-    rx, ry = c['head']
-    if who == 'stork' and not back:
-        k = [(-rx * .98, -ry * .35), (-rx * .7, -ry * 1.2), (-rx * .1, -ry * 1.45), (rx * .55, -ry * 1.1), (rx * .92, -ry * .5)]; b = [(rx * .4, -ry * .5), (-rx * .3, -ry * .42)]
-        tip = [(-rx * .1, -ry * 1.42), (-rx * .9, -ry * 2.0), (-rx * 1.9, -ry * 1.55), (-rx * 2.35, -ry * .7), (-rx * 1.9, -ry * .9), (-rx * 1.35, -ry * 1.0), (-rx * .9, -ry * .65)]
-        q = poly(np.vstack([curve(k), b])); t = blob(tip)
-        for z in (t, q): s.paper(z, .8); s.wash(z, .16, wob=.5)
-        s.pen(tip[:-1], 1.5); s.pen(k, 1.6)
-        for i in range(4): u = i / 4 + .1; s.wash(s.stroke_path([(lerp(-rx * .95, rx * .55, u), -ry * .5), (lerp(-rx * .75, rx * .35, u), -ry * 1.05), (lerp(-rx * .4, rx * .1, u), -ry * 1.38)], 3, wob=.1), .75, wob=.3)
-        for u in (.25, .55, .8): x, y = lerp(-rx * .5, -rx * 2, u), -ry * (1.75 - .35 * abs(u - .4)); s.wash(s.stroke_path([(x - 2, y - 7), (x + 1, y + 9)], 3.2, wob=.1), .75, wob=.3)
-        z = blob([(-rx * 1.08, -ry * .28), (rx * .98, -ry * .46), (rx * .98, -ry * .72), (-rx * 1.05, -ry * .60)]); s.paper(z, .6); s.wash(z, .1, wob=.3); s.pen([(-rx * 1.06, -ry * .30), (0, -ry * .42), (rx * .98, -ry * .46), (rx * 1.0, -ry * .7), (0, -ry * .7), (-rx * 1.05, -ry * .58)], 1.4, closed=True)
-        z = oval(-rx * 2.35, -ry * .5, 6, 6, lop=.12); s.paper(z); s.wash(z, .3); s.pen(z, 1.3, closed=True)
-        m = [(rx * .35, ry * .5), (rx * .75, ry * .38), (rx * 1.25, ry * .62), (rx * .8, ry * .66)]; s.fill(blob(m), 1.5, .3)
-    if who == 'ruler':
-        k = [(-rx * .95, ry * .35), (-rx * 1.12, -ry * .4), (-rx * .7, -ry * 1.12), (rx * .1, -ry * 1.2), (rx * .82, -ry * .75), (rx * .86, -ry * .45), (rx * .2, -ry * .72), (-rx * .3, -ry * .3), (-rx * .45, ry * .2)]
-        z = blob(k); s.paper(z, .5); s.wash(z, 1.25, pool=.7); s.pen([[(-rx * .8 + i * 3.4, -ry * .1 - i * 2), (-rx * .75 + i * 5, -ry * .75 - i), (i * 4 - 1, -ry * 1.02 + i)] for i in range(4)], .9, 2)
-        z = oval(-rx * .95, -ry * 1.12, 8.5, 8, lop=.1); s.paper(z, .5); s.wash(z, 1.35); s.pen(z, 1.4, closed=True); s.pen([(-rx * 1.7, -ry * 1.5), (-rx * .3, -ry * .8)], 1.5)
-        for x in (rx * .44, rx * .44 + 10): g = oval(x, -ry * .15, 5.6, 5.4); s.pen(g, 1.3, closed=True)
-        s.pen([[(rx * .44 - 5.6, -ry * .18), (-rx * .3, -ry * .06)]], 1.1)
-    if c.get('young') and who in ('rosa', 'otto', 'pickle'):
-        if back: return
-        return young(s, who, rx, ry)
-    if who == 'rosa' and back:
-        g = np.random.default_rng(3); z = [(np.cos(t) * rx * (1.75 + .14 * np.sin(5 * t)) - rx * .22, np.sin(t) * ry * (1.85 + .12 * np.cos(6 * t)) - ry * 1.05) for t in np.linspace(0, 6.28, 26, endpoint=False)]
-        s.paper(blob(z), 1); s.wash(blob(z), 1.15, pool=.8, wob=1.6)
-        t = [(np.cos(a) * rx * 1.6 * r - rx * .22, np.sin(a) * ry * 1.7 * r - ry * 1.05) for a, r in zip(g.uniform(0, 6.28, 150), np.sqrt(g.uniform(0, 1.1, 150)))]; tufts(s, t, 15, 1.3, 2.3, 170, 4)
-    if who == 'rosa' and not back:
-        g = np.random.default_rng(5); t = [(x * rx, y * ry) for x, y in [(-.8, -.7), (-.4, -.95), (.05, -1.02), (.5, -.95), (.82, -.65), (-.95, -.3), (-.9, .1)]]
-        for x, y in t: z = oval(x, y, 7, 7, lop=.15, seed=int(x + 90)); s.wash(z, 1.15, wob=.8)
-        tufts(s, t, 13, 1.2, 2.2, 46, 6)
-        z = blob([(-rx * 1.05, -ry * .5), (-rx * .4, -ry * 1.05), (rx * .5, -ry * 1.12), (rx * .92, -ry * .72), (rx * .85, -ry * .55), (rx * .4, -ry * .86), (-rx * .3, -ry * .8), (-rx * .9, -ry * .28)]); s.paper(z, .3); s.wash(z, .14, wob=.3); s.pen([(-rx * 1.05, -ry * .5), (-rx * .4, -ry * 1.05), (rx * .5, -ry * 1.12), (rx * .92, -ry * .72), (rx * .85, -ry * .55), (rx * .4, -ry * .86), (-rx * .3, -ry * .8), (-rx * .9, -ry * .28)], 1.3, closed=True)
-        s.pen(oval(-rx * .5, ry * .55, 3.6, 4), 1.5, closed=True)
-    if who == 'finn':
-        if c.get('young'): b = [(-rx * .75, ry * .1), (-rx * .62, ry * .5), (-rx * .3, ry * .35), (-rx * .35, -ry * .2)]
-        else: b = [(-rx * .75, ry * .2), (-rx * .9, ry * .9), (-rx * .3, ry * 1.75), (rx * .45, ry * 1.95), (rx * 1.05, ry * 1.35), (rx * 1.12, ry * .62), (rx * .62, ry * .40), (rx * .1, ry * .55), (-rx * .35, ry * .15)]
-        z = blob(b); s.paper(z, .6); s.wash(z, .14, wob=1); g = np.random.default_rng(2)
-        if c.get('young'): s.wash(z, .9, wob=.4); s.pen(b, 1.2, closed=True)
-        else: s.pen([[(x, y), (x + g.normal(-1, 2), y + 6), (x + g.normal(0, 3), y + 12 + g.normal(0, 3))] for x, y in [(lerp(-rx * .7, rx * .95, u), lerp(ry * .55, ry * 1.35, v)) for u, v in g.uniform(0, 1, (44, 2))]], .95, 1.3)
-        if not c.get('young'): s.pen(b[:7], 1.4); s.pen([(rx * .3, ry * .62), (rx * .62, ry * .70), (rx * .9, ry * .62)], 1.6)
-        k = [(-rx * 1.05, -ry * .42), (-rx * 1.12, -ry * 1.05), (-rx * .3, -ry * 1.42), (rx * .7, -ry * 1.35), (rx * .98, -ry * .85), (rx * .92, -ry * .5)]; z = poly(np.vstack([curve(k), [(rx * .4, -ry * .5), (-rx * .4, -ry * .36)]])); s.paper(z, .6); s.wash(z, 1.1, pool=.6); s.pen(k, 1.5)
-        z = blob([(rx * .3, -ry * .55), (rx * 1.5, -ry * .42), (rx * 1.55, -ry * .25), (rx * .5, -ry * .36)]); s.fill(z, 1.9); s.paper(oval(rx * .5, -ry * .95, 4.5, 5), 0); s.pen(oval(rx * .5, -ry * .95, 4, 4.6), 1, closed=True); s.pen([[(rx * .5, -ry * 1.12), (rx * .5, -ry * .78)], [(rx * .36, -ry * .86), (rx * .5, -ry * .78), (rx * .64, -ry * .86)]], .9)
-    if who == 'dot':
-        if back:
-            for a, x, y in ((-2.5, -rx * .9, -ry * .35),):
-                b = [(x, y), (x - 13, y - 11), (x - 25, y - 4), (x - 27, y + 9), (x - 17, y + 6), (x - 8, y + 5)]; s.paper(blob(b), .6); s.wash(blob(b), 1.3); s.pen(b, 1.4, closed=True)
-        else:
-            k = [(-rx * 1.03, ry * .25), (-rx * 1.12, -ry * .45), (-rx * .6, -ry * 1.12), (rx * .2, -ry * 1.18), (rx * .85, -ry * .72), (rx * .93, -ry * .32), (rx * .5, -ry * .52), (rx * .1, -ry * .44), (-rx * .35, -ry * .30), (-rx * .65, ry * .2)]
-            z = blob(k); s.paper(z, .5); s.wash(z, 1.3, pool=.7); s.pen([[(-rx * .2 + i * 4, -ry * 1.05), (rx * (.05 + .2 * i), -ry * .75), (rx * (.1 + .24 * i), -ry * .48)] for i in range(4)], .9, 2.2)
-            b = [(-rx * .5, -ry * 1.0), (-rx * .95, -ry * 1.75), (-rx * 1.7, -ry * 1.7), (-rx * 1.75, -ry * 1.05), (-rx * 1.1, -ry * .8)]; s.paper(blob(b), .6); s.wash(blob(b), 1.3); s.pen(b, 1.4, closed=True)
-            z = oval(-rx * .72, -ry * .95, 4.6, 4); s.paper(z, .4); s.wash(z, .25, wob=.2); s.pen(z, 1.2, closed=True)
-    if who == 'otto':
-        s.wash(blob([(-rx * .95, -ry * .1), (-rx * 1.0, -ry * .7), (-rx * .3, -ry * 1.08), (rx * .4, -ry * 1.04), (rx * .85, -ry * .6), (rx * .2, -ry * .74), (-rx * .5, -ry * .3)]), 1.2)
-        s.pen([[(-rx * .7, -ry * .4 - i * 2), (0, -ry * (.82 + i * .06)), (rx * .7, -ry * (.68 + .08 * i))] for i in range(3)], 1, 2.1)
-        for g, x in ((1, rx * .8), (-1, rx * .45)):
-            m = [(x, ry * .42), (x + g * 8, ry * .60), (x + g * 15, ry * .50), (x + g * 18, ry * .22), (x + g * 14.5, ry * .14)]; s.pen(m, 4.2, 2, taper=.85)
-        s.pen([(rx * .45, ry * .82), (rx * .75, ry * .84)], 1.4)
-    if who == 'crumb':
-        k = [(-rx * .98, -ry * .5), (-rx * 1.0, -ry * .95), (rx * .75, -ry * 1.12), (rx * .88, -ry * .62)]; q = [(-rx * 1.0, -ry * .95), (-rx * 1.6, -ry * 1.6), (-rx * 1.1, -ry * 2.25), (-rx * .35, -ry * 2.1), (rx * .15, -ry * 2.5), (rx * .95, -ry * 2.2), (rx * 1.25, -ry * 1.6), (rx * .75, -ry * 1.1)]
-        z = poly(np.vstack([curve(q), k[:1], k[3:]])); s.paper(z, .8); s.wash(z, .06, wob=.5); s.wash(blob([(-rx * 1.3, -ry * 1.6), (-rx * .9, -ry * 1.05), (-rx * .2, -ry * 1.1), (-rx * .7, -ry * 1.5), (-rx * .8, -ry * 2)]), .3, edge=0, wob=1.4); s.pen(q, 1.6); s.pen([k[0], k[1], k[2], k[3], (-rx * .1, -ry * .62)], 1.5, closed=True, smooth=False)
-        s.pen([[(-rx * .5, -ry * 1.15), (-rx * .7, -ry * 1.6)], [(0, -ry * 1.2), (rx * .02, -ry * 1.75)], [(rx * .45, -ry * 1.2), (rx * .6, -ry * 1.6)]], 1.1)
-        if not c.get('young'): m = [(rx * .25, ry * .46), (rx * .7, ry * .34), (rx * 1.15, ry * .5), (rx * .75, ry * .60)]; s.fill(blob(m), 2.2, .2)
-    if who == 'pickle':
-        k = [(-rx * .95, ry * .4), (-rx * 1.1, -ry * .4), (-rx * .6, -ry * 1.12), (rx * .3, -ry * 1.12), (rx * .85, -ry * .6), (rx * .5, -ry * .62), (0, -ry * .5), (-rx * .5, ry * .2)]
-        z = blob(k); s.paper(z, .5); s.wash(z, .13); s.pen(k, 1.3, closed=True); z = oval(-rx * .35, -ry * 1.5, 9, 8, lop=.15); s.paper(z); s.wash(z, .14); s.pen(z, 1.3, closed=True)
-        s.pen([[(-rx * .35 + np.cos(t) * r, -ry * 1.5 + np.sin(t) * r) for t, r in zip(np.linspace(0, 9, 18), np.linspace(1, 7, 18))], [(-rx * .8, -ry * .2), (-rx * .3, -ry * .8), (rx * .3, -ry * .95)], [(-rx * .7, 0), (0, -ry * .65)]], .95, 1.3)
-        for x in (rx * .44, rx * .44 + 10): g = oval(x, -ry * .10, 6.2, 6.2); s.wash(g, .12, wob=.1); s.pen(g, 1.5, closed=True)
-        s.pen([[(rx * .44 - 6, -ry * .15), (-rx * .4, 0)]], 1.1)
-    if who == 'porter':
-        s.wash(blob([(-rx * .98, ry * .25), (-rx * 1.05, -ry * .5), (rx * .7, -ry * .75), (-rx * .3, -ry * .2), (-rx * .5, ry * .2)]), 1.0, wob=.5)
-        k = [(-rx * .95, -ry * .48), (-rx * .92, -ry * 1.18), (rx * .72, -ry * 1.36), (rx * .82, -ry * .66)]; z = poly(k); s.paper(z, .6); s.wash(z, .95, pool=.6); s.pen(k, 1.5, closed=True, smooth=False); z = poly([(-rx * .95, -ry * .48), (-rx * .95, -ry * .68), (rx * .8, -ry * .86), (rx * .82, -ry * .66)]); s.wash(z, 1.2, yellow=True, wob=.2)
-        s.fill(blob([(rx * .5, -ry * .66), (rx * 1.5, -ry * .56), (rx * 1.4, -ry * .42), (rx * .5, -ry * .52)]), 2)
-    if who == 'bell':
-        for x, y, a in ((-rx * .72, -ry * .05, 0),):
-            g = np.random.default_rng(8); s.pen([[(x + g.normal(0, 4), y + g.normal(0, 6)), (x - 8 + g.normal(0, 3), y - 3 + g.normal(0, 6)), (x - 14 + g.normal(0, 3), y + g.normal(0, 8))] for _ in range(26)], 1.1, 1.0)
-        s.pen([[(rx * .1, -ry * 1.0), (0, -ry * 1.35), (-rx * .5, -ry * 1.4)], [(rx * .0, -ry * 1.0), (-rx * .25, -ry * 1.25), (-rx * .7, -ry * 1.2)]], 1)
-        m = [(rx * .22, ry * .62), (rx * .68, ry * .36), (rx * 1.12, ry * .66), (rx * .72, ry * .60)]; s.wash(blob(m), .3, wob=.6); s.pen([[(rx * (.3 + .1 * i), ry * .46), (rx * (.22 + .115 * i), ry * .72)] for i in range(8)], 1)
-
-def young(s, who, rx, ry):
-    """Hair of eleven years ago: Rosa's crop of curls, Otto's mop, Mrs. Pickle's dark waves."""
-    if who == 'rosa':
-        t = [(x * rx, y * ry) for x, y in [(-.9, -.1), (-1.0, -.45), (-.85, -.8), (-.5, -1.1), (0, -1.2), (.5, -1.1), (.85, -.75), (-.6, -.6), (-.1, -.85), (.4, -.85)]]
-        for x, y in t: z = oval(x, y, 7, 7, lop=.15, seed=int(x + 90)); s.paper(z, .4); s.wash(z, 1.15, wob=.8)
-        tufts(s, t, 13, 1.2, 2.2, 70, 6); s.pen(oval(-rx * .5, ry * .55, 3.6, 4), 1.5, closed=True)
-    elif who == 'otto':
-        k = [(-rx * .98, ry * .1), (-rx * 1.15, -ry * .5), (-rx * .8, -ry * 1.2), (-rx * .2, -ry * 1.45), (rx * .45, -ry * 1.35), (rx * 1.0, -ry * .85), (rx * .75, -ry * .5), (rx * .5, -ry * .72), (rx * .2, -ry * .45), (-rx * .1, -ry * .7), (-rx * .4, -ry * .3), (-rx * .7, 0)]
-        z = blob(k); s.paper(z, .5); s.wash(z, 1.15, pool=.7); s.pen(k, 1.3, closed=True); s.pen([[(-rx * .9 + i * 5, -ry * (1.15 + .08 * i)), (-rx * 1.05 + i * 6, -ry * (1.5 + .05 * i))] for i in range(4)], 1.4)
-    else:
-        k = [(-rx * .8, ry * .75), (-rx * 1.3, ry * .3), (-rx * 1.2, -ry * .55), (-rx * .6, -ry * 1.2), (rx * .3, -ry * 1.2), (rx * .92, -ry * .6), (rx * .5, -ry * .66), (0, -ry * .5), (-rx * .4, ry * .1), (-rx * .35, ry * .6)]
-        z = blob(k); s.paper(z, .5); s.wash(z, .95, pool=.7); s.pen(k, 1.3, closed=True); s.pen([[(-rx * (.9 - .22 * i), ry * .4), (-rx * (1.0 - .25 * i), -ry * .3), (-rx * (.5 - .3 * i), -ry * 1.0)] for i in range(3)], .9, 2)
-
-def cloth_marks(s, who, body, c, front):
-    """Patterns, buttons and belts. front and back edges are lists of points from shoulder to hem."""
-    f, b = [curve(x, n=8) for x in front]
-    at = lambda t, u: (lerp(np.interp(t, np.linspace(0, 1, len(b)), b[:, 0]), np.interp(t, np.linspace(0, 1, len(f)), f[:, 0]), u), lerp(np.interp(t, np.linspace(0, 1, len(b)), b[:, 1]), np.interp(t, np.linspace(0, 1, len(f)), f[:, 1]), u))
+def hair(s, who, c, p, back, t=0):
+    rx, ry = c['head']; yo = c.get('young'); at = lambda *q: [(x * rx, y * ry) for x, y in q]; fl = p.fling
+    puff = lambda q, r, hot, rim: s.flesh([([(x * rx, y * ry)], [r * k], hot, rim) for x, y, k in q])
+    if back:
+        if who == 'rosa' and not yo:
+            g = np.random.default_rng(3); puff([(np.cos(a) * 1.2 - .36, np.sin(a) * 1.05 - .72 - fl * .15, 1) for a in np.linspace(2.0, 6.6, 9)] + [(-.35, -.75, 2.3)], rx * 1.02, .34, .13)
+        if who == 'dot':
+            y = -.55 - fl * .5; s.flesh([(at((-.72, -.62), (-1.35, y - .35), (-1.85, y + .2 - fl * .5)), [9, 13, 5], .36, .14)])
+        if who == 'rosa' and yo: puff([(np.cos(a) * .95 - .2, np.sin(a) * .85 - .45, 1) for a in np.linspace(2.0, 6.4, 9)], rx * .78, .32, .14)
+        if who == 'pickle' and yo: s.flesh([(at((-.4, -.6), (-1.05, .1), (-.95, 1.0)), [24, 21, 13], .34, .14)])
+        return
     if who == 'stork':
-        for u in np.linspace(.1, .92, 5): s.wash(s.stroke_path([at(t, u) for t in np.linspace(.02, .985, 7)], 3.4, taper=0, wob=.2), .62, wob=.3)
-        s.pen([[at(.0, .72), at(.25, .70)]], 1.1)
-    if who == 'ruler':
-        s.pen([[at(t, .62) for t in np.linspace(0, 1, 6)], [at(0, .30), at(.12, .62)], [at(0, .95), at(.12, .62)]], 1.4, 2.3)
-        z = poly([at(.40, 0), at(.38, 1), at(.45, 1), at(.47, 0)]); s.wash(z, .8); s.pen([[at(.40, 0), at(.38, 1)], [at(.47, 0), at(.45, 1)]], 1.3, 2.3); q = at(.43, .7); s.pen([[q, (q[0] + 3, q[1] + 16), (q[0] - 1, q[1] + 26)], [q, (q[0] + 8, q[1] + 14), (q[0] + 7, q[1] + 22)]], 2.2, 2.3)
-    if who == 'rosa':
-        g = np.random.default_rng(12)
-        for t, u in [(t, u + (.13 if i % 2 else 0)) for i, t in enumerate(np.linspace(.16, .92, 6)) for u in (.12, .42, .72)]:
-            x, y = at(t, u); r = 4.6
-            for a in np.linspace(0, 6.28, 6)[:-1] + g.uniform(0, 1): s.wash(oval(x + np.cos(a) * r * .75, y + np.sin(a) * r * .75, 2.5, 2.3), .75, wob=.1, edge=.3)
-            s.paper(oval(x, y, 1.6, 1.6), 0)
-        s.pen([[at(.36, 0), at(.37, .5), at(.35, 1)]], 1.6); s.pen([[at(0, .4), at(.09, .75), at(.02, 1)]], 1.2)
-    if who == 'finn':
-        for t in np.linspace(.07, .93, 8): s.wash(s.stroke_path([at(t, u) + np.array([0, 3 * np.sin(u * 3.14)]) for u in np.linspace(0, 1, 6)], 4.6, taper=0, wob=.2), .95, wob=.3)
-    if who == 'dot':
-        for i, t in enumerate(np.linspace(.12, .92, 4)):
-            for u in (.1, .45, .8): x, y = at(t, u + (.16 if i % 2 else 0)); s.wash(oval(x, y, 2.9, 2.9), .85, wob=.1)
-        s.pen([[at(.62, 0), at(.64, .5), at(.62, 1)]], 1)
-    if who == 'otto':
-        for u in np.linspace(.12, .9, 5): s.wash(s.stroke_path([at(t, u) for t in np.linspace(.02, 1, 6)], 3.2, taper=0), .5, wob=.2)
-        z = poly([at(.72, 0), at(.72, 1), at(.80, 1), at(.80, 0)]); s.paper(z, 0); s.wash(z, .2); s.pen([[at(.72, 0), at(.72, 1)], [at(.80, 0), at(.80, 1)]], 1.2)
-    if who == 'crumb':
-        a = [at(.18, .45), at(.2, .98), at(.55, 1.04), at(.97, .97), at(.98, .30), at(.55, .28)]; s.pen(a, 1.4, closed=True); s.pen([[at(.18, .45), at(0, .4)], [at(.55, .28), at(.5, 0)], [at(.6, .52), at(.62, .82)]], 1.3); s.wash(poly([at(.6, .5), at(.6, .85), at(.78, .85), at(.78, .5)]), .12, wob=.4)
-        for t in (.1, .25, .4): s.fill(poly(oval(*at(t, .2), 1.7, 1.7)), 1.8)
-    if who == 'pickle' and c.get('young'): s.pen([[at(.0, .3), at(.1, .6), at(0, .95)], [at(.42, 0), at(.43, 1)]], 1.4, 2); who = ''
-    if who == 'pickle':
-        k = [at(-.06, .05), at(.30, -.08), at(.58, .1), at(.46, .5), at(.62, .85), at(.32, 1.02), at(-.02, .9)]; z = blob(k); s.paper(z, .6); s.wash(z, .12, wob=.6); s.pen(k, 1.4, closed=True)
-        s.pen([[at(t, .02), at(t + .12, .45), at(t + .02, .95)] for t in (.08, .22, .36)], .9, 1.2); s.pen([[(x, y), (x - 1, y + 6)] for x, y in [at(.56 + .05 * np.cos(i), .1 + .11 * i) for i in range(8)]], .9)
-    if who == 'porter':
-        for t in (.14, .34, .54, .74):
-            for u in (.45, .82): z = oval(*at(t, u), 2.6, 2.6); s.paper(z, 0); s.wash(z, 1.2, yellow=True, wob=.1); s.pen(z, .9, closed=True)
-        s.pen([[at(0, .3), at(.1, .64), at(0, .98)], [at(.98, .1), at(.96, .9)]], 1.4, 2.4)
-    if who == 'bell':
-        s.pen([[at(0, .35), at(.25, .66), at(1, .6)], [at(0, 1), at(.25, .66)]], 1.4); z = poly([at(.46, 0), at(.45, 1), at(.52, 1), at(.53, 0)]); s.wash(z, .5); s.pen([[at(.46, 0), at(.45, 1)], [at(.53, 0), at(.52, 1)]], 1.2); q = at(.49, .68); s.pen([[q, (q[0] + 2, q[1] + 14), (q[0] - 2, q[1] + 24)], [q, (q[0] + 7, q[1] + 12), (q[0] + 6, q[1] + 20)]], 2.2)
-        for u in (.2, .42, .85): s.pen([[at(t, u) for t in np.linspace(.08, .95, 5)]], .8, .5)
+        # Hardly any hair, a cold postman's cap and big ears.
+        s.flesh([(at((-.62, .02)), [rx * .62], .62, .34)]); s.body(poly(curve(at((-1.02, -.52), (-1.10, -1.02), (-.2, -1.34), (.92, -1.12), (.98, -.62), (.0, -.58)), True)), .30, .16, 6); s.body(stroke(at((.45, -.66), (1.55, -.52)), 5, 3.4), .10); s.body(stroke(at((-1.0, -.62), (0, -.68), (.98, -.70)), 4.4), .50)
+        s.body(oval(rx * .30, -ry * 1.0, 4, 4.4), .74, .5, 3)
+    elif who == 'ruler':
+        s.body(blob(at((-1.02, .62), (-1.30, -.2), (-1.0, -.95), (-.2, -1.26), (.62, -1.05), (.88, -.62), (.2, -.66), (-.32, -.40), (-.42, .30))), .27, .11, 8); s.flesh([(at((-.88, -1.28), (-1.0, -1.36)), [17, 15], .30, .12)]); s.body(stroke(at((-1.75, -1.62), (-.25, -1.02)), 2.6), .60); specs(s, rx, ry, 6.6)
+    elif who == 'rosa':
+        if yo: puff([(-.75, -.55, 1), (-.35, -.98, 1), (.15, -1.08, 1), (.6, -.88, .8)], rx * .72, .32, .15); return
+        puff([(-.88, -.1, .7), (-.85, -.65, 1), (-.5, -1.0, 1), (0, -1.12, 1), (.5, -1.0, .85)], rx * .86, .34, .16)
+        for x, y in ((-1.1, -1.25), (-.35, -1.75), (-1.35, -.45)): s.flesh([([(x * rx + np.cos(a) * 3.4, y * ry + np.sin(a) * 3.4)], [6], .74, .52) for a in np.linspace(0, 6.28, 6)[:-1]] + [([(x * rx, y * ry)], [5], .95, .75)])
+    elif who == 'finn':
+        if yo: s.body(blob(at((-.9, .1), (-1.0, -.6), (-.3, -.5), (-.35, .2))), .26, .14, 5)
+        else: s.flesh([(at((-.62, .30), (-.35, 1.0)), [15, 22], .34, .16), (at((.05, .95), (.25, 1.55)), [31, 17], .38, .15), (at((.75, .62), (.8, 1.05)), [19, 15], .36, .16)], melt=12); (s.body(oval(rx * .62, ry * .72, 5, 5), 1.0, .4, 3) if p.mouth in ('o', 'grin') else s.body(stroke(at((.34, .66), (.62, .76), (.92, .64)), 2.6), .72))
+        s.body(poly(curve(at((-1.06, -.48), (-1.22, -1.0), (-.5, -1.38), (.6, -1.36), (1.16, -.98), (.98, -.52), (0, -.60)), True)), .24, .12, 6); s.body(stroke(at((.3, -.60), (1.42, -.46)), 5.4, 4), .08); s.body(oval(rx * .50, -ry * .98, 5, 5), .82, .5, 3)
+    elif who == 'dot':
+        s.body(blob(at((-1.02, .22), (-1.12, -.5), (-.5, -1.14), (.3, -1.14), (.92, -.62), (.4, -.62), (-.2, -.50), (-.55, .08))), .33, .16, 7); y = -.95 - fl * .5; s.flesh([(at((-.30, -1.0), (-.75, y - .75), (-1.42, y - .45)), [9, 13, 5], .38, .16)]); s.body(oval(-rx * .34, -ry * 1.04, 4.6, 4.2), .98, .8, 3)
+    elif who == 'otto':
+        if yo: s.body(blob(at((-1.0, .1), (-1.2, -.6), (-.7, -1.35), (.2, -1.5), (1.05, -.95), (.7, -.55), (.3, -.75), (0, -.45), (-.4, -.6), (-.6, 0))), .30, .14, 7); return
+        s.body(blob(at((-1.0, -.05), (-1.02, -.75), (-.3, -1.12), (.5, -1.04), (.86, -.64), (.1, -.72), (-.5, -.35))), .26, .14, 5); s.flesh([(at((-.66, .08)), [rx * .5], .66, .4)]); s.body(stroke(at((-1.0, -.52), (.86, -.70)), 4.4), .98)
+        s.body(stroke(at((.42, .40), (.80, .30), (1.18, .46)), 5, 3), .14)
+    elif who == 'crumb':
+        s.flesh([(at((-.58, .06)), [rx * .56], .74, .44)]); s.body(blob(at((-1.0, .15), (-.92, -.5), (-.5, -.4), (-.6, .3))), .28, .16, 4)
+        if not yo: s.flesh([(at((-.75, -.98), (.45, -1.08)), [20, 19], .42, .22), (at((-1.02, -1.30)), [17], .38, .2), (at((-.15, -1.52)), [22], .40, .2), (at((.72, -1.38)), [17], .38, .2)])
+        else: s.body(blob(at((-1.0, -.1), (-1.0, -.8), (-.2, -1.2), (.7, -1.0), (.8, -.6), (-.2, -.62))), .28, .15, 6)
+        if not yo: s.body(stroke(at((-.96, -.62), (0, -.74), (.92, -.76)), 5.6), .56)
+    elif who == 'pickle':
+        if yo: s.body(blob(at((-.9, .3), (-1.2, -.4), (-.7, -1.15), (.3, -1.2), (.95, -.62), (.3, -.62), (-.3, -.3), (-.45, .4))), .34, .16, 7); return
+        s.flesh([(at((-.65, -.62), (-.1, -.98), (.5, -.86)), [17, 17, 12], .46, .26), (at((-.62, -1.32)), [21], .46, .24)]); s.body(stroke(at((-1.3, -1.75), (.1, -.95)), 2.6), .84); s.body(stroke(at((-1.35, -1.0), (.1, -1.62)), 2.6), .84); specs(s, rx, ry, 6.8)
+    elif who == 'porter':
+        s.body(blob(at((-1.0, .2), (-1.05, -.5), (-.4, -.55), (-.5, .2))), .24, .14, 4); s.body(poly(at((-1.02, -.50), (-1.0, -1.36), (.74, -1.52), (.92, -.68))), .32, .16, 6); s.body(stroke(at((-1.0, -.58), (0, -.70), (.90, -.76)), 5), .92); s.body(stroke(at((.4, -.70), (1.5, -.58)), 5, 3.6), .08)
+    elif who == 'bell':
+        s.flesh([(at((-.62, .10)), [rx * .60], .98, .56)]); s.flesh([(at((-.75, -.35), (-1.15, -.45)), [13, 7], .40, .24), (at((-.8, .0), (-1.28, .02)), [12, 6], .40, .24), (at((-.7, .4), (-1.1, .5)), [10, 6], .40, .24), (at((-.1, -1.0), (-.5, -1.42 - fl * .1)), [8, 4], .42, .26), (at((.2, -1.02), (.05, -1.5 - fl * .1)), [7, 4], .42, .26)])
 
 def person(s, who, p, x=0, y=0, k=1, flip=False, carry=None):
     """A name with a 2 is the same person eleven years ago."""
-    if who[-1] == '2':
-        now = WHO[who[:-1]]; WHO[who[:-1]] = WHO[who]
-        try: return draw(s, who[:-1], p, x, y, k, flip, carry)
-        finally: WHO[who[:-1]] = now
-    return draw(s, who, p, x, y, k, flip, carry)
-def draw(s, who, p, x, y, k, flip, carry):
-    c = WHO[who]; yo = c.get('young'); s.push(x, y, 0, -k if flip else k, k); h = c['h'] * (1 - .16 * p.crouch); ph = p.phase
-    hemy, st = c['hemy'], c['h'] * .19 if who not in ('ruler', 'pickle') else c['h'] * .13
-    if ph is None: fa, fb = p.feet or ((-c['hem'] * .30, 0), (c['hem'] * .30, 0)); ua = ub = 0; bob = 0; sw = p.sway
+    c = WHO[who]; who = who.rstrip('2'); yo = c.get('young'); core, rim, fc, hd, lg = c['heat']; s.push(x, y - p.hop, 0, -k if flip else k, k); H = c['h']; h = H * (1 - .26 * p.crouch); ph = p.phase; st, up = c['step'], c['lift']
+    if ph is None: fa, fb = p.feet or ((-c['hem'] * .34, 0), (c['hem'] * .30, 0)); ua = ub = 0; bob = 0; sw = p.sway
     else:
+        # A tiptoe that means to be quiet and is not: knees high, the body dips on every step.
         def f(t):
             t %= 1
-            if t < .55: u = t / .55; return (lerp(st, -st, u), 0), (.0 if u > .12 else -.35 * (1 - u / .12)) + (.55 * max(0, (u - .75) / .25))
-            u = (t - .55) / .45; return (lerp(-st, st, u * u * (3 - 2 * u)), -np.sin(u * 3.14) * c['h'] * .07), lerp(.6, -.35, u)
-        (fa, ua), (fb, ub) = f(ph + .5), f(ph); bob = -abs(np.sin((ph) * 2 * np.pi)) * 2.4; sw = np.sin(ph * 2 * np.pi) * 2.2
-    h -= bob; L = p.lean
-    hipy = -max(hemy + 6, h * .40); hx = L * abs(hipy) * .3
-    legw = 8 if yo else {'otto': 11, 'finn': 13, 'crumb': 12, 'dot': 10, 'rosa': 9.5, 'pickle': 8}.get(who, 8)
-    leg(s, (hx - 3, hipy), fa, legw, c['leg'], c['shoe'], who, ua, True, ph is None and not p.crouch)
-    top = np.array([L * h, -h]); sw_ = c['sh']
-    # The far arm.
-    A2 = p.arm2 if p.arm2 is not None else ((-sw * 5 if ph is not None else 4) + 4, c['h'] * .40); slv = c['cloth'] if who != 'otto' or yo else c['skin']; aw = 10 if yo else {'otto': 17, 'crumb': 15, 'finn': 13.5, 'dot': 9, 'pickle': 10, 'rosa': 11}.get(who, 10.5)
-    pat = None
-    if who == 'finn':
-        def pat(s, p_, q, w):
-            for t in (.2, .5, .8, 1.2, 1.5, 1.8): i = int(min(t, 1.99)); a = q[i] + (q[i + 1] - q[i]) * (t - i); d = q[i + 1] - q[i]; d = d / (np.hypot(*d) + 1e-6); n = np.array([-d[1], d[0]]) * w * .5; s.wash(s.stroke_path([a - n, a + n], 3.6, taper=0), .95, wob=.2)
-    if who == 'stork':
-        def pat(s, p_, q, w):
-            for o in (-.2, .22): s.wash(s.stroke_path([v + np.array([w * o, 0]) for v in q], 2.4, taper=0), .6, wob=.2)
-    cuff = .85 if yo and who == 'otto' else {'otto': 0.9, 'crumb': .5, 'rosa': .55, 'finn': .9, 'stork': .95, 'dot': 1.0}.get(who, .85); sh = top + np.array([0, 9 if who not in ('dot', 'pickle') else 5])
-    arm(s, sh + np.array([sw_ * .35, 1]), A2, aw, slv, c['skin'], who, cuff, pattern=pat, far=True, grip=p.hold is not None)
-    leg(s, (hx + 3, hipy), fb, legw, c['leg'], c['shoe'], who, ub, False, ph is None and not p.crouch)
-    # The head goes behind the collar.
-    hd = top + np.array([c['head'][0] * (.30 if who != 'pickle' or yo else .9) + L * 10, -c['head'][1] * (.92 if who not in ('stork', 'otto') or yo else 1.05)])
-    if who == 'pickle' and not yo: hd += np.array([2, 3])
-    nk = s.stroke_path([top + np.array([0, 4]), hd], c['head'][0] * (.75 if who != 'otto' or yo else 1.3), taper=0); s.paper(nk, .5); s.wash(nk, c['skin'] + .1, wob=.2)
-    s.push(hd[0], hd[1], p.look); hair(s, who, c, p, True); s.pop()
-    # The nightclothes hang from the shoulders.
-    hy = -hemy; m = -lerp(h, hemy, .55); mx = L * h * .5
-    F = [top + np.array([sw_ * .62, 1]), (top[0] * .75 + sw_ * .95, -lerp(h, hemy, .22)), (mx + c['bel'] * 1.05, m), (hx + c['hem'] * .95 + sw * .6, hy)]
-    B = [top + np.array([-sw_ * .62, 1]), (top[0] * .75 - sw_ * 1.0, -lerp(h, hemy, .2)), (mx - c['bel'] * .88, m), (hx - c['hem'] * 1.0 + sw, hy)]
-    if who == 'pickle' and not yo: B[0] = top + np.array([-sw_ * .5, 2]); B[1] = (top[0] - sw_ * 1.5, -h * .80)
-    if who == 'otto' and not yo: F[1] = (top[0] * .8 + sw_ * .98, -lerp(h, hemy, .25)); B[1] = (top[0] * .8 - sw_ * .92, -lerp(h, hemy, .22))
-    hem = [(lerp(F[3][0], B[3][0], u), hy + 3.5 * np.sin(u * np.pi) + 1.1 * np.sin(u * 14 + sw)) for u in np.linspace(0, 1, 9)]
-    neck = [B[0], top + np.array([0, -3]), F[0]]
-    body = poly(np.vstack([curve(neck), curve(F), hem, curve(B)[::-1]])); s.paper(body, 1); s.wash(body, c['cloth'], pool=.7, wob=.7, edge=.55)
-    cloth_marks(s, who, body, c, (F, B))
-    # Shade down the back and folds from the hips.
-    Bc = curve(B); s.wash(poly(np.vstack([Bc, (Bc + np.array([c['bel'] * .55, 0]))[::-1]])), .20 + c['cloth'] * .2, edge=0, wob=1.8)
-    s.pen([F, B, hem, neck], 1.7, taper=.15)
-    if who not in ('otto', 'finn', 'ruler'): s.pen([[(lerp(B[3][0], F[3][0], u), hy + 1), (lerp(B[2][0], F[2][0], u * .8 + .1) + sw * .3, lerp(hy, m, .55))] for u in (.22, .5, .78)], .95, 1.0, taper=.9)
-    s.push(hd[0], hd[1], p.look)
-    face(s, who, p, c); hair(s, who, c, p, False); s.pop()
-    A1 = p.arm if p.arm is not None else ((sw * 5 if ph is not None else -3) + 3, c['h'] * .41)
+            if t < .52: u = t / .52; return (lerp(st, -st, u), 0), (0 if u > .15 else -.4 * (1 - u / .15)) + .5 * max(0, (u - .7) / .3)
+            u = (t - .52) / .48; return (lerp(-st, st, u * u * (3 - 2 * u)), -np.sin(u * np.pi) ** .8 * up), lerp(.65, -.4, u)
+        (fa, ua), (fb, ub) = f(ph + .5), f(ph); bob = 5.5 * np.cos(ph * 4 * np.pi) * H / 130; sw = np.sin(ph * 2 * np.pi) * 3.2
+    h -= bob * .5 + (3 if ph is not None else 0); L = p.lean + c['stoop'] + (.07 if ph is not None else 0); hipy = -max(c['hemy'] + 8, h * .42); hx = L * abs(hipy) * .3
+    leg(s, V(hx - 4, hipy), fa, c, who, ua, True, ph is None and not p.crouch)
+    top = V(L * h, -h); sh = top + V(0, 11 if H > 90 else 6); A = c['h'] * (.47 if H > 90 else .58)
+    if ph is not None: d1, d2 = (V(.62, .22 + .12 * np.sin(ph * 4 * np.pi)), V(.70, .02 - .12 * np.sin(ph * 4 * np.pi))) # hands held out in front, as thieves in pictures do
+    else: d1, d2 = V(-.05, .88), V(.12, .86)
+    px = lambda a: V(*a) / (A if max(abs(a[0]), abs(a[1])) > 2.2 else 1) # far numbers are house units
+    a1 = px(p.arm) if p.arm is not None else d1; a2 = px(p.arm2) if p.arm2 is not None else d2
+    arm(s, sh + V(c['sh'] * .34, 1), a2 * A, c, who, True, p.hold is not None)
+    leg(s, V(hx + 4, hipy), fb, c, who, ub, False, ph is None and not p.crouch)
+    old = who == 'pickle' and not yo; hd_ = top + V(c['head'][0] * (.34 if not old else 1.0) + L * 8, -c['head'][1] * (.92 if not old else .72) - (9 if who == 'stork' else 0))
+    s.flesh([([top + V(0, 6), hd_ + V(-2, 0)], [c['head'][0] * (.95 if who != 'otto' or yo else 1.9), c['head'][0] * .8], fc - .10, fc - .34)])
+    s.push(*hd_, p.look); hair(s, who, c, p, True); s.pop()
+    # The nightclothes: cooler than what is in them, warmest where somebody's warmth is.
+    hy = -c['hemy']; m = -lerp(h, c['hemy'], .55); mx = L * h * .5; q = c['sh']; b = c['bel']
+    F = [top + V(q * .7, 1), (top[0] * .8 + q * 1.02, -lerp(h, c['hemy'], .20)), (mx + b * 1.05, m), (hx + c['hem'] + sw, hy)]; B = [top + V(-q * .7, 1), (top[0] * .8 - q * 1.02, -lerp(h, c['hemy'], .20)), (mx - b * .92, m), (hx - c['hem'] + sw, hy)]
+    if old: B[0] = top + V(-q * .3, 0); B[1] = (top[0] - q * 1.75, -h * .84)
+    hem = [(lerp(F[3][0], B[3][0], u), hy + 3 * np.sin(u * np.pi)) for u in np.linspace(0, 1, 7)]; body = poly(np.vstack([curve([B[0], top + V(0, -4), F[0]]), curve(F), hem, curve(B)[::-1]]))
+    hot = dict(stork=(4, .2, 13, .22), ruler=(2, .3, 12, .10), rosa=(5, .22, 17, .10), finn=(6, .4, 20, .12), dot=(2, .4, 14, .05), otto=(8, .18, 20, .14), crumb=(12, .52, 30, .12), pickle=(6, .5, 14, .20), porter=(5, .25, 14, .14), bell=(2, .3, 14, .16))[who]
+    s.body(body, core, rim, max(9, b * .62), at=[(mx + hot[0], -lerp(h, c['hemy'], hot[1]), hot[2], hot[3])]); clothes(s, who, c, F, B, sw)
+    s.push(*hd_, p.look); face(s, who, p, c, 0); hair(s, who, c, p, False); s.pop()
     if carry: carry(s, top)
-    to, ang = arm(s, sh + np.array([-sw_ * .22, 1]), A1, aw, slv, c['skin'], who, cuff, pattern=pat, grip=p.hold is not None)
-    s.pop(); return to
+    to = arm(s, sh + V(-q * .30, 2), a1 * A, c, who, False, p.hold is not None); s.pop(); return to
+
+def clothes(s, who, c, F, B, sw):
+    f, b = curve(F), curve(B); at = lambda t, u: (lerp(np.interp(t, np.linspace(0, 1, len(b)), b[:, 0]), np.interp(t, np.linspace(0, 1, len(f)), f[:, 0]), u), lerp(np.interp(t, np.linspace(0, 1, len(b)), b[:, 1]), np.interp(t, np.linspace(0, 1, len(f)), f[:, 1]), u)); yo = c.get('young')
+    band = lambda t, w, by: s.cool(stroke([at(t, u) for u in np.linspace(-.02, 1.02, 6)], w), by); line = lambda u, w, by, a=.02, z=.98: s.cool(stroke([at(t, u) for t in np.linspace(a, z, 7)], w), by)
+    if who == 'stork': [line(u, 4.2, .26) for u in (.14, .40, .66, .90)]; s.body(stroke([at(-.02, .0), at(.05, .55), at(.0, 1.02)], 9), .24, .14, 4); s.body(stroke([at(.0, .25), at(.22, .02), at(.42, -.35 - sw * .03)], 8, 10), .24, .14, 4)
+    if who == 'ruler': band(.44, 7, .24); [s.body(oval(*at(t, .58), 2.4, 2.4), .80) for t in (.08, .18, .28, .38)]; s.body(poly([at(-.03, .15), at(.06, .6), at(-.03, 1.0), at(-.08, .6)]), .72, .5, 3)
+    if who == 'rosa': [s.cool(poly(oval(*at(t, u + (.14 if i % 2 else 0)), 4.6, 4.6)), .24) for i, t in enumerate((.30, .46, .62, .78, .93)) for u in (.10, .42, .74)]
+    if who == 'finn': [band(t, 6.4, .24) for t in (.10, .28, .46, .64, .82)]
+    if who == 'dot': [s.cool(poly(oval(*at(t, u), 3.4, 3.4)), .30) for t, u in ((.3, .3), (.5, .7), (.72, .22), (.85, .62))]
+    if who == 'otto': (band(.5, 7, .2), band(.75, 7, .2)) if yo else (s.cool(stroke([at(.0, .24), at(.40, .10)], 6), .24), s.cool(stroke([at(.0, .76), at(.40, .92)], 6), .24), band(.62, 8, .30))
+    if who == 'crumb': s.body(poly(np.vstack([curve([at(.26, .42), at(.22, .74), at(.28, 1.01)]), [at(.62, 1.02), at(.97, .98), at(.97, .34), at(.6, .30)]])), .52, .36, 9); s.body(stroke([at(.42, .0), at(.44, .5), at(.40, 1.0)], 5), .30)
+    if who == 'pickle' and not yo: s.body(blob([at(-.10, .1), at(.18, -.12), at(.60, -.06), at(.46, .45), at(.66, .92), at(.30, 1.10), at(-.06, .9)]), .34, .2, 7); [s.body(stroke([at(t, .0), at(t + .10, .5), at(t, 1.0)], 2.4), .50) for t in (.12, .30, .46)]
+    if who == 'pickle' and yo: band(.4, 6, .25)
+    if who == 'porter': [s.body(oval(*at(t, u), 3, 3), .96) for t in (.12, .34, .56, .78) for u in (.48, .86)]; band(.98, 5, -.3)
+    if who == 'bell': [line(u, 3, .14) for u in (.2, .45, .7)]; band(.42, 6, .2)
