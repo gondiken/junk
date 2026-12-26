@@ -1200,17 +1200,26 @@ public final class App {
         else if (p.water.contest()) {
             // Both boats side by side, and the catch below each.
             float hy = Math.max(y0 + 142, tall * 0.31f - Math.max(0, 760 - tall) * 0.12f), grow = U.clamp((tall - 640) / 200, 0, 1) * 0.45f + 1;
+            // The catches hang from the scales, which go down on the heavier side: weight decides, not number.
+            float more = p.total(0) - p.total(1), lean = tie ? 0 : (more > 0 ? 1 : -1) * U.clamp(U.abs(more) * 0.05f, 0.10f, 0.22f) * U.step(0.3f, 1.1f, since), by0 = hy + 50, down = 92 * U.sin(lean);
+            b.tone(1, 1);
+            b.line(mid, by0 - 13, mid, by0, 1.8f);
+            loop(mid, by0, 5.5f, 0, 6.4f, 1.8f, 0);
+            b.line(mid - 92, by0 + down, mid + 92, by0 - down, 2.4f);
             for (int who = 0; who < 2; who++) {
                 float d = who == 0 ? -1 : 1, x = mid + d * 92, low = 0;
                 boat(looks[who], who, x + d * 2, hy + low, 54, -d);
                 // As large as the room allows.
-                float need = 0, y = hy + 70;
-                for (Fish f : p.best[who]) if (f != null) need += 0.80f * (26 + 17 * f.size());
+                float need = 0, hang = by0 - d * down, y = hy + 74 + 20;
+                for (Fish f : p.best[who]) if (f != null) need += 0.80f * (14 + 24 * f.size());
                 float fit = Math.min(grow, (tall - bottom / u - 74 - (prize >= 0 ? 222 : 60) - y) / Math.max(1, Math.max(need, 110)));
+                y = hang + 16;
+                b.tone(1, 0.9f);
+                b.line(x, hang, x, y + 6, 1.1f);
                 for (int i = 0; i < 3; i++) {
                     Fish f = p.best[who][i];
                     if (f == null) continue;
-                    float s = Math.min(84, (26 + 17 * f.size()) * fit);
+                    float s = Math.min(92, (14 + 24 * f.size()) * fit);
                     b.tone(1.1f, 1);
                     b.print(thumb(f.kind), x, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
                     y += s * 0.80f;
@@ -1246,7 +1255,7 @@ public final class App {
                     i++;
                 }
             } else {
-                // What got away, and three broken lines.
+                // What got away, and the broken lines.
                 int i = 0;
                 for (int[] a : p.water.want) if (i < 2) {
                     b.tone(0.55f, 0.7f);
@@ -1254,7 +1263,7 @@ public final class App {
                     i++;
                 }
                 b.tone(0.9f, 1);
-                for (i = 0; i < 3; i++) hook(mid + (i - 1) * 34, y + 76, 17, 2, 0);
+                for (i = 0; i < p.water.lures; i++) hook(mid + (i - (p.water.lures - 1) / 2f) * 34, y + 76, 17, 2, 0);
             }
         }
         float by = tall - bottom / u - 74;
