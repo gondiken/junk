@@ -27,7 +27,7 @@ public final class Rival {
         {"Aino", "Learned to curl it on a frozen lake.", "Petra", "Nothing rushes her, not even snow.", "Lumi", "The ball leaves cold and dips late.", "Old Frost", "Says little. Saves plenty."},
         {"Rafa", "Fifty thousand people and a slow smile.", "Celeste", "Finds the top corner from anywhere.", "Moreau", "Remembers every kick you ever took.", "Luna Vale", "The last word in free kicks."}};
 
-    private static final int[][] KITS = {{0x2C7F93, 0xF3E7CE, 0x23485E}, {0xD8412F, 0xF3EAD3, 0x3F5B45}, {0x3E7FC0, 0xF6F0E0, 0xE4A63C}, {0xC4602E, 0xE9DFC8, 0x31485E}, {0x2F7F86, 0xE8A93A, 0x7A3F30}, {0x3D4A86, 0xE86F53, 0x20284A}, {0xD9573F, 0xEAF1FB, 0x274E7C}, {0x2B3A6B, 0xF0A53A, 0x1B2036}};
+    private static final int[][] KITS = {{0xE81E7F, 0xFFB02A, 0xFF8A1E}, {0xEA3440, 0xFFF1D0, 0x2A4FA8}, {0xFF7A1E, 0xFFF1D0, 0x7A3FD0}, {0xC8371E, 0xFFC24A, 0x3A3060}, {0x8E3FB8, 0xFFC01E, 0xD8302E}, {0xFF4F7A, 0x5E46DC, 0x3A2F80}, {0xFF5A4A, 0xF2F6FF, 0x5A3FC0}, {0xFFA01E, 0xE8308A, 0x4A2FA8}};
     /** Hair fits the names; the rest is dealt once and never changes. */
     private static final int[] HAIR = {4, 5, 6, 9, 0, 8, 1, 6, 2, 4, 3, 5, 7, 1, 0, 7, 10, 3, 6, 0, 2, 10, 11, 5, 9, 8, 6, 9, 1, 4, 7, 11};
 
@@ -49,8 +49,8 @@ public final class Rival {
         look.shirt = k[slot % 2]; look.shirt2 = k[(slot + 1) % 2]; look.shorts = k[2]; look.socks = k[slot % 2]; look.trim = k[(slot + 1) % 2];
         look.pattern = new int[]{0, 5, 1, 6, 2, 0, 4, 3, 3, 6, 5, 8, 0, 4, 1, 6, 5, 2, 8, 0, 8, 1, 7, 4, 6, 0, 2, 5, 7, 5, 4, 8}[id];
         look.number = new int[]{7, 4, 11, 1, 9, 6, 8, 5, 14, 10, 3, 2, 9, 17, 8, 1, 11, 21, 7, 1, 99, 13, 19, 9, 16, 5, 22, 1, 11, 18, 6, 10}[id];
-        look.boots = new int[]{0x24262E, 0xF4F1E8, 0xE4683F, 0x2F7F86}[r.i(4)];
-        look.boots2 = new int[]{0xF0A53A, 0x3E7FC0, 0xF6EEDC, 0xF0C860}[(id * 3 + id / 4) % 4];
+        look.boots = new int[]{0x2A2433, 0xF7F3EA, 0xFF6A2A, 0x12A2BA}[r.i(4)];
+        look.boots2 = new int[]{0xFF8A1E, 0x2B7FE8, 0xFFF1D0, 0xFFC81E}[(id * 3 + id / 4) % 4];
         look.face = new int[]{1, 0, 1, 2, 2, 1, 0, 1, 0, 1, 2, 0, 2, 1, 0, 2, 1, 2, 1, 0, 0, 1, 0, 2, 1, 1, 1, 2, 0, 1, 2, 1}[id];
         look.beard = id == 3 || id == 4 || id == 12 || id == 14 || id == 15 || id == 27 || id == 30;
         prizeKind = new int[]{Gear.KIT, Gear.GLOVES, Gear.BALL, Gear.BOOTS}[slot]; prize = place + 1;
@@ -60,8 +60,8 @@ public final class Rival {
     public Look inGoal() {
         Look l = look.copy();
         l.keeper = true; l.pattern = 0; l.number = 1;
-        l.shirt = new int[]{0xF0A53A, 0x8FC24A, 0xE4683F, 0xE8C23F, 0x8E6FC0, 0x3FC0A8, 0xF0A53A, 0xE4683F}[place];
-        l.shorts = 0x2B3248; l.socks = l.shirt; l.trim = 0x2B3248; l.gloves = 0xF4F1E8; l.gloves2 = 0x2B3248;
+        l.shirt = new int[]{0x7F3FCF, 0x2B6FE8, 0x0E9CB4, 0x2B8FE0, 0x0E9CA8, 0xFFB81E, 0xFFC83E, 0xE0E8FF}[place];
+        l.shorts = place == 7 ? 0x5E46DC : U.mix(l.shirt, 0x2A2060, 0.55f); l.socks = l.shirt; l.trim = l.shorts; l.gloves = 0xFFC81E; l.gloves2 = l.shorts; if (place >= 5) l.gloves = 0xFF5C4A;
         return l;
     }
 

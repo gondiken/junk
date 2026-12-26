@@ -104,8 +104,8 @@ final class PhoneGl implements Gl {
     public void blend(int m) {
         if (m == 0) { glDisable(GL_BLEND); return; }
         glEnable(GL_BLEND);
-        // Destination alpha is kept at one so the window never blends with what is behind it.
-        glBlendFuncSeparate(GL_SRC_ALPHA, m == 1 ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE, GL_ONE, GL_ONE);
+        // Alpha adds up as coverage, so an opaque window stays opaque and a picture target knows how much was laid on it.
+        glBlendFuncSeparate(GL_SRC_ALPHA, m == 1 ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     }
 
     public void depth(boolean t, boolean w) { if (t) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthMask(w); }
@@ -147,4 +147,31 @@ final class PhoneGl implements Gl {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, w, h);
     }
+    public void points(int[] m, int first, int n) { glBindVertexArray(m[0]); glDrawArrays(GL_POINTS, first, n); glBindVertexArray(0); }
+    public void patch(int[] m, int off, ByteBuffer v, int bytes) { glBindBuffer(GL_ARRAY_BUFFER, m[1]); glBufferSubData(GL_ARRAY_BUFFER, off, bytes, v); }
+    public int[] target(int w, int h, boolean depth) {
+        glGenTextures(1, one, 0); int t = one[0];
+        glGenFramebuffers(1, one, 0); int f = one[0];
+        int z = 0;
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindFramebuffer(GL_FRAMEBUFFER, f);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+        if (depth) {
+            glGenRenderbuffers(1, one, 0); int r = one[0]; z = r;
+            glBindRenderbuffer(GL_RENDERBUFFER, z); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, z);
+        }
+        int ok = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+        glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        if (ok != GL_FRAMEBUFFER_COMPLETE) throw new RuntimeException("Picture target " + ok);
+        return new int[]{f, t, z, w, h};
+    }
+    public void freeTarget(int[] t) { glDeleteFramebuffers(1, t, 0); glDeleteTextures(1, t, 1); if (t[2] != 0) glDeleteRenderbuffers(1, t, 2); }
+    public void beginTarget(int[] t) { glBindFramebuffer(GL_FRAMEBUFFER, t[0]); glViewport(0, 0, t[3], t[4]); }
+    public void wipe() { glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); }
+    public void endTarget(int[] t, int w, int h) { if (t[2] != 0) glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, new int[]{GL_DEPTH_ATTACHMENT}, 0); glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h); }
 }
