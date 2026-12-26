@@ -51,10 +51,12 @@ public final class Loom {
         + "vec4 at(ivec2 c) { return c.x < 0 || c.y < 0 || c.x >= int(uMap.x) || c.y >= int(uMap.y) ? vec4(0.0) : texelFetch(uTiles, c, 0).bgra; }\n"
         + "bool woven(vec2 p, vec4 t) { int a = int(t.a * 255.0 + 0.5) & 63; if (a >= 63) return true; if (a == 0) return false;\n"
         + " vec2 f = fract(p); float n = 9.0, row = floor((1.0 - f.y) * n), k = float(a) / 63.0 * (n + 1.0) - row; float x = mod(row, 2.0) < 1.0 ? f.x : 1.0 - f.x; return x < k; }\n"
+        + "int kind(vec4 t) { return int(t.a * 255.0 + 0.5) >> 6; }\n"
+        + "bool same(vec4 a, vec4 b) { return kind(a) == kind(b) && (a.a > 0.0) == (b.a > 0.0) && (kind(a) == 2 || distance(a.rgb, b.rgb) < 0.004); }\n"
         + "vec4 look(vec2 p) {\n"
         + " ivec2 c = ivec2(floor(p)); vec2 f = fract(p) - 0.5; ivec2 s = ivec2(f.x > 0.0 ? 1 : -1, f.y > 0.0 ? 1 : -1); vec4 t = at(c);\n"
         // Corners are round: the corner of a tile that sticks out belongs to its neighbours.
-        + " vec2 d = abs(f) - 0.28; if (d.x > 0.0 && d.y > 0.0 && dot(d, d) > 0.0484) { vec4 a = at(c + ivec2(s.x, 0)), b = at(c + ivec2(0, s.y)); if (distance(a.rgb, t.rgb) > 0.004 && distance(b.rgb, t.rgb) > 0.004) t = b.a > 0.0 ? b : a; }\n"
+        + " vec2 d = abs(f) - 0.28; if (d.x > 0.0 && d.y > 0.0 && dot(d, d) > 0.0484) { vec4 a = at(c + ivec2(s.x, 0)), b = at(c + ivec2(0, s.y)); if (!same(a, t) && !same(b, t)) t = same(a, b) ? a : kind(t) == 0 ? t : kind(a) == 0 && a.a > 0.0 ? a : b.a > 0.0 ? b : a; }\n"
         + " if (!woven(p, t)) t = vec4(0.0); return t; }\n"
         + "void main() {\n"
         + " vec2 p = vUv; float px = uMap.w; vec4 t = look(p); vec3 c;\n"

@@ -64,7 +64,7 @@ public final class Field {
     private int colour(int i, int kind) {
         if (kind == 0) return 0;
         if (kind == 3) return w.land[i] == DEEP ? Look.mix(country[4], country[5], 0.6f) : country[4];
-        if (kind == 2) { int c = Look.TEAM[team(w.owner(i))][4]; return w.land[i] == SAND ? Look.mix(c, country[2], 0.28f) : c; }
+        if (kind == 2) return Look.TEAM[team(w.owner(i))][4];
         return w.land[i] == SAND ? country[2] : w.land[i] == FOREST ? Look.mix(country[0], 0x4C7A56, 0.16f) : w.land[i] == HILL ? Look.mix(country[0], 0x9A8A8C, 0.20f) : country[0];
     }
     private int region(int i) { int k = kind(i); return k == 3 ? 3 : k == 2 ? 10 + w.owner(i) : k; }
@@ -86,7 +86,7 @@ public final class Field {
             float fx = (x % G + 0.5f) / G - 0.5f, fy = (y % G + 0.5f) / G - 0.5f, dx = Math.abs(fx) - 0.28f, dy = Math.abs(fy) - 0.28f;
             if (dx > 0 && dy > 0 && dx * dx + dy * dy > 0.0484f) {
                 int ax = tx + (fx > 0 ? 1 : -1), by = ty + (fy > 0 ? 1 : -1), a = ax < 0 || ax >= mw ? 0 : reg[ty * mw + ax], b = by < 0 || by >= mh ? 0 : reg[by * mw + tx];
-                if (a != t && b != t) t = b != 0 ? b : a;
+                if (a != t && b != t) t = a == b ? a : t < 2 ? t : a == 1 ? a : b != 0 ? b : a;
             }
             r[y * gw + x] = t;
         }
