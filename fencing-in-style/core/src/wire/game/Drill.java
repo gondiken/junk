@@ -12,7 +12,7 @@ final class Drill {
     /** The rival before whom each is given; the last only after a loss. */
     static final int[] BEFORE = {1, 2, 3, 10, -1};
     private static final String[] IDEA = {"Strike after a miss", "Fool a ready blade", "Leave them no room", "Parry low, strike", "Parry, then strike"};
-    final int kind, need; int got; private final App a; private float wait = 0.9f, t, shown, idle, told, stuck; private int fails, flaws; private String last = "", tell; private boolean tried, away;
+    final int kind, need; int got; private final App a; private float wait = 0.9f, t, shown, idle, told, spent; private int fails, flaws; private String last = "", tell; private boolean tried, away;
 
     Drill(App a, int kind) { this.a = a; this.kind = kind; need = kind == ROOM ? 2 : 3; }
     static Look look() { Look l = Cast.look(Save.ROAD - 1); l.hat = 0; l.mask = 0; l.tall = 1; l.metal = 0x3a4250; l.color = 0x6a4a9a; l.sash = 0; l.cheer = 2; return l; }
@@ -25,7 +25,7 @@ final class Drill {
 
     /** The coach's moves. */
     void step(float dt) {
-        Duel d = a.d; if (d.phase != Duel.FIGHT) return; Fencer me = d.f[1], it = d.f[0]; float g = d.gap(), mine = me.kit.reach(), its = it.kit.reach(); wait -= dt; me.pace = 1;
+        Duel d = a.d; if (d.phase != Duel.FIGHT) return; if (spent > 75) { d.stop(); return; } Fencer me = d.f[1], it = d.f[0]; float g = d.gap(), mine = me.kit.reach(), its = it.kit.reach(); wait -= dt; me.pace = 1;
         // Always ready: a plain lunge meets the blade, unless it is away already.
         if (it.act == Fencer.WIND && it.t > 0.12f && g < its + (kind == ROOM ? 0.02f : 0.35f) && me.act == Fencer.GUARD && !(kind == ROOM && cornered(d))) { me.parry(it.line); return; }
         if (me.act != Fencer.GUARD) { me.want = me.x; return; }
@@ -62,16 +62,16 @@ final class Drill {
     boolean touch(int who) {
         int w = a.d.why; boolean good = who == 0 && (kind == MISS ? w == Duel.MISSED : kind == FAKE ? w == Duel.FOOLED : kind == ROOM ? w == Duel.CORNERED || w == Duel.EDGE : w == Duel.PARRIED);
         if (good) { got++; flaws = 0; idle = 0; say(kind == MISS ? "I missed!" : kind == FAKE ? "I fell for it!" : kind == ROOM ? "Cornered!" : "Well parried!", 1.4f); a.sound.good(); }
-        else { flaws++; say(who == 0 ? kind == MISS ? "Make me miss" : kind == FAKE ? "Fool me" : kind == ROOM ? "Corner me first" : "Parry me first" : who == 2 ? "Both lunged" : kind == MISS ? "Step back sooner" : kind == LOW ? "Swipe down sooner" : kind == PARRY ? "Tap sooner" : "Mind my point", 1.4f); }
+        else { flaws++; say(who == 1 && w != Duel.STOOD && w != Duel.BACKED && w != Duel.LATE ? w == Duel.LINE ? "Swipe down: low" : w == Duel.DOWN ? "Tap: high" : w == Duel.EDGE ? "Stay on the shelf" : Why.words(w, 1, "I") : who == 0 ? kind == MISS ? "Make me miss" : kind == FAKE ? "Fool me" : kind == ROOM ? "Corner me first" : "Parry me first" : who == 2 ? "Both lunged" : kind == MISS ? "Step back sooner" : kind == LOW ? "Swipe down sooner" : kind == PARRY ? "Tap sooner" : "Mind my point", 1.4f); }
         return good;
     }
     void draw(Stage s, float dt) {
-        Duel d = a.d; if (d.phase == Duel.OVER) return; t += dt; idle += dt; told = Math.max(0, told - dt); Fencer me = d.f[0], it = d.f[1]; String w; int hand = -1; boolean helped = help() > 0;
+        Duel d = a.d; if (d.phase == Duel.OVER) return; t += dt; idle += dt; spent += dt; told = Math.max(0, told - dt); Fencer me = d.f[0], it = d.f[1]; String w; int hand = -1; boolean helped = help() > 0;
         boolean low = it.act == Fencer.WIND || it.act == Fencer.THRUST && !it.stopped;
         if (told > 0) w = tell; else if (d.phase != Duel.FIGHT) w = null;
         else if (gold() && me.act != Fencer.WIND && me.act != Fencer.THRUST) { w = kind == ROOM ? "Now strike!" : "Gold: strike!"; hand = Coach.FLICK; }
         else if (gold()) w = last;
-        else if (away) { w = "Come closer"; hand = Coach.DRAG; }
+        else if (away && it.act == Fencer.GUARD) { w = "Come closer"; hand = Coach.DRAG; }
         else if (kind == MISS) { w = low ? "Step back!" : "Make me miss"; hand = low ? Coach.AWAY : -1; }
         else if (kind == FAKE) { w = got > 0 ? "Fool me again" : fails >= 2 ? "Flick, pull back" : tried ? "Fool me first" : "Try to hit me"; hand = tried || got > 0 ? Coach.FEINT : -1; }
         else if (kind == ROOM) { w = "Corner me"; hand = Coach.DRAG; }

@@ -35,7 +35,7 @@ public final class Brain {
         // A lunge that was only meant to be seen is taken back; then comes the real one.
         if (feintAt >= 0 && me.act == Fencer.WIND && me.t >= feintAt) { feintAt = -1; me.feint(); follow = true; wait = 0.06f + 0.06f * r.nextFloat(); }
         if (answerAt >= 0 && d.clock >= answerAt) act(gap, mine);
-        if (openAt >= 0 && d.clock >= openAt) { openAt = -1; if ((it.exposed() || me.chance > 0) && soon(gap) < mine + 0.02f) attack(false, false); }
+        if (openAt >= 0 && d.clock >= openAt) { openAt = -1; if ((it.exposed() || me.chance > 0 || it.sinceFeint < 0.35f) && soon(gap) < mine + 0.02f) attack(false, false); }
         if (me.chance > 0 && me.act == Fencer.GUARD && openAt < 0 && gap < mine + 0.1f) { openAt = (float) d.clock + 0.10f + 0.12f * r.nextFloat() + ease * 0.15f; if (!roll(Math.max(0.45f + 0.55f * h.punish, read()))) openAt += 0.6f; }
         if (me.act == Fencer.GUARD && wait <= 0 && answerAt < 0) {
             float per = h.eager * dt * (1 - 0.45f * ease * mild()) * (1 - 0.6f * h.learn * plain) * (1 - 0.35f * read());
@@ -58,6 +58,8 @@ public final class Brain {
             if (it.act == Fencer.WIND) {
                 seenAt = (float) d.clock; float late = react(); if (it.riposte) late *= 0.75f;
                 float learnt = h.learn * plain, p = h.parry + (1 - h.parry) * Math.max(learnt * 0.85f, read() * 0.95f); p *= 1 - 0.55f * ease * mild();
+                // One who always fakes first is known by it: the lunge after the fake is the one to parry.
+                if (it.sinceFeint < 1.2f) p = Math.max(p, tricky * (0.55f + h.learn) * (1 - 0.6f * ease * (1 - tricky)));
                 // With no room behind, nerves fail, unless it has seen the same lunge too often.
                 if ((me.dir > 0 ? me.x - d.left : d.right - me.x) < 0.35f) p *= 0.40f + 0.60f * Math.min(1, 1.5f * plain);
                 boolean near = gap < its + (it.running ? 1.05f : 0.12f);
@@ -75,9 +77,9 @@ public final class Brain {
                 if (d.clock - lastWind > 0.5) { plain += (1 - plain) * 0.26f; } lastWind = d.clock;
             } else if (old == Fencer.WIND && it.act == Fencer.GUARD) {
                 // The lunge was taken back. Quick eyes stop in time.
-                plain *= 0.55f; if (answerAt - d.clock > react() * 0.8f || roll(tricky * h.learn * 1.4f * (1 - 0.6f * ease))) answerAt = -1;
+                plain *= 0.55f; if (answerAt - d.clock > react() * 0.8f || roll(tricky * (0.45f + h.learn) * (1 - 0.6f * ease * (1 - tricky)))) { answerAt = -1; if (gap < mine - 0.02f && roll(tricky * (0.35f + 0.6f * h.learn))) openAt = (float) d.clock + 0.03f + 0.08f * r.nextFloat(); }
                 // One who fakes every time is no longer believed.
-                tricky += (1 - tricky) * 0.24f;
+                tricky += (1 - tricky) * 0.27f;
             } else if (it.act == Fencer.PARRY) { jumpy += ((me.act == Fencer.WIND || me.sinceFeint < 0.3f ? 1 : 0.5f) - jumpy) * 0.25f; if (gap < mine - 0.05f && roll(h.punish)) openAt = (float) d.clock + react() + 0.04f; }
             else if (it.act == Fencer.THRUST) { if (it.sinceFeint > 1.1f) tricky *= 0.72f; }
             else if (it.act == Fencer.RECOVER || it.act == Fencer.HOP) { if (roll(Math.max(h.punish, h.learn * plain * 1.6f) * (1 - 0.5f * ease * mild()))) openAt = (float) d.clock + react() * 0.65f; }
@@ -92,7 +94,7 @@ public final class Brain {
         answerAt = -1;
         switch (answer) {
             case PARRY: me.parry(answerLine); break;
-            case HOP: if (Math.abs((me.dir > 0 ? d.left : d.right) - me.x) > 1.15f) me.hop(); else me.parry(answerLine); break;
+            case HOP: if (Math.abs((me.dir > 0 ? d.left : d.right) - me.x) > 1.15f) me.hop(); else if ((me.dir > 0 ? me.x - d.left : d.right - me.x) > 0.35f || roll(0.3f)) me.parry(answerLine); break;
             case COUNTER: if (gap < mine) me.lunge(Fencer.HIGH, false); break;
             case BACK: feet = 0.75f; next = 0.45f; break;
             default:

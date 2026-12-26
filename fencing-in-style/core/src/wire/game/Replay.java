@@ -16,7 +16,7 @@ final class Replay {
         if (n > 0 && d.clock <= at[(n - 1) % N]) return; int i = n++ % N; at[i] = d.clock; cx[i] = view; for (int k = 0; k < 2; k++) old[i][k] = b[k].keep(old[i][k]);
     }
     void start(Duel d, Body[] b, int who) {
-        if (n < 20) return; double first = at[Math.max(0, n - N) % N], last = at[(n - 1) % N]; why = d.why; this.who = who; end = last; key = Math.max(first, Math.min(last - 0.02, d.whyAt)); if (why == Duel.LINE || why == Duel.BOTH) key = last - 0.02; begin = Math.max(first, key - 0.50); tau = last; held = wind = close = 0; seen = Float.NaN; on = true; for (int k = 0; k < 2; k++) now[k] = b[k].keep(now[k]);
+        if (n < 20) return; double first = at[Math.max(0, n - N) % N], last = at[(n - 1) % N]; why = d.why; this.who = who; end = last; key = Math.max(first, Math.min(last - 0.02, d.whyAt)); if (why == Duel.LINE || why == Duel.DOWN || why == Duel.BOTH) key = last - 0.02; begin = Math.max(first, key - 0.50); tau = last; held = wind = close = 0; seen = Float.NaN; on = true; for (int k = 0; k < 2; k++) now[k] = b[k].keep(now[k]);
     }
     void stop(Body[] b) { if (!on) return; on = false; for (int k = 0; k < 2; k++) b[k].set(now[k], now[k], 0); }
     boolean holds() { return on && wind >= 1 && tau >= key && held < HOLD; }

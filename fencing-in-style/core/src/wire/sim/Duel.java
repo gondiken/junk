@@ -23,12 +23,12 @@ public final class Duel {
     public float startGap = 1.75f;
     /** Seconds without a touch. */
     public float quiet;
-    /** How often each has tried a parry or taken a lunge back: signs of thought. */
-    public final int[] thought = {0, 0};
+    /** How often each has tried a parry, or, twice at most, taken a lunge back: signs of thought. */
+    public final int[] thought = {0, 0}; private final int[] fakes = {0, 0};
     /** Why the last touch landed, seen from the one who was touched, and since when that was so. */
     public int why = -1; public double whyAt;
-    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, WHYS = 13;
-    private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9}, moved = {-9, -9};
+    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, DOWN = 13, WHYS = 14;
+    private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9}, went = {-9, -9}, moved = {-9, -9};
     public Watcher watch;
     private final int[] was = {0, 0};
     private float pending = -1; private int pendingBy;
@@ -51,11 +51,11 @@ public final class Duel {
         for (Fencer a : f) a.step(DT, this);
         for (int i = 0; i < 2; i++) {
             Fencer a = f[i];
-            if (a.act == Fencer.GUARD && a.v * a.dir > 0.4f) came[i] = clock;
+            if (a.act == Fencer.GUARD && a.v * a.dir > 0.4f) came[i] = clock; if (a.act == Fencer.GUARD && a.v * a.dir < -0.25f) went[i] = clock;
             if (a.act != was[i]) {
                 sinceAct[i] = clock;
                 if (a.act == Fencer.WIND) say(E_WIND, i); else if (a.act == Fencer.THRUST) say(E_LEAP, i); else if (a.act == Fencer.RECOVER && !a.stopped) say(E_SHORT, i);
-                else if (a.act == Fencer.PARRY) { moved[i] = clock; thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) { moved[i] = clock; say(E_HOP, i); } else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { thought[i]++; feinted[i] = clock; say(E_FEINT, i); }
+                else if (a.act == Fencer.PARRY) { moved[i] = clock; thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) { moved[i] = clock; say(E_HOP, i); } else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { if (fakes[i]++ < 2) thought[i]++; feinted[i] = clock; say(E_FEINT, i); }
                 was[i] = a.act;
             }
         }
@@ -109,10 +109,10 @@ public final class Duel {
         switch (b.act) {
             case Fencer.OPEN: why = PARRIED; break;
             case Fencer.RECOVER: why = MISSED; break;
-            case Fencer.PARRY: if (b.covers()) { why = LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
+            case Fencer.PARRY: if (b.covers()) { why = b.line == Fencer.LOW ? DOWN : LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
             case Fencer.HOP: why = HOPPED; break;
             case Fencer.WIND: case Fencer.THRUST: why = LATE; whyAt = Math.max(whyAt, sinceAct[who]); break;
-            default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 && moved[i] > feinted[who] - 0.45 ? FOOLED : b.v * b.dir < -0.25f ? BACKED : b.v * b.dir > 0.25f || came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];
+            default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 && moved[i] > feinted[who] - 0.45 ? FOOLED : b.v * b.dir > 0.25f ? WALKED : went[i] > clock - 0.45 && went[i] >= came[i] ? BACKED : came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];
         }
     }
     private void point(int who) { last = who; if (who != 1) f[0].score++; if (who != 0) f[1].score++; phase = POINT; t = 0; pending = -1; quiet = 0; }

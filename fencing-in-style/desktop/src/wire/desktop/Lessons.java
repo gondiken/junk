@@ -7,8 +7,8 @@ import wire.sim.*;
 
 /**
  * Pupils in the coach's lessons, through the touch screen. "idea" does what the lesson is about with slow hands (0.45 s to notice anything), "flick" only
- * lunges and "tap" only parries and strikes back. The idea must pass each lesson; flicking alone must pass none, but for the corner, where walking forward is the idea.
- * Lessons [picture lesson gap]: with a name for a picture, draws 24 moments of one lesson that lie gap seconds apart.
+ * lunges and "tap" only parries and strikes back. The idea must pass each lesson; flicking alone must pass none (the lesson gives up after 75 s), but for the corner, where walking forward is the idea.
+ * Lessons [pupil] runs one or all. Lessons [picture lesson gap]: with a name for a picture, draws 24 moments of one lesson that lie gap seconds apart.
  */
 final class Lessons {
     private static int W = 640, H = 288; private static final double LAG = 0.45; private static final String[] NAME = {"miss", "fake", "corner", "low", "parry"};
@@ -25,7 +25,7 @@ final class Lessons {
     private static double play(int kind, String how) {
         Tour.open("seen=1;won=12;taught=7;offered=31", W, H); Tour.gl.skip = true; Tour.app.lesson(kind); double t0 = Tour.clock; shot = t0 + 0.6; int saw = -1; double since = 0;
         while (Tour.clock - t0 < 90) {
-            go(1 / 60.0); Duel d = Tour.app.duel(); if (d.phase == Duel.OVER) { if (gap > 0) go(gap * 4); return Tour.clock - t0; } if (d.phase != Duel.FIGHT) { saw = -1; continue; } Fencer me = d.f[0], it = d.f[1]; if (it.act != saw) { saw = it.act; since = Tour.clock; } boolean seen = Tour.clock - since > LAG; float g = d.gap(), reach = me.kit.reach();
+            go(1 / 60.0); Duel d = Tour.app.duel(); if (d.phase == Duel.OVER) { if (gap > 0) go(gap * 4); int got = Integer.parseInt(Tour.app.where().replaceAll(".*lesson \\d (\\d).*", "$1")); return got >= (kind == 2 ? 2 : 3) ? Tour.clock - t0 : -1; } if (d.phase != Duel.FIGHT) { saw = -1; continue; } Fencer me = d.f[0], it = d.f[1]; if (it.act != saw) { saw = it.act; since = Tour.clock; } boolean seen = Tour.clock - since > LAG; float g = d.gap(), reach = me.kit.reach();
             if (how.equals("flick")) { if (g < reach - 0.05f) { flick(1, 0, false); go(0.3); } else walk(0.12); continue; }
             if (how.equals("tap")) { if (it.act == Fencer.WIND && seen) tap(); if (me.chance > 0) { go(0.2); flick(1, 0, false); } continue; }
             if (me.act != Fencer.GUARD) continue;
@@ -37,8 +37,8 @@ final class Lessons {
         return -1;
     }
     public static void main(String[] v) throws Exception {
-        if (v.length > 3) { W = 1600; H = 720; } if (v.length > 2) { gap = Double.parseDouble(v[2]); int k = Integer.parseInt(v[1]); System.out.println(NAME[k] + " " + play(k, "idea")); int c = 3, r = (all.size() + c - 1) / c; BufferedImage o = new BufferedImage(c * W, r * H, BufferedImage.TYPE_INT_RGB); for (int j = 0; j < all.size(); j++) o.getGraphics().drawImage(all.get(j), j % c * W, j / c * H, null); javax.imageio.ImageIO.write(o, "png", new java.io.File(v[0])); return; }
-        boolean fine = true; for (String how : new String[]{"idea", "flick", "tap"}) for (int k = 0; k < 5; k++) { double t = play(k, how); boolean ok = how.equals("idea") ? t > 0 : how.equals("flick") ? t < 0 || k == 2 : t < 0 || k > 2; fine &= ok; System.out.printf("%-6s %-7s %s%s%n", how, NAME[k], t < 0 ? "not learnt" : Math.round(t) + " s", ok ? "" : "   WRONG"); }
+        final String only = v.length == 1 ? v[0] : null; if (v.length > 3) { W = 1600; H = 720; } if (v.length > 2) { gap = Double.parseDouble(v[2]); int k = Integer.parseInt(v[1]); System.out.println(NAME[k] + " " + play(k, "idea")); int c = 3, r = (all.size() + c - 1) / c; BufferedImage o = new BufferedImage(c * W, r * H, BufferedImage.TYPE_INT_RGB); for (int j = 0; j < all.size(); j++) o.getGraphics().drawImage(all.get(j), j % c * W, j / c * H, null); javax.imageio.ImageIO.write(o, "png", new java.io.File(v[0])); return; }
+        boolean fine = true; for (String how : new String[]{"idea", "flick", "tap"}) if (only == null || only.equals(how)) for (int k = 0; k < 5; k++) { double t = play(k, how); boolean ok = how.equals("idea") ? t > 0 : how.equals("flick") ? t < 0 || k == 2 : t < 0 || k > 2; fine &= ok; System.out.printf("%-6s %-7s %s%s%n", how, NAME[k], t < 0 ? "not learnt" : Math.round(t) + " s", ok ? "" : "   WRONG"); }
         if (!fine) System.exit(1);
     }
 }

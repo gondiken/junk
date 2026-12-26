@@ -15,10 +15,12 @@ computer, or by two people on one screen.
 One rule, strike while their blade is away, and four ways to get there. The parts are meant to be reused in other games.
 
 - Lessons (`Drill`): the coach sets up one real situation and is always ready, so only the idea works. Help fades with success. Each lesson comes once,
-  before the rival it helps against, and hangs on the road to be repeated.
+  before the rival it helps against, and hangs on the road to be repeated. One that has not worked after 75 seconds makes way for the fight.
 - Reasons (`Duel.why`, `Why`): each touch is told in two to four words. A reason that is still new, or that keeps costing touches, is shown again slowly
   and stops where it was decided (`Replay`).
-- After a fight the touches are counted by reason. After a loss the coach offers the lesson against the most common one.
+- After a fight the touches are counted by reason; gold rings are the ones the player earned with an idea. The coach says one thing: after a win, whether it
+  was well fenced; after a loss, what would have helped most, with the lesson for it, and not the same thing twice running.
+- The words must be true. Before changing a rule or a rival, check which reasons come up (`Robot`) and whether the taught ideas still win.
 
 Thirty rivals in six rooms, each with its own way of fencing: some feint, some go low, some run, some fence on a rocking shelf, by a swinging lamp,
 or behind a screen that shows only a shadow. Every rival leaves something to wear or to fence with. After five wins there is also an endless line of
