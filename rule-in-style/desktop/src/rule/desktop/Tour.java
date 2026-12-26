@@ -4,6 +4,7 @@ import rule.audio.Sound;
 import rule.game.App;
 import rule.game.Table;
 import rule.sim.Mind;
+import rule.sim.World;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -18,6 +19,7 @@ import javax.imageio.ImageIO;
  */
 public final class Tour {
     static App app;
+    private static int foe;
     static DesktopGl gl;
     static final float DT = 1 / 60f;
 
@@ -50,7 +52,7 @@ public final class Tour {
             return;
         }
         List<BufferedImage> shots = new ArrayList<BufferedImage>();
-        try { go(a, i, shots); } catch (Exception e) { System.out.println(e); run(0.02f); shots.add(gl.image()); }
+        try { go(a, i, shots); } catch (Exception e) { e.printStackTrace(); run(0.02f); shots.add(gl.image()); }
         if (!shots.isEmpty()) save(shots, a[0], w, h, k);
     }
 
@@ -62,15 +64,32 @@ public final class Tour {
             else if (c.equals("tap")) tap(f(a[++i]), f(a[++i]));
             else if (c.equals("tile")) { ready(); float[] p = app.tileAt(Integer.parseInt(a[++i]) + Integer.parseInt(a[++i]) * t.w.w); tap(p[0], p[1]); }
             else if (c.equals("press")) press(a[++i]);
+            else if (c.equals("clear")) clear(t);
+            else if (c.equals("hits")) { for (rule.game.Ui.Hit q : app.ui().hits) System.out.print(q.id + " "); System.out.println(); }
+            else if (c.equals("faults")) { for (String q : app.ui().faults()) System.out.println("FIT " + q); }
             else if (c.equals("open")) { app.open(Integer.parseInt(a[++i])); run(0.1f); }
-            else if (c.equals("begin")) { app.begin(Integer.parseInt(a[++i]) - 1); run(0.5f); }
+            else if (c.equals("begin")) { app.jump(Integer.parseInt(a[++i]) - 1); run(0.5f); }
             else if (c.equals("drag")) { float x = f(a[++i]), y = f(a[++i]), x1 = f(a[++i]), y1 = f(a[++i]); app.touch(App.DOWN, 0, x, y); for (int n = 1; n <= 20; n++) { app.touch(App.MOVE, 0, x + (x1 - x) * n / 20, y + (y1 - y) * n / 20); app.frame(DT); } app.touch(App.UP, 0, x1, y1); run(0.05f); }
             else if (c.equals("auto")) for (int n = Integer.parseInt(a[++i]); n > 0 && t.w.winner < 0; n--) { ready(); t.robot(me(t), true); ready(); }
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
             else if (c.equals("pace")) pace(Integer.parseInt(a[++i]));
+            else if (c.equals("ends")) for (int n = Integer.parseInt(a[++i]); n > 0 && app.button("end") != null; n--) press("end", 4);
             else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
             else if (c.equals("town")) { ready(); float[] p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(1); if (t.soldier >= 0) { p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(0.3f); } }
             else if (c.equals("fight")) fight(t);
+            else if (c.equals("march")) {
+                // Until somebody can walk up to an enemy and strike; that enemy is then tapped by the word "strikeit".
+                search:
+                for (int n = 0; n < 60 && t.w.winner < 0; n++) {
+                    ready(); t.press("clear");
+                    while (t.w.p[0].gifts.size() + t.w.p[0].ages.size() + t.w.p[0].offers.size() > 0) t.robotSteps(me(t), 1);
+                    for (World.Unit u : new ArrayList<World.Unit>(t.w.units)) if (u.owner == 0) { t.choose(u); if (t.from != null && !t.from.isEmpty()) { foe = t.w.byId(t.from.keySet().iterator().next()).at; break search; } }
+                    t.robot(me(t), true);
+                }
+                run(1.5f);
+            }
+            else if (c.equals("strikeit")) { t.tap(foe); }
+            else if (c.equals("hurt")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.told() > 0) break; t.robot(me(t), true); } while (t.w.p[0].gifts.size() + t.w.p[0].ages.size() + t.w.p[0].offers.size() > 0) t.robotSteps(me(t), 1); run(9); }
             else if (c.equals("acts")) { ready(); t.robot(me(t), false); run(1); }
             else if (c.equals("end")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.w.winner < 0) t.robot(me(t), true); } for (int n = 0; n < 1200 && t.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(2); }
             else if (c.equals("shot")) { run(0.05f); shots.add(gl.image()); }
@@ -87,20 +106,25 @@ public final class Tour {
         ImageIO.write(o, "png", new File(name));
     }
     /** Plays by doing only what the cat says, with real presses, for a number of turns. */
+    static final java.util.TreeSet<String> spoken = new java.util.TreeSet<String>();
     static void follow(Table t, int turns) throws Exception {
         int stop = t.w.turn + turns;
         for (int n = 0; n < 60 * turns && t.w.turn < stop && t.w.winner < 0; n++) {
             ready(); if (!t.w.p[0].gifts.isEmpty()) run(0.8f);
             if (t.phase == Table.OVER || t.w.turn >= stop) return;
-            if (t.page == Table.GIFT) { press("gift" + rule.sim.World.gifts(t.w.p[0].gifts.get(0)[1])[0], 0.3f); continue; }
+            if (t.page == Table.GIFT) { press("gift" + t.w.gifts(0, t.w.p[0].gifts.get(0)[1])[0], 0.3f); continue; }
+            if (t.page == Table.WAY) { press("way0", 0.3f); continue; }
+            if (t.page == Table.OFFER) { press("yes", 0.3f); continue; }
             if (t.page != Table.NONE) { press("close", 0.1f); continue; }
             press("cat", 0.1f);
             String before = t.write(), said = t.cat;
-            if (said != null && said.contains("End")) { press("end", 0.1f); continue; }
-            if (t.page == Table.PATTERNS) press("weave", 0.1f);
+            if (said == null) { run(0.5f); continue; }
+            if (said.contains("End")) { press("end", 0.1f); continue; }
+            if (t.page == Table.BOOK) press("study", 0.1f);
+            else if (said.contains("Found town")) press("found", 0.3f);
             else if (t.aim >= 0) press("strike", 0.3f);
             else if (t.soldier >= 0 && t.point >= 0) { run(0.6f); float[] p = app.tileAt(t.point); tap(p[0], p[1]); run(0.3f); }
-            else press("weave", 0.1f);
+            else { spoken.add(said); press("weave", 0.1f); }
             if (before.equals(t.write()) && t.phase == Table.PLAY) System.out.println("Nothing happened: turn " + t.w.turn + " cat \"" + said + "\" soldier " + t.soldier + " point " + t.point + " tile " + t.tile + " kind " + t.kind);
         }
     }
@@ -133,18 +157,19 @@ public final class Tour {
                 p = app.tileAt(v.at); tap(p[0], p[1]); run(0.6f);
                 return;
             }
-            on = t.robot(m);
+            on = m.step(t.w);
             }
+            t.w.news.clear();
             t.robot(me(t), true);
         }
     }
+    /** Takes the first of whatever is offered. */
+    static void clear(Table t) throws Exception { ready(); run(0.5f); for (int n = 0; n < 40 && t.page != Table.NONE; n++) { press(t.page == Table.GIFT ? "gift" + t.w.gifts(0, t.w.p[0].gifts.get(0)[1])[0] : t.page == Table.WAY ? "way0" : t.page == Table.OFFER ? "yes" : "close", 0.5f); } }
     static Mind me(Table t) { return new Mind(0, Mind.even(), 1, 7 + t.w.turn); }
     static float f(String s) { return Float.parseFloat(s); }
     static void press(String b) throws Exception { press(b, 0.6f); }
     static void press(String b, float after) throws Exception { run(0.06f); float[] p = app.button(b); if (p == null) throw new Exception("no button " + b);
-        int had = app.table == null ? 0 : app.table.w.p[0].threads;
         tap(p[0], p[1]);
-        if (b.equals("weave") && app.table != null && had - app.table.w.p[0].threads > 1) System.out.println("FAULT: one tap wove " + (had - app.table.w.p[0].threads) + " threads");
         run(after);
     }
     /** Waits until the person may act, or everything is over. */

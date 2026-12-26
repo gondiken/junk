@@ -33,7 +33,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `fish-in-style/`: native Android fishing game printed like a cyanotype. Tempt a fish you can see, then tire it out without snapping the line.
 - `hockey-in-style/`: native Android ice hockey game played by carved ivory chess pieces on black ice. Shoot while the keeper is still sliding.
 - `travel-in-style/`: native Android story game made of strips of coloured tape. Drive an old bus to the sea over hills and jumps and choose who sits next to whom; their talks decide the endings.
-- `rule-in-style/`: native Android strategy game on a hand-knotted carpet. Turn by turn, found towns, weave fields, roads and wonders, and gather stars.
+- `rule-in-style/`: native Android strategy game in a world laid with coloured cord. Turn by turn: towns, 36 inventions, wonders, friends and wars on maps of up to 1,280 tiles.
 - `bathtub/`: "Who Took the Bathtub?", a lively Android mystery seen as warmth, like a heat camera. Work out who walked where at night from the traces they left.
 - `basketball-in-style/`: native Android street basketball game in painted cut paper. Every basket peels a number off the floor, so you keep finding new places to throw from.
 - `shine-in-style/`: native Android adventure laid entirely in mosaic. Throw your only light, bounce it off gold and bring hollow people back; what you decide changes play and ending.

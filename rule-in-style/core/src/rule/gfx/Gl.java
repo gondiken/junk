@@ -13,6 +13,15 @@ public interface Gl {
     int[] target(int w, int h);
     void delete(int[] target);
     void deleteTexture(int texture);
+    /** Works out the smaller versions of a picture that has been painted into, and uses them from now on. */
+    void mips(int texture);
+    /** A picture of one number a point, smooth between points, and new numbers for all of it. */
+    int field(int w, int h);
+    void renewField(int texture, int w, int h, float[] a);
+    /** Keeps quads on the graphics side: fills a kept list (or makes one, for 0) and returns it; and draws one. */
+    int keep(int list, int[] data, int corners);
+    void kept(int list, int corners);
+    void forget(int list);
     /** Replaces rows of a picture; each knot is a whole number 0xAARRGGBB, which arrives as blue, green, red, alpha. */
     void renew(int texture, int w, int y, int rows, int[] knots);
     /** Makes a picture repeat at its edges. */

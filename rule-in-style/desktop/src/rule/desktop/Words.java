@@ -28,10 +28,10 @@ public final class Words {
         }
         for (World.Unit u : t.w.units) if (t.w.p[0].seen[u.at]) { t.choose(u); look(app, at + " soldier"); }
         t.drop();
-        t.press("patterns");
-        for (int k = 0; k < World.LEARNINGS; k++) { t.press("p:" + k); look(app, at + " pattern " + k); }
+        t.press("book");
+        for (int k = 0; k < rule.sim.Rules.LEARNINGS; k++) { t.press("p:" + k); look(app, at + " pattern " + k); }
         for (int k = 0; k < t.w.players; k++) { t.press("head" + k); look(app, at + " head " + k); }
-        t.press("menu"); look(app, at + " menu");
+        for (String p : new String[]{"menu", "wonders", "purse"}) { t.press(p); look(app, at + " " + p); }
         t.press("close"); look(app, at);
     }
 
@@ -45,7 +45,7 @@ public final class Words {
             app.created(gl, 270, 585);
             gl.skip = true;
             app.frame(1 / 60f);
-            app.begin(n - 1);
+            app.jump(n - 1); app.frame(1 / 60f); app.frame(1 / 60f);
             Table t = app.table;
             while (t.w.winner < 0) {
                 for (int i = 0; i < 4000 && !t.mine() && t.w.winner < 0; i++) app.frame(1 / 30f);
@@ -57,7 +57,7 @@ public final class Words {
                     String s = t.asks();
                     if (s != null) { s = s.replaceAll("[0-9]+", "#"); TreeMap<String, Integer> m = t.w.turn >= t.w.last() ? end : all; m.put(s, m.containsKey(s) ? m.get(s) + 1 : 1); }
                     Mind mind = new Mind(0, Mind.even(), 1, n * 40 + t.w.turn);
-                    for (int i = 0; i < (k == 0 ? 6 : 300) && t.robot(mind); i++) { }
+                    t.robotSteps(mind, k == 0 ? 6 : 300);
                 }
                 t.robot(new Mind(0, Mind.even(), 1, 1), true);
                 look(app, "world " + n + " turn " + t.w.turn);
