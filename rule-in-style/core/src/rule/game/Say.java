@@ -9,7 +9,7 @@ public final class Say {
     private Say() { }
 
     static final String[] PEOPLE = {"Foxes", "Rams", "Cranes", "Turtles", "Wolves", "Peacocks"}, FOLKNAME = {"fox", "ram", "crane", "turtle", "wolf", "peacock"},
-        PEOPLE_DOES = {"Bales give 15 threads, not 10", "Pastures give 1 food more", "Big towns have more ideas", "Nets and harbours give 1 more", "Soldiers cost 1 thread less", "Gardens and theatres cost a third less"},
+        PEOPLE_DOES = {"Bales give 15 threads, not 10", "Pastures give 1 food more", "Big towns have more ideas. Four lines to the end, not three", "Nets and harbours give 1 more", "Soldiers cost 1 less, and each win brings 5 threads", "Gardens and theatres cost a third less"},
         BEAST_NAME = {"Great Fox", "Great Ram", "Great Crane", "Great Turtle", "Great Wolf", "Great Peacock"},
         BEAST_DOES = {"steals threads with every blow", "breaks through any wall", "flies over everything", "swims and has 32 hearts", "hits harder with friends around", "nobody dares to hit back"},
         BEAST_SHORT = {"Steals threads", "Breaks walls", "Flies", "Swims, 32 hearts", "Strong in a pack", "No hits back"};
@@ -28,8 +28,8 @@ public final class Say {
 
     static final String[] WORK = {"", "Orchard", "Pasture", "Hunting lodge", "Nets", "Wheat field", "Quarry", "Pearl divers", "Dye works", "Vegetables", "Mill", "Spinning house", "Sawmill", "Market", "School", "Harbour", "Garden", "Theatre", "Fort", "Smithy", "Monument", "Road", "Feast", "Town wall", "Town", "Make it richer", "Festival"},
         WORK_ICON = {"", "orchard", "pasture", "lodge", "nets", "field", "quarry", "pearls", "dyeworks0", "plot", "mill", "spinnery", "sawmill", "market", "school", "harbour", "garden", "theatre", "fort", "smithy", "monument", "road", "feast", "wall", "town1", "rich", "fair"};
-    static final String[] WORK_DOES = {"", "", "", "", "", "", "", "", "", "", "Best among fields", "Best among pastures", "Best among woods", "Best among many works", "Ideas for new inventions", "Joins towns over the sea", "2 stars", "3 stars", "Shelters soldiers, throws stones", "Best beside quarries. Soldiers cost 2 less", "4 stars",
-        "Joined towns bring threads", "14 food for this town, once a turn", "One round more to take it, and it throws stones", "", "More from the same work, every turn", "3 stars. Each one costs 15 more than the last"};
+    static final String[] WORK_DOES = {"", "", "", "", "", "", "", "", "", "", "Best among fields", "Best among pastures", "Best among woods", "Best among many works", "Ideas for new inventions", "Joins towns over the sea", "2 stars", "3 stars", "Shelters whoever stands in it, and throws stones", "Best beside quarries. Soldiers cost 2 less", "4 stars",
+        "Joined towns bring threads", "14 food for this town, once a turn", "One round more to take it, and it throws stones", "", "More from the same work, every turn", "3 stars. Each one costs 8 more than the last"};
 
     static final String[] SOLDIER = {"Spear", "Scout", "Rider", "Archer", "Shield", "Sword", "Lancer", "Longbow", "Catapult", "Elephant", "Mender", "Founder", "Ship", "Warship", "Beast", "Moth", "Great moth", "Moth nest", "Hut"},
         SOLDIER_ICON = {"spear", "scout", "rider", "archer", "shield", "sword", "lancer", "longbow", "catapult", "elephant", "mender", "founder", "ship", "warship"},
@@ -44,13 +44,13 @@ public final class Say {
         "Roads", "Writing", "Markets", "Envoys", "Theatres", "Academy"},
         LEARN_DOES = {"Weave wheat fields and vegetables: food makes towns grow.", "Mills turn fields around them into even more food.", "Vegetables, and fields beside water, give 1 food more.", "Gardens are worth 2 stars each.", "Feasts make a town grow at once.", "Every town gets 3 food more.",
             "Pastures: food and threads from sheep.", "Riders are fast. Horses carry news.", "Spinning houses make threads from the pastures around them.", "Lancers strike again after every win.", "Friends and trade partners bring 2 threads more.", "Elephants: strong, and they push others back.",
-            "Lodges bring threads from deer. Woods don't slow you.", "Archers hit from 2 tiles away.", "Sawmills make threads from the woods around them.", "Woods shelter you better, and you strike harder from there.", "Longbows hit hard from 2 tiles away.", "Lodges bring 2 threads more.",
-            "Nets bring food. Everyone may cross water.", "Ships carry the fight to the sea.", "Harbours bring threads and join towns over the sea.", "Cross deep water, and dive for pearls.", "Warships rule the sea.", "Harbours bring 3 threads more.",
-            "Quarries, and walking over hills.", "Shields hold towns. Weave town walls.", "Swords strike hard. Smithies make soldiers cheaper.", "Catapults hit from 3 tiles away, walls or not.", "Forts shelter your soldiers anywhere.", "Wonders cost a fifth less. Monuments: 4 stars.",
-            "Roads: walk twice as far, and joined towns bring threads.", "Schools bring ideas.", "Markets bring threads from the works around them.", "Menders heal soldiers, and envoys know new words.", "Theatres are worth 3 stars.", "Schools bring twice the ideas."},
+            "Lodges bring threads from deer. Woods don't slow you.", "Archers hit from 2 tiles away.", "Sawmills make threads from the woods around them.", "Woods shelter you, you strike harder from there, and lodges bring 1 food more.", "Longbows hit hard from 2 tiles away.", "Lodges bring 2 threads more.",
+            "Nets bring food. Everyone may cross water.", "Ships carry the fight to the sea.", "Harbours bring threads and join towns over the sea.", "Cross deep water, dive for pearls, and nets bring 1 food more.", "Warships rule the sea.", "Harbours bring 3 threads and 2 ideas more.",
+            "Quarries, and walking over hills.", "Shields hold towns. Weave town walls.", "Swords strike hard. Smithies make soldiers cheaper.", "Catapults hit from 3 tiles away, walls or not.", "Forts shelter your soldiers anywhere.", "Wonders cost a fifth less. Monuments give cities 4 stars.",
+            "Roads: walk twice as far, and joined towns bring threads.", "Schools bring ideas.", "Markets bring threads from the works around them.", "Menders heal soldiers. Envoys make alliances with friends.", "Theatres are worth 3 stars, in towns of size 5 and more.", "Schools bring twice the ideas."},
         LEARN_ICON = {"field", "mill", "plot", "garden", "feast", "bale", "pasture", "rider_fox", "spinnery", "lancer_ram", "deal", "elephant_turtle", "lodge", "archer_peacock", "sawmill", "forest0", "longbow_crane", "deer", "nets", "ship_turtle", "harbour", "pearl", "warship_fox", "thread",
             "quarry", "shield_ram", "sword_wolf", "catapult_wolf", "fort", "monument", "road", "school", "market", "mender_crane", "theatre", "book"};
-    static final String[] LINE = {"Fields", "Herds", "Woods", "Sea", "Stone", "Town"};
+    static final String[] LINE = {"fields", "herds", "woods", "sea", "stone", "roads"};
     /** Whose colours the figure in an invention's picture wears. */
     static int[] learnTeam(int k) { String n = LEARN_ICON[k]; for (int i = 0; i < 6; i++) if (n.endsWith("_" + FOLKNAME[i])) return Look.TEAM[i]; return null; }
 
@@ -59,7 +59,7 @@ public final class Say {
 
     static final String[] AGE = {"the first age", "the age of towns", "the age of crafts", "the age of wonders"},
         WAY = {"Open hand", "Sharp eye", "Full barns", "Long roads", "Bright minds", "High walls", "Master builders", "Grand fairs", "Iron will"},
-        WAY_DOES = {"Presents to folk cost half, and friendly folk bring 1 more", "Soldiers cost 1 thread less", "Towns need less food to grow", "Joined towns bring 1 thread more", "Every town has 1 idea more", "All towns get walls and shelter better", "Wonders cost a quarter less", "Towns of size 6 and more give 2 stars", "All your soldiers get 3 hearts more"},
+        WAY_DOES = {"Presents to folk cost half, and friendly folk bring 1 more", "Soldiers cost 2 threads less", "From size 5 on, towns need a quarter less food to grow", "Joined towns bring 2 threads more: good with many towns", "Cities have 4 ideas more, other towns 1: good with large towns", "All your towns get walls, and walled towns bring 2 threads more", "Wonders cost a quarter less and give 2 stars more", "Every city gives 3 stars more", "All your soldiers get 4 hearts more"},
         WAY_ICON = {"peace", "sword", "bale", "road", "idea", "wall", "wonder1", "fair", "heart"};
 
     static final String[] HONOUR = {"Longest road", "Most inventions", "Seen the most", "Best fighters", "Most dyes"},

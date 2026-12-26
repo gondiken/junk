@@ -104,11 +104,12 @@ final class Panel {
         if (t.lesson != null) { if (t.lesson.turns) u.wordButton("end", me ? "End turn" : "...", x + 126, y, 108, 38, 0, me); return; }
         if (!me) { u.mat(x + 126, y, 108, 38, EDGE, Look.PAPER, 1); u.icon("head_" + Say.FOLKNAME[t.w.p[t.w.now].people], x + 143, y + 19, 27, Look.TEAM[t.w.p[t.w.now].people]); u.text("Tap: faster", x + 159, y + 12, 11, SOFT, 0); return; }
         World.Unit next = t.next();
-        boolean unread = t.unread();
-        if (unread || next != null) {
+        boolean unread = t.unread(), weave = next == null && !unread && t.useful();
+        if (unread || next != null || weave) {
             boolean d = u.button("next", x + 126, y, 76, 38, 0, true);
             float j = d ? 1 : 0;
-            if (next == null) { u.icon("idea", x + 142, y + 19 + j, 23, null); u.text("Invent", x + 155, y + 11 + j, 13, INK, 0); }
+            if (weave) { u.icon("thread", x + 142, y + 19 + j, 22, null); u.text("Weave", x + 155, y + 11 + j, 13, INK, 0); }
+            else if (next == null) { u.icon("idea", x + 142, y + 19 + j, 23, null); u.text("Invent", x + 155, y + 11 + j, 13, INK, 0); }
             else { u.icon(Say.figure(t.w, next.kind, 0, 0), x + 144, y + 19 + j, 30, Say.team(t.w, 0)); u.text("Next", x + 162, y + 11 + j, 14, INK, 0); }
             boolean e = u.button("end", x + 205, y, 29, 38, 5, true);
             u.icon("fast", x + 219.5f, y + 13 + (e ? 1 : 0), 14, null);
@@ -191,6 +192,12 @@ final class Panel {
             else if (w.item[at] == SPRING) u.lines("A spring: the town begins with size 2", bx + 86, by + 1, 90, 9.5f, GREEN, 0);
             return y;
         }
+        int train = w.trainCost(s);
+        if (train > 0 && !s.acted) {
+            boolean d = u.button("train", x + 176, y + 4, 54, 36, 2, p(w).threads >= train);
+            u.icon(Say.figure(w, BETTER[s.kind], 0, 0), x + 189, y + 21 + (d ? 1 : 0), 24, c);
+            u.text("Train", x + 212, y + 8 + (d ? 1 : 0), 8.5f, 0xFFFFFF, 1); u.text("" + train, x + 209, y + 21 + (d ? 1 : 0), 10, 0xFFFFFF, 1); u.icon("thread", x + 221, y + 27 + (d ? 1 : 0), 8, null);
+        }
         u.wordButton("rest", s.duty == 1 ? "Resting" : w.townAt(at) >= 0 ? "Guard" : "Rest", bx, by, 52, 26, s.duty == 1 ? 3 : 4, true);
         u.wordButton("roam", "Look around", bx + 55, by, 74, 26, s.duty == 2 ? 3 : 4, !s.moved);
         if (works) u.wordButton("land", w.townAt(at) >= 0 ? "Town" : "Land", bx + 132, by, 48, 26, 4, true);
@@ -198,6 +205,7 @@ final class Panel {
         return y;
     }
 
+    private static World.Player p(World w) { return w.p[0]; }
     private static float folk(Table t, Ui u, World.Folk f, int x, int end) {
         World w = t.w;
         if (f == null) return end;
@@ -256,12 +264,14 @@ final class Panel {
         if (spots) { u.mat(x + 158, a + 2, 70, 32, 0xF6B828, 0xFFE9A8, 1); u.lines("Now tap a place", x + 193, a + 6, 58, 10.5f, INK, 1); return y; }
         int left = cost - done;
         boolean d = u.button("weave", x + 158, a + 1, 70, 34, 0, have > 0);
-        u.text(have >= left ? "Weave" : "Begin", x + 193, a + 4 + (d ? 1 : 0), 14, INK, 1);
+        u.text("Weave", x + 193, a + 4 + (d ? 1 : 0), 14, INK, 1);
         int turns = have >= left ? 0 : (left - have + Math.max(1, w.p[0].income) - 1) / Math.max(1, w.p[0].income);
-        u.text(have >= left ? left + " threads" : "in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 20 + (d ? 1 : 0), 9, INK, 1);
+        u.fit(have >= left ? "pay " + left : "pay " + have + " now, " + (left - have) + " later", x + 193, a + 20 + (d ? 1 : 0), 66, 9, INK, 1);
+        if (turns > 0) u.text("ready in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 35, 7.5f, SOFT, 1);
         return y;
     }
 
+    private static int c0(int cost, World w) { return cost <= w.p[0].threads ? 0xF6B828 : EDGE; }
     private static float town(Table t, Ui u, int k, int x, int end) {
         World w = t.w;
         World.Town q = w.towns.get(k);
@@ -278,16 +288,27 @@ final class Panel {
         ArrayList<Integer> l = t.choices(q.at);
         float y = weave(t, u, l, q.at, x, end, 46, c[0]);
         u.text(t.town(k), x + 9, y + 6, 13.5f, INK, 0);
-        String what = "size " + q.size + (q.craft == C_TRADE ? ", trade" : q.craft == C_LEARN ? ", learning" : q.craft == C_ARMS ? ", arms" : "");
+        String what = (q.size >= CITY ? "city, " : "") + "size " + q.size + (q.craft == C_TRADE ? ", trade" : q.craft == C_LEARN ? ", learning" : q.craft == C_ARMS ? ", arms" : "");
         u.fit(what, x + 15 + u.wide(t.town(k), 13.5f), y + 10, 122 - u.wide(t.town(k), 13.5f), 9.5f, SOFT, 0);
         gains(u, new int[]{0, q.gThreads, q.gIdeas, 0}, x + 142, y + 7, 11);
         int need = w.need(q);
         u.icon("food", x + 15, y + 32, 13, null);
         if (q.size < MOST) { u.bar(x + 28, y + 32, 88, 5, q.food / (float) need, q.gFood / (float) need, 0xF08A2E, 0xFFC878); u.text("+" + q.gFood + ": grows in " + w.turnsTo(q) + (w.turnsTo(q) == 1 ? " turn" : " turns"), x + 124, y + 26, 10, INK, 0); }
         else u.text("As large as a town can be", x + 28, y + 26, 10, INK, 0);
-        if (q.works >= q.hands()) u.text("All " + q.hands() + " hands busy: more when it grows", x + 226, y + 37, 8, RED, 2);
-        else u.text("Hands free for " + (q.hands() - q.works) + (q.hands() - q.works == 1 ? " work" : " works"), x + 226, y + 37, 8, GREEN, 2);
-        close(u, x, y);
+        if (q.works >= q.hands()) u.text("Room for " + q.hands() + " works, all used", x + 226, y + 37, 8, SOFT, 2);
+        else u.text("Room for " + (q.hands() - q.works) + (q.hands() - q.works == 1 ? " more work" : " more works"), x + 226, y + 37, 8, GREEN, 2);
+        ArrayList<Integer> way = t.mine() && !q.joined && t.lesson == null ? w.way(0, k) : new ArrayList<Integer>();
+        if (!way.isEmpty()) {
+            int price = way.size() * WORK_COST[ROAD];
+            y -= 31;
+            u.mat(x, y, 234, 29, c0(price, w), Look.PAPER, 2);
+            u.icon("road", x + 16, y + 14.5f, 21, null);
+            u.text("Join it to your first town", x + 30, y + 3, 11, INK, 0);
+            u.text("+" + (1 + (w.p[0].way[W_ROAD] ? 2 : 0) + (w.p[0].dye[YELLOW] ? 1 : 0)) + " thread a turn, and walk twice as far", x + 30, y + 16, 8.5f, SOFT, 0);
+            boolean d = u.button("join", x + 180, y + 3, 50, 22, 0, w.p[0].threads >= WORK_COST[ROAD]);
+            u.text("" + price, x + 200, y + 7 + (d ? 1 : 0), 11.5f, INK, 1); u.icon("thread", x + 217, y + 14 + (d ? 1 : 0), 11, null);
+        }
+        close(u, x, way.isEmpty() ? y : y + 31);
         return y;
     }
 
@@ -298,7 +319,7 @@ final class Panel {
         String name = work >= WONDER ? Say.WONDER_NAME[work - WONDER] : work > 0 ? Say.name(w, i, work) : item >= DYE ? Say.DYE_NAME[item - DYE] + " dye plant" : item > 0 ? Say.ITEM[item] : Say.LAND[w.land[i]];
         String line = work >= WONDER ? Say.WONDER_DOES[work - WONDER] : work > 0 ? "" : item >= DYE ? "Dye works here: " + Say.DYE_DOES[item - DYE] : item == SPRING ? "A town founded here begins with size 2"
             : item >= BALE && item <= MAP ? "Send somebody to fetch it" : item > 0 && miss >= 0 ? "To use it, invent " + Say.LEARN[miss].toLowerCase() : w.land[i] == FOREST ? "Whoever stands here is hit 1 less" : w.land[i] == HILL ? w.p[0].knows(STONEWORK) ? "Whoever stands here is hit 1 less" : "Invent stonework to climb it" : w.land[i] == WATER ? w.p[0].knows(FISHING) ? "Your people can cross it" : "Invent fishing to cross it" : w.land[i] == DEEP ? "Only for those who know the compass" : o < 0 ? "Nobody's land. A founder could settle" : o == 0 ? "" : "Land of the " + Say.PEOPLE[w.p[o].people];
-        if (o == 0 && l.isEmpty() && work == 0 && w.of[i] >= 0) { World.Town q = w.towns.get(w.of[i]); if (q.works >= q.hands() && miss < 0) line = "All hands in " + t.town(w.of[i]) + " are busy"; }
+        if (o == 0 && l.isEmpty() && work == 0 && w.of[i] >= 0) { World.Town q = w.towns.get(w.of[i]); if (q.works >= q.hands() && miss < 0) line = t.town(w.of[i]) + " needs to grow for one more work"; }
         boolean pics = !l.isEmpty();
         float head = line.length() > 0 || work > 0 ? 36 : 24, y;
         if (pics) y = weave(t, u, l, i, x, end, head, o >= 0 ? Say.team(w, o)[0] : 0x7A9A62);
@@ -329,7 +350,8 @@ final class Panel {
         float row = Math.min(47, (u.h - u.top - u.bottom - 158) / 6f), y = page(u, "Inventions", "book", null, 38 + 6 * row + 96, 0x1F4F92);
         closeButton(u, y);
         int next = p.age() < 3 ? AGE[p.age() + 1] - p.inventions() : 0;
-        if (next > 0) u.text(next + " to a new age", u.x0 + 198, y + 15, 10, SOFT, 2);
+        if (next > 0) u.text(next + " to a new age", u.x0 + 202, y + 7, 9.5f, SOFT, 2);
+        u.text(p.lines() + " of " + w.lines(0) + " lines", u.x0 + 202, y + 20, 9.5f, p.lines() >= w.lines(0) ? RED : SOFT, 2);
         float a = y + 37;
         for (int l = 0; l < 6; l++) {
             float ry = a + l * row;
@@ -354,8 +376,17 @@ final class Panel {
         u.text(Say.LEARN[k], u.x0 + 14, a, 14.5f, INK, 0);
         u.lines(Say.LEARN_DOES[k], u.x0 + 14, a + 19, 150, 10.5f, SOFT, 0);
         int uses = w.uses(0, k);
+        if (tier(k) == 3 && !p.knows(k) && !w.closed(0, k)) u.fit("Only " + w.lines(0) + " lines go on past here. This: your " + new String[]{"1st", "2nd", "3rd", "4th"}[Math.min(3, p.lines())], u.x0 + 14, a + 74, 212, 9.5f, 0x9A4A10, 0);
         if (uses > 0 && !p.knows(k)) u.text("Your land has " + uses / 4 + (uses == 4 ? " place" : " places") + " for it now", u.x0 + 14, a + 58, 9.5f, GREEN, 0);
         else for (int i = 0; i < w.wonders.length; i++) if (WONDER_NEEDS[w.wonders[i]] == k && w.wonderBy[i] < 0) { u.icon("wonder" + w.wonders[i], u.x0 + 21, a + 64, 14, null); u.fit("Opens a wonder: " + Say.WONDER_NAME[w.wonders[i]], u.x0 + 31, a + 58, 134, 9.5f, GREEN, 0); break; }
+        if (w.closed(0, k)) { u.icon("cross", u.x0 + 201, a + 14, 15, null); u.lines("Your " + w.lines(0) + " lines are chosen", u.x0 + 200, a + 26, 60, 10, RED, 1); return; }
+        if (p.study == k && t.mine() && p.learn[k] + p.loose < w.learnCost(0, k)) {
+            int c = w.rushCost(0);
+            boolean d = u.button("rush", u.x0 + 166, a + 2, 66, 36, 0, p.threads >= c);
+            u.text("Finish now", u.x0 + 199, a + 6 + (d ? 1 : 0), 10.5f, INK, 1); u.text(c + "", u.x0 + 195, a + 19 + (d ? 1 : 0), 11, p.threads >= c ? INK : 0x6E6258, 1); u.icon("thread", u.x0 + 211, a + 26 + (d ? 1 : 0), 10, null);
+            u.text("or in " + w.turnsTo(0, k) + (w.turnsTo(0, k) == 1 ? " turn" : " turns"), u.x0 + 199, a + 43, 10, INK, 1);
+            return;
+        }
         if (p.knows(k)) { u.icon("tick", u.x0 + 201, a + 14, 24, null); u.mat(u.x0 + 172, a + 30, 58, 18, 0x37702F, 0xCDE6B4, 1); u.text("Known", u.x0 + 201, a + 33, 10.5f, INK, 1); }
         else if (w.mayLearn(0, k)) {
             boolean on = p.study == k;
@@ -446,13 +477,13 @@ final class Panel {
         a += 50;
         boolean me = t.mine();
         int n = w.present(0);
-        entry(u, "give", "gift", "Present: " + n + " threads", p.gave[o] ? "Given this turn" : "They like you better", a, me && !p.gave[o] && p.threads >= n, 0);
+        entry(u, "give", "gift", "Present: " + n + " threads", p.gave[o] ? "Given this turn" : war && w.rules(FEUD) ? "They won't take it" : war ? "They will want peace 4 turns sooner" : "They like you better", a, me && !p.gave[o] && p.threads >= n && !(war && w.rules(FEUD)), 0);
         int[] d = t.deal(war ? O_PEACE : O_SWAP);
         if (war) entry(u, "ask" + O_PEACE, "peace", "Make peace", t.would(d) ? "They would agree" : "Not yet: a present helps", a + 34, me && t.would(d), 0);
         else entry(u, "ask" + O_SWAP, d == null ? "hank5" : "hank" + d[2], "Swap dyes", d == null ? w.lends(0, o) < 0 ? "You have no dye they lack" : "They have no dye you lack" : !t.would(d) ? "They don't want to now" : "Both get: " + Say.DYE_NAME[d[2]].toLowerCase() + " for " + Say.DYE_NAME[d[1]].toLowerCase(), a + 34, me && t.would(d), 0);
         int[] al = t.deal(O_ALLY), jo = t.deal(O_JOIN);
         if (p.ally[o] && jo != null) entry(u, "ask" + O_JOIN, "sword", "Fight the " + Say.PEOPLE[w.p[jo[1]].people] + ": " + jo[2], t.would(jo) ? "They would join you" : "They don't want to now", a + 68, me && t.would(jo) && p.threads >= jo[2], 0);
-        else entry(u, "ask" + O_ALLY, "deal", p.ally[o] ? "You are allies" : "Become allies", p.ally[o] ? "You see what they see" : al == null ? "For friends only" : t.would(al) ? "Share what you both see" : "They don't want to now", a + 68, me && t.would(al), 0);
+        else entry(u, "ask" + O_ALLY, "deal", p.ally[o] ? "You are allies" : "Become allies", p.ally[o] ? "You see what they see" : al == null ? "For friends only" : !w.mayAlly(0, o) ? "Invent envoys first" : t.would(al) ? "Share what you both see" : "They don't want to now", a + 68, me && t.would(al), 0);
         if (!war && !w.rules(PEACE)) entry(u, "war", "sword", "Go to war", "Their friends will be angry", a + 102, me, 1);
     }
     private static void entry(Ui u, String id, String icon, String name, String line, float y, boolean live, int colour) {
@@ -485,7 +516,7 @@ final class Panel {
         u.text("All stars", u.x0 + 14, a + 5, 12.5f, INK, 0);
         for (int i = 0; i < n; i++) u.text(i == 0 || w.p[0].met[i] ? "" + w.p[i].stars : "?", u.x0 + 102 + col * (i + 0.5f), a + 5, 12.5f, INK, 1);
         a += 25;
-        u.text("Honours: 2 stars each, whoever leads holds them", u.x0 + 14, a, 9.5f, SOFT, 0);
+        u.fit("Honours: 2 stars each. To take one, do better than its holder", u.x0 + 14, a, 212, 9.5f, SOFT, 0);
         a += 14;
         for (int k = 0; k < HONOURS; k++) {
             int h = w.honour[k], mine = w.honourCount(0, k);
@@ -505,10 +536,11 @@ final class Panel {
             u.fit("For " + Say.FAIR_HOW[f[0]] + ". You: " + w.fairScore(0, f[0]), u.x0 + 41, a + 16.5f, 182, 9.5f, SOFT, 0);
         }
         a += 34;
-        u.wordButton("wonders", "Wonders of this world", u.x0 + 40, a, 160, 26, 2, true);
+        if (w.mayClaim(0) && t.mine()) { u.wordButton("wonders", "Wonders", u.x0 + 11, a, 74, 26, 2, true); u.wordButton("claim", "You lead: end it next turn", u.x0 + 89, a, 140, 26, 0, true); }
+        else u.wordButton("wonders", "Wonders of this world", u.x0 + 40, a, 160, 26, 2, true);
     }
 
-    private static final String[] PURSE = {"Towns", "Works", "Joined towns", "Friends and trade", "Everything else", "Soldiers"}, PURSE_HOW = {"larger towns and markets give more", "pastures, lodges, quarries, markets", "roads from your first town", "folk, and roads to friendly peoples", "2 for everybody, and the World Loom", "the first three cost nothing, the others 1 each"}, PURSE_ICON = {"town1", "sawmill", "road", "peace", "thread", "sword"};
+    private static final String[] PURSE = {"Towns", "Works", "Joined towns", "Friends and trade", "Everything else", "Soldiers"}, PURSE_HOW = {"cities bring a quarter more", "markets, spinning houses, quarries", "roads from your first town", "folk, and roads to friendly peoples", "2 for everybody, and the World Loom", "3 are free, then 1 each, from the 9th on 2"}, PURSE_ICON = {"town1", "sawmill", "road", "peace", "thread", "sword"};
     private static void purse(Table t, Ui u) {
         World w = t.w;
         int[] s = w.purse(0);
@@ -540,7 +572,7 @@ final class Panel {
             u.text(Say.WONDER_NAME[k], u.x0 + 51, a + 2.5f, 12, INK, 0);
             u.fit(Say.WONDER_DOES[k], u.x0 + 51, a + 16.5f, 174, 9.5f, SOFT, 0);
             boolean met = by <= 0 || w.p[0].met[by];
-            u.fit(by == 0 ? "Yours" : by > 0 ? "Woven by " + (met ? "the " + Say.PEOPLE[w.p[by].people] : "somebody far away") : w.mayWonder(0, k) ? "You can begin: " + w.cost(0, -1, WONDER + k) + " threads" : "Needs: " + Say.LEARN[need], u.x0 + 51, a + 27.5f, 170, 9.5f, by == 0 ? GREEN : by > 0 ? RED : w.mayWonder(0, k) ? GREEN : SOFT, 0);
+            u.fit(by == 0 ? "Yours" : by > 0 ? "Woven by " + (met ? "the " + Say.PEOPLE[w.p[by].people] : "somebody far away") : w.turn < w.wonderFrom(i) ? "From turn " + w.wonderFrom(i) + (w.mayWonder(0, k) ? "" : ". Needs: " + Say.LEARN[need]) : w.mayWonder(0, k) ? "You can begin: " + w.cost(0, -1, WONDER + k) + " threads" : "Needs: " + Say.LEARN[need], u.x0 + 51, a + 27.5f, 170, 9.5f, by == 0 ? GREEN : by > 0 ? RED : w.mayWonder(0, k) ? GREEN : SOFT, 0);
         }
     }
 

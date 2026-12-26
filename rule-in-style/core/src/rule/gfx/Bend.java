@@ -11,13 +11,15 @@ public final class Bend {
     /** How much of the cord is laid already. */
     public float wound = 1;
     public float alpha = 1, shadow = 0.42f;
+    /** How far a light edge stands out all round. */
+    public float edge;
     /** Mixes every colour towards this one. */
     public int wash;
     public float washed;
 
     public Bend at(float x, float y, float k) {
         this.x = x; this.y = y; this.k = k;
-        flip = false; phase = stride = lean = stretch = loose = clock = washed = 0; wound = alpha = 1; shadow = 0.42f;
+        flip = false; phase = stride = lean = stretch = loose = clock = washed = edge = 0; wound = alpha = 1; shadow = 0.42f;
         return this;
     }
 

@@ -245,11 +245,12 @@ public final class Loom {
     /** A drawing laid cord by cord right now, in whatever pose it has. */
     public void live(Cords.Drawing q, int[] team, Bend b) {
         float left = b.wound >= 1 ? 1e9f : q.length * b.wound;
-        if (b.shadow > 0) lay(q, team, b, left, true);
-        lay(q, team, b, left, false);
+        if (b.shadow > 0) lay(q, team, b, left, true, 0);
+        if (b.edge > 0) lay(q, team, b, left, false, b.edge);
+        lay(q, team, b, left, false, 0);
     }
     public void live(String name, int[] team, Bend b) { live(cords.get(name), team, b); }
-    private void lay(Cords.Drawing q, int[] team, Bend b, float left, boolean shade) {
+    private void lay(Cords.Drawing q, int[] team, Bend b, float left, boolean shade, float edge) {
         float dx = shade ? 3 * b.k : 0, dy = shade ? 4.5f * b.k : 0;
         for (Cords.Cord s : q.cords) {
             if (left <= 0) return;
@@ -273,7 +274,8 @@ public final class Loom {
             left -= s.length;
             int one = colour(s.a, team), two = colour(s.b, team);
             if (b.washed > 0) { one = Look.mix(one, b.wash, b.washed); two = Look.mix(two, b.wash, b.washed); }
-            lay(k, s.w * b.k, shade ? Look.abgr(DARK, b.shadow * b.alpha) : Look.abgr(one, b.alpha), Look.abgr(two, b.alpha), shade);
+            if (edge > 0) { one = two = 0xFFF8E6; }
+            lay(k, s.w * b.k + edge, shade ? Look.abgr(DARK, b.shadow * b.alpha) : Look.abgr(one, b.alpha), Look.abgr(two, b.alpha), shade);
         }
     }
 

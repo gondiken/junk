@@ -353,13 +353,16 @@ public final class Table {
             case World.N_OUT: banner(me ? "Your last town is gone" : people(o) + " are out of the game", me ? "cross" : head(o), o, true); break;
             case World.N_MEET: { int other = me ? n[2] : n[2] == 0 ? o : -1; if (other > 0) { banner("You meet the " + Say.PEOPLE[w.p[other].people], head(other), other, false); app.sound(Sfx.FRIEND, 1); } break; }
             case World.N_FREE: field.stale(); break;
-            case World.N_LAST: banner((me ? "You reach " : people(o) + " reach ") + w.goal + " stars: one last turn!", "star", -1, !me); app.sound(Sfx.HORN, 1); break;
+            case World.N_LAST: if (n[2] == 1) { banner("You call the last turn!", "star", -1, false); app.sound(Sfx.HORN, 1); break; } banner((me ? "You reach " : people(o) + " reach ") + w.goal + " stars: one last turn!", "star", -1, !me); app.sound(Sfx.HORN, 1); break;
             case World.N_EATEN: field.stale(); if (me) { banner("A moth ate your " + Say.WORK[n[3]].toLowerCase(), "moth0", -1, true); show(n[2]); app.sound(Sfx.GONE, 0.8f); burst(n[2], 12, 0x9A8C7C, 0xE6DAC4, 1); } break;
             case World.N_FAIR: banner(me ? Say.FAIR[n[2]] + ": you win! +" + n[3] : o < 0 ? Say.FAIR[n[2]] + ": a draw, +" + n[3] + " each" : people(o) + " win the " + Say.FAIR[n[2]].toLowerCase(), me || o < 0 ? "fair" : head(o), o, false); app.sound(me ? Sfx.WONDER : Sfx.HORN, 1); break;
             case World.N_FOLK: field.stale(); if (me) { World.Folk f = w.folkAt(n[2]); banner((f == null ? "The folk" : Say.FOLK[f.name % Say.FOLK.length] + "'s folk") + " are your friends: +1", "head_folk", -1, false); app.sound(Sfx.FRIEND, 1.2f); burst(n[2], 14, 0xF2D27A, 0xF25C8A, 1.1f); note("+1", "star", n[2], 0xFFF2CC); } else if (see(n[2])) banner(people(o) + " befriend small folk you know", head(o), o, true); break;
             case World.N_DEAL: if (me || n[2] == 0) { int other = me ? n[2] : o; banner(n[3] == O_PEACE ? "Peace with the " + Say.PEOPLE[w.p[other].people] : n[3] == O_SWAP ? "Dyes swapped" : n[3] == O_ALLY ? "Allies: the " + Say.PEOPLE[w.p[other].people] : n[3] == O_DEMAND ? "You gave in" : "A deal is a deal", "deal", -1, false); app.sound(Sfx.FRIEND, 1); } break;
             case World.N_BRAID: { Piece p = pieces.get(n[2]); if (p != null) p.hop = 1; if (me) { note("Veteran!", null, n[3], 0xFFE48A); app.sound(Sfx.GROW, 1.2f); } break; }
             case World.N_DYE: if (me && n[3] == 1) banner(Say.DYE_NAME[n[2]] + " dye: " + Say.DYE_DOES[n[2]], "hank" + n[2], -1, false); break;
+            case World.N_OPEN: banner("The " + Say.WONDER_NAME[n[1]] + " can be begun now", "wonder" + n[1], -1, false); app.sound(Sfx.FIND, 1); break;
+            case World.N_SWARM: banner(n[1] > 0 ? "Next turn moths come. Guard your works!" : "Moths! Beat them for threads", "moth0", -1, true); app.sound(n[1] > 0 ? Sfx.CAT : Sfx.HORN, n[1] > 0 ? 0.8f : 0.85f); break;
+            case World.N_TRAIN: { Piece p = pieces.get(n[2]); if (p != null) p.hop = 1; if (me) { note(Say.SOLDIER[n[4]] + "!", null, n[3], 0xFFE48A); app.sound(Sfx.SOLDIER, 1.1f); } break; }
             case World.N_ROUND: break;
             default:
         }
@@ -700,6 +703,14 @@ public final class Table {
         for (World.Unit u : w.units) if (u.owner == 0 && u.goal < 0 && u.duty == 0 && !u.acted && (!u.moved || target(u)) && u.id != soldier && (STEPS[u.kind] > 0)) { float d = (float) Math.hypot(mx(u.at) - cx, my(u.at) - cy) + (skipped.contains(u.id) ? 1e6f : 0); if (d < least) { least = d; best = u; } }
         return best;
     }
+    private boolean use;
+    private int usedAt = -1, usedThreads = -1;
+    /** Whether threads are left that could still do some good this turn. Worked out only when the threads have changed, because a computer player has to think about it. */
+    boolean useful() {
+        if (lesson != null || !mine() || busy()) return false;
+        if (usedAt != w.turn || usedThreads != w.p[0].threads) { usedAt = w.turn; usedThreads = w.p[0].threads; int[] b = usedThreads > 2 ? buy(w) : null; use = b != null && w.cost(0, b[0], b[1]) - (w.plan[b[0]] == b[1] ? w.done[b[0]] : 0) <= usedThreads; }
+        return use;
+    }
     final ArrayList<Integer> skipped = new ArrayList<Integer>();
     /** Inventions can be studied, but none has been chosen. */
     boolean unread() { if (w.p[0].study >= 0) return false; for (int k = 0; k < LEARNINGS; k++) if (w.mayLearn(0, k)) return true; return false; }
@@ -731,6 +742,26 @@ public final class Table {
             after();
             return;
         }
+        if (b.equals("train")) {
+            World.Unit u = w.byId(soldier);
+            remember();
+            if (u == null || !w.train(0, u)) { past.remove(past.size() - 1); no(); return; }
+            pieces.remove(u.id);
+            piece(u).wound = 0.01f;
+            listen(); drop(); after();
+            return;
+        }
+        if (b.equals("join")) {
+            int t = tile < 0 ? -1 : w.townAt(tile), was = tile;
+            if (t < 0) return;
+            settle();
+            remember();
+            if (w.join(0, t) == 0) { past.remove(past.size() - 1); no(); return; }
+            listen(); after(); tile = was;
+            return;
+        }
+        if (b.equals("rush")) { remember(); if (!w.rush(0)) { past.remove(past.size() - 1); no(); return; } page = NONE; listen(); after(); return; }
+        if (b.equals("claim")) { settle(); w.claim(0); past.clear(); page = NONE; listen(); after(); return; }
         if (b.equals("rest")) { World.Unit u = w.byId(soldier); if (u != null) { u.duty = 1; u.goal = -1; } drop(); after(); onward(); return; }
         if (b.equals("roam")) { World.Unit u = w.byId(soldier); if (u != null) { remember(); u.duty = 2; u.goal = -1; int seen = w.p[0].seenCount; w.onward(u); if (w.p[0].seenCount != seen) past.clear(); listen(); } drop(); after(); return; }
         if (b.equals("wait")) { World.Unit u = w.byId(soldier); if (u != null) skipped.add(u.id); onward(); return; }
@@ -738,7 +769,7 @@ public final class Table {
         if (b.equals("givefolk")) { World.Folk f = folkHere(); if (f == null) return; past.clear(); if (!w.giveFolk(0, f)) { no(); return; } listen(); after(); return; }
         if (b.equals("war")) { w.mood(0, who, -6, World.Y_STRUCK); w.mood(who, 0, -6, World.Y_STRUCK); past.clear(); listen(); page = NONE; after(); return; }
         if (b.equals("learnit")) { int k = tile < 0 ? -1 : missing(tile); page = BOOK; pattern = k; dirty = true; return; }
-        if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } onward(); return; }
+        if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } if (next() == null && useful()) { drop(); auto = false; weaveIdea(); return; } onward(); return; }
         if (b.equals("end")) { end(); return; }
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; idea(false); return; }
@@ -973,8 +1004,13 @@ public final class Table {
             bend.wound = Math.min(1, p.wound);
             if (p.going) bend.loose = Math.min(1, 1 - p.wound);
             if (p.red > 0) { bend.wash = 0xFFFFFF; bend.washed = p.red * 0.7f; } else if (tired) { bend.wash = 0x8A7F90; bend.washed = 0.34f; }
+            // A light edge all round keeps a figure apart from whatever is behind it, also from its own colour.
+            bend.edge = p.going ? 0 : 7;
             l.live(n, team, bend);
-        } else l.still(n, team, x, y, k * 1.12f, 1, p.flip, 0x8A7F90, tired ? 0.34f : 0);
+        } else {
+            for (int e = 0; e < 4; e++) l.still(n, team, x + (e == 0 ? -4 : e == 1 ? 4 : 0), y + (e == 2 ? -4 : e == 3 ? 4 : 0), k * 1.12f, 1, p.flip, 0xFFF8E6, 1);
+            l.still(n, team, x, y, k * 1.12f, 1, p.flip, 0x8A7F90, tired ? 0.34f : 0);
+        }
         if (boat) l.still("raft", team, x, y + 12, 1, 1);
         if (p.wound < 0.98f) return;
         if (p.u.braided()) l.bead(x + (p.flip ? 34 : -34) * k, y - 88 * k, 6, 0xF6B828, 1, 0.4f);

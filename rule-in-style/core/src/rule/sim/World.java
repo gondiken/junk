@@ -353,6 +353,40 @@ public final class World {
         return Math.max(1, n);
     }
 
+    /** Tiles still without a road on the shortest way from a town to the first town, beginning there; empty when nothing is missing or no way is open. */
+    public ArrayList<Integer> way(int who, int town) {
+        ArrayList<Integer> l = new ArrayList<Integer>();
+        int cap = capital(who), n = w * h;
+        if (cap < 0 || !p[who].knows(ROADS) || towns.get(town).owner != who) return l;
+        boolean[] in = network(who);
+        int goal = towns.get(town).at;
+        if (in[goal]) return l;
+        int[] d = new int[n], from = new int[n], line = new int[n * 8];
+        int a = 0, b = 0;
+        for (int i = 0; i < n; i++) { d[i] = 999; from[i] = -1; if (in[i]) { d[i] = 0; line[b++] = i; } }
+        while (a < b) {
+            int i = line[a++];
+            for (int k = 0; k < 8; k++) {
+                int j = next(i, k);
+                if (j < 0) continue;
+                int t = townAt(j), o = owner(j);
+                Unit u = unit(j);
+                boolean there = road[j] || t >= 0 && towns.get(t).owner == who;
+                if (!there && (t >= 0 || !p[who].seen[j] || wet(j) || land[j] == HILL && !p[who].knows(STONEWORK) || o >= 0 && o != who && !friends(who, o) || u != null && u.owner != who && inTheWay(who, u))) continue;
+                int c = d[i] + (there ? 0 : 1);
+                if (c < d[j] && b < line.length) { d[j] = c; from[j] = i; line[b++] = j; }
+            }
+        }
+        if (d[goal] < 999) for (int i = goal; i >= 0 && d[i] > 0; i = from[i]) if (!road[i] && townAt(i) < 0) l.add(0, i);
+        return l;
+    }
+    /** Weaves the road to a town, as far as the threads go. Returns the threads spent. */
+    public int join(int who, int town) {
+        int n = 0;
+        for (int i : way(who, town)) { int c = weave(who, i, ROAD); if (c == 0) break; n += c; }
+        return n;
+    }
+
     /** Takes the threads of an unfinished picture back. */
     public boolean unpick(int who, int at) {
         if (plan[at] == 0 || planBy[at] != who) return false;
@@ -1302,7 +1336,7 @@ public final class World {
         if (alive == 1 && players > 1) { for (int i = 0; i < players; i++) if (p[i].alive) winner = i; }
         else if (!p[0].alive && human) winner = best;
         else if (turn >= last()) winner = tie > 0 ? tied(s, s[best]) : best;
-        else if (s[best] >= goal && stop == 0) { stop = turn + 1; tell(N_LAST, best); }
+        else if (s[best] >= goal && stop == 0) { stop = turn + 1; tell(N_LAST, best, 0); }
         if (winner >= 0) tell(N_END, winner);
         else {
             turn++;
