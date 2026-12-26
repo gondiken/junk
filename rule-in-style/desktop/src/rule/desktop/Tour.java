@@ -69,6 +69,7 @@ public final class Tour {
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
             else if (c.equals("pace")) pace(Integer.parseInt(a[++i]));
             else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
+            else if (c.equals("town")) { ready(); float[] p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(1); if (t.soldier >= 0) { p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(0.3f); } }
             else if (c.equals("fight")) fight(t);
             else if (c.equals("acts")) { ready(); t.robot(me(t), false); run(1); }
             else if (c.equals("end")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.w.winner < 0) t.robot(me(t), true); } for (int n = 0; n < 1200 && t.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(2); }
@@ -110,8 +111,11 @@ public final class Tour {
         gl.skip = true;
         for (int n = 0; n < turns && t.w.winner < 0; n++) {
             t.robot(me(t), true);
-            for (int f = 0; f < 3600 && !(t.mine() && f > 90); f++) { long t0 = System.nanoTime(); app.frame(DT); l.add((System.nanoTime() - t0) / 1e6f); }
+            int f = 0;
+            for (; f < 3600 && !t.mine() && t.w.winner < 0; f++) { long t0 = System.nanoTime(); app.frame(DT); l.add((System.nanoTime() - t0) / 1e6f); }
+            System.out.printf("%.1f ", f / 60f);
         }
+        System.out.println("seconds between turns");
         gl.skip = false;
         java.util.Collections.sort(l);
         System.out.printf("%d pictures: half under %.1f ms, 90%% under %.1f, 99%% under %.1f, worst %.1f%n", l.size(), l.get(l.size() / 2), l.get(l.size() * 9 / 10), l.get(l.size() * 99 / 100), l.get(l.size() - 1));

@@ -172,10 +172,10 @@ public final class App {
     /** A free game from its four choices: size, country, rivals, strength. */
     static Worlds.Plan freePlan(int[] f, long seed) {
         Worlds.Plan q = new Worlds.Plan();
-        int n = f[2] + 1;
+        int n = f[2] + 2;
         q.name = "Free game"; q.w = 9 + f[0] * 2 + (n > 2 ? 1 : 0); q.h = 11 + f[0] * 3; q.country = f[1]; q.seed = seed; q.goal = 16 + f[0] * 6 - (n > 3 ? 1 : 0); q.rows = 22 + f[0] * 4;
         q.skill = new float[]{0.35f, 0.7f, 1, 1}[f[3]]; q.extra = f[3] == 3 ? 2 : 0; q.prize = -1;
-        q.rivals = new int[n - 1 + 0]; q.minds = new int[q.rivals.length];
+        q.rivals = new int[n - 1]; q.minds = new int[q.rivals.length];
         for (int i = 0; i < q.rivals.length; i++) { q.rivals[i] = (int) ((seed / 7 + i * 2 + 1) % 6); q.minds[i] = (int) ((seed / 3 + i * 3) % 7); }
         return q;
     }
@@ -284,6 +284,7 @@ public final class App {
         else if (b.equals("go")) { final int n = chosen; fade(new Runnable() { public void run() { begin(n); } }); return; }
         else if (b.equals("next")) { go(JOURNEY); return; }
         else if (b.equals("restart")) {
+            if (table.lesson != null) { press("lesson"); return; }
             final Table t = table;
             fade(new Runnable() { public void run() { if (t.number >= 0) begin(t.number); else start(t.plan, -1, Worlds.make(t.plan, save.people)); } });
             return;

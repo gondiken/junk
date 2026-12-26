@@ -74,7 +74,7 @@ public final class Table {
         int c = w.capital(0);
         cx = c < 0 ? rug.land.w / 2f : rug.left(w.towns.get(c).at) + T / 2f;
         cy = c < 0 ? rug.land.h / 2f : rug.top(w.towns.get(c).at) + T / 2f - 40;
-        if (w.winner >= 0) { phase = OVER; rug.open = true; rug.rows = w.rows; java.util.Arrays.fill(rug.shown, 1); rug.all(); }
+        if (w.winner >= 0 && number > -2) { phase = OVER; rug.open = true; rug.rows = w.rows; java.util.Arrays.fill(rug.shown, 1); rug.all(); }
         else if (w.now != 0) phase = RIVALS;
         if (w.turn == 1 && phase == PLAY && number > -2) { banner(w.goal < 90 ? "First to " + w.goal + " stars wins" : "Most stars after " + w.rows + " turns wins", "star", 0, 0); bannerAge = -0.8f; }
         hold();
@@ -162,13 +162,16 @@ public final class Table {
     private float length(int[] n) {
         switch (n[0]) {
             case World.N_MOVE: return see(n[3]) || see(n[4]) ? 0.17f : 0;
-            case World.N_HIT: return see(n[6]) || see(n[5]) ? 0.46f : 0;
+            case World.N_HIT: return see(n[6]) || see(n[5]) ? phase == RIVALS && mineHit(n) ? 0.85f : 0.46f : 0;
             case World.N_STONE: return see(n[4]) ? 0.3f : 0;
-            case World.N_TAKEN: return 0.35f;
+            case World.N_TAKEN: return n[3] == 0 ? 1.1f : 0.35f;
             case World.N_GROW: return n[1] == 0 ? 0.18f : 0;
             default: return 0;
         }
     }
+
+    /** Whether a blow falls on one of the person's own: those are shown more slowly. */
+    private boolean mineHit(int[] n) { Piece b = pieces.get(n[2]); return b != null && b.owner == 0; }
 
     private void note(String t, String icon, int tile, int colour) {
         if (!see(tile)) return;
@@ -278,7 +281,7 @@ public final class Table {
                 break;
             }
             case World.N_STONE: { Piece p = pieces.get(n[3]); if (p != null) p.hearts--; note("-1", "heart", n[4], 0xFFD0C0); if (see(n[4])) app.sound(Sfx.HIT, 1.3f); break; }
-            case World.N_GONE: { Piece p = pieces.get(n[2]); if (p != null) { p.going = true; if (see(n[3])) app.sound(Sfx.GONE, 1); } break; }
+            case World.N_GONE: { Piece p = pieces.get(n[2]); if (p != null) { if (n[1] == 0 && phase == RIVALS && n[4] > 0) banner(people(n[4]) + " beat your " + Say.SOLDIER[p.kind], "sword", n[4], 1); p.going = true; if (see(n[3])) app.sound(Sfx.GONE, 1); } break; }
             default:
         }
     }
@@ -288,6 +291,7 @@ public final class Table {
     private void rivals() {
         long t0 = System.nanoTime();
         while (System.nanoTime() - t0 < 7000000L) {
+            if (w.winner >= 0 && lesson != null) { phase = PLAY; lesson.finished(this, w.winner == 0); return; }
             if (w.winner >= 0) { phase = LAST; since = 0; dirty = true; return; }
             if (w.now == 0) { phase = ROW; since = 0; app.sound(Sfx.COMB, 1); return; }
             boolean more = steps++ < 300 && minds[w.now].step(w);
@@ -681,6 +685,7 @@ public final class Table {
         if (texture < 0) { texture = app.gl.texture(rug.view.w, rug.view.h, null, false); fresh = true; }
         // Only what can be seen is sent; after a move of the view the rest follows.
         int a = Math.max(0, (int) Math.floor(cy - app.h / 2f / z) - 12), b = Math.min(rug.view.h, (int) Math.ceil(cy + app.h / 2f / z) + 12);
+        if (b <= a) { a = 0; b = rug.view.h; }
         if (fresh || a < sentA || b > sentB) {
             if (fresh) lay();
             if (!fresh) { a = 0; b = rug.view.h; }

@@ -144,4 +144,6 @@ public final class Lesson {
     private static int at(World w) { for (World.Unit u : w.units) if (u.owner == 0) return u.at; return 0; }
     private static boolean spent(World w) { for (World.Unit u : w.units) if (u.owner == 0 && (!u.acted && !u.moved)) return false; for (World.Unit u : w.units) if (u.owner == 0 && !u.acted) for (World.Unit v : w.units) if (v.owner == 1 && w.mayHit(u, v)) return false; return true; }
     void ended(Table t) { }
+    /** The tiny world came to an end of its own. */
+    void finished(Table t, boolean won) { if (done || failed) return; if (won) good(t); else bad(t); }
 }
