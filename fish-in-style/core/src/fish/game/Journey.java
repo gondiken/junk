@@ -71,13 +71,13 @@ public final class Journey {
             case 20: q = w(a(W, L), m(a(CARP, 2, 110), a(EEL, 2, 105), a(ROACH, 2, 100)), m(a(CARP, 1), a(EEL, 1)), a(WEEDS, 86, 16, 34), a(ROCK, 50, 14, 8)); q.night = true; q.crabs = 1; break;
             case 21: q = w(a(M, L), m(a(PIKE, 2, 100), a(PERCH, 3, 105), a(CATFISH, 1, 90)), m(a(PIKE, 1), a(PERCH, 1)), a(WEEDS, 80, 20, 42), a(ROOTS, 45, 14, 26)); q.night = true; q.lures = 2; break;
             case 22: q = w(a(L, W, M), m(a(CATFISH, 1, 84, 70), a(EEL, 2, 105), a(PIKE, 1, 95, 85)), m(a(CATFISH, 1), a(EEL, 1)), a(ROOTS, 60, 18, 34)); q.night = true; q.flow = 0.2f; q.crabs = 1; q.thief = true; break;
-            case 23: q = w(a(L, W, M), m(a(CATFISH, 2, 110), a(EEL, 4, 105), a(PIKE, 2, 95), a(PERCH, 3, 110)), m(), a(WEEDS, 50, 16, 32)); q.night = true; q.rival = 0.60f; q.hooks = 4; break;
+            case 23: q = w(a(L, W, M), m(a(CATFISH, 2, 110), a(EEL, 4, 105), a(PIKE, 2, 95), a(PERCH, 3, 110)), m(), a(WEEDS, 14, 16, 32)); q.night = true; q.rival = 0.60f; q.hooks = 4; break;
             // ---- Rocky Coast: three on a line, swell, flatfish, jellyfish, octopus
             case 24: q = w(a(T), m(a(MACKEREL, 9, 107)), m(a(MACKEREL, 6)), a(ROCK, 78, 22, 13)); q.swell = 0.06f; q.lures = 2; break;
             case 25: q = w(a(M, T), m(a(BASS, 3, 105), a(MACKEREL, 3, 95)), m(a(BASS, 2), a(MACKEREL, 1)), a(WEEDS, 80, 20, 46), a(ROCK, 45, 18, 11)); q.swell = 0.13f; break;
             case 26: q = w(a(W, S), m(a(FLOUNDER, 3, 105), a(BASS, 2, 100)), m(a(FLOUNDER, 2)), a(ROCK, 84, 16, 10)); q.crabs = 1; q.swell = 0.06f; break;
             case 27: q = w(a(M, T, W), m(a(BASS, 2, 115), a(MACKEREL, 4, 100), a(FLOUNDER, 1, 105)), m(a(BASS, 1), a(MACKEREL, 2), a(FLOUNDER, 1)), a(WEEDS, 86, 14, 40)); q.jellies = 2; q.swell = 0.06f; break;
-            case 28: q = w(a(L, W, M), m(a(OCTOPUS, 2, 105), a(FLOUNDER, 2, 100), a(BASS, 1, 110)), m(a(OCTOPUS, 1), a(BASS, 1)), a(ROCK, 72, 26, 18), a(WEEDS, 40, 12, 30)); q.swell = 0.10f; q.crabs = 1; break;
+            case 28: q = w(a(L, W, M), m(a(OCTOPUS, 2, 105), a(FLOUNDER, 2, 100), a(BASS, 1, 110)), m(a(OCTOPUS, 1), a(BASS, 1)), a(ROCK, 72, 26, 18), a(WEEDS, 14, 12, 30)); q.swell = 0.10f; q.crabs = 1; break;
             case 29: q = w(a(M, T, L, W), m(a(OCTOPUS, 1, 110, 50), a(BASS, 4, 115), a(MACKEREL, 5, 105), a(FLOUNDER, 2, 110)), m(), a(ROCK, 50, 22, 14)); q.jellies = 1; q.swell = 0.10f; q.rival = 0.69f; q.hooks = 5; break;
             // ---- Deep Sea
             case 30: q = w(a(L), m(a(SQUID, 4, 105)), m(a(SQUID, 3)), a(ROCK, 80, 20, 14)); q.night = true; q.jellies = 1; break;

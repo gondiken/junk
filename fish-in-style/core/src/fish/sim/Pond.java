@@ -674,6 +674,7 @@ public final class Pond {
             if (!water.kind) t.due += (t.rub == 1 ? 0.60f : 0.50f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
             f.vigour = Math.min(1, f.vigour + 2 * t.power / grit(f));
             tell(TANGLED, f.x, f.y, t.who);
+            scare(f);
         } else {
             f.vigour = Math.max(0, f.vigour - 2 * t.power / grit(f));
             if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
@@ -681,7 +682,6 @@ public final class Pond {
             tell(SPENT, f.x, f.y, t.who);
             if (f.vigour <= 0) tell(TIRED, f.x, f.y, t.who);
         }
-        scare(f);
     }
 
     /** A fish that has its way frightens those around it into the weeds, or as far off as they can get. A turned one does not. */

@@ -353,8 +353,10 @@ public final class Scene {
             // A turn goes through it like a flash.
             gain += 0.7f * U.sat(1 - f.turned * 2.6f);
             if (f.by != 0) {
-                gain *= 1 - 0.45f * quiet;
-                cover *= 1 - 0.35f * quiet;
+                // The rival's fish brightens as a whole while it tires: half a white fish beside yours would look cut in two.
+                gain *= (1 - 0.30f * quiet) * (0.95f + 0.30f * fill);
+                bones *= 1 - fill;
+                fill = 0;
             }
         }
         float power = f.beatPower;
