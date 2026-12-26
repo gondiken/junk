@@ -36,6 +36,6 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 ## Checks
 
 - `./check.sh`: plays every bottle's answer exactly and with a shaky hand, tries the lazy way (a straight line from water to flower, which
-  should win few bottles after the first shelves), has a robot dig the shortest sensible way (`Naive`; it should rarely get three flowers), and
+  should win few bottles after the first shelves), has a robot dig the shortest sensible way (`Naive`; it should rarely get three flowers), looks for short cuts past the ideas (`Cut`), and
   lets random fingers loose on the whole game.
 - `./run.sh Tour out.png 1080 2340 0.4 title wait 1 shot play 7 wait 1 shot`: pictures of anything; the words are in `Tour.java`.

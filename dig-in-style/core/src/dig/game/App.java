@@ -701,7 +701,12 @@ public final class App {
         int from = 0, rubs = 0, steps = 0;
         String[] before = null;
         for (String[] a : level.answer) {
-            if (a[0].equals("turn")) { if (++steps == n) return new int[]{rubs, rubs, 1}; before = null; }
+            if (a[0].equals("turn")) {
+                if (steps == n) return new int[]{from, rubs, 0};
+                if (++steps == n) return new int[]{rubs, rubs, 1};
+                before = null;
+                from = rubs;
+            }
             else if (a[0].equals("settle")) before = null;
             else if (a[0].equals("rub")) {
                 boolean beside = before != null && Math.hypot(Float.parseFloat(a[1]) - Float.parseFloat(before[1]), Float.parseFloat(a[2]) - Float.parseFloat(before[2])) < 9;
