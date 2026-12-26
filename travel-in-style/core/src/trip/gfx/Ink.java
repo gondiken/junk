@@ -84,8 +84,11 @@ public final class Ink {
 
     /** 0 keeps the running light off what is drawn. */
     public float gloss = 1;
+    private int one, two;
+    /** Tape brings its own colour; afterwards the ink that was set before is set again. */
     private void tape(int colour, float a, float r) {
         with(tape, 0);
+        one = b.one; two = b.two;
         b.ink(colour, a);
         int q = Math.max(0, Math.min(65535, Math.round(r * 16)));
         b.two = q >> 8 & 255 | (q & 255) << 8 | Math.round(gloss * 255) << 16;
@@ -99,6 +102,7 @@ public final class Ink {
         float c = t == 0 ? 1 : (float) Math.cos(t), s = t == 0 ? 0 : (float) Math.sin(t), X = hw + 1, Y = hh + 1;
         b.corner(px - c * X + s * Y, py - s * X - c * Y, -X, -Y); b.corner(px + c * X + s * Y, py + s * X - c * Y, X, -Y);
         b.corner(px + c * X - s * Y, py + s * X + c * Y, X, Y); b.corner(px - c * X - s * Y, py - s * X + c * Y, -X, Y);
+        b.one = one; b.two = two;
     }
     public void bar(float x, float y, float w, float h, int colour) { bar(x, y, w, h, 3, 0, colour, 1); }
     public void disc(float x, float y, float r, int colour, float a) { bar(x, y, r * 2, r * 2, r, 0, colour, a); }
@@ -162,6 +166,7 @@ public final class Ink {
             if (first && last) { b.ca = L / 2; u0 = -L / 2; u1 = L / 2; } else if (first) { b.ca = L; u0 = -L; } else if (last) { b.ca = L; u1 = L; }
             at(x0, y0, u0, -over); at(x1, y1, u1, -over); at(x2, y2, u1, over); at(x3, y3, u0, over);
         }
+        b.one = one; b.two = two;
     }
     /** A bundle of bands side by side along the line, middle on it; -1 leaves a gap. thin is what shows between two of them. */
     public void ribbon(int[] colours, float w, float thin, float a) { float t = w * colours.length; for (int i = 0; i < colours.length; i++) if (colours[i] >= 0) band((i + 0.5f) * w - t / 2, w - thin, colours[i], a); }
@@ -170,6 +175,7 @@ public final class Ink {
     public void patch(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int colour, float a) {
         tape(colour, a, 0); b.ca = b.sa = 1e4f;
         at(x0, y0, 0, 0); at(x1, y1, 0, 0); at(x2, y2, 0, 0); at(x3, y3, 0, 0);
+        b.one = one; b.two = two;
     }
     /** Plain colour from edge to edge. */
     public void fill(float x0, float y0, float x1, float y1, int colour, float a) { if (x1 > x0 && y1 > y0 && a > 0.003f) patch(x0, y0, x1, y0, x1, y1, x0, y1, colour, a); }

@@ -77,7 +77,8 @@ final class Scenery {
         if (cap != 0) for (int i = 0; i < 3; i++) { float q = 0.10f + i * 0.055f; path(4, x - w / 2 * q, y - h + (h + 60) * q, x, y - h, x + w / 2 * q, y - h + (h + 60) * q); band(t * 0.5f + i * t, t, cap); }
     }
     private void cloud(float x, float y, float s, int a, int b) { float[] w = {120, 230, 330, 250}, o = {30, -10, 6, 24}; for (int i = 0; i < 4; i++) ink.bar(x + o[i] * s, y + i * 25 * s, w[i] * s, 23 * s, 12 * s, 0, c(i % 2 == 0 ? a : b), 1); }
-    private void clouds(float high, int a, int b) { float o = way * 0.05f + time * 9, P = 1150; for (int k = (int) Math.floor((x0 + o) / P) - 1; k <= (x1 + o) / P + 1; k++) cloud(k * P - o + 400 * odd(k), at(0.05f, high + 420 * odd(k * 7 + 3)), 0.8f + 0.7f * odd(k + 90), a, b); }
+    private void clouds(float high, int a, int b) { float o = way * 0.05f + time * 9, P = 1150; for (int k = (int) Math.floor((x0 + o) / P) - 1; k <= (x1 + o) / P + 1; k++) cloud(k * P - o + 400 * odd(k), at(0.05f, high + 420 * odd(k * 7 + 3)), 0.8f + 0.7f * odd(k + 90), a, b);
+        o = way * 0.09f + time * 16; P = 1500; for (int k = (int) Math.floor((x0 + o) / P) - 1; k <= (x1 + o) / P + 1; k++) cloud(k * P - o + 700 * odd(k + 50), at(0.05f, high + 720 + 330 * odd(k * 5 + 1)), 1.7f + 0.9f * odd(k + 70), a, b); }
     /** Ribbons of water from this height down, each with its own waves. */
     private void water(float q, float high, float w, int... cs) {
         for (int i = 0; i < cs.length; i++) {
@@ -208,7 +209,7 @@ final class Scenery {
     void set(int l, float x, float y, World w) {
         ink.gloss = 0.5f;
         switch (l) {
-            case 0: if (home) { house(x + 720, y, 420, 190, N, R, W, O, W); ball(x + 1190, y, 1.7f, E, G, M, Y); ball(x + 330, y, 1.3f, U, T, W); } else barn(x + 60, y, w.barn); break;
+            case 0: { house(x + 720, y, 420, 190, N, R, W, O, W); ball(x + 1190, y, 1.7f, E, G, M, Y); ball(x + 330, y, 1.3f, U, T, W); } break;
             case 1: mill(x + 560, y, 1.75f, time * 0.35f); ball(x + 1120, y, 1.5f, O, Y, W, R); house(x + 1400, y, 260, 120, P, D, S, W); break;
             case 2: house(x + 480, y, 420, 170, R, P, L, W); for (int i = 0; i < 7; i++) bar(x + 1010 + i * 62, y - 30, 14, 70, 0xb06a34); bar(x + 1200, y - 66, 480, 17, W); bar(x + 1200, y - 48, 480, 17, S); ball(x + 860, y, 1.3f, D, S, W); break;
             case 3: house(x + 330, y, 470, 230, W, G, M, W, G); house(x + 1010, y, 470, 230, Y, N, B, W, B); bar(x + 670, y - 60, 130, 14, W); for (int i = 0; i < 3; i++) bar(x + 625 + i * 45, y - 45, 14, 90, W); break;
@@ -226,7 +227,7 @@ final class Scenery {
                 rings(x + 765, y - 470, 52, 15, R, W, O); bar(x + 1270, y - 42, 230, 16, 0x7d4420); bar(x + 1270, y - 62, 230, 16, 0xb06a34); bar(x + 1190, y - 18, 14, 40, 0x7d4420); bar(x + 1350, y - 18, 14, 40, 0x7d4420);
         }
         // The sign of the line, at every stop.
-        if (l != 7 && l != 9 && !(l == 0 && !home)) { float sx = x + 60; bar(sx, y - 150, 13, 300, W); rings(sx, y - 330, 54, 13, R, W); ink.middle(Ink.TITLE, 66, "7", sx, y - 307, R, 1); }
+        if (l != 7 && l != 9) { float sx = x + 60; bar(sx, y - 150, 13, 300, W); rings(sx, y - 330, 54, 13, R, W); ink.middle(Ink.TITLE, 66, "7", sx, y - 307, R, 1); }
         ink.gloss = 1;
     }
     private void path3(float x, float y, float w, float h, int c) { path(6, x - w, y, x, y - h, x + w, y); band(18, 37, c); }
@@ -236,16 +237,18 @@ final class Scenery {
         rainbow(x, y, 760, 60, Y, 0x2a1c66, O, 0x2a1c66, R); ink.patch(x - 460, y, x - 460, y - 5, x + 460, y - 5, x + 460, y, 0x120d24, 1); ink.disc(x, y - 6, 460, 0x120d24, 1); ink.patch(x - 1400, y - 2, x + 1400, y - 2, x + 1400, y + 520, x - 1400, y + 520, ground(9), 1);
     }
     /** The barn that Number 7 slept in. open runs from 0 (shut) to 1 (she has burst out of it). */
-    void barn(float x, float y, float open) {
-        float w = 1240, h = 1010, cx = x + 540;
+    void barn(float x, float y, float open, boolean front) {
+        float w = 1300, h = 1110, cx = x + 540;
+        if (!front) {
         ink.patch(cx - w / 2, y, cx - w / 2, y - h, cx + w / 2, y - h, cx + w / 2, y, 0x2a0f1c, 1);
         ink.patch(cx - w / 2, y - h + 2, cx, y - h - 330, cx, y - h - 330, cx + w / 2, y - h + 2, 0x2a0f1c, 1);
         path(10, cx - w / 2, y, cx - w / 2, y - h, cx, y - h - 330, cx + w / 2, y - h, cx + w / 2, y);
         int[] q = {R, 0xa31a26, R, W}; for (int i = 0; i < 4; i++) band(-30 + (i + 0.5f) * 27, 27, q[i]);
+        return; }
         // Its front is planks. When the bus comes, each flies off on its own.
         int n = 17; float pw = (w - 130) / n;
         for (int i = 0; i < n; i++) {
-            float u = Math.max(0, open * 1.25f - 0.25f * odd(i)), px = cx - w / 2 + 65 + (i + 0.5f) * pw, top = h + 200 - Math.abs(i - (n - 1) / 2f) * 38 - 60;
+            float u = Math.max(0, open * 1.25f - 0.25f * odd(i)), px = cx - w / 2 + 65 + (i + 0.5f) * pw, top = h + 210 - Math.abs(i - (n - 1) / 2f) * 32;
             float fx = u * (900 + 1700 * odd(i + 20)), fy = -u * (1500 * odd(i + 31) + 700) + u * u * 1900, a = u * (odd(i + 7) - 0.4f) * 9;
             if (u < 1.7f) ink.bar(px + fx, y - top / 2 + fy, pw - 3, top, 4, a, i % 2 == 0 ? R : 0xa31a26, 1);
         }

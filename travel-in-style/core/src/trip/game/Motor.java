@@ -9,7 +9,7 @@ import java.util.List;
  */
 final class Motor {
     final World w;
-    Motor(World w) { this.w = w; }
+    Motor(World w) { this.w = w; beasts = w.herd; }
 
     static final float PULL = 2600, SLOW = 560, FAST = 1900;
     boolean on, gas;
@@ -26,7 +26,7 @@ final class Motor {
 
     /** Sheep, geese and the like on the road; they jump aside for the horn. */
     static final class Beast { float x, aside, wait; int kind; boolean off; float hop; }
-    final List<Beast> beasts = new ArrayList<Beast>();
+    final List<Beast> beasts;
 
     void start(float speed) { if (!on) { v = Math.max(speed, w.speed); air = false; vy = 0; end = w.travelled + 1500; } on = true; stopAt = 1e9f; making = true; tune = World.landOf(w.land.name) * 3 + 1; }
     void stop() { on = false; making = false; v = w.speed = 0; w.high = w.tilt = 0; air = false; w.bumps.clear(); beasts.clear(); }

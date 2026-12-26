@@ -8,10 +8,12 @@ package trip.audio;
  */
 public final class Sound {
     public static final int RATE = 48000;
-    public static final int TAP = 0, PAPER = 1, HORN = 2, PUNCH = 3, SIT = 4, PICK = 5, NO = 6, HELP = 7, WASH = 8, RUB = 9, CRANK = 10, ENGINE = 11, ROPE = 12, CHALK = 13, STAMP = 14, SNOW = 15, MEH = 16, BELL = 17, DOOR = 18, WAVE = 19, MATCH = 20;
+    public static final int TAP = 0, PAPER = 1, HORN = 2, PUNCH = 3, SIT = 4, PICK = 5, NO = 6, HELP = 7, WASH = 8, RUB = 9, CRANK = 10, ENGINE = 11, ROPE = 12, CHALK = 13, STAMP = 14, SNOW = 15, MEH = 16, BELL = 17, DOOR = 18, WAVE = 19, MATCH = 20, BUMP = 18, WHEE = 9;
     private static final int KEYS = 21, BASS = 22, GUITAR = 23, VIBES = 24, KALIMBA = 25, MARIMBA = 26, CELESTA = 27, MUTED = 28, CLARINET = 29, FLUTE = 30, BASSOON = 31, PIZZ = 32, HARP = 33, JAZZ = 34, GLOCK = 35, WOOD = 36, CELLO = 37, OBOE = 38, TUBA = 39, STEEL = 40, PIANO = 41, KICK = 42, BRUSH = 43, RIM = 44, HAT = 45, SHAKE = 46, SNAP = 47, DRIP = 48;
     private static final float[] LEVEL = {0.5f, 0.35f, 0.42f, 0.6f, 0.5f, 0.45f, 0.45f, 0.42f, 0.42f, 0.35f, 0.5f, 0.5f, 0.35f, 0.45f, 0.55f, 0.4f, 0.5f, 0.28f, 0.4f, 0.4f, 0.42f};
 
+    /** Up in the air: 1 thins the music out until she lands. */
+    public volatile float lift;
     public volatile boolean on = true, music = true;
     /** Another app is playing: its music goes first. */
     public volatile boolean otherMusic;

@@ -649,15 +649,12 @@ card josef L | No bus since November. I still go to the stop. People come and st
 # scene NAME, then lines. Conditions stand in front: [ruth] aboard, [!ruth] not aboard, [ruth2] step 2 done, [flag], [!flag]
 scene barn
 emil+wow: Number 7! You found her!
-emil: I was her conductor. She ran to the sea and back. Every day.
-emil+sad: Until one night she didn't.
-? What happened that night? / Does she still go?
-1 emil+sad: A storm. The road closed. It's a long story. Does she start?
-2 emil+glad: Pull that horn and we'll see.
+emil: I was her conductor. To the sea and back, every day!
+emil+sad: Until one stormy night, forty years ago.
 
 scene goal
 emil: The sea road opens today, for one drive only.
-emil+glad: One punched ticket for everybody we help. Fill the string, and the road stays open!
+emil+glad: Help eight people on the way, and it stays open!
 
 scene ruth
 ruth: You're late.

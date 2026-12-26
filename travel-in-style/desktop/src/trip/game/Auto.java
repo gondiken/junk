@@ -29,8 +29,8 @@ public final class Auto {
     public Trip trip() { return a.t; }
     public World world() { return a.w; }
     public boolean ended() { return a.page instanceof App.Post; }
-    /** Somebody who should be seen and has no picture; null if all is well. */
-    public String missing() { if (a.veil > 0.3f || a.page != null) return null; for (World.Body b : a.w.bodies) if (!b.pic.ready() && a.w.footX(b) > -100 && a.w.footX(b) < a.ink.W + 100) return a.story.id.get(b.who); return a.w.emilShown && !a.w.emil.pic.ready() ? "emil" : null; }
+    /** Somebody who should be seen and has no picture: people are drawn, not loaded, so nobody can be missing any more. */
+    public String missing() { return null; }
     public void start(int part) { while (a.covered()) { try { Thread.sleep(5); } catch (InterruptedException e) { } frame.run(); } a.page = null; if (part == 1 && a.save.past.isEmpty()) a.save.past = " ruth A hana B otto A "; a.beats.clear(); a.now = null; a.begin(part); }
     public boolean canResume() { return !a.save.trip.isEmpty(); }
     public int cards() { return a.save.cards.size(); }
@@ -39,9 +39,11 @@ public final class Auto {
     /** Reads as fast as it can. */
     public boolean hurry;
     void run(int n) { for (int i = 0; i < n; i++) frame.run(); }
-    public void tap(float x, float y) { float k = a.ink.k; a.touch(App.DOWN, 0, x * k, y * k); run(3); a.touch(App.UP, 0, x * k, y * k); run(2); }
+    private boolean gas;
+    private void gas(boolean on) { if (on == gas) return; gas = on; a.touch(on ? App.DOWN : App.UP, 0, 400 * a.ink.k, 1200 * a.ink.k); }
+    public void tap(float x, float y) { gas(false); float k = a.ink.k; a.touch(App.DOWN, 0, x * k, y * k); run(3); a.touch(App.UP, 0, x * k, y * k); run(2); }
     public void drag(float x0, float y0, float x1, float y1) {
-        float k = a.ink.k;
+        float k = a.ink.k; gas(false);
         a.touch(App.DOWN, 0, x0 * k, y0 * k); run(2);
         for (int i = 1; i <= 14; i++) { a.touch(App.MOVE, 0, (x0 + (x1 - x0) * i / 14) * k, (y0 + (y1 - y0) * i / 14) * k); run(1); }
         run(3); a.touch(App.UP, 0, x1 * k, y1 * k); run(20);
@@ -53,6 +55,11 @@ public final class Auto {
     /** One sensible touch for whatever is on the screen; then a moment goes by. */
     public void act() {
         App.Beat b = a.now;
+        // At the wheel: gas between the talks, and all the way to a jump; the horn when somebody is in the way.
+        boolean fly = b instanceof App.Leap && ((App.Leap) b).up, talk = b instanceof App.Say;
+        gas(a.page == null && a.motor.on && !fly && !talk && b != null && !(b instanceof App.Arrive) && !who.equals("random"));
+        if (a.page == null && a.motor.on && !fly) for (Motor.Beast q : a.motor.beasts) if (!q.off && q.x > a.w.travelled + 900 && q.x - a.w.travelled < 1700) { gas(false); press("toot"); run(4); return; }
+        if (b instanceof App.Leap && !fly || a.motor.on && talk) { run(8); return; }
         if (a.page != null || b == null || b.done) { run(3); return; }
         if (b instanceof App.Seats) { seats((App.Seats) b); return; }
         if (b instanceof App.Pick) { pick((App.Pick) b); return; }

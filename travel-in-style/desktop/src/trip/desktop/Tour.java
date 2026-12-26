@@ -14,7 +14,7 @@ import trip.game.Auto;
 
 /**
  * Runs the real game and takes pictures: Tour out WIDTH HEIGHT SCALE [save=TEXT] [who=best] [ways=5] words...
- * start PART, wait SECONDS, tap X Y, press NAME, until NAME (plays on until that beat), end, menu/album/tips, shot; journey N: plays it all with a picture of every
+ * start PART, wait SECONDS, tap X Y, press NAME, until NAME (plays on until that beat), end, menu/album/tips, shot, hold SECONDS (the gas), film N GAP (N pictures while it plays on); journey N: plays it all with a picture of every
  * N-th thing that happens. Pictures go side by side, eight to a file: out_0.jpg and so on.
  */
 public final class Tour {
@@ -45,6 +45,8 @@ public final class Tour {
             else if (c.equals("start")) auto.start(Integer.parseInt(a[++i]));
             else if (c.equals("wait")) run(Float.parseFloat(a[++i]));
             else if (c.equals("tap")) auto.tap(Float.parseFloat(a[++i]), Float.parseFloat(a[++i]));
+            else if (c.equals("hold")) { int q = Math.round(Float.parseFloat(a[++i]) * 60); app.touch(App.DOWN, 0, w * 0.4f, h * 0.55f); for (int j = 0; j < q; j++) frame(); app.touch(App.UP, 0, w * 0.4f, h * 0.55f); }
+            else if (c.equals("film")) { int m = Integer.parseInt(a[++i]); float gap = Float.parseFloat(a[++i]); for (int j = 0; j < m; j++) { float t = played; while (played - t < gap) auto.act(); shot(); } }
             else if (c.equals("press")) { run(0.05f); if (!auto.press(a[++i])) throw new Exception("no button " + a[i] + " but " + app.buttonNames()); }
             else if (c.equals("menu") || c.equals("album") || c.equals("tips") || c.equals("play")) { auto.go(c); run(0.6f); }
             else if (c.equals("until")) { String n = a[++i]; int g = 0; while (!(auto.at() + "/" + (auto.trip() == null ? "" : auto.trip().here())).contains(n) && !auto.ended()) { auto.act(); if (g++ > 4000) throw new Exception("never " + n + ", at " + auto.at()); } }

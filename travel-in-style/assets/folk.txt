@@ -62,3 +62,16 @@ viktor 1.02 | ffd3b0 f7b98f | E y E | E e | K
 62z 84x 98z 102x 104z:j 98x 116w/10 94x:m 80z 62x
 you 1 | b8743f 955a2c | r o r | B b | y
 96o 124r 128o 152r/22 120K 118x:e 112z 106x:m 88z
+# Only in pictures of long ago: the young conductor, a mother, a driver seen from behind (going and coming), somebody waiting, somebody at sea
+young .98 | ffd3b0 f7b98f | b B y b | B b | r
+118b 146B 138b 128r 148B/20 124o/-4 118z:e 116x 108x:m 92z
+mother 1 | b8743f 955a2c | r S r | S r | w
+70N 104N 124N 132N/-4 128N 122x:e 118z 110x:m 92z
+gone 1 | f7a878 e08a58 | t T t | T t | K
+104t 136T 126w 134T 128N 126N 122z 114z 96z
+come 1 | f7a878 e08a58 | t T t | T t | K
+104t 136T 126w 152T/20 126N 120x:e 118z 110x:m 94z
+waits 1 | ffd3b0 f7b98f | s S w s | S s | r
+20r/30 92s 104r 108s 186S/4 128n/-4 136n/-4 132x:e 130z 122x:m 110z
+sailor 1 | e08a58 c26f40 | B w b w | B b | w
+92w 134w 114B 126N/-4 122x:e 118z 114x:m 98z

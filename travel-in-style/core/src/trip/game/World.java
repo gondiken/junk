@@ -71,6 +71,10 @@ public final class World {
     public float wipe = -1;
     /** How far the barn has flown apart. */
     public float barn;
+    /** Where the barn stands along the way. */
+    float barnAt = -99999;
+    /** Animals on the road. */
+    List<Motor.Beast> herd = new ArrayList<Motor.Beast>();
     private int[] canvas;
     private int cw, ch;
     /** The road's line on the screen where it is flat. */
@@ -93,10 +97,11 @@ public final class World {
     World(Platform p, Story s, Ink ink) {
         platform = p; story = s; this.ink = ink;
         try { folk = new Folk(new String(p.asset("folk.txt"), "UTF-8")); } catch (java.io.UnsupportedEncodingException e) { throw new RuntimeException(e); }
-        land2 = new Scenery(ink);
+        land2 = new Scenery(ink); past = new Past(ink, folk);
         driver = new Body(31); driver.x = driver.tx = 906; driver.y = driver.ty = 868; driver.look(1);
         emil = new Body(s.who("emil")); emil.x = emil.tx = 134; emil.y = emil.ty = 868;
     }
+    private final Past past;
     void lost() { parts.lost(); canvas = null; shots.clear(); }
 
     /** Everybody in the picture, a bit each. */
@@ -121,14 +126,21 @@ public final class World {
     static final int SW = 640, SH = 640;
     /** A picture of a place, 0 while it isn't there yet; autumn for the way home. */
     int shot(int land, boolean autumn) { int k = land + (autumn ? 100 : 0); int[] t = shots.get(k); if (t == null) { asked.add(k); return 0; } return t[1]; }
+    private static final String[] PAST = {"storm", "baby", "walk", "lantern", "wait"};
+    /** A picture of long ago; 0 while it isn't there yet. */
+    int memory(String n) { for (int i = 0; i < 5; i++) if (PAST[i].equals(n)) { int[] t = shots.get(1000 + i); if (t != null) return t[1]; asked.add(1000 + i); return 0; } throw new IllegalArgumentException(n); }
     private void take(Gl gl, int k) {
+        if (k >= 1000) {
+            int[] t = gl.target(Past.W, Past.H); int pw = ink.pw(), ph = ink.ph();
+            ink.view(Past.W, Past.H, 1); ink.into(t[0], 0, 0, 0); flat(); past.draw(PAST[k - 1000]); ink.flush(); ink.size(pw, ph); shots.put(k, t); return;
+        }
         int[] t = gl.target(SW, SH);
-        int pw = ink.pw(), ph = ink.ph(); float r = road, z = zoom, q = tzoom, X = fx, Y = fy, A = ax, C = ay, hi = high, T = travelled, S = setAt, P = pan; boolean h = homeward;
+        int pw = ink.pw(), ph = ink.ph(); float r = road, U = climb, z = zoom, q = tzoom, X = fx, Y = fy, A = ax, C = ay, hi = high, T = travelled, S = setAt, P = pan; boolean h = homeward;
         ink.view(SW, SH, SW / 1700f);
-        road = 1330; zoom = 1; fx = fy = ax = ay = 0; high = 0; travelled = 5200; pan = 0; homeward = k >= 100; land2.time = 3; setAt = travelled + 90;
+        road = 1330; zoom = 1; fx = fy = ax = ay = 0; high = climb = 0; travelled = 5200; pan = 0; homeward = k >= 100; land2.time = 3; setAt = travelled + 90;
         ink.into(t[0], 0, 0, 0); camera();
-        scene(k % 100, true); ink.flush();
-        ink.size(pw, ph); road = r; zoom = z; tzoom = q; fx = X; fy = Y; ax = A; ay = C; high = hi; travelled = T; setAt = S; pan = P; homeward = h;
+        List<Bump> keep = new ArrayList<Bump>(bumps); bumps.clear(); float bk = barnAt; barnAt = -99999; scene(k % 100, true); ink.flush(); bumps.addAll(keep); barnAt = bk;
+        ink.size(pw, ph); road = r; zoom = z; tzoom = q; fx = X; fy = Y; ax = A; ay = C; high = hi; climb = U; travelled = T; setAt = S; pan = P; homeward = h;
         shots.put(k, t);
     }
 
@@ -156,7 +168,7 @@ public final class World {
             float s = (float) Math.sin(u * Math.PI);
             if (b.kind == HUMP || b.kind == HILL) h += b.high * s * s; else if (b.kind == DIP) h -= b.high * s * s;
             else if (b.kind == WAVES) h += b.high * s * (float) Math.pow(Math.sin(u * Math.PI * 4), 2);
-            else h += u < 0.72f ? b.high * (float) Math.pow(u / 0.72f, 2.1f) : u < 0.735f ? b.high * (1 - (u - 0.72f) / 0.015f) : 0;      // a ramp ends in the air
+            else h += u < 0.72f ? b.high * (float) Math.pow(u / 0.72f, 2.1f) : 0;      // a ramp ends in the air
         }
         return h;
     }
@@ -299,28 +311,41 @@ public final class World {
         s.x0 = inX(0) - 4; s.x1 = inX(ink.W) + 4; s.y0 = inY(0) - 4; s.y1 = inY(ink.H) + 4; s.road = road; s.way = travelled + pan; s.up = climb; s.home = homeward;
         s.behind(l, this);
         if (withSet) { float x = setAt - travelled - pan; if (x < s.x1 && x > s.x0 - 2200) s.set(l, x, road, this); }
+        float bx = barnAt - travelled - pan; boolean shed = l == 0 && bx > s.x0 - 2600 && bx < s.x1 && !homeward;
+        if (shed) s.barn(bx, road, barn, false);
         s.poles(this);
         way(l, s);
     }
     /** The road itself: a bundle that goes on under everything. Each of its stripes is somebody who was helped. */
     private void way(int l, Scenery s) {
-        float step = 34, a = (float) Math.floor((s.x0 + s.way) / step) * step - s.way;
-        ink.line();
-        for (float x = a - step; x < s.x1 + step * 2; x += step) {
-            // The edge of a ramp must not be cut off between two points.
-            for (Bump b : bumps) if (b.kind == RAMP) { float e = b.x + b.len * 0.72f - s.way; if (e > x - step && e <= x) { ink.to(e - 1, ground(e - 1)); ink.to(e + b.len * 0.0151f, ground(e + b.len * 0.0151f)); } }
-            ink.to(x, ground(x));
-        }
-        ink.ready();
-        int g = s.ground(l), g2 = s.ground2(l), n = Math.max(slots, stripes.length); float w = 23, d = 0;
-        ink.band(1200, 2400, g, 1);
-        ink.gloss = 0.35f; for (int i = 0; i < 9; i++) ink.band(n * w + 70 + i * 120, 46, g2, 1); ink.gloss = 1;
-        ink.band(d + 6, 12, Folk.WHITE, 1); d += 13;
-        for (int i = 0; i < n; i++, d += w) ink.band(d + w / 2, w - 1.8f, i < stripes.length ? stripes[i] : i % 2 == 0 ? 0x2c2548 : 0x362e56, 1);
-        // Dashes tell the speed.
+        int g = s.ground(l), g2 = s.ground2(l), n = Math.max(slots, stripes.length); float w = 23, deep = n * w + 13;
+        // The ground: its stripes follow the road's hills, the deeper the less.
+        float step = 60, a = (float) Math.floor((s.x0 + s.way) / step) * step - s.way;
+        for (float x = a; x < s.x1; x += step) for (float p = x, q; p < x + step; p = q) { q = lip(p, x + step); ink.patch(p, ground(p + 0.01f) + 8, q, ground(q - 0.01f) + 8, q, Math.max(s.y1, road + 700), p, Math.max(s.y1, road + 700), g, 1); }
+        ink.gloss = 0.35f;
+        for (int i = 0; i < 9; i++) { ink.line(); float k = Math.max(0, 0.80f - i * 0.11f), y = road + deep + 62 + i * 118; if (y - 60 > s.y1) break; for (float x = a; x < s.x1 + step; x += step) ink.to(x, y - (soft(x) - 0) * k); ink.ready(); ink.band(0, 46, g2, 1); }
         ink.gloss = 1;
-        for (int k = (int) Math.floor((s.x0 + s.way) / 340); k <= (s.x1 + s.way) / 340; k++) { float x = k * 340 - s.way; ink.line(); for (int i = 0; i <= 4; i++) ink.to(x + i * 34, ground(x + i * 34)); ink.ready(); ink.band(13 + n * w + 13, 10, Scenery.Y, 1); }
+        // The road, cut where a ramp ends in the air.
+        step = 34; a = (float) Math.floor((s.x0 + s.way) / step) * step - s.way - step;
+        ink.line(); ink.to(a, ground(a));
+        for (float x = a; x < s.x1 + step; ) {
+            float q = lip(x, x + step); boolean cut = q < x + step - 0.01f;
+            ink.to(q - (cut ? 0.5f : 0), ground(q - (cut ? 0.5f : 0)));
+            if (cut) { road(n, w); ink.line(); ink.to(q + 0.5f, ground(q + 0.5f)); }
+            x = cut ? q + 0.02f : q; if (cut) { float z = (float) (Math.floor((x + s.way) / step) + 1) * step - s.way; if (z > x) { ink.to(z, ground(z)); x = z; } }
+        }
+        road(n, w);
+        // Dashes tell the speed.
+        for (int k = (int) Math.floor((s.x0 + s.way) / 340); k <= (s.x1 + s.way) / 340; k++) { float x = k * 340 - s.way; if (lip(x - 20, x + 160) < x + 160) continue; ink.line(); for (int i = 0; i <= 4; i++) ink.to(x + i * 34, ground(x + i * 34)); ink.ready(); ink.band(deep + 13, 10, Scenery.Y, 1); }
     }
+    private void road(int n, float w) {
+        ink.ready(); ink.band(6, 12, Folk.WHITE, 1); float d = 13;
+        for (int i = 0; i < n; i++, d += w) ink.band(d + w / 2, w - 1.8f, i < stripes.length ? stripes[i] : i % 2 == 0 ? 0x2c2548 : 0x362e56, 1);
+    }
+    /** The edge of a ramp between two places in the picture, or the second of them. */
+    private float lip(float x, float to) { for (int i = 0; i < bumps.size(); i++) { Bump b = bumps.get(i); if (b.kind == RAMP) { float e = b.x + b.len * 0.72f - travelled - pan; if (e > x + 0.02f && e < to) to = e; } } return to; }
+    /** The hills without the sharp edges of ramps. */
+    private float soft(float x) { return (rise(x + travelled + pan - 160) + rise(x + travelled + pan) + rise(x + travelled + pan + 160)) / 3; }
 
     public void draw(Gl gl) {
         ink.shineBy = Math.max(0, ink.shineBy);
@@ -336,7 +361,9 @@ public final class World {
             camera();
         } else { ink.into(-1, 0.1f, 0.1f, 0.15f); camera(); scene(land.n, true); }
         weather();
+        for (Motor.Beast b : herd) beast(b);
         if (showBus) drawBus();
+        if (land.n == 0 && !homeward && wipe < 0) { float bx = barnAt - travelled - pan; if (bx > inX(0) - 4800) { land2.x0 = inX(0) - 4; land2.x1 = inX(ink.W) + 4; land2.barn(bx, road, barn, true); } }
         for (Body b : bodies) if (b.out && !b.held) person(b);
     }
 
@@ -388,8 +415,22 @@ public final class World {
         ink.disc(x, y, 76, 0x17132a, 1); ink.disc(x, y, 56, tint(0xfbf7ea), 1); ink.disc(x, y, 43, 0x17132a, 1);
         for (int i = 0; i < 3; i++) ink.bar(x, y, 78, 13, 3, a + i * (float) Math.PI / 3, tint(0xff7a1a), 1); ink.disc(x, y, 15, tint(0xffc21a), 1);
     }
-    /** The beams, over the land ahead when it is dark. */
-    void beams() { }
+    /** Sheep, geese and cows: small piles that stand in the way until they are asked. */
+    private void beast(Motor.Beast b) {
+        float x = b.x - travelled - pan; if (x < inX(0) - 300 || x > inX(ink.W) + 300) return;
+        float u = b.aside, up = (float) Math.sin(Math.min(1, u * 1.05f) * Math.PI) * 300, t = time * 5 + b.x, y = ground(x) - up - u * 95, s = 1 - 0.22f * u, open = b.off && b.hop < 1.2f ? 0.5f + 0.5f * (float) Math.sin(time * 26) : 0, f = b.off ? 1 : -1; x += u * 130;
+        ink.turn((float) Math.sin(u * Math.PI) * 0.25f, x, y - 70);
+        int[] body = b.kind == 0 ? new int[]{0xd3c9ee, 0xfbf7ea, 0xfbf7ea, 0xd3c9ee, 0xfbf7ea} : b.kind == 1 ? new int[]{0xfbf7ea, 0xfbf7ea, 0xd3c9ee} : new int[]{0xb06a34, 0xfbf7ea, 0xb06a34, 0x7d4420, 0xfbf7ea, 0xb06a34};
+        float w = b.kind == 0 ? 150 : b.kind == 1 ? 96 : 210, leg = b.kind == 1 ? 34 : 48, gap = 16 + 9 * (float) Math.sin(u * Math.PI);
+        for (int i = 0; i < (b.kind == 1 ? 2 : 4); i++) ink.bar(x - w * 0.36f * s + i * w * (b.kind == 1 ? 0.5f : 0.24f) * s, y - leg / 2, 12, leg + 8, 3, u > 0 && u < 1 ? 0.5f * (float) Math.sin(t * 3 + i * 2) : 0, b.kind == 1 ? 0xff7a1a : 0x4b3a80, 1);
+        for (int i = 0; i < body.length; i++) ink.bar(x + 3 * (float) Math.sin(t * 0.6f + i), y - leg - 4 - i * gap, (w - Math.abs(i - body.length / 2f + 0.5f) * 14) * s, 15, 6, 0, body[i], 1);
+        float hx = x + f * w * 0.52f * s, hy = y - leg - body.length * gap - (b.kind == 1 ? 62 : 6);
+        if (b.kind == 1) for (int i = 0; i < 5; i++) ink.bar(x + f * (w * 0.3f + i * 3) * s, y - leg - 44 - i * gap, 24, 14, 4, 0, 0xfbf7ea, 1);
+        int face = b.kind == 0 ? 0x4b3a80 : b.kind == 1 ? 0xfbf7ea : 0xb06a34;
+        for (int i = 0; i < 4; i++) ink.bar(hx + f * (i == 1 ? 9 : 0), hy - i * 15 + (i == 0 ? open * 9 : 0), (b.kind == 1 ? 46 : 64) - i * 6, 14, 4, 0, i == 0 && b.kind != 0 ? b.kind == 1 ? 0xff7a1a : 0xff74b1 : b.kind == 0 && i == 3 ? 0xfbf7ea : face, 1);
+        ink.disc(hx + f * 8, hy - 31, 7, b.kind == 0 ? 0xfbf7ea : 0x17132a, 1); ink.disc(hx + f * 9, hy - 31, 3.5f, b.kind == 0 ? 0x17132a : 0xfbf7ea, 1);
+        ink.undo();
+    }
     public boolean emilShown = true;
     /** The second chapter: the bus drives the other way. */
     public boolean homeward;
