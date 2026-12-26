@@ -84,6 +84,13 @@ public final class Checks {
         t = new Save();
         t.read("line=99,1,2\ncharm=7,7\ncoat=5\nbeaten=zz\nspeed=x\npennant=2\nopponents=40");
         need(t.line.length == 6 && t.line[0] == Shore.START[0] && t.charm[0] == -1 && t.pennant == 0 && t.opponents == 2, "damaged save");
+        // In every lesson the way the coach means wins, and there is a wrong way to learn from.
+        for (Lesson l : Lesson.ALL) for (Lesson.Step q : l.steps) {
+            need(LessonCheck.right(q), "the hint does not win: " + q.ask);
+            need(LessonCheck.wrong(q), "nothing to learn: " + q.ask);
+        }
+        // Whatever is said about a battle has to be so.
+        for (int g = 0; g < 1200; g++) LessonCheck.reason(r);
         // Every puzzle can be solved.
         for (int i = 0; i < Puzzle.COUNT; i++) {
             Puzzle p = new Puzzle(i);

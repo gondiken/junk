@@ -18,6 +18,13 @@ final class Play {
     private final Shore.Keeper keeper;
     private final int puzzle, level, shore;
     private final boolean friendly;
+    /** A lesson of the coach and which of its positions this is, or a round of an own match to be tried once more. */
+    private Lesson lesson;
+    private int step, misses;
+    private Lesson.Step task;
+    /** After a lesson: the match it was offered before, or null when it was opened from the list. */
+    private Shore.Keeper then;
+    private int thenLevel;
 
     private int state = DRAFT;
     private float stateT;
@@ -61,6 +68,31 @@ final class Play {
         this(app, null, puzzle, 0, puzzle * 5 % 8, false, new Puzzle(puzzle).match());
     }
 
+    /** One position of a lesson. */
+    Play(App app, Lesson l, int step, int misses, Shore.Keeper then, int thenLevel) {
+        this(app, null, -1, 2, (l.from + step) % 8, false, l.steps[step].match());
+        lesson = l;
+        task = l.steps[step];
+        this.step = step;
+        this.misses = misses;
+        this.then = then;
+        this.thenLevel = thenLevel;
+        layout();
+    }
+
+    /** A lost round once more, against everything the other side had in it, with only the last card still to play. */
+    private Play(App app, Match m, Lesson.Step t, int misses, Shore.Keeper then, int thenLevel, int shore) {
+        this(app, null, -1, 2, shore, false, m);
+        task = t;
+        this.misses = misses;
+        this.then = then;
+        this.thenLevel = thenLevel;
+        layout();
+    }
+
+    /** Anything that is not a match with a keeper: a puzzle, a lesson, a round once more. */
+    private boolean set() { return puzzle >= 0 || task != null; }
+
     private Play(App app, Shore.Keeper k, int puzzle, int level, int shore, boolean friendly, Match m) {
         a = app;
         ui = app.ui;
@@ -82,7 +114,7 @@ final class Play {
 
     /** Remembers an unfinished match. */
     void keep() {
-        if (puzzle >= 0) return;
+        if (set()) return;
         a.save.resume = state == OVER || m.phase == Match.DONE ? "" : keeper.index + "," + level + "," + shore + "," + (friendly ? 1 : 0) + "|" + Save.ints(m.charms[0]) + "|" + m.write();
     }
 
@@ -92,7 +124,7 @@ final class Play {
         float h = ui.h;
         cardY = h - a.bottom - CARD_H - 4;
         trayY = cardY - 14;
-        fieldTop = a.top + 112;
+        fieldTop = a.top + (task != null ? theirsAt() + 38 : 112);
         fieldBottom = trayY - 2;
         Camera c = a.world.cam;
         float aspect = a.pw / (float) a.ph;
@@ -140,7 +172,7 @@ final class Play {
             float free = 4.9f * (1 - k);
             x = Math.max(-free, Math.min(free, (x0 + x1) / 2));
             z = Math.max(-free, Math.min(free, (z0 + z1) / 2));
-        } else if (state == BATTLE || state == OVER || state == AFTER && stateT < HOMING) return;
+        } else if (state == BATTLE || state == OVER || state == AFTER && stateT < HOMING + (explains() ? 1.8f : 0)) return;
         float e = 1 - (float) Math.exp(-dt * (state == BATTLE ? 1.1f : 5));
         close += (k - close) * e;
         closeX += (x - closeX) * e;
@@ -218,8 +250,12 @@ final class Play {
         fx = x; fy = y;
         int c = card, g = group, o = over;
         card = group = over = pressed = -1;
-        if (!real || !mayMove()) return;
-        if (state == AFTER) return;
+        if (!real || !mayMove() && state != AFTER || paused) return;
+        if (state == AFTER) {
+            // A tap goes on without waiting for the reason to be read.
+            if (explains() && stateT > AWARD * 0.6f && stateT < HOMING + 1.8f) stateT = HOMING + 1.8f;
+            return;
+        }
         if (c >= 0) {
             if (moved && o >= 0) pick(c, o, false);
             else if (!moved) pick(c, m.board[0].natural(m.hand[0][c]), true);
@@ -240,11 +276,12 @@ final class Play {
         if (moved || y < fieldTop || y > trayY) return;
         int t = g >= 0 ? g : farAt(x, y) >= 0 ? Board.SLOTS + farAt(x, y) : -1;
         // Whoever is tapped does what they do.
+        if (t >= Board.SLOTS) newest = t - Board.SLOTS;
         if (t >= 0) { a.hear(Sound.LIFT); a.tick(0.3f); tell(t / Board.SLOTS, t % Board.SLOTS); }
     }
 
     private float cardW() {
-        int n = m.hand[0].length;
+        int n = Math.max(1, m.hand[0].length);
         return Math.min(116, (388 - GAP * (n - 1)) / n);
     }
 
@@ -252,7 +289,7 @@ final class Play {
 
     private float foeX(int i) { return 200 + (i - (m.hand[1].length - 1) / 2f) * (FOE_W + 6); }
 
-    private float foeY() { return a.top + 80 + 7 * up[1]; }
+    private float foeY() { return a.top + (task != null ? theirsAt() : 80) + 7 * up[1]; }
 
     private int cardAt(float x) {
         for (int i = 0; i < m.hand[0].length; i++) if (!m.played[0][i] && Math.abs(x - cardX(i)) < (cardW() + GAP) / 2) return i;
@@ -293,6 +330,7 @@ final class Play {
     private void pick(int c, int slot, boolean fly) {
         int k = m.hand[0][c];
         history.add(m.copy());
+        before = m.copy();
         m.pick(0, c, slot);
         if (fly) launch(0, slot, k, cardX(c), cardY + CARD_H * 0.5f, cardW());
         else arrive(0, slot);
@@ -340,6 +378,7 @@ final class Play {
 
     private void takeBack() {
         m.set(history.remove(history.size() - 1));
+        if (newest >= 0 && m.board[1].kind[newest] < 0) newest = -1;
         told = -1;
         thinking = false;
         thought = null;
@@ -361,7 +400,7 @@ final class Play {
                 run(new Runnable() {
                     @Override
                     public void run() {
-                        int[] r = Mind.choose(c, 1, level, keeper.line);
+                        int[] r = Mind.choose(c, 1, level, keeper == null ? c.hand[1] : keeper.line);
                         if (thought == c) answer = r;
                     }
                 });
@@ -373,12 +412,13 @@ final class Play {
             thought = null;
             int k = m.hand[1][r[0]];
             m.pick(1, r[0], r[1]);
+            newest = r[1];
             launch(1, r[1], k, foeX(r[0]), foeY(), FOE_W);
             settled = false;
             keep();
         } else if (!settled) {
             // The strongest keepers have one last look at how everyone stands.
-            if (level < 5 || puzzle >= 0) { settled = true; return; }
+            if (level < 5 || set()) { settled = true; return; }
             if (!thinking) {
                 thinking = true;
                 arranged = false;
@@ -542,21 +582,27 @@ final class Play {
             a.since = 0;
             a.sound.battle = false;
             int w = battle.winner;
-            if (puzzle >= 0) {
+            reason = Reason.of(m.board[0], m.board[1], m.charms[0], m.charms[1], battle);
+            if (set()) {
                 m.pearls[0] = w == 0 ? 1 : 0;
                 state = OVER;
                 solvedNow = w == 0;
-                if (w == 0) a.save.solved[puzzle] = true;
+                if (w == 0 && puzzle >= 0) a.save.solved[puzzle] = true;
                 a.hear(w == 0 ? Sound.WIN : Sound.LOSE);
                 a.store();
                 return;
             }
+            if (w == 1) lost.add(new Match[]{before, m.copy()});
+            rounds.add(reason);
+            winners.add(w);
+            newest = -1;
             m.finish(w);
             state = m.phase == Match.DONE ? OVER : AFTER;
             if (state == OVER && m.winner() == 0 && !friendly && !a.save.beaten[keeper.index]) {
                 a.save.won(keeper);
                 gift = true;
             }
+            if (state == OVER && m.winner() != 0) advise();
             a.hear(w == 0 ? Sound.GIFT : w < 0 ? Sound.RISE : Sound.LOSE);
             keep();
             a.store();
@@ -651,7 +697,7 @@ final class Play {
 
     private int crewOf(int side) { return side == 0 ? a.crewColor() : World.THEIRS; }
 
-    private int coatOf(int side, int k) { return side == 0 && puzzle < 0 ? a.save.coat[k] : 0; }
+    private int coatOf(int side, int k) { return side == 0 && !set() ? a.save.coat[k] : 0; }
 
     /** Puts one creature on the field. */
     private void creature(int side, int k, float x, float y, float z, float yaw, float size, int flash, float flashK, float shadow) {
@@ -752,6 +798,11 @@ final class Play {
             else mine.swap(group, over);
         } else if (told >= 0 && !(moving || held >= 0)) { at = told % Board.SLOTS; side0 = told / Board.SLOTS; strong = Math.min(1, Math.min(tellT * 4, (2.4f - tellT) * 2)); }
         if (at >= 0) foresee(side0, at, mine, m.board[1], strong);
+        // The one that the gold cards beat, and in a lesson the place that helps.
+        int t = target();
+        if (t >= 0) w.ring(Board.x(t), -Board.z(t), 1.22f + 0.04f * (float) Math.sin(a.time * 3), 0.17f, GOLD, 1, 0.8f, 1);
+        if (helping() && task.place >= 0 && !(m.board[0].kind[task.place] == task.hint && m.board[0].rank[task.place] > (task.hand.length > 1 ? 1 : 0)))
+            w.ring(Board.x(task.place), Board.z(task.place), 1.1f + 0.08f * (float) Math.sin(a.time * 5), 0.2f, GOLD, 1, 0.3f, 1);
         for (int side = 0; side < 2; side++)
             for (int s = 0; s < Board.SLOTS; s++) {
                 int i = side * Board.SLOTS + s, k = m.board[side].kind[s];
@@ -899,7 +950,7 @@ final class Play {
         World w = a.world;
         float run = paused || state != BATTLE ? 0 : dt * RATE[a.save.speed];
         // After a round everyone, the fallen too, gets up and goes back to where they stood.
-        float home = state != AFTER ? 0 : Math.max(0, Math.min(1, (stateT - HOMING) / 0.9f));
+        float home = state != AFTER ? 0 : Math.max(0, Math.min(1, (stateT - HOMING - (explains() ? 1.8f : 0)) / 0.9f));
         home = home * home * (3 - 2 * home);
         // The tide creeping in towards the end of a long battle.
         if (battle.time > Battle.TIDE - 3) w.blot(0, 0, 11, Look.ALL[shore].pigment, Math.min(0.45f, (battle.time - Battle.TIDE + 3) * 0.04f), 0.4f);
@@ -945,6 +996,7 @@ final class Play {
                 if (home > 0) red = 0;
                 else if (u.slow > 0) { c = ink(); red = 0.5f; }
                 else if (u.venomTime > 0 && red < 0.2f) { c = 0x7FA03A; red = 0.34f + 0.08f * (float) Math.sin(a.time * 8); }
+                if (reason != null && a.save.coach && battle.over && state != BATTLE && home == 0 && side == reason.side && u.slot == reason.heroSlot && u.alive) w.ring(x, z, u.k.radius * GROWN[u.rank] * 1.05f + 0.5f, 0.16f, GOLD, 1, 0.4f, Math.min(1, stateT * 2));
                 if (u.alive || home > 0.2f) crown(x, z, u.k.radius * GROWN[u.rank] * 1.05f, u.rank, u.slot + u.index);
                 if (u.alive || home > 0.2f) w.blot(x, z, u.k.radius * GROWN[u.rank] * 1.15f, w.ink(crewOf(side)), 0.26f, u.slot + u.index);
                 if (fall == 0) creature(side, u.k.id, x, y, z, u.yaw, size, c, red, 1);
@@ -1033,7 +1085,7 @@ final class Play {
             stateT += dt;
             opponent(dt);
             press(dt);
-            if (state == AFTER && (stateT > AGAIN)) next();
+            if (state == AFTER && stateT > (explains() ? AGAIN + 1.8f : AGAIN)) next();
         }
         battle(dt);
         follow(paused ? 0 : dt);
@@ -1050,10 +1102,11 @@ final class Play {
         if (state == DRAFT) tray();
         flights(paused ? 0 : dt);
         if (state == BATTLE) battleBar();
-        if (state == AFTER || state == OVER && puzzle < 0) award();
+        if (state == AFTER && explains()) because();
+        if (state == AFTER || state == OVER && !set()) award();
         a.live = a.detail < 0;
         if (paused) pause();
-        else if (state == OVER && (puzzle >= 0 || stateT > AWARD)) over();
+        else if (state == OVER && (set() ? stateT > (task != null ? 0.7f : 0) : stateT > AWARD)) over();
         a.details();
     }
 
@@ -1082,11 +1135,13 @@ final class Play {
     }
 
     void back() {
+        if (task != null && state == OVER) { quit(); return; }
         if (state == OVER) leave();
         else { paused = !paused; a.since = 0; }
     }
 
     private void leave() {
+        if (task != null) { quit(); return; }
         keep();
         a.store();
         a.go(puzzle >= 0 ? App.PUZZLES : friendly ? App.FREE : App.JOURNEY);
@@ -1095,11 +1150,12 @@ final class Play {
     /** A strip of paper across the top: the score, and the hand of the other side, held towards us. */
     private void header() {
         float y = a.top;
-        ui.sheet(-14, -30, 428, y + 30 + (puzzle >= 0 ? 48 : 48 + 72 * (1 - slim)), PAPER, 1, 5);
+        ui.sheet(-14, -30, 428, y + 30 + (task != null ? theirsAt() + 42 : puzzle >= 0 ? 48 : 48 + 72 * (1 - slim)), PAPER, 1, 5);
         boolean p = a.pressing(0, y - 8, 56, 58);
         ui.dab(23, y + 10, 23, y + 33, p ? 9 : 6.5f, INK, 1, 0.3f, 1);
         ui.dab(35, y + 10, 35, y + 33, p ? 9 : 6.5f, INK, 1, 0.8f, 1);
         if (a.tap(0, y - 8, 56, 52)) { paused = true; a.since = 0; a.hear(Sound.TAP); }
+        if (task != null) { coaching(); return; }
         if (puzzle >= 0) { ui.text("Puzzle " + (puzzle + 1), 200, y + 22, 22, 0.5f, INK, 1, true); return; }
         for (int s = 0; s < 2; s++)
             for (int i = 0; i < Match.PEARLS; i++) {
@@ -1112,6 +1168,10 @@ final class Play {
             a.giftPic(keeper.gift, keeper.giftId, 200, y + 22, 42);
         }
         if (slim > 0.98f) return;
+        theirs();
+    }
+
+    private void theirs() {
         for (int i = 0; i < m.hand[1].length; i++) {
             if (m.played[1][i]) continue;
             int[] r = answer;
@@ -1126,7 +1186,7 @@ final class Play {
     private void tray() {
         ui.sheet(-14, trayY, 428, ui.h - trayY + 40, DARK, 1, 0);
         float w = cardW();
-        int n = m.hand[0].length, turn = (int) (a.time / 1.5f) % n;
+        int n = m.hand[0].length, turn = (int) (a.time / 1.5f) % Math.max(1, n);
         a.pictures();
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < n; i++) {
@@ -1141,7 +1201,8 @@ final class Play {
                 if (lifted) { x += fx - sx; cy += Math.min(0, fy - sy); }
                 float dim = fits ? 1 - up[0] : 1;
                 ui.sheet(x - w / 2, cy - CARD_H / 2, w, CARD_H, Ui.mix(PAPER, 0xB9AE9B, dim), 1, card == i ? 6 : 0);
-                ui.stroke(x - w * 0.46f, cy - CARD_H * 0.36f, w * 0.94f, CARD_H * 0.72f, Ui.mix(PAPER, a.crewColor(), 0.2f), 1 - 0.7f * dim, k * 0.37f, 1);
+                int tone = tone(i);
+                ui.stroke(x - w * 0.46f, cy - CARD_H * 0.36f, w * 0.94f, CARD_H * 0.72f, Ui.mix(PAPER, tone > 0 ? App.GOLD : tone < 0 ? World.THEIRS : a.crewColor(), tone > 0 ? 0.85f : tone < 0 ? 0.5f : 0.2f), 1 - 0.7f * dim, k * 0.37f, 1);
                 // One after another they show what they do.
                 float size = Math.min(w * 1.08f, 104), py = cy;
                 a.troupe(k, coatOf(0, k), a.crewColor(), x, py, size, 0xB9AE9B, 0.45f * dim, t);
@@ -1158,7 +1219,7 @@ final class Play {
         }
     }
 
-    private boolean settled() { return settled || puzzle >= 0; }
+    private boolean settled() { return settled || set(); }
 
     private void battleBar() {
         float y = ui.h - a.bottom - 58;
@@ -1176,11 +1237,215 @@ final class Play {
         }
     }
 
+    // ---- The coach -----------------------------------------------------------------------------------------------------------------------
+
+    /** What decided the battle that has just ended, and what decided each round of this match. */
+    private Reason reason;
+    private final ArrayList<Reason> rounds = new ArrayList<Reason>();
+    private final ArrayList<Integer> winners = new ArrayList<Integer>();
+    /** For every round that was lost: the match before the last own card, and as it stood in the battle. */
+    private final ArrayList<Match[]> lost = new ArrayList<Match[]>();
+    private Match before;
+    /** The place of whoever the other side has played last, or was tapped: the one to answer. */
+    private int newest = -1, read = -1;
+
+    private boolean explains() { return a.save.coach && reason != null && !set(); }
+
+    /** In lessons the answer only shows after two tries. */
+    private boolean helping() { return task != null && misses >= 2; }
+
+    /** Whom the gold cards beat. */
+    private int target() {
+        if (task != null || puzzle >= 0 || state != DRAFT || m.phase != Match.PICK || !a.save.coach && told < Board.SLOTS) return -1;
+        Board f = m.board[1];
+        if (newest >= 0 && f.kind[newest] >= 0) return newest;
+        int best = -1;
+        for (int s = 0; s < Board.SLOTS; s++) if (f.kind[s] >= 0 && (best < 0 || f.rank[s] > f.rank[best])) best = s;
+        return best;
+    }
+
+    /** 1 for a card that beats the one in the ring, grown as it would be; -1 for one that loses to it. */
+    private int tone(int i) {
+        int k = m.hand[0][i];
+        if (task != null) return helping() && k == task.hint ? 1 : 0;
+        int t = target();
+        if (t < 0 || !m.canPlay(0, i)) return 0;
+        Board b = m.board[0];
+        int s = b.natural(k), rank = s >= 0 && b.kind[s] == k ? b.rank[s] + 1 : 1;
+        return Duel.verdict(k, rank, m.board[1].kind[t], m.board[1].rank[t]);
+    }
+
+    private float theirsAt() { return task.other > 0 ? 182 : 104; }
+
+    /** The top of a lesson: who speaks, and what there is to do. */
+    private void coaching() {
+        String s = task.ask;
+        ui.text(lesson == null ? "Your round again" : lesson.name, 58, a.top + 21, 18, 0, SOFT, 1, true);
+        if (lesson != null) for (int i = 0; i < lesson.steps.length; i++) a.pearl(382 - (lesson.steps.length - 1 - i) * 24, a.top + 21, 9, GOLD, i < step || i == step && state == OVER && solvedNow, 1);
+        if (then != null && lesson != null && state == DRAFT && a.word("Skip", 288, a.top + 20, 16, 0.5f, INK, RED)) { onto(); return; }
+        a.coach(44, a.top + 88, 78, state == DRAFT && a.since < 1.6f);
+        ui.wrap(s, 90, a.top + 62, s.length() > 75 ? 17.5f : 19, 0, 300, INK, 1, true);
+        if (task.other > 0 && slim < 0.05f) theirs();
+    }
+
+    /** After a lesson battle: right, or what went wrong. */
+    private void judged() {
+        float y = sheet(268);
+        ui.enso(60, y + 62, 42, 5, solvedNow ? GOLD : INK, 1, 0.7f, a.drawn(0));
+        a.coach(60, y + 60, 84, solvedNow);
+        String s = solvedNow ? task.done : reason == null ? "So close! Nobody won. Try another way." : reason.words + ". Try another way!";
+        ui.wrap(s, 116, y + 34, s.length() > 80 ? 17.5f : 19.5f, 0, 262, INK, 1, true);
+        if (a.act(solvedNow ? App.GO : App.UNDO, 60, y + 136, 280, 62, RED)) {
+            if (!solvedNow) once(misses + 1);
+            else if (lesson != null && step + 1 < lesson.steps.length) a.teach(lesson, step + 1, 0, then, thenLevel);
+            else onto();
+            return;
+        }
+        if (a.word(then != null && !solvedNow ? "Skip" : "Stop here", 200, y + 238, 17, 0.5f, INK, RED)) { if (then != null && !solvedNow) onto(); else quit(); }
+    }
+
+    private void once(int tries) {
+        if (lesson != null) a.teach(lesson, step, tries, then, thenLevel);
+        else retry(tries);
+    }
+
+    /** Lesson over: to the match it was meant for, or back to the list. */
+    private void onto() {
+        if (lesson != null) { a.save.taught[index(lesson)] = true; a.store(); }
+        if (then != null) a.start(then, thenLevel, then.shore(), false);
+        else a.go(App.LESSONS);
+    }
+
+    static int index(Lesson l) {
+        for (int i = 0; i < Lesson.ALL.length; i++) if (Lesson.ALL[i] == l) return i;
+        return 0;
+    }
+
+    private void quit() {
+        if (lesson != null) { a.save.taught[index(lesson)] = true; a.store(); }
+        a.go(then != null ? App.HOME : App.LESSONS);
+    }
+
+    /** Between two rounds: who decided it, and why. */
+    private void because() {
+        float t = Math.min(1, stateT * 3), e = 1 - (1 - t) * (1 - t), y = ui.h - (a.bottom + 96) * e;
+        float gone = Math.max(0, Math.min(1, (stateT - HOMING - 1.8f) * 3));
+        y += 130 * gone;
+        ui.sheet(10, y, 380, 88, PAPER, 1, 5);
+        tale(reason, y + 44, 72, 20);
+    }
+
+    /** One reason in a row: the one who decided it, the words, and whom it was decided against. */
+    private void tale(Reason r, float y, float size, float text) {
+        boolean two = r.victim >= 0;
+        int c = crewOf(r.side);
+        ui.stroke(16, y - size * 0.42f, size * 1.05f, size * 0.84f, Ui.mix(PAPER, c, 0.3f), 1, 0.4f, 1);
+        a.troupe(r.hero, coatOf(r.side, r.hero), c, 16 + size * 0.52f, y, size, 0, 0, a.time % 1.6f);
+        if (two) a.troupe(r.victim, coatOf(1 - r.side, r.victim), crewOf(1 - r.side), 384 - size * 0.45f, y, size * 0.8f, PAPER, 0.35f, 9);
+        float x0 = 26 + size, x1 = two ? 384 - size * 0.9f : 380, w = x1 - x0;
+        if (ui.width(r.words, text, true) <= w) ui.text(r.words, (x0 + x1) / 2, y, text, 0.5f, INK, 1, true);
+        else ui.wrap(r.words, (x0 + x1) / 2, y - text * 0.62f, text * 0.95f, 0.5f, w, INK, 1, true);
+    }
+
+    /** The match in one row, a card for every round; a tap tells about that round. */
+    private void story(float y) {
+        int n = rounds.size();
+        if (read < 0 || read >= n) for (int i = 0; i < n; i++) if (winners.get(i) == m.winner() || read < 0 || read >= n) read = i;
+        float w = 40;
+        for (int i = 0; i < n; i++) {
+            Reason r = rounds.get(i);
+            float x = 200 + (i - (n - 1) / 2f) * (w + 8);
+            int win = winners.get(i);
+            ui.sheet(x - w / 2, y - 12 - (i == read ? 3 : 0), w, 40, win < 0 ? PAPER : Ui.mix(PAPER, crewOf(win), 0.45f), 1, i == read ? 6 : 2);
+            if (r != null) a.troupe(r.hero, coatOf(r.side, r.hero), crewOf(r.side), x, y + 8 - (i == read ? 3 : 0), 38, 0, 0, 9);
+            if (a.tap(x - w / 2 - 4, y - 16, w + 8, 48)) { read = i; a.hear(Sound.TAP); }
+        }
+        Reason r = rounds.get(read);
+        a.say(r == null ? "Nobody won this round" : (r.side == 0 ? "" : "They won: ") + r.words, 200, y + 52, 18, 0.5f, INK, 360, true);
+    }
+
+    /** What the coach says after a match that was not won: 0 nothing, 1 a round to try once more, 2 somebody to bring along. */
+    private volatile int tip;
+    private Match again;
+    private Lesson.Step puzzled;
+    private int bring = -1, against = -1;
+    /** Whom the coach has named last, so that the same advice never comes twice in a row. */
+    private static int said = -1;
+
+    /** Looks for a single card that would have won the last lost round, or else for somebody at home who beats one of theirs. */
+    private void advise() {
+        final ArrayList<Match[]> l = new ArrayList<Match[]>(lost);
+        run(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = l.size() - 1; i >= 0; i--) {
+                    Match b = l.get(i)[0], end = l.get(i)[1];
+                    if (b == null || b.round != end.round) continue;
+                    Match t = b.copy();
+                    t.board[1].set(end.board[1]);
+                    t.left[0] = 1;
+                    t.left[1] = 0;
+                    t.turn = 0;
+                    t.phase = Match.PICK;
+                    // The card has to win where a tap puts it, and it must not be what was played anyway.
+                    for (int c = 0; c < t.hand[0].length; c++) {
+                        if (!t.canPlay(0, c)) continue;
+                        Board mine = t.board[0].copy();
+                        int k = t.hand[0][c];
+                        mine.place(mine.natural(k), k);
+                        Battle f = new Battle(mine, t.board[1], t.charms[0], t.charms[1]).finishNow();
+                        if (f.winner != 0 || f.margin() < 0.05f) continue;
+                        again = t;
+                        puzzled = new Lesson.Step(t.hand[0], 1, new int[0], 0, "", "", k, -1, "You lost this round. But one card wins it! Can you find it?", "Yes! " + Reason.SHORT[k] + (Kind.ALL[k].count > 1 || k == Kind.SLUG ? " win" : " wins") + " this round.");
+                        tip = 1;
+                        return;
+                    }
+                }
+                float best = 0.5f;
+                for (int k = 0; k < Kind.COUNT; k++) {
+                    boolean in = false;
+                    for (int h : m.hand[0]) in |= h == k;
+                    if (in || k == said || !a.save.owns(Shore.CREATURE, k)) continue;
+                    for (int h : m.hand[1]) if (Duel.margin(k, 1, h, 1) > best) { best = Duel.margin(k, 1, h, 1); bring = k; against = h; }
+                }
+                if (bring >= 0) { said = bring; tip = 2; }
+            }
+        });
+    }
+
+    private boolean advice(float y) {
+        boolean p = a.strip(16, y - 14, 368, 78, 0xF1E2C2);
+        a.coach(54, y + 24, 72, false);
+        if (tip == 1) {
+            ui.wrap("One other card wins a round you lost. Find it!", 96, y + 14, 18, 0, 236, INK, 1, true);
+            a.mark(App.GO, 356, y + 25, 12, RED);
+            if (p) { retry(0); return true; }
+        } else {
+            ui.wrap("Bring " + Reason.SHORT[bring] + "! Good against " + Reason.SHORT[against] + ".", 96, y + 14, 18, 0, 200, INK, 1, true);
+            a.troupe(bring, a.save.coat[bring], a.crewColor(), 344, y + 25, 66, 0, 0, a.time % 1.6f);
+            if (p) { leave(); a.chosen = keeper; a.openCrew(friendly ? App.FREE : App.KEEPER); a.pick(a.save.owns(Shore.CREATURE, bring) ? bring : -1); return true; }
+        }
+        return false;
+    }
+
+    private void retry(int tries) {
+        Shore.Keeper k = task != null ? then : friendly ? null : keeper;
+        Match from = task != null ? origin : again;
+        Lesson.Step t = task != null ? task : puzzled;
+        Play q = new Play(a, from.copy(), t, tries, k, task != null ? thenLevel : level, shore);
+        q.origin = from;
+        a.play = q;
+        a.hear(Sound.START);
+        a.go(App.PLAY);
+    }
+
+    private Match origin;
+
     // ---- Sheets ------------------------------------------------------------------------------------------------------------------------------
 
     private float sheet(float h) {
         a.pictures();
-        float t = Math.min(1, (puzzle >= 0 ? stateT : stateT - AWARD) * 3.5f), e = 1 - (1 - t) * (1 - t) * (1 - t);
+        float t = Math.min(1, (set() ? stateT - (task != null ? 0.7f : 0) : stateT - AWARD) * 3.5f), e = 1 - (1 - t) * (1 - t) * (1 - t);
         ui.rect(-10, -10, 420, ui.h + 20, 0, DARK, 0.42f * e);
         float y = ui.h - (h + a.bottom + 8) * e;
         ui.sheet(6, y, 388, h + 2, PAPER, 1, 7);
@@ -1200,6 +1465,7 @@ final class Play {
     }
 
     private void over() {
+        if (task != null) { judged(); return; }
         if (puzzle >= 0) {
             float y = sheet(212);
             ui.enso(200, y + 56, 34, 6, solvedNow ? GOLD : INK, 1, 0.7f, a.drawn(0));
@@ -1216,7 +1482,8 @@ final class Play {
         boolean won = w == 0;
         boolean creature = gift && keeper.gift == Shore.CREATURE;
         Shore.Keeper n = friendly ? null : a.save.next();
-        float y = sheet(creature ? 392 : 316);
+        float extra = (a.save.coach && !rounds.isEmpty() ? 100 : 0) + (tip != 0 && a.save.coach ? 84 : 0);
+        float y = sheet((creature ? 392 : 316) + extra);
         float s = stateT - AWARD, t = Math.min(1, Math.max(0, s * 1.6f - 0.5f)), pop = t < 1 ? t * (1 + 0.5f * (float) Math.sin(t * Math.PI)) : 1, yy = y + 88;
         if (gift) {
             ui.enso(200, yy, 68, 9, GOLD, 1, 1.1f, Math.max(0, s * 1.3f - 0.2f));
@@ -1236,6 +1503,8 @@ final class Play {
             if (w >= 0) a.troupe(k, coatOf(side, k), crewOf(side), 200, y + 92 - 16 * Math.abs((float) Math.sin(a.time * 5)), 124, 0, 0, a.time % 1.1f);
         }
         float b = y + (creature ? 254 : 178);
+        if (a.save.coach && !rounds.isEmpty()) { story(b + 8); b += 100; }
+        if (tip != 0 && a.save.coach) { if (advice(b)) return; b += 84; }
         if (a.act(won ? App.GO : App.AGAIN, 60, b, 280, 62, RED)) {
             if (won) onwards();
             else again();
@@ -1250,7 +1519,7 @@ final class Play {
     private void onwards() {
         leave();
         Shore.Keeper n = friendly ? null : a.save.next();
-        if (n != null) { a.chosen = n; a.start(n, a.level(n), n.shore(), false); }
+        if (n != null) { a.chosen = n; a.begin(n); }
     }
 
     private void again() {
@@ -1261,14 +1530,16 @@ final class Play {
     private void pause() {
         a.pictures();
         ui.rect(-10, -10, 420, ui.h + 20, 0, DARK, 0.5f);
-        float y = ui.h / 2 - 110;
-        ui.sheet(46, y, 308, 208, PAPER, 1, 8);
+        float y = ui.h / 2 - 140;
+        ui.sheet(46, y, 308, puzzle >= 0 ? 208 : 268, PAPER, 1, 8);
         if (a.act(App.GO, 74, y + 28, 252, 74, RED)) paused = false;
         if (a.button(App.AGAIN, 130, y + 156)) {
             if (puzzle >= 0) a.startPuzzle(puzzle);
+            else if (task != null) once(misses);
             else again();
             return;
         }
+        if (puzzle < 0) a.save.coach = a.coachSwitch(66, y + 222, 268, a.save.coach);
         if (a.button(App.HOUSE, 270, y + 156)) { state = state == BATTLE ? AFTER : state; stop(); return; }
     }
 
