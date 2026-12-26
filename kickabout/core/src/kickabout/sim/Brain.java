@@ -70,6 +70,7 @@ final class Brain {
         predictT -= dt;
         if (m.owner == null && predictT <= 0) { predict(); predictT = 0.05f; }
         if (m.owner != null) predictT = 0;
+        if (m.drill != null) { m.drill.move(dt); return; }
         shapeT -= dt;
         boolean assign = shapeT <= 0;
         if (assign) shapeT = 0.12f;
@@ -325,6 +326,8 @@ final class Brain {
     }
 
     // ------------------------------------------------------------ keeper
+
+    void guard(Team t, Player k, float dt) { keeper(t, k, dt); }
 
     private void keeper(Team t, Player k, float dt) {
         Ball b = m.ball;

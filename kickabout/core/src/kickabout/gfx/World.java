@@ -475,7 +475,7 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
             java.util.Arrays.fill(itemBones, 0);
             itemX = x; itemY = y;
             int first, count;
-            if (c[i] != null && g[i] != null) { wholeFigure(g[i], c[i], x, y, r, i); continue; }
+            if (c[i] != null && (g[i] != null || c[i].suit)) { wholeFigure(g[i], c[i], x, y, r, i); continue; }
             if (c[i] != null) {
                 itemS = r * 3.1f; itemY = y - itemS * 0.18f;
                 itemLook.fill(c[i], PLAIN, 0);
@@ -507,11 +507,11 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
     /** Someone in the club's kit from head to toe: performing a celebration, or just standing there. */
     private void wholeFigure(Gear g, kickabout.data.Club c, float x, float y, float r, int slot) {
         int f = 1 + slot % 9, o = f * Scene.F;
-        boolean party = g.kind == Gear.PARTY;
+        boolean party = g != null && g.kind == Gear.PARTY;
         float[] a = itemScene.fig;
-        a[o + Scene.H] = U.PI / 2 + (party ? g.index == 5 ? -1.1f : g.index == 2 ? -0.5f : 0 : U.sin(clock * 0.7f) * 0.35f); a[o + Scene.STATE] = party ? kickabout.sim.Player.CELEBRATE : kickabout.sim.Player.NORMAL; a[o + Scene.T] = clock;
+        a[o + Scene.H] = U.PI / 2 + (party ? c.suit ? 0 : g.index == 5 ? -1.1f : g.index == 2 ? -0.5f : 0 : U.sin(clock * 0.7f) * 0.35f); a[o + Scene.STATE] = party ? kickabout.sim.Player.CELEBRATE : kickabout.sim.Player.NORMAL; a[o + Scene.T] = clock;
         itemScene.bx = 0; itemScene.by = 1; itemScene.bz = 20;
-        itemAnim.partyFig = party ? f : -1; itemAnim.party = g.index;
+        itemAnim.partyFig = party ? f : -1; itemAnim.party = party ? g.index : 0;
         itemAnim.figure(f, itemScene, 1 / 60f, clock);
         float s = r * (party ? 0.98f : 1.08f);
         for (int b = 0; b < Body.BONES * 3; b++) {
@@ -520,10 +520,11 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
         }
         gl.v4(body.u("uBone[0]"), 39, itemBones);
         itemLook.fill(c, c.squad.size() > 9 ? c.squad.get(9) : PLAIN, 0);
-        dress(itemLook, itemLook.shirtNumber);
+        dress(itemLook, c.suit ? 0 : itemLook.shirtNumber);
         gl.draw(figure.mesh, 0, figure.bodyCount);
         gl.draw(figure.mesh, figure.hairFirst[itemLook.hair], figure.hairCount[itemLook.hair]);
         gl.draw(figure.mesh, figure.bareFirst, figure.bareCount);
+        if (c.suit) gl.draw(figure.mesh, figure.suitFirst, figure.suitCount);
         if (r > 80) gl.draw(figure.mesh, figure.fineFirst, figure.fineCount);
     }
 
@@ -550,6 +551,12 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
     /** What to point out on the pitch this frame. Figure indices, -1 for none. */
     public static final class Markers {
         public int controlled = -1, target = -1, carrier = -1;
+        /** The opponent who would cut out the pass being aimed. */
+        public int cutter = -1;
+        /** A place to go to, or something to look at. */
+        public boolean place;
+        public float placeX, placeZ;
+        public int placeColor;
         public int color = 0xFFFFFF;
         public float aimX, aimZ;
         public boolean aim;
@@ -575,6 +582,14 @@ col(p.u("uSunCol"), s.sunCol, 1); col(p.u("uInk"), s.ink, 1); col(p.u("uPaper"),
         if (k.carrier >= 0) {
             int o = k.carrier * Scene.F;
             fx.ground(s.fig[o], s.fig[o + 2], 0.95f + 0.06f * U.sin(clock * 6), 0, Fx.RING, 0.9f, Fx.a(0xE8502F, 1));
+        }
+        if (k.cutter >= 0) {
+            int o = k.cutter * Scene.F;
+            fx.ground(s.fig[o], s.fig[o + 2], 0.85f, 0, Fx.RING, 0.75f, Fx.a(0xE8502F, 0.95f));
+        }
+        if (k.place) {
+            float p = 1.25f + 0.16f * U.sin(clock * 5);
+            fx.ground(k.placeX, k.placeZ, p, 0, Fx.RING, 0.75f, Fx.a(k.placeColor, 0.95f)); fx.ground(k.placeX, k.placeZ, p * 0.45f, 0, Fx.RING, 0.75f, Fx.a(k.placeColor, 0.8f));
         }
         if (k.landing) {
             float p = 0.75f + 0.12f * U.sin(clock * 7);

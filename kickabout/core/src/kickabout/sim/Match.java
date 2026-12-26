@@ -19,7 +19,7 @@ public final class Match {
     public static final int KICKOFF = 0, THROW = 1, CORNER = 2, GOALKICK = 3, FREEKICK = 4, SPOTKICK = 5;
     /** Event kinds. */
     public static final int E_KICK = 1, E_SHOT = 2, E_BOUNCE = 3, E_POST = 4, E_NET = 5, E_SAVE = 6, E_GOAL = 7, E_WHISTLE = 8,
-        E_WHISTLE_END = 9, E_TACKLE = 10, E_CARD = 11, E_CUT = 12, E_MISS = 13, E_SWITCH = 14, E_FOUL = 15, E_CATCH = 16, E_NEAR = 17;
+        E_WHISTLE_END = 9, E_TACKLE = 10, E_CARD = 11, E_CUT = 12, E_MISS = 13, E_SWITCH = 14, E_FOUL = 15, E_CATCH = 16, E_NEAR = 17, E_HOP = 18;
 
     public static final class Event {
         public int kind, side;
@@ -31,6 +31,10 @@ public final class Match {
         public int side, minute;
         public String name;
         public boolean own, pen;
+        /** Why it went in (see Watch), how many seconds earlier that was decided, and whom to look at. */
+        public int why = Watch.SPOT;
+        public float before;
+        public Player look;
     }
 
     public final MatchConfig cfg;
@@ -40,6 +44,9 @@ public final class Match {
     public final List<Event> events = new ArrayList<Event>();
     public final List<Goal> goals = new ArrayList<Goal>();
     final Brain brain;
+    public final Watch watch = new Watch(this);
+    /** One of the coach's lessons, or null in a real match. */
+    public Drill drill;
 
     public int phase, restart, restartSide;
     public float phaseT;
@@ -92,7 +99,10 @@ public final class Match {
         // The person always has the first touch of a match; the other side starts the second half.
         int toss = rng.i(2);
         firstKickoff = kickoffSide = cfg.practice ? 0 : cfg.human >= 0 ? cfg.human : toss;
-        if (cfg.shootoutOnly) {
+        if (cfg.drill >= 0) {
+            drill = new Drill(this, cfg.drill);
+            drill.begin();
+        } else if (cfg.shootoutOnly) {
             period = 3;
             place(KICKOFF, 0, 0, 0);
             startPenalty(kickoffSide, true);
@@ -177,13 +187,19 @@ public final class Match {
 
     /** Advance one fixed step. pad may be null when nobody is playing. */
     public void step(Pad pad) {
+        play(pad);
+        if (drill != null) drill.judge(DT);
+    }
+
+    private void play(Pad pad) {
         float dt = DT;
         ticks++;
         phaseT += dt;
+        watch.step(dt);
         switchCd -= dt;
         sinceKick += dt;
         charge = -1;
-        if (pad != null) pad.begin(dt);
+        if (pad != null) pad.begin(drill != null ? dt / drill.slow() : dt);
         switch (phase) {
             case PENALTY: stepPenalty(pad, dt); return;
             case FULLTIME: case HALFTIME: idleAll(dt); return;
@@ -191,14 +207,14 @@ public final class Match {
                 ball.step(dt);
                 ballEvents();
                 celebrate(dt);
-                if (phaseT > 3.2f) endGoal();
+                if (phaseT > 3.2f && drill == null) endGoal();
                 return;
             case DEAD:
                 ball.step(dt);
                 ballEvents();
                 brain.think(dt);
                 moveAll(null, dt);
-                if (phaseT > deadLen()) beginRestart();
+                if (phaseT > deadLen() && drill == null) beginRestart();
                 return;
             case RESTART: stepRestart(pad, dt); return;
             default: stepPlay(pad, dt);
@@ -378,7 +394,7 @@ public final class Match {
         lastTouch = lastKicker = p;
         lastSide = p.side;
         sinceKick = 0;
-        shotLive = false;
+        shotLive = false; passing = false;
         receiver = null;
         emit(E_KICK, p.side, power, p);
         for (Player q : teams[1 - p.side].p) q.react = -1;
@@ -395,6 +411,8 @@ public final class Match {
         strike(p, U.cos(a) * v, d > 14 ? 0.9f : 0.2f, U.sin(a) * v, 0, U.clamp(v / 26, 0.2f, 0.7f));
         receiver = to;
         teams[p.side].passes++;
+        watch.passed(p, false); passing = true;
+        if (drill != null) drill.kicked(p, true, false);
     }
 
     void loft(Player p, Player to, float tx, float tz, float low) {
@@ -408,6 +426,8 @@ public final class Match {
         strike(p, U.cos(a) * v, vy, U.sin(a) * v, 0, 0.75f);
         receiver = to;
         teams[p.side].passes++;
+        watch.passed(p, true); passing = true;
+        if (drill != null) drill.kicked(p, true, true);
     }
 
     /** aim is -1..1 across the goal (world z), power 0..1. */
@@ -437,6 +457,7 @@ public final class Match {
         shotSide = p.side;
         teams[p.side].shots++;
         emit(E_SHOT, p.side, ball.speed(), p);
+        watch.shot(p);
     }
 
     private void humanShot(Player c, Pad pad, float power, boolean first) {
@@ -460,6 +481,41 @@ public final class Match {
         Player k = other(t).p[0];
         return (k.z > ball.z * 0.15f ? -1 : 1) * 0.6f;
     }
+
+    /** Seconds by which a ball along the grass from the carrier to a point beats every opponent to the line; below zero it is cut out. */
+    public float lane(Player from, float x, float z) { return brain.lane(from.side, ball.x, ball.z, x, z, 14); }
+
+    /** Distance to the nearest opponent. */
+    public float space(Player p) { return nearestDist(teams[1 - p.side], p.x, p.z); }
+
+    /** The carrier's last touch has run away from the feet: the moment to slide. Happens to anyone running flat out. */
+    public boolean loose() { return owner != null && owner.state != Player.HOLD && U.dist(owner.x, owner.z, ball.x, ball.z) > LOOSE; }
+    private static final float LOOSE = 0.95f, GUARDED = 0.1f;
+
+    /** A team-mate with room to turn and nobody on the way: the pass that is safe. */
+    public static final float FREE_ROOM = 3.2f;
+    public boolean open(Player from, Player q) { return space(q) > FREE_ROOM && lane(from, q.x + q.vx * 0.4f, q.z + q.vz * 0.4f) > 0.02f; }
+
+    /** Who would probably cut out a low pass from the ball to x, z: cutAt says how far along, 0 to 1. Null when the way is clear. */
+    public Player cutter(Player from, float x, float z) {
+        float dx = x - ball.x, dz = z - ball.z, len = U.len(dx, dz);
+        if (len < 0.5f) return null;
+        dx /= len; dz /= len;
+        Player who = null;
+        float at = 1e9f;
+        for (Player o : teams[1 - from.side].p) {
+            if (o.off || o.state == Player.FALL) continue;
+            float rx = o.x + o.vx * 0.15f - ball.x, rz = o.z + o.vz * 0.15f - ball.z, s = rx * dx + rz * dz;
+            if (s < -0.5f || s > len + 1) continue;
+            float s0 = U.clamp(s, 0.6f, len), perp = U.dist(rx, rz, dx * s0, dz * s0);
+            if ((perp - 0.8f) / 6.8f + 0.06f - s0 / 14 < CUT && s0 < at) { at = s0; who = o; }
+        }
+        cutAt = who == null ? 1 : at / len;
+        return who;
+    }
+    public float cutAt = 1;
+    /** Set by CutTest: of the passes shown as cut out about seven in ten are lost, of the others two in ten. */
+    private static final float CUT = -0.05f;
 
     /** Who a pass would go to now: whoever the stick points at, or with the stick at rest whoever is easiest to find. */
     public Player meant(Player c, Pad pad, float reach, boolean high) {
@@ -590,6 +646,8 @@ public final class Match {
         float s = 10.2f * cfg.tempo;
         p.vx = U.cos(a) * s; p.vz = U.sin(a) * s;
         p.slideHit = false;
+        p.slideOn = owner == null || loose();
+        watch.slid(p);
         p.set(Player.SLIDE, 0.85f);
     }
 
@@ -619,6 +677,7 @@ public final class Match {
     private void move(Player p, Pad pad, float dt) {
         Skill sk = team(p).skill;
         float max = p.runSpeed() * sk.speed * cfg.tempo;
+        if (drill != null) max = 6.5f * drill.pace(p);
         float dx = 0, dz = 0, k = 9;
         p.sprinting = false;
         switch (p.state) {
@@ -761,13 +820,18 @@ public final class Match {
 
     private void ballEvents() {
         if (ball.bounced > 1.2f) emit(E_BOUNCE, -1, ball.bounced, null);
-        if (ball.hitPost) { emit(E_POST, -1, ball.speed(), null); }
+        if (ball.hitPost) { watch.rebound(); emit(E_POST, -1, ball.speed(), null); }
         if (ball.hitNet) emit(E_NET, -1, ball.speed(), null);
     }
+
+    /** Whether the ball is on its way as a pass. */
+    private boolean passing;
 
     void gain(Player p) {
         if (receiver != null && receiver.side == p.side && lastKicker != null && lastKicker.side == p.side && lastKicker != p)
             teams[p.side].passesDone++;
+        watch.gained(p, lastKicker, sinceKick < 4 && passing);
+        passing = false;
         owner = p;
         receiver = null;
         lastTouch = p; lastSide = p.side;
@@ -808,7 +872,7 @@ public final class Match {
         Player best = null;
         float bd = 1e9f;
         for (Team t : teams) for (Player p : t.p) {
-            if (p.off || p.noTouch > 0) continue;
+            if (p.off || p.noTouch > 0 || drill != null && drill.cannotReach(p)) continue;
             if (p.state == Player.DIVE || (p.keeper() && shotLive && shotSide != p.side)) { if (keeperTouch(p)) return; continue; }
             if (p.state != Player.NORMAL && !(p.state == Player.KICK && p.t > 0.2f)) continue;
             float d = U.dist(p.x, p.z, ball.x, ball.z);
@@ -906,11 +970,13 @@ public final class Match {
         if (bl > 0.01f && (bx * U.cos(owner.heading) + bz * U.sin(owner.heading)) / bl > 0.5f) pr *= 0.55f;
         if (q == controlled && d.human) pr *= 1.3f;
         if (owner.side == cfg.human) pr *= 0.9f;
+        if (drill != null) pr = drill.tackle(q);
         if (!rng.chance(pr)) { q.slow = 0.22f; return; }
         Player o = owner;
         stumble(o);
         d.tackles++;
         emit(E_TACKLE, q.side, 0.5f, q);
+        watch.tackled(o); passing = false;
         if (rng.chance(0.72f)) { receiver = null; gain(q); }
         else {
             owner = null; receiver = null;
@@ -929,8 +995,18 @@ public final class Match {
         boolean held = owner != null && owner.state == Player.HOLD;
         if (held) return;
         if (U.dist(fx, fz, ball.x, ball.z) < 0.85f && ball.y < 0.9f && (owner == null || owner.side != p.side)) {
-            p.slideHit = true;
             Player o = owner;
+            // A ball close to the feet is guarded: the carrier hops over the slide and is away. Once it has run ahead it is there to be won.
+            if (o != null && !p.slideOn && !loose() && !rng.chance(drill != null ? 0 : GUARDED)) {
+                p.slideHit = true;
+                p.set(Player.FALL, 1.05f);
+                o.tackleCd = 0.6f;
+                watch.hopped(p);
+                if (drill != null) drill.hopped();
+                emit(E_HOP, o.side, 0, p);
+                return;
+            }
+            p.slideHit = true;
             if (o != null) { stumble(o); if (rng.chance(0.4f)) o.set(Player.FALL, 0.9f); }
             owner = null; receiver = null;
             float a = p.heading + rng.range(-0.35f, 0.35f), s = rng.range(6, 9);
@@ -939,6 +1015,7 @@ public final class Match {
             if (o != null) o.noTouch = 0.8f;
             lastTouch = p; lastSide = p.side; shotLive = false;
             teams[p.side].tackles++;
+            watch.slideWon(p); if (o != null) { watch.tackled(o); passing = false; }
             emit(E_TACKLE, p.side, 1, p);
             return;
         }
@@ -1038,6 +1115,7 @@ public final class Match {
         ball.vy = tip && Math.abs(ball.z) < GW ? 7 : rng.range(1.5f, 4.5f);
         ball.curl = 0;
         k.noTouch = 0.5f;
+        watch.rebound();
         lastTouch = k; lastSide = k.side;
         shotLive = false; receiver = null;
         return true;
@@ -1084,6 +1162,8 @@ public final class Match {
         Player credit = by != null ? by : lastTouch;
         g.name = credit != null ? credit.info.name : "";
         if (by != null) { by.goals++; if (!shotCounted) { t.onTarget++; t.shots = Math.max(t.shots, t.onTarget); shotCounted = true; } }
+        float[] dec = new float[1]; Player[] who = new Player[1];
+        g.why = watch.why(side, g.own, dec, who); g.before = dec[0]; g.look = who[0];
         goals.add(g);
         scorer = by;
         owner = null; receiver = null; shotLive = false;
@@ -1311,7 +1391,7 @@ public final class Match {
             if (kickoffRun > 0.22f && !pad.pass && !pad.shoot && !ps && !sh) { kickoffRun = 0; setPhase(PLAY); owner = k; lastTouch = k; lastSide = k.side; return; }
             if (phaseT < 0.15f || !(ps || sh)) return;
             float hold = ps ? (pad.pass ? pad.passT : pad.passHeld) : (pad.shoot ? pad.shootT : pad.shootHeld);
-            setPhase(PLAY);
+            setPhase(PLAY); watch.restarted(restart, restartSide);
             if (restart == THROW) throwIn(k, pad.mx, pad.mz);
             else if (restart == GOALKICK && sh) { k.x = ball.x - team(k).dir * 0.6f; puntGoalKick(k, pad.mz); }
             else if (sh && restart != KICKOFF && restart != CORNER) {
@@ -1324,7 +1404,7 @@ public final class Match {
         }
         float wait = restart == THROW ? 0.6f : restart == KICKOFF ? 0.9f : 1.25f;
         if (cfg.human >= 0 && phaseT < wait + 0.3f || phaseT < wait) return;
-        setPhase(PLAY);
+        setPhase(PLAY); watch.restarted(restart, restartSide);
         Team t = team(k);
         if (restart == THROW) throwIn(k, 0, 0);
         else if (restart == GOALKICK) {

@@ -16,6 +16,8 @@ public final class Club {
     /** Gear worn by the whole team, 0 for each player's own. */
     public int boots, gloves;
     public int formation = 0;
+    /** A tracksuit and a flat cap instead of a kit: the coach. */
+    public boolean suit;
     /** 0 defend, 1 balanced, 2 attack. */
     public int tactic = 1;
     public final List<PlayerInfo> squad = new ArrayList<PlayerInfo>();
