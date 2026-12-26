@@ -5,8 +5,8 @@ import fish.sim.*;
 
 /** Test players. They see only what a person sees, late, and move an unsteady finger. */
 public final class Robot {
-    public static final int LAZY = 0, MASHER = 1, NOVICE = 2, GOOD = 3, TIMID = 4, CLUMSY = 5;
-    public static final String[] NAMES = {"lazy", "masher", "novice", "good", "timid", "clumsy"};
+    public static final int LAZY = 0, MASHER = 1, NOVICE = 2, GOOD = 3, TIMID = 4, CLUMSY = 5, TIMER = 6;
+    public static final String[] NAMES = {"lazy", "masher", "novice", "good", "timid", "clumsy", "timer"};
     final int type;
     final float late, shake;
     final java.util.Random r;
@@ -75,6 +75,8 @@ public final class Robot {
             if (!f.free()) continue;
             float s = type >= NOVICE ? f.weight() * (p.water.contest() ? 1 : 0.01f) : r.nextFloat();
             for (int i = 0; i < p.left.length; i++) if (p.left[i] > 0 && Kind.ALL[p.water.want[i][0]] == f.kind) s += type >= NOVICE ? 5 : 1;
+            // Only quick hands, no plan: whatever is easiest to reach.
+            if (type == TIMER) s = s >= 5 ? 6 - 0.05f * f.y - 0.02f * U.abs(f.x - p.you.seatX) : s * 0.01f;
             boolean can = false;
             for (int l : p.water.box) can |= p.likes(f, l);
             if (can && s > score) { score = s; best = f; }
@@ -97,7 +99,10 @@ public final class Robot {
                     else for (int l : p.water.box) if (p.likes(f, l)) { choose(p, l); break; }
                 }
                 float off = f.kind.temper == Kind.SHY ? 1.3f : 0.8f;
-                cast(p, type == MASHER ? r.nextFloat() * p.W : f.x + (r.nextBoolean() ? off : -off) + (float) r.nextGaussian() * shake * 3);
+                // With a plan, the lure comes down on the side away from weeds and roots.
+                float side = r.nextBoolean() ? 1 : -1;
+                if (type != TIMER) for (int[] c : p.water.cover) if (c[0] != Water.ROCK && U.abs(c[1] * p.W / 100 - f.x) < 4) side = c[1] * p.W / 100 > f.x ? -1 : 1;
+                cast(p, type == MASHER ? r.nextFloat() * p.W : f.x + side * off + (float) r.nextGaussian() * shake * 3);
                 casts++;
                 up = 0.7f;
                 still = 0;
@@ -159,8 +164,10 @@ public final class Robot {
                     plan = late * (1.3f + 0.35f * (float) r.nextGaussian() * 0.6f) + (anew ? 0 : 0.05f);
                     float turn = (float) r.nextGaussian() * shake * 1.2f;
                     if (r.nextFloat() < (type == GOOD ? 0.03f : type == CLUMSY ? 0.20f : 0.10f)) turn += r.nextBoolean() ? 1.6f : -1.6f;
-                    wantX = -(f.runX * U.cos(turn) - f.runY * U.sin(turn));
-                    wantY = -(f.runX * U.sin(turn) + f.runY * U.cos(turn));
+                    float x = f.comes ? 0 : f.runX, y = f.comes ? 1 : f.runY;
+                    wantX = -(x * U.cos(turn) - y * U.sin(turn));
+                    wantY = -(x * U.sin(turn) + y * U.cos(turn));
+                    if (f.strong && type != TIMER && r.nextFloat() < (type == GOOD ? 0.04f : type == CLUMSY ? 0.5f : 0.15f) != !f.refuge) plan = 9;
                     if (type == TIMID && r.nextFloat() < 0.5f) plan = 9;
                     lift(p);
                 }
