@@ -13,7 +13,7 @@ timers, payments, adverts, luck or network.
   Near weeds or roots it makes for them: hold it there, or it tangles the line.
 - Misses, tangles and forced stops fray the line, and it stays frayed for the next fish until it breaks. In solo waters each
   fight also scares other fish into hiding, so it matters which fish you hook, in what order and where.
-- Three hooks for a water: one for winning, one if no lure was lost, one if every bolt was turned. A swipe before the bolt counts twice.
+- Three hooks for a water: one for winning, one if no lure was lost, one if nothing went wrong in a fight. A swipe before the bolt counts twice.
 - Each kind has its own taste in lures and its own way of fighting. Snags cut lines, and some fish know where they are.
 - 36 waters in six regions. Every sixth is a match against a rival boat, won by the heavier catch.
 - Wins give rods, reels, boats, hats and clothes. Every new kind becomes a print in the album.

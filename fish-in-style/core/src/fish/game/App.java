@@ -657,6 +657,7 @@ public final class App {
     /** Shown hints fade in and out. */
     private String hint = "";
     private float hintA, hintX, hintY;
+    private int early;
     private float[] shown = new float[8];
     private int newKind = -1;
     private final java.util.ArrayDeque<Integer> fresh = new java.util.ArrayDeque<Integer>();
@@ -683,7 +684,8 @@ public final class App {
             else b.drop(k);
         }
         hint = "";
-        hintA = rush = tilt = flash = lost = idle = caught = 0;
+        hintA = rush = tilt = flash = lost = idle = caught = hideT = 0;
+        early = 0;
         java.util.Arrays.fill(upT, 0);
         fresh.clear();
         save.begun = true;
@@ -725,7 +727,7 @@ public final class App {
             if (t.who == 0) left = Math.min(left, t.seatX - 0.95f);
             else right = Math.max(right, t.seatX + 0.95f);
             if (pond.water.on == Water.JETTY) { left = 0; top = Math.min(top, -3.2f); }
-            float most = pond.water.contest() ? 1.3f : 1.65f, zoom = U.clamp(Math.min(w / (right - left), h / Math.max(1, low - top + 1.6f)) / wideZ, 1, most);
+            float most = pond.water.contest() ? wide > 0.6f * tall ? 1.1f : 1.3f : 1.65f, zoom = U.clamp(Math.min(w / (right - left), h / Math.max(1, low - top + 1.6f)) / wideZ, 1, most);
             float cx = (left + right) / 2, cy = (top + low) / 2;
             if (near < 0.05f) { camX = cx; camY = cy; camZ = zoom; }
             camX += (cx - camX) * U.ease(3, dt);
@@ -754,6 +756,12 @@ public final class App {
     private void downWater() {
         Tackle t = pond.you;
         castable = t.state == Tackle.READY;
+        if (castable && !fresh.isEmpty()) {
+            // The print of the last catch comes before the next cast, not in the middle of another fight.
+            finger = -1;
+            print(fresh.poll());
+            return;
+        }
         if (t.state == Tackle.FLYING) pond.brake(t);
         boolean bite = t.state == Tackle.BITE;
         t.press();
@@ -816,6 +824,7 @@ public final class App {
         idle = finger >= 0 || t.state != Tackle.READY ? 0 : idle + dt;
         flash = Math.max(0, flash - dt * 2);
         saidT = Math.max(0, saidT - dt * 1.1f);
+        hideT = p.over != 0 ? 0 : Math.max(0, hideT - dt);
         // The next bolt is coming: no word from before may hold the hand back.
         if (said.equals("Too early") && t.fish != null && p.open(t.fish)) saidT = 0;
         for (int i = 0; i < 2; i++) heavier[i] = Math.max(0, heavier[i] - dt * 1.2f);
@@ -911,6 +920,13 @@ public final class App {
                         say("Held!", x, y);
                     }
                     break;
+                case Pond.FORCED:
+                    sound.play("strain", 0.7f * v, 1, pan);
+                    if (who == 0) {
+                        device.tick(0.9f);
+                        say("Too strong!", x, y);
+                    }
+                    break;
                 case Pond.SLACK: if (who == 0) say("Slack line", x, y); break;
                 case Pond.LOOSE: sound.play("swish", 0.7f * v, 0.8f, pan); break;
                 case Pond.SPENT:
@@ -928,8 +944,11 @@ public final class App {
                         say(p.you.rub() == 1 ? "In the roots" : "In the weeds", x, y);
                     }
                     break;
-                case Pond.SCARED: if (number < 12 && saidT <= 0.2f) say("The others hide", x, y); break;
-                case Pond.EARLY: if (who == 0) say("Too early", x, y); break;
+                case Pond.SCARED: if (number < 12) shy(p); break;
+                case Pond.EARLY:
+                    // It costs nothing: said a few times, and never over a word that matters more.
+                    if (who == 0 && saidT <= 0.1f && early++ < 3) say("Too early", x, y);
+                    break;
                 case Pond.SHAKEN:
                     sound.play("hook", 0.6f * v, 0.8f, pan);
                     scene.bubbles(x, y, 14);
@@ -1054,8 +1073,9 @@ public final class App {
             }
         }
         if (s.equals(hint)) {
-            hintX += (x - hintX) * U.ease(6, dt);
-            hintY += (y - hintY) * U.ease(6, dt);
+            float follow = U.ease(t.state == Tackle.FIGHT ? 18 : 6, dt);
+            hintX += (x - hintX) * follow;
+            hintY += (y - hintY) * follow;
         }
     }
 
@@ -1070,12 +1090,32 @@ public final class App {
         saidT = 1;
     }
 
+    /** One of the fish that were just frightened, and how long the word beside it still stays. */
+    private Fish hider;
+    private float hideT;
+
+    private void shy(Pond p) {
+        hider = null;
+        Fish by = p.you.fish;
+        for (Fish f : p.fish) if (f.wary && f.free() && f.state == Fish.FLEE && by != null && (hider == null || U.abs(f.x - by.x) > U.abs(hider.x - by.x))) hider = f;
+        hideT = 2.4f;
+    }
+
+    /** Beside the fish that hide, and out of the way of what is said about the fight. */
+    private void hiding(Tackle t) {
+        if (hider == null || hideT <= 0 || hideT > 1.9f || !hider.free()) return;
+        String s = "The others hide";
+        float half = Brush.width(s, 22) / 2 + 10, x = U.clamp(paperX(hider.x), half + 10, wide - half - 10), y = paperY(hider.y) + 46;
+        if (t.state == Tackle.FIGHT && t.fish != null && U.abs(paperY(t.fish.y) - y) < 105 && U.abs(paperX(t.fish.x) - x) < half + 85) return;
+        word(s, x, y, 22, U.sat(hideT * 3) * U.sat((1.9f - hideT) * 5));
+    }
+
     /** The far side of the rings: words there cover neither them nor the fish. */
     private float beyond(Fish f) {
         float a = scene.ringTo;
         // Not over the boat either: then it goes below the fish.
-        if (a < 0 && f.y + a < 0.95f) return f.y - a + 0.15f;
-        return f.y + a + (a < 0 ? -0.42f : 0.42f);
+        if (a < 0 && f.y + a < 0.95f) return f.y - a + 0.27f;
+        return f.y + a + (a < 0 ? -0.42f : 0.54f);
     }
 
     /** The place nearest to x where a word leaves the line free. */
@@ -1157,6 +1197,7 @@ public final class App {
         sign(BACK, 30, top / u + 26, 16, true);
         lures();
         if (t.state == Tackle.LANDING) saidT = 0;
+        hiding(t);
         if (saidT > 0) {
             float half = Brush.width(said, 26) / 2 + 10;
             Fish f = t.fish;
@@ -1164,7 +1205,7 @@ public final class App {
                 saidX = f.x;
                 saidY = beyond(f);
             }
-            word(said, clear(t, saidX, saidY, half), paperY(saidY) + 8, 26, U.sat(saidT * 3));
+            word(said, clear(t, saidX, saidY, half), paperY(saidY), 26, U.sat(saidT * 3));
         }
         else if (hintA > 0 && hint.length() > 0) {
             float size = 27, half = Brush.width(hint, size) / 2 + 10, x = U.clamp(paperX(hintX), half + 16, wide - half - 16), y = U.clamp(paperY(hintY), 200, tall - bottom / u - 100);
@@ -1427,11 +1468,11 @@ public final class App {
 
     private String reason(Pond p) {
         Tackle t = p.you;
-        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return "Catch heavier fish";
+        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return t.snaps == 0 ? "Catch heavier fish" : t.stopped > 1 ? "Fish away from weeds" : "The line broke";
         if (t.cuts > t.snaps) return "Line cut";
         if (t.tangled > 1 && t.tangled * 2 >= t.missed) return "Too often in the weeds";
-        if (t.forced > 1 && t.forced * 2 > t.missed) return "Let strong ones run";
-        return t.missed == 0 ? "Hooks lost" : t.wrongs * 2 > t.missed ? "Wrong way too often" : "Too late too often";
+        if (t.forced > 0 && t.forced * 2 >= t.missed) return "Let strong ones run";
+        return t.missed == 0 ? t.snaps == 0 ? "Hooks lost" : t.stopped > 1 ? "Fish away from weeds" : "The line broke" : t.wrongs * 2 > t.missed ? "Wrong way too often" : "Too late too often";
     }
 
     /** Room for the three hooks above the buttons. */

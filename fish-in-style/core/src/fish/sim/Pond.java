@@ -7,7 +7,7 @@ package fish.sim;
 public final class Pond {
     /** What happened since the last look, for sounds and pictures. */
     public static final int SPLASH = 0, NIBBLE = 1, BITE = 2, HOOK = 3, MISS = 4, SNAP = 5, SLIP = 6, LEAP = 7, FALL = 8, LAND = 9, STARTLE = 10, RUN = 11,
-        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24, EARLY = 25, HELD = 26, SLACK = 27, LOOSE = 28, SPENT = 29, TANGLED = 30, SCARED = 31;
+        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24, EARLY = 25, HELD = 26, SLACK = 27, LOOSE = 28, SPENT = 29, TANGLED = 30, SCARED = 31, FORCED = 32;
 
     public final Water water;
     public final float W, D;
@@ -597,20 +597,28 @@ public final class Pond {
     static final float SWIPE = 0.42f;
 
     private void turn(Tackle t, Fish f, float x, float y) {
+        boolean forced = f.strong && !f.refuge;
         f.answered = true;
-        f.turned = 0;
+        f.turned = forced ? 9 : 0;
         t.sweepX = x;
         t.sweepY = y;
-        t.streak++;
-        t.turned++;
+        // Out in the open there was no need to stop it: that is no good turn, and no ring for it.
+        t.streak = forced ? 0 : t.streak + 1;
+        if (forced) {
+            t.forced++;
+            t.missed++;
+            t.wrong = false;
+        } else {
+            t.turned++;
+            if (f.strong) t.stopped++;
+        }
         t.due = 0;
         // Stopping a strong run wears the line, the more the fresher the fish.
-        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (f.refuge ? 0.55f : 1.5f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
-        f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
+        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (forced ? 1.05f + 0.35f * water.hard : 0.35f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+        if (!forced) f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
         if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
         for (int i = 0; i < t.trains; i++) t.train[i].turned = 0;
-        if (f.strong && !f.refuge) t.forced++;
-        tell(f.strong ? HELD : TURN, f.x, f.y, t.who);
+        tell(forced ? FORCED : f.strong ? HELD : TURN, f.x, f.y, t.who);
         f.strong = f.comes = false;
         if (f.airborne) return;
         // Pulled round, and a good way up towards the rod.
@@ -659,7 +667,7 @@ public final class Pond {
             t.tangled++;
             t.wrong = false;
             t.rub = covered(f.x, f.y, Water.ROOTS) ? 1 : 0;
-            if (!water.kind) t.due += (t.rub == 1 ? 0.50f : 0.42f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+            if (!water.kind) t.due += (t.rub == 1 ? 0.60f : 0.50f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
             f.vigour = Math.min(1, f.vigour + 2 * t.power / grit(f));
             tell(TANGLED, f.x, f.y, t.who);
         } else {

@@ -50,6 +50,8 @@ public final class Tackle {
     public int wrongs, snaps, cuts;
     /** Strong runs stopped in open water, where they could have gone on, and runs that ended among weeds or roots. */
     public int forced, tangled;
+    /** Strong runs rightly stopped short of weeds or roots. */
+    public int stopped;
     /** The last turn came before the bolt; the last miss was a swipe the wrong way, not a late one. */
     public boolean quick, wrong;
     public Fish fish;
