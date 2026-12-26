@@ -22,7 +22,7 @@ static void lettering(void) {
 }
 static void letteringP(V *c, V p, V n, int s) {
     if (wordName[0] == 'n') { dab(c, 0xfff3d6, 1); return; }
-    if (wordName[0] == 't') { float d = ink(p.x, p.y); for (int j = -3; j < 9; j++) for (int i = -1; i < 9; i++) { float x = i * .16f + (j & 1) * .08f, y = j * .14f; if (ink(x, y) < -.06f) spot(c, x, y, .026f, 0xfff0cf); } dab(c, 0xfff0cf, in(fabsf(d + .035f) - .006f)); }
+    if (wordName[0] == 't') { float d = ink(p.x, p.y); for (int j = -3; j < 9; j++) for (int i = -1; i < 9; i++) { float x = i * .16f + (j & 1) * .08f, y = j * .14f; if (ink(x, y) < -.06f) spot(c, x, y, .026f, 0xfff0cf); } dab(c, 0xfff0cf, in(fabsf(d + .035f) - .006f)); if (wordName[2] == 'Z') { *c = hex(0x7a2f8f); dab(c, 0xfdf3dc, in(-.045f - d)); } }
 }
 static Model Word = {wordName, lettering, letteringP, 0, 0, 1, 1, 256, 1, 0, {{0}}, 1};
 static Model *all[] = {ANIMALS, PEOPLE, BASES, PROPS, &Word};

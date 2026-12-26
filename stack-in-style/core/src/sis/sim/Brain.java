@@ -41,7 +41,7 @@ public final class Brain {
             if (!rash) {
                 Pile q = p.copy();
                 int f = q.fallen[q.turn], me = q.turn;
-                if (rascal > 0 && r.nextInt(3) == 0) c.lift = .5f + r.nextFloat() * .9f;
+                if (rascal > 0 && r.nextInt(2) == 0) c.lift = .5f + r.nextFloat() * .9f;
                 Body b = q.drop(tray[c.slot], c.x, y + .06f + c.lift, c.a);
                 float ha = b.a;
                 for (int i = 0; i < (q.awake() > 0 ? ahead + 1.2f : ahead) * 60 && q.phase != Pile.READY && q.phase != Pile.OVER && !stop; i++) q.step();

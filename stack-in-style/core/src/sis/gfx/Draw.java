@@ -28,6 +28,7 @@ public final class Draw {
         + "float g = 0.52 + 0.62 * max(0.0, dot(vec3(q, z), vec3(-0.45, 0.68, 0.58))); vec3 f = k.rgb;"
         + "if (e.z > 0.0) { float v = length(q - e.xy); f = mix(vec3(0.05, 0.035, 0.05), f, smoothstep(e.z - 0.09, e.z, v)); f += smoothstep(0.24, 0.12, length(q - e.xy - vec2(-0.20, 0.24)) ) * 0.95; }"
         + "vec2 j = vec2(q.x * r.x + q.y * r.y, q.y * r.x - q.x * r.y); if (e.z > 0.0 && j.y > e.w + 0.22 * j.x * j.x) f = l.rgb * (j.y < e.w + 0.22 * j.x * j.x + 0.16 ? 0.45 : 1.0);"
+        + "if (e.z > 0.0 && e.w < -1.0) f = mix(dot(l.rgb, vec3(0.3, 0.6, 0.1)) < 0.10 ? vec3(0.80, 0.70, 0.52) : vec3(0.05, 0.03, 0.05), f, smoothstep(0.10, 0.17, abs(j.y + 0.38 - 0.55 * j.x * j.x)));"
         + "gl_FragColor = vec4(sqrt(f * g), k.a * smoothstep(1.0, 0.86, d)); }";
     private static final String FLAT_V = "attribute vec2 p; attribute vec4 q; uniform vec4 s; varying vec4 k; void main() { k = q; gl_Position = vec4(p * s.xy * 2.0 - 1.0, 0.0, 1.0); }";
     private static final String FLAT_F = "precision mediump float; varying vec4 k; void main() { gl_FragColor = k; }";

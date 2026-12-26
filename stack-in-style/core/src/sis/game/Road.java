@@ -60,45 +60,45 @@ public final class Road {
         solo(BELL, ME, ANIMAL, TO, 3.4, EL, WH, BE, PI, CR, CA, RA),
         duel(ME, COAT, PI, set(EL, PI, CR, TO, BE, CA, TO), PEAR, ST, 4, .10, .6),
         solo(ALL, ME, COAT, CA, 0, CR, EL, TO, PI, WH, BE),
-        duel(ME, HEAD, TOMATO, set(EL, PI, CR, TO, BE, CA, RA, WH), TOMATO, HA, 6, .10, .5),
+        duel(ME, HEAD, TOMATO, set(EL, PI, CR, TO, BE, CA, RA, WH), TOMATO, HA, 8, .10, .30),
         // Seaside: a boat, the long dog and the slippery penguin.
-        duel(BO, ANIMAL, DA, set(EL, PI, CR, DA, BE, CA, DA), ONION, ST, 6, .09, .5),
-        with(duel(BO, COAT, BE, set(DA, PI, CR, TO, BE, WH), TEAPOT, LE, 8, .09, .45), RA, 0, 0, CA, -1, 0),
+        duel(BO, ANIMAL, DA, set(EL, PI, CR, DA, BE, CA, DA), ONION, ST, 8, .09, .30),
+        with(duel(BO, COAT, BE, set(DA, PI, CR, TO, BE, WH), TEAPOT, LE, 10, .09, .27), RA, 0, 0, CA, -1, 0),
         bells(solo(BELL, BO, ANIMAL, PE, 0, WH, CR, EL, DA, BE, PI, CA, RA), -1.4, 3.1),
-        with(duel(BO, COAT, CR, set(PE, EL, PI, DA, BE, PE, CR), ONION, LE, 12, .07, .3), PE, .1, 0, BE, 1.1, 0),
+        with(duel(BO, COAT, CR, set(PE, EL, PI, DA, BE, PE, CR), ONION, LE, 16, .07, .18), PE, .1, 0, BE, 1.1, 0),
         with(solo(SAVE, BO, COAT, TO, 0, PE, BE, PI, CR, CA), EL, -1.0, 0, DA, .75, 0),
-        with(duel(BO, HEAD, TEAPOT, set(PE, EL, PI, DA, BE, TO, CR, CA), TEAPOT, LE, 10, .08, .42), PE, -.1, 0, PI, 1.2, 0),
+        with(duel(BO, HEAD, TEAPOT, set(PE, EL, PI, DA, BE, TO, CR, CA), TEAPOT, LE, 13, .08, .25), PE, -.1, 0, PI, 1.2, 0),
         // Orchard: a swing, the snail that sticks and the frog that hops.
-        with(duel(SW, ANIMAL, SN, set(SN, EL, PI, CR, BE, DA, SN), MUSHROOM, LE, 9, .08, .4), CA, 0, 0, BE, 1.3, 0),
-        with(duel(SW, COAT, DA, set(SN, PE, PI, TO, WH, CA, CR), CACTUS, LE, 10, .08, .38), RA, .1, 0, TO, -1.2, 0),
+        with(duel(SW, ANIMAL, SN, set(SN, EL, PI, CR, BE, DA, SN), MUSHROOM, LE, 12, .08, .24), CA, 0, 0, BE, 1.3, 0),
+        with(duel(SW, COAT, DA, set(SN, PE, PI, TO, WH, CA, CR), CACTUS, LE, 13, .08, .23), PE, .1, 0, TO, -1.2, 0),
         solo(ALL, SW, ANIMAL, FR, 0, PI, SN, RA, FR, EL, PE, CA, DA),
-        with(duel(SW, COAT, WH, set(FR, SN, EL, PI, CR, FR, DA), MUSHROOM, LE, 13, .07, .36), FR, 0, 0, PI, 1.2, 0),
+        with(duel(SW, COAT, WH, set(FR, SN, EL, PI, CR, FR, DA), MUSHROOM, LE, 17, .07, .22), FR, 0, 0, PI, 1.2, 0),
         bells(solo(BELL, SW, COAT, SN, 0, FR, EL, CR, SN, BE, PI, DA, CA, SN), 1.5, 3.5),
-        with(duel(SW, HEAD, CACTUS, set(FR, SN, PE, EL, BE, TO, CR, CA), CACTUS, LE, 12, .07, .34), SN, 0, 0, RA, -1.2, 0),
+        with(duel(SW, HEAD, CACTUS, set(FR, SN, PE, EL, BE, TO, CR, CA), CACTUS, LE, 16, .07, .20), SN, 0, 0, RA, -1.2, 0),
         // Fairground: a seesaw, the giraffe and the hedgehog.
-        duel(SA, ANIMAL, GI, set(GI, EL, PI, CR, BE, DA, SN), PUMPKIN, HV, 10, .08, .38),
-        with(duel(SA, COAT, RA, set(GI, FR, CR, WH, CA, TO, PI), ONION, LE, 9, .08, .4), GI, 0, 0),
+        duel(SA, ANIMAL, GI, set(GI, EL, PI, CR, BE, DA, SN), PUMPKIN, HV, 13, .08, .23),
+        with(duel(SA, COAT, RA, set(GI, FR, CR, WH, CA, TO, PI), ONION, LE, 12, .08, .24), GI, 0, 0),
         bells(solo(BELL, SA, ANIMAL, HE, 0, WH, CR, GI, EL, BE, SN, DA, PI, CA), -1.6, 3.0, 1.6, 2.6),
-        duel(SA, COAT, PE, set(HE, EL, PI, CR, SN, BE, HE, DA), PUMPKIN, HV, 11, .075, .34),
+        duel(SA, COAT, PE, set(HE, EL, PI, CR, SN, BE, HE, DA), PUMPKIN, HV, 14, .075, .20),
         with(solo(SAVE, SA, COAT, FR, 0, HE, GI, PI, CR, SN, FR), HE, 0, 0, BE, -1.0, 0, DA, 1.1, 0),
-        with(duel(SA, HEAD, PUMPKIN, set(HE, GI, EL, FR, CR, PE, BE, TO), PUMPKIN, LE, 22, .055, .14, TOMATO, LE, 16, .06, .2), HE, 0, 0, FR, -1.2, 0),
+        with(duel(SA, HEAD, PUMPKIN, set(HE, GI, EL, FR, CR, PE, BE, TO), PUMPKIN, LE, 22, .055, .14, TOMATO, LE, 21, .06, .12), HE, 0, 0, FR, -1.2, 0),
         // Snow: a sled with little grip, the camel and the hen.
-        duel(SL, ANIMAL, CM, set(CM, PE, EL, PI, CR, SN, CM), SNOWMAN, ST, 14, .065, .28),
-        duel(SL, COAT, GI, set(CM, GI, HE, WH, DA, BE, CA), TEAPOT, TA, 13, .07, .30),
+        with(duel(SL, ANIMAL, CM, set(CM, PE, EL, PI, CR, SN, CM), SNOWMAN, ST, 18, .065, .17), PE, .1, 0, SN, -1.2, 0),
+        with(duel(SL, COAT, GI, set(CM, GI, HE, WH, DA, BE, CA), TEAPOT, TA, 17, .07, .18), RA, 0, 0, BE, 1.2, 0),
         with(solo(SAVE, SL, ANIMAL, HN, 0, CR, PE, CM, DA, EL, BE), RA, .1, 0, SN, -1.3, 0),
-        duel(SL, COAT, HE, set(HN, CM, EL, PI, CR, HN, TO, SN), SNOWMAN, ST, 14, .065, .27),
+        duel(SL, COAT, HE, set(HN, CM, EL, PI, CR, HN, TO, SN), SNOWMAN, ST, 18, .065, .16),
         bells(solo(BELL, SL, COAT, CM, 0, HN, WH, CR, CM, EL, SN, DA, GI, BE, PI), -1.5, 3.1, 1.3, 3.1),
-        duel(SL, HEAD, SNOWMAN, set(HN, CM, PE, FR, HE, CR, EL, CA), SNOWMAN, ST, 16, .06, .24),
+        duel(SL, HEAD, SNOWMAN, set(HN, CM, PE, FR, HE, CR, EL, CA), SNOWMAN, ST, 21, .06, .14),
         // Night carnival: a crescent moon, the round puffer, the monkey, and three at the table.
-        duel(CS, ANIMAL, PU, set(PU, EL, PI, CR, BE, SN, PU), MOON, LE, 15, .06, .24),
-        with(duel(CS, COAT, HN, set(PU, GI, HN, WH, DA, CA, FR), CACTUS, LE, 16, .05, .18, MUSHROOM, LE, 14, .05, .2), PU, 0, 0),
+        duel(CS, ANIMAL, PU, set(PU, EL, PI, CR, BE, SN, PU), MOON, LE, 20, .06, .14),
+        with(duel(CS, COAT, HN, set(PU, GI, HN, WH, DA, CA, FR), CACTUS, LE, 21, .05, .11, MUSHROOM, LE, 18, .05, .12), PU, 0, 0),
         bells(solo(BELL, CS, ANIMAL, MO, 0, PU, EL, CR, PU, SN, BE, DA, CM, GI, PI), -1.5, 3.0, 1.4, 3.6),
-        duel(CS, COAT, PU, set(MO, PU, CR, HE, EL, MO, HN, TO), MOON, LE, 17, .06, .2),
+        duel(CS, COAT, PU, set(MO, PU, CR, HE, EL, MO, HN, TO), MOON, LE, 22, .06, .12),
         solo(ALL, CS, COAT, MO, 0, PU, HE, MO, WH, PE, GI, FR, CM, CR),
-        duel(CS, HEAD, VOLCANO, set(MO, PU, GI, HE, CM, FR, PE, HN, EL, CR), VOLCANO, ST, 32, .04, .06, MOON, LE, 28, .045, .1)
+        duel(CS, HEAD, VOLCANO, set(MO, PU, GI, HE, CM, FR, PE, HN, EL, CR), VOLCANO, ST, 32, .04, .06, MOON, LE, 28, .045, .10)
     };
 
-    static { for (int i = 0; i < STOPS; i++) { ALL_STOPS[i].index = i; ALL_STOPS[i].place = i / 6; } ALL_STOPS[14].seats = ALL_STOPS[34].seats = 1; }
+    static { for (int i = 0; i < STOPS; i++) { ALL_STOPS[i].index = i; ALL_STOPS[i].place = i / 6; } ALL_STOPS[14].seats = ALL_STOPS[34].seats = ALL_STOPS[10].seats = ALL_STOPS[22].seats = ALL_STOPS[26].seats = 1; }
 
     public static Stop stop(int i) { return ALL_STOPS[i]; }
 

@@ -25,7 +25,8 @@ public final class Pile {
     public interface Listener { void event(int what, Body b, float strength); }
     public static final int KNOCK = 0, HOPPED = 1, PRICKED = 2, STUCK = 3, LAID = 4, FELL = 5, WALKED = 6, WOKE = 7, LEAPT = 8, DOZED = 9;
     /** A knock harder than this wakes a sleeper: a drop from about a quarter of an animal's height. */
-    public static float WAKE = 4.5f, UP = 4.6f, ASIDE = 2.0f;
+    public static float WAKE = 4.5f, UP = 3.6f, ASIDE = 2.8f;
+    public static int PUSH = 6;
     /** Where nobody may be woken; and how lightly they sleep, 1 as usual. */
     public boolean hush;
     public float deep = 1;
@@ -150,6 +151,7 @@ public final class Pile {
     public void step() {
         world.step();
         time++;
+        push();
         habits();
         wake();
         ArrayList<Body> list = world.bodies;
@@ -197,9 +199,8 @@ public final class Pile {
             int h = kinds[b.kind].habit;
             // Whoever an earlier drop woke jumps now, away from the knock.
             if (b.woken >= 0 && b.woken < dropped) {
-                b.woken = -1; any = true;
-                b.vy += UP * (h == Kind.HOP ? 1.25f : 1); b.vx += ASIDE * b.leap; tell(LEAPT, b, 1);
-                continue;
+                leap(b); any = true; tell(LEAPT, b, 1);
+                if (h != Kind.EGG) continue;
             }
             if (h == Kind.WALK && Math.cos(b.a) > .7) { b.busy = 24; any = true; tell(WALKED, b, 1); }
             if (h == Kind.EGG && b.turns == 2 && Math.cos(b.a) > .3) {
@@ -233,11 +234,40 @@ public final class Pile {
     public float threshold(Body b) { int h = kinds[b.kind].habit; return h == Kind.STICK ? 1e9f : deep * (h == Kind.HOP ? WAKE * .7f : WAKE); }
     /** Everyone already there sleeps. */
     public void lull() { for (int i = 0; i < world.bodies.size(); i++) { Body b = world.bodies.get(i); if (b.kind >= 0 && b.kind != Kind.EGG_KIND) b.asleep = true; } }
-    /** Whether an animal let go at y, to land at ground, would wake this sleeper. */
-    public boolean wouldWake(Body b, int kind, float x, float y, float land, float a) {
-        if (!b.asleep) return false;
-        float hit = (float) Math.sqrt(.16f + 2 * world.gravity * Math.max(0, y - land)) * (.7f + .3f * Math.min(2, kinds[kind].shape.area * kinds[kind].weight));
-        return hit > threshold(b) && world.clearance(kinds[kind].shape, x, land, a, .08f, b) < .06f;
+    /** Works out on a copy, a few steps at a time, who an animal let go somewhere would wake. */
+    public static final class Forecast {
+        private final Pile p; private final ArrayList<Body> asleep = new ArrayList<Body>(), real = new ArrayList<Body>();
+        private int steps;
+        public Forecast(Pile pile, int kind, float x, float y, float a) {
+            p = pile.copy(); p.hush = false;
+            for (int i = 0; i < p.world.bodies.size(); i++) if (p.world.bodies.get(i).asleep) { asleep.add(p.world.bodies.get(i)); real.add(pile.world.bodies.get(i)); }
+            p.drop(kind, x, y, a);
+        }
+        /** True once it is known. */
+        public boolean run(int n) { while (n-- > 0 && steps < 150 && p.phase == MOVING) { p.step(); steps++; } return steps >= 150 || p.phase != MOVING; }
+        /** Those that would wake; their side is in ways. */
+        public ArrayList<Body> woken(ArrayList<Integer> ways) {
+            ArrayList<Body> w = new ArrayList<Body>();
+            for (int i = 0; i < asleep.size(); i++) if (asleep.get(i).woken >= 0) { w.add(real.get(i)); ways.add(asleep.get(i).leap); }
+            return w;
+        }
+    }
+    /** The way a jump of this one would go as things stand: places by turns, one for every five steps. */
+    public float[] way(Body b, int leap) {
+        Pile p = copy(); Body c = p.world.bodies.get(world.bodies.indexOf(b)); float[] w = new float[2 * 9];
+        c.leap = leap; c.asleep = false; p.leap(c);
+        for (int i = 0; i < 45; i++) { if (i % 5 == 0) { w[i / 5 * 2] = c.x; w[i / 5 * 2 + 1] = c.y; } p.push(); p.world.step(); }
+        return w;
+    }
+    private void leap(Body b) { b.woken = -1; b.push = PUSH; }
+    /** Legs push for a moment, so that even one with others on its back gets off. */
+    private void push() {
+        for (int i = 0; i < world.bodies.size(); i++) {
+            Body b = world.bodies.get(i);
+            if (b.push <= 0) continue;
+            b.push--; float up = kinds[b.kind].habit == Kind.HOP ? UP * 1.2f : UP;
+            b.vy = Math.max(b.vy, up); if (b.vx * b.leap < ASIDE) b.vx = ASIDE * b.leap;
+        }
     }
     public int awake() { int n = 0; for (int i = 0; i < world.bodies.size(); i++) if (world.bodies.get(i).woken >= 0) n++; return n; }
 

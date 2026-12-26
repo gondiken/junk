@@ -203,7 +203,7 @@ static void snailP(V *c, V p, V n, int s) {
     if (p.x > .5f && p.y < .5f) { curve(c, .62f, .37f, .68f, .32f, .74f, .39f, .01f, INK); spot(c, .57f, .36f, .03f, 0xef7f6b); }
     dots(c, -.6f, .06f, 0, .05f, .5f, .06f, 11, .02f, y); 
 }
-static Model Snail = {"snail", snail, snailP, -.75f, -.05f, .9f, .92f, 512, 2, 2, {{.57f, .74f, .045f, 0xe9a94b}, {.8f, .7f, .045f, 0xe9a94b}}, .8f};
+static Model Snail = {"snail", snail, snailP, -.75f, -.05f, .9f, .92f, 512, 2, 2, {{.57f, .74f, .045f, 0xf3e6c8}, {.8f, .7f, .045f, 0xf3e6c8}}, .8f};
 
 static void hedgehog(void) { int b = 0xe9c79a;
     AZ ov(.0f, .28f, 0, .5f, .26f, .36f, 0, b, 0); leg(-.26f, .16f, .16f, .09f, .1f, 0x7c4a33, .02f); leg(.24f, .16f, .16f, .09f, .1f, 0x7c4a33, .02f); ca(.36f, .27f, 0, .62f, .23f, 0, .18f, .06f, b, .06f); ov(.69f, .24f, 0, .05f, .05f, .05f, 0, INK, .005f); ov(.36f, .45f, .16f, .07f, .07f, .04f, 0, b, .02f); ZA
@@ -232,7 +232,7 @@ static void penguinP(V *c, V p, V n, int s) {
     if (p.z > .1f && p.y < .7f && p.y > .1f) for (int j = 0; j < 4; j++) for (int i = -1; i <= 1; i++) { float x = (i + (j & 1) * .5f - .25f) * .13f, yy = .2f + j * .12f; curve(c, x - .045f, yy, x, yy + .06f, x + .045f, yy, .009f, ice); }
     flower(c, .02f, 1.18f, .06f, 5, 0, r, y); spot(c, -.12f, .9f, .035f, 0xf2a7a0); spot(c, .19f, .9f, .035f, 0xf2a7a0);
 }
-static Model Penguin = {"penguin", penguin, penguinP, -.55f, -.05f, .55f, 1.3f, 512, 2, 2, {{-.06f, 1.02f, .045f, 0x1f3658}, {.12f, 1.02f, .045f, 0x1f3658}}, .9f};
+static Model Penguin = {"penguin", penguin, penguinP, -.55f, -.05f, .55f, 1.3f, 512, 2, 2, {{-.06f, 1.02f, .045f, 0xf3e6c8}, {.12f, 1.02f, .045f, 0xf3e6c8}}, .9f};
 
 static void frog(void) { int b = 0x5aa832;
     AZ ov(-.03f, .3f, 0, .42f, .27f, .36f, .3f, b, 0); leg(-.05f, 0, .12f, .32f, .33f, b, .05f); ov(.26f, .5f, 0, .28f, .19f, .27f, .05f, b, .08f); ov(-.24f, .22f, .27f, .25f, .19f, .12f, .35f, b, .03f); ov(-.1f, .05f, .36f, .24f, .055f, .1f, 0, b, .02f);
@@ -283,7 +283,7 @@ static void monkeyP(V *c, V p, V n, int s) {
     curve(c, -.09f, .84f, .02f, .73f, .13f, .84f, .013f, INK); spot(c, -.01f, .9f, .012f, INK); spot(c, .05f, .9f, .012f, INK); spot(c, -.13f, .87f, .035f, 0xef7f6b); spot(c, .17f, .87f, .035f, 0xef7f6b);
     leaf(c, .02f, 1.17f, .02f, 1.05f, .025f, y); leaf(c, -.06f, 1.16f, -.03f, 1.06f, .02f, a); leaf(c, .1f, 1.16f, .07f, 1.06f, .02f, a);
 }
-static Model Monkey = {"monkey", monkey, monkeyP, -.72f, -.05f, .72f, 1.25f, 512, 2, 2, {{-.06f, .98f, .05f, 0xa8542c}, {.1f, .98f, .05f, 0xa8542c}}, .9f};
+static Model Monkey = {"monkey", monkey, monkeyP, -.72f, -.05f, .72f, 1.25f, 512, 2, 2, {{-.06f, .98f, .05f, 0xf0c08c}, {.1f, .98f, .05f, 0xf0c08c}}, .9f};
 
 static void camel(void) { int b = 0xd99a4e;
     AZ ov(-.05f, .74f, 0, .56f, .26f, .28f, 0, b, 0); ov(-.32f, .98f, 0, .2f, .24f, .19f, .1f, b, .1f); ov(.2f, .98f, 0, .2f, .24f, .19f, -.1f, b, .1f); leg(-.42f, .15f, .75f, .1f, .12f, b, .06f); leg(.3f, .15f, .75f, .1f, .12f, b, .06f);

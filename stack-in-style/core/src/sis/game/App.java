@@ -172,7 +172,7 @@ public final class App {
     }
     /** The lids of animals whose second coat changes the colour round the eye. */
     private static final String[] RECOAT = {"elephant", "croc", "cat", "bear", "whale", "rabbit", "frog", "hen", "puffer", "monkey", "dachs", "giraffe"};
-    private static final int[] LID = {0x8c5bb5, 0x3f63c4, 0xe98a2b, 0xe7dcc8, 0x1d6f6a, 0xf5c0b0, 0xe5533d, 0xf0b04a, 0x2a9d8f, 0x6a4fa0, 0x44464f, 0xf7d9a8};
+    private static final int[] LID = {0x8c5bb5, 0x3f63c4, 0xe98a2b, 0xe7dcc8, 0x1d6f6a, 0xf5c0b0, 0xe5533d, 0xf0b04a, 0x2a9d8f, 0xf0c08c, 0x44464f, 0xf7d9a8};
     static int lidOf(Kind k, int coat, int eye) { if (coat == 0) return k.lid[eye]; for (int i = 0; i < RECOAT.length; i++) if (RECOAT[i].equals(k.name)) return LID[i]; return k.lid[eye]; }
 
     public void touch(int what, int id, float x, float y, double time) { synchronized (touches) { touches.add(new float[]{what, id, x, h - y}); } }
