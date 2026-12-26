@@ -98,7 +98,7 @@ room 4 harbour more:aa.sas Boards and oars
 |######....######
 |################
 |################
-room 5 harbour chase:2.5 The wall comes down
+room 5 harbour chase:2.6,more:aaa The wall comes down
 |#...############
 |#...############
 |#...############
@@ -321,7 +321,7 @@ room 12 river more:ahs.sach.hca People help you back
 |#####.....######
 |################
 |################
-room 13 river chase:2.9 The flood
+room 13 river chase:2.8,more:aca The flood
 |################
 |################
 |################
@@ -588,7 +588,7 @@ room 22 orchard more:sah.csr.hsas Behind the shields
 |##..............##
 |##################
 |##################
-room 23 orchard chase:3.1 Run for the ladder
+room 23 orchard chase:3.5,more:ahas Run for the ladder
 |################
 |################
 |################
@@ -813,7 +813,7 @@ room 30 theatre more:wa.sha.wrtt Lights, please
 |##..............##
 |##################
 |##################
-room 31 theatre chase:3.0 The stage falls
+room 31 theatre chase:2.3,more:awah The stage falls
 |################
 |################
 |################
@@ -1043,7 +1043,7 @@ room 38 palace more:wsr.ttww.hhcs Knots
 |##..............##
 |##################
 |##################
-room 39 palace chase:3.1 The long gallery
+room 39 palace chase:2.6,more:ahwa The long gallery
 |################
 |################
 |################
@@ -1162,7 +1162,7 @@ room 42 work more:ws.rhh.ttws Mirror children
 |##.............##
 |#################
 |#################
-room 43 work chase:2.8 Everything falls
+room 43 work chase:2.3,more:awah Everything falls
 |################
 |################
 |################
@@ -1647,7 +1647,7 @@ room M11 work more:wtht.swrah.cwtths Stone by stone
 |######....######
 |################
 |################
-room M12 work chase:2.9 The lamp
+room M12 work chase:2.4,more:aawah The lamp
 |################
 |################
 |################

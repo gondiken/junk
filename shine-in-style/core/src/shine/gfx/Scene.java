@@ -20,7 +20,7 @@ public final class Scene {
     public float cx, cy, hw = 4.7f, hh = 10, shake; private float sx, sy; private boolean first = true; private final float[] mood; public float bright = 1; public float slowmo;
     private final float[] one = {1.2f, 1.2f, 1.2f, 1.2f, 1.2f, 1.2f}, id = new float[64], bones = new float[64];
     public final float[] path = new float[160]; public int pathN; public float lampLow = 1;
-    public Scene(Pen pen, Stock st, World w, Dust dust) { this.pen = pen; this.st = st; this.w = w; this.dust = dust; mood = mood(w.r.theme); for (int i = 0; i < 16; i++) id[i * 4] = 1; }
+    public Scene(Pen pen, Stock st, World w, Dust dust) { this.pen = pen; this.st = st; this.w = w; this.dust = dust; mood = mood(w.r.theme); if (w.memory) { float[] m = {.105f, .074f, .040f, .92f, .70f, .42f}; System.arraycopy(m, 0, mood, 0, 6); } for (int i = 0; i < 16; i++) id[i * 4] = 1; }
 
     /** Looks at the child, a little ahead, and keeps to the room. */
     public void camera(float dt, float halfW, float halfH) {
@@ -31,7 +31,7 @@ public final class Scene {
     private Mesh round;
     /** Night stones around the room, for where the view is wider than the room. */
     private Mesh around() {
-        Mesh m = new Mesh(3000); m.seed(9); float x0 = Math.min(0, w.r.w / 2f - hw - 1), x1 = w.r.w - x0, y0 = Math.min(-8, w.r.h / 2f - hh - 1), y1 = Math.max(w.r.h, w.r.h / 2f + hh + 1); int[] c = {0x0e1a40, 0x14245a, 0x101f4c, 0x1a2c66, 0x0b1534};
+        Mesh m = new Mesh(3000); m.seed(9); float x0 = Math.min(w.great == null ? 0 : -4.6f, w.r.w / 2f - hw - 1), x1 = w.r.w - x0, y0 = Math.min(-8, w.r.h / 2f - hh - 1), y1 = Math.max(w.r.h, w.r.h / 2f + hh + 1); int[] c = {0x0e1a40, 0x14245a, 0x101f4c, 0x1a2c66, 0x0b1534};
         for (float y = y0; y < y1; y += .27f) for (float x = x0; x < x1; x += .27f) { if (x > -.1f && x < w.r.w + .1f && y > -.1f && y < w.r.h + .1f) continue; double k = Math.sin(x * 12.9 + y * 78.2) * 43758.5; k -= Math.floor(k); float dip = .16f * (float) Math.sin(x * .9f); m.add(x, y + dip, .144f * (float) Math.cos(x * .9f), .25f, .25f, c[(int) (k * 5)], Mesh.GLASS); }
         return m;
     }
@@ -78,8 +78,9 @@ public final class Scene {
     private void thing(String t, float x, float y, float a, float s) { pen.figure(st.thing(t), a == 0 ? id : turn(a), x, y, s, false, one); }
 
     private void body(Body b) {
-        int who = b.kind == Body.GREAT ? b.look : b.who; Mesh m = st.man(who, b.kind < Body.FRIEND && b.kind != Body.GREAT && b.kind != Body.COPY && b.free && b.shown > 1.095f); b.rig.solve(); float s = st.size[who] * b.size * (b.kind == Body.HERO ? 1.14f : 1); boolean own = b.kind == Body.HERO || b.kind == Body.FRIEND || b.free; if (own) pen.ambient(mood[0] * 1.9f + .10f, mood[1] * 1.9f + .09f, mood[2] * 1.9f + .07f); pen.figure(m, b.rig.m, b.x, b.y, s, b.flip, b.fill); if (own) pen.ambient(mood[0] * 1.6f, mood[1] * 1.6f, mood[2] * 1.6f);
+        int who = b.kind == Body.GREAT ? b.look : b.who; Mesh m = st.man(who, b.kind < Body.FRIEND && b.kind != Body.GREAT && b.kind != Body.COPY && b.free && b.shown > 1.095f); b.rig.solve(); float s = st.size[who] * b.size * (b.kind == Body.HERO ? 1.14f : 1); if (b.kind == Body.HERO && !w.fallen) { over.clear(); over.add(b.x, b.y + .85f, 0, 2.3f, 2.9f, 0xffb050, Mesh.GLOW); over.alpha(w.held() ? .22f : .42f); pen.loose(over); } boolean own = b.kind == Body.HERO || b.kind == Body.FRIEND || b.free; if (own) pen.ambient(mood[0] * 1.9f + .10f, mood[1] * 1.9f + .09f, mood[2] * 1.9f + .07f); pen.figure(m, b.rig.m, b.x, b.y, s, b.flip, b.fill); if (own) pen.ambient(mood[0] * 1.6f, mood[1] * 1.6f, mood[2] * 1.6f);
         if (b.kind == Body.SHIELD && !b.free) { float a = (float) Math.atan2(b.faceY, b.faceX); boolean behind = b.faceY > .5f; pen.figure(st.thing("shield"), turn(a + 1.571f), b.x + b.faceX * .42f, b.y + .95f + b.faceY * .34f, .95f, false, one); }
+        if (b.kind == Body.SHIELD && !b.free && b.lit && w.held()) { over.clear(); float a = (float) Math.atan2(-b.faceY, -b.faceX); for (int i = -2; i <= 2; i++) { float q = a + i * .38f, r = .78f + .06f * (float) Math.sin(w.time * 6); over.add(b.x + (float) Math.cos(q) * r, b.y + .75f + (float) Math.sin(q) * r, q, .2f, .13f, 0xffd060, Mesh.FIRE); } pen.loose(over); } // his back is open
         if (b.kind == Body.GREAT && b.look == 5 && !b.free) { float a = (float) Math.atan2(b.faceY, b.faceX); pen.figure(st.thing("shield"), turn(a + 1.571f), b.x + b.faceX * .75f, b.mid() + b.faceY * .7f, 2.1f, false, one); }
         if (b.kind == Body.HOP && !b.free && b.state == 2) { }
         if (b.kind == Body.CARRY && !b.free) { }

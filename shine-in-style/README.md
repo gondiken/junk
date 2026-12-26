@@ -8,7 +8,7 @@ adverts, luck or network.
 - Gold sends the flame on, and stronger. Dark walls send it home.
 - A hollow person who is hit often enough fills up with stones again and walks home. Nobody is lost for good: whoever you missed
   is still there when you come back.
-- 45 rooms in six lands, five great ones to meet, and six short lessons. What you decide about the great ones changes what
+- 45 rooms in six lands, five great ones to meet, seven short lessons, and twelve hidden rooms that open as people come home. What you decide about the great ones changes what
   you can do, who walks with you and how it ends. The story is told by the pictures and by the play; words are few.
 
 The code and `assets/rooms.txt` give the story away.

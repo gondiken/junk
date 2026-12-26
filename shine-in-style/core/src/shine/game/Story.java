@@ -80,7 +80,7 @@ final class Story {
     /** The last pictures: by how many got back what was theirs. */
     static String[] end(int given) {
         if (given == 5) return new String[]{"You had nothing left but the flame.", "Then Marta gave a stone. Then Nilo. Then everyone.", "Laid by all of them, you were yourself.", "And she went out, and lit the lamp."};
-        if (given == 0) return new String[]{"She has her child, perfect and golden.", "The hall is very quiet.", "Five people are still in the dark."};
+        if (given == 0) return new String[]{"She has her child, perfect and golden.", "Five people went home without what was theirs.", "The hall is very quiet."};
         return new String[]{"She held what was left of you, and wept.", given == 1 ? "One friend gave you a stone." : new String[]{"", "", "Two", "Three", "Four"}[given] + " friends gave you a stone each.", "The lamp burns, but some places are empty."};
     }
 }
