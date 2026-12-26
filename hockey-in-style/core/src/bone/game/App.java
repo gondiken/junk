@@ -311,21 +311,21 @@ public final class App {
         adviceLesson = best;
         if (best >= 0) save.lastAdvice = best;
         if (end) lastEnd = best;
-        else {
+        if (best < 0) {
             int across = 0;
             for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
             if (across > 1) return across + " goals straight after a pass across. That is the way!";
-            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before their keeper was there. A pass across opens it too.";
+            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
             return "Make their keeper slide, then shoot at once.";
         }
         int k;
         switch (best) {
-            case 1: k = c[Play.STILL]; return k + " shots went to a keeper who stood still. Pass across first.";
+            case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
             case 3: return "They pass across and score. Stand in that pass.";
             case 4: return c[Play.MISSED] + " lunges missed. Wait until he is close.";
             case 5: return "Their keeper dropped " + c[Play.LOOSE] + " pucks. Be there and shoot again.";
-            default: k = c[Play.KNOCKED]; return "They knocked you off the puck " + (k == 1 ? "once" : k == 2 ? "twice" : k + " times") + ". Turn round when they lean back.";
+            default: k = c[Play.KNOCKED]; return k + " times knocked off the puck. Turn round when they lean.";
         }
     }
 
@@ -827,8 +827,7 @@ public final class App {
             u.tablet("bone", 40, y, 920, 168, 1);
             u.token("amber", 120, y + 84, 52, 1);
             u.sign("coach", 120, y + 84, 35, Ui.INK, 1);
-            int n = u.lines(false, remark, 0, 0, 50, 690, 0, 0, 0);
-            u.lines(false, remark, 196, y + 86 - (n - 1) * 28, 50, 690, 0, Ui.INK, 1);
+            say(u, remark, y + 86, 1);
         }
         // Every goal, in order, with what let it in.
         int g = done.goals.size(), rows = Math.min(g, 7);
@@ -868,6 +867,14 @@ public final class App {
 
     /** What a goal is counted under: those after a pass across have their own line. */
     private static int sort(int[] goal) { return goal[1] != Match.SLID ? goal[1] : goal[4] == 1 ? Play.ACROSS : goal[5] > 0 ? Play.ACROSS + goal[5] : goal[1]; }
+
+    /** The coach's words on his card: two lines at most, smaller if they must be. */
+    private static void say(Ui u, String s, float y, float a) {
+        float size = 50;
+        while (size > 34 && u.lines(false, s, 0, 0, size, 690, 0, 0, 0) > 2) size -= 2;
+        int n = u.lines(false, s, 0, 0, size, 690, 0, 0, 0);
+        u.lines(false, s, 196, y - (n - 1) * size * 0.56f, size, 690, 0, Ui.INK, a);
+    }
 
     private void prize(Ui u) {
         final int n = Gear.PRIZE[match];
@@ -1018,8 +1025,7 @@ public final class App {
             u.tablet("bone", 40, y, 920, 172, a);
             u.token("amber", 120, y + 86, 52, a);
             u.sign("coach", 120, y + 86, 35, Ui.INK, a);
-            int n = u.lines(false, halfWord, 0, 0, 50, 690, 0, 0, 0);
-            u.lines(false, halfWord, 196, y + 88 - (n - 1) * 28, 50, 690, 0, Ui.INK, a);
+            say(u, halfWord, y + 88, a);
         }
         u.soft(200, u.top + 150, 600, 90, 0x0A1216, 0.5f * a);
         u.tablet("dark", 310, u.top + 152, 380, 84, 0.9f * a);

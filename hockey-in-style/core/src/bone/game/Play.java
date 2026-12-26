@@ -5,9 +5,9 @@ import bone.sim.*;
 
 /** A match on the glass: fingers, pictures, camera, score. */
 public final class Play {
-    static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Loose puck"};
+    static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Just out of his reach", "Loose puck"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Just out of his reach", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
     static final int ACROSS = 7;
 
     public final Match m;
@@ -485,6 +485,13 @@ public final class Play {
             float to = Math.signum(m.keeperV), z = c.z + (m.scorer == 0 ? 0.75f : -0.75f);
             w.path(c.x - to * 0.7f, z, c.x + to * 1.5f, z, 0.13f, -clock * 9, 0xFFC04A, 0.9f * U.sat((back - shotFrame + 20) / 8));
         }
+        if (m.why == Match.SLID && back > shotFrame - 20) {
+            // A ring where he belonged at that moment: the way he had still to go is there to see.
+            Actor c = film[6 + 1 - m.scorer];
+            float on = U.sat((back - shotFrame + 20) / 8), to = Math.signum(m.standX - c.x);
+            w.mark(0, m.standX, c.z, 0.80f, 0.80f, 0.3f, 0.07f, 0xFFC04A, on);
+            if (!sliding() && U.abs(m.standX - c.x) > 0.25f) { float z = c.z + (m.scorer == 0 ? 0.95f : -0.95f); w.path(c.x, z, m.standX + to * 0.2f, z, 0.11f, -clock * 9, 0xFFC04A, 0.9f * on); }
+        }
         net(gold0, gold1, m.scorer);
         w.mark(1, puck.x, puck.z, 0.8f, 0.8f, 0, 0, 0xFFB030, 0.7f);
         // Behind the one who shoots, looking at the goal, with the puck and the whole goal in the picture.
@@ -502,7 +509,7 @@ public final class Play {
             f1 = Math.max(f1, f);
         }
         float side = (l0 + l1) / 2, wide = 0.52f * Math.min(1.2f, app.ui.wide / app.ui.tall);
-        float far = Math.max(3.2f, ((l1 - l0) / 2 + 0.9f) / wide - 0.4f * (f1 - f0)), high = 2.6f + 0.32f * (far + f1 - f0), mid = (f0 + f1) / 2, from = f0 - far;
+        float far = Math.max(3.2f, ((l1 - l0) / 2 + 0.9f) / wide - 0.4f * (f1 - f0)), high = 3.0f + 0.46f * (far + f1 - f0), mid = (f0 + f1) / 2, from = f0 - far;
         float gx = rx * side + fx * from, gz = rz * side + fz * from, yaw = U.atan2(-fx, -fz), pitch = -U.atan2(high - 0.5f, mid - from);
         if (cut) { cut = false; w.camX = gx; w.camY = high; w.camZ = gz; w.yaw = yaw; w.pitch = pitch; }
         w.camX = U.ease(w.camX, gx, 5, dt);

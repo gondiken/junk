@@ -9,7 +9,7 @@ public final class Match {
     public static final int PASS = 0, SHOT = 1, CATCH = 2, SAVE = 3, POST = 4, WALL = 5, HIT = 6, STEAL = 7, SCORED = 8, WHISTLE = 9, DROP = 10, FOUL = 11, BACK = 12,
         MISS = 13, BLOCK = 14, HORN = 15, LUNGE = 16, SNOW = 17, STUCK = 18;
     /** Why a shot went in. */
-    public static final int SLID = 0, REBOUND = 1, UNSEEN = 2, CLOSE = 3, FAST = 4, EMPTY = 5, OTHER = 6;
+    public static final int SLID = 0, REBOUND = 1, UNSEEN = 2, CLOSE = 3, FAST = 4, EDGE = 5, OTHER = 6;
     public static final int SITS = 14;
     /** As on any pond: seven goals and the match is over. */
     public static final int ENOUGH = 7;
@@ -64,6 +64,8 @@ public final class Match {
     private float passX;
     public float passWhite;
     public int why = OTHER;
+    /** Where the beaten keeper belonged when the shot left. */
+    public float standX;
     /** What the shooter did before the shot: 1 a pass, 2 won the puck, 3 skated across the goal. */
     private int shotHow;
     private float clockwork;
@@ -1059,7 +1061,9 @@ public final class Match {
         if (!shot && shotAge > 1.5f) return OTHER;
         float line = k.line(rink), stand = Keeper.place(rink, line, k.out, shotFromX, shotFromZ, k.side);
         float set = k.room(rink, shotFromX, shotFromZ, shotTo, shotSpeed, stand, 0), was = k.room(rink, shotFromX, shotFromZ, shotTo, shotSpeed, keeperX, keeperV);
-        if (set < 0.03f && was > 0) return SLID;
+        standX = stand;
+        // Late means that it can be seen to be late: still on its way, or a good step from where it belongs.
+        if (set < 0.03f && was > 0) return U.abs(keeperV) > 0.7f || U.abs(keeperX - stand) > 0.28f ? SLID : EDGE;
         if (set < 0.03f && shotUnseen) return UNSEEN;
         if (set > 0 && k.room(rink, shotFromX, shotFromZ, shotTo, Math.min(shotSpeed, 21.5f), stand, 0) < 0) return FAST;
         return set > 0 ? CLOSE : OTHER;
