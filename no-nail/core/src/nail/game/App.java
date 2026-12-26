@@ -37,6 +37,7 @@ public final class App {
     // ---- Pages ---------------------------------------------------------------------------------------------------------------------------------------------
 
     public void open(int p) {
+        if (p == MAP && st.at >= Levels.COUNT) p = HOME;
         page = p; t = 0; sure = false; snd.place(p == MAP || p == TEAM || p == CHOOSE ? 2 : 0, 0);
         if (p == HOME) { background(Plate.TRAY); named = false; }
         else if (p == MAP) map(st.at, false);
@@ -62,7 +63,7 @@ public final class App {
     private void word(String id, String s, float x, float y, float hw, float hh, boolean main) { ui.wordButton(id, s, x, y, hw, hh, main ? Ui.YELLOW : Ui.CREAM, Ui.COBALT, Ui.INK); }
     private void small(String id, String s, float x, float y, float hw, int base) { float in = ui.button(id, x, y, hw, 16, base, Ui.COBALT, 1); ui.text(s, x, y + in - 9.5f, 15, Ui.INK, 1); }
     private void head(String s) { small("back", "Back", 44, ui.top + 28, 32, Ui.CREAM); ui.text(s, ui.w / 2, ui.top + 15, 24, plate.dark ? Ui.CREAM : Ui.INK, 1); }
-    private void card(float cx, float cy, float hw, float hh, int rim) { ui.shadow(cx, cy, hw, hh, 14, 1); ui.sign(cx, cy, hw, hh, 14, 3.4f, Ui.CREAM, rim, 0, 1); }
+    private void card(float cx, float cy, float hw, float hh, int rim) { ui.shadow(cx, cy, hw, hh, 14, 1); ui.plate(cx, cy, hw, hh, 12, 3.4f, Ui.CREAM, rim, 1); }
 
     private void home(float dt) {
         float c = ui.w / 2, y0 = ui.top + ui.h * 0.075f;
@@ -85,20 +86,20 @@ public final class App {
     /** Lays out a part of the way. walk: the last battle has just been won, so one more place turns over while we watch. */
     private void map(int at, boolean walk) {
         part = at < FIRST[1] ? 0 : at < FIRST[2] ? 1 : 2; background(LOOK[part]); from = walk && at > FIRST[part] ? at - 1 : at; moveIn = walk ? 1.0f : -1; lag = 0; java.util.Arrays.fill(stop, null);
-        for (int i = FIRST[part]; i < FIRST[part + 1]; i++) { float[] q = at(i); boolean done = i < from; Pole p = scene.pole(done ? Pole.TIN : Pole.NEST, 0, done ? 0 : 1, q[0], q[1]); p.fixed = true; p.reachMore = 2.5f; p.wave = 999; p.pace = 5; scene.around(p, done ? 12 : 9); stop[i - FIRST[part]] = p; }
+        for (int i = FIRST[part]; i < FIRST[part + 1]; i++) { float[] q = at(i); boolean done = i < from; Pole p = scene.pole(done ? Pole.TIN : Pole.NEST, 0, done ? 0 : 1, q[0], q[1]); p.fixed = true; p.steady = done; p.reachMore = 2.5f; p.wave = 999; p.pace = 5; scene.around(p, done ? 12 : 9); stop[i - FIRST[part]] = p; }
         float[] q = here(from); int k = 0, n = st.coming(); for (int i = 0; i < Who.COUNT; i++) if (st.comes(i)) { float a = 0.6f + k++ * 6.2832f / n; Pole p = scene.captain(i, 0, Math.max(1, Math.min(9, q[0] + 1.05f * (float) Math.cos(a))), q[1] + 1.05f * (float) Math.sin(a), 14); p.steady = true; }
         for (int i = 0; i < 40; i++) scene.step(); scene.news.clear();
     }
-    private float[] here(int i) { if (i <= FIRST[part]) { float[] q = at(FIRST[part]); return new float[]{Math.max(1.4f, q[0] - 0.2f), q[1] + 2.6f}; } return at(i - 1); }
+    private float[] here(int i) { if (i <= FIRST[part]) { float[] q = at(FIRST[part]); return new float[]{q[0] + 2.7f, q[1] + 0.3f}; } return at(i - 1); }
     private void steps(float dt) {
         lag += Math.min(dt, 0.1f); while (lag >= Field.DT) { lag -= Field.DT; scene.news.clear(); scene.step(); }
-        if (moveIn > 0) { moveIn -= dt; if (moveIn <= 0 && from != st.at) { Pole p = stop[from - FIRST[part]]; Pole n = scene.pole(Pole.TIN, 0, 0, p.x, p.y); n.fixed = true; n.reachMore = 2.5f; p.gone = true; scene.around(n, 14); stop[from - FIRST[part]] = n; v.burst(p.x, p.y, 50, 5, 2); snd.play(Sfx.WON, 0.9f, 1, 0); from = st.at; int k = 0, m = st.coming(); for (int i = 0; i < Who.COUNT; i++) { Pole c = scene.captain(i); if (c == null) continue; float a = 0.6f + k++ * 6.2832f / Math.max(1, m); c.go(Math.max(1, Math.min(9, p.x + 1.05f * (float) Math.cos(a))), p.y + 1.05f * (float) Math.sin(a)); } } }
+        if (moveIn > 0) { moveIn -= dt; if (moveIn <= 0 && from != st.at) { Pole p = stop[from - FIRST[part]]; Pole n = scene.pole(Pole.TIN, 0, 0, p.x, p.y); n.fixed = n.steady = true; n.reachMore = 2.5f; p.gone = true; scene.around(n, 14); stop[from - FIRST[part]] = n; v.burst(p.x, p.y, 50, 5, 2); snd.play(Sfx.WON, 0.9f, 1, 0); from = st.at; int k = 0, m = st.coming(); for (int i = 0; i < Who.COUNT; i++) { Pole c = scene.captain(i); if (c == null) continue; float a = 0.6f + k++ * 6.2832f / Math.max(1, m); c.go(Math.max(1, Math.min(9, p.x + 1.05f * (float) Math.cos(a))), p.y + 1.05f * (float) Math.sin(a)); } } }
     }
     private void way() {
         int n = Math.min(st.at, Levels.COUNT - 1); boolean dark = plate.dark;
         for (int i = FIRST[part]; i < FIRST[part + 1]; i++) { Pole p = stop[i - FIRST[part]]; if (p == null) continue; float x = v.sx(p.x) / ui.s, y = v.sy(p.y) / ui.s; if (i == n) { float z = 27 + 3 * (float) Math.sin(t * 4); d.splinters(); for (int k = 0; k < 20; k++) { float a = k * 0.314159f + t * 0.5f; d.splinter((x + z * (float) Math.cos(a)) * ui.s, (y + z * (float) Math.sin(a)) * ui.s, -(float) Math.sin(a), (float) Math.cos(a), 3.4f * ui.s, 1.5f * ui.s, Draw.rgba(0xF7C52E, 1), Draw.four(0, 0.6f, 0.4f, 0)); } d.flush(); }
             float side = p.x > 5 ? -1 : 1; ui.sign(x + side * 24, y + 14, 10, 9, 5, 1.4f, i < st.at ? Ui.YELLOW : Ui.CREAM, Ui.COBALT, 0, 1); ui.text("" + (i + 1), x + side * 24, y + 14 - 8, 13, Ui.INK, 1); }
-        small("home", "Home", 44, ui.top + 28, 32, Ui.CREAM); ui.text(PART[part], ui.w / 2 + 34, ui.top + 10, 20, dark ? Ui.CREAM : Ui.INK, 1); ui.text("Part " + (part + 1) + " of 3", ui.w / 2 + 34, ui.top + 33, 14, dark ? 0xB9C2D6 : 0x5A5F6E, 1);
+        small("home", "Home", 44, ui.top + 28, 32, Ui.CREAM); ui.plate(ui.w / 2 + 38, ui.top + 30, 118, 24, 8, 3, Ui.CREAM, Ui.COBALT, 1); ui.text(PART[part], ui.w / 2 + 38, ui.top + 9, 19, Ui.INK, 1); ui.text("Part " + (part + 1) + " of 3", ui.w / 2 + 38, ui.top + 31, 14, 0x5A5F6E, 1);
         float c = ui.w / 2, y = ui.h - ui.bottom - 112; card(c, y, 168, 100, Ui.COBALT);
         boolean fork = n == Levels.CALL1 && st.first == 0 || n == Levels.FORK && st.second == 0;
         ui.text(fork ? "Two ways. One comes first." : (n + 1) + ". " + Levels.name(st, n), c, y - 90, 22, Ui.INK, 1);
@@ -124,7 +125,7 @@ public final class App {
         head("Who first?"); boolean one = st.at == Levels.CALL1; float c = ui.w / 2, hh = Math.min(118, (ui.h - 210) / 4), y1 = ui.top + 76 + hh, y2 = y1 + hh * 2 + 16;
         pick("way1", c, y1, hh, one ? Who.SPRING : Who.SCISSORS, one ? "The sewing box" : "The toolbox", one ? "Spring is shut in by rust. She can jump." : "Scissors is tied up. They cut chains.", "A new captain");
         pick("way2", c, y2, hh, one ? Who.BELL : 9, one ? "The front door" : "The pin tins", one ? "Bell is holding on alone. She drives rust back." : "Three full tins. More filings for everyone, from now on.", one ? "A new captain" : "More filings");
-        ui.lines("Whoever waits may rust.", c, y2 + hh + 12, 300, 18, Ui.INK, 1, 1);
+        ui.lines("Whoever waits will rust.", c, y2 + hh + 12, 300, 18, Ui.INK, 1, 1);
     }
     private void pick(String id, float x, float y, float hh, int thing, String name, String more, String gets) { float in = ui.button(id, x, y, 158, hh, Ui.CREAM, Ui.COBALT, 1); ui.thing(thing, x - 104, y + in, 42, 0.2f, 0, 1.3f, 1); ui.text(name, x + 48, y + in - hh + 14, 22, Ui.INK, 1); ui.lines(more, x + 48, y + in - hh + 48, 180, 17, 0x4A4F5C, 1, 1); ui.sign(x + 48, y + in + hh - 24, 82, 13, 7, 1.4f, Ui.YELLOW, Ui.COBALT, 0, 1); ui.text(gets, x + 48, y + in + hh - 33.5f, 15, Ui.INK, 1); }
 
@@ -133,7 +134,7 @@ public final class App {
     private int picked;
     private void team() {
         head("Captains"); float bw = (ui.w - 24) / 4, y = ui.top + 62; boolean four = st.friends() > Story.MOST;
-        ui.text(four ? "Four come along: tap again to swap" : "They all come along", ui.w / 2, y - 8, 15, 0x3C414E, 1); y += 14;
+        ui.plate(ui.w / 2, y + 1, 128, 13, 5, 2, Ui.CREAM, Ui.COBALT, 1); ui.text(four ? "Four come along: tap again to swap" : "They all come along", ui.w / 2, y - 8, 15, 0x3C414E, 1); y += 14;
         for (int i = 0; i < Who.COUNT; i++) { float x = 12 + bw * (i % 4 + 0.5f), cy = y + 40 + (i / 4) * 86; int is = st.is[i]; boolean f = is == Story.FRIEND, on = st.comes(i), learn = f && st.learns(i);
             float in = ui.button(f ? "cap" + i : null, x, cy, bw / 2 - 4, 39, i == picked && f ? 0xFFE9A8 : f ? Ui.CREAM : 0xC4C2BA, on ? View.THREAD[i] : 0x9A988F, 1);
             if (is == Story.UNMET) { ui.text("?", x, cy - 24, 34, 0x8C8A82, 1); continue; }
@@ -141,12 +142,12 @@ public final class App {
             ui.text(f ? on ? "comes along" : "stays" : is == Story.RED ? "rusted" : is == Story.AWAY ? "gone away" : "broken", x, cy + 16 + in, 12.5f, f ? on ? Ui.INK : 0x77756D : Ui.RED, 1);
             if (learn && t % 1 < 0.7) ui.sign(x + bw / 2 - 13, cy - 30, 6, 6, 6, 1.2f, Ui.YELLOW, Ui.INK, 0, 1); }
         y += 178; float room = ui.h - ui.bottom - y - 10, hh = Math.min(room / 2, 176); float cy = y + hh; card(ui.w / 2, cy, ui.w / 2 - 12, hh, View.THREAD[picked]);
-        float x0 = 28; ui.text(Who.NAME[picked], x0, cy - hh + 9, 22, Ui.INK, 0); int fought = st.fought[picked], r = Perks.rank(fought);
-        ui.text("holds " + (Who.HOLD[picked] + (st.perks.has[picked][0] == 1 ? Who.HOLD[picked] / 4 : 0)) + " filings, " + (Who.SPEED[picked] < 3 ? "slow" : Who.SPEED[picked] > 4 ? "fast" : "steady"), ui.w - 28, cy - hh + 16, 14, 0x5A5F6E, 2);
+        float x0 = 28; boolean back = (st.rang >> picked & 1) == 1; ui.text(Who.NAME[picked], x0, cy - hh + 9, 22, Ui.INK, 0); if (back) { float nx = x0 + ui.wide(Who.NAME[picked], 22) + 10; ui.sign(nx + 34, cy - hh + 24, 34, 9, 6, 1.4f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("won back", nx + 34, cy - hh + 15.5f, 13.5f, Ui.INK, 1); } int fought = st.fought[picked], r = Perks.rank(fought);
+        ui.text("holds " + (Who.HOLD[picked] + (st.perks.has[picked][0] == 1 ? Who.HOLD[picked] / 4 : 0) + (back ? Who.HOLD[picked] / 5 : 0)) + " filings, " + (Who.SPEED[picked] < 3 ? "slow" : Who.SPEED[picked] > 4 ? "fast" : "steady"), ui.w - 28, cy - hh + 16, 14, 0x5A5F6E, 2);
         ui.text("Tap: " + Who.TRICK[picked] + ". " + WHAT[picked], x0, cy - hh + 38, 14.5f, 0x3C414E, 0);
         float row = (hh * 2 - 66) / 3, bh = Math.min(26, row / 2 - 4);
         for (int k = 0; k < 3; k++) { float ry = cy - hh + 62 + row * (k + 0.5f); if (k >= r) { int left = Perks.AFTER[k] - fought; ui.sign(ui.w / 2, ry, ui.w / 2 - 26, bh, 9, 1.4f, 0xE2DDCF, 0xB9B4A6, 0, 1); ui.text("Learns more after " + left + (left == 1 ? " more battle" : " more battles"), ui.w / 2, ry - 9.5f, 15, 0x8C887C, 1); continue; }
-            for (int j = 1; j <= 2; j++) { float hw = (ui.w - 60) / 4, x = ui.w / 2 + (j == 1 ? -1 : 1) * (hw + 4); boolean has = st.perks.has[picked][k] == j; float in = ui.button("perk" + k + j, x, ry, hw, bh, has ? Ui.YELLOW : st.perks.has[picked][k] == 0 ? Ui.CREAM : 0xE2DDCF, has ? Ui.INK : Ui.COBALT, 1); String a = Perks.name(picked, k, j), q = Perks.more(picked, k, j); float z = 15.5f; while (ui.wide(a, z) > hw * 2 - 12) z -= 0.4f; ui.text(a, x, ry - bh + 5 + in, z, Ui.INK, 1); z = 12.5f; while (ui.wide(q, z) > hw * 2 - 10) z -= 0.3f; ui.text(q, x, ry + bh - z * 1.5f + in - 2, z, 0x4A4F5C, 1); } }
+            for (int j = 1; j <= 2; j++) { float hw = (ui.w - 60) / 4, x = ui.w / 2 + (j == 1 ? -1 : 1) * (hw + 4); boolean has = st.perks.has[picked][k] == j; float in = ui.button("perk" + k + j, x, ry, hw, bh, has ? Ui.YELLOW : st.perks.has[picked][k] == 0 ? Ui.CREAM : 0xE2DDCF, has ? Ui.INK : Ui.COBALT, 1); String a = Perks.name(picked, k, j), q = Perks.more(picked, k, j); float z = 15.5f; while (ui.wide(a, z) > hw * 2 - 12) z -= 0.4f; ui.text(a, x, ry - bh + 5 + in, z, Ui.INK, 1); z = 12.5f; while (ui.wide(q, z) > hw * 2 - 18) z -= 0.3f; ui.text(q, x, ry + bh - z * 1.5f + in - 4, z, 0x4A4F5C, 1); } }
     }
     static final String[] WHAT = {"A corner for a chain.", "Nothing breaks it for a while.", "Rust is dragged close and dizzy.", "A leap that cuts what it crosses.", "Rust flies back, dizzy.", "Lands hard on a crowd.", "Cuts the rust's chains.", "Hardly anything harms them."};
 
@@ -157,10 +158,10 @@ public final class App {
     private void tidyFree() { teamFree |= 1; for (int i = 1; i < Who.COUNT; i++) if (!may(i)) teamFree &= ~(1 << i); }
     private void free() {
         head("Free battle"); float c = ui.w / 2, y = ui.top + 62;
-        int cols = 4; float bw = (ui.w - 24) / cols, hh = Math.min(50, (ui.h - ui.bottom - y - 340) / 4); for (int i = 0; i < Free.PLACES; i++) { float x = 12 + bw * (i % cols + 0.5f), cy = y + hh + (i / cols) * (hh * 2 + 7); Plate p = Free.look(i); float in = ui.button("place" + i, x, cy, bw / 2 - 4, hh, i == place ? Ui.YELLOW : Ui.CREAM, i == place ? Ui.INK : p.rim, 1); String n = Free.PLACE[i]; float z = 14; while (ui.wide(n, z) > bw - 16) z -= 0.3f; ui.text(n, x, cy - hh + 4 + in, z, Ui.INK, 1); plan(i, x, cy + 4 + in, 34); String s = (keep.cleaned[i] > 0 ? "clean at " + keep.cleaned[i] : "") + (keep.cleaned[i] > 0 && keep.waves[i] > 0 ? ", " : "") + (keep.waves[i] > 0 ? keep.waves[i] + (keep.waves[i] == 1 ? " wave" : " waves") : ""); z = 11.5f; while (ui.wide(s, z) > bw - 12) z -= 0.3f; ui.text(s, x, cy + hh - 17 + in, z, 0x3C414E, 1); }
+        int cols = 4; float bw = (ui.w - 40) / cols, hh = Math.min(50, (ui.h - ui.bottom - y - 340) / 4); for (int i = 0; i < Free.PLACES; i++) { float x = 20 + bw * (i % cols + 0.5f), cy = y + hh + (i / cols) * (hh * 2 + 7); Plate p = Free.look(i); float in = ui.button("place" + i, x, cy, bw / 2 - 4, hh, i == place ? Ui.YELLOW : Ui.CREAM, i == place ? Ui.INK : p.rim, 1); String n = Free.PLACE[i]; float z = 14; while (ui.wide(n, z) > bw - 24) z -= 0.3f; ui.text(n, x, cy - hh + 7 + in, z, Ui.INK, 1); plan(i, x, cy + (hh > 40 ? 4 : 3) + in, Math.min(34, hh - 17)); String s = (keep.cleaned[i] > 0 ? "clean at " + keep.cleaned[i] : "") + (keep.cleaned[i] > 0 && keep.waves[i] > 0 ? ", " : "") + (keep.waves[i] > 0 ? keep.waves[i] + (keep.waves[i] == 1 ? " wave" : " waves") : ""); z = 11.5f; while (ui.wide(s, z) > bw - 12) z -= 0.3f; ui.text(s, x, cy + hh - 17 + in, z, 0x3C414E, 1); }
         y += hh * 4 + 14; two("mode", new String[]{"Clean it", "Hold out"}, mode, c, y + 22); y += 58;
         ui.text(mode == 0 ? "How much rust" : "How thick the waves come", c, y - 4, 15, plate.dark ? Ui.CREAM : Ui.INK, 1); y += 38; for (int i = 1; i <= 5; i++) { float in = ui.button("much" + i, c + (i - 3) * 58, y, 24, 19, i == much ? Ui.YELLOW : Ui.CREAM, Ui.COBALT, 1); ui.text("" + i, c + (i - 3) * 58, y - 11 + in, 18, Ui.INK, 1); } y += 36;
-        ui.text("Who comes along (up to four)", c, y - 4, 15, plate.dark ? Ui.CREAM : Ui.INK, 1); y += 46; float cw = (ui.w - 20) / 8; for (int i = 0; i < Who.COUNT; i++) { float x = 10 + cw * (i + 0.5f); boolean on = (teamFree >> i & 1) == 1; ui.button(may(i) ? "who" + i : null, x, y, cw / 2 - 2.5f, 27, on ? Ui.YELLOW : may(i) ? Ui.CREAM : 0xB4B2AA, may(i) ? View.THREAD[i] : 0x8C8A82, 1); if (may(i)) ui.thing(i, x, y, 15, 0.2f, 0, 1.3f, 1); else ui.text("?", x, y - 13, 20, 0x77756D, 1); }
+        ui.text("Who comes along (up to four)", c, y - 4, 15, plate.dark ? Ui.CREAM : Ui.INK, 1); y += 46; float cw = (ui.w - 36) / 8; for (int i = 0; i < Who.COUNT; i++) { float x = 18 + cw * (i + 0.5f); boolean on = (teamFree >> i & 1) == 1; ui.button(may(i) ? "who" + i : null, x, y, cw / 2 - 2.5f, 27, on ? Ui.YELLOW : may(i) ? Ui.CREAM : 0xB4B2AA, may(i) ? View.THREAD[i] : 0x8C8A82, 1); if (may(i)) ui.thing(i, x, y, 15, 0.2f, 0, 1.3f, 1); else ui.text("?", x, y - 13, 20, 0x77756D, 1); }
         word("fight", "Go", c, ui.h - ui.bottom - 46, 130, 28, true);
     }
     /** A small plan of a place: tins, nests and water. */
@@ -178,7 +179,7 @@ public final class App {
         if (keep.story != null) word("over", sure ? "Tap again: the story starts over" : "Start the story over", c, y + 26, 150, 21, false); word("credits", "Sounds and thanks", c, y + 78, 150, 21, false);
     }
     private void line(String s, float y) { ui.text(s, ui.w / 2, y - 18, 16, Ui.INK, 1); }
-    private void credits() { head("Thanks"); card(ui.w / 2, ui.h / 2 + 20, ui.w / 2 - 16, ui.h / 2 - 70, Ui.COBALT); float y = ui.top + 96; for (String l : new String(dev.asset("credits.txt")).split("\n")) { if (l.trim().length() == 0) { y += 8; continue; } y += ui.lines(l.trim(), 32, y, ui.w - 64, 13.5f, Ui.INK, 0, 1) + 2; } }
+    private void credits() { float t0 = ui.top + 62, t1 = ui.h - ui.bottom - 16; card(ui.w / 2, (t0 + t1) / 2, ui.w / 2 - 16, (t1 - t0) / 2, Ui.COBALT); head("Thanks"); float y = ui.top + 96; for (String l : new String(dev.asset("credits.txt")).split("\n")) { if (l.trim().length() == 0) { y += 8; continue; } y += ui.lines(l.trim(), 32, y, ui.w - 64, 13.5f, Ui.INK, 0, 1) + 2; } }
 
     // ---- Over a battle
 
@@ -195,7 +196,7 @@ public final class App {
     private void judge() {
         told = true; Field f = b.f; show = -1; advice = null; boolean lost = b.result == Battle.LOST; float alone = f.lost == 0 ? 0 : f.alone / (float) f.lost;
         if (sort == LESSON) { Lessons.Lesson l = (Lessons.Lesson) b.level; if (l.passed) keep.learnt |= 1 << l.idea; advice = Lessons.IDEA[l.idea]; save(); return; }
-        if (lost && f.rusted > 0 && alone > 0.5f) { advice = "Most were lost beside a captain without a chain. Two together lose half as many."; show = Lessons.CHAIN; }
+        if (lost && f.rusted > 0 && alone > 0.5f) { advice = "Most were lost beside a captain without a chain. Chained to a friend, you lose half as many."; show = Lessons.CHAIN; }
         else if (f.ground > f.taken && f.ground > 1) { advice = f.ground + " nests were worn down, " + (f.taken == 0 ? "none" : "only " + f.taken) + " won over. A ring is quicker, and leaves you a tin."; show = Lessons.RING; }
         else if (lost && f.won < 15) { advice = "Hardly any rust was won over. Let them crowd in, then close the ring."; show = Lessons.BAIT; }
         else if (lost && f.rusted > 0) { advice = "Captains ran out of filings. Go back to a tin sooner."; show = Lessons.FED; }
@@ -203,24 +204,32 @@ public final class App {
         if (!keep.coach) show = -1;
     }
     private void result() {
-        boolean won = b.result == Battle.WON; if (!told) { judge(); if (sort == STORY && won) finish(); if (sort == OUTSIDE) record(); }
+        boolean won = b.result == Battle.WON; if (!told) { judge(); if (sort == STORY && !won) { st.tries++; if (stored != null) stored.tries = st.tries; } if (sort == STORY && won) finish(); if (sort == OUTSIDE) record(); }
         float in = Math.min(1, (b.ended - 1.5f) * 3); d.shade(0, 0, w, h, 0x14121C, 0.45f * in); if (in < 1) { ui.hits.clear(); return; } ui.hits.clear();
-        float c = ui.w / 2, y = ui.h / 2 - 16; boolean lesson = sort == LESSON; boolean pass = lesson && ((Lessons.Lesson) b.level).passed; float hh = lesson ? 104 : (60 + (won ? 0 : 24) + 62 + (change != null && won ? 46 : 0) + ui.broken(advice, 288, 16).size() * 20 + (show >= 0 && !won ? 48 : 0) + 82) / 2f; card(c, y, 160, hh, won ? Ui.COBALT : Ui.RED);
+        float c = ui.w / 2, y = ui.h / 2 - 16; boolean lesson = sort == LESSON; boolean pass = lesson && ((Lessons.Lesson) b.level).passed; float hh = lesson ? 104 : (60 + (won ? 0 : 24) + 62 + (won ? change.size() * 42 : 0) + ui.broken(advice, 288, 16).size() * 20 + (show >= 0 && !won ? 48 : 0) + (thin() ? 44 : 0) + 88) / 2f; card(c, y, 160, hh, won ? Ui.COBALT : Ui.RED);
         String head = lesson ? pass ? "Learnt!" : "Another time" : won ? "Clean!" : b.level instanceof Free && ((Free) b.level).mode == Free.HOLD ? "Held out for " + ((Free) b.level).wave + " waves" : "Rust got it"; float z = 32; while (ui.wide(head, z) > 280) z -= 1; ui.text(head, c, y - hh + 12, z, won ? Ui.INK : Ui.RED, 1);
         if (lesson) { ui.lines(advice, c, y - 40, 276, 18, 0x3C414E, 1, 1); word("done", "On", c + (pass ? 0 : 64), y + 62, pass ? 110 : 58, 24, true); if (!pass) word("again", "Again", c - 64, y + 62, 58, 24, false); return; }
         float at = y - hh + 60; if (!won) { ui.lines(b.why, c, at, 284, 17, Ui.RED, 1, 1); at += 24; }
-        String[] n = {"won over", "worn down", "lost"}; int[] k = {b.f.won, b.f.killed, b.f.lost}; int[] ink = {0xB07A08, 0x4A4F5C, Ui.RED}; for (int i = 0; i < 3; i++) { float x = c + (i - 1) * 98; ui.text("" + k[i], x, at, 30, ink[i], 1); ui.text(n[i], x, at + 34, 14, 0x5A5F6E, 1); } at += 62;
-        if (change != null && won) { ui.sign(c, at + 17, 142, 19, 9, 1.6f, 0xFFE9A8, View.THREAD[Math.max(0, changeWho)], 0, 1); ui.thing(changeWho, c - 122, at + 17, 13, 0.2f, changeRed ? 0.9f : 0, 1.3f, 1); float q = 16; while (ui.wide(change, q) > 226) q -= 0.4f; ui.text(change, c + 12, at + 17 - q * 0.62f, q, Ui.INK, 1); at += 46; }
+        String[] n = {"nests ringed", "won over", "worn down", "lost"}; int[] k = {b.f.taken, b.f.won, b.f.killed, b.f.lost}; int[] ink = {0xB07A08, 0xB07A08, 0x4A4F5C, Ui.RED}; for (int i = 0; i < 4; i++) { float x = c + (i - 1.5f) * 74; ui.text("" + k[i], x, at, 27, ink[i], 1); ui.text(n[i], x, at + 32, 13, 0x5A5F6E, 1); } at += 62;
+        if (won) for (Object[] g : change) { int w = (Integer) g[0]; String s = (String) g[2]; ui.sign(c, at + 15, 142, 17, 7, 1.6f, 0xFFE9A8, w < Who.COUNT ? View.THREAD[w] : 0x8A6A2A, 0, 1); ui.thing(w, c - 122, at + 15, 13, 0.2f, (Boolean) g[1] ? 0.9f : 0, 1.3f, 1); float q = 16; while (ui.wide(s, q) > 226) q -= 0.4f; ui.text(s, c + 12, at + 15 - q * 0.62f, q, Ui.INK, 1); at += 42; }
         ui.lines(advice, c, at, 288, 16, 0x3C414E, 1, 1); float by = y + hh - 38;
         if (show >= 0 && !won) { float q = ui.button("tip" + show, c, by - 54, 138, 18, 0xF4DDC2, 0xB8622E, 1); ui.thing(14, c - 120, by - 54 + q, 12, 0.1f, 0, 1.2f, 1); ui.text("Let Penny show it", c + 10, by - 64 + q, 16, Ui.INK, 1); }
+        if (thin()) { float ty = by - (show >= 0 ? 98 : 52); small2("thin", "Try with less rust", c, ty); }
         if (won) { word("done", "On", c, by, 132, 25, true); } else { word("again", "Again", c - 52, by, 88, 25, true); word("leave", "Leave", c + 98, by, 46, 25, false); }
     }
-    private String change; private int changeWho; private boolean changeRed;
+    /** After three losses in one place the player may ask for less rust there. It is their choice, and it says what it does. */
+    private boolean thin() { return sort == STORY && b.result == Battle.LOST && st.tries >= 3 && st.thin < 3; }
+    private void small2(String id, String s, float x, float y) { float in = ui.button(id, x, y, 138, 17, Ui.CREAM, Ui.COBALT, 1); ui.text(s, x, y + in - 10, 16, Ui.INK, 1); }
+    /** What the battle changed in the story: whose picture, whether rusty, and the words. */
+    private final java.util.ArrayList<Object[]> change = new java.util.ArrayList<Object[]>();
+    private void note(int thing, boolean red, String s) { change.add(new Object[]{thing, red, s}); }
     /** A battle of the story is won: note what it means. */
     private void finish() {
         was = st.copy(); b.level.after(b, st); for (int i = 0; i < Who.COUNT; i++) if (was.comes(i) || st.comes(i)) st.fought[i]++;
-        change = null; for (int i = 1; i < Who.COUNT; i++) if (st.is[i] != was.is[i]) { changeWho = i; changeRed = st.is[i] == Story.RED; if (st.is[i] == Story.FRIEND) { change = Who.NAME[i] + (was.is[i] == Story.RED ? " is clean again" : " comes with you"); break; } change = Who.NAME[i] + (st.is[i] == Story.RED ? " has rusted" : st.is[i] == Story.BROKEN ? " is broken" : " walks away"); }
-        for (int i = 0; i < Who.COUNT; i++) if (st.is[i] != Story.UNMET) keep.met |= 1 << i; st.tidy(); st.tries = 0; st.at++; if (st.at == Levels.FORK + 1 && st.second == 0) st.second = 1; over = st.copy(); moved = true; save();
+        change.clear(); for (int i = 1; i < Who.COUNT; i++) if (st.is[i] != was.is[i]) { int s = st.is[i]; note(i, s == Story.RED, Who.NAME[i] + (s == Story.FRIEND ? was.is[i] == Story.RED ? " is back, and holds more now" : " comes with you" : s == Story.RED ? st.at == Levels.BRIDGE ? " stays behind" : " has rusted" : s == Story.BROKEN ? " is broken" : " walks away")); }
+            else if ((st.rang >> i & 1) > (was.rang >> i & 1)) note(i, false, Who.NAME[i] + " was won back, and holds more now");
+        if (st.caps > was.caps) note(11, false, st.caps + (st.caps == 8 ? " caps! " : " caps: ") + st.caps + " more filings for each of you"); if (st.pins && !was.pins) note(9, false, "The pin tins stand by you from now on");
+        for (int i = 0; i < Who.COUNT; i++) if (st.is[i] != Story.UNMET) keep.met |= 1 << i; st.tidy(); st.tries = st.thin = 0; st.at++; if (st.at == Levels.FORK + 1 && st.second == 0) st.second = 1; over = st.copy(); moved = true; save();
     }
     private Story over;
     private void record() { Free f = (Free) b.level; if (f.mode == Free.HOLD) keep.waves[f.place] = Math.max(keep.waves[f.place], f.wave); else if (b.result == Battle.WON) keep.cleaned[f.place] = Math.max(keep.cleaned[f.place], f.much); save(); }
@@ -237,8 +246,9 @@ public final class App {
         if (q.startsWith("coach")) { keep.coach = q.endsWith("1"); save(); return; } if (q.startsWith("hard")) { keep.hard = st.hard = num(q, "hard"); if (page == BATTLE) b.harder(); save(); return; }
         if (q.startsWith("tip")) { lessonBack = MAP; lesson(num(q, "tip")); return; }
         if (page == BATTLE) {
+            if (q.equals("thin")) { if (stored != null) stored.thin = Math.min(3, stored.thin + 1); press("again"); return; }
             if (q.equals("pause")) { b.paused = true; b.stopFingers(); } else if (q.equals("on")) b.paused = false;
-            else if (q.equals("again")) { if (sort == STORY) st.tries++; Level l = sort == STORY ? Levels.get(st) : sort == LESSON ? Lessons.get(((Lessons.Lesson) b.level).idea) : again((Free) b.level); if (sort == STORY && stored != null) st = stored.copy(); battle(l, sort); }
+            else if (q.equals("again")) { if (sort == STORY && stored != null) st = stored.copy(); Level l = sort == STORY ? Levels.get(st) : sort == LESSON ? Lessons.get(((Lessons.Lesson) b.level).idea) : again((Free) b.level); battle(l, sort); }
             else if (q.equals("leave")) { if (sort == STORY && stored != null) st = stored.copy(); open(sort == STORY ? MAP : sort == LESSON ? lessonBack : FREE); }
             else if (q.equals("done")) { if (sort == LESSON) open(lessonBack); else if (sort == OUTSIDE) open(FREE); else if (st.at >= Levels.COUNT) tell(Tale.end(st), -1); else tell(Tale.after(st.at - 1, was, over), MAP); }
             else b.press(q); return;
@@ -246,7 +256,7 @@ public final class App {
         if (q.equals("back")) back(); else if (q.equals("home")) open(HOME); else if (q.equals("skip")) then(); else if (q.equals("tale")) { if (!tale.next(snd)) then(); }
         else if (q.equals("play")) { if (keep.story == null || st.at == 0 || st.at >= Levels.COUNT) { st = new Story(); st.hard = keep.hard; stored = st.copy(); ended = false; tell(Tale.start(), BATTLE); } else open(MAP); }
         else if (q.equals("free")) open(FREE); else if (q.equals("lessons")) open(LESSONS); else if (q.equals("settings")) open(SETTINGS); else if (q.equals("credits")) open(CREDITS); else if (q.equals("team")) open(TEAM);
-        else if (q.equals("go")) { if (moveIn > 0) return; if (st.at == Levels.CALL1 && st.first == 0 || st.at == Levels.FORK && st.second == 0) open(CHOOSE); else { stored = st.copy(); battle(Levels.get(st), STORY); } }
+        else if (q.equals("go")) { if (moveIn > 0 || st.at >= Levels.COUNT) return; if (st.at == Levels.CALL1 && st.first == 0 || st.at == Levels.FORK && st.second == 0) open(CHOOSE); else { stored = st.copy(); battle(Levels.get(st), STORY); } }
         else if (q.startsWith("way")) { if (st.at == Levels.CALL1) st.first = num(q, "way"); else st.second = num(q, "way"); save(); stored = st.copy(); battle(Levels.get(st), STORY); }
         else if (q.startsWith("cap")) { int i = num(q, "cap"); if (i == picked) st.swap(i); picked = i; save(); } else if (q.startsWith("perk")) { int k = q.charAt(4) - 48, j = q.charAt(5) - 48; st.perks.has[picked][k] = j; snd.play(Sfx.CLEANED, 0.6f, 1, 0); save(); }
         else if (q.startsWith("place")) { place = num(q, "place"); background(Free.look(place)); } else if (q.startsWith("mode")) mode = num(q, "mode"); else if (q.startsWith("much")) much = num(q, "much"); else if (q.startsWith("who")) { int i = num(q, "who"); if (i != 0) { if ((teamFree >> i & 1) == 1) teamFree &= ~(1 << i); else if (Integer.bitCount(teamFree) < Story.MOST) teamFree |= 1 << i; } }

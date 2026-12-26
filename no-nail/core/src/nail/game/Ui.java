@@ -50,6 +50,8 @@ public final class Ui {
     public float lines(String t, float x, float y, float width, float size, int rgb, int align, float alpha) { float at = y; for (String q : broken(t, width, size)) { text(q, x, at, size, rgb, align, alpha); at += size * 1.24f; } return at - y; }
 
     public void sign(float cx, float cy, float hw, float hh, float corner, float border, int base, int rim, float chips, float alpha) { signs.add(new float[]{cx, cy, hw, hh}); d.sign(cx * s, cy * s, hw * s, hh * s, corner * s, border * s, base, rim, chips, alpha); }
+    /** A piece of enamel with cut corners. */
+    public void plate(float cx, float cy, float hw, float hh, float corner, float border, int base, int rim, float alpha) { signs.add(new float[]{cx, cy, hw, hh}); d.sign(cx * s, cy * s, hw * s, hh * s, corner * s, border * s, base, rim, 0, alpha, 1); }
     public void shadow(float cx, float cy, float hw, float hh, float corner, float alpha) { for (int i = 0; i < 3; i++) d.sign((cx + 1.2f) * s, (cy + 1.8f) * s, (hw + 1.5f - i * 1.5f) * s, (hh + 1.5f - i * 1.5f) * s, (corner + 1) * s, 0.01f, 0x0C0A12, 0x0C0A12, 0, 0.13f * alpha); }
     public void hit(String id, float cx, float cy, float hw, float hh) { Hit q = new Hit(); q.id = id; q.x = cx - hw; q.y = cy - hh; q.w = hw * 2; q.h = hh * 2; hits.add(q); }
     public String at(float px, float py) { float x = px / s, y = py / s; for (int i = hits.size() - 1; i >= 0; i--) { Hit q = hits.get(i); if (x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h) return q.id; } return null; }
@@ -57,7 +59,7 @@ public final class Ui {
     public float button(String id, float cx, float cy, float hw, float hh, int base, int rim, float alpha) {
         boolean down = id != null && id.equals(pressed); float in = down ? 1.6f : 0;
         if (!down) shadow(cx, cy, hw, hh, Math.min(12, hh), alpha);
-        sign(cx, cy + in, hw - in * 0.5f, hh - in * 0.5f, Math.min(12, hh), 3.2f, down ? mix(base, 0, 0.10f) : base, rim, 0, alpha);
+        plate(cx, cy + in, hw - in * 0.5f, hh - in * 0.5f, Math.min(9, hh * 0.42f), 3.0f, down ? mix(base, 0, 0.10f) : base, rim, alpha);
         if (id != null) hit(id, cx, cy, hw + 4, hh + 4);
         return in;
     }

@@ -36,6 +36,7 @@ public final class Tour {
         else if (c.equals("film")) { int n = Integer.parseInt(a[++i]); float gap = f(a[++i]); for (int q = 0; q < n; q++) { run(gap); shots.add(gl.image()); } }
         else if (c.equals("win")) { app.b.win(); run(3); }
         else if (c.equals("lose")) { app.b.lose("Rust got everyone.", "Close the ring sooner."); run(3); }
+        else if (c.equals("add")) { String q = a[++i]; float x = f(a[++i]), y = f(a[++i]); if (q.equals("magnet")) app.b.f.magnet(x, y); else if (q.equals("hopper")) app.b.f.hopper(x, y); else if (q.equals("lid")) app.b.nest(x, y, 20, 1, 16).roams = true; else app.b.f.lump(x, y); }
         else if (c.equals("open")) app.open(Integer.parseInt(a[++i]));
         else if (c.equals("state")) state();
         else if (c.equals("at") || c.equals("map")) { int n = Integer.parseInt(a[++i]); nail.game.Story t = new nail.game.Story(); t.first = Integer.parseInt(a[++i]); t.second = Integer.parseInt(a[++i]); for (int q = 0; q < n; q++) { t.at = q; nail.game.Levels.skip(t, q); } t.at = n; if (c.equals("map")) app.visit(t); else app.begin(t); }

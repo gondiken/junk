@@ -29,7 +29,17 @@ public final class View {
         float q = Math.min(d.w / Field.W, 4000 / fh); if (look == p && h == fh && plate != null) return;
         close(); look = p; h = fh; pw = Math.round(Field.W * q); ph = Math.round(fh * q); plate = d.gl.target(pw, ph); d.plate(plate, pw, ph, p, Field.W, fh);
     }
-    public void close() { if (plate != null) d.gl.delete(plate); plate = null; look = null; }
+    public void close() { if (plate != null) d.gl.delete(plate); plate = null; look = null; for (int i = 0; i < 3; i++) { if (panel[i] != null) d.gl.delete(panel[i]); panel[i] = null; } }
+    /** What lies around the field of a battle: a wall of darker enamel, and a panel above and below it. */
+    private final int[][] panel = new int[3][]; private float upper, lower, pu;
+    public void panels(float upper, float lower) {
+        for (int i = 0; i < 3; i++) if (panel[i] != null) { d.gl.delete(panel[i]); panel[i] = null; } this.upper = upper; this.lower = lower; pu = d.w / 14f;
+        int deep = Ui.mix(look.rim > 0x909090 ? look.base : look.rim, 0x14161E, 0.42f), edge = Ui.mix(deep, 0x0A0A10, 0.55f); float[] tall = {d.h, upper, lower};
+        for (int i = 0; i < 3; i++) { float H = Math.max(8, tall[i]); panel[i] = d.gl.target(d.w, Math.round(H)); d.plate(panel[i], d.w, Math.round(H), new Plate(Plate.SPECKLE, 40 + i, i == 0 ? Ui.mix(deep, 0x101018, 0.35f) : deep, 0xD8DEE8, 0.30f, edge, 0.10f), 14, H / pu); }
+    }
+    private void around() { if (panel[0] != null) d.sheet(panel[0][1], 0, 0, pu, 14, d.h / pu, light); }
+    /** The panels, over a field that is longer than the room for it. */
+    public void frame() { if (panel[0] == null) return; d.sheet(panel[1][1], 0, 0, pu, 14, upper / pu, 1); d.sheet(panel[2][1], 0, d.h - lower, pu, 14, lower / pu, 1); }
 
     public float sx(float x) { return ox + x * s; } public float sy(float y) { return oy + y * s; }
     public float fx(float px) { return (px - ox) / s; } public float fy(float py) { return (py - oy) / s; }
@@ -53,7 +63,7 @@ public final class View {
     public void draw(Field f, float a, float dt) {
         time += dt; shake = Math.max(0, shake - dt * 2.5f);
         float kx = shake * 0.05f * (float) Math.sin(time * 71), ky = shake * 0.05f * (float) Math.cos(time * 63); float ox0 = ox, oy0 = oy; ox += kx * s; oy += ky * s;
-        ground(f);
+        around(); ground(f);
         seen0 = -oy / s - 0.5f; seen1 = (d.h - oy) / s + 0.5f;
         n = 0; int per = Math.max(4, Math.min(10, 6400 / Math.max(1, f.n)));
         boolean dark = look.dark;
@@ -87,9 +97,12 @@ public final class View {
         }
         d.shadows(); int shade = Draw.rgba(0x120E18, dark ? 0.55f : 0.32f);
         for (int i = 0; i < n; i++) { int o = i * 7; float up = q[o + 6], w = 0.028f + 0.10f * up; d.splinter(ox + (q[o] + w * 0.8f) * s, oy + (q[o + 1] + w) * s, q[o + 2], q[o + 3], (q[o + 4] * (1 - 0.35f * up) + 0.05f * up) * s, q[o + 5] * 1.5f * s, shade, 0); }
-        d.things(); for (Pole p : f.poles) if (!p.captain() && p.kind != Pole.COIN) low(p);
-        d.splinters(); for (int i = 0; i < n; i++) { int o = i * 7; d.splinter(ox + q[o] * s, oy + q[o + 1] * s, q[o + 2], q[o + 3], q[o + 4] * (1 - 0.45f * q[o + 6]) * s, q[o + 5] * s, Draw.rgba(col[i], 1), two[i]); }
-        d.things(); for (Pole p : f.poles) if (p.captain()) captain(p, a); for (Pole p : f.poles) if (p.kind == Pole.COIN) low(p); d.flush();
+        d.things(); for (Pole p : f.poles) if (!p.captain() && p.kind != Pole.COIN && p.leap == 0) low(p);
+        d.splinters(); for (Pole p : f.poles) { if (p.kind == Pole.HOPPER && p.ready > 0) { float w = 0.6f + 0.4f * Math.max(0, p.wait); loop(p.lx, p.ly, 1.15f * w, 26, 0xE05A1C, 0.95f, time * 3); loop(p.lx, p.ly, 0.45f * w, 12, 0xE05A1C, 0.95f, -time * 3); } if (p.kind == Pole.MAGNET) for (int k = 0; k < 3; k++) { float w = (time * (p.side == 1 ? -0.5f : -0.4f) + k / 3f) % 1; if (w < 0) w += 1; loop(p.x, p.y, 0.8f + 1.5f * w, 30, p.side == 1 ? 0xD8402C : 0xF7C52E, 0.55f * (1 - w), k); } }
+         for (int i = 0; i < n; i++) { int o = i * 7; d.splinter(ox + q[o] * s, oy + q[o + 1] * s, q[o + 2], q[o + 3], q[o + 4] * (1 - 0.45f * q[o + 6]) * s, q[o + 5] * s, Draw.rgba(col[i], 1), two[i]); }
+        // A loop of their own thread round everybody of ours, so that they are told apart in a crowd.
+        for (Pole p : f.poles) if (p.captain() && p.side == 0 && p.leap == 0) { loop(p.x + 0.03f, p.y + 0.05f, 0.80f, 24, 0x120E18, 0.45f, p.turn); loop(p.x, p.y, 0.80f, 24, THREAD[p.who], 1, p.turn); if (f.perks.back[p.who]) loop(p.x, p.y, 0.92f, 30, 0xF7C52E, 1, -p.turn); }
+        d.things(); for (Pole p : f.poles) if (p.captain()) captain(p, a); for (Pole p : f.poles) if (p.kind == Pole.COIN || p.kind == Pole.HOPPER && p.leap > 0) low(p); d.flush();
         ox = ox0; oy = oy0;
     }
 
@@ -100,8 +113,13 @@ public final class View {
         d.gl.renew(mask, mw, 0, mh, m);
         d.ground(plate[1], mask, mw, mh, ox, oy, s, Field.W, h, time, light);
     }
+    /** A ring of short splinters on the ground. */
+    private void loop(float x, float y, float r, int k, int rgb, float alpha, float turn) { int c = Draw.rgba(rgb, alpha), t = Draw.four(0, 0.4f, 0.3f, 0); for (int i = 0; i < k; i++) { float a = turn + i * 6.28319f / k, cs = (float) Math.cos(a), sn = (float) Math.sin(a); d.splinter(ox + (x + r * cs) * s, oy + (y + r * sn) * s, -sn, cs, 2.3f * r / k * s, 0.055f * s, c, t); } }
     /** What lies flat: tins, nests, tacks. */
     private void low(Pole p) {
+        if (p.kind == Pole.MAGNET || p.kind == Pole.HOPPER || p.roams) {
+            boolean hop = p.kind == Pole.HOPPER, lid = p.roams; int id = hop ? 13 : lid ? 15 : 10; float up = p.leap > 0 ? (float) Math.sin(Math.PI * (1 - p.leap / Field.HOP)) : 0, r = (hop ? 0.86f : lid ? 0.98f : 0.70f) * (1 + 0.35f * up), sq = hop && p.ready > 0 ? 1 - 0.18f * Math.max(0, 1 - p.wait) : 1, tn = hop ? 0.12f * (float) Math.sin(time * (p.ready > 0 ? 38 : 3)) + up * 6.28f * (1 - p.leap / Field.HOP) * 0 : p.turn;
+            d.thingShadow(id, ox + (p.x + 0.09f + 0.5f * up) * s, oy + (p.y + 0.13f + 0.9f * up) * s, r * s, tn, 1, sq, 3, 0.9f - 0.3f * up); d.thing(id, ox + p.x * s, oy + (p.y - 0.8f * up) * s, r * s, tn, 1, sq, p.side == 0 ? 0 : p.kind == Pole.MAGNET ? 0.12f : 0.55f, 1.2f, 0, 1); return; }
         if (p.kind == Pole.COIN || p.kind == Pole.LUMP) { boolean c = p.kind == Pole.COIN; float r = c ? 0.72f : 0.55f + 0.35f * p.health; float up = c ? 0 : 0.05f; d.thingShadow(c ? 14 : 12, ox + (p.x + 0.12f) * s, oy + (p.y + 0.17f) * s, r * s, p.turn, 1, 1, 3, 1); d.thing(c ? 14 : 12, ox + p.x * s, oy + (p.y - up) * s, r * s, p.turn, 1, 1, 0, 1.25f, 0, 1); return; }
         int id = p.kind == Pole.TACK ? 8 : p.kind == Pole.SMALL ? 11 : p.kind == Pole.TIN ? 9 : 12; float r = p.kind == Pole.TACK ? p.grown > 0 ? 0.46f : 0.34f : p.kind == Pole.SMALL ? 0.42f : p.kind == Pole.TIN ? p.grown > 0 ? 0.98f : 0.74f : 0.46f + 0.22f * p.health, x = p.x + (p.kind == Pole.TACK && p.health < 1 ? 0.03f * (float) Math.sin(time * 40) : 0), tn = p.kind == Pole.SMALL ? p.turn : p.id * 1.7f;
         d.thingShadow(id, ox + (x + 0.07f) * s, oy + (p.y + 0.10f) * s, r * s, tn, 1, 1, 3, 0.8f);

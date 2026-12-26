@@ -35,11 +35,11 @@ public final class Free extends Level {
         Field f = b.f; float x0 = place == 7 ? 3 : 1.4f, x1 = 10 - x0; wait -= Field.DT; int tins = f.count(Pole.TIN, 0);
         if (mode == HOLD) {
             if (tins == 0) { b.lose("Every tin was lost.", "Keep the ring where the tins are."); return; }
-            if (wait <= 0 || f.filings(1) < 3 && wait < 8 && wave > 0) { float y = wave % 2 == 0 ? 1.2f : h - 1.2f; int k = 10 + wave * 4; f.flakes(x0, y, k, 1.2f); f.flakes(x1, wave % 3 == 0 ? h - y : y, k, 1.2f); if (wave % 4 == 2) f.splinters(5, y, 10 + wave * 2, 1.0f); if (wave % 4 == 3) for (int i = 0; i <= wave / 8; i++) f.lump(i % 2 == 0 ? x0 : x1, h - y); if (wave > 3 && wave % 2 == 0) f.coin(wave % 4 == 0 ? 0 : 10, h * 0.45f, wave % 4 == 0 ? 3.4f : -3.4f, 0.7f); if (wave % 5 == 4) { float[] q = NESTS[place][wave / 5 % 5]; b.nest(q[0], q[1], 18, 1.1f, 18); } wave++; wait = 15; b.sound(Sfx.WARN); }
-            b.goal("Wave", 12, wave);
+            if (wait <= 0 || f.filings(1) < 3 && wait < 8 && wave > 0) { float y = wave % 2 == 0 ? 1.2f : h - 1.2f; int k = 10 + wave * 4; f.flakes(x0, y, k, 1.2f); f.flakes(x1, wave % 3 == 0 ? h - y : y, k, 1.2f); if (wave % 4 == 2) f.splinters(5, y, 10 + wave * 2, 1.0f); if (wave % 4 == 3) for (int i = 0; i <= wave / 8; i++) f.lump(i % 2 == 0 ? x0 : x1, h - y); if (wave > 3 && wave % 2 == 0) f.coin(wave % 4 == 0 ? 0 : 10, h * 0.45f, wave % 4 == 0 ? 3.4f : -3.4f, 0.7f); if (wave % 5 == 2) f.hopper(x0, y); if (wave % 6 == 5) f.magnet(x1, h - y); if (wave % 7 == 6) b.nest(5, y, 16, 1, 16).roams = true; if (wave % 5 == 4) { float[] q = NESTS[place][wave / 5 % 5]; b.nest(q[0], q[1], 18, 1.1f, 18); } wave++; wait = 15; b.sound(Sfx.WARN); }
+            b.goal("Wave", -1, wave);
         } else {
-            if (wait <= 0) { wait = 24 - much; wave++; f.flakes(wave % 2 == 0 ? x0 : x1, 1.2f, 8 + much * 3 + wave * 2, 1.2f); if (much > 2 && wave % 3 == 0) f.lump(5, 1.4f); if (much > 1 && wave % 3 == 1) f.splinters(x1, h - 1.4f, 8 + much * 3, 0.9f); if (much > 3 && wave % 2 == 0) f.coin(0, h / 2, 3.4f, 0.5f); }
-            b.goal("Clean up the rust", 12, b.nests()); if (b.nests() == 0) { f.thick = 0.2f; wait = Math.max(wait, 5); if (f.filings(1) < 5 && f.count(Pole.LUMP, 1) == 0) b.win(); }
+            if (wait <= 0) { wait = 24 - much; wave++; f.flakes(wave % 2 == 0 ? x0 : x1, 1.2f, 8 + much * 3 + wave * 2, 1.2f); if (much > 2 && wave % 3 == 0) f.lump(5, 1.4f); if (much > 1 && wave % 3 == 1) f.splinters(x1, h - 1.4f, 8 + much * 3, 0.9f); if (much > 1 && wave % 4 == 2) f.hopper(x0, 1.4f); if (much > 2 && wave % 5 == 4) f.magnet(x1, 1.4f); if (much > 3 && wave % 5 == 0) b.nest(5, 1.4f, 16, 1, 16).roams = true; if (much > 3 && wave % 2 == 0) f.coin(0, h / 2, 3.4f, 0.5f); }
+            b.goal("Clean up the rust", 12, b.nests()); if (b.nests() == 0) { f.thick = 0.2f; wait = Math.max(wait, 5); if (f.filings(1) < 5 && f.beasts() == 0) b.win(); }
         }
     }
 }

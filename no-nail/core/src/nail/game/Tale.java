@@ -78,7 +78,8 @@ public final class Tale {
             if (p[6] > 0) { ui.d.things(); ui.d.thingShadow(id, x * ui.s, y * ui.s, r * ui.s, turn, 1, 1, 2, 0.42f * in); ui.d.flush(); } else ui.thing(id, x, y, r, turn, f[5] + (p[5] - f[5]) * k, s.dark ? 1.5f : 1.3f, in); }
         ui.lines(s.words, ui.w / 2, ui.h - 122 - ui.bottom - (ui.broken(s.words, 300, 23).size() - 1) * 14, 300, 23, s.dark ? Ui.CREAM : Ui.INK, 1, Math.min(1, t * 2));
         ui.hit("tale", ui.w / 2, ui.h / 2, ui.w / 2, ui.h / 2);
-        if (t > 1.2f) { float b = 0.6f + 0.4f * (float) Math.sin(t * 4); for (int i = 0; i < scenes.size(); i++) ui.sign(ui.w / 2 + (i - (scenes.size() - 1) / 2f) * 14, ui.h - 44 - ui.bottom, i == at ? 4 : 3, i == at ? 4 : 3, 4, 0.1f, i <= at ? Ui.YELLOW : Ui.GREY, 0, 0, i == at ? b : 0.6f); }
+        if (t > 2.0f && at == 0) { ui.plate(ui.w / 2, ui.h - 28 - ui.bottom, 44, 13, 5, 2, Ui.CREAM, Ui.COBALT, Math.min(1, (t - 2) * 2)); ui.text("Tap", ui.w / 2, ui.h - 37.5f - ui.bottom, 15, Ui.INK, 1, Math.min(1, (t - 2) * 2)); }
+        if (t > 1.2f) { float b = 0.6f + 0.4f * (float) Math.sin(t * 4); for (int i = 0; i < scenes.size(); i++) ui.sign(ui.w / 2 + (i - (scenes.size() - 1) / 2f) * 14, ui.h - 54 - ui.bottom, i == at ? 4 : 3, i == at ? 4 : 3, 4, 0.1f, i <= at ? Ui.YELLOW : Ui.GREY, 0, 0, i == at ? b : 0.6f); }
     }
     private static float fall(float a) { if (a <= 0) return 0; if (a < 0.7f) return a * a / 0.49f; float q = (a - 0.7f) / 0.3f; return 1 - 0.10f * (float) Math.sin(q * Math.PI) * (1 - q); }
     /** On to the next picture; false when that was the last. */

@@ -31,7 +31,7 @@ public final class Draw {
         // Cobalt lines by hand along the edge, with a row of dabs between them.
         + " if (kind == 1) { vec2 n = min(w, size - w); float R = 1.1; vec2 k = R - n; float q = k.x > 0.0 && k.y > 0.0 ? R - length(k) : min(n.x, n.y); ink = (1.0 - smoothstep(0.045, 0.07, abs(q - 0.50))) * 0.9; ink = max(ink, (1.0 - smoothstep(0.018, 0.04, abs(q - 0.98))) * 0.8); float along = n.x < n.y ? w.y : w.x; vec2 u = vec2((fract(along * 1.9) - 0.5) / 1.9, q - 0.74); u = vec2(u.x + u.y * 0.7, u.y - u.x * 0.2); ink = max(ink, (1.0 - smoothstep(0.075, 0.105, length(u * vec2(1.0, 0.62)))) * 0.75 * step(0.9, max(n.x, n.y))); }\n"
         + " if (kind == 2) { vec2 g = abs(fract(w * 0.5) - 0.5) * 2.0; float a = step(0.5, g.x), b = step(0.5, g.y); ink = (a + b) * 0.16; }\n"
-        + " if (kind == 3) { vec2 q = w * 5.2; ivec2 i = ivec2(floor(q)); float best = 0.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { ivec2 n = i + ivec2(x, y); float r = hash(n + int(seed)); vec2 at = vec2(n) + vec2(hash(n + 31), hash(n + 57)); float s = 0.05 + 0.24 * r * r * r; best = max(best, 1.0 - smoothstep(s, s + 0.12, length(q - at))); } ink = best * 0.95; }\n"
+        + " if (kind == 3) { vec2 q = w * 5.2; ivec2 i = ivec2(floor(q)); float best = 0.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { ivec2 n = i + ivec2(x, y); float r = hash(n + int(seed)); vec2 at = vec2(n) + vec2(hash(n + 31), hash(n + 57)); float s = 0.03 + 0.17 * r * r * r; best = max(best, 1.0 - smoothstep(s, s + 0.12, length(q - at))); } ink = best * (0.95 - 0.55 * step(uBase.r + uBase.g + uBase.b, 1.1)); }\n"
         + " if (kind == 4) { float d = abs(length(w - size * vec2(0.5, 0.5)) - 3.6); ink = (1.0 - smoothstep(0.10, 0.13, d)) * 0.8; d = abs(length(w - size * vec2(0.5, 0.5)) - 3.25); ink = max(ink, (1.0 - smoothstep(0.03, 0.05, d)) * 0.8); }\n"
         + " if (kind == 5) { float s = abs(fract(w.y * 0.32 + 0.06 * sin(w.x * 1.1 + seed)) - 0.5); ink = (1.0 - smoothstep(0.10, 0.125, s)) * 0.30; }\n"
         // Stencil paint is thin at places and never quite covers.
@@ -49,7 +49,7 @@ public final class Draw {
         // Light lies across the glossy coat in one soft bank.
         + " float bank = p.x * 0.80 + p.y * 0.60 + (fbm(p * 0.5 + seed) - 0.5) * 1.6; float shine = smoothstep(4.6, 5.6, bank) * (1.0 - smoothstep(6.4, 7.8, bank));\n"
         + " c += (vec3(1.0) - c) * shine * uRim.a * 0.42 * (1.0 - rim);\n"
-        + " o = vec4(d < 0.0 ? vec3(0.0) : c, 1.0) ;\n"
+        + " o = vec4(c, 1.0) * smoothstep(-0.02, 0.01, d);\n"
         + "}";
 
     /** The plate with what has happened on it: rust, water, the shine of a closing ring. The mask holds rust, water, shine, ring colour. */
@@ -63,7 +63,7 @@ public final class Draw {
         + " float wet = smoothstep(0.47, 0.50, wl); vec2 grad = vec2(wx, wy); float shore = 1.0 - smoothstep(0.50, 0.66, wl);\n"
         // The plate under water is seen a little moved.
         + " vec2 rip = vec2(noise(p * 2.3 + uTime.x * 0.35), noise(p * 2.3 + 20.0 - uTime.x * 0.31)) - 0.5;\n"
-        + " vec3 c = texture(uPlateMap, uv + wet * (rip * 0.012 - grad * 0.02)).rgb;\n"
+        + " vec3 c = texture(uPlateMap, uv + wet * (rip * 0.012 - grad * 0.02)).rgb; float whole = texture(uPlateMap, uv).a;\n"
         // Rust: a dark heart, orange around it, and a thin tide line where it ends.
         + " float r = m.r * 1.15 + (n - 0.5) * 0.62 + (f - 0.5) * 0.22; float stain = smoothstep(0.30, 0.56, r);\n"
         + " vec3 rust = mix(vec3(0.86, 0.50, 0.20), vec3(0.62, 0.25, 0.07), smoothstep(0.50, 0.95, r)); rust = mix(rust, vec3(0.27, 0.10, 0.045), smoothstep(0.98, 1.35, r + (f - 0.5) * 0.5));\n"
@@ -79,7 +79,7 @@ public final class Draw {
         // A ring that is closing: the enamel begins to gleam inside.
         + " float ring = m.b; float sweep = smoothstep(0.35, 0.0, abs(fract((p.x + p.y) * 0.12 - uTime.x * 0.55) - 0.5)); vec3 gl = m.a > 0.5 ? vec3(1.0, 0.98, 0.86) : vec3(0.95, 0.38, 0.10);\n"
         + " c = mix(c, gl, ring * (0.34 + 0.40 * sweep));\n"
-        + " c *= uTime.y; o = vec4(c, 1.0);\n"
+        + " c *= uTime.y; o = (vec4(c, 1.0)) * whole;\n"
         + "}";
 
     /** One splinter of iron. vOne: colour and how much is seen; vTwo: standing up, glint, matt. */
@@ -114,10 +114,14 @@ public final class Draw {
     private static final String PLAIN = HEAD + "void main() { o = vec4(vOne.rgb, 1.0) * vOne.a; }";
     /** A small enamel plate, a disc or a ring: vUv in pixels from the middle; vTwo: kind, corner, border; vTurn: half size. */
     private static final String SIGN = HEAD
-        + "uniform vec4 uEdge; void main() { vec2 q = abs(vUv) - vTurn + uEdge.x; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uEdge.x; d += (noise(vAt * 0.02) - 0.5) * 1.5;\n"
+        + "uniform vec4 uEdge; void main() { vec2 q = abs(vUv) - vTurn + uEdge.x; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uEdge.x; bool plate = uEdge.z > 0.5; if (plate) { vec2 k = abs(vUv) - vTurn; d = max(max(k.x, k.y), uEdge.x * 0.85 - length(k)); } d += (noise(vAt * 0.02) - 0.5) * 1.5;\n"
         + " float aa = 1.0 - smoothstep(-0.75, 0.75, d); float b = uEdge.y; float up = -(vUv.x / vTurn.x * 0.45 + vUv.y / vTurn.y * 0.9);\n"
         + " vec3 c = vOne.rgb * (0.97 + 0.06 * fbm(vAt * 0.011)); c += (1.0 - c) * 0.16 * smoothstep(0.15, 0.0, abs(vUv.x / vTurn.x * 0.3 + vUv.y / vTurn.y + 0.55));\n"
         + " vec3 r = vTwo.rgb * (0.95 + 0.30 * up) + smoothstep(b * 0.35, 0.0, abs(d + b * 0.62)) * 0.45 * max(0.0, up);\n"
+        // A real enamel sign: a dark edge, a thin painted line, two screws, and chips where it was knocked.
+        + " if (plate) { float e = smoothstep(-b * 0.62 - 0.7, -b * 0.62 + 0.7, d), ln = smoothstep(b * 0.24 + 0.7, b * 0.24 - 0.2, abs(d + b * 1.75)); c *= 1.0 - 0.10 * smoothstep(-b * 5.0, 0.0, d); c = mix(c, vTwo.rgb, max(e, ln * 0.92));\n"
+        + "  if (vTurn.x > vTurn.y * 2.4 && vTurn.x > b * 26.0) { vec2 sc = vec2(abs(vUv.x) - vTurn.x + b * 4.6, vUv.y); float r = length(sc); float R = b * 1.25; vec3 m = vec3(0.60, 0.61, 0.63) * (1.0 - 0.45 * (sc.x + sc.y) / R * sign(1.0)); m *= 1.0 - 0.6 * smoothstep(0.8, 0.0, abs(sc.x * 0.8 - sc.y * 0.6) - b * 0.12); c *= 1.0 - 0.35 * smoothstep(R * 1.9, R, r); c = mix(c, m, smoothstep(R + 0.7, R - 0.7, r)); }\n"
+        + "  float ed = smoothstep(-b * 3.2, 0.0, d), kn = fbm(vAt * 0.045 / max(0.5, b * 0.22)) + ed * 0.17 - (1.0 - smoothstep(-b * 5.0, -b * 3.2, d)); c = mix(c, vec3(0.52, 0.24, 0.09), smoothstep(0.80, 0.815, kn)); c = mix(c, vec3(0.13, 0.12, 0.14), smoothstep(0.825, 0.84, kn)); o = vec4(c, 1.0) * aa * vOne.a; return; }\n"
         + " float inb = smoothstep(-b - 0.75, -b + 0.75, d); c *= 1.0 - 0.22 * smoothstep(-b * 2.4, -b, d) * (1.0 - inb); c = mix(c, r, inb);\n"
         + " float ch = fbm(vAt * 0.055) + inb * 0.05; c = mix(c, vec3(0.13, 0.13, 0.16), smoothstep(0.765, 0.785, ch) * uEdge.w);\n"
         + " float sh = (1.0 - smoothstep(-2.0, b * 1.6 + 6.0, d)) * 0.0; o = vec4(c, 1.0) * aa * vOne.a; }";
@@ -181,6 +185,9 @@ public final class Draw {
     }
     private void c4(int at, int rgb, float a) { gl.set4(at, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, a); }
 
+    /** A piece of enamel as it is, from x, y on, one unit being s wide. */
+    public void sheet(int map, float x, float y, float s, float fw, float fh, float light) { if (blank < 0) blank = gl.texture(1, 1, new byte[4], false); ground(map, blank, 1, 1, x, y, s, fw, fh, 0, light); }
+    private int blank = -1;
     public void ground(int map, int mask, int mw, int mh, float x, float y, float s, float fw, float fh, float time, float light) {
         flush(); gl.use(ground); gl.set4(screen[1], 2f / w, 2f / h, 1, 0);
         gl.bind(0, map); gl.setSampler(gMap, 0); gl.bind(1, mask); gl.setSampler(gMask, 1);
@@ -215,8 +222,10 @@ public final class Draw {
     public void letter(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int one) { quad(x0, y0, x1, y1, u0, v0, u1, v1, 1, 0, one, 0); }
     public void shade(float x0, float y0, float x1, float y1, int rgb, float a) { use(6, plain); int c = rgba(rgb, a); quad(x0, y0, x1, y1, 0, 0, 1, 1, 1, 0, c, c); flush(); }
     /** An enamel sign with a rolled border. */
-    public void sign(float cx, float cy, float hw, float hh, float corner, float border, int base, int rim, float chips, float seen) {
-        use(7, sign); gl.set4(sEdge, corner, border, 0, chips);
+    public void sign(float cx, float cy, float hw, float hh, float corner, float border, int base, int rim, float chips, float seen) { sign(cx, cy, hw, hh, corner, border, base, rim, chips, seen, 0); }
+    /** style 1: a sign with cut corners, a painted line and screws. */
+    public void sign(float cx, float cy, float hw, float hh, float corner, float border, int base, int rim, float chips, float seen, int style) {
+        use(7, sign); gl.set4(sEdge, corner, border, style, chips);
         quad(cx - hw - 1, cy - hh - 1, cx + hw + 1, cy + hh + 1, -hw - 1, -hh - 1, hw + 1, hh + 1, hw, hh, rgba(base, seen), rgba(rim, 1)); flush();
     }
 }

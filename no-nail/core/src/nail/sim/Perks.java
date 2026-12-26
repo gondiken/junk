@@ -6,6 +6,8 @@ public final class Perks {
     public static final int[] AFTER = {1, 4, 8};
     /** For each captain and rank: 0 nothing yet, 1 or 2 what was chosen. */
     public final int[][] has = new int[Who.COUNT][3];
+    /** Won back from rust once: holds a fifth more. */
+    public final boolean[] back = new boolean[Who.COUNT];
     public static final String[][] SECOND = {{"Tougher tacks", "Cheaper tacks"}, {"Longer lock", "Locked chains bite"}, {"Wider pull", "Pull harder"}, {"Longer dart", "Wider dart"}, {"Louder ring", "Longer ring"}, {"Bigger stomp", "Longer jump"}, {"Wider snip", "Deeper snip"}, {"Shut for longer", "Shut and sting"}};
     public static final String[] FIRST = {"More filings", "Faster"}, THIRD = {"Longer reach", "Stronger chains"};
     public static final String[][] SECOND_MORE = {{"They stand three times as long", "7 filings instead of 12, up to 6"}, {"10 seconds instead of 6", "They wear rust down twice as fast"}, {"Draws from a third further", "What is pulled is dizzy for longer"}, {"Half as far again", "Hits twice as wide"}, {"Reaches a third further", "Rust is dizzy twice as long"}, {"Hits half as wide again", "Half as far again"}, {"Cuts chains further away", "Also hurts what is around"}, {"10 seconds instead of 6", "Filings hit twice as hard while shut"}};

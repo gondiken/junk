@@ -156,8 +156,17 @@ def penny():
     for sx in (-1, 1): t.put(rod(np.abs(np.hypot(X - sx * .13, Y + .14) - .085), .03), C * 1.2, .8, .15); t.put(np.where(np.hypot(X - sx * .13, Y + .14) < .035, .03, -1), C * .6, .8, .15); q, u, e = seg(sx * .10, -.30, sx * .25, -.40); t.put(rod(q, .035), C * 1.1, .8, .13)
     for i in range(3): q, u, e = seg(-.12 + i * .12, .12, -.12 + i * .12, .30); t.put(rod(q, .02), C * .9, .7, .17)
     g = np.clip(GRIME * 3 + .1, 0, 1) * (t.h < .13); t.c = t.c * (1 - g[..., None] * .6) + np.array([.24, .56, .47]) * g[..., None] * .6; return t
-def lamp(): return nut()
-THINGS = [nail, key, horseshoe, needle, bell, spring, scissors, lock, tack, tin, nut, cap, plug, blade, penny, nut]
+def magnet():  # a button from the fridge door: red enamel in an iron cup
+    t = Thing(); r = np.hypot(X, Y); t.put(slab(r - .74, .20, .07), IRON * 1.25, .7); t.put(np.where(r < .60, .10 * np.sqrt(np.clip(1 - (r / .64)**2, 0, 1)) + .02, -1), np.array([.72, .10, .08]), 1., .17)
+    m = (np.abs(r - .42) < .035) & (t.h > 0); t.c[m] = (.95, .90, .78); k = np.minimum(box(-.15, 0, .055, .17), np.minimum(box(.15, 0, .055, .17), np.maximum(np.abs(np.hypot(X, Y + .16) - .15) - .055, Y + .14))); t.c[k < 0] = (.95, .90, .78); return t
+def wingnut():  # hops on its two wings
+    t = Thing(); r = np.hypot(X, Y)
+    for sx in (-1, 1): q = np.hypot((X - sx * .50) / 1.15, (Y + .06 + .16 * np.abs(X)) / .74); t.put(np.where(q < .36, .20 * np.sqrt(np.clip(1 - (q / .37)**4, 0, 1)) + .01, -1), STEEL * .72, .7); d, u, e = seg(sx * .20, 0, sx * .46, -.10); t.put(rod(d, .15), STEEL * .72, .7)
+    t.put(slab(np.maximum(r - .34, .15 - r), .34, .10), STEEL * .8, .8); m = (r < .19) & (r >= .15) & (t.h > 0); t.h = np.where(m, .2, t.h); return t
+def lid():  # of a jam jar, knurled at the rim
+    t = Thing(); r = np.hypot(X, Y); a = np.arctan2(Y, X); R = .86 + .018 * np.cos(a * 44); t.put(np.where(r < R, .20 * np.sqrt(np.clip(1 - np.clip((r - .72) / (R - .72), 0, 1)**2, 0, 1)) * (1 - .10 * (np.cos(a * 44) < 0) * (r > .74)) + .003, -1), np.array([.80, .72, .50]), .6)
+    t.h = np.where(r < .60, t.h - .035, t.h); m = np.abs(r - .62) < .025; t.h = np.where(m, t.h + .02, t.h); g = (r < .58) & (((X * 5 + .5) % 1 < .5) ^ ((Y * 5 + .5) % 1 < .5)); t.c[g] = (.70, .22, .16); return t
+THINGS = [nail, key, horseshoe, needle, bell, spring, scissors, lock, tack, tin, magnet, cap, plug, wingnut, penny, lid]
 def bake(f):
     t = f(); m = t.h > 0; h = np.where(m, t.h + (t.p > .01) * (PIT * .012 + FINE * .006), 0)
     dx = np.gradient(blur(h, 1.6), axis=1) * N / 2; dy = np.gradient(blur(h, 1.6), axis=0) * N / 2

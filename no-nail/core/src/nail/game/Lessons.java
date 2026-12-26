@@ -44,7 +44,7 @@ public final class Lessons {
                 if (b.stage == 0) { if (b.since > 0.4f) { b.say(PENNY, "They want your pins. Stretch a chain across!"); b.next(); } }
                 else if (b.stage == 1) { if (b.since > 3.0f) { f.flakes(5, 1.4f, 40, 1.8f); b.next(); } }
                 if (b.stage > 0) { if (away(n, 3.4f, 11.2f)) b.show(Who.NAIL, 3.4f, 11.2f); else if (away(k, 6.5f, 11.2f)) b.show(Who.KEY, 6.5f, 11.2f); else b.unshow(); }
-                if (b.stage > 1) { boolean chain = n != null && k != null && f.between(n, k) != null && f.between(n, k).whole; int by = f.near(5, 11.0f, 3.5f, 1); if (chain && by > 6) held += Field.DT; if (chain && f.filings(1) < 6) held += 9; b.bar(NAME[idea], 0, Math.min(1, held / 8)); if (held > 8) right(b); else if (tin.side != 0) wrong(b, "They got round you. In front of the tin!"); else if (f.filings(1) == 0) wrong(b, "Fought off, but no chain. Try with one!"); }
+                if (b.stage > 1) { boolean chain = n != null && k != null && f.between(n, k) != null && f.between(n, k).whole; int by = f.near(5, 11.0f, 3.5f, 1); if (chain && by > 6) held += Field.DT; if (chain && held > 4 && f.filings(1) < 6) held += 9; b.bar(NAME[idea], 0, Math.min(1, held / 8)); if (held > 8) right(b); else if (tin.side != 0) wrong(b, "They got round you. In front of the tin!"); else if (f.filings(1) == 0) wrong(b, "Fought off, but no chain. Try with one!"); }
             } else if (idea == RING || idea == TACKS) {
                 if (b.stage == 0 && b.since > 0.4f) { b.say(PENNY, idea == RING ? "Three corners round the nest. Closed!" : "Tap Nail for a tack. That's your third corner."); if (idea == TACKS) b.showTap(Who.NAIL); b.next(); }
                 if (idea == RING && b.stage > 0) { if (away(n, 3.6f, 7.6f)) b.show(Who.NAIL, 3.4f, 7.6f); else if (away(s, 6.6f, 7.6f)) b.show(Who.SHOE, 6.6f, 7.6f); else if (away(k, 5, 4.6f)) b.show(Who.KEY, 5, 4.6f); else b.unshow(); }
@@ -55,7 +55,7 @@ public final class Lessons {
                 else if (b.stage == 1) { if (b.since > 1.8f) { f.flakes(0.9f, 5.0f, 24, 0.9f); f.flakes(0.9f, 8.0f, 24, 0.9f); b.next(); } }
                 else if (b.stage == 2) { if (in >= 14) { b.hush(); b.say(PENNY, "Now! Shut!"); b.next(); } }
                 if (b.stage == 3) { if (away(n, 3.4f, 7.5f)) b.show(Who.NAIL, 3.4f, 7.5f); else if (away(k, 6.6f, 7.5f)) b.show(Who.KEY, 6.6f, 7.5f); else if (away(s, 5, 4.6f)) b.show(Who.SHOE, 5, 4.6f); else b.unshow(); }
-                b.bar(NAME[idea], 0, Math.min(1, f.won / 12f)); if (f.won >= 12) right(b); else if (tin.side != 0) wrong(b, "The tin is lost. Close sooner!"); else if (b.stage >= 2 && b.since > 2 && all == 0) wrong(b, "Fought off, none won over. Wait, then shut!");
+                b.bar(NAME[idea], 0, Math.min(1, f.won / 30f)); if (f.won >= 30) right(b); else if (tin.side != 0) wrong(b, "The tin is lost. Close sooner!"); else if (b.stage >= 2 && b.since > 2 && all == 0) wrong(b, "Too few won over. Wait, then shut!");
             } else if (idea == FED) {
                 if (b.stage == 0 && b.since > 0.4f) { b.say(PENNY, "Nail is nearly bare. Stand by the tin."); b.show(Who.NAIL, 3.6f, 11.6f); f.flakes(8.6f, 2.0f, 14, 0.8f); b.next(); }
                 if (b.stage == 1 && n.count >= 28) { b.unshow(); b.hush(); b.say(PENNY, "Now tap the tin. It will make more."); b.showPour(tin); b.next(); }

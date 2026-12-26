@@ -12,7 +12,11 @@ public final class Story {
     public int at, first, second;
     /** Bottle caps brought over; filings that follow from battle to battle. */
     public int caps, follow = 14;
-    public int broke, rang; public boolean told, pins, scissorsRed, heardSecret;
+    public int broke; public boolean pins, scissorsRed;
+    /** Who was won back from rust, one bit each: they hold more filings ever after. */
+    public int rang;
+    /** How often the player asked for less rust in the battle that waits. */
+    public int thin;
     /** 0 dry, 1 damp, 2 wet. */
     public int hard = 1;
     public int tries;
@@ -37,14 +41,14 @@ public final class Story {
 
     public String write() {
         StringBuilder b = new StringBuilder("1"); for (int v : is) b.append(' ').append(v);
-        for (int v : new int[]{left, at, first, second, caps, follow, broke, rang, told ? 1 : 0, pins ? 1 : 0, scissorsRed ? 1 : 0, heardSecret ? 1 : 0, hard, tries, team}) b.append(' ').append(v);
+        for (int v : new int[]{left, at, first, second, caps, follow, broke, rang, thin, pins ? 1 : 0, scissorsRed ? 1 : 0, hard, tries, team}) b.append(' ').append(v);
         for (int i = 0; i < is.length; i++) { b.append(' ').append(fought[i]); for (int v : perks.has[i]) b.append(' ').append(v); }
         return b.toString();
     }
     public static Story read(String t) {
         try {
             String[] q = t.trim().split(" "); Story s = new Story(); int i = 1; for (int k = 0; k < s.is.length; k++) s.is[k] = Integer.parseInt(q[i++]);
-            s.left = n(q, i++); s.at = n(q, i++); s.first = n(q, i++); s.second = n(q, i++); s.caps = n(q, i++); s.follow = n(q, i++); s.broke = n(q, i++); s.rang = n(q, i++); s.told = n(q, i++) == 1; s.pins = n(q, i++) == 1; s.scissorsRed = n(q, i++) == 1; s.heardSecret = n(q, i++) == 1; s.hard = n(q, i++); s.tries = n(q, i++); s.team = n(q, i++);
+            s.left = n(q, i++); s.at = n(q, i++); s.first = n(q, i++); s.second = n(q, i++); s.caps = n(q, i++); s.follow = n(q, i++); s.broke = n(q, i++); s.rang = n(q, i++); s.thin = n(q, i++); s.pins = n(q, i++) == 1; s.scissorsRed = n(q, i++) == 1; s.hard = n(q, i++); s.tries = n(q, i++); s.team = n(q, i++);
             for (int k = 0; k < s.is.length; k++) { s.fought[k] = n(q, i++); for (int r = 0; r < 3; r++) s.perks.has[k][r] = n(q, i++); }
             return s;
         } catch (RuntimeException e) { return null; }

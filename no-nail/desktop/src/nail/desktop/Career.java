@@ -9,8 +9,8 @@ public final class Career {
         final int[][][] sum = new int[who.length][Levels.COUNT][5]; final String[] ends = new String[who.length]; java.util.Arrays.fill(ends, "");
         for (int r = 0; r < runs; r++) for (int i = 0; i < who.length; i++) { final int k = i, run = r; out.add(pool.submit(new Callable<String>() { public String call() { return story((Integer) who[k][0], (Float) who[k][1], hard, run, sum[k]); } })); }
         for (int q = 0; q < out.size(); q++) ends[q % who.length] += out.get(q).get() + " "; pool.shutdown();
-        StringBuilder b = new StringBuilder(String.format("%-20s", "won/tries, s, won over")); for (Object[] w : who) b.append(String.format("%17s", KIND[(Integer) w[0]] + " " + w[1])); System.out.println(b);
-        for (int at = 0; at < Levels.COUNT; at++) { b = new StringBuilder(String.format("%2d %-19s", at, Levels.name(ends(at), at))); for (int[][] s : sum) b.append(String.format("%3d/%-2d %3ds %4d  ", s[at][0], s[at][1], s[at][2] / Math.max(1, s[at][1]), s[at][3] / Math.max(1, s[at][1]))); System.out.println(b); }
+        StringBuilder b = new StringBuilder(String.format("%-20s", "won/tries, s, share ringed")); for (Object[] w : who) b.append(String.format("%17s", KIND[(Integer) w[0]] + " " + w[1])); System.out.println(b);
+        for (int at = 0; at < Levels.COUNT; at++) { b = new StringBuilder(String.format("%2d %-19s", at, Levels.name(ends(at), at))); for (int[][] s : sum) b.append(String.format("%3d/%-2d %3ds %3d%%  ", s[at][0], s[at][1], s[at][2] / Math.max(1, s[at][1]), 100 * s[at][3] / Math.max(1, s[at][3] + s[at][4]))); System.out.println(b); }
         for (int i = 0; i < who.length; i++) System.out.println(KIND[(Integer) who[i][0]] + ": friends, caps, broken at the end " + ends[i]);
     }
     static Story ends(int at) { Story s = new Story(); s.first = s.second = 1; s.left = 2; return s; }
@@ -22,7 +22,7 @@ public final class Career {
             boolean ok = false; Bot bot = new Bot(kind, sloppy, s * 31 + at); bot.holder = 1 + s % 3;
             for (int t = 0; t < 3 && !ok; t++) {
                 Story c = st.copy(); Level l = Levels.get(c); Battle b = new Battle(l, c, null, null, new Sound(), null); float T = 0; while (b.result == Battle.PLAY && T < 400) { bot.act(b, 1 / 30f); b.advance(1 / 30f + 1e-5f); T += 1 / 30f; }
-                synchronized (sum) { sum[at][1]++; sum[at][2] += b.clock; sum[at][3] += b.f.won; if (b.result == Battle.WON) sum[at][0]++; }
+                synchronized (sum) { sum[at][1]++; sum[at][2] += b.clock; sum[at][3] += b.f.won; sum[at][4] += b.f.killed; if (b.result == Battle.WON) sum[at][0]++; }
                 if (b.result == Battle.WON) { ok = true; l.after(b, c); st = c; for (int w = 0; w < Who.COUNT; w++) if (st.comes(w)) st.fought[w]++; }
             }
             if (!ok) Levels.skip(st, at);

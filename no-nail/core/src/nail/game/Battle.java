@@ -21,7 +21,7 @@ public final class Battle {
     public float fast = 1;
 
     public Battle(Level l, Story st, Ui ui, View v, Sound snd, Platform dev) {
-        level = l; this.st = st; this.ui = ui; this.v = v; this.snd = snd; this.dev = dev; f = new Field(l.h); f.perks = st.perks; f.thick = Levels.thick(st); f.rustHand = hand(st.hard); if (v != null) { layout(); v.clear(); } l.set(this); f.step();
+        level = l; this.st = st; this.ui = ui; this.v = v; this.snd = snd; this.dev = dev; f = new Field(l.h); f.perks = st.perks; for (int w = 0; w < Who.COUNT; w++) st.perks.back[w] = (st.rang >> w & 1) == 1; f.thick = Levels.thick(st); f.rustHand = hand(st.hard); if (v != null) { layout(); v.clear(); } l.set(this); f.step();
     }
     /** The screen was made anew: everything drawn has to be loaded again. */
     void fresh(Ui ui, View v) { this.ui = ui; this.v = v; layout(); }
@@ -30,7 +30,7 @@ public final class Battle {
     private float high, room, base; public float cam, zoom = 1; private float camTo = -1;
     public void layout() {
         float low = 92 + ui.bottom; high = (54 + ui.top) * ui.s; room = (ui.h - low) * ui.s - high; base = Math.min(ui.w * ui.s / Field.W, room / 16.2f);
-        v.open(level.plate, level.h, base, 0, 0); if (cam == 0) cam = level.h; look();
+        v.open(level.plate, level.h, base, 0, 0); v.panels(high - 4 * ui.s, low * ui.s - 4 * ui.s); if (cam == 0) cam = level.h; look();
     }
     private void look() {
         float least = Math.min(1, room / (level.h * base)); zoom = Math.max(least, Math.min(1.7f, zoom)); float s = base * zoom, half = room / s / 2; cam = level.h * s <= room + 1 ? level.h / 2 : Math.max(half, Math.min(level.h - half, cam));
@@ -140,7 +140,7 @@ public final class Battle {
         Pole p = mine(who); if (p == null || !tricks || result != PLAY) return;
         if (f.trick(p)) { if (handTap && handWho == who) unshow(); }
     }
-    public boolean press(String b) { if (b.startsWith("trick")) { trick(Integer.parseInt(b.substring(5))); return true; } if (b.startsWith("see")) { Pole p = f.find(Integer.parseInt(b.substring(3))); if (p != null) see(p.y); return true; } if (b.equals("fast")) { fast = fast == 1 ? 1.8f : 1; return true; } return false; }
+    public boolean press(String b) { if (b.startsWith("trick")) { trick(Integer.parseInt(b.substring(5))); return true; } if (b.startsWith("see")) { Pole p = f.find(Integer.parseInt(b.substring(3))); if (p != null) see(p.y); return true; } if (b.equals("fast")) { fast = fast == 1 ? 2 : 1; return true; } return false; }
 
     // ---- Time -------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -187,6 +187,8 @@ public final class Battle {
         else if (w == Field.BOUNCE) { v.burst(x, y, 10, 3, 2); snd.play(Sfx.TAUT, 0.9f, 0.7f, pan); dev.tick(0.4f); }
         else if (w == Field.ROLLED) snd.play(Sfx.PICK, 1, 0.6f, pan);
         else if (w == Field.GREW) { v.burst(x, y, 26, 3.5f, 2); snd.play(Sfx.POUR, 0.9f, 1, pan); }
+        else if (w == Field.HOPPED) { if (m == 1) { v.burst(x, y, 22, 4, 1); v.shake = 0.7f; } snd.play(m == 1 ? Sfx.FELL : Sfx.KEY + 4, m == 1 ? 0.9f : 0.5f, m == 1 ? 0.8f : 0.7f, pan); }
+        else if (w == Field.CLEANED + 100) { v.burst(x, y, 40, 4.5f, 2); snd.play(Sfx.CLEANED, 1, 1, pan); }
         else if (w == Field.CAPHOME) { v.burst(x, y, 14, 3, 2); snd.play(Sfx.TIN, 0.8f, 1.3f, pan); }
     }
 
@@ -197,7 +199,7 @@ public final class Battle {
         Draw d = v.d; float a = lag / Field.DT;
         v.light = 1; v.draw(f, Math.min(1, a), dt);
         ways(); bars(); marks();
-        ui.begin(); if (level.h * v.s > room + 1) { d.shade(0, 0, ui.w * ui.s, high, 0x1A181C, 1); d.shade(0, high + room, ui.w * ui.s, ui.h * ui.s, 0x1A181C, 1); far(); } if (paused || result != PLAY && ended > 1.5f) return; pours(); hud(); hand(); talk();
+        ui.begin(); v.frame(); if (level.h * v.s > room + 1) far(); if (paused || result != PLAY && ended > 1.5f) return; pours(); hud(); hand(); talk();
     }
     /** Over a tin or tack that could be strengthened: how many filings it takes. */
     private void pours() { if (!tricks || holds() || result != PLAY) return; for (Pole t : f.poles) { if (t.kind != Pole.TIN && t.kind != Pole.TACK || t.fixed || f.pourer(t) == null) continue; float x = v.sx(t.x) / ui.s, y = (v.sy(t.y) + (t.kind == Pole.TIN ? 0.95f : 0.6f) * v.s) / ui.s; if (y * ui.s > high + room - 14 * ui.s || y * ui.s < high + 14 * ui.s) continue; x = Math.max(19, Math.min(ui.w - 19, x)); if (talkAt != null && Math.abs(x - talkAt[0]) < talkAt[2] + 18 && Math.abs(y - talkAt[1]) < talkAt[3] + 12) continue; ui.sign(x, y, 15, 8.5f, 5, 1.6f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("+" + (t.kind == Pole.TIN ? Field.TINCOST : Field.TACKCOST), x, y - 8, 12.5f, Ui.INK, 1); } }
@@ -231,11 +233,11 @@ public final class Battle {
         float cy = ui.top + 28;
         ui.button("pause", 30 + ui.x0 * 0, cy, 18, 18, Ui.CREAM, Ui.COBALT, 1); ui.sign(25.5f, cy, 2.6f, 7.5f, 1, 0.1f, Ui.INK, Ui.INK, 0, 1); ui.sign(34.5f, cy, 2.6f, 7.5f, 1, 0.1f, Ui.INK, Ui.INK, 0, 1);
         if (goal.length() > 0) {
-            float z = 17, wd = ui.wide(goal, z), extra = goalLeft >= 0 ? 34 : goalBar >= 0 ? 78 : 0, hw = (wd + extra + 26) / 2, cx = Math.max(56 + hw, ui.w / 2), pop = 1 + 0.12f * goalNew;
-            ui.shadow(cx, cy, hw * pop, 17 * pop, 9, 1); ui.sign(cx, cy, hw * pop, 17 * pop, 9, 3, goalNew > 0 ? Ui.mix(Ui.CREAM, 0xFFE38A, goalNew) : Ui.CREAM, Ui.COBALT, 0, 1);
-            ui.text(goal, cx - hw + 13, cy - z * 0.62f, z, Ui.INK, 0);
-            if (goalLeft >= 0) { ui.thing(goalIcon < 0 ? 12 : goalIcon, cx + hw - 32, cy, 11, 0.3f, goalIcon == 12 || goalIcon < 0 ? 0 : 0.95f, 1.3f, 1); ui.text("" + goalLeft, cx + hw - 13, cy - z * 0.62f, z, Ui.INK, 1); }
-            if (goalBar >= 0) { ui.sign(cx + hw - 48, cy, 35, 5.5f, 5, 1.2f, 0xCFC8B4, Ui.INK, 0, 1); float w = Math.max(0, Math.min(1, goalBar)) * 32.5f; if (w > 1.5f) ui.sign(cx + hw - 48 - 32.5f + w, cy, w, 3.6f, 3, 0.1f, goalIcon == 1 ? Ui.RED : 0xF0B428, Ui.RED, 0, 1); }
+            float z = 17, wd = ui.wide(goal, z), extra = goalLeft >= 0 ? 38 : goalBar >= 0 ? 78 : 0, hw = (wd + extra + 38) / 2, cx = Math.max(56 + hw, ui.w / 2), pop = 1 + 0.12f * goalNew;
+            ui.shadow(cx, cy, hw * pop, 17 * pop, 9, 1); ui.plate(cx, cy, hw * pop, 17 * pop, 7, 3, goalNew > 0 ? Ui.mix(Ui.CREAM, 0xFFE38A, goalNew) : Ui.CREAM, Ui.COBALT, 1);
+            ui.text(goal, cx - hw + 19, cy - z * 0.62f, z, Ui.INK, 0);
+            if (goalLeft >= 0) { if (goalIcon == 200) waves(cx + hw - 38, cy); else if (goalIcon >= 0) ui.thing(goalIcon % 100, cx + hw - 38, cy, 11, 0.3f, goalIcon == 12 || goalIcon >= 100 ? 0 : 0.95f, 1.3f, 1); ui.text("" + goalLeft, cx + hw - 20, cy - z * 0.62f, z, Ui.INK, 1); }
+            if (goalBar >= 0) { ui.sign(cx + hw - 54, cy, 35, 5.5f, 5, 1.2f, 0xCFC8B4, Ui.INK, 0, 1); float w = Math.max(0, Math.min(1, goalBar)) * 32.5f; if (w > 1.5f) ui.sign(cx + hw - 54 - 32.5f + w, cy, w, 3.6f, 3, 0.1f, goalIcon == 1 ? Ui.RED : 0xF0B428, Ui.RED, 0, 1); }
         }
         ui.button("fast", ui.w - 30, cy, 18, 18, fast > 1 ? Ui.YELLOW : Ui.CREAM, Ui.COBALT, 1); ui.text(fast > 1 ? "×2" : "×1", ui.w - 30, cy - 9.5f, 15, Ui.INK, 1);
         // The captains, with what a tap on them does.
@@ -249,6 +251,8 @@ public final class Battle {
             if (tricks) { float z = 11.5f; while (ui.wide(Who.TRICK[w], z) > hw * 2 - 9) z -= 0.4f; ui.text(Who.TRICK[w], cx, by + 15 + in, z, can ? Ui.COBALT : 0x8C887C, 1); } }
     }
 
+    /** Waves still to come: three rows of rust, one behind the other. */
+    private void waves(float x, float y) { Draw d = v.d; d.splinters(); for (int j = 0; j < 3; j++) for (int i = 0; i < 5; i++) { float a = -0.9f + i * 0.45f, r = (7 + j * 5) * ui.s; d.splinter(x * ui.s + r * (float) Math.sin(a), (y + 9) * ui.s - r * (float) Math.cos(a), (float) Math.cos(a), (float) Math.sin(a), (1.9f + j) * ui.s, 1.1f * ui.s, Draw.rgba(j == 0 ? 0x8A3410 : 0xC8601E, 1), Draw.four(0, 0.2f, 0.6f, 0)); } d.flush(); }
     private void hand() {
         if (handWho < 0 && handPole == null || holds() || result != PLAY) return; Pole p = handPole != null ? handPole : mine(handWho); if (p == null || handT < 0) return;
         for (Finger g : fingers) if (handPole == null && g.who == handWho) return; boolean handTap = this.handTap || handPole != null; int color = handPole != null ? 0xF0B428 : View.THREAD[handWho];
@@ -264,6 +268,8 @@ public final class Battle {
         if (p != null) { l.x = p.x; l.y = p.y; }
         float age = l.all - l.left, in = Math.min(1, age * 6), z = l.hold ? 19 : 17, most = 230; ArrayList<String> q = ui.broken(l.t, most, z); float wd = 0; for (String t : q) wd = Math.max(wd, ui.wide(t, z));
         float hw = wd / 2 + 30, hh = q.size() * z * 0.62f + 10, x = v.sx(l.x) / ui.s, y = v.sy(l.y) / ui.s, cx = Math.max(hw + 6, Math.min(ui.w - hw - 6, x)), cy = y - 0.95f * v.s / ui.s - hh - 16; boolean below = cy - hh < high / ui.s + 2; if (below) cy = y + 1.0f * v.s / ui.s + hh + 16; cy = Math.max(high / ui.s + hh + 4, Math.min((high + room) / ui.s - hh - 4, cy));
+        // Never over the place the finger points at.
+        if (handWho >= 0 && !handTap) { float tx = v.sx(handX) / ui.s, ty = v.sy(handY) / ui.s; if (Math.abs(tx - cx) < hw + 14 && Math.abs(ty - cy) < hh + 26) { cy = ty + (ty > (high + room / 2) / ui.s ? -1 : 1) * (hh + 44); below = cy > y; } }
         if (l.hold) ui.d.shade(0, 0, ui.w * ui.s, ui.h * ui.s, 0x14121C, 0.22f * in);
         talkAt = new float[]{cx, cy, hw, hh}; hh *= 0.7f + 0.3f * in; ui.shadow(cx, cy, hw, hh, 10, in);
         // The stem of the sign, down to who speaks.

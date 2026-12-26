@@ -19,6 +19,8 @@ public final class Field {
     public final int[] home = new int[MOST], link = new int[MOST], seed = new int[MOST];
     /** How brightly it still shines after having been won over. */
     public final float[] shine = new float[MOST];
+    /** While a ring draws them in: seconds left and where to. */
+    public final float[] tug = new float[MOST], tugX = new float[MOST], tugY = new float[MOST];
     /** 1: a splinter of rust, thin and fast, after tins and caps. */
     public final byte[] breed = new byte[MOST];
     private int seeds = 1;
@@ -69,9 +71,15 @@ public final class Field {
     public Pole pole(int kind, int who, int side, float px, float py) { Pole p = new Pole(nextPole++, kind, who, side, px, py); poles.add(p); return p; }
     public Pole captain(int who, int side, float px, float py, int filings) { Pole p = pole(Pole.CAPTAIN, who, side, px, py); learnt(p); around(p, Math.min(p.hold(), filings)); return p; }
     /** What a captain has learnt counts only on the side of iron. */
-    private void learnt(Pole p) { p.holdMore = perks.is(p, 0, 1) ? Who.HOLD[p.who] / 4 : 0; p.speedMore = perks.is(p, 0, 2) ? 1.2f : 1; p.reachMore = perks.is(p, 2, 1) ? 0.9f : 0; }
+    private void learnt(Pole p) { p.holdMore = (perks.is(p, 0, 1) ? Who.HOLD[p.who] / 4 : 0) + (p.side == 0 && perks.back[p.who] ? Who.HOLD[p.who] / 5 : 0); p.speedMore = perks.is(p, 0, 2) ? 1.2f : 1; p.reachMore = perks.is(p, 2, 1) ? 0.9f : 0; }
     public void splinters(float px, float py, int k, float r) { int a = n; flakes(px, py, k, r); for (int i = a; i < n; i++) { breed[i] = 1; life[i] = 0.55f; } }
     public Pole lump(float px, float py) { return pole(Pole.LUMP, 0, 1, px, py); }
+    /** A fridge magnet: plucks filings off captains and out of chains. */
+    public Pole magnet(float px, float py) { return pole(Pole.MAGNET, 0, 1, px, py); }
+    /** A rusty wing nut that hops over chains; where it will land shows on the ground first. */
+    public Pole hopper(float px, float py) { Pole p = pole(Pole.HOPPER, 0, 1, px, py); p.wait = 1.4f; return p; }
+    /** What moves by itself and is no filing: a battle isn't over before these are gone. */
+    public int beasts() { int k = 0; for (Pole p : poles) if (p.side == 1 && !p.gone && (p.kind == Pole.LUMP || p.kind == Pole.MAGNET || p.kind == Pole.HOPPER)) k++; return k; }
     /** A penny that rolls in with a speed; copper, so no magnet holds it. */
     public Pole coin(float px, float py, float vx, float vy) { Pole p = pole(Pole.COIN, 0, 1, px, py); p.vx = vx; p.vy = vy; return p; }
     public void around(Pole p, int k) { for (int i = 0; i < k; i++) { float a = i * 2.39996f, r = 0.3f + 0.12f * (float) Math.sqrt(i); grain(p.x + r * cos(a), p.y + r * sin(a), p.side, p.id); } }
@@ -80,11 +88,11 @@ public final class Field {
     public void flakes(float px, float py, int k, float r) { k = Math.round(k * thick); for (int i = 0; i < k; i++) { float a = i * 2.39996f, q = r * (float) Math.sqrt((i + 0.5f) / k); grain(in(px + q * cos(a), 0.2f, W - 0.2f), in(py + q * sin(a), 0.2f, h - 0.2f), 1, -1); } }
     public int grain(float gx, float gy, int s, int hm) {
         if (n >= MOST) return -1;
-        int i = n++; x[i] = ox[i] = gx; y[i] = oy[i] = gy; side[i] = (byte) s; home[i] = hm; link[i] = -1; life[i] = 1; dizzy[i] = 0; seed[i] = seeds++; shine[i] = 0; dirX[i] = 1; dirY[i] = 0; breed[i] = 0; return i;
+        int i = n++; x[i] = ox[i] = gx; y[i] = oy[i] = gy; side[i] = (byte) s; home[i] = hm; link[i] = -1; life[i] = 1; dizzy[i] = 0; seed[i] = seeds++; shine[i] = 0; dirX[i] = 1; dirY[i] = 0; breed[i] = 0; tug[i] = 0; return i;
     }
     private void drop(int i) {
         int j = --n; if (i == j) return;
-        x[i] = x[j]; y[i] = y[j]; ox[i] = ox[j]; oy[i] = oy[j]; side[i] = side[j]; home[i] = home[j]; link[i] = link[j]; life[i] = life[j]; dizzy[i] = dizzy[j]; seed[i] = seed[j]; shine[i] = shine[j]; breed[i] = breed[j]; dirX[i] = dirX[j]; dirY[i] = dirY[j];
+        x[i] = x[j]; y[i] = y[j]; ox[i] = ox[j]; oy[i] = oy[j]; side[i] = side[j]; home[i] = home[j]; link[i] = link[j]; life[i] = life[j]; dizzy[i] = dizzy[j]; seed[i] = seed[j]; shine[i] = shine[j]; breed[i] = breed[j]; tug[i] = tug[j]; tugX[i] = tugX[j]; tugY[i] = tugY[j]; dirX[i] = dirX[j]; dirY[i] = dirY[j];
     }
     public Pole find(int id) { for (int i = 0; i < poles.size(); i++) if (poles.get(i).id == id) return poles.get(i); return null; }
     public Pole captain(int who) { for (Pole p : poles) if (p.kind == Pole.CAPTAIN && p.who == who && !p.gone) return p; return null; }
@@ -163,6 +171,9 @@ public final class Field {
             if (p.kind == Pole.SMALL) { small(p); continue; }
             if (p.kind == Pole.LUMP) { lump(p); continue; }
             if (p.kind == Pole.COIN) { coin(p); continue; }
+            if (p.kind == Pole.MAGNET) { magnet(p); continue; }
+            if (p.kind == Pole.HOPPER) { hopper(p); continue; }
+            if (p.kind == Pole.NEST && p.roams) { roam(p); continue; }
             if (!p.captain()) continue;
             if (p.leap > 0) {
                 p.leap = Math.max(0, p.leap - DT); float t = 1 - p.leap / LEAP; p.x = p.lx0 + (p.lx - p.lx0) * t; p.y = p.ly0 + (p.ly - p.ly0) * t;
@@ -214,7 +225,7 @@ public final class Field {
 
     /** A lump of rust rolls at the nearest iron. A chain holds it for a while, then tears; plain filings hardly scratch it. */
     private void lump(Pole p) {
-        Pole to = null; float bd = 1e9f; for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.side != 0 || q.leap > 0 || q.steady || q.kind == Pole.TACK) continue; float d = dist(p, q); if (d < bd) { bd = d; to = q; } }
+        Pole to = null; float bd = 1e9f; for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.side != 0 || q.leap > 0 || q.steady || q.kind == Pole.TACK || q.kind == Pole.MAGNET) continue; float d = dist(p, q); if (d < bd) { bd = d; to = q; } }
         float v = 1.05f * (0.5f + 0.5f * rustHand); if (p.stun > 0) v = 0; float dx = 0, dy = 0; if (to != null && bd > 0.6f) { dx = (to.x - p.x) / bd; dy = (to.y - p.y) / bd; }
         p.vx += (dx * v - p.vx) * 0.12f; p.vy += (dy * v - p.vy) * 0.12f; float nx = p.x + p.vx * DT, ny = p.y + p.vy * DT; boolean held = false;
         for (int l = links.size() - 1; l >= 0; l--) { Link q = links.get(l); if (q.side == 1 || !q.whole) continue; float s = along(q, nx, ny); if (s < 0 || s > 1) continue; float o = off(q, nx, ny), was = off(q, p.x, p.y); if (Math.abs(o) < 0.62f || o * was < 0) { held = true; float t = was >= 0 ? 0.62f : -0.62f, ux = -(q.b.y - q.a.y) / Math.max(0.1f, q.len), uy = (q.b.x - q.a.x) / Math.max(0.1f, q.len); nx += ux * (t - o) * 0.6f; ny += uy * (t - o) * 0.6f; p.health -= DT * 0.05f; p.bump += DT; if (p.bump > 3.2f && !q.locked()) { p.bump = 0; tell(SNAP, p.x, p.y, 0); snap(q); } } }
@@ -235,6 +246,37 @@ public final class Field {
         for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.kind == Pole.SMALL && dist(p, q) < 0.8f) q.health -= DT * 1.2f; else if (q.kind == Pole.TACK && dist(p, q) < 0.7f && !q.fixed) q.health -= DT * 2; else if (q.captain() && q.leap == 0 && dist(p, q) < 0.95f) q.stun = Math.max(q.stun, 0.25f); }
         if (p.x < -0.6f || p.y < -0.6f || p.x > W + 0.6f || p.y > h + 0.6f) { p.gone = true; tell(ROLLED, in(p.x, 0, W), in(p.y, 0, h), 0); }
     }
+
+    /** The nearest captain of iron, or any tin that is nearer. */
+    private Pole mark(Pole p, boolean tins) { Pole b = null; float bd = 1e9f; for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.side != 0 || q.leap > 0 || q.steady && q.fixed || !q.captain() && !(tins && q.kind == Pole.TIN)) continue; float d = dist(p, q); if (d < bd) { bd = d; b = q; } } return b; }
+    /** Rust or iron that stands against one of these things wears it down, slowly. */
+    private void wear(Pole p, float much) { int foes = near(p.x, p.y, 0.85f, 0); p.health -= DT * much * Math.min(20, foes); if (p.health <= 0) { p.gone = true; for (int i = 0; i < n; i++) if (home[i] == p.id) home[i] = -1; killed++; tell(NESTGONE, p.x, p.y, 2); } }
+    /** Slides after the captain it is nearest to and plucks at everything that isn't locked. Won over, it stays and plucks at rust. */
+    private void magnet(Pole p) {
+        int foe = 1 - p.side; if (p.stun > 0) return; Pole to = p.side == 1 ? mark(p, false) : null; float v = 0.62f * (0.5f + 0.5f * rustHand), dx = 0, dy = 0; if (to != null) { float d = dist(p, to); if (d > 1.7f) { dx = (to.x - p.x) / d * v; dy = (to.y - p.y) / d * v; } }
+        p.vx += (dx - p.vx) * 0.08f; p.vy += (dy - p.vy) * 0.08f; float nx = p.x + p.vx * DT, ny = p.y + p.vy * DT; held(p, nx, ny, 0.6f); p.turn += p.vx * DT * 0.4f;
+        if (ticks % 5 == 0 && p.count < p.hold()) { int best = -1; float bd = 2.3f; for (int i = 0; i < n; i++) if (side[i] == foe && tug[i] <= 0) { float d = dist(x[i], y[i], p.x, p.y); if (d >= bd) continue; if (link[i] >= 0) { Link l = byId[link[i]]; if (l == null || l.locked()) continue; } else if (home[i] >= 0) { Pole q = find(home[i]); if (q != null && (q.kind == Pole.TIN || q.captain() && (q.who == Who.LOCK && q.trick > 0 || q.locked > 0))) continue; } bd = d; best = i; }
+            if (best >= 0) { side[best] = (byte) p.side; link[best] = -1; home[best] = p.id; life[best] = 1; dizzy[best] = 0; p.count++; if (p.side == 1) { lost++; tell(LOST, x[best], y[best], 0); } else { won++; shine[best] = 1; } } }
+        // Full: it lets them go, and they are rust now.
+        if (p.side == 1 && p.count >= p.hold()) for (int i = 0; i < n; i++) if (home[i] == p.id) home[i] = -1;
+        if (p.side == 0 && p.count >= p.hold()) { Pole c = mark(p, true); if (c != null && dist(c, p) < 2.6f) for (int i = 0; i < n; i++) if (home[i] == p.id) home[i] = c.id; }
+        if (p.side == 1) wear(p, 0.0045f);
+    }
+    /** Moves a thing unless a chain of iron is in the way. */
+    private void held(Pole p, float nx, float ny, float r) { for (int l = 0; l < links.size(); l++) { Link q = links.get(l); if (q.side == p.side || !q.whole) continue; float s = along(q, nx, ny); if (s < 0 || s > 1) continue; float o = off(q, nx, ny), was = off(q, p.x, p.y); if (Math.abs(o) < r || o * was < 0) { float t = was >= 0 ? r : -r, ux = -(q.b.y - q.a.y) / Math.max(0.1f, q.len), uy = (q.b.x - q.a.x) / Math.max(0.1f, q.len); nx += ux * (t - o) * 0.5f; ny += uy * (t - o) * 0.5f; } } if (wet(nx, ny) && !wet(p.x, p.y)) { nx = p.x; ny = p.y; } p.x = in(nx, 0.7f, W - 0.7f); p.y = in(ny, 0.7f, h - 0.7f); }
+    /** Sits, marks its next place, hops there over everything and shakes what it lands on. */
+    private void hopper(Pole p) {
+        if (p.leap > 0) { p.leap = Math.max(0, p.leap - DT); float t = 1 - p.leap / HOP; p.x = p.lx0 + (p.lx - p.lx0) * t; p.y = p.ly0 + (p.ly - p.ly0) * t; if (p.leap > 0) return;
+            for (int i = 0; i < n; i++) if (side[i] == 0 && dist(x[i], y[i], p.x, p.y) < 1.15f) { life[i] -= 0.55f; dizzy[i] = 0.8f; } for (int i = links.size() - 1; i >= 0; i--) { Link l = links.get(i); if (l.side == 0 && l.whole && !l.locked()) { float s = in(along(l, p.x, p.y), 0, 1); if (dist(p.x, p.y, l.a.x + (l.b.x - l.a.x) * s, l.a.y + (l.b.y - l.a.y) * s) < 0.7f) { tell(SNAP, p.x, p.y, 0); snap(l); } } }
+            tell(HOPPED, p.x, p.y, 1); p.wait = 2.5f / (0.5f + 0.5f * rustHand); return; }
+        if (p.stun > 0) return; p.wait -= DT; if (p.wait > 0.9f) p.ready = 0;
+        else if (p.ready == 0) { Pole to = mark(p, true); if (to == null) { p.wait = 1; return; } float d = Math.max(0.1f, dist(p, to)), go = Math.min(3.2f, d); p.lx = in(p.x + (to.x - p.x) / d * go, 0.8f, W - 0.8f); p.ly = in(p.y + (to.y - p.y) / d * go, 0.8f, h - 0.8f); p.ready = 1; }
+        else if (p.wait <= 0) { p.lx0 = p.x; p.ly0 = p.y; p.leap = HOP; p.ready = 0; tell(HOPPED, p.x, p.y, 0); return; }
+        wear(p, 0.011f);
+    }
+    public static final float HOP = 0.5f; public static final int HOPPED = 25;
+    /** A lid that rolls about and sheds rust wherever it goes. */
+    private void roam(Pole p) { Pole to = p.stun > 0 ? null : mark(p, true); float v = 0.55f * (0.5f + 0.5f * rustHand), dx = 0, dy = 0; if (to != null) { float d = dist(p, to); if (d > 2.0f) { dx = (to.x - p.x) / d * v; dy = (to.y - p.y) / d * v; } else { dx = -(to.y - p.y) / d * v * 0.7f; dy = (to.x - p.x) / d * v * 0.7f; } } p.vx += (dx - p.vx) * 0.06f; p.vy += (dy - p.vy) * 0.06f; held(p, p.x + p.vx * DT, p.y + p.vy * DT, 0.6f); p.turn += p.vx * DT * 1.3f + p.vy * DT * 0.5f; }
 
     static float along(Link q, float px, float py) { float dx = q.b.x - q.a.x, dy = q.b.y - q.a.y; return ((px - q.a.x) * dx + (py - q.a.y) * dy) / Math.max(0.01f, dx * dx + dy * dy); }
     static float off(Link q, float px, float py) { float dx = q.b.x - q.a.x, dy = q.b.y - q.a.y; return (-(px - q.a.x) * dy + (py - q.a.y) * dx) / Math.max(0.1f, (float) Math.sqrt(dx * dx + dy * dy)); }
@@ -321,19 +363,27 @@ public final class Field {
                 // One room of the ring.
                 top = 0; int size = 0; float sx = 0, sy = 0; wall[c0] = 3; stack[top++] = c0; int from = size;
                 int[] list = group; while (top > 0) { int c = stack[--top], a = c % cw, b = c / cw; list[size++] = c; sx += a; sy += b; if (a > 0 && wall[c - 1] == 0) { wall[c - 1] = 3; stack[top++] = c - 1; } if (a < cw - 1 && wall[c + 1] == 0) { wall[c + 1] = 3; stack[top++] = c + 1; } if (b > 0 && wall[c - cw] == 0) { wall[c - cw] = 3; stack[top++] = c - cw; } if (b < ch - 1 && wall[c + cw] == 0) { wall[c + cw] = 3; stack[top++] = c + cw; } }
-                if (size < 5) continue;
+                if (size < 5) continue; sx = (sx / size + 0.5f) / CELL; sy = (sy / size + 0.5f) / CELL;
+                if (opened(s, sx, sy)) for (int i = 0; i < n; i++) if (side[i] == 1 - s && home[i] < 0 && link[i] < 0) { float dx = sx - x[i], dy = sy - y[i], d = (float) Math.sqrt(dx * dx + dy * dy); if (d > 4.5f) continue; int c = cell(x[i], y[i]); if (has(list, size, c) || d > 0.1f && (has(list, size, cell(x[i] + dx / d * 0.6f, y[i] + dy / d * 0.6f)) || has(list, size, cell(x[i] + dx / d * GRAB, y[i] + dy / d * GRAB)))) { tug[i] = 0.9f; tugX[i] = sx; tugY[i] = sy; } }
                 for (int i = 0; i < size; i++) inside[list[i]] = (byte) (s + 1);
-                int foes = 0, big = 0; for (int i = 0; i < n; i++) if (side[i] == 1 - s && has(list, size, cell(x[i], y[i]))) foes++;
+                int foes = 0, big = 0; for (int i = 0; i < n; i++) if (side[i] == 1 - s && caught(i, list, size, sx, sy)) foes++;
                 for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side != s && p.side != 2 && p.kind != Pole.COIN && within(list, size, p)) big++; }
-                sx = (sx / size + 0.5f) / CELL; sy = (sy / size + 0.5f) / CELL; float was = 0, bd = 1.6f; for (int r = 0; r < rings0; r++) if (ringSide0[r] == s) { float d = dist(sx, sy, ringX0[r], ringY0[r]); if (d < bd) { bd = d; was = ringAt0[r]; } }
+                float was = 0, bd = 1.6f; for (int r = 0; r < rings0; r++) if (ringSide0[r] == s) { float d = dist(sx, sy, ringX0[r], ringY0[r]); if (d < bd) { bd = d; was = ringAt0[r]; } }
                 if (foes + big == 0) { was = Math.max(0, was - 0.1f); if (was == 0) continue; }
-                else { if (was == 0) tell(CLOSED, sx, sy, s); was += DT * 3 / (0.7f + foes * 0.03f + big * 0.6f); }
+                else { if (was == 0) tell(CLOSED, sx, sy, s); was += DT * 3 / (0.7f + foes * 0.015f + big * 0.6f); }
                 int r = rings++; ringAt[r] = was; ringX[r] = sx; ringY[r] = sy; ringSide[r] = s;
                 for (int i = 0; i < size; i++) gleam[list[i]] = Math.max(gleam[list[i]], Math.min(1, was) * 0.8f + 0.2f);
                 if (was >= 1) { winOver(s, list, size, sx, sy, foes + big * 5); ringAt[r] = 0; }
             }
         }
     }
+    /** How far outside a ring rust is still drawn in at the moment the ring closes. */
+    private static final float GRAB = 1.25f;
+    private boolean caught(int i, int[] list, int size, float sx, float sy) { return has(list, size, cell(x[i], y[i])) || tug[i] > 0 && Math.abs(tugX[i] - sx) + Math.abs(tugY[i] - sy) < 1; }
+    /** Rings there were a moment ago: x, y, side, time, last breath. A ring draws in what is near when it closes, and again every few seconds while it stands. */
+    private final ArrayList<float[]> known = new ArrayList<float[]>();
+    private boolean opened(int s, float sx, float sy) { float[] b = null; float bd = 1.6f; for (int i = known.size() - 1; i >= 0; i--) { float[] k = known.get(i); if (time - k[3] > 1.0f) { known.remove(i); continue; } float d = dist(sx, sy, k[0], k[1]); if ((int) k[2] == s && d < bd) { bd = d; b = k; } } if (b != null) { b[0] = sx; b[1] = sy; b[3] = time; if (time - b[4] < BREATH) return false; b[4] = time; return true; } known.add(new float[]{sx, sy, s, time, time}); return true; }
+    private static final float BREATH = 2.4f;
     private int push(int c, int top) { if (wall[c] != 0) return top; wall[c] = 2; stack[top++] = c; return top; }
     private final java.util.BitSet marks = new java.util.BitSet(); private int[] markOf; private int markSize = -1, markFirst = -1, markTick = -1;
     private boolean has(int[] list, int size, int c) {
@@ -347,15 +397,17 @@ public final class Field {
     private void winOver(int s, int[] list, int size, float sx, float sy, int much) {
         int k = 0;
         Pole take = null; float bd = 1e9f; for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side == s && p.captain()) { float d = dist(p.x, p.y, sx, sy) + (p.count >= p.hold() ? 5 : 0); if (d < bd) { bd = d; take = p; } } }
-        for (int i = 0; i < n; i++) if (side[i] == 1 - s && has(list, size, cell(x[i], y[i]))) {
+        for (int i = 0; i < n; i++) if (side[i] == 1 - s && caught(i, list, size, sx, sy)) {
+            tug[i] = 0;
             if (link[i] >= 0) link[i] = -1; side[i] = (byte) s; life[i] = 1; shine[i] = 1; dizzy[i] = 0.3f; home[i] = take == null ? -1 : take.id; k++; }
         if (s == 0) { won += k; ringed++; }
         for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side == s || p.side == 2 || p.kind == Pole.COIN || !within(list, size, p)) continue;
             if (p.kind == Pole.NEST) { p.gone = true; Pole t = pole(Pole.TIN, 0, s, p.x, p.y); t.held = 1; if (s == 0) taken++; tell(NESTGONE, p.x, p.y, 1); }
-            else if (p.kind == Pole.LUMP) { p.gone = true; loose(p.x, p.y, 22, 0.8f); tell(NESTGONE, p.x, p.y, 2); }
+            else if (p.kind == Pole.MAGNET) { for (int i2 = 0; i2 < n; i2++) if (home[i2] == p.id) { side[i2] = (byte) s; shine[i2] = 1; } p.side = s; p.stop(); if (s == 0) { taken++; tell(CLEANED + 100, p.x, p.y, 0); } }
+            else if (p.kind == Pole.LUMP || p.kind == Pole.HOPPER) { p.gone = true; if (s == 0) { won += 22; taken++; } loose(p.x, p.y, 22, 0.8f); tell(NESTGONE, p.x, p.y, 2); }
             else if (p.shy) { p.gone = true; tell(FLED, p.x, p.y, p.who); }
             else if (!p.steady) turnOver(p, s); }
-        tell(WON, sx, sy, k + s * 1000);
+        tell(WON, sx, sy, Math.min(999, k) + s * 1000);
     }
     /** A captain, tack or tin goes over to the other side. */
     public void turnOver(Pole p, int s) {
@@ -375,13 +427,14 @@ public final class Field {
         for (int i = 0; i < n; i++) {
             if (dizzy[i] > 0) dizzy[i] = Math.max(0, dizzy[i] - DT); if (shine[i] > 0) shine[i] = Math.max(0, shine[i] - DT * 0.8f);
             if (side[i] == 2) { pull(i); continue; }
+            if (tug[i] > 0) { tug[i] -= DT; float q = 0.55f, a = seed[i] * 2.39996f, dx = tugX[i] + q * cos(a) - x[i], dy = tugY[i] + q * sin(a) - y[i], d = (float) Math.sqrt(dx * dx + dy * dy) + 1e-4f, go = Math.min(5.5f * DT, d * 0.3f); x[i] += dx / d * go; y[i] += dy / d * go; dirX[i] = dx / d; dirY[i] = dy / d; continue; }
             float tx, ty, most = 6.2f, gx, gy; Pole p = null; Link l = null;
             if (link[i] >= 0) {
                 l = byId[link[i]]; int k = on[l.id]++, m = Math.max(1, l.crew); float f = (k + 0.5f) / m; f = 0.06f + f * 0.88f; float dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.max(0.1f, l.len);
                 float b = (seed[i] % 5 - 2) * 0.075f * 4 * f * (1 - f); tx = l.a.x + dx * f - dy / d * b; ty = l.a.y + dy * f + dx / d * b; gx = dx / d; gy = dy / d; most = 8f;
             } else if (home[i] >= 0) {
                 p = find(home[i]); int k = slot[p.id]++; float r = 0.44f + 0.112f * (float) Math.sqrt(k), a = k * 2.39996f + p.turn * 0.6f;
-                if (p.kind == Pole.TIN || p.kind == Pole.NEST) r += 0.22f;
+                if (p.kind == Pole.TIN || p.kind == Pole.NEST || p.kind == Pole.MAGNET) r += 0.22f;
                 tx = p.x + r * cos(a); ty = p.y + r * sin(a); gx = x[i] - p.x; gy = y[i] - p.y;
                 // Those at the edge lunge at rust that comes near.
                 if (dizzy[i] == 0) { int f = foe(i, 0.5f); if (f >= 0 && dist(x[f], y[f], p.x, p.y) < r + 0.95f) { tx = x[f]; ty = y[f]; gx = x[f] - x[i]; gy = y[f] - y[i]; most = 3.2f; } }
@@ -421,7 +474,7 @@ public final class Field {
     }
     private Pole prey(int i) {
         Pole best = null; float bd = 1e9f; int g = -1 - home[i];
-        for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.leap > 0 || p.steady && p.fixed) continue; float d = dist(x[i], y[i], p.x, p.y) * (p.kind == Pole.TACK ? 1.3f : p.kind == Pole.TIN ? 0.85f : p.kind == Pole.SMALL ? 0.7f : 1); if (breed[i] == 1 && (p.kind == Pole.TIN || p.kind == Pole.SMALL)) d *= 0.35f; if (d < bd) { bd = d; best = p; } }
+        for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.leap > 0 || p.steady && p.fixed || p.kind == Pole.MAGNET) continue; float d = dist(x[i], y[i], p.x, p.y) * (p.kind == Pole.TACK ? 1.3f : p.kind == Pole.TIN ? 0.85f : p.kind == Pole.SMALL ? 0.7f : 1); if (breed[i] == 1 && (p.kind == Pole.TIN || p.kind == Pole.SMALL)) d *= 0.35f; if (d < bd) { bd = d; best = p; } }
         return best;
     }
     private Pole friend(int i) { Pole best = null; float bd = 1e9f; for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.kind == Pole.TACK || p.kind >= Pole.SMALL) continue; float d = dist(x[i], y[i], p.x, p.y); if (d < bd) { bd = d; best = p; } } return best; }
@@ -430,13 +483,15 @@ public final class Field {
 
     private boolean bites(Pole p) { return p.who == Who.KEY && p.locked > 0 && perks.is(p, 1, 2); }
     private static final float BLOW = 0.55f;
+    /** Plain fighting is slow on both sides: crowds last long enough to be shut in. */
+    public static float IRONBLOW = 0.5f, RUSTBLOW = 0.6f;
     private void fight() {
         for (int i = 0; i < n; i++) {
-            if (side[i] == 2 || dizzy[i] > 0) continue;
-            int f = foe(i, link[i] >= 0 ? 0.40f : 0.32f); if (f < 0) continue;
+            if (side[i] == 2 || dizzy[i] > 0 || tug[i] > 0) continue;
+            int f = foe(i, link[i] >= 0 ? 0.40f : 0.32f); if (f < 0 || tug[f] > 0) continue;
             // Whoever is shut in neither strikes nor is struck: the ring decides.
             if (inside[cell(x[f], y[f])] == side[i] + 1 || inside[cell(x[i], y[i])] == side[f] + 1) continue;
-            float d = BLOW * DT; if (link[i] >= 0) { d *= 1.8f; Link m = byId[link[i]]; if (m != null && m.locked() && (bites(m.a) || bites(m.b))) d *= 2; } else if (home[i] >= 0) { Pole m = find(home[i]); if (m != null && m.who == Who.LOCK && m.captain() && m.trick > 0 && perks.is(m, 1, 2)) d *= 2; } if (side[i] == 1) d *= 0.75f + 0.25f * rustHand;
+            float d = BLOW * DT; if (link[i] >= 0) { d *= 1.2f; Link m = byId[link[i]]; if (m != null && m.locked() && (bites(m.a) || bites(m.b))) d *= 2; } else if (home[i] >= 0) { Pole m = find(home[i]); if (m != null && m.who == Who.LOCK && m.captain() && m.trick > 0 && perks.is(m, 1, 2)) d *= 2; } if (side[i] == 1) d *= RUSTBLOW * (0.75f + 0.25f * rustHand); else d *= IRONBLOW;
             if (link[f] >= 0) { Link l = byId[link[f]]; if (l != null) d *= l.locked() ? 0 : perks.is(l.a, 2, 2) || perks.is(l.b, 2, 2) ? 0.15f : 0.30f; }
             if (home[f] >= 0) { Pole p = find(home[f]); if (p != null) { if (p.who == Who.LOCK && p.captain() && p.trick > 0) d *= 0.2f; else if (p.linked) d *= 0.6f; } }
             life[f] -= d;
@@ -470,7 +525,7 @@ public final class Field {
                     if (p.count < p.hold()) { p.make += DT * (p.side == 0 ? 0.8f : 0.7f) * (p.grown > 0 ? 2 : 1); if (p.make >= 1) { p.make -= 1; float a = seeds * 2.4f; grain(p.x + 0.3f * cos(a), p.y + 0.3f * sin(a), p.side, p.id); } }
                     // Hands filings to a captain who stops by, but keeps a guard.
                     if (ticks % 3 == 0 && foes == 0) for (int m = 0; m < poles.size(); m++) { Pole c = poles.get(m); if (c.captain() && c.side == p.side && p.count > 6 && c.count + c.lent / 2 < c.hold() && dist(c, p) < 1.7f) { give(p, c); break; } }
-                    if (p.count == 0 && foes >= 3) { p.held -= DT * 0.5f; if (p.held <= 0) { p.held = 0; turnOver(p, 1 - p.side); } } else p.held = Math.min(1, p.held + DT * 0.5f);
+                    if (p.count == 0 && foes >= 3 && !p.steady) { p.held -= DT * 0.5f; if (p.held <= 0) { p.held = 0; turnOver(p, 1 - p.side); } } else p.held = Math.min(1, p.held + DT * 0.5f);
                 } else {
                     int by = -1; for (int m = 0; m < poles.size(); m++) { Pole c = poles.get(m); if (c.captain() && c.side < 2 && dist(c, p) < 1.5f) by = by == -1 || by == c.side ? c.side : 2; }
                     if (by < 0 && near(p.x, p.y, 0.8f, 1) > 4) by = 1;
@@ -503,8 +558,11 @@ public final class Field {
 
     public static final float LEAP = 0.42f;
     public int cost(Pole p) { return p.who == Who.NAIL && perks.is(p, 1, 2) ? 7 : Who.COST[p.who]; }
-    public boolean canTrick(Pole p) { return p.captain() && !p.gone && p.leap == 0 && p.stun == 0 && p.count >= cost(p) && (p.who != Who.NAIL || tacks); }
-    private void spend(Pole p, int k) { for (int j = 0; j < k; j++) { int best = -1; float bd = 1e9f; for (int i = 0; i < n; i++) if (home[i] == p.id && link[i] < 0) { float d = dist(x[i], y[i], p.x, p.y); if (d < bd) { bd = d; best = i; } } if (best < 0) return; drop(best); p.count--; } }
+    public boolean canTrick(Pole p) { return p.captain() && !p.gone && p.leap == 0 && p.stun == 0 && strength(p) >= cost(p) && (p.who != Who.NAIL || tacks); }
+    private void spend(Pole p, int k) { for (int j = 0; j < k; j++) { int best = -1; float bd = 1e9f; for (int i = 0; i < n; i++) if (home[i] == p.id && link[i] < 0) { float d = dist(x[i], y[i], p.x, p.y); if (d < bd) { bd = d; best = i; } }
+        if (best >= 0) { drop(best); p.count--; continue; }
+        // Then those lent to the chains.
+        for (int i = 0; i < n; i++) if (link[i] >= 0) { Link l = byId[link[i]]; if (l == null || l.a != p && l.b != p) continue; float d = dist(x[i], y[i], p.x, p.y); if (d < bd) { bd = d; best = i; } } if (best < 0) return; drop(best); } }
     /** Where a dart or a jump would lead. */
     public float[] aim(Pole p) {
         float R = p.who == Who.NEEDLE ? perks.is(p, 1, 1) ? 5.4f : 3.6f : perks.is(p, 1, 2) ? 4.8f : 3.2f, bx = 0, by = 0, best = -1;
@@ -526,14 +584,14 @@ public final class Field {
         else if (p.who == Who.SHOE) { p.trick = 1.7f; }
         else if (p.who == Who.NEEDLE || p.who == Who.SPRING) { float[] t = aim(p); p.lx0 = p.x; p.ly0 = p.y; p.lx = t[0]; p.ly = t[1]; p.leap = LEAP; p.stop(); }
         else if (p.who == Who.BELL) { p.trick = 0.6f; float loud = perks.is(p, 1, 1) ? 4.2f : 3.1f; for (int i = 0; i < n; i++) if (side[i] == foe) { float d = dist(x[i], y[i], p.x, p.y); if (d < loud) { float k = (loud + 0.2f - d) / Math.max(0.2f, d) * 0.8f; if (link[i] < 0) { x[i] = in(x[i] + (x[i] - p.x) * k, 0.3f, W - 0.3f); y[i] = in(y[i] + (y[i] - p.y) * k, 0.3f, h - 0.3f); } dizzy[i] = perks.is(p, 1, 2) ? 5 : 2.6f; } }
-            for (Pole q : poles) if (q.side == foe && (q.captain() || q.kind == Pole.LUMP) && dist(q, p) < loud) q.stun = 2.2f; }
+            for (Pole q : poles) if (q.side == foe && (q.captain() || q.kind == Pole.LUMP || q.kind == Pole.HOPPER || q.kind == Pole.MAGNET || q.roams) && dist(q, p) < loud) q.stun = 2.2f; }
         else if (p.who == Who.SCISSORS) { p.trick = 0.5f; for (int i = links.size() - 1; i >= 0; i--) { Link l = links.get(i); if (l.side == foe && !l.locked()) { float s = in(along(l, p.x, p.y), 0, 1); if (dist(p.x, p.y, l.a.x + (l.b.x - l.a.x) * s, l.a.y + (l.b.y - l.a.y) * s) < (perks.is(p, 1, 1) ? 4 : 2.6f)) { tell(SNAP, (l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2, l.side); snap(l); } } }
             hurt(p, perks.is(p, 1, 2) ? 2.0f : 1.5f, perks.is(p, 1, 2) ? 1.1f : 0.6f); }
         else if (p.who == Who.LOCK) p.trick = perks.is(p, 1, 1) ? 10 : 6;
         tell(TRICK, p.x, p.y, p.who + p.side * 100);
         return true;
     }
-    private void hurt(Pole p, float r, float much) { for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.side == 1 - p.side && (q.kind == Pole.LUMP || q.kind == Pole.NEST) && dist(p, q) < r + 0.4f) q.health -= much * 0.4f; } for (int i = 0; i < n; i++) if (side[i] == 1 - p.side && dist(x[i], y[i], p.x, p.y) < r) life[i] -= much; }
+    private void hurt(Pole p, float r, float much) { for (int k = 0; k < poles.size(); k++) { Pole q = poles.get(k); if (q.side == 1 - p.side && (q.kind == Pole.LUMP || q.kind == Pole.NEST || q.kind == Pole.HOPPER || q.kind == Pole.MAGNET) && dist(p, q) < r + 0.4f) q.health -= much * 0.4f; } for (int i = 0; i < n; i++) if (side[i] == 1 - p.side && dist(x[i], y[i], p.x, p.y) < r) life[i] -= much; }
     private void land(Pole p) {
         if (p.who == Who.SPRING) { float big = perks.is(p, 1, 1) ? 1.5f : 1; hurt(p, 1.25f * big, 0.8f); for (int i = 0; i < n; i++) if (side[i] == 1 - p.side && dist(x[i], y[i], p.x, p.y) < 1.6f * big) dizzy[i] = 1.2f; }
         else for (int i = 0; i < n; i++) if (side[i] == 1 - p.side) { float dx = p.lx - p.lx0, dy = p.ly - p.ly0, q = dx * dx + dy * dy, s = q < 0.01f ? 0 : in(((x[i] - p.lx0) * dx + (y[i] - p.ly0) * dy) / q, 0, 1); if (dist(x[i], y[i], p.lx0 + dx * s, p.ly0 + dy * s) < (perks.is(p, 1, 2) ? 0.9f : 0.45f)) life[i] -= 1.1f; }
