@@ -82,6 +82,9 @@ public final class World {
     public static final int Y_ROAD = 1, Y_GIFT = 2, Y_LAND = 3, Y_STRUCK = 4, Y_AHEAD = 5, Y_TOWN = 6, Y_TIME = 7, Y_PEACE = 8;
 
     public int w, h, players, turn = 1, rows, goal, now, winner = -1, nextUnit;
+    /** Once somebody has reached the goal, everybody has one turn more: the number of that last turn, or 0. */
+    public int stop;
+    public int last() { return stop > 0 ? stop : rows; }
     /** The three wonders of this world, and who has woven each (-1 nobody). */
     public int[] wonders = {0, 1, 2}, wonderBy = {-1, -1, -1}, wonderAt = {-1, -1, -1};
     public int[] honour = {-1, -1, -1, -1};
@@ -110,7 +113,7 @@ public final class World {
 
     // News kinds; deeds use the same.
     public static final int N_WEAVE = 1, N_DONE = 2, N_LEARNED = 3, N_MOVE = 4, N_HIT = 5, N_GONE = 6, N_FOUND = 7, N_GROW = 8, N_TAKEN = 9, N_SEEN = 10,
-        N_THREADS = 11, N_FIND = 12, N_MOOD = 13, N_HONOUR = 14, N_WONDER = 15, N_NEW = 16, N_END = 17, N_OUT = 18, N_LOST = 19, N_CUT = 20, N_JOIN = 21, N_FREE = 22, N_ROUND = 23, N_MEET = 24, N_STONE = 25;
+        N_THREADS = 11, N_FIND = 12, N_MOOD = 13, N_HONOUR = 14, N_WONDER = 15, N_NEW = 16, N_END = 17, N_OUT = 18, N_LOST = 19, N_CUT = 20, N_JOIN = 21, N_FREE = 22, N_ROUND = 23, N_MEET = 24, N_STONE = 25, N_LAST = 26;
 
     void tell(int... n) { if (news != null) news.add(n); }
     private void deed(int... n) { deeds.add(n); }
@@ -127,7 +130,7 @@ public final class World {
 
     public World copy() {
         World o = new World(w, h, players);
-        o.turn = turn; o.rows = rows; o.goal = goal; o.now = now; o.winner = winner; o.nextUnit = nextUnit;
+        o.turn = turn; o.rows = rows; o.goal = goal; o.now = now; o.winner = winner; o.nextUnit = nextUnit; o.stop = stop;
         o.wonders = wonders.clone(); o.wonderBy = wonderBy.clone(); o.wonderAt = wonderAt.clone(); o.honour = honour.clone();
         o.land = land.clone(); o.item = item.clone(); o.work = work.clone(); o.plan = plan.clone(); o.done = done.clone(); o.road = road.clone(); o.of = of.clone(); o.planBy = planBy.clone();
         for (Town t : towns) o.towns.add(t.copy());
@@ -842,7 +845,8 @@ public final class World {
         for (int i = 0; i < players; i++) if (i != best && s[i] == s[best]) tie++;
         if (alive == 1) { for (int i = 0; i < players; i++) if (p[i].alive) winner = i; }
         else if (!p[0].alive && human) winner = best;
-        else if (s[best] >= goal && tie == 0 || turn >= rows) winner = tie > 0 ? tied(s, s[best]) : best;
+        else if (turn >= last()) winner = tie > 0 ? tied(s, s[best]) : best;
+        else if (s[best] >= goal && stop == 0) { stop = turn + 1; tell(N_LAST, best); }
         if (winner >= 0) tell(N_END, winner);
         else turn++;
     }

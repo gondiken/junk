@@ -27,7 +27,7 @@ public final class Say {
         int n = World.WONDER_NEEDS[k];
         return n >= 100 ? n - 100 + " towns" : n >= World.LEARNINGS ? n - World.LEARNINGS + " patterns" : LEARN[n];
     }
-    public static final String[] HONOUR = {"Most towns joined by road", "Most patterns known", "Most land seen", "Most soldiers beaten"}, HONOUR_ICON = {"way", "pages", "eye", "sword"}, HONOUR_SHORT = {"Road honour", "Pattern honour", "Explorer honour", "Battle honour"};
+    public static final String[] HONOUR = {"Most towns on roads", "Most patterns known", "Most land seen", "Most soldiers beaten"}, HONOUR_ICON = {"way", "pages", "eye", "sword"}, HONOUR_SHORT = {"Road honour", "Pattern honour", "Explorer honour", "Battle honour"};
     public static final String[] GIFT = {"Workshop", "Spearman", "Walls", "4 threads", "A good harvest", "Shield bearer", "Royal garden", "Elephant"};
     public static final String[] GIFT_DOES = {"+1 thread every turn from this town", "A soldier joins you, free", "This town is much harder to take", "To use at once", "+3 food for this town", "A soldier with six hearts, free", "+1 star", "The strongest soldier, free"};
     public static final String[] GIFT_ICON = {"wonder6", "walker0", "wall", "bale", "field", "shield0", "garden", "elephant0"};

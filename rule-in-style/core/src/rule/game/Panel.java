@@ -8,7 +8,7 @@ import rule.sim.World;
 /** Everything sewn over the carpet during a game: who leads, what is chosen, and the pages of patterns, gifts and rivals. */
 final class Panel {
     private Panel() { }
-    static final int INK = Look.INK, SOFT = 0x7A6250, RED = 0xA8301F, GREEN = 0x4C6A2A;
+    static final int INK = Look.INK, SOFT = 0x5C4636, RED = 0xA8301F, GREEN = 0x4C6A2A;
 
     static void draw(Table t, Ui u) {
         u.begin();
@@ -51,11 +51,12 @@ final class Panel {
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
             u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
+            if (t.gain[i] > 0 && t.phase == Table.PLAY) u.text("+" + t.gain[i], cx + 14, y + 21, 8.5f, GREEN, 1);
             u.hit("head" + i, x, y, each, 28);
         }
         // The race: one row of knots, as long as the goal.
         boolean open = w.goal >= 90;
-        int bx = x0 + 6, bw = wide - 32, by = y + 32, goal = open ? Math.max(20, w.p[lead].stars + 4) : w.goal;
+        int bx = x0 + 6, bw = wide - 40, by = y + 32, goal = open ? Math.max(20, w.p[lead].stars + 4) : w.goal;
         u.c.rect(bx - 1, by - 1, bw + 2, 7, Cloth.wool(Look.WALNUT));
         for (int k = 0; k < bw; k++) u.c.rect(bx + k, by, 1, 5, Cloth.wool((k * goal / bw & 1) == 0 ? 0xCDBB94 : 0xBBA67E));
         for (int o = 0; o < n; o++) {
@@ -66,10 +67,15 @@ final class Panel {
             int[] team = Look.TEAM[t.rug.team(best)];
             int e = Math.min(bw, bw * w.p[best].stars / goal);
             u.c.rect(bx, by + (o == 0 ? 0 : 5 - 5 * (n - o) / n), e, 5, team[0]);
+        }
+        // Markers last, the person's own on top.
+        for (int i = n - 1; i >= 0; i--) {
+            int[] team = Look.TEAM[t.rug.team(i)];
+            int e = Math.min(bw, bw * w.p[i].stars / goal);
             u.c.diamond(bx + e, by + 2, 5, Cloth.wool(Look.WALNUT)); u.c.diamond(bx + e, by + 2, 4, team[0]); u.c.diamond(bx + e, by + 2, 1, team[2]);
         }
-        u.icon("star", x0 + wide - 18, by + 1, null);
-        u.text(open ? "" : "" + w.goal, x0 + wide - 11, by - 4, 10, INK, 0);
+        u.icon("star", x0 + wide - 25, by + 1, null);
+        u.text(open ? "" : "" + w.goal, x0 + wide - 18, by - 4, 10, INK, 0);
         u.iconButton("menu", "gear", x0 + wide + 6, y + 3, 20, 20, 4, true);
     }
 
@@ -107,7 +113,7 @@ final class Panel {
         }
         int ex = x + 178;
         boolean d = u.button("end", ex, y + 1, 58, 36, 0, live && (t.lesson == null || t.lesson.turns));
-        if (live) { u.patch(ex + 29, y + 5 + (d ? 1 : 0), 50, t.lesson == null ? 28 : 17, 0); u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 10, INK, 1); }
+        if (live) { u.patch(ex + 29, y + 5 + (d ? 1 : 0), 50, t.lesson == null ? 28 : 17, 0); u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn >= w.last() ? "Last turn!" : w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 10, w.turn >= w.last() ? RED : INK, 1); }
         else if (t.phase != Table.PLAY) { u.icon(t.head(w.now), ex + 29, y + 19, null); }
         return y - 4;
     }
@@ -169,7 +175,9 @@ final class Panel {
         if (k >= 0 && l.contains(k)) {
             int all = w.cost(0, at, k), done = w.plan[at] == k ? w.done[at] : 0;
             u.text(Say.kind(w, at, k), x + 9, yy + 1, 12, INK, 0);
-            u.lines(Say.does(w, 0, at, k), x + 9, yy + 15, 150, 9, SOFT, 0);
+            boolean must = k == World.WORK && t.unlearned(at);
+            u.lines((must ? "Learn " + Say.LEARN[World.pattern(w.item[at])] + " first. Then " : "") + Say.does(w, 0, at, k), x + 9, yy + 15, 150, 9, SOFT, 0);
+            if (must) { u.wordButton("learnit", "Learn", x + 165, yy + 7, 60, 26, 2, true); return y - 2; }
             u.pips(x + 165, yy + 2, done, all, 60);
             boolean d = u.button("weave", x + 165, yy + 11, 60, 24, 1, w.p[0].threads > 0);
             u.text("Weave", x + 191, yy + 16 + (d ? 1 : 0), 12, 0xFFF4DE, 1, w.p[0].threads > 0 ? 1 : 0.6f);
@@ -356,7 +364,7 @@ final class Panel {
         if (!met) { u.text("Nobody has met them yet", x + 14, y + 12, 13, INK, 0); u.text("Send soldiers out to find them.", x + 14, y + 32, 10.5f, SOFT, 0); return; }
         u.icon(t.head(o), x + 24, y + 21, null);
         u.text(t.people(o), x + 44, y + 7, 15, INK, 0);
-        u.text(p.alive ? w.count(o) + (w.count(o) == 1 ? " town, " : " towns, ") + w.army(o) + " soldiers" : "Gone from the carpet", x + 44, y + 25, 10.5f, SOFT, 0);
+        u.text(p.alive ? w.count(o) + (w.count(o) == 1 ? " town, " : " towns, ") + w.army(o) + " soldiers" + (t.gain[o] > 0 ? ". " + t.gained(o) : "") : "Gone from the carpet", x + 44, y + 25, 9.5f, SOFT, 0);
         if (!p.alive) return;
         int m = p.mood[0];
         for (int k = 0; k < 7; k++) {
@@ -364,7 +372,7 @@ final class Panel {
             u.c.rect(bx, y + 46, 28, 9, Cloth.wool(col));
             if (k == m + 3) { u.c.frame(bx - 2, y + 44, 32, 13, 2, Cloth.wool(Look.WALNUT)); u.icon(t.head(o), bx + 14, y + 51, null); }
         }
-        u.text(Say.MOOD[m + 3], x + 12, y + 66, 13, m < 0 ? RED : m > 0 ? GREEN : INK, 0);
+        u.text(w.war(0, o) ? "At war" : Say.MOOD[m + 3], x + 12, y + 66, 13, m < 0 || w.war(0, o) ? RED : m > 0 ? GREEN : INK, 0);
         u.lines(Say.why(p.why[0]), x + 12, y + 82, 208, 10.5f, SOFT, 0);
         u.icon("way", x + 20, y + 107, null);
         u.lines(road ? "A road joins you: both get +2 threads a turn." : m < 0 ? "Once they calm down, a road would help both." : "Join your roads to their town: +2 threads a turn for both.", x + 34, y + 100, 190, 10, INK, 0);
@@ -378,11 +386,12 @@ final class Panel {
     private static void stars(Table t, Ui u) {
         World w = t.w;
         int y = headerEnd(u) + 8, x = u.x0 + 4, row = 17;
-        u.label(x, y, 232, 262, Look.SAFFRON);
+        u.label(x, y, 232, 264, Look.SAFFRON);
         u.iconButton("close", "cross", x + 205, y + 6, 20, 20, 1, true);
-        u.text(w.goal < 90 ? "First to " + w.goal + " stars wins" : "Most stars after " + w.rows + " turns wins", x + 12, y + 8, 13.5f, INK, 0);
-        int a = y + 30;
-        String[] names = {"Towns", "Gardens", "Wonders", "Honours"};
+        u.text(w.goal < 90 ? "Race to " + w.goal + " stars" : "Most stars after " + w.rows + " turns wins", x + 12, y + (w.goal < 90 ? 4 : 8), 13.5f, INK, 0);
+        if (w.goal < 90) u.text(w.stop > 0 ? "This is the last turn. Most stars wins." : "Then one last turn, and most stars wins.", x + 12, y + 19, 9.5f, w.stop > 0 ? RED : SOFT, 0);
+        int a = y + 32;
+        String[] names = {"Town sizes", "Gardens", "Wonders", "Honours"};
         int n = w.players, col = 108 / n;
         for (int i = 0; i < n; i++) u.icon(i == 0 || w.p[0].met[i] ? Say.HEAD[w.p[i].people] + "1" : "eye", x + 118 + i * col + col / 2, a + 9, null);
         a += 22;
@@ -399,8 +408,8 @@ final class Panel {
             u.icon(Say.HONOUR_ICON[k], x + 17, a + 6, null);
             u.text(Say.HONOUR[k], x + 30, a, 10, INK, 0);
             int h = w.honour[k];
-            if (h >= 0) { u.c.diamond(x + 176, a + 6, 5, Look.TEAM[t.rug.team(h)][0]); u.text("" + w.honourCount(h, k), x + 186, a, 10, INK, 0); }
-            else u.text("min " + w.honourLeast(k), x + 160, a, 9.5f, SOFT, 0);
+            if (h >= 0) { u.c.diamond(x + 158, a + 6, 5, Look.TEAM[t.rug.team(h)][0]); u.text("" + w.honourCount(h, k), x + 166, a, 10, INK, 0); }
+            else u.text("from " + w.honourLeast(k), x + 150, a, 9.5f, SOFT, 0);
             u.text("you " + w.honourCount(0, k), x + 224, a, 9.5f, h == 0 ? GREEN : SOFT, 2);
             a += 15;
         }
@@ -409,7 +418,7 @@ final class Panel {
         for (int s = 0; s < 3; s++) {
             int k = w.wonders[s];
             u.text(Say.WONDER[k], x + 12, a + 2, 10, INK, 0);
-            String r = w.wonderBy[s] < 0 ? (w.mayWonder(0, k) ? "You can weave it" : "Needs " + Say.wonderNeeds(k)) : w.wonderBy[s] == 0 ? "Yours" : t.people(w.wonderBy[s]);
+            String r = w.wonderBy[s] < 0 ? (w.mayWonder(0, k) ? "Weave it on empty grass" : "Needs " + Say.wonderNeeds(k)) : w.wonderBy[s] == 0 ? "Yours" : t.people(w.wonderBy[s]);
             u.text(r, x + 224, a + 2, 9.5f, w.wonderBy[s] == 0 || w.wonderBy[s] < 0 && w.mayWonder(0, k) ? GREEN : SOFT, 2);
             a += 14;
         }

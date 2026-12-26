@@ -32,7 +32,7 @@ final class After {
             u.text(s, bx + 32, y - 20, 12, Panel.INK, 0);
         }
         // One column for each people, one line for each kind of star.
-        String[] names = {"Towns", "Gardens", "Wonders", "Honours"};
+        String[] names = {"Town sizes", "Gardens", "Wonders", "Honours"};
         int n = w.players, col = 124 / n, a = y + 32;
         int[] me = Panel.from(w, 0), it = Panel.from(w, r);
         int far = 0;
@@ -52,10 +52,11 @@ final class After {
         String why;
         int d = Math.abs(me[far] - it[far]);
         if (!w.p[0].alive || w.count(0) == 0) why = "Your last town was taken.";
-        else if (w.p[0].stars == w.p[r].stars) why = "Level on stars! " + (won ? "You gathered" : "They gathered") + " more threads each turn, and that decides.";
-        else why = names[far] + " decided it: " + d + (d == 1 ? " star" : " stars") + " more" + (won ? " for you." : " for them.");
-        u.lines(why, u.w / 2f, a, 214, 11, Panel.INK, 1);
-        a += Math.round(u.tall(why, 214, 11)) + 4;
+        else if (w.p[0].stars == w.p[r].stars) why = "Level on stars! " + (won ? "You gathered" : "They gathered") + " more threads a turn.";
+        else why = names[far] + " decided it: " + d + (d == 1 ? " star" : " stars") + " more for " + (won ? "you." : "them.");
+        float size = 11;
+        while (u.wide(why, size) > 206) size -= 0.25f;
+        u.text(why, u.w / 2f, a, size, Panel.INK, 1);
         if (t.app.save.coach) {
             u.m.draw(u.c, won ? "cathappy" : "cat", x + 6, y + ph - 68, null);
             String say = advice(t, r, won, far); u.lines(say, x + 44, y + ph - 52 - u.tall(say, 180, 10.5f) / 2, 180, 10.5f, Panel.INK, 0);

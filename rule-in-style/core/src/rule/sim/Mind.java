@@ -155,7 +155,7 @@ public final class Mind {
         int n = w.w * w.h;
         float[] f = new float[n];
         World.Player q = w.p[me];
-        int left = w.rows - w.turn;
+        int left = w.last() - w.turn;
         for (int i = 0; i < n; i++) {
             if (!q.seen[i]) continue;
             float v = 0;
@@ -196,7 +196,7 @@ public final class Mind {
         boolean danger = threat(w, c.at) > 0, full = w.army(me) >= w.room(me) + 1;
         int pick;
         switch (g[1]) {
-            case 2: pick = w.rows - w.turn < 4 ? 1 : 0; if (!danger && w.army(me) < 2 && w.turn < 8) pick = 1; break;
+            case 2: pick = w.last() - w.turn < 4 ? 1 : 0; if (!danger && w.army(me) < 2 && w.turn < 8) pick = 1; break;
             case 3: pick = danger ? 1 : 0; break;
             case 4: pick = danger && !full ? 1 : 0; break;
             default: pick = 0;
@@ -208,7 +208,7 @@ public final class Mind {
 
     public static float worth = 0.105f;
     /** What a thread each turn is worth from now to the end, in stars. */
-    private float flow(World w) { return Math.max(0, w.rows - w.turn - 1) * worth; }
+    private float flow(World w) { return Math.max(0, w.last() - w.turn - 1) * worth; }
 
     /** What one more food is worth to a town. */
     private float meal(World w, int town) {
@@ -236,7 +236,7 @@ public final class Mind {
 
     private boolean choose(World w) {
         World.Player q = w.p[me];
-        int n = w.w * w.h, left = w.rows - w.turn;
+        int n = w.w * w.h, left = w.last() - w.turn;
         bestRate = 0.02f;
         bestAt = -2;
         for (int i = 0; i < n; i++) {
@@ -343,7 +343,7 @@ public final class Mind {
     private float lesson(World w, int k) {
         World.Player q = w.p[me];
         float v = 0, f = flow(w);
-        int plain = 0, left = w.rows - w.turn;
+        int plain = 0, left = w.last() - w.turn;
         for (int i = 0; i < w.item.length; i++) {
             if (w.owner(i) != me || w.work[i] != 0 || w.townAt(i) >= 0) continue;
             if (w.land[i] == World.GRASS && w.item[i] == 0) plain++;

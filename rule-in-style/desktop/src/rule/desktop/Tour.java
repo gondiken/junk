@@ -90,9 +90,9 @@ public final class Tour {
     static void follow(Table t, int turns) throws Exception {
         int stop = t.w.turn + turns;
         for (int n = 0; n < 60 * turns && t.w.turn < stop && t.w.winner < 0; n++) {
-            ready();
+            ready(); if (!t.w.p[0].gifts.isEmpty()) run(0.8f);
             if (t.phase == Table.OVER || t.w.turn >= stop) return;
-            if (t.page == Table.GIFT) { press("gift0", 0.3f); continue; }
+            if (t.page == Table.GIFT) { press("gift" + rule.sim.World.gifts(t.w.p[0].gifts.get(0)[1])[0], 0.3f); continue; }
             if (t.page != Table.NONE) { press("close", 0.1f); continue; }
             press("cat", 0.1f);
             String before = t.write(), said = t.cat;

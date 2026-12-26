@@ -5,7 +5,7 @@ ties it in, and at the end the finished carpet, with a border that tells the sto
 
 - **One currency.** Every turn brings threads. Each tap weaves one thread into something on the carpet (a field, a road, a town, a soldier, a
   pattern to learn), and what is half done stays half woven. So something is always nearly finished.
-- **First to the goal in stars**, or most stars when the carpet's rows run out (14 to 30 turns, about a quarter to half an hour). Stars come from the
+- **A race for stars.** When somebody reaches the goal, everybody gets one last turn and most stars wins; or most stars when the carpet's rows run out (14 to 30 turns, about a quarter to half an hour). Stars come from the
   size of towns, gardens, wonders that only one people can finish, and four honours that go to whoever leads. There is no mopping up.
 - **Rivals** play by the same rules, know only what they have seen, and have moods with reasons: presents and shared roads make friends.
 - **Fights are exact**: small numbers of hearts, no chance, shown before you strike. A friend beside the enemy adds one, shelter takes one off.

@@ -27,7 +27,7 @@ public final class Store {
 
     public static String write(World w) {
         Out o = new Out();
-        for (int v : new int[]{w.w, w.h, w.players, w.turn, w.rows, w.goal, w.now, w.winner, w.nextUnit, w.rule, w.human ? 1 : 0}) o.n(v);
+        for (int v : new int[]{w.w, w.h, w.players, w.turn, w.rows, w.goal, w.now, w.winner, w.nextUnit, w.rule, w.human ? 1 : 0, w.stop}) o.n(v);
         o.ns(w.wonders); o.ns(w.wonderBy); o.ns(w.wonderAt); o.ns(w.honour); o.ns(w.extra);
         o.bytes(w.land); o.bytes(w.item); o.bytes(w.work); o.bytes(w.plan); o.bytes(w.done); o.bytes(w.of); o.bytes(w.planBy); o.bits(w.road);
         o.n(w.towns.size());
@@ -45,7 +45,7 @@ public final class Store {
     public static World read(String s) {
         In i = new In(s);
         World w = new World(i.n(), i.n(), i.n());
-        w.turn = i.n(); w.rows = i.n(); w.goal = i.n(); w.now = i.n(); w.winner = i.n(); w.nextUnit = i.n(); w.rule = i.n(); w.human = i.n() == 1;
+        w.turn = i.n(); w.rows = i.n(); w.goal = i.n(); w.now = i.n(); w.winner = i.n(); w.nextUnit = i.n(); w.rule = i.n(); w.human = i.n() == 1; w.stop = i.n();
         w.wonders = i.ns(); w.wonderBy = i.ns(); w.wonderAt = i.ns(); w.honour = i.ns(); w.extra = i.ns();
         w.land = i.bytes(); w.item = i.bytes(); w.work = i.bytes(); w.plan = i.bytes(); w.done = i.bytes(); w.of = i.bytes(); w.planBy = i.bytes(); w.road = i.bits();
         for (int k = i.n(); k > 0; k--) {
