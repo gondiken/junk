@@ -65,7 +65,7 @@ public final class App {
             Kind m = art.kind(k.substring(0, i));
             if (!animals && m.id >= 0) continue;
             boolean head = m.coats == 4;
-            art.want(m.name, Integer.parseInt(k.substring(i + 1)), head && w < 1300 || m.w == 512 && m.id >= 0 && s instanceof Home && w < 1300);
+            art.want(m.name, Integer.parseInt(k.substring(i + 1)), head && w < 1300 || m.w == 512 && m.id >= 0 && !(s instanceof Play) && w < 1300);
         }
     }
 
@@ -75,9 +75,9 @@ public final class App {
         s.layout();
         // Home reads animals small and a match reads them large, so those are read again.
         HashSet<String> k = keys(s), stay = keys(scene);
-        if (scene instanceof Home != s instanceof Home) for (int i = 0; i <= Kind.COUNT; i++) for (int c = 0; c < 2; c++) stay.remove(art.kinds[i].name + "_" + c);
+        if (scene instanceof Play != s instanceof Play) for (int i = 0; i <= Kind.COUNT; i++) for (int c = 0; c < 2; c++) stay.remove(art.kinds[i].name + "_" + c);
         fall = -1; waited = 0;
-        ask(s, scene instanceof Home == s instanceof Home);
+        ask(s, scene instanceof Play == s instanceof Play);
         art.wantPlain("place" + s.place()); art.wantPlain("table" + s.place());
         sound.sheet();
     }
@@ -104,7 +104,7 @@ public final class App {
                 Scene old = scene;
                 scene = next; next = null; fall = -1;
                 HashSet<String> k = keys(scene);
-                if (old instanceof Home != scene instanceof Home) for (int i = 0; i <= Kind.COUNT; i++) for (int c = 0; c < 2; c++) k.remove(art.kinds[i].name + "_" + c);
+                if (old instanceof Play != scene instanceof Play) for (int i = 0; i <= Kind.COUNT; i++) for (int c = 0; c < 2; c++) k.remove(art.kinds[i].name + "_" + c);
                 art.keep(k);
                 ask(scene);
                 sound.place(scene.place()); sound.playing(scene instanceof Play);
@@ -129,13 +129,17 @@ public final class App {
     float ground() { return bottom + 3.95f * u; }
 
     /** Sky, land and table, lifted by some pixels. */
-    void backdrop(int place, float lift, float shadow, float touch, float near) {
+    void backdrop(int place, float lift, float shadow, float touch, float near) { land(place, lift, shadow, near, 1); table(place, lift, shadow, touch, 1); }
+    void land(int place, float lift, float shadow, float near, float alpha) {
         float g = ground(), edge = g + 0.42f * u, bw = Math.max(w, (h - edge) / 0.84f / 2) * near, bh = 2 * bw;
-        d.scenery("place" + place, (w - bw) / 2, lift + edge - 0.16f * bh, bw, bh, 0, 0, 1, 1, shadow, 0, 1, 1);
+        d.scenery("place" + place, (w - bw) / 2, lift + edge - 0.16f * bh, bw, bh, 0, 0, 1, 1, shadow, 0, 1, alpha);
+    }
+    void table(int place, float lift, float shadow, float touch, float alpha) {
+        float edge = ground() + 0.42f * u;
         float tw = Math.max(w, 6.4f * u), th = 3.2f * u;
-        d.scenery("table" + place, (w - tw) / 2, lift + edge - th, tw, th, 0, 0.004f, 1, 0.996f, shadow * 0.7f, touch, 1, 1);
+        d.scenery("table" + place, (w - tw) / 2, lift + edge - th, tw, th, 0, 0.004f, 1, 0.996f, shadow * 0.7f, touch, 1, alpha);
         // On tall screens the cloth goes on as its own mirror picture, so that no seam shows.
-        if (edge - th > 0) d.scenery("table" + place, (w - tw) / 2, lift, tw, edge - th, 0, 0.996f, 1, -0.992f * (edge - th) / th, 0, 0, 1, 1);
+        if (edge - th > 0) d.scenery("table" + place, (w - tw) / 2, lift, tw, edge - th, 0, 0.996f, 1, -0.992f * (edge - th) / th, 0, 0, 1, alpha);
     }
 
     /** An animal by its centre of mass. */
@@ -188,9 +192,14 @@ public final class App {
     }
     void play(Road.Stop s) { go(new Play(this, s)); }
     void home(int won) { go(new Home(this, won)); }
+    /** Pictures a scene has come to need, and those it no longer does. */
+    void change(Scene s) { if (next != null || s != scene) return; art.keep(keys(s)); ask(s); }
     /** For checks: a stop, or 100 and a place for as high as you can, 200 and a place for two players. */
     public void open(int i) { play(i >= 200 ? Road.two(i - 200, save.owned()) : i >= 100 ? Road.tall(i - 100, save.owned()) : Road.stop(i)); }
     public void openHome(int won) { home(won); }
+    public void openDen() { go(new Den(this, Math.min(Road.PLACES - 1, save.won() / 6))); }
+    /** Rolls the road to a place. */
+    public void openPage(int p) { if (scene instanceof Home) ((Home) scene).look(p); }
     /** For checks. */
     public Play match() { return scene instanceof Play && next == null ? (Play) scene : null; }
     public Scene scene() { return scene; }
