@@ -5,10 +5,10 @@ import gh.gfx.*;
 import gh.gfx.World.Cut;
 import gh.sim.*;
 
-/** What happens on the ice: matches, puzzles, two people sharing a phone, and the first four throws that teach the game. */
+/** What happens on the ice: matches, puzzles, two people sharing a phone, the first four throws, and the coach's lessons. */
 final class Play {
-    static final int MATCH = 0, PUZZLE = 1, PAIR = 2, LESSON = 3;
-    private static final int INTRO = 0, AIM = 1, RUN = 2, REST = 3, THINK = 4, COUNT = 5, OVER = 6;
+    static final int MATCH = 0, PUZZLE = 1, PAIR = 2, LESSON = 3, TEACH = 4;
+    private static final int INTRO = 0, AIM = 1, RUN = 2, REST = 3, THINK = 4, COUNT = 5, OVER = 6, SAY = 7, LOOK = 8;
     private static final float START = 5f, KEEP = 6.4f;
 
     final int mode, which, hall;
@@ -62,6 +62,37 @@ final class Play {
     private float handT;
     private float flip = 1;
 
+    // The coach.
+    private final Coach coach = new Coach();
+    /** Whether the coach speaks in this match or lesson. */
+    boolean coached;
+    /** What the card says, and how far it is in view. */
+    private String card;
+    private float cardA, cardFor, room;
+    private volatile Coach.Advice advice;
+    private volatile Shot hint;
+    private int mulls;
+    private final java.util.List<Coach.Throw> throwsMade = new java.util.ArrayList<Coach.Throw>();
+    private Coach.Throw current;
+    private final String[] reasons = new String[12];
+    /** Ends won, by the lesson that won them. */
+    private final int[] goods = new int[4];
+    private final int[] faults = new int[Lessons.COUNT];
+    private Coach.Reason reason;
+    private int looks, lastLook = -1;
+    private float lookFrom, lookTo;
+    /** Lessons: which position, what the coach will throw, how it went. */
+    private int round, fails;
+    private Shot answer;
+    private float[] spot;
+    private boolean missed;
+    private boolean answered, passed, closing;
+    private float lessonT, sayFor;
+    /** The lesson the coach offers after a match, 0 for none. */
+    int offer;
+    private String word;
+    final boolean again;
+
     Play(App app, int mode, int which) {
         this.app = app; this.mode = mode; this.which = which;
         kit = app.kit; world = app.world; ui = app.ui; sound = app.sound; save = app.save;
@@ -72,7 +103,10 @@ final class Play {
         cuts[0] = Data.cut(save.kit[Data.CUT], save.kit[Data.GLASS]);
         cuts[1] = rival != null ? rival.cut : new Cut(4, 0xFFA008, 0xFFD040, 0xFFB52A);
         beast[0] = save.kit[Data.PLAYER];
-        beast[1] = rival != null ? rival.beast : mode == PAIR ? (beast[0] == 2 ? 6 : 2) : 1;
+        beast[1] = rival != null ? rival.beast : mode == PAIR ? (beast[0] == 2 ? 6 : 2) : mode == TEACH ? Kit.COACH : 1;
+        coached = mode == TEACH || save.coach && (mode == MATCH || mode == LESSON);
+        again = save.taught;
+        room = coached ? 1 : 0;
         grip[0] = Data.CUT_BEND[save.kit[Data.CUT]];
         // The first last-stone is yours; it is an advantage.
         first = 1;
@@ -83,7 +117,9 @@ final class Play {
         ice();
         if (mode == LESSON) teach();
         if (mode == PUZZLE) set();
+        if (mode == TEACH) setUp();
         side = turn();
+        if (mode == TEACH && at().demo) side = 1;
         if (mode != MATCH && mode != PAIR) { state = AIM; world.glow = 1; }
         sound.hall = hall;
     }
@@ -91,10 +127,12 @@ final class Play {
     private void ice() {
         sheet.stones.clear();
         sheet.running = null;
-        sheet.drag = mode == LESSON ? 1 : Data.DRAG[hall];
-        sheet.bend = mode == LESSON ? 1 : Data.BEND[hall];
-        sheet.frost = mode == LESSON || mode == PUZZLE ? new float[0] : Data.FROST[hall];
+        sheet.drag = mode == LESSON || mode == TEACH ? 1 : Data.DRAG[hall];
+        sheet.bend = mode == LESSON || mode == TEACH ? 1 : Data.BEND[hall];
+        sheet.frost = mode == LESSON || mode == PUZZLE || mode == TEACH ? new float[0] : Data.FROST[hall];
         thrown = 0;
+        throwsMade.clear();
+        reason = null;
     }
 
     private void set() {
@@ -113,6 +151,131 @@ final class Play {
         fresh();
         aim.curl = 1;
         handT = 0;
+        if (coached) say(FIRST[lesson], 0);
+    }
+
+    private static final String[] FIRST = {"Swipe up and let go. Stop in the rings!", "Too short! Rub to sweep, and it slides further.", "Tap to bend the other way. Go round my stone!", "Swipe long to throw hard. Knock mine out!"};
+
+    // ---- The coach's lessons -------------------------------------------------------------------------------------
+
+    private Lessons.Round at() { return Lessons.ALL[which][round]; }
+
+    private void setUp() {
+        ice();
+        Lessons.Round r = at();
+        for (int i = 0; i < r.stones.length; i += 3) { Stone k = new Stone((int) r.stones[i], r.stones[i + 1], r.stones[i + 2]); k.turn = 0.8f + i; sheet.stones.add(k); }
+        grip[0] = 1;
+        fresh();
+        aim.curl = 1;
+        handT = 0;
+        answered = passed = false;
+        answer = r.reply ? coach.hit(sheet, Coach.best(sheet, 0), 1, 1) : null;
+        hint = null;
+        spot = null;
+        if (answer != null) {
+            // The guard belongs where the coach's own stone will come by.
+            side = 1; trace(answer); side = 0;
+            float z = Coach.best(sheet, 0).z - 2;
+            for (int i = 1; i < lineN && spot == null; i++) if (line[i * 2 + 1] >= z) spot = new float[]{line[i * 2], z};
+        }
+        say(fails == 0 ? r.say : fails == 1 && r.bad.length() > 0 ? r.bad : r.say, 0);
+        if (!r.demo && (r.hand || fails >= 3)) mull(r.reply ? 1 : 0);
+    }
+
+    /** Shows a card; seconds 0 keeps it until the next. */
+    private void say(String what, float seconds) { card = what; cardFor = seconds; if (seconds > 0) cardFor += 0.001f; }
+
+    /** Thinks about the best idea for the position without holding up the picture. */
+    private void mull(final int left) {
+        final int id = ++mulls;
+        advice = null; hint = null;
+        final Sheet s = new Sheet();
+        s.copy(sheet);
+        final float g = grip[0];
+        final int kind = mode == TEACH ? at().kind : -1;
+        Thread h = new Thread("coach") {
+            @Override public void run() {
+                try {
+                    Coach c = new Coach();
+                    Coach.Advice a = kind == Coach.NEARER || kind == Coach.ROUND ? new Coach.Advice(kind, c.draw(s, 0, 13, 0, g), 0, 13)
+                        : kind == Coach.GUARD ? new Coach.Advice(kind, c.draw(s, spot[0], spot[1], 0, g), spot[0], spot[1]) : c.advise(s, left, g);
+                    if (id == mulls) { advice = a; hint = a.shot; }
+                } catch (RuntimeException e) { /* No advice is no harm. */ }
+            }
+        };
+        h.start();
+        if (app.wait) try { h.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    private void judgeRound() {
+        Lessons.Round r = at();
+        int n = sheet.count();
+        if (r.reply && !answered) {
+            // The coach's own throw decides whether the guard was a good one.
+            answered = true;
+            side = 1;
+            state = THINK; t = 0;
+            plan = null; thought = answer;
+            if (!r.demo) say(Coach.covered(sheet, before.stones.get(0)) && kept(0) ? "Let us see if it holds!" : "My turn!", 0);
+            return;
+        }
+        side = 0;
+        t = 0; state = SAY;
+        if (r.demo) { passed = true; say(r.good, 0); sayFor = 2.6f; return; }
+        passed = n >= r.need && (!r.reply || kept(0));
+        if (passed) {
+            fails = 0; lessonT = 0;
+            say(praise(r, n), 0);
+            sayFor = 3.0f;
+            sound.play(Sound.POINT, 0.8f, 0, 1);
+        } else {
+            fails++;
+            say(miss(r, n), 0);
+            sayFor = 2.4f;
+            sound.play(Sound.REWIND, 0.5f, 0, 1);
+        }
+    }
+
+    /** Whether the stone that was there first still lies where it was, or near it. */
+    private boolean kept(int i) {
+        Stone k = sheet.stones.size() > i ? sheet.stones.get(i) : null;
+        float[] a = at().stones;
+        return k != null && k.side == 0 && Math.hypot(k.x - a[i * 3 + 1], k.z - a[i * 3 + 2]) < 0.6;
+    }
+
+    private String praise(Lessons.Round r, int n) {
+        String points = n + (n == 1 ? " point!" : " points!");
+        Stone foe = null;
+        for (int i = 0; i < before.stones.size(); i++) if (before.stones.get(i).side == 1 && (foe == null || before.stones.get(i).far() < foe.far())) foe = before.stones.get(i);
+        boolean gone = true;
+        if (foe != null) for (Stone k : sheet.stones) if (k.side == 1 && Math.hypot(k.x - foe.x, k.z - foe.z) < 0.12) gone = false;
+        boolean idea = r.kind == Coach.HIT ? gone : r.kind == Coach.ROUND ? current != null && current.shot.reach < 16 && !gone || current != null && current.shot.reach < 16 : r.kind == Coach.GUARD ? current != null : true;
+        if (r.good == null) return Coach.best(sheet, 1) == null ? n + " in the rings, none of mine: " + points : n + " nearer than my best: " + points;
+        if (!idea) return "That works too! Yours is nearest now.";
+        return r.good + (r.kind == Coach.GUARD || r.good.startsWith("Right") ? "" : " " + points);
+    }
+
+    private String miss(Lessons.Round r, int n) {
+        Stone k = null;
+        for (Coach.Throw w : throwsMade) if (w.side == 0) { java.util.List<Stone> l = w.after.stones; k = l.get(l.size() - 1); if (r.kind != Coach.HIT && w.firstKnock < 0) {
+            if (k.in && k.z < Ice.HOG + Ice.R) return "Too short. Swipe a little further.";
+            if (!k.in && k.z > Ice.TEE) return "Too far. Swipe a little less.";
+        } }
+        if (r.kind == Coach.HIT && n == 0) return "Mine is gone, but so is yours. Hit it straight.";
+        if (r.need == 2 && n == 1) return "1 point. One more in the rings makes 2.";
+        return r.bad;
+    }
+
+    private void nextRound() {
+        if (closing) { app.lessonOver(which, !missed); return; }
+        boolean on = passed || fails >= 5;
+        if (on && !passed) missed = true;
+        if (on) { fails = 0; round++; lessonT = 0; }
+        if (round >= Lessons.ALL[which].length) { round--; closing = true; state = SAY; t = 0; say(Lessons.END[which], 0); sayFor = 3.6f; sound.play(Sound.WIN, 0.6f, 0, 1); return; }
+        setUp();
+        side = 0;
+        if (at().demo) side = 1;
+        state = AIM; t = 0;
     }
 
     private void fresh() {
@@ -123,7 +286,7 @@ final class Play {
     }
 
     private int total() { return each * 2; }
-    private int turn() { return mode == PUZZLE || mode == LESSON ? 0 : thrown % 2 == 0 ? first : 1 - first; }
+    private int turn() { return mode == PUZZLE || mode == LESSON || mode == TEACH ? 0 : thrown % 2 == 0 ? first : 1 - first; }
     int points(int s) { int n = 0; for (int i = 0; i < end; i++) if (s == 0 ? result[i] > 0 : result[i] < 0) n += Math.abs(result[i]); return n; }
     private boolean person() { return side == 0 || mode == PAIR; }
 
@@ -139,7 +302,12 @@ final class Play {
             downX = px = x; downY = py = y; moved = 0;
             hurry = false;
             if (x < 52 && y < ui.top + 52 && state != OVER) { press = 1; return; }
+            if (coached && (mode == TEACH || mode == LESSON) && x > 330 && y < ui.top + 52 && !closing) { press = 2; return; }
+            if (switchable() && x > 344 && y < ui.top + 56) { press = 3; return; }
             if (state == INTRO) { t = Math.max(t, 2.2f); return; }
+            if (state == SAY && t > 0.5f) { t = Math.max(t, sayFor); return; }
+            if (state == LOOK && t > 0.3f) { t = 99; return; }
+            if (state == COUNT && counted == Math.abs(countTotal) && flying.isEmpty()) { t = 99; return; }
             if (state == AIM && person()) { dragging = true; fromX = aim.x; fromReach = aim.reach; pastN = 0; }
             if (state == RUN) sweepBy(9);
             if ((state == RUN || state == THINK) && !person()) hurry = true;
@@ -163,7 +331,21 @@ final class Play {
         }
         finger = -1;
         hurry = false;
-        if (press > 0) { press = 0; if (kind == App.UP) app.leave(); return; }
+        if (press > 0) {
+            boolean skip = press == 2, change = press == 3;
+            press = 0;
+            if (kind != App.UP) return;
+            if (change) {
+                save.coach = coached = !coached;
+                app.store();
+                sound.play(Sound.TAP, 0.7f, 0, 1);
+                if (!coached) { card = null; cardFor = 0; if (state == LOOK) t = 99; }
+                else { say("I am back! Look for the gold rings.", 2.6f); if (state == AIM && person()) mull(total() - thrown - 1); }
+                return;
+            }
+            if (!skip) app.leave(); else if (mode == TEACH) app.lessonOver(which, false); else skipFirst();
+            return;
+        }
         if (state == OVER && kind == App.UP && t > 1.2f) { over(x, y); return; }
         if (!dragging) return;
         dragging = false;
@@ -204,7 +386,19 @@ final class Play {
 
     // ---- Throwing ------------------------------------------------------------------------------------------------
 
+    /** In a match the coach's head turns them on and off. */
+    private boolean switchable() { return mode == MATCH && state != OVER && Math.max(ends, end + 1) < 6; }
+
+    private void skipFirst() { save.taught = true; app.store(); if (again) app.coachPage(); else app.taught(); }
+
     private void launch(Shot s) {
+        current = new Coach.Throw();
+        current.before.copy(sheet);
+        current.shot = s.copy(); current.side = side; current.grip = grip[side];
+        current.advice = side == 0 ? advice : null;
+        throwsMade.add(current);
+        mulls++;
+        if (mode == MATCH) say(null, 0);
         before = new Sheet();
         before.copy(sheet);
         sheet.broom = side == 0 ? Data.BROOM_HELP[save.kit[Data.BROOM]] : 1;
@@ -236,14 +430,85 @@ final class Play {
     }
 
     private void next() {
+        if (current != null) current.after.copy(sheet);
         sheet.clear();
+        if (coached && mode == MATCH && current != null) {
+            Coach.Throw w = current;
+            if (w.side == 0 && Coach.did(w)) {
+                int k = w.advice.kind;
+                if (save.good[k] < 6) say(Coach.PRAISE[k], 2.6f);
+                save.good[k] = Math.min(9, save.good[k] + 1);
+            }
+        }
         side = turn();
         if (mode == LESSON) { judgeLesson(); return; }
         if (mode == PUZZLE) { judgePuzzle(); return; }
-        if (thrown >= total()) { state = COUNT; t = 0; counted = 0; countTotal = sheet.count(); countAt = 1.0f; return; }
+        if (mode == TEACH) { judgeRound(); return; }
+        if (thrown >= total()) { state = COUNT; t = 0; counted = 0; countTotal = sheet.count(); countAt = 1.0f; explain(); return; }
         fresh();
-        if (!person()) think(); else { state = AIM; t = 0; }
+        if (!person()) think(); else ready();
     }
+
+    /** Your throw: the coach looks at the position with you. */
+    private void ready() {
+        state = AIM; t = 0;
+        advice = null; tipped = false;
+        if (coached && mode == MATCH) mull(total() - thrown - 1);
+    }
+
+    private boolean tipped;
+
+    /** Finds out what decided the end, while its stones are being counted. */
+    private void explain() {
+        if (!coached || mode != MATCH || throwsMade.isEmpty()) return;
+        reason = coach.why(throwsMade);
+        Coach.faults(throwsMade, reason, countTotal, faults);
+        reasons[end] = reason.text;
+        if (reason.good && reason.lesson < goods.length) goods[reason.lesson]++;
+        int n = Math.abs(countTotal);
+        if (n == 0) say(reason.text, 0);
+        else say(countTotal > 0 ? n == 1 ? "Yours is nearest: 1 point!" : n + " of yours are nearer than their best: " + n + " points!"
+            : n == 1 ? "Theirs is nearest: 1 point for them." : n + " of theirs are nearer than your best: " + n + " points.", 0);
+    }
+
+    /** Shows the throw that decided once more, slowly. */
+    private boolean look() {
+        if (reason == null || reason.at < 0 || looks >= 2 && reason.lesson != 3 || looks >= 3) return false;
+        Coach.Throw w = throwsMade.get(reason.at);
+        if (w.film.size() < 10) return false;
+        looks++;
+        float last = w.film.get(w.film.size() - 1)[0];
+        lookFrom = Math.max(0, w.firstKnock > 0 ? w.firstKnock - 1.3f : last - 3.5f);
+        lookTo = w.firstKnock > 0 ? Math.min(last, w.firstKnock + 1.8f) : last;
+        state = LOOK; t = 0;
+        flying.clear();
+        say(reason.text, 0);
+        sound.play(Sound.REWIND, 0.45f, 0, 1);
+        shown.copy(w.before);
+        Stone k = new Stone(w.side, 0, 0);
+        shown.stones.add(k);
+        sheet.copy(shown);
+        film(lookFrom);
+        return true;
+    }
+
+    private final Sheet shown = new Sheet();
+
+    private void film(float at) {
+        java.util.List<float[]> f = throwsMade.get(reason.at).film;
+        int i = 0;
+        while (i < f.size() - 2 && f.get(i + 1)[0] < at) i++;
+        float[] a = f.get(i), b = f.get(Math.min(f.size() - 1, i + 1));
+        float u = b[0] > a[0] ? Math.max(0, Math.min(1, (at - a[0]) / (b[0] - a[0]))) : 0;
+        for (int n = 0; n < sheet.stones.size() && n * 4 + 4 < a.length; n++) {
+            Stone k = sheet.stones.get(n);
+            k.x = a[n * 4 + 1] + (b[n * 4 + 1] - a[n * 4 + 1]) * u; k.z = a[n * 4 + 2] + (b[n * 4 + 2] - a[n * 4 + 2]) * u;
+            k.turn = a[n * 4 + 3] + (b[n * 4 + 3] - a[n * 4 + 3]) * u; k.gone = a[n * 4 + 4] + (b[n * 4 + 4] - a[n * 4 + 4]) * u;
+            k.in = k.gone == 0;
+        }
+    }
+
+    private static final float SLOW = 0.62f, HOLD = 2.2f;
 
     private void judgeLesson() {
         boolean ok;
@@ -254,7 +519,7 @@ final class Play {
         if (ok) {
             lesson++; tries = 0;
             sound.play(Sound.POINT, 0.8f, 0, 1);
-            if (lesson == 4) { save.taught = true; app.store(); app.taught(); return; }
+            if (lesson == 4) { save.taught = true; save.lessons[0] = 2; app.store(); if (again) app.coachPage(); else app.taught(); return; }
         } else tries++;
         state = AIM;
         teach();
@@ -285,7 +550,9 @@ final class Play {
         if (end >= ends && a != b || end >= result.length) {
             won = a > b;
             state = OVER; t = 0;
+            app.lessonHad = false;
             save.open = new int[0];
+            if (coached && mode == MATCH) advise(); else say(null, 0);
             if (mode == MATCH && won) { firstWin = !save.won[which]; save.won[which] = true; }
             app.store();
             sound.play(won || mode == PAIR ? Sound.WIN : Sound.LOSE, 0.9f, 0, 1);
@@ -295,7 +562,26 @@ final class Play {
         fresh();
         store();
         side = turn();
-        if (person()) { state = AIM; t = 0; } else think();
+        say(null, 0);
+        if (person()) ready(); else think();
+    }
+
+    /** One thing to take home from a match: what cost the most, but never the same thing twice running. */
+    private void advise() {
+        say(null, 0);
+        int best = -1;
+        for (int i = 0; i < Coach.RULE.length; i++) if (faults[i] > 0 && i + 1 != save.advised && (best < 0 || faults[i] > faults[best])) best = i;
+        if (won && best != 5) {
+            // A win says what won it.
+            int by = 1;
+            for (int i = 2; i < goods.length; i++) if (goods[i] >= goods[by]) by = i;
+            word = goods[by] == 0 ? "Well played!" : new String[]{"", "Getting nearest won it. Well played!", "Your hits won it. Well played!", "Your guard won it. Well played!"}[by];
+            offer = 0;
+            return;
+        }
+        offer = best < 0 ? 0 : best == 0 ? 2 : best;
+        word = best >= 0 ? Coach.RULE[best] : points(1) - points(0) == 1 ? "So close! Try again." : "Try again. You can do it!";
+        save.advised = best + 1;
     }
 
     private boolean firstWin;
@@ -315,6 +601,7 @@ final class Play {
             else if (Math.abs(y - by) < 46 && x < 190) app.play(PUZZLE, which);
             return;
         }
+        if (offer > 0 && Math.abs(y - showY) < 24 && x > 220) { app.lesson(offer); return; }
         if (Math.abs(y - by) > 50) return;
         if (x < 190) { if (won && mode == MATCH) app.leave(); else app.leave(); } else if (won && mode == MATCH) app.leave(); else app.play(mode, which);
     }
@@ -324,14 +611,27 @@ final class Play {
     void update(float dt) {
         if (hurry && !person() && (state == RUN || state == THINK)) dt *= 2.6f;
         t += dt; time += dt; handT += dt;
+        if (cardFor > 0) { cardFor -= dt; if (cardFor <= 0) { cardFor = 0; card = null; } }
+        room += ((coached ? 1 : 0) - room) * Math.min(1, dt * 4);
+        cardA += ((card != null ? 1 : 0) - cardA) * Math.min(1, dt * 9);
+        if (card != null) written = card;
+        if (mode == TEACH && state == AIM && !dragging) {
+            if ((lessonT += dt) > 75) { app.lessonOver(which, false); lessonT = -999; }
+            if (at().demo && t > 2.4f) judgeRound();
+        }
+        if (state == AIM && mode == MATCH && coached && !tipped && advice != null && t > 0.3f) {
+            tipped = true;
+            if (save.good[advice.kind] < 3) say(Coach.TIP[advice.kind], 0);
+        }
         flip += (aim.curl - flip) * Math.min(1, dt * 14);
         shake *= Math.exp(-dt * 9);
         energy = Math.max(0, energy - dt * 2.6f * Math.max(0.35f, energy));
         float level = 0, rumble = 0;
-        if (state == INTRO && t > 3.0f) { side = turn(); if (person()) { state = AIM; t = 0; } else think(); }
+        if (state == INTRO && t > 3.0f) { side = turn(); if (person()) ready(); else think(); }
+        else if (state == SAY && t > sayFor) nextRound();
         else if (state == THINK && thought != null && plan == null && t > 0.45f) { plan = thought; t = 0.45f; }
         else if (state == THINK && plan != null && t > 1.35f) {
-            Shot h = Brain.throwIt(plan, rival.style.skill, which * 100000L + end * 1000L + thrown * 10);
+            Shot h = mode == TEACH ? plan.copy() : Brain.throwIt(plan, rival.style.skill, which * 100000L + end * 1000L + thrown * 10);
             launch(h);
             planned = plan.reach;
         } else if (state == RUN) {
@@ -341,7 +641,7 @@ final class Play {
                 else {
                     // Rivals sweep when their stone is going to stop short of what they meant.
                     sheet.rest(k, rest);
-                    boolean need = planned < 16 && rest[1] < Math.min(planned, 14.4f) - 0.12f && k.z > 1.5f && rival.style.skill > 0.05f;
+                    boolean need = planned < 16 && rest[1] < Math.min(planned, 14.4f) - 0.12f && k.z > 1.5f && rival != null && rival.style.skill > 0.05f;
                     energy += ((need ? 0.9f : 0) - energy) * Math.min(1, dt * 6);
                     sheet.sweep = Math.min(1, energy);
                 }
@@ -349,12 +649,13 @@ final class Play {
             level = sheet.sweep;
             sheet.knock = 0;
             boolean any = sheet.advance(dt);
-            if (sheet.knock > 0.05f) knock();
+            if (sheet.knock > 0.05f) { if (current.firstKnock < 0) current.firstKnock = t; knock(); }
             for (Stone s : sheet.stones) {
                 if (!s.in) { if (s.gone == 0) sound.play(Sound.OUT, 0.5f, s.x / 3, 1); s.gone += dt * 1.6f; }
                 if (s.moving && s.in) rumble = Math.max(rumble, s.speed());
             }
             if (level > 0.15f && k != null) sweepMarks(k, dt, level);
+            if (coached) record();
             if (!any) { state = REST; t = 0; sound.play(Sound.STOP, 0.25f, 0, 1); }
             // Do not wait for stones that are already lost.
             else if (t > 1) { boolean live = false; for (Stone s : sheet.stones) if (s.moving && s.in) live = true; if (!live) { state = REST; t = 0; for (Stone s : sheet.stones) { s.moving = false; s.vx = s.vz = 0; } } }
@@ -363,6 +664,10 @@ final class Play {
             if (mode == LESSON && lesson == 1 && thrown == 0) { if (t > 0.6f) { aim.curl = 1; launch(new Shot(0, 10.75f, 1)); } }
             else if (t > (mode == LESSON || mode == PUZZLE ? 0.9f : 0.55f)) next();
         } else if (state == COUNT) count(dt);
+        else if (state == LOOK) {
+            film(Math.min(lookTo, lookFrom + t * SLOW));
+            if (t > (lookTo - lookFrom) / SLOW + HOLD) endDone();
+        }
         sweepShow += (level - sweepShow) * Math.min(1, dt * 9);
         sweepPhase += dt * (3 + 17 * level);
         sound.slide(rumble, level);
@@ -373,6 +678,14 @@ final class Play {
     }
 
     private final float[] rest = new float[2];
+    private String written = "";
+
+    private void record() {
+        float[] f = new float[1 + sheet.stones.size() * 4];
+        f[0] = t;
+        for (int i = 0; i < sheet.stones.size(); i++) { Stone k = sheet.stones.get(i); f[i * 4 + 1] = k.x; f[i * 4 + 2] = k.z; f[i * 4 + 3] = k.turn; f[i * 4 + 4] = k.gone; }
+        current.film.add(f);
+    }
 
     private void knock() {
         float v = sheet.knock, g = Math.min(1, 0.12f + v * 0.42f);
@@ -429,7 +742,8 @@ final class Play {
             counted++;
             countAt += 0.42f;
         }
-        if (n == 0 && t > 1.6f || n > 0 && counted == n && t > countAt + 0.95f) endDone();
+        float more = coached && mode == MATCH ? 1.5f : 0;
+        if (n == 0 && t > 1.6f + more || n > 0 && counted == n && flying.isEmpty() && t > countAt + 0.95f + more) { if (!look()) endDone(); }
     }
 
     private final float[] pt = new float[3];
@@ -459,22 +773,25 @@ final class Play {
         } else if (state == AIM || state == INTRO || state == THINK) {
             float k = state == AIM ? smooth((aim.reach - 6) / 6) : 0;
             want.wide = 0.13f * Math.max(1, 1.9f * w / h);
-            want.frame(0, -0.66f - 0.24f * k, 14.8f, 0.62f + 0.03f * k, 0.52f, w, h);
+            want.frame(0, -0.66f - 0.24f * k, 14.8f, far(0.62f + 0.03f * k), 0.52f, w, h);
             rate = state == INTRO ? 2.0f : 4.0f;
         } else {
             float z = 0;
-            if (state == COUNT) z = 11;
+            if (state == COUNT || state == LOOK || state == SAY) z = 11;
             else if (sheet.running != null && sheet.running.in) z = sheet.running.z; else z = 13;
             if (state == REST && thrown == 0) z = 0;
             float near = Math.max(-0.1f, Math.min(9.5f, z - 1.5f)), k = smooth(near / 9.5f);
             want.wide = (0.13f + 0.05f * k) * Math.max(1, 1.9f * w / h);
-            want.frame(near - 0.3f * k, -0.66f, 14.8f, 0.60f, 0.52f + 0.48f * k, w, h);
+            want.frame(near - 0.3f * k, -0.66f, 14.8f, far(0.60f), 0.52f + 0.48f * k, w, h);
             rate = 3.0f;
         }
         Camera c = world.cam;
         if (cut) { c.copy(want); cut = state == INTRO && t < 1.1f; }
         else c.mix(c, want, 1 - (float) Math.exp(-dt * rate));
     }
+
+    /** Where the far end of the ice shows on the screen: lower when the coach's card needs the room above it. */
+    private float far(float s) { return s + Math.min(0, 1 - 2 * (ui.top + (mode == MATCH ? 160 : 133)) / ui.h - s) * room; }
 
     static float smooth(float v) { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }
 
@@ -562,9 +879,13 @@ final class Play {
         if (shake > 0.01f) { w.cam.x += Math.sin(time * 71) * shake * 0.012f; w.cam.y += Math.sin(time * 83) * shake * 0.012f; }
         w.begin(hall, app.width, app.height);
         marks();
-        if (state == AIM && person()) {
+        if (state == AIM && person() && !(mode == TEACH && at().demo)) {
+            // The way the coach's stone will come.
+            if (answer != null && (at().hand || fails > 0)) { side = 1; path(answer, 0.35f, false); side = 0; }
             if (aimed && aim.reach >= KEEP - 0.6f) path(aim, 1, false);
             else if (mode == LESSON && ghost.reach > KEEP && lesson != 1) path(new Shot(0, ghost.reach, aim.curl), 0.8f, false);
+            else if (mode == TEACH && ghost.reach > KEEP && hint != null) path(new Shot(ghost.x, ghost.reach, hint.curl), 0.8f, false);
+            else if (mode == TEACH && fails >= 3 && hint != null && hint.curl == aim.curl) path(hint, 0.45f, false);
             else {
                 // Two ways a stone can bend; a tap changes between them.
                 float a = 0.75f + 0.25f * (float) Math.sin(time * 3.4f);
@@ -582,9 +903,10 @@ final class Play {
                 world.disc(1, rest[0], rest[1], Ice.R * 1.05f, Ice.R * 1.05f, 0, 0xFFFFFF, 0.85f, 0.18f);
             }
         }
+        rings();
         people();
         for (Stone k : sheet.stones) { float a = seen(k); if (a > 0) w.shade(k.x, k.z, cuts[k.side], a, 0); }
-        boolean hand = state == AIM && (person());
+        boolean hand = state == AIM && person() && !(mode == TEACH && at().demo);
         if (hand) w.shade(0, 0, cuts[side], 1, 0);
         w.floor();
         for (int pass = 0; pass < 2; pass++) {
@@ -617,6 +939,28 @@ final class Play {
         return 0.45f;
     }
 
+    /** Gold rings of light: the stone or the place the coach talks about. */
+    private void rings() {
+        float a = cardA * (0.75f + 0.25f * (float) Math.sin(time * 4)), x = 0, z = -1, r = Ice.R * 1.7f;
+        if (state == LOOK && reason != null && reason.z > 0) {
+            x = reason.x; z = reason.z;
+            float hit = (throwsMade.get(reason.at).firstKnock - lookFrom) / SLOW;
+            a *= reason.missing ? smooth((t - (lookTo - lookFrom) / SLOW) * 3) : 1 - smooth((t - hit) * 3);
+        }
+        else if (state == AIM && person() && mode == TEACH && !at().demo && (at().hand || fails > 1)) {
+            Lessons.Round q = at();
+            Stone foe = Coach.best(sheet, 1), me = Coach.best(sheet, 0);
+            if (q.kind == Coach.HIT && foe != null) { x = foe.x; z = foe.z; }
+            else if (q.kind == Coach.GUARD && spot != null) { x = spot[0]; z = spot[1]; }
+            else if (q.kind == Coach.SECOND) { x = me != null && me.x > 0 ? -0.55f : 0.55f; z = 13; r = 0.4f; }
+            else { x = 0; z = 13; r = 0.4f; }
+        } else if (state == AIM && mode == MATCH && card != null && advice != null && tipped && !(dragging && aimed && advice.kind != Coach.GUARD)) { x = advice.x; z = advice.z; if (advice.kind != Coach.HIT && advice.kind != Coach.GUARD) r = 0.4f; }
+        if (z < 0 || a <= 0) return;
+        world.onLight();
+        world.disc(2, x, z, r * 1.9f, r * 1.9f, 0, 0xFFC040, 0.45f * a, 1.1f);
+        world.disc(1, x, z, r, r, 0, 0xFFD870, a, 0.16f);
+    }
+
     /** Swept streaks and frost. */
     private void marks() {
         world.onLight();
@@ -639,6 +983,7 @@ final class Play {
             float x = k == null ? 0 : k.x, z = k == null ? 0 : k.z, a = state == RUN ? 1 - smooth((t - 0.12f) / 0.50f) : smooth(t * 2.5f);
             if (k != null && !k.in) a = 0;
             // The thrower lies stretched behind the stone, hand on the handle, and lets go.
+            if (mode == TEACH && at().demo) { if (state == AIM) a = 0; }
             kit.figure(x - 1.0f, z - 0.75f - (state == RUN ? t * 0.55f : 0), 1, beast[side], cuts[side].main, -1, state == RUN ? -t * 0.6f : 0.05f * (float) Math.sin(time * 2), 0.6f, 0.80f * a);
         }
         if (state == RUN && sheet.running != null && sheet.running.in && sheet.knocks == 0) {
@@ -678,6 +1023,25 @@ final class Play {
             }
         }
         if (mode == LESSON) guide();
+        if (mode == TEACH) lessonHud(y);
+        if (coached && (mode == LESSON || mode == TEACH) && !closing) {
+            ui.pane(22, 366, y, 25 - (press == 2 ? 1 : 0), 15, 0x2A5C9C, press == 2 ? 0.6f : 1, 0.95f);
+            ui.print = true; ui.text("Skip", 366, y, 14, 0.5f, 0xFFFFFF, 1, false); ui.print = false;
+        }
+        if (switchable()) {
+            ui.soft(352, y - 22, 44, 44, 22, 0x05070C, 0.5f, 6);
+            kit.head(Kit.COACH, 374, y - 2, press == 3 ? 40 : 44, coached ? 1 : 0.5f, 1);
+            if (!coached) { ui.line(360, y + 14, 388, y - 14, 5, 0x05070C, 1); ui.line(360, y + 14, 388, y - 14, 2.6f, 0xFFFFFF, 1); }
+        }
+        if (state == LOOK) {
+            // Dark edges and a word say that this is a look back.
+            ui.soft(-40, ui.h - 70, 480, 140, 0, 0x05070C, 0.6f, 40);
+            ui.print = true;
+            kit.text("Slow replay", 200, ui.h - ui.bottom - 40, 18, 0.5f, 0xFFFFFF, 0.75f + 0.25f * (float) Math.sin(time * 4), false);
+            kit.text("Tap to skip", 200, ui.h - ui.bottom - 17, 13, 0.5f, 0xD8E4F4, 0.9f, false);
+            ui.print = false;
+        }
+        if (cardA > 0.02f && state != OVER) kit.card(written, ui.top + (mode == MATCH ? 97 : 70), cardA);
         if (state == OVER) finale();
     }
 
@@ -718,6 +1082,7 @@ final class Play {
             float x = x0 + i * step, yy = y + 30;
             if (i < thrown) { ui.circle(x, yy, 2, 0x8FA2BC, 0.6f); continue; }
             boolean now = i == thrown && state != RUN;
+            if (i == total() - 1 && coached) { ui.soft(x - 10, yy - 10, 20, 20, 10, 0xFFC040, 0.55f, 5); ui.ring(x, yy, 9.5f, 1.8f, 0xFFE08A, 1); }
             kit.ui.gem(kit.stones, x, yy, now ? 7.5f : 5.6f, cuts[s], 0, 1);
         }
     }
@@ -726,6 +1091,35 @@ final class Play {
         float[][] at = {{}, {0, 0}, {0, -6, 0, 6}, {0, -9, 0, 0, 0, 9}, {-5, -6, 5, -6, -5, 6, 5, 6}, {-5, -8, 5, -8, 0, 0, -5, 8, 5, 8}};
         float[] a = at[Math.min(n, 5)];
         for (int i = 0; i + 1 < a.length; i += 2) ui.circle(x + a[i], y + a[i + 1], 3.1f, 0xFFFFFF, 1);
+    }
+
+    /** Which throws are still to come in a lesson, the last one in gold, and how far the lesson is. */
+    private void lessonHud(float y) {
+        int n = Lessons.ALL[which].length;
+        for (int i = 0; i < n; i++) ui.pane(20, 200 - (n - 1) * 11 + i * 22, y - 8, 8, 8, cuts[0].main, i < round || closing ? 1 : i == round ? 0.35f : 0, 0.95f);
+        Lessons.Round r = at();
+        if (!closing && state != SAY) {
+            int all = r.demo ? 1 : r.reply ? 2 : 1, first = r.demo ? 1 : 0;
+            for (int i = 0; i < all; i++) {
+                float x = 200 - (all - 1) * 11 + i * 22, yy = y + 18;
+                if (i < thrown) { ui.circle(x, yy, 2, 0x8FA2BC, 0.8f); continue; }
+                if (i == all - 1) { ui.soft(x - 12, yy - 12, 24, 24, 12, 0xFFC040, 0.55f, 5); ui.ring(x, yy, 11.5f, 2, 0xFFE08A, 1); }
+                ui.gem(kit.stones, x, yy, 8, cuts[(first + i) % 2], 0, 1);
+            }
+        }
+        // The hand shows the first try, and again after three misses.
+        ghost.set(0);
+        Shot h = hint;
+        if (state != AIM || !person() || r.demo || dragging || h == null || fails == 0 && !r.hand || fails > 0 && fails < 3) return;
+        world.cam.project(0, 0, 0, pt);
+        float sx = pt[0] / ui.scale(), sy = pt[1] / ui.scale(), tt = t - 0.8f;
+        if (tt < 0) return;
+        float k = (tt % 3.8f) / 3.8f, a = Math.min(1, Math.min(k * 9, (1 - k) * 6));
+        if (h.curl != aim.curl) { float p = k % 0.5f * 2, d = p > 0.35f && p < 0.6f ? 1 : 0; kit.hand(sx + 4, sy + 6 + (1 - d) * 7, 0.95f, d, a); return; }
+        float g = smooth((k - 0.16f) / 0.50f), up = (Math.min(h.reach, 15.2f) - START) / 0.0345f;
+        if (h.reach > 15.2f) up += (float) (Math.pow((h.reach - 15.2f) * 0.42f * 2.05f + 1, 1 / 2.05) - 1) / 0.42f / 0.0345f;
+        kit.hand(sx + 4 + g * h.x / 0.0128f, sy + 6 - g * Math.min(up, sy - 120), 0.95f, k > 0.10f && k < 0.80f ? 1 : 0, a);
+        if (k > 0.14f && k < 0.86f) { ghost.set(START + g * (h.reach - START)); ghost.x = h.x * g; }
     }
 
     /** A glass hand shows the move once in a while, until the move is made. */
@@ -752,7 +1146,7 @@ final class Play {
         for (int i = 0; i < 4; i++) ui.pane(20, 200 - 33 + i * 22, ui.top + 27, 8, 8, cuts[0].main, i < lesson ? 1 : 0, 0.95f);
     }
 
-    private static final class Ghost { float reach; void set(float r) { reach = r; } }
+    private static final class Ghost { float reach, x; void set(float r) { reach = r; } }
     private final Ghost ghost = new Ghost();
 
     private void finale() {
@@ -766,17 +1160,19 @@ final class Play {
         if (mode == MATCH) {
             // The rival's window: dark until beaten, then the light comes up in it.
             float lit = won ? firstWin ? smooth((t - 1.0f) / 1.6f) : 1 : save.won[which] ? 1 : 0.42f;
-            float cy = ui.top + 78 + (ui.h - ui.top - ui.bottom) * 0.255f, w = Math.min(214, (ui.h - 330) * 0.42f);
+            float w = Math.min(214, (ui.h - 330) * 0.42f), cy = ui.top + 78 + (ui.h - ui.top - ui.bottom) * 0.255f;
+            if (coached) { w = Math.min(176, (ui.h - ui.top - ui.bottom - 62 - 110 - tellH() - (won ? 92 : 14)) / 1.32f); cy = ui.top + 62 + w * 0.66f; }
             if (lit > 0) ui.soft(200 - w * 0.8f, cy - w * .9f, w * 1.6f, w * 1.8f, w * .8f, 0xFFE2A0, 0.20f * lit * a, 60);
             kit.beast(rival.beast, 200, cy, w, lit, a);
             if (won) {
-                float p = firstWin ? smooth((t - 2.0f) * 1.6f) : 1, py = cy + w * 0.66f + 62;
+                float p = firstWin ? smooth((t - 2.0f) * 1.6f) : 1, py = cy + w * 0.66f + (coached ? 46 : 62);
                 if (p > 0) {
                     ui.soft(200 - 60, py - 60, 120, 120, 60, 0xFFE2A0, 0.35f * p, 30);
                     int[] z = Data.PRIZES[which];
                     if (firstWin) kit.prize(which, 200, py, 34 * p * (1 + 0.08f * (float) Math.sin(Math.max(0, 3.14 * (t - 2.0f) * 1.2f)) * (t < 2.9f ? 1 : 0)), save.kit[Data.GLASS], p, 1);
                 }
             }
+            if (coached && a > 0) tell(cy + w * 0.66f + (won ? 88 : 14), smooth(t * 1.4f - 1.0f));
             if (a > 0) kit.button(won ? Kit.NEXT : Kit.AGAIN, won ? 200 : 268, by, 36 * a, Kit.RED, 0);
             if (a > 0 && !won) kit.button(Kit.BACK, 132, by, 27 * a, 0x2A5C9C, 0);
         } else {
@@ -788,13 +1184,53 @@ final class Play {
         board(ui.top + 27);
     }
 
+    /** Long matches show their last ends. */
+    private int rows() { return Math.min(5, end); }
+    private float tellH() { return rows() * 24 + 20 + (offer > 0 ? 88 : 54); }
+    private float showY = -99;
+
+    /** The coach's card after a match: what decided each end, and one word for next time. */
+    private void tell(float y, float a) {
+        float h = tellH(), x0 = 18, w = 364;
+        kit.slab(x0, y, w, h, a);
+        ui.print = true;
+        for (int i = end - rows(), at = 0; i < end; i++, at++) {
+            float yy = y + 22 + at * 24;
+            int v = result[i], c = v > 0 ? cuts[0].main : v < 0 ? 0xE89010 : 0x8C97AB;
+            ui.circle(x0 + 24, yy, 10.5f, c, a);
+            ui.text(v == 0 ? "0" : "" + Math.abs(v), x0 + 24, yy, 14, 0.5f, v < 0 || v > 0 && light(c) ? 0x20180C : 0xFFFFFF, a, false);
+            String s = reasons[i] == null ? v > 0 ? "Your points" : v < 0 ? "Their points" : "No points" : reasons[i];
+            ui.text(s, x0 + 44, yy, 14.5f, 0, Kit.INK, a, false);
+        }
+        float yy = y + 22 + rows() * 24;
+        ui.rect(x0 + 14, yy - 10, w - 28, 1.4f, 0, Kit.INK, 0.35f * a);
+        kit.head(Kit.COACH, x0 + 30, yy + 17, 46, 1, a);
+        ui.text(word, x0 + 60, yy + 15, 15, 0, Kit.INK, a, false);
+        if (offer > 0) {
+            showY = yy + 47;
+            ui.pane(22, 306, showY, 62, 16, 0x147A6A, 1, a);
+            ui.text("Show me", 306, showY, 15, 0.5f, 0xFFFFFF, a, false);
+        }
+        ui.print = false;
+    }
+
+    private static boolean light(int c) { return (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255) > 1750; }
+
     /** For checks: the state in words. */
-    String state() { return new String[]{"intro", "aim", "run", "rest", "think", "count", "over"}[state] + " side " + side + " end " + end + " thrown " + thrown + " score " + points(0) + "-" + points(1); }
+    String state() { return new String[]{"intro", "aim", "run", "rest", "think", "count", "over", "say", "look"}[state] + " side " + side + " end " + end + " thrown " + thrown + " score " + points(0) + "-" + points(1); }
     boolean aiming() { return state == AIM && person(); }
     boolean finished() { return state == OVER; }
     boolean running() { return state == RUN; }
     int side() { return side; }
     int lesson() { return lesson; }
+    int round() { return round; }
+    Shot hint() { return hint; }
+    Coach.Advice advice() { return advice; }
+    int fails() { return fails; }
+    boolean passed() { return passed; }
+    String card() { return card; }
+    Coach.Reason reason() { return reason; }
+    java.util.List<Coach.Throw> made() { return throwsMade; }
     /** For checks: the last end is over, with three stones counting for one side. */
     void demo(boolean mine) {
         int s = mine ? 0 : 1;

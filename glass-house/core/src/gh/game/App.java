@@ -8,7 +8,7 @@ import gh.sim.Ice;
 /** The whole game: screens, touch, and what is drawn each frame. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    private static final int HOME = 0, MAP = 1, ROSE = 2, GEAR = 3, PLAY = 4;
+    private static final int HOME = 0, MAP = 1, ROSE = 2, GEAR = 3, PLAY = 4, COACH = 5;
 
     final Platform files;
     final World world;
@@ -87,7 +87,41 @@ public final class App {
         after = new Runnable() { public void run() { go(s, p); } };
     }
 
-    void play(int mode, int which) { turn(PLAY, new Play(this, mode, which)); }
+    /** The match that waits behind a lesson, or -1. */
+    private int then = -1;
+    /** At most one lesson comes between two matches. */
+    boolean lessonHad;
+
+    void play(int mode, int which) {
+        if (after != null) return;
+        int k = mode == Play.MATCH ? due(which) : 0;
+        then = k > 0 ? which : -1;
+        if (k > 0) { lessonHad = true; turn(PLAY, new Play(this, Play.TEACH, k)); }
+        else turn(PLAY, new Play(this, mode, which));
+    }
+
+    /** The lesson that comes before a match: the first new one, once enough rivals are beaten. */
+    private int due(int match) {
+        if (!save.coach || lessonHad || save.open.length > 4 && save.open[0] == match) return 0;
+        int n = 0;
+        for (boolean w : save.won) if (w) n++;
+        for (int k = 1; k < Lessons.COUNT; k++) if (save.lessons[k] == 0) return n >= k ? k : 0;
+        return 0;
+    }
+
+    /** A lesson from the coach's page. */
+    void lesson(int k) { then = -1; turn(PLAY, k == 0 ? new Play(this, Play.LESSON, 0) : new Play(this, Play.TEACH, k)); }
+
+    void lessonOver(int k, boolean done) {
+        if (after != null) return;
+        save.lessons[k] = Math.max(save.lessons[k], done ? 2 : 1);
+        store();
+        int m = then;
+        then = -1;
+        if (m >= 0) turn(PLAY, new Play(this, Play.MATCH, m)); else coachPage();
+    }
+
+    void coachPage() { turn(COACH, null); }
 
     /** For checks. */
     public void demo(boolean mine) { if (play != null) play.demo(mine); }
@@ -95,6 +129,9 @@ public final class App {
     void leave() {
         // Whoever walks out of the first throws knows enough.
         if (play.mode == Play.LESSON && !save.taught) { save.taught = true; store(); }
+        if (play.mode == Play.TEACH) { save.lessons[play.which] = Math.max(1, save.lessons[play.which]); store(); }
+        if (play.mode == Play.TEACH && then < 0 || play.mode == Play.LESSON && play.again) { coachPage(); return; }
+        then = -1;
         if (play.mode == Play.PUZZLE) turn(ROSE, null);
         else {
             if (play.mode == Play.MATCH) { int n = play.won ? save.next() : play.which; if (n >= 0) page = n / 4; scroll = page; }
@@ -121,7 +158,7 @@ public final class App {
         }
         boolean b;
         synchronized (this) { b = backAsked; backAsked = false; }
-        if (b && after == null) { if (screen == HOME) files.exit(); else if (screen == PLAY) { if (play.mode == Play.LESSON) files.exit(); else leave(); } else turn(HOME, null); }
+        if (b && after == null) { if (screen == HOME) files.exit(); else if (screen == PLAY) { if (play.mode == Play.LESSON && !play.again) files.exit(); else leave(); } else turn(HOME, null); }
 
         t += dt; time += dt;
         if (after != null) {
@@ -147,6 +184,7 @@ public final class App {
         if (screen == HOME) home();
         else if (screen == MAP) map(dt);
         else if (screen == ROSE) roses();
+        else if (screen == COACH) coachScreen();
         else gear();
         if (screen != HOME) kit.button(Kit.BACK, 34, ui.top + 30, 21, BLUE, held == 99 ? 1 : 0);
     }
@@ -176,21 +214,31 @@ public final class App {
         kit.button(Kit.NEXT, 200, cy + w * 0.66f * pr, 31 * pr, Kit.RED, held == 0 ? 1 : 0);
         float y = lowY();
         ui.soft(0, y - 60, 400, 160, 0, 0x04060A, 0.35f, 40);
-        small(1, 62, y); small(2, 154, y); small(3, 246, y); small(4, 338, y);
+        for (int k = 1; k <= 5; k++) small(k, smallX(k), y);
         float sy = ui.top + 24;
         kit.button(!save.sound ? Kit.MUTE : save.music ? Kit.NOTE : Kit.SOUND, 372, sy, 15, BLUE, held == 5 ? 1 : 0);
     }
 
     private float homeW() { return Math.min(196, (ui.h - 420) * 0.46f); }
     private float homeY() { return ui.top + 172 + (lowY() - 60 - (ui.top + 172)) * 0.47f; }
-    private float lowY() { return ui.h - ui.bottom - 58; }
+    private float lowY() { return ui.h - ui.bottom - 74; }
+    private float smallX(int k) { return 46 + (k - 1) * 77; }
+    private static final String[] SMALL = {"", "Rivals", "Puzzles", "Gear", "2 players", "Coach"};
 
-    /** The four small round windows: halls, puzzles, gear, two people. */
+    /** A word under a button, in clear print. */
+    private void label(String s, float x, float y, float size) {
+        ui.print = true;
+        kit.text(s, x, y, size, 0.5f, 0xFFFFFF, 1, false);
+        ui.print = false;
+    }
+
+    /** The five small round windows: halls, puzzles, gear, two people, the coach. */
     private void small(int k, float x, float y) {
-        float r = 36, p = held == k ? 0.94f : 1;
+        float r = 32, p = held == 10 + k ? 0.84f : 0.9f;
         ui.soft(x - r, y - r + 3, 2 * r, 2 * r, r, 0x020306, 0.6f, 9);
-        int[] c = {0, 0x1D4F9A, 0x5A3AA0, 0x147A6A, 0x9A4A16};
-        ui.pane(20, x, y, r * p, r * p, c[k], held == k ? 0.75f : 1, 1);
+        int[] c = {0, 0x1D4F9A, 0x5A3AA0, 0x147A6A, 0x9A4A16, 0x5C6A20};
+        label(SMALL[k], x, y + 46, 14);
+        ui.pane(20, x, y, r * p / 0.9f, r * p / 0.9f, c[k], held == 10 + k ? 0.75f : 1, 1);
         if (k == 1) for (int i = -1; i <= 1; i++) ui.pane(21, x + i * 16 * p, y + (i == 0 ? -2 : 3), 8 * p, (i == 0 ? 20 : 15) * p, i == 0 ? 0xF0B030 : i < 0 ? 0xE0304A : 0x4AA8E8, 1, 1);
         if (k == 2) {
             int[] w = {0xF0B030, 0xE8EEF4, 0xE0304A, 0xE8EEF4, 0x4AA8E8, 0xE8EEF4};
@@ -199,6 +247,38 @@ public final class App {
         }
         if (k == 3) { ui.gem(kit.stones, x - 5 * p, y + 1, 17 * p, mine(), time * 0.25f, 1); kit.broom(save.kit[Data.BROOM], x + 10, y - 3, 34 * p, 1, 1); }
         if (k == 4) { kit.head(save.kit[Data.PLAYER], x - 12, y - 3, 34 * p, 1, 1); kit.head(save.kit[Data.PLAYER] == 2 ? 6 : 2, x + 14, y + 3, 34 * p, 1, 1); }
+        if (k == 5) kit.head(Kit.COACH, x, y - 3, 54 * p, save.coach ? 1 : 0.35f, 1);
+    }
+
+    // ---- The coach ---------------------------------------------------------------------------------------------------
+
+    private float rowH() { return Math.min(56, (ui.h - ui.top - ui.bottom - 214) / Lessons.COUNT); }
+    private float rowY(int i) { return ui.h - ui.bottom - 14 - (Lessons.COUNT - i) * rowH() + rowH() / 2; }
+
+    private void coachScreen() {
+        backdrop(Math.min(5, page), 0.8f);
+        float top = ui.top + 16, w = Math.min(150, (rowY(0) - rowH() / 2 - 10 - top) / 1.32f), cy = top + w * 0.66f;
+        kit.coach(130, cy, w, 1);
+        // The switch: everything the coach says during matches.
+        float sx = 292, sy = cy + 8;
+        ui.print = true;
+        kit.text("Coach in", sx, sy - 52, 17, 0.5f, 0xFFFFFF, 1, false);
+        kit.text("matches", sx, sy - 31, 17, 0.5f, 0xFFFFFF, 1, false);
+        ui.soft(sx - 50, sy - 14, 100, 46, 20, 0x020306, 0.5f, 7);
+        ui.pane(22, sx, sy + 6, 48, 20, save.coach ? 0x1E9A50 : 0x4A5468, save.coach ? 1 : 0.4f, 1);
+        float k = save.coach ? 1 : -1;
+        ui.gem(kit.stones, sx + k * 28, sy + 6, 16, save.coach ? mine() : Kit.dark(mine(), 0.2f), 0, 1);
+        ui.text(save.coach ? "On" : "Off", sx - k * 16, sy + 6, 17, 0.5f, 0xFFFFFF, 1, false);
+        for (int i = 0; i < Lessons.COUNT; i++) {
+            float y = rowY(i), h = rowH() - 7, x = held == i ? 27 : 24;
+            kit.slab(x, y - h / 2, 400 - 2 * x, h, 1);
+            ui.pane(20, 54, y, 15, 15, JEWEL[i % 6], 1, 1);
+            ui.text("" + (i + 1), 54, y, 15, 0.5f, 0xFFFFFF, 1, false);
+            ui.text(Lessons.NAMES[i], 82, y, 18, 0, Kit.INK, 1, false);
+            if (save.lessons[i] == 2) { ui.line(340, y + 1, 346, y + 8, 4, 0x1E9A50, 1); ui.line(346, y + 8, 359, y - 8, 4, 0x1E9A50, 1); }
+            else kit.sign(Kit.NEXT, 350, y, 10, 0x9A6A10, 1);
+        }
+        ui.print = false;
     }
 
     // ---- Halls and rivals ------------------------------------------------------------------------------------------
@@ -328,6 +408,8 @@ public final class App {
         world.stones(false); world.stone(0, 0, 13f, turn, 1.9f, c, 1, 1, false);
         world.lights();
         float y0 = gearY();
+        ui.soft(24, y0 - 78, 352, 34, 14, 0x05080F, 0.72f, 8);
+        label(told(), 200, y0 - 61, 16);
         ui.soft(-20, y0 - 34, 440, ui.h - y0 + 80, 30, 0x05080F, 0.80f, 16);
         for (int i = 0; i < 12; i++) {
             float x = 47 + (i % 6) * 61.2f, y = y0 + (i / 6) * 58;
@@ -362,6 +444,17 @@ public final class App {
         }
     }
 
+    /** What the last thing touched does. */
+    private String told() {
+        if (lookedAt == Data.GLASS) return "Glass: only a new colour";
+        if (lookedAt == Data.PLAYER) return Data.BEASTS[save.kit[Data.PLAYER]] + ": only a new look";
+        int b = Math.round((Data.CUT_BEND[save.kit[Data.CUT]] - 1) * 100), q = Math.round((Data.BROOM_HELP[save.kit[Data.BROOM]] - 1) * 100);
+        if (lookedAt == Data.BROOM) return q == 0 ? "Broom: the first one" : "Broom: sweeps " + q + "% better";
+        return b == 0 ? "Stone: bends the least" : "Stone: bends " + b + "% more";
+    }
+
+    private int lookedAt = Data.CUT;
+
     private float gearY() { return ui.h - ui.bottom - 334; }
 
     private void chosen(float x, float y, float r, boolean on) {
@@ -374,7 +467,7 @@ public final class App {
         if (screen != HOME && Math.hypot(x - 34, y - ui.top - 30) < 34) return 99;
         if (screen == HOME) {
             if (Math.hypot(x - 372, y - ui.top - 24) < 28) return 5;
-            for (int k = 1; k <= 4; k++) if (Math.hypot(x - (62 + (k - 1) * 92), y - lowY()) < 45) return k;
+            for (int k = 1; k <= 5; k++) if (Math.abs(x - smallX(k)) < 38 && Math.abs(y - lowY() - 8) < 46) return 10 + k;
             float w = homeW();
             if (Math.abs(x - 200) < w / 2 + 14 && Math.abs(y - homeY()) < w * 0.66f + 40) return 0;
         } else if (screen == MAP) {
@@ -383,6 +476,9 @@ public final class App {
         } else if (screen == ROSE) {
             float[] p = new float[3];
             for (int i = 0; i < Puzzles.COUNT; i++) { place(i, p); if (Math.hypot(x - p[0], y - p[1]) < p[2] + 3) return playable(i) ? i : -1; }
+        } else if (screen == COACH) {
+            for (int i = 0; i < Lessons.COUNT; i++) if (Math.abs(y - rowY(i)) < rowH() / 2) return i;
+            if (x > 220 && y > ui.top + 50 && y < rowY(0) - rowH() / 2) return 50;
         } else if (screen == GEAR) {
             float y0 = gearY(), y1 = y0 + 122, y2 = y1 + 56, y3 = y2 + 62;
             if (y > y0 - 30 && y < y0 + 88) return cell(Data.CUT, Math.round((x - 47) / 61.2f), 6, y > y0 + 29 ? 6 : 0);
@@ -427,10 +523,11 @@ public final class App {
         if (screen == HOME) {
             int n = save.next();
             if (h == 0) play(Play.MATCH, n < 0 ? 23 : n);
-            else if (h == 1) turn(MAP, null);
-            else if (h == 2) turn(ROSE, null);
-            else if (h == 3) turn(GEAR, null);
-            else if (h == 4) play(Play.PAIR, n < 0 ? 5 : n / 4);
+            else if (h == 11) turn(MAP, null);
+            else if (h == 12) turn(ROSE, null);
+            else if (h == 13) turn(GEAR, null);
+            else if (h == 15) turn(COACH, null);
+            else if (h == 14) play(Play.PAIR, n < 0 ? 5 : n / 4);
             else {
                 // One pane goes round: everything, no music, silence.
                 if (save.sound && save.music) save.music = false;
@@ -441,11 +538,12 @@ public final class App {
             }
         } else if (screen == MAP) { if (h >= 100) page = h - 100; else play(Play.MATCH, h); }
         else if (screen == ROSE) play(Play.PUZZLE, h);
-        else if (h >= 200) { save.kit[(h - 200) / 20] = (h - 200) % 20; store(); }
+        else if (screen == COACH) { if (h == 50) { save.coach = !save.coach; store(); } else lesson(h); }
+        else if (h >= 200) { lookedAt = (h - 200) / 20; save.kit[(h - 200) / 20] = (h - 200) % 20; store(); }
     }
 
     // ---- For checks --------------------------------------------------------------------------------------------------
 
     public void show(int s) { go(s, null); fade = 0; }
-    public String where() { return screen == PLAY ? "play " + play.mode + "/" + play.which + " " + play.state() : new String[]{"home", "map", "puzzles", "gear"}[screen]; }
+    public String where() { return screen == PLAY ? "play " + play.mode + "/" + play.which + " " + play.state() : new String[]{"home", "map", "puzzles", "gear", "play", "coach"}[screen]; }
 }

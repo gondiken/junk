@@ -17,6 +17,8 @@ public final class Brain {
 
     /** The stone as this style means to throw it. left: throws still to come after this one. */
     public Shot plan(Sheet s, int side, int left, Style y, float grip) {
+        // Those who like guards begin with one, when the last stone is not theirs, and hide the next stone behind it.
+        if (s.stones.isEmpty() && left % 2 == 1 && left > 2 && y.guard >= 1 && y.skill > 0.3f) return new Shot(0, 10.7f, y.hit > 1.2f ? -1 : 1);
         Shot[] best = new Shot[6];
         float[] score = new float[6];
         java.util.Arrays.fill(score, -1e9f);
