@@ -117,7 +117,7 @@ public final class Art {
     private static final int FONT = 2;
     private static final float SIZE = 88, LINE = 1.08f;
     private float glyph(char c, float x, float y, float k, boolean draw) {
-        if (c == ' ') return SIZE * 0.27f * k;
+        if (c == ' ' || c == '\u00a0') return SIZE * 0.27f * k;
         Piece p = pieces.get("g" + (int) c); if (p == null) p = piece("g63");
         // In the letter sheet, oy is how far the pen moves on and ox where the letter starts.
         if (draw) { on(textures[FONT]); ink(); float x0 = x - p.ox * k; b.box(x0, y, x0 + p.w * k, y + p.h * k, p.u0, p.v0, p.u1, p.v1); }

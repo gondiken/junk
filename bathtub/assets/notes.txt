@@ -12,5 +12,5 @@
 30 | clock1 what | Eleven years ago. Some had other habits then. And two were up each night!
 37 | basket picture0 | Now nobody may leave a trace. Tap things to put them away.
 38 | hand what hand | Heavy! Nobody can carry it far. Then the next one takes over.
-40 | thing_horn foot_big_wet | Heavier still: two rooms each. And wet shoes leave prints.
+39 | thing_dumbbell | Heavier still! Two rooms each.
 43 | thing_bathtub what | Nine rooms, nine of us. Who stood where?

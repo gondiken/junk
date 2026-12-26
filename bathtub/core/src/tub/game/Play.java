@@ -134,10 +134,10 @@ public final class Play {
         // The end of a route that is still open can be taken up again.
         for (Route r : routes) if (r.path.size() > 1) {
             float ex = endX(r), ey = House.floor(last(r)) - 60;
-            if (Math.abs(a - ex) < 70 && Math.abs(b - ey) < 95) { drag = r; again = true; shown = r.who; shownFor = 9; return; }
+            if (Math.abs(a - ex) < 70 && Math.abs(b - ey) < 95) { drag = r; again = true; shown = r.who; shownFor = 4; return; }
         }
         Who w = sleeperAt(a, b); if (w == null) return;
-        shown = w; shownFor = 9;
+        shown = w; shownFor = 4;
         if (!suspect(w) || w.id.equals("bell") && !night.sleeper) { app.sound.play("snore", 0.7f, 0, 1); return; }
         Route r = routeOf(w);
         if (r != null && r.path.size() > 1) return;
@@ -145,7 +145,7 @@ public final class Play {
         drag = new Route(); drag.who = w; drag.path.add(w.home); again = false; app.sound.play("up", 0.6f, 0, 1);
     }
     private boolean again;
-    private float endX(Route r) { int e = last(r); float s = 0; for (Route q : routes) { if (q == r) break; if (last(q) == e) s += 46; } return (r.thing >= 0 && night.kind == Night.FIND ? Walker.thingX(e) : (House.LEFT[e % 3] + House.RIGHT[e % 3]) / 2 - (e % 3 == 1 ? 45 : 0)) + s; }
+    private float endX(Route r) { int e = last(r); float s = 0; for (Route q : routes) { if (q == r) break; if (last(q) == e) s += 72; } return (r.thing >= 0 && night.kind == Night.FIND ? Walker.thingX(e) : (House.LEFT[e % 3] + House.RIGHT[e % 3]) / 2 - (e % 3 == 1 ? 45 : 0)) + s; }
     private void begin() {
         if (routes.contains(drag)) return;
         verdictOff(); Route old = routeOf(drag.who); if (old != null) drop(old);
@@ -397,6 +397,8 @@ public final class Play {
         String n = out ? "smoke" : House.CLUE[c] + (on ? 1 : 0); boolean seen = (on || out) && (live ? night.found.contains(id) : noticed.contains(id));
         Float since0 = (live ? mineWhen : when).get(id); float age = since0 == null ? 9 : time - since0;
         if (seen) blot(a, x, py(midY(id)), Trace.what(id), age, k);
+        // What the one just picked would disturb, as far as it has been seen, on the nights when nothing may be.
+        if (night.kind == Night.QUIET && phase != NIGHT && shown != null && shown.does(c) && save.knows(night.past, index(shown), c)) { a.plain(); a.alpha = 0.55f + 0.2f * (float) Math.sin(time * 4); a.lit = 0.4f; a.put("blot341", x, py(midY(t)), k * 0.8f); }
         a.plain(); if (seen) a.mark = Math.min(1, age * 4) * 0.55f; float turn = 0;
         if (on && c == 0) turn = (float) Math.sin(time * 5) * 0.12f * (age < 9 ? (float) Math.exp(-age * 0.6f) : 0.25f);
         if (on && age < 0.3f) kk *= 1 + 0.25f * (float) Math.sin(age / 0.3f * 3.14f);

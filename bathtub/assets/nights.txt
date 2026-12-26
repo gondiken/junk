@@ -37,8 +37,8 @@
 5 find | note@12 flute@10 | stork:22211112 pickle:424131211110 | crumb finn otto pickle stork ruler rosa |  | soot rain past | It was so dark. I never bring a letter to the wrong door… ~ Who brought the note, who borrowed the flute?
 6 quiet | metronome@22 | pickle:42322221110102 | stork otto rosa pickle ruler |  | -22B | Not a creak!
 6 quiet | kite@41 | dot:40413121 finn:2021110102 | crumb rosa dot finn ruler |  | arms3 -11P | He turned over once. Only once.
+6 quiet | dumbbell@32 | otto:323130 dot:40302010 rosa:1011 pickle:42322212110102 | crumb stork ruler dot pickle rosa otto | 21 | soot arms2 -11L -22B | We are getting good at this.
+6 quiet | bottle@21 can@10 | otto:32312111 dot:40413121110102 finn:201011 pickle:42413121110102 | crumb otto stork dot finn pickle ruler |  | arms2 -11P -21S -31D | Two things in one night!
 6 quiet | candlestick@52 | crumb:52514142 pickle:42322212 dot:404131322212110102 | pickle rosa dot ruler stork crumb otto | 21 | arms3 -22B -41S | Three pairs of hands. No sound.
-6 quiet | horn@42 | dot:4041423231 otto:32312111 finn:2021110102 | stork otto rosa crumb dot finn ruler |  | rain arms2 -11P -21S -42B | We are getting good at this.
-6 quiet | dumbbell@32 | otto:323130 dot:40302010 rosa:1011 pickle:42322212110102 | crumb stork ruler dot pickle rosa otto | 21 | soot arms2 -11L -22B | One more night. Then the big one.
-6 quiet | bottle@21 can@10 | otto:32312111 dot:40413121110102 finn:201011 pickle:42413121110102 | crumb otto stork dot finn pickle ruler |  | arms2 -11P -21S -31D | Everything is up there now. Almost.
+6 quiet | horn@42 | dot:4041423231 otto:32312111 finn:2021110102 | stork otto rosa crumb dot finn ruler |  | rain arms2 -11P -21S -42B | Everything is up there now. Almost.
 6 relay | bathtub@22 bathtub@32 bathtub@31 bathtub@30 bathtub@20 bathtub@21 bathtub@11 bathtub@01 bathtub@02 | crumb:5222 ruler:3032 dot:4031 finn:2030 rosa:1020 otto:3221 stork:2211 pickle:4201 bell:1202 | rosa finn stork ruler otto dot pickle crumb bell | | rain sleeper | Everybody. Even him. ~ Who took the bathtub?

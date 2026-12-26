@@ -36,10 +36,10 @@ public final class Later {
         out[6] = past("note@12", "stork", "colander@52 suitcase@51 flute@10", 6, 10, "soot rain", "It was so dark. I never bring a letter to the wrong door… ~ Who brought the note, who borrowed the %s?");
         out[7] = quiet("metronome@22", 99, 1, 1, "", 5, "Not a creak!", "finn", "dot");
         out[8] = quiet("kite@41", 3, 2, 1, "", 5, "He turned over once. Only once.");
-        out[9] = quiet("candlestick@52", 3, 3, 1, "", 6, "Three pairs of hands. No sound.", "finn");
-        out[10] = quiet("horn@42", 2, 3, 2, "rain", 6, "We are getting good at this.", "pickle");
-        out[11] = quiet("dumbbell@32", 2, 3, 2, "soot", 7, "One more night. Then the big one.", "finn");
-        out[12] = quiet("bottle@21 can@10", 2, 4, 3, "", 7, "Everything is up there now. Almost.");
+        out[11] = quiet("candlestick@52", 3, 3, 1, "", 6, "Three pairs of hands. No sound.", "finn");
+        out[12] = quiet("horn@42", 2, 3, 2, "rain", 6, "Everything is up there now. Almost.", "pickle");
+        out[9] = quiet("dumbbell@32", 2, 3, 2, "soot", 7, "We are getting good at this.", "finn");
+        out[10] = quiet("bottle@21 can@10", 2, 4, 3, "", 7, "Two things in one night!");
         int n = 0;
         for (int i = 0; i < l.size(); i++) {
             if (l.get(i).startsWith("#") || l.get(i).trim().isEmpty()) continue;
