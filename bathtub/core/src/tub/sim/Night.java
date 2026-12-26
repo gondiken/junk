@@ -18,6 +18,8 @@ public final class Night {
     /** Clues that somebody has put out of the way, how many the porter may put away tonight, and which ones do. */
     public final TreeSet<Integer> away = new TreeSet<Integer>(), key = new TreeSet<Integer>();
     public int hands;
+    /** Through how many rooms one person can carry a thing tonight. */
+    public int arms = 99;
     public boolean rain, soot, past, sleeper;
     /** What the caught one says. */
     public String says = "";
@@ -92,7 +94,7 @@ public final class Night {
             for (String t : p[3].trim().split(" ")) n.suspects.add(Who.find(n.past, t));
             for (String t : p[4].trim().split(" ")) if (!t.isEmpty()) n.shut.add(room(t));
             for (String t : p[2].trim().split(" ")) if (!t.isEmpty()) { String[] a = t.split(":"); n.truth.add(new Walk(Who.find(n.past, a[0]), path(a[1]))); }
-            for (String t : p[5].trim().split(" ")) if (t.startsWith("-")) n.key.add(Trace.read(t.substring(1)));
+            for (String t : p[5].trim().split(" ")) if (t.startsWith("-")) n.key.add(Trace.read(t.substring(1))); else if (t.startsWith("arms")) n.arms = Integer.parseInt(t.substring(4));
             n.hands = n.key.size(); n.says = p[6].trim(); if (n.kind != QUIET) n.found = n.traces(n.truth); all.add(n);
         }
         return all;

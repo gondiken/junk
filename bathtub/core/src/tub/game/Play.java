@@ -168,7 +168,11 @@ public final class Play {
             return;
         }
         nudgeRoom = -1; begin();
-        for (int q : way) { p.add(q); app.sound.play("step", 0.5f, 0, 1 + p.size() * 0.03f); }
+        for (int q : way) {
+            thing(drag);
+            if (carried(drag) >= night.arms) { if (nudgeRoom != q) { nudgeRoom = q; nudge = 0.5f; app.sound.play("no", 0.5f, 0, 1); refuse = "Too heavy! Only " + (night.arms == 2 ? "two" : "three") + " rooms each."; refuseFor = 1.8f; } return; }
+            p.add(q); app.sound.play("step", 0.5f, 0, 1 + p.size() * 0.03f);
+        }
         app.box.tick(0.3f); thing(drag);
     }
     private String refuse = ""; private float refuseFor;
@@ -188,6 +192,11 @@ public final class Play {
         for (int q = 0; q < House.ROOMS; q++) if (!used.contains(q) && night.can(w, a, q) && night.can(w, q, b)) { found = new int[]{q, b}; many++; }
         return many == 1 ? found : null;
     }
+    /** Through how many rooms this person has carried a thing. */
+    private int carried(Route r) { if (night.kind != Night.QUIET || r.thing < 0) return 0; int i = r.path.indexOf(thingRoom(r.thing, r, true)); return i < 0 ? 0 : r.path.size() - 1 - i; }
+    int carriedNow() { return drag == null || !routes.contains(drag) ? 0 : carried(drag); }
+    /** The thing that is on its way: the first one that is not up yet. */
+    int onItsWay() { for (int i = 0; i < night.things.size(); i++) if (thingRoom(i, null) != House.ORGAN) return i; return -1; }
     private void thing(Route r) {
         r.thing = -1;
         if (night.kind == Night.QUIET) { for (int q : r.path) for (int i = 0; i < night.things.size(); i++) if (q != House.ORGAN && thingRoom(i, r) == q) { r.thing = i; return; } return; }
@@ -229,10 +238,16 @@ public final class Play {
 
     // ---- The night ---------------------------------------------------------------------------------------------
     void start() {
-        if (phase == NIGHT || !ready()) return;
+        if (phase == NIGHT) return;
+        if (!ready()) { refuse = night.kind == Night.QUIET ? "It is not up here yet." : night.kind == Night.RELAY ? "Nine rooms, nine people." : "Lead somebody to the " + App.called(open()) + "."; refuseFor = 2.2f; wanting = 1.6f; app.sound.play("no", 0.6f, 0, 1); app.box.tick(0.3f); return; }
         phase = NIGHT; since = 0; verdictClear(); walkers.clear(); going = 0; speed = 1; rest = 0.5f; mine.clear(); mineWhen.clear(); mineFlips.clear(); tries++; zoom = 1; panX = panY = 0; shown = null; finger = -1; drag = null;
         List<Night.Walk> w = walks(); directions(w, mineFlips); app.sound.play("night", 0.8f, 0, 1); app.sound.mood(2);
     }
+    /** The first missing thing that nobody has been led to. */
+    private String open() { for (int i = 0; i < night.things.size(); i++) { boolean ok = false; for (Route r : routes) ok |= r.thing == i; if (!ok) return night.things.get(i); } return night.things.get(0); }
+    private float wanting;
+    /** The porter goes to the title in the middle of a night; what was drawn stays for later. */
+    void leave() { if (phase == NIGHT) { phase = LOOK; tries--; walkers.clear(); mine.clear(); mineWhen.clear(); dark = 0; } finger = second = -1; drag = null; }
     /** The routes in the order in which they would have to happen; whoever sleeps while walking comes last. */
     private List<Night.Walk> walks() {
         List<Night.Walk> o = new ArrayList<Night.Walk>(); List<Route> l = new ArrayList<Route>(routes);
@@ -247,7 +262,7 @@ public final class Play {
     private int thingRoom(int i, Route r, boolean before) { int at = night.rooms.get(i); if (night.kind == Night.QUIET) for (Route q : routes) { if (q == r) break; if (q.thing == i) at = last(q); } return at; }
 
     void frame(float dt) {
-        time += dt; since += dt; ripple = Math.max(0, ripple - dt * 2.5f); nudge = Math.max(0, nudge - dt); refuseFor = Math.max(0, refuseFor - dt);
+        time += dt; since += dt; ripple = Math.max(0, ripple - dt * 2.5f); nudge = Math.max(0, nudge - dt); wanting = Math.max(0, wanting - dt); refuseFor = Math.max(0, refuseFor - dt);
         if (finger < 0) shownFor -= dt; else hold += dt;
         if (shownFor <= 0) shown = null;
         float want = phase == NIGHT ? 1 : 0; dark += Math.max(-dt * 1.4f, Math.min(dt * 1.8f, want - dark));
@@ -317,13 +332,27 @@ public final class Play {
         }
         // Lays the first half of what really happened, or the next true step.
         verdictOff();
-        if (night.kind == Night.QUIET && !night.away.equals(night.key)) { night.away.clear(); night.away.addAll(night.key); routes.clear(); return; }
+        if (night.kind == Night.QUIET && !night.away.equals(night.key)) { night.away.clear(); night.away.addAll(night.key); return; }
+        if (night.kind == Night.QUIET) { quietHint(); return; }
         for (Night.Walk w : night.truth) {
             Route r = routeOf(w.who); boolean same = r != null && r.path.size() == w.path.length; if (same) for (int i = 0; i < w.path.length; i++) same &= r.path.get(i) == w.path[i];
             if (same) continue;
             int good = 0; if (r != null) { while (good < r.path.size() && good < w.path.length && r.path.get(good) == w.path[good]) good++; if (night.kind != Night.QUIET || r.path.size() != good) { int i = routes.indexOf(r); routes.remove(i); } else routes.remove(r); }
             Route q = new Route(); q.who = w.who; int n = night.kind == Night.RELAY ? w.path.length : Math.min(w.path.length, Math.max(2, good + 1)); for (int i = 0; i < n; i++) q.path.add(w.path[i]);
-            routes.add(q); thing(q); return;
+            routes.add(q); thing(q); if (q.thing >= 0 && night.kind == Night.FIND) for (int i = routes.size() - 1; i >= 0; i--) if (routes.get(i) != q && routes.get(i).thing == q.thing) routes.remove(i);
+            return;
+        }
+    }
+
+    /** The next true step of a chain; whatever was drawn from the first wrong one on is taken back. */
+    private void quietHint() {
+        for (int k = 0; k < night.truth.size(); k++) {
+            Night.Walk w = night.truth.get(k); Route r = k < routes.size() ? routes.get(k) : null; int good = 0;
+            if (r != null && r.who == w.who) while (good < r.path.size() && good < w.path.length && r.path.get(good) == w.path[good]) good++;
+            if (good == w.path.length && r.path.size() == good) continue;
+            while (routes.size() > k) routes.remove(routes.size() - 1);
+            Route q = new Route(); q.who = w.who; int n = Math.min(w.path.length, Math.max(2, good + 1)); for (int i = 0; i < n; i++) q.path.add(w.path[i]);
+            routes.add(q); thing(q); shown = null; return;
         }
     }
 
@@ -347,6 +376,7 @@ public final class Play {
         for (int r = 0; r < House.ROOMS; r++) for (int i = 0; i < House.clues(r); i++) clue(a, r, House.clue(r, i), k);
         prints(a, k);
         for (int r : night.shut) { if (night.kind == Night.QUIET) { a.put("chair", px(House.LEFT[r % 3] + 112), py(House.floor(r) - 3), k); a.put("bell_stand", px(House.LEFT[r % 3] + 118), py(House.floor(r) - 3), k); } else if (night.past) { a.put(time % 6 < 0.3f ? "dog_bark" : "dog_sit", px(House.LEFT[r % 3] + 92), py(House.floor(r) - 3), k * 0.9f); } else a.put("porter", px(House.LEFT[r % 3] + 92), py(House.floor(r) - 3), k); }
+        if (night.kind != Night.FIND) attic(a, k);
         things(a, k); sleepers(a, k);
         if (phase == LOOK || phase == VERDICT) { routes(a, k); }
         if (phase == NIGHT || phase == SOLVED) for (Walker w : walkers) person(a, w, k);
@@ -401,12 +431,16 @@ public final class Play {
 if (night.kind == Night.RELAY) { if (i == 0) tub(a, k); continue; }
             int r = thingRoom(i, phase == NIGHT ? null : null); if (phase == NIGHT || phase == SOLVED) { r = night.rooms.get(i); boolean gone = false; for (Walker w : walkers) if (w.thing.equals(night.things.get(i))) { if (w.carries) { gone = true; r = w.done ? last(routeOf(w.who)) : -1; } } if (gone && (r < 0 || night.kind == Night.FIND)) continue; if (!gone && night.kind == Night.QUIET) for (Walker w : walkers) if (w.thing.equals(night.things.get(i)) && w.carries && w.done) r = last(routeOf(w.who)); }
             float x = px(Walker.thingX(r)), y = py(Walker.thingY(r)); a.plain(); boolean there = phase == NIGHT || phase == SOLVED || night.kind == Night.QUIET;
-            if (night.kind == Night.QUIET && r == House.ORGAN) { x = px(House.LEFT[2] + 90 + i * 70); }
-            if (!there) { a.come = 1; a.lit = 0.6f; blue(a, "blot463", x, y - 34 * k, k * (0.92f + 0.05f * (float) Math.sin(time * 2.6f))); a.plain(); a.ghost = 0.75f; a.alpha = 0.75f; }
+            if (night.kind == Night.QUIET && r == House.ORGAN) { x = px(House.LEFT[2] + 200 + i * 60); }
+            if (!there) { a.come = 1; a.lit = 0.6f; blue(a, "blot463", x, y - 34 * k, k * (0.92f + 0.05f * (float) Math.sin(time * 2.6f) + 0.6f * wanting * Math.abs((float) Math.sin(wanting * 6)))); a.plain(); a.ghost = 0.75f; a.alpha = 0.75f; }
             else a.mark = 0.8f;
             a.put("thing_" + night.things.get(i), x, y, k * 0.72f); a.plain();
             if (!there) a.put("what", x, y - 40 * k, k * 0.8f);
         }
+    }
+    /** Where everything has to go on the last nights: the organ under the roof, without its bathtub. */
+    private void attic(Art a, float k) {
+        float x = px(House.LEFT[2] + 100), y = py(House.floor(House.ORGAN) - 3); a.plain(); a.come = 1; a.lit = 0.6f; a.alpha = 0.9f; a.put("blot463", x, y - 60 * k, k * (1.35f + 0.08f * (float) Math.sin(time * 2.6f) + 0.5f * Math.max(0, wanting) * Math.abs((float) Math.sin(wanting * 6)))); a.plain(); a.mark = 0.35f + 0.2f * (float) Math.sin(time * 2.6f); a.put("pipes", x, y, k * 0.82f);
     }
     /** The way of the bathtub, room by room, and the tub itself while the night is played. */
     private void tub(Art a, float k) {

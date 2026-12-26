@@ -25,6 +25,10 @@ public final class Check {
                 for (Night.Walk w : n.truth) carry: for (int q : w.path) for (int i = 0; i < at.length; i++) if (q == at[i] && q != House.ORGAN) { at[i] = w.path[w.path.length - 1]; break carry; }
                 for (int r : at) if (r != House.ORGAN) { bad++; word += "  NOT UP"; }
                 n.away.clear();
+                // With one thing less put away, or carried further than anybody can, it must not work.
+                if (!Quiet.solve(n, n.hands - 1, 1).isEmpty()) { bad++; word += "  TOO MANY HANDS"; }
+                java.util.List<Quiet.Way> ways = Quiet.solve(n, n.hands, 200); int few = 99; java.util.Set<String> crews = new java.util.HashSet<String>(); for (Quiet.Way w : ways) { few = Math.min(few, w.walks.size()); crews.add(w.crew()); }
+                if (ways.isEmpty()) { bad++; word += "  NO WAY"; } word += "  at least " + few + " people, " + crews.size() + " crews";
             } else { int c = relay(n); if (c != 1) { bad++; word = "  NOT FAIR " + c; } }
             System.out.println(n.number + " (" + n.chapter + ") " + n.things.get(0) + " " + truth + " : " + show(n.found) + word);
         }

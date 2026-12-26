@@ -92,6 +92,8 @@ def logo(s):
     line('Who Took the', -34, .92); line('Bathtub?', 82, 1.35)
 def tubwalk(s):
     from icon import walking; walking(s, .9)
+def organ(s, made):
+    import story; story.organ(s, 0, 0, .8, made=made)
 def one(j):
     kind, n, k = j; s = Sheet(300, 300, k, hash_(n) % 89, -150, -150)
     if kind == 'clue': CLUES[n[:-1]](s, int(n[-1]))
@@ -104,6 +106,7 @@ def one(j):
     if kind == 'disc': disc(s, 50, .05 if n == 'disc' else 1.0, n == 'discy')
     if kind == 'logo': s = Sheet(520, 260, k, 4, -260, -130); logo(s)
     if kind == 'tubwalk': tubwalk(s)
+    if kind == 'organ': s = Sheet(320, 340, k, 7, -160, -300); organ(s, n == 'organ')
     if kind == 'panel': s = Sheet(330, 330, k, 3, -15, -15); panel(s, 300, 300)
     im, x, y = cut(s)
     if kind == 'thing': y -= 40
@@ -111,7 +114,7 @@ def one(j):
 if __name__ == '__main__':
     out = sys.argv[1]
     jobs = [('clue', n + str(o), 2) for n in CLUES for o in (0, 1)] + [('f', n, 2) for n in ('smoke', 'porter', 'chair')] + [('print', 'print_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] \
-        + [('foot', 'foot_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] + [('thing', 'thing_' + n, 2.4) for n in THINGS] + [('icon', n, 2.4) for n in ICONS] + [('blot', 'blot%d%d' % (r, i), 2) for r, i in ((34, 1), (34, 2), (46, 3), (62, 4))] + [('disc', 'disc', 2), ('disc', 'discy', 2), ('panel', 'panel', 1), ('logo', 'logo', 1.9), ('tubwalk', 'tubwalk', 2)]
+        + [('foot', 'foot_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] + [('thing', 'thing_' + n, 2.4) for n in THINGS] + [('icon', n, 2.4) for n in ICONS] + [('blot', 'blot%d%d' % (r, i), 2) for r, i in ((34, 1), (34, 2), (46, 3), (62, 4))] + [('disc', 'disc', 2), ('disc', 'discy', 2), ('panel', 'panel', 1), ('logo', 'logo', 1.9), ('tubwalk', 'tubwalk', 2), ('organ', 'organ', 2), ('organ', 'pipes', 2)]
     with Pool(4) as p: r = p.map(one, jobs, chunksize=3)
     r.append(('dot', Image.new('RGBA', (8, 8), (255, 255, 255, 255)), 0, 0, 1))
     pack(r, 2048, out + '/parts.webp', out + '/parts.txt', q=90)

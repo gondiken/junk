@@ -280,7 +280,7 @@ def house(k=2.0):
     # The food lift in its shaft on the right.
     x0, x1 = 1016, 1058; y0, y1 = floor(1) - 150, floor(6); s.paper(rect(x0, y0, x1, y1), 0); s.wash(rect(x0, y0, x1, y1), 1.2, pool=.8, ); s.pen([[(x0, y0), (x0, y1)], [(x1, y0), (x1, y1)], [(x0, y0), (x1, y0)]], 1.8)
     for r in range(1, 7): y = floor(r); s.paper(rect(1008, y - 66, 1018, y - 12), 0); s.wash(rect(1008, y - 66, 1018, y - 12), .6); s.pen([[(1006, y - 66), (1020, y - 66)], [(1006, y - 12), (1020, y - 12)]], 2)
-    # The roof, a chimney, gutters.
+    # The roof, gutters.
     s.pen([(24, floor(0) - 70), (540, 12), (1056, floor(0) - 70)], 5.5, 1.7, smooth=False); s.pen([(34, floor(0) - 62), (540, 24), (1046, floor(0) - 62)], 1.6, smooth=False)
     # The iron ladder up the outside on the left.
     y0, y1 = floor(1) - 190, floor(5) - 2
@@ -291,4 +291,8 @@ def house(k=2.0):
     g = poly([(0, floor(5) + 6), (57, floor(5) + 6), (57, floor(6) + 24), (0, floor(6) + 24)]); s.wash(g, 1.0, pool=.9); s.wash(rect(1067, floor(5) + 6, 1080, floor(6) + 24), 1.0); s.wash(rect(0, floor(6) + 8, 1080, floor(6) + 24), 1.2)
     return s
 if __name__ == '__main__':
-    import sys; k = float(sys.argv[1]); s = house(k); s.sprite().save(sys.argv[2])
+    import sys; k = float(sys.argv[1]); im = house(k).sprite()
+    # Clear sky above the roof, also where a room's corner stuck out.
+    from PIL import Image, ImageChops, ImageDraw
+    y = floor(0); m = Image.new('L', im.size, 255); ImageDraw.Draw(m).polygon([(a * k, b * k) for a, b in ((0, 0), (1080, 0), (1080, y - 78), (1062, y - 78), (540, 7), (18, y - 78), (0, y - 78))], fill=0)
+    im.putalpha(ImageChops.multiply(im.getchannel('A'), m)); im.save(sys.argv[2])

@@ -74,9 +74,10 @@ def pack(items, W, out, listing, fmt='WEBP', q=88):
     print(out, sheet.size, os.path.getsize(out) // 1024, 'KB')
 SHY = dict(stork=dict(eye='down'), ruler=dict(eye='wide'), rosa=dict(eye='wide'), finn=dict(eye='wide'), dot=dict(eye='open', mouth='grin'), otto=dict(eye='down'), crumb=dict(eye='wide'), pickle=dict(eye='open', mouth='smile'), bell=dict(eye='shut'))
 def big(who):
-    """Caught: a finger on the lips."""
+    """Caught, each in their own way: a finger on the lips, a salute, a shrug, hands clasped, a scratch of the head."""
     base = who.rstrip('2'); s = Sheet(240, 310, 4.2, hash_(who) % 97, -110, -290); hd = WHO[who]['head']; o = dict(mouth='flat', look=-.04); o.update(SHY[base])
     if base != 'bell': o['arm'] = (hd[0] * (1.05 if base not in ('dot', 'pickle') else 1.5), -hd[1] * (.62 if base not in ('dot', 'pickle') else .25)); o['hold'] = 1
+    h = WHO[who]['h']; o.update(dict(finn=dict(arm=(hd[0] * .1, -hd[1] * 1.8), arm2=(-4, h * .4)), otto=dict(arm=(34, 34), arm2=(-6, h * .4)), rosa=dict(arm=(24, 16), arm2=(27, 19)), crumb=dict(arm=(44, 14), arm2=(-42, 14)), ruler=dict(arm=(22, 30), arm2=(25, 32))).get(base, {}))
     person(s, who, Pose(**o)); im, x, y = cut(s); return 'big_' + who, im, x, y, 4.2
 if __name__ == '__main__':
     out = sys.argv[1]; what = sys.argv[2:] or ['people', 'past', 'big']; WHO.setdefault('dog', dict(h=60, head=(10, 10)))
