@@ -130,6 +130,8 @@ public final class Play {
         top.clear();
         my = !level.contest;
         time = 0;
+        early = false;
+        clearT = -9;
         waiting.set(Body.STAND);
         waiting2.set(Body.STAND);
         turn();
@@ -281,13 +283,13 @@ public final class Play {
         String ask = lastBad ? lastWrong[1] : plan(need, level.contest ? 1 : left);
         if (level.contest) {
             if (need <= 0) coach.say(need == 0 ? "ALL SQUARE" : "YOU ARE " + -need + " AHEAD", need == 0 ? "STRAIGHT IN PAYS EXTRA" : "SAFE AND STRAIGHT WILL DO");
-            else if (last && need > reach()) coach.say(need + " BEHIND, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
+            else if (last && need > reach(bestStart())) coach.say(need + " BEHIND, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
             else {
                 int five = (need + 4) / 5 * 5;
                 coach.say(last ? (gotN >= DIVES ? "TIE BREAK, " : "") + five + " WINS IT" : "YOU ARE " + need + " BEHIND", ask);
             }
         } else if (need > 0) {
-            if (last && need > reach()) coach.say(need + " MORE, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
+            if (last && need > reach(bestStart())) coach.say(need + " MORE, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
             else if (lastPerfect && !last && n < 15 && lastTurns + 2 <= Pilot.most(spot, me.start, 0.9f, 1, 0.12f)) coach.say("GOOD! ROOM FOR MORE TURNS", "CROUCH LONGER, HOLD LONGER");
             else coach.say(need + " MORE IN " + (last ? "ONE DIVE" : left + " DIVES"), ask);
         }
@@ -295,23 +297,39 @@ public final class Play {
 
     private int partnerTurns() { return spot.partner - (me.start == Spot.HANDS ? 1 : 0); }
 
-    /** About the most that one dive can bring here. */
-    private int reach() {
-        int start = (spot.starts & 4) != 0 ? 20 : spot.starts > 1 ? 5 : 0;
-        return Math.round((Pilot.most(spot, me.start, 0.95f, 1, 0) * 10 + start + (spot.twist ? 20 : 0) + spot.hoopX.length * 10) * 1.5f) + (spot.gold ? 20 : spot.ringR > 0 ? 10 : 0) + (spot.partner > 0 ? 20 : 0);
+    private static int bonus(int start) { return start == Spot.BACK ? 5 : start == Spot.HANDS ? 20 : 0; }
+
+    /** About the most that a dive from this start can bring here: one half turn more than is comfortable. */
+    private int reach(int start) {
+        int base = Pilot.most(spot, start, 0.95f, 1, 0) * 10 + 10 + bonus(start) + spot.hoopX.length * 10, more = spot.gold ? 20 : spot.ringR > 0 ? 10 : 0, best = Math.round(base * 1.5f) + more;
+        if (spot.partner > 0) best = Math.max(best, match(start) + more);
+        return best;
+    }
+
+    /** What a straight dive in step with the partner brings. */
+    private int match(int start) { return Math.round(((spot.partner - (start == Spot.HANDS ? 1 : 0)) * 10 + bonus(start)) * 1.5f) + 20; }
+
+    /** The start still free that can bring the most. */
+    private int bestStart() {
+        int best = me.start, top = reach(me.start);
+        for (int i = 0; i < 3; i++) if (i != me.start && (spot.starts >> i & 1) != 0 && free(i)) {
+            int v = reach(i);
+            if (v > top) { top = v; best = i; }
+        }
+        return best;
     }
 
     /** The plainest dive that brings what is needed from each of the dives left. */
     private String plan(int need, int left) {
         if (need <= 0) return null;
-        int per = (need + left - 1) / left, start = me.start == Spot.BACK ? 5 : me.start == Spot.HANDS ? 20 : 0;
-        int turns = Math.max(1, (int) Math.ceil((per / 1.5f - start) / 10 - 0.01f)), most = Pilot.most(spot, me.start, 0.9f, 1, 0.05f);
-        if (spot.partner > 0) return partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER";
+        int per = (need + left - 1) / left, turns = Math.max(1, (int) Math.ceil((per / 1.5f - bonus(me.start)) / 10 - 0.01f)), most = Pilot.most(spot, me.start, 0.9f, 1, 0.05f);
+        if (spot.partner > 0 && per <= match(me.start)) return partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER";
         if (turns <= most) return turns == 1 ? "ONE HALF TURN, STRAIGHT IN" : turns + " HALF TURNS, STRAIGHT IN";
-        if (spot.ringR > 0) return "TURNS, AND THE WREATH TOO";
+        int other = bestStart();
+        if (other != me.start) return other == Spot.HANDS ? "TRY THE HANDSTAND" : other == Spot.BACK ? "TRY IT BACKWARDS" : "TRY IT FORWARDS";
         if (spot.hoopX.length > 0) return "TURNS, AND THE HOOPS TOO";
-        if (spot.starts > 1 && me.start == Spot.FRONT) return "TRY A HARDER START";
-        return spot.twist ? "ADD A TWIST" : "ALL THE TURNS YOU CAN";
+        if (spot.ringR > 0) return "TURNS, AND THE WREATH TOO";
+        return "ALL THE TURNS YOU CAN";
     }
 
     private int lastTurns;
@@ -424,12 +442,22 @@ public final class Play {
         }
     }
 
-    /** A finger came down while the card was still there. */
+    /** A finger came down while the card was still there; and when the last card was gone. */
     private boolean early;
+    private float clearT = -9;
+
+    public void cleared() { clearT = time; }
 
     public void up() {
         early = false;
         if (state != READY || picking) return;
+        if (me.state == Dive.LOAD && downT - clearT < 0.40f && time - downT < 0.28f) {
+            // The tail of a tap that was meant for the card: he stands up again.
+            float c = me.clock;
+            me.begin(me.start);
+            me.clock = c;
+            return;
+        }
         if (me.state == Dive.LOAD) {
             me.release();
             leapt(me);
@@ -504,6 +532,7 @@ public final class Play {
             }
             if (wipe >= 1) {
                 wipe = -1;
+                cleared();
                 if (early) down(downX, downY);
                 early = false;
             }
@@ -1299,19 +1328,25 @@ public final class Play {
 
     /** What would have made the difference. */
     private void why() {
-        int flat = 0, rocks = 0, best = 0, need = level.contest ? foeScore + 1 : goal;
-        String[] last = null;
-        for (int i = 0; i < Math.min(gotN, 12); i++) {
+        int flat = 0, rocks = 0, rough = 0, best = 0, most = 0, need = level.contest ? foeScore + 1 : goal, n = Math.min(gotN, 12);
+        String cure = null;
+        for (int i = 0; i < n; i++) {
             best += gotBest[i];
+            if (gotHow[i] == Dive.ROUGH) rough++;
             if (gotHow[i] > Dive.FLOP) continue;
             flat++;
-            last = gotWhy[i];
-            if (last[0].endsWith("ROCKS")) rocks++;
+            if (gotWhy[i][0].endsWith("ROCKS")) rocks++;
+            // What went wrong most often; of equals the last.
+            int same = 0;
+            for (int j = 0; j < n; j++) if (gotHow[j] <= Dive.FLOP && gotWhy[j][1].equals(gotWhy[i][1])) same++;
+            if (same >= most) { most = same; cure = gotWhy[i][1]; }
         }
-        if (rocks > 0 && rocks == flat) coach.say(rocks == 1 ? "ONE DIVE HIT THE ROCKS, FOR 0" : rocks + " DIVES HIT THE ROCKS, FOR 0", "CROUCH LONGER, JUMP FARTHER");
-        else if (flat > 0) coach.say(flat == 1 ? "ONE DIVE LANDED FLAT, FOR 0" : flat + " DIVES LANDED FLAT, FOR 0", last[1].startsWith("HOLD") ? "HOLD A LITTLE LONGER" : last[1].startsWith("LET") ? "FEWER TURNS, OR LET GO SOONER" : last[1]);
+        if (flat > 0) {
+            String dives = flat == 1 ? "ONE DIVE " : flat + " DIVES ";
+            coach.say(dives + (rocks == flat ? "HIT THE ROCKS, FOR 0" : rocks > 0 ? "PAID NOTHING" : "LANDED FLAT, FOR 0"), cure.startsWith("CROUCH") ? "CROUCH LONGER, JUMP FARTHER" : cure.startsWith("LET") ? "FEWER TURNS, OR LET GO SOONER" : cure);
+        }
         else if (best >= need) coach.say("ENOUGH TURNS, NOT STRAIGHT", "STRAIGHT IN PAYS HALF AGAIN");
-        else coach.say("GOOD DIVES, TOO FEW POINTS", spot.partner > 0 ? partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER" : spot.hoopX.length > 0 ? "MORE TURNS, OR THE HOOPS" : spot.ringR > 0 ? "MORE TURNS, OR THE WREATH" : spot.starts > 1 ? "MORE TURNS, HARDER STARTS" : "CROUCH LONGER, TURN MORE");
+        else coach.say(rough > 0 ? "TOO FEW TURNS, AND CROOKED" : "GOOD DIVES, TOO FEW POINTS", spot.partner > 0 ? partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER" : spot.hoopX.length > 0 ? "MORE TURNS, OR THE HOOPS" : spot.ringR > 0 ? "MORE TURNS, OR THE WREATH" : spot.starts > 1 ? "MORE TURNS, HARDER STARTS" : "CROUCH LONGER, TURN MORE");
     }
 
     public static final int NEXT = 0, AGAIN = 1, ROAD = 2, HAT = 3, POTS = 4, SOUND = 5, MUSIC = 6, HOME = 7;

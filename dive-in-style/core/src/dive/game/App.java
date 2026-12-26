@@ -111,7 +111,9 @@ public final class App {
             for (int i = 0; i < qn; i++) finger(qw[i], qi[i], qx[i], qy[i]);
             qn = 0;
         }
-        if (backAsked) {
+        // On the card before a dive it waits until the picture is clear.
+        if (backAsked && wipe >= 0 && to == PLAY) wipeT = Math.max(wipeT, swapped ? 0.31f + rest() : 0);
+        else if (backAsked) {
             backAsked = false;
             goBack();
         }
@@ -124,7 +126,8 @@ public final class App {
             }
             if (wipe >= 1) {
                 wipe = -1;
-                if (early && screen == PLAY && !quit(downX, downY)) play.down(downX, downY);
+                if (screen == PLAY) play.cleared();
+                if (early && !backAsked && screen == PLAY && !quit(downX, downY)) play.down(downX, downY);
                 early = false;
             }
         }
@@ -216,7 +219,7 @@ public final class App {
         if (wipe >= 0 && swapped && to == PLAY && wipe <= 0.55f && what == DOWN) {
             wipeT = Math.max(wipeT, 0.31f + rest());
         }
-        if (wipe >= 0 && swapped && to == PLAY) {
+        if (wipe >= 0 && to == PLAY) {
             // A finger that stays down begins the dive when the picture is clear; a tap only sends the card on.
             if (what == DOWN && finger < 0) { finger = id; early = true; downX = lastX = x; downY = lastY = y; moved = 0; }
             else if (id == finger && what != MOVE) { finger = -1; early = false; }
@@ -659,6 +662,8 @@ public final class App {
     /** You, waiting at the next dive. */
     private void me(int i, Look k) {
         float r = w * (i % Level.EACH == Level.EACH - 1 ? 0.105f : 0.082f), s = w * 0.125f, x = stopX(i) - r * 1.16f - s * 0.38f, y = stopY(i) - scroll + r * 0.9f;
+        // Clear of the name of the place.
+        if (i % Level.EACH == 0) y += r * 0.85f;
         // Below the path where the round pictures stand close together.
         if (i % Level.EACH > 0 && i % Level.EACH < 4) { x = stopX(i) - r * 1.50f; y += r * 1.05f; }
         Play.dress(walker, save);
