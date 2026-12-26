@@ -14,6 +14,9 @@ no purchases, currencies, chests, timers, streaks, notifications, ads or network
 - **Player:** 8 playing styles and 6 attributes to train. One practice point per finished match, win or lose.
 - **Gear:** rackets, strings and shoes that each give something and take something, plus outfits and balls just for
   looks. Everything is earned by winning, the list always says how, and nothing is random or can be lost.
+- **Coach:** seven short lessons on court, one at most before a match and all of them on the coach's page whenever wanted,
+  the reason after each point, a slow second look at new ones, and a count with one piece of advice after the match.
+  The coach can be switched off on that page, in the settings or while paused.
 - **Comfort:** game pace, opponent strength, footwork help, line safety, landing marks, an option for opponents to wait
   for a tap, and separate volumes for play, place and music.
 
@@ -26,6 +29,15 @@ no purchases, currencies, chests, timers, streaks, notifications, ads or network
 
 While the finger moves, a string of small balls shows the path the shot will take. In the first lesson the ball hangs in
 the air until it is swiped, so there is nothing to read first.
+
+## What wins points
+
+Whoever has to hit while stretched, running or rushed sends back a weak ball: shorter, slower and glowing gold. A gold ball
+can be hit hard without much risk; hitting any other ball hard is a gamble, and the ring at the aim grows to show it. So the
+game is to make the other one run and then finish. A long, slow swipe sends a high ball, which stays deep even out of
+trouble but is a present when played without need. `./check.sh plans` and `./check.sh career` show that this holds: good
+strategy with steady hands beats nearly everybody, hitting everything the same way does not. The reasons shown after points are
+worked out by playing the same stroke again without its supposed fault.
 
 ## Look
 

@@ -23,7 +23,7 @@ public final class Pile {
     /** Things that happened, for sounds: the body and what it did. */
     public Listener listener;
     public interface Listener { void event(int what, Body b, float strength); }
-    public static final int KNOCK = 0, HOPPED = 1, PRICKED = 2, STUCK = 3, LAID = 4, FELL = 5, WALKED = 6, WOKE = 7, LEAPT = 8, DOZED = 9;
+    public static final int KNOCK = 0, HOPPED = 1, PRICKED = 2, STUCK = 3, LAID = 4, FELL = 5, WALKED = 6, WOKE = 7, LEAPT = 8, DOZED = 9, CALMED = 10;
     /** A knock harder than this wakes a sleeper: a drop from about a quarter of an animal's height. */
     public static float WAKE = 4.5f, UP = 3.6f, ASIDE = 2.8f;
     public static int PUSH = 6;
@@ -198,6 +198,7 @@ public final class Pile {
             b.turns++;
             int h = kinds[b.kind].habit;
             // Whoever an earlier drop woke jumps now, away from the knock.
+            if (b.woken >= 0 && b.woken < dropped && calmed(b)) { b.woken = -1; b.asleep = true; tell(CALMED, b, 1); }
             if (b.woken >= 0 && b.woken < dropped) {
                 leap(b); any = true; tell(LEAPT, b, 1);
                 if (h != Kind.EGG) continue;
@@ -217,13 +218,22 @@ public final class Pile {
         return any;
     }
 
+    /** One that is awake drops off again when the new one was set down against it, or on whoever lies on top of it: company calms it. */
+    private boolean calmed(Body b) {
+        if (latest == null || latest == b || latest.touchedGround) return false;
+        if (beside(latest, b)) return true;
+        for (int i = 0; i < world.bodies.size(); i++) { Body o = world.bodies.get(i); if (o.kind >= 0 && o != b && o != latest && o.y > b.y && beside(o, b) && beside(latest, o)) return true; }
+        return false;
+    }
+    private boolean beside(Body a, Body b) { return world.clearance(a.shape, a.x, a.y, a.a, NEAR + .01f, b) < NEAR; }
+    private static final float NEAR = .06f;
     /** Sleepers that get a hard knock wake up; they jump once the next animal is down. */
     private void wake() {
         if (phase != MOVING && phase != HABITS) return;
         for (int i = 0; i < world.bodies.size(); i++) {
             Body b = world.bodies.get(i);
             if (!b.asleep || b.touchedGround || b.jolt < threshold(b)) continue;
-            b.asleep = false; b.woken = dropped;
+            b.asleep = false; b.woken = dropped; b.wokenBy = latest == null ? -1 : latest.side;
             b.leap = latest != null && latest != b ? latest.x > b.x ? -1 : 1 : b.x > 0 ? -1 : 1;
             if (latest != null && latest.side >= 0) woke[latest.side]++;
             tell(WOKE, b, b.jolt);
@@ -234,15 +244,20 @@ public final class Pile {
     public float threshold(Body b) { int h = kinds[b.kind].habit; return h == Kind.STICK ? 1e9f : deep * (h == Kind.HOP ? WAKE * .7f : WAKE); }
     /** Everyone already there sleeps. */
     public void lull() { for (int i = 0; i < world.bodies.size(); i++) { Body b = world.bodies.get(i); if (b.kind >= 0 && b.kind != Kind.EGG_KIND) b.asleep = true; } }
-    /** Works out on a copy, a few steps at a time, who an animal let go somewhere would wake. */
+    /** Wakes one as if by a player's drop, for lessons. */
+    public void rouse(int place, int way, int by) { Body b = world.bodies.get(place + 1); b.asleep = false; b.woken = dropped; b.leap = way; b.wokenBy = by; }
+    /** Works out on a copy, a few steps at a time, who an animal let go somewhere would wake, and who that is awake it would calm. */
     public static final class Forecast {
-        private final Pile p; private final ArrayList<Body> asleep = new ArrayList<Body>(), real = new ArrayList<Body>();
+        private final Pile p; private final ArrayList<Body> asleep = new ArrayList<Body>(), real = new ArrayList<Body>(), calmed = new ArrayList<Body>();
         private int steps;
         public Forecast(Pile pile, int kind, float x, float y, float a) {
             p = pile.copy(); p.hush = false;
             for (int i = 0; i < p.world.bodies.size(); i++) if (p.world.bodies.get(i).asleep) { asleep.add(p.world.bodies.get(i)); real.add(pile.world.bodies.get(i)); }
+            final Pile from = pile;
+            p.listener = new Listener() { public void event(int what, Body b, float s) { if (what == CALMED) for (int i = 0; i < from.world.bodies.size(); i++) if (from.world.bodies.get(i).order == b.order && from.world.bodies.get(i).kind == b.kind) calmed.add(from.world.bodies.get(i)); } };
             p.drop(kind, x, y, a);
         }
+        public ArrayList<Body> calmed() { return calmed; }
         /** True once it is known. */
         public boolean run(int n) { while (n-- > 0 && !done()) { p.step(); steps++; } return done(); }
         private boolean done() { return steps >= 300 || p.phase == READY || p.phase == OVER; }

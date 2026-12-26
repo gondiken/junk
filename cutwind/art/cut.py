@@ -268,30 +268,31 @@ def title():
     add('title', Cut(W, H, p, 6, .04))
 
 
-WORDS = dict(fly='Drag to fly', cross='Cross their line', pull='Pull fast!', bare='Color cuts pale', guard='Guard your pale',
-             cut='Cut!', lost='Line lost!', more='One more!', last='Last kite!', win='You win!', lose='They win', left='One left!', best='Winner!')
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?.,:'-"
 
 
-def words():
-    """The few words of the first matches, cut like the title."""
-    f = skia.Font(skia.Typeface.MakeFromFile('art/rakkas.ttf'), 104)
-    f.setSubpixel(True)
-    for n, t in WORDS.items():
-        paths, x = [], 14
-        for i, ch in enumerate(t):
-            g = f.textToGlyphs(ch)[0]; q = f.getPath(g)
-            if q and ch != ' ':
-                q = skia.Path(q); q.transform(skia.Matrix().setRotate([-2.5, 2, -1.5, 3, -2][i % 5])); q.offset(x, 94 + [2, -2, 1, 3, -2, 1][i % 6]); paths.append(q)
-            x += f.getWidths([g])[0] + 5
-        p = cat(*paths); q = skia.Paint(); q.setStyle(skia.Paint.kStroke_Style); q.setStrokeWidth(17); q.setStrokeJoin(skia.Paint.kRound_Join)
-        fat = skia.Path(); skia.PathUtils.FillPathWithPaint(p, q, fat) if hasattr(skia, 'PathUtils') else q.getFillPath(p, fat)
-        # Coloured letters glued on a white strip that follows them.
-        c = Cut(int(x + 14), 132, cat(p, fat), 0, .03); c.white[:] = 1; add('say.' + n, c.glue(p, keep=False, shadow=.2))
+def letters(folder):
+    """Plain print for everything that is read, letter by letter (Print.java); Andika is drawn for people who are learning to read."""
+    import io
+    from fontTools.ttLib import TTFont
+    b = io.BytesIO(); t = TTFont('art/andika.woff2'); t.flavor = None; t.save(b)
+    f = skia.Font(skia.Typeface.MakeFromData(skia.Data(b.getvalue())), 84); f.setSubpixel(True)
+    wide = [' %.2f' % f.getWidths([f.textToGlyphs(' ')[0]])[0]]
+    for ch in LETTERS:
+        g = f.textToGlyphs(ch)[0]; p = f.getPath(g); r = p.getBounds(); w, h = int(r.width()) + 7, int(r.height()) + 7
+        q = skia.Path(p); q.offset(3 - r.left(), 3 - r.top()); c = Cut(w, h, q, 0, 0); c.light[:] = 1; c.second[:] = 1
+        add('p.%d' % ord(ch), c, (3 - r.left()) / w, (3 - r.top()) / h); wide.append('%s%.2f' % (ch, f.getWidths([g])[0]))
+    open(folder + '/print.txt', 'w').write('\n'.join(wide) + '\n')
+
+
+def cards():
+    """What words stand on: a pale strip torn from a sheet, stretched to fit."""
+    add('card', Cut(520, 150, spline([(7, 10, 1), (130, 6), (300, 11), (420, 6), (513, 9, 1), (510, 70), (514, 142, 1), (360, 145), (200, 140), (90, 145), (6, 141, 1), (10, 80)]), 0, .03))
 
 
 if __name__ == '__main__':
     import beasts
-    kites(); small(); title(); words(); beasts.beasts(sys.modules['__main__'])
+    kites(); small(); title(); letters(sys.argv[1]); cards(); beasts.beasts(sys.modules['__main__'])
     # Shelves, tallest first; each piece goes on the first shelf with room.
     S, T, G = 2048, 3072, 6
     sheet = np.zeros((T, S, 4), np.uint8); shelves = []; out = []; top = G

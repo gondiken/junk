@@ -2,7 +2,7 @@ package far.audio;
 
 /**
  * All sound. Ball, net, post, whistle and crowd are recordings (assets/sounds), and so are the birds; the paper and stamp noises
- * and a dance for a small band written for the game are made while it runs. render is called from the audio thread; everything else may be called from the game.
+ * and the songs of a small band, written for the game (see Song), are made while it runs. render is called from the audio thread; everything else may be called from the game.
  */
 public final class Sound {
     public static final int RATE = 48000;
@@ -16,11 +16,13 @@ public final class Sound {
     private final float[][] other = new float[COUNT][];
     private final float[] level = new float[COUNT];
     private int turn;
-    private static final int VOICES = 56;
+    private static final int VOICES = 64;
     private final float[][] vData = new float[VOICES][];
     private final double[] vPos = new double[VOICES], vRate = new double[VOICES];
     private final float[] vL = new float[VOICES], vR = new float[VOICES];
     private final boolean[] vMusic = new boolean[VOICES];
+    /** Samples until the note is let go, or -1 for one that rings out by itself. */
+    private final int[] vHold = new int[VOICES];
     // Requests cross threads through a small ring.
     private final int[] qId = new int[64];
     private final float[] qGain = new float[64], qPan = new float[64], qRate = new float[64];
@@ -37,7 +39,11 @@ public final class Sound {
     private int step;
     private final float[] echoL = new float[17280], echoR = new float[23040];
     private int eL, eR;
-    private final float[] pluck, chop, bass, wood, block, drum, clap;
+    private final float[] pluck, chop, bass, block, drum, clap, shake, tick;
+    /** What a tune can be played on, by the numbers in Song: the sound, its own note, its loudness, and whether it is held or rings out. */
+    private final float[][] on = new float[Song.WHISTLE][];
+    private static final float[] OWN = {440, 220, 440, 440, 440, 440, 440, 440, 880, 220}, LOUD = {0.92f, 1.10f, 0.80f, 0.55f, 0.50f, 0.95f, 0.62f, 0.42f, 0.40f, 0.6f};
+    private static final boolean[] HELD = {false, false, false, true, true, false, true, true, false, false};
     private static final float PLUCK = 220;
     private final double[] padF = new double[1];
     private double padP, padNow;
@@ -59,7 +65,9 @@ public final class Sound {
         fx[STAMP] = thump(1.1f, 88, 0.075f, 0.7f);
         fx[REWIND] = reel();
         fx[PAGE] = brush(0.35f, 0.07f, 3200);
-        pluck = string(); chop = chop(); bass = bass(); wood = wood(); block = block(); drum = drum(); clap = clap();
+        pluck = string(); chop = chop(); bass = bass(); block = block(); drum = drum(); clap = clap(); shake = grains(0.045f, 0.010f, 0.016f); tick = grains(0.09f, 0.0015f, 0.030f);
+        on[Song.WOOD] = wood(); on[Song.PLUCK] = pluck; on[Song.PAN] = pan(); on[Song.BRASS] = brass(); on[Song.REED] = reed(); on[Song.THUMB] = thumb();
+        on[Song.KEYS] = keys(); on[Song.ORGAN] = organ(); on[Song.GLOCK] = glock(); on[Song.CHOP] = chop;
         java.util.Arrays.fill(level, 1);
     }
 
@@ -209,7 +217,7 @@ public final class Sound {
             if (vPos[i] > far) { far = vPos[i]; slot = i; }
         }
         if (mus) gain *= led;
-        vData[slot] = d; vPos[slot] = 0; vRate[slot] = rate; vMusic[slot] = mus;
+        vData[slot] = d; vPos[slot] = 0; vRate[slot] = rate; vMusic[slot] = mus; vHold[slot] = -1;
         float p = Math.max(-1, Math.min(1, pan)) * 0.7f;
         vL[slot] = gain * (float) Math.sqrt((1 - p) / 2) * 1.25f;
         vR[slot] = gain * (float) Math.sqrt((1 + p) / 2) * 1.25f;
@@ -234,6 +242,8 @@ public final class Sound {
                 float f = (float) (vPos[v] - p), s = d[p] + (d[p + 1] - d[p]) * f;
                 if (vMusic[v]) { s *= musNow; ml += s * vL[v]; mr += s * vR[v]; } else { s *= fxGain; l += s * vL[v]; r += s * vR[v]; }
                 vPos[v] += vRate[v];
+                if (vHold[v] > 0) vHold[v]--;
+                else if (vHold[v] == 0) { vL[v] *= 0.9990f; vR[v] *= 0.9990f; if (vL[v] + vR[v] < 0.0005f) vData[v] = null; }
             }
             if ((i & 63) == 0) call(64f / RATE);
             if ((i & 63) == 0) tune(64f / RATE);
@@ -278,41 +288,43 @@ public final class Sound {
         return (short) (Math.max(-1, Math.min(1, v)) * 32000);
     }
 
-    // ---- The tune ----------------------------------------------------------------------------------------------
+    // ---- The band ----------------------------------------------------------------------------------------------
 
-    /**
-     * A dance for a small island band, written for Football in Style: strummed strings off the beat, a round bass, a wooden drum and claps,
-     * and a tune handed from the wooden bars to a whistler. Sixteen steps a bar, eight bars a part.
-     */
-    private static final int REST = 99;
-    /** Chords by their root and whether they are minor: the walk, and the lift. */
-    private static final int[][] WALK = {{0, 0}, {7, 0}, {9, 1}, {5, 0}, {0, 0}, {5, 0}, {7, 0}, {7, 0}}, LIFT = {{5, 0}, {7, 0}, {0, 0}, {9, 1}, {5, 0}, {7, 0}, {0, 0}, {0, 0}};
-    /** Tunes in quavers, eight a bar, as semitones over the key. */
-    private static final int[] TUNE = {
-        16, 99, 19, 16, 99, 14, 12, 99, 14, 99, 11, 14, 99, 11, 7, 99, 12, 99, 16, 21, 99, 19, 16, 99, 17, 99, 21, 24, 99, 21, 17, 99,
-        19, 99, 16, 19, 99, 24, 99, 19, 21, 99, 17, 21, 99, 24, 99, 21, 19, 17, 99, 14, 99, 17, 14, 99, 11, 14, 19, 99, 99, 99, 14, 99};
-    private static final int[] SONG = {
-        21, 99, 99, 21, 24, 99, 21, 99, 19, 99, 99, 19, 23, 99, 19, 99, 24, 99, 99, 19, 16, 99, 19, 24, 28, 99, 26, 24, 99, 21, 99, 99,
-        21, 99, 99, 21, 24, 99, 26, 99, 26, 99, 99, 23, 19, 99, 23, 26, 24, 99, 28, 24, 99, 19, 16, 99, 12, 99, 99, 12, 14, 99, 16, 99};
-    /** What each part is played with: 0 strings and bass, 1 the walk on wood, 2 the same with claps, 3 the lift, 4 a breath. */
-    private static final int[] PARTS = {0, 1, 3, 2, 4, 1, 3, 3};
-    private static final int[] BASS = {1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 3, 0, 0, 2}, STRUM = {0, 0, 0, 0, 2, 0, 0, 1, 0, 0, 1, 0, 2, 0, 1, 0};
-    /** Key in semitones from A, and beats a minute, for each island. */
+    /** Key in semitones from A, and beats a minute under a match, for each island. */
     private static final int[] KEY = {-2, 0, -5, 3, -4, 5, -7, -2};
     private static final float[] PACE = {112, 108, 120, 118, 106, 124, 110, 104};
 
     /** Where the music is: with the whole band in the menus, with only drums under a match, and with the band again for a goal. */
     public static final int MENU = 0, MATCH = 1, PARTY = 2;
     public volatile int scene;
+    /** How many songs have been begun in the menus and for goals; kept between visits, so that each time it is another one. */
+    public volatile int menus, parties;
     private float band = 1, led = 1;
 
     /** How much is going on in the match, from 0 to 1: the drum and the claps follow it. */
     public volatile float heat = 0.7f;
     private float heatNow = 0.7f;
-    /** Asks for the lift at the next bar, for a goal. */
+    /** Asks for the next of the songs for a goal, on the next beat. */
     public void lift() { lifted = true; }
     private volatile boolean lifted;
-    private int part;
+    private Song song;
+    /** How often this song was heard before, the key it is in now, and whether it is one for a goal. */
+    private int round, part;
+    private double key;
+    private boolean party;
+    private final int[] c = new int[4];
+
+    private void begin(boolean goal) {
+        Song[] all = goal ? Song.PARTY : Song.MENU;
+        int n = goal ? parties++ : menus++;
+        party = goal; song = all[n % all.length]; round = n / all.length;
+        int k = KEY[placeNow < 0 ? 0 : placeNow] + song.shift;
+        // Kept within reach of the tune: neither shrill nor too low for a phone.
+        while (k > 4) k -= 12;
+        while (k < -7) k += 12;
+        key = 220 * Math.pow(2, k / 12.0);
+        part = step = 0;
+    }
 
     private void tune(float dt) {
         musNow += ((otherMusic ? 0 : music) - musNow) * 0.008f;
@@ -320,54 +332,114 @@ public final class Sound {
         // The band leaves off at the kick-off and is back at once for a goal.
         float w = scene == MATCH ? 0 : 1;
         band += (w - band) * (w > band ? 0.03f : 0.0022f);
-        if (musNow < 0.02f) return;
+        if (musNow < 0.02f) { padWant = 0; return; }
         wait -= dt;
         if (wait > 0) return;
-        int at = step & 15, bar = step >> 4;
-        if (at % 4 == 0 && lifted) { lifted = false; if (PARTS[part] != 3 || scene != MATCH && band < 0.9f) { part = 2; step = at = bar = 0; } }
-        else if (at == 0 && bar == 8) { part = (part + 1) % PARTS.length; step = bar = 0; }
-        int k = placeNow < 0 ? 0 : placeNow, kind = PARTS[part];
-        // The second of each pair of steps comes a little late, which is what makes it dance.
-        wait += 15 / PACE[k] * (at % 2 == 0 ? 1.12f : 0.88f);
-        if (wait < 0) wait = 0;
-        double key = 220 * Math.pow(2, KEY[k] / 12.0);
-        led = 1;
-        if (scene == MATCH && band < 0.35f) { pulse(at, bar, key); step++; return; }
-        led = Math.min(1, band * 1.1f);
-        int[] c = (kind == 3 ? LIFT : WALK)[bar];
-        int third = c[1] == 1 ? 3 : 4, root = c[0] > 6 ? c[0] - 12 : c[0];
-        boolean breath = kind == 4;
-        float h = heatNow;
-        // Bass: root, fifth and the octave.
-        int b = BASS[at];
-        if (b > 0 && (!breath || at == 0)) voice(bass, b == 1 ? 0.50f : 0.38f, 0, key / 4 * Math.pow(2, (root + (b == 2 ? 7 : b == 3 ? 12 : 0)) / 12.0) / 55, true);
-        // Strings, down on the beat and up in between.
-        int m = STRUM[at];
-        if (m > 0 && !breath) for (int i = 0; i < 4; i++) {
-            int o = m == 2 ? i : 3 - i, n = root + new int[]{0, third, 7, 12}[o];
-            later(chop, (m == 2 ? 0.52f : 0.34f) * (o == 3 ? 0.8f : 1), -0.35f + 0.06f * o, key * Math.pow(2, n / 12.0) / PLUCK, i * (m == 2 ? 0.011f : 0.007f));
-        } else if (breath && at % 2 == 0) note(key * Math.pow(2, (root + new int[]{0, 7, 12, 12 + third, 19, 12 + third, 12, 7}[at / 2]) / 12.0), 0.62f, (at - 7) * 0.05f);
-        // The tune.
-        if (at % 2 == 0) {
-            int n = (kind == 3 ? SONG : TUNE)[bar * 8 + at / 2];
-            if (n != REST && kind > 0 && !breath) {
-                double f = key * Math.pow(2, n / 12.0);
-                voice(wood, kind == 3 ? 0.62f : 0.92f, 0.3f, f / 440, true);
-                // Somebody whistles along in the lift; the second time round the strings go with the walk.
-                if (kind == 3) { padF[0] = f * 2; padWant = 1; } else if (kind == 2) note(f / 2, 0.55f, 0.1f);
-            } else if (kind == 3 && at % 8 == 6) padWant = 0;
+        int at = step & 15;
+        boolean match = scene == MATCH && band < 0.35f;
+        if (lifted && song == null) { lifted = false; begin(true); at = 0; match = false; }
+        if (at % 4 == 0 && lifted) { lifted = false; if (scene != MATCH || band > 0.35f) { begin(true); at = 0; match = false; } }
+        if (match) {
+            song = null;
+            int k = placeNow < 0 ? 0 : placeNow;
+            beat(at, PACE[k], 1.12f);
+            led = 1;
+            pulse(at, step >> 4 & 7, 220 * Math.pow(2, KEY[k] / 12.0));
+            step++;
+            return;
         }
-        if (kind != 3) padWant = 0;
-        // Drum, block and claps; more of them the more is going on.
-        if (!breath) {
-            if (at == 0 || at == 10 && h > 0.3f || at == 7 && kind == 3) voice(drum, 0.42f * (0.55f + 0.45f * h), 0, 1, true);
-            if ((at == 4 || at == 12) && kind >= 2) voice(clap, 0.62f * h, 0.15f, 1, true);
-            else if (at == 4 || at == 12) voice(block, 0.34f * (0.4f + 0.6f * h), 0.4f, 1, true);
-            if ((at == 3 || at == 6 || at == 11 || at == 14) && h > 0.45f) voice(block, 0.15f * h, 0.5f, at == 14 ? 1.12 : 1.33, true);
-            // Into the next part with a little roll.
-            if (bar == 7 && at >= 12) voice(drum, 0.18f + 0.06f * (at - 12), 0.2f * (at - 13), 1.5 + 0.12 * (15 - at), true);
+        if (song == null) { begin(false); at = 0; }
+        String order = song.order[round & 1];
+        // The start is half as long as the other parts.
+        if (step >> 4 >= (order.charAt(part) == 'i' ? 4 : 8)) {
+            step = 0;
+            if (party && scene == MENU) begin(false);
+            else if (++part == order.length()) { if (party) part = 0; else begin(false); }
+            order = song.order[round & 1];
         }
+        beat(at, song.pace, song.swing);
+        led = Math.min(1, band * 1.1f) * song.level;
+        play(order.charAt(part), at, step >> 4);
         step++;
+    }
+
+    /** The second of each pair of steps comes a little late, more in one song than in another, which is what makes it dance. */
+    private void beat(int at, float pace, float swing) { wait = Math.max(0, wait + 15 / pace * (at % 2 == 0 ? swing : 2 - swing)); }
+
+    private double hz(int semis) { return key * Math.pow(2, semis / 12.0); }
+    private float len(int steps) { return steps * 15 / song.pace; }
+
+    private void play(char kind, int at, int bar) {
+        Song s = song;
+        boolean breath = kind == 'r', start = kind == 'i', second = kind == 'B' || kind == 'b', all = kind == 'a' || kind == 'b';
+        Song.chord((second ? s.chordsB : s.chordsA)[bar], at, c);
+        int root = c[0];
+        char q = s.bass.charAt(at);
+        if (q != '.' && (!breath || at == 0)) {
+            int n = root + (q == '3' ? c[1] : q == '5' ? 7 : q == '6' ? 9 : q == '8' ? 12 : q == '4' ? -5 : 0);
+            voice(bass, q == '1' ? 0.50f : 0.38f, 0, hz(n) / 4 / 55, true);
+        }
+        q = s.strum.charAt(at);
+        if (q != '.' && !breath) for (int i = 0; i < 4; i++) {
+            boolean down = q != 'u';
+            int o = down ? i : 3 - i, n = root + (o == 0 ? 0 : c[o]);
+            if (s.strummer == Song.CHOP) later(chop, (down ? 0.52f : 0.34f) * (o == 3 ? 0.8f : 1), -0.35f + 0.06f * o, hz(n) / PLUCK, i * (down ? 0.011f : 0.007f));
+            else sound(s.strummer, hz(n), 0.42f, -0.35f + 0.06f * o, q == 'h' ? len(6) : len(1));
+        }
+        if (breath) { if (at % 2 == 0) sound(s.picker, hz(tone("02345432".charAt(at / 2) - '0')), 0.62f, (at - 7) * 0.05f, len(3)); }
+        else if (s.arp != null && s.arp.charAt(at) != '.') sound(s.picker, hz(tone(s.arp.charAt(at) - '0')), start ? 0.55f : 0.38f, -0.5f, len(2));
+        // The tune.
+        String[] tune = second ? s.b : s.a;
+        char m = Song.at(tune[bar], at);
+        if (start || breath) padWant = 0;
+        else if (m != '-') {
+            int n = Song.note(m);
+            if (n == -99) padWant = 0;
+            else {
+                int hold = 1;
+                while (at + hold < 16 && Song.at(tune[bar], at + hold) == '-') hold++;
+                int who = ((round & 1) == 0 ? s.lead : s.again)[second ? 1 : 0];
+                if (who >= Song.WHISTLE) {
+                    padF[0] = hz(n) * (who == Song.HIGH ? 2 : 1); padWant = who == Song.HIGH ? 1 : 1.5f;
+                    // Something wooden along with the whistler gives the notes their edge.
+                    sound(Song.WOOD, hz(n), 0.62f, 0.3f, 1);
+                } else { padWant = 0; sound(who, hz(n), 1, 0.3f, len(hold) * 0.92f); }
+                if (all) sound(s.under == who ? Song.PLUCK : s.under, hz(s.octave ? n - 12 : below(n)), 0.5f, -0.15f, len(hold) * 0.85f);
+            }
+        }
+        // Drums and hands; more of them the more is going on.
+        if (breath) return;
+        float h = heatNow;
+        hit(drum, s.kick, at, 0.47f * (0.55f + 0.45f * h), 0, 1);
+        if (all || kind == 'B') hit(clap, s.clap, at, 0.62f * h, 0.15f, 1);
+        else hit(block, s.clap, at, 0.34f * (0.4f + 0.6f * h), 0.4f, 1);
+        if (!start) hit(block, s.block, at, 0.26f * h, 0.5f, 1.33);
+        hit(shake, s.shake, at, 0.5f * h, -0.45f, 1);
+        if (!start) hit(tick, s.tick, at, 0.45f * h, 0.45f, 1);
+        // Into the next part with a little roll.
+        if (at >= 12 && bar == (start ? 3 : 7)) voice(drum, 0.18f + 0.06f * (at - 12), 0.2f * (at - 13), 1.5 + 0.12 * (15 - at), true);
+    }
+
+    private void hit(float[] d, String how, int at, float gain, float pan, double rate) {
+        char k = how.charAt(at);
+        if (k != '.') voice(d, gain * (k - '0') / 9f, pan, rate, true);
+    }
+
+    /** The notes of the chord from its root upwards, over two octaves. */
+    private int tone(int i) {
+        int o = i / 3, k = i % 3;
+        return c[0] + (k == 0 ? 0 : c[k]) + 12 * o;
+    }
+
+    /** The nearest note of the chord that lies at least a third below. */
+    private int below(int n) {
+        for (int d = 3; d < 9; d++) { int k = ((n - d - c[0]) % 12 + 12) % 12; if (k == 0 || k == c[1] || k == 7) return n - d; }
+        return n - 12;
+    }
+
+    private void sound(int who, double f, float gain, float pan, float secs) {
+        int v = voice(on[who], gain * LOUD[who], pan, f / OWN[who], true);
+        if (HELD[who]) vHold[v] = Math.max(1, (int) (secs * RATE));
     }
 
     /** Under a match: a hand drum and a low string, no tune; it thins out while a line is being drawn and gathers when the ball moves. */
@@ -381,8 +453,6 @@ public final class Sound {
         if (at == 0 && bar % 2 == 0) voice(bass, 0.30f, 0, key / 4 / 55, true);
         if (at == 10 && bar % 2 == 1 && h > 0.5f) voice(bass, 0.20f, 0, key / 4 * Math.pow(2, 7 / 12.0) / 55, true);
     }
-
-    private void note(double f, float gain, float pan) { voice(pluck, gain, pan, f / PLUCK, true); }
 
     /** Starts a voice a moment from now. */
     private void later(float[] d, float gain, float pan, double rate, float secs) { vPos[voice(d, gain, pan, rate, true)] = -secs * RATE * rate; }
@@ -446,6 +516,73 @@ public final class Sound {
     private float[] chop() {
         float[] o = java.util.Arrays.copyOf(pluck, (int) (RATE * 0.34f));
         for (int i = 0; i < o.length; i++) { float s = i / (float) RATE; o[i] *= (float) Math.exp(-Math.max(0, s - 0.05f) / 0.075f); }
+        return tail(o);
+    }
+
+    // ---- More to play on; all at 440 Hz but the bells, which are an octave higher. --------------------------------
+
+    /** Partials of a struck or blown note: how many times the note, how loud, how many seconds each lasts (0 for as long as it is held). */
+    private static float[] partials(float secs, float rise, float gain, double base, float[]... p) {
+        float[] o = new float[(int) (RATE * secs)];
+        for (float[] q : p) {
+            // Turning a pointer round is much quicker than asking for a sine each time.
+            double w = 2 * Math.PI * base * q[0] / RATE, cw = Math.cos(w), sw = Math.sin(w), x = 1, y = 0, e = q[1] * gain, fall = q[2] > 0 ? Math.exp(-1 / (RATE * q[2])) : 1;
+            for (int i = 0; i < o.length; i++) { o[i] += y * e; double nx = x * cw - y * sw; y = x * sw + y * cw; x = nx; e *= fall; }
+        }
+        int n = Math.min(o.length, (int) (RATE * rise));
+        for (int i = 0; i < n; i++) o[i] *= i / (float) n;
+        return tail(o);
+    }
+
+    /** A steel pan: the octave blooms just after the stroke. */
+    private float[] pan() {
+        float[] o = partials(1.1f, 0.003f, 0.42f, 440, new float[]{1, 1, 0.30f}, new float[]{2.003f, 0.75f, 0.22f}, new float[]{2.99f, 0.28f, 0.12f}, new float[]{4.02f, 0.22f, 0.08f}, new float[]{5.98f, 0.10f, 0.03f});
+        for (int i = 0; i < o.length; i++) o[i] *= 1 + 0.12f * (float) Math.sin(2 * Math.PI * 5.5 * i / RATE);
+        return o;
+    }
+
+    /** Plucked metal tongues on a wooden box. */
+    private float[] thumb() { return partials(0.9f, 0.002f, 0.55f, 440, new float[]{1, 1, 0.24f}, new float[]{2.01f, 0.22f, 0.10f}, new float[]{5.4f, 0.20f, 0.035f}, new float[]{0.5f, 0.18f, 0.05f}); }
+
+    private float[] glock() { return partials(1.2f, 0.001f, 0.6f, 880, new float[]{1, 1, 0.34f}, new float[]{2.76f, 0.30f, 0.09f}, new float[]{5.40f, 0.10f, 0.03f}); }
+
+    /** Electric keys: round, with a small bell at the start. */
+    private float[] keys() { return partials(1.8f, 0.003f, 0.5f, 440, new float[]{1, 1, 0.55f}, new float[]{1.003f, 0.35f, 0.5f}, new float[]{2, 0.30f, 0.25f}, new float[]{3, 0.12f, 0.15f}, new float[]{7.01f, 0.10f, 0.05f}); }
+
+    private float[] organ() { return partials(2.2f, 0.008f, 0.34f, 440, new float[]{0.5f, 0.6f, 0}, new float[]{1, 1, 0}, new float[]{1.5f, 0.35f, 0}, new float[]{2, 0.5f, 0}, new float[]{3.004f, 0.22f, 0}, new float[]{4.01f, 0.18f, 0}); }
+
+    /** Two horns side by side: the bright partials come a little later than the round ones, and fade a little sooner. */
+    private float[] brass() {
+        float[] o = new float[(int) (RATE * 2.2f)];
+        double p1 = 0, p2 = 0;
+        for (int i = 0; i < o.length; i++) {
+            float s = i / (float) RATE, open = Math.min(1, s / 0.045f) * (0.62f + 0.38f * (float) Math.exp(-s / 0.18f));
+            double vib = 1 + 0.004 * Math.min(1, s * 2.5) * Math.sin(2 * Math.PI * 5.2 * s) - 0.02 * Math.exp(-s / 0.018);
+            p1 += 440 * vib / RATE; p2 += 441.7 * vib / RATE;
+            float k = 0.80f * open, v = 0;
+            // The sum of the partials k^n sin(n p), written without a loop.
+            for (int w = 0; w < 2; w++) { double p = 2 * Math.PI * (w == 0 ? p1 : p2); v += (float) (k * Math.sin(p) / (1 - 2 * k * Math.cos(p) + k * k)); }
+            o[i] = v * 0.36f * Math.min(1, s / 0.018f) * (0.75f + 0.25f * (float) Math.exp(-s / 0.2f));
+        }
+        return tail(o);
+    }
+
+    /** A small reed organ blown by mouth: hollow, with two tongues a hair apart. */
+    private float[] reed() {
+        float[] o = partials(2.2f, 0.022f, 0.26f, 440, new float[]{1, 1, 0}, new float[]{1.0035f, 0.6f, 0}, new float[]{2, 0.35f, 0}, new float[]{3, 0.50f, 0}, new float[]{4, 0.16f, 0}, new float[]{5, 0.24f, 0}, new float[]{7, 0.10f, 0});
+        for (int i = 0; i < o.length; i++) o[i] *= 1 + 0.07f * (float) Math.sin(2 * Math.PI * 5 * i / RATE);
+        return o;
+    }
+
+    /** Seeds in a gourd, or the small discs of a tambourine: too short to be heard as a hiss. */
+    private float[] grains(float secs, float rise, float dec) {
+        float[] o = new float[(int) (RATE * secs)];
+        float l = 0, h = 0;
+        for (int i = 0; i < o.length; i++) {
+            float s = i / (float) RATE;
+            l += (noise() - l) * 0.55f; h += (l - h) * 0.45f;
+            o[i] = (l - h) * 0.75f * Math.min(1, s / rise) * (float) Math.exp(-s / dec);
+        }
         return tail(o);
     }
 }

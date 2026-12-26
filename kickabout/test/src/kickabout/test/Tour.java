@@ -15,16 +15,16 @@ public final class Tour {
     static void snap(String n) { wait(0.5f); still(n); }
     static void need(boolean b, String what) { if (!b) throw new RuntimeException("FAILED: " + what); System.out.println("ok  " + what); }
     static float L() { return 36; }
-    /** Taps a line of the contents on the home page, counting from the Road at 0, or one of the three words at its foot. */
+    /** Taps a line of the contents on the home page, counting from the Road at 0, or one of the four words at its foot. */
     static void home(int line) { tap(L() + 160, line == 0 ? 240 : 274.5f + 51 * line); }
-    static void foot(int i) { float lw = Math.min(620, (vw() - 72) * 0.5f) - 60; tap(L() + 24 + lw * (i + 0.5f) / 3, 648); }
+    static void foot(int i) { float lw = Math.min(620, (vw() - 72) * 0.5f) - 60; tap(L() + 24 + lw * (i + 0.5f) / 4, 648); }
 
     public static void main(String[] a) {
         out = a[0]; W = Integer.parseInt(a[1]); H = Integer.parseInt(a[2]);
         gl = new DeskGl(W, H, 4); os = new Desk(null);
         gl.mute = true; g = new Game(os, gl); g.resize(W, H, 0, 0);
         String part = a.length > 3 ? a[3] : "menus";
-        if (part.equals("menus")) menus(); else if (part.equals("play")) play(); else if (part.equals("more")) more(); else if (part.equals("road")) road(); else pens();
+        if (part.equals("menus")) menus(); else if (part.equals("play")) play(); else if (part.equals("more")) more(); else if (part.equals("road")) road(); else if (part.equals("coach")) coach(); else pens();
     }
 
     static void menus() {
@@ -47,7 +47,7 @@ public final class Tour {
         float w = vw() - 72, pw = w * 0.62f; tap(36 + pw + 100, 100 + 22 + 172 + 23); snap("club_sel");
         tap(36 + pw + 100, 690 - 52); need(g.screen == Game.PLAYER, "player editor opens"); snap("player"); g.back(); need(g.screen == Game.CLUB, "back to club");
         tap(vw() - 160, 54); need(g.screen == Game.KIT, "kit opens"); tap(96, 636); need("Club name".equals(os.asked), "asks for a name"); g.textEntered("Şimşek Gücü"); need(g.book.own.name.equals("Şimşek Gücü"), "accented names kept"); snap("kit"); g.back(); g.back();
-        foot(2); need(g.screen == Game.SETTINGS, "settings opens"); snap("settings"); tap(vw() - 110, 44); need(g.screen == Game.ABOUT, "about opens"); snap("about");
+        foot(3); need(g.screen == Game.SETTINGS, "settings opens"); snap("settings"); tap(vw() - 110, 44); need(g.screen == Game.ABOUT, "about opens"); snap("about");
         g.back(); g.back(); need(g.screen == Game.HOME, "home again");
         g.saveAll();
         Game n = new Game(os, gl); need(n.league.season == 2 && n.cup.out() && n.nations.won() && n.book.own.name.equals("Şimşek Gücü"), "everything restored after restart");
@@ -82,7 +82,7 @@ public final class Tour {
             if (!attackShot && m.owner != null && m.owner == m.controlled && m.owner.x > 15 && ds) { still("attack"); attackShot = true; }
             if (!defendShot && !m.attacking() && m.ball.x < -12 && m.phase == Match.PLAY) { still("defend"); defendShot = true; }
             if (m.phase == Match.GOAL && gstate == 0) { frames(24, 1 / 20f); still("goal"); gstate = 1; }
-            if (!pausedOnce && i > 900) { lift(0); tap(vw() - 58, 52); need(g.paused, "pause works"); snap("pause"); tap(vw() / 2, 296); snap("pause_team"); tap(64, 54); tap(vw() / 2, 198); need(!g.paused, "resume works"); press(0, 200, 500); pausedOnce = true; }
+            if (!pausedOnce && i > 900) { lift(0); tap(vw() - 58, 52); need(g.paused, "pause works"); snap("pause"); tap(vw() / 2, 270); snap("pause_team"); tap(64, 54); tap(vw() / 2, 174); need(!g.paused, "resume works"); press(0, 200, 500); pausedOnce = true; }
             if (m.phase == Match.HALFTIME && m.phaseT > 1) { snap("half"); lift(0); lift(1); lift(2); lift(3); dp = ds = dr = false; tap(vw() / 2, 636); need(m.phase == Match.RESTART, "second half starts"); press(0, 200, 500); half = true; }
         }
         need(m.over() && half, "match finishes");
@@ -128,7 +128,7 @@ public final class Tour {
         float t = m.minute(); int s0 = m.teams[0].score;
         Game n = new Game(os, gl); n.resize(W, H, 60, 0); n.adopt(g); g = n;
         need(g.session.m == m && g.paused && g.screen == Game.PLAY, "match survives a lost graphics context"); snap("adopted");
-        tap(vw() / 2 + 30, 198); need(!g.paused, "resumes afterwards"); wait(2f); need(m.minute() >= t && m.teams[0].score >= s0, "match goes on");
+        tap(vw() / 2 + 30, 174); need(!g.paused, "resumes afterwards"); wait(2f); need(m.minute() >= t && m.teams[0].score >= s0, "match goes on");
         // Every frame rate a phone may run at must play the match at the same speed. Goals slow time and replays stop it on
         // purpose, so a stretch with either in it is measured again.
         for (int hz : new int[]{30, 60, 90, 120, 144}) {
@@ -142,11 +142,75 @@ public final class Tour {
         }
     }
 
+    /** The coach: a page of lessons, one before some matches of the Road, a word at half-time and at the end, and the switch. */
+    static void coach() {
+        home(0); g.back(); g.set.level = 0;
+        foot(2); need(g.screen == Game.COACH, "coach opens"); snap("coach");
+        float L = 36, gap = 16, w = (vw() - 72 - gap * 3) / 4, h = 286;
+        for (int i = 0; i < Watch.IDEAS; i++) {
+            tap(L + (i % 4) * (w + gap) + w / 2, 106 + (i / 4) * (h + gap) + 100);
+            need(g.screen == Game.PLAY && g.session.m.drill != null && g.session.m.drill.id == i, "lesson " + (i + 1) + " opens");
+            Match m = g.session.m; Drill d = m.drill; float[] f = new float[4]; boolean stick = false, seen = false, good = false; int b = -1, k = 0; float hold = 0;
+            wait(0.25f); still("lesson" + i + "a");
+            for (int n = 0; n < 3000 && !d.over; n++) {
+                boolean on = d.hint(f);
+                if (!on || Math.abs(f[0]) + Math.abs(f[1]) < 0.1f) { if (stick) { lift(0); stick = false; } }
+                else { if (!stick) { press(0, 200, 500); stick = true; } drag(0, 200 + f[0] * 76, 500 + f[1] * 76); }
+                hold -= 1 / 30f;
+                if (b >= 0 && hold <= 0) { lift(1); b = -1; k = 12; }
+                if (b < 0 && --k < 0 && on && f[2] >= 0) { b = (int) f[2]; press(1, g.ctl.bx[b], g.ctl.by[b]); hold = b == 2 ? 0.5f : f[3]; }
+                g.frame(1 / 30f);
+                if (!seen && n == 14) { still("lesson" + i + "b"); seen = true; }
+                if (!good && d.state == Drill.GOOD && d.t > 0.3f) { still("lesson" + i + "c"); good = true; }
+            }
+            lift(0); lift(1);
+            need(d.over && d.goods == 3, "lesson " + (i + 1) + " can be done with the real controls");
+            wait(0.6f); if (i < 2) still("lesson_end" + i);
+            float x = vw() / 2 - 310 + 50;
+            if (i == 0) { tap(x + 150, 250 + 166); need(g.session.m.drill != null && !g.session.m.drill.over, "a lesson can be done again"); wait(0.3f); tap(vw() - 214 + 58, 50); }
+            else tap(x + 480, 250 + 166);
+            need(g.screen == Game.COACH, "back on the coach's page");
+        }
+        snap("coach_done");
+        tap(36 + 3 * (w + gap) + w / 2, 106 + 2 * h + gap - 42); need(!g.set.coach, "the coach can be switched off"); snap("coach_off");
+        g.back();
+        // Off: straight to the match. On: the lesson comes first, once.
+        g.road.done = 1; g.set.lessons = 0;
+        home(0); float rw = (vw() - 72 - 24) * 0.62f, cx = 36 + rw + 24 + (vw() - 36 - (36 + rw + 24)) / 2;
+        tap(cx, 588); need(g.purpose == Game.FOR_ROAD, "no lesson with the coach off"); wait(0.5f); tap(700, 300); wait(0.5f);
+        tap(vw() - 58, 52); need(g.paused, "pause"); tap(vw() / 2, 104 + 32 + 98 + 88 + 88 + 18); need(g.set.coach, "the coach can be switched on in the pause"); snap("pause_coach"); tap(vw() / 2, 497); tap(vw() / 2, 497); need(g.screen == Game.ROAD, "leaving goes back to the Road");
+        wait(0.3f); tap(cx, 588); need(g.purpose == Game.DRILL && g.session.m.drill.id == Watch.FREE, "a lesson before the match");
+        wait(1f); g.back(); snap("pause_lesson"); g.back(); tap(vw() - 214 + 58, 50); need(g.purpose == Game.FOR_ROAD, "skipping it leads to the match");
+        Match m = g.session.m; wait(0.5f); tap(700, 300);
+        PlanTest.Planner p = new PlanTest.Planner(m, 0, 5); boolean half = false, hold = false, tag = false, cut = false, banner = false; int shots = 0;
+        press(0, 200, 500); boolean dp = false, ds = false;
+        for (int i = 0; i < 16000 && !m.over(); i++) {
+            Pad q = null; for (int k = 0; k < 6; k++) q = p.pad();
+            drag(0, 200 + q.mx * 70, 500 + q.mz * 70);
+            if (q.pass != dp) { if (q.pass) press(1, g.ctl.bx[0], g.ctl.by[0]); else lift(1); dp = q.pass; }
+            if (q.shoot != ds) { if (q.shoot) press(2, g.ctl.bx[1], g.ctl.by[1]); else lift(2); ds = q.shoot; }
+            g.frame(1 / 20f);
+            if (g.session.tagT < 0.4f && g.session.tagT > 0.2f && !tag) { still("tag"); tag = true; }
+            if (!cut && i > 100 && g.session.cut < 0.7f && m.owner == m.controlled && m.phase == Match.PLAY) { still("cutline"); cut = true; }
+            if (!banner && m.phase == Match.GOAL && m.phaseT > 1.2f) { still("why"); banner = true; }
+            if (g.session.replaying && g.session.whyA > 0.9f && shots < 4) { still("why_replay" + shots++); press(5, 700, 300); lift(5); }
+            if (m.phase == Match.HALFTIME && m.phaseT > 1) { lift(0); lift(1); lift(2); dp = ds = false; wait(0.5f); still("talk_half" + m.period); tap(vw() / 2, 636); press(0, 200, 500); half = true; }
+        }
+        lift(0); lift(1); lift(2); wait(1.3f); need(m.over() && half, "match with the coach finishes"); still("talk_end");
+        g.set.tip = -1;
+        g.road.done = 1; m.teams[0].score = 9;
+        float x = vw() / 2 - 320 + 24;
+        tap(x + 592 - 156 + 71, 512 + 47);
+        if (g.purpose == Game.DRILL) { need(g.road.done == 2, "practising after a win keeps the win"); tap(vw() - 214 + 58, 50); need(g.screen == Game.PRIZE, "and the prize still comes"); wait(0.8f); still("prize_after"); }
+        g.saveAll(); Game n = new Game(os, gl); need(n.set.coach && n.set.lessons == g.set.lessons, "the coach is remembered");
+    }
+
     /** The Road: play a match, win a piece, wear it, and find it again after a restart. */
     static void road() {
         
         home(0); need(g.screen == Game.ROAD, "road opens"); snap("road");
         float w = (vw() - 72 - 24) * 0.62f, cx = 36 + w + 24 + (vw() - 36 - (36 + w + 24)) / 2;
+        g.set.coach = false;
         for (int n = 0; n < 40; n++) {
             tap(cx, 588); need(g.screen == Game.PLAY && g.session.m.cfg.grade >= 0 && g.session.m.cfg.knockout, "road match " + (n + 1) + " starts");
             Match m = g.session.m;

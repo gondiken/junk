@@ -193,12 +193,31 @@ public final class App {
         sound.tap();
     }
     void play(Road.Stop s) { go(new Play(this, s)); }
+    /** The stop to play next, and before it a lesson if one is due: one at a time. */
+    void playNext(int stop) {
+        if (save.coach()) for (int l : Drill.ORDER) if (Drill.BEFORE[l] <= stop && !save.taught(l)) { go(new Play(this, l, Road.stop(stop), stop / 6)); return; }
+        play(Road.stop(stop));
+    }
+    void school(int place) { go(new School(this, place)); }
+    /** The coach, awake or asleep. */
+    static void owl(App a, float x, float y, float s, boolean awake, float alpha, float t) {
+        Draw d = a.d; Kind k = a.art.kind("owl"); int mood = awake ? 0 : 0;
+        d.alpha = alpha; d.smudge(x, y + 0.03f * s, 0.6f * s, 0.1f * s, 0.35f * alpha);
+        float sy = awake ? 1 + 0.01f * (float) Math.sin(t * 2.4f) : 1 + 0.03f * (float) Math.sin(t * 1.6f);
+        d.figure(k, mood, x, y, s, 0, false, 0, 0, 1, sy);
+        float open = !awake || t % 3.7f < 0.13f ? -1 : 0.9f, shown = d.shown(k, 0) * alpha;
+        for (int i = 0; i < k.lid.length; i++) d.eye(x + k.eye[3 * i] * s, y + k.eye[3 * i + 1] * s * sy, k.eye[3 * i + 2] * s, 0.2f * (float) Math.sin(t * 0.7f), -0.15f, open, k.lid[i], 0, shown);
+        if (!awake) { float q = t * 0.42f % 1.4f; if (q < 1) { d.alpha = alpha * Math.min(1, 5 * q) * Math.min(1, 3 * (1 - q)); d.prop("t_Z", 0, x + (0.5f + 0.1f * q) * s, y + (0.95f + 0.5f * q) * s, 0.5f * s, 0.2f * (float) Math.sin(q * 7)); } }
+        d.plainLook();
+    }
     void home(int won) { go(new Home(this, won)); }
     /** Pictures a scene has come to need, and those it no longer does. */
     void change(Scene s) { if (next != null || s != scene) return; art.keep(keys(s)); ask(s); }
     /** For checks: a stop, or 100 and a place for as high as you can, 200 and a place for two players. */
     public void open(int i) { play(i >= 200 ? Road.two(i - 200, save.owned()) : i >= 100 ? Road.tall(i - 100, save.owned()) : Road.stop(i)); }
     public void openHome(int won) { home(won); }
+    public void openSchool() { school(Math.min(Road.PLACES - 1, save.won() / 6)); }
+    public void openLesson(int l) { go(new Play(this, l, null, Drill.BEFORE[l] / 6)); }
     public void openDen() { go(new Den(this, Math.min(Road.PLACES - 1, save.won() / 6))); }
     /** Rolls the road to a place. */
     public void openPage(int p) { if (scene instanceof Home) ((Home) scene).look(p); }

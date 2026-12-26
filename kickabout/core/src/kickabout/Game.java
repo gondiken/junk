@@ -21,9 +21,9 @@ import kickabout.ui.Ui;
 /** The application: owns the current screen, the match in progress and everything that is saved. */
 public final class Game {
     /** Screens. */
-    public static final int HOME = 0, QUICK = 1, LEAGUE = 2, CUP = 3, NATIONS = 4, CLUB = 5, PLAYER = 6, SETTINGS = 7, PICK = 8, PLAY = 9, KIT = 10, ABOUT = 11, ROAD = 12, GEAR = 13, PRIZE = 14;
+    public static final int HOME = 0, QUICK = 1, LEAGUE = 2, CUP = 3, NATIONS = 4, CLUB = 5, PLAYER = 6, SETTINGS = 7, PICK = 8, PLAY = 9, KIT = 10, ABOUT = 11, ROAD = 12, GEAR = 13, PRIZE = 14, COACH = 15;
     /** What the match in progress counts towards. */
-    public static final int FRIENDLY = 0, FOR_LEAGUE = 1, FOR_CUP = 2, FOR_NATIONS = 3, PRACTICE = 4, SHOOTOUT = 5, FOR_ROAD = 6;
+    public static final int FRIENDLY = 0, FOR_LEAGUE = 1, FOR_CUP = 2, FOR_NATIONS = 3, PRACTICE = 4, SHOOTOUT = 5, FOR_ROAD = 6, DRILL = 7;
 
     public final Platform os;
     public final Gl gl;
@@ -44,6 +44,7 @@ public final class Game {
     public final World world;
     public final Ui ui;
     final Menus menus;
+    public final Coach coach;
     public final Controls ctl = new Controls();
     public Session session;
     public int screen = HOME, purpose = FRIENDLY;
@@ -75,6 +76,7 @@ public final class Game {
         ui = new Ui(gl, font);
         ui.d.grain = world.grain();
         menus = new Menus(this);
+        coach = new Coach(this);
         backdrop();
     }
 
@@ -135,6 +137,7 @@ public final class Game {
     public void adopt(Game old) {
         if (old.screen != PLAY) return;
         roadMatch = old.roadMatch;
+        coach.adopt(old.coach);
         purpose = old.purpose; atHome = old.atHome; opponent = old.opponent;
         session = new Session(this, old.session.m, old.session.ground);
         screen = PLAY; paused = true;
@@ -174,9 +177,9 @@ public final class Game {
 
     public void cancelTouches() { ctl.reset(); ui.cancel(); menuPointer = -1; }
 
-    private boolean overPause(float x, float y) { return x > ui.w - safeR - 100 && y < 100; }
+    private boolean overPause(float x, float y) { return x > ui.w - safeR - (session.m.drill != null ? 230 : 100) && y < 100; }
 
-    private boolean playing() { return screen == PLAY && !paused && session.m.phase != Match.HALFTIME && session.m.phase != Match.FULLTIME; }
+    private boolean playing() { return screen == PLAY && !paused && !(session.m.drill != null && session.m.drill.over) && session.m.phase != Match.HALFTIME && session.m.phase != Match.FULLTIME; }
 
     /** The app went to the background or came back. */
     public void focus(boolean on) {
@@ -225,8 +228,22 @@ public final class Game {
         if (session.introLeft <= 0) sound(Sfx.WHISTLE, 0.35f, 1);
     }
 
-    /** Record the finished match once, then return to where it came from. */
-    void finish() {
+    /** One of the coach's lessons, in the club's own kit. */
+    void startDrill(int lesson) {
+        purpose = DRILL;
+        MatchConfig c = new MatchConfig();
+        c.home = book.own.copy(); c.away = book.get(20).copy();
+        preview = null; dress(); road.look(c.home);
+        c.human = 0; c.level = 2; c.fouls = false; c.autoSwitch = false; c.practice = true; c.drill = lesson; c.seed = System.nanoTime();
+        session = new Session(this, c, 0);
+        paused = false; pausedTeam = false;
+        go(PLAY);
+        ctl.reset(); ctl.begin();
+        sound(Sfx.WHISTLE, 0.3f, 1.1f);
+    }
+
+    /** Record the finished match once, then return to where it came from, by way of a lesson if one was asked for (or -1). */
+    void finish(int lesson) {
         Match m = session.m;
         int a = m.teams[0].score, b = m.teams[1].score;
         int pens = m.pens[0].isEmpty() && m.pens[1].isEmpty() ? 0 : m.penScore(0) > m.penScore(1) ? 1 : 2;
@@ -240,12 +257,14 @@ public final class Game {
             if (m.winner() == 0) { won = road.win(roadMatch); if (won != null) { to = PRIZE; preview = won; poseT = 0; } }
         }
         saveAll();
+        if (lesson >= 0) { coach.lesson(lesson, to); return; }
         backdrop();
         go(to);
     }
 
     /** Leave without recording anything: the fixture can be played again later. */
     void leave() {
+        if (purpose == DRILL) { coach.done(false); return; }
         int to = purpose == FOR_LEAGUE ? LEAGUE : purpose == FOR_CUP ? CUP : purpose == FOR_NATIONS ? NATIONS : purpose == FRIENDLY ? QUICK : purpose == FOR_ROAD ? ROAD : HOME;
         backdrop();
         go(to);
@@ -310,7 +329,8 @@ public final class Game {
         float L = safeL + 24, R = ui.w - safeR - 24;
         boolean clean = session.replaying || paused || session.introLeft > 0 || m.phase == Match.HALFTIME && m.phaseT > 0.6f || m.over() && m.phaseT > 0.9f;
         if (!clean) {
-            if (m.cfg.practice) { ui.rect(L, 18, 150, 54, 2, Ui.PAPER, 1); ui.frame(L, 18, 150, 54, 2, 3, Ui.INK, 1); ui.text("Practice", L + 75, 45, 32, Ui.TEXT, 1, 1); }
+            if (m.drill != null) coach.lessonHud(session, dt);
+            else if (m.cfg.practice) { ui.rect(L, 18, 150, 54, 2, Ui.PAPER, 1); ui.frame(L, 18, 150, 54, 2, 3, Ui.INK, 1); ui.text("Practice", L + 75, 45, 32, Ui.TEXT, 1, 1); }
             else scoreboard(L, 18);
         }
         if (session.replaying && !paused) { ui.rect(L - 3, 15, 126, 60, 2, Ui.INK, 1); ui.rect(L, 18, 120, 54, 0, Ui.RED, 1); ui.text("Replay", L + 60, 45, 32, Ui.CREAM, 1, 1); }
@@ -329,12 +349,19 @@ public final class Game {
                 hot[1] = pen ? 1 : att ? shotOn || hold ? 1 : 0 : m.owner != null && m.controlled != null && U.dist(m.ball.x, m.ball.z, m.controlled.x, m.controlled.z) < 3.4f ? 1 : 0;
                 hot[2] = m.controlled != null ? U.clamp(m.controlled.energy * 3, 0.2f, 1) : 1;
                 if (!pen) { if (mine && !hold) passLine(m); goalMark(m, att, dt); mates(m, att, dt); }
+                ctl.still = m.drill != null;
                 ctl.draw(ui, lb, hot, m.phase == Match.RESTART && att && m.phaseT > 1 || pen && kick && m.phaseT > 0.4f, time, dt);
                 if (m.controlled != null && !pen) sprintBar(m.controlled);
                 if (m.charge >= 0) power(m);
                 if (pen) penaltyHud(m, dt);
-                if (set.radar && !pen) radar(m);
+                if (set.radar && !pen && m.drill == null) radar(m);
+                if (m.drill != null) coach.hands(session);
+                if (session.tagT < 1.3f && world.project(session.tagX, 1.6f, session.tagZ, pt)) {
+                    float a = U.clamp((1.3f - session.tagT) * 4, 0, 1), tw = ui.font.width(session.tag, 28) + 30, x = U.clamp(pt[0] * ui.w, 120, ui.w - 120), y = pt[1] * 720 - 40 - 12 * U.smooth(0, 0.2f, session.tagT);
+                    ui.rect(x - tw / 2, y - 21, tw, 42, 2, Ui.RED, a); ui.text(session.tag, x, y, 28, Ui.CREAM, a, 1);
+                }
             }
+            if (session.replaying && session.why.length() > 0 && session.whyA > 0) reason(100, session.whyA);
             if (session.skippable()) onward();
         }
         if (session.noteT < 2.4f && !session.replaying && session.big) goalBanner(session.noteT);
@@ -344,6 +371,7 @@ public final class Game {
             ui.rect(ui.w / 2 - tw / 2, y, tw, th, 2, Ui.RED, 0.96f * a); ui.frame(ui.w / 2 - tw / 2 + 6, y + 6, tw - 12, th - 12, 0, 1.6f, Ui.CARD, 0.7f * a);
             ui.text(session.note, ui.w / 2, y + 40, 46, Ui.CREAM, a, 1);
             if (session.noteSub.length() > 0) ui.text(session.noteSub, ui.w / 2, y + 84, 24, Ui.CREAM, a, 1);
+            if (session.note.equals("Goal") && session.why.length() > 0) reason(y + 156, a);
         }
         if (paused) menus.pause();
         else if (m.phase == Match.HALFTIME && m.phaseT > 0.6f) menus.interval();
@@ -384,7 +412,15 @@ public final class Game {
         }
         float k = U.smooth(0.28f, 0.6f, t), bw = ui.font.width(session.noteSub, 34) + 76;
         ui.rect(ui.w / 2 - bw / 2 * k, 306, bw * k, 58, 0, Ui.INK, out);
+        if (t > 0.5f && session.why.length() > 0) reason(392, U.clamp((t - 0.5f) * 5, 0, 1) * out);
         if (k > 0.8f) ui.text(session.noteSub, ui.w / 2, 335, 34, Ui.CREAM, (k - 0.8f) * 5 * out, 1);
+    }
+
+    /** Why the goal went in, on a slip of pale card. */
+    private void reason(float y, float a) {
+        float tw = ui.font.width(session.why, 40) + 60;
+        ui.rect(ui.w / 2 - tw / 2 - 3, y - 33, tw + 6, 66, 2, Ui.INK, a); ui.rect(ui.w / 2 - tw / 2, y - 30, tw, 60, 0, Ui.CARD, a);
+        ui.text(session.why, ui.w / 2, y, 40, Ui.TEXT, a, 1);
     }
 
     private Club m0() { return session.m.teams[0].club; }
@@ -431,7 +467,7 @@ public final class Game {
 
     private void mates(Match m, boolean att, float dt) {
         Player c = m.controlled, q = session.mate;
-        if (q != null && m.charge < 0 | !m.chargeShot && world.project(q.x, 2.35f + q.y, q.z, pt)) ui.pointer(pt[0] * ui.w, pt[1] * 720 - 4, 22, Ui.SKY, 1);
+        if (q != null && m.charge < 0 | !m.chargeShot && world.project(q.x, 2.35f + q.y, q.z, pt)) ui.pointer(pt[0] * ui.w, pt[1] * 720 - 4, 22, Ui.SKY, att && session.cut < 1 ? 0.35f : 1);
         if (c == null || !world.project(c.x, 2.35f + c.y, c.z, pt)) return;
         float x = pt[0] * ui.w, y = pt[1] * 720 - 8;
         if (c != you) { if (you == null || Math.abs(youX - x) + Math.abs(youY - y) > 900) glide = 0; else { fromX = youX; fromY = youY; glide = 1; } you = c; named = 0; }
@@ -452,8 +488,9 @@ public final class Game {
         for (int i = 0; i < n; i++) {
             float t = (i + time * 2.2f % 1) / n;
             if (t < 0.06f || !world.project(U.lerp(m.ball.x, session.passX, t), 0.12f + top * 4 * t * (1 - t), U.lerp(m.ball.z, session.passZ, t), pt)) continue;
-            float a = Math.min(1, Math.min(t, 1 - t) * 6), x = pt[0] * ui.w, y = pt[1] * 720;
-            ui.circle(x, y, 7.5f, Ui.INK, 0.6f * a); ui.circle(x, y, 5.2f, 0xA9E0F2, a);
+            boolean lost = t > session.cut;
+            float a = Math.min(1, Math.min(t, 1 - t) * 6) * (lost ? 0.45f : 1), x = pt[0] * ui.w, y = pt[1] * 720;
+            ui.circle(x, y, lost ? 5.5f : 7.5f, Ui.INK, 0.6f * a); ui.circle(x, y, lost ? 3.6f : 5.2f, lost ? Ui.CORAL : 0xA9E0F2, a);
         }
     }
 

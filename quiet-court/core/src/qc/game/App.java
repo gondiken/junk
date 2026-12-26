@@ -9,8 +9,10 @@ public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
     /** Everything on the menus is paint on a court: white lines, and the yellow of a new ball for what matters now. */
     static final int LINE = 0xF7F5EA, BALL = 0xE9F05A;
+    /** The coach's cards: plain dark print on pale paper. */
+    static final int PAPER = 0xFBF8EC, INK = 0x1C2B33;
 
-    enum Screen { HOME, CIRCUIT, RIVAL, PRACTICE, PLAYER, JOURNAL, SETTINGS, PLAY, RESULT }
+    enum Screen { HOME, CIRCUIT, RIVAL, PRACTICE, COACH, PLAYER, JOURNAL, SETTINGS, PLAY, RESULT }
 
     public final Platform os;
     public final Save save;
@@ -213,6 +215,7 @@ public final class App {
             case CIRCUIT: circuit(top); break;
             case RIVAL: rival(top); break;
             case PRACTICE: practice(top); break;
+            case COACH: coach(top); break;
             case PLAYER: player(top); break;
             case JOURNAL: journal(top); break;
             case SETTINGS: settings(top); break;
@@ -281,7 +284,7 @@ public final class App {
     private void goBack() {
         switch (screen) {
             case HOME: save.flush(); os.exit(); break;
-            case PLAY: paused = !paused; break;
+            case PLAY: paused = !paused; if (play != null) play.cancelTouches(); break;
             case RESULT: afterResult(); break;
             case RIVAL: go(Screen.CIRCUIT); break;
             default: go(Screen.HOME);
@@ -339,8 +342,11 @@ public final class App {
         return px >= x && px <= x + w && py >= y && py <= y + h;
     }
 
+    /** On pages that scroll under a header, touches above this line belong to the header. */
+    private float veil;
+
     private boolean hit(float x, float y, float w, float h) {
-        if (!tapped || !over(x, y, w, h) || screenT < 0.12f) return false;
+        if (!tapped || py < veil || !over(x, y, w, h) || screenT < 0.12f) return false;
         tapped = false;
         sound.play(Sound.TAP, 0.6f, 0, 1);
         return true;
@@ -504,7 +510,7 @@ public final class App {
         things.clear();
     }
 
-    private static final int YOU = 40;
+    private static final int YOU = 40, COACH = 41;
     private int wanted = -1;
     private final Look[] wants = new Look[64];
 
@@ -512,13 +518,13 @@ public final class App {
     private void portraits() {
         if (wanted < 0) return;
         Look l = wants[wanted];
-        world.takeFace(wanted, l, wanted == YOU ? 0xB9C4B4 : Mesh.mix(Venue.ALL[wanted / 5].apron, 0xDCE4DE, 0.45f));
+        world.takeFace(wanted, l, wanted >= YOU ? 0xB9C4B4 : Mesh.mix(Venue.ALL[wanted / 5].apron, 0xDCE4DE, 0.45f));
         wanted = -1;
     }
 
     /** A small photograph of a rival, or of the player. */
     void face(Ui ui, float x, float y, float size, int id, float a) {
-        Look l = id == YOU ? save.look() : Data.ALL[id].look;
+        Look l = id == COACH ? Lesson.look() : id == YOU ? save.look() : Data.ALL[id].look;
         ui.rect(x - 2.5f, y - 2.5f, size + 5, size + 5, 0, LINE, a);
         ui.rect(x, y, size, size, 0, 0x9FB0AA, a);
         if (world.hasFace(id, l)) ui.portrait(x, y, size, size, id % 8 / 8f, id / 8 / 8f, 1 / 8f, 1 / 8f, a);
@@ -526,6 +532,10 @@ public final class App {
             wants[id] = l;
             wanted = id;
         }
+    }
+
+    void coachFace(Ui ui, float x, float y, float size, float a) {
+        face(ui, x, y, size, COACH, a);
     }
 
     void you(Ui ui, float x, float y, float size, float a) {
@@ -557,9 +567,9 @@ public final class App {
         float bottom = insetBottom / ui.scale();
         float y = ui.h - bottom - 342;
         sheet(y);
-        int n = next();
+        int n = next(), due = lessonDue();
         boolean fresh = save.get("steps", 0) == 0;
-        String line = fresh ? "A few easy balls to learn the swipe" : n < 0 ? "Everyone beaten. Play whoever you like." : "Next: " + Data.ALL[n].name + " at " + Venue.ALL[n / 5].name;
+        String line = fresh ? "A few easy balls to learn the swipe" : n < 0 ? "Everyone beaten. Play whoever you like." : (due >= 0 ? "Next: a short lesson, then " : "Next: ") + Data.ALL[n].name + " at " + Venue.ALL[n / 5].name;
         if (button(24, y + 26, 352, 66, "Play")) {
             if (fresh) steps(0);
             else if (n < 0) go(Screen.CIRCUIT);
@@ -571,27 +581,128 @@ public final class App {
             return;
         }
         ui.text(line, 200, y + 110, 14.5f, 0.5f, LINE, 0.95f, false);
-        // Four service boxes
-        int pts = save.get("points", 0), longest = save.get("longest", 0);
-        String[] a = {"Circuit", "Practice", "Player", "Journal"};
-        String[] b = {save.beatenTotal() + " of 40 beaten", "Free rally and drills", pts > 0 ? pts + (pts == 1 ? " point to train" : " points to train") : "Style, training and gear", longest > 0 ? "Longest rally " + longest : "Your story so far"};
-        Screen[] to = {Screen.CIRCUIT, Screen.PRACTICE, Screen.PLAYER, Screen.JOURNAL};
-        float x0 = 24, y0 = y + 132, w = 176, h = 74;
-        for (int i = 0; i < 4; i++) {
+        // Six boxes, painted like service boxes
+        int pts = save.get("points", 0), longest = save.get("longest", 0), learnt = learnt();
+        String[] a = {"Circuit", "Coach", "Practice", "Player", "Journal", "Settings"};
+        String[] b = {save.beatenTotal() + " of 40 beaten", learnt == 0 ? "Learn what wins points" : learnt + " of " + Lesson.COUNT + " lessons learnt", "Free rally and drills",
+            pts > 0 ? pts + (pts == 1 ? " point to train" : " points to train") : "Style, training, gear", longest > 0 ? "Longest rally " + longest : "Your story so far", "Help, pace and sound"};
+        Screen[] to = {Screen.CIRCUIT, Screen.COACH, Screen.PRACTICE, Screen.PLAYER, Screen.JOURNAL, Screen.SETTINGS};
+        float x0 = 24, y0 = y + 130, w = 176, h = 65;
+        for (int i = 0; i < 6; i++) {
             float x = x0 + i % 2 * w, yy = y0 + i / 2 * h;
-            boolean down = held && !dragged && over(x, yy, w, h);
+            boolean down = held && !dragged && over(x, yy, w, h), gold = i == 3 && pts > 0;
             if (down) block(ui, x, yy, w, h, BALL, 1);
-            stencil(ui, a[i], x + 16, yy + 28, 25, 0, down ? ground : LINE, 1);
-            ui.text(b[i], x + 16, yy + 51, 13, 0, down ? ground : i == 2 && pts > 0 ? BALL : LINE, i == 2 && pts > 0 ? 1 : 0.88f, false);
+            stencil(ui, a[i], x + 14, yy + 24, 24, 0, down ? ground : LINE, 1);
+            ui.text(b[i], x + 14, yy + 46, 13, 0, down ? ground : gold ? BALL : LINE, gold ? 1 : 0.9f, false);
         }
-        box(ui, x0, y0, 2 * w, 2 * h, 3, LINE, 1);
-        block(ui, x0 + w - 1.5f, y0, 3, 2 * h, LINE, 1);
-        block(ui, x0, y0 + h - 1.5f, 2 * w, 3, LINE, 1);
-        for (int i = 0; i < 4; i++) if (hit(x0 + i % 2 * w, y0 + i / 2 * h, w, h)) {
+        box(ui, x0, y0, 2 * w, 3 * h, 3, LINE, 1);
+        block(ui, x0 + w - 1.5f, y0, 3, 3 * h, LINE, 1);
+        for (int i = 1; i < 3; i++) block(ui, x0, y0 + i * h - 1.5f, 2 * w, 3, LINE, 1);
+        for (int i = 0; i < 6; i++) if (hit(x0 + i % 2 * w, y0 + i / 2 * h, w, h)) {
             go(to[i]);
             return;
         }
-        if (link(200, y + 308, "Settings")) go(Screen.SETTINGS);
+    }
+
+    // ---- The coach ---------------------------------------------------------------------------------------------
+
+    /** The match that follows the lesson being given, or -1 when it was opened from the coach's page. */
+    private int matchAfter = -1;
+    private int lastAdvice = -1;
+    /** The player has said no to a lesson; the next one is offered after another match. */
+    private boolean skipped;
+
+    private int learnt() {
+        int n = 0;
+        for (int i = 0; i < Lesson.COUNT; i++) n += save.get("learnt" + i, 0);
+        return n;
+    }
+
+    /** The next lesson that would help now, at most one before each match; -1 when there is none. */
+    private int lessonDue() {
+        if (save.get("coach", 1) == 0 || save.get("steps", 0) == 0) return -1;
+        if (skipped) return -1;
+        for (int i : Lesson.ORDER) if (save.get("offered" + i, 0) == 0) return Lesson.AFTER[i] <= save.beatenTotal() ? i : -1;
+        return -1;
+    }
+
+    private void lesson(int kind, int then) {
+        matchAfter = then;
+        save.put("offered" + kind, 1);
+        start(new Play(this, new Lesson(kind), Venue.ALL[venue], 11 + kind));
+    }
+
+    private void afterLesson(boolean finished) {
+        if (finished && play.lesson.got >= play.lesson.need) save.put("learnt" + play.lesson.kind, 1);
+        if (matchAfter >= 0) {
+            int id = matchAfter;
+            matchAfter = -1;
+            startMatch(id, format());
+        } else go(Screen.COACH);
+    }
+
+    private static final String[][] SWIPES = {
+        {"Easy swipe", "Safe. Use it most of the time."}, {"Fast swipe", "Hard. For gold balls."}, {"Long and slow", "High ball. When in trouble, or over someone at the net."},
+        {"Short and slow", "Drop shot. When they are far away."}, {"Swipe down", "A cut ball. Takes the speed off a very hard one."}, {"Tap the court", "Run there. Near the net when they are far wide."}};
+
+    private void coach(float top) {
+        veil = top + 62;
+        ground(0, ui.h);
+        ui.dy = -scroll;
+        float y = top + 78;
+        int on = save.get("coach", 1);
+        coachFace(ui, 24, y, 64, 1);
+        ui.wrap(on == 1 ? "I show why points are won, and give a short lesson before some matches." : "I stay quiet. The lessons here still work.", 104, y + 12, 15.5f, 0, 272, LINE, 1, false);
+        int c = choose(24, y + 80, 352, 38, new String[]{"Coach off", "Coach on"}, on);
+        if (c != on && py > top + 62) save.put("coach", c);
+        y += 138;
+        int chosen = -1;
+        for (int i = 0; i < Lesson.COUNT; i++) {
+            if (held && !dragged && py > top + 62 && over(24, y + ui.dy, 352, 74)) ui.rect(24, y, 352, 70, 0, BALL, 1);
+            else ui.rect(24, y, 352, 70, 0, PAPER, 1);
+            sketch(i, 53, y + 35);
+            ui.text(Lesson.NAME[i], 90, y + 18, 18.5f, 0, INK, 1, false);
+            ui.wrap(Lesson.ABOUT[i], 90, y + 38, 13.5f, 0, 244, INK, 0.92f, false);
+            if (save.get("learnt" + i, 0) == 1) check(355, y + 35, 0x2E7D4F); else chevron(353, y + 35, 1, INK);
+            if (hit(24, y + ui.dy, 352, 72) && py > top + 62) chosen = i;
+            y += 78;
+        }
+        y += 22;
+        stencil(ui, "Every swipe", 24, y, 27, 0, LINE, 1);
+        y += 22;
+        for (String[] q : SWIPES) {
+            block(ui, 24, y, 352, 1.4f, LINE, 0.6f);
+            ui.text(q[0], 24, y + 20, 16.5f, 0, BALL, 1, false);
+            y += 24 + ui.wrap(q[1], 24, y + 41, 14.5f, 0, 352, LINE, 1, false) + 12;
+        }
+        boolean first = link(200, y + 24, "The very first steps again") && py > top + 62;
+        scrollMax = Math.max(0, y + 70 - ui.h);
+        ui.dy = 0;
+        veil = 0;
+        if (header(top, "Coach")) go(Screen.HOME);
+        else if (chosen >= 0) lesson(chosen, -1);
+        else if (first) steps(0);
+    }
+
+    /** What a lesson is about, seen from above: you below, the coach above, and where the ball goes. */
+    private void sketch(int kind, float x, float y) {
+        float w = 34, l = 28;
+        ui.rect(x - w / 2, y - l, w, 2 * l, 0, ground, 1);
+        box(ui, x - w / 2, y - l, w, 2 * l, 1.2f, LINE, 1);
+        ui.rect(x - w / 2 - 3, y - 0.8f, w + 6, 1.6f, 0, LINE, 1);
+        float[][] p = {{0, 22, 9, -22, -9, -17}, {0, 16, 0, -22, 10, -18}, {-14, 23, 0, -22, 3, -23}, {0, 18, 13, -25, -6, -6}, {0, 22, -2, -6, 11, -18}, {0, 6, 13, -21, -9, -12}, {0, 22, 0, -20, 0, 0}};
+        float[] q = p[kind];
+        ui.circle(x + q[2], y + q[3], 3.6f, 0xD8563A, 1);
+        ui.circle(x + q[0], y + q[1], 3.6f, LINE, 1);
+        if (kind == Lesson.WHICH) {
+            ui.text("?", x, y + 1, 26, 0.5f, BALL, 1, true);
+            return;
+        }
+        int c = kind == Lesson.GOLD ? Play.GOLD : BALL;
+        for (int i = 1; i <= 8; i++) {
+            float u = i / 8f, bow = kind == Lesson.HIGH ? 9 * 4 * u * (1 - u) : 0;
+            ui.circle(x + q[0] + (q[4] - q[0]) * u + bow, y + q[1] + (q[5] - q[1]) * u, i == 8 ? 3 : 1.2f, c, 1);
+        }
     }
 
     // ---- Circuit -----------------------------------------------------------------------------------------------
@@ -712,14 +823,29 @@ public final class App {
         }
         int f = save.at("format", 1, 4), nf = choose(24, y + 294, 352, 38, FORMATS, f);
         save.put("format", nf);
+        int due = lessonDue();
+        if (due >= 0) {
+            float yy = y - 70;
+            ui.rect(24, yy, 352, 60, 0, PAPER, 1);
+            coachFace(ui, 30, yy + 6, 48, 1);
+            ui.text("First, a short lesson", 92, yy + 19, 14, 0, INK, 0.95f, false);
+            ui.text(Lesson.NAME[due], 92, yy + 41, 18.5f, 0, INK, 1, false);
+            ui.text("Skip", 350, yy + 30, 16, 0.5f, 0xA8402A, 1, false);
+            if (hit(316, yy, 66, 60)) {
+                save.put("offered" + due, 1);
+                skipped = true;
+                return;
+            }
+        }
         if (button(24, y + 350, 352, 66, "Start")) {
             cupRound = -1;
-            startMatch(rivalId, format());
+            if (due >= 0) lesson(due, rivalId); else startMatch(rivalId, format());
         }
     }
 
     private void startMatch(int id, Score s) {
         rivalId = id;
+        skipped = false;
         Data.Rival r = Data.ALL[id];
         venue = r.venue;
         start(new Play(this, Match.PLAY, r, Venue.ALL[r.venue], s, null, System.nanoTime(), r.name));
@@ -734,7 +860,10 @@ public final class App {
 
     // ---- Practice ----------------------------------------------------------------------------------------------
 
+    private Screen stepsFrom = Screen.HOME;
+
     private void steps(int i) {
+        if (i == 0) stepsFrom = screen == Screen.PRACTICE || screen == Screen.COACH ? screen : Screen.HOME;
         stepsAt = i;
         start(new Play(this, Match.DRILL, null, Venue.ALL[0], null, Drill.FIRST_STEPS[i], i + 7, "First steps " + (i + 1) + " of 3"));
     }
@@ -747,6 +876,7 @@ public final class App {
     }
 
     private void practice(float top) {
+        veil = top + 62;
         ground(0, ui.h);
         ui.dy = -scroll;
         float y = top + 80;
@@ -777,6 +907,7 @@ public final class App {
         y += 60;
         scrollMax = Math.max(0, y - ui.h + 30);
         ui.dy = 0;
+        veil = 0;
         if (header(top, "Practice")) go(Screen.HOME);
         else if (tapFree) start(new Play(this, Match.FREE_RALLY, null, Venue.ALL[venue], null, null, System.nanoTime(), "Free rally"));
         else if (chosen >= 0) {
@@ -1107,6 +1238,7 @@ public final class App {
         option("Game pace", "", "pace", 1, "Slow", "Easy", "Normal", "Brisk");
         option("Opponents", "", "strength", 1, "Gentle", "Even", "Testing");
         option("Keep my aim inside the lines", "Balls can still drift out when you are stretched or tired.", "safe", 1, "Off", "On");
+        option("Coach", "Shows why points are won, gives a short lesson before some matches and advice after them.", "coach", 1, "Off", "On");
         option("Swipe strength", "How far and how hard the same swipe sends the ball.", "swipe", 1, "Softer", "Normal", "Stronger");
         option("Wait for me", "Opponents serve only after you tap.", "wait", 0, "Off", "On");
         option("Show where the ball will land", "", "marker", 1, "Off", "On");
@@ -1146,10 +1278,11 @@ public final class App {
             return;
         }
         ui.rect(0, 0, 400, ui.h, 0, 0x10202A, 0.45f);
-        float y = ui.h * 0.5f - 160;
-        ui.surface(0, y, 400, 320, ground, 0);
+        boolean match = play.m.mode == Match.PLAY;
+        float tall = match ? 384 : 320, y = ui.h * 0.5f - tall / 2;
+        ui.surface(0, y, 400, tall, ground, 0);
         block(ui, 0, y, 400, 5, LINE, 1);
-        block(ui, 0, y + 315, 400, 5, LINE, 1);
+        block(ui, 0, y + tall - 5, 400, 5, LINE, 1);
         stencil(ui, "Paused", 24, y + 42, 38, 0, LINE, 1);
         if (button(24, y + 76, 352, 62, "Carry on")) {
             paused = false;
@@ -1162,12 +1295,26 @@ public final class App {
             save.put("footwork", nf);
             play.readSettings();
         }
-        if (play.m.mode == Match.PLAY) ui.text("Nothing is lost by stopping.", 200, y + 288, 13, 0.5f, LINE, 0.9f, false);
-        if (link(200, y + 254, play.m.mode == Match.FREE_RALLY ? "Finish" : "Leave the court")) {
+        if (match) {
+            ui.text("The coach shows why points are won", 24, y + 236, 14.5f, 0, LINE, 1, true);
+            int c = save.get("coach", 1), nc = choose(24, y + 252, 352, 38, new String[]{"Off", "On"}, c);
+            if (nc != c) {
+                save.put("coach", nc);
+                play.readSettings();
+            }
+            y += 68;
+            ui.text("Nothing is lost by stopping.", 200, y + 284, 13, 0.5f, LINE, 0.9f, false);
+        }
+        String out = play.lesson != null ? matchAfter >= 0 ? "Skip to the match" : "Leave the lesson" : play.m.mode == Match.FREE_RALLY ? "Finish" : "Leave the court";
+        if (link(200, y + 254, out)) {
             paused = false;
+            if (play.lesson != null) {
+                afterLesson(false);
+                return;
+            }
             if (play.m.mode == Match.FREE_RALLY) free();
             cupRound = -1;
-            Screen back = play.m.mode == Match.PLAY ? Screen.CIRCUIT : stepsAt >= 0 ? Screen.HOME : Screen.PRACTICE;
+            Screen back = play.m.mode == Match.PLAY ? Screen.CIRCUIT : stepsAt >= 0 ? stepsFrom : Screen.PRACTICE;
             if (stepsAt >= 0) save.put("steps", 1);
             stepsAt = -1;
             go(back);
@@ -1186,6 +1333,10 @@ public final class App {
         firstWin = cupWon = false;
         gained.clear();
         openedLine = "";
+        if (m.mode == Match.LESSON) {
+            afterLesson(true);
+            return;
+        }
         if (m.mode == Match.DRILL) {
             if (stepsAt >= 0) {
                 if (stepsAt < 2) {
@@ -1201,7 +1352,7 @@ public final class App {
                     rivalId = Math.max(0, next());
                     venue = rivalId / 5;
                     go(Screen.RIVAL);
-                } else go(Screen.PRACTICE);
+                } else go(stepsFrom);
                 return;
             } else save.max("drill" + drillAt, m.drillHits);
             save.add("struck", m.drillBall);
@@ -1238,6 +1389,7 @@ public final class App {
         save.add("points", earned);
         if (opened() > openBefore) openedLine = Venue.ALL[opened() - 1].name + " is open";
         for (int i = 0; i < had.length; i++) for (int k = 0; k < had[i].length; k++) if (!had[i][k] && save.has(SETS[i][k])) gained.add(new int[]{i, k});
+        advise();
         sound.play(won ? Sound.WIN : Sound.REST, 0.8f, 0, 1);
         go(Screen.RESULT);
     }
@@ -1272,7 +1424,7 @@ public final class App {
             float yy = top + 42 + i * 72;
             picture(g[0], it, 58, yy + 36 + ui.slide, g[0] == 4 ? 42 : g[0] == 2 ? 52 : 62, 1 - t);
             ui.text(it.name, 108, yy + 26, 20, 0, LINE, 1, true);
-            ui.text(it.line, 108, yy + 47, 13, 0, LINE, 0.95f, false);
+            ui.wrap(it.line, 108, yy + 46, 13, 0, 186, LINE, 0.95f, false);
             boolean on = save.pick(GEAR[g[0]], SETS[g[0]]) == g[1];
             float w = 66;
             if (on) check(343, yy + 36, BALL);
@@ -1292,7 +1444,7 @@ public final class App {
         Match m = play.m;
         float bottom = insetBottom / ui.scale();
         ui.rect(0, 0, 400, ui.h, 0, 0x10202A, 0.25f * Math.min(1, screenT * 3));
-        float y = ui.h - bottom - (m.mode == Match.PLAY ? 440 : 390);
+        float y = ui.h - bottom - (m.mode != Match.PLAY ? 390 : save.get("coach", 1) == 0 ? 440 : gained.size() > 1 ? 432 : 454);
         if (m.mode == Match.PLAY && !gained.isEmpty()) y = prizes(y);
         sheet(y);
         if (m.mode == Match.DRILL) {
@@ -1310,6 +1462,10 @@ public final class App {
             if (!s) {
                 if (link(200, y + 346, "Back to practice")) afterResult();
             }
+            return;
+        }
+        if (save.get("coach", 1) == 1) {
+            explained(y);
             return;
         }
         Score sc = m.score;
@@ -1333,10 +1489,15 @@ public final class App {
         ui.text("Longest rally, " + m.longestRally + " shots", 200, y + 234, 15, 0.5f, LINE, 0.95f, false);
         String line = earned == 1 ? "1 practice point" : earned + " practice points";
         ui.text(openedLine.isEmpty() ? line : line + ". " + openedLine + ".", 200, y + 262, 15, 0.5f, BALL, 1, true);
+        onward(y + 286);
+    }
+
+    /** What comes after a match: the big button and the way back. */
+    private void onward(float y) {
         boolean more = cupRound >= 0 && cupRound < 2 && won;
         boolean onward = cupRound < 0 && firstWin && next() >= 0;
         String go = more ? "Next: " + Data.ALL[cup[cupRound + 1]].name : cupRound >= 0 ? "Done" : onward ? "Next: " + Data.ALL[next()].name : "Play again";
-        if (button(24, y + 286, 352, 62, go)) {
+        if (button(24, y, 352, 62, go)) {
             if (more) {
                 cupRound++;
                 startMatch(cup[cupRound], new Score(true, 5, cupRound & 1));
@@ -1350,8 +1511,110 @@ public final class App {
             return;
         }
         if (cupRound < 0 || more) {
-            if (link(200, y + 382, more ? "Stop here" : "Back to the circuit")) afterResult();
+            if (link(200, y + 96, more ? "Stop here" : "Back to the circuit")) afterResult();
         }
+    }
+
+    /** What the coach says after a match, and the lesson that goes with it; never the same twice running. */
+    private String word = "";
+    private int wordLesson = -1;
+
+    private void advise() {
+        int[][] t = play.tally;
+        int mine = 0, earned = 0;
+        for (int i = 0; i < Why.COUNT; i++) {
+            mine += t[0][i];
+            if (Why.earned(i)) earned += t[0][i];
+        }
+        wordLesson = -1;
+        if (won && earned * 2 >= mine) {
+            word = earned == mine ? "Well played! You won every point by good play" : "Well played! You won " + earned + " of your " + mine + " points by good play";
+            return;
+        }
+        int[] sum = new int[Lesson.COUNT];
+        for (int i = 0; i < Why.COUNT; i++) if (Words.lesson(i) >= 0) sum[Words.lesson(i)] += t[1][i];
+        if ((t[0][Why.OPEN] + t[0][Why.GOLD] + t[0][Why.TROUBLE]) * 3 <= mine) sum[Lesson.OPEN] += won ? 9 : 3;
+        Style st = play.rival.style;
+        if (!won && st == Style.NET) sum[Lesson.NET] += 2;
+        if (!won && st == Style.WALL) sum[Lesson.DROP] += 2;
+        int best = -1;
+        for (int i = 0; i < sum.length; i++) if (sum[i] > 0 && i != lastAdvice && (best < 0 || sum[i] > sum[best])) best = i;
+        if (best < 0) {
+            lastAdvice = -1;
+            Score sc = play.m.score;
+            int gap = sc.tiebreakOnly ? sc.points[1] - sc.points[0] : 2 * (sc.games[1] - sc.games[0]);
+            word = won ? "Good win! They made many mistakes" : "A close one. Play them again";
+            if (!won && gap > 2) word = "They were strong. Train a little, then try again";
+            return;
+        }
+        lastAdvice = wordLesson = best;
+        word = (won ? "Good win! Next: " : "Next time: ") + (best == Lesson.GOLD && t[1][Why.MISSED] > t[1][Why.HARD] ? "gold ball: hard, but further inside" : Words.advice(best).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** The result with the coach: how every point was won, by whom, and one thing to take along. */
+    private void explained(float y) {
+        Score sc = play.m.score;
+        String head = cupWon ? "Club day is yours" : won ? "Your match" : play.rival.name + "\u2019s match";
+        stencil(ui, head, 24, y + 32, 28, 0, LINE, 1);
+        String a = Integer.toString(sc.tiebreakOnly ? sc.points[0] : sc.games[0]), b = Integer.toString(sc.tiebreakOnly ? sc.points[1] : sc.games[1]);
+        you(ui, 27, y + 58, 44, 1);
+        face(ui, 329, y + 58, 44, play.rivalId(), 1);
+        stencil(ui, a, 116, y + 82, 46, 0.5f, won ? BALL : LINE, 1);
+        stencil(ui, b, 284, y + 82, 46, 0.5f, won ? LINE : BALL, 1);
+        ui.text("How points were won", 200, y + 72, 15, 0.5f, LINE, 1, false);
+        ui.circle(200 - ui.width("by good play", 13, false) / 2 - 8, y + 92, 3.6f, BALL, 1);
+        ui.text("by good play", 202, y + 92, 13, 0.5f, BALL, 1, false);
+        int[][] t = play.tally;
+        java.util.List<Integer> rows = new java.util.ArrayList<Integer>();
+        // One row for each reason, and for mistakes one for each side. Row numbers: reason + COUNT * (0 both, 1 mine, 2 theirs)
+        int[] r0 = new int[3 * Why.COUNT], r1 = new int[3 * Why.COUNT];
+        for (int i = 0; i < r0.length; i++) {
+            int why = i % Why.COUNT, part = i / Why.COUNT;
+            if (Words.mistake(why) == (part == 0)) continue;
+            if (part < 2) r0[i] = t[0][why];
+            if (part != 1) r1[i] = t[1][why];
+            if (r0[i] + r1[i] == 0) continue;
+            int k = 0;
+            while (k < rows.size() && 2 * r0[rows.get(k)] + r1[rows.get(k)] >= 2 * r0[i] + r1[i]) k++;
+            rows.add(k, i);
+        }
+        int most = gained.size() > 1 ? 4 : 5, shown = rows.size() > most ? most - 1 : rows.size();
+        float yy = y + 122;
+        int m0 = 0, m1 = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            int w = rows.get(i);
+            if (i < shown) row(yy + i * 22, Words.sum(w % Why.COUNT, w / Why.COUNT == 2 ? 1 : 0), r0[w], r1[w], Why.earned(w % Why.COUNT));
+            else {
+                m0 += r0[w];
+                m1 += r1[w];
+            }
+        }
+        if (rows.size() > shown) row(yy + shown * 22, "Other ways", m0, m1, false);
+        float c = yy + most * 22;
+        boolean tap = wordLesson >= 0 && cupRound < 0;
+        ui.rect(24, c, 352, 62, 0, PAPER, 1);
+        coachFace(ui, 31, c + 7, 48, 1);
+        ui.wrap(word, 92, ui.width(word, 16.5f, false) > (tap ? 218 : 272) ? c + 20 : c + 31, 16.5f, 0, tap ? 218 : 272, INK, 1, false);
+        if (tap) {
+            ui.text("Lesson", 344, c + 31, 14, 0.5f, 0xA8402A, 1, false);
+            if (hit(306, c, 74, 62)) {
+                cupRound = -1;
+                lesson(wordLesson, -1);
+                return;
+            }
+        }
+        String line = earned == 1 ? "1 practice point" : earned + " practice points";
+        ui.text(openedLine.isEmpty() ? line : line + ". " + openedLine + ".", 200, c + 82, 15, 0.5f, BALL, 1, true);
+        onward(c + 100);
+    }
+
+    /** One reason with the points it gave to each side; good play is marked with a ball. */
+    private void row(float y, String t, int a, int b, boolean good) {
+        ui.text(t, 200, y, 15.5f, 0.5f, LINE, 1, false);
+        if (good) ui.circle(200 - ui.width(t, 15.5f, false) / 2 - 11, y, 4, BALL, 1);
+        ui.text(a == 0 ? "\u2013" : "" + a, 49, y, 17, 0.5f, good && a > 0 ? BALL : LINE, a == 0 ? 0.5f : 1, false);
+        ui.text(b == 0 ? "\u2013" : "" + b, 351, y, 17, 0.5f, good && b > 0 ? BALL : LINE, b == 0 ? 0.5f : 1, false);
+        block(ui, 24, y + 11, 352, 1.2f, LINE, 0.4f);
     }
 
     /** For checks: jump to a screen by name. */
@@ -1361,8 +1624,13 @@ public final class App {
         if (name.equals("PLAYER")) { tab = b; gearTab = Math.max(0, Math.min(4, a)); }
         if (name.equals("MATCH")) { cupRound = -1; startMatch(a, format()); return; }
         if (name.equals("DRILL")) { drill(a); return; }
+        if (name.equals("LESSON")) { lesson(a, b - 1); return; }
         if (name.equals("STEPS")) { steps(a); return; }
         go(Screen.valueOf(name));
+    }
+
+    public String lessonName(int k) {
+        return Lesson.NAME[k];
     }
 
     public Play play() {

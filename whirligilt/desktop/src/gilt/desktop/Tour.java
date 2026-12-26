@@ -15,19 +15,25 @@ public final class Tour {
     /** Called after every frame when set. */
     static Runnable watch;
     static void step() { clock += 1 / 60.0; app.frame(1 / 60f, clock); if (watch != null) watch.run(); }
+    // For checks that live beside the game's own classes.
+    public static double clock() { return clock; }
+    public static void once() { gl.skip = true; step(); }
+    public static void open(int w, int h) throws Exception { s = w / 400f; gl = new DesktopGl(w, h); gl.skip = true; }
+    public static App start(Desk d, int w, int h) { app = new App(d); app.created(gl); app.resized(w, h); app.insets(30 * s, 12 * s); return app; }
     static void run(float t) { gl.skip = true; for (float k = 0; k < t - 1e-4; k += 1 / 60f) step(); }
 
-    /** A finger that plays through the touch screen, with a person's unsteady aim, strength and timing: leads the top about and flicks at the rival. */
-    static final Random rnd = new Random(5); static boolean held; static double next, flick;
+    /** A finger that plays through the touch screen, with a person's unsteady aim, strength and timing: keeps near the middle, lets go to rest, and flicks once the edge has been lit for a moment behind the rival. */
+    static final Random rnd = new Random(5); static boolean held; static double next, flick, lit;
     static void finger(double skill) {
         Bout b = app.fight(); if (b == null) return;
         if (b.state == Bout.READY) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } next -= 1 / 60.0; if (next <= 0) { next = 0.6; float[] m = app.spot(-1); swipe(m[0], m[1] + 200 * s, m[0] + (float) (rnd.nextGaussian() * 40) * s, m[1], 6); } return; }
         if (b.state != Bout.RUN) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } return; }
         next -= 1 / 60.0; flick -= 1 / 60.0; Top me = b.world.tops[0]; int foe = -1; double best = 9; for (int i = 1; i < b.world.tops.length; i++) if (!b.gone(i)) { double d = Math.hypot(b.world.tops[i].p[0] - me.p[0], b.world.tops[i].p[1] - me.p[1]); if (d < best) { best = d; foe = i; } }
         if (foe < 0) return; float[] f = app.spot(foe), o = app.spot(0), c = app.spot(-1);
-        if (best < 0.13 && flick <= 0) { flick = 1.2 + 0.7 * rnd.nextDouble(); if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } double dx = f[0] - o[0], dy = f[1] - o[1], e = Math.atan2(dy, dx) + rnd.nextGaussian() * 0.22, l = (100 + 70 * rnd.nextDouble()) * s; swipe(o[0], o[1], (float) (o[0] + Math.cos(e) * l), (float) (o[1] + Math.sin(e) * l), 5); return; }
-        double q = Math.hypot(me.p[0], me.p[1]); if (q < 0.09 && best < 0.12) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } return; }
-        float x = q > 0.09 ? c[0] : f[0], y = q > 0.09 ? c[1] : f[1];
+        lit = app.lit() ? lit + 1 / 60.0 : 0;
+        if (lit > 0.10 && best < 0.15 && flick <= 0) { flick = 1.2 + 0.7 * rnd.nextDouble(); if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } double dx = f[0] - o[0], dy = f[1] - o[1], e = Math.atan2(dy, dx) + rnd.nextGaussian() * 0.22, l = (100 + 70 * rnd.nextDouble()) * s; swipe(o[0], o[1], (float) (o[0] + Math.cos(e) * l), (float) (o[1] + Math.sin(e) * l), 5); return; }
+        double q = Math.hypot(me.p[0], me.p[1]); if (q < 0.055) { if (held) { app.touch(App.UP, 0, lastX, lastY, clock); held = false; } return; }
+        float x = c[0], y = c[1];
         if (!held) { app.touch(App.DOWN, 0, x, y, clock); held = true; lastX = x; lastY = y; } else { lastX += (x - lastX) * 0.08f; lastY += (y - lastY) * 0.08f; app.touch(App.MOVE, 0, lastX, lastY, clock); }
     }
     static void swipe(float x0, float y0, float x1, float y1, int n) { app.touch(App.DOWN, 0, x0, y0, clock); for (int k = 1; k <= n; k++) { step(); app.touch(App.MOVE, 0, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, clock); } step(); app.touch(App.UP, 0, x1, y1, clock); }

@@ -12,6 +12,7 @@ import wax.sim.*;
  * Plays the real game by script and takes pictures: Tour DIR width height command...
  *   wait:S  shot:NAME  tap:X,Y (0..1 of the screen)  down:X,Y  move:X,Y  up  open:N  race:N  back  steer:S (a robot thumb sails)
  *   home (sails until the boat is over the line)
+ *   lesson:N (one of the turtle's)
  *   film:NAME,S,FPS (frames as NAME-0001.jpg)  finish (thumb sails to the end)  win:N (first N races count as won)
  */
 public final class Tour {
@@ -72,7 +73,7 @@ public final class Tour {
         for (String c : a) if (c.startsWith("win:")) {
             StringBuilder s = new StringBuilder("best");
             for (int i = 0; i < Integer.parseInt(c.substring(4)); i++) s.append(i % 5 == 3 ? " 2" : " 1");
-            kept[0] = s + "\nbegun 1\n";
+            kept[0] = s + "\nbegun 1\nlessons 2 2 1 1 1 1 1 1 1 1\n";
         }
         app = new App(new Platform() {
             public String load() { return kept[0]; }
@@ -99,6 +100,7 @@ public final class Tour {
             else if (c[0].equals("up")) app.touch(App.UP, 1, 0, 0);
             else if (c[0].equals("open")) app.open(Integer.parseInt(q[0]));
             else if (c[0].equals("race")) app.start(Integer.parseInt(q[0]) - 1);
+            else if (c[0].equals("lesson")) app.learn(Integer.parseInt(q[0]) - 1);
             else if (c[0].equals("back")) app.back();
             else if (c[0].equals("steer")) sail(Float.parseFloat(q[0]));
             else if (c[0].equals("finish")) sail(500);

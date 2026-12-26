@@ -16,6 +16,7 @@ import kickabout.gfx.Stadium;
 import kickabout.sim.Match;
 import kickabout.sim.Skill;
 import kickabout.sim.Team;
+import kickabout.sim.Watch;
 import kickabout.ui.Ui;
 
 /** Every screen that is not the match itself. */
@@ -70,6 +71,7 @@ final class Menus {
             case Game.ROAD: road(); break;
             case Game.GEAR: gearScreen(); break;
             case Game.PRIZE: prize(); break;
+            case Game.COACH: title("Coach"); if (g.screen == Game.COACH) g.coach.page(L(), R()); break;
             default: home();
         }
     }
@@ -78,7 +80,8 @@ final class Menus {
         if (g.screen == Game.PLAY) {
             Match m = g.session.m;
             if (g.pausedTeam) { g.pausedTeam = false; return; }
-            if (m.phase == Match.FULLTIME) { if (m.phaseT > 0.9f) g.finish(); return; }
+            if (m.drill != null && m.drill.over) { g.coach.done(false); return; }
+            if (m.phase == Match.FULLTIME) { if (m.phaseT > 0.9f) g.finish(-1); return; }
             if (m.phase == Match.HALFTIME) return;
             g.paused = !g.paused; confirm = false;
             g.ctl.reset();
@@ -115,6 +118,7 @@ final class Menus {
             case Game.CUP: return Ui.OCHRE;
             case Game.NATIONS: return 0x7A3B52;
             case Game.ROAD: case Game.GEAR: return Ui.RED;
+            case Game.COACH: return Ui.GREEN;
             default: return Ui.TEXT;
         }
     }
@@ -173,12 +177,12 @@ final class Menus {
         if (entry("Practice", "Empty pitch, no clock", lx, y + eh * 5, lw, eh)) { tap(); g.start(Game.PRACTICE, Book.OWN, 20, true, 0); return; }
         y += eh * 6 + 8;
         ui.rect(lx, y, lw, 3, 0, Ui.TEXT, 1);
-        String[] foot = {"Gear", "My club", "Settings"};
-        for (int i = 0; i < 3; i++) {
-            float cw = lw / 3, cx = lx + i * cw;
+        String[] foot = {"Gear", "My club", "Coach", "Settings"};
+        for (int i = 0; i < 4; i++) {
+            float cw = lw / 4, cx = lx + i * cw;
             if (i > 0) ui.rect(cx - 1, y + 14, 2, 38, 0, Ui.TEXT, 0.7f);
-            ui.text(foot[i], cx + cw / 2, y + 34, 32, ui.held(cx, y, cw, 66) ? Ui.RED : Ui.TEXT, 1, 1);
-            if (ui.hit(cx, y, cw, 70)) go(i == 0 ? Game.GEAR : i == 1 ? Game.CLUB : Game.SETTINGS);
+            ui.fit(foot[i], cx + cw / 2, y + 34, 32, cw - 16, ui.held(cx, y, cw, 66) ? Ui.RED : Ui.TEXT, 1, 1);
+            if (ui.hit(cx, y, cw, 70)) go(i == 0 ? Game.GEAR : i == 1 ? Game.CLUB : i == 2 ? Game.COACH : Game.SETTINGS);
         }
     }
 
@@ -275,7 +279,7 @@ final class Menus {
         ui.fit(p.name, bx + 122, y + 364, 28, bw - 136, Ui.TEXT, 1, 0);
         if (p.lifts()) lifts(p, bx + 122, y + 386, bw - 150, 6, false); else ui.fit(Gear.ONE[p.kind], bx + 122, y + 396, 19, bw - 136, Ui.DIM, 1, 0);
         ui.enabled = m <= r.done;
-        if (ui.button(m <= r.done ? m < r.done ? "Play again" : "Play" : "", bx, y + 446, bw, 84, true)) { tap(); g.saveAll(); g.roadMatch = m; g.start(Game.FOR_ROAD, Book.OWN, Road.opponent(m), true, Road.stage(m)); }
+        if (ui.button(m <= r.done ? m < r.done ? "Play again" : "Play" : "", bx, y + 446, bw, 84, true)) { tap(); g.saveAll(); g.roadMatch = m; int l = g.coach.due(m); if (l >= 0) g.coach.before(l, m); else g.start(Game.FOR_ROAD, Book.OWN, Road.opponent(m), true, Road.stage(m)); }
         ui.enabled = true;
         if (m > r.done) ui.icon("lock", cx, y + 488, 54, Ui.TEXT, 0.9f);
     }
@@ -839,33 +843,39 @@ final class Menus {
             return;
         }
         if (tab == 9) { sheet(); if (heading("Settings")) { tab = 0; g.sound(Sfx.BACK, 0.4f, 1); g.saveAll(); } settings(L(), 104, true); return; }
-        boolean counts = g.purpose == Game.FOR_LEAGUE || g.purpose == Game.FOR_CUP || g.purpose == Game.FOR_NATIONS;
-        float w = 440, x = ui.w / 2 - w / 2, y = 130;
-        ui.panel(x, y - 60, w, counts ? 520 : 484);
+        boolean counts = g.purpose == Game.FOR_LEAGUE || g.purpose == Game.FOR_CUP || g.purpose == Game.FOR_NATIONS, drill = g.purpose == Game.DRILL;
+        float w = 440, x = ui.w / 2 - w / 2, y = drill ? 200 : 104;
+        ui.panel(x, y - 60, w, drill ? 380 : counts ? 572 : 540);
         ui.text("Paused", ui.w / 2, y - 14, 42, Ui.TEXT, 1, 1);
         y += 32;
         if (ui.button("Carry on", x + 40, y, w - 80, 78, true)) { tap(); g.paused = false; confirm = false; g.session.pad.clear(); }
         y += 98;
-        if (ui.button("Team", x + 40, y, w - 80, 70, false)) { tap(); selected = -1; g.pausedTeam = true; }
-        y += 88;
+        if (!drill) {
+            if (ui.button("Team", x + 40, y, w - 80, 70, false)) { tap(); selected = -1; g.pausedTeam = true; }
+            y += 88;
+        }
         if (ui.button("Settings", x + 40, y, w - 80, 70, false)) { tap(); tab = 9; }
         y += 88;
-        if (ui.button(confirm ? "Tap again to leave" : "Leave", x + 40, y, w - 80, 70, false)) {
+        if (!drill) {
+            if (ui.toggle("Coach's tips", set.coach, x + 46, y - 10, w - 88)) { set.coach ^= true; tap(); }
+            y += 54;
+        }
+        if (ui.button(confirm ? "Tap again to leave" : "Leave", x + 40, y, w - 80, drill ? 70 : 66, false)) {
             tap();
-            if (confirm || g.purpose == Game.PRACTICE) { confirm = false; g.leave(); return; }
+            if (confirm || g.purpose == Game.PRACTICE || drill) { confirm = false; g.leave(); return; }
             confirm = true;
         }
-        if (counts) ui.text("You can replay this match later", ui.w / 2, y + 92, 20, Ui.DIM, 1, 1);
+        if (counts) ui.text("You can replay this match later", ui.w / 2, y + 88, 20, Ui.DIM, 1, 1);
     }
 
-    private void stats(Match m, float x, float y, float w) {
+    private void stats(Match m, float x, float y, float w, int rows, float step) {
         Team a = m.teams[0], b = m.teams[1];
         float pos = 100 * a.possession / Math.max(0.01f, a.possession + b.possession);
         int pa = Math.round(pos);
         String[] n = {"Shots", "On target", "Possession", "Passes completed", "Tackles", "Corners", "Fouls"};
         String[] l = {"" + a.shots, "" + a.onTarget, pa + "%", rate(a), "" + a.tackles, "" + a.corners, "" + a.fouls}, r = {"" + b.shots, "" + b.onTarget, 100 - pa + "%", rate(b), "" + b.tackles, "" + b.corners, "" + b.fouls};
-        for (int i = 0; i < n.length; i++) {
-            float ly = y + i * 38;
+        for (int i = 0; i < rows; i++) {
+            float ly = y + i * step;
             ui.text(l[i], x + 60, ly, 24, Ui.TEXT, 1, 1); ui.text(n[i], x + w / 2, ly, 22, Ui.DIM, 1, 1); ui.text(r[i], x + w - 60, ly, 24, Ui.TEXT, 1, 1);
         }
     }
@@ -887,8 +897,11 @@ final class Menus {
         for (Match.Goal q : m.goals) {
             int s = q.side;
             if (n[s] >= max) continue;
-            String t = q.name + " " + q.minute + "'" + (q.own ? " (og)" : q.pen ? " (pen)" : "");
-            ui.fit(t, s == 0 ? x + 24 : x + w - 24, y + n[s] * 26, 19, w / 2 - 40, Ui.DIM, 1, s == 0 ? 0 : 2);
+            // The minute, who, and why it went in.
+            String t = q.minute + "' " + q.name, r = Watch.say(q.why, s == 0);
+            float at = s == 0 ? x + 24 : x + w - 24, room = w / 2 - 34, tw = Math.min(ui.font.width(t, 19), room * 0.5f), rw = Math.min(ui.font.width(r, 19), room - tw - 8);
+            ui.fit(t, s == 0 ? at : at - rw - 8, y + n[s] * 26, 19, room * 0.5f, Ui.DIM, 1, s == 0 ? 0 : 2);
+            ui.fit(r, s == 0 ? at + tw + 8 : at, y + n[s] * 26, 19, room - tw - 8, s == 0 ? Ui.GREEN : Ui.RED, 1, s == 0 ? 0 : 2);
             n[s]++;
         }
     }
@@ -900,7 +913,9 @@ final class Menus {
         ui.panel(x, 34, w, 652);
         headline(m, m.period == 0 ? "Half-time" : m.period == 1 ? "Full time. Golden goal next" : "Still level. Penalties next", x, 34, w);
         scorers(m, x, 242, w, 3);
-        stats(m, x, 336, w);
+        boolean talk = g.coach.hasTalk(m);
+        stats(m, x, talk ? 332 : 336, w, talk ? 5 : 7, talk ? 34 : 38);
+        if (talk) g.coach.talk(x + 24, 496, w - 48, 96, false);
         if (ui.button("Carry on", ui.w / 2 - 160, 602, 320, 68, true)) { tap(); g.ctl.reset(); g.session.pad.clear(); m.resume(); }
     }
 
@@ -911,9 +926,14 @@ final class Menus {
         ui.panel(x, 34, w, 652);
         int win = m.winner();
         headline(m, win == 0 ? "You won" : win == 1 ? g.purpose == Game.FOR_ROAD ? "Not this time" : "Full time" : "A draw", x, 34, w);
-        if (!m.cfg.shootoutOnly) { scorers(m, x, 242, w, 4); stats(m, x, 356, w); }
+        if (!m.cfg.shootoutOnly) { scorers(m, x, 242, w, 4); }
+        if (!m.cfg.shootoutOnly) {
+            boolean talk = g.coach.hasTalk(m);
+            stats(m, x, 356, w, talk ? 5 : 7, talk ? 33 : 38);
+            if (talk) { int l = g.coach.talk(x + 24, 512, w - 48, 94, true); if (l >= 0) { tap(); g.finish(l); return; } }
+        }
         boolean again = g.purpose == Game.FRIENDLY || g.purpose == Game.SHOOTOUT || g.purpose == Game.FOR_ROAD && win != 0;
         if (again && ui.button("Play again", x + 40, 618, 260, 56, false)) { tap(); int p = g.purpose; if (p == Game.FOR_ROAD) { g.start(p, Book.OWN, g.opponent, true, g.session.ground); return; } g.start(p, set.home, p == Game.SHOOTOUT ? other() : set.away, true, set.ground); return; }
-        if (ui.button("Done", again ? x + w - 300 : ui.w / 2 - 130, 618, 260, 56, true)) { tap(); g.finish(); }
+        if (ui.button("Done", again ? x + w - 300 : ui.w / 2 - 130, 618, 260, 56, true)) { tap(); g.finish(-1); }
     }
 }
