@@ -43,11 +43,11 @@ public final class Worlds {
         p("Short Rope", "Only 30 turns, and most stars win", 18, 22, Land.LAKES, 2505, 30, 999, 0, 0.5f, -1, 20, PEACOCK, RAM, FOX),
         p("Wolf Winter", "Two warlike peoples, at war with you", 22, 28, Land.WOODS, 2602, 65, 150, FEUD, 0.55f, 0, 21, WOLF, FOX),
         p("Island Kings", "Four rivals across the sea", 26, 32, Land.ISLANDS, 380, 75, 170, 0, 0.5f, 0, 22, TURTLE, CRANE, PEACOCK, WOLF),
-        p("Desert Wonders", "Far-off towns, wonders worth 7 stars", 25, 31, Land.DRY, 2804, 75, 190, RACE, 0.45f, -1, 23, RAM, FOX, PEACOCK),
+        p("Desert Wonders", "Far-off towns, wonders worth 7 stars", 25, 31, Land.DRY, 2804, 75, 190, RACE, 0.35f, -1, 23, RAM, FOX, PEACOCK),
         p("Open Skies", "The whole world is known from the start", 24, 30, Land.HILLS, 2907, 72, 180, OPEN, 0.35f, -1, 24, WOLF, CRANE, TURTLE),
         p("Five Peoples", "Four rivals, much land", 28, 34, Land.MEADOW, 411, 85, 210, 0, 0.35f, -1, 25, FOX, RAM, CRANE, WOLF),
         p("The Long Sea", "Harbours, ships, pearls", 30, 36, Land.ISLANDS, 3108, 90, 210, 0, 0.3f, -1, -1, TURTLE, PEACOCK, FOX, CRANE),
-        p("Iron Winter", "They all know how to fight", 28, 34, Land.HILLS, 3203, 85, 210, FEUD, 0.4f, -1, -1, WOLF, RAM, FOX),
+        p("Iron Winter", "They all know how to fight", 28, 34, Land.HILLS, 3203, 85, 210, FEUD, 0.3f, -1, -1, WOLF, RAM, FOX),
         p("The Great World", "Six peoples, one world, all you know", 32, 40, Land.LAKES, 3305, 100, 250, 0, 0.5f, 0, 26, WOLF, CRANE, TURTLE, PEACOCK, RAM),
     };
 

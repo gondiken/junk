@@ -171,11 +171,11 @@ final class Panel {
         u.mat(x, y, 234, h, c == null ? 0x7A6A74 : c[0], Look.PAPER, 2);
         u.icon(Say.figure(w, s.kind, s.owner, s.id), x + 25, y + 25, 38, c == null ? Look.PLAIN : c);
         String n = s.kind == BEAST ? Say.BEAST_NAME[w.p[s.owner].people] : (s.braided() ? "Veteran " : "") + (s.braided() ? Say.SOLDIER[s.kind].toLowerCase() : Say.SOLDIER[s.kind]);
-        u.fit(n, x + 48, y + 6, 74, 13, INK, 0);
+        u.fit(n, x + 48, y + 6, 70, 13, INK, 0);
         if (HIT[s.kind] > 0 || s.kind == FOUNDER) {
             float a = x + 128;
-            u.icon("heart", a, y + 14, 12, null); u.text(s.hearts + (s.hearts < s.most() ? " of " + s.most() : ""), a + 8, y + 8, 11, INK, 0);
-            if (HIT[s.kind] > 0) { u.icon("sword", a + 46, y + 14, 12, null); u.text("" + w.hit(s, s.at), a + 54, y + 8, 11, INK, 0); }
+            u.icon("heart", a, y + 14, 12, null); u.text(s.hearts + (s.hearts < s.most() ? "/" + s.most() : ""), a + 8, y + 8, 11, INK, 0);
+            if (HIT[s.kind] > 0) { u.icon("sword", a + 50, y + 14, 12, null); u.text("" + w.hit(s, s.at), a + 58, y + 8, 11, INK, 0); }
             if (mine && true) { u.icon("go", a + 70, y + 14, 0.1f, null); u.text(w.steps(s) + " steps", a + 100, y + 9, 9, SOFT, 2); }
         }
         String does = s.kind == BEAST ? "It " + Say.BEAST_DOES[w.p[s.owner].people] : Say.SOLDIER_DOES[s.kind];
@@ -189,7 +189,7 @@ final class Panel {
         if (s.kind == FOUNDER) {
             boolean may = w.mayFound(0, at) && !s.acted;
             u.wordButton("found", may ? "Found town" : "Not here", bx, by, 80, 26, 0, may);
-            if (!may) u.lines(w.owner(at) >= 0 ? "Walk to a marked place, beyond all borders" : w.wet(at) || w.land[at] == HILL ? "Needs open land or woods" : "Too close to a town. Look for the marked places", bx + 86, by + 1, 90, 9.5f, SOFT, 0);
+            if (!may) u.lines(w.owner(at) >= 0 ? "Go to one of the marked places" : w.wet(at) || w.land[at] == HILL ? "Needs open land or woods" : "Too close: go to a marked place", bx + 86, by + 1, 90, 9.5f, SOFT, 0);
             else if (w.item[at] == SPRING) u.lines("A spring: the town begins with size 2", bx + 86, by + 1, 90, 9.5f, GREEN, 0);
             return y;
         }

@@ -974,13 +974,14 @@ public final class Table {
                 show(point);
                 int i = point;
                 say(hit ? go[7] > 0 ? "Two against one hits harder. Strike!" : "A good moment to strike." : quiet && w.turn <= 1 ? "Tap a dot to walk there. Every step unwinds more of the world."
-                    : u.kind == FOUNDER ? "Walk on, and found a town where much grows." : w.item[i] >= BALE && w.item[i] <= MAP ? Say.ITEM[w.item[i]] + "! Fetch it." : w.townAt(i) >= 0 && w.owner(i) == 0 ? "Guard the town." : near(i) ? "Somebody lives there. Go and look!" : "See what is out there.");
+                    : u.kind == FOUNDER ? "Walk on, and found a town where much grows." : w.item[i] >= BALE && w.item[i] <= MAP ? Say.ITEM[w.item[i]] + "! Fetch it." : w.townAt(i) >= 0 && w.owner(i) == 0 ? "Guard the town." : near(i) ? "Somebody lives there. Go and look!" : foe(i) ? "Go near them now, and strike next turn." : w.owner(i) == 0 ? "Stand here and look after your works." : "See what is out there.");
                 return;
             }
         }
         if (p.threads > 0 && weaveIdea()) return;
         say("All done for now. End the turn!");
     }
+    private boolean foe(int i) { for (World.Unit u : w.units) if (u.owner != 0 && w.war(0, u.owner) && see(u.at) && w.far(u.at, i) <= 2) return true; return false; }
     private boolean near(int i) { for (World.Folk f : w.folk) if (w.p[0].seen[f.at] && f.friend < 0 && w.far(f.at, i) <= 3) return true; return false; }
 
     // ---- Drawing ---------------------------------------------------------------------------------------------------------------------------------------------------
