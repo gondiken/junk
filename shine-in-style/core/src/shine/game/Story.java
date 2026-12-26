@@ -10,6 +10,8 @@ final class Story {
     static final String[] PIECE = {"her arm", "his shoes", "his eye", "her bell", "his cloak"};
     static final String[] LOSE = {"Your throws get shorter", "You walk slower", "Your light gets smaller", "You can't call the flame", "You have one stone less"};
     static final String[] FRIEND = {"Marta joins you. Throw to her: her light goes through people.", "Nilo joins you. The flame flies home twice as fast.", "Old Bas joins you. He carries a lantern of his own.", "Sela joins you. When you are hurt, her song stops them all.", "Gorm joins you. His shield takes a blow for you."};
+    /** The same in few words, for the choice. */
+    static final String[] BRINGS = {"Marta comes along: her light goes through people", "Nilo comes along: the flame flies home twice as fast", "Old Bas comes along with a lantern of his own", "Sela comes along: if you're hurt, her song stops them", "Gorm comes along: his shield takes a blow for you"};
     static final String[] GAIN = {"Your light goes right through people", "You run much faster", "Your light reaches much further", "Calling the flame stops everyone near you", "You carry three more stones"};
     static final String[] STAYS = {"Marta stays in the dark.", "Nilo stays in the dark.", "Bas stays in the dark.", "Sela stays in the dark.", "Gorm stays in the dark."};
     static final String[] THANKS = {"I can hold my nets again!", "Look at me run!", "I see you. I really see you.", "Listen... it still rings.", "I stand with you now."};
@@ -62,7 +64,7 @@ final class Story {
             case 24: return n == 0 ? "We played it every year: The Lampchild." : null;
             case 25: return n == 1 ? "A child climbs, the boats come home." : null;
             case 26: return n == 1 ? "Nobody liked how it ended." : null;
-            case 27: return n == 0 ? given >= 3 ? "You're getting thin. Are you all right?" : given == 0 ? "You shine. We don't." : "Your cloak has a hole, dear." : null;
+            case 27: return n == 0 ? given >= 3 ? "You're getting thin. Are you all right?" : given == 0 ? "You shine. We don't." : p[4] == 2 ? "Aren't you cold, dear?" : "Your cloak has a hole, dear." : null;
             case 28: return n == 5 ? "I was in one of those boats." : null;
             case 29: return n == 1 ? "So were we all." : null;
             case 32: return n == 0 ? "The curtains hide empty places." : null;
@@ -78,9 +80,12 @@ final class Story {
         }
     }
     /** The last pictures: by how many got back what was theirs. */
+    static int ending(int given) { return given == 0 ? 0 : given < 3 ? 1 : given < 5 ? 2 : 3; }
     static String[] end(int given) {
         if (given == 5) return new String[]{"You had nothing left but the flame.", "Then Marta gave a stone. Then Nilo. Then everyone.", "Laid by all of them, you were yourself.", "And she went out, and lit the lamp."};
         if (given == 0) return new String[]{"She has her child, perfect and golden.", "Five people went home without what was theirs.", "The hall is very quiet."};
-        return new String[]{"She held what was left of you, and wept.", given == 1 ? "One friend gave you a stone." : new String[]{"", "", "Two", "Three", "Four"}[given] + " friends gave you a stone each.", "The lamp burns, but some places are empty."};
+        String n = new String[]{"", "One friend", "Two friends", "Three friends", "Four friends"}[given], rest = new String[]{"", "Four people", "Three people", "Two people", "One person"}[given];
+        if (given < 3) return new String[]{"She held you, and would not let go.", n + (given == 1 ? " came, and gave you a stone." : " came, and gave you a stone each."), "The lamp burns low. " + rest + " went home without what was theirs."};
+        return new String[]{"There was little left of you. She wept.", n + " gave you a stone each.", "The lamp burns. But " + rest.toLowerCase() + " went home without what was theirs."};
     }
 }

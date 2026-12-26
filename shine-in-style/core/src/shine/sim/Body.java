@@ -4,7 +4,7 @@ import shine.gfx.Rig;
 
 /** Somebody on the floor: the child, a friend, or one of the hollow people. */
 public final class Body {
-    public static final int WALK = 0, SHIELD = 1, CARRY = 2, HOP = 3, WAKE = 4, ARCHER = 5, TWIN = 6, COPY = 7, SECRET = 8, GREAT = 9, FRIEND = 10, HERO = 11;
+    public static final int WALK = 0, SHIELD = 1, CARRY = 2, HOP = 3, WAKE = 4, ARCHER = 5, TWIN = 6, COPY = 7, SECRET = 8, GREAT = 9, FRIEND = 10, HERO = 11, SHY = 12;
     public final int kind, who; public float x, y, homeX, homeY, size = 1;
     public float vx, vy, faceX, faceY = -1, phase, walk; public boolean flip;
     /** Hits needed, hits had, and how full of stones the picture looks. */

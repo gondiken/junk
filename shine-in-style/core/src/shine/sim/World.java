@@ -38,6 +38,8 @@ public final class World {
     public float steerX, steerY;
     // the great hand
     public boolean hand; public float handX, handY, handT; public int handState;
+    /** People who are awake but only dare to walk in the light, and how many of them are at the gate. */
+    public int shy, home;
     public final int land; private final int[] flow; private float flowT; private int flowAt = -1;
 
     /** What the child has: pieces kept, given or undecided, the flame chosen. */
@@ -58,6 +60,7 @@ public final class World {
         for (int y = r.h - 1; y >= 0; y--) for (int x = 0; x < r.w; x++) {
             char c = r.at(x, y); float px = x + 0.5f, py = y + 0.15f; int k = "aschwrt".indexOf(c);
             if (k >= 0) { Body b = new Body(k, who++, px, py); all.add(b); b.need = hard; if (k == Body.WAKE) b.need = hard + 1; if (k == Body.HOP || k == Body.SHIELD) b.need = Math.max(2, hard - 1); if (k == Body.TWIN) { if (lastTwin == null) lastTwin = b; else { b.twin = lastTwin; lastTwin.twin = b; lastTwin = null; } b.need = 1; } if (k == Body.ARCHER) b.need = Math.max(1, hard - 2); }
+            else if (c == 'm') { Body b = new Body(Body.SHY, who++, px, py); b.free = b.seen = true; b.fill[0] = 1; b.shown = 1; shy++; all.add(b); }
             else if (c == 'p') { Body b = new Body(Body.SECRET, who++, px, py); b.need = 1; all.add(b); }
             else if (c >= 'P' && c <= 'T') { Body b = new Body(Body.SECRET, 10 + c - 'P', px, py); b.need = 1; all.add(b); }
             else if (c == 'k') { Body b = new Body(Body.COPY, 7 + (x + y) % 3, px, py); b.need = 4; b.hold = true; all.add(b); }
@@ -199,14 +202,14 @@ public final class World {
         if (dayT >= 0) dayT += dt; if (open) gateK = Math.min(1, gateK + dt * 1.6f);
     }
     /** Everybody freed and every lamp lit. */
-    public boolean ready() { if (great != null && great.state != 10) return false; if (chase > 0) return hero.y > gateY - 2.6f && freed() >= quota(); if (handNeed > 0 && handGot < handNeed) return false; for (Body b : all) if (b.foe()) return false; for (Lamp l : lamps) if (!l.lit && l.group == 0) return false; return gateDoors(); }
+    public boolean ready() { if (home < shy) return false; if (great != null && great.state != 10) return false; if (chase > 0) return hero.y > gateY - 2.6f && freed() >= quota(); if (handNeed > 0 && handGot < handNeed) return false; for (Body b : all) if (b.foe()) return false; for (Lamp l : lamps) if (!l.lit && l.group == 0) return false; return gateDoors(); }
     private boolean gateDoors() { if (all.isEmpty() || !anyFoe()) for (Lamp l : lamps) if (l.group > 0 && !l.lit) { boolean door = false; for (Door d : doors) door |= d.group == l.group; if (!door) return false; } return true; }
     private boolean anyFoe() { for (Body b : all) if (b.kind != Body.SECRET) return true; return false; }
-    public int needed() { if (chase > 0) return quota(); int n = 0; for (Body b : all) if (b.kind != Body.SECRET && b.kind < Body.FRIEND) n++; for (Lamp l : lamps) if (l.group == 0) n++; return n; }
-    public int have() { if (chase > 0) return Math.min(quota(), freed()); int n = 0; for (Body b : all) if (b.kind != Body.SECRET && b.free) n++; for (Lamp l : lamps) if (l.group == 0 && l.lit) n++; return n; }
-    private int freed() { int n = 0; for (Body b : all) if (b.free && b.kind != Body.SECRET) n++; return n; }
+    public int needed() { if (chase > 0) return shy > 0 ? shy : quota(); int n = 0; for (Body b : all) if (b.kind != Body.SECRET && b.kind < Body.FRIEND) n++; for (Lamp l : lamps) if (l.group == 0) n++; return n; }
+    public int have() { if (chase > 0) return shy > 0 ? home : Math.min(quota(), freed()); int n = 0; for (Body b : all) if (b.kind != Body.SECRET && b.free) n++; for (Lamp l : lamps) if (l.group == 0 && l.lit) n++; return n; }
+    private int freed() { int n = 0; for (Body b : all) if (b.free && b.kind != Body.SECRET && b.kind != Body.SHY) n++; return n; }
     /** How many have to be freed on the run before the gate opens. */
-    public int quota() { return land > 1 ? 4 : 3; }
+    public int quota() { return shy > 0 ? 0 : land > 1 ? 4 : 3; }
     public boolean outside() { return open && hero.y > gateY - .3f && Math.abs(hero.x - gateX) < 1.6f; }
 
     private void waveTick(float dt) {
@@ -321,9 +324,18 @@ public final class World {
         float ox = b.x, oy = b.y; go(b, dx * speed * dt, dy * speed * dt); float m = (float) Math.hypot(b.x - ox, b.y - oy); b.phase += m * 3.2f; b.walk += (Math.min(1, m / dt / 2f) - b.walk) * dt * 10; if (Math.abs(dx) > .2f) b.flip = dx < 0;
         if (b.kind == Body.SHIELD || b.kind == Body.GREAT) { b.faceX += (dx - b.faceX) * dt * 5; b.faceY += (dy - b.faceY) * dt * 5; float n = Math.max(.01f, (float) Math.hypot(b.faceX, b.faceY)); b.faceX /= n; b.faceY /= n; }
     }
+    /** Walks to the gate as long as light falls on them; in the dark, or when a hollow hand touches them, they crouch. */
+    private void shy(Body b, float dt) {
+        if (chase > 0 && b.y < dark + .1f && !done) { int l = life; safe = Math.min(safe, 0); grab(null, 3); dark -= 4; }
+        for (Body o : all) if (o.foe() && !o.under && !o.gone && !o.lit && o.stun <= 0 && Math.hypot(o.x - b.x, o.y - b.y) < .75f && b.cool <= 0) { b.cool = 4; b.still = 1.6f; b.play(Rig.HURT, .4f); ear.on(HIT, b.x, b.mid(), 1); }
+        if (b.y > gateY - 2.4f && Math.abs(b.x - gateX) < 2) { b.state = 5; b.t = 0; home++; last = b; b.play(Rig.CHEER, 1.4f); ear.on(FREE, b.x, b.mid(), 1); return; }
+        if (!b.lit || b.still > 0) { if (b.act == 0) b.play(Rig.KNEEL, 0); return; } if (b.act == Rig.KNEEL) b.act = 0;
+        for (Body o : all) if (o != b && o.kind == Body.SHY && o.state < 5 && o.y < b.y - 1.8f) { if (b.act == 0) b.play(Rig.WAVE, 1.2f); return; } // nobody is left behind
+        float d = (float) Math.hypot(hero.x - b.x, hero.y - b.y); path(b, gateX, gateY - 1.5f, dir); walk(b, dir[0], dir[1], (d < 4 ? 3.0f : 2.3f) - b.who % 2 * .3f, dt);
+    }
     private void foe(Body b, float dt) {
         b.stun -= dt; b.still -= dt; b.cool -= dt; b.rest -= dt; b.t += dt; b.walk *= 1 - Math.min(1, dt * 8) * (b.lit && b.kind != Body.WAKE ? 0 : 1);
-        if (b.free) { leave(b, dt); return; } if (b.kind == Body.SECRET) { b.act = Rig.SIT; b.actLen = 0; return; } if (b.kind == Body.GREAT) { Great.tick(this, b, dt); return; }
+        if (b.kind == Body.SHY && b.state < 5) { shy(b, dt); return; } if (b.free) { leave(b, dt); return; } if (b.kind == Body.SECRET) { b.act = Rig.SIT; b.actLen = 0; return; } if (b.kind == Body.GREAT) { Great.tick(this, b, dt); return; }
         if (b.kind == Body.TWIN) { b.twinT -= dt; if (b.state == 3 && b.twinT <= 0) { b.state = 0; b.got = 0; ear.on(OUT, b.x, b.mid(), 1); } if (b.state == 3) return; }
         if (b.kind == Body.CARRY && b.state == 1) { carry(b, dt); return; } if (b.kind == Body.HOP && b.state == 2) { hop(b, dt); return; } if (b.kind == Body.COPY) { copy(b, dt); return; }
         b.dry += dt; if (b.dry > 3.2f && b.got > 0) { b.got--; b.dry = 1.6f; ear.on(DRY, b.x, b.mid(), 1); }
@@ -364,7 +376,7 @@ public final class World {
     }
     /** Freed people cheer, go to the gate and out into the town. */
     private void leave(Body b, float dt) {
-        if (b.kind == Body.GREAT) return; if (chase > 0 && b.t > 1.1f && !done) { b.gone = true; ear.on(AWAY, b.x, b.mid(), 1); return; } if (b.t < .8f + (b.who % 5) * .1f) return; 
+        if (b.kind == Body.GREAT) return; if (chase > 0 && b.t > 1.1f && !done && b.kind != Body.SHY) { b.gone = true; ear.on(AWAY, b.x, b.mid(), 1); return; } if (b.t < .8f + (b.who % 5) * .1f) return; 
         Plate p = plateFor(b); if (p != null) { float dx = p.x - b.x, dy = p.y - .1f - b.y, d = (float) Math.hypot(dx, dy); if (d < .12f) { if (b.act == 0 && (int) (b.t + b.who) % 4 == 0) b.play(Rig.WAVE, 1.4f); return; } if (d > .9f) follow(b, p); else { dir[0] = dx / d; dir[1] = dy / d; } walk(b, dir[0], dir[1], 4.2f, dt); return; }
         if (gateX < 0) { if (b.act == 0 && b.t > 3) b.play(Rig.WAVE, 1.6f); return; }
         float tx = gateX + ((b.who * 7 % 5) - 2) * .55f, ty = gateY - 1.5f - (b.who * 3 % 4) * .55f; if (open) { ty = gateY + .02f; tx = gateX + (b.who % 3 - 1) * .35f; }
@@ -387,7 +399,7 @@ public final class World {
     private boolean exitOpen; private int exitN; private int doorCount() { int n = 0; for (Door d : doors) if (d.open) n++; for (Block b : blocks) if (b.broken) n++; return n; }
 
     private void friend(Body f, float dt) {
-        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1.55f + i / 2 * .7f, wide = 1.35f + i / 2 * .45f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
+        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1.8f + i / 2 * .75f, wide = 1.6f + i / 2 * .5f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
         if (d > 9) { f.x = hero.x; f.y = hero.y; return; } if (d > (f.state == 1 ? .25f : .9f) && f.act != Rig.SING) { f.state = 1; if (!dry(f.x, f.y, tx, ty)) { dx = hero.x - f.x; dy = hero.y - f.y; } float n = Math.max(.05f, (float) Math.hypot(dx, dy)); float ox = f.x, oy = f.y; walk(f, dx / n, dy / n, Math.min(kit.speed() * 1.25f, 2 + d * 2), dt); if (Math.hypot(f.x - ox, f.y - oy) < dt * .4f) { f.cool += dt; if (f.cool > .8f) { f.x = hero.x; f.y = hero.y; f.cool = 0; } } else f.cool = 0; } else f.state = 0;
         float px = f.x - hero.x, py = f.y - hero.y, pd = (float) Math.hypot(px, py); if (pd < 1.15f) { if (pd < .01f) { px = side; pd = 1; } float k = Math.min(1, dt * 12) * (1.15f - Math.min(1.1f, pd)); go(f, px / pd * k, py / pd * k); } for (Body o : friends) if (o != f) { px = f.x - o.x; py = f.y - o.y; pd = (float) Math.hypot(px, py); if (pd < .9f) { if (pd < .01f) { px = side; pd = 1; } go(f, px / pd * (.9f - Math.min(.9f, pd) + .01f) * dt * 6, py / pd * (.9f - Math.min(.9f, pd)) * dt * 6); } }
     }

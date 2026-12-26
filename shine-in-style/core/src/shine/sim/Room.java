@@ -28,7 +28,7 @@ public final class Room implements Light.Walls {
     /** People who rise from the floor later on, one word for each lot. */
     public String[] more() { for (String s : opts.split(",")) if (s.startsWith("more:")) return s.substring(5).split("\\."); return new String[0]; }
     /** How many there are to bring back here. */
-    public int people() { int n = count("aschwrtp"); for (String s : more()) n += s.length(); return n; }
+    public int people() { int n = count("aschwrtpm"); for (String s : more()) n += s.length(); return n; }
     public int count(String kinds) { int n = 0; for (char k : c) if (kinds.indexOf(k) >= 0) n++; return n; }
     public char at(int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? '#' : c[y * w + x]; }
     public static boolean solid(char k) { return k == '#' || k == ' ' || k == 'G' || k == '/' || k == '\\'; }
