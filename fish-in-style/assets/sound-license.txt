@@ -1,0 +1,83 @@
+Sounds of Fish in Style
+
+The effects, drums and some of the notes are made from sounds of earshot (npm @storytype/sounds-earshot), made by Leon Lin,
+used under the MIT licence below. earshot made them from these public domain recordings:
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>: page-turn
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>: page-turn
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>: page-turn
+- "Scissors" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/scissors-s0008.html>: scissors-cut
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: hat-closed, shaker-tick, rim-click, clap-group, note-marimba, note-harp
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE>: note-pizzicato, note-felt_piano
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>: kick-soft, hat-closed, rim-click
+- "swish whip.wav (by blukotek)" by blukotek (CC0 1.0), <https://freesound.org/people/blukotek/sounds/254871>: whip-swish
+- "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-1-s3427.html>: water-plop
+- "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-2-s3428.html>: water-plop
+- "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-3-s3429.html>: water-plop
+- "Tiny Splash (by dslrguide)" by dslrguide (CC0 1.0), <https://freesound.org/people/dslrguide/sounds/321490>: splash-plunge
+- "Splash-eau-goudron1.wav (by rombart)" by rombart (CC0 1.0), <https://freesound.org/people/rombart/sounds/186748>: splash-plunge
+- "Broken twigs #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-1-s1299.html>: twigs-snap
+- "Broken twigs #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-twigs-2-s1300.html>: twigs-snap
+- "Shoes in the Water" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/shoes-in-the-water-s0690.html>: step-puddle
+- "Small ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-ratchet-s0794.html>: ratchet-wrench
+- "Large ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/large-ratchet-s0795.html>: ratchet-wrench
+- "Swing, very loaded" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/swing-very-loaded-s1093.html>: swing-creak
+- "Squeaky metal bed" by richwise (CC0 1.0), <https://freesound.org/people/richwise/sounds/871185/>: bed-creak
+- "Glass Tap 2" by CJspellsfish (CC0 1.0), <https://freesound.org/people/CJspellsfish/sounds/668383>: glass-tap
+- "Water bubbles" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-bubbles-s0150.html>: straw-bubbles
+- "Water Bubble #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-bubble-2-s0183.html>: straw-bubbles
+- "Sword Through the Air" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/sword-through-the-air-s0128.html>: knife-swish
+- "Knife Swish 1.wav (by jawbutch)" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344403>: knife-swish
+- "Whip crack #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-4-s2952.html>: whip-crack
+- "Whip crack #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-3-s2951.html>: whip-crack
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html>: land-wood
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html>: land-wood
+
+The tunes were written for this game (art/sounds.py).
+
+---
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
