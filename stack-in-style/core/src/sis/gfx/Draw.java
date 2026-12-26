@@ -60,6 +60,7 @@ public final class Draw {
         plain = g.program(FIG_V, PLAIN_F, p); names(plain, plainU, "o", "b", "s", "r", "k", "w", "a", "m");
         ball = g.program(FIG_V, BALL_F, p); names(ball, ballU, "o", "b", "s", "k", "l", "e", "r");
         flat = g.program(FLAT_V, FLAT_F, new String[]{"p", "q"}); flatU = g.uniform(flat, "s");
+        print(g);
         shade = new int[][]{g.target(SOFT, true), g.target(SOFT, true)};
         used = 0;
     }
@@ -212,6 +213,65 @@ public final class Draw {
         for (int i = 0; i < 24; i++) {
             float p = i * 0.2618f, q = p + 0.2618f;
             point(x, y, 0.12f, 0.06f, 0.05f, a); point(x + rx * (float) Math.cos(p), y + ry * (float) Math.sin(p), 0.12f, 0.06f, 0.05f, 0); point(x + rx * (float) Math.cos(q), y + ry * (float) Math.sin(q), 0.12f, 0.06f, 0.05f, 0);
+        }
+    }
+
+    // ---- Plain print on pale cards -------------------------------------------------------------------------------
+
+    /** Torn paper with a soft shadow; places are in card heights from the middle. */
+    private static final String CARD_F = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform vec4 r, k; varying vec2 t, c;"
+        + "float n(float x) { return sin(x * 5.1 + r.w) * 0.5 + sin(x * 11.7 + r.w * 2.3) * 0.3 + sin(x * 27.0 + r.w * 0.7) * 0.2; }"
+        + "float b(vec2 q) { vec2 e = abs(q) - vec2(r.x, r.y) + 0.10; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.10; }"
+        + "void main() { vec2 q = (vec2(t.x, 1.0 - t.y) - 0.5) * 2.0 * (r.xy + r.z); float d = b(q) + 0.018 * n(q.x + q.y * 1.7) + 0.012 * n(q.y * 3.0 - q.x * 2.0 + 4.0);"
+        + "float s = 0.42 * smoothstep(0.10, -0.10, b(q - vec2(0.035, -0.06))), a = smoothstep(0.012, -0.012, d), g = fract(sin(dot(floor(q * 46.0), vec2(12.9, 78.2))) * 43758.5);"
+        + "vec3 f = k.rgb * (0.97 + 0.03 * g + 0.02 * n(q.x * 0.7 + q.y)); f = mix(f, vec3(1.0, 0.985, 0.95), smoothstep(-0.055, -0.02, d)); f *= 1.0 - 0.10 * smoothstep(0.35, -0.6, q.y / max(0.01, r.y));"
+        + "float o = a + s * (1.0 - a); gl_FragColor = vec4(mix(vec3(0.10, 0.05, 0.04), f, a / max(o, 0.001)), o * k.a); }";
+    private static final String TEXT_F = "precision mediump float; uniform sampler2D a; uniform vec4 w, k; uniform vec4 e; varying vec2 t, c;"
+        + "void main() { float s = texture2D(a, w.xy + t * w.zw).r; gl_FragColor = vec4(k.rgb, k.a * smoothstep(0.5 - e.x, 0.5 + e.x, s)); }";
+    private int card, text, letters;
+    private final int[] cardU = new int[5], textU = new int[7];
+    private final float[] advance = new float[256];
+    private final int[] cell = new int[256];
+
+    private void print(Gl g) {
+        String[] p = {"p"};
+        card = g.program(FIG_V, CARD_F, p); names(card, cardU, "o", "b", "s", "r", "k");
+        text = g.program(FIG_V, TEXT_F, p); names(text, textU, "o", "b", "s", "a", "w", "k", "e");
+        Pic l = art.device.picture("art/print.png"); letters = g.texture(l.w, l.h, l.rgba, false);
+        String[] q; try { q = new String(art.device.file("art/print.txt"), "UTF-8").trim().split("\n"); } catch (java.io.UnsupportedEncodingException e) { throw new RuntimeException(e); }
+        for (int i = 0; i < q.length; i++) { String[] v = q[i].split(" "); int c = Integer.parseInt(v[0]); advance[c] = Float.parseFloat(v[1]); cell[c] = c == 32 ? -1 : i; }
+    }
+
+    /** A card with its middle at x, y; seed gives each its own torn edge. */
+    public void card(float x, float y, float cw, float ch, int colour, float seed, float a) {
+        if (casting || a <= 0) return;
+        flush();
+        float m = 0.14f, bw = cw + 2 * m * ch, bh = ch + 2 * m * ch;
+        gl.use(card);
+        gl.set4(cardU[0], x - bw / 2, y - bh / 2, 0, 0); gl.set4(cardU[1], bw, 0, 0, bh); gl.set4(cardU[2], 1 / w, 1 / h, 0, 0);
+        gl.set4(cardU[3], cw / ch / 2, 0.5f, m, seed % 6.28f); gl.set4(cardU[4], (colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, a);
+        gl.bind(quad, TWO); gl.drawTriangles(0, 6);
+    }
+
+    /** How wide a line of print is, for letters of one em. */
+    public float width(String s) { float t = 0; for (int i = 0; i < s.length(); i++) t += advance[s.charAt(i) & 255]; return t; }
+
+    /** A line of print with its middle at x and its foot at y; size is one em in pixels. */
+    public void text(String s, float x, float y, float size, int colour, float a) {
+        if (casting || a <= 0) return;
+        flush();
+        x -= width(s) * size / 2;
+        gl.use(text); gl.sampler(textU[3], 0); gl.bindTexture(0, letters);
+        gl.set4(textU[2], 1 / w, 1 / h, 0, 0); gl.set4(textU[5], (colour >> 16 & 255) / 255f, (colour >> 8 & 255) / 255f, (colour & 255) / 255f, a);
+        gl.set4(textU[6], Math.min(0.4f, 24f / 255 * 40 / size * 0.7f), 0, 0, 0);
+        gl.bind(quad, TWO);
+        for (int i = 0; i < s.length(); i++) {
+            int c = s.charAt(i) & 255, n = cell[c]; float b = size * 64 / 40;
+            if (n >= 0 && advance[c] > 0) {
+                gl.set4(textU[0], x - size * 10 / 40, y - size * 18 / 40, 0, 0); gl.set4(textU[1], b, 0, 0, b); gl.set4(textU[4], n % 16 / 16f, n / 16 / 8f, 1 / 16f, 1 / 8f);
+                gl.drawTriangles(0, 6);
+            }
+            x += advance[c] * size;
         }
     }
 }
