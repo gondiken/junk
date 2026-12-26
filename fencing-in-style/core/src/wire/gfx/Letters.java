@@ -17,7 +17,7 @@ public final class Letters {
     public float width(String t, float size) { float x = 0; for (int i = 0; i < t.length(); i++) { G g = all.get(t.charAt(i)); x += g == null ? 0.55f : g.w; } return x * size; }
     /** Writes text from x on the line y; shown runs from 0 to 1 as the wire is bent into place. */
     public void write(Wire w, String t, float x, float y, float z, float size, float thick, float shown) {
-        float at = x, full = 0, len = 0; int os = w.sub, sd = w.sides; w.sub = size > 0.25f ? 3 : 2; w.sides = size > 0.25f ? 8 : 6;
+        float at = x, full = 0, len = 0; w.rough = 0; int os = w.sub, sd = w.sides; w.sub = size > 0.25f ? 3 : 2; w.sides = size > 0.25f ? 8 : 6;
         if (shown < 1) { for (int i = 0; i < t.length(); i++) { G g = all.get(t.charAt(i)); if (g != null) for (float[] s : g.s) full += s.length / 2; } full *= shown; }
         float lx = -99, ly = 0; boolean on = false; int k = 0;
         for (int i = 0; i < t.length(); i++) {

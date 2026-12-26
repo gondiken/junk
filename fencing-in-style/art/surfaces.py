@@ -42,4 +42,18 @@ v=150+ring*20+fib*8-pore*34+noise(h,w,1.7,ax=1,ay=1,seed=15)*8
 for kx,ky,r in ((430,120,34),(1500,190,24),(980,395,20)):
     d=np.sqrt(((X-kx)/1.35)**2+(Y-ky)**2); v-=np.exp(-(d/(r*.42))**2)*66; v-=np.exp(-((d-r*.62)/3.)**2)*18*(1+.4*np.sin(d*1.6))
 v-=np.exp(-((Y-256)/1.6)**2)*70+np.exp(-((Y-0)/1.6)**2)*50+np.exp(-((h-Y)/1.6)**2)*50
-save(np.stack([v*1.06+16,v*.90+8,v*.70+2],-1),'wood.jpg',88); save(relief(ring*.35+fib*.16-pore*.6,.9),'wood_n.jpg',88)
+# A shelf that has been used: rubbed pale patches, dents, cuts across the grain, cracks along it, a glue ring, ink and paint, old nail holes.
+rng=np.random.default_rng(23); D=np.zeros((h,w),np.float32); dirt=np.zeros((h,w),np.float32); pale=np.clip(noise(h,w,1.5,ax=1.2,ay=2.2,seed=31)-.30,0,2)*19
+def spot(x,y,rx,ry,a=0.):
+    dx=(X-x+w/2)%w-w/2; dy=(Y-y+h/2)%h-h/2; return ((dx*np.cos(a)+dy*np.sin(a))/rx)**2+((-dx*np.sin(a)+dy*np.cos(a))/ry)**2
+for i in range(46): D+=np.exp(-spot(rng.uniform(0,w),rng.uniform(6,320),rng.uniform(4,15),rng.uniform(2.5,7),rng.normal(0,.6)))*rng.uniform(.4,1)
+for i in range(70): D+=np.exp(-spot(rng.uniform(0,w),rng.uniform(4,320),rng.uniform(14,70),rng.uniform(.7,1.5),rng.normal(0,1.0) if i%3 else rng.normal(1.5,.2)))*rng.uniform(.4,1.1)
+for x,y,L in ((300,64,190),(1180,150,260),(1760,40,150),(820,290,210),(1500,282,170)):
+    t=np.clip(1-((X-x)/L)**2,0,1); D+=1.6*np.sqrt(t)*np.exp(-((Y-y-5*np.sin(X*.021+y)-2*np.sin(X*.083))/(1.0+1.3*t))**2)
+for x,y,r in ((690,110,40),(1890,170,33)):
+    q=np.sqrt(spot(x,y,1,.62)); dirt+=np.exp(-((q-r)/2.6)**2)*(.55+.45*np.sin(np.arctan2(Y-y,X-x)*2+x))*.8
+for i in range(26): dirt+=np.clip(1.4-spot(rng.uniform(0,w),rng.uniform(4,250),(r:=rng.uniform(1.5,5)),r*.6),0,1)*rng.uniform(.4,1)
+for x in (120,1010,1940): dirt+=np.clip(1.5-spot(x,284,4.5,4.5),0,1)*1.6
+soil=np.clip(noise(h,w,1.7,ax=1,ay=1.5,seed=33)-.4,0,2)*15
+v=v+pale-soil-np.clip(D,0,2)*30-np.clip(dirt,0,1.6)*46
+save(np.stack([v*1.06+16-pale*.3,v*.90+8+pale*.25,v*.70+2+pale*.7],-1),'wood.jpg',88); save(relief(ring*.35+fib*.16-pore*.6-D*2.2,.9),'wood_n.jpg',88)

@@ -125,7 +125,7 @@ public final class App {
         reach(); if (!paused && !(line && lives <= 0)) scoreboard(dt); bursts(g); if (coach != null) coach.draw(s, dt); names(dt); if (paused) pauseSign(); else if (d.phase == Duel.OVER) endSigns(dt); else corner(dt);
     }
     private void props(int place, float watch) {
-        if (stillAt != place || stillL != s.left || stillR != s.right) { s.drop(still); still = Props.still(place, s.left, s.right); stillAt = place; stillL = s.left; stillR = s.right; } s.add(still, 0, 0, 0, 1); Props.moving(s.hang, place, s.left, s.right, time, watch, fright);
+        int which = place + (screen == HOME ? 10 : 0); if (stillAt != which || stillL != s.left || stillR != s.right) { s.drop(still); still = Props.still(place, s.left, s.right, screen == HOME); stillAt = which; stillL = s.left; stillR = s.right; } s.add(still, 0, 0, 0, 1); Props.moving(s.hang, place, s.left, s.right, time, watch, fright);
     }
     /** A wire along the front of the shelf with a bead for each: that is as far as a lunge reaches. Once the rival stands inside it, the bead opens into a ring. */
     private void reach() {

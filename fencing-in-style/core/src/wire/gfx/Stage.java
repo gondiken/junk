@@ -7,16 +7,17 @@ public final class Stage {
     private static final String LIGHT = "uniform vec4 u_lamp; uniform vec4 u_glow; uniform vec4 u_dim; uniform vec4 u_pool;\n"
         + "vec3 tone(vec3 c){ c=c*(1.0+c*0.12)/(1.0+c*0.42); return pow(c,vec3(0.4545)); }\n"
         + "float pool(vec3 p){ vec2 d=(p.xy-u_pool.xy)*vec2(0.62,1.0); return mix(1.0,exp(-dot(d,d)*u_pool.w),u_pool.z); }\n";
-    private static final String WIRE_V = HEAD + "attribute vec3 a_pos; attribute vec3 a_nor; attribute vec4 a_col; uniform mat4 u_mvp; uniform vec4 u_move; varying vec3 v_pos; varying vec3 v_nor; varying vec4 v_col;\n"
-        + "void main(){ vec3 p=a_pos*u_move.w+u_move.xyz; v_pos=p; v_nor=a_nor; v_col=a_col; gl_Position=u_mvp*vec4(p,1.0); }";
-    private static final String WIRE_F = HEAD + LIGHT + "uniform vec4 u_eye; uniform vec4 u_wall; uniform vec4 u_wood; varying vec3 v_pos; varying vec3 v_nor; varying vec4 v_col;\n"
-        + "float h(vec3 p){ return fract(sin(dot(floor(p),vec3(12.99,78.23,37.72)))*43758.55); }\n"
+    private static final String WIRE_V = HEAD + "attribute vec3 a_pos; attribute vec3 a_nor; attribute vec4 a_col; attribute vec2 a_run; uniform mat4 u_mvp; uniform vec4 u_move; varying vec3 v_pos; varying vec3 v_nor; varying vec4 v_col; varying vec2 v_run;\n"
+        + "void main(){ vec3 p=a_pos*u_move.w+u_move.xyz; v_pos=p; v_nor=a_nor; v_col=a_col; v_run=a_run; gl_Position=u_mvp*vec4(p,1.0); }";
+    private static final String WIRE_F = HEAD + LIGHT + "uniform vec4 u_eye; uniform vec4 u_wall; uniform vec4 u_wood; varying vec3 v_pos; varying vec3 v_nor; varying vec4 v_col; varying vec2 v_run;\n"
+        + "float h(float p){ return fract(sin(mod(p,997.0)*12.9898)*4375.85); }\n"
+        + "float wave(float p){ float i=floor(p),f=p-i; f=f*f*(3.0-2.0*f); return mix(h(i),h(i+1.0),f); }\n"
         + "void main(){ vec3 n=normalize(v_nor); vec3 e=normalize(u_eye.xyz-v_pos); vec3 l=normalize(u_lamp.xyz-v_pos); float g=v_col.a;\n"
-        // Drawn wire has fine streaks and dull patches.
-        + " float dull=0.80+0.20*sin(v_pos.x*31.0+v_pos.y*23.0)*sin(v_pos.y*47.0-v_pos.x*13.0)+0.10*(h(v_pos*420.0)-0.5);\n"
+        // Worked by hand: dull and bright lengths, streaks along it, and nips from the pliers where bare metal shows.
+        + " float along=wave(v_run.x*0.45); float dull=0.66+0.42*wave(v_run.x*0.17+40.0)+0.10*sin(v_run.y*4.0+along*5.0); float cell=floor(v_run.x/13.0); float at=v_run.x/13.0-cell; float nip=step(0.52,h(cell+3.0))*smoothstep(0.10,0.02,abs(at-0.2-0.6*h(cell)))*smoothstep(-0.1,0.9,sin(v_run.y+6.28*h(cell+9.0)))*smoothstep(0.35,0.6,g)*step(g,0.92); vec3 base=mix(v_col.rgb,v_col.rgb*0.55+vec3(0.13,0.12,0.105),nip*0.8);\n"
         + " vec3 r=reflect(-e,n); float up=r.y*0.5+0.5; vec3 room=mix(u_wood.rgb*0.45,u_wall.rgb*0.75,smoothstep(0.35,0.62,up)); room=mix(room,u_glow.rgb*0.95,smoothstep(0.80,0.97,dot(r,normalize(l+vec3(0.0,0.35,0.0)))));\n"
-        + " float p=pool(v_pos); float d=max(dot(n,l),0.0); float f=pow(1.0-max(dot(n,e),0.0),4.0); vec3 hv=normalize(l+e); float s=pow(max(dot(n,hv),0.0),60.0);\n"
-        + " vec3 amb=mix(u_wood.rgb,u_wall.rgb,n.y*0.4+0.6)*0.55*u_glow.a*(0.4+0.6*p); vec3 c=v_col.rgb*(amb+u_glow.rgb*d*1.05*p)*dull; c+=(room*(0.10+0.55*f)*g*dull+u_glow.rgb*s*1.3*g)*p; gl_FragColor=vec4(tone(c),1.0); }";
+        + " float p=pool(v_pos); float d=max(dot(n,l),0.0); float f=pow(1.0-max(dot(n,e),0.0),4.0); vec3 hv=normalize(l+e); float nh=max(dot(n,hv),0.0); float s=pow(nh,38.0)*(0.25+1.25*along*along)+pow(nh,160.0)*2.2*along+nip*pow(nh,8.0)*0.35;\n"
+        + " vec3 amb=mix(u_wood.rgb,u_wall.rgb,n.y*0.4+0.6)*0.55*u_glow.a*(0.4+0.6*p); vec3 c=base*(amb+u_glow.rgb*d*1.05*p)*dull; c+=(room*(0.10+0.55*f)*g*dull+u_glow.rgb*s*1.3*g)*p; gl_FragColor=vec4(tone(c),1.0); }";
     private static final String FLAT_V = HEAD + "attribute vec3 a_pos; attribute vec3 a_nor; uniform mat4 u_mvp; uniform vec4 u_move; uniform vec4 u_fat; void main(){ gl_Position=u_mvp*vec4(a_pos*u_move.w+u_move.xyz+a_nor*u_fat.x,1.0); gl_Position.z=0.0; }";
     private static final String FLAT_F = HEAD + "uniform vec4 u_col; void main(){ gl_FragColor=u_col; }";
     private static final String WALL_V = HEAD + "attribute vec3 a_pos; uniform mat4 u_mvp; varying vec3 v_pos; void main(){ v_pos=a_pos; gl_Position=u_mvp*vec4(a_pos,1.0); }";
@@ -35,7 +36,7 @@ public final class Stage {
     private static final String WOOD_V = HEAD + "attribute vec3 a_pos; attribute vec3 a_nor; attribute vec2 a_uv; uniform mat4 u_mvp; varying vec3 v_pos; varying vec3 v_nor; varying vec2 v_uv; void main(){ v_pos=a_pos; v_nor=a_nor; v_uv=a_uv; gl_Position=u_mvp*vec4(a_pos,1.0); }";
     private static final String WOOD_F = HEAD + LIGHT + "uniform vec4 u_wall; uniform vec4 u_wood; uniform vec4 u_eye; uniform vec4 u_map; uniform sampler2D u_tex; uniform sampler2D u_rel; uniform sampler2D u_sha; varying vec3 v_pos; varying vec3 v_nor; varying vec2 v_uv;\n"
         + "float sh(vec2 q){ return texture2D(u_sha,q).r; }\n"
-        + "void main(){ vec3 a=texture2D(u_tex,v_uv).rgb; a=a*a*2.7; vec3 r=texture2D(u_rel,v_uv).rgb*2.0-1.0; vec3 n=normalize(v_nor); float top=step(0.7,n.y); n=normalize(n+(top>0.5?vec3(r.x,0.0,-r.y):vec3(r.x,r.y,0.0))*0.55); vec3 l=u_lamp.xyz-v_pos; float d2=dot(l,l); l/=sqrt(d2); vec3 e=normalize(u_eye.xyz-v_pos);\n"
+        + "void main(){ vec3 a=texture2D(u_tex,v_uv).rgb; a=a*a*2.7; float worn=smoothstep(0.12,0.40,v_nor.y*v_nor.z); a=mix(a,a*1.15+vec3(0.16,0.15,0.13),worn); vec3 r=texture2D(u_rel,v_uv).rgb*2.0-1.0; vec3 n=normalize(v_nor); float top=step(0.7,n.y); n=normalize(n+(top>0.5?vec3(r.x,0.0,-r.y):vec3(r.x,r.y,0.0))*0.55); vec3 l=u_lamp.xyz-v_pos; float d2=dot(l,l); l/=sqrt(d2); vec3 e=normalize(u_eye.xyz-v_pos);\n"
         + " vec2 q=(v_pos.xz-u_map.xy)*u_map.zw+0.5; vec2 o=vec2(0.0011,0.005); float s=(sh(q)*2.0+sh(q+o)+sh(q-o)+sh(q+vec2(o.x,-o.y))+sh(q+vec2(-o.x,o.y))+sh(q+vec2(o.x*1.8,0.0))+sh(q-vec2(o.x*1.8,0.0)))/8.0*top;\n"
         + " float p=pool(v_pos); float d=max(dot(n,l),0.0)*(0.35+0.65*u_lamp.w/d2); float g=pow(max(dot(n,normalize(l+e)),0.0),22.0)*0.20+pow(1.0-max(dot(n,e),0.0),4.0)*0.18*top; float c=mix(1.0,0.45+0.55*smoothstep(0.0,0.30,v_pos.z),top);\n"
         + " vec3 col=a*u_wood.rgb*(u_glow.rgb*d*1.12*(1.0-s)*p+u_dim.rgb*u_dim.a*0.95*c*(0.55+0.45*p)*(1.0-0.3*s)); col+=(u_glow.rgb*g*(1.0-s*0.8)*p)*a*0.9; gl_FragColor=vec4(tone(col),1.0); }";
@@ -56,7 +57,7 @@ public final class Stage {
     /** The lamp's own swing, and how tight its pool of light is. */
     public float winX = 0, eyeX = 0, lampX = 0, pool = 0, poolX = 0, poolY = 1;
     public float left = -3.4f, right = 3.4f; /** Height of the shelf's ends when it rocks: rise per metre. */ public float tilt = 0;
-    private int pw, pf, pl, po; private int[][] u = new int[4][]; private int plaster, relief, oak, grain, sWall, sShelf, fWall, fShelf, wallB, woodB; private float builtL = 99, builtR = 99;
+    private int pw, pf, pl, po; private int[][] u = new int[4][]; private int boardN; private int plaster, relief, oak, grain, sWall, sShelf, fWall, fShelf, wallB, woodB; private float builtL = 99, builtR = 99;
     private final float[] turn = new float[16], tipped = new float[16], sm2 = new float[16], mvp = new float[16], proj = new float[16], view = new float[16], sm = new float[16]; private final Files files; private float ex, ey, ez, pitch, tanV;
     private static final String[] NAMES = {"u_mvp", "u_move", "u_lamp", "u_glow", "u_dim", "u_pool", "u_eye", "u_wall", "u_wood", "u_fat", "u_col", "u_shelf", "u_map", "u_win", "u_tex", "u_rel", "u_sha"};
     private static final int MVP = 0, MOVE = 1, LAMP = 2, GLOW = 3, DIM = 4, POOL = 5, EYE = 6, WALL = 7, WOOD = 8, FAT = 9, COL = 10, SHELF = 11, MAP = 12, WIN = 13, TEX = 14, REL = 15, SHA = 16;
@@ -65,7 +66,7 @@ public final class Stage {
     public Stage(Files f) { files = f; letters = new Letters(f); place(0); }
     private int tex(String n, boolean repeat) { Pic p = files.picture(n); return gl.texture(p.w, p.h, p.rgba, repeat); }
     public void created(Gl g) {
-        gl = g; String[] a3 = {"a_pos", "a_nor", "a_col"};
+        gl = g; String[] a3 = {"a_pos", "a_nor", "a_col", "a_run"};
         pw = gl.program(WIRE_V, WIRE_F, a3); pf = gl.program(FLAT_V, FLAT_F, a3); pl = gl.program(WALL_V, WALL_F, new String[]{"a_pos"}); po = gl.program(WOOD_V, WOOD_F, new String[]{"a_pos", "a_nor", "a_uv"});
         int[] ps = {pw, pf, pl, po}; for (int i = 0; i < 4; i++) { u[i] = new int[NAMES.length]; for (int k = 0; k < NAMES.length; k++) u[i][k] = gl.uniform(ps[i], NAMES[k]); }
         plaster = tex("plaster.jpg", true); relief = tex("plaster_n.jpg", true); oak = tex("wood.jpg", true); grain = tex("wood_n.jpg", true);
@@ -126,13 +127,17 @@ public final class Stage {
         if (left != builtL || right != builtR) board();
         gl.use(pl); int[] n = u[2]; light(n); gl.set4(n[SHELF], left - 0.25f, right + 0.25f, DEEP, tilt); gl.set4(n[MAP], mx, my, 0.5f / hx, 0.5f / hy); gl.set4(n[WIN], win[0] + winX, win[1], win[2], 0);
         gl.bindTexture(0, plaster); gl.bindTexture(1, relief); gl.bindTexture(2, sWall); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(wallB, new int[]{3}); gl.drawTriangles(0, 6);
-        gl.use(po); n = u[3]; light(n); gl.setMatrix(n[MVP], tipped); gl.set4(n[MAP], mx, bz, 0.5f / hx, 0.5f / 0.62f); gl.bindTexture(0, oak); gl.bindTexture(1, grain); gl.bindTexture(2, sShelf); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(woodB, new int[]{3, 3, 2}); gl.drawTriangles(0, 24);
+        gl.use(po); n = u[3]; light(n); gl.setMatrix(n[MVP], tipped); gl.set4(n[MAP], mx, bz, 0.5f / hx, 0.5f / 0.62f); gl.bindTexture(0, oak); gl.bindTexture(1, grain); gl.bindTexture(2, sShelf); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(woodB, new int[]{3, 3, 2}); gl.drawTriangles(0, boardN);
         gl.use(pw); n = u[0]; light(n); gl.setMatrix(n[MVP], tipped); draw(live, n[MOVE], HERE); gl.setMatrix(n[MVP], mvp); draw(hang, n[MOVE], HERE); for (int i = 0; i < still.size(); i++) draw(still.get(i), n[MOVE], moves.get(i));
         if (over.count > 0) { gl.depth(false, false); gl.depth(true, true); draw(over, n[MOVE], HERE); }
     }
     private void board() {
-        builtL = left; builtR = right; float a = left - 0.25f, b = right + 0.25f, d = DEEP, t = -THICK, k = 1 / 4.2f; float[] o = new float[24 * 8]; int i = 0;
-        i = quad(o, i, a, 0, d, b, 0, d, b, 0, 0, a, 0, 0, 0, 1, 0, a * k, 0.49f, b * k, 0.01f); i = quad(o, i, a, t, d, b, t, d, b, 0, d, a, 0, d, 0, 0, 1, a * k + 0.3f, 0.62f, b * k + 0.3f, 0.52f);
+        builtL = left; builtR = right; float a = left - 0.25f, b = right + 0.25f, d = DEEP, t = -THICK, k = 1 / 4.2f; int n = Math.max(2, Math.round((b - a) / 0.035f)); float[] o = new float[(12 + n * 24) * 8]; int i = 0; boardN = 12 + n * 24;
+        // The edge to the front has been knocked and rubbed for years: its corner is worn off, more in some places, with a chip here and there.
+        float[] cut = new float[n + 1], low = new float[n + 1]; for (int q = 0; q <= n; q++) { float x = a + (b - a) * q / n; cut[q] = 0.011f + 0.005f * (float) Math.sin(x * 5.3) + 0.004f * (float) Math.sin(x * 17.1 + 1) + (float) Math.max(0, Math.sin(x * 2.9 + 2) * Math.sin(x * 11.7) - 0.80) * 0.13f; low[q] = t + 0.0015f * (float) Math.sin(x * 9.1) + 0.0015f * (float) Math.sin(x * 23.7) + (float) Math.max(0, Math.sin(x * 3.7) * Math.sin(x * 13.3) - 0.90) * 0.08f; }
+        for (int q = 0; q < n; q++) { float x0 = a + (b - a) * q / n, x1 = a + (b - a) * (q + 1) / n, c0 = cut[q], c1 = cut[q + 1], g = (c1 - c0) / (x1 - x0) * 0.5f;
+            i = quad(o, i, x0, 0, d - c0, x1, 0, d - c1, x1, 0, 0, x0, 0, 0, 0, 1, 0, x0 * k, 0.49f, x1 * k, 0.01f); i = quad(o, i, x0, -c0, d, x1, -c1, d, x1, 0, d - c1, x0, 0, d - c0, g, 0.7f, 0.7f, x0 * k, 0.47f, x1 * k, 0.45f);
+            i = quad(o, i, x0, low[q], d, x1, low[q + 1], d, x1, -c1, d, x0, -c0, d, 0, 0, 1, x0 * k + 0.3f, 0.62f, x1 * k + 0.3f, 0.52f); i = quad(o, i, x0, low[q], d - 0.05f, x1, low[q + 1], d - 0.05f, x1, low[q + 1], d, x0, low[q], d, 0, -1, 0, x0 * k, 0.62f, x1 * k, 0.60f); }
         i = quad(o, i, a, t, 0, a, t, d, a, 0, d, a, 0, 0, -1, 0, 0, 0.1f, 0.62f, 0.13f, 0.52f); quad(o, i, b, t, d, b, t, 0, b, 0, 0, b, 0, d, 1, 0, 0, 0.1f, 0.62f, 0.13f, 0.52f);
         if (woodB >= 0) gl.delete(woodB); woodB = gl.buffer(o, o.length, false);
     }

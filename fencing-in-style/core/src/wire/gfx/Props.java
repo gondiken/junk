@@ -5,25 +5,25 @@ public final class Props {
     private Props() { }
     private static float sin(float a) { return (float) Math.sin(a); }
     private static float cos(float a) { return (float) Math.cos(a); }
-    private static final int[] TONE = {0x6b5a48, 0x4f6a70, 0x5a6f86, 0x6e3f34, 0x26304e, 0x5d5a3a};
-    private static final float T = 0.0085f, Z = 0.10f;
+    private static final int[] TONE = {0x6b5a48, 0x4f6a70, 0x5a6f86, 0x6e3f34, 0x3a4668, 0x5d5a3a};
+    private static final float T = 0.0105f, Z = 0.12f;
 
-    /** Bends the still things of a place; left and right are the ends of the shelf. */
-    public static Wire still(int place, float left, float right) {
-        Wire w = new Wire(); w.sides = 6; w.sub = 3; w.color(TONE[place], 0.5f);
+    /** Bends the still things of a place; left and right are the ends of the shelf. At home they leave room for the signs. */
+    public static Wire still(int place, float left, float right, boolean home) {
+        Wire w = new Wire(); w.rough = 1; w.sides = 6; w.sub = 3; w.color(TONE[place], 0.75f);
         switch (place) {
             case 0: spool(w, left - 0.65f, 1.35f); pliers(w, right + 0.75f, 1.25f); plant(w, right + 0.02f, 0); break;
             case 1: rail(w, left - 1.5f, left - 0.1f, 2.05f); pan(w, left - 1.15f, 2.02f, 0.17f); pan(w, left - 0.62f, 2.02f, 0.13f); whisk(w, left - 0.24f, 2.02f); fishbone(w, right + 0.8f, 1.35f); kettle(w, right + 0.0f, 0); break;
             case 2: boat(w, right + 0.95f, 1.0f, 0.62f); boat(w, 0.4f, 1.95f, 0.20f); lighthouse(w, left - 0.75f, 0.35f); waves(w, right + 0.3f, right + 1.8f, 0.82f); waves(w, left - 1.5f, left - 0.35f, 0.30f); anchor(w, right + 0.02f); break;
             case 3: bunting(w, left - 1.4f, right + 1.4f, 2.42f); tent(w, right + 1.0f, 0.55f); break;
-            case 4: roofs(w, left - 1.9f, right + 1.9f); break;
+            case 4: if (home) { roofs(w, left - 1.9f, -1.7f, false); roofs(w, 1.45f, right + 1.9f, false); } else roofs(w, left - 1.9f, right + 1.9f, true); break;
             default: column(w, left - 0.75f); column(w, right + 0.75f); swag(w, left - 0.75f, right + 0.75f, 2.45f); vase(w, right + 0.02f, 0);
         }
         return w;
     }
     /** Bends what moves. watch is where the fencers are; the cat follows them. */
     public static void moving(Wire w, int place, float left, float right, float t, float watch, float fright) {
-        w.sides = 6; w.sub = 3; w.color(TONE[place], 0.5f); w.warp = null;
+        w.sides = 6; w.sub = 3; w.color(TONE[place], 0.75f); w.warp = null; w.rough = 0.7f; w.seed = 5;
         cat(w, left - 0.0f, 0.18f, t, watch, fright, place);
         switch (place) {
             case 0: mobile(w, right - 0.8f, 2.52f, t, 0); break;
@@ -33,6 +33,7 @@ public final class Props {
             case 4: moon(w, right + 0.55f, 1.85f, t); for (int i = 0; i < 6; i++) { float x = left - 0.6f + i * 1.35f, y = 2.02f + 0.16f * sin(i * 2.3f), tw = 0.9f + 0.12f * sin(t * 2.1f + i * 1.9f); w.begin(T * 0.4f); w.p(x, y + 0.06f, Z); w.p(x, 3.4f, Z); w.end(false); star(w, x, y, 0.062f * tw, sin(t * 0.7f + i)); } break;
             default: chandelier(w, 0, 2.62f, t);
         }
+        w.rough = 0;
     }
 
     // ---- Studio
@@ -50,7 +51,7 @@ public final class Props {
         w.begin(T * 1.25f); w.p(x - 0.11f, 0.02f, z); w.p(x - 0.22f, 0.02f, z + 0.05f); w.p(x - 0.29f, 0.10f + tail * 0.5f, z + 0.04f); w.p(x - 0.25f + tail, 0.20f + 0.02f * fright, z); w.p(x - 0.30f + tail * 1.6f, 0.27f, z); w.end(false);
         // The head: round, two ears, whiskers, eyes that follow.
         w.begin(T * 1.1f); float[][] h = {{-0.075f, -0.01f}, {-0.075f, 0.045f}, {-0.07f, 0.12f + 0.02f * fright}, {-0.025f, 0.075f}, {0.025f, 0.075f}, {0.07f, 0.12f + 0.02f * fright}, {0.075f, 0.045f}, {0.075f, -0.01f}, {0.035f, -0.055f}, {-0.035f, -0.055f}}; for (float[] p : h) w.p(hx + p[0], hy + p[1], z + 0.03f); w.end(true);
-        float o = 0.016f * look, blink = (t * 0.21f) % 1 > 0.97f ? 0.2f : 1; for (int s = -1; s <= 1; s += 2) { w.begin(T * 0.6f); for (int i = 0; i < 6; i++) { float a = i * 1.047f; w.p(hx + s * 0.03f + o + cos(a) * 0.015f, hy + 0.02f + sin(a) * (0.015f + 0.006f * fright) * blink, z + 0.045f); } w.end(true); if (blink > 0.5f) w.bead(hx + s * 0.03f + o * 1.5f, hy + 0.02f, z + 0.05f, 0.0065f); w.begin(T * 0.4f); w.p(hx + s * 0.02f + o, hy - 0.018f, z + 0.05f); w.p(hx + s * 0.11f + o, hy - 0.008f, z + 0.05f); w.end(false); w.begin(T * 0.4f); w.p(hx + s * 0.02f + o, hy - 0.024f, z + 0.05f); w.p(hx + s * 0.105f + o, hy - 0.036f, z + 0.05f); w.end(false); } w.bead(hx + o, hy - 0.012f, z + 0.052f, 0.007f);
+        float o = 0.016f * look, blink = (t * 0.21f) % 1 > 0.97f ? 0.2f : 1; for (int s = -1; s <= 1; s += 2) { w.begin(T * 0.6f); for (int i = 0; i < 6; i++) { float a = i * 1.047f; w.p(hx + s * 0.03f + o + cos(a) * 0.015f, hy + 0.02f + sin(a) * (0.015f + 0.006f * fright) * blink, z + 0.045f); } w.end(true); if (blink > 0.5f) w.bead(hx + s * 0.03f + o * 1.5f, hy + 0.02f, z + 0.05f, 0.0065f); w.seed = 20 + 10 * s; w.begin(T * 0.4f); w.p(hx + s * 0.02f + o, hy - 0.018f, z + 0.05f); w.p(hx + s * 0.11f + o, hy - 0.008f, z + 0.05f); w.end(false); w.begin(T * 0.4f); w.p(hx + s * 0.02f + o, hy - 0.024f, z + 0.05f); w.p(hx + s * 0.105f + o, hy - 0.036f, z + 0.05f); w.end(false); } w.bead(hx + o, hy - 0.012f, z + 0.052f, 0.007f); w.seed = 40;
     }
     // ---- Kitchen
     private static void rail(Wire w, float a, float b, float y) { w.begin(T * 1.2f); w.p(a, y, Z); w.p(b, y, Z); w.end(false); nail(w, a, y); nail(w, b, y); }
@@ -70,12 +71,30 @@ public final class Props {
     private static void bunting(Wire w, float a, float b, float y) { int n = 5; float s = (b - a) / n; for (int i = 0; i < n; i++) { w.begin(T * 0.7f); for (int k = 0; k <= 8; k++) { float q = k / 8f; w.p(a + (i + q) * s, y - 0.24f * 4 * q * (1 - q) * 0.6f, Z); } w.end(false); for (int k = 1; k < 7; k++) { float q = k / 7f, x = a + (i + q) * s, h = y - 0.144f * 4 * q * (1 - q); w.begin(T * 0.7f); w.p(x - 0.05f, h, Z); w.p(x, h - 0.12f, Z + 0.02f); w.p(x + 0.05f, h, Z); w.sharp(); } } }
     private static void tent(Wire w, float x, float y) { w.begin(T); w.p(x - 0.55f, y, Z); w.p(x - 0.50f, y + 0.42f, Z); w.p(x - 0.62f, y + 0.44f, Z); w.p(x - 0.22f, y + 0.66f, Z); w.p(x, y + 1.02f, Z); w.p(x + 0.22f, y + 0.66f, Z); w.p(x + 0.62f, y + 0.44f, Z); w.p(x + 0.50f, y + 0.42f, Z); w.p(x + 0.55f, y, Z); w.end(false); for (int i = -2; i <= 2; i++) { w.begin(T * 0.8f); w.p(x, y + 1.0f, Z); w.p(x + i * 0.10f, y + 0.64f, Z + 0.05f); w.p(x + i * 0.22f, y + 0.42f, Z + 0.06f); w.p(x + i * 0.22f, y, Z + 0.05f); w.end(false); } w.begin(T); w.p(x, y + 1.02f, Z); w.p(x, y + 1.22f, Z); w.p(x + 0.16f, y + 1.17f, Z); w.p(x, y + 1.12f, Z); w.end(false); w.begin(T); for (int i = 0; i <= 10; i++) w.p(x - 0.60f + 0.12f * i, y + 0.43f - (i % 2) * 0.06f, Z + 0.04f); w.end(false); }
     // ---- Night
-    private static void moon(Wire w, float x, float y, float t) { float a = 0.06f * sin(t * 0.6f); w.color(0xe8cf8a, 0.6f); w.begin(T * 0.5f); w.p(x, y + 0.27f, Z); w.p(x, 3.4f, Z); w.end(false); w.begin(T * 1.5f); for (int i = 0; i <= 10; i++) { float q = a + 1.1f + i * 0.42f; w.p(x + cos(q) * 0.28f, y + sin(q) * 0.28f, Z + 0.02f); } for (int i = 10; i >= 0; i--) { float q = a + 1.25f + i * 0.39f; w.p(x + 0.11f + cos(q) * 0.21f, y + 0.02f + sin(q) * 0.225f, Z + 0.02f); } w.end(true); w.color(TONE[4], 0.5f); }
-    private static void star(Wire w, float x, float y, float s, float a) { w.color(0xd9c27c, 0.6f); w.begin(T * 0.9f); for (int i = 0; i <= 10; i++) { float q = i * 0.6283f + 1.571f + a * 0.2f, r = i % 2 == 0 ? s : s * 0.42f; w.p(x + cos(q) * r, y + sin(q) * r, Z + 0.02f); } w.sharp(); w.color(TONE[4], 0.5f); }
-    private static void roofs(Wire w, float a, float b) { w.begin(T); float x = a; int i = 0; while (x < b) { float n = 0.36f + 0.16f * ((i * 7) % 5) / 4f, h = 0.62f + 0.34f * ((i * 5 + 2) % 7) / 6f; w.p(x, h, 0.06f); if (i % 3 == 1) { w.p(x + n / 2, h + 0.24f, 0.06f); w.p(x + n, h, 0.06f); } else if (i % 3 == 2) { w.p(x + n * 0.4f, h, 0.06f); w.p(x + n * 0.4f, h + 0.14f, 0.06f); w.p(x + n * 0.6f, h + 0.14f, 0.06f); w.p(x + n * 0.6f, h, 0.06f); w.p(x + n, h, 0.06f); } else { w.p(x + n, h, 0.06f); } x += n; i++; } w.sharp(); x = a; i = 0; while (x < b) { float n = 0.36f + 0.16f * ((i * 7) % 5) / 4f, h = 0.62f + 0.34f * ((i * 5 + 2) % 7) / 6f; if (i % 2 == 0) { w.begin(T * 0.7f); w.p(x + 0.10f, h - 0.12f, 0.06f); w.p(x + 0.10f, h - 0.26f, 0.06f); w.p(x + 0.20f, h - 0.26f, 0.06f); w.p(x + 0.20f, h - 0.12f, 0.06f); w.p(x + 0.10f, h - 0.12f, 0.06f); w.sharp(); } x += n; i++; } }
+    private static void moon(Wire w, float x, float y, float t) { float a = 0.06f * sin(t * 0.6f); w.color(0xe8cf8a, 0.6f); w.begin(T * 0.5f); w.p(x, y + 0.27f, Z); w.p(x, 3.4f, Z); w.end(false); w.begin(T * 1.5f); for (int i = 0; i <= 10; i++) { float q = a + 1.1f + i * 0.42f; w.p(x + cos(q) * 0.28f, y + sin(q) * 0.28f, Z + 0.02f); } for (int i = 10; i >= 0; i--) { float q = a + 1.25f + i * 0.39f; w.p(x + 0.11f + cos(q) * 0.21f, y + 0.02f + sin(q) * 0.225f, Z + 0.02f); } w.end(true); w.color(TONE[4], 0.75f); }
+    private static void star(Wire w, float x, float y, float s, float a) { w.color(0xd9c27c, 0.6f); w.begin(T * 0.9f); for (int i = 0; i <= 10; i++) { float q = i * 0.6283f + 1.571f + a * 0.2f, r = i % 2 == 0 ? s : s * 0.42f; w.p(x + cos(q) * r, y + sin(q) * r, Z + 0.02f); } w.sharp(); w.color(TONE[4], 0.75f); }
+    /** A row of houses, each bent from its own length of wire and tied to the next. Eyes where the wire turns, windows hung from the eaves, a few of them lit. */
+    private static void roofs(Wire w, float a, float b, boolean windows) {
+        float x = a, last = 0.7f; for (int i = 0; x < b; i++) {
+            float n = 0.42f + 0.18f * ((i * 7) % 5) / 4f, h = 0.62f + 0.34f * ((i * 5 + 2) % 7) / 6f, z = 0.09f + 0.05f * ((i * 3) % 4) / 3f, sag = 0.022f * sin(i * 2.7f), foot = Math.min(h, last) - 0.05f, e = x + n - 0.012f; int kind = i % 4;
+            w.color(TONE[4], 0.75f); w.begin(T * 1.1f); w.p(x - 0.03f, foot + 0.02f, z); w.p(x + 0.010f, foot - 0.02f, z); w.p(x + 0.012f, h, z);
+            if (kind == 1) { w.p(x + n / 2 + sag, h + 0.25f, z + 0.02f); w.p(e, h + sag, z); }
+            else if (kind == 2) { w.p(x + n * 0.30f, h + 0.13f, z); w.p(x + n * 0.30f, h + 0.27f, z + 0.02f); w.p(x + n * 0.48f, h + 0.27f + sag * 0.5f, z + 0.02f); w.p(x + n * 0.48f, h + 0.20f, z); w.p(e, h - 0.02f, z); }
+            else if (kind == 3) { w.p(x + n * 0.34f, h + 0.02f, z); w.p(x + n * 0.40f, h + 0.24f, z); w.p(x + n * 0.52f, h + 0.42f, z + 0.02f); w.p(x + n * 0.64f, h + 0.24f, z); w.p(x + n * 0.68f, h + 0.02f, z); w.p(e, h + sag, z); }
+            else w.p(e, h + sag, z);
+            w.p(e, h - 0.16f, z); w.sharp();
+            if (kind == 1) w.ring(x + n / 2 + sag, h + 0.272f, z + 0.02f, 0.022f, T * 0.8f, 0, 0); if (kind == 3) w.bead(x + n * 0.52f, h + 0.435f, z + 0.02f, 0.017f);
+            if (kind == 2) { w.begin(T * 0.7f); for (int k = 0; k < 9; k++) w.p(x + n * 0.39f + 0.03f * sin(k * 1.5f) * (0.4f + k * 0.12f) + 0.008f * k, h + 0.29f + 0.026f * k, z + 0.02f); w.end(false); }
+            if (i > 0) w.wrap(x - 0.004f, foot - 0.035f, z, x + 0.002f, foot + 0.035f, z, 0.019f, T * 0.55f, 4); last = h;
+            if (windows && kind != 3 && i % 5 != 4) { float l = x + n * (kind == 2 ? 0.56f : 0.30f), t = h - 0.10f, r = l + 0.115f, d = t - 0.15f; boolean lit = i % 3 == 1; w.color(lit ? 0xb8964e : TONE[4], 0.75f); w.begin(T * 0.6f); w.p(l + 0.057f, h + 0.01f, z); w.p(l + 0.060f, t, z); w.end(false);
+                w.begin(T * 0.85f); w.p(l, t, z); w.p(l + 0.004f, d, z); w.p(r, d + 0.006f, z); w.p(r - 0.004f, t + 0.004f, z); w.p(l - 0.012f, t, z); w.sharp(); w.begin(T * 0.55f); w.p(l + 0.057f, t, z + 0.008f); w.p(l + 0.059f, d, z + 0.008f); w.end(false); w.begin(T * 0.55f); w.p(l, t - 0.072f, z + 0.012f); w.p(r, t - 0.070f, z + 0.012f); w.end(false); }
+            x += n;
+        }
+        w.color(TONE[4], 0.75f);
+    }
     // ---- Palace
     private static void column(Wire w, float x) { for (int i = -1; i <= 1; i++) { w.begin(T * 0.9f); w.p(x + i * 0.10f, 0.20f, Z + 0.03f * (1 - Math.abs(i))); w.p(x + i * 0.085f, 2.0f, Z + 0.03f * (1 - Math.abs(i))); w.end(false); } for (int s = -1; s <= 1; s += 2) { w.begin(T); w.p(x, 2.08f, Z); w.p(x + s * 0.13f, 2.10f, Z); w.p(x + s * 0.20f, 2.03f, Z); w.p(x + s * 0.14f, 1.97f, Z); w.p(x + s * 0.11f, 2.03f, Z); w.p(x + s * 0.15f, 2.045f, Z); w.end(false); } w.begin(T * 1.2f); w.p(x - 0.20f, 2.13f, Z); w.p(x + 0.20f, 2.13f, Z); w.end(false); for (int i = 0; i < 2; i++) { w.begin(T * 1.2f); w.p(x - 0.14f - 0.04f * i, 0.20f - 0.07f * i, Z); w.p(x + 0.14f + 0.04f * i, 0.20f - 0.07f * i, Z); w.end(false); } }
     private static void swag(Wire w, float a, float b, float y) { int n = 4; float s = (b - a) / n; for (int r = 0; r < 2; r++) for (int i = 0; i < n; i++) { w.begin(T * 0.9f); for (int k = 0; k <= 6; k++) { float q = k / 6f; w.p(a + (i + q) * s, y - (0.10f + 0.07f * r) * 4 * q * (1 - q), Z); } w.end(false); if (r == 0) { w.begin(T * 0.8f); w.p(a + i * s, y, Z); w.p(a + i * s - 0.03f, y - 0.14f, Z); w.p(a + i * s + 0.03f, y - 0.14f, Z); w.end(true); } } }
-    private static void chandelier(Wire w, float x, float y, float t) { float a = 0.03f * sin(t * 0.8f); w.color(0x8a6f2a, 0.8f); w.begin(T * 0.7f); w.p(x, 3.6f, 0.2f); w.p(x + a * 0.6f, y, 0.2f); w.end(false); for (int i = -2; i <= 2; i++) { if (i == 0) continue; float s = i * 0.19f; w.begin(T); w.p(x + a, y, 0.2f); w.p(x + a + s * 0.5f, y - 0.12f, 0.2f); w.p(x + a + s, y - 0.06f + a * s, 0.2f); w.p(x + a + s, y + 0.0f + a * s, 0.2f); w.end(false); w.bead(x + a + s, y + 0.02f + a * s, 0.2f, 0.014f); } w.color(TONE[5], 0.5f); }
+    private static void chandelier(Wire w, float x, float y, float t) { float a = 0.03f * sin(t * 0.8f); w.color(0x8a6f2a, 0.8f); w.begin(T * 0.7f); w.p(x, 3.6f, 0.2f); w.p(x + a * 0.6f, y, 0.2f); w.end(false); for (int i = -2; i <= 2; i++) { if (i == 0) continue; float s = i * 0.19f; w.begin(T); w.p(x + a, y, 0.2f); w.p(x + a + s * 0.5f, y - 0.12f, 0.2f); w.p(x + a + s, y - 0.06f + a * s, 0.2f); w.p(x + a + s, y + 0.0f + a * s, 0.2f); w.end(false); w.bead(x + a + s, y + 0.02f + a * s, 0.2f, 0.014f); } w.color(TONE[5], 0.75f); }
     private static void vase(Wire w, float x, float y) { float[] r = {0.06f, 0.11f, 0.10f, 0.045f, 0.07f}, h = {0.012f, 0.10f, 0.20f, 0.29f, 0.35f}; for (int i = 0; i < 5; i++) { w.begin(T); for (int q = 0; q < 10; q++) { float a = q * 0.628f; w.p(x + cos(a) * r[i], y + h[i], 0.22f + sin(a) * r[i]); } w.end(true); } for (int s = -1; s <= 1; s += 2) { w.begin(T); for (int i = 0; i < 5; i++) w.p(x + s * r[i], y + h[i], 0.22f); w.end(false); } for (int i = 0; i < 4; i++) { float a = 0.9f + i * 0.45f; w.begin(T * 0.8f); w.p(x, y + 0.33f, 0.22f); w.p(x + cos(a) * 0.12f, y + 0.33f + sin(a) * 0.24f, 0.22f); w.end(false); w.ring(x + cos(a) * 0.14f, y + 0.33f + sin(a) * 0.28f, 0.22f, 0.035f, T * 0.8f, 0, 0); } }
 }

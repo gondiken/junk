@@ -17,9 +17,10 @@ public final class Face {
         f.p(w, 0.082f + n[0] * 0.55f, 0.012f + n[1] * 0.6f, 0); f.p(w, 0.082f + n[0], -0.012f + n[1] - n[2], 0); f.p(w, 0.086f + n[0] * 0.25f, -0.028f - n[2], 0); f.p(w, 0.096f, -0.044f - n[2] * 0.7f, 0); f.p(w, 0.080f, -0.055f, 0); f.p(w, 0.094f, -0.068f, 0); f.p(w, 0.080f, -0.080f, 0); f.p(w, 0.090f + j, -0.104f, 0); f.p(w, 0.062f + j, -0.126f, 0); f.p(w, 0.010f, -0.108f, 0.02f); f.p(w, -0.035f, -0.060f, 0.05f); w.end(false);
         // Mouth: turns up or down with the mood.
         w.begin(R * 0.62f); f.p(w, 0.084f, -0.056f, 0.012f); f.p(w, 0.062f, -0.058f - Math.max(0, mood) * 0.006f, 0.045f); f.p(w, 0.034f, -0.058f + mood * 0.026f, 0.062f); w.end(false); if (mood > 0.45f) { w.begin(R * 0.55f); f.p(w, 0.084f, -0.064f, 0.012f); f.p(w, 0.062f, -0.082f, 0.045f); f.p(w, 0.034f, -0.058f + mood * 0.026f, 0.062f); w.end(false); }
+        w.seed = w.seed / 100 * 100 + 95; // the grin has one wire more
         // Eye: a ring with a bead, which blinks; brow above it.
         float blink = (clock * 0.37f) % 1 > 0.965f ? 0.15f : 1, ex = 0.045f, ey = 0.026f, open = blink * (1 + 0.15f * Math.abs(mood)); w.begin(R * 0.55f); for (int i = 0; i < 8; i++) { float a = i * 0.7854f; f.p(w, ex + cos(a) * 0.021f, ey + sin(a) * 0.017f * open * (mood > 0.5f && sin(a) < 0 ? 0.5f : 1), 0.066f - cos(a) * 0.012f); } w.sub = 3; w.end(true);
-        if (blink > 0.5f) f.bead(w, ex + 0.008f, ey - 0.003f * Math.max(0, -mood), 0.070f, R * 0.72f);
+        if (blink > 0.5f) f.bead(w, ex + 0.008f, ey - 0.003f * Math.max(0, -mood), 0.070f, R * 0.72f); w.seed = w.seed / 100 * 100 + 97; // whether it blinks or not
         w.begin(R * (0.75f + 0.25f * l.brow)); f.p(w, ex - 0.032f, ey + 0.034f + (mood < 0 ? mood * 0.016f : mood * 0.010f), 0.070f); f.p(w, ex - 0.002f, ey + 0.044f + 0.012f * Math.max(0, mood), 0.074f); f.p(w, ex + 0.030f, ey + 0.036f - Math.min(0, mood) * 0.018f, 0.052f); w.end(false);
         // Ear.
         w.begin(R * 0.62f); f.p(w, -0.030f, 0.030f, 0.088f); f.p(w, -0.050f, 0.034f, 0.098f); f.p(w, -0.056f, 0.006f, 0.098f); f.p(w, -0.038f, -0.020f, 0.090f); f.p(w, -0.030f, -0.004f, 0.090f); f.p(w, -0.042f, 0.012f, 0.094f); w.end(false);

@@ -159,21 +159,21 @@ public final class Body implements Wire.Warp {
 
     /** Bends the whole figure. */
     public void bend(Wire w) {
-        w.warp = this; world = false; R = 0.0125f * look.thick; w.sides = 6; w.sub = 3;
+        w.warp = this; world = false; R = 0.0125f * look.thick; w.sides = 6; w.sub = 3; w.rough = 0.8f; int kinks = dir > 0 ? 100 : 500;
         float hx = bodyX + s[HIPX], hy = s[HIPY] + jump, lean = s[LEAN], st = look.stout, sl = sin(lean), cl = cos(lean); // hips and the line of the back
         float nx = hx + sl * 0.52f, ny = hy + cl * 0.52f; // base of the neck
         float shx = hx + sl * 0.45f + 0.05f, shy = hy + cl * 0.45f; int m = look.metal; float po = look.polish;
         // ---- Legs, the far one first. Each is one wire round thigh, calf and foot.
-        for (int i = 1; i >= 0; i--) {
+        for (int i = 1; i >= 0; i--) { w.seed = kinks + 20 * i;
             float ax = foot[i], ay = 0.075f + lift[i] + (jump > 0 ? 0 : 0), z = i == 0 ? 0.075f : -0.085f, px = hx + (i == 0 ? 0.035f : -0.035f); boolean back = i == 1; float ex = ax - px, ey = ay - hy, l = (float) Math.sqrt(ex * ex + ey * ey), most = THIGH + SHIN - 0.004f; if (l > most) { ax = px + ex / l * most; ay = hy + ey / l * most; if (ay < 0.075f) ay = 0.075f; }
             joint(px, hy, ax, ay, THIGH, SHIN, back ? -1 : 1); if (back && l > 0.80f) { /* nearly straight */ } leg(w, px, hy, j[0], j[1], ax, ay, z, back, lift[i], m, po, st);
         }
         // ---- Trunk: an outline of chest and back, with rings round it that show its depth.
-        ink(w, m, po); float b = st; w.begin(R);
+        w.seed = kinks + 40; ink(w, m, po); float b = st; w.begin(R);
         trunk(w, hx, hy, sl, cl, -0.085f * b, -0.03f, 0.02f); trunk(w, hx, hy, sl, cl, -0.075f * b, 0.13f, 0.02f); trunk(w, hx, hy, sl, cl, -0.105f * b, 0.30f, 0.01f); trunk(w, hx, hy, sl, cl, -0.095f, 0.43f, 0); trunk(w, hx, hy, sl, cl, -0.03f, 0.505f, -0.01f); trunk(w, hx, hy, sl, cl, 0.05f, 0.49f, -0.01f); trunk(w, hx, hy, sl, cl, 0.115f * b, 0.40f, 0); trunk(w, hx, hy, sl, cl, 0.135f * b, 0.28f, 0.01f); trunk(w, hx, hy, sl, cl, 0.085f * b + 0.06f * (b - 1), 0.13f, 0.02f); trunk(w, hx, hy, sl, cl, 0.095f * b, -0.01f, 0.02f); trunk(w, hx, hy, sl, cl, 0.01f, -0.055f, 0.02f); w.end(true);
         // The jacket: coloured wire wound round and round, from the waist to the collar.
-        w.color(look.color, 0.5f); w.sides = 5; w.sub = 2; w.begin(R * 0.80f); int rounds = 13; for (int i = 0; i <= rounds * 8; i++) { float g = i / (rounds * 8f), h = 0.150f + 0.318f * g, a = i * 0.7854f, r = (0.083f + 0.040f * sin(Math.min(1, g * 1.35f) * 1.9f) - 0.055f * Math.max(0, g - 0.80f) / 0.2f) * b; trunk(w, hx, hy, sl, cl, 0.010f + cos(a) * r, h, sin(a) * 0.98f * r); } w.end(false); w.sides = 6; w.sub = 3;
-        sash(w, hx, hy, sl, cl, b);
+        w.color(look.color, 0.5f); w.rough = 0.35f; w.sides = 5; w.sub = 2; w.begin(R * 0.80f); int rounds = 13; for (int i = 0; i <= rounds * 8; i++) { float g = i / (rounds * 8f), h = 0.150f + 0.318f * g, a = i * 0.7854f, r = (0.083f + 0.040f * sin(Math.min(1, g * 1.35f) * 1.9f) - 0.055f * Math.max(0, g - 0.80f) / 0.2f) * b; trunk(w, hx, hy, sl, cl, 0.010f + cos(a) * r, h, sin(a) * 0.98f * r); } w.end(false); w.sides = 6; w.sub = 3;
+        sash(w, hx, hy, sl, cl, b); w.rough = 0.8f; w.seed = kinks + 60;
         // ---- The arm behind.
         float bsx = shx - 0.10f, bsy = shy - 0.01f, bhx = hx + s[BACKX] + sl * 0.3f, bhy = s[BACKY] + jump + (hy - 0.80f) * 0.5f; float d = (float) Math.hypot(bhx - bsx, bhy - bsy), mx = UPPER + FORE - 0.01f; if (d > mx) { bhx = bsx + (bhx - bsx) / d * mx; bhy = bsy + (bhy - bsy) / d * mx; }
         float ez = -0.13f;
@@ -182,11 +182,11 @@ public final class Body implements Wire.Warp {
         float goal = by() ? 3.1416f : ease((bhy - bsy + 0.12f) / 0.24f) * 3.1416f; backTurn += Math.max(-pass, Math.min(pass, goal - backTurn)); ez -= elbow(bsx, bsy, bhx, bhy, -1, backTurn);
         seen[0] = j[0] - bsx; seen[1] = j[1] - bsy; seen[2] = bsy; arm(w, bsx, bsy, -0.09f, j[0], j[1], ez, bhx, bhy, -0.12f, m, po); hand(w, j[0], j[1], bhx, bhy, -0.12f);
         // ---- The head on its neck.
-        head(w, nx, ny, lean);
+        w.seed = kinks + 90; w.rough = 0.4f; head(w, nx, ny, lean); w.rough = 0.8f; w.seed = kinks + 200;
         // ---- The arm with the blade.
         float hax = hx + s[HANDX] + sl * 0.25f, hay = s[HANDY] + jump + (hy - 0.80f) * 0.55f, hz = 0.12f + s[HANDZ]; d = (float) Math.hypot(hax - shx, hay - shy); if (d > mx) { hax = shx + (hax - shx) / d * mx; hay = shy + (hay - shy) / d * mx; }
         joint(shx, shy, hax, hay, UPPER, FORE, 1); float above = j[1] - Math.max(shy, hay); if (above > 0.05f) over = true; else if (above < -0.03f) over = false; armTurn += Math.max(-pass, Math.min(pass, (over ? 3.1416f : 0) - armTurn)); float az = 0.13f + elbow(shx, shy, hax, hay, 1, armTurn); seen[3] = j[0] - shx; seen[4] = j[1] - shy; arm(w, shx, shy, 0.09f, j[0], j[1], az, hax, hay, hz, m, po);
-        blade(w, hax, hay, hz); w.warp = null;
+        w.rough = 0; blade(w, hax, hay, hz); w.warp = null;
     }
     /** An elbow swings from one side of the arm to the other over time, never at once. */
     private float bent, backTurn, armTurn; private boolean over;
@@ -205,19 +205,24 @@ public final class Body implements Wire.Warp {
         float n1x = -t1y, n1y = t1x, n2x = -t2y, n2y = t2x, nkx = n1x + n2x, nky = n1y + n2y, nl = (float) Math.hypot(nkx, nky) + 1e-5f; nkx /= nl; nky /= nl; float b = 0.85f + 0.15f * st;
         // The foot points at the rival in front, and a little aside behind; its heel stays down while the toes lift.
         float toe = back ? 0.135f : 0.185f, pitch = back ? -Math.min(0.5f, Math.max(0, (hx - ax) - 0.55f) * 1.1f) - up * 2.0f : up * 2.6f, cp = cos(pitch), sp = sin(pitch); float fz = back ? 0.06f : 0;
-        w.begin(R); w.p(hx + n1x * 0.075f * b, hy + n1y * 0.075f * b, z); w.p(hx + t1x * l1 * 0.40f + n1x * 0.082f * b, hy + t1y * l1 * 0.40f + n1y * 0.082f * b, z + 0.02f); w.p(hx + t1x * l1 * 0.82f + n1x * 0.055f, hy + t1y * l1 * 0.82f + n1y * 0.055f, z + 0.02f); w.p(kx + nkx * 0.056f, ky + nky * 0.056f, z + 0.02f);
-        w.p(kx + t2x * l2 * 0.20f + n2x * 0.040f, ky + t2y * l2 * 0.20f + n2y * 0.040f, z + 0.02f); w.p(kx + t2x * l2 * 0.62f + n2x * 0.036f, ky + t2y * l2 * 0.62f + n2y * 0.036f, z + 0.02f); w.p(ax + n2x * 0.030f, ay + n2y * 0.030f + 0.012f, z + 0.02f);
+        w.begin(R); w.p(hx + n1x * 0.075f * b, hy + n1y * 0.075f * b, z, 1.16f); w.p(hx + t1x * l1 * 0.40f + n1x * 0.082f * b, hy + t1y * l1 * 0.40f + n1y * 0.082f * b, z + 0.02f, 1.14f); w.p(hx + t1x * l1 * 0.82f + n1x * 0.055f, hy + t1y * l1 * 0.82f + n1y * 0.055f, z + 0.02f); w.p(kx + nkx * 0.056f, ky + nky * 0.056f, z + 0.02f, 1.02f);
+        w.p(kx + t2x * l2 * 0.20f + n2x * 0.040f, ky + t2y * l2 * 0.20f + n2y * 0.040f, z + 0.02f); w.p(kx + t2x * l2 * 0.62f + n2x * 0.036f, ky + t2y * l2 * 0.62f + n2y * 0.036f, z + 0.02f); w.p(ax + n2x * 0.030f, ay + n2y * 0.030f + 0.012f, z + 0.02f, 0.84f);
         w.end(false); w.begin(R); w.p(hx - n1x * 0.075f * b, hy - n1y * 0.075f * b - 0.01f, z); w.p(hx + t1x * l1 * 0.30f - n1x * 0.078f * b, hy + t1y * l1 * 0.30f - n1y * 0.078f * b, z - 0.02f); w.p(hx + t1x * l1 * 0.75f - n1x * 0.050f, hy + t1y * l1 * 0.75f - n1y * 0.050f, z - 0.02f); w.p(kx - nkx * 0.036f, ky - nky * 0.036f, z - 0.02f);
-        w.p(kx + t2x * l2 * 0.28f - n2x * 0.066f, ky + t2y * l2 * 0.28f - n2y * 0.066f, z - 0.02f); w.p(kx + t2x * l2 * 0.48f - n2x * 0.058f, ky + t2y * l2 * 0.48f - n2y * 0.058f, z - 0.02f); w.p(kx + t2x * l2 * 0.82f - n2x * 0.030f, ky + t2y * l2 * 0.82f - n2y * 0.030f, z - 0.02f); w.p(ax - n2x * 0.030f, ay - n2y * 0.030f, z - 0.02f); w.end(false);
+        w.p(kx + t2x * l2 * 0.28f - n2x * 0.066f, ky + t2y * l2 * 0.28f - n2y * 0.066f, z - 0.02f); w.p(kx + t2x * l2 * 0.48f - n2x * 0.058f, ky + t2y * l2 * 0.48f - n2y * 0.058f, z - 0.02f); w.p(kx + t2x * l2 * 0.82f - n2x * 0.030f, ky + t2y * l2 * 0.82f - n2y * 0.030f, z - 0.02f); w.p(ax - n2x * 0.030f, ay - n2y * 0.030f, z - 0.02f, 0.84f); w.end(false);
         // Knee: a short bow; ankle: wire wound round.
         w.begin(R * 0.7f); w.p(kx + nkx * 0.050f - t1x * 0.03f, ky + nky * 0.050f - t1y * 0.03f, z + 0.035f); w.p(kx + nkx * 0.012f, ky + nky * 0.012f, z + 0.055f); w.p(kx + nkx * 0.040f + t2x * 0.04f, ky + nky * 0.040f + t2y * 0.04f, z + 0.035f); w.end(false);
+        // The shin is a second length of wire, spliced on below the knee.
+        ink(w, bare(m), 0.9f); w.splice(kx + t2x * l2 * 0.05f + n2x * 0.050f, ky + t2y * l2 * 0.05f + n2y * 0.050f, z + 0.02f, kx + t2x * l2 * 0.19f + n2x * 0.041f, ky + t2y * l2 * 0.19f + n2y * 0.041f, z + 0.02f, R);
         w.color(look.color, 0.5f); float gx = ax - 0.045f, gy = ay - 0.062f; float[][] f = {{0.012f, 0.085f}, {0.075f, 0.052f}, {toe * 0.85f, 0.030f}, {toe + 0.035f, 0.016f}, {toe * 0.8f, 0.0f}, {0.06f, 0.004f}, {-0.012f, 0.0f}, {-0.030f, 0.030f}, {-0.022f, 0.085f}}; float hxp = back ? toe * 0.75f : -0.01f; // turns over the ball of the foot behind, over the heel in front
         w.begin(R * 1.08f); for (float[] q : f) { float px = q[0] - hxp, py = q[1]; w.p(gx + hxp + px * cp - py * sp, gy + px * sp + py * cp, z + fz * q[0] * 6 + (q == f[1] || q == f[5] ? 0.028f : 0)); } w.end(true);
         w.color(look.color, 0.5f); w.wrap(ax - t2x * 0.012f, ay - t2y * 0.012f + 0.006f, z, ax - t2x * 0.040f, ay - t2y * 0.040f + 0.006f, z, 0.036f, R * 0.6f, 2.2f);
     }
+    /** The same metal where it has been handled most. */
+    private static int bare(int c) { return ((c >> 16 & 255) * 2 + 0x9c) / 3 << 16 | ((c >> 8 & 255) * 2 + 0x94) / 3 << 8 | ((c & 255) * 2 + 0x88) / 3; }
     private void arm(Wire w, float ax, float ay, float az, float ex, float ey, float ez, float hx, float hy, float hz, int m, float po) {
         ink(w, m, po); float t1x = ex - ax, t1y = ey - ay, l1 = (float) Math.hypot(t1x, t1y) + 1e-5f, t2x = hx - ex, t2y = hy - ey, l2 = (float) Math.hypot(t2x, t2y) + 1e-5f; t1x /= l1; t1y /= l1; t2x /= l2; t2y /= l2; float n1x = -t1y, n1y = t1x, n2x = -t2y, n2y = t2x, kx = n1x + n2x, ky = n1y + n2y, nl = (float) Math.hypot(kx, ky) + 1e-5f; kx /= nl; ky /= nl;
         for (int i = 0; i < 2; i++) { float g = i == 0 ? 1 : -1, o = i == 0 ? 0.012f : -0.012f; w.begin(R * 0.95f); w.p(ax + n1x * 0.048f * g, ay + n1y * 0.048f * g, az + o); w.p(ax + t1x * l1 * 0.45f + n1x * 0.050f * g, ay + t1y * l1 * 0.45f + n1y * 0.050f * g, (az + ez) / 2 + o); w.p(ex + kx * 0.036f * g, ey + ky * 0.036f * g, ez + o); w.p(ex + t2x * l2 * 0.35f + n2x * 0.042f * g, ey + t2y * l2 * 0.35f + n2y * 0.042f * g, ez + (hz - ez) * 0.35f + o); w.p(hx + n2x * 0.022f * g, hy + n2y * 0.022f * g, hz + o); w.end(false); }
+        ink(w, bare(m), 0.9f); w.splice(ex + t2x * l2 * 0.07f + n2x * 0.037f, ey + t2y * l2 * 0.07f + n2y * 0.037f, ez + (hz - ez) * 0.07f + 0.012f, ex + t2x * l2 * 0.24f + n2x * 0.041f, ey + t2y * l2 * 0.24f + n2y * 0.041f, ez + (hz - ez) * 0.24f + 0.012f, R * 0.95f); ink(w, m, po);
         // The shoulder: a loop that ties the arm to the trunk.
         w.begin(R * 0.8f); for (int i = 0; i < 8; i++) { float a = i * 0.7854f; w.p(ax + cos(a) * 0.052f, ay + sin(a) * 0.052f, az * (0.80f + 0.25f * cos(a * 2))); } w.sub = 3; w.end(true); w.sub = 3;
         w.wrap(hx - t2x * 0.045f, hy - t2y * 0.045f, hz, hx - t2x * 0.012f, hy - t2y * 0.012f, hz, 0.028f, R * 0.55f, 2.2f);
