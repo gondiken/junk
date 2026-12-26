@@ -150,7 +150,7 @@ public final class Road {
         back(stop(19, ISLANDS, 13, "Numbers grow back", FAKES, 2, STEALS, 2, ZED)),
         back(stop(20, PLAIN, 17, "Numbers grow back", PASSES, 4, HOLD, 8, IVY, RIO, FAYE)),
         back(stop(21, SIDES, 13, "Right side pays more. Grow back", BIG, 4, CROSSES, 2, LUX, KITO)),
-        back(stop(22, ISLANDS, 15, "Numbers grow back", SHEETS, 6, BLOCKS, 2, ZED, BO, DEV)),
+        back(stop(22, ISLANDS, 13, "Numbers grow back", SHEETS, 6, BLOCKS, 2, ZED, BO, DEV)),
         back(keep(stop(23, CORNERS, 15, "Grow back. Keep the ball", LEAD, 5, GOLD, 5, IVY, ZED))),
         // The snow village: slippery ground, poor numbers.
         ice(stop(24, PLAIN, 13, "Slippery", LEAD, 4, FAKES, 2, NORA)),
@@ -158,7 +158,7 @@ public final class Road {
         ice(stop(26, CORNERS, 13, "Slippery", PASSES, 4, BIG, 3, NORA, OTTO)),
         straight(ice(stop(27, DEEP, 13, "Slippery. Numbers drop to 1", SHEETS, 7, LEAD, 4, NICO))),
         ice(ahead(stop(28, PLAIN, 15, "Slippery. They start with 2", HOLD, 11, STEALS, 2, BEAR, OTTO, NORA), 2)),
-        ice(straight(stop(29, ISLANDS, 15, "Slippery. Numbers drop to 1", SHEETS, 7, PASSES, 4, BEAR, NORA))),
+        ice(straight(stop(29, ISLANDS, 13, "Slippery. Numbers drop to 1", SHEETS, 7, PASSES, 4, BEAR, NORA))),
         // The night fair: everything together.
         stop(30, RICH, 21, "High numbers everywhere", BIG, 6, LEAD, 6, VERA),
         swish(back(stop(31, ISLANDS, 17, "Grow back. Only net: 1 more", SWISHES, 3, HOLD, 11, NICO, LUX))),

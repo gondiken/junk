@@ -437,7 +437,9 @@ public final class Figure {
         }
         for (int i = 0; i < FACE.x.length; i++) p.put(i, hx + (ux * FACE.x[i] * RX + vx * FACE.y[i] * RY) * size * big, hy + (uy * FACE.x[i] * RX + vy * FACE.y[i] * RY) * size * big, hd, FACE.x[i] * .05f, FACE.y[i] * .06f);
         piece(FACE, skin, 1.1f);
-        if (look.beard > 0) beard();
+        if (look.beard > 0 && M.cos(turned) > -.2f) beard();
+        // A bald head from behind has two folds in the neck.
+        if (look.cut == 5 && M.cos(turned) < -.5f) for (int i = 0; i < 2; i++) { onHead(MOUTH, M.PI, -.50f - .17f * i, .36f - .06f * i, .045f, .92f, 0, 1.4f); piece(MOUTH, shade, 0); }
         features(m, shade);
         hair();
         if (look.band != 0) band(.30f, .52f, look.band);

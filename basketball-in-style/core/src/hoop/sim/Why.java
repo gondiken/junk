@@ -7,7 +7,7 @@ public final class Why {
     private Why() {}
 
     /** A few words for a basket or miss of our side. */
-    public static final String[] OURS = {"Enough space", "Ran past", "The fake worked", "Wrong-footed them", "Good pass", "Second try", "Stole it", "Good timing!", "Let go early", "Let go late", "No space", "Blocked", "Too far", "They grabbed and missed", "They didn't jump"};
+    public static final String[] OURS = {"Enough space", "Ran past", "The fake worked", "Your turn worked", "Good pass", "Second try", "Stole it", "Good timing!", "Let go early", "Let go late", "No space", "Blocked", "Too far", "They grabbed and missed", "They didn't jump"};
     /** The same for theirs, said to us. */
-    public static final String[] THEIRS = {"You gave space", "They ran past", "You jumped at a fake", "You were wrong-footed", "Nobody at the pass", "Their second try", "They stole it", "They timed it well", "They were early", "They were late", "You crowded them", "Your block!", "Too far out", "You grabbed and missed", "You didn't jump"};
+    public static final String[] THEIRS = {"You gave space", "They ran past", "You jumped at a fake", "They turned sharply", "You left one free", "Their second try", "They stole it", "They timed it well", "They were early", "They were late", "You crowded them", "Your block!", "Too far out", "You grabbed and missed", "You didn't jump"};
 }

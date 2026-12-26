@@ -583,7 +583,7 @@ public final class Match {
         if (m.sinceSteal < 6 && m.open > .5f) return Why.STEAL;
         if (m.sinceBoard < 1.4f) return Why.BOARD;
         if (m.sinceCatch < 1.3f && m.open > .55f) return Why.PASS;
-        if (kind != Man.SHOOT && m.open > .3f) return Why.PAST;
+        if (kind != Man.SHOOT && m.open > .3f && blockers(m) == 0) return Why.PAST;
         if (m.open > .55f) return Why.SPACE;
         Man d = nearest(m);
         boolean near = d != null && M.len(d.x - m.x, d.z - m.z) < 2.2f && d.state != Man.JUMP && d.state != Man.LAND && d.y == 0;

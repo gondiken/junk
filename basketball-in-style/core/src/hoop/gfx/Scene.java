@@ -109,11 +109,22 @@ public final class Scene {
             if (o.sway > 0) lean += o.sway * M.sin(clock * o.speed + o.seed);
             if (o.drift > 0) x = ((x + clock * o.drift + 22) % 44 + 44) % 44 - 22;
             if (o.drift < 0) { x += .5f * M.sin(clock * o.speed + o.seed); y += .08f * M.sin(clock * o.speed * 1.4f + o.seed); }
-            if (!p.upright(o.c, eye, x, y, o.z, o.sx, o.sy, lean, o.seed)) continue;
+            // A long wall may reach past the eye when we look from the side: there it is cut off, and throws no shadow.
+            Cut c = o.c;
+            float sy = M.sin(eye.yaw), dz = (eye.z - o.z) * M.cos(eye.yaw), wide = Math.abs(o.sx) * o.c.half();
+            if (dz - Math.abs(sy) * (wide + Math.abs(x - eye.x)) < 3 && Math.abs(sy) > .01f) {
+                float at = (eye.x + (3 - dz) / sy - x) / o.sx;
+                if (sy * o.sx > 0 ? at >= o.c.half() : at <= -o.c.half()) continue;
+                if (at > -o.c.half() && at < o.c.half()) {
+                    c = new Cut(o.c.x.clone(), o.c.y, o.c.end, o.c.tri);
+                    for (int i = 0; i < c.x.length; i++) c.x[i] = sy * o.sx > 0 ? Math.max(at, c.x[i]) : Math.min(at, c.x[i]);
+                }
+            }
+            if (!p.upright(c, eye, x, y, o.z, o.sx, o.sy, lean, o.seed)) continue;
             if (!shown(o.c.x.length)) continue;
             float s = eye.scale(eye.depth);
-            p.shade(o.c, s * .06f, s * .09f, s * .09f, place.shade, .30f);
-            p.lay(o.c, o.color, 1);
+            if (c == o.c) p.shade(c, s * .06f, s * .09f, s * .09f, place.shade, .30f);
+            p.lay(c, o.color, 1);
         }
         if (!floorDone) ground();
         for (Place.Fan f : place.fans) if (f.z <= .5f) fan(f);

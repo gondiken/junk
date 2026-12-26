@@ -216,7 +216,7 @@ public final class Play {
             case Event.BLOCK: sound.play("slap", .9f, 1, pan); if (ours) blocks++; cheer = Math.max(cheer, .7f); if (coach == null) say("Blocked!", null, color(e.who.team), 1.2f); buzz = ours ? .8f : .5f; break;
             case Event.STEAL: sound.play("slap", .6f, 1.2f, pan); if (ours) steals++; if (coach == null) say(ours ? "Stolen!" : "They stole it", null, color(e.who.team), 1.2f); buzz = .6f; break;
             case Event.CUT_OFF: sound.play("slap", .5f, 1.1f, pan); if (ours) steals++; if (coach == null) say(ours ? "Pass caught!" : "They caught the pass", null, color(e.who.team), 1.2f); break;
-            case Event.STUMBLE: if (coach == null) say(ours ? "Wrong-footed" : "You lost them!", null, color(1 - e.who.team), 1.0f); cheer = Math.max(cheer, .5f); break;
+            case Event.STUMBLE: if (coach == null) say(ours ? "They lost you" : "You lost them!", null, color(1 - e.who.team), 1.0f); cheer = Math.max(cheer, .5f); break;
             case Event.CROSS: sound.play("squeak", .35f, .95f + .15f * M.hash((int) (clock * 50), 1), pan); break;
             case Event.BOUNCE: sound.play("bounce" + (bounces++ % 3), M.clamp(e.force * .11f, .08f, .8f), .97f + .06f * M.hash((int) (clock * 70), 2), pan); break;
             case Event.RIM: sound.play("rim", M.clamp(e.force * .16f, .08f, .8f), .96f + .08f * M.hash((int) (clock * 70), 4), pan); break;
@@ -424,7 +424,7 @@ public final class Play {
                 for (int i = 0; i < body.length; i++) {
                     if (i == l.shooter || !s.eye.see(q.x[i], 1.2f, q.z[i])) continue;
                     // Somebody behind hides nothing, but the two still melt into one another.
-                    bad += (s.eye.depth < d ? 1.5f : i == l.guard ? .6f : .2f) * M.smooth(.85f, .25f, Math.abs(s.eye.px - x) / m) * (j == 1 || j == 2 ? 2.2f : 1);
+                    bad += (s.eye.depth < d ? 2.4f : i == l.guard ? .6f : .2f) * M.smooth(.85f, .25f, Math.abs(s.eye.px - x) / m) * (j == 1 || j == 2 ? 2.2f : 1);
                 }
             }
             if (bad < best) { best = bad; side = c; }
@@ -525,6 +525,7 @@ public final class Play {
             k.sheet(k.wide / 2 - 35, 88, 9, 16, looks[look.ours ? 0 : g.side].shirt, .04f, 1.0f, 62);
             face(looks[look.ours ? 0 : g.side], k.wide / 2 - 35, 87.5f, 7);
             k.fit(Letters.SMALL, (look.ours ? Why.OURS : Why.THEIRS)[look.why], k.wide / 2 + 4, 88.2f, 6, .5f, 60, Kit.INK, 0);
+            k.sheet(k.wide / 2 + 4, 96.9f, 38, 5.8f, Kit.INK, .006f, .4f, 63);
             k.text("Tap to go on", k.wide / 2 + 4, 96.9f, 3.6f, .5f, Kit.CREAM);
         }
     }
@@ -615,8 +616,7 @@ public final class Play {
     private void words() {
         if (word == null || wordT > wordFor || g.phase == Match.OVER && extra == null) return;
         float in = M.smooth(0, .16f, wordT), out = M.smooth(wordFor - .18f, wordFor, wordT), y = 31 - k.top * .8f - (1 - in) * 6;
-        if (out > 0) y -= out * 30;
-        // On the side of whoever it is about, so that the hoop stays free.
+                // On the side of whoever it is about, so that the hoop stays free.
         float w = Kit.wide(Letters.SMALL, word, 4.6f), more = extra == null ? 0 : 15, all = w + 7 + more, size = 1;
         if (s.eye.see(0, Court.RIM, Court.HOOP_Z)) {
             float hoop = s.eye.px / k.u, half = 1.05f * s.eye.scale(s.eye.depth) / k.u, free = wordSide < 0 ? hoop - half - k.left - 5 : k.wide - k.right - 5 - hoop - half;
@@ -624,6 +624,7 @@ public final class Play {
         }
         all *= size; more *= size;
         float x = wordSide < 0 ? k.left + 4 + all / 2 : k.wide - k.right - 4 - all / 2;
+        x += wordSide * out * (all + 30);
         k.sheet(x, y, all, 10, Kit.CREAM, -.012f, 1.2f, 63);
         k.sheet(x - all / 2, y, 2.4f, 11, wordColor, .02f, .5f, 64);
         k.text(word, x + more / 2 + .6f, y + .1f, 4.6f * size, .5f, Kit.INK);

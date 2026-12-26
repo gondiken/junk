@@ -17,6 +17,14 @@ public final class Cut {
         this.tri = tri;
     }
 
+    private float half = -1;
+
+    /** How far it reaches to either side of its middle. */
+    public float half() {
+        if (half < 0) for (float q : x) half = Math.max(half, Math.abs(q));
+        return half;
+    }
+
     /** Straight cuts between points given as x, y, x, y... */
     public static Cut of(float... p) {
         int n = p.length / 2;

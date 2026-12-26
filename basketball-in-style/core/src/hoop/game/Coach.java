@@ -142,7 +142,7 @@ public final class Coach {
                 break;
             case Event.MISS:
                 if (ours) no(g.shotWhy == Why.BLOCKED ? "Blocked. I was close" : !in ? g.shotError < 0 ? "Too early" : "Too late" : "So close. Once more");
-                else if (lesson == GUARD) yes("No space, so I missed");
+                else if (lesson == GUARD) { if (g.shotOpen < .5f) yes("No space, so I missed"); else no("Too much space"); }
                 else if (waited) no("Now jump, too");
                 else no("Once more");
                 break;
