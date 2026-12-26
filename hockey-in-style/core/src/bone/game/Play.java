@@ -343,7 +343,8 @@ public final class Play {
         }
     }
 
-    private float stands;
+    private float stands, fromX, fromZ, streak;
+    private Skater ringOn;
 
     private void marks() {
         drift();
@@ -360,6 +361,13 @@ public final class Play {
         Skater me = m.me;
         if (me != null && (m.state == Match.PLAY || m.state == Match.DRAW)) {
             float p = 0.93f + 0.05f * U.sin(clock * 5);
+            // When another piece takes over, a streak leads the eye across.
+            if (ringOn != me) { if (ringOn != null && m.state == Match.PLAY) { fromX = ringOn.x; fromZ = ringOn.z; streak = 1; } ringOn = me; }
+            if (streak > 0) {
+                float t = 1 - streak, a = U.step(0.45f, 1, t);
+                w.path(U.mix(fromX, me.x, a), U.mix(fromZ, me.z, a), me.x, me.z, 0.13f, -clock * 14, 0xFFF0C8, 0.9f);
+                streak -= 1 / 60f / 0.45f;
+            }
             // Stopped in their pass, he reaches further, and the ring shows how far.
             stands = U.ease(stands, m.standsReady(me) ? 1 : 0, 9, 1 / 60f);
             float r = (0.98f + 0.75f * stands) * p;

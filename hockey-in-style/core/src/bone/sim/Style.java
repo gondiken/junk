@@ -26,6 +26,9 @@ public final class Style {
     public float draw = 0.42f;
     /** From how far it dares to shoot, and how far off the middle it likes to skate, metres. */
     public float range = 10.5f, lane = 2.6f;
+    /** How much further out it shoots at a keeper who stands right, just to try, metres. */
+    public float tries = 4.5f;
+    public Style tries(float v) { tries = v; return this; }
     /** The keeper. */
     public float quick = 2.6f, slow = 0.17f, out = 1.05f, glove = 0.42f, read;
 

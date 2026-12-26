@@ -664,8 +664,9 @@ public final class Match {
             else {
                 Skater s = nearest(0, null);
                 float a = reach(me), b = reach(s);
-                boolean idle = U.len(steerX, steerZ) < 0.1f;
-                if (s != me && chosen > (idle ? 0.35f : 0.9f) && a > b + (idle ? 0.8f : 3.2f)) { me = s; chosen = 0; }
+                // Under a finger, or stopped in a pass, a piece stays the player's until it is clearly out of play. Lifting the finger gives the nearest.
+                boolean kept = holding || unsteered < 1.5f && inPass(me);
+                if (s != me && (kept ? chosen > 1.6f && a > KEEP && a > b + 4 && !inPass(me) : chosen > 0.35f && a > b + 0.8f)) { me = s; chosen = 0; }
             }
         }
         float l = U.len(steerX, steerZ);
@@ -676,6 +677,15 @@ public final class Match {
             me.wantZ = steerZ / Math.max(1, l);
         } else if (state == PLAY && coming()) brain[0].meet(me);
         else me.wantX = me.wantZ = 0;
+    }
+
+    private static final float KEEP = 9;
+
+    /** Whether somebody stands between the rival with the puck and one of his mates, or in the way of a pass that is under way. */
+    private boolean inPass(Skater s) {
+        if (carrier == null) return goingTo != null && goingTo.side != s.side && U.line(s.x, s.z, px, pz, goingTo.x, goingTo.z) < 1.4f;
+        for (Skater o : all) if (o.side == carrier.side && o != carrier && o.out <= 0 && U.line(s.x, s.z, px, pz, o.x, o.z) < 1.4f) return true;
+        return false;
     }
 
     private float reach(Skater s) { return U.len(s.x + s.vx * 0.3f - px - pvx * 0.25f, s.z + s.vz * 0.3f - pz - pvz * 0.25f); }

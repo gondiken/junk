@@ -215,6 +215,8 @@ public final class Brain {
         for (Skater o : m.all) if (o.side != side && o.out <= 0) clear = Math.min(clear, U.line(o.x, o.z, m.px, m.pz, 0, goal));
         float hurry = pressure(c);
         boolean shoots = front && d < (m.empty && style.helps >= 1 ? 6 : style.range) && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
+        // A free way to the goal is worth a try, also when the keeper stands right: he may drop it.
+        if (side == 1 && !m.lesson && front && d < style.range + style.tries && clear > 0.6f) shoots = true;
         if (front && d < 5.2f && heldFor > 0.8f && clear > 0.5f) shoots = true;
         // Passing: the best place for the next touch.
         Skater best = null;

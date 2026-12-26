@@ -16,6 +16,7 @@ public final class Robots {
         int n;
         Skater had;
         float with, seen;
+        private float lift, wait2;
 
         Hand(Match m, int who, int seed) { this.m = m; this.who = who; n = seed * 1000; react = who == 5 ? 0.16f : 0.38f; }
 
@@ -88,7 +89,11 @@ public final class Robots {
         }
 
         void chase() {
-            Skater me = m.me;
+            Skater me = m.me, near = m.nearest(0, null);
+            // Lifts the finger for a moment when another one is much nearer.
+            if (lift > 0) { lift -= 1 / 60f; m.steerX = m.steerZ = 0; m.holding = false; return; }
+            if (near != me && near != null && U.len(near.x - m.px, near.z - m.pz) < U.len(me.x - m.px, me.z - m.pz) - 2.5f && wait2 < 0) { lift = 0.3f; wait2 = 1.2f; }
+            wait2 -= 1 / 60f;
             float d = U.len(m.px - me.x, m.pz - me.z), t = Math.min(0.7f, d / 9);
             steer(m.px + m.pvx * t - me.x, m.pz + m.pvz * t - me.z);
             if (m.carrier != null && m.carrier.side == 1 && d < 2.2f && wait < 0) { wait = 0.9f; flick(m.px - me.x, m.pz - me.z, 0.5f); }
