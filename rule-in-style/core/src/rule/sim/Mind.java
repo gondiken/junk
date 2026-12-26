@@ -146,13 +146,13 @@ public final class Mind {
         for (int k : c) {
             float s;
             switch (k) {
-                case G_THREADS: s = 4 + 4 * g[1]; break;
-                case G_SPEAR: s = w.army(me) < 2 ? 16 : 7; break;
+                case G_THREADS: s = World.threadGift(g[1]); break;
+                case G_SPEAR: s = w.army(me) < 2 ? 18 : 9; break;
                 case G_FOUNDER: s = site(w, v.at) >= 0 ? 22 * t[SPREAD] : 2; break;
                 case G_WALL: s = danger(w, v.at) ? 24 : 7; break;
                 case G_SHOP: s = 2 * Math.min(16, left); break;
                 case G_FOOD: s = 12 + g[1] * 2; break;
-                case G_GUARD: s = 14 * t[ARMY]; break;
+                case G_GUARD: s = 19 * t[ARMY]; break;
                 case G_STAR: s = 2 * star(w); break;
                 case G_FEAST: s = 3 * star(w); break;
                 case G_BEAST: s = 60; break;
@@ -426,7 +426,7 @@ public final class Mind {
             if (w.of[i] < 0 || w.owner(i) != me) continue;
             int it = w.item[i];
             World.Town v = w.towns.get(w.of[i]);
-            if (w.may(me, i, RICH)) { int[] b = MORE[w.work[i]]; think(w, i, RICH, (b[0] * (v.size >= MOST ? 0 : 1.9f * t[GROW]) + b[1] * 1.7f + b[2] * 1.6f * t[LEARN]) * h, w.cost(me, i, RICH)); }
+            if (w.may(me, i, RICH)) { int[] b = MORE[w.work[i]]; think(w, i, RICH, ((b[0] * (v.size >= MOST ? 0 : 1.9f * t[GROW]) + b[1] * 1.7f + b[2] * 1.6f * t[LEARN]) * h * (w.rich[i] ? 2 : 1) + (w.rich[i] ? st : 0)), w.cost(me, i, RICH)); }
             if (w.work[i] != 0 || w.townAt(i) >= 0) continue;
             // Moths come for works that nobody looks after, but that is no reason to leave land bare.
             for (int k = ORCHARD; k < WORKS; k++) {

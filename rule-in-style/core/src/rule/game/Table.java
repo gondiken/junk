@@ -200,7 +200,7 @@ public final class Table {
             if (mine() && page == NONE && since > 0.25f && opening.isEmpty()) waiting();
         }
         camera(dt);
-        if (mine() && app.save.coach && lesson == null && !busy() && page == NONE && cat == null && opening.isEmpty() && since > 0.8f && banners.isEmpty() && (number == 0 && w.turn <= 8 || number >= 0 && number < 3 && spoke != w.turn && w.p[0].threads > Math.max(12, w.p[0].income * 2))) { spoke = w.turn; idea(true); }
+        if (mine() && app.save.coach && lesson == null && !busy() && page == NONE && cat == null && opening.isEmpty() && since > 0.8f && banners.isEmpty() && soldier < 0 && tile < 0 && (number == 0 && w.turn <= 8 || number >= 0 && number < 3 && spoke != w.turn && w.p[0].threads > Math.max(12, w.p[0].income * 2))) { spoke = w.turn; idea(true); }
     }
     private int spoke;
 
@@ -574,7 +574,7 @@ public final class Table {
 
     // ---- What a tap means ----------------------------------------------------------------------------------------------------------------------------------
 
-    public void drop() { soldier = tile = kind = aim = -1; reach = null; spots = new int[0]; dirty = true; }
+    public void drop() { soldier = tile = kind = aim = -1; reach = null; spots = new int[0]; sites.clear(); dirty = true; }
 
     /** Lets everything that is still moving arrive at once. */
     void settle() { for (int i = 0; i < 400 && busy(); i++) play(10); }
@@ -609,7 +609,26 @@ public final class Table {
     /** Whether a soldier has somebody to strike from where it stands. */
     boolean target(World.Unit u) { for (World.Unit v : w.units) if (v.owner != u.owner && w.war(u.owner, v.owner) && w.mayHit(u, v)) return true; return false; }
 
-    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) reach = w.walk(u); show(u.at); }
+    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) reach = w.walk(u); if (u.owner == 0 && u.kind == FOUNDER && lesson == null) places(u); show(u.at); }
+    /** Up to three good places for a town, for the founder that is chosen. */
+    final ArrayList<Integer> sites = new ArrayList<Integer>();
+    private void places(World.Unit u) {
+        float[] v = new float[w.land.length];
+        for (int i = 0; i < v.length; i++) {
+            v[i] = -99;
+            int f = w.far(i, u.at);
+            if (f > 9 || !see(i) || w.wet(i) || w.land[i] == HILL || !w.mayFound(0, i)) continue;
+            v[i] = (w.item[i] == SPRING ? 4 : w.item[i] != 0 ? -1 : 0) - f * 0.8f;
+            for (int d = 0; d < 8; d++) { int j = w.next(i, d); if (j < 0) v[i] -= 1; else if (see(j)) v[i] += w.item[j] >= DYE ? 2.5f : w.item[j] > 0 ? 1.5f : w.land[j] == HILL ? -0.2f : 0.2f; }
+        }
+        for (int n = 0; n < 3; n++) {
+            int b = -1;
+            for (int i = 0; i < v.length; i++) if (v[i] > -20 && (b < 0 || v[i] > v[b])) b = i;
+            if (b < 0) return;
+            sites.add(b);
+            for (int i = 0; i < v.length; i++) if (w.far(i, b) < 3) v[i] = -99;
+        }
+    }
     public void pick(int i) {
         drop();
         tile = i;
@@ -702,7 +721,7 @@ public final class Table {
     World.Unit next() {
         World.Unit best = null;
         float least = 1e9f;
-        for (World.Unit u : w.units) if (u.owner == 0 && u.goal < 0 && u.duty == 0 && !u.acted && (!u.moved || target(u)) && u.id != soldier && (STEPS[u.kind] > 0)) { float d = (float) Math.hypot(mx(u.at) - cx, my(u.at) - cy) + (skipped.contains(u.id) ? 1e6f : 0); if (d < least) { least = d; best = u; } }
+        for (World.Unit u : w.units) if (u.owner == 0 && u.goal < 0 && u.duty == 0 && !u.acted && (!u.moved || target(u)) && u.id != soldier && !skipped.contains(u.id) && STEPS[u.kind] > 0) { float d = (float) Math.hypot(mx(u.at) - cx, my(u.at) - cy); if (d < least) { least = d; best = u; } }
         return best;
     }
     private boolean use;
@@ -714,6 +733,37 @@ public final class Table {
         return use;
     }
     final ArrayList<Integer> skipped = new ArrayList<Integer>();
+    /** Only three inventions are shown first. */
+    boolean few;
+    /** Three inventions worth having now: what a good player would take, then what the land can use. */
+    int[] three() {
+        ArrayList<Integer> l = new ArrayList<Integer>();
+        int best = advised();
+        if (best >= 0) l.add(best);
+        while (l.size() < 3) {
+            int k = -1;
+            for (int i = 0; i < LEARNINGS; i++) if (w.mayLearn(0, i) && !l.contains(i) && (k < 0 || w.uses(0, i) > w.uses(0, k))) k = i;
+            if (k < 0) break;
+            l.add(k);
+        }
+        int[] r = new int[l.size()];
+        for (int i = 0; i < r.length; i++) r[i] = l.get(i);
+        return r;
+    }
+    private int advice = -1, adviceTurn = -1;
+    /** What a computer player would invent next. */
+    private int advised() {
+        if (adviceTurn == w.turn && advice >= 0 && w.mayLearn(0, advice)) return advice;
+        World c = w.copy();
+        c.news = null;
+        Mind m = new Mind(0, Mind.even(), 1, 7);
+        c.p[0].gifts.clear(); c.p[0].ages.clear(); c.p[0].offers.clear();
+        m.step(c);
+        int k = c.p[0].study;
+        if (k < 0) for (int i = 0; i < LEARNINGS; i++) if (c.p[0].knows(i) && !w.p[0].knows(i)) k = i;
+        adviceTurn = w.turn;
+        return advice = k >= 0 && w.mayLearn(0, k) ? k : -1;
+    }
     /** Inventions can be studied, but none has been chosen. */
     boolean unread() { if (w.p[0].study >= 0) return false; for (int k = 0; k < LEARNINGS; k++) if (w.mayLearn(0, k)) return true; return false; }
 
@@ -770,13 +820,15 @@ public final class Table {
         if (b.equals("land")) { int i = w.byId(soldier).at; pick(i); return; }
         if (b.equals("givefolk")) { World.Folk f = folkHere(); if (f == null) return; past.clear(); if (!w.giveFolk(0, f)) { no(); return; } listen(); after(); return; }
         if (b.equals("war")) { w.mood(0, who, -6, World.Y_STRUCK); w.mood(who, 0, -6, World.Y_STRUCK); past.clear(); listen(); page = NONE; after(); return; }
-        if (b.equals("learnit")) { int k = tile < 0 ? -1 : missing(tile); page = BOOK; pattern = k; dirty = true; return; }
+        if (b.equals("learnit")) { int k = tile < 0 ? -1 : missing(tile); few = false; page = BOOK; pattern = k; dirty = true; return; }
         if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } if (next() == null && useful()) { drop(); auto = false; weaveIdea(); return; } onward(); return; }
         if (b.equals("end")) { end(); return; }
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; if (lesson != null) { if (lesson.free()) { auto = false; say(Lesson.HINT[lesson.number]); } return; } idea(false); return; }
         if (b.equals("whole")) { overview(cx, cy); return; }
-        if (b.equals("book")) { page = BOOK; if (lesson != null) pattern = HUNTING; else if (w.p[0].study >= 0) pattern = w.p[0].study; else { pattern = -1; for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k) && w.uses(0, k) > 0) pattern = k; if (pattern < 0) for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k)) pattern = k; } dirty = true; return; }
+        if (b.equals("all")) { few = false; press("book"); few = false; return; }
+        if (b.startsWith("take")) { pattern = Integer.parseInt(b.substring(4)); press("study"); return; }
+        if (b.equals("book")) { few = page != BOOK && lesson == null && number >= 0 && number < 3 && unread(); page = BOOK; if (lesson != null) pattern = HUNTING; else if (w.p[0].study >= 0) pattern = w.p[0].study; else { pattern = -1; for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k) && w.uses(0, k) > 0) pattern = k; if (pattern < 0) for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k)) pattern = k; } dirty = true; return; }
         if (b.startsWith("p:")) { int k = Integer.parseInt(b.substring(2)); if (k == pattern && w.mayLearn(0, k) && w.p[0].study != k) { press("study"); return; } pattern = k; dirty = true; return; }
         if (b.equals("study")) { if (!w.mayLearn(0, pattern)) { no(); return; } remember(); w.study(0, pattern); app.sound(Sfx.WEAVE, 1.2f); page = NONE; listen(); after(); return; }
         if (b.startsWith("head")) { who = Integer.parseInt(b.substring(4)); page = who == 0 ? STARS : RIVAL; dirty = true; return; }
@@ -796,7 +848,7 @@ public final class Table {
         app.press(b);
     }
     World.Folk folkHere() { int i = soldier >= 0 && w.byId(soldier) != null ? w.byId(soldier).at : tile; return i < 0 ? null : w.folkAt(i); }
-    private void onward() { World.Unit u = next(); drop(); if (u != null) choose(u); dirty = true; }
+    private void onward() { World.Unit u = next(); drop(); if (u != null) { skipped.add(u.id); choose(u); } dirty = true; }
     private void no() { app.sound(Sfx.NO, 1); }
 
     /** Proposes a deal to the people on view; what it would be, or null if there is none to be made. */
@@ -875,7 +927,7 @@ public final class Table {
         if (c.p[0].study < 0) c.p[0].study = 0;
         for (World.Unit u : c.units) if (u.owner == 0) u.moved = u.acted = true;
         Mind m = new Mind(0, Mind.even(), 1, 7);
-        for (int i = 0; i < 12; i++) { boolean on = m.step(c); for (int[] e : c.news) if (e[0] == World.N_WEAVE && e[1] == 0) return new int[]{e[2], e[3]}; else if (e[0] == World.N_DONE && e[1] == 0) return new int[]{e[2], e[3]}; if (!on) return null; }
+        for (int i = 0; i < 12; i++) { boolean on = m.step(c); for (int[] e : c.news) if ((e[0] == World.N_WEAVE || e[0] == World.N_DONE) && e[1] == 0 && from.may(0, e[2], e[3])) return new int[]{e[2], e[3]}; if (!on) return null; }
         return null;
     }
     /** Points at something sensible to do, and says why in a few words. */
@@ -897,15 +949,8 @@ public final class Table {
         boolean first = w.turn == 1;
         if (first && p.threads > 0 && weaveIdea()) return;
         if (unread() && (!first || next() == null)) {
-            int k = -1;
-            World c = w.copy();
-            c.news = null;
-            Mind m = new Mind(0, Mind.even(), 1, 7);
-            c.p[0].gifts.clear(); c.p[0].ages.clear(); c.p[0].offers.clear();
-            m.step(c);
-            k = c.p[0].study;
-            if (k < 0) for (int i = 0; i < LEARNINGS; i++) if (c.p[0].knows(i) && !p.knows(i)) k = i;
-            if (k >= 0) { if (!quiet) { page = BOOK; pattern = k; } say(quiet ? "Press the book and choose something to invent." : Say.LEARN_DOES[k]); return; }
+            int k = advised();
+            if (k >= 0) { if (!quiet) { few = false; page = BOOK; pattern = k; } say(quiet ? "Press the book and choose something to invent." : Say.learnDoes(k)); return; }
         }
         // Figures first, tried out on a copy.
         World c = w.copy();
@@ -998,6 +1043,12 @@ public final class Table {
             float r = 47 + 3 * (float) Math.sin(clock * 5 + p.id);
             ring(l, x, y - 2, r * (1 - 0.2f * p.aside), 5, p.id == soldier ? 0xFFFFFF : 0xFFE27A, 0xFFF6DC);
         }
+        if (z * T / ui.s < 21 && p.u.owner < w.players && p.wound >= 1) {
+            // From far away a figure is one large bead in its people's colour.
+            float r = p.kind == BEAST ? 40 : 30;
+            l.bead(x, y - 40, r + 9, 0x24122A, 1, 0.4f); l.bead(x, y - 40, r + 3, 0xFFF6DC, 1, 0); l.bead(x, y - 40, r - 3, team[0], 1, 0);
+            return;
+        }
         if (live || p.wound < 1 || p.red > 0) {
             bend.at(x, y - (p.hop > 0 ? (float) Math.sin(p.hop * Math.PI) * 26 : 0) - (p.kind == MOTH || p.kind == GREAT_MOTH ? 10 + 6 * (float) Math.sin(clock * 4 + p.id) : 0), k);
             bend.flip = p.flip; bend.clock = clock + p.id; bend.lean = p.lean;
@@ -1007,10 +1058,10 @@ public final class Table {
             if (p.going) bend.loose = Math.min(1, 1 - p.wound);
             if (p.red > 0) { bend.wash = 0xFFFFFF; bend.washed = p.red * 0.7f; } else if (tired) { bend.wash = 0x8A7F90; bend.washed = 0.34f; }
             // A light edge all round keeps a figure apart from whatever is behind it, also from its own colour.
-            bend.edge = p.going ? 0 : 7;
+            bend.edge = p.going ? 0 : 5;
             l.live(n, team, bend);
         } else {
-            for (int e = 0; e < 4; e++) l.still(n, team, x + (e == 0 ? -4 : e == 1 ? 4 : 0), y + (e == 2 ? -4 : e == 3 ? 4 : 0), k * 1.12f, 1, p.flip, 0xFFF8E6, 1);
+            for (int e = 0; e < 4; e++) l.still(n, team, x + (e == 0 ? -4 : e == 1 ? 4 : 0), y + (e == 2 ? -4 : e == 3 ? 4 : 0), k * 1.12f, 1, p.flip, 0x24122A, 1);
             l.still(n, team, x, y, k * 1.12f, 1, p.flip, 0x8A7F90, tired ? 0.34f : 0);
         }
         if (boat) l.still("raft", team, x, y + 12, 1, 1);
@@ -1045,6 +1096,7 @@ public final class Table {
         int sel = s != null ? s.at : tile;
         if (sel >= 0 && see(sel)) frame(l, sel, 0xFFFFFF, 0xF6B828, 6);
         for (int i : spots) frame(l, i, 0xFFF6DC, 0xF6B828, 7);
+        for (int i : sites) { frame(l, i, 0xFFF6DC, Look.TEAM[w.p[0].people][0], 5); }
         boolean dots = reach != null && s != null && !busy();
         for (int y = y0; y <= y1; y++) {
             for (int x = x0; x <= x1; x++) { int i = y * w.w + x; if (see(i) && field.shown[i] >= 1) tile(l, i, live); if (dots && reach[i] > 0) dot(l, i); }
@@ -1089,16 +1141,22 @@ public final class Table {
     void labels(Loom l) {
         if (phase == OVER && since > 0) return;
         float k = z * T / ui.s;
+        for (int i : sites) if (k > 14) { ui.icon("town1", sx(mx(i)), sy(my(i)) - k * 0.35f, k * 0.62f, Say.team(w, 0), 0.35f); if (k > 26) ui.floating("good place", null, sx(mx(i)), sy(my(i)) - k * 0.12f, 9.5f, 0xFFF6DC, 1); }
         if (k > 20) for (int t = 0; t < w.towns.size(); t++) {
             World.Town q = w.towns.get(t);
             if (!see(q.at) || field.shown[q.at] < 1) continue;
             float x = sx(mx(q.at)), y = sy(my(q.at)) + k * 0.07f, size = Math.max(6.5f, Math.min(11, k * 0.22f));
             if (x < -40 || x > ui.w + 40 || y < 0 || y > ui.h) continue;
             int[] c = Say.team(w, q.owner);
-            float wide = ui.wide(q.size + " " + town(t), size) + 9;
+            // The name makes room for whoever stands right below the town.
+            int under = q.at + w.w;
+            boolean slim = under < w.land.length && w.unit(under) != null && see(under) && ui.wide(q.size + " " + town(t), size) > k * 0.6f;
+            String name = slim ? "" + q.size : q.size + " " + town(t);
+            float wide = ui.wide(name, size) + 9;
+            if (slim) x -= k * 0.36f;
             l.mat(x - wide / 2, y, wide, size * 1.5f, c[0], Look.mix(c[0], 0x140A1E, 0.55f), 0, 0.92f);
-            ui.words(q.size + " " + town(t), x - wide / 2 + 4.5f, y + size * 0.13f, size, 0xFFFFFF);
-            if (q.owner == 0 && q.size < MOST) {
+            ui.words(name, x - wide / 2 + 4.5f, y + size * 0.13f, size, 0xFFFFFF);
+            if (q.owner == 0 && q.size < MOST && !slim) {
                 float n = w.need(q), a = x - wide / 2 + 3, b = wide - 6, h = y + size * 1.5f + 2;
                 l.line(a, h, a + b, h, 3, 0x2A1E34, 0x2A1E34, 0.85f, 0);
                 float f0 = Math.min(1, q.food / n), f1 = Math.min(1, (q.food + q.gFood) / n);

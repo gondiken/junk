@@ -51,6 +51,7 @@ public final class Say {
         LEARN_ICON = {"field", "mill", "plot", "garden", "feast", "bale", "pasture", "rider_fox", "spinnery", "lancer_ram", "deal", "elephant_turtle", "lodge", "archer_peacock", "sawmill", "forest0", "longbow_crane", "deer", "nets", "ship_turtle", "harbour", "pearl", "warship_fox", "thread",
             "quarry", "shield_ram", "sword_wolf", "catapult_wolf", "fort", "monument", "road", "school", "market", "mender_crane", "theatre", "book"};
     static final String[] LINE = {"fields", "herds", "woods", "sea", "stone", "roads"};
+    static String learnDoes(int k) { return LEARN_DOES[k] + (tier(k) == 5 ? " The end of the line: " + MASTER_STARS + " stars!" : ""); }
     /** Whose colours the figure in an invention's picture wears. */
     static int[] learnTeam(int k) { String n = LEARN_ICON[k]; for (int i = 0; i < 6; i++) if (n.endsWith("_" + FOLKNAME[i])) return Look.TEAM[i]; return null; }
 
@@ -67,8 +68,8 @@ public final class Say {
     static final String[] FAIR = {"Food fair", "Fair of ideas", "Fair of swords", "Fair of friends", "Dye fair", "Builders' fair"},
         FAIR_HOW = {"the most food a turn", "the most inventions", "the most figures beaten since the last fair", "the most friends, folk and peoples", "the most dyes", "the most works"}, FAIR_ICON = {"food", "idea", "sword", "peace", "hank5", "sawmill"};
 
-    static final String[] GIFT = {"Threads", "A spear", "Town wall", "Workshops", "Full barn", "A guard", "Festival", "A great beast", "Town of trade", "Town of learning", "Town of arms", "Grand festival", "A founder", "Ideas"},
-        GIFT_DOES = {"", "A soldier joins you now", "Harder to take, and it throws stones", "2 threads more every turn", "Food towards the next size", "A strong soldier joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
+    static final String[] GIFT = {"Threads", "A veteran spear", "Town wall", "Workshops", "Full barn", "A guard", "Festival", "A great beast", "Town of trade", "Town of learning", "Town of arms", "Grand festival", "A founder", "Ideas"},
+        GIFT_DOES = {"", "Joins you now, with 4 hearts more", "Harder to take, and it throws stones", "2 threads more every turn", "Food towards the next size", "A strong veteran joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
         GIFT_ICON = {"thread", "spear", "wall", "thread", "food", "guard", "star", "beast", "market", "school", "smithy", "star", "founder", "idea"};
 
     static final String[] FOLK = {"Button", "Thimble", "Bobbin", "Tassel", "Pompom", "Ribbon", "Knot", "Toggle", "Spool", "Fringe", "Patch", "Lace"},
@@ -100,9 +101,24 @@ public final class Say {
 
     static final String[] SOURCE = {"Town sizes", "Sights", "Wonders", "Honours", "Prizes", "Friends, dyes"}, SOURCE_ICON = {"town1", "garden", "wonder1", "horn", "fair", "peace"};
 
+    private static final java.util.HashMap<Integer, int[]> SEEN = new java.util.HashMap<Integer, int[]>();
+    private static World was;
+    private static int wasTurn, wasThreads;
     /** What a work here would bring each turn, for buttons and labels: {food, threads, ideas, stars}. */
     static int[] gain(World w, int at, int kind) {
-        if (kind == RICH) { int[] m = MORE[w.work[at]]; return m == null ? new int[4] : new int[]{m[0], m[1], m[2], 0}; }
+        if (kind == RICH) { int[] m = MORE[w.work[at]]; if (m == null) return new int[4];
+            // What it really changes, neighbours and all, is found by doing it on a copy.
+            if (w != was || w.turn != wasTurn || w.p[0].threads != wasThreads) { was = w; wasTurn = w.turn; wasThreads = w.p[0].threads; SEEN.clear(); }
+            int[] g = SEEN.get(at);
+            if (g == null) {
+                World c = w.copy();
+                c.news = null;
+                if (c.rich[at]) c.grand[at] = true; else c.rich[at] = true;
+                c.count();
+                g = new int[]{c.p[0].food - w.p[0].food, c.p[0].income - w.p[0].income, c.p[0].ideas - w.p[0].ideas, w.rich[at] ? 1 : 0};
+                SEEN.put(at, g);
+            }
+            return g; }
         if (kind == FESTIVAL) return new int[]{0, 0, 0, FESTIVAL_STARS};
         if (kind < WORKS) { int[] b = w.brings(0, at, kind); return new int[]{b[0], b[1], b[2], kind == GARDEN ? 2 : kind == THEATRE ? 3 : kind == MONUMENT ? 4 : 0}; }
         return new int[]{0, 0, 0, kind >= WONDER && kind < UNIT ? w.wonderStars() : 0};
@@ -111,12 +127,14 @@ public final class Say {
         if (kind >= UNIT) return SOLDIER[kind - UNIT];
         if (kind >= WONDER) return WONDER_NAME[kind - WONDER];
         if (kind == DYEWORKS && at >= 0 && w.item[at] >= DYE) return DYE_NAME[w.item[at] - DYE] + " dye works";
+        if (kind == RICH && at >= 0 && w.rich[at]) return "Masterwork";
         return WORK[kind];
     }
     static String does(World w, int at, int kind) {
         if (kind >= UNIT) return SOLDIER_DOES[kind - UNIT];
         if (kind >= WONDER) return WONDER_DOES[kind - WONDER];
         if (kind == DYEWORKS && at >= 0 && w.item[at] >= DYE) return DYE_NAME[w.item[at] - DYE] + ": " + DYE_DOES[w.item[at] - DYE];
+        if (kind == RICH && at >= 0 && w.rich[at]) return "A city's finest: far more every turn, and 1 star";
         return WORK_DOES[kind];
     }
     static String icon(World w, int at, int kind) {
@@ -139,7 +157,7 @@ public final class Say {
         if (kind >= WONDER) return "Only one people can finish it. " + w.wonderStars() + " stars!";
         if (kind == ROAD) return "Joined towns bring threads every turn.";
         if (kind == WALL) return "Walls make a town hard to take.";
-        if (kind == RICH) return "The town's hands are busy, but this work can bring more.";
+        if (kind == RICH) return "This work can bring more, without taking any room.";
         if (kind == FESTIVAL) return "Threads turn into stars. The first ones are cheap.";
         if (kind == FEAST) return "The town grows a lot faster.";
         if (kind == DYEWORKS) return DYE_DOES[w.item[at] - DYE].substring(0, 1).toUpperCase() + DYE_DOES[w.item[at] - DYE].substring(1) + ".";

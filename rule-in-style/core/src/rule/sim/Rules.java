@@ -25,9 +25,11 @@ public final class Rules {
         ROADS = 30, WRITING = 31, MARKETS = 32, ENVOYS = 33, THEATRES = 34, ACADEMY = 35, LEARNINGS = 36;
     public static int tier(int k) { return k % 6; }
     public static int before(int k) { return k % 6 == 0 ? -1 : k - 1; }
-    private static final int[] IDEAS = {12, 26, 48, 80, 115, 155};
+    private static final int[] IDEAS = {12, 30, 58, 100, 150, 200};
     /** Only so many of the six lines can be followed past their third invention: every people has to choose what it will be great at. */
     public static final int LINES = 3;
+    /** Stars for an invention at the end of its line. */
+    public static final int MASTER_STARS = 4;
     public static int ideas(int k) { return IDEAS[k % 6]; }
 
     public static final int[] WORK_COST = {0, 4, 5, 5, 5, 6, 7, 12, 10, 7, 14, 14, 14, 16, 16, 16, 24, 32, 16, 18, 46, 2, 20, 16, 0},

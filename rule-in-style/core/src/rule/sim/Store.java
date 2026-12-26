@@ -24,7 +24,7 @@ public final class Store {
     private static int flags(boolean... f) { int v = 0; for (int i = 0; i < f.length; i++) if (f[i]) v |= 1 << i; return v; }
 
     /** Saved games of version 1 had other rules; they are not read any more. */
-    private static final int FORMAT = 201;
+    private static final int FORMAT = 202;
 
     private static int[] whole(short[] a) { int[] b = new int[a.length]; for (int i = 0; i < a.length; i++) b[i] = a[i]; return b; }
     /** Runs of the same number, for maps that are mostly alike. */
@@ -45,7 +45,7 @@ public final class Store {
         for (byte[] b : new byte[][]{w.land, w.item, w.work, w.plan, w.planBy}) o.ns(runs(wide(b)));
         o.ns(runs(whole(w.done)));
         o.ns(runs(whole(w.of)));
-        o.bits(w.road); o.bits(w.rich);
+        o.bits(w.road); o.bits(w.rich); o.bits(w.grand);
         o.n(w.towns.size());
         for (World.Town t : w.towns) for (int v : new int[]{t.at, t.owner, t.size, t.food, t.name, t.craft, t.stars, t.first, t.shop, t.taker, t.siege, t.mend, flags(t.capital, t.wall, t.joined, t.fed, t.held)}) o.n(v);
         o.n(w.units.size());
@@ -78,7 +78,7 @@ public final class Store {
         for (int k = 0; k < in.length; k++) w.done[k] = (short) in[k];
         int[] of = unrun(i.ns(), w.of.length);
         for (int k = 0; k < of.length; k++) w.of[k] = (short) of[k];
-        w.road = i.bits(); w.rich = i.bits();
+        w.road = i.bits(); w.rich = i.bits(); w.grand = i.bits();
         for (int k = i.n(); k > 0; k--) {
             World.Town t = new World.Town();
             t.at = i.n(); t.owner = i.n(); t.size = i.n(); t.food = i.n(); t.name = i.n(); t.craft = i.n(); t.stars = i.n(); t.first = i.n(); t.shop = i.n(); t.taker = i.n(); t.siege = i.n(); t.mend = i.n();

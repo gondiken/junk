@@ -23,7 +23,7 @@ final class Panel {
         if (t.page == Table.NONE) return;
         u.cover();
         switch (t.page) {
-            case Table.BOOK: book(t, u); break;
+            case Table.BOOK: if (t.few) three(t, u); else book(t, u); break;
             case Table.GIFT: gift(t, u); break;
             case Table.WAY: way(t, u); break;
             case Table.OFFER: offer(t, u); break;
@@ -54,6 +54,7 @@ final class Panel {
             boolean slim = cw < 50;
             u.icon("head_" + Say.FOLKNAME[q.people], cx + (slim ? 11 : 15), y + 14.5f, slim ? 19 : 25, c, q.alive ? 0 : 0.7f);
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
+            if (w.goal < 900) u.bar(cx + (slim ? 5 : 30), y + 23, cw - (slim ? 10 : 36), 3.4f, Math.min(1, q.stars / (float) w.goal), 0, c[0], c[1]);
             u.text("" + q.stars, cx + cw - 5, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
             if (cw > 60) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
             if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
@@ -164,7 +165,7 @@ final class Panel {
         World w = t.w;
         if (s.kind == HUT) return folk(t, u, w.folkOf(s.id), x, end);
         boolean mine = s.owner == 0;
-        int h = mine ? 74 : 48;
+        int train = mine && t.mine() && !s.acted ? w.trainCost(s) : -1, h = (mine ? 74 : 48) + (train > 0 ? 30 : 0);
         float y = end - h;
         int[] c = Say.team(w, s.owner);
         u.mat(x, y, 234, h, c == null ? 0x7A6A74 : c[0], Look.PAPER, 2);
@@ -175,7 +176,7 @@ final class Panel {
             float a = x + 128;
             u.icon("heart", a, y + 14, 12, null); u.text(s.hearts + (s.hearts < s.most() ? " of " + s.most() : ""), a + 8, y + 8, 11, INK, 0);
             if (HIT[s.kind] > 0) { u.icon("sword", a + 46, y + 14, 12, null); u.text("" + w.hit(s, s.at), a + 54, y + 8, 11, INK, 0); }
-            if (mine && (w.trainCost(s) <= 0 || s.acted)) { u.icon("go", a + 70, y + 14, 0.1f, null); u.text(w.steps(s) + " steps", a + 100, y + 9, 9, SOFT, 2); }
+            if (mine && true) { u.icon("go", a + 70, y + 14, 0.1f, null); u.text(w.steps(s) + " steps", a + 100, y + 9, 9, SOFT, 2); }
         }
         String does = s.kind == BEAST ? "It " + Say.BEAST_DOES[w.p[s.owner].people] : Say.SOLDIER_DOES[s.kind];
         if (s.kind == BEAST && w.p[s.owner].people == PEACOCK) does = "Nobody dares to hit back";
@@ -188,15 +189,14 @@ final class Panel {
         if (s.kind == FOUNDER) {
             boolean may = w.mayFound(0, at) && !s.acted;
             u.wordButton("found", may ? "Found town" : "Not here", bx, by, 80, 26, 0, may);
-            if (!may) u.lines(w.owner(at) >= 0 ? "Go beyond all borders" : w.wet(at) || w.land[at] == HILL ? "Needs open land or woods" : "Too close to a town", bx + 86, by + 1, 90, 9.5f, SOFT, 0);
+            if (!may) u.lines(w.owner(at) >= 0 ? "Walk to a marked place, beyond all borders" : w.wet(at) || w.land[at] == HILL ? "Needs open land or woods" : "Too close to a town. Look for the marked places", bx + 86, by + 1, 90, 9.5f, SOFT, 0);
             else if (w.item[at] == SPRING) u.lines("A spring: the town begins with size 2", bx + 86, by + 1, 90, 9.5f, GREEN, 0);
             return y;
         }
-        int train = w.trainCost(s);
-        if (train > 0 && !s.acted) {
-            boolean d = u.button("train", x + 176, y + 4, 54, 36, 2, p(w).threads >= train);
-            u.icon(Say.figure(w, BETTER[s.kind], 0, 0), x + 189, y + 21 + (d ? 1 : 0), 24, c);
-            u.text("Train", x + 212, y + 8 + (d ? 1 : 0), 8.5f, 0xFFFFFF, 1); u.text("" + train, x + 209, y + 21 + (d ? 1 : 0), 10, 0xFFFFFF, 1); u.icon("thread", x + 221, y + 27 + (d ? 1 : 0), 8, null);
+        if (train > 0) {
+            boolean d = u.button("train", x + 48, by + 30, 180, 26, 2, p(w).threads >= train);
+            u.icon(Say.figure(w, BETTER[s.kind], 0, 0), x + 64, by + 43 + (d ? 1 : 0), 22, c);
+            u.fit("Train: " + Say.SOLDIER[BETTER[s.kind]], x + 80, by + 36 + (d ? 1 : 0), 96, 12, 0xFFFFFF, 0); u.text("" + train, x + 210, by + 36 + (d ? 1 : 0), 12, 0xFFFFFF, 2); u.icon("thread", x + 218, by + 43 + (d ? 1 : 0), 11, null);
         }
         u.wordButton("rest", s.duty == 1 ? "Resting" : w.townAt(at) >= 0 ? "Guard" : "Rest", bx, by, 52, 26, s.duty == 1 ? 3 : 4, true);
         u.wordButton("roam", "Look around", bx + 55, by, 74, 26, s.duty == 2 ? 3 : 4, !s.moved);
@@ -237,7 +237,7 @@ final class Panel {
         World w = t.w;
         int per = 7, rows = (l.size() + per - 1) / per;
         boolean one = t.kind >= 0 && l.contains(t.kind);
-        float h = headroom + rows * 37 + (one ? 50 : 6), y = end - h, a = y + headroom;
+        float h = headroom + rows * 37 + (one ? 56 : 6), y = end - h, a = y + headroom;
         u.mat(x, y, 234, h, edge, Look.PAPER, 2);
         for (int i = 0; i < l.size(); i++) {
             int k = l.get(i);
@@ -258,6 +258,7 @@ final class Panel {
         String does = Say.does(w, at, k);
         if (k >= UNIT) { int s = k - UNIT; float q = x + 104; u.icon("heart", q, a + 8, 10, null); u.text("" + HEARTS[s], q + 7, a + 2, 10, INK, 0); if (HIT[s] > 0) { u.icon("sword", q + 27, a + 8, 10, null); u.text("" + HIT[s], q + 34, a + 2, 10, INK, 0); } }
         else if (!spots && k != ROAD) gains(u, g, x + 100, a + 1, 11);
+        if (k == RICH && !spots && !w.rich[at] && g[1] > 0 && g[0] + g[2] == 0) does = "Threads every turn. It has paid for itself in " + (cost + g[1] - 1) / g[1] + " turns";
         if (k >= UNIT && k != UNIT + FOUNDER && k != UNIT + SCOUT && w.army(0) >= 3) does += ". Takes 1 thread a turn";
         if (does.length() > 0) u.lines(does, x + 9, a + 16, 146, 9.5f, SOFT, 0);
         else if (!spots) u.text(g[0] > 0 ? "Food every turn: the town grows" : g[1] > 0 ? "Threads every turn" : g[2] > 0 ? "Ideas every turn" : "", x + 9, a + 17, 9.5f, SOFT, 0);
@@ -267,7 +268,7 @@ final class Panel {
         u.text("Weave", x + 193, a + 4 + (d ? 1 : 0), 14, INK, 1);
         int turns = have >= left ? 0 : (left - have + Math.max(1, w.p[0].income) - 1) / Math.max(1, w.p[0].income);
         u.fit(have >= left ? "pay " + left : "pay " + have + " now, " + (left - have) + " later", x + 193, a + 20 + (d ? 1 : 0), 66, 9, INK, 1);
-        if (turns > 0) u.text("ready in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 35, 7.5f, SOFT, 1);
+        if (turns > 0) u.text("ready in " + (turns > 99 ? "..." : turns + (turns == 1 ? " turn" : " turns")), x + 193, a + 36.5f, 8, SOFT, 1);
         return y;
     }
 
@@ -344,6 +345,26 @@ final class Panel {
     }
     private static void closeButton(Ui u, float y) { u.button("close", u.x0 + 206, y + 6, 27, 25, 5, true); u.icon("cross", u.x0 + 219.5f, y + 18.5f, 12, null); }
 
+    /** In the first worlds: three inventions that suit the land, large and in words, before the whole book. */
+    private static void three(Table t, Ui u) {
+        World w = t.w;
+        int[] l = t.three();
+        float y = page(u, "What next?", "book", null, 82 + l.length * 62, 0x1F4F92);
+        closeButton(u, y);
+        for (int i = 0; i < l.length; i++) {
+            int k = l[i], uses = w.uses(0, k) / 4, n = w.turnsTo(0, k);
+            float by = y + 42 + i * 62;
+            boolean d = u.button("take" + k, u.x0 + 11, by, 218, 57, i == 0 ? 0 : 4, true);
+            float j = d ? 1 : 0;
+            u.icon(Say.LEARN_ICON[k], u.x0 + 36, by + 28 + j, 38, Say.learnTeam(k));
+            u.text(Say.LEARN[k], u.x0 + 61, by + 5 + j, 14, INK, 0);
+            u.text(n + (n == 1 ? " turn" : " turns"), u.x0 + 222, by + 8 + j, 10, SOFT, 2);
+            u.lines(Say.LEARN_DOES[k], u.x0 + 61, by + 22 + j, 162, 9.5f, SOFT, 0);
+            if (uses > 0 && u.tall(Say.LEARN_DOES[k], 162, 9.5f) < 14) u.text("Good for " + uses + (uses == 1 ? " place" : " places") + " in your land", u.x0 + 61, by + 38 + j, 9.5f, GREEN, 0);
+        }
+        u.wordButton("all", "See all 36 inventions", u.x0 + 45, y + 45 + l.length * 62, 150, 25, 4, true);
+    }
+
     private static void book(Table t, Ui u) {
         World w = t.w;
         World.Player p = w.p[0];
@@ -374,7 +395,7 @@ final class Panel {
         int k = t.pattern;
         if (k < 0) { u.text("Everything is invented.", u.x0 + 120, a + 20, 12, INK, 1); return; }
         u.text(Say.LEARN[k], u.x0 + 14, a, 14.5f, INK, 0);
-        u.lines(Say.LEARN_DOES[k], u.x0 + 14, a + 19, 150, 10.5f, SOFT, 0);
+        u.lines(Say.learnDoes(k), u.x0 + 14, a + 19, 150, 10.5f, SOFT, 0);
         int uses = w.uses(0, k);
         if (tier(k) == 3 && !p.knows(k) && !w.closed(0, k)) u.fit("Only " + w.lines(0) + " lines go on past here. This: your " + new String[]{"1st", "2nd", "3rd", "4th"}[Math.min(3, p.lines())], u.x0 + 14, a + 74, 212, 9.5f, 0x9A4A10, 0);
         if (uses > 0 && !p.knows(k)) u.text("Your land has " + uses / 4 + (uses == 4 ? " place" : " places") + " for it now", u.x0 + 14, a + 58, 9.5f, GREEN, 0);
@@ -414,7 +435,7 @@ final class Panel {
             float j = d ? 1 : 0;
             String icon = k == G_SPEAR ? Say.figure(w, SPEAR, 0, 0) : k == G_GUARD ? Say.figure(w, SHIELD, 0, 0) : k == G_FOUNDER ? Say.figure(w, FOUNDER, 0, 0) : k == G_BEAST ? Say.figure(w, BEAST, 0, 0) : Say.GIFT_ICON[k];
             u.icon(icon, u.x0 + 33, by + 19 + j, 31, Say.team(w, 0));
-            String name = k == G_BEAST ? Say.BEAST_NAME[w.p[0].people] : k == G_THREADS ? 4 + 4 * g[1] + " threads" : k == G_IDEAS ? 5 + 5 * g[1] + " ideas" : Say.GIFT[k];
+            String name = k == G_BEAST ? Say.BEAST_NAME[w.p[0].people] : k == G_THREADS ? World.threadGift(g[1]) + " threads" : k == G_IDEAS ? 5 + 5 * g[1] + " ideas" : Say.GIFT[k];
             String does = k == G_BEAST ? "A giant on your side. " + Say.BEAST_SHORT[w.p[0].people] : k == G_THREADS ? "At once" : k == G_IDEAS ? "At once, for your next invention" : Say.GIFT_DOES[k];
             u.text(name, u.x0 + 54, by + 4 + j, 13, INK, 0);
             u.fit(does, u.x0 + 54, by + 21 + j, 168, 10, SOFT, 0);

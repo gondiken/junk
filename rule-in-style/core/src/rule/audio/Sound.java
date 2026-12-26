@@ -196,7 +196,7 @@ public final class Sound {
     private void play(Tune q, int bar, int step) {
         int part = bar / 8, k = bar % 4, root = q.key + q.chord[k * 2], kind = q.chord[k * 2 + 1];
         boolean menu = room == MENU, war = room == WAR, last = room == LAST, lesson = room == LESSON, quiet = part == 3, all = part == 4, fill = bar % 8 == 7 && step >= 12;
-        float soft = (menu ? 0.60f : lesson ? 0.38f : room == PEACE ? 0.42f + 0.10f * Math.min(1, late * 1.5f) : 0.56f) * duck, low = quiet && !war && !last ? 0 : 1;
+        float soft = (menu ? 0.60f : lesson ? 0.38f : room == PEACE ? 0.58f + 0.08f * Math.min(1, late * 1.5f) : 0.56f) * duck, low = quiet && !war && !last ? 0 : 1;
         // Chords: the piano where it is lively, softer keys at peace.
         int keys = menu && tune % 2 == 1 || last ? PIANO : war ? GUITAR : KEYS;
         if (q.stab.charAt(step) == 'x' && (part > 0 || bar >= 4) && !(quiet && step % 8 != 0)) for (int i = 0; i < (war ? 3 : 4); i++) tone(keys, note(root, SORT[kind][i], war ? 50 : 58), 0.165f * soft, -0.35f + 0.2f * i, quiet ? 1.6f : 0.16f);

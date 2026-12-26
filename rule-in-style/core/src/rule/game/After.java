@@ -70,7 +70,7 @@ final class After {
         u.wordButton("restart", "Again", x + 63, by, 50, 27, 4, true);
         boolean next = won && t.number >= 0 && t.number + 1 < Worlds.ALL.length;
         if (!won && lesson >= 0) { u.wordButton("first" + lesson, "Lesson", x + 118, by, 50, 27, 3, true); u.wordButton("journey", t.number >= 0 ? "Journey" : "New game", x + 173, by, 51, 27, 4, true); return; }
-        u.wordButton(next ? "next" : "journey", next ? "Next world" : t.number >= 0 ? "Journey" : "New game", x + 118, by, 106, 27, 0, true);
+        u.wordButton(next ? "nextworld" : "journey", next ? "Next world" : t.number >= 0 ? "Journey" : "New game", x + 118, by, 106, 27, 0, true);
     }
 
     /** One remark, from numbers that can be checked, about whatever made the difference. */
@@ -85,7 +85,7 @@ final class After {
             case 0: return ta > tb ? "You had " + ta + " towns, they had " + tb + ". More towns grow at the same time." : "You fed your towns well. Every size is a star.";
             case 1: return "Gardens, theatres and grand festivals paid off. Well planned!";
             case 2: return "You finished your wonders in time. Nobody else can have them.";
-            case 3: return "Your honours made the difference: whoever leads holds them.";
+            case 3: return "Honours made the difference, and inventions at the end of their lines: 4 stars each.";
             case 4: return "You won the fairs when it counted. They are announced long before.";
             default: return "Friends and dyes made the difference. Small folk are worth the trouble.";
         }

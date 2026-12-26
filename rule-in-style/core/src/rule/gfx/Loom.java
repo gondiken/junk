@@ -276,7 +276,7 @@ public final class Loom {
             left -= s.length;
             int one = colour(s.a, team), two = colour(s.b, team);
             if (b.washed > 0) { one = Look.mix(one, b.wash, b.washed); two = Look.mix(two, b.wash, b.washed); }
-            if (edge > 0) { one = two = 0xFFF8E6; }
+            if (edge > 0) { one = two = 0x24122A; }
             lay(k, s.w * b.k + edge, shade ? Look.abgr(DARK, b.shadow * b.alpha) : Look.abgr(one, b.alpha), Look.abgr(two, b.alpha), shade);
         }
     }

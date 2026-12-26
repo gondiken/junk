@@ -296,7 +296,7 @@ public final class App {
         else if (b.equals("coach")) { save.coach = !save.coach; save.write(); }
         else if (b.startsWith("world")) { chosen = Integer.parseInt(b.substring(5)); }
         else if (b.equals("go")) { final int n = chosen; fade(new Runnable() { public void run() { begin(n); } }); return; }
-        else if (b.equals("next")) { go(JOURNEY); return; }
+        else if (b.equals("nextworld")) { final int n = table == null ? save.next() : Math.min(Worlds.ALL.length - 1, table.number + 1); chosen = n; if (save.coach && Worlds.LESSON[n] >= 0 && (save.lessons >> Worlds.LESSON[n] & 1) == 0) { go(JOURNEY); layJourney(); return; } fade(new Runnable() { public void run() { begin(n); } }); return; }
         else if (b.equals("restart")) {
             if (table.lesson != null) { press("lesson"); return; }
             final Table t = table;
@@ -410,8 +410,9 @@ public final class App {
                 float j = d ? 1 : 0;
                 ui.mat(x + 13, y + 4 + j, 24, ROLL - 13, may ? c : 0x9C8A70, may ? Look.mix(c, 0, 0.35f) : 0x8A7C68, 0);
                 ui.text("" + (i + 1), x + 25, y + 7 + j, 12, 0xFFFFFF, 1);
-                ui.text(q.name, x + 44, y + 6.5f + j, 13.5f, may ? INK : 0x85786A, 0);
-                ui.text(q.w + " by " + q.h, x + 206, y + 9.5f + j, 9.5f, 0x85786A, 2);
+                ui.text(q.name, x + 44, y + 3 + j, 12.5f, may ? INK : 0x6E6258, 0);
+                ui.text(q.w + " by " + q.h, x + 206, y + 5 + j, 9, 0x85786A, 2);
+                ui.fit(q.news, x + 44, y + 17 + j, 162, 8.5f, may ? 0xA8401C : 0x85786A, 0);
                 if (done) ui.icon("tick", x + 218, y + 15 + j, 16, null); else if (!may) ui.icon("lock", x + 218, y + 15 + j, 15, null, 0.3f);
                 else ui.icon("go", x + 218, y + 15 + j, 15, null);
                 y += ROLL;
