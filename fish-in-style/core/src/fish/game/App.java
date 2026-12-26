@@ -1072,7 +1072,7 @@ public final class App {
                         s = "Swipe down!";
                         y = 2.4f;
                     }
-                    else if (f.strong && n < 18 && (p.open(f) || f.answered && f.move != 'r')) s = f.refuge ? p.open(f) ? "Hold it!" : "" : "Let it run";
+                    else if (f.strong && (n < 18 || t.forced + t.tangled > 0) && (p.open(f) || f.answered && f.move != 'r')) s = f.refuge ? p.open(f) ? "Hold it!" : "" : "Let it run";
                     else if (f.comes && n < 12 && p.open(f)) s = "Slack! Reel up";
                     else if (n < 3 && p.open(f)) s = "Swipe against it!";
                     break;
@@ -1499,7 +1499,11 @@ public final class App {
     private String reason(Pond p) {
         Tackle t = p.you;
         String worn = t.stopped > 1 ? "Fight in open water" : t.snaps > 0 ? "The worn line broke" : "Hooks lost";
-        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return t.snaps == 0 ? "Catch heavier fish" : worn;
+        if (p.water.contest() && p.total(1) > 0) {
+            int[] many = new int[2];
+            for (Fish f : p.fish) if (f.state == Fish.LANDED && f.by >= 0 && f.by < 2) many[f.by]++;
+            if (t.snaps + t.cuts == 0 && t.missed * 2 <= t.turned || many[0] > 0 && many[0] >= many[1]) return "Catch heavier fish";
+        }
         if (t.cuts > t.snaps) return "Line cut";
         // The mistake made most often.
         int late = t.missed - t.wrongs - t.forced - t.tangled, most = Math.max(Math.max(late, t.wrongs), Math.max(t.forced, t.tangled));
@@ -1605,7 +1609,7 @@ public final class App {
                     boolean got = j < p.water.want[k0][1] - p.left[k0];
                     int row = at / cols, inRow = Math.min(cols, n - row * cols);
                     float x = mid + (at % cols - (inRow - 1) / 2f) * step, fy = y + 6 + row * s * 0.95f;
-                    b.tone(got ? 1.15f : 0.55f, got ? 1 : 0.7f);
+                    b.tone(got ? 1.15f : 0.68f, got ? 1 : 0.85f);
                     b.print(thumb(Kind.ALL[p.water.want[k0][0]]), x, fy, s, 0.5f, 0.5f, 0, 1);
                     if (!got) continue;
                     b.tone(1, 1);
