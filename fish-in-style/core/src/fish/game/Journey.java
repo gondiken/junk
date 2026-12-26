@@ -50,7 +50,7 @@ public final class Journey {
             case 2: q = w(a(W), m(a(ROACH, 3, 105), a(PERCH, 3, 120)), m(a(PERCH, 1)), a(WEEDS, 80, 20, 40)); break;
             case 3: q = w(a(W), m(a(ROACH, 2, 90), a(CARP, 2, 100)), m(a(CARP, 1)), a(WEEDS, 84, 16, 34), a(ROCK, 40, 16, 9)); break;
             case 4: q = w(a(W, S), m(a(PERCH, 3, 115), a(CARP, 2, 105), a(ROACH, 2, 100)), m(a(PERCH, 1), a(CARP, 1), a(ROACH, 1)), a(WEEDS, 55, 18, 30)); break;
-            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 4, 110), a(ROACH, 2, 95)), m(), a(WEEDS, 50, 16, 26)); q.rival = 0.066f; q.hooks = 4; break;
+            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 4, 110), a(ROACH, 2, 95)), m(), a(WEEDS, 50, 16, 26)); q.rival = 0.05f; q.hooks = 4; break;
             // ---- Salmon River: current, leaps, roots
             case 6: q = w(a(F), m(a(GRAYLING, 3, 105)), m(a(GRAYLING, 1)), a(ROCK, 70, 18, 11)); q.flow = 0.45f; break;
             case 7: q = w(a(F, S), m(a(TROUT, 3, 105), a(GRAYLING, 2, 95)), m(a(TROUT, 1)), a(ROCK, 60, 22, 12)); q.flow = 0.3f; break;
@@ -95,6 +95,7 @@ public final class Journey {
         if (q.contest()) q.seat = 0.22f;
         q.hard = HARD[n];
         // A single big fish has to be a fight, not a formality; nor may luck be enough for the first mackerel.
+        if (n == 5) q.hard += 0.30f;
         if (n == 15) q.hard += 0.40f;
         if (n == 21) q.hard += 0.24f;
         if (n == 24) q.hard += 0.05f;

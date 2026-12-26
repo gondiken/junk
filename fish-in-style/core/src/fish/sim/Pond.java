@@ -616,7 +616,7 @@ public final class Pond {
         // The rod swings over when the fish crosses under the boat.
         if (water.on != Water.BOAT && t.who == 0) t.wantSide = 1;
         else if (f.vigour < 0.18f) t.wantSide = t.dir;
-        else if (U.abs(f.x - t.seatX) > 0.9f) t.wantSide(f.x);
+        else if (U.abs(f.noseX() - t.seatX) > 0.22f) t.wantSide(f.noseX());
         t.x = f.noseX();
         t.y = f.noseY();
         float beside = (f.x - t.seatX) * t.dir;
