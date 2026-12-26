@@ -59,9 +59,28 @@ public final class Brain {
         if (has == side) attack(dt, c);
         else if (has < 0) loose();
         else defend(dt, c);
+        apart();
         // Without a finger it takes its place, but in no hurry.
         if (side == 0 && m.me != null && m.resting() && !m.coming() && m.me.out <= 0) { m.me.wantX *= idle(); m.me.wantZ *= idle(); }
     }
+
+    /** Two of one side never stand shoulder to shoulder: whoever has nothing to do with the puck makes room. */
+    private void apart() {
+        for (Skater a : m.all) for (Skater b : m.all) {
+            if (a == b || a.side != side || b.side != side || !mine(a) || b.out > 0 || a == m.carrier || a == m.goingTo || a == winder) continue;
+            float dx = a.x - b.x, dz = a.z - b.z, d = U.len(dx, dz);
+            boolean stays = U.len(a.x - m.px, a.z - m.pz) < U.len(b.x - m.px, b.z - m.pz) && b != m.carrier && b != m.goingTo && mine(b);
+            if (d > ROOM || stays) continue;
+            if (d < 0.05f) { dx = a.number > b.number ? 1 : -1; dz = 0; d = 1; }
+            float k = 1.4f * (1 - d / ROOM);
+            a.wantX += dx / d * k;
+            a.wantZ += dz / d * k * 0.6f;
+            float l = U.len(a.wantX, a.wantZ);
+            if (l > 1) { a.wantX /= l; a.wantZ /= l; }
+        }
+    }
+
+    private static final float ROOM = 2.4f;
 
     /** How keenly the player's piece skates while nobody steers it. */
     private float idle() { return 0.4f + 0.6f * helped(); }
@@ -439,8 +458,7 @@ public final class Brain {
         if (t == null) { go(s, 0, home + ahead() * 3.5f, 0.9f); return; }
         if (style.guard == 0) {
             // Stands off: guards the front of the goal and leaves the edges.
-            float k = s == second ? -1 : 1;
-            go(s, U.clamp(m.px * 0.35f + (t.x - m.px) * 0.35f, -2.6f, 2.6f), home + ahead() * (s == second ? 3.4f : 6.2f), 0.85f);
+            go(s, U.clamp(t.x * (s == second ? 0.35f : 0.7f), -3.2f, 3.2f), home + ahead() * (s == second ? 3.4f : 6.2f), 0.85f);
         } else if (style.guard == 1) {
             float gx = -t.x, gz = home - t.z, g = Math.max(0.1f, U.len(gx, gz));
             go(s, t.x + gx / g * 0.9f + t.vx * 0.2f, t.z + gz / g * 0.9f + t.vz * 0.2f, 1);

@@ -98,7 +98,7 @@ public final class Pupils {
                 }
                 break;
             }
-            case 3: steer(m, (m.all[3].x + m.all[4].x) / 2 - me.x, (m.all[3].z + m.all[4].z) / 2 - me.z); break;
+            case 3: steer(m, U.mix(m.px, 0, 0.3f) - me.x, U.mix(m.pz, -g, 0.3f) - me.z); break;
             case 4: {
                 float d = U.len(m.px - me.x, m.pz - me.z);
                 steer(m, m.px + m.all[3].vx * 0.3f - me.x, 0);

@@ -6,18 +6,19 @@ import bone.sim.*;
 /** Old Tusk, the walrus. He stands in goal himself, sets up one situation, and only the idea gets past him. */
 final class Coach {
     static final int COUNT = 8;
-    static final String[] NAME = {"Skate, pass, shoot", "Make him slide", "Use black ice", "Stand in the pass", "When to lunge", "Take the rebound", "Off the planks", "Turn away"};
+    static final String[] NAME = {"Skate, pass, shoot", "Make him slide", "Use black ice", "Stay in front of him", "When to lunge", "Take the rebound", "Off the planks", "Turn away"};
     /** What he says when a lesson begins, and when it has been understood. */
-    static final String[] IDEA = {"Drag to skate", "A sliding keeper comes late", "White ice slows the puck", "Your keeper has the shot. Shut the pass", "Wait until he is close", "Shoot at the far side, then again", "The puck comes back at an angle", "Let him lunge, then go past"};
-    static final String[] DONE = {"Now you can play", "Pass across, shoot at once", "Black ice keeps it fast", "You shut the pass, he takes the shot", "Close, then lunge", "Always follow your shot", "Planks go round people", "A lunge leaves him behind"};
+    static final String[] IDEA = {"Drag to skate", "A sliding keeper comes late", "White ice slows the puck", "Get between him and your goal", "Wait until he is close", "Shoot at the far side, then again", "The puck comes back at an angle", "Let him lunge, then go past"};
+    static final String[] DONE = {"Now you can play", "Pass across, shoot at once", "Black ice keeps it fast", "In front of him, then lunge", "Close, then lunge", "Always follow your shot", "Planks go round people", "A lunge leaves him behind"};
     private static final float LONG = 75;
 
     final int which;
     final Play p;
     final Match m;
     private int stage, good, need = 2, tries;
-    /** Whoever learns to shut the pass was in it when he had to shoot. */
+    /** In the way when he had to shoot, and for how long he has had no way through. */
     private boolean stood;
+    private float block;
     private float time, rest = -1, still, slow = 1;
     boolean over;
     private String says;
@@ -96,6 +97,7 @@ final class Coach {
         rest = -1;
         still = 0;
         stood = false;
+        block = 0;
         evade = -1;
         slow = tries >= 3 * (good + 1) ? 0.45f : tries == 0 && good == 0 || tries > 1 + good ? 0.6f : good == 0 ? 0.8f : 1;
         m.crossed = 9;
@@ -137,9 +139,8 @@ final class Coach {
                 give(0);
                 break;
             case 3:
-                put(3, -3.3f * s, -g - 6.6f, 0);
-                put(4, 3.3f * s, -g - 5.2f, 0);
-                put(0, -5.4f * s, -g - 4.4f, up);
+                put(3, -2.6f * s, -g - 12.5f, 0);
+                put(0, 4.6f * s, -g - 7.5f, up);
                 give(3);
                 m.me = m.all[0];
                 break;
@@ -221,7 +222,7 @@ final class Coach {
                 if (m.carrier == m.all[3]) fail("Too slow on white ice");
                 else if (m.carrier == null && m.flying > 0.9f) fail(m.passWhite > 0.35f ? "Too slow on white ice" : "Again");
                 break;
-            case 3: attackers(g); break;
+            case 3: comes(dt, g); break;
             case 4: carrierRuns(dt); break;
             case 5:
                 if (m.carrier == null && m.flying > 3.5f) fail("Shoot at one side");
@@ -251,26 +252,36 @@ final class Coach {
         if (m.goingTo == s && m.carrier == null && s != m.me) { s.wantX = U.clamp(m.px - s.x, -0.4f, 0.4f); s.wantZ = U.clamp(m.pz - s.z, -0.4f, 0.4f); }
     }
 
-    private void attackers(float g) {
-        Skater a = m.all[3], b = m.all[4], me = m.all[0];
+    /** On the way from the puck to our goal, on the goal's side of it. */
+    private boolean front() {
+        Skater me = m.all[0];
+        float line = m.rink.goal;
+        return me.z > m.pz + 0.6f && U.line(me.x, me.z, m.px, m.pz, 0, line) < 1.0f;
+    }
+
+    /** One comes straight for the goal. With somebody in front of him he has no way and shoots badly; else he walks in. */
+    private void comes(float dt, float g) {
+        Skater a = m.all[3], me = m.all[0];
         float line = -g;
         if (m.state != Match.PLAY) return;
-        a.wantX = 0;
-        a.wantZ = 0.32f;
-        b.wantX = 0;
-        b.wantZ = b.z < line - 3.6f ? 0.30f : 0;
-        boolean shut = U.line(me.x, me.z, m.px, m.pz, b.x, b.z) < 1.15f;
-        if (m.carrier == a && still > (tries == 0 ? 1.9f : 1.5f)) {
-            if (!shut) m.pass(a, b, 16);
-            else if (still > 2.3f) { stood = true; m.shoot(a, a.x < 0 ? -0.9f : 0.9f, 0.6f, false); }
-        } else if (m.carrier == b) {
-            Keeper k = m.keeper[0];
-            m.shoot(b, k.x > 0 ? -1.0f : 1.0f, 0.9f, true);
-        } else if (m.carrier == me) win("You shut the pass");
-        else if (m.keeper[0].hold > 0 && !stood) fail("The pass got through");
-        else if (m.keeper[0].hold > 0) win("Your keeper had that");
-        else if (m.carrier == null && still > 4 && m.shots[1] > 0 && stood) win("Nothing got through");
-        else if (still > 7) fail("Again");
+        if (still > 14) { fail("Again"); return; }
+        if (stood) {
+            // He has shot with no way through: a moment to see it stopped, and that was it.
+            block += dt * slow;
+            if (block > 2.1f || m.carrier == me || m.keeper[0].hold > 0) win("He had no way");
+            return;
+        }
+        if (m.carrier == a) {
+            boolean shut = front() && U.len(me.x - m.px, me.z - m.pz) < 5;
+            if (shut) block += dt * slow;
+            float x = -a.x, z = line - a.z, l = Math.max(0.1f, U.len(x, z)), v = shut ? 0.25f : 0.68f;
+            a.wantX = x / l * v;
+            a.wantZ = z / l * v;
+            if (block > 1.3f) { stood = true; m.shoot(a, m.keeper[0].x > 0 ? 0.6f : -0.6f, 0.4f, false); }
+            else if (l < 4.6f) m.shoot(a, m.keeper[0].x > 0 ? -1.0f : 1.0f, 1, true);
+        } else if (m.carrier == me && block < 0.4f) fail("Get in front of him");
+        else if (m.carrier == me) win("He had no way");
+        else if (m.keeper[0].hold > 0 || m.shotAge > 1 && m.shotAge < 4) fail("He had a free shot");
     }
 
     private void carrierRuns(float dt) {
@@ -324,7 +335,7 @@ final class Coach {
         if (rest >= 0) return;
         if (which == 2 && e.what == Match.CATCH && e.side == 0) { if (m.passWhite < 0.35f) win("Fast over black ice"); else fail("Too slow on white ice"); return; }
         if (e.what == Match.SCORED) {
-            if (which == 3) fail("Stand between the two");
+            if (which == 3) fail("Get in front of him");
             else if (which == 0 && stage == 2) win("Goal!");
             else if (which == 1) { if (m.why == Match.SLID) win("He was still sliding"); else win("Goal!"); }
             else if (which == 2) win("Goal!");
@@ -361,7 +372,7 @@ final class Coach {
             case 0: return stage == 0 ? "Drag to skate" : stage == 1 ? "Flick to pass" : "Flick to shoot";
             case 1: return m.carrier == m.all[0] ? shut() ? "Red ring: he is in the way" : "Pass across" : "Shoot at once!";
             case 2: return "Pass over black ice";
-            case 3: return "Stand between the two";
+            case 3: return front() ? "Stay there!" : "Get in front of him";
             case 4: return U.len(m.px - m.all[0].x, m.pz - m.all[0].z) < 2.9f ? "Flick at him!" : "Get in his way";
             case 5: return m.shots[0] > 0 && m.shotAge < 3 ? "Shoot again!" : "Shoot at the far side";
             case 6: return "Flick at the planks";
@@ -386,7 +397,7 @@ final class Coach {
                 break;
             case 1: if (shut()) { x1 = x0; z1 = g + 4.6f; drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); } else if (m.carrier == m.all[0] || m.coming() && m.me == m.all[0]) { x1 = m.all[1].x; z1 = m.all[1].z; } else { x0 = m.all[1].x; z0 = m.all[1].z; x1 = -0.7f * s * -1; z1 = g; x1 = 0.9f * s; } break;
             case 2: if (m.carrier == m.all[0]) { x1 = 4.3f * s; z1 = g + 3.7f; } else return; break;
-            case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = U.mix(m.all[3].x, m.all[4].x, 0.4f); z1 = U.mix(m.all[3].z, m.all[4].z, 0.4f); drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
+            case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = U.mix(m.px, 0, 0.32f); z1 = U.mix(m.pz, -g, 0.32f); drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
             case 4: x0 = m.all[0].x; z0 = m.all[0].z; x1 = m.px; z1 = m.pz; if (U.len(x1 - x0, z1 - z0) > 2.9f) return; break;
             case 5: x1 = 0.95f * s; z1 = g; break;
             case 6: if (m.carrier != m.all[0]) return; x1 = m.rink.w * s; z1 = (z0 + g + 3.6f) / 2 + 0.6f; p.w.path(x1, z1, m.all[1].x, m.all[1].z, 0.06f, -handT * 9, 0xFFC04A, 0.6f); break;

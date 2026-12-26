@@ -300,7 +300,7 @@ public final class App {
     private String advice(Play p, boolean end) {
         int[] c = p.count;
         float[] weight = new float[Coach.COUNT + 2];
-        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID && g[4] == 1) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
+        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] != Match.REBOUND && g[1] != Match.EMPTY && g[1] != Match.OTHER) weight[3] += p.m.score[1] > p.m.score[0] ? 1 : 0.7f;
         int slid = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
         weight[1] = c[Play.STILL] - 1.5f * slid;
@@ -351,7 +351,7 @@ public final class App {
             case CUT: return "They cut out " + c[Play.CUT] + " passes. A red ring means: he is in the way.";
             case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
-            case 3: return "They pass across and score. Stand in that pass.";
+            case 3: return "They came through too easily. Stay between them and your goal.";
             case 4: return c[Play.MISSED] + " lunges from too far away. Wait until he is close.";
             case 5: return "Their keeper dropped " + c[Play.LOOSE] + " pucks. Be there and shoot again.";
             default: k = c[Play.KNOCKED]; return k + " times knocked off the puck. Turn round when they lean.";
@@ -389,7 +389,7 @@ public final class App {
             case CUT: return "Wait until the red ring is gone";
             case 1: return "Pass across before you shoot";
             case 2: return "Pass over black ice";
-            case 3: return "Stand in their pass";
+            case 3: return "Stay between them and your goal";
             case 4: return "Lunge only when he is close";
             case 5: return "Shoot again after a save";
             default: return "Turn right round when they lean back";
@@ -816,7 +816,7 @@ public final class App {
             u.fit(false, t.answer, 180, y + 174, 54, 750, 0, Ui.INK, 1);
         } else u.fit(false, trait(t.kinds), 180, y + 172, 46, 750, 0, 0x6A4A34, 1);
         if (match == 1 && !save.won[1]) news(u, "Three short periods, or first to seven", y);
-        if (match == 3 && !save.won[3]) news(u, "A late hit costs 14 seconds", y);
+        if (match == 3 && !save.won[3]) news(u, "Hit a man without the puck: 14 seconds out", y);
         float sl = rink(match).slopeX;
         if (sl != 0 && (match % Places.EACH != 0 || save.won[match])) news(u, sl > 0 ? "The ice slopes to the right" : "The ice slopes to the left", y);
         if (match % Places.EACH == 0 && !save.won[match]) {
@@ -904,7 +904,7 @@ public final class App {
     }
 
     /** What a goal is counted under: those after a pass across have their own line. */
-    private static int sort(int[] goal) { return goal[1] != Match.SLID ? goal[1] : goal[4] == 1 ? Play.ACROSS : goal[5] > 0 ? Play.ACROSS + goal[5] : goal[1]; }
+    private static int sort(int[] goal) { return goal[1] != Match.SLID && goal[1] != Match.EDGE ? goal[1] : goal[4] == 1 ? Play.ACROSS : goal[5] > 0 ? Play.ACROSS + goal[5] : Match.SLID; }
 
     /** The coach's words on his card: two lines at most, smaller if they must be. */
     private static void say(Ui u, String s, float y, float a) {

@@ -5,9 +5,9 @@ import bone.sim.*;
 
 /** A match on the glass: fingers, pictures, camera, score. */
 public final class Play {
-    static final String[] WHY = {"Keeper not there yet", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Right into the corner", "Loose puck", "Empty net"};
+    static final String[] WHY = {"Keeper not there yet", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Keeper a step late", "Loose puck", "Empty net"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper out of place", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Right into the corner", "Loose puck", "Empty net", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
+    static final String[] COUNT = {"Keeper out of place", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Keeper a step late", "Loose puck", "Empty net", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
     static final int ACROSS = 8;
 
     public final Match m;
@@ -459,7 +459,7 @@ public final class Play {
                     app.tick(1);
                     say(m.score[e.side] >= Match.ENOUGH ? "Seven goals: match over" : e.side == 0 ? "Goal!" : "They score", e.side == 0 ? Ui.GOLD : Ui.PALE, 1.7f);
                     break;
-                case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "Late hit: you are one down" : "Late hit: they are one down", Ui.PALE, 2.4f); break;
+                case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "He had no puck: you are one down" : "You had no puck: they are one down", Ui.PALE, 2.4f); break;
                 case Match.CATCH: case Match.STEAL:
                     if (e.side == 0) lungeAge = -1;
                     if (e.what == Match.STEAL && e.side == 1 && passed && m.passWhite <= 0.4f && e.force < 0.5f) {

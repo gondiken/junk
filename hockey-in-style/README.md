@@ -15,7 +15,7 @@ no purchases, no chance.
   switched off there or in the pause.
 
 Rules that differ from the real sport: three skaters, three periods of 45 seconds, seven goals end a match, next goal wins (and if nobody scores for one more period, the keepers go home)
-after a draw, no offside and no icing on a pond, and a hit on someone without the puck costs 14 seconds off the ice.
+after a draw, no offside and no icing on a pond, and lunging at someone when the puck is elsewhere costs 14 seconds off the ice.
 
 ## Build
 
@@ -31,7 +31,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./run.sh Tour OUT 540 1200 home road3 rival7 team2 coach lesson4 prize2 nets0@3 match12@8     # pictures of pages
     ./sim.sh game.Hands 3 5 OUT                 # a robot with fingers plays through the app and photographs it
     ./sim.sh game.Robots 8 planner              # goals and wins of robot players on all 36 matches
-    JOPT=-Ddef=5 ./sim.sh game.Hold 20           # goals let in when standing in the pass (5), chasing well (1), rushing carelessly (6), doing nothing (2)
+    JOPT=-Ddef=3 ./sim.sh game.Hold 20           # goals let in when staying between puck and goal (3), standing in the pass (5), chasing (1), rushing carelessly (6), doing nothing (2)
     ./sim.sh game.Dodge                          # does turning round when a rival leans back help, and how the puck is lost
     ./sim.sh game.Passes 3                       # does the red ring on a team-mate tell the truth, and what looking at it is worth
     ./sim.sh game.Lazy 3                         # do never passing, or blind shots from afar, get as far as playing properly?

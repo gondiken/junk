@@ -681,8 +681,9 @@ public final class Match {
 
     private static final float KEEP = 9;
 
-    /** Whether somebody stands between the rival with the puck and one of his mates, or in the way of a pass that is under way. */
+    /** Whether somebody stands between the rival with the puck and the goal or one of his mates, or in the way of a pass that is under way. */
     private boolean inPass(Skater s) {
+        if (U.line(s.x, s.z, px, pz, 0, keeper[s.side].line(rink)) < 1.4f) return true;
         if (carrier == null) return goingTo != null && goingTo.side != s.side && U.line(s.x, s.z, px, pz, goingTo.x, goingTo.z) < 1.4f;
         for (Skater o : all) if (o.side == carrier.side && o != carrier && o.out <= 0 && U.line(s.x, s.z, px, pz, o.x, o.z) < 1.4f) return true;
         return false;
@@ -779,6 +780,14 @@ public final class Match {
         h.vx *= 0.35f;
         h.vz *= 0.35f;
         if (state != PLAY) return;
+        float toX = px - h.x, toZ = pz - h.z, to = Math.max(0.1f, U.len(toX, toZ));
+        if (!fair && !lesson && to < 4 && (toX * dx + toZ * dz) / to > 0.7f) {
+            // He went for the puck and somebody was in the way: a bump, nobody falls and nobody is sent off.
+            v.vx += dx * 1.6f;
+            v.vz += dz * 1.6f;
+            say(HIT, v.x, v.z, 0.3f, h.side, v);
+            return;
+        }
         v.knocks++;
         v.knocked = 0;
         if (fair && v.knocks < v.kind.stands) {
