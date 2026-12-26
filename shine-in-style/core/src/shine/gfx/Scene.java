@@ -87,6 +87,7 @@ public final class Scene {
     }
     private void lamp(World.Lamp l, float time) {
         thing("lamp", l.x, l.y, 0, 1); if (l.group > 0) { over.clear(); int c = l.group == 1 ? 0x3a8ad0 : l.group == 2 ? 0xd05a3a : 0x4aa85a; for (int i = -1; i <= 1; i++) over.add(l.x + i * .16f, l.y + .10f, 0, .15f, .15f, c, Mesh.GLASS); pen.loose(over); }
+        if (!l.lit) { over.clear(); for (int i = 0; i < 10; i++) { float a = i * .6283f + time * .5f, q = .52f + .06f * (float) Math.sin(time * 3); over.add(l.x + (float) Math.cos(a) * q, l.y + 1.1f + (float) Math.sin(a) * q, a, .09f, .14f, 0xffcc50, Mesh.FIRE); } over.alpha(.75f); pen.loose(over); over.clear(); over.add(l.x, l.y + 1.0f, 0, 1.9f, 1.9f, 0xffa040, Mesh.GLOW); over.alpha(.32f); pen.loose(over); }
         if (l.glow > .05f) { over.clear(); over.add(l.x, l.y + 1.5f, 0, 2.2f, 2.4f, 0xffa040, Mesh.GLOW); over.alpha(.55f * l.glow); pen.loose(over); thing("fire", l.x, l.y + 1.36f, .06f * (float) Math.sin(time * 7 + l.x), l.glow * (.95f + .06f * (float) Math.sin(time * 13 + l.y))); }
     }
     private final float[] gb = new float[64];

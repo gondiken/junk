@@ -76,6 +76,15 @@ def eye(b): b.fill(curve([[-.46, 0], [-.18, .24], [.18, .24], [.46, 0], [.18, -.
 thing('p3', -.6, -.6, .6, .6, eye); out['p4'] = out['bell']
 def cloak(b): b.fill(curve([[-.14, .42], [.14, .42], [.30, .0], [.42, -.38], [0, -.30], [-.42, -.38], [-.30, 0]]), ramp(C('2a8a62')), .08, tone=lambda X, Y, D: 2 + 1.6 * np.sin(X * 15)); b.fill(ell(0, .40, .07, .07, 8), GOLDS, .07, GOLD)
 thing('p5', -.6, -.6, .6, .6, cloak)
+def finger(b):
+    """A hand that shows where to press; the tip of its finger is at 0, 0."""
+    dk = C('3a2430'); sk = ramp(C('f4d8b0')); tn = lambda X, Y, D: 2.0 + D * 6
+    b.line(curve([[.10, -.10], [.22, -.52], [.38, -.95]], False), dk, .40, .09); b.fill(curve([[.12, -.62], [.62, -.55], [1.04, -.72], [1.06, -1.25], [.78, -1.62], [.32, -1.58], [.06, -1.16]]), dk, .09)
+    b.line(curve([[.04, -1.0], [-.12, -.86]], False), dk, .30, .09); b.line(curve([[.12, -1.16], [-.08, -.90]], False), [sk[2], sk[3]], .17, .08)
+    b.fill(curve([[.20, -.70], [.60, -.63], [.95, -.78], [.97, -1.22], [.74, -1.52], [.36, -1.49], [.14, -1.14]]), sk, .09, tone=tn); b.line(curve([[.10, -.10], [.22, -.52], [.38, -.95]], False), [sk[2], sk[3]], .25, .09)
+    for x in (.50, .72): b.line([[x, -.72], [x + .05, -1.02]], dk, .035, .07)
+    b.line([[.42, -1.60], [.88, -1.52]], GOLDS, .13, .09, GOLD)
+thing('finger', -.5, -2.0, 1.4, .4, finger, 150)
 # letters, laid along their strokes
 from PIL import Image, ImageDraw, ImageFont
 FONT = ImageFont.truetype('fonts/letters.ttf', 200); EM = 200.
