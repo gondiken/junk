@@ -79,7 +79,7 @@ public final class World {
     }
 
     // Why a mood changed.
-    public static final int Y_ROAD = 1, Y_GIFT = 2, Y_LAND = 3, Y_STRUCK = 4, Y_AHEAD = 5, Y_TOWN = 6, Y_TIME = 7, Y_PEACE = 8;
+    public static final int Y_ROAD = 1, Y_GIFT = 2, Y_LAND = 3, Y_STRUCK = 4, Y_AHEAD = 5, Y_TOWN = 6, Y_TIME = 7, Y_PEACE = 8, Y_OLD = 9;
 
     public int w, h, players, turn = 1, rows, goal, now, winner = -1, nextUnit;
     /** Once somebody has reached the goal, everybody has one turn more: the number of that last turn, or 0. */
@@ -632,7 +632,7 @@ public final class World {
 
     /** How a feels about b. */
     public void mood(int a, int b, int by, int why) {
-        int o = p[a].mood[b], n = Math.max(-3, Math.min(3, o + by));
+        int o = p[a].mood[b], n = Math.max((rule & PEACE) != 0 ? -2 : -3, Math.min(3, o + by));
         if (n == o) return;
         p[a].mood[b] = n;
         p[a].why[b] = why;
@@ -822,13 +822,13 @@ public final class World {
         if (!q.met[o]) return;
         boolean struck = q.struck[o];
         q.struck[o] = false;
-        if (q.mood[o] <= -3) { if (!struck && turn % 3 == 0) mood(who, o, 1, Y_TIME); return; }
+        if (q.mood[o] <= -3) { if (!struck && turn % 5 == 0 && (rule & FEUD) == 0) mood(who, o, 1, Y_TIME); return; }
         boolean guest = false;
         for (Unit u : units) if (u.owner == o && owner(u.at) == who) guest = true;
         if (guest && !friends(who, o)) mood(who, o, -1, Y_LAND);
         else if (q.trade[o] && q.mood[o] < 3) { if (turn % 2 == 0) mood(who, o, 1, Y_ROAD); }
         else if (p[o].stars >= goal * 2 / 3 && p[o].stars > q.stars + 4 && turn % 3 == 0 && q.mood[o] > -2) mood(who, o, -1, Y_AHEAD);
-        else if (q.mood[o] < 0 && turn % 3 == 0) mood(who, o, 1, Y_TIME);
+        else if (q.mood[o] < 0 && turn % 3 == 0 && (rule & FEUD) == 0) mood(who, o, 1, Y_TIME);
     }
 
     private void round() {
@@ -857,7 +857,7 @@ public final class World {
     public void start() {
         for (int i = 0; i < players; i++) { p[i].threads = 0; }
         for (int i = 0; i < players; i++) p[i].known |= 1 << KNOWS[p[i].people];
-        if ((rule & FEUD) != 0) for (int i = 1; i < players; i++) { p[0].mood[i] = p[i].mood[0] = -3; p[0].why[i] = p[i].why[0] = Y_STRUCK; }
+        if ((rule & FEUD) != 0) for (int i = 1; i < players; i++) { p[0].mood[i] = p[i].mood[0] = -3; p[0].why[i] = p[i].why[0] = Y_OLD; }
         if ((rule & ALLIES) != 0) for (int i = 1; i < players; i++) for (int j = 1; j < players; j++) if (i != j) { p[i].mood[j] = 3; p[i].met[j] = true; }
         if ((rule & HEADSTART) != 0) for (int i = 1; i < players; i++) { int best = -1; for (int k = 0; k < item.length; k++) if (item[k] == SPRING && (best < 0 || far(k, towns.get(i).at) < far(best, towns.get(i).at))) best = k; if (best >= 0) found(i, best, false); }
         deeds.clear();

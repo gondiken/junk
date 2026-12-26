@@ -86,8 +86,9 @@ public final class Mind {
         for (int o = 0; o < w.players; o++) {
             if (o == me || !w.p[o].alive || !q.met[o]) continue;
             float theirs = force(w, o);
-            float dare = t[BOLD] * (mine - theirs) - 5 - 3 * q.mood[o] + (w.p[o].stars > w.goal * 0.7f && w.p[o].stars > q.stars + 3 ? 6 : 0);
-            if (w.turn > 6 && dare > 0 && q.mood[o] < 1 && near(w, o) <= 6) wants = o;
+            boolean wild = t[BOLD] >= 2;
+            float dare = t[BOLD] * (mine - theirs) - (wild ? 0 : 5) - (wild ? 1.5f : 3) * q.mood[o] + (w.p[o].stars > w.goal * 0.7f && w.p[o].stars > q.stars + 3 ? 6 : 0);
+            if (w.turn > (wild ? 4 : 6) && dare > 0 && q.mood[o] < 1 && near(w, o) <= 6) wants = o;
             // A present for whoever is stronger and angry.
             if (w.war(me, o) && theirs > mine * 1.4f + 3 && q.threads >= World.GIFT && t[BOLD] < 1.4f && !q.struck[o]) w.give(me, o);
         }

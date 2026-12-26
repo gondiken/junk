@@ -43,10 +43,14 @@ final class After {
         int[] me = Panel.from(w, 0), it = Panel.from(w, r);
         int far = 0;
         for (int k = 1; k < 4; k++) if ((won ? me[k] - it[k] : it[k] - me[k]) > (won ? me[far] - it[far] : it[far] - me[far])) far = k;
+        // Several kinds of star may have made the same difference.
+        String all = names[far];
+        int same = 1;
+        for (int k = far + 1; k < 4; k++) if (me[k] - it[k] == me[far] - it[far]) { all += " + " + names[k].toLowerCase(); same++; }
         for (int i = 0; i < n; i++) u.icon(Say.HEAD[w.p[i].people] + (i == w.winner ? "0" : "1"), x + 98 + i * col + col / 2, a + 8, null);
         a += 21;
         for (int k = 0; k < 4; k++) {
-            if (k == far) u.c.rect(x + 8, a - 1, 216, 14, Cloth.flat(0xF2CF7E));
+            if (me[k] - it[k] == me[far] - it[far]) u.c.rect(x + 8, a - 1, 216, 14, Cloth.flat(0xF2CF7E));
             u.text(names[k], x + 13, a, 11, Panel.INK, 0);
             for (int i = 0; i < n; i++) u.text("" + Panel.from(w, i)[k], x + 98 + i * col + col / 2f, a, 11, Panel.INK, 1);
             a += 15;
@@ -63,6 +67,7 @@ final class After {
         int d = Math.abs(me[far] - it[far]);
         if (!w.p[0].alive || w.count(0) == 0) why = "Your last town was taken.";
         else if (w.p[0].stars == w.p[r].stars) why = "Level on stars! " + (won ? "You gathered" : "They gathered") + " more threads a turn.";
+        else if (same > 1) why = all + ": " + d + " more each for " + (won ? "you." : "them.");
         else why = names[far] + " decided it: " + d + (d == 1 ? " star" : " stars") + " more for " + (won ? "you." : "them.");
         float size = 11;
         while (u.wide(why, size) > 206) size -= 0.25f;

@@ -29,5 +29,7 @@ for r in "1 6" "7 12" "13 16" "17 20"; do ./run.sh Words $r & done
 wait
 # Good players should win the first worlds always and the last ones about half the time; random tapping about half of the first two.
 ./run.sh Career 8
+# Each world's own idea should happen: blows in the warlike worlds, none in the peaceful ones, boats on the islands.
+./run.sh Ideas 12
 # Each way to play should win about its even share; no line may say STORE differs or STUCK.
 ./run.sh Arena 120 11 14 3 28 28

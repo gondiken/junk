@@ -42,6 +42,7 @@ public final class Say {
             case World.Y_AHEAD: return "You were far ahead, and that worried them.";
             case World.Y_TOWN: return "You founded a town close to theirs.";
             case World.Y_TIME: return "Time has calmed them.";
+            case World.Y_OLD: return "An old quarrel. Time will not end it.";
             case World.Y_PEACE: return "Peace was made.";
             default: return "They do not know you well yet.";
         }
