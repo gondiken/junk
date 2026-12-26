@@ -33,7 +33,7 @@ public final class Pole {
     public Pole(int id, int kind, int who, int side, float x, float y) { this.id = id; this.kind = kind; this.who = who; this.side = side; this.x = x; this.y = y; }
     public boolean captain() { return kind == CAPTAIN; }
     public float reach() { return kind == CAPTAIN ? Who.REACH[who] + reachMore : 3.5f + reachMore; }
-    public int hold() { return kind == CAPTAIN ? Who.HOLD[who] + holdMore : kind == TIN ? grown > 0 ? 60 : 36 : kind == NEST ? 34 : 0; }
+    public int hold() { return kind == CAPTAIN ? Who.HOLD[who] + holdMore : kind == TIN ? grown > 0 ? 60 : 36 : kind == NEST ? 48 : 0; }
     public void stop() { path = at = 0; vx = vy = 0; }
     public void go(float tx, float ty) { px[0] = tx; py[0] = ty; path = 1; at = 0; }
     public void add(float tx, float ty) { if (path < px.length) { px[path] = tx; py[path] = ty; path++; } else { px[path - 1] = tx; py[path - 1] = ty; } }

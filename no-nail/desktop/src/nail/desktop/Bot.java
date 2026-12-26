@@ -12,7 +12,42 @@ final class Bot {
         if (kind == LAZY || kind == ONE) { for (Pole p : me) { float[] t = nearest(f, p.x, p.y); if (t == null) t = goal(b, p); if (t != null) f.mind.go(p, t[0] + off(), t[1] + off()); if (kind == LAZY && r.nextInt(8) == 0) b.trick(p.who); if (kind == ONE) break; } if (b.level.name.equals("The stove")) spots(b, me); return; }
         plan(b, me);
     }
-    void bridge(Battle b, List<Pole> me) { for (Pole p : me) { if (p.who == holder) p.go(1.9f, 11); else if (p.y > 5.2f) { p.go(5, 10.3f); if (Math.abs(p.x - 5) < 0.9f && p.y < 11.2f || p.y < 9.8f) { p.go(5 + (p.who - 1.5f) * 0.3f, 7.5f); p.add(3.2f + p.who * 1.2f, 3.4f); } } } }
+    boolean onto; 
+    /** Clean the near side together, then one on the pedal and the rest across. */
+    void bridge(Battle b, List<Pole> me) {
+        Field f = b.f; Pole t = null; for (Pole p : f.poles) if (p.kind == Pole.NEST && p.y > 8 && (t == null || p.y > t.y)) t = p;
+        if (t != null && b.clock < 100) { form(f, me, t.x, t.y, 1.5f); return; }
+        for (Pole p : me) { if (p.who == holder) f.mind.go(p, 1.9f, 17.2f); else if (p.y > 7) { p.stop(); if (p.y > 15) p.add(5, 15.6f); p.add(5, 6.4f); p.add(3.2f + p.who * 1.2f, 4.6f); } }
+    }
+    /** One holds a pedal, the others clean behind the bars it opens. */
+    boolean traps(Battle b, List<Pole> me) {
+        if (!b.level.name.equals("The mousetraps")) return false; Field f = b.f; float[][] ped = {{2, 17.0f}, {8, 10.4f}, {2, 4.4f}}; float[] low = {14.4f, 8.2f, 0};
+        int room = 3; for (int i = 2; i >= 0; i--) for (Pole p : f.poles) if (p.kind == Pole.NEST && p.y > low[i] && (i == 0 || p.y < low[i - 1])) room = i; if (room == 3) return false;
+        int back = 0; for (Pole p : me) if (p.y > low[room]) back++; Pole t = null; for (Pole p : f.poles) if (p.kind == Pole.NEST && p.y > low[room] && (t == null || Field.dist(p, me.get(0)) < Field.dist(t, me.get(0)))) t = p;
+        if (room == 0) { form(f, me, t.x, t.y, 1.5f); return true; }
+        // Those behind: one on the pedal, the rest through; the last comes when the next pedal is held.
+        float door = room == 1 ? 13.6f : 7.4f, dx = room == 1 ? 7.5f : 2.5f; List<Pole> in = new ArrayList<Pole>(), out = new ArrayList<Pole>(); for (Pole p : me) (p.y < door ? in : out).add(p);
+        Pole near = null; for (Pole p : out) if (near == null || Field.dist(p.x, p.y, ped[room - 1][0], ped[room - 1][1]) + (room == 2 && p.y > 13.6f ? 50 : 0) < Field.dist(near.x, near.y, ped[room - 1][0], ped[room - 1][1]) + (room == 2 && near.y > 13.6f ? 50 : 0)) near = p;
+        for (Pole p : out) { if (p == near && in.size() < me.size() - 1) f.mind.go(p, ped[room - 1][0], ped[room - 1][1]); else { p.stop(); if (Math.abs(p.x - dx) > 1.5f && p.y > door + 1.6f) p.add(dx, door + 1.6f); p.add(dx, door - 1.6f); } }
+        if (in.size() >= me.size() - 1 || in.size() == me.size()) form(f, in, t.x, t.y, 1.5f); else if (!in.isEmpty()) form(f, in, t.x, t.y, 1.5f); return true;
+    }
+    /** Where tins or time have to be held: a ring around the tin that is in most danger. */
+    boolean defend(Battle b, List<Pole> me, int all, float cx, float cy) {
+        String g = b.goal; if (!g.startsWith("Save") && !g.startsWith("Hold the") && !g.startsWith("Keep") && !g.startsWith("Stand tog") && !g.startsWith("Hold out")) return false; Field f = b.f;
+        Pole t = null; int most = -1; float ax = 0, ay = 0; int k = 0; for (Pole p : f.poles) if (p.kind == Pole.TIN && p.side == 0) { ax += p.x; ay += p.y; k++; int n = f.near(p.x, p.y, 3.2f, 1); if (n > most) { most = n; t = p; } } if (t == null) return false; ax /= k; ay /= k;
+        Pole roll = null; for (Pole p : f.poles) if (p.kind == Pole.LUMP && Field.dist(p, t) < 7 && (roll == null || Field.dist(p, t) < Field.dist(roll, t))) roll = p; if (roll != null) { form(f, me, roll.x + roll.vx * 0.5f, roll.y + roll.vy * 0.5f, 1.5f); return true; }
+        if (most < 4) { if (b.nests() > 0 && all > 20 * me.size()) return false; form(f, me, ax, ay, 1.8f); return true; }
+        // Let them in, then shut.
+        int at = f.near(t.x, t.y, 1.3f, 1), round = f.near(t.x, t.y, 4.0f, 1); if (trap && me.size() > 2) { if (at < 9 && round > 12 && !shut) { form(f, me, t.x, t.y, 2.9f); return true; } shut = at > 1; form(f, me, t.x, t.y, 1.75f); return true; }
+        form(f, me, t.x, t.y, 1.4f); return true;
+    }
+    boolean trap = !Boolean.getBoolean("notrap"), shut;
+    /** Captains and tacks on a line from floor to shelf. */
+    boolean climb(Battle b, List<Pole> me) {
+        Field f = b.f; if (!b.level.name.equals("The long chain") || b.nests() > 1) return false; float[] y = {18.2f, 15.0f, 11.8f, 8.6f, 5.6f}; List<Float> open = new ArrayList<Float>(); for (float v : y) { boolean has = false; for (Pole p : f.poles) if (p.kind == Pole.TACK && Field.dist(p.x, p.y, 5, v) < 0.6f) has = true; if (!has) open.add(v); }
+        for (Pole p : me) if (p.who == Who.NAIL && open.size() > me.size() - 1 && f.canTrick(p) && open.size() > 0 && Field.dist(p.x, p.y, 5, open.get(0)) < 0.35f) { b.trick(0); return true; }
+        int i = 0; for (Pole p : me) { if (p.who == Who.NAIL) { if (open.size() > 0) p.go(5, open.get(0)); i = 1; } else if (i < open.size()) p.go(5, open.get(i++)); } return true;
+    }
     boolean spots(Battle b, List<Pole> me) { if (!b.goal.startsWith("Stand") && !b.goal.startsWith("Hold them")) return false; int i = 0; for (Pole p : me) if (i < 3) { float[] q = b.spots.get(i++); p.go(q[0], q[1]); } return true; }
     static float[] nearest(Field f, float x, float y) { float[] b = null; float bd = 1e9f; for (int i = 0; i < f.n; i++) if (f.side[i] == 1) { float d = Field.dist(x, y, f.x[i], f.y[i]); if (d < bd) { bd = d; b = new float[]{f.x[i], f.y[i]}; } } for (Pole p : f.poles) if (p.side == 1) { float d = Field.dist(x, y, p.x, p.y); if (d < bd) { bd = d; b = new float[]{p.x, p.y}; } } return b; }
     static float[] goal(Battle b, Pole p) { for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 2) return new float[]{b.f.x[i], b.f.y[i]}; return new float[]{5, 8}; }
@@ -23,6 +58,7 @@ final class Bot {
         int danger = 0; for (int i = 0; i < f.n; i++) if (f.side[i] == 1 && Field.dist(f.x[i], f.y[i], cx, cy) < 4) danger++;
         if (b.level.name.equals("The stove") && all > 40 && spots(b, me)) return;
         Pole key = b.mine(Who.KEY), lock = f.captain(Who.LOCK); if (b.level.name.equals("The gate") && key != null && lock != null && lock.side == 1) { if (f.count(Pole.TACK, 1) > 0) { Pole t = null; for (Pole q : f.poles) if (q.kind == Pole.TACK && q.side == 1 && (t == null || Math.abs(q.x - 5) < Math.abs(t.x - 5))) t = q; if (t != null && Field.dist(key, lock) > 3.1f) { for (Pole p : me) p.go(t.x + off() + (p.who - 1) * 0.5f, t.y + 0.9f); return; } } key.go(lock.x, lock.y + 1.5f); return; }
+        if (climb(b, me) || traps(b, me) || defend(b, me, all, cx, cy)) return;
         if (most > 5) { form(f, me, bx, by, 1.6f); }
         else {
             // Loose iron and tins when weak, else the nearest nest or captain.

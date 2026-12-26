@@ -32,9 +32,18 @@ public final class Field {
     public static final int KILL = 0, LOST = 1, SNAP = 2, TAUT = 3, CLOSED = 4, WON = 5, CLEANED = 6, BROKEN = 7, RUSTED = 8, TOOK = 9, FELL = 10, TACKED = 11, TRICK = 12, NESTGONE = 13, PICK = 14, NOTRICK = 15, SPLASH = 16, LOSTTIN = 17, WARN = 18;
     /** Counts for the end of a battle. */
     public int won, killed, lost, ringed;
+    /** Of those lost: how many stood around a captain without any chain; how often a captain rusted; nests worn down and won over. */
+    public int alone, rusted, ground, taken;
     public boolean tacks = true;
     /** Slows everything rust does; below 1 on easier settings. */
     public float rustHand = 1;
+    /** How much rust comes at a time, set by the place in the story and the difficulty. */
+    public float thick = 1;
+    /** Above 1: nests give way sooner to plain fighting. */
+    public float soft = 1;
+    /** Rust stops growing by itself when there is this much of it. */
+    public static final int FULL = 420;
+    private int free;
     public int maxTacks = 4;
 
     // ---- Ground: squares of a quarter. Water 0..1; rings by side.
@@ -68,7 +77,7 @@ public final class Field {
     public void around(Pole p, int k) { for (int i = 0; i < k; i++) { float a = i * 2.39996f, r = 0.3f + 0.12f * (float) Math.sqrt(i); grain(p.x + r * cos(a), p.y + r * sin(a), p.side, p.id); } }
     public void loose(float px, float py, int k, float r) { for (int i = 0; i < k; i++) { float a = i * 2.39996f, q = r * (float) Math.sqrt((i + 0.5f) / k); grain(in(px + q * cos(a), 0.4f, W - 0.4f), in(py + q * sin(a), 0.4f, h - 0.4f), 2, -1); } }
     /** Free flakes of rust that make for the nearest iron. */
-    public void flakes(float px, float py, int k, float r) { for (int i = 0; i < k; i++) { float a = i * 2.39996f, q = r * (float) Math.sqrt((i + 0.5f) / k); grain(in(px + q * cos(a), 0.2f, W - 0.2f), in(py + q * sin(a), 0.2f, h - 0.2f), 1, -1); } }
+    public void flakes(float px, float py, int k, float r) { k = Math.round(k * thick); for (int i = 0; i < k; i++) { float a = i * 2.39996f, q = r * (float) Math.sqrt((i + 0.5f) / k); grain(in(px + q * cos(a), 0.2f, W - 0.2f), in(py + q * sin(a), 0.2f, h - 0.2f), 1, -1); } }
     public int grain(float gx, float gy, int s, int hm) {
         if (n >= MOST) return -1;
         int i = n++; x[i] = ox[i] = gx; y[i] = oy[i] = gy; side[i] = (byte) s; home[i] = hm; link[i] = -1; life[i] = 1; dizzy[i] = 0; seed[i] = seeds++; shine[i] = 0; dirX[i] = 1; dirY[i] = 0; breed[i] = 0; return i;
@@ -79,6 +88,9 @@ public final class Field {
     }
     public Pole find(int id) { for (int i = 0; i < poles.size(); i++) if (poles.get(i).id == id) return poles.get(i); return null; }
     public Pole captain(int who) { for (Pole p : poles) if (p.kind == Pole.CAPTAIN && p.who == who && !p.gone) return p; return null; }
+    public void clearFilings() { n = 0; for (int i = links.size() - 1; i >= 0; i--) { links.get(i).gone = true; byId[links.get(i).id] = null; } links.clear(); won = killed = lost = alone = 0; }
+    /** Takes away what is gone at once. */
+    public void sweep() { for (int i = poles.size() - 1; i >= 0; i--) if (poles.get(i).gone) poles.remove(i); }
     public int count(int kind, int s) { int k = 0; for (Pole p : poles) if (p.kind == kind && p.side == s && !p.gone) k++; return k; }
     public int filings(int s) { int k = 0; for (int i = 0; i < n; i++) if (side[i] == s) k++; return k; }
     /** Filings a captain could spend: around them or lent to their chains. */
@@ -214,6 +226,7 @@ public final class Field {
     }
     /** A penny rolls straight on, bounces off chains and rims of water, and drops off the table in the end. Iron can't harm it. */
     private void coin(Pole p) {
+        if (p.fixed) return;
         float nx = p.x + p.vx * DT, ny = p.y + p.vy * DT;
         for (int l = 0; l < links.size(); l++) { Link q = links.get(l); if (!q.whole) continue; float s = along(q, nx, ny); if (s < -0.05f || s > 1.05f) continue; float o = off(q, nx, ny), was = off(q, p.x, p.y);
             if (Math.abs(o) < 0.55f && o * (o - was) < 0 || o * was < 0) { float ux = -(q.b.y - q.a.y) / Math.max(0.1f, q.len), uy = (q.b.x - q.a.x) / Math.max(0.1f, q.len), k = p.vx * ux + p.vy * uy; p.vx -= 2 * k * ux; p.vy -= 2 * k * uy; nx = p.x; ny = p.y; q.taut = 1; tell(BOUNCE, p.x, p.y, 0); break; } }
@@ -255,7 +268,7 @@ public final class Field {
 
     private void snap(Link l) {
         if (l.gone) return; l.gone = true; links.remove(l); byId[l.id] = null;
-        for (int i = 0; i < n; i++) if (link[i] == l.id) { link[i] = -1; home[i] = (dist(x[i], y[i], l.a.x, l.a.y) < dist(x[i], y[i], l.b.x, l.b.y) && l.a.captain() || !l.b.captain() ? l.a : l.b).id; }
+        for (int i = 0; i < n; i++) if (link[i] == l.id) { link[i] = -1; Pole to = dist(x[i], y[i], l.a.x, l.a.y) < dist(x[i], y[i], l.b.x, l.b.y) && l.a.captain() || !l.b.captain() ? l.a : l.b; if (to.gone) to = to == l.a ? l.b : l.a; home[i] = to.gone || to.side != side[i] ? -1 : to.id; }
     }
 
     private void chains() {
@@ -311,10 +324,10 @@ public final class Field {
                 if (size < 5) continue;
                 for (int i = 0; i < size; i++) inside[list[i]] = (byte) (s + 1);
                 int foes = 0, big = 0; for (int i = 0; i < n; i++) if (side[i] == 1 - s && has(list, size, cell(x[i], y[i]))) foes++;
-                for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side != s && p.side != 2 && p.kind != Pole.COIN && has(list, size, cell(p.x, p.y))) big++; }
+                for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side != s && p.side != 2 && p.kind != Pole.COIN && within(list, size, p)) big++; }
                 sx = (sx / size + 0.5f) / CELL; sy = (sy / size + 0.5f) / CELL; float was = 0, bd = 1.6f; for (int r = 0; r < rings0; r++) if (ringSide0[r] == s) { float d = dist(sx, sy, ringX0[r], ringY0[r]); if (d < bd) { bd = d; was = ringAt0[r]; } }
                 if (foes + big == 0) { was = Math.max(0, was - 0.1f); if (was == 0) continue; }
-                else { if (was == 0) tell(CLOSED, sx, sy, s); was += DT * 3 / (1.1f + foes * 0.045f + big * 0.9f); }
+                else { if (was == 0) tell(CLOSED, sx, sy, s); was += DT * 3 / (0.7f + foes * 0.03f + big * 0.6f); }
                 int r = rings++; ringAt[r] = was; ringX[r] = sx; ringY[r] = sy; ringSide[r] = s;
                 for (int i = 0; i < size; i++) gleam[list[i]] = Math.max(gleam[list[i]], Math.min(1, was) * 0.8f + 0.2f);
                 if (was >= 1) { winOver(s, list, size, sx, sy, foes + big * 5); ringAt[r] = 0; }
@@ -327,6 +340,8 @@ public final class Field {
         if (markOf != list || markSize != size || markFirst != list[0] || markTick != ticks) { marks.clear(); for (int i = 0; i < size; i++) marks.set(list[i]); markOf = list; markSize = size; markFirst = list[0]; markTick = ticks; }
         return marks.get(c);
     }
+    /** A thing that lies under a chain belongs to the room next to it. */
+    private boolean within(int[] list, int size, Pole p) { if (has(list, size, cell(p.x, p.y))) return true; return wall[cell(p.x, p.y)] == 1 && (has(list, size, cell(p.x + 0.35f, p.y)) || has(list, size, cell(p.x - 0.35f, p.y)) || has(list, size, cell(p.x, p.y + 0.35f)) || has(list, size, cell(p.x, p.y - 0.35f))); }
     public float ringNow(int s) { float b = 0; for (int r = 0; r < rings; r++) if (ringSide[r] == s) b = Math.max(b, ringAt[r]); return b; }
 
     private void winOver(int s, int[] list, int size, float sx, float sy, int much) {
@@ -335,8 +350,8 @@ public final class Field {
         for (int i = 0; i < n; i++) if (side[i] == 1 - s && has(list, size, cell(x[i], y[i]))) {
             if (link[i] >= 0) link[i] = -1; side[i] = (byte) s; life[i] = 1; shine[i] = 1; dizzy[i] = 0.3f; home[i] = take == null ? -1 : take.id; k++; }
         if (s == 0) { won += k; ringed++; }
-        for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side == s || p.side == 2 || p.kind == Pole.COIN || !has(list, size, cell(p.x, p.y))) continue;
-            if (p.kind == Pole.NEST) { p.gone = true; Pole t = pole(Pole.TIN, 0, s, p.x, p.y); t.held = 1; tell(NESTGONE, p.x, p.y, 1); }
+        for (int i = 0; i < poles.size(); i++) { Pole p = poles.get(i); if (p.side == s || p.side == 2 || p.kind == Pole.COIN || !within(list, size, p)) continue;
+            if (p.kind == Pole.NEST) { p.gone = true; Pole t = pole(Pole.TIN, 0, s, p.x, p.y); t.held = 1; if (s == 0) taken++; tell(NESTGONE, p.x, p.y, 1); }
             else if (p.kind == Pole.LUMP) { p.gone = true; loose(p.x, p.y, 22, 0.8f); tell(NESTGONE, p.x, p.y, 2); }
             else if (p.shy) { p.gone = true; tell(FLED, p.x, p.y, p.who); }
             else if (!p.steady) turnOver(p, s); }
@@ -347,7 +362,7 @@ public final class Field {
         for (int i = links.size() - 1; i >= 0; i--) { Link l = links.get(i); if (l.a == p || l.b == p) snap(l); }
         for (int i = 0; i < n; i++) if (home[i] == p.id) { side[i] = (byte) s; shine[i] = 1; life[i] = 1; }
         p.side = s; if (p.captain()) learnt(p); p.cover = 0; p.stop(); p.stun = 0.8f; p.trick = 0; p.locked = 0; p.mark = -1; p.wait = 0; p.ready = 0;
-        if (p.captain()) { if (s == 0) around(p, 8); tell(s == 0 ? CLEANED : RUSTED, p.x, p.y, p.who); } else tell(s == 0 ? TOOK : LOSTTIN, p.x, p.y, 0);
+        if (p.captain()) { if (s == 0) around(p, 8); if (s == 1) rusted++; tell(s == 0 ? CLEANED : RUSTED, p.x, p.y, p.who); } else tell(s == 0 ? TOOK : LOSTTIN, p.x, p.y, 0);
     }
 
     private void gleam() { for (int i = 0; i < gleam.length; i++) if (gleam[i] > 0) gleam[i] = Math.max(0, gleam[i] - DT * 2.2f); }
@@ -406,7 +421,7 @@ public final class Field {
     }
     private Pole prey(int i) {
         Pole best = null; float bd = 1e9f; int g = -1 - home[i];
-        for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.leap > 0 || p.steady) continue; float d = dist(x[i], y[i], p.x, p.y) * (p.kind == Pole.TACK ? 1.3f : p.kind == Pole.TIN ? 0.85f : p.kind == Pole.SMALL ? 0.7f : 1); if (breed[i] == 1 && (p.kind == Pole.TIN || p.kind == Pole.SMALL)) d *= 0.35f; if (d < bd) { bd = d; best = p; } }
+        for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.leap > 0 || p.steady && p.fixed) continue; float d = dist(x[i], y[i], p.x, p.y) * (p.kind == Pole.TACK ? 1.3f : p.kind == Pole.TIN ? 0.85f : p.kind == Pole.SMALL ? 0.7f : 1); if (breed[i] == 1 && (p.kind == Pole.TIN || p.kind == Pole.SMALL)) d *= 0.35f; if (d < bd) { bd = d; best = p; } }
         return best;
     }
     private Pole friend(int i) { Pole best = null; float bd = 1e9f; for (int k = 0; k < poles.size(); k++) { Pole p = poles.get(k); if (p.side != 0 || p.kind == Pole.TACK || p.kind >= Pole.SMALL) continue; float d = dist(x[i], y[i], p.x, p.y); if (d < bd) { bd = d; best = p; } } return best; }
@@ -419,17 +434,20 @@ public final class Field {
         for (int i = 0; i < n; i++) {
             if (side[i] == 2 || dizzy[i] > 0) continue;
             int f = foe(i, link[i] >= 0 ? 0.40f : 0.32f); if (f < 0) continue;
+            // Whoever is shut in neither strikes nor is struck: the ring decides.
+            if (inside[cell(x[f], y[f])] == side[i] + 1 || inside[cell(x[i], y[i])] == side[f] + 1) continue;
             float d = BLOW * DT; if (link[i] >= 0) { d *= 1.8f; Link m = byId[link[i]]; if (m != null && m.locked() && (bites(m.a) || bites(m.b))) d *= 2; } else if (home[i] >= 0) { Pole m = find(home[i]); if (m != null && m.who == Who.LOCK && m.captain() && m.trick > 0 && perks.is(m, 1, 2)) d *= 2; } if (side[i] == 1) d *= 0.75f + 0.25f * rustHand;
             if (link[f] >= 0) { Link l = byId[link[f]]; if (l != null) d *= l.locked() ? 0 : perks.is(l.a, 2, 2) || perks.is(l.b, 2, 2) ? 0.15f : 0.30f; }
             if (home[f] >= 0) { Pole p = find(home[f]); if (p != null) { if (p.who == Who.LOCK && p.captain() && p.trick > 0) d *= 0.2f; else if (p.linked) d *= 0.6f; } }
             life[f] -= d;
         }
-        for (int i = n - 1; i >= 0; i--) if (life[i] <= 0) { if (side[i] == 1) killed++; else lost++; tell(side[i] == 1 ? KILL : LOST, x[i], y[i], 0); drop(i); }
+        for (int i = n - 1; i >= 0; i--) if (life[i] <= 0) { if (side[i] == 1) killed++; else { lost++; if (link[i] < 0 && home[i] >= 0) { Pole p = find(home[i]); if (p != null && p.captain() && !p.linked) alone++; } } tell(side[i] == 1 ? KILL : LOST, x[i], y[i], 0); drop(i); }
     }
 
     // ---- What poles do
 
     private void tend() {
+        free = 0; for (int i = 0; i < n; i++) if (side[i] == 1) free++;
         for (int k = 0; k < poles.size(); k++) {
             Pole p = poles.get(k); if (p.gone) continue;
             if (p.kind >= Pole.SMALL) continue;
@@ -445,7 +463,7 @@ public final class Field {
                         else { p.gone = true; for (int i = links.size() - 1; i >= 0; i--) { Link l = links.get(i); if (l.a == p || l.b == p) snap(l); } loose(p.x, p.y, 24, 0.9f); tell(BROKEN, p.x, p.y, p.who); } }
                 } else p.cover = Math.max(0, p.cover - DT * 0.35f);
             } else if (p.kind == Pole.TACK) {
-                if (foes > 0) p.health -= DT * (p.grown > 0 ? 0.007f : 0.022f) * Math.min(12, foes); else p.health = Math.min(1, p.health + DT * 0.05f);
+                if (foes > 0 && !p.steady) p.health -= DT * (p.grown > 0 ? 0.007f : 0.022f) * Math.min(12, foes); else p.health = Math.min(1, p.health + DT * 0.05f);
                 if (p.health <= 0) { p.gone = true; tell(FELL, p.x, p.y, p.side); }
             } else if (p.kind == Pole.TIN) {
                 if (p.side < 2) {
@@ -459,9 +477,9 @@ public final class Field {
                     if (by >= 0 && by < 2) { p.held += DT * 1.1f; if (p.held >= 1) { p.side = by; tell(by == 0 ? TOOK : LOSTTIN, p.x, p.y, 0); around(p, 8); } } else p.held = Math.max(0, p.held - DT);
                 }
             } else if (p.kind == Pole.NEST) {
-                p.make += DT * rustHand / p.pace; if (p.make >= 1) { p.make = 0; if (p.count < p.hold()) { float a = seeds * 2.4f; grain(p.x + 0.3f * cos(a), p.y + 0.3f * sin(a), 1, p.id); } }
-                if (foes > 0) { p.health -= DT * 0.0045f * Math.min(30, foes); if (p.health <= 0) { p.gone = true; for (int i = 0; i < n; i++) if (home[i] == p.id) home[i] = -1; tell(NESTGONE, p.x, p.y, 0); } } else p.health = Math.min(1, p.health + DT * 0.04f);
-                if (p.count >= p.wave && !p.fixed) { int left = p.count - 3; for (int i = 0; i < n && left > 0; i++) if (home[i] == p.id && link[i] < 0) { home[i] = -1; left--; } }
+                if (free < FULL) p.make += DT * rustHand * thick / p.pace; if (p.make >= 1) { p.make = 0; if (p.count < p.hold()) { float a = seeds * 2.4f; grain(p.x + 0.3f * cos(a), p.y + 0.3f * sin(a), 1, p.id); } }
+                if (foes > 0) { p.health -= DT * 0.0024f * soft * Math.min(30, foes); if (p.health <= 0) { p.gone = true; for (int i = 0; i < n; i++) if (home[i] == p.id) home[i] = -1; ground++; tell(NESTGONE, p.x, p.y, 0); } } else p.health = Math.min(1, p.health + DT * 0.04f);
+                if (p.count >= Math.min(p.hold() - 2, p.wave * (0.5f + 0.5f * thick)) && !p.fixed) { int left = p.count - 3; for (int i = 0; i < n && left > 0; i++) if (home[i] == p.id && link[i] < 0) { home[i] = -1; left--; } }
             }
         }
         for (Pole p : poles) if (p.kind == Pole.NEST) spread(p);

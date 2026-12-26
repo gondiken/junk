@@ -35,7 +35,7 @@ public final class Tour {
         else if (c.equals("shot")) { run(0.02f); shots.add(gl.image()); }
         else if (c.equals("film")) { int n = Integer.parseInt(a[++i]); float gap = f(a[++i]); for (int q = 0; q < n; q++) { run(gap); shots.add(gl.image()); } }
         else if (c.equals("state")) state();
-        else if (c.equals("at")) { int n = Integer.parseInt(a[++i]); nail.game.Story t = new nail.game.Story(); t.first = Integer.parseInt(a[++i]); t.second = Integer.parseInt(a[++i]); for (int q = 0; q < n; q++) { t.at = q; nail.game.Levels.skip(t, q); } t.at = n; app.begin(t); }
+        else if (c.equals("at") || c.equals("map")) { int n = Integer.parseInt(a[++i]); nail.game.Story t = new nail.game.Story(); t.first = Integer.parseInt(a[++i]); t.second = Integer.parseInt(a[++i]); for (int q = 0; q < n; q++) { t.at = q; nail.game.Levels.skip(t, q); } t.at = n; if (c.equals("map")) app.visit(t); else app.begin(t); }
         else if (c.equals("bot")) { float secs = f(a[++i]); Bot bot = new Bot(Bot.PLAN, 0.05f, 3); for (float q = 0; q < secs && app.b.result == 0; q += DT) { gl.skip = true; bot.act(app.b, DT); app.frame(DT); } gl.skip = false; }
         else if (c.equals("drag")) { int p = who(a[++i]); List<Float> l = new ArrayList<Float>(); while (i + 1 < a.length && a[i + 1].matches("-?[0-9.]+")) l.add(f(a[++i])); drag(p, l); }
         else throw new Exception("What is " + c);

@@ -11,7 +11,7 @@ import nail.sim.Who;
 /** One battle on the screen: fingers, words, goal and what the level's script asks for. */
 public final class Battle {
     public final Field f; public final Level level; public final Story st;
-    private final Ui ui; private final View v; private final Sound snd; private final Platform dev;
+    private Ui ui; private View v; private final Sound snd; private final Platform dev;
     public int stage; public float since, clock; private float rest;
     public static final int PLAY = 0, WON = 1, LOST = 2; public int result; public float ended;
     /** Why it was lost, and what would help. */
@@ -21,8 +21,12 @@ public final class Battle {
     public float fast = 1;
 
     public Battle(Level l, Story st, Ui ui, View v, Sound snd, Platform dev) {
-        level = l; this.st = st; this.ui = ui; this.v = v; this.snd = snd; this.dev = dev; f = new Field(l.h); f.perks = st.perks; f.rustHand = st.hard == 0 ? 0.72f : st.hard == 1 ? 1 : 1.3f; if (v != null) { layout(); v.clear(); } l.set(this); f.step();
+        level = l; this.st = st; this.ui = ui; this.v = v; this.snd = snd; this.dev = dev; f = new Field(l.h); f.perks = st.perks; f.thick = Levels.thick(st); f.rustHand = hand(st.hard); if (v != null) { layout(); v.clear(); } l.set(this); f.step();
     }
+    /** The screen was made anew: everything drawn has to be loaded again. */
+    void fresh(Ui ui, View v) { this.ui = ui; this.v = v; layout(); }
+    void harder() { f.rustHand = hand(st.hard); f.thick = Levels.thick(st); }
+    private static float hand(int hard) { return hard == 0 ? 0.72f : hard == 1 ? 1 : 1.3f; }
     private float high, room, base; public float cam, zoom = 1; private float camTo = -1;
     public void layout() {
         float low = 92 + ui.bottom; high = (54 + ui.top) * ui.s; room = (ui.h - low) * ui.s - high; base = Math.min(ui.w * ui.s / Field.W, room / 16.2f);
@@ -52,8 +56,11 @@ public final class Battle {
     public boolean holds() { return !lines.isEmpty() && lines.get(0).hold; }
     public void hush() { lines.clear(); }
     /** What is said now, for checks. */
-    public String saying() { return lines.isEmpty() ? null : Who.NAME[lines.get(0).who] + ": " + lines.get(0).t; }
+    public String saying() { return lines.isEmpty() ? null : name(lines.get(0).who) + ": " + lines.get(0).t; }
 
+    static String name(int who) { return who == Lessons.PENNY ? "Penny" : Who.NAME[who]; }
+    static int thread(int who) { return who == Lessons.PENNY ? 0xB8622E : View.THREAD[who]; }
+    public void stopFingers() { fingers.clear(); }
     public String goal = ""; public int goalIcon = -1, goalLeft; public float goalBar = -1;
     public void goal(String t, int icon, int left) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = left; goalBar = -1; }
     public void bar(String t, int icon, float done) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = -1; goalBar = done; }
@@ -63,7 +70,12 @@ public final class Battle {
     private int handWho = -1; private float handX, handY, handT; private boolean handTap;
     public void show(int who, float x, float y) { if (handWho != who || handX != x || handY != y || handTap) handT = 0; handWho = who; handX = x; handY = y; handTap = false; }
     public void showTap(int who) { if (handWho != who || !handTap) handT = 0; handWho = who; handTap = true; }
-    public void unshow() { handWho = -1; }
+    private Pole handPole;
+    /** The finger taps a tin or tack. */
+    public void showPour(Pole p) { if (handPole != p) handT = 0; handWho = -1; handPole = p; }
+    public void unshow() { handWho = -1; handPole = null; }
+    /** What the finger shows, for checks: who and where to, or -1 for a tap. */
+    public float[] pointed() { return handPole != null ? new float[]{-3, handPole.id} : handWho < 0 ? null : new float[]{handWho, handTap ? -1 : handX, handY}; }
     public boolean showing() { return handWho >= 0; }
 
     public Pole friend(int who, float x, float y, int k) { return f.captain(who, 0, x, y, k); }
@@ -115,7 +127,10 @@ public final class Battle {
                 g.px = px; g.py = py; look(); }
         } else { fingers.remove(g); if (what == App.UP && !g.moved && now - g.t < 0.6 && result == PLAY) { Pole t = null; float bd = 0.95f; for (Pole p : f.poles) if (p.kind == Pole.TIN || p.kind == Pole.TACK) { float d = Field.dist(x, y, p.x, p.y); if (d < bd) { bd = d; t = p; } } if (t != null) { if (!f.grow(t)) snd.play(Sfx.NO, 0.5f, 1, 0); } } }
     }
+    private float idle;
     private void follow(float dt) {
+        // With no finger down the view keeps to the captains.
+        idle = fingers.isEmpty() ? idle + dt : 0; if (idle > 3 && !holds() && level.h * v.s > room + 1) { float half = room / v.s / 2, m = 0; int k = 0, seen = 0; for (Pole p : f.poles) if (p.captain() && p.side == 0) { m += p.y; k++; if (Math.abs(p.y - cam) < half - 0.8f) seen++; } if (k > 0 && seen * 2 < k) { idle = 1.5f; camTo = m / k; } }
         if (level.h * v.s <= room + 1) return;
         for (Finger g : fingers) if (g.who >= 0 && g.moved) { float m = room * 0.13f; float e = g.py < high + m ? (g.py - high - m) / m : g.py > high + room - m ? (g.py - high - room + m) / m : 0; if (e != 0) { camTo = -1; cam += Math.max(-1, Math.min(1, e)) * 7 * dt; look(); Pole p = f.captain(g.who); float x = v.fx(g.px), y = v.fy(g.py); if (p != null && p.side == 0 && Field.dist(x, y, g.x, g.y) > 0.14f) { p.add(Math.max(0.75f, Math.min(Field.W - 0.75f, x)), Math.max(0.75f, Math.min(f.h - 0.75f, y))); g.x = x; g.y = y; } } }
         if (holds()) { Pole p = f.captain(lines.get(0).who); if (p != null) camTo = p.y; }
@@ -134,15 +149,17 @@ public final class Battle {
     /** Everything but the drawing. */
     public void advance(float dt) {
         now += dt; if (paused) return;
-        if (!lines.isEmpty()) { Line l = lines.get(0); if (l.left == l.all) snd.play(Sfx.TALK, 0.5f, VOICE[l.who], 0); l.left -= dt; if (l.left <= 0) lines.remove(0); }
+        if (!lines.isEmpty()) { Line l = lines.get(0); if (l.left == l.all) snd.play(Sfx.TALK, 0.5f, l.who < VOICE.length ? VOICE[l.who] : 0.85f, 0); l.left -= dt; if (l.left <= 0) lines.remove(0); }
         handT += dt; goalNew = Math.max(0, goalNew - dt * 0.7f);
         boolean drawing = false; for (Finger g : fingers) drawing |= g.moved;
         float speed = holds() ? 0 : drawing ? 0.6f : fast; if (result != PLAY) speed = Math.max(0.15f, 1 - ended); if (result != PLAY) ended += dt;
         lag += Math.min(dt, 0.1f) * speed;
         while (lag >= Field.DT) {
-            lag -= Field.DT; f.news.clear(); f.step(); clock += Field.DT; since += Field.DT;
+            lag -= Field.DT; f.step(); clock += Field.DT; since += Field.DT;
             for (int i = 0; i < f.news.size(); i++) { float[] e = f.news.get(i); if (v != null) heard(e); if (result == PLAY) level.news(this, e); }
-            if (result == PLAY) { level.tick(this); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0) lose("Rust got everyone.", "Never let a captain run out of filings."); }
+            f.news.clear();
+            if (f.ticks % 15 == 0) { int foes = 0, near = 0; for (int i = 0; i < f.n; i++) if (f.side[i] == 1) { foes++; if (f.near(f.x[i], f.y[i], 0.6f, 0) > 0) near++; } snd.heat(Math.min(1, foes / 260f + near / 45f + (reds() > 0 ? 0.2f : 0))); }
+            if (result == PLAY) { level.tick(this); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
         }
     }
     private static final float[] VOICE = {1.0f, 1.12f, 0.72f, 1.35f, 0.9f, 1.5f, 1.2f, 0.6f};
@@ -180,10 +197,10 @@ public final class Battle {
         Draw d = v.d; float a = lag / Field.DT;
         v.light = 1; v.draw(f, Math.min(1, a), dt);
         ways(); bars(); marks();
-        ui.begin(); if (level.h * v.s > room + 1) { d.shade(0, 0, ui.w * ui.s, high, 0x1A181C, 1); d.shade(0, high + room, ui.w * ui.s, ui.h * ui.s, 0x1A181C, 1); far(); } pours(); hud(); hand(); talk();
+        ui.begin(); if (level.h * v.s > room + 1) { d.shade(0, 0, ui.w * ui.s, high, 0x1A181C, 1); d.shade(0, high + room, ui.w * ui.s, ui.h * ui.s, 0x1A181C, 1); far(); } if (paused || result != PLAY && ended > 1.5f) return; pours(); hud(); hand(); talk();
     }
     /** Over a tin or tack that could be strengthened: how many filings it takes. */
-    private void pours() { if (!tricks || holds() || result != PLAY) return; for (Pole t : f.poles) { if (t.kind != Pole.TIN && t.kind != Pole.TACK || t.fixed || f.pourer(t) == null) continue; float x = v.sx(t.x) / ui.s, y = (v.sy(t.y) + (t.kind == Pole.TIN ? 0.95f : 0.6f) * v.s) / ui.s; if (y * ui.s > high + room - 14 * ui.s) continue; ui.sign(x, y, 15, 8.5f, 5, 1.6f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("+" + (t.kind == Pole.TIN ? Field.TINCOST : Field.TACKCOST), x, y - 8, 12.5f, Ui.INK, 1); } }
+    private void pours() { if (!tricks || holds() || result != PLAY) return; for (Pole t : f.poles) { if (t.kind != Pole.TIN && t.kind != Pole.TACK || t.fixed || f.pourer(t) == null) continue; float x = v.sx(t.x) / ui.s, y = (v.sy(t.y) + (t.kind == Pole.TIN ? 0.95f : 0.6f) * v.s) / ui.s; if (y * ui.s > high + room - 14 * ui.s || y * ui.s < high + 14 * ui.s) continue; ui.sign(x, y, 15, 8.5f, 5, 1.6f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("+" + (t.kind == Pole.TIN ? Field.TINCOST : Field.TACKCOST), x, y - 8, 12.5f, Ui.INK, 1); } }
     private float px(float x) { return v.sx(x); } private float py(float y) { return v.sy(y); }
     /** The way still to go, scratched in the colour of the captain's thread. */
     private void ways() {
@@ -191,6 +208,9 @@ public final class Battle {
         for (Pole p : f.poles) { if (!p.captain() || p.side != 0 || !p.busy()) continue; float x = p.x, y = p.y, run = 0; int c = Draw.rgba(View.THREAD[p.who], 0.95f), k = Draw.rgba(0x1B1E28, 0.35f);
             for (int i = p.at; i < p.path; i++) { float dx = p.px[i] - x, dy = p.py[i] - y, l = (float) Math.sqrt(dx * dx + dy * dy); if (l < 1e-3f) continue; for (run += l; run > 0.30f; run -= 0.30f) { float t = 1 - (run - 0.30f) / l; float qx = x + dx * t, qy = y + dy * t; if (Field.dist(qx, qy, p.x, p.y) < 0.7f) continue; d.splinter(px(qx) + 2, py(qy) + 3, dx / l, dy / l, 0.085f * v.s, 0.045f * v.s, k, 0); d.splinter(px(qx), py(qy), dx / l, dy / l, 0.085f * v.s, 0.04f * v.s, c, Draw.four(0, 0.2f, 0.6f, 0)); } x = p.px[i]; y = p.py[i]; }
             for (int i = 0; i < 10; i++) { float q = i * 0.628f; d.splinter(px(x + 0.24f * (float) Math.cos(q)), py(y + 0.24f * (float) Math.sin(q)), -(float) Math.sin(q), (float) Math.cos(q), 0.075f * v.s, 0.035f * v.s, c, Draw.four(0, 0.2f, 0.6f, 0)); } }
+        // Where a chain would form from the place under the finger.
+        for (Finger g : fingers) { if (g.who < 0 || !g.moved) continue; Pole p = f.captain(g.who); if (p == null || !p.busy()) continue; float ex = p.px[p.path - 1], ey = p.py[p.path - 1];
+            for (Pole q : f.poles) { if (q == p || q.side != 0 || q.kind > Pole.TIN) continue; float qx = q.busy() ? q.px[q.path - 1] : q.x, qy = q.busy() ? q.py[q.path - 1] : q.y, D = Field.dist(ex, ey, qx, qy); if (D < 0.95f || D > Field.reach(p, q)) continue; int n = Math.max(2, Math.round(D / 0.24f)); for (int i = 1; i < n; i++) { float t = i / (float) n; d.splinter(px(ex + (qx - ex) * t), py(ey + (qy - ey) * t), (qx - ex) / D, (qy - ey) / D, 0.07f * v.s, 0.032f * v.s, Draw.rgba(0xF7C52E, 0.95f), Draw.four(0, 0.6f, 0.5f, 0)); } } }
         d.flush();
     }
     private void bars() { if (f.bars.isEmpty()) return; Draw d = v.d; for (float[] b : f.bars) { float L = Field.dist(b[0], b[1], b[2], b[3]), ux = (b[2] - b[0]) / L, uy = (b[3] - b[1]) / L; int n = Math.round(L / 0.36f);
@@ -230,26 +250,26 @@ public final class Battle {
     }
 
     private void hand() {
-        if (handWho < 0 || holds() || result != PLAY) return; Pole p = mine(handWho); if (p == null || handT < 0) return;
-        for (Finger g : fingers) if (g.who == handWho) return;
+        if (handWho < 0 && handPole == null || holds() || result != PLAY) return; Pole p = handPole != null ? handPole : mine(handWho); if (p == null || handT < 0) return;
+        for (Finger g : fingers) if (handPole == null && g.who == handWho) return; boolean handTap = this.handTap || handPole != null; int color = handPole != null ? 0xF0B428 : View.THREAD[handWho];
         float t = handT % 2.6f, k = handTap ? 0 : Math.max(0, Math.min(1, (t - 0.4f) / 1.3f)); k = k * k * (3 - 2 * k); float x = v.sx(p.x + (handX - p.x) * k) / ui.s, y = v.sy(p.y + (handY - p.y) * k) / ui.s, al = Math.min(1, Math.min(t * 5, (2.6f - t) * 3)), dn = handTap ? (t % 0.9f < 0.25f ? 1 : 0) : t > 0.25f && t < 2.0f ? 1 : 0;
-        if (!handTap) { v.d.splinters(); float D = Field.dist(p.x, p.y, handX, handY); int n = (int) (D / 0.4f); for (int i = 1; i <= n; i++) { float q = i / (float) n; if (q > k && i < n) continue; v.d.splinter(px(p.x + (handX - p.x) * q), py(p.y + (handY - p.y) * q), (handX - p.x) / D, (handY - p.y) / D, 0.1f * v.s, 0.05f * v.s, Draw.rgba(View.THREAD[handWho], 0.8f * al), Draw.four(0, 0.4f, 0.4f, 0)); } v.d.flush(); }
+        if (!handTap) { v.d.splinters(); float D = Field.dist(p.x, p.y, handX, handY); int n = (int) (D / 0.4f); for (int i = 1; i <= n; i++) { float q = i / (float) n; if (q > k && i < n) continue; v.d.splinter(px(p.x + (handX - p.x) * q), py(p.y + (handY - p.y) * q), (handX - p.x) / D, (handY - p.y) / D, 0.1f * v.s, 0.05f * v.s, Draw.rgba(color, 0.8f * al), Draw.four(0, 0.4f, 0.4f, 0)); } v.d.flush(); }
         // A fingertip: a soft round print.
-        ui.d.sign(x * ui.s, (y + 2) * ui.s, (17 - 3 * dn) * ui.s, (17 - 3 * dn) * ui.s, 17 * ui.s, 2.5f * ui.s, 0xFFFFFF, View.THREAD[handWho], 0, 0.62f * al);
+        ui.d.sign(x * ui.s, (y + 2) * ui.s, (17 - 3 * dn) * ui.s, (17 - 3 * dn) * ui.s, 17 * ui.s, 2.5f * ui.s, 0xFFFFFF, color, 0, 0.62f * al);
     }
 
     private void talk() {
-        if (lines.isEmpty()) return; Line l = lines.get(0); Pole p = f.captain(l.who); if (p == null && l.x == 0) { l.x = 5; l.y = f.h * 0.5f; }
+        if (lines.isEmpty()) return; Line l = lines.get(0); Pole p = f.captain(l.who); if (l.who == Lessons.PENNY) for (Pole q : f.poles) if (q.kind == Pole.COIN && q.fixed) p = q; if (p == null && l.x == 0) { l.x = 5; l.y = f.h * 0.5f; }
         if (p != null) { l.x = p.x; l.y = p.y; }
         float age = l.all - l.left, in = Math.min(1, age * 6), z = l.hold ? 19 : 17, most = 230; ArrayList<String> q = ui.broken(l.t, most, z); float wd = 0; for (String t : q) wd = Math.max(wd, ui.wide(t, z));
-        float hw = wd / 2 + 30, hh = q.size() * z * 0.62f + 10, x = v.sx(l.x) / ui.s, y = v.sy(l.y) / ui.s, cx = Math.max(hw + 6, Math.min(ui.w - hw - 6, x)), cy = y - 0.95f * v.s / ui.s - hh - 16; boolean below = cy - hh < ui.top + 52; if (below) cy = y + 1.0f * v.s / ui.s + hh + 16;
+        float hw = wd / 2 + 30, hh = q.size() * z * 0.62f + 10, x = v.sx(l.x) / ui.s, y = v.sy(l.y) / ui.s, cx = Math.max(hw + 6, Math.min(ui.w - hw - 6, x)), cy = y - 0.95f * v.s / ui.s - hh - 16; boolean below = cy - hh < high / ui.s + 2; if (below) cy = y + 1.0f * v.s / ui.s + hh + 16; cy = Math.max(high / ui.s + hh + 4, Math.min((high + room) / ui.s - hh - 4, cy));
         if (l.hold) ui.d.shade(0, 0, ui.w * ui.s, ui.h * ui.s, 0x14121C, 0.22f * in);
         hh *= 0.7f + 0.3f * in; ui.shadow(cx, cy, hw, hh, 10, in);
         // The stem of the sign, down to who speaks.
-        float bx = Math.max(cx - hw + 16, Math.min(cx + hw - 16, x)), ey = below ? cy - hh : cy + hh; v.d.splinters(); float ty = y + (below ? 0.7f : -0.7f) * v.s / ui.s, L = (float) Math.sqrt((x - bx) * (x - bx) + (ty - ey) * (ty - ey)) + 0.1f; v.d.splinter((bx + x) / 2 * ui.s, (ey + ty) / 2 * ui.s, (x - bx) / L, (ty - ey) / L, (L / 2 + 3) * ui.s, 4.5f * ui.s, Draw.rgba(View.THREAD[l.who], in), Draw.four(0, 0.2f, 0.5f, 0)); v.d.flush();
-        ui.sign(cx, cy, hw, hh, 10, 3, Ui.CREAM, View.THREAD[l.who], 0, in);
+        float bx = Math.max(cx - hw + 16, Math.min(cx + hw - 16, x)), ey = below ? cy - hh : cy + hh; v.d.splinters(); float ty = y + (below ? 0.7f : -0.7f) * v.s / ui.s, L = (float) Math.sqrt((x - bx) * (x - bx) + (ty - ey) * (ty - ey)) + 0.1f; v.d.splinter((bx + x) / 2 * ui.s, (ey + ty) / 2 * ui.s, (x - bx) / L, (ty - ey) / L, (L / 2 + 3) * ui.s, 4.5f * ui.s, Draw.rgba(thread(l.who), in), Draw.four(0, 0.2f, 0.5f, 0)); v.d.flush();
+        ui.sign(cx, cy, hw, hh, 10, 3, Ui.CREAM, thread(l.who), 0, in);
         ui.thing(l.who, cx - hw + 15, cy, 12, 0.2f, p != null && p.side == 1 ? 0.9f : 0, 1.35f, in);
         for (int i = 0; i < q.size(); i++) ui.text(q.get(i), cx + 10, cy - q.size() * z * 0.62f + i * z * 1.24f - z * 0.02f, z, Ui.INK, 1, in);
-        if (l.hold && age > 0.6f && now % 1 < 0.7) ui.sign(cx + hw - 9, cy + hh - 1, 3.5f, 3.5f, 3.5f, 0.1f, View.THREAD[l.who], 0, 0, 1);
+        if (l.hold && age > 0.6f && now % 1 < 0.7) ui.sign(cx + hw - 9, cy + hh - 1, 3.5f, 3.5f, 3.5f, 0.1f, thread(l.who), 0, 0, 1);
     }
 }

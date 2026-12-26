@@ -19,10 +19,14 @@ public final class Ui {
 
     public Ui(Draw d, Platform p) {
         this.d = d;
-        int[] size = new int[2]; byte[] b = p.picture("letters.png", size);
+        int[] size = new int[2]; byte[] b = p.picture("letters.png", size); pixels = new byte[size[0] * size[1]]; sheet = size[0]; for (int i = 0; i < pixels.length; i++) pixels[i] = b[i * 4];
         lettersW = size[0]; lettersH = size[1]; letters = d.gl.texture(size[0], size[1], b, true);
         for (String l : new String(p.asset("letters.txt")).split("\n")) { String[] q = l.trim().split(" "); int[] v = new int[8]; for (int i = 0; i < 8; i++) v[i] = Integer.parseInt(q[i]); if (v[0] < glyph.length) glyph[v[0]] = v; }
     }
+    private final byte[] pixels; private final int sheet;
+    int[] letter(char c) { return c < glyph.length ? glyph[c] : null; }
+    /** How much ink a letter has at one of its own pixels, 0 to 255. */
+    int ink(int[] g, float a, float b) { int i = (int) a, j = (int) b; return i < 0 || j < 0 || i >= g[3] || j >= g[4] ? 0 : pixels[(g[2] + j) * sheet + g[1] + i] & 255; }
     public void size(int pw, int ph, float insetTop, float insetBottom) { s = Math.min(pw / 360f, ph / 640f); w = pw / s; h = ph / s; x0 = (w - 360) / 2; top = insetTop / s; bottom = insetBottom / s; }
     public void begin() { hits.clear(); signs.clear(); if (said != null) said.clear(); }
 

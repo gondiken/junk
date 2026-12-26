@@ -24,6 +24,9 @@ public final class Levels {
             case CAMP: return new Camp(); case CLIMB: return new Climb(); case FLOOD: return new Flood(); case LAST: return new Last(); case SHELF: return new Shelf(); default: return null;
         }
     }
+    /** How thick rust comes at a place: a slow rise, with a breath at the start of each part. */
+    static final float[] THICK = {1, 0.9f, 1.2f, 1.3f, 1.4f, 1.4f, 1.4f, 1.5f, 1.6f, 1.7f, 1.5f, 1.6f, 1.55f, 1.1f, 1.4f, 1.35f, 1.5f, 1.4f, 1.7f, 1.6f, 1.35f, 1.3f, 1.3f, 1.5f};
+    public static float thick(Story s) { return s.at < COUNT ? 1 + (THICK[s.at] - 1) * (s.hard == 0 ? 0.6f : s.hard == 1 ? 1 : 1.35f) : 1; }
     /** What a place is called on the map before it is reached. */
     public static String name(Story s, int at) { Story c = s.copy(); c.at = at; if (at == CALL1 && s.first == 0 || at == CALL2 && s.first == 0 || at == FORK && s.second == 0) return "?"; if (c.left < 0) c.left = SHOE; return get(c).name; }
     /** For checks: the story goes on as if this battle had been won somehow. */
@@ -38,7 +41,7 @@ public final class Levels {
         Tray() { super("The tray", Plate.TRAY); }
         Pole shoe, nest, two;
         public void set(Battle b) {
-            b.tricks = false; b.friend(NAIL, 5, 14.2f, 0); b.f.loose(5, 11.2f, 40, 1.6f); b.tack(5, 8.3f, 0); shoe = b.f.captain(SHOE, 0, 5, 3.4f, 0); shoe.steady = true; shoe.fixed = true;
+            b.tricks = false; b.f.soft = 2.4f; b.friend(NAIL, 5, 14.2f, 0); b.f.loose(5, 11.2f, 40, 1.6f); b.tack(5, 8.3f, 0); shoe = b.f.captain(SHOE, 0, 5, 3.4f, 0); shoe.steady = true; shoe.fixed = true;
         }
         public void tick(Battle b) {
             Field f = b.f; Pole n = b.mine(NAIL); if (n == null) return;
@@ -49,7 +52,7 @@ public final class Levels {
                 // Nobody left to come close: they come to him.
                 if (b.since > 25 && f.filings(1) < 6) for (int i = 0; i < f.n; i++) if (f.side[i] == 1) f.life[i] -= 0.02f; }
             else if (b.stage == 4) { if (b.since > 2.4f) { nest = b.nest(3.0f, 4.6f, 8, 1.8f, 12); b.tack(1.6f, 3.2f, 0); b.tack(4.4f, 3.2f, 0); f.loose(5.5f, 12.5f, 14, 1.4f); b.say(SHOE, "Shut it in! All round!"); b.next(); } }
-            else if (b.stage == 5) { b.goal("Close a ring", 12, 1); if (b.since > 1.5f) b.show(SHOE, 3.0f, 6.2f); if (nest.gone) { b.unshow(); b.say(NAIL, "It shines again. All of it."); f.around(n, Math.max(0, 14 - n.count)); two = b.nest(7.4f, 6.4f, 14, 1.2f, 14); b.nest(7.0f, 13.0f, 12, 1.3f, 14); b.next(); } }
+            else if (b.stage == 5) { b.goal("Close a ring", 12, 1); if (b.since > 1.5f) b.show(SHOE, 3.0f, 6.2f); if (nest.gone) { b.unshow(); b.say(NAIL, "It shines again. All of it."); f.around(n, Math.max(0, 14 - n.count)); two = b.nest(7.4f, 6.4f, 14, 1.2f, 14); b.nest(7.0f, 13.0f, 12, 1.3f, 14); b.tack(8.8f, 5.2f, 0); b.tack(5.6f, 13.6f, 0); b.next(); } }
             else if (b.stage == 6) { b.goal("Clean the tray", 12, b.nests()); if (b.since > 3 && b.since < 3.05f) b.say(SHOE, "You that side, me this side!"); if (b.nests() == 0 && f.filings(1) < 3) { b.say(SHOE, "Come. The others are at the sink."); b.next(); } }
             else if (b.quiet()) b.win();
         }
@@ -65,6 +68,7 @@ public final class Levels {
             Pole k = b.friend(KEY, 2.0f, 7.0f, 26), n = b.friend(NEEDLE, 3.9f, 6.2f, 22); k.dear = n.dear = true; b.dear(NAIL); b.dear(SHOE); b.nest(2.4f, 2.6f, 18, 1.1f, 16); b.nest(7.2f, 2.8f, 18, 1.1f, 16); b.nest(8.2f, 9.6f, 14, 1.2f, 14); b.f.loose(2.2f, 12.0f, 12, 1.0f);
         }
         public void tick(Battle b) {
+            more(b, 1, SHOE, "They come up the drain!", new float[]{1.8f, 13.2f}, new float[]{8.2f, 13.2f}, new float[]{5, 7.4f});
             b.goal("Clean the sink", 12, b.nests());
             if (b.stage == 0 && b.since > 1) { b.say(KEY, "Nail! We thought you were gone."); b.say(NEEDLE, "Talk later. Rust now."); b.next(); }
             else if (b.stage == 1 && b.quiet()) { b.say(SHOE, "A tin! Pins to fill our ranks."); b.show(NAIL, 5, 12.9f); b.next(); }
@@ -89,27 +93,27 @@ public final class Levels {
     static final String[] BREAKS = {"", "Nail... why?", "I only wanted... to be warm.", "So that's you.", "Oh, dear...", "But I'm small...", "Snip.", "Shut. For good."};
     static String on(int who) { return Who.NAME[who]; }
 
-    /** Water below, bars ahead, and a pedal that somebody has to stand on. */
+    /** Water behind, bars ahead, and a pedal that somebody has to stand on. */
     static final class Bridge extends Level {
-        Bridge() { super("The bridge", PAN); }
-        int holder = -1; float rise, wave, chat; boolean light; Pole pedal;
+        Bridge() { super("The bridge", PAN); h = 25; }
+        static final float PX = 1.9f, PY = 17.2f, BAR = 7.6f; int holder = -1; float rise, wave, chat; boolean light;
         public void set(Battle b) {
-            Field f = b.f; int[] w = {NAIL, KEY, SHOE, NEEDLE}; for (int i = 0; i < 4; i++) { Pole p = b.friend(w[i], 2.6f + i * 1.6f, 12.6f + (i % 2) * 0.5f, b.st.start(w[i])); p.steady = true; }
-            for (int y = 0; y < f.ch; y++) for (int x = 0; x < f.cw; x++) { float px = (x + 0.5f) / Field.CELL, py = (y + 0.5f) / Field.CELL, in = Math.min(py - 4.9f, 9.7f - py); float side = Math.abs(px - 5) - 1.25f; float v = Math.min(in, side) * 0.8f + 0.5f; f.water[y * f.cw + x] = Math.max(0, Math.min(1, v)); }
-            f.bars.add(new float[]{3.5f, 5.6f, 6.5f, 5.6f, 1}); b.spots.add(new float[]{1.9f, 11.0f, 0.75f, 0});
+            Field f = b.f; f.soft = 1.6f; int[] w = {NAIL, KEY, SHOE, NEEDLE}; for (int i = 0; i < 4; i++) { Pole p = b.friend(w[i], 2.6f + i * 1.6f, 22.0f + (i % 2) * 0.5f, b.st.start(w[i])); p.steady = true; }
+            for (int y = 0; y < f.ch; y++) for (int x = 0; x < f.cw; x++) { float px = (x + 0.5f) / Field.CELL, py = (y + 0.5f) / Field.CELL, in = Math.min(py - 6.6f, 15.6f - py), side = Math.abs(px - 5) - 1.6f, v = Math.min(in, side) * 0.8f + 0.5f; f.water[y * f.cw + x] = Math.max(0, Math.min(1, v)); }
+            f.bars.add(new float[]{3.1f, BAR, 6.9f, BAR, 1}); b.spots.add(new float[]{PX, PY, 0.75f, 0}); b.nest(6.8f, 18.0f, 18, 1.1f, 16); b.nest(5, 13.2f, 16, 1.2f, 16); b.nest(5, 10.0f, 16, 1.2f, 16); b.nest(3.0f, 3.2f, 18, 1.1f, 17); b.tin(8.2f, 20.6f, 2);
         }
         public void tick(Battle b) {
             Field f = b.f; float[] bar = f.bars.get(0);
             if (b.stage == 0 && b.since > 0.7f) { b.say(KEY, "Over the bridge! Hurry!"); b.next(); }
-            if (b.stage == 1 && b.since > 3.5f) { b.say(NEEDLE, "Bars. Try that pedal."); b.next(); }
+            if (b.stage == 1 && b.since > 3.5f) { b.say(NEEDLE, "Bars at the far end. Try the pedal."); b.next(); }
             // The water climbs, and the rust with it.
-            rise += Field.DT * 0.030f; float edge = 16.9f - rise; if (edge > 13.6f && f.ticks % 10 == 0) for (int y = 0; y < f.ch; y++) for (int x = 0; x < f.cw; x++) { float py = (y + 0.5f) / Field.CELL; if (py > edge - 1) f.water[y * f.cw + x] = Math.max(f.water[y * f.cw + x], Math.min(1, (py - edge) * 0.8f + 0.5f)); }
-            wave -= Field.DT; if (wave <= 0 && b.stage < 4) { wave = 7; int k = 9 + Math.min(12, (int) (b.clock / 8)); f.flakes(1.4f, 15.8f, k / 2, 0.9f); f.flakes(8.6f, 15.8f, k - k / 2, 0.9f); }
-            Pole on = null; for (Pole p : f.poles) if (p.captain() && Field.dist(p.x, p.y, 1.9f, 11) < 0.85f && (on == null || on.who == NAIL)) on = p;
+            rise += Field.DT * 0.035f; float edge = 25.4f - rise; if (edge > 19.4f && f.ticks % 10 == 0) for (int y = 0; y < f.ch; y++) for (int x = 0; x < f.cw; x++) { float py = (y + 0.5f) / Field.CELL; if (py > edge - 1) f.water[y * f.cw + x] = Math.max(f.water[y * f.cw + x], Math.min(1, (py - edge) * 0.8f + 0.5f)); }
+            wave -= Field.DT; if (wave <= 0 && b.stage < 4 && f.filings(1) < 200) { wave = 9; int k = 10 + Math.min(14, (int) (b.clock / 8)); f.flakes(1.4f, 24.2f, k / 2, 0.9f); f.flakes(8.6f, 24.2f, k - k / 2, 0.9f); }
+            Pole on = null; for (Pole p : f.poles) if (p.captain() && Field.dist(p.x, p.y, PX, PY) < 0.85f && (on == null || on.who == NAIL)) on = p;
             boolean open = on != null && on.who != NAIL; b.spots.get(0)[3] = open ? 1 : on != null ? 0.4f : 0;
             if (on != null && on.who == NAIL && !light) { light = true; b.say(NAIL, "I'm too light for it!"); }
             if (bar[4] == 1 == open) { bar[4] = open ? 0 : 1; b.sound(Sfx.GATE); if (open && holder != on.who) { holder = on.who; b.say(holder, holder == SHOE ? "Heavy enough! Go!" : holder == KEY ? "It opens! Go, go!" : "Got it. Move!"); } else if (!open && holder >= 0 && chat < b.clock) { chat = b.clock + 8; b.say(holder, "It shuts when I step off!"); } }
-            int over = 0; for (Pole p : f.poles) if (p.captain() && p.y < 5.2f) over++;
+            int over = 0; for (Pole p : f.poles) if (p.captain() && p.y < BAR - 0.6f) over++;
             b.goal(holder < 0 ? "Open the bars" : "Get across", -1, -1); if (holder >= 0) b.bar("Get across", 0, over / 3f);
             if (b.stage >= 2 && b.stage < 4 && over >= 3 && open) { b.hush(); int h = on.who; holder = h; b.tell(h, "That's everyone. Go on."); b.tell(NAIL, "Not without you!"); b.tell(h, h == KEY ? "Somebody has to hold it, Nail." : h == SHOE ? "Ha. My luck held long enough." : "Don't be soft. Go."); b.tell(NAIL, "We'll come back. I promise."); b.to(4); }
             if (b.stage == 4 && b.quiet()) b.win();
@@ -119,7 +123,7 @@ public final class Levels {
 
     /** Spring in the middle of three nests. */
     static final class Springs extends Level {
-        final boolean late; Pole who;
+        final boolean late; Pole who; boolean more;
         Springs(boolean late) { super("The sewing box", GREY); this.late = late; }
         public void set(Battle b) {
             band(b, 5, 14.6f, 1.6f); b.nest(2.3f, 5.6f, 14, 1.4f, 15); b.nest(7.7f, 5.6f, 14, 1.4f, 15); b.nest(5, 3.0f, 14, 1.4f, 15); b.f.puddle(1.6f, 9.6f, 0.9f, 0.7f); b.f.puddle(8.5f, 10.4f, 0.8f, 0.9f); b.tin(3.4f, 11.4f, 2);
@@ -128,6 +132,7 @@ public final class Levels {
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(SPRING, late ? "I waited. You went to her first." : "Help! They're all around me!"); if (late) b.say(NAIL, "Shut her in. Don't break her!"); else b.say(SHOE, "Hold on, little one!"); b.next(); }
             else if (b.stage == 1 && !late && b.clock > 14 && who.side == 0) { b.say(SPRING, "Tap me! I can jump on them!"); b.next(); }
+            if (!more && b.clock > 12 && b.nests() <= 1 && !(who.side == 1 && !who.gone)) { more = true; b.nest(2.0f, 12.4f, 18, 1.2f, 16); b.nest(8.0f, 12.4f, 18, 1.2f, 16); b.nest(5, 14.6f, 16, 1.2f, 16); b.f.flakes(5, 15.6f, 18, 2.2f); b.sound(Sfx.WARN); b.say(who.side == 0 && !who.gone ? SPRING : NAIL, "More! Behind us!"); }
             b.goal(who.side == 1 && !who.gone ? "Win Spring back" : "Clean up the rust", who.side == 1 && !who.gone ? SPRING : 12, who.side == 1 && !who.gone ? 1 : b.nests()); over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
@@ -183,7 +188,7 @@ public final class Levels {
     /** Lock keeps a gate of chains. Those who know who he waits for find another way in. */
     static final class Gate extends Level {
         Gate() { super("The gate", RED); }
-        Pole lock, key; boolean met;
+        Pole lock, key; boolean met; int wave; float wait = 3;
         public void set(Battle b) {
             band(b, 5, 14.4f, 1.6f); float y = 7.0f; b.tack(0.9f, y, 1); b.tack(3.6f, y, 1); b.tack(6.4f, y, 1); b.tack(9.1f, y, 1); Pole m = b.nest(2.2f, 4.9f, 26, 1.0f, 99), n = b.nest(7.8f, 4.9f, 26, 1.0f, 99); m.fixed = n.fixed = true;
             lock = b.f.captain(LOCK, 1, 5, 4.6f, 60); lock.fixed = true; b.nest(5, 1.8f, 14, 1.3f, 17); b.tin(2.0f, 11.6f, 2); b.tin(8.0f, 11.6f, 2);
@@ -195,7 +200,10 @@ public final class Levels {
             if (mine != null && !met && lock.side == 1 && !lock.gone && Field.dist(mine, lock) < 3.0f) { met = true; b.hush(); b.tell(KEY, "Lock. It's me."); b.tell(LOCK, "...Key?"); b.tell(KEY, "You can open now."); b.to(50); }
             if (b.stage == 50 && !b.holds()) { b.f.turnOver(lock, 0); lock.fixed = false; b.f.around(lock, 40); for (Pole p : b.f.poles) if (p.side == 1 && p.kind == Pole.TACK) b.f.turnOver(p, 0); b.to(51); }
             boolean todo = lock.side == 1 && !lock.gone; if (todo && b.clock > 45 || b.f.count(Pole.TACK, 1) < 3) lock.fixed = false;
-            b.goal(todo ? mine != null ? "Take Key to Lock" : "Open the gate" : "Clean up the rust", todo ? LOCK : 12, todo ? 1 : b.nests()); over(b);
+            b.goal(todo ? mine != null ? "Take Key to Lock" : "Open the gate" : wave < 5 ? "Hold the gate" : "Clean up the rust", todo ? LOCK : 12, todo ? 1 : wave < 5 ? 5 - wave : b.nests());
+            // Once it is open, it has to be held against what comes behind.
+            if (!todo && b.nests() <= 1 && wave < 5) { wait -= Field.DT; if (wait <= 0 || b.f.filings(1) < 3 && wait < 7) { if (wave == 0) b.say(lock.gone ? NAIL : LOCK, lock.gone ? "They followed us!" : "They followed you. I shut. Tap me."); b.f.flakes(2.4f, 15.6f, 16 + wave * 5, 1.4f); b.f.flakes(7.6f, 15.6f, 16 + wave * 5, 1.4f); if (wave == 2) b.f.lump(5, 15.6f); if (wave == 4) { b.f.lump(2, 15.6f); b.f.lump(8, 15.6f); } wave++; wait = 14; } }
+            if (!todo && wave >= 5 && b.f.count(Pole.LUMP, 1) == 0) over(b);
         }
         public void news(Battle b, float[] e) { if (e[0] == Field.FLED) b.say(NAIL, "Key! Wait!"); else if (!(e[0] == Field.CLEANED && met)) turned(b, e); else b.st.rang++; }
         public void after(Battle b, Story s) { settle(b, s); s.follow += 4; }
@@ -214,6 +222,7 @@ public final class Levels {
             else if (b.stage == 3 && b.since > 0.6f) { b.hush(); b.tell(L, "Hello, Nail."); b.tell(NAIL, on(L) + "! We looked for you!"); b.tell(L, "Did you tell them why the shelf fell?"); b.next(); }
             else if (b.stage == 4 && b.since > 30 && !spoke) { spoke = true; b.say(L, L == SHOE ? "It's warm in the rust. Come." : L == KEY ? "I held it. Who holds me?" : "You said you'd come back."); }
             if (boss != null && !boss.gone) { wait -= Field.DT; if (wait <= 0) { wait = 17; float x = wave++ % 2 == 0 ? 1.2f : 8.8f; f.flakes(x, 15.6f, 14, 1.2f); } }
+            if (b.stage >= 5) more(b, 0, NEEDLE, "They're not finished.", new float[]{2, 13.2f}, new float[]{8, 13.2f}, new float[]{5, 4.0f});
             b.goal(boss == null ? "Stay together" : !boss.gone ? "Drive off " + on(L) : "Clean up the rust", boss == null ? -1 : !boss.gone ? L : 12, boss == null ? -1 : !boss.gone ? 1 : b.nests());
             if (b.stage == 5 && b.nests() == 0 && b.reds() == 0 && f.filings(1) < 5) {
                 b.hush(); b.tell(NAIL, "The shelf hung on me. I bent."); int w = leaver(b.st);
@@ -227,14 +236,15 @@ public final class Levels {
 
     /** Scissors in a net of chains. */
     static final class Shears extends Level {
-        Shears() { super("The toolbox", BLUE); }
-        Pole who;
+        Shears() { super("The toolbox", BLUE); h = 23; }
+        Pole who; boolean more;
         public void set(Battle b) {
-            band(b, 5, 14.6f, 1.6f); who = b.friend(SCISSORS, 5, 6.2f, 40); float[][] n = {{2.4f, 4.4f}, {5, 3.0f}, {7.6f, 4.4f}, {7.6f, 7.7f}, {2.4f, 7.7f}}; for (float[] q : n) { Pole p = b.nest(q[0], q[1], 24, 1.1f, 99); p.fixed = true; } b.nest(5, 9.8f, 14, 1.2f, 16); b.tin(1.8f, 11.6f, 2); who.steady = true; b.f.puddle(8.8f, 11.0f, 0.8f, 0.9f);
+            band(b, 5, 21.2f, 1.6f); who = b.friend(SCISSORS, 5, 12.8f, 40); float[][] n = {{2.4f, 11.0f}, {5, 9.6f}, {7.6f, 11.0f}, {7.6f, 14.3f}, {2.4f, 14.3f}, {2.2f, 7.6f}, {7.8f, 7.6f}, {2.4f, 4.2f}, {5, 2.4f}, {7.6f, 4.2f}}; for (float[] q : n) { Pole p = b.nest(q[0], q[1], 24, 1.1f, 99); p.fixed = true; } b.nest(5, 16.8f, 14, 1.2f, 16); b.nest(5, 5.8f, 18, 1.1f, 17); b.tin(1.8f, 18.2f, 2); b.tin(8.4f, 9.4f, 2); who.steady = true; b.f.puddle(8.8f, 17.6f, 0.8f, 0.9f);
         }
         public void tick(Battle b) {
-            if (b.stage == 0 && b.since > 0.8f) { b.say(SCISSORS, "They tied us in! / Tied ME in."); b.next(); } else if (b.stage == 1 && b.quiet()) { b.say(SCISSORS, "We cut chains. Watch."); b.show(SCISSORS, 5, 8.6f); b.next(); } else if (b.stage == 2 && b.since > 8) { b.unshow(); who.steady = false; b.next(); }
-            b.goal("Clean the toolbox", 12, b.nests()); over(b);
+            if (b.stage == 0 && b.since > 0.8f) { b.say(SCISSORS, "They tied us in! / Tied ME in."); b.next(); } else if (b.stage == 1 && b.quiet()) { b.say(SCISSORS, "We cut chains. Watch."); b.show(SCISSORS, 5, 15.2f); b.next(); } else if (b.stage == 2 && b.since > 8) { b.unshow(); who.steady = false; b.next(); }
+            if (!more && b.nests() < 5) { more = true; b.f.lump(2, 1.2f); b.f.lump(8, 1.2f); b.f.flakes(5, 1.2f, 24, 2.4f); b.sound(Sfx.WARN); }
+            b.goal("Clean the toolbox", 12, b.nests()); if (b.f.count(Pole.LUMP, 1) == 0) over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.pins = false; s.follow += 4; }
@@ -257,13 +267,14 @@ public final class Levels {
     /** Three burners that have to be held at once. */
     static final class Stove extends Level {
         Stove() { super("The stove", Plate.STOVE); }
-        float heat; Pole foe; boolean lit;
+        float heat, wait = 12; int n; Pole foe; boolean lit;
         static final float[][] AT = {{2.6f, 5.0f}, {7.4f, 5.0f}, {5, 9.4f}};
         public void set(Battle b) { band(b, 5, 14.6f, 1.6f); for (float[] q : AT) b.spots.add(new float[]{q[0], q[1], 1.0f, 0}); b.nest(5, 2.2f, 18, 1.1f, 17); b.nest(1.5f, 8.6f, 16, 1.2f, 16); b.nest(8.5f, 8.6f, 16, 1.2f, 16); b.nest(5, 6.6f, 16, 1.2f, 16); b.tin(8.2f, 12.6f, 2); b.tin(1.8f, 12.6f, 2); if (b.st.pins) b.tin(5, 12.4f, 0); if (b.st.scissorsRed && b.st.is[SCISSORS] == Story.RED) foe = b.f.captain(SCISSORS, 1, 5, 3.6f, 50); }
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(b.any(), "The stove! Light all three rings."); if (foe != null) b.say(SCISSORS, "You left us. We noticed. / I noticed."); b.next(); }
             int on = 0; for (int i = 0; i < 3; i++) { boolean held = false; for (Pole p : b.f.poles) if (p.side == 0 && (p.captain() || p.kind == Pole.TACK) && Field.dist(p.x, p.y, AT[i][0], AT[i][1]) < 1.0f) held = true; if (held) on++; b.spots.get(i)[3] = lit || held ? 1 : 0; }
-            if (!lit) { heat = on == 3 ? Math.min(1, heat + Field.DT / 9) : Math.max(0, heat - Field.DT / 40); b.bar(on == 3 ? "Hold them!" : "Stand on all three", 1, heat); if (heat >= 1) { lit = true; b.sound(Sfx.WON); b.to(60); b.say(NAIL, "Warm! It's warm!"); } }
+            wait -= Field.DT; if (!lit && wait <= 0) { wait = 11; float x = n++ % 2 == 0 ? 1.0f : 9.0f; b.f.flakes(x, n % 3 == 0 ? 15.4f : 1.2f, 16 + n * 3, 1.2f); if (n % 4 == 3) b.f.lump(10 - x, 1.2f); }
+            if (!lit) { heat = on == 3 ? Math.min(1, heat + Field.DT / 24) : Math.max(0, heat - Field.DT / 40); b.bar(on == 3 ? "Hold them!" : "Stand on all three", 1, heat); if (heat >= 1) { lit = true; b.sound(Sfx.WON); b.to(60); b.say(NAIL, "Warm! It's warm!"); } }
             else { b.goal("Dry them out", 12, b.nests()); for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 1) b.f.life[i] -= Field.DT * 0.35f; for (Pole p : b.f.poles) if (p.kind == Pole.NEST) { p.health -= Field.DT * 0.07f; p.make = 0; if (p.health <= 0) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } } over(b); }
         }
         public void news(Battle b, float[] e) { turned(b, e); }
@@ -290,21 +301,27 @@ public final class Levels {
 
     /** Everybody who was saved, lost or left meets here. */
     static final class Shelf extends Level {
-        Shelf() { super("The fallen shelf", Plate.TRAY); }
-        Pole boss; int help; float wait = 22; boolean back;
+        Shelf() { super("The fallen shelf", Plate.TRAY); h = 27; }
+        Pole boss; int help, wave; float wait = 22, fall = 6; boolean back, came;
         public void set(Battle b) {
-            Story s = b.st; band(b, 5, 14.6f, 1.6f); if (s.pins) { b.tin(2.4f, 12.6f, 0); b.tin(7.6f, 12.6f, 0); } else b.tin(5, 12.0f, 2);
-            boss = b.f.captain(s.left, 1, 5, 4.4f, Who.HOLD[s.left]); b.f.flakes(5, 6.6f, 30, 2.2f); b.nest(2.2f, 3.4f, 22, 1.0f, 18); b.nest(7.8f, 3.4f, 22, 1.0f, 18); b.nest(5, 2.0f, 22, 1.0f, 18); b.nest(1.8f, 8.2f, 16, 1.2f, 16); b.nest(8.2f, 8.2f, 16, 1.2f, 16);
-            int k = 0; for (int w = 1; w < Who.COUNT; w++) if (s.is[w] == Story.RED && w != s.left) { b.f.captain(w, 1, k % 2 == 0 ? 2.8f : 7.2f, 5.6f, 40); k++; }
+            Story s = b.st; band(b, 5, 25, 1.6f); if (s.pins) { b.tin(2.4f, 22.6f, 0); b.tin(7.6f, 22.6f, 0); } else b.tin(5, 22.0f, 2); b.tin(1.8f, 14.0f, 2); b.tin(8.2f, 9.6f, 2);
+            b.nest(2.4f, 18.6f, 20, 1.1f, 17); b.nest(7.6f, 18.6f, 20, 1.1f, 17); b.nest(5, 14.8f, 20, 1.1f, 17); b.nest(2.2f, 8.4f, 20, 1.1f, 18); b.nest(7.8f, 5.4f, 20, 1.1f, 18); b.f.puddle(8.6f, 14.4f, 1.0f, 0.8f); b.f.puddle(4.6f, 10.8f, 1.1f, 0.7f);
+            int k = 0; for (int w = 1; w < Who.COUNT; w++) if (s.is[w] == Story.RED && w != s.left) { b.f.captain(w, 1, k % 2 == 0 ? 2.8f : 7.2f, 12.6f - k, 40); k++; }
         }
         public void tick(Battle b) {
             Story s = b.st; int L = s.left; Field f = b.f;
-            if (b.stage == 0 && b.since > 0.8f) { b.tell(L, "You brought friends this time."); b.tell(NAIL, "I came to get you, " + on(L) + "."); b.next(); }
+            if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, on(L) + "! We're coming!"); b.next(); }
+            if (b.stage == 1 && b.nests() <= 2) { boss = f.captain(L, 1, 5, 3.0f, Who.HOLD[L]); f.flakes(5, 5.0f, 24, 2.0f); b.see(6); b.tell(L, "You brought friends this time."); b.tell(NAIL, "I came to get you, " + on(L) + "."); b.next(); }
             wait -= Field.DT;
-            if (b.stage >= 1 && wait <= 0 && help < s.caps / 2) { wait = 9; help++; for (int i = 0; i < 2; i++) { Pole p = f.pole(Pole.SMALL, 0, 0, 4.3f + i * 1.4f, 15.9f); p.go(4.3f + i * 1.4f, 13.4f); } if (help == 1) b.say(NAIL, "The caps! They came!"); }
-            if (!back && b.clock > 40) { back = true; for (int w = 1; w < Who.COUNT; w++) if (s.is[w] == Story.AWAY && s.caps >= 3) { b.friend(w, 5, 15.6f, 50); b.say(w, "I couldn't stay away."); break; } }
-            boolean todo = boss.side == 1 && !boss.gone; b.goal(todo ? "Win " + on(L) + " back" : "Clean up the rust", todo ? L : 12, todo ? 1 : b.nests());
-            if (b.nests() == 0 && b.reds() == 0 && f.filings(1) < 5) { if (b.stage < 90) b.to(90); else if (b.quiet() && b.since > 1.0f) b.win(); }
+            if (b.stage >= 1 && wait <= 0 && help < s.caps / 2) { wait = 9; help++; for (int i = 0; i < 2; i++) { Pole p = f.pole(Pole.SMALL, 0, 0, 4.3f + i * 1.4f, 26.3f); p.go(4.3f + i * 1.4f, 21.4f); } if (help == 1) b.say(NAIL, "The caps! They came!"); }
+            if (!back && b.stage >= 2 && b.clock > 40) { back = true; for (int w = 1; w < Who.COUNT; w++) if (s.is[w] == Story.AWAY && s.caps >= 3) { b.friend(w, 5, 26, 50); b.say(w, "I couldn't stay away."); break; } }
+            boolean todo = boss == null || boss.side == 1 && !boss.gone;
+            // The last of it: all the rust there is comes down, and everybody who was saved comes up.
+            if (b.stage == 2 && !todo && !b.holds()) { b.next(); b.tell(boss.gone ? NAIL : L, "It's coming down. All of it."); }
+            if (b.stage == 3 && !b.holds()) { if (!came) { came = true; int k = 0; for (int w = 1; w < Who.COUNT; w++) if (s.is[w] == Story.FRIEND && f.captain(w) == null && !s.comes(w)) { b.friend(w, 2.4f + k * 1.8f, 26, s.start(w)); if (k++ == 0) b.say(w, "Did you think we'd stay home?"); } }
+                fall -= Field.DT; if (wave < 6 && (fall <= 0 || f.filings(1) < 3 && fall < 8)) { float y = wave % 2 == 0 ? 1.2f : 25.6f; f.flakes(3, y, 24 + wave * 5, 2.0f); f.flakes(7, y, 24 + wave * 5, 2.0f); if (wave % 2 == 1) { f.lump(2, 1.4f); f.lump(8, 1.4f); } if (wave == 2 || wave == 4) { b.splash(5, 8); b.nest(5, 8, 24, 0.9f, 20); } if (wave > 2) f.splinters(9.2f, 13, 20, 0.8f); wave++; fall = 17; } }
+            b.goal(todo ? boss == null ? "Up to " + on(L) : "Win " + on(L) + " back" : wave < 6 ? "Stand together" : "Clean up the rust", todo ? L : 12, todo ? boss == null ? b.nests() : 1 : wave < 6 ? 6 - wave : b.nests());
+            if (b.stage >= 3 && wave >= 6 && b.nests() == 0 && b.reds() == 0 && f.count(Pole.LUMP, 1) == 0 && f.filings(1) < 5) { if (b.stage < 90) b.to(90); else if (b.quiet() && b.since > 1.0f) b.win(); }
         }
         public void news(Battle b, float[] e) {
             if (e[0] == Field.CAPHOME) { b.f.loose(e[1], e[2], 14, 0.7f); return; }
@@ -338,6 +355,7 @@ public final class Levels {
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.6f) { b.say(SHOE, "Pennies! Copper. Can't pull them!"); b.next(); } else if (b.stage == 1 && b.since > 6) { b.say(NEEDLE, "Then bounce them. Hold a chain!"); b.next(); }
             wait -= Field.DT; if (wait <= 0 && b.nests() > 0) { float[] q = FROM[n++ % FROM.length]; b.f.coin(q[0], q[1], q[2], q[3]); if (n > 6) { q = FROM[(n * 5) % FROM.length]; b.f.coin(q[0], q[1], q[2], q[3]); } wait = 6.5f; b.sound(Sfx.WARN); }
+            more(b, 1, KEY, "There! And there!", new float[]{1.8f, 13.6f}, new float[]{8.2f, 13.6f}, new float[]{5, 2.4f});
             b.goal("Clean up the rust", 12, b.nests()); over(b);
         }
         public void news(Battle b, float[] e) { if (e[0] == Field.BOUNCE && rolled++ == 0) b.say(NAIL, "Ha! Off you go!"); turned(b, e); }
@@ -406,7 +424,7 @@ public final class Levels {
         public void set(Battle b) { band(b, 5, 17.6f, 1.6f); b.tin(3, 19.8f, 0); b.tin(7, 19.8f, 0); b.tin(5, 13.4f, 2); if (b.st.pins) b.tin(5, 20.4f, 0); b.f.puddle(1.2f, 11, 0.9f, 1.3f); b.f.puddle(8.8f, 11, 0.9f, 1.3f); }
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.7f) { b.say(b.any(), "They're rolling down at us!"); b.next(); }
-            int all = 9; wait -= Field.DT; penny -= Field.DT; if (wave < all && (wait <= 0 || b.f.filings(1) < 3 && b.f.count(Pole.LUMP, 1) == 0 && wait < 9)) { int k = 1 + wave / 3; for (int i = 0; i < k; i++) b.f.lump(2 + (wave * 3 + i * 4) % 7, 1.2f + i * 0.5f); b.f.flakes(5, 1.2f, 12 + wave * 5, 2.0f); if (wave % 3 == 2) b.f.splinters(1.4f, 3, 16, 1); wave++; wait = 16; }
+            int all = 9; wait -= Field.DT; penny -= Field.DT; if (wave < all && (wait <= 0 || b.f.filings(1) < 3 && b.f.count(Pole.LUMP, 1) == 0 && wait < 9)) { int k = 1 + wave / 4; for (int i = 0; i < k; i++) b.f.lump(2 + (wave * 3 + i * 4) % 7, 1.2f + i * 0.5f); b.f.flakes(5, 1.2f, 12 + wave * 4, 2.0f); if (wave % 3 == 2) b.f.splinters(1.4f, 3, 16, 1); wave++; wait = 18; }
             if (penny <= 0 && wave < all) { penny = 7.5f; c++; b.f.coin(1.5f + c * 2.3f % 7, 0, c % 2 == 0 ? 0.8f : -0.8f, 3.4f); }
             int have = b.f.count(Pole.TIN, 0); b.goal("Hold the board", 12, all - wave); if (have == 0) { b.lose("Every tin was lost.", "Two chains, one behind the other, stop a lump."); return; } if (wave >= all && b.f.count(Pole.LUMP, 1) == 0) over(b);
         }
@@ -442,8 +460,9 @@ public final class Levels {
             float[][] at = {{2, 18.6f}, {8, 18.6f}, {2, 2.6f}, {8, 2.6f}, {3.6f, 19.0f}, {6.4f, 19.0f}, {3.6f, 2.2f}, {6.4f, 2.2f}}; int i = 0; for (int w = 0; w < Who.COUNT; w++) if (b.st.friend(w)) { float[] q = at[i++]; b.friend(w, q[0], q[1], b.st.start(w) * 3 / 4); }
             b.nest(5, 10.4f, 40, 0.6f, 22); b.nest(2.4f, 7.4f, 20, 1.0f, 17); b.nest(7.6f, 7.4f, 20, 1.0f, 17); b.nest(2.4f, 13.6f, 20, 1.0f, 17); b.nest(7.6f, 13.6f, 20, 1.0f, 17); b.tin(1.8f, 10.4f, 2); b.tin(8.2f, 10.4f, 2); b.f.puddle(5, 6.6f, 0.9f, 0.6f); b.f.puddle(5, 14.2f, 0.9f, 0.6f);
         }
-        float wait = 30; public void tick(Battle b) {
-            if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "All of us. From every side!"); b.next(); } wait -= Field.DT; if (wait <= 0 && b.nests() > 0) { wait = 26; b.f.lump(5, 10.4f); }
+        float wait = 14; public void tick(Battle b) {
+            if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "All of us. From every side!"); b.next(); } wait -= Field.DT; if (wait <= 0 && b.nests() > 0) { wait = 16; b.f.lump(5, 10.4f); b.f.flakes(5, 10.4f, 20, 1.5f); }
+            more(b, 2, KEY, "The corners! They're behind us!", new float[]{2, 3.0f}, new float[]{8, 3.0f}, new float[]{2, 18}, new float[]{8, 18});
             b.goal("Meet in the middle", 12, b.nests()); if (b.f.count(Pole.LUMP, 1) == 0) over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
@@ -472,7 +491,7 @@ public final class Levels {
     static final class Climb extends Level {
         Climb() { super("The long chain", BLUE); h = 25; }
         Pole low, high; float hold;
-        public void set(Battle b) { band(b, 5, 23.4f, 1.6f); low = b.tack(5, 21.4f, 0); high = b.tack(5, 3.0f, 0); b.f.maxTacks = 6; b.tin(2.0f, 17.6f, 2); b.tin(8.0f, 11.4f, 2); b.tin(2.2f, 6.6f, 2); b.nest(7.8f, 17.4f, 18, 1.1f, 17); b.nest(2.2f, 12.4f, 20, 1.0f, 17); b.nest(8.0f, 6.0f, 20, 1.0f, 18); b.nest(5, 9.4f, 20, 1.0f, 17); }
+        public void set(Battle b) { band(b, 5, 23.4f, 1.6f); low = b.tack(5, 21.4f, 0); high = b.tack(5, 3.0f, 0); low.steady = high.steady = true; b.f.maxTacks = 6; b.tin(2.0f, 17.6f, 2); b.tin(8.0f, 11.4f, 2); b.tin(2.2f, 6.6f, 2); b.nest(7.8f, 17.4f, 18, 1.1f, 17); b.nest(2.2f, 12.4f, 20, 1.0f, 17); b.nest(8.0f, 6.0f, 20, 1.0f, 18); b.nest(5, 9.4f, 20, 1.0f, 17); }
         float wait = 18; int n; public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "We need a chain, floor to shelf."); b.say(b.any(), "Tins and tacks can hold it too."); b.next(); }
             wait -= Field.DT; if (wait <= 0) { wait = 15; n++; float x = n % 2 == 0 ? 0.9f : 9.1f, y = 4 + n * 5.3f % 16; b.f.flakes(x, y, 12 + n, 1.0f); if (n % 3 == 0) b.f.coin(x < 5 ? 0 : 10, y, x < 5 ? 3 : -3, 0.6f); }
