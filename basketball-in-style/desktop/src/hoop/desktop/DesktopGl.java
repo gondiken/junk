@@ -4,7 +4,7 @@ import java.awt.image.BufferedImage;
 import hoop.gfx.Gl;
 
 /** The game's drawing on a desktop, without a window, so that frames can be checked as pictures. */
-public final class DesktopGl implements Gl {
+public class DesktopGl implements Gl {
     private final int w, h;
     /** Leaves out the drawing itself while time is only being moved forward. */
     public boolean skip;
@@ -67,8 +67,8 @@ public final class DesktopGl implements Gl {
     public void set4(int l, float a, float b, float c, float d) { u4(l, a, b, c, d); }
     public void sampler(int l, int u) { ui(l, u); }
     public int buffer() { drawing(); return buf(); }
-    public void draw(int b, float[] d, int n, int[] s) { if (!skip) drawN(b, d, n, s); }
-    static native void drawN(int b, float[] a, int n, int[] s);
+    public void draw(int b, float[] d, int n, int[] s, short[] c, int m) { if (!skip) drawN(b, d, n, s, c, m); }
+    static native void drawN(int b, float[] a, int n, int[] s, short[] c, int m);
     public int texture(int w, int h, byte[] d, boolean rep) { drawing(); return tex(w, h, d, rep); }
     public void bindTexture(int u, int t) { bindT(u, t); }
     public int[] target(int w, int h) { drawing(); int[] o = new int[2]; tgt(w, h, o); return o; }

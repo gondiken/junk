@@ -347,7 +347,6 @@ public final class Brain {
             m.press = true;
             m.vx += dx * 1.1f;
             m.vz += dz * 1.1f;
-            if (h.state == Man.FAKE || (h.state == Man.FREE && h.sinceFake < .4f)) { h.sinceFooled = 0; }
             react = 0;
         }
         // Reaches when the ball bounces on the near side.

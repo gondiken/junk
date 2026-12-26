@@ -418,6 +418,8 @@ public final class Match {
             } else if (!mine && ball.state != Ball.DRIBBLED && (m.state == Man.FREE) || (!mine && m.state == Man.FREE)) {
                 m.go(Man.JUMP);
                 m.hold = true;
+                Man h = handler();
+                if (h != null && h.team != m.team && (h.state == Man.FAKE || h.sinceFake < .4f) && M.len(h.x - m.x, h.z - m.z) < 2.6f) h.sinceFooled = 0;
             }
         }
         if (m.steal && !mine && m.state == Man.FREE) { m.go(Man.REACH); say(Event.REACHED, m); }
@@ -430,6 +432,7 @@ public final class Match {
                         m.go(Man.FAKE);
                         m.t = .17f;
                         m.sinceFake = 0;
+                        for (Man o : men) if (o.team != m.team && o.state == Man.JUMP && M.len(o.x - m.x, o.z - m.z) < 2.6f) m.sinceFooled = 0;
                         say(Event.FAKED, m);
                         break;
                     }
@@ -612,15 +615,18 @@ public final class Match {
         lastTeam = m.team;
     }
 
+    /** Whether the ball is near enough, and not behind the body of the one who bounces it. */
+    public boolean grabbable(Man m) {
+        Man h = handler();
+        if (h == null || h.team == m.team || h.raising() || ball.state != Ball.DRIBBLED) return false;
+        if (M.len(ball.x - m.x, ball.z - m.z) > 1.02f * m.hands) return false;
+        float bx = ball.x - h.x, bz = ball.z - h.z, mx = m.x - h.x, mz = m.z - h.z;
+        return (bx * mx + bz * mz) / Math.max(.05f, M.len(bx, bz) * M.len(mx, mz)) >= .12f;
+    }
+
     private void grab(Man m) {
         Man h = handler();
-        if (h == null || h.team == m.team) return;
-        float dx = ball.x - m.x, dz = ball.z - m.z, l = M.len(dx, dz);
-        if (l > 1.02f * m.hands || ball.y > 1.5f) return;
-        // The body of the player keeps the ball safe if it is on their far side.
-        float bx = ball.x - h.x, bz = ball.z - h.z, mx = m.x - h.x, mz = m.z - h.z, safe = (bx * mx + bz * mz) / Math.max(.05f, M.len(bx, bz) * M.len(mx, mz));
-        boolean out = ball.state == Ball.DRIBBLED && ball.y < h.reach() * .36f;
-        if (safe < .12f || !out || h.raising()) return;
+        if (!grabbable(m) || ball.y > h.reach() * .36f) return;
         say(Event.STEAL, m);
         m.sinceSteal = 0;
         h.tired = .35f;

@@ -17,7 +17,7 @@ public final class Tour {
             public void exit() {}
         });
         a.created(gl);
-        a.insets(60, 0);
+        a.insets(h / 12f, 0);
         a.resized(w, h);
         return a;
     }

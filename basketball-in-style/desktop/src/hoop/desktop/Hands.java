@@ -4,7 +4,7 @@ import hoop.M;
 import hoop.game.*;
 import hoop.sim.*;
 
-/** Plays the real game with two thumbs on the glass and films it: Hands dir stop kind seed from seconds every(s) [save]. Kind as in Pupils; -1 leaves the glass alone. */
+/** Plays the real game with two thumbs on the glass and films it: Hands dir stop kind seed from seconds every(s) [save]. From -1 films from the moment the result shows. Kind as in Pupils; -1 leaves the glass alone. */
 public final class Hands {
     final App app;
     final float u, wide;
@@ -51,6 +51,7 @@ public final class Hands {
         else { int n = -stop; tap(app, (wide - 43) * u, 34 * u); }
         float from = Float.parseFloat(a[4]), end = from + Float.parseFloat(a[5]), every = Float.parseFloat(a[6]), next = from;
         int n = 0;
+        if (from < 0) { for (int i = 0; i < 60 * 900 && app.at != App.RESULT; i++) h.frame(); next = 0; end = Float.parseFloat(a[5]); }
         for (float t = 0; t < end; t += 1 / 60f) {
             boolean shot = t >= next;
             gl.skip = !shot;

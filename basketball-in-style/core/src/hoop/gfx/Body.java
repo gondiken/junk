@@ -58,9 +58,9 @@ public final class Body {
         if (show != null) {
             Clip c = Clip.get(show);
             showT += dt;
-            if (!c.loop && showT > c.seconds()) { show = null; }
+            now = show;
+            if (!c.loop && showT > c.seconds()) show = null;
             c.add(fresh, showT, 1);
-            now = c.loop ? show : show;
             foot = c;
             footTime = showT;
         } else if (m.state == Man.SHOOT || (m.state == Man.LAND && was.equals("shot"))) {

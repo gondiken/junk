@@ -34,6 +34,9 @@ public final class Coach {
         "Steal when the ball is on your side.",
         "Look for the friend with space."};
 
+    /** The same once more, for the list of lessons. */
+    static final String[] SHORT = {"Free? Wait for gold", "Close? Run past them", "Shoot from a 3 or 4", "A tap makes them jump", "Give them no space", "Jump when they do", "Catch what they miss", "Lose them with a turn", "Take the ball away", "Find a friend with space"};
+
     static final int[] NEED = {2, 2, 2, 2, 2, 2, 1, 2, 2, 2};
     /** Which finger the hand points at: 0 none, 1 the big pad, 2 the small one, 3 the left thumb. */
     static final int[] HAND = {1, 3, 3, 1, 3, 0, 3, 3, 2, 2};
@@ -48,7 +51,8 @@ public final class Coach {
     public boolean good;
     public float wordT = 9;
     private float again = -1, close, gone, sinceFake = 9;
-    private int fakes, tries;
+    private int tries;
+    private boolean waited;
 
     static Look look() {
         Look l = new Look();
@@ -83,12 +87,13 @@ public final class Coach {
             case WAIT: g.stage(1, false, 0, 3.9f, 0, 5.2f); b.order = Brain.FAKE_THEN_GO; c.pace = .8f; break;
             case OUT: g.stage(1, false, .3f * s, 2.9f, -2.2f * s, 5.2f); g.drop(.5f * s, 2.9f, 2.6f); b.order = Brain.STAND_OFF; break;
             case CROSS: g.stage(0, false, 0, 7.2f, 0, 6.0f); b.order = Brain.STAY_CLOSE; c.lag = .24f; break;
-            case STEAL: g.stage(1, false, 0, 4.6f, 0, 5.8f); b.order = Brain.SWITCH; break;
+            case STEAL: g.stage(1, false, 0, 3.7f, 0, 6.0f); b.order = Brain.SWITCH; break;
             default: g.stage(0, false, 1.4f * s, 6.8f, -4.2f * s, 5.2f, .9f * s, 5.7f, .2f * s, 5.4f); b.order = Brain.STAY_CLOSE; g.men[3].brain.order = Brain.STILL; g.men[1].brain.order = Brain.STILL;
         }
         gone = 0;
         close = 0;
         sinceFake = 9;
+        waited = false;
         again = -1;
     }
 
@@ -97,8 +102,8 @@ public final class Coach {
     private void say(String w, boolean ok) { word = w; good = ok; wordT = 0; }
 
     /** After each piece of time: did the idea happen? */
-    public void step(Man me, float dt) {
-        t += dt;
+    public void step(Man me, float dt, float real) {
+        t += real;
         gone += dt;
         wordT += dt;
         sinceFake += dt;
@@ -114,9 +119,10 @@ public final class Coach {
         float room = g.room(c);
         if (lesson == GUARD && g.handler() == c && gone > .6f) {
             if (room < .4f) close += dt; else close = Math.max(0, close - dt * .5f);
-            if (close > 1.6f) yes("No space for me!");
+            if (close > 1.1f) yes("No space for me!");
         }
-        if (lesson == WAIT && sinceFake > .55f && sinceFake < 5) { sinceFake = 9; if (me.state == Man.JUMP || me.state == Man.LAND) no("That was a fake"); else yes("Good. You waited"); }
+        if (lesson == WAIT && sinceFake > .55f && sinceFake < 5) { sinceFake = 9; if (me.state == Man.JUMP || me.state == Man.LAND) no("That was a fake"); else waited = true; }
+        if (waited && me.state == Man.JUMP && c.inAir()) yes("Good. You waited");
         if (lesson == PASS && g.men[1].sinceCatch < .1f) yes("Good pass!");
         if (gone > 16) no(lesson == OUT || lesson == GUARD || lesson == WAIT ? "Once more" : lesson == STEAL ? "Go close, then Steal" : "Try it now");
     }
@@ -126,17 +132,18 @@ public final class Coach {
         boolean in = Math.abs(g.shotError) <= g.shotWindow;
         switch (e.what) {
             case Event.SCORE:
-                if (!ours) { no(lesson == GUARD ? "Too much space" : lesson == WAIT ? "Stay in front of me" : "Once more"); break; }
+                if (!ours) { no(lesson == GUARD ? "Too much space" : lesson == WAIT ? "Now jump, too" : "Once more"); break; }
                 if (lesson == SPACE) yes("In the gold!");
                 else if (lesson == PAST) { if (g.shotFar < 2.6f) yes("You ran past me!"); else no("Now go to the hoop"); }
                 else if (lesson == BIG) { if (e.value >= 3) yes("That is " + e.value + ". Now it is " + e.sheet.value); else no("Only 1. Go to a 3"); }
                 else if (lesson == FAKE) { if (e.why == Why.FAKE || g.men[0].sinceFooled < 5) yes("I jumped too early!"); else no("Tap first, then go"); }
-                else if (lesson == PASS) yes("Good pass!");
+                else if (lesson == PASS) no("Good, but pass it");
                 else no("Good, but try the idea");
                 break;
             case Event.MISS:
                 if (ours) no(g.shotWhy == Why.BLOCKED ? "Blocked. I was close" : !in ? g.shotError < 0 ? "Too early" : "Too late" : "So close. Once more");
                 else if (lesson == GUARD) yes("No space, so I missed");
+                else if (waited) no("Now jump, too");
                 else no("Once more");
                 break;
             case Event.OUT: no("Once more"); break;

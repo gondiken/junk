@@ -157,12 +157,12 @@ public final class Road {
         ice(stop(25, POOR, 11, "Slippery. Few high numbers", CROSSES, 2, HOLD, 6, BEAR)),
         ice(stop(26, CORNERS, 13, "Slippery", PASSES, 4, BIG, 3, NORA, OTTO)),
         straight(ice(stop(27, DEEP, 13, "Numbers drop to 1", SHEETS, 7, LEAD, 4, NICO))),
-        ice(ahead(stop(28, PLAIN, 15, "They start with 4", HOLD, 11, STEALS, 2, BEAR, BO, NORA), 4)),
+        ice(ahead(stop(28, PLAIN, 15, "They start with 2", HOLD, 11, STEALS, 2, BEAR, OTTO, NORA), 2)),
         ice(straight(stop(29, ISLANDS, 15, "Numbers drop to 1", SHEETS, 7, PASSES, 4, BEAR, NORA))),
         // The night fair: everything together.
         stop(30, RICH, 21, "High numbers everywhere", BIG, 6, LEAD, 6, VERA),
         swish(back(stop(31, ISLANDS, 17, "Grow back. Only net: 1 more", SWISHES, 3, HOLD, 11, NICO, LUX))),
-        keep(ahead(stop(32, DEEP, 17, "They start with 5. Keep the ball", LEAD, 3, STEALS, 2, VERA, ZED), 5)),
+        keep(ahead(stop(32, DEEP, 17, "They start with 2. Keep the ball", LEAD, 3, STEALS, 2, VERA, ZED), 2)),
         straight(stop(33, RICH, 21, "Numbers drop to 1", SHEETS, 8, BLOCKS, 2, VERA, BEAR, FAYE)),
         keep(swish(stop(34, SIDES, 17, "Keep the ball. Only net: 1 more", FAKES, 3, HOLD, 11, ACE))),
         back(stop(35, RICH, 25, "The last match", LEAD, 6, SHEETS, 9, ACE, VERA, NICO)),
@@ -177,7 +177,7 @@ public final class Road {
     }
 
     /** How strong somebody plays at a stop, 0..1; easier takes some off again. */
-    public static float level(int n, int easier) { float t = n / 35f; return Math.max(0, (float) Math.pow(t, .72) - .13f * easier); }
+    public static float level(int n, int easier) { float t = n / 35f; return Math.max(0, .88f * (float) Math.pow(t, .72) - .13f * easier); }
 
     public static Man man(Player p, int team, int id, float level) {
         Man m = new Man(team, id);

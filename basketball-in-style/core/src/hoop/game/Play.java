@@ -101,7 +101,7 @@ public final class Play {
             for (Event e : g.events) event(e);
             g.events.clear();
         }
-        if (coach != null) coach.step(me, sim);
+        if (coach != null) coach.step(me, sim, dt);
         bodies(sim);
         keep(sim);
         aimCamera(sim);
@@ -472,8 +472,9 @@ public final class Play {
         if (look == null) meter();
         p.flush();
         if (coach == null) scores();
-        else card();
-        if (look == null) { pads(); words(); }
+        if (look == null) pads();
+        if (coach != null) card();
+        if (look == null) words();
         else {
             k.sheet(k.wide / 2, 88, 74, 13, look.ours ? 0xFFF6E0 : Kit.CREAM, -.01f, 1.4f, 61);
             k.sheet(k.wide / 2 - 35, 88, 9, 16, looks[look.ours ? 0 : g.side].shirt, .04f, 1.0f, 62);
@@ -577,7 +578,7 @@ public final class Play {
 
     /** What the coach says during a lesson. */
     private void card() {
-        float x = k.left + 3, w = Math.min(86, k.wide / 2 - k.left - 20);
+        float x = k.left + 3, w = Math.min(84, k.wide / 2 - k.left - 23);
         k.sheet(x + w / 2 + 5, 12, w, 20, Kit.CREAM, -.006f, 1.3f, 66);
         k.sheet(x + 8, 12.4f, 15, 21, 0x1F8A6B, .03f, 1, 67);
         face(Coach.look(), x + 8, 11.5f, 14);
@@ -617,6 +618,7 @@ public final class Play {
 
     // ---- Pads ---------------------------------------------------------------------------------------------------
 
+    public Look[] looks() { return looks; }
     float padX() { return k.wide - k.right - 19; }
     float padY() { return 76; }
     float smallX() { return k.wide - k.right - 44; }
@@ -654,7 +656,7 @@ public final class Play {
         down = smallId >= 0;
         px = smallX();
         py = smallY() + (down ? .7f : 0);
-        boolean can = !attack && h != null && M.len(g.ball.x - me.x, g.ball.z - me.z) < 1.0f && live;
+        boolean can = !attack && live && g.grabbable(me);
         Man t = attack && mine ? target() : null;
         c = !live ? Kit.PALE : can || (t != null && g.room(t) > .6f) ? Kit.GOLD : Kit.CREAM;
         k.cut(PAD, px, py, 9.2f, 9.2f, -.05f, c, down ? .4f : 1.2f, 10);

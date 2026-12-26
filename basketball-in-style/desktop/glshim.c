@@ -53,11 +53,12 @@ F(void, u2)(A, jint l, jfloat a, jfloat b) { glUniform2f(l, a, b); }
 F(void, u4)(A, jint l, jfloat a, jfloat b, jfloat q, jfloat d) { glUniform4f(l, a, b, q, d); }
 F(void, ui)(A, jint l, jint u) { glUniform1i(l, u); }
 F(jint, buf)(A) { GLuint x; glGenBuffers(1, &x); return x; }
-F(void, drawN)(A, jint b, jfloatArray a, jint n, jintArray s) {
+F(void, drawN)(A, jint b, jfloatArray a, jint n, jintArray s, jshortArray ia, jint cnt) {
+  static GLuint ib; if (!ib) glGenBuffers(1, &ib); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib); jshort *ip = (*j)->GetPrimitiveArrayCritical(j, ia, 0); glBufferData(GL_ELEMENT_ARRAY_BUFFER, cnt * 2L, ip, GL_DYNAMIC_DRAW); (*j)->ReleasePrimitiveArrayCritical(j, ia, ip, JNI_ABORT);
   glBindBuffer(GL_ARRAY_BUFFER, b); jfloat *p = (*j)->GetPrimitiveArrayCritical(j, a, 0); glBufferData(GL_ARRAY_BUFFER, n * 4L, p, GL_DYNAMIC_DRAW); (*j)->ReleasePrimitiveArrayCritical(j, a, p, JNI_ABORT);
   int m = (*j)->GetArrayLength(j, s); jint *q = (*j)->GetIntArrayElements(j, s, 0); int st = 0, o = 0; for (int i = 0; i < m; i++) st += q[i];
   for (int i = 0; i < m; i++) { glEnableVertexAttribArray(i); glVertexAttribPointer(i, q[i], GL_FLOAT, 0, st * 4, (void *)(long)(o * 4)); o += q[i]; }
-  (*j)->ReleaseIntArrayElements(j, s, q, JNI_ABORT); glDrawArrays(GL_TRIANGLES, 0, n / st); check("draw"); }
+  (*j)->ReleaseIntArrayElements(j, s, q, JNI_ABORT); glDrawElements(GL_TRIANGLES, cnt, GL_UNSIGNED_SHORT, 0); check("draw"); }
 F(jint, tex)(A, jint w, jint h, jbyteArray a, jboolean rep) {
   GLuint t; glGenTextures(1, &t); glActiveTexture(GL_TEXTURE7); glBindTexture(GL_TEXTURE_2D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
   jbyte *p = (*j)->GetByteArrayElements(j, a, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, a, p, JNI_ABORT);

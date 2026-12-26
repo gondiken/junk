@@ -11,8 +11,8 @@ public interface Gl {
     void set4(int at, float a, float b, float c, float d);
     void sampler(int at, int unit);
     int buffer();
-    /** Sends vertices and draws them as triangles; sizes are the floats of each attribute. */
-    void draw(int buffer, float[] data, int floats, int[] sizes);
+    /** Sends corners and draws the triangles between them; sizes are the floats of each attribute. */
+    void draw(int buffer, float[] data, int floats, int[] sizes, short[] corners, int count);
     int texture(int w, int h, byte[] rgba, boolean repeat);
     void bindTexture(int unit, int texture);
     /** A picture to draw into: {surface, picture}. */

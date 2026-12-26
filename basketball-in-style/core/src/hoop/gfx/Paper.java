@@ -30,7 +30,9 @@ public final class Paper {
     public final Gl gl;
     private final int program, uPaper, uShade, uScreen, uLight, buffer, sheet;
     private float[] v = new float[FLOATS * 12000];
-    private int n;
+    private short[] ix = new short[60000];
+    /** Floats and corner numbers waiting to be drawn. */
+    private int n, m;
     private int[] shadeTarget;
     public int w = 1, h = 1;
     /** For flat things, such as signs and words: pixels to a unit, and the thickness of a cut edge in pixels. */
@@ -64,7 +66,7 @@ public final class Paper {
     }
 
     public void begin(int background) {
-        n = 0;
+        n = m = 0;
         corners = 0;
         gl.into(null);
         gl.viewport(w, h);
@@ -99,9 +101,9 @@ public final class Paper {
         gl.set4(uLight, shadeR, shadeG, shadeB, shadeA);
         gl.bindTexture(0, sheet);
         gl.bindTexture(1, kind == SHADE ? sheet : shadeTarget[1]);
-        gl.draw(buffer, v, n, SIZES);
+        gl.draw(buffer, v, n, SIZES, ix, m);
         corners += n / FLOATS;
-        n = 0;
+        n = m = 0;
     }
 
     /** See {@link Gl#sheet}. */
@@ -198,26 +200,35 @@ public final class Paper {
     public void lay(Cut c, int color, float a, float thick) {
         a *= alpha;
         if (a <= 0.003f) return;
-        if (n > FLOATS * 60000) flush();
         normals(c);
         float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color & 255) / 255f, in = thick;
-        for (int i : c.tri) out(sx[i] - nx[i] * in, sy[i] - ny[i] * in, sw[i], tu[i], tv[i], r, g, b, a, in, nx[i], ny[i], thick, kind);
-        int start = 0;
-        for (int end : c.end) {
-            for (int i = start, j = end - 1; i < end; j = i++) {
-                rim(j, in, r, g, b, a, thick);
-                rim(i, in, r, g, b, a, thick);
-                rim(i, -1, r, g, b, a, thick);
-                rim(j, in, r, g, b, a, thick);
-                rim(i, -1, r, g, b, a, thick);
-                rim(j, -1, r, g, b, a, thick);
-            }
-            start = end;
+        join(c);
+        for (int i = 0; i < c.x.length; i++) {
+            out(sx[i] - nx[i] * in, sy[i] - ny[i] * in, sw[i], tu[i], tv[i], r, g, b, a, in, nx[i], ny[i], thick, kind);
+            out(sx[i] + nx[i], sy[i] + ny[i], sw[i], tu[i], tv[i], r, g, b, a, -1, nx[i], ny[i], thick, kind);
         }
     }
 
-    private void rim(int i, float e, float r, float g, float b, float a, float thick) {
-        out(sx[i] - nx[i] * e, sy[i] - ny[i] * e, sw[i], tu[i], tv[i], r, g, b, a, e, nx[i], ny[i], thick, kind);
+    /** Numbers the corners of a shape: even ones lie inside the cut, odd ones outside; between them runs the edge. */
+    private void join(Cut c) {
+        int k = c.x.length;
+        if (n / FLOATS + 2 * k > 65000) flush();
+        int need = m + c.tri.length + k * 6, at = n / FLOATS;
+        if (need > ix.length) ix = java.util.Arrays.copyOf(ix, need * 2);
+        for (int i : c.tri) ix[m++] = (short) (at + 2 * i);
+        int start = 0;
+        for (int end : c.end) {
+            for (int i = start, j = end - 1; i < end; j = i++) {
+                int a = at + 2 * j, b = at + 2 * i;
+                ix[m++] = (short) a;
+                ix[m++] = (short) b;
+                ix[m++] = (short) (b + 1);
+                ix[m++] = (short) a;
+                ix[m++] = (short) (b + 1);
+                ix[m++] = (short) (a + 1);
+            }
+            start = end;
+        }
     }
 
     /** The shadow of the shape whose corners were put, moved by (dx, dy) pixels and soft for this many pixels to each side. */
@@ -227,18 +238,10 @@ public final class Paper {
         normals(c);
         soft = Math.max(0.6f, soft);
         float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color & 255) / 255f, in = soft * 0.6f;
-        for (int i : c.tri) out(sx[i] + dx - nx[i] * in, sy[i] + dy - ny[i] * in, sw[i], 0, 0, r, g, b, a, in, 0, 0, soft, SHADE);
-        int start = 0;
-        for (int end : c.end) {
-            for (int i = start, j = end - 1; i < end; j = i++) {
-                int[] q = {j, i, i, j, i, j};
-                for (int m = 0; m < 6; m++) {
-                    float e = m == 0 || m == 1 || m == 3 ? in : -soft;
-                    int o = q[m];
-                    out(sx[o] + dx - nx[o] * e, sy[o] + dy - ny[o] * e, sw[o], 0, 0, r, g, b, a, e, 0, 0, soft, SHADE);
-                }
-            }
-            start = end;
+        join(c);
+        for (int i = 0; i < c.x.length; i++) {
+            out(sx[i] + dx - nx[i] * in, sy[i] + dy - ny[i] * in, sw[i], 0, 0, r, g, b, a, in, 0, 0, soft, SHADE);
+            out(sx[i] + dx + nx[i] * soft, sy[i] + dy + ny[i] * soft, sw[i], 0, 0, r, g, b, a, -soft, 0, 0, soft, SHADE);
         }
     }
 

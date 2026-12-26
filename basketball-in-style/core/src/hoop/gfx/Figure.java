@@ -132,6 +132,8 @@ public final class Figure {
         depth[9] = (D[REL] + D[RWR]) / 2 - .02f;
         depth[0] = Math.max(depth[0], depth[4] + .005f);
         depth[1] = Math.max(depth[1], depth[4] + .005f);
+        // Chin and hair hide the neck.
+        depth[5] = Math.min(depth[5], depth[4] - .002f);
         for (int i = 0; i < 10; i++) order[i] = i;
         for (int i = 1; i < 10; i++) for (int j = i; j > 0 && depth[order[j]] > depth[order[j - 1]]; j--) { int t = order[j]; order[j] = order[j - 1]; order[j - 1] = t; }
         mark = mark % 200 + 1;
@@ -255,7 +257,9 @@ public final class Figure {
         null, Cut.of(-1.06f, .34f, 1.06f, .30f, 1.02f, .54f, -1.02f, .58f), Cut.of(-1.05f, .08f, -1.05f, .30f, .95f, .72f, 1.0f, .50f),
         Cut.curve(2, -.1f, .05f, .5f, .15f, .95f, .1f, .62f, .3f, .9f, .5f, .4f, .48f, .3f, .85f, .05f, .5f, -.3f, .72f, -.35f, .42f, -.85f, .45f, -.5f, .22f),
         Cut.of(0, 0, 1.06f, 0, 1.04f, .3f, 1.0f, .62f, .80f, .80f, .74f, 1.04f, .50f, 1.09f, .30f, .95f, 0, .90f),
-        Cut.of(-.72f, 0, -.42f, 0, -.42f, 1.0f, -.66f, 1.04f), Cut.round(14, .62f, .30f, .6f, 5), Cut.curve(2, -1.05f, .1f, -.5f, .26f, 0, .1f, .5f, .26f, 1.05f, .1f, 1.04f, .32f, .5f, .48f, 0, .32f, -.5f, .48f, -1.04f, .32f)};
+        Cut.of(-.72f, 0, -.42f, 0, -.42f, 1.0f, -.66f, 1.04f), disc(), Cut.curve(2, -1.05f, .1f, -.5f, .26f, 0, .1f, .5f, .26f, 1.05f, .1f, 1.04f, .32f, .5f, .48f, 0, .32f, -.5f, .48f, -1.04f, .32f)};
+
+    private static Cut disc() { Cut c = Cut.round(16, .66f, .25f, .5f, 5); for (int i = 0; i < c.y.length; i++) c.y[i] += .40f; return c; }
 
     private float tx, ty, tsx, tsy, hsx, hsy, front;
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Cuts two typefaces into plain polygons for assets/letters.bin. Usage: letters.py DarumadropOne.ttf Grandstander-ExtraBold.ttf assets
+"""Cuts two typefaces into plain polygons for assets/letters.bin. Needs numpy, fonttools, shapely, mapbox_earcut. Usage: letters.py DarumadropOne.ttf Grandstander-ExtraBold.ttf assets
 Darumadrop One (big words and numbers) and Grandstander (small words) are under the SIL Open Font License."""
 import struct, sys, zlib
 import numpy as np, mapbox_earcut as ec
 from fontTools.ttLib import TTFont
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 CHARS = ''.join(chr(c) for c in range(32, 127)) + '’–·×é'
 
@@ -26,7 +28,15 @@ def flat(font, ch, tol):
             p0, (b, c, e) = cur[-1], (np.array(p, float) for p in a)
             for t in np.linspace(0, 1, 9)[1:]: cur.append((1 - t) ** 3 * p0 + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t ** 3 * e)
         elif op in ('closePath', 'endPath') and cur: out.append(np.array(cur) / em); cur = []
-    return [simple(c, tol) for c in out if len(c) > 2], gs[name].width / em
+    return [simple(c, tol) for c in merged([c for c in out if len(c) > 2])], gs[name].width / em
+
+
+def merged(cs):
+    """Strokes of a letter may overlap; one sheet of paper has one outline."""
+    if not cs: return cs
+    way = np.sign(area(max(cs, key=lambda c: abs(area(c)))))
+    body = unary_union([Polygon(c).buffer(0) for c in cs if area(c) * way > 0]).difference(unary_union([Polygon(c).buffer(0) for c in cs if area(c) * way < 0]))
+    return [np.array(r.coords) for g in getattr(body, 'geoms', [body]) for r in [g.exterior, *g.interiors]]
 
 
 def simple(c, tol):

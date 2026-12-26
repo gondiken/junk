@@ -140,7 +140,7 @@ public final class App {
             m.brain.order = Brain.STILL;
             Look l = i == 0 ? you : i < n ? Road.look(q == 1 ? Road.LOLA : Road.SAM, you) : at == COACH ? Coach.look() : both ? rivalLook(st, q) : null;
             float x, z;
-            if (both) { float g = .80f + q * .80f; x = i < n ? -g : g; z = 6.4f - q * .55f; }
+            if (both) { float g = n == 3 ? .62f + q * .66f : .80f + q * .80f; x = i < n ? -g : g; z = 6.4f - q * (n == 3 ? .70f : .55f); }
             else if (at == HOME) { x = -1.5f; z = 6.2f; }
             else if (at == LOCKER) { x = -1.9f; z = 6.2f; }
             else { x = i == 0 ? -40 : -2.0f; z = 6.2f; }
@@ -387,10 +387,10 @@ public final class App {
             else k.item(s, Gear.prize(n), x, y + 12, 4.2f, shut ? .55f : 0);
         }
         backButton();
-        k.sheet(k.wide / 2, 8, 76, 11, Kit.CREAM, .006f, 1, 33);
-        k.cut(Kit.STAR, k.wide / 2 - 32, 8, 3.4f, 3.4f, .1f, Kit.GOLD, .3f, 2);
-        k.text(save.total() + " of " + Road.COUNT * 3, k.wide / 2 - 26, 8.1f, 4, 0, Kit.INK);
-        k.text("Won " + Math.min(next, 36) + " of 36", k.wide / 2 + 34, 8.1f, 4, 1, Kit.INK);
+        k.sheet(k.wide / 2, 8, 94, 11, Kit.CREAM, .006f, 1, 33);
+        k.cut(Kit.STAR, k.wide / 2 - 41, 8, 3.4f, 3.4f, .1f, Kit.GOLD, .3f, 2);
+        k.text(save.total() + " of " + Road.COUNT * 3, k.wide / 2 - 35, 8.1f, 4, 0, Kit.INK);
+        k.text("Won " + Math.min(next, 36) + " of 36", k.wide / 2 + 42, 8.1f, 4, 1, Kit.INK);
         if (next < Road.COUNT) leads(GO, k.wide - k.right - 23, 91, 38, 13, "Match " + (next + 1), Kit.GOLD);
     }
     private static final Cut NODE = Cut.round(13, 1, 1, .06f, 4);
@@ -427,10 +427,10 @@ public final class App {
         k.big(t, k.wide / 2, 9.2f, 6.4f, .5f, Kit.INK, 0);
         // Whoever stands there says who they are.
         for (int i = 0; i < st.side; i++) {
-            float x = k.wide - k.right - 32, y = 24 + i * 14.5f;
+            float x = k.wide - k.right - 32, step = st.side == 3 ? 12.4f : 14.5f, y = (st.side == 3 ? 21 : 24) + i * step;
             Look l = rivalLook(st, i);
-            k.sheet(x, y, 56, 13, Kit.CREAM, (i % 2 - .5f) * .015f, .9f, 35 + i);
-            k.sheet(x - 26, y, 3, 14, l.shirt, .02f, .4f, 38 + i);
+            k.sheet(x, y, 56, step - 1.5f, Kit.CREAM, (i % 2 - .5f) * .015f, .9f, 35 + i);
+            k.sheet(x - 26, y, 3, step - .5f, l.shirt, .02f, .4f, 38 + i);
             face(k, l, x - 18.5f, y - .3f, 6.6f);
             k.text(st.rivals[i].name, x - 11, y - 2.7f, 3.8f, 0, Kit.INK);
             k.fit(Letters.SMALL, st.rivals[i].says, x - 11, y + 2.9f, 3.5f, 0, 36, 0x6A5A6E, 0);
@@ -572,24 +572,25 @@ public final class App {
         // The coach says one thing.
         if (save.coach) {
             float y = 88;
-            k.sheet(k.left + 44, y, 80, 18, Kit.CREAM, .006f, 1.2f, 58);
-            k.sheet(k.left + 10.5f, y - .3f, 14, 20, 0x1F8A6B, -.03f, .8f, 59);
+            k.sheet(k.left + 44, y - 1.5f, 80, 22, Kit.CREAM, .006f, 1.2f, 58);
+            k.sheet(k.left + 10.5f, y - 1.8f, 14, 24, 0x1F8A6B, -.03f, .8f, 59);
             face(k, Coach.look(), k.left + 10.5f, y - 1, 9.5f);
-            k.text(w ? "Next time, too:" : "Next time:", k.left + 20, y - 5.6f, 2.9f, 0, 0x6A5A6E);
-            k.lines(Coach.ADVICE[tip], k.left + 20, y - 3.1f, 3.4f, 0, 40, Kit.INK);
+            k.text(w ? "Next time, too:" : "Next time:", k.left + 20, y - 8.6f, 2.9f, 0, 0x6A5A6E);
+            k.lines(Coach.ADVICE[tip], k.left + 20, y - 4.4f, 3.4f, 0, 42, Kit.INK);
             small(DRILL, tip, k.left + 73, y + .5f, 18, 11, "Practise", 0x1F8A6B, 3.4f);
         }
         float x = k.wide - k.right - 26;
         if (!free) {
             // Stars and what they were for.
-            k.sheet(cx, 58, 60, 23, Kit.CREAM, .006f, 1.1f, 60);
+            float sx = k.left + 33.5f;
+            k.sheet(sx, 64.5f, 57, 21, Kit.CREAM, .006f, 1.1f, 60);
             for (int i = 0; i < 3; i++) {
                 boolean now = (got >> i & 1) != 0, ever = now || (had >> i & 1) != 0;
                 if (now && since - .6f - i * .35f >= 0 && since - .6f - i * .35f < lastDt) sound.play("star", .5f, 1 + i * .12f, 0);
-                float pop = now ? M.smooth(.5f + i * .35f, .75f + i * .35f, since) : 1, y = 51 + i * 6.8f;
-                k.cut(Kit.STAR, cx - 24.5f, y, 2.9f, 2.9f, 0, Kit.PALE, 0, 1);
-                if (ever) k.cut(Kit.STAR, cx - 24.5f, y, 3.1f * pop, 3.1f * pop, (1 - pop) * 2, now ? Kit.GOLD : 0xE0B868, .4f, 1);
-                k.fit(Letters.SMALL, i == 0 ? "Win" : Road.ask(play.stop.star[i - 1], play.stop.much[i - 1]), cx - 19.5f, y + .1f, 3.4f, 0, 46, Kit.INK, 0);
+                float pop = now ? M.smooth(.5f + i * .35f, .75f + i * .35f, since) : 1, y = 58 + i * 6.4f;
+                k.cut(Kit.STAR, sx - 23.5f, y, 2.9f, 2.9f, 0, Kit.PALE, 0, 1);
+                if (ever) k.cut(Kit.STAR, sx - 23.5f, y, 3.1f * pop, 3.1f * pop, (1 - pop) * 2, now ? Kit.GOLD : 0xE0B868, .4f, 1);
+                k.fit(Letters.SMALL, i == 0 ? "Win" : Road.ask(play.stop.star[i - 1], play.stop.much[i - 1]), sx - 18.5f, y + .1f, 3.4f, 0, 44, Kit.INK, 0);
             }
             if (prize >= 0) {
                 Gear.Item g = Gear.prize(prize);
@@ -647,7 +648,7 @@ public final class App {
             boolean own = save.owns(i), on = worn(i) && own;
             float d = k.button(ITEM, i.id, x, y, cw - 2, ch - 2, on ? Kit.GOLD : own ? 0xF3E3C4 : 0xDACBAE, 80 + n);
             k.item(s, i, x, y + d - 2.4f, Math.min(ch * .27f, cw * .25f), own ? 0 : .6f);
-            k.fit(Letters.SMALL, own ? i.name : "Win match " + (i.stop + 1), x, y + d + ch * .36f, 2.7f, .5f, cw - 5, own ? Kit.INK : 0x7A6A5C, 0);
+            k.fit(Letters.SMALL, own ? i.name : "Win match " + (i.stop + 1), x, y + d + ch * .36f, 2.7f, .5f, cw - 5, own ? Kit.INK : 0x54463E, 0);
         }
     }
 
@@ -687,7 +688,7 @@ public final class App {
             k.sheet(x - cw / 2 + 6.5f, y + d, 9, 13, save.taught[i] > 0 ? Kit.GOLD : 0x1F8A6B, 0, .3f, 97 + i);
             k.big("" + (i + 1), x - cw / 2 + 6.5f, y + d, 5, .5f, save.taught[i] > 0 ? Kit.INK : Kit.CREAM, 0);
             k.text(Coach.TITLES[i], x - cw / 2 + 13, y - 3.2f + d, 4.1f, 0, Kit.INK);
-            k.fit(Letters.SMALL, Coach.ADVICE[i], x - cw / 2 + 13, y + 3 + d, 2.8f, 0, cw - 17, 0x6A5A6E, 0);
+            k.fit(Letters.SMALL, Coach.SHORT[i], x - cw / 2 + 13, y + 3.2f + d, 3.4f, 0, cw - 16, 0x5A4A60, 0);
         }
         coachSwitch(k.left + 31, 91, 56);
     }
