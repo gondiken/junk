@@ -7,12 +7,13 @@ final class Story {
     static final int[] FIRST = {0, 8, 16, 24, 32, 40, 45};
     static final String[] WHO = {"Marta", "Nilo", "Old Bas", "Sela", "Gorm"};
     static final String[] CLAIM = {"That arm... it's mine.", "Those are my shoes.", "You look at me with my own eye.", "My bell. It rang when I sang.", "That cloak kept my men warm."};
+    static final String[] MINE = {"My arm!", "My shoes!", "My eye!", "My bell!", "My cloak!"};
     static final String[] PIECE = {"her arm", "his shoes", "his eye", "her bell", "his cloak"};
     static final String[] LOSE = {"Your throws get shorter", "You walk slower", "Your light gets smaller", "You can't call the flame", "You have one stone less"};
     static final String[] FRIEND = {"Marta joins you. Throw to her: her light goes through people.", "Nilo joins you. The flame flies home twice as fast.", "Old Bas joins you. He carries a lantern of his own.", "Sela joins you. When you are hurt, her song stops them all.", "Gorm joins you. His shield takes a blow for you."};
     /** The same in few words, for the choice. */
     static final String[] BRINGS = {"Marta comes along: her light goes through people", "Nilo comes along: the flame flies home twice as fast", "Old Bas comes along with a lantern of his own", "Sela comes along: if you're hurt, her song stops them", "Gorm comes along: his shield takes a blow for you"};
-    static final String[] GAIN = {"Your light goes right through people", "You run much faster", "Your light reaches much further", "Calling the flame stops everyone near you", "You carry three more stones"};
+    static final String[] GAIN = {"Your light goes through people, and no thief can hold it", "You run much faster", "Your light reaches much further", "Calling the flame stops everyone near you", "You carry three more stones"};
     static final String[] STAYS = {"Marta stays in the dark.", "Nilo stays in the dark.", "Bas stays in the dark.", "Sela stays in the dark.", "Gorm stays in the dark."};
     static final String[] THANKS = {"I can hold my nets again!", "Look at me run!", "I see you. I really see you.", "Listen... it still rings.", "I stand with you now."};
     static final String[] LEFT = {"...", "I'll wait here, then.", "Go on. I can't see you leave.", "...", "You of all people."};
@@ -72,7 +73,7 @@ final class Story {
             case 34: return n == 3 ? "Her child had brown eyes. Both." : null;
             case 35: return n == 0 ? "She only wants one thing." : null;
             case 36: return n == 2 ? "The hand is hers." : null;
-            case 37: return n == 1 ? given >= 4 ? "There's hardly any of you left!" : "You wear half the town." : null;
+            case 37: return n == 1 ? given >= 4 ? "There's hardly any of you left!" : given == 3 ? "Oh. You're half gone, little one." : "You wear half the town." : null;
             case 40: return n == 0 ? "She made us first." : n == 1 ? "We came out wrong." : n == 2 ? "You're the best one." : null;
             case 41: return n == 0 ? "Will you leave us, too?" : null;
             case 43: return n == 4 ? "Everyone is awake. Go to her." : null;

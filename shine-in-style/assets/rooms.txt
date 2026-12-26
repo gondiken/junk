@@ -976,7 +976,7 @@ room 34 palace more:ha.wsr.hhtt Hall of slants
 |##..............##
 |##################
 |##################
-room 35 palace waves:4,more:wrtts.wwhhc Night watch
+room 35 palace waves:4,more:wrtts.wahha Night watch
 |##################
 |##################
 |##################
@@ -988,7 +988,7 @@ room 35 palace waves:4,more:wrtts.wwhhc Night watch
 |G...GGGGGGGGGG...G
 |G...GGGGGGGGGG...G
 |G..w##########w..G
-|G.c.##########.c.G
+|G.c.##########.a.G
 |G...##########...G
 |G...GGGGGGGGGG...G
 |G...GGGGGGGGGG...G
@@ -1080,7 +1080,7 @@ room 38 palace more:wsr.ttww.hhcs Knots
 |######.......#####
 |##################
 |##################
-room 39 palace chase:2.5,more:ahaaa The long gallery
+room 39 palace chase:2.6,more:ahaaa The long gallery
 |################
 |################
 |################

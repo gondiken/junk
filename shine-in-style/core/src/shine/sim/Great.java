@@ -6,7 +6,7 @@ import shine.gfx.Rig;
 final class Great {
     static final int NET = 1, RUN = 2, EYE = 3, BELL = 4, GUARD = 5;
     static void set(World w) {
-        Body b = w.great; int k = (int) w.r.opt("great"); b.piece = k; b.size = 1.7f; b.need = new int[]{0, 24, 24, 26, 18, 27}[k]; b.fill[k] = 0; b.hold = k == GUARD || k == EYE; b.seen = true; b.cool = 2.5f; b.state = 0; b.t = 0;
+        Body b = w.great; int k = (int) w.r.opt("great"); b.piece = k; b.size = 1.7f; b.need = new int[]{0, 24, 24, 26, 15, 27}[k]; b.fill[k] = 0; b.hold = k == GUARD || k == EYE; b.seen = true; b.cool = 2.5f; b.state = 0; b.t = 0;
         // the store of figures holds the great ones as people 1 to 5
         b.look = k; for (Body o : w.all) if (o.foe() && o != b) o.under = true;
     }

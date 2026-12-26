@@ -79,7 +79,7 @@ public final class World {
         chase = r.opt("chase") * (.35f + .65f * kit.speed() / 5); waves = Math.max(1, (int) r.opt("waves")); handNeed = (int) r.opt("hand"); if (handNeed > 0) hand = true;
         if (waves > 1) { int n = 0, f = 0; for (Body b : all) if (b.foe()) f++; for (Body b : all) if (b.foe()) { b.wave = n++ * waves / f; b.under = b.wave > 0; } }
         for (String m : r.more()) { Body pair = null; for (int i = 0; i < m.length(); i++) { int k = "aschwrt".indexOf(m.charAt(i)); Body b = new Body(k, who++, -9, -9); b.need = k == Body.WAKE ? hard + 1 : k == Body.HOP || k == Body.SHIELD ? Math.max(2, hard - 1) : k == Body.ARCHER ? Math.max(1, hard - 2) : k == Body.TWIN ? 1 : hard; if (k == Body.TWIN) { if (pair == null) pair = b; else { b.twin = pair; pair.twin = b; pair = null; } } b.under = true; b.wave = waves; all.add(b); } waves++; }
-        if (chase > 0) for (Body b : all) b.need = Math.min(b.need, 2); // nobody has time for long fights on the run
+        if (chase > 0) for (Body b : all) b.need = Math.min(b.need, land > 2 ? 3 : 2); // nobody has time for long fights on the run
         life = kit.life(); fx = sx; fy = hero.mid(); handX = sx; handY = sy + 4;
         for (int f : kit.with) if (f >= 0) { Body b = new Body(Body.FRIEND, 1 + f, sx + (friends.size() == 0 ? -.8f : .8f), sy - .1f); b.piece = f; b.free = true; b.fill[0] = 1; friends.add(b); }
         if (great != null) Great.set(this);
@@ -241,7 +241,7 @@ public final class World {
         if (flame == HELD) { fx = hero.x + (hero.flip ? -.5f : .5f); fy = hero.y + 1.9f; return; } away += dt; mirrorWait -= dt;
         trailAt -= dt; if (trailAt <= 0) { trailAt = .018f; System.arraycopy(trail, 0, trail, 2, trail.length - 2); trail[0] = fx; trail[1] = fy; trailN = Math.min(trail.length / 2, trailN + 1); }
         if (flame == TAKEN) { fx = thief.x; fy = thief.y + 1.7f; return; }
-        float sp = flame == OUT_ ? (kit.flame == 3 ? 12 : 16f) : (friendHas(1) ? 30 : 19), left = sp * dt;
+        float sp = flame == OUT_ ? (kit.flame == 3 ? 12 : 16f) : (friendHas(1) ? 30 : kit.pierce() ? 25 : 19), left = sp * dt;
         while (left > 0) {
             float s = Math.min(.05f, left); left -= s;
             if (flame == OUT_) {
@@ -271,11 +271,12 @@ public final class World {
         for (Body b : all) {
             if (b.free || b.gone || b.under || touched.contains(b) || !hits(b, fx, fy)) continue; touched.add(b);
             if (b.kind == Body.GREAT) { if (Great.hit(this, b)) { flame = HOME; return true; } continue; }
-            if (b.kind == Body.CARRY && flame == OUT_ && b.stun <= 0 && b.cool <= 0 && !b.lit0()) { thief = b; flame = TAKEN; b.state = 1; b.t = 0; ear.on(STEAL, b.x, b.y, 1); return true; }
+            if (b.kind == Body.CARRY && flame == OUT_ && !kit.pierce() && b.stun <= 0 && b.cool <= 0 && !b.lit0()) { thief = b; flame = TAKEN; b.state = 1; b.t = 0; ear.on(STEAL, b.x, b.y, 1); return true; }
             if (b.kind == Body.SHIELD && b.stun <= 0) { float fr = -(fdx * b.faceX + fdy * b.faceY); if (fr > .2f) { ear.on(CLANG, fx, fy, 1); if (flame == OUT_) { float n = 2 * (fdx * b.faceX + fdy * b.faceY); fdx -= n * b.faceX; fdy -= n * b.faceY; run = Math.min(run, 5); b.rest = .2f; touched.clear(); touched.add(b); } continue; } }
             strike(b, kit.flame == 3 ? power + 1 : power); if (kit.flame == 1) b.still = 2.4f;
             if (kit.flame == 4 && chain < 1) { Body n = nearestTo(b, 3.6f); if (n != null) { chain++; float dx = n.x - fx, dy = n.mid() - fy, d = (float) Math.hypot(dx, dy); fdx = dx / d; fdy = dy / d; flame = OUT_; run = d + .5f; ear.on(PASS, fx, fy, 1); return false; } }
-            if (flame == OUT_ && !kit.pierce() && !pierced) { flame = HOME; touched.clear(); touched.add(b); return true; }
+            if (flame == OUT_ && kit.pierce()) run = Math.min(run, 2.4f); // through, round and back through again
+            else if (flame == OUT_ && !pierced) { flame = HOME; touched.clear(); touched.add(b); return true; }
         }
         return false;
     }
@@ -399,7 +400,7 @@ public final class World {
     private boolean exitOpen; private int exitN; private int doorCount() { int n = 0; for (Door d : doors) if (d.open) n++; for (Block b : blocks) if (b.broken) n++; return n; }
 
     private void friend(Body f, float dt) {
-        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1.8f + i / 2 * .75f, wide = 1.6f + i / 2 * .5f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
+        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1.8f + i / 2 * .75f, wide = (friends.size() > 2 ? 2.1f : 1.6f) + i / 2 * .8f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
         if (d > 9) { f.x = hero.x; f.y = hero.y; return; } if (d > (f.state == 1 ? .25f : .9f) && f.act != Rig.SING) { f.state = 1; if (!dry(f.x, f.y, tx, ty)) { dx = hero.x - f.x; dy = hero.y - f.y; } float n = Math.max(.05f, (float) Math.hypot(dx, dy)); float ox = f.x, oy = f.y; walk(f, dx / n, dy / n, Math.min(kit.speed() * 1.25f, 2 + d * 2), dt); if (Math.hypot(f.x - ox, f.y - oy) < dt * .4f) { f.cool += dt; if (f.cool > .8f) { f.x = hero.x; f.y = hero.y; f.cool = 0; } } else f.cool = 0; } else f.state = 0;
         float px = f.x - hero.x, py = f.y - hero.y, pd = (float) Math.hypot(px, py); if (pd < 1.15f) { if (pd < .01f) { px = side; pd = 1; } float k = Math.min(1, dt * 12) * (1.15f - Math.min(1.1f, pd)); go(f, px / pd * k, py / pd * k); } for (Body o : friends) if (o != f) { px = f.x - o.x; py = f.y - o.y; pd = (float) Math.hypot(px, py); if (pd < .9f) { if (pd < .01f) { px = side; pd = 1; } go(f, px / pd * (.9f - Math.min(.9f, pd) + .01f) * dt * 6, py / pd * (.9f - Math.min(.9f, pd)) * dt * 6); } }
     }
