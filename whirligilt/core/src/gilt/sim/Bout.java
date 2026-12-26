@@ -51,6 +51,9 @@ public final class Bout {
         }
     }
 
+    /** Starts a stretch of practice from where the tops have been put. */
+    public void practise(Brain... b) { state = RUN; time = 0; decided = false; next = -1; felled = 0; brain = b; won = lost = 0; }
+
     public void run(double dt) {
         time += dt;
         if (state == READY) return;

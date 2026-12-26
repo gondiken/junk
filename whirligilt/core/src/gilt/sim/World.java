@@ -93,9 +93,21 @@ public final class World {
         if (b.v[2] > 0.75) b.v[2] = 0.75;
         keep(b, free);
 
-        if (!b.out && dish.inside(b.p[0], b.p[1]) < -0.004) { b.out = true; if (ear != null) ear.gone(b); }
-        if (!b.down && !b.out && (b.a[2] < 0.945 && fast < 48 || b.a[2] < 0.2 || fast < 18)) { b.downFor += dt; if (b.downFor > 0.15) { b.down = true; if (ear != null) ear.fell(b); } }
+        if (!b.out && dish.inside(b.p[0], b.p[1]) < -0.004) { b.out = true; if (!b.down) b.goneAt = b.age; if (ear != null) ear.gone(b); }
+        if (!b.down && !b.out && (b.a[2] < 0.945 && fast < 48 || b.a[2] < 0.2 || fast < 18)) { b.downFor += dt; if (b.downFor > 0.15) { b.down = true; if (!b.out) b.goneAt = b.age; if (ear != null) ear.fell(b); } }
         else if (!b.down) b.downFor = Math.max(0, b.downFor - dt);
+    }
+
+    /**
+     * The one rule of a fight: above zero while `by` has `o` with the edge close behind it, seen from `by`, so that a strike may carry it out; 1 at the
+     * very edge. `at` gets the place on the rim, as an angle.
+     */
+    public double open(Top by, Top o, double[] at) {
+        if (by.out || by.down || o.out || o.down) return 0;
+        double dx = o.p[0] - by.p[0], dy = o.p[1] - by.p[1], d = Math.hypot(dx, dy) + 1e-9; dx /= d; dy /= d;
+        double room = dish.room(o.p[0], o.p[1], dx, dy), x = o.p[0] + dx * room, y = o.p[1] + dy * room, reach = dish.reach(x, y);
+        if (at != null) at[0] = Math.atan2(y, x);
+        return d > 0.16 || room >= reach ? 0 : 1 - room / reach;
     }
 
     /** What is in the motion and the height together. */
@@ -165,13 +177,13 @@ public final class World {
             double k = Math.sqrt(b.thrustX * b.thrustX + b.thrustY * b.thrustY);
             if (!b.out && !b.down && k > 1e-6 && fast > 60) {
                 double power = Math.min(1, k) * Math.min(1, 0.35 + fast / 260) * Math.max(0.05, 1 - b.tired / 0.8);
-                double weary = b.tired; b.push = 0.07; b.tired = Math.min(1.7, b.tired + 0.95);
+                double weary = b.tired; b.leaptAt = b.age; b.push = 0.07; b.tired = Math.min(1.7, b.tired + 0.95);
                 double go = (1.70 + 28 * b.foot) * power * Math.pow(0.05 / b.mass, 0.35);
                 b.pushX = b.thrustX / k * go / b.push; b.pushY = b.thrustY / k * go / b.push;
-                // The speed is paid for with spin.
-                double cost = 0.8 * 0.5 * b.mass * go * go, e = 0.5 * b.i3 * fast * fast;
+                // The speed is paid for with spin, and dearly: a strike that achieves nothing sets its owner back.
+                double cost = 1.6 * 0.5 * b.mass * go * go, e = 0.5 * b.i3 * fast * fast;
                 // One thrust right after another costs more and brings less.
-                double now = Math.sqrt(Math.max(0.2, 1 - cost / e)) * Math.max(0.5, 1 - (3 + 22 * weary) / fast);
+                double now = Math.sqrt(Math.max(0.2, 1 - cost / e)) * Math.max(0.5, 1 - (6 + 22 * weary) / fast);
                 for (int i = 0; i < 3; i++) b.l[i] -= b.a[i] * dot(b.l, b.a) * (1 - now);
                 // Some of the old speed across the new direction goes too, so that it flies where it was sent.
                 double x = b.thrustX / k, y = b.thrustY / k, along = b.v[0] * x + b.v[1] * y;
@@ -181,7 +193,8 @@ public final class World {
         if (b.push > 0) { f[0] += b.pushX * b.mass; f[1] += b.pushY * b.mass; b.push -= dt; }
         // A tired top trembles, and that is what tips it over in the end.
         if (fast < 60 && !b.down) { double k = b.mass * G * b.low * 0.10 * (1 - fast / 60), at = b.age * 23 + b.id * 2; q[0] += k * Math.cos(at); q[1] += k * Math.sin(at); }
-        if (b.out || b.down || fast < 40) return;
+        if (b.dazed > 0) b.dazed -= dt;
+        if (b.out || b.down || fast < 40 || b.dazed > 0) return;
         double weak = Math.min(1, (fast - 40) / 60);
         dish.normal(b.p[0], b.p[1], m);
         double gx = m[0] * 0.55, gy = m[1] * 0.55, hold = 0;
@@ -199,7 +212,7 @@ public final class World {
             f[0] += (vx - b.v[0]) * b.mass * 2.2 * help; f[1] += (vy - b.v[1]) * b.mass * 2.2 * help;
             // Leaning costs spin, and more the longer it goes on without a rest.
             b.strain = Math.min(1, b.strain + dt / 3.5);
-            double lose = b.i3 * (0.6 + 4.0 * Math.min(1, s / most)) * (0.75 + 1.5 * b.strain) + b.i3 * 9 * b.strain * b.strain;
+            double lose = b.i3 * (0.6 + 4.0 * Math.min(1, s / most)) * (0.75 + 1.5 * b.strain) + b.i3 * 18 * b.strain * b.strain;
             for (int i = 0; i < 3; i++) q[i] -= b.a[i] * lose * Math.signum(spin);
         } else hold = 0.7;
         double turn = b.i3 * spin * hold * weak;
@@ -241,6 +254,12 @@ public final class World {
         if (Math.abs(now) < Math.abs(before)) for (int i = 0; i < 3; i++) b.l[i] += b.a[i] * back;
     }
 
+    private void struck(Top by, Top o, double j) {
+        boolean open = open(by, o, null) > 0; if (open) o.dazed = 0.45;
+        // Kept to tell afterwards why it fell: a soft touch does not hide a blow just before it.
+        if (o.age - o.struckAt > 0.8 || j > o.struckHard * 0.6 || open && !o.struckOpen) { o.struckAt = o.age; o.struckBy = by.id; o.struckHard = j; o.struckOpen = open; }
+    }
+
     private void meet(Top a, Top b) {
         if (a.out != b.out) return;
         double dx = b.p[0] + b.a[0] * (b.edge - b.low) - a.p[0] - a.a[0] * (a.edge - a.low), dy = b.p[1] + b.a[1] * (b.edge - b.low) - a.p[1] - a.a[1] * (a.edge - a.low);
@@ -278,7 +297,10 @@ public final class World {
             blow(a, ra, tt, -jt); blow(b, rb, tt, jt);
             spare(a, sa, 0.85 * fa); spare(b, sb, 0.85 * (1 - fa));
             // A real blow also shakes spin out of the one that takes it.
-            if (jn > 0.025) { shake(a, (jn - 0.025) * (1 - fa) * 0.34 * a.radius); shake(b, (jn - 0.025) * fa * 0.34 * b.radius); }
+            if (jn > 0.025) {
+                // With the edge close behind it a struck top has no room to roll back and find its feet: for a moment it cannot be steered.
+                if (fa > 0.7) struck(a, b, jn); if (fa < 0.3) struck(b, a, jn);
+                shake(a, (jn - 0.025) * (1 - fa) * 0.15 * a.radius); shake(b, (jn - 0.025) * fa * 0.15 * b.radius); }
         }
         // Spin may pass from one to the other, but no meeting makes more of it.
         double most = Math.max(0, whole - 1.2 - 60 * jn), now = Math.abs(a.spin()) + Math.abs(b.spin());
