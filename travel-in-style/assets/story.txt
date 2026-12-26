@@ -90,7 +90,7 @@ ruth+sad: Quickly, then. Like a plaster.
 vera*read: "Ruth. If you're late, I'll wait. If you're very late, dance without me."
 ruth+wow: ...That's all?
 vera*read: "P.S. You always led anyway."
-ruth+glad*cheer: Forty years I was afraid of that. Come and dance, Vera.
+ruth+glad*cheer: Forty years I was afraid of that. Hold my handbag, Vera. I'm going to dance.
 
 talk ruth 2 leopold B
 leopold: Permit me. I can read any letter without opening it.
@@ -837,7 +837,7 @@ josef: Four minutes past nine, I said. I've sat here every morning. Where've you
 emil+sad: I thought you were under the mountain.
 josef: Nine hours in the dark. My little girl stood at the far end with a lantern.
 !show lantern
-josef: I wrote to you. "Number 7, on the road." I wrote to your house. Every letter came back.
+josef: I wrote to you, at the depot. Every letter came back. "Closed."
 emil+sad: I hid her in a barn, and I moved away. I didn't want to be found.
 josef: The baby. Did it come?
 [nadia2] nadia+glad: She did. Hello.

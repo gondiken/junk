@@ -40,7 +40,7 @@ public final class World {
         public void calm() { mood = "calm"; up = talking = false; tlean = 0; }
     }
 
-    static final int FREE = 0, COUPLE = 1, SIDE = 2, HORN = 3, STIFF = 4, JUMP = 5, CLAP = 6;
+    static final int FREE = 0, COUPLE = 1, SIDE = 2, HORN = 3, STIFF = 4, JUMP = 5, CLAP = 6, WATCH = 7;
     static float ease(float u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
     void sortByDepth() { java.util.Collections.sort(bodies, new java.util.Comparator<Body>() { public int compare(Body a, Body b) { return Float.compare(a.y + a.dy, b.y + b.dy); } }); }
 
@@ -226,6 +226,9 @@ public final class World {
             camera(); scene(land, true);
             ink.wipe(canvas[1], grain, wipe);
         } else { ink.into(-1, 0.1f, 0.1f, 0.15f); camera(); scene(land, true); }
+        // The last stop of the way home lies in the dusk.
+        float dusk = !homeward ? 0 : wipe >= 0 && next != null ? (next.name.equals("village") ? Math.min(1, wipe) : land.name.equals("village") ? 1 - Math.min(1, wipe) : 0) : land.name.equals("village") ? 1 : 0;
+        if (dusk > 0) { ink.ink(0x2a2658, 0.27f * dusk); ink.fill(parts, 0, 0, ink.W, ink.H); ink.clean(); }
         weather(false);
         if (showBus) drawBus();
         for (Body b : bodies) if (b.out && !b.held) person(b);
@@ -292,7 +295,7 @@ public final class World {
         // The last dance: everybody on the beat, nobody with the same step.
         float beat = time / 0.59f + (b.who % 4) * 0.25f;
         int move = b.dance ? ((int) beat * 3 + b.who * 5) % 7 : 0;
-        float swing = b.dance ? (float) Math.sin(beat * Math.PI) : 0, hopping = b.dance ? Math.abs(swing) * (b.role == COUPLE ? 9 : b.role == SIDE || b.role == HORN ? 4 : b.role == STIFF ? 0 : b.role == JUMP ? 46 : b.role == CLAP ? 6 : 8 + b.who * 7 % 5 * 5) : 0;
+        float swing = b.dance ? (float) Math.sin(beat * Math.PI) : 0, hopping = b.dance ? Math.abs(swing) * (b.role == COUPLE ? 9 : b.role == SIDE || b.role == HORN ? 4 : b.role == STIFF || b.role == WATCH ? 0 : b.role == JUMP ? 46 : b.role == CLAP ? 6 : 8 + b.who * 7 % 5 * 5) : 0;
         float jump = b.lift + (b.hop > 0 ? (float) Math.abs(Math.sin(b.hop * Math.PI)) * (b.sit && !b.held ? 7 : 34) : 0) + hopping;
         if (b.out && !b.held) { ink.over(0x1a1530, 1); ink.ink(0xffffff, 0.34f * b.shown); ink.part(parts, "shadow", x, y + 2, 128, 32, 1.0f * s / 0.54f, 0.7f * s / 0.54f, 0); ink.clean(); }
         float seen = Math.max(0.05f, b.shown);
@@ -310,6 +313,7 @@ public final class World {
             if (b.role == COUPLE) { pose = "pair"; f = b.tface < 0 ? -1 : 1; tilt *= 0.8f; }
             else if (b.role == SIDE) { pose = b.up ? "sup" : "stand"; tilt = 0.05f * (float) Math.sin(time * 2.65f); }
             else if (b.role == HORN) { pose = b.pic.has("splay") ? "splay" : "sup"; tilt = -0.05f + 0.05f * (float) Math.sin(time * 5.3f); }
+            else if (b.role == WATCH) { pose = "stand"; tilt = 0; }
             else if (b.role == STIFF) { pose = "stand"; tilt = 0.035f * (float) Math.signum(Math.sin(time * 5.3f)); }
             else if (b.role == JUMP) pose = swing * swing > 0.4f ? "dance" : "sup";
             else { pose = Math.sin(time * 10.6f) > 0 ? "pair" : "stand"; f = b.tface < 0 ? -1 : 1; }

@@ -428,7 +428,7 @@ public final class App {
             for (int i = 0; i < out.length; i++) { World.Body b = w.add(out[i]); t.met[out[i]] = true; if (t.seatOf(out[i]) < 0) { stand(b, i); left.add(out[i]); } }
             sync();
             int need = t.goal - t.punched.size();
-            if (!rolling && t.place >= 4 && t.driven == 0 && need > 0) hint((need == 1 ? "One more ticket" : need + " more tickets") + (t.BRUNO < 0 ? ", and the road stays open." : ", and the bus stays on the road."), false);
+            if (!rolling && t.place >= 4 && t.driven == 0 && need > 0 && need < 5) hint((need == 1 ? "One more ticket" : need + " more tickets") + (t.BRUNO < 0 ? ", and the road stays open." : ", and the bus stays on the road."), false);
             if (left.isEmpty() && !rolling && t.place > 0 && t.things.contains("shoe") && t.aboard(t.RUTH) && t.step[t.RUTH] == 0 && save.coach && !save.taught.contains("coach2")) { teach("coach2"); interrupt(); beats.addFirst(new Scene("coach2")); }
         }
         void stand(World.Body b, int i) { b.out = true; b.sit = false; b.tsize = 0.6f; b.tx = 150 + i * 215; b.ty = (ink.H - w.road) * 0.70f; b.look(0); }
@@ -1270,13 +1270,17 @@ public final class App {
                         b.mate = q.length == 2 ? w.body(q[1 - i]) : null; if (b.mate != null) b.mate.mate = b;
                         b.role = q.length == 2 ? q[0] == t.IVO || q[0] == t.EMIL && t.EMIL >= 0 ? World.SIDE : World.COUPLE : q[i] == story.who("otto") ? World.HORN : q[i] == t.LUKAS ? World.STIFF : q[i] == t.SAMI || q[i] == t.GOAT || q[i] == t.PIA ? World.JUMP : k % 3 == 1 ? World.CLAP : World.FREE;
                     }
+                    // Whoever nobody could help stands and watches.
+                    if (q.length == 1 && !happy(q[0])) w.body(q[0]).role = World.WATCH;
                     k += q.length;
                 }
             }
             w.driver.mood = "glad";
         }
+        /** Who has found what they were looking for, or never had to look on this journey. */
+        boolean happy(int r) { return r >= 32 || t.needs(r) == 0 || t.done(r) || r == t.EMIL || t.BRUNO >= 0 && r == story.who("ruth") || r == t.LUKAS && t.BRUNO >= 0; }
         World.Body stand(int who, boolean front, float at) { World.Body b = w.add2(who); b.out = true; b.sit = false; b.size = b.tsize = front ? 0.66f : 0.56f; b.x = b.tx = 1080 - ink.W * 0.06f + ink.W * at; b.y = b.ty = front ? (ink.H - w.road) * 0.62f : 30; b.look(1); return b; }
-        boolean pair(List<Integer> l, List<int[]> two, int a, int b) { if (a < 0 || b < 0 || a == b || !l.contains(a) || !l.contains(b)) return false; l.remove(Integer.valueOf(a)); l.remove(Integer.valueOf(b)); two.add(new int[]{a, b}); return true; }
+        boolean pair(List<Integer> l, List<int[]> two, int a, int b) { if (a < 0 || b < 0 || a == b || !l.contains(a) || !l.contains(b) || !happy(a) || !happy(b)) return false; l.remove(Integer.valueOf(a)); l.remove(Integer.valueOf(b)); two.add(new int[]{a, b}); return true; }
         void step(float dt) {
             if (!won) for (World.Body b : w.bodies) { b.look(-1); b.up = Math.sin(age * 1.1f + b.who * 1.7f) > 0.35f; }
             else {
@@ -1287,6 +1291,7 @@ public final class App {
                         float c = (float) Math.cos(a + turns * Math.PI), q = (float) Math.sin(a + turns * Math.PI) * Math.signum(r);
                         b.dx = mid + r * c - b.x; b.dy = 26 * q; b.look(r * c < 0 ? 1 : -1); b.mood = (int) (age / 1.9f + b.who * 0.6f) % 3 == 0 ? "calm" : "glad";
                     } else if (b.role == World.SIDE) { b.look((int) (age / 2.3f) % 2 == 0 && b.mate != null ? b.mate.tx > b.tx ? 1 : -1 : 0); b.mood = (int) (age / 2.3f + b.who * 0.5f) % 2 == 0 ? "glad" : "calm"; b.up = b.who % 2 == 0 && Math.sin(age * 0.9f) > 0.6f; }
+                    else if (b.role == World.WATCH) { b.mood = "calm"; b.look(b.who == t.IVO ? -1 : b.who == t.MILAN ? 1 : (int) (age / 3.1f + b.who * 0.4f) % 2 == 0 ? 1 : 0); }
                     else { b.look((int) (age / 1.77f + b.who * 0.37f) % 2 == 0 ? 1 : -1); b.mood = b.role == World.STIFF ? (int) (age / 2.6f) % 3 == 2 ? "glad" : "calm" : (int) (age / 1.5f + b.who * 0.43f) % 4 == 0 ? "calm" : "glad"; }
                 }
                 int beat = (int) (age / 0.295f); if (beat != (int) ((age - dt) / 0.295f)) for (World.Body b : w.bodies) if (b.role == World.HORN && AIR[beat % AIR.length] > 0) sound.sing(b.who, AIR[beat % AIR.length]);
@@ -1300,9 +1305,9 @@ public final class App {
             boolean sea = t.BRUNO < 0;
             String s = won ? sea ? "The road stays open!" : "The bus stays on the road!" : sea ? "The road closes for the winter." : "The bus goes to the museum till spring.";
             float in = Math.min(1, (age - 1.5f) * 3), y = slotY() + 200, wd = ink.wide(Ink.TITLE, 50, s) / 2 + 50;
-            ink.panel(w.parts, "panel", ink.W / 2 - wd, y - 62 - (1 - in) * 300, ink.W / 2 + wd, y + 100 - (1 - in) * 300);
-            ink.middle(Ink.TITLE, 50, s, ink.W / 2, y + 4 - (1 - in) * 300, won ? 0xb8651c : 0x33456b, 1);
-            ink.middle(Ink.TEXT, 40, sea ? "One year later..." : "In the spring...", ink.W / 2, y + 62 - (1 - in) * 300, 0x7a6a72, 1);
+            ink.panel(w.parts, "panel", ink.W / 2 - wd, y - 62 - (1 - in) * 50, ink.W / 2 + wd, y + 100 - (1 - in) * 50);
+            ink.middle(Ink.TITLE, 50, s, ink.W / 2, y + 4 - (1 - in) * 50, won ? 0xb8651c : 0x33456b, 1);
+            ink.middle(Ink.TEXT, 40, sea ? "One year later..." : "In the spring...", ink.W / 2, y + 62 - (1 - in) * 50, 0x7a6a72, 1);
         }
         float[] press() { return new float[]{500, 500}; }
     }

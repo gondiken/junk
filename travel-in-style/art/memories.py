@@ -96,9 +96,27 @@ def lantern():
     person(s, 300, 742, 1.75, '#2b2f4e', '#252a48', True, hair='#4a342c'); s.line([(330, 520), (368, 610), (420, 590)], 40, '#2b2f4e', 28); s.fill(oval(430, 584, 17, 17), '#b8815e'); return s
 
 
-ALL = dict(storm=storm, baby=baby, walk=walk, lantern=lantern)
+def wait():
+    """She waits at a stop, he looks out of a ship: the same moon over both."""
+    s = Sheet(W, H); sky(s, '#28305a', '#4a5590', 7); s.fill(oval(480, 150, 74, 74), '#ffe9a8', a=.25); s.fill(oval(480, 150, 50, 50), '#fff4cc')
+    hill(s, [(-60, 430), (180, 360), (430, 440), (560, 800), (-60, 800)], '#2f4a4c', 14); s.fill(poly((-10, 640), (500, 600), (520, 730), (-10, 730)), '#4a4a68', ang=-3)
+    s.line([(86, 640), (86, 350)], 10, INKC, soft=False); s.fill(oval(86, 346, 40, 40), RED); s.fill(oval(86, 346, 26, 26), '#fdf6ea'); s.line([(78, 334), (96, 334), (84, 360)], 6, INKC, soft=False)
+    s.fill(oval(260, 560, 190, 110), '#ffd88a', a=.16)
+    b = box(196, 560, 330, 640, 10); s.fill(b, '#8f5a33', ang=4); s.dry(moved(b, 6, 36), '#4a2a1c', much=.6, soft=10, inside=b); [s.line([(x, 562), (x, 638)], 7, '#c69a3a') for x in (222, 304)]
+    k = blob((214, 470), (296, 470), (330, 560), (350, 600), (300, 622), (226, 600), (200, 560)); s.fill(k, '#8a2f4a', ang=80); s.dry(moved(k, 20, 6), '#3a1626', ang=80, much=.6, soft=12, inside=k)
+    [s.line([(x, 606), (x + 6, 668)], 12, '#e8b48a') for x in (290, 318)]; [s.fill(blob((x - 8, 676), (x + 2, 660), (x + 22, 672), (x + 24, 680)), RED, rough=.4) for x in (292, 320)]
+    s.fill(oval(256, 424, 34, 40), '#f0c09a'); s.fill(blob((218, 430), (222, 386), (258, 376), (294, 390), (288, 402), (240, 408), (234, 452)), '#4a2a1c'); s.fill(blob((206, 396), (222, 366), (262, 350), (298, 372), (308, 394)), '#8a2f4a'); s.fill(oval(286, 366, 8, 8), RED); s.line([(262, 424), (274, 420)], 4, INKC); s.line([(262, 446), (274, 447)], 4, '#8a3a34')
+    q = blob((560, 520), (1000, 480), (1000, 800), (540, 800), (520, 640)); s.fill(poly((470, 800), (560, 430), (1000, 400), (1000, 800)), '#3a4f7a', ang=3); s.dry(poly((470, 800), (540, 560), (1000, 540), (1000, 800)), '#8fb0d8', ang=2, much=.45, soft=18)
+    h = poly((560, 440), (1000, 400), (1000, 690), (640, 690)); s.fill(h, '#e8e0d0', ang=2); s.dry(moved(h, 0, 90), '#8a7f88', ang=2, much=.6, soft=24, inside=h); s.fill(poly((640, 660), (1000, 660), (1000, 720), (660, 720)), RED, ang=2)
+    s.fill(oval(780, 545, 112, 112), '#c69a3a'); s.fill(oval(780, 545, 92, 92), '#ffd88a'); [s.fill(oval(780 + math.cos(i * .785) * 102, 545 + math.sin(i * .785) * 102, 5, 5), '#6b4a1a', rough=.2) for i in range(8)]
+    s.fill(blob((720, 612), (736, 584), (780, 572), (824, 584), (840, 612), (780, 636)), '#4a5a8a', ang=80)
+    s.fill(oval(780, 532, 36, 42), '#d9a077'); s.fill(blob((742, 524), (752, 486), (790, 480), (820, 500), (816, 520), (780, 504)), '#3a2620'); s.line([(758, 530), (768, 527)], 4, INKC); s.line([(786, 527), (796, 530)], 4, INKC); s.line([(768, 556), (786, 555)], 4, '#8a3a34'); s.fill(poly((752, 494), (806, 488), (800, 462), (758, 466)), '#fdf6ea', rough=.5)
+    return s
+
+
+ALL = dict(wait=wait, storm=storm, baby=baby, walk=walk, lantern=lantern)
 if __name__ == '__main__':
     from PIL import Image
     o = Image.new('RGB', (W, H))
-    for i, f in enumerate(ALL.values()): o.paste(f().image().convert('RGB').resize((W // 2, H // 2), 1), (i % 2 * W // 2, i // 2 * H // 2))
+    for i, f in enumerate(list(ALL.values())[:4]): o.paste(f().image().convert('RGB').resize((W // 2, H // 2), 1), (i % 2 * W // 2, i // 2 * H // 2))
     o.save('/tmp/mem.jpg', quality=90)

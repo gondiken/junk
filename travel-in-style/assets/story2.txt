@@ -707,7 +707,7 @@ emil: We rest here till morning. Two people can't sleep. Who sits up together?
 
 scene houses
 [petra=A] marta: Petra's mother. She rings me every Sunday. We talk about lunch. Has everybody eaten?
-[petra=B] marta: Petra's mother. She sent me a map, with a cross on it. I brought soup. Has everybody eaten?
+[petra=B] marta: Petra's mother. She sent me a map once. I brought soup. She ate it and went on tour. Has everybody eaten?
 [petra=C] marta: Petra's mother. She'll have told you about the fridge. Has everybody eaten?
 [!petra=ABC] marta: My daughter's a singer. You'll have heard the one about our fridge. Has everybody eaten?
 viktor: Good evening. I'm looking for my granddaughter. Red plaits. She has something of mine.
@@ -743,6 +743,7 @@ ruth: You're late.
 [bruno] [bruno*] bruno+wow: ...There you are.
 [bruno] [bruno*] ruth+wow: Bruno?
 [bruno] [bruno*] bruno: The bus didn't come. I thought you'd changed your mind. I went to sea.
+[bruno] [bruno*] !show wait
 [bruno] [bruno*] ruth: I thought YOU had. I sat down on my suitcase. We could have asked, you know. Either of us.
 [ruth=ABE] [bruno] [bruno*] ruth: I read your letter last year. I danced without you.
 [ruth=ABE] [bruno] [bruno*] bruno+glad: Was it any good?
