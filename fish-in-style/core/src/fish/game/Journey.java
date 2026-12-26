@@ -97,7 +97,7 @@ public final class Journey {
         q.kind = n == 0;
         // A single big fish has to be a fight, not a formality; nor may luck be enough for the first mackerel.
         if (n == 5) q.hard += 0.30f;
-        if (n == 15) q.hard += 0.22f;
+        if (n == 15) q.hard += 0.10f;
         if (n == 21) q.hard += 0.24f;
         if (n == 24) q.hard += 0.05f;
         if (n == 31) q.hard += 0.08f;

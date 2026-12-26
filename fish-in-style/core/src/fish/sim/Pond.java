@@ -524,7 +524,7 @@ public final class Pond {
             // Seen coming, before it bolts at all: worth two.
             t.quick = f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
-        } else if (water.hard > 0 && (with > 0.2f || f.feint)) {
+        } else if ((with > 0.2f || f.feint)) {
             // The wrong way: it is off with a jerk.
             f.answered = true;
             t.streak = 0;
