@@ -1,0 +1,45 @@
+Sounds in Garden Rivals (sounds.bin)
+
+All sounds were cut, filtered, levelled and compressed for the game by art/sounds.py.
+
+1. Harp and guitar notes
+   tonejs-instruments by N. Brosowsky, https://github.com/nbrosowsky/tonejs-instruments
+   Samples under CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+   Changed: shortened, levelled, faded and tuned.
+
+2. Tiles, water, leaves, shears, kalimba and glass
+   earshot by Leon Lin, https://github.com/Leonxlnx/earshot (MIT licence below, Copyright (c) 2026 Leon Lin)
+   earshot renders these partly from recordings in the public domain:
+   - "Glass Tap 2" by CJspellsfish (CC0 1.0), <https://freesound.org/people/CJspellsfish/sounds/668383>
+   - "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>
+   - "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>
+   - "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>
+   - "Teaspoon, placed on a plate" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/teaspoon-placed-on-a-plate-s1194.html>
+   - "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-1-s3427.html>
+   - "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-2-s3428.html>
+   - "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-3-s3429.html>
+   - "Large Plate, set on Table" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/large-plate-set-on-table-s1189.html>
+   - "Small plate, set on table" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-plate-set-on-table-s1190.html>
+
+3. The sounds of the gardens (birds, frogs, crickets, an owl, wind chimes, droplets)
+   sounds-for-focus by planetabhi, https://www.npmjs.com/package/sounds-for-focus (MIT licence below, Copyright (c) 2026 @planetabhi)
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

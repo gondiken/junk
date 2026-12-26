@@ -21,3 +21,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `glass-house/`: Curling in Style, an Android game in stained glass. Swipe a stone, bend it, sweep it, beat 24 rivals.
 - `slipstitch/`: Ski in Style, a native Android skiing game, all in embroidery. One finger, 36 races against computer rivals.
 - `knothole/`: Golf in Style, an Android golf game across landscapes inlaid from wood. Swipe shots, shape the flight, beat carved rivals.
+- `tilewort/`: Garden Rivals, a native Android game. Two gardeners plant in one garden of glazed tiles, with nothing hidden or random.
