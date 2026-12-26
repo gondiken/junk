@@ -48,10 +48,20 @@ public final class Mind {
         if (q.study < 0) { int k = study(w); if (k >= 0) { w.study(me, k); if (q.study >= 0) return true; } }
         if (day != w.turn) { day = w.turn; java.util.Arrays.fill(rested, false); phase = 0; spent = skill <= 0 && w.turn % 5 != 0 ? 99 : roll() < (1 - skill) * 0.75f ? 58 : 0; roads = null; sites = null; look(w); politics(w); }
         if (phase == 0) { if (units(w)) return true; phase = 1; }
+        if (spent < 60 && invest(w)) return true;
         if (spent++ < 60 && spend(w)) return true;
         return false;
     }
     private int spent;
+    /** With more threads than hands: better soldiers in a war, or an invention bought. */
+    private boolean invest(World w) {
+        World.Player q = w.p[me];
+        if (q.threads < 2 * q.income || q.threads < 30) return false;
+        boolean war = prey >= 0;
+        for (int o = 0; o < w.players; o++) if (o != me && w.p[o].alive && q.met[o] && w.war(me, o)) war = true;
+        if (war) for (World.Unit u : w.units) if (u.owner == me && !u.acted && w.trainCost(u) > 0 && w.trainCost(u) * 2 < q.threads) return w.train(me, u);
+        return q.study >= 0 && left > 4 && w.rushCost(me) < q.threads * (0.45f + 0.25f * t[LEARN]) && w.rush(me);
+    }
 
     // ---- What there is to know, once a turn --------------------------------------------------------------------------------------------
 
@@ -76,7 +86,7 @@ public final class Mind {
             if (war && !w.rules(FEUD) && (power[me] < power[o] * 0.7f || w.turn % 7 == me && (power[me] < power[o] * 1.2f || w.turn - q.since[o] > 10 + 6 * t[BOLD]))) { ask(w, o, O_PEACE, power[me] < power[o] / 2 ? Math.min(q.threads, 10) : 0, 0); if (w.war(me, o) && q.threads > w.present(me) * 2 && !q.gave[o]) w.give(me, o); continue; }
             if (war) continue;
             if (q.mood[o] >= 0 && t[TRADE] > 0) { int a = w.lends(me, o), b = w.lends(o, me); if (a >= 0 && b >= 0 && q.swap[o] < 0) { ask(w, o, O_SWAP, a, b); continue; } }
-            if (q.mood[o] >= 2 && q.knows(ENVOYS) && !q.ally[o] && !lone(w, o)) { ask(w, o, O_ALLY, 0, 0); continue; }
+            if (q.mood[o] >= 2 && w.mayAlly(me, o) && !q.ally[o] && !lone(w, o)) { ask(w, o, O_ALLY, 0, 0); continue; }
             if (q.mood[o] >= 2) for (int x = 0; x < w.players; x++) if (x != o && x != me && w.war(me, x) && w.p[o].met[x] && w.p[o].alive && !w.war(o, x) && !w.p[o].ally[x] && q.threads > 24) { ask(w, o, O_JOIN, x, 12); break; }
             if (q.mood[o] <= 0 && t[BOLD] > 1 && power[me] > power[o] * 1.8f && w.turn > 14 && near(w, o) < 9) { ask(w, o, O_DEMAND, 6 + 2 * w.p[me].age() + w.turn / 6, 0); continue; }
             if (q.mood[o] < 0 && q.mood[o] > -3 && t[BOLD] < 1 && power[me] < power[o] && q.threads > w.present(me) * 2 && w.turn % 3 == 0) w.give(me, o);
@@ -107,7 +117,7 @@ public final class Mind {
         switch (kind) {
             case O_PEACE: return !w.rules(FEUD) && (power[me] < power[from] * 1.3f / t[BOLD] || w.turn - Math.max(q.since[from], w.p[from].since[me]) > 6 + 5 * t[BOLD] || x >= 8 + w.turn / 5);
             case O_SWAP: return q.mood[from] >= 0;
-            case O_ALLY: return q.mood[from] >= 2 && !lone(w, from);
+            case O_ALLY: return w.mayAlly(me, from) && q.mood[from] >= 2 && !lone(w, from);
             case O_DEMAND: return power[from] > power[me] * 1.6f && q.threads >= x && t[BOLD] < 1.6f;
             case O_JOIN: return q.mood[from] >= 2 && q.mood[x] <= 0 && !q.ally[x] && power[me] > power[x] * 0.8f / t[BOLD];
             default: return true;
@@ -121,10 +131,11 @@ public final class Mind {
         World.Player q = w.p[me];
         float a, b, c;
         if (age == 1) { a = 1 + 2 * q.folk; b = 1.5f * t[ARMY] * t[BOLD]; c = 1.8f * t[GROW]; }
-        else if (age == 2) { a = 0.7f * q.joined * t[TRADE]; b = 0.8f * towns * t[LEARN]; c = 1.2f * t[ARMY]; }
-        else { a = 2 * t[WONDER]; b = 0; for (World.Town v : w.towns) if (v.owner == me && v.size >= 5) b += 1.1f; c = 1.5f * t[ARMY] * t[BOLD]; }
+        else if (age == 2) { a = 0.9f * q.joined * t[TRADE]; b = 0.8f * towns * t[LEARN]; c = (0.9f + 0.45f * towns) * (0.5f + 0.5f * t[ARMY]); }
+        else { a = (2 + holding(w)) * t[WONDER]; b = 0; for (World.Town v : w.towns) if (v.owner == me && v.size >= 5) b += 1.1f; c = (2f + w.army(me) * 0.2f) * t[ARMY] * t[BOLD]; }
         return a >= b && a >= c ? 0 : b >= c ? 1 : 2;
     }
+    private int holding(World w) { int n = 0; for (int o : w.wonderBy) if (o == me) n++; return n; }
     private int gift(World w, int[] g) {
         int[] c = w.gifts(me, g[1]);
         World.Town v = w.towns.get(g[0]);
@@ -161,12 +172,23 @@ public final class Mind {
         float most = -1;
         for (int k = 0; k < LEARNINGS; k++) if (w.mayLearn(me, k)) {
             float v = worth(w, k);
+            // The fourth opens one of only three lines: look at all that follows, and at what this people likes.
+            if (tier(k) == 3 && !q(w, k)) v = v * 0.5f;
             if (k % 6 < 5) v += 0.45f * worth(w, k + 1) * (ideas(k) / (float) (ideas(k) + ideas(k + 1)));
             v = blur(v / (w.learnCost(me, k) + 4));
             if (v > most) { most = v; best = k; }
         }
         return best;
     }
+    /** Whether this line is among the best three still to be had. */
+    private boolean q(World w, int k) {
+        int better = 0;
+        float mine = line(w, k / 6);
+        for (int l = 0; l < 6; l++) if (l != k / 6 && !w.p[me].knows(l * 6 + 3) && line(w, l) > mine) better++;
+        return better < LINES - w.p[me].lines();
+    }
+    private float line(World w, int l) { float v = 0; for (int i = 3; i < 6; i++) v += worth(w, l * 6 + i) / (ideas(l * 6 + i)); return v; }
+    private int own(World w, int kind) { int n = 0; for (int i = 0; i < w.work.length; i++) if (w.work[i] == kind && w.owner(i) == me) n++; return n; }
     private float worth(World w, int k) {
         World.Player q = w.p[me];
         int n = 0, sea = 0;
@@ -192,15 +214,15 @@ public final class Mind {
             case HUNTING: v = 12 + 9 * n; break;
             case ARCHERY: v = 20 * a; break;
             case SAWMILLS: v = 14 + 5 * towns; break;
-            case AMBUSH: v = 14 * a; break;
+            case AMBUSH: v = 14 * a + 9 * own(w, LODGE); break;
             case LONGBOWS: v = 34 * a; break;
             case FORESTERS: v = 14; for (int i = 0; i < w.work.length; i++) if (w.work[i] == LODGE && w.owner(i) == me) v += 9; break;
             case FISHING: v = (10 + 9 * n + Math.min(20, sea)) * t[SEA] + (closed(w) ? 50 : 0); break;
             case SAILING: v = 12 * t[SEA] * a; break;
             case HARBOURS: v = Math.min(5, sea) * 9 * t[SEA]; break;
-            case COMPASS: v = 14 * t[SEA] + (closed(w) ? 30 : 0); break;
+            case COMPASS: v = 14 * t[SEA] + (closed(w) ? 30 : 0) + 11 * own(w, NETS); break;
             case WARSHIPS: v = 16 * t[SEA] * a; break;
-            case FAR_TRADE: { int f = 0; for (int i = 0; i < w.work.length; i++) if (w.work[i] == HARBOUR && w.owner(i) == me) f++; v = 24 * f; break; }
+            case FAR_TRADE: v = 40 * own(w, HARBOUR); break;
             case STONEWORK: v = 13 + 9 * n; break;
             case SHIELDS: v = 22 * a; break;
             case SWORDS: v = 38 * a; break;

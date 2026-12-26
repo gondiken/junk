@@ -25,7 +25,9 @@ public final class Rules {
         ROADS = 30, WRITING = 31, MARKETS = 32, ENVOYS = 33, THEATRES = 34, ACADEMY = 35, LEARNINGS = 36;
     public static int tier(int k) { return k % 6; }
     public static int before(int k) { return k % 6 == 0 ? -1 : k - 1; }
-    private static final int[] IDEAS = {14, 30, 52, 84, 125, 170};
+    private static final int[] IDEAS = {12, 26, 48, 80, 115, 155};
+    /** Only so many of the six lines can be followed past their third invention: every people has to choose what it will be great at. */
+    public static final int LINES = 3;
     public static int ideas(int k) { return IDEAS[k % 6]; }
 
     public static final int[] WORK_COST = {0, 4, 5, 5, 5, 6, 7, 12, 10, 7, 14, 14, 14, 16, 16, 16, 24, 32, 16, 18, 46, 2, 20, 16, 0},
@@ -50,6 +52,9 @@ public final class Rules {
         COST = {                                5,    4,    9,    8,   8,     14,   18,   16,   18,  26,   9,   9,    14,  26,   40},
         NEEDS = {                               -1,   -1,   RIDING, ARCHERY, SHIELDS, SWORDS, LANCES, LONGBOWS, CATAPULTS, ELEPHANTS, ENVOYS, -1, SAILING, WARSHIPS, 99};
 
+    /** What an old soldier can be trained to be, or -1. */
+    public static final int[] BETTER = {SWORD, -1, LANCER, LONGBOW, SWORD, -1, ELEPHANT, -1, -1, -1, -1, -1, WARSHIP, -1, -1, -1, -1, -1, -1};
+
     // ---- Wonders ------------------------------------------------------------------------------------------------------------------------
     public static final int INN = 0, TOWER = 1, GATE = 2, WHEEL = 3, STABLE = 4, LIBRARY = 5, LOOM = 6, LIGHTHOUSE = 7, GIANT = 8, TERRACES = 9, MASKS = 10, STARGAZER = 11, DRUM = 12, BRIDGE = 13, WONDERS = 14;
     public static final int[] WONDER_NEEDS = {ROADS, HUNTING, SHIELDS, WATERING, RIDING, WRITING, SPINNING, HARBOURS, SWORDS, GARDENS, THEATRES, COMPASS, LANCES, ENVOYS},
@@ -67,6 +72,8 @@ public final class Rules {
     /** Inventions that open the second, third and fourth age. */
     public static final int[] AGE = {0, 6, 13, 21};
     public static final int MOST = 12;
+    /** Stars a town gives for its size: one for each, and from the seventh on two. */
+    public static int stars(int size) { return size + Math.max(0, size - 6); }
 
     // ---- Honours and fairs -------------------------------------------------------------------------------------------------------------------
     public static final int H_ROAD = 0, H_BOOK = 1, H_EYE = 2, H_SWORD = 3, H_DYE = 4, HONOURS = 5, HONOUR_STARS = 2;

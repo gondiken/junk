@@ -77,6 +77,8 @@ public final class World {
         }
         public boolean knows(int k) { return k < 0 || (known >> k & 1) != 0; }
         public int inventions() { return Long.bitCount(known); }
+        /** Lines followed past their third invention. */
+        public int lines() { int n = 0; for (int l = 0; l < 6; l++) if (knows(l * 6 + 3)) n++; return n; }
         public int age() { int a = 0, n = inventions(); while (a < 3 && n >= AGE[a + 1]) a++; return a; }
         public int dyes() { int n = 0; for (boolean b : dye) if (b) n++; return n; }
     }
@@ -117,7 +119,7 @@ public final class World {
 
     // News kinds; deeds use the same.
     public static final int N_WEAVE = 1, N_DONE = 2, N_LEARNED = 3, N_MOVE = 4, N_HIT = 5, N_GONE = 6, N_FOUND = 7, N_GROW = 8, N_TAKEN = 9, N_SEEN = 10, N_THREADS = 11, N_FIND = 12, N_MOOD = 13, N_HONOUR = 14, N_WONDER = 15,
-        N_NEW = 16, N_END = 17, N_OUT = 18, N_LOST = 19, N_EATEN = 20, N_FAIR = 21, N_FREE = 22, N_ROUND = 23, N_MEET = 24, N_STONE = 25, N_LAST = 26, N_AGE = 27, N_FOLK = 28, N_OFFER = 29, N_DEAL = 30, N_BRAID = 31, N_DYE = 32, N_PUSH = 33;
+        N_NEW = 16, N_END = 17, N_OUT = 18, N_LOST = 19, N_EATEN = 20, N_FAIR = 21, N_FREE = 22, N_ROUND = 23, N_MEET = 24, N_STONE = 25, N_LAST = 26, N_AGE = 27, N_FOLK = 28, N_OFFER = 29, N_DEAL = 30, N_BRAID = 31, N_DYE = 32, N_PUSH = 33, N_OPEN = 34, N_SWARM = 35, N_TRAIN = 36;
 
     void tell(int... n) { if (news != null) news.add(n); }
     private void deed(int... n) { deeds.add(n); }
@@ -207,16 +209,17 @@ public final class World {
         Player q = p[who];
         if (kind >= UNIT) {
             int k = kind - UNIT, c = COST[k];
-            if (k == FOUNDER) return c + 3 * count(who);
+            if (k == FOUNDER) return c + 5 * Math.max(0, count(who) - 1);
             if (k == SCOUT) return c;
             if (q.people == WOLF) c--;
-            if (q.way[W_ARM]) c--;
+            if (q.way[W_ARM]) c -= 2;
             if (holds(who, STABLE)) c--;
             if (at >= 0 && townAt(at) >= 0 && has(townAt(at), SMITHY)) c -= 2;
+            if (at >= 0 && townAt(at) >= 0 && towns.get(townAt(at)).craft == C_ARMS) c -= 2;
             return Math.max(3, c);
         }
         if (kind >= WONDER) { int c = WONDER_COST[kind - WONDER], off = (q.knows(MASONS) ? 20 : 0) + (q.way[W_WORK] ? 25 : 0) + (q.dye[BROWN] ? 10 : 0); return c * (100 - off) / 100; }
-        if (kind == FESTIVAL) return 30 + 15 * q.festivals;
+        if (kind == FESTIVAL) return 30 + 10 * q.festivals;
         if (kind == RICH) { int n = 0; if (at >= 0 && of[at] >= 0) for (int i = 0; i < of.length; i++) if (of[i] == of[at] && rich[i]) n++; return (at >= 0 && work[at] >= MILL ? 24 : 15) + 3 * n - (q.dye[BROWN] ? 1 : 0); }
         int c = WORK_COST[kind];
         if (kind == ROAD) return c;
@@ -235,15 +238,15 @@ public final class World {
             case PLOT: if (q.knows(WATERING)) b[0]++; break;
             case FIELD: if (q.knows(WATERING) && (beside(at, WATER) || beside(at, DEEP))) b[0]++; break;
             case PASTURE: if (q.people == RAM) b[0]++; break;
-            case NETS: if (q.people == TURTLE) b[0]++; break;
-            case LODGE: if (q.knows(FORESTERS)) b[1] += 2; break;
+            case NETS: if (q.people == TURTLE) b[0]++; if (q.knows(COMPASS)) b[0]++; break;
+            case LODGE: if (q.knows(AMBUSH)) b[0]++; if (q.knows(FORESTERS)) b[1] += 2; break;
             case MILL: b[0] += around(at, who, FIELD) + around(at, who, PLOT); break;
             case SPINNERY: b[1] += 2 * around(at, who, PASTURE); break;
             case SAWMILL: for (int d = 0; d < 8; d++) { int j = next(at, d); if (j >= 0 && land[j] == FOREST && owner(j) == who) b[1]++; } break;
             case SMITHY: b[1] += 2 * around(at, who, QUARRY); break;
             case MARKET: { int n = 0; for (int d = 0; d < 8; d++) { int j = next(at, d); if (j >= 0 && work[j] != 0 && owner(j) == who) n++; } b[1] += n / 2; break; }
             case SCHOOL: if (q.knows(ACADEMY)) b[2] += 3; break;
-            case HARBOUR: if (q.knows(FAR_TRADE)) b[1] += 3; if (holds(who, LIGHTHOUSE)) b[1] += 2; if (q.people == TURTLE) b[1]++; break;
+            case HARBOUR: if (q.knows(FAR_TRADE)) { b[1] += 3; b[2] += 2; } if (holds(who, LIGHTHOUSE)) b[1] += 2; if (q.people == TURTLE) b[1]++; break;
             default:
         }
         if (rich[at] && work[at] == kind) for (int i = 0; i < 3; i++) b[i] += MORE[kind][i];
@@ -264,7 +267,7 @@ public final class World {
             int o = owner(at);
             if (o >= 0 && o != who && !friends(who, o)) return false;
             Unit u = unit(at);
-            if (u != null && u.owner != who) return false;
+            if (u != null && u.owner != who && inTheWay(who, u)) return false;
             for (int d = 0; d < 8; d++) { int j = next(at, d); if (j >= 0 && (road[j] || townAt(j) >= 0 && towns.get(townAt(j)).owner == who)) return true; }
             return false;
         }
@@ -276,7 +279,7 @@ public final class World {
         }
         if (owner(at) != who) return false;
         Unit u = unit(at);
-        if (u != null && u.owner != who) return false;
+        if (u != null && u.owner != who && (kind >= UNIT || inTheWay(who, u))) return false;
         int t = townAt(at);
         if (kind >= UNIT) {
             int k = kind - UNIT;
@@ -301,10 +304,15 @@ public final class World {
         }
         if (kind >= WONDER) {
             int s = slot(kind - WONDER);
-            return s >= 0 && wonderBy[s] < 0 && !wet(at) && land[at] != HILL && item[at] == NONE && mayWonder(who, kind - WONDER);
+            if (s >= 0) for (int i = 0; i < plan.length; i++) if (i != at && plan[i] == kind && planBy[i] == who) return false;
+            return s >= 0 && wonderBy[s] < 0 && turn >= wonderFrom(s) && !wet(at) && land[at] != HILL && item[at] == NONE && mayWonder(who, kind - WONDER);
         }
         return false;
     }
+    /** Somebody else's figure keeps the weavers away, unless it is a guest in peace. */
+    private boolean inTheWay(int who, Unit u) { return !real(u.owner) || war(who, u.owner); }
+    /** The turn from which a wonder of this world can be begun: two at once, then one after the other. */
+    public int wonderFrom(int slot) { return slot < 2 ? 1 : 1 + (slot - 1) * rows / 9; }
     /** The water beside a town where a ship can be launched. */
     public int dock(int at) { for (int d = 0; d < 8; d++) { int j = next(at, d); if (j >= 0 && land[j] == WATER && on[j] == null) return j; } return -1; }
 
@@ -396,11 +404,23 @@ public final class World {
 
     /** Ideas an invention takes: more with many towns, less when peoples one has met know it already. */
     public int learnCost(int who, int k) {
-        int c = 100 + 8 * (count(who) - 1), off = 0;
+        int c = 100 + 10 * (count(who) - 1), off = 0;
         for (int o = 0; o < players; o++) if (o != who && p[who].met[o] && p[o].alive && p[o].knows(k)) off += 12;
         return Math.max(4, ideas(k) * c / 100 * pace / 100 * (100 - Math.min(36, off)) / 100);
     }
-    public boolean mayLearn(int who, int k) { return k >= 0 && !p[who].knows(k) && p[who].knows(before(k)); }
+    public boolean mayLearn(int who, int k) { return k >= 0 && !p[who].knows(k) && p[who].knows(before(k)) && !closed(who, k); }
+    /** Whether an invention lies in a line that this people has decided against. */
+    public boolean closed(int who, int k) { return tier(k) >= 3 && !p[who].knows(k - tier(k) + 3) && p[who].lines() >= LINES; }
+    /** What it costs to finish the invention in hand at once: two threads for every idea that is missing. */
+    public int rushCost(int who) { Player q = p[who]; return q.study < 0 ? 0 : Math.max(2, 2 * (learnCost(who, q.study) - q.learn[q.study] - q.loose)); }
+    public boolean rush(int who) {
+        Player q = p[who];
+        int n = rushCost(who);
+        if (q.study < 0 || q.threads < n) return false;
+        q.threads -= n;
+        know(who, q.study);
+        return true;
+    }
     public void study(int who, int k) {
         if (!mayLearn(who, k)) return;
         Player q = p[who];
@@ -454,7 +474,7 @@ public final class World {
         int a = p[who].ages.remove(0);
         p[who].way[(a - 1) * 3 + which] = true;
         if ((a - 1) * 3 + which == W_WALL) for (Town t : towns) if (t.owner == who) t.wall = true;
-        if ((a - 1) * 3 + which == W_WILL) for (Unit u : units) if (u.owner == who) { u.extra += 3; u.hearts += 3; }
+        if ((a - 1) * 3 + which == W_WILL) for (Unit u : units) if (u.owner == who) { u.extra += 4; u.hearts += 4; }
         count();
     }
 
@@ -509,7 +529,7 @@ public final class World {
         look(t.owner, t.at, r + 1);
     }
 
-    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 2) * pace / 100 * (100 + 5 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] ? 15 : 0)) / 100; }
+    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 2) * pace / 100 * (100 + 7 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] ? 15 : 0)) / 100; }
     /** Turns until a town grows at today's pace. */
     public int turnsTo(Town t) { int left = need(t) - t.food; return left <= 0 ? 1 : (left + Math.max(1, t.gFood) - 1) / Math.max(1, t.gFood); }
 
@@ -530,10 +550,10 @@ public final class World {
     public int[] gifts(int who, int size) {
         switch (size) {
             case 2: return new int[]{G_THREADS, G_SPEAR};
-            case 3: return new int[]{G_SHOP, G_WALL, G_FOUNDER};
+            case 3: return new int[]{G_SHOP, G_WALL, G_IDEAS};
             case 4: return new int[]{G_TRADE, G_LEARN, G_ARMS};
             case 5: return p[who].beastMade == 0 ? new int[]{G_BEAST, G_STAR} : new int[]{G_THREADS, G_GUARD, G_IDEAS};
-            case 6: return new int[]{G_FOOD, G_STAR, G_SHOP};
+            case 6: return new int[]{G_FOUNDER, G_STAR, G_SHOP};
             case 7: return new int[]{G_THREADS, G_IDEAS, G_GUARD};
             case 8: return new int[]{G_FEAST, G_SHOP, G_FOOD};
             default: return new int[]{G_STAR, G_THREADS, G_IDEAS};
@@ -576,7 +596,7 @@ public final class World {
     public Unit add(int who, int kind, int at) {
         Unit u = new Unit();
         u.owner = who; u.kind = kind; u.at = at; u.hearts = HEARTS[kind]; u.id = nextUnit++;
-        if (real(who) && p[who].way[W_WILL] && kind != FOUNDER && kind != SCOUT) { u.extra += 3; u.hearts += 3; }
+        if (real(who) && p[who].way[W_WILL] && kind != FOUNDER && kind != SCOUT) { u.extra += 4; u.hearts += 4; }
         units.add(u);
         on[at] = u;
         tell(N_NEW, who, u.id, at);
@@ -585,6 +605,25 @@ public final class World {
     }
     private void remove(Unit u) { units.remove(u); if (on[u.at] == u) on[u.at] = null; for (Town t : towns) if (t.taker == u.id) t.taker = -1; }
     private void place(Unit u, int at) { if (on[u.at] == u) on[u.at] = null; u.at = at; on[at] = u; }
+
+    /** What training a soldier to its better kind costs, or -1 where it can't be done: at home, knowing how. */
+    public int trainCost(Unit u) {
+        int k = real(u.owner) ? BETTER[u.kind] : -1;
+        if (k < 0 || !p[u.owner].knows(NEEDS[k]) || owner(u.at) != u.owner && !(u.afloat())) return -1;
+        return Math.max(4, COST[k] - COST[u.kind] / 2);
+    }
+    /** The soldier becomes a better one, rested, and keeps what it has learned; it has done enough for this turn. */
+    public boolean train(int who, Unit u) {
+        int c = u == null || u.owner != who || u.acted ? -1 : trainCost(u);
+        if (c < 0 || p[who].threads < c) return false;
+        p[who].threads -= c;
+        u.kind = BETTER[u.kind];
+        u.hearts = u.most();
+        u.moved = u.acted = true;
+        tell(N_TRAIN, who, u.id, u.at, u.kind);
+        count();
+        return true;
+    }
 
     // ---- Seeing --------------------------------------------------------------------------------------------------------------------------------
 
@@ -885,10 +924,25 @@ public final class World {
         int o = p[a].mood[b], n = Math.max(rules(PEACE) ? -2 : -3, Math.min(3, o + by));
         if (n == o) return;
         if (n <= -3) p[a].since[b] = turn;
+        boolean before = war(a, b);
         p[a].mood[b] = n;
+        if (before && !war(a, b)) { home(a, b); home(b, a); }
         p[a].why[b] = why;
         if (n < 0) breakUp(a, b);
         tell(N_MOOD, a, b, by, why, n);
+    }
+    /** When a war ends, whoever stands in a town of the others has to leave it. */
+    private void home(int a, int b) {
+        for (int i = 0; i < towns.size(); i++) {
+            Town t = towns.get(i);
+            Unit u = on[t.at];
+            if (t.owner != b || u == null || u.owner != a) continue;
+            int from = u.at, to = free(t.at);
+            if (to < 0) continue;
+            place(u, to);
+            t.taker = -1; t.siege = 0;
+            tell(N_PUSH, a, u.id, from, to);
+        }
     }
     private void breakUp(int a, int b) {
         p[a].ally[b] = p[b].ally[a] = false;
@@ -898,12 +952,12 @@ public final class World {
     /** Threads as a present, once a turn. */
     public boolean give(int who, int to) {
         int n = present(who);
-        if (p[who].threads < n || p[who].gave[to] || !p[who].met[to] || !p[to].alive) return false;
+        if (p[who].threads < n || p[who].gave[to] || !p[who].met[to] || !p[to].alive || rules(FEUD) && war(who, to)) return false;
         p[who].threads -= n;
         p[to].threads += n;
         p[who].gave[to] = true;
-        mood(to, who, war(who, to) ? 2 : 1, Y_GIFT);
-        if (p[who].mood[to] < -1 && p[to].mood[who] >= -1) mood(who, to, 2, Y_PEACE);
+        // In a war a present only makes them readier for peace, as if four more turns had passed.
+        if (war(who, to)) { p[to].since[who] -= 4; p[who].since[to] -= 4; } else mood(to, who, 1, Y_GIFT);
         return true;
     }
     /** A dye the one has of its own that the other lacks, or -1. */
@@ -914,7 +968,7 @@ public final class World {
         switch (kind) {
             case O_PEACE: if (x > 0) { if (q.threads < x) return false; q.threads -= x; r.threads += x; } if (q.mood[b] < -1) mood(a, b, -1 - q.mood[b], Y_PEACE); if (r.mood[a] < -1) mood(b, a, -1 - r.mood[a], Y_PEACE); break;
             case O_SWAP: if (x < 0 || y < 0 || !q.own[x] || !r.own[y]) return false; r.swap[a] = x; q.swap[b] = y; mood(a, b, 1, Y_SWAP); mood(b, a, 1, Y_SWAP); break;
-            case O_ALLY: q.ally[b] = r.ally[a] = true; for (int i = 0; i < w * h; i++) { if (q.seen[i]) see(b, i); if (r.seen[i]) see(a, i); } break;
+            case O_ALLY: if (!mayAlly(a, b)) return false; q.ally[b] = r.ally[a] = true; for (int i = 0; i < w * h; i++) { if (q.seen[i]) see(b, i); if (r.seen[i]) see(a, i); } break;
             case O_DEMAND: { int n = Math.min(x, r.threads); r.threads -= n; q.threads += n; mood(a, b, 1, Y_GIFT); break; }
             case O_JOIN: if (q.threads < y) return false; q.threads -= y; r.threads += y; breakUp(b, x); mood(b, x, -6, Y_ENEMY); mood(x, b, -6, Y_ENEMY); break;
             default: return false;
@@ -923,6 +977,8 @@ public final class World {
         count();
         return true;
     }
+    /** One of the two has to know about envoys. */
+    public boolean mayAlly(int a, int b) { return p[a].knows(ENVOYS) || p[b].knows(ENVOYS); }
     public void offer(int from, int to, int kind, int x, int y) { p[to].offers.add(new int[]{from, kind, x, y}); tell(N_OFFER, to, from, kind); }
     public void answer(int who, boolean yes) {
         if (p[who].offers.isEmpty()) return;
@@ -1000,7 +1056,7 @@ public final class World {
     public int[] purse(int who) {
         int[] s = new int[6];
         Player q = p[who];
-        for (Town t : towns) if (t.owner == who && t.mend == 0) { s[0] += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0); if (t.joined && !t.capital) s[2] += 1 + (q.way[W_ROAD] ? 1 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0); }
+        for (Town t : towns) if (t.owner == who && t.mend == 0) { s[0] += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0) + (q.way[W_WALL] && t.wall ? 2 : 0); if (t.joined && !t.capital) s[2] += 1 + (q.way[W_ROAD] ? 2 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0); }
         for (int i = 0; i < work.length; i++) if (work[i] > 0 && work[i] < WORKS && of[i] >= 0 && owner(i) == who && towns.get(of[i]).mend == 0) s[1] += brings(who, i, work[i])[1];
         s[5] = -upkeep(who);
         s[4] = 2 + (holds(who, LOOM) ? 8 : 0);
@@ -1008,7 +1064,7 @@ public final class World {
         return s;
     }
     /** Every soldier takes a thread a turn; the first three do it for nothing. */
-    public int upkeep(int who) { return Math.max(0, army(who) - 3); }
+    public int upkeep(int who) { int n = army(who); return Math.max(0, n - 3) + Math.max(0, n - 8); }
     private void total(int who) {
         Player q = p[who];
         q.income = 2 + q.extra; q.food = 0; q.ideas = 1 + q.extra;
@@ -1017,8 +1073,8 @@ public final class World {
             Town t = towns.get(i);
             if (t.owner != who) continue;
             t.gFood += 2 + (q.knows(HARVEST) ? 3 : 0) + (holds(who, WHEEL) ? 2 : 0);
-            t.gThreads += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0);
-            if (t.joined && !t.capital) t.gThreads += 1 + (q.way[W_ROAD] ? 1 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0);
+            t.gThreads += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0) + (q.way[W_WALL] && t.wall ? 2 : 0);
+            if (t.joined && !t.capital) t.gThreads += 1 + (q.way[W_ROAD] ? 2 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0);
             t.gIdeas += 1 + (t.capital ? 1 : 0) + t.size / 4 + (t.craft == C_LEARN ? 4 : 0) + (q.dye[BLUE] ? 1 : 0) + (q.way[W_MIND] ? 1 : 0) + (q.people == CRANE ? t.size / 3 : 0);
             // A town that has just been taken has to be mended first.
             if (t.mend > 0) { t.gFood = Math.min(2, t.gFood); t.gThreads = t.gIdeas = 0; }
@@ -1072,9 +1128,9 @@ public final class World {
     public int[] sources(int who) {
         int[] s = new int[SOURCES];
         Player q = p[who];
-        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) { s[0] += t.size; s[1] += t.stars + (q.way[W_FAIR] && t.size >= 6 ? 2 : 0); } }
+        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) { s[0] += Rules.stars(t.size); s[1] += t.stars + (q.way[W_FAIR] && t.size >= 6 ? 2 : 0); } }
         for (int i = 0; i < work.length; i++) if (work[i] >= GARDEN && work[i] <= MONUMENT && of[i] >= 0 && owner(i) == who) s[1] += work[i] == GARDEN ? 2 + (holds(who, TERRACES) ? 1 : 0) : work[i] == THEATRE ? 3 : work[i] == MONUMENT ? 4 : 0;
-        for (int i = 0; i < wonders.length; i++) if (wonderBy[i] == who) s[2] += wonderStars();
+        for (int i = 0; i < wonders.length; i++) if (wonderBy[i] == who) s[2] += wonderStars() + (q.way[W_WORK] ? 2 : 0);
         for (int k = 0; k < HONOURS; k++) if (honour[k] == who) s[3] += HONOUR_STARS;
         s[4] = q.prize;
         s[5] = q.folk + (q.dye[VIOLET] ? 3 : 0) + (q.dyes() == DYES ? 6 : 0);
@@ -1138,7 +1194,7 @@ public final class World {
             if (u == null || u.owner != who || !war(who, t.owner)) continue;
             if (t.taker == u.id && u.kind != SCOUT && u.kind != FOUNDER && ++t.siege >= rounds(t)) { capture(i, who); continue; }
             // The people of the town do not make it easy for a guest.
-            int n = 2 + t.size / 4;
+            int n = 3 + t.size / 2;
             u.hearts -= n;
             tell(N_STONE, t.owner, t.at, u.id, u.at, n);
             if (u.hearts <= 0) { remove(u); p[t.owner].beaten++; tell(N_GONE, who, u.id, u.at, t.owner); }
@@ -1149,12 +1205,14 @@ public final class World {
         for (int i = 0; i < work.length; i++) if (work[i] == FORT && owner(i) == who) stones(who, i);
         for (Folk f : folk) if (f.friend < 0 && q.seen[f.at] && f.wish != WISH_GIFT && f.wish != WISH_NEST && granted(who, f)) befriend(who, f);
         count();
-        for (int i = 0; i < towns.size(); i++) if (towns.get(i).owner == who) { towns.get(i).food += towns.get(i).gFood; grow(i); }
+        for (int i = 0; i < towns.size(); i++) if (towns.get(i).owner == who) { if (besieged(towns.get(i))) continue; towns.get(i).food += towns.get(i).gFood; grow(i); }
         count();
         q.threads += q.income;
         tell(N_THREADS, who, -1, q.income);
         flow(who, q.ideas);
     }
+    /** An enemy stands in it: nothing grows there. */
+    public boolean besieged(Town t) { Unit u = on[t.at]; return u != null && u.owner != t.owner && war(u.owner, t.owner); }
     private void stones(int who, int at) {
         for (int d = 0; d < 8; d++) {
             int j = next(at, d);
@@ -1167,23 +1225,26 @@ public final class World {
     }
 
     /** Whole rounds a soldier has to hold a town before it changes hands: one more from size 4 on, and one more behind walls. */
-    public int rounds(Town t) { return 1 + (t.size >= 4 ? 1 : 0) + (t.wall ? 1 : 0); }
+    public int rounds(Town t) { return 2 + (t.size >= 6 ? 1 : 0) + (t.wall ? 1 : 0); }
     private void capture(int i, int who) {
         Town t = towns.get(i);
         int old = t.owner;
         t.owner = who;
         t.taker = -1;
         t.wall = false;
-        t.mend = 6;
+        t.mend = 8;
         t.fed = true;
         // It suffers for it.
         t.size = Math.max(1, t.size / 2);
         t.food = 0;
         t.stars = 0;
         plan[t.at] = 0; done[t.at] = 0;
+        int left = t.size + 1;
         for (int k = 0; k < of.length; k++) if (of[k] == i) {
             look(who, k, 0);
             plan[k] = 0; done[k] = 0;
+            // Half of what was built there is lost: whatever its hands can no longer look after.
+            if (work[k] > 0 && work[k] < WORKS) { rich[k] = false; if (work[k] >= GARDEN && work[k] != FORT || left-- <= 0) work[k] = 0; }
             for (int s = 0; s < wonders.length; s++) if (wonderAt[s] == k) wonderBy[s] = who;
         }
         int n = Math.min(20, p[old].threads / 2);
@@ -1219,6 +1280,7 @@ public final class World {
 
     private void round() {
         holdFair();
+        swarm();
         moths();
         count();
         int[] s = new int[players];
@@ -1236,12 +1298,43 @@ public final class World {
         else if (turn >= last()) winner = tie > 0 ? tied(s, s[best]) : best;
         else if (s[best] >= goal && stop == 0) { stop = turn + 1; tell(N_LAST, best); }
         if (winner >= 0) tell(N_END, winner);
-        else turn++;
+        else {
+            turn++;
+            for (int i = 2; i < wonders.length; i++) if (wonderFrom(i) == turn) tell(N_OPEN, wonders[i]);
+            if (nextSwarm() == turn + 1) tell(N_SWARM, 2);
+        }
     }
+    /** Somebody far ahead may end the game early: everybody has one turn more. */
+    public boolean mayClaim(int who) {
+        int most = 0;
+        for (int o = 0; o < players; o++) if (o != who && p[o].alive) most = Math.max(most, p[o].stars);
+        return stop == 0 && winner < 0 && turn < rows - 1 && turn >= rows / 3 && p[who].stars * 2 >= goal && p[who].stars * 2 >= most * 3;
+    }
+    public void claim(int who) { if (!mayClaim(who)) return; stop = turn + 1; tell(N_LAST, who, 1); }
+
     /** Level on stars: the one who gathers more threads each turn. */
     private int tied(int[] s, int top) { int b = -1; for (int i = 0; i < players; i++) if (s[i] == top && (b < 0 || p[i].income > p[b].income)) b = i; return b; }
 
     // ---- The moths -----------------------------------------------------------------------------------------------------------------------------------------------
+
+    /** Now and then a flight of moths comes over every people: the turn of the next one. Everybody is warned a turn before. */
+    public int nextSwarm() { int every = rules(SWARM) ? 7 : 12, first = every - 4; return turn <= first ? first : first + (turn - first + every - 1) / every * every; }
+    private void swarm() {
+        if (nextSwarm() != turn || turn >= last()) return;
+        for (int who = 0; who < players; who++) {
+            if (!p[who].alive) continue;
+            for (int n = Math.min(4, 1 + turn / 14 + (rules(SWARM) ? 1 : 0)); n > 0; n--) {
+                // They come down on the nearest free land four steps from a town, a different town for each.
+                int best = -1, least = 99, k = 0;
+                Town t = null;
+                for (Town v : towns) if (v.owner == who && k++ % Math.max(1, count(who)) == (n + turn) % Math.max(1, count(who))) t = v;
+                if (t == null) continue;
+                for (int i = 0; i < on.length; i++) { int f = Math.abs(far(i, t.at) - 4) * 4 + (owner(i) >= 0 ? 3 : 0) + (wet(i) ? 1 : 0); if (on[i] == null && townAt(i) < 0 && work[i] == 0 && f < least) { least = f; best = i; } }
+                if (best >= 0) add(wild, turn > 40 && n == 1 ? GREAT_MOTH : MOTH, best);
+            }
+        }
+        tell(N_SWARM, 0);
+    }
 
     /** Turns until a nest sends out its next moth. */
     public int hatch(Unit nest) { int every = rules(SWARM) ? 4 : 6, n = every - 1 - (turn + nest.id * 3) % every; return turn < 5 ? Math.max(n, 5 - turn) : n; }
@@ -1334,6 +1427,8 @@ public final class World {
         if (rules(FEUD)) for (int i = 1; i < players; i++) { p[0].mood[i] = p[i].mood[0] = -3; p[0].why[i] = p[i].why[0] = Y_OLD; }
         if (rules(ALLIES)) for (int i = 1; i < players; i++) for (int j = 1; j < players; j++) if (i != j) { p[i].mood[j] = 3; p[i].met[j] = p[i].ally[j] = true; }
         if (rules(OPEN)) for (int i = 0; i < players; i++) for (int k = 0; k < w * h; k++) see(i, k);
+        // Everybody knows the country around home.
+        for (int i = 0; i < players; i++) if (capital(i) >= 0) look(i, towns.get(capital(i)).at, 3);
         deeds.clear();
         count();
         for (int i = 0; i < players; i++) p[i].threads = 8;

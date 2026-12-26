@@ -29,6 +29,7 @@ public final class Arena {
         final boolean temper = a.length > 7;
         final int[] won = new int[NAME.length], sat = new int[NAME.length], folkWon = new int[6], folkSat = new int[6];
         final double[] sums = new double[WHAT.length];
+        final int[] knew = new int[LEARNINGS], chose = new int[WAYS], choseWon = new int[WAYS], line = new int[6], lineWon = new int[6], crafts = new int[4], craftsWon = new int[4];
         final double[][] curve = new double[24][9];
         Thread[] ts = new Thread[4];
         for (int c = 0; c < 4; c++) {
@@ -68,6 +69,12 @@ public final class Arena {
                     synchronized (sums) {
                         for (int i = 0; i < s.length; i++) sums[i] += s[i];
                         for (int i = 0; i < n; i++) { sat[k[i]]++; folkSat[o.p[i].people]++; }
+                        for (int i = 0; i < n; i++) {
+                            for (int x = 0; x < LEARNINGS; x++) if (o.p[i].knows(x)) knew[x]++;
+                            for (int x = 0; x < WAYS; x++) if (o.p[i].way[x]) { chose[x]++; if (i == q) choseWon[x]++; }
+                            for (int x = 0; x < 6; x++) if (o.p[i].knows(x * 6 + 3)) { line[x]++; if (i == q) lineWon[x]++; }
+                            for (World.Town v : o.towns) if (v.owner == i) { crafts[v.craft & 3]++; if (i == q) craftsWon[v.craft & 3]++; }
+                        }
                         won[k[q]]++; folkWon[o.p[q].people]++;
                         for (int t = 0; t < 24; t++) for (int i = 0; i < 9; i++) curve[t][i] += cv[t][i];
                     }
@@ -80,6 +87,11 @@ public final class Arena {
         System.out.println();
         if (!temper) { for (int k = 0; k < NAME.length; k++) System.out.printf("%s %d%%  ", NAME[k], sat[k] == 0 ? 0 : 100 * won[k] / sat[k]); System.out.println("(even share " + 100 / n + "%)"); }
         for (int k = 0; k < 6; k++) System.out.printf("%s %d%%  ", new String[]{"fox", "ram", "crane", "turtle", "wolf", "peacock"}[k], folkSat[k] == 0 ? 0 : 100 * folkWon[k] / folkSat[k]);
+        System.out.println();
+        System.out.println("known at the end, % of players:");
+        for (int l = 0; l < 6; l++) { for (int x = 0; x < 6; x++) System.out.printf("%4d", 100 * knew[l * 6 + x] / games / n); System.out.printf("   won %d%% of those who went on%n", line[l] == 0 ? 0 : 100 * lineWon[l] / line[l]); }
+        System.out.print("ways, chosen and won: ");
+        for (int x = 0; x < WAYS; x++) System.out.printf("%d %d%%  ", chose[x], chose[x] == 0 ? 0 : 100 * choseWon[x] / chose[x]);
         System.out.println();
         System.out.println("turn  stars towns income threads-left army inventions ideas food");
         for (int t = 0; t < 24; t++) if (curve[t][0] > 0) { System.out.printf("%4d ", t * 5); for (int i = 1; i < 9; i++) System.out.printf("%7.1f", curve[t][i] / curve[t][0]); System.out.println(); }
