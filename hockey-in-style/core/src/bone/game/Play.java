@@ -343,6 +343,8 @@ public final class Play {
         }
     }
 
+    private float stands;
+
     private void marks() {
         drift();
         net(gold0, gold1, (int) goldSide);
@@ -358,7 +360,10 @@ public final class Play {
         Skater me = m.me;
         if (me != null && (m.state == Match.PLAY || m.state == Match.DRAW)) {
             float p = 0.93f + 0.05f * U.sin(clock * 5);
-            w.mark(0, me.x, me.z, 0.98f * p, 0.98f * p, clock * 0.4f, 0.055f, 0xFFF0C8, 0.95f);
+            // Stopped in their pass, he reaches further, and the ring shows how far.
+            stands = U.ease(stands, m.standsReady(me) ? 1 : 0, 9, 1 / 60f);
+            float r = (0.98f + 0.75f * stands) * p;
+            w.mark(0, me.x, me.z, r, r, clock * 0.4f, 0.055f / (1 + 0.6f * stands), 0xFFF0C8, 0.95f);
             for (Skater s : m.all) if (s.side == 0 && s != me && s.out <= 0) {
                 // (Not in the lesson about the planks, where the way round is the idea.) With the puck: a red ring where a pass would be cut out, a thin trail where the way is free.
                 float on = m.state == Match.PLAY && m.carrier == me && !(m.lesson && place == 1) ? way[s.number] : -1;

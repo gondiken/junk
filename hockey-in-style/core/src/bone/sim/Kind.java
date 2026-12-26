@@ -5,7 +5,7 @@ public enum Kind {
     PAGE("Page", "Quick to start and stop", 7.0f, 17f, 1.0f, 1.0f, 1.0f, 1, 1.0f),
     KNIGHT("Knight", "Fastest, but turns wide", 9.0f, 14f, 1.05f, 1.0f, 1.0f, 1, 1.25f),
     BISHOP("Bishop", "Long stick reaches passes", 6.9f, 16f, 1.65f, 1.0f, 1.0f, 1, 1.0f),
-    ROOK("Rook", "Hard to knock off the puck", 6.3f, 14.5f, 1.0f, 1.0f, 1.0f, 2, 1.5f),
+    ROOK("Rook", "Hard to knock off the puck", 6.6f, 15.5f, 1.0f, 1.0f, 1.0f, 2, 1.5f),
     QUEEN("Queen", "Her passes fly over white ice", 7.0f, 16.5f, 1.1f, 1.05f, 1.12f, 1, 1.0f),
     KING("King", "Hardest shot, slow feet", 6.5f, 15.5f, 1.1f, 1.42f, 1.0f, 1, 1.35f);
 

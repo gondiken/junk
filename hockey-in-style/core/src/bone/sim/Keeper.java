@@ -113,6 +113,28 @@ public final class Keeper {
         if (U.abs(vx) > 0.5f) r.cut(x, z, U.abs(vx) * dt * 0.06f);
     }
 
+    private final float[] later = new float[2];
+
+    /** Where it will be, and how fast it will slide, when the puck gets from one place to another in t seconds. */
+    float[] after(Rink r, float ax, float az, float bx, float bz, float t) {
+        float line = line(r), p = x, v = vx, dt = 1 / 60f, behind = slow * 1.3f;
+        int now = (at + 63) % 64;
+        for (float s = 0; s < t; s += dt) {
+            // It still sees what happened a moment ago.
+            float f = s - behind, sx, sz;
+            if (f < 0) { int i = (now - Math.min(63, Math.round(-f * HZ)) + 64) % 64; sx = seenX[i]; sz = seenZ[i]; }
+            else { sx = U.mix(ax, bx, f / t); sz = U.mix(az, bz, f / t); }
+            float aim = s < down ? p : place(r, line, out, sx, sz, side);
+            v = U.to(v, U.clamp((aim - p) * 11, -quick, quick), push() * dt);
+            p += v * dt;
+        }
+        later[0] = p;
+        later[1] = v;
+        return later;
+    }
+
+    private static final int HZ = 120;
+
     private float ledX, ledZ;
 
     /** How long ahead of what it sees it thinks, and which way a carried puck goes. */

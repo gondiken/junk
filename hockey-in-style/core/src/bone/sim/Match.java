@@ -900,6 +900,12 @@ public final class Match {
 
     /** Whoever stands ready in a pass reaches further than one rushing by. */
     static final float SR = 1.4f;
+    /** The one under the finger, stopped in a pass of the rivals, holds his stick right out. */
+    static final float WIDE = 2.4f;
+
+    public boolean standsReady(Skater s) {
+        return s == me && !lesson && s.speed() < 3 && s.lunge <= 0 && s.free() && (carrier != null ? carrier.side == 1 : last != null && last.side == 1 && !shot);
+    }
 
     private void grab() {
         if (py > 0.55f) return;
@@ -910,10 +916,10 @@ public final class Match {
             if (s.out > 0 || s.dizzy > 0 || s.blind > 0) continue;
             float d = Math.min(U.len(s.x - px, s.z - pz), U.len(s.bladeX() - px, s.bladeZ() - pz));
             boolean mine = s == goingTo;
-            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : (!lesson && s.speed() < 4.5f && s.swing > 0.5f && !(s.side == 0 && s != me) ? SR : 0.80f) * s.kind.reach;
+            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : (!lesson && s.speed() < 4.5f && s.swing > 0.5f && !(s.side == 0 && s != me) ? standsReady(s) ? WIDE : SR : 0.80f) * s.kind.reach;
             // A hard shot is not caught, only blocked by a body in its way.
             if (shot) {
-                if (s.side != shotSide && U.len(s.x - px, s.z - pz) < 0.5f && shotAge > 0.04f) {
+                if (s.side != shotSide && U.len(s.x - px, s.z - pz) < BODY && shotAge > 0.04f) {
                     say(BLOCK, px, pz, v / 25, s.side, s);
                     pvx = -pvx * 0.22f + s.vx * 0.4f;
                     pvz = -pvz * 0.22f + s.vz * 0.4f;
@@ -922,7 +928,7 @@ public final class Match {
                     s.blind = 0.25f;
                     return;
                 }
-                if (s.side == shotSide && v > 12) continue;
+                if (v > 12) continue;
             }
             if (s.side != last.side && v > 15) r *= 0.82f;
             if (s.side != last.side && flying < 0.07f) continue;
@@ -1192,17 +1198,45 @@ public final class Match {
 
     // ---- What a person sees ----
 
-    /** How open the left (-1) or right (1) side of the goal is for whoever has the puck, 0..1. True to what a shot now would do. */
+    /**
+     * How open the left (-1) or right (1) side of the goal is for whoever has the puck, 0..1. It lights only when a shot now
+     * and one a blink later would both go in, so that there is time to see it and swipe. While a pass is on its way: what a
+     * shot at first touch will do.
+     */
     public float open(int side, int part) {
         Skater s = carrier != null ? carrier : goingTo;
         if (state != PLAY || s == null || s.side != side) return 0;
         Keeper k = keeper[1 - side];
-        float line = k.line(rink), sx = px, sz = pz, x = k.x, v = k.vx;
-        float d = Math.abs(line - sz);
-        if (d < 0.7f || d > (k.away ? 17 : 13) || (line - sz) * s.ahead() < 0) return 0;
-        float tx = part * (Rink.MOUTH - 0.20f);
-        float room = k.room(rink, sx, sz, tx, shotSpeed(s, 0.7f, carrier == null), x, v);
-        if (screened(sx, sz, tx, line, s, k)) room += 0.16f;
+        float room;
+        if (carrier != null || k.away) {
+            room = roomFrom(s, k, part, px, pz, k.x, k.vx);
+            if (room > 0 && !k.away) {
+                float x = px + s.vx * BLINK, z = pz + s.vz * BLINK;
+                float[] on = k.after(rink, px, pz, x, z, BLINK);
+                room = Math.min(room, roomFrom(s, k, part, x, z, on[0], on[1]));
+            }
+        } else {
+            float speed = Math.max(4, U.len(pvx, pvz)), left = Math.min(1.2f, U.len(s.bladeX() - px, s.bladeZ() - pz) / speed), x = px + pvx * left, z = pz + pvz * left;
+            float[] on = k.after(rink, px, pz, x, z, left);
+            room = roomFrom(s, k, part, x, z, on[0], on[1]);
+        }
         return U.sat((room - 0.01f) / 0.10f);
+    }
+
+    /** How long a gap must last to be worth showing, about the time a hand needs. */
+    private static final float BLINK = 0.2f;
+
+    /** How near a body stops a shot, and how much room the gold asks for beside one. */
+    private static final float BODY = 0.68f, LANE = 0.9f;
+
+    /** What a shot from x, z has to spare past a keeper at kx sliding at kv; below 0 it is stopped, or there is no shot from there. */
+    private float roomFrom(Skater s, Keeper k, int part, float x, float z, float kx, float kv) {
+        float line = k.line(rink), d = Math.abs(line - z);
+        if (d < 0.7f || d > (k.away ? 17 : 13) || (line - z) * s.ahead() < 0) return -1;
+        float tx = part * (Rink.MOUTH - 0.20f);
+        // Nor is there a way through somebody's body or stick.
+        for (Skater o : all) if (o.side != s.side && o.free() && (o.z - z) * s.ahead() > 0 && U.line(o.x, o.z, x, z, tx, line) < LANE) return -1;
+        float room = k.room(rink, x, z, tx, shotSpeed(s, 0.7f, carrier == null), kx, kv);
+        return screened(x, z, tx, line, s, k) ? room + 0.16f : room;
     }
 }

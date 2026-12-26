@@ -34,7 +34,7 @@ public final class Gear {
     static final int[] FIRST = {0, 1, 2, 3, 4};
 
     /** What each match gives. */
-    static final int[] PRIZE = {5, 10, 7, 18, 25, 8, 31, 12, 6, 19, 26, 9, 13, 32, 20, 14, 27, 33, 15, 21, 28, 34, 16, 22, 29, 36, 23, 35, 11, 30, 37, 24, 39, 17, 38, -1};
+    static final int[] PRIZE = {5, 10, 7, 18, 25, 32, 31, 12, 6, 19, 26, 35, 13, 8, 20, 14, 27, 33, 15, 21, 28, 34, 16, 22, 29, 36, 23, 9, 11, 30, 37, 24, 39, 17, 38, -1};
 
     static int find(int type, int from, int step, boolean[] owned) {
         for (int i = from + step; i >= 0 && i < ALL.length; i += step) if (ALL[i].type == type && owned[i]) return i;
