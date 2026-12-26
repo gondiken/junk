@@ -146,6 +146,7 @@ public final class Brain {
         if (d > 11 || Math.abs(line - z) < 0.9f || (line - z) * ahead() < 0) return -1;
         float t = m.travel(m.px, m.pz, x, z, speed * from.kind.pass, from.kind == Kind.QUEEN);
         if (t > 1.4f) return -1;
+        if (k.away) return 1;
         // The keeper follows the puck across as fast as it can.
         float p = k.x, v = k.vx, dt = 1 / 40f;
         for (float s = 0; s < t; s += dt) {
@@ -213,7 +214,7 @@ public final class Brain {
         float clear = 9;
         for (Skater o : m.all) if (o.side != side && o.out <= 0) clear = Math.min(clear, U.line(o.x, o.z, m.px, m.pz, 0, goal));
         float hurry = pressure(c);
-        boolean shoots = front && d < style.range && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
+        boolean shoots = front && d < (m.empty && style.helps >= 1 ? 6 : style.range) && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
         if (front && d < 5.2f && heldFor > 0.8f && clear > 0.5f) shoots = true;
         // Passing: the best place for the next touch.
         Skater best = null;

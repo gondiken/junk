@@ -3,7 +3,7 @@ package bone.sim;
 /** Computer against computer, to see whether matches look like hockey: Lab [matches]. */
 public final class Lab {
     public static final String[] WHAT = {"pass", "shot", "catch", "save", "post", "wall", "hit", "steal", "goal", "whistle", "drop", "foul", "back", "miss", "block", "horn", "lunge", "snow", "stuck"};
-    public static final String[] WHY = {"slid", "rebound", "unseen", "close", "fast", "empty", "other"};
+    public static final String[] WHY = {"slid", "rebound", "unseen", "close", "fast", "empty", "other", "nobody"};
 
     static void play(String name, Kind[] a, Kind[] b, Style s, Style t, int n) {
         int[] ev = new int[WHAT.length], why = new int[7], goals = new int[2], shots = new int[2];
@@ -31,7 +31,7 @@ public final class Lab {
             + " time " + time / n + " loose " + noCarrier / ticks + " white " + white / n / 2 + "\n   ");
         for (int i = 0; i < ev.length; i++) o.append(WHAT[i]).append(' ').append(String.format("%.1f", ev[i] / (float) n)).append("  ");
         o.append("\n   ");
-        for (int i = 0; i < 7; i++) o.append(WHY[i]).append(' ').append(why[i]).append("  ");
+        for (int i = 0; i < WHY.length; i++) o.append(WHY[i]).append(' ').append(why[i]).append("  ");
         System.out.println(o);
     }
 

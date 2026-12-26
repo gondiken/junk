@@ -9,7 +9,7 @@ public final class Match {
     public static final int PASS = 0, SHOT = 1, CATCH = 2, SAVE = 3, POST = 4, WALL = 5, HIT = 6, STEAL = 7, SCORED = 8, WHISTLE = 9, DROP = 10, FOUL = 11, BACK = 12,
         MISS = 13, BLOCK = 14, HORN = 15, LUNGE = 16, SNOW = 17, STUCK = 18;
     /** Why a shot went in. */
-    public static final int SLID = 0, REBOUND = 1, UNSEEN = 2, CLOSE = 3, FAST = 4, EDGE = 5, OTHER = 6;
+    public static final int SLID = 0, REBOUND = 1, UNSEEN = 2, CLOSE = 3, FAST = 4, EDGE = 5, OTHER = 6, EMPTY = 7;
     public static final int SITS = 14;
     /** As on any pond: seven goals and the match is over. */
     public static final int ENOUGH = 7;
@@ -35,6 +35,10 @@ public final class Match {
     public float time;
     public final float length;
     public boolean sudden;
+    /** Still level after one more period: both keepers go home, and the goals are empty. */
+    public boolean empty;
+    /** The last goal went in while the keeper slid away from where it belonged. */
+    public boolean wrongWay;
     /** Stops the match from starting anew after a goal, for lessons. */
     public boolean lesson;
     /** Nobody steers: the computer plays both sides. */
@@ -569,7 +573,7 @@ public final class Match {
                 s.out -= dt;
                 if (s.out <= 0) comeBack(s);
             }
-            if (!sudden && clock <= 0 && !(shot && shotAge < 1.2f) && !(savedAgo < 0.5f)) {
+            if (clock <= 0 && !(shot && shotAge < 1.2f) && !(savedAgo < 0.5f)) {
                 endPeriod();
                 return;
             }
@@ -628,6 +632,7 @@ public final class Match {
     public void next() {
         if (state != BREAK) return;
         period++;
+        if (period >= 5) { empty = true; for (Keeper k : keeper) k.away = true; }
         clock = length;
         rink.sweep();
         faceOff();
@@ -732,7 +737,7 @@ public final class Match {
         }
         for (float[] q : rink.rocks) push(a, q[0], q[1], q[2] + 0.45f);
         for (Keeper k : keeper) {
-            push(a, k.x, k.z, 0.92f);
+            if (!k.away) push(a, k.x, k.z, 0.92f);
             // The goal itself.
             float g = k.line(rink), back = g + (k.side == 0 ? Rink.DEEP : -Rink.DEEP), lo = Math.min(g, back) - 0.45f, hi = Math.max(g, back) + 0.45f, w = Rink.MOUTH + 0.45f;
             if (Math.abs(a.x) < w && a.z > lo && a.z < hi) {
@@ -853,7 +858,7 @@ public final class Match {
             float d = Math.min(U.len(s.x - px, s.z - pz), U.len(s.bladeX() - px, s.bladeZ() - pz) + 0.25f), r = 0.95f * (0.75f + 0.25f * s.kind.reach);
             if (d < r && 1 - d / r + 0.25f > worst) { worst = 1 - d / r + 0.25f; by = s; }
         }
-        for (Keeper k : keeper) if (k.side != c.side && U.len(px - k.x, pz - k.z) < 1.3f) {
+        for (Keeper k : keeper) if (!k.away && k.side != c.side && U.len(px - k.x, pz - k.z) < 1.3f) {
             // Skating into the keeper hands it the puck.
             catchIt(k);
             return;
@@ -1002,8 +1007,11 @@ public final class Match {
         return true;
     }
 
+    private static final float DOWN = 0.6f;
+
     /** The puck reaches a keeper. */
     private boolean meets(Keeper k, float ox, float oz, float v) {
+        if (k.away) return false;
         boolean towards = k.side == 0 ? pvz > 0 : pvz < 0;
         float a = k.z, was = k.oldZ;
         k.oldZ = a;
@@ -1027,6 +1035,8 @@ public final class Match {
             return true;
         }
         say(SAVE, px, pz, U.sat(v / 26), k.side, null);
+        // It takes a moment to get up again: the time to be there first.
+        k.down = DOWN;
         // Off the shield or the pad, out to that side.
         float hard = U.clamp(v / 24, 0.6f, 1.25f);
         pvx = Math.signum(off) * (4.4f + 5.0f * Math.abs(wide)) * hard;
@@ -1135,11 +1145,14 @@ public final class Match {
 
     /** What truly let it in: play the same shot again against a keeper who stood where he should, still, and saw it. */
     private int reason(Keeper k) {
+        wrongWay = false;
+        if (k.away) return EMPTY;
         if (savedAgo < 1.6f && savedBy == k.side) return REBOUND;
         if (!shot && shotAge > 1.5f) return OTHER;
         float line = k.line(rink), stand = Keeper.place(rink, line, k.out, shotFromX, shotFromZ, k.side);
         float set = k.room(rink, shotFromX, shotFromZ, shotTo, shotSpeed, stand, 0), was = k.room(rink, shotFromX, shotFromZ, shotTo, shotSpeed, keeperX, keeperV);
         standX = stand;
+        wrongWay = keeperV * (stand - keeperX) < 0;
         // Late means that it can be seen to be late: still on its way, or a good step from where it belongs.
         if (set < 0.03f && was > 0) return U.abs(keeperV) > 0.7f || U.abs(keeperX - stand) > 0.28f ? SLID : EDGE;
         if (set < 0.03f && shotUnseen) return UNSEEN;
@@ -1186,7 +1199,7 @@ public final class Match {
         Keeper k = keeper[1 - side];
         float line = k.line(rink), sx = px, sz = pz, x = k.x, v = k.vx;
         float d = Math.abs(line - sz);
-        if (d < 0.7f || d > 13 || (line - sz) * s.ahead() < 0) return 0;
+        if (d < 0.7f || d > (k.away ? 17 : 13) || (line - sz) * s.ahead() < 0) return 0;
         float tx = part * (Rink.MOUTH - 0.20f);
         float room = k.room(rink, sx, sz, tx, shotSpeed(s, 0.7f, carrier == null), x, v);
         if (screened(sx, sz, tx, line, s, k)) room += 0.16f;

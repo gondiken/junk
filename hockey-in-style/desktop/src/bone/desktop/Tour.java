@@ -69,6 +69,19 @@ public final class Tour {
             if (s.equals("prize")) app.open(App.PRIZE, n);
             if (s.equals("match")) { app.match = n; app.startMatch(); }
             if (s.equals("end")) { app.match = n; app.startMatch(); run(1); app.play.m.score[0] = 4; app.play.m.score[1] = 2; app.play.m.state = bone.sim.Match.OVER; secs += 3; }
+            // The break before the keepers go home, and play after it.
+            if (s.equals("late") || s.equals("nets")) {
+                app.match = n;
+                app.startMatch();
+                run(1);
+                app.play.m.period = 4;
+                app.play.m.sudden = true;
+                app.play.m.carrier = null;
+                app.play.m.state = bone.sim.Match.BREAK;
+                app.play.m.time = 0;
+                run(5.5f);
+                if (s.equals("nets")) press("next");
+            }
             if (s.equals("press")) continue;
             run(secs);
             shot(f);

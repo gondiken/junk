@@ -286,7 +286,7 @@ public final class App {
     private String halfWord;
 
     void intermission(Play p) {
-        halfWord = advice(p, false);
+        halfWord = p.m.period == 3 ? "Still level. Now the next goal wins!" : p.m.period == 4 ? "The keepers are cold and go home. Shoot from anywhere!" : p.m.period > 4 ? "Nobody is in the goals. Just shoot!" : advice(p, false);
         sound.play("horn", 0.5f, 1, 0);
     }
 
@@ -334,7 +334,7 @@ public final class App {
                 if (across > 1) say[0] = across + " goals straight after a pass across. That is the way!";
                 if (won > 1) say[1] = won + " goals right after you won the puck. Their keeper had no time.";
                 if (round > 0) say[2] = "You skated round their keeper. He slides late, that is why it works.";
-                if (plain > 0) say[3] = plain == 1 ? "You shot before their keeper was there. More of that!" : plain + " goals before he was there. A pass across opens it too.";
+                if (plain > 0) say[3] = plain == 1 ? "You shot while their keeper was out of place. More of that!" : plain + " goals while he was out of place. A pass across opens it too.";
                 say[4] = "A pass across makes their keeper slide. Shoot at once then.";
                 say[5] = "Shots are weak while you skate sideways. A pass is quicker.";
                 say[6] = "Look for the pale trail: that pass should get there.";
@@ -890,7 +890,7 @@ public final class App {
             int[] q = list.get(i);
             float yy = y + 164 + (i + 0.5f) * step;
             dab(u, 116, yy, 26, q[0] == 0 ? mine : theirs);
-            String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper not there yet" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : q[0] == 1 && q[1] == Play.ACROSS + 3 ? "Skated round your keeper" : Play.COUNT[q[1]]);
+            String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper out of place" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : q[0] == 1 && q[1] == Play.ACROSS + 3 ? "Skated round your keeper" : Play.COUNT[q[1]]);
             u.fit(false, s, 164, yy + 2, 48, 620, 0, q[0] == 0 ? Ui.INK : 0x7A3426, 1);
             if (!sums) u.text(false, q[3] > 3 ? "extra" : "period " + q[3], 910, yy + 2, 38, 2, 0x8A6E50, 1);
         }
@@ -1055,7 +1055,7 @@ public final class App {
     private void between(Ui u) {
         float a = U.sat(play.sweep * 2 - 0.4f), y = low() - 170;
         if (a <= 0) return;
-        if (play.swept) { if (main("next", "next", play.m.period >= 3 ? "Next goal wins" : "Period " + (play.m.period + 1), y, 160)) play.nextPeriod(); }
+        if (play.swept) { if (main("next", "next", play.m.period >= 4 ? "Empty nets!" : play.m.period >= 3 ? "Next goal wins" : "Period " + (play.m.period + 1), y, 160)) play.nextPeriod(); }
         if (save.coach) {
             y -= 200;
             u.tablet("bone", 40, y, 920, 172, a);

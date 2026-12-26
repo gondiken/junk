@@ -14,7 +14,7 @@ no purchases, no chance.
 - The coach teaches eight ideas on the ice, one before a match at most. All can be played again from his page, and he can be
   switched off there or in the pause.
 
-Rules that differ from the real sport: three skaters, three periods of 45 seconds, seven goals end a match, next goal wins
+Rules that differ from the real sport: three skaters, three periods of 45 seconds, seven goals end a match, next goal wins (and if nobody scores for one more period, the keepers go home)
 after a draw, no offside and no icing on a pond, and a hit on someone without the puck costs 14 seconds off the ice.
 
 ## Build
@@ -28,7 +28,7 @@ An update needs the same key and a higher `VERSION_CODE`.
 ## Look and check on a computer
 
     ./check.sh /tmp/pictures                    # everything below, a few minutes
-    ./run.sh Tour OUT 540 1200 home road3 rival7 team2 coach lesson4 prize2 match12@8     # pictures of pages
+    ./run.sh Tour OUT 540 1200 home road3 rival7 team2 coach lesson4 prize2 nets0@3 match12@8     # pictures of pages
     ./sim.sh game.Hands 3 5 OUT                 # a robot with fingers plays through the app and photographs it
     ./sim.sh game.Robots 8 planner              # goals and wins of robot players on all 36 matches
     JOPT=-Ddef=5 ./sim.sh game.Hold 20           # goals let in when standing in the pass (5), chasing well (1), rushing carelessly (6), doing nothing (2)
@@ -41,7 +41,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh sim.Truth                          # is the gold in the net true?
     ./sim.sh sim.Past                           # how far from the keeper do goals go past?
     ./sim.sh game.Listen                        # levels and tunes in the real mixer
-    ./sim.sh game.Stall 4                       # does the puck ever get stuck in one place?
+    ./sim.sh game.Stall 4                       # does the puck ever get stuck, or a match never end?
     ./sim.sh game.Monkey 1 10                   # ten minutes of senseless presses
 
 `run.sh` needs EGL and OpenGL ES 3 (Mesa's software renderer will do).

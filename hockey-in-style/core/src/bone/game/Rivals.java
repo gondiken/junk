@@ -66,7 +66,7 @@ public final class Rivals {
             new Team("Rope Makers", SLATE, "PQP", "Quick passes across the goal", "Stay between them", 3, s(0.88f).slips().mind(0.36f, 0.85f, -0.36f, 0.7f).planks()),
             new Team("Mayor's Men", SLATE, "QRB", "They pass well and wait well", "Make their keeper slide", 1, s(0.94f).defend(0.4f, 1, 2).planks()),
             // Reed Lake: stones.
-            new Team("Duck Hunters", MOSS, "PPQ", "They shoot from far out", "Take your own rebounds", 5, s(1.26f).mind(0.3f, 0.3f, -0.6f, 0.5f).glove(0.25f)),
+            new Team("Duck Hunters", MOSS, "PPQ", "They shoot from far out", "Take your own rebounds", 5, s(1.26f).mind(0.3f, 0.3f, -0.6f, 0.5f).glove(0.10f)),
             new Team("Weavers", MOSS, "QPP", "Their queen passes over white ice", "Stand in the pass", 3, s(0.83f).slips().mind(0.26f, 0.8f, -0.34f, 0.8f)),
             new Team("Frog Catchers", MOSS, "NPN", "Very fast", "Let them come, then lunge", 4, s(0.88f).defend(0.6f, 2, 0)),
             new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Pass round them off the planks", 6, s(0.80f).defend(0.3f, 1, 2)),
@@ -81,7 +81,7 @@ public final class Rivals {
             new Team("Captains", RUST, "KQN", "A king, a queen and a knight", "Stand in the pass", 3, s(1.02f).slips().mind(0.22f, 1, -0.32f, 1).planks()),
             // High Glacier: slopes.
             new Team("Goatherds", PLUM, "NPQ", "A knight, a page and a queen", "Make their keeper slide", 1, s(0.84f).mind(0.24f, 0.8f, -0.33f, 0.8f)),
-            new Team("Rope Team", PLUM, "RBR", "They stay in front of the goal", "Shoot, then take the rebound", 5, s(0.97f).defend(0.5f, 1, 0).glove(0.25f)),
+            new Team("Rope Team", PLUM, "RBR", "They stay in front of the goal", "Shoot, then take the rebound", 5, s(0.97f).defend(0.5f, 1, 0).glove(0.10f)),
             new Team("Snow Diggers", PLUM, "KRN", "They chase in twos", "Turn away from the first one", 7, s(1.03f).defend(0.8f, 2, 1)),
             new Team("Ice Cutters", PLUM, "NQN", "They race through the middle", "Shut the middle, then lunge", 4, s(1.15f).lane(0).planks()),
             new Team("Avalanche", PLUM, "KKN", "Two kings shoot hard", "Lunge before they shoot", 4, s(1.22f).mind(0.2f, 0.7f, -0.38f, 1).planks()),

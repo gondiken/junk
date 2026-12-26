@@ -180,7 +180,7 @@ public final class Robots {
             m.events.clear();
             if (m.state == Match.BREAK && m.time > 0.5f) m.next();
         }
-        if (sum != null) for (int[] g : m.goals) sum[g[0] * 7 + g[1]]++;
+        if (sum != null) for (int[] g : m.goals) sum[g[0] * Lab.WHY.length + g[1]]++;
         return m;
     }
 
@@ -190,7 +190,7 @@ public final class Robots {
             if (a.length > 1 && !a[1].equals(WHO[w])) continue;
             final int who = w;
             final int[] won = new int[36], us = new int[36], them = new int[36], secs = new int[36];
-            final int[][] sums = new int[36][14];
+            final int[][] sums = new int[36][2 * Lab.WHY.length];
             java.util.stream.IntStream.range(Integer.getInteger("from", 0), Integer.getInteger("to", 36)).parallel().forEach(i -> {
                 for (int s = 0; s < n; s++) {
                     Match m = play(i, who, s + 1, three(i), sums[i]);
@@ -204,10 +204,10 @@ public final class Robots {
             for (int i = 0; i < 36; i++) o.append(i % 6 == 0 ? " |" : "").append(String.format("%4d", won[i] * 100 / n));
             o.append("\n   goals");
             for (int i = 0; i < 36; i++) o.append(i % 6 == 0 ? " |" : "").append(String.format("%2d-%1d", Math.round(us[i] / (float) n), Math.round(them[i] / (float) n)));
-            int[] t = new int[14];
-            for (int[] s : sums) for (int i = 0; i < 14; i++) t[i] += s[i];
+            int[] t = new int[2 * Lab.WHY.length];
+            for (int[] s : sums) for (int i = 0; i < 2 * Lab.WHY.length; i++) t[i] += s[i];
             o.append("\n   why ");
-            for (int i = 0; i < 14; i++) o.append(i == 7 ? " | them " : "").append(Lab.WHY[i % 7]).append(' ').append(t[i]).append(' ');
+            for (int i = 0; i < 2 * Lab.WHY.length; i++) o.append(i == Lab.WHY.length ? " | them " : "").append(Lab.WHY[i % Lab.WHY.length]).append(' ').append(t[i]).append(' ');
             int q = 0;
             for (int s : secs) q += s;
             o.append(" seconds ").append(q / 36 / n);

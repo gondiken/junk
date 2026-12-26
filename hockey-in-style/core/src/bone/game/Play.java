@@ -5,10 +5,10 @@ import bone.sim.*;
 
 /** A match on the glass: fingers, pictures, camera, score. */
 public final class Play {
-    static final String[] WHY = {"Keeper not there yet", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Right into the corner", "Loose puck"};
+    static final String[] WHY = {"Keeper not there yet", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Right into the corner", "Loose puck", "Empty net"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Right into the corner", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
-    static final int ACROSS = 7;
+    static final String[] COUNT = {"Keeper out of place", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Right into the corner", "Loose puck", "Empty net", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
+    static final int ACROSS = 8;
 
     public final Match m;
     final World w;
@@ -479,7 +479,7 @@ public final class Play {
 
     /** New reasons are worth a look, twice a match at most; and always the goal that ends it. */
     private boolean worth() {
-        if (m.lesson || shotFrame < 0 || reel.now - shotFrame > 330 || m.why == Match.OTHER) return false;
+        if (m.lesson || shotFrame < 0 || reel.now - shotFrame > 330 || m.why == Match.OTHER || m.why == Match.EMPTY) return false;
         if (m.sudden) return true;
         return looks < 2 && !seen[m.why];
     }
@@ -599,7 +599,7 @@ public final class Play {
         dark = 1;
         aim(1);
         app.sound.another();
-        say(m.sudden ? "Next goal wins" : "Period " + m.period, Ui.PALE, 1.6f);
+        say(m.empty ? "Empty nets!" : m.sudden ? "Next goal wins" : "Period " + m.period, Ui.PALE, 1.6f);
     }
 
     // ---- On the glass ----
@@ -613,7 +613,7 @@ public final class Play {
         u.text(false, "" + m.score[0], 408, y + 62, 92, 1, Ui.INK, 1);
         u.text(false, "" + m.score[1], 592, y + 62, 92, 1, Ui.INK, 1);
         int c = Math.max(0, (int) Math.ceil(m.clock));
-        u.text(false, m.sudden ? "+" : c / 60 + ":" + (c % 60 < 10 ? "0" : "") + c % 60, 500, y + 48, 40, 1, Ui.INK, 1);
+        u.text(false, c / 60 + ":" + (c % 60 < 10 ? "0" : "") + c % 60, 500, y + 48, 40, 1, Ui.INK, 1);
         for (int i = 0; i < 3; i++) u.sign("dot", 476 + i * 24, y + 88, 8, i < m.period ? Ui.RED : 0xB79C74, 1);
         if (word != null && wordFor > 0) {
             float a = U.sat(wordFor * 4), s = lookingBack() ? 64 : 58, l = Math.min(820, u.width(true, word, s));
@@ -623,7 +623,7 @@ public final class Play {
         if (lookingBack()) {
             boolean held = back >= shotFrame;
             if (held) {
-                String t = m.why == Match.SLID && !sliding() ? "Keeper not there yet" : WHY[m.why];
+                String t = m.why == Match.SLID && sliding() && m.wrongWay ? "Keeper slid the wrong way" : WHY[m.why];
                 if (m.scorer == 1 && t.startsWith("Keeper")) t = "Your k" + t.substring(1);
                 float l = Math.min(860, u.width(true, t, 66)), a = U.sat(freeze * 6);
                 float yy = u.tall - u.bottom - 262;

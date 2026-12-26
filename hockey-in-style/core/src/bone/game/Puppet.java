@@ -98,6 +98,8 @@ final class Puppet {
             toArm = (k.side == 0 ? k.right - k.left : k.left - k.right) * -0.7f + 0.05f * U.sin(phase);
             toLift = 0.3f * Math.max(k.left, k.right);
             if (k.hold > 0) { toNod = 0.3f; }
+            // Down on its shield after a shot it could not hold.
+            if (k.down > 0) { tx += 0.42f * (k.vx < 0 ? 1 : -1); toNod = 0.45f; toArm = 0.6f; }
             up = 0.025f * Math.abs(U.sin(phase * 1.1f));
         }
         if (party && since > 0 && (s == null || s.out <= 0)) {
@@ -127,7 +129,7 @@ final class Puppet {
             hopV = 0;
         }
         // A beaten keeper falls over like a king that gives up.
-        boolean falls = k != null && (m.state == Match.GOAL && m.scorer != k.side || over && !glad) && since > -0.1f;
+        boolean falls = k != null && !k.away && (m.state == Match.GOAL && m.scorer != k.side || over && !glad) && since > -0.1f;
         if (falls) {
             if (topple == 0) toppleX = m.px < k.x ? 1 : -1;
             wave += dt * (0.6f + 7 * U.sin(Math.min(topple, 1.35f)));

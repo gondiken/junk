@@ -23,6 +23,10 @@ public final class Keeper {
     /** How often it has caught the puck again right after throwing it out, and how long ago it last threw. */
     int again;
     float threw = 99;
+    /** Has gone home: it stands beside the rink and the goal is empty. */
+    public boolean away;
+    /** Seconds until it is up again after a shot it could not hold. */
+    public float down;
     public float saved = 9, beaten = 9;
     private final float[] seenX = new float[64], seenZ = new float[64];
     private int at;
@@ -37,6 +41,8 @@ public final class Keeper {
     public void reset(Rink r) {
         x = vx = 0;
         z = oldZ = line(r) - (side == 0 ? out : -out);
+        down = 0;
+        if (away) { x = side == 0 ? r.w + 1.3f : -r.w - 1.3f; z = oldZ = line(r) * 0.8f; }
         face = side == 0 ? U.PI : 0;
         left = right = hold = 0;
         again = 0;
@@ -69,6 +75,11 @@ public final class Keeper {
 
     /** ours: its own side has the puck. Then it knows where the puck will go and is in place at once should it be lost. */
     void move(Rink r, float px, float pz, float dt, boolean ours) {
+        if (away) {
+            face += U.turn(face, U.atan2(px - x, pz - z)) * Math.min(1, 5 * dt);
+            beaten += dt;
+            return;
+        }
         seenX[at] = px;
         seenZ[at] = pz;
         int back = Math.min(63, Math.round((ours ? 0.03f : slow * 1.3f) / dt));
@@ -81,13 +92,14 @@ public final class Keeper {
         beaten += dt;
         if (shotFor >= 0) {
             shotFor += dt;
-            if (shotFor > slow + blinded) {
+            if (shotFor > slow + blinded && down <= 0) {
                 aim = U.clamp(shotX, -1.25f, 1.25f);
                 top = quick * 1.25f;
                 if (aim < x - 0.18f) reachL = 1;
                 if (aim > x + 0.18f) reachR = 1;
             } else aim = x;
         }
+        if (down > 0) { down -= dt; aim = x; }
         float want = U.clamp((aim - x) * 11, -top, top);
         vx = U.to(vx, want, push * dt);
         x += vx * dt;
@@ -122,8 +134,9 @@ public final class Keeper {
     public float room(Rink r, float sx, float sz, float tx, float speed) { return room(r, sx, sz, tx, speed, x, vx); }
 
     public float room(Rink r, float sx, float sz, float tx, float speed, float x, float vx) {
+        if (away) return 9;
         float line = line(r), t = U.abs(sz - z) / Math.max(0.5f, U.abs(sz - line)), cx = U.mix(sx, tx, U.sat(t));
-        float time = U.len(cx - sx, z - sz) / speed, react = slow, push = push();
+        float time = U.len(cx - sx, z - sz) / speed, react = Math.max(slow, down), push = push();
         // Until it sees the shot it can only stop its slide.
         float a = Math.min(time, react), v = vx, p = x, dt = 1 / 120f;
         for (float s = 0; s < a; s += dt) { v = U.to(v, 0, push * dt); p += v * dt; }
