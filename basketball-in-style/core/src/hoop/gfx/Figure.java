@@ -446,9 +446,9 @@ public final class Figure {
 
     /** Paper heads are cut either with a face or from behind: turning, they keep the face for longer and then flip over quickly, so that no head is ever a blank cheek. */
     private static float seen(float a, float chest) {
-        // As long as the chest faces us, the head never shows its back.
-        float b = Math.abs(a), flip = 1.55f + 1.35f * M.smooth(.05f, .4f, chest);
-        return Math.signum(a) * (b < flip ? Math.min(b, 1.55f) * .726f : b < flip + .25f ? M.lerp(1.125f, 3.0f, M.smooth(flip, flip + .25f, b)) : M.lerp(3.0f, M.PI, (b - flip - .25f) / (M.PI - flip - .25f)));
+        // As long as the chest faces us, or we see the body from the side, the head never shows its back.
+        float b = Math.abs(a), flip = 1.55f + 1.35f * M.smooth(-.55f, .15f, chest);
+        return Math.signum(a) * (b < flip ? Math.min(b, 1.55f) * .726f : b < flip + .1f ? M.lerp(1.125f, 3.0f, M.smooth(flip, flip + .1f, b)) : M.lerp(3.0f, M.PI, (b - flip - .1f) / (M.PI - flip - .1f)));
     }
 
     private void features(Mood m, int shade) {

@@ -109,6 +109,14 @@ public final class Scene {
             if (o.sway > 0) lean += o.sway * M.sin(clock * o.speed + o.seed);
             if (o.drift > 0) x = ((x + clock * o.drift + 22) % 44 + 44) % 44 - 22;
             if (o.drift < 0) { x += .5f * M.sin(clock * o.speed + o.seed); y += .08f * M.sin(clock * o.speed * 1.4f + o.seed); }
+            if (o.side != 0) {
+                float cs = M.cos(lean), sn = M.sin(lean) * o.side, at = o.along + (x - o.x) * o.side;
+                if (o.side * M.sin(eye.yaw) < -.6f || !p.stand(o.c, eye, o.x, y, at, 0, -M.sin(lean) * o.sx, o.side * cs * o.sx, 0, cs * o.sy, sn * o.sy, o.seed) || !shown(o.c.x.length)) continue;
+                float s = eye.scale(eye.depth);
+                p.shade(o.c, s * .06f, s * .09f, s * .09f, place.shade, .30f);
+                p.lay(o.c, o.color, 1);
+                continue;
+            }
             // A long wall may reach past the eye when we look from the side: there it is cut off, and throws no shadow.
             Cut c = o.c;
             float sy = M.sin(eye.yaw), dz = (eye.z - o.z) * M.cos(eye.yaw), wide = Math.abs(o.sx) * o.c.half();
@@ -158,7 +166,7 @@ public final class Scene {
     private void ground() {
         p.floor(true);
         // The ground reaches everywhere, but what lies behind the eye is cut off.
-        float[] cx = {-60, 60, 60, -60}, cz = {-4.85f, -4.85f, 40, 40}, gx = new float[6], gy = new float[6];
+        float[] cx = {-24.85f, 24.85f, 24.85f, -24.85f}, cz = {-4.85f, -4.85f, 40, 40}, gx = new float[6], gy = new float[6];
         float sy = M.sin(eye.yaw), cy = M.cos(eye.yaw);
         int n = 0;
         for (int i = 0; i < 4; i++) {
