@@ -11,7 +11,9 @@ public final class Brain {
     /** Winding up for a lunge: seconds left, and who. */
     public float winding;
     public Skater winder;
-    private float windX, windZ, calm;
+    private float windX, windZ, aimX, aimZ, calm;
+    /** How long a rival leans back before a lunge. */
+    static final float LEAN = 0.44f;
     private float goX, goZ;
     private boolean firstTouch;
     private float heldFor;
@@ -317,11 +319,12 @@ public final class Brain {
             winder.wantZ = windZ * -0.12f;
             if (winding <= 0 || !winder.free() || !mine(winder)) {
                 if (winder.free() && mine(winder) && c != null) {
-                    float t = 0.16f, ex = m.px + c.vx * t - winder.x, ez = m.pz + c.vz * t - winder.z;
+                    // It goes where the puck was heading when the lean began: whoever has turned since is past.
+                    float ex = aimX - winder.x, ez = aimZ - winder.z;
                     if (U.len(ex, ez) < 3.4f) m.lunge(winder, ex, ez);
                 }
                 winder = null;
-                calm = 3.0f - 1.9f * style.press;
+                calm = 3.6f - 2.0f * style.press;
             }
         }
         // Whoever stands off with a finger leaves the puck to a team-mate and has one of the passes.
@@ -354,12 +357,15 @@ public final class Brain {
         float lead = c == null ? 0 : 0.28f;
         float tx = x + gx / g * gap + (c == null ? 0 : c.vx * lead), tz = z + gz / g * gap + (c == null ? 0 : c.vz * lead);
         go(s, tx, tz, 1);
-        if (c != null && s != m.me && calm <= 0 && winder == null && d < 2.1f && s.free() && s.slow <= 0 && c.side != side) {
+        if (c != null && s != m.me && calm <= 0 && winder == null && d < 3.0f && s.free() && s.slow <= 0 && c.side != side) {
             winder = s;
-            winding = 0.24f;
-            float l = Math.max(0.1f, d);
-            windX = (x - s.x) / l;
-            windZ = (z - s.z) / l;
+            winding = LEAN;
+            float t = LEAN + 0.12f;
+            aimX = m.px + c.vx * t;
+            aimZ = m.pz + c.vz * t;
+            float l = Math.max(0.1f, U.len(aimX - s.x, aimZ - s.z));
+            windX = (aimX - s.x) / l;
+            windZ = (aimZ - s.z) / l;
         }
     }
 

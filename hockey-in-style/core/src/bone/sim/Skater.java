@@ -42,6 +42,8 @@ public final class Skater {
     public boolean free() { return out <= 0 && dizzy <= 0; }
 
     void move(Rink r, float dt, boolean carries, float lookX, float lookZ) {
+        // A lunge that meets nobody costs a moment to get going again.
+        if (lunge > 0 && lunge <= dt) slow = Math.max(slow, 0.7f);
         lunge -= dt;
         slow -= dt;
         dizzy -= dt;

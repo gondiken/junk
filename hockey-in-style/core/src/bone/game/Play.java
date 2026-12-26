@@ -7,7 +7,7 @@ import bone.sim.*;
 public final class Play {
     static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Loose puck"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck", "Pass across the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
     static final int ACROSS = 7;
 
     public final Match m;

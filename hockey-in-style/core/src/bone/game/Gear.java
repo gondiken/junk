@@ -52,6 +52,23 @@ public final class Gear {
         return new Coat("mine" + s.worn[STAIN] + "." + s.worn[STICK], c.a, c.b, ALL[s.worn[STICK]].a);
     }
 
+    /** What rivals wear against us: their own colours, or their second set when those look like ours. */
+    static Coat rival(Save s, Coat own) {
+        int mine = ALL[s.worn[STAIN]].a;
+        if (apart(mine, own.rgb(0)) >= 224) return own;
+        int best = 0;
+        for (int i = 1; i < AWAY.length; i++) if (apart(mine, AWAY[i][0]) > apart(mine, AWAY[best][0])) best = i;
+        return new Coat("away" + best, AWAY[best][0], AWAY[best][1], 0x3A2418);
+    }
+
+    private static final int[][] AWAY = {{0xB02A20, 0xF0D8A8}, {0x587492, 0xD2DCE2}, {0xD89A3C, 0x5A3018}};
+
+    /** How different two colours look, 0 to about 700. */
+    static float apart(int a, int b) {
+        float r = ((a >> 16 & 255) + (b >> 16 & 255)) / 2f, x = (a >> 16 & 255) - (b >> 16 & 255), y = (a >> 8 & 255) - (b >> 8 & 255), z = (a & 255) - (b & 255);
+        return (float) Math.sqrt((2 + r / 256) * x * x + 4 * y * y + (3 - r / 256) * z * z);
+    }
+
     static Coat keeper(Save s) {
         Item c = ALL[s.worn[KEEPER]];
         return new Coat("keep" + s.worn[KEEPER] + "." + s.worn[STICK] + "." + s.worn[STAIN], ALL[s.worn[STAIN]].a, c.b, ALL[s.worn[STICK]].a);

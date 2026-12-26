@@ -64,6 +64,9 @@ public final class Match {
     private float passX;
     public float passWhite;
     public int why = OTHER;
+    /** What the shooter did before the shot: 1 a pass, 2 won the puck, 3 skated across the goal. */
+    private int shotHow;
+    private float clockwork;
     public int scorer;
     /** Every goal of the match: side, reason, name of the piece. */
     public final ArrayList<int[]> goals = new ArrayList<int[]>();
@@ -323,6 +326,7 @@ public final class Match {
         shotAge = 0;
         shotFromX = px;
         shotFromZ = pz;
+        shotHow = clockwork - tookAt < 1.2f ? passed ? 1 : 2 : Math.abs(px - tookX) > 1.4f ? 3 : 0;
         shotSpeed = speed;
         shotFirst = first;
         shotTo = tx;
@@ -370,7 +374,7 @@ public final class Match {
         Skater c = carrier;
         if (c == null || c.side == s.side || c == me || lesson || !c.free()) return;
         float dx = c.x - s.x, dz = c.z - s.z, d = Math.max(0.1f, U.len(dx, dz));
-        if (d < 1.75f || d > 3.4f || U.hash(seed + tick) > brain[c.side].style.eyes) return;
+        if (d < 1.25f || d > 3.4f || U.hash(seed + tick) > brain[c.side].style.eyes) return;
         dx /= d;
         dz /= d;
         // To the side it is already going, unless the planks are there.
@@ -531,6 +535,7 @@ public final class Match {
         unsteered = holding ? 0 : unsteered + dt;
         savedAgo += dt;
         crossed += dt;
+        clockwork += dt;
         ready -= dt;
         for (Skater s : all) if (s.out <= 0) s.move(rink, dt, s == carrier, px, pz);
         bodies();
@@ -644,7 +649,7 @@ public final class Match {
                 if (b.out > 0) continue;
                 float dx = b.x - a.x, dz = b.z - a.z, d = U.len(dx, dz), r = 0.92f;
                 boolean charge = a.side != b.side && (a.lunge > 0 || b.lunge > 0);
-                if (d >= (charge ? 1.12f : r) || d < 1e-4f) continue;
+                if (d >= (charge ? 1.02f : r) || d < 1e-4f) continue;
                 if (charge) {
                     Skater h = a.lunge > 0 ? a : b, v = h == a ? b : a;
                     if (h.lunge > 0 && v.dizzy <= 0) strike(h, v);
@@ -802,7 +807,9 @@ public final class Match {
             return;
         }
         if (by == null) { grip = Math.min(1, grip + dt * 1.6f); return; }
-        grip -= dt * (0.6f + 1.5f * worst) * (by == me ? 1 : 0.45f + 1.1f * brain[by.side].style.press) / (c.kind.stands > 1 ? 1.2f : 1);
+        // A back between him and the puck keeps it safe: turning away works against sticks too.
+        float bx = by.x - c.x, bz = by.z - c.z, bl = Math.max(0.1f, U.len(bx, bz)), before = (bx * U.sin(c.face) + bz * U.cos(c.face)) / bl;
+        grip -= dt * (0.3f + 0.75f * worst) * U.mix(0.35f, 1, U.step(-0.5f, 0.5f, before)) * (by == me ? 1 : 0.45f + 1.1f * brain[by.side].style.press) / (c.kind.stands > 1 ? 1.2f : 1);
         if (grip > 0) return;
         c.blind = 0.55f;
         c.slow = 0.2f;
@@ -810,7 +817,14 @@ public final class Match {
         say(STEAL, px, pz, 0.6f, by.side, by);
     }
 
+    /** How the one with the puck came by it, since when and where. */
+    private float tookAt, tookX;
+    private boolean passed;
+
     private void take(Skater s) {
+        passed = last != null && last != s && last.side == s.side && flying < 2;
+        tookAt = clockwork;
+        tookX = px;
         carrier = s;
         last = s;
         goingTo = null;
@@ -1062,7 +1076,7 @@ public final class Match {
         time = 0;
         Skater by = shooter != null && shooter.side == side && shotAge < 3 ? shooter : last != null && last.side == side ? last : nearest(side, null);
         shooter = by;
-        goals.add(new int[]{side, why, by == null ? 0 : by.kind.ordinal(), period, crossed - Math.min(shotAge, 1.5f) < 1.3f ? 1 : 0});
+        goals.add(new int[]{side, why, by == null ? 0 : by.kind.ordinal(), period, crossed - Math.min(shotAge, 1.5f) < 1.3f ? 1 : 0, shotHow});
         shot = false;
         carrier = null;
         goingTo = null;

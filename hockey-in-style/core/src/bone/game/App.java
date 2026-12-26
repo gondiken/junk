@@ -233,7 +233,7 @@ public final class App {
         Style home = home();
         Match m = new Match(rink(match), save.kinds(), t.kinds, home, t.style, PERIOD, match * 97 + save.tries[match] * 13 + seed);
         show(MATCH);
-        play = new Play(this, world, m, place, Gear.team(save), t.coat, Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
+        play = new Play(this, world, m, place, Gear.team(save), Gear.rival(save, t.coat), Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
         play.wide = save.wide ? 1.25f : 1.05f;
         play.say(save.tries[match] == 1 && match % Places.EACH == 0 ? Places.NEWS[place] : Rivals.ALL[match].name, Ui.PALE, 1.8f);
     }
@@ -247,7 +247,7 @@ public final class App {
         this.before = before;
         Match m = Coach.match(l, save.kinds(), 5 + l);
         show(LESSON);
-        play = new Play(this, world, m, Coach.place(l), Gear.team(save), Rivals.ALL[0].coat, Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
+        play = new Play(this, world, m, Coach.place(l), Gear.team(save), Gear.rival(save, Rivals.ALL[0].coat), Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
         play.lookBacks = false;
         coach = new Coach(l, play);
     }
@@ -303,13 +303,13 @@ public final class App {
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
         weight[1] = c[Play.STILL] - 1.5f * slid;
         weight[2] = 1.6f * c[Play.WHITE];
-        weight[7] = 1.0f * c[Play.KNOCKED];
+        weight[7] = 0.6f * c[Play.KNOCKED] - 0.8f;
         weight[4] = 0.8f * c[Play.MISSED];
         weight[5] = 0.6f * c[Play.LOOSE];
         int best = -1;
-        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != (end ? save.lastAdvice : -1) && (best < 0 || weight[i] > weight[best])) best = i;
+        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && (best < 0 || weight[i] > weight[best])) best = i;
         adviceLesson = best;
-        if (best >= 0) { if (end) save.lastAdvice = best; }
+        if (best >= 0) save.lastAdvice = best;
         else {
             int across = 0;
             for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
@@ -324,7 +324,7 @@ public final class App {
             case 3: return "They pass across and score. Stand in that pass.";
             case 4: return c[Play.MISSED] + " lunges missed. Wait until he is close.";
             case 5: return "Their keeper dropped " + c[Play.LOOSE] + " pucks. Be there and shoot again.";
-            default: k = c[Play.KNOCKED]; return "They knocked you off the puck " + (k == 1 ? "once" : k == 2 ? "twice" : k + " times") + ". Turn when they lean back.";
+            default: k = c[Play.KNOCKED]; return "They knocked you off the puck " + (k == 1 ? "once" : k == 2 ? "twice" : k + " times") + ". Turn round when they lean back.";
         }
     }
 
@@ -360,7 +360,7 @@ public final class App {
             case 3: return "Stand in their pass";
             case 4: return "Lunge only when he is close";
             case 5: return "Shoot again after a save";
-            default: return "Turn when they lean back";
+            default: return "Turn right round when they lean back";
         }
     }
 
@@ -490,14 +490,14 @@ public final class App {
                     int n = page * Places.EACH + i;
                     Rivals.Team t = Rivals.ALL[n];
                     boolean open = save.open(n);
-                    Model m = stand(best(t.kinds).id(), open ? t.coat : FROST, STAND[i][0], STAND[i][1], i % 2 == 0 ? 0.35f : -0.35f, 0.98f);
+                    Model m = stand(best(t.kinds).id(), open ? Gear.rival(save, t.coat) : FROST, STAND[i][0], STAND[i][1], i % 2 == 0 ? 0.35f : -0.35f, 0.98f);
                     m.a.fine = i < 3;
                     if (save.won[n]) { m.topple = i % 2 == 0 ? 1.42f : -1.42f; m.glum = true; }
                 }
                 break;
             case RIVAL: {
                 Rivals.Team t = Rivals.ALL[match];
-                for (int i = 0; i < 3; i++) stand(t.kinds[i].id(), t.coat, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : 5.4f - 0.25f * i - behind(), i == 0 ? -0.08f : i == 1 ? 0.35f : -0.4f, 1);
+                for (int i = 0; i < 3; i++) stand(t.kinds[i].id(), Gear.rival(save, t.coat), (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : 5.4f - 0.25f * i - behind(), i == 0 ? -0.08f : i == 1 ? 0.35f : -0.4f, 1);
                 break;
             }
             case RESULT:
@@ -834,7 +834,7 @@ public final class App {
         boolean sums = g > 4;
         ArrayList<int[]> list = new ArrayList<int[]>();
         if (!sums) for (int[] q : done.goals) list.add(new int[]{q[0], sort(q), 1, q[3]});
-        else for (int side = 0; side < 2; side++) for (int r = 0; r < 8; r++) {
+        else for (int side = 0; side < 2; side++) for (int r = 0; r < Play.COUNT.length; r++) {
             int c = 0;
             for (int[] q : done.goals) if (q[0] == side && sort(q) == r) c++;
             if (c > 0) list.add(new int[]{side, r, c, 0});
@@ -844,7 +844,8 @@ public final class App {
         y -= high + 22;
         u.tablet("bone", 40, y, 920, high, 1);
         dab(u, 250, y + 80, 46, mine);
-        dab(u, 750, y + 80, 46, t.coat);
+        final Coat theirs = Gear.rival(save, t.coat);
+        dab(u, 750, y + 80, 46, theirs);
         u.text(false, "" + done.score[0], 390, y + 84, 120, 1, Ui.INK, 1);
         u.text(false, "" + done.score[1], 610, y + 84, 120, 1, Ui.INK, 1);
         u.text(false, ":", 500, y + 76, 90, 1, Ui.INK, 1);
@@ -852,8 +853,8 @@ public final class App {
         for (int i = 0; i < rows; i++) {
             int[] q = list.get(i);
             float yy = y + 164 + (i + 0.5f) * step;
-            dab(u, 116, yy, 26, q[0] == 0 ? mine : t.coat);
-            String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper not there yet" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : Play.COUNT[q[1]]);
+            dab(u, 116, yy, 26, q[0] == 0 ? mine : theirs);
+            String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper not there yet" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : q[0] == 1 && q[1] == Play.ACROSS + 3 ? "Skated round your keeper" : Play.COUNT[q[1]]);
             u.fit(false, s, 164, yy + 2, 48, 620, 0, q[0] == 0 ? Ui.INK : 0x7A3426, 1);
             if (!sums) u.text(false, q[3] > 3 ? "extra" : "period " + q[3], 910, yy + 2, 38, 2, 0x8A6E50, 1);
         }
@@ -865,7 +866,7 @@ public final class App {
     }
 
     /** What a goal is counted under: those after a pass across have their own line. */
-    private static int sort(int[] goal) { return goal[1] == Match.SLID && goal[4] == 1 ? Play.ACROSS : goal[1]; }
+    private static int sort(int[] goal) { return goal[1] != Match.SLID ? goal[1] : goal[4] == 1 ? Play.ACROSS : goal[5] > 0 ? Play.ACROSS + goal[5] : goal[1]; }
 
     private void prize(Ui u) {
         final int n = Gear.PRIZE[match];

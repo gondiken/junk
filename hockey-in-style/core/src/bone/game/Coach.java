@@ -289,7 +289,7 @@ final class Coach {
         if (m.state != Match.PLAY) return;
         if (still < 0.1f) { lungeWait = -1; lunged = false; }
         float dx = m.px - b.x, dz = m.pz - b.z, d = U.len(dx, dz);
-        if (m.carrier == b || m.carrier == null && still > 0.5f) { fail(lunged ? "Turn when he leans back" : "He took it"); return; }
+        if (m.carrier == b || m.carrier == null && still > 0.5f) { fail(lunged ? "Turn round when he leans" : "He took it"); return; }
         if (lunged) {
             b.wantX = b.wantZ = 0;
             if (b.lunge <= 0 && m.carrier == me && b.slow <= 0.35f) win("Past him!");
@@ -379,7 +379,7 @@ final class Coach {
             case 4: x0 = m.all[0].x; z0 = m.all[0].z; x1 = m.px; z1 = m.pz; if (U.len(x1 - x0, z1 - z0) > 2.9f) return; break;
             case 5: x1 = 0.95f * s; z1 = g; break;
             case 6: if (m.carrier != m.all[0]) return; x1 = m.rink.w * s; z1 = (z0 + g + 3.6f) / 2 + 0.6f; p.w.path(x1, z1, m.all[1].x, m.all[1].z, 0.06f, -handT * 9, 0xFFC04A, 0.6f); break;
-            default: if (m.brain[1].winder == null) return; x0 = m.all[0].x; z0 = m.all[0].z; x1 = x0 + 3 * (m.all[3].x > x0 ? -1 : 1); z1 = z0 - 1; drag = true;
+            default: if (m.brain[1].winder == null) return; x0 = m.all[0].x; z0 = m.all[0].z; { float ax = x0 - m.all[3].x, az = z0 - m.all[3].z, al = Math.max(0.1f, U.len(ax, az)); x1 = x0 + (ax * 2.6f + az * 1.4f) / al; z1 = z0 + (az * 2.6f - ax * 1.4f) / al; } drag = true;
         }
         float t = (handT % 1.5f) / 1.5f, q = drag ? U.step(0.1f, 0.8f, t) : U.step(0.25f, 0.55f, t), al = U.sat(t * 8) * U.sat((1 - t) * 6);
         p.w.spot(x0, 0, z0, a);
