@@ -1,0 +1,85 @@
+Sounds of Basketball in Style
+
+The ball on the court, the dribble in one tune and the crowd are recordings by:
+
+- cribbler (CC0 1.0), <https://freesound.org/s/396309/>: bounces, rim, board
+- kyles (CC0 1.0), <https://freesound.org/s/453757/>: a drum in one tune
+- Gregor Quendel, "Free Crowd Cheering Sounds" (CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>),
+  shortened, filtered and faded for this game: the crowd's cheer
+
+The other effects, the drums and the notes are made from sounds of earshot (npm @storytype/sounds-earshot), made by Leon Lin,
+used under the MIT licence below. earshot made some of them from these public domain recordings:
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>: flick-paper, slide-paper
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>: flick-paper, slide-paper
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>: flick-paper, slide-paper
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710>: knock-hollow
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: hat-closed, shaker-tick, snare-fat, tambourine-hit, conga-muted, rim-click, hat-open, clap-group, conga-open, cajon-bass, note-marimba
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>: snare-tight, hat-closed, kick-punch, rim-click, hat-open
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html>: cloth-flag
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html>: cloth-flag
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html>: cloth-flag
+- "Swipe Whoosh" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/60007>: swipe-hand
+- "swish whip.wav (by blukotek)" by blukotek (CC0 1.0), <https://freesound.org/people/blukotek/sounds/254871>: whip-swish
+- "Metal barrier: Closure #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-closure-1-s2358.html>: gate-metal
+- "Metal barrier: Opening #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-opening-3-s2357.html>: gate-metal
+- "Footsteps, Shoe on Concrete" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html>: step-concrete
+- "Step, Shoe on Stone Staircase" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html>: step-concrete
+- "Copper saucepan base 8cm" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fond-casserole-en-cuivre-8cm-sample-s0384.html>: saucepan-hit
+- "Copper cooker bottom 10cm (Sample)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/copper-cooker-bottom-10cm-sample-s0386.html>: saucepan-hit
+- "Copper saucepan bottom 7 cm (Sample)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/copper-saucepan-bottom-7-cm-sample-s0385.html>: saucepan-hit
+- "Applause concert bar #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-5-s2483.html>: applause-audience
+- "Applause Concert Bar #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-4-s2482.html>: applause-audience
+- "Applause concert bar #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-3-s2481.html>: applause-audience
+- "Referee whistle sound.wav" by Rosa-Orenes256 (CC0 1.0), <https://freesound.org/people/Rosa-Orenes256/sounds/538422/>: whistle-referee
+- "Screeching tires #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/screeching-tires-2-s2369.html>: tyres-screech
+
+
+The tunes were written for this game (art/sounds.py).
+
+---
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
