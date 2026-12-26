@@ -29,7 +29,7 @@ final class Shaders {
 
     /** Everything inside the glass. vUv is the place in cells. */
     static final String SAND = HEAD
-        + "uniform sampler2D uGrid, uField, uWater, uStill, uPic, uPaint, uNoise, uSoft, uLine;\n"
+        + "uniform sampler2D uGrid, uField, uWater, uStill, uPic, uPaint, uNoise, uSoft, uLine, uMore;\n"
         + "uniform vec4 uTime, uEye, uBack, uShow, uTint;\n"
         // uTime: seconds, down (1 or -1), grain size in cells, glow; uEye: the middle of the view, tilt; uBack: colour of the light behind.
         + "const vec2 S = vec2(144.0, 272.0);\n"
@@ -83,6 +83,20 @@ final class Shaders {
         + "    float k = abs(a.y - b.y); float cr = 1.0 - smoothstep(0.0, 0.025, k); vec2 gr = vec2(texture(uField, (p + vec2(1.4, 0.0)) / S).a - texture(uField, (p - vec2(1.4, 0.0)) / S).a, texture(uField, (p + vec2(0.0, 1.4)) / S).a - texture(uField, (p - vec2(0.0, 1.4)) / S).a);\n"
         + "    vec3 tone = mix(vec3(0.58, 0.80, 0.90), vec3(0.86, 0.96, 0.99), smoothstep(0.35, 0.65, a.x * 0.5 + b.x * 0.5));\n"
         + "    tone = mix(tone, vec3(1.0), cr * 0.75 + step(0.62, a.y) * 0.16); tone *= 1.0 + dot(gr, vec2(0.18, 0.42)) * 0.9; tone += max(0.0, dot(gr, vec2(0.5, 0.8))) * 0.5; col = tone; }\n"
+        // Glass that has set: bottle green, with bright breaks.
+        + "  vec4 mo = texture(uMore, p / S); vec2 e1 = vec2(1.2, 0.0); if (mo.b > 0.40) { vec4 a = texture(uSoft, p / 34.0 + 0.21), b = texture(uSoft, p.yx / 24.0 + 0.6); float k = abs(a.y - b.y);\n"
+        + "    vec2 gr = vec2(texture(uMore, (p + e1.xy) / S).b - texture(uMore, (p - e1.xy) / S).b, texture(uMore, (p + e1.yx) / S).b - texture(uMore, (p - e1.yx) / S).b);\n"
+        + "    vec3 k3 = mix(vec3(0.05, 0.25, 0.22), vec3(0.13, 0.46, 0.38), smoothstep(0.3, 0.7, a.x)); k3 += (1.0 - smoothstep(0.0, 0.022, k)) * vec3(0.55, 0.75, 0.62) * 0.7; k3 = mix(vec3(0.02, 0.10, 0.10), k3, smoothstep(0.42, 0.72, mo.b)); k3 += max(0.0, dot(gr, vec2(0.45, 0.9))) * vec3(0.75, 0.85, 0.78); k3 *= 1.0 + min(0.0, dot(gr, vec2(0.45, 0.9))) * 0.6; col = k3; }\n"
+        // Molten glass: bright, with darker skin that drifts.
+        + "  if (mo.g > 0.34 && mo.b < 0.40) { vec4 a = texture(uSoft, p / 44.0 + vec2(t * 0.020, -g * t * 0.028)), b = texture(uSoft, p.yx / 27.0 - vec2(t * 0.016, t * 0.022)); float k = a.y * 0.6 + b.y * 0.4;\n"
+        + "    float up = 1.0 - smoothstep(0.35, 0.75, texture(uMore, (p - vec2(0.0, 2.0 * g)) / S).g); vec3 k3 = mix(vec3(0.86, 0.20, 0.03), vec3(1.0, 0.56, 0.08), smoothstep(0.36, 0.54, k)); k3 = mix(k3, vec3(1.0, 0.90, 0.46), smoothstep(0.54, 0.68, k));\n"
+        + "    k3 = mix(k3, vec3(0.30, 0.07, 0.05), smoothstep(0.40, 0.33, k) * 0.85); k3 = mix(k3, vec3(1.0, 0.93, 0.60), up * 0.8); k3 = mix(vec3(0.80, 0.20, 0.04), k3, smoothstep(0.34, 0.60, mo.g)); col = k3; }\n"
+        + "  else col += vec3(1.0, 0.40, 0.10) * mo.a * mo.a * 0.6 * (solid || inwall ? col * 2.0 : vec3(0.35));\n"
+        // Moss: tufts, straw-dry until they have drunk.
+        + "  vec2 pm = p + vec2(0.0, 2.6 * g * (texture(uSoft, vec2(p.x / 9.0, 0.37)).x - 0.4)); mo.r = texture(uMore, pm / S).r; if (mo.r > 0.16) { vec2 r3 = p / vec2(1.7, 3.0) + vec2(0.35 * sin(p.y * 0.5 + p.x * 0.23), 0.0), c3 = floor(r3); float best = 9.0, tone = 0.5, up = 0.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 n = c3 + vec2(i, j); vec4 v = texelFetch(uNoise, ivec2(n) & 255, 0); vec2 e = r3 - n - 0.5 - (v.xy - 0.5) * 0.8; float l = length(e) * (0.8 + 0.4 * v.w); if (l < best) { best = l; tone = v.z; up = e.y * g; } }\n"
+        + "    float body = mo.r - best * 0.30; if (body > 0.12) { float lush = texelFetch(uGrid, ivec2(p), 0).a; if (mo.r < 0.7) lush = texelFetch(uGrid, ivec2(p + (texture(uMore, (p + e1.xy) / S).r > mo.r ? vec2(2.0, 0.0) : texture(uMore, (p - e1.xy) / S).r > mo.r ? vec2(-2.0, 0.0) : texture(uMore, (p + e1.yx) / S).r > mo.r ? vec2(0.0, 2.0) : vec2(0.0, -2.0))), 0).a;\n"
+        + "      float own = smoothstep(tone * 0.8, tone * 0.8 + 0.2, lush); vec3 k3 = mix(mix(vec3(0.47, 0.44, 0.20), vec3(0.72, 0.68, 0.34), tone), mix(vec3(0.13, 0.42, 0.16), vec3(0.42, 0.74, 0.22), tone), own);\n"
+        + "      k3 *= 1.16 - 0.52 * best - 0.45 * up + (hs.z - 0.5) * 0.24; if (own > 0.9 && hs.w > 0.965) k3 = vec3(1.0, 0.98, 0.86); col = k3; } else if (mo.r > 0.22) col = vec3(0.98, 0.91, 0.74) * (0.80 + 0.26 * hs.z); }\n"
         // Stone that stays.
         + "  if (st.r > 0.5) { vec2 e = vec2(1.0, 0.0); vec2 gr = vec2(texture(uStill, (p + e.xy) / S).r - texture(uStill, (p - e.xy) / S).r, texture(uStill, (p + e.yx) / S).r - texture(uStill, (p - e.yx) / S).r);\n"
         + "    vec4 a = texture(uSoft, p / 62.0 + 0.13), b = texture(uSoft, p.yx / 140.0 + 0.7); float vein = 1.0 - smoothstep(0.0, 0.03, abs(a.y * 0.6 + b.y * 0.4 - 0.5));\n"

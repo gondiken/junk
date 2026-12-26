@@ -21,7 +21,7 @@ public final class Finger {
         float left = most;
         for (String[] w : all.get(app.bottleNow()).answer) {
             Sim s = app.sim();
-            if (w[0].equals("turn")) { float[] p = app.button("turn"); Tour.tap(p[0], p[1]); Tour.run(1.1f); left -= 1.1f; }
+            if (w[0].equals("turn")) { float[] p = app.button("turn"); if (p == null) return app.won(); Tour.tap(p[0], p[1]); Tour.run(1.1f); left -= 1.1f; }
             else if (w[0].equals("wait")) { Tour.run(Integer.parseInt(w[1]) / 240f); left -= Integer.parseInt(w[1]) / 240f; }
             else if (w[0].equals("settle")) { for (int i = 0; i < 1000 && s.still <= 40 && left > 0; i++, left -= Tour.DT) Tour.run(Tour.DT); }
             else {

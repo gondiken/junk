@@ -27,7 +27,7 @@ public final class Monkey {
                 else { x[f] += (r.nextFloat() - 0.5f) * w * 0.3f; y[f] += (r.nextFloat() - 0.5f) * w * 0.3f; app.touch(App.MOVE, f, x[f], y[f]); }
             }
             if (r.nextInt(1500) == 0) app.back();
-            if (r.nextInt(500) == 0) app.go(App.PLAY, r.nextInt(60));
+            if (r.nextInt(500) == 0) app.go(App.PLAY, r.nextInt(dig.game.Save.ALL));
             if (r.nextInt(3000) == 0) { app.away(); app = make(box, s, w, h, gl); down = new boolean[3]; }
             gl.skip = n % 30 != 0;
             long a = System.nanoTime();

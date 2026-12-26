@@ -75,12 +75,19 @@ public final class Check {
             Future<Run> zf = ex.submit(new Callable<Run>() { public Run call() { return play(l, lazy(l), 0, 1, false); } });
             Run z = zf.get();
             int ok = 0, rough = 0;
-            for (int k = 0; k < 20; k++) if (fs.get(k).get().won) { if (k < 10) ok++; else rough++; }
+            int fine = 0;
+            java.util.TreeSet<Integer> used = new java.util.TreeSet<Integer>();
+            for (int k = 0; k < 20; k++) if (fs.get(k).get().won) { if (k < 10) { ok++; used.add(fs.get(k).get().dug * 20 + k); if (l.stars(fs.get(k).get().dug) == 3) fine++; } else rough++; }
+            int most = 0, at = 0;
+            for (int q : used) if (at++ < 8) most = q / 20;
             StringBuilder p = new StringBuilder();
             for (Sim.Plant q : r.s.plants) p.append(' ').append(q.had).append('/').append(q.need);
             boolean good = r.won && ok >= 8;
             if (!good) bad++;
-            System.out.printf("%2d %s dug %4d best %4d  %4.1fs  shaky %d/10 %d/10  lazy %s  water %d %s%s%n", n + 1, r.won ? "ok " : "NO ", r.dug, l.best, r.steps / 240f, ok, rough, z.won ? "WINS" : "fails", r.s.water(), p, good ? "" : "   <<<<");
+            java.util.TreeMap<String, Integer> why = new java.util.TreeMap<String, Integer>();
+            for (int k = 0; k < 10; k++) { Run q = fs.get(k).get(); if (!q.won) { String t = q.s.burnt ? "burnt" : q.s.woken() ? "fox" : q.s.dry(l.turns) ? "dry" : "stuck"; why.put(t, why.containsKey(t) ? why.get(t) + 1 : 1); } }
+            if (!r.won) why.put(r.s.burnt ? "itself burnt" : r.s.woken() ? "itself fox" : r.s.dry(l.turns) ? "itself dry" : "itself stuck", 1);
+            System.out.printf("%2d %s dug %4d best %4d  %4.1fs  shaky %d/10 %d/10 3* %d digs %d  lazy %s  water %d %s%s%n", n + 1, r.won ? "ok " : "NO ", r.dug, l.best, r.steps / 240f, ok, rough, fine, most, z.won ? "WINS" : "fails", r.s.water(), p, (good ? "" : "   <<<<") + (why.isEmpty() ? "" : " " + why));
             int cx = (n - f) % 2 * (Sim.W * cols + 8), cy = (n - f) / 2 * (Sim.H + 4);
             for (int k = 0; k < cols; k++) g.drawImage(r.shots.get(k * (r.shots.size() - 1) / (cols - 1)), cx + k * Sim.W, cy, Sim.W, Sim.H, null);
             g.setColor(java.awt.Color.WHITE); g.drawString("" + (n + 1), cx + 4, cy + 28);
