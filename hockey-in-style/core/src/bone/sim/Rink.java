@@ -46,9 +46,13 @@ public final class Rink {
         return Math.max(0, Math.min(GL - 1, j)) * GW + Math.max(0, Math.min(GW - 1, i));
     }
 
+    /** Between goals and face-offs everybody goes gently and leaves the ice alone. */
+    public boolean gentle;
+
     /** A skate has passed over here. */
     public void cut(float x, float z, float amount) {
-        float a = amount * soft;
+        if (gentle) return;
+        float a = amount * soft * 0.42f;
         spread(x, z, a);
         spread(x + 0.45f, z, a * 0.45f);
         spread(x - 0.45f, z, a * 0.45f);

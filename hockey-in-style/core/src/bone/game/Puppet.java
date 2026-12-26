@@ -26,7 +26,7 @@ final class Puppet {
         s = null;
         n = 6 + k.side;
         a = new Actor("keeper", c);
-        a.scale = 1.12f;
+        a.scale = 1.07f;
         phase = n * 1.7f;
     }
 
@@ -45,6 +45,11 @@ final class Puppet {
         float since = m.time - 0.12f - 0.5f * U.hash(n * 5 + m.goals.size());
         a.x = x;
         a.z = z;
+        if (k != null) {
+            // The shield makes it wider on one side; what the rules guard lies evenly round its middle.
+            a.x += 0.09f * U.cos(f);
+            a.z -= 0.09f * U.sin(f);
+        }
         a.face = f;
         a.mood = party && since > 0 ? glad ? 1 : -1 : 0;
         if (s != null && s.out > 0) a.mood = -1;

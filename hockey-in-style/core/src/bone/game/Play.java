@@ -7,7 +7,7 @@ import bone.sim.*;
 public final class Play {
     static final String[] WHY = {"He was still sliding", "Rebound!", "He could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Past him"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper still sliding", "Rebounds", "Keeper could not see", "From close up", "Hard shots", "Empty net", "Past the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebounds", "Keeper could not see", "From close up", "Hard shots", "Empty net", "Past the keeper"};
 
     final Match m;
     final World w;
@@ -15,7 +15,7 @@ public final class Play {
     final int place;
     final Coat[] coat;
     private final Puppet[] puppets = new Puppet[8];
-    private final Actor[] film = new Actor[9];
+    final Actor[] film = new Actor[9];
     private final Actor puck;
     private final Actor[] crowd = new Actor[22];
     final Actor coach;
@@ -28,7 +28,8 @@ public final class Play {
 
     // Looking back.
     float back = -1;
-    private float backAt, freeze, shotFrame = -1;
+    float shotFrame = -1;
+    private float freeze;
     private int looks;
     private final boolean[] seen = new boolean[8];
     boolean lookBacks = true;
@@ -269,7 +270,7 @@ public final class Play {
         for (int i = 0; i < 6; i++) {
             Skater s = m.all[i];
             float c = U.cos(s.face) * 0.18f, n = U.sin(s.face) * 0.18f, side = U.abs(s.vx * U.cos(s.face) - s.vz * U.sin(s.face));
-            float deep = s.out > 0 || s.speed() < 0.4f ? 0 : 0.10f + 0.10f * U.sat(U.len(s.leanX, s.leanZ) / 14) + 0.12f * U.sat(side / 3);
+            float deep = m.rink.gentle || s.out > 0 || s.speed() < 0.4f ? 0 : 0.10f + 0.10f * U.sat(U.len(s.leanX, s.leanZ) / 14) + 0.12f * U.sat(side / 3);
             w.worn.skate(i * 2, s.x + c, s.z - n, deep);
             w.worn.skate(i * 2 + 1, s.x - c, s.z + n, deep);
         }
@@ -375,7 +376,7 @@ public final class Play {
         Sounds.hear(app, m, this);
         for (Match.Event e : m.events) {
             switch (e.what) {
-                case Match.SHOT: shotFrame = reel.now; break;
+                case Match.SHOT: shotFrame = reel.now; m.passWhite = 0; break;
                 case Match.HIT: kick = Math.max(kick, 0.5f * e.force); app.tick(0.7f * e.force); break;
                 case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) lungeAge = 0; break;
                 case Match.SAVE:
@@ -389,7 +390,7 @@ public final class Play {
                     kick = 0.8f;
                     cheer = 2;
                     app.tick(1);
-                    say(e.side == 0 ? "Goal!" : "They score", e.side == 0 ? Ui.GOLD : Ui.PALE, 1.7f);
+                    say(m.score[e.side] >= Match.ENOUGH ? "Seven goals: match over" : e.side == 0 ? "Goal!" : "They score", e.side == 0 ? Ui.GOLD : Ui.PALE, 1.7f);
                     break;
                 case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "He had no puck: one down" : "Foul: they are one down", Ui.PALE, 2.4f); break;
                 case Match.CATCH: case Match.STEAL:
@@ -397,6 +398,7 @@ public final class Play {
                     if (e.what == Match.STEAL && e.side == 1 && e.force > 0.9f) count[KNOCKED]++;
                     if (e.side == 1 && m.passWhite > 0.4f && m.flying < 0.1f && e.force < 0.5f) count[WHITE]++;
                     if (m.passWhite > 0.5f && e.what == Match.STEAL && e.side == 1 && m.flying < 0.1f && e.force < 0.5f) once(1, "White ice slowed it", 3);
+                    m.passWhite = 0;
                     break;
                 default:
             }
@@ -428,8 +430,14 @@ public final class Play {
         seen[m.why] = true;
         back = Math.max(reel.first(), shotFrame - 62);
         freeze = -1;
+        cut = true;
         letGo();
     }
+
+    private boolean cut;
+
+    /** Whether the beaten keeper was on the move when the shot came. */
+    private boolean sliding() { return Math.abs(m.keeperV) > 0.7f; }
 
     void skipLook() {
         if (!lookingBack()) return;
@@ -446,19 +454,41 @@ public final class Play {
         gold0 = g[0];
         gold1 = g[1];
         goldSide = m.scorer;
+        if (back >= shotFrame && m.why != Match.REBOUND && m.why != Match.OTHER) {
+            if (m.shotTo < 0) gold0 = Math.max(gold0, 0.9f);
+            else gold1 = Math.max(gold1, 0.9f);
+        }
+        if (m.why == Match.SLID && sliding() && back > shotFrame - 20) {
+            // Which way he was sliding.
+            Actor c = film[6 + 1 - m.scorer];
+            float to = Math.signum(m.keeperV), z = c.z + (m.scorer == 0 ? 0.75f : -0.75f);
+            w.path(c.x - to * 0.7f, z, c.x + to * 1.5f, z, 0.13f, -clock * 9, 0xFFC04A, 0.9f * U.sat((back - shotFrame + 20) / 8));
+        }
         net(gold0, gold1, m.scorer);
         w.mark(1, puck.x, puck.z, 0.8f, 0.8f, 0, 0, 0xFFB030, 0.7f);
-        // Low, behind the one who shoots, a little to the side.
+        // Behind the one who shoots, looking at the goal, with the puck and the whole goal in the picture.
         Keeper k = m.keeper[1 - m.scorer];
-        float line = k.line(m.rink), a = m.scorer == 0 ? -1 : 1, sx = m.shotFromX, sz = m.shotFromZ, d = Math.max(3, Math.abs(line - sz));
-        float tz = (sz + line) / 2, high = 3.4f + d * 0.30f, far = d * 0.5f + 5.5f / Math.max(0.42f, app.ui.wide / app.ui.tall) * 0.72f;
-        float ox = sx * 0.55f;
-        w.camX = U.ease(w.camX, ox, 6, dt);
-        w.camY = U.ease(w.camY, high, 6, dt);
-        w.camZ = U.ease(w.camZ, tz - a * far, 6, dt);
-        w.yaw = U.ease(w.yaw, m.scorer == 0 ? 0 : U.PI, 60, dt);
-        if (m.scorer == 1) w.yaw = U.PI;
-        w.pitch = U.ease(w.pitch, -U.atan2(high - 0.6f, far + 0.1f), 6, dt);
+        float line = k.line(m.rink), a = m.scorer == 0 ? -1 : 1, deep = Math.max(2.5f, (line - m.shotFromZ) * a);
+        float turn = 0.85f * U.clamp(U.atan2(m.shotFromX, deep), -0.8f, 0.8f), c = U.cos(turn), s = U.sin(turn);
+        float fx = -s, fz = a * c, rx = -fz, rz = fx;
+        float ax = puck.x, az = puck.z, l0 = 9, l1 = -9, f0 = 99, f1 = -99;
+        for (int i = 0; i < 3; i++) {
+            float px = i == 0 ? ax : (i * 2 - 3) * (Rink.MOUTH + 0.3f), pz = i == 0 ? az : line;
+            float l = px * rx + pz * rz, f = px * fx + pz * fz;
+            l0 = Math.min(l0, l);
+            l1 = Math.max(l1, l);
+            f0 = Math.min(f0, f);
+            f1 = Math.max(f1, f);
+        }
+        float side = (l0 + l1) / 2, wide = 0.52f * Math.min(1.2f, app.ui.wide / app.ui.tall);
+        float far = Math.max(3.2f, ((l1 - l0) / 2 + 0.9f) / wide - 0.4f * (f1 - f0)), high = 2.6f + 0.32f * (far + f1 - f0), mid = (f0 + f1) / 2, from = f0 - far;
+        float gx = rx * side + fx * from, gz = rz * side + fz * from, yaw = U.atan2(-fx, -fz), pitch = -U.atan2(high - 0.5f, mid - from);
+        if (cut) { cut = false; w.camX = gx; w.camY = high; w.camZ = gz; w.yaw = yaw; w.pitch = pitch; }
+        w.camX = U.ease(w.camX, gx, 5, dt);
+        w.camY = U.ease(w.camY, high, 5, dt);
+        w.camZ = U.ease(w.camZ, gz, 5, dt);
+        w.yaw = yaw;
+        w.pitch = U.ease(w.pitch, pitch, 5, dt);
         w.tan = 0.52f;
         if (back > end) skipLook();
     }
@@ -522,14 +552,16 @@ public final class Play {
         if (lookingBack()) {
             boolean held = back >= shotFrame;
             if (held) {
-                String t = WHY[m.why];
+                String t = m.why == Match.SLID && !sliding() ? "He was not there yet" : WHY[m.why];
                 float l = Math.min(860, u.width(true, t, 66)), a = U.sat(freeze * 6);
                 float yy = u.tall * 0.76f;
                 u.tablet(m.scorer == 0 ? "amber" : "bone", 500 - l / 2 - 50, yy, l + 100, 124, a);
                 u.fit(true, t, 500, yy + 64, 66, 860, 1, Ui.INK, a);
             }
-            u.sign("next", 930, u.tall - u.bottom - 70, 40, Ui.PALE, 0.9f);
-            u.text(false, "Look back", 80, u.tall - u.bottom - 70, 44, 0, Ui.PALE, 0.8f);
+            float yy = u.tall - u.bottom - 112;
+            u.tablet("dark", 350, yy, 300, 84, 0.9f);
+            u.text(false, "Look back", 376, yy + 43, 42, 0, Ui.PALE, 1);
+            u.sign("next", 612, yy + 42, 34, Ui.PALE, 1);
         }
     }
 

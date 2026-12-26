@@ -298,7 +298,9 @@ public final class App {
         int[] c = p.count;
         float[] weight = new float[Coach.COUNT];
         for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID) weight[3] += 2.0f;
-        weight[1] = 1.0f * c[Play.STILL];
+        int slid = 0;
+        for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
+        weight[1] = c[Play.STILL] - 1.5f * slid;
         weight[2] = 1.6f * c[Play.WHITE];
         weight[7] = 1.5f * c[Play.KNOCKED];
         weight[4] = 0.8f * c[Play.MISSED];
@@ -308,9 +310,7 @@ public final class App {
         adviceLesson = best;
         if (best >= 0) { save.lastAdvice = best; }
         else {
-            int ours = 0;
-            for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) ours++;
-            if (ours > 0) return ours == 1 ? "You made their keeper slide. More of that!" : ours + " goals past a sliding keeper. That is the way!";
+            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before their keeper was there. That is the way!";
             return "Make their keeper slide, then shoot at once.";
         }
         int k;

@@ -474,6 +474,7 @@ public final class Match {
     }
 
     public void step(float dt) {
+        rink.gentle = state != PLAY;
         time += dt;
         tick++;
         if (state == DRAW) {

@@ -11,7 +11,9 @@ public final class Hands {
     static DesktopGl gl;
     static float t;
     static String folder;
-    static int shots;
+    static int shots, tick;
+    /** Look backs picture by picture. */
+    static final boolean close = Boolean.getBoolean("close");
 
     /** A hand that turns what a robot wants into drags and swipes on the glass. */
     static final class Fingers extends Robots.Hand {
@@ -122,7 +124,7 @@ public final class Hands {
             } else if (p != null) {
                 if (p.lookingBack()) {
                     if (!looked) { looked = true; }
-                    if (Math.abs(since % 1f) < 0.017f) shot("lookback");
+                    if (close && p.back > p.shotFrame + 1 && p.back < p.shotFrame + 34 ? ++tick % 8 == 0 : Math.abs(since % 1f) < 0.017f) shot("lookback");
                 } else looked = false;
                 if (p.sweep >= 0) { if (p.sweep > 2f && p.sweep < 2.02f) shot("sweep"); if (p.swept) { shot("break"); press("next"); } }
                 else if (!p.lookingBack()) f.move(1 / 60f);
