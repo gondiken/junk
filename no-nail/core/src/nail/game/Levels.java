@@ -239,7 +239,7 @@ public final class Levels {
         Shears() { super("The toolbox", BLUE); h = 23; }
         Pole who; boolean more;
         public void set(Battle b) {
-            band(b, 5, 21.2f, 1.6f); who = b.friend(SCISSORS, 5, 12.8f, 40); float[][] n = {{2.4f, 11.0f}, {5, 9.6f}, {7.6f, 11.0f}, {7.6f, 14.3f}, {2.4f, 14.3f}, {2.2f, 7.6f}, {7.8f, 7.6f}, {2.4f, 4.2f}, {5, 2.4f}, {7.6f, 4.2f}}; for (float[] q : n) { Pole p = b.nest(q[0], q[1], 24, 1.1f, 99); p.fixed = true; } b.nest(5, 16.8f, 14, 1.2f, 16); b.nest(5, 5.8f, 18, 1.1f, 17); b.tin(1.8f, 18.2f, 2); b.tin(8.4f, 9.4f, 2); who.steady = true; b.f.puddle(8.8f, 17.6f, 0.8f, 0.9f);
+            band(b, 5, 21.2f, 1.6f); who = b.friend(SCISSORS, 5, 12.8f, 40); float[][] n = {{2.4f, 11.0f}, {5, 9.6f}, {7.6f, 11.0f}, {7.6f, 14.3f}, {2.4f, 14.3f}, {2.2f, 7.6f}, {7.8f, 7.6f}, {2.4f, 4.2f}, {5, 2.4f}, {7.6f, 4.2f}}; for (float[] q : n) { Pole p = b.nest(q[0], q[1], q[1] > 9 ? 17 : 22, 1.1f, 99); p.fixed = true; } b.nest(5, 16.8f, 14, 1.2f, 16); b.nest(5, 5.8f, 18, 1.1f, 17); b.tin(1.8f, 18.2f, 2); b.tin(8.4f, 9.4f, 2); who.steady = true; b.f.puddle(8.8f, 17.6f, 0.8f, 0.9f);
         }
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(SCISSORS, "They tied us in! / Tied ME in."); b.next(); } else if (b.stage == 1 && b.quiet()) { b.say(SCISSORS, "We cut chains. Watch."); b.show(SCISSORS, 5, 15.2f); b.next(); } else if (b.stage == 2 && b.since > 8) { b.unshow(); who.steady = false; b.next(); }
@@ -493,7 +493,7 @@ public final class Levels {
         Pole low, high; float hold;
         public void set(Battle b) { band(b, 5, 23.4f, 1.6f); low = b.tack(5, 21.4f, 0); high = b.tack(5, 3.0f, 0); low.steady = high.steady = true; b.f.maxTacks = 6; b.tin(2.0f, 17.6f, 2); b.tin(8.0f, 11.4f, 2); b.tin(2.2f, 6.6f, 2); b.nest(7.8f, 17.4f, 18, 1.1f, 17); b.nest(2.2f, 12.4f, 20, 1.0f, 17); b.nest(8.0f, 6.0f, 20, 1.0f, 18); b.nest(5, 9.4f, 20, 1.0f, 17); }
         float wait = 18; int n; public void tick(Battle b) {
-            if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "We need a chain, floor to shelf."); b.say(b.any(), "Tins and tacks can hold it too."); b.next(); }
+            if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "We need a chain, floor to shelf."); b.say(b.any(), "Tins and tacks can hold it too."); b.next(); } if (b.stage == 1 && b.since > 70) { b.say(NAIL, "I tack, we step on, I tack again."); b.next(); }
             wait -= Field.DT; if (wait <= 0) { wait = 15; n++; float x = n % 2 == 0 ? 0.9f : 9.1f, y = 4 + n * 5.3f % 16; b.f.flakes(x, y, 12 + n, 1.0f); if (n % 3 == 0) b.f.coin(x < 5 ? 0 : 10, y, x < 5 ? 3 : -3, 0.6f); }
             boolean on = joined(b.f, low, high); hold = on ? hold + Field.DT / 5 : Math.max(0, hold - Field.DT / 10); b.bar(on ? "Hold it!" : "Chain, floor to shelf", 0, Math.max(hold, 0.0f)); if (hold >= 1) b.win();
         }
@@ -511,7 +511,7 @@ public final class Levels {
             Field f = b.f; if (b.stage == 0 && b.since > 0.8f) { b.say(b.any(), "It's rising! Back to the middle!"); b.next(); }
             dry = Math.max(4.4f, dry - Field.DT * 0.075f); if (f.ticks % 6 == 0) for (int j = 0; j < f.ch; j++) for (int i = 0; i < f.cw; i++) { float dx = ((i + 0.5f) / Field.CELL - 5) * 1.35f, dy = (j + 0.5f) / Field.CELL - 10, v = ((float) Math.sqrt(dx * dx + dy * dy) - dry) * 0.6f + 0.5f; int o = j * f.cw + i; if (v > f.water[o]) f.water[o] = Math.min(1, v); }
             for (Pole p : f.poles) { if (p.kind == Pole.NEST && f.wet(p.x, p.y)) p.gone = true; if (p.kind == Pole.TIN && p.y != 10 && f.wet(p.x, p.y) && p.side != 0) p.gone = true; if (p.captain() && f.wet(p.x, p.y)) { float dx = 5 - p.x, dy = 10 - p.y, d = Math.max(0.1f, (float) Math.sqrt(dx * dx + dy * dy)); p.x += dx / d * 0.08f; p.y += dy / d * 0.08f; } }
-            wait -= Field.DT; int all = 12; if (n < all && (wait <= 0 || f.filings(1) < 3 && wait < 6)) { float a = n * 2.1f, x = 5 + 3.9f * (float) Math.cos(a), y = 10 + 7.5f * (float) Math.sin(a); f.flakes(x, y, 16 + n * 4, 1.4f); if (n % 3 == 1) f.lump(10 - x, 20 - y); if (n % 4 == 3) f.splinters(10 - x, y, 18, 1); n++; wait = 12; }
+            wait -= Field.DT; int all = 12; if (n < all && (wait <= 0 || f.filings(1) < 3 && wait < 6)) { float a = n * 2.1f, x = 5 + 3.9f * (float) Math.cos(a), y = 10 + 7.5f * (float) Math.sin(a); f.flakes(x, y, 14 + n * 3, 1.4f); if (n % 3 == 1) f.lump(10 - x, 20 - y); if (n % 4 == 3) f.splinters(10 - x, y, 18, 1); n++; wait = 12; }
             b.goal("Keep the middle dry", 9, all - n); if (f.count(Pole.TIN, 0) == 0) { b.lose("The last tin has rusted.", "Stay close, and keep the ring around the tin."); return; } if (n >= all && f.count(Pole.LUMP, 1) == 0) over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
