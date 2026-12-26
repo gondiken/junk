@@ -442,7 +442,7 @@ public final class Pond {
         f.feint = false;
         f.answered = false;
         f.stub = 1;
-        f.comes = f.strong = f.refuge = false;
+        f.comes = f.strong = f.refuge = f.jerked = false;
         f.moveLong = 1.05f - 0.25f * tired;
         // Whoever is near weeds or roots makes for them.
         int[] hide = move == 'A' || move == 'Z' || move == 'R' ? near(f, move == 'R' ? 2.4f : 2.0f) : null;
@@ -657,6 +657,7 @@ public final class Pond {
         t.wrong = wrong;
         // Jerked about in the middle of a long run, it does not wear itself out.
         if (f.strong && !f.refuge) f.strong = false;
+        f.jerked = f.strong;
         if (wrong) t.wrongs++;
         tell(slack ? SLACK : MISSED, f.x, f.y, t.who);
         scare(f);
@@ -667,15 +668,20 @@ public final class Pond {
         f.strong = false;
         t.streak = 0;
         if (f.refuge && (covered(f.x, f.y, Water.WEEDS) || covered(f.x, f.y, Water.ROOTS))) {
+            t.rub = covered(f.x, f.y, Water.ROOTS) ? 1 : 0;
+            if (f.jerked) {
+                // One mistake, paid for already: it was swiped the wrong way on its way in here.
+                tell(TANGLED, f.x, f.y, t.who);
+                return;
+            }
             t.missed++;
             t.tangled++;
             t.wrong = false;
-            t.rub = covered(f.x, f.y, Water.ROOTS) ? 1 : 0;
             if (!water.kind) t.due += (t.rub == 1 ? 0.60f : 0.50f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
             f.vigour = Math.min(1, f.vigour + 2 * t.power / grit(f));
             tell(TANGLED, f.x, f.y, t.who);
             scare(f);
-        } else {
+        } else if (!f.jerked) {
             f.vigour = Math.max(0, f.vigour - 2 * t.power / grit(f));
             if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
             f.turned = 0;

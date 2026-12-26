@@ -37,6 +37,8 @@ public final class Fish {
     public boolean comes, strong, refuge;
     /** Frightened by a fight close by, it keeps to its hiding place. */
     public boolean wary;
+    /** Swiped the wrong way during a strong run into cover. */
+    public boolean jerked;
     /** Bolts so far, darts left in a row of quick ones, and swipes that this one still takes. */
     public int bolts, darts, stub = 1;
     /** Seconds since it was turned, and since a swipe shook it without turning it. */
