@@ -1293,7 +1293,7 @@ public final class App {
             }
             float by = y + 210;
             paper("on", "Drive on", ink.W / 2, by, 640, 160, "red", 0xfff4d8, 66);
-            if (!save.stops.isEmpty()) paper("stops", "Back to an earlier stop", ink.W / 2, by + 200, 760, 150, "panel", INK, 52);
+            if (!save.stops.isEmpty()) paper("stops", "Back to an earlier stop", ink.W / 2, by + 200, 760, 150, "panel", INK, 52); else by -= 190;
             paper("album", "Postcards", ink.W / 2, by + 390, 640, 150, "panel", INK, 52);
             paper("coach", "Emil's advice", ink.W / 2, by + 580, 640, 150, "panel", INK, 52);
             paper("home", "To the first page", ink.W / 2, by + 770, 640, 150, "panel", INK, 52);

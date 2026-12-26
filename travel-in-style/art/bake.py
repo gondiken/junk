@@ -89,7 +89,7 @@ def bus():
 
 def parts():
     it = {n: f().image() for n, f in T.THINGS.items()}
-    for n in P.NAMES: h = P.headof(n, 0, 'calm').image(); it['h_' + n] = h.resize((150, 169), 1)
+    for n in P.NAMES: h = P.headof(n, 0, 'calm', 200).image(); it['h_' + n] = h.resize((150, 169), 1)
     print('parts', pack(it, 2048, 'parts', 88)); save(T.lens().image(), 'lens', 90); save(T.grain().image(), 'grain', 90); save(cave().image(), 'cave', 80, False)
 
 

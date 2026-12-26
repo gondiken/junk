@@ -121,7 +121,7 @@ def body(c, pose):
 MOODS = ('calm', 'blink', 'talk', 'glad', 'sad', 'wow')
 
 
-def head(c, turn, mood):
+def head(c, turn, mood, neck=262):
     """turn 0: to us; 1: towards the right."""
     s = Sheet(HW, HH, c.get('k', 1.0))
     skin, rx, ry = c['skin'], c.get('rx', 58), c.get('ry', 68)
@@ -129,8 +129,8 @@ def head(c, turn, mood):
     x, y = 120, 142
     d = t * rx * .30                       # features slide with the turn
     sh = dark(skin, .34)
-    s.fill(box(x - 16, y + 40, x + 16, 262, 9), dark(skin, .16), rough=.5)
-    s.dry(oval(x + 6, y + 62, 22, 14), dark(skin, .55), much=.7, soft=6, inside=box(x - 16, y + 40, x + 16, 262, 9))
+    s.fill(box(x - 16, y + 40, x + 16, neck, 9), dark(skin, .16), rough=.5)
+    s.dry(oval(x + 6, y + 62, 22, 14), dark(skin, .55), much=.7, soft=6, inside=box(x - 16, y + 40, x + 16, neck, 9))
     c['back'](s, x, y, d, t)
     ears = [(-1, 1)] if t else [(-1, 1), (1, 1)]
     for sd, _ in ears:
@@ -550,7 +550,7 @@ def rest():
 
 
 def bodyof(n, pose): rest(); return goat(pose, 'calm') if n == 'goat' else body(C[n], pose)
-def headof(n, turn, mood): rest(); return goathead(turn, mood) if n == 'goat' else head(C[n], turn, mood)
+def headof(n, turn, mood, neck=262): rest(); return goathead(turn, mood) if n == 'goat' else head(C[n], turn, mood, neck)
 
 
 if __name__ == '__main__':
