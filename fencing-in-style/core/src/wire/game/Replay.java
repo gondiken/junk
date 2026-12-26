@@ -38,7 +38,7 @@ final class Replay {
             case Duel.MISSED: x = lost.tipX; y = lost.tipY; break;
             case Duel.FOOLED: case Duel.EARLY: x = lost.handX * 0.45f + lost.tipX * 0.55f; y = lost.handY * 0.45f + lost.tipY * 0.55f; size = 0.34f; break;
             case Duel.CORNERED: x = lost.dir > 0 ? d.left : d.right; y = 0.10f; break;
-            case Duel.HOPPED: x = lost.headX; y = 0.35f; size = 0.34f; break;
+            case Duel.WALKED: case Duel.BACKED: case Duel.HOPPED: x = lost.headX; y = 0.35f; size = 0.34f; break;
             case Duel.LATE: x = won.handX; y = won.handY; break;
             case Duel.BOTH: x = (won.handX + lost.handX) / 2; y = (won.handY + lost.handY) / 2; size = 0.40f; break;
             default: x = won.tipX; y = won.tipY;

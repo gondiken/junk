@@ -30,11 +30,11 @@ public final class Rival {
         r("Bruno", 3.4f, "", "wind=.52 speed=1.7 recover=.65", "react=0.24 wobble=0.08 eager=.4 parry=0.22 hop=0.6 counter=0 punish=0.35 room=.35 dance=.8"),
         r("Rosa",  3.4f, "", "wind=.46 speed=1.9 recover=.6", "react=0.25 wobble=0.09 eager=1.5 parry=0.5 hop=0 counter=.15 punish=0.45 room=-.1 dance=.6 rush=.8"),
         // The kitchen: feints begin, and a shelf that is short.
-        r("Lotte", 3.4f, "", "wind=.46 speed=1.7", "react=0.25 wobble=0.08 eager=.8 parry=0.55 hop=0.15 counter=.05 punish=.5 feint=0.5 room=.08 dance=.6 learn=.35"),
+        r("Lotte", 3.4f, "", "wind=.46 speed=1.7", "react=0.26 wobble=0.1 eager=0.7 parry=0.45 hop=0.15 counter=.05 punish=0.35 feint=0.4 room=.08 dance=.6 learn=.35"),
         r("Hugo",  2.3f, "short", "wind=.45 speed=1.7", "react=0.25 wobble=0.08 eager=0.9 parry=0.52 hop=.1 counter=.1 punish=.45 feint=.2 room=.0 dance=.6 rush=.4 learn=.4"),
-        r("Ines",  3.4f, "", "wind=.44 speed=1.6", "react=0.24 wobble=0.08 eager=.45 parry=0.66 hop=.05 counter=.0 punish=.35 feint=.2 room=.0 dance=.35 learn=.3"),
+        r("Ines",  3.4f, "", "wind=.44 speed=1.6", "react=0.25 wobble=0.09 eager=.45 parry=0.52 hop=.05 counter=.0 punish=0.3 feint=.2 room=.0 dance=.35 learn=.3"),
         r("Karl",  3.2f, "", "wind=.46 arm=1.72 speed=1.4", "react=0.26 wobble=0.09 eager=.7 parry=0.52 hop=.0 counter=.15 punish=0.42 feint=.2 room=.1 dance=.5 learn=.45"),
-        r("Vera",  2.8f, "", "wind=.42 speed=1.9", "react=0.26 wobble=.1 eager=0.9 parry=0.55 hop=.2 counter=.1 punish=0.5 feint=.4 room=.1 dance=.8 learn=.4"),
+        r("Vera",  2.8f, "", "wind=.42 speed=1.9", "react=0.27 wobble=.1 eager=0.8 parry=0.48 hop=.2 counter=.1 punish=0.45 feint=0.3 room=.1 dance=.8 learn=.4"),
         // The harbour: the low line.
         r("Nils",  3.4f, "", "wind=.46 speed=1.6", "react=.265 wobble=.12 eager=1.0 parry=0.5 hop=.05 counter=.05 punish=.4 low=.9 feint=.1 room=.05 dance=.5 learn=.75"),
         r("Dora",  3.4f, "", "wind=.44 speed=1.7", "react=.265 wobble=.11 eager=.9 parry=0.5 hop=.1 counter=.05 punish=.5 low=.5 feint=.15 room=.05 dance=.6 learn=.75"),

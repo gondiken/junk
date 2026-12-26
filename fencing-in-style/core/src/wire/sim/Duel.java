@@ -27,8 +27,8 @@ public final class Duel {
     public final int[] thought = {0, 0};
     /** Why the last touch landed, seen from the one who was touched, and since when that was so. */
     public int why = -1; public double whyAt;
-    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, WHYS = 12;
-    private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9};
+    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, WHYS = 13;
+    private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9}, moved = {-9, -9};
     public Watcher watch;
     private final int[] was = {0, 0};
     private float pending = -1; private int pendingBy;
@@ -55,7 +55,7 @@ public final class Duel {
             if (a.act != was[i]) {
                 sinceAct[i] = clock;
                 if (a.act == Fencer.WIND) say(E_WIND, i); else if (a.act == Fencer.THRUST) say(E_LEAP, i); else if (a.act == Fencer.RECOVER && !a.stopped) say(E_SHORT, i);
-                else if (a.act == Fencer.PARRY) { thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) say(E_HOP, i); else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { thought[i]++; feinted[i] = clock; say(E_FEINT, i); }
+                else if (a.act == Fencer.PARRY) { moved[i] = clock; thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) { moved[i] = clock; say(E_HOP, i); } else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { thought[i]++; feinted[i] = clock; say(E_FEINT, i); }
                 was[i] = a.act;
             }
         }
@@ -112,7 +112,7 @@ public final class Duel {
             case Fencer.PARRY: if (b.covers()) { why = LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
             case Fencer.HOP: why = HOPPED; break;
             case Fencer.WIND: case Fencer.THRUST: why = LATE; whyAt = Math.max(whyAt, sinceAct[who]); break;
-            default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 ? FOOLED : b.v * b.dir > 0.25f || came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];
+            default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 && moved[i] > feinted[who] - 0.45 ? FOOLED : b.v * b.dir < -0.25f ? BACKED : b.v * b.dir > 0.25f || came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];
         }
     }
     private void point(int who) { last = who; if (who != 1) f[0].score++; if (who != 0) f[1].score++; phase = POINT; t = 0; pending = -1; quiet = 0; }

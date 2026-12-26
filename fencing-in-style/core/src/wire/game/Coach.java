@@ -44,8 +44,9 @@ final class Coach {
         words(a, s, words, shown, App.INK); if (hand >= 0) hand(s.over, s, hand, t);
     }
     /** Words of wire below the balance. */
-    static void words(App a, Stage s, String words, float shown, int color) {
-        Wire v = s.hang; v.warp = null; v.color(color, 0.6f); float k = 0.28f, y = Math.max(1.86f, s.cy + s.tall() / 2 - 0.84f), tw = s.letters.width(words, k); s.letters.write(v, words, s.cx - tw / 2, y, 0.12f, k, 0.0140f, shown);
+    static void words(App a, Stage s, String words, float shown, int color) { words(a, s, words, shown, color, 0); }
+    static void words(App a, Stage s, String words, float shown, int color, float aside) {
+        Wire v = s.hang; v.warp = null; v.color(color, 0.6f); float k = 0.28f, y = Math.max(1.86f, s.cy + s.tall() / 2 - 0.84f), tw = s.letters.width(words, k); s.letters.write(v, words, s.cx + aside - tw / 2, y, 0.12f, k, 0.0140f, shown);
     }
     private String last = "";
     /** A hand of wire that shows the movement, over the shelf at the lower right. */

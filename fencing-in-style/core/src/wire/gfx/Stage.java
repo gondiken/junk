@@ -125,7 +125,7 @@ public final class Stage {
         gl.into(-1); gl.viewport(w, h); gl.clear(0.3f, 0.3f, 0.3f); gl.depth(true, true); gl.blend(Gl.BLEND_OFF); gl.cull(false);
         if (wallB < 0) { float s = 40, y0 = -14, y1 = 14; wallB = gl.buffer(new float[]{-s, y0, 0, s, y0, 0, s, y1, 0, -s, y0, 0, s, y1, 0, -s, y1, 0}, 18, false); }
         if (left != builtL || right != builtR) board();
-        gl.use(pl); int[] n = u[2]; light(n); gl.set4(n[SHELF], left - 0.25f - 9 * shade, right + 0.25f + 9 * shade, DEEP, tilt); gl.set4(n[MAP], mx, my, 0.5f / hx, 0.5f / hy); gl.set4(n[WIN], win[0] + winX, win[1], win[2], 0);
+        gl.use(pl); int[] n = u[2]; light(n); gl.set4(n[SHELF], left - 0.25f - 9 * shade, right + 0.25f + 9 * shade, DEEP + 9 * shade, tilt); gl.set4(n[MAP], mx, my, 0.5f / hx, 0.5f / hy); gl.set4(n[WIN], win[0] + winX, win[1], win[2], 0);
         gl.bindTexture(0, plaster); gl.bindTexture(1, relief); gl.bindTexture(2, sWall); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(wallB, new int[]{3}); gl.drawTriangles(0, 6);
         gl.use(po); n = u[3]; light(n); gl.setMatrix(n[MVP], tipped); gl.set4(n[MAP], mx, bz, 0.5f / hx, 0.5f / 0.62f); gl.bindTexture(0, oak); gl.bindTexture(1, grain); gl.bindTexture(2, sShelf); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(woodB, new int[]{3, 3, 2}); gl.drawTriangles(0, boardN);
         gl.use(pw); n = u[0]; light(n); gl.setMatrix(n[MVP], tipped); draw(live, n[MOVE], HERE); gl.setMatrix(n[MVP], mvp); draw(hang, n[MOVE], HERE); for (int i = 0; i < still.size(); i++) draw(still.get(i), n[MOVE], moves.get(i));

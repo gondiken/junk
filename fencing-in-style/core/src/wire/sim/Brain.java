@@ -58,6 +58,8 @@ public final class Brain {
             if (it.act == Fencer.WIND) {
                 seenAt = (float) d.clock; float late = react(); if (it.riposte) late *= 0.75f;
                 float learnt = h.learn * plain, p = h.parry + (1 - h.parry) * Math.max(learnt * 0.85f, read() * 0.95f); p *= 1 - 0.55f * ease * mild();
+                // With no room behind, nerves fail, unless it has seen the same lunge too often.
+                if ((me.dir > 0 ? me.x - d.left : d.right - me.x) < 0.35f) p *= 0.40f + 0.60f * Math.min(1, 1.5f * plain);
                 boolean near = gap < its + (it.running ? 1.05f : 0.12f);
                 boolean edge = !near && gap < its + 0.75f && me.v * me.dir > -0.2f;
                 float q = r.nextFloat(); answer = !near ? edge ? BACK : NONE : q < p ? PARRY : q < p + h.hop ? HOP : q < p + h.hop + h.counter ? COUNTER : BACK;
