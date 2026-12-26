@@ -12,8 +12,8 @@ public final class Brain {
     private float answerAt = -1; private int answer, answerLine; private float seenAt = -1;
     private int sawAct = -1; private float feintAt = -1; private int feintTurns; private boolean follow;
     private float openAt = -1;
-    /** What the other tends to do: plain lunges, and parries at the first sign. */
-    private float plain = 0.25f, jumpy = 0, lowly = 0.2f;
+    /** What the other tends to do: plain lunges, parries at the first sign, and lunges taken back. */
+    private float plain = 0.25f, jumpy = 0, tricky = 0;
     private static final int NONE = 0, PARRY = 1, HOP = 2, COUNTER = 3, BACK = 4;
 
     public Brain(Duel d, int side, Habit h, long seed) { this.d = d; me = d.f[side]; it = d.f[1 - side]; this.h = h; r = new Random(seed); }
@@ -48,7 +48,7 @@ public final class Brain {
 
     /** The distance there will be when a lunge begun now arrives: one that hangs in a lunge is about to draw back. */
     private float soon(float gap) {
-        float left = it.act == Fencer.RECOVER ? it.kit.recover * 0.42f - it.t : it.act == Fencer.OPEN ? 0.62f * 0.42f - it.t : 9, arrive = (me.chance > 0 ? 0.10f : me.kit.wind) + 0.06f;
+        float left = it.act == Fencer.RECOVER ? it.back() * 0.42f - it.t : it.act == Fencer.OPEN ? 0.62f * 0.42f - it.t : 9, arrive = (me.chance > 0 ? 0.10f : me.kit.wind) + 0.06f;
         return left > arrive ? gap : gap + it.out * Math.min(1, (arrive - left) * 5);
     }
     /** Notices what the other begins to do, once each time. */
@@ -73,13 +73,16 @@ public final class Brain {
                 if (d.clock - lastWind > 0.5) { plain += (1 - plain) * 0.26f; } lastWind = d.clock;
             } else if (old == Fencer.WIND && it.act == Fencer.GUARD) {
                 // The lunge was taken back. Quick eyes stop in time.
-                plain *= 0.55f; if (answerAt - d.clock > react() * 0.8f) answerAt = -1;
+                plain *= 0.55f; if (answerAt - d.clock > react() * 0.8f || roll(tricky * h.learn * 1.4f * (1 - 0.6f * ease))) answerAt = -1;
+                // One who fakes every time is no longer believed.
+                tricky += (1 - tricky) * 0.24f;
             } else if (it.act == Fencer.PARRY) { jumpy += ((me.act == Fencer.WIND || me.sinceFeint < 0.3f ? 1 : 0.5f) - jumpy) * 0.25f; if (gap < mine - 0.05f && roll(h.punish)) openAt = (float) d.clock + react() + 0.04f; }
+            else if (it.act == Fencer.THRUST) { if (it.sinceFeint > 1.1f) tricky *= 0.72f; }
             else if (it.act == Fencer.RECOVER || it.act == Fencer.HOP) { if (roll(Math.max(h.punish, h.learn * plain * 1.6f) * (1 - 0.5f * ease * mild()))) openAt = (float) d.clock + react() * 0.65f; }
         }
         // One who parries is not one who only lunges.
         if (me.act == Fencer.OPEN && !beaten) plain *= 0.45f; beaten = me.act == Fencer.OPEN;
-        if (it.act == Fencer.GUARD) { plain *= 0.9995f; jumpy *= 0.9995f; }
+        if (it.act == Fencer.GUARD) { plain *= 0.9995f; jumpy *= 0.9995f; tricky *= 0.9998f; }
     }
     private double lastWind = -9; private boolean beaten;
 

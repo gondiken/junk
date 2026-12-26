@@ -12,12 +12,12 @@ public final class Stage {
     private static final String WIRE_F = HEAD + LIGHT + "uniform vec4 u_eye; uniform vec4 u_wall; uniform vec4 u_wood; varying vec3 v_pos; varying vec3 v_nor; varying vec4 v_col; varying vec2 v_run;\n"
         + "float h(float p){ return fract(sin(mod(p,997.0)*12.9898)*4375.85); }\n"
         + "float wave(float p){ float i=floor(p),f=p-i; f=f*f*(3.0-2.0*f); return mix(h(i),h(i+1.0),f); }\n"
-        + "void main(){ vec3 n=normalize(v_nor); vec3 e=normalize(u_eye.xyz-v_pos); vec3 l=normalize(u_lamp.xyz-v_pos); float g=v_col.a;\n"
+        + "void main(){ vec3 n=normalize(v_nor); vec3 e=normalize(u_eye.xyz-v_pos); vec3 l=normalize(u_lamp.xyz-v_pos); float g=min(v_col.a,0.95); float hot=clamp(v_col.a-1.0,0.0,1.0);\n"
         // Worked by hand: dull and bright lengths, streaks along it, and nips from the pliers where bare metal shows.
         + " float along=wave(v_run.x*0.45); float dull=0.66+0.42*wave(v_run.x*0.17+40.0)+0.10*sin(v_run.y*4.0+along*5.0); float cell=floor(v_run.x/13.0); float at=v_run.x/13.0-cell; float nip=step(0.52,h(cell+3.0))*smoothstep(0.10,0.02,abs(at-0.2-0.6*h(cell)))*smoothstep(-0.1,0.9,sin(v_run.y+6.28*h(cell+9.0)))*smoothstep(0.35,0.6,g)*step(g,0.92); vec3 base=mix(v_col.rgb,v_col.rgb*0.55+vec3(0.13,0.12,0.105),nip*0.8);\n"
         + " vec3 r=reflect(-e,n); float up=r.y*0.5+0.5; vec3 room=mix(u_wood.rgb*0.45,u_wall.rgb*0.75,smoothstep(0.35,0.62,up)); room=mix(room,u_glow.rgb*0.95,smoothstep(0.80,0.97,dot(r,normalize(l+vec3(0.0,0.35,0.0)))));\n"
         + " float p=pool(v_pos); float d=max(dot(n,l),0.0); float f=pow(1.0-max(dot(n,e),0.0),4.0); vec3 hv=normalize(l+e); float nh=max(dot(n,hv),0.0); float s=pow(nh,38.0)*(0.25+1.25*along*along)+pow(nh,160.0)*2.2*along+nip*pow(nh,8.0)*0.35;\n"
-        + " vec3 amb=mix(u_wood.rgb,u_wall.rgb,n.y*0.4+0.6)*0.55*u_glow.a*(0.4+0.6*p); vec3 c=base*(amb+u_glow.rgb*d*1.05*p)*dull; c+=(room*(0.10+0.55*f)*g*dull+u_glow.rgb*s*1.3*g)*p; gl_FragColor=vec4(tone(c),1.0); }";
+        + " vec3 amb=mix(u_wood.rgb,u_wall.rgb,n.y*0.4+0.6)*0.55*u_glow.a*(0.4+0.6*p); vec3 c=base*(amb+u_glow.rgb*d*1.05*p)*dull; c+=(room*(0.10+0.55*f)*g*dull+u_glow.rgb*s*1.3*g)*p; gl_FragColor=vec4(mix(tone(c),vec3(1.0,0.60,0.02)*(0.72+0.38*max(dot(n,e),0.0)),hot),1.0); }";
     private static final String FLAT_V = HEAD + "attribute vec3 a_pos; attribute vec3 a_nor; uniform mat4 u_mvp; uniform vec4 u_move; uniform vec4 u_fat; void main(){ gl_Position=u_mvp*vec4(a_pos*u_move.w+u_move.xyz+a_nor*u_fat.x,1.0); gl_Position.z=0.0; }";
     private static final String FLAT_F = HEAD + "uniform vec4 u_col; void main(){ gl_FragColor=u_col; }";
     private static final String WALL_V = HEAD + "attribute vec3 a_pos; uniform mat4 u_mvp; varying vec3 v_pos; void main(){ v_pos=a_pos; gl_Position=u_mvp*vec4(a_pos,1.0); }";
@@ -56,7 +56,7 @@ public final class Stage {
     public float cx = 0, cy = 1.02f, wide = 6.2f, eyeUp = 1.75f, back = 9.5f;
     /** The lamp's own swing, and how tight its pool of light is. */
     public float winX = 0, eyeX = 0, lampX = 0, pool = 0, poolX = 0, poolY = 1;
-    public float left = -3.4f, right = 3.4f; /** Height of the shelf's ends when it rocks: rise per metre. */ public float tilt = 0;
+    /** Draws the shade under the shelf out to both sides, for something to be read there: 0 to 1. */ public float shade = 0; public float left = -3.4f, right = 3.4f; /** Height of the shelf's ends when it rocks: rise per metre. */ public float tilt = 0;
     private int pw, pf, pl, po; private int[][] u = new int[4][]; private int boardN; private int plaster, relief, oak, grain, sWall, sShelf, fWall, fShelf, wallB, woodB; private float builtL = 99, builtR = 99;
     private final float[] turn = new float[16], tipped = new float[16], sm2 = new float[16], mvp = new float[16], proj = new float[16], view = new float[16], sm = new float[16]; private final Files files; private float ex, ey, ez, pitch, tanV;
     private static final String[] NAMES = {"u_mvp", "u_move", "u_lamp", "u_glow", "u_dim", "u_pool", "u_eye", "u_wall", "u_wood", "u_fat", "u_col", "u_shelf", "u_map", "u_win", "u_tex", "u_rel", "u_sha"};
@@ -125,7 +125,7 @@ public final class Stage {
         gl.into(-1); gl.viewport(w, h); gl.clear(0.3f, 0.3f, 0.3f); gl.depth(true, true); gl.blend(Gl.BLEND_OFF); gl.cull(false);
         if (wallB < 0) { float s = 40, y0 = -14, y1 = 14; wallB = gl.buffer(new float[]{-s, y0, 0, s, y0, 0, s, y1, 0, -s, y0, 0, s, y1, 0, -s, y1, 0}, 18, false); }
         if (left != builtL || right != builtR) board();
-        gl.use(pl); int[] n = u[2]; light(n); gl.set4(n[SHELF], left - 0.25f, right + 0.25f, DEEP, tilt); gl.set4(n[MAP], mx, my, 0.5f / hx, 0.5f / hy); gl.set4(n[WIN], win[0] + winX, win[1], win[2], 0);
+        gl.use(pl); int[] n = u[2]; light(n); gl.set4(n[SHELF], left - 0.25f - 9 * shade, right + 0.25f + 9 * shade, DEEP, tilt); gl.set4(n[MAP], mx, my, 0.5f / hx, 0.5f / hy); gl.set4(n[WIN], win[0] + winX, win[1], win[2], 0);
         gl.bindTexture(0, plaster); gl.bindTexture(1, relief); gl.bindTexture(2, sWall); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(wallB, new int[]{3}); gl.drawTriangles(0, 6);
         gl.use(po); n = u[3]; light(n); gl.setMatrix(n[MVP], tipped); gl.set4(n[MAP], mx, bz, 0.5f / hx, 0.5f / 0.62f); gl.bindTexture(0, oak); gl.bindTexture(1, grain); gl.bindTexture(2, sShelf); gl.sampler(n[TEX], 0); gl.sampler(n[REL], 1); gl.sampler(n[SHA], 2); gl.bind(woodB, new int[]{3, 3, 2}); gl.drawTriangles(0, boardN);
         gl.use(pw); n = u[0]; light(n); gl.setMatrix(n[MVP], tipped); draw(live, n[MOVE], HERE); gl.setMatrix(n[MVP], mvp); draw(hang, n[MOVE], HERE); for (int i = 0; i < still.size(); i++) draw(still.get(i), n[MOVE], moves.get(i));

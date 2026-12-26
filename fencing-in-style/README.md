@@ -7,7 +7,18 @@ computer, or by two people on one screen.
 - Tap or hold still to parry, swipe down to parry low. A parry gives you a moment to strike back: touch again.
 - Flick back to hop away. Flick forward and pull back to show a lunge that never comes.
 - The coloured wire along the shelf shows how far your lunge reaches. A ring round the rival's bead means it would touch.
+- A blade that is away can't parry, and turns golden: strike then. Blades go away after a parry, a miss, a fake that was believed, or a hop.
 - First to five touches wins. Both at once counts for both. Stepping off the shelf loses a touch.
+
+## How it teaches
+
+One rule, strike while their blade is away, and four ways to get there. The parts are meant to be reused in other games.
+
+- Lessons (`Drill`): the coach sets up one real situation and is always ready, so only the idea works. Help fades with success. Each lesson comes once,
+  before the rival it helps against, and hangs on the road to be repeated.
+- Reasons (`Duel.why`, `Why`): each touch is told in two to four words. A reason that is still new, or that keeps costing touches, is shown again slowly
+  and stops where it was decided (`Replay`).
+- After a fight the touches are counted by reason. After a loss the coach offers the lesson against the most common one.
 
 Thirty rivals in six rooms, each with its own way of fencing: some feint, some go low, some run, some fence on a rocking shelf, by a swinging lamp,
 or behind a screen that shows only a shadow. Every rival leaves something to wear or to fence with. After five wins there is also an endless line of
@@ -23,10 +34,12 @@ Set `FENCE_KEYSTORE` to the release key. An update must be signed with the same 
 
     ./check.sh
     ./desk.sh && ./run.sh wire.desktop.Tour out 1200 540 'seen=1;won=8;taught=7' wait=1 tap=0.5,0.52 wait=4 shot    # pictures, see Tour.java
+    ./run.sh wire.desktop.Bout build/again.png 'seen=1;won=2;offered=31' thinker 5 again 900 405    # how a touch is explained; also told, end, lost
+    ./run.sh wire.desktop.Lessons build/lesson.png 0 0.5    # one lesson in 24 pictures
     ./run.sh wire.desktop.Icon android/res build/icon.png
 
 In the tables that `Robot` prints, the players that repeat one move (still, tap, stab, walkstab, hopstab, mash, onlyparry, stabtap) should do worse and
-worse, while thinker and good keep winning. In a career, `30(4@22)` means all thirty beaten, with at most 4 lost fights in a row, against rival 22.
+worse, while thinker and good keep winning. The players with one idea of the coach's (misser, faker, presser) should beat the first rivals it helps against. In a career, `30(4@22)` means all thirty beaten, with at most 4 lost fights in a row, against rival 22.
 
 ## Layout
 

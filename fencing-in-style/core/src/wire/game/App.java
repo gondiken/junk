@@ -16,6 +16,8 @@ public final class App {
     private int w = 1, h = 1; private float dp = 2, safeL, safeR; int screen = HOME; private float in, time; private boolean ready;
     // The fight.
     Duel d; Brain brain; final Body[] body = new Body[2]; final Look[] looks = new Look[2]; int rival; boolean two, line; int lives, run; Coach coach;
+    /** The lesson going on; what came before each touch, shown again; why each touch landed, for both sides; and the lesson that a lost fight asks for. */
+    Drill drill; private final Replay again = new Replay(); private int due = -1, dueWho, replays, advice = -1; private final int[][] tally = new int[2][Duel.WHYS]; private String because; private int becauseWho; private float becauseIn; private Wire master;
     private float slow = 1, slowFor, zoom, placeAt, over, leftover, fright, swing, shakeCam; private Wire still; private int stillAt = -1; private float stillL, stillR; private int ringsA, ringsB; private boolean won, fresh; private float prizeT = -1; private boolean paused; private boolean asked;
     private final float[] burst = new float[6], burst2 = new float[6]; private float flyT = -1, flyX, flyY, flyX2, flyY2; private int flyWho; private float ghostly;
     // The road and the rack.
@@ -28,7 +30,7 @@ public final class App {
     }
     private void mine() { Gear.dress(looks[0], save.wear); looks[0].color = RED; looks[0].nose = 1; looks[0].hair = 6; looks[0].cheer = 0; }
     private void keep() { p.save(save.write()); }
-    public String where() { return new String[]{"home", "road", "rack", "fight"}[screen] + (d != null && screen == FIGHT ? " " + rival + " " + d.f[0].score + ":" + d.f[1].score + (d.phase == Duel.OVER ? " over" : "") + (paused ? " paused" : "") : ""); }
+    public String where() { return new String[]{"home", "road", "rack", "fight"}[screen] + (d != null && screen == FIGHT ? " " + rival + " " + d.f[0].score + ":" + d.f[1].score + (d.phase == Duel.OVER ? " over" : "") + (paused ? " paused" : "") + (drill != null ? " lesson " + drill.kind + " " + drill.got : "") + (again.on ? " again" : "") : ""); }
 
     // ---- The device ---------------------------------------------------------------------------------------------------
     public synchronized void created(Gl g) { s.created(g); ready = true; }
@@ -43,20 +45,30 @@ public final class App {
     private void leave() { go(two || line ? HOME : ROAD); }
 
     void go(int to) {
-        screen = to; in = 0; paused = false; d = null; s.pool = 0; s.lampX = 0; s.tilt = 0; s.winX = 0; ghostly = 0; for (Body b : body) { b.restart(); b.rest = false; b.masked = false; b.mood = 0.2f; b.sad = false; } mine(); sound.scene(0, Math.min(5, save.won / 5)); roadGoal = -1; roadV = 0; poseT = 0; shown = -1; if (to == ROAD) road = Math.min(save.won, Save.ROAD - 1) * GAP;
+        screen = to; in = 0; s.shade = 0; paused = false; d = null; drill = null; again.clear(); s.pool = 0; s.lampX = 0; s.tilt = 0; s.winX = 0; ghostly = 0; for (Body b : body) { b.restart(); b.rest = false; b.masked = false; b.mood = 0.2f; b.sad = false; } mine(); sound.scene(0, Math.min(5, save.won / 5)); roadGoal = -1; roadV = 0; poseT = 0; shown = -1; if (to == ROAD) road = Math.min(save.won, Save.ROAD - 1) * GAP;
         if (to == HOME) { Look l = Cast.look(Math.min(save.won, Save.ROAD - 1)); looks[1] = l; body[1] = new Body(l, -1, 2.1f); body[1].masked = false; }
     }
 
     // ---- A fight ------------------------------------------------------------------------------------------------------
     /** Begins a fight against a rival of the road. */
     void fight(int who) { two = line = false; begin(who, 5); }
+    /** The next thing on the road: the coach, if there is something to learn before the next rival, or that rival. */
+    void next() { int k = waiting(); if (k >= 0) learn(k, Math.min(save.won, Save.ROAD - 1)); else fight(Math.min(save.won, Save.ROAD - 1)); }
+    /** The lesson that comes before the next rival, or -1. */
+    private int waiting() { for (int k = 0; k < Drill.COUNT; k++) if (Drill.BEFORE[k] >= 0 && Drill.BEFORE[k] <= save.won && (save.offered >> k & 1) == 0) return k; return -1; }
+    /** A lesson with the coach; after it comes the fight against this rival. */
+    void learn(int kind, int then) {
+        two = line = false; begin(then, 5); drill = new Drill(this, kind); save.offered |= 1 << kind; keep(); coach = null; looks[1] = Drill.look(); body[1] = new Body(looks[1], -1, 2.1f); body[1].shows = true;
+        d = new Duel(Gear.kit(save.wear), Drill.kit()); d.watch = watch(); brain = null; drill.shelf(d); d.start(); sound.scene(1, 0);
+    }
     private void begin(int who, int goal) {
         screen = FIGHT; in = 0; rival = who; mine(); Rival r = Rival.ALL[who]; Kit k = Gear.kit(save.wear); looks[1] = two ? friend() : Cast.look(who); body[0] = new Body(looks[0], 1, 0.3f); body[1] = new Body(looks[1], -1, 2.1f + who);
         float ease = two || line || who < save.won ? 0 : Math.min(1, save.lost * 0.2f); d = new Duel(k, two ? k.copy() : r.kit.gentle(ease)); if (two) { d.left = -3.4f; d.right = 3.4f; } else r.shelf(d); d.goal = goal; d.rocks = !two && r.has("rock") ? 0.05f : 0; d.start(); brain = two ? null : new Brain(d, 1, r.habit, 1000 + who * 77 + save.lost * 13 + (long) (time * 60)); if (brain != null) brain.ease = ease;
-        d.watch = new Duel.Watcher() { public void event(int kind, int i) { happened(kind, i); } }; paused = asked = false; prizeT = -1; ringsA = ringsB = 0; flyT = -1; burst[0] = burst2[0] = 9; slow = 1; slowFor = 0; over = 0; leftover = 0; swing = 0; ghostly = 0; for (Finger f : fingers) f.on = false;
+        d.watch = watch(); drill = null; again.clear(); due = advice = -1; replays = 0; because = null; for (int[] q : tally) java.util.Arrays.fill(q, 0); paused = asked = false; prizeT = -1; ringsA = ringsB = 0; flyT = -1; burst[0] = burst2[0] = 9; slow = 1; slowFor = 0; over = 0; leftover = 0; swing = 0; ghostly = 0; for (Finger f : fingers) f.on = false;
         coach = two || line ? null : Coach.on(this, who); sound.scene(1, who / 5); sound.heat(0);
-        for (Body b : body) { b.masked = false; b.mood = 0.1f; }
+        for (Body b : body) { b.masked = false; b.mood = 0.1f; b.shows = true; }
     }
+    private Duel.Watcher watch() { return new Duel.Watcher() { public void event(int kind, int i) { happened(kind, i); } }; }
     private Look friend() { Look l = Cast.look(3); Gear.dress(l, save.wear); l.color = TEAL; l.metal = 0x4a2e1c; return l; }
     /** A line of rivals, one touch each, until three rings are lost. */
     void longLine() { two = false; line = true; lives = 3; run = 0; begin(lineRival(0), 1); }
@@ -64,7 +76,7 @@ public final class App {
 
     private void flash(float x, float y, float z, int kind) { burst[0] = 0; burst[1] = x; burst[2] = y; burst[3] = z; burst[4] = kind; }
     private void happened(int kind, int i) {
-        float pan = (d.f[i].x - s.cx) / 4; if (coach != null) coach.event(kind, i);
+        float pan = (d.f[i].x - s.cx) / 4; if (coach != null) coach.event(kind, i); if (drill != null) drill.event(kind, i);
         switch (kind) {
             case Duel.E_WIND: sound.wind(i, pan); break;
             case Duel.E_LEAP: sound.leap(pan, d.f[i].running); break;
@@ -75,8 +87,8 @@ public final class App {
             case Duel.E_HIT: case Duel.E_BOTH: {
                 for (int k = 0; k < 2; k++) if (kind == Duel.E_BOTH || k == i) { body[1 - k].quiver(1); Body b = body[k]; if (k == 1 && kind == Duel.E_BOTH) System.arraycopy(burst, 0, burst2, 0, 6); flash(d.f[1 - k].body() + d.f[1 - k].dir * 0.10f, b.tipY, 0.75f, k == 0 ? 2 : 3); }
                 body[1].late = kind == Duel.E_BOTH ? 0.28f : 0;
-                sound.hit(pan, i == 0 || kind == Duel.E_BOTH); p.tick(1); slow(0.18f, 0.22f); fright = 1; score(kind == Duel.E_BOTH ? d.last == 3 ? 3 : 2 : i); if (kind == Duel.E_BOTH) { flyX = burst2[1]; flyY = burst2[2]; flyX2 = burst[1]; flyY2 = burst[2]; } break; }
-            case Duel.E_FALL: sound.fall(pan); p.tick(1); fright = 1; score(1 - i); flyX = Math.max(s.cx - s.wide * 0.45f, Math.min(s.cx + s.wide * 0.45f, d.f[i].x)); flyY = 0.9f; break;
+                sound.hit(pan, i == 0 || kind == Duel.E_BOTH); p.tick(1); slow(0.18f, 0.22f); fright = 1; score(kind == Duel.E_BOTH ? d.last == 3 ? 3 : 2 : i); reason(kind == Duel.E_BOTH ? 2 : i); if (kind == Duel.E_BOTH) { flyX = burst2[1]; flyY = burst2[2]; flyX2 = burst[1]; flyY2 = burst[2]; } break; }
+            case Duel.E_FALL: sound.fall(pan); p.tick(1); fright = 1; score(1 - i); reason(1 - i); flyX = Math.max(s.cx - s.wide * 0.45f, Math.min(s.cx + s.wide * 0.45f, d.f[i].x)); flyY = 0.9f; break;
             case Duel.E_RESET: if (brain != null) brain.reset(); break;
             case Duel.E_FIGHT: sound.go(); break;
             case Duel.E_OVER: finish(i); break;
@@ -84,17 +96,24 @@ public final class App {
         }
         if (kind == Duel.E_HIT || kind == Duel.E_BOTH || kind == Duel.E_FALL) sound.heat(Math.max(d.f[0].score, d.f[1].score) / (float) d.goal);
     }
+    /** Why it was a touch: told in a few words, counted for the end, and shown again slowly while the reason is still new or keeps coming back. */
+    private void reason(int who) {
+        if (drill != null) { if (!drill.touch(who)) flyT = -1; return; } if (two || line) return; int w = d.why; for (int k = 0; k < 2; k++) if (who == k || who == 2 && d.last != 3) tally[k][w]++; if (coach != null && coach.speaks()) return;
+        because = Why.words(w, who, Rival.ALL[rival].name); becauseWho = who; becauseIn = 0; int side = who == 0 ? 0 : 1, n = save.shown[side * Duel.WHYS + w]; if (w == Duel.EDGE || replays >= 2 || Rival.ALL[rival].has("screen")) return;
+        if (n < 1 + side || side == 1 && tally[1][w] == 3) { due = w; dueWho = who; }
+    }
     private void slow(float much, float time) { slow = much; slowFor = time; }
     private void score(int who) { flyT = 0; flyWho = who; flyX = burst[1]; flyY = burst[2]; for (int k = 0; k < 2; k++) body[k].mood = who >= 2 ? k == 1 ? 0.4f : -0.4f : k == who ? 0.9f : -0.8f; }
     private void finish(int winner) {
-        over = 0; won = winner == 0; for (int k = 0; k < 2; k++) { body[k].masked = false; body[k].party = k == winner ? 1 : 0; body[k].sad = k != winner; body[k].mood = k == winner ? 1 : -0.9f; } fresh = false; save.seen = true;
+        over = 0; if (drill != null) winner = 0; won = winner == 0; for (int k = 0; k < 2; k++) { body[k].masked = false; body[k].party = k == winner ? 1 : 0; body[k].sad = k != winner; body[k].mood = k == winner ? 1 : -0.9f; } fresh = false; save.seen = true; if (drill != null) { save.known |= 1 << drill.kind; sound.end(true, false); keep(); return; }
+        if (!won && !two && !line) { int most = 0; for (int k = 0; k < Drill.COUNT; k++) { int n = 0; for (int w = 0; w < Duel.WHYS; w++) if (Why.lesson(w) == k && w != Duel.BOTH) n += tally[1][w]; if (n > most) { most = n; advice = k; } } }
         if (line) { if (won) { run++; save.best = Math.max(save.best, run); } else lives--; won = won || lives > 0; }
         else if (!two) { if (won) { if (rival == save.won) { save.won++; fresh = true; prizeT = 0; save.lost = 0; same = 0; } } else if (rival == save.won) { /* A rival grows gentler only for those who try to parry or to mislead. */ if (d.thought[0] >= 3) { save.lost++; same = 0; } else same++; } if (coach != null) coach.done(); }
         sound.end(two || (line ? lives > 0 : won), fresh); keep();
     }
     /** What a tap does once a fight is over. */
     private void onward() {
-        if (over < 0.9f) return; sound.tap();
+        if (over < 0.9f) return; sound.tap(); if (drill != null) { fight(rival); return; }
         if (line) { if (lives > 0) { int l = lives, r = run; begin(lineRival(run), 1); lives = l; run = r; } else longLine(); }
         else if (two) begin(rival, 5); else if (fresh) { int prize = rival; go(RACK); shown = prize; } else if (won) go(ROAD); else fight(rival);
     }
@@ -111,18 +130,25 @@ public final class App {
     private static float drop(float a) { a = Math.max(0, a); return (float) (Math.exp(-5 * a) * Math.cos(a * 9)); }
 
     private void fightFrame(float dt) {
-        int place = two ? 0 : rival / 5; Rival r = Rival.ALL[rival]; float real = dt;
-        if (slowFor > 0) { slowFor -= dt; if (slowFor <= 0) slow = 1; } float speed = slow; if (coach != null) speed *= coach.pace(); if (paused) speed = 0; float g = dt * speed; swing += g;
+        int place = two || drill != null ? 0 : rival / 5; Rival r = Rival.ALL[rival]; float real = dt; boolean odd = !two && drill == null;
+        if (slowFor > 0) { slowFor -= dt; if (slowFor <= 0) slow = 1; } float speed = slow; if (coach != null) speed *= coach.pace(); if (drill != null) speed *= drill.pace(); if (paused) speed = 0;
+        // Once the touch has been seen, how it came about.
+        if (due >= 0 && d.phase == Duel.POINT && d.t > 0.42f && !paused) { save.shown[(dueWho == 0 ? 0 : 1) * Duel.WHYS + due]++; due = -1; replays++; again.start(d, body, dueWho); becauseIn = 0; for (Finger f : fingers) f.on = false; } boolean back = again.on; if (back) speed = 0; float g = dt * speed; swing += g;
         for (Finger f : fingers) f.hold();
-        leftover += g; while (leftover >= Duel.DT) { leftover -= Duel.DT; if (brain != null) { r.turn(d, brain); if (coach == null || !coach.calm()) brain.step(Duel.DT); } d.step(); }
-        if (d.phase == Duel.OVER) over += dt; boolean between = d.phase == Duel.POINT && d.t > 0.45f || d.phase == Duel.OVER; for (int k = 0; k < 2; k++) { Body b = body[k]; b.masked = !(between && (d.phase == Duel.OVER || d.t > 0.45f + 0.35f * k)) && !(d.phase == Duel.READY && d.t < 0.12f && ringsA + ringsB + d.f[0].score + d.f[1].score == 0); if (d.phase == Duel.FIGHT) b.mood += (0 - b.mood) * Math.min(1, dt * 2); b.follow(d.f[k], d.f[1 - k].body(), Math.max(1e-4f, g), leftover); if (b.landed > 0) { b.landed = 0; sound.step((d.f[k].x - s.cx) / 4, Math.abs(d.f[k].v)); } }
+        leftover += g; while (leftover >= Duel.DT) { leftover -= Duel.DT; if (brain != null) { r.turn(d, brain); if (coach == null || !coach.calm()) brain.step(Duel.DT); } if (drill != null) { drill.step(Duel.DT); if (drill.done() && d.phase == Duel.POINT && d.t > 1.0f) d.stop(); } d.step(); }
+        if (d.phase == Duel.OVER) over += dt; boolean between = d.phase == Duel.POINT && d.t > 0.45f || d.phase == Duel.OVER; for (int k = 0; k < 2; k++) { Body b = body[k]; b.masked = !(between && (d.phase == Duel.OVER || d.t > 0.45f + 0.35f * k)) && !(d.phase == Duel.READY && d.t < 0.12f && ringsA + ringsB + d.f[0].score + d.f[1].score == 0); if (d.phase == Duel.FIGHT) b.mood += (0 - b.mood) * Math.min(1, dt * 2); if (!back) b.follow(d.f[k], d.f[1 - k].body(), Math.max(1e-4f, g), leftover); if (b.landed > 0) { b.landed = 0; sound.step((d.f[k].x - s.cx) / 4, Math.abs(d.f[k].v)); } }
         // The view keeps both in sight, a little closer when they are close.
-        float a = d.f[0].body(), b = d.f[1].body(), gap = b - a, want = Math.max(5.5f, Math.min(7.6f, gap + 2.75f)), mid = (a + b) / 2; if (d.phase == Duel.OVER && !two) { want = 3.1f * w / h; } if (paused) want = Math.max(want + 1.2f, 3.65f * w / h); if (hint() || coach != null && coach.speaks() && d.phase != Duel.OVER) want = Math.max(want, 3.10f * w / h); want = Math.max(want, 2.85f * w / h);
-        if (in < 0.03f) { s.wide = want; s.cx = mid; } else { s.wide += (want - s.wide) * Math.min(1, real * 2.6f); s.cx += (mid - s.cx) * Math.min(1, real * 4.5f); } s.cy = 0.33f + s.tall() * 0.235f; s.left = d.left; s.right = d.right; s.begin();
-        drift(place, dt); boolean dark = !two && r.has("dark"), sw = !two && r.has("swing"); s.pool += ((dark ? 0.90f : place == 4 && !two ? 0.45f : 0) - s.pool) * Math.min(1, dt * 3); s.poolX = mid; s.poolY = 0.95f; s.lampX = sw ? 2.6f * (float) Math.sin(swing * 1.25) : 0; s.tilt = d.slope; ghostly = !two && r.has("screen") ? Math.min(1, ghostly + dt) : 0; s.begin();
+        float a = d.f[0].body(), b = d.f[1].body(), gap = b - a, want = Math.max(5.5f, Math.min(7.6f, gap + 2.75f)), mid = (a + b) / 2; if (!back && g > 0 && (d.phase == Duel.FIGHT || d.phase == Duel.POINT && d.t < 0.10f)) again.keep(d, body, mid); if (back && !paused) { float v = again.step(real, body); if (!Float.isNaN(v)) mid = v; } if (d.phase == Duel.OVER && !two) { want = (line || drill != null ? 3.1f : 3.7f) * w / h; } if (paused) want = Math.max(want + 1.2f, 3.65f * w / h); if (hint() || drill != null || because != null && d.phase == Duel.POINT || coach != null && coach.speaks() && d.phase != Duel.OVER) want = Math.max(want, 3.10f * w / h); want = Math.max(want, 2.85f * w / h);
+        if (in < 0.03f) { s.wide = want; s.cx = mid; } else { s.wide += (want - s.wide) * Math.min(1, real * 2.6f); s.cx += (mid - s.cx) * Math.min(1, real * 4.5f); } s.cy = 0.33f + s.tall() * 0.235f - 0.42f * (counted += ((d.phase == Duel.OVER && !two && !line && drill == null ? 1 : 0) - counted) * Math.min(1, real * 3)); if (in < 0.03f) counted = 0; s.shade = counted * counted; s.left = d.left; s.right = d.right; s.begin();
+        drift(place, dt); boolean dark = odd && r.has("dark"), sw = odd && r.has("swing"); s.pool += ((back ? 0.93f : dark ? 0.90f : place == 4 && !two ? 0.45f : 0) - s.pool) * Math.min(1, dt * (back ? 7 : 3)); s.poolX = mid; s.poolY = 0.95f; s.lampX = sw ? 2.6f * (float) Math.sin(swing * 1.25) : 0; s.tilt = d.slope; ghostly = odd && r.has("screen") ? Math.min(1, ghostly + dt) : 0; s.begin();
         fright = Math.max(0, fright - dt * 1.2f); props(place, mid);
-        boolean unseen = !two && r.has("screen") && d.phase != Duel.OVER; body[0].bend(s.live); body[1].bend(unseen ? s.ghost : s.live);
-        reach(); if (!paused && !(line && lives <= 0)) scoreboard(dt); bursts(g); if (coach != null) coach.draw(s, dt); names(dt); if (paused) pauseSign(); else if (d.phase == Duel.OVER) endSigns(dt); else corner(dt);
+        boolean unseen = odd && r.has("screen") && d.phase != Duel.OVER; body[0].bend(s.live); body[1].bend(unseen ? s.ghost : s.live);
+        if (!back) reach(); if (!paused && !(line && lives <= 0)) scoreboard(dt); bursts(g); if (coach != null) coach.draw(s, dt); if (drill != null && !paused) drill.draw(s, dt); if (back) again.draw(s.over, body, d, GOLD); if (!paused) told(dt); names(dt); if (paused) pauseSign(); else if (d.phase == Duel.OVER) endSigns(dt); else corner(dt);
+    }
+    /** The reason for the last touch, in the colour of the one who made it. */
+    private void told(float dt) {
+        if (because == null || drill != null) return; if (d.phase == Duel.FIGHT || d.phase == Duel.OVER) { because = null; return; } if (again.on && !again.tells() || due >= 0) { becauseIn = 0; return; } becauseIn += dt; if (!again.on && d.phase == Duel.POINT && becauseIn < 0.18f) return;
+        Coach.words(this, s, because, Math.min(1, becauseIn * 3.5f), becauseWho == 0 ? RED : becauseWho == 1 ? looks[1].color : INK);
     }
     private void props(int place, float watch) {
         int which = place + (screen == HOME ? 10 : 0); if (stillAt != which || stillL != s.left || stillR != s.right) { s.drop(still); still = Props.still(place, s.left, s.right, screen == HOME); stillAt = which; stillL = s.left; stillR = s.right; } s.add(still, 0, 0, 0, 1); Props.moving(s.hang, place, s.left, s.right, time, watch, fright);
@@ -133,23 +159,23 @@ public final class App {
         for (int k = 1; k >= 0; k--) { Fencer f = d.f[k], o = d.f[1 - k]; float at = f.x + f.dir * f.kit.reach(), stand = o.body(); boolean near = f.dir * (stand - at) <= 0; at = Math.max(d.left - 0.15f, Math.min(d.right + 0.15f, at)); v.color(looks[k].color, 0.6f);
             // From the feet of the fencer to the bead the wire is wound with its colour.
             if (k == 0 || two) { v.begin(0.011f); v.p(f.x + f.dir * 0.35f, y, z); v.p(at, y, z); v.end(false); } v.bead(at, y, z + 0.01f, near ? 0.056f : 0.042f); }
-        if (d.gap() < d.f[0].kit.reach()) { /* The rival's place on the wire is ringed. */ v.color(RED, 0.6f); v.ring(d.f[1].body(), y, z + 0.02f, 0.062f + 0.006f * (float) Math.sin(time * 9), 0.009f, 0, 0); }
+        if (d.gap() < d.f[0].kit.reach()) { /* The rival's place on the wire is ringed, in gold while its blade is away. */ boolean open = d.f[1].exposed(); v.color(open ? 0xffb01e : RED, open ? 2 : 0.6f); v.ring(d.f[1].body(), y, z + 0.02f, (open ? 0.085f : 0.062f) + 0.006f * (float) Math.sin(time * 9), open ? 0.015f : 0.009f, 0, 0); }
     }
     /** A balance hangs from above: a ring for each touch, and the side with more goes down. */
     private void scoreboard(float dt) {
-        Wire v = s.hang; float top = s.cy + s.tall() / 2, y = top - 0.25f, x = s.cx, z = 0.42f; int goal = line ? 3 : d.goal; int a = line ? lives : d.f[0].score, b = line ? 0 : d.f[1].score; if (flyT >= 0) { flyT += dt; if (flyT > (flyWho == 3 ? 1.1f : 0.75f)) { flyT = -1; if (flyWho >= 0 && flyWho < 3) sound.ring(flyWho); } }
-        if (flyT < 0) { ringsA = a; ringsB = b; } float tip = line ? 0 : 0.115f * (float) Math.tanh((ringsA - ringsB) * 0.5f); lean += (tip - lean) * 14 * dt + leanV * dt; leanV += ((tip - lean) * 60 - leanV * 3) * dt; float l = 1.12f, c = (float) Math.cos(lean), sn = (float) Math.sin(lean), step = l / (goal + 0.4f); float down = 0.7f * drop(in * 1.2f) * (in < 1.2f ? 1 : 0);
+        Wire v = s.hang; float top = s.cy + s.tall() / 2, y = top - 0.25f, x = s.cx, z = 0.42f; int goal = line ? 3 : drill != null ? drill.need : d.goal; int a = line ? lives : drill != null ? drill.got : d.f[0].score, b = line || drill != null ? 0 : d.f[1].score; if (flyT >= 0) { flyT += dt; if (flyT > (flyWho == 3 ? 1.1f : 0.75f)) { flyT = -1; if (flyWho >= 0 && flyWho < 3) sound.ring(flyWho); } }
+        if (flyT < 0) { ringsA = a; ringsB = b; } float tip = line || drill != null ? 0 : 0.115f * (float) Math.tanh((ringsA - ringsB) * 0.5f); lean += (tip - lean) * 14 * dt + leanV * dt; leanV += ((tip - lean) * 60 - leanV * 3) * dt; float l = 1.12f, c = (float) Math.cos(lean), sn = (float) Math.sin(lean), step = l / (goal + 0.4f); float down = 0.7f * drop(in * 1.2f) * (in < 1.2f ? 1 : 0);
         y += down; v.warp = null; v.sides = 6; v.sub = 3; v.color(INK, 0.6f); v.begin(0.007f); v.p(x, y + 1, z); v.p(x, y + 0.02f, z); v.end(false); if (line && run > 0 && lives > 0) count(v, x + l * 0.55f, y - 0.24f, z, run);
-        for (int k = 0; k < 2; k++) { if (line && k == 1) continue; int sd = k == 0 ? -1 : 1; v.color(INK, 0.6f); v.begin(0.013f); v.p(x, y + 0.02f, z); v.p(x + sd * l * 0.5f * c, y - sd * l * 0.5f * -sn + 0.012f, z); v.p(x + sd * l * c, y + sd * l * sn, z); v.p(x + sd * (l + 0.06f) * c, y + sd * l * sn + 0.045f, z); v.p(x + sd * (l + 0.02f) * c, y + sd * l * sn + 0.055f, z); v.end(false);
+        for (int k = 0; k < 2; k++) { if ((line || drill != null) && k == 1) continue; int sd = k == 0 ? -1 : 1; v.color(INK, 0.6f); v.begin(0.013f); v.p(x, y + 0.02f, z); v.p(x + sd * l * 0.5f * c, y - sd * l * 0.5f * -sn + 0.012f, z); v.p(x + sd * l * c, y + sd * l * sn, z); v.p(x + sd * (l + 0.06f) * c, y + sd * l * sn + 0.045f, z); v.p(x + sd * (l + 0.02f) * c, y + sd * l * sn + 0.055f, z); v.end(false);
             for (int i = 0; i < goal; i++) { float q = step * (i + 0.75f), hx = x + sd * q * c, hy = y + sd * q * sn + 0.010f; v.color(INK, 0.6f); v.begin(0.007f); v.p(hx, hy, z); v.p(hx + 0.012f, hy - 0.035f, z); v.p(hx, hy - 0.058f, z); v.p(hx - 0.016f, hy - 0.044f, z); v.end(false); int have = k == 0 ? ringsA : ringsB; if (i < have) { float sway = 0.12f * (float) Math.sin(time * 2.2f + i + k * 2) + leanV * 0.4f; v.color(k == 0 ? RED : looks[1].color, 0.6f); v.ring(hx + sway * 0.03f, hy - 0.115f, z, 0.066f, 0.0165f, 0.35f + sway, 0); } } }
         // The ring on its way from the touch to its hook.
         if (flyT >= 0 && flyWho == 3) for (int k = 0; k < 2; k++) { // The last point for both: the two rings knock together and fall, and nobody has won it.
             float up = ease(flyT / 0.45f), fall = Math.max(0, flyT - 0.45f), sd = k == 0 ? -1 : 1, fx = k == 0 ? flyX : flyX2, fy = k == 0 ? flyY : flyY2; float hx = x + sd * (0.07f + fall * 0.9f); v.color(k == 0 ? RED : looks[1].color, 0.6f); v.ring(fx + (hx - fx) * up, fy + (y - 0.35f - fy) * up + fall * 0.5f - 4.5f * fall * fall, z + 0.2f, 0.066f, 0.0165f, flyT * 12 * sd, 0.4f); }
-        else if (flyT >= 0 && flyWho >= 0) for (int k = 0; k < 2; k++) if (flyWho == k || flyWho == 2) { if (line && k == 1) continue; int i = k == 0 ? ringsA : ringsB; float q = step * (i + 0.75f), t = ease(flyT / 0.75f), hx = x + (k == 0 ? -1 : 1) * q, hy = y - 0.10f, ax = flyWho == 2 && k == 1 ? flyX2 : flyX, ay = flyWho == 2 && k == 1 ? flyY2 : flyY, fx = ax + (hx - ax) * t, fy = ay + (hy - ay) * t + 0.25f * (float) Math.sin(t * 3.14f); v.color(k == 0 ? RED : looks[1].color, 0.6f); v.ring(fx, fy, z + 0.3f * (1 - t), 0.066f * Math.min(1, 0.3f + flyT * 5), 0.0165f, flyT * 14, 0.4f); }
+        else if (flyT >= 0 && flyWho >= 0) for (int k = 0; k < 2; k++) if (flyWho == k || flyWho == 2) { if ((line || drill != null) && k == 1) continue; int i = k == 0 ? ringsA : ringsB; float q = step * (i + 0.75f), t = ease(flyT / 0.75f), hx = x + (k == 0 ? -1 : 1) * q, hy = y - 0.10f, ax = flyWho == 2 && k == 1 ? flyX2 : flyX, ay = flyWho == 2 && k == 1 ? flyY2 : flyY, fx = ax + (hx - ax) * t, fy = ay + (hy - ay) * t + 0.25f * (float) Math.sin(t * 3.14f); v.color(k == 0 ? RED : looks[1].color, 0.6f); v.ring(fx, fy, z + 0.3f * (1 - t), 0.066f * Math.min(1, 0.3f + flyT * 5), 0.0165f, flyT * 14, 0.4f); }
     }
     /** Fights lost in a row without one parry. */
     private int same;
-    private float lean, leanV;
+    private float lean, leanV, counted;
     private void count(Wire v, float x, float y, float z, int n) { v.color(GOLD, 0.8f); String t = "" + n; float k = 0.34f; s.letters.write(v, t, x - s.letters.width(t, k) / 2, y - 0.1f, z, k, 0.016f, 1); }
     /** Short wires that spring from a touch or a parry. */
     private void bursts(float dt) { bursts(burst, dt); bursts(burst2, dt); }
@@ -159,19 +185,19 @@ public final class App {
     }
     private float nameK = 0.42f;
     /** Two words for one who has lost twice without ever trying to parry. */
-    private boolean hint() { return same >= 2 && !two && !line && coach == null && in < 8 && d.thought[0] == 0 && d.phase != Duel.OVER; }
+    private boolean hint() { return same >= 2 && !two && !line && coach == null && drill == null && in < 8 && d.thought[0] == 0 && d.phase != Duel.OVER; }
     private void names(float dt) {
         if (hint()) { String n = "Tap to parry"; Wire v = s.hang; v.warp = null; v.color(INK, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, 0.33f) / 2, Math.max(1.90f, s.cy + s.tall() / 2 - 0.80f), 0.12f, 0.33f, 0.0155f, ease(in / 0.8f)); return; }
-        if (two || line || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); t *= ease((d.gap() - 2.3f) / 0.5f); if (t <= 0.02f) return; String n = Rival.ALL[rival].name; if (in < 0.3f) nameK = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); float k = nameK; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
+        if (two || line || drill != null || in > 3.2f || coach != null || d.phase == Duel.OVER) return; float t = in < 2.4f ? ease((in - 0.2f) / 0.9f) : 1 - ease((in - 2.4f) / 0.7f); t *= ease((d.gap() - 2.3f) / 0.5f); if (t <= 0.02f) return; String n = Rival.ALL[rival].name; if (in < 0.3f) nameK = Math.min(0.42f, (d.gap() - 1.35f) / s.letters.width(n, 1)); float k = nameK; Wire v = s.hang; v.warp = null; v.color(looks[1].color, 0.6f); s.letters.write(v, n, s.cx - s.letters.width(n, k) / 2, 1.42f, 0.10f, k, 0.015f, t);
     }
 
     // ---- Signs: small shapes of wire that can be tapped ---------------------------------------------------------------
-    private static final int NONE = 0, PLAY = 1, BACK = 2, AGAIN = 3, MAP = 4, MASKS = 5, SPEAK = 6, NOTE = 7, PAIR = 8, STOP = 9, LINE = 10;
+    private static final int NONE = 0, PLAY = 1, BACK = 2, AGAIN = 3, MAP = 4, MASKS = 5, SPEAK = 6, NOTE = 7, PAIR = 8, STOP = 9, LINE = 10, TEACH = 11;
     private final float[][] signs = new float[24][]; private int signCount; private int pressed = -1; private float pressT;
     private void clearSigns() { signCount = 0; }
     /** Hangs a sign with its middle at (x, y); size is its half height. */
     private void sign(int what, float x, float y, float size) {
-        float z = 0.16f; if (signCount < signs.length) signs[signCount++] = new float[]{what, x, y, z, size}; Wire v = s.hang; v.warp = null; v.sides = 7; v.sub = 3; boolean down = pressed == what; float k = size * (down ? 0.88f : 1), t = 0.013f + 0.006f * Math.min(1, size * 2); boolean off = what == SPEAK && !save.sound || what == NOTE && !save.music; v.color(what == PLAY || what == AGAIN ? RED : INK, 0.6f);
+        float z = 0.16f; if (signCount < signs.length) signs[signCount++] = new float[]{what, x, y, z, size}; Wire v = s.hang; v.warp = null; v.sides = 7; v.sub = 3; boolean down = pressed == what; float k = size * (down ? 0.88f : 1), t = 0.013f + 0.006f * Math.min(1, size * 2); boolean off = what == SPEAK && !save.sound || what == NOTE && !save.music; v.color(what == PLAY || what == AGAIN ? RED : what == TEACH ? 0x6a4a9a : INK, 0.6f);
         // A bent hook holds each of them.
         v.begin(t * 0.6f); v.p(x, y + k * 1.12f, z); v.p(x + 0.02f, y + k * 1.12f + 0.06f, z); v.p(x, y + k * 1.12f + 0.10f, z); v.p(x - 0.02f, y + k * 1.12f + 0.08f, z); v.end(false); v.ring(x, y, z, k * 1.10f, t * 0.8f, 0, 0);
         switch (what) {
@@ -184,10 +210,15 @@ public final class App {
             case NOTE: v.bead(x - k * 0.30f, y - k * 0.38f, z, k * 0.17f); v.bead(x + k * 0.34f, y - k * 0.26f, z, k * 0.17f); v.begin(t); v.p(x - k * 0.14f, y - k * 0.38f, z); v.p(x - k * 0.14f, y + k * 0.42f, z); v.p(x + k * 0.50f, y + k * 0.55f, z); v.p(x + k * 0.50f, y - k * 0.26f, z); v.sharp(); break;
             case PAIR: for (int i = -1; i <= 1; i += 2) { v.color(i < 0 ? RED : TEAL, 0.6f); v.ring(x + i * k * 0.36f, y + k * 0.34f, z, k * 0.20f, t, 0, 0); v.begin(t); v.p(x + i * k * 0.36f, y + k * 0.12f, z); v.p(x + i * k * 0.36f, y - k * 0.22f, z); v.p(x + i * k * 0.55f, y - k * 0.62f, z); v.end(false); v.begin(t); v.p(x + i * k * 0.36f, y - k * 0.22f, z); v.p(x + i * k * 0.14f, y - k * 0.66f, z); v.end(false); v.begin(t * 0.8f); v.p(x + i * k * 0.36f, y + k * 0.02f, z); v.p(x - i * k * 0.14f, y + k * (0.02f - i * 0.10f), z); v.end(false); } break;
             case STOP: for (int i = -1; i <= 1; i += 2) { v.begin(t * 1.3f); v.p(x + i * k * 0.24f, y + k * 0.42f, z); v.p(x + i * k * 0.24f, y - k * 0.42f, z); v.end(false); } break;
+            case TEACH: s.add(master(), x - 0.02f * k, y, z, k * 4.2f); break;
             case LINE: for (int i = 0; i < 3; i++) { v.color(i == 0 ? RED : INK, 0.6f); v.ring(x - k * 0.5f + k * 0.5f * i, y + k * 0.30f, z, k * 0.15f, t * 0.8f, 0, 0); v.begin(t * 0.8f); v.p(x - k * 0.5f + k * 0.5f * i, y + k * 0.13f, z); v.p(x - k * 0.5f + k * 0.5f * i, y - k * 0.50f, z); v.end(false); } break;
             default:
         }
         if (off) { v.color(RED, 0.6f); v.begin(t * 1.1f); v.p(x - k * 0.7f, y - k * 0.7f, z + 0.03f); v.p(x + k * 0.7f, y + k * 0.7f, z + 0.03f); v.end(false); }
+    }
+    /** The coach's head, small, on every sign that leads to a lesson. */
+    private Wire master() {
+        if (master != null) return master; Wire v = master = new Wire(); Look l = Drill.look(); v.sides = 6; v.sub = 3; v.color(l.metal, l.polish); Face.bend(v, new Face.Put() { public void p(Wire w, float x, float y, float z) { w.p(-x, y, z); } public void bead(Wire w, float x, float y, float z, float r) { w.bead(-x, y, z, r); } }, l, 0.4f, 1, 0.014f); return v;
     }
     private void swords(Wire v, float x, float y, float z, float k, float t) { for (int i = -1; i <= 1; i += 2) { v.color(i < 0 ? RED : INK, 0.7f); v.begin(t); v.p(x + i * k * 0.72f, y + k * 0.62f, z + i * 0.012f); v.p(x - i * k * 0.60f, y - k * 0.55f, z + i * 0.012f); v.end(false); v.begin(t * 1.1f); v.p(x - i * k * 0.52f, y - k * 0.18f, z + i * 0.012f); v.p(x - i * k * 0.36f, y - k * 0.34f, z + i * 0.012f); v.p(x - i * k * 0.14f, y - k * 0.52f, z + i * 0.012f); v.end(false); } }
     private int signAt(float px, float py) { int best = -1; float near = 1e9f; for (int i = 0; i < signCount; i++) { float[] g = signs[i], c = s.see(g[1], g[2], g[3]), e = s.see(g[1] + g[4] * 1.1f, g[2], g[3]); float r = Math.max(e[0] - c[0], 26 * dp) + 10 * dp, q = (float) Math.hypot(px - c[0], py - c[1]); if (q < r && q < near) { near = q; best = i; } } return best < 0 ? NONE : (int) signs[best][0]; }
@@ -198,9 +229,21 @@ public final class App {
     private void corner(float dt) { clearSigns(); sign(STOP, edgeL() + 0.34f, s.cy + s.tall() / 2 - 0.36f, 0.13f); }
     private void pauseSign() { clearSigns(); float k = 0.30f, y = Math.max(2.28f, s.cy + s.tall() / 2 - 0.80f); sign(BACK, s.cx - 1.25f, y, k * 0.9f); sign(PLAY, s.cx, y, k * 1.3f); sign(SPEAK, s.cx + 1.10f, y, k * 0.75f); sign(NOTE, s.cx + 1.75f, y, k * 0.75f); }
     private void endSigns(float dt) {
-        clearSigns(); if (over < 0.8f) return; float a = 1 - ease((over - 0.8f) / 0.4f), y = 1.25f + a * 2; if (line && lives > 0) { if (over > 1.6f) onward(); return; } if (line) { Wire v = s.hang; v.warp = null; String n = run > 0 ? "" + run : "", best = "Best " + save.best; float yy = s.cy + s.tall() / 2 - 0.62f + a, wn = run > 0 ? s.letters.width(n, 0.55f) + 0.30f : 0, x0 = s.cx - 0.75f - (wn + s.letters.width(best, 0.34f)) / 2; /* Clear of the blade that the winner on the right holds up. */ if (run > 0) { v.color(GOLD, 0.8f); s.letters.write(v, n, x0, yy, 0.16f, 0.55f, 0.026f, 1); } v.color(INK, 0.6f); s.letters.write(v, best, x0 + wn, yy, 0.16f, 0.34f, 0.015f, 1); sign(AGAIN, s.cx, y, 0.30f); sign(BACK, edgeL() + 0.38f, s.cy + s.tall() / 2 - 0.40f + a, 0.16f); return; }
+        clearSigns(); if (!two && !line && drill == null) tallies(); if (over < 0.8f) return; float a = 1 - ease((over - 0.8f) / 0.4f), y = 1.25f + a * 2; if (line && lives > 0) { if (over > 1.6f) onward(); return; } if (line) { Wire v = s.hang; v.warp = null; String n = run > 0 ? "" + run : "", best = "Best " + save.best; float yy = s.cy + s.tall() / 2 - 0.62f + a, wn = run > 0 ? s.letters.width(n, 0.55f) + 0.30f : 0, x0 = s.cx - 0.75f - (wn + s.letters.width(best, 0.34f)) / 2; /* Clear of the blade that the winner on the right holds up. */ if (run > 0) { v.color(GOLD, 0.8f); s.letters.write(v, n, x0, yy, 0.16f, 0.55f, 0.026f, 1); } v.color(INK, 0.6f); s.letters.write(v, best, x0 + wn, yy, 0.16f, 0.34f, 0.015f, 1); sign(AGAIN, s.cx, y, 0.30f); sign(BACK, edgeL() + 0.38f, s.cy + s.tall() / 2 - 0.40f + a, 0.16f); return; }
         if (fresh && prizeT >= 0) { prizeT += dt; float q = 0.6f; Wire v = s.hang; item(v, Gear.PRIZE[rival], Gear.which(rival), s.cx, y + 0.18f, 0.3f, 1.25f, GOLD, 0.5f * (float) Math.sin(time * 1.6f)); v.color(INK, 0.6f); v.begin(0.007f); v.p(s.cx, y + 0.42f, 0.3f); v.p(s.cx, y + 2, 0.3f); v.end(false); return; }
-        if (won || two) sign(two ? AGAIN : PLAY, s.cx, y, 0.30f); else sign(AGAIN, s.cx, y, 0.32f); sign(BACK, edgeL() + 0.38f, s.cy + s.tall() / 2 - 0.40f + a, 0.16f);
+        if (drill != null) { String n = drill.idea(); Coach.words(this, s, n, ease((over - 0.8f) / 0.9f), looks[1].color); }
+        // After a loss the coach offers what would have helped.
+        if (won || two) sign(two ? AGAIN : PLAY, s.cx, y, 0.30f); else { sign(AGAIN, s.cx - (advice >= 0 ? 0.36f : 0), y, 0.30f); if (advice >= 0) sign(TEACH, s.cx + 0.42f, y, 0.30f); } sign(BACK, edgeL() + 0.38f, s.cy + s.tall() / 2 - 0.40f + a, 0.16f);
+    }
+
+    private static int pale(int c) { return ((c >> 16 & 255) + 0xf4) / 2 << 16 | ((c >> 8 & 255) + 0xea) / 2 << 8 | ((c & 255) + 0xd2) / 2; }
+    /** How the fight was decided, below the shelf: for each side, its rings sorted by what earned them. */
+    private void tallies() {
+        Wire v = s.over; v.warp = null; float z = Stage.DEEP + 0.02f, mid = s.cx; String name = Rival.ALL[rival].name;
+        for (int side = 0; side < 2; side++) { int[] n = tally[side].clone(); int rows = 0; for (int q : n) if (q > 0) rows++; float each = rows > 3 ? 0.62f / rows : 0.215f, k = each * 0.84f, y = -0.13f - 0.13f - each * 0.80f, gap = k * 0.62f;
+            for (int row = 0; row < rows; row++) { int w = -1; for (int i = 0; i < n.length; i++) if (n[i] > 0 && (w < 0 || n[i] > n[w])) w = i; float show = ease((over - 0.45f - row * 0.22f) / 0.5f), x = mid + (side == 0 ? -s.wide * 0.40f : s.wide * 0.05f);
+                if (show > 0) { v.color(side == 0 ? RED : pale(looks[1].color), 0.6f); v.sides = 6; v.sub = 3; for (int i = 0; i < n[w]; i++) v.ring(x + gap * (4.5f - i), y + k * 0.28f, z, k * 0.25f * show, k * 0.066f, 0, 0); v.color(0xf4ead2, 0.5f); s.letters.write(v, Why.words(w, side, name), x + gap * 5.3f, y, z, k, k * 0.055f, show); }
+                n[w] = 0; y -= each; } }
     }
 
     // ---- Home ---------------------------------------------------------------------------------------------------------
@@ -221,9 +264,13 @@ public final class App {
         for (int i = 0; i <= last; i++) { float x = i * GAP; if (Math.abs(x - s.cx) > s.wide * 0.62f) continue; boolean beaten = i < save.won, next = i == save.won; int mood = beaten ? 1 : next ? 2 : 3; if (heads[i] == null || headMood[i] != mood) { s.drop(heads[i]); heads[i] = head(i, mood); headMood[i] = mood; }
             float bob = next ? 0.035f * (float) Math.sin(time * 3) : 0; s.add(heads[i], x, hangY(i) + bob, 0.14f, 1); if (beaten) { s.hang.color(RED, 0.6f); s.hang.ring(x + 0.05f, hangY(i) + 0.27f, 0.17f, 0.082f, 0.018f, 0.3f, 0); }
             // The prize stands below; one not yet won is there only as a shadow, but for the next.
-            Wire v = beaten || next ? s.hang : s.ghost; item(v, Gear.PRIZE[i], Gear.which(i), x, 0.23f, 0.30f, beaten ? 0.8f : 1.0f, beaten ? RED : GOLD, next ? 0.5f * (float) Math.sin(time * 1.6f) : 0); if (next) { s.hang.color(GOLD, 0.8f); s.hang.ring(x, hangY(i) + bob, 0.15f, 0.40f + 0.012f * (float) Math.sin(time * 3), 0.016f, 0, 0); } }
+            Wire v = beaten || next ? s.hang : s.ghost; item(v, Gear.PRIZE[i], Gear.which(i), x, 0.23f, 0.30f, beaten ? 0.8f : 1.0f, beaten ? RED : GOLD, next ? 0.5f * (float) Math.sin(time * 1.6f) : 0); if (next && waiting() < 0) { s.hang.color(GOLD, 0.8f); s.hang.ring(x, hangY(i) + bob, 0.15f, 0.40f + 0.012f * (float) Math.sin(time * 3), 0.016f, 0, 0); } }
+        // Lessons hang between the rivals, each before the one it helps against.
+        for (int k = 0; k < Drill.COUNT; k++) if (Drill.BEFORE[k] >= 0 && Drill.BEFORE[k] <= save.won) { float x = drillX(k), y = drillY(k), q = 0.17f; if (Math.abs(x - s.cx) > s.wide * 0.62f) continue; Wire v = s.hang; v.warp = null; v.color(INK, 0.6f); v.begin(0.007f); v.p(x, y + 0.47f, 0.10f); v.p(x + 0.01f, y + 0.33f, 0.13f); v.p(x, y + q, 0.14f); v.end(false); v.color(0x6a4a9a, 0.7f); v.ring(x, y, 0.15f, q, 0.014f, 0, 0); if ((save.known >> k & 1) != 0) { v.color(RED, 0.6f); v.ring(x + 0.02f, y + q + 0.07f, 0.17f, 0.055f, 0.014f, 0.3f, 0); } if (k == waiting()) { v.color(GOLD, 0.8f); v.ring(x, y, 0.16f, 0.235f + 0.010f * (float) Math.sin(time * 3), 0.016f, 0, 0); } s.add(master(), x - 0.005f, y, 0.15f, q * 0.88f * 1.0f / 0.17f); }
         clearSigns(); sign(BACK, edgeL() + 0.36f, s.cy + s.tall() / 2 - 0.36f, 0.15f); sign(MASKS, edgeR() - 0.36f, s.cy + s.tall() / 2 - 0.36f, 0.15f);
     }
+    private float drillX(int k) { return (Drill.BEFORE[k] - 0.5f) * GAP; }
+    private float drillY(int k) { int i = Drill.BEFORE[k]; return (hangY(i - 1) + hangY(i)) / 2 + 0.02f; }
     private float hangY(int i) { return 1.38f + 0.10f * (float) Math.sin(i * 1.9f); }
     private Wire cable() { Wire v = new Wire(); v.color(INK, 0.6f); v.sides = 6; v.sub = 3; v.begin(0.012f); for (int i = -2; i <= Save.ROAD + 1; i++) { float x = i * GAP, y = hangY(i) + 0.40f; v.p(x - GAP * 0.5f, y + 0.12f, 0.08f); v.p(x - GAP * 0.25f, y + 0.09f, 0.09f); v.p(x - 0.10f, y + 0.02f, 0.10f); v.p(x + 0.04f, y - 0.05f, 0.13f); v.p(x + 0.05f, y + 0.05f, 0.13f); v.p(x - 0.05f, y + 0.05f, 0.10f); v.p(x + 0.10f, y + 0.02f, 0.09f); } v.end(false); return v; }
     private Wire head(int i, int mood) {
@@ -260,7 +307,7 @@ public final class App {
         Fencer me() { return d.f[who]; } float dir() { return who == 0 ? 1 : -1; }
         void put(double t) { if (n == px.length) { System.arraycopy(px, 1, px, 0, n - 1); System.arraycopy(py, 1, py, 0, n - 1); System.arraycopy(pt, 1, pt, 0, n - 1); n--; } px[n] = x; py[n] = y; pt[n++] = t; }
         void down(int id, float x, float y, double t) {
-            on = true; this.id = id; this.x = x0 = x; this.y = y0 = y; t0 = t; moved = spent = parried = false; far = 0; n = 0; put(t); who = two && x > w / 2f ? 1 : 0; now = t; if (d.phase == Duel.POINT) d.hurry(); if (d.phase != Duel.FIGHT) return;
+            on = true; this.id = id; this.x = x0 = x; this.y = y0 = y; t0 = t; moved = spent = parried = false; far = 0; n = 0; put(t); who = two && x > w / 2f ? 1 : 0; now = t; if (again.on) { again.stop(body); on = false; return; } if (d.phase == Duel.POINT) d.hurry(); if (d.phase != Duel.FIGHT) return;
             // Straight after a parry any touch is the answer.
             if (me().chance > 0 && me().act != Fencer.WIND) { if (me().lunge(Fencer.HIGH, false)) { spent = true; return; } } me().touched = true;
         }
@@ -310,7 +357,8 @@ public final class App {
         sound.tap(); switch (what) {
             case STOP: if (screen == FIGHT) pause(); break;
             case BACK: if (screen == FIGHT) leave(); else go(HOME); break;
-            case PLAY: if (screen == FIGHT) { if (paused) paused = false; else onward(); } else fight(Math.min(save.won, Save.ROAD - 1)); break;
+            case PLAY: if (screen == FIGHT) { if (paused) paused = false; else onward(); } else next(); break;
+            case TEACH: learn(advice, rival); break;
             case AGAIN: onward(); break;
             case MAP: go(ROAD); break;
             case MASKS: go(RACK); break;
@@ -324,8 +372,8 @@ public final class App {
     private void tapWall(float x, float y) {
         if (screen == FIGHT) { if (paused) return; if (d.phase == Duel.OVER) onward(); return; }
         float[] q = s.under(x, y, 0.16f);
-        if (screen == HOME) { if (q[1] < 1.7f && q[0] > 1.0f) { sound.tap(); fight(Math.min(save.won, Save.ROAD - 1)); } else if (q[1] < 1.7f && q[0] < -1.0f) { sound.tap(); go(RACK); } }
-        else if (screen == ROAD) { int i = Math.round(q[0] / GAP); if (i < 0 || i >= Save.ROAD || Math.abs(q[0] - i * GAP) > 0.5f) return; if (i <= save.won) { sound.tap(); fight(i); } else { sound.no(); roadGoal = Math.min(save.won, Save.ROAD - 1) * GAP; } }
+        if (screen == HOME) { if (q[1] < 1.7f && q[0] > 1.0f) { sound.tap(); next(); } else if (q[1] < 1.7f && q[0] < -1.0f) { sound.tap(); go(RACK); } }
+        else if (screen == ROAD) { for (int k = 0; k < Drill.COUNT; k++) if (Drill.BEFORE[k] >= 0 && Drill.BEFORE[k] <= save.won && Math.hypot(q[0] - drillX(k), q[1] - drillY(k)) < 0.21f) { sound.tap(); learn(k, Math.min(save.won, Save.ROAD - 1)); return; } int i = Math.round(q[0] / GAP); if (i < 0 || i >= Save.ROAD || Math.abs(q[0] - i * GAP) > 0.5f) return; if (i < save.won) { sound.tap(); fight(i); } else if (i == save.won) { sound.tap(); next(); } else { sound.no(); roadGoal = Math.min(save.won, Save.ROAD - 1) * GAP; } }
         else { for (int k = 0; k < Gear.KINDS; k++) for (int i = 0; i < Gear.all(k); i++) if (Math.abs(q[0] - cellX(k, i)) < 0.25f && Math.abs(q[1] - cellY(k)) < 0.22f) { if (i < Gear.owned(k, save.won)) { save.wear[k] = i; shown = -1; keep(); poseT = k <= Gear.GUARD ? 0.8f : poseT; sound.wear(); } else sound.no(); return; } }
     }
     /** Rival shown and whether its blade is up, for the checks. */
@@ -335,4 +383,6 @@ public final class App {
     public void fightNext() { fight(Math.min(save.won, Save.ROAD - 1)); }
     public void go2() { go(ROAD); }
     public int wins() { return save.won; }
+    public void play() { next(); }
+    public void lesson(int k) { learn(k, Math.min(save.won, Save.ROAD - 1)); }
 }
