@@ -25,7 +25,7 @@ public final class Levels {
         }
     }
     /** How thick rust comes at a place: a slow rise, with a breath at the start of each part. */
-    static final float[] THICK = {1, 0.8f, 1.2f, 1.3f, 1.3f, 1.3f, 1.05f, 0.85f, 1.6f, 1.4f, 1.45f, 1.35f, 1.5f, 1.1f, 1.2f, 1.35f, 1.6f, 1.25f, 1.8f, 1.5f, 1.2f, 1.05f, 0.8f, 1.0f};
+    static final float[] THICK = {1, 0.8f, 1.2f, 1.3f, 1.3f, 1.3f, 1.05f, 0.85f, 1.6f, 1.4f, 1.45f, 1.35f, 1.5f, 1.1f, 1.05f, 1.3f, 1.45f, 1.25f, 1.8f, 1.5f, 1.2f, 1.05f, 0.8f, 1.0f};
     public static float thick(Story s) { return s.at < COUNT ? (1 + (THICK[s.at] - 1) * (s.hard == 0 ? 0.6f : s.hard == 1 ? 1 : 1.35f)) * few(s) * (1 - 0.2f * s.thin) : 1; }
     /** Rust comes in proportion to those who stand against it, so that nobody who lost friends stands before a wall. */
     static float few(Story s) { return s.at <= BRIDGE ? 1 : new float[]{0.4f, 0.4f, 0.62f, 0.84f, 1}[Math.min(4, s.coming())]; }
