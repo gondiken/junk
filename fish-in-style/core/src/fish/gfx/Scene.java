@@ -146,7 +146,9 @@ public final class Scene {
         far(p, dim);
         cover(p, false, dim);
         jellies(p);
-        for (Fish f : p.fish) if (f.free()) fish(f, dim);
+        // The faint ones behind, the bright ones before them.
+        for (Fish f : p.fish) if (f.free() && !bright(f)) fish(f, dim);
+        for (Fish f : p.fish) if (f.free() && bright(f)) fish(f, dim);
         for (Fish f : p.fish) if (f.state == Fish.MOUTH) fish(f, dim);
         // Lines end where the mouths are now.
         swimmer.dry = true;
@@ -389,7 +391,7 @@ public final class Scene {
         int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
         float r = 0.095f, gap = 0.32f, y = f.y + above(f);
         for (int i = 0; i < n; i++) {
-            float x = f.x + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
+            float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
             b.tone(1.1f, 0.95f);
             if (i < done) b.print("dot", x, y, r * 2.2f * (1 + 1.3f * pop), 0.5f, 0.5f, 0, 1);
             for (int j = 0; j < 14; j++) b.line(x + r * U.cos(j * 0.4488f), y + r * U.sin(j * 0.4488f), x + r * U.cos((j + 1) * 0.4488f), y + r * U.sin((j + 1) * 0.4488f), 0.013f);
@@ -400,12 +402,15 @@ public final class Scene {
     /** How far the light has come through each fish; it follows its strength a little later. */
     private final float[] lit = new float[64];
 
+    private boolean bright(Fish f) { return f.state == Fish.STALK || shine[f.id & 63] > 0.5f; }
+
     /** 0..1: how much this fish covers one that was drawn before it. */
     private float inFront(Fish f) {
         float most = 0;
+        boolean after = false;
         for (Fish o : pond.fish) {
-            if (o == f) break;
-            if (!o.free()) continue;
+            if (o == f) { after = true; continue; }
+            if (!o.free() || (bright(o) == bright(f) ? after : bright(o))) continue;
             float reach = 0.5f * (f.size() + o.size());
             most = Math.max(most, U.sat((reach * 1.15f - U.len(f.x - o.x, f.y - o.y)) / (reach * 0.25f)));
         }

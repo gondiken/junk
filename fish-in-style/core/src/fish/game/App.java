@@ -718,7 +718,7 @@ public final class App {
         near += ((close ? 1 : 0) - near) * U.ease(close ? 3.2f : 2.6f, dt);
         if (near < 0.002f) near = 0;
         if (close) {
-            float reach = 0.9f + 0.75f * f.size(), top = Math.min(t.tipY - 0.7f, f.y - reach - 0.6f), low = f.y + reach + 0.9f, left = Math.min(t.tipX, f.x) - reach, right = Math.max(t.tipX, f.x) + reach;
+            float reach = 1.1f + 0.75f * f.size(), top = Math.min(t.tipY - 0.7f, f.y - reach - 0.6f), low = f.y + reach + 0.9f, left = Math.min(t.tipX, f.x) - reach, right = Math.max(t.tipX, f.x) + reach;
             // The angler stays in the picture.
             left = Math.min(left, t.seatX - 0.95f);
             if (pond.water.on == Water.JETTY) { left = 0; top = Math.min(top, -3.2f); }
@@ -960,10 +960,10 @@ public final class App {
         String s = "";
         float x = t.x, y = t.y + 1.7f;
         int n = number;
-        if (!save.won[n] && p.over == 0 && p.water.contest() && n < 12 && p.time < 4.5f && t.state == Tackle.READY) {
+        if (!save.won[n] && p.over == 0 && p.water.contest() && n < 12 && (p.time < 4.5f && t.state == Tackle.READY || p.time < 3)) {
             s = "Heaviest catch wins";
             x = p.W * 0.5f;
-            y = 2.2f;
+            y = 1.0f;
         } else if (!save.won[n] && p.over == 0) {
             Fish f = t.fish, near = null;
             for (Fish o : p.fish) if (o.by == 0 && (o.state == Fish.CURIOUS || o.state == Fish.LUNGE) && U.len(o.noseX() - t.x, o.noseY() - t.y) < 1.5f) near = o;

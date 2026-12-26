@@ -662,7 +662,7 @@ public final class Pond {
             if (f.y < Math.max(top, 0.25f) + 0.1f && clear(f)) {
                 f.airborne = true;
                 f.vy = -5.2f;
-                f.vx = 0.4f * f.vx + outward(f) * 0.6f;
+                f.vx = 0.4f * f.vx + (f.x > W - 1.1f - 0.5f * f.size() || f.x < 1.1f + 0.5f * f.size() ? 0 : outward(f) * 0.6f);
                 tell(LEAP, f.x, 0, t.who);
                 return;
             }
@@ -719,6 +719,9 @@ public final class Pond {
         f.vy += 9 * dt;
         f.x = U.clamp(f.x + f.vx * dt, f.size() * 0.5f, W - f.size() * 0.5f);
         if (!clear(f)) f.vx += outward(f) * 9 * dt;
+        // It comes down well inside the picture.
+        float edge = f.size() * 0.5f + 0.55f, in = Math.max(0, edge - f.x) - Math.max(0, f.x - W + edge);
+        f.vx += (in * 26 - (in != 0 ? 5 * f.vx : 0)) * dt;
         f.y += f.vy * dt;
         t.tension += ((f.answered ? 0.3f : 1.0f) - t.tension) * U.ease(9, dt);
         t.x = f.noseX();
