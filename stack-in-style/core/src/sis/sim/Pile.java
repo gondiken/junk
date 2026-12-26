@@ -23,7 +23,14 @@ public final class Pile {
     /** Things that happened, for sounds: the body and what it did. */
     public Listener listener;
     public interface Listener { void event(int what, Body b, float strength); }
-    public static final int KNOCK = 0, HOPPED = 1, PRICKED = 2, STUCK = 3, LAID = 4, FELL = 5, WALKED = 6;
+    public static final int KNOCK = 0, HOPPED = 1, PRICKED = 2, STUCK = 3, LAID = 4, FELL = 5, WALKED = 6, WOKE = 7, LEAPT = 8, DOZED = 9;
+    /** A knock harder than this wakes a sleeper: a drop from about a quarter of an animal's height. */
+    public static float WAKE = 4.5f, UP = 4.6f, ASIDE = 2.0f;
+    /** Where nobody may be woken; and how lightly they sleep, 1 as usual. */
+    public boolean hush;
+    public float deep = 1;
+    /** How many have been woken, by each player. */
+    public int[] woke = new int[3];
 
     private int quiet, time;
     private Body latest;
@@ -61,7 +68,8 @@ public final class Pile {
         Pile p = new Pile(kinds);
         p.world = world.copy(); p.players = players; p.turn = turn; p.dropped = dropped; p.phase = phase; p.loser = loser; p.baseType = baseType;
         System.arraycopy(fallen, 0, p.fallen, 0, 3);
-        p.seats = seats; p.quiet = quiet; p.time = time; p.serial = serial;
+        System.arraycopy(woke, 0, p.woke, 0, 3);
+        p.hush = hush; p.deep = deep; p.seats = seats; p.quiet = quiet; p.time = time; p.serial = serial;
         p.latest = latest == null ? null : world.bodies.indexOf(latest) < 0 ? latest : p.world.bodies.get(world.bodies.indexOf(latest));
         return p;
     }
@@ -143,6 +151,7 @@ public final class Pile {
         world.step();
         time++;
         habits();
+        wake();
         ArrayList<Body> list = world.bodies;
         for (int i = list.size() - 1; i >= 0; i--) {
             Body b = list.get(i);
@@ -172,6 +181,8 @@ public final class Pile {
         quiet = 0; time = 0;
         if (loser >= 0) { phase = OVER; return; }
         if (phase == MOVING && startHabits()) { phase = HABITS; return; }
+        // The rocking lulls everyone to sleep again, but for those that have just been woken.
+        for (int i = 0; i < world.bodies.size(); i++) { Body b = world.bodies.get(i); if (b.kind >= 0 && b.kind != Kind.EGG_KIND && b.woken < 0 && !b.asleep) { b.asleep = true; tell(DOZED, b, 1); } }
         turn = (turn + 1) % players;
         phase = READY;
     }
@@ -184,6 +195,12 @@ public final class Pile {
             if (b.kind < 0 || b == latest) continue;
             b.turns++;
             int h = kinds[b.kind].habit;
+            // Whoever an earlier drop woke jumps now, away from the knock.
+            if (b.woken >= 0 && b.woken < dropped) {
+                b.woken = -1; any = true;
+                b.vy += UP * (h == Kind.HOP ? 1.25f : 1); b.vx += ASIDE * b.leap; tell(LEAPT, b, 1);
+                continue;
+            }
             if (h == Kind.WALK && Math.cos(b.a) > .7) { b.busy = 24; any = true; tell(WALKED, b, 1); }
             if (h == Kind.EGG && b.turns == 2 && Math.cos(b.a) > .3) {
                 Body e = make(Kind.EGG_KIND);
@@ -198,6 +215,31 @@ public final class Pile {
         }
         return any;
     }
+
+    /** Sleepers that get a hard knock wake up; they jump once the next animal is down. */
+    private void wake() {
+        if (phase != MOVING && phase != HABITS) return;
+        for (int i = 0; i < world.bodies.size(); i++) {
+            Body b = world.bodies.get(i);
+            if (!b.asleep || b.touchedGround || b.jolt < threshold(b)) continue;
+            b.asleep = false; b.woken = dropped;
+            b.leap = latest != null && latest != b ? latest.x > b.x ? -1 : 1 : b.x > 0 ? -1 : 1;
+            if (latest != null && latest.side >= 0) woke[latest.side]++;
+            tell(WOKE, b, b.jolt);
+            if (hush && loser < 0) loser = latest == null ? turn : latest.side;
+        }
+    }
+    /** The snail sleeps through everything, the frog wakes easily. */
+    public float threshold(Body b) { int h = kinds[b.kind].habit; return h == Kind.STICK ? 1e9f : deep * (h == Kind.HOP ? WAKE * .7f : WAKE); }
+    /** Everyone already there sleeps. */
+    public void lull() { for (int i = 0; i < world.bodies.size(); i++) { Body b = world.bodies.get(i); if (b.kind >= 0 && b.kind != Kind.EGG_KIND) b.asleep = true; } }
+    /** Whether an animal let go at y, to land at ground, would wake this sleeper. */
+    public boolean wouldWake(Body b, int kind, float x, float y, float land, float a) {
+        if (!b.asleep) return false;
+        float hit = (float) Math.sqrt(.16f + 2 * world.gravity * Math.max(0, y - land)) * (.7f + .3f * Math.min(2, kinds[kind].shape.area * kinds[kind].weight));
+        return hit > threshold(b) && world.clearance(kinds[kind].shape, x, land, a, .08f, b) < .06f;
+    }
+    public int awake() { int n = 0; for (int i = 0; i < world.bodies.size(); i++) if (world.bodies.get(i).woken >= 0) n++; return n; }
 
     private void habits() {
         for (int i = 0; i < world.bodies.size(); i++) {

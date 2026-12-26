@@ -80,6 +80,7 @@ public final class Play extends Scene implements Pile.Listener {
         }
         for (int i = 0; i + 2 < s.ready.length; i += 3) pile.place((int) s.ready[i], s.ready[i + 1], s.ready[i + 2], -1);
         if (s.ready.length > 0) for (int i = 0; i < 240; i++) pile.world.step();
+        pile.lull(); pile.hush = s.kind == Road.SAVE; pile.deep = pile.hush ? 1.2f + 0.12f * Math.min(4, a.save.get("tries" + s.index, 0)) : 1;
         pile.listener = this;
         if (s.kind == Road.BELL || s.kind == Road.ALL || s.kind == Road.SAVE) for (int k : s.set) bag.add(k);
         pile.turn = s.kind == Road.DUEL && s.index > 0 ? Math.abs(rnd.nextInt()) % n : 0;
@@ -122,7 +123,8 @@ public final class Play extends Scene implements Pile.Listener {
         if (stop.index >= 0 && stop.index <= 1) { k.add("w_drag_0"); k.add("w_turn_0"); k.add("w_go_0"); }
         if (stop.kind == Road.BELL) { k.add("bell_0"); k.add(s_bells() ? "w_bells_0" : "w_bell_0"); }
         if (stop.kind == Road.ALL) k.add("w_all_0");
-        if (stop.kind == Road.SAVE) k.add("w_all_0");
+        if (stop.kind == Road.SAVE) k.add("w_quiet_0");
+        k.add("t_Z_0"); if (stop.index >= 0 && stop.index < 6) k.add("w_gentle_0");
         if (stop.kind == Road.TALL) { k.add("w_record_0"); for (int i = 0; i < 10; i++) k.add("n_" + i + "_0"); }
         if (stop.prize == Road.ANIMAL) { k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("w_new_0"); }
         if (stop.prize == Road.COAT) { k.add(app.art.kinds[stop.prizeId].name + "_1"); k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("pot_0"); k.add("w_coat_0"); }
@@ -219,7 +221,7 @@ public final class Play extends Scene implements Pile.Listener {
         lifted = false;
         steer(0);
         // Over nothing but the table, or still down by the others: it goes back.
-        if (cancel || !mine() || !over || fly < 0.6f || ghost < baseTop() - 0.4f) { trayTurn[heldSlot] = haWant; trayShown[heldSlot] = ha; trayPop[heldSlot] = 0.4f; held = -1; app.sound.no(); return; }
+        if (cancel || !mine() || !over || fly < 0.6f || ghost < baseTop() - 0.4f) { trayTurn[heldSlot] = haWant; trayShown[heldSlot] = ha; trayPop[heldSlot] = 0.4f; held = -1; app.sound.no(); peeking = false; return; }
         release();
     }
 
@@ -227,7 +229,7 @@ public final class Play extends Scene implements Pile.Listener {
     private void release() {
         Body b = pile.drop(held, hx, hy, ha);
         b.ox = hx; b.oy = hy; b.oa = ha;
-        tray[heldSlot] = -1; held = -1; finger = -1; second = -1;
+        tray[heldSlot] = -1; held = -1; finger = -1; second = -1; peeking = false;
         turnsTaken++;
         app.sound.letGo();
     }
@@ -245,7 +247,7 @@ public final class Play extends Scene implements Pile.Listener {
         reachOut = tx > 0 ? Math.min(2.0f, tx) + right : Math.min(2.0f, -tx) - left;
         tx = Math.max(-edge - left, Math.min(edge - right, tx));
         hx = tx; hy = ty;
-        if (!over) { ghost = -99; return; }
+        if (!over) { ghost = -99; peeking = false; return; }
         ty = Math.max(ty, 0.75f);
         hy = ty;
         if (pile.world.clearance(k.shape, hx, hy, ha, 0.05f) < 0.02f) {
@@ -253,6 +255,9 @@ public final class Play extends Scene implements Pile.Listener {
             hy = pile.world.landing(k.shape, hx, up, ha) + 0.03f;
         }
         ghost = pile.world.landing(k.shape, hx, hy, ha);
+        boolean before = peeking; peeking = false; peeker = null;
+        for (Body b : pile.world.bodies) if (pile.wouldWake(b, held, hx, hy, ghost, ha)) { peeking = true; peeker = b; break; }
+        if (peeking && !before) gentle++;
         if (fly < 1) { fly = Math.min(1, fly + dt * 5); float e = ease(fly); hx = fromX + (hx - fromX) * e; hy = fromY + (hy - fromY) * e; if (e < 0.9f) ghost = -99; }
     }
 
@@ -264,7 +269,7 @@ public final class Play extends Scene implements Pile.Listener {
     // ---- Every frame ---------------------------------------------------------------------------------------------
 
     void frame(float dt) {
-        t += dt; if (result != 0) since += dt; pressTime += dt; spinTime += dt;
+        t += dt; dt0 = dt; if (result != 0) since += dt; pressTime += dt; spinTime += dt;
         for (int i = 0; i < 3; i++) { trayPop[i] = Math.min(1, trayPop[i] + dt * 4.5f); trayShown[i] += (trayTurn[i] - trayShown[i]) * Math.min(1, dt * 15); }
         trayUp += ((mine() ? 1 : 0) - trayUp) * Math.min(1, dt * 9);
         grown = Math.min(1, grown + dt * 6);
@@ -400,6 +405,8 @@ public final class Play extends Scene implements Pile.Listener {
             app.sound.knock(s, pan, b == pile.world.base.body ? 3 : b.mass);
             if (s > 2.6f) { bits.burst(px(b.x), py(b.y) - 0.3f * u, u, (int) Math.min(7, s), 1.6f, true); app.device.tick(Math.min(1, s / 9)); }
         } else if (what == Pile.FELL) { bits.burst(px(b.x), py(0.1f), u, 12, 2.6f, true); app.sound.fell(pan); app.sound.call(b.kind, pan, 0.5f); app.device.tick(0.8f); if (result == 0 && b.side >= 0) face[b.side].feel(Face.SHOCK, 1.1f); }
+        else if (what == Pile.WOKE) { b.giveSpeed = 2; wokeAt(b); app.sound.wake(b.kind, pan); app.device.tick(0.4f); }
+        else if (what == Pile.LEAPT) { b.giveSpeed = 3; app.sound.hop(pan); bits.burst(px(b.x), py(b.y) - 0.3f * u, u, 5, 1.4f, true); }
         else if (what == Pile.HOPPED) { b.giveSpeed = 3; app.sound.hop(pan); }
         else if (what == Pile.PRICKED) { b.giveSpeed = 3; app.sound.prick(pan); }
         else if (what == Pile.STUCK) app.sound.stick(pan);
@@ -431,12 +438,47 @@ public final class Play extends Scene implements Pile.Listener {
             if (o == b) continue;
             boolean fresh = o.ox == 0 && o.oy == 0;
             float ox = fresh ? o.x : o.ox + (o.x - o.ox) * f, oy = fresh ? o.y : o.oy + (o.y - o.oy) * f, oa = fresh ? o.a : o.oa + (o.a - o.oa) * f;
-            float bl = (t * 0.9f + o.order * 1.37f) % 3.7f, open = bl < 0.14f ? -1 : o.speed() > 1.6f || worry > 0.85f ? 1.2f : 0.62f;
+            float bl = (t * 0.9f + o.order * 1.37f) % 3.7f, open = bl < 0.14f ? -1 : o.speed() > 1.6f || worry > 0.85f ? 1.2f : 0.62f, gx = lookX, gy = lookY, breath = 0;
+            boolean up = o.woken >= 0 && !o.touchedGround;
+            if (o.asleep) {
+                // Fast asleep, breathing; one that is about to be woken blinks up at what comes.
+                boolean peek = peeking && held >= 0 && o == peeker;
+                open = peek ? 0.75f : -1; breath = 0.022f * (float) Math.sin(t * 1.9f + o.order * 2.1f);
+            } else if (up) { open = 1.3f; gx = px(ox + o.leap * 9); gy = py(oy + 5); float itch = (float) Math.sin(t * 7 + o.order); breath = 0.05f * itch * Math.abs(itch); }
             if (o.touchedGround) open = 1.2f;
-            float shiver = worry > 0.8f && pile.phase == Pile.READY ? 0.006f * (float) Math.sin(t * 38 + o.order) : 0;
-            app.animal(o.kind, px(ox + shiver), py(oy), s, oa, lookX, lookY, open, Math.max(-0.07f, Math.min(0.12f, o.give)));
+            float shiver = up ? 0.012f * (float) Math.sin(t * 46 + o.order) : worry > 0.8f && pile.phase == Pile.READY ? 0.006f * (float) Math.sin(t * 38 + o.order) : 0;
+            app.animal(o.kind, px(ox + shiver), py(oy), s, oa, gx, gy, open, breath + Math.max(-0.07f, Math.min(0.12f, o.give)));
         }
         d.near = 0;
+        if (!casting && (result == 0 || pile.hush && result == 2)) for (int n = 0; n < pile.world.bodies.size(); n++) { Body o = pile.world.bodies.get(n); if (o.kind < 0 || o.touchedGround) continue; if (o.woken >= 0) path(o, o.leap, 1); else if (peeking && held >= 0 && o == peeker) path(o, hx > o.x ? -1 : 1, 0.6f); else if (o.asleep) dream(o); }
+    }
+
+    /** The sleeper under the animal in hand that this height would wake. */
+    private boolean peeking;
+    private Body peeker;
+    private int gentle;
+    private float dt0;
+    private void wokeAt(Body b) { for (int i = 0; i < 5; i++) bits.burst(px(b.x), py(b.y) + 0.4f * u, u, 2, 1.8f, false); }
+
+    /** Where one that is awake will jump: an arc of dots running outwards; paler while it is only about to be woken. */
+    private void path(Body o, int way, float strong) {
+        float rise = Pile.UP * Pile.UP / (2 * pile.world.gravity), far = Pile.ASIDE * 2 * Pile.UP / pile.world.gravity, r = o.shape.reach;
+        for (int i = 0; i < 6; i++) {
+            float q = (i + t * 1.5f % 1) / 6, x = o.x + way * (0.35f * r + (far + 0.5f * r) * q), y = o.y + 0.55f * r + 0.15f + 4 * q * (1 - q) * rise * 1.5f;
+            float a = Math.min(1, 6 * q) * Math.min(1, 5 * (1 - q)) * strong, z = (0.07f + 0.055f * q) * u * Math.max(0.75f, zoom);
+            d.bead(px(x), py(y), z * 1.38f, 0xfdf3dc, a);
+            d.bead(px(x), py(y), z, 0x7a2f8f, a);
+        }
+    }
+    /** Now and then a letter rises from a sleeper, each in its own time. */
+    private void dream(Body o) {
+        float q = (t * 0.42f + o.order * 0.37f) % 1.6f;
+        if (q > 1) return;
+        float a = Math.min(1, 5 * q) * Math.min(1, 3 * (1 - q)), z = (0.22f + 0.22f * q) * u;
+        if (q < dt0 * 0.42f && (int) (t * 0.42f / 1.6f + o.order) % 3 == 0 && mine() && held < 0) app.sound.snore(Math.max(-1, Math.min(1, o.x / 3)));
+        d.alpha = 0.9f * a;
+        d.prop("t_Z", 0, px(o.x) + (0.25f + 0.28f * q + 0.06f * (float) Math.sin(q * 9)) * u, py(o.y + 0.55f * o.shape.reach) + (0.12f + 0.75f * q) * u, z * 1.6f, 0.2f * (float) Math.sin(q * 7));
+        d.plainLook();
     }
 
     private void inHand(float lookX, float lookY, boolean casting) {
@@ -574,13 +616,14 @@ public final class Play extends Scene implements Pile.Listener {
         String w = null;
         if (stop.kind == Road.BELL && turnsTaken == 0) w = bell.length > 2 ? "w_bells" : "w_bell";
         if (stop.kind == Road.ALL && turnsTaken == 0) w = "w_all";
-        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "w_all";
+        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "w_quiet";
         if (stop.index == 0 && mine()) w = held >= 0 && lifted && over ? turnsTaken < 3 ? "w_go" : null : turnsTaken < 2 ? "w_drag" : !turned && turnsTaken < 7 ? "w_turn" : null;
         if (stop.index == 1 && mine() && !turned && turnsTaken < 3 && held < 0) w = "w_turn";
+        if (peeking && held >= 0 && turnsTaken > 0 && gentle < 4 && stop.index >= 0 && stop.index < 6 && mine()) w = "w_gentle";
         if (w == null) { hint = 0; return; }
         hint = Math.min(1, hint + app.dt * 4);
         Kind k = app.art.kind(w);
-        float s = Math.min(4.1f * u, 1.05f * u * k.w / k.h) * ease(hint), y = stop.kind == Road.DUEL && held < 0 ? gy - 2.02f * u : app.h - app.top - 1.75f * u;
+        float s = Math.min(4.1f * u, (k.w > k.h ? 1.05f * u * k.w / k.h : 2.9f * u)) * ease(hint), y = stop.kind == Road.DUEL && held < 0 ? gy - 2.02f * u : app.h - app.top - 1.75f * u;
         d.prop(w, 0, cx, y, s, 0.02f * (float) Math.sin(t * 2.5f));
         if (stop.index == 0 && turnsTaken == 0 && held < 0 && finger < 0) {
             float q = t * 0.55f % 1, e = ease(Math.min(1, q * 1.5f)), a = q < 0.08f ? q / 0.08f : q > 0.8f ? (1 - q) / 0.2f : 1, y0 = slotY() + 0.5f * u, y1 = py(2.6f), side = Math.min(1, Math.max(0, e * 2.2f - 0.9f)), x = slotX(2) + (cx - slotX(2)) * side * side * (3 - 2 * side);

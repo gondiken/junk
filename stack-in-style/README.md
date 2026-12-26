@@ -1,8 +1,9 @@
 # Stack in Style
 
 An Android game: you and a rival take turns piling painted papier-mâché animals on something that rocks. An animal you make fall comes to sit beside you,
-and whoever has three of them loses. 36 stops in six places (a melon, a boat, a swing, a seesaw, a sled, a moon), with matches, ribbons to reach, piles to
-finish and piles to save. Winning brings new animals with habits of their own (the snail sticks, the frog hops, the penguin slides), new coats and new heads.
+and whoever has three of them loses. The rocking lulls the pile to sleep. A hard drop wakes the animals it hits, and whoever is awake jumps after the next
+player's turn: so drop gently, or wake one on purpose and leave the jump to your rival. 36 stops in six places (a melon, a boat, a swing, a seesaw, a sled, a moon), with matches, ribbons to reach, piles to
+finish and sleeping piles that nobody may wake. Winning brings new animals with habits of their own (the snail sticks, the frog hops, the penguin slides), new coats and new heads.
 There is also a game for two on one phone, and one for as high as you can. Everything is offline; there are no timers, payments or luck-based rewards.
 
 Drag an animal up from its stool, let go to drop it. Tap it on the stool to turn it; while it hangs, a second finger turns it too.

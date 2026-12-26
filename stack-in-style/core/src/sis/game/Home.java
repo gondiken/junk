@@ -220,7 +220,7 @@ final class Home extends Scene {
         for (int i = 0; i < 2; i++) d.prop(i == 0 ? "sound" : "music", app.save.get(i == 0 ? "sound" : "music", 1) == 1 ? 0 : 1, soundX(i), soundY(), 0.74f * u * (target == 13 + i ? 0.88f : 1), 0);
     }
 
-    /** A solo stop shows what it asks: animals under the bell, or animals one on another. */
+    /** A solo stop shows what it asks: animals under the bell, animals one on another, or a pile fast asleep. */
     private void little(Road.Stop s, float x, float y, boolean casting) {
         float z = 0.50f * u;
         int n = s.kind == Road.BELL ? 2 : 3;
@@ -228,10 +228,13 @@ final class Home extends Scene {
             Kind k = app.art.kinds[s.set[(i * 2 + (s.kind == Road.SAVE ? 1 : 0)) % s.set.length]];
             float low = 9, high = -9;
             for (float[] p : k.shape.piece) for (int q = 1; q < p.length; q += 2) { low = Math.min(low, p[q]); high = Math.max(high, p[q]); }
-            float f = Math.min(1, 0.80f / (high - low)) * z, a = s.kind == Road.SAVE && i > 0 ? 0.16f * (i == 1 ? 1 : -1) : 0;
-            app.animal(k.id, x + (i % 2 == 0 ? -0.03f : 0.05f) * u, y - low * f, f, a, Float.NaN, 0, (t * 0.9f + i) % 3.3f < 0.13f ? -1 : 0.62f, 0);
+            float f = Math.min(1, 0.80f / (high - low)) * z, a = 0; boolean asleep = s.kind == Road.SAVE;
+            app.animal(k.id, x + (i % 2 == 0 ? -0.03f : 0.05f) * u, y - low * f, f, a, Float.NaN, 0, asleep || (t * 0.9f + i) % 3.3f < 0.13f ? -1 : 0.62f, asleep ? 0.03f * (float) Math.sin(t * 1.9f + i * 2) : 0);
             y += (high - low) * f * 0.93f;
         }
+        // The sleeping ones breathe out a letter now and then.
+        float q = t * 0.4f % 1.4f;
+        if (s.kind == Road.SAVE && q < 1 && !casting) { d.alpha = Math.min(1, 5 * q) * Math.min(1, 3 * (1 - q)); d.prop("t_Z", 0, x + (0.30f + 0.12f * q) * u, y + (0.45f * q - 0.05f) * u, 0.42f * u, 0.2f * (float) Math.sin(q * 7)); d.plainLook(); }
         if (s.kind == Road.BELL) d.figure(app.art.kind("bell"), 0, x, y + 0.60f * u, 0.55f * u, 0.12f * (float) Math.sin(t * 2.2f), false, 0, 0.92f, 1, 1);
     }
 

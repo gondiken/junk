@@ -4,7 +4,7 @@ import sis.sim.*;
 
 /** The road: six places of six stops, what each asks and what it gives. */
 public final class Road {
-    /** A match, reaching the ribbon, stacking all that is given, and saving a pile that is already shaky. */
+    /** A match, reaching the ribbon, stacking all that is given, and adding to a pile without waking anyone. */
     public static final int DUEL = 0, BELL = 1, ALL = 2, SAVE = 3, TALL = 4, TWO = 5;
     public static final int ANIMAL = 0, COAT = 1, HEAD = 2;
     public static final int PLACES = 6, STOPS = 36;
@@ -85,7 +85,7 @@ public final class Road {
         // Snow: a sled with little grip, the camel and the hen.
         duel(SL, ANIMAL, CM, set(CM, PE, EL, PI, CR, SN, CM), SNOWMAN, ST, 14, .065, .28),
         duel(SL, COAT, GI, set(CM, GI, HE, WH, DA, BE, CA), TEAPOT, TA, 13, .07, .30),
-        with(solo(ALL, SL, ANIMAL, HN, 0, CR, PE, CM, DA, EL, FR, BE), RA, .1, 0, SN, -1.3, 0),
+        with(solo(SAVE, SL, ANIMAL, HN, 0, CR, PE, CM, DA, EL, BE), RA, .1, 0, SN, -1.3, 0),
         duel(SL, COAT, HE, set(HN, CM, EL, PI, CR, HN, TO, SN), SNOWMAN, ST, 14, .065, .27),
         bells(solo(BELL, SL, COAT, CM, 0, HN, WH, CR, CM, EL, SN, DA, GI, BE, PI), -1.5, 3.1, 1.3, 3.1),
         duel(SL, HEAD, SNOWMAN, set(HN, CM, PE, FR, HE, CR, EL, CA), SNOWMAN, ST, 16, .06, .24),

@@ -17,6 +17,11 @@ public final class Body {
     public int down, turns, busy, hopped = -1, wait, kicks, sore;
     /** Hardest knock in the last step, for sounds. */
     public float knock;
+    /** The same, counting only other animals and how heavy they are. */
+    public float jolt;
+    /** Asleep on the pile; or woken by the drop of this number, and the side it will jump to. */
+    public boolean asleep;
+    public int woken = -1, leap;
     /** For the picture only: where it was a step ago, and how far it is pressed together. */
     public float ox, oy, oa, give, giveSpeed;
     float c = 1, s, dx, dy, x0, y0, a0;
@@ -39,10 +44,13 @@ public final class Body {
         b.mass = mass; b.im = im; b.ii = ii; b.grip = grip; b.bounce = bounce;
         b.upright = upright; b.walk = walk; b.lift = lift; b.touchedGround = touchedGround; b.flip = flip;
         b.down = down; b.turns = turns; b.busy = busy; b.hopped = hopped; b.wait = wait; b.kicks = kicks; b.sore = sore;
+        b.asleep = asleep; b.woken = woken; b.leap = leap;
         b.c = c; b.s = s; b.index = index;
         return b;
     }
 
+    /** How much harder a heavy animal knocks. */
+    float shove() { return 0.7f + 0.3f * Math.min(2, mass); }
     void a0() { a0 = a; }
     public void turn() { c = (float) Math.cos(a); s = (float) Math.sin(a); }
     public float worldX(float px, float py) { return x + c * px - s * py; }

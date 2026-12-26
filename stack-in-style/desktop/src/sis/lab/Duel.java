@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 
 /** Robots play whole matches with the real animals: Duel games base set... */
 public final class Duel {
-    static Kind[] kinds;
+    static Kind[] kinds; static int woke;
     static String text() throws Exception { return new String(Files.readAllBytes(Paths.get("assets/art/models.txt")), "UTF-8"); }
     static Brain lazy() { return new Brain(Brain.STEADY, 1, .15, 1); }
     static Brain middling() { return new Brain(Brain.STEADY, 8, .08, .3); }
@@ -30,6 +30,7 @@ public final class Duel {
             tall = Math.max(tall, p.top());
             if (first < 0 && p.fallen[0] + p.fallen[1] + p.fallen[2] > 0) first = p.dropped;
         }
+        synchronized (Duel.class) { woke += p.woke[0] + p.woke[1]; }
         return new double[]{p.loser < 0 ? -1 : 1 - p.loser, p.dropped, first < 0 ? p.dropped : first, tall, steps / 60. / p.dropped};
     }
     static String run(ExecutorService ex, int games, int base, int[] set, float rock, Brain... b) throws Exception {
@@ -44,7 +45,13 @@ public final class Duel {
         kinds = Kind.all(text()); int games = Integer.parseInt(a[0]);
         ExecutorService ex = Executors.newFixedThreadPool(4);
         int[] plain = {0, 1, 2, 3, 4, 5}, all = new int[Kind.COUNT]; for (int i = 0; i < all.length; i++) all[i] = i;
-        for (String s : a[1].split(",")) {
+        if (a.length > 2) for (String s : a[2].split(";")) {
+            String[] q = s.split(","); Pile.WAKE = Float.parseFloat(q[0]); Pile.UP = Float.parseFloat(q[1]); Pile.ASIDE = Float.parseFloat(q[2]); woke = 0; Brain z = good(); z.tries = 16; Brain y = good(); y.tries = 16; y.rascal = 4;
+            Brain g = good(); g.tries = 16;
+            System.out.println(s + " good-good   " + run(ex, games, 0, all, 0, g, z) + " woken a match " + woke / games); woke = 0;
+            System.out.println(s + " rascal-good " + run(ex, games, 0, all, 0, y, z) + " woken a match " + woke / games);
+        }
+        else for (String s : a[1].split(",")) {
             String[] q = s.split(":"); int base = Integer.parseInt(q[0]); float rock = q.length > 2 ? Float.parseFloat(q[2]) : 0; int[] set = q[1].equals("a") ? all : plain;
             long t0 = System.nanoTime();
             System.out.println(s + " good-good   " + run(ex, games, base, set, rock, good(), good()));

@@ -1,7 +1,7 @@
 The sounds of Stack in Style were made by art/sounds.py from earshot by Leon Lin (MIT, https://github.com/Leonxlnx/earshot), as published in the npm
 package @storytype/sounds-earshot. The tunes were written for this game.
 
-Files used: balloon-burst, bear-growl, cat-meow, chicken-cluck, clap-group, conga-muted, conga-open, crowd-cheer, curtain-draw, dog-small, donkey-bray, drop-sack, duck-quack, elephant-trumpet, fingers-drumming, flick-paper, frog-croak, jump-spring, kick-soft, knock-double, knock-hollow, knock-soft, land-wood, monkey-screech, note-electric_piano, note-hand_bell, note-marimba, note-nylon_guitar, note-pizzicato, note-round_bass, note-steel_drum, paper-card, paper-crumple, party_popper-pop, pig-oink, pop-mouth, shaker-tick, sofa-sit, spray_can-spray, swipe-paper, tap-fingertip, tap-knuckle, thump-book, thump-soft, toy-squeak, velcro-rip
+Files used: balloon-burst, bear-growl, cat-meow, chicken-cluck, clap-group, conga-muted, conga-open, crowd-cheer, curtain-draw, dog-small, donkey-bray, drop-sack, duck-quack, elephant-trumpet, fingers-drumming, flick-paper, frog-croak, gasp-breath, jump-spring, kick-soft, knock-double, knock-hollow, knock-soft, land-wood, monkey-screech, note-electric_piano, note-hand_bell, note-marimba, note-nylon_guitar, note-pizzicato, note-round_bass, note-steel_drum, paper-card, paper-crumple, party_popper-pop, pig-oink, pop-mouth, shaker-tick, snore-person, sofa-sit, spray_can-spray, swipe-paper, tap-fingertip, tap-knuckle, thump-book, thump-soft, toy-squeak, velcro-rip
 
 Public domain (CC0) recordings behind those files:
 
@@ -57,9 +57,13 @@ Public domain (CC0) recordings behind those files:
 - "Elephant scream.wav" by Jasher70 (CC0 1.0), <https://freesound.org/people/Jasher70/sounds/139052/>
 - "Elephant Trumpets Growls.flac" by D.jones (CC0 1.0), <https://freesound.org/people/D.jones/sounds/527845/>
 - "One frog" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/one-frog-s0819.html>
+- "Man Snoring" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-snoring-s0170.html>
 - "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/>
 - "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/>
 - "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/>
+- "Male Gasp 1.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344407/>
+- "Male Gasp 4.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344415/>
+- "Gasp 4.wav" by jayfrosting (CC0 1.0), <https://freesound.org/people/jayfrosting/sounds/333396/>
 - "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html>
 - "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html>
 

@@ -245,7 +245,7 @@ public final class World {
     // ---- Solving -----------------------------------------------------------------------------------------------
 
     public void step() {
-        for (int i = 0; i < bodies.size(); i++) { Body b = bodies.get(i); b.turn(); b.knock = 0; }
+        for (int i = 0; i < bodies.size(); i++) { Body b = bodies.get(i); b.turn(); b.knock = b.jolt = 0; }
         collide();
         for (int i = 0; i < count; i++) {
             Touch t = now[i];
@@ -293,6 +293,7 @@ public final class World {
                     float hit = -t.vn0[k];
                     t.b.knock = Math.max(t.b.knock, hit);
                     if (t.a != null) t.a.knock = Math.max(t.a.knock, hit);
+                    if (t.a != null && t.a.kind >= 0 && t.b.kind >= 0) { t.b.jolt = Math.max(t.b.jolt, hit * t.a.shove()); t.a.jolt = Math.max(t.a.jolt, hit * t.b.shove()); }
                 }
                 if (t.bounce > 0 && t.vn0[k] < -1.2f && t.most[k] > 0) {
                     float vn = normalSpeed(t, k), j = -t.mn[k] * (vn + t.bounce * t.vn0[k]);
@@ -489,12 +490,15 @@ public final class World {
     // ---- Asking before dropping --------------------------------------------------------------------------------
 
     /** The distance between a shape held at a place and the nearest thing in the pile; below zero they overlap. */
-    public float clearance(Shape s, float x, float y, float a, float upTo) {
+    public float clearance(Shape s, float x, float y, float a, float upTo) { return clearance(s, x, y, a, upTo, null); }
+    /** The same to one body only. */
+    public float clearance(Shape s, float x, float y, float a, float upTo, Body only) {
         Body h = probe;
         h.shape = s; h.x = x; h.y = y; h.a = a; h.turn();
         float best = upTo;
         for (int i = 0; i < bodies.size(); i++) {
             Body b = bodies.get(i);
+            if (only != null && b != only) continue;
             float r = s.reach + b.shape.reach + best, dx = b.x - x, dy = b.y - y;
             if (dx * dx + dy * dy > r * r) continue;
             for (int p = 0; p < s.piece.length; p++) {

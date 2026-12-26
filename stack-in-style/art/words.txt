@@ -33,3 +33,6 @@ n_9=9
 w_record=New record!
 w_head=New head!
 w_bells=Ring both bells
+t_Z=Z
+w_gentle=Gently!
+w_quiet=Shh!

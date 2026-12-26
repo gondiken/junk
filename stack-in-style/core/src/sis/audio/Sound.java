@@ -8,7 +8,7 @@ public final class Sound {
     public static final int RATE = 48000;
     public static final String[] FILES = {"knock_a", "knock_b", "knock_c", "base", "fell", "tap", "touch", "pick", "turn", "no", "go", "sheet", "spring", "stick", "prick", "steps", "paint", "sit", "cheer", "party",
         "marimba", "steel", "guitar", "keys", "bass", "pizz", "bell", "kick", "clap", "hat", "conga", "slap",
-        "v_elephant", "v_pig", "v_bear", "v_cat", "v_dachs", "v_frog", "v_hen", "v_monkey", "v_camel", "v_toy", "v_penguin"};
+        "v_elephant", "v_pig", "v_bear", "v_cat", "v_dachs", "v_frog", "v_hen", "v_monkey", "v_camel", "v_toy", "v_penguin", "snore", "gasp"};
     private static final int BASE = 3, FELL = 4, TAP = 5, TOUCH = 6, PICK = 7, TURN = 8, NO = 9, GO = 10, SHEET = 11, SPRING = 12, STICK = 13, PRICK = 14, STEPS = 15, PAINT = 16, SIT = 17, CHEER = 18, PARTY = 19,
         MARIMBA = 20, STEEL = 21, GUITAR = 22, KEYS = 23, BASS = 24, PIZZ = 25, BELL = 26, KICK = 27, CLAP = 28, HAT = 29, CONGA = 30, SLAP = 31, VOICE = 32;
     /** The voice of each animal in saved order, counted from VOICE. */
@@ -73,6 +73,8 @@ public final class Sound {
     }
     public void fell(float pan) { play(FELL, 0.85f, pan, 0.96f + 0.03f * (++turn % 4), 0); }
     public void call(int animal, float pan, float gain) { if (animal < CALL.length) play(VOICE + CALL[animal], gain, pan, CALL_RATE[animal] * (0.97f + 0.02f * (++turn % 4)), 0); }
+    public void snore(float pan) { play(FILES.length - 2, 0.13f, pan, 1.1f + 0.08f * (++turn % 5), 0); }
+    public void wake(int animal, float pan) { play(FILES.length - 1, 0.35f, pan, 1.3f, 0); call(animal, pan, 0.4f); }
     public void tap() { play(TAP, 0.6f, 0, 1, 0); }
     public void touch() { play(TOUCH, 0.5f, 0, 1, 0); }
     public void pick() { play(PICK, 0.5f, 0, 1.1f, 0); }
