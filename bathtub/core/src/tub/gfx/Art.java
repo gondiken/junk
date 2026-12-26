@@ -23,7 +23,7 @@ public final class Art {
     private final int[] uLamp = new int[3];
     private final int noise;
     private int now = -1;
-    private final float w, h;
+    private float w, h;
     /** For the next pieces: strength, the one colour, ink come in, untouched by night, faded to a ghost. */
     public float alpha = 1, mark, come = 1, lit, ghost;
     public int tint = 0xffffff;
@@ -38,6 +38,8 @@ public final class Art {
         for (int i = 0; i < LATE; i++) sheet(i);
         picture("house"); gl.repeat(picture("paper")[0]); picture("sky");
     }
+    /** The screen has another size; what is loaded stays. */
+    public void size(int w, int h) { this.w = w; this.h = h; }
     private byte[] last;
     private int[] s(byte[] p, int[] size) { last = p; return size; }
 

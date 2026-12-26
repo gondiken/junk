@@ -53,7 +53,7 @@ public final class App {
     private void heard() { sound.notes = Math.min(nights.size(), save.next(nights.size())); }
 
     public void insets(float t, float b) { insetTop = t; insetBottom = b; }
-    public void resized(int w, int h) { this.w = w; this.h = h; u = Math.min(w / 1080f, h / 1900f); if (gl != null) art = new Art(gl, box, w, h); }
+    public void resized(int w, int h) { this.w = w; this.h = h; u = Math.min(w / 1080f, h / 1900f); if (art != null) art.size(w, h); }
     public void created(Gl gl) { this.gl = gl; art = new Art(gl, box, (int) w, (int) h); }
     public boolean covered() { return cover > 0.98f; }
     public void away() { synchronized (touches) { touches.clear(); } if (play != null) leaveFinger = true; keep(); }
@@ -66,12 +66,12 @@ public final class App {
     // ---- Going from screen to screen ---------------------------------------------------------------------------
     private void go(Runnable r) { if (then == null) { then = r; } }
     public void show(final int s) { go(new Runnable() { @Override public void run() { set(s); } }); }
-    private void set(int s) { screen = s; since = 0; scroll = scrollTo = 0; if (s != PLAY && s != CAUGHT) play = null; heard(); sound.mood(s == PLAY ? 1 : s == STORY ? 3 : 0); if (s == NIGHTS) scroll = scrollTo = Math.max(0, (save.next(nights.size()) / 5 - 3) * 190); }
+    private void set(int s) { screen = s; since = 0; scroll = scrollTo = 0; if (s != PLAY && s != CAUGHT) play = null; heard(); sound.mood(s == PLAY || s == CAUGHT ? Sound.DAY : s == STORY ? Sound.STORY : s == TITLE ? Sound.TITLE : Sound.LISTS); if (s != PLAY && s != CAUGHT) sound.night(night, false); if (s == NIGHTS) scroll = scrollTo = Math.max(0, (save.next(nights.size()) / 5 - 3) * 190); }
     /** Starts a night, with the pages that come before it if they have not been read. */
     public void night(final int n) {
         go(new Runnable() { @Override public void run() {
             read(n, new Runnable() { @Override public void run() {
-                night = n; if (n >= nights.size()) { extra(); return; }
+                night = n; if (n >= nights.size()) { extra(); return; } sound.night(n, nights.get(n).rain);
                 play = new Play(App.this, nights.get(n)); set(PLAY); noted();
             } });
         } });
@@ -90,7 +90,7 @@ public final class App {
     }
     private void extra() {
         make(save.extra); try { while (made == null) Thread.sleep(5); } catch (InterruptedException e) { set(TITLE); return; }
-        play = new Play(this, made); set(PLAY); note = null;
+        play = new Play(this, made); sound.night(made.number, made.rain); set(PLAY); note = null;
     }
     /** For checks and for the cover: whether the next extra night is ready. */
     private boolean extras() { return save.next(nights.size()) >= nights.size(); }
@@ -98,7 +98,7 @@ public final class App {
     private void read(int n, Runnable r) {
         reading.clear(); for (int i = save.story; i < pages.size(); i++) if (Integer.parseInt(pages.get(i)[0]) <= n + 1) reading.add(i);
         if (reading.isEmpty()) { r.run(); return; }
-        after = r; page = 0; set(STORY);
+        after = r; page = 0; set(STORY); turned();
     }
     void solved(Play p) {
         if (night >= nights.size()) { save.extra++; first = true; star = p.tries == 1 && !p.helped; if (star) save.extraStars++; keep(); make(save.extra); return; }
@@ -167,10 +167,12 @@ public final class App {
     }
     private float scrollMost;
     private void onward() { if (first) night(night + 1); else show(NIGHTS); }
+    /** The organ is heard from the page on where Mr. Bell plays it. */
+    private void turned() { sound.play("page", 0.7f, 0, 1); int at = reading.get(page); boolean plays = pages.get(at)[1].equals("story_played"); for (int i = 0; i <= at; i++) if (pages.get(i)[1].equals("story_plays")) plays = true; sound.mood(plays ? Sound.PLAYS : Sound.STORY); }
     private void turn() {
         if (since < 0.8f) return;
         final int read = reading.get(page); save.story = Math.max(save.story, read + 1); keep();
-        if (page + 1 < reading.size()) go(new Runnable() { @Override public void run() { art.forget(pages.get(read)[1]); page++; since = 0; } });
+        if (page + 1 < reading.size()) go(new Runnable() { @Override public void run() { art.forget(pages.get(read)[1]); page++; since = 0; turned(); } });
         else go(new Runnable() { @Override public void run() { art.forget(pages.get(read)[1]); after.run(); } });
     }
 
@@ -184,7 +186,7 @@ public final class App {
         art.whole("house", x0, y0, x0 + House.WIDE * k, y0 + House.HIGH * k, 0, 0, 1, 1);
         for (Who p : Who.NOW) if (p.home != 17) art.put(p.look + "_bed", x0 + (House.LEFT[p.home % 3] + new float[]{0, 0, 0, 24, 0, 194, 0, 0, 196, 8, 0, 194, 8, 0, 200}[p.home]) * k, y0 + House.floor(p.home) * k, k);
         art.begin(0, false, null); art.plain();
-        words(NAME, w / 2, top + 175 * u, 150 * u, 900 * u, Art.INK);
+        art.fit("logo", w / 2, top + 190 * u, Math.min(w * 0.86f, 900 * u), 350 * u);
         final Runnable start = new Runnable() { @Override public void run() { night(save.next(nights.size())); } };
         float by = h - insetBottom - 130 * u;
         button("play", "play", w / 2, by - 6 * u, 104 * u, true, start);
@@ -379,4 +381,5 @@ public final class App {
     public Play play() { return play; }
     public Save saved() { return save; }
     public int nightNow() { return night; }
+    public boolean noteUp() { return note != null; }
 }

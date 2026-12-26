@@ -78,6 +78,19 @@ def font(k=1.0, size=88):
         a = np.zeros((h, W), np.uint8); s = skia.Surface.MakeRasterDirect(skia.ImageInfo.MakeA8(W, h), a); s.getCanvas().drawString(ch, 5 - min(0, b.left()), 4 - m.fAscent, f, skia.Paint(AntiAlias=True)); s.flushAndSubmit()
         im = np.zeros((h, W, 4), np.uint8); im[..., :3] = 255; im[..., 3] = a; out.append(('g%d' % ord(ch), Image.fromarray(im, 'RGBA'), 5 - min(0, b.left()), w, float(size)))
     return out
+def logo(s):
+    """The name of the game in ink on a yellow wash."""
+    f = skia.Font(skia.Typeface.MakeFromFile('fonts/patrick-hand.ttf'), 88); g = np.random.default_rng(11)
+    def line(t, y, k):
+        l = f.textToGlyphs(t); w = f.getWidths(l); x = -sum(w) * k / 2
+        for c, a in zip(l, w):
+            o = f.getPath(c)
+            if o is not None: s.push(x, y + g.normal(0, 1.6), g.normal(0, .025), k); o = skia.Path(o); s.paper(o, 3.2); s.fill(o, 2.0, .1); s.pop()
+            x += a * k
+    z = [(-196, 44), (-150, 4), (-40, 12), (90, 2), (196, 22), (206, 70), (150, 104), (20, 96), (-110, 108), (-190, 90)]; s.paper(blob(z), 1); s.wash(blob(z), .95, yellow=True, wob=2.5, pool=.9, edge=.6)
+    line('Who Took the', -34, .92); line('Bathtub?', 82, 1.35)
+def tubwalk(s):
+    from icon import walking; walking(s, .9)
 def one(j):
     kind, n, k = j; s = Sheet(300, 300, k, hash_(n) % 89, -150, -150)
     if kind == 'clue': CLUES[n[:-1]](s, int(n[-1]))
@@ -88,6 +101,8 @@ def one(j):
     if kind == 'icon': icon(s, n)
     if kind == 'blot': blotch(s, int(n[4:-1]), int(n[-1]))
     if kind == 'disc': disc(s, 50, .05 if n == 'disc' else 1.0, n == 'discy')
+    if kind == 'logo': s = Sheet(520, 260, k, 4, -260, -130); logo(s)
+    if kind == 'tubwalk': tubwalk(s)
     if kind == 'panel': s = Sheet(330, 330, k, 3, -15, -15); panel(s, 300, 300)
     im, x, y = cut(s)
     if kind == 'thing': y -= 40
@@ -95,7 +110,7 @@ def one(j):
 if __name__ == '__main__':
     out = sys.argv[1]
     jobs = [('clue', n + str(o), 2) for n in CLUES for o in (0, 1)] + [('f', n, 2) for n in ('smoke', 'porter', 'chair')] + [('print', 'print_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] \
-        + [('foot', 'foot_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] + [('thing', 'thing_' + n, 2.4) for n in THINGS] + [('icon', n, 2.4) for n in ICONS] + [('blot', 'blot%d%d' % (r, i), 2) for r, i in ((34, 1), (34, 2), (46, 3), (62, 4))] + [('disc', 'disc', 2), ('disc', 'discy', 2), ('panel', 'panel', 1)]
+        + [('foot', 'foot_%s_%s' % (a, b), 2) for a in ('big', 'long', 'heel', 'small', 'bare') for b in ('wet', 'soot')] + [('thing', 'thing_' + n, 2.4) for n in THINGS] + [('icon', n, 2.4) for n in ICONS] + [('blot', 'blot%d%d' % (r, i), 2) for r, i in ((34, 1), (34, 2), (46, 3), (62, 4))] + [('disc', 'disc', 2), ('disc', 'discy', 2), ('panel', 'panel', 1), ('logo', 'logo', 1.9), ('tubwalk', 'tubwalk', 2)]
     with Pool(4) as p: r = p.map(one, jobs, chunksize=3)
     r.append(('dot', Image.new('RGBA', (8, 8), (255, 255, 255, 255)), 0, 0, 1))
     pack(r, 2048, out + '/parts.webp', out + '/parts.txt', q=90)
