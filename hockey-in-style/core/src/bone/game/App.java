@@ -200,7 +200,10 @@ public final class App {
 
     /** The match the big button offers. */
     int suggested() {
-        if (!save.finished()) return save.next();
+        int n = save.next();
+        // Whoever has gone past a team that is too hard for now is offered the one after it.
+        if (match > n) for (int i = n + 1; i < Places.ALL; i++) if (!save.won[i]) { if (save.open(i)) return i; break; }
+        if (!save.finished()) return n;
         for (int i = 0; i < Places.ALL; i++) if (!save.crown[i]) return i;
         return Places.ALL - 1;
     }
@@ -379,7 +382,7 @@ public final class App {
             if (p >= 0) save.owned[p] = true;
             if (save.lastAdvice < SAYING) { String t = tip(save.lastAdvice); remark = "You won! Next time: " + Character.toLowerCase(t.charAt(0)) + t.substring(1) + "."; }
         }
-        if (firstWin && match == Places.ALL - 1) { remark = "Every team on the road is beaten! Now win the crowns."; remarkLesson = -1; }
+        if (firstWin && save.finished()) { remark = "Every team on the road is beaten! Now win the crowns."; remarkLesson = -1; }
         keep();
     }
 
@@ -537,7 +540,7 @@ public final class App {
             }
             case RESULT:
                 // At the end of the road the coach stands beside the captain.
-                boolean last = wonNow && firstWin && match == Places.ALL - 1;
+                boolean last = wonNow && firstWin && save.finished();
                 for (int i = 0; i < 3; i++) {
                     Model m = stand(save.kinds()[i].id(), mine, (i == 0 ? last ? -0.75f : 0 : last ? i == 1 ? -1.9f : 0.05f : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : (last ? 4.4f : 5.4f) - behind(), i == 0 ? 0 : i == 1 ? 0.3f : -0.3f, 1);
                     m.glad = m.bounce = wonNow;
@@ -841,15 +844,17 @@ public final class App {
 
     private void result(Ui u) {
         final Rivals.Team t = Rivals.ALL[match];
-        head(wonNow && firstWin && match == Places.ALL - 1 ? "The whole road is yours!" : wonNow ? "You win!" : "They win");
+        head(wonNow && firstWin && save.finished() ? "The whole road is yours!" : wonNow ? "You win!" : "They win");
         Coat mine = Gear.team(save);
         float y = low() - 170;
         boolean on = wonNow;
         // Lost, and no lesson to offer: playing again is the big button, the team the small one.
         final boolean retry = !on && !(remarkLesson >= 0 && save.coach);
-        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (retry) show(TEAM); else startMatch(); } });
-        u.sign(retry ? "team" : "again", 190, y + 60, 40, Ui.INK, 1);
-        u.text(false, retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
+        // Lost here often enough: the road goes on past this team, for now.
+        final boolean past = !on && match + 1 < Places.ALL && !save.won[match] && !save.won[match + 1] && save.open(match + 1);
+        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (past) { match++; show(RIVAL); } else if (retry) show(TEAM); else startMatch(); } });
+        u.sign(past ? "next" : retry ? "team" : "again", 190, y + 60, 40, Ui.INK, 1);
+        u.text(false, past ? "Match " + (match + 2) : retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
         if (button("on", "amber", 360, y, 600, 170)) {
             if (on && firstWin && Gear.PRIZE[match] >= 0) go(PRIZE);
             else if (on) turn(toRival(suggested()));
@@ -895,6 +900,10 @@ public final class App {
             String s = (sums ? q[2] + " x " : "") + (q[0] == 1 && q[1] == Match.SLID ? "Your keeper out of place" : q[0] == 1 && q[1] == Play.ACROSS ? "Passed across your keeper" : q[0] == 1 && q[1] == Play.ACROSS + 3 ? "Skated round your keeper" : Play.COUNT[q[1]]);
             u.fit(false, s, 164, yy + 2, 48, 620, 0, q[0] == 0 ? Ui.INK : 0x7A3426, 1);
             if (!sums) u.text(false, q[3] > 3 ? "extra" : "period " + q[3], 910, yy + 2, 38, 2, 0x8A6E50, 1);
+        }
+        if (past) {
+            u.tablet("amber", 140, y - 110, 720, 92, 1);
+            u.fit(false, "Match " + (match + 2) + " is open now too", 500, y - 62, 48, 660, 1, Ui.INK, 1);
         }
         if (crownNow) {
             u.tablet("amber", 220, y - 110, 560, 92, 1);

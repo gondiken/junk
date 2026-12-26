@@ -1252,7 +1252,9 @@ public final class Match {
     private float roomFrom(Skater s, Keeper k, int part, float x, float z, float kx, float kv) {
         float line = k.line(rink), d = Math.abs(line - z);
         if (d < 0.7f || d > (k.away ? 17 : 13) || (line - z) * s.ahead() < 0) return -1;
-        float tx = part * (Rink.MOUTH - 0.20f);
+        float tx = part * (Rink.MOUTH - 0.20f), near = Math.signum(x) * Rink.MOUTH;
+        // From the side the near post is in the way of the near corner.
+        if (Math.abs(x) > Rink.MOUTH && Math.abs(tx - near) * d / U.len(tx - x, d) < 0.125f) return -1;
         // Nor is there a way through somebody's body or stick.
         for (Skater o : all) if (o.side != s.side && o.free() && (o.z - z) * s.ahead() > 0 && U.line(o.x, o.z, x, z, tx, line) < LANE) return -1;
         float room = k.room(rink, x, z, tx, shotSpeed(s, 0.7f, carrier == null), kx, kv);

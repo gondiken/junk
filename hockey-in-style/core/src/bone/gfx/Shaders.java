@@ -61,7 +61,7 @@ final class Shaders {
         + "float water = smoothstep(0.44, 0.56, w.b + (powder - 0.5) * 0.05), rim = smoothstep(0.30, 0.46, w.b + (powder - 0.5) * 0.16) * (1.0 - water); float wave = sin(w.b * 34.0 + eye.w * 2.6) * 0.6 + sin(p.x * 5.0 - eye.w * 1.7 + p.y * 3.0) * 0.4; e += water * wave * 0.007;"
         + "vec3 r = texture(mirror, px + vec2(e, e * 1.6)).rgb * 0.5 + texture(mirror, px + vec2(-0.004, 0.006) + e).rgb * 0.25 + texture(mirror, px + vec2(0.004, 0.012) + e).rgb * 0.25; r *= r;"
         + "float f = 0.05 + 0.34 * pow(1.0 - v.y, 3.0);"
-        + "vec3 h = normalize(sun.xyz + v); float s = pow(max(h.y, 0.0), 240.0) * 1.6 + pow(max(h.y, 0.0), 26.0) * 0.10;"
+        + "vec3 h = normalize(sun.xyz + v); float s = pow(max(h.y, 0.0), 240.0) * 0.5 + pow(max(h.y, 0.0), 26.0) * 0.025;"
         + "k = k + r * (f + 0.13) * 1.5 * (1.0 - 0.85 * white) + warm.rgb * s * (1.0 - white);"
         + "vec3 snow = vec3(0.74, 0.83, 0.88) * (sky.rgb * 1.05 + warm.rgb * 0.62 * sun.y) * (0.84 + 0.32 * powder); float glint = texture(grain, p * 0.9).a * texture(grain, p * 0.37 + v.xz * 0.2).a; snow += warm.rgb * glint * 5.0;"
         + "k = mix(k, snow, clamp(max(white, cuts), 0.0, 1.0));"

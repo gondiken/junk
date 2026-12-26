@@ -32,6 +32,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh game.Hands 3 5 OUT                 # a robot with fingers plays through the app and photographs it
     ./sim.sh game.Robots 8 planner              # goals and wins of robot players on all 36 matches
     JOPT=-Ddef=3 ./sim.sh game.Hold 20           # goals let in when staying between puck and goal (3), standing in the pass (5), chasing (1), rushing carelessly (6), doing nothing (2)
+    ./sim.sh game.Gold 6                         # shoots at every gold shown while carrying: does it keep its word, also from the side?
     ./sim.sh game.Dodge                          # does turning round when a rival leans back help, and how the puck is lost
     ./sim.sh game.Passes 3                       # does the red ring on a team-mate tell the truth, and what looking at it is worth
     ./sim.sh game.Lazy 3                         # do never passing, or blind shots from afar, get as far as playing properly?

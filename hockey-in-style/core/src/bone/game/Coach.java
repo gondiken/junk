@@ -140,7 +140,7 @@ final class Coach {
                 break;
             case 3:
                 put(3, -2.6f * s, -g - 12.5f, 0);
-                put(0, 4.6f * s, -g - 7.5f, up);
+                put(0, 3.6f * s, -g - 7.0f, up);
                 give(3);
                 m.me = m.all[0];
                 break;

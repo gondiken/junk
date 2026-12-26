@@ -157,17 +157,22 @@ public final class Keeper {
 
     public float room(Rink r, float sx, float sz, float tx, float speed, float x, float vx) {
         if (away) return 9;
-        float line = line(r), t = U.abs(sz - z) / Math.max(0.5f, U.abs(sz - line)), cx = U.mix(sx, tx, U.sat(t));
-        float time = U.len(cx - sx, z - sz) / speed, react = Math.max(slow, down), push = push();
-        // Until it sees the shot it can only stop its slide.
-        float a = Math.min(time, react), v = vx, p = x, dt = 1 / 120f;
-        for (float s = 0; s < a; s += dt) { v = U.to(v, 0, push * dt); p += v * dt; }
-        float arm = 0;
-        for (float s = a; s < time; s += dt) {
-            v = U.to(v, U.clamp((cx - p) * 11, -quick * 1.25f, quick * 1.25f), push * dt);
+        float line = line(r), in = side == 0 ? 1 : -1, t = U.abs(sz - z) / Math.max(0.5f, U.abs(sz - line)), aim = U.mix(sx, tx, U.sat(t));
+        float way = U.len(tx - sx, line - sz), dx = (tx - sx) / way * speed, dz = (line - sz) / way * speed;
+        float react = Math.max(slow, down), push = push(), behind = slow * 1.3f;
+        float v = vx, p = x, deep = z, arm = 0, qx = sx, dt = 1 / 120f;
+        for (float s = dt; s < 1.5f; s += dt) {
+            // Until it sees the shot it can only stop its slide.
+            boolean sees = s > react;
+            v = U.to(v, sees ? U.clamp((U.clamp(aim, -1.25f, 1.25f) - p) * 11, -quick * 1.25f, quick * 1.25f) : 0, push * dt);
             p += v * dt;
-            arm = Math.min(1, arm + 7 * dt);
+            if (sees && U.abs(aim - p) > 0.18f) arm = Math.min(1, arm + 7 * dt);
+            // From the side it also comes out to meet the puck, and that is where the two cross.
+            float seen = Math.max(0, s - behind);
+            deep = U.ease(deep, line - in * deep(out, sx + dx * seen, U.abs(line - sz - dz * seen)), 9, dt);
+            qx = sx + dx * s;
+            if ((sz + dz * s - deep) * in >= 0) break;
         }
-        return U.abs(cx - p) - HALF - THROW * arm - 0.09f;
+        return U.abs(qx - p) - HALF - THROW * arm - 0.09f;
     }
 }
