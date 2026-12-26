@@ -56,6 +56,7 @@ public final class World {
     private final float[] seen = new float[4];
     /** Whether the player now has to keep clear of somebody, or somebody of the player. */
     public boolean yield, clear;
+    private boolean early;
 
     private void look(Cam c) {
         seen[0] = seen[1] = 1e9f;
@@ -267,15 +268,21 @@ public final class World {
 
     /** What the game wants shown besides the race itself. */
     public static final class Show {
+        /** Shows the arrows of who goes first a little sooner, for the lesson about them. */
+        public boolean early;
         public boolean finger, gates = true, wind = true, fine;
         public float fingerX, fingerY, course, hint, hintX, hintY;
         public Boat you;
+        /** The coach, when it swims ahead to show the way, and how much of it is up. */
+        public Turtle turtle;
+        public float up;
         public float mark = 2.2f;
     }
 
     private final float[] ga = new float[32], gb = new float[32], la = new float[48], lb = new float[48];
 
     public void draw(Race r, Boats.Look[] looks, Cam c, Show s) {
+        early = s.early;
         if (built != r.course) build(r.course);
         look(c);
         water(r, c, s);
@@ -290,6 +297,7 @@ public final class World {
         rings();
         surges(r);
         if (s.you != null) asks(r, s);
+        if (s.turtle != null && s.up > 0.02f) s.turtle.draw(under, s.turtle.x, s.turtle.y, 0.05f, 2.1f * (0.6f + 0.4f * s.up), s.turtle.heading, false, s.up);
         g.depth(false, false);
         g.blend(Gl.ALPHA);
         under.draw(cloth, c.view);
@@ -567,17 +575,18 @@ public final class World {
             under.sign("chevron", you.x + U.sin(e) * 5.6f, you.y + U.cos(e) * 5.6f, 0.05f, 1.6f, e + dir * U.PI / 2, false, 0, 0);
         }
         yield = clear = false;
+        float soon = early ? 6 : 4.5f;
         if (!r.strict || r.state != Race.SAIL || r.place[0] > 0) return;
         for (int i = 1; i < r.boats.length; i++) {
             Boat o = r.boats[i];
             if (r.place[i] > 0 || o.waiting || o.spin > 0 || you.spin > 0) continue;
-            float m = Rules.meets(you, you.gx, you.gy, o, 4.2f, 4.5f);
-            if (m < 0) continue;
+            float m = Rules.meets(you, you.gx, you.gy, o, early ? 8 : 4.2f, soon);
+            if (m <= 0) continue;
             // The boat with the right of way lays its course across the water; the other one goes round it.
             boolean mine = Rules.yields(o, you);
             if (mine) clear = true; else yield = true;
             Boat b = mine ? you : o;
-            float cover = U.sat((4.5f - m) / 1.0f), h = b.heading;
+            float cover = U.sat((soon - m) / 1.0f), h = b.heading;
             float[] d = mine ? Livery.RED : Livery.RIVALS[(i - 1) % 5].sail;
             for (int k = 0; k < 7; k++) {
                 float q = 5 + k * 2.1f + (time * 2.1f) % 2.1f;
