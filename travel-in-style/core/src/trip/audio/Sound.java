@@ -8,7 +8,7 @@ package trip.audio;
  */
 public final class Sound {
     public static final int RATE = 48000;
-    public static final int TAP = 0, PAPER = 1, HORN = 2, PUNCH = 3, SIT = 4, PICK = 5, NO = 6, HELP = 7, WASH = 8, RUB = 9, CRANK = 10, ENGINE = 11, ROPE = 12, CHALK = 13, STAMP = 14, SNOW = 15, MEH = 16, BELL = 17, DOOR = 18, WAVE = 19, MATCH = 20, BUMP = 67, WHEE = 68;
+    public static final int TAP = 0, PAPER = 1, HORN = 2, PUNCH = 3, SIT = 4, PICK = 5, NO = 6, HELP = 7, WASH = 8, RUB = 9, CRANK = 10, ENGINE = 11, ROPE = 12, CHALK = 13, STAMP = 14, SNOW = 15, MEH = 16, BELL = 17, DOOR = 18, WAVE = 19, MATCH = 20, BUMP = 67, WHEE = 68, TOM0 = 64;
     private static final int KEYS = 21, BASS = 22, GUITAR = 23, VIBES = 24, KALIMBA = 25, MARIMBA = 26, CELESTA = 27, MUTED = 28, CLARINET = 29, FLUTE = 30, BASSOON = 31, PIZZ = 32, HARP = 33, JAZZ = 34, GLOCK = 35, WOOD = 36, CELLO = 37, OBOE = 38, TUBA = 39, STEEL = 40, PIANO = 41, KICK = 42, BRUSH = 43, RIM = 44, HAT = 45, SHAKE = 46, SNAP = 47, DRIP = 48;
     /** The road band, from art/band.py. */
     private static final int SLAP = 49, CLAV = 50, BRASS = 51, ORGAN = 52, SAX = 53, TRUMPET = 54, STRINGS = 55, FUNK = 56, BOOM = 57, SNARE = 58, CLAP = 59, TICK = 60, OPEN = 61, TAMB = 62, CRASH = 63, TOM = 64, CONGA = 65, COW = 66;
@@ -227,7 +227,7 @@ public final class Sound {
     private void count() { if (++step >= 16) { step = 0; bar++; } }
     private void drums(boolean go, int part, float soft) {
         int y = tune.style; boolean last = bar % 4 == 3, back = step == 4 || step == 12;
-        if (!go) { if (step % 4 == 2 || y == SKA && step % 4 == 0) voice(TICK, 0.08f * soft, 1, -0.2f, 9, 0.05f); if (back) voice(SNAP, 0.15f * soft, 1, 0.1f, 9, 0.2f); return; }
+        if (!go) { if (step == 0 || step == 10 || y == DISCO && step % 4 == 0) voice(BOOM, 0.40f * soft, 1, 0, 9, 0.02f); if (step % 4 == 2 || y == SKA && step % 4 == 0) voice(TICK, 0.08f * soft, 1, -0.2f, 9, 0.05f); if (back) voice(SNAP, 0.15f * soft, 1, 0.1f, 9, 0.2f); return; }
         if (tune.kick.charAt(step) == 'x') voice(BOOM, 0.62f * soft, 1, 0, 9, 0.02f);
         boolean fill = last && step >= 12;
         if (back && !fill || y == SOUL && step % 4 == 0 && !fill) voice(SNARE, (back ? 0.36f : 0.22f) * soft, 1 + 0.01 * roll(), 0.05f, 9, 0.12f);

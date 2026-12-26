@@ -80,17 +80,19 @@ public final class Folk {
     /**
      * The pile, chin at x, y. f looks right (1), left (-1) or ahead (0); shear pushes each strip further than the one below, gap parts them.
      */
+    /** How much of the pile is laid already, 0 to 1. */
+    private float made = 1;
     private void pile(Look l, float x, float y, float f, String mood, float open, boolean blink, float shear, float gap, float wave, float t) {
         float yy = y;
         boolean wow = mood.equals("wow"), sad = mood.equals("sad"), glad = mood.equals("glad");
         boolean eyed = false;
         for (int j = 0; j < l.head.length; j++) {
             Strip q = l.head[j];
-            float h = THICK;
+            float h = THICK, in = made >= 1 ? 1 : Math.max(0, Math.min(1, (made - 0.35f - 0.45f * j / l.head.length) / 0.2f)); if (in <= 0) break;
             boolean eyes = q.on == 'e' || q.on == 'g' || q.on == 'q' || q.on == 'j', mouth = q.on == 'm';
             if (mouth) h = Math.max(THICK * (wow ? 2.0f : glad ? 1.55f : 1.1f), THICK * (1 + 1.3f * open));
             if (eyes) h = THICK * (wow ? 2.4f : 1.85f);
-            float cx = x + shear * j + wave * (float) Math.sin(j * 0.62f + t * 8), dx = q.dx * f, mid = yy - h / 2;
+            float cx = x + (1 - in) * (1 - in) * (j % 2 == 0 ? 190 : -190) + shear * j + wave * (float) Math.sin(j * 0.62f + t * 8), dx = q.dx * f, mid = yy - h / 2;
             if (q.w2 > 0) bar(cx + q.dx2 * (f == 0 ? 0 : f), mid, q.w2, h - 1.6f, 3, q.c2);
             bar(cx + dx, mid, q.w, h - 1.6f, 3, q.c);
             float at = cx + f * 17;
@@ -123,7 +125,7 @@ public final class Folk {
         Look q = l;
         if (over >= 0) { q = new Look(); q.head = new Strip[l.head.length]; for (int i = 0; i < q.head.length; i++) { Strip o = q.head[i] = new Strip(), p = l.head[i]; o.w = p.w; o.dx = p.dx; o.c = o.c2 = over; o.w2 = p.w2; o.dx2 = p.dx2; } q.coat = new int[]{over}; }
         float w = 17 * l.coat.length; for (int i = 0; i < l.coat.length; i++) bar(-w / 2 + (i + 0.5f) * 17, -7, 15.4f, 16, 2, over >= 0 ? over : l.coat[i]);
-        pile(q, 3, -18, 1, mood, 0, false, 0, 0, 0, 0);
+        made = 1; pile(q, 3, -18, 1, mood, 0, false, 0, 0, 0, 0);
     }
 
     private float ex, ey;
@@ -173,7 +175,8 @@ public final class Folk {
                 leg(l, hx - 10 + i * 20, hip, (hx - 10 + i * 20 + fx) / 2 + 8 * go + (b.dance ? 10 : 2), hip / 2 + fy / 2, fx, fy, i == 0);
             }
         }
-        float top = hip - 110 - breath, sx = hx + bend, sy = top + 20;
+        made = b.made; if (made <= 0.02f) return;
+        float top = hip - 110 * Math.min(1, made * 3) - breath, sx = hx + bend, sy = top + 20;
         arm(l, sx - 6 + 14 * face, sy, sx + b.hand[2], sy + b.hand[3], face < 0 ? -1 : 1, true);
         path(60, 3, hx, hip + 16, hx + bend * 0.30f, hip - 48, hx + bend, top);
         bands(l.coat, 17, 0);

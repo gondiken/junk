@@ -657,10 +657,8 @@ emil: The sea road opens today, for one drive only.
 emil+glad: Help eight people on the way, and it stays open!
 
 scene ruth
-ruth: You're late.
-emil: Madam, the timetable says...
-ruth: Four minutes past nine. FORTY YEARS AGO.
-emil+sad: That was the day after the storm, madam.
+ruth: You're late. Forty years late.
+emil+sad: That was the storm, madam.
 ruth: Well? Where do I sit?
 
 scene sami

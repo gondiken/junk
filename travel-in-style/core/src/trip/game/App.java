@@ -192,12 +192,13 @@ public final class App {
         else sound.band(w.mask(), World.landOf(w.land.name), w.inCave ? 4 : motor.on ? 1 : 0);
         sound.lift = now instanceof Leap && ((Leap) now).up && page == null ? 1 : 0;
         buttons.clear();
-        w.herd = motor.beasts;
+        w.herd = motor.beasts; w.reels = motor.reels; w.spread = motor.spread; w.trail += ((motor.rush > 0 ? 1 : 0) - w.trail) * Math.min(1, dt * 5);
         w.draw(gl);
         for (World.Body b : ghosts) w.person(b);
         if (w.inCave && dark != null) cave(dark);
         if (now != null && page == null) now.draw();
         w.flat();
+        if (page == null) strips(dt);
         if (motor.on && page == null && now != null && !(now instanceof Title) && !asking()) pedals();
         if (t != null && hud) hud(dt);
         if (page == null) { cardAway(); drawHint(); }
@@ -223,18 +224,65 @@ public final class App {
         for (World.Body b : everybody()) if (!b.out) b.air += ((motor.air && motor.flying > 0.12f ? 0.7f : 0) - b.air) * 0.16f;
         w.driver.air = 0;
         if (motor.bump > 0) { sound.play(Sound.BUMP, 0.35f + 0.5f * motor.bump, 1.1f - 0.2f * motor.bump, 0); if (motor.bump > 0.45f) p.tick(Math.min(1, motor.bump)); if (motor.v > 900) jolted = Math.max(jolted, motor.bump); motor.bump = 0; }
+        if (motor.sprung) { motor.sprung = false; sound.play(Sound.TOM0, 0.8f, 1.5f, 0); sound.play(Sound.WHEE, 0.7f, 1.2f, 0); p.tick(0.8f); w.jolt(1); }
+        if (motor.splash > 0) { sound.play(Sound.WAVE, 0.4f + 0.4f * motor.splash, 1.5f, 0); for (int i = 0; i < 12; i++) drops.add(new float[]{980 - i % 3 * 60, 0, 60 + i * 47 % 330 - 60, 500 + i * 83 % 500, i}); motor.splash = 0; }
+        while (!motor.caught.isEmpty()) take(motor.caught.remove(0));
+        if (motor.spread > 0.9f && !save.taught.contains("glide") && flewHigh) { teach("glide"); hint = null; }
         for (Motor.Beast b : motor.beasts) if (!b.off && b.x - w.travelled < 2300 && b.x > w.travelled && !save.taught.contains("toot") && hintAge > 3) hint("Sheep! Press the horn!", false);
     }
     float jolted;
+    /** Rolls of tape on board: each makes the next big jump last longer. */
+    int rolls;
+    static final int MOST = 8;
+    /** Water that splashes: where, how fast, which. */
+    private final List<float[]> drops = new ArrayList<float[]>();
+    /** A caught roll unrolls: from where it hung to whoever remembers something, and to the row at the foot of the screen. */
+    private final class Strip { float x, y, age; int hue, who = -1; String icon; boolean told; }
+    private final List<Strip> strips = new ArrayList<Strip>();
+    private void take(Motor.Reel r) {
+        Strip s = new Strip(); s.hue = World.REEL[r.hue]; s.x = (r.x - w.travelled - w.pan) * w.zoom + w.camX(); s.y = (w.road - r.y) * w.zoom + w.camY();
+        rolls = Math.min(MOST, rolls + 1); sound.play(Sound.PICK, 0.7f, 1 + rolls * 0.06f, 0); p.tick(0.35f);
+        // Somebody on board remembers one more thing: first of all what somebody else on board is looking for.
+        if (t != null && hud) {
+            int best = -1, bit = -1, value = -1;
+            for (int i = 0; i < Trip.SEATS; i++) { int q = t.seat[i]; if (q < 0) continue; List<String> k = story.knows.get(q);
+                for (int j = 0; j < k.size(); j++) if ((t.known[q] >> j & 1) == 0) { int v = 1; for (int o : t.seat) if (o >= 0 && o != q && wants(o) != null && wants(o).icon.equals(k.get(j)) && story.talk(o, t.step[o], q) != null) v = 2; if (v > value) { value = v; best = q; bit = j; } } }
+            if (best >= 0) { if (save.taught.add("tape") || save.taught.add("tape2")) { hint(story.name.get(best) + " remembers something!", false); keep(); } t.known[best] |= 1 << bit; s.who = best; s.icon = story.knows.get(best).get(bit); }
+        }
+        strips.add(s);
+    }
+    private float rollX(int i) { return 344 + i * Math.min(54, (ink.W - 344 - 372) / (MOST - 1)); }
+    private void strips(float dt) {
+        for (int i = drops.size() - 1; i >= 0; i--) { float[] d = drops.get(i); d[0] += (d[2] - w.speed * 0.5f) * dt; d[1] += d[3] * dt; d[3] -= 1700 * dt; if (d[1] < -60) { drops.remove(i); continue; } ink.disc(w.camX() + d[0] * w.zoom, w.camY() + (w.ground(d[0]) - d[1]) * w.zoom, 15 + d[4] % 3 * 4, d[4] % 3 == 0 ? 0xfbf7ea : 0x57c8ff, 1); }
+        for (int i = strips.size() - 1; i >= 0; i--) {
+            Strip s = strips.get(i); s.age += dt; World.Body b = s.who < 0 ? null : w.body(s.who);
+            float u = Math.min(1, s.age / 0.45f), v = Math.max(0, Math.min(1, (s.age - 0.22f) / 0.45f)), x1 = rollX(Math.max(0, rolls - 1)), y1 = ink.H - bottom - 60;
+            if (b != null) { float[] h = w.head(b); x1 = h[0]; y1 = h[1] - w.brow(b) - 40; }
+            if (v < 1) {
+                ink.line(); for (int j = 0; j <= 14; j++) { float q = v + (u - v) * j / 14, c = (1 - q) * q * 4; ink.to(s.x + (x1 - s.x) * q + c * 120 * (float) Math.sin(q * 9 + s.age * 6) * 0.4f, s.y + (y1 - s.y) * q - c * 130); } ink.ready(); ink.band(0, 26, 0x17132a, 1); ink.band(0, 17, s.hue, 1);
+            }
+            if (b != null && s.age > 0.40f) {
+                if (!s.told) { s.told = true; sound.play(Sound.MATCH, 0.5f, 1.1f, 0); b.hop = Math.max(b.hop, 0.7f); }
+                float q = Math.min(1, (s.age - 0.40f) * 6), out = Math.max(0, (s.age - 2.5f) * 5), k = q * (1 + 0.25f * (float) Math.sin(q * Math.PI)) * Math.max(0, 1 - out);
+                if (k > 0.02f) { ink.ink(0xffe9a8, 1); ink.mid(w.parts, "bubble", x1, y1 - 26, 0.98f * k, 0); ink.clean(); icon(s.icon, x1, y1 - 26, 98 * k); }
+            }
+            if (s.age > (b == null ? 0.7f : 2.75f)) strips.remove(i);
+        }
+    }
+    /** The rolls on board, between the gas and the horn. */
+    private void row(float y) { for (int i = 0; i < rolls; i++) w.reel2(rollX(i), y + (i == rolls - 1 && !strips.isEmpty() ? -14 * Math.max(0, 1 - strips.get(strips.size() - 1).age * 3) : 0), 0.46f, World.REEL[i % 5]); }
     /** For the checks: how often somebody had to start again. */
     int repeats;
     private boolean asking() { return now instanceof Say && ((Say) now).asking; }
     /** The gas under the left thumb (anywhere will do), the horn under the right one. */
+    void banner(String s, float y) { float k = 1 + 0.04f * (float) Math.sin(time * 12), z = Math.min(96, 96 * (ink.W - 160) / ink.wide(Ink.TITLE, 96, s)) * k, wd = ink.wide(Ink.TITLE, z, s); ink.bar(ink.W / 2, y, wd + 90, 150, 12, -0.03f, 0x17132a, 1); ink.bar(ink.W / 2, y - 4, wd + 66, 122, 8, -0.03f, RED, 1); ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 34, PAPER, 1); }
     void pedals() {
         if (now instanceof Leap && ((Leap) now).up) return;
         float y = ink.H - bottom - 130, x = 190;
         float g = motor.gas ? 1 : 0; press += (g - press) * 0.3f;
         for (int i = 0; i < 7; i++) ink.bar(x, y - 66 + i * 22 * (1 - 0.35f * press) + 34 * press, 210 + i * 10, 20 * (1 - 0.3f * press), 5, 0, i == 0 || i == 6 ? 0x17132a : i == 1 || i == 5 ? 0xf0302f : i == 3 ? 0xffc21a : 0xff7a1a, 1);
+        if (hud) row(y + 70);
+        if (motor.air && motor.flying > 0.12f && motor.gas && save.taught.contains("gas") && !save.taught.contains("glide")) banner("Let go to glide!", ink.H * 0.27f);
         float hx = ink.W - 178, d = button("toot", hx, y, 300, 210); ink.mid(w.parts, "horn", hx, y, 0.86f * (1 - 0.08f * d), -0.10f - 0.05f * d);
         if (!save.taught.contains("gas")) { if (motor.gas) held += 1 / 60f; if (held > 2.2f) teach("gas"); float u = time * 0.8f % 1; ink.mid(w.parts, "finger", x + 40, y + 60 + (u < 0.3f ? 0 : -14), 1.05f, -0.2f); ink.panel("panel", x - 130, y - 190, x + 190, y - 96); ink.middle(Ink.TITLE, 46, "Hold!", x + 30, y - 126, RED, 1); }
     }
@@ -359,7 +407,7 @@ public final class App {
             if (asking) return;
             int before = (int) shown;
             // A bad bump, and the word is lost: once more from the start.
-            if (motor.on && jolted > 0.62f && who != null && over < 2 && at >= 0 && hold < 0.5f && !(now instanceof Lesson)) {
+            if (motor.on && jolted > 0.62f && shown > 5 && who != null && over < 2 && at >= 0 && hold < 0.5f && !(now instanceof Lesson)) {
                 over++; repeats++; shown = 0; hold = 0; who.mood = "wow"; who.talking = false; again = 0.7f; who.words++; sound.play(Sound.NO, 0.4f, 1.1f, 0);
                 if (!save.taught.contains("gently")) { teach("gently"); hint("Gently! They are talking.", false); }
             }
@@ -368,19 +416,21 @@ public final class App {
             shown += dt * (motor.on ? 58 : 72) * (save.slow ? 0.6f : 1);
             if (shown < letters()) { if ((int) shown / 5 != before / 5 && who != null) sound.say(who.who == 31 ? 31 : who.who, (int) shown / 5); }
             else { who.talking = false; hold += dt; }
-            if (motor.on) { if (hold > (0.75f + letters() * 0.026f) * (save.slow ? 2 : 1)) next(); return; }
+            if (motor.on) { if (hold > (0.95f + letters() * 0.036f) * (save.slow ? 2 : 1)) next(); return; }
             if (down && age > 0.8f && shown >= letters() && hold > 0.45f && heldLong > 0.7f) next();
             heldLong = down ? heldLong + dt : 0;
         }
         float heldLong, again; int over;
         boolean touch(int kind, float px, float py) {
             if (memory != null) { if (kind == DOWN && seen > 0.8f) next(); return true; }
-            if (motor.on) return true;
+            if (motor.on) { if (kind == DOWN && box != null && px > box[0] && px < box[2] && py > box[1] - 20 && py < box[3] + 30 && age > 0.15f && again <= 0) { if (shown < letters()) shown = letters(); else next(); } return true; }
             if (kind == DOWN && !asking && age > 0.15f) { if (shown < letters()) shown = letters(); else next(); }
             return true;
         }
+        /** Where the words are. */
+        private float[] box;
         void draw() {
-            w.flat();
+            w.flat(); box = null;
             if (memory != null) { remember(); return; }
             if (asking) { choices(); return; }
             if (line == null || rows == null || done) return;
@@ -395,14 +445,20 @@ public final class App {
             if (above) { x0 = 24; y0 = slotY() + 78; y1 = y0 + bh; }
             // On the road the words are up in the sky, and a tape in the colour of whoever speaks comes up to them.
             boolean road = motor.on && w.tzoom < 1;
-            if (road) { y1 = Math.min(w.road + 20 - (1012 + w.climb * 0) * w.zoom - 74, y1); y0 = y1 - bh; if (y0 < top + 128) { y0 = top + 128; y1 = y0 + bh; } x0 = Math.max(24, Math.min(ink.W - 24 - bw, h[0] - 150)); }
+            if (road) { y0 = top + 158; y1 = y0 + bh; x0 = Math.max(24, Math.min(ink.W - 24 - bw, h[0] - 150)); }
+            // Beside the road, the words of those on board stay above the bus, so that nobody is hidden.
+            boolean roof = !road && !above && !who.out && w.zoom < 1.05f && who.ty > 700; if (roof) { float r1 = w.camY() + (w.busY() - 14) * w.zoom; if (r1 - bh >= top + 128) { y1 = Math.min(y1, r1); y0 = y1 - bh; } else roof = false; }
+            box = new float[]{x0, y0, x0 + bw, y1};
             float shake = again > 0 ? 9 * (float) Math.sin(time * 70) : 0; y0 += shake + (1 - in) * 30; y1 += shake + (1 - in) * 30;
             float tx = Math.max(x0 + 70, Math.min(x0 + bw - 70, h[0]));
             int c = who == w.driver ? 0xff7a1a : BAND[story.band.get(who.who)];
             ink.ink(0xffffff, 0.3f + 0.7f * in);
-            if (road) { float hy = h[1] - w.brow(who) - 10, lean = (tx - h[0]) * 0.5f; ink.bent(new float[]{h[0], hy, h[0], hy - 40, tx + lean * 0, y1 + 34, tx, y1 - 10}, 4, 30); ink.band(0, 26, INK, in); ink.band(0, 14, c, in); }
+            if (road || roof) { float hy = h[1] - w.brow(who) - 10;
+                // From the lower deck it goes up between those who sit above.
+                float gap = 0; if (!who.out && who.ty > 700) { float hx = who.x - 25, best = 1e9f; for (float q : new float[]{66, 267, 487, 707, 952}) if (Math.abs(q - hx) < Math.abs(best)) best = q - hx; gap = best * w.zoom; }
+                float dy = 150 * w.zoom, tip = w.tilt; if (gap != 0) ink.bent(new float[]{h[0], hy, h[0], hy - 0.3f * dy, h[0] + gap - tip * dy, hy - dy, h[0] + gap - tip * dy * 3.4f, hy - dy * 3.4f, tx, y1 + 34, tx, y1 - 10}, 6, 26); else ink.bent(new float[]{h[0], hy, h[0], hy - 40, tx, y1 + 34, tx, y1 - 10}, 4, 30); ink.band(0, 26, INK, in); ink.band(0, 14, c, in); }
             ink.panel("say", x0, y0, x0 + bw, y1); ink.clean();
-            if (y1 < h[1] - 40 && !above && !road) { float th = Math.min(90, h[1] - w.brow(who) - y1 + 14); if (th > 16) ink.part(w.parts, "tail", tx, y1 - 9, h[0] < tx ? 40 : 40, 0, h[0] < tx - 10 ? 1 : h[0] > tx + 10 ? -1 : 1, th / 74, 0); }
+            if (y1 < h[1] - 40 && !above && !road && !roof) { float th = Math.min(90, h[1] - w.brow(who) - y1 + 14); if (th > 16) ink.part(w.parts, "tail", tx, y1 - 9, h[0] < tx ? 40 : 40, 0, h[0] < tx - 10 ? 1 : h[0] > tx + 10 ? -1 : 1, th / 74, 0); }
             // The name on a strip of tape in their colour.
             float nw = ink.wide(Ink.TITLE, 40, n); ink.bar(x0 + 34 + nw / 2 + 20, y0 + 8, nw + 46, 62, 6, -0.02f, 0x17132a, in); ink.bar(x0 + 34 + nw / 2 + 20, y0 + 5, nw + 36, 50, 4, -0.02f, c, in);
             ink.text(Ink.TITLE, 40, n, x0 + 54, y0 + 20, c == BAND[2] || c == BAND[1] || c == BAND[6] ? INK : PAPER, 1, 99);
@@ -455,6 +511,8 @@ public final class App {
     void place() { sync(); for (World.Body b : w.bodies) if (!b.out) { b.x = b.tx; b.y = b.ty; b.size = b.tsize; } }
 
     int picked = -1;
+    /** Somebody has just been moved beside somebody who can help. */
+    boolean good;
     float hintAge;
     String hint;
     void coach(float dt) { hintAge += dt; }
@@ -538,7 +596,7 @@ public final class App {
             } else { t.seat[to] = b.who; if (from >= 0) t.seat[from] = there; }
             if (from < 0) { b.x = b.x - w.pan - w.busX(); b.y = b.y + w.road - w.busY(); b.out = false; left.remove(Integer.valueOf(b.who)); sound.play(Sound.BELL, 0.5f, 1, 0); }
             b.hop = 0.5f;
-            sync(); if (matched(to) || there >= 0 && from >= 0 && matched(from)) { sound.play(Sound.MATCH, 0.7f, 1, 0); b.mood = "glad"; } else b.mood = "calm";
+            sync(); if (matched(to) || there >= 0 && from >= 0 && matched(from)) { sound.play(Sound.MATCH, 0.7f, 1, 0); b.mood = "glad"; good = true; } else b.mood = "calm";
             sound.play(Sound.SIT, 0.6f, 0.95f + to * 0.02f, 0); p.tick(0.4f);
             picked = -1;
         }
@@ -624,18 +682,27 @@ public final class App {
             }
         }
         int[][] d = {{t.seat[0], t.seat[1], t.seat[2], t.seat[3]}, {t.emilAboard ? t.EMIL : -1, t.seat[4], t.seat[5], t.seat[6]}};
-        List<Trip.Event> plan = t.plan();
+        List<Trip.Event> plan = t.plan(); java.util.HashSet<Integer> seen = new java.util.HashSet<Integer>();
         for (int[] q : d) for (int i = 0; i + 1 < q.length; i++) if (match(q[i], q[i + 1])) {
             // Everybody talks with one neighbour at a time: a pair that has to wait for its turn is joined by a pale thread.
             boolean turn = false; for (Trip.Event e : plan) turn |= e.a == q[i] && e.b == q[i + 1] || e.b == q[i] && e.a == q[i + 1];
             World.Body a = w.body(q[i]), b = w.body(q[i + 1]);
             if (a == null || b == null || a.held || b.held) continue;
             float x0 = w.footX(a) + 46, x1 = w.footX(b) - 46, y = w.footY(a) - 196;
-            for (int j = 0; j < 4; j++) { float u = (j + 0.5f) / 4, s = 0.30f + 0.08f * (float) Math.sin(time * 5 - j); if (turn) ink.over(GOLD, 1); else { ink.over(0xfff4d8, 1); ink.ink(0xffffff, 0.6f); s *= 0.55f; } ink.mid(w.parts, "dot", x0 + (x1 - x0) * u, y + 26 * (float) Math.sin(u * Math.PI), s, 0); }
-            ink.clean();
+            // Two tapes, one of each colour, snap together between them.
+            int key = q[i] * 64 + q[i + 1]; Float since = bonds.get(key); if (since == null) { bonds.put(key, time); since = time; }
+            seen.add(key);
+            float g = Math.min(1, (time - since) * 4), snap = (float) Math.sin(Math.min(1, Math.max(0, (time - since - 0.25f) * 3)) * Math.PI) * 26, thick = turn ? 17 : 8, al = turn ? 1 : 0.55f;
+            for (int d2 = 0; d2 < 2; d2++) {
+                int c = BAND[story.band.get(d2 == 0 ? q[i] : q[i + 1])];
+                ink.line(); for (int j = 0; j <= 12; j++) { float u = d2 == 0 ? j / 12f * g : 1 - j / 12f * g; ink.to(x0 - 26 + (x1 - x0 + 52) * u, y + 34 * (float) Math.sin(u * Math.PI) + (d2 == 0 ? 1 : -1) * (thick * 0.72f + snap) * (float) Math.sin(u * Math.PI * 3 + time * 3)); }
+                ink.ready(); ink.band(0, thick + 7, INK, al); ink.band(0, thick, c, al);
+            }
         }
+        bonds.keySet().retainAll(seen);
     }
 
+    private final java.util.HashMap<Integer, Float> bonds = new java.util.HashMap<Integer, Float>();
     private int thinking = -9; private float thoughtSeen = -9, thoughtAt;
     int bubbleWho = -1; String bubble; float bubbleAge;
     /** What is on everybody's mind; or, when one is lifted or tapped, what all the others know. */
@@ -648,15 +715,15 @@ public final class App {
         for (World.Body b : l) {
             if (b.held || b.x < -100) continue;
             boolean emil = b == w.emil;
-            float x = w.footX(b), y = w.footY(b) - (b.sit ? 300 : 345), f = 0.1f * (float) Math.sin(time * 1.6f + b.who);
+            float[] hd = w.head(b); float x = w.footX(b), y = w.footY(b) - (b.sit ? 300 : 345), hx = w.inX(hd[0]), hy = w.inY(hd[1]) - w.brow(b) / w.zoom, f = 0.1f * (float) Math.sin(time * 1.6f + b.who);
             if (about >= 0 && b.who != about) {
                 List<String> k = story.knows.get(b.who);
                 Story.Want mine = wants(about), theirs = wants(b.who);
                 if (theirs != null && knownBy(about, theirs.icon)) {
                     // What this one worries about, the lifted one knows.
                     float s = (0.86f + 0.07f * (float) Math.sin(time * 7)) * grow;
-                    ink.ink(0xffe27a, 0.8f); ink.mid(w.parts, "glow", x + 60, y, 0.95f, 0); ink.ink(0xffffff, 1);
-                    ink.mid(w.parts, "bubble", x + 60, y, s, 0); ink.clean(); icon(theirs.icon, x + 60, y, 84 * grow);
+                    ink.ink(0xffe27a, 0.8f); ink.mid(w.parts, "glow", hx + 34, hy - 62, 0.95f, 0); ink.ink(0xffffff, 1);
+                    ink.mid(w.parts, "bubble", hx + 34, hy - 62, s, 0); ink.clean(); icon(theirs.icon, hx + 34, hy - 62, 84 * grow);
                 }
                 int n = 0, m = 0, late = -1; float lx = 0, ly = 0, ls = 0; for (int i = 0; i < k.size(); i++) if ((t.known[b.who] >> i & 1) == 1) n++;
                 // Two by two on the chest of the one who knows, so that nobody can take them for a neighbour's; what isn't asked for stays pale.
@@ -672,9 +739,9 @@ public final class App {
             }
             Story.Want a = wants(b.who);
             if (a == null) continue;
-            float bx = x + 72, by = y + f * 40;
+            float bx = hx + 34, by = hy - 62 + f * 40;
             ink.ink(0xffffff, 1);
-            ink.mid(w.parts, "dot", bx - 34, by + 44, 0.42f, 0); ink.mid(w.parts, "dot", bx - 46, by + 58, 0.26f, 0);
+            ink.mid(w.parts, "dot", bx - 22, by + 42, 0.36f, 0); ink.mid(w.parts, "dot", bx - 30, by + 58, 0.22f, 0);
             ink.mid(w.parts, "bubble", bx, by, 0.80f * grow, 0); icon(a.icon, bx, by, 78 * grow);
         }
         if (bubble != null) {
@@ -725,9 +792,9 @@ public final class App {
         if (hint == null || hintAge > 7 || time - cardAge < 0.1f || cardIn > 0.3f) return;
         float a = Math.min(1, Math.min(hintAge * 5, (7 - hintAge) * 3)), s = 42;
         List<String> l = ink.wrap(Ink.BOLD, s, hint, ink.W - 300);
-        float h = l.size() * 52 + 40, y0 = slotY() + 78, wd = 0; for (String q : l) wd = Math.max(wd, ink.wide(Ink.BOLD, s, q));
+        float h = l.size() * 52 + 40, y0 = motor.on ? ink.H - bottom - 370 : slotY() + 78, wd = 0; for (String q : l) wd = Math.max(wd, ink.wide(Ink.BOLD, s, q));
         float x0 = 24, x1 = x0 + wd + 190;
-        if (a < 1) y0 -= (1 - a) * 30;
+        if (a < 1) y0 -= (1 - a) * 30 * (motor.on ? -1 : 1);
         ink.panel("panel", x0, y0, x1, y0 + Math.max(h, 118));
         head(chapter[1].id.indexOf("emil"), x0 + 74, y0 + Math.max(h, 118) / 2, 0.66f);
         for (int i = 0; i < l.size(); i++) ink.text(Ink.BOLD, s, l.get(i), x0 + 142, y0 + Math.max(h, 118) / 2 + 15 + (i - (l.size() - 1) / 2f) * 52, INK, 1, 999);
@@ -760,7 +827,7 @@ public final class App {
                 for (int i = 0; i < l.length; i++) l[i] = new Punch(punched.get(i));
                 first(l);
             }
-            void step(float dt) { if (age > 1.25f) { done = true; for (int r : who) { World.Body b = w.body(r); if (b != null) b.calm(); } } }
+            void step(float dt) { if (motor.on && motor.rush <= 0 && !who.isEmpty() && age < 0.1f) { motor.rush = 1.6f; sound.play(Sound.WHEE, 0.35f, 1.3f, 0); } if (age > 1.25f) { done = true; for (int r : who) { World.Body b = w.body(r); if (b != null) b.calm(); } } }
             boolean touch(int k, float x, float y) { if (k == DOWN && age > 0.3f) age = 2; return true; }
             void draw() {
                 w.flat();
@@ -861,7 +928,7 @@ public final class App {
      * is quick puts them down somewhere else. A faster run-up keeps her up longer.
      */
     class Leap extends Seats {
-        boolean up; float ramp, run, over, from, tall, dist; private float tilt0; boolean moved1, land;
+        boolean up; float ramp, run, over, from, tall, dist; private float tilt0; boolean moved1, land; float long1 = 7; int used;
         Leap() { super(new int[0], false, true); }
         void start() {
             picked = -1; sync(); w.tpan = 0;
@@ -877,17 +944,19 @@ public final class App {
             if (!up) {
                 if (w.travelled + 900 > lip()) {
                     // Off the edge.
-                    up = true; run = Math.max(0, Math.min(1, (motor.v - 700) / 1000)); over = 0; from = w.high; tall = 900 + 700 * run; dist = 5200; tilt0 = w.tilt; motor.on = false; motor.air = true;
-                    w.bumps.clear(); w.wide(); sound.play(Sound.WHEE, 0.8f, 0.9f + 0.2f * run, 0); sound.play(Sound.HELP, 0.4f, 1.3f, 0); p.tick(0.8f); w.vloose = 7;
+                    up = true; run = Math.max(0, Math.min(1, (motor.v - 700) / 1000)); over = 0; from = w.high; tall = 900 + 700 * run; motor.reels.clear(); long1 = 7 + 0.9f * rolls; used = rolls; rolls = 0; good = false; dist = 5200; tilt0 = w.tilt; motor.on = false; motor.air = true;
+                    w.wide(); sound.play(Sound.WHEE, 0.8f, 0.9f + 0.2f * run, 0); sound.play(Sound.HELP, 0.4f, 1.3f, 0); p.tick(0.8f); w.vloose = 7;
                     for (World.Body b : everybody()) b.mood = "wow";
-                    hint = null; if (run > 0.75f && save.taught.contains("leap")) hint("What a jump! Plenty of time.", false);
+                    hint = null;
                 }
                 return;
             }
+            // The ramp sinks away under her.
+            for (World.Bump b : w.bumps) b.high *= Math.max(0, 1 - dt * 3.5f);
             super.step(dt);
-            float time = 8 + 7 * run;
+            float time = long1;
             // The first time she waits up there until somebody has been moved.
-            boolean wait = !save.taught.contains("leap") && over > 0.42f && !moved1;
+            boolean wait = !save.taught.contains("leap") && over > 0.42f && !good && one() != null;
             float slow = land ? 5 : wait ? 0 : held != null || picked >= 0 ? 0.3f : 1;
             if (over < 0.12f || over > 0.90f) slow = Math.max(slow, 1.8f);
             over += dt / time * slow;
@@ -901,7 +970,7 @@ public final class App {
         }
         void down() {
             if (held != null) { held.held = false; home(held); held = null; }
-            if (moved1) teach("leap");
+            if (good) teach("leap");
             up = false; done = true; picked = -1; bubble = null; w.high = 0; motor.on = true; motor.air = false; motor.v = 1300; motor.vy = 0; motor.start(1300); motor.making = true; view();
             sound.play(Sound.BUMP, 1, 0.8f, 0); sound.play(Sound.DOOR, 0.3f, 0.8f, 0); p.tick(1); w.jolt(1.3f); w.shake = 16; jolted = 0;
             for (World.Body b : everybody()) b.mood = "glad";
@@ -911,21 +980,39 @@ public final class App {
         void interrupt() { motor.on = true; motor.air = false; w.high = 0; w.climb = 0; motor.start(1100); view(); w.jolt(1); for (World.Body b : everybody()) b.air = 0; done = true; first(new Leap()); }
         void drop(World.Body b, float x, float y) { super.drop(b, x, y); moved1 = true; }
         boolean touch(int kind, float x, float y) { return !up || super.touch(kind, x, y); }
-        public void act(String n) { if (n.equals("horn") && up && over > 0.15f) { moved1 = true; land = true; } else if (!n.equals("horn")) super.act(n); }
+        public void act(String n) { if (n.equals("horn") && up && over > 0.15f) land = true; else if (!n.equals("horn")) super.act(n); }
         void draw() {
             if (up) {
                 super.draw();
                 // The landing comes nearer: a strip that gets shorter.
-                float x0 = 40, x1 = ink.W - 40, y = ink.H - bottom - 26, u = 1 - Math.min(1, over); ink.bar((x0 + x1) / 2, y, x1 - x0, 22, 8, 0, 0x17132a, 0.7f); ink.bar(x0 + (x1 - x0) * u / 2, y, (x1 - x0) * u, 14, 5, 0, u < 0.2f ? RED : GOLD, 1);
+                float x0 = 40, x1 = ink.W - 40, y = ink.H - bottom - 26, u = 1 - Math.min(1, over); ink.bar((x0 + x1) / 2, y, x1 - x0, 22, 8, 0, 0x17132a, 0.7f); ink.bar(x0 + (x1 - x0) * u / 2, y, (x1 - x0) * u, 14, 5, 0, u < 0.2f ? RED : GOLD, 1); for (int i = 0; i < used; i++) { float rx = x0 + (x1 - x0) * (i + 0.5f) / Math.max(1, used); if (rx < x0 + (x1 - x0) * u) w.reel2(rx, y, 0.42f, World.REEL[i % 5]); }
                 float hx = ink.W - 150, wd = ink.wide(Ink.TITLE, 40, "Land"); ink.bar(hx, y - 62, wd + 36, 58, 6, -0.02f, INK, 1); ink.middle(Ink.TITLE, 40, "Land", hx, y - 48, PAPER, 1);
-                if (!save.taught.contains("leap") && !moved1 && over > 0.12f) { World.Body b = w.body(t.seat[1] >= 0 ? t.seat[1] : first1()); if (b != null) { float[] h = w.head(b); float q = this.age % 1.6f; ink.mid(w.parts, "finger", h[0] + 40 + (q > 0.4f ? (q - 0.4f) * 190 : 0), h[1] + 120, 1.1f, -0.2f); } title("Swap seats now!"); }
+                int[] o = save.taught.contains("leap") || good || over < 0.12f ? null : one();
+                if (o != null) {
+                    // One who wonders, one who knows, and the seat between: the finger shows the way.
+                    float[] h = w.head(w.body(o[0])), g = w.head(w.body(o[1])); float gx1 = w.camX() + (w.busX() + SX[o[2]]) * w.zoom, gy1 = w.camY() + (w.busY() + seatY(o[2]) - 170) * w.zoom, q = this.age % 2.2f, e = World.ease((q - 0.4f) / 1.1f);
+                    ink.ink(0xffe27a, 0.55f + 0.2f * (float) Math.sin(App.this.time * 8)); ink.mid(w.parts, "glow", h[0], h[1], 1.7f, 0); ink.mid(w.parts, "glow", g[0], g[1], 1.7f, 0); ink.clean();
+                    if (held == null) ink.mid(w.parts, "finger", h[0] + 40 + (gx1 - h[0]) * e, h[1] + 120 + (gy1 - h[1]) * e, 1.1f - 0.08f * (q > 0.3f && q < 1.6f ? 1 : 0), -0.2f);
+                    title("Side by side!");
+                } else if (!save.taught.contains("leap") && over < 0.5f) title("Swap seats now!");
                 return;
             }
             w.flat();
             float d = lip() - w.travelled - 900; if (d < 5200) title(motor.gas ? "Faster!" : "Hold! Big jump!");
         }
-        int first1() { for (int q : t.seat) if (q >= 0) return q; return t.EMIL; }
-        void title(String s) { float roof = w.busY() + w.climb - 110, y = !up ? ink.H * 0.27f : roof > slotY() + 130 ? roof : w.busY() + w.climb + 1130, k = 1 + 0.04f * (float) Math.sin(App.this.time * 12), z = 96 * k, wd = ink.wide(Ink.TITLE, z, s); ink.bar(ink.W / 2, y, wd + 90, 150, 12, -0.03f, 0x17132a, 1); ink.bar(ink.W / 2, y - 4, wd + 66, 122, 8, -0.03f, RED, 1); ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 34, PAPER, 1); }
+        /** Two who have something to talk about and don't sit side by side: who, with whom, and a seat beside them. */
+        int[] one() {
+            int[] far = null;
+            for (int s = 0; s < Trip.SEATS; s++) for (int q = -1; q < Trip.SEATS; q++) {
+                int r = t.seat[s], o = q < 0 ? t.emilAboard ? t.EMIL : -1 : t.seat[q]; if (r < 0 || o < 0 || o == r || t.done(r) && t.done(o) || !match(r, o)) continue;
+                if (q >= 0 ? beside(s, q) : s == Trip.UP) return null;
+                if (far != null) continue;
+                if (q < 0) far = new int[]{r, o, Trip.UP}; else for (int e = 0; e < Trip.SEATS && far == null; e++) if (e != s && beside(e, q) && !t.gone(e)) far = new int[]{r, o, e};
+            }
+            return far;
+        }
+        boolean beside(int a, int b) { return Math.abs(a - b) == 1 && a < Trip.UP == b < Trip.UP; }
+        void title(String s) { if (!up) { banner(s, ink.H * 0.27f); return; } float roof = w.busY() + w.climb - 110, y = roof > slotY() + 130 ? roof : w.busY() + w.climb + 1130, k = 1 + 0.04f * (float) Math.sin(App.this.time * 12), z = 96 * k, wd = ink.wide(Ink.TITLE, z, s); ink.bar(ink.W / 2, y, wd + 90, 150, 12, -0.03f, 0x17132a, 1); ink.bar(ink.W / 2, y - 4, wd + 66, 122, 8, -0.03f, RED, 1); ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 34, PAPER, 1); }
         float[] press() { return null; }
     }
 
@@ -953,7 +1040,7 @@ public final class App {
         then(new Do() { void run() {
             w.tpan = Math.max(0, 1080 - ink.W * 0.26f);
             for (int i = w.bodies.size() - 1; i >= 0; i--) if (w.bodies.get(i).out) w.bodies.remove(i);
-            for (int i = 0; i < who.length; i++) { World.Body b = w.add(who[i]); b.out = true; b.sit = false; b.size = b.tsize = 0.66f; b.x = b.tx = 1080 + ink.W * 0.19f + i * ink.W * (who.length > 2 ? 0.205f : 0.25f); b.y = b.ty = -8 + (i % 2) * 14; b.look(-1); }
+            for (int i = 0; i < who.length; i++) { World.Body b = w.add(who[i]); b.out = true; b.sit = false; b.size = b.tsize = 0.66f; b.x = b.tx = 1080 + ink.W * 0.19f + i * ink.W * (who.length > 2 ? 0.205f : 0.25f); b.y = b.ty = -8 + (i % 2) * 14; b.look(-1); b.made = -0.35f * i; }
         } });
         then(new Pause(0.8f));
     }
@@ -1133,7 +1220,7 @@ public final class App {
         beats.clear(); now = null; hud = true; ghosts.clear();
         final String h = t.here();
         final int pl = t.place;
-        if (t.driven > 0) { road(); return; }
+        if (t.driven > 0 || t.flags.contains("left")) { road(); return; }
         if (story == chapter[1]) { homeward(h, resume); return; }
         if (pl == 0) { village(); return; }
         stopAt(h, resume);
@@ -1156,7 +1243,7 @@ public final class App {
         } else if (h.equals("lemon") || h.equals("harbour")) { then(scene(h)); then(scene("lunch")); then(new Pick(2)); then(new Seats(new int[0], false, false)); }
         else if (h.equals("sea")) { sea(); return; }
         if (!h.equals("tunnel") && t.fork()) then(new Fork(pl + 1));
-        then(new Do() { void run() { t.driven = 0; road(); } });
+        then(new Do() { void run() { leave(); } });
     }
     /** The start of a stop: the bus rolls in, or stands there again after a pause, and the journey is written down. */
     void stopAt(final String h, boolean resume) {
@@ -1165,7 +1252,7 @@ public final class App {
         then(new Do() { void run() { mark(); } });
     }
     void mark() {
-        t.driven = 0; String s = t.write(); save.trip = s;
+        t.driven = 0; t.flags.remove("left"); String s = t.write(); save.trip = s;
         while (save.stops.size() >= t.place) save.stops.remove(save.stops.size() - 1);
         while (save.stops.size() < t.place - 1) save.stops.add(s);
         save.stops.add(s); keep();
@@ -1195,7 +1282,7 @@ public final class App {
             }
         }
         if (!h.equals("tunnel") && t.fork()) then(new Fork(pl + 1));
-        then(new Do() { void run() { t.driven = 0; road(); } });
+        then(new Do() { void run() { leave(); } });
     }
     /** The last stop: who waits there, and who dares to get off. */
     void homecoming() {
@@ -1234,16 +1321,18 @@ public final class App {
 
     Beat maybe(final String s, final String who) { return new Do() { void run() { if (t.aboard(story.who(who))) first(scene(s)); } }; }
 
+    /** The stop is done: from here on a pause goes on along the road. */
+    void leave() { t.driven = 0; t.flags.add("left"); save.trip = snapshot(); keep(); road(); }
     /** The stretches to the next place. */
     void road() {
         final int n = t.stretches(t.place + 1);
         final String to = t.at(t.place + 1, t.way[t.place + 1]);
         for (int i = t.driven; i < n; i++) {
             if (i > 0) { then(new Do() { void run() { nudge(); } }); then(new Leap()); }
-            else if (story.road[t.place].equals("tunnel")) then(new Leap()); else if (t.place == 0) then(new Seats(new int[0], false, false));
+            else if (story.road[t.place].equals("tunnel")) then(new Leap());
             then(new Drive(i, n, to));
         }
-        then(new Do() { void run() { t.place++; t.driven = 0; go(false); } });
+        then(new Do() { void run() { t.place++; t.driven = 0; t.flags.remove("left"); go(false); } });
     }
     /** After two stretches where nobody could help anybody, the conductor points at a pair. */
     void nudge() {
@@ -1258,15 +1347,16 @@ public final class App {
         then(new Pause(0.3f));
         then(scene("barn"));
         then(new Do() { void run() { hud = true; } });
-        then(scene("goal"));
         then(new Arrive("village", 900));
         then(new Do() { void run() { t.met[t.RUTH] = t.met[t.SAMI] = true; } });
         meet(t.RUTH); then(scene("ruth")); then(new Seats(new int[]{t.RUTH}, true, false));
+        then(new Do() { void run() { for (World.Body b : w.bodies) if (b.out) b.tx -= 3000; motor.start(900); view(); w.tpan = 0; } });
+        then(new Pause(0.6f)); then(scene("goal")); then(new Pause(1.2f)); then(new Arrive("village", 900));
         meet(t.SAMI); then(scene("sami"));
         if (save.coach) { then(new Lesson("coach1", -1)); then(new Tap(t.SAMI)); }
         then(new Seats(new int[]{t.SAMI}, true, false));
         then(new Fork(1));
-        then(new Do() { void run() { t.driven = 0; road(); } });
+        then(new Do() { void run() { leave(); } });
     }
     /** Forty years in a barn: hold the gas, and she comes out through the front of it. */
     class Barn extends Beat {
@@ -1280,7 +1370,7 @@ public final class App {
                 int q = (int) (rev * 7); if (q > n) { sound.play(Sound.CRANK, 0.6f, 0.8f + q * 0.06f, 0); p.tick(0.2f + rev * 0.5f); } n = q;
                 if (rev >= 1) {
                     out = 0; w.barn = 0.001f; w.shake = 22; motor.start(1500); motor.making = false; teach("gas");
-                    motor.put(World.HUMP, 2300, 1200, 170); motor.put(World.HILL, 3700, 3400, 420); motor.put(World.RAMP, 7300, 1500, 230); motor.put(World.DIP, 9600, 2000, 200); motor.making = true;
+                    motor.put(World.HUMP, 2300, 1200, 170); motor.put(World.HILL, 3700, 3400, 420); motor.put(World.RAMP, 7300, 1500, 230); motor.put(World.DIP, 9600, 2000, 200); motor.reel(5500, 1450); motor.reel(6300, 1480); motor.reel(9100, 1380); motor.making = true;
                     sound.play(Sound.ENGINE, 0.9f, 1.1f, 0); sound.play(Sound.HORN, 0.9f, 1, 0); sound.play(Sound.BUMP, 1, 0.8f, 0); p.tick(1); w.jolt(1); view(); motor.v = 1500;
                 }
             } else { out += dt; w.barn = out * 1.15f; motor.v = Math.max(motor.v, 1250); if (out > 1.7f) done = true; }
@@ -1363,7 +1453,7 @@ public final class App {
         /** Not enough tickets: nobody dances, they wave the bus off for the winter. */
         final boolean won = t.punched.size() >= t.goal;
         void start() {
-            w.tpan = 1080 - ink.W * 0.06f; w.emilShown = false; if (won) sound.play(Sound.HELP, 0.6f, 1, 0);
+            w.tpan = 1080 - ink.W * 0.06f; w.tzoom = 0.74f; w.emilShown = false; if (won) sound.play(Sound.HELP, 0.6f, 1, 0);
             List<Integer> l = new ArrayList<Integer>(); for (int s : t.seat) if (s >= 0) l.add(s);
             for (int r : t.punched) if (!l.contains(r)) l.add(r);
             l.remove(Integer.valueOf(t.EMIL)); l.add(t.EMIL); l.add(story.who(t.BRUNO < 0 ? "josef" : "lukas")); if (t.BRUNO >= 0) { l.remove(Integer.valueOf(t.BRUNO)); l.add(story.who("ruth")); l.add(t.BRUNO); } if (t.step[t.HANA] > 0 && t.met[t.HANA]) l.add(story.who("felix"));
@@ -1401,7 +1491,7 @@ public final class App {
         }
         /** Who has found what they were looking for, or never had to look on this journey. */
         boolean happy(int r) { return r >= 32 || t.needs(r) == 0 || t.done(r) || r == t.EMIL || t.BRUNO >= 0 && r == story.who("ruth") || r == t.LUKAS && t.BRUNO >= 0; }
-        World.Body stand(int who, boolean front, float at) { World.Body b = w.add2(who); b.out = true; b.sit = false; b.size = b.tsize = front ? 0.66f : 0.56f; b.x = b.tx = 1080 - ink.W * 0.06f + ink.W * at; b.y = b.ty = front ? (ink.H - w.road) * 0.62f : 30; b.look(1); return b; }
+        World.Body stand(int who, boolean front, float at) { World.Body b = w.add2(who); b.out = true; b.sit = false; b.size = b.tsize = front ? 0.66f : 0.56f; b.x = b.tx = 1080 - ink.W * 0.06f + ink.W / 2 + ink.W * 1.20f * (at - 0.5f); b.y = b.ty = front ? (ink.H - w.road) * 0.62f : 30; b.look(1); return b; }
         boolean pair(List<Integer> l, List<int[]> two, int a, int b) { if (a < 0 || b < 0 || a == b || !l.contains(a) || !l.contains(b) || !happy(a) || !happy(b)) return false; l.remove(Integer.valueOf(a)); l.remove(Integer.valueOf(b)); two.add(new int[]{a, b}); return true; }
         void step(float dt) {
             if (!won) for (World.Body b : w.bodies) { b.look(-1); b.up = Math.sin(age * 1.1f + b.who * 1.7f) > 0.35f; }
@@ -1597,12 +1687,12 @@ public final class App {
         final Page from; int n;
         Tips(Page from) { this.from = from; }
         final String[] head = {"At the wheel", "Neighbours talk", "What they know", "Lost and found", "A full bus", "The string"};
-        final String[] text = {"Hold to drive, let go to roll. Go easy while people talk: after a hard bump they start again. The horn clears the road. Before a big jump go fast: in the air everybody can swap seats.",
-            "The bubble shows what is on a rider's mind. Seat them next to somebody who knows about it. Then drive.",
-            "Lift a rider, or tap one, and the yellow bubbles show what the others know. People show you more as they chat. The seat behind you is good for finding out.",
-            "Everything on the rack was left on the bus forty years ago. Give each thing to its owner. It opens their story.",
-            "Seven seats, and more people than that. A rider with a punched ticket is happy to step off at a stop. Drag them out of the bus. But then they can't help anyone else.",
-            "Fill the string with punched tickets, and the bus stays on the road. Each story takes two good talks. Who helps decides how it ends."};
+        final String[] text = {"Hold to drive. In the air, let go to glide and land softly. Catch the tape! Somebody remembers something, and the next big jump lasts longer.",
+            "The bubble is what a rider wonders about. Seat them next to somebody who knows. Then drive!",
+            "Tap a rider: the yellow bubbles show what the others know. Tape and small talk bring out more.",
+            "Every old thing on the rack belongs to somebody. Give it back, and they start to talk.",
+            "A rider with a punched ticket is happy to step off at a stop: drag them out of the bus. But then they can't help anyone else.",
+            "Two good talks punch a ticket. Fill the string to win. Who helps decides how each story ends."};
         void draw() {
             shade(0.6f);
             float x0 = 50, x1 = ink.W - 50, y0 = Math.max(top + 120, ink.H * 0.16f), y1 = Math.min(ink.H - bottom - 330, y0 + 1180);
@@ -1717,7 +1807,7 @@ public final class App {
                 for (int j = 0; j < l.size(); j++) {
                     float x = 160 + cw() * (j + 0.5f), hw = cw() / 2 - 8, hh = 82; String c = l.get(j);
                     if (save.cards.contains(c)) { button("card " + c, x, y, cw() - 16, 160); ink.panel("panel", x - hw, y - hh, x + hw, y + hh); place(World.landOf(landOfCard(c)), c.startsWith("+"), x - hw + 14, y - hh + 12, x + hw - 14, y + hh - 12); int f = friend(c); head(r, x - (f < 0 ? 0 : 42), y + 14, 0.62f); if (f >= 0) head(f, x + 46, y + 18, 0.56f); }
-                    else { ink.ink(0xffffff, 0.35f); ink.panel("panel", x - hw, y - hh, x + hw, y + hh); ink.clean(); ink.middle(Ink.TITLE, 64, "?", x, y + 22, 0xf8eed6, 0.55f); }
+                    else { int col = BAND[story.band.get(r)]; ink.bar(x, y, cw() - 16, 160, 14, 0, Folk.mix(0x241c33, col, any ? 0.55f : 0.25f), 1); ink.bar(x, y, cw() - 30, 146, 9, 0, 0x241c33, 1); for (int q = 0; q < 3; q++) ink.bar(x, y + 34 + q * 18, cw() - 60 - q * 26, 9, 3, 0, Folk.mix(0x241c33, col, any ? 0.45f : 0.18f), 1); }
                 }
             }
             ink.ink(0x241c33, 1); ink.fill(w.parts, 0, 0, ink.W, (top + 148)); ink.clean();

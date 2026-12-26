@@ -14,7 +14,7 @@ a barn and drives to the sea, forty years late. You drive it, and you decide who
 - **Two chapters**, about fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
   decide whom you meet and how each story ends. There are 102 postcards for the endings; a chapter shows about ten.
 - The stripes of the road are the riders one has helped. Each also brings an instrument to the tune.
-- No timers, chance, payments, missions or reasons to come back tomorrow. The journey is saved all the time; earlier stops can be tried again.
+- No timers, chance, payments, missions or reasons to come back tomorrow. The journey is saved at every stop, when the bus leaves it and after every stretch of road; earlier stops can be tried again.
 - The conductor explains each thing once, when it first matters. That can be switched off, and read again under his cap.
 
 `assets/story.txt` and `assets/story2.txt` hold all the words. They give the whole story away.

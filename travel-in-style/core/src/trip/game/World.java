@@ -34,7 +34,9 @@ public final class World {
         /** Front and back hand, from the shoulder. */
         final float[] hand = new float[4];
         /** 0 on the ground, 1 floating; steps; the beat of the dance; and what is only true of a few. */
-        float air, stride, walk, beat; boolean trumpet, child;
+        float air, stride, walk, beat;
+        /** Below 1 while the pile is still being laid, strip by strip. */
+        float made = 1; boolean trumpet, child;
         public void calm() { mood = "calm"; up = talking = false; tlean = 0; }
         /** How the feet of whoever sits move by themselves: everybody has a way of their own. */
         float idle(int i, float time) {
@@ -155,7 +157,7 @@ public final class World {
 
     // ---- The road's hills --------------------------------------------------------------------------------------------------------------------------
 
-    static final int HUMP = 0, RAMP = 1, HILL = 2, WAVES = 3, DIP = 4;
+    static final int HUMP = 0, RAMP = 1, HILL = 2, WAVES = 3, DIP = 4, SPRING = 5, WATER = 6, WIND = 7;
     /** Something in the road: where it starts, how long and how high. */
     static final class Bump { int kind; float x, len, high; boolean told; Bump(int k, float x, float l, float h) { kind = k; this.x = x; len = l; high = h; } }
     final List<Bump> bumps = new ArrayList<Bump>();
@@ -164,7 +166,7 @@ public final class World {
         float h = 0;
         for (int i = 0; i < bumps.size(); i++) {
             Bump b = bumps.get(i); float u = (at - b.x) / b.len;
-            if (u <= 0 || u >= 1) continue;
+            if (u <= 0 || u >= 1 || b.kind >= SPRING) continue;
             float s = (float) Math.sin(u * Math.PI);
             if (b.kind == HUMP || b.kind == HILL) h += b.high * s * s; else if (b.kind == DIP) h -= b.high * s * s;
             else if (b.kind == WAVES) h += b.high * s * (float) Math.pow(Math.sin(u * Math.PI * 4), 2);
@@ -196,7 +198,7 @@ public final class World {
     void jolt(float by) { for (Body b : bodies) if (!b.out) jolt(b, by); if (emilShown) jolt(emil, by); jolt(driver, by); vloose += 60 * by; }
     private void jolt(Body b, float by) { b.vgap += (70 + b.who * 7 % 40) * by; b.vbend += (b.who % 2 == 0 ? 190 : -150) * by; b.vshear += (b.who % 3 - 1) * 26 * by; b.hop = Math.max(b.hop, 0.6f * by); }
     private void step(Body b, float dt) {
-        b.shown = Math.min(1, b.shown + dt * 6);
+        b.shown = Math.min(1, b.shown + dt * 6); b.made = Math.min(1, b.made + dt * 1.5f);
         float px = b.x;
         if (!b.held) { float d = Math.abs(b.tx - b.x) + Math.abs(b.ty - b.y); b.x = to(b.x, b.tx, dt * 9); b.y = to(b.y, b.ty, dt * 9); if (d > 40 && !b.out) b.lift = Math.min(26, d * 0.12f); }
         float vx = dt > 0 ? (b.x - px) / dt : 0;
@@ -361,8 +363,10 @@ public final class World {
             camera();
         } else { ink.into(-1, 0.1f, 0.1f, 0.15f); camera(); scene(land.n, true); }
         weather();
+        for (int i = 0; i < bumps.size(); i++) if (bumps.get(i).kind >= SPRING) extra(bumps.get(i));
         for (Motor.Beast b : herd) beast(b);
         if (showBus) drawBus();
+        for (int i = 0; i < reels.size(); i++) { Motor.Reel r = reels.get(i); if (!r.got) reel(r.x - travelled - pan, road - r.y + 14 * (float) Math.sin(time * 3 + r.x), 1, REEL[r.hue], time * 2.5f + r.x); }
         if (land.n == 0 && !homeward && wipe < 0) { float bx = barnAt - travelled - pan; if (bx > inX(0) - 4800) { land2.x0 = inX(0) - 4; land2.x1 = inX(ink.W) + 4; land2.barn(bx, road, barn, true); } }
         for (Body b : bodies) if (b.out && !b.held) person(b);
     }
@@ -381,6 +385,7 @@ public final class World {
     public void drawBus() {
         float x = busX(), y = busY(), a = loose;
         ink.turn(-tilt, x + 600, y + 960);
+        wings(x, y);
         int red = tint(0xf0302f), deep = tint(0xb51d2c), orange = tint(0xff7a1a), cream = tint(0xfbf7ea), yellow = tint(0xffc21a), dark = tint(DARK);
         // Behind everybody: the dark inside, the seats, the rails.
         ink.bar(x + 520, y + 250, 1000, 470, 30, 0, dark, 1); ink.bar(x + 535, y + 690, 1030, 420, 20, 0, dark, 1);
@@ -407,6 +412,47 @@ public final class World {
         ink.undo();
     }
     public boolean bench = true;
+
+    /** Rolls of tape in the air, and how far the roof is spread to glide, 0 to 1; how strongly tapes fly behind the bus. */
+    List<Motor.Reel> reels = new ArrayList<Motor.Reel>();
+    public float spread, trail;
+    static final int[] REEL = {0xff3f8e, 0xffc21a, 0x1fc7be, 0xff7a1a, 0x9a5cf0};
+    /** A roll, with its loose end in the wind. */
+    void reel(float x, float y, float s, int c, float turn) {
+        ink.line(); for (int i = 0; i <= 8; i++) ink.to(x - i * 17 * s, y + 46 * s + (float) Math.sin(time * 9 - i * 0.8f) * i * 2.2f * s); ink.ready(); ink.band(0, 25 * s, 0x17132a, 1); ink.band(0, 18 * s, c, 1);
+        ink.disc(x, y, 62 * s, 0x17132a, 1); ink.disc(x, y, 56 * s, c, 1); ink.disc(x, y, 45 * s, Folk.mix(c, 0x17132a, 0.30f), 1); ink.disc(x, y, 41 * s, c, 1); ink.disc(x, y, 28 * s, 0xfbf7ea, 1); ink.disc(x, y, 19 * s, 0x17132a, 1);
+        for (int i = 0; i < 3; i++) ink.bar(x + 23.5f * s * (float) Math.cos(turn + i * 2.09f), y + 23.5f * s * (float) Math.sin(turn + i * 2.09f), 9 * s, 7 * s, 2 * s, turn + i * 2.09f, 0xd8b98a, 1);
+    }
+    /** A small still roll, for counting. */
+    void reel2(float x, float y, float s, int c) { ink.disc(x, y, 62 * s, 0x17132a, 1); ink.disc(x, y, 53 * s, c, 1); ink.disc(x, y, 27 * s, 0xfbf7ea, 1); ink.disc(x, y, 18 * s, 0x17132a, 1); }
+    /** Springs, water and wind on the road. */
+    private void extra(Bump b) {
+        float x = b.x - travelled - pan; if (x > inX(ink.W) + 100 || x + b.len < inX(0) - 100) return;
+        if (b.kind == SPRING) {
+            // A coil under a plate; it is long after it has thrown somebody.
+            float q = b.told ? 1 : 0.32f + 0.04f * (float) Math.sin(time * 9), h = 210 * q, y = ground(x + 100);
+            for (int i = 0; i < 6; i++) ink.bar(x + 100, y - 8 - i * h / 6, 180 - i * 6, 15, 7, i % 2 == 0 ? 0.10f : -0.10f, i % 2 == 0 ? 0xff7a1a : 0xffc21a, 1);
+            ink.bar(x + 100, y - h - 12, 250, 26, 8, 0, 0x17132a, 1); ink.bar(x + 100, y - h - 14, 238, 16, 6, 0, 0xff3f8e, 1);
+        } else if (b.kind == WATER) {
+            for (int j = 0; j < 4; j++) { ink.line(); int n = (int) (b.len / 45); for (int i = 0; i <= n; i++) { float e = Math.min(1, Math.min(i, n - i) / 3f), X = x + i * b.len / n; ink.to(X, ground(X) - 34 * e + j * 20 * e + 9 * e * (float) Math.sin(time * (4 + j) + X * 0.012f + travelled * 0.012f + j)); } ink.ready(); ink.band(0, 21, j == 0 ? 0xfbf7ea : j == 1 ? 0x57c8ff : j == 2 ? 0x2a8df0 : 0x1f63c9, 1); }
+        } else for (int i = 0; i < 15; i++) {
+            // The wind: strips that rise and wave.
+            float X = x + b.len * ((i * 0.618f) % 1), u = (time * (0.55f + i % 4 * 0.09f) + i * 0.37f) % 1, Y = ground(X) - 60 - u * 1750, a = Math.min(1, Math.min(u * 5, (1 - u) * 5)) * 0.8f;
+            ink.line(); for (int j = 0; j <= 6; j++) ink.to(X + 60 * (float) Math.sin(time * 2 + j * 0.7f + i), Y - j * 34); ink.ready(); ink.band(0, 15, i % 3 == 0 ? 0xfbf7ea : i % 3 == 1 ? 0xbfe9ff : 0xffe98a, a);
+        }
+    }
+    /** What the bus lets fly: her roof spread out to glide, and tapes behind her when she rushes. */
+    private void wings(float x, float y) {
+        int[] c = {0xf0302f, 0xff7a1a, 0xffc21a, 0xfbf7ea, 0x1fc7be, 0xff3f8e};
+        if (spread > 0.02f) for (int i = 5; i >= 0; i--) for (int d = 0; d < 2; d++) {
+            float a = spread * (0.10f + i * 0.145f) + 0.03f * (float) Math.sin(time * 17 + i), l = 520 * spread + 60, sx = x + (d == 0 ? 250 : 790), sy = y + 24;
+            ink.line(); for (int j = 0; j <= 7; j++) { float r = l * j / 7, k = a + 0.055f * j; ink.to(sx + (d == 0 ? -1 : 1) * r * (float) Math.cos(k), sy - r * (float) Math.sin(k) * 0.95f + r * r * 0.00055f); } ink.ready(); ink.band(0, 40, 0x17132a, 1); ink.band(0, 32, c[i], 1);
+        }
+        if (trail > 0.02f) for (int i = 0; i < 6; i++) {
+            float l = 190 + 420 * trail + 60 * (float) Math.sin(i * 2.3f), Y = y + 60 + i * 150;
+            ink.line(); for (int j = 0; j <= 9; j++) ink.to(x + 16 - l * j / 9, Y + (float) Math.sin(time * 16 - j * 0.9f + i) * j * 4); ink.ready(); ink.band(0, 24, c[i], Math.min(1, trail * 3));
+        }
+    }
     private int tint(int c) { return Folk.tint(c, light()); }
     private void seat(float x, float y, int i) { int c = tint(i % 2 == 0 ? 0x1fa79f : 0xd0206f), d = Folk.mix(c, DARK, 0.45f); for (int j = 0; j < 9; j++) ink.bar(x - 76, y - 122 - j * 13.5f, 15, 12, 3, 0, j % 2 == 0 ? c : d, 1); for (int j = 0; j < 2; j++) ink.bar(x - 26, y - 92 + j * 13.5f, 112, 12, 3, 0, j == 0 ? c : d, 1); ink.bar(x - 26, y - 38, 14, 74, 3, 0, d, 1); }
     /** The roof: bands round the top corners, one above the other. */
