@@ -78,7 +78,7 @@ public final class Robots {
         for (t.place = 0; t.place < t.road.length; ) {
             String p = t.here();
             for (int w : t.waiting(p)) {
-                if (t.room() == 0) for (int i = 0; i < 7; i++) if (t.seat[i] >= 0 && t.seat[i] != t.BRUNO && t.done(t.seat[i]) && (who.equals("random") || r.nextInt(3) > 0)) { t.seat[i] = -1; break; }
+                if (t.room() == 0) for (int i = 0; i < 7; i++) if (t.seat[i] >= 0 && t.seat[i] != t.BRUNO && t.seat[i] != t.SAMI && !(t.seat[i] == t.PIA && !t.done(t.VIKTOR)) && t.done(t.seat[i]) && (who.equals("random") || r.nextInt(3) > 0)) { t.seat[i] = -1; break; }
                 t.met[w] = true;
                 for (int i = 0; i < 7; i++) if (t.seat[i] < 0 && !t.gone(i)) { t.seat[i] = w; break; }
             }

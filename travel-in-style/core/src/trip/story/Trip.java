@@ -72,7 +72,7 @@ public final class Trip {
         if (c.equals("emil1")) return done(EMIL);
         if (c.equals("nadia2")) return aboard(NADIA) && done(NADIA);
         int i = s.id.indexOf(c);
-        return i >= 0 ? aboard(i) : flags.contains(c);
+        return i >= 0 && aboard(i) || flags.contains(c);
     }
     public boolean holds(String[] all) { for (String c : all) if (!holds(c)) return false; return true; }
 

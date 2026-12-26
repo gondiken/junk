@@ -297,13 +297,15 @@ public final class App {
             who.words++; if (close) who.tlean = who.tface;
             who.mood = line.mood; who.talking = true; who.up = line.mood.equals("wow") || line.mood.equals("glad") || line.text.endsWith("!") || at % 3 == 1;
             if (line.text.equals("...")) who.up = false;
-            if (!close) look();
+            if (!close) { look(); if (!above) bring(); }
             if (line.mood.equals("glad") || line.mood.equals("wow")) who.hop = 1;
             sound.play(Sound.PAPER, 0.35f, 0.95f + at % 3 * 0.05f, 0);
         }
         /** Whether this is the scene in which he gets it back. */
         boolean given() { for (Story.Line l : lines) if ("trumpet".equals(l.act)) return true; return false; }
         boolean above;
+        /** Whoever speaks must be in the picture. */
+        void bring() { if (w.zoom != 1 && w.tzoom != 1) return; float x = w.head(who)[0] + w.pan - w.tpan + who.tx - who.x; if (x < 110) w.tpan += x - 200; else if (x > ink.W - 110) w.tpan += x - ink.W + 200; }
         /** In a scene: whoever speaks turns to the others. */
         void look() { World.Body o = null; float d = 1e9f; for (World.Body q : everybody()) if (q != who) { float e = Math.abs(w.footX(q) - w.footX(who)); if (e < d) { d = e; o = q; } } if (o != null && who != w.driver) who.look(w.footX(o) > w.footX(who) ? 1 : -1); }
         void end() { done = true; for (World.Body q : everybody()) { q.calm(); q.act = null; q.look(0); } w.driver.look(1); if (close) w.wide(); after(); }
@@ -409,6 +411,8 @@ public final class App {
             w.wide(); w.tpan = 0; picked = -1;
             for (int i = 0; i < out.length; i++) { World.Body b = w.add(out[i]); t.met[out[i]] = true; if (t.seatOf(out[i]) < 0) { stand(b, i); left.add(out[i]); } }
             sync();
+            int need = t.goal - t.punched.size();
+            if (!rolling && t.place >= 4 && t.driven == 0 && need > 0) hint((need == 1 ? "One more ticket" : need + " more tickets") + (t.BRUNO < 0 ? ", and the road stays open." : ", and the bus stays on the road."), false);
             if (left.isEmpty() && !rolling && t.place > 0 && t.things.contains("shoe") && t.aboard(t.RUTH) && t.step[t.RUTH] == 0 && save.coach && !save.taught.contains("coach2")) { teach("coach2"); interrupt(); beats.addFirst(new Scene("coach2")); }
         }
         void stand(World.Body b, int i) { b.out = true; b.sit = false; b.tsize = 0.6f; b.tx = 150 + i * 215; b.ty = (ink.H - w.road) * 0.70f; b.look(0); }
@@ -457,7 +461,8 @@ public final class App {
         void drop(World.Body b, float x, float y) {
             int to = seatAt(x, y), from = t.seatOf(b.who);
             if (to < 0) {
-                if (from >= 0 && w.inY(y) > w.road - 60 && !rolling) { if (b.who == t.PIA && !t.done(t.VIKTOR)) { say(b.who, "I'm eight. I'm not getting off HERE."); home(b); return; } if (t.done(b.who) && b.who != t.BRUNO) { bye(b, from); return; } say(b.who, "This isn't my stop."); }
+                if (from >= 0 && w.inY(y) > w.road - 60 && !rolling) { if (b.who == t.PIA && !t.done(t.VIKTOR)) { say(b.who, "I'm eight. I'm not getting off HERE."); home(b); return; }
+                    if (from >= 0 && b.who == t.SAMI) { say(b.who, "My stop is the sea. It says so on my ticket."); home(b); return; } if (t.done(b.who) && b.who != t.BRUNO) { bye(b, from); return; } say(b.who, "This isn't my stop."); }
                 home(b); return;
             }
             int there = t.seat[to];
@@ -479,11 +484,13 @@ public final class App {
             sound.play(Sound.DOOR, 0.5f, 1, 0);
             say(b.who, bye(b.who));
         }
-        String bye(int r) { return r == t.GOAT ? "Meh!" : r == t.SAMI ? "I'll see you at the sea!" : t.BRUNO >= 0 ? (r % 2 == 0 ? "I'll walk from here. It's a lovely evening. Thank you!" : "This will do nicely. Somebody else needs the seat.") : r % 3 == 0 ? "I'll find my own way from here. Thank you!" : r % 3 == 1 ? "Go on, somebody else needs the seat." : "See you at the sea!"; }
+        String bye(int r) { return r == t.GOAT ? "Meh!" : t.BRUNO >= 0 ? (r % 2 == 0 ? "I'll walk from here. It's a lovely evening. Thank you!" : "This will do nicely. Somebody else needs the seat.") : r % 3 == 0 ? "I'll find my own way from here. Thank you!" : r % 3 == 1 ? "Go on, somebody else needs the seat." : "See you at the sea!"; }
         void give(String g, float x, float y) {
             World.Body b = bodyAt(x, y);
             int r = b != null ? b.who : w.emilShown && Math.abs(w.inX(x) - w.footX(w.emil)) < 90 && Math.abs(w.inY(y) - w.footY(w.emil) + 170) < 200 ? t.EMIL : -1;
             if (r < 0) return;
+            // The parcel is for both brothers, and Ivo reads out the label.
+            if (g.equals("parcel") && r == t.MILAN && t.aboard(t.IVO)) r = t.IVO;
             final Trip.Event e = t.give(g, r);
             if (e == null) { say(r, r == t.EMIL ? "Not mine. Somebody left it behind." : story.no.get(r == t.GOAT ? "goat" : g)); sound.play(Sound.NO, 0.5f, 1, 0); return; }
             interrupt(); help(e);
@@ -838,6 +845,7 @@ public final class App {
             return true;
         }
         void rub(float x, float y) {
+            if (w.cover == null) return;
             boolean snow = what.equals("drift");
             float ox = w.busX(), oy = w.busY() + (snow ? 320 : 0), ww = 1080, hh = snow ? 760 : 1020, r = 165;
             for (int j = 0; j <= World.CY; j++) for (int i = 0; i <= World.CX; i++) { float dx = ox + ww * i / World.CX - x, dy = oy + hh * j / World.CY - y, d = (float) Math.sqrt(dx * dx + dy * dy); int c = j * (World.CX + 1) + i; if (d < r) w.cover[c] = Math.max(0, w.cover[c] - (d < r * 0.6f ? 1 : 1.6f * (1 - d / r))); }
@@ -1082,6 +1090,7 @@ public final class App {
             World.Body o = w.body(b); if (o == null) return;
             o.x += w.busX() + w.pan; o.y += w.busY() - w.road; o.out = true; o.sit = false; o.size = o.tsize = 0.66f; o.x = 940; o.tx = 1080 + ink.W * 0.02f; o.y = o.ty = -4; o.look(1);
             for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] == b) t.seat[i] = -1;
+            t.flags.add("bruno");    // He stands beside the bus: what is said to him still counts.
             sound.play(Sound.DOOR, 0.6f, 1, 0);
         } });
         if (t.done(b)) then(new Pause(0.9f));
@@ -1090,7 +1099,8 @@ public final class App {
             // He can't get up, so she gets in. Whoever sat beside him has arrived anyway.
             then(new Do() { void run() {
                 int s = t.seatOf(b), to = s == 0 || s == Trip.UP ? s + 1 : s - 1;
-                if (t.seat[to] >= 0) w.bodies.remove(w.body(t.seat[to]));
+                World.Body v = t.seat[to] < 0 ? null : w.body(t.seat[to]);
+                if (v != null) { v.x += w.busX() + w.pan; v.y += w.busY() - w.road; v.out = true; v.sit = false; v.size = v.tsize = 0.6f; v.tx = 90; v.y = v.ty = (ink.H - w.road) * 0.7f; v.look(1); }
                 World.Body o = w.body(ruth); o.out = false; o.sit = true; o.x = SX[to]; o.y = o.ty = seatY(to); o.tx = SX[to]; o.size = o.tsize = 0.54f; w.tpan = 0;
                 sound.play(Sound.SIT, 0.7f, 1, 0);
             } });
@@ -1292,7 +1302,7 @@ public final class App {
         if (plus.isEmpty()) save.past = how + "road " + (won ? "W " : "L ");
         save.best = Math.max(save.best, t.punched.size()); save.journeys++;
         List<String> fresh = new ArrayList<String>(); for (String c : l) if (save.cards.add(c)) fresh.add(c);
-        save.trip = ""; save.stops.clear(); keep();
+        save.trip = ""; if (won) save.stops.clear(); keep();
         page = new Post(l, fresh, null);
         t = null; hud = false;
         title();
@@ -1317,7 +1327,7 @@ public final class App {
         }
         void step(float dt) { w.speed += (150 - w.speed) * dt; }
         public void act(String n) {
-            if (n.equals("go")) { Trip k = save.trip.isEmpty() ? null : read(save.trip); sound.play(Sound.HORN, 0.8f, 1, 0); if (k != null) resume(k); else if (save.past.isEmpty()) begin(0); else page = new Chapters(); }
+            if (n.equals("go")) { Trip k = save.trip.isEmpty() ? null : read(save.trip); sound.play(Sound.HORN, 0.8f, 1, 0); if (k != null) resume(k); else if (!save.stops.isEmpty()) page = again(); else if (save.past.isEmpty()) begin(0); else page = new Chapters(); }
             else if (n.equals("new")) { page = new Chapters(); }
         }
         void draw() {
@@ -1387,22 +1397,25 @@ public final class App {
         }
         void act(String n) { if (n.startsWith("part")) { page = null; sound.play(Sound.HORN, 0.8f, 1, 0); begin(n.charAt(4) - '0'); } else page = null; }
     }
+    /** After a journey that didn't bring enough tickets: its stops, to go on from any of them. */
+    Page again() { Menu m = new Menu(); m.stops = m.lost = true; return m; }
     /** The pause: on, back to an earlier stop, switches. */
     class Menu extends Page {
-        boolean stops;
+        boolean stops, lost;
         void draw() {
             shade(0.6f);
             float y = top + 150;
-            ink.middle(Ink.TITLE, 84, stops ? "Back to which stop?" : "Taking a break", ink.W / 2, y, 0xfff4d8, 1);
+            ink.middle(Ink.TITLE, lost ? 64 : 84, lost ? "Try again from which stop?" : stops ? "Back to which stop?" : "Taking a break", ink.W / 2, y, 0xfff4d8, 1);
             if (stops) {
                 float cw = Math.min(310, (ink.W - 60) / 3), ch = cw * 1.32f;
-                for (int i = 0; i < save.stops.size(); i++) {
+                for (int i = 0; i < save.stops.size() - (lost ? 1 : 0); i++) {
                     Trip k = read(save.stops.get(i)); if (k == null) continue;
                     float x = ink.W / 2 + (i % 3 - 1) * cw, cy = y + 100 + ch / 2 + i / 3 * (ch + 14); int l = World.landOf(k.here());
                     w.thumb[l].ask(p); button("stop" + i, x, cy, cw - 20, ch - 10);
                     ink.panel(w.parts, "panel", x - cw / 2 + 8, cy - ch / 2, x + cw / 2 - 8, cy + ch / 2); ink.box(w.thumb[l], false, x - cw / 2 + 26, cy - ch / 2 + 18, x + cw / 2 - 26, cy + ch / 2 - 74, 0, 0.12f, 1, 0.95f); ink.middle(Ink.BOLD, 32, SIGN[l], x, cy + ch / 2 - 28, INK, 1);
                 }
                 round("back", "b_back", 90, ink.H - bottom - 90, 1);
+                if (lost) paper("new", "Another journey", ink.W / 2 + 60, ink.H - bottom - 90, 620, 140, "panel", INK, 52);
                 return;
             }
             float by = y + 210;
@@ -1413,9 +1426,9 @@ public final class App {
             paper("home", "To the first page", ink.W / 2, by + 770, 640, 150, "panel", INK, 52);
             float yb = by + 960; round("sound", "b_sound", ink.W / 2 - 90, yb, 1); if (!save.sound) ink.mid(w.parts, "slash", ink.W / 2 - 90, yb, 1, 0); round("music", "b_music", ink.W / 2 + 90, yb, 1); if (!save.music) ink.mid(w.parts, "slash", ink.W / 2 + 90, yb, 1, 0);
         }
-        void back() { if (stops) stops = false; else page = null; }
+        void back() { if (lost) page = null; else if (stops) stops = false; else page = null; }
         void act(String n) {
-            if (n.equals("on")) page = null; else if (n.equals("stops")) stops = true; else if (n.equals("back")) stops = false;
+            if (n.equals("on")) page = null; else if (n.equals("stops")) stops = true; else if (n.equals("back")) back(); else if (n.equals("new")) page = new Chapters();
             else if (n.equals("home")) { page = null; title(); }
             else if (n.startsWith("stop")) { int i = Integer.parseInt(n.substring(4)); Trip k = read(save.stops.get(i)); while (save.stops.size() > i + 1) save.stops.remove(save.stops.size() - 1); if (k != null) { save.trip = save.stops.get(i); keep(); resume(k); } }
         }
@@ -1429,7 +1442,7 @@ public final class App {
             "Lift a rider, or tap one, and the yellow bubbles show what the others know. People show you more as they chat. The seat behind you is good for finding out.",
             "Everything on the rack was left on the bus forty years ago. Give each thing to its owner. It opens their story.",
             "Seven seats, and more people than that. A rider with a punched ticket is happy to step off at a stop. Drag them out of the bus. But then they can't help anyone else.",
-            "Nine punched tickets keep the bus on the road. Each story takes two good talks. Who helps decides how it ends."};
+            "Fill the string with punched tickets, and the bus stays on the road. Each story takes two good talks. Who helps decides how it ends."};
         void draw() {
             shade(0.6f);
             float x0 = 50, x1 = ink.W - 50, y0 = Math.max(top + 120, ink.H * 0.16f), y1 = Math.min(ink.H - bottom - 330, y0 + 1180);
@@ -1493,7 +1506,7 @@ public final class App {
         a.look(b == null ? 0 : 1); a.face = 1; a.mood = c.endsWith(" C") || c.endsWith(" D") ? "calm" : "glad"; w.person(a, cx - (b == null ? 0 : 125 * s), y, 0.70f * s, 0xffffff);
     }
     private final World.Body[] models = new World.Body[32];
-    private World.Body model(int r) { if (models[r] == null || models[r].pic != w.picture(r)) { models[r] = new World.Body(r, w.picture(r)); models[r].sit = false; models[r].shown = 1; } if (!models[r].pic.ready()) { models[r].pic.ask(p); if (!w.wanted.contains(models[r].pic)) w.wanted.add(models[r].pic); } return models[r]; }
+    private World.Body model(int r) { if (models[r] == null || models[r].pic != w.picture(r)) { models[r] = new World.Body(r, w.picture(r)); models[r].sit = false; models[r].shown = 1; } if (!models[r].pic.ready()) { models[r].pic.ask(p); if (!w.wanted.contains(models[r].pic)) w.wanted.add(models[r].pic); } else models[r].shown = Math.min(1, models[r].shown + 0.1f); return models[r]; }
     void writing(String c, float cx, float y0, float bw) {
         Story story = of(c);
         Story.Card k = story.cards.get(bare(c));
@@ -1521,7 +1534,7 @@ public final class App {
             round("after", "b_next", ink.W - 110, yb, 1.1f);
             ink.middle(Ink.BOLD, 40, (n + 1) + " / " + l.size(), ink.W / 2 - 40, yb + 14, 0xfff4d8, 1);
         }
-        void turn(int d) { if (n + d >= l.size()) { page = from == null ? new Chapters() : new Album(null); return; } n = Math.max(0, n + d); age = 0; sound.play(Sound.PAPER, 0.7f, 1, 0); }
+        void turn(int d) { if (n + d >= l.size()) { if (from != null) page = new Album(null); else if (!save.stops.isEmpty()) page = again(); else page = new Chapters();  return; } n = Math.max(0, n + d); age = 0; sound.play(Sound.PAPER, 0.7f, 1, 0); }
         void touch(int k, float x, float y) { if (k == DOWN && age > 0.4f) turn(1); }
         void act(String s) { if (s.equals("shut")) page = from; else if (s.equals("before")) turn(-1); else if (s.equals("after")) turn(1); }
         void back() { page = from; }

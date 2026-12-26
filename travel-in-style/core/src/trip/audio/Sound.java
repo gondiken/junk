@@ -73,7 +73,7 @@ public final class Sound {
         play(100 + v[0], 0.13f, (float) Math.pow(2, (n - note(v[0])) / 12.0), 0.1f);
     }
     /** Somebody plays or hums a note on their own instrument, in the key of the tune. */
-    public void sing(int who, int midi) { if (who >= VOICE.length) return; int v = VOICE[who][0]; while (midi - note(v) > 9) midi -= 12; play(v, 0.42f, (float) Math.pow(2, (midi + key - note(v)) / 12.0), 0.1f); }
+    public void sing(int who, int midi) { if (who >= VOICE.length) return; int v = VOICE[who][0]; while (midi - note(v) > 9) midi -= 12; play(200 + v, 0.24f, (float) Math.pow(2, (midi + key - note(v)) / 12.0), 0.1f); }
     private int note(int i) { return i < note.length ? note[i] : 60; }
 
     // ---- Voices ------------------------------------------------------------------------------------------------------------------------
@@ -222,6 +222,7 @@ public final class Sound {
     }
 
     private void answer(int what, float loud, float pitch, float pan) {
+        if (what >= 200) { voice(what - 200, loud, pitch, pan, 0.22f, 0.20f); return; }
         if (what >= 100) { voice(what - 100, loud, pitch, pan, 0.10f, 0.20f); return; }
         if (what == HELP || what == WASH) duck = Math.min(duck, 0.6f);
         voice(what, loud * LEVEL[what], pitch, pan, 9, what == HELP || what == MATCH || what == WASH || what == BELL ? 0.35f : 0.10f);

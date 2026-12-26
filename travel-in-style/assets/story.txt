@@ -22,7 +22,7 @@ rider felix Felix 6
 # from the start. wait PLACE WHO...: who stands there.
 way village mill/lake houses town/forest hut snow/gorge tunnel lemon/harbour sea
 drive 0 1 2 2 2 1 1 1 1
-goal 9
+goal 8
 thing shoe
 thing trumpet
 thing postbag
@@ -314,7 +314,7 @@ otto+glad: Is this your card?
 leopold+glad: Sir, that's MY line!
 
 talk leopold 1 milan
-milan*play: Harmonica do you?
+milan*play: Will a harmonica do?
 leopold: Something mysterious.
 milan: That's just how it sounds. I dropped it in the sea.
 leopold+wow: The card! It moved! I didn't even touch it!
@@ -494,7 +494,7 @@ kaspar: Forty years I've said, "It must have been the wind."
 kaspar+glad: So THAT'S what it's like when the post arrives.
 gift blanket nadia
 nadia*blanket: It's tiny. There's a red bus on it. Somebody knitted a bus.
-nadia+wow*blanket: There's a name inside. It says... "Nadia".
+nadia+wow*blanket: There's a ticket pinned to it. "One baby. Free of charge."
 emil+sad: ...
 nadia+wow: Emil? Why have you gone white?
 gift parcel ivo
@@ -585,8 +585,8 @@ sea emil | From the top deck, on the last bend, it's all there is.
 you emil | Keep your eyes on the road, driver.
 
 # card WHO ENDING | the postcard a year later | because
-card ruth A | Vera leads now. I complain. We dance every Friday, and on Saturdays we lie down. | Vera read her the letter
-card ruth B | I teach the slow one in the village hall. Leopold finds coins behind their ears. Forty pupils! None of them on time. | Leopold read her the letter
+card ruth A | I teach the slow one on Fridays. Vera keeps time with her handbag. On Saturdays we lie down. | Vera read her the letter
+card ruth B | I teach the slow one in the village hall. Leopold came by and took a coin out of my hat. Forty pupils! None of them on time. | Leopold read her the letter
 card ruth E | I teach the slow one in the village hall. Lukas counts aloud. He's nearly in time. | Lukas read her the letter
 card ruth G | I'll never know what he wrote. It did wonders for the goat, though. Come dancing! | Duchess ate the letter
 card ruth C | The Hall was lovely. I listened from the door for a while. I still have the letter. | the letter stayed shut
@@ -620,7 +620,7 @@ card vera B | I went dancing on a Tuesday! Nobody was even ill. | Hana needed so
 card vera E | Every Friday he makes eighty years disappear. By Saturday they're back. It's worth it. | Leopold took her hand
 card vera C | I walk by the sea every morning. I tap my foot sometimes. Then I stop. | nobody asked her to dance
 card leopold A | THE GREAT LEOPOLD AND HIS VANISHING BUS! Sold out. Nadia does the vanishing. | Nadia turned a bus into a stage
-card leopold B | I'm a conductor now! Every ticket is a trick. Nobody has guessed yet. | Emil taught him his best trick
+card leopold B | I'm learning to be a conductor! Every ticket is a trick. Nobody has guessed yet. | Emil taught him his best trick
 card leopold C | I do card tricks for the gulls. They're a hard crowd. | he found no stage
 card petra A | I ring Mum every Sunday. We talk about lunch. She's coming to my concert. | Sami asked what she had for lunch
 card petra B | I sent Mum a map with a cross on it: THIS TREE. She came. She brought soup. | Kaspar knew her green front door
@@ -630,7 +630,7 @@ card goat B | (A hoof print, and one rose petal.) | she ate Hana's bouquet
 card goat C | (A hoof print, and some crumbs.) | Otto gave her a roll
 card goat D | (A hoof print. The corner is missing.) | she looked for supper all the way
 card lukas A | I drew a new box on the form: "Who did they meet?" The office has never been so quiet. | Nadia showed him what a bus does
-card lukas B | I made a timetable. It has trees on it. One bus, four minutes past nine. She has never been late. | Emil told him that a bus comes back
+card lukas B | I made a timetable. It has trees on it. One bus, four minutes past nine, as soon as the snow lets her. | Emil told him that a bus comes back
 card lukas C | The road is in order. I filed it. I keep looking at the back of the form. | he found no answer for his form
 card emil A | We've had the kettle on for a year and we're not done talking. The door is open. Come whenever you like. You won't be late. | he drove through the tunnel with you
 card emil B | You came back for me with the headlights on. I'd forgotten how nice that is. Josef says hello. | you came back for him
@@ -689,7 +689,7 @@ otto+glad: Every Friday!
 ida: Room for one more? And about nine thousand small ones.
 
 scene mill2
-otto: Where's Josef, then? Josef always drove.
+otto: Josef always drove her. Is it true, what they said about that night?
 emil+sad: He... isn't driving any more.
 
 scene lake
@@ -711,7 +711,7 @@ hana+wow: Oh no. Oh, he's on his bicycle.
 2 hana+sad: He would be.
 
 scene lake2
-kaspar: Where's Josef? He used to wave at me from that window.
+kaspar: Josef used to wave at me from that window.
 emil+sad: He... isn't driving any more.
 
 scene houses
@@ -833,7 +833,8 @@ josef: Four minutes past nine, I said. I've sat here every morning. Where've you
 emil+sad: I thought you were under the mountain.
 josef: Nine hours in the dark. My little girl stood at the far end with a lantern.
 josef: Then there was no road back.
-josef: I wrote to you. Every letter came back. "Road closed."
+josef: I wrote to you. "Number 7, on the road." Every letter came back. "No such bus."
+emil+sad: ...I hid her. In a barn. I couldn't look at her.
 josef: The baby. Did it come?
 [nadia2] nadia+glad: She did. Hello.
 [nadia2] josef+wow: ...Look at the size of you!

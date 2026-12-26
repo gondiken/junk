@@ -54,7 +54,7 @@ want goat 1 food | Meh.
 want marta 1 music | My daughter's song is on the radio. It's about our fridge. I don't understand one word.
 want marta 2 bus | She's on the road all year. Do they let mothers on the bus?
 want viktor 1 clock | I collect things that have stopped. Clocks, ships, trains. Nothing I own has ever left me.
-want viktor 2 child | There's a chair at my table for a girl of eight. She ran away. She didn't even finish her egg.
+want viktor 2 child | There's a chair at my table for a girl of eight. She ran away. She didn't even wait for her egg.
 
 talk bruno 1 yrsa
 yrsa: The snow's late some years. Nobody shouts at it.
@@ -345,7 +345,7 @@ talk marta 1 jun
 jun*notes: "The light goes on, and nobody's there. The light goes off." It's in a sad key. But listen to the bass.
 marta: What does the bass do?
 jun+glad: It keeps walking back to the door.
-marta+wow: ...She wants to come in.
+marta+wow: ...She never said.
 
 talk marta 1 bo
 bo*notes: I know it! We sang it on deck. "Fridge note, fridge note, back soon!"
@@ -562,7 +562,7 @@ card amira C | I leave the tap dripping at night. It's nearly right. | nobody kn
 card pia A | I play the piano now! With both hands and once with my nose. Jun says "again". | Jun let her pull a string
 card pia B | I made it MYSELF. It's a duck. If it isn't a duck, don't tell me. | Nils lent her his knife
 card pia E | I made it MYSELF. It's got a hole in it. That's where your head goes! | Dora taught her to knit
-card pia F | I do the door on Saturdays. MIND THE STEP! I've never been allowed to be this loud. | Emil let her pull the lever
+card pia F | I did the door all the way home! MIND THE STEP! I've never been allowed to be that loud. | Emil let her pull the lever
 card pia C | I still don't know what my hands are for. I wave with them, mostly. Hello! | nobody gave her anything to do
 card jun A | I sit at the pass when it snows, and I listen. We've found four people and a dog. | Yrsa told him what one ear is for
 card jun B | I tune one string at a time now. They've never sounded so good. Nor have I. | Tilda shuts one eye
@@ -582,7 +582,7 @@ card yrsa C | Ninety-one nights. Ninety-two. The snow says hello. | nobody told 
 card tilda A | Every lamp in town wears a tin hat. Three thousand stars, and one boy on a ladder. | Rico put hats on the lamps
 card tilda B | At ten the lamps go down, and people come out in their slippers and look up. | Viktor turned the lamps down
 card tilda C | Four stars tonight. Five, if you count the aeroplane. | nobody could talk to the lamps
-card rico A | Tickets, please! I say hello first, then I squeeze. Emil sits in the front row and pretends to sleep. | Emil gave him the punch
+card rico A | I've got a punch of my own now. I practise on leaves. I say hello first, then I squeeze. | Emil gave him the punch
 card rico B | Jun does the low notes. I do the high ones. We've only broken one string. | Jun needed his ears
 card rico E | I mend things. People bring them in boxes. I haven't broken anything since Tuesday. | Dora showed him how to mend
 card rico C | They made me pay for the lamps. Twenty-six. She paid half. She said it was worth it. | nobody showed him what else hands can do
@@ -592,15 +592,15 @@ card nils C | A hundred and four. They look at me at supper. I look back. | nobo
 card goat A | (A hoof print, and some potato peel.) | Bruno cooked for her
 card goat B | (A hoof print, in soup.) | Marta fed her
 card goat D | (A hoof print. The stamp is missing.) | she looked for supper all the way
-card marta A | Front row, top deck, every second Friday. She pretends not to know me. Then she waves. | Emil made a rule for mothers
-card marta B | I've got a season ticket and a folding spoon. I've seen eleven concerts. It IS about the fridge. | Viktor told her what buses are for
+card marta A | Front row, top deck, all the way to the concert. She pretended not to know me. Then she waved. | Emil made a rule for mothers
+card marta B | I've got a season ticket and a folding spoon. I've seen three concerts. It IS about the fridge. | Viktor told her what buses are for
 card marta C | I listen to her on the radio, in the kitchen, with the door of the fridge open. | nobody told her that mothers may come
 card viktor A | The clocks are all going! It's unbearable! Pia winds them. We're late for everything! | Pia turned the handle
 card viktor B | I made soup, and I opened the window. She came in through it and said it was awful. She stayed. | Marta told him how to call her home
 card viktor E | The signs are down. All of them. There are fingerprints on everything. I don't dust those. | Amira told him about the signs
 card viktor C | I've bought a very fine lock from 1820. It works very well. A lock isn't much company. | nobody told him how to call her home
-card emil A | I sit in the front row now. I say "Tickets, please" very quietly, just for me. Somebody else goes click. | he found a good wrist
-card emil B | Still punching. Some of the holes are on the seven. Nobody has complained. | nobody took the punch from his hand
+card emil A | I say "Tickets, please" very quietly now, just for me. And somebody else goes click. | he found a good wrist
+card emil B | Still punching, whenever there's a bus to punch on. Some of the holes are on the seven. Nobody has complained. | nobody took the punch from his hand
 
 card lukas W | I've changed the form. Now it only asks, "Same time tomorrow?" | the bus stays on the road
 card lukas L | She's behind a rope till spring. Two hundred visitors so far. All of them asked me when she leaves. | the bus is in the museum for the winter
@@ -705,7 +705,9 @@ scene night
 emil: We rest here till morning. Two people can't sleep. Who sits up together?
 
 scene houses
-[petra=ABC] marta: Petra's mother. She'll have told you about the fridge. Has everybody eaten?
+[petra=A] marta: Petra's mother. She rings me every Sunday. We talk about lunch. Has everybody eaten?
+[petra=B] marta: Petra's mother. She sent me a map, with a cross on it. I brought soup. Has everybody eaten?
+[petra=C] marta: Petra's mother. She'll have told you about the fridge. Has everybody eaten?
 [!petra=ABC] marta: My daughter's a singer. You'll have heard the one about our fridge. Has everybody eaten?
 viktor: Good evening. I'm looking for my granddaughter. Red plaits. She has something of mine.
 [!pia] emil: She'll be on the bus before us, sir. I'll have them hold it.
@@ -743,13 +745,13 @@ ruth: You're late.
 [bruno] [bruno*] ruth: I thought YOU had. I sat down on my suitcase. I'm stubborn.
 [ruth=ABE] [bruno] [bruno*] ruth: I read your letter last year. I danced without you.
 [ruth=ABE] [bruno] [bruno*] bruno+glad: Was it any good?
-[ruth=ABE] [bruno] [bruno*] ruth+glad: Dreadful. You always led wrong. I missed it.
+[ruth=ABE] [bruno] [bruno*] ruth+glad: Dreadful. I missed treading on your feet.
 [ruth=G] [bruno] [bruno*] ruth: I never read your letter. A goat ate it. What did it say?
 [ruth=G] [bruno] [bruno*] bruno+glad: "If you're late, I'll wait."
 [ruth=C] [bruno] [bruno*] ruth: I've still got your letter. I never dared.
 [ruth=C] [bruno] [bruno*] bruno+glad: Give it here. I'll read it to you. I know it by heart.
 [bruno] [!bruno*] bruno+sad: It's her. I can't. I don't know how you begin.
-[bruno] [!bruno*] emil: The seat next to him is free, madam.
+[bruno] [!bruno*] emil: There's room next to him, madam.
 [bruno] [!bruno*] ruth: ...Is it.
 [!bruno] emil: Forty-one years, madam.
 [!bruno] ruth: I like to check.
