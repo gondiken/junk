@@ -6,6 +6,9 @@ public final class Settings {
     public boolean fouls = true, autoSwitch = true, replays = true, radar = true, haptics = true, leftHanded = false, edgeSprint = false, names = true;
     /** 0..4. */
     public int effects = 3, crowd = 2, music = 2;
+    /** The coach: on or off, which lessons have been given (one bit each), and what was advised last. */
+    public boolean coach = true;
+    public int lessons = 0, tip = -1;
     public int ground = 0, home = 99, away = 3;
 
     public static final String[] LENGTHS = {"1:30", "2:30", "4:00", "6:00", "10:00"};
@@ -21,7 +24,7 @@ public final class Settings {
         return "level=" + level + "\nlength=" + length + "\ntempo=" + tempo + "\ncamera=" + camera + "\nbuttons=" + buttonSize + "\nfouls=" + b(fouls)
             + "\nswitch=" + b(autoSwitch) + "\nreplays=" + b(replays) + "\nradar=" + b(radar) + "\nhaptics=" + b(haptics) + "\nleft=" + b(leftHanded)
             + "\nedge=" + b(edgeSprint) + "\nnames=" + b(names) + "\neffects=" + effects + "\ncrowd=" + crowd + "\nmusic=" + music + "\nground=" + ground + "\nhome=" + home
-            + "\naway=" + away;
+            + "\naway=" + away + "\ncoach=" + b(coach) + "\nlessons=" + lessons + "\ntip=" + tip;
     }
 
     public void load(String s) {
@@ -50,6 +53,9 @@ public final class Settings {
             else if (k.equals("music")) music = U.clampi(v, 0, 4);
             else if (k.equals("ground")) ground = U.clampi(v, 0, 5);
             else if (k.equals("home")) home = valid(v, 99);
+            else if (k.equals("coach")) coach = v == 1;
+            else if (k.equals("lessons")) lessons = v & 127;
+            else if (k.equals("tip")) tip = U.clampi(v, -1, 6);
             else if (k.equals("away")) away = valid(v, 3);
         }
     }

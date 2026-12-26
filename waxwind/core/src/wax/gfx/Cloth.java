@@ -59,11 +59,11 @@ public final class Cloth {
     private static final String SEA_V = HEAD + "in vec2 aPos;\nuniform mat4 view; uniform vec4 at; uniform vec4 gustA[8]; uniform vec4 gustB[8]; uniform vec4 leeA[12]; uniform vec4 leeB[12];\n"
         + "uniform vec4 swell; uniform vec4 tide;\nout vec2 w; out float s; out float wave; out float flow;\n"
         + "void main(){\n w=at.xy+aPos*at.zw; float g=1.0;\n"
-        + " for(int i=0;i<8;i++){ if(gustB[i].x==0.0) continue; vec2 d=(w-gustA[i].xy)/gustA[i].zw; float r=dot(d,d); if(r<1.0) g+=gustB[i].x*(1.0-r)*(1.0-r); }\n"
+        + " for(int i=0;i<8;i++){ if(gustB[i].x==0.0) continue; vec2 d=(w-gustA[i].xy)/gustA[i].zw; float r=dot(d,d); if(r<1.0) g+=gustB[i].x*(1.0-r*r); }\n"
         + " float keep=1.0;\n"
         + " for(int i=0;i<12;i++){ if(leeB[i].w<=0.0) continue; vec2 d=w-leeA[i].xy; float a=dot(d,leeA[i].zw); if(a<-1.0||a>leeB[i].x) continue;"
         + " float q=(d.x*leeA[i].w-d.y*leeA[i].z)/(leeB[i].y+leeB[i].z*a); keep*=1.0-leeB[i].w*exp(-q*q)*(1.0-a/leeB[i].x)*clamp((a+1.0)*0.5,0.0,1.0); }\n"
-        + " s=max(0.12,g)*keep; wave=(w.y+0.18*w.x+swell.z)*swell.y;\n"
+        + " s=clamp(g,0.25,1.65)*keep; wave=(w.y+0.18*w.x+swell.z)*swell.y;\n"
         + " flow=abs(w.x-tide.y)/tide.z; float z=swell.x*sin(wave);\n"
         + " gl_Position=view*vec4(w,z,1.0); }\n";
     private static final String SEA_F = HEAD + OUT + PATTERN + "uniform sampler2D cloth; uniform vec4 swell; uniform vec4 tide; uniform vec4 hem; uniform vec4 mood;\n"

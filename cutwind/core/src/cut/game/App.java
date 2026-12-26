@@ -5,6 +5,7 @@ import cut.gfx.Art;
 import cut.gfx.Beast;
 import cut.gfx.Gl;
 import cut.gfx.Look;
+import cut.gfx.Print;
 import cut.gfx.Sky;
 import cut.sim.Duel;
 import cut.sim.Kite;
@@ -12,13 +13,15 @@ import cut.sim.Kite;
 /** The whole game: the page of each place, the matches, the prints and prizes, and the shed with everything won. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    private static final int PAGE = 0, FLY = 1, AWARD = 2, LOST = 3, SHED = 4;
+    private static final int PAGE = 0, FLY = 1, AWARD = 2, LOST = 3, SHED = 4, SCHOOL = 5, LEARNT = 6;
 
     private final Platform device;
     private final Sound sound;
     final Save save;
     private Gl gl;
     private Art art;
+    private Print print;
+    private static final int INK = 0x33242e;
     private Sky sky;
     private int w = 1080, h = 2340;
     private float insetTop, insetBottom;
@@ -45,7 +48,7 @@ public final class App {
     private Art.Cut[] strips = new Art.Cut[3];
     private Art.Paper plain, soot, wood, gold;
     private static final int CELL = 256, SHEET = CELL * 4, PRINT = 768;
-    private int[] print;
+    private int[] sheet;
 
     /** A place's three pictures, unpacked beside the game so that nothing stops. */
     private final class Load extends Thread {
@@ -79,6 +82,7 @@ public final class App {
         int[] s = new int[2];
         byte[] b = device.picture("cuts.png", s);
         art.cuts(gl.texture(s[0], s[1], b, true), s[0], s[1], new String(device.asset("cuts.txt")));
+        print = new Print(new String(device.asset("print.txt")));
         byte[] sheets = device.picture("papers.jpg", s);
         papers = gl.texture(s[0], s[1], sheets, true);
         for (int i = 0; i < 16; i++) mean(sheets, s[0], i % 4 * s[0] / 4, i / 4 * s[1] / 4, s[0] / 4, mean[i]);
@@ -89,7 +93,7 @@ public final class App {
         }
         prints = gl.texture(SHEET, SHEET, printed, true);
         for (int i = 16; i < Gear.PAPERS; i++) mean(printed, SHEET, (i - 16) % 4 * CELL, (i - 16) / 4 * CELL, CELL, mean[i]);
-        print = gl.target(PRINT, PRINT);
+        sheet = gl.target(PRINT, PRINT);
         plain = new Art.Paper(papers, 12, 4);
         soot = new Art.Paper(papers, 13, 4);
         wood = new Art.Paper(papers, 14, 4);
@@ -98,7 +102,8 @@ public final class App {
         shown = -1;
         sky = new Sky(gl, 10, tall);
         if (match != null) match = null;
-        if (state != SHED) state = PAGE;
+        lesson = -1;
+        if (state != SHED && state != SCHOOL) state = PAGE;
         // The very first visit starts in the air, not in a menu.
         if (!save.seen && save.done == 0) want(FLY, 0); else want(PAGE, place);
         cover = 1;
@@ -182,6 +187,7 @@ public final class App {
         if (state == FLY) begin();
         else if (state == PAGE) { rival = Math.min(Rivals.ALL - 1, Math.max(place * Rivals.EACH, Math.min(place * Rivals.EACH + Rivals.EACH - 1, save.done))); paint(); }
         else if (state == SHED) paintShed();
+        else if (state == SCHOOL) paint();
         sound.place(place, state == FLY, 0);
     }
 
@@ -280,9 +286,82 @@ public final class App {
     private float ask;
     private int streak;
 
+    /** The lesson in the air, or -1, and whether the rival it was for comes next. */
+    private int lesson = -1;
+    private boolean onward;
+
+    /** The lesson that is due before the next rival, or -1. */
+    private int waiting() {
+        if (!save.coach) return -1;
+        int best = -1;
+        for (int k = 0; k < Drill.COUNT; k++) if (Drill.BEFORE[k] >= 0 && Drill.BEFORE[k] <= save.done && save.done < Rivals.ALL && (save.offered >> k & 1) == 0 && (best < 0 || Drill.BEFORE[k] < Drill.BEFORE[best])) best = k;
+        return best;
+    }
+
+    private void teach(int kind, boolean then) {
+        lesson = kind;
+        onward = then;
+        two = endless = false;
+        if (then) { save.offered |= 1 << kind; keep(); }
+        want(FLY, place);
+    }
+
+    /** The lesson's own match: the tortoise at the other spool. */
+    private void school() {
+        match = new Match(this, sky, sound, 2, tall);
+        Drill l = new Drill(lesson);
+        match.drill = l;
+        Kite me = match.d.kites[0], it = match.d.kites[1];
+        Gear.fit(me, save.myShape, save.myLine);
+        l.fit(me, it);
+        dress(match.looks[0]);
+        cat(match.beasts[0]);
+        tortoise(match.beasts[1], match.looks[1]);
+        inks();
+        match.need = 99;
+        // Below the words, which would hide the kites.
+        match.d.top = roof() - 4.2f;
+        if (lesson == Drill.MOVES) {
+            Rivals.set(0, 2, it, match.pilot(1));
+            int[] all = new int[Coach.ALL];
+            java.util.Arrays.fill(all, Coach.TIMES);
+            match.coach = new Coach(all);
+        }
+        match.launch();
+        paused = false;
+        state = FLY;
+        since = 0;
+    }
+
+    private void tortoise(Beast b, Look l) {
+        b.kind = 7;
+        b.paper = sheet(9);
+        b.accent = 0xe4bd62;
+        if (l == null) return;
+        l.shape = 3;
+        l.paper = sheet(apart(9, save.myPaper) > 105 ? 9 : paper(0));
+        l.accent = 0xe4bd62;
+        l.tail = 2;
+        l.line = theirs();
+    }
+
+    private void learnt() {
+        if (match.drill.good >= match.drill.need) save.learnt |= 1 << match.drill.kind;
+        save.offered |= 1 << match.drill.kind;
+        keep();
+        sound.win(true);
+        match.beasts[0].mood = match.beasts[1].mood = 1;
+        match.letGo();
+        // It is over: nothing is cut behind the words.
+        for (Kite k : match.d.kites) k.bite = 0;
+        state = LEARNT;
+        time = 0;
+    }
+
     private int who() { return endless ? (streak * 7 + 11) % Rivals.ALL : rival; }
 
     private void begin() {
+        if (lesson >= 0) { school(); return; }
         int r = who();
         match = new Match(this, sky, sound, !two && Rivals.pair(r) ? 3 : 2, tall);
         match.humans = two;
@@ -309,7 +388,8 @@ public final class App {
         if (two) Rivals.blow(place, 2, match.d); else Rivals.wind(r, match.d);
         if (two) match.d.whirl *= 0.7f;
         me.steady = !two && !endless && r < 3;
-        match.coach = two || endless ? null : new Coach(save.teach);
+        match.coach = two || endless || !save.coach ? null : new Coach(save.teach);
+        match.told = save.coach && !two && !endless;
         match.launch();
         paused = false;
         state = FLY;
@@ -321,7 +401,7 @@ public final class App {
 
     void tick(float s) { device.tick(s); }
 
-    private int prize = -1;
+    private int prize = -1, tip;
     private boolean fresh;
 
     private void finish() {
@@ -331,12 +411,14 @@ public final class App {
         if (two) { state = good || match.won[1] >= match.need ? AWARD : LOST; prize = -1; pull(); keep(); return; }
         if (endless) {
             if (good) { streak++; save.best = Math.max(save.best, streak); keep(); want(FLY, place); }
-            else state = LOST;
+            else { state = LOST; tip = 0; }
             return;
         }
         if (!good) {
             // The next try is easier, unless this one was flown on a beat or always at one height, without looking.
             if (rival < Rivals.EACH || match.read + 0.5f * match.dizzy + match.same < 0.25f * match.fought) save.lost++;
+            tip = match.told ? advice() : 0;
+            save.tip = tip;
             state = LOST;
             keep();
             return;
@@ -361,7 +443,7 @@ public final class App {
     /** Lays a sheet of paper on the sky and pulls the print. */
     private void pull() {
         float side = 10, y = Math.max(5, Math.min(tall - 6, match.punchY));
-        gl.into(print[0], PRINT, PRINT);
+        gl.into(sheet[0], PRINT, PRINT);
         gl.clear(1, 1, 1, 1);
         sky.draw(2 / side, 2 / side, -1, -y * 2 / side);
         int[] small = gl.target(CELL, CELL);
@@ -541,17 +623,30 @@ public final class App {
             art.shade(art.get("kite" + other.shape), x + 0.13f, y - 0.18f, other.size, a - 1.57f, 1, 0x1c1420, 0.25f);
             other.body(art, x, y, a, plain, beaten);
             if (!beaten) gear(p[0], p[1], gx, gy, next ? 1.2f : 0.85f, 0.5f * sway, 1);
+            // After the last rival any of them can be flown against again.
+            if (save.done >= Rivals.ALL && i % Rivals.EACH == Rivals.EACH - 1) print.card(art, plain, "Play", x, y - 1.28f, 0.34f, 4, own(), INK, 1);
+            if (next) {
+                // What to press; and the coach's face when a lesson comes first.
+                float half = print.card(art, plain, "Play", x, y - 1.28f, 0.34f, 4, own(), INK, 1);
+                if (waiting() >= 0) coachFace(x + half + 0.42f, y - 1.22f, 0.27f);
+            }
         }
         mine.draw(art, pet, plain);
         title();
         // Marks below: the places to both sides, the shed, two players on one phone.
-        if (place > 0) button(LEFT, "back", 1.05f, 0.95f + floor(), 0.62f, 13);
-        if (place < Rivals.PLACES - 1 && save.done >= (place + 1) * Rivals.EACH) button(RIGHT, "next", 8.95f, 0.95f + floor(), 0.62f, 13);
-        button(TWO, "two", 6.15f, 0.95f + floor(), 0.62f, 1);
-        button(KIT, "shed", 3.95f, 0.95f + floor(), 0.62f, 0);
+        if (place > 0) button(LEFT, "back", 1.05f, 1.18f + floor(), 0.62f, 13);
+        if (place < Rivals.PLACES - 1 && save.done >= (place + 1) * Rivals.EACH) button(RIGHT, "next", 8.95f, 1.18f + floor(), 0.62f, 13);
+        float low = 1.18f + floor();
+        button(KIT, "shed", 3.1f, low, 0.62f, 0);
+        face(COACH, 5, low, 0.62f);
+        button(TWO, "two", 6.9f, low, 0.62f, 1);
+        label("Kites", 3.1f, low - 0.86f);
+        label("Coach", 5, low - 0.86f);
+        label("2 players", 6.9f, low - 0.86f);
         button(SET, "gear", 9.05f, roof() - 1.0f, 0.5f, 13);
         if (place == Rivals.PLACES - 1 && save.done >= Rivals.ALL) {
-            button(LONG, "long", 8.7f, 0.95f + floor(), 0.72f, 1);
+            button(LONG, "long", 8.7f, 1.18f + floor(), 0.72f, 1);
+            label("All 30", 8.7f, low - 0.86f);
             for (int i = 0; i < Math.min(30, save.best); i++) art.lay(art.get("bow"), plain, 5 + (i - (Math.min(30, save.best) - 1) / 2f) * 0.31f, roof() - 3.05f - 1.3f * squeeze(), 0.27f, 0, 1, 0xd8452f, 0xffffff, 1);
         }
         if (panel > 0.01f) drawPanel();
@@ -571,7 +666,7 @@ public final class App {
 
     // ---- Buttons are cut paper too -------------------------------------------------------------------------------------------------------------------------
 
-    private static final int NONE = 0, LEFT = 1, RIGHT = 2, TWO = 3, KIT = 4, SET = 5, SND = 6, TUN = 7, WND = 8, LONG = 9, AGAIN = 10, HOME = 11, GO = 12, OUT = 13, HOLD = 20, ITEM = 100;
+    private static final int NONE = 0, LEFT = 1, RIGHT = 2, TWO = 3, KIT = 4, SET = 5, SND = 6, TUN = 7, WND = 8, LONG = 9, AGAIN = 10, HOME = 11, GO = 12, OUT = 13, COACH = 14, SWITCH = 15, ON = 16, LEARN = 17, HOLD = 20, LESSON = 40, ITEM = 100;
     private int held;
     private final float[][] spot = new float[24][];
     private int spots;
@@ -614,6 +709,9 @@ public final class App {
         button(SND, save.sound ? "sound" : "hush", 2.6f, by, 0.85f, save.sound ? 0 : 13);
         button(TUN, save.tune ? "tune" : "quiet", 5, by, 0.85f, save.tune ? 0 : 13);
         button(WND, "wind" + save.level, 7.4f, by, 0.85f, save.level == 0 ? 4 : save.level == 1 ? 1 : 3);
+        label("Sound", 2.6f, by - 1.12f);
+        label("Music", 5, by - 1.12f);
+        label(save.level == 0 ? "Easy" : save.level == 1 ? "Normal" : "Hard", 7.4f, by - 1.12f);
     }
 
     // ---- The shed -------------------------------------------------------------------------------------------------------------------------------------------
@@ -730,7 +828,7 @@ public final class App {
         if (prize == Rivals.ALL - 1 && fresh) parade(t);
         art.shade(c, 5.2f, y - 0.35f - (float) Math.sin(turn * 3.14f) * 0.5f, s * 1.02f, a, 1, 0x1c1420, 0.42f);
         Art.Paper p = plain;
-        if (turn > 0.5f) { p = new Art.Paper(print[1], 0, 1); p.whole = true; }
+        if (turn > 0.5f) { p = new Art.Paper(sheet[1], 0, 1); p.whole = true; }
         art.tilt(c, p, 5, y, s, a, Math.max(0.02f, flat), 0xffffff, 0xffffff);
         if (two && turn > 0.5f) {
             // Two players: the winner's creature holds the print.
@@ -749,6 +847,15 @@ public final class App {
             }
         }
         if (t > 2.3f) button(two ? AGAIN : RIGHT, two ? "again" : "next", two ? 6.6f : 5, 2.1f + floor(), 0.95f * ease((t - 2.3f) / 0.3f), 0);
+        if (t > 2.6f) label(two ? "Again" : "Next", two ? 6.6f : 5, 0.86f + floor());
+        if (two && t > 2.6f) label("Back", 3.4f, 0.86f + floor());
+        if (prize >= 0 && match.told) {
+            // How the kites were cut, all told.
+            int above = match.reasons[Why.OVER], low = match.reasons[Why.LOW];
+            String say = above > 0 ? above + (above == 1 ? " cut from above" : " cuts from above") + (low > 0 ? ", " + low + " low" : "") : low > 0 ? low + (low == 1 ? " low cut" : " low cuts") : null;
+            print.card(art, plain, "You win!", 5, roof() - 1.45f, 0.5f, 9, own(), deep(own()), ease((t - 0.9f) / 0.3f));
+            if (say != null && above + low == match.won[0]) print.card(art, plain, say, 5, roof() - 2.65f, 0.38f, 9, own(), INK, ease((t - 1.2f) / 0.3f));
+        }
         if (two && t > 2.3f) button(HOME, "back", 3.4f, 2.1f + floor(), 0.95f, 13);
     }
 
@@ -794,14 +901,31 @@ public final class App {
                 for (int i = 0; i < match.need; i++) kiteOf(s, i, x + (i - (match.need - 1) / 2f) * 1.0f, y - 1.95f, 1.15f * f);
             }
         }
-        if (!endless) {
-            Art.Cut say = art.get("say.lose");
+        if (endless) {
+            String say = streak == 0 ? "No kite cut" : streak == 1 ? "1 kite cut" : streak + " kites cut";
+            print.card(art, plain, streak > 0 && streak >= save.best ? say + ". Your best!" : say, 5, Math.min(cy + 3.75f, roof() - 1.3f), 0.48f, 9, own(), INK, f);
+        } else {
             float ky = Math.min(cy + 3.75f, roof() - 1.3f);
-            art.shade(say, 5.08f, ky - 0.11f, 1.1f * f, 0.02f, 1, 0x1c1420, 0.3f);
-            art.lay(say, plain, 5, ky, 1.1f * f, 0.02f, 1, 0xffffff, deep(match.looks[1].line), 1);
+            print.card(art, plain, "They win", 5, ky, 0.56f, 9, deep(match.looks[1].line), deep(match.looks[1].line), f);
+        }
+        if (tip > 0) {
+            float ty = tall * 0.48f - 3.15f, g = ease((time - 0.7f) / 0.3f);
+            String[] say = Why.TIP[tip];
+            print.strip(art, plain, 5.75f, ty, 3.75f, 1.0f, 0xb8923c, g);
+            for (int i = 0; i < 2; i++) {
+                float high = Math.min(0.36f, 0.36f * 7 / print.width(say[i], 0.36f));
+                print.write(art, plain, say[i], 5.75f, ty + (i == 0 ? 0.26f : -0.60f), high, INK, g);
+            }
+            coachFace(1.45f, ty + 0.05f, 0.75f * g);
+            if (g > 0.5f) {
+                float half = print.card(art, plain, "Practice this", 5.6f, ty - 1.85f, 0.36f, 7, own(), INK, g);
+                for (float q = -1.4f; q <= 1.5f; q += 1.4f) spot(LEARN, 5.6f + q, ty - 1.85f, 0.8f);
+            }
         }
         button(AGAIN, "again", 6.4f, tall * 0.48f, 1.35f * f, 0);
         button(HOME, "back", 3.4f, tall * 0.48f, 0.95f * f, 13);
+        label("Try again", 6.4f, tall * 0.48f - 1.62f);
+        label("Back", 3.4f, tall * 0.48f - 1.24f);
     }
 
     /** Kites side s still has, the one in the air among them. */
@@ -847,7 +971,16 @@ public final class App {
     /** The count: each side's face, the kites it has left, and what is left of the line in the air. Whoever has more is ahead. */
     private void drawCount() {
         float y = roof() - 0.85f;
-        for (int s = 0; s < 2; s++) {
+        if (match.drill != null) {
+            // A bow for each time it went well.
+            Drill l = match.drill;
+            coachFace(0.95f, y, 0.5f);
+            for (int i = 0; i < l.need; i++) {
+                float bx = 9.2f - (l.need - 1 - i) * 0.95f;
+                art.shade(art.get("bow"), bx + 0.05f, y - 0.07f, 0.95f, 0, 1, 0x1c1420, 0.3f);
+                art.lay(art.get("bow"), plain, bx, y, 0.95f, 0, 1, i < l.good ? 0xe4a92e : 0xe9dfcc, 0xffffff, i < l.good ? 1 : 0.75f);
+            }
+        } else for (int s = 0; s < 2; s++) {
             float way = s == 0 ? 1 : -1, x = s == 0 ? 0.72f : 9.28f;
             boolean glad = since < 1.6f && match.state == Match.FALL && match.last == s;
             match.beasts[s].face(art, x, y, glad ? 0.5f + 0.05f * (float) Math.sin(clock * 14) : 0.46f, glad ? 0.16f * (float) Math.sin(clock * 11) : 0);
@@ -865,46 +998,219 @@ public final class App {
             // Tapping anywhere but on the way out goes on with the match.
             button(GO, "next", 6.2f, tall * 0.55f, 1.35f * ask, 0);
             button(OUT, "back", 3.3f, tall * 0.55f, 0.95f * ask, 13);
+            label(match.drill != null ? "End lesson" : "Leave", 3.3f, tall * 0.55f - 1.35f);
+            label("Go on", 6.2f, tall * 0.55f - 1.7f);
+            if (!two && !endless && match.drill == null && ask > 0.5f) onOff(4.4f, tall * 0.55f - 3.1f);
             if (!paused) { spots = 0; spot(HOME, 5, roof() - 0.6f, 0.6f); }
         }
     }
 
-    /** Two or three words cut like the title: what to do, or how the round went. */
+    /** A few words in plain print: what to do, or how the round went and why. */
     private float veil = 1;
+    private String last;
 
     private void drawWord() {
-        String word = null;
-        float in = 0;
-        int colour = 0x4a2238;
+        String word = null, why = null;
+        float in = 0, high = 0.46f, x = 5;
+        int colour = INK;
         int one = match.last;
-        if (match.state == Match.FALL || match.state == Match.OVER) {
+        boolean big = false;
+        if (match.state == Match.LOOK) return;
+        if (match.drill != null) {
+            word = match.drill.words;
+            if (match.state == Match.RISE && match.drill.time < 2) word = Drill.NAME[match.drill.kind];
+            if (word == null && match.coach != null && match.state == Match.FIGHT) { word = match.coach.word(); in = match.coach.in; } else in = 1;
+            colour = INK;
+        } else if (match.state == Match.FALL || match.state == Match.OVER) {
             boolean end = match.won[one] >= match.need;
             in = ease((since - (end ? 0.35f : 0.1f)) / 0.22f);
-            word = two ? end ? "say.best" : "say.cut" : end ? one == 0 ? "say.win" : "say.lose" : one == 0 ? "say.cut" : "say.lost";
-            colour = match.looks[one].line;
+            word = two ? end ? "Winner!" : "Cut!" : end ? one == 0 ? "You win!" : "They win" : one == 0 ? "Cut!" : "Line lost!";
+            if (match.told) why = Why.WORDS[match.reason];
+            colour = deep(match.looks[one].line);
+            big = true;
         } else if (match.state == Match.RISE && !two && match.need > 1 && Math.min(left(0), left(1)) == 1) {
             in = ease(match.time / 0.2f) * ease((1.15f - match.time) / 0.2f);
-            word = left(0) == 1 ? "say.last" : "say.more";
-            colour = match.looks[left(0) == 1 ? 1 : 0].line;
+            word = left(0) == 1 ? "Last kite!" : "One more!";
+            colour = deep(match.looks[left(0) == 1 ? 1 : 0].line);
+            big = true;
         } else if (match.state == Match.FIGHT && since < 1.1f && match.n == 3 && (match.d.kites[1].cut || match.d.kites[2].cut)) {
             in = ease(since / 0.2f) * ease((1.1f - since) / 0.2f);
-            word = "say.left";
-            colour = match.looks[0].line;
+            word = "One left!";
+            colour = deep(match.looks[0].line);
+            big = true;
         } else if (match.coach != null && match.state == Match.FIGHT) {
             word = match.coach.word();
             in = match.coach.in;
         }
         if (word == null || in < 0.02f) return;
-        Art.Cut c = art.get(word);
-        float size = Math.min(1.25f, 600 / c.w) * (0.75f + 0.25f * in), y = roof() - 2.75f + 0.05f * (float) Math.sin(clock * 2.2f), a = 0.02f * (float) Math.sin(clock * 1.7f);
-        float x = word.equals("say.best") ? one == 0 ? 2.7f : 7.3f : 5;
+        if (big) high = 0.62f;
+        if (two && word.equals("Winner!")) x = one == 0 ? 2.6f : 7.4f;
+        high *= 0.8f + 0.2f * in;
+        float y = roof() - 2.55f;
         // Your kite shows through when it flies behind a word.
         Kite me = match.d.kites[0];
-        float near = Math.max(Math.abs(me.x - x) - c.w * size / 200, Math.abs(me.y - y) - 0.5f);
-        veil += ((near < 0.6f && !me.cut ? 0.55f : 1) - veil) * 0.15f;
+        float near = Math.max(Math.abs(me.x - x) - print.width(word, high) / 2 - 0.4f, Math.abs(me.y - y) - 0.6f);
+        veil += ((near < 0.6f && !me.cut && match.drill == null ? 0.6f : 1) - veil) * 0.15f;
         in *= veil;
-        art.shade(c, x + 0.08f, y - 0.11f, size, a, 1, 0x1c1420, 0.3f * in);
-        art.lay(c, plain, x, y, size, a, 1, 0xffffff, deep(colour), in);
+        print.card(art, plain, word, x, y, high, 9.4f, big ? colour : match.drill != null ? 0xb8923c : own(), colour, in);
+        if (why != null) print.card(art, plain, why, x, y - 1.32f, 0.36f, 9.4f, colour, INK, in * ease((since - 0.45f) / 0.25f));
+    }
+
+    private void label(String s, float x, float y) { print.card(art, plain, s, x, y, 0.23f, 2.3f, 0xcdb893, INK, 1); }
+
+    /** The old tortoise's face on a button, and alone. */
+    private final Beast old = new Beast();
+
+    private void coachFace(float x, float y, float size) {
+        tortoise(old, null);
+        old.flip = 1;
+        old.face(art, x, y, size, 0.05f * (float) Math.sin(clock * 1.7f));
+    }
+
+    private void face(int id, float x, float y, float size) {
+        boolean on = held == id;
+        float s = size * (on ? 0.9f : 1);
+        Art.Cut c = art.get("sign");
+        art.shade(c, x + 0.08f, y - 0.11f, s * 1.02f, 0, 1, 0x1c1420, 0.38f);
+        art.lay(c, sheet(4), x, y, s, 0, 1, on ? 0xd8d0d0 : 0xffffff, 0xffffff, 1);
+        coachFace(x, y + 0.02f, s * 0.44f / 0.62f * 0.62f);
+        spot(id, x, y, Math.max(0.85f, size * 1.15f));
+    }
+
+    /** Where to fly: the outline of your own kite, breathing. */
+    private void ghost(float x, float y) {
+        Art.Cut c = art.get("kite" + save.myShape);
+        float k = Look.SIZE * (1 + 0.05f * (float) Math.sin(clock * 5));
+        art.shade(c, x, y, k, 0, 1, 0xffffff, 0.75f);
+        art.shade(c, x, y, k * 0.82f, 0, 1, own(), 0.42f);
+    }
+
+    /** The painted hand shows a movement below the kites. */
+    private void hand(int kind) {
+        if (kind == Drill.NONE) return;
+        float t = clock % 1.8f / 1.8f, go = ease((t - 0.2f) / 0.45f), x = 5, y = 4.6f, size = 1.15f, in = Math.min(1, t * 8) * Math.min(1, (1 - t) * 8);
+        if (kind == Drill.UP) y += 2.8f * go;
+        else if (kind == Drill.DOWN) y += 2.8f * (1 - go);
+        else if (kind == Drill.ACROSS) x += -1.6f + 3.4f * go;
+        else if (kind == Drill.SWING) { x += 1.8f * (float) Math.sin(clock * 5); in = 1; }
+        else { float up = ease((t - 0.3f) / 0.2f); y += 0.7f * up; size *= 1 + 0.18f * up; }
+        // Never on the place where the lines meet.
+        float[] q = match.met();
+        if (q != null && q[1] < 7.5f && Math.abs(q[0] - 5) < 2.2f) x += q[0] < 5 ? 2.4f : -2.4f;
+        Art.Cut c = art.get("hand");
+        art.shade(c, x + 0.12f + (size - 1.15f) * 2, y - 0.15f - (size - 1.15f) * 2, size, 0.1f, 1, 0x1c1420, 0.35f * in);
+        art.lay(c, plain, x, y, size, 0.1f, 1, 0xf6d3b4, 0xffffff, in);
+    }
+
+    /** The look back: the moment that decided it, ringed, with the reason. */
+    private void drawLook() {
+        float[] q = match.met();
+        boolean own = match.last == 1;
+        float in = ease(match.time / 0.25f), ring = ease(match.stood / 0.2f);
+        if (q != null && match.stood > 0) for (int i = 0; i < 26; i++) {
+            float a = i * 0.2417f, r = 1.25f + 0.5f * (1 - ring), b = a + 0.16f;
+            art.strand(art.get("thread"), plain, q[0] + r * (float) Math.cos(a), q[1] + r * (float) Math.sin(a), 0.09f * (float) Math.cos(a), 0.09f * (float) Math.sin(a), q[0] + r * (float) Math.cos(b), q[1] + r * (float) Math.sin(b), 0.09f * (float) Math.cos(b), 0.09f * (float) Math.sin(b), 0.1f, 0.12f, 0xffd45e, ring);
+        }
+        String s = match.shownAt < match.stopAt ? "Look again" : Why.WORDS[match.reason];
+        // Out of the way of kites that fly high.
+        float y = roof() - 2.55f;
+        for (Kite k : match.d.kites) if (!k.cut && k.y > roof() - 4.5f) y = 5.2f;
+        float half = print.card(art, plain, s, 5.4f, y, 0.46f, 8, deep(match.looks[own ? 1 : 0].line), INK, in);
+        coachFace(5.4f - half - 0.35f, y + 0.05f, 0.42f * in);
+    }
+
+    /** Which words end the lesson, and on to the rival or back to the coach. */
+    private void drawLearnt() {
+        float f = ease((time - 0.1f) / 0.3f), y = tall * 0.62f;
+        boolean well = match.drill.good >= match.drill.need;
+        coachFace(5, y + 2.2f, 1.25f * f);
+        print.card(art, plain, well ? "Well done!" : "Good try!", 5, y, 0.6f * f + 0.01f, 9.2f, 0xb8923c, INK, f);
+        String[] keep = Drill.KEEP[match.drill.kind];
+        for (int i = 0; i < keep.length; i++) print.card(art, plain, keep[i], 5, y - 1.45f - i * 1.05f, 0.40f, 9.4f, 0xcdb893, INK, ease((time - 0.5f - 0.4f * i) / 0.25f));
+        button(AGAIN, "again", 3.2f, y - 4.6f, 0.85f * f, 13);
+        button(GO, "next", 6.6f, y - 4.6f, 1.1f * f, 0);
+        label("Again", 3.2f, y - 5.75f);
+        label(onward ? "Play" : "Coach", 6.6f, y - 6.05f);
+    }
+
+    // ---- The coach's page: every lesson, to be flown again ------------------------------------------------------------------------------------------------
+
+    private float cardX(int k) { return k == 0 ? 5 : k % 2 == 1 ? 2.65f : 7.35f; }
+    private float cardY(int k) { float gap = Math.min(4.1f, (roof() - 7.5f) / 3.2f); return roof() - 2.6f - gap * 0.62f - (k + 1) / 2 * gap; }
+
+    private void drawSchool() {
+        scene();
+        old.x = 2.35f; old.y = 1.6f; old.flip = 1; old.size = 0.6f;
+        tortoise(old, null);
+        old.step(1 / 60f, 5, 12, 0.3f * (float) Math.sin(clock));
+        old.draw(art, plain, wood, theirs());
+        for (int k = 0; k < Drill.COUNT; k++) {
+            float x = cardX(k), y = cardY(k), gap = cardY(1) - cardY(3), tall = Math.min(1.72f, gap * 0.44f) * (held == LESSON + k ? 0.95f : 1), half = 2.15f * (held == LESSON + k ? 0.95f : 1);
+            print.strip(art, plain, x, y, half, tall, (save.learnt >> k & 1) != 0 ? 0xe4b24a : 0xcdb893, 1);
+            small(k, x, y + tall * 0.22f, tall / 1.72f);
+            float high = 0.31f, w = print.width(Drill.NAME[k], high), most = half * 2 - 0.5f;
+            if (w > most) high *= most / w;
+            print.write(art, plain, Drill.NAME[k], x, y - tall * 0.82f, high, INK, 1);
+            if ((save.learnt >> k & 1) != 0) {
+                art.lay(art.get("disc"), gold, x + half - 0.25f, y + tall - 0.2f, 0.62f, 0, 1, 0xffd06a, 0, 1);
+                art.lay(art.get("tick"), plain, x + half - 0.25f, y + tall - 0.2f, 0.34f, 0, 1, 0xffffff, 0, 1);
+            }
+            if (spots < spot.length) spot[spots++] = new float[]{LESSON + k, x, y, 2.0f};
+        }
+        button(HOME, "back", 1.05f, roof() - 1.0f, 0.55f, 13);
+        onOff(6.7f, roof() - 1.0f);
+    }
+
+    /** The coach's switch. */
+    private void onOff(float x, float y) {
+        float half = print.card(art, plain, save.coach ? "Coach on" : "Coach off", x, y, 0.36f, 5, save.coach ? 0x3f8f63 : 0x8a8088, INK, 1);
+        coachFace(x + half + 0.5f, y + 0.02f, 0.36f);
+        if (!save.coach) { Art.Cut t = art.get("thread"); float cx = x + half + 0.5f; art.strand(t, plain, cx - 0.5f, y - 0.5f, -0.05f, 0.05f, cx + 0.5f, y + 0.5f, -0.05f, 0.05f, 0.1f, 0.12f, 0xc8372d, 1); }
+        for (float q = -1.2f; q <= 1.3f; q += 1.2f) spot(SWITCH, x + 0.3f + q, y, 0.75f);
+    }
+
+    private final Kite tiny = new Kite();
+
+    /** One kite on its line, small, for the picture on a card. */
+    private void mini(boolean own, float x, float y, float hx, float hy, float a, float s, boolean loose) {
+        Kite k = tiny;
+        k.hx = hx; k.hy = hy; k.x = x; k.y = y; k.taut = loose ? -0.6f : 1; k.coat = 5.5f;
+        k.lay();
+        float whole = k.length(), along = 0;
+        for (int i = 1; i < Kite.N; i++) {
+            float dx = k.lx[i] - k.lx[i - 1], dy = k.ly[i] - k.ly[i - 1], l = (float) Math.sqrt(dx * dx + dy * dy) + 1e-5f, from = whole - along - l / 2;
+            boolean g = from > k.glassTop() && from < k.glassEnd();
+            float w = g ? 0.055f * s : 0.025f * s;
+            art.strand(art.get(g ? "glass" : "thread"), plain, k.lx[i - 1], k.ly[i - 1], -dy / l * w, dx / l * w, k.lx[i], k.ly[i], -dy / l * w, dx / l * w, 0, 0.6f, g ? own ? own() : theirs() : 0xb9a67e, 1);
+            along += l;
+        }
+        if (own) dress(other); else { other.shape = 3; other.paper = sheet(9); other.accent = 0xe4bd62; }
+        other.size = 0.17f * s; other.blink = 1; other.lookX = own ? 1 : -1; other.lookY = 0;
+        other.body(art, x, y, a, plain, false);
+    }
+
+    /** What each lesson is about, in one small picture. */
+    private void small(int k, float x, float y, float s) {
+        float d = 1.5f * s, l = y - 0.95f * s, h = y + 0.8f * s;
+        Art.Cut burst = art.get("burst");
+        if (k == Drill.MOVES) { mini(false, x + 0.35f * d, h - 0.25f * s, x + d, l, 1.7f, s, false); mini(true, x + 0.8f * d, y + 0.25f * s, x - d, l, 1.2f, s, false); }
+        else if (k == Drill.ABOVE) { mini(false, x + 0.2f * d, y + 0.02f * s, x + 0.75f * d, l, 1.8f, s, false); mini(true, x + 0.62f * d, h + 0.05f * s, x - 0.75f * d, l, 1.2f, s, false); }
+        else if (k == Drill.LETGO) { mini(true, x + 0.1f * d, y + 0.2f * s, x - 0.8f * d, l, 1.5f, s, true); mini(false, x - 0.55f * d, h, x + 0.9f * d, l, 2, s, false); art.lay(art.get("hand"), plain, x + 0.95f * d, y + 0.35f * s, 0.42f * s, 0.1f, 1, 0xf6d3b4, 0xffffff, 1); }
+        else if (k == Drill.WHEN) {
+            mini(true, x - 0.78f * d, y - 0.05f * s, x - 1.15f * d, l, 1.6f, s * 0.8f, false); mini(false, x - 0.35f * d, h - 0.1f * s, x - 0.1f * d, l, 1.8f, s * 0.8f, false);
+            art.strand(art.get("thread"), plain, x, l, -0.02f, 0, x, h + 0.15f, -0.02f, 0, 0.1f, 0.12f, 0x6a5a50, 1);
+            mini(true, x + 0.75f * d, y - 0.02f * s, x + 0.2f * d, l, 1.6f, s * 0.8f, true); mini(false, x + 0.35f * d, h - 0.1f * s, x + 1.15f * d, l, 2, s * 0.8f, false);
+        } else {
+            for (int i = 0; i < 3; i++) { float q = 0.24f * s * (i - 1); art.strand(art.get("thread"), plain, x - 0.95f * d, y + q, 0, 0.03f, x - 0.25f * d, y + q, 0, 0.03f, 0.1f, 0.12f, own(), 1); }
+            creature(host, place); host.smug = true; host.flip = -1; host.face(art, x + 0.55f * d, y, 0.42f * s, 0); host.smug = false;
+        }
+    }
+
+    /** What the coach says after a lost match: one thing that would have helped, and the lesson for it; not the same twice running. */
+    private int advice() {
+        int best = 0, second = 0;
+        for (int i = Why.HELD; i < Why.ALL; i++) { int n = match.reasons[i]; if (n > 0 && (best == 0 || n > match.reasons[best])) { second = best; best = i; } else if (n > 0 && (second == 0 || n > match.reasons[second])) second = i; }
+        return best == save.tip && second != 0 ? second : best == save.tip ? 0 : best;
     }
 
     /** A line's colour, dark enough to read on white paper. */
@@ -927,9 +1233,12 @@ public final class App {
         panel += ((panelOpen ? 1 : 0) - panel) * Math.min(1, dt * 12);
         if (state == PAGE) stepPage(dt);
         else if (state == SHED) stepShed(dt);
+        else if (state == SCHOOL) stepPage(dt);
         else if (match != null) {
+            // The kites sink out of the way of the coach's words.
+            if (state == LEARNT) match.d.top = Math.max(5.5f, match.d.top - 5 * dt);
             if ((cover < 0.5f || state != FLY) && !paused) match.step(dt);
-            if (state == FLY && match.state == Match.OVER && nextState < 0) finish();
+            if (state == FLY && nextState < 0) if (match.drill != null) { if (match.drill.over) learnt(); } else if (match.state == Match.OVER) finish();
             sound.place(place, state == FLY, match == null ? 0 : match.heat);
         }
         draw();
@@ -952,7 +1261,7 @@ public final class App {
         sky.asleep = blind;
         if (blind) { spots = 0; if (state == FLY && match != null) { if (paused) spot(OUT, 3.3f, tall * 0.55f, 1.1f); else spot(HOME, 5, roof() - 0.6f, 0.6f); } return; }
         float sx = 2 * unit / w, sy = 2 * unit / h, ox = -5 * sx, oy = -1;
-        if (match != null && state != PAGE && state != SHED) {
+        if (match != null && state != PAGE && state != SHED && state != SCHOOL) {
             // Leans in on the cut, and shakes a little.
             float z = 1 + 0.14f * match.punch, px = match.punchX, py = match.punchY;
             float jx = match.shake * (float) Math.sin(clock * 71) * 0.6f, jy = match.shake * (float) Math.sin(clock * 83) * 0.6f;
@@ -968,10 +1277,12 @@ public final class App {
         float fx = 2 * unit / w, fy = 2 * unit / h;
         if (state == PAGE) drawPage();
         else if (state == SHED) drawShed();
+        else if (state == SCHOOL) drawSchool();
         else if (match != null) {
             scene();
             match.drawGround(art, plain, wood);
             match.drawSky(art, plain);
+            if (state == FLY && match.drill != null && match.drill.aimX >= 0 && match.state == Match.FIGHT) ghost(match.drill.aimX, match.drill.aimY);
             art.view(fx, fy, -5 * fx, -1);
             if (state == FLY) {
                 drawWord();
@@ -982,7 +1293,9 @@ public final class App {
                     art.shade(c, q[0] + 0.12f, q[1] - 0.15f, 1.15f, 0.1f, 1, 0x1c1420, 0.35f * q[2]);
                     art.lay(c, plain, q[0], q[1], 1.15f, 0.1f, 1, 0xf6d3b4, 0xffffff, q[2]);
                 }
-            } else if (state == AWARD) drawAward();
+                if (match.state == Match.LOOK) drawLook(); else if (match.drill != null && match.state == Match.FIGHT) hand(match.drill.hand);
+            } else if (state == LEARNT) drawLearnt();
+            else if (state == AWARD) drawAward();
             else drawLost();
         }
         if (cover > 0) curtain(fx, fy);
@@ -1032,7 +1345,7 @@ public final class App {
         if (cover > 0.45f && coverWay != 0) { if (what != DOWN && match != null && state == FLY) match.touch(what, id, x, y); if (what != DOWN) { held = 0; leading = false; row = -1; } return; }
         if (what == DOWN) {
             int b = at(x, y);
-            if (state == FLY && match != null && paused) { if (b != OUT) { paused = false; b = NONE; } }
+            if (state == FLY && match != null && paused) { if (b != OUT && b != SWITCH) { paused = false; b = NONE; if (match.state == Match.LOOK) return; } }
             if (state == FLY && match != null && b == NONE) { match.touch(what, id, x, y); return; }
             // A drag may begin on the small mark on top as well: it only counts as a press when the finger leaves it at once.
             if (state == FLY && match != null && b == HOME) match.touch(what, id, x, y);
@@ -1050,7 +1363,7 @@ public final class App {
             }
             return;
         }
-        if (state == FLY && match != null && (id != main || held != OUT)) {
+        if (state == FLY && match != null && (id != main || held != OUT && held != SWITCH)) {
             if (id == main && what == UP && held == HOME && at(x, y) == HOME) match.letGo(); else match.touch(what, id, x, y);
             if (id != main) return;
         }
@@ -1077,7 +1390,7 @@ public final class App {
         row = -1;
         if (what == CANCEL) return;
         if (state == PAGE && b == NONE && !panelOpen && Math.abs(x - downX) > 2 && Math.abs(x - downX) > Math.abs(y - downY) * 1.5f) b = x > downX ? LEFT : RIGHT;
-        if (state == PAGE && b >= HOLD && b < ITEM && Math.abs(x - downX) > 2) b = x > downX ? LEFT : RIGHT;
+        if (state == PAGE && b >= HOLD && b < LESSON && Math.abs(x - downX) > 2) b = x > downX ? LEFT : RIGHT;
         if (b != NONE) press(b);
     }
 
@@ -1091,11 +1404,14 @@ public final class App {
             sound.play(Sound.WEAR, 0.7f, 0.94f + 0.04f * r, 0);
             return;
         }
+        if (b >= LESSON) { teach(b - LESSON, false); return; }
         if (b >= HOLD) {
             int r = place * Rivals.EACH + b - HOLD;
             if (r > save.done) return;
             rival = r;
             two = endless = false;
+            lesson = -1;
+            if (r == save.done && waiting() >= 0) { teach(waiting(), true); return; }
             want(FLY, place);
             return;
         }
@@ -1107,16 +1423,24 @@ public final class App {
                     want(PAGE, fresh ? Math.min(Rivals.PLACES - 1, save.done / Rivals.EACH) : place);
                 } else if (state == PAGE && place < Rivals.PLACES - 1 && save.done >= (place + 1) * Rivals.EACH) want(PAGE, place + 1);
                 break;
-            case TWO: two = true; endless = false; want(FLY, place); break;
-            case LONG: endless = true; two = false; streak = 0; want(FLY, place); break;
+            case COACH: want(SCHOOL, place); break;
+            case SWITCH:
+                save.coach = !save.coach;
+                if (match != null && match.drill == null) { match.told = save.coach && !two && !endless; match.coach = match.told ? new Coach(save.teach) : null; }
+                keep();
+                break;
+            case LEARN: teach(Why.LESSON[tip], true); break;
+            case GO: if (state == LEARNT) { lesson = -1; want(onward ? FLY : SCHOOL, place); } break;
+            case TWO: lesson = -1; two = true; endless = false; want(FLY, place); break;
+            case LONG: lesson = -1; endless = true; two = false; streak = 0; want(FLY, place); break;
             case KIT: want(SHED, place); break;
             case SET: panelOpen = !panelOpen; break;
             case SND: save.sound = !save.sound; sound.on = save.sound; keep(); break;
             case TUN: save.tune = !save.tune; sound.music = save.tune; keep(); break;
             case WND: save.level = (save.level + 1) % 3; save.lost = 0; keep(); break;
             case AGAIN: if (endless) streak = 0; want(FLY, place); break;
-            case HOME: if (state == FLY) { paused = true; match.letGo(); } else want(PAGE, place); break;
-            case OUT: want(PAGE, place); break;
+            case HOME: if (state == FLY) { paused = true; match.letGo(); } else { lesson = -1; want(PAGE, place); } break;
+            case OUT: want(lesson >= 0 && !onward ? SCHOOL : PAGE, place); lesson = -1; break;
             default:
         }
     }
@@ -1129,7 +1453,7 @@ public final class App {
         if (panelOpen) panelOpen = false;
         else if (state == PAGE) device.exit();
         else if (state == FLY && !paused) { paused = true; if (match != null) match.letGo(); }
-        else want(PAGE, place);
+        else { boolean s = lesson >= 0 && !onward; lesson = -1; want(s ? SCHOOL : PAGE, place); }
     }
 
     /** The app was left for another: the match waits. */
@@ -1140,6 +1464,8 @@ public final class App {
     public int state() { return state; }
     public void pair() { press(TWO); cover = 1; open(true); cover = 0; coverWay = 0; }
     Match match() { return match; }
+    /** Starts a lesson at once. */
+    public void lesson(int kind) { teach(kind, false); cover = 1; open(true); cover = 0; coverWay = 0; }
     public int done() { return save.done; }
-    public void go(int state, int place, int rival) { this.rival = rival; two = false; endless = false; panelOpen = false; want(state, place); cover = 1; open(true); cover = 0; coverWay = 0; }
+    public void go(int state, int place, int rival) { this.rival = rival; two = false; endless = false; panelOpen = false; lesson = -1; want(state, place); cover = 1; open(true); cover = 0; coverWay = 0; }
 }

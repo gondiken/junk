@@ -39,6 +39,8 @@ public final class Man {
     public float handX, handY, handZ, hand;
     /** 1 while falling or down, when only gravity and the ground move the body; then back to 0 while getting up. */
     public float loose;
+    /** Where they were a step ago, and how they were really moving then, whatever moved them; NaN before the first step. */
+    private float wasX, wasZ, realX = Float.NaN, realZ;
     /** Steps left of making oneself small in front of a shot. */
     int brace;
 
@@ -48,6 +50,7 @@ public final class Man {
         m.route = route; m.at = at; m.from = from; m.speed = speed; m.carry = carry; m.along = along; m.give = give;
         m.runs = runs; m.ways = ways; m.froms = froms; m.gives = gives; m.lap = lap; m.turn = turn;
         m.think = think; m.role = role; m.tx = tx; m.tz = tz; m.pace = pace; m.swayX = swayX; m.swayZ = swayZ; m.beaten = beaten; m.lungeX = lungeX; m.lungeZ = lungeZ;
+        m.realX = realX; m.realZ = realZ;
         m.look(this);
         return m;
     }
@@ -82,8 +85,36 @@ public final class Man {
     /** One step towards the place in mind. */
     void head() { go(tx, tz, pace); }
 
-    /** Share of a wanted change in speed that has been covered as ground after t seconds. */
-    static float glide(float t) { return LEGS * (1 - (float) Math.exp(-t / LEGS)); }
+    /** The hardest legs can push, in metres per second per second; and the most a body bears when it plants a foot, turns or is shouldered. */
+    private static final float PUSH = 11.5f, HARD = 26, TOP = 8.9f;
+
+    void before() { wasX = x; wasZ = z; if (realX != realX) { realX = vx; realZ = vz; } }
+
+    /** A body has weight: nothing gets it going, stopped or turned round from one step to the next. */
+    void weigh() {
+        float nx = (x - wasX) * Flight.RATE, nz = (z - wasZ) * Flight.RATE, dx = nx - realX, dz = nz - realZ, d = (float) Math.sqrt(dx * dx + dz * dz), most = HARD * Flight.DT;
+        if (d > most) {
+            nx = realX + dx / d * most; nz = realZ + dz / d * most;
+            x = wasX + nx * Flight.DT; z = wasZ + nz * Flight.DT;
+            // What the legs thought they were doing comes back to what the body does.
+            vx += (nx - vx) * 0.5f; vz += (nz - vz) * 0.5f;
+        }
+        float fast = (float) Math.sqrt(nx * nx + nz * nz);
+        if (fast > TOP) { nx *= TOP / fast; nz *= TOP / fast; x = wasX + nx * Flight.DT; z = wasZ + nz * Flight.DT; }
+        realX = nx; realZ = nz;
+    }
+
+    /** Seconds' worth of speed still missing after t seconds of getting going: the legs push as hard as they can at first, then ease into it. */
+    static float glide(float t) {
+        int i = (int) (t * Flight.RATE);
+        if (i >= LATE.length - 1) return LATE[LATE.length - 1];
+        return i < 0 ? 0 : LATE[i] + (LATE[i + 1] - LATE[i]) * (t * Flight.RATE - i);
+    }
+    private static final float[] LATE = new float[181];
+    static {
+        float full = 7, v = 0, lost = 0, e = 1 - (float) Math.exp(-Flight.DT / LEGS);
+        for (int i = 1; i < LATE.length; i++) { v += Math.min((full - v) * e, PUSH * Flight.DT); lost += (1 - v / full) * Flight.DT; LATE[i] = lost; }
+    }
 
     /** Whether a point can be reached in t seconds at a top speed, starting from the present movement; room is how near is near enough. */
     boolean reaches(float px, float pz, float t, float top, float room) {
@@ -97,7 +128,8 @@ public final class Man {
 
     /** One step of running with the legs asking for a velocity. */
     public void legs(float wx, float wz) {
-        float e = 1 - (float) Math.exp(-Flight.DT / LEGS), ex = wx - vx, ez = wz - vz;
+        float e = 1 - (float) Math.exp(-Flight.DT / LEGS), ex = wx - vx, ez = wz - vz, d = (float) Math.sqrt(ex * ex + ez * ez) * e, most = PUSH * Flight.DT;
+        if (d > most) e *= most / d;
         vx += ex * e; vz += ez * e;
         x += vx * Flight.DT; z += vz * Flight.DT;
     }
@@ -105,7 +137,7 @@ public final class Man {
     /** Runs so as to be at a point in exactly t seconds. */
     void meet(float px, float pz, float t) {
         float g = glide(t), k = t - g;
-        if (t < 0.12f) { vx = (px - x) / Math.max(t, Flight.DT); vz = (pz - z) / Math.max(t, Flight.DT); x += vx * Flight.DT; z += vz * Flight.DT; return; }
+        if (t < 0.05f) { vx = (px - x) / Math.max(t, Flight.DT); vz = (pz - z) / Math.max(t, Flight.DT); x += vx * Flight.DT; z += vz * Flight.DT; return; }
         float wx = (px - x - vx * g) / k, wz = (pz - z - vz * g) / k, w = (float) Math.sqrt(wx * wx + wz * wz);
         if (w > 9) { wx *= 9 / w; wz *= 9 / w; }
         legs(wx, wz);

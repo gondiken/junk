@@ -9,18 +9,22 @@ import wax.gfx.Gl;
 import wax.gfx.Ink;
 import wax.gfx.Livery;
 import wax.gfx.Paint;
+import wax.gfx.Turtle;
 import wax.gfx.World;
 import wax.sim.Boat;
 import wax.sim.Course;
 import wax.sim.Helm;
+import wax.sim.Polar;
 import wax.sim.Race;
+import wax.sim.Rival;
+import wax.sim.Rules;
 import wax.sim.U;
 import wax.sim.Wind;
 
 /** The pages of the game and what fingers do on them. Everything on a page is cloth, wax or a stamp. */
 public final class App implements Race.Listener {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    public static final int HOME = 0, MAP = 1, KIT = 2, RACE = 3, RESULT = 4;
+    public static final int HOME = 0, MAP = 1, KIT = 2, RACE = 3, RESULT = 4, SCHOOL = 5, TAUGHT = 6;
 
     private final Platform device;
     public final Sound sound = new Sound();
@@ -102,9 +106,14 @@ public final class App implements Race.Listener {
 
     public synchronized void back() {
         if (at == RACE) {
-            if (paused || race.state == Race.WAIT) open(MAP);
-            else paused = true;
-        } else if (at == HOME) device.exit();
+            if (!paused && race.state != Race.WAIT) paused = true;
+            else if (lesson >= 0 && !onward) leave();
+            else open(MAP);
+        } else if (at == TAUGHT) {
+            if (onward) open(MAP);
+            else leave();
+        }
+        else if (at == HOME) device.exit();
         else if (at == RESULT) open(MAP);
         else open(HOME);
         sound.play("tap", 0.4f, 0.9f, 0);
@@ -139,8 +148,10 @@ public final class App implements Race.Listener {
         sound.lively(1);
         sea = Journey.sea(number);
         seaAt = sea;
-        if (p == HOME || p == KIT || p == MAP) scene();
-        show.fine = p != MAP;
+        lesson = -1;
+        show.turtle = null;
+        if (p != RACE && p != RESULT && p != TAUGHT) scene();
+        show.fine = p != MAP && p != SCHOOL;
         if (p == KIT) kind = Math.max(0, kind);
     }
 
@@ -176,20 +187,83 @@ public final class App implements Race.Listener {
     private float idle;
     private boolean called;
 
+    /** Opens a race; if the turtle has something to teach that helps in it, the lesson comes first. */
     public void start(int r) {
         number = r;
         save.race = r;
+        if (save.coach && !rested) for (int n = 0; n < Lessons.COUNT; n++) if (!save.given[n] && Lessons.BEFORE[n] <= r) {
+            teach(n, true);
+            return;
+        }
+        rested = false;
+        lesson = -1;
+        begin(Journey.make(r, save.ease));
+    }
+
+    /** The lesson being given, or -1; whether a race waits behind it; and the turtle itself. */
+    public int lesson = -1;
+    private boolean onward, rested, leads, well;
+    private int tries;
+    private boolean giving;
+    private String said = "", measured = "";
+    private boolean faster;
+    private final Turtle turtle = new Turtle();
+    private Rival guide;
+    private float wrong, sails, led, alone, met;
+
+    public void learn(int n) {
+        lesson = -1;
+        teach(n, false);
+    }
+
+    private void teach(int n, boolean before) {
+        tries = lesson == n && at == TAUGHT ? tries + 1 : 0;
+        lesson = n;
+        onward = before;
+        begin(Lessons.make(n));
+        guide = Lessons.guide(n, race);
+        // It swims ahead the first time and whenever the last try went wrong.
+        leads = tries == 0 || !well;
+        led = 1;
+        wrong = sails = alone = met = 0;
+        turtle.lost();
+        show.turtle = turtle;
+    }
+
+    /** From a lesson on to the race it was for, or back to the turtle's page. */
+    private void leave() {
+        // Skipped or sailed, it does not come again by itself.
+        save.given[lesson] = true;
+        store();
+        if (onward) {
+            rested = true;
+            start(number);
+        } else open(SCHOOL);
+    }
+
+    private int waters() { return lesson >= 0 ? Lessons.sea(lesson) : Journey.sea(number); }
+
+    private void begin(Race made) {
         at = RACE;
         paused = false;
         steer = -1;
         press = null;
         pageAge = 0;
-        race = Journey.make(r, save.ease);
+        race = made;
+        for (int i = 0; i < race.course.gates.length; i++) race.route(i);
         race.listener = this;
         looks = new Boats.Look[race.boats.length];
-        for (int i = 0; i < looks.length; i++) looks[i] = new Boats.Look(i == 0 ? livery() : Livery.RIVALS[(i - 1 + Journey.sea(r)) % 5], r * 7 + i * 11);
+        for (int i = 0; i < looks.length; i++) looks[i] = new Boats.Look(i == 0 ? livery() : Livery.RIVALS[(i - 1 + waters()) % 5], number * 7 + i * 11);
         tracks = new float[looks.length][1200];
         trackLength = new int[looks.length];
+        books = new float[looks.length][600 * Race.CAUSES];
+        foes = new float[looks.length];
+        gains = null;
+        why = "";
+        whyFor = 0;
+        tip = -1;
+        show.turtle = null;
+        show.early = lesson == Lessons.CROSS;
         order = race.order();
         word = "";
         held = slack = stole = wordShown = 0;
@@ -202,7 +276,7 @@ public final class App implements Race.Listener {
         show.hint = 0;
         // The first race starts right at the boat; later ones are shown from the finish to the start.
         called = false;
-        speed = SPEED[save.pace];
+        speed = lesson >= 0 ? 0.7f : SPEED[save.pace];
         fly = flown = save.begun ? 2.2f : 0;
         over = 0;
         idle = 0;
@@ -268,6 +342,11 @@ public final class App implements Race.Listener {
                 int i = race.index(b);
                 if (!me) {
                     looks[i].cheer = 1;
+                    break;
+                }
+                if (lesson >= 0) {
+                    sound.play("gate", 0.6f, 1.2f, 0);
+                    looks[0].cheer = 1;
                     break;
                 }
                 int p = race.place[0];
@@ -370,8 +449,9 @@ public final class App implements Race.Listener {
                 sound.play("tap", 0.4f, 1, 0);
                 return;
             }
-            if (t.x > w * 0.84f && t.y < top + w * 0.30f) {
-                act(new Button(0, 0, 1, PACE, 0));
+            if (t.x > w * 0.84f && t.y < top + w * (lesson < 0 ? 0.30f : 0.215f)) {
+                if (lesson < 0) act(new Button(0, 0, 1, PACE, 0));
+                else if (onward) act(new Button(0, 0, 1, ON, 0));
                 return;
             }
             if (fly > 0) {
@@ -414,7 +494,7 @@ public final class App implements Race.Listener {
         }
     }
 
-    private static final int GO = 1, AGAIN = 2, TO_MAP = 3, TO_KIT = 4, TO_HOME = 5, SOUND = 6, MUSIC = 7, BUZZ = 8, PICK = 9, KIND = 10, WEAR = 11, RESUME = 12, SEA = 13, EASE = 14, PRIZE = 15, SEEK = 16, PACE = 17;
+    private static final int GO = 1, AGAIN = 2, TO_MAP = 3, TO_KIT = 4, TO_HOME = 5, SOUND = 6, MUSIC = 7, BUZZ = 8, PICK = 9, KIND = 10, WEAR = 11, RESUME = 12, SEA = 13, EASE = 14, PRIZE = 15, SEEK = 16, PACE = 17, COACH = 18, TO_SCHOOL = 19, LEARN = 20, ON = 21;
 
     private int kind, tryOn = -1;
     private float tryFor;
@@ -424,8 +504,29 @@ public final class App implements Race.Listener {
         buzz(0.25f);
         switch (b.what) {
             case GO: if (save.open(b.arg)) start(b.arg); break;
-            case AGAIN: start(number); break;
+            case AGAIN:
+                if (lesson >= 0) teach(lesson, onward);
+                else {
+                    rested = true;
+                    start(number);
+                }
+                break;
+            case COACH: save.coach = b.arg == 0; store(); break;
+            case TO_SCHOOL: open(SCHOOL); break;
+            case LEARN:
+                if (at == RESULT) {
+                    // The next race waits behind it.
+                    if (save.passed(number) && number + 1 < Journey.RACES) number++;
+                    lesson = -1;
+                    teach(b.arg, true);
+                } else learn(b.arg);
+                break;
+            case ON: leave(); break;
             case TO_MAP:
+                if (lesson >= 0) {
+                    open(onward ? MAP : SCHOOL);
+                    break;
+                }
                 // From home the map opens where the big button leads.
                 if (at == HOME) number = onward();
                 open(MAP);
@@ -495,15 +596,16 @@ public final class App implements Race.Listener {
         }
         clock += dt;
         pageAge += dt;
-        if (at == RACE || at == RESULT) sail(dt);
+        if (at == RACE || at == RESULT || at == TAUGHT) sail(dt);
         else idle(dt);
+        if (at != RACE || show.turtle == null || paused) turtle.move(dt);
         draw();
     }
 
     private void idle(float dt) {
         race.step(dt);
         Boat b = race.boats[0];
-        looks[0].greet = at == MAP ? 0 : U.step(-0.2f, 0.3f, U.sin(clock * 0.55f + 1.2f));
+        looks[0].greet = at == MAP || at == SCHOOL ? 0 : U.step(-0.2f, 0.3f, U.sin(clock * 0.55f + 1.2f));
         // At home the boat wanders gently from one side of the wind to the other.
         b.hug = 0;
         float q = U.sin(clock * 0.13f);
@@ -512,7 +614,7 @@ public final class App implements Race.Listener {
             tryOn = -1;
             dress();
         }
-        if (at == MAP) {
+        if (at == MAP || at == SCHOOL) {
             cam.width = 40;
             cam.slant = 0.80f;
             cam.around = 0;
@@ -530,7 +632,7 @@ public final class App implements Race.Listener {
             cam.x = b.x + U.sin(cam.around) * off;
             cam.y = b.y + U.cos(cam.around) * off;
         }
-        if (at == MAP) { b.x = 0; b.y = 0; }
+        if (at == MAP || at == SCHOOL) { b.x = 0; b.y = 0; }
         race.wind.eyeX = cam.x;
         race.wind.eyeY = cam.y;
         seaAt += (sea - drag / w * 0.9f - seaAt) * U.ease(dt, 0.10f);
@@ -538,7 +640,7 @@ public final class App implements Race.Listener {
         cam.set(w, h);
         looks[0].from = cam.around + U.PI;
         world.step(race, looks, cam, dt);
-        if (at != MAP) sound.work(b, dt * 0.6f);
+        if (at != MAP && at != SCHOOL) sound.work(b, dt * 0.6f);
     }
 
     /** How much faster than life the three speeds are. */
@@ -548,7 +650,7 @@ public final class App implements Race.Listener {
     private float rest = -1, restX, restY;
     private int restLeg;
     /** Seconds of play since the start, as the player felt them. */
-    private float felt;
+    private float felt, apart;
 
     private boolean tight, helped;
     private float cueAge;
@@ -593,7 +695,7 @@ public final class App implements Race.Listener {
                 restLeg = race.leg(b);
             } else rest += dt;
             boolean here = dx * dx + dy * dy < 25;
-            helped = number < 3 && rest > 1.5f && (here || race.leg(b) != restLeg && rest > 2.5f) || number < 2 && rest > 9;
+            helped = lesson < 0 && (number < 3 && rest > 1.5f && (here || race.leg(b) != restLeg && rest > 2.5f) || number < 2 && rest > 9);
             if (helped) {
                 Helm.alone(race, b);
                 show.finger = true;
@@ -602,19 +704,19 @@ public final class App implements Race.Listener {
                 show.finger = true;
             } else {
                 int side = b.hug;
-                Helm.point(b, Helm.into(race, b, (float) Math.atan2(dx, dy), race.done >= race.boats.length - 1 ? 0.9f : Journey.reach(number)));
+                Helm.point(b, Helm.into(race, b, (float) Math.atan2(dx, dy), race.done >= race.boats.length - 1 ? 0.9f : lesson >= 0 ? 0.2f : Journey.reach(number)));
                 // Up the wind the player chooses when to turn: a finger that only rests never turns the boat over.
-                if (number > 2 && rest > 0.7f && side != 0 && b.hug == -side) Helm.close(b, side);
+                if ((number > 2 || lesson >= 0) && rest > 0.7f && side != 0 && b.hug == -side) Helm.close(b, side);
                 show.finger = true;
             }
         } else if (race.state != Race.WAIT && race.place[0] == 0) {
             idle += dt;
             // Once everybody else is home the sailor brings a boat nobody steers in as well.
-            if (idle > (race.done >= race.boats.length - 1 ? 3 : Journey.patience(number))) Helm.alone(race, b);
+            if (lesson < 0 && idle > (race.done >= race.boats.length - 1 ? 3 : Journey.patience(number))) Helm.alone(race, b);
         }
         if (!down) {
             rest = -1;
-            helped = idle > Journey.patience(number);
+            helped = lesson < 0 && idle > Journey.patience(number);
         }
         // The button that sets the speed is shown once, in the first race after the very first, when nothing else is being said.
         if (race.state != Race.SAIL || race.place[0] > 0) cueAge = 0;
@@ -623,26 +725,29 @@ public final class App implements Race.Listener {
                 save.told = true;
                 store();
             }
-        } else if (number > 0 && !save.told && race.time - sailedFrom > 9 && word.isEmpty()) cueAge = 0.001f;
+        } else if (lesson < 0 && number > 0 && !save.told && race.time - sailedFrom > 9 && word.isEmpty()) cueAge = 0.001f;
         tight = race.place[0] == 0 && race.state == Race.SAIL && (tight ? near(race.boats[0], 18) : tight());
         b.skill = race.place[0] == 0 && helped && Math.max(idle, rest) > 6 ? 0.62f : 1;
         if (steer < 0) pinched = false;
         // The chosen speed holds while one races; the finish is seen at its own pace.
-        speed += ((race.place[0] > 0 ? 1 : tight ? 0.75f : SPEED[save.pace]) - speed) * U.ease(dt, 0.25f);
+        speed += ((race.place[0] > 0 ? 1 : tight ? 0.75f : lesson >= 0 ? (race.state == Race.SAIL && sails < 4 || wrong > 0.7f ? 0.6f : 1.15f) : SPEED[save.pace]) - speed) * U.ease(dt, 0.25f);
         if (race.state != Race.SAIL) felt = 0;
         else if (race.place[0] == 0) felt += dt;
         // Behind the result the others are brought home quickly, so that the lead can be told.
         dt *= at == RESULT && race.gap() < 0 && pageAge < 12 ? 5 : speed;
         race.step(dt);
+        if (lesson >= 0 && at == RACE) lead(dt);
+        if (race.place[0] > 0 && lesson < 0) reckon();
         if (race.place[0] > 0) {
             over += dt;
             b.hug = 0;
             b.aim = b.airFrom + (b.x > 0 ? 1.5f : -1.5f);
             if (over > 7) b.waiting = true;
             looks[0].greet = 1;
-            if (at == RACE && (over > 3.4f || over > 0.9f && steer >= 0)) {
-                at = RESULT;
+            if (at == RACE && (over > (lesson >= 0 ? 1.6f : 3.4f) || over > 0.9f && steer >= 0)) {
+                at = lesson >= 0 ? TAUGHT : RESULT;
                 pageAge = 0;
+                if (lesson >= 0) judge();
                 order = race.order();
                 worn = false;
                 steer = -1;
@@ -655,8 +760,10 @@ public final class App implements Race.Listener {
         if (show.hint < 0.02f) show.hint = 0;
         Course.Gate n = race.course.gates[0];
         float gx = n.x - b.x, gy = n.y - b.y, off = U.wrap((float) Math.atan2(gx, gy)), way = U.abs(off) < 0.9f ? 0.95f * (off < 0 ? -1 : 1) : off;
-        show.hintX = b.x + U.sin(way) * 15;
-        show.hintY = b.y + U.cos(way) * 15;
+        // In a lesson the finger lies on the way to the turtle.
+        if (lesson >= 0 && race.state == Race.WAIT) way = (float) Math.atan2(turtle.x - b.x, turtle.y - b.y);
+        show.hintX = b.x + U.sin(way) * (lesson >= 0 ? 8.5f : 15);
+        show.hintY = b.y + U.cos(way) * (lesson >= 0 ? 8.5f : 15);
 
         aim(real, false);
         looks[0].from = cam.around + U.PI;
@@ -696,7 +803,7 @@ public final class App implements Race.Listener {
         }
         int left = race.course.gates.length - Math.max(0, race.passed[0]);
         float want = race.state == Race.WAIT ? 0.08f : race.state == Race.COUNT ? 0.32f : 0.30f + 0.30f * near + (left <= 1 ? 0.30f : 0) + 0.12f * U.sat((b.speed - 5) / 3);
-        if (at == RESULT) want = 0.35f;
+        if (at == RESULT || at == TAUGHT) want = 0.35f;
         heat += (want - heat) * U.ease(dt, 1.2f);
         sound.lively(heat);
     }
@@ -709,8 +816,176 @@ public final class App implements Race.Listener {
             if (n + 2 > tracks[i].length || race.place[i] > 0) continue;
             tracks[i][n] = race.boats[i].x;
             tracks[i][n + 1] = race.boats[i].y;
+            System.arraycopy(race.lost[i], 0, books[i], n / 2 * Race.CAUSES, Race.CAUSES);
             trackLength[i] = n + 2;
         }
+        if (race.state == Race.SAIL) swaps();
+    }
+
+    // ---- What made the difference --------------------------------------------------------------------------------
+
+    /** What every boat had lost by each cause at each step of its track. */
+    private float[][] books;
+    /** For each rival, how far the player is ahead of it as last told: below zero behind. */
+    private float[] foes;
+    /** Against whom the race was decided, by what, the tip for it, and where on the tracks most of it happened. */
+    private float[] gains;
+    private int foe, decided, tip, spot;
+    private String why = "";
+    private float whyFor;
+
+    /** When the player and a rival change places, the reason of the last quarter of a minute is told. */
+    private void swaps() {
+        int n = trackLength[0] / 2 - 1;
+        if (n < 16 || race.place[0] > 0) return;
+        float me = race.left(0);
+        for (int i = 1; i < race.boats.length; i++) {
+            float d = race.left(i) - me;
+            // A place counts as changed once there is a clear second between the two.
+            if (race.place[i] > 0 || U.abs(d) < 1 || d > 0 == foes[i] > 0 && foes[i] != 0) continue;
+            boolean first = foes[i] == 0;
+            foes[i] = d;
+            if (first || !save.coach || lesson >= 0 || whyFor > 0) continue;
+            int from = Math.max(0, n - 32) * Race.CAUSES, best = -1;
+            float all = 0, most = 0.8f;
+            for (int c = 0; c < Race.CAUSES; c++) {
+                float now = race.lost[i][c] - race.lost[0][c] - books[i][from + c] + books[0][from + c];
+                if (d < 0) now = -now;
+                if (now > 0) all += now;
+                if (now > most) {
+                    most = now;
+                    best = c;
+                }
+            }
+            String t = best < 0 || most < 0.45f * all ? null : d > 0 ? Reasons.PASS[best] : Reasons.PASSED[best];
+            if (t != null && best == Race.WATER) {
+                // Did the one gain by dark water, or the other lose by pale?
+                int a = d > 0 ? 0 : i, z = d > 0 ? i : 0;
+                if (race.lost[z][best] - books[z][from + best] > books[a][from + best] - race.lost[a][best]) t = d > 0 ? "Passed: they had pale water!" : "Pale water made you slow";
+            }
+            if (t == null) continue;
+            why = t;
+            whyFor = 6;
+        }
+    }
+
+    /** Once the race is decided: against the boat next to the player, what gained and what lost the most, and where. */
+    private void reckon() {
+        if (gains != null) return;
+        // A winner is told at once, against the boat then nearest to the line.
+        int other = -1;
+        float near = 1e9f;
+        for (int i = 1; i < race.boats.length; i++) {
+            if (race.place[0] == 1 ? race.left(i) < near : race.place[i] == 1) {
+                other = i;
+                near = race.left(i);
+            }
+        }
+        if (other > 0) {
+            int i = other;
+            foe = i;
+            apart = race.place[0] == 1 ? Math.max(0.1f, race.time - race.finish[0] + near) : race.finish[0] - race.finish[i];
+            gains = Reasons.gained(race, i);
+            boolean won = race.place[0] == 1;
+            decided = -1;
+            // A quicker boat is nobody's merit, so it only counts as the reason when it far outweighs the others.
+            for (int c = 0; c < gains.length; c++) if (c != Race.CREW && (won ? gains[c] : -gains[c]) > (decided < 0 ? 0.34f : won ? gains[decided] : -gains[decided])) decided = c;
+            if ((won ? gains[Race.CREW] : -gains[Race.CREW]) > (decided < 0 ? 0.34f : 2 * U.abs(gains[decided]))) decided = Race.CREW;
+            tip = Reasons.tip(gains, save.tip, number);
+            if (save.coach) {
+                save.tip = tip;
+                store();
+            }
+            spot = -1;
+            int n = Math.min(trackLength[0], trackLength[i]) / 2;
+            float most = 0.5f;
+            if (decided >= 0) for (int k = 12; k < n; k++) {
+                int a = (k - 12) * Race.CAUSES + decided, b = k * Race.CAUSES + decided;
+                float d = books[i][b] - books[0][b] - books[i][a] + books[0][a];
+                if (!won) d = -d;
+                if (d > most) {
+                    most = d;
+                    spot = k - 6;
+                }
+            }
+        }
+    }
+
+    /** In a lesson the turtle swims ahead of the boat on the course it would take, and calls when the player should turn. */
+    private void lead(float dt) {
+        Boat b = race.boats[0];
+        if (race.state == Race.WAIT) {
+            float h = lesson == Lessons.START ? 1.75f : guide.advise(race, 0.02f);
+            turtle.follow(b.x + U.sin(h) * 14, b.y + U.cos(h) * 14, h, dt);
+            show.up = leads ? 1 : 0;
+            return;
+        }
+        if (race.state == Race.SAIL) sails += dt;
+        // It never lasts long, whatever the player does.
+        boolean last = race.place[1] > 0 && lesson != Lessons.CROSS && lesson != Lessons.START && race.time > race.finish[1] + 9;
+        if ((sails > 75 || last) && race.place[0] == 0) {
+            at = TAUGHT;
+            pageAge = 0;
+            judge();
+            return;
+        }
+        float h = race.state == Race.COUNT ? waitFor(b) : lesson == Lessons.CROSS ? around(b) : guide.advise(race, dt);
+        turtle.follow(b.x + U.sin(h) * 11, b.y + U.cos(h) * 11, h, dt);
+        // Most of the way it leads; then the player goes on alone.
+        if (tries == 0 && sails > 14 && race.left(0) < 8 && lesson != Lessons.CROSS && lesson != Lessons.PALE && led > 0) {
+            led = 0;
+            alone = 4;
+        }
+        alone -= dt;
+        show.up += ((leads && led > 0 && race.place[0] == 0 ? 1 : 0) - show.up) * U.ease(dt, 0.25f);
+        boolean mine = U.wrap(b.airFrom - b.heading) > 0, its = U.wrap(b.airFrom - h) > 0;
+        if (lesson == Lessons.CROSS && (world.yield || world.clear)) {
+            met = 1.5f;
+            giving = world.yield;
+        } else met -= dt;
+        wrong = met <= 0 && leads && led > 0 && race.state == Race.SAIL && race.place[0] == 0 && mine != its && U.abs(U.wrap(h - b.heading)) > 0.9f ? wrong + dt : 0;
+    }
+
+    /** Straight to the gate, but behind a boat that goes first. */
+    private float around(Boat b) {
+        Course.Gate t = race.next(b);
+        float x = t == null ? b.x : t.x, y = t == null ? b.y : t.y;
+        if (world.yield) for (int i = 1; i < race.boats.length; i++) {
+            Boat o = race.boats[i];
+            if (!Rules.yields(b, o) || !b.near(o, 40)) continue;
+            x = o.x - U.sin(o.heading) * 17;
+            y = o.y - U.cos(o.heading) * 17;
+            break;
+        }
+        float h = (float) Math.atan2(x - b.x, y - b.y), up = Polar.up(b.airSpeed), off = U.wrap(h - b.airFrom);
+        return U.abs(off) < up ? b.airFrom + (off < 0 ? -up : up) : h;
+    }
+
+    /** Before a start with beads: slowly along behind the line, then up to it on the same side of the wind, so as to meet it on time. */
+    private float waitFor(Boat b) {
+        float v = Math.max(1.6f, Math.min(b.speed + 1.2f, 0.95f * Polar.speed(Polar.up(b.airSpeed), b.airSpeed)) * 0.62f);
+        boolean soon = (-b.y - 0.5f) / v + 0.5f < race.clock;
+        return b.airFrom + (b.x > 17 ? -1 : 1) * (soon ? 1.75f : Polar.up(b.airSpeed));
+    }
+
+    private void judge() {
+        well = race.place[0] > 0 && Lessons.well(lesson, race);
+        said = Lessons.verdict(lesson, race, well);
+        measured = "";
+        faster = false;
+        // The two times, so that the reward of the idea can be seen.
+        if (race.place[0] > 0 && lesson == Lessons.START) measured = "Across " + tenths(race.lost[0][Race.START]) + " s after the last bead";
+        else if (race.place[0] > 0 && lesson != Lessons.CROSS) {
+            float me = race.finish[0], it = race.place[1] > 0 ? race.finish[1] : race.time + race.left(1);
+            faster = it > me;
+            measured = tenths(Math.max(0.1f, U.abs(it - me))) + (it > me ? " s before the other boat" : " s behind the other boat");
+        }
+        save.given[lesson] = true;
+        if (well && Lessons.used(lesson, race)) save.learnt[lesson] = true;
+        store();
+        sound.play(well ? "win" : "done", 0.6f, 1, 0);
+        press = null;
+        steer = -1;
     }
 
     private static final float BESIDE = 2.75f, WIDE = 32;
@@ -723,7 +998,7 @@ public final class App implements Race.Listener {
         float want = U.clamp((gy - b.y) / 22, -1, 1);
         if (race.state == Race.COUNT || race.holds(b)) want = race.course.gates[0].y > 6 ? 1 : -1;
         ahead += (want - ahead) * (jump ? 1 : U.ease(dt, 0.9f));
-        float wide = at == RESULT ? 38 : race.place[0] > 0 ? 10 : WIDE * save.zoom * (tight ? 0.80f : 1), H = wide * h / w / U.sin(cam.slant);
+        float wide = at == RESULT || at == TAUGHT ? 38 : race.place[0] > 0 ? 10 : WIDE * save.zoom * (tight ? 0.80f : 1), H = wide * h / w / U.sin(cam.slant);
         float side = U.clamp((gx - b.x) * 0.22f, -wide * 0.20f, wide * 0.20f);
         leadX += (side - leadX) * (jump ? 1 : U.ease(dt, 0.8f));
         cam.width += (wide - cam.width) * (jump ? 1 : U.ease(dt, race.place[0] > 0 || tight || cam.width < wide * 0.98f && second < 0 ? 0.5f : 0.12f));
@@ -770,8 +1045,8 @@ public final class App implements Race.Listener {
     // ---- Pictures -----------------------------------------------------------------------------------------------
 
     private void draw() {
-        int s = at == RACE || at == RESULT ? Journey.sea(number) : 0;
-        if (at == RACE || at == RESULT) cloth.dyes(s);
+        int s = at == RACE || at == RESULT || at == TAUGHT ? waters() : 0;
+        if (at == RACE || at == RESULT || at == TAUGHT) cloth.dyes(s);
         else {
             float q = U.clamp(seaAt, 0, Journey.SEAS - 1);
             int a = Math.min(Journey.SEAS - 2, (int) q);
@@ -787,6 +1062,8 @@ public final class App implements Race.Listener {
             case MAP: map(); break;
             case KIT: kit(); break;
             case RESULT: result(); break;
+            case SCHOOL: school(); break;
+            case TAUGHT: taught(); break;
             default: if (paused) pausePage(); else hud();
         }
         cloth.begin();
@@ -903,11 +1180,23 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         float one = size * 3.05f * size / Paint.width("Sail in", size), two = size * 3.45f * size / Paint.width("Style", size);
         title(signs, "Sail in", w * 0.5f, ty, Math.min(one, size));
         title(signs, "Style", w * 0.5f, ty + size * 1.10f, Math.min(two, size * 1.35f));
-        float y = h - bottom - w * 0.46f, beat = 1 + 0.025f * U.sin(clock * 2.6f);
+        float y = h - bottom - w * 0.49f, beat = 1 + 0.025f * U.sin(clock * 2.6f);
         int next = onward();
         seal(signs, "go", w * 0.5f, y, w * 0.155f * beat, Livery.RED, GO, next, 0, 242);
         seal(signs, "cloths", w * 0.18f, y + w * 0.04f, w * 0.095f, Livery.NIGHT, TO_MAP, 0, 0, 244);
         seal(signs, "sail", w * 0.82f, y + w * 0.04f, w * 0.095f, Livery.NIGHT, TO_KIT, 0, 0, 246);
+        label("Map", w * 0.18f, y + w * 0.185f);
+        label("Sail!", w * 0.5f, y + w * 0.215f);
+        label("Your boat", w * 0.82f, y + w * 0.185f);
+        // The turtle waits on its own stamp: a tap leads to its lessons.
+        float ly = y - w * 0.235f, r = w * 0.095f * (press != null && press.what == TO_SCHOOL ? 0.9f : 1);
+        buttons.add(new Button(w * 0.82f, ly, r, TO_SCHOOL, 0));
+        signs.wax(1);
+        signs.sign("seal", w * 0.82f, ly, 0, r * 1.16f, 0.1f, true, 0.05f, 238);
+        signs.dye(Livery.SEA[0], Livery.SEA[1], Livery.SEA[2], 1);
+        signs.sign("seal", w * 0.82f, ly, 0, r * 1.05f, 0.1f, true, 0, 239);
+        turtle.draw(signs, w * 0.82f, ly + r * 0.06f, 0, r * 0.52f, 0.35f, true, 1);
+        label("Lessons", w * 0.82f, ly + w * 0.145f);
         settings(signs, h - bottom - w * 0.12f);
     }
 
@@ -984,8 +1273,11 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
     private String words() {
         Boat b = race.boats[0];
         if (fly > 0 || race.place[0] > 0) return "";
-        if (b.spin > 0) return "Foul, turn around once";
-        if (race.state == Race.SAIL && race.holds(b)) return "Too early, go back";
+        if (b.spin > 0) return "Foul! Turn around once";
+        if (race.state == Race.SAIL && race.holds(b)) return "Too early! Go back";
+        if (lesson >= 0) return lessonWords();
+        if (whyFor > 0 && save.coach) return why;
+        if (!save.coach && number > 0) return race.state == Race.COUNT && number < 14 ? "Wait for the beads" : edge > 1.5f ? "Point the other way" : "";
         if (save.best[number] == 1) return "";
         if (race.state == Race.COUNT && number >= 12) return "Wait for the beads";
         float t = race.state == Race.SAIL ? race.time - sailedFrom : -1;
@@ -1002,16 +1294,29 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         if (number < 9 && lost > 25) return "Follow the arrow";
         if (t > 7) return "";
         switch (number) {
-            case 1: return "Zigzag into the wind";
-            case 2: return "Dark water is faster";
-            case 3: return "Pale trails are slow";
-            case 4: return "Block their wind";
+            case 1: return "Zigzag up to the gate";
+            case 2: return "Dark water is fast";
+            case 3: return "Pale water is slow";
             case 6: return "Islands stop the wind";
             case 18: return "Ride the current";
             case 24: return "The wind keeps turning";
             case 30: return "Surf the waves";
             default: return "";
         }
+    }
+
+    /** What the turtle says in a lesson: first why, then only when to turn. */
+    private String lessonWords() {
+        String[] q = Lessons.SAYS[lesson];
+        if (race.state == Race.WAIT) return q[0] + "\n" + q[1];
+        if (race.state == Race.COUNT) return leads ? "Wait with me behind the line" : "Wait behind the line";
+        if (wrong > 0.7f) return "Turn now!";
+        // Held for a moment, so that the word does not flicker with the arrows.
+        if (met > 0) return giving ? "Pass behind that boat" : "You go first. Sail on";
+        if (sails < 5) return leads ? "Follow me!" : q[1];
+        if (lesson == Lessons.CHOOSE && race.wind.later(race.boats[0].x, race.boats[0].y, 0) > 1.18f && race.left(0) > 9) return "Dark here? Stay in it!";
+        if (leads && alone > 0) return "Now you! The gate is close";
+        return "";
     }
 
     private boolean cue() { return cueAge > 0 && cueAge < 6; }
@@ -1033,6 +1338,7 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         }
         gusty = blown;
         stole -= dt;
+        whyFor -= dt;
         // A new leg starts the count of how long no gate was found.
         if (race.state != Race.SAIL || race.leg(race.boats[0]) != lostLeg) lost = 0;
         else lost += dt;
@@ -1056,7 +1362,7 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         }
         under |= cue();
         // What is wrong is said at once, and no longer than it is.
-        boolean now = next.startsWith("Foul") || next.startsWith("Too"), was = word.startsWith("Foul") || word.startsWith("Too");
+        boolean now = next.startsWith("Foul") || next.startsWith("Too") || next.startsWith("Turn now"), was = word.startsWith("Foul") || word.startsWith("Too") || word.startsWith("Turn now");
         boolean leave = !next.equals(word) && (wordAge > (was ? 0.7f : 1.6f) || word.isEmpty() || now) || under != wordLow && (wordAge > 4 || cue());
         if (now && leave) wordShown = Math.min(wordShown, 0.04f);
         wordShown += ((leave || word.isEmpty() ? 0 : 1) - wordShown) * U.ease(dt, 0.10f);
@@ -1069,11 +1375,136 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
 
     private void saying() {
         if (word.isEmpty() || wordShown < 0.02f) return;
-        float size = Math.min(w * 0.088f, w * 0.088f * w * 0.69f / Paint.width(word, w * 0.088f)), y = (wordLow ? h - bottom - w * 0.30f : top + w * 0.275f) - w * 0.02f * (1 - wordShown);
-        signs2.dye(INK[0], INK[1], INK[2], 0.92f * wordShown);
-        signs2.text(word, w * 0.5f, y, size, 0.17f, 0);
-        signs2.wax(wordShown);
-        signs2.text(word, w * 0.5f, y, size, 0.02f, 0);
+        String[] lines = word.split("\n");
+        boolean from = save.coach && !word.startsWith("Hold") || lesson >= 0;
+        float size = w * 0.056f, wide = 0, room = w * (from ? 0.72f : 0.86f);
+        for (String l : lines) wide = Math.max(wide, Paint.wide(l, size));
+        if (wide > room) {
+            size *= room / wide;
+            wide = room;
+        }
+        float tall = Math.max(size * (1.32f * lines.length + 0.75f), from ? w * 0.135f : 0), left = from ? w * 0.125f : 0, all = wide + left + w * 0.07f;
+        float y = wordLow ? h - bottom - w * 0.30f - tall / 2 : top + w * 0.215f, x0 = w * 0.5f - all / 2, k = U.sat(wordShown * 1.15f);
+        // The card unrolls from its middle; the words come once there is room for them.
+        card(w * 0.5f - all / 2 * k, y, w * 0.5f + all / 2 * k, y + tall, 228);
+        if (k < 0.93f) return;
+        ink(signs2);
+        float y1 = y + tall / 2 - size * 0.66f * lines.length;
+        for (int i = 0; i < lines.length; i++) signs2.print(lines[i], x0 + left + w * 0.035f, y1 + size * (0.98f + 1.32f * i), size, 0);
+        if (from) turtle.draw(signs2, x0 + w * 0.078f, y + tall / 2 + w * 0.004f, 0, w * 0.040f, 0.35f, true, 1);
+    }
+
+    private static void ink(Paint p) { p.dye(INK[0], INK[1], INK[2], 1); }
+
+    /** A pale card of cloth for everything that has to be read. */
+    private void card(float x0, float y0, float x1, float y1, int area) {
+        flat2.dye(Livery.PALE).with(0, 0.10f, 0.14f, 0.03f).area(area);
+        flat2.quad(x0, y0, x1, y1, x0 / (w * 0.6f), y0 / (w * 0.6f), x1 / (w * 0.6f), y1 / (w * 0.6f));
+    }
+
+    /** Breaks a sentence into lines that fit; returns the height they took. */
+    private float say(Paint p, String t, float x, float y, float size, float room, int at) {
+        String line = "";
+        float y0 = y;
+        for (String q : t.split(" ")) {
+            String more = line.isEmpty() ? q : line + " " + q;
+            if (!line.isEmpty() && Paint.wide(more, size) > room) {
+                p.print(line, x, y, size, at);
+                y += size * 1.30f;
+                line = q;
+            } else line = more;
+        }
+        p.print(line, x, y, size, at);
+        return y + size * 1.30f - y0;
+    }
+
+    private static int lines(String t, float size, float room) {
+        int n = 1;
+        String line = "";
+        for (String q : t.split(" ")) {
+            String more = line.isEmpty() ? q : line + " " + q;
+            if (!line.isEmpty() && Paint.wide(more, size) > room) {
+                n++;
+                line = q;
+            } else line = more;
+        }
+        return n;
+    }
+
+    /** A word under a button that says where it leads. */
+    private void label(String t, float x, float y) {
+        float size = w * 0.040f, half = Paint.wide(t, size) / 2 + w * 0.022f;
+        card(x - half, y - size * 1.10f, x + half, y + size * 0.45f, 229);
+        ink(signs2);
+        signs2.print(t, x, y, size, 1);
+    }
+
+    /** The turtle's words, on or off, for the page and the pause. */
+    private void tips(float x0, float x1, float y) {
+        float size = w * 0.046f;
+        turtle.draw(signs2, x0 + w * 0.05f, y, 0, w * 0.034f, 0.35f, true, 1);
+        ink(signs2);
+        signs2.print("Turtle's tips", x0 + w * 0.115f, y + size * 0.35f, size, 0);
+        for (int i = 0; i < 2; i++) {
+            boolean lit = save.coach == (i == 0);
+            float a = x1 - w * (i == 0 ? 0.285f : 0.140f), b = a + w * 0.135f;
+            float[] d = lit ? i == 0 ? Livery.RED : INK : Livery.PALE;
+            flat2.dye(d).area(230 + i);
+            flat2.quad(a, y - w * 0.040f, b, y + w * 0.040f, 0, 0, 0.1f, 0.1f);
+            if (lit) signs2.wax(1); else ink(signs2);
+            signs2.print(i == 0 ? "On" : "Off", (a + b) / 2, y + size * 0.35f, size, 1);
+            // Each box sets its own side, over its whole width.
+            for (int k = 0; k < 2; k++) buttons.add(new Button(U.mix(a, b, 0.3f + 0.4f * k), y, w * 0.045f, COACH, i));
+        }
+    }
+
+    /** The turtle's page: every lesson, to be sailed as often as one likes. */
+    private void school() {
+        float lift = -h * 0.3f * (float) Math.pow(1 - U.sat(pageAge / 0.35f), 3), y0 = top + w * 0.13f, x0 = w * 0.05f, x1 = w * 0.95f, y1 = h - bottom - w * 0.26f;
+        rope(signs, y0, lift);
+        sheet(x0, y0, x1, y1, lift);
+        float size = Math.min(w * 0.082f, h * 0.045f), y = y0 + size * 1.5f + lift;
+        turtle.draw(signs2, x0 + w * 0.14f, y - size * 0.1f, 0, size * 0.80f, 0.35f, true, 1);
+        ink(signs2);
+        signs2.print("Sailing lessons", x0 + w * 0.26f, y + size * 0.22f, size * 0.90f, 0);
+        float a = y + size * 0.95f, b = y1 - w * 0.20f + lift, step = Math.min(w * 0.135f, (b - a) / Lessons.COUNT);
+        for (int i = 0; i < Lessons.COUNT; i++) {
+            float yy = a + step * (i + 0.5f), r = step * 0.37f, z = Math.min(w * 0.052f, step * 0.46f);
+            boolean on = press != null && press.what == LEARN && press.arg == i;
+            float[] d = save.learnt[i] ? Livery.RED : Livery.SEA;
+            card(x0 + w * 0.04f, yy - step * 0.44f, x1 - w * 0.04f, yy + step * 0.44f, 206 + i);
+            signs2.dye(d[0], d[1], d[2], 1);
+            signs2.sign("seal", x0 + w * 0.11f, yy, 0, r * (on ? 0.9f : 1.08f), 0, true, 0, 0);
+            signs2.wax(1);
+            if (save.learnt[i]) signs2.sign("tick", x0 + w * 0.11f, yy, 0, r * 0.60f, 0, true, 0.02f, 0);
+            else signs2.print("" + (i + 1), x0 + w * 0.11f, yy + z * 0.36f, z, 1);
+            ink(signs2);
+            signs2.print(Lessons.NAMES[i], x0 + w * 0.185f, yy + z * 0.36f, z, 0);
+            signs2.dye(Livery.RED[0], Livery.RED[1], Livery.RED[2], 1);
+            signs2.sign("go", x1 - w * 0.10f, yy, 0, r * 0.70f, 0, true, 0, 0);
+            for (int k = 0; k < 6; k++) buttons.add(new Button(U.mix(x0 + w * 0.10f, x1 - w * 0.10f, k / 5f), yy, step * 0.42f, LEARN, i));
+        }
+        tips(x0 + w * 0.05f, x1 - w * 0.05f, y1 - w * 0.125f + lift);
+        seal(signs2, "home", w * 0.5f, h - bottom - w * 0.125f, w * 0.085f, Livery.NIGHT, TO_HOME, 0, 0, 244);
+    }
+
+    /** After a lesson: how it went, in one line, and whether to try again. */
+    private void taught() {
+        float lift = -h * 0.8f * (float) Math.pow(1 - U.sat(pageAge / 0.45f), 3), y0 = h * 0.20f, x0 = w * 0.07f, x1 = w * 0.93f, y1 = y0 + w * 0.86f;
+        rope(signs, y0, lift);
+        sheet(x0, y0, x1, y1, lift);
+        turtle.draw(signs2, w * 0.5f, y0 + w * 0.20f + lift, 0, w * 0.095f, 0.25f * U.sin(clock * 0.9f), true, 1);
+        ink(signs2);
+        float y = y0 + w * 0.42f + lift;
+        y += say(signs2, said, w * 0.5f, y, w * 0.058f, x1 - x0 - w * 0.12f, 1);
+        float[] d = faster ? Livery.RED : INK;
+        signs2.dye(d[0], d[1], d[2], 1);
+        signs2.print(measured, w * 0.5f, y + w * 0.035f, w * 0.050f, 1);
+        float by = h - bottom - w * 0.25f;
+        seal(signs2, well ? onward ? "go" : "tick" : "again", w * 0.5f, by, w * 0.145f * (1 + 0.02f * U.sin(clock * 2.6f)), Livery.RED, well ? ON : AGAIN, 0, 0, 242);
+        label(well ? onward ? "To the race" : "All lessons" : "Try again", w * 0.5f, by + w * 0.215f);
+        seal(signs2, well ? "again" : onward ? "go" : "tick", w * 0.18f, by + w * 0.03f, w * 0.085f, Livery.NIGHT, well ? AGAIN : ON, 0, 0, 244);
+        label(well ? "Again" : onward ? "Race" : "Lessons", w * 0.18f, by + w * 0.185f);
     }
 
     private void hud() {
@@ -1119,12 +1550,14 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         signs.sign("seal", w * 0.92f, top + w * 0.070f, 0, w * 0.050f, 0, true, 0, 251);
         signs.wax(0.95f);
         signs.sign("pause", w * 0.92f, top + w * 0.070f, 0, w * 0.028f, 0, true, 0, 0);
+        if (lesson >= 0 && onward && race.place[0] == 0) {
+            label("Skip", w * 0.905f, top + w * 0.182f);
+        }
         if (cue()) {
-            float size = w * 0.055f, x = w * 0.965f - Paint.width("Faster or slower", size) / 2;
-            signs2.dye(INK[0], INK[1], INK[2], 0.92f);
-            signs2.text("Faster or slower", x, top + w * 0.300f, size, 0.17f, 0);
-            signs2.wax(1);
-            signs2.text("Faster or slower", x, top + w * 0.300f, size, 0.02f, 0);
+            float size = w * 0.050f, wide = Paint.wide("Faster or slower", size), x = w * 0.965f - wide - w * 0.05f;
+            card(x, top + w * 0.262f, w * 0.965f, top + w * 0.262f + size * 1.7f, 227);
+            ink(signs2);
+            signs2.print("Faster or slower", x + w * 0.025f, top + w * 0.262f + size * 1.17f, size, 0);
         }
         if (cue()) for (int k = 0; k < 2; k++) {
             float q = (clock * 0.8f + k * 0.5f) % 1;
@@ -1132,13 +1565,15 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             signs.disc(w * 0.92f, top + w * 0.190f, 0, w * (0.050f + 0.055f * q));
         }
         signs.dye(INK[0], INK[1], INK[2], 1);
-        signs.sign("seal", w * 0.92f, top + w * 0.190f, 0, w * 0.050f, 0, true, 0, 252);
-        arrows(signs, w * 0.92f, top + w * 0.190f, w * 0.019f, 0);
+        if (lesson < 0) {
+            signs.sign("seal", w * 0.92f, top + w * 0.190f, 0, w * 0.050f, 0, true, 0, 252);
+            arrows(signs, w * 0.92f, top + w * 0.190f, w * 0.019f, 0);
+        }
         // The way to the next gate, when it lies outside the picture.
         Course.Gate q = race.next(race.boats[0]);
         if (q == null || fly > 0) return;
         cam.screen(q.x, q.y, 0, xy);
-        float m = w * 0.085f, hi = top + w * (word.isEmpty() && !cue() ? 0.27f : 0.37f), lo = h - bottom - m, cx = U.clamp(xy[0], m, w - m), cy = U.clamp(xy[1], hi, lo);
+        float m = w * 0.085f, hi = top + w * (word.isEmpty() && !cue() ? 0.27f : 0.43f), lo = h - bottom - m, cx = U.clamp(xy[0], m, w - m), cy = U.clamp(xy[1], hi, lo);
         float out = Math.max(U.abs(cx - xy[0]), U.abs(cy - xy[1]));
         if (out < w * 0.04f) return;
         cam.screen(race.boats[0].x, race.boats[0].y, 0, xy);
@@ -1160,14 +1595,25 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
     }
 
     private void pausePage() {
-        float lift = -h * 0.5f * (float) Math.pow(1 - U.sat(pageAge / 0.35f), 3), x0 = w * 0.10f, x1 = w * 0.90f, y0 = h * 0.24f, y1 = y0 + w * 1.02f;
+        float lift = -h * 0.5f * (float) Math.pow(1 - U.sat(pageAge / 0.35f), 3), x0 = w * 0.08f, x1 = w * 0.92f, y0 = Math.max(top + w * 0.16f, h * 0.19f), y1 = y0 + w * 1.20f;
         rope(signs, y0, lift);
         sheet(x0, y0, x1, y1, lift);
-        chart(signs, race.course, x0 + w * 0.08f, y0 + w * 0.05f, x1 - w * 0.08f, y0 + w * 0.50f, lift, 1);
-        float y = y0 + w * 0.70f + lift;
-        seal(signs, "go", w * 0.5f, y, w * 0.125f, Livery.RED, RESUME, 0, 0, 242);
-        seal(signs, "again", w * 0.24f, y, w * 0.085f, Livery.NIGHT, AGAIN, 0, 0, 244);
-        seal(signs, "cloths", w * 0.76f, y, w * 0.085f, Livery.NIGHT, TO_MAP, 0, 0, 246);
+        // In a lesson the turtle's words stand where a race shows its chart.
+        if (lesson >= 0) {
+            ink(signs2);
+            float y = y0 + w * 0.15f + lift;
+            signs2.print(Lessons.NAMES[lesson], w * 0.5f, y, w * 0.066f, 1);
+            y += w * 0.10f;
+            for (String l : Lessons.SAYS[lesson]) y += say(signs2, l, w * 0.5f, y, w * 0.050f, x1 - x0 - w * 0.12f, 1) + w * 0.01f;
+        } else chart(signs, race.course, x0 + w * 0.08f, y0 + w * 0.05f, x1 - w * 0.08f, y0 + w * 0.50f, lift, 1);
+        float y = y0 + w * 0.67f + lift;
+        seal(signs2, "go", w * 0.5f, y, w * 0.120f, Livery.RED, RESUME, 0, 0, 242);
+        seal(signs2, "again", w * 0.23f, y, w * 0.085f, Livery.NIGHT, AGAIN, 0, 0, 244);
+        seal(signs2, lesson >= 0 && onward ? "go" : "cloths", w * 0.77f, y, w * 0.085f, Livery.NIGHT, lesson >= 0 ? ON : TO_MAP, 0, 0, 246);
+        label("Go on", w * 0.5f, y + w * 0.180f);
+        label("Start again", w * 0.23f, y + w * 0.150f);
+        label(lesson < 0 ? "Map" : onward ? "Skip" : "Lessons", w * 0.77f, y + w * 0.150f);
+        tips(x0 + w * 0.05f, x1 - w * 0.05f, y1 - w * 0.150f + lift);
         float sy = h - bottom - w * 0.14f;
         hang(flat, x0 - w * 0.03f, sy - w * 0.075f, x1 + w * 0.03f, sy + w * 0.075f, 0, Livery.NIGHT, Livery.NIGHT, 0.6f, 202, 0);
         settings(signs, sy);
@@ -1227,7 +1673,8 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             if (i > 0 && i != (order[0] == 0 ? order[1] : order[0])) continue;
             float[] t = tracks[i], d = i == 0 ? Livery.RED : looks[i].livery.sail;
             if (i > 0 && d == Livery.PALE) d = looks[i].livery.sail2;
-            int m = (int) (trackLength[i] * run) / 2 * 2;
+            // Both run by the same clock.
+            int m = Math.min(trackLength[i], (int) (trackLength[0] * run) / 2 * 2);
             for (int k = 2; k < m; k += 2) {
                 p.dye(d[0], d[1], d[2], i == 0 ? 1 : 0.55f).kind(Paint.BAND, 0.2f, 0);
                 float q = i == 0 ? thin * 1.5f : thin * 0.8f;
@@ -1241,6 +1688,10 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
         if (at == MAP) {
             p.dye(0.05f, 0.10f, 1.05f, 1);
             p.sign("sail", ox, oy + 7 * s + w * 0.012f, 0, w * 0.026f, 0, true, 0, 0);
+        }
+        if (at == RESULT && spot >= 0) {
+            spotX = ox + tracks[0][spot * 2] * s;
+            spotY = oy - tracks[0][spot * 2 + 1] * s;
         }
         for (int i = -1; i < c.gates.length; i++) {
             Course.Gate q = i < 0 ? c.line : c.gates[i];
@@ -1277,7 +1728,7 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
     private void result() {
         float in = U.sat(pageAge / 0.55f), lift = -h * 0.95f * (float) Math.pow(1 - in, 3);
         int p = race.place[0], n = looks.length;
-        float x0 = w * 0.07f, x1 = w * 0.93f, y0 = top + w * 0.13f, y1 = Math.min(h - bottom - w * 0.42f, y0 + w * 1.42f);
+        float x0 = w * 0.07f, x1 = w * 0.93f, y0 = top + w * 0.13f, y1 = Math.min(h - bottom - w * 0.42f, y0 + w * 1.55f);
         rope(signs, y0, lift);
         sheet(x0, y0, x1, y1, lift);
         // The fleet in the order it came in, first on the left, the player's sail large.
@@ -1297,21 +1748,38 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             signs2.text("" + p, mx, my + w * 0.0145f, w * 0.042f * seen, 0.02f, 0);
         }
         // By how much: against the first when beaten, against the second as soon as that one is in.
-        float gap = race.gap() * felt / Math.max(1, race.finish[0] - sailedFrom);
+        float gap = gains == null ? -1 : apart * felt / Math.max(1, race.finish[0] - sailedFrom);
         if (seen >= 1 && gap >= 0) {
-            signs2.dye(INK[0], INK[1], INK[2], 1);
-            signs2.text(tenths(Math.max(0.1f, gap)) + (p == 1 ? " s ahead" : " s behind"), w * 0.5f, y0 + w * 0.335f + lift, w * 0.050f, 0.01f, 0);
+            ink(signs2);
+            signs2.print(tenths(Math.max(0.1f, gap)) + (p == 1 ? " s ahead" : " s behind"), w * 0.5f, y0 + w * 0.336f + lift, w * 0.054f, 1);
         }
+        float under = y0 + w * 0.37f;
+        if (gains != null && seen >= 1) under = reasons(p == 1, x0 + w * 0.07f, x1 - w * 0.07f, under, lift, felt / Math.max(1, race.finish[0] - sailedFrom));
         int prize = Gear.prize(number);
         boolean won = p == 1;
         if (won && number == Journey.RACES - 1) {
             // The last race of all is won.
-            title(signs2, "Master of the wind", w * 0.5f, y0 + w * 0.45f + lift, w * 0.105f * 0.74f * w / Paint.width("Master of the wind", w * 0.105f));
+            title(signs2, "Master of the wind", w * 0.5f, under + w * 0.08f + lift, w * 0.105f * 0.74f * w / Paint.width("Master of the wind", w * 0.105f));
+            under += w * 0.11f;
         }
-        float cy1 = y1 - w * 0.10f - (won ? w * 0.27f : !save.owns(prize) ? w * 0.13f : 0);
-        chart(signs, race.course, x0 + w * 0.07f, y0 + w * (won && number == Journey.RACES - 1 ? 0.52f : 0.37f), x1 - w * 0.07f, cy1 - w * 0.02f, lift, U.sat((pageAge - 0.7f) / 2.6f));
+        float cy1 = y1 - w * 0.10f - (won ? w * 0.285f : !save.owns(prize) ? w * 0.13f : 0);
+        // On a short screen the words are worth more than the chart. It waits for them, so that it need not move.
+        if (seen >= 1 && cy1 - under > w * 0.24f) {
+            // The two boats run their race again, and stop for a moment where it was decided.
+            float all = 3.2f, t = pageAge - 1.6f, stop = spot >= 0 && gains != null ? all * spot * 2 / Math.max(2, trackLength[0]) : 1e9f, hold = 1.5f;
+            float run = t < stop ? t : t < stop + hold ? stop : t - hold;
+            chart(signs, race.course, x0 + w * 0.07f, under + w * 0.02f, x1 - w * 0.07f, cy1 - w * 0.02f, lift, U.sat(run / all));
+            if (t > stop) {
+                float q = U.sat((t - stop) / 0.3f), beat = t < stop + hold ? 1 + 0.12f * U.sin(clock * 9) : 1;
+                signs2.wax(1);
+                signs2.sign("star", spotX, spotY, 0, w * 0.040f * q * beat, 0, true, 0.10f, 0);
+                signs2.dye(Livery.RED[0], Livery.RED[1], Livery.RED[2], 1);
+                signs2.sign("star", spotX, spotY, 0, w * 0.036f * q * beat, 0, true, 0, 0);
+            }
+        }
         if (won) {
-            float r = w * 0.095f * (0.7f + 0.3f * U.sat((pageAge - 1.0f) / 0.3f)), y = y1 - w * 0.215f + lift;
+            // Where the words need the room the prize is hung a little smaller.
+            float full = Math.min(w * 0.095f, (y1 - w * 0.085f - under) / 3.1f), r = full * (0.7f + 0.3f * U.sat((pageAge - 1.0f) / 0.3f)), y = y1 - w * 0.085f - full * 1.42f + lift;
             swatch(flat2, signs2, prize, w * 0.5f, y, r, true, 220);
             if (fresh && !worn) {
                 signs2.dye(0.05f, 0.10f, 1.0f, 1).kind(Paint.DOTS, 1.2f, 0);
@@ -1323,13 +1791,80 @@ float size = Math.min(w * 0.200f, h * 0.095f), ty = Math.max(top + size * 0.95f,
             }
             buttons.add(new Button(w * 0.5f, y, r * 1.3f, PRIZE, prize));
         } else if (!save.owns(prize)) swatch(flat2, signs2, prize, w * 0.5f, y1 - w * 0.150f + lift, w * 0.050f, false, 220);
-        float y = h - bottom - w * 0.21f, up = h * 0.3f * (float) Math.pow(1 - U.sat((pageAge - 0.4f) / 0.35f), 3);
+        float y = h - bottom - w * 0.235f, up = h * 0.3f * (float) Math.pow(1 - U.sat((pageAge - 0.4f) / 0.35f), 3);
         boolean more = save.passed(number) && number + 1 < Journey.RACES;
         // The way on is the big one: to the next race, or once more.
         seal(signs2, more ? "go" : "again", w * 0.5f, y + up, w * 0.145f * (1 + 0.02f * U.sin(clock * 2.6f)), Livery.RED, more ? GO : AGAIN, more ? number + 1 : 0, 0, 242);
         if (more) seal(signs2, "again", w * 0.19f, y + up + w * 0.03f, w * 0.085f, Livery.NIGHT, AGAIN, 0, 0, 244);
         else seal(signs2, "sail", w * 0.19f, y + up + w * 0.03f, w * 0.085f, Livery.NIGHT, TO_KIT, 0, 0, 244);
         seal(signs2, "cloths", w * 0.81f, y + up + w * 0.03f, w * 0.085f, Livery.NIGHT, TO_MAP, 0, 0, 246);
+        label(more ? "Next race" : "Again", w * 0.5f, y + up + w * 0.195f);
+        label(more ? "Again" : "Your boat", w * 0.19f, y + up + w * 0.165f);
+        label("Map", w * 0.81f, y + up + w * 0.165f);
+    }
+
+    private float spotX, spotY;
+
+    /** What the boat next to the player and the player gained on each other, the weightiest first, and the turtle's tip. */
+    private float reasons(boolean won, float x0, float x1, float y, float lift, float scale) {
+        float size = w * 0.046f;
+        ink(signs2);
+        signs2.print(won ? "Why you won:" : "Why you were behind:", x0, y + size + lift, size, 0);
+        flag(flat2, x1 - w * 0.035f, y + w * 0.004f + lift, w * 0.058f, looks[foe].livery, 235);
+        y += size * 1.62f;
+        int[] rows = Reasons.top(gains, 3, won, decided, won != ((won ? apart : -apart) - gains[Race.CREW] > 0));
+        for (int i = 0; i < rows.length; i++) {
+            int c = rows[i];
+            boolean good = gains[c] > 0;
+            float in = U.sat((pageAge - 1.2f - i * 0.25f) / 0.3f), yy = y + size + lift;
+            // Every line has its place from the start, so that nothing below moves.
+            y += size * 1.45f;
+            if (in <= 0) continue;
+            float[] d = good ? Livery.RED : INK;
+            if (c == decided) {
+                signs2.dye(Livery.RED[0], Livery.RED[1], Livery.RED[2], in);
+                signs2.sign("star", x0 + w * 0.020f, yy - size * 0.34f, 0, w * 0.027f, 0, true, 0, 0);
+            }
+            signs2.dye(d[0], d[1], d[2], in);
+            String s = (good ? "+" : "-") + tenths(Math.max(0.1f, U.abs(gains[c]) * scale)) + " s", t = good ? Reasons.gain(c, race, foe) : Reasons.loss(c, race, foe);
+            signs2.print(t, x0 + w * 0.058f, yy, Math.min(size, size * (x1 - x0 - w * 0.075f - Paint.wide(s, size)) / Paint.wide(t, size)), 0);
+            signs2.print(s, x1, yy, size, 2);
+        }
+        float rest = won ? apart : -apart;
+        for (int c : rows) rest -= gains[c];
+        if (rows.length > 0 && U.abs(rest) * scale >= 1) {
+            // So that the count adds up to the seconds between the two boats.
+            signs2.dye(INK[0], INK[1], INK[2], 0.8f * U.sat((pageAge - 1.2f - rows.length * 0.25f) / 0.3f));
+            signs2.print("All the rest", x0 + w * 0.058f, y + size * 0.85f + lift, size * 0.82f, 0);
+            signs2.print((rest > 0 ? "+" : "-") + tenths(U.abs(rest) * scale) + " s", x1, y + size * 0.85f + lift, size * 0.82f, 2);
+            y += size * 1.2f;
+        }
+        if (rows.length == 0) {
+            ink(signs2);
+            signs2.print("So close! Nothing between you.", x0, y + size + lift, size, 0);
+            y += size * 1.45f;
+        }
+        y += w * 0.018f;
+        if (!save.coach || tip < 0 || won && number == Journey.RACES - 1) return y;
+        int n = Reasons.lesson(tip);
+        float small = w * 0.043f, room = x1 - x0 - w * (n >= 0 ? 0.315f : 0.12f);
+        int lines = lines(Reasons.tip(tip), small, room);
+        float tall = Math.max(w * 0.115f, small * (1.30f * lines + 0.75f));
+        card(x0 - w * 0.025f, y + lift, x1 + w * 0.025f, y + tall + lift, 236);
+        turtle.draw(signs2, x0 + w * 0.040f, y + tall / 2 + lift, 0, w * 0.037f, 0.35f, true, 1);
+        ink(signs2);
+        say(signs2, Reasons.tip(tip), x0 + w * 0.105f, y + tall / 2 - small * (0.65f * lines - 1.0f) + lift, small, room, 0);
+        if (n >= 0) {
+            // The lesson that practises it is one tap away.
+            float a = x1 - w * 0.195f, yy = y + tall / 2 + lift, k = press != null && press.what == LEARN ? 0.004f : 0;
+            flat2.dye(Livery.SEA).area(237);
+            flat2.quad(a + w * k, yy - w * (0.036f - k), x1 + w * (0.005f - k), yy + w * (0.036f - k), 0, 0, 0.1f, 0.1f);
+            signs2.wax(1);
+            signs2.print("Try it", (a + x1 + w * 0.005f) / 2, yy + small * 0.35f, small * 0.95f, 1);
+            buttons.add(new Button(a + w * 0.05f, yy, w * 0.06f, LEARN, n));
+            buttons.add(new Button(x1 - w * 0.05f, yy, w * 0.06f, LEARN, n));
+        }
+        return y + tall;
     }
 
     // ---- The map: one cloth for every sea -----------------------------------------------------------------------

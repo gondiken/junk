@@ -12,7 +12,7 @@ public final class Art {
     public final Kind[] kinds;
     private final HashMap<String, Kind> byName = new HashMap<String, Kind>();
     private final HashMap<String, Skin> skins = new HashMap<String, Skin>();
-    private final Platform device;
+    final Platform device;
     private Gl gl;
     private static final class Job { String key, file; int w, h, half; byte[] a, b; boolean plain; }
     private final ArrayList<Job> todo = new ArrayList<Job>(), done = new ArrayList<Job>();

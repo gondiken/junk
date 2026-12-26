@@ -1,4 +1,9 @@
+Chango (signs and title):
 Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Chango'
+
+Andika Bold (the coach's words), as a picture of its letters:
+Copyright (c) 2004-2023 SIL International
+with Reserved Font Names "Andika" and "SIL"
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

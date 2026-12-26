@@ -102,11 +102,11 @@ public final class Checks {
         Random n = new Random(seed);
         boolean[] down = new boolean[4];
         float[] x = new float[4], y = new float[4];
-        int[] pages = new int[5];
+        int[] pages = new int[7];
         short[] ear = new short[1070];
         for (int f = 0; f < secs * 60; f++) {
             // Every page and many races get their share.
-            if (f % 600 == 0 && seed % 2 == 1) { if (f / 600 % 2 == 1) a.open(1 + f / 1200 % 2); else a.start(n.nextInt(36)); }
+            if (f % 600 == 0 && seed % 2 == 1) { if (f / 600 % 2 == 1) a.open(new int[]{App.MAP, App.SCHOOL, App.KIT}[f / 1200 % 3]); else a.start(n.nextInt(36)); }
             for (int i = 0; i < 4; i++) {
                 if (!down[i] && n.nextFloat() < 0.03f / (1 + 4 * i)) {
                     down[i] = true;
@@ -129,7 +129,7 @@ public final class Checks {
             pages[a.at]++;
             for (Boat b : a.race.boats) if (!(b.x == b.x && b.y == b.y && b.speed == b.speed)) throw new IllegalStateException("a boat has no place");
         }
-        System.out.println("careless " + secs + " s, frames on home, map, chest, race, result: " + java.util.Arrays.toString(pages));
+        System.out.println("careless " + secs + " s, frames on home, map, chest, race, result, lessons, after a lesson: " + java.util.Arrays.toString(pages));
     }
 
     /** Films at 60 pictures a second and names moments when much of the picture changes at once. */
@@ -139,12 +139,13 @@ public final class Checks {
         StringBuilder s = new StringBuilder("best");
         for (int i = 0; i < 36; i++) s.append(" 1");
         DesktopGl gl = new DesktopGl(w, h);
-        App a = app(gl, w, h, s + "\nbegun 1\n");
+        App a = app(gl, w, h, s + "\nbegun 1\nlessons 2 2 2 2 2 2 2 2 2 2\n");
         Random n = new Random(5);
-        String[] scenes = {"home", "chest", "map", "race 1", "race 9", "race 17", "race 21", "race 29", "race 35"};
+        String[] scenes = {"home", "chest", "map", "race 1", "race 9", "race 17", "race 21", "race 29", "race 35", "lesson 3", "lesson 7", "lesson 8"};
         for (int k = from; k < to; k++) {
             if (k < 3) a.open(new int[]{App.HOME, App.KIT, App.MAP}[k]);
-            else a.start(Integer.parseInt(scenes[k].substring(5)) - 1);
+            else if (scenes[k].startsWith("race")) a.start(Integer.parseInt(scenes[k].substring(5)) - 1);
+            else a.learn(Integer.parseInt(scenes[k].substring(7)) - 1);
             for (int i = 0; i < 40; i++) a.frame(1 / 60f);
             // A jump is one picture that differs from the last far more than its neighbours in time do.
             BufferedImage last = null, older = null;

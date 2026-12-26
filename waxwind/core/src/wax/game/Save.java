@@ -7,7 +7,10 @@ public final class Save {
     /** Things worn, by kind. */
     public final int[] worn = {0, 1, 2};
     public int race, ease = 1, pace = 1;
-    public boolean sound = true, music = true, buzz = true, begun, told;
+    public boolean sound = true, music = true, buzz = true, begun, told, coach = true;
+    /** Which of the turtle's lessons were given and which went well, and the last tip it gave. */
+    public final boolean[] given = new boolean[Lessons.COUNT], learnt = new boolean[Lessons.COUNT];
+    public int tip = -1;
     public float zoom = 1;
 
     public boolean owns(int g) { return g < 3 || best[g - 3] == 1; }
@@ -28,7 +31,10 @@ public final class Save {
         list(s, "best", best);
         list(s, "worn", worn);
         s.append("race ").append(race).append("\nease ").append(ease).append("\npace ").append(pace).append("\nsound ").append(sound ? 1 : 0).append("\nmusic ").append(music ? 1 : 0)
-            .append("\nbuzz ").append(buzz ? 1 : 0).append("\nbegun ").append(begun ? 1 : 0).append("\ntold ").append(told ? 1 : 0).append("\nzoom ").append(zoom).append('\n');
+            .append("\nbuzz ").append(buzz ? 1 : 0).append("\nbegun ").append(begun ? 1 : 0).append("\ntold ").append(told ? 1 : 0).append("\nzoom ").append(zoom)
+            .append("\ncoach ").append(coach ? 1 : 0).append("\ntip ").append(tip).append("\nlessons");
+        for (int i = 0; i < given.length; i++) s.append(' ').append(learnt[i] ? 2 : given[i] ? 1 : 0);
+        s.append('\n');
         return s.toString();
     }
 
@@ -57,6 +63,12 @@ public final class Save {
                 else if (q[0].equals("buzz")) s.buzz = q[1].equals("1");
                 else if (q[0].equals("begun")) s.begun = q[1].equals("1");
                 else if (q[0].equals("told")) s.told = q[1].equals("1");
+                else if (q[0].equals("coach")) s.coach = q[1].equals("1");
+                else if (q[0].equals("tip")) s.tip = Integer.parseInt(q[1]);
+                else if (q[0].equals("lessons")) for (int i = 1; i < q.length && i <= s.given.length; i++) {
+                    s.given[i - 1] = !q[i].equals("0");
+                    s.learnt[i - 1] = q[i].equals("2");
+                }
                 else if (q[0].equals("zoom")) s.zoom = Math.max(0.6f, Math.min(1.6f, Float.parseFloat(q[1])));
             } catch (RuntimeException e) {
                 // A damaged line costs only itself.

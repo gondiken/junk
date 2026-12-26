@@ -20,13 +20,24 @@ public final class Session {
     private float acc, simTime;
     private final World world;
     private final Game game;
-    // Replay ring: 8 seconds at 30 a second.
-    private static final int RN = 240;
+    // Replay ring: 12 seconds at 30 a second.
+    private static final int RN = 360;
     private final Scene[] ring = new Scene[RN];
     private int ringAt, ringN, recordStep;
     public boolean replaying;
     private float replayT, replayFrom, replayTo, replayEnd;
     private boolean replayDue;
+    /** The reason for the last goal, and where the replay stops to show it: seconds before now, or 0. */
+    public String why = "";
+    private float holdAt, held;
+    private Player holdOn;
+    private boolean holdOurs;
+    private int holds, told;
+    /** A word or two beside something that just went wrong. */
+    public String tag = "";
+    public float tagT = 9, tagX, tagZ;
+    private int cuts, hops, cutsSaid, hopsSaid;
+    private final float[] at = new float[2];
     /** Short message: goal, card, stage. */
     public String note = "", noteSub = "";
     public float noteT = 9;
@@ -35,6 +46,8 @@ public final class Session {
     public Player mate;
     /** Where a pass would go now. */
     public float passX, passZ;
+    /** How far along that pass gets before someone cuts it out; 1 when it arrives. */
+    public float cut = 1;
     private float netX, netY, netZ;
     public float crowdLevel;
     private float introT;
@@ -95,11 +108,11 @@ public final class Session {
             if (ctl != null) ctl.fill(pad);
             // The ball crossing the line is worth a second look, so time stretches for a moment.
             boolean slow = m.phase == Match.GOAL && m.phaseT < 0.22f && !m.cfg.practice;
-            acc += Math.min(dt, 0.1f) * (slow ? 0.35f : 1);
+            acc += Math.min(dt, 0.1f) * (m.drill != null ? m.drill.slow() : slow ? 0.35f : 1);
             // The crowd warms up as the ball nears either goal.
             if (m.phase == Match.PLAY) crowdLevel = Math.max(crowdLevel, 0.45f * U.smooth(Pitch.HL - 22, Pitch.HL - 6, Math.abs(m.ball.x)));
             boolean first = true;
-            while (acc >= Match.DT) {
+            while (acc >= Match.DT && !(m.drill != null && m.drill.over)) {
                 acc -= Match.DT;
                 prev.copy(cur);
                 m.setPad(m.cfg.human >= 0 ? pad : null);
@@ -114,7 +127,7 @@ public final class Session {
                     if (stride > 1.15f + sp * 0.10f) { stride = 0; if (sp > 2.5f) game.sound(Sfx.STEP, 0.05f + sp * 0.014f, 0.94f + (m.ticks() % 7) * 0.02f); }
                 }
                 cur.capture(m); cur.time = simTime;
-                events();
+                events(); tags();
                 if (++recordStep % 4 == 0 && (m.phase == Match.PLAY || m.phase == Match.GOAL || m.phase == Match.DEAD)) { ring[ringAt].copy(cur); ringAt = (ringAt + 1) % RN; ringN = Math.min(RN, ringN + 1); }
                 if (m.phase == Match.GOAL && replayDue && m.phaseT > 2.7f) { startReplay(); break; }
             }
@@ -143,6 +156,8 @@ public final class Session {
         if (m.cfg.human >= 0 && m.phase == Match.PLAY) lead = m.attacking() ? 4.5f : -1.5f;
         // Near their goal, look ahead so that the goal itself stays clear of the buttons.
         if (m.cfg.human >= 0 && m.attacking()) lead += 7 * U.smooth(Pitch.HL - 34, Pitch.HL - 20, m.ball.x);
+        // In a lesson everyone who matters is in view: ahead of the ball, or between it and your goal.
+        if (m.drill != null) lead = m.drill.id == kickabout.sim.Watch.CORNER ? lead : m.attacking() || m.owner == null && m.lastSide == 0 ? 8 : -4;
         lead += U.clamp(m.ball.vx * 0.18f, -3, 3);
         world.cam.follow(show.bx, show.bz, lead, aspect, dt);
     }
@@ -163,7 +178,7 @@ public final class Session {
 
     private void marks() {
         mate = null;
-        mk.controlled = mk.target = mk.carrier = -1; mk.landing = false; mk.aim = false;
+        mk.controlled = mk.target = mk.carrier = mk.cutter = -1; mk.place = false; mk.landing = false; mk.aim = false;
         Player c = m.controlled;
         if (m.isPens() || m.over() || c == null) return;
         if (m.phase == Match.GOAL || m.phase == Match.HALFTIME) return;
@@ -181,10 +196,15 @@ public final class Session {
             // With nobody there the ball still goes that way.
             passX = t != null ? t.x : U.clamp(c.x + dx * reach, 1 - Pitch.HL, Pitch.HL - 1); passZ = t != null ? t.z : U.clamp(c.z + dz * reach, 1 - Pitch.HW, Pitch.HW - 1);
             if (t != null) { mk.target = fig(t); mate = t; }
+            // A low ball stops where someone will cut it out.
+            Player x = high ? null : m.cutter(c, passX + (t != null ? t.vx * 0.4f : 0), passZ + (t != null ? t.vz * 0.4f : 0));
+            cut = x == null ? 1 : m.cutAt;
+            if (x != null && m.phase == Match.PLAY) mk.cutter = fig(x);
         } else if (!m.attacking() && m.phase == Match.PLAY) {
             mate = m.nextDefender();
             if (m.owner != null && m.owner.side != c.side && m.owner.state != Player.HOLD) mk.carrier = fig(m.owner);
         }
+        if (m.drill != null && m.drill.place(at)) { mk.place = true; mk.placeX = at[0]; mk.placeZ = at[1]; mk.placeColor = 0xFFD257; }
         // Show where a high ball will land.
         if (m.owner == null && m.phase == Match.PLAY && (m.ball.y > 2.2f || m.ball.vy > 5)) {
             float y = m.ball.y - 0.9f, vy = m.ball.vy, g = Pitch.GRAVITY;
@@ -241,7 +261,11 @@ public final class Session {
         if (e.v > 0.5f) { say("Scored", e.p == null ? "" : e.p.info.name); return; }
         Match.Goal g = m.goals.isEmpty() ? null : m.goals.get(m.goals.size() - 1);
         if (m.isPens()) { say("Goal", e.p.info.name + " from the spot"); return; }
+        if (m.drill != null) return;
         big = ours && m.cfg.human >= 0;
+        why = g == null || !game.set.coach || m.cfg.practice || m.cfg.human < 0 ? "" : kickabout.sim.Watch.say(g.why, ours);
+        holdAt = 0;
+        if (g != null && game.set.coach && holds < 2 && (told >> g.why & 1) == 0 && g.before > 0.35f) { holdAt = g.before; holdOn = g.look; holdOurs = ours; }
         if (g != null) say("Goal", g.own ? g.name + ", own goal" : g.name + (m.cfg.practice ? "" : "  " + g.minute + "'"));
         replayDue = game.set.replays && !m.cfg.practice;
         replayEnd = m.ball.x > 0 ? 1 : -1;
@@ -252,13 +276,18 @@ public final class Session {
     private void startReplay() {
         replayDue = false;
         if (ringN < 60) return;
-        replaying = true;
+        replaying = true; whyA = 0;
         fade = 1;
         world.cam.cut(); world.clearTrail(); world.clearPaper();
         // From about three seconds before the ball crossed the line to just after.
         replayTo = 1.0f; replayT = 0; replayFrom = 0;
         float goalAge = 2.7f;
-        replayFrom = Math.min(ringN / 30f - 0.1f, goalAge + 3.2f);
+        if (holdAt > 0) holdAt += goalAge;
+        replayFrom = Math.min(ringN / 30f - 0.1f, Math.max(goalAge + 3.2f, holdAt > 0 ? holdAt + 1.1f : 0));
+        held = 0;
+        // Only when there is a moment's run-up to it, or nobody would know what they are looking at.
+        if (holdAt > replayFrom - 0.5f) holdAt = 0;
+        if (holdAt > 0) { holds++; told |= 1 << m.goals.get(m.goals.size() - 1).why; }
         replayTo = goalAge - 0.9f;
     }
 
@@ -266,6 +295,8 @@ public final class Session {
         float age = replayFrom - replayT;
         // Slow down for the finish.
         float sp = age < 2.7f + 1.0f ? 0.5f : 0.95f;
+        boolean stop = holdAt > 0 && age <= holdAt && held < HOLD;
+        if (stop) { held += dt; sp = 0; }
         replayT += dt * sp;
         age = replayFrom - replayT;
         if (age <= replayTo) { endReplay(); }
@@ -276,8 +307,29 @@ public final class Session {
         show.blend(a, b, f);
         world.cam.replay(show.bx, show.by, show.bz, replayEnd, dt);
         world.wind(-1, 0);
-        world.draw(show, null, dt * sp, aspect);
+        mk.controlled = mk.target = mk.carrier = mk.cutter = -1; mk.aim = mk.landing = mk.place = false;
+        if (stop) {
+            int o = holdOn != null ? fig(holdOn) * Scene.F : -1;
+            mk.place = true; mk.placeX = o >= 0 ? show.fig[o] : show.bx; mk.placeZ = o >= 0 ? show.fig[o + 2] : show.bz; mk.placeColor = holdOurs ? 0xFFD257 : 0xE8502F;
+        }
+        whyA = holdAt == 0 || held > 0 ? Math.min(1, whyA + dt * 5) : 0;
+        world.draw(show, mk, dt * sp, aspect);
     }
+
+    /** How long a replay stands still, and how far the reason has appeared. */
+    private static final float HOLD = 1.5f;
+    public float whyA;
+
+    /** Says so when a pass is cut out or a slide comes too soon; three times each is enough for one match. */
+    private void tags() {
+        tagT += Match.DT;
+        kickabout.sim.Watch w = m.watch;
+        boolean c = w.cut > cuts, h = w.hops > hops;
+        cuts = w.cut; hops = w.hops;
+        if (!game.set.coach || m.drill != null || m.cfg.human < 0) return;
+        if (c && cutsSaid < 3) { cutsSaid++; tag("Cut out"); } else if (h && hopsSaid < 3) { hopsSaid++; tag("Too soon"); }
+    }
+    private void tag(String s) { tag = s; tagT = 0; tagX = m.ball.x; tagZ = m.ball.z; }
 
     private void endReplay() {
         if (!replaying) return;

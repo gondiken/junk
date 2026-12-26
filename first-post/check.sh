@@ -9,6 +9,10 @@ javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "lib/*" -d build/d
 run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp "build/desk:lib/*" "$@"; }
 P=""; for p in 0 1 2 3; do run far.game.Checks rules $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
 run far.game.Checks sound
+# The songs: every note against its chord, and how loud each is.
+run far.audio.Band
+# Nothing goes through anybody, headers are fought for, and few go in from afar.
+run far.desktop.Duel
 run far.desktop.Limbs 0 80
 run far.desktop.Shoves 0 80
 # Lines drawn by a shaky finger, and two fingers on the view.

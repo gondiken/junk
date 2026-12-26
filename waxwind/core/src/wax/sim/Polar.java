@@ -20,7 +20,7 @@ public final class Polar {
                     float ax = -U.sin(h) * v, ay = -air - U.cos(h) * v, f2 = ax * ax + ay * ay;
                     float felt = U.wrap((float) Math.atan2(-ax, -ay) - h);
                     float skim = 1.10f - 0.24f * U.step(4.5f, 8f, v), d = Boat.drive(felt);
-                    v = Math.max(0, v + (0.034f * (f2 * d - skim * v * v) - 0.02f * v) * 0.1f);
+                    v = Math.max(0, v + (0.034f * (f2 * d - skim * v * v) - 0.02f * v - Boat.spray(v)) * 0.1f);
                 }
                 SPEED[w][a] = v;
                 float made = v * U.cos(h);

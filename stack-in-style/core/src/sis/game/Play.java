@@ -14,7 +14,10 @@ public final class Play extends Scene implements Pile.Listener {
     private final App app;
     private final Draw d;
     final Road.Stop stop;
-    public final Pile pile;
+    public Pile pile;
+    /** A lesson, and the match it comes before, if any. */
+    final Drill drill;
+    private final Road.Stop then;
     private final Face[] face;
     private final Bits bits = new Bits();
     private final Random rnd;
@@ -58,9 +61,11 @@ public final class Play extends Scene implements Pile.Listener {
     private float hint;
     private int knocks;
 
-    Play(App a, Road.Stop s) {
-        app = a; d = a.d; stop = s;
-        solo = s.kind != Road.DUEL && s.kind != Road.TWO;
+    Play(App a, Road.Stop s) { this(a, s, null, null); }
+    Play(App a, int lesson, Road.Stop then, int place) { this(a, Road.lesson(lesson, place), new Drill(lesson), then); }
+    private Play(App a, Road.Stop s, Drill drill, Road.Stop then) {
+        app = a; d = a.d; stop = s; this.drill = drill; this.then = then;
+        solo = s.kind != Road.DUEL && s.kind != Road.TWO && drill == null;
         int n = s.kind == Road.TWO ? 2 : 1 + s.rivals.length;
         rnd = new Random(s.index < 0 ? System.nanoTime() : s.index * 977L + a.save.get("tries" + s.index, 0) * 31L);
         pile = new Pile(a.art.kinds, s.base, n);
@@ -86,7 +91,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (s.kind == Road.BELL || s.kind == Road.ALL || s.kind == Road.SAVE) for (int k : s.set) bag.add(k);
         pile.turn = s.kind == Road.DUEL && s.index > 0 ? Math.abs(rnd.nextInt()) % n : 0;
         if (s.kind == Road.TALL) bestBefore = a.save.get("tall" + s.place, 0);
-        fill();
+        if (drill != null) round(); else fill();
         layout();
     }
 
@@ -100,6 +105,7 @@ public final class Play extends Scene implements Pile.Listener {
     private boolean listed() { return stop.kind == Road.BELL || stop.kind == Road.ALL || stop.kind == Road.SAVE; }
 
     private void fill() {
+        if (drill != null) return;
         for (int i = 0; i < 3; i++) if (tray[i] < 0) {
             if (bag.isEmpty() && !listed()) {
                 for (int k : stop.set) bag.add(k);
@@ -118,20 +124,18 @@ public final class Play extends Scene implements Pile.Listener {
         for (int a : stop.set) if (a == 15) k.add("egg_0");
         for (Face f : face) for (int i = 0; i < 4; i++) k.add(f.kind.name + "_" + i);
         String[] base = {"melon", "boat", "plank", "saw", "sled", "crescent"};
-        k.add(base[stop.base] + "_0");
+        k.add(base[drill != null ? drill.pose().base : stop.base] + "_0");
         for (int i = 0; i < face.length; i++) { k.add("bow_" + i); k.add("seat_" + i); }
         for (String s : new String[]{"drum_0", "stool_0", "crown_0", "saw_0", "egg_0", "rabbit_" + app.save.coat(4), "back_0", "again_0", "next_0", "w_win_0", "w_lose_0"}) k.add(s);
-        if (stop.index >= 0 && stop.index <= 1) { k.add("w_drag_0"); k.add("w_turn_0"); k.add("w_go_0"); }
-        if (stop.kind == Road.BELL) { k.add("bell_0"); k.add(s_bells() ? "w_bells_0" : "w_bell_0"); }
-        if (stop.kind == Road.ALL) k.add("w_all_0");
-        if (stop.kind == Road.SAVE) k.add("w_quiet_0");
-        k.add("t_Z_0"); if (stop.index >= 0 && stop.index < 6) k.add("w_gentle_0");
+        if (coached()) for (int i = 0; i < 4; i++) k.add("owl_" + i);
+        if (drill != null) { k.add("star_0"); for (Drill.Pose p : Drill.POSE[drill.kind]) k.add(base[p.base] + "_0"); }
+        if (stop.kind == Road.BELL) { k.add("bell_0"); }
+        k.add("t_Z_0");
         if (stop.kind == Road.TALL) { k.add("w_record_0"); for (int i = 0; i < 10; i++) k.add("n_" + i + "_0"); }
         if (stop.prize == Road.ANIMAL) { k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("w_new_0"); }
         if (stop.prize == Road.COAT) { k.add(app.art.kinds[stop.prizeId].name + "_1"); k.add(app.art.kinds[stop.prizeId].name + "_0"); k.add("pot_0"); k.add("w_coat_0"); }
         if (stop.prize == Road.HEAD) { k.add(Road.HEAD_NAME[stop.prizeId] + "_1"); k.add("w_head_0"); }
     }
-    private boolean s_bells() { return stop.bells.length > 2; }
     int place() { return stop.place; }
 
     void layout() { u = app.u; cx = app.w / 2; gy = app.ground(); }
@@ -150,15 +154,19 @@ public final class Play extends Scene implements Pile.Listener {
     /** The three cushions lie between a player and the middle, or in front when three play. */
     private float seatX(int side, int seat) { if (face.length < 3) return faceX(side) + (side == 0 ? 1 : -1) * (0.98f + 0.67f * Math.min(seat, 2)) * u; return faceX(side) + (Math.min(seat, 3) - 1) * 0.58f * u; }
 
-    private boolean mine() { return pile.phase == Pile.READY && result == 0 && (pile.turn == 0 || stop.kind == Road.TWO); }
+    private boolean mine() { return pile.phase == Pile.READY && result == 0 && pause <= 0 && again == null && pending == null && ending == 0 && (pile.turn == 0 || stop.kind == Road.TWO); }
     private float baseTop() { return pile.world.base.body.y; }
 
     // ---- Fingers -------------------------------------------------------------------------------------------------
 
     void down(int id, float x, float y) {
         if (Math.hypot(x - backX(), y - backY()) < 0.62f * u) { pressed = 0; app.sound.tap(); return; }
+        if (coached() && result == 0 && Math.hypot(x - app.w + backX(), y - backY()) < 0.62f * u) { pressed = drill != null ? 3 : 2; app.sound.tap(); return; }
+        if (again != null) { endLook(); app.sound.tap(); return; }
+        if (ending != 0 && said != null) { said = null; app.sound.tap(); return; }
         if (result != 0) {
-            if (since > goTime() && Math.abs(x - cx) < 1.1f * u && Math.abs(y - goY()) < 0.95f * u) { pressed = 1; app.sound.tap(); }
+            if (since > goTime() && Math.abs(x - goX()) < 1.1f * u && Math.abs(y - goY()) < 0.95f * u) { pressed = 1; app.sound.tap(); }
+            else if (advice != null && adviceFor >= 0 && since > goTime() && x < goX() - 1.1f * u && Math.abs(y - goY()) < 1.0f * u) { pressed = 4; app.sound.tap(); }
             return;
         }
         if (held >= 0 && finger >= 0 && id != finger && second < 0) { second = id; sx = x; sy = y; spinFrom = (float) Math.atan2(y - fy, x - fx); spinMoved = 0; spinTime = 0; return; }
@@ -208,7 +216,10 @@ public final class Play extends Scene implements Pile.Listener {
             int p = pressed; pressed = -1;
             if (cancel) return;
             if (p == 0 && Math.hypot(x - backX(), y - backY()) < 0.8f * u) back();
-            if (p == 1 && Math.abs(x - cx) < 1.3f * u && Math.abs(y - goY()) < 1.2f * u) { if (result == 2 || stop.kind >= Road.TALL) app.play(stop); else app.home(paid ? stop.index : -1); }
+            if (p == 2 && Math.hypot(x - app.w + backX(), y - backY()) < 0.8f * u) { endLook(); app.save.set("coach", app.save.coach() ? 0 : 1); coachSays(app.save.coach() ? "I will help you." : "I will be quiet. Tap me to wake me.", 2.4f); }
+            if (p == 3 && Math.hypot(x - app.w + backX(), y - backY()) < 0.8f * u) leave();
+            if (p == 4 && x < goX() - 0.8f * u && Math.abs(y - goY()) < 1.2f * u) { Play l = new Play(app, adviceFor, result == 2 ? stop : null, stop.place); if (result == 1) { l.homeward = true; l.homeTo = paid ? stop.index : -1; } app.go(l); }
+            if (p == 1 && Math.abs(x - goX()) < 1.3f * u && Math.abs(y - goY()) < 1.2f * u) { if (result == 2 || stop.kind >= Road.TALL) app.play(stop); else app.home(paid ? stop.index : -1); }
             return;
         }
         if (id == second) { second = -1; if (!cancel && spinTime < 0.3f && spinMoved < 0.16f * u) { haWant -= (float) Math.PI / 4; turned = true; app.sound.turn(); } return; }
@@ -228,6 +239,8 @@ public final class Play extends Scene implements Pile.Listener {
 
     private float reachOut;
     private void release() {
+        if (coached() && drill == null) study(new Why(pile.copy(), held, hx, hy, ha, tray.clone()));
+        dropX = hx; dropA = ha; dropLow = hy - pile.world.landing(app.art.kinds[held].shape, hx, pile.top() + app.art.kinds[held].shape.reach + 0.3f, ha) < 0.2f; tilt = pile.world.base.body.a; fellBefore = pile.fallen[pile.turn]; calmedNow = leaptNow = wokeNow = 0; mover = pile.turn;
         Body b = pile.drop(held, hx, hy, ha);
         b.ox = hx; b.oy = hy; b.oa = ha;
         tray[heldSlot] = -1; held = -1; finger = -1; second = -1; blind();
@@ -261,9 +274,10 @@ public final class Play extends Scene implements Pile.Listener {
         if (fly < 1) { fly = Math.min(1, fly + dt * 5); float e = ease(fly); hx = fromX + (hx - fromX) * e; hy = fromY + (hy - fromY) * e; if (e < 0.9f) ghost = -99; }
     }
 
-    void back() { app.home(-1); }
+    void back() { if (drill != null) { seen(); if (then == null && !homeward) app.school(stop.place); else app.home(-1); } else app.home(-1); }
     private float backX() { return 0.62f * u; }
     private float backY() { return app.h - app.top - 0.62f * u; }
+    private float goX() { return advice != null ? app.w - 1.05f * u : cx; }
     private float goY() { return app.bottom + 1.15f * u; }
 
     // ---- Every frame ---------------------------------------------------------------------------------------------
@@ -280,18 +294,28 @@ public final class Play extends Scene implements Pile.Listener {
         float wide = held >= 0 && lifted ? Math.max(2.7f, reachOut) : 2.7f;
         for (Body b : pile.world.bodies) if (!b.touchedGround && b.y > baseTop() - 0.6f) for (float[] p : b.shape.piece) for (int i = 0; i < p.length; i += 2) wide = Math.max(wide, Math.abs(b.worldX(p[i], p[i + 1])));
         float goal = Math.min(Math.min(1.2f, room / need), 3.3f / Math.min(3.9f, wide));
+        // While looking back, all that is dropped stays below the coach's words.
+        if (again != null) goal = Math.max(0.35f, Math.min(goal, (room - 2.6f) / (Math.max(pile.top(), Math.max(again.w.y, again.w.betterY)) + 1.1f)));
         // Room for the prize above the pile.
         if (since > 0.9f && (paid || stop.kind == Road.TWO)) goal = Math.max(0.35f, Math.min(goal, (room - 6.2f) / (pile.top() + 0.2f)));
         zoom += (goal - zoom) * Math.min(1, dt * (goal < zoom ? 4 : 1.2f));
-        run(dt);
+        if (said != null && again == null && (sayFor -= dt) <= 0) said = null;
+        sayIn = Math.min(1, sayIn + dt * 4);
+        if (drill != null) lesson(dt);
+        if (again != null) lookAgain(dt); else run(dt);
+        if (result == 0) reasons();
+        if (result == 0 && ending != 0 && pending == null && again == null && said == null) end(ending);
         nod += dt;
         if (reach && finger >= 0 && !lifted && held < 0 && mine() && pressTime > 0.2f) lift();
         if (held >= 0 && finger >= 0 && lifted) steer(dt);
-        if (result == 0 && pile.phase == Pile.READY) ready(dt);
+        if (result == 0 && pile.phase == Pile.READY && pause <= 0 && again == null && pending == null) ready(dt);
         app.sound.heat(result != 0 ? 0 : Math.max(0, Math.min(1, (pile.top() - 3.2f) / 4f + (Math.abs(pile.world.base.body.a) / pile.world.base.most - 0.5f) * 0.5f)));
         for (Face f : face) f.tick(dt);
         for (int i = lost.size() - 1; i >= 0; i--) { Fallen f = lost.get(i); if ((f.wait -= dt) < 0 && f.k < 1) { f.k = Math.min(1, f.k + dt * 2.1f); if (f.k >= 1) app.sound.sit(f.seat); } }
+        Pile real = pile; float keep = acc;
+        if (again != null) { pile = again.p; acc = again.acc; }
         draw(dt);
+        pile = real; acc = keep;
     }
 
     private void run(float dt) {
@@ -306,7 +330,7 @@ public final class Play extends Scene implements Pile.Listener {
             for (Body b : pile.down) seat(b);
             pile.down.clear();
             if (was != Pile.READY && pile.phase == Pile.READY) { leaps.clear(); settled(); }
-            if (pile.loser >= 0 && result == 0) end(solo ? stop.kind == Road.TALL ? 3 : 2 : stop.kind == Road.TWO ? 3 : pile.loser == 0 ? 2 : 1);
+            if (pile.loser >= 0 && result == 0 && ending == 0) over(solo ? stop.kind == Road.TALL ? 3 : 2 : stop.kind == Road.TWO ? 3 : pile.loser == 0 ? 2 : 1);
         }
         if (guard >= 4) acc = 0;
     }
@@ -314,6 +338,7 @@ public final class Play extends Scene implements Pile.Listener {
     /** One more animal beside a player. */
     private void seat(Body b) {
         if (b.kind == Kind.EGG_KIND) { bits.burst(px(b.x), py(b.y), u, 8, 2, true); return; }
+        if (drill != null) { gone.add(new float[]{b.kind, px(b.x), py(b.y), b.a, b.x * 0.9f, 3.2f, 2.4f}); face[b.side].feel(Face.SULK, 1.6f); return; }
         Fallen f = new Fallen();
         f.kind = b.kind; f.side = b.side; f.x0 = px(b.x); f.y0 = py(b.y); f.a = b.a;
         int n = 0;
@@ -332,6 +357,8 @@ public final class Play extends Scene implements Pile.Listener {
     private final ArrayList<float[]> gone = new ArrayList<float[]>();
 
     private void settled() {
+        if (drill != null) { judged(); return; }
+        if (why != null) { all.add(why); really.add(pile.fallen[mover] - fellBefore); pending = why; why = null; }
         fill();
         if (stop.kind == Road.TALL) score = Math.max(score, pile.height());
         boolean all = bell.length > 0;
@@ -354,7 +381,7 @@ public final class Play extends Scene implements Pile.Listener {
             Brain b = stop.brains[pile.turn - 1];
             brain = new Brain(b.style, b.tries, b.shake * (1 + 0.22f * soften), Math.min(1, b.careless + 0.1f * soften));
             final Brain br = brain;
-            thinker = new Thread(new Runnable() { public void run() { thought = br.think(copy, offer, new Random(seed)); } }, "rival");
+            thinker = new Thread(new Runnable() { public void run() { thought = drill != null ? Drill.careless(copy, offer, new Random(seed)) : br.think(copy, offer, new Random(seed)); } }, "rival");
             thinker.setDaemon(true);
             thinker.start();
         }
@@ -379,7 +406,25 @@ public final class Play extends Scene implements Pile.Listener {
     }
     private static float ease(float x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
 
+    /** Decided. With the coach awake it is first said, and perhaps shown, why the last one fell. */
+    private void over(int r) {
+        if (!coached() || drill != null || !app.save.coach() || why == null) { end(r); return; }
+        keep(r); ending = r; pending = why; why = null; pendingFor = 0; held = -1; finger = second = -1; blind();
+    }
+    private int ending;
+    private boolean kept;
+    /** Books the win or the loss, once, as soon as it is decided: whoever leaves during the coach's last words keeps it. */
+    private void keep(int r) {
+        if (kept) return;
+        kept = true;
+        if (r == 1 && stop.index >= 0) {
+            app.save.set("tries" + stop.index, 0);
+            if (app.save.won() == stop.index) { paid = true; app.save.set("won", stop.index + 1); }
+        }
+        if (r == 2 && stop.index >= 0) app.save.set("tries" + stop.index, app.save.get("tries" + stop.index, 0) + 1);
+    }
     private void end(int r) {
+        ending = 0;
         result = r; since = 0; held = -1; finger = -1;
         if (brain != null) brain.stop = true;
         int glad = r == 1 ? 0 : r == 2 ? solo ? -1 : 1 : stop.kind == Road.TWO ? 1 - pile.loser : 0;
@@ -389,12 +434,9 @@ public final class Play extends Scene implements Pile.Listener {
             face[i].turn = false; face[i].jumping = won && (i == glad || r != 1); face[i].feel(won ? Face.GLAD : Face.SULK, 60);
         }
         if (stop.kind == Road.TALL && score > bestBefore) app.save.set("tall" + stop.place, score);
-        if (r == 1 && stop.index >= 0) {
-            app.save.set("tries" + stop.index, 0);
-            if (app.save.won() == stop.index) { paid = true; app.save.set("won", stop.index + 1); }
-        }
-        if (r == 2 && stop.index >= 0) app.save.set("tries" + stop.index, app.save.get("tries" + stop.index, 0) + 1);
+        keep(r);
         if (r == 2) app.sound.lose(); else { app.sound.win(); }
+        again = null; said = null; summed = false;
     }
 
     public void event(int what, Body b, float s) {
@@ -405,8 +447,9 @@ public final class Play extends Scene implements Pile.Listener {
             app.sound.knock(s, pan, b == pile.world.base.body ? 3 : b.mass);
             if (s > 2.6f) { bits.burst(px(b.x), py(b.y) - 0.3f * u, u, (int) Math.min(7, s), 1.6f, true); app.device.tick(Math.min(1, s / 9)); }
         } else if (what == Pile.FELL) { bits.burst(px(b.x), py(0.1f), u, 12, 2.6f, true); app.sound.fell(pan); app.sound.call(b.kind, pan, 0.5f); app.device.tick(0.8f); if (result == 0 && b.side >= 0) face[b.side].feel(Face.SHOCK, 1.1f); }
-        else if (what == Pile.WOKE) { b.giveSpeed = 2; wokeAt(b); app.sound.wake(b.kind, pan); app.device.tick(0.4f); }
-        else if (what == Pile.LEAPT) { b.giveSpeed = 3; app.sound.hop(pan); bits.burst(px(b.x), py(b.y) - 0.3f * u, u, 5, 1.4f, true); }
+        else if (what == Pile.WOKE) { wokeNow++; b.giveSpeed = 2; wokeAt(b); app.sound.wake(b.kind, pan); app.device.tick(0.4f); }
+        else if (what == Pile.CALMED) { calmedNow++; app.sound.snore(pan); bits.burst(px(b.x), py(b.y) + 0.4f * u, u, 7, 1.5f, false); }
+        else if (what == Pile.LEAPT) { leaptNow++; b.giveSpeed = 3; app.sound.hop(pan); bits.burst(px(b.x), py(b.y) - 0.3f * u, u, 5, 1.4f, true); }
         else if (what == Pile.HOPPED) { b.giveSpeed = 3; app.sound.hop(pan); }
         else if (what == Pile.PRICKED) { b.giveSpeed = 3; app.sound.prick(pan); }
         else if (what == Pile.STUCK) app.sound.stick(pan);
@@ -429,7 +472,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (g.type == Base.HANG && !casting && py(g.py) < app.h + u) { d.cord(px(g.px), py(g.py) - 0.05f * s, px(g.px), app.h + u, 0.13f * s, 0xb98a55, 1); d.cord(px(g.px - 0.2f), py(g.py), px(g.px + 0.2f), py(g.py), 0.20f * s, 0xa87848, 1); }
         if (g.type == Base.TIP) { if (!casting) d.smudge(cx, py(0), 0.72f * s, 0.12f * s, 0.5f); d.figure(app.art.kind("drum"), 0, cx, py(0) - 0.02f * s, s * 1.03f, 0); }
         else if (!casting) d.smudge(px(x), py(0.0f), (g.type == Base.HANG ? 2.0f : 1.5f) * s, 0.13f * s, g.type == Base.HANG ? 0.25f : 0.5f);
-        Kind k = app.art.kind(new String[]{"melon", "boat", "plank", "saw", "sled", "crescent"}[stop.base]);
+        Kind k = app.art.kind(new String[]{"melon", "boat", "plank", "saw", "sled", "crescent"}[drill != null ? drill.pose().base : stop.base]);
         d.near = 0.9f;
         d.figure(k, 0, px(x), py(y), s, a, false, k.shape.cx, k.shape.cy, 1, 1);
         float worry = Math.abs(b.a) / g.most;
@@ -444,13 +487,14 @@ public final class Play extends Scene implements Pile.Listener {
                 // Fast asleep, breathing; one that is about to be woken blinks up at what comes.
                 boolean peek = held >= 0 && peekers.contains(o);
                 open = peek ? 0.75f : -1; breath = 0.022f * (float) Math.sin(t * 1.9f + o.order * 2.1f);
+            } else if (up && held >= 0 && soothed.contains(o)) { open = 0.2f; breath = 0.022f * (float) Math.sin(t * 1.9f + o.order); up = false;
             } else if (up) { open = 1.3f; gx = px(ox + o.leap * 9); gy = py(oy + 5); float itch = (float) Math.sin(t * 7 + o.order); breath = 0.05f * itch * Math.abs(itch); }
             if (o.touchedGround) open = 1.2f;
             float shiver = up ? 0.012f * (float) Math.sin(t * 46 + o.order) : worry > 0.8f && pile.phase == Pile.READY ? 0.006f * (float) Math.sin(t * 38 + o.order) : 0;
             app.animal(o.kind, px(ox + shiver), py(oy), s, oa, gx, gy, open, breath + Math.max(-0.07f, Math.min(0.12f, o.give)));
         }
         d.near = 0; traced = false;
-        if (!casting && (result == 0 || pile.hush && result == 2 && since < 2)) for (int n = 0; n < pile.world.bodies.size(); n++) { Body o = pile.world.bodies.get(n); if (o.kind < 0 || o.touchedGround) continue; if (o.woken >= 0) path(o, o.leap, 1); else if (held >= 0 && peekers.contains(o)) path(o, ways.get(peekers.indexOf(o)), 0.6f); else if (o.asleep) dream(o); }
+        if (!casting && (result == 0 || pile.hush && result == 2 && since < 2)) for (int n = 0; n < pile.world.bodies.size(); n++) { Body o = pile.world.bodies.get(n); if (o.kind < 0 || o.touchedGround) continue; if (o.woken >= 0 && held >= 0 && soothed.contains(o)) dream(o); else if (o.woken >= 0) path(o, o.leap, 1); else if (held >= 0 && peekers.contains(o)) path(o, ways.get(peekers.indexOf(o)), 0.6f); else if (o.asleep) dream(o); }
     }
 
     /** The sleepers that the animal in hand would wake if let go here, the way each would go, and what is being worked out. */
@@ -463,12 +507,15 @@ public final class Play extends Scene implements Pile.Listener {
     private void foresee() {
         if (forecast == null) { forecast = new Pile.Forecast(pile, held, hx, hy, ha); castX = hx; castY = hy; castA = ha; }
         if (!forecast.run(20)) return;
-        ArrayList<Integer> w = new ArrayList<Integer>(); ArrayList<Body> who = forecast.woken(w); forecast = null;
+        ArrayList<Integer> w = new ArrayList<Integer>(); ArrayList<Body> who = forecast.woken(w), calm = forecast.calmed(); forecast = null;
         // The pile sways a little by itself: while the finger rests, one that may wake stays warned, so that nothing blinks.
-        if (Math.abs(castX - restX) + Math.abs(castY - restY) + Math.abs(castA - restA) > 0.06f) { restX = castX; restY = castY; restA = castA; peekers.clear(); ways.clear(); }
+        if (Math.abs(castX - restX) + Math.abs(castY - restY) + Math.abs(castA - restA) > 0.06f) { restX = castX; restY = castY; restA = castA; peekers.clear(); ways.clear(); soothed.clear(); }
+        for (Body b : calm) if (!soothed.contains(b)) soothed.add(b);
         for (int i = 0; i < who.size(); i++) if (!peekers.contains(who.get(i))) { peekers.add(who.get(i)); ways.add(w.get(i)); }
     }
-    private void blind() { peeking = false; peekers.clear(); ways.clear(); forecast = null; restX = 99; }
+    /** Those awake that the animal in hand would calm if let go here. */
+    private final ArrayList<Body> soothed = new ArrayList<Body>();
+    private void blind() { soothed.clear(); peeking = false; peekers.clear(); ways.clear(); forecast = null; restX = 99; }
     /** Where those awake would go if they jumped now: worked out once a turn, for each by its place in line. */
     private boolean traced;
     private float tracedAt;
@@ -548,6 +595,7 @@ public final class Play extends Scene implements Pile.Listener {
         if (held < 0) sayings();
         bits.draw(d, dt, u);
         if (result != 0) finale(dt);
+        coach(dt);
         float p = pressed == 0 ? 0.88f : 1;
         d.prop("back", 0, backX(), backY(), 0.92f * u * p, 0);
     }
@@ -572,9 +620,15 @@ public final class Play extends Scene implements Pile.Listener {
     }
 
     private void people(float lookX, float lookY) {
-        for (int i = 0; i < face.length; i++) {
+        if (drill != null) for (int i = 0; i < drill.need; i++) {
+            // One star for each time it worked.
+            float x = cx + (i - (drill.need - 1) / 2f) * 0.62f * u, y = seatRow() + 0.32f * u;
+            if (i >= drill.got) { d.mix = 0.78f; d.mixR = 0.16f; d.mixG = 0.10f; d.mixB = 0.12f; }
+            d.prop("star", 0, x, y, 0.52f * u * (i == drill.got - 1 ? 1 + 0.35f * Math.max(0, Math.min(1, pause)) : 1), 0.05f * (float) Math.sin(t * 2 + i)); d.plainLook();
+        }
+        for (int i = 0; i < face.length && drill == null; i++) {
             float x = faceX(i);
-            for (int n = 0; n < pile.seats; n++) { d.smudge(seatX(i, n), seatRow() + 0.02f * u, 0.32f * u, 0.06f * u, 0.35f); float z = (face.length > 2 ? 0.60f : 0.70f) * u, y = seatRow() + 0.10f * u;
+            for (int n = 0; n < (again != null ? again.seats : pile.seats); n++) { d.smudge(seatX(i, n), seatRow() + 0.02f * u, 0.32f * u, 0.06f * u, 0.35f); float z = (face.length > 2 ? 0.60f : 0.70f) * u, y = seatRow() + 0.10f * u;
                 // A pale rim, so that they show on a cloth of any colour.
                 d.mix = 0.92f; d.mixR = 0.98f; d.mixG = 0.90f; d.mixB = 0.72f; d.prop("seat", Math.min(2, i), seatX(i, n), y, z * 1.10f, 0); d.plainLook();
                 d.prop("seat", Math.min(2, i), seatX(i, n), y, z * 0.97f, 0); }
@@ -638,19 +692,17 @@ public final class Play extends Scene implements Pile.Listener {
 
     /** Two or three words, only while they are news, and a fingertip that shows the first move. */
     private void sayings() {
-        if (result != 0) return;
+        if (result != 0 || drill != null || said != null || again != null) return;
         String w = null;
-        if (stop.kind == Road.BELL && turnsTaken == 0) w = bell.length > 2 ? "w_bells" : "w_bell";
-        if (stop.kind == Road.ALL && turnsTaken == 0) w = "w_all";
-        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "w_quiet";
-        if (stop.index == 0 && mine()) w = held >= 0 && lifted && over ? turnsTaken < 3 ? "w_go" : null : turnsTaken < 2 ? "w_drag" : !turned && turnsTaken < 7 ? "w_turn" : null;
-        if (stop.index == 1 && mine() && !turned && turnsTaken < 3 && held < 0) w = "w_turn";
-        if (peeking && held >= 0 && turnsTaken > 0 && gentle < 4 && stop.index >= 0 && stop.index < 6 && mine()) w = "w_gentle";
+        if (stop.kind == Road.BELL && turnsTaken == 0) w = bell.length > 2 ? "Build up. Ring both bells." : bell.length == 0 ? "Build up to the ribbon." : "Build up to the bell.";
+        if (stop.kind == Road.ALL && turnsTaken == 0) w = "Stack them all.";
+        if (stop.kind == Road.SAVE && turnsTaken == 0) w = "Shh! Nobody may wake.";
+        if (stop.index == 0 && mine()) w = held >= 0 && lifted && over ? turnsTaken < 3 ? "Let go!" : null : turnsTaken < 2 ? "Drag one up." : !turned && turnsTaken < 7 ? "Tap one to turn it." : null;
+        if (stop.index == 1 && mine() && !turned && turnsTaken < 3 && held < 0) w = "Tap one to turn it.";
+        if (peeking && held >= 0 && turnsTaken > 0 && gentle < 4 && stop.index >= 0 && stop.index < 5 && mine()) w = "Dots? One will wake. Lower it.";
         if (w == null) { hint = 0; return; }
         hint = Math.min(1, hint + app.dt * 4);
-        Kind k = app.art.kind(w);
-        float s = Math.min(4.1f * u, (k.w > k.h ? 1.05f * u * k.w / k.h : 2.9f * u)) * ease(hint), y = stop.kind == Road.DUEL && held < 0 ? gy - 2.02f * u : app.h - app.top - 1.75f * u;
-        d.prop(w, 0, cx, y, s, 0.02f * (float) Math.sin(t * 2.5f));
+        Say.card(d, w, cx, app.h - app.top - 1.42f * u, 0.44f * u, 4.0f * u, ease(hint), Say.PAPER);
         if (stop.index == 0 && turnsTaken == 0 && held < 0 && finger < 0) {
             float q = t * 0.55f % 1, e = ease(Math.min(1, q * 1.5f)), a = q < 0.08f ? q / 0.08f : q > 0.8f ? (1 - q) / 0.2f : 1, y0 = slotY() + 0.5f * u, y1 = py(2.6f), side = Math.min(1, Math.max(0, e * 2.2f - 0.9f)), x = slotX(2) + (cx - slotX(2)) * side * side * (3 - 2 * side);
             d.bead(x, y0 + (y1 - y0) * e, 0.24f * u, 0xfff6df, 0.85f * a);
@@ -703,7 +755,7 @@ public final class Play extends Scene implements Pile.Listener {
         d.figure(k, 0, cx, sy, 4.3f * u / k.size, 0.025f * (float) Math.sin(t * 2.1f), false, k.x0 + k.size / 2, k.y0 + k.size * k.h / k.w / 2, 1, 1);
         if (since > goTime()) {
             float q = Math.min(1, (since - goTime()) * 4), z = q * (1 + 0.3f * (float) Math.sin(q * Math.PI)) * (pressed == 1 ? 0.9f : 1 + 0.03f * (float) Math.sin(t * 4));
-            d.prop(result == 2 || stop.kind >= Road.TALL ? "again" : "next", 0, cx, goY(), 1.75f * u * z, 0);
+            d.prop(result == 2 || stop.kind >= Road.TALL ? "again" : "next", 0, goX(), goY(), (advice != null ? 1.5f : 1.75f) * u * z, 0);
         }
     }
     /** Coming down fast and stopping softly, over a third of a second. */
@@ -718,6 +770,183 @@ public final class Play extends Scene implements Pile.Listener {
         for (int e = 0; e < k.lid.length; e++) { float ex = (k.eye[3 * e] - k.shape.cx / k.scale) * z, ey = (k.eye[3 * e + 1] - k.shape.cy / k.scale) * z; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * z, 0.1f, 0, t % 2.9f < 0.13f ? -1 : 0.7f, App.lidOf(k, coat, e), a, d.shown(k, coat)); }
     }
 
+
+    // ---- The coach -----------------------------------------------------------------------------------------------
+
+    /** Where the coach has a say: lessons, matches against rivals and tasks. */
+    private boolean coached() { return stop.kind != Road.TWO && stop.kind != Road.TALL; }
+    private String said, advice, tally;
+    private float sayFor, sayIn, pause, dropX, dropA, tilt, pop = 1;
+    private int fellBefore, calmedNow, leaptNow, wokeNow, mover, adviceFor = -1, looks;
+    private boolean summed;
+    /** False when a sleeping pile was lost by waking one, not by a fall. */
+    private boolean fellOnly = true;
+    /** The drop on its way, one whose reason is about to be told, and all that let something fall. */
+    private Why why, pending;
+    private float pendingFor;
+    private final ArrayList<Why> told = new ArrayList<Why>();
+
+    private void coachSays(String s, float seconds) { said = s; sayFor = seconds; sayIn = 0; }
+
+    private void study(final Why w) {
+        why = w;
+        Thread s = new Thread(new Runnable() { public void run() { w.study(); } }, "why"); s.setDaemon(true); s.start();
+        if (app.art.wait) try { s.join(); } catch (InterruptedException e) { }
+    }
+
+    /** Tells why something fell, once it is known; a reason that is still new, or that keeps coming, is shown again slowly. */
+    private void reasons() {
+        if (pending == null || again != null) return;
+        if (!pending.done && (pendingFor += app.dt) < 2.5f) return;
+        Why w = pending; pending = null; pendingFor = 0;
+        if (ending != 0 && stop.kind == Road.SAVE && wokeNow > 0) { fellOnly = false; coachSays("One woke up!", 2.2f); return; }
+        if (!w.done || w.lost == 0) return;
+        told.add(w);
+        if (!app.save.coach()) return;
+        // In the very first match there is enough to look at.
+        if (stop.index == 0 && w.mover != 0 && ending == 0) return;
+        String rival = w.mover == 0 || solo ? null : Why.name(stop, w.mover);
+        coachSays(w.words(rival), 2.8f);
+        if (w.mover != 0 || !w.known || w.reason == Why.LUCK || looks >= 2) return;
+        int seen = app.save.get("why" + w.reason, 0), same = 0;
+        for (Why o : told) if (o.mover == 0 && o.reason == w.reason) same++;
+        if (seen >= (ending != 0 ? 4 : 2) && same < 2) return;
+        app.save.set("why" + w.reason, seen + 1); looks++;
+        again = new Again(w, pile.seats);
+    }
+
+    /** A drop shown again: slowly until the moment that decided it, then the same animal in a place where all would have stayed. */
+    private static final class Again { final Why w; Pile p; int step; float t, acc, hold; boolean better; final int seats; Again(Why w, int seats) { this.w = w; this.seats = seats; p = w.before.copy(); p.seats = 99; p.hush = false; p.drop(w.kind, w.x, w.y, w.a); } }
+    private Again again;
+    private void endLook() { if (again == null) return; again = null; said = null; leaps.clear(); }
+    private void lookAgain(float dt) {
+        Again g = again; g.t += dt;
+        if (g.t < 0.35f) return;
+        if (g.hold > 0) { g.hold -= dt; return; }
+        // Quickly through the waiting, slowly near the moment that counts.
+        g.acc += dt * (g.better ? g.step > 60 ? 2 : 1 : g.step < 45 && g.step < g.w.key - 45 ? 1 : g.step < g.w.key - 45 ? 4 : 0.5f);
+        while (g.acc >= World.STEP) {
+            g.acc -= World.STEP; g.step++;
+            for (Body b : g.p.world.bodies) { b.ox = b.x; b.oy = b.y; b.oa = b.a; }
+            g.p.step(); g.p.down.clear();
+            if (!g.better && g.step == g.w.key) { g.hold = 0.9f; g.acc = 0; return; }
+            if (!g.better && (g.step > g.w.key + 60 || g.p.phase == Pile.READY)) {
+                g.better = true; g.step = 0; g.t = 0; g.acc = 0; leaps.clear();
+                g.p = g.w.before.copy(); g.p.seats = 99; g.p.drop(g.w.betterKind, g.w.betterX, g.w.betterY, g.w.betterA);
+                coachSays(g.w.better(), 9); return;
+            }
+            if (g.better && (g.p.phase == Pile.READY || g.step > 200)) { if (g.step < 1000) { g.step = 1000; g.hold = 1.0f; return; } endLook(); return; }
+        }
+    }
+
+    /** For checks: every drop whose reason was studied, with what really happened. */
+    public final ArrayList<Why> all = new ArrayList<Why>(); public final ArrayList<Integer> really = new ArrayList<Integer>();
+    /** What decided the match, and the one thing that would have helped most, with the lesson for it. Never the same twice running. */
+    private void sum() {
+        summed = true;
+        if (why != null) { told.add(why); why = null; }
+        if (pending != null && !told.contains(pending)) { told.add(pending); pending = null; }
+        int[] mine = new int[Why.COUNT]; int lost = 0, woke = 0; String who = null;
+        for (Why w : told) if (w.done && w.lost > 0) { if (w.mover == 0) { mine[w.reason] += w.lost; lost += w.lost; } else if (w.reason == Why.JUMP && w.waker == 0) { woke++; who = Why.name(stop, w.mover); } }
+        // One can also slide off by itself, after its turn. More than there are cushions for are not counted, only named.
+        int late = pile.fallen[0] - lost, all = pile.fallen[0]; boolean count = all > 1 && all <= pile.seats && late >= 0;
+        StringBuilder s = new StringBuilder(); for (int i = 1; i < mine.length; i++) if (mine[i] > 0) s.append("\n").append(Why.count(i)).append(count ? ": " + mine[i] : "");
+        if (late > 0) s.append("\nslid off later").append(count ? ": " + late : "");
+        tally = s.length() > 0 ? "Why yours fell:" + s : null;
+        if (!app.save.coach()) { tally = null; return; }
+        if (result == 1) {
+            if (solo) return;
+            advice = woke > 0 ? "You woke " + (woke == 1 ? "one" : woke + "") + " up for " + who + ". That helped you win!" : all == 0 ? "You let nothing fall. Well built!" : Why.name(stop, Math.max(1, pile.loser)) + " fell apart first. Try waking one for them next time.";
+            if (woke == 0 && all > 0) adviceFor = Drill.WAKE;
+            return;
+        }
+        if (result != 2) return;
+        if (stop.kind == Road.SAVE && !fellOnly) { advice = dropLow ? "Low, but one woke up. Try another spot." : "Lower it until no dots show. Then let go."; adviceFor = Drill.SOFT; return; }
+        if (stop.kind == Road.BELL && all == 0) { advice = bell.length == 0 ? "Build higher, up to the ribbon." : "Build right under the bell."; return; }
+        int most = Why.LUCK; for (int i = 1; i < Why.LUCK; i++) if (mine[i] > (most == Why.LUCK ? 0 : mine[most])) most = i;
+        // Filling the high side is no help where the pile was level or it was done.
+        boolean level = false; for (Why w : told) if (w.done && w.lost > 0 && w.mover == 0 && w.reason == Why.FALL && !w.wrongSide()) level = true;
+        boolean turns = false; for (Why w : told) turns |= w.done && w.mover == 0 && w.reason == Why.SLID && w.turns;
+        // The same thing may have to be said again, but in other words.
+        int before = app.save.get("advised", -1), way = before == most * 2 ? 1 : 0;
+        app.save.set("advised", most * 2 + way);
+        advice = Why.advice(most, way, solo, level, turns); adviceFor = most == Why.FALL && level || most == Why.SLID && !turns ? -1 : most == Why.LUCK && !solo ? Drill.WAKE : Why.lesson(most);
+    }
+
+    /** A new pile of the lesson. */
+    private void round() {
+        Drill.Pose p = drill.pose(); pile = p.pile(app.art.kinds); pile.listener = this;
+        for (int i = 0; i < 3; i++) { tray[i] = p.tray[i]; trayTurn[i] = trayShown[i] = 0; trayPop[i] = -0.12f * i; }
+        leaps.clear(); blind(); pop = 0; held = -1; finger = second = -1; plan = null; thought = null; pause = 0;
+    }
+    private void judged() {
+        if (mover == 0) {
+            drill.judge(pile.fallen[0] - fellBefore, calmedNow, leaptNow, wokeNow, pile.awake(), dropX, dropA, tilt, pile.world.base.body.a, dropLow);
+            coachSays(drill.word, 2.6f);
+            face[0].feel(drill.good ? Face.GLAD : Face.SULK, 1.8f); if (drill.good) { face[1].feel(Face.GLAD, 2); app.sound.good(); } else app.sound.no();
+            if (drill.reply) { think = -1.2f; plan = null; thought = null; act = 0; hurry = false; return; }
+            pause = drill.good ? 2.0f : 2.3f;
+        } else {
+            boolean fell = pile.fallen[1] > fellBefore;
+            coachSays(fell ? "I left it awake, so I lost one." : leaptNow > 0 ? "It jumped on my turn!" : "Lucky me, it stayed calm.", 2.6f); if (fell) face[1].feel(Face.SULK, 2);
+            pause = 2.6f;
+        }
+    }
+    private void lesson(float dt) {
+        drill.spent += dt; pop = Math.min(1, pop + dt * 3.4f);
+        if (pause <= 0) return;
+        float was = pause; pause -= dt;
+        if (pause > 0) return;
+        if (drill.done()) leave();
+        else if (drill.spent > 90 && !parting) { parting = true; pause = 2.6f; coachSays("Good try! Play it again when you like.", 2.6f); }
+        else if (parting) leave(); else round();
+    }
+    /** On to the match this lesson came before, or back to the coach's page. */
+    private boolean dropLow, parting, homeward; private int homeTo;
+    private void seen() { app.save.set("taught" + drill.kind, drill.done() || app.save.learnt(drill.kind) ? 2 : 1); }
+    private void leave() { seen(); pause = 9; if (homeward) app.home(homeTo); else if (then != null) app.play(then); else app.school(stop.place); }
+
+    /** The coach's card, the coach in the corner, and in a lesson the fingertip that shows the way. */
+    private void coach(float dt) {
+        if (!coached()) return;
+        float cy = app.h - app.top - 1.42f * u; boolean on = app.save.coach() || drill != null;
+        if (result != 0) {
+            if (since > 0.4f && !summed) sum();
+            // Above the pile, below the banner: why the player's own animals fell.
+            if (tally != null && since > goTime()) Say.card(d, tally, cx, app.h - app.top - 3.15f * u, 0.32f * u, 4.6f * u, Math.min(1, (since - goTime()) * 3), Say.PAPER);
+            if (advice != null) { float in = Math.min(1, (since - goTime() + 0.3f) * 3), w = goX() - 1.0f * u; if (in > 0) {
+                Say.card(d, advice, 1.05f * u + (w - 0.95f * u) / 2, goY() + (adviceFor >= 0 ? 0.28f * u : 0), 0.34f * u, w - 1.15f * u, in, Say.PAPER);
+                if (adviceFor >= 0) Say.card(d, "Show me", 1.05f * u + (w - 0.95f * u) / 2, goY() - 0.72f * u, 0.36f * u * (pressed == 4 ? 0.93f : 1), 3 * u, in, Say.GREEN);
+                owl(0.52f * u, goY() - 0.35f * u, 0.80f * u, on, in); } }
+            return;
+        }
+        if (drill == null) owl(app.w - backX(), backY() - 0.36f * u, 0.62f * u * (pressed == 2 ? 0.88f : 1), on, 1);
+        else d.prop("next", 0, app.w - backX(), backY(), 0.92f * u * (pressed == 3 ? 0.88f : 1), 0);
+        String s = said; float in = sayIn;
+        if (s == null && drill != null && again == null) { s = pause > 0 ? null : drill.task(pile.phase == Pile.READY && pile.turn == 0); if (s != null && !s.equals(lastTask)) { lastTask = s; taskIn = 0; } taskIn = Math.min(1, taskIn + dt * 4); in = taskIn; }
+        if (s != null) Say.card(d, s, cx, cy, 0.42f * u, 4.0f * u, in, said != null && drill != null && drill.good && mover == 0 ? Say.GREEN : Say.PAPER);
+        if (again != null) Say.card(d, again.better ? "Better. Tap to go on." : "Look again. Tap to go on.", cx, cy - 1.02f * u, 0.28f * u, 5 * u, Math.min(1, again.t * 4), again.better ? Say.GREEN : Say.PAPER);
+        if (drill != null && drill.helped() && mine() && held < 0 && finger < 0 && pop >= 1) {
+            Drill.Pose p = drill.pose(); float a = (float) (-p.taps * Math.PI / 4); Shape k = app.art.kinds[p.tray[p.slot]].shape; float y = pile.world.landing(k, p.x, pile.top() + k.reach + 0.3f, a) + p.lift;
+            if (Math.abs(Math.IEEEremainder(trayTurn[p.slot] - a, 2 * Math.PI)) > 0.1) {
+                // Tap, tap: that turns it.
+                float q = t * 1.5f % 1, press = q < 0.35f ? (float) Math.sin(q / 0.35f * Math.PI) : 0;
+                d.bead(slotX(p.slot) + 0.35f * u, slotY() + (0.25f - 0.14f * press) * u, (0.24f - 0.05f * press) * u, 0xfff6df, 0.55f + 0.35f * press); return;
+            }
+            fingertip(slotX(p.slot), slotY() + 0.5f * u, px(p.x), py(y));
+        }
+    }
+    String advice() { return advice; }
+    String tally() { return tally; }
+    private String lastTask; private float taskIn;
+    private void fingertip(float x0, float y0, float x1, float y1) {
+        float q = t * 0.5f % 1, e = ease(Math.min(1, q * 1.5f)), a = q < 0.08f ? q / 0.08f : q > 0.8f ? (1 - q) / 0.2f : 1, side = Math.min(1, Math.max(0, e * 2.2f - 0.9f));
+        for (int i = 0; i < 10; i++) { float f = i / 10f; if (f > e) break; float s = Math.min(1, Math.max(0, f * 2.2f - 0.9f)); d.bead(x0 + (x1 - x0) * s * s * (3 - 2 * s), y0 + (y1 - y0) * f, 0.06f * u, 0xfff6df, 0.55f * a); }
+        d.bead(x0 + (x1 - x0) * side * side * (3 - 2 * side), y0 + (y1 - y0) * e, 0.24f * u, 0xfff6df, 0.9f * a);
+    }
+    /** The owl: awake it helps, asleep it is quiet. */
+    private void owl(float x, float y, float s, boolean awake, float a) { App.owl(app, x, y, s, awake, a, t); }
+
     // ---- For checks ----------------------------------------------------------------------------------------------
 
     String where() { return "match " + stop.index + " turn " + pile.turn + " phase " + pile.phase + " up " + pile.height() + " fallen " + pile.fallen[0] + "," + pile.fallen[1] + "," + pile.fallen[2] + " result " + result + " held " + held; }
@@ -728,5 +957,5 @@ public final class Play extends Scene implements Pile.Listener {
     /** The screen place (y down) of a slot, and the finger place that puts an animal at x, y on the stage. */
     public float[] slot(int i) { return new float[]{slotX(i), app.h - slotY() - 0.5f * u}; }
     public float[] aim(float x, float y) { return new float[]{px(x), app.h - (py(y) - 1.25f * u)}; }
-    public float[] go() { return new float[]{cx, app.h - goY()}; }
+    public float[] go() { return new float[]{goX(), app.h - goY()}; }
 }

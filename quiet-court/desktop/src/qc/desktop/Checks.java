@@ -164,15 +164,35 @@ public final class Checks {
         run(a, 0.5);
         check("the back button pauses", a.play().m.time == t, "");
 
+        // The coach: a lesson before the match when one is due, never when switched off, and always from the coach's page
+        a = app(new Mem("steps=1\nbeat0=1\n"), 400, 867);
+        a.show("RIVAL", 1, 0);
+        run(a, 0.3);
+        tap(a, 200, 867 - 440 + 376);
+        Play tutor = a.play();
+        boolean lesson = tutor != null && tutor.lesson != null;
+        tutor.lesson.got = tutor.lesson.need;
+        for (int i = 0; i < 40 && a.play() == tutor; i++) run(a, 0.5);
+        check("a lesson that is due comes first, then the match", lesson && (a.play() == tutor || a.play() != null && a.play().rival == Data.ALL[1]), "");
+        a = app(new Mem("steps=1\nbeat0=1\ncoach=0\n"), 400, 867);
+        a.show("RIVAL", 1, 0);
+        run(a, 0.3);
+        tap(a, 200, 867 - 440 + 376);
+        check("no lesson when the coach is off", a.play() != null && a.play().lesson == null, "");
+        a.show("COACH", 0, 0);
+        run(a, 0.3);
+        tap(a, 200, 250);
+        check("the coach's page opens a lesson all the same", a.play() != null && a.play().lesson != null, "");
+
         // Random tapping and scrolling from every screen, at several phone shapes. Any exception fails the run.
         int[][] sizes = {{1080, 2400}, {1080, 1920}, {720, 1600}, {1440, 3200}, {1800, 2200}};
-        String[] from = {"HOME", "CIRCUIT", "RIVAL", "PRACTICE", "PLAYER", "JOURNAL", "SETTINGS", "MATCH", "DRILL", "STEPS"};
+        String[] from = {"HOME", "CIRCUIT", "RIVAL", "PRACTICE", "PLAYER", "JOURNAL", "SETTINGS", "MATCH", "DRILL", "STEPS", "COACH", "LESSON"};
         for (int[] q : sizes) {
             mem = new Mem("points=9\nsteps=1\n");
             a = app(mem, q[0], q[1]);
             Set<String> seen = new TreeSet<>();
             for (int k = 0; k < from.length * 90; k++) {
-                if (k % 30 == 0) a.show(from[k / 90], r.nextInt(from[k / 90].equals("STEPS") ? 3 : 8), r.nextInt(4));
+                if (k % 30 == 0) a.show(from[k / 90], r.nextInt(from[k / 90].equals("STEPS") ? 3 : from[k / 90].equals("LESSON") ? 7 : 8), r.nextInt(4));
                 float x = r.nextFloat() * q[0], y = r.nextFloat() * q[1];
                 if (k % 7 == 0) {
                     a.touch(App.DOWN, 0, x, y, now);
