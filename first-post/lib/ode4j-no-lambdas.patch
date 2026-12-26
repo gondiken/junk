@@ -1,0 +1,123 @@
+--- a/CollideBoxPlane.java
++++ b/CollideBoxPlane.java
+@@ -523,8 +523,7 @@
+         	};
+         	double[] orderedB = B; // TODO (TZ) copy???
+ 
+-			TriFunction ADD_VERTEX_IF_INSIDE = (op1, op2, op3) ->
+-			{
++			TriFunction ADD_VERTEX_IF_INSIDE = new TriFunction() { @Override public boolean isBreak(int op1, int op2, int op3) {
+ 				double contactDepth = (centerDepth - 0.5 * (op3 * orderedB[2] + op2 * orderedB[1] + op1 * orderedB[0]));
+ 				if (contactDepth < 0.0)
+ 				{
+@@ -542,7 +541,7 @@
+ 					return true;
+ 				}
+ 				return false;
+-			};
++			} };
+ 
+ 			// Swap the one that corresponds to the lowest B into the 0th position.
+ 			if (B[1] < B[0])
+--- a/DxSpace.java
++++ b/DxSpace.java
+@@ -248,7 +248,7 @@
+ 						DataCallback dc = new DataCallback(data, callback);
+ 						//for (dxGeom g = s1._first; g != null; g=g.getNext()) {
+ 						for (DxGeom g: s1.getGeomsDx()) {
+-							s2.collide2 (dc,g, DxSpace::swap_callback);
++							s2.collide2 (dc,g, new DNearCallback() { @Override public void call(Object d, DGeom a, DGeom b) { swap_callback(d, a, b); } });
+ 						}
+ 					}
+ 					else {
+@@ -268,7 +268,7 @@
+ 			if (s2 != null) {
+ 				// g1 is a geom, g2 is a space
+ 				DataCallback dc = new DataCallback(data, callback);
+-				s2.collide2 (dc,g1, DxSpace::swap_callback
++				s2.collide2 (dc,g1, new DNearCallback() { @Override public void call(Object d, DGeom a, DGeom b) { swap_callback(d, a, b); } }
+ 				);
+ 			}
+ 			else {
+@@ -519,7 +519,7 @@
+ //	{ return dSpaceGetGeom (id(),i); }
+ 
+ 	public Iterable<DxGeom> getGeomsDx() {
+-		return () -> new Iterator<DxGeom>() {
++		return new Iterable<DxGeom>() { @Override public Iterator<DxGeom> iterator() { return new Iterator<DxGeom>() {
+ 
+ 			private DxGeom current = _first;
+ 
+@@ -539,12 +539,12 @@
+ 			public void remove() {
+ 				throw new UnsupportedOperationException("remove");
+ 			}
+-		};
++		}; } };
+ 	}
+ 
+ 	@Override
+ 	public Iterable<DGeom> getGeoms() {
+-		return () -> new Iterator<DGeom>() {
++		return new Iterable<DGeom>() { @Override public Iterator<DGeom> iterator() { return new Iterator<DGeom>() {
+ 
+ 			private DxGeom current = _first;
+ 
+@@ -564,6 +564,6 @@
+ 			public void remove() {
+ 				throw new UnsupportedOperationException("remove");
+ 			}
+-		};
++		}; } };
+ 	}
+ }
+--- a/DxQuickStep.java
++++ b/DxQuickStep.java
+@@ -1509,9 +1509,9 @@
+ 				stage4CallContext.m_LCP_iteration_premature_exit_delta = world.qs.GetPrematureExitDelta();
+ 
+ 				final TaskGroup stage5 = callContext.m_taskGroup().subgroup("QuickStepIsland Stage5",
+-						() -> dxQuickStepIsland_Stage5(stage5CallContext));
++						new Runnable() { @Override public void run() { dxQuickStepIsland_Stage5(stage5CallContext); } });
+ 	            TaskGroup stage4LCP_IterationSync = stage5.subgroup("QuickStepIsland Stage4LCP_Iteration Sync",
+-						() -> dxQuickStepIsland_Stage4LCP_IterationSync(stage4CallContext, stage5));
++						new Runnable() { @Override public void run() { dxQuickStepIsland_Stage4LCP_IterationSync(stage4CallContext, stage5); } });
+ 
+ 	            int stage4LCP_Iteration_allowedThreads = CalculateOptimalThreadsCount(m, allowedThreads, 1);
+ 	            stage4CallContext.AssignLCP_IterationData(stage4LCP_IterationSync, stage4LCP_Iteration_allowedThreads);
+@@ -1917,7 +1917,7 @@
+ 
+ 			if (!lastIteration) {
+ 				stage4LCP_IterationStart = iterationSync.subgroup("QuickStepIsland Stage4LCP_Iteration Start",
+-						() -> dxQuickStepIsland_Stage4LCP_IterationStart(stage4CallContext));
++						new Runnable() { @Override public void run() { dxQuickStepIsland_Stage4LCP_IterationStart(stage4CallContext); } });
+             }
+             final TaskGroup finalGroup = stage4LCP_IterationStart != null ? stage4LCP_IterationStart : iterationSync;
+             
+@@ -1927,11 +1927,11 @@
+                 stage4CallContext.ResetSOR_ConstraintsReorderVariables(reorderThreads);
+ 
+                 TaskGroup stage4LCP_ConstraintsReorderingSync = finalGroup.subgroup("QuickStepIsland Stage4LCP_ConstraintsReordering Sync",
+-						() -> dxQuickStepIsland_Stage4LCP_ConstraintsReorderingSync(stage4CallContext, finalGroup));
++						new Runnable() { @Override public void run() { dxQuickStepIsland_Stage4LCP_ConstraintsReorderingSync(stage4CallContext, finalGroup); } });
+ 				// TODO (TZ) Why is this a loop? In ODE it is a simple "> 1"
+                 for (int i = 1; i < reorderThreads; i++) {
+                     Task stage4LCP_ConstraintsReordering = stage4LCP_ConstraintsReorderingSync.subtask("QuickStepIsland Stage4LCP_ConstraintsReordering",
+-							() -> dxQuickStepIsland_Stage4LCP_ConstraintsReordering(stage4CallContext));
++							new Runnable() { @Override public void run() { dxQuickStepIsland_Stage4LCP_ConstraintsReordering(stage4CallContext); } });
+                     stage4LCP_ConstraintsReordering.submit();
+                 }
+                 dxQuickStepIsland_Stage4LCP_ConstraintsReordering(stage4CallContext);
+--- a/gimpact/GimAABBSet.java
++++ b/gimpact/GimAABBSet.java
+@@ -421,8 +421,8 @@
+ 	private interface PushPairMacro {
+ 		void run(final int i, final int j, GimDynArray<GIM_PAIR> pairset);
+ 	}
+-	private static final PushPairMacro PUSH_PAIR = GimAABBSet::PUSH_PAIR;
+-	private static final PushPairMacro PUSH_PAIR_INV = GimAABBSet::PUSH_PAIR_INV;
++	private static final PushPairMacro PUSH_PAIR = new PushPairMacro() { @Override public void run(int i, int j, GimDynArray<GIM_PAIR> pairset) { GimAABBSet.PUSH_PAIR(i, j, pairset); } };
++	private static final PushPairMacro PUSH_PAIR_INV = new PushPairMacro() { @Override public void run(int i, int j, GimDynArray<GIM_PAIR> pairset) { GimAABBSet.PUSH_PAIR_INV(i, j, pairset); } };
+ 
+ 	//#define PUSH_PAIR(i,j,pairset)\
+ 	static void PUSH_PAIR(final int i, final int j, GimDynArray<GIM_PAIR> pairset)
