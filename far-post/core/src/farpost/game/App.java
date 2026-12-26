@@ -250,6 +250,7 @@ public final class App {
         else if (what.equals("cup")) { cup = new Cup(n, 5 + n); save.cup = cup.write(); save.write(); }
         else if (what.equals("cupduel")) { if (cup == null || cup.over()) return false; duel(cup.opponent(), true); }
         else if (what.equals("piece")) piece(n); else if (what.equals("targets")) targets(n); else if (what.equals("free") || what.equals("saves")) practise(what.equals("saves"));
+        else if (what.equals("extra")) { duel(n, false); play.level(6); }
         else if (what.equals("win") || what.equals("lose")) { duel(n, false); play.finishAs(what.equals("win")); }
         else if (what.equals("pdone")) { piece(n); play.tries = 3; play.stage = Play.DONE; scene(HAPPY); }
         else if (what.equals("tdone")) { targets(n); play.score = 14; for (int i = 0; i < 10; i++) play.shots[i] = i % 4; play.best = true; play.stage = Play.DONE; scene(HAPPY); }

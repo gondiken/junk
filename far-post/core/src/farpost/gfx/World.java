@@ -293,7 +293,7 @@ public final class World {
     public void visit(int id) {
         if (place != null && place.id == id) return;
         if (near != null) { gl.upload(near, null, -1, null, -1, false); gl.upload(far, null, -1, null, -1, false); }
-        place = new Place(id, figure.crowd); tone = Tone.ALL[id];
+        place = new Place(id, figure.crowd); tone = Tone.ALL[id]; trail = tone.dark ? 0xFFC21E : 0xFF7A14; trail2 = tone.dark ? 0xFF8A1E : 0xFFC21E;
         powder.clear(true);
         near = place.near.build(gl); far = place.far.build(gl);
         cheer = 0;
@@ -830,7 +830,7 @@ public final class World {
     private void ball(Ball b) {
         light(ballP); ballAt(ballP, b);
         // An ink rim as wide as on the posts, so that the ball stands out from whatever is behind it.
-        float r = Goal.BALL * seen(b) * proj[5] * 900 / Math.max(0.5f, U.len(U.len(b.x - cam.x, b.y - cam.y), b.z - cam.z)), in = 1 - U.clamp(2.6f / r, 0.03f, 0.30f); gl.u1f(ballP.u("uRim"), U.sqrt(1 - in * in));
+        float r = Goal.BALL * seen(b) * proj[5] * 900 / Math.max(0.5f, U.len(U.len(b.x - cam.x, b.y - cam.y), b.z - cam.z)), in = 1 - U.clamp((cam.cut > -100 ? 3.6f : 3.2f) / r, 0.04f, 0.34f); gl.u1f(ballP.u("uRim"), U.sqrt(1 - in * in));
         gl.u1i(ballP.u("uStyle"), ballStyle); col(ballP.u("uC0"), ballA, 1); col(ballP.u("uC1"), ballB, 1); col(ballP.u("uC2"), ballC, 1);
         mesh(ballMesh);
     }
@@ -851,7 +851,7 @@ public final class World {
         boolean up = carried && keeper.body.free >= 0; if (up) keeper.body.held(heldAt);
         gl.u4f(p.u("uAt"), up ? heldAt[0] : b.x, up ? heldAt[1] : b.y, up ? heldAt[2] : b.z, Goal.BALL * seen(b)); }
     /** How much larger than life a distant ball is drawn, so that it can be followed. */
-    private float seen(Ball b) { return cam.cut > -100 ? 1 + 0.75f * U.smooth(4, 20, b.z) : 1 + 0.85f * U.smooth(9, 26, U.len(b.x - cam.x, b.z - cam.z)); }
+    private float seen(Ball b) { return cam.cut > -100 ? 1 + 1.1f * U.smooth(3, 18, b.z) : 1 + 0.85f * U.smooth(9, 26, U.len(b.x - cam.x, b.z - cam.z)); }
 
     /** Soft darkening where feet and ball meet the grass, on top of the cast shadows. */
     private void contact(Ball b, boolean ball) {

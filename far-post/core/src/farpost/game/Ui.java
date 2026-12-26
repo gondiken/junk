@@ -121,12 +121,10 @@ public final class Ui {
     public void line(float ax, float ay, float bx, float by, float t, int rgb, float a) { d.line(ax, ay, bx, by, t, k(rgb, a)); }
     public void icon(String n, float x, float y, float size, int rgb, float a) { d.icon(n, x, y, size, k(rgb, a)); }
 
-    /** Pale dust swept over the bottom of the picture, for lists and controls to sit in; or a patch of it for something small. */
-    public void panel(float x, float y, float pw, float ph) {
-        if (pw > 600) { d.rect(-4, y - 130, w + 8, 170, 0, 0, 0, k(NIGHT, 0.93f), UiDraw.DUSK); d.rect(-4, y + 40, w + 8, h - y - 36, 0, 0, 0, k(NIGHT, 0.93f), UiDraw.DIM); }
-        else pool(x, y, pw, ph);
-    }
-    private void pool(float x, float y, float pw, float ph) { d.rect(x + 6, y + 6, pw - 6, ph - 12, Math.min(40, ph / 3), 0, 34, k(NIGHT, 0.80f)); }
+    /** Pale dust swept over the whole picture from y down, for the lists and controls of a menu to sit in. Never during play: it hides the pitch. */
+    public void panel(float y) { d.rect(-4, y - 130, w + 8, 170, 0, 0, 0, k(NIGHT, 0.93f), UiDraw.DUSK); d.rect(-4, y + 40, w + 8, h - y - 36, 0, 0, 0, k(NIGHT, 0.93f), UiDraw.DIM); }
+    /** A patch of it, only as large as it says, for something small over the pitch. */
+    public void patch(float x, float y, float pw, float ph) { d.rect(x + 6, y + 6, pw - 6, ph - 12, Math.min(40, ph / 3), 0, 34, k(NIGHT, 0.80f)); }
     /** The same dust at the head of the picture, for titles. */
     public void lid(float height, float a) { d.rect(-4, -4, w + 8, height, 0, 0, 0, k(NIGHT, a), UiDraw.LID); }
     /** Powder over the whole picture, blown off grain by grain as a goes to 0. */

@@ -4,28 +4,22 @@ import java.util.HashMap;
 import bone.gfx.Assets;
 import bone.sim.U;
 
-/** Mixes the recordings: single sounds, and music whose parts join in as a match grows. */
+/** Mixes the recordings, and the band (Band) that plays the songs (Song) while the game runs. */
 public final class Sound {
     public static final int RATE = 32000;
-    /** Kinds of music; each has several tunes, and never plays the same one twice running. */
+    /** Kinds of music; each has several songs, and never plays the same one twice running. */
     public static final int PLAY = 0, MENU = 1, PARTY = 2;
-    private static final String[] KIND = {"play", "menu", "party"};
     private static final int[] INDEX = {-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8};
     private static final int[] STEP = {7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130,
         143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
         2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350,
         22385, 24623, 27086, 29794, 32767};
 
-    /** Music is unpacked while it plays. */
-    private static final class Part {
-        byte[] b;
-        int from, len, at, p, ix, rounds;
-        float vol, aim, pan;
-
-        void start() { at = 0; p = 0; ix = 0; }
-
-        int next() {
-            if (at == len) { start(); rounds++; }
+    /** What is packed at four bits a sample. */
+    private static short[] unpack(byte[] b, int from, int len) {
+        short[] c = new short[len + 1];
+        int p = 0, ix = 0;
+        for (int at = 0; at < len; at++) {
             int o = from + (at >> 1), v = (at & 1) == 0 ? b[o] & 15 : b[o] >> 4 & 15, st = STEP[ix], q = st >> 3;
             if ((v & 4) != 0) q += st;
             if ((v & 2) != 0) q += st >> 1;
@@ -34,9 +28,9 @@ public final class Sound {
             p = p > 32767 ? 32767 : p < -32768 ? -32768 : p;
             ix += INDEX[v];
             ix = ix < 0 ? 0 : ix > 88 ? 88 : ix;
-            at++;
-            return p;
+            c[at] = (short) p;
         }
+        return c;
     }
 
     private static final class Voice {
@@ -46,41 +40,23 @@ public final class Sound {
     }
 
     private final HashMap<String, short[]> clips = new HashMap<String, short[]>();
-    private final Part[][][] tunes = new Part[3][][];
     private final Voice[] voices = new Voice[16];
-    private final int[] last = {-1, -1, -1};
-    private int turn, kind = -1, tune = -1;
-    private float livelyAt = 0.3f;
+    private int turn;
+    private final Band band;
     public volatile boolean soundOn = true, musicOn = true, otherMusic, away;
     /** How far loud moments are pressed down now. */
     public float limit = 1;
+    private float loud;
+    private final float[] two = new float[2];
 
     public Sound() {
         byte[] f = Assets.source.read("sounds.bin");
         int n = Assets.le(f, 0);
-        String[] list = new String(f, 4, n).split("\n");
-        for (int k = 0; k < 3; k++) {
-            int most = 0;
-            for (String s : list) if (s.startsWith("%" + KIND[k])) most = Math.max(most, s.charAt(KIND[k].length() + 1) - '0' + 1);
-            tunes[k] = new Part[most][k == PLAY ? 3 : 1];
-        }
-        float[] pan = {0, -0.18f, 0.22f};
-        for (String s : list) {
+        for (String s : new String(f, 4, n).split("\n")) {
             String[] q = s.split(" ");
-            Part p = new Part();
-            p.b = f;
-            p.len = Integer.parseInt(q[1]);
-            p.from = 4 + n + Integer.parseInt(q[2]);
-            if (q[0].charAt(0) == '%') {
-                int c = q[0].length(), part = q[0].charAt(c - 1) - '0';
-                p.pan = pan[part];
-                for (int k = 0; k < 3; k++) if (q[0].startsWith("%" + KIND[k])) tunes[k][q[0].charAt(c - 3) - '0'][part] = p;
-            } else {
-                short[] c = new short[p.len + 1];
-                for (int i = 0; i < p.len; i++) c[i] = (short) p.next();
-                clips.put(q[0], c);
-            }
+            clips.put(q[0], unpack(f, 4 + n + Integer.parseInt(q[2]), Integer.parseInt(q[1])));
         }
+        band = new Band(clips);
         for (int i = 0; i < voices.length; i++) voices[i] = new Voice();
     }
 
@@ -97,44 +73,24 @@ public final class Sound {
         v.r = vol * Math.min(1, 1 + pan);
     }
 
-    /** PLAY, MENU, PARTY, or -1 for none. */
-    public synchronized void music(int k) {
-        if (k == kind) return;
-        kind = k;
-        if (k < 0) return;
-        another();
-    }
+    /** PLAY, MENU, PARTY, or -1 for none. After a party the song of the ice goes on where it was. */
+    public synchronized void music(int k) { band.want(k); }
 
-    /** On to the next tune of the same kind. */
-    public synchronized void another() {
-        int k = kind;
-        if (k < 0) return;
-        // The first tune of a day is a different one from time to time.
-        if (last[k] < 0) last[k] = (int) (System.nanoTime() / 1000 % 997) % tunes[k].length;
-        tune = last[k] = (last[k] + 1) % tunes[k].length;
-        for (Part p : tunes[k][tune]) { p.start(); p.rounds = 0; }
-        lively(livelyAt);
-    }
+    /** On to the next song of the same kind. */
+    public synchronized void another() { band.another(); }
 
-    /** How many parts play along, 0..1. */
-    public synchronized void lively(float v) {
-        livelyAt = v;
-        if (kind < 0) return;
-        Part[] p = tunes[kind][tune];
-        p[0].aim = 1;
-        if (p.length == 1) return;
-        // During play the tune itself waits until it gets exciting: beat and bass first.
-        p[2].aim = 0.35f + 0.65f * U.step(0.2f, 0.5f, v);
-        p[1].aim = U.step(0.4f, 0.8f, v);
-    }
+    /** A new match has a new song. */
+    public synchronized void fresh() { band.fresh(); }
 
-    /** For checks: which tune plays, as kind * 10 + number. */
-    public int playing() { return kind * 10 + tune; }
+    /** How much of the band plays along during a match, 0..1. */
+    public synchronized void lively(float v) { band.lively = v; }
+
+    /** For checks: which song plays, as kind * 10 + number, and its name. */
+    public int playing() { return band.playing(); }
+    public String title() { return band.title(); }
 
     public synchronized void render(short[] out, int frames) {
         boolean m = musicOn && !otherMusic && !away;
-        // In the menus a tune is played once and the next one follows; in a match, twice.
-        if (kind >= 0 && tunes[kind][tune][0].rounds >= (kind == PLAY ? 2 : 1)) another();
         for (int n = 0; n < frames; n++) {
             float outL = 0, outR = 0;
             for (Voice v : voices) {
@@ -146,18 +102,12 @@ public final class Sound {
                 outR += x * v.r;
                 v.at += v.rate;
             }
-            for (int k = 0; k < 3; k++) for (int t = 0; t < tunes[k].length; t++) {
-                boolean on = k == kind && t == tune && m;
-                Part[] ps = tunes[k][t];
-                if (!on && ps[0].vol < 0.0005f) continue;
-                for (Part p : ps) {
-                    float aim = on ? p.aim : 0;
-                    p.vol += (aim - p.vol) * (on ? 0.00006f : 0.00012f);
-                    // All parts keep running so that they stay together.
-                    float x = p.next() * p.vol * (k == PLAY ? 0.38f : 0.44f);
-                    outL += x * Math.min(1, 1 - p.pan);
-                    outR += x * Math.min(1, 1 + p.pan);
-                }
+            loud += ((m ? 1 : 0) - loud) * 0.00012f;
+            // Switched off, the band waits where it is.
+            if (m || loud > 0.0005f) {
+                band.next(two);
+                outL += two[0] * loud;
+                outR += two[1] * loud;
             }
             // Loud moments are pressed down softly instead of cracking.
             float a = Math.max(U.abs(outL), U.abs(outR)) * limit;

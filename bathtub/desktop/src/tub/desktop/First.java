@@ -42,7 +42,7 @@ public final class First {
             else if (s == App.PLAY && Tour.app.noteUp()) { doing = "reads"; run(3); tap(540, 1000, "closes the note"); }
             else if (s == App.PLAY && Tour.app.play().phase() != 1 && Tour.app.play().phase() != 3) {
                 Night n = Tour.app.play().night(); doing = "looks"; run(1.5f); boolean wrong = n.number % 2 == 1 && tried != n.number && n.number > 0;
-                if (tried != n.number) for (int t : n.key) { float[] p = Tour.app.play().clueAt(t); tap(p[0], p[1], "taps what glows"); run(0.4f); }
+                if (tried != n.number) for (int t : n.number > 1 && n.number < 5 ? n.found : n.key) { float[] p = Tour.app.play().clueAt(t); tap(p[0], p[1], "taps what glows"); run(1.6f); }
                 tried = n.number; doing = "thinks"; run(2); Night.Walk w = n.truth.get(0);
                 if (wrong) for (Who o : Who.NOW) if (o != w.who && Tour.app.play().up(o)) { int[] best = null; for (int[] q : Solver.ways(n, o, w.path[w.path.length - 1], House.ROOMS).values()) if (best == null || q.length < best.length) best = q; if (best != null && best.length > 1) { w = new Night.Walk(o, best); break; } }
                 lead(w.who, w.path); run(1);

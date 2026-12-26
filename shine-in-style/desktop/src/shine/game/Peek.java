@@ -7,6 +7,7 @@ public final class Peek {
     public static Save at(int open, int given) { Save s = Save.read(null); s.open = open; s.taught = 126; s.tales = 1; s.coach = false; int[] first = Story.FIRST; for (int i = 0; i < 5; i++) if (open >= first[i + 1]) s.piece[i] = i < given ? 2 : 1; int n = 0; for (int i = 0; i < 5; i++) if (s.piece[i] == 2 && n < 2) s.with[n++] = i; int fl = 1; int[] at = {14, 19, 29, 35, 41}; for (int i = 0; i < 5; i++) if (open > at[i]) fl |= 1 << i + 1; s.flames = fl; for (int i = 0; i < Math.min(45, open); i++) s.marks[i] = 1 + 2 * (i % 2) + 4 * (i % 3 / 2); for (int i = 0; i < open * 6; i++) if (i % 7 != 3) s.folk.set(i); return s; }
     public static World world(App a) { try { java.lang.reflect.Field f = App.class.getDeclaredField("world"); f.setAccessible(true); return (World) f.get(a); } catch (Exception e) { throw new RuntimeException(e); } }
     public static int card(App a) { try { java.lang.reflect.Field f = App.class.getDeclaredField("card"); f.setAccessible(true); return f.getInt(a); } catch (Exception e) { throw new RuntimeException(e); } }
+    public static boolean demo(App a) { try { java.lang.reflect.Field f = App.class.getDeclaredField("demo"); f.setAccessible(true); return f.getBoolean(a); } catch (Exception e) { throw new RuntimeException(e); } }
     public static int page(App a) { return a.page; }
     public static String save(int open, int given) { return at(open, given).write(); }
     /** Everybody home, all rooms done. */
