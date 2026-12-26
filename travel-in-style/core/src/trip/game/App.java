@@ -69,7 +69,9 @@ public final class App {
 
     private float inTop, inBottom;
     public void insets(float t, float b) { inTop = t; inBottom = b; top = t / ink.k + 12; bottom = b / ink.k; }
-    public void resized(int pw, int ph) { ink.size(pw, ph); insets(inTop, inBottom); w.road = ink.H - Math.max(400, Math.min(500, ink.H * 0.21f)); w.fy = w.tfy = w.road - 500; w.fx = w.tfx = ink.W / 2; }
+    public void resized(int pw, int ph) { ink.size(pw, ph); insets(inTop, inBottom); w.road = road(w.inCave); w.fy = w.tfy = w.road - 500; w.fx = w.tfx = ink.W / 2; }
+    /** In the tunnel the bus stands lower where the screen is short, so that the wall above it can be read. */
+    private float road(boolean cave) { float r = ink.H - Math.max(400, Math.min(500, ink.H * 0.21f)); return cave ? Math.max(r, top + 420 + 1012) : r; }
     public void created(Gl gl) {
         this.gl = gl;
         w.lost();
@@ -849,8 +851,8 @@ public final class App {
     class Cave extends Beat {
         float lx = 540, ly = 900, tx, ty, found = -1; int n; float[] at = new float[3]; float fade; boolean out;
         boolean been;
-        void start() { done = false; if (been) return; been = true; dark = this; w.inCave = true; w.speed = 0; w.wide(); w.tpan = 0; tx = lx = ink.W * 0.2f; ty = ly = ink.H * 0.62f; at[0] = 0.74f; at[1] = 0.27f; at[2] = 0.55f; w.prepare(t.at(t.place + 1, t.way[t.place + 1])); }
-        float cx(int i) { return ink.W * at[i]; } float cy(int i) { return ink.H * (i == 0 ? 0.36f : i == 1 ? 0.27f : 0.33f); }
+        void start() { done = false; if (been) return; been = true; dark = this; w.inCave = true; w.road = road(true); w.speed = 0; w.wide(); w.tpan = 0; tx = lx = ink.W * 0.2f; ty = ly = ink.H * 0.62f; at[0] = 0.74f; at[1] = 0.27f; at[2] = 0.55f; w.prepare(t.at(t.place + 1, t.way[t.place + 1])); }
+        float cx(int i) { return ink.W * at[i]; } float cy(int i) { float b = w.road - 1012, a = top + 270; return Math.min(b - 125, a + (b - a) * (i == 0 ? 0.65f : i == 1 ? 0.35f : 0.5f)); }
         boolean touch(int k, float x, float y) { if (k == DOWN || k == MOVE) { tx = x; ty = y - 60; } return true; }
         void step(float dt) {
             fade = Math.min(1, fade + dt * 1.5f);
@@ -880,7 +882,7 @@ public final class App {
         float v = c.out ? Math.max(0, (c.age - 0.5f) / 1.1f) : 1 - c.fade;
         if (v > 0) { ink.ink(c.out ? 0xfff6dc : 0x0f0c1e, Math.min(1, v)); ink.fill(w.parts, 0, 0, W, H); ink.clean(); }
     }
-    void finish() { ((Cave) now).done = true; w.inCave = false; dark = null; if (w.next != null) { w.put(w.next.name); } w.setAt = -9999; flash = 1; w.speed = 700; }
+    void finish() { ((Cave) now).done = true; w.inCave = false; w.road = road(false); dark = null; if (w.next != null) { w.put(w.next.name); } w.setAt = -9999; flash = 1; w.speed = 700; }
     float flash, veil;
 
     /** Two riders (or one, to sit with the conductor) are picked for a quiet hour together. */
@@ -995,11 +997,13 @@ public final class App {
     /** The start of a stop: the bus rolls in, or stands there again after a pause, and the journey is written down. */
     void stopAt(final String h, boolean resume) {
         if (h.equals("tunnel")) w.cave.ask(p);
-        for (int i : t.waiting(h)) if (i >= 0 && !w.picture(i).ready()) { w.picture(i).ask(p); w.wanted.add(w.picture(i)); }
+        soon(t.waiting(h)); if (h.equals("village")) soon(story.who("ruth"), story.who("lukas")); if (h.equals("sea")) soon(story.who("josef"), t.LUKAS); if (h.equals("mill")) soon(story.who("otto")); if (h.equals("lake")) soon(story.who("kaspar"));
         if (!resume) then(new Arrive(h, 900));
         else then(new Do() { void run() { w.put(h); w.setAt = w.travelled + 900; w.speed = 0; } });
         then(new Do() { void run() { mark(); } });
     }
+    /** People who will be seen before long. */
+    void soon(int... who) { for (int i : who) if (i >= 0 && !w.picture(i).ready()) { w.picture(i).ask(p); w.wanted.add(w.picture(i)); } }
     void mark() {
         t.driven = 0; String s = t.write(); save.trip = s;
         while (save.stops.size() >= t.place) save.stops.remove(save.stops.size() - 1);
@@ -1016,6 +1020,7 @@ public final class App {
         int[] wait = t.waiting(h);
         final int josef = story.who("josef"), ruth = story.who("ruth");
         if (pl == 0) {
+            soon(josef); soon(wait);
             then(new Do() { void run() { w.put("sea"); w.travelled = 0; w.setAt = 900; w.speed = 0; w.emilShown = true; hud = false; } });
             meet(josef); then(scene("first")); then(new Do() { void run() { hud = true; } }); then(scene("goal2"));
             meet(wait); then(scene("sea")); then(new Seats(wait, true, false));
@@ -1087,6 +1092,7 @@ public final class App {
     }
 
     void village() {
+        soon(t.RUTH, t.SAMI);
         then(new Do() { void run() { w.put("village"); w.travelled = 0; w.setAt = 60; w.speed = 0; w.emilShown = false; w.driver.out = false; hud = false; } });
         then(new Rub("dust"));
         then(new Do() { void run() { w.emilShown = true; w.emil.x = -300; w.emil.tx = 134; w.emil.hop = 1; sound.play(Sound.BELL, 0.5f, 1, 0); } });
@@ -1182,7 +1188,7 @@ public final class App {
     // ---- The first page --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
     void title() {
-        beats.clear(); now = null; hud = false; t = null; w.bodies.clear(); w.inCave = false; w.cover = null; w.speed = 0; ghosts.clear(); hint = null; bubble = null; picked = -1; flying = -1; bike = null; hidden = null;
+        beats.clear(); now = null; hud = false; t = null; w.bodies.clear(); w.inCave = false; w.road = road(false); w.cover = null; w.speed = 0; ghosts.clear(); hint = null; bubble = null; picked = -1; flying = -1; bike = null; hidden = null;
         w.wide(); w.tpan = w.pan = 0;
         then(new Title());
     }
@@ -1221,7 +1227,7 @@ public final class App {
     Trip read(String x) { Trip k = Trip.read(chapter[save.part], x); if (k != null) k.past = save.past; return k; }
     void begin(int part) { save.part = part; story = chapter[part]; w.homeward = part == 1; t = new Trip(story); t.past = save.past; save.trip = ""; save.stops.clear(); w.bodies.clear(); go(true); }
     void resume(Trip k) {
-        t = k; story = chapter[save.part]; w.homeward = save.part == 1; w.bodies.clear(); w.cover = null; w.inCave = false; w.wipe = -1; w.tpan = w.pan = 0; bike = null; hidden = null; flying = -1; hint = null; bubble = null; page = null; quietRun = 0;
+        t = k; story = chapter[save.part]; w.homeward = save.part == 1; w.bodies.clear(); w.cover = null; w.inCave = false; w.road = road(false); w.wipe = -1; w.tpan = w.pan = 0; bike = null; hidden = null; flying = -1; hint = null; bubble = null; page = null; quietRun = 0;
         beats.clear();
         w.put(t.here()); place(); w.setAt = -9999;
         go(true);
@@ -1366,12 +1372,12 @@ public final class App {
         a.look(b == null ? 0 : 1); a.face = 1; a.mood = c.endsWith(" C") || c.endsWith(" D") ? "calm" : "glad"; w.person(a, cx - (b == null ? 0 : 125 * s), y, 0.70f * s, 0xffffff);
     }
     private final World.Body[] models = new World.Body[32];
-    private World.Body model(int r) { if (models[r] == null || models[r].pic != w.picture(r)) { models[r] = new World.Body(r, w.picture(r)); models[r].sit = false; } if (!models[r].pic.ready()) { models[r].pic.ask(p); if (!w.wanted.contains(models[r].pic)) w.wanted.add(models[r].pic); } return models[r]; }
+    private World.Body model(int r) { if (models[r] == null || models[r].pic != w.picture(r)) { models[r] = new World.Body(r, w.picture(r)); models[r].sit = false; models[r].shown = 1; } if (!models[r].pic.ready()) { models[r].pic.ask(p); if (!w.wanted.contains(models[r].pic)) w.wanted.add(models[r].pic); } return models[r]; }
     void writing(String c, float cx, float y0, float bw) {
         Story story = of(c);
         Story.Card k = story.cards.get(bare(c));
         int r = story.who(bare(c).split(" ")[0]);
-        List<String> l = ink.wrap(Ink.TEXT, 48, k.words, bw - 270);
+        List<String> l = ink.wrap(Ink.TEXT, 48, k.words, bw - 330);
         float h = Math.max(300, l.size() * 60 + 230);
         ink.panel(w.parts, "panel", cx - bw / 2, y0, cx + bw / 2, y0 + h);
         for (int i = 0; i < l.size(); i++) ink.text(Ink.TEXT, 48, l.get(i), cx - bw / 2 + 50, y0 + 88 + i * 60, INK, 1, 999);

@@ -14,7 +14,7 @@ import trip.game.Auto;
 
 /**
  * Runs the real game and takes pictures: Tour out WIDTH HEIGHT SCALE [save=TEXT] [who=best] [ways=5] words...
- * wait SECONDS, tap X Y, press NAME, until NAME (plays on until that beat), end, menu/album/tips, shot; journey N: plays it all with a picture of every
+ * start PART, wait SECONDS, tap X Y, press NAME, until NAME (plays on until that beat), end, menu/album/tips, shot; journey N: plays it all with a picture of every
  * N-th thing that happens. Pictures go side by side, eight to a file: out_0.jpg and so on.
  */
 public final class Tour {
@@ -42,6 +42,7 @@ public final class Tour {
             String c = a[i];
             if (c.startsWith("who=")) auto.who = c.substring(4);
             else if (c.startsWith("ways=")) auto.ways = Integer.parseInt(c.substring(5));
+            else if (c.equals("start")) auto.start(Integer.parseInt(a[++i]));
             else if (c.equals("wait")) run(Float.parseFloat(a[++i]));
             else if (c.equals("tap")) auto.tap(Float.parseFloat(a[++i]), Float.parseFloat(a[++i]));
             else if (c.equals("press")) { run(0.05f); if (!auto.press(a[++i])) throw new Exception("no button " + a[i] + " but " + app.buttonNames()); }

@@ -29,6 +29,8 @@ public final class Auto {
     public Trip trip() { return a.t; }
     public World world() { return a.w; }
     public boolean ended() { return a.page instanceof App.Post; }
+    /** Somebody who should be seen and has no picture; null if all is well. */
+    public String missing() { if (a.veil > 0.3f || a.page != null) return null; for (World.Body b : a.w.bodies) if (!b.pic.ready() && a.w.footX(b) > -100 && a.w.footX(b) < a.ink.W + 100) return a.story.id.get(b.who); return a.w.emilShown && !a.w.emil.pic.ready() ? "emil" : null; }
     public void start(int part) { while (a.covered()) { try { Thread.sleep(5); } catch (InterruptedException e) { } frame.run(); } a.page = null; if (part == 1 && a.save.past.isEmpty()) a.save.past = " ruth A hana B otto A "; a.beats.clear(); a.now = null; a.begin(part); }
     public boolean canResume() { return !a.save.trip.isEmpty(); }
     public int cards() { return a.save.cards.size(); }

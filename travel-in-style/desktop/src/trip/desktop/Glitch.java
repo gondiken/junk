@@ -26,7 +26,7 @@ public final class Glitch {
         final BufferedImage[] last = new BufferedImage[KEEP];
         final float[][] small = new float[KEEP][];
         final float[] diff = new float[KEEP];
-        final int[] n = new int[4];
+        final int[] n = new int[4], lost = new int[1];
         final String[] when = new String[KEEP];
         final int from = Integer.getInteger("from", 0), to = Integer.getInteger("to", 99);
         auto[0] = new Auto(app, new Runnable() { public void run() { try {
@@ -43,6 +43,7 @@ public final class Glitch {
             // How many cells changed a lot.
             if (small[q - 1] != null) for (int i = 0; i < s.length; i++) if (Math.abs(s[i] - small[q - 1][i]) > 22) diff[q] += 1f / s.length;
             n[0]++;
+            String gone = auto[0] == null ? null : auto[0].missing(); if (gone != null && lost[0]++ < 12) System.out.println(gone + " is not to be seen at " + when[q]);
             if (pink > w * h / 800) { n[1]++; if (n[1] % 40 == 1 && n[1] < 400) { ImageIO.write(im, "jpg", new File(out + "_hole" + n[1] + ".jpg")); System.out.println("hole " + pink + " at " + when[q] + ", frame " + n[0]); } }
             // A jump: one step far bigger than the ones before and after it.
             float m = diff[q - 1], around = Math.max(diff[q], diff[q - 2]);
@@ -52,6 +53,6 @@ public final class Glitch {
         auto[0].start(Integer.parseInt(a[1]));
         long t0 = System.nanoTime(); Object b = null; int stuck = 0;
         while (!auto[0].ended()) { Object now = auto[0].beat(); if (now != b) { b = now; stuck = 0; } else if (stuck++ > 900) throw new Exception("stuck at " + auto[0].at()); auto[0].act(); }
-        System.out.println(String.format("part %s: %d frames, %d with holes, %d jumps, %.0f s, %d tickets", a[1], n[0], n[1], n[2], (System.nanoTime() - t0) / 1e9, app.savedBest()));
+        System.out.println(String.format("part %s: %d frames, %d with holes, %d jumps, %d with somebody missing, %.0f s, %d tickets", a[1], n[0], n[1], n[2], lost[0], (System.nanoTime() - t0) / 1e9, app.savedBest()));
     }
 }

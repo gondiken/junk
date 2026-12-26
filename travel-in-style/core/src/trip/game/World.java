@@ -22,7 +22,7 @@ public final class World {
     public static final class Body {
         public final int who;
         public final Pic pic;
-        public float x, y, tx, ty, size = 0.54f, tsize = 0.54f, face = 1, tface = 1, turn, hop, lift, sway, shade = 1;
+        public float x, y, tx, ty, size = 0.54f, tsize = 0.54f, face = 1, tface = 1, turn, hop, lift, sway, shown;
         public String mood = "calm";
         public boolean sit = true, up, held, talking, side, out, dance;
         float blink = 2, flap, phase;
@@ -88,7 +88,7 @@ public final class World {
 
     /** Hands pictures over, one a frame; all of them when there is nothing to look at yet. */
     boolean load(Gl gl, boolean all) {
-        for (Pic p : dead) p.drop(gl);
+        for (Pic p : dead) if (!needed(p)) p.drop(gl);
         dead.clear();
         List<Pic> l = new ArrayList<Pic>();
         l.add(parts); l.add(bus); l.add(grain); l.add(lens); l.add(driver.pic); l.add(emil.pic);
@@ -103,6 +103,8 @@ public final class World {
         for (Pic p : l) { if (all && p != cave) { if (!p.ready()) p.now(platform, gl); } else if (p.hand(gl)) return false; if (!p.ready()) ok = false; }
         return ok;
     }
+    /** Somebody may have come back since they were let go. */
+    private boolean needed(Pic p) { if (p == driver.pic || p == emil.pic || wanted.contains(p)) return true; for (Body b : bodies) if (b.pic == p) return true; return false; }
     /** Lets go of people who are not needed any more. */
     public void tidy(boolean[] keep) { for (int i = 0; i < 31; i++) if (who[i] != null && who[i].ready() && body(i) == null && !keep[i]) dead.add(who[i]); }
     public boolean seen() { return parts.ready() && bus.ready() && land != null && land.ready(); }
@@ -124,6 +126,7 @@ public final class World {
         for (int i = bodies.size() - 1; i >= 0; i--) step(bodies.get(i), dt);
     }
     private void step(Body b, float dt) {
+        if (b.pic.ready()) b.shown = Math.min(1, b.shown + dt * 6);
         if (!b.held) { float d = Math.abs(b.tx - b.x) + Math.abs(b.ty - b.y); b.x = to(b.x, b.tx, dt * 9); b.y = to(b.y, b.ty, dt * 9); if (d > 40) b.lift = Math.min(26, d * 0.12f); }
         b.lift = to(b.lift, b.held ? 14 : 0, dt * 8);
         b.size = to(b.size, b.tsize, dt * 9);
@@ -216,7 +219,7 @@ public final class World {
         camera();
         float u = travelled * 0.8f / 2160;
         u -= Math.floor(u);
-        ink.box(cave, false, -ink.W * 0.6f, road - 1500, ink.W * 1.6f, road + 200, u - 0.3f * ink.W / 1080, 0, u - 0.3f * ink.W / 1080 + ink.W * 2.2f / 2160, 1);
+        ink.box(cave, false, -ink.W * 0.6f, Math.min(-10, road - 1500), ink.W * 1.6f, Math.max(ink.H + 10, road + 200), u - 0.3f * ink.W / 1080, 0, u - 0.3f * ink.W / 1080 + ink.W * 2.2f / 2160, 1);
     }
 
     public int light() { int a = LIGHT[landOf(land.name)]; if (inCave) return 0x8a86b0; if (wipe < 0 || next == null) return a; int b = LIGHT[landOf(next.name)], o = 0; for (int s = 0; s <= 16; s += 8) o |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * wipe) << s; return o; }
@@ -263,14 +266,14 @@ public final class World {
         person(b, footX(b), footY(b), b.size, inCave ? 0x8a86b0 : light());
     }
     public void person(Body b, float x, float y, float s, int light) {
-        if (!b.pic.ready()) return;
+        if (!b.pic.ready()) { b.pic.ask(platform); b.shown = 0; return; }
         boolean goat = goat(b);
         float foot = b.sit ? 524 : 664;
         if (goat) foot = b.sit ? 474 : 648;
         float dance = b.dance ? (float) Math.sin(time * 5.2f + b.phase * 0.0f) : 0;
         float jump = b.lift + (b.hop > 0 ? (float) Math.abs(Math.sin(b.hop * Math.PI)) * 34 : 0) + (b.dance ? Math.abs((float) Math.sin(time * 5.2f + b.phase)) * 22 : 0);
         if (b.out && !b.held) { ink.over(0x1a1530, 1); ink.ink(0xffffff, 0.34f); ink.part(parts, "shadow", x, y + 2, 128, 32, 1.0f * s / 0.54f, 0.7f * s / 0.54f, 0); ink.clean(); }
-        ink.ink(light, 1);
+        ink.ink(light, Math.max(0.05f, b.shown));
         float breath = 1 + 0.007f * (float) Math.sin(time * 1.9f + b.phase), f = Math.abs(b.face) < 0.12f ? 0.12f * (b.face < 0 ? -1 : 1) : b.face, tilt = b.sway + dance * 0.07f + (b.held ? 0.05f * (float) Math.sin(time * 5) : 0);
         String pose = !b.sit ? "stand" : b.up ? "up" : "sit";
         if (goat && pose.equals("up")) pose = "sit";
