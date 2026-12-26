@@ -173,9 +173,8 @@ public final class Pond {
 
     private float clampCast(Tackle t, float x) {
         if (water.on == Water.ICE) return U.clamp(x, t.seatX + 1.05f, t.seatX + 0.35f + hole);
-        if (hides(t)) return clear(t, x);
         // Nobody can cast through the planks.
-        return U.clamp(x, water.on == Water.JETTY && t.who == 0 ? t.seatX + 0.95f : 0.6f, W - 0.6f);
+        return U.clamp(x, water.on == Water.JETTY && t.who == 0 ? t.seatX + 0.95f : t.lure == Lure.MINNOW ? 0.85f : 0.6f, W - 0.6f);
     }
 
     /** How wide the hole in the ice is; wider in wide waters, so that the edge is no farther from the fish. */
@@ -320,12 +319,13 @@ public final class Pond {
         // A spoon flutters down from side to side.
         float flutter = t.lure == Lure.SPOON && t.y < floor - 0.1f ? 0.8f * U.sin(t.t * 5) : 0;
         t.x = clampCast2(t.x + dx + (t.vx + flutter) * dt);
+        // All of a minnow stays in the picture.
+        if (t.lure == Lure.MINNOW) t.x = Math.max(t.x, 0.85f);
         t.y += dy + t.vy * dt;
-        // The rod follows a lure to the other side; one that floats is kept off the boat.
+        // The rod follows a lure to the other side; one that floats is drawn down under a hull, where it can be seen.
         if (U.abs(t.x - t.seatX) > 0.6f) t.wantSide(t.x);
-        if (hides(t) && t.y < 1.2f) t.x += (clear(t, t.x) - t.x) * U.ease(5, dt);
-        float top = t.lure == Lure.FEATHER ? 0.03f : 0.12f;
-        if (t.y < top) t.y = top;
+        float top = Math.max(t.lure == Lure.FEATHER ? 0.03f : 0.12f, keel(t.x));
+        if (t.y < top) t.y = Math.min(top, Math.max(t.y, t.lure == Lure.FEATHER ? 0.03f : 0.12f) + 2.8f * dt);
         if (t.y > floor) {
             t.y = floor;
             t.vy = 0;
@@ -336,15 +336,13 @@ public final class Pond {
 
     private float clampCast2(float x) { return U.clamp(x, 0.55f, W - 0.55f); }
 
-    /** The nearest place to x in open water, before the bow and, in a contest, before the other one's. */
-    private float clear(Tackle t, float x) {
-        float a = t.dir > 0 ? t.seatX + 1.65f : 0.6f, b = t.dir > 0 ? W - 0.6f : t.seatX - 1.65f;
-        for (Tackle o : tackle) if (o != t) { if (o.seatX > t.seatX) b = o.seatX - 1.6f; else a = o.seatX + 1.6f; }
-        return U.clamp(x, Math.min(a, b), b);
+    /** How deep a lure must hang at x to be seen below the hulls there. */
+    private float keel(float x) {
+        float k = 0;
+        if (water.on != Water.ICE) for (Tackle o : tackle)
+            if (o.who != 0 || water.on == Water.BOAT) k = Math.max(k, 0.80f * U.sat((1.75f - U.abs(x - o.seatX)) / 0.25f));
+        return k;
     }
-
-    /** A lure that stays near the surface would be out of sight behind the hull. */
-    private boolean hides(Tackle t) { return Lure.SINK[t.lure] < 1 && !(t.who == 0 && water.on != Water.BOAT); }
 
     private void bite(Tackle t, float dt) {
         Fish f = t.fish;
