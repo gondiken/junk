@@ -80,7 +80,7 @@ public final class App {
         resized(w, h);
         if (page == KEPT) hang();
     }
-    private Table rebuilt(Table o) { if (o.lesson != null) { Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.lesson = o.lesson; return t; } Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.idle = o.idle; t.turns = o.turns; return t; }
+    private Table rebuilt(Table o) { if (o.lesson != null) { Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.lesson = o.lesson; return t; } Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.free = o.free; t.idle = o.idle; t.turns = o.turns; return t; }
 
     public void resized(int w, int h) {
         this.w = w; this.h = h;
@@ -164,7 +164,10 @@ public final class App {
     private void fade(Runnable r) { if (then == null) { then = r; } }
     /** For checks: plays that world, from the next picture on. */
     public void jump(final int number) { curtain = 1; fade(new Runnable() { public void run() { begin(number); } }); }
+    /** The first press of a button that would lose an unfinished game has been made. */
+    private boolean sure;
     public void open(int where) {
+        sure = false;
         if (where != TABLE && table != null) { table.close(); table = null; }
         page = where;
         scroll = scrollV = 0;
@@ -174,14 +177,17 @@ public final class App {
         dirty = true;
     }
 
+    /** Goes on with a world where it was left, or begins it. */
+    private void enter(final int number) { fade(new Runnable() { public void run() { if (!resume(number)) begin(number); } }); }
     public void begin(int number) {
         Worlds.Plan q = Worlds.ALL[number];
-        start(q, number, Worlds.make(q, save.people));
+        start(q, number, Worlds.make(q, save.people), null);
     }
     private void dropScene() { if (scene != null) { scene.close(); scene = null; tale++; } if (hung != null) { hung.close(); hung = null; } }
-    private void start(Worlds.Plan q, int number, World o) {
+    private void start(Worlds.Plan q, int number, World o, int[] free) {
         if (table != null) table.close();
         table = new Table(this, o, q, Worlds.minds(q, o), number);
+        table.free = free;
         page = TABLE;
         dropScene();
         store();
@@ -199,29 +205,34 @@ public final class App {
 
     void store() {
         if (table == null || table.lesson != null) return;
-        if (table.w.winner >= 0) { save.game = null; }
-        else { save.number = table.number; save.game = head(table) + "|" + table.write(); }
+        if (table.w.winner >= 0) save.games.remove(table.number);
+        else { save.number = table.number; save.games.put(table.number, table.w.turn + "|" + head(table) + "|" + table.write()); }
         save.write();
     }
-    private String head(Table t) { int[] f = save.free; return t.number >= 0 ? "-" : t.plan.seed + " " + f[0] + " " + f[1] + " " + f[2] + " " + f[3] + " " + f[4]; }
-    /** Picks the unfinished game up again. */
-    private boolean resume() {
+    private String head(Table t) { int[] f = t.free; return t.number >= 0 ? "-" : t.plan.seed + " " + f[0] + " " + f[1] + " " + f[2] + " " + f[3] + " " + f[4]; }
+    /** Picks an unfinished game up again. */
+    private boolean resume(int number) {
+        if (!save.games.containsKey(number)) return false;
         try {
-            String[] q = save.game.split("\\|");
+            String[] q = save.games.get(number).split("\\|");
             Worlds.Plan plan;
-            if (save.number >= 0) plan = Worlds.ALL[save.number];
-            else { String[] f = q[0].split(" "); plan = Worlds.free(new int[]{Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]), Integer.parseInt(f[5])}, Long.parseLong(f[0])); }
-            World o = Store.read(q[2]);
+            int[] free = null;
+            if (number >= 0) plan = Worlds.ALL[number];
+            else { String[] f = q[1].split(" "); plan = Worlds.free(free = new int[]{Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]), Integer.parseInt(f[5])}, Long.parseLong(f[0])); }
+            World o = Store.read(q[3]);
             if (o == null) throw new RuntimeException("Another version's game");
-            String[] n = q[1].split(" ");
-            Table t = new Table(this, o, plan, Worlds.minds(plan, o), save.number);
+            String[] n = q[2].split(" ");
+            Table t = new Table(this, o, plan, Worlds.minds(plan, o), number);
+            t.free = free;
             t.idle = Integer.parseInt(n[0]); t.turns = Integer.parseInt(n[1]);
+            if (table != null) table.close();
             table = t;
+            save.number = number;
             page = TABLE;
             dropScene();
             return true;
         } catch (RuntimeException e) {
-            save.game = null;
+            save.games.remove(number);
             save.write();
             return false;
         }
@@ -241,7 +252,7 @@ public final class App {
             if (first && z >= 0) { prize = z; if (z < 6) save.peoples |= 1 << z; else { save.borders |= 1 << z - 9; save.border = z - 9; } }
         }
         if (won) { save.kept.add(0, t.number + "|" + t.plan.country + "|" + save.border + "|" + Store.write(t.w)); while (save.kept.size() > 12) save.kept.remove(12); }
-        save.game = null;
+        save.games.remove(t.number);
         save.write();
     }
     int prize = -1;
@@ -284,7 +295,7 @@ public final class App {
     }
 
     public void press(String b) {
-        if (b.equals("play")) { fade(new Runnable() { public void run() { if (save.game == null || !resume()) begin(save.next()); } }); return; }
+        if (b.equals("play")) { enter(save.going() ? save.number : save.next()); return; }
         if (b.equals("journey")) { go(table != null && table.number == -1 ? FREE : JOURNEY); return; }
         if (b.equals("home")) { go(HOME); return; }
         if (b.equals("free")) { go(FREE); return; }
@@ -295,21 +306,24 @@ public final class App {
         else if (b.equals("music")) { save.music = !save.music; sound.music = save.music; save.write(); }
         else if (b.equals("coach")) { save.coach = !save.coach; save.write(); }
         else if (b.startsWith("world")) { chosen = Integer.parseInt(b.substring(5)); }
-        else if (b.equals("go")) { final int n = chosen; fade(new Runnable() { public void run() { begin(n); } }); return; }
-        else if (b.equals("nextworld")) { final int n = table == null ? save.next() : Math.min(Worlds.ALL.length - 1, table.number + 1); chosen = n; if (save.coach && Worlds.LESSON[n] >= 0 && (save.lessons >> Worlds.LESSON[n] & 1) == 0) { go(JOURNEY); layJourney(); return; } fade(new Runnable() { public void run() { begin(n); } }); return; }
+        else if (b.equals("go")) { enter(chosen); return; }
+        else if (b.equals("nextworld")) { final int n = table == null ? save.next() : Math.min(Worlds.ALL.length - 1, table.number + 1); chosen = n; if (save.coach && Worlds.LESSON[n] >= 0 && (save.lessons >> Worlds.LESSON[n] & 1) == 0) { go(JOURNEY); layJourney(); return; } enter(n); return; }
         else if (b.equals("restart")) {
             if (table.lesson != null) { press("lesson"); return; }
             final Table t = table;
-            fade(new Runnable() { public void run() { if (t.number >= 0) begin(t.number); else start(t.plan, -1, Worlds.make(t.plan, save.people)); } });
+            if (t.w.winner < 0 && t.w.turn > 1 && !t.sure) { t.sure = true; dirty = t.dirty = true; return; }
+            fade(new Runnable() { public void run() { if (t.number >= 0) begin(t.number); else start(t.plan, -1, Worlds.make(t.plan, save.people), t.free); } });
             return;
         }
-        else if (b.equals("lesson") || b.equals("nextlesson")) { if (b.equals("nextlesson") && pending >= 0) { final int k = pending; pending = -1; if (save.game != null && save.number == k) fade(new Runnable() { public void run() { if (!resume()) begin(k); } }); else fade(new Runnable() { public void run() { begin(k); } }); return; } final int n = table.lesson.number + (b.equals("lesson") ? 0 : 1); if (n >= Lesson.NAME.length) go(LESSONS); else fade(new Runnable() { public void run() { lesson(n); } }); return; }
+        else if (b.equals("lesson") || b.equals("nextlesson")) { if (b.equals("nextlesson") && pending >= 0) { final int k = pending; pending = -1; enter(k); return; } final int n = table.lesson.number + (b.equals("lesson") ? 0 : 1); if (n >= Lesson.NAME.length) go(LESSONS); else fade(new Runnable() { public void run() { lesson(n); } }); return; }
         else if (b.equals("quit")) { go(pending >= 0 ? JOURNEY : LESSONS); pending = -1; return; }
         else if (b.startsWith("teach") || b.startsWith("first")) { final int n = Integer.parseInt(b.substring(5)); pending = b.startsWith("first") ? table != null ? table.number : chosen : -1; fade(new Runnable() { public void run() { lesson(n); } }); return; }
         else if (b.startsWith("folk")) { save.people = Integer.parseInt(b.substring(4)); save.write(); }
         else if (b.startsWith("loom")) { save.border = Integer.parseInt(b.substring(4)); save.write(); }
         else if (b.startsWith("set")) { int k = b.charAt(3) - '0', v = b.charAt(4) - '0'; save.free[k] = v; save.write(); }
-        else if (b.equals("freego")) { final Worlds.Plan q = Worlds.free(save.free.clone(), System.nanoTime() / 1000 % 1000000); fade(new Runnable() { public void run() { start(q, -1, Worlds.make(q, save.people)); } }); return; }
+        else if (b.equals("freeon")) { fade(new Runnable() { public void run() { if (!resume(-1)) open(FREE); } }); return; }
+        else if (b.equals("freego") && save.turn(-1) > 1 && !sure) sure = true;
+        else if (b.equals("freego")) { final int[] f = save.free.clone(); final Worlds.Plan q = Worlds.free(f, System.nanoTime() / 1000 % 1000000); fade(new Runnable() { public void run() { start(q, -1, Worlds.make(q, save.people), f); } }); return; }
         else if (b.equals("older") || b.equals("newer")) { shownKept += b.equals("older") ? 1 : -1; hang(); }
         else 
         dirty = true;
@@ -345,11 +359,11 @@ public final class App {
 
     private void home() {
         float x = ui.x0, mid = ui.w / 2f, y = ui.h - ui.bottom - 142;
-        boolean on = save.game != null, d = ui.button("play", x + 12, y, 216, 52, 0, true);
+        boolean on = save.going(), d = ui.button("play", x + 12, y, 216, 52, 0, true);
         float j = d ? 1 : 0;
         int n = on && save.number >= 0 ? save.number : save.next();
         ui.icon("head_" + Say.FOLKNAME[save.people], x + 42, y + 26 + j, 40, Look.TEAM[save.people]);
-        ui.text(on ? "Go on" : save.count() == 0 ? "Play" : "Next world", x + 70, y + 6 + j, 21, INK, 0);
+        ui.text(on || save.turn(n) > 0 ? "Go on" : save.count() == 0 ? "Play" : "Next world", x + 70, y + 6 + j, 21, INK, 0);
         ui.fit(on && save.number < 0 ? "Free game" : "World " + (n + 1) + ": " + Worlds.ALL[n].name, x + 70, y + 31 + j, 150, 11.5f, 0x6A3A10, 0);
         y += 57;
         d = ui.button("journey", x + 12, y, 142, 32, 2, true); j = d ? 1 : 0;
@@ -384,7 +398,7 @@ public final class App {
                 ui.mat(x + 5, y, 230, opened() - 5, c, Look.PAPER, 3);
                 ui.text(i + 1 + "  " + q.name, x + 17, y + 9, 16, INK, 0);
                 if (done) { ui.icon("tick", x + 172, y + 18, 16, null); ui.text(save.won[i] + " turns", x + 224, y + 13, 10, SOFT, 2); }
-                ui.fit(q.news, x + 17, y + 30, 206, 12, 0xA8401C, 0);
+                ui.fit(save.turn(i) > 0 ? "Unfinished: turn " + save.turn(i) + " of " + q.rows : q.news, x + 17, y + 30, 206, 12, 0xA8401C, 0);
                 ui.icon("world", x + 25, y + 57, 16, null);
                 ui.text(q.w + " by " + q.h + " tiles", x + 37, y + 50, 10.5f, INK, 0);
                 ui.icon("hourglass", x + 25, y + 73, 15, null);
@@ -397,7 +411,7 @@ public final class App {
                 for (int k = 0; k < r.length; k++) ui.icon("head_" + Say.FOLKNAME[r[k]], x + 27 + k * 19.5f, y + 98, r.length > 3 ? 19 : 22, Look.TEAM[r[k]]);
                 ui.fit((r.length == 1 ? "Rival: " : "Rivals: ") + Worlds.strength(q), x + 17, y + 111, 100, 10, SOFT, 0);
                 if (q.extra != 0) ui.fit(Worlds.edge(q), x + 17, y + 123, 104, 8.5f, SOFT, 0);
-                ui.wordButton("go", done ? "Play again" : may ? "Play" : "Locked", x + 124, y + 88, 101, 38, 0, may);
+                ui.wordButton("go", save.turn(i) > 0 ? "Go on" : done ? "Play again" : may ? "Play" : "Locked", x + 124, y + 88, 101, 38, 0, may);
                 if (save.coach && may && Worlds.LESSON[i] >= 0) {
                     int l = Worlds.LESSON[i];
                     boolean had = (save.lessons >> l & 1) != 0, d = ui.button("first" + l, x + 14, y + 143, 211, 27, had ? 4 : 3, true);
@@ -412,7 +426,7 @@ public final class App {
                 ui.text("" + (i + 1), x + 25, y + 7 + j, 12, 0xFFFFFF, 1);
                 ui.text(q.name, x + 44, y + 3 + j, 12.5f, may ? INK : 0x6E6258, 0);
                 ui.text(q.w + " by " + q.h, x + 206, y + 5 + j, 9, 0x85786A, 2);
-                ui.fit(q.news, x + 44, y + 17 + j, 162, 8.5f, may ? 0xA8401C : 0x85786A, 0);
+                ui.fit(save.turn(i) > 0 ? "Unfinished: turn " + save.turn(i) + " of " + q.rows : q.news, x + 44, y + 17 + j, 162, 8.5f, save.turn(i) > 0 ? 0x2F6A26 : may ? 0xA8401C : 0x85786A, 0);
                 if (done) ui.icon("tick", x + 218, y + 15 + j, 16, null); else if (!may) ui.icon("lock", x + 218, y + 15 + j, 15, null, 0.3f);
                 else ui.icon("go", x + 218, y + 15 + j, 15, null);
                 y += ROLL;
@@ -467,7 +481,9 @@ public final class App {
         Worlds.Plan q = Worlds.free(f, 1);
         ui.mat(x + 4, y, 232, 25, 0xC97F12, 0xFFF6DC, 1);
         ui.text(q.w + " by " + q.h + " tiles, first to " + q.goal + " stars, " + q.rows + " turns", ui.w / 2f, y + 6, 11, INK, 1);
-        ui.wordButton("freego", "Begin", ui.w / 2f - 70, y + 31, 140, 38, 0, true);
+        int on = save.turn(-1);
+        if (on > 0) { ui.wordButton("freeon", "Go on, turn " + on, x + 4, y + 31, 124, 38, 0, true); ui.wordButton("freego", sure ? "Lose the old one?" : "New game", x + 132, y + 31, 104, 38, sure ? 1 : 4, true); }
+        else ui.wordButton("freego", "Begin", ui.w / 2f - 70, y + 31, 140, 38, 0, true);
         title("Free game");
     }
 

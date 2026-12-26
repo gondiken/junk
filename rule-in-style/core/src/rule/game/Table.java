@@ -3,6 +3,7 @@ package rule.game;
 import static rule.sim.Rules.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import rule.gfx.Bend;
 import rule.gfx.Look;
 import rule.gfx.Loom;
@@ -32,6 +33,10 @@ public final class Table {
     // What is chosen: a figure, or a tile and what to weave there.
     public int soldier = -1, tile = -1, kind = -1, aim = -1;
     private int[] reach;
+    /** A free game's settings, or null. */
+    int[] free;
+    /** "Begin again" was pressed once; it takes a second press. */
+    boolean sure;
     /** Where the chosen work could go in the chosen town's land. */
     int[] spots = new int[0];
     final ArrayList<World> past = new ArrayList<World>();
@@ -498,11 +503,20 @@ public final class Table {
     float whole() { return Math.min(app.w / (w.w * T + 130f), app.h * 0.80f / (w.h * T + 100f)); }
     void glideTo(float x, float y, float zoom) { gx = x; gy = y; gz = zoom; glide = true; vx = vy = 0; }
     /** Moves the view if a tile cannot be seen well. */
-    void show(int i) {
+    void show(int i) { show(i, new ArrayList<Integer>()); }
+    /** Moves the view so that a tile and others that matter with it are all seen well, clear of what lies over the map. */
+    void show(int i, List<Integer> also) {
         if (demo) return;
-        float x = (w.x(i) + 0.5f) * T, y = (w.y(i) + 0.5f) * T, sx = app.w / 2f + (x - cx) * z, sy = app.h / 2f + (y - cy) * z;
-        if (z >= near() * 0.6f && sx > T * z * 0.9f && sx < app.w - T * z * 0.9f && sy > (ui.top + 62) * ui.s + T * z * 0.4f && sy < app.h * 0.60f) return;
-        glideTo(x, y + app.h * 0.05f / Math.max(z, near() * 0.7f), Math.max(z, near() * 0.7f));
+        // Where the view is going counts, not where it still is.
+        float vx = glide ? gx : cx, vy = glide ? gy : cy, vz = glide ? gz : z;
+        float left = (w.x(i) + 0.5f) * T, right = left, top = (w.y(i) + 0.5f) * T, low = top;
+        for (int j : also) { left = Math.min(left, (w.x(j) + 0.5f) * T); right = Math.max(right, (w.x(j) + 0.5f) * T); top = Math.min(top, (w.y(j) + 0.5f) * T); low = Math.max(low, (w.y(j) + 0.5f) * T); }
+        float head = (ui.top + 78) * ui.s, foot = app.h * 0.62f;
+        boolean near = vz >= near() * 0.6f, in = app.w / 2f + (left - vx) * vz > T * vz * 0.8f && app.w / 2f + (right - vx) * vz < app.w - T * vz * 0.8f && app.h / 2f + (top - vy) * vz > head + T * vz * 0.5f && app.h / 2f + (low - vy) * vz < foot;
+        if (near && in) return;
+        float to = Math.max(vz, near() * 0.7f);
+        to = Math.min(to, Math.max(near() * 0.6f, Math.min(app.w / (right - left + T * 1.8f), (foot - head) / (low - top + T * 1.2f))));
+        glideTo((left + right) / 2, (top + low) / 2 + (app.h / 2f - (head + foot) / 2) / to, to);
     }
     /** The whole world, or back to where the finger points. */
     private void overview(float x, float y) {
@@ -626,7 +640,13 @@ public final class Table {
     /** Whether a soldier has somebody to strike from where it stands. */
     boolean target(World.Unit u) { for (World.Unit v : w.units) if (v.owner != u.owner && w.war(u.owner, v.owner) && w.mayHit(u, v)) return true; return false; }
 
-    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) { reach = w.walk(u); from = approaches(u); } if (u.owner == 0 && u.kind == FOUNDER && lesson == null) places(u); show(u.at); }
+    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) { reach = w.walk(u); from = approaches(u); } if (u.owner == 0 && u.kind == FOUNDER && lesson == null) places(u); show(u.at, u.owner == 0 ? targets(u) : new ArrayList<Integer>()); }
+    /** Where the enemies stand that a soldier can strike this turn. */
+    private List<Integer> targets(World.Unit u) {
+        List<Integer> l = new ArrayList<Integer>();
+        for (World.Unit v : w.units) if (v.owner != 0 && see(v.at) && w.war(0, v.owner) && v.kind != HUT && (from != null && from.containsKey(v.id) || w.mayHit(u, v))) l.add(v.at);
+        return l;
+    }
     /** Enemies that can be struck this turn after a walk, each with the tile to strike from: one tap does both. */
     public java.util.HashMap<Integer, Integer> from;
     private java.util.HashMap<Integer, Integer> approaches(World.Unit u) {
@@ -818,6 +838,7 @@ public final class Table {
 
     /** A button of the table was pressed. */
     public void press(String b) {
+        if (b.equals("menu") || b.equals("close")) sure = false;
         if (b.equals("weave")) { weave(tile, kind); return; }
         if (b.startsWith("kind")) {
             int k = Integer.parseInt(b.substring(4));
@@ -1035,7 +1056,7 @@ public final class Table {
         for (World.Unit u : c.units) if (u.owner == 0 && (u.duty != 0 || u.goal >= 0)) u.moved = u.acted = true;
         Mind m = new Mind(0, Mind.even(), 1, 7);
         int[] go = null;
-        for (int n = 0; n < 6 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && e[1] == (e[0] == World.N_HIT ? e[1] : 0) && (e[0] == World.N_MOVE || e[0] == World.N_HIT || e[0] == World.N_FOUND)) go = e;
+        for (int n = 0; n < 6 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && within(e) && e[1] == (e[0] == World.N_HIT ? e[1] : 0) && (e[0] == World.N_MOVE || e[0] == World.N_HIT || e[0] == World.N_FOUND)) go = e;
         if (go != null) {
             World.Unit u = go[0] == World.N_FOUND ? w.unit(go[2]) : w.byId(go[0] == World.N_MOVE ? go[2] : go[1]);
             String same = w.turn + ":" + go[0] + ":" + go[2];
@@ -1046,7 +1067,7 @@ public final class Table {
                 if (go[0] == World.N_FOUND) { point = u.at; say("A good place for a town! Press Found town."); return; }
                 boolean hit = go[0] == World.N_HIT;
                 point = hit ? go[6] : go[4];
-                show(point);
+                show(u.at, java.util.Collections.singletonList(point));
                 int i = point;
                 say(hit ? go[7] > 0 ? "Two against one hits harder. Strike!" : "A good moment to strike." : quiet && w.turn <= 1 ? "Tap a dot to walk there. Every step unwinds more of the world."
                     : u.kind == FOUNDER ? "Walk on, and found a town where much grows." : w.item[i] >= BALE && w.item[i] <= MAP ? Say.ITEM[w.item[i]] + "! Fetch it." : w.townAt(i) >= 0 && w.owner(i) == 0 ? "Guard the town." : near(i) ? "Somebody lives there. Go and look!" : foe(i) ? "Go near them now, and strike next turn." : w.owner(i) == 0 ? "Stand here and look after your works." : "See what is out there.");
@@ -1055,6 +1076,12 @@ public final class Table {
         }
         if (p.threads > 0 && weaveIdea()) return;
         say(p.threads > p.income ? "No room to weave now: towns must grow first. End the turn!" : "All done for now. End the turn!");
+    }
+    /** Whether a step tried out on the copy can be taken as the world stands now. */
+    private boolean within(int[] e) {
+        if (e[0] == World.N_HIT) { World.Unit a = w.byId(e[1]), b = w.byId(e[2]); return a != null && b != null && w.mayHit(a, b); }
+        if (e[0] != World.N_MOVE) return true;
+        World.Unit u = w.byId(e[2]); return u != null && w.walk(u)[e[4]] > 0;
     }
     private boolean foe(int i) { for (World.Unit u : w.units) if (u.owner != 0 && w.war(0, u.owner) && see(u.at) && w.far(u.at, i) <= 2) return true; return false; }
     private boolean near(int i) { for (World.Folk f : w.folk) if (w.p[0].seen[f.at] && f.friend < 0 && w.far(f.at, i) <= 3) return true; return false; }

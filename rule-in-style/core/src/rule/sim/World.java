@@ -234,7 +234,7 @@ public final class World {
         // Every further work in a town takes 2 threads more.
         if (kind < WORKS && kind != FORT && at >= 0 && of[at] >= 0) c += 2 * Math.max(0, towns.get(of[at]).works - (counts(plan[at]) && planBy[at] == who ? 1 : 0));
         if (q.dye[BROWN]) c--;
-        if (q.people == PEACOCK && (kind == GARDEN || kind == THEATRE)) c = c * 2 / 3;
+        if (q.people == PEACOCK && (kind == GARDEN || kind == THEATRE)) c = c * 3 / 4;
         return Math.max(2, c);
     }
 
@@ -1131,9 +1131,9 @@ public final class World {
             Town t = towns.get(i);
             if (t.owner != who) continue;
             t.gFood += 2 + (q.knows(HARVEST) ? 3 : 0) + (holds(who, WHEEL) ? 2 : 0);
-            t.gThreads += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0) + (q.way[W_WALL] && t.wall ? 2 : 0);
+            t.gThreads += (q.people == FOX && t.size >= 3 ? 2 : 1) + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0) + (q.way[W_WALL] && t.wall ? 2 : 0);
             if (t.joined && !t.capital) t.gThreads += 1 + (q.way[W_ROAD] ? 2 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0);
-            t.gIdeas += 1 + (t.capital ? 1 : 0) + t.size / 4 + (t.craft == C_LEARN ? 4 : 0) + (q.dye[BLUE] ? 1 : 0) + (q.way[W_MIND] ? t.size >= CITY ? 4 : 1 : 0) + (q.people == CRANE ? t.size / 3 : 0);
+            t.gIdeas += 1 + (t.capital ? 1 : 0) + t.size / 4 + (t.craft == C_LEARN ? 4 : 0) + (q.dye[BLUE] ? 1 : 0) + (q.way[W_MIND] ? t.size >= CITY ? 4 : 1 : 0) + (q.people == CRANE ? t.size / 2 : 0);
             if (t.size >= CITY) { t.gThreads += t.gThreads / 4; t.gIdeas += t.gIdeas / 4; }
             // A town that has just been taken has to be mended first.
             if (t.mend > 0) { t.gFood = Math.min(2, t.gFood); t.gThreads = t.gIdeas = 0; }
@@ -1381,7 +1381,7 @@ public final class World {
     // ---- The moths -----------------------------------------------------------------------------------------------------------------------------------------------
 
     /** Now and then a flight of moths comes over every people: the turn of the next one. Everybody is warned a turn before. */
-    public int nextSwarm() { int every = rules(SWARM) ? 7 : 12, first = rows <= 36 ? 4 : every - 4; return turn <= first ? first : first + (turn - first + every - 1) / every * every; }
+    public int nextSwarm() { int every = rows <= 36 ? 6 : rules(SWARM) ? 7 : 12, first = rows <= 36 ? 4 : every - 4; return turn <= first ? first : first + (turn - first + every - 1) / every * every; }
     private void swarm() {
         if (nextSwarm() != turn || turn >= last()) return;
         for (int who = 0; who < players; who++) {
@@ -1393,7 +1393,7 @@ public final class World {
                 for (Town v : towns) if (v.owner == who && k++ % Math.max(1, count(who)) == (n + turn) % Math.max(1, count(who))) t = v;
                 if (t == null) continue;
                 for (int i = 0; i < on.length; i++) { int f = Math.abs(far(i, t.at) - 4) * 4 + (owner(i) >= 0 ? 3 : 0) + (wet(i) ? 1 : 0); if (on[i] == null && townAt(i) < 0 && work[i] == 0 && f < least) { least = f; best = i; } }
-                if (best >= 0) add(wild, turn > 40 && n == 1 ? GREAT_MOTH : MOTH, best);
+                if (best >= 0) add(wild, turn > (rows <= 36 ? 14 : 40) && n == 1 ? GREAT_MOTH : MOTH, best);
             }
         }
         tell(N_SWARM, 0);

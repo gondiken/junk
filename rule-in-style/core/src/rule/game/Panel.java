@@ -41,10 +41,11 @@ final class Panel {
         World w = t.w;
         int n = w.players, x = u.x0 + 3, y = u.top + 2, lead = 0;
         for (int i = 1; i < n; i++) if (w.p[i].stars > w.p[lead].stars) lead = i;
-        float each = 234f / n;
+        // With many peoples the own place stays wide, for the way to the goal.
+        float own = n < 4 ? 234f / n : n == 4 ? 78 : n == 5 ? 74 : 69, each = (234 - own) / (n - 1);
         for (int i = 0; i < n; i++) {
             World.Player q = w.p[i];
-            float cx = x + i * each, cw = each - 2;
+            float cx = i == 0 ? x : x + own + (i - 1) * each, cw = (i == 0 ? own : each) - 2;
             int[] c = Look.TEAM[q.people];
             boolean met = i == 0 || w.p[0].met[i], my = w.now == i && t.phase == Table.RIVALS;
             u.mat(cx, y, cw, 29, my ? 0xF6B828 : c[0], met && q.alive ? Look.mix(c[3], Look.PAPER, 0.45f) : 0xBFB6A8, 1);
@@ -52,16 +53,27 @@ final class Panel {
             u.hit("head" + i, cx, y - 3, cw, 34);
             float mid = cx + cw / 2;
             boolean slim = cw < 50;
-            u.icon("head_" + Say.FOLKNAME[q.people], cx + (slim ? 11 : 15), y + 14.5f, slim ? 19 : 25, c, q.alive ? 0 : 0.7f);
+            int war = i == 0 || !q.alive ? 0 : w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0;
+            String sign = war == 1 ? "sword" : war == 2 ? "deal" : "peace";
+            if (slim) {
+                // Little room: the number under the face, never over it.
+                u.icon("head_" + Say.FOLKNAME[q.people], mid - (war > 0 ? 4 : 0), y + 8.5f, 16, c, q.alive ? 0 : 0.7f);
+                if (war > 0) u.icon(sign, mid + 9, y + 9, 11, null);
+                u.text(q.alive ? "" + q.stars : "out", mid, y + 14.5f, q.alive ? 10.5f : 8.5f, !q.alive ? SOFT : i == lead ? RED : INK, 1);
+                continue;
+            }
+            float face = cw < 60 ? 21 : 25, to = cx + face + 3;
+            u.icon("head_" + Say.FOLKNAME[q.people], cx + face / 2 + 2.5f, y + 14.5f, face, c, q.alive ? 0 : 0.7f);
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
-            if (w.goal < 900) u.bar(cx + (slim ? 5 : 30), y + 23, cw - (slim ? 10 : 36), 3.4f, Math.min(1, q.stars / (float) w.goal), 0, c[0], c[1]);
+            if (w.goal < 900) u.bar(to + 2, y + 23, cx + cw - 6 - to, 3.4f, Math.min(1, q.stars / (float) w.goal), 0, c[0], c[1]);
             // The person's own count also shows how far there is to go.
-            String goal = i == 0 && w.goal < 900 && !slim ? "/" + w.goal : "";
-            float gw = goal.isEmpty() ? 0 : u.wide(goal, 8.5f);
-            if (gw > 0) u.text(goal, cx + cw - 5, y + 11, 8.5f, SOFT, 2);
-            u.text("" + q.stars, cx + cw - 5 - gw, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
-            if (cw > 60) { u.icon("star", cx + cw - 11 - gw - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
-            if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
+            String goal = i == 0 && w.goal < 900 ? "/" + w.goal : "";
+            float gs = cw < 80 ? 7.5f : 8.5f, gw = goal.isEmpty() ? 0 : u.wide(goal, gs), size = 15;
+            while (size > 9 && u.wide("" + q.stars, size) > cx + cw - 5 - gw - to) size -= 0.5f;
+            if (gw > 0) u.text(goal, cx + cw - 5, y + 19.5f - gs, gs, SOFT, 2);
+            u.text("" + q.stars, cx + cw - 5 - gw, y + 21 - size, size, i == lead ? RED : INK, 2);
+            if (cw > 72) { u.icon("star", cx + cw - 11 - gw - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
+            if (i > 0) { if (war > 0) u.icon(sign, to - 1, y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
         }
         y += 31;
         World.Player p = w.p[0];
@@ -623,7 +635,7 @@ final class Panel {
         if (t.lesson == null) { toggle(u, "coach", "cat", "Cat's tips", s.coach, u.x0 + 14, a); toggle(u, "fast", "fast", "Fast rivals", s.fast, u.x0 + 122, a); a += 42; }
         if (t.lesson != null) { u.wordButton("lesson", "Begin again", u.x0 + 14, a, 104, 30, 4, true); u.wordButton("quit", "Leave", u.x0 + 122, a, 104, 30, 4, true); return; }
         u.wordButton("close", "Go on", u.x0 + 14, a, 212, 34, 0, true);
-        u.wordButton("restart", "Begin again", u.x0 + 14, a + 40, 104, 28, 4, true);
+        u.wordButton("restart", t.sure ? "Lose this one?" : "Begin again", u.x0 + 14, a + 40, 104, 28, t.sure ? 1 : 4, true);
         u.wordButton("lessons", "Lessons", u.x0 + 122, a + 40, 104, 28, 4, true);
         u.wordButton("home", "Save and leave", u.x0 + 14, a + 73, 212, 28, 4, true);
     }
