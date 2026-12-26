@@ -36,7 +36,7 @@ public final class Still {
             p.events = 0;
         }
         float zoom = w / 6.8f;
-        s.view(zoom, 0, zoom * 3.9f);
+        s.view(zoom, 0, zoom * 3.9f, 1e6f);
         b.begin(w, h);
         long t0 = System.nanoTime();
         s.draw(new Person.Look[]{new Person.Look(), new Person.Look()});

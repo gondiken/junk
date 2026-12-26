@@ -22,6 +22,8 @@ public final class Fencer {
     public float want; public float pace = 1;
     /** Time since the point of this blade last touched the rival's body or blade, for the drawing. */
     public float sinceHit = 9, sinceClash = 9, sinceFeint = 9;
+    /** This lunge reached nothing: getting back from it takes longer, and the other may use that. */
+    public boolean missed; private static final float LONG = 1.45f;
     /** How far this lunge got when it met something. */
     public float met;
     public int score;
@@ -34,7 +36,9 @@ public final class Fencer {
     /** A finger has just come down and may turn out to be a parry; it counts as one already. */
     public boolean touched;
     /** The blade is somewhere useless: a lunge can come in now. */
-    public boolean exposed() { return act == OPEN || act == RECOVER && t < kit.recover * 0.85f || act == PARRY && t >= kit.cover || act == HOP; }
+    public boolean exposed() { return act == OPEN || act == RECOVER && t < back() * 0.85f || act == PARRY && t >= kit.cover || act == HOP; }
+    /** Seconds it takes to get back on guard after a lunge. */
+    public float back() { return kit.recover * (running ? 1.35f : missed ? LONG : 1); }
     public boolean free() { return act == GUARD || act == PARRY && t >= kit.cover + kit.stray; }
 
     void go(int a) { act = a; t = 0; }
@@ -62,7 +66,7 @@ public final class Fencer {
     /** A parry whose finger came down some time ago. */
     public boolean parry(int l, float ago) { if (!parry(l)) return false; t = Math.min(0.12f, ago); return true; }
     public boolean parry(int l) {
-        boolean late = act == OPEN && t > 0.24f || act == RECOVER && t > kit.recover * 0.55f;
+        boolean late = act == OPEN && t > 0.24f || act == RECOVER && t > back() * 0.80f;
         if (!free() && !late) return false;
         line = l; go(PARRY); return true;
     }
@@ -85,11 +89,11 @@ public final class Fencer {
             case WIND: limit = running ? 0 : 0.35f; if (t >= wind) { go(THRUST); v = 0; } break;
             case THRUST:
                 if (!stopped) out = far * ease2(t / fast);
-                if (t >= fast + 0.05f) go(RECOVER);
+                if (t >= fast + 0.05f) { missed = !stopped; go(RECOVER); }
                 break;
             case RECOVER: case OPEN: {
-                float n = act == OPEN ? 0.62f : kit.recover * (running ? 1.35f : 1);
-                if (running) { x += dir * out; out = 0; running = false; }
+                float n = act == OPEN ? 0.62f : back();
+                if (running) { x += dir * out; out = 0; running = false; missed = true; }
                 if (t > n * 0.42f) out = Math.max(0, out - dt * (0.3f + out * 8));
                 limit = t > n * 0.7f ? 0.5f : 0;
                 if (t >= n) { go(GUARD); }

@@ -50,8 +50,11 @@ public final class Tour {
     }
 
     void run(float s) {
-        gl.skip = true;
-        for (int i = 0; i < s * 60; i++) app.frame(1 / 60f);
+        // The vases are painted once and kept, so nothing may be left out there.
+        for (int i = 0; i < s * 60; i++) {
+            gl.skip = app.screen != App.SHELF;
+            app.frame(1 / 60f);
+        }
         gl.skip = false;
     }
 
@@ -69,7 +72,7 @@ public final class Tour {
 
     /** Waits for the player's turn, then dives with the test pilot's finger; stills at these moments of the flight. */
     void dive(int halves, float power, float late, int twists, float every, boolean pictures) {
-        for (int i = 0; i < 1200 && (app.play.state != Play.READY || app.play.me.state != Dive.READY || app.play.t < 0.6f); i++) run(1 / 60f);
+        for (int i = 0; i < 1200 && (app.play.state != Play.READY || app.play.me.state != Dive.READY || app.play.carded() || app.play.t < 0.6f); i++) run(1 / 60f);
         if (pictures) still();
         Dive d = app.play.me, ghost = new Dive(d.spot);
         app.touch(App.DOWN, 0, w * 0.6f, h * 0.5f);

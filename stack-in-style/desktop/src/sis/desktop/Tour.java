@@ -8,7 +8,7 @@ import sis.sim.*;
 
 /**
  * Plays the game from a list of steps and puts the stills side by side: Tour out.png width height [save=text] step...
- * go=stop (100+place how high, 200+place two players)  home=won  page=n  wait=s  tap=x,y  drag=x0,y0,x1,y1,s  down=... (stays down)  up  turns=n (a thinking finger takes n turns)
+ * go=stop (100+place how high, 200+place two players)  home=won  page=n  den  wait=s  tap=x,y  drag=x0,y0,x1,y1,s  down=... (stays down)  up  turns=n (a thinking finger takes n turns)
  * lazy=n (drops anything anywhere)  finish  win (at once)  shot  film=count,seconds  back   Places are in a screen 400 wide, y down.
  */
 public final class Tour {
@@ -46,6 +46,8 @@ public final class Tour {
             String[] p = a[i].split("="); float[] v = new float[0]; if (p.length > 1) { String[] q = p[1].split(","); v = new float[q.length]; for (int k = 0; k < q.length; k++) v[k] = Float.parseFloat(q[k]); }
             if (p[0].equals("wait")) run(v[0]); else if (p[0].equals("back")) { app.back(); run(1); }
             else if (p[0].equals("go")) { app.open((int) v[0]); run(1); }
+            else if (p[0].equals("page")) { app.openPage((int) v[0]); run(.6f); }
+            else if (p[0].equals("den")) { app.openDen(); run(1.5f); }
             else if (p[0].equals("home")) { app.openHome((int) v[0]); run(1); }
             else if (p[0].equals("tap")) tap(v[0] * s, v[1] * s);
             else if (p[0].equals("drag") || p[0].equals("down")) swipe(v[0] * s, v[1] * s, v[2] * s, v[3] * s, v[4], p[0].equals("drag"));

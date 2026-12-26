@@ -31,8 +31,20 @@ public final class Tackle {
     boolean back, thrown = true;
     float aimX;
     float queueX, queueY, slack;
-    /** The hooked fish is not held well when the line has been loose for a while, 0..1. */
-    public float loose;
+    /** How the finger moved just now, for swipes, and how long until a new one counts. */
+    float swX, swY, goX, goY, stroke, wayX, wayY, calm = 9;
+    /** This touch has made its stroke; the finger lifted before it had made one. */
+    boolean used, flick;
+    /** Seconds since a stroke went sideways, neither right nor wrong yet; below 0 when none did. */
+    float doubt = -1;
+    /** Wear still to come from a miss; what the line rubbed on, see why; fish turned one after the other. */
+    float due;
+    int rub;
+    public int streak, missed, turned;
+    /** Of the misses, those the wrong way; lines worn through, and lines cut or lures taken. */
+    public int wrongs, snaps, cuts;
+    /** The last turn came before the bolt; the last miss was a swipe the wrong way, not a late one. */
+    public boolean quick, wrong;
     public Fish fish;
     public Fish[] train = new Fish[2];
     public int trains;
@@ -65,17 +77,26 @@ public final class Tackle {
     }
 
     public void press() {
+        // A finger put down anew starts a stroke of its own.
+        swX = swY = goX = goY = stroke = 0;
+        used = flick = false;
+        doubt = -1;
         held = true;
         px = py = 0;
     }
 
     public void release() {
+        if (held && !used) flick = true;
         held = false;
         px = py = 0;
     }
 
     /** The finger moved, in units of the water. */
     public void drag(float dx, float dy) {
+        swX += dx;
+        swY += dy;
+        goX += dx;
+        goY += dy;
         px += dx / REACH;
         py += dy / REACH;
         // Past full reach the starting point comes along, so that turning back counts at once.
