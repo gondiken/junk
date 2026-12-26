@@ -153,7 +153,21 @@ public final class Paint {
     public void sign(String name, float x, float y, float z, float r, float turn, boolean flip, float grow, float area) {
         float[] f = atlas.get("@" + name);
         kind(SIGN, grow, area);
-        float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1024, v1 = (f[1] + f[3]) / 1024;
+        float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1536, v1 = (f[1] + f[3]) / 1536;
+        if (flip) box(x, y, z, r, -turn, u0, v0, u1, v1);
+        else box(x, y, z, r, turn, u0, v1, u1, v0);
+    }
+
+    /** A part of a figure: like a sign, and mirrored left to right when asked. */
+    public void piece(String name, float x, float y, float z, float r, float turn, boolean flip, boolean mirror, float grow) {
+        float[] f = atlas.get("@" + name);
+        kind(SIGN, grow, 0);
+        float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1536, v1 = (f[1] + f[3]) / 1536;
+        if (mirror) {
+            float q = u0;
+            u0 = u1;
+            u1 = q;
+        }
         if (flip) box(x, y, z, r, -turn, u0, v0, u1, v1);
         else box(x, y, z, r, turn, u0, v1, u1, v0);
     }
@@ -167,6 +181,35 @@ public final class Paint {
         return w * size;
     }
 
+    /** The plain print, for everything that has to be read. */
+    public static float wide(String s, float size) {
+        float w = 0;
+        for (int i = 0; i < s.length(); i++) {
+            float[] f = atlas.get("~" + s.charAt(i));
+            w += f == null ? 0.30f : f[5];
+        }
+        return w * size;
+    }
+
+    /** A line of print: x is its left end, its middle or its right end for at 0, 1 and 2; y the foot of the line. */
+    public void print(String s, float x, float y, float size, int at) {
+        x -= wide(s, size) * at / 2;
+        kind(SIGN, 0, 0);
+        for (int i = 0; i < s.length(); i++) {
+            float[] f = atlas.get("~" + s.charAt(i));
+            if (f == null) { x += 0.30f * size; continue; }
+            float k = size / 48, x0 = x - f[4] * size, x1 = x0 + f[2] * k, y0 = y - 49 * k, y1 = y0 + f[3] * k;
+            float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1536, v1 = (f[1] + f[3]) / 1536;
+            corner(x0, y0, 0, u0, v0);
+            corner(x1, y0, 0, u1, v0);
+            corner(x0, y1, 0, u0, v1);
+            corner(x1, y0, 0, u1, v0);
+            corner(x1, y1, 0, u1, v1);
+            corner(x0, y1, 0, u0, v1);
+            x += f[5] * size;
+        }
+    }
+
     /** Letters on the screen (y down): x is the middle, y the foot of the line. */
     public void text(String s, float x, float y, float size, float grow, float area) {
         x -= width(s, size) / 2;
@@ -175,7 +218,7 @@ public final class Paint {
             float[] f = atlas.get(s.substring(i, i + 1));
             if (f == null) { x += 0.32f * size; continue; }
             float k = size / 64, x0 = x - f[4] * size, x1 = x0 + f[2] * k, y0 = y - 60 * k, y1 = y0 + f[3] * k;
-            float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1024, v1 = (f[1] + f[3]) / 1024;
+            float u0 = f[0] / 1024, u1 = (f[0] + f[2]) / 1024, v0 = f[1] / 1536, v1 = (f[1] + f[3]) / 1536;
             corner(x0, y0, 0, u0, v0);
             corner(x1, y0, 0, u1, v0);
             corner(x0, y1, 0, u0, v1);

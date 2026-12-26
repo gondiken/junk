@@ -1425,10 +1425,10 @@ public final class App {
         boolean stops, lost;
         void draw() {
             shade(0.6f);
-            float y = top + 150;
+            float y = top + 210;
             ink.middle(Ink.TITLE, lost ? 64 : 84, lost ? "Try again from which stop?" : stops ? "Back to which stop?" : "Taking a break", ink.W / 2, y, 0xfff4d8, 1);
             if (stops) {
-                float cw = Math.min(310, (ink.W - 60) / 3), ch = cw * 1.32f;
+                float cw = Math.min(310, (ink.W - 60) / 3), ch = Math.min(cw * 1.32f, (ink.H - bottom - 180 - y - 100) / 3 - 14);
                 for (int i = 0; i < save.stops.size() - (lost ? 1 : 0); i++) {
                     Trip k = read(save.stops.get(i)); if (k == null) continue;
                     float x = ink.W / 2 + (i % 3 - 1) * cw, cy = y + 100 + ch / 2 + i / 3 * (ch + 14); int l = World.landOf(k.here());
@@ -1524,7 +1524,7 @@ public final class App {
         World.Body a = model(r), b = f < 0 ? null : model(f);
         float y = cy + hh - 40 * s;
         if (b != null) { b.look(-1); b.mood = "glad"; b.face = -1; w.person(b, cx + 125 * s, y, 0.70f * s, 0xffffff); }
-        a.look(b == null ? 0 : 1); a.face = 1; a.mood = c.endsWith(" C") || c.endsWith(" D") ? "calm" : "glad"; w.person(a, cx - (b == null ? 0 : 125 * s), y, 0.70f * s, 0xffffff);
+        a.look(b == null ? 0 : 1); a.face = 1; a.mood = c.endsWith(" C") || c.endsWith(" D") || c.endsWith(" L") ? "calm" : "glad"; w.person(a, cx - (b == null ? 0 : 125 * s), y, 0.70f * s, 0xffffff);
     }
     private final World.Body[] models = new World.Body[32];
     private World.Body model(int r) { if (models[r] == null || models[r].pic != w.picture(r)) { models[r] = new World.Body(r, w.picture(r)); models[r].sit = false; models[r].shown = 1; } if (!models[r].pic.ready()) { models[r].pic.ask(p); if (!w.wanted.contains(models[r].pic)) w.wanted.add(models[r].pic); } else models[r].shown = Math.min(1, models[r].shown + 0.1f); return models[r]; }

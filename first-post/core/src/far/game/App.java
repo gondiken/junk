@@ -70,13 +70,14 @@ public final class App {
         renew();
         int n = save.next();
         island = n < 0 ? 7 : n / 10;
+        sound.menus = save.get("songs", 0); sound.parties = save.get("cheers", 0);
         volumes();
     }
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 7) return;
-        save.put("rules", 7);
+        if (save.get("rules", 1) >= 8) return;
+        save.put("rules", 8);
         for (int l = 0; l < 80; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -228,6 +229,9 @@ public final class App {
         scrollMax = 0;
         ui.begin(w, h);
         zones.clear();
+        // Next time the band goes on with the song after this one.
+        if (save.get("songs", 0) != sound.menus) save.put("songs", sound.menus);
+        if (save.get("cheers", 0) != sound.parties) save.put("cheers", sound.parties);
         if (screen == PLAY) {
             int was = play.state;
             play.frame(paused ? 0 : dt);

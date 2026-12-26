@@ -16,6 +16,8 @@ public final class MatchConfig {
     public boolean fouls = true, autoSwitch = true;
     /** Straight to penalties, or a kickabout with no opposition and no clock. */
     public boolean shootoutOnly, practice;
+    /** Which of the coach's lessons this is, or -1 for a match. */
+    public int drill = -1;
     /** Overall pace of play: 0.85 relaxed, 1 normal, 1.12 quick. */
     public float tempo = 1;
     public long seed = 1;

@@ -32,7 +32,7 @@ public final class Flight {
 
     private static float pace(float len, Kick k, boolean high, Boots s) {
         float top = s.shot * 1.29f;
-        if (high) return Math.min(top, 16.5f);
+        if (high) return Math.min(top, 14.5f);
         return k.lift ? Math.min(top * 0.80f, 14 + 0.46f * len) : Math.min(top, 19 + 0.70f * len);
     }
 

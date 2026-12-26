@@ -5,7 +5,7 @@ import cut.desktop.Box;
 import cut.desktop.DesktopGl;
 import java.util.Random;
 
-/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|slow|strokes|eight|beginner seed minutes (slow is a wide circle every two seconds). Prints the tries each rival took. */
+/** Plays from the first launch on, keeping gear and the help after losses: Career taps|sides|circle|slow|strokes|eight|over|beginner seed minutes (slow is a wide circle every two seconds, over does only what the coach's first lesson teaches). Prints the tries each rival took. */
 public final class Career {
     public static void main(String[] v) {
         final int W = 540, H = 1170;
@@ -26,9 +26,11 @@ public final class Career {
             tries++;
             all++;
             Thumb thumb = who.equals("beginner") ? new Thumb(a.match().n, all + seed, .65f, .45f, .7f, .3f) : null;
+            Pupil over = who.startsWith("over") ? new Pupil(who.equals("over") ? "idea" : who.equals("over4") ? "human" : "slow") : null;
             float t = 0, next = .3f;
             while (a.state() == 1 && t < 240) {
                 if (thumb != null) thumb.step(a, DT, U, W, H);
+                else if (over != null) over.step(a, DT, U, W, H);
                 else if (who.equals("circle") || who.equals("slow")) {
                     float q = t * (who.equals("slow") ? 3 : 7), g = who.equals("slow") ? 3 : 2.1f;
                     a.touch(t == 0 ? App.DOWN : App.MOVE, 1, (5 + g * (float) Math.sin(q)) * U, H - (5 + g * (float) Math.cos(q)) * U);
