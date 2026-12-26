@@ -158,7 +158,8 @@ public final class World {
         float x = footX(b) + (goat && !b.sit ? 112 * s * b.face : 0), y = footY(b) - (h - (goat && !b.sit ? 210 : goat ? 40 : small(b))) * s - b.lift;
         return new float[]{x * zoom + camX(), y * zoom + camY(), 100 * s * zoom};
     }
-    private float small(Body b) { return b.who == story.who("sami") ? 0 : 0; }
+    /** How far the soles of somebody short lie above those of the others in their picture. */
+    private float small(Body b) { if (b.sit || !b.pic.ready()) return 0; float[] f = b.pic.part("stand"); return 664 - Math.min(664, f[5] + f[3] - 5); }
     private boolean goat(Body b) { return b.who == story.who("goat"); }
     public float camX() { return zoom <= 1.001f ? 0 : Math.max(ink.W - 1.55f * ink.W * zoom, Math.min(0.55f * ink.W * zoom, ink.W / 2 - fx * zoom)); }
     public float camY() { return zoom <= 1.001f ? 0 : Math.max(ink.H - ink.H * zoom, Math.min(0, ink.H * 0.52f - fy * zoom)); }
@@ -274,6 +275,7 @@ public final class World {
         boolean goat = goat(b);
         float foot = b.sit ? 524 : 664;
         if (goat) foot = b.sit ? 474 : 648;
+        if (!goat && !b.sit) foot -= small(b);
         // The last dance: everybody on the beat, nobody with the same step.
         float beat = time / 0.59f + (b.who % 4) * 0.25f;
         int move = b.dance ? ((int) beat * 3 + b.who * 5) % 7 : 0;

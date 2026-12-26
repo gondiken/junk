@@ -52,10 +52,22 @@ def person(n):
     return n, pack(it, 1024, 'who_' + n, 80)
 
 
+def loop(im, n=110):
+    """The strokes run on over the edge where the band meets itself again; things that stand there are left alone."""
+    from scipy.ndimage import gaussian_filter1d
+    a = np.asarray(im).astype(np.float32); c = a[..., :3]
+    l, r = c[:, :n].copy(), c[:, ::-1][:, :n].copy()
+    same = np.clip(1.6 - np.abs(l[:, :14].mean(1) - r[:, :14].mean(1)).max(-1) / 26, 0, 1) * (a[:, 0, 3] > 200) * (a[:, -1, 3] > 200)
+    w = gaussian_filter1d(same, 3)[:, None] * (np.cos(np.linspace(0, np.pi, n)) * .25 + .25)[None]
+    a[:, :n, :3] = l + (r - l) * w[..., None]
+    a[:, -n:, :3] = (r + (l - r) * w[..., None])[:, ::-1]
+    return Image.fromarray(np.clip(a + .5, 0, 255).astype(np.uint8), 'RGBA')
+
+
 def region(n):
     f, m, g, s, k = L.REGIONS[n]()
     save(k.image(), 'sky_' + n, 82, False)
-    for b, i in (('far', f), ('mid', m), ('near', g), ('set', s)): save(i.image(), b + '_' + n, 80)
+    for b, i in (('far', f), ('mid', m), ('near', g), ('set', s)): save(i.image() if b == 'set' else loop(i.image()), b + '_' + n, 80)
     w, h = 1080, 1500
     c = Image.new('RGBA', (w, h)); z = lambda i, a, b: i.image().resize((a, b), 1)
     c.alpha_composite(z(k, 1080, 1500), (0, 0)); c.alpha_composite(z(f, *L.FAR).crop((0, 0, 1080, 720)), (0, 250)); c.alpha_composite(z(m, *L.MID).crop((0, 0, 1080, 800)), (0, 460)); c.alpha_composite(z(g, *L.NEAR).crop((0, 0, 1080, 440)), (0, 1060))

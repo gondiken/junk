@@ -206,7 +206,7 @@ public final class App {
     float[] goal = {1, 1, 1, 1, 1, 1};
     private void wash(float dt) {
         if (t != null) {
-            for (int i = 0; i < 6; i++) goal[i] = 0.10f + 0.04f * t.punched.size();
+            for (int i = 0; i < 6; i++) goal[i] = 0.17f + 0.04f * t.punched.size();
             for (int r = 0; r < story.id.size(); r++) { int b = story.band.get(r); if (b < 6 && t.step[r] > 0) goal[b] = Math.max(goal[b], t.done(r) ? 1 : 0.5f); }
             if (t.punched.size() >= t.goal || story == chapter[0] && t.done(t.EMIL) && t.place >= 7) for (int i = 0; i < 6; i++) goal[i] = Math.max(goal[i], t.punched.size() >= t.goal ? 1 : 0.6f);
         } else for (int i = 0; i < 6; i++) goal[i] = 1;
@@ -1349,13 +1349,20 @@ public final class App {
             paper("quiet", save.coach ? "Emil helps on the road: yes" : "Emil helps on the road: no", ink.W / 2 + 60, ink.H - bottom - 100, 740, 130, "panel", INK, 42);
             round("shut", "b_close", 90, ink.H - bottom - 100, 1);
         }
+        /** A small film: a rider comes to sit beside the other, and what was on their mind is gone. */
         void two(float m, float y, String a, String b, String want, String know, boolean near) {
-            float d = near ? 130 : 180; ink.mid(w.parts, "h_" + a, m - d, y + 40, 1.7f, 0); ink.mid(w.parts, "h_" + b, m + d, y + 40, 1.7f, 0);
-            ink.ink(0xffffff, 1); ink.mid(w.parts, "bubble", m - d - 120, y - 120, 1.0f, 0); ink.clean(); icon(want, m - d - 120, y - 120, 100); ink.ink(0xffe9a8, 1); ink.mid(w.parts, "bubble", m + d + 120, y - 120, 1.0f, 0); ink.clean(); icon(want, m + d + 120, y - 120, 100);
+            float q = age % 4.2f, go = near ? Math.max(0, Math.min(1, (q - 1.0f) / 0.5f)) : 0, e = go * go * (3 - 2 * go), xa = m - 270 + 150 * e, xb = m + 110, s = near ? Math.max(0, 1 - Math.max(0, q - 2.2f) * 5) : 1;
+            if (near && q > 2.2f && q < 3.2f) { ink.ink(0xffe27a, 0.8f * (3.2f - q)); ink.mid(w.parts, "glow", (xa + xb) / 2, y - 60, 3.2f, 0); ink.clean(); }
+            if (!near) { xa = m - 200; xb = m + 200; }
+            float hop = near && q > 2.2f && q < 2.9f ? 30 * (float) Math.sin((q - 2.2f) / 0.7f * Math.PI) : 0;
+            ink.mid(w.parts, "h_" + a, xa, y + 60 - hop - 20 * (float) Math.sin(go * Math.PI), 1.6f, 0); ink.mid(w.parts, "h_" + b, xb, y + 60, 1.6f, 0);
+            if (s > 0) { ink.ink(0xffffff, 1); ink.mid(w.parts, "bubble", xa - 90, y - 110, 1.0f * s, 0); ink.clean(); icon(want, xa - 90, y - 110, 100 * s); }
+            float k = near ? 1 : 0.9f + 0.1f * (float) Math.sin(time * 5); ink.ink(0xffe9a8, 1); ink.mid(w.parts, "bubble", xb + 100, y - 110, k, 0); ink.clean(); icon(want, xb + 100, y - 110, 100 * k);
+            if (!near) { ink.mid(w.parts, "finger", xa + 40, y + 150 + 14 * (float) Math.sin(time * 4), 0.8f, -0.2f); }
         }
         void dashes(float x0, float y, float x1) { for (int i = 0; i < 3; i++) { ink.ink(RED, 1); ink.mid(w.parts, "dash", x0 + (x1 - x0) * (i + 0.5f) / 3, y, 0.36f, 0); } ink.clean(); }
         void back() { page = from; }
-        void act(String s) { if (s.equals("shut")) back(); else if (s.equals("before")) n = Math.max(0, n - 1); else if (s.equals("after")) n = Math.min(4, n + 1); else if (s.equals("quiet")) { save.coach = !save.coach; keep(); } }
+        void act(String s) { if (s.equals("shut")) back(); else if (s.equals("before")) { n = Math.max(0, n - 1); age = 0; } else if (s.equals("after")) { n = Math.min(4, n + 1); age = 0; } else if (s.equals("quiet")) { save.coach = !save.coach; keep(); } }
     }
 
     private static final String[] FROM = {"ida C houses", "ida A lemon", "ida B hut", "nadia A village", "nadia B houses", "nadia C houses", "kaspar A village", "kaspar B lake", "kaspar C hut", "lukas A town", "lukas B hut", "lukas C hut", "ivo A harbour", "milan A harbour", "ivo B houses", "milan B houses", "ivo C houses", "milan C houses", "petra A harbour", "petra B forest", "petra C harbour", "goat A lemon", "goat B lake", "goat C mill", "goat D forest", "leopold A town", "vera B lemon", "otto C mill", "sami A harbour", "hana A harbour",

@@ -658,7 +658,7 @@ sami: I've got a ticket. I drew it myself.
 emil+glad: That's the best ticket I've seen all day.
 
 scene coach1
-emil: Look what's on his mind. A letter. Somebody here knows about letters.
+emil: Look what's on his mind. A letter. Tap him: a yellow bubble shows who knows about letters.
 emil: People only talk to whoever sits next to them. So sit them together.
 
 scene coach2
