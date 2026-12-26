@@ -77,7 +77,7 @@ final class Menus {
     /** Dots and arrows for the eight grounds. */
     private void grounds(float y) {
         float l = u.x0 + 56, r = u.x0 + 664;
-        u.panel(u.x0 + 24, y, 672, 96);
+        u.panel(y);
         if (u.hit(l - 44, y, 100, 96)) turn(-1);
         if (u.hit(r - 56, y, 100, 96)) turn(1);
         u.icon("back", l + 6, y + 48, 38, Ui.SKY, 1); u.icon("fwd", r - 6, y + 48, 38, Ui.SKY, 1);
@@ -103,7 +103,7 @@ final class Menus {
         float x = u.x0 + 28, w = 664, b = u.h - u.bottom, cx = u.x0 + 360;
         float lw = u.h > 1400 ? 600 : 420;
         u.d.picture(0, 0, 960, 400, cx - lw * 0.487f, u.top - 4, lw, lw / 2.4f, U.smooth(0, 0.35f, t));
-        u.panel(x - 8, b - 566, w + 16, 566);
+        u.panel(b - 566);
         if (u.round("gear", u.x0 + 660, b - 566 - 48, 36)) { a.tap(); go(SETTINGS); return; }
         if (u.round("table", u.x0 + 60, b - 566 - 48, 36)) { a.tap(); go(JOURNAL); return; }
         int n = a.save.next();
@@ -150,7 +150,7 @@ final class Menus {
         float ph = 4 * 142 + 26, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         for (int i = 0; i < 4; i++) {
             Rival r = Rival.ALL[page * 4 + i];
             float ry = y + 16 + i * 142, x = u.x0 + 40;
@@ -177,7 +177,7 @@ final class Menus {
         Rival r = Rival.ALL[foe];
         bar(r.name, Place.NAMES[r.place]);
         float ph = 452, y = u.h - u.bottom - ph, x = u.x0 + 60;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         u.para(r.line, x, y + 48, 32, 600, 40, Ui.LIGHT, 1, 0);
         u.text(r.style(), x, y + 104, 26, Ui.DIM, 1, 0);
         int lv = Math.round(r.levelAt(a.save.ease) * 9) + 1;
@@ -198,7 +198,7 @@ final class Menus {
     private void cups() {
         bar("Cups", "Three rounds: win and go on");
         float ph = 3 * 212 + 24, y = u.h - u.bottom - ph;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         for (int i = 0; i < 3; i++) {
             float cy = y + 18 + i * 212, x = u.x0 + 42;
             boolean on = a.cup != null && a.cup.id == i && !a.cup.over();
@@ -223,7 +223,7 @@ final class Menus {
         if (c == null) { go(CUPS); return; }
         bar(Cup.NAMES[c.id], c.over() ? (c.champion == -1 ? "You won it!" : who(c.champion) + " won it") : Cup.ROUND[c.round] + " at " + Place.NAMES[c.place()]);
         float ph = 760, y = u.h - u.bottom - ph, x = u.x0 + 24;
-        u.panel(x, y, 672, ph);
+        u.panel(y);
         float cw = 196, rh = 60, gap = 16, y0 = y + 26;
         float[] mid = new float[8];
         for (int i = 0; i < 8; i++) { float ry = y0 + i * (rh + gap) + (i / 2) * 6; mid[i] = ry + rh / 2; name(c.draw[i], x + 18, ry, cw, rh, c.round > 0 && c.semi[i / 2] != c.draw[i]); }
@@ -251,7 +251,7 @@ final class Menus {
         float ph = Pieces.PER * 98 + 26, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         for (int i = 0; i < Pieces.PER; i++) {
             int n = page * Pieces.PER + i;
             Pieces.Piece p = Pieces.ALL[n];
@@ -282,7 +282,7 @@ final class Menus {
         float ph = 238, y = u.h - u.bottom - ph - 112;
         grounds(y);
         y += 112;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         int b = a.save.targets[page];
         u.text(b > 0 ? "Your best here: " + b : "Not tried yet", u.x0 + 360, y + 46, 34, Ui.LIGHT, 1, 1);
         u.text("The same ten kicks every time", u.x0 + 360, y + 90, 25, Ui.DIM, 1, 1);
@@ -295,7 +295,7 @@ final class Menus {
         page = a.world.place.id;
         grounds(y);
         y += 112;
-        u.panel(u.x0 + 24, y, 672, ph);
+        u.panel(y);
         String[] n = {"Free kicks", "In goal"}, ic = {"ball", "glove"};
         for (int i = 0; i < 2; i++) {
             float ry = y + 18 + i * 168, x = u.x0 + 42;
@@ -320,7 +320,7 @@ final class Menus {
         bar("Locker", null);
         Save s = a.save;
         float ph = 660, y = u.h - u.bottom - ph, x = u.x0 + 24;
-        u.panel(x, y, 672, ph);
+        u.panel(y);
         for (int i = 0; i < 5; i++) {
             float bx = x + 16 + i * 128.5f;
             boolean on = i == tab;
@@ -380,7 +380,7 @@ final class Menus {
         String[][] r = {{"Duels won", s.duelsWon + " of " + s.duels}, {"Free kicks taken", "" + s.kicks}, {"Goals", s.goals + (s.kicks > 0 ? " (" + Math.round(100f * s.goals / s.kicks) + "%)" : "")}, {"Top corners", "" + s.corners}, {"Off the frame", "" + s.framed},
             {"Fastest kick", s.fastest > 0 ? Math.round(s.fastest) + " km/h" : "-"}, {"Biggest bend", s.bendiest > 0 ? Play.tenth(s.bendiest) + " m" : "-"}, {"Shots faced", "" + s.faced}, {"Saves", s.saved + (s.faced > 0 ? " (" + Math.round(100f * s.saved / s.faced) + "%)" : "")}, {"Cups won", "" + (s.cupWins[0] + s.cupWins[1] + s.cupWins[2])}};
         float ph = r.length * 74 + 40, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24;
-        u.panel(x, y, 672, ph);
+        u.panel(y);
         for (int i = 0; i < r.length; i++) {
             float ry = y + 20 + i * 74 + 37;
             u.text(r[i][0], x + 36, ry, 30, Ui.LIGHT, 1, 0); u.text(r[i][1], x + 636, ry, 32, Ui.SKY, 1, 2);
@@ -390,7 +390,7 @@ final class Menus {
 
     private void settings() {
         float t0 = bar("Settings", null), ph = 8 * 84 + 32, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24, b = u.h - u.bottom;
-        u.panel(x, y, 672, b - y);
+        u.panel(y);
         float ly = u.list(y + 12, b - 12, ph - 16);
         Save s = a.save;
         int i = 0, d;
@@ -436,7 +436,7 @@ final class Menus {
         if (p.mode == Play.PIECE) {
             u.over("Done!", cx, u.top + 120, 84, Ui.HOT, 1, 1);
             float h = 326, y = u.h - u.bottom - h;
-            u.panel(x, y, 672, h);
+            u.panel(y);
             u.fit(Pieces.ALL[p.piece].name, cx, y + 48, 38, 600, Ui.LIGHT, 1, 1);
             u.text(p.tries == 1 ? "First time" : "In " + p.tries + " tries", cx, y + 92, 27, Ui.DIM, 1, 1);
             boolean more = p.piece + 1 < Pieces.COUNT;
@@ -448,7 +448,7 @@ final class Menus {
         if (p.mode == Play.TARGETS) {
             u.over(p.score + " points", cx, u.top + 120, 84, Ui.HOT, 1, 1);
             float h = 326, y = u.h - u.bottom - h;
-            u.panel(x, y, 672, h);
+            u.panel(y);
             u.text(p.best ? "Your best at " + Place.NAMES[p.place] : "Your best here is " + a.save.targets[p.place], cx, y + 46, 32, Ui.LIGHT, 1, 1);
             for (int i = 0; i < 10; i++) { int v = p.shots[i]; float bx = cx - 252 + i * 56; u.circle(bx, y + 96, 20, v == 0 ? Ui.FAINT : v == 1 ? Ui.SKY : v == 2 ? Ui.SUN : 0xFF5C4A, 1); u.text("" + v, bx, y + 96, 24, v == 1 ? Ui.NIGHT : v == 0 ? Ui.LIGHT : Ui.INK, 1, 1); }
             if (u.button("Same ten again", "play", x + 20, y + 134, 632, 86, true)) { a.tap(); a.targets(p.place); return; }
@@ -463,7 +463,7 @@ final class Menus {
         int gn = cupKit ? 9 + a.cup.id : p.rival.prize;
         boolean show = prize || cupKit;
         float ch = g.kind == Gear.KIT ? 222 : 312, h = show ? ch + 254 : 316, y = u.h - u.bottom - h;
-        u.panel(x, y, 672, h);
+        u.panel(y);
         float by = y + h - 210;
         if (show) {
             // The old piece and the new one side by side; the ticked one is on the player above.

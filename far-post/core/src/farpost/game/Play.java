@@ -85,6 +85,17 @@ public final class Play {
 
     private float level() { return rival == null ? 0.4f : rival.levelAt(a.save.ease); }
 
+    /** Straight to extra kicks after n rounds, level, for the tests. */
+    void level(int n) { for (int i = 0; i < n; i++) { me.add(i != 1); them.add(i != 3); } round = n; next(false); }
+
+    /** Metres added to the distance in extra kicks. Both have done equally well until then. */
+    private float further() {
+        float m = 0;
+        if (goals(me) * 2 > rounds) m += 1.6f; else m -= 1.6f;
+        for (int i = rounds; i < round && i < me.size(); i++) m += me.get(i) ? 1.6f : -1.6f;
+        return m;
+    }
+
     /** Lines up whatever comes next. */
     void next(boolean first) {
         stage = READY; stageT = 0; swiping = false; pressing = false; trailT = 9; slowT = 0; replayCam = 0; shown = null; heap = true;
@@ -105,8 +116,8 @@ public final class Play {
                 // Both players take each round from the same spot.
                 Rng r = mode == SAVES ? rng : new Rng(seed0 + round * 7919L);
                 x = r.range(-1, 1) * (4.5f + 7 * l); z = r.range(18, 21.5f + 6 * l);
-                // Level after the last round: a step closer each time, until somebody settles it.
-                if (mode == DUEL && round >= rounds) { z = Math.max(13f, z - 1.6f * (round - rounds + 1)); x *= 0.75f; }
+                // Level after the last round: further out while both keep scoring, closer while both keep missing, until somebody settles it.
+                if (mode == DUEL && round >= rounds) { z = U.clamp(z + further(), 14.5f, 29); x *= 0.75f; }
                 wall = lesson && round < 2 ? round * 2 : wallFor(x, z, l); if (lesson && round == 0) x *= 0.4f; off = Math.signum(x + 0.01f) * r.range(0.15f, 0.55f); jump = U.lerp(0.25f, 0.45f, l);
             }
             k.wallJump = jump; k.wallJumps = true;
@@ -116,7 +127,7 @@ public final class Play {
                 float l = mode == SAVES ? hard * 0.45f : level();
                 Keeper q = k.keeper;
                 Gear g = a.save.wears(Gear.GLOVES);
-                q.computer = false; q.agility = 1.38f + 0.028f * g.a; q.hands = U.lerp(0.45f, 0.35f, l) + 0.009f * g.b;
+                q.computer = false; q.agility = 1.45f + 0.028f * g.a; q.hands = U.lerp(0.45f, 0.35f, l) + 0.009f * g.b;
             }
             k.setup(x, z, home);
             k.wall(wall, off, Math.min(9.15f, U.len(x, z) * 0.5f));
@@ -272,9 +283,19 @@ public final class Play {
     /** A drag moves the gloves by so much from where they were. A flick a third of the screen wide gets to the post. On this side of the goal, right is minus x. */
     private void reach(float dx, float dy) {
         float g = 10.8f * (0.7f + 0.15f * a.save.touch);
-        k.steer((k.keeper.state == Keeper.READY ? k.keeper.x : k.keeper.fromX) - dx * g, 1.05f - dy * g * 0.62f);
+        steer((k.keeper.state == Keeper.READY ? k.keeper.x : k.keeper.fromX) - dx * g, 1.05f - dy * g * 0.62f);
         a.save.knowsSave = true;
     }
+
+    /** Sends the keeper to a point. Sent nearly to where the ball is coming, the keeper stretches part of the rest of the way. */
+    private void steer(float x, float y) {
+        if (k.phase == Kick.FLIGHT) {
+            float far = U.dist(x, y, targetX, targetY), pull = STRETCH * U.smooth(1.1f, 0.5f, far);
+            x = U.lerp(x, targetX, pull); y = U.lerp(y, targetY, pull);
+        }
+        k.steer(x, y);
+    }
+    private static final float STRETCH = 0.50f;
 
     /** A press low on the screen that goes nowhere still means that side. */
     private void press() {
@@ -291,7 +312,7 @@ public final class Play {
             // Touched in the goal itself: go exactly there.
             if (!pressing) return;
             a.world.aimPlane(atX, atY, Keeper.Z, o);
-            k.steer(o[0], o[1]);
+            steer(o[0], o[1]);
         } else {
             float w = a.ui.w, dx = (atX - anchorX) * w / 720, dy = (atY - anchorY) * a.ui.h / 720;
             if (!pressing) return;
@@ -589,12 +610,12 @@ public final class Play {
         if (stage == DONE) { a.menus.after(this); return; }
         if (u.round("pause", u.x0 + 56, top + 44, 36)) { a.tap(); a.paused = true; cancel(); return; }
         if (mode == DUEL) board(u, cx, top);
-        else if (mode == PIECE) { Pieces.Piece p = Pieces.ALL[piece]; u.panel(cx - 230, top, 460, 92); a.menus.task(p, cx - 180, top + 46, 60); u.fit(p.name, cx + 34, top + 32, 32, 350, Ui.LIGHT, 1, 1); u.fit(p.task(), cx + 34, top + 66, 24, 350, Ui.SKY, 1, 1); }
-        else if (mode == TARGETS) { u.panel(cx - 230, top, 460, 92); u.text(score + (score == 1 ? " point" : " points"), cx, top + 34, 34, Ui.LIGHT, 1, 1); for (int i = 0; i < 10; i++) { int v = i < shot || i == shot && stage >= AFTER ? shots[i] : -1; if (v < 0) u.ring(cx - 171 + i * 38, top + 70, 9, 2.2f, Ui.FAINT, 1); else u.circle(cx - 171 + i * 38, top + 70, 9, v == 0 ? Ui.DIM : v == 1 ? Ui.SKY : v == 2 ? Ui.SUN : 0xFF5C4A, 1); if (i == shot) u.ring(cx - 171 + i * 38, top + 70, 14, 3, Ui.LIGHT, 0.8f); } }
-        else if (mode == SAVES) { u.panel(cx - 190, top, 380, 92); u.text("Saved " + stopped + " of " + facedHere, cx, top + 46, 32, Ui.LIGHT, 1, 1); }
+        else if (mode == PIECE) { Pieces.Piece p = Pieces.ALL[piece]; u.patch(cx - 230, top, 460, 92); a.menus.task(p, cx - 180, top + 46, 60); u.fit(p.name, cx + 34, top + 32, 32, 350, Ui.LIGHT, 1, 1); u.fit(p.task(), cx + 34, top + 66, 24, 350, Ui.SKY, 1, 1); }
+        else if (mode == TARGETS) { u.patch(cx - 230, top, 460, 92); u.text(score + (score == 1 ? " point" : " points"), cx, top + 34, 34, Ui.LIGHT, 1, 1); for (int i = 0; i < 10; i++) { int v = i < shot || i == shot && stage >= AFTER ? shots[i] : -1; if (v < 0) u.ring(cx - 171 + i * 38, top + 70, 9, 2.2f, Ui.FAINT, 1); else u.circle(cx - 171 + i * 38, top + 70, 9, v == 0 ? Ui.DIM : v == 1 ? Ui.SKY : v == 2 ? Ui.SUN : 0xFF5C4A, 1); if (i == shot) u.ring(cx - 171 + i * 38, top + 70, 14, 3, Ui.LIGHT, 0.8f); } }
+        else if (mode == SAVES) { u.patch(cx - 190, top, 380, 92); u.text("Saved " + stopped + " of " + facedHere, cx, top + 46, 32, Ui.LIGHT, 1, 1); }
         boolean idle = stage == READY && !swiping;
         if (mode == FREE && idle) free(u);
-        if (mode == SAVES && idle) { float y = u.h - u.bottom - 104; u.panel(u.x0 + 60, y, 600, 96); int d = u.stepper("Shots", new String[]{"Gentle", "Firm", "Fierce"}[hard], u.x0 + 88, y + 12, 544, 150); if (d != 0) { a.tap(); hard = U.clampi(hard + d, 0, 2); mine = false; next(false); } }
+        if (mode == SAVES && idle) { float y = u.h - u.bottom - 104; u.patch(u.x0 + 60, y, 600, 96); int d = u.stepper("Shots", new String[]{"Gentle", "Firm", "Fierce"}[hard], u.x0 + 88, y + 12, 544, 150); if (d != 0) { a.tap(); hard = U.clampi(hard + d, 0, 2); mine = false; next(false); } }
 
         swipeLine(u);
         if (idle) hints(u, cx);
@@ -621,8 +642,8 @@ public final class Play {
     /** The score in the colours of the two shirts, with each side's kicks counted outwards from the middle. */
     private void board(Ui u, float cx, float top) {
         int n = Math.max(rounds, Math.max(me.size(), them.size()) + (stage == READY || stage == LIVE ? (mine ? me : them).size() >= rounds ? 1 : 0 : 0)), first = Math.max(0, n - 7), show = n - first;
-        float pip = show > 5 ? 24 : 29, half = 78 + show * pip + 58, c = Math.max(u.x0 + 112 + half, Math.min(cx, u.x0 + 704 - half)), y = top + 44;
-        u.panel(c - half, top - 4, half * 2, 98);
+        float pip = show > 6 ? 21 : show > 5 ? 24 : 29, dot = show > 6 ? 9.5f : 11, half = 78 + show * pip + 58, c = Math.max(u.x0 + 112 + half, Math.min(cx, u.x0 + 704 - half)), y = top + 44;
+        u.patch(c - half, top - 4, half * 2, 98);
         u.text("-", c, y - 2, 44, Ui.DIM, 1, 1);
         Integer own = null;
         for (int r = 0; r < 2; r++) {
@@ -636,8 +657,8 @@ public final class Play {
             for (int i = 0; i < show; i++) {
                 float px = c + d * (88 + i * pip);
                 int j = i + first;
-                if (j < l.size()) { if (l.get(j)) u.circle(px, y, 11, col, 1); else { u.line(px - 6, y - 6, px + 6, y + 6, 5, Ui.DIM, 1); u.line(px - 6, y + 6, px + 6, y - 6, 5, Ui.DIM, 1); } }
-                else if (turn && j == l.size()) { u.circle(px, y, 11, Ui.SUN, 1); u.ring(px, y, 12, 2.4f, Ui.LIGHT, 1); }
+                if (j < l.size()) { if (l.get(j)) u.circle(px, y, dot, col, 1); else { u.line(px - 6, y - 6, px + 6, y + 6, 5, Ui.DIM, 1); u.line(px - 6, y + 6, px + 6, y - 6, 5, Ui.DIM, 1); } }
+                else if (turn && j == l.size()) { u.circle(px, y, dot, Ui.SUN, 1); u.ring(px, y, dot + 1, 2.4f, Ui.LIGHT, 1); }
                 else u.circle(px, y, 6, Ui.FAINT, 0.8f);
             }
         }
@@ -646,7 +667,7 @@ public final class Play {
     /** A little map of the pitch: drag the ball to where the kick should be. */
     private void free(Ui u) {
         float mw = 236, mh = 176, x = u.x0 + 704 - mw, y = u.h - u.bottom - mh - 8;
-        u.panel(x, y, mw, mh);
+        u.patch(x, y, mw, mh);
         u.rect(x + 12, y + 12, mw - 24, mh - 24, 22, a.world.tone.grassA, 0.9f);
         float gx = x + mw / 2, sx = (mw - 24) / 42f, sz = (mh - 24) / 34f, gy = y + 20;
         u.rect(gx - Goal.HW * sx, gy - 5, Goal.HW * 2 * sx, 6, 2, 0xFFFDF6, 1);
@@ -658,7 +679,7 @@ public final class Play {
             if (U.dist(nx, nz, freeX, freeZ) > 0.25f) { freeX = nx; freeZ = nz; next(false); a.fade = 0; }
         }
         float bx = u.x0 + 16, by = u.h - u.bottom - 184;
-        u.panel(bx, by, 258, 176);
+        u.patch(bx, by, 258, 176);
         if (u.toggle("Wall", freeWall, bx + 20, by + 12, 218)) { a.tap(); freeWall = !freeWall; next(false); a.fade = 0; }
         if (u.toggle("Keeper", freeKeeper, bx + 20, by + 90, 218)) { a.tap(); freeKeeper = !freeKeeper; next(false); a.fade = 0; }
     }
