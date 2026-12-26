@@ -20,7 +20,7 @@ One rule, strike while their blade is away, and four ways to get there. The part
   and stops where it was decided (`Replay`).
 - Step back or parry? It depends on the distance: at the edge of a lunge a step back is enough, further in only a parry helps. The rival's wire along the shelf
   shows how far its lunge would go past you, and the lesson "Far or close?" (`Drill.WHEN`) trains it.
-- The coach can be turned off, on his page or in the pause: no lessons on the road, no reasons, looks back or advice. Everything on his page still works.
+- The coach can be turned off, on his page or in the pause: no lessons on the road, no reasons, looks back or advice in a fight; the count after it stays. Everything on his page still works.
 - All words but the title are plain print on pale cards (`Letters` with `print.txt`, `Coach.card`), so that a child can read them.
 - After a fight the touches are counted by reason; gold rings are the ones the player earned with an idea. The coach says one thing: after a win, whether it
   was well fenced; after a loss, what would have helped most, with the lesson for it, and not the same thing twice running.

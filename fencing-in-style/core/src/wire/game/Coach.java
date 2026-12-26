@@ -50,7 +50,7 @@ final class Coach {
     static void words(App a, Stage s, String words, float shown, int color, float aside) {
         float k = 0.25f, top = s.cy + s.tall() / 2; float y = Math.max(1.84f, top - 0.91f) + 0.07f * (1 - ease(shown));
         // At the end the winner holds up a blade: the card comes to the front of it.
-        if (a.d != null && a.d.phase == Duel.OVER) { s.over.warp = null; print(s, s.over, s.cx + aside * 0.9f, y + 0.17f, 0.80f, k * 0.92f, words, color, s.wide * 0.8f); } else card(s, s.cx + aside, y, k, words, color, s.wide * 0.86f);
+        if (a.d != null && a.d.phase == Duel.OVER) { s.over.warp = null; print(s, s.over, s.cx + aside * 0.9f, y + 0.17f, 0.80f, k * 0.92f, words, color, s.wide * 0.60f); } else print(s, s.hang, s.cx + aside, y + 0.07f, 0.46f, k * 0.96f, words, color, s.wide * 0.82f);
     }
     /** Print on a pale card that hangs from two hooks; the wire round it has the colour of the one who speaks. y is the foot of the letters. Returns half its width. */
     static float card(Stage s, float x, float y, float k, String words, int color, float most) { s.hang.warp = null; return print(s, s.hang, x, y, 0.11f, k, words, color, most); }
