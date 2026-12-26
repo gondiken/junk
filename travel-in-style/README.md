@@ -7,8 +7,8 @@ forty years late. You drive it, and you decide who sits next to whom.
   talk while the bus rolls. Two good talks finish a rider's story; the conductor punches the ticket. Nine tickets keep the road open.
 - **Seven seats**, and more people than that. A rider whose ticket is punched will step off to make room, but can't help anybody after that.
 - **Lost property** from forty years ago lies on the rack. Each thing belongs to somebody.
-- **Two chapters**, about twenty minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
-  decide whom you meet and how each story ends. There are 87 postcards for the endings; a chapter shows about ten.
+- **Two chapters**, about fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
+  decide whom you meet and how each story ends. There are 102 postcards for the endings; a chapter shows about ten.
 - The land has almost no colour at first. Every rider who is helped gives one back, and brings an instrument to the tune.
 - No timers, chance, payments, missions or reasons to come back tomorrow. The journey is saved all the time; earlier stops can be tried again.
 - The conductor explains each thing once, when it first matters. That can be switched off, and read again under his cap.

@@ -457,7 +457,7 @@ public final class App {
         void drop(World.Body b, float x, float y) {
             int to = seatAt(x, y), from = t.seatOf(b.who);
             if (to < 0) {
-                if (from >= 0 && w.inY(y) > w.road - 60 && !rolling) { if (t.done(b.who) && b.who != t.BRUNO) { bye(b, from); return; } say(b.who, "This isn't my stop."); }
+                if (from >= 0 && w.inY(y) > w.road - 60 && !rolling) { if (b.who == t.PIA && !t.done(t.VIKTOR)) { say(b.who, "I'm eight. I'm not getting off HERE."); home(b); return; } if (t.done(b.who) && b.who != t.BRUNO) { bye(b, from); return; } say(b.who, "This isn't my stop."); }
                 home(b); return;
             }
             int there = t.seat[to];
@@ -553,11 +553,14 @@ public final class App {
             }
         }
         int[][] d = {{t.seat[0], t.seat[1], t.seat[2], t.seat[3]}, {t.emilAboard ? t.EMIL : -1, t.seat[4], t.seat[5], t.seat[6]}};
+        List<Trip.Event> plan = t.plan();
         for (int[] q : d) for (int i = 0; i + 1 < q.length; i++) if (match(q[i], q[i + 1])) {
+            // Everybody talks with one neighbour at a time: a pair that has to wait for its turn is joined by a pale thread.
+            boolean turn = false; for (Trip.Event e : plan) turn |= e.a == q[i] && e.b == q[i + 1] || e.b == q[i] && e.a == q[i + 1];
             World.Body a = w.body(q[i]), b = w.body(q[i + 1]);
             if (a == null || b == null || a.held || b.held) continue;
             float x0 = w.footX(a) + 46, x1 = w.footX(b) - 46, y = w.footY(a) - 196;
-            for (int j = 0; j < 4; j++) { float u = (j + 0.5f) / 4, s = 0.30f + 0.08f * (float) Math.sin(time * 5 - j); ink.over(GOLD, 1); ink.mid(w.parts, "dot", x0 + (x1 - x0) * u, y + 26 * (float) Math.sin(u * Math.PI), s, 0); }
+            for (int j = 0; j < 4; j++) { float u = (j + 0.5f) / 4, s = 0.30f + 0.08f * (float) Math.sin(time * 5 - j); if (turn) ink.over(GOLD, 1); else { ink.over(0xfff4d8, 1); ink.ink(0xffffff, 0.6f); s *= 0.55f; } ink.mid(w.parts, "dot", x0 + (x1 - x0) * u, y + 26 * (float) Math.sin(u * Math.PI), s, 0); }
             ink.clean();
         }
     }
@@ -1217,11 +1220,54 @@ public final class App {
             for (int r : t.punched) if (!l.contains(r)) l.add(r);
             l.remove(Integer.valueOf(t.EMIL)); l.add(t.EMIL); l.add(story.who(t.BRUNO < 0 ? "josef" : "lukas")); if (t.BRUNO >= 0) { l.remove(Integer.valueOf(t.BRUNO)); l.add(story.who("ruth")); l.add(t.BRUNO); } if (t.step[t.HANA] > 0 && t.met[t.HANA]) l.add(story.who("felix"));
             w.bodies.clear();
-            int n = l.size(), back = n / 2;
-            for (int i = 0; i < n; i++) { World.Body b = w.add2(l.get(i)); boolean f = i >= back; int k = f ? i - back : i, m = f ? n - back : back; b.out = true; b.sit = false; b.dance = won; b.mood = won ? "glad" : "calm"; b.size = b.tsize = f ? 0.66f : 0.56f; b.x = b.tx = 1080 - ink.W * 0.06f + ink.W * (k + 0.5f) / m; b.y = b.ty = f ? (ink.H - w.road) * 0.62f : 30; b.look(i % 2 == 0 ? 1 : -1); }
-            if (won) w.driver.mood = "glad";
+            if (!won) {
+                int n = l.size(), back = n / 2;
+                for (int i = 0; i < n; i++) { boolean f = i >= back; int k = f ? i - back : i, m = f ? n - back : back; stand(l.get(i), f, (k + 0.5f) / m).mood = "calm"; }
+                return;
+            }
+            // Whoever helped somebody is beside them now: couples dance, brothers stand shoulder to shoulder, and the rest do what is theirs.
+            List<int[]> two = new ArrayList<int[]>();
+            pair(l, two, t.BRUNO < 0 ? story.who("ruth") : t.BRUNO, t.BRUNO < 0 ? t.helper[story.who("ruth")] : story.who("ruth"));
+            pair(l, two, t.IVO, t.MILAN); pair(l, two, t.HANA, story.who("felix")); pair(l, two, t.EMIL, story.who("josef")); if (t.BRUNO >= 0) { pair(l, two, t.PIA, t.VIKTOR); pair(l, two, t.TILDA, t.RICO); }
+            int couples = two.size();
+            for (int r : new ArrayList<Integer>(l)) if (couples < 4 && t.helper[r] >= 0 && r != t.GOAT && t.helper[r] != t.GOAT && r != t.EMIL && r != story.who("otto") && t.helper[r] != story.who("otto") && pair(l, two, r, t.helper[r])) couples++;
+            for (int r : l) two.add(new int[]{r});
+            int n = 0; for (int[] q : two) n += q.length;
+            // The couples first in front, then behind, so that both rows are about as full.
+            int[] room = {(n + 1) / 2, n / 2}; List<List<int[]>> rows = new ArrayList<List<int[]>>(); rows.add(new ArrayList<int[]>()); rows.add(new ArrayList<int[]>());
+            for (int i = 0; i < two.size(); i++) { int[] q = two.get(i); int row = room[i % 2] >= q.length ? i % 2 : room[1 - i % 2] >= q.length ? 1 - i % 2 : room[0] >= room[1] ? 0 : 1; room[row] -= q.length; List<int[]> o = rows.get(row); o.add(i % 4 < 2 ? o.size() : 0, q); }
+            for (int row = 1; row >= 0; row--) {
+                int m = 0, k = 0; for (int[] q : rows.get(row)) m += q.length;
+                for (int[] q : rows.get(row)) {
+                    for (int i = 0; i < q.length; i++) {
+                        World.Body b = stand(q[i], row == 0, (k + (q.length == 2 ? 1 + (i == 0 ? -0.36f : 0.36f) : 0.5f)) / m); b.dance = true; b.mood = "glad";
+                        b.mate = q.length == 2 ? w.body(q[1 - i]) : null; if (b.mate != null) b.mate.mate = b;
+                        b.role = q.length == 2 ? q[0] == t.IVO || q[0] == t.EMIL && t.EMIL >= 0 ? World.SIDE : World.COUPLE : q[i] == story.who("otto") ? World.HORN : q[i] == t.LUKAS ? World.STIFF : q[i] == t.SAMI || q[i] == t.GOAT || q[i] == t.PIA ? World.JUMP : k % 3 == 1 ? World.CLAP : World.FREE;
+                    }
+                    k += q.length;
+                }
+            }
+            w.driver.mood = "glad";
         }
-        void step(float dt) { if (!won) { for (World.Body b : w.bodies) { b.look(-1); b.up = Math.sin(age * 1.1f + b.who * 1.7f) > 0.35f; } } else for (World.Body b : w.bodies) b.look((int) (age / 1.77f + b.who * 0.37f) % 2 == 0 ? 1 : -1); if (age > 14) done = true; }
+        World.Body stand(int who, boolean front, float at) { World.Body b = w.add2(who); b.out = true; b.sit = false; b.size = b.tsize = front ? 0.66f : 0.56f; b.x = b.tx = 1080 - ink.W * 0.06f + ink.W * at; b.y = b.ty = front ? (ink.H - w.road) * 0.62f : 30; b.look(1); return b; }
+        boolean pair(List<Integer> l, List<int[]> two, int a, int b) { if (a < 0 || b < 0 || a == b || !l.contains(a) || !l.contains(b)) return false; l.remove(Integer.valueOf(a)); l.remove(Integer.valueOf(b)); two.add(new int[]{a, b}); return true; }
+        void step(float dt) {
+            if (!won) for (World.Body b : w.bodies) { b.look(-1); b.up = Math.sin(age * 1.1f + b.who * 1.7f) > 0.35f; }
+            else {
+                for (World.Body b : w.bodies) {
+                    if (b.role == World.COUPLE && b.mate != null) {
+                        // Each couple goes round at its own pace, now and then, and looks at each other.
+                        float mid = (b.tx + b.mate.tx) / 2, r = (b.tx - mid), a = (float) (Math.PI * World.ease((age * 0.31f + (b.who + b.mate.who) * 0.17f) % 1 * 2.2f - 0.6f)), turns = (int) (age * 0.31f + (b.who + b.mate.who) * 0.17f) % 2 == 0 ? 0 : 1;
+                        float c = (float) Math.cos(a + turns * Math.PI), q = (float) Math.sin(a + turns * Math.PI) * Math.signum(r);
+                        b.dx = mid + r * c - b.x; b.dy = 26 * q; b.look(r * c < 0 ? 1 : -1); b.mood = (int) (age / 1.9f + b.who * 0.6f) % 3 == 0 ? "calm" : "glad";
+                    } else if (b.role == World.SIDE) { b.look((int) (age / 2.3f) % 2 == 0 && b.mate != null ? b.mate.tx > b.tx ? 1 : -1 : 0); b.mood = (int) (age / 2.3f + b.who * 0.5f) % 2 == 0 ? "glad" : "calm"; b.up = b.who % 2 == 0 && Math.sin(age * 0.9f) > 0.6f; }
+                    else { b.look((int) (age / 1.77f + b.who * 0.37f) % 2 == 0 ? 1 : -1); b.mood = b.role == World.STIFF ? (int) (age / 2.6f) % 3 == 2 ? "glad" : "calm" : (int) (age / 1.5f + b.who * 0.43f) % 4 == 0 ? "calm" : "glad"; }
+                }
+                int beat = (int) (age / 0.295f); if (beat != (int) ((age - dt) / 0.295f)) for (World.Body b : w.bodies) if (b.role == World.HORN && AIR[beat % AIR.length] > 0) sound.sing(b.who, AIR[beat % AIR.length]);
+                w.sortByDepth();
+            }
+            if (age > 14) done = true;
+        }
         boolean touch(int k, float x, float y) { if (k == DOWN && age > 3) done = true; return true; }
         void draw() {
             w.flat(); if (age < 1.5f) return;
@@ -1240,7 +1286,10 @@ public final class App {
         String plus = story == chapter[1] ? "+" : "";
         StringBuilder how = new StringBuilder(" ");
         for (int r = 0; r < story.id.size(); r++) if (t.met[r] && story.cards.containsKey(story.id.get(r) + " " + t.card(r))) { l.add(plus + story.id.get(r) + " " + t.card(r)); how.append(story.id.get(r)).append(' ').append(t.card(r)).append(' '); }
-        if (plus.isEmpty()) save.past = how.toString();
+        // What became of the road comes first, and the second chapter remembers it.
+        boolean won = t.punched.size() >= t.goal;
+        l.add(0, plus + (plus.isEmpty() ? "josef " : "lukas ") + (won ? "W" : "L"));
+        if (plus.isEmpty()) save.past = how + "road " + (won ? "W " : "L ");
         save.best = Math.max(save.best, t.punched.size()); save.journeys++;
         List<String> fresh = new ArrayList<String>(); for (String c : l) if (save.cards.add(c)) fresh.add(c);
         save.trip = ""; save.stops.clear(); keep();
@@ -1416,7 +1465,7 @@ public final class App {
         void act(String s) { if (s.equals("shut")) back(); else if (s.equals("before")) { n = Math.max(0, n - 1); age = 0; } else if (s.equals("after")) { n = Math.min(4, n + 1); age = 0; } else if (s.equals("quiet")) { save.coach = !save.coach; keep(); } }
     }
 
-    private static final String[] FROM = {"ida C houses", "ida A lemon", "ida B hut", "nadia A village", "nadia B houses", "nadia C houses", "kaspar A village", "kaspar B lake", "kaspar C hut", "lukas A town", "lukas B hut", "lukas C hut", "ivo A harbour", "milan A harbour", "ivo B houses", "milan B houses", "ivo C houses", "milan C houses", "petra A harbour", "petra B forest", "petra C harbour", "goat A lemon", "goat B lake", "goat C mill", "goat D forest", "leopold A town", "vera B lemon", "otto C mill", "sami A harbour", "hana A harbour",
+    private static final String[] FROM = {"ruth B village", "ruth E village", "kaspar D lake", "nadia B village", "vera E town", "+amira E town", "+pia E snow", "+pia F village", "+bo E houses", "+dora E forest", "+yrsa E sea", "+rico E town", "+viktor E town", "ida C houses", "ida A lemon", "ida B hut", "nadia A village", "nadia C houses", "kaspar A village", "kaspar B lake", "kaspar C hut", "lukas A town", "lukas B hut", "lukas C hut", "ivo A harbour", "milan A harbour", "ivo B houses", "milan B houses", "ivo C houses", "milan C houses", "petra A harbour", "petra B forest", "petra C harbour", "goat A lemon", "goat B lake", "goat C mill", "goat D forest", "leopold A town", "vera B lemon", "otto C mill", "sami A harbour", "hana A harbour",
         "+amira A town", "+amira B town", "+amira C town", "+pia A town", "+pia B town", "+pia C town", "+jun A snow", "+jun B hut", "+jun C town", "+bo A houses", "+bo B houses", "+bo C harbour", "+dora A snow", "+dora B hut", "+dora C harbour", "+yrsa A lake", "+yrsa B sea", "+yrsa C snow", "+tilda A town", "+tilda B town", "+tilda C town", "+rico A lemon", "+rico B town", "+rico C town", "+nils A houses", "+nils B forest", "+nils C forest", "+goat A forest", "+goat B lake", "+goat D mill", "+marta A lemon", "+marta B harbour", "+marta C houses", "+viktor A town", "+viktor B town", "+viktor C town", "+emil A gorge", "+emil B mill"};
     /** A card's chapter and its name there: those of the second begin with a plus. */
     Story of(String c) { return chapter[c.startsWith("+") ? 1 : 0]; }
@@ -1425,8 +1474,8 @@ public final class App {
     /** Who stands beside the writer on the picture. */
     int friend(String c) {
         Story story = of(c);
-        String[] q = {"ruth A vera", "ruth B lukas", "ruth G goat", "sami A ivo", "sami B milan", "otto A ruth", "otto B leopold", "ida A emil", "ida B lukas", "hana A felix", "hana B felix", "kaspar A sami", "nadia A emil", "ivo A milan", "ivo B milan", "milan A ivo", "milan B ivo", "vera A ruth", "leopold A nadia", "leopold B emil", "petra A sami", "petra B kaspar", "goat A ida", "goat B hana", "goat C otto", "lukas A nadia", "lukas B emil", "emil A josef", "emil B josef",
-            "+bruno A ruth", "+bruno B ruth", "+bruno C ruth", "+amira A sami", "+amira B sami", "+pia A viktor", "+pia B viktor", "+jun A yrsa", "+bo B dora", "+dora A yrsa", "+yrsa A amira", "+tilda A rico", "+tilda B viktor", "+rico A emil", "+rico C tilda", "+nils A marta", "+nils B dora", "+goat A bruno", "+goat B marta", "+marta A petra", "+marta B petra", "+viktor A pia", "+viktor B pia"};
+        String[] q = {"ruth A vera", "ruth B leopold", "ruth E lukas", "ruth G goat", "sami A ivo", "sami B milan", "otto A ruth", "otto B leopold", "ida A emil", "ida B lukas", "hana A felix", "hana B felix", "kaspar A sami", "kaspar B petra", "kaspar D ivo", "nadia B kaspar", "vera B hana", "vera E leopold", "nadia A emil", "ivo A milan", "ivo B milan", "milan A ivo", "milan B ivo", "vera A ruth", "leopold A nadia", "leopold B emil", "petra A sami", "petra B kaspar", "goat A ida", "goat B hana", "goat C otto", "lukas A nadia", "lukas B emil", "emil A josef", "emil B josef",
+            "+bruno A ruth", "+bruno B ruth", "+bruno C ruth", "+amira A sami", "+amira B yrsa", "+amira E tilda", "+pia A jun", "+pia B nils", "+pia E dora", "+pia F emil", "+jun A yrsa", "+jun B tilda", "+bo A nils", "+bo E marta", "+dora B tilda", "+dora E goat", "+yrsa B bo", "+yrsa E bruno", "+rico B jun", "+rico E dora", "+bo B dora", "+dora A yrsa", "+yrsa A amira", "+tilda A rico", "+tilda B viktor", "+rico A emil", "+rico C tilda", "+nils A marta", "+nils B dora", "+goat A bruno", "+goat B marta", "+marta A petra", "+marta B petra", "+viktor A pia", "+viktor B pia", "+viktor E pia"};
         for (String f : q) if (f.startsWith(c + " ")) return story.who(f.substring(c.length() + 1));
         return -1;
     }
@@ -1482,7 +1531,7 @@ public final class App {
         final Page from; float at, drag, speed; boolean moved; float downY;
         final List<List<String>> rows = new ArrayList<List<String>>();
         Album(Page from) { this.from = from; for (int i = 0; i < 2; i++) if (i == 0 || !save.past.isEmpty()) for (String r : chapter[i].id) { List<String> l = new ArrayList<String>(); for (String c : chapter[i].cards.keySet()) if (c.startsWith(r + " ")) l.add((i == 0 ? "" : "+") + c); if (!l.isEmpty()) rows.add(l); } }
-        float cw() { return Math.min(250, (ink.W - 170) / 4); }
+        float cw() { return Math.min(220, (ink.W - 170) / 5); }
         float rh() { return 210; }
         void step(float dt) { if (!down) { at += speed * dt; speed *= Math.max(0, 1 - dt * 4); } float max = Math.max(0, rows.size() * rh() - (ink.H - top - 170 - bottom - 190)); if (!down) at = Math.max(0, Math.min(max, at)); }
         void draw() {

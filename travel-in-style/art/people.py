@@ -63,7 +63,7 @@ def shinof(c):
 
 def body(c, pose):
     """sit, up (a hand in the air), out (a hand held out): on a seat, the legs turned to the right. stand, sup, dance: on their feet."""
-    stands = pose in ('stand', 'sup', 'dance', 'dance2')
+    stands = pose in ('stand', 'sup', 'dance', 'dance2', 'pair', 'splay')
     s = Sheet(W, STAND if stands else SIT, c.get('k', 1.0))
     sw, hw, coat, skin = c.get('sh', 66), c.get('hip', 64), c['coat'], c['skin']
     legs, shoe, small = c.get('legs', '#3d3a4d'), c.get('shoe', '#2f2733'), c.get('small', 0)
@@ -117,7 +117,7 @@ def body(c, pose):
     s.fill(box(CX - 17, 44, CX + 17, 82, 9), dark(skin, .14), rough=.5)
     plain = 'stand' if stands else 'sit'
     c['wear'](s, tor, low, plain)
-    under = c.get('hold') if not pose.startswith('dance') and pose not in ('cheer', 'play', 'read') else None
+    under = c.get('hold') if not pose.startswith('dance') and pose not in ('cheer', 'play', 'read', 'pair', 'splay') else None
     if under and not stands: under(s, plain, 0)
     el = c.get('elbow', 20)
     slv = c.get('sleeve', coat)
@@ -130,7 +130,9 @@ def body(c, pose):
             arm(s, [S, (CX + sd * (sw - 4) + 20, 196), (CX + 78 + 12 * sd, 214 - 8 * sd)], slv, sd, False, skin, aw, c.get('cuff'))
         elif pose == 'cheer':
             arm(s, [S, (X + sd * 12, 104 + 18 * (sd > 0)), (X + sd * (10 + 12 * (sd > 0)), 60 + 22 * (sd > 0))], slv, sd, True, skin, aw, c.get('cuff'))
-        elif pose == 'play':
+        elif pose == 'pair':
+            arm(s, [S, (CX + 40 + sd * (sw - 6), 158 + 14 * sd), (CX + 128 + 14 * sd, 168 + 16 * sd)], slv, sd, False, skin, aw, c.get('cuff'))
+        elif pose in ('play', 'splay'):
             arm(s, [S, (X + sd * 6, 168), (CX + 34 + sd * 26, 92)], slv, sd, True, skin, aw, c.get('cuff'))
         elif pose == 'read':
             if sd < 0:
@@ -157,7 +159,7 @@ def body(c, pose):
 
 
 # Who does what else, sitting: dances with both hands in the air, holds something to read, plays at the mouth.
-DOES = {'cheer': ('ruth', 'vera', 'hana', 'leopold', 'petra', 'bruno', 'sami'), 'read': ('vera', 'leopold', 'lukas', 'ruth', 'sami', 'kaspar', 'dora', 'amira'), 'play': ('otto', 'milan')}
+DOES = {'cheer': ('ruth', 'vera', 'hana', 'leopold', 'petra', 'bruno', 'sami'), 'read': ('vera', 'leopold', 'lukas', 'ruth', 'sami', 'kaspar', 'dora', 'amira'), 'play': ('otto', 'milan'), 'splay': ('otto', 'milan')}
 
 
 def instrument(n):

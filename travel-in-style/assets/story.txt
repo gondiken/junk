@@ -100,7 +100,7 @@ ruth+sad: Oh, Bruno.
 leopold: And here, behind your ear... one dance floor.
 ruth+glad*cheer: You silly man. Yes. Fine. Yes.
 
-talk ruth 2 lukas B
+talk ruth 2 lukas E
 lukas: I read forms. A letter is a form with feelings.
 ruth: Then read it like a form.
 lukas*read: "Name: Ruth. If late: I'll wait. If very late: dance without me."
@@ -300,7 +300,7 @@ vera: I'll tread on your dress.
 hana+glad*cheer: Please do. I'm not sure about it anyway.
 vera+glad*cheer: One, two... three hundred babies and nobody taught me this!
 
-talk vera 2 leopold B
+talk vera 2 leopold E
 leopold: Madam, take my hand. Now I make eighty years disappear.
 vera: Only eighty? Show-off.
 leopold+glad*cheer: And... turn!
@@ -396,7 +396,7 @@ lukas+glad: May I... have the pencil back? I want to try.
 talk lukas 2 nadia A
 nadia: A car goes where one person wants. That's all it does.
 lukas: And a bus?
-nadia: Look behind you. None of them knew each other this morning.
+nadia: Look behind you. Most of them had never met. And listen to them.
 lukas+wow: There really isn't a box for that.
 nadia+glad: Then draw one.
 
@@ -516,7 +516,7 @@ quip ruth dance | These shoes know every dance. My knees know about half.
 quip ruth ring | It's an engagement ring. We never got round to the rest.
 quip sami home | This is my house key. I'm in charge of it.
 quip otto food | Have a roll. Everyone's nicer after a roll.
-quip ida baby | I once saw a baby born. I was twelve. I dropped my sandwich.
+quip ida baby | I once saw a baby born. I was twelve. I gave away my sandwich.
 quip hana food | These flowers? They're edible. I checked, I missed breakfast.
 quip kaspar home | I know every front door on this road. And every dog.
 quip kaspar storm | I've walked in every weather. One storm I still dream about.
@@ -586,7 +586,8 @@ you emil | Keep your eyes on the road, driver.
 
 # card WHO ENDING | the postcard a year later | because
 card ruth A | Vera leads now. I complain. We dance every Friday, and on Saturdays we lie down. | Vera read her the letter
-card ruth B | I teach the slow one in the village hall. Forty pupils! None of them on time. | somebody read her the letter
+card ruth B | I teach the slow one in the village hall. Leopold finds coins behind their ears. Forty pupils! None of them on time. | Leopold read her the letter
+card ruth E | I teach the slow one in the village hall. Lukas counts aloud. He's nearly in time. | Lukas read her the letter
 card ruth G | I'll never know what he wrote. It did wonders for the goat, though. Come dancing! | Duchess ate the letter
 card ruth C | The Hall was lovely. I listened from the door for a while. I still have the letter. | the letter stayed shut
 card sami A | Mum and I rowed to the goat island. It's true! There's room for everybody. Even you. | Ivo told him about the sea
@@ -615,7 +616,8 @@ card milan A | He sings when he thinks I can't hear him over the engine. I can h
 card milan B | He takes up most of the bench. It's a good bench. | he sat next to his brother
 card milan C | I left a sock on his step. He hasn't said anything. | nobody passed on his words
 card vera A | Ruth says I have two left feet. I told her I've seen worse. I've seen three. | Ruth taught her to dance
-card vera B | I went dancing on a Tuesday! Nobody was even ill. | somebody asked her to dance
+card vera B | I went dancing on a Tuesday! Nobody was even ill. | Hana needed somebody to practise with
+card vera E | Every Friday he makes eighty years disappear. By Saturday they're back. It's worth it. | Leopold took her hand
 card vera C | I walk by the sea every morning. I tap my foot sometimes. Then I stop. | nobody asked her to dance
 card leopold A | THE GREAT LEOPOLD AND HIS VANISHING BUS! Sold out. Nadia does the vanishing. | Nadia turned a bus into a stage
 card leopold B | I'm a conductor now! Every ticket is a trick. Nobody has guessed yet. | Emil taught him his best trick
@@ -632,6 +634,9 @@ card lukas B | I made a timetable. It has trees on it. One bus, four minutes pas
 card lukas C | The road is in order. I filed it. I keep looking at the back of the form. | he found no answer for his form
 card emil A | We've had the kettle on for a year and we're not done talking. The door is open. Come whenever you like. You won't be late. | he drove through the tunnel with you
 card emil B | You came back for me with the headlights on. I'd forgotten how nice that is. Josef says hello. | you came back for him
+
+card josef W | Bus at four minutes past nine. Bus at five. I've never been so busy waiting. | the road stays open
+card josef L | No bus since November. I still go to the stop. People come and stand next to me now. We'll ask again in spring. | the road closed for the winter
 
 # ---- The road -----------------------------------------------------------------------------------------------------------------------------
 # scene NAME, then lines. Conditions stand in front: [ruth] aboard, [!ruth] not aboard, [ruth2] step 2 done, [flag], [!flag]
