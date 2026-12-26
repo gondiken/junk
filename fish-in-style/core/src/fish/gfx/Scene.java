@@ -479,7 +479,7 @@ public final class Scene {
             ex = mouth[(t.fish.id & 63) * 2];
             ey = mouth[(t.fish.id & 63) * 2 + 1];
         }
-        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.022f + 0.045f * t.strain * t.strain;
+        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f) * (t.fish != null && t.fish.comes ? 1.9f : 1), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.022f + 0.045f * t.strain * t.strain;
         int n = 28;
         float half = 0.0155f + 0.004f * U.sat(t.tension);
         for (int i = 0; i <= n; i++) {

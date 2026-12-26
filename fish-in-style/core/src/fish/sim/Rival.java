@@ -144,8 +144,11 @@ public final class Rival {
             float sure = 0.46f + 0.56f * skill;
             boolean right = any() < sure;
             float turn = right ? 0 : any() < 0.5f ? 1.6f : -1.6f;
-            wantX = -(f.runX * U.cos(turn) - f.runY * U.sin(turn));
-            wantY = -(f.runX * U.sin(turn) + f.runY * U.cos(turn));
+            float x = f.comes ? 0 : f.runX, y = f.comes ? 1 : f.runY;
+            wantX = -(x * U.cos(turn) - y * U.sin(turn));
+            wantY = -(x * U.sin(turn) + y * U.cos(turn));
+            // A strong run in open water tires the fish by itself.
+            if (f.strong && !f.refuge && any() < 0.5f + 0.6f * skill) plan = 9;
             lift();
         }
         if (f.feint && plan < 0.1f) plan = 0.1f;

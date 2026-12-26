@@ -902,6 +902,33 @@ public final class App {
                         say(p.you.wrong ? "Wrong way" : "Too late", x, y);
                     }
                     break;
+                case Pond.HELD:
+                    sound.play("hook", 0.75f * v, 0.8f, pan);
+                    sound.play("strain", 0.5f * v, 1.2f, pan);
+                    scene.bubbles(x, y, 18);
+                    if (who == 0) {
+                        device.tick(0.9f);
+                        say("Held!", x, y);
+                    }
+                    break;
+                case Pond.SLACK: if (who == 0) say("Slack line", x, y); break;
+                case Pond.LOOSE: sound.play("swish", 0.7f * v, 0.8f, pan); break;
+                case Pond.SPENT:
+                    scene.bubbles(x, y, 12);
+                    if (who == 0) {
+                        device.tick(0.5f);
+                        say("Worn down!", x, y);
+                    }
+                    break;
+                case Pond.TANGLED:
+                    sound.play("strain", 0.7f * v, 0.9f, pan);
+                    scene.bubbles(x, y, 20);
+                    if (who == 0) {
+                        device.tick(0.9f);
+                        say(p.you.rub() == 1 ? "In the roots" : "In the weeds", x, y);
+                    }
+                    break;
+                case Pond.SCARED: if (number < 12 && saidT <= 0.2f) say("The others hide", x, y); break;
                 case Pond.EARLY: if (who == 0) say("Too early", x, y); break;
                 case Pond.SHAKEN:
                     sound.play("hook", 0.6f * v, 0.8f, pan);
@@ -1008,6 +1035,8 @@ public final class App {
                         s = "Swipe down!";
                         y = 2.4f;
                     }
+                    else if (f.strong && n < 18 && (p.open(f) || f.answered && f.move != 'r')) s = f.refuge ? p.open(f) ? "Hold it!" : "" : "Let it run";
+                    else if (f.comes && n < 12 && p.open(f)) s = "Slack! Reel up";
                     else if (n < 3 && p.open(f)) s = "Swipe against it!";
                     break;
                 default:
@@ -1085,10 +1114,11 @@ public final class App {
         float a = clock * 1.1f, r = z / u;
         a -= (int) a;
         float from = 0.35f, to = from + 1.7f * U.step(0, 0.7f, a), on = U.sat(a * 6) * U.sat((1 - a) * 4), x = paperX(f.x), y = paperY(f.y), nx = -f.runY, ny = f.runX;
+        float gx = f.comes ? 0 : f.runX, gy = f.comes ? 1 : f.runY;
         for (int i = 0; i < 12; i++) {
             float k = i / 11f, d = U.mix(from, to, k) * r * 1.2f, bow = 0.10f * r * U.sin(U.PI * k);
-            pts[i * 3] = x - f.runX * d + nx * bow;
-            pts[i * 3 + 1] = y - f.runY * d + ny * bow;
+            pts[i * 3] = x - gx * d + nx * bow;
+            pts[i * 3 + 1] = y - gy * d + ny * bow;
             pts[i * 3 + 2] = r * (0.02f + 0.11f * k);
         }
         b.tone(1.2f, 0.9f * on);

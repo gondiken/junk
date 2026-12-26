@@ -40,7 +40,12 @@ public final class Tackle {
     /** Wear still to come from a miss; what the line rubbed on, see why; fish turned one after the other. */
     float due;
     int rub;
+
+    public int rub() { return rub; }
+
     public int streak, missed, turned;
+    /** The rod follows a swipe a long way over, and comes back. */
+    float sweepX, sweepY;
     /** Of the misses, those the wrong way; lines worn through, and lines cut or lures taken. */
     public int wrongs, snaps, cuts;
     /** The last turn came before the bolt; the last miss was a swipe the wrong way, not a late one. */

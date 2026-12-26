@@ -7,7 +7,7 @@ package fish.sim;
 public final class Pond {
     /** What happened since the last look, for sounds and pictures. */
     public static final int SPLASH = 0, NIBBLE = 1, BITE = 2, HOOK = 3, MISS = 4, SNAP = 5, SLIP = 6, LEAP = 7, FALL = 8, LAND = 9, STARTLE = 10, RUN = 11,
-        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24, EARLY = 25;
+        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24, EARLY = 25, HELD = 26, SLACK = 27, LOOSE = 28, SPENT = 29, TANGLED = 30, SCARED = 31;
 
     public final Water water;
     public final float W, D;
@@ -213,9 +213,9 @@ public final class Pond {
     }
 
     private void rod(Tackle t, float k) {
-        float aimLean = t.busy() || t.state == Tackle.BITE || t.state == Tackle.WATER ? t.px * 1.5f : 0, aimLift = t.state == Tackle.FLYING || t.state == Tackle.READY ? 0.3f : t.held ? 0.3f - 0.7f * t.py : 0.3f;
+        float aimLean = (t.busy() || t.state == Tackle.BITE || t.state == Tackle.WATER ? t.px * 1.5f : 0) + 1.5f * t.sweepX, aimLift = t.state == Tackle.FLYING || t.state == Tackle.READY ? 0.3f : t.held ? 0.3f - 0.7f * t.py : 0.3f;
         t.lean += (aimLean - t.lean) * k;
-        t.lift += (U.clamp(aimLift, -0.25f, 1) - t.lift) * k;
+        t.lift += (U.clamp(aimLift - 0.7f * t.sweepY, -0.25f, 1) - t.lift) * k;
         float out = water.contest() ? 1.72f : 2.0f, up = 0.55f * (1 - U.abs(t.side));
         t.freeX = t.seatX + t.side * (out - 0.35f * t.lift) + t.lean * 0.9f;
         t.freeY = t.seatY - 1.25f - 1.15f * t.lift - swell() - up;
@@ -251,12 +251,13 @@ public final class Pond {
         t.side += (t.wantSide - t.side) * U.ease(9, dt);
         swing(t, dt);
         rod(t, U.ease(13, dt));
+        t.sweepX -= t.sweepX * U.ease(3.2f, dt);
+        t.sweepY -= t.sweepY * U.ease(3.2f, dt);
         float fade = 1 - U.ease(11, dt);
         t.swX *= fade;
         t.swY *= fade;
         t.stir += (0 - t.stir) * U.ease(5, dt);
         if (t.state != Tackle.FIGHT) t.tension += (0 - t.tension) * U.ease(8, dt);
-        if (t.state != Tackle.FIGHT) t.strain = Math.max(0, t.strain - dt);
         switch (t.state) {
             case Tackle.READY:
                 float swing = 0.12f * U.sin(time * 1.9f + t.who * 2);
@@ -389,7 +390,8 @@ public final class Pond {
     }
 
     private void begin(Tackle t) {
-        t.strain = t.due = 0;
+        // The line stays as worn as the last fish left it.
+        t.due = 0;
         t.streak = t.rub = 0;
         t.swX = t.swY = 0;
         t.stroke = 0.3f;
@@ -397,6 +399,7 @@ public final class Pond {
         t.wayY = -1;
         t.fish.turned = t.fish.shaken = 9;
         t.fish.stub = 1;
+        t.fish.comes = t.fish.strong = t.fish.refuge = false;
         t.fish.answered = true;
     }
 
@@ -439,12 +442,32 @@ public final class Pond {
         f.feint = false;
         f.answered = false;
         f.stub = 1;
+        f.comes = f.strong = f.refuge = false;
         f.moveLong = 1.05f - 0.25f * tired;
-        boolean shallow = f.y < 1.7f, low = f.y > bed(f.x) - 1.1f;
+        // Whoever is near weeds or roots makes for them.
+        int[] hide = move == 'A' || move == 'Z' || move == 'R' ? near(f, move == 'R' ? 3.4f : 2.2f) : null;
+        if (hide != null) away = hide[1] * W / 100 > f.x ? 1 : -1;
+        boolean low = f.y > bed(f.x) - 1.1f;
         switch (move) {
-            case 'A': aim(f, away, 0.05f); break;
+            case 'A': aim(f, away, 0.05f); f.refuge = hide != null; break;
+            case 'R':
+                // With all its strength, a long way.
+                f.strong = true;
+                f.refuge = hide != null;
+                f.moveLong = 1.7f;
+                if (hide == null) aim(f, away, low ? -0.05f : 0.12f);
+                else aim(f, hide[1] * W / 100 - f.x + 0.2f * away, U.clamp(bed(f.x) - hide[3] / 20f - f.y, -1.2f, 1.2f));
+                break;
             case 'D': if (low) aim(f, away, -0.05f); else aim(f, away * 0.12f, 1); break;
-            case 'U': if (shallow) aim(f, away * 0.12f, 1); else aim(f, away * 0.12f, -1); break;
+            case 'B':
+            case 'U':
+                // Straight at the rod: the line goes slack until it is taken in.
+                if (f.y < 2.4f) aim(f, away * 0.12f, 1);
+                else {
+                    aim(f, t.tipX - f.x, 0.6f * (t.tipY - f.y));
+                    f.comes = true;
+                }
+                break;
             case 'J':
                 aim(f, 0.10f * outward(f), -1);
                 f.moveLong = 2.4f;
@@ -471,7 +494,6 @@ public final class Pond {
                 if (low) { aim(f, 0, 1); f.stub = 2; f.moveLong = 1.5f; }
                 else aim(f, away * 0.12f, 1);
                 break;
-            case 'B': aim(f, t.tipX - f.x, shallow ? 0.6f : -0.5f * f.y); break;
             case 'F':
                 // Looks one way and bolts the other.
                 aim(f, away, 0);
@@ -485,6 +507,19 @@ public final class Pond {
         if (f.move != 'r') f.bolts++;
         t.goX = t.goY = 0;
     }
+
+    /** The nearest weeds or roots within reach, or null. */
+    private int[] near(Fish f, float reach) {
+        int[] best = null;
+        for (int[] c : water.cover) if (c[0] != Water.ROCK) {
+            float d = U.abs(c[1] * W / 100 - f.x);
+            if (d < reach && f.y > bed(f.x) - c[3] / 10f - 3.2f) { reach = d; best = c; }
+        }
+        return best;
+    }
+
+    /** How far a swipe goes with the fish, -1..1; below 0 it turns it. A fish that comes at the rod is answered by taking in line. */
+    private static float with(Fish f, float x, float y, float l) { return f.comes ? y / l : (f.runX * x + f.runY * y) / l; }
 
     private void aim(Fish f, float x, float y) {
         float l = Math.max(0.001f, U.len(x, y));
@@ -508,7 +543,7 @@ public final class Pond {
             // A short one counts when the finger lifts.
             if (l < (t.flick ? 0.28f : 0.7f)) { t.flick = false; return; }
         }
-        float with = (f.runX * x + f.runY * y) / l;
+        float with = with(f, x, y, l);
         if (with > -0.3f && with < 0.15f && t.held && open(f)) {
             // Sideways: it may still curve the right way, so wait a moment for the rest of the stroke.
             if (t.doubt < 0) t.doubt = 0;
@@ -540,7 +575,7 @@ public final class Pond {
                 return;
             }
             // Seen coming, before it bolts at all: worth two.
-            t.quick = aimed && with < -0.55f && f.coiled && f.move != 'z' && f.move != 'J';
+            t.quick = aimed && !f.strong && with < -0.55f && f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
         } else if (f.shaken > 0.5f) {
             // The wrong way: it is off with a jerk.
@@ -556,14 +591,18 @@ public final class Pond {
     private void turn(Tackle t, Fish f, float x, float y) {
         f.answered = true;
         f.turned = 0;
+        t.sweepX = x;
+        t.sweepY = y;
         t.streak++;
         t.turned++;
         t.due = 0;
-        t.strain = Math.max(0, t.strain - 0.10f);
+        // Stopping a strong run wears the line, the more the fresher the fish.
+        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
         f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
         if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
         for (int i = 0; i < t.trains; i++) t.train[i].turned = 0;
-        tell(TURN, f.x, f.y, t.who);
+        tell(f.strong ? HELD : TURN, f.x, f.y, t.who);
+        f.strong = f.comes = false;
         if (f.airborne) return;
         // Pulled round, and a good way up towards the rod.
         float tx = t.tipX - f.x, ty = t.tipY - f.y, l = U.len(tx, ty), k = f.vigour <= 0 ? 0.7f : 1;
@@ -584,18 +623,61 @@ public final class Pond {
         float rub = 1;
         t.rub = 0;
         if (covered(f.x, f.y, Water.ROOTS)) { rub = 1.3f; t.rub = 1; }
+        else if (covered(f.x, f.y, Water.WEEDS)) rub = 1.15f;
         for (int i = 0; i < jellyX.length; i++) if (lineDistance(t, f, jellyX[i], jellyY[i]) < 0.42f) rub = 1.4f;
         if (water.on == Water.ICE && t.who == 0 && f.noseY() > 0.6f) {
             float at = t.tipX + (f.noseX() - t.tipX) * (0.35f - t.tipY) / Math.max(0.5f, f.noseY() - t.tipY), a = t.seatX + 0.2f, b = a + hole + 0.3f;
             if (at < a - 0.3f || at > b + 0.3f) { rub = 1.4f; t.rub = 3; }
         }
-        t.due += much * rub * (water.hard <= 0 ? 0.20f : 0.20f + 0.05f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
+        // A slack line does not wear, but the fish has all the more time to get its breath back.
+        boolean slack = f.comes;
+        if (!slack) t.due += much * rub * (water.hard <= 0 ? 0.18f : 0.15f + 0.05f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
         // It gets its breath back: a ring goes out again.
-        if (!water.kind && f.vigour > 0) f.vigour = Math.min(1, f.vigour + t.power / grit(f));
+        if (!water.kind && f.vigour > 0) f.vigour = Math.min(1, f.vigour + (slack ? 2 : 1) * t.power / grit(f));
         t.missed++;
         t.wrong = wrong;
         if (wrong) t.wrongs++;
-        tell(MISSED, f.x, f.y, t.who);
+        tell(slack ? SLACK : MISSED, f.x, f.y, t.who);
+        scare(f);
+    }
+
+    /** A strong run is over: it has worn the fish out, unless it got in among weeds or roots. */
+    private void ran(Tackle t, Fish f) {
+        f.strong = false;
+        t.streak = 0;
+        if (f.refuge && (covered(f.x, f.y, Water.WEEDS) || covered(f.x, f.y, Water.ROOTS))) {
+            t.missed++;
+            t.wrong = false;
+            t.rub = covered(f.x, f.y, Water.ROOTS) ? 1 : 0;
+            if (!water.kind) t.due += (t.rub == 1 ? 0.60f : 0.50f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+            f.vigour = Math.min(1, f.vigour + 2 * t.power / grit(f));
+            tell(TANGLED, f.x, f.y, t.who);
+        } else {
+            f.vigour = Math.max(0, f.vigour - 2 * t.power / grit(f));
+            if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
+            f.turned = 0;
+            tell(SPENT, f.x, f.y, t.who);
+            if (f.vigour <= 0) tell(TIRED, f.x, f.y, t.who);
+        }
+        scare(f);
+    }
+
+    /** A fish that has its way frightens those around it into the weeds, or as far off as they can get. A turned one does not. */
+    private void scare(Fish by) {
+        if (water.contest()) return;
+        boolean any = false;
+        for (Fish f : fish) {
+            if (f == by || !f.free() || f.state == Fish.FLEE || f.state == Fish.STALK || f.wary || thief(f) || f.x < 0.45f * f.size() || f.x > W - 0.45f * f.size() || U.len(f.x - by.x, f.y - by.y) > 1.5f + 0.5f * by.size()) continue;
+            int[] hide = null;
+            float far = 1e9f;
+            for (int[] c : water.cover) if (c[0] != Water.ROCK && U.abs(c[1] * W / 100 - f.x) < far) { far = U.abs(c[1] * W / 100 - f.x); hide = c; }
+            bolt(f, by.x, by.y);
+            f.wary = any = true;
+            float w = hide == null ? 0 : hide[2] / 30f;
+            f.homeX = hide == null ? by.x < W / 2 ? W - 0.9f : 0.9f : U.clamp(hide[1] * W / 100 + w * (U.hash(f.id * 7) * 2 - 1), 0.7f, W - 0.7f);
+            f.homeY = hide == null ? bed(f.homeX) - 0.7f - 0.3f * f.size() : bed(f.homeX) - 0.35f - 0.2f * f.size() - 0.5f * hide[3] / 10f * U.hash(f.id * 3 + 1);
+        }
+        if (any) tell(SCARED, by.x, by.y, 0);
     }
 
     private void fight(Tackle t, float dt) {
@@ -626,8 +708,18 @@ public final class Pond {
         boolean runs = f.move != 'r' && !f.coiled && !spent;
         if (runs && !f.answered && f.move != 'J' && f.moveT > tell(f) + grace(f)) {
             f.answered = true;
-            t.streak = 0;
-            miss(t, f, f.move == 'z' ? 0.35f : 1, false);
+            if (f.strong) tell(LOOSE, f.x, f.y, t.who);
+            else {
+                t.streak = 0;
+                miss(t, f, f.move == 'z' ? 0.35f : 1, false);
+            }
+        }
+        if (runs && f.strong && f.answered && (f.moveT > f.moveLong + tell(f) - 0.05f || f.refuge && covered(f.x, f.y, Water.WEEDS) && f.moveT > tell(f) + grace(f) + 0.2f || f.refuge && covered(f.x, f.y, Water.ROOTS) && f.moveT > tell(f) + grace(f) + 0.2f)) {
+            ran(t, f);
+            f.move = 'r';
+            f.moveT = f.moveLong + 1;
+            runs = false;
+            spent = f.vigour <= 0;
         }
         f.effort += ((runs ? f.move == 'H' || f.stub > 1 ? 0.5f : 0.6f + 0.4f * f.vigour : 0.10f) - f.effort) * U.ease(runs ? 7 : 5, dt);
         if (!spent && f.moveT > f.moveLong + (f.move == 'r' ? 0 : tell(f))) {
@@ -696,7 +788,7 @@ public final class Pond {
         }
 
         // The line: tight in a run, singing after a miss, easy once the fish has turned.
-        float want = spent ? 0.75f : runs ? f.answered ? 1.35f : 0.9f : f.coiled ? 0.62f : 0.5f;
+        float want = f.comes && !f.answered && !spent ? 0.02f : spent ? 0.75f : runs ? f.answered ? 1.35f : 0.9f : f.coiled ? 0.62f : 0.5f;
         if (f.turned < 0.3f) want = 1.05f;
         t.tension += (want - t.tension) * U.ease(9, dt);
         if (wear(t, dt)) return;

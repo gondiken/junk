@@ -32,6 +32,11 @@ public final class Fish {
     public boolean coiled;
     /** It only looks that way and will bolt the other; the swipe for this bolt has been given or missed. */
     public boolean feint, answered;
+    /** It comes at the rod, so that the line goes slack; a run too strong to stop without wearing the line; and whether that run,
+     *  or the last bolt, makes for weeds or roots. */
+    public boolean comes, strong, refuge;
+    /** Frightened by a fight close by, it keeps to its hiding place. */
+    public boolean wary;
     /** Bolts so far, darts left in a row of quick ones, and swipes that this one still takes. */
     public int bolts, darts, stub = 1;
     /** Seconds since it was turned, and since a swipe shook it without turning it. */

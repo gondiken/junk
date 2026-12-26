@@ -95,6 +95,7 @@ public final class Journey {
         if (q.contest()) q.seat = 0.22f;
         q.hard = HARD[n];
         q.kind = n == 0;
+        if (n >= 6 && n != 10 && n != 19 && n != 22) q.lures = Math.min(q.lures, 2);
         // A single big fish has to be a fight, not a formality; nor may luck be enough for the first mackerel.
         if (n == 5) q.hard += 0.32f;
         if (n == 15) q.hard += 0.10f;
