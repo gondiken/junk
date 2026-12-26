@@ -211,7 +211,23 @@ public final class Brush {
                 py -= c * high / m;
             }
             float ax = px - half * side * c, ay = py - half * side * s, bx = px + half * side * c, by = py + half * side * s;
-            if (i > 0) quad(ax, ay, p.u0, U.mix(p.v1, p.v0, k), bx, by, p.u1, U.mix(p.v1, p.v0, k), lx, ly, p.u0, U.mix(p.v1, p.v0, k - 1f / m), c0, s0, p.u1, U.mix(p.v1, p.v0, k - 1f / m));
+            float v = U.mix(p.v1, p.v0, k), w = U.mix(p.v1, p.v0, k - 1f / m);
+            if (i == 1) {
+                // The foot lies off the paper and fades, so that no stem ends in a cut.
+                float g = gain, c1 = cover;
+                corner(ax, ay, p.u0, v);
+                corner(bx, by, p.u1, v);
+                gain = cover = 0;
+                corner(lx, ly, p.u0, w);
+                corner(lx, ly, p.u0, w);
+                gain = g;
+                cover = c1;
+                corner(bx, by, p.u1, v);
+                gain = cover = 0;
+                corner(c0, s0, p.u1, w);
+                gain = g;
+                cover = c1;
+            } else if (i > 0) quad(ax, ay, p.u0, v, bx, by, p.u1, v, lx, ly, p.u0, w, c0, s0, p.u1, w);
             lx = ax;
             ly = ay;
             c0 = bx;

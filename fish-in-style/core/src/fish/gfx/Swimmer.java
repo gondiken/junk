@@ -74,10 +74,10 @@ public final class Swimmer {
             nx[i] = U.mix(-sp * yaw[i], gx, m) * high * size;
             ny[i] = U.mix(cp, gy, m) * high * size;
         }
-        // A squid and an octopus have their mouths where the arms begin.
-        float lip = kind == Kind.SQUID ? 0.31f * N : kind == Kind.OCTOPUS ? 0.47f * N : 2.3f;
+        // A squid and an octopus have their mouths where the arms begin, a swordfish behind its sword.
+        float lip = kind == Kind.SQUID ? 0.31f * N : kind == Kind.OCTOPUS ? 0.47f * N : kind == Kind.SWORDFISH ? 0.27f * N : 2.3f;
         int m0 = (int) lip;
-        mouthX = U.mix(px[m0], px[m0 + 1], lip - m0);
+        mouthX = U.mix(px[m0] + round[m0], px[m0 + 1] + round[m0 + 1], lip - m0);
         mouthY = U.mix(py[m0], py[m0 + 1], lip - m0);
         if (dry) return;
         // No spine and ribs in a squid: its own print stays, with only a hint of what is inside.
