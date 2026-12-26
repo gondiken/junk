@@ -4,6 +4,7 @@ import rule.audio.Sound;
 import rule.game.App;
 import rule.game.Table;
 import rule.sim.Mind;
+import rule.sim.World;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -18,6 +19,7 @@ import javax.imageio.ImageIO;
  */
 public final class Tour {
     static App app;
+    private static int foe;
     static DesktopGl gl;
     static final float DT = 1 / 60f;
 
@@ -75,6 +77,19 @@ public final class Tour {
             else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
             else if (c.equals("town")) { ready(); float[] p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(1); if (t.soldier >= 0) { p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(0.3f); } }
             else if (c.equals("fight")) fight(t);
+            else if (c.equals("march")) {
+                // Until somebody can walk up to an enemy and strike; that enemy is then tapped by the word "strikeit".
+                search:
+                for (int n = 0; n < 60 && t.w.winner < 0; n++) {
+                    ready(); t.press("clear");
+                    while (t.w.p[0].gifts.size() + t.w.p[0].ages.size() + t.w.p[0].offers.size() > 0) t.robotSteps(me(t), 1);
+                    for (World.Unit u : new ArrayList<World.Unit>(t.w.units)) if (u.owner == 0) { t.choose(u); if (t.from != null && !t.from.isEmpty()) { foe = t.w.byId(t.from.keySet().iterator().next()).at; break search; } }
+                    t.robot(me(t), true);
+                }
+                run(1.5f);
+            }
+            else if (c.equals("strikeit")) { t.tap(foe); }
+            else if (c.equals("hurt")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.told() > 0) break; t.robot(me(t), true); } while (t.w.p[0].gifts.size() + t.w.p[0].ages.size() + t.w.p[0].offers.size() > 0) t.robotSteps(me(t), 1); run(9); }
             else if (c.equals("acts")) { ready(); t.robot(me(t), false); run(1); }
             else if (c.equals("end")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.w.winner < 0) t.robot(me(t), true); } for (int n = 0; n < 1200 && t.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(2); }
             else if (c.equals("shot")) { run(0.05f); shots.add(gl.image()); }

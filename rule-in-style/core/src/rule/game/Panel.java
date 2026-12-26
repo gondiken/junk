@@ -55,8 +55,12 @@ final class Panel {
             u.icon("head_" + Say.FOLKNAME[q.people], cx + (slim ? 11 : 15), y + 14.5f, slim ? 19 : 25, c, q.alive ? 0 : 0.7f);
             if (!q.alive) { u.text("out", cx + cw - 5, y + 9, 9, SOFT, 2); continue; }
             if (w.goal < 900) u.bar(cx + (slim ? 5 : 30), y + 23, cw - (slim ? 10 : 36), 3.4f, Math.min(1, q.stars / (float) w.goal), 0, c[0], c[1]);
-            u.text("" + q.stars, cx + cw - 5, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
-            if (cw > 60) { u.icon("star", cx + cw - 11 - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
+            // The person's own count also shows how far there is to go.
+            String goal = i == 0 && w.goal < 900 && !slim ? "/" + w.goal : "";
+            float gw = goal.isEmpty() ? 0 : u.wide(goal, 8.5f);
+            if (gw > 0) u.text(goal, cx + cw - 5, y + 11, 8.5f, SOFT, 2);
+            u.text("" + q.stars, cx + cw - 5 - gw, y + (slim ? 8 : 6), slim ? 11 : 15, i == lead ? RED : INK, 2);
+            if (cw > 60) { u.icon("star", cx + cw - 11 - gw - u.wide("" + q.stars, 15), y + 14.5f, 12, null); }
             if (i > 0) { int m = w.war(0, i) ? 1 : w.p[0].ally[i] ? 2 : w.friends(0, i) ? 3 : 0; if (m > 0) u.icon(m == 1 ? "sword" : m == 2 ? "deal" : "peace", cx + (slim ? 20 : 27), y + 23, 12, null); if (t.gain[i] > 0 && t.since < 5 && cw > 70) u.text("+" + t.gain[i], cx + cw - 19 - u.wide("" + q.stars, 15), y + 10.5f, 9.5f, GREEN, 2); }
         }
         y += 31;
@@ -64,8 +68,9 @@ final class Panel {
         u.mat(x, y, 66, 21, 0xC0482C, Look.PAPER, 1);
         u.icon("thread", x + 11, y + 10.5f, 15 + 3 * t.thump, null);
         String have = "" + Math.round(t.threadsShown);
-        u.fit(have, x + 21, y + 3, 39 - u.wide("+" + p.income, 9.5f), 13, INK, 0);
-        u.text("+" + p.income, x + 62, y + 6, 9.5f, GREEN, 2);
+        float small = p.income > 99 ? 8 : 9.5f;
+        u.fit(have, x + 21, y + 3, 39 - u.wide("+" + p.income, small), 13, INK, 0);
+        u.text("+" + p.income, x + 62, y + 6, small, GREEN, 2);
         u.hit("purse", x, y - 1, 66, 26);
         boolean none = t.unread(), d = "book".equals(u.pressed);
         u.mat(x + 68, y, 100, 21, none ? 0xF6B828 : 0x2A5CA8, none ? 0xFFE9A8 : d ? 0xD8D0BC : Look.PAPER, 1);
@@ -82,7 +87,18 @@ final class Panel {
         u.text(w.turn + "", x + 188, y + 3, 13, INK, 0);
         u.text("of " + w.last(), x + 231, w.last() > 99 ? y + 7 : y + 6, w.last() > 99 ? 7.5f : 9, SOFT, 2);
         int[] f = w.fair();
-        if (f != null && f[1] - w.turn <= 5 && t.page == Table.NONE && t.phase == Table.PLAY && t.banners.isEmpty()) {
+        boolean fair = f != null && f[1] - w.turn <= 5 && t.page == Table.NONE && t.phase == Table.PLAY && t.banners.isEmpty();
+        // What the others did, until it has been looked at.
+        if (t.page == Table.NONE && t.phase == Table.PLAY && t.banners.isEmpty() && t.soldier < 0 && t.tile < 0) for (int i = 0; i < Math.min(3, t.told.size()); i++) {
+            Table.Told q = t.told.get(i);
+            float wd = Math.min(150, u.wide(q.t, 10) + 40), ty = y + (fair ? 44 : 24) + i * 22;
+            u.mat(x, ty, wd, 20, 0xB4301E, 0xFFE2D8, 1);
+            u.icon(q.icon, x + 12, ty + 10, 16, q.team);
+            u.fit(q.t, x + 23, ty + 4, wd - 38, 10, INK, 0);
+            u.icon("go", x + wd - 9, ty + 10, 10, null);
+            u.hit("told" + i, x, ty - 1, wd, 22);
+        }
+        if (fair) {
             boolean ahead = true;
             for (int i = 1; i < n; i++) if (w.p[i].alive && w.p[0].met[i] && w.fairScore(i, f[0]) >= w.fairScore(0, f[0])) ahead = false;
             String s = Say.FAIR[f[0]] + (f[1] == w.turn ? " today" : " in " + (f[1] - w.turn)) + ": +" + f[2];
@@ -165,7 +181,7 @@ final class Panel {
         World w = t.w;
         if (s.kind == HUT) return folk(t, u, w.folkOf(s.id), x, end);
         boolean mine = s.owner == 0;
-        int train = mine && t.mine() && !s.acted ? w.trainCost(s) : -1, h = (mine ? 74 : 48) + (train > 0 ? 30 : 0);
+        int train = mine && t.mine() && !s.acted ? w.trainCost(s) : -1, h = (mine ? 74 : 54) + (train > 0 ? 30 : 0);
         float y = end - h;
         int[] c = Say.team(w, s.owner);
         u.mat(x, y, 234, h, c == null ? 0x7A6A74 : c[0], Look.PAPER, 2);
@@ -426,8 +442,8 @@ final class Panel {
         float h = 40 + n * 41, y = u.h - u.bottom - h - 46;
         u.mat(u.x0 + 3, y, 234, h, 0xC97F12, Look.PAPER, 2);
         u.icon("town" + Math.min(5, (g[1] - 1) / 2), u.x0 + 24, y + 20, 27, Say.team(w, 0));
-        u.text(t.town(g[0]) + " grows to size " + g[1] + "!", u.x0 + 42, y + 6, 14, INK, 0);
-        u.text("Choose one:", u.x0 + 42, y + 23, 9.5f, SOFT, 0);
+        u.text(g[1] == 1 ? "Your people set out!" : t.town(g[0]) + " grows to size " + g[1] + "!", u.x0 + 42, y + 6, 14, INK, 0);
+        u.text(g[1] == 1 ? "What do they take along?" : "Choose one:", u.x0 + 42, y + 23, 9.5f, SOFT, 0);
         for (int i = 0; i < n; i++) {
             int k = l[i];
             float by = y + 37 + i * 41;
@@ -535,7 +551,7 @@ final class Panel {
         }
         u.line(u.x0 + 14, a + 1, u.x0 + 226, a + 1, 2, 0xC9A46A, 0xE8CF9C);
         u.text("All stars", u.x0 + 14, a + 5, 12.5f, INK, 0);
-        for (int i = 0; i < n; i++) u.text(i == 0 || w.p[0].met[i] ? "" + w.p[i].stars : "?", u.x0 + 102 + col * (i + 0.5f), a + 5, 12.5f, INK, 1);
+        for (int i = 0; i < n; i++) u.text(i == 0 || w.p[0].met[i] ? "" + w.p[i].stars : "?", u.x0 + 102 + col * (i + 0.5f), a + 5, n > 5 ? 10 : 12.5f, INK, 1);
         a += 25;
         u.fit("Honours: 2 stars each. To take one, do better than its holder", u.x0 + 14, a, 212, 9.5f, SOFT, 0);
         a += 14;

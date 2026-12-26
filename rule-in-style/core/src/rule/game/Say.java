@@ -153,7 +153,7 @@ public final class Say {
 
     /** Why the cat proposes to weave something. */
     static String because(World w, int at, int kind) {
-        if (kind >= UNIT) return kind == UNIT + FOUNDER ? "A founder! More towns, more of everything." : kind == UNIT + SCOUT ? "A scout finds springs, bales and folk." : "You have few soldiers. A " + SOLDIER[kind - UNIT].toLowerCase() + " helps.";
+        if (kind >= UNIT) return kind == UNIT + FOUNDER ? "A founder! More towns, more of everything." : kind == UNIT + SCOUT ? "A scout finds springs, bales and folk." : "You have few soldiers. " + (kind == UNIT + ARCHER || kind == UNIT + ELEPHANT ? "An " : "A ") + SOLDIER[kind - UNIT].toLowerCase() + " helps.";
         if (kind >= WONDER) return "Only one people can finish it. " + w.wonderStars() + " stars!";
         if (kind == ROAD) return "Joined towns bring threads every turn.";
         if (kind == WALL) return "Walls make a town hard to take.";

@@ -126,7 +126,7 @@ public final class Ui {
     /** Words with a dark edge and a small picture, anywhere over the world, drawn at once; the loom's view must be in units. */
     public void floating(String t, String icon, float x, float y, float size, int colour, float alpha) {
         if (alpha <= 0) return;
-        float wd = wide(t, size), full = wd + (icon != null ? size * 1.15f : 0), a = x - full / 2;
+        float wd = wide(t, size), full = wd + (icon != null ? size * 1.15f : 0), a = Math.max(4, Math.min(w - 4 - full, x - full / 2));
         for (int k = 0; k < 8; k++) write(t, a + (float) Math.cos(k * 0.785f) * size * 0.085f, y + (float) Math.sin(k * 0.785f) * size * 0.085f, size, Look.INK, alpha);
         write(t, a, y, size, colour, alpha);
         if (icon != null) loom.sign(icon, null, a + wd + size * 0.62f, y + size * 0.62f, size * 1.1f, alpha, 0, 0);

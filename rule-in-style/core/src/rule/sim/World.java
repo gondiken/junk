@@ -596,6 +596,7 @@ public final class World {
     /** The gifts a town of this size chooses from. */
     public int[] gifts(int who, int size) {
         switch (size) {
+            case 1: return new int[]{G_THREADS, G_SPEAR, G_IDEAS};
             case 2: return new int[]{G_THREADS, G_SPEAR};
             case 3: return new int[]{G_SHOP, G_WALL, G_IDEAS};
             case 4: return new int[]{G_TRADE, G_LEARN, G_ARMS};
@@ -606,7 +607,7 @@ public final class World {
             default: return new int[]{G_STAR, G_THREADS, G_IDEAS};
         }
     }
-    public static int threadGift(int size) { return 4 + size * size / 2; }
+    public static int threadGift(int size) { return size == 1 ? 10 : 4 + size * size / 2; }
     public void take(int who, int gift) {
         int[] g = p[who].gifts.remove(0);
         Town t = towns.get(g[0]);
@@ -843,6 +844,15 @@ public final class World {
         if (real(a.owner) && !p[a.owner].seen[b.at]) return false;
         if (real(a.owner) && real(b.owner) && p[a.owner].ally[b.owner]) return false;
         return far(a.at, b.at) <= reach(a);
+    }
+    /** Whether a could strike b after walking to a tile. */
+    public boolean mayHit(Unit a, Unit b, int at) {
+        int was = a.at;
+        boolean moved = a.moved;
+        a.at = at; a.moved = true;
+        boolean o = mayHit(a, b);
+        a.at = was; a.moved = moved;
+        return o;
     }
     public int reach(Unit a) { return wet(a.at) && !a.afloat() && a.kind != BEAST ? 1 : REACH[a.kind]; }
     /** What shields the one who is hit: woods, hills and towns take one off a blow, walls and forts two. */
@@ -1483,5 +1493,7 @@ public final class World {
         deeds.clear();
         count();
         for (int i = 0; i < players; i++) p[i].threads = 12;
+        // What every people takes along on its way: the first choice.
+        for (int i = 0; i < players; i++) if (capital(i) >= 0) p[i].gifts.add(new int[]{capital(i), 1});
     }
 }

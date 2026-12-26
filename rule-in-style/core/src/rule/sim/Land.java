@@ -220,11 +220,32 @@ public final class Land {
             for (int k = 0, d = r.nextInt(8), t = 0; t < 8 && k < 2; t++, d = (d + 3) % 8) { int j = o.next(home[i], d); if (!o.wet(j) && o.land[j] != HILL && o.unit(j) == null) by[k++] = j; }
             if (by[1] < 0) return null;
             o.add(i, SPEAR, home[i]);
-            o.add(i, SCOUT, by[0]);
-            o.add(i, FOUNDER, by[1]);
+            // The scout stands on the side of the nearest neighbour, the founder on the side of its spring.
+            int rival = -1, well = -1;
+            for (int j = 0; j < players; j++) if (j != i && (rival < 0 || o.far(home[j], home[i]) < o.far(rival, home[i]))) rival = home[j];
+            for (int j = 0; j < n; j++) if (o.item[j] == SPRING && (well < 0 || o.far(j, home[i]) < o.far(well, home[i]))) well = j;
+            o.add(i, SCOUT, two(o, home[i], rival, by[0]));
+            o.add(i, FOUNDER, two(o, home[i], well, by[1]));
             if (country == ISLANDS) o.p[i].known |= 1L << FISHING;
         }
         return o;
+    }
+
+    /** A free dry tile two steps from home, on the side of `to`; or else `other`. */
+    private static int two(World o, int home, int to, int other) {
+        int best = other;
+        double least = 1e9;
+        for (int k = 0; k < 8; k++) {
+            int a = o.next(home, k);
+            if (a < 0 || o.wet(a) || o.land[a] == HILL) continue;
+            for (int d = 0; d < 8; d++) {
+                int j = o.next(a, d);
+                if (j < 0 || o.far(j, home) != 2 || o.wet(j) || o.land[j] == HILL || o.unit(j) != null || o.townAt(j) >= 0 || o.item[j] >= SPRING) continue;
+                double q = Math.hypot(o.x(j) - o.x(to), o.y(j) - o.y(to)) + 0.01 * d;
+                if (q < least) { least = q; best = j; }
+            }
+        }
+        return best;
     }
 
     /** How unlike the starts are: springs and good land within reach on foot, and how far the neighbours are. */

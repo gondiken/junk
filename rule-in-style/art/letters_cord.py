@@ -27,7 +27,13 @@ def word(d, t, x, y, k, w, cols):
         if c == ' ': x += 30 * k; continue
         wd, st = L[c]
         a, b = cols[i % len(cols)]
-        for s in st: d.line([(x + p * k, y + q * k) for p, q in s], a, b, w)
+        for s in st:
+            # A flat braid: three thin cords side by side, sewn on, the middle one bright.
+            m = LineString([(x + p * k, y + q * k) for p, q in curve(s)])
+            for o, c in ((-w * .36, a), (w * .36, a), (0, b)):
+                g = m.offset_curve(o) if o else m
+                if g.geom_type != 'LineString': g = max(g.geoms, key=lambda z: z.length)
+                d.line(list(g.simplify(.4).coords), c, c, w * .37)
         if c == 'i': d.bead(x + 10 * k, y + 14 * k, w * .72, a)
         x += (wd + 16) * k
     return x

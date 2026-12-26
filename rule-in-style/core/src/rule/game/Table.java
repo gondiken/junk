@@ -56,7 +56,7 @@ public final class Table {
     private static final class Act { int[] n; float at, full, gap; boolean struck; }
     private final ArrayList<Act> acts = new ArrayList<Act>();
     private final ArrayList<float[]> opening = new ArrayList<float[]>();
-    static final class Note { String t, icon; float x, y, age, size = 12; int colour; }
+    static final class Note { String t, icon; float x, y, age, size = 12; int colour, tile, slot; }
     final ArrayList<Note> notes = new ArrayList<Note>();
     static final class Banner { String t, icon; int[] team; boolean bad; }
     final ArrayList<Banner> banners = new ArrayList<Banner>();
@@ -266,10 +266,22 @@ public final class Table {
     private void note(String t, String icon, int tile, int colour) {
         if (!see(tile)) return;
         Note q = new Note();
-        q.t = t; q.icon = icon; q.colour = colour;
+        q.t = t; q.icon = icon; q.colour = colour; q.tile = tile;
         q.x = mx(tile); q.y = my(tile) - 70;
-        for (Note o : notes) if (Math.abs(o.x - q.x) < 30 && Math.abs(o.y - q.y) < 60 && o.age < 0.6f) q.y -= 34;
+        // One above the other, so that none covers another.
+        for (boolean free = false; !free; ) { free = true; for (Note o : notes) if (o.tile == tile && o.slot == q.slot) { free = false; q.slot++; break; } }
         notes.add(q);
+    }
+    /** What the others did to the person since the last turn, kept until it has been looked at. */
+    static final class Told { String t, icon; int[] team; int tile, unit, lost; }
+    final ArrayList<Told> told = new ArrayList<Told>();
+    private void tell(String t, String icon, int[] team, int tile, int unit, int lost) {
+        if (phase != RIVALS || demo || lesson != null) return;
+        Told q = null;
+        for (Told o : told) if (unit >= 0 && o.unit == unit) q = o;
+        if (q == null) told.add(q = new Told());
+        q.lost += lost;
+        q.t = lost > 0 ? t + q.lost : t; q.icon = icon; q.team = team; q.tile = tile; q.unit = unit;
     }
     void banner(String t, String icon, int owner, boolean bad) {
         if (lesson != null || demo) return;
@@ -311,6 +323,7 @@ public final class Table {
                 Piece a = pieces.get(n[1]), b = pieces.get(n[2]);
                 if (a != null && w.x(n[5]) != w.x(n[6])) { a.flip = w.x(n[6]) < w.x(n[5]); if (b != null) b.flip = !a.flip; }
                 if (phase == RIVALS && see(n[6]) && b != null && b.owner == 0) show(n[6]);
+                if (b != null && b.owner == 0) tell("Your " + Say.SOLDIER[b.kind].toLowerCase() + " was hit: -", a != null && a.owner >= 0 && a.owner < w.players ? head(a.owner) : "moth0", a != null && a.owner >= 0 && a.owner < w.players ? Say.team(w, a.owner) : null, n[6], b.id, n[3]);
                 break;
             }
             case World.N_WEAVE: if (me) app.sound(Sfx.WEAVE, 0.85f + 0.07f * Math.min(8, n[4])); break;
@@ -330,10 +343,10 @@ public final class Table {
             case World.N_AGE: banner(me ? "You enter " + Say.AGE[n[2]] + (n[3] == 1 ? ": first! +2" : "") : people(o) + (n[3] == 1 ? " are first in " : " enter ") + Say.AGE[n[2]], me ? "star" : head(o), o, false); break;
             case World.N_FOUND: field.stale(); if (see(n[2])) fresh.put(n[2], new float[]{0}); if (me) { app.sound(Sfx.TOWN, 1); burst(n[2], 16, 0xFFF6DC, Look.TEAM[w.p[0].people][1], 1.2f); banner(town(n[3]) + " is founded!", "town1", 0, false); note("+" + w.towns.get(n[3]).size, "star", n[2], 0xFFF2CC); } else if (see(n[2])) banner(people(o) + " found a town", head(o), o, false); break;
             case World.N_GROW: field.stale(); if (see(w.towns.get(n[2]).at)) fresh.put(w.towns.get(n[2]).at, new float[]{0}); if (me) { app.sound(Sfx.GROW, 0.9f + 0.04f * n[3]); note("+1", "star", w.towns.get(n[2]).at, 0xFFF2CC); burst(w.towns.get(n[2]).at, 8, 0xF6B828, 0xFFE48A, 1); } break;
-            case World.N_TAKEN: field.stale(); show(w.towns.get(n[2]).at); shake = 1; app.sound(n[3] == 0 ? Sfx.LOSS : Sfx.TOWN, 1); burst(w.towns.get(n[2]).at, 22, Look.TEAM[w.p[n[3]].people][0], Look.TEAM[w.p[o].people][0], 1.5f); banner(me ? "You take " + town(n[2]) + "!" : people(o) + " take " + town(n[2]), me ? "sword" : head(o), o, n[3] == 0); break;
+            case World.N_TAKEN: if (n[3] == 0) tell("You lost " + town(n[2]), head(o), Say.team(w, o), w.towns.get(n[2]).at, -1, 0); field.stale(); show(w.towns.get(n[2]).at); shake = 1; app.sound(n[3] == 0 ? Sfx.LOSS : Sfx.TOWN, 1); burst(w.towns.get(n[2]).at, 22, Look.TEAM[w.p[n[3]].people][0], Look.TEAM[w.p[o].people][0], 1.5f); banner(me ? "You take " + town(n[2]) + "!" : people(o) + " take " + town(n[2]), me ? "sword" : head(o), o, n[3] == 0); break;
             case World.N_FIND: if (me) { app.sound(Sfx.FIND, 1); burst(n[2], 12, 0xF08030, 0xFFC070, 1); banner(n[3] == BALE ? "A bale of threads!" : n[3] == BOOK ? "An old book: ideas!" : n[3] == MAP ? "An old map shows the way" : "A traveller joins you", Say.ITEM_ICON[n[3]], -1, false); } break;
             case World.N_THREADS:
-                if (me && n[2] >= 0) note("+" + n[3], "thread", n[2], 0xFFF2CC);
+                if (me && n[2] >= 0) { if (n[3] > 0) note("+" + n[3], "thread", n[2], 0xFFF2CC); }
                 else if (me && w.turn > 1) for (World.Town t : w.towns) if (t.owner == 0 && t.gThreads > 0 && flyers.size() < 14) flyers.add(new float[]{mx(t.at), my(t.at) - 40, -0.05f * flyers.size(), 0});
                 break;
             case World.N_MOOD:
@@ -354,7 +367,7 @@ public final class Table {
             case World.N_MEET: { int other = me ? n[2] : n[2] == 0 ? o : -1; if (other > 0) { banner("You meet the " + Say.PEOPLE[w.p[other].people], head(other), other, false); app.sound(Sfx.FRIEND, 1); } break; }
             case World.N_FREE: field.stale(); break;
             case World.N_LAST: if (n[2] == 1) { banner("You call the last turn!", "star", -1, false); app.sound(Sfx.HORN, 1); break; } banner((me ? "You reach " : people(o) + " reach ") + w.goal + " stars: one last turn!", "star", -1, !me); app.sound(Sfx.HORN, 1); break;
-            case World.N_EATEN: field.stale(); if (me) { banner("A moth ate your " + Say.WORK[n[3]].toLowerCase(), "moth0", -1, true); show(n[2]); app.sound(Sfx.GONE, 0.8f); burst(n[2], 12, 0x9A8C7C, 0xE6DAC4, 1); } break;
+            case World.N_EATEN: field.stale(); if (me) { tell("A moth ate your " + Say.WORK[n[3]].toLowerCase(), "moth0", null, n[2], -1, 0); banner("A moth ate your " + Say.WORK[n[3]].toLowerCase(), "moth0", -1, true); show(n[2]); app.sound(Sfx.GONE, 0.8f); burst(n[2], 12, 0x9A8C7C, 0xE6DAC4, 1); } break;
             case World.N_FAIR: banner(me ? Say.FAIR[n[2]] + ": you win! +" + n[3] : o < 0 ? Say.FAIR[n[2]] + ": a draw, +" + n[3] + " each" : people(o) + " win the " + Say.FAIR[n[2]].toLowerCase(), me || o < 0 ? "fair" : head(o), o, false); app.sound(me ? Sfx.WONDER : Sfx.HORN, 1); break;
             case World.N_FOLK: field.stale(); if (me) { World.Folk f = w.folkAt(n[2]); banner((f == null ? "The folk" : Say.FOLK[f.name % Say.FOLK.length] + "'s folk") + " are your friends: +1", "head_folk", -1, false); app.sound(Sfx.FRIEND, 1.2f); burst(n[2], 14, 0xF2D27A, 0xF25C8A, 1.1f); note("+1", "star", n[2], 0xFFF2CC); } else if (see(n[2])) banner(people(o) + " befriend small folk you know", head(o), o, true); break;
             case World.N_DEAL: if (me || n[2] == 0) { int other = me ? n[2] : o; banner(n[3] == O_PEACE ? "Peace with the " + Say.PEOPLE[w.p[other].people] : n[3] == O_SWAP ? "Dyes swapped" : n[3] == O_ALLY ? "Allies: the " + Say.PEOPLE[w.p[other].people] : n[3] == O_DEMAND ? "You gave in" : "A deal is a deal", "deal", -1, false); app.sound(Sfx.FRIEND, 1); } break;
@@ -421,6 +434,7 @@ public final class Table {
                 Piece p = pieces.get(n[2]);
                 if (p == null) break;
                 if (n[1] == 0 && phase == RIVALS && n[4] > 0 && p.kind != FOUNDER) banner((n[4] < w.players ? people(n[4]) + " beat" : "A moth beat") + " your " + Say.SOLDIER[p.kind].toLowerCase(), n[4] < w.players ? head(n[4]) : "moth0", n[4], true);
+                if (n[1] == 0 && n[4] >= 0 && n[4] != 0) tell((p.kind == ARCHER || p.kind == ELEPHANT ? "You lost an " : "You lost a ") + Say.SOLDIER[p.kind].toLowerCase(), n[4] < w.players ? head(n[4]) : "moth0", n[4] < w.players ? Say.team(w, n[4]) : null, n[3], p.id, 0);
                 p.going = true;
                 if (p.wound > 1) p.wound = 1;
                 if (see(n[3]) && n[4] >= 0) { app.sound(Sfx.GONE, 1); }
@@ -574,7 +588,7 @@ public final class Table {
 
     // ---- What a tap means ----------------------------------------------------------------------------------------------------------------------------------
 
-    public void drop() { soldier = tile = kind = aim = -1; reach = null; spots = new int[0]; sites.clear(); dirty = true; }
+    public void drop() { soldier = tile = kind = aim = -1; reach = null; from = null; spots = new int[0]; sites.clear(); dirty = true; }
 
     /** Lets everything that is still moving arrive at once. */
     void settle() { for (int i = 0; i < 400 && busy(); i++) play(10); }
@@ -594,6 +608,7 @@ public final class Table {
                 if (aim == i || w.war(0, v.owner)) { aim = i; strike(); } else { aim = i; dirty = true; app.sound(Sfx.TAP, 1.2f); }
                 return;
             }
+            if (from != null && v != null && see(i) && from.containsKey(v.id)) { advance(u, v, from.get(v.id)); return; }
             if (reach != null && reach[i] > 0) { walk(u, i); return; }
             if (i == u.at) { int at = i; drop(); if (w.townAt(i) >= 0 || !choices(at).isEmpty()) pick(i); return; }
             // Too far for today: it goes there by itself, turn after turn.
@@ -609,7 +624,39 @@ public final class Table {
     /** Whether a soldier has somebody to strike from where it stands. */
     boolean target(World.Unit u) { for (World.Unit v : w.units) if (v.owner != u.owner && w.war(u.owner, v.owner) && w.mayHit(u, v)) return true; return false; }
 
-    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) reach = w.walk(u); if (u.owner == 0 && u.kind == FOUNDER && lesson == null) places(u); show(u.at); }
+    public void choose(World.Unit u) { drop(); soldier = u.id; if (u.owner == 0) { reach = w.walk(u); from = approaches(u); } if (u.owner == 0 && u.kind == FOUNDER && lesson == null) places(u); show(u.at); }
+    /** Enemies that can be struck this turn after a walk, each with the tile to strike from: one tap does both. */
+    public java.util.HashMap<Integer, Integer> from;
+    private java.util.HashMap<Integer, Integer> approaches(World.Unit u) {
+        java.util.HashMap<Integer, Integer> m = new java.util.HashMap<Integer, Integer>();
+        if (u.moved || u.acted || HIT[u.kind] == 0) return m;
+        for (World.Unit v : w.units) {
+            if (v.owner == 0 || !see(v.at) || !w.war(0, v.owner) || v.kind == HUT || w.mayHit(u, v)) continue;
+            int best = -1, r = 3;
+            float most = -1e9f;
+            for (int y = Math.max(0, w.y(v.at) - r); y <= Math.min(w.h - 1, w.y(v.at) + r); y++) for (int x = Math.max(0, w.x(v.at) - r); x <= Math.min(w.w - 1, w.x(v.at) + r); x++) {
+                int i = y * w.w + x;
+                if (reach[i] <= 0 || !w.mayHit(u, v, i)) continue;
+                int[] c = w.clash(u, v, i);
+                float s = Math.min(c[0], v.hearts) * 3 - c[1] * 2 + w.far(i, v.at) * 0.5f + (w.land[i] == HILL || w.land[i] == FOREST ? 0.4f : 0) - w.far(i, u.at) * 0.1f - (w.item[i] == 0 && w.work[i] > 0 && w.owner(i) == 0 ? 0 : 0.05f);
+                if (s > most) { most = s; best = i; }
+            }
+            if (best >= 0) m.put(v.id, best);
+        }
+        return m;
+    }
+    private void advance(World.Unit u, World.Unit v, int at) {
+        remember();
+        int seen = w.p[0].seenCount;
+        u.goal = -1; u.duty = 0;
+        w.move(u, at);
+        listen();
+        if (w.p[0].seenCount != seen) past.clear();
+        reach = null; from = null;
+        if (w.byId(u.id) != null && w.byId(v.id) != null && !u.acted && w.mayHit(u, v)) { soldier = u.id; aim = v.at; strike(); return; }
+        drop();
+        after();
+    }
     /** Up to three good places for a town, for the founder that is chosen. */
     final ArrayList<Integer> sites = new ArrayList<Integer>();
     private void places(World.Unit u) {
@@ -654,7 +701,7 @@ public final class Table {
         listen();
         if (w.p[0].seenCount != seen) past.clear();
         aim = -1;
-        reach = null;
+        reach = null; from = null;
         if (w.byId(u.id) == null || u.acted || !target(u) && !(u.kind == FOUNDER && w.mayFound(0, u.at))) drop(); else choose(u);
         after();
     }
@@ -729,7 +776,7 @@ public final class Table {
     /** Whether threads are left that could still do some good this turn. Worked out only when the threads have changed, because a computer player has to think about it. */
     boolean useful() {
         if (lesson != null || !mine() || busy()) return false;
-        if (usedAt != w.turn || usedThreads != w.p[0].threads) { usedAt = w.turn; usedThreads = w.p[0].threads; int[] b = usedThreads > 2 ? buy(w) : null; use = b != null && w.cost(0, b[0], b[1]) - (w.plan[b[0]] == b[1] ? w.done[b[0]] : 0) <= usedThreads; }
+        if (usedAt != w.turn || usedThreads != w.p[0].threads) { usedAt = w.turn; usedThreads = w.p[0].threads; int[] b = usedThreads > 2 ? buy(w) : null; use = b != null && (b[1] >= WONDER && b[1] < WONDER + WONDERS || w.cost(0, b[0], b[1]) - (w.plan[b[0]] == b[1] ? w.done[b[0]] : 0) <= usedThreads); }
         return use;
     }
     final ArrayList<Integer> skipped = new ArrayList<Integer>();
@@ -803,6 +850,7 @@ public final class Table {
             listen(); drop(); after();
             return;
         }
+        if (b.startsWith("told")) { int k = Integer.parseInt(b.substring(4)); if (k < told.size()) { Told q = told.remove(k); drop(); glideTo(mx(q.tile), my(q.tile) + app.h * 0.05f / near(), near()); dirty = true; } return; }
         if (b.equals("join")) {
             int t = tile < 0 ? -1 : w.townAt(tile), was = tile;
             if (t < 0) return;
@@ -887,13 +935,14 @@ public final class Table {
             warned = w.turn;
             drop();
             auto = false;
-            say(w.p[0].threads + " threads are left. Weave first? Or press End turn again.");
+            say(w.p[0].threads + " threads lie idle. Woven, they win. Or press End turn again.");
             return;
         }
         idle += w.p[0].threads; turns++;
         for (int i = 0; i < w.players; i++) { was[i] = w.sources(i); gain[i] = 0; }
         drop();
         skipped.clear();
+        told.clear();
         cat = null; point = -1;
         app.sound(Sfx.SHUTTLE, 1);
         w.end();
@@ -927,8 +976,32 @@ public final class Table {
         if (c.p[0].study < 0) c.p[0].study = 0;
         for (World.Unit u : c.units) if (u.owner == 0) u.moved = u.acted = true;
         Mind m = new Mind(0, Mind.even(), 1, 7);
-        for (int i = 0; i < 12; i++) { boolean on = m.step(c); for (int[] e : c.news) if ((e[0] == World.N_WEAVE || e[0] == World.N_DONE) && e[1] == 0 && from.may(0, e[2], e[3])) return new int[]{e[2], e[3]}; if (!on) return null; }
-        return null;
+        for (int i = 0; i < 12; i++) { boolean on = m.step(c); for (int[] e : c.news) if ((e[0] == World.N_WEAVE || e[0] == World.N_DONE) && e[1] == 0 && from.may(0, e[2], e[3])) return new int[]{e[2], e[3]}; if (!on) break; }
+        return from == w ? worth() : null;
+    }
+    /** When a player would rather save: whatever is worth its threads, best first; a part of a wonder counts too. */
+    private int[] worth() {
+        int[] best = null;
+        float most = 0.35f;
+        int have = w.p[0].threads, left = Math.min(18, w.last() - w.turn + 1);
+        if (have < 8) return null;
+        for (int t = 0; t < w.towns.size(); t++) {
+            int home = w.towns.get(t).at;
+            if (w.towns.get(t).owner != 0) continue;
+            for (int k : choices(home)) {
+                boolean soldier = k >= UNIT && k < UNIT + KINDS, whole = soldier || k == FEAST || k == FESTIVAL, wonder = k >= WONDER && k < WONDER + WONDERS;
+                if (k == WALL || k == ROAD || soldier && (k == UNIT + FOUNDER || k == UNIT + SCOUT || k == UNIT + MENDER || w.army(0) >= 1 + w.count(0))) continue;
+                for (int i : whole ? new int[]{home} : places(t, k)) {
+                    int c = w.cost(0, i, k) - (w.plan[i] == k ? w.done[i] : 0);
+                    if (c > have && !(wonder && left > 4)) continue;
+                    float v = soldier ? c * 0.6f : k == FEAST ? 14 : k == FESTIVAL ? 24 : wonder ? w.wonderStars() * 8 : 0;
+                    if (v == 0) { int[] g = Say.gain(w, i, k); v = (g[0] + g[1] * 1.3f + g[2] * 1.1f) * left + g[3] * 8; }
+                    v /= Math.max(1, c);
+                    if (v > most) { most = v; best = new int[]{i, k}; }
+                }
+            }
+        }
+        return best;
     }
     /** Points at something sensible to do, and says why in a few words. */
     private boolean weaveIdea() {
@@ -1109,12 +1182,14 @@ public final class Table {
                 figure(l, p, live);
             }
         }
+        // How a town would look on the marked places.
+        for (int i : sites) if (w.unit(i) == null) l.still("town1", Say.team(w, 0), mx(i), my(i) - 4, 0.8f, 0.45f + 0.12f * (float) Math.sin(clock * 3));
         for (float[] b : bits) {
             float k = b[4] / b[5], a = b[4] * 9 + b[8];
             for (int i = 0; i < 5; i++) { float t = i / 4f - 0.5f; rx[i] = b[0] + (float) Math.cos(a) * t * b[8] + (float) Math.sin(t * 6 + b[4] * 12) * 4; ry[i] = b[1] + (float) Math.sin(a) * t * b[8]; }
             l.cord(rx, ry, 5, 5, (int) b[6], (int) b[7], Math.min(1, (1 - k) * 2.5f), 0);
         }
-        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at)) frame(l, e.at, 0xFF4A3A, 0xFFB0A0, 8);
+        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at)) frame(l, e.at, 0xFF4A3A, 0xFFB0A0, 8); else if (from != null && from.containsKey(e.id)) frame(l, e.at, 0xFF4A3A, 0xFFB0A0, 5);
         for (Act a : acts) if (a.n[0] == World.N_HIT && a.at / a.full < 0.42f && w.far(a.n[5], a.n[6]) > 1 && (see(a.n[5]) || see(a.n[6]))) {
             float k = Math.min(1, a.at / a.full / 0.40f), X0 = mx(a.n[5]), Y0 = my(a.n[5]) - 50, X1 = mx(a.n[6]), Y1 = my(a.n[6]) - 45, up = (float) Math.sin(k * Math.PI) * 60, k2 = Math.max(0, k - 0.18f), up2 = (float) Math.sin(k2 * Math.PI) * 60;
             Piece who = pieces.get(a.n[1]);
@@ -1142,7 +1217,6 @@ public final class Table {
     void labels(Loom l) {
         if (phase == OVER && since > 0) return;
         float k = z * T / ui.s;
-        for (int i : sites) if (k > 14) { ui.icon("town1", sx(mx(i)), sy(my(i)) - k * 0.35f, k * 0.62f, Say.team(w, 0), 0.35f); if (k > 26) ui.floating("good place", null, sx(mx(i)), sy(my(i)) - k * 0.12f, 9.5f, 0xFFF6DC, 1); }
         if (k > 20) for (int t = 0; t < w.towns.size(); t++) {
             World.Town q = w.towns.get(t);
             if (!see(q.at) || field.shown[q.at] < 1) continue;
@@ -1153,10 +1227,11 @@ public final class Table {
             int under = q.at + w.w;
             boolean slim = under < w.land.length && w.unit(under) != null && see(under) && ui.wide(q.size + " " + town(t), size) > k * 0.6f;
             String name = slim ? "" + q.size : q.size + " " + town(t);
-            float wide = ui.wide(name, size) + 9;
+            float house = slim ? size * 1.5f : 0, wide = ui.wide(name, size) + 9 + house;
             if (slim) x -= k * 0.36f;
             l.mat(x - wide / 2, y, wide, size * 1.5f, c[0], Look.mix(c[0], 0x140A1E, 0.55f), 0, 0.92f);
-            ui.words(name, x - wide / 2 + 4.5f, y + size * 0.13f, size, 0xFFFFFF);
+            if (slim) l.sign("town1", c, x - wide / 2 + 3 + house / 2, y + size * 0.7f, size * 1.7f, 1, 0, 0);
+            ui.words(name, x - wide / 2 + 4.5f + house, y + size * 0.13f, size, 0xFFFFFF);
             if (q.owner == 0 && q.size < MOST && !slim) {
                 float n = w.need(q), a = x - wide / 2 + 3, b = wide - 6, h = y + size * 1.5f + 2;
                 l.line(a, h, a + b, h, 3, 0x2A1E34, 0x2A1E34, 0.85f, 0);
@@ -1167,12 +1242,14 @@ public final class Table {
             if (w.unit(q.at) != null && w.unit(q.at).owner != q.owner && q.taker == w.unit(q.at).id) ui.floating("Taken in " + Math.max(1, w.rounds(q) - q.siege), null, x, y - k * 0.95f, 10, 0xFF8A7A, 1);
         }
         World.Unit s = soldier >= 0 ? w.byId(soldier) : null;
-        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at)) {
+        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && (w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at) || from != null && from.containsKey(e.id))) {
             // What a blow would do, told before it is struck.
-            int[] c = w.clash(s, e, s.at);
+            boolean here = w.mayHit(s, e);
+            int[] c = w.clash(s, e, here ? s.at : from.get(e.id));
             float x = sx(mx(e.at)), y = sy(my(e.at)) - k * 1.02f;
             ui.floating(c[0] >= e.hearts ? "Wins!" : "-" + c[0], c[0] >= e.hearts ? null : "heart", x, y, 13, c[0] >= e.hearts ? 0xB8F080 : 0xFFF2CC, 1);
-            if (c[1] > 0) ui.floating("-" + c[1], "heart", sx(mx(s.at)), sy(my(s.at)) - k * 1.02f, 11, 0xFFB0A0, 1);
+            if (c[1] > 0 && !here) ui.floating("you -" + c[1], null, x, y + 13, 10, 0xFFB0A0, 1);
+            else if (c[1] > 0) ui.floating("-" + c[1], "heart", sx(mx(s.at)), sy(my(s.at)) - k * 1.02f, 11, 0xFFB0A0, 1);
         }
         for (int i : spots) {
             int[] g = Say.gain(w, i, kind);
@@ -1181,7 +1258,7 @@ public final class Table {
             for (int j = 0; j < 4; j++) if (g[j] > 0) { ui.floating("+" + g[j], new String[]{"food", "thread", "idea", "star"}[j], x, y + (any ? 12 : 0), 12, 0xFFF6DC, 1); any = true; }
             if (!any) ui.floating("here", null, x, y, 11, 0xFFF6DC, 1);
         }
-        for (Note q : notes) { float a = q.age, up = 26 * (1 - (float) Math.exp(-a * 4)); ui.floating(q.t, q.icon, sx(q.x), sy(q.y) - up, q.size * Math.min(1.25f, 0.6f + a * 5) * (a < 0.2f ? 1 : Math.max(0.94f, 1.25f - (a - 0.2f) * 2)), q.colour, Math.min(1, (1.25f - a) * 4)); }
+        for (Note q : notes) { float a = q.age, up = 26 * (1 - (float) Math.exp(-a * 4)); ui.floating(q.t, q.icon, sx(q.x), sy(q.y) - up - q.slot * 15, q.size * Math.min(1.25f, 0.6f + a * 5) * (a < 0.2f ? 1 : Math.max(0.94f, 1.25f - (a - 0.2f) * 2)), q.colour, Math.min(1, (1.25f - a) * 4)); }
         for (float[] f : flyers) if (f[2] > 0) { float t = f[2] / 0.62f, e = t * t, x = sx(f[0]), y = sy(f[1]); l.bead(x + (ui.x0 + 14 - x) * e, y + (ui.top + 38 - y) * e - (float) Math.sin(t * Math.PI) * 18, 3.6f, 0xE0502A, 1, 0.3f); }
     }
     float sx(float x) { return (app.w / 2f + (x - cx) * z) / ui.s; }
@@ -1201,6 +1278,8 @@ public final class Table {
         after();
         if (ends) { warned = w.turn; end(); }
     }
+    /** How many things the others did that have not been looked at. */
+    public int told() { return told.size(); }
     /** What the cat says when asked now. */
     public String asks() { settle(); page = NONE; cat = null; idea(false); String s = cat; page = NONE; drop(); return s; }
 
