@@ -26,3 +26,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `tilewort/`: Garden Rivals, a native Android game. Two gardeners plant in one garden of glazed tiles, with nothing hidden or random.
 - `high-umber/`: Climb in Style, an Android climbing game in thick oil paint. Drag hands and feet from hold to hold; weight and swing are simulated.
 - `pennyrail/`: "Tin Town Trains", an Android puzzle game. Turn the discs of a printed-tin toy railway so that every train reaches its own station.
+- `whirligilt/`: Dizzy Duel, Android game. Fighting tops in black lacquer and gold: throw, lean, knock rivals out of the bowl.
