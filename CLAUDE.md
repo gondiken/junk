@@ -18,3 +18,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
 - `quiet-court/`: "Tennis in Style", a native Android swipe tennis game, offline. Built with Ubuntu packages only, no Android SDK.
 - `kickabout/`: "Road to Cup", a native Android football game, offline and free of purchases. Built with `build.sh`, no Gradle.
+- `glass-house/`: Curling in Style, an Android game in stained glass. Swipe a stone, bend it, sweep it, beat 24 rivals.
