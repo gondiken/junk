@@ -18,6 +18,7 @@ one reader ./sim.sh game.Reader 4
 one gold ./sim.sh game.Gold 6
 one dodge ./sim.sh game.Dodge
 one past ./sim.sh sim.Past 20 &
+one songs ./sim.sh audio.Songs
 one listen ./sim.sh game.Listen 200 &
 one hands ./sim.sh game.Hands 3 5 "${OUT:--}" &
 one monkey ./sim.sh game.Monkey 7 6 &
@@ -27,5 +28,5 @@ for i in 4 5 6 7; do one pupils$i ./sim.sh game.Pupils $i & done; wait
 export JOPT=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1
 for w in planner learner shooter tapper; do one robot-$w ./sim.sh game.Robots 4 $w & done; wait
 for w in swiper watcher; do one robot-$w ./sim.sh game.Robots 4 $w & done; wait
-tail -n 40 $L/truth.txt $L/gold.txt $L/dodge.txt $L/passes.txt $L/stall.txt $L/reader.txt $L/lazy.txt $L/listen.txt $L/hands.txt $L/monkey.txt $L/robot-*.txt
+tail -n 40 $L/truth.txt $L/gold.txt $L/dodge.txt $L/passes.txt $L/stall.txt $L/reader.txt $L/lazy.txt $L/songs.txt $L/listen.txt $L/hands.txt $L/monkey.txt $L/robot-*.txt
 grep -h "^[A-Z].* s  right" $L/pupils*.txt

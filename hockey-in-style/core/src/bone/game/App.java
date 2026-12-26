@@ -236,6 +236,7 @@ public final class App {
         Style home = home();
         Match m = new Match(rink(match), save.kinds(), t.kinds, home, save.gentle ? t.style.gentle() : t.style, PERIOD, match * 97 + save.tries[match] * 13 + seed);
         show(MATCH);
+        sound.fresh();
         play = new Play(this, world, m, place, Gear.team(save), Gear.rival(save, t.coat), Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
         play.wide = save.wide ? 1.25f : 1.05f;
         play.say(match == 0 && !save.won[0] ? Play.LANDS : save.tries[match] == 1 && match % Places.EACH == 0 ? Places.NEWS[place] : Rivals.ALL[match].name, Ui.PALE, 1.8f);
@@ -465,11 +466,12 @@ public final class App {
     private void music() {
         int t = Sound.MENU;
         if (screen == MATCH || screen == LESSON) {
-            t = Sound.PLAY;
+            // A goal of one's own, and the last whistle of a match won, bring in the whole band.
+            t = play != null && !paused && play.sweep < 0 && (play.m.state == Match.GOAL && play.m.scorer == 0 || play.m.state == Match.OVER && play.m.score[0] > play.m.score[1]) ? Sound.PARTY : Sound.PLAY;
         }
         if (screen == RESULT || screen == PRIZE) t = wonNow ? Sound.PARTY : Sound.MENU;
         sound.music(t);
-        if (play != null) sound.lively(paused || play.sweep >= 0 ? 0 : play.m.sudden ? 1 : play.m.period == 3 ? 0.8f : play.m.period == 2 ? 0.5f : 0.25f);
+        if (play != null) sound.lively(paused || play.sweep >= 0 ? 0 : play.m.sudden || play.m.period == 3 && play.m.clock < 20 ? 1 : play.m.period == 3 ? 0.8f : play.m.period == 2 ? 0.5f : 0.25f);
     }
 
     // ---- The pages' ice ----
