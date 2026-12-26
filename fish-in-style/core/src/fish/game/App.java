@@ -658,6 +658,7 @@ public final class App {
     private String hint = "";
     private float hintA, hintX, hintY;
     private int early;
+    private boolean hintLow;
     private float[] shown = new float[8];
     private int newKind = -1;
     private final java.util.ArrayDeque<Integer> fresh = new java.util.ArrayDeque<Integer>();
@@ -978,7 +979,8 @@ public final class App {
                     scene.snapped(who, x, y);
                     if (who == 0) {
                         lost = 1;
-                        say(e == Pond.SNIP ? "Cut!" : "It broke!", x, y);
+                        say(e == Pond.SNIP ? "Cut!" : broke(), x, y);
+                        saidT = 1.5f;
                         device.tick(1);
                     }
                     break;
@@ -1077,7 +1079,9 @@ public final class App {
                 default:
             }
         }
-        if (s.equals(hint) && s.length() > 0) hintA = Math.min(1, hintA + dt * 5);
+        // When the rings change sides the words fade over, too.
+        boolean low = t.state == Tackle.FIGHT && t.fish != null && y > t.fish.y, same = s.equals(hint) && low == hintLow;
+        if (same && s.length() > 0) hintA = Math.min(1, hintA + dt * 5);
         else {
             hintA -= dt * 5;
             if (hintA <= 0) {
@@ -1085,9 +1089,10 @@ public final class App {
                 hintA = 0;
                 hintX = x;
                 hintY = y;
+                hintLow = low;
             }
         }
-        if (s.equals(hint)) {
+        if (same) {
             float follow = U.ease(t.state == Tackle.FIGHT ? 18 : 6, dt);
             hintX += (x - hintX) * follow;
             hintY += (y - hintY) * follow;
@@ -1097,6 +1102,17 @@ public final class App {
     /** How the last swipe went, in a word that rises from the fish. */
     private String said = "";
     private float saidX, saidY, saidT;
+
+    /** What broke the line: the mistake just made, or all the wear from before. */
+    private String broke() {
+        if (saidT > 0) {
+            if (said.equals("Too strong!")) return "Too strong, it broke";
+            if (said.equals("Wrong way")) return "Wrong way, it broke";
+            if (said.equals("Too late")) return "Too late, it broke";
+            if (said.startsWith("In the")) return "Tangled, it broke";
+        }
+        return "The worn line broke";
+    }
 
     private void say(String s, float x, float y) {
         said = s;
@@ -1221,8 +1237,7 @@ public final class App {
                 saidY = beyond(f);
             }
             word(said, clear(t, saidX, saidY, half), paperY(saidY), 26, U.sat(saidT * 3));
-        }
-        else if (hintA > 0 && hint.length() > 0) {
+        } else if (hintA > 0 && hint.length() > 0) {
             float size = 27, half = Brush.width(hint, size) / 2 + 10, x = U.clamp(paperX(hintX), half + 16, wide - half - 16), y = U.clamp(paperY(hintY), 200, tall - bottom / u - 100);
             b.tone(0.08f, 0.42f * hintA);
             b.print("glow", x, y - 8, 1, 0.5f, 0.5f, 0, 1);
@@ -1483,11 +1498,15 @@ public final class App {
 
     private String reason(Pond p) {
         Tackle t = p.you;
-        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return t.snaps == 0 ? "Catch heavier fish" : t.stopped > 1 ? "Fish away from weeds" : "The line broke";
+        String worn = t.stopped > 1 ? "Fight in open water" : t.snaps > 0 ? "The worn line broke" : "Hooks lost";
+        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return t.snaps == 0 ? "Catch heavier fish" : worn;
         if (t.cuts > t.snaps) return "Line cut";
-        if (t.tangled > 1 && t.tangled * 2 >= t.missed) return "Too often in the weeds";
-        if (t.forced > 0 && t.forced * 2 >= t.missed) return "Let strong ones run";
-        return t.missed == 0 ? t.snaps == 0 ? "Hooks lost" : t.stopped > 1 ? "Fish away from weeds" : "The line broke" : t.wrongs * 2 > t.missed ? "Wrong way too often" : "Too late too often";
+        // The mistake made most often.
+        int late = t.missed - t.wrongs - t.forced - t.tangled, most = Math.max(Math.max(late, t.wrongs), Math.max(t.forced, t.tangled));
+        if (most == 0) return worn;
+        if (t.forced == most) return "Let strong ones run";
+        if (t.tangled == most) return most > 1 ? "Tangled too often" : "It got tangled";
+        return most == 1 ? worn : t.wrongs == most ? "Wrong way too often" : "Too late too often";
     }
 
     /** Room for the three hooks above the buttons. */
@@ -1577,12 +1596,20 @@ public final class App {
                     i++;
                 }
             } else {
-                // What got away, and the broken lines.
-                int i = 0;
-                for (int[] a : p.water.want) if (i < 2) {
-                    b.tone(0.55f, 0.7f);
-                    b.print(thumb(Kind.ALL[a[0]]), mid + (i - (Math.min(2, p.water.want.length) - 1) / 2f) * 150, y + 6, 74, 0.5f, 0.5f, 0, 1);
-                    i++;
+                // All that was asked for: what came aboard is lit, the rest got away.
+                int n = 0, at = 0;
+                for (int[] a : p.water.want) n += a[1];
+                int cols = Math.min(n, 3);
+                float s = n < 3 ? 74 : 52, step = n < 3 ? 150 : Math.min(112, (wide - 40) / 3);
+                for (int k0 = 0; k0 < p.water.want.length; k0++) for (int j = 0; j < p.water.want[k0][1]; j++, at++) {
+                    boolean got = j < p.water.want[k0][1] - p.left[k0];
+                    int row = at / cols, inRow = Math.min(cols, n - row * cols);
+                    float x = mid + (at % cols - (inRow - 1) / 2f) * step, fy = y + 6 + row * s * 0.95f;
+                    b.tone(got ? 1.15f : 0.55f, got ? 1 : 0.7f);
+                    b.print(thumb(Kind.ALL[p.water.want[k0][0]]), x, fy, s, 0.5f, 0.5f, 0, 1);
+                    if (!got) continue;
+                    b.tone(1, 1);
+                    ink(x, fy + s * 0.46f, s * 0.6f, 1.5f, -1, 0, -0.3f, 0.08f, 0.4f, -0.02f, 1, 0.04f);
                 }
             }
         }
