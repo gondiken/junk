@@ -175,7 +175,7 @@ final class Panel {
             float a = x + 128;
             u.icon("heart", a, y + 14, 12, null); u.text(s.hearts + (s.hearts < s.most() ? " of " + s.most() : ""), a + 8, y + 8, 11, INK, 0);
             if (HIT[s.kind] > 0) { u.icon("sword", a + 46, y + 14, 12, null); u.text("" + w.hit(s, s.at), a + 54, y + 8, 11, INK, 0); }
-            if (mine) { u.icon("go", a + 70, y + 14, 0.1f, null); u.text(w.steps(s) + " steps", a + 100, y + 9, 9, SOFT, 2); }
+            if (mine && (w.trainCost(s) <= 0 || s.acted)) { u.icon("go", a + 70, y + 14, 0.1f, null); u.text(w.steps(s) + " steps", a + 100, y + 9, 9, SOFT, 2); }
         }
         String does = s.kind == BEAST ? "It " + Say.BEAST_DOES[w.p[s.owner].people] : Say.SOLDIER_DOES[s.kind];
         if (s.kind == BEAST && w.p[s.owner].people == PEACOCK) does = "Nobody dares to hit back";
@@ -237,7 +237,7 @@ final class Panel {
         World w = t.w;
         int per = 7, rows = (l.size() + per - 1) / per;
         boolean one = t.kind >= 0 && l.contains(t.kind);
-        float h = headroom + rows * 37 + (one ? 44 : 6), y = end - h, a = y + headroom;
+        float h = headroom + rows * 37 + (one ? 50 : 6), y = end - h, a = y + headroom;
         u.mat(x, y, 234, h, edge, Look.PAPER, 2);
         for (int i = 0; i < l.size(); i++) {
             int k = l.get(i);
