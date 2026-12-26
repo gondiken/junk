@@ -25,7 +25,7 @@ public final class App {
     // Going from one screen to another behind the border.
     private float wipe = -1, wipeT;
     private int to, toLevel;
-    private boolean swapped;
+    private boolean swapped, early;
 
     public App(Platform device, Sound sound) {
         this.device = device;
@@ -122,7 +122,11 @@ public final class App {
                 swapped = true;
                 enter(to);
             }
-            if (wipe >= 1) wipe = -1;
+            if (wipe >= 1) {
+                wipe = -1;
+                if (early && screen == PLAY && !quit(downX, downY)) play.down(downX, downY);
+                early = false;
+            }
         }
         switch (screen) {
             case HOME: homeStep(dt); break;
@@ -211,9 +215,14 @@ public final class App {
     private void finger(int what, int id, float x, float y) {
         if (wipe >= 0 && swapped && to == PLAY && wipe <= 0.55f && what == DOWN) {
             wipeT = Math.max(wipeT, 0.31f + rest());
+        }
+        if (wipe >= 0 && swapped && to == PLAY) {
+            // A finger that stays down begins the dive when the picture is clear; a tap only sends the card on.
+            if (what == DOWN && finger < 0) { finger = id; early = true; downX = lastX = x; downY = lastY = y; moved = 0; }
+            else if (id == finger && what != MOVE) { finger = -1; early = false; }
             return;
         }
-        if (wipe >= 0 && !(screen == PLAY && swapped)) {
+        if (wipe >= 0) {
             if (what != DOWN) finger = finger == id ? -1 : finger;
             return;
         }

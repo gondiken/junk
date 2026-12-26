@@ -24,7 +24,7 @@ public final class Coach {
     /** What is new in a level, said before its first dive until it has been won. */
     static final String[][] NEW = {
         {"HOLD TO CROUCH", "LET GO TO LEAP"}, {"IN THE AIR, HOLD TO SPIN", "LET GO TO STRAIGHTEN"}, {"LAND IN THE WREATH", "FOR 10 MORE"},
-        {"STRAIGHT IN PAYS EXTRA", "FLAT PAYS NOTHING"}, {"YOUR RIVAL DIVES FIRST", "THEN BEAT THAT SCORE"},
+        {"STRAIGHT IN PAYS EXTRA", "FLAT PAYS NOTHING"}, null,
         {"A SPRINGY PLANK", "LEAPS HIGHER"}, {"THROUGH THE HOOP", "FOR 10 MORE"}, {"THE SEA RISES AND FALLS", "WATCH IT BEFORE YOU LEAP"},
         {"THE WREATH SWIMS", "LEAP WHERE IT WILL BE"}, null,
         {"BACKWARDS PAYS 5 MORE", "USE EACH START ONCE"}, {"CLEAR THE ROCKS", "CROUCH LONGER, JUMP FARTHER"}, {"TWO HOOPS, ONE LEAP", "EACH PAYS 10"},

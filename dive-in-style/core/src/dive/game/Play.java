@@ -139,6 +139,9 @@ public final class Play {
     /** One of my dives, kept for the trainer and for the sums at the end. */
     private boolean lastBad, lastPerfect;
     private String[] lastWrong;
+    private final String[][] gotWhy = new String[12][];
+    /** What each of my dives would have brought had it gone in straight. */
+    private final int[] gotBest = new int[12];
     private final int[] gotHow = new int[12], foeHow = new int[12];
 
     private int freeStart(int usedNow, boolean best) {
@@ -177,6 +180,8 @@ public final class Play {
             advise();
         } else {
             coach.quiet();
+            coachIn = 0;
+            if (level.number == 4 && round == 0 && save.done[4] == 0) coach.say("YOUR RIVAL DIVES FIRST", "THEN BEAT THAT SCORE");
             foe.clock = Math.max(foe.clock, me.clock);
             foe.whirl = level.whirl;
             foe.begin(freeStart(foeUsed, level.bold > 0.8f && round != 0));
@@ -262,28 +267,38 @@ public final class Play {
         coach.quiet();
         int n = level.number, left = Math.max(1, DIVES - gotN), need = missing();
         boolean known = save.done[n] > 0, last = left == 1;
-        if (tied()) { coach.say("ALL SQUARE, ONE MORE DIVE EACH", null); return; }
         if (gotN == 0 && !known && save.lost[n] == 0 && Coach.NEW[n] != null) {
-            coach.say(Coach.NEW[n][0], Coach.NEW[n][1]);
+            coach.say(Coach.NEW[n][0], spot.partner > 0 ? partnerTurns() + " HALF TURNS EACH, FOR 20" : Coach.NEW[n][1]);
             return;
         }
         if (lastBad && !(last && need > 0)) { coach.say(lastWrong[0], lastWrong[1]); return; }
         if (n == 1 && gotN == 1 && !known) { coach.say("WATCH THE SHAPE IN THE WATER", "WHITE MEANS LET GO"); return; }
-        // Later on he only speaks when it matters: the last dive, or after a loss.
-        if (n >= 15 && !last && save.lost[n] == 0) return;
+        if (n == 3 && gotN == 1 && !known) { coach.say("ONE TURN FEWER, BUT STRAIGHT", "BEATS ONE MORE, LANDED FLAT"); return; }
+        // Later on he only speaks when it matters: against a rival, with a partner, before the last dive, or after a loss.
+        if (n >= 15 && !last && save.lost[n] == 0 && !level.contest && spot.partner == 0) return;
         if (known && !level.contest && !last) return;
         // The rival will add to the score too, so in a contest the gap is to be closed at once.
         String ask = lastBad ? lastWrong[1] : plan(need, level.contest ? 1 : left);
         if (level.contest) {
-            if (need <= 0) coach.say(last ? "ANY GOOD DIVE WINS IT" : need == 0 ? "ALL SQUARE" : "YOU ARE " + -need + " AHEAD", last ? "KEEP IT SIMPLE" : "KEEP IT STRAIGHT");
+            if (need <= 0) coach.say(need == 0 ? "ALL SQUARE" : "YOU ARE " + -need + " AHEAD", need == 0 ? "STRAIGHT IN PAYS EXTRA" : "SAFE AND STRAIGHT WILL DO");
+            else if (last && need > reach()) coach.say(need + " BEHIND, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
             else {
                 int five = (need + 4) / 5 * 5;
-                coach.say(last ? five + " WINS IT" : "YOU ARE " + need + " BEHIND", ask);
+                coach.say(last ? (gotN >= DIVES ? "TIE BREAK, " : "") + five + " WINS IT" : "YOU ARE " + need + " BEHIND", ask);
             }
         } else if (need > 0) {
-            if (lastPerfect && !last && n < 15 && lastTurns + 2 <= Pilot.most(spot, me.start, 0.9f, 1, 0.12f)) coach.say("GOOD! ROOM FOR MORE TURNS", "CROUCH LONGER, HOLD LONGER");
+            if (last && need > reach()) coach.say(need + " MORE, TOO FAR THIS TIME", "PRACTISE GOING IN STRAIGHT");
+            else if (lastPerfect && !last && n < 15 && lastTurns + 2 <= Pilot.most(spot, me.start, 0.9f, 1, 0.12f)) coach.say("GOOD! ROOM FOR MORE TURNS", "CROUCH LONGER, HOLD LONGER");
             else coach.say(need + " MORE IN " + (last ? "ONE DIVE" : left + " DIVES"), ask);
         }
+    }
+
+    private int partnerTurns() { return spot.partner - (me.start == Spot.HANDS ? 1 : 0); }
+
+    /** About the most that one dive can bring here. */
+    private int reach() {
+        int start = (spot.starts & 4) != 0 ? 20 : spot.starts > 1 ? 5 : 0;
+        return Math.round((Pilot.most(spot, me.start, 0.95f, 1, 0) * 10 + start + (spot.twist ? 20 : 0) + spot.hoopX.length * 10) * 1.5f) + (spot.gold ? 20 : spot.ringR > 0 ? 10 : 0) + (spot.partner > 0 ? 20 : 0);
     }
 
     /** The plainest dive that brings what is needed from each of the dives left. */
@@ -291,7 +306,7 @@ public final class Play {
         if (need <= 0) return null;
         int per = (need + left - 1) / left, start = me.start == Spot.BACK ? 5 : me.start == Spot.HANDS ? 20 : 0;
         int turns = Math.max(1, (int) Math.ceil((per / 1.5f - start) / 10 - 0.01f)), most = Pilot.most(spot, me.start, 0.9f, 1, 0.05f);
-        if (spot.partner > 0) return "MATCH YOUR PARTNER FOR 20";
+        if (spot.partner > 0) return partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER";
         if (turns <= most) return turns == 1 ? "ONE HALF TURN, STRAIGHT IN" : turns + " HALF TURNS, STRAIGHT IN";
         if (spot.ringR > 0) return "TURNS, AND THE WREATH TOO";
         if (spot.hoopX.length > 0) return "TURNS, AND THE HOOPS TOO";
@@ -359,10 +374,10 @@ public final class Play {
         downY = y;
         downT = time;
         swiped = picking = false;
-        if (state == TURN && !wiped) return;
-        if (wipe >= 0 && wipe <= 0.5f && wiped) {
-            // Read already.
-            wipeT = 0.31f + rest();
+        if (wipe >= 0) {
+            // Read already. A finger that stays down begins the dive as soon as the picture is clear; a tap does not.
+            if (wiped && wipe <= 0.5f) wipeT = 0.31f + rest();
+            early = true;
             return;
         }
         if (state == END || state == TURN) return;
@@ -382,6 +397,7 @@ public final class Play {
                         mate.begin(s);
                         mate.clock = c;
                     }
+                    advise();
                     sound.play(Sound.TAP, 0.8f, 1.1f, 0);
                     device.tick(0.3f);
                 } else sound.play(Sound.TAP, 0.4f, 0.7f, 0);
@@ -408,7 +424,11 @@ public final class Play {
         }
     }
 
+    /** A finger came down while the card was still there. */
+    private boolean early;
+
     public void up() {
+        early = false;
         if (state != READY || picking) return;
         if (me.state == Dive.LOAD) {
             me.release();
@@ -482,7 +502,11 @@ public final class Play {
                 turn();
                 frameNow(true, 0);
             }
-            if (wipe >= 1) wipe = -1;
+            if (wipe >= 1) {
+                wipe = -1;
+                if (early) down(downX, downY);
+                early = false;
+            }
         }
         frameNow(false, dt);
     }
@@ -568,6 +592,8 @@ public final class Play {
             if ((spot.starts & ~used) == 0) used = 0;
             score += pts;
             gotHow[gotN % 12] = d.entry;
+            gotWhy[gotN % 12] = d.entry < Dive.CLEAN ? Coach.wrong(d) : null;
+            gotBest[gotN % 12] = Math.round(d.worthAtEntry * 1.5f) + (d.entry > Dive.FLOP ? pts - Math.round(d.worthAtEntry * Dive.KEEPS[d.entry]) : 0);
             got[gotN++ % 12] = pts;
             lastBad = d.entry < Dive.CLEAN;
             lastWrong = lastBad ? Coach.wrong(d) : null;
@@ -611,6 +637,7 @@ public final class Play {
             line("TOGETHER", 20);
             int i = (gotN + 11) % 12;
             got[i] += 20;
+            gotBest[i] += 20;
             pop = Integer.toString(got[i]);
             track.points = got[i];
             if (got[i] > top.points) top.copy(track);
@@ -1097,10 +1124,10 @@ public final class Play {
         told = false;
         String s = null;
         boolean known = save.done[level.number] > 0;
-        if (state == READY && me.state == Dive.READY && wipe < 0) coachIn = Math.min(1, coachIn + 1 / 15f);
+        if ((state == RIVAL || state == READY && me.state == Dive.READY) && wipe < 0) coachIn = Math.min(1, coachIn + 1 / 15f);
         else if (coachIn > 0) coachIn = Math.max(0, coachIn - 1 / 10f);
-        if (state == READY && coachIn > 0) {
-            float foot = h - insetBottom - w * (spot.starts > 1 ? 0.285f : 0.05f);
+        if ((state == READY || state == RIVAL) && coachIn > 0) {
+            float foot = h - insetBottom - w * (state == READY && spot.starts > 1 ? 0.285f : 0.05f);
             p.plain();
             coach.draw(p, w * 0.045f, w * 0.955f, foot, w * 0.185f, coachIn, time);
         }
@@ -1153,8 +1180,8 @@ public final class Play {
     private final Body endBody = new Body();
 
     public float endR() { return Math.min(w * 0.40f, h > w * 1.8f ? h * 0.25f : h * 0.18f); }
-    public float endY() { return Math.min(h * 0.47f, buttonY() - w * 0.33f - endR()); }
-    public float buttonY() { return Math.min(h * 0.47f + endR() + w * 0.36f, h - insetBottom - w * 0.22f); }
+    public float endY() { return Math.min(h * 0.47f, buttonY() - w * 0.37f - endR()); }
+    public float buttonY() { return Math.min(h * 0.47f + endR() + w * 0.38f, h - insetBottom - w * 0.22f); }
 
     /** The round picture from the inside of a cup: the winner, or a sorry diver. */
     private void end(Look k) {
@@ -1212,10 +1239,12 @@ public final class Play {
         }
         sums(e);
         float under = y + endR() * 1.10f;
-        if (won) Coach.edged(p, had ? "WON AGAIN" : NEW_THING[Gear.PRIZE[level.number][0]], x, under + w * 0.105f, w * 0.050f * e, w * 0.86f, 0xFFFFD98A);
+        int spare = DIVES - gotN;
+        if (won && spare > 0) Coach.edged(p, spare == 1 ? "WITH A DIVE TO SPARE" : "WITH " + spare + " DIVES TO SPARE", x, under + w * 0.070f, w * 0.038f * e, w * 0.86f, Look.WHITE);
+        if (won) Coach.edged(p, had ? "WON AGAIN" : NEW_THING[Gear.PRIZE[level.number][0]], x, under + w * (spare > 0 ? 0.145f : 0.110f), w * 0.050f * e, w * 0.86f, 0xFFFFD98A);
         else {
             why();
-            coach.draw(p, w * 0.045f, w * 0.955f, under + w * 0.185f, w * 0.165f, Math.min(1, ended / 0.5f), time);
+            coach.draw(p, w * 0.045f, w * 0.955f, under + w * 0.172f, w * 0.150f, Math.min(1, ended / 0.5f), time);
         }
         if (ended > 0.5f) {
             float b = Math.min(1, (ended - 0.5f) / 0.2f), label = buttonY() + w * 0.185f;
@@ -1232,14 +1261,14 @@ public final class Play {
 
     /** The three dives as a sum, above the picture; in a contest the rival's under it. */
     private void sums(float e) {
-        float from = barPx() + w * 0.055f, to = endY() - endR() * 1.10f, rows = level.contest ? 2 : 1, tall = Math.min(w * 0.12f, (to - from) / (rows + 0.35f)), y = (from + to) / 2 - rows * tall / 2;
+        float from = barPx() + w * 0.055f, to = endY() - endR() * 1.10f, rows = level.contest ? 2 : 1, tall = Math.min(w * 0.135f, (to - from) / (rows + 0.15f)), y = (from + to) / 2 - rows * tall / 2;
         p.plain();
         sumRow(mine, 0, got, gotHow, gotN, score, y, tall, e, !level.contest || won);
         if (level.contest) sumRow(theirs, (float) Math.PI, foeGot, foeHow, foeN, foeScore, y + tall, tall, e, !won);
     }
 
     private void sumRow(Figure f, float yaw, int[] of, int[] how, int n, int all, float y, float row, float e, boolean best) {
-        float t = row * 0.46f, foot = y + row * 0.5f + t * 0.5f, was = p.alpha;
+        float t = row * 0.54f, foot = y + row * 0.5f + t * 0.5f, was = p.alpha;
         int m = Math.min(n, 5);
         float wide = row * 1.0f, gap = t * 0.42f;
         for (int i = 0; i < m; i++) wide += Letters.width("" + of[i]) * t + gap + (i > 0 ? Letters.width("+") * t * 0.7f + gap : 0);
@@ -1270,11 +1299,19 @@ public final class Play {
 
     /** What would have made the difference. */
     private void why() {
-        int flat = 0, poor = 0, need = level.contest ? foeScore + 1 : goal;
-        for (int i = 0; i < Math.min(gotN, 12); i++) if (gotHow[i] <= Dive.FLOP) flat++; else if (gotHow[i] < Dive.PERFECT) poor++;
-        if (flat > 0) coach.say(flat == 1 ? "ONE DIVE LANDED FLAT, FOR 0" : flat + " DIVES LANDED FLAT, FOR 0", "FEWER TURNS, BUT STRAIGHT IN");
-        else if (poor > 0 && score * 1.5f >= need) coach.say("ENOUGH TURNS, BUT CROOKED", "STRAIGHT IN PAYS HALF AGAIN");
-        else coach.say("GOOD DIVES, TOO FEW POINTS", spot.partner > 0 ? "MATCH YOUR PARTNER FOR 20" : spot.ringR > 0 ? "MORE TURNS, OR THE WREATH" : spot.starts > 1 ? "MORE TURNS, HARDER STARTS" : "CROUCH LONGER, TURN MORE");
+        int flat = 0, rocks = 0, best = 0, need = level.contest ? foeScore + 1 : goal;
+        String[] last = null;
+        for (int i = 0; i < Math.min(gotN, 12); i++) {
+            best += gotBest[i];
+            if (gotHow[i] > Dive.FLOP) continue;
+            flat++;
+            last = gotWhy[i];
+            if (last[0].endsWith("ROCKS")) rocks++;
+        }
+        if (rocks > 0 && rocks == flat) coach.say(rocks == 1 ? "ONE DIVE HIT THE ROCKS, FOR 0" : rocks + " DIVES HIT THE ROCKS, FOR 0", "CROUCH LONGER, JUMP FARTHER");
+        else if (flat > 0) coach.say(flat == 1 ? "ONE DIVE LANDED FLAT, FOR 0" : flat + " DIVES LANDED FLAT, FOR 0", last[1].startsWith("HOLD") ? "HOLD A LITTLE LONGER" : last[1].startsWith("LET") ? "FEWER TURNS, OR LET GO SOONER" : last[1]);
+        else if (best >= need) coach.say("ENOUGH TURNS, NOT STRAIGHT", "STRAIGHT IN PAYS HALF AGAIN");
+        else coach.say("GOOD DIVES, TOO FEW POINTS", spot.partner > 0 ? partnerTurns() + " HALF TURNS, LIKE YOUR PARTNER" : spot.hoopX.length > 0 ? "MORE TURNS, OR THE HOOPS" : spot.ringR > 0 ? "MORE TURNS, OR THE WREATH" : spot.starts > 1 ? "MORE TURNS, HARDER STARTS" : "CROUCH LONGER, TURN MORE");
     }
 
     public static final int NEXT = 0, AGAIN = 1, ROAD = 2, HAT = 3, POTS = 4, SOUND = 5, MUSIC = 6, HOME = 7;
