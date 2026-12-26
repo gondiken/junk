@@ -35,3 +35,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `rule-in-style/`: native Android strategy game on a hand-knotted carpet. Turn by turn, found towns, weave fields, roads and wonders, and gather stars.
 - `bathtub/`: "Who Took the Bathtub?", a calm Android mystery in ink and one colour. Work out who walked where at night from the traces they left.
 - `basketball-in-style/`: native Android street basketball game in painted cut paper. Every basket peels a number off the floor, so you keep finding new places to throw from.
+- `shine-in-style/`: native Android adventure laid entirely in mosaic. Throw your only light, bounce it off gold and bring hollow people back; what you decide changes play and ending.
