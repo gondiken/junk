@@ -17,6 +17,6 @@ wait
 P="java -Dcut.shim=$PWD/build/libglshim.so -cp build/desk cut.game"
 $P.Career beginner 1 90 & $P.Career taps 1 60 & $P.Career sides 1 60 & $P.Career circle 1 60 & $P.Career slow 1 60 & $P.Career strokes 1 45 & $P.Career eight 1 45 &
 wait
-# The coach: lessons for six pupils, whether the reasons are true, and one idea repeated over a whole career.
-$P.Pupil & $P.Truth beginner 0 15 6 & $P.Truth middling 0 30 4 & $P.Career over4 1 45 &
+# The coach: lessons for seven pupils, whether the reasons are true, and one idea repeated over a whole career.
+$P.Pupil 1170 & $P.Pupil 864 idea,human,slow & $P.Truth hold 0 30 3 & $P.Truth beginner 0 15 6 & $P.Truth middling 0 30 4 & $P.Career over4 1 45 &
 wait

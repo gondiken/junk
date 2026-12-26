@@ -36,9 +36,10 @@ final class Match implements Duel.Ear {
     final int[] reasons = new int[Why.ALL];
     private int replays;
     private Film film;
+    private float tapX, tapY;
     /** The look back: the moment shown, where it stops, and how long it has stood there. */
     float shownAt, stopAt, stood, decided = -1;
-    private boolean cutting;
+    private float tapped = -1;
     float time, calm;
     /** Slow motion after a cut, and how far the view leans in on it. */
     float slow, punch, punchX, punchY, shake;
@@ -125,8 +126,6 @@ final class Match implements Duel.Ear {
         time = 0;
         why.fresh();
         if (film != null) film.clear();
-        decided = -1;
-        cutting = false;
         for (int i = 0; i < n; i++) {
             Kite k = d.kites[i];
             stays[i] = !k.cut && again;
@@ -155,7 +154,11 @@ final class Match implements Duel.Ear {
     void touch(int what, int id, float x, float y) {
         int s = -1;
         for (int i = 0; i < 2; i++) if (finger[i] == id) s = i;
-        if (what == App.DOWN && state == LOOK && time > 0.3f) goOn();
+        // A quick tap goes on; a finger that is still flying does not.
+        if (state == LOOK) {
+            if (what == App.DOWN) { tapped = time > 0.4f ? time : -1; tapX = x; tapY = y; }
+            else if (what == App.UP && tapped >= 0 && time - tapped < 0.3f && Math.abs(x - tapX) + Math.abs(y - tapY) < 0.3f) goOn();
+        }
         if (what == App.DOWN) {
             s = humans && x > d.wide / 2 ? 1 : 0;
             // A second finger takes over from the first.
@@ -345,6 +348,8 @@ final class Match implements Duel.Ear {
             l.lookX = o == null ? me.vx : o.x - k.x;
             l.lookY = o == null ? me.vy : o.y - k.y;
             l.step(k, d.windX(k.x, k.y), d.windY(k.x, k.y), dt);
+            // Whoever knows your moves can do it with eyes shut, kite and all.
+            if (i > 0 && state == FIGHT && known() > 0.5f) l.blink = -0.05f;
             if (!k.cut) sky.drag(k.x, k.y, k.vx * dt, k.vy * dt, 0.34f);
             float reel = k.cut ? 9 : (k.vx * (k.x - k.hx) + k.vy * (k.y - k.hy)) / Math.max(1, k.length()) * 1.7f;
             beasts[i].step(dt, k.x, k.y, reel);
@@ -362,22 +367,19 @@ final class Match implements Duel.Ear {
 
     // ---- Looking back ----------------------------------------------------------------------------------------------------------------------------
 
-    /** Keeps the last seconds, and the moment the cutting that is going on began. */
+    /** Keeps the last seconds. */
     private void remember() {
         if (film == null) film = new Film(n);
         film.keep(d, fought, burst, burstOf, force, clink);
-        boolean now = false;
-        for (int j = 1; j < n; j++) now |= d.cross[j] && d.hurtA[j] + d.hurtB[j] > 0.12f;
-        if (now && !cutting && (decided < 0 || fought - decided > 1.2f)) decided = fought;
-        if (now) decided = Math.max(decided, fought - 2.4f);
-        cutting = now;
     }
 
     /** A look back is worth it while a reason is new, or when it has cost two kites in this match; twice in a match at most. */
     private boolean worth() {
-        if (!told || film == null || reason == Why.NONE || decided < 0 || replays >= 2 || humans) return false;
+        if (!told || film == null || reason == Why.NONE || replays >= 2 || humans) return false;
         boolean own = last == 1;
-        return app.save.told[reason] < (own ? 2 : 1) || own && reasons[reason] == 2;
+        if (app.save.told[reason] >= (own ? 2 : 1) && !(own && reasons[reason] == 2)) return false;
+        decided = film.moment(reason);
+        return decided >= 0;
     }
 
     private void back() {
@@ -387,9 +389,9 @@ final class Match implements Duel.Ear {
         time = 0;
         stood = 0;
         slow = shake = 0;
-        // Held too long is seen best a moment after the lines met.
-        stopAt = Math.min(film.last(), decided + (reason == Why.HELD ? 0.55f : 0.18f));
+        stopAt = decided;
         shownAt = Math.max(film.first(), stopAt - 1.5f);
+        tapped = -1;
         for (int i = 0; i < n; i++) { fade[i] = 0; keepX[i] = d.kites[i].x; keepY[i] = d.kites[i].y; keepCut[i] = d.kites[i].cut; }
         film.show(d, shownAt, burst, burstOf, force, clink);
         for (int i = 0; i < n; i++) looks[i].reset(d.kites[i].x, d.kites[i].y - 0.8f);

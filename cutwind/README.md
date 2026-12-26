@@ -33,7 +33,8 @@ loser's kite, because there the coloured middle of its line lies on the pale end
   real situation again and again, slowly at first, and comes just before a rival it helps against, at most one between two matches. It ends by
   itself after 75 seconds. The coach's page has all of them to fly again.
 - **Every cut says why** in a few words (`Why.java`), only when that was really so; about one in seven has no clear reason and gets none. A new
-  reason, or one that costs a second kite, gets a slow look back that stops at the moment that decided it, at most twice a match; a tap skips it.
+  reason, or one that costs a second kite, gets a slow look back that stops when the cutting that fits the reason was
+  strongest, at most twice a match; a tap skips it.
 - **After a lost match** the coach says one thing that would have helped and offers that lesson, never the same twice running.
 - **Coach on or off**: on the coach's page and in the pause. Off means no lessons, reasons, looks back or words while flying.
 
@@ -61,6 +62,6 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 - `./run.sh Tour out.png 540 1170 done:7 fly:7 play:4 shot`: pictures of anything; the words are listed in `Tour.java`.
 - `./run.sh Monkey 270 585 1 300`: random fingers, for crashes. `./run.sh Glitch 8 30 out.png`: things that blink between frames
   (fluttering bows count too, so look at the pictures).
-- `cut.game.Pupil`: takes the lessons as six pupils, from one who does the idea to one who never touches; the idea and the slow pupil must
-  finish all, the others must be let go after 75 seconds. `cut.game.Truth who from to games`: checks the reasons against what can be seen
+- `cut.game.Pupil`: takes the lessons as seven pupils, from one who does the idea to one who never touches; the first three must
+  finish all, on tall and on short screens (its argument is the height), the others must be let go after 75 seconds. `cut.game.Truth who from to games`: checks the reasons against what can be seen
   strand by strand; at least nine in ten should be true. `cut.game.Career over4 1 45` does nothing but the coach's first idea and must get stuck.

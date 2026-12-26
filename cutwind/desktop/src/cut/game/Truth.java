@@ -7,7 +7,7 @@ import cut.sim.Duel;
 import cut.sim.Kite;
 
 /**
- * Truth who(beginner|middling|able|taps|sides) from to games: plays matches and checks the reasons the game gives against what can be seen strand by strand:
+ * Truth who(beginner|middling|able|taps|sides|hold) from to games: plays matches and checks the reasons the game gives against what can be seen strand by strand:
  * who was higher, where the lines met, whether the finger was down and whether the rival's eyes were shut. Prints given / true for each reason.
  */
 public final class Truth {
@@ -32,7 +32,10 @@ public final class Truth {
             int n0 = 0, up0 = 0, low0 = 0, hold0 = 0, shut0 = 0, n1 = 0, up1 = 0, low1 = 0, was = -1;
             matches++;
             while (a.state() == 1 && s < 240) {
-                if (who.equals("taps") || who.equals("sides")) {
+                if (who.equals("hold")) {
+                    // Drags slowly about and never lets go.
+                    a.touch(s == 0 ? 0 : 1, 1, 270 + 150 * (float) Math.sin(s * 0.9f + 2 * (float) Math.sin(s * 0.37f)), H - 400 - 150 * (float) Math.sin(s * 0.53f));
+                } else if (who.equals("taps") || who.equals("sides")) {
                     if (s > next) { boolean e = who.equals("sides"); next = s + .37f; float x = e ? k++ % 2 == 0 ? 80 : 460 : (float) (Math.random() * W), y = e ? H - 486 : (float) (Math.random() * H); a.touch(0, 1, x, y); a.touch(2, 1, x, y); }
                 } else t.step(a, 1 / 60f, 54, W, H);
                 Duel d = m.d;

@@ -8,7 +8,7 @@ import cut.sim.Kite;
 
 /**
  * Takes the coach's lessons as different pupils: idea (does what is taught), slow (a second late), wrong (does the opposite), idle (never touches),
- * edge (holds the kite in a corner), taps. Prints how long each lesson took and how often it went well; none may stall.
+ * edge (holds the kite in a corner), taps. Pupil [height [names,with,commas]] prints how long each lesson took and how often it went well; none may stall.
  * In a match (see Career) the pupil does nothing but the first idea: up, past the rival's kite, and across.
  */
 public final class Pupil {
@@ -65,8 +65,9 @@ public final class Pupil {
 
     public static void main(String[] v) {
         int H = v.length > 0 ? Integer.parseInt(v[0]) : 1170;
+        final float U = Math.min(54, H / 17.5f);
         DesktopGl gl = new DesktopGl(540, H);
-        for (String how : "idea slow wrong idle edge taps".split(" ")) {
+        for (String how : (v.length > 1 ? v[1] : "idea,human,slow,wrong,idle,edge,taps").split(",")) {
             StringBuilder o = new StringBuilder(how + ":");
             for (int k = 0; k < Drill.COUNT; k++) {
                 App a = new App(new Box("done 6\nset 1,1,1,1\n"), new Sound());
@@ -77,7 +78,7 @@ public final class Pupil {
                 a.lesson(k);
                 Pupil p = new Pupil(how);
                 float s = 0;
-                while (a.state() == 1 && s < 100) { p.step(a, 1 / 60f, 54, 540, H); a.frame(1 / 60f); s += 1 / 60f; }
+                while (a.state() == 1 && s < 100) { p.step(a, 1 / 60f, U, 540, H); a.frame(1 / 60f); s += 1 / 60f; }
                 o.append(String.format("  %s %d/%d in %.0f s, lost %d", Drill.NAME[k], a.match().drill.good, a.match().drill.need, s, a.match().won[1]));
             }
             System.out.println(o);

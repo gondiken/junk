@@ -319,6 +319,8 @@ public final class App {
         tortoise(match.beasts[1], match.looks[1]);
         inks();
         match.need = 99;
+        // Below the words, which would hide the kites.
+        match.d.top = roof() - 4.2f;
         if (lesson == Drill.MOVES) {
             Rivals.set(0, 2, it, match.pilot(1));
             int[] all = new int[Coach.ALL];
@@ -350,6 +352,8 @@ public final class App {
         sound.win(true);
         match.beasts[0].mood = match.beasts[1].mood = 1;
         match.letGo();
+        // It is over: nothing is cut behind the words.
+        for (Kite k : match.d.kites) k.bite = 0;
         state = LEARNT;
         time = 0;
     }
@@ -619,6 +623,8 @@ public final class App {
             art.shade(art.get("kite" + other.shape), x + 0.13f, y - 0.18f, other.size, a - 1.57f, 1, 0x1c1420, 0.25f);
             other.body(art, x, y, a, plain, beaten);
             if (!beaten) gear(p[0], p[1], gx, gy, next ? 1.2f : 0.85f, 0.5f * sway, 1);
+            // After the last rival any of them can be flown against again.
+            if (save.done >= Rivals.ALL && i % Rivals.EACH == Rivals.EACH - 1) print.card(art, plain, "Play", x, y - 1.28f, 0.34f, 4, own(), INK, 1);
             if (next) {
                 // What to press; and the coach's face when a lesson comes first.
                 float half = print.card(art, plain, "Play", x, y - 1.28f, 0.34f, 4, own(), INK, 1);
@@ -640,6 +646,7 @@ public final class App {
         button(SET, "gear", 9.05f, roof() - 1.0f, 0.5f, 13);
         if (place == Rivals.PLACES - 1 && save.done >= Rivals.ALL) {
             button(LONG, "long", 8.7f, 1.18f + floor(), 0.72f, 1);
+            label("All 30", 8.7f, low - 0.86f);
             for (int i = 0; i < Math.min(30, save.best); i++) art.lay(art.get("bow"), plain, 5 + (i - (Math.min(30, save.best) - 1) / 2f) * 0.31f, roof() - 3.05f - 1.3f * squeeze(), 0.27f, 0, 1, 0xd8452f, 0xffffff, 1);
         }
         if (panel > 0.01f) drawPanel();
@@ -840,6 +847,8 @@ public final class App {
             }
         }
         if (t > 2.3f) button(two ? AGAIN : RIGHT, two ? "again" : "next", two ? 6.6f : 5, 2.1f + floor(), 0.95f * ease((t - 2.3f) / 0.3f), 0);
+        if (t > 2.6f) label(two ? "Again" : "Next", two ? 6.6f : 5, 0.86f + floor());
+        if (two && t > 2.6f) label("Back", 3.4f, 0.86f + floor());
         if (prize >= 0 && match.told) {
             // How the kites were cut, all told.
             int above = match.reasons[Why.OVER], low = match.reasons[Why.LOW];
@@ -891,12 +900,15 @@ public final class App {
                 for (int i = 0; i < match.need; i++) kiteOf(s, i, x + (i - (match.need - 1) / 2f) * 1.0f, y - 1.95f, 1.15f * f);
             }
         }
-        if (!endless) {
+        if (endless) {
+            String say = streak == 0 ? "No kite cut" : streak == 1 ? "1 kite cut" : streak + " kites cut";
+            print.card(art, plain, streak > 0 && streak >= save.best ? say + ". Your best!" : say, 5, Math.min(cy + 3.75f, roof() - 1.3f), 0.48f, 9, own(), INK, f);
+        } else {
             float ky = Math.min(cy + 3.75f, roof() - 1.3f);
             print.card(art, plain, "They win", 5, ky, 0.56f, 9, deep(match.looks[1].line), deep(match.looks[1].line), f);
         }
         if (tip > 0) {
-            float ty = tall * 0.48f - 3.0f, g = ease((time - 0.7f) / 0.3f);
+            float ty = tall * 0.48f - 3.15f, g = ease((time - 0.7f) / 0.3f);
             String[] say = Why.TIP[tip];
             print.strip(art, plain, 5.75f, ty, 3.75f, 1.0f, 0xb8923c, g);
             for (int i = 0; i < 2; i++) {
@@ -911,6 +923,8 @@ public final class App {
         }
         button(AGAIN, "again", 6.4f, tall * 0.48f, 1.35f * f, 0);
         button(HOME, "back", 3.4f, tall * 0.48f, 0.95f * f, 13);
+        label("Try again", 6.4f, tall * 0.48f - 1.62f);
+        label("Back", 3.4f, tall * 0.48f - 1.24f);
     }
 
     /** Kites side s still has, the one in the air among them. */
@@ -983,7 +997,9 @@ public final class App {
             // Tapping anywhere but on the way out goes on with the match.
             button(GO, "next", 6.2f, tall * 0.55f, 1.35f * ask, 0);
             button(OUT, "back", 3.3f, tall * 0.55f, 0.95f * ask, 13);
-            if (!two && ask > 0.5f) onOff(4.6f, tall * 0.55f - 2.6f);
+            label(match.drill != null ? "End lesson" : "Leave", 3.3f, tall * 0.55f - 1.35f);
+            label("Go on", 6.2f, tall * 0.55f - 1.7f);
+            if (!two && !endless && match.drill == null && ask > 0.5f) onOff(4.4f, tall * 0.55f - 3.1f);
             if (!paused) { spots = 0; spot(HOME, 5, roof() - 0.6f, 0.6f); }
         }
     }
