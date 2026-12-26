@@ -263,7 +263,7 @@ public final class Play {
         if (m.lesson) dark = darken ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
         else dark = m.state == Match.GOAL && m.time > Match.GOAL_FOR - 0.22f && m.clock > 0 && !m.sudden && Math.max(m.score[0], m.score[1]) < Match.ENOUGH ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
         m.run(dt);
-        if (!m.lesson && !before && m.state == Match.DRAW) { dark = 1; aim(1); }
+        if (!m.lesson && !before && m.state == Match.DRAW) { dark = 1; aim(1); if (app.match < 2 && !app.save.won[1]) once(5, LANDS, 2); }
         ways(dt);
         events(dt);
         for (Puppet p : puppets) p.move(m, dt);
@@ -483,6 +483,9 @@ public final class Play {
 
     /** What happened in the last picture, for the coach. */
     final java.util.ArrayList<Match.Event> heard = new java.util.ArrayList<Match.Event>();
+
+    /** Said at the first face-offs. */
+    static final String LANDS = "Swipe when the puck lands!";
 
     private void once(int which, String s, int most) {
         if (said[which]++ < most) say(s, Ui.PALE, 1.5f);

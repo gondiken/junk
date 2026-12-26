@@ -38,6 +38,8 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh game.Lazy 3                         # do never passing, or blind shots from afar, get as far as playing properly?
     ./sim.sh game.Lines learner 8                # is every piece that can be won worth having?
     ./sim.sh game.Tune 0 6 10                    # wins against better and worse versions of teams 1 to 6, to set their levels
+    ./sim.sh game.Human 60                       # wins of a player with ordinary, late and crooked hands on every match; the teams' levels were set with it
+    ./sim.sh game.Human 24 12 24                 # the same for teams 13 to 24, made better and worse
     ./sim.sh game.Pupils 2                      # does lesson 2 let the right idea pass, and only that?
     ./sim.sh sim.Truth                          # is the gold in the net true?
     ./sim.sh sim.Past                           # how far from the keeper do goals go past?

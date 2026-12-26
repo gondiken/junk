@@ -200,10 +200,9 @@ public final class App {
 
     /** The match the big button offers. */
     int suggested() {
-        int n = save.next();
-        // Whoever has gone past a team that is too hard for now is offered the one after it.
-        if (match > n) for (int i = n + 1; i < Places.ALL; i++) if (!save.won[i] && save.tries[i] < Save.TRIES && save.open(i)) return i;
-        if (!save.finished()) return n;
+        // A team that has been too hard so far may wait: the one after it comes first.
+        for (int i = 0; i < Places.ALL; i++) if (!save.won[i] && save.tries[i] < Save.TRIES && save.open(i)) return i;
+        if (!save.finished()) return save.next();
         for (int i = 0; i < Places.ALL; i++) if (!save.crown[i]) return i;
         return Places.ALL - 1;
     }
@@ -238,7 +237,7 @@ public final class App {
         show(MATCH);
         play = new Play(this, world, m, place, Gear.team(save), Gear.rival(save, t.coat), Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
         play.wide = save.wide ? 1.25f : 1.05f;
-        play.say(save.tries[match] == 1 && match % Places.EACH == 0 ? Places.NEWS[place] : Rivals.ALL[match].name, Ui.PALE, 1.8f);
+        play.say(match == 0 && !save.won[0] ? Play.LANDS : save.tries[match] == 1 && match % Places.EACH == 0 ? Places.NEWS[place] : Rivals.ALL[match].name, Ui.PALE, 1.8f);
     }
 
     /** How the person's team-mates and keeper play: the same in every match. */
@@ -852,12 +851,13 @@ public final class App {
         float y = low() - 170;
         boolean on = wonNow;
         // Lost here often enough: the road goes on past this team, for now.
-        final boolean past = !on && match + 1 < Places.ALL && !save.won[match] && !save.won[match + 1] && save.open(match + 1);
+        final int ahead = suggested();
+        final boolean past = !on && !save.won[match] && ahead > match;
         // Lost, and no lesson to offer: playing again is the big button, the team the small one.
         final boolean retry = !on && (past || !(remarkLesson >= 0 && save.coach));
-        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (past) { match++; show(RIVAL); } else if (retry) show(TEAM); else startMatch(); } });
+        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (past) { match = ahead; show(RIVAL); } else if (retry) show(TEAM); else startMatch(); } });
         u.sign(past ? "next" : retry ? "team" : "again", 190, y + 60, 40, Ui.INK, 1);
-        u.text(false, past ? "Match " + (match + 2) : retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
+        u.text(false, past ? "Match " + (ahead + 1) : retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
         if (button("on", "amber", 360, y, 600, 170)) {
             if (on && firstWin && Gear.PRIZE[match] >= 0) go(PRIZE);
             else if (on) turn(toRival(suggested()));
@@ -873,7 +873,10 @@ public final class App {
             u.tablet("bone", 40, y, 920, 168, 1);
             u.token("amber", 120, y + 84, 52, 1);
             u.sign("coach", 120, y + 84, 35, Ui.INK, 1);
-            say(u, remark, y + 86, 1);
+            final boolean show = past && remarkLesson >= 0;
+            say(u, remark, y + 86, 1, show ? 490 : 690);
+            // His lesson is still a touch away when the big button plays again.
+            if (show && small("lesson", "next", "Show me", 706, y + 12, 240, 144)) turn(new Runnable() { public void run() { startLesson(remarkLesson, true); } });
         }
         // Every goal, in order, with what let it in.
         int g = done.goals.size(), rows = Math.min(g, 7);
@@ -906,7 +909,7 @@ public final class App {
         }
         if (past) {
             u.tablet("amber", 140, y - 110, 720, 92, 1);
-            u.fit(false, "Match " + (match + 2) + " is open now too", 500, y - 62, 48, 660, 1, Ui.INK, 1);
+            u.fit(false, "Match " + (ahead + 1) + " is open now too", 500, y - 62, 48, 660, 1, Ui.INK, 1);
         }
         if (crownNow) {
             u.tablet("amber", 220, y - 110, 560, 92, 1);
@@ -919,11 +922,13 @@ public final class App {
     private static int sort(int[] goal) { return goal[1] != Match.SLID && goal[1] != Match.EDGE ? goal[1] : goal[4] == 1 ? Play.ACROSS : goal[5] > 0 ? Play.ACROSS + goal[5] : Match.SLID; }
 
     /** The coach's words on his card: two lines at most, smaller if they must be. */
-    private static void say(Ui u, String s, float y, float a) {
-        float size = 50;
-        while (size > 34 && u.lines(false, s, 0, 0, size, 690, 0, 0, 0) > 2) size -= 2;
-        int n = u.lines(false, s, 0, 0, size, 690, 0, 0, 0);
-        u.lines(false, s, 196, y - (n - 1) * size * 0.56f, size, 690, 0, Ui.INK, a);
+    private static void say(Ui u, String s, float y, float a) { say(u, s, y, a, 690); }
+
+    private static void say(Ui u, String s, float y, float a, float wide) {
+        float size = wide < 600 ? 42 : 50;
+        while (size > 34 && u.lines(false, s, 0, 0, size, wide, 0, 0, 0) > (wide < 600 ? 3 : 2)) size -= 2;
+        int n = u.lines(false, s, 0, 0, size, wide, 0, 0, 0);
+        u.lines(false, s, 196, y - (n - 1) * size * 0.56f, size, wide, 0, Ui.INK, a);
     }
 
     private void prize(Ui u) {
