@@ -13,8 +13,9 @@ public final class Rival {
     private final float[] seen = new float[SEE * KEEP];
     private int head;
 
-    /** skill 0..1. */
-    public Rival(Tackle t, float skill) {
+    /** skill 0..1. In wide water the big fish are further from your side, so there a strong one is a little less able. */
+    public Rival(Tackle t, float skill, float wide) {
+        if (skill > 0.3f) skill *= 1 - 0.07f * U.clamp(wide - 7.8f, 0, 1.5f);
         this.t = t;
         this.skill = skill;
         // Better anglers bring better rods and lines.

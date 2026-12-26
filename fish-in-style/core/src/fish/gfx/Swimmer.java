@@ -30,6 +30,9 @@ public final class Swimmer {
 
     public Swimmer(Brush b) { this.b = b; }
 
+    /** Drawn this much higher, for the dark edge round a fish that swims in front of another. */
+    public float stout = 1;
+
     /** gain, cover, bones as in Brush; fill 0..1 how far it has printed through. */
     public void draw(int kind, float x, float y, float size, float face, float want, float pitch, float roll, float beat, float power, float gape, float curl, float gain, float cover, float bones, float fill) {
         b.fishSheet(kind);
@@ -59,7 +62,7 @@ public final class Swimmer {
             sh[i] = 1 + 0.30f * U.sin(th) * U.sat(back * 2);
         }
         int mid = N / 2;
-        float mx = px[mid], my = py[mid] * 0.6f, mz = pz[mid], high = 0.5f * 512f / 900 * (1 - 0.30f * roll);
+        float mx = px[mid], my = py[mid] * 0.6f, mz = pz[mid], high = 0.5f * 512f / 900 * (1 - 0.30f * roll) * stout;
         for (int i = 0; i <= N; i++) {
             // Seen from a little above: what is farther away lies higher.
             float lx = px[i] - mx, ly = py[i] - my, along = (mid - i) * step, far = pz[i] - mz;

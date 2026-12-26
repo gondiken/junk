@@ -929,7 +929,9 @@ public final class Pond {
         // Nobody swims right through a neighbour.
         for (Fish o : fish) if (o != f && o.free()) {
             float dx = f.x - o.x, dy = f.y - o.y, room = 0.27f * (f.size() + o.size());
-            if (U.abs(dx) < room * 1.6f && U.abs(dy) < room * 0.8f) f.y += (dy > 0 || dy == 0 && f.id > o.id ? 0.010f : -0.010f);
+            // A steep one needs more room above and below.
+            float tall = room * (0.85f + 0.5f * U.abs(U.sin(f.pitch))), way = dy > 0 || dy == 0 && f.id > o.id ? 1 : -1;
+            if (U.abs(dx) < room * 1.7f && U.abs(dy) < tall) f.y += way * (0.006f + 0.012f * (1 - U.abs(dy) / tall));
         }
         float h = f.size() * 0.42f;
         f.x = U.clamp(f.x, h, W - h);

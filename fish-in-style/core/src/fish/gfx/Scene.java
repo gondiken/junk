@@ -206,7 +206,8 @@ public final class Scene {
             for (float r = right; r > 0; r -= wide) {
                 b.print("jetty", r, top, 2.45f, 0.97f, 0.05f, 0, 1);
                 float foot = p.bed(Math.max(0, r - 0.3f)) + 0.12f;
-                for (float y = top + 2.45f * 0.92f; y < foot; y += 2.45f * 0.42f) post(r, y, U.sat((foot - y) / (2.45f * 0.42f)));
+                boolean up = true;
+                for (float y = top + 2.45f * 0.92f; y < foot; y += 2.45f * 0.42f, up = !up) post(r, y, U.sat((foot - y) / (2.45f * 0.42f)), up);
             }
         }
         if (region == 0 && p.water.on != Water.ICE) {
@@ -265,14 +266,14 @@ public final class Scene {
         }
     }
 
-    /** The lower part of the jetty again and again, down to the bed. */
-    private void post(float right, float y, float much) {
+    /** The lower part of the jetty again and again, down to the bed; every other piece upside down, so that the posts join. */
+    private void post(float right, float y, float much, boolean up) {
         Assets.Print l = Assets.get("jetty");
         part.sheet = l.sheet;
         part.u0 = l.u0;
         part.u1 = l.u1;
-        part.v0 = U.mix(l.v0, l.v1, 0.55f);
-        part.v1 = U.mix(l.v0, l.v1, 0.55f + 0.42f * much);
+        part.v0 = U.mix(l.v0, l.v1, up ? 0.97f : 0.55f);
+        part.v1 = U.mix(l.v0, l.v1, up ? 0.97f - 0.42f * much : 0.55f + 0.42f * much);
         part.w = l.w;
         part.h = l.h * 0.42f * much;
         b.print(part, right, y, 2.45f * 0.42f * much, 0.97f, 0, 0, 1);
@@ -324,6 +325,13 @@ public final class Scene {
         }
         float power = f.beatPower;
         swimmer.over = f.bow;
+        float edge = f.free() && !swimmer.dry ? inFront(f) : 0;
+        if (edge > 0) {
+            // Two pale fish would melt into one: the nearer one gets a dark edge.
+            swimmer.stout = 1.24f;
+            swimmer.draw(kind, f.x, f.y, f.size() * 1.03f, f.face, f.wantFace, f.pitch, f.roll, f.beat, power, f.gape, curl, 0.12f, 0.75f * edge, 0, 0);
+            swimmer.stout = 1;
+        }
         swimmer.draw(kind, f.x, f.y, f.size() * (1 - 0.45f * Math.max(0, f.swallowed())), f.face, f.wantFace, f.pitch, f.roll, f.beat, power, f.gape, curl, gain, cover, bones, fill);
         mouth[(f.id & 63) * 2] = swimmer.mouthX;
         mouth[(f.id & 63) * 2 + 1] = swimmer.mouthY;
@@ -336,6 +344,18 @@ public final class Scene {
             b.print("glow", swimmer.mouthX + 0.17f * f.size() * U.sin(f.pitch) * f.face, swimmer.mouthY - 0.17f * f.size() * U.cos(f.pitch), 1.5f, 0.5f, 0.5f, 0, 1);
             b.plain();
         }
+    }
+
+    /** 0..1: how much this fish covers one that was drawn before it. */
+    private float inFront(Fish f) {
+        float most = 0;
+        for (Fish o : pond.fish) {
+            if (o == f) break;
+            if (!o.free()) continue;
+            float reach = 0.5f * (f.size() + o.size());
+            most = Math.max(most, U.sat((reach * 1.15f - U.len(f.x - o.x, f.y - o.y)) / (reach * 0.25f)));
+        }
+        return most;
     }
 
     private float hide(Pond p, Fish f) {

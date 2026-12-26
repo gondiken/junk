@@ -22,7 +22,7 @@ public final class Checks {
     static void rules() {
         for (int n = 0; n < Journey.COUNT; n++) for (int type = 0; type < 5; type++) for (float wide : new float[]{6.8f, 10}) {
             Pond p = new Pond(Journey.water(n, 0), wide);
-            Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival) : null;
+            Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival, p.W) : null;
             Robot r = new Robot(type, 1);
             String at = "water " + (n + 1) + " " + Robot.NAMES[type] + ": ";
             float[] x = new float[p.fish.length], y = new float[p.fish.length];

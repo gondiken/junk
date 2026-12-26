@@ -16,7 +16,7 @@ public final class Fights {
                 float[] g = Season.gear(w - 1);
                 p.you.power = g[0];
                 p.you.line = g[1];
-                Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival) : null;
+                Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival, p.W) : null;
                 Robot r = new Robot(type, seed);
                 boolean air = false, on = false;
                 float x = 0, y = 0;

@@ -23,7 +23,7 @@ public final class Season {
         float[] g = gear(water);
         p.you.power = g[0];
         p.you.line = g[1];
-        Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival) : null;
+        Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival, p.W) : null;
         Robot r = type < 0 ? null : new Robot(type, seed);
         float late = (seed * 0.37f) % 2;
         int snaps = 0, slips = 0, stolen = 0, crab = 0;

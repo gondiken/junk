@@ -668,7 +668,7 @@ public final class App {
         pond = new Pond(Journey.water(water, 0), units);
         pond.you.power = save.power();
         pond.you.line = save.line();
-        rival = pond.water.contest() ? new Rival(pond.tackle[1], pond.water.rival) : null;
+        rival = pond.water.contest() ? new Rival(pond.tackle[1], pond.water.rival, pond.W) : null;
         looks = new Person.Look[]{you, pond.water.contest() ? Journey.RIVALS[region] : you};
         scene.open(pond, region);
         for (int k = 0; k < Kind.ALL.length; k++) {

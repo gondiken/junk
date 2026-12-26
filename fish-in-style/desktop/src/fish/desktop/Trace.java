@@ -13,7 +13,7 @@ public final class Trace {
         float[] g = Season.gear(water);
         p.you.power = g[0];
         p.you.line = g[1];
-        Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival) : null;
+        Rival v = p.tackle.length > 1 ? new Rival(p.tackle[1], p.water.rival, p.W) : null;
         Robot r = type < 0 ? null : new Robot(type, seed);
         float late = (seed * 0.37f) % 2;
         for (Fish f : p.fish) System.out.printf("%d %s %.1f at %.1f %.1f%n", f.id, f.kind.name, f.size(), f.x, f.y);
