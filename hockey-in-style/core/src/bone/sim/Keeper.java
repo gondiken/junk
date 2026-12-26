@@ -20,6 +20,9 @@ public final class Keeper {
     public float read;
     /** Holds the puck until it throws it out. */
     public float hold;
+    /** How often it has caught the puck again right after throwing it out, and how long ago it last threw. */
+    int again;
+    float threw = 99;
     public float saved = 9, beaten = 9;
     private final float[] seenX = new float[64], seenZ = new float[64];
     private int at;
@@ -36,6 +39,8 @@ public final class Keeper {
         z = oldZ = line(r) - (side == 0 ? out : -out);
         face = side == 0 ? U.PI : 0;
         left = right = hold = 0;
+        again = 0;
+        threw = 99;
         shotFor = -1;
         for (int i = 0; i < seenX.length; i++) { seenX[i] = 0; seenZ[i] = 0; }
     }
@@ -72,6 +77,7 @@ public final class Keeper {
         float ahead = lead(i, back, dt), sx = seenX[i] + ledX * ahead, sz = seenZ[i] + ledZ * ahead;
         float line = line(r), aim = place(r, line, out, sx, sz, side), reachL = 0, reachR = 0, top = quick * (ours ? 1.7f : 1), push = push() * (ours ? 1.7f : 1);
         saved += dt;
+        threw += dt;
         beaten += dt;
         if (shotFor >= 0) {
             shotFor += dt;

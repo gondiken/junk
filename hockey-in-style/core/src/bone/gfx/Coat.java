@@ -34,4 +34,13 @@ public final class Coat {
     public Coat gilt(int rgb) { return set(Carving.GILT, rgb, 0.35f); }
 
     public Coat plain(int rgb) { return set(Carving.PLAIN, rgb, 0); }
+
+    /** A knight's horse is stained like its rider, a little paler, so that it is never taken for one of the other side. */
+    float[] horse() {
+        float[] c = colour.clone();
+        for (int i = 0; i < 3; i++) c[PLAIN + i] += (colour[ROBE + i] - colour[PLAIN + i]) * 0.82f;
+        return c;
+    }
+
+    private static final int ROBE = Carving.ROBE * 4, PLAIN = Carving.PLAIN * 4;
 }

@@ -1044,6 +1044,7 @@ public final class Match {
         if (carrier != null) { carrier.blind = 0.8f; carrier = null; }
         say(SAVE, px, pz, 0.35f, k.side, null);
         k.hold = 0.75f;
+        k.again = k.threw < 3.5f ? k.again + 1 : 0;
         k.shotFor = -1;
         k.saved = 0;
         savedAgo = 9;
@@ -1072,6 +1073,7 @@ public final class Match {
             if (q > best) { best = q; to = s; }
         }
         if (to == null) return;
+        if (k.again > 0) { clear(k, in); return; }
         // Nobody free: it waits a little longer for someone to get away.
         if (best < -0.4f && k.saved < 2.2f) { k.hold = 0.12f; return; }
         float d = U.len(to.x + to.vx * 0.4f - px, to.z + to.vz * 0.4f - pz);
@@ -1081,7 +1083,25 @@ public final class Match {
         goingTo = to;
         for (Skater o : all) if (o.side != k.side && U.len(o.x - k.x, o.z - k.z) < 5) o.blind = Math.max(o.blind, 0.55f);
         if (k.side == 0 && me != null) me = to;
+        k.threw = 0;
         say(PASS, px, pz, 0.5f, k.side, null);
+    }
+
+    /** Crowded in twice running, a keeper lifts the puck over everybody, far up the ice on the emptier side. */
+    private void clear(Keeper k, float in) {
+        float left = 0;
+        Skater from = null;
+        for (Skater s : all) {
+            if (s.out > 0) continue;
+            if (s.side != k.side) left += s.x;
+            else if (from == null || Math.abs(s.z - k.z) > Math.abs(from.z - k.z)) from = s;
+        }
+        launch(from, (left > 0 ? -1 : 1) * rink.w * 0.55f - px, in * rink.goal * 1.1f, 15, 4.6f);
+        from.since = 9;
+        for (Skater o : all) if (o.side != k.side && U.len(o.x - k.x, o.z - k.z) < 5) o.blind = Math.max(o.blind, 0.55f);
+        k.again = 0;
+        k.threw = 0;
+        say(PASS, px, pz, 0.9f, k.side, null);
     }
 
     private boolean goal(Keeper k, float ox, float oz) {

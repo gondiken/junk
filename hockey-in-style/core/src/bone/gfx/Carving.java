@@ -64,7 +64,8 @@ public final class Carving {
         Integer c = coats.get(key);
         if (c == null) {
             float[] v = new float[s.points * 4];
-            for (int i = 0; i < s.points; i++) System.arraycopy(coat.colour, s.made[i] * 4, v, i * 4, 4);
+            float[] horse = name.startsWith("knight.body") ? coat.horse() : coat.colour;
+            for (int i = 0; i < s.points; i++) System.arraycopy(horse, s.made[i] * 4, v, i * 4, 4);
             c = gl.buffer(v, v.length, false);
             coats.put(key, c);
         }

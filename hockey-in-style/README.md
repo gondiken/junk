@@ -41,6 +41,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh sim.Truth                          # is the gold in the net true?
     ./sim.sh sim.Past                           # how far from the keeper do goals go past?
     ./sim.sh game.Listen                        # levels and tunes in the real mixer
+    ./sim.sh game.Stall 4                       # does the puck ever get stuck in one place?
     ./sim.sh game.Monkey 1 10                   # ten minutes of senseless presses
 
 `run.sh` needs EGL and OpenGL ES 3 (Mesa's software renderer will do).
