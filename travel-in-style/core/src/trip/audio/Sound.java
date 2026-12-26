@@ -72,6 +72,8 @@ public final class Sound {
         while (n < v[1] - 4) n += 12;
         play(100 + v[0], 0.13f, (float) Math.pow(2, (n - note(v[0])) / 12.0), 0.1f);
     }
+    /** Somebody plays or hums a note on their own instrument, in the key of the tune. */
+    public void sing(int who, int midi) { if (who >= VOICE.length) return; int v = VOICE[who][0]; while (midi - note(v) > 9) midi -= 12; play(v, 0.42f, (float) Math.pow(2, (midi + key - note(v)) / 12.0), 0.1f); }
     private int note(int i) { return i < note.length ? note[i] : 60; }
 
     // ---- Voices ------------------------------------------------------------------------------------------------------------------------

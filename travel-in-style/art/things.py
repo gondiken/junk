@@ -149,13 +149,23 @@ def c6(s): s.fill(words('COME BACK', 310, 104, 82), '#f3efe6', rough=1.4); s.fil
 def sign2(): s = Sheet(1080, 60); s.fill(box(296, 3, 784, 53, 11), '#2b2236', rough=.8); s.fill(words('7   GOING HOME', 540, 44, 42), '#ffe9b8', ang=2, rough=.35); return s
 def c3(s): s.fill(words('OUT AT LAST.', 310, 78, 78), '#f3efe6', rough=1.4); s.fill(words('TELL THE BOY', 310, 148, 70), '#f3efe6', rough=1.4); s.fill(words('HE WAS RIGHT.', 310, 216, 70), '#f3efe6', rough=1.4)
 def bike():
-    """Felix on his bicycle, seen from the side; his head is put on by the game."""
-    s = Sheet(420, 460); c = P.C['felix']; 
-    for x in (96, 316): s.fill(cut(oval(x, 372, 74, 74), oval(x, 372, 63, 63)), INKC, rough=.6); [s.line([(x, 372), (x + 64 * math.cos(a), 372 + 64 * math.sin(a))], 2, '#8a80a8', soft=False) for a in [i * math.pi / 5 for i in range(10)]]
-    for a, b in (((96, 372), (180, 372)), ((180, 372), (140, 262)), ((96, 372), (146, 280)), ((180, 372), (284, 280)), ((146, 280), (284, 272)), ((278, 246), (316, 372))): s.line([a, b], 10, '#2f7f86', soft=False)
-    s.line([(262, 240), (298, 236)], 9, INKC, soft=False); s.fill(blob((112, 256), (160, 250), (166, 264), (116, 268)), '#4a2a1c')
-    s.line([(150, 246), (232, 262), (196, 350)], 44, c['coat'], 30); s.fill(blob((178, 350), (222, 346), (236, 364), (180, 368)), '#f0e6d6')
-    t = blob((120, 250), (128, 170), (166, 110), (212, 112), (222, 160), (186, 256)); s.fill(t, c['coat'], ang=70); s.dry(moved(t, -20, 14), dark(c['coat'], .5), ang=70, much=.6, soft=12, inside=t); s.fill(poly((198, 112), (224, 112), (222, 160)), '#fdf6ea'); s.line([(192, 136), (232, 206), (280, 238)], 34, light(c['coat'], .08), 24); s.fill(oval(286, 238, 14, 13), c['skin']); s.fill(blob((296, 200), (344, 196), (352, 232), (300, 236)), '#8a5a3a'); return s
+    """Felix's bicycle without its wheels; he, his legs and the wheels are put on by the game. Wheels turn about (96, 312) and (316, 312), the pedals about (190, 312)."""
+    s = Sheet(420, 400)
+    for a, b in (((96, 312), (190, 312)), ((190, 312), (140, 192)), ((96, 312), (148, 214)), ((190, 312), (284, 214)), ((148, 214), (284, 206)), ((276, 176), (316, 312))): s.line([a, b], 11, '#2f7f86', soft=False); s.line([(a[0] - 2, a[1] - 2), (b[0] - 2, b[1] - 2)], 3, '#7fc4c4', soft=False)
+    s.line([(276, 178), (262, 166), (296, 160)], 9, INKC, soft=False); s.fill(blob((104, 190), (150, 180), (172, 186), (166, 198), (112, 202)), '#4a2a1c'); s.fill(oval(190, 312, 15, 15), '#c69a3a')
+    s.fill(blob((296, 176), (352, 170), (346, 222), (302, 224)), '#a9693a', ang=5); s.dry(box(296, 196, 352, 226), '#5b3423', much=.6, soft=6); s.fill(blob((306, 172), (318, 154), (344, 152), (346, 172)), '#f0e6d6'); return s
+def wheel2():
+    s = Sheet(160, 160); s.fill(cut(oval(80, 80, 74, 74), oval(80, 80, 63, 63)), INKC, rough=.6); [s.line([(80, 80), (80 + 64 * math.cos(a), 80 + 64 * math.sin(a))], 2.4, '#8a80a8', soft=False) for a in [i * math.pi / 5 for i in range(10)]]; s.fill(oval(80, 80, 8, 8), '#aab2b8', rough=.3); return s
+def cyclist():
+    """Felix leaning over the handlebars; hips at (96, 200), neck at (186, 34)."""
+    c = P.C['felix']; s = Sheet(320, 240); t = blob((66, 206), (74, 130), (124, 58), (176, 34), (206, 46), (202, 100), (140, 214)); s.fill(t, c['coat'], ang=70); s.dry(moved(t, -20, 14), dark(c['coat'], .5), ang=70, much=.6, soft=12, inside=t); s.dry(moved(t, 22, -14), light(c['coat'], .3), ang=70, much=.5, soft=10, inside=t)
+    s.fill(poly((172, 40), (204, 44), (196, 92)), '#fdf6ea'); s.line([(184, 50), (190, 84)], 6, '#e8622c'); a = stroke([(166, 70), (198, 148), (262, 160)], 36, 24); s.fill(a, light(c['coat'], .10), ang=60); s.dry(moved(a, 6, 9), dark(c['coat'], .5), ang=60, much=.55, soft=6, inside=a); s.fill(oval(270, 160, 15, 13), c['skin'], rough=.5); return s
+def limb(shoe):
+    def f():
+        c = P.C['felix']; s = Sheet(130, 160); p = stroke([(65, 24), (65, 128)], 42 if not shoe else 34, 34 if not shoe else 24); s.fill(p, c['coat'], ang=86); s.dry(moved(p, 11, 0), dark(c['coat'], .5), ang=86, much=.6, soft=6, inside=p); s.dry(moved(p, -9, 0), light(c['coat'], .28), ang=86, much=.5, soft=6, inside=p)
+        if shoe: s.line([(52, 112), (78, 112)], 6, '#e8622c'); s.fill(blob((48, 138), (50, 122), (70, 120), (98, 132), (102, 144), (52, 146)), '#f0e6d6')
+        return s
+    return f
 def grain():
     """The tooth of the paper, laid over everything."""
     s = Sheet(512, 512, 1); n = s._noise(TOOTH, (0, 0, 512, 512), 0, 1, 3) if False else None
@@ -172,7 +182,7 @@ def rack():
 
 THINGS = dict(photo=photo, pattern=pattern, lunch=lunch, nightcap=nightcap, sign2=sign2, chalk4=chalk(c4), chalk5=chalk(c5), chalk6=chalk(c6), shoe=shoe, trumpet=trumpet, postbag=postbag, blanket=blanket, parcel=parcel, suitcase=suitcase, panel=panel(), dark=panel('#2b2236'), red=panel('#cf3a2b'), tail=tail, ticket=ticket(), hole=hole, slot=slot, punch=punch, bubble=bubble,
     b_back=button(d_back), b_pause=button(d_pause), b_sound=button(d_sound), b_music=button(d_music), b_coach=button(d_coach), b_cards=button(d_cards), b_close=button(d_close), b_again=button(d_again), b_next=button(d_next, '#cf3a2b'), slash=slash,
-    horn=go_lever, finger=finger, shadow=shadow, glow=glow, dot=dot, dash=dash, square=square, crank=crank, handle=handle, rope=rope, chalk1=chalk(c1), chalk2=chalk(c2), chalk3=chalk(c3), bike=bike, stamp=stamp, postmark=postmark, rack=rack, logo=logo, **{'i_' + k: icon(v) for k, v in ICONS.items()})
+    horn=go_lever, finger=finger, shadow=shadow, glow=glow, dot=dot, dash=dash, square=square, crank=crank, handle=handle, rope=rope, chalk1=chalk(c1), chalk2=chalk(c2), chalk3=chalk(c3), bike=bike, wheel2=wheel2, cyclist=cyclist, thigh=limb(0), calf=limb(1), stamp=stamp, postmark=postmark, rack=rack, logo=logo, **{'i_' + k: icon(v) for k, v in ICONS.items()})
 BIG = dict(drift=drift, lens=lens, grain=grain)
 
 if __name__ == '__main__':

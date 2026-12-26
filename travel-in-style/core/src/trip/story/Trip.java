@@ -106,6 +106,8 @@ public final class Trip {
             if (done(x) || x == Story.YOU) continue;
             Story.Talk t = s.talk(x, step[x], y);
             if (t == null) continue;
+            // Before Rico has told Tilda about the lamps he dares not say a word to her.
+            if (x == TILDA && y == RICO && step[RICO] == 0) continue;
             // Emil and Nadia have the same truth to tell; one telling is enough for both.
             if (x == EMIL && y == NADIA && (step[NADIA] < 1 || !e.help.isEmpty())) { if (!e.help.isEmpty()) e.help.add(t); continue; }
             if (x == NADIA && y == EMIL && !e.help.isEmpty()) { e.help.add(t); continue; }
@@ -216,7 +218,7 @@ public final class Trip {
         }
         int helps = 0;
         for (Event e : out) if (e.kind != TELL) helps++;
-        if (best != null && helps < 2) out.add(0, best);
+        if (best != null && helps < (best.kind == SEA ? 2 : 1)) out.add(0, best);
         return out;
     }
     private static float weight(Event e) { return e.kind == LETTER || e.kind == BROTHERS ? 24 : 10 * e.help.size() + (e.help.size() > 1 ? 1 : 0); }

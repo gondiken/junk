@@ -23,8 +23,8 @@ public final class World {
         public final int who;
         public final Pic pic;
         public float x, y, tx, ty, size = 0.54f, tsize = 0.54f, face = 1, tface = 1, turn, hop, lift, sway, shown;
-        public String mood = "calm";
-        public boolean sit = true, up, held, talking, side, out, dance;
+        public String mood = "calm", act;
+        public boolean sit = true, up, held, talking, side, out, dance, cycles;
         float blink = 2, flap, phase;
         Body(int who, Pic p) { this.who = who; pic = p; phase = who * 1.7f; blink = 1 + who * 0.37f; }
         /** Turns to the side: 1 right, -1 left, 0 to us. */
@@ -33,6 +33,8 @@ public final class World {
         float lean, tlean;
         /** Changes with every line, so that the hands do something else. */
         int words;
+        /** How long they have been doing it. */
+        float acted;
         public void calm() { mood = "calm"; up = talking = false; tlean = 0; }
     }
 
@@ -138,7 +140,7 @@ public final class World {
         if (b.hop > 0) b.hop = Math.max(0, b.hop - dt * 2.4f);
         // Turning is a flip of the paper, quick enough to feel like a turn of the head.
         float f = b.tface - b.face; b.face += Math.signum(f) * Math.min(Math.abs(f), dt * 11);
-        b.blink -= dt;
+        b.blink -= dt; b.acted = b.act == null ? 0 : b.acted + dt;
         if (b.blink < -0.12f) b.blink = 2.2f + (float) (Math.sin(time * 7 + b.phase) + 1) * 1.6f;
         if (b.talking) b.flap += dt; else b.flap = 0;
     }
@@ -154,6 +156,7 @@ public final class World {
     /** The middle of a head, seen through the camera. */
     public float[] head(Body b) {
         float s = b.size, h = b.sit ? 524 : 664;
+        if (b.cycles) return new float[]{(footX(b) + 24 * s) * zoom + camX(), (footY(b) - 440 * s) * zoom + camY(), 100 * s * zoom};
         boolean goat = goat(b);
         float x = footX(b) + (goat && !b.sit ? 112 * s * b.face : 0), y = footY(b) - (h - (goat && !b.sit ? 210 : goat ? 40 : small(b))) * s - b.lift;
         return new float[]{x * zoom + camX(), y * zoom + camY(), 100 * s * zoom};
@@ -272,6 +275,7 @@ public final class World {
     }
     public void person(Body b, float x, float y, float s, int light) {
         if (!b.pic.ready()) { b.pic.ask(platform); b.shown = 0; return; }
+        if (b.cycles) { cyclist(b, x, y, s, light); return; }
         boolean goat = goat(b);
         float foot = b.sit ? 524 : 664;
         if (goat) foot = b.sit ? 474 : 648;
@@ -293,6 +297,14 @@ public final class World {
         String pose = b.sit ? hand == 0 ? "sit" : hand == 1 ? "out" : "up" : hand == 0 ? "stand" : "sup";
         if (b.dance) { pose = move % 2 == 0 ? "dance" : "dance2"; f = move == 1 || move == 2 || move == 6 ? -1 : 1; }
         if (goat) pose = b.sit ? "sit" : "stand";
+        // What they do with their hands instead: dance on the seat, read, play, hold something out.
+        String act = seat && !b.dance ? b.act : null;
+        boolean sings = act != null && (act.equals("notes") || act.equals("play")), gives = false;
+        if (act != null && !act.equals("notes")) {
+            if (b.pic.has(act)) pose = act; else if (act.equals("cheer") || act.equals("read") || act.equals("play")) pose = "up"; else { pose = "out"; gives = true; }
+            if (act.equals("cheer")) tilt += 0.10f * (float) Math.sin(time * 5.3f + b.who);
+        }
+        if (sings) tilt += 0.03f * (float) Math.sin(time * 4.4f);
         // Whoever sits leans about the hips and keeps the feet where they are; the others lean about their feet.
         float ay = seat ? 318 : foot, px = x, py = y - jump - (foot - ay) * s, c = (float) Math.cos(tilt), q = (float) Math.sin(tilt);
         float bf = seat ? 1 : f;
@@ -312,18 +324,54 @@ public final class World {
         if (m.equals("sad") || m.equals("wow")) side = true;
         // Half-way round a head is seen from the front.
         else if (Math.abs(turn) < 0.6f) side = false;
+        if (act != null && act.equals("play")) { side = b.who == story.who("otto"); turn = 1; m = ((int) (time / 0.45f) & 3) == 0 ? "calm" : "blink"; }
+        if (act != null && act.equals("read")) side = false;
         float hf = side ? turn < 0 ? -1 : 1 : 1;
         float nx = 0, ny = 62, hx = 120, hy = 214;
         if (goat && !b.sit) { nx = 112; ny = 290; hy = 236; hf = f; }
         float lx = nx * s * bf, ly = (ny - ay) * s * breath;
         float nod = (b.talking ? (float) Math.sin(b.flap * 11) * 0.035f : (float) Math.sin(time * 1.3f + b.phase) * 0.012f);
         ink.part(b.pic, m + (side ? "1" : "0"), px + c * lx - q * ly, py + q * lx + c * ly, hx, hy, s * hf, s, tilt * 1.4f + nod);
+        if (act != null && act.equals("play") && b.pic.has("over")) ink.part(b.pic, "over", px, py, 180, ay, s, s * breath, tilt);
+        if (gives) {
+            // The hand is where the picture with the arm held out ends.
+            float[] o = b.pic.part("out"), r = b.pic.part("sit");
+            boolean right = o[4] + o[2] - r[4] - r[2] > r[4] - o[4];
+            float gx = (right ? o[4] + o[2] - 20 : o[4] + 20) - 180, gy = 128 - ay;
+            ink.mid(parts, act, px + (c * gx - q * gy) * s, py + (q * gx + c * gy) * s, (act.startsWith("i_") ? 0.62f : 0.55f) * s / 0.54f * Math.min(1, b.acted * 6), tilt + 0.05f * (float) Math.sin(time * 3));
+        }
+        if (sings) for (int i = 0; i < 3; i++) {
+            float u = (time * 0.55f + i / 3f) % 1, side2 = act.equals("play") ? 70 : 52;
+            ink.ink(0xffffff, seen * Math.min(1, Math.min(u * 6, (1 - u) * 3)));
+            ink.mid(parts, "i_music", x + (side2 + 34 * u + 12 * (float) Math.sin(u * 9 + i * 2)) * s / 0.54f, y - (270 + 120 * u) * s / 0.54f, (0.30f + 0.12f * u) * s / 0.54f, 0.2f * (float) Math.sin(u * 7 + i));
+        }
         ink.clean();
+    }
+    /** Felix on his bicycle: hips on the saddle, feet on the pedals, the wheels as fast as the bus. Points are those of the picture "bike". */
+    private void cyclist(Body b, float x, float y, float s, int light) {
+        ink.over(0x1a1530, 1); ink.ink(0xffffff, 0.34f * b.shown); ink.part(parts, "shadow", x, y + 2, 128, 32, 1.7f * s / 0.54f, 0.7f * s / 0.54f, 0); ink.clean();
+        float turn = time * 4.2f, push = 3 * (float) Math.sin(turn * 2), hx = 136, hy = 192 + push;
+        x -= 206 * s; y -= 386 * s;
+        for (int i = 0; i < 2; i++) {
+            float a = turn + i * (float) Math.PI, px = 190 + 28 * (float) Math.cos(a), py = 312 + 28 * (float) Math.sin(a), fx = px - 10, fy = py - 14, dx = fx - hx, dy = fy - hy, d = (float) Math.hypot(dx, dy), l = 86;
+            float up = (float) Math.sqrt(Math.max(0, l * l - d * d / 4)), kx = hx + dx / 2 + dy / d * up, ky = hy + dy / 2 - dx / d * up;
+            ink.ink(i == 0 ? dim(light) : light, b.shown);
+            if (i == 1) {
+                ink.mid(parts, "wheel2", x + 96 * s, y + 312 * s, s, turn * 1.7f); ink.mid(parts, "wheel2", x + 316 * s, y + 312 * s, s, turn * 1.7f);
+                ink.part(parts, "bike", x, y, 0, 0, s, s, 0);
+            }
+            ink.part(parts, "calf", x + kx * s, y + ky * s, 65, 24, s * 0.9f, s * l / 112, (float) Math.atan2(-(fx - kx), fy - ky));
+            ink.part(parts, "thigh", x + hx * s, y + hy * s, 65, 24, s * 0.95f, s * l / 100, (float) Math.atan2(-(kx - hx), ky - hy));
+        }
+        ink.part(parts, "cyclist", x + hx * s, y + hy * s, 96, 200, s, s, 0.01f * push);
+        String m = b.mood; if (b.talking && ((int) (b.flap / 0.13f) & 1) == 0) m = m.equals("talk") ? "calm" : "talk"; else if (m.equals("talk") && !b.talking) m = "calm";
+        ink.part(b.pic, m + "1", x + (hx + 92) * s, y + (hy - 164) * s, 120, 214, s, s, 0.04f + (b.talking ? (float) Math.sin(b.flap * 11) * 0.035f : 0)); ink.clean();
     }
     private static int dim(int c) { return (int) ((c >> 16 & 255) * 0.80f) << 16 | (int) ((c >> 8 & 255) * 0.78f) << 8 | (int) ((c & 255) * 0.84f); }
     /** How a shin hangs from the knee: everybody has their own way of sitting. Children's feet don't reach the floor. */
     private float leg(Body b, int i) {
         float t = time + b.phase;
+        if (b.act != null && b.act.equals("cheer")) return (i == 0 ? 0.22f : 0.02f) + 0.20f * (float) Math.sin(time * 10.6f + i * Math.PI);
         if (b.who == story.who("sami") || b.who == story.who("pia") || b.held) return 0.24f * (float) Math.sin(t * (b.held ? 6 : 3.1f) + i * 2.4f) - 0.05f;
         switch (b.who % 5) {
             case 1: return i == 0 ? 0.10f : -0.05f - 0.07f * Math.max(0, (float) Math.sin(t * 8)) * (Math.sin(t * 0.7f) > 0.2f ? 1 : 0);

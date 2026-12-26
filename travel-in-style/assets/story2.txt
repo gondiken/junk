@@ -78,15 +78,15 @@ bruno+glad: You talk more than you look as if you do.
 nils: That was all of it.
 
 talk bruno 2 amira A
-amira: My son wrote to me. It said, "I'm coming."
+amira: One day my son stood at my door.
 bruno: And then?
-amira: Then he was there. I'd planned a whole speech. I said, "Are you hungry?"
+amira: I'd had a whole speech ready, for months. I said, "Are you hungry?"
 bruno+wow: Was that the right thing?
 amira+glad: He was VERY hungry.
 bruno+glad: I was a cook for forty years. I can ask that.
 
 talk bruno 2 marta B
-marta: I practised in the mirror. Six pages. Then I saw her, and I cried on her guitar.
+marta: I practised in the mirror. Six pages. Then I saw her up on a stage, and I only cried.
 bruno: So don't practise?
 marta: Practise. Then forget it, and say the thing under it.
 bruno: What's under it?
@@ -131,7 +131,7 @@ tilda+glad: Than anything. It's very good for sleeping.
 talk pia 1 bruno
 bruno: When did you last eat?
 pia: Yesterday. In the olden days.
-bruno: I cooked for forty sailors. Sit. Bread, cheese, one apple. Slowly!
+bruno*i_food: I cooked for forty sailors. Sit. Bread, cheese, one apple. Slowly!
 pia+glad: Mmf. Mm-mmf.
 bruno+glad: That's what the sailors said.
 
@@ -140,13 +140,13 @@ marta: Soup. Don't argue.
 pia: I wasn't going to.
 marta: That's new. Mine always argued.
 pia+glad: Has yours run away too?
-marta: She has. She plays the guitar. She rings on Sundays.
+marta: She has. She plays the guitar. She's on the radio now.
 
 talk pia 2 jun A
 jun: This is a piano string. Pull it. Go on.
 pia+wow: I'm allowed?
 jun: It can't make music if nobody touches it.
-pia+glad: PLONG! That was ME!
+pia+glad*notes: PLONG! That was ME!
 
 talk pia 2 nils B
 nils: Knife that way. Wood this way. Thumb out of the way.
@@ -160,7 +160,7 @@ pia: It's got a hole in it.
 dora+glad: Good. That's where your head goes.
 
 talk pia 2 emil B
-emil: See this lever? It opens the door. Forty years, and nobody but me has ever...
+emil: See this lever? It opens the door. Nobody but me has ever...
 pia+wow: Can I?
 emil+glad: ...Mind the step, everybody! The young lady is on duty!
 
@@ -215,7 +215,7 @@ bo: A plant needs to hear things?
 marta+glad: No. YOU need somebody to tell them to.
 
 talk dora 1 amira
-amira: "Next page: the neck. Leave room. People have heads." It's signed R.
+amira*read: "Next page: the neck. Leave room. People have heads." It's signed R.
 dora+wow: That's my sister! Where did you get that?
 amira: It's printed in my swimming book. As a bookmark.
 dora+glad: She always did mix up the post.
@@ -285,8 +285,8 @@ viktor+sad: Oh. ...I'll turn them down at ten.
 
 talk rico 2 emil A
 emil: That's a good wrist. Try this. No, don't squeeze. Say hello, then squeeze.
-rico+wow: Click. ...It made a little moon.
-emil+glad: Forty years of little moons. The uniform's a bit big, I know.
+rico+wow*i_punch: Click. ...It made a little moon.
+emil+glad: Ten thousand little moons I've made. The uniform's a bit big, I know.
 
 talk rico 2 jun B
 jun: You break a lamp from thirty metres. In the dark. By the sound.
@@ -331,7 +331,7 @@ dora+glad: I've got a hundred hats.
 nils+wow: ...
 
 talk goat 1 bruno A
-bruno: Potato peel. Carrot tops. The good end of a leek.
+bruno*i_food: Potato peel. Carrot tops. The good end of a leek.
 goat+wow: Meh?
 bruno+glad: Forty sailors, and not one of them ever looked at me like that.
 
@@ -342,19 +342,19 @@ marta: ...That was the whole pot.
 marta+glad: Petra never even finished a bowl. Good girl.
 
 talk marta 1 jun
-jun: "The light goes on, and nobody's there. The light goes off." It's in a sad key. But listen to the bass.
+jun*notes: "The light goes on, and nobody's there. The light goes off." It's in a sad key. But listen to the bass.
 marta: What does the bass do?
 jun+glad: It keeps walking back to the door.
 marta+wow: ...She wants to come in.
 
 talk marta 1 bo
-bo: I know it! We sang it on deck. "Fridge note, fridge note, back soon!"
+bo*notes: I know it! We sang it on deck. "Fridge note, fridge note, back soon!"
 marta+sad: That's what she wrote me. On the fridge.
 bo: Then a whole ship has been telling you she'll be back soon.
 marta+glad: A whole ship!
 
 talk marta 1 rico
-rico: I whistle that one! It's not about a fridge.
+rico*notes: I whistle that one! It's not about a fridge.
 marta: It says fridge eleven times.
 rico: It's about who opens it at night, and stands there, and thinks of somebody.
 marta+wow: ...I do that.
@@ -397,11 +397,12 @@ pia+sad: I only wanted to hear it once.
 viktor: ...So did I. For thirty years. Turn the handle.
 pia+wow: Really? With my real hands?
 viktor+glad: Both of them. Louder!
+pia+glad*notes: Plinka, plinka, PLINK!
 
 talk viktor 2 marta B
 marta: Put something hot on the table, and open the window.
 viktor: Will she come?
-marta: They always smell it. Mine took three years. But she came.
+marta: I don't know. But she'll know that she can.
 viktor+sad: I don't know how to cook.
 marta+glad: Here. Hold the pot. That's lesson one.
 
@@ -415,7 +416,7 @@ amira+glad: Start with the lowest ones.
 talk emil 1 pia
 pia: Is it loud? Can I do one?
 emil: Both hands. On the 7.
-pia+wow: CLACK. ...I did a hole!
+pia+wow*i_punch: CLACK. ...I did a hole!
 emil+glad: Steady as a clock. You'll do. In about ten years.
 
 talk emil 1 dora
@@ -425,7 +426,7 @@ dora+glad: You never look, dear. You feel for the edge.
 emil: Would you come on Fridays?
 
 talk emil 1 rico
-rico: Click. Click. Is that right?
+rico*i_punch: Click. Click. Is that right?
 emil+wow: Do that again.
 rico: Click.
 emil+glad: I've waited years to hear somebody else make that sound.
@@ -469,19 +470,19 @@ wake
 yrsa+sad: I was nearly there.
 
 gift photo bruno
-bruno+wow: Where did you find this?
+bruno+wow*photo: Where did you find this?
 emil: Behind a seat. Forty years down. Who are they?
-bruno: That's me, with hair. That's... somebody who dances better than I do.
+bruno*photo: That's me, with hair. That's... somebody who dances better than I do.
 bruno+sad: On the back it says, "The Friday bus. Don't be late."
 gift pattern dora
-dora+wow: The neck! The missing page!
-dora: "Leave room. People have heads." That's my sister. That's exactly my sister.
+dora+wow*pattern: The neck! The missing page!
+dora*pattern: "Leave room. People have heads." That's my sister. That's exactly my sister.
 gift lunch pia
-pia+wow: Is that a whole lunch?
+pia+wow*lunch: Is that a whole lunch?
 emil: Josef packs one for every drive. In case.
 pia+glad: In case of ME!
 gift nightcap yrsa
-yrsa+wow: That's my cap! The wind took it, the first winter.
+yrsa+wow*nightcap: That's my cap! The wind took it, the first winter.
 yrsa+glad: Good night, everybody. I mean it. Zzzz.
 
 no photo | That isn't me. Nice hats, though.
@@ -517,7 +518,7 @@ quip nils clock | One ring a year. You can't hurry one.
 quip goat - | Meh.
 quip marta food | There's soup. There's always soup.
 quip marta home | Our door's green. You can see it from the road. That's why it's green.
-quip marta letter | She sent me a map once. With a cross on it. I've still got it.
+quip marta letter | She left me a note once. Two words. I've still got it.
 quip viktor glasses | This is walnut. That's a scratch. That's another scratch.
 quip viktor bus | Built in the spring. You can tell by the paint.
 quip emil road | Left hand down a bit here. It's always been like that.
@@ -557,9 +558,9 @@ card bruno C | She sat down next to me, and neither of us said a word for two st
 card amira A | It rained all night on the school roof. Sami snored. I slept like a boat. | Jun knew what rain is for
 card amira B | We lie on the roof and wait for the tide. It's very slow. We're both asleep before it comes. | somebody told her what to listen to
 card amira C | I leave the tap dripping at night. It's nearly right. | nobody knew what she could listen to
-card pia A | I play the piano now! With both hands and once with my nose. Grandpa says "again". | Jun let her pull a string
-card pia B | I made it MYSELF. It's a duck or a jumper. Grandpa put it on the shelf. He's allowed to touch it. | somebody let her use her hands
-card pia C | I went home. I kept my hands in my pockets. They're still in there. | nobody gave her anything to do
+card pia A | I play the piano now! With both hands and once with my nose. Jun says "again". | Jun let her pull a string
+card pia B | I made it MYSELF. It's a duck or a jumper. Everybody is allowed to touch it. | somebody let her use her hands
+card pia C | I still don't know what my hands are for. I wave with them, mostly. Hello! | nobody gave her anything to do
 card jun A | I sit at the pass when it snows, and I listen. We've found four people and a dog. | Yrsa told him what one ear is for
 card jun B | I tune one string at a time now. They've never sounded so good. Nor have I. | Tilda shuts one eye
 card jun C | I turn my good side to people. Mostly they don't notice. Mostly I say "Pardon?" | nobody knew what quiet is good for
@@ -589,7 +590,7 @@ card marta B | I've got a season ticket and a folding spoon. I've seen eleven co
 card marta C | I listen to her on the radio, in the kitchen, with the door of the fridge open. | nobody told her that mothers may come
 card viktor A | The clocks are all going! It's unbearable! Pia winds them. We're late for everything! | Pia turned the handle
 card viktor B | I took the signs down. I made soup. She came in through the window and said it was awful. She stayed. | somebody told him how to call her home
-card viktor C | I've bought a very fine lock from 1820. It keeps everything in. Nothing has come to be kept. | the chair stayed empty
+card viktor C | I've bought a very fine lock from 1820. It works very well. A lock isn't much company. | nobody told him how to call her home
 card emil A | I sit in the front row now. I say "Tickets, please" very quietly, just for me. Somebody else goes click. | he found a good wrist
 card emil B | Still punching. Some of the holes are on the seven. Nobody has complained. | nobody took the punch from his hand
 
@@ -684,7 +685,8 @@ emil: To the village?
 nils: Mm.
 emil: And the goat?
 nils: Not mine.
-emil+wow: ...Duchess! She's got a season ticket.
+[goat=ABCD] emil+wow: ...Duchess! She's got a season ticket.
+[!goat=ABCD] emil+wow: "Duchess. Season ticket." ...Well. It's in order.
 
 scene night
 emil: We rest here till morning. Two people can't sleep. Who sits up together?

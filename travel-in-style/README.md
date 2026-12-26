@@ -4,7 +4,7 @@ A calm story game for one Android phone or tablet, painted like a gouache pictur
 forty years late. You drive it, and you decide who sits next to whom.
 
 - **One rule.** The bubble over a rider shows what is on their mind. Seat them next to somebody who knows about it, pull the horn, and they
-  talk while the bus rolls. Two good talks finish a rider's story; the conductor punches the ticket. Eight tickets keep the road open.
+  talk while the bus rolls. Two good talks finish a rider's story; the conductor punches the ticket. Nine tickets keep the road open.
 - **Seven seats**, and more people than that. A rider whose ticket is punched will step off to make room, but can't help anybody after that.
 - **Lost property** from forty years ago lies on the rack. Each thing belongs to somebody.
 - **Two chapters**, about twenty minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper

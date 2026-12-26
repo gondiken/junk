@@ -13,6 +13,8 @@ public final class Story {
     public static final class Line {
         public int who, instead = -1, branch;
         public String mood = "talk", text;
+        /** What the speaker does meanwhile: cheer (dance), read, play, notes (sing), or the name of a thing held out. */
+        public String act;
         /** Conditions, with ! in front where they must not hold. */
         public String[] when = {};
         /** A question to the player: two answers. */
@@ -141,6 +143,8 @@ public final class Story {
         o.text = l.substring(c + 2).trim();
         int q = who.indexOf('?');
         if (q > 0) { o.instead = who(who.substring(q + 1).trim()); who = who.substring(0, q); }
+        int k = who.indexOf('*');
+        if (k > 0) { o.act = who.substring(k + 1); who = who.substring(0, k); }
         int p = who.indexOf('+');
         if (p > 0) { o.mood = who.substring(p + 1); who = who.substring(0, p); }
         o.who = who(who);

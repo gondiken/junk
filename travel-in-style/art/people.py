@@ -117,7 +117,7 @@ def body(c, pose):
     s.fill(box(CX - 17, 44, CX + 17, 82, 9), dark(skin, .14), rough=.5)
     plain = 'stand' if stands else 'sit'
     c['wear'](s, tor, low, plain)
-    under = c.get('hold') if not pose.startswith('dance') else None
+    under = c.get('hold') if not pose.startswith('dance') and pose not in ('cheer', 'play', 'read') else None
     if under and not stands: under(s, plain, 0)
     el = c.get('elbow', 20)
     slv = c.get('sleeve', coat)
@@ -128,6 +128,15 @@ def body(c, pose):
         X = CX + sd * (sw + el)
         if c.get('drives') and not stands:
             arm(s, [S, (CX + sd * (sw - 4) + 20, 196), (CX + 78 + 12 * sd, 214 - 8 * sd)], slv, sd, False, skin, aw, c.get('cuff'))
+        elif pose == 'cheer':
+            arm(s, [S, (X + sd * 12, 104 + 18 * (sd > 0)), (X + sd * (10 + 12 * (sd > 0)), 60 + 22 * (sd > 0))], slv, sd, True, skin, aw, c.get('cuff'))
+        elif pose == 'play':
+            arm(s, [S, (X + sd * 6, 168), (CX + 34 + sd * 26, 92)], slv, sd, True, skin, aw, c.get('cuff'))
+        elif pose == 'read':
+            if sd < 0:
+                b = poly((CX - 46, 150), (CX + 50, 146), (CX + 54, 262), (CX - 42, 268)); painted(s, b, '#fdf6ea', 4)
+                for i in range(6): s.line([(CX - 32, 170 + i * 14), (CX + (38 if i % 3 != 2 else 8), 168 + i * 14)], 3, '#a89c94')
+            arm(s, [S, (X, 226), (CX + sd * 58, 226)], slv, sd, False, skin, aw, c.get('cuff'))
         elif pose == 'dance':
             arm(s, [S, (X + sd * 12, 112), (X + sd * 20, 74)] if sd < 0 else [S, (X + 6, 170), (X + 34, 134)], slv, sd, True, skin, aw, c.get('cuff'))
         elif pose == 'dance2':
@@ -144,6 +153,22 @@ def body(c, pose):
         SKIP[0] = raised
         under(s, plain, 1)
         SKIP[0] = 0
+    return s
+
+
+# Who does what else, sitting: dances with both hands in the air, holds something to read, plays at the mouth.
+DOES = {'cheer': ('ruth', 'vera', 'hana', 'leopold', 'petra', 'bruno', 'sami'), 'read': ('vera', 'leopold', 'lukas', 'ruth', 'sami', 'kaspar', 'dora', 'amira'), 'play': ('otto', 'milan')}
+
+
+def instrument(n):
+    """What is played at the mouth, with the hands on it; it goes over the head."""
+    c = C[n]; s = Sheet(W, SIT, 1); y = 22
+    if n == 'otto':
+        g = '#e0a82c'; s.line([(CX + 20, y), (CX + 142, y - 6)], 11, g, soft=False); q = cut(box(CX + 46, y - 8, CX + 116, y + 40, 20), box(CX + 57, y + 3, CX + 105, y + 29, 13)); s.fill(q, g)
+        b = blob((CX + 124, y - 10), (CX + 150, y - 24), (CX + 172, y - 42), (CX + 176, y - 4), (CX + 174, y + 32), (CX + 150, y + 12), (CX + 124, y + 2)); painted(s, b, g, 5); [s.fill(box(CX + 62 + i * 14, y - 26, CX + 70 + i * 14, y + 12, 3), '#f3cf7a') for i in range(3)]; s.line([(CX + 30, y - 4), (CX + 130, y - 9)], 3, '#fbe7ae')
+        hand(s, CX + 82, y + 26, c['skin'], 20, 1); hand(s, CX + 50, y + 18, c['skin'], -20, -1)
+    else:
+        b = box(CX - 34, y - 8, CX + 50, y + 13, 6); painted(s, b, '#aab2b8', 2); [s.fill(box(CX - 26 + i * 10, y, CX - 20 + i * 10, y + 7, 1), INK, rough=.2) for i in range(7)]; hand(s, CX - 32, y + 6, c['skin'], -70, -1); hand(s, CX + 50, y + 6, c['skin'], 70, 1)
     return s
 
 
