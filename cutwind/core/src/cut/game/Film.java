@@ -42,7 +42,7 @@ final class Film {
         for (int i = from + 6; i < n - 6; i++) for (int j = 1; j < kites; j++) {
             float[] o = f[i % N];
             int me = 0, it = j * EACH, pair = kites * EACH + j * PAIR;
-            if (o[pair] == 0) continue;
+            if (o[pair] == 0 || why == Why.READ && o[o.length - 1] == 0) continue;
             int hurt = lost ? me : it, by = lost ? it : me;
             float much = f[(i - 6) % N][hurt + 6] - f[(i + 6) % N][hurt + 6];
             // How far down the line it was, from the kite that was hurt.

@@ -1081,8 +1081,8 @@ public final class App {
     private void ghost(float x, float y) {
         Art.Cut c = art.get("kite" + save.myShape);
         float k = Look.SIZE * (1 + 0.05f * (float) Math.sin(clock * 5));
-        art.shade(c, x, y, k, 0, 1, 0xffffff, 0.55f);
-        art.shade(c, x, y, k * 0.8f, 0, 1, own(), 0.30f);
+        art.shade(c, x, y, k, 0, 1, 0xffffff, 0.75f);
+        art.shade(c, x, y, k * 0.82f, 0, 1, own(), 0.42f);
     }
 
     /** The painted hand shows a movement below the kites. */
@@ -1235,6 +1235,8 @@ public final class App {
         else if (state == SHED) stepShed(dt);
         else if (state == SCHOOL) stepPage(dt);
         else if (match != null) {
+            // The kites sink out of the way of the coach's words.
+            if (state == LEARNT) match.d.top = Math.max(5.5f, match.d.top - 5 * dt);
             if ((cover < 0.5f || state != FLY) && !paused) match.step(dt);
             if (state == FLY && nextState < 0) if (match.drill != null) { if (match.drill.over) learnt(); } else if (match.state == Match.OVER) finish();
             sound.place(place, state == FLY, match == null ? 0 : match.heat);

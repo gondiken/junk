@@ -21,7 +21,7 @@ public final class Obey {
         if (card.startsWith("Fly above") || card.contains("climb!") || card.contains("Higher")) gy = 1;
         else if (card.startsWith("Now fly across") || card.contains("pull across") || card.startsWith("Swing over")) gx = Math.sin(t * 2) > -0.6 ? 1 : -1;
         else if (card.startsWith("Now come down")) gy = -1;
-        else if (card.startsWith("Fly to the pale")) {
+        else if (card.startsWith("Fly to the ghost")) {
             if (l.aimX < 0) return;
             float dx = l.aimX - me.x, dy = l.aimY - me.y, far = Math.max(1, (float) Math.sqrt(dx * dx + dy * dy));
             gx = dx / far;

@@ -134,7 +134,7 @@ final class Drill {
             float px = 3.6f, py = Math.min(8.5f, d.top - 4), dx = me.x - px, dy = me.y - py;
             fly(it, 8.6f, py + 2.6f, 0.9f);
             ready = finger && !x && dx * dx + dy * dy < 5 ? ready + real : 0;
-            words = !finger ? "Hold and fly" : ready > 0 ? "Here it comes" : "Fly to the pale kite";
+            words = !finger ? "Hold and fly" : ready > 0 ? "Here it comes" : "Fly to the ghost kite";
             hand = finger ? NONE : SWING;
             if (ready == 0) { aimX = px; aimY = py; }
             if (ready > 0.6f && t > (round == 0 ? 2 : 1) || t > 9 && finger && !x) {
