@@ -49,7 +49,7 @@ public final class Kind {
         new Kind("Grayling",  0.30f, 1.30f, 0.65f, 0.75f, SHY,    0.50f, "ArUrDr",     1.2f, F, W),
         new Kind("Salmon",    0.40f, 2.10f, 1.05f, 1.25f, CHASER, 0.70f, "RrJrDAJr",    1.6f, F, S),
         new Kind("Char",      0.45f, 1.50f, 0.80f, 0.90f, PLAIN,  0.50f, "DrRrAZr",      1.2f, S, W),
-        new Kind("Burbot",    0.95f, 1.85f, 1.00f, 1.10f, PLAIN,  0.70f, "HrHRrAr",      0.7f, W, L),
+        new Kind("Burbot",    0.95f, 1.85f, 1.00f, 1.10f, PLAIN,  0.70f, "HrZrRrAr",      0.7f, W, L),
         new Kind("Sturgeon",  0.90f, 2.90f, 1.35f, 1.70f, PLAIN,  0.90f, "RrHrAJr",   1.0f, W),
         new Kind("Eel",       0.92f, 2.00f, 0.80f, 1.10f, PLAIN,  0.55f, "ZCrRrZr",      0.9f, W, L),
         new Kind("Catfish",   0.88f, 2.40f, 1.20f, 1.35f, PLAIN,  0.70f, "RrCHrAr",    0.8f, W, L),

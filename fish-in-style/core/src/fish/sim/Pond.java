@@ -655,6 +655,8 @@ public final class Pond {
         if (!water.kind && f.vigour > 0) f.vigour = Math.min(1, f.vigour + (slack ? 2 : 1) * t.power / grit(f));
         t.missed++;
         t.wrong = wrong;
+        // Jerked about in the middle of a long run, it does not wear itself out.
+        if (f.strong && !f.refuge) f.strong = false;
         if (wrong) t.wrongs++;
         tell(slack ? SLACK : MISSED, f.x, f.y, t.who);
         scare(f);

@@ -50,7 +50,7 @@ public final class Journey {
             case 2: q = w(a(W), m(a(ROACH, 3, 105), a(PERCH, 3, 120)), m(a(PERCH, 2)), a(WEEDS, 80, 20, 40)); break;
             case 3: q = w(a(W), m(a(ROACH, 2, 90), a(CARP, 2, 100)), m(a(CARP, 2)), a(WEEDS, 84, 16, 34), a(ROCK, 40, 16, 9)); break;
             case 4: q = w(a(W, S), m(a(PERCH, 3, 115), a(CARP, 2, 105), a(ROACH, 2, 100)), m(a(PERCH, 1), a(CARP, 1), a(ROACH, 1)), a(WEEDS, 55, 18, 30)); break;
-            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 4, 110), a(ROACH, 2, 95)), m(), a(WEEDS, 50, 16, 26)); q.rival = 0.062f; q.hooks = 3; break;
+            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 4, 110), a(ROACH, 2, 95)), m(), a(WEEDS, 86, 16, 26)); q.rival = 0.062f; q.hooks = 3; break;
             // ---- Salmon River: current, leaps, roots
             case 6: q = w(a(F), m(a(GRAYLING, 3, 105)), m(a(GRAYLING, 2)), a(ROCK, 70, 18, 11)); q.flow = 0.45f; break;
             case 7: q = w(a(F, S), m(a(TROUT, 3, 105), a(GRAYLING, 2, 95)), m(a(TROUT, 2)), a(ROCK, 60, 22, 12)); q.flow = 0.3f; break;
@@ -64,7 +64,7 @@ public final class Journey {
             case 14: q = w(a(S, W), m(a(CHAR, 4, 100), a(PIKE, 1, 85, 90)), m(a(CHAR, 2)), a(WEEDS, 86, 18, 40)); q.thief = true; break;
             case 15: q = w(a(S, W), m(a(CHAR, 3, 85), a(PERCH, 3, 90), a(PIKE, 1, 100, 78)), m(a(PIKE, 1)), a(WEEDS, 84, 16, 34)); q.thief = true; q.lures = 2; break;
             case 16: q = w(a(W, S), m(a(STURGEON, 1, 100, 62), a(BURBOT, 1, 100), a(CHAR, 2, 100)), m(a(STURGEON, 1)), a(ROCK, 86, 18, 12)); break;
-            case 17: q = w(a(W, S), m(a(STURGEON, 2, 80), a(BURBOT, 3, 105), a(CHAR, 5, 110)), m(), a(WEEDS, 50, 14, 26)); q.rival = 0.09f; q.hooks = 3; break;
+            case 17: q = w(a(W, S), m(a(STURGEON, 2, 80), a(BURBOT, 3, 105), a(CHAR, 5, 110)), m(), a(WEEDS, 86, 14, 26)); q.rival = 0.09f; q.hooks = 3; break;
             // ---- Night Marsh: dark, crayfish, cats
             case 18: q = w(a(L), m(a(EEL, 3, 100)), m(a(EEL, 2)), a(WEEDS, 82, 20, 36)); q.night = true; break;
             case 19: q = w(a(L, W), m(a(CATFISH, 2, 95), a(EEL, 2, 95)), m(a(CATFISH, 1), a(EEL, 1)), a(ROOTS, 80, 22, 40)); q.night = true; break;
