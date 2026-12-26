@@ -1061,6 +1061,12 @@ public final class Table {
         // Asked again, the cat has another idea; when it has told them all, it begins anew.
         int[] go = null, told = null;
         if (saidOn != w.turn) { said.clear(); saidOn = w.turn; }
+        // Somebody who can be beaten with one blow comes before everything else.
+        for (World.Unit a : w.units) if (go == null && a.owner == 0 && !a.acted && a.duty == 0) for (World.Unit b : w.units) {
+            if (go != null || b.owner == 0 || b.kind == HUT || !see(b.at) || !w.war(0, b.owner) || !w.mayHit(a, b) || w.clash(a, b, a.at)[0] < b.hearts) continue;
+            int[] e = {World.N_HIT, a.id, b.id, 0, 0, 0, b.at, 0};
+            if (!said.contains(key(e))) go = e;
+        }
         for (int n = 0; n < 6 && go == null && m.step(c); n++) for (int[] e : c.news) {
             if (go != null || e[1] != 0 && e[0] != World.N_HIT || e[0] != World.N_MOVE && e[0] != World.N_HIT && e[0] != World.N_FOUND || !within(e)) continue;
             if (said.contains(key(e))) { if (told == null) told = e; } else go = e;
@@ -1076,8 +1082,8 @@ public final class Table {
                 point = hit ? go[6] : go[4];
                 show(u.at, java.util.Collections.singletonList(point));
                 int i = point;
-                say(hit ? go[7] > 0 ? "Two against one hits harder. Strike!" : "A good moment to strike." : quiet && w.turn <= 1 ? "Tap a dot to walk there. Every step unwinds more of the world."
-                    : u.kind == FOUNDER ? "Walk on, and found a town where much grows." : w.item[i] >= BALE && w.item[i] <= MAP ? Say.ITEM[w.item[i]] + "! Fetch it." : w.townAt(i) >= 0 && w.owner(i) == 0 ? "Guard the town." : near(i) ? "Somebody lives there. Go and look!" : foe(i) ? "Go near them now, and strike next turn." : w.owner(i) == 0 ? "Stand here and look after your works." : "See what is out there.");
+                say(hit && w.clash(u, w.byId(go[2]), u.at)[0] >= w.byId(go[2]).hearts ? "One blow is enough. Strike!" : hit ? go[7] > 0 ? "Two against one hits harder. Strike!" : "A good moment to strike." : quiet && w.turn <= 1 ? "Tap a dot to walk there. Every step unwinds more of the world."
+                    : u.kind == FOUNDER ? "More grows over there. Found the town there!" : w.item[i] >= BALE && w.item[i] <= MAP ? Say.ITEM[w.item[i]] + "! Fetch it." : w.townAt(i) >= 0 && w.owner(i) == 0 ? "Guard the town." : near(i) ? "Somebody lives there. Go and look!" : foe(i) ? "Go near them now, and strike next turn." : w.owner(i) == 0 ? "Stand here and look after your works." : "See what is out there.");
                 return;
             }
         }
