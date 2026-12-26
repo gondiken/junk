@@ -33,29 +33,29 @@ public final class Worlds {
         p("Stone Pass", "Hills, walls, and hungry wolves", 17, 21, Land.HILLS, 1501, 50, 100, 0, 0.2f, -2, 12, WOLF, RAM),
         p("The Wonder Race", "Wonders are worth 7 stars here", 18, 22, Land.MEADOW, 1602, 52, 120, RACE, 0.2f, -2, WOLF, PEACOCK, CRANE, RAM),
         p("Scattered Isles", "Every people has an island", 20, 24, Land.ISLANDS, 32, 55, 110, 0, 0.2f, -2, 13, TURTLE, CRANE, FOX),
-        p("Old Quarrel", "At war with you from the first turn", 18, 23, Land.WOODS, 1803, 55, 115, FEUD, 0.3f, -1, CRANE, WOLF, FOX),
-        p("Dry Lands", "Good land is far apart", 21, 25, Land.DRY, 1903, 60, 120, 0, 0.3f, -1, 14, FOX, RAM, PEACOCK),
+        p("Old Quarrel", "At war with you from the first turn", 18, 23, Land.WOODS, 1803, 55, 115, FEUD, 0.15f, -2, CRANE, WOLF, FOX),
+        p("Dry Lands", "Good land is far apart", 21, 25, Land.DRY, 1903, 60, 120, 0, 0.15f, -2, 14, FOX, RAM, PEACOCK),
         p("Three Towns Each", "Nobody may found more than three towns", 20, 24, Land.MEADOW, 2004, 55, 100, FEW, 0.3f, -1, 15, PEACOCK, CRANE, WOLF),
-        p("Sworn Friends", "Your rivals are allies", 21, 26, Land.LAKES, 2102, 60, 130, ALLIES, 0.4f, -1, 16, WOLF, FOX),
-        p("Quiet Years", "No fighting at all", 22, 27, Land.MEADOW, 2203, 60, 150, PEACE, 0.4f, -1, 17, RAM, TURTLE, PEACOCK),
-        p("The Late Start", "The others began before you", 21, 26, Land.HILLS, 2303, 62, 140, HEADSTART, 0.4f, -1, 18, CRANE, PEACOCK, RAM),
-        p("Moth Summer", "Nests everywhere, and they never rest", 22, 27, Land.WOODS, 2401, 62, 140, SWARM, 0.5f, -1, 19, FOX, TURTLE, CRANE),
+        p("Sworn Friends", "Your rivals are allies", 21, 26, Land.LAKES, 2102, 60, 130, ALLIES, 0.3f, -1, 16, WOLF, FOX),
+        p("Quiet Years", "No fighting at all", 22, 27, Land.MEADOW, 2203, 60, 150, PEACE, 0.3f, -1, 17, RAM, TURTLE, PEACOCK),
+        p("The Late Start", "The others began before you", 21, 26, Land.HILLS, 2303, 62, 140, HEADSTART, 0.35f, -1, 18, CRANE, PEACOCK, RAM),
+        p("Moth Summer", "Nests everywhere, and they never rest", 22, 27, Land.WOODS, 2401, 62, 140, SWARM, 0.5f, 0, 19, FOX, TURTLE, CRANE),
         p("Short Rope", "Only 30 turns, and most stars win", 18, 22, Land.LAKES, 2505, 30, 999, 0, 0.5f, -1, 20, PEACOCK, RAM, FOX),
-        p("Wolf Winter", "Two warlike peoples, at war with you", 22, 28, Land.WOODS, 2602, 65, 150, FEUD, 0.5f, -1, 21, WOLF, FOX),
-        p("Island Kings", "Four rivals across the sea", 26, 32, Land.ISLANDS, 380, 75, 170, 0, 0.7f, 0, 22, TURTLE, CRANE, PEACOCK, WOLF),
-        p("Desert Wonders", "Far-off towns, wonders worth 7 stars", 25, 31, Land.DRY, 2804, 75, 190, RACE, 0.5f, 0, 23, RAM, FOX, PEACOCK),
-        p("Open Skies", "The whole world is known from the start", 24, 30, Land.HILLS, 2907, 72, 180, OPEN, 0.5f, 0, 24, WOLF, CRANE, TURTLE),
-        p("Five Peoples", "Four rivals, much land", 28, 34, Land.MEADOW, 411, 85, 210, 0, 0.7f, 0, 25, FOX, RAM, CRANE, WOLF),
-        p("The Long Sea", "Harbours, ships, pearls", 30, 36, Land.ISLANDS, 3108, 90, 210, 0, 0.6f, 0, -1, TURTLE, PEACOCK, FOX, CRANE),
-        p("Iron Winter", "They all know how to fight", 28, 34, Land.HILLS, 3203, 85, 210, FEUD, 0.6f, 0, -1, WOLF, RAM, FOX),
-        p("The Great World", "Six peoples, one world, all you know", 32, 40, Land.LAKES, 3305, 100, 250, 0, 0.65f, 0, 26, WOLF, CRANE, TURTLE, PEACOCK, RAM),
+        p("Wolf Winter", "Two warlike peoples, at war with you", 22, 28, Land.WOODS, 2602, 65, 150, FEUD, 0.55f, 0, 21, WOLF, FOX),
+        p("Island Kings", "Four rivals across the sea", 26, 32, Land.ISLANDS, 380, 75, 170, 0, 0.5f, 0, 22, TURTLE, CRANE, PEACOCK, WOLF),
+        p("Desert Wonders", "Far-off towns, wonders worth 7 stars", 25, 31, Land.DRY, 2804, 75, 190, RACE, 0.45f, -1, 23, RAM, FOX, PEACOCK),
+        p("Open Skies", "The whole world is known from the start", 24, 30, Land.HILLS, 2907, 72, 180, OPEN, 0.35f, -1, 24, WOLF, CRANE, TURTLE),
+        p("Five Peoples", "Four rivals, much land", 28, 34, Land.MEADOW, 411, 85, 210, 0, 0.35f, -1, 25, FOX, RAM, CRANE, WOLF),
+        p("The Long Sea", "Harbours, ships, pearls", 30, 36, Land.ISLANDS, 3108, 90, 210, 0, 0.3f, -1, -1, TURTLE, PEACOCK, FOX, CRANE),
+        p("Iron Winter", "They all know how to fight", 28, 34, Land.HILLS, 3203, 85, 210, FEUD, 0.4f, -1, -1, WOLF, RAM, FOX),
+        p("The Great World", "Six peoples, one world, all you know", 32, 40, Land.LAKES, 3305, 100, 250, 0, 0.5f, 0, 26, WOLF, CRANE, TURTLE, PEACOCK, RAM),
     };
 
     /** The cat's lesson that helps most in each world, or -1. */
     public static final int[] LESSON = {-1, 3, 4, 8, 9, 11, 2, 1, 10, 5, 6, 7, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
     /** How strong the rivals are, in a word. */
-    public static String strength(Plan q) { float v = q.skill; return v < 0.2f ? "very gentle" : v < 0.4f ? "gentle" : v < 0.6f ? "fair" : v < 0.8f ? "strong" : v < 1f ? "very strong" : "masters"; }
+    public static String strength(Plan q) { float v = q.skill; return v < 0.12f ? "very gentle" : v < 0.25f ? "gentle" : v < 0.4f ? "fair" : v < 0.7f ? "strong" : v < 1f ? "very strong" : "masters"; }
     /** What the rivals gather beyond the rules, said openly. */
     public static String edge(Plan q) { return q.extra < 0 ? "They gather " + -q.extra + " less a turn" : q.extra > 0 ? "They gather " + q.extra + " more a turn" : ""; }
 
