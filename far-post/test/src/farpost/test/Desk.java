@@ -11,7 +11,7 @@ import farpost.Platform;
 public final class Desk implements Platform {
     public final Map<String, String> saved = new HashMap<>();
     public final Map<Integer, Integer> played = new HashMap<>();
-    public final float[] loops = new float[4];
+    public final float[] loops = new float[7];
     public int buzzes;
     public boolean quit;
     public byte[] asset(String n) { try { return Files.readAllBytes(Paths.get("assets", n)); } catch (IOException e) { throw new RuntimeException(e); } }

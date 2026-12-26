@@ -14,9 +14,11 @@ import tub.sim.Who;
 
 /**
  * Runs the real game and takes pictures: Tour out.png WIDTH HEIGHT SCALE [save=TEXT] words...
- * SAVE may be done=N for N nights solved. title, night N, nights, book, wait SECONDS, tap X Y, press NAME, notice N, lead WHO ROOMS, answer, shot. Rooms are written as in nights.txt.
+ * SAVE may be done=N for N nights solved. title, night N, nights, book, wait SECONDS, tap X Y, drag X,Y,X,Y..., press NAME, ask N (taps the Nth trace), lead WHO ROOMS, answer, shot. Rooms are written as in nights.txt.
  */
 public final class Tour {
+    /** Play without painting, which is much faster. */
+    static boolean blind;
     static App app; static DesktopGl gl; static final float DT = 1 / 60f;
     static void make(int w, int h, String saved) {
         if (gl == null) gl = new DesktopGl(w, h); Box.drawing = true; app = new App(new Box(saved), new Sound()); app.insets(h > w * 2 ? 90 : 40, 30); app.resized(w, h); app.created(gl); Box.drawing = false;
@@ -32,6 +34,8 @@ public final class Tour {
             else if (c.equals("night")) app.night(Integer.parseInt(a[++i]) - 1);
             else if (c.equals("wait")) run(Float.parseFloat(a[++i]));
             else if (c.equals("tap")) tap(Float.parseFloat(a[++i]), Float.parseFloat(a[++i]));
+            else if (c.equals("ask")) { int n = Integer.parseInt(a[++i]); for (int t : app.play().night().found) if (n-- == 0) { float[] p = app.play().clueAt(t); tap(p[0], p[1]); } }
+            else if (c.equals("drag")) { String[] q = a[++i].split(","); float x = Float.parseFloat(q[0]), y = Float.parseFloat(q[1]); app.touch(App.DOWN, 0, x, y); run(0.15f); for (int j = 2; j + 1 < q.length; j += 2) { float x1 = Float.parseFloat(q[j]), y1 = Float.parseFloat(q[j + 1]); for (int s = 1; s <= 18; s++) { app.touch(App.MOVE, 0, x + (x1 - x) * s / 18, y + (y1 - y) * s / 18); run(DT); } x = x1; y = y1; } app.touch(App.UP, 0, x, y); run(DT * 2); }
             else if (c.equals("press")) press(a[++i]);
             else if (c.equals("lead")) lead(a[++i], a[++i], true); else if (c.equals("hold")) lead(a[++i], a[++i], false);
             else if (c.equals("answer")) answer();
@@ -46,7 +50,7 @@ public final class Tour {
     static String done(int n) { StringBuilder b = new StringBuilder(); for (int i = 0; i < 80; i++) b.append(i < n ? i % 3 == 0 ? 1 : 2 : 0); return b + "\n1 1 1 " + 99 + " 99 0 0\n511 511 511 511 511 511 511 511 511\n511 511 511 511 511 511 511 511\n"; }
     static void frame() { Box.drawing = true; app.frame(DT); Box.drawing = false; }
     /** Only the last frame before a picture is painted. */
-    static void run(float secs) { int n = Math.max(1, Math.round(secs / DT)); for (int i = 0; i < n; i++) { gl.skip = i < n - 1; frame(); } gl.skip = false; }
+    static void run(float secs) { int n = Math.max(1, Math.round(secs / DT)); for (int i = 0; i < n; i++) { gl.skip = blind || i < n - 1; frame(); } gl.skip = blind; }
     static void tap(float x, float y) { app.touch(App.DOWN, 0, x, y); run(DT * 3); app.touch(App.UP, 0, x, y); run(0.05f); }
     static void press(String n) { run(0.05f); float[] p = app.button(n); if (p == null) throw new RuntimeException("no button " + n); tap(p[0], p[1]); }
     static void lead(String who, String rooms, boolean drop) {

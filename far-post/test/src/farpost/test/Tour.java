@@ -26,6 +26,18 @@ public final class Tour {
         if (!part.equals("new")) os.saved.put("save", "beaten=11111111111100000000000000000000\npieces=111111111110\ncups=100\nworn=3,2,2,1\nplayed=0\ntargets=12,0,7\nk1=1\nk2=1\nk3=1\nset=0,8,5,2,5,1,0,2\n");
         app = new App(os); app.attach(gl); app.resize(w, h, 0, 0);
         run(0.8f);
+        if (part.startsWith("ball")) {
+            // The ball against every ground, lying, flying away and coming, in the longest score line there is.
+            int one = part.length() > 4 ? part.charAt(4) - '0' : -1;
+            for (int g = 0; g < 8; g++) if (one < 0 || g % 4 == one) {
+                app.test("extra", g * 4 + 1); until("play0.0"); run(1.0f); shot(g + "a"); swipe(0.5f, 0.78f, 0.62f, 0.40f, 0, 0.16f);
+                for (int i = 0; i < 300 && app.phase() < farpost.sim.Kick.FLIGHT; i++) run(1 / 60f);
+                run(0.25f); shot(g + "b"); run(0.35f); shot(g + "c"); run(1f); tap(360, 900); run(0.5f); until("play0.0"); run(1.2f);
+                app.down(1, 0.5f * w, 0.8f * h, now); for (int i = 0; i < 400 && app.shot() == null; i++) run(1 / 60f);
+                run(0.25f); shot(g + "d"); run(0.3f); shot(g + "e"); app.up(1, 0.5f * w, 0.8f * h, now); app.back(); app.test("leave", 0); run(0.3f);
+            }
+            return;
+        }
         if (part.equals("new")) {
             // The first five minutes of a new player.
             shot("a0"); run(0.4f); shot("a1");

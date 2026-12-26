@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tennis in Style</string>
-    <color name="icon_back">#1D4A52</color>
+    <color name="icon_back">#0B2C3E</color>
     <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/icon_back</item>
     </style>

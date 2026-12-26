@@ -52,8 +52,8 @@ public final class Keeper {
 
     /** level 0 (gentle) to 1 (as good as it gets). */
     public void skill(float level) {
-        reaction = U.lerp(0.40f, 0.24f, level); read = U.lerp(0.10f, 0.70f, level); error = U.lerp(0.46f, 0.16f, level);
-        agility = U.lerp(0.80f, 1.04f, level); hands = U.lerp(0.17f, 0.22f, level);
+        reaction = U.lerp(0.33f, 0.23f, level); read = U.lerp(0.26f, 0.74f, level); error = U.lerp(0.44f, 0.16f, level);
+        agility = U.lerp(0.95f, 1.06f, level); hands = U.lerp(0.18f, 0.23f, level);
     }
 
     /** Metres covered on the feet before the push, and the wind of the dive. */

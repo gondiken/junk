@@ -41,9 +41,12 @@ worked out by playing the same stroke again without its supposed fault.
 
 ## Look
 
-Everything on the menus is painted on a court seen from above: white lines, stencil lettering, the yellow of a new ball for
-what matters now, and leaf shadows moving over it. Each place lends its court colour. Gear is the same 3D model the
-players carry, lying on the ground, and portraits are photographs of the real characters.
+A photograph taken at dusk with the shutter open: the ball is caught as a row of flashes, a fast racket draws fine lines,
+and what is bright spills light around it. Each place has its own four colours, which the finished picture leans towards
+(`Venue.tone`, `Glow`). Phones that cannot keep up lose the spilled light first, then sharpness. Menus are light in the same
+evening: warm white, broad strokes of light for what to press, and the yellow of a new ball for what matters now. The name
+of the game is written in racket lines (`Logo`). Gear is the same 3D model the
+players carry, and portraits are photographs of the real characters.
 
 ## Build
 
@@ -71,7 +74,7 @@ reflection, because of the packaged platform library.
 - `android`: the app shell
 - `art/people`: makes the characters, clothes, rackets and leaves (`assets/models.bin`, `assets/leaves.bin`)
 - `art/sounds`: cuts and tunes the recordings into strikes, bounces, steps and places (`assets/sounds.bin`)
-- `desktop`: checks, tuning tools, off-screen pictures, and `Icon`, which draws the app icon with the game's own paint
+- `desktop`: checks, tuning tools, off-screen pictures, and `Icon`, which draws the app icon with the game's own lettering
 - `assets/font.bin`: the two typefaces as distance fields
 
 ## Credits

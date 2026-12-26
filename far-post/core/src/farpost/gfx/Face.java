@@ -6,8 +6,8 @@ import farpost.U;
 final class Face {
     static final int CALM = 0, KEEN = 1, STRAIN = 2, GLAD = 3, SHOUT = 4, SAD = 5, SHOCK = 6, CROSS = 7, SMILE = 8;
     /** For each: smile, mouth open, brows raised, brows tilted (up in the middle is worry), eyes narrowed. */
-    private static final float[][] MOOD = {{0.25f, 0, 0, 0, 0}, {0, 0, -0.25f, -0.45f, 0.12f}, {-0.35f, 0.30f, -0.45f, -0.70f, 0.38f}, {1, 0.60f, 0.55f, 0.15f, 0.42f}, {0.75f, 1, 0.80f, -0.15f, 0.50f},
-        {-0.75f, 0, 0.10f, 0.85f, 0.22f}, {-0.10f, 0.75f, 1, 0.45f, -0.12f}, {-0.60f, 0.12f, -0.50f, -0.90f, 0.22f}, {0.95f, 0, 0.30f, 0.05f, 0.12f}};
+    private static final float[][] MOOD = {{0.25f, 0, 0.05f, 0.25f, 0}, {0, 0, -0.25f, -0.45f, 0.12f}, {-0.35f, 0.30f, -0.45f, -0.70f, 0.38f}, {1, 0.60f, 0.75f, 0.60f, 0.36f}, {0.75f, 1, 0.95f, 0.45f, 0.42f},
+        {-0.75f, 0, 0.10f, 0.85f, 0.22f}, {-0.10f, 0.75f, 1, 0.45f, -0.12f}, {-0.60f, 0.12f, -0.50f, -0.90f, 0.22f}, {0.95f, 0, 0.45f, 0.45f, 0.10f}};
     int mood;
     /** Which way the eyes look, across and up, -1 to 1. */
     float lookX, lookY;

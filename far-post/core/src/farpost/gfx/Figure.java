@@ -57,9 +57,34 @@ final class Figure {
         at += nv * 14;
         for (int i = 0, n = 0; i < ni; i++) { n += in.getInt(at + i * 4); ix.putInt(n); }
         ix.flip();
-        crowd.keep(v, ix);
+        crowd.keep(v, ix); keep(v, ix);
         mesh = gl.mesh(STRIDE, new int[][]{{3, 0, 0}, {4, 2, 12}, {4, 3, 16}});
         gl.upload(mesh, v, nv * STRIDE, ix, ni * 4, false);
+    }
+
+    /** Points of the clothed body, for powder to come off: place, bones, share and slot. */
+    private float[] skin;
+    private void keep(ByteBuffer v, ByteBuffer ix) {
+        float[] o = new float[7 * 9000]; int n = 0;
+        for (String s : new String[]{"shirt", "shorts", "socks", "boots", "gloves"}) {
+            int[] r = parts.get(s); int from = r[3] > 0 ? r[2] : r[0], count = r[3] > 0 ? r[3] : r[1];
+            for (int i = 0; i < count && n < 9000; i += 2) {
+                int q = ix.getInt((from + i) * 4) * STRIDE, slot = v.get(q + 19);
+                for (int k = 0; k < 3; k++) o[n * 7 + k] = v.getFloat(q + k * 4);
+                o[n * 7 + 3] = v.get(q + 16); o[n * 7 + 4] = v.get(q + 17); o[n * 7 + 5] = (v.get(q + 18) & 255) / 255f; o[n * 7 + 6] = slot; n++;
+            }
+        }
+        skin = java.util.Arrays.copyOf(o, n * 7);
+    }
+    /** One of those points, now and before; returns its slot. */
+    int point(int any, float[] now, float[] was, float[] a, float[] b) {
+        int o = any % (skin.length / 7) * 7, p = (int) skin[o + 3] * 12, q = (int) skin[o + 4] * 12; float x = skin[o], y = skin[o + 1], z = skin[o + 2], w = skin[o + 5];
+        for (int i = 0; i < 3; i++) {
+            int r = i * 4;
+            a[i] = (now[p + r] * x + now[p + r + 1] * y + now[p + r + 2] * z + now[p + r + 3]) * (1 - w) + (now[q + r] * x + now[q + r + 1] * y + now[q + r + 2] * z + now[q + r + 3]) * w;
+            b[i] = (was[p + r] * x + was[p + r + 1] * y + was[p + r + 2] * z + was[p + r + 3]) * (1 - w) + (was[q + r] * x + was[q + r + 1] * y + was[q + r + 2] * z + was[q + r + 3]) * w;
+        }
+        return (int) skin[o + 6];
     }
 
     private void part(Gl gl, String name, int lod) { int[] r = parts.get(name); if (r[lod * 2 + 1] > 0) gl.draw(mesh, r[lod * 2], r[lod * 2 + 1]); }

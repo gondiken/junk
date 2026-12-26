@@ -8,7 +8,7 @@ import java.nio.file.*;
 import javax.imageio.ImageIO;
 import qc.gfx.*;
 
-/** Draws the app icon with the game's own paint, light and ball. Usage: Icon android/res [large.png] */
+/** Draws the app icon with the game's own lettering, light and ball. Usage: Icon android/res [large.png] */
 public final class Icon {
     public static void main(String[] a) throws Exception {
         int n = 1296;
@@ -23,16 +23,20 @@ public final class Icon {
         Ui ui = new Ui(font);
         ui.begin(n, n);
         w.lend(ui);
-        ui.time = 3;
-        ui.leaves = 0.9f;
         // 400 points stand for the 108 of an Android icon; the middle two thirds are always visible
-        ui.surface(0, 0, 400, 400, 0x2C8088, 0);
-        ui.paint = true;
-        int white = 0xF9F7EC;
-        ui.text("T", 186, 200, 240, 0.5f, white, 1, true);
+        ui.rect(0, 0, 400, 400, 0, 0x0B2C3E, 1);
+        ui.soft(-60, 210, 520, 330, 160, 0x1E8C94, 0.75f, 130);
+        ui.soft(150, 60, 220, 200, 100, 0xF0906C, 0.38f, 100);
+        qc.game.Logo.write(ui, "T", 108, 282, 108, 0.155f, 4, 1, 0xFFFAF0, 0xFFB565);
+        // The ball has just bounced, and a flashing lamp has caught it on the way
+        for (int i = 0; i < 9; i++) {
+            float u = i / 9f, x = 200 + 68 * u, y = 284 - 88 * (1 - (1 - u) * (1 - u));
+            ui.circle(x, y, 15 + 12 * u, 0xEDF56A, 0.12f + 0.42f * u * u);
+        }
+        ui.soft(222, 150, 92, 92, 46, 0xF2FF90, 0.45f, 30);
         ui.flush(gl, s);
-        w.itemBall(0xDDE94A, 0xDDE94A, 0xF7F5EA);
-        w.item(ui, World.BALL, null, 252, 238, 78, 0.5f, 1);
+        w.itemBall(0xEAF25A, 0xEAF25A, 0xFFF9EA);
+        w.item(ui, World.BALL, null, 268, 196, 76, 0.5f, 1);
         BufferedImage im = gl.image();
         if (a.length > 1) ImageIO.write(cut(im, 1024), "png", new File(a[1]));
         ImageIO.write(size(im, 432), "png", new File(a[0], "drawable-xxxhdpi/icon_back.png"));

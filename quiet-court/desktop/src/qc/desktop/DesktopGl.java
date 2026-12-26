@@ -34,6 +34,9 @@ public final class DesktopGl implements Gl {
     static native void slot(int s, int t);
     static native void samp(int l, int s);
     static native void targ(int w, int h, boolean depth, int[] out);
+    static native void grab(int t, int w, int h);
+    static native int empty(int w, int h);
+    static native void delT(int t);
     static native void bindF(int f);
     static native void clr4(float r, float g, float b, float a);
     static native void clrD();
@@ -79,6 +82,9 @@ public final class DesktopGl implements Gl {
     public void bindTexture(int s, int t) { slot(s, t); }
     public void sampler(int l, int s) { samp(l, s); }
     public int[] target(int w, int h, boolean depth) { int[] o = new int[2]; targ(w, h, depth, o); return o; }
+    public int frameTexture(int w, int h) { return empty(w, h); }
+    public boolean copyFrame(int t, int w, int h) { if (!skip) grab(t, w, h); return true; }
+    public void drop(int t) { delT(t); }
     public void into(int[] t) { bindF(t == null ? -1 : t[0]); }
     public void clearTo(float r, float g, float b, float a) { clr4(r, g, b, a); }
     public void clearDepth() { clrD(); }

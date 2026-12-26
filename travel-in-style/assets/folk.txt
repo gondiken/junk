@@ -1,0 +1,77 @@
+# Everybody in the game. NAME size | skin, its shade | stripes of the coat | of the legs | shoes, then the head from the top down:
+# strips of tape, WIDTH+colour, how far to the front, what is on it (m mouth, e eyes, g eyes with glasses, q dark glasses, j one glass),
+# and after a plus another strip behind it. x and z are the skin.
+# K dark hair, E e greys, l lilac grey, w white, y yellow, o orange, r red, s pink, S dark pink, p P violets, B b blues, t T teals, g G greens, n N browns
+emil 1 | ffd3b0 f7b98f | b B y b | B b | r
+120b 148B 140b 130r 150B/20 124w/-4 118z:e 116x 142w/14 108x:m 92z
+ruth 1 | ffd3b0 f7b98f | s S w s | S s | r
+20r/30 92s 104r 108s 186S/4 128l/-4 136w/-4 132x:e 130z 122x:m 110z
+sami .78 | b8743f 955a2c | y o y | b B | w
+26N/26 76n/12 112N/4 126n/-3 124N 118x:e 116z 110x:m 94z
+otto 1.04 | ffd3b0 f7b98f | o w o w o | g G | n
+84z 116x 134x 138z:e 134x 140n/14 132x:m 118z
+ida 1 | 8a4a2c 6e3820 | g G g y | n o | y
+90o 110y 116o 210y 126w 120x:e 118z 112x:m 98z
+hana .98 | ffcf9c f2b077 | w t w | w l | w
+70s 112w 128s 138K 128x:e+168w/-24 118z+172w/-26 108x:m+174w/-28 92z+178w/-30
+kaspar 1 | f7a878 e08a58 | y B y B | B E | n
+104y 126B 128y 152B/20 122l 120x:e 118z 144w/12 112x:m 98z
+nadia 1 | b8743f 955a2c | o w o | b B | w
+90r 116w 124r+40r/-80 128K 122x:e 116z 108x:m 90z
+ivo 1 | f7a878 e08a58 | b B b B | E e | y
+50t 92b 116t 126b 134B 122x:e 130o 122r:m 112o 92r 66o
+milan 1 | f7a878 e08a58 | r w r w | E e | y
+50y 92r 116y 126r 134y 122x:e 130n 122N:m 112n 92N 66n
+vera 1 | ffcf9c f2b077 | P y P p | p P | y
+36y/16 66P 104p 130P 138p 130x:q 118z 108x:m 88z
+leopold 1.02 | ffd3b0 f7b98f | p w P | K p | y
+96P 96p 96P 96p 96y 164P 108x 108z:e 104x 120K/12 98x:m 84z 40K/20
+petra .98 | ffd3b0 f7b98f | K t K | r K | y
+26g/-10 40t/-6 54g/-4 66t/-2 78g 122K 122x:e 116z 110x:m 90z
+goat .9 | fbf7ea c9bfe6 | w l w | l w | K
+22n/-38 28n/-28 34n/-18 104w 176l 108w:e 104l/6 112w/22 108s/30:m 44w/34 24l/36
+lukas 1.02 | ffcf9c f2b077 | g w G | G g | K
+84g 96G 98g 168G 120n 124x:g 114z 108x:m 92z
+josef 1 | f7a878 e08a58 | t T t | T t | K
+104t 136T 126w 152T/20 122w 120x:e 142w 126w:m 116l 94w 60l
+felix 1 | ffd3b0 f7b98f | K w r K | K E | w
+60o/34 96r/22 122o/10 128r/2 126x:e 118z 112x:m 92z
+bruno 1.03 | e08a58 c26f40 | B w b w | B b | w
+92w 134w 114B 126l/-4 122x:e 118z 124e:m 112l 88e
+amira 1 | b8743f 955a2c | o y o | T t | y
+70t 112T 138t 146T 122x:e+148t 114z+150T 106x:m+144t 92z+134T
+pia .76 | ffd3b0 f7b98f | t y t | r s | y
+74r 108o 126r 130o 122x:e 118z+230r 110x:m+250o 92z+232r
+jun 1 | ffcf9c f2b077 | w K w K w | K E | r
+92K 124K 136K 138K 126x:g 120z 110x:m 90z
+bo 1.05 | 8a4a2c 6e3820 | B y B | w l | w
+122w 148w 126B 162y/22 118x:e 120z 130E:m 122e 104E 70e
+dora .98 | ffd3b0 f7b98f | s w s w | S s | n
+40e 58l 108e 130l 122x:g 114z 108x:m 152r 162w 152r
+yrsa 1.03 | f7a878 e08a58 | w b w B | n N | w
+100w 146n 168w 176n 122x:e+178w 114z+182n 108x:m+178w 150n
+tilda 1 | b8743f 955a2c | p y P | K p | y
+44K 64E 44K 118p 130y 126K 122x:g 114z 108x:m 90z
+rico 1 | f2b077 d8925a | r K r | b B | w
+96E 118e 156E/-18 122K 120x:e 114z 108x:m 96K
+nils 1.04 | f7a878 e08a58 | n G n | G g | N
+22r/-34 70G 92g 172G 122n 120x:e 134n 128N:m 122n 102N 80n 50N
+marta 1 | ffd3b0 f7b98f | r w w r | S r | w
+60y 92o 112y 128o 138y 124x:e 118z 112x:m 96z
+viktor 1.02 | ffd3b0 f7b98f | E y E | E e | K
+62z 84x 98z 102x 104z:j 98x 116w/10 94x:m 80z 62x
+you 1 | b8743f 955a2c | r o r | B b | y
+96o 124r 128o 152r/22 120K 118x:e 112z 106x:m 88z
+# Only in pictures of long ago: the young conductor, a mother, a driver seen from behind (going and coming), somebody waiting, somebody at sea
+young .98 | ffd3b0 f7b98f | b B y b | B b | r
+118b 146B 138b 128r 148B/20 124o/-4 118z:e 116x 108x:m 92z
+mother 1 | b8743f 955a2c | r S r | S r | w
+70N 104N 124N 132N/-4 128N 122x:e 118z 110x:m 92z
+gone 1 | f7a878 e08a58 | t T t | T t | K
+104t 136T 126w 134T 128N 126N 122z 114z 96z
+come 1 | f7a878 e08a58 | t T t | T t | K
+104t 136T 126w 152T/20 126N 120x:e 118z 110x:m 94z
+waits 1 | ffd3b0 f7b98f | s S w s | S s | r
+20r/30 92s 104r 108s 186S/4 128n/-4 136n/-4 132x:e 130z 122x:m 110z
+sailor 1 | e08a58 c26f40 | B w b w | B b | w
+92w 134w 114B 126N/-4 122x:e 118z 114x:m 98z

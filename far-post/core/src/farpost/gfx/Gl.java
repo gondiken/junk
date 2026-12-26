@@ -26,6 +26,18 @@ public interface Gl {
     /** 0 off, 1 alpha, 2 additive. */
     void blend(int mode);
     void depth(boolean test, boolean write);
+    /** Points instead of triangles, straight from the vertices. */
+    void points(int[] mesh, int first, int count);
+    /** Changes part of what a mesh holds. */
+    void patch(int[] mesh, int offset, ByteBuffer verts, int bytes);
+    /** A picture to draw into: {framebuffer, texture, depth, width, height}. */
+    int[] target(int w, int h, boolean depth);
+    void freeTarget(int[] t);
+    void beginTarget(int[] t);
+    /** Empties the picture being drawn into. */
+    void wipe();
+    /** Back to the screen; the depth is not kept. */
+    void endTarget(int[] t, int w, int h);
     /** Depth-only target for shadows: {framebuffer, texture}. The texture compares when sampled. */
     int[] shadowMap(int size);
     void beginShadow(int[] map, int size);

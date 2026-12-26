@@ -74,7 +74,6 @@ public final class Look3D {
                 // The moment the whole game is about, for the launcher and the title: a ball in the far top corner with the sun going down behind.
                 k.setup(-3, 21, 0); k.wall(0, 0, 9);
                 world.pose(k, false, true, 1 / 60f, true); world.hideAll(); world.skyOnly = true;
-                world.place.sunset(0.47f, 0.15f);
                 k.ball.x = 2.35f + 0.185f * 0.51f; k.ball.y = 0.5f + 0.545f * 0.51f; k.ball.z = 2.3f - 1.05f * 0.51f; world.spin(9, 7, 0, 0.13f);
                 world.cam.want(2.35f, 0.5f, 2.3f, 2.86f, 1.83f, 0, 0.62f); world.cam.cut();
                 world.showBall = false; gl.clear(0, 0, 0); world.draw(k, 0, w, h); gl.save(a[0] + "/icon.png");

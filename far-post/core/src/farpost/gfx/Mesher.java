@@ -12,6 +12,9 @@ public final class Mesher {
     private int[] col = new int[1 << 12];
     private int[] ix = new int[1 << 13];
     int nv, ni;
+    /** Turns colours into the pigments of a place, or null to keep them. */
+    Tone tone;
+    private int lastIn = -1, lastOut;
     /** Vertex kind written to alpha: 255 plain, 200 glowing, 100 swaying foliage, 0..63 crowd phase. */
     public int kind = 255;
     /** What it is made of, for the surface pattern: see WORLD_F. */
@@ -25,6 +28,7 @@ public final class Mesher {
         v[o] = x; v[o + 1] = y; v[o + 2] = z; v[o + 3] = nx; v[o + 4] = ny; v[o + 5] = nz;
         if (nv + 1 > mats.length) mats = java.util.Arrays.copyOf(mats, mats.length * 2);
         mats[nv] = (byte) mat;
+        if (tone != null && kind > 63) { if (rgb != lastIn) { lastIn = rgb; lastOut = tone.lay(rgb); } rgb = lastOut; }
         col[nv] = (kind << 24) | (rgb & 0xFFFFFF);
         return nv++;
     }

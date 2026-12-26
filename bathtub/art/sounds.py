@@ -91,10 +91,16 @@ SOUNDS = [
     (cut(hit(load('page-turn'), .1), .7, .02), 0),                                                                                    # page
     (cut(hit(load('dog-small'), .02), .5), 0),                                                                                        # dog
     (cut(hit(load('drip-plink')), .4), 0),                                                                                            # drip
+    (cut(hit(load('jump-spring'), .02), .6), 0),                                                                                      # boing
+    (cut(hit(load('gasp-breath'), .12), .6, .02), 0),                                                                                 # gasp
+    (cut(hit(load('whoosh-fast'), .12), .45, .02), 0),                                                                                # swish
+    (cut(mix((hit(load('pop-mouth')), 1, 0), (hit(load('clap-hands')), .5, .09)), .4), 0),                                            # pop
     # The band.
     (cut(load('note-felt_piano'), 3.0), 72), (cut(load('note-electric_piano'), 3.0), 60), (cut(load('note-vibraphone'), 3.0), 65), (cut(load('note-celesta'), 1.8), 72), (cut(speed(load('note-pizzicato'), 2 ** (-.19 / 12)), .5), 72),
     (cut(load('note-upright_bass'), 1.3), 38), (cut(load('note-nylon_guitar'), 2.2), 57), (cut(load('note-marimba'), 1.2), 72), (organ(65, 5), 65),
     (cut(load('kick-soft'), .5), 0), (cut(load('snare-brush'), .3), 0), (cut(load('rim-click'), .3), 0), (cut(band(load('hat-closed'), 3000, 11000), .16), 0), (cut(load('shaker-tick'), .25), 0), (cut(load('snap-finger'), .25), 0),
+    (cut(load('note-harpsichord'), 1.6), 60), (cut(load('note-muted_guitar'), .4), 52), (cut(load('note-banjo'), 1.0), 62), (cut(load('note-reed_piano'), 1.8), 60), (cut(load('note-xylophone'), .4), 84), (cut(hit(load('brass-low')), .9, .01), 55),
+    (cut(load('note-cowbell'), .3), 0), (cut(hit(load('clap-hands')), .25), 0), (cut(hit(load('snare-tight')), .3), 0), (cut(hit(load('conga-open')), .5), 0), (cut(hit(load('conga-muted')), .3), 0), (cut(band(load('hat-open'), 3000, 12000), .35), 0),
 ]
 
 

@@ -8,7 +8,7 @@ import java.io.*;
 import java.util.zip.DeflaterOutputStream;
 
 /** Turns the game's three fonts into one distance-field atlas: text, lettering, bold text.
- *  Usage: BakeFont BarlowSemiCondensed-Medium.ttf StardosStencil-Bold.ttf BarlowSemiCondensed-Bold.ttf out.bin */
+ *  Usage: BakeFont BarlowSemiCondensed-Medium.ttf Quicksand-Bold.ttf BarlowSemiCondensed-Bold.ttf out.bin */
 public final class BakeFont {
     static final int SIZE = 40, SPREAD = 5, UP = 6, TW = 1024;
 
@@ -20,7 +20,7 @@ public final class BakeFont {
         ByteArrayOutputStream head = new ByteArrayOutputStream();
         DataOutputStream d = new DataOutputStream(head);
         for (int w = 0; w < 3; w++) {
-            Font f = Font.createFont(Font.TRUETYPE_FONT, new File(a[w])).deriveFont((float) SIZE * UP);
+            Font f = Font.createFont(Font.TRUETYPE_FONT, new File(a[w])).deriveFont(SIZE * UP * (w == 1 ? 0.94f : 1));
             FontRenderContext frc = new FontRenderContext(null, true, true);
             d.writeInt(chars.length());
             for (char c : chars.toCharArray()) {

@@ -20,9 +20,9 @@ public final class Shaders {
     public final int scene, sceneVp, sceneTime, sceneMap, sceneTex, skin, skinVp, skinBones, skinCol, skinSet, skinNoise, skinSun, skinFade, cast, castMap, castSun, castBones, castScene, castSceneMap, castSceneSun, castSceneTex, castSceneTime, blur, blurTex, blurSet, 
             skyP, skyTop, skyHor, skySun, skyRay, skyMisc, water, waterVp, waterCol, waterDeep, waterTime,
             court, courtVp, courtTex, courtGrain, courtA, courtB, courtC, courtD, courtE, decal, decalVp, decalCol, decalTex,
-            waterTex, ui, uiScreen, uiTex, uiTime, uiNoise, uiLeaf, uiFaces, uiGrain, flat, flatVp, flatBones, flatDrop, flatCol, soft, softVp, softRight, softUp;
+            waterTex, ui, uiScreen, uiTex, uiTime, uiNoise, uiFaces, flat, flatVp, flatBones, flatDrop, flatCol, soft, softVp, softRight, softUp;
     public final int[] courtMap = new int[3], courtShade = new int[3], courtLeaf = new int[1];
-    private final int[][] env = new int[4][6];
+    private final int[][] env = new int[4][7];
 
     public Shaders(Gl gl) {
         String head = "precision mediump float;";
@@ -33,7 +33,7 @@ public final class Shaders {
             + "void main(){vec3 p=sw(aP,aC.a);vC=aC.rgb;vN=aN;vP=p;vU=vec3(aU,aC.a);gl_Position=uVp*vec4(p,1.0);}",
             "precision highp float;varying vec3 vC;varying vec3 vN;varying vec3 vP;varying vec3 vU;uniform sampler2D uT;uniform sampler2D uN;" + LIGHT + FOG
             + "void main(){vec3 c=lin(vC);vec3 n=normalize(vN);vec3 e=normalize(uEye.xyz-vP);"
-            + "if(vU.z<-0.5){gl_FragColor=vec4(fog(vC*vC*1.5,vP),1.0);return;}"
+            + "if(vU.z<-0.5){gl_FragColor=vec4(fog(vC*vC*2.4,vP),1.0);return;}"
             + "if(vU.x>-5.0){vec4 t=texture2D(uT,vU.xy);if(t.a<0.36)discard;c*=t.rgb*t.rgb*4.2;"
             // Leaves let some of the sun through
             + "float d=dot(n,uSun.xyz);vec3 r=c*(amb(n)*(0.6+0.9*t.g)+uSunCol.rgb*(clamp(d*0.75+0.25,0.0,1.0)*0.85+vec3(0.30,0.34,0.05)*pow(max(dot(-e,uSun.xyz),0.0),3.0)));gl_FragColor=vec4(fog(r,vP),1.0);return;}"
@@ -68,7 +68,7 @@ public final class Shaders {
             // A shirt hangs over the shorts, whatever the hips do below it
             + "if(m==1)gl_Position.z-=0.09/gl_Position.w*step(aP.y,1.12);}",
             "precision highp float;varying vec3 vC;varying vec3 vN;varying vec3 vP;varying vec3 vR;varying vec4 vM;varying vec2 vU;"
-            + "uniform sampler2D uN;uniform vec4 uA[5];uniform float uSh;uniform float uFd;" + LIGHT + FOG
+            + "uniform sampler2D uN;uniform vec4 uA[5];uniform float uSh;uniform float uFd;uniform vec4 uLy;" + LIGHT + FOG
             // uA: 0 second colour and pattern, 1 trim, 2 racket tip, 3 hair, 4 eye colour and portrait
             + "float T(vec2 p){return texture2D(uN,p).a;}"
             + "float bl(float a,float b,float x){return smoothstep(a,b,x);}"
@@ -120,7 +120,7 @@ public final class Shaders {
             + "float d=dot(n,uSun.xyz);vec3 ld=clamp((d+wrap)/(1.0+wrap),0.0,1.0);vec3 a=amb(n)*ao;float fr=1.0-max(dot(n,e),0.0);"
             + "vec3 h=normalize(e+uSun.xyz);float sp=pow(max(dot(n,h),0.0),pw)*gl;vec3 r=c*(a+uSunCol.rgb*ld*sun*mix(ao,1.0,0.45));"
             + "r+=uSunCol.rgb*sp*sun*ao*max(d+0.2,0.0)*(m>8.5&&m<9.5?c*3.0+0.03:vec3(1.0));r+=(c*1.5+0.02)*uSkyCol.rgb*pow(fr,3.0)*(sheen*4.0+0.35)*ao;"
-            + "gl_FragColor=vec4(fog(r,vP),uFd);}",
+            + "r+=c*uLy.r*(0.35+0.65*max(dot(n,e),0.0))+uSkyCol.rgb*pow(fr,2.5)*uLy.g;gl_FragColor=vec4(fog(r,vP),uFd);}",
             new String[]{"aP", "aN", "aM", "aU", "aB"});
         skinVp = gl.uniform(skin, "uVp");
         skinBones = gl.uniform(skin, "uB");
@@ -155,7 +155,7 @@ public final class Shaders {
         String wide = "";
         for (int i = 0; i < 8; i++) wide += "g=texture2D(uT,vL+uR.y*vec2(" + f(Math.cos(i * 0.785)) + "," + f(Math.sin(i * 0.785)) + ")*" + (i % 2 == 0 ? "1.0" : "0.5") + ").rg;h+=g;";
         blur = gl.program("attribute vec2 aP;varying vec2 vL;void main(){vL=aP*0.5+0.5;gl_Position=vec4(aP,0.0,1.0);}",
-            "precision highp float;varying vec2 vL;uniform sampler2D uT;uniform vec4 uR;void main(){if(uR.w>0.5){gl_FragColor=texture2D(uT,vL);return;}vec2 g=texture2D(uT,vL).rg,h=g;" + wide
+            "precision highp float;varying vec2 vL;uniform sampler2D uT;uniform vec4 uR;void main(){if(uR.w>0.5){vec2 o=vec2(uR.x,-uR.x);gl_FragColor=0.25*(texture2D(uT,vL+o.xx)+texture2D(uT,vL+o.xy)+texture2D(uT,vL+o.yx)+texture2D(uT,vL+o.yy));return;}vec2 g=texture2D(uT,vL).rg,h=g;" + wide
             + "float a=h.y/max(h.x,0.001);float w=mix(uR.x,uR.y,clamp(a*uR.z,0.0,1.0));float s=0.0;" + taps + "gl_FragColor=vec4(s/20.0,0.0,0.0,1.0);}", new String[]{"aP"});
         blurTex = gl.uniform(blur, "uT");
         blurSet = gl.uniform(blur, "uR");
@@ -239,7 +239,7 @@ public final class Shaders {
             // Soft contact shade under the net.
             + "c*=1.0-0.26*exp(-p.y*p.y*9.0)*bx(p.x,5.3,0.3);"
             + "float sh=shade(p);if(uEx.a>0.0)sh*=1.0-uEx.a*smoothstep(0.42,0.66,T(p*0.0052+vec2(uLi.a*0.0011,uLi.a*0.0004)));"
-            + "vec3 r=lit(lin(c),vec3(0.0,1.0,0.0),sh);"
+            + "vec3 r=lit(lin(c),vec3(0.0,1.0,0.0),sh)*mix(0.72,1.0,inA)+vec3(1.0,0.93,0.80)*L*min(wr,1.0)*0.42;"
             + "vec3 e=ev/d;float fr=pow(1.0-max(e.y,0.0),4.0);vec3 hv=normalize(e+uSun.xyz);"
             + "r+=gl*inA*(uSkyCol.rgb*fr*0.55+uSunCol.rgb*sh*pow(max(hv.y,0.0),60.0)*0.10);"
             + "if(th>6.5&&k>3.5)r+=(1.0-inA)*step(0.965,T(p*1.9))*0.12;"
@@ -267,33 +267,34 @@ public final class Shaders {
         ui = gl.program(
             "uniform vec4 uScr;attribute vec2 aP;attribute vec2 aL;attribute vec4 aC;attribute vec4 aS;varying vec2 vL;varying vec4 vC;varying vec4 vS;"
             + "void main(){vL=aL;vC=aC;vS=aS;gl_Position=vec4(aP.x*uScr.x-1.0,1.0-aP.y*uScr.y,0.0,1.0);}",
-            "precision highp float;varying vec2 vL;varying vec4 vC;varying vec4 vS;uniform sampler2D uT;uniform sampler2D uN;uniform sampler2D uL;uniform sampler2D uF;uniform sampler2D uG;uniform vec4 uTm;"
-            // One leaf picture laid over the page: middle, direction and size; the last argument blurs it
-            + "float lf(vec2 p,vec2 o,float a,float z,vec2 cell,float b){vec2 q=p-o;float c=cos(a),s=sin(a);q=vec2(q.x*c+q.y*s,q.y*c-q.x*s)/z+0.5;vec2 e=smoothstep(vec2(0.5),vec2(0.30),abs(q-0.5));if(e.x*e.y<=0.0)return 0.0;return texture2D(uL,(cell+clamp(q,0.06,0.94))*0.25,b).a*e.x*e.y;}"
-            + "float dap(vec2 p){float t=uTm.x;float w=sin(t*0.55)*0.035+sin(t*0.23+1.0)*0.04,v=sin(t*0.41+2.0)*0.04;"
-            + "float a=lf(p,vec2(330.0,70.0),2.5+w,330.0,vec2(3.0,0.0),3.3);a=max(a,lf(p,vec2(395.0,190.0),2.95+v,300.0,vec2(3.0,0.0),3.0));a=max(a,lf(p,vec2(40.0,560.0),-0.55-w,360.0,vec2(3.0,0.0),3.6));"
-            + "a=max(a,lf(p,vec2(-10.0,430.0),-0.05+v,300.0,vec2(3.0,0.0),3.2));a=max(a,lf(p,vec2(360.0,700.0),w,260.0,vec2(0.0,0.0),3.8)*0.9);return a;}"
-            // vS.w: -1 text, -2 ground, -3 portrait, otherwise the edge softness of a box; vC.a below 0 means worn paint
+            "precision highp float;varying vec2 vL;varying vec4 vC;varying vec4 vS;uniform sampler2D uT;uniform sampler2D uN;uniform sampler2D uF;uniform vec4 uTm;"
+            + "float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}"
+            // The path of a bouncing ball, caught by a lamp that flashes: discs along arches from (x, y), w apart, n high, d between flashes
+            + "float hop(vec2 p,vec2 o,float w,float n,float d,float r){float s=0.0,i=floor((p.x-o.x)/d+0.5);for(int k=-1;k<=1;k++){float j=i+float(k),x=j*d,u=fract(x/w);"
+            + "float y=n*4.0*u*(1.0-u)*exp(-0.16*floor(x/w));vec2 q=p-vec2(o.x+x,o.y-y);float l=length(q)/r,go=fract(j*0.021-uTm.x*0.11);"
+            + "s+=smoothstep(1.0,0.86,l)*(0.35+0.75*pow(go,5.0));}return s;}"
+            // vS.w: -1 text, -2 evening air, -3 portrait, -4 stroke of light, otherwise the edge softness of a box
             // vS: half width, half height, corner radius, edge softness; a ring has its width in place of the height
-            + "void main(){float a;float al=abs(vC.a);"
-            + "if(vS.w<-2.5){vec4 t=texture2D(uF,vL);gl_FragColor=vec4(t.rgb,t.a*al);return;}"
-            + "if(vS.w<-1.5){vec2 p=vL,g=p+vec2(0.0,vS.x);float n1=texture2D(uN,g*0.0031).a,n2=texture2D(uN,g*0.021).a,n3=texture2D(uG,g*0.0043).a,n4=texture2D(uG,g.yx*0.0019+0.3).a;"
-            + "vec3 c=vC.rgb*vC.rgb;c*=0.86+0.20*n1+0.16*n2+0.34*(n3-0.5)+0.26*(n4-0.5);c*=1.0+0.10*(1.0-p.y*0.0011);float d=dap(p)*uTm.y;"
-            + "c*=mix(vec3(1.30,1.24,1.12),vec3(0.66,0.70,0.82),clamp(d*1.15,0.0,1.0));gl_FragColor=vec4(sqrt(c),1.0);return;}"
+            + "void main(){float a;float al=vC.a;vec3 k=vC.rgb;"
+            + "if(vS.w<-3.5){vec2 q=abs(vL);float dx=q.x-vS.x,dy=q.y-vS.y;float row=floor((vL.y+vS.y)/2.6),f=fract((vL.y+vS.y)/2.6)-0.5;float r=h(vec2(row,vS.z+sign(vL.x))),r2=h(vec2(row+9.0,vS.z));"
+            + "float end=-9.0+26.0*r*r;float s=1.0-smoothstep(end-14.0-10.0*r2,end,dx);float near=smoothstep(-16.0,0.0,dx);s*=mix(1.0,1.0-smoothstep(0.18,0.42,abs(f)),near);"
+            + "float body=s*(1.0-smoothstep(-0.4,0.4,dy));vec2 g=max(vec2(dx+6.0,dy),0.0);float halo=0.30*exp(-dot(g,g)*0.012)*smoothstep(22.0,8.0,max(dx,dy));"
+            + "gl_FragColor=vec4(k*mix(vec3(1.0,0.93,0.82),vec3(1.0),clamp(0.5-vL.x/vS.x*0.5,0.0,1.0)),al*max(body,halo));return;}"
+            + "if(vS.w<-2.5){vec2 o=vec2(0.35,-0.35)/1536.0;vec4 t=0.25*(texture2D(uF,vL+o.xx)+texture2D(uF,vL+o.xy)+texture2D(uF,vL+o.yx)+texture2D(uF,vL+o.yy));gl_FragColor=vec4(t.rgb,t.a*al);return;}"
+            + "if(vS.w<-1.5){vec2 p=vL,g=p+vec2(0.0,vS.x);float y=clamp(p.y/vS.y,0.0,1.0);float n=texture2D(uN,p*0.0016+uTm.x*0.0012).a;"
+            + "vec3 c=k*k*(1.12-0.55*y+0.35*(n-0.4));if(vS.z>0.5)c+=vec3(0.98,0.87,0.53)*(0.052*hop(g,vec2(-70.0,610.0),190.0,150.0,14.6,8.5)+0.032*hop(g*vec2(-1.0,1.0)+vec2(400.0,0.0),vec2(-95.0,1010.0),240.0,210.0,16.0,6.5)+0.030*hop(g*vec2(-1.0,1.0)+vec2(400.0,0.0),vec2(-40.0,300.0),210.0,150.0,13.1,5.5));"
+            + "c=sqrt(max(c,0.0))+(h(floor(gl_FragCoord.xy))-0.5)*0.016;gl_FragColor=vec4(c,1.0);return;}"
             + "if(vS.w<0.0){float d=texture2D(uT,vL).a;a=smoothstep(0.5-vS.x,0.5+vS.x,d+vS.y);}"
             + "else{vec2 h=vS.xy;float st=0.0;if(h.x<0.0){st=h.y;h=vec2(-h.x);}"
             + "vec2 q=abs(vL)-h+vS.z;float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-vS.z;if(st>0.0)d=abs(d+st*0.5)-st*0.5;"
             + "a=1.0-smoothstep(-vS.w,vS.w,d);}"
-            + "if(vC.a<0.0){vec2 g=gl_FragCoord.xy*uTm.z;float w=texture2D(uN,g*0.0067+0.37).a,f=texture2D(uG,g*vec2(0.00041,0.0062)).a,e=texture2D(uG,g*0.0036+0.4).a;al*=1.0-0.42*smoothstep(0.30,0.72,w)*smoothstep(0.46,0.72,f*0.65+e*0.35)-0.10*e;}"
-            + "gl_FragColor=vec4(vC.rgb,al*a);}",
+            + "gl_FragColor=vec4(k,al*a);}",
             new String[]{"aP", "aL", "aC", "aS"});
         uiScreen = gl.uniform(ui, "uScr");
         uiTex = gl.uniform(ui, "uT");
         uiTime = gl.uniform(ui, "uTm");
         uiNoise = gl.uniform(ui, "uN");
-        uiLeaf = gl.uniform(ui, "uL");
         uiFaces = gl.uniform(ui, "uF");
-        uiGrain = gl.uniform(ui, "uG");
         // The shadow of a thing lying on a page: every point slides away from the light by its height above the page.
         flat = gl.program("uniform mat4 uVp;uniform vec4 uD;attribute vec3 aP;attribute vec3 aN;attribute vec4 aM;attribute vec2 aU;" + bones
             + "void main(){vec3 n;vec3 p=sk(vec4(aP,1.0),aN,n);float t=max(p.z-uD.z,0.0);p.xy+=uD.xy*t;p.z=uD.z;gl_Position=uVp*vec4(p,1.0);}",
@@ -320,6 +321,7 @@ public final class Shaders {
     private void env(Gl gl, int i, int p) {
         String[] n = {"uSun", "uSunCol", "uSkyCol", "uGndCol", "uFog", "uEye"};
         for (int k = 0; k < 6; k++) env[i][k] = gl.uniform(p, n[k]);
+        if (i == 1) env[i][6] = gl.uniform(p, "uLy");
     }
 
     /** Sends the light set-up of a venue to one of the lit programs (0 scene, 1 skin, 2 water), which must be in use.
@@ -334,15 +336,19 @@ public final class Shaders {
         gl.set4(env[i][5], c.x, c.y, c.z, 0);
     }
 
+    void layer(Gl gl, float r, float g, float b) {
+        gl.set4(env[1][6], r, g, b, 0);
+    }
+
     void fade(Gl gl, float a) {
         gl.set1(skinFade, a);
     }
 
-    /** Clear daylight from the upper left, for things shown on their own. The eye is far away and there is no haze. */
+    /** Warm evening light from the upper left, for things shown on their own. The eye is far away and there is no haze. */
     void studio(Gl gl) {
         gl.set4(env[1][0], -0.46f, 0.56f, 0.69f, 0);
-        linear(gl, env[1][1], 0xFFF1DC, 1.45f);
-        linear(gl, env[1][2], 0xC4DCEC, 0.52f);
+        linear(gl, env[1][1], 0xFFE4C8, 1.22f);
+        linear(gl, env[1][2], 0xAFC8EC, 0.52f);
         linear(gl, env[1][3], 0x9FA89C, 0.42f);
         gl.set4(env[1][4], 0, 0, 0, 0);
         gl.set4(env[1][5], 0, 0, 100, 0);

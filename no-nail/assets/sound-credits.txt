@@ -1,0 +1,98 @@
+SOUNDS OF NO NAIL LEFT BEHIND
+
+Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
+@storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
+
+Sounds used: anvil-strike, bottle-clink, break-crate, break-rock, can-drop, chain-rattle, clap-hands, coins-floor, coins-handful, gate-metal, hammer-nail, hat-closed, hat-open, jump-spring, keys-bunch, kick-punch, knock-soft, lock-key, lock-latch, metal-drop, nail-drop, note-cowbell, note-electric_piano, note-glockenspiel, note-hand_bell, note-marimba, note-music_box, note-muted_guitar, note-pizzicato, note-reed_piano, note-round_bass, note-steel_guitar, note-tubular_bell, note-upright_bass, note-vibraphone, pot-clang, reverse_swell-ring, rim-shot, saucepan-hit, scissors-snip, shine-sweep, slam-door, snare-tight, spoon-stir, step-gravel, suck-in, swish-zing, tambourine-hit, tap-tone, tick-metal, water-drop, whip-crack
+
+Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
+
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> anvil-strike, hat-closed, hat-open, note-marimba, rim-shot, tambourine-hit, tap-tone
+- "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> slam-door
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-pizzicato
+- "whoosh_med_low.wav (by DJT4NN3R)" by DJT4NN3R (CC0 1.0), <https://freesound.org/people/DJT4NN3R/sounds/449995> -> slam-door
+- "Deep Whoosh #1 (by Kinoton)" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/351256> -> slam-door
+- "Whoosh Bamboo 1 (by Sadiquecat)" by Sadiquecat (CC0 1.0), <https://freesound.org/people/Sadiquecat/sounds/706676> -> slam-door
+- "whoosh+boom.wav (by Capashen)" by Capashen (CC0 1.0), <https://freesound.org/people/Capashen/sounds/118934> -> slam-door
+- "Small Explosion (by lorenzgillner)" by lorenzgillner (CC0 1.0), <https://freesound.org/people/lorenzgillner/sounds/271979> -> slam-door
+- "Car door #1" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-1-s0971.html> -> slam-door
+- "Car door #3" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-3-s1524.html> -> slam-door
+- "Car Door #4" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-4-s1526.html> -> slam-door
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> lock-latch, pot-clang
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, hat-open, kick-punch, rim-shot, snare-tight
+- "Car trunk #1" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-trunk-1-s1512.html> -> slam-door
+- "Car trunk #2" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-trunk-2-s1525.html> -> slam-door
+- "whip03.wav (by snowflakes)" by snowflakes (CC0 1.0), <https://freesound.org/people/snowflakes/sounds/72191> -> suck-in
+- "Whoosh_Simple_ER_SFX_3.wav (by Alex_hears_things)" by Alex_hears_things (CC0 1.0), <https://freesound.org/people/Alex_hears_things/sounds/521042> -> suck-in
+- "whip02.wav (by snowflakes)" by snowflakes (CC0 1.0), <https://freesound.org/people/snowflakes/sounds/72190> -> suck-in
+- "Swing 1_5 (by Joao_Janz)" by Joao_Janz (CC0 1.0), <https://freesound.org/people/Joao_Janz/sounds/485250> -> suck-in
+- "Coins #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/coins-1-s0193.html> -> coins-floor
+- "Keys and lock #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/keys-and-lock-1-s2414.html> -> keys-bunch
+- "Keys and lock #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/keys-and-lock-2-s2415.html> -> keys-bunch
+- "Keys jingling" by Lightnessko (CC0 1.0), <https://freesound.org/people/Lightnessko/sounds/390324/> -> keys-bunch
+- "Keys Jingling 2_1" by Joao_Janz (CC0 1.0), <https://freesound.org/people/Joao_Janz/sounds/485117/> -> keys-bunch
+- "Interior door lock" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/interior-door-lock-s0037.html> -> lock-key
+- "Tin can #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/tin-can-4-s0249.html> -> can-drop
+- "Medium chain #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-2-s0361.html> -> chain-rattle
+- "Medium Chain #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-1-s0360.html> -> chain-rattle
+- "Small chain #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-chain-3-s0357.html> -> chain-rattle
+- "Metal barrier: Closure #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-closure-1-s2358.html> -> gate-metal
+- "Metal barrier: Opening #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-opening-3-s2357.html> -> gate-metal
+- "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html> -> metal-drop
+- "Nail falling on tiled floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/clou-qui-tombe-sur-carrelage-s0461.html> -> nail-drop
+- "Nail and Hammer #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/nail-and-hammer-1-s0005.html> -> hammer-nail
+- "Spoon into a Mug of Coffee" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/spoon-into-a-mug-of-coffee-s0410.html> -> spoon-stir
+- "Bottle of beer, shocks #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/bottle-of-beer-shocks-3-s1937.html> -> bottle-clink
+- "Bottle of beer, shocks #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/bottle-of-beer-shocks-2-s1936.html> -> bottle-clink
+- "Bottle of beer, shocks #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/bottle-of-beer-shocks-1-s1935.html> -> bottle-clink
+- "Copper saucepan base 8cm" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fond-casserole-en-cuivre-8cm-sample-s0384.html> -> saucepan-hit
+- "Copper cooker bottom 10cm (Sample)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/copper-cooker-bottom-10cm-sample-s0386.html> -> saucepan-hit
+- "Copper saucepan bottom 7 cm (Sample)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/copper-saucepan-bottom-7-cm-sample-s0385.html> -> saucepan-hit
+- "Whip crack #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-4-s2952.html> -> whip-crack
+- "Whip crack #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-3-s2951.html> -> whip-crack
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

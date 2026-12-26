@@ -150,6 +150,24 @@ final class AndroidGl implements Gl {
         return new int[]{f, t};
     }
 
+    public int frameTexture(int w, int h) { return texture(w, h, null, false, GLES20.GL_RGB); }
+
+    private int copies;
+
+    public boolean copyFrame(int tex, int w, int h) {
+        boolean first = copies++ < 3;
+        if (first) while (GLES20.glGetError() != GLES20.GL_NO_ERROR) { }
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex);
+        GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+        // Asking for errors makes the phone wait, so only the first frames are checked.
+        return !first || GLES20.glGetError() == GLES20.GL_NO_ERROR;
+    }
+
+    public void drop(int tex) {
+        one[0] = tex;
+        GLES20.glDeleteTextures(1, one, 0);
+    }
+
     public void into(int[] t) { GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, t == null ? 0 : t[0]); }
 
     public void clearTo(float r, float g, float b, float a) {

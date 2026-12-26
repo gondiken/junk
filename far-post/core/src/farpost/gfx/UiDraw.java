@@ -10,7 +10,7 @@ public final class UiDraw {
     private final Font font;
     private final ByteBuffer vb = ByteBuffer.allocateDirect(MAX * 4 * STRIDE).order(ByteOrder.nativeOrder());
     private final int[] mesh;
-    private final int prog, uScale, uTex, uImg, uPx;
+    private final int prog, uScale, uTex, uImg, uPx, uGrain;
     private int n;
     private float w, h, px = 1;
     public int screenH = 720;
@@ -18,7 +18,7 @@ public final class UiDraw {
     public UiDraw(Gl gl, Font font) {
         this.gl = gl; this.font = font;
         prog = gl.program(Shaders.UI_V, Shaders.UI_F);
-        uScale = gl.uniform(prog, "uScale"); uTex = gl.uniform(prog, "uTex"); uImg = gl.uniform(prog, "uImg"); uPx = gl.uniform(prog, "uPx");
+        uScale = gl.uniform(prog, "uScale"); uTex = gl.uniform(prog, "uTex"); uImg = gl.uniform(prog, "uImg"); uPx = gl.uniform(prog, "uPx"); uGrain = gl.uniform(prog, "uGrain");
         mesh = gl.mesh(STRIDE, new int[][]{{2, 0, 0}, {4, 0, 8}, {4, 0, 24}, {4, 1, 40}});
         ByteBuffer ib = ByteBuffer.allocateDirect(MAX * 24).order(ByteOrder.nativeOrder());
         for (int i = 0; i < MAX; i++) { int b = i * 4; ib.putInt(b).putInt(b + 1).putInt(b + 2).putInt(b).putInt(b + 2).putInt(b + 3); }
@@ -33,7 +33,9 @@ public final class UiDraw {
         vb.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >>> 24));
     }
 
-    public static final int DUSK = -1, WASH = -2, DIM = -3, LENS = -4, LID = -5;
+    public static final int DUSK = -1, WASH = -2, DIM = -3, LID = -5, VEIL = -6;
+    /** The grains every edge crumbles by, shared with the world. */
+    public int noise;
 
     public void rect(float x, float y, float rw, float rh, float r, float border, float soft, int argb) { rect(x, y, rw, rh, r, border, soft, argb, 0); }
     public void rect(float x, float y, float rw, float rh, float r, float border, float soft, int argb, int kind) {
@@ -78,20 +80,25 @@ public final class UiDraw {
     private void glyph(Font.Glyph g, float x, float y, float s, int argb, float fat, float soft) {
         if (n >= MAX || g.w == 0) return;
         float x1 = x + g.w * s, y1 = y + g.h * s;
-        v(x, y, g.u0, g.v0, 0, 0, fat, 0, soft, 1, argb); v(x1, y, g.u1, g.v0, 0, 0, fat, 0, soft, 1, argb);
-        v(x1, y1, g.u1, g.v1, 0, 0, fat, 0, soft, 1, argb); v(x, y1, g.u0, g.v1, 0, 0, fat, 0, soft, 1, argb);
+        v(x, y, g.u0, g.v0, 0, 0, fat, shed, soft, 1, argb); v(x1, y, g.u1, g.v0, 0, 0, fat, shed, soft, 1, argb);
+        v(x1, y1, g.u1, g.v1, 0, 0, fat, shed, soft, 1, argb); v(x, y1, g.u0, g.v1, 0, 0, fat, shed, soft, 1, argb);
         n++;
     }
 
     public void text(String str, float x, float y, float size, int argb) { text(str, x, y, size, argb, 0, 0); }
     /** fat thickens the letters and soft blurs them, as fractions of the distance field: for shadows and outlines. */
-    public void text(String str, float x, float y, float size, int argb, float fat, float soft) {
+    public void text(String str, float x, float y, float size, int argb, float fat, float soft) { text(str, x, y, size, argb, fat, soft, 0); }
+    private float shed;
+    /** loose: only grains of the letters, few when it is near -1 and more towards 1; 0 for whole ones. */
+    public void text(String str, float x, float y, float size, int argb, float fat, float soft, float loose) {
+        shed = loose == 0 ? 0 : loose + 2;
         float s = size / font.size, base = y + size * 0.355f;
         for (int i = 0; i < str.length(); i++) {
             Font.Glyph g = font.glyph(str.charAt(i));
             glyph(g, x + g.ox * s, base + g.oy * s, s, argb, fat, soft);
             x += g.adv * s;
         }
+        shed = 0;
     }
 
     public void icon(String name, float x, float y, float size, int argb) {
@@ -108,7 +115,7 @@ public final class UiDraw {
         gl.blend(1); gl.depth(false, false);
         gl.u4f(uScale, 2 / w, -2 / h, -1, 1);
         gl.u1f(uPx, px);
-        gl.bind(0, font.tex); gl.u1i(uTex, 0); gl.bind(1, image); gl.u1i(uImg, 1);
+        gl.bind(0, font.tex); gl.u1i(uTex, 0); gl.bind(1, image); gl.u1i(uImg, 1); gl.bind(2, noise); gl.u1i(uGrain, 2);
         gl.upload(mesh, vb, n * 4 * STRIDE, null, 0, true);
         gl.draw(mesh, 0, n * 6);
         gl.blend(0);

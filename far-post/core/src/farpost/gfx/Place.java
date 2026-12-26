@@ -4,7 +4,7 @@ import farpost.Rng;
 import farpost.U;
 import farpost.sim.Goal;
 
-/** The eight grounds: light, colours and everything around the pitch, built from code. */
+/** The eight grounds: where the sun stands and everything around the pitch, built from code; Tone says what it is made of. */
 public final class Place {
     public static final int COUNT = 8;
     public static final String[] NAMES = {"Lantern Bay", "Orchard Lane", "Kite Hill", "Old Foundry", "Saffron Fort", "Rooftop Nine", "Pine Lake", "The Crescent"};
@@ -16,8 +16,8 @@ public final class Place {
     private static final int PLASTER = 1, BRICK = 2, TILES = 3, STONE = 4, PLANKS = 5, CONCRETE = 6, LAND = 7, PAINT = 8, BARK = 9, CLOTH = 10;
 
     public final int id;
-    int skyTop, skyMid, skyLow, glow, sunCol, amb, ground, cloudCol = 0xFFFFFF, grassA, grassB, outer, line = 0xF7F6F0;
-    float sunPow = 1, ambPow = 1, night, cloud = 0.45f, haze = 0.004f, aurora, snow;
+    final Tone tone;
+    float cloud = 0.45f, haze = 0.0065f, aurora;
     float[] sun = new float[3];
     /** Sound: crowd, birds, waves and wind, 0..1. */
     public float crowd = 0.3f, birds = 0.5f, waves;
@@ -29,7 +29,7 @@ public final class Place {
     private Mesher m;
     private Rng r;
     /** Shirts in the crowd. */
-    private int[] folk = {0xE8E2D4, 0xD9694A, 0x3E6FA3, 0xE8B04A, 0x5C8F6B, 0x7A5C8E, 0x31405C, 0xC9CED6, 0xB9483F};
+    private final int[] folk;
 
     private final Crowd people;
     private int houseWall = PLASTER;
@@ -37,7 +37,7 @@ public final class Place {
     private void of(int mat) { near.mat = far.mat = mat; }
 
     public Place(int id, Crowd people) {
-        this.id = id; this.people = people;
+        this.id = id; this.people = people; tone = near.tone = far.tone = Tone.ALL[id]; folk = tone.pigment;
         r = new Rng(900 + id * 17);
         m = far;
         switch (id) {
@@ -50,22 +50,12 @@ public final class Place {
             case 6: lake(); break;
             default: crescent();
         }
-        near.mat = 0; near.kind = 0;
-        for (float i = -1.5f; i < 2; i++) near.pole(i * 11, 0, Goal.CATCH_Z - 0.05f, i * 11, Goal.CATCH_H, Goal.CATCH_Z - 0.05f, 0.04f, 6, 0x46505A);
+        if (id < 7) banks(ROWS[id]);
+        m = far; m.mat = 0; m.kind = 230;
+        for (float i = -1.5f; i < 2; i++) m.pole(i * 11, 0, Goal.CATCH_Z - 0.05f, i * 11, Goal.CATCH_H, Goal.CATCH_Z - 0.05f, 0.04f, 6, 0x46505A);
     }
 
-    private void light(float az, float el, int col, float pow, int amb, float ambPow, int ground) {
-        sun[0] = U.sin(az) * U.cos(el); sun[1] = U.sin(el); sun[2] = -U.cos(az) * U.cos(el);
-        sunCol = col; sunPow = pow; this.amb = amb; this.ambPow = ambPow; this.ground = ground;
-    }
-    /** The last minutes of sun, low in the given direction: the light of the icon and the title. */
-    public void sunset(float az, float el) {
-        light(az, el, 0xFF9E4A, 1.5f, 0x9FA9CC, 1.05f, 0xC08A60);
-        sky(0x23437E, 0xE08A5E, 0xFFC36B, 0xFFD27A);
-        cloud = 0.34f; cloudCol = 0xFFC9A0; night = 0; aurora = 0; birdsCount = 0; drift = 0;
-    }
-    private void sky(int top, int mid, int low, int glow) { skyTop = top; skyMid = mid; skyLow = low; this.glow = glow; }
-    private void grass(int a, int b, int out) { grassA = a; grassB = b; outer = out; }
+    private void sun(float az, float el) { sun[0] = U.sin(az) * U.cos(el); sun[1] = U.sin(el); sun[2] = -U.cos(az) * U.cos(el); }
 
     private int vary(int c, float k) { float f = 1 + r.range(-k, k); return rgb((c >> 16 & 255) * f, (c >> 8 & 255) * f, (c & 255) * f); }
     private static int rgb(float a, float b, float c) { return U.clampi((int) a, 0, 255) << 16 | U.clampi((int) b, 0, 255) << 8 | U.clampi((int) c, 0, 255); }
@@ -73,13 +63,45 @@ public final class Place {
 
     // ------------------------------------------------------------------ pieces
 
-    /** Far-off faces in a big stand: a rounded body and a head, forty triangles. */
-    private void fan(float x, float y, float z) {
-        int k = m.kind, c = vary(folk[r.i(folk.length)], 0.1f), skin = Look.SKIN[r.i(6)];
+    /** Someone in the stands: a dab of one colour for the body and a smaller one for the head, turned to the pitch. */
+    private void fan(float x, float y, float z, float fx, float fz) {
+        int k = m.kind, c = folk[r.i(folk.length)];
         m.kind = r.i(63);
-        m.lathe(x, y + 0.36f, z, 5, dark(c, 0.2f), c, 0, 0.19f, 0.36f, 0.20f, 0.54f, 0.06f);
-        m.lathe(x, y + 1.0f, z, 5, skin, Look.HAIR[r.i(6)], -0.12f, 0.05f, 0.02f, 0.125f, 0.13f, 0.04f);
+        float sx = fz, sz = -fx, s = r.range(0.9f, 1.12f);
+        dab(x, y + 0.40f * s, z, sx, sz, 0.235f * s, 0.33f * s, 8, c); dab(x + fx * 0.02f, y + 0.90f * s, z + fz * 0.02f, sx, sz, 0.128f * s, 0.14f * s, 7, c);
         m.kind = k;
+    }
+    private void dab(float x, float y, float z, float sx, float sz, float w, float h, int n, int c) {
+        int o = m.nv;
+        for (int i = 0; i < n; i++) { float a = i * U.TAU / n, u = U.cos(a) * w * r.range(0.9f, 1.1f); m.vert(x + sx * u, y + U.sin(a) * h * r.range(0.9f, 1.1f), z + sz * u, -sz, 0, sx, c); }
+        for (int i = 2; i < n; i++) m.tri(o, o + i - 1, o + i);
+    }
+
+    private static final int[] ROWS = {7, 7, 6, 8, 8, 7, 7};
+    private static final float STEP = 0.86f, RISE = 0.54f, BACK_Z = -9.2f, FRONT_Z = 47.5f;
+    private int rows = 14;
+    /** Raked banks of people all round: high behind the goal, lower along the sides. */
+    private void banks(int n) {
+        rows = n; m = far; m.mat = 0; m.kind = PLAIN;
+        bank(0, BACK_Z, 0, 1, 54, n); bank(0, FRONT_Z, 0, -1, 56, n);
+        bank(-32.5f, 20, 1, 0, 42, 4); bank(32.5f, 20, -1, 0, 42, 4);
+    }
+    /** (cx, cz) is the middle of the front, (fx, fz) points at the pitch. */
+    private void bank(float cx, float cz, float fx, float fz, float width, int n) {
+        int stone = U.mix(tone.paper, tone.pigment[3], tone.dark ? 0.30f : 0.20f); Tone keep = m.tone; m.tone = null;
+        for (int i = 0; i < n; i++) {
+            float y = 0.35f + i * RISE, d = i * STEP;
+            block(cx, cz, fx, fz, width, d, d + STEP, 0, y, stone, U.mix(stone, tone.paper, 0.5f));
+            for (float s = -width / 2 + r.range(0.1f, 0.5f); s < width / 2; s += r.range(0.50f, 0.74f)) { if (r.chance(0.07f)) continue; float[] q = at(cx, cz, fx, fz, s, d + 0.4f + r.range(-0.12f, 0.12f)); fan(q[0], y, q[1], fx, fz); }
+        }
+        m.tone = keep;
+    }
+    private final float[] seat = new float[4];
+    /** Some seat behind the goal, or at the far end: place, and which way the pitch is. */
+    float[] seat(float a, float b, boolean farEnd) {
+        float i = b * rows, s = farEnd ? -1 : 1;
+        seat[0] = (a - 0.5f) * 44; seat[1] = 1.5f + i * RISE; seat[2] = (farEnd ? FRONT_Z : BACK_Z) - s * i * STEP; seat[3] = s;
+        return seat;
     }
 
     /** Someone near enough to have arms: pose 0 to 2 standing, 3 to 5 sitting. turn 0 looks along +z. */
@@ -89,12 +111,6 @@ public final class Place {
         int top = vary(folk[r.i(folk.length)], 0.12f), legs = new int[]{0x2B3040, 0x3A4356, 0x6A5B4A, 0x4A4F58, 0x24304E}[r.i(5)];
         people.add(m, (seated ? 3 : 0) + r.i(3), lod, x, y, z, turn + r.range(-0.35f, 0.35f), r.range(0.92f, 1.05f), Look.SKIN[r.i(6)], Look.HAIR[r.i(6)], top, legs, r.chance(0.5f) ? 0xEDE8DC : 0x2A2C34, r.chance(0.35f) ? folk[r.i(folk.length)] : top);
         m.kind = k; m.mat = 0;
-    }
-
-    /** People along a line, with gaps. */
-    private void folkLine(float x0, float z0, float x1, float z1, float density) {
-        float l = U.dist(x0, z0, x1, z1);
-        for (float d = 0; d < l; d += r.range(0.55f, 0.95f)) if (r.chance(density)) { float t = d / l, px = U.lerp(x0, x1, t), pz = U.lerp(z0, z1, t) + r.range(-0.25f, 0.25f); person(px, 0, pz, false, (float) Math.atan2(-px * 0.7f, 8 - pz), 0); }
     }
 
     /** A stepped stand. (cx, cz) is the middle of its front, (fx, fz) points at the pitch. */
@@ -115,7 +131,7 @@ public final class Place {
                 int sc = ((k / 7 + i / 3) & 1) == 0 ? seat : seat2;
                 if (rows > 8) { m.quad(x - sx * 0.22f - fx * 0.1f, y + 0.02f, z - sz * 0.22f - fz * 0.1f, x + sx * 0.22f - fx * 0.1f, y + 0.02f, z + sz * 0.22f - fz * 0.1f, x + sx * 0.22f - fx * 0.2f, y + 0.6f, z + sz * 0.22f - fz * 0.2f, x - sx * 0.22f - fx * 0.2f, y + 0.6f, z - sz * 0.22f - fz * 0.2f, sc, sc); }
                 else m.box(x - 0.21f, y, z - 0.16f, x + 0.21f, y + 0.36f, z + 0.16f, sc);
-                if (r.chance(fill)) { if (rows > 8 && (i > 2 || cz > 10)) fan(x + fx * 0.05f, y + 0.02f, z + fz * 0.05f); else person(x - fx * 0.02f, y + 0.36f, z - fz * 0.02f, true, (float) Math.atan2(fx, fz), rows > 6 || cz > 20 || i > 1 ? 1 : 0); }
+                if (r.chance(fill)) { if (rows > 8 && (i > 2 || cz > 10)) fan(x + fx * 0.05f, y + 0.02f, z + fz * 0.05f, fx, fz); else person(x - fx * 0.02f, y + 0.36f, z - fz * 0.02f, true, (float) Math.atan2(fx, fz), rows > 6 || cz > 20 || i > 1 ? 1 : 0); }
             }
         }
         if (roof != 0) {
@@ -393,9 +409,9 @@ public final class Place {
     // ------------------------------------------------------------------ grounds
 
     private void bay() {
-        light(0.62f, 0.30f, 0xFFDDAE, 2.7f, 0x9FBBD6, 0.62f, 0x6F6A48);
-        sky(0x4C86B4, 0x9CC3D2, 0xFBE3BC, 0xFFCF8E); cloud = 0.44f; haze = 0.0062f;
-        grass(0x56743A, 0x64833F, 0xC2A878); waves = 0.7f; birds = 0.25f; crowd = 0.25f; birdsCount = 7;
+        sun(0.62f, 0.30f);
+        cloud = 0.44f;
+        waves = 0.7f; birds = 0.25f; crowd = 0.25f; birdsCount = 7;
         water(-420, -460, 420, -34, -0.35f, 0x1F7E98);
         ridge(330, -1.5f, -0.25f, 34, 0.5f, 4, 0x5F8F84, 0x8FB49A, -1); ridge(380, 0.35f, 1.5f, 46, 0.4f, 9, 0x6E9A95, 0xA3BFB0, -1);
         // Quay, lighthouse and its rock.
@@ -412,7 +428,7 @@ public final class Place {
         // Beach huts.
         int[] hut = {0xF2A24B, 0x3F8FA8, 0xE86F53, 0xF3E4C2, 0x5DA58C};
         for (int i = 0; i < 9; i++) { float x = -36 + i * 9 + (i > 3 ? 4.5f : 0); if (Math.abs(x) < 7) continue; house(x, -25, 3, 3, 2.4f, hut[i % 5], U.mix(hut[(i + 2) % 5], 0xFFFFFF, 0.25f), false, 0); }
-        m = near; boards(0x2C7F93, 0xF3E7CE, 0xFBF6EA); folkLine(-14, -7.2f, 14, -7.2f, 0.55f); folkLine(-30.8f, 4, -30.8f, 38, 0.35f); folkLine(30.8f, 4, 30.8f, 38, 0.35f);
+        m = near; boards(0x2C7F93, 0xF3E7CE, 0xFBF6EA);
         m = far; string(-11, 6.0f, -14, 11, 6.0f, -14, 26, new int[]{0xE86F53, 0xF6E3B4, 0x3F8FA8, 0xF2A24B}, false);
         houseWall = PLASTER;
         // The far end, seen when keeping goal: old town over the water.
@@ -420,13 +436,13 @@ public final class Place {
         house(9, 72, 5, 5, 15, 0xF7F2E8, 0x3F8FA8, false, 0);
         for (int i = 0; i < 8; i++) palm(-38 + i * 11, 50, r.range(0.9f, 1.2f), r.range(-1, 1));
         ridge(150, 2.0f, 4.3f, 30, 0.4f, 21, 0x6F9E6C, 0x9CBF86, 0);
-        folkLine(-20, 47, 20, 47, 0.4f);
+       
     }
 
     private void orchard() {
-        light(-1.45f, 0.52f, 0xFFEBC8, 2.6f, 0xA6C4E4, 0.62f, 0x6E7444);
-        sky(0x3F7DBA, 0x92BEDD, 0xE6EBDD, 0xFFE3B0); cloud = 0.50f; haze = 0.004f;
-        grass(0x567A34, 0x66893C, 0x6E8C42); birds = 1; crowd = 0.2f; drift = 1; birdsCount = 4;
+        sun(-1.45f, 0.52f);
+        cloud = 0.50f;
+        birds = 1; crowd = 0.2f; drift = 1; birdsCount = 4;
         ridge(240, -1.8f, 1.8f, 34, 0.25f, 5, 0x7DAE62, 0xA9CB85, 0); ridge(130, -1.4f, -0.1f, 15, 0.2f, 12, 0x6FA553, 0x93C06C, 0); ridge(140, 0.15f, 1.5f, 17, 0.2f, 15, 0x78AC58, 0x9CC574, 0);
         // Church.
         of(STONE); houseWall = STONE;
@@ -441,8 +457,8 @@ public final class Place {
         house(8, -46, 9, 6.5f, 5.2f, walls[0], 0xB5643F, true, 0); house(21, -50, 8, 7, 5.4f, walls[1], 0x9C5A44, true, 0); house(-25, -48, 9, 7, 5.2f, walls[2], 0xA8694A, true, 0); house(36, -44, 8, 6, 3, walls[0], 0xB5643F, true, 0); house(-39, -42, 8, 6, 5.2f, walls[1], 0x8F5A48, true, 0);
         for (int i = 0; i < 9; i++) { float x = -40 + i * 10 + r.range(-1, 1); tree(x, -19 + r.range(-1, 1), r.range(0.95f, 1.2f), 0x5E9E42, 0x6E5138, (i & 1) == 0 ? 0xD8412F : 0xE8B23F); }
         for (int i = 0; i < 9; i++) tree(-36 + i * 10 + r.range(-1.5f, 1.5f), -29 + r.range(-1.5f, 1.5f), r.range(1.0f, 1.35f), 0x6BA84B, 0x6E5138, (i & 1) == 0 ? 0xE8B23F : 0xD8412F);
-        m = near; stoneWall(-31, -10.6f, 31, -10.6f, 1.0f, 0xB4A992); boards(0x3F7D4E, 0xF3EAD3, 0xFBF6EA); folkLine(-13, -8.2f, 13, -8.2f, 0.5f); bench(-9, -7.0f, 0x8B6A48); bench(9, -7.0f, 0x8B6A48);
-        stoneWall(-33, -10, -33, 46, 1, 0xB4A992); stoneWall(33, -10, 33, 46, 1, 0xB4A992); folkLine(-31, 4, -31, 38, 0.25f); folkLine(31, 4, 31, 38, 0.25f);
+        m = near; stoneWall(-31, -10.6f, 31, -10.6f, 1.0f, 0xB4A992); boards(0x3F7D4E, 0xF3EAD3, 0xFBF6EA); bench(-9, -7.0f, 0x8B6A48); bench(9, -7.0f, 0x8B6A48);
+        stoneWall(-33, -10, -33, 46, 1, 0xB4A992); stoneWall(33, -10, 33, 46, 1, 0xB4A992);
         m = far; stoneWall(-33, 47, 33, 47, 1, 0xB4A992);
         for (int i = 0; i < 10; i++) tree(-42 + i * 9.3f, 54 + r.range(-2, 3), r.range(1, 1.4f), i % 3 == 0 ? 0xE9A9B5 : 0x64A447, 0x6E5138, 0);
         house(-14, 66, 10, 7, 5.4f, walls[0], 0xB5643F, true, 0); house(12, 70, 12, 8, 4.2f, 0xA84F3C, 0x6E5A50, true, 0); m.lathe(25, 0, 68, 14, 0xC9B79A, 0xB9A586, 0, 3, 10, 2.6f, 10.1f, 3, 13, 0.1f);
@@ -451,9 +467,9 @@ public final class Place {
     }
 
     private void kite() {
-        light(2.05f, 0.70f, 0xFFF3DC, 2.5f, 0x9CC2EE, 0.62f, 0x6C7A48);
-        sky(0x2A6DB4, 0x79B0DE, 0xD3E4EA, 0xFFF0D0); cloud = 0.56f; haze = 0.0030f;
-        grass(0x527636, 0x60863E, 0x67863F); birds = 0.6f; crowd = 0.15f; drift = 1;
+        sun(2.05f, 0.70f);
+        cloud = 0.56f;
+        birds = 0.6f; crowd = 0.15f; drift = 1;
         ridge(420, -3.2f, 3.2f, 150, 0.9f, 8, 0x6F8FA8, 0xEEF4F8, -30); ridge(250, -2f, 2f, 62, 0.6f, 3, 0x5E9468, 0x86AE86, -20); ridge(130, -1.6f, 1.6f, 20, 0.25f, 14, 0x63A552, 0x8CC26C, -7);
         // Terraces stepping away below, a windmill on the next rise.
         for (int i = 0; i < 7; i++) { float z = -26 - i * 7; int c = (i & 1) == 0 ? 0x7DBB5C : 0x92C766; m.box(-70, -2 - i * 1.3f, z - 7, 70, -0.6f - i * 1.3f, z, 0x8F7F5E, c); }
@@ -470,7 +486,7 @@ public final class Place {
         }
         for (int i = 0; i < 18; i++) bush(-40 + i * 4.7f, -14 + r.range(-2, 2), r.range(0.8f, 1.3f), 0x5D9E48);
         for (int s = -1; s <= 1; s += 2) { cypress(s * 12, -17, 1.1f, 0x4C8A4C); cypress(s * 14.5f, -18, 0.9f, 0x4C8A4C); tree(s * 26, -18, 1.3f, 0x6BAA4C, 0x6E5138, 0); }
-        m = near; fence(-32, -9.5f, 32, -9.5f, 1.1f, 0xF1E9D8, 2); boards(0xE4A63C, 0xF6F0E0, 0xFFFFFF); folkLine(-12, -8, 12, -8, 0.42f); fence(-33, -9, -33, 46, 1.1f, 0xF1E9D8, 2); fence(33, -9, 33, 46, 1.1f, 0xF1E9D8, 2); folkLine(-31.5f, 4, -31.5f, 38, 0.2f);
+        m = near; fence(-32, -9.5f, 32, -9.5f, 1.1f, 0xF1E9D8, 2); boards(0xE4A63C, 0xF6F0E0, 0xFFFFFF); fence(-33, -9, -33, 46, 1.1f, 0xF1E9D8, 2); fence(33, -9, 33, 46, 1.1f, 0xF1E9D8, 2);
         m = far; fence(-33, 46, 33, 46, 1.1f, 0xF1E9D8, 2);
         for (int i = 0; i < 8; i++) tree(-42 + i * 12, 58 + r.range(-3, 4), r.range(1, 1.5f), 0x62A548, 0x6E5138, 0);
         house(-7, 64, 9, 6, 3.2f, 0xF4EDDC, 0xB5643F, true, 0); house(16, 68, 7, 6, 3.0f, 0xF4EDDC, 0x7E8E9E, true, 0);
@@ -478,9 +494,9 @@ public final class Place {
     }
 
     private void foundry() {
-        light(1.05f, 0.27f, 0xFFB673, 2.7f, 0x8F9FBE, 0.60f, 0x6A5538);
-        sky(0x4E6F98, 0xA3A9AE, 0xF7CB94, 0xFFAE60); cloud = 0.52f; cloudCol = 0xFFEBD4; haze = 0.0105f;
-        grass(0x5A7238, 0x687F40, 0x7D6B4C); crowd = 0.4f; birds = 0.3f; drift = 2; birdsCount = 5;
+        sun(1.05f, 0.27f);
+        cloud = 0.52f;
+        crowd = 0.4f; birds = 0.3f; drift = 2; birdsCount = 5;
         int brick = 0xA5533C, b2 = 0x8E4634;
         of(BRICK);
         // The works: saw-tooth sheds, chimneys, a water tower.
@@ -497,19 +513,18 @@ public final class Place {
         m.lathe(4.7f, 15, -50.7f, 20, 0x4F7F86, 0x7FA9A8, 0, 0.4f, 0.9f, 2.3f, 1.2f, 2.45f, 4.6f, 2.45f, 4.7f, 2.6f, 6.0f, 0.2f);
         for (int i = 0; i < 8; i++) { float x = -38 + i * 11 + r.range(-1, 1); if (Math.abs(x) < 4) x += 6; tree(x, -17 + r.range(-2, 1), r.range(1.0f, 1.35f), new int[]{0xD98A34, 0xC4602E, 0xE0B040}[i % 3], 0x5A4334, 0); }
         ridge(260, -1.7f, 1.7f, 26, 0.3f, 6, 0x7F8C82, 0xA9ACA0, 0);
-        m = near; boards(0x31485E, 0xC4602E, 0xE9DFC8); stand(-17, -8.5f, 0, 1, 15, 4, 0.6f, 0x9A9084, 0x31485E, 0xC4602E, 0); stand(17, -8.5f, 0, 1, 15, 4, 0.6f, 0x9A9084, 0xC4602E, 0x31485E, 0); folkLine(-8, -7.6f, 8, -7.6f, 0.75f);
-        folkLine(-31, 4, -31, 38, 0.5f); folkLine(31, 4, 31, 38, 0.5f);
+        m = near; boards(0x31485E, 0xC4602E, 0xE9DFC8);
+       
         m = far; for (int s = -1; s <= 1; s += 2) { floodlight(s * 24, -13, 15, 0x4D5560, true); floodlight(s * 31, 47, 15, 0x4D5560, true); m.mat = BRICK; for (int i = 0; i < 5; i++) { m.box(s * 40 - 5, 0, i * 10, s * 40 + 5, 7 + (i % 3) * 1.6f, i * 10 + 9.4f, (i & 1) == 0 ? brick : b2, 0x6E6A66); } m.mat = 0; }
-        stand(0, 48, 0, -1, 44, 6, 0.6f, 0x9A9084, 0x31485E, 0xC4602E, 0x4D5A66);
         m.mat = BRICK;
         for (int i = 0; i < 10; i++) { float x = -50 + i * 11, h = r.range(9, 16); m.box(x, 0, 64, x + 9.5f, h, 76, (i & 1) == 0 ? b2 : brick, 0x6E6A66); for (int f = 0; f < (int) (h / 3) - 1; f++) for (int k = 0; k < 3; k++) { m.kind = GLOW; m.box(x + 1.2f + k * 2.8f, 2 + f * 3, 63.9f, x + 2.7f + k * 2.8f, 4 + f * 3, 64, r.chance(0.35f) ? 0xFFC876 : 0x7E939C); m.kind = PLAIN; } }
         m.lathe(-16, 0, 84, 14, dark(brick, 0.1f), brick, 0, 2, 30, 1.2f); m.lathe(18, 0, 88, 14, dark(brick, 0.1f), brick, 0, 2, 34, 1.2f); m.mat = 0;
     }
 
     private void fort() {
-        light(-0.72f, 0.24f, 0xFFAE62, 2.8f, 0xA79CB4, 0.60f, 0x8A6236);
-        sky(0x4C78A8, 0xDDB488, 0xFFD08A, 0xFFAA50); cloud = 0.36f; cloudCol = 0xFFE6CC; haze = 0.0090f;
-        grass(0x5E783C, 0x6C8544, 0xC49A62); crowd = 0.45f; birds = 0.25f; drift = 4; birdsCount = 6;
+        sun(-0.72f, 0.24f);
+        cloud = 0.36f;
+        crowd = 0.45f; birds = 0.25f; drift = 4; birdsCount = 6;
         int wall = 0xE2AE6E, w2 = 0xD09A5C;
         ridge(300, -3.2f, 3.2f, 46, 0.5f, 7, 0xC89260, 0xE8BE8C, -4); ridge(180, -1.4f, 1.4f, 20, 0.3f, 17, 0xD6A468, 0xF0CC96, -2);
         of(STONE);
@@ -529,11 +544,10 @@ public final class Place {
         dome(-17, -48, 6, 9, 0xF3E3C2, 0x3E8C93); dome(16, -52, 7.5f, 11, 0xF3E3C2, 0xD9A23E); m.lathe(27, 0, -50, 12, 0xF0D9AE, 0xF3E3C2, 0, 1.5f, 19, 1.1f, 19.2f, 1.8f, 20, 1.8f, 20.1f, 0.9f, 22.5f, 0.9f, 25, 0.05f); m.lathe(-29, 0, -50, 12, 0xF0D9AE, 0xF3E3C2, 0, 1.5f, 16, 1.1f, 16.2f, 1.8f, 17, 1.8f, 17.1f, 0.9f, 19.5f, 0.9f, 22, 0.05f); of(0);
         for (int s = -1; s <= 1; s += 2) { palm(s * 11, -17, 1.25f, s * 0.8f); palm(s * 14.5f, -20, 1.0f, -s * 0.6f); palm(s * 23, -18, 1.3f, s); palm(s * 34, -16, 1.1f, -s); }
         m = near; boards(0x2F7F86, 0xF3E3C2, 0xD9A23E);
-        for (int i = 0; i < 8; i++) { float x = -26.5f + i * 7.2f; if (Math.abs(x + 1.2f) < 4) continue; int c = new int[]{0xD9573F, 0xF3E3C2, 0x2F7F86, 0xE8A93A}[i % 4]; for (int k = 0; k < 4; k++) m.pole(x + (k & 1) * 4, 0, -12.5f + (k >> 1) * 2.6f, x + (k & 1) * 4, 2.6f, -12.5f + (k >> 1) * 2.6f, 0.05f, 5, 0x8A6242); for (int k = 0; k < 8; k++) m.quad(x - 0.3f + k * 0.575f, 2.5f, -9.4f, x + 0.275f + k * 0.575f, 2.5f, -9.4f, x + 0.275f + k * 0.575f, 3.3f, -12.8f, x - 0.3f + k * 0.575f, 3.3f, -12.8f, (k & 1) == 0 ? c : 0xFBF4E4, (k & 1) == 0 ? c : 0xFBF4E4); m.box(x, 0, -10.6f, x + 4, 0.9f, -10, 0xA87848, 0xC89A62); }
-        folkLine(-15, -7.4f, 15, -7.4f, 0.7f); folkLine(-31, 4, -31, 38, 0.45f); folkLine(31, 4, 31, 38, 0.45f);
+       
         m = far; for (int s = -1; s <= 1; s += 2) { m.mat = STONE; m.box(s * 37 - 1.5f, 0, -28, s * 37 + 1.5f, 6.5f, 56, w2, wall); m.mat = 0; for (int i = 0; i < 4; i++) palm(s * 33.5f, 4 + i * 12, r.range(1, 1.2f), -s * 0.7f); }
         m.mat = STONE; m.box(-38, 0, 54, 38, 7, 57, w2, wall); for (float x = -37.6f; x < 37; x += 1.9f) m.box(x, 7, 54, x + 1.1f, 8, 54.5f, wall, wall); tower(-20, 55, 3.4f, 13, wall, 0xC8643F); tower(20, 55, 3.4f, 13, wall, 0x3E8C93); m.mat = PLASTER; dome(0, 72, 8, 12, 0xF3E3C2, 0x3E8C93); m.mat = 0;
-        for (int i = 0; i < 6; i++) palm(-27 + i * 11, 49, r.range(1, 1.3f), r.range(-1, 1)); folkLine(-24, 47, 24, 47, 0.5f);
+        for (int i = 0; i < 6; i++) palm(-27 + i * 11, 49, r.range(1, 1.3f), r.range(-1, 1));
     }
 
     private void tower(float x, float z, float rad, float h, int c, int roof) {
@@ -550,10 +564,9 @@ public final class Place {
     }
 
     private void rooftop() {
-        light(-0.55f, 0.20f, 0xFF9A76, 1.9f, 0x7C82BE, 0.75f, 0x4A4668);
-        sky(0x1E2A5E, 0x6E4F8A, 0xF59468, 0xFF9E62); cloud = 0.48f; cloudCol = 0xFFB59E; haze = 0.0042f; night = 0.18f;
-        grass(0x39704C, 0x437C54, 0x3C4460); crowd = 0.35f; birds = 0; drift = 0;
-        folk = new int[]{0xE8E2D4, 0xE86F53, 0x4A66B0, 0xE8B04A, 0x35A095, 0x9A5CA8, 0x2B3350, 0xC9CED6};
+        sun(-0.55f, 0.20f);
+        cloud = 0.48f;
+        crowd = 0.35f; birds = 0; drift = 0;
         of(CONCRETE);
         // The city, near blocks to far silhouettes.
         for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 26; i++) {
@@ -581,38 +594,37 @@ public final class Place {
         m.lathe(-13.9f, 3, -13.4f, 16, 0x8A5A48, 0xA06A52, 0, 2.1f, 4, 2.05f, 4.05f, 2.35f, 5.8f, 0.1f);
         m.box(11, 0, -15.8f, 18, 3.6f, -12, 0x6A6E92, 0x8488AA); m.box(13, 0, -12.02f, 14.4f, 2.2f, -11.9f, 0xE86F53); m.kind = GLOW; m.box(15.4f, 1.3f, -12.02f, 17, 2.4f, -11.9f, 0xFFD489); m.kind = PLAIN; m.pole(17, 3.6f, -14, 17, 9, -14, 0.07f, 5, 0x3A3F5C); m.blob(16, 4.4f, -14, 0.9f, 0.8f, 10, 0xC9CED6, 0xE6E9EE);
         for (int i = 0; i < 8; i++) { float x = -29 + i * 8.2f; m.box(x - 1.2f, 0, -16, x + 1.2f, 0.7f, -14.9f, 0x8A5A48, 0x4A3A34); bush(x, -15.4f, 0.85f, 0x3F8A5E); }
-        m = near; boards(0x3D4A86, 0xE86F53, 0xF6E3C4); folkLine(-10, -8.2f, 10, -8.2f, 0.7f); folkLine(-31, 4, -31, 38, 0.45f); folkLine(31, 4, 31, 38, 0.45f);
+        m = near; boards(0x3D4A86, 0xE86F53, 0xF6E3C4);
+        m = far;
         for (int i = 0; i <= 10; i++) { float x = -20 + i * 4; m.pole(x, 0, -10.4f, x, 6.5f, -10.4f, 0.06f, 5, 0x2C3150); }
         for (int k = 1; k <= 3; k++) m.pole(-20, k * 2.15f, -10.4f, 20, k * 2.15f, -10.4f, 0.035f, 4, 0x2C3150);
         m = far; string(-20, 6.5f, -10.4f, 0, 6.5f, -10.4f, 16, null, true); string(0, 6.5f, -10.4f, 20, 6.5f, -10.4f, 16, null, true);
         for (int s = -1; s <= 1; s += 2) { floodlight(s * 21, -11, 9, 0x2C3150, true); floodlight(s * 30, 48, 9, 0x2C3150, true); }
-        string(-30, 8, 48, 30, 8, 48, 34, null, true); folkLine(-22, 47, 22, 47, 0.5f); for (int i = 0; i < 7; i++) { float x = -27 + i * 9; m.box(x - 1.2f, 0, 49, x + 1.2f, 0.7f, 50, 0x8A5A48, 0x4A3A34); bush(x, 49.5f, 0.85f, 0x3F8A5E); }
+        string(-30, 8, 48, 30, 8, 48, 34, null, true); for (int i = 0; i < 7; i++) { float x = -27 + i * 9; m.box(x - 1.2f, 0, 49, x + 1.2f, 0.7f, 50, 0x8A5A48, 0x4A3A34); bush(x, 49.5f, 0.85f, 0x3F8A5E); }
     }
 
     private void lake() {
-        light(-2.3f, 0.80f, 0xD4E2FF, 1.7f, 0x6E8CC8, 0.62f, 0x5C6E9C);
-        sky(0x081230, 0x18305E, 0x3C6590, 0x9FC4F0); cloud = 0.22f; cloudCol = 0x6D86B4; haze = 0.0045f; night = 1; aurora = 1; snow = 1;
-        grass(0x3E6E54, 0x487A5C, 0xCAD6EA); line = 0xFFD06A; crowd = 0.25f; birds = 0; waves = 0.3f; drift = 3; houseWall = PLANKS;
-        folk = new int[]{0xD9573F, 0xE8B04A, 0x4A7FB0, 0xF2EDE0, 0x5C8F6B, 0xB05A7A};
+        sun(-2.3f, 0.80f);
+        cloud = 0.22f; aurora = 1;
+        crowd = 0.25f; birds = 0; waves = 0.3f; drift = 3; houseWall = PLANKS;
         ridge(330, -3.2f, 3.2f, 105, 0.95f, 2, 0x4A6690, 0xDDE8F8, -10); ridge(190, -2.0f, 2.0f, 30, 0.4f, 11, 0x35557A, 0x86A2C4, -3);
         water(-160, -150, 160, -33, -0.15f, 0x274E7C);
         for (int i = 0; i < 34; i++) { float x = -62 + i * 3.8f; if (Math.abs(x) < 8.5f && i % 3 != 0) continue; pine(x + r.range(-1, 1), -19 + r.range(-6, 2) - (Math.abs(x) < 10 ? 6 : 0), r.range(1.0f, 1.9f), 0x2E6250, r.range(0.4f, 0.8f)); }
         // A cabin with lit windows, and a jetty.
         house(9.5f, -27, 7, 5, 3.4f, 0x7A5238, 0xEAF1FB, true, 0xFFCB83); m.box(-3.2f, 0, -46, -1.4f, 0.3f, -30, 0x6A4C38, 0x8A6A50);
         for (int i = 0; i < 24; i++) m.blob(r.range(-34, 34), -0.05f, r.range(-15, -11), r.range(0.8f, 2.0f), 0.32f, 9, 0xBFD0EA, 0xEEF4FD);
-        m = near; boards(0x274E7C, 0xD9573F, 0xEAF1FB); folkLine(-12, -7.8f, 12, -7.8f, 0.5f); folkLine(-31, 4, -31, 38, 0.3f); folkLine(31, 4, 31, 38, 0.3f); fence(-32, -9.6f, 32, -9.6f, 1.1f, 0x7A5C48, 2);
+        m = near; boards(0x274E7C, 0xD9573F, 0xEAF1FB); fence(-32, -9.6f, 32, -9.6f, 1.1f, 0x7A5C48, 2);
         for (int i = 0; i < 13; i++) { float x = -30 + i * 5; m.blob(x, 1.15f, -9.6f, 0.13f, 0.6f, 6, 0xEEF4FD, 0xFFFFFF); }
         m = far; for (int s = -1; s <= 1; s += 2) { floodlight(s * 17, -12, 12, 0x3A4A66, true); floodlight(s * 30, 46, 12, 0x3A4A66, true); for (int i = 0; i < 14; i++) pine(s * (38 + r.range(0, 12)), -8 + i * 4.5f, r.range(1, 1.8f), 0x2E6250, r.range(0.4f, 0.8f)); }
         for (int i = 0; i < 26; i++) pine(-50 + i * 4 + r.range(-1, 1), 56 + r.range(0, 10), r.range(1.1f, 2f), 0x2E6250, r.range(0.4f, 0.8f));
-        house(-12, 53, 8, 5, 3.4f, 0x7A5238, 0xEAF1FB, true, 0xFFCB83); house(14, 54, 7, 5, 3.2f, 0x8A5A40, 0xEAF1FB, true, 0xFFCB83); folkLine(-22, 47, 22, 47, 0.4f); string(-30, 7, 47.5f, 30, 7, 47.5f, 34, null, true);
+        house(-12, 53, 8, 5, 3.4f, 0x7A5238, 0xEAF1FB, true, 0xFFCB83); house(14, 54, 7, 5, 3.2f, 0x8A5A40, 0xEAF1FB, true, 0xFFCB83); string(-30, 7, 47.5f, 30, 7, 47.5f, 34, null, true);
         for (int i = 0; i < 20; i++) m.blob(r.range(-34, 34), -0.05f, r.range(48.5f, 52), r.range(0.8f, 2.0f), 0.32f, 9, 0xBFD0EA, 0xEEF4FD);
     }
 
     private void crescent() {
-        light(2.6f, 1.0f, 0xFFF6E6, 2.3f, 0x8E9CD0, 0.62f, 0x586058);
-        sky(0x090D26, 0x1A2450, 0x474680, 0xB9A6E0); cloud = 0.30f; cloudCol = 0x5C5F8E; haze = 0.0030f; night = 0.85f;
-        grass(0x437A3A, 0x4F8843, 0x2C5A38); crowd = 1; birds = 0; drift = 0;
-        folk = new int[]{0xF0A53A, 0xF6EEDC, 0x2B3A6B, 0xE86F53, 0x8FA6D8, 0xF0A53A, 0x2B3A6B};
+        sun(2.6f, 1.0f);
+        cloud = 0.30f;
+        crowd = 1; birds = 0; drift = 0;
         int con = 0x7E869E, a = 0x2B3A6B, b = 0xF0A53A, roof = 0xE9ECF4;
         m = near; boards(0x2B3A6B, 0xF0A53A, 0xF6EEDC);
         m = far;

@@ -26,15 +26,31 @@ public final class Look {
     void slots(float[] s) {
         int sk = SKIN[skin % SKIN.length], hc = HAIR[hairColor % HAIR.length];
         set(s, Figure.SKIN, sk); set(s, Figure.HAIR, hair == 7 ? U.mix(hc, sk, 0.45f) : hc); set(s, Figure.SHIRT, shirt); set(s, Figure.TRIM, trim); set(s, Figure.SHORTS, shorts); set(s, Figure.SOCKS, socks);
-        set(s, Figure.BOOTS, boots); set(s, Figure.SOLE, U.luma(boots) > 0.5f ? U.mix(boots, 0x20222A, 0.6f) : boots2); set(s, Figure.DARK, 0x2A2020); set(s, Figure.SLEEVE, pattern == 5 ? shirt2 : shirt);
+        set(s, Figure.BOOTS, boots); set(s, Figure.SOLE, U.mix(boots, U.luma(boots) > 0.5f ? 0x20222A : 0xFFFFFF, 0.35f)); set(s, Figure.DARK, 0x2A2020); set(s, Figure.SLEEVE, pattern == 5 ? shirt2 : shirt);
         set(s, Figure.GLOVE, gloves); set(s, Figure.GLOVE2, gloves2); set(s, Figure.EYE, 0xF8F5F0); set(s, Figure.LACE, U.luma(boots) > 0.55f ? boots2 : 0xF1EEE6); set(s, Figure.BOOT2, boots2); set(s, Figure.BROW, U.mix(hc, 0x1A1210, 0.35f));
+    }
+
+    /** The pigment of one part of the clothes; any picks among the colours of a pattern. */
+    int of(int slot, float any) {
+        switch (slot) {
+            case Figure.SHIRT: case Figure.SLEEVE: return pattern != 0 && any < 0.4f ? shirt2 : shirt;
+            case Figure.SHORTS: return shorts; case Figure.SOCKS: return any < 0.2f ? trim : socks;
+            case Figure.GLOVE: return gloves; case Figure.GLOVE2: return gloves2; case Figure.BOOTS: case Figure.SOLE: return boots2;
+            default: return trim;
+        }
     }
 
     /** Iris: mostly browns, lighter for lighter hair and skin. */
     int eyes() { return new int[]{0x4A2E1C, 0x5B7F9A, 0x5E7A4A, 0x6B4526, 0x3A2316, 0x35200F}[skin >= 3 ? 3 + (skin + number) % 3 : (skin * 2 + hairColor + number) % 4]; }
 
+    /** Whichever of these stands out best from the shirt. */
     int numberColor() {
-        int bodyCol = pattern == 0 || pattern == 5 || pattern == 6 || pattern == 4 ? shirt : U.mix(shirt, shirt2, 0.4f);
-        return U.luma(bodyCol) > 0.55f ? 0x232A3C : 0xFBF7EE;
+        boolean both = pattern != 0 && pattern != 4 && pattern != 5 && pattern != 6; int best = trim; float most = -1;
+        for (int c : new int[]{trim, shorts, 0x2A2433, 0xFFF8EA}) {
+            float d = both ? Math.min(U.colorDist(c, shirt), U.colorDist(c, shirt2)) : U.colorDist(c, shirt);
+            if (c == trim && d > 170) return c;
+            if (d > most) { most = d; best = c; }
+        }
+        return best;
     }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hockey in Style</string>
+    <color name="deep">#0B2A33</color>
+    <style name="Game" parent="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/deep</item>
+    </style>
+</resources>

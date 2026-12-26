@@ -87,7 +87,9 @@ public final class Save {
 
     public Gear wears(int kind) { return Gear.ALL[kind][worn[kind]]; }
 
-    public Look me(boolean inGoal) {
+    public Look me(boolean inGoal) { return me(inGoal, 0x6ABF6A); }
+    /** other: what the rivals wear, which a goalkeeper must not be mistaken for. */
+    public Look me(boolean inGoal, int other) {
         Look l = new Look();
         l.skin = skin; l.hair = hair; l.hairColor = hairColor; l.number = number; l.face = face; l.beard = beard;
         for (int k = 0; k < Gear.KINDS; k++) wears(k).wear(l);
@@ -95,7 +97,8 @@ public final class Save {
             // Your colours, the other way round, so the goalkeeper is easy to pick out.
             l.keeper = true; int s = l.shirt, best = l.shirt2;
             // Whichever of your colours is easiest to see against the grass and is not the players' own shirt.
-            for (int c : new int[]{l.shirt2, l.trim, 0xF0A53A}) if (Math.min(U.colorDist(c, 0x4A9A58), U.colorDist(c, s)) > Math.min(U.colorDist(best, 0x4A9A58), U.colorDist(best, s)) + 12) best = c;
+            int most = -1;
+            for (int c : new int[]{l.shirt2, l.trim, 0x22B8CF, 0xFF8A1E, 0xE81E7F, 0x8E3FD8}) { int d = (int) Math.min(U.colorDist(c, other), Math.min(U.colorDist(c, 0x6ABF6A), U.colorDist(c, s))); if (d > most) { most = d; best = c; } }
             l.shirt = best; l.pattern = 0; l.trim = s; l.socks = l.shirt;
         }
         return l;

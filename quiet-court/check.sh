@@ -6,7 +6,7 @@
 #   ./check.sh plans       one idea at a time against every rival: does good strategy win?
 #   ./check.sh balance     computer against computer, for tuning
 #   ./check.sh pictures    draws screens to build/pictures.png (needs gcc, libegl-dev, libgles-dev and Mesa)
-#   ./check.sh font        remakes assets/font.bin (needs fonts-quicksand)
+#   ./check.sh font        remakes assets/font.bin (needs fonts-quicksand, and Barlow Semi Condensed in $BARLOW)
 set -eu
 cd "$(dirname "$0")"
 D=build/desktop
@@ -18,7 +18,7 @@ case "${1:-checks}" in
   pupils) java -cp $D qc.desktop.Pupils ;;
   plans) java -cp $D qc.desktop.Plans 8 ;;
   balance) java -cp $D qc.desktop.Balance 40 ;;
-  font) F=/usr/share/fonts/truetype/quicksand; java -cp $D qc.desktop.BakeFont $F/Quicksand-Medium.ttf $F/Quicksand-Bold.ttf assets/font.bin ;;
+  font) java -cp $D qc.desktop.BakeFont "$BARLOW/BarlowSemiCondensed-Medium.ttf" /usr/share/fonts/truetype/quicksand/Quicksand-Bold.ttf "$BARLOW/BarlowSemiCondensed-Bold.ttf" assets/font.bin ;;
   pictures)
     J=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
     gcc -O2 -shared -fPIC -I"$J/include" -I"$J/include/linux" desktop/glshim.c -o build/libglshim.so -lEGL -lGLESv2

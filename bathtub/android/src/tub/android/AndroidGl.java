@@ -111,6 +111,36 @@ final class AndroidGl implements Gl {
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
     }
 
+    private int canvas, frame;
+
+    @Override
+    public int canvas(int w, int h) {
+        if (canvas != 0) deleteTexture(canvas);
+        if (frame == 0) { GLES20.glGenFramebuffers(1, one, 0); frame = one[0]; }
+        GLES20.glGenTextures(1, one, 0);
+        canvas = one[0];
+        bind(0, canvas);
+        // Sixteen bits for the warmth, or else ten, or else the usual eight.
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, 0x881A, w, h, 0, GLES20.GL_RGBA, 0x140B, null);
+        nearest();
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frame);
+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, canvas, 0);
+        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, 0x8059, w, h, 0, GLES20.GL_RGBA, 0x8368, null);
+        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        return canvas;
+    }
+    private static void nearest() {
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+    }
+    @Override
+    public void into(boolean c) { GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, c ? frame : 0); }
+
     @Override
     public void clear(float r, float g, float b, float a) {
         GLES20.glClearColor(r, g, b, a);

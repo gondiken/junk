@@ -59,6 +59,7 @@ public final class World {
         this.gl = gl;
         this.s = s;
         quadBuf = gl.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false);
+        glow = new Glow(gl, quadBuf);
         Venue.sails(sailsBase);
         this.font = font;
         fontTex = gl.alphaTexture(font.tw, font.th, font.pixels);
@@ -71,7 +72,7 @@ public final class World {
         leafTex = gl.colorTexture(1024, 1024, leaves(), true);
         rough = gl.target(256, 256, false);
         roughWide = gl.target(1024, 1024, false);
-        faceBig = gl.target(384, 384, true);
+        faceBig = gl.target(768, 768, true);
         faces = gl.target(1536, 1536, false);
         sphere();
     }
@@ -275,6 +276,147 @@ public final class World {
         soft[softN++] = (c >> 16 & 255) / 255f; soft[softN++] = (c >> 8 & 255) / 255f; soft[softN++] = (c & 255) / 255f; soft[softN++] = a;
     }
 
+    /** The ball is weak: it is drawn golden. */
+    public boolean weak;
+    // Where the ball has been, at even moments, like a lamp that flashes
+    private final float[][] shot = new float[40][6];
+    private int shotAt;
+    private float flashIn;
+
+    private void strobe(float x, float y, float z, float r, float dt) {
+        flashIn -= dt;
+        if (flashIn <= 0 && trail && dt > 0) {
+            flashIn += 1 / 24f;
+            if (flashIn < 0) flashIn = 0;
+            float[] q = shot[shotAt++ % shot.length];
+            q[0] = x; q[1] = y; q[2] = z; q[3] = 1; q[4] = r; q[5] = weak ? 1 : 0;
+        }
+        for (float[] q : shot) {
+            if (q[3] <= 0) continue;
+            q[3] -= dt / 0.42f;
+            float a = Math.max(0, q[3]);
+            sprite(q[0], q[1], q[2], q[4] * 0.95f, q[5] > 0 ? 0xFFA010 : 0xF6FFC8, 0.55f * a * a);
+        }
+        // Dark air around a golden ball keeps it apart from orange skies and wooden floors
+        if (weak) sprite(x, y, z, r * 4.6f, 0x0A0814, 0.40f);
+        // A halo keeps the ball itself the brightest thing there is
+        // (held a little nearer than the ball, so that the ground does not cut it)
+        float ux = cam.x - x, uy = cam.y - y, uz = cam.z - z, ul = 2.6f * r / (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+        x += ux * ul; y += uy * ul; z += uz * ul;
+        sprite(x, y, z, r * 2.6f, weak ? 0xFF9A00 : 0xE9FF7A, weak ? 0.50f : 0.22f);
+    }
+
+    // Fine lines that a fast racket draws in the air
+    private static final int H = 170;
+    private final float[][][] last = new float[2][4][6];
+    private final Figure[] lastOf = new Figure[2];
+    private final int[] settled = new int[2];
+    private final float[][][] fan = new float[2][H][8];
+    private final int[] fanAt = new int[2];
+    private final float[] hardT = {9, 9};
+
+    /** A hard stroke has just been hit by 0 (near) or 1 (far). */
+    public void hard(int who) {
+        hardT[who] = 0;
+    }
+
+    /** A smooth curve through b and c. */
+    private static float cat(float a, float b, float c, float d, float t) {
+        return 0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    }
+
+    /** A fine line in the air, px thick, that fades towards its sides. */
+    private void line(float ax, float ay, float az, float bx, float by, float bz, float px, int c, float a0, float a1) {
+        float dx = bx - ax, dy = by - ay, dz = bz - az, ex = cam.x - ax, ey = cam.y - ay, ez = cam.z - az;
+        float cx = dy * ez - dz * ey, cy = dz * ex - dx * ez, cz = dx * ey - dy * ex, l = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+        if (l < 1e-6f) return;
+        float far = (float) Math.sqrt(ex * ex + ey * ey + ez * ez), k = px * cam.w / 720f * far * 2 * cam.tanV / cam.h / l;
+        cx *= k; cy *= k; cz *= k;
+        for (int s = -1; s <= 1; s += 2) {
+            sv(ax, ay, az, 0, 0, 0, c, a0); sv(ax + s * cx, ay + s * cy, az + s * cz, 1, 0, 0, c, a0); sv(bx + s * cx, by + s * cy, bz + s * cz, 1, 0, 0, c, a1);
+            sv(ax, ay, az, 0, 0, 0, c, a0); sv(bx + s * cx, by + s * cy, bz + s * cz, 1, 0, 0, c, a1); sv(bx, by, bz, 0, 0, 0, c, a1);
+        }
+    }
+
+    private void fans(float dt) {
+        for (int i = 0; i < 2; i++) {
+            Figure f = i == 0 ? near : far;
+            if (f == null) continue;
+            float[][] h = last[i];
+            if (lastOf[i] != f) {
+                lastOf[i] = f;
+                settled[i] = 0;
+            }
+            if (dt > 0) {
+                float[] n = h[3];
+                h[3] = h[2]; h[2] = h[1]; h[1] = h[0]; h[0] = n;
+                int o = Figure.RACKET * 12;
+                for (int k = 0; k < 3; k++) {
+                    n[k] = f.bones[o + k * 4 + 1] * 0.12f + f.bones[o + k * 4 + 3];
+                    n[3 + k] = f.bones[o + k * 4 + 1] * 0.66f + f.bones[o + k * 4 + 3];
+                }
+                float d = 0;
+                for (int k = 3; k < 6; k++) d += (h[1][k] - h[2][k]) * (h[1][k] - h[2][k]);
+                float speed = (float) Math.sqrt(d) / dt, show = Math.max(0, Math.min(1, (speed - 7) / 9));
+                // Someone who has just been put in another place has not swung the racket there.
+                if (++settled[i] > 4 && speed < 60) for (int j = 0; j < 4; j++) {
+                    float[] q = fan[i][fanAt[i]];
+                    fanAt[i] = (fanAt[i] + 1) % H;
+                    for (int k = 0; k < 6; k++) q[k] = cat(h[3][k], h[2][k], h[1][k], h[0][k], j / 4f);
+                    q[6] = 1;
+                    q[7] = show;
+                }
+            }
+            int c = 0xFFF4DC;
+            for (int j = 1; j < H; j++) {
+                float[] q = fan[i][(fanAt[i] + j) % H], p = fan[i][(fanAt[i] + j - 1) % H];
+                if (q[6] <= 0) continue;
+                float a = q[6] * q[6] * q[7], b = p[6] * p[6] * p[7];
+                if (a + b < 0.01f) continue;
+                line(p[3], p[4], p[5], q[3], q[4], q[5], 1.5f, c, 0.9f * b, 0.9f * a);
+                line(p[0], p[1], p[2], q[0], q[1], q[2], 1.0f, c, 0.35f * b, 0.35f * a);
+                line(q[0], q[1], q[2], q[3], q[4], q[5], 0.9f, c, 0.10f * a, 0.55f * a);
+            }
+            for (float[] q : fan[i]) q[6] -= dt / 0.42f;
+        }
+    }
+
+    // After a hard stroke the player is seen again where they were 0.1 and 0.2 seconds before
+    private final float[][][] was = new float[2][16][Figure.BONES * 12];
+    private final float[][][] held = new float[2][2][];
+    private int wasAt;
+    private float wasIn;
+
+    private void ghosts(float dt) {
+        wasIn -= dt;
+        boolean keep = wasIn <= 0 && dt > 0;
+        if (keep) {
+            wasIn = Math.max(0, wasIn + 1 / 60f);
+            wasAt++;
+        }
+        for (int i = 0; i < 2; i++) {
+            Figure f = i == 0 ? near : far;
+            if (f == null) continue;
+            if (keep) System.arraycopy(f.bones, 0, was[i][wasAt & 15], 0, f.bones.length);
+            if (hardT[i] == 0) for (int k = 0; k < 2; k++) held[i][k] = was[i][wasAt - 6 - 7 * k & 15].clone();
+            hardT[i] += dt;
+            float a = 1 - hardT[i] / 0.55f;
+            if (a <= 0 || held[i][0] == null) continue;
+            gl.blend(Gl.BLEND_ALPHA);
+            gl.depth(true, true);
+            paint(f.look);
+            s.layer(gl, 0.35f, 0.9f, 0);
+            for (int k = 0; k < 2; k++) {
+                s.fade(gl, a * (k == 0 ? 0.42f : 0.24f));
+                gl.set4v(s.skinBones, Figure.BONES * 3, held[i][k]);
+                f.draw(gl, false);
+            }
+            s.fade(gl, 1);
+            gl.blend(Gl.BLEND_OFF);
+            gl.depth(true, true);
+        }
+    }
+
     /** Round sprite facing the camera. */
     public void sprite(float x, float y, float z, float size, int c, float a) {
         sv(x, y, z, -1, -1, size, c, a); sv(x, y, z, 1, -1, size, c, a); sv(x, y, z, 1, 1, size, c, a);
@@ -326,8 +468,6 @@ public final class World {
     /** Lends the interface the textures it shares with the world. */
     public void lend(Ui ui) {
         ui.noise = noiseTex;
-        ui.leaf = leafTex;
-        ui.grain = grainTex;
         ui.faces = faces[1];
     }
 
@@ -343,7 +483,7 @@ public final class World {
         f.lookX = 0.15f; f.lookY = 1.62f; f.lookZ = 6;
         f.pose(null, 3.14159f - 0.42f, 0.016f, 0);
         gl.into(faceBig);
-        gl.viewport(384, 384);
+        gl.viewport(768, 768);
         gl.clearDepth();
         gl.clearTo((background >> 16 & 255) / 255f, (background >> 8 & 255) / 255f, (background & 255) / 255f, 1);
         float cy = l.female() ? 1.555f : 1.615f, r = 0.19f;
@@ -351,18 +491,18 @@ public final class World {
         gl.blend(Gl.BLEND_OFF);
         gl.depth(true, true);
         gl.cull(false);
-        studio(vp, 0.0008f);
+        studio(vp, 0.0004f);
         colours(l);
         gl.set4v(s.skinBones, Figure.BONES * 3, f.bones);
         f.draw(gl, false);
         f.free(gl);
-        // Half size into its place on the sheet, which smooths the edges
+        // A quarter of the size into its place on the sheet, which smooths the edges
         gl.into(faces);
         gl.viewport(slot % 8 * 192, slot / 8 * 192, 192, 192);
         gl.depth(false, false);
         gl.use(s.blur);
         gl.bindTexture(faceBig[1]);
-        gl.set4(s.blurSet, 0, 0, 0, 1);
+        gl.set4(s.blurSet, 1 / 768f, 0, 0, 1);
         gl.bind(quadBuf, new int[]{2});
         gl.drawTriangles(0, 3);
         gl.into(null);
@@ -578,7 +718,7 @@ public final class World {
         gl.blend(Gl.BLEND_ALPHA);
         gl.use(s.decal);
         gl.setMatrix(s.decalVp, cam.vp);
-        color(s.decalCol, w.lineCol, 0.42f);
+        color(s.decalCol, w.lineCol, 0.16f);
         gl.bindTexture(fontTex);
         gl.bind(decalBuf, new int[]{3, 2});
         gl.drawTriangles(0, decalN);
@@ -611,9 +751,11 @@ public final class World {
                 Figure f = i == 0 ? near : far;
                 if (f == null) continue;
                 paint(f.look);
+                s.layer(gl, i == 0 ? 0.30f : 1.25f, i == 0 ? 1.2f : 1.8f, 0);
                 gl.set4v(s.skinBones, Figure.BONES * 3, f.bones);
                 f.draw(gl, pass == 1);
             }
+            if (pass == 0) ghosts(dt);
             if (pass == 0 && ball != null) {
                 squash = Math.max(0, squash - dt * 9);
                 drawBall(ball, bx, by, bz, br * (1 + 0.16f * squash), br * (1 - 0.34f * squash), dt);
@@ -630,12 +772,22 @@ public final class World {
                 tx[0] = bx; ty[0] = by; tz[0] = bz;
                 trailN = Math.min(tx.length, trailN + 1);
             }
-            if (trail) ribbon(br, Math.min(1, Math.max(0, (ball.speed() - 7) / 20)) * 0.42f);
-        } else trailN = 0;
+            strobe(bx, by, bz, br, dt);
+            if (trail) ribbon(br * 0.55f, Math.min(1, Math.max(0, (ball.speed() - 7) / 20)) * 0.42f);
+        } else {
+            trailN = softN = 0;
+            for (float[] q : shot) q[3] = 0;
+        }
+        fans(dt);
         puffs(dt);
         flyers();
         flushSoft(false);
+        if (finish > 0) glow.finish(cam.w, cam.h, w, finish > 1, portrait ? 0.35f : 0.5f);
     }
+
+    /** 2: colours of dusk and glow, 1: the colours only, for slower phones, 0: neither. */
+    public int finish = 2;
+    private final Glow glow;
 
     private void color(int loc, int c, float a) {
         gl.set4(loc, (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, a);
@@ -718,7 +870,11 @@ public final class World {
         // Columns: side, up and along, turned about the side axis
         float[] m = {dz * wide, s1 * dx * wide, c * dx * wide, x, 0, c * high, -s1 * high, y, -dx * wide, s1 * dz * wide, c * dz * wide, z};
         System.arraycopy(m, 0, ballBones, 0, 12);
+        int fa = feltA, fb = feltB;
+        if (weak) feltA = feltB = 0xFFB428;
         paintBall();
+        feltA = fa; feltB = fb;
+        s.layer(gl, weak ? 2.2f : 1.5f, 0, 0);
         gl.set4v(s.skinBones, 3, ballBones);
         gl.bind(ballBuf, Models.Builder.LAYOUT);
         gl.drawIndexed(ballIndex, 0, ballFaces);
@@ -861,7 +1017,7 @@ public final class World {
         if (k == Venue.P_GULLS) {
             for (int i = 0; i < 5; i++) {
                 float a = time * (0.10f + 0.013f * i) + i * 1.7f, r = 26 + i * 5;
-                float x = (float) Math.cos(a) * r - 4, z = -70 + (float) Math.sin(a) * r * 0.5f, y = 13 + i * 1.6f + (float) Math.sin(a * 3);
+                float x = (float) Math.cos(a) * r - 4, z = -70 + (float) Math.sin(a) * r * 0.5f, y = 7.5f + i * 0.7f + (float) Math.sin(a * 3);
                 float f = 0.55f * (float) Math.sin(time * 3.2f + i * 2);
                 gull(x, y, z, f, 1);
                 gull(x, y, z, f, -1);
@@ -872,8 +1028,8 @@ public final class World {
         for (float[] p : part) {
             if (p[2] > cam.z - 4) continue;
             float tw = 0.5f + 0.5f * (float) Math.sin(time * (0.8f + p[5]) + p[3]);
-            if (k == Venue.P_PETALS) sprite(p[0], p[1], p[2], 0.045f + 0.03f * p[5], p[6] < 0.5f ? 0xF8CBD0 : 0xFCE6E2, 0.85f);
-            else if (k == Venue.P_SNOW) sprite(p[0], p[1], p[2], 0.03f + 0.03f * p[5], 0xF4F8FF, 0.75f);
+            if (k == Venue.P_PETALS) sprite(p[0], p[1], p[2], 0.026f + 0.016f * p[5], p[6] < 0.5f ? 0xE59AA6 : 0xEDB0AC, 0.6f);
+            else if (k == Venue.P_SNOW) sprite(p[0], p[1], p[2], 0.020f + 0.018f * p[5], 0xC4D6F4, 0.55f);
             else if (k == Venue.P_FIREFLIES) sprite(p[0] * 1.2f, p[1] * 0.5f, p[2], 0.05f, 0xFFF1A8, 0.65f * tw);
             else sprite(p[0], p[1], p[2], 0.022f, 0xFFF4D6, 0.5f * tw);
         }

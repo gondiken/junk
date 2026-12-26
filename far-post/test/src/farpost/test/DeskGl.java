@@ -116,7 +116,7 @@ public final class DeskGl implements Gl {
     public void bind(int unit, int tex) { glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, tex); }
     public void viewport(int w, int h) { glViewport(0, 0, w, h); }
     public void clear(float r, float g, float b) { glDepthMask(true); glStencilMask(255); glClearColor(r, g, b, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
-    public void blend(int m) { if (m == 0) glDisable(GL_BLEND); else { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, m == 1 ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE); } }
+    public void blend(int m) { if (m == 0) glDisable(GL_BLEND); else { glEnable(GL_BLEND); glBlendFuncSeparate(GL_SRC_ALPHA, m == 1 ? GL_ONE_MINUS_SRC_ALPHA : GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); } }
     public void depth(boolean t, boolean w) { if (t) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthMask(w); }
     public int[] shadowMap(int size) {
         int t = glGenTextures(), f = glGenFramebuffers();
@@ -134,4 +134,31 @@ public final class DeskGl implements Gl {
     }
     public void beginShadow(int[] m, int size) { glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, 0); glBindFramebuffer(GL_FRAMEBUFFER, m[0]); glViewport(0, 0, size, size); glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(1.5f, 3); }
     public void endShadow(int w, int h) { glDisable(GL_POLYGON_OFFSET_FILL); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); }
+    public void points(int[] m, int first, int n) { if (mute) return; glBindVertexArray(m[0]); glDrawArrays(GL_POINTS, first, n); glBindVertexArray(0); }
+    public void patch(int[] m, int off, ByteBuffer v, int bytes) { glBindBuffer(GL_ARRAY_BUFFER, m[1]); glBufferSubData(GL_ARRAY_BUFFER, off, v); }
+    public int[] target(int w, int h, boolean depth) {
+        int t = glGenTextures();
+        int f = glGenFramebuffers();
+        int z = 0;
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindFramebuffer(GL_FRAMEBUFFER, f);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+        if (depth) {
+            int r = glGenRenderbuffers(); z = r;
+            glBindRenderbuffer(GL_RENDERBUFFER, z); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, z);
+        }
+        int ok = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+        glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        if (ok != GL_FRAMEBUFFER_COMPLETE) throw new RuntimeException("Picture target " + ok);
+        return new int[]{f, t, z, w, h};
+    }
+    public void freeTarget(int[] t) { glDeleteFramebuffers(t[0]); glDeleteTextures(t[1]); if (t[2] != 0) glDeleteRenderbuffers(t[2]); }
+    public void beginTarget(int[] t) { glBindFramebuffer(GL_FRAMEBUFFER, t[0]); glViewport(0, 0, t[3], t[4]); }
+    public void wipe() { glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); }
+    public void endTarget(int[] t, int w, int h) { if (t[2] != 0) glInvalidateFramebuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); }
 }

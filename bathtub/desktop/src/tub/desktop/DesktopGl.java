@@ -28,6 +28,8 @@ public final class DesktopGl implements Gl {
     static native void rep(int t);
     static native void bindT(int u, int t);
     static native void clr(float r, float g, float b, float a);
+    static native int canv(int w, int h);
+    static native void into2(boolean c);
     static native void quad(int[] d, int n);
 
     public BufferedImage image() {
@@ -51,6 +53,8 @@ public final class DesktopGl implements Gl {
     public void deleteTexture(int t) { delTex(t); }
     public void repeat(int t) { rep(t); }
     public void bind(int u, int t) { bindT(u, t); }
+    public int canvas(int w, int h) { return canv(w, h); }
+    public void into(boolean c) { into2(c); }
     public void clear(float r, float g, float b, float a) { if (!skip) clr(r, g, b, a); }
     public void quads(int[] d, int n) { if (!skip) quad(d, n); }
 }

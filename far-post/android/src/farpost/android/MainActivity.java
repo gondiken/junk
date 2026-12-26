@@ -279,7 +279,7 @@ public final class MainActivity extends Activity implements Platform {
             game.frame(dt);
         }
 
-        /** Draw less grass, then fewer pixels, if this phone cannot hold about 50 frames a second. */
+        /** A coarser picture and fewer grains, then fewer pixels, if this phone cannot hold about 50 frames a second. */
         private void watch(float dt) {
             if (dt > 0.2f || scale < 0.6f) return;
             slow += dt;
@@ -293,10 +293,10 @@ public final class MainActivity extends Activity implements Platform {
         }
     }
 
-    /** Four-sample smoothing, or the nearest thing the phone has. */
+    /** Plain eight-bit colour without smoothing: the game smooths its own edges, by crumbling them. */
     private static final class Chooser implements GLSurfaceView.EGLConfigChooser {
         public EGLConfig chooseConfig(EGL10 egl, EGLDisplay d) {
-            int[][] tries = {{24, 4}, {16, 4}, {24, 2}, {24, 0}, {16, 0}};
+            int[][] tries = {{0, 0}, {16, 0}, {24, 0}, {24, 4}};
             for (int[] t : tries) {
                 int[] want = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, t[0], EGL10.EGL_SAMPLE_BUFFERS, t[1] > 0 ? 1 : 0,
                     EGL10.EGL_SAMPLES, t[1], EGL10.EGL_RENDERABLE_TYPE, 0x40, EGL10.EGL_NONE};

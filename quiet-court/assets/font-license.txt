@@ -1,8 +1,8 @@
-The lettering is Stardos Stencil and the text is Barlow Semi Condensed, both under the SIL Open Font License 1.1.
+The lettering is Quicksand and the text is Barlow Semi Condensed, both under the SIL Open Font License 1.1.
 They are packed as distance fields in font.bin.
 
-Stardos Stencil
-Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk) with Reserved Font Names 'Stardos'. All rights reserved. StardosStencil-Bold.ttf: Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk) with Reserved Font Names 'Stardos'. All rights reserved.
+Quicksand
+2011 The Quicksand Project Authors
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 

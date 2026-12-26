@@ -3,9 +3,9 @@
 
 Struck, blown and shouted things start from Leon Lin's earshot sounds (MIT, npm @storytype/sounds-earshot, unpacked "files" folder),
 many of them made from public domain recordings; see assets/SOUND-CREDITS.txt. They are layered, tuned and given weight here.
-Music and chimes are synthesised; the people, birds and sea behind the game are recordings, never filtered noise.
+The tunes are played by this script on recorded drums and synthesised notes; the people, birds and sea behind the game are recordings, never filtered noise.
 
-Effects are 44.1 kHz mono WAV. The four looping layers are 32 kHz IMA ADPCM (.ima), decoded by core/.../Mixer.java.
+Effects are 44.1 kHz mono WAV. The looping layers are 32 kHz IMA ADPCM (.ima), decoded by core/.../Mixer.java.
 All loops are built with circular maths, so they join without a click.
 """
 import os, subprocess, sys, wave
@@ -159,6 +159,14 @@ save("aww", fade((unit(v) + .55 * unit(band(boo, 200, 2600))) * swell(d, .14, .3
 hands = sum(roll(ear("applause-audience", s), 2.8, at) for s, at in ((1, .9), (1.08, 2.1), (.94, .2)))
 save("clap", fade(unit(hands) * swell(2.8, .12, .7, 1.2) + .25 * stack(2.8, (ear("clap-group", 1, None), 1, .02)), .004, .5), .62)
 
+# A cloud of powder let go: a breath out, cloth, and grains pattering down after it.
+for n, sp in enumerate((1, 1.14, .9)):
+    d = .9; fall = np.zeros(int(d * SR))
+    for at in rng.gamma(2., .11, 260):
+        i = int(at * SR); k = int(.004 * SR)
+        if i + k < len(fall): fall[i:i + k] += rng.standard_normal(k) * np.exp(-np.arange(k) / SR * 900) * rng.uniform(.2, 1)
+    save("puff" + ("" if n == 0 else str(n + 1)), fade(stack(d, (lift(ear("blow-puff", .82 * sp, None), 200, 1200, 5), .8, 0), (band(ear("swipe-velvet", .9 * sp, None), 200, 5000), .35, .01), (unit(band(fall, 1500, 9000)), .22, .04), (unit(hollow(118 * sp, .25, 16)), .35, 0)), .004, .25), .6)
+
 # Buttons: soft, dry taps.
 for n, sp in enumerate((1.12, 1.2)):
     save("tap" + ("" if n == 0 else "2"), fade(stack(.16, (lift(ear("stamp-press", sp, None), 300, 3000, 9), .8, 0), (ear("tick-wood", .72 * sp, None), .16, .001)), .001, .04), .42)
@@ -217,60 +225,140 @@ for k in range(11):
 # The sea: recorded waves breaking one after another on sand and pebbles.
 waves = bed(32, (("waves-sand", 1, 1), ("waves-pebbles", .95, .55), ("waves-sand", .88, .9)), 2.9)
 
-# Music: a nylon guitar in an easy six-eight, a low string, and now and then a small tune over the top.
-BARS, eighth = 24, .30
-bar = 6 * eighth
-N = int(BARS * bar * LR)
-dry = np.zeros((2, N))
+# Music: three quick tunes for the menus, on real drums and hands, and a bare beat for a match. All of it is bright and dry,
+# with the tune on something struck or plucked. Notes are written as steps of a sixteenth.
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 
 
-def add(at, x, pan, g):
-    i = (int(at * LR) + np.arange(len(x))) % N
-    np.add.at(dry[0], i, x * g * np.cos((pan + 1) * np.pi / 4))
-    np.add.at(dry[1], i, x * g * np.sin((pan + 1) * np.pi / 4))
+def drum(name, speed=1., d=.5, dec=0, lo=30, hi=14000): return die(band(np.pad(ear(name, speed, None, d, sr=LR), (0, 400)), lo, hi, LR), dec, LR) if dec else ear(name, speed, None, d, sr=LR)
 
 
-def pad(m, d):
-    q = t(d, LR)
-    f = hz(m)
-    x = sum(np.sin(2 * np.pi * f * c * k * q + rng.uniform(0, 6)) / k ** 2.3 for c in (.998, 1, 1.0021) for k in (1, 2, 3))
-    return x * np.sin(np.pi * np.clip(q / d, 0, 1)) ** .8
+def kick():
+    q = t(.32, LR); f = 52 + 120 * np.exp(-q * 42); return np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / LR) * np.exp(-q * 11)) + .12 * np.exp(-q * 260) * rng.standard_normal(len(q))
 
 
-def flute(m, d):
-    q = t(d, LR)
-    f = hz(m) * (1 + .004 * np.sin(2 * np.pi * 4.6 * q) * np.clip(q / .5, 0, 1))
-    ph = 2 * np.pi * np.cumsum(f) / LR
-    return (np.sin(ph) + .18 * np.sin(2 * ph) + .05 * np.sin(3 * ph)) * np.clip(q / .09, 0, 1) * np.clip((d - q) / .22, 0, 1) * (.8 + .2 * np.exp(-q * 3))
+KIT = dict(k=kick(), s=drum("snare-tight", 1, .3, 8), b=drum("snare-brush", 1, .3, 6), c=drum("clap-hands", .95, .3, 10), g=drum("clap-group", 1, .4, 7), h=drum("shaker-tick", 1.1, .12, 20, 2000), o=drum("tambourine-hit", 1.05, .3, 12, 1500), t=drum("sticks-count", 1.1, .12, 20),
+           l=drum("conga-open", .92, .4, 6), m=drum("conga-muted", 1.0, .3, 9), u=drum("bongo-high", 1, .3, 9), d=drum("bongo-low", 1, .3, 9), w=drum("note-cowbell", 1.1, .25, 14), f=drum("snap-finger", 1, .25, 12))
 
 
-A = [(43, [59, 62, 67, 71]), (50, [57, 62, 66, 69]), (40, [59, 64, 67, 71]), (48, [60, 64, 67, 71])]
-B = [(45, [60, 64, 67, 72]), (50, [60, 62, 66, 69]), (43, [59, 62, 67, 74]), (52, [59, 64, 67, 71])]
-C = [(48, [60, 64, 67, 74]), (50, [62, 66, 69, 74]), (43, [59, 62, 67, 71]), (43, [59, 62, 67, 71])]
-form = A + A + B + C + A + B[:2] + C[2:]
-pattern = [(0, 0), (1, 1), (2, 2), (3, 3), (4, 2), (5, 1)]
-other = [(0, 1), (1, 2), (2, 3), (3, 2), (4, 3), (5, 2)]
-tune = {8: [(0, 76, 3), (3, 74, 2), (5, 72, 1)], 9: [(0, 74, 4)], 10: [(0, 71, 2), (2, 74, 1), (3, 79, 3)], 11: [(0, 76, 5)],
-        12: [(0, 76, 2), (2, 79, 1), (3, 76, 3)], 13: [(0, 74, 3), (3, 69, 3)], 14: [(0, 71, 5)], 20: [(0, 72, 3), (3, 76, 3)], 21: [(0, 74, 3), (3, 69, 2)], 22: [(0, 67, 5)]}
-for b in range(BARS):
-    root, ch = form[b % len(form)]
-    s = b * bar
-    add(s, string(hz(root), 3.2, .9, LR), -.05, .42)
-    if b % 2: add(s + 3 * eighth, string(hz(root + 7), 1.6, .6, LR), -.05, .30)
-    for k, m in enumerate(ch): add(s, pad(m, bar * 1.5), (-.6, .5, -.3, .6)[k], .020)
-    for e, k in (other if b % 4 == 3 else pattern):
-        if b % 4 == 3 and e == 5: continue
-        add(s + e * eighth + rng.uniform(0, .014), string(hz(ch[k]), 2.2, rng.uniform(.62, .9) * (1.15 if e in (0, 3) else 1), LR), (-.35, -.1, .15, .35)[k], .30)
-    for e, m, d in tune.get(b, []): add(s + e * eighth + .02, flute(m, d * eighth + .12), .18, .085)
-q = t(2.6, LR)
-wet = []
-for c in range(2):
-    ir = np.zeros(N)
-    ir[:len(q)] = band(rng.standard_normal(len(q)), 250, 3800, LR, .6) * np.exp(-q * 2.3) * np.minimum(1, q / .02)
-    ir /= np.sqrt((ir ** 2).sum())
-    wet.append(np.fft.irfft(np.fft.rfft(dry[c]) * np.fft.rfft(ir), N))
-music = dry + .42 * np.array(wet)
+def marimba(f, d, v):
+    q = t(max(.5, d), LR); return v * (np.sin(2 * np.pi * f * q) * np.exp(-q * 6) + .38 * np.sin(2 * np.pi * f * 3.93 * q) * np.exp(-q * 22) + .12 * np.sin(2 * np.pi * f * 9.2 * q) * np.exp(-q * 50)) * np.minimum(1, q / .002)
+
+
+def pluck(f, d, v, bright=5.):
+    """A short bright string, as if stopped with the palm."""
+    q = t(d + .1, LR); return v * sum(np.sin(2 * np.pi * f * k * q + k) * np.exp(-q * (3.5 + 1.6 * k)) * np.exp(-k / bright) for k in range(1, 14) if f * k < LR * .45) * np.minimum(1, q / .002) * np.clip((d + .1 - q) / .08, 0, 1)
+
+
+def keys(f, d, v):
+    q = t(d + .15, LR); return v * np.sin(2 * np.pi * f * q + (1.7 * np.exp(-q * 7) + .25) * np.sin(2 * np.pi * f * q) + .30 * np.exp(-q * 25) * np.sin(2 * np.pi * f * 7 * q)) * np.exp(-q * 2.2) * np.minimum(1, q / .003) * np.clip((d + .15 - q) / .12, 0, 1)
+
+
+def bass(f, d, v):
+    q = t(d + .05, LR); return v * np.tanh(1.5 * sum(np.sin(2 * np.pi * f * k * q) / k ** 1.1 * np.exp(-q * k * 1.6) for k in range(1, 8))) * np.minimum(1, q / .004) * np.clip((d + .05 - q) / .05, 0, 1)
+
+
+def whistled(f, d, v):
+    q = t(d + .06, LR); g = f * (1 + .006 * np.sin(2 * np.pi * 5.5 * q) * np.clip(q / .3, 0, 1) - .05 * np.exp(-q * 45)); ph = 2 * np.pi * np.cumsum(g) / LR
+    return v * (np.sin(ph) + .22 * np.sin(2 * ph) + .06 * np.sin(3 * ph)) * np.clip(q / .025, 0, 1) * np.clip((d + .06 - q) / .06, 0, 1)
+
+
+def song(bpm, bars, drums, swing=0.):
+    """drums: for each bar a string of sixteenths per voice. Returns the two sides and a way to add notes."""
+    step = 15 / bpm; n = int(round(bars * 16 * step * LR)); mix = np.zeros((2, n)); send = np.zeros(n)
+
+    def put(at, x, pan=0., g=1., room=.25):
+        a = (at + (swing if at % 2 else 0)) * step; i = (int(a * LR) + np.arange(len(x))) % n
+        np.add.at(mix[0], i, x * g * np.cos((pan + 1) * np.pi / 4)); np.add.at(mix[1], i, x * g * np.sin((pan + 1) * np.pi / 4)); np.add.at(send, i, x * g * room)
+    PAN = dict(h=.35, o=-.4, l=-.35, m=-.35, u=.4, d=.3, w=.3, t=.25, f=-.2, c=.1)
+    LOUD = dict(k=.50, s=.36, b=.26, c=.30, g=.34, h=.17, o=.13, t=.14, l=.26, m=.22, u=.2, d=.22, w=.10, f=.28)
+    for b in range(bars):
+        for voice, line in drums(b).items():
+            for i, c in enumerate(line):
+                if c in "xX": put(b * 16 + i, KIT[voice], PAN.get(voice, 0), LOUD[voice] * (1 if c == "X" else .62) * rng.uniform(.92, 1.05), .0 if voice == "k" else .22)
+    return mix, send, put, n
+
+
+def finish(mix, send, n, size=1.5):
+    q = t(size, LR); out = []
+    for c in range(2):
+        ir = np.zeros(n); ir[:len(q)] = band(rng.standard_normal(len(q)), 300, 5200, LR, .6) * np.exp(-q * 5 / size) * np.minimum(1, q / .008); ir /= np.sqrt((ir ** 2).sum())
+        out.append(mix[c] + .55 * np.fft.irfft(np.fft.rfft(send) * np.fft.rfft(ir), n))
+    # A phone's speaker says little below 200 Hz: the weight moves up to where it can be heard.
+    x = np.array([o - .62 * band(o, 20, 150, LR) + 1.5 * band(o, 500, 3000, LR) + 2.6 * band(o, 3000, 14000, LR) for o in out]); return np.tanh(x / np.abs(x).max() * 1.9)
+
+
+def tune(put, inst, notes, pan, g, step=0, room=.35):
+    """notes: (sixteenth, midi, length)."""
+    for at, m, d in notes: put(at + step, inst(hz(m), d, 1), pan, g * rng.uniform(.92, 1.05), room)
+
+
+def first():
+    """Marimba over congas: up, up, and over the wall."""
+    bpm = 118; s = 15 / bpm
+    def drums(b):
+        full = b >= 4; e = b % 4 == 3
+        return dict(k="X..x..X...X..x.." if full else "X.....X...X.....", c="....X.......X..x" if e else "....X.......X...", h="x.X.x.X.x.X.x.X.", l="...X..........X." if full else "...............", m="x.....x.x.x....." if full else "", o="..x...x...x...x." if b >= 8 else "", u=("..........x.x.xx" if e else ""))
+    mix, send, put, n = song(bpm, 16, drums)
+    CH = [(43, 67, 71, 74, 79), (48, 67, 72, 76, 79), (40, 67, 71, 76, 79), (50, 66, 69, 74, 78)]
+    CB = [(45, 69, 72, 76, 81), (48, 67, 72, 76, 79), (43, 67, 71, 74, 79), (50, 66, 69, 74, 81)]
+    hook = [(0, 79, .3), (3, 79, .3), (6, 83, .3), (8, 81, .3), (11, 79, .3), (14, 76, .3)]; ans = [(0, 74, .3), (3, 76, .3), (6, 79, .3), (10, 81, .3), (12, 79, .5)]
+    for b in range(16):
+        c = (CB if 8 <= b < 12 else CH)[b % 4]; at = b * 16
+        for i, up in ((0, 0), (3, 0), (6, 12), (8, 0), (11, 7), (14, 12)): put(at + i, bass(hz(c[0] - 0 + (0 if c[0] > 44 else 0) + (up if i != 11 else 7)), s * (2.4 if i in (0, 8) else 1.4), 1), 0, .26, .02)
+        for i, k in enumerate((1, 3, 2, 4, 3, 2, 4, 3)): put(at + i * 2 + (1 if i in (3, 6) else 0), marimba(hz(c[k]), .5, 1), -.3 + .08 * i, .17)
+        if b % 8 in (2, 3, 6, 7) or b >= 12: tune(put, lambda f, d, v: pluck(f, d, v, 7), hook if b % 2 == 0 else ans, .3, .12, at)
+        if b >= 8: [put(at + i, keys(hz(m), s * 1.5, 1), .2, .045) for i in (2, 6, 10, 14) for m in c[1:4]]
+        if b in (9, 11, 13, 15): tune(put, whistled, [(0, c[3] + 12, s * 5), (6, c[2] + 12, s * 3), (10, c[4], s * 5)], -.15, .055, at)
+    return finish(mix, send, n)
+
+
+def second():
+    """Quicker, with keys on the off beat and a whistled tune that asks and answers."""
+    bpm = 126; s = 15 / bpm
+    def drums(b):
+        e = b % 8 == 7
+        return dict(k="X...X...X...X..." if not e else "X...X...X.X.X.XX", c="....X.......X...", o="..X...X...X...X.", h="xxxxxxxxxxxxxxxx" if b >= 4 else "x.x.x.x.x.x.x.x.", d="......x..x......" if b >= 4 else "", u="............x.x." if b % 2 else "", g="....X.......X..." if b >= 8 else "")
+    mix, send, put, n = song(bpm, 16, drums)
+    CH = [(45, 64, 69, 72), (41, 65, 69, 72), (48, 64, 67, 72), (43, 62, 67, 71)]; CB = [(41, 65, 69, 72), (43, 67, 71, 74), (45, 64, 69, 72), (45, 64, 69, 76)]
+    ask = [(0, 76, 2.5), (3, 76, 1), (4, 79, 2), (7, 81, 3), (12, 79, 2), (14, 76, 2)]; reply = [(0, 77, 2.5), (3, 76, 1), (4, 74, 2), (7, 72, 5)]
+    third = [(0, 79, 2.5), (3, 79, 1), (4, 84, 2), (7, 83, 3), (12, 79, 3)]; home = [(0, 74, 3), (4, 79, 3), (8, 74, 2), (11, 71, 3)]
+    for b in range(16):
+        c = (CB if 8 <= b < 12 else CH)[b % 4]; at = b * 16
+        for i in range(8): put(at + i * 2, bass(hz(c[0] - 12 + (12 if i % 2 else 0)), s * 1.4, 1), 0, .24 if i % 2 == 0 else .20, .02)
+        for i in (2, 5, 8, 11, 14): [put(at + i, keys(hz(m + (12 if b >= 12 else 0)), s * 1.3, 1), -.25, .075) for m in c[1:]]
+        if b < 8 and b >= 4 or b >= 12: tune(put, lambda f, d, v: whistled(f, d * s * .9, v), (ask, reply, third, home)[b % 4], .2, .085, at)
+        if 8 <= b < 12: tune(put, marimba, [(i, c[1 + (i // 2) % 3] + 12, .4) for i in range(0, 16, 2)], .3, .13, at)
+    return finish(mix, send, n, 1.2)
+
+
+def third():
+    """Slower but strutting: a plucked figure, finger snaps and a bass that will not sit still."""
+    bpm = 102; s = 15 / bpm
+    def drums(b):
+        e = b % 4 == 3
+        return dict(k="X..x..X...x.X..." if not e else "X..x..X...x.X.x.", s="....X.......X..." if b >= 4 else "", f="....X.......X..." if b < 4 or b >= 12 else "", b=".......x.x.....x" if b >= 4 else "", h="x.xxx.xxx.xxx.xx", w="X..X..X...X.X..." if 8 <= b < 12 else "", t="..x...x...x...x.", l="..........x..x.." if b >= 4 else "")
+    mix, send, put, n = song(bpm, 16, drums, .16)
+    ROOT = [40, 40, 45, 43]; RB = [36, 38, 40, 40]
+    riff = [(0, 64, 1), (2, 67, 1), (3, 69, 1), (6, 71, 2), (9, 69, 1), (10, 67, 1), (12, 64, 2)]; turn = [(0, 71, 1), (2, 74, 1), (3, 76, 1), (6, 74, 1), (7, 71, 1), (10, 69, 1), (12, 67, 1), (14, 69, 1)]
+    for b in range(16):
+        r = (RB if 8 <= b < 12 else ROOT)[b % 4]; at = b * 16; major = r in (45, 43, 36, 38)
+        for i, m, d in ((0, 0, 2.2), (3, 0, .8), (6, 12, 1), (7, 10, .8), (10, 7, 1.5), (13, 5 if not major else 9, .8), (14, 7, 1)): put(at + i, bass(hz(r + m), d * s, 1), 0, .27, .02)
+        tune(put, lambda f, d, v: pluck(f, d * s, v, 4), [(i, m + (0 if r != 45 else 0), d) for i, m, d in (riff if b % 2 == 0 else turn)], -.3, .15, at)
+        ch = [r + 24 + m for m in ((0, 4, 7) if major else (0, 3, 7, 10))]
+        if b >= 4: [put(at + i, keys(hz(m), s * d, 1), .3, .07) for i, d in ((3, 1), (6, 2.5), (11, 1), (14, 1.5)) for m in ch]
+        if b % 8 >= 6 or b >= 12: tune(put, marimba, [(0, 88, .5), (3, 86, .5), (6, 83, .5), (8, 81, .5), (11, 83, .5), (14, 79, .5)] if b % 2 else [(2, 83, .5), (6, 86, .5), (10, 88, .5), (13, 91, .5)], .35, .10, at)
+    return finish(mix, send, n, 1.0)
+
+
+def beat():
+    """What is left of the band while a match is on: hands on drums and a few low notes."""
+    bpm = 108; s = 15 / bpm
+    mix, send, put, n = song(bpm, 8, lambda b: dict(k="X.....x...X.....", l="...X......X....." if b % 2 == 0 else "...X..X.....X.x.", m="x.....x.x.....x.", h="..x...x...x...x.", d="............x..." if b % 4 != 3 else "........x.x.xxx.", f="....X.......X..." if b >= 4 else ""))
+    for b in range(8):
+        for i, m, d in ((0, 0, 2), (6, 0, 1), (10, 7, 1.5)) if b % 2 == 0 else ((0, 0, 2), (6, 3, 1), (8, 5, 2)): put(b * 16 + i, bass(hz(40 + m), d * s, 1), 0, .2, .02)
+    return finish(mix, send, n, .8)
+
 
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253,
         279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026,
@@ -320,7 +408,7 @@ def loop(name, chans, rms):
 
 loop("crowd", [crowd, np.roll(crowd, int(5.3 * LR))], .16)
 loop("birds", [birds, np.roll(birds, int(.011 * LR))], .036)
-loop("music", music, .13)
+for name, make, rms in (("music", first, .15), ("music2", second, .15), ("music3", third, .15), ("beat", beat, .13)): loop(name, make(), rms)
 loop("waves", [waves, np.roll(waves, int(3.7 * LR))], .10)
 
 wanted = {u.replace("-", "/", 1) for u in USED}

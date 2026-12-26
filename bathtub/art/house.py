@@ -1,6 +1,6 @@
 """The house, cut open: three columns, seven floors. Each room is drawn in its own place, floor at y = 0, ceiling at -H."""
 import numpy as np
-from ink import *
+from heat import *
 FH, SLAB = 270, 14
 H = FH - SLAB
 COL = [(70, 400), (410, 670), (680, 1010)]
@@ -8,7 +8,8 @@ TOP = 130
 def floor(r): return TOP + FH * (r + 1) - SLAB
 
 def wall(s, w, d, fade=(1.35, .8), h=H, seed=0):
-    s.paper(rect(0, -h, w, 0), 0); s.wash(rect(1, -h + 1, w - 1, 0), d * .74, edge=.25, pool=.8, wob=1.5, fade=(0, -h, w * .15, 0, *fade))
+    """Walls are cold and nearly one warmth: the people and what they touched have to be seen first."""
+    s.body(rect(0, -h, w, 0), .185 - .07 * d, None, wob=.004); s.body(rect(0, -h, w, -h + 7), .13 - .05 * d, None, wob=0)
 def floorline(s, w, d=.3, planks=True):
     s.wash(rect(0, -9, w, 0), d + .25, edge=.2, wob=.6); s.pen([(0, -9), (w, -9)], 1.2, 1.5)
     if planks: s.pen([[(x, -9), (x - 2, 0)] for x in np.arange(18, w, 37)], .8, 1.2)
@@ -72,36 +73,20 @@ def frame(s, x, y, w, h, seed=0):
     s.pop()
 
 def paper_pattern(s, w, kind, h=H, d=.16, seed=0):
-    g = np.random.default_rng(seed)
-    if kind == 'stripe':
-        for x in np.arange(12, w, 26): s.wash(rect(x, -h + 2, x + 9, -20), d, edge=.4, wob=.6)
-    if kind == 'dots':
-        for j, y in enumerate(np.arange(-h + 16, -28, 24)):
-            for x in np.arange(14 + 13 * (j % 2), w, 27): s.wash(oval(x, y, 2.6, 2.6), d * 1.8, wob=.3)
-    if kind == 'sprig':
-        for j, y in enumerate(np.arange(-h + 20, -30, 34)):
-            for x in np.arange(18 + 19 * (j % 2), w, 38): s.pen([[(x, y + 7), (x + 1, y - 5)], [(x, y + 2), (x - 5, y - 2)], [(x, y), (x + 5, y - 5)]], .9, .8); s.wash(oval(x + 1, y - 7, 3, 3), d * 3, wob=.3)
-    if kind == 'tile':
-        for x in np.arange(0, w, 24): s.pen([(x, -92), (x, -20)], .7, .7)
-        for y in (-92, -68, -44, -20): s.pen([(0, y), (w, y)], .7 if y > -92 else 1.4, .7 if y > -92 else 1.2)
-    if kind == 'diamond':
-        for x in np.arange(-h, w, 34):
-            a = [(max(x, 0), -20 - (max(x, 0) - x)), (min(x + h - 20, w), -20 - (min(x + h - 20, w) - x))]; b = [(max(x, 0), -h + (max(x, 0) - x)), (min(x + h - 20, w), -h + (min(x + h - 20, w) - x))]
-            if a[1][0] > a[0][0]: s.pen([a, b], .7, .5)
-    if kind == 'plank':
-        for y in np.arange(-h + 22, -10, 24): s.pen([(0, y), (w, y)], .9, .9)
-        for _ in range(int(w / 16)): x, y = g.uniform(0, w), -h + 22 + 24 * g.integers(0, 9); s.pen([(x, y), (x, y + 24)], .9, .9)
-    if kind == 'brick':
-        for y in np.arange(-h + 8, -10, 15):
-            for x in np.arange(g.uniform(0, 20), w, 32):
-                if g.random() < .45: s.pen([[(x, y), (min(x + g.uniform(14, 28), w), y)], [(x, y), (x, y + 14)]], 1, 1.1)
-                if g.random() < .18: s.wash(rect(x, y, min(x + 29, w), y + 13), .3, wob=.6)
+    g = np.random.default_rng(seed); up = lambda q, by=-.022: s.cool(poly(q), by)
+    if kind == 'stripe': [up(rect(x, -h + 7, x + 13, -20)) for x in np.arange(12, w - 12, 30)]
+    if kind == 'dots': [up(oval(x, y, 4.4, 4.4), -.035) for j, y in enumerate(np.arange(-h + 24, -40, 32)) for x in np.arange(18 + 18 * (j % 2), w - 5, 36)]
+    if kind == 'sprig': [up(oval(x, y, 7, 3.4, a), -.03) for j, y in enumerate(np.arange(-h + 28, -40, 40)) for x in np.arange(22 + 22 * (j % 2), w - 5, 44) for a in (.7, -.7)]
+    if kind == 'tile': [up(rect(x + 1.5, y + 1.5, min(x + 22.5, w), y + 22.5), -.022) for y in (-92, -68, -44) for x in np.arange(0, w - 4, 24)]
+    if kind == 'diamond': [up([(x, y - 13), (x + 13, y), (x, y + 13), (x - 13, y)], -.024) for j, y in enumerate(np.arange(-h + 26, -30, 26)) for x in np.arange(20 + 20 * (j % 2), w - 13, 40)]
+    if kind == 'plank': [up(rect(0, y, w, y + 2.4), .03) for y in np.arange(-h + 26, -10, 26)]
+    if kind == 'brick': [up(rect(x, y, min(x + g.uniform(18, 30), w), y + 12), -.02) for y in np.arange(-h + 10, -20, 16) for x in np.arange(g.uniform(0, 30), w - 6, 40) if g.random() < .45]
 
 # ---- The rooms -------------------------------------------------------------------------------------------------
 def attic(s, w, side):
     """A room under the slope; side -1 left, 1 right."""
     pts = [(0, 0), (0, -76), (w + 11, -H - 34), (w + 11, 0)] if side < 0 else [(w, 0), (w, -76), (-11, -H - 34), (-11, 0)]
-    s.paper(poly(pts), 0); s.wash(poly(pts), .5, pool=.8, fade=(0, -H, 0, 0, 1.4, .8))
+    s.paper(poly(pts), 0); s.body(poly(pts), .15, None, wob=.004)
     for u in (.25, .5, .75): x = w * u; y = -76 - (H - 42) * (u if side < 0 else 1 - u); s.pen([(x, y), (x, -9)], 1.6, 1.2); s.pen([(x + 7, y - (3.7 if side < 0 else -3.7)), (x + 7, -9)], 1, 1.1)
     s.pen([pts[1], pts[2]], 3); s.pen([(pts[1][0], pts[1][1] + 12), (pts[2][0], pts[2][1] + 12)], 1.2)
     floorline(s, w, .6)
@@ -211,6 +196,7 @@ def r52(s, w):
             x += r * 2.3
     table(s, 18, 130, 58, .5); q = [(34, -63), (40, -78), (62, -82), (82, -74), (84, -63)]; s.paper(blob(q)); s.wash(blob(q), .1); s.pen(q, 1.5, closed=True)
     q = [(150, -9), (146, -40), (154, -52), (176, -52), (186, -40), (182, -9)]; s.paper(blob(q)); s.wash(blob(q), .12); s.pen(q, 1.5, closed=True); s.pen([[(152, -46), (180, -46)], [(158, -52), (154, -60)], [(174, -52), (180, -60)]], 1.2)
+def hot(s, x, y, r, by=.3): s.glow(x, y, r, by)
 def r60(s, w):
     wall(s, w, .8, (1.3, 1)); paper_pattern(s, w, 'brick', seed=9); floorline(s, w, .8, False)
     # A coal heap under its chute.
@@ -232,15 +218,18 @@ def r62(s, w):
         s.paper(poly(q)); s.wash(poly(q), .12 if k != 'sock' else .7, wob=.6); s.pen(q, 1.4, closed=True, smooth=False); s.pen([[(q[0][0] + 3, y - 6), (q[0][0] + 3, y + 6)], [(q[1][0] - 3, y - 6), (q[1][0] - 3, y + 6)]], 2)
     q = [(22, -9), (16, -62), (102, -62), (96, -9)]; s.paper(poly(q)); s.wash(poly(q), .7); s.pen(q, 1.7, closed=True, smooth=False); z = oval(59, -62, 43, 9); s.paper(z); s.wash(z, .35); s.pen(z, 1.5, closed=True); s.pen([[(40, -70), (36, -84), (42, -96)], [(60, -72), (64, -86), (58, -100)], [(78, -70), (74, -82)]], 1, .7)
     q = [(238, -9), (230, -46), (314, -46), (306, -9)]; s.paper(poly(q)); s.wash(poly(q), .25); s.pen(q, 1.6, closed=True, smooth=False); s.pen([[(234 + i * 13, -46), (240 + i * 11, -9)] for i in range(1, 6)] + [[(233, -34), (311, -34)], [(236, -22), (309, -22)]], .9); q = [(236, -46), (246, -62), (268, -58), (288, -66), (308, -48)]; s.paper(blob(q)); s.wash(blob(q), .08); s.pen(q, 1.4)
+_r52, _r50 = r52, r50
+def r52(s, w): _r52(s, w); s.body(blob([(226, -62), (226, -98), (258, -116), (292, -98), (292, -62)]), .92, .5, 16); s.glow(259, -84, 62, .16); [s.body(stroke([(x, -168), (x, -256)], 5), .30, .22, 2) for x in (246, 272)]
+def r50(s, w): _r50(s, w); s.body(rect(246, -58, 282, -20), .62, .4, 8); s.glow(268, -78, 40, .10)
 ROOMS = {(0, 0): r00, (0, 2): r02, (1, 0): r10, (1, 2): r12, (2, 0): r20, (2, 2): r22, (3, 0): r30, (3, 2): r32, (4, 0): r40, (4, 2): r42, (5, 0): r50, (5, 2): r52, (6, 0): r60, (6, 2): r62}
 
 def landing(s, r):
     w = 260; cellar = r == 6; h = H
     if r == 0:
-        s.paper(rect(0, -h - 60, w, 0), 0); q = [(0, 0), (0, -H - 38), (130, -H - 112), (w, -H - 38), (w, 0)]; s.paper(poly(q), 0); s.wash(poly(q), .42, pool=.7, fade=(0, -h, 0, 0, 1.3, .8)); s.pen([(0, -h - 38), (130, -h - 112), (w, -h - 38)], 3, smooth=False); s.pen([[(24, -h - 40), (236, -h - 40)]], 4, 1.3); window(s, 106, -h + 6, 50, 48, curtain=False)
+        s.paper(rect(0, -h - 60, w, 0), 0); q = [(0, 0), (0, -H - 38), (130, -H - 112), (w, -H - 38), (w, 0)]; s.paper(poly(q), 0); s.body(poly(q), .155, None, wob=.004); s.pen([(0, -h - 38), (130, -h - 112), (w, -h - 38)], 3, smooth=False); s.pen([[(24, -h - 40), (236, -h - 40)]], 4, 1.3); window(s, 106, -h + 6, 50, 48, curtain=False)
     else: wall(s, w, .62 if cellar else .30)
     if cellar: paper_pattern(s, w, 'brick', seed=20)
-    elif r: s.pen([(0, -84), (w, -84)], 1.2, 1.1); s.wash(rect(0, -84, w, -9), .16, wob=.8); s.pen([[(x, -84), (x, -20)] for x in np.arange(16, w, 27)], .7, .8)
+    elif r: s.pen([(0, -84), (w, -84)], 1.2, 1.1); s.body(rect(0, -84, w, -9), .195, None, wob=0); s.pen([[(x, -84), (x, -20)] for x in np.arange(16, w, 27)], .7, .8)
     if r == 5:
         box(s, 158, -150, 236, -9, .8)
     floorline(s, w, .35)
@@ -248,13 +237,13 @@ def landing(s, r):
     if r > 0:
         n = 13; x0, x1 = 104, 244; pts = []
         for i in range(n): x = lerp(x0, x1, i / n); y = -9 - (FH - 9) * (i) / n; X = lerp(x0, x1, (i + 1) / n); Y = -9 - (FH - 9) * (i + 1) / n; pts += [(x, y), (x, Y)]
-        pts += [(x1, -h - 6)]; under = pts + [(x1, -h + 30), (x0 + 24, -9)]; s.paper(poly(under), 0); s.wash(poly(under), .5, pool=.6, edge=.3); 
+        pts += [(x1, -h - 6)]; under = pts + [(x1, -h + 30), (x0 + 24, -9)]; s.paper(poly(under), 0); s.body(poly(under), .235, None, wob=0); 
         s.wash(poly([(x0 + 24, -9), (x1, -h + 30), (x1, -h + 60), (x0 + 60, -9)]), .35, edge=0, wob=2)
         s.pen(pts, 1.5, smooth=False, taper=0); s.pen([(x0 + 24, -9), (x1, -h + 30)], 1.6)
         s.pen([[(lerp(x0, x1, (i + .4) / n), -9 - (FH - 9) * (i + 1) / n), (lerp(x0, x1, (i + .4) / n), -9 - (FH - 9) * (i + 1) / n - 44)] for i in range(0, n - 2, 1)], .9, 1.3); s.pen([(x0 - 2, -66), (x1 - 26, -h - 6 + 2)], 3.2); s.pen([(x0 - 1, -9), (x0 - 1, -72)], 4.4); s.fill(poly(oval(x0 - 1, -76, 5, 5)), 1.8)
 
 def house(k=2.0):
-    s = Sheet(1080, TOP + FH * 7 + 22, k, 5)
+    s = Sheet(1080, TOP + FH * 7 + 22, k, 5); s.lo, s.hi = .10, .33
     # The body of the walls first.
     out = [(58, floor(6) + 16), (58, floor(0) - 84), (30, floor(0) - 74), (540, 14), (1050, floor(0) - 74), (1066, floor(0) - 74), (1066, floor(6) + 16)]
     s.paper(poly(out), 1.5); s.wash(poly([(60, floor(6) + 14), (60, floor(0) - 84), (540, 22), (1064, floor(0) - 78), (1064, floor(6) + 14)]), .95, pool=.8, edge=.5)
@@ -295,4 +284,4 @@ if __name__ == '__main__':
     # Clear sky above the roof, also where a room's corner stuck out.
     from PIL import Image, ImageChops, ImageDraw
     y = floor(0); m = Image.new('L', im.size, 255); ImageDraw.Draw(m).polygon([(a * k, b * k) for a, b in ((0, 0), (1080, 0), (1080, y - 78), (1062, y - 78), (540, 7), (18, y - 78), (0, y - 78))], fill=0)
-    im.putalpha(ImageChops.multiply(im.getchannel('A'), m)); im.save(sys.argv[2])
+    im.putalpha(ImageChops.multiply(im.getchannel('A'), m)); im.save(sys.argv[2], **(dict(lossless=True, quality=80, method=4, exact=True) if sys.argv[2].endswith('webp') else {}))

@@ -13,6 +13,10 @@ public interface Gl {
     /** Makes a picture repeat at its edges. */
     void repeat(int texture);
     void bind(int unit, int texture);
+    /** A canvas as large as the screen that holds warmth finely; what was made before is thrown away. */
+    int canvas(int w, int h);
+    /** Draws into the canvas, or on the screen. */
+    void into(boolean canvas);
     void clear(float r, float g, float b, float a);
     /**
      * Draws quads. Each corner is 8 ints: x, y, u, v, cos, sin as float bits, then two colours as ABGR bytes.

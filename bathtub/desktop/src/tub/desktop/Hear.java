@@ -13,7 +13,7 @@ import tub.audio.Sound;
 public final class Hear {
     public static void main(String[] a) throws Exception {
         Sound s = new Sound(); s.load(Files.readAllBytes(new File("assets/sounds.bin").toPath())); boolean music = Character.isDigit(a[1].charAt(0)); s.music = music; float secs = music ? Float.parseFloat(a[4]) : (a.length - 1) * 1.6f;
-        if (music) { s.mood(Integer.parseInt(a[1])); s.night(Integer.parseInt(a[2]), false); s.notes = Integer.parseInt(a[3]); }
+        if (music) { s.mood(Integer.parseInt(a[1])); s.night(Integer.parseInt(a[2]), false); s.notes = Integer.parseInt(a[3]); if (a.length > 5) s.near = Float.parseFloat(a[5]); }
         int n = (int) (secs * Sound.RATE), k = 480; byte[] o = new byte[n * 4]; short[] b = new short[k * 2]; double sum = 0; int top = 0;
         for (int f = 0; f + k <= n; f += k) {
             if (!music && f % (Sound.RATE * 8 / 5) < k) s.play(a[1 + f / (Sound.RATE * 8 / 5)], 1, 0, 1);
