@@ -944,6 +944,7 @@ public final class App {
                     scene.snapped(who, x, y);
                     if (who == 0) {
                         lost = 1;
+                        say(e == Pond.SNIP ? "Cut!" : "It broke!", x, y);
                         device.tick(1);
                     }
                     break;
@@ -1428,6 +1429,8 @@ public final class App {
         Tackle t = p.you;
         if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return "Catch heavier fish";
         if (t.cuts > t.snaps) return "Line cut";
+        if (t.tangled > 1 && t.tangled * 2 >= t.missed) return "Too often in the weeds";
+        if (t.forced > 1 && t.forced * 2 > t.missed) return "Let strong ones run";
         return t.missed == 0 ? "Hooks lost" : t.wrongs * 2 > t.missed ? "Wrong way too often" : "Too late too often";
     }
 

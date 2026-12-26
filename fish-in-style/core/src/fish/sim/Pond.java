@@ -445,7 +445,15 @@ public final class Pond {
         f.comes = f.strong = f.refuge = false;
         f.moveLong = 1.05f - 0.25f * tired;
         // Whoever is near weeds or roots makes for them.
-        int[] hide = move == 'A' || move == 'Z' || move == 'R' ? near(f, move == 'R' ? 3.4f : 2.2f) : null;
+        int[] hide = move == 'A' || move == 'Z' || move == 'R' ? near(f, move == 'R' ? 2.4f : 2.0f) : null;
+        if (hide == null && move == 'R') {
+            // Out in the open it goes away from them, unless the edge is too close on that side.
+            int[] c = near(f, 99);
+            if (c != null) {
+                away = c[1] * W / 100 > f.x ? -1 : 1;
+                if (away < 0 ? f.x < 1.9f + 0.4f * f.size() : f.x > W - 1.9f - 0.4f * f.size()) hide = c;
+            }
+        }
         if (hide != null) away = hide[1] * W / 100 > f.x ? 1 : -1;
         boolean low = f.y > bed(f.x) - 1.1f;
         switch (move) {
@@ -456,7 +464,7 @@ public final class Pond {
                 f.refuge = hide != null;
                 f.moveLong = 1.7f;
                 if (hide == null) aim(f, away, low ? -0.05f : 0.12f);
-                else aim(f, hide[1] * W / 100 - f.x + 0.2f * away, U.clamp(bed(f.x) - hide[3] / 20f - f.y, -1.2f, 1.2f));
+                else aim(f, hide[1] * W / 100 - f.x + 0.2f * away, bed(hide[1] * W / 100) - hide[3] / 20f - f.y);
                 break;
             case 'D': if (low) aim(f, away, -0.05f); else aim(f, away * 0.12f, 1); break;
             case 'B':
@@ -513,7 +521,7 @@ public final class Pond {
         int[] best = null;
         for (int[] c : water.cover) if (c[0] != Water.ROCK) {
             float d = U.abs(c[1] * W / 100 - f.x);
-            if (d < reach && f.y > bed(f.x) - c[3] / 10f - 3.2f) { reach = d; best = c; }
+            if (d < reach) { reach = d; best = c; }
         }
         return best;
     }
@@ -597,10 +605,11 @@ public final class Pond {
         t.turned++;
         t.due = 0;
         // Stopping a strong run wears the line, the more the fresher the fish.
-        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+        if (f.strong && !water.kind) t.due += (0.18f + 0.50f * f.vigour) * (f.refuge ? 0.55f : 1.5f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
         f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
         if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
         for (int i = 0; i < t.trains; i++) t.train[i].turned = 0;
+        if (f.strong && !f.refuge) t.forced++;
         tell(f.strong ? HELD : TURN, f.x, f.y, t.who);
         f.strong = f.comes = false;
         if (f.airborne) return;
@@ -647,9 +656,10 @@ public final class Pond {
         t.streak = 0;
         if (f.refuge && (covered(f.x, f.y, Water.WEEDS) || covered(f.x, f.y, Water.ROOTS))) {
             t.missed++;
+            t.tangled++;
             t.wrong = false;
             t.rub = covered(f.x, f.y, Water.ROOTS) ? 1 : 0;
-            if (!water.kind) t.due += (t.rub == 1 ? 0.60f : 0.50f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
+            if (!water.kind) t.due += (t.rub == 1 ? 0.50f : 0.42f) * (0.75f + 0.25f * f.power()) / (float) Math.sqrt(t.line);
             f.vigour = Math.min(1, f.vigour + 2 * t.power / grit(f));
             tell(TANGLED, f.x, f.y, t.who);
         } else {

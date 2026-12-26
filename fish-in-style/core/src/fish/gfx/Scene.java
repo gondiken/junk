@@ -242,17 +242,23 @@ public final class Scene {
         for (int[] c : p.water.cover) {
             float cx = c[1] * p.W / 100, wide = c[2] / 10f, high = c[3] / 10f;
             s += 17;
+            // Weeds and roots light up while a fish makes for them.
+            Fish on = p.you.state == Tackle.FIGHT ? p.you.fish : null;
+            boolean goal = on != null && on.refuge && on.move != 'r' && on.vigour > 0 && c[0] != Water.ROCK && (cx - on.x) * on.runX > -0.2f && U.abs(cx - on.x) < 3.6f;
+            int g = (s / 17) & 7;
+            if (!front) goals[g] += ((goal ? 1 : 0) - goals[g]) * 0.14f;
+            float lure = goals[g] * (0.75f + 0.25f * U.sin(time * 9));
             if (c[0] == Water.WEEDS) {
                 int n = Math.max(3, (int) (wide * 2.6f));
                 String[] set = PLANTS[region];
                 for (int i = 0; i < n; i++) {
                     if ((i % 3 == 1) != front) continue;
                     float x = cx + wide * ((i + 0.5f) / n - 0.5f) * 0.8f, h = high * (0.85f + 0.4f * U.hash(s + i)) * (front ? 0.75f : 1.1f);
-                    b.tone((front ? 0.92f : 0.80f) * dim, front ? 0.62f : 0.9f);
+                    b.tone((front ? 0.92f : 0.80f) * dim * (1 + 0.55f * lure), front ? 0.62f + 0.2f * lure : 0.9f);
                     b.plant(set[(i + c[1]) % 2 == 0 ? 0 : 1], x, p.bed(x) + 0.12f, h, U.hash(s + i * 5) < 0.5f ? 1 : -1, 0.20f + 0.6f * p.water.flow, time * 0.9f + i * 1.3f);
                 }
             } else if (c[0] == Water.ROOTS && !front) {
-                b.tone(0.95f * dim, 1);
+                b.tone(0.80f * dim * (1 + 0.55f * lure), 1);
                 b.print("roots", cx, p.bed(cx) + 0.15f, high * 1.25f, 0.5f, 1, 0, c[1] > 50 ? 1 : -1);
             } else if (c[0] == Water.ROCK && !front) {
                 b.tone(0.72f * dim, 1);
@@ -261,6 +267,8 @@ public final class Scene {
         }
         b.plain();
     }
+
+    private final float[] goals = new float[8];
 
     private void near(Pond p, float dim) {
         b.tone(0.75f * dim, 0.85f);
@@ -372,9 +380,12 @@ public final class Scene {
         float tell = pond.tell(f), k = f.moveT / tell, on = f.airborne ? 0 : f.coiled ? U.sat(k * 5) : U.sat(1 - (f.moveT - tell) / 0.25f);
         if (on <= 0 || f.feint) return;
         float reach = 0.75f + 0.38f * f.size();
-        for (int i = 0; i < 3; i++) {
+        // A strong run throws more of them, and much further.
+        int n = f.strong ? 5 : 3;
+        if (f.strong) reach *= 2.1f;
+        for (int i = 0; i < n; i++) {
             // Copy after copy leaves the fish and fades ahead of it.
-            float a = f.moveT * 2.1f + i / 3f;
+            float a = f.moveT * (f.strong ? 1.5f : 2.1f) + i / (float) n;
             a -= (int) a;
             float face = U.abs(f.runX) < 0.35f ? f.wantFace : f.runX > 0 ? 1 : -1, pitch = U.clamp(U.atan2(f.runY, U.abs(f.runX) + 0.001f), -1.4f, 1.4f);
             swimmer.draw(index(f.kind), f.x + f.runX * reach * (0.25f + a), f.y + f.runY * reach * (0.25f + a), f.size() * (1 - 0.05f * a), face, face, pitch, 0, f.beat - a, 0.6f, 0.1f, 0, 1.05f, 0.66f * on * U.sin(U.PI * a), 0, 0);

@@ -48,6 +48,8 @@ public final class Tackle {
     float sweepX, sweepY;
     /** Of the misses, those the wrong way; lines worn through, and lines cut or lures taken. */
     public int wrongs, snaps, cuts;
+    /** Strong runs stopped in open water, where they could have gone on, and runs that ended among weeds or roots. */
+    public int forced, tangled;
     /** The last turn came before the bolt; the last miss was a swipe the wrong way, not a late one. */
     public boolean quick, wrong;
     public Fish fish;
