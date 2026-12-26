@@ -1,0 +1,58 @@
+SOUNDS OF FENCING IN STYLE
+
+Made by art/sounds.py from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), as published in the
+npm package @storytype/sounds-earshot 1.6.1. The tunes were written for this game.
+
+Used: cat-meow, cat-purr, clap-group, clash-sword, coin-chip, coins-floor, hat-closed, hit-metal, jump-spring, kick-soft, knock-wood, land-wood, metal-drop, note-electric_piano, note-felt_piano, note-glockenspiel, note-metal_ping, note-muted_guitar, note-triangle, note-upright_bass, note-vibraphone, rim-click, shaker-tick, shine-blade, snare-brush, step-floorboard, swing-blade, swish-blade, tick-metal, tick-wood, whoosh-cloth, whoosh_fast-tight
+
+Those made from recordings go back to these, in the public domain (CC0 1.0 or an explicit dedication):
+
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> clap-group, hat-closed, rim-click, shaker-tick
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> whoosh-cloth
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> whoosh-cloth
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> whoosh-cloth
+- "Sword" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/sword-s0129.html> -> shine-blade
+- "Sword Drawing 1.wav (by paulfabb)" by paulfabb (CC0 1.0), <https://freesound.org/people/paulfabb/sounds/577619> -> shine-blade
+- "Drawing a sword (by Denys)" by Denys (CC0 1.0), <https://freesound.org/people/Denys/sounds/394338> -> shine-blade
+- "Coins #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/coins-1-s0193.html> -> coins-floor
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html> -> step-floorboard
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html> -> step-floorboard
+- "Falling sheet steel bar #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html> -> metal-drop
+- "Cat Purr" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cat-purr-s0436.html> -> cat-purr
+- "Meow Cat #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-10-s1898.html> -> cat-meow
+- "Meow cat #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-7-s1895.html> -> cat-meow
+- "Meow cat #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-5-s1893.html> -> cat-meow
+- "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-3-s1891.html> -> cat-meow
+- "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-1-s1889.html> -> cat-meow
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html> -> land-wood
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html> -> land-wood
+- "Sword Clash" by loudernoises (CC0 1.0), <https://freesound.org/people/loudernoises/sounds/334169/> -> clash-sword
+
+LETTERING
+
+Hershey Script Simplex, drawn by Dr. A. V. Hershey at the U.S. National Bureau of Standards. The font data in the machine-readable form
+used here was distributed by James Hurt, Cognition, Inc., and taken from the Python package Hershey-Fonts by apshu (MIT).
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

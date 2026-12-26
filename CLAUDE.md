@@ -13,6 +13,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `dive-in-style/`: Android cliff-diving game, painted like a Greek vase. Hold to spin, let go to enter the water straight.
 - `dig-in-style/`: Android puzzle game. Rub paths through a sand picture in a bottle so water reaches a flower.
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `fencing-in-style/`: Android game. A sword duel of bent-wire figures and their shadows on a plaster wall.
 - `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
 - `far-post/`: "Freekick in Style", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
 - `first-post/`: Football in Style, a native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.
