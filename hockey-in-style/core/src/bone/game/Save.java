@@ -11,7 +11,8 @@ public final class Save {
     public final int[] worn = {0, 1, 2, 3};
     /** The three who play. */
     public final int[] line = {0, 0, 0};
-    public final boolean[] learnt = new boolean[Coach.COUNT];
+    /** Lessons seen, and lessons done right. */
+    public final boolean[] learnt = new boolean[Coach.COUNT], passed = new boolean[Coach.COUNT];
     public boolean sound = true, music = true, coach = true, begun;
     /** What the coach said last, so that he does not repeat himself. */
     public int lastAdvice = -1;
@@ -55,6 +56,7 @@ public final class Save {
         numbers(s, "worn", worn);
         numbers(s, "line", line);
         bits(s, "learnt", learnt);
+        bits(s, "passed", passed);
         bits(s, "set", new boolean[]{sound, music, coach, begun, wide});
         numbers(s, "advice", new int[]{lastAdvice});
         return s.toString();
@@ -84,6 +86,7 @@ public final class Save {
                 else if (q[0].equals("worn") && k < 4) worn[k] = number(q, i, 0, Gear.ALL.length - 1, worn[k]);
                 else if (q[0].equals("line") && k < 3) line[k] = number(q, i, 0, 5, 0);
                 else if (q[0].equals("learnt") && k < learnt.length) learnt[k] = on;
+                else if (q[0].equals("passed") && k < passed.length) passed[k] = on;
                 else if (q[0].equals("advice") && k == 0) lastAdvice = number(q, i, -1, Coach.COUNT - 1, -1);
                 else if (q[0].equals("set")) {
                     if (k == 0) sound = on;

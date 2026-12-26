@@ -255,6 +255,7 @@ public final class App {
     /** A lesson has come to its end. */
     void taught(final int l, boolean understood) {
         save.learnt[l] = true;
+        if (understood) save.passed[l] = true;
         keep();
         sound.play("cheer", 0.4f, 1, 0);
         turn(new Runnable() { public void run() { if (before) startMatch(); else show(COACH); } });
@@ -291,25 +292,24 @@ public final class App {
 
     // ---- What the coach says ----
 
-    private int adviceLesson = -1, lastEnd = -1;
+    private int adviceLesson = -1;
 
     /** The one thing that would have helped most in this match, true by the numbers. */
     private String advice(Play p, boolean end) {
         int[] c = p.count;
         float[] weight = new float[Coach.COUNT];
-        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID) weight[3] += 2.0f;
+        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
         int slid = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
         weight[1] = c[Play.STILL] - 1.5f * slid;
         weight[2] = 1.6f * c[Play.WHITE];
-        weight[7] = 1.5f * c[Play.KNOCKED];
+        weight[7] = 1.0f * c[Play.KNOCKED];
         weight[4] = 0.8f * c[Play.MISSED];
         weight[5] = 0.6f * c[Play.LOOSE];
         int best = -1;
-        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
+        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != (end ? save.lastAdvice : -1) && (best < 0 || weight[i] > weight[best])) best = i;
         adviceLesson = best;
-        if (end) lastEnd = best;
-        if (best >= 0) { save.lastAdvice = best; }
+        if (best >= 0) { if (end) save.lastAdvice = best; }
         else {
             if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before their keeper was there. That is the way!";
             return "Make their keeper slide, then shoot at once.";
@@ -367,6 +367,7 @@ public final class App {
         if (ui == null) return;
         dt = Math.min(dt, 0.05f);
         clock += dt;
+        if (world != null) world.clock = clock;
         age += dt;
         swiped = 0;
         pokedAny = false;
@@ -456,6 +457,10 @@ public final class App {
 
     private static final float[][] NONE = new float[0][];
     /** Where the six teams of a page stand, near to far. */
+    /** On tall narrow screens the outer two stand closer in and further back, so that all three are whole. */
+    private float slim() { return U.mix(0.72f, 1, U.step(0.45f, 0.60f, ui.wide / ui.tall)); }
+    private float behind() { return 1.6f * (1 - U.step(0.45f, 0.60f, ui.wide / ui.tall)); }
+
     static final float[][] STAND = {{-1.7f, 5.4f}, {1.7f, 3.4f}, {-1.75f, 0.8f}, {1.8f, -2.2f}, {-1.8f, -5.6f}, {1.8f, -9.4f}};
 
     private void stage() {
@@ -474,7 +479,7 @@ public final class App {
         Coat mine = Gear.team(save);
         switch (screen) {
             case HOME:
-                for (int i = 0; i < 3; i++) stand(save.kinds()[i].id(), mine, (i == 0 ? 0 : i == 1 ? -1.55f : 1.6f), i == 0 ? 6.6f : 5.6f - 0.3f * i, i == 0 ? 0.1f : i == 1 ? 0.35f : -0.3f, 1);
+                for (int i = 0; i < 3; i++) stand(save.kinds()[i].id(), mine, (i == 0 ? 0 : i == 1 ? -1.55f : 1.6f) * slim(), i == 0 ? 6.6f : (5.6f - 0.3f * i) - behind(), i == 0 ? 0.1f : i == 1 ? 0.35f : -0.3f, 1);
                 break;
             case ROAD:
                 for (int i = 0; i < Places.EACH; i++) {
@@ -488,12 +493,12 @@ public final class App {
                 break;
             case RIVAL: {
                 Rivals.Team t = Rivals.ALL[match];
-                for (int i = 0; i < 3; i++) stand(t.kinds[i].id(), t.coat, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f), i == 0 ? 6.2f : 5.4f - 0.25f * i, i == 0 ? -0.08f : i == 1 ? 0.35f : -0.4f, 1);
+                for (int i = 0; i < 3; i++) stand(t.kinds[i].id(), t.coat, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : 5.4f - 0.25f * i - behind(), i == 0 ? -0.08f : i == 1 ? 0.35f : -0.4f, 1);
                 break;
             }
             case RESULT:
                 for (int i = 0; i < 3; i++) {
-                    Model m = stand(save.kinds()[i].id(), mine, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f), i == 0 ? 6.2f : 5.4f, i == 0 ? 0 : i == 1 ? 0.3f : -0.3f, 1);
+                    Model m = stand(save.kinds()[i].id(), mine, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : 5.4f - behind(), i == 0 ? 0 : i == 1 ? 0.3f : -0.3f, 1);
                     m.glad = m.bounce = wonNow;
                     m.glum = !wonNow;
                 }
@@ -505,9 +510,9 @@ public final class App {
             }
             case TEAM:
                 if (tab == Gear.KEEPER) stand("keeper", Gear.keeper(save), 0, 6.3f, 0.1f, 1.05f);
-                else if (tab == Gear.PUCK) { Model m = stand("thing.puck", Gear.puck(save.worn[Gear.PUCK]), 0, 6.6f, 0, 0.62f); m.a.y = 0.45f; m.a.tiltX = 0; }
+                else if (tab == Gear.PUCK) { Model m = stand("thing.puck", Gear.puck(save.worn[Gear.PUCK]), 0, 6.6f, 0, 0.44f); m.a.y = 0.45f; m.a.tiltX = 0; }
                 else for (int i = 0; i < 3; i++) {
-                    Model m = stand(save.kinds()[i].id(), mine, (i - 1) * 1.38f, tab == 0 && i == pick ? 6.7f : 5.7f, (1 - i) * 0.25f, 1);
+                    Model m = stand(save.kinds()[i].id(), mine, (i - 1) * 1.28f * slim(), tab == 0 && i == pick ? 6.7f : 5.7f, (1 - i) * 0.25f, 1);
                     m.glad = tab == 0 && i == pick;
                 }
                 break;
@@ -520,7 +525,7 @@ public final class App {
         switch (p.type) {
             case Gear.PIECE: stand(Gear.kind(find(p)).id(), Gear.team(save), x, z, 0.1f, scale).glad = true; break;
             case Gear.KEEPER: stand("keeper", new Coat("prize" + p.name, Gear.ALL[save.worn[0]].a, p.b, Gear.ALL[save.worn[1]].a), x, z, 0.1f, scale * 0.95f).glad = true; break;
-            case Gear.PUCK: stand("thing.puck", Gear.puck(find(p)), x, z + 0.4f, 0, 0.7f).a.y = 0.45f; break;
+            case Gear.PUCK: stand("thing.puck", Gear.puck(find(p)), x, z + 0.4f, 0, 0.5f).a.y = 0.45f; break;
             default: {
                 Coat c = p.type == Gear.STAIN ? new Coat("prize" + p.name, p.a, p.b, Gear.ALL[save.worn[1]].a) : new Coat("prize" + p.name, Gear.ALL[save.worn[0]].a, Gear.ALL[save.worn[0]].b, p.a);
                 stand(save.kinds()[0].id(), c, x, z, p.type == Gear.STICK ? -0.35f : 0.1f, scale).glad = true;
@@ -681,7 +686,7 @@ public final class App {
         y -= 230;
         boolean b = button("play", "amber", 110, y, 780, 200);
         u.sign("play", 226, y + 98, 52, Ui.INK, 1);
-        u.text(true, "Play", 306, y + 76, 112, 0, Ui.INK, 1);
+        u.text(true, "Play", 306, y + 68, 104, 0, Ui.INK, 1);
         u.fit(false, where(s), 308, y + 152, 46, 540, 0, Ui.INK, 1);
         if (b) turn(toRival(s));
     }
@@ -749,7 +754,7 @@ public final class App {
         // What there is to win.
         y -= 118;
         int p = Gear.PRIZE[match];
-        String s = save.won[match] ? save.crown[match] ? "Crown won" : "Win by 3 for the crown" : p >= 0 ? "Win: " + Gear.ALL[p].name + (Gear.ALL[p].type == Gear.PIECE ? " joins you" : " " + Gear.TYPE[Gear.ALL[p].type].toLowerCase(java.util.Locale.ROOT)) : "Win: the whole road";
+        String s = save.won[match] ? save.crown[match] ? "Crown won" : "Win by 3 for the crown" : p >= 0 ? "Win: " + (Gear.ALL[p].type == Gear.PIECE ? "the " : "") + Gear.ALL[p].name + (Gear.ALL[p].type == Gear.PIECE ? " joins you" : " " + Gear.TYPE[Gear.ALL[p].type].toLowerCase(java.util.Locale.ROOT)) : "Win: the whole road";
         s = s.replace("Shield keeper", "Shield");
         if (p >= 0 && Gear.ALL[p].type == Gear.STAIN && !save.won[match]) s = "Win: " + Gear.ALL[p].name + " stain";
         float l = Math.min(820, u.width(false, s, 48)) + 130;
@@ -767,12 +772,17 @@ public final class App {
             u.sign("coach", 116, y + 172, 28, Ui.INK, 1);
             u.fit(false, t.answer, 180, y + 174, 54, 750, 0, Ui.INK, 1);
         } else u.fit(false, trait(t.kinds), 180, y + 172, 46, 750, 0, 0x6A4A34, 1);
+        if (match == 1 && !save.won[1]) news(u, "Three short periods, or first to seven", y);
         if (match % Places.EACH == 0 && !save.won[match]) {
-            String nw = Places.NEWS[match / Places.EACH];
-            float q = u.width(false, nw, 46) + 80;
-            u.tablet("dark", 500 - q / 2, y - 100, q, 82, 0.9f);
-            u.text(false, nw, 500, y - 58, 46, 1, Ui.GOLD, 1);
+            String nw = match == 0 ? "Pond rules: three a side, no offside" : Places.NEWS[match / Places.EACH];
+            news(u, nw, y);
         }
+    }
+
+    private static void news(Ui u, String s, float y) {
+        float q = Math.min(840, u.width(false, s, 46)) + 80;
+        u.tablet("dark", 500 - q / 2, y - 100, q, 82, 0.9f);
+        u.fit(false, s, 500, y - 58, 46, 840, 1, Ui.GOLD, 1);
     }
 
     private static String trait(Kind[] k) { return best(k).title + ": " + best(k).trait.toLowerCase(java.util.Locale.ROOT); }
@@ -901,7 +911,7 @@ public final class App {
         int type = TABS[shelf], now = shelf == 0 ? Gear.piece(Kind.values()[save.line[pick]]) : save.worn[type];
         Gear.Item it = Gear.ALL[now];
         u.fit(true, it.name, 500, y + 66, 84, 560, 1, Ui.INK, 1);
-        String line = shelf == 0 ? Kind.values()[save.line[pick]].trait : owned(type) + " of " + all(type) + " won";
+        String line = shelf == 0 ? Kind.values()[save.line[pick]].trait : "You have " + owned(type) + " of " + all(type);
         u.fit(false, line, 500, y + 140, 48, 600, 1, 0x5A3A28, 1);
         // What comes next, and where.
         int soon = -1;
@@ -959,7 +969,7 @@ public final class App {
             if (button("learn" + i, "bone", 60, y, 880, h - 14)) turn(new Runnable() { public void run() { startLesson(l, false); } });
             u.sign("play", 124, y + h / 2 - 7, 24, 0xA86A10, 1);
             u.fit(false, Coach.NAME[i], 176, y + h / 2 - 5, 56, 640, 0, Ui.INK, 1);
-            if (save.learnt[i]) u.sign("tick", 888, y + h / 2 - 7, 24, 0x3A7A4A, 1);
+            if (save.passed[i]) u.sign("tick", 888, y + h / 2 - 7, 24, 0x3A7A4A, 1);
             y += h;
         }
         if (button("switch", save.coach ? "amber" : "dark", 60, y + 6, 880, h)) { save.coach = !save.coach; keep(); }
@@ -998,7 +1008,8 @@ public final class App {
             u.lines(false, halfWord, 196, y + 88 - (n - 1) * 28, 50, 740, 0, Ui.INK, a);
         }
         u.soft(200, u.top + 150, 600, 90, 0x0A1216, 0.5f * a);
-        u.text(false, "Fresh black ice", 500, u.top + 194, 50, 1, Ui.PALE, a);
+        u.tablet("dark", 310, u.top + 152, 380, 84, 0.9f * a);
+        u.text(false, "Fresh black ice", 500, u.top + 195, 48, 1, Ui.PALE, a);
     }
 
     private void pausePage(Ui u) {

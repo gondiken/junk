@@ -5,9 +5,9 @@ import bone.sim.*;
 
 /** A match on the glass: fingers, pictures, camera, score. */
 public final class Play {
-    static final String[] WHY = {"He was still sliding", "Rebound!", "He could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Past him"};
+    static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Loose puck"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Past the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Loose puck"};
 
     final Match m;
     final World w;
@@ -28,6 +28,7 @@ public final class Play {
 
     // Looking back.
     float back = -1;
+    private float dark;
     float shotFrame = -1;
     private float freeze;
     private int looks;
@@ -245,7 +246,11 @@ public final class Play {
         trailFor -= dt;
         if (lookingBack()) { look(dt); return; }
         if (sweep >= 0) { sweeping(dt); return; }
+        boolean before = m.state == Match.DRAW;
+        // Going back to the middle happens in a short dark moment, not in plain sight.
+        if (!m.lesson) dark = m.state == Match.GOAL && m.time > Match.GOAL_FOR - 0.22f && m.clock > 0 && !m.sudden && Math.max(m.score[0], m.score[1]) < Match.ENOUGH ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
         m.run(dt);
+        if (!m.lesson && !before && m.state == Match.DRAW) { dark = 1; aim(1); }
         events();
         for (Puppet p : puppets) p.move(m, dt);
         puck.x = m.px;
@@ -392,7 +397,7 @@ public final class Play {
                     app.tick(1);
                     say(m.score[e.side] >= Match.ENOUGH ? "Seven goals: match over" : e.side == 0 ? "Goal!" : "They score", e.side == 0 ? Ui.GOLD : Ui.PALE, 1.7f);
                     break;
-                case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "He had no puck: one down" : "Foul: they are one down", Ui.PALE, 2.4f); break;
+                case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "Late hit: you are one down" : "Late hit: they are one down", Ui.PALE, 2.4f); break;
                 case Match.CATCH: case Match.STEAL:
                     if (e.side == 0) lungeAge = -1;
                     if (e.what == Match.STEAL && e.side == 1 && e.force > 0.9f) count[KNOCKED]++;
@@ -529,6 +534,8 @@ public final class Play {
         m.rink.sweep();
         w.worn.sweep(99);
         m.next();
+        dark = 1;
+        aim(1);
         app.sound.another();
         say(m.sudden ? "Next goal wins" : "Period " + m.period, Ui.PALE, 1.6f);
     }
@@ -536,6 +543,7 @@ public final class Play {
     // ---- On the glass ----
 
     void hud(Ui u) {
+        if (dark > 0 && !lookingBack()) u.shade(dark);
         float y = u.top + 14;
         u.tablet("bone", 250, y, 500, 122, 1);
         dab(u, 318, y + 60, coat[0]);
@@ -553,9 +561,10 @@ public final class Play {
         if (lookingBack()) {
             boolean held = back >= shotFrame;
             if (held) {
-                String t = m.why == Match.SLID && !sliding() ? "He was not there yet" : WHY[m.why];
+                String t = m.why == Match.SLID && !sliding() ? "Keeper not there yet" : WHY[m.why];
+                if (m.scorer == 1 && t.startsWith("Keeper")) t = "Your k" + t.substring(1);
                 float l = Math.min(860, u.width(true, t, 66)), a = U.sat(freeze * 6);
-                float yy = u.tall * 0.76f;
+                float yy = u.tall - u.bottom - 262;
                 u.tablet(m.scorer == 0 ? "amber" : "bone", 500 - l / 2 - 50, yy, l + 100, 124, a);
                 u.fit(true, t, 500, yy + 64, 66, 860, 1, Ui.INK, a);
             }

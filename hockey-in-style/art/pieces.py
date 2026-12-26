@@ -78,7 +78,7 @@ def face(b, c, r, mood=0, beard=0, brow=1.0, nose=1.0, nobleman=False):
         b.groove((q - 1.0) * r * 0.2, 0.0085, 0.0055, b.z > cz + r * 0.2)
         if mood > 0:
             # Laughing eyes: the lower lid pushes up.
-            b.add(b.ball((e[0], e[1] - r * 0.17, e[2] + r * 0.03), (r * 0.24, r * 0.10, r * 0.10)), SKIN, 0.004)
+            b.add(b.ball((e[0], e[1] - r * 0.15, e[2] + r * 0.03), (r * 0.25, r * 0.115, r * 0.11)), SKIN, 0.004)
         p = np.sqrt((b.x - e[0] + s * r * 0.03) ** 2 + (b.y - e[1] + r * (0.05 if mood < 0 else -0.02 * mood)) ** 2) - r * 0.066
         b.groove(np.maximum(p, 0), 0.007, 0.004, b.z > cz + r * 0.4, INK)
         b.add(b.ball((cx + s * r * 0.86, cy + r * 0.02, cz + r * 0.02), (r * 0.13, r * 0.24, r * 0.16)), SKIN, 0.01)
@@ -90,10 +90,12 @@ def face(b, c, r, mood=0, beard=0, brow=1.0, nose=1.0, nobleman=False):
     my = cy - r * 0.50
     if beard < 2:
         if mood > 0:
-            m = b.ball((cx, my + r * 0.02, f + r * 0.08), (r * 0.30, r * 0.17, r * 0.22))
-            m = np.maximum(m, b.y - my - r * 0.07)
-            b.cut(m, 0.004, INK)
-            b.add(b.box((cx, my + r * 0.035, f - r * 0.02), (r * 0.20, r * 0.035, r * 0.05), 0.003), SKIN)
+            # A closed smile, corners high, pressed between the cheeks.
+            b.add(b.path([(cx - r * 0.34, my + r * 0.13, f - r * 0.12), (cx - r * 0.18, my + r * 0.015, f - r * 0.005), (cx, my - r * 0.03, f + r * 0.03),
+                          (cx + r * 0.18, my + r * 0.015, f - r * 0.005), (cx + r * 0.34, my + r * 0.13, f - r * 0.12)], r * 0.078), SKIN, 0.012)
+            b.groove(b.y - my + r * 0.03 - 1.45 * (b.x - cx) ** 2 / r, 0.012, 0.0055, (np.abs(b.x - cx) < r * 0.36) & (b.z > cz + r * 0.3), INK)
+            for s in (-1, 1):
+                b.add(b.ball((cx + s * r * 0.46, cy - r * 0.17, f - r * 0.14), (r * 0.22, r * 0.17, r * 0.17)), SKIN, 0.02)
         else:
             bend = 0.35 if mood < 0 else -0.10
             line = b.y - my + bend * (b.x - cx) ** 2 / r
@@ -111,7 +113,8 @@ def face(b, c, r, mood=0, beard=0, brow=1.0, nose=1.0, nobleman=False):
             for s in (-1, 1):
                 b.add(b.path([(cx, cy - r * 0.32, f + r * 0.10), (cx + s * r * 0.28, cy - r * 0.40, f + r * 0.02), (cx + s * r * 0.48, cy - r * 0.62, f - r * 0.10)], r * 0.085, r * 0.04), PLAIN, 0.005)
             if mood > 0:
-                b.cut(b.ball((cx, cy - r * 0.52, f + r * 0.14), (r * 0.17, r * 0.10, r * 0.2)), 0.004, INK)
+                b.add(b.ball((cx, cy - r * 0.50, f + r * 0.07), (r * 0.20, r * 0.055, r * 0.06)), SKIN, 0.003)
+                b.groove(b.y - cy + r * 0.52 - 1.6 * (b.x - cx) ** 2 / r, 0.010, 0.005, (np.abs(b.x - cx) < r * 0.20) & (b.z > cz + r * 0.5), INK)
             else:
                 b.add(b.ball((cx, cy - r * 0.50, f + r * 0.07), (r * 0.15, r * 0.05, r * 0.06)), SKIN, 0.003)
 
@@ -771,7 +774,7 @@ def jobs():
         j['watch.' + n] = (watcher, (i,), 0.10)
     j['thing.goal'] = (goal, (), 0)
     for n in THINGS:
-        j['thing.' + n] = (thing, (n,), {'house': 0.10, 'tower': 0.12, 'puck': 0.02, 'boat': 0.10}.get(n, 0.09))
+        j['thing.' + n] = (thing, (n,), {'house': 0.10, 'tower': 0.12, 'puck': 0.07, 'boat': 0.10}.get(n, 0.09))
     return j
 
 

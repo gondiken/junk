@@ -73,8 +73,14 @@ public final class Worn {
             for (int x = 0; x < W; x++) {
                 int i = y * W + x;
                 data[i * 4] = (byte) (int) (cuts[i] * 255);
-                if ((x & 1) == 0) data[i * 4 + 1] = (byte) (int) (rink.white(((x + 1f) / W - 0.5f) * 2 * rink.w, z) * 255);
-                else data[i * 4 + 1] = data[i * 4 - 3];
+                if ((x & 1) == 0) {
+                    float wx = ((x + 1f) / W - 0.5f) * 2 * rink.w, wet = rink.pools.length == 0 ? 0 : rink.pool(wx, z);
+                    data[i * 4 + 1] = (byte) (int) (wet > 0.5f ? 0 : rink.white(wx, z) * 255);
+                    data[i * 4 + 2] = (byte) (int) (wet * 255);
+                } else {
+                    data[i * 4 + 1] = data[i * 4 - 3];
+                    data[i * 4 + 2] = data[i * 4 - 2];
+                }
                 data[i * 4 + 3] = (byte) 255;
             }
         }

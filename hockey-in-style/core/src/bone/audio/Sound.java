@@ -19,13 +19,13 @@ public final class Sound {
     /** Music is unpacked while it plays. */
     private static final class Part {
         byte[] b;
-        int from, len, at, p, ix;
+        int from, len, at, p, ix, rounds;
         float vol, aim, pan;
 
         void start() { at = 0; p = 0; ix = 0; }
 
         int next() {
-            if (at == len) start();
+            if (at == len) { start(); rounds++; }
             int o = from + (at >> 1), v = (at & 1) == 0 ? b[o] & 15 : b[o] >> 4 & 15, st = STEP[ix], q = st >> 3;
             if ((v & 4) != 0) q += st;
             if ((v & 2) != 0) q += st >> 1;
@@ -112,7 +112,7 @@ public final class Sound {
         // The first tune of a day is a different one from time to time.
         if (last[k] < 0) last[k] = (int) (System.nanoTime() / 1000 % 997) % tunes[k].length;
         tune = last[k] = (last[k] + 1) % tunes[k].length;
-        for (Part p : tunes[k][tune]) p.start();
+        for (Part p : tunes[k][tune]) { p.start(); p.rounds = 0; }
         lively(livelyAt);
     }
 
@@ -133,6 +133,8 @@ public final class Sound {
 
     public synchronized void render(short[] out, int frames) {
         boolean m = musicOn && !otherMusic && !away;
+        // In the menus a tune is played once and the next one follows; in a match, twice.
+        if (kind >= 0 && tunes[kind][tune][0].rounds >= (kind == PLAY ? 2 : 1)) another();
         for (int n = 0; n < frames; n++) {
             float outL = 0, outR = 0;
             for (Voice v : voices) {

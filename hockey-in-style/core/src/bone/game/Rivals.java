@@ -38,53 +38,53 @@ public final class Rivals {
 
     private static Style s(float level) {
         // level 0..1 through the whole journey.
-        float l = 0.03f + 0.97f * (float) Math.pow(level, 0.68);
-        return new Style().feet(0.67f + 0.35f * l).mind(0.60f - 0.42f * l, 0.05f + 0.95f * l, -0.38f + 0.36f * l, 0.05f + 0.9f * l).defend(0.10f + 0.65f * l, 1, 0)
-            .keeper(2.2f + 1.9f * l, 0.20f - 0.10f * l, 1.0f + 0.2f * l).draw(0.62f - 0.34f * l);
+        float l = 0.09f + 0.91f * (float) Math.pow(level, 0.6);
+        return new Style().feet(0.77f + 0.25f * l).mind(0.60f - 0.42f * l, 0.05f + 0.95f * l, -0.52f + 0.48f * l, 0.05f + 0.9f * l).defend(0.10f + 0.65f * l, 1, 0)
+            .keeper(2.8f + 1.4f * l, 0.155f - 0.06f * l, 1.05f + 0.15f * l).draw(0.54f - 0.28f * l);
     }
 
     public static final Team[] ALL = {
         // Mill Pond: soft snow, everything to learn.
-        new Team("Pond Pages", RED, "PPP", "They shoot from anywhere", "Make their keeper slide", 0, new Style().feet(0.43f).mind(1.4f, 0, -0.60f, 0).defend(0, 1, 0).keeper(1.4f, 0.32f, 0.85f).draw(1.0f)),
-        new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.02f).feet(0.53f).mind(0.95f, 0.03f, -0.48f, 0.05f).defend(0.03f, 1, 0).keeper(1.8f, 0.26f, 0.95f).draw(0.85f)),
-        new Team("Bakers", RED, "PRP", "They chase the puck", "Pass before they reach you", 2, s(0.09f).feet(0.61f).mind(0.75f, 0.10f, -0.40f, 0.1f).defend(0.25f, 2, 0).draw(0.7f)),
-        new Team("Night Watch", RED, "RPR", "Hard to knock over", "Take the pass, not the rook", 3, s(0.13f).feet(0.68f)),
+        new Team("Pond Pages", RED, "PPP", "Slow, and new to the ice", "Make their keeper slide", 0, new Style().feet(0.43f).mind(1.0f, 0, -0.70f, 0).defend(0, 1, 0).keeper(1.9f, 0.25f, 0.95f).draw(1.0f)),
+        new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.02f).feet(0.56f).mind(0.75f, 0.05f, -0.60f, 0.05f).defend(0.03f, 1, 0).keeper(2.3f, 0.20f, 1.0f).draw(0.7f)),
+        new Team("Bakers", RED, "PRP", "They chase the puck", "Pass early, over black ice", 2, s(0.09f).feet(0.68f).mind(0.55f, 0.20f, -0.35f, 0.2f).defend(0.35f, 2, 0).draw(0.55f)),
+        new Team("Night Watch", RED, "RPR", "Hard to knock over", "Take the pass, not the rook", 3, s(0.13f)),
         new Team("Bell Ringers", RED, "PNP", "They pass across the goal", "Stand in the pass", 3, s(0.17f).mind(0.42f, 0.75f, -0.2f, 0.6f)),
-        new Team("Mill Masters", RED, "RNP", "They stay with their man", "Skate one way, pass the other", 1, s(0.22f).defend(0.25f, 1, 1)),
+        new Team("Mill Masters", RED, "RNP", "They stay with their man", "Pass across, then shoot", 1, s(0.22f).defend(0.25f, 1, 1)),
         // Canal Street: planks.
         new Team("Bargemen", SLATE, "RRP", "Slow and strong", "Pass round them off the planks", 6, s(0.24f).planks()),
-        new Team("Fish Sellers", SLATE, "PPN", "Two chase the puck", "One of you is always free", 2, s(0.28f).defend(0.45f, 2, 0).planks()),
+        new Team("Fish Sellers", SLATE, "PPN", "Two chase the puck", "Pass early, over black ice", 2, s(0.28f).defend(0.45f, 2, 0).planks()),
         new Team("Lamplighters", SLATE, "BPP", "They wait in the passes", "Use the planks", 6, s(0.31f).defend(0.2f, 1, 2).planks()),
         new Team("Bridge Guards", SLATE, "RBR", "They lunge a lot", "Turn away, then go past", 7, s(0.34f).defend(0.85f, 1, 0).planks()),
         new Team("Rope Makers", SLATE, "PQP", "Off the planks and across", "Stay between them", 3, s(0.38f).mind(0.36f, 0.85f, -0.15f, 0.7f).planks()),
-        new Team("Mayor's Men", SLATE, "QRB", "They pass well and wait well", "Make them move first", 1, s(0.42f).defend(0.4f, 1, 2).planks()),
+        new Team("Mayor's Men", SLATE, "QRB", "They pass well and wait well", "Make their keeper slide", 1, s(0.42f).defend(0.4f, 1, 2).planks()),
         // Reed Lake: stones.
-        new Team("Duck Hunters", MOSS, "PPQ", "They shoot early", "Look out for the rebound", 5, s(0.42f).mind(0.3f, 0.3f, -0.4f, 0.5f)),
+        new Team("Duck Hunters", MOSS, "PPQ", "They shoot early", "Take your own rebounds", 5, s(0.42f).mind(0.3f, 0.3f, -0.4f, 0.5f)),
         new Team("Weavers", MOSS, "QPP", "Many short passes", "Stand in the pass", 3, s(0.46f).mind(0.26f, 0.8f, -0.12f, 0.8f)),
         new Team("Frog Catchers", MOSS, "NPN", "Very fast", "Let them come, then lunge", 4, s(0.49f).defend(0.6f, 2, 0)),
-        new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Go round, not through", 2, s(0.52f).defend(0.3f, 1, 2)),
-        new Team("Marsh Riders", MOSS, "NNN", "Three knights", "They turn wide: turn sharply", 4, s(0.54f).defend(0.5f, 1, 1)),
+        new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Find the black ice", 2, s(0.52f).defend(0.3f, 1, 2)),
+        new Team("Marsh Riders", MOSS, "NNN", "Three knights", "They turn wide: turn away", 7, s(0.54f).defend(0.5f, 1, 1)),
         new Team("Old Herons", MOSS, "BQB", "They wait for one mistake", "Black ice, quick passes", 2, s(0.58f).defend(0.35f, 1, 2)),
         // Ship Harbour: pools.
         new Team("Deckhands", RUST, "PRN", "They send it deep and chase", "Turn away from the first one", 7, s(0.58f).dump().defend(0.6f, 2, 0)),
-        new Team("Net Menders", RUST, "QBP", "A keeper far out", "Go round, pass behind", 1, s(0.61f).keeper(3.0f, 0.13f, 1.75f)),
+        new Team("Net Menders", RUST, "QBP", "A keeper far out", "Pass across behind him", 1, s(0.61f).keeper(3.0f, 0.13f, 1.75f)),
         new Team("Oarsmen", RUST, "RRK", "Hard hits, hard shots", "Turn away from the hits", 7, s(0.64f).defend(0.9f, 1, 1).planks()),
-        new Team("Shipwrights", RUST, "KRB", "They shoot from far out", "Do not give them room", 4, s(0.66f).mind(0.25f, 0.5f, -0.25f, 0.8f).planks()),
-        new Team("Harbour Guard", RUST, "RBN", "They stay with their man", "Swap sides, then pass", 1, s(0.69f).defend(0.55f, 1, 1).planks()),
+        new Team("Shipwrights", RUST, "KRB", "They shoot from far out", "Get close, then lunge", 4, s(0.66f).mind(0.22f, 0.4f, -0.55f, 0.8f).range(15).planks()),
+        new Team("Harbour Guard", RUST, "RBN", "They stay with their man", "Pass across, then shoot", 1, s(0.69f).defend(0.55f, 1, 1).planks()),
         new Team("Captains", RUST, "KQN", "First touch, first shot", "Stand in the pass", 3, s(0.73f).mind(0.22f, 1, -0.08f, 1).planks()),
         // High Glacier: slopes.
-        new Team("Goatherds", PLUM, "NPQ", "They use the slope", "Aim a little uphill", 1, s(0.72f).mind(0.24f, 0.8f, -0.1f, 0.8f)),
+        new Team("Goatherds", PLUM, "NPQ", "They pass quickly", "Make their keeper slide", 1, s(0.72f).mind(0.24f, 0.8f, -0.1f, 0.8f)),
         new Team("Rope Team", PLUM, "RBR", "All stay close", "Shoot, then take the rebound", 5, s(0.75f).defend(0.5f, 1, 0)),
-        new Team("Snow Diggers", PLUM, "KRN", "They chase in twos", "One of you is free", 2, s(0.78f).defend(0.8f, 2, 1)),
-        new Team("Ice Cutters", PLUM, "NQN", "They race through the middle", "Shut the middle", 4, s(0.81f).planks()),
-        new Team("Avalanche", PLUM, "KKN", "Two kings shoot hard", "Block early", 4, s(0.83f).mind(0.2f, 0.7f, -0.15f, 1).planks()),
+        new Team("Snow Diggers", PLUM, "KRN", "They chase in twos", "Pass early, over black ice", 2, s(0.78f).defend(0.8f, 2, 1)),
+        new Team("Ice Cutters", PLUM, "NQN", "They race through the middle", "Shut the middle, then lunge", 4, s(0.81f).lane(0).planks()),
+        new Team("Avalanche", PLUM, "KKN", "Two kings shoot hard", "Lunge before they shoot", 4, s(0.83f).mind(0.2f, 0.7f, -0.15f, 1).planks()),
         new Team("Mountain Kings", PLUM, "KBQ", "Everything well", "Make the keeper slide twice", 1, s(0.86f).defend(0.6f, 1, 2).planks()),
         // Castle Moat: soft ice.
         new Team("Kitchen Crew", NIGHT, "PPQ", "Never stand still", "Save the black ice", 2, s(0.86f).planks()),
-        new Team("Stable Riders", NIGHT, "NNQ", "Fast on both sides", "Stay in front of goal", 3, s(0.89f).defend(0.7f, 1, 1).planks()),
+        new Team("Stable Riders", NIGHT, "NNQ", "Fast on both sides", "Stand in the pass", 3, s(0.89f).defend(0.7f, 1, 1).planks()),
         new Team("Chapel Choir", NIGHT, "BQB", "All in time, all across", "Stand in the pass", 3, s(0.92f).defend(0.5f, 1, 2).planks()),
         new Team("Tower Guards", NIGHT, "RRK", "A wall with a big shot", "Off the planks", 6, s(0.94f).defend(0.8f, 1, 0).planks()),
-        new Team("Queen's Court", NIGHT, "QNQ", "White ice means nothing to them", "Stay with the queens", 3, s(0.97f).defend(0.7f, 1, 1).planks()),
+        new Team("Queen's Court", NIGHT, "QNQ", "Queens pass over white ice", "Stand in the pass", 3, s(0.90f).defend(0.7f, 1, 1).planks()),
         new Team("The King's Own", NIGHT, "KQR", "The best there are", "Everything you know", -1, s(1.0f).defend(0.8f, 1, 2).keeper(4.2f, 0.09f, 1.25f).planks()),
     };
 }

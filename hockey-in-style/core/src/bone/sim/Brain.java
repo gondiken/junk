@@ -193,7 +193,7 @@ public final class Brain {
         float clear = 9;
         for (Skater o : m.all) if (o.side != side && o.out <= 0) clear = Math.min(clear, U.line(o.x, o.z, m.px, m.pz, 0, goal));
         float hurry = pressure(c);
-        boolean shoots = front && d < 10.5f && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
+        boolean shoots = front && d < style.range && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
         if (front && d < 5.2f && heldFor > 0.8f && clear > 0.5f) shoots = true;
         // Passing: the best place for the next touch.
         Skater best = null;
@@ -253,7 +253,7 @@ public final class Brain {
             // Towards the goal, but not behind it, and best a little off the middle.
             v += 0.22f * (Math.abs(goal - c.z) - Math.max(dg, 3.4f)) * U.sat((Math.abs(goal - c.z) - 2.5f) / 4);
             if ((goal - z) * ahead() < 2.0f) v -= 1.2f;
-            v -= 0.10f * Math.abs(Math.abs(x) - 2.6f);
+            v -= (style.lane < 1 ? 0.30f : 0.10f) * Math.abs(Math.abs(x) - style.lane);
             for (Skater o : m.all) {
                 if (o.side == side || !o.free()) continue;
                 float d = U.line(o.x + o.vx * 0.2f, o.z + o.vz * 0.2f, c.x, c.z, x, z);

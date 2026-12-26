@@ -57,12 +57,15 @@ final class Shaders {
         + "vec4 w = texture(worn, p * rink.zw + 0.5); float powder = a.a * 0.6 + texture(ice, p / 2.7).a * 0.4;"
         + "float white = smoothstep(0.10, 0.62, w.g + (powder - 0.5) * 0.45 * smoothstep(0.02, 0.2, w.g)) * 0.92; float cuts = w.r * (0.55 + 0.6 * powder);"
         + "vec2 px = gl_FragCoord.xy * size.xy; float e = (powder - 0.5) * 0.010 + (a.r + w.r) * 0.004;"
+        // Pools: open water in a rim of slush, with slow rings running outwards.
+        + "float water = smoothstep(0.44, 0.56, w.b + (powder - 0.5) * 0.05), rim = smoothstep(0.30, 0.46, w.b + (powder - 0.5) * 0.16) * (1.0 - water); float wave = sin(w.b * 34.0 + eye.w * 2.6) * 0.6 + sin(p.x * 5.0 - eye.w * 1.7 + p.y * 3.0) * 0.4; e += water * wave * 0.007;"
         + "vec3 r = texture(mirror, px + vec2(e, e * 1.6)).rgb * 0.5 + texture(mirror, px + vec2(-0.004, 0.006) + e).rgb * 0.25 + texture(mirror, px + vec2(0.004, 0.012) + e).rgb * 0.25; r *= r;"
         + "float f = 0.05 + 0.34 * pow(1.0 - v.y, 3.0);"
         + "vec3 h = normalize(sun.xyz + v); float s = pow(max(h.y, 0.0), 240.0) * 1.6 + pow(max(h.y, 0.0), 26.0) * 0.10;"
         + "k = k + r * (f + 0.13) * 1.5 * (1.0 - 0.85 * white) + warm.rgb * s * (1.0 - white);"
         + "vec3 snow = vec3(0.74, 0.83, 0.88) * (sky.rgb * 1.05 + warm.rgb * 0.62 * sun.y) * (0.84 + 0.32 * powder); float glint = texture(grain, p * 0.9).a * texture(grain, p * 0.37 + v.xz * 0.2).a; snow += warm.rgb * glint * 5.0;"
         + "k = mix(k, snow, clamp(max(white, cuts), 0.0, 1.0));"
+        + "vec3 wet = deep.rgb * 0.40 + r * (f + 0.42) * 1.5 + (sky.rgb * 0.05 + warm.rgb * 0.05) * smoothstep(0.55, 1.0, wave) + warm.rgb * s * 1.5; k = mix(k, wet, water); k = mix(k, snow * 0.85, rim * 0.75);"
         + "o = vec4(film(k), 1.0); }";
 
     /** Snow lying round the rink. */

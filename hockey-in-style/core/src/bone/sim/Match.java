@@ -13,6 +13,8 @@ public final class Match {
     public static final int SITS = 14;
     /** As on any pond: seven goals and the match is over. */
     public static final int ENOUGH = 7;
+    /** Seconds between a goal and what follows. */
+    public static final float GOAL_FOR = 2.6f;
 
     public static final class Event {
         public int what, side;
@@ -156,7 +158,7 @@ public final class Match {
                 s.leanX = s.leanZ = 0;
                 if (s.out > 0) continue;
                 s.x = place == 0 ? 0 : place == 1 ? -wing : wing;
-                s.z = place == 0 ? a * 1.25f : a * 2.6f;
+                s.z = place == 0 ? a * 1.25f : a * 4.4f;
                 place++;
             }
         }
@@ -275,7 +277,9 @@ public final class Match {
             tz = U.clamp(tz, -rink.l + 0.8f, rink.l - 0.8f);
         }
         passWhite = lt ? 0 : rink.white(px, pz, tx, tz);
-        launch(from, tx - px, tz - pz, speed, 0);
+        // Uphill a little, so that the slope brings it there.
+        float roll = Math.min(1.3f, travel(px, pz, tx, tz, speed, lt));
+        launch(from, tx - px - 0.5f * rink.slopeX * roll * roll, tz - pz - 0.5f * rink.slopeZ * roll * roll, speed, 0);
         light = lt;
         goingTo = to;
         from.swing = 0;
@@ -333,7 +337,7 @@ public final class Match {
         say(SHOT, px, pz, speed / 28, from.side, from);
     }
 
-    public float shotSpeed(Skater from, float power, boolean first) { return (18.5f + 6.5f * U.sat(power)) * from.kind.shot * (first ? 1.08f : 1); }
+    public float shotSpeed(Skater from, float power, boolean first) { return (18.5f + 6.5f * U.sat(power)) * from.kind.shot * (first ? 0.96f : 1); }
 
     /** Someone stands between the puck and the keeper's eyes. */
     public boolean screened(float x, float z, float tx, float line, Skater from, Keeper k) {
@@ -525,7 +529,7 @@ public final class Match {
             else contest(dt);
         }
         if (live && carrier == null && flying > 7 && keeper[0].hold <= 0 && keeper[1].hold <= 0) { flying = 0; pvx -= px * 0.4f; pvz -= pz * 0.15f; }
-        if (state == GOAL && time > 2.6f && !lesson) {
+        if (state == GOAL && time > GOAL_FOR && !lesson) {
             if (sudden || score[0] >= ENOUGH || score[1] >= ENOUGH) finish();
             else if (clock <= 0) endPeriod();
             else faceOff();

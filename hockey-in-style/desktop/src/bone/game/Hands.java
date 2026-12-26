@@ -130,6 +130,7 @@ public final class Hands {
                 else if (!p.lookingBack()) f.move(1 / 60f);
                 if (p.m.goals.size() > goals) { goals = p.m.goals.size(); rest(0.9f); shot("goal"); }
                 if (since > 20 && since < 20.017f) shot("play");
+                if (Boolean.getBoolean("dip") && (p.m.state == Match.GOAL && p.m.time > 2.2f || p.m.state == Match.DRAW && p.m.time < 0.5f) && ++tick % 5 == 0) shot("dip");
                 if (Boolean.getBoolean("film") && since > 12 && since < 14.4f && Math.round(since * 60) % 6 == 0) shot("film");
                 if (since > 25 && since < 25.017f && has("pause")) { press("pause"); shot("pause"); press("goon"); }
             }

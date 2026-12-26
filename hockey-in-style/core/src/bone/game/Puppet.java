@@ -11,6 +11,8 @@ final class Puppet {
     final Keeper k;
     private final int n;
     private float phase, topple, toppleX, wave, lift, hop, hopV;
+    /** What is left of a way that the rules take in one step, to the bench at the side and back. */
+    private float farX, farZ, wasX, wasZ;
     private float look, nod, arm, armUp, twist, lean, leanX, leanZ;
 
     Puppet(Skater s, Coat c) {
@@ -43,8 +45,16 @@ final class Puppet {
         boolean glad = party && (over ? m.score[side] > m.score[1 - side] : m.scorer == side);
         // Each one takes a moment of its own to understand.
         float since = m.time - 0.12f - 0.5f * U.hash(n * 5 + m.goals.size());
-        a.x = x;
-        a.z = z;
+        if (m.state == Match.PLAY && U.len(x - wasX, z - wasZ) > 0.8f && (wasX != 0 || wasZ != 0)) { farX += wasX - x; farZ += wasZ - z; }
+        if (m.state == Match.DRAW) farX = farZ = 0;
+        if (m.state == Match.DRAW && m.time < 0.03f) { topple = wave = hop = leanX = leanZ = arm = armUp = 0; }
+        wasX = x;
+        wasZ = z;
+        float left = U.len(farX, farZ), keep = Math.max(0, left - (3 + left * 2.5f) * dt) / Math.max(1e-3f, left);
+        farX *= keep;
+        farZ *= keep;
+        a.x = x + farX;
+        a.z = z + farZ;
         if (k != null) {
             // The shield makes it wider on one side; what the rules guard lies evenly round its middle.
             a.x += 0.09f * U.cos(f);

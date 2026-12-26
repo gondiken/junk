@@ -24,6 +24,8 @@ public final class Style {
     public float first = 0.3f;
     /** Seconds before it answers at a face-off. */
     public float draw = 0.42f;
+    /** From how far it dares to shoot, and how far off the middle it likes to skate, metres. */
+    public float range = 10.5f, lane = 2.6f;
     /** The keeper. */
     public float quick = 2.6f, slow = 0.17f, out = 1.05f;
 
@@ -33,5 +35,7 @@ public final class Style {
     public Style keeper(float quick, float slow, float out) { this.quick = quick; this.slow = slow; this.out = out; return this; }
     public Style planks() { planks = true; return this; }
     public Style dump() { dump = true; return this; }
+    public Style range(float v) { range = v; return this; }
+    public Style lane(float v) { lane = v; return this; }
     public Style draw(float v) { draw = v; return this; }
 }

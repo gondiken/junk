@@ -34,6 +34,8 @@ public final class World {
     private int w, h, mw, mh;
 
     // The camera.
+    /** Seconds, for what moves by itself. */
+    public float clock;
     public float camX, camY = 14, camZ = 14, yaw, pitch = -0.9f, tan = 0.6f;
     /** Moves the picture up or down on the glass without turning the camera: -1..1. */
     public float shift;
@@ -323,7 +325,7 @@ public final class World {
         p.set("warm", light.warm);
         p.set("sky", light.sky);
         p.set("low", light.low);
-        gl.set4(p.u("eye"), camX, camY, camZ, 0);
+        gl.set4(p.u("eye"), camX, camY, camZ, clock);
     }
 
     private void solids(boolean mirrored, float[] m) {

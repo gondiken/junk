@@ -78,6 +78,13 @@ public final class Rink {
         return r;
     }
 
+    /** One half at the edge of a pool, 1 a metre inside, 0 a metre outside. */
+    public float pool(float x, float z) {
+        float r = 0;
+        for (float[] p : pools) r = Math.max(r, U.sat(0.5f + 0.5f * (p[2] - U.len(x - p[0], z - p[1]))));
+        return r;
+    }
+
     /** The mean whiteness of the way from a to b. */
     public float white(float ax, float az, float bx, float bz) {
         float s = 0;
