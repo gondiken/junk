@@ -829,7 +829,7 @@ public final class App {
             }
             upT[i] = Math.max(0, upT[i] - dt);
         }
-        if (p.water.contest()) tilt += (U.clamp((p.total(0) - p.total(1)) * 0.05f, wide > 0.6f * tall ? -0.10f : -0.30f, wide > 0.6f * tall ? 0.10f : 0.30f) - tilt) * U.ease(3, dt);
+        if (p.water.contest()) tilt += (U.clamp((p.total(0) - p.total(1)) * 0.05f, -dip(), dip()) - tilt) * U.ease(3, dt);
         sound.work(p, dt);
         sound.lively(t.state == Tackle.FIGHT ? 0.45f + 0.5f * U.sat(t.tension) : t.state == Tackle.BITE ? 0.4f : p.over != 0 ? 0 : 0.14f);
         hints(dt);
@@ -1054,6 +1054,9 @@ public final class App {
     }
 
     private final float[] heavier = new float[2];
+
+    /** How far the scales lean: less where the anglers sit close below. */
+    private float dip() { return wide > 0.6f * tall ? 0.10f : wide > 0.52f * tall ? 0.05f : 0.30f; }
 
     private static String kilos(float w) {
         int t = Math.round(w * 10);

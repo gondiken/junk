@@ -505,8 +505,11 @@ public final class Pond {
             x = t.goX;
             y = t.goY;
             l = U.len(x, y);
-            if (l < 0.85f) return;
+            // A short one counts when the finger lifts.
+            if (l < (t.flick ? 0.28f : 0.7f)) { t.flick = false; return; }
         }
+        t.flick = false;
+        t.used = true;
         // One stroke counts once, however long it is; the next begins with a lift or a change of direction.
         boolean fresh = t.stroke <= 0 || (x * t.wayX + y * t.wayY) / l < 0.2f;
         t.wayX = x / l;

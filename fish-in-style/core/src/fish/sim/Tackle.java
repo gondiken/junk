@@ -33,6 +33,8 @@ public final class Tackle {
     float queueX, queueY, slack;
     /** How the finger moved just now, for swipes, and how long until a new one counts. */
     float swX, swY, goX, goY, stroke, wayX, wayY, calm = 9;
+    /** This touch has made its stroke; the finger lifted before it had made one. */
+    boolean used, flick;
     /** Wear still to come from a miss; what the line rubbed on, see why; fish turned one after the other. */
     float due;
     int rub;
@@ -75,11 +77,13 @@ public final class Tackle {
     public void press() {
         // A finger put down anew starts a stroke of its own.
         swX = swY = goX = goY = stroke = 0;
+        used = flick = false;
         held = true;
         px = py = 0;
     }
 
     public void release() {
+        if (held && !used) flick = true;
         held = false;
         px = py = 0;
     }
