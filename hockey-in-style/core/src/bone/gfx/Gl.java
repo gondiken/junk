@@ -3,6 +3,8 @@ package bone.gfx;
 /** The part of OpenGL ES 3 the game uses, so that the same pictures can be drawn on a phone and checked on a desktop. */
 public interface Gl {
     int ALPHA = 0, ADD = 1, OFF = 2, MULTIPLY = 3;
+    /** The rink is drawn straight onto the screen, so the screen needs these: without depth the ice covers whatever stands on it. */
+    int SCREEN_DEPTH = 24, SCREEN_STENCIL = 8;
 
     int program(String vertex, String fragment, String[] attributes);
     int uniform(int program, String name);

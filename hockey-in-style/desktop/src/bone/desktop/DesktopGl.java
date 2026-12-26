@@ -97,14 +97,17 @@ public final class DesktopGl implements Gl {
     public void deleteTexture(int t) { drawing(); delT(t); }
     public int[] target(int w, int h) { drawing(); int[] o = new int[4]; tgt(w, h, o); return o; }
     public void dropTarget(int[] t) { drawing(); delT(t[1]); delT(t[2]); }
-    public void into(int[] t) { intoT(t == null ? -1 : t[0]); }
+    /** Whether the screen itself has depth and stencil: only what the game asks the phone for, less with -Dbare=true. */
+    private static final boolean BARE = Boolean.getBoolean("bare"), DEPTH = !BARE && SCREEN_DEPTH >= 16, STENCIL = !BARE && SCREEN_STENCIL >= 8;
+    private boolean screen = true;
+    public void into(int[] t) { screen = t == null; intoT(t == null ? -1 : t[0]); }
     public void viewport(int w, int h) { view(w, h); }
     public void clear(float r, float g, float b) { draws = corners = 0; clr(r, g, b); }
     public void clearDepth() { clrD(); }
-    public void depth(boolean t, boolean w) { dep(t, w); }
+    public void depth(boolean t, boolean w) { dep(t && (DEPTH || !screen), w); }
     public void offset(float a) { ofs(a); }
     public void cull(boolean on) { cul(on); }
     public void blend(int m) { bln(m); }
-    public void once(boolean on) { onc(on); }
+    public void once(boolean on) { onc(on && (STENCIL || !screen)); }
     public void band(int y, int h) { bnd(y, h); }
 }

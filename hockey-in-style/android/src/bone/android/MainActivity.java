@@ -30,6 +30,7 @@ import javax.microedition.khronos.egl.EGLDisplay;
 import javax.microedition.khronos.opengles.GL10;
 import bone.game.App;
 import bone.gfx.Assets;
+import bone.gfx.Gl;
 import bone.game.Platform;
 
 /** The Android shell: a full-screen drawing surface, touch input, sound, vibration and one save file. */
@@ -191,14 +192,17 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         if (raw > 0.05f) step = 1 / 60f;
     }
 
-    /** The screen only takes the finished picture; depth and stencil live in the game's own surfaces. */
+    /** Picks a screen with depth and stencil, which phones only give when asked. */
     private static final class Chooser implements GLSurfaceView.EGLConfigChooser {
         @Override
         public EGLConfig chooseConfig(EGL10 egl, EGLDisplay d) {
-            int[] want = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_RENDERABLE_TYPE, 0x40, EGL10.EGL_NONE};
-            EGLConfig[] out = new EGLConfig[1];
-            int[] n = new int[1];
-            if (egl.eglChooseConfig(d, want, out, 1, n) && n[0] > 0) return out[0];
+            for (int depth : new int[]{Gl.SCREEN_DEPTH, 16}) {
+                int[] want = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, depth, EGL10.EGL_STENCIL_SIZE, Gl.SCREEN_STENCIL,
+                    EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT, EGL10.EGL_RENDERABLE_TYPE, 0x40, EGL10.EGL_NONE};
+                EGLConfig[] out = new EGLConfig[1];
+                int[] n = new int[1];
+                if (egl.eglChooseConfig(d, want, out, 1, n) && n[0] > 0) return out[0];
+            }
             throw new RuntimeException("No usable display configuration");
         }
     }
