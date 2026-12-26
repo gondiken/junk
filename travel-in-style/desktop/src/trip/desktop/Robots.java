@@ -10,8 +10,8 @@ import trip.story.Story;
 import trip.story.Trip;
 
 /**
- * Plays whole journeys without pictures: Robots N. Three players: one seats people anywhere, one is a beginner who reads the pictures but only
- * looks at what is known so far and moves few people, one finds the best seating for every stretch. Shows tickets, words read and endings.
+ * Plays whole journeys without pictures: Robots N. Three players: one seats people anywhere, one is a beginner who reads the pictures but
+ * moves few people, one finds the best seating for every stretch. Shows tickets, words read and endings.
  */
 public final class Robots {
     static Story s;
@@ -19,7 +19,7 @@ public final class Robots {
 
     static int words(List<Story.Line> l) { int n = 0; for (Story.Line x : l) if (x.text != null) n += x.text.split(" ").length; return n; }
 
-    /** What a seating is worth. eye: how well the player reads people, 0 to 1; hidden talents count only when known. */
+    /** What a seating is worth. eye: 1 for somebody who knows every rule, 0 for somebody who only goes by the pictures. */
     static float value(Trip t, float eye) {
         float v = 0;
         int[][] d = {{t.seat[0], t.seat[1], t.seat[2], t.seat[3]}, {t.emilAboard ? t.EMIL : -1, t.seat[4], t.seat[5], t.seat[6]}};
@@ -28,7 +28,7 @@ public final class Robots {
             int a = p[i + k], b = p[i + 1 - k];
             if (a < 0 || b < 0 || t.mind(a) == null) continue;
             int n = s.knows.get(b).indexOf(t.mind(a).icon);
-            if (n >= 0 && (t.known[b] >> n & 1) == 1) v += 10;
+            if (n >= 0) v += 10;
             if (t.mind(a).icon.equals("ear") && i + 2 < p.length && k == 0 && b >= 0 && p[i + 2] == t.TILDA) v += 6;
             if (t.mind(a).icon.equals("brother") && (b == t.IVO || b == t.MILAN)) v += 5;
         }
@@ -106,11 +106,35 @@ public final class Robots {
         return t;
     }
 
+    /** What is shown must hold: whoever is seen to know about something has a talk with everybody who asks for it, if the two can ever meet. */
+    static void rules(Story before) {
+        for (int x = 0; x < s.id.size(); x++) {
+            String n = s.id.get(x);
+            if (s.want[x][0] == null) continue;
+            if (s.role[x] == null) System.out.println("nobody says who this is: " + n);
+            if (!s.cant.containsKey(n)) System.out.println("no answer for a neighbour: " + n);
+            for (int k = 0; k < 3 && s.want[x][k] != null; k++) for (int y = 0; y < s.id.size(); y++) {
+                if (x == y || !s.knows.get(y).contains(s.want[x][k].icon) || s.talk(x, k, y) != null || apart(x, y) || n.equals("nadia") && k == 0 && s.id.get(y).equals("emil")) continue;
+                System.out.println("looks as if they could help, but has no talk: " + s.id.get(y) + " for " + n + " " + (k + 1) + " " + s.want[x][k].icon);
+            }
+        }
+        for (Story.Talk t : s.talks) { if (t.result == null || t.result.isEmpty()) System.out.println("nothing comes of " + s.id.get(t.who) + " " + t.step); long_(t.lines, s.id.get(t.who) + " " + (t.step + 1) + " " + s.id.get(t.partner)); }
+        for (String k : s.scenes.keySet()) long_(s.scenes.get(k), k);
+    }
+    static void long_(List<Story.Line> l, String where) { for (Story.Line q : l) if (q.text != null && q.text.length() > 105) System.out.println("long line in " + where + ": " + q.text.length()); }
+    /** Two who wait on different arms of the same fork. */
+    static boolean apart(int x, int y) {
+        for (String w : s.road) { String[] k = w.split("/"); if (k.length == 2 && (in(k[0], x) && in(k[1], y) || in(k[0], y) && in(k[1], x))) return true; }
+        return false;
+    }
+    static boolean in(String place, int x) { int[] o = s.waiting.get(place); if (o != null) for (int q : o) if (q == x) return true; return false; }
+
     public static void main(String[] a) throws Exception {
         Story one = new Story(new String(Files.readAllBytes(Paths.get("assets/story.txt")), "UTF-8"), null);
         s = a.length > 1 && a[1].startsWith("2") ? new Story(new String(Files.readAllBytes(Paths.get("assets/story2.txt")), "UTF-8"), one) : one;
         for (Story.Talk t : s.talks) { String i = s.want[t.who][t.step].icon; if (!s.knows.get(t.partner).contains(i)) System.out.println("RULE BROKEN: " + s.id.get(t.partner) + " does not know " + i + " for " + s.id.get(t.who)); }
         for (int x = 0; x < s.id.size(); x++) for (String k : s.knows.get(x)) { boolean used = false; for (Story.Talk t : s.talks) used |= t.partner == x && s.want[t.who][t.step].icon.equals(k); if (!used) System.out.println("never needed: " + s.id.get(x) + " " + k); }
+        rules(one);
         int n = Integer.parseInt(a[0]);
         if (a.length > 2) tape = Float.parseFloat(a[2]);
         for (String who : new String[]{"random", "beginner", "best"}) {

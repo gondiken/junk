@@ -54,7 +54,7 @@ final class Past {
             for (int i = 0; i < 9; i++) bar(W / 2, 534 + i * 24, W + 40, 22, i % 2 == 0 ? 0x17132a : 0x2c2548);
             for (int i = 0; i < 3; i++) ink.patch(440 - i * 6, 516, 520 + i * 6, 516, 640 + i * 80, 730, 320 - i * 80, 730, Y, 0.16f);
             somebody("gone", 480, 640, 0.92f, 0, false, new float[]{30, 104, -30, 104}, "calm");
-            for (int i = 0; i < 5; i++) bar(250, 690 - i * 19, 150, 17, i % 2 == 0 ? 0xb06a34 : 0x7d4420); ink.line(); ink.arc(250, 600, 24, (float) Math.PI, (float) Math.PI * 2); ink.ready(); ink.band(0, 9, 0x7d4420, 1); rain();
+            rain();
         } else if (n.equals("lantern")) {
             // Inside the tunnel: a small lantern at the far end, and somebody who comes towards it.
             ink.fill(0, 0, W, H, 0x0e0b1f, 1); for (int i = 0; i < 7; i++) { ink.line(); ink.arc(620, 520, 620 - i * 64, (float) Math.PI, (float) Math.PI * 2); ink.ready(); ink.band(0, 26, i % 2 == 0 ? 0x1b1550 : 0x231c5e, 1); }

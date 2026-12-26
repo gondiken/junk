@@ -8,6 +8,7 @@ import java.util.Map;
 /**
  * Reads assets/story.txt. A line of a scene is "who+mood: words"; "[a] [!b]" in front are conditions, "who? other:" lets somebody else
  * speak if the first is not on board, "? One / Two" asks the player and lines with "1 " or "2 " in front follow that answer.
+ * Behind a bar on the first line of a talk stands what comes of it, in words anybody can follow.
  */
 public final class Story {
     public static final class Line {
@@ -22,9 +23,11 @@ public final class Story {
         /** Something that happens: a flag to set, or help:WHO. */
         public String does;
     }
-    public static final class Want { public String icon, words; }
-    public static final class Talk { public int who, step, partner; public char ending = 'A'; public List<Line> lines = new ArrayList<Line>(); }
-    public static final class Quip { public int who; public String icon; public String words; public int id; }
+    /** What somebody asks for: a picture, a word or two for it, what would help, and how they say it. */
+    public static final class Want { public String icon, tag, help, words; }
+    /** Somebody's job, and what they are after, for the strip that shows who they are. */
+    public static final class Role { public String job, wish; }
+    public static final class Talk { public int who, step, partner; public char ending = 'A'; public String result; public List<Line> lines = new ArrayList<Line>(); }
     public static final class Card { public String words, because; }
     public static final class Gift { public String thing; public int who; public List<Line> lines = new ArrayList<Line>(); }
 
@@ -40,10 +43,13 @@ public final class Story {
     public final List<Integer> band = new ArrayList<Integer>();
     public final Want[][] want = new Want[32][3];
     public final List<Talk> talks = new ArrayList<Talk>();
-    public final List<Quip> quips = new ArrayList<Quip>();
-    public final List<List<String>> replies = new ArrayList<List<String>>();
+    public final Role[] role = new Role[32];
+    /** What comes of a step where it isn't a talk: by name and step, or name and ending. */
+    public final Map<String, String> results = new LinkedHashMap<String, String>();
+    /** What somebody says to a neighbour whom they can't help. */
+    public final Map<String, String> cant = new LinkedHashMap<String, String>();
     public final List<Gift> gifts = new ArrayList<Gift>();
-    public final Map<String, String> no = new LinkedHashMap<String, String>(), sea = new LinkedHashMap<String, String>();
+    public final Map<String, String> no = new LinkedHashMap<String, String>();
     public final Map<String, Card> cards = new LinkedHashMap<String, Card>();
     public final Map<String, List<Line>> scenes = new LinkedHashMap<String, List<Line>>();
 
@@ -66,7 +72,7 @@ public final class Story {
 
     /** A chapter; after may be the one before it, whose people keep their numbers here. */
     public Story(String text, Story after) {
-        if (after != null) for (int i = 0; i < after.id.size(); i++) { id.add(after.id.get(i)); name.add(after.name.get(i)); band.add(after.band.get(i)); knows.add(new ArrayList<String>()); replies.add(new ArrayList<String>()); }
+        if (after != null) for (int i = 0; i < after.id.size(); i++) { id.add(after.id.get(i)); name.add(after.name.get(i)); band.add(after.band.get(i)); knows.add(new ArrayList<String>()); }
         List<Line> into = null;
         for (String raw : text.split("\n")) {
             String l = raw.trim();
@@ -77,7 +83,7 @@ public final class Story {
                 into = null;
                 if (w[0].equals("rider")) {
                     int r = id.indexOf(w[1]);
-                    if (r < 0) { r = id.size(); id.add(w[1]); name.add(w[2]); band.add(0); knows.add(new ArrayList<String>()); replies.add(new ArrayList<String>()); }
+                    if (r < 0) { r = id.size(); id.add(w[1]); name.add(w[2]); band.add(0); knows.add(new ArrayList<String>()); }
                     band.set(r, Integer.parseInt(w[3]));
                     for (int i = 4; i < w.length; i++) knows.get(r).add(w[i]);
                 } else if (w[0].equals("way")) {
@@ -90,19 +96,19 @@ public final class Story {
                     int[] o = new int[w.length - 2]; for (int i = 0; i < o.length; i++) o[i] = who(w[i + 2]);
                     waiting.put(w[1], o);
                 } else if (w[0].equals("want")) {
-                    Want a = new Want(); a.icon = w[3]; a.words = after(l); want[who(w[1])][Integer.parseInt(w[2]) - 1] = a;
+                    Want a = new Want(); a.icon = w[3]; String[] p = l.split("\\|"); a.tag = p[1].trim(); a.help = p[2].trim(); a.words = p[3].trim(); want[who(w[1])][Integer.parseInt(w[2]) - 1] = a;
                 } else if (w[0].equals("talk")) {
                     Talk t = new Talk(); t.who = who(w[1]); t.step = Integer.parseInt(w[2]) - 1; t.partner = who(w[3]);
-                    if (w.length > 4) t.ending = w[4].charAt(0);
+                    if (w[4].length() == 1 && w[4].charAt(0) != '|') t.ending = w[4].charAt(0);
+                    t.result = after(l);
                     talks.add(t); into = t.lines;
                 } else if (w[0].equals("gift")) {
                     Gift g = new Gift(); g.thing = w[1]; g.who = who(w[2]); gifts.add(g); into = g.lines;
-                } else if (w[0].equals("quip")) {
-                    Quip q = new Quip(); q.who = who(w[1]); q.icon = w[2]; q.words = after(l); q.id = quips.size(); quips.add(q);
-                } else if (w[0].equals("reply")) replies.get(who(w[1])).add(after(l));
+                } else if (w[0].equals("is")) {
+                    Role q = new Role(); q.job = l.substring(l.indexOf(w[1]) + w[1].length(), l.indexOf('|')).trim(); q.wish = after(l); role[who(w[1])] = q;
+                } else if (w[0].equals("result")) results.put(w[1] + " " + w[2], after(l));
+                else if (w[0].equals("cant")) cant.put(l.substring(5, l.indexOf('|')).trim(), after(l));
                 else if (w[0].equals("no")) no.put(w[1], after(l));
-                else if (w[0].equals("sea")) sea.put(w[1], after(l));
-                else if (w[0].equals("you")) { /* said on the way only by Emil */ }
                 else if (w[0].equals("card")) {
                     String[] p = l.split("\\|"); Card c = new Card(); c.words = p[1].trim(); c.because = p[2].trim(); cards.put(w[1] + " " + w[2], c);
                 } else {
@@ -114,7 +120,7 @@ public final class Story {
         }
     }
 
-    private static final String[] WORDS = {"rider", "want", "talk", "gift", "quip", "reply", "no", "sea", "you", "card", "scene", "between", "quarrel", "brothers", "letter", "way", "drive", "goal", "thing", "wait", "pass", "hide", "rest", "wake"};
+    private static final String[] WORDS = {"rider", "want", "talk", "gift", "is", "result", "cant", "no", "card", "scene", "between", "quarrel", "brothers", "letter", "way", "drive", "goal", "thing", "wait", "pass", "hide", "rest", "wake"};
     private static boolean starts(String l) {
         int s = l.indexOf(' ');
         String w = s < 0 ? l : l.substring(0, s);
