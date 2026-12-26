@@ -54,7 +54,7 @@ public final class World {
     }
 
     public World(Room room, Kit kit, Ear ear) {
-        r = room; this.kit = kit; this.ear = ear; light = new Light(r.w, r.h, r); land = room.id >= 45 ? 0 : room.id / 8; int hard = new int[]{2, 3, 3, 4, 4, 4}[Math.min(5, land)]; flow = new int[r.w * r.h]; int who = 15 + r.folk; float sx = 2, sy = 2; Body lastTwin = null; float gx = 0; int gn = 0;
+        r = room; this.kit = kit; this.ear = ear; light = new Light(r.w, r.h, r); land = room.id >= Room.MEMORY ? Math.min(5, (room.id - Room.MEMORY) / 2) : room.id >= 45 ? 0 : room.id / 8; int hard = new int[]{2, 3, 3, 4, 4, 4}[Math.min(5, land)]; flow = new int[r.w * r.h]; int who = 15 + r.folk; float sx = 2, sy = 2; Body lastTwin = null; float gx = 0; int gn = 0;
         for (int y = r.h - 1; y >= 0; y--) for (int x = 0; x < r.w; x++) {
             char c = r.at(x, y); float px = x + 0.5f, py = y + 0.15f; int k = "aschwrt".indexOf(c);
             if (k >= 0) { Body b = new Body(k, who++, px, py); all.add(b); b.need = hard; if (k == Body.WAKE) b.need = hard + 1; if (k == Body.HOP || k == Body.SHIELD) b.need = Math.max(2, hard - 1); if (k == Body.TWIN) { if (lastTwin == null) lastTwin = b; else { b.twin = lastTwin; lastTwin.twin = b; lastTwin = null; } b.need = 1; } if (k == Body.ARCHER) b.need = Math.max(1, hard - 2); }
@@ -73,7 +73,7 @@ public final class World {
             else if (c == '^') { gx += px; gn++; gateY = y; }
         }
         gateX = gn > 0 ? gx / gn : -9; hero = new Body(Body.HERO, 0, sx, sy); hero.size = 1; hero.hold = true; hero.fill[0] = 1; for (int i = 0; i < 5; i++) hero.fill[i + 1] = kit.piece[i] == 2 ? 0 : 1;
-        chase = r.opt("chase"); waves = Math.max(1, (int) r.opt("waves")); handNeed = (int) r.opt("hand"); if (handNeed > 0) hand = true;
+        chase = r.opt("chase") * (.35f + .65f * kit.speed() / 5); waves = Math.max(1, (int) r.opt("waves")); handNeed = (int) r.opt("hand"); if (handNeed > 0) hand = true;
         if (waves > 1) { int n = 0, f = 0; for (Body b : all) if (b.foe()) f++; for (Body b : all) if (b.foe()) { b.wave = n++ * waves / f; b.under = b.wave > 0; } }
         for (String m : r.more()) { Body pair = null; for (int i = 0; i < m.length(); i++) { int k = "aschwrt".indexOf(m.charAt(i)); Body b = new Body(k, who++, -9, -9); b.need = k == Body.WAKE ? hard + 1 : k == Body.HOP || k == Body.SHIELD ? Math.max(2, hard - 1) : k == Body.ARCHER ? Math.max(1, hard - 2) : k == Body.TWIN ? 1 : hard; if (k == Body.TWIN) { if (pair == null) pair = b; else { b.twin = pair; pair.twin = b; pair = null; } } b.under = true; b.wave = waves; all.add(b); } waves++; }
         life = kit.life(); fx = sx; fy = hero.mid(); handX = sx; handY = sy + 4;
@@ -275,8 +275,8 @@ public final class World {
         b.got += k; b.dry = 0; b.stun = .55f; b.cool = .8f; b.play(Rig.HURT, .4f); if (b.kind == Body.TWIN && !b.free) { b.twinT = 1.6f; if (b.twin != null && !b.twin.free && b.twin.twinT <= 0) { b.got = b.need; ear.on(HIT, b.x, b.mid(), k); b.state = 3; return; } if (b.twin != null && !b.twin.free) { setFree(b.twin); } }
         if (b.got >= b.need) setFree(b); else ear.on(HIT, b.x, b.mid(), k);
     }
-    void setFree(Body b) { b.got = b.need; b.free = true; b.state = 0; b.t = 0; b.play(Rig.CHEER, 1.3f); last = b; ear.on(b.kind == Body.SECRET ? SECRET : FREE, b.x, b.mid(), 1); if (b.kind != Body.SECRET && b.kind != Body.GREAT) taken++;
-        if (b.kind != Body.SECRET) { inThrow++; if (inThrow > 1) ear.on(MANY, b.x, b.mid(), inThrow); if (inThrow == 3 && life < kit.life()) { life++; ear.on(HEAL, hero.x, hero.mid(), life); } } }
+    void setFree(Body b) { b.got = b.need; b.free = true; b.state = 0; b.t = b.who * 7 % 5 * -.13f; int joy = (b.who * 5 + b.who / 3) % 5; b.play(joy < 2 ? Rig.CHEER : joy == 2 ? Rig.WAVE : joy == 3 ? Rig.LOOK : Rig.GIVE, 1.1f + joy * .15f); last = b; ear.on(b.kind == Body.SECRET ? SECRET : FREE, b.x, b.mid(), 1); if (b.kind != Body.SECRET && b.kind != Body.GREAT) taken++;
+        if (chase > 0 && dark > -3) dark = Math.max(-2.9f, dark - 1.7f); if (b.kind != Body.SECRET && (great == null || !great.free)) { inThrow++; if (inThrow > 1) ear.on(MANY, b.x, b.mid(), inThrow); if (inThrow == 3 && life < kit.life()) { life++; ear.on(HEAL, hero.x, hero.mid(), life); } } }
     /** Linked lamps only stay if all of them were lit by one throw. */
     private void lampsBack() {
         pierced = false; boolean ch = false; for (int g = 1; g <= 3; g++) { boolean any = false, allLit = true; for (Lamp l : lamps) if (l.group == g) { any |= l.lit; allLit &= l.lit; } if (any && !allLit) { for (Lamp l : lamps) if (l.group == g && l.lit) { l.lit = false; ch = true; ear.on(OUT, l.x, l.y + 1, 1); } } }
@@ -378,8 +378,9 @@ public final class World {
     private boolean exitOpen; private int exitN; private int doorCount() { int n = 0; for (Door d : doors) if (d.open) n++; for (Block b : blocks) if (b.broken) n++; return n; }
 
     private void friend(Body f, float dt) {
-        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1 + i / 2 * .75f, wide = 1 + i / 2 * .5f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
+        f.gift -= dt; f.t += dt; int i = friends.indexOf(f); float side = i % 2 == 0 ? -1 : 1, back = 1.15f + i / 2 * .75f, wide = 1.35f + i / 2 * .45f, tx = hero.x - hero.faceX * back + side * wide * .75f * Math.abs(hero.faceY), ty = hero.y - hero.faceY * .9f * back + side * wide * .5f * Math.abs(hero.faceX), dx = tx - f.x, dy = ty - f.y, d = (float) Math.hypot(dx, dy); f.walk *= 1 - Math.min(1, dt * 8);
         if (d > 9) { f.x = hero.x; f.y = hero.y; return; } if (d > (f.state == 1 ? .25f : .9f) && f.act != Rig.SING) { f.state = 1; if (!dry(f.x, f.y, tx, ty)) { dx = hero.x - f.x; dy = hero.y - f.y; } float n = Math.max(.05f, (float) Math.hypot(dx, dy)); float ox = f.x, oy = f.y; walk(f, dx / n, dy / n, Math.min(kit.speed() * 1.25f, 2 + d * 2), dt); if (Math.hypot(f.x - ox, f.y - oy) < dt * .4f) { f.cool += dt; if (f.cool > .8f) { f.x = hero.x; f.y = hero.y; f.cool = 0; } } else f.cool = 0; } else f.state = 0;
+        float px = f.x - hero.x, py = f.y - hero.y, pd = (float) Math.hypot(px, py); if (pd < .95f && pd > .01f) go(f, px / pd * (.95f - pd) * dt * 7, py / pd * (.95f - pd) * dt * 7); for (Body o : friends) if (o != f) { px = f.x - o.x; py = f.y - o.y; pd = (float) Math.hypot(px, py); if (pd < .9f) { if (pd < .01f) { px = side; pd = 1; } go(f, px / pd * (.9f - Math.min(.9f, pd) + .01f) * dt * 6, py / pd * (.9f - Math.min(.9f, pd)) * dt * 6); } }
     }
     private void apart(float dt) {
         for (int i = 0; i < all.size(); i++) { Body a = all.get(i); if (a.gone || a.under || a.kind == Body.SECRET || a.lit && !a.free && a.kind != Body.WAKE) continue; for (int j = 0; j < all.size(); j++) { Body b = all.get(j); if (i == j || b.gone || b.under || b.free != a.free) continue; float dx = a.x - b.x, dy = a.y - b.y, d = (float) Math.hypot(dx, dy), w = .72f * (a.size + b.size) / 2; if (d < w) { if (d < .01f) { dx = (i - j) * .01f; d = .01f; } go(a, dx / d * (w - d) * dt * 6, dy / d * (w - d) * dt * 6); } } }

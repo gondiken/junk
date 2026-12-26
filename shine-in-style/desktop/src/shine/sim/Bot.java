@@ -55,7 +55,7 @@ public final class Bot {
     }
     private static boolean touch(Body b, float x, float y) { float s = b.size, dy = y - b.y; dy = dy < .3f * s ? .3f * s - dy : dy > 1.55f * s ? dy - 1.55f * s : 0; return Math.hypot(x - b.x, dy) < .4f * s; }
     private float one(Body b, float dx, float dy, int p, int bn) {
-        if (b.kind == Body.GREAT) { if (b.piece == 1 && bn == 0 && b.state == 0 && b.stun <= 0) return 0; if (b.piece == 2 && bn == 0 && b.state != 3 && b.stun <= 0) return 0; if (b.piece == 5 && b.stun <= 0 && b.state != 3 && -(dx * b.faceX + dy * b.faceY) > -.1f) return 0; if (b.piece == 4 && b.state != 3) return 0; return Math.min(3, p) * 1.2f; }
+        if (b.kind == Body.GREAT) { if (b.piece == 1 && bn == 0 && b.state != 2 && b.stun <= 0) return 0; if (b.piece == 2 && bn == 0 && b.state != 3 && b.stun <= 0) return 0; if (b.piece == 5 && b.stun <= 0 && b.state != 3 && -(dx * b.faceX + dy * b.faceY) > -.4f) return 0; if (b.piece == 4 && b.state != 3) return 0; return Math.min(3, p) * 1.2f; }
         if (b.kind == Body.SECRET) return 1.5f; if (b.kind == Body.SHIELD && b.stun <= 0 && -(dx * b.faceX + dy * b.faceY) > .15f) return -1; if (b.kind == Body.CARRY && b.stun <= 0 && b.cool <= 0) return -1; if (b.kind == Body.TWIN) return b.twin != null && b.twin.state == 3 ? 2.5f : .8f; float g = Math.min(p, b.need - b.got); return g + (b.got + p >= b.need ? .6f : 0);
     }
     private int field(Body b) { return field == null ? 0 : field[cell(b.x, b.y)]; }
@@ -65,6 +65,7 @@ public final class Bot {
         onlyThieves = true; for (Body b : w.all) if (b.foe() && !b.under && b.kind != Body.CARRY && field(b) < 900) onlyThieves = false; int have = w.have() + (w.great == null ? 0 : w.great.got) + w.handGot; for (World.Door d : w.doors) if (d.open) have += 50; for (World.Block b : w.blocks) if (b.broken) have += 9; if (have != lastHave) { lastHave = have; stuck = 0; } stuck += dt; roamT -= dt;
         if (stuck > 14 && roamT <= 0 && !w.done) { stuck = 8; roamT = 2.5f; field(cell(w.hero.x, w.hero.y)); for (int i = 0; i < 40; i++) { roam = r.nextInt(field.length); if (field[roam] < 60 && field[roam] > 5) break; } fieldT = 0; } if (roamT > 0 && !w.done) { go(roam, dt, true); shoot(dt); return; }
         Body h = w.hero; wait -= dt; solveT -= dt; idle += dt; int g = -1; if (w.done) { out(dt); return; }
+        if (w.chase > 0) { float ahead = 9; for (Body b : w.all) if (b.foe() && !b.under && !b.gone && b.stun < .2f && b.still < .2f && b.y > h.y - 1 && !(b.lit && w.held() && b.kind != Body.WAKE)) ahead = Math.min(ahead, dist(b)); go(gate(), dt, ahead < 2.4f && h.y - w.dark > 2.5f); shoot(dt); return; }
         boolean hold = false; int group = 0; int door = 0; for (World.Door d : w.doors) if (!d.open && (door == 0 || d.group < door)) door = d.group;
         boolean plates = false; for (World.Plate p : w.plates) if (p.group == door) plates = true; boolean lamps = false; for (World.Lamp l : w.lamps) if (l.group == door && door > 0) lamps = true; if (door == 0) for (World.Lamp l : w.lamps) if (l.group > 0 && !l.lit) { door = l.group; lamps = true; }
         // everything that can be reached first, unless somebody is needed for the plates

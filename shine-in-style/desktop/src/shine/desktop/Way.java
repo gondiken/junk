@@ -11,8 +11,8 @@ import java.io.File;
 public final class Way {
     public static void main(String[] a) throws Exception {
         int w = 540, h = 1170; DesktopGl gl = new DesktopGl(w, h); Desk d = new Desk();
-        d.saved = a[1].equals("-") ? null : Peek.save(Integer.parseInt(a[1]), a[2].equals("give") ? 5 : 0);
-        App app = new App(d); app.created(gl); app.resized(w, h);
+        d.saved = a[1].equals("-") ? null : a[1].startsWith("m") ? Peek.full(Integer.parseInt(a[1].substring(1)), 5) : Peek.save(Integer.parseInt(a[1]), a[2].equals("give") ? 5 : 0);
+        App app = new App(d); app.created(gl); app.resized(w, h); if (a[1].startsWith("m")) Peek.open(app, a[1].substring(1));
         float end = Float.parseFloat(a[3]), step = Float.parseFloat(a[4]), next = Float.parseFloat(System.getProperty("from", "" + step / 2)), t = 0, still = 0; int kind = a.length > 5 ? Integer.parseInt(a[5]) : 2;
         gl.skip = true; World world = null; Bot bot = null; int page = -1, card = -1, k = 0; BufferedImage sheet = null; Graphics2D g = null;
         java.util.Map<Body, float[]> seen = new java.util.HashMap<Body, float[]>();

@@ -19,4 +19,6 @@ public final class Body {
     /** Held fast by a lamp that stands, even while the flame is away. */
     boolean lit0() { return lit && still > 0; }
     public boolean foe() { return kind < FRIEND && kind != SECRET && !free; }
+    /** For the great ones: when last hit, and how much in this rest. */
+    float t0 = -9; int taken;
 }

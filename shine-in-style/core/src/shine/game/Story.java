@@ -19,9 +19,24 @@ final class Story {
     static final String[] FLAME = {"Gold", "Blue", "Green", "Red", "Rose", "Falcon"};
     static final String[] FLAMES = {"The flame you know.", "Whoever it hits stands still for a while.", "Its first dark wall throws it back like gold.", "Slower, but every hit counts one more.", "It leaps on to one more person nearby.", "It bends towards people on its way."};
     static final String[] GIVER = {"", "The glassblower", "The gardener", "The smith", "The harpist", "The falconer"};
-    static final String[] LESSON = {"Light holds them still", "Gold makes it stronger", "On the way back", "Catch the thief", "They help you back", "The hand follows light"};
+    static final String[] LESSON = {"Light holds them still", "Gold makes it stronger", "On the way back", "Catch the thief", "They help you back", "The hand follows light", "Leapers"};
+    /** What is said in the memories: at the start, half way, at the end. Two for each land. */
+    static final String[][] MEMORY = {
+        {"There you are! The whole quay hears you laugh.", "Cold hands? Here, take my red sleeve.", "Keep it. It looks better on you."},
+        {"The lamp is out. Why is the lamp out?", "Everyone is at sea. My brothers, too.", "Somebody has to climb."},
+        {"You run like a duck! Again!", "Blue ones. Too big? You'll grow.", "Faster than the post, you are!"},
+        {"The boats can't see the rocks!", "I ran all the way. I can't... the stairs...", "You have my shoes. Go!"},
+        {"Apples gone? I saw nothing. Nothing at all.", "Look into the dark, slowly. See? Like me.", "Now you have my eye for it."},
+        {"From here I can see all the boats.", "A little light... on the tower stairs?", "Oh, child. Turn round."},
+        {"Again, from the top! You are the moon.", "Take the bell. Ring it, and I'll come.", "I'll always come."},
+        {"Ring! Let them hear where the land is!", "That is my bell, up there in the storm!", "Why did it stop?"},
+        {"Halt! Who goes... oh. It's you.", "Cold? Take the cloak. Guards don't freeze.", "Don't tell the king."},
+        {"Nobody goes up tonight. That's an order.", "...Nobody but you.", "I should have gone myself."},
+        {"Hand me the brown ones, love. Like your eyes.", "One more floor, and then we eat.", "Go and light the lamp. I'll be right here."},
+        {"The storm! Where are you? Wait for me!", "I can see you! Keep climbing!", "It's burning. It's burning! Now come down."}};
+    static final String KNOWN = "They had given you those things once before.";
     /** Rooms before which a lesson is offered, and which one. */
-    static int lesson(int room) { switch (room) { case 2: return 2; case 3: return 3; case 8: return 4; case 11: return 5; case 16: return 6; default: return 0; } }
+    static int lesson(int room) { switch (room) { case 8: return 4; case 10: return 7; case 11: return 5; case 16: return 6; default: return 0; } }
 
     /** What the n-th person freed in a room says, or null. The town remembers what you did. */
     static String say(int room, int n, int[] p, int given) {

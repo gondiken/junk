@@ -5,6 +5,8 @@ import shine.gfx.Light;
 /** One room as written in assets/rooms.txt. Rows run from the top; places here count from the bottom left. */
 public final class Room implements Light.Walls {
     public final int id, w, h; public final String theme, name, opts; public final char[] c;
+    /** Rooms 45 to 51 are lessons, those from here on are memories. */
+    public static final int MEMORY = 52;
     /** The first of the people met here. */
     public int folk;
     private Room(int id, String theme, String opts, String name, java.util.List<String> m) {

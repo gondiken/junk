@@ -9,6 +9,8 @@ public final class Peek {
     public static int card(App a) { try { java.lang.reflect.Field f = App.class.getDeclaredField("card"); f.setAccessible(true); return f.getInt(a); } catch (Exception e) { throw new RuntimeException(e); } }
     public static int page(App a) { return a.page; }
     public static String save(int open, int given) { return at(open, given).write(); }
+    /** Everybody home, all rooms done. */
+    public static String full(int room, int given) { Save s = at(45, given); s.folk.set(0, 700); return s.write(); }
     public static String mid() { return at(19, 2).write(); }
     public static String end() { return at(44, 5).write(); }
     public static void open(App a, String p) { if (p.equals("home")) return; if (p.startsWith("tale")) { int n = Integer.parseInt(p.substring(4)); try { java.lang.reflect.Method m = App.class.getDeclaredMethod("tale", int.class); m.setAccessible(true); m.invoke(a, n); java.lang.reflect.Field g = App.class.getDeclaredField("endFrom"); g.setAccessible(true); if (n == 5) g.setInt(a, a.save.given()); } catch (Exception e) { throw new RuntimeException(e); } return; } int i = java.util.Arrays.asList("home", "road", "x", "folk", "kit", "lessons").indexOf(p); if (i >= 0) { a.go(i); a.scroll = i == 1 ? -1 : 0; } else a.play(Integer.parseInt(p)); }
