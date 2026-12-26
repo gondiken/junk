@@ -40,7 +40,11 @@ public final class Brain {
         firstTouch = m.crossed < 0.05f || U.hash(m.seed + 5 * ++thought) < 0.35f;
         wait = firstTouch && U.hash(m.seed * 3 + thought) < style.first ? 0.05f : style.think * (0.5f + 0.6f * U.hash(m.seed + thought * 7));
         heldFor = 0;
+        // Now and then it only tries its luck; else it works for a better chance.
+        trying = U.hash(m.seed * 7 + thought * 3 + 1);
     }
+
+    private float trying;
 
     private float ahead() { return side == 0 ? -1 : 1; }
 
@@ -216,7 +220,7 @@ public final class Brain {
         float hurry = pressure(c);
         boolean shoots = front && d < (m.empty && style.helps >= 1 ? 6 : style.range) && (room > style.greed + 0.05f * d * 0.3f && clear > 0.55f || room > 0.02f && clear > 0.4f);
         // A free way to the goal is worth a try, also when the keeper stands right: he may drop it.
-        if (side == 1 && !m.lesson && front && d < style.range + style.tries && clear > 0.6f) shoots = true;
+        if (side == 1 && !m.lesson && front && d < style.range + style.tries && clear > 0.6f && trying < style.bold * (style.slips ? 0.3f : 1)) shoots = true;
         if (front && d < 5.2f && heldFor > 0.8f && clear > 0.5f) shoots = true;
         // Passing: the best place for the next touch.
         Skater best = null;
@@ -229,7 +233,8 @@ public final class Brain {
             float white = c.kind == Kind.QUEEN ? 0 : m.rink.white(m.px, m.pz, x, z);
             float v = 0.12f * U.clamp((z - m.pz) * ahead() / 6, -1, 1) + 0.10f * U.sat(way) + 0.30f * hurry - 0.45f * U.sat(white - 0.25f);
             float a = after(c, x, z, 17);
-            if (a > -0.3f) v += style.eyes * U.sat(a + 0.35f) * 1.25f;
+            // A passing team plays it across even when the keeper may just get there, and also over some white ice.
+            if (a > (style.slips ? -0.7f : -0.3f)) v += style.slips ? 0.35f * U.sat(Math.abs(x - m.px) / 4) + U.sat(a + 0.7f) * 0.8f : style.eyes * U.sat(a + 0.35f) * 1.25f;
             if (heldFor < 0.25f) v -= 0.08f;
             if (v > top) { top = v; best = t; }
         }

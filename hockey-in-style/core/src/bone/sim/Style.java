@@ -29,6 +29,9 @@ public final class Style {
     /** How much further out it shoots at a keeper who stands right, just to try, metres. */
     public float tries = 4.5f;
     public Style tries(float v) { tries = v; return this; }
+    /** How often it just tries a shot when the way is free, 0..1. */
+    public float bold = 0.3f;
+    public Style bold(float v) { bold = v; return this; }
     /** The keeper. */
     public float quick = 2.6f, slow = 0.17f, out = 1.05f, glove = 0.42f, read;
 

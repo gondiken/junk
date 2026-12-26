@@ -845,17 +845,19 @@ public final class App {
         Coat mine = Gear.team(save);
         float y = low() - 170;
         boolean on = wonNow;
-        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { startMatch(); } });
-        u.sign("again", 190, y + 60, 40, Ui.INK, 1);
-        u.text(false, "Again", 190, y + 132, 46, 1, Ui.INK, 1);
+        // Lost, and no lesson to offer: playing again is the big button, the team the small one.
+        final boolean retry = !on && !(remarkLesson >= 0 && save.coach);
+        if (button("again", "bone", 40, y, 300, 170)) turn(new Runnable() { public void run() { if (retry) show(TEAM); else startMatch(); } });
+        u.sign(retry ? "team" : "again", 190, y + 60, 40, Ui.INK, 1);
+        u.text(false, retry ? "Team" : "Again", 190, y + 132, 46, 1, Ui.INK, 1);
         if (button("on", "amber", 360, y, 600, 170)) {
             if (on && firstWin && Gear.PRIZE[match] >= 0) go(PRIZE);
             else if (on) turn(toRival(suggested()));
             else if (remarkLesson >= 0 && save.coach) turn(new Runnable() { public void run() { startLesson(remarkLesson, true); } });
-            else turn(new Runnable() { public void run() { show(TEAM); } });
+            else turn(new Runnable() { public void run() { startMatch(); } });
         }
-        String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : save.finished() ? "Next crown" : "Next match" : remarkLesson >= 0 && save.coach ? "Show me how" : "Change team";
-        u.sign(on ? "next" : remarkLesson >= 0 && save.coach ? "coach" : "team", 446, y + 86, 42, Ui.INK, 1);
+        String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : save.finished() ? "Next crown" : "Next match" : retry ? "Play again" : "Show me how";
+        u.sign(on ? "next" : retry ? "again" : "coach", 446, y + 86, 42, Ui.INK, 1);
         u.fit(true, w, 512, y + 88, 82, 396, 0, Ui.INK, 1);
         // The coach's one remark.
         if (save.coach) {

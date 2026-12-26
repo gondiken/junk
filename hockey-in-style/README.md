@@ -42,6 +42,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./sim.sh sim.Past                           # how far from the keeper do goals go past?
     ./sim.sh game.Listen                        # levels and tunes in the real mixer
     ./sim.sh game.Reader 4                      # can somebody who only shoots 0.3 s after seeing gold win?
+    ./sim.sh game.Across 6                      # how often rivals shoot, and after a pass across
     ./sim.sh game.Stall 4                       # does the puck ever get stuck, or a match never end?
     ./sim.sh game.Monkey 1 10                   # ten minutes of senseless presses
 

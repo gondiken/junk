@@ -344,7 +344,7 @@ public final class Match {
         shotAge = 0;
         shotFromX = px;
         shotFromZ = pz;
-        shotHow = clockwork - tookAt < 1.2f ? passed ? 1 : 2 : Math.abs(px - tookX) > 1.4f ? 3 : 0;
+        shotHow = clockwork - tookAt < 1.2f ? passed ? 1 : 2 : Math.abs(px - tookX) > 1.8f && d < 7 ? 3 : 0;
         shotSpeed = speed;
         shotFirst = first;
         shotTo = tx;
