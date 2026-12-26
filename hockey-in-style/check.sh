@@ -6,6 +6,8 @@ OUT=${1:-}
 L=build/check
 rm -rf $L && mkdir -p $L
 [ -z "$OUT" ] || mkdir -p "$OUT"
+# The desktop's screen has depth and stencil because the game says so in Gl; the phone's has them only if it is asked there too.
+grep -q 'EGL_DEPTH_SIZE, depth, EGL10.EGL_STENCIL_SIZE, Gl.SCREEN_STENCIL' android/src/bone/android/MainActivity.java || echo "FAILED: the phone's screen has no depth"
 ./sim.sh sim.Truth > $L/truth.txt
 export KEEP=1
 one() { n=$1; shift; "$@" > $L/$n.txt 2>&1 || { echo "FAILED: $n"; tail -5 $L/$n.txt; }; }
