@@ -11,15 +11,16 @@ import javax.imageio.ImageIO;
 /**
  * Plays through a script and puts pictures side by side: Tour out.png width height words...
  * new | done:N (a save with N rivals beaten) | set:TEXT (a line of the save) | page:P | fly:R | shed | wait:S | play:S (a thumb plays) | tap:X,Y | drag:X1,Y1,X2,Y2,S
+ * | lesson:K,HOW (the coach's lesson K with a pupil, see Pupil) | look (until a look back)
  * | award (waits for the end of the match) | cut (until a kite is cut) | cross (until lines saw) | shot | film:N,GAP (N pictures, GAP seconds apart)
  */
 public final class Tour {
-    static App app; static DesktopGl gl; static int W, H; static float unit; static Thumb thumb; static final float DT = 1 / 60f;
+    static App app; static DesktopGl gl; static int W, H; static float unit; static Thumb thumb; static Pupil pupil; static final float DT = 1 / 60f;
     static ArrayList<BufferedImage> shots = new ArrayList<BufferedImage>();
 
     static void step(float secs, boolean play) {
         int n = Math.max(1, Math.round(secs / DT));
-        for (int i = 0; i < n; i++) { if (play) thumb.step(app, DT, unit, W, H); gl.skip = quiet || i < n - 1; app.frame(DT); }
+        for (int i = 0; i < n; i++) { if (play) { if (pupil != null && Peek.lesson(app)) pupil.step(app, DT, unit, W, H); else thumb.step(app, DT, unit, W, H); } gl.skip = quiet || i < n - 1; app.frame(DT); }
         gl.skip = false;
     }
     static boolean quiet;
@@ -45,9 +46,11 @@ public final class Tour {
             String c = v[i], a = c.contains(":") ? c.substring(c.indexOf(':') + 1) : ""; String[] f = a.split(",");
             if (c.startsWith("page")) app.go(0, Integer.parseInt(a), Integer.parseInt(a) * 5);
             else if (c.startsWith("fly")) { int r = Integer.parseInt(a); app.go(1, r / 5, r); thumb = new Thumb(Peek.kites(app), 5, .3f, .6f, .3f, .1f); }
+            else if (c.startsWith("lesson")) { app.lesson(Integer.parseInt(f[0])); pupil = new Pupil(f[1]); }
+            else if (c.equals("look")) { quiet = true; for (int k = 0; k < 60 * 240 && Peek.state(app) != 4; k++) step(DT, true); quiet = false; step(DT, true); }
             else if (c.equals("two")) { app.go(0, 0, 0); app.pair(); }
             else if (c.equals("shed")) app.go(4, app.done() / 5 % 6, 0);
-            else if (c.startsWith("win")) { Peek.win(app, Integer.parseInt(a)); step(DT, false); }
+            else if (c.startsWith("win")) { Peek.win(app, Integer.parseInt(f[0]), f.length > 1 ? Integer.parseInt(f[1]) : 0); step(DT, false); }
             else if (c.startsWith("wait")) step(Float.parseFloat(a), false);
             else if (c.startsWith("play")) step(Float.parseFloat(a), true);
             else if (c.startsWith("tap")) { app.touch(0, 9, px(f[0]), py(f[1])); step(DT, false); app.touch(2, 9, px(f[0]), py(f[1])); step(DT, false); }

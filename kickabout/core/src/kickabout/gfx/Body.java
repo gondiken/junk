@@ -175,7 +175,7 @@ final class Body {
     /** Pieces that menus show on their own. */
     int kitFirst, kitCount, bootFirst, bootCount, gloveFirst, gloveCount;
     /** Details drawn only for figures near the camera, and the hands of outfield players and of keepers. */
-    int fineFirst, fineCount, keeperFirst, keeperCount, bareFirst, bareCount;
+    int suitFirst, suitCount, fineFirst, fineCount, keeperFirst, keeperCount, bareFirst, bareCount;
 
     void build(Gl gl) {
         // Shorts.
@@ -234,6 +234,25 @@ final class Body {
         }
         bareFirst = ni; hand(LARM_L, -1, 1); hand(LARM_R, 1, 1); bareCount = ni - bareFirst;
         keeperFirst = ni; hand(LARM_L, -1, 1.34f); hand(LARM_R, 1, 1.34f); keeperCount = ni - keeperFirst;
+        suitFirst = ni;
+        // Long sleeves and legs, a zip, a flat cap and a moustache.
+        for (int s = -1; s <= 1; s += 2) {
+            part(s < 0 ? THIGH_L : THIGH_R, SHORTS);
+            loft(14, 1, ring(-0.335f, 0.096f, 0.094f, 0, 0), ring(-0.26f, 0.110f, 0.107f, 0, 0), ring(-0.19f, 0.139f, 0.132f, 0, s * 0.006f), ring(-0.05f, 0.134f, 0.126f, 0, 0), ring(0.02f, 0.09f, 0.09f, 0, 0));
+            part(s < 0 ? SHIN_L : SHIN_R, SHORTS);
+            loft(14, 1, ring(-0.285f, 0.078f, 0.076f, 0, 0), ring(-0.275f, 0.098f, 0.096f, 0, 0), ring(-0.09f, 0.104f, 0.100f, -0.004f, 0), ring(0.02f, 0.094f, 0.092f, 0, 0), ring(0.06f, 0.05f, 0.05f, 0, 0), ring(0.07f, 0, 0, 0, 0));
+            part(s < 0 ? UARM_L : UARM_R, SLEEVE);
+            loft(14, 1, ring(-0.275f, 0.062f, 0.062f, 0, 0), ring(-0.21f, 0.074f, 0.074f, 0, 0), ring(-0.15f, 0.084f, 0.084f, 0, 0));
+            part(s < 0 ? LARM_L : LARM_R, SLEEVE);
+            loft(14, 1, ring(-0.166f, 0.048f, 0.048f, 0, 0), ring(-0.160f, 0.060f, 0.060f, 0, 0), ring(-0.06f, 0.068f, 0.068f, 0, 0), ring(0.02f, 0.068f, 0.068f, 0, 0), ring(0.06f, 0.03f, 0.03f, 0, 0), ring(0.066f, 0, 0, 0, 0));
+        }
+        part(TORSO, SHIRT2);
+        loft(8, 1, ring(-0.03f, 0.008f, 0.010f, 0.180f, 0), ring(0.15f, 0.008f, 0.010f, 0.168f, 0), ring(0.30f, 0.008f, 0.010f, 0.160f, 0), ring(0.40f, 0.008f, 0.010f, 0.112f, 0));
+        part(HEAD, SHORTS);
+        ball(-0.01f, 0.415f, 0, 0.318f, 0.105f, 0.300f, 26, 10); ball(0.235f, 0.392f, 0, 0.170f, 0.026f, 0.205f, 22, 6); ball(0.0f, 0.515f, 0, 0.022f, 0.016f, 0.022f, 8, 5);
+        part(HEAD, HAIR);
+        for (int s = -1; s <= 1; s += 2) ball(0.272f, 0.115f, s * 0.052f, 0.026f, 0.022f, 0.062f, 12, 6);
+        suitCount = ni - suitFirst;
         fineFirst = ni;
         studs(FOOT_L); studs(FOOT_R);
         fineCount = ni - fineFirst;

@@ -2,11 +2,11 @@ package cut.gfx;
 
 /** One of the creatures who fly the kites: a cut-paper puppet beside its spool. */
 public final class Beast {
-    private static final String[] NAME = {"cat", "bird", "otter", "hare", "goat", "fox", "owl"};
+    private static final String[] NAME = {"cat", "bird", "otter", "hare", "goat", "fox", "owl", "tort"};
     /** For each: neck, shoulder and tail on the body's cut, dots from its upper left; the eye on the head's cut and its size. */
     private static final float[][] JOINT = {
         {140, 58, 158, 138, 62, 232, 158, 130, 15}, {146, 54, 150, 130, 88, 214, 146, 124, 18}, {140, 46, 156, 130, 74, 232, 156, 126, 16}, {152, 56, 160, 140, 62, 224, 154, 196, 18},
-        {152, 50, 160, 134, 66, 150, 150, 122, 16}, {138, 50, 152, 134, 64, 232, 158, 128, 17}, {134, 60, 150, 130, 82, 214, 120, 124, 27}};
+        {152, 50, 160, 134, 66, 150, 150, 122, 16}, {138, 50, 152, 134, 64, 232, 158, 128, 17}, {134, 60, 150, 130, 82, 214, 120, 124, 27}, {160, 104, 168, 150, 44, 240, 172, 166, 20}};
 
     public int kind;
     public Art.Paper paper;
@@ -15,7 +15,7 @@ public final class Beast {
     /** Turn of the spool, and how it feels: up for joy, below 0 for gloom. */
     public float spin, mood;
     /** The fur around the eyes. */
-    private static final int[] FUR = {0xdcd6cc, 0x2f4f86, 0x7a5535, 0xa87a50, 0xc9b48e, 0xd08a35, 0x9a948c};
+    private static final int[] FUR = {0xdcd6cc, 0x2f4f86, 0x7a5535, 0xa87a50, 0xc9b48e, 0xd08a35, 0x9a948c, 0xe9e2c8};
     /** So that two of a kind do not move as one. */
     public float quirk;
     /** It has read the other side, and shows it: eyes closed, smiling. */

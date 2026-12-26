@@ -26,8 +26,18 @@ public final class Race {
     private final float[] pull;
     private float pullWait;
     private float started;
+    /** What a good sailor sees of the way to each gate, made when somebody first looks. */
+    private Route[] routes;
+    private int routeTurn;
     private boolean shy;
-    private float[] markWait;
+    private float[] markWait, turned;
+    /** Seconds each boat has lost, by cause; gains count below zero. Together they are the difference between two boats. */
+    public static final int START = 0, WATER = 1, BLOCKED = 2, TURNS = 3, WAY = 4, FOULS = 5, CREW = 6, CURRENT = 7, WAVES = 8, CAUSES = 9;
+    public final float[][] lost;
+    private final float[] wasLeft, sinceTurn;
+    /** In a lesson every boat gets the same wind, however far behind. */
+    public boolean even;
+    private float weigh;
     public Listener listener;
     private final float[] lastAcross, lastAlong, bumpWait, side;
     public static final float COUNTDOWN = 8;
@@ -51,6 +61,12 @@ public final class Race {
         pull = new float[n];
         java.util.Arrays.fill(pull, 1);
         markWait = new float[n];
+        turned = new float[n];
+        java.util.Arrays.fill(turned, -9);
+        lost = new float[n][CAUSES];
+        wasLeft = new float[n];
+        sinceTurn = new float[n];
+        java.util.Arrays.fill(sinceTurn, 9);
         for (int i = 0; i < n; i++) {
             Boat b = boats[i] = new Boat();
             b.mine = w.add(b);
@@ -60,11 +76,29 @@ public final class Race {
             // From a standing start the player has the end with free wind; in the running ones the middle.
             float slot = running ? (i + 1) / 2 * (i % 2 == 1 ? 1 : -1) : ((n - 1) / 2f - i) * (c.gates[0].x >= 0 ? 1 : -1);
             float gap = running ? 9 : Math.min(6.2f, (c.line.half * 2 - 5) / Math.max(1, n - 1));
-            boats[i].place(slot * gap, running ? -24 - (i % 2) * 9 : -6.0f, (float) Math.toRadians(running || c.gates[0].x >= 0 ? 50 : -50));
+            boats[i].place(slot * gap, running ? -15 - (i % 2) * 6 : -6.0f, (float) Math.toRadians(running || c.gates[0].x >= 0 ? 50 : -50));
             if (c.gates[0].y < 25 && !running) boats[i].heading = boats[i].aim = (float) Math.atan2(c.gates[0].x, c.gates[0].y);
             lastAcross[i] = across(i, c.line);
             boats[i].step(w, c, 0, 0.01f);
             boats[i].boom = -boats[i].felt;
+        }
+    }
+
+    /** The water before a gate as a good sailor reads it. */
+    public Route route(int gate) {
+        if (routes == null) routes = new Route[course.gates.length];
+        if (routes[gate] == null) routes[gate] = new Route(this, gate);
+        return routes[gate];
+    }
+
+    /** Keeps the gates that boats are making for up to date, a few rows at a time. */
+    private void scan() {
+        if (routes == null) return;
+        int k = routeTurn++ % routes.length;
+        if (routes[k] == null) return;
+        for (int i = 0; i < boats.length; i++) if (place[i] == 0 && Math.max(0, passed[i]) == k) {
+            routes[k].work(routes.length);
+            return;
         }
     }
 
@@ -95,7 +129,11 @@ public final class Race {
     public void begin() {
         if (state != WAIT) return;
         time = 0;
-        for (Boat b : boats) b.waiting = false;
+        for (Boat b : boats) {
+            b.waiting = false;
+            // The crews row until the sail draws.
+            b.row = 4;
+        }
         if (running) {
             state = COUNT;
             clock = COUNTDOWN;
@@ -118,8 +156,6 @@ public final class Race {
         state = SAIL;
         started = time;
         for (int i = 0; i < boats.length; i++) {
-            // From a standing start the crews row until the sail draws.
-            if (!running) boats[i].row = 4;
             if (running && boats[i].y > 0) early[i] = true;
             passed[i] = running ? -1 : 0;
             lastAcross[i] = across(i, course.line);
@@ -138,7 +174,8 @@ public final class Race {
     private void tick(float dt) {
         time += dt;
         wind.set(time);
-        if (state == SAIL && place[0] == 0) gather(dt);
+        if (state == SAIL && place[0] == 0 && !even) gather(dt);
+        scan();
         drift(course.line, dt);
         for (Course.Gate g : course.gates) drift(g, dt);
         if (state == COUNT) {
@@ -152,6 +189,7 @@ public final class Race {
             if (state == SAIL && b.waiting && i > 0 && (side[i] -= dt) <= 0) b.waiting = false;
             if (i > 0 && state != WAIT) {
                 if (state == COUNT) queue(rivals[i - 1], dt);
+                else if (passed[i] < 0 && !early[i] && b.y < 1.5f && time - started < 5) line(b);
                 else rivals[i - 1].think(this, dt);
             }
             boolean right = U.wrap(b.airFrom - b.heading) > 0;
@@ -162,7 +200,9 @@ public final class Race {
             if (!b.waiting && right != U.wrap(b.airFrom - b.heading) > 0 && b.spin <= 0) event(TACK, b, b.x, b.y);
             edges(i, dt);
             if (state == SAIL) gates(i);
+            if (state == SAIL && place[i] == 0) account(i, dt);
         }
+        if (state == SAIL && (weigh += dt) >= 0.25f) weigh = 0;
         contacts(dt);
     }
 
@@ -172,13 +212,29 @@ public final class Race {
         int i = index(b);
         float late = 0.05f + (1 - r.wit) * 1.6f + 0.15f * (i % 3);
         float v = Math.max(2.2f, Polar.speed(Polar.up(b.airSpeed), b.airSpeed) * U.cos(Polar.up(b.airSpeed)));
-        float need = (-b.y - 1) / v;
-        int s = b.x > course.line.half * 0.6f ? 1 : b.x < -course.line.half * 0.6f ? -1 : b.hug != 0 ? b.hug : i % 2 == 0 ? 1 : -1;
-        if (need + 0.5f < clock + late) {
+        // Slower at first, and slower still when the bow has to come round.
+        float need = (-b.y - 1) / (v * 0.86f) + 1.2f * U.sat((4.5f - b.speed) / 3);
+        if (need + 0.3f < clock + late || b.y > -4 && clock > 1.2f) {
             // Too soon: sail along behind the line instead of at it.
             b.hug = 0;
             b.aim = b.airFrom + (b.x > 6 ? -1.75f : b.x < -6 ? 1.75f : U.sin(b.heading) >= 0 ? 1.75f : -1.75f);
-        } else b.hug = s;
+        } else line(b);
+    }
+
+    /** Up to the start line, close to the wind on the side that still meets it between its buoys. */
+    private void line(Boat b) {
+        float room = course.line.half - 2.5f;
+        int now = b.hug != 0 ? b.hug : U.wrap(b.airFrom - b.heading) > 0 ? 1 : -1;
+        int want = U.abs(meets(b, now)) < room ? now : U.abs(meets(b, -now)) < room ? -now : b.x > 0 ? 1 : -1, i = index(b);
+        // Every turn costs way, so one is made only now and then.
+        if (want != now && time - turned[i] < 4) want = now;
+        if (want != now) turned[i] = time;
+        b.hug = want;
+    }
+
+    /** Where on the start line a boat arrives, close to the wind over the given side. With it over the right side it goes to the left. */
+    private static float meets(Boat b, int side) {
+        return b.x + Math.max(0, 1 - b.y) * (float) Math.tan(U.clamp(b.airFrom - side * (Polar.up(b.airSpeed) + Polar.LEEWAY), -1.3f, 1.3f));
     }
 
     /** Before a boat runs out of the sea its course is laid along the hem, the way it points already. */
@@ -293,6 +349,7 @@ public final class Race {
         if (passed[i] == course.gates.length) {
             place[i] = ++done;
             finish[i] = time;
+            way(i, time - started);
             event(FINISH, b, b.x, b.y);
         } else {
             lastAcross[i] = across(i, course.gates[passed[i]]);
@@ -379,8 +436,44 @@ public final class Race {
         return passed[i] * 1000 - Polar.time(g.x + g.ux * al - boats[i].x, g.y + g.uy * al - boats[i].y, wind.angle(), wind.base);
     }
 
+    /** Books what a boat gains and loses against one that sails the straight way in an even wind. */
+    private void account(int i, float dt) {
+        Boat b = boats[i];
+        float[] l = lost[i];
+        sinceTurn[i] = U.abs(b.turn) > 0.30f ? 0 : sinceTurn[i] + dt;
+        if (b.waiting || early[i] || passed[i] < 0) l[START] += dt;
+        else if (b.spin > 0) l[FOULS] += dt;
+        else {
+            // A share of the wind that is missing costs about the same share of the time.
+            float open = b.airSpeed / Math.max(0.05f, 1 - b.lee) / wind.base, air = b.airSpeed / wind.base, full = U.sqrt(Math.max(0.05f, b.skill * b.help));
+            float slow = air * (full - Math.max(0, b.speed) / Math.max(0.5f, Polar.speed(b.heading - b.airFrom, b.airSpeed)));
+            l[WATER] += (1 - open) * dt;
+            l[BLOCKED] += (open - air) * dt;
+            l[CREW] += air * (1 - full) * dt;
+            if (sinceTurn[i] < 4) l[TURNS] += Math.max(0, slow) * dt;
+            else if (course.swell > 0) l[WAVES] += slow * dt;
+            float stream = course.tide(b.x);
+            Course.Gate g = next(b);
+            if (stream != 0 && g != null) {
+                float dx = g.x - b.x, dy = g.y - b.y, d = Math.max(1, U.sqrt(dx * dx + dy * dy));
+                l[CURRENT] -= stream * dy / d * Polar.time(dx, dy, wind.angle(), wind.base) / d * dt;
+            }
+        }
+        // What is left over is the way it chose.
+        if (weigh + dt < 0.25f && place[i] == 0) return;
+        way(i, time - started + left(i));
+    }
+
+    private void way(int i, float all) {
+        float[] l = lost[i];
+        float known = 0;
+        for (int k = 0; k < CAUSES; k++) if (k != WAY) known += l[k];
+        if (passed[i] >= 0 && wasLeft[i] == 0) wasLeft[i] = all - known;
+        l[WAY] = passed[i] < 0 ? 0 : all - known - wasLeft[i];
+    }
+
     /** Seconds of sailing a boat still has before it, by the straight way through its gates. */
-    private float left(int i) {
+    public float left(int i) {
         if (place[i] > 0) return 0;
         float x = boats[i].x, y = boats[i].y, t = 0, from = wind.angle();
         for (int k = Math.max(0, passed[i]); k < course.gates.length; k++) {

@@ -34,6 +34,7 @@ public final class Career {
         int played = 0, won = 0;
         double secs = 0;
         long hits = 0, pts = 0;
+        int[][] whys = new int[2][Why.COUNT];
         int[] mine = new int[4], theirs = new int[4];
         for (int id = 0; id < 40; id++) {
             if (id % 5 == 0) out.append("| ");
@@ -43,7 +44,9 @@ public final class Career {
                 app.show("MATCH", id, 0);
                 Match m = app.play().m;
                 Bot bot = new Bot(app, 400, 867, sloppy, seed + id * 31 + tries);
+                bot.plan = Boolean.getBoolean("qc.plan");
                 double t0 = now;
+                Play p = app.play();
                 while (app.screen().equals("PLAY")) {
                     now += 1 / 60.0;
                     bot.step(now);
@@ -56,6 +59,7 @@ public final class Career {
                 pts += m.pointsPlayed;
                 mine[0] += m.winners[0]; mine[1] += m.errors[0]; mine[2] += m.aces[0]; mine[3] += m.doubles[0];
                 theirs[0] += m.winners[1]; theirs[1] += m.errors[1]; theirs[2] += m.aces[1]; theirs[3] += m.doubles[1];
+                for (int i = 0; i < Why.COUNT; i++) { whys[0][i] += p.count(0, i); whys[1][i] += p.count(1, i); }
                 boolean w = m.score.winner == 0;
                 // Spend practice points evenly, as a player would between matches.
                 for (int guard = 0; guard < 6; guard++) {
@@ -71,8 +75,8 @@ public final class Career {
             }
             out.append(tries).append(' ');
         }
-        return out + String.format("%n   won %d of %d, %.1f min each, %.1f hits a point; winners/errors/aces/doubles you %s them %s", won, played, secs / 60 / played,
-                hits / (double) pts, Arrays.toString(mine), Arrays.toString(theirs));
+        return out + String.format("%n   won %d of %d, %.1f min each, %.1f hits a point; winners/errors/aces/doubles you %s them %s%n   why %s%n       %s", won, played, secs / 60 / played,
+                hits / (double) pts, Arrays.toString(mine), Arrays.toString(theirs), Arrays.toString(whys[0]), Arrays.toString(whys[1]));
     }
 
     public static void main(String[] a) throws Exception {

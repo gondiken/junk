@@ -22,7 +22,12 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
   outside to the heel and the sole, picked by where they are heading, where the ball is to go, how far, how high, with what bend and who is near.
   They play it first time when they are pressed or in front of goal, and bring it under control with foot, thigh or chest when they are not.
 - A touch from an awkward position is harder: less pace and bend, and a line that swings slowly about the finger, more so the more awkward it is. No chance in it.
-- The band (`core/src/far/audio/Sound.java`) is computed. It plays in the menus, leaves a match to a quiet drum, and is back at once for a goal.
+- The band (`core/src/far/audio/Sound.java`) is computed from the songs in `Song.java`: eight for the menus, six for goals, each with its own groove
+  and instruments, and played by others the next time round. Every visit to the menus and every goal has the next one. In a match there is only
+  a quiet drum.
+- Nothing goes through anybody (`Field.met`): a ball at somebody's feet or against their body is played by them or comes off them. Headers are
+  fought for (`Field.above`): time to get under the ball, a run at it and a good leap win them, and a defender has the easier job. Legs push only
+  so hard (`Man.weigh`).
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
   Open Dynamics Engine, so people push past, stumble and jostle instead of going through each other. Keepers in a dive and defenders in a slide are
@@ -44,7 +49,8 @@ key is not in this repository.
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
-    `far.desktop.Shoves` for limbs that go through somebody else,
+    `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
+    `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
   How they walk and run comes from recordings of real people (the motion files of [pybullet](https://pypi.org/project/pybullet/), zlib licence),

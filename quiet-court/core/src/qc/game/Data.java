@@ -52,7 +52,7 @@ public final class Data {
             this.name = name;
             this.style = style;
             this.line = line;
-            float b = 0.21f + venue * 0.087f - venue * venue * 0.0022f + index * 0.014f;
+            float b = 0.21f + venue * 0.108f - venue * venue * 0.0016f + index * 0.014f - 0.03f * Math.max(0, 3 - id) - (id == 0 ? 0.06f : 0) + 0.022f * Math.max(0, venue - 2);
             float a = 0, st = 0, se = 0, f = 0, bh = 0, v = 0;
             if (style == Style.HITTER) { f = .10f; bh = .04f; a = -.07f; st = -.05f; }
             else if (style == Style.WALL) { a = .08f; st = .12f; f = -.06f; se = -.08f; v = -.06f; }
@@ -77,7 +77,7 @@ public final class Data {
         }
 
         private static float cl(float v) {
-            return Math.max(.05f, Math.min(.95f, v));
+            return Math.max(.05f, Math.min(1f, v));
         }
     }
 
