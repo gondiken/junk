@@ -155,8 +155,10 @@ public final class Scene {
         for (Tackle t : p.tackle) if (t.state != Tackle.READY && t.state != Tackle.BROKEN && !hoisted(t)) line(t, p);
         // A fish that goes under a boat passes behind it, like its line.
         for (Fish f : p.fish) if (f.swallowed() >= 0) fish(f, 1);
+        // Yours over the rival's, always.
+        for (Fish f : p.fish) if (f.state == Fish.HOOKED && f.by != 0 && !hoisted(p.tackle[f.by])) fish(f, dim);
         for (Fish f : p.fish) if (f.state == Fish.HOOKED && p.tackle[f.by].fish == f && f.by == 0) ghost(f);
-        for (Fish f : p.fish) if (f.state == Fish.HOOKED && !hoisted(p.tackle[f.by])) fish(f, f.by == 0 ? 1 : dim);
+        for (Fish f : p.fish) if (f.state == Fish.HOOKED && f.by == 0 && !hoisted(p.tackle[0])) fish(f, 1);
         crabs(p, dim);
         cover(p, true, dim);
         bits();
@@ -330,6 +332,10 @@ public final class Scene {
             curl = 0.10f * f.effort * U.clamp(t.px * f.runY - t.py * f.runX, -1, 1) * f.wantFace;
             // A turn goes through it like a flash.
             gain += 0.7f * U.sat(1 - f.turned * 2.6f);
+            if (f.by != 0) {
+                gain *= 1 - 0.45f * quiet;
+                cover *= 1 - 0.35f * quiet;
+            }
         }
         float power = f.beatPower;
         swimmer.over = f.bow;

@@ -896,6 +896,7 @@ public final class App {
                         say(p.you.wrong ? "Wrong way" : "Too late", x, y);
                     }
                     break;
+                case Pond.EARLY: if (who == 0) say("Too early", x, y); break;
                 case Pond.SHAKEN:
                     sound.play("hook", 0.6f * v, 0.8f, pan);
                     scene.bubbles(x, y, 14);
@@ -1420,7 +1421,7 @@ public final class App {
                     b.tone(1.1f, 1);
                     b.print(thumb(f.kind), x - d * 27, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
                     b.tone(1, 0.9f);
-                    b.text(kilos(f.weight()), mid + d * (wide / 2 - 14), y + s * 0.4f + 5, 15, who == 0 ? 0 : 1);
+                    b.text(kilos(f.weight()), mid + d * 122, y + s * 0.4f + 5, 17, who == 0 ? 1 : 0);
                     y += Math.max(15, s * 0.80f);
                 }
                 if (many > listed()) {

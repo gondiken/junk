@@ -7,7 +7,7 @@ package fish.sim;
 public final class Pond {
     /** What happened since the last look, for sounds and pictures. */
     public static final int SPLASH = 0, NIBBLE = 1, BITE = 2, HOOK = 3, MISS = 4, SNAP = 5, SLIP = 6, LEAP = 7, FALL = 8, LAND = 9, STARTLE = 10, RUN = 11,
-        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24;
+        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24, EARLY = 25;
 
     public final Water water;
     public final float W, D;
@@ -508,6 +508,7 @@ public final class Pond {
         // One stroke counts once, however long it is.
         boolean fresh = t.stroke <= 0;
         t.stroke = 0.16f;
+        if (fresh && f.move == 'r' && f.bolts > 0 && f.turned > 0.6f && f.vigour > 0) tell(EARLY, f.x, f.y, t.who);
         if (!fresh || !open(f)) return;
         t.goX = t.goY = 0;
         float with = (f.runX * x + f.runY * y) / l;
