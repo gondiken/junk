@@ -1518,7 +1518,7 @@ public final class App {
                     for (int i = 0; i < q.length; i++) {
                         World.Body b = stand(q[i], row == 0, (k + (q.length == 2 ? 1 + (i == 0 ? -0.36f : 0.36f) : 0.5f)) / m); b.dance = true; b.mood = "glad";
                         b.mate = q.length == 2 ? w.body(q[1 - i]) : null; if (b.mate != null) b.mate.mate = b;
-                        b.role = q.length == 2 ? q[0] == t.IVO || q[0] == t.EMIL && t.EMIL >= 0 ? World.SIDE : World.COUPLE : q[i] == story.who("otto") ? World.HORN : q[i] == t.LUKAS ? World.STIFF : q[i] == t.SAMI || q[i] == t.GOAT || q[i] == t.PIA ? World.JUMP : k % 3 == 1 ? World.CLAP : World.FREE;
+                        b.role = q.length == 2 ? q[0] == t.IVO || q[0] == t.EMIL && t.EMIL >= 0 ? World.SIDE : World.COUPLE : q[i] == story.who("otto") && !t.things.contains("trumpet") && !t.past.contains("otto C") ? World.HORN : q[i] == t.LUKAS ? World.STIFF : q[i] == t.SAMI || q[i] == t.GOAT || q[i] == t.PIA ? World.JUMP : k % 3 == 1 ? World.CLAP : World.FREE;
                     }
                     // Whoever nobody could help stands and watches.
                     if (q.length == 1 && !happy(q[0])) w.body(q[0]).role = World.WATCH;

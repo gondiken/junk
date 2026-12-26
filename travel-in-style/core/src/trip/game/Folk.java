@@ -183,17 +183,21 @@ public final class Folk {
         bar(hx + bend, top - 3, 36, 16, 2, l.shade);
         float open = b.talking ? 0.5f + 0.5f * (float) Math.sin(b.flap * 21) : 0; if (b.talking && Math.sin(b.flap * 5.3f) > 0.75f) open = 0;
         String m = b.mood.equals("talk") ? "calm" : b.mood;
-        if (b.act != null && b.act.equals("play")) m = "blink";
+        boolean horn = b.trumpet && (b.dance ? b.role == World.HORN : b.act != null && b.act.equals("play"));
+        if (horn) open = 0;
+        if (horn || b.act != null && b.act.equals("play")) m = "blink";
         // The pile leans on, and is a little late with everything the body does.
         pile(l, hx + bend + 4 * f, top - 10, f, m, open, b.blink < 0 || m.equals("blink"), b.shear + (m.equals("sad") ? 1.1f * f : 0), b.gap, b.wave, time);
         arm(l, sx + 6 * face, sy, sx + b.hand[0], sy + b.hand[1], face < 0 ? -1 : 1, false);
-        things(b, sx, sy, time);
+        if (horn) trumpet(b, sx + b.hand[0], sy + b.hand[1], time); else if (b.act != null && b.act.equals("read")) { float q = Math.min(1, b.acted * 5); for (int i = 0; i < 4; i++) bar(sx + b.hand[0] - 10, sy + b.hand[1] - 34 + i * 13, 92 * q, 11.4f, 2, i % 2 == 0 ? WHITE : 0xffc21a); }
     }
-    private void things(World.Body b, float sx, float sy, float time) {
-        if (b.act == null) return;
-        float hx = sx + b.hand[0], hy = sy + b.hand[1], q = Math.min(1, b.acted * 5);
-        if (b.act.equals("read")) { for (int i = 0; i < 4; i++) bar(hx - 10, hy - 34 + i * 13, 92 * q, 11.4f, 2, i % 2 == 0 ? WHITE : 0xffc21a); }
-        else if (b.act.equals("play") && b.trumpet) { float f = b.face < 0 ? -1 : 1; /* Up and over whoever sits next to him. */ ink.turn(-f * (0.95f + 0.06f * (float) Math.sin(time * 9)), ox + (hx - f * 24) * s, oy + hy * s); for (int i = 0; i < 3; i++) bar(hx + f * (22 + i * 3), hy - 8 + i * 9, 92 + i * 4, 7.5f, 2, i == 1 ? 0xff7a1a : 0xffc21a); for (int i = 0; i < 4; i++) bar(hx + f * (72 + i * 10), hy + 1, 9, 30 + i * 13, 2, i % 2 == 0 ? 0xffc21a : 0xff7a1a); ink.undo(); }
+    /** Up and over whoever sits next to him. */
+    private void trumpet(World.Body b, float hx, float hy, float time) {
+        float f = b.face < 0 ? -1 : 1;
+        ink.turn(-f * (0.95f + 0.06f * (float) Math.sin(time * 9)), ox + (hx - f * 24) * s, oy + hy * s);
+        for (int i = 0; i < 3; i++) bar(hx + f * (22 + i * 3), hy - 8 + i * 9, 92 + i * 4, 7.5f, 2, i == 1 ? 0xff7a1a : 0xffc21a);
+        for (int i = 0; i < 4; i++) bar(hx + f * (72 + i * 10), hy + 1, 9, 30 + i * 13, 2, i % 2 == 0 ? 0xffc21a : 0xff7a1a);
+        ink.undo();
     }
     /** The goat on her own four feet. */
     private void goat(Look l, World.Body b, float time) {
