@@ -12,8 +12,8 @@ public final class Robot {
     final java.util.Random r;
     float wait, wantX, wantY, fx, fy, up, still;
     boolean down;
-    // What it saw a moment ago.
-    final java.util.ArrayDeque<float[]> seen = new java.util.ArrayDeque<float[]>();
+    private int bolt = -1, stub;
+    private float plan = -9, sawX, sawY;
     public int casts;
 
     public Robot(int type, int seed) {
@@ -143,32 +143,35 @@ public final class Robot {
                 return;
             case Tackle.FIGHT: {
                 Fish f = t.fish;
-                seen.add(new float[]{p.time, f.runX, f.runY, f.move == 'r' ? 0 : 1, t.tension, f.airborne ? 1 : 0, f.vigour <= 0 ? 1 : 0, f.move == 'H' ? 1 : 0, f.inCover ? 1 : 0, f.move == 'Z' ? 1 : 0, t.strain});
-                float[] s = seen.peek();
-                while (seen.size() > 1 && s[0] < p.time - late) { seen.poll(); s = seen.peek(); }
-                press(p);
-                if (type == LAZY) { to(p, 0, -Tackle.REACH, dt); return; }
-                if (type == MASHER) { if (wait <= 0) { wait = 0.2f + r.nextFloat() * 0.7f; wantX = (r.nextFloat() * 2 - 1) * 2.3f; wantY = (r.nextFloat() * 1.6f - 1.2f) * 2.3f; } to(p, wantX, wantY, dt); return; }
-                if (type == TIMID) { to(p, 0, -0.35f * Tackle.REACH, dt); return; }
-                float m = type == GOOD ? 0.85f : type == CLUMSY ? 0.92f : 0.8f, x = 0, y = -1;
-                if (s[3] > 0) { x = -s[1]; y = Math.min(-0.15f, -s[2]); }
-                if (s[7] > 0) { x = f.x < p.W / 2 ? 1 : -1; y = -0.3f; }
-                if (s[9] > 0) { x = 0; y = -1; m *= 0.8f; }
-                float l = U.len(x, y);
-                x /= l;
-                y /= l;
-                // Eases off when the rod is bent hard or the line sings.
-                if (s[4] > 1.02f) m *= type == GOOD ? 0.62f : 0.55f;
-                if (s[10] > 0.4f) m *= 0.6f;
-                if (s[5] > 0) { m = 0; }
-                if (s[6] > 0) { x = 0; y = -1; m = 0.95f; }
-                x += r.nextGaussian() * shake;
-                if (m == 0) to(p, 0, 0.3f, dt); else to(p, x * m * Tackle.REACH, y * m * Tackle.REACH, dt);
+                if (type == LAZY) { press(p); to(p, 0, -Tackle.REACH, dt); return; }
+                if (type == MASHER) {
+                    if (wait <= 0) { wait = 0.2f + r.nextFloat() * 0.5f; lift(p); press(p); double a = r.nextFloat() * 6.283; wantX = (float) Math.cos(a) * 1.8f; wantY = (float) Math.sin(a) * 1.8f; }
+                    to(p, wantX, wantY, dt);
+                    return;
+                }
+                // Sees which way the body points, thinks for a while, and swipes the other way; a feint fools the hasty ones.
+                if (f.bolts != bolt || f.stub != stub || f.runX * sawX + f.runY * sawY < -0.5f && f.coiled) {
+                    boolean anew = f.bolts != bolt;
+                    bolt = f.bolts;
+                    stub = f.stub;
+                    sawX = f.runX;
+                    sawY = f.runY;
+                    plan = late * (1.3f + 0.35f * (float) r.nextGaussian() * 0.6f) + (anew ? 0 : 0.05f);
+                    float turn = (float) r.nextGaussian() * shake * 1.2f;
+                    if (r.nextFloat() < (type == GOOD ? 0.03f : type == CLUMSY ? 0.20f : 0.10f)) turn += r.nextBoolean() ? 1.6f : -1.6f;
+                    wantX = -(f.runX * U.cos(turn) - f.runY * U.sin(turn));
+                    wantY = -(f.runX * U.sin(turn) + f.runY * U.cos(turn));
+                    if (type == TIMID && r.nextFloat() < 0.5f) plan = 9;
+                    lift(p);
+                }
+                plan -= dt;
+                float speed = type == CLUMSY ? 0.9f : 1.6f;
+                if (plan < 0 && plan > -0.25f) { press(p); to(p, wantX * speed, wantY * speed, dt); }
+                else if (plan < -0.3f) lift(p);
                 return;
             }
             default:
                 lift(p);
-                seen.clear();
         }
     }
 }

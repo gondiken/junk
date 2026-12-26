@@ -8,10 +8,8 @@ public final class Rival {
     private boolean down, tease;
     private int turn;
     private Fish goal;
-    // What it saw a moment ago.
-    private static final int SEE = 9, KEEP = 64;
-    private final float[] seen = new float[SEE * KEEP];
-    private int head;
+    private int bolt = -1;
+    private float plan = -9;
 
     /** skill 0..1. In wide water the big fish are further from your side, so there a strong one is a little less able. */
     public Rival(Tackle t, float skill, float wide) {
@@ -126,40 +124,29 @@ public final class Rival {
         }
     }
 
+    /** Sees where the fish will bolt, a moment late and not always right, and swipes the other way. */
     private void fight(Pond p, float dt, float late) {
         Fish f = t.fish;
-        int o = head * SEE;
-        head = (head + 1) % KEEP;
-        seen[o] = p.time;
-        seen[o + 1] = f.runX;
-        seen[o + 2] = f.runY;
-        seen[o + 3] = f.move;
-        seen[o + 4] = t.tension;
-        seen[o + 5] = t.strain;
-        seen[o + 6] = f.airborne ? 1 : 0;
-        seen[o + 7] = f.vigour;
-        int back = 0;
-        for (int i = 1; i < KEEP; i++) {
-            back = ((head - i + KEEP) % KEEP) * SEE;
-            if (seen[back] < p.time - late || seen[back] > p.time) break;
-        }
-        if (skill < 0.1f && t.lures % 2 == 1 && t.t > 5 && t.t < 14) {
+        if (skill < 0.1f && t.lures % 2 == 1 && t.t > 5 && t.t < 11) {
             // Granny nods off, and the fish knows it.
             lift();
             return;
         }
-        press();
-        float m = 0.70f + 0.16f * skill, x = 0, y = -1;
-        char move = (char) seen[back + 3];
-        if (move != 'r') { x = -seen[back + 1]; y = Math.min(-0.15f, -seen[back + 2]); }
-        if (move == 'H') { x = f.x < p.W / 2 ? 1 : -1; y = -0.3f; }
-        if (move == 'Z') { x = 0; y = -1; m *= 0.8f; }
-        float l = U.len(x, y);
-        if (seen[back + 4] > 1.02f) m *= 0.58f;
-        if (seen[back + 5] > 0.30f + 0.2f * skill) m *= 0.6f;
-        if (seen[back + 7] <= 0) { x = 0; y = -1; l = 1; m = 0.95f; }
-        if (seen[back + 6] > 0) { to(0, 0.3f, dt); return; }
-        x += (1.1f - skill) * 0.35f * U.drift(p.time * 2.3f, t.who + 9);
-        to(x / l * m * Tackle.REACH, y / l * m * Tackle.REACH, dt);
+        if (f.bolts != bolt) {
+            bolt = f.bolts;
+            plan = late * 1.15f + 0.12f * any();
+            float sure = 0.46f + 0.56f * skill;
+            boolean right = any() < sure;
+            float turn = right ? 0 : any() < 0.5f ? 1.6f : -1.6f;
+            wantX = -(f.runX * U.cos(turn) - f.runY * U.sin(turn));
+            wantY = -(f.runX * U.sin(turn) + f.runY * U.cos(turn));
+            lift();
+        }
+        if (f.feint && plan < 0.1f) plan = 0.1f;
+        plan -= dt;
+        if (plan < 0 && plan > -0.2f) {
+            press();
+            to(wantX * 1.6f, wantY * 1.6f, dt);
+        } else if (plan < -0.35f) lift();
     }
 }

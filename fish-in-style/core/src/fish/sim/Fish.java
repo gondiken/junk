@@ -30,6 +30,12 @@ public final class Fish {
     public float runX, runY;
     /** Where a run is about to go, shown before it starts. */
     public boolean coiled;
+    /** It only looks that way and will bolt the other; the swipe for this bolt has been given or missed. */
+    public boolean feint, answered;
+    /** Bolts so far, darts left in a row of quick ones, and swipes that this one still takes. */
+    public int bolts, darts, stub = 1;
+    /** Seconds since it was turned, and since a swipe shook it without turning it. */
+    public float turned = 9, shaken = 9;
     /** The tail's swing, for drawing. */
     public float beat, beatPower;
     /** How far open the mouth is, 0..1; how far it has rolled over with tiredness, 0..1. */

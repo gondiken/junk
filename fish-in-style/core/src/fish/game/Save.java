@@ -6,6 +6,8 @@ import fish.sim.Kind;
 public final class Save {
     public final boolean[] won = new boolean[Journey.COUNT];
     public final int[] tries = new int[Journey.COUNT];
+    /** How well each water was won, 1 to 3. */
+    public final int[] marks = new int[Journey.COUNT];
     /** The longest of each kind so far, in units; 0 not caught yet. */
     public final float[] best = new float[64];
     public final int[] count = new int[64];
@@ -32,6 +34,8 @@ public final class Save {
         for (boolean w : won) s.append(w ? " 1" : " 0");
         s.append("\ntries");
         for (int t : tries) s.append(' ').append(t);
+        s.append("\nmarks");
+        for (int m : marks) s.append(' ').append(m);
         s.append("\nbest");
         for (int i = 0; i < Kind.ALL.length; i++) s.append(' ').append(best[i]);
         s.append("\ncount");
@@ -52,6 +56,7 @@ public final class Save {
                 try {
                     if (q[0].equals("won") && k < won.length) won[k] = q[i].equals("1");
                     else if (q[0].equals("tries") && k < tries.length) tries[k] = Integer.parseInt(q[i]);
+                    else if (q[0].equals("marks") && k < marks.length) marks[k] = Math.max(0, Math.min(3, Integer.parseInt(q[i])));
                     else if (q[0].equals("best") && k < best.length) best[k] = Float.parseFloat(q[i]);
                     else if (q[0].equals("count") && k < count.length) count[k] = Integer.parseInt(q[i]);
                     else if (q[0].equals("owned") && k < owned.length) owned[k] |= q[i].equals("1");

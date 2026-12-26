@@ -314,7 +314,7 @@ public final class App {
                 pressed = -1;
                 if (fixed) return;
             }
-            if (at == WATER) { if (pressed < 0 && pond.you.held) pond.you.drag(dx * u / z, dy * u / z); }
+            if (at == WATER) { if (pressed < 0 && pond.you.held) pond.you.drag(dx * u / wideZ, dy * u / wideZ); }
             else if (pressed < 0) {
                 drag -= dy;
                 flick = -dy;
@@ -580,9 +580,12 @@ public final class App {
             }
         }
         if (won) {
-            // A hook through it: done.
-            b.tone(1, 1);
-            hook(x + (x < 3.4f ? -1.15f : 1.15f), y - 0.1f, 0.20f, 0.035f, 1);
+            // Hooks through it: done, and how well. The pale ones are still to be earned.
+            for (int k = 0; k < 3; k++) {
+                boolean has = k < Math.max(1, save.marks[i]);
+                b.tone(has ? 1 : 0.75f, has ? 1 : 0.65f);
+                hook(x + (x < 3.4f ? -1.15f : 1.15f), y - 0.62f + k * 0.56f, 0.17f, has ? 0.035f : 0.022f, 1);
+            }
         } else if (beat > 0) scene.bait(Lure.WORM, x + (x < 3.4f ? -1.2f : 1.2f), y - 0.3f, 0, clock, 0, 1);
         int p = Journey.PRIZE[i];
         if (p >= 0) {
@@ -697,7 +700,42 @@ public final class App {
         // Room for the sky above and the lures below, whatever the shape of the screen.
         float free = h - 14.0f * z;
         zy = 3.9f * z + U.clamp(free * 0.4f, 0, 1.2f * z);
+        wideZ = z;
+        wideX = zx;
+        wideY = zy;
+        near = 0;
+        camX = camY = 0;
     }
+
+    /** The whole water, and how near the camera has come to a fight. */
+    private float wideZ, wideX, wideY, near, camX, camY;
+
+    /** In a fight it moves in on the fish, as long as the tip of the rod stays in the picture. */
+    private void camera(float dt) {
+        Tackle t = pond.you;
+        Fish f = t.fish;
+        boolean close = t.state == Tackle.FIGHT && f != null && f.vigour > 0 && pond.over == 0;
+        near += ((close ? 1 : 0) - near) * U.ease(close ? 3.2f : 2.6f, dt);
+        if (near < 0.002f) near = 0;
+        if (close) {
+            float reach = 0.9f + 0.75f * f.size(), top = Math.min(t.tipY - 0.7f, f.y - reach - 0.6f), low = f.y + reach + 0.9f, left = Math.min(t.tipX, f.x) - reach, right = Math.max(t.tipX, f.x) + reach;
+            float most = pond.water.contest() ? 1.3f : 1.65f, zoom = U.clamp(Math.min(w / (right - left), h / Math.max(1, low - top + 1.6f)) / wideZ, 1, most);
+            float cx = (left + right) / 2, cy = (top + low) / 2;
+            if (near < 0.05f) { camX = cx; camY = cy; camZ = zoom; }
+            camX += (cx - camX) * U.ease(3, dt);
+            camY += (cy - camY) * U.ease(3, dt);
+            camZ += (zoom - camZ) * U.ease(2, dt);
+        }
+        z = wideZ * (1 + (camZ - 1) * near);
+        // Never past the edges of the whole view.
+        float k = z / wideZ, x = w / 2f - camX * z, y = h / 2f - camY * z;
+        zx = U.mix(wideX, x, near);
+        zy = U.mix(wideY, y, near);
+        zx = U.clamp(zx, w - (w - wideX) * k, wideX * k);
+        zy = U.clamp(zy, h - (h - wideY) * k, wideY * k);
+    }
+
+    private float camZ = 1;
 
     private float unitX(float x) { return (x * u - zx) / z; }
 
@@ -751,7 +789,10 @@ public final class App {
         Tackle t = p.you;
         // A leap hangs in the air a little.
         boolean air = t.state == Tackle.FIGHT && t.fish != null && t.fish.airborne;
-        slow += ((air ? 0.62f : 1) - slow) * U.ease(7, dt);
+        // The first bolts of all wait for the finger.
+        boolean wait = teach();
+        slow += ((wait ? 0.07f : air ? 0.62f : 1) - slow) * U.ease(wait ? 14 : 7, dt);
+        taught = wait ? taught + dt : 0;
         // Out of hooks: the rest of the match goes by faster.
         boolean done = p.water.contest() && t.lures <= 0 && !t.busy() && t.state != Tackle.BITE && p.over == 0;
         if (p.over != 0) rush = 0;
@@ -763,6 +804,7 @@ public final class App {
             p.step(s);
         }
         scene.step(dt * slow);
+        camera(dt * Math.max(0.5f, slow));
         events();
         idle = finger >= 0 || t.state != Tackle.READY ? 0 : idle + dt;
         flash = Math.max(0, flash - dt * 2);
@@ -830,7 +872,21 @@ public final class App {
                     scene.bubbles(x, y, 16);
                     if (who == 0) device.tick(1);
                     break;
-                case Pond.SLIP: sound.play("slip", 0.6f * v, 1, pan); break;
+                case Pond.TURN:
+                    // Every turn in a row sounds a step higher.
+                    sound.play("hook", 0.8f * v, 1 + 0.09f * Math.min(6, p.tackle[who].streak - 1), pan);
+                    sound.play("swish", 0.5f * v, 1.2f, pan);
+                    scene.bubbles(x, y, who == 0 ? 16 : 6);
+                    if (who == 0) {
+                        slow = 0.25f;
+                        turns++;
+                        device.tick(1);
+                    }
+                    break;
+                case Pond.MISSED:
+                    sound.play("strain", 0.6f * v, 1.1f, pan);
+                    if (who == 0) device.tick(0.4f);
+                    break;
                 case Pond.SNAP:
                 case Pond.SNIP:
                     sound.play(e == Pond.SNIP ? "snip" : "snap", 0.9f * v, 1, pan);
@@ -916,16 +972,11 @@ public final class App {
                     x = f.x;
                     y = f.y + 0.5f * f.size() * 0.5f + 0.75f;
                     if (f.y > p.D - 3.2f) y = f.y - 1.6f;
-                    if (f.airborne && n < 12) {
-                        s = "Let go!";
+                    if (f.airborne && n < 12 && pond.open(f)) {
+                        s = "Swipe down!";
                         y = 2.4f;
                     }
-                    else if (t.strain > 0.25f && n < 8) s = "Ease off!";
-                    else if (f.inCover && n < 10) s = "Steer it out!";
-                    else if (n == 13 && f.move == 'H' && f.moveT > 0.8f) s = "Pull sideways";
-                    else if (n == 12 && f.y < 3 && (f.x < t.seatX || f.x > t.seatX + 3.2f)) s = "To the hole!";
-                    else if (n < 3 && f.vigour <= 0) s = "Pull it in!";
-                    else if (n < 3 && (t.pull() < 0.3f || f.move != 'r' && -(f.runX * t.px + f.runY * t.py) < 0.1f)) s = "Pull against it";
+                    else if (n < 3 && p.open(f)) s = "Swipe against it!";
                     break;
                 default:
             }
@@ -946,6 +997,35 @@ public final class App {
         }
     }
 
+    private int turns;
+    private float taught;
+
+    /** In the first water time all but stops until the first three bolts have been answered. */
+    private boolean teach() {
+        Tackle t = pond.you;
+        return number == 0 && turns < 3 && t.state == Tackle.FIGHT && t.fish != null && pond.open(t.fish) && t.fish.moveT > 0.6f * pond.tell(t.fish) && taught < 6;
+    }
+
+    /** A stroke of the finger, drawn away from where the fish will bolt. */
+    private void stroke() {
+        Tackle t = pond.you;
+        Fish f = t.fish;
+        if (number > 1 || turns >= 5 || t.state != Tackle.FIGHT || f == null || !pond.open(f) || f.feint) return;
+        float a = clock * 1.1f, r = z / u;
+        a -= (int) a;
+        float from = 0.35f, to = from + 1.7f * U.step(0, 0.7f, a), on = U.sat(a * 6) * U.sat((1 - a) * 4), x = paperX(f.x), y = paperY(f.y), nx = -f.runY, ny = f.runX;
+        for (int i = 0; i < 12; i++) {
+            float k = i / 11f, d = U.mix(from, to, k) * r * 1.2f, bow = 0.10f * r * U.sin(U.PI * k);
+            pts[i * 3] = x - f.runX * d + nx * bow;
+            pts[i * 3 + 1] = y - f.runY * d + ny * bow;
+            pts[i * 3 + 2] = r * (0.02f + 0.11f * k);
+        }
+        b.tone(1.2f, 0.9f * on);
+        b.strip("stroke", pts, 12, 0.1f, 1);
+        b.print("dot", pts[33], pts[34], r * 0.5f, 0.5f, 0.5f, 0, 1);
+        b.plain();
+    }
+
     private void drawWater() {
         spotCount = 0;
         Pond p = pond;
@@ -957,6 +1037,7 @@ public final class App {
         if (p.water.contest()) balance();
         else wanted();
         flights();
+        stroke();
         sign(BACK, 30, top / u + 26, 16, true);
         lures();
         if (hintA > 0 && hint.length() > 0) {
@@ -1174,7 +1255,7 @@ public final class App {
 
     // ---- After it ------------------------------------------------------------------------------------------------------
 
-    private int prize = -1;
+    private int prize = -1, earned;
 
     private void finish() {
         boolean won = pond.over == 1;
@@ -1190,6 +1271,8 @@ public final class App {
                 Gear.wear(you, save.worn);
             }
             save.won[number] = true;
+            earned = pond.marks();
+            save.marks[number] = Math.max(save.marks[number], earned);
         }
         store();
         go(RESULT);
@@ -1218,6 +1301,9 @@ public final class App {
         return (pond.over == 1) == (who == 0) ? 1 : -0.6f;
     }
 
+    /** Room for the three hooks above the buttons. */
+    private static final float HOOKS = 46;
+
     private void drawResult() {
         spotCount = 0;
         sheet(0.17f);
@@ -1242,7 +1328,7 @@ public final class App {
                 // As large as the room allows.
                 float need = 0, hang = by0 - d * down, y = hy + 74 + 20;
                 for (Fish f : p.best[who]) if (f != null) need += 0.80f * (14 + 24 * f.size());
-                float fit = Math.min(grow, (tall - bottom / u - 74 - (prize >= 0 ? 222 : 60) - y) / Math.max(1, Math.max(need, 110)));
+                float fit = Math.min(grow, (tall - bottom / u - 74 - (prize >= 0 ? 222 : 60) - (won ? HOOKS : 0) - y) / Math.max(1, Math.max(need, 110)));
                 y = hang + 16;
                 b.tone(1, 0.9f);
                 b.line(x, hang, x, y + 6, 1.1f);
@@ -1269,7 +1355,7 @@ public final class App {
         } else {
             float k = Math.min(96, tall * 0.108f);
             boat(you, 0, mid - 4, y0 + k * 2.24f, k, 1);
-            float y = y0 + k * 2.24f + 56, low = tall - bottom / u - (prize >= 0 ? 274 : 130);
+            float y = y0 + k * 2.24f + 56, low = tall - bottom / u - (prize >= 0 ? 274 : 130) - (won ? HOOKS : 0);
             if (won) {
                 int n = 0;
                 for (Fish f : p.fish) if (f.state == Fish.LANDED && f.by == 0) n++;
@@ -1298,7 +1384,7 @@ public final class App {
         }
         float by = tall - bottom / u - 74;
         if (prize >= 0 && !end) {
-            float r = 46, y = by - 128, pop = U.step(0.35f, 0.8f, since);
+            float r = 46, y = by - 128 - HOOKS, pop = U.step(0.35f, 0.8f, since);
             b.tone(1, 0.5f * pop);
             b.print("glow", mid, y, 230, 0.5f, 0.5f, 0, 1);
             b.tone(1, pop);
@@ -1306,6 +1392,15 @@ public final class App {
             gear(Gear.ALL[prize], mid, y, r * (0.7f + 0.3f * pop), 1.1f, pop);
         }
         if (won && !end) {
+            // One hook for winning, one if no lure was lost, one if every bolt was turned.
+            for (int k = 0; k < 3; k++) {
+                float hx = mid + (k - 1) * 40, hy = by - 74, on = U.step(0.5f + 0.35f * k, 0.8f + 0.35f * k, since);
+                b.tone(0.75f, 0.65f);
+                hook(hx, hy, 15, 1.4f, 1);
+                if (k >= earned || on <= 0) continue;
+                b.tone(1, on);
+                hook(hx, hy, 15 + 9 * (1 - on), 2.6f, 1);
+            }
             sign(AGAIN, mid - 104, by, 24, true);
             sign(GO, mid, by, 42, true);
             sign(LINE, mid + 104, by, 24, true);

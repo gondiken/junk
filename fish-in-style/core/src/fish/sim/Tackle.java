@@ -31,8 +31,12 @@ public final class Tackle {
     boolean back, thrown = true;
     float aimX;
     float queueX, queueY, slack;
-    /** The hooked fish is not held well when the line has been loose for a while, 0..1. */
-    public float loose;
+    /** How the finger moved just now, for swipes, and how long until a new one counts. */
+    float swX, swY, goX, goY, stroke;
+    /** Wear still to come from a miss; what the line rubbed on, see why; fish turned one after the other. */
+    float due;
+    int rub;
+    public int streak, missed;
     public Fish fish;
     public Fish[] train = new Fish[2];
     public int trains;
@@ -76,6 +80,10 @@ public final class Tackle {
 
     /** The finger moved, in units of the water. */
     public void drag(float dx, float dy) {
+        swX += dx;
+        swY += dy;
+        goX += dx;
+        goY += dy;
         px += dx / REACH;
         py += dy / REACH;
         // Past full reach the starting point comes along, so that turning back counts at once.

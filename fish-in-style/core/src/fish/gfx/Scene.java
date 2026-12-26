@@ -103,7 +103,10 @@ public final class Scene {
             people[t.who].swing = t.swing;
             people[t.who].step(look, U.sat(t.tension * 0.75f), glad, dt);
         }
+        quiet += ((pond.you.state == Tackle.FIGHT ? 1 : 0) - quiet) * U.ease(5, dt);
         for (Fish f : pond.fish) {
+            float full = f.state == Fish.HOOKED ? 1 - f.vigour : 0;
+            lit[f.id & 63] += (full - lit[f.id & 63]) * U.ease(9, dt);
             // Runs leave a trail.
             if (f.state == Fish.HOOKED && !f.airborne && f.effort > 0.6f && r() < 7 * dt) bubbles(f.x - f.face * f.size() * 0.3f, f.y, 1);
             if (f.free() && r() < 0.06f * dt) bubbles(f.noseX(), f.noseY(), 2);
@@ -152,6 +155,7 @@ public final class Scene {
         for (Tackle t : p.tackle) if (t.state != Tackle.READY && t.state != Tackle.BROKEN && !hoisted(t)) line(t, p);
         // A fish that goes under a boat passes behind it, like its line.
         for (Fish f : p.fish) if (f.swallowed() >= 0) fish(f, 1);
+        for (Fish f : p.fish) if (f.state == Fish.HOOKED && p.tackle[f.by].fish == f && f.by == 0) ghost(f);
         for (Fish f : p.fish) if (f.state == Fish.HOOKED && !hoisted(p.tackle[f.by])) fish(f, f.by == 0 ? 1 : dim);
         crabs(p, dim);
         cover(p, true, dim);
@@ -160,6 +164,7 @@ public final class Scene {
         // What is lifted out or leaps is on this side.
         for (Fish f : p.fish) if (f.state == Fish.HOOKED && hoisted(p.tackle[f.by])) fish(f, 1);
         for (Tackle t : p.tackle) if (hoisted(t)) line(t, p);
+        rings(p.you);
         near(p, dim);
     }
 
@@ -307,21 +312,24 @@ public final class Scene {
             if (f.state == Fish.STALK) s = 1;
             // A flatfish on the bed looks like the bed until something stirs it.
             if (kind == Kind.FLOUNDER && f.state == Fish.ROAM) s = hide(p, f);
-            gain = U.mix(0.60f, 1.15f, s) * U.mix(dim, 1, 0.5f * s);
+            s *= 1 - 0.85f * quiet;
+            gain = U.mix(0.60f, 1.15f, s) * U.mix(dim, 1, 0.5f * s) * (1 - 0.35f * quiet);
             cover = U.mix(0.66f, 0.97f, s);
             if (p.water.night) {
                 float d = U.len(f.x - place.lampX, f.y - place.lampY);
                 gain *= 0.45f + 0.75f * U.exp(-d * d * 0.07f);
             }
         } else if (f.state == Fish.HOOKED || f.state == Fish.MOUTH) {
-            gain = kind == Kind.SQUID || kind == Kind.OCTOPUS ? 0.95f : 0.80f;
+            gain = kind == Kind.SQUID || kind == Kind.OCTOPUS ? 1.0f : 0.95f;
             bones = 0.62f;
             cover = 0.95f;
-            fill = f.state == Fish.MOUTH ? 0 : 1 - f.vigour;
+            fill = f.state == Fish.MOUTH ? 0 : lit[f.id & 63];
             Tackle t = p.tackle[f.by];
-            if (t.fish != null) fill = 1 - t.fish.vigour;
+            if (t.fish != null) fill = lit[t.fish.id & 63];
             if (t.state == Tackle.LANDING) fill = 1;
-            curl = 0.16f * f.effort * U.clamp(t.px * f.runY - t.py * f.runX, -1, 1) * f.wantFace;
+            curl = 0.10f * f.effort * U.clamp(t.px * f.runY - t.py * f.runX, -1, 1) * f.wantFace;
+            // A turn goes through it like a flash.
+            gain += 0.7f * U.sat(1 - f.turned * 2.6f);
         }
         float power = f.beatPower;
         swimmer.over = f.bow;
@@ -346,6 +354,41 @@ public final class Scene {
         }
     }
 
+    /** Printed twice, like a plate that was moved: the pale copy slides to where the fish will bolt. */
+    private void ghost(Fish f) {
+        if (pond.tackle[f.by].state != Tackle.FIGHT || f.move == 'r' || f.answered || f.vigour <= 0) return;
+        float tell = pond.tell(f), k = f.moveT / tell, on = f.airborne ? 0 : f.coiled ? U.sat(k * 5) : U.sat(1 - (f.moveT - tell) / 0.25f);
+        if (on <= 0 || f.feint) return;
+        float reach = 0.75f + 0.38f * f.size();
+        for (int i = 0; i < 3; i++) {
+            // Copy after copy leaves the fish and fades ahead of it.
+            float a = f.moveT * 2.1f + i / 3f;
+            a -= (int) a;
+            float face = U.abs(f.runX) < 0.35f ? f.wantFace : f.runX > 0 ? 1 : -1, pitch = U.clamp(U.atan2(f.runY, U.abs(f.runX) + 0.001f), -1.4f, 1.4f);
+            swimmer.draw(index(f.kind), f.x + f.runX * reach * (0.25f + a), f.y + f.runY * reach * (0.25f + a), f.size() * (1 - 0.05f * a), face, face, pitch, 0, f.beat - a, 0.6f, 0.1f, 0, 1.05f, 0.66f * on * U.sin(U.PI * a), 0, 0);
+        }
+        b.plain();
+    }
+
+    /** Rings over a hooked fish, one for each turn it takes; a turn fills one with light. */
+    private void rings(Tackle t) {
+        Fish f = t.fish;
+        if (t.state != Tackle.FIGHT || f == null) return;
+        int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
+        float r = 0.095f, gap = 0.32f, up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size();
+        float y = f.y - up < 0.35f && !f.airborne ? f.y + up : f.y - up;
+        for (int i = 0; i < n; i++) {
+            float x = f.x + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
+            b.tone(1.1f, 0.95f);
+            if (i < done) b.print("dot", x, y, r * 2.2f * (1 + 1.3f * pop), 0.5f, 0.5f, 0, 1);
+            for (int j = 0; j < 14; j++) b.line(x + r * U.cos(j * 0.4488f), y + r * U.sin(j * 0.4488f), x + r * U.cos((j + 1) * 0.4488f), y + r * U.sin((j + 1) * 0.4488f), 0.013f);
+        }
+        b.plain();
+    }
+
+    /** How far the light has come through each fish; it follows its strength a little later. */
+    private final float[] lit = new float[64];
+
     /** 0..1: how much this fish covers one that was drawn before it. */
     private float inFront(Fish f) {
         float most = 0;
@@ -357,6 +400,9 @@ public final class Scene {
         }
         return most;
     }
+
+    /** While yours is on the hook the others stand back. */
+    private float quiet;
 
     private float hide(Pond p, Fish f) {
         float near = 0;
