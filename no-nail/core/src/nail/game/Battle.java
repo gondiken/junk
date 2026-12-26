@@ -62,9 +62,9 @@ public final class Battle {
     static int thread(int who) { return who == Lessons.PENNY ? 0xB8622E : View.THREAD[who]; }
     public void stopFingers() { fingers.clear(); }
     public String goal = ""; public int goalIcon = -1, goalLeft; public float goalBar = -1;
-    public void goal(String t, int icon, int left) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = left; goalBar = -1; }
-    public void bar(String t, int icon, float done) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = -1; goalBar = done; }
-    private float goalNew;
+    public void goal(String t, int icon, int left) { goal = t; goalIcon = icon; goalLeft = left; goalBar = -1; }
+    public void bar(String t, int icon, float done) { goal = t; goalIcon = icon; goalLeft = -1; goalBar = done; }
+    private float goalNew; private String shown = "";
     /** Without a filing, a loose splinter or a tin to draw on nothing can change any more. */
     private float bare;
     private void dry() { if (result != PLAY || level instanceof Lessons.Lesson) return; bare = f.filings(0) == 0 && f.filings(2) == 0 && f.count(Pole.TIN, 0) == 0 && f.count(Pole.TIN, 2) == 0 ? bare + Field.DT : 0; if (bare > 4) lose("No iron left anywhere.", "Keep one tin clean: filings grow there."); }
@@ -173,7 +173,7 @@ public final class Battle {
             for (int i = 0; i < f.news.size(); i++) { float[] e = f.news.get(i); if (v != null) heard(e); if (result == PLAY && e[0] == Field.BROKEN && (int) e[3] == Who.NAIL && !(level instanceof Lessons.Lesson)) lose("Nail is broken.", "Rusty friends break when they are worn down. Close a ring round them."); if (result == PLAY) level.news(this, e); }
             f.news.clear();
             if (f.ticks % 15 == 0) { int foes = 0, near = 0; for (int i = 0; i < f.n; i++) if (f.side[i] == 1) { foes++; if (f.near(f.x[i], f.y[i], 0.6f, 0) > 0) near++; } snd.heat(Math.min(1, foes / 260f + near / 45f + (reds() > 0 ? 0.2f : 0))); }
-            if (result == PLAY) { owed = false; level.tick(this); if (result == PLAY) left(); dry(); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
+            if (result == PLAY) { owed = false; level.tick(this); if (result == PLAY) left(); if (!goal.equals(shown)) { shown = goal; goalNew = 1; } dry(); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
         }
     }
     private static final float[] VOICE = {1.0f, 1.12f, 0.72f, 1.35f, 0.9f, 1.5f, 1.2f, 0.6f};
