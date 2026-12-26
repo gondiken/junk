@@ -141,6 +141,7 @@ public final class App {
     }
     /** For the checks: where a button is, in pixels. */
     public float[] button(String name) { for (Button b : buttons) if (b.name.equals(name)) return new float[]{b.x * ink.k, b.y * ink.k}; return null; }
+    public boolean remembering() { return now instanceof Say && ((Say) now).memory != null && ((Say) now).seen > 0; }
     /** The words on the screen, for the checks. */
     public String words() { return now instanceof Say && ((Say) now).line != null && !((Say) now).asking && ((Say) now).line.text != null ? ((Say) now).line.text : hint != null ? hint : ""; }
     public List<String> buttonNames() { List<String> l = new ArrayList<String>(); for (Button b : buttons) l.add(b.name); return l; }
@@ -228,7 +229,7 @@ public final class App {
         round("pause", "b_pause", ink.W - 78, slotY(), 0.85f);
         if (hudUp > 0.98f) return;
         float y = slotY() - hudUp * (top + 200);
-        ink.ink(0xe8d9b8, 0.95f); ink.fill(w.parts, 0, y - 56, (slotX(7) + 44), y - 56 + 5); ink.clean();
+        ink.ink(0xe8d9b8, 0.95f); ink.fill(w.parts, 0, y - 56, (slotX(Math.max(t.goal, t.punched.size()) - 1) + 44), y - 56 + 5); ink.clean();
         int n = t.punched.size() - (flying >= 0 ? 1 : 0);
         for (int i = 0; i < Math.max(t.goal, n); i++) {
             float a = 0.05f * (float) Math.sin(time * 1.4f + i * 0.9f) * (1 + w.speed * 0.0015f), x = slotX(i), yy = y;
@@ -260,7 +261,7 @@ public final class App {
         World.Body who;
         boolean asking;
         Say(List<Story.Line> lines, int a, int b, int x, boolean close) { this.lines = lines; this.a = a; this.b = b; this.x = x; this.close = close; }
-        void start() { next(); if (!done && close) focus(); }
+        void start() { for (Story.Line l : lines) if (l.does != null && l.does.startsWith("show ")) { Pic m = w.memory(l.does.substring(5)); m.ask(p); w.wanted.add(m); } next(); if (!done && close) focus(); }
         void focus() {
             World.Body p = w.body(a), q = w.body(b);
             if (p == null || q == null) { if (p != null) w.close(p, null); return; }
@@ -274,13 +275,17 @@ public final class App {
             if (l.who == Story.YOU || w.body(l.who) != null && (l.who != w.emil.who || w.emilShown)) return l.who;
             return l.instead == -1 ? -1 : l.instead == Story.YOU || w.body(l.instead) != null && (l.instead != w.emil.who || w.emilShown) ? l.instead : Story.YOU;
         }
+        /** A picture of that night, shown without a word, and for how long. */
+        Pic memory; float seen;
         void next() {
+            memory = null;
             if (who != null) { float l = who.tlean; who.calm(); who.tlean = l; }
             asking = false;
             for (at++; at < lines.size(); at++) {
                 line = lines.get(at);
                 if (line.branch > 0 && line.branch != branch) continue;
                 if (!t.holds(line.when)) continue;
+                if (line.does != null && line.does.startsWith("show ")) { memory = w.memory(line.does.substring(5)); seen = 0; sound.play(Sound.WAVE, 0.35f, 0.8f, 0); if (who != null) who.talking = false; return; }
                 if (line.does != null) { does(line.does); continue; }
                 if (line.ask != null) { asking = true; age = 0; return; }
                 int s = speaker(line);
@@ -316,6 +321,8 @@ public final class App {
             // Whoever plays or hums is heard, also under the words of the other.
             int beat = (int) (age / 0.27f);
             if (beat != (int) ((age - dt) / 0.27f)) for (World.Body q : w.bodies) if (q.act != null && (q.act.equals("play") || q.act.equals("notes"))) { int n = AIR[beat % AIR.length]; if (n > 0) sound.sing(q.who, n); }
+            if (memory != null && !memory.ready() && !w.wanted.contains(memory)) { memory.ask(p); w.wanted.add(memory); }
+            if (memory != null) { seen += memory.ready() ? dt : 0; if (seen > 6 || !memory.ready() && age > 90) next(); return; }
             if (asking) return;
             int before = (int) shown;
             shown += dt * 46;
@@ -326,11 +333,13 @@ public final class App {
         }
         float heldLong;
         boolean touch(int kind, float px, float py) {
+            if (memory != null) { if (kind == DOWN && seen > 0.8f) next(); return true; }
             if (kind == DOWN && !asking && age > 0.15f) { if (shown < letters()) shown = letters(); else next(); }
             return true;
         }
         void draw() {
             w.flat();
+            if (memory != null) { remember(); return; }
             if (asking) { choices(); return; }
             if (line == null || rows == null || done) return;
             float[] h = w.head(who);
@@ -352,6 +361,13 @@ public final class App {
             for (int i = 0; i < rows.size(); i++) { if (left > 0) ink.text(Ink.TEXT, 52, rows.get(i), x0 + 46, y0 + 128 + i * 66, INK, 1, left); left -= rows.get(i).length(); }
             if (shown >= letters()) ink.part(w.parts, "tail", x0 + bw - 46, y1 - 34 + 5 * (float) Math.sin(time * 6), 45, 0, 0.42f, 0.36f, 0);
             if (shown >= letters()) { ink.over(RED, 1); ink.part(w.parts, "tail", x0 + bw - 46, y1 - 40 + 5 * (float) Math.sin(time * 6), 45, 0, 0.42f, 0.36f, 0); ink.clean(); }
+        }
+        /** The picture lies on the page like an old photograph, and moves a little closer while one looks at it. */
+        void remember() {
+            float in = Math.min(1, seen * 2.5f), e = in * in * (3 - 2 * in), wide = Math.min(ink.W - 56, 1080), high = wide * 0.75f, cy = Math.min(ink.H * 0.44f, w.road - 200) + (1 - e) * 60, z = 0.02f + 0.010f * seen;
+            ink.ink(0x14122a, 0.80f * e); ink.fill(w.parts, 0, 0, ink.W, ink.H);
+            ink.ink(0xffffff, e); ink.panel(w.parts, "panel", ink.W / 2 - wide / 2, cy - high / 2, ink.W / 2 + wide / 2, cy + high / 2);
+            ink.box(memory, false, ink.W / 2 - wide / 2 + 26, cy - high / 2 + 26, ink.W / 2 + wide / 2 - 26, cy + high / 2 - 26, z, z, 1 - z, 1 - z); ink.clean();
         }
         void choices() {
             float y = ink.H - bottom - 330;
@@ -690,7 +706,6 @@ public final class App {
                 who = moved; icons = old.toArray(new String[0]);
                 if (moved.isEmpty()) { done = true; return; }
                 helped = true;
-                if (e.kind == Trip.HELP) coach("coach3");
                 sound.play(Sound.HELP, 0.7f, 1, 0);
                 for (int r : moved) { World.Body b = w.body(r); if (b != null) { b.mood = "glad"; b.hop = 1; } }
                 Beat[] l = new Beat[punched.size()];
@@ -1093,7 +1108,8 @@ public final class App {
             t.flags.add("bruno");    // He stands beside the bus: what is said to him still counts.
             sound.play(Sound.DOOR, 0.6f, 1, 0);
         } });
-        if (t.done(b)) then(new Pause(0.9f));
+        then(new Do() { void run() { w.tpan = Math.max(0, 1080 - ink.W * 0.26f); } });
+        then(new Pause(1.1f));
         then(scene("end1"));
         if (!t.done(b)) {
             // He can't get up, so she gets in. Whoever sat beside him has arrived anyway.
@@ -1516,7 +1532,7 @@ public final class App {
         ink.panel(w.parts, "panel", cx - bw / 2, y0, cx + bw / 2, y0 + h);
         for (int i = 0; i < l.size(); i++) ink.text(Ink.TEXT, 48, l.get(i), cx - bw / 2 + 50, y0 + 88 + i * 60, INK, 1, 999);
         ink.text(Ink.TITLE, 50, story.name.get(r), cx - bw / 2 + 50, y0 + h - 100, deep(BAND[story.band.get(r)]), 1, 99);
-        ink.text(Ink.TEXT, 34, "Because " + k.because + ".", cx - bw / 2 + 50, y0 + h - 44, 0x7a6a72, 1, 999);
+        ink.text(Ink.TEXT, 40, "Because " + k.because + ".", cx - bw / 2 + 50, y0 + h - 42, 0x4a3f55, 1, 999);
         ink.mid(w.parts, "stamp", cx + bw / 2 - 112, y0 + 112, 1.05f, 0.03f); ink.ink(0xffffff, 0.85f); ink.mid(w.parts, "postmark", cx + bw / 2 - 160, y0 + 160, 0.95f, -0.1f); ink.clean();
     }
     class Post extends Page {

@@ -1,4 +1,4 @@
-"""Paints everything into ../assets: bake.py [people|land|parts|bus|font] (all without a word).
+"""Paints everything into ../assets: bake.py [people|land|memories|parts|bus|font] (all without a word).
 A picture is a jpg with its colours and a png with its cover; sheets come with a list: name x y w h ox oy, the offset of the cut piece."""
 import os
 import sys
@@ -11,6 +11,7 @@ import people as P
 import land as L
 import things as T
 import bus as B
+import memories as M
 from paint import Sheet, dark
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets')
@@ -43,13 +44,18 @@ def pack(items, width, name, q=84):
     return o.size
 
 
+# Those who are never seen on a seat, or only there.
+ONLY = {'josef': ('sit', 'up', 'out'), 'felix': ('sit', 'up', 'out'), 'you': ('stand', 'sup', 'dance', 'dance2', 'pair')}
+
+
 def person(n):
     it = {}
-    for p in ('sit', 'stand') if n == 'goat' else ('sit', 'up', 'out', 'stand', 'sup', 'dance', 'dance2', 'pair'): it[p] = P.bodyof(n, p).image()
+    for p in ('sit', 'stand') if n == 'goat' else ('sit', 'up', 'out', 'stand', 'sup', 'dance', 'dance2', 'pair'):
+        if p not in ONLY.get(n, ()): it[p] = P.bodyof(n, p).image()
     for p, l in P.DOES.items():
         if n in l: it[p] = P.bodyof(n, p).image()
     if n in P.DOES['play']: it['over'] = P.instrument(n).image()
-    if n != 'goat': it['shin'] = P.shin(n).image()
+    if n not in ('goat', 'josef', 'felix'): it['shin'] = P.shin(n).image()
     for t, ms in ((0, ('calm', 'blink', 'talk', 'glad')), (1, ('calm', 'blink', 'talk', 'glad', 'sad', 'wow'))):
         for m in ms: it['%s%d' % (m, t)] = P.headof(n, t, m).image()
     return n, pack(it, 1024, 'who_' + n, 76)
@@ -109,6 +115,9 @@ def parts():
     print('parts', pack(it, 2048, 'parts', 88)); save(T.lens().image(), 'lens', 90); save(T.grain().image(), 'grain', 90); save(cave().image(), 'cave', 80, False)
 
 
+def memory(n): save(M.ALL[n]().image().resize((840, 630), 1), 'mem_' + n, 76, False); return n
+
+
 def font():
     d = os.path.dirname(os.path.abspath(__file__)) + '/fonts/'
     chars = [chr(c) for c in range(32, 127)] + list('’“”…é×')
@@ -125,9 +134,10 @@ def font():
 
 
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['people', 'land', 'parts', 'bus', 'font']
+    what = sys.argv[1:] or ['people', 'land', 'memories', 'parts', 'bus', 'font']
     with Pool(4) as p:
         if 'people' in what: print(p.map(person, P.NAMES, 1))
         if 'land' in what: print(p.map(region, list(L.REGIONS), 1))
+        if 'memories' in what: print(p.map(memory, list(M.ALL), 1))
         j = [p.apply_async(f) for k, f in (('bus', bus), ('parts', parts), ('font', font)) if k in what]
         [print(q.get()) for q in j]

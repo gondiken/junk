@@ -264,12 +264,15 @@ nadia: You were on this bus that night.
 emil+sad: I was nineteen. The driver wanted to go on. I made him stop.
 nadia: Why?
 emil: A woman was having a baby. So I turned the bus round, and drove it back.
+!show storm
+!show baby
 nadia+wow: Emil. That was me.
 emil+wow: It IS you. You're the reason.
 nadia+glad: I'm the reason you were right.
 
 talk nadia 2 kaspar B
 kaspar: I was on foot. The rain was sideways. Then two lights came down the hill.
+!show storm
 nadia: A bus?
 kaspar: Going the wrong way, and horribly driven. And somebody singing.
 nadia+wow: Singing to whom?
@@ -410,6 +413,8 @@ emil+glad: Then write it down before you forget it.
 talk emil 1 nadia
 nadia: You were on this bus that night.
 emil+sad: A woman was having a baby. I made the driver stop. I turned us round.
+!show storm
+!show baby
 nadia+wow: Emil. That was me.
 emil+wow: It IS you. You're the reason.
 nadia+glad: I'm the reason you were right.
@@ -418,6 +423,7 @@ talk emil 1 ida
 ida: You sang to her. The mother. All the way down.
 emil+wow: You were there?
 ida: Upstairs, with a honey sandwich. You drove like a drunk cow.
+!show baby
 ida: And you saved them both.
 emil+sad: I left a man on the mountain.
 ida: He chose to walk. You chose to drive. Both of you were brave.
@@ -425,6 +431,7 @@ ida: He chose to walk. You chose to drive. Both of you were brave.
 talk emil 1 vera
 vera: I remember you. Nineteen, soaked, holding a baby like a hot pie.
 emil+wow: The midwife. It was you.
+!show storm
 vera: Ten minutes later and I'd have lost them both. You turned at the right time.
 emil+sad: Nobody ever told me that.
 vera: Then I'm forty years late, too.
@@ -650,15 +657,14 @@ emil+sad: Until one night she didn't.
 
 scene goal
 emil: The sea road opens today, for one drive only.
-emil: If enough people need this bus, it stays open. One punched ticket for each person we help.
-emil+glad: That's the whole string. Off we go!
+emil+glad: One punched ticket for everybody we help. Fill the string, and the road stays open!
 
 scene ruth
 ruth: You're late.
 emil: Madam, the timetable says...
 ruth: Four minutes past nine. FORTY YEARS AGO.
 emil+sad: That was the day after the storm, madam.
-ruth: I've been sitting on this suitcase ever since. Well? Where do I sit?
+ruth: Well? Where do I sit?
 
 scene sami
 sami: Wait! Is this the bus to the sea?
@@ -675,9 +681,6 @@ emil: People only talk to whoever sits next to them. So put him beside her.
 scene coach2
 emil+wow: Look! There's still lost property on the rack. From that night.
 emil: Everything there belongs to somebody. Try the shoe.
-
-scene coach3
-emil+glad: You see? You drive. They do the rest.
 
 scene coach4
 emil: Done! That's one ticket for the string. And look at the colours come back.
@@ -753,7 +756,7 @@ lukas: My form has one question. "Who needs this road?"
 emil: Count the tickets when we get there.
 
 scene hut2
-lukas: The old records are odd. "Night of the storm. Tunnel fell in. One driver missing."
+lukas: The old records are odd. "Night of the storm. Tunnel fell in. One driver missing." Nobody ever closed the file.
 emil+sad: Tickets, please.
 
 scene snow
@@ -782,6 +785,7 @@ emil: The sign says: "Leave one thing you don't need any more."
 scene tunnel
 [emil1] emil: There it is. I haven't stood here for forty years.
 [emil1] emil: Josef's wife and little girl were on the other side. He wouldn't wait. He walked in.
+[emil1] !show walk
 [emil1] emil+sad: And that night the mountain came down.
 [emil1] emil: I turned round, and ten people lived. I can carry both. Lights on, driver.
 [!emil1] emil+sad: This is as far as I go.
@@ -832,9 +836,9 @@ emil+wow: ...Josef.
 josef: Four minutes past nine, I said. I've sat here every morning. Where've you been, boy?
 emil+sad: I thought you were under the mountain.
 josef: Nine hours in the dark. My little girl stood at the far end with a lantern.
-josef: Then there was no road back.
-josef: I wrote to you. "Number 7, on the road." Every letter came back. "No such bus."
-emil+sad: ...I hid her. In a barn. I couldn't look at her.
+!show lantern
+josef: I wrote to you. "Number 7, on the road." I wrote to your house. Every letter came back.
+emil+sad: I hid her in a barn, and I moved away. I didn't want to be found.
 josef: The baby. Did it come?
 [nadia2] nadia+glad: She did. Hello.
 [nadia2] josef+wow: ...Look at the size of you!

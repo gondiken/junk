@@ -81,7 +81,7 @@ public final class World {
         emil = new Body(s.who("emil"), who[s.who("emil")]); emil.x = emil.tx = 134; emil.y = emil.ty = 868;
     }
 
-    void lost() { for (Pic p : pics()) p.lost(); if (land != null) for (Pic p : land.all()) p.lost(); if (next != null) for (Pic p : next.all()) p.lost(); canvas = null; }
+    void lost() { for (Pic m : memories.values()) m.lost(); for (Pic p : pics()) p.lost(); if (land != null) for (Pic p : land.all()) p.lost(); if (next != null) for (Pic p : next.all()) p.lost(); canvas = null; }
     private List<Pic> pics() { List<Pic> l = new ArrayList<Pic>(); l.add(parts); l.add(bus); l.add(lens); l.add(grain); l.add(cave); for (Pic p : who) if (p != null) l.add(p); for (Pic p : thumb) l.add(p); return l; }
 
     /** Everybody in the picture, a bit each. */
@@ -115,10 +115,13 @@ public final class World {
         for (Pic p : l) { if (all && p != cave) { if (!p.ready()) p.now(platform, gl); } else if (p.hand(gl)) return false; if (!p.ready()) ok = false; }
         return ok;
     }
+    private final java.util.Map<String, Pic> memories = new java.util.HashMap<String, Pic>();
+    /** A picture of the night forty years ago. */
+    Pic memory(String n) { Pic p = memories.get(n); if (p == null) { p = new Pic("mem_" + n, false, false, false, true); memories.put(n, p); } return p; }
     /** Somebody may have come back since they were let go. */
     private boolean needed(Pic p) { if (p == driver.pic || p == emil.pic || wanted.contains(p)) return true; for (Body b : bodies) if (b.pic == p) return true; return false; }
     /** Lets go of people who are not needed any more. */
-    public void tidy(boolean[] keep) { for (int i = 0; i < 31; i++) if (who[i] != null && who[i].ready() && body(i) == null && !keep[i]) dead.add(who[i]); }
+    public void tidy(boolean[] keep) { for (Pic m : memories.values()) if (m.ready()) dead.add(m); for (int i = 0; i < 31; i++) if (who[i] != null && who[i].ready() && body(i) == null && !keep[i]) dead.add(who[i]); }
     public boolean seen() { return parts.ready() && bus.ready() && land != null && land.ready(); }
 
     // ---- Time -------------------------------------------------------------------------------------------------------------------------------------------
@@ -290,7 +293,7 @@ public final class World {
         float beat = time / 0.59f + (b.who % 4) * 0.25f;
         int move = b.dance ? ((int) beat * 3 + b.who * 5) % 7 : 0;
         float swing = b.dance ? (float) Math.sin(beat * Math.PI) : 0, hopping = b.dance ? Math.abs(swing) * (b.role == COUPLE ? 9 : b.role == SIDE || b.role == HORN ? 4 : b.role == STIFF ? 0 : b.role == JUMP ? 46 : b.role == CLAP ? 6 : 8 + b.who * 7 % 5 * 5) : 0;
-        float jump = b.lift + (b.hop > 0 ? (float) Math.abs(Math.sin(b.hop * Math.PI)) * 34 : 0) + hopping;
+        float jump = b.lift + (b.hop > 0 ? (float) Math.abs(Math.sin(b.hop * Math.PI)) * (b.sit && !b.held ? 7 : 34) : 0) + hopping;
         if (b.out && !b.held) { ink.over(0x1a1530, 1); ink.ink(0xffffff, 0.34f * b.shown); ink.part(parts, "shadow", x, y + 2, 128, 32, 1.0f * s / 0.54f, 0.7f * s / 0.54f, 0); ink.clean(); }
         float seen = Math.max(0.05f, b.shown);
         ink.ink(light, seen);
@@ -315,6 +318,14 @@ public final class World {
         // What they do with their hands instead: dance on the seat, read, play, hold something out.
         String act = seat && !b.dance ? b.act : null;
         boolean sings = act != null && (act.equals("notes") || act.equals("play")), gives = false;
+        // Left to themselves, people find something to do: one reads, one stretches an arm, one leans to look out.
+        float idle = (time * 0.062f + b.who * 0.381f) % 1;
+        if (seat && act == null && !b.talking && !b.held && b.up == false && hand == 0 && idle < 0.24f) {
+            int kind = (int) (time * 0.062f + b.who * 0.381f + b.who) % 3;
+            if (kind != 1 && b.pic.has("read") && b.who != story.who("ruth") && b.who != story.who("kaspar")) pose = "read";
+            else if (kind == 1 && idle > 0.04f && idle < 0.13f) pose = "out";
+            else tilt += 0.07f * (float) Math.sin(Math.min(1, idle / 0.24f) * Math.PI) * (b.who % 2 == 0 ? 1 : -1);
+        }
         if (act != null && !act.equals("notes")) {
             if (b.pic.has(act)) pose = act; else if (act.equals("cheer") || act.equals("read") || act.equals("play")) pose = "up"; else { pose = "out"; gives = true; }
             if (act.equals("cheer")) tilt += 0.10f * (float) Math.sin(time * 5.3f + b.who);

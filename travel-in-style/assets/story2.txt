@@ -86,7 +86,7 @@ amira+glad: He was VERY hungry.
 bruno+glad: I was a cook for forty years. I can ask that.
 
 talk bruno 2 marta B
-marta: I practised in the mirror. Six pages. Then I saw her up on a stage, and I only cried.
+marta: I practised in the mirror. Six pages. Then I saw her on a poster, and I only cried.
 bruno: So don't practise?
 marta: Practise. Then forget it, and say the thing under it.
 bruno: What's under it?
@@ -628,8 +628,9 @@ bruno: No. I know. ...What time do we get in?
 emil: Four minutes past.
 bruno+wow: ...
 amira: Is there room for eleven swimming rings and one coat?
-[sami=AB] amira: My Sami says you're the ones who told him about the sea.
-[sami=C] amira: My Sami came on this bus. He still talks about the driver.
+amira: Sami's gone ahead. He wanted to choose his bed.
+[sami=AB] amira: He says you're the ones who told him about the sea.
+[sami=C] amira: He came to me on this bus. He still talks about the driver.
 
 scene lemon
 pia: One child, please. I'm travelling alone. For business.
@@ -681,7 +682,7 @@ emil: We can let her drift down to the bend, or land here.
 
 scene hut
 yrsa: Who's guarding the pass tonight?
-emil: Nobody. It's autumn. It's closed.
+emil: Nobody. We were the last bus over. It's closed till spring.
 yrsa+wow: ...Closed. So I can go DOWN?
 [lukas=AB] emil: Lukas put that sign up. Look, he's drawn a horse on it.
 
@@ -742,7 +743,7 @@ ruth: You're late.
 [bruno] [bruno*] bruno+wow: ...There you are.
 [bruno] [bruno*] ruth+wow: Bruno?
 [bruno] [bruno*] bruno: The bus didn't come. I thought you'd changed your mind. I went to sea.
-[bruno] [bruno*] ruth: I thought YOU had. I sat down on my suitcase. I'm stubborn.
+[bruno] [bruno*] ruth: I thought YOU had. I sat down on my suitcase. We could have asked, you know. Either of us.
 [ruth=ABE] [bruno] [bruno*] ruth: I read your letter last year. I danced without you.
 [ruth=ABE] [bruno] [bruno*] bruno+glad: Was it any good?
 [ruth=ABE] [bruno] [bruno*] ruth+glad: Dreadful. I missed treading on your feet.
