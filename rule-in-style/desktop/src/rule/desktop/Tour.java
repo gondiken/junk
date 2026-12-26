@@ -62,6 +62,8 @@ public final class Tour {
             else if (c.equals("tap")) tap(f(a[++i]), f(a[++i]));
             else if (c.equals("tile")) { ready(); float[] p = app.tileAt(Integer.parseInt(a[++i]) + Integer.parseInt(a[++i]) * t.w.w); tap(p[0], p[1]); }
             else if (c.equals("press")) press(a[++i]);
+            else if (c.equals("hits")) { for (rule.game.Ui.Hit q : app.ui().hits) System.out.print(q.id + " "); System.out.println(); }
+            else if (c.equals("faults")) { for (String q : app.ui().faults()) System.out.println("FIT " + q); }
             else if (c.equals("open")) { app.open(Integer.parseInt(a[++i])); run(0.1f); }
             else if (c.equals("begin")) { app.begin(Integer.parseInt(a[++i]) - 1); run(0.5f); }
             else if (c.equals("drag")) { float x = f(a[++i]), y = f(a[++i]), x1 = f(a[++i]), y1 = f(a[++i]); app.touch(App.DOWN, 0, x, y); for (int n = 1; n <= 20; n++) { app.touch(App.MOVE, 0, x + (x1 - x) * n / 20, y + (y1 - y) * n / 20); app.frame(DT); } app.touch(App.UP, 0, x1, y1); run(0.05f); }
@@ -92,12 +94,15 @@ public final class Tour {
         for (int n = 0; n < 60 * turns && t.w.turn < stop && t.w.winner < 0; n++) {
             ready(); if (!t.w.p[0].gifts.isEmpty()) run(0.8f);
             if (t.phase == Table.OVER || t.w.turn >= stop) return;
-            if (t.page == Table.GIFT) { press("gift" + rule.sim.World.gifts(t.w.p[0].gifts.get(0)[1])[0], 0.3f); continue; }
+            if (t.page == Table.GIFT) { press("gift" + t.w.gifts(0, t.w.p[0].gifts.get(0)[1])[0], 0.3f); continue; }
+            if (t.page == Table.WAY) { press("way0", 0.3f); continue; }
+            if (t.page == Table.OFFER) { press("yes", 0.3f); continue; }
             if (t.page != Table.NONE) { press("close", 0.1f); continue; }
             press("cat", 0.1f);
             String before = t.write(), said = t.cat;
             if (said != null && said.contains("End")) { press("end", 0.1f); continue; }
-            if (t.page == Table.PATTERNS) press("weave", 0.1f);
+            if (t.page == Table.BOOK) press("study", 0.1f);
+            else if (said != null && said.contains("Found town")) press("found", 0.3f);
             else if (t.aim >= 0) press("strike", 0.3f);
             else if (t.soldier >= 0 && t.point >= 0) { run(0.6f); float[] p = app.tileAt(t.point); tap(p[0], p[1]); run(0.3f); }
             else press("weave", 0.1f);
@@ -133,8 +138,9 @@ public final class Tour {
                 p = app.tileAt(v.at); tap(p[0], p[1]); run(0.6f);
                 return;
             }
-            on = t.robot(m);
+            on = m.step(t.w);
             }
+            t.w.news.clear();
             t.robot(me(t), true);
         }
     }
@@ -142,9 +148,7 @@ public final class Tour {
     static float f(String s) { return Float.parseFloat(s); }
     static void press(String b) throws Exception { press(b, 0.6f); }
     static void press(String b, float after) throws Exception { run(0.06f); float[] p = app.button(b); if (p == null) throw new Exception("no button " + b);
-        int had = app.table == null ? 0 : app.table.w.p[0].threads;
         tap(p[0], p[1]);
-        if (b.equals("weave") && app.table != null && had - app.table.w.p[0].threads > 1) System.out.println("FAULT: one tap wove " + (had - app.table.w.p[0].threads) + " threads");
         run(after);
     }
     /** Waits until the person may act, or everything is over. */

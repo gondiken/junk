@@ -1,100 +1,108 @@
 package rule.game;
 
+import static rule.sim.Rules.*;
 import rule.sim.Land;
 import rule.sim.Mind;
 import rule.sim.World;
 
-/** The journey: twenty-four carpets, each with something of its own, harder as it goes on. */
+/** The journey: twenty-four worlds, larger and longer as it goes on, each with something of its own. */
 public final class Worlds {
     private Worlds() { }
     public static final class Plan {
         public String name, news;
-        public int w, h, country, rows, goal, rule, extra;
+        public int w, h, country, rows, goal, rule;
+        /** Threads and ideas each rival gathers a turn beyond the rules (or less); always told on the world's card. */
+        public int extra;
         public long seed;
-        /** Peoples of the rivals and their characters. */
-        public int[] rivals, minds;
+        public int[] rivals;
         public float skill;
-        /** What winning brings: a people (0 to 5), a border (10 and up), or -1. */
+        /** What winning brings: a people (0 to 5), a loom (10 for the second, and so on), or -1. */
         public int prize;
     }
-    /** Characters of rivals. */
-    public static final int CALM = 0, GROWER = 1, SETTLER = 2, WARRIOR = 3, BUILDER = 4, TRADER = 5, EVEN = 6;
-    public static float[] mind(int k) {
-        float[] t = Mind.even();
-        switch (k) {
-            case CALM: t[Mind.ARMY] = 0.3f; t[Mind.BOLD] = 0.2f; break;
-            case GROWER: t[Mind.GROW] = 1.4f; t[Mind.SPREAD] = 0.8f; t[Mind.BOLD] = 0.5f; break;
-            case SETTLER: t[Mind.SPREAD] = 1.6f; t[Mind.BOLD] = 0.8f; break;
-            case WARRIOR: t[Mind.ARMY] = 1.8f; t[Mind.BOLD] = 2; break;
-            case BUILDER: t[Mind.WONDER] = 1.9f; t[Mind.BOLD] = 0.6f; break;
-            case TRADER: t[Mind.TRADE] = 1.7f; t[Mind.HONOUR] = 1.4f; t[Mind.BOLD] = 0.4f; break;
-            default:
-        }
-        return t;
-    }
-    private static Plan p(String name, String news, int w, int h, int country, long seed, int rows, int goal, int rule, float skill, int extra, int prize, int... pairs) {
+    private static Plan p(String name, String news, int w, int h, int country, long seed, int rows, int goal, int rule, float skill, int extra, int prize, int... rivals) {
         Plan q = new Plan();
-        q.name = name; q.news = news; q.w = w; q.h = h; q.country = country; q.seed = seed; q.rows = rows; q.goal = goal; q.rule = rule; q.skill = skill; q.extra = extra; q.prize = prize;
-        q.rivals = new int[pairs.length / 2]; q.minds = new int[pairs.length / 2];
-        for (int i = 0; i < q.rivals.length; i++) { q.rivals[i] = pairs[i * 2]; q.minds[i] = pairs[i * 2 + 1]; }
+        q.name = name; q.news = news; q.w = w; q.h = h; q.country = country; q.seed = seed; q.rows = rows; q.goal = goal; q.rule = rule; q.skill = skill; q.extra = extra; q.prize = prize; q.rivals = rivals;
         return q;
     }
-    static final int FOX = 0, RAM = 1, PEACOCK = 2, TURTLE = 3, WOLF = 4, CRANE = 5;
     public static final Plan[] ALL = {
-        p("First Knots", "Grow a town, found another", 8, 10, Land.MEADOW, 252, 16, 9, World.PEACE, 0.05f, -3, RAM, RAM, CALM),
-        p("Two Hills", "Soldiers may fight", 9, 11, Land.MEADOW, 258, 20, 15, 0, 0.05f, -3, 10, CRANE, CALM),
-        p("Deep Woods", "Woods shelter whoever stands in them", 9, 11, Land.FOREST, 220, 22, 18, 0, 0.2f, -1, PEACOCK, PEACOCK, WARRIOR),
-        p("Lake Country", "Fish, and boats to cross the water", 10, 12, Land.LAKES, 395, 24, 20, 0, 0f, -1, 11, TURTLE, SETTLER),
-        p("Three Neighbours", "Two rivals: make friends by road", 11, 13, Land.MEADOW, 114, 26, 22, 0, 0.3f, -1, TURTLE, RAM, TRADER, CRANE, CALM),
-        p("Stone Pass", "Mountains, walls and a warlike rival", 10, 12, Land.HILLS, 266, 25, 22, 0, 0.5f, -1, 12, WOLF, WARRIOR),
-        p("The Wonder Race", "Wonders are worth 5 stars here", 11, 13, Land.MEADOW, 182, 26, 26, World.RACE, 0.25f, -2, WOLF, PEACOCK, BUILDER, RAM, BUILDER),
-        p("Scattered Isles", "Every people has an island", 11, 13, Land.ISLANDS, 32, 26, 22, 0, 0.25f, -2, 13, TURTLE, TRADER, CRANE, SETTLER),
-        p("Old Quarrel", "They are at war with you from the start", 10, 13, Land.FOREST, 306, 26, 24, World.FEUD, 0.55f, 0, CRANE, WOLF, EVEN),
-        p("Dry Lands", "Few springs, far apart", 12, 14, Land.DRY, 264, 28, 24, 0, 0.7f, 0, 14, FOX, SETTLER, RAM, GROWER),
-        p("Three Towns Each", "Nobody may found more than two towns", 11, 13, Land.MEADOW, 317, 28, 24, World.FEW, 0.35f, -1, 15, PEACOCK, GROWER, CRANE, BUILDER),
-        p("Sworn Friends", "Your two rivals are allies", 11, 14, Land.LAKES, 56, 28, 26, World.ALLIES, 0.65f, -1, 16, WOLF, WARRIOR, FOX, EVEN),
-        p("Quiet Years", "No fighting at all", 12, 14, Land.MEADOW, 167, 26, 28, World.PEACE, 0.5f, -1, 17, RAM, GROWER, TURTLE, TRADER),
-        p("The Late Start", "The others already have two towns", 11, 14, Land.HILLS, 49, 28, 26, World.HEADSTART, 0.8f, 1, 18, CRANE, SETTLER, PEACOCK, CALM),
-        p("Four Corners", "Three rivals", 13, 16, Land.MEADOW, 233, 28, 26, 0, 0.65f, -1, 19, FOX, EVEN, TURTLE, TRADER, WOLF, WARRIOR),
-        p("Short Carpet", "Only 14 turns", 10, 12, Land.LAKES, 66, 14, 99, 0, 0.95f, -1, 20, PEACOCK, GROWER, RAM, SETTLER),
-        p("Wolf Winter", "Two warlike rivals, at war with you", 11, 14, Land.FOREST, 135, 28, 26, World.FEUD, 0.7f, -1, 21, WOLF, WARRIOR, FOX, WARRIOR),
-        p("Island Kings", "Three rivals across the sea", 13, 16, Land.ISLANDS, 380, 28, 26, 0, 0.95f, 0, 22, TURTLE, SETTLER, CRANE, TRADER, PEACOCK, BUILDER),
-        p("Desert Wonders", "Few springs, wonders worth 5 stars", 12, 14, Land.DRY, 223, 28, 28, World.RACE, 0.8f, 0, 23, RAM, BUILDER, FOX, EVEN),
-        p("The Great Carpet", "Everything you know", 13, 17, Land.LAKES, 150, 30, 30, 0, 1f, 2, 24, WOLF, EVEN, CRANE, SETTLER, TURTLE, BUILDER),
+        p("First Threads", "Grow a town, find a place for another", 12, 15, Land.MEADOW, 252, 30, 45, PEACE, 0.1f, -2, RAM, RAM),
+        p("Two Hills", "Soldiers may fight here", 14, 17, Land.MEADOW, 258, 36, 60, 0, 0.1f, -2, 10, CRANE),
+        p("Deep Woods", "Woods shelter whoever stands in them", 15, 19, Land.WOODS, 220, 42, 80, 0, 0.25f, -1, PEACOCK, PEACOCK, TURTLE),
+        p("Lake Country", "Fish, nets, and ways over the water", 16, 20, Land.LAKES, 395, 45, 90, 0, 0.3f, -1, 11, TURTLE, FOX),
+        p("Good Neighbours", "Swap dyes and become allies", 17, 21, Land.MEADOW, 114, 48, 100, 0, 0.35f, -1, TURTLE, RAM, CRANE),
+        p("Stone Pass", "Hills, walls, and hungry wolves", 17, 21, Land.HILLS, 266, 50, 100, 0, 0.45f, -1, 12, WOLF, RAM),
+        p("The Wonder Race", "Wonders are worth 7 stars here", 18, 22, Land.MEADOW, 182, 52, 120, RACE, 0.45f, -1, WOLF, PEACOCK, CRANE, RAM),
+        p("Scattered Isles", "Every people has an island", 20, 24, Land.ISLANDS, 32, 55, 110, 0, 0.45f, -1, 13, TURTLE, CRANE, FOX),
+        p("Old Quarrel", "At war with you from the first turn", 18, 23, Land.WOODS, 306, 55, 115, FEUD, 0.5f, -1, CRANE, WOLF, FOX),
+        p("Dry Lands", "Good land is far apart", 21, 25, Land.DRY, 264, 60, 120, 0, 0.6f, 0, 14, FOX, RAM, PEACOCK),
+        p("Three Towns Each", "Nobody may found more than three towns", 20, 24, Land.MEADOW, 317, 55, 100, FEW, 0.6f, 0, 15, PEACOCK, CRANE, WOLF),
+        p("Sworn Friends", "Your rivals are allies", 21, 26, Land.LAKES, 56, 60, 130, ALLIES, 0.6f, 0, 16, WOLF, FOX),
+        p("Quiet Years", "No fighting at all", 22, 27, Land.MEADOW, 167, 60, 150, PEACE, 0.65f, 0, 17, RAM, TURTLE, PEACOCK),
+        p("The Late Start", "The others began before you", 21, 26, Land.HILLS, 49, 62, 140, HEADSTART, 0.7f, 0, 18, CRANE, PEACOCK, RAM),
+        p("Moth Summer", "Nests everywhere, and they never rest", 22, 27, Land.WOODS, 233, 62, 140, SWARM, 0.7f, 0, 19, FOX, TURTLE, CRANE),
+        p("Short Rope", "Only 30 turns, and most stars win", 18, 22, Land.LAKES, 66, 30, 999, 0, 0.85f, 0, 20, PEACOCK, RAM, FOX),
+        p("Wolf Winter", "Two warlike peoples, at war with you", 22, 28, Land.WOODS, 135, 65, 150, FEUD, 0.75f, 0, 21, WOLF, FOX),
+        p("Island Kings", "Four rivals across the sea", 26, 32, Land.ISLANDS, 380, 75, 170, 0, 0.85f, 0, 22, TURTLE, CRANE, PEACOCK, WOLF),
+        p("Desert Wonders", "Far-off towns, wonders worth 7 stars", 25, 31, Land.DRY, 223, 75, 190, RACE, 0.9f, 0, 23, RAM, FOX, PEACOCK),
+        p("Open Skies", "The whole world is known from the start", 24, 30, Land.HILLS, 150, 72, 180, OPEN, 0.95f, 0, 24, WOLF, CRANE, TURTLE),
+        p("Five Peoples", "Four rivals, much land", 28, 34, Land.MEADOW, 411, 85, 210, 0, 0.95f, 0, 25, FOX, RAM, CRANE, WOLF),
+        p("The Long Sea", "Harbours, ships, pearls", 30, 36, Land.ISLANDS, 512, 90, 210, 0, 1f, 1, -1, TURTLE, PEACOCK, FOX, CRANE),
+        p("Iron Winter", "They all know how to fight", 28, 34, Land.HILLS, 618, 85, 210, FEUD, 1f, 1, -1, WOLF, RAM, FOX),
+        p("The Great World", "Six peoples, one world, all you know", 32, 40, Land.LAKES, 707, 100, 250, 0, 1f, 2, 26, WOLF, CRANE, TURTLE, PEACOCK, RAM),
     };
 
     /** The cat's lesson that helps most in each world, or -1. */
-    public static final int[] LESSON = {-1, 3, 4, 2, 6, 7, 5, 1, 8, 9, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+    public static final int[] LESSON = {-1, 3, 4, 8, 9, 11, 2, 1, 10, 5, 6, 7, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 
     /** How strong the rivals are, in a word. */
-    public static String strength(Plan q) { float v = q.skill + q.extra * 0.3f; return v < -0.4f ? "very gentle" : v < 0.05f ? "gentle" : v < 0.45f ? "fair" : v < 0.8f ? "strong" : v < 1.05f ? "very strong" : "masters"; }
+    public static String strength(Plan q) { float v = q.skill; return v < 0.2f ? "very gentle" : v < 0.4f ? "gentle" : v < 0.6f ? "fair" : v < 0.8f ? "strong" : v < 1f ? "very strong" : "masters"; }
+    /** What the rivals gather beyond the rules, said openly. */
+    public static String edge(Plan q) { return q.extra < 0 ? "They gather " + -q.extra + " less a turn" : q.extra > 0 ? "They gather " + q.extra + " more a turn" : ""; }
 
-    /** A game for people number `mine` against the plan's rivals. */
-    public static World make(Plan q, int mine) {
-        World w = Land.make(q.w, q.h, q.rivals.length + 1, q.country, q.seed, q.rows, q.goal);
-        w.human = true;
-        w.rule = q.rule;
-        w.p[0].people = mine;
-        for (int i = 0; i < q.rivals.length; i++) {
+    /** The rivals' peoples in a game for people `mine`: nobody meets their own. */
+    static int[] rivals(Plan q, int mine) {
+        int[] r = new int[q.rivals.length];
+        for (int i = 0; i < r.length; i++) {
             int k = q.rivals[i];
-            // Nobody meets their own people: the place is taken by whoever is left over.
             boolean used = true;
-            while (used) { used = k == mine; for (int j = 0; j < i; j++) if (w.p[j + 1].people == k) used = true; if (used) k = (k + 1) % 6; }
-            w.p[i + 1].people = k;
-            w.extra[i + 1] = q.extra;
+            while (used) { used = k == mine; for (int j = 0; j < i; j++) if (r[j] == k) used = true; if (!used) for (int j = i + 1; j < r.length; j++) if (k != q.rivals[i] && q.rivals[j] == k) used = true; if (used) k = (k + 1) % 6; }
+            r[i] = k;
         }
+        return r;
+    }
+    public static World make(Plan q, int mine) {
+        World w = Land.make(q.w, q.h, q.rivals.length + 1, q.country, q.seed, q.rows, q.goal, q.rule);
+        w.human = true;
+        w.p[0].people = mine;
+        int[] r = rivals(q, mine);
+        for (int i = 0; i < r.length; i++) { w.p[i + 1].people = r[i]; w.p[i + 1].extra = q.extra; }
         w.start();
         return w;
     }
-    public static Mind[] minds(Plan q) {
-        Mind[] m = new Mind[q.rivals.length + 1];
-        for (int i = 1; i < m.length; i++) m[i] = new Mind(i, mind(q.minds[i - 1]), q.skill, (int) q.seed * 31 + i);
+    public static Mind[] minds(Plan q, World w) {
+        Mind[] m = new Mind[w.players];
+        for (int i = 1; i < m.length; i++) m[i] = new Mind(i, Mind.temper(w.p[i].people), q.skill, (int) q.seed * 31 + i);
         return m;
     }
 
-    public static final String[] BORDER = {"Madder", "Indigo", "Walnut", "Moss", "Saffron", "Rose", "Lagoon", "Aubergine", "Ivory", "Ember", "Night", "Meadow", "Terracotta", "Storm", "Plum blossom", "Gold"};
-    /** Field, stripes, stripes, inner edge. */
-    public static final int[][] DYE = {{0x8E2A28, 0xDEA43A, 0xEEE1C6, 0x20365C}, {0x24406E, 0xDEA43A, 0xEEE1C6, 0x9C2E28}, {0x4A3228, 0xD0A060, 0xEEE1C6, 0x8E2A28}, {0x4E6238, 0xE6C468, 0xEEE1C6, 0x7A2A24}, {0xC88A28, 0x7A2A24, 0xF4E6C4, 0x24406E},
-        {0xB4685E, 0xF0D8A0, 0xF4E6D4, 0x5A2A44}, {0x1C6E70, 0xF0C860, 0xE8E4CC, 0x8E3A28}, {0x5A2A46, 0xD89A50, 0xEAD8C8, 0x2A4870}, {0xD6C49C, 0x9C3A2C, 0x3A5A7C, 0x4A3228}, {0xB04E24, 0xF2C04C, 0xF2E2C0, 0x3A2A30}, {0x232A3E, 0x8CB0C4, 0xE8DCC0, 0xC8902E},
-        {0x7A8E4A, 0xF2D88A, 0xF6ECD0, 0xA8483A}, {0xA85A3C, 0x2E5A5E, 0xF0E0C2, 0x3A2822}, {0x4E5E6C, 0xC8D4D4, 0xEEE4D0, 0x9A3A30}, {0x7E3658, 0xF0B8A8, 0xF6E6DA, 0x3E5A3A}, {0xB98A2C, 0xF6E2A0, 0x6A1E22, 0x1E1A20}};
+    /** A free game from its choices: size, country, rivals, strength, length. */
+    public static Plan free(int[] f, long seed) {
+        int[][] size = {{14, 17, 45}, {19, 23, 58}, {25, 31, 78}, {32, 40, 98}};
+        int n = Math.min(f[2] + 1, mostRivals(f[0]));
+        float[] skill = {0.15f, 0.5f, 0.85f, 1};
+        Plan q = p("Free game", "", size[f[0]][0], size[f[0]][1], f[1], seed, Math.round(size[f[0]][2] * new float[]{0.7f, 1, 1.35f}[f[4]] / 5) * 5, 0, 0, skill[f[3]], f[3] == 0 ? -1 : f[3] == 3 ? 2 : 0, -1, new int[n]);
+        q.goal = Math.round(q.rows * new float[]{2.0f, 2.2f, 2.35f, 2.5f}[f[0]] / 10) * 10;
+        int first = (int) (seed / 7 % 6), step = seed / 3 % 2 == 0 ? 1 : 5;
+        for (int i = 0; i < n; i++) q.rivals[i] = (first + i * step) % 6;
+        return q;
+    }
+    /** How many rivals find room in a world of this size. */
+    public static int mostRivals(int size) { return size == 0 ? 2 : size == 1 ? 4 : 5; }
+
+    /** Looms: the beams that the world hangs in, won along the way. */
+    public static final String[] LOOM = {"Oak", "Indigo", "Walnut", "Moss", "Saffron", "Rose", "Lagoon", "Plum", "Ivory", "Ember", "Night", "Meadow", "Terracotta", "Storm", "Blossom", "Gold", "Rainbow", "Sunrise"};
+    /** Two plies for the upright beams, two for the others. */
+    public static final int[][] BEAM = {{0x7A4C2C, 0x8E5C36, 0x9A6438, 0x84522E}, {0x24406E, 0x4E78B8, 0xDEA43A, 0x24406E}, {0x4A3228, 0x6E4C3A, 0xD0A060, 0x4A3228}, {0x4E6238, 0x86A058, 0xE6C468, 0x4E6238}, {0xC88A28, 0xF6CC60, 0x7A2A24, 0xC88A28},
+        {0xB4485E, 0xF0A8B0, 0xF4E6D4, 0xB4485E}, {0x1C6E70, 0x4CB8AE, 0xF0C860, 0x1C6E70}, {0x5A2A56, 0xA060A0, 0xD89A50, 0x5A2A56}, {0xD6C49C, 0xFFF6DC, 0x9C3A2C, 0xD6C49C}, {0xC04E1C, 0xF6A040, 0x3A2A30, 0xC04E1C}, {0x232A3E, 0x58688C, 0x8CB0C4, 0x232A3E},
+        {0x7A9E3A, 0xC4E070, 0xE86048, 0x7A9E3A}, {0xB0603C, 0xE8A078, 0x2E5A5E, 0xB0603C}, {0x4E5E6C, 0x94A8B4, 0xC8D4D4, 0x4E5E6C}, {0x9E3668, 0xF0B8D0, 0x3E6A3A, 0x9E3668}, {0xC9921C, 0xFFE48A, 0x6A1E22, 0xF0B828}, {0xD93A2A, 0xF6B828, 0x2A6FD0, 0x6DB04E}, {0xE0506A, 0xFFC04A, 0x4A2A6A, 0xF08A3A}};
 }

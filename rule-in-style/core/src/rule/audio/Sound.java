@@ -58,7 +58,7 @@ public final class Sound {
     private volatile float late;
 
     /** Whether a carpet is on the loom (1) or a page is open (0), and how much of it is done: towards the end the tunes grow a little fuller. */
-    public void place(int place, float late) { table = place == 1; this.late = late; }
+    public void place(int place, float late) { table = place >= 1; this.late = late; }
 
     // ---- Voices ------------------------------------------------------------------------------------------------------------------------
 

@@ -1,8 +1,10 @@
 package rule.android;
 
 import android.opengl.GLES20;
+import android.opengl.GLES30;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import rule.gfx.Gl;
@@ -167,6 +169,50 @@ final class AndroidGl implements Gl {
         turn = (turn + 1) % CORNERS;
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffers[turn]);
         GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, n * 32, room, GLES20.GL_STREAM_DRAW);
+        draw(n);
+    }
+
+    @Override
+    public void mips(int texture) {
+        bind(0, texture);
+        GLES20.glGenerateMipmap(GLES20.GL_TEXTURE_2D);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR_MIPMAP_LINEAR);
+    }
+
+    @Override
+    public int field(int w, int h) {
+        int t = texture(1, 1, null, false);
+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES30.GL_R16F, w, h, 0, GLES30.GL_RED, GLES20.GL_FLOAT, null);
+        return t;
+    }
+
+    @Override
+    public void renewField(int texture, int w, int h, float[] a) {
+        FloatBuffer b = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        b.put(a, 0, w * h);
+        b.flip();
+        bind(0, texture);
+        GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, w, h, GLES30.GL_RED, GLES20.GL_FLOAT, b);
+    }
+
+    @Override
+    public int keep(int list, int[] data, int n) {
+        if (list == 0) { GLES20.glGenBuffers(1, one, 0); list = one[0]; }
+        IntBuffer b = ints(Math.max(8, n * 8));
+        b.put(data, 0, n * 8);
+        b.flip();
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, list);
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, n * 32, b, GLES20.GL_STATIC_DRAW);
+        return list;
+    }
+
+    @Override
+    public void kept(int list, int n) { GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, list); draw(n); }
+
+    @Override
+    public void forget(int list) { one[0] = list; GLES20.glDeleteBuffers(1, one, 0); }
+
+    private static void draw(int n) {
         for (int s = 0; s < n; s += MOST) {
             int o = s * 32, m = Math.min(MOST, n - s);
             for (int i = 0; i < 5; i++) {

@@ -34,6 +34,12 @@ public final class DesktopGl implements Gl {
     static native void intoT(int f, int w, int h);
     static native void clr(float r, float g, float b, float a);
     static native void quad(int[] d, int n);
+    static native void mip(int t);
+    static native int fld(int w, int h);
+    static native void renewF(int t, int w, int h, float[] a);
+    static native int keepB(int b, int[] d, int n);
+    static native void keptB(int b, int n);
+    static native void forgetB(int b);
 
     public BufferedImage image() {
         byte[] b = new byte[w * h * 4];
@@ -69,6 +75,12 @@ public final class DesktopGl implements Gl {
     public void delete(int[] t) { delT(t[0], t[1]); }
     public void deleteTexture(int t) { drawing(); delTex(t); }
     public void renew(int t, int w, int y, int rows, int[] d) { drawing(); renewT(t, w, y, rows, d); }
+    public void mips(int t) { mip(t); }
+    public int field(int w, int h) { drawing(); return fld(w, h); }
+    public void renewField(int t, int w, int h, float[] a) { drawing(); renewF(t, w, h, a); }
+    public int keep(int b, int[] d, int n) { drawing(); return keepB(b, d, n); }
+    public void kept(int b, int n) { if (!skip || !screen) keptB(b, n); }
+    public void forget(int b) { drawing(); forgetB(b); }
     public void repeat(int t) { rep(t); }
     public void bind(int u, int t) { bindT(u, t); }
     public void into(int f, int w, int h) { screen = f < 0; intoT(f, w, h); }

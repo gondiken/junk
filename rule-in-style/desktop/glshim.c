@@ -51,13 +51,23 @@ F(void, delT)(JNIEnv *j, jclass c, jint f, jint t) { GLuint a = f, b = t; glDele
 F(void, bindT)(JNIEnv *j, jclass c, jint u, jint t) { glActiveTexture(GL_TEXTURE0 + u); glBindTexture(GL_TEXTURE_2D, t); }
 F(void, intoT)(JNIEnv *j, jclass c, jint f, jint w, jint h) { glBindFramebuffer(GL_FRAMEBUFFER, f < 0 ? fbo : f); if (f < 0) glViewport(0, 0, W, H); else glViewport(0, 0, w, h); }
 F(void, clr)(JNIEnv *j, jclass c, jfloat r, jfloat g, jfloat b, jfloat a) { glClearColor(r, g, b, a); glClear(GL_COLOR_BUFFER_BIT); }
-F(void, quad)(JNIEnv *j, jclass c, jintArray a, jint n) {
-  jint *p = (*j)->GetIntArrayElements(j, a, 0); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, n * 32L, p, GL_STREAM_DRAW); (*j)->ReleaseIntArrayElements(j, a, p, JNI_ABORT);
+static void draw(int n) {
   for (int s = 0; s < n; s += 65536) { long o = s * 32L; int m = n - s < 65536 ? n - s : 65536;
     for (int i = 0; i < 5; i++) { glEnableVertexAttribArray(i); if (i < 3) glVertexAttribPointer(i, 2, GL_FLOAT, 0, 32, (void *)(o + i * 8)); else glVertexAttribPointer(i, 4, GL_UNSIGNED_BYTE, 1, 32, (void *)(o + 24 + (i - 3) * 4)); }
-    glDrawElements(GL_TRIANGLES, m / 4 * 6, GL_UNSIGNED_SHORT, 0); }
+    glDrawElements(GL_TRIANGLES, m / 4 * 6, GL_UNSIGNED_SHORT, 0); } }
+F(void, quad)(JNIEnv *j, jclass c, jintArray a, jint n) {
+  jint *p = (*j)->GetIntArrayElements(j, a, 0); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, n * 32L, p, GL_STREAM_DRAW); (*j)->ReleaseIntArrayElements(j, a, p, JNI_ABORT);
+  draw(n);
   check("quads"); }
 F(void, delTex)(JNIEnv *j, jclass c, jint t) { GLuint b = t; glDeleteTextures(1, &b); }
 F(void, rep)(JNIEnv *j, jclass c, jint t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); }
 F(void, renewT)(JNIEnv *j, jclass c, jint t, jint w, jint y, jint rows, jintArray a) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); jint *p = (*j)->GetIntArrayElements(j, a, 0);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, y, w, rows, GL_RGBA, GL_UNSIGNED_BYTE, p + (long) w * y); (*j)->ReleaseIntArrayElements(j, a, p, JNI_ABORT); check("renew"); }
+F(void, mip)(JNIEnv *j, jclass c, jint t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); check("mips"); }
+F(jint, fld)(JNIEnv *j, jclass c, jint w, jint h) { GLuint t = texture(1, 1, 0, 0); glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, w, h, 0, GL_RED, GL_FLOAT, 0); check("field"); return t; }
+F(void, renewF)(JNIEnv *j, jclass c, jint t, jint w, jint h, jfloatArray a) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); jfloat *p = (*j)->GetFloatArrayElements(j, a, 0);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED, GL_FLOAT, p); (*j)->ReleaseFloatArrayElements(j, a, p, JNI_ABORT); check("renewField"); }
+F(jint, keepB)(JNIEnv *j, jclass c, jint b, jintArray a, jint n) { GLuint g = b; if (!g) glGenBuffers(1, &g); jint *p = (*j)->GetIntArrayElements(j, a, 0); glBindBuffer(GL_ARRAY_BUFFER, g);
+  glBufferData(GL_ARRAY_BUFFER, n * 32L, p, GL_STATIC_DRAW); (*j)->ReleaseIntArrayElements(j, a, p, JNI_ABORT); return g; }
+F(void, keptB)(JNIEnv *j, jclass c, jint b, jint n) { glBindBuffer(GL_ARRAY_BUFFER, b); draw(n); check("kept"); }
+F(void, forgetB)(JNIEnv *j, jclass c, jint b) { GLuint g = b; glDeleteBuffers(1, &g); }
