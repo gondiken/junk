@@ -1,0 +1,73 @@
+The sounds of Hockey in Style are cut, tuned and mixed from @storytype/sounds-earshot by Leon Lin (MIT licence, below).
+Most of its recordings come from people who gave them away freely (CC0). For the sounds used here:
+
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> (for bag-drop)
+- "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441> (for bag-drop)
+- "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html> (for bag-drop)
+- "Clapperboard" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/clapperboard-s1011.html> (for clapperboard-clap)
+- "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html> (for step-powder)
+- "Two dice on wooden table" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/two-dice-on-wooden-table-s0581.html> (for dice-throw)
+- "Foghorn *4 BLASTS*" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/543897/> (for ship_horn-blast)
+- "Ship Horn - Fog Horn - Cruise Ship Grand Princess" by coalcon (CC0 1.0), <https://freesound.org/people/coalcon/sounds/636075/> (for ship_horn-blast)
+- "Skates on Ice.wav" by Rehanjo (CC0 1.0), <https://freesound.org/people/Rehanjo/sounds/593623/> (for ice_skate-glide)
+- "180530 Ice scrapes like skating foley.flac" by TRP (CC0 1.0), <https://freesound.org/people/TRP/sounds/570990/> (for ice_skate-glide)
+- "Cracking ice #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-2-s2206.html> (for ice-crack)
+- "Cracking ice #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-3-s2207.html> (for ice-crack)
+- "Applause concert bar #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-5-s2483.html> (for applause-audience)
+- "Applause Concert Bar #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-4-s2482.html> (for applause-audience)
+- "Applause concert bar #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/applause-concert-bar-3-s2481.html> (for applause-audience)
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/> (for crowd-cheer)
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/> (for crowd-cheer)
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/> (for crowd-cheer)
+- "Referee whistle sound.wav" by Rosa-Orenes256 (CC0 1.0), <https://freesound.org/people/Rosa-Orenes256/sounds/538422/> (for whistle-referee)
+- "Booing Crowd" by NeoSpica (CC0 1.0), <https://freesound.org/people/NeoSpica/sounds/504621/> (for crowd-boo)
+- "crowd booing" by HowardV (CC0 1.0), <https://freesound.org/people/HowardV/sounds/264378/> (for crowd-boo)
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html> (for land-wood)
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html> (for land-wood)
+
+Also from the same package, which lists no recording for them: clap-electro, clap-group, footstep-chip, hat-closed, hat-open, hit-metal, hit-wood, impact-metal, kick-deep, kick-punch, knock-wood, note-electric_piano, note-fm_keys, note-glass_pluck, note-kalimba, note-muted_guitar, note-muted_pluck, note-pluck_bass, note-vibraphone, rim-click, shaker-roll, shaker-tick, shield-block, snare-tight, step-snow
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
