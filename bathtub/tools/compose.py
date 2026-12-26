@@ -44,6 +44,7 @@ class Composer:
             tr = s.R.choice(sorted(d[w], key=lambda k: sorted(map(str, k)))); ps = d[w][tr]
             if not n[0] <= len(tr) <= n[1] or len(ps) > 1 and blocks + chapter > 1 or min(map(len, ps)) < plen or any(tr in d[v] for v in sus if v != w): continue
             if blocks and any(len(p) <= len(min(ps, key=len)) for p in paths(w, t, [(5,0)], T, 9) if traces(w, p, T, rain, soot) == tr and tuple(p) not in map(tuple, ps)): pass
+            if chapter == 1 and any(a[0] != b[0] and a[1] != 1 for a, b in zip(ps[0], ps[0][1:])): continue
             if feet and not any(len(f) > 1 for _, f in tr): continue
             if need and need not in {f for _, f in tr}: continue
             if decoys(tr, sus, w, d) < dec or lone(tr, sus, T) > maxlone: continue

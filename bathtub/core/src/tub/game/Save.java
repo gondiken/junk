@@ -12,13 +12,15 @@ public final class Save {
     public boolean sound = true, music = true, tips = true;
     /** How many story pages have been read. */
     public int story;
+    /** How many notes were shown, how many extra nights were solved, and at the first try. */
+    public int notes, extra, extraStars;
 
     public static Save read(String t) {
         Save s = new Save(); if (t == null) return s;
         try {
             String[] l = t.trim().split("\n");
             for (int i = 0; i < MOST && i < l[0].length(); i++) s.nights[i] = Math.max(0, Math.min(2, l[0].charAt(i) - '0'));
-            String[] w = l[1].split(" "); s.sound = w[0].equals("1"); s.music = w[1].equals("1"); s.tips = w[2].equals("1"); s.story = Integer.parseInt(w[3]);
+            String[] w = l[1].split(" "); s.sound = w[0].equals("1"); s.music = w[1].equals("1"); s.tips = w[2].equals("1"); s.story = Integer.parseInt(w[3]); if (w.length > 6) { s.notes = Integer.parseInt(w[4]); s.extra = Integer.parseInt(w[5]); s.extraStars = Integer.parseInt(w[6]); }
             String[] a = l[2].split(" "), b = l[3].split(" ");
             for (int i = 0; i < a.length && i < s.seen.length; i++) s.seen[i] = Integer.parseInt(a[i]);
             for (int i = 0; i < b.length && i < s.seenThen.length; i++) s.seenThen[i] = Integer.parseInt(b[i]);
@@ -29,7 +31,7 @@ public final class Save {
     }
     public String write() {
         StringBuilder b = new StringBuilder(); for (int n : nights) b.append(n);
-        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(tips ? 1 : 0).append(' ').append(story).append('\n');
+        b.append('\n').append(sound ? 1 : 0).append(' ').append(music ? 1 : 0).append(' ').append(tips ? 1 : 0).append(' ').append(story).append(' ').append(notes).append(' ').append(extra).append(' ').append(extraStars).append('\n');
         for (int v : seen) b.append(v).append(' '); b.append('\n'); for (int v : seenThen) b.append(v).append(' ');
         return b.append('\n').toString();
     }
@@ -38,5 +40,5 @@ public final class Save {
     public boolean learn(boolean then, int who, int clue) { int[] a = then ? seenThen : seen; if ((a[who] >> clue & 1) != 0) return false; a[who] |= 1 << clue; return true; }
     /** The first night not solved yet. */
     public int next(int all) { for (int i = 0; i < all; i++) if (nights[i] == 0) return i; return all; }
-    public int stars() { int n = 0; for (int v : nights) if (v == 2) n++; return n; }
+    public int stars() { int n = 0; for (int v : nights) if (v == 2) n++; return n + extraStars; }
 }

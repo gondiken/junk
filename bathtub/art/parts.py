@@ -56,7 +56,12 @@ def icon(s, n):
     if n == 'ladder': s.pen([[(-12, -36), (-14, 36)], [(12, -36), (14, 36)]], 4); s.pen([[(-13, y), (13, y)] for y in range(-28, 36, 13)], 3)
     if n == 'hatch': box(s, -26, -30, 26, 30, .3, 3); s.pen([(-20, 0), (20, 0)], 2); s.pen([[(-8, -18), (0, -25), (8, -18)], [(0, -25), (0, -7)], [(-8, 18), (0, 25), (8, 18)], [(0, 25), (0, 7)]], 2.6)
     if n == 'cloud': q = [(-26, 4), (-28, -8), (-14, -16), (-2, -24), (12, -17), (26, -12), (26, 2), (0, 5)]; s.paper(blob(q)); s.wash(blob(q), .5); s.pen(q, 2, closed=True); s.pen([[(-15, 11), (-19, 21)], [(0, 11), (-4, 23)], [(15, 11), (11, 21)]], 2.4)
-ICONS = 'moon book list back next play hint sound mute music nomusic cross tick what basket paperball hand zzz eye on off dab arrow star nostar spill cloud lit ladder hatch'.split()
+    if n == 'smear':
+        for i in range(-2, 3): z = oval(i * 22, abs(i) * .6, 17, 7.5, lop=.2, seed=i + 5); s.paper(z, 1)
+    if n == 'set': s.pen([[(-20, y), (20, y)] for y in (-13, 0, 13)], 3); [(s.paper(poly(oval(x, y, 6, 6)), 0), s.wash(oval(x, y, 5, 5), 1.2, yellow=True, wob=.1), s.pen(oval(x, y, 5.6, 5.6), 2.2, closed=True)) for x, y in ((8, -13), (-9, 0), (3, 13))]
+    if n == 'notes':
+        q = [(-17, -21), (9, -21), (18, -12), (18, 21), (-17, 21)]; s.paper(poly(q), 0); s.pen(q, 2.6, closed=True, smooth=False); s.pen([(9, -21), (9, -12), (18, -12)], 2, smooth=False); s.wash(s.stroke_path([(-10, -5), (11, -5)], 6, taper=0), 1.2, yellow=True, wob=.3); s.pen([[(-10, -5), (11, -5)], [(-10, 4), (11, 4)], [(-10, 12), (4, 12)]], 2)
+ICONS = 'moon book list back next play hint sound mute music nomusic cross tick what basket paperball hand zzz eye on off dab arrow star nostar spill cloud lit ladder hatch smear set notes'.split()
 def porterchair(s):
     chair(s, 0); s.push(-4, -30); c = WHO['porter']; s.pop()
     # The porter asleep on a chair, a lantern at their feet.

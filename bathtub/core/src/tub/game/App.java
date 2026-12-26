@@ -7,6 +7,7 @@ import tub.audio.Sound;
 import tub.gfx.Art;
 import tub.gfx.Gl;
 import tub.sim.House;
+import tub.sim.Maker;
 import tub.sim.Night;
 import tub.sim.Trace;
 import tub.sim.Who;
@@ -14,7 +15,7 @@ import tub.sim.Who;
 /** The screens: title, a night, who was caught, story pages, the list of nights and the book of neighbours. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    public static final int TITLE = 0, PLAY = 1, CAUGHT = 2, STORY = 3, NIGHTS = 4, BOOK = 5;
+    public static final int TITLE = 0, PLAY = 1, CAUGHT = 2, STORY = 3, NIGHTS = 4, BOOK = 5, NOTES = 6, SET = 7;
     static final String NAME = "Who Took the Bathtub?";
 
     public final Platform box;
@@ -22,6 +23,9 @@ public final class App {
     final Save save;
     public final List<Night> nights;
     private final List<String[]> pages = new ArrayList<String[]>();
+    /** What the porter notes down: before which night, with which pictures, in which words. */
+    private final List<String[]> notes = new ArrayList<String[]>();
+    private String[] note;
     Art art;
     private Gl gl;
     float w = 1080, h = 2340, u = 1, insetTop, insetBottom;
@@ -41,6 +45,7 @@ public final class App {
     public App(Platform box, Sound sound) {
         this.box = box; this.sound = sound; save = Save.read(box.load()); nights = Night.read(text("nights.txt"));
         for (String l : text("story.txt").split("\n")) if (!l.trim().isEmpty() && !l.startsWith("#")) { String[] p = l.split("\\|", -1); for (int i = 0; i < p.length; i++) p[i] = p[i].trim(); pages.add(p); }
+        for (String l : text("notes.txt").split("\n")) if (!l.trim().isEmpty() && !l.startsWith("#")) { String[] p = l.split("\\|"); for (int i = 0; i < p.length; i++) p[i] = p[i].trim(); notes.add(p); }
         sound.on = save.sound; sound.music = save.music; heard();
     }
     private String text(String n) { try { return new String(box.asset(n), "UTF-8"); } catch (UnsupportedEncodingException e) { throw new RuntimeException(e); } }
@@ -65,10 +70,30 @@ public final class App {
     /** Starts a night, with the pages that come before it if they have not been read. */
     public void night(final int n) {
         go(new Runnable() { @Override public void run() {
-            if (n >= nights.size()) { set(TITLE); return; }
-            read(n, new Runnable() { @Override public void run() { night = n; play = new Play(App.this, nights.get(n)); set(PLAY); } });
+            read(n, new Runnable() { @Override public void run() {
+                night = n; if (n >= nights.size()) { extra(); return; }
+                play = new Play(App.this, nights.get(n)); set(PLAY); noted();
+            } });
         } });
     }
+    /** The note that belongs to this night, the first time only. */
+    private void noted() {
+        note = null; int i = -1; for (int k = 0; k < notes.size(); k++) if (Integer.parseInt(notes.get(k)[0]) == night + 1) i = k;
+        if (i < save.notes) return; save.notes = i + 1; keep(); if (save.tips) { note = notes.get(i); noteAge = 0; }
+    }
+    private float noteAge;
+    // After the story: nights made up on the spot, each checked to have one answer. The next one is always made ahead.
+    private volatile Night made; private volatile int madeFor = -1; private Thread maker;
+    private void make(final int n) {
+        if (madeFor == n && (made != null || maker != null && maker.isAlive())) return;
+        madeFor = n; made = null; maker = new Thread("nights") { @Override public void run() { Night x = Maker.night(n); if (madeFor == n) made = x; } }; maker.start();
+    }
+    private void extra() {
+        make(save.extra); try { while (made == null) Thread.sleep(5); } catch (InterruptedException e) { set(TITLE); return; }
+        play = new Play(this, made); set(PLAY); note = null;
+    }
+    /** For checks and for the cover: whether the next extra night is ready. */
+    private boolean extras() { return save.next(nights.size()) >= nights.size(); }
     /** Shows the pages before night n that are still unread, then goes on. */
     private void read(int n, Runnable r) {
         reading.clear(); for (int i = save.story; i < pages.size(); i++) if (Integer.parseInt(pages.get(i)[0]) <= n + 1) reading.add(i);
@@ -76,6 +101,7 @@ public final class App {
         after = r; page = 0; set(STORY);
     }
     void solved(Play p) {
+        if (night >= nights.size()) { save.extra++; first = true; star = p.tries == 1 && !p.helped; if (star) save.extraStars++; keep(); make(save.extra); return; }
         int was = save.nights[night], now = p.tries == 1 && !p.helped ? 2 : 1; first = was == 0; star = now == 2 && was < 2; save.nights[night] = Math.max(was, now); keep();
     }
     private boolean first, star;
@@ -89,16 +115,18 @@ public final class App {
         while (true) { float[] t; synchronized (touches) { t = touches.poll(); } if (t == null) break; if (cover < 0.4f && then == null || t[0] >= UP) finger((int) t[0], (int) t[1], t[2], t[3]); }
         if (then != null) { cover += dt * 3.2f; if (cover >= 1) { cover = 1; Runnable r = then; then = null; art.flush(); r.run(); } }
         else cover = Math.max(0, cover - dt * 1.9f);
-        if (play != null && (screen == PLAY)) play.frame(dt);
+        if (play != null && screen == PLAY && note == null) play.frame(dt);
         if (!grabbed) scroll += (scrollTo - scroll) * Math.min(1, dt * 12);
         gl.clear(0.95f, 0.93f, 0.89f, 1);
         buttons.clear();
         switch (screen) {
             case TITLE: title(); break;
-            case PLAY: play.draw(art); hud(); break;
+            case PLAY: play.draw(art); hud(); if (note != null) { noteAge += dt; slip(); } break;
             case CAUGHT: caughtCard(); break;
             case STORY: story(); break;
             case NIGHTS: list(); break;
+            case NOTES: noteList(); break;
+            case SET: settings(); break;
             default: book();
         }
         if (cover > 0) { art.begin(0, false, null); art.plain(); art.come = cover; art.whole("paper", 0, 0, w, h, 0, 0, w / 512 / u, h / 512 / u); }
@@ -124,11 +152,12 @@ public final class App {
             if (what == UP || what == CANCEL) { String p = pressed; pressed = ""; pressId = -1; if (what == UP) for (Button b : buttons) if (b.name.equals(p) && Math.hypot(x - b.x, y - b.y) < b.r * 1.7f + 10 * u) { b.go.run(); return; } }
             return;
         }
+        if (note != null && screen == PLAY) { if (what == UP && noteAge > 0.5f) { note = null; sound.play("tap", 0.5f, 0, 1); } return; }
         if (screen == PLAY && play != null) { play.touch(what, id, x, y); return; }
-        if (screen == NIGHTS || screen == BOOK) {
+        if (screen == NIGHTS || screen == BOOK || screen == NOTES) {
             if (what == DOWN) { grabbed = true; slid = false; grabY = y; grabScroll = scroll; }
             else if (what == MOVE && grabbed) { if (Math.abs(y - grabY) > 12 * u) slid = true; if (slid) scroll = scrollTo = Math.max(0, Math.min(scrollMost, grabScroll - (y - grabY) / u)); }
-            else if (what == UP && grabbed) { grabbed = false; if (!slid && screen == NIGHTS) chooseNight(x, y); if (!slid && screen == BOOK) chooseWho(x, y); }
+            else if (what == UP && grabbed) { grabbed = false; if (!slid && screen == NIGHTS) chooseNight(x, y); if (!slid && screen == NOTES) chooseNote(x, y); }
             else if (what == CANCEL) grabbed = false;
             return;
         }
@@ -156,15 +185,15 @@ public final class App {
         for (Who p : Who.NOW) if (p.home != 17) art.put(p.look + "_bed", x0 + (House.LEFT[p.home % 3] + new float[]{0, 0, 0, 24, 0, 194, 0, 0, 196, 8, 0, 194, 8, 0, 200}[p.home]) * k, y0 + House.floor(p.home) * k, k);
         art.begin(0, false, null); art.plain();
         words(NAME, w / 2, top + 175 * u, 150 * u, 900 * u, Art.INK);
-        final Runnable start = new Runnable() { @Override public void run() { night(save.next(nights.size()) >= nights.size() ? 0 : save.next(nights.size())); } };
+        final Runnable start = new Runnable() { @Override public void run() { night(save.next(nights.size())); } };
         float by = h - insetBottom - 130 * u;
-        button("play", "play", w / 2, by - 6 * u, 104 * u, true, all ? new Runnable() { @Override public void run() { show(NIGHTS); } } : start);
-        art.word(all ? "All nights" : next == 0 ? "Start" : "Night " + (next + 1), w / 2, by + 122 * u, 50 * u, 0.5f, Art.INK);
-        button("nights", "list", w / 2 - 230 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(NIGHTS); } });
-        button("book", "book", w / 2 + 230 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(BOOK); } });
-        button("sound", save.sound ? "sound" : "mute", w / 2 - 410 * u, by, 50 * u, false, new Runnable() { @Override public void run() { save.sound = sound.on = !save.sound; keep(); } });
-        button("music", save.music ? "music" : "nomusic", w / 2 + 410 * u, by, 50 * u, false, new Runnable() { @Override public void run() { save.music = sound.music = !save.music; keep(); } });
-        art.word("Nights", w / 2 - 230 * u, by + 92 * u, 38 * u, 0.5f, Art.INK); art.word("People", w / 2 + 230 * u, by + 92 * u, 38 * u, 0.5f, Art.INK);
+        button("play", "play", w / 2, by - 6 * u, 104 * u, true, start);
+        art.word(all ? "One more night" : next == 0 ? "Start" : "Night " + (next + 1), w / 2, by + 122 * u, 50 * u, 0.5f, Art.INK);
+        button("nights", "list", w / 2 - 212 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(NIGHTS); } });
+        button("book", "book", w / 2 + 212 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(BOOK); } });
+        button("notes", "notes", w / 2 - 390 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(NOTES); } });
+        button("set", "set", w / 2 + 390 * u, by, 62 * u, false, new Runnable() { @Override public void run() { show(SET); } });
+        String[] t = {"Notes", "Nights", "People", "Settings"}; float[] x = {-390, -212, 212, 390}; for (int i = 0; i < 4; i++) art.word(t[i], w / 2 + x[i] * u, by + 94 * u, 44 * u, 0.5f, Art.INK);
     }
     private void words(String t, float x, float y, float size, float wide, int colour) { art.words(t, x, y, size, wide, colour, true); }
 
@@ -175,7 +204,7 @@ public final class App {
     String question(Night n) {
         if (!n.says.isEmpty() && n.says.contains("~")) return n.says.substring(n.says.indexOf('~') + 1).trim();
         if (n.kind == Night.QUIET) return "Take it to the attic. Leave no trace.";
-        return n.things.size() == 1 ? "Who took the " + called(n.things.get(0)) + "?" : "Who took the " + called(n.things.get(0)) + " and the " + called(n.things.get(1)) + "?";
+        StringBuilder b = new StringBuilder("Who took the "); int c = n.things.size(); for (int i = 0; i < c; i++) b.append(i == 0 ? "" : i == c - 1 ? " and the " : ", the ").append(called(n.things.get(i))); return b.append("?").toString();
     }
     private void hud() {
         art.begin(0, play.night.past, null); art.plain(); Night n = play.night; float ty = insetTop + 62 * u; int ink = play.dark > 0.5f ? Art.PAPER : Art.INK;
@@ -193,7 +222,7 @@ public final class App {
         final boolean ready = play.ready();
         if (!busy) { button("moon", "moon", w - 122 * u, mid, 78 * u, ready, new Runnable() { @Override public void run() { play.start(); } }); if (!ready) { art.alpha = 0.55f; art.put("disc", w - 122 * u, mid, 78 * u / 50); art.plain(); } }
         else if (play.phase == Play.NIGHT) { art.alpha = 0.5f + 0.3f * (float) Math.sin(time * 4); art.put("next", w - 122 * u, mid, u * 1.6f); art.put("next", w - 88 * u, mid, u * 1.6f); art.plain(); }
-        if (n.kind == Night.QUIET) { words(ready ? "Try it." : "Hand it on from one to the next.", w / 2 - 10 * u, mid, 48 * u, w - 440 * u, Art.INK); }
+        if (n.kind == Night.QUIET) { int left = play.handsLeft(); if (!busy && left > 0) { art.fit("basket", w / 2 - 215 * u, mid, 90 * u, 90 * u); words("Put away " + left + (left == 1 ? " thing" : " things"), w / 2 + 40 * u, mid, 52 * u, w - 560 * u, Art.INK); } else if (busy) words("Shh…", w / 2, mid, 60 * u, w - 440 * u, Art.INK); else words(ready ? "Try it!" : "Hand it on from one to the next.", w / 2 - 10 * u, mid, 48 * u, w - 440 * u, Art.INK); }
         else slots(n, 190 * u, w - 222 * u, mid);
         tips(n);
     }
@@ -243,17 +272,17 @@ public final class App {
         String say = n.says.contains("~") ? n.says.substring(0, n.says.indexOf('~')).trim() : n.says;
         if (n.kind != Night.FIND) { art.fit("thing_" + n.things.get(0), w / 2, cy, 520 * u, 520 * u); }
         else for (int i = 0; i < many; i++) {
-            Who p = n.truth.get(i).who; String s = "big_" + p.look; float k = (many == 1 ? 4.1f : 3.1f) * u, x = w / 2 + (many == 1 ? -30 : i == 0 ? -235 : 235) * u, y = cy + 400 * u;
-            art.put(s, x, y, k, many > 1 && i == 1, 0); art.put("thing_" + n.things.get(i), x + (many > 1 && i == 1 ? -1 : 1) * 175 * u, y - 10 * u, 2.6f * u * (many == 1 ? 1 : 0.8f));
+            Who p = n.truth.get(i).who; String s = "big_" + p.look; float k = (many == 1 ? 4.1f : many == 2 ? 3.1f : 2.3f) * u, x = w / 2 + (many == 1 ? -30 : many == 2 ? (i == 0 ? -235 : 235) : (i - 1) * 330 - 30) * u, y = cy + 400 * u;
+            art.put(s, x, y, k, many == 2 && i == 1, 0); art.put("thing_" + n.things.get(i), x + (many == 2 && i == 1 ? -1 : 1) * (many == 3 ? 120 : 175) * u, y - 10 * u, 2.6f * u * (many == 1 ? 1 : many == 2 ? 0.8f : 0.55f));
         }
         art.plain(); art.come = Math.max(0, Math.min(1, since * 2 - 1.1f));
         words(n.kind == Night.QUIET ? "Not a trace!" : n.kind == Night.RELAY ? "Everybody!" : names(n), w / 2, insetTop + 130 * u, 96 * u, w - 100 * u, Art.INK);
         if (!say.isEmpty()) { float hh = art.words("“" + say + "”", w / 2, 0, 70 * u, w - 170 * u, Art.INK, false); words("“" + say + "”", w / 2, insetTop + 235 * u + hh / 2, 70 * u, w - 170 * u, Art.INK); }
-        if (save.nights[night] == 2 && since > 0.9f) { float p = Math.min(1, (since - 0.9f) * 3), y = h - insetBottom - 230 * u; art.plain(); art.put("star", w / 2 - 170 * u, y, 2.6f * u * (1 + (1 - p) * 0.8f)); art.word("First try!", w / 2 - 90 * u, y, 62 * u, 0, Art.INK); }
+        if ((night < nights.size() ? save.nights[night] == 2 : star) && since > 0.9f) { float p = Math.min(1, (since - 0.9f) * 3), y = h - insetBottom - 230 * u; art.plain(); art.put("star", w / 2 - 170 * u, y, 2.6f * u * (1 + (1 - p) * 0.8f)); art.word("First try!", w / 2 - 90 * u, y, 62 * u, 0, Art.INK); }
         if (since > 0.9f) { art.plain(); button("on", "next", w / 2, h - insetBottom - 100 * u, 66 * u, true, new Runnable() { @Override public void run() { onward(); } }); }
         art.plain();
     }
-    private static String names(Night n) { StringBuilder b = new StringBuilder(); for (Night.Walk q : n.truth) b.append(b.length() > 0 ? " and " : "").append(q.who.name); return b.append(n.truth.size() == 1 ? "!" : "!").toString(); }
+    private static String names(Night n) { StringBuilder b = new StringBuilder(); int c = n.truth.size(); for (int i = 0; i < c; i++) b.append(i == 0 ? "" : i == c - 1 ? " and " : ", ").append(n.truth.get(i).who.name); return b.append("!").toString(); }
 
     // ---- Story pages -------------------------------------------------------------------------------------------
     private void story() {
@@ -281,6 +310,7 @@ public final class App {
             }
             spots.add(new float[]{x, y, i, open ? 1 : 0}); if (++col == 5) { col = 0; y += cell; }
         }
+        if (extras()) { y += cell + 20 * u; art.plain(); art.word("One more night", w / 2, y, 62 * u, 0.5f, Art.INK); y += 132 * u; art.put("discy", w / 2, y, 1.62f * u); art.word("" + (nights.size() + save.extra + 1), w / 2, y, 74 * u, 0.5f, Art.INK); spots.add(new float[]{w / 2, y, nights.size(), 1}); }
         scrollMost = Math.max(0, (y + scroll * u + cell + insetBottom - h) / u); header("Nights", save.stars());
     }
     private void header(String t, int stars) {
@@ -289,6 +319,43 @@ public final class App {
         if (stars >= 0) { art.put("star", w - 160 * u, insetTop + 74 * u, 1.5f * u); art.word("" + stars, w - 116 * u, insetTop + 76 * u, 58 * u, 0, Art.INK); }
     }
     private void chooseNight(float x, float y) { if (y < insetTop + 150 * u) return; for (float[] s : spots) if (s[3] > 0 && Math.hypot(x - s[0], y - s[1]) < 90 * u) { sound.play("tap", 0.5f, 0, 1); night((int) s[2]); return; } }
+
+    // ---- Notes and settings ------------------------------------------------------------------------------------
+    /** Before a night with something new in it: a slip of paper with a picture and one or two short sentences. */
+    private void slip() {
+        art.begin(0, false, null); art.plain(); float in = Math.min(1, noteAge * 4), e = in * in * (3 - 2 * in), hh = 640 * u, y0 = h * 0.5f - hh / 2 + (1 - e) * 60 * u; art.tint = Art.INK; art.alpha = 0.35f * e; art.box(0, 0, w, h); art.plain(); art.alpha = e;
+        art.panel(60 * u, y0, w - 60 * u, y0 + hh); picture(note[1], w / 2, y0 + 190 * u, 190 * u, e); art.plain(); art.alpha = e; words(note[2], w / 2, y0 + 415 * u, 66 * u, w - 220 * u, Art.INK);
+        if (noteAge > 0.5f) { art.alpha = 1; art.put("discy", w / 2, y0 + hh - 20 * u, 1.25f * u); art.put("tick", w / 2, y0 + hh - 20 * u, 1.5f * u); } art.plain();
+    }
+    private void picture(String names, float x, float y, float s, float a) {
+        String[] n = names.split(" "); float step = Math.min(s * 1.12f, (w - 220 * u) / n.length); for (int i = 0; i < n.length; i++) { art.plain(); art.alpha = a; float q = n[i].equals("cross") || n[i].equals("what") ? 0.5f : n[i].startsWith("foot") ? 0.85f : 1; art.fit(n[i], x + (i - (n.length - 1) / 2f) * step, y, s * q, s * q); } art.plain();
+    }
+    private final List<float[]> goes = new ArrayList<float[]>();
+    private void noteList() {
+        page(); goes.clear(); float y = insetTop + 190 * u - scroll * u, row = 300 * u; int open = save.next(nights.size()) + 1;
+        for (String[] n : notes) {
+            int at = Integer.parseInt(n[0]); if (at > open) break;
+            if (y > -row && y < h) {
+                art.plain(); art.panel(24 * u, y, w - 24 * u, y + row - 18 * u); String[] p = n[1].split(" "); float s = p.length == 1 ? 190 * u : p.length == 2 ? 130 * u : 96 * u;
+                for (int i = 0; i < p.length; i++) { art.plain(); art.fit(p[i], 180 * u + (i - (p.length - 1) / 2f) * s, y + 141 * u, s * 0.9f, 200 * u); }
+                art.plain(); float wide = w - 580 * u; words(n[2], 345 * u + wide / 2, y + 141 * u, 50 * u, wide, Art.INK); art.put("disc", w - 130 * u, y + 116 * u, 1.35f * u); art.put("play", w - 130 * u, y + 116 * u, 1.35f * u); art.word("Night " + at, w - 130 * u, y + 222 * u, 40 * u, 0.5f, Art.GREY); art.plain();
+            }
+            goes.add(new float[]{y, y + row, at}); y += row;
+        }
+        if (goes.isEmpty()) { art.plain(); words("Every new idea gets a note here.", w / 2, h * 0.45f, 62 * u, w - 200 * u, Art.GREY); }
+        scrollMost = Math.max(0, (y + scroll * u + insetBottom + 20 * u - h) / u); header("Notes", -1);
+    }
+    private void chooseNote(float x, float y) { if (y < insetTop + 150 * u || x < w - 230 * u) return; for (float[] g : goes) if (y > g[0] && y < g[1]) { sound.play("tap", 0.5f, 0, 1); night((int) g[2] - 1); return; } }
+    private void page() { art.begin(0, false, null); art.plain(); art.whole("paper", 0, 0, w, h, 0, 0, w / 512 / u, h / 512 / u); }
+    private void settings() {
+        page(); header("Settings", -1); float y = insetTop + 330 * u;
+        toggle("sound", save.sound ? "sound" : "mute", "Sounds", save.sound, y, new Runnable() { @Override public void run() { save.sound = sound.on = !save.sound; keep(); } });
+        toggle("music", save.music ? "music" : "nomusic", "Music", save.music, y + 200 * u, new Runnable() { @Override public void run() { save.music = sound.music = !save.music; keep(); } });
+        toggle("tips", "hand", "Tips", save.tips, y + 400 * u, new Runnable() { @Override public void run() { save.tips = !save.tips; keep(); } });
+    }
+    private void toggle(String name, String icon, String word, boolean on, float y, Runnable go) {
+        art.plain(); art.panel(60 * u, y - 84 * u, w - 60 * u, y + 84 * u); art.fit(icon, 160 * u, y, 90 * u, 90 * u); art.word(word, 260 * u, y, 72 * u, 0, Art.INK); art.word(on ? "On" : "Off", w - 280 * u, y, 60 * u, 0.5f, on ? Art.INK : Art.GREY); button(name, on ? "tick" : "off", w - 160 * u, y, 58 * u, on, go);
+    }
 
     // ---- The neighbours ----------------------------------------------------------------------------------------
     private boolean bookThen;
@@ -306,7 +373,6 @@ public final class App {
         }
         scrollMost = Math.max(0, (y + scroll * u + insetBottom + 20 * u - h) / u); header("People", -1);
     }
-    private void chooseWho(float x, float y) { }
 
     // ---- For checks --------------------------------------------------------------------------------------------
     public int screen() { return screen; }

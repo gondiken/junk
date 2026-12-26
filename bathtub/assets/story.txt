@@ -1,1 +1,19 @@
-1 | sky | The first night.
+# before night | picture | words | past
+1 | story_arrive | My first night as porter. What could happen in such a quiet house?
+1 | story_gone | Then Mr. Bell’s bathtub vanished.
+1 | story_nobody | Nobody saw a thing. Nobody at all.
+8 | story_whisper | They all say the same: Don’t tell him! Tell who?
+16 | story_attic | The attic is locked. But there is light under the door. And it hums.
+23 | story_feet | Bare feet! In this house, everybody wears slippers.
+30 | story_asleep | It is Mr. Bell. Fast asleep! His fingers are playing.
+30 | story_played | Eleven years ago he played every evening. The whole house listened. | past
+30 | story_stopped | Then, one night, he stopped. He never said why. | past
+35 | story_oldnote | Somebody had pushed a note under his door. | past
+37 | story_wrongdoor | The note was for the dog! In the dark it went under the wrong door. | past
+37 | story_mended | So that is what they take things for. “Help us, porter. But not a sound!”
+43 | story_lastone | One thing I still had to know.
+44 | story_sits | That night he came up the stairs, asleep as always. He sat down.
+44 | story_plays | And he played.
+44 | story_wakes | He woke up. Nobody said a word.
+44 | story_newnote | In the morning there was a new note under his door.
+44 | story_morning | Now he plays every evening. And in the morning I find nothing. Nothing at all.

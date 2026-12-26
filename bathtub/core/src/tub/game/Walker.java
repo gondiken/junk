@@ -52,6 +52,11 @@ final class Walker {
     Walker(Night n, Night.Walk w, TreeSet<Integer> before, String thing, int pick) {
         walk = w; who = w.who; this.thing = thing; int[] p = w.path; float cx = homeX(who); List<Night.Event> ev = n.kind == Night.RELAY ? n.stand(w.who, w.path[w.path.length - 1]) : n.walk(w, before);
         x = cx; y = foot(p[0]); room = p[0]; leaves = -1;
+        if (n.kind == Night.RELAY) { // Already at their place when the tub comes by.
+            int r = room = p[p.length - 1]; float fy = foot(r); cx = x = r % 3 == 1 ? 470 : House.LEFT[r % 3] + 110; y = fy; add(WAIT, r, cx, fy, cx, fy, 0.01f);
+            for (Night.Event e : ev) if (Trace.isPrint(e.trace)) add(WAIT, r, cx, fy, cx, fy, 0.05f).trace = e.trace; else { float s = spot(r, e.trace, cx); go(r, cx, fy, s, fy); cx = s; add(ACT, r, House.clueX(r, clue(e.trace)), fy, cx, fy, 0.62f).trace = e.trace; }
+            return;
+        }
         for (int i = 0; i < p.length; i++) {
             int r = p[i]; float fy = foot(r);
             if (i > 0) {
@@ -90,9 +95,14 @@ final class Walker {
     }
     private void go(int room, float x0, float y0, float x1, float y1) { if (Math.abs(x1 - x0) > 1) add(GO, room, x0, y0, x1, y1, Math.abs(x1 - x0) / speed()); }
 
+    /** How long the tub takes from one room to the next, and how long this walk has gone on. */
+    static final float PASS = 1.15f;
+    float clock;
+    /** Waits for the tub to come to this place on its way. */
+    void delay(int place) { moves.get(0).time = 0.01f + (place + 0.75f) * PASS; }
     /** Moves on; what was left behind in this step is in leaves. */
     void step(float dt) {
-        leaves = -1; stepped = false; if (done) return;
+        clock += dt; leaves = -1; stepped = false; if (done) return;
         Move m = moves.get(at); float was = t; t += dt; room = m.room; float u = Math.min(1, t / m.time);
         if (m.kind == GO || m.kind == CLIMB) {
             float nx = m.x0 + (m.x1 - m.x0) * u, ny = m.y0 + (m.y1 - m.y0) * u; float d = (float) Math.hypot(nx - x, ny - y);

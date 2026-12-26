@@ -1,4 +1,4 @@
-"""Every pose of everybody, cut out and packed: frames.py OUT"""
+"""Every pose of everybody, cut out and packed: frames.py OUT [people|past|big ...]"""
 import sys, os
 from multiprocessing import Pool
 from people import *
@@ -24,12 +24,25 @@ def cut(s):
     im = s.sprite(); a = np.asarray(im)[..., 3]; ys, xs = np.where(a > 6); m = 2; x0, y0, x1, y1 = max(0, xs.min() - m), max(0, ys.min() - m), xs.max() + m + 1, ys.max() + m + 1
     return im.crop((x0, y0, x1, y1)), x0 / s.k + s.ox, y0 / s.k + s.oy
 def make(job):
-    who, name, k = job; s = Sheet(240, 310, k, hash_(who) % 97, -110, -290)
-    if name.startswith('bed'): bed_(s, who, name)
+    who, name, k = job; s = Sheet(300, 310, k, hash_(who) % 97, -110, -290)
+    if who == 'dog': dog(s, name)
+    elif name.startswith('bed') and who[-1] == '2':
+        now = WHO[who[:-1]]; WHO[who[:-1]] = WHO[who]; bed_(s, who[:-1], name); WHO[who[:-1]] = now
+    elif name.startswith('bed'): bed_(s, who, name)
     else: person(s, who, poses(who)[name])
     im, x, y = cut(s); return who + '_' + name, im, x, y, k
 def hash_(t): return sum((i + 7) * ord(c) for i, c in enumerate(t))
 
+def dog(s, name):
+    """Mrs. Pickle's dog of eleven years ago, small, shaggy and loud."""
+    bark = name == 'bark'
+    for x, d in ((-16, .3), (-10, .1), (13, .3), (19, .1)): p = s.stroke_path([(x, -22), (x - 1, -1), (x + 5, -1)], 6, taper=0); s.paper(p, .5); s.wash(p, .5 + d); s.pen([[(x - 3, -20), (x - 4, 0), (x + 7, 0)], [(x + 3, -20), (x + 2, -4)]], 1.2)
+    b = [(-28, -34), (-24, -44), (0, -46), (20, -46), (26, -32), (16, -20), (-10, -18), (-26, -22)]; s.paper(blob(b)); s.wash(blob(b), .6, pool=.8); s.pen(b, 1.5, closed=True); g = np.random.default_rng(3)
+    s.pen([[(x, y), (x - 3, y + 7)] for x, y in zip(g.uniform(-22, 20, 26), g.uniform(-42, -24, 26))], 1, 1.4); s.pen([(-26, -38), (-38, -50), (-37, -62)], 5)
+    s.push(28, -54, -.35 if bark else 0); h = [(-14, -4), (-10, -15), (4, -16), (14, -8), (26, -6), (27, 0), (14, 4), (0, 12), (-12, 8)]; s.paper(blob(h)); s.wash(blob(h), .6); s.pen(h, 1.5, closed=True)
+    e = [(-10, -13), (-20, -8), (-18, 10), (-9, 6)]; s.paper(blob(e)); s.wash(blob(e), 1.3); s.pen(e, 1.3, closed=True); s.fill(poly(oval(26, -5, 3.4, 3))); s.fill(poly(oval(6, -7, 1.8, 2.2)))
+    if bark: m = [(10, 3), (24, 0), (22, 11), (10, 10)]; s.paper(blob(m)); s.fill(blob(m)); s.pen([[(36, -10), (46, -15)], [(38, -1), (50, -1)], [(36, 8), (45, 14)]], 3)
+    s.pop(); s.pen([(17, -42), (24, -36), (32, -38)], 4)
 BED = dict(rosa=(.22, 122, 'dots'), bell=(.4, 124, 'stripe'), stork=(.28, 118, 'check'), ruler=(.75, 112, None), otto=(.7, 126, None), dot=(.2, 96, 'dots'), pickle=(.25, 116, 'check'), finn=(.35, 164, 'net'))
 def bed_(s, who, name):
     """Somebody lying in their own bed: 0, 0 is the bed's left end on the floor."""
@@ -66,8 +79,10 @@ def big(who):
     if base != 'bell': o['arm'] = (hd[0] * (1.05 if base not in ('dot', 'pickle') else 1.5), -hd[1] * (.62 if base not in ('dot', 'pickle') else .25)); o['hold'] = 1
     person(s, who, Pose(**o)); im, x, y = cut(s); return 'big_' + who, im, x, y, 4.2
 if __name__ == '__main__':
-    out = sys.argv[1]; jobs = [(w, n, 1.7) for w in ('stork', 'ruler', 'rosa', 'finn', 'dot', 'otto', 'crumb', 'pickle', 'bell') for n in [q for q in poses(w) if not q.startswith('climb') or w in ('finn', 'dot')] + (['bed', 'bedup'] if w in BED else [])] + [('porter', n, 1.7) for n in ('stand', 'doze')]
-    with Pool(4) as p: r = p.map(make, jobs, chunksize=4)
-    if 'big' not in sys.argv: pack(r, 2048, out + '/people.webp', out + '/people.txt')
-    with Pool(4) as p: r = p.map(big, list(SHY))
-    pack(r, 2048, out + '/big.webp', out + '/big.txt', q=84)
+    out = sys.argv[1]; what = sys.argv[2:] or ['people', 'past', 'big']; WHO.setdefault('dog', dict(h=60, head=(10, 10)))
+    jobs = [(w, n, 1.7) for w in ('stork', 'ruler', 'rosa', 'finn', 'dot', 'otto', 'crumb', 'pickle', 'bell') for n in [q for q in poses(w) if not q.startswith('climb') or w in ('finn', 'dot')] + (['bed', 'bedup'] if w in BED else [])] + [('porter', n, 1.7) for n in ('stand', 'doze')]
+    then = [(w + '2', n, 1.7) for w in ('rosa', 'finn', 'otto', 'crumb', 'pickle') for n in [q for q in poses(w + '2') if not q.startswith('climb') or w in ('finn', 'otto')] + (['bed', 'bedup'] if w in BED else [])] + [('dog', n, 1.7) for n in ('sit', 'bark')]
+    with Pool(4) as p:
+        if 'people' in what: pack(p.map(make, jobs, chunksize=4), 2048, out + '/people.webp', out + '/people.txt')
+        if 'past' in what: pack(p.map(make, then, chunksize=4), 2048, out + '/past.webp', out + '/past.txt')
+        if 'big' in what: pack(p.map(big, list(SHY) + [w + '2' for w in ('rosa', 'finn', 'otto', 'crumb', 'pickle')]), 2048, out + '/big.webp', out + '/big.txt', q=84)

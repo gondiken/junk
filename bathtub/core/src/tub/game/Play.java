@@ -52,7 +52,7 @@ public final class Play {
 
     Play(App app, Night n) {
         this.app = app; night = n; save = app.save;
-        directions(n.truth, flips);
+        n.away.clear(); directions(n.truth, flips);
     }
     private void directions(List<Night.Walk> walks, Map<Integer, Boolean> to) {
         for (Night.Walk w : walks) for (int i = 1; i < w.path.length; i++) {
@@ -174,7 +174,7 @@ public final class Play {
     private String refuse = ""; private float refuseFor;
     private void why(Who w, int a, int b) {
         int k = House.way(a, b); refuse = "";
-        if (night.shut.contains(b)) refuse = night.kind == Night.QUIET ? "Mr. Bell sits here." : "I sat here. Nobody passed.";
+        if (night.shut.contains(b)) refuse = night.kind == Night.QUIET ? "Mr. Bell sits here." : night.past ? "The dog lay here. Nobody passed." : "I sat here. Nobody passed.";
         else if (b == House.LODGE) refuse = "That is my room.";
         else if (b == House.ORGAN) refuse = "Locked.";
         else if (k == House.LADDER && !w.ladder) refuse = w.name + " can’t climb.";
@@ -206,8 +206,19 @@ public final class Play {
         if (night.kind == Night.RELAY) { for (int i = routes.size() - 1; i >= 0; i--) if (routes.get(i) != r && last(routes.get(i)) == last(r)) routes.remove(i); app.sound.play("chime", 0.6f, 0, 1); }
         shownFor = r.thing >= 0 || night.kind != Night.FIND ? 0 : 1;
     }
+    /** On quiet nights a few things can be put out of the way, so that nobody touches them. */
+    int handsLeft() { return night.hands - night.away.size(); }
+    private boolean putAway(float a, float b) {
+        int best = -1; float bd = 70;
+        for (int r = 0; r < House.ROOMS; r++) for (int i = 0; i < House.clues(r); i++) { int t = Trace.clue(r, House.clue(r, i)); float d = (float) Math.hypot(a - traceX(t), b - midY(t)); if (d < bd) { bd = d; best = t; } }
+        if (best < 0) return false; verdictOff();
+        if (night.away.remove(best)) app.sound.play("no", 0.6f, 0, 1.3f);
+        else if (handsLeft() > 0) { night.away.add(best); app.sound.play("find", 0.7f, 0, 1); } else { refuse = "Only " + night.hands + (night.hands == 1 ? " thing." : " things."); refuseFor = 1.8f; app.sound.play("no", 0.5f, 0, 1); }
+        when.put(best, time); app.box.tick(0.4f); return true;
+    }
     private void tap(float x, float y) {
         float a = hx(x), b = hy(y); if (y > bottom || y < top) return;
+        if (night.kind == Night.QUIET && night.hands > 0 && sleeperAt(a, b) == null && putAway(a, b)) return;
         int best = -1; float bd = 62;
         for (int t : night.found) if (!noticed.contains(t)) { float dx = a - traceX(t), dy = b - midY(t), d = (float) Math.hypot(Trace.isPrint(t) ? Math.max(0, Math.abs(dx) - 70) : dx, dy); if (d < bd) { bd = d; best = t; } }
         if (best >= 0) notice(best);
@@ -248,6 +259,7 @@ public final class Play {
         if (rest > 0) { rest -= dt; return; }
         if (night.kind == Night.RELAY && walkers.size() < w.size()) { // Everybody at once.
             for (Night.Walk q : w) walkers.add(walker(q));
+            for (Walker q : walkers) q.delay(night.rooms.indexOf(q.room));
         }
         if (walkers.size() <= going) walkers.add(walker(w.get(going)));
         boolean all = true;
@@ -268,20 +280,24 @@ public final class Play {
             if (c != Trace.SMOKE && save.learn(night.past, index(a.who), c)) app.keep();
         }
         if (night.kind != Night.QUIET) app.sound.play(real ? "find" : "wrong", 0.5f, 0, 1 + mine.size() * 0.05f); else app.sound.play("wrong", 0.6f, 0, 1);
-        if (!real) app.box.tick(0.8f);
+        by.put(t, a.who); if (!real) app.box.tick(0.8f);
     }
+    /** Who left what in the night just played. */
+    private final Map<Integer, Who> by = new HashMap<Integer, Who>();
     private int index(Who w) { Who[] p = people(); for (int i = 0; i < p.length; i++) if (p[i] == w) return i; return 0; }
     private void judge() {
         extra.clear(); missing.clear(); since = 0;
         for (int t : mine) if (!night.found.contains(t)) extra.add(t);
         for (int t : night.found) if (!mine.contains(t)) missing.add(t);
         if (extra.isEmpty() && missing.isEmpty()) { phase = SOLVED; for (int t : night.found) if (!noticed.contains(t)) noticed.add(t); app.sound.play("solved", 1, 0, 1); app.sound.mood(3); app.solved(this); return; }
-        phase = VERDICT; word = night.kind == Night.QUIET ? "Somebody will notice." : extra.isEmpty() ? then(missing.get(0)) : but(extra.get(0)); app.sound.play("fail", 0.8f, 0, 1); app.sound.mood(1);
+        phase = VERDICT; word = extra.isEmpty() ? then(missing.get(0)) : but(extra.get(0)); app.sound.play("fail", 0.8f, 0, 1); app.sound.mood(1);
         for (int t : missing) if (!noticed.contains(t)) { noticed.add(t); when.put(t, time); }
     }
-    private static String but(int t) {
-        if (Trace.isPrint(t)) return "But there are no such footprints.";
-        return new String[]{"But nobody bumped this lamp.", "But this floor is not broken.", "But this picture still hangs crooked.", "But nobody wound this clock.", "But this flower is still thirsty.", "But this biscuit tin is still full.", "But this cat slept all night.", "But this bird slept all night.", "But this lantern was never lit.", "But this lantern still burns."}[Trace.what(t)];
+    /** Why it cannot have been so: who would have left something that is not there. */
+    private String but(int t) {
+        String w = by.containsKey(t) ? by.get(t).name : "Somebody", end = night.kind == Night.QUIET ? "" : " Nobody did.";
+        if (Trace.isPrint(t)) return w + " would leave " + (by.get(t).shoe == Who.BARE ? "bare" : Trace.soot(t) ? "sooty" : "wet") + " prints here. There are none.";
+        return w + " would " + new String[]{"bump this lamp.", "break this loose floor.", "straighten this picture.", "wind this clock.", "water this flower.", "empty this biscuit tin.", "wake this cat.", "wake this bird.", "light this lantern.", "blow out this lantern."}[Trace.what(t)] + end;
     }
     private static String then(int t) {
         if (Trace.isPrint(t)) return "Then whose footprints are these?";
@@ -301,6 +317,7 @@ public final class Play {
         }
         // Lays the first half of what really happened, or the next true step.
         verdictOff();
+        if (night.kind == Night.QUIET && !night.away.equals(night.key)) { night.away.clear(); night.away.addAll(night.key); routes.clear(); return; }
         for (Night.Walk w : night.truth) {
             Route r = routeOf(w.who); boolean same = r != null && r.path.size() == w.path.length; if (same) for (int i = 0; i < w.path.length; i++) same &= r.path.get(i) == w.path[i];
             if (same) continue;
@@ -321,7 +338,7 @@ public final class Play {
         if (!night.shut.isEmpty() && n < 3) { int r = night.shut.get(0); lamps[n * 4] = px(House.LEFT[r % 3] + 140); lamps[n * 4 + 1] = py(House.floor(r) - 40); lamps[n * 4 + 2] = 120 * k(); lamps[n * 4 + 3] = 0.8f; }
     }
     void draw(Art a) {
-        lay(); lamps(); float k = k(); a.begin(dark, night.past, lamps); a.plain();
+        if (night.past) a.need("past"); lay(); lamps(); float k = k(); a.begin(dark, night.past, lamps); a.plain();
         a.tint = night.past ? 0xe8eef2 : 0xffffff; float sky = app.h / app.w * 0.4f; a.whole("sky", 0, 0, app.w, app.h, 0, 0, 1, Math.min(1, sky)); a.tint = 0xffffff;
         if (dark > 0.02f) { a.lit = 1; a.alpha = dark; a.put("moon", app.w * 0.86f, top + 78 * app.u, 1.3f * app.u); a.plain(); }
         if (night.rain) rain(a);
@@ -329,7 +346,7 @@ public final class Play {
         if (night.soot) a.put("spill", px(560), py(House.floor(19) - 2), k);
         for (int r = 0; r < House.ROOMS; r++) for (int i = 0; i < House.clues(r); i++) clue(a, r, House.clue(r, i), k);
         prints(a, k);
-        for (int r : night.shut) { if (night.kind == Night.QUIET) { a.put("chair", px(House.LEFT[r % 3] + 60), py(House.floor(r) - 3), k); a.put("bell_stand", px(House.LEFT[r % 3] + 66), py(House.floor(r) - 3), k); } else a.put("porter", px(House.LEFT[r % 3] + 92), py(House.floor(r) - 3), k); }
+        for (int r : night.shut) { if (night.kind == Night.QUIET) { a.put("chair", px(House.LEFT[r % 3] + 112), py(House.floor(r) - 3), k); a.put("bell_stand", px(House.LEFT[r % 3] + 118), py(House.floor(r) - 3), k); } else if (night.past) { a.put(time % 6 < 0.3f ? "dog_bark" : "dog_sit", px(House.LEFT[r % 3] + 92), py(House.floor(r) - 3), k * 0.9f); } else a.put("porter", px(House.LEFT[r % 3] + 92), py(House.floor(r) - 3), k); }
         things(a, k); sleepers(a, k);
         if (phase == LOOK || phase == VERDICT) { routes(a, k); }
         if (phase == NIGHT || phase == SOLVED) for (Walker w : walkers) person(a, w, k);
@@ -346,6 +363,7 @@ public final class Play {
     private void clue(Art a, int r, int c, float k) {
         int t = Trace.clue(r, c), smoke = Trace.clue(r, Trace.SMOKE); boolean live = phase == NIGHT || phase == SOLVED; TreeSet<Integer> now = live ? mine : night.found;
         boolean on = now.contains(t), out = c == House.LANTERN && now.contains(smoke); int id = out ? smoke : t; float x = px(House.clueX(r, c)), y = py(House.clueY(r, c)), kk = k;
+        if (night.away.contains(t)) { a.plain(); a.alpha = 0.13f; a.put(House.CLUE[c] + "0", x, y, k); a.plain(); a.put("disc", x, py(midY(t)), k * 0.44f); a.put("basket", x, py(midY(t)), k * 0.62f); return; }
         String n = out ? "smoke" : House.CLUE[c] + (on ? 1 : 0); boolean seen = (on || out) && (live ? night.found.contains(id) : noticed.contains(id));
         Float since0 = (live ? mineWhen : when).get(id); float age = since0 == null ? 9 : time - since0;
         if (seen) blot(a, x, py(midY(id)), Trace.what(id), age, k);
@@ -371,7 +389,7 @@ public final class Play {
         for (int t : now) if (Trace.isPrint(t)) {
             Float s = (live ? mineWhen : when).get(t); float age = s == null ? 9 : time - s; boolean seen = live ? night.found.contains(t) : noticed.contains(t); Boolean f = (live ? mineFlips : flips).get(t); boolean flip = f != null && f;
             float x = px(traceX(t)), y = py(traceY(t)), kk = k * (Trace.room(t) % 3 == 1 ? 1.15f : 1.45f);
-            a.plain(); a.alpha = Trace.faint(t) ? 0.5f : 1; a.come = live ? Math.min(1, age * 1.6f) : 1;
+            a.plain(); a.alpha = 0.85f; a.lit = 0.3f; a.come = live ? Math.min(1, age * 1.6f) : 1; a.put("smear", x, y, kk * 0.95f); a.lit = 0; a.alpha = Trace.faint(t) ? 0.55f : 1;
             if (seen) { float al = a.alpha; a.plain(); a.come = live ? Math.min(1, age * 1.6f) : Math.min(1, age * 2.4f); a.alpha = 0.95f; for (int i = -2; i <= 2; i++) blue(a, "dab", x + i * 34 * k, y + 1 * k, k * 1.25f); a.plain(); a.alpha = al; }
             a.put("print_" + Who.SHOE[Trace.shoe(t)] + (Trace.soot(t) ? "_soot" : "_wet"), x, y, kk, flip, 0); a.plain();
             if (live && !seen) { a.lit = 1; a.tint = Art.INK; a.put("cross", x + 40 * k, y - 26 * k, k * 0.62f); a.plain(); }
@@ -380,7 +398,7 @@ public final class Play {
     }
     private void things(Art a, float k) {
         for (int i = 0; i < night.things.size(); i++) {
-            if (night.kind == Night.RELAY) { a.plain(); a.mark = 1; a.ghost = 0.6f; a.alpha = 0.5f + 0.2f * (float) Math.sin(time * 2.5f); a.put("thing_" + night.things.get(i), px(House.LEFT[2] + 92), py(House.floor(5) - 4), k * 0.86f); a.plain(); continue; }
+if (night.kind == Night.RELAY) { if (i == 0) tub(a, k); continue; }
             int r = thingRoom(i, phase == NIGHT ? null : null); if (phase == NIGHT || phase == SOLVED) { r = night.rooms.get(i); boolean gone = false; for (Walker w : walkers) if (w.thing.equals(night.things.get(i))) { if (w.carries) { gone = true; r = w.done ? last(routeOf(w.who)) : -1; } } if (gone && (r < 0 || night.kind == Night.FIND)) continue; if (!gone && night.kind == Night.QUIET) for (Walker w : walkers) if (w.thing.equals(night.things.get(i)) && w.carries && w.done) r = last(routeOf(w.who)); }
             float x = px(Walker.thingX(r)), y = py(Walker.thingY(r)); a.plain(); boolean there = phase == NIGHT || phase == SOLVED || night.kind == Night.QUIET;
             if (night.kind == Night.QUIET && r == House.ORGAN) { x = px(House.LEFT[2] + 90 + i * 70); }
@@ -390,7 +408,21 @@ public final class Play {
             if (!there) a.put("what", x, y - 40 * k, k * 0.8f);
         }
     }
+    /** The way of the bathtub, room by room, and the tub itself while the night is played. */
+    private void tub(Art a, float k) {
+        float x = 772, y = House.floor(5); int n = night.rooms.size(); boolean live = phase == NIGHT || phase == SOLVED; float at = live ? Math.max(0, Math.min(n, walkers.isEmpty() ? 0 : walkers.get(0).clock / Walker.PASS)) : 0;
+        if (!live) for (int i = 0; i < n; i++) {
+            int r = night.rooms.get(i); float x1 = mid(r), y1 = House.floor(r) - 40, d = (float) Math.hypot(x1 - x, y1 - y + 40);
+            for (float q = 0; q < d; q += 17) { a.plain(); a.alpha = 0.55f; a.put("dab", px(x + (x1 - x) * q / d), py(y - 40 + (y1 - y + 40) * q / d), k * 0.6f); } x = x1; y = y1 + 40;
+            boolean taken = false; for (Route o : routes) taken |= last(o) == r;
+            if (!taken) { a.plain(); a.alpha = 0.6f + 0.25f * (float) Math.sin(time * 2.6f - i * 0.5f); a.mark = 1; a.put("blot463", px(x1), py(y1), k * 0.7f); a.plain(); a.put("what", px(x1), py(y1), k); }
+        }
+        x = 772; y = House.floor(5); int i = (int) at; float f = at - i; f = f * f * (3 - 2 * f);
+        if (i > 0) { int r = night.rooms.get(Math.min(n, i) - 1); x = mid(r); y = House.floor(r); } if (i < n) { int r = night.rooms.get(i); x += (mid(r) - x) * f; y += (House.floor(r) - y) * f - 26 * (float) Math.sin(f * 3.14f); }
+        a.plain(); a.mark = 0.9f; if (!live) { a.ghost = 0.6f; a.alpha = 0.7f; } a.put("thing_bathtub", px(x), py(y - 4), k * 0.86f); a.plain();
+    }
     private void sleepers(Art a, float k) {
+        if (night.past && night.shut.isEmpty()) a.put(time % 5 < 0.25f || time % 5 > 0.4f && time % 5 < 0.65f ? "dog_bark" : "dog_sit", px(845), py(House.floor(14) - 3), k * 0.8f);
         for (Who w : people()) {
             Route r = routeOf(w); boolean up = r != null || drag != null && drag.who == w && moved; if (up && (phase != NIGHT && phase != SOLVED || started(w))) continue;
             if (night.kind == Night.QUIET && w.id.equals("bell") && !night.shut.isEmpty()) continue;
@@ -418,7 +450,7 @@ public final class Play {
                 else if (w == House.LADDER) { xs = new float[]{x, 33, 33, tx}; ys = new float[]{py0, py0, ty, ty}; }
                 else if (w == House.LIFT) { xs = new float[]{x, 1037, 1037, tx}; ys = new float[]{py0, py0, ty, ty}; }
                 else { xs = new float[]{x, tx}; ys = new float[]{py0, ty}; }
-                for (int j = 1; j < xs.length; j++) { float d = (float) Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]); for (float s = 0; s < d; s += 15) { float f = s / d; a.plain(); a.alpha = faded ? 0.4f : 0.85f; float z = 0.62f + 0.14f * (float) Math.sin(n++ * 1.7f); blue(a, "dab", px(xs[j - 1] + (xs[j] - xs[j - 1]) * f), py(ys[j - 1] + (ys[j] - ys[j - 1]) * f), k * z); } }
+                for (int j = 1; j < xs.length; j++) { float d = (float) Math.hypot(xs[j] - xs[j - 1], ys[j] - ys[j - 1]); for (float s = 0; s < d; s += 15) { float f = s / d; a.plain(); a.alpha = faded ? 0.4f : 0.85f; float z = 0.78f + 0.14f * (float) Math.sin(n++ * 1.7f); blue(a, "dab", px(xs[j - 1] + (xs[j] - xs[j - 1]) * f), py(ys[j - 1] + (ys[j] - ys[j - 1]) * f), k * z); } }
                 x = tx;
             }
             a.plain(); int e = last(r); boolean held = r == drag; float ex = r.path.size() > 1 ? endX(r) : bedX(r.who), bob = held ? -6 * Math.abs((float) Math.sin(time * 9)) : 0;
@@ -451,6 +483,7 @@ public final class Play {
     // For checks: the middle of a room and of a bed, in pixels.
     public float[] roomAt(int r) { return new float[]{px(mid(r)), py(House.floor(r) - 100)}; }
     public float[] bedAt(Who w) { return new float[]{px(bedX(w)), py(House.floor(w.home) - 50)}; }
+    public float[] clueAt(int t) { return new float[]{px(traceX(t)), py(midY(t))}; }
     public int phase() { return phase; }
     public Night night() { return night; }
 }
