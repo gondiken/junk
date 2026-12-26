@@ -1,0 +1,79 @@
+SOUNDS OF TRAVEL IN STYLE
+
+The tunes are our own. They are played on single notes of the sound font FluidR3 GM by Frank Wen (MIT licence).
+
+The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
+package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
+
+Sounds used: bell-desk, car_engine-start, door-slide, drip-plink, goat-bleat, hat-closed, kick-soft, knock-soft, paper-page, pencil-write, pop-soft, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-brush, sofa-sit, sparkle-magic, stamp-press, stapler-press, step-snow, swing-creak, swipe-cloth, tap-soft, toggle-latch, waves-sand, whoosh-soft
+
+Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
+
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> hat-closed, rim-click, shaker-tick
+- "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> whoosh-soft
+- "whoosh_med_low.wav (by DJT4NN3R)" by DJT4NN3R (CC0 1.0), <https://freesound.org/people/DJT4NN3R/sounds/449995> -> whoosh-soft
+- "Deep Whoosh #1 (by Kinoton)" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/351256> -> whoosh-soft
+- "Whoosh Bamboo 1 (by Sadiquecat)" by Sadiquecat (CC0 1.0), <https://freesound.org/people/Sadiquecat/sounds/706676> -> whoosh-soft
+- "whoosh+boom.wav (by Capashen)" by Capashen (CC0 1.0), <https://freesound.org/people/Capashen/sounds/118934> -> whoosh-soft
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click
+- "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783> -> whoosh-soft
+- "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879> -> whoosh-soft
+- "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886> -> whoosh-soft
+- "Pencil #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-2-s3233.html> -> pencil-write
+- "Pencil, signature #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-2-s3237.html> -> pencil-write
+- "Pencil, signature #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-1-s3236.html> -> pencil-write
+- "Small ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-ratchet-s0794.html> -> ratchet-wrench
+- "Large ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/large-ratchet-s0795.html> -> ratchet-wrench
+- "Leather Sofa, Sit Down, Stand Up" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/397847/> -> sofa-sit
+- "Swing, very loaded" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/swing-very-loaded-s1093.html> -> swing-creak
+- "Dwarf goat bleating" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/dwarf-goat-bleating-s0880.html> -> goat-bleat
+- "Bleating Goat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/bleating-goat-1-s0279.html> -> goat-bleat
+- "Big diesel engine" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/big-diesel-engine-s0967.html> -> car_engine-start
+- "Car, Starting and Departure" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/car-starting-and-departure-s0189.html> -> car_engine-start
+- "Small gasoline engine" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-gasoline-engine-s0966.html> -> car_engine-start
+- "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html> -> waves-sand
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

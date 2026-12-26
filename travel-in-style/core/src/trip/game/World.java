@@ -72,6 +72,8 @@ public final class World {
     void lost() { for (Pic p : pics()) p.lost(); if (land != null) for (Pic p : land.all()) p.lost(); if (next != null) for (Pic p : next.all()) p.lost(); canvas = null; }
     private List<Pic> pics() { List<Pic> l = new ArrayList<Pic>(); l.add(parts); l.add(bus); l.add(lens); l.add(grain); l.add(cave); for (Pic p : who) if (p != null) l.add(p); for (Pic p : thumb) l.add(p); return l; }
 
+    /** Everybody in the picture, a bit each. */
+    int mask() { int m = 0; for (Body b : bodies) if (b.who < 29) m |= 1 << b.who; if (emilShown) m |= 1; return m; }
     public Pic picture(int w) { return who[w == Story.YOU ? 31 : w]; }
     public Body body(int w) { if (w == Story.YOU) return driver; for (Body b : bodies) if (b.who == w) return b; return w == emil.who ? emil : null; }
     public Body add(int w) { Body b = body(w); if (b == null) { b = new Body(w, picture(w)); b.pic.ask(platform); bodies.add(b); } return b; }

@@ -174,6 +174,9 @@ public final class App {
             coach(dt);
         } else { page.age += dt; page.step(dt); w.time += dt; }
         wash(dt);
+        if (now instanceof Dance) sound.band(w.mask(), 12, 2);
+        else if (t == null) sound.band(0, 0, 3);
+        else sound.band(w.mask(), World.landOf(w.land.name), w.inCave ? 4 : w.speed > 330 || now instanceof Say && ((Say) now).close ? 1 : 0);
         buttons.clear();
         w.draw(gl);
         for (World.Body b : ghosts) w.person(b);
@@ -1171,7 +1174,6 @@ public final class App {
             w.homeward = k != null && save.part == 1;
             if (k != null) { story = chapter[save.part]; t = k; place(); w.emilShown = k.emilAboard; t = null; }
             w.setAt = -9999;
-            sound.band(0, 0, 0);
         }
         void step(float dt) { w.speed += (150 - w.speed) * dt; }
         public void act(String n) {
