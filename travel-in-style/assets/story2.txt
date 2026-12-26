@@ -563,9 +563,9 @@ emil+sad: There's a letter from a museum. They want our bus!
 josef+wow: In a MUSEUM? She'd never drive again!
 
 scene goal2
-emil: Lukas is waiting at the last stop. If nine people need this bus, we keep her.
+emil: Lukas is waiting at the last stop. If we haven't helped nine people by then, the museum gets her!
 [leopold=B] emil: And I need somebody for my job. Leopold has got a bus of his own now.
-emil+glad: Everybody we help will want to ride again. Let's help nine!
+emil+glad: Off we go! Who's first?
 
 scene sea
 bruno: One ticket to the village, please.

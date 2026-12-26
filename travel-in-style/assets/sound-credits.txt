@@ -1,21 +1,24 @@
 SOUNDS OF TRAVEL IN STYLE
 
-The tunes are our own. They are played on single notes of the sound font FluidR3 GM by Frank Wen (MIT licence).
+The tunes are our own. They are played on recorded notes of real instruments from "tonejs-instruments" by Nicholaus P. Brosowsky
+(https://github.com/nbrosowsky/tonejs-instruments), whose samples come from public domain sources and are under the licence
+Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). They were taken from the npm packages
+tonejs-instrument-*-mp3, then shortened, filtered and made equally loud by art/sounds.py. Instruments used: bass-electric, bassoon, cello, clarinet, contrabass, french-horn, guitar-acoustic, guitar-electric, guitar-nylon, harmonium, harp, organ, piano, saxophone, trombone, trumpet, tuba
 
 The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
 package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
 
-Sounds used: bell-desk, car_engine-start, door-slide, drip-plink, goat-bleat, hat-closed, kick-soft, knock-soft, paper-page, pencil-write, pop-soft, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-brush, sofa-sit, sparkle-magic, stamp-press, stapler-press, step-snow, swing-creak, swipe-cloth, tap-soft, toggle-latch, waves-sand, whoosh-soft
+Sounds used: bell-desk, car_engine-start, clap-group, conga-open, crash-dark, door-slide, drip-plink, goat-bleat, hat-closed, hat-open, kick-deep, kick-punch, knock-soft, note-cowbell, paper-page, pencil-write, pop-soft, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-tight, sofa-sit, stamp-press, stapler-press, step-snow, swing-creak, swipe-cloth, tambourine-hit, tap-soft, toggle-latch, tom-floor, waves-sand, whoosh-soft
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
 
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> hat-closed, rim-click, shaker-tick
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> clap-group, conga-open, hat-closed, hat-open, rim-click, shaker-tick, tambourine-hit, tom-floor
 - "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> whoosh-soft
 - "whoosh_med_low.wav (by DJT4NN3R)" by DJT4NN3R (CC0 1.0), <https://freesound.org/people/DJT4NN3R/sounds/449995> -> whoosh-soft
 - "Deep Whoosh #1 (by Kinoton)" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/351256> -> whoosh-soft
 - "Whoosh Bamboo 1 (by Sadiquecat)" by Sadiquecat (CC0 1.0), <https://freesound.org/people/Sadiquecat/sounds/706676> -> whoosh-soft
 - "whoosh+boom.wav (by Capashen)" by Capashen (CC0 1.0), <https://freesound.org/people/Capashen/sounds/118934> -> whoosh-soft
-- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> crash-dark, hat-closed, hat-open, kick-deep, kick-punch, rim-click, snare-tight, tom-floor
 - "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783> -> whoosh-soft
 - "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879> -> whoosh-soft
 - "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886> -> whoosh-soft
