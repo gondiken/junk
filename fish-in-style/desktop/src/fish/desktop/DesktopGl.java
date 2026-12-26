@@ -60,29 +60,41 @@ public final class DesktopGl implements Gl {
         return im;
     }
 
-    public int program(String v, String f, String[] a) { return prog(v, f, a); }
+    /** A phone has no drawing at hand while it handles a finger or a button; a desktop would not notice. */
+    private static void drawing() {
+        boolean game = false;
+        for (StackTraceElement e : new Throwable().getStackTrace()) {
+            if (!e.getClassName().equals("fish.game.App")) continue;
+            String m = e.getMethodName();
+            if (m.equals("frame") || m.equals("created") || m.equals("resized")) return;
+            game = true;
+        }
+        if (game) throw new IllegalStateException("Drawing outside a picture: fails on a phone");
+    }
+
+    public int program(String v, String f, String[] a) { drawing(); return prog(v, f, a); }
     public int uniform(int p, String n) { return uni(p, n); }
-    public void use(int p) { useP(p); }
+    public void use(int p) { drawing(); useP(p); }
     public void set1(int l, float a) { u1(l, a); }
     public void set4(int l, float a, float b, float c, float d) { u4(l, 1, new float[]{a, b, c, d}); }
     public void set4v(int l, int n, float[] v) { u4(l, n, v); }
     public void setMatrix(int l, float[] m) { um(l, m); }
     public void sampler(int l, int u) { ui(l, u); }
-    public int buffer(float[] d, int n, boolean ch) { return buf(-1, d, n); }
+    public int buffer(float[] d, int n, boolean ch) { drawing(); return buf(-1, d, n); }
     public void update(int b, float[] d, int n) { buf(b, d, n); }
-    public int indices(int[] d) { return ibuf(d); }
-    public void delete(int b) { del(b); }
+    public int indices(int[] d) { drawing(); return ibuf(d); }
+    public void delete(int b) { drawing(); del(b); }
     public void bind(int b, int first, int[] s, boolean per) { bindB(b, first, s, per); }
     public void unbind(int first) { unb(first); }
     private boolean count(int n) { draws++; corners += n; return !skip; }
     public void triangles(int f, int n) { if (count(n)) arr(0, f, n); }
     public void strip(int f, int n) { if (count(n * 3)) arr(1, f, n); }
     public void indexed(int b, int n, int k) { if (count(n * Math.max(1, k))) idx(b, n, k); }
-    public int texture(int w, int h, int l, byte[] d, boolean rep, boolean mips) { return tex(w, h, l, d, rep, mips); }
+    public int texture(int w, int h, int l, byte[] d, boolean rep, boolean mips) { drawing(); return tex(w, h, l, d, rep, mips); }
     public void bindTexture(int u, int t, boolean ar) { bindT(u, t, ar); }
-    public void deleteTexture(int t) { delT(t); }
-    public int[] target(int w, int h) { int[] o = new int[4]; tgt(w, h, o); return o; }
-    public void dropTarget(int[] t) { delT(t[1]); delT(t[2]); }
+    public void deleteTexture(int t) { drawing(); delT(t); }
+    public int[] target(int w, int h) { drawing(); int[] o = new int[4]; tgt(w, h, o); return o; }
+    public void dropTarget(int[] t) { drawing(); delT(t[1]); delT(t[2]); }
     public void into(int[] t) { intoT(t == null ? -1 : t[0]); }
     public void viewport(int w, int h) { view(w, h); }
     public void clear(float r, float g, float b) { draws = corners = 0; clr(r, g, b); }

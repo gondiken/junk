@@ -23,6 +23,7 @@ public final class Brush {
     private int n, buffer = -1, bound = -1;
     private final int[] sheets = new int[Assets.SHEETS.length];
     private final int[] fish = new int[64];
+    private final boolean[] wanted = new boolean[64];
     private int w, h;
     /** What comes next: how bright, how solid, how much of the bones, how far out of focus. */
     public float gain = 1, cover = 1, bones, soft, fill, along, flutter, phase;
@@ -45,26 +46,35 @@ public final class Brush {
         java.util.Arrays.fill(fish, -1);
     }
 
-    /** Has a species' own print ready; it stays until dropped. */
-    public void ready(int kind) {
-        if (fish[kind] >= 0) return;
+    /**
+     * Has a species' own print ready from the next picture on, until dropped. Safe to call while a finger is being
+     * handled: phones only take pictures in on the thread that draws, and elsewhere quietly hand back a wrong one.
+     */
+    public void ready(int kind) { wanted[kind] = true; }
+
+    public void drop(int kind) { wanted[kind] = false; }
+
+    private void load(int kind) {
         int[] z = new int[2];
         byte[] d = Assets.source.picture("fish/" + Kind.ALL[kind].name.toLowerCase(java.util.Locale.ROOT) + ".png", z);
         fish[kind] = gl.texture(z[0], z[1], 1, d, false, true);
+        wanted[kind] = true;
     }
 
-    public void drop(int kind) {
-        if (fish[kind] < 0) return;
-        gl.deleteTexture(fish[kind]);
-        fish[kind] = -1;
-    }
-
+    /** Starts a picture; only on the thread that draws. */
     public void begin(int w, int h) {
         this.w = w;
         this.h = h;
         n = 0;
         bound = -1;
         plain();
+        for (int k = 0; k < Kind.ALL.length; k++) {
+            if (wanted[k] && fish[k] < 0) load(k);
+            else if (!wanted[k] && fish[k] >= 0) {
+                gl.deleteTexture(fish[k]);
+                fish[k] = -1;
+            }
+        }
     }
 
     /** Units from now on: pixel = unit * zoom + offset. */
@@ -93,7 +103,7 @@ public final class Brush {
     }
 
     public void fishSheet(int kind) {
-        ready(kind);
+        if (fish[kind] < 0) load(kind);
         sheet(fish[kind]);
     }
 
