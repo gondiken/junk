@@ -71,9 +71,11 @@ public final class Rules {
     public static final int W_HAND = 0, W_ARM = 1, W_BARN = 2, W_ROAD = 3, W_MIND = 4, W_WALL = 5, W_WORK = 6, W_FAIR = 7, W_WILL = 8, WAYS = 9;
     /** Inventions that open the second, third and fourth age. */
     public static final int[] AGE = {0, 6, 13, 21};
-    public static final int MOST = 12;
+    public static final int MOST = 16;
+    /** From this size on a town is a city: a quarter more threads and ideas, and every size counts two stars. */
+    public static final int CITY = 6;
     /** Stars a town gives for its size: one for each, and from the seventh on two. */
-    public static int stars(int size) { return size + Math.max(0, size - 6); }
+    public static int stars(int size) { return size + Math.max(0, size - CITY + 1); }
 
     // ---- Honours and fairs -------------------------------------------------------------------------------------------------------------------
     public static final int H_ROAD = 0, H_BOOK = 1, H_EYE = 2, H_SWORD = 3, H_DYE = 4, HONOURS = 5, HONOUR_STARS = 2;

@@ -60,6 +60,8 @@ public final class Mind {
         boolean war = prey >= 0;
         for (int o = 0; o < w.players; o++) if (o != me && w.p[o].alive && q.met[o] && w.war(me, o)) war = true;
         if (war) for (World.Unit u : w.units) if (u.owner == me && !u.acted && w.trainCost(u) > 0 && w.trainCost(u) * 2 < q.threads) return w.train(me, u);
+        // Much more than the hands can use, or the end is near: a festival.
+        if (left <= 5 || q.threads > 2.5f * q.income) for (int i = 0; i < w.towns.size(); i++) { World.Town v = w.towns.get(i); if (v.owner == me && w.may(me, v.at, FESTIVAL) && w.cost(me, v.at, FESTIVAL) <= q.threads) return w.weave(me, v.at, FESTIVAL) > 0; }
         return q.study >= 0 && left > 4 && w.rushCost(me) < q.threads * (0.45f + 0.25f * t[LEARN]) && w.rush(me);
     }
 

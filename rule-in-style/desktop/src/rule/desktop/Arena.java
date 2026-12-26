@@ -10,7 +10,7 @@ import rule.sim.World;
 
 /** Computer players against each other: Arena GAMES WIDTH HEIGHT PLAYERS COUNTRY(-1 all) ROWS GOAL [temper]. How games go, who wins and how; with "temper" everybody plays the way of their people. */
 public final class Arena {
-    static final String[] NAME = {"even", "grow", "spread", "army", "learn", "wonder", "trade", "calm", "careless"};
+    static final String[] NAME = {"even", "grow", "spread", "army", "learn", "wonder", "trade", "calm", "careless", "tall"};
     static float[] kind(int k) {
         float[] t = Mind.even();
         if (k == 1) { t[Mind.GROW] = 1.6f; t[Mind.SPREAD] = 0.6f; }
@@ -19,6 +19,7 @@ public final class Arena {
         if (k == 4) t[Mind.LEARN] = 1.7f;
         if (k == 5) t[Mind.WONDER] = 2;
         if (k == 6) { t[Mind.TRADE] = 2; t[Mind.HONOUR] = 1.5f; }
+        if (k == 9) { t[Mind.SPREAD] = 0.5f; t[Mind.GROW] = 0.8f; }
         if (k == 7) { t[Mind.ARMY] = 0.3f; t[Mind.BOLD] = 0.2f; }
         return t;
     }
@@ -26,10 +27,13 @@ public final class Arena {
 
     public static void main(String[] a) throws Exception {
         final int games = i(a[0]), w = i(a[1]), h = i(a[2]), n = i(a[3]), land = i(a[4]), rows = i(a[5]), goal = i(a[6]);
+        // KINDS=1,2,0 lets only these kinds play, in turn.
+        final String[] only = System.getenv("KINDS") == null ? null : System.getenv("KINDS").split(",");
         final boolean temper = a.length > 7;
         final int[] won = new int[NAME.length], sat = new int[NAME.length], folkWon = new int[6], folkSat = new int[6];
         final double[] sums = new double[WHAT.length];
         final int[] knew = new int[LEARNINGS], chose = new int[WAYS], choseWon = new int[WAYS], line = new int[6], lineWon = new int[6], crafts = new int[4], craftsWon = new int[4];
+        final double[][] by = new double[NAME.length][10];
         final double[][] curve = new double[24][9];
         Thread[] ts = new Thread[4];
         for (int c = 0; c < 4; c++) {
@@ -40,7 +44,7 @@ public final class Arena {
                     World o = Land.make(w, h, n, land < 0 ? g % 6 : land, g + 1, rows, goal, 0);
                     Mind[] m = new Mind[n];
                     int[] k = new int[n];
-                    for (int i = 0; i < n; i++) { o.p[i].people = (g + i * (1 + g / 6 % 2 * 4)) % 6; k[i] = r.nextInt(NAME.length); m[i] = new Mind(i, temper ? Mind.temper(o.p[i].people) : kind(k[i]), k[i] == 8 && !temper ? 0.4f : 1, g + i); }
+                    for (int i = 0; i < n; i++) { o.p[i].people = (g + i * (1 + g / 6 % 2 * 4)) % 6; k[i] = only == null ? r.nextInt(NAME.length) : Integer.parseInt(only[(g + i) % only.length]); m[i] = new Mind(i, temper ? Mind.temper(o.p[i].people) : kind(k[i]), k[i] == 8 && !temper ? 0.4f : 1, g + i); }
                     o.start();
                     o.news = new ArrayList<int[]>();
                     double[] s = new double[WHAT.length];
@@ -75,6 +79,7 @@ public final class Arena {
                             for (int x = 0; x < 6; x++) if (o.p[i].knows(x * 6 + 3)) { line[x]++; if (i == q) lineWon[x]++; }
                             for (World.Town v : o.towns) if (v.owner == i) { crafts[v.craft & 3]++; if (i == q) craftsWon[v.craft & 3]++; }
                         }
+                        for (int i = 0; i < n; i++) { double[] v = by[k[i]]; int[] z = o.sources(i); for (int x = 0; x < 6; x++) v[x] += z[x]; v[6] += o.count(i); for (World.Town y : o.towns) if (y.owner == i) v[7] += y.size; v[8] += o.p[i].inventions(); v[9] += o.p[i].festivals; }
                         won[k[q]]++; folkWon[o.p[q].people]++;
                         for (int t = 0; t < 24; t++) for (int i = 0; i < 9; i++) curve[t][i] += cv[t][i];
                     }
@@ -88,6 +93,7 @@ public final class Arena {
         if (!temper) { for (int k = 0; k < NAME.length; k++) System.out.printf("%s %d%%  ", NAME[k], sat[k] == 0 ? 0 : 100 * won[k] / sat[k]); System.out.println("(even share " + 100 / n + "%)"); }
         for (int k = 0; k < 6; k++) System.out.printf("%s %d%%  ", new String[]{"fox", "ram", "crane", "turtle", "wolf", "peacock"}[k], folkSat[k] == 0 ? 0 : 100 * folkWon[k] / folkSat[k]);
         System.out.println();
+        for (int k = 0; k < NAME.length && !temper; k++) if (sat[k] > 0) { System.out.printf("  %-9s", NAME[k]); String[] x = {"towns", "sights", "wonders", "honours", "prizes", "friends", "count", "size", "inventions", "festivals"}; for (int i = 0; i < 10; i++) System.out.printf("%s %.1f  ", x[i], by[k][i] / (i == 7 ? by[k][6] : sat[k])); System.out.println(); }
         System.out.println("known at the end, % of players:");
         for (int l = 0; l < 6; l++) { for (int x = 0; x < 6; x++) System.out.printf("%4d", 100 * knew[l * 6 + x] / games / n); System.out.printf("   won %d%% of those who went on%n", line[l] == 0 ? 0 : 100 * lineWon[l] / line[l]); }
         System.out.print("ways, chosen and won: ");

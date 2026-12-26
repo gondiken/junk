@@ -209,7 +209,7 @@ public final class World {
         Player q = p[who];
         if (kind >= UNIT) {
             int k = kind - UNIT, c = COST[k];
-            if (k == FOUNDER) return c + 5 * Math.max(0, count(who) - 1);
+            if (k == FOUNDER) { int n = Math.max(0, count(who) - 1); return c + 2 * n * (n + 1); }
             if (k == SCOUT) return c;
             if (q.people == WOLF) c--;
             if (q.way[W_ARM]) c -= 2;
@@ -219,7 +219,7 @@ public final class World {
             return Math.max(3, c);
         }
         if (kind >= WONDER) { int c = WONDER_COST[kind - WONDER], off = (q.knows(MASONS) ? 20 : 0) + (q.way[W_WORK] ? 25 : 0) + (q.dye[BROWN] ? 10 : 0); return c * (100 - off) / 100; }
-        if (kind == FESTIVAL) return 30 + 10 * q.festivals;
+        if (kind == FESTIVAL) return 40 + 12 * q.festivals;
         if (kind == RICH) { int n = 0; if (at >= 0 && of[at] >= 0) for (int i = 0; i < of.length; i++) if (of[i] == of[at] && rich[i]) n++; return (at >= 0 && work[at] >= MILL ? 24 : 15) + 3 * n - (q.dye[BROWN] ? 1 : 0); }
         int c = WORK_COST[kind];
         if (kind == ROAD) return c;
@@ -258,6 +258,8 @@ public final class World {
 
     public boolean mayWonder(int who, int wonder) { return p[who].knows(WONDER_NEEDS[wonder]); }
 
+    /** The size a town needs for this. */
+    public static int sizeFor(int kind) { return kind == THEATRE ? 5 : kind == MONUMENT || kind == FESTIVAL ? CITY : 1; }
     /** Whether a player may weave this here now (threads aside). */
     public boolean may(int who, int at, int kind) {
         if (at < 0 || !p[who].seen[at]) return false;
@@ -288,7 +290,7 @@ public final class World {
             return u == null && (k == FOUNDER || k == SCOUT || army(who) < room(who)) && !(k == FOUNDER && (towns.get(t).size < 2 || rules(FEW) && count(who) >= 3));
         }
         if (kind == FEAST) return t >= 0 && q.knows(FEASTS) && !towns.get(t).held && towns.get(t).size < MOST;
-        if (kind == FESTIVAL) return t >= 0 && q.age() > 1 && !towns.get(t).held;
+        if (kind == FESTIVAL) return t >= 0 && q.age() > 1 && !towns.get(t).held && towns.get(t).size >= CITY;
         if (kind == WALL) return t >= 0 && q.knows(SHIELDS) && !towns.get(t).wall;
         if (kind == RICH) return t < 0 && work[at] > 0 && work[at] < WORKS && MORE[work[at]] != null && !rich[at] && q.age() > 0;
         if (kind == TOWN || t >= 0 || work[at] != 0) return false;
@@ -298,6 +300,7 @@ public final class World {
             if (kind <= DYEWORKS) return workOf(item[at]) == kind;
             if (item[at] != NONE) return false;
             if (single(kind) && has(of[at], kind)) return false;
+            if (towns.get(of[at]).size < sizeFor(kind)) return false;
             if (kind == HARBOUR) return land[at] != HILL && shore(at);
             if (kind == PLOT) return land[at] == GRASS;
             return land[at] == GRASS || land[at] == SAND || kind == SAWMILL && land[at] == FOREST;
@@ -529,7 +532,7 @@ public final class World {
         look(t.owner, t.at, r + 1);
     }
 
-    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 2) * pace / 100 * (100 + 7 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] ? 15 : 0)) / 100; }
+    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 3) * pace / 100 * (100 + 10 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] && t.size > 4 ? 25 : 0)) / 100; }
     /** Turns until a town grows at today's pace. */
     public int turnsTo(Town t) { int left = need(t) - t.food; return left <= 0 ? 1 : (left + Math.max(1, t.gFood) - 1) / Math.max(1, t.gFood); }
 
@@ -1064,7 +1067,7 @@ public final class World {
         return s;
     }
     /** Every soldier takes a thread a turn; the first three do it for nothing. */
-    public int upkeep(int who) { int n = army(who); return Math.max(0, n - 3) + Math.max(0, n - 8); }
+    public int upkeep(int who) { int n = army(who), k = Math.max(0, count(who) - 3); return Math.max(0, n - 3) + Math.max(0, n - 8) + k * (k + 3) / 2; }
     private void total(int who) {
         Player q = p[who];
         q.income = 2 + q.extra; q.food = 0; q.ideas = 1 + q.extra;
@@ -1075,7 +1078,8 @@ public final class World {
             t.gFood += 2 + (q.knows(HARVEST) ? 3 : 0) + (holds(who, WHEEL) ? 2 : 0);
             t.gThreads += 1 + t.size / 4 + t.shop + (t.capital ? 1 : 0) + (t.craft == C_TRADE ? 3 : 0) + (q.way[W_WALL] && t.wall ? 2 : 0);
             if (t.joined && !t.capital) t.gThreads += 1 + (q.way[W_ROAD] ? 2 : 0) + (q.dye[YELLOW] ? 1 : 0) + (holds(who, INN) ? 1 : 0);
-            t.gIdeas += 1 + (t.capital ? 1 : 0) + t.size / 4 + (t.craft == C_LEARN ? 4 : 0) + (q.dye[BLUE] ? 1 : 0) + (q.way[W_MIND] ? 1 : 0) + (q.people == CRANE ? t.size / 3 : 0);
+            t.gIdeas += 1 + (t.capital ? 1 : 0) + t.size / 4 + (t.craft == C_LEARN ? 4 : 0) + (q.dye[BLUE] ? 1 : 0) + (q.way[W_MIND] ? t.size >= CITY ? 4 : 1 : 0) + (q.people == CRANE ? t.size / 3 : 0);
+            if (t.size >= CITY) { t.gThreads += t.gThreads / 4; t.gIdeas += t.gIdeas / 4; }
             // A town that has just been taken has to be mended first.
             if (t.mend > 0) { t.gFood = Math.min(2, t.gFood); t.gThreads = t.gIdeas = 0; }
             q.food += t.gFood; q.income += t.gThreads; q.ideas += t.gIdeas;
@@ -1128,7 +1132,7 @@ public final class World {
     public int[] sources(int who) {
         int[] s = new int[SOURCES];
         Player q = p[who];
-        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) { s[0] += Rules.stars(t.size); s[1] += t.stars + (q.way[W_FAIR] && t.size >= 6 ? 2 : 0); } }
+        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) { s[0] += Rules.stars(t.size); s[1] += t.stars + (q.way[W_FAIR] && t.size >= CITY ? 3 : 0); } }
         for (int i = 0; i < work.length; i++) if (work[i] >= GARDEN && work[i] <= MONUMENT && of[i] >= 0 && owner(i) == who) s[1] += work[i] == GARDEN ? 2 + (holds(who, TERRACES) ? 1 : 0) : work[i] == THEATRE ? 3 : work[i] == MONUMENT ? 4 : 0;
         for (int i = 0; i < wonders.length; i++) if (wonderBy[i] == who) s[2] += wonderStars() + (q.way[W_WORK] ? 2 : 0);
         for (int k = 0; k < HONOURS; k++) if (honour[k] == who) s[3] += HONOUR_STARS;
