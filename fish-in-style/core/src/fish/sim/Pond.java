@@ -752,6 +752,8 @@ public final class Pond {
                 f.answered = false;
                 f.bolts++;
                 t.goX = t.goY = 0;
+                // A swipe that comes late for the last dart is not one the wrong way for this one.
+                f.shaken = 0.12f;
             } else if (f.move != 'r' && f.answered && f.kind.moves.charAt((f.at + 1) % f.kind.moves.length()) != 'r') start(f, t, 'r');
             else next(f, t);
             runs = false;
