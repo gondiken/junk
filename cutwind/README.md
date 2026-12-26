@@ -63,5 +63,6 @@ key; an update must use the same key and a higher `VERSION_CODE`. The key is not
 - `./run.sh Monkey 270 585 1 300`: random fingers, for crashes. `./run.sh Glitch 8 30 out.png`: things that blink between frames
   (fluttering bows count too, so look at the pictures).
 - `cut.game.Pupil`: takes the lessons as seven pupils, from one who does the idea to one who never touches; the first three must
-  finish all, on tall and on short screens (its argument is the height), the others must be let go after 75 seconds. `cut.game.Truth who from to games`: checks the reasons against what can be seen
+  finish all, on tall and on short screens (its argument is the height), the others must be let go after 75 seconds.
+  `cut.game.Obey 540 960 .5 6` knows nothing but what the cards say; it must finish all four. `cut.game.Truth who from to games`: checks the reasons against what can be seen
   strand by strand; at least nine in ten should be true. `cut.game.Career over4 1 45` does nothing but the coach's first idea and must get stuck.

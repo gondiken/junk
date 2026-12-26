@@ -17,6 +17,7 @@ final class Drill {
         {"Not touching yet? Climb.", "Already cutting you? Let go."}, {"They learn moves you repeat.", "Eyes shut? Do something else."}};
     /** The hand that shows what to do: none, a drag up, across, a lift, to and fro, a drag down. */
     static final int NONE = 0, UP = 1, ACROSS = 2, LIFT = 3, SWING = 4, DOWN = 5;
+    private static final String CLIMB = "Not touching: climb!";
     /** Nobody is kept longer than this. */
     static final float LONGEST = 75;
 
@@ -38,7 +39,7 @@ final class Drill {
     /** The word on show and how long it has been there. */
     private String shown;
     private int shownHand;
-    private float standing, cutting, moving, touching;
+    private float standing, cutting, moving, touching, ready, apart;
     private int phase, round, climbs, lets;
     private boolean fast, hit;
     private static final int HOVER = 0, COME = 1, SAW = 2, LEAVE = 3;
@@ -85,16 +86,16 @@ final class Drill {
         Kite me = d.kites[0], it = d.kites[1];
         boolean x = d.cross[1];
         boolean mine = x && Duel.colour(me, d.fromA[1]) > 0.5f, theirs = x && Duel.colour(it, d.fromB[1]) > 0.5f, danger = theirs && !mine, cuts = mine && !theirs && d.hurtB[1] > 0.12f;
-        cutting = cuts ? 1 : cutting - real;
+        cutting = cuts ? 0.3f : cutting - real;
         held = finger ? held + real : 0;
         loose = finger ? 0 : loose + real;
-        if (kind == ABOVE) above(d, me, it, x, mine, theirs, cuts, finger);
+        if (kind == ABOVE) above(me, it, x, mine, theirs, cuts);
         else if (kind == LETGO || kind == WHEN) attack(m, d, me, it, x, danger, finger, real);
-        else if (kind == READ) read(m, me, it, cuts, finger, real);
+        else if (kind == READ) read(m, me, it, x, mine, theirs, cuts, finger, real);
         else fly(it, 6.8f + 0.6f * (float) Math.sin(time * 0.7f), 8.5f, 0.5f);
         if (saying > 0) { words = said; hand = NONE; }
-        // A word stays long enough to be read, unless it is time to let go or something was just done.
-        if (words != null && words.equals(shown) || shown == null || saying > 0 || hand == LIFT || standing > 0.9f) {
+        // A word stays long enough to be read, unless it is time to let go, something was just done, or it is no longer true.
+        if (CLIMB.equals(shown) && x || words != null && words.equals(shown) || shown == null || saying > 0 || hand == LIFT || standing > 0.9f) {
             if (words == null || !words.equals(shown)) standing = 0;
             shown = words;
             shownHand = hand;
@@ -104,12 +105,13 @@ final class Drill {
         }
     }
 
-    private void above(Duel d, Kite me, Kite it, boolean x, boolean mine, boolean theirs, boolean cuts, boolean finger) {
+    private void above(Kite me, Kite it, boolean x, boolean mine, boolean theirs, boolean cuts) {
         // The tortoise drifts, lower at first.
         fly(it, 6.3f + 0.9f * (float) Math.sin(time * 0.6f), (good == 0 ? 7 : 9.5f) + 0.5f * (float) Math.sin(time * 0.9f), 0.55f);
         float up = me.y - it.y;
-        if (cutting > 0 && up > 0) words = "Color on pale: it cuts!";
-        else if (up > 0 && mine && !theirs) { words = "Color on pale: now pull!"; hand = ACROSS; }
+        // A rule, not a report: it is still true while it is being read.
+        if (cutting > 0 && up > 0) words = "Color cuts pale!";
+        else if (up > 0 && mine && !theirs) { words = "Now pull across!"; hand = ACROSS; }
         else if (up < 1.2f && !(x && mine && !theirs)) {
             words = "Fly above their kite";
             hand = UP;
@@ -126,14 +128,17 @@ final class Drill {
     /** The tortoise comes from above and saws; in the second lesson it comes slowly every other time, so that there is time to climb. */
     private void attack(Match m, Duel d, Kite me, Kite it, boolean x, boolean danger, boolean finger, float real) {
         // A loose line is safe enough here to see that it helps.
-        it.bite = finger ? 1 : 0.25f;
+        it.bite = phase == HOVER || phase == LEAVE ? 0 : finger ? 1 : 0.25f;
         if (phase == HOVER) {
-            fly(it, 8.2f, Math.min(d.top - 1.5f, Math.max(10, me.y + 2.5f)), 0.7f);
-            words = finger ? "Here it comes" : "Hold and fly";
+            // Everyone starts from the same place, with room above and the lines apart.
+            float px = 3.6f, py = Math.min(8.5f, d.top - 4), dx = me.x - px, dy = me.y - py;
+            fly(it, 8.6f, py + 2.6f, 0.9f);
+            ready = finger && !x && dx * dx + dy * dy < 5 ? ready + real : 0;
+            words = !finger ? "Hold and fly" : ready > 0 ? "Here it comes" : "Fly to the pale kite";
             hand = finger ? NONE : SWING;
-            if (finger && me.y < 6.5f) { words = "Fly up again"; hand = UP; }
-            if (me.y > d.top - 2.4f) { words = "Come down a little"; if (t > 6) t = 6; }
-            else if (t > (round == 0 ? 2.2f : 1.4f) && (held > 0.5f && me.y > 6.5f || t > 7)) {
+            if (ready == 0) { aimX = px; aimY = py; }
+            if (ready > 0.6f && t > (round == 0 ? 2 : 1) || t > 9 && finger && !x) {
+                ready = 0;
                 phase = COME;
                 t = 0;
                 hit = false;
@@ -143,18 +148,19 @@ final class Drill {
                 m.looks[0].mend();
                 fast = kind == LETGO || climbs > lets;
                 sx = it.y;
-                slowed = 0;
+                slowed = apart = 0;
             }
             return;
         }
         if (phase == COME) {
             // Past the pupil's kite and above it, so that its colour lies on the pale end of the line.
-            if (fast) fly(it, me.x - 2.0f, me.y + 2.6f, 1); else fly(it, Math.max(1, me.x - 1.8f), Math.min(d.top - 1.8f, Math.max(sx, me.y + 1.6f)), 0.30f);
-            words = fast ? kind == WHEN ? "Fast!" : "It will cut you" : x ? "Higher! Get above" : "Not touching: climb!";
+            if (fast) fly(it, me.x - 2.0f, me.y + 2.6f, 1); else fly(it, Math.max(1, me.x - 1.8f), Math.min(d.top - 1.8f, Math.max(sx, me.y + 1.6f)), 0.17f);
+            if (!x) apart += real;
+            words = fast ? "Here it comes" : x ? "Higher!" : CLIMB;
             if (!fast) {
                 hand = UP;
                 sx = Math.max(sx - real * 0.3f, 6);
-                if (!danger && finger && held > 0.3f && me.y > it.y + 0.4f) {
+                if (!danger && finger && held > 0.3f && t > 0.8f && me.y > it.y + 0.4f) {
                     climbed();
                     return;
                 }
@@ -168,21 +174,21 @@ final class Drill {
             fly(it, me.x - 1.9f + 1.6f * s * (float) Math.cos(a), me.y + 2.8f + 1.6f * s * (float) Math.sin(a), 0.75f);
             if (finger && danger) {
                 hit = true;
-                words = kind == WHEN ? "It cuts: let go!" : "Let go!";
+                words = "Let go!";
                 hand = LIFT;
                 // Time nearly stops the first times, so that there is time to see it.
                 if (round < 2 && slowed < 3) { pace = 0.16f; slowed += real; }
                 else if (round < 4 && slowed < 1) { pace = 0.4f; slowed += real; }
             } else if (!finger) words = "Loose: hard to cut";
-            else { words = resting > 0 ? "Stay loose a moment" : "Let go!"; hand = LIFT; }
+            else { words = "Let go!"; hand = LIFT; }
             touching = x ? 0.5f : touching - real;
             if (!finger && touching > 0) resting += real;
-            if (hit && resting > 0.6f) {
+            if (hit && resting > 0.75f) {
                 leave();
-                if (kind == WHEN && !fast) say("Safe. Next time, climb!", 1.8f);
+                if (kind == WHEN && !fast) say(apart > 1.3f ? "Safe. Next time, climb!" : "Safe!", 1.6f);
                 else if (kind == WHEN && ++lets > 1) say("Safe!", 1);
                 else well(kind == WHEN ? "Yes! It touched you." : good == 0 ? "Good! Harder to cut." : "Good! Now fly again.");
-            } else if (!hit && t > 3 || !danger && t > 2.5f) leave();
+            } else if (!hit && t > 3 || !danger && t > (hit ? 6 : 2.5f)) leave();
             return;
         }
         fly(it, 8.2f, Math.min(d.top - 1.5f, me.y + 3), 1);
@@ -197,21 +203,24 @@ final class Drill {
 
     private void leave() { phase = LEAVE; t = 0; round++; }
 
-    private void read(Match m, Kite me, Kite it, boolean cuts, boolean finger, float real) {
+    private void read(Match m, Kite me, Kite it, boolean x, boolean mine, boolean theirs, boolean cuts, boolean finger, float real) {
         fly(it, 6.6f + 0.7f * (float) Math.sin(time * 0.5f), 8.5f + 0.5f * (float) Math.sin(time * 0.8f), 0.55f);
         float sure = m.beat.sure;
         if (good == 0) {
             words = "Swing left and right";
             hand = SWING;
             if (t > 12) words = "The same swing, again";
-            if (sure > 0.55f) { well("Eyes shut: it knows!"); t = 0; }
+            if (sure > 0.55f) { well("Eyes shut: it knows!"); saying = 1.1f; t = 0; }
         } else if (good == 1) {
             words = sure > 0.5f ? t < 3 ? "Now nothing cuts" : "Change your move!" : "Fly a new way";
             // Only flying on in a new way counts, not holding still.
             moving = sure < 0.35f && finger && me.speed() > 2 ? moving + real : moving;
             if (moving > 0.5f) well("Good! It lost you.");
         } else {
-            words = sure > 0.5f ? "Again? Change!" : me.y < it.y + 1.2f && !cuts ? "Get above and cut" : "Now cut!";
+            // The hard part is done; the cut itself should not take long.
+            it.tough = 0.4f;
+            above(me, it, x, mine, theirs, cuts);
+            if (sure > 0.5f) { words = "Again? Change!"; hand = NONE; }
         }
     }
 
@@ -225,7 +234,7 @@ final class Drill {
         } else if (kind == READ && good == 2) well("Cut! Well done.");
         else if (left == 0 && (kind == ABOVE || kind == MOVES)) {
             if (kind == ABOVE && !fromAbove) say("Good. Now from above", 1.8f); else well(good + 1 < need ? "Good! Once more" : "Well done!");
-        } else if (kind == ABOVE && fromAbove) say("One strand!", 0.9f);
+        }
     }
 
     private static void fly(Kite k, float x, float y, float most) {

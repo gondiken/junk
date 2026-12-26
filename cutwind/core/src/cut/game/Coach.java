@@ -121,6 +121,8 @@ final class Coach {
     }
 
     private void hide() {
+        // Whoever is still stuck needs to hear it again.
+        if (now == HIGH && !followed) left[HIGH]++;
         rest = now < BARE ? REST : AGAIN;
         now = -1;
     }

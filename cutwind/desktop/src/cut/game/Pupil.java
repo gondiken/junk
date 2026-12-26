@@ -44,6 +44,7 @@ public final class Pupil {
             if (how.equals("edge")) { tx = 0.5f; ty = 99; }
             else if (kind == Drill.LETGO || kind == Drill.WHEN) {
                 tx = 5; ty = 9 + (float) Math.sin(t);
+                if (m.drill.aimX > 0 && !wrong) { tx = m.drill.aimX; ty = m.drill.aimY; }
                 if (danger && !wrong) lift = true;
                 if (kind == Drill.WHEN && !d.cross[r] && it.x < 7.5f) { if (wrong) lift = true; else ty = it.y + 3; }
             } else if (kind == Drill.READ && (m.drill.good == 0 || wrong)) { tx = Math.sin(t * 6) > 0 ? 9 : 1; ty = 9; late = Math.min(late, 0.05f); }

@@ -370,7 +370,7 @@ final class Match implements Duel.Ear {
     /** Keeps the last seconds. */
     private void remember() {
         if (film == null) film = new Film(n);
-        film.keep(d, fought, burst, burstOf, force, clink);
+        film.keep(d, fought, burst, burstOf, force, clink, known() > 0.5f);
     }
 
     /** A look back is worth it while a reason is new, or when it has cost two kites in this match; twice in a match at most. */
@@ -408,6 +408,7 @@ final class Match implements Duel.Ear {
         film.show(d, shownAt, burst, burstOf, force, clink);
         for (int i = 0; i < n; i++) {
             looks[i].step(d.kites[i], 0, 0, stood > 0 ? real * 0.15f : real * 0.6f);
+            if (i > 0) { beasts[i].smug = film.knew; if (film.knew) looks[i].blink = -0.05f; }
             beasts[i].step(real, d.kites[i].x, d.kites[i].y, 0);
         }
         sky.step(real, 0.1f, 0.01f);

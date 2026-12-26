@@ -853,7 +853,8 @@ public final class App {
             // How the kites were cut, all told.
             int above = match.reasons[Why.OVER], low = match.reasons[Why.LOW];
             String say = above > 0 ? above + (above == 1 ? " cut from above" : " cuts from above") + (low > 0 ? ", " + low + " low" : "") : low > 0 ? low + (low == 1 ? " low cut" : " low cuts") : null;
-            if (say != null) print.card(art, plain, say, 5, roof() - 1.5f, 0.38f, 9, own(), INK, ease((t - 1.2f) / 0.3f));
+            print.card(art, plain, "You win!", 5, roof() - 1.45f, 0.5f, 9, own(), deep(own()), ease((t - 0.9f) / 0.3f));
+            if (say != null && above + low == match.won[0]) print.card(art, plain, say, 5, roof() - 2.65f, 0.38f, 9, own(), INK, ease((t - 1.2f) / 0.3f));
         }
         if (two && t > 2.3f) button(HOME, "back", 3.4f, 2.1f + floor(), 0.95f, 13);
     }
@@ -1093,6 +1094,9 @@ public final class App {
         else if (kind == Drill.ACROSS) x += -1.6f + 3.4f * go;
         else if (kind == Drill.SWING) { x += 1.8f * (float) Math.sin(clock * 5); in = 1; }
         else { float up = ease((t - 0.3f) / 0.2f); y += 0.7f * up; size *= 1 + 0.18f * up; }
+        // Never on the place where the lines meet.
+        float[] q = match.met();
+        if (q != null && q[1] < 7.5f && Math.abs(q[0] - 5) < 2.2f) x += q[0] < 5 ? 2.4f : -2.4f;
         Art.Cut c = art.get("hand");
         art.shade(c, x + 0.12f + (size - 1.15f) * 2, y - 0.15f - (size - 1.15f) * 2, size, 0.1f, 1, 0x1c1420, 0.35f * in);
         art.lay(c, plain, x, y, size, 0.1f, 1, 0xf6d3b4, 0xffffff, in);
@@ -1339,7 +1343,7 @@ public final class App {
         if (cover > 0.45f && coverWay != 0) { if (what != DOWN && match != null && state == FLY) match.touch(what, id, x, y); if (what != DOWN) { held = 0; leading = false; row = -1; } return; }
         if (what == DOWN) {
             int b = at(x, y);
-            if (state == FLY && match != null && paused) { if (b != OUT && b != SWITCH) { paused = false; b = NONE; } }
+            if (state == FLY && match != null && paused) { if (b != OUT && b != SWITCH) { paused = false; b = NONE; if (match.state == Match.LOOK) return; } }
             if (state == FLY && match != null && b == NONE) { match.touch(what, id, x, y); return; }
             // A drag may begin on the small mark on top as well: it only counts as a press when the finger leaves it at once.
             if (state == FLY && match != null && b == HOME) match.touch(what, id, x, y);
