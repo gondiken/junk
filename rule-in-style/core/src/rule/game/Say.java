@@ -9,6 +9,7 @@ public final class Say {
     private Say() { }
 
     static final String[] PEOPLE = {"Foxes", "Rams", "Cranes", "Turtles", "Wolves", "Peacocks"}, FOLKNAME = {"fox", "ram", "crane", "turtle", "wolf", "peacock"},
+        PEOPLE_BRIEF = {"Bales and big towns bring more", "Pastures feed more", "Four lines to the end, not three", "Nets and harbours give more", "Soldiers cost less, wins pay more", "Gardens and theatres cost less"},
         PEOPLE_DOES = {"Bales give 15 threads. Towns from size 3 earn 1 more", "Pastures give 1 food more", "Big towns have more ideas. Four lines to the end, not three", "Nets and harbours give 1 more", "Soldiers cost 1 less, and each win brings " + WOLF_THREADS + " threads", "Gardens and theatres cost a quarter less"},
         BEAST_NAME = {"Great Fox", "Great Ram", "Great Crane", "Great Turtle", "Great Wolf", "Great Peacock"},
         BEAST_DOES = {"steals threads with every blow", "breaks through any wall", "flies over everything", "swims and has 32 hearts", "hits harder with friends around", "nobody dares to hit back"},

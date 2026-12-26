@@ -446,7 +446,7 @@ public final class App {
             float j = d ? 1 : 0;
             ui.icon("spear_" + Say.FOLKNAME[i], bx + 22, by + 29 + j, 42, Look.TEAM[i], has ? 0 : 0.6f);
             ui.text(Say.PEOPLE[i], bx + 45, by + 5 + j, 13, has ? INK : 0x6E6258, 0);
-            if (has) { ui.lines(Say.PEOPLE_DOES[i], bx + 45, by + 20 + j, 58, 8.5f, 0x4A3428, 0); }
+            if (has) { ui.lines(Say.PEOPLE_BRIEF[i], bx + 45, by + 20 + j, 57, 9, 0x4A3428, 0); }
             else { ui.icon("lock", bx + 53, by + 34, 13, null); ui.text("world " + (winWhere(i) + 1), bx + 62, by + 28, 10, 0x6E6258, 0); }
         }
         y += 218;

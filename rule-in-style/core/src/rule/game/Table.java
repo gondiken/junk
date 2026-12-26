@@ -892,7 +892,7 @@ public final class Table {
         if (b.equals("givefolk")) { World.Folk f = folkHere(); if (f == null) return; past.clear(); if (!w.giveFolk(0, f)) { no(); return; } listen(); after(); return; }
         if (b.equals("war")) { w.mood(0, who, -6, World.Y_STRUCK); w.mood(who, 0, -6, World.Y_STRUCK); past.clear(); listen(); page = NONE; after(); return; }
         if (b.equals("learnit")) { int k = tile < 0 ? -1 : missing(tile); few = false; page = BOOK; pattern = k; dirty = true; return; }
-        if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } if (next() == null && useful()) { drop(); auto = false; weaveIdea(); return; } onward(); return; }
+        if (b.equals("next")) { settle(); cat = null; point = -1; if (next() == null && unread()) { press("book"); return; } if (next() == null && useful()) { drop(); auto = false; weaveIdea(); return; } onward(); return; }
         if (b.equals("end")) { end(); return; }
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; if (lesson != null) { if (lesson.free()) { auto = false; say(Lesson.HINT[lesson.number]); } return; } idea(false); return; }
@@ -988,7 +988,10 @@ public final class Table {
     // ---- The cat ------------------------------------------------------------------------------------------------------------------------------------------------
 
     public int point = -1;
-    private String said = "";
+    /** What the cat has already pointed at this turn. */
+    private final java.util.HashSet<String> said = new java.util.HashSet<String>();
+    private int saidOn;
+    private static String key(int[] e) { return e[0] + ":" + (e[0] == World.N_HIT ? e[1] + ":" + e[2] : "" + e[2]); }
     void say(String t) { cat = t; catFor = auto ? 11 : 8; dirty = true; app.sound(Sfx.CAT, 1); }
 
     /** What a good player would weave next: {tile, kind}, found by letting one play on a copy. */
@@ -1055,14 +1058,18 @@ public final class Table {
         if (c.p[0].study < 0) c.p[0].study = 0;
         for (World.Unit u : c.units) if (u.owner == 0 && (u.duty != 0 || u.goal >= 0)) u.moved = u.acted = true;
         Mind m = new Mind(0, Mind.even(), 1, 7);
-        int[] go = null;
-        for (int n = 0; n < 6 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && within(e) && e[1] == (e[0] == World.N_HIT ? e[1] : 0) && (e[0] == World.N_MOVE || e[0] == World.N_HIT || e[0] == World.N_FOUND)) go = e;
+        // Asked again, the cat has another idea; when it has told them all, it begins anew.
+        int[] go = null, told = null;
+        if (saidOn != w.turn) { said.clear(); saidOn = w.turn; }
+        for (int n = 0; n < 6 && go == null && m.step(c); n++) for (int[] e : c.news) {
+            if (go != null || e[1] != 0 && e[0] != World.N_HIT || e[0] != World.N_MOVE && e[0] != World.N_HIT && e[0] != World.N_FOUND || !within(e)) continue;
+            if (said.contains(key(e))) { if (told == null) told = e; } else go = e;
+        }
+        if (go == null && told != null && !(p.threads > 0 && buy(w) != null)) { said.clear(); go = told; }
         if (go != null) {
             World.Unit u = go[0] == World.N_FOUND ? w.unit(go[2]) : w.byId(go[0] == World.N_MOVE ? go[2] : go[1]);
-            String same = w.turn + ":" + go[0] + ":" + go[2];
-            boolean again = !quiet && same.equals(said);
-            said = same;
-            if (u != null && u.owner == 0 && !again) {
+            if (!quiet) said.add(key(go));
+            if (u != null && u.owner == 0) {
                 choose(u);
                 if (go[0] == World.N_FOUND) { point = u.at; say("A good place for a town! Press Found town."); return; }
                 boolean hit = go[0] == World.N_HIT;
@@ -1079,8 +1086,8 @@ public final class Table {
     }
     /** Whether a step tried out on the copy can be taken as the world stands now. */
     private boolean within(int[] e) {
-        if (e[0] == World.N_HIT) { World.Unit a = w.byId(e[1]), b = w.byId(e[2]); return a != null && b != null && w.mayHit(a, b); }
-        if (e[0] != World.N_MOVE) return true;
+        if (e[0] == World.N_HIT) { World.Unit a = w.byId(e[1]), b = w.byId(e[2]); return a != null && b != null && a.owner == 0 && b.at == e[6] && w.war(0, b.owner) && w.mayHit(a, b); }
+        if (e[0] == World.N_FOUND) { World.Unit f = w.unit(e[2]); return f != null && f.owner == 0 && f.kind == FOUNDER; }
         World.Unit u = w.byId(e[2]); return u != null && w.walk(u)[e[4]] > 0;
     }
     private boolean foe(int i) { for (World.Unit u : w.units) if (u.owner != 0 && w.war(0, u.owner) && see(u.at) && w.far(u.at, i) <= 2) return true; return false; }
