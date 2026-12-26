@@ -10,7 +10,8 @@ all and keep them up to date.
 - `repo/` is what F-Droid reads. It is generated; don't edit it by hand.
 - `update.py` rebuilds it from the APKs. It takes the highest version code of each game, and refuses a version that
   devices could not install over the last one (lower version code, or another signing key).
-- `games.json` has the one-line description of each game. A new game needs a line here.
+- `games.json` has the one-line description of each game. Only games listed here are
+  published; a new one is left out until it gets a line.
 
 ## Publish new versions
 

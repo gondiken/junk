@@ -62,8 +62,10 @@ def main():
         b = badge(apk)
         if b["id"] not in newest or b["code"] > newest[b["id"]]["code"]:
             newest[b["id"]] = b
-    if newest.keys() != summaries.keys():
-        sys.exit(f"games.json and the APKs differ: {sorted(newest.keys() ^ summaries.keys())}")
+    if missing := summaries.keys() - newest.keys():
+        sys.exit(f"No APK for {sorted(missing)}")
+    for app in newest.keys() - summaries.keys():  # only games in games.json are made public
+        print(f"Left out, not in games.json: {newest.pop(app)['label']}")
 
     old = {}
     if (HERE / "repo/index-v2.json").exists():
