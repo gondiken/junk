@@ -17,13 +17,13 @@ public final class Lesson {
         "The Wolves strike next. Stand where a blow does least, then end the turn.",
         "Join your second town by road. Joined towns bring threads every turn.",
         "You have threads for one mill. Every field around it makes 1 food more. Find the best place.",
-        "That moth wants to eat your orchard. Stand on the orchard, then end the turn.",
+        "That moth wants to eat your orchard. Stand on the orchard, and stay there for two turns.",
         "Small folk live in the hut. Tap it, and grant their wish.",
         "You have red dye, the Rams have blue. They are cross with you: give a present first, then swap. Tap their head.",
         "Beat the Wolf without losing a heart. Archers hit from 2 tiles away, where a spear cannot hit back.",
         "Walls take 2 off every blow, but not off a catapult's. Clear the town, step in with the sword, and stay there for two turns."};
     private static final String[] GOOD = {
-        "The town grew! A star more, and a gift with every size.", "Founded! A spring gives a town size 2 at once.", "Herding: three sheep, three pastures. Always look at your land before you choose.", "Your second blow did 4 instead of 3.",
+        "The town grew! A star more, and a gift with every size.", "Founded! A spring gives a town size 2 at once.", "Herding: three sheep, three pastures. Always look at your land before you choose.", "Both blows did 4 instead of 3.",
         "The woods took 1 off every blow. So do hills and towns.", "Joined! Threads every single turn, and everybody walks twice as far.", "Three fields, three food more. Leave room in the middle when you plan fields.", "It found nothing to eat. A soldier near your works keeps moths away.",
         "Friends! A star, and a present every turn.", "Now both of you have both dyes. Every dye is a power for all your towns.", "Not a scratch. Keep somebody steady in front of your archers.",
         "It is yours. Open towns take one turn, walls make it two."};
@@ -63,10 +63,10 @@ public final class Lesson {
     public World world() {
         World o;
         switch (number) {
-            case 0: o = blank(6, 7, RAM); World.Town t = town(o, 0, 3, 3, 1, true); put(o, FRUIT, 2, 2, 4, 3); lay(o, FOREST, 1, 5, 5, 1, 0, 1); o.p[0].threads = 9; t.food = o.need(t) - 6; break;
+            case 0: o = blank(6, 7, RAM); World.Town t = town(o, 0, 3, 3, 1, true); put(o, FRUIT, 2, 2, 4, 3); lay(o, FOREST, 1, 5, 5, 1, 0, 1); o.p[0].threads = 10; t.food = o.need(t) - 6; break;
             case 1: o = blank(6, 7, RAM); town(o, 0, 1, 5, 3, true); put(o, SPRING, 4, 2); put(o, FRUIT, 5, 2); put(o, WHEAT, 4, 1); lay(o, FOREST, 2, 1, 0, 2); unit(o, 0, FOUNDER, 2, 3, 0); break;
             case 2: o = blank(6, 7, RAM); town(o, 0, 3, 3, 3, true); put(o, SHEEP, 2, 2, 4, 3, 3, 4); lay(o, FOREST, 0, 1, 5, 5, 1, 5); o.p[0].study = -1; break;
-            case 3: o = blank(6, 6, WOLF); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, SPEAR, 3, 2, 7); unit(o, 0, SPEAR, 2, 3, 0); unit(o, 0, SPEAR, 4, 4, 0); lay(o, FOREST, 5, 0, 0, 1); break;
+            case 3: o = blank(6, 6, WOLF); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, SPEAR, 3, 2, 8); unit(o, 0, SPEAR, 2, 3, 0); unit(o, 0, SPEAR, 4, 4, 0); lay(o, FOREST, 5, 0, 0, 1); break;
             case 4: o = blank(6, 7, WOLF); war(o); town(o, 0, 0, 6, 1, true); lay(o, FOREST, 3, 3); unit(o, 0, SPEAR, 2, 4, 0); unit(o, 1, SPEAR, 4, 1, 0); unit(o, 1, SPEAR, 2, 1, 0); break;
             case 5: o = blank(6, 7, RAM); town(o, 0, 1, 5, 2, true); town(o, 0, 4, 2, 1, false); lay(o, FOREST, 0, 1, 5, 6); o.p[0].known |= 1L << ROADS; o.p[0].threads = 4; break;
             case 6: o = blank(6, 7, RAM); town(o, 0, 3, 3, 6, true); wide(o); work(o, WHEAT, FIELD, 1, 1, 2, 1, 1, 3, 5, 5); lay(o, FOREST, 4, 1); lay(o, HILL, 2, 5); o.p[0].known |= 1L << FARMING | 1L << MILLS; o.count(); o.p[0].threads = o.cost(0, 2 * 6 + 2, MILL); break;
@@ -79,7 +79,7 @@ public final class Lesson {
             }
             case 9: o = blank(6, 7, RAM); town(o, 0, 1, 5, 3, true); town(o, 1, 4, 1, 3, true); work(o, DYE + RED, DYEWORKS, 2, 5); work(o, DYE + BLUE, DYEWORKS, 5, 2); o.p[1].mood[0] = -1; o.p[1].why[0] = World.Y_TOWN; o.p[0].threads = 6; break;
             case 10: o = blank(6, 6, WOLF); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, SPEAR, 3, 1, 6); unit(o, 0, ARCHER, 1, 4, 0); unit(o, 0, ARCHER, 4, 4, 0); break;
-            default: o = blank(6, 7, WOLF); war(o); town(o, 0, 0, 6, 1, true); town(o, 1, 5, 0, 2, true); town(o, 1, 3, 3, 4, false).wall = true; unit(o, 1, SPEAR, 3, 3, 7); unit(o, 0, CATAPULT, 2, 6, 0); unit(o, 0, SWORD, 2, 4, 0);
+            default: o = blank(6, 7, WOLF); o.rule = FEUD; war(o); town(o, 0, 0, 6, 1, true); town(o, 1, 5, 0, 2, true); town(o, 1, 3, 3, 3, false).wall = true; unit(o, 1, SPEAR, 3, 3, 7); unit(o, 0, CATAPULT, 2, 6, 0); unit(o, 0, SWORD, 2, 4, 0);
         }
         int keep = o.p[0].threads, foe = o.p[0].study;
         o.count();
@@ -147,7 +147,7 @@ public final class Lesson {
             case 3: if (foe == null && lost <= 3) good(t); else if (lost > 3 || foe == null || spent(w)) bad(t); break;
             case 4: if (w.turn > 6) { World.Unit u = one(w); if (u != null && w.land[u.at] == FOREST) good(t); else bad(t); } break;
             case 5: if (p.joined == 2) good(t); else if (p.threads == 0) bad(t); break;
-            case 6: for (int i = 0; i < w.work.length; i++) if (w.work[i] == MILL) { if (w.brings(0, i, MILL)[0] >= 3) good(t); else bad(t); return; } if (p.threads == 0) bad(t); break;
+            case 6: for (int i = 0; i < w.work.length; i++) if (w.work[i] == MILL) { if (w.brings(0, i, MILL)[0] >= 3) good(t); else bad(t); return; } if (p.threads < WORK_COST[MILL]) bad(t); break;
             case 7: if (w.turn > 7) { if (w.work[4 * 6 + 2] == ORCHARD) good(t); else bad(t); } else if (w.work[4 * 6 + 2] != ORCHARD) bad(t); break;
             case 8: if (w.folk.get(0).friend == 0) good(t); else if (p.threads < w.folkGift(0)) bad(t); break;
             case 9: if (p.dye[BLUE]) good(t); break;

@@ -19,6 +19,7 @@ public final class Career {
         return t;
     }
 
+    /** Takes whatever is offered, without thinking. */
     private static void presents(World w, Random r) {
         World.Player q = w.p[0];
         while (!q.gifts.isEmpty()) { int[] g = w.gifts(0, q.gifts.get(0)[1]); w.take(0, g[r.nextInt(g.length)]); }
@@ -26,6 +27,7 @@ public final class Career {
         while (!q.offers.isEmpty()) w.answer(0, r.nextBoolean());
         if (q.study < 0) { ArrayList<Integer> l = new ArrayList<Integer>(); for (int k = 0; k < LEARNINGS; k++) if (w.mayLearn(0, k)) l.add(k); if (!l.isEmpty()) w.study(0, l.get(r.nextInt(l.size()))); }
     }
+
     /** Somebody who presses whatever can be pressed. */
     static void random(World w, Random r) {
         World.Player q = w.p[0];
@@ -57,17 +59,15 @@ public final class Career {
         Thread[] ts = new Thread[4];
         final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
         for (int c = 0; c < 4; c++) {
-            final int core = c;
             ts[c] = new Thread() { public void run() {
-                                for (int n = from; n < to; n++) for (int k = 0; k < kinds; k++) for (int g = 0; g < games; g++) {
-                    int job = (n * 7 + k) * 31 + g;
-                    if (job % 4 != core) continue;
+                for (int job = next.getAndIncrement(); job < (to - from) * kinds * games; job = next.getAndIncrement()) {
+                    // The longest worlds first, so that no core is left with one at the end.
+                    int g = job % games, k = job / games % kinds, n = to - 1 - job / games / kinds;
                     Worlds.Plan q = Worlds.ALL[n];
                     World w = Worlds.make(q, g % 6);
                     Mind[] m = Worlds.minds(q, w);
                     Random r = new Random(g * 77 + n);
                     m[0] = new Mind(0, traits(k), k == 1 ? 0.5f : k == 2 ? 0.1f : 1, g * 13 + n);
-
                     while (w.winner < 0) {
                         int who = w.now;
                         if (who == 0 && k == 3) random(w, r);

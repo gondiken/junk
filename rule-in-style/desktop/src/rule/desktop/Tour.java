@@ -71,6 +71,7 @@ public final class Tour {
             else if (c.equals("auto")) for (int n = Integer.parseInt(a[++i]); n > 0 && t.w.winner < 0; n--) { ready(); t.robot(me(t), true); ready(); }
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
             else if (c.equals("pace")) pace(Integer.parseInt(a[++i]));
+            else if (c.equals("ends")) for (int n = Integer.parseInt(a[++i]); n > 0 && app.button("end") != null; n--) press("end", 4);
             else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
             else if (c.equals("town")) { ready(); float[] p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(1); if (t.soldier >= 0) { p = app.tileAt(t.w.towns.get(t.w.capital(0)).at); tap(p[0], p[1]); run(0.3f); } }
             else if (c.equals("fight")) fight(t);

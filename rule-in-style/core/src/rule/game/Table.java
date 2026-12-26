@@ -605,9 +605,13 @@ public final class Table {
         tile = i;
         if (w.of[i] >= 0 && w.owner(i) == 0 && w.townAt(i) < 0 && w.unit(i) == null && w.work[i] == 0 || w.townAt(i) >= 0 && w.owner(i) == 0) {
             ArrayList<Integer> c = choices(i);
-            if (w.townAt(i) < 0 && !c.isEmpty()) kind = c.get(0);
+            if (w.townAt(i) < 0 && !c.isEmpty()) {
+                kind = c.get(0);
+                // What takes from its neighbours comes first where it has some.
+                for (int k : c) if (k > PLOT && k < WORKS && k <= SCHOOL) { int[] b = w.brings(0, i, k); if (kind == PLOT && b[0] + b[1] + b[2] > 1) kind = k; }
+            }
             if (w.plan[i] != 0 && c.contains((int) w.plan[i])) kind = w.plan[i];
-        }
+        } else if (w.owner(i) != 0 && w.unit(i) == null && w.may(0, i, ROAD)) kind = ROAD;
         show(i);
     }
 
@@ -734,7 +738,7 @@ public final class Table {
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
         if (b.equals("cat")) { cat = null; idea(false); return; }
         if (b.equals("whole")) { overview(cx, cy); return; }
-        if (b.equals("book")) { page = BOOK; if (w.p[0].study >= 0) pattern = w.p[0].study; else { pattern = -1; for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k) && w.uses(0, k) > 0) pattern = k; if (pattern < 0) for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k)) pattern = k; } dirty = true; return; }
+        if (b.equals("book")) { page = BOOK; if (lesson != null) pattern = HUNTING; else if (w.p[0].study >= 0) pattern = w.p[0].study; else { pattern = -1; for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k) && w.uses(0, k) > 0) pattern = k; if (pattern < 0) for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k)) pattern = k; } dirty = true; return; }
         if (b.startsWith("p:")) { int k = Integer.parseInt(b.substring(2)); if (k == pattern && w.mayLearn(0, k) && w.p[0].study != k) { press("study"); return; } pattern = k; dirty = true; return; }
         if (b.equals("study")) { if (!w.mayLearn(0, pattern)) { no(); return; } remember(); w.study(0, pattern); app.sound(Sfx.WEAVE, 1.2f); page = NONE; listen(); after(); return; }
         if (b.startsWith("head")) { who = Integer.parseInt(b.substring(4)); page = who == 0 ? STARS : RIVAL; dirty = true; return; }

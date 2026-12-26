@@ -46,7 +46,7 @@ public final class Mind {
         if (!q.gifts.isEmpty()) { w.take(me, gift(w, q.gifts.get(0))); return true; }
         if (!q.offers.isEmpty()) { int[] o = q.offers.get(0); w.answer(me, would(w, o[0], o[1], o[2], o[3])); return true; }
         if (q.study < 0) { int k = study(w); if (k >= 0) { w.study(me, k); if (q.study >= 0) return true; } }
-        if (day != w.turn) { day = w.turn; java.util.Arrays.fill(rested, false); phase = 0; spent = skill <= 0 && w.turn % 3 != 0 ? 99 : roll() < (1 - skill) * 0.75f ? 58 : 0; roads = null; sites = null; look(w); politics(w); }
+        if (day != w.turn) { day = w.turn; java.util.Arrays.fill(rested, false); phase = 0; spent = skill <= 0 && w.turn % 5 != 0 ? 99 : roll() < (1 - skill) * 0.75f ? 58 : 0; roads = null; sites = null; look(w); politics(w); }
         if (phase == 0) { if (units(w)) return true; phase = 1; }
         if (spent++ < 60 && spend(w)) return true;
         return false;

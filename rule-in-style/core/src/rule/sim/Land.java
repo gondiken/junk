@@ -15,8 +15,9 @@ public final class Land {
         World best = null;
         double least = 1e9;
         int tries = w * h > 700 ? 14 : 24;
-        for (int n = 0; n < tries || best == null && n < 400; n++) {
-            World o = draw(w, h, players, country, new Random(seed * 1000003 + n), rule);
+        for (int n = 0; n < tries || best == null && n < 900; n++) {
+            // If a country has no room for so many peoples, take one with more dry land.
+            World o = draw(w, h, players, n < 150 ? country : n < 250 ? LAKES : MEADOW, new Random(seed * 1000003 + n), rule);
             if (o == null) continue;
             double e = unfair(o);
             if (e < least) { least = e; best = o; }

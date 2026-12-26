@@ -221,7 +221,7 @@ public final class World {
         int c = WORK_COST[kind];
         if (kind == ROAD) return c;
         // Every further work in a town takes 2 threads more.
-        if (kind < WORKS && kind != FORT && at >= 0 && of[at] >= 0) c += 2 * Math.max(0, towns.get(of[at]).works - (plan[at] == kind ? 1 : 0));
+        if (kind < WORKS && kind != FORT && at >= 0 && of[at] >= 0) c += 2 * Math.max(0, towns.get(of[at]).works - (counts(plan[at]) && planBy[at] == who ? 1 : 0));
         if (q.dye[BROWN]) c--;
         if (q.people == PEACOCK && (kind == GARDEN || kind == THEATRE)) c = c * 2 / 3;
         return Math.max(2, c);
@@ -327,9 +327,11 @@ public final class World {
         }
         if (plan[at] != kind || planBy[at] != who) {
             if (plan[at] != 0 && planBy[at] == who) q.threads += done[at];
+            begun(at, -1);
             plan[at] = (byte) kind;
             done[at] = 0;
             planBy[at] = (byte) who;
+            begun(at, 1);
         }
         int n = Math.min(most, Math.min(q.threads, all - done[at]));
         if (n < 0) n = 0;
@@ -344,9 +346,13 @@ public final class World {
     public boolean unpick(int who, int at) {
         if (plan[at] == 0 || planBy[at] != who) return false;
         p[who].threads += done[at];
+        begun(at, -1);
         plan[at] = 0; done[at] = 0;
         return true;
     }
+    /** An unfinished work counts among its town's works from the first thread, so that its price stays as it was told. */
+    private void begun(int at, int by) { if (of[at] >= 0 && counts(plan[at]) && planBy[at] == owner(at)) towns.get(of[at]).works += by; }
+    private static boolean counts(int k) { return k > 0 && k < WORKS && k != FORT && k != GARDEN && k != THEATRE && k != MONUMENT; }
 
     private void finish(int who, int at, int kind) {
         plan[at] = 0; done[at] = 0;
@@ -984,8 +990,8 @@ public final class World {
             Town t = towns.get(of[i]);
             int[] b = brings(t.owner, i, work[i]);
             t.gFood += b[0]; t.gThreads += b[1]; t.gIdeas += b[2];
-            if (work[i] != FORT && work[i] != GARDEN && work[i] != THEATRE && work[i] != MONUMENT) t.works++;
-        } else if (plan[i] > 0 && plan[i] < WORKS && of[i] >= 0 && planBy[i] == owner(i) && plan[i] != FORT && plan[i] != GARDEN && plan[i] != THEATRE && plan[i] != MONUMENT) towns.get(of[i]).works++;
+            if (counts(work[i])) t.works++;
+        } else if (counts(plan[i]) && of[i] >= 0 && planBy[i] == owner(i)) towns.get(of[i]).works++;
         for (int who = 0; who < players; who++) if (p[who].alive) total(who);
         honours();
         for (int who = 0; who < players; who++) if (p[who].alive) p[who].stars = stars(who);
