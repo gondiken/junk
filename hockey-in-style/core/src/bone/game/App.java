@@ -293,13 +293,13 @@ public final class App {
     // ---- What the coach says ----
 
     /** Advice that is no lesson of its own, and where the plain sayings begin. */
-    private static final int CUT = Coach.COUNT, SAYING = 20;
+    private static final int CUT = Coach.COUNT, BACK = CUT + 1, SAYING = 20;
     private int adviceLesson = -1, lastEnd = -1;
 
     /** The one thing that would have helped most in this match, true by the numbers. */
     private String advice(Play p, boolean end) {
         int[] c = p.count;
-        float[] weight = new float[Coach.COUNT + 1];
+        float[] weight = new float[Coach.COUNT + 2];
         for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID && g[4] == 1) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
         int slid = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
@@ -308,10 +308,11 @@ public final class App {
         weight[7] = 0.6f * c[Play.KNOCKED] - 0.8f;
         weight[4] = 0.8f * c[Play.MISSED];
         weight[5] = 0.6f * c[Play.LOOSE];
+        for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.REBOUND) weight[BACK] += p.m.score[1] > p.m.score[0] ? 2 : 1;
         weight[CUT] = 0.7f * c[Play.CUT];
         int best = -1;
         for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
-        adviceLesson = best == CUT ? 1 : best;
+        adviceLesson = best == CUT ? 1 : best == BACK ? -1 : best;
         if (best >= 0) save.lastAdvice = best;
         if (end && best >= 0) lastEnd = best;
         if (best < 0) {
@@ -333,7 +334,7 @@ public final class App {
                 if (slid > 0) say[3] = slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
                 say[4] = "A pass across makes their keeper slide. Shoot at once then.";
                 say[5] = "Skate across their goal, and shoot at the side he leaves.";
-                say[6] = "Look for the pale trail: that pass will get there.";
+                say[6] = "Look for the pale trail: that pass should get there.";
             }
             // Never the same twice running, at half-time or at the end.
             while (say[k] == null || k + SAYING == save.lastAdvice || end && k + SAYING == lastEnd) k++;
@@ -343,6 +344,7 @@ public final class App {
         }
         int k;
         switch (best) {
+            case BACK: return "They scored from a rebound. Skate back and clear the puck.";
             case CUT: return "They cut out " + c[Play.CUT] + " passes. A red ring means: he is in the way.";
             case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
@@ -372,7 +374,7 @@ public final class App {
             if (done.score[0] - done.score[1] >= 3) save.crown[match] = true;
             int p = Gear.PRIZE[match];
             if (p >= 0) save.owned[p] = true;
-            if (remarkLesson >= 0) { String t = tip(save.lastAdvice); remark = "You won! Next time: " + Character.toLowerCase(t.charAt(0)) + t.substring(1) + "."; }
+            if (save.lastAdvice < SAYING) { String t = tip(save.lastAdvice); remark = "You won! Next time: " + Character.toLowerCase(t.charAt(0)) + t.substring(1) + "."; }
         }
         if (firstWin && match == Places.ALL - 1) { remark = "Every team on the road is beaten! Now win the crowns."; remarkLesson = -1; }
         keep();
@@ -380,6 +382,7 @@ public final class App {
 
     private static String tip(int l) {
         switch (l) {
+            case BACK: return "Skate back for the rebound";
             case CUT: return "Wait until the red ring is gone";
             case 1: return "Pass across before you shoot";
             case 2: return "Pass over black ice";

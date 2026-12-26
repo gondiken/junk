@@ -646,7 +646,7 @@ public final class Match {
     /** A finger lies on the glass. */
     public boolean holding;
 
-    /** With no finger on the glass the piece skates by itself, so that nobody stands frozen and whoever only taps can play too. */
+    /** With no finger on the glass the piece drifts on slowly by itself, so that nobody stands frozen; all that wins a match is left to the finger. */
     public boolean resting() { return unsteered > 0.3f && !holding && !lesson; }
 
     /** The finger's skater. It changes by itself only when it would be silly not to. */

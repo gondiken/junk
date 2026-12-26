@@ -55,7 +55,15 @@ public final class Brain {
         if (has == side) attack(dt, c);
         else if (has < 0) loose();
         else defend(dt, c);
+        // Without a finger it takes its place, but in no hurry.
+        if (side == 0 && m.me != null && m.resting() && !m.coming() && m.me.out <= 0) { m.me.wantX *= idle(); m.me.wantZ *= idle(); }
     }
+
+    /** How keenly the player's piece skates while nobody steers it. */
+    private float idle() { return 0.4f + 0.6f * helped(); }
+
+    /** In the very first match the piece skates and passes well by itself, so that tapping about is enough; soon it is all up to the finger. */
+    private float helped() { return m.brain[1].style.helps; }
 
     private void rest() {
         for (Skater s : m.all) {
@@ -178,6 +186,11 @@ public final class Brain {
         }
         if (c.side != side || side == 0 && c == m.me && !m.resting()) return;
         heldFor += dt;
+        if (side == 0 && c == m.me && helped() < 1) {
+            // No finger on the glass: it glides slowly on and waits for one. Skating, passing and shooting are the player's.
+            if (Math.abs(goal - c.z) > 9 - 4 * helped()) go(c, c.x, c.z + ahead() * 3, idle()); else c.wantX = c.wantZ = 0;
+            return;
+        }
         wait -= dt;
         // Someone coming in makes a good player look up at once: rushing at the puck with nobody in the pass helps them.
         if (side == 1 && !m.lesson && wait > 0.09f && pressure(c) > 0.3f) wait = Math.min(wait, 0.09f + 0.5f * (1 - U.sat(style.eyes)));

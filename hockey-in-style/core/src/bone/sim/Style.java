@@ -33,6 +33,9 @@ public final class Style {
     public Style mind(float think, float eyes, float greed, float first) { this.think = think; this.eyes = eyes; this.greed = greed; this.first = first; return this; }
     public Style defend(float press, int chase, int guard) { this.press = press; this.chase = chase; this.guard = guard; return this; }
     public Style keeper(float quick, float slow, float out) { this.quick = quick; this.slow = slow; this.out = out; return this; }
+    /** How much the player's own piece does by itself against this team, 0 to 1. */
+    public float helps;
+    public Style helps(float v) { helps = v; return this; }
     public Style planks() { planks = true; return this; }
     public Style dump() { dump = true; return this; }
     public Style read(float v) { read = v; return this; }

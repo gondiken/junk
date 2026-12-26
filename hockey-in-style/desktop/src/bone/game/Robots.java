@@ -6,7 +6,7 @@ import bone.sim.*;
 public final class Robots {
     static final float F = Float.parseFloat(System.getProperty("f", "0.25"));
     static final int DEF = Integer.getInteger("def", 1);
-    static final String[] WHO = {"idle", "masher", "shooter", "runner", "learner", "planner", "tapper"};
+    static final String[] WHO = {"idle", "masher", "shooter", "runner", "learner", "planner", "tapper", "swiper", "watcher"};
 
     /** What this one does with its finger, called every 1/60 s. */
     static class Hand {
@@ -15,7 +15,7 @@ public final class Robots {
         float wait, react, sx, sz;
         int n;
         Skater had;
-        float with;
+        float with, seen;
 
         Hand(Match m, int who, int seed) { this.m = m; this.who = who; n = seed * 1000; react = who == 5 ? 0.16f : 0.38f; }
 
@@ -24,7 +24,7 @@ public final class Robots {
         void run(float dt) {
             wait -= dt;
             if (m.state == Match.DRAW) {
-                if (who == 0) return;
+                if (who == 0 || who > 6) return;
                 if (who == 1 || who == 6) { if (wait < 0) { wait = 0.4f; flick(r() - 0.5f, r() - 0.5f, r()); } return; }
                 if (m.dropped() > react * (0.8f + 0.5f * r())) flick(r() < 0.5f ? 1 : -1, -0.4f, 0.4f);
                 return;
@@ -38,6 +38,15 @@ public final class Robots {
             with += dt;
             switch (who) {
                 case 0: return;
+                case 7:
+                    // Never steers, never looks: swipes at either side of the goal whenever it has the puck near it.
+                    if (mine && me.z - g < 9 && wait < 0) { wait = 1; flick((r() < 0.5f ? -0.95f : 0.95f) - m.px, g - m.pz, 0.8f); }
+                    return;
+                case 8:
+                    // Never steers, but swipes as soon as it has seen gold.
+                    if (mine && Math.max(m.open(0, -1), m.open(0, 1)) > 0.5f) seen += dt; else seen = 0;
+                    if (seen > 0.25f && wait < 0) { wait = 0.5f; seen = 0; flick((m.open(0, -1) > m.open(0, 1) ? -0.95f : 0.95f) - m.px, g - m.pz, 0.7f); }
+                    return;
                 case 6:
                     // Never steers: only taps and swipes about, mostly up the screen.
                     if (wait > 0) return;

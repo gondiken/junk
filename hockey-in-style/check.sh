@@ -20,5 +20,6 @@ for i in 0 1 2 3; do one pupils$i ./sim.sh game.Pupils $i & done; wait
 for i in 4 5 6 7; do one pupils$i ./sim.sh game.Pupils $i & done; wait
 export JOPT=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1
 for w in planner learner shooter tapper; do one robot-$w ./sim.sh game.Robots 4 $w & done; wait
+for w in swiper watcher; do one robot-$w ./sim.sh game.Robots 4 $w & done; wait
 tail -n 40 $L/truth.txt $L/dodge.txt $L/passes.txt $L/listen.txt $L/hands.txt $L/monkey.txt $L/robot-*.txt
 grep -h "^[A-Z].* s  right" $L/pupils*.txt

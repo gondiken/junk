@@ -52,9 +52,9 @@ public final class Rivals {
         by = more;
         return new Team[]{
             // Mill Pond: soft snow, everything to learn.
-            new Team("Pond Pages", RED, "PPP", "Slow, and new to the ice", "Make their keeper slide", 0, new Style().feet(0.42f).mind(1.2f, 0, -0.90f, 0).defend(0, 1, 0).keeper(2.6f, 0.19f, 1.0f).draw(1.0f)),
-            new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.18f).feet(0.64f).mind(0.7f, 0.10f, -0.70f, 0.1f).defend(0.08f, 1, 0).keeper(2.95f, 0.15f, 1.05f).draw(0.7f)),
-            new Team("Bakers", RED, "PRP", "They keep the puck to themselves", "Come close, then lunge", 4, s(0.30f).feet(0.68f).mind(0.55f, 0.20f, -0.35f, 0.2f).defend(0.35f, 2, 0).draw(0.55f)),
+            new Team("Pond Pages", RED, "PPP", "Slow, and new to the ice", "Make their keeper slide", 0, new Style().feet(0.42f).mind(1.2f, 0, -0.90f, 0).defend(0, 1, 0).keeper(2.6f, 0.15f, 1.0f).draw(1.0f).helps(1)),
+            new Team("Millers", RED, "PPP", "They stay in front of the goal", "Pass across, then shoot", 1, s(0.18f).feet(0.64f).mind(0.7f, 0.10f, -0.70f, 0.1f).defend(0.08f, 1, 0).keeper(2.95f, 0.15f, 1.05f).draw(0.7f).helps(0.5f)),
+            new Team("Bakers", RED, "PRP", "Two come for the puck at once", "Come close, then lunge", 4, s(0.30f).feet(0.68f).mind(0.55f, 0.20f, -0.35f, 0.2f).defend(0.35f, 2, 0).draw(0.55f)),
             new Team("Night Watch", RED, "RPR", "Hard to knock over", "Cut out their passes", 3, s(0.28f).slips()),
             new Team("Bell Ringers", RED, "PNP", "They pass across the goal", "Stand in the pass", 3, s(0.45f).slips().mind(0.42f, 0.75f, -0.4f, 0.6f)),
             new Team("Mill Masters", RED, "RNP", "They stay with their man", "Pass across, then shoot", 1, s(0.45f).defend(0.25f, 1, 1)),
@@ -63,10 +63,10 @@ public final class Rivals {
             new Team("Fish Sellers", SLATE, "PPN", "Two chase the puck", "Pass early, over black ice", 2, s(0.66f).defend(0.45f, 2, 0).planks()),
             new Team("Lamplighters", SLATE, "BPP", "They wait in the passes", "Use the planks", 6, s(0.65f).defend(0.2f, 1, 2).planks()),
             new Team("Bridge Guards", SLATE, "RBR", "They lunge a lot", "Turn away, then go past", 7, s(0.83f).defend(1.0f, 1, 0).planks()),
-            new Team("Rope Makers", SLATE, "PQP", "Off the planks and across", "Stay between them", 3, s(0.94f).slips().mind(0.36f, 0.85f, -0.36f, 0.7f).planks()),
+            new Team("Rope Makers", SLATE, "PQP", "Quick passes across the goal", "Stay between them", 3, s(0.94f).slips().mind(0.36f, 0.85f, -0.36f, 0.7f).planks()),
             new Team("Mayor's Men", SLATE, "QRB", "They pass well and wait well", "Make their keeper slide", 1, s(0.81f).defend(0.4f, 1, 2).planks()),
             // Reed Lake: stones.
-            new Team("Duck Hunters", MOSS, "PPQ", "They shoot early", "Take your own rebounds", 5, s(1.10f).mind(0.3f, 0.3f, -0.6f, 0.5f).glove(0.25f)),
+            new Team("Duck Hunters", MOSS, "PPQ", "They shoot from far out", "Take your own rebounds", 5, s(1.10f).mind(0.3f, 0.3f, -0.6f, 0.5f).glove(0.25f)),
             new Team("Weavers", MOSS, "QPP", "Their queen passes over white ice", "Stand in the pass", 3, s(0.86f).slips().mind(0.26f, 0.8f, -0.34f, 0.8f)),
             new Team("Frog Catchers", MOSS, "NPN", "Very fast", "Let them come, then lunge", 4, s(0.66f).defend(0.6f, 2, 0)),
             new Team("Eel Fishers", MOSS, "BBP", "Long sticks everywhere", "Pass round them off the planks", 6, s(0.61f).defend(0.3f, 1, 2)),

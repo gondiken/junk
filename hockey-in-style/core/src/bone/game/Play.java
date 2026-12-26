@@ -5,9 +5,9 @@ import bone.sim.*;
 
 /** A match on the glass: fingers, pictures, camera, score. */
 public final class Play {
-    static final String[] WHY = {"Keeper still sliding", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Just out of his reach", "Loose puck"};
+    static final String[] WHY = {"Keeper not there yet", "Rebound!", "Keeper could not see it", "Too close to stop", "Too hard to stop", "Right into the corner", "Loose puck"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Just out of his reach", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Right into the corner", "Loose puck", "Pass across the keeper", "Quick shot after a pass", "Won the puck, shot at once", "Skated round the keeper"};
     static final int ACROSS = 7;
 
     public final Match m;
@@ -514,8 +514,9 @@ public final class Play {
         gold1 = g[1];
         goldSide = m.scorer;
         if (back >= shotFrame && m.why != Match.REBOUND && m.why != Match.OTHER) {
-            if (m.shotTo < 0) gold0 = Math.max(gold0, 0.9f);
-            else gold1 = Math.max(gold1, 0.9f);
+            // The gold stays as it was in play; the way of the shot shows where it went in.
+            Keeper k = m.keeper[1 - m.scorer];
+            w.path(m.shotFromX, m.shotFromZ, m.shotTo, k.line(m.rink), 0.08f, -clock * 9, 0xFFC04A, 0.8f);
         }
         if (m.why == Match.SLID && sliding() && back > shotFrame - 20) {
             // Which way he was sliding.
