@@ -1,0 +1,27 @@
+package rule.gfx;
+
+/** Colours of the wool. */
+public final class Look {
+    private Look() { }
+    public static final int WALNUT = 0x342420, IVORY = 0xEEE1C6, MADDER = 0xAA3028, SAFFRON = 0xDEA43A, INDIGO = 0x20365C, SKY = 0x769EB0, WARP = 0xD8C9A8, COTTON = 0xEBDFC4, INK = 0x3A2822, GREEN = 0x5C6C36;
+    /** Peoples: strong, dark, light, and the ground of their land with its small figures. */
+    public static final int[][] TEAM = {
+        {0xB02C28, 0x70181E, 0xE2826E, 0xCB8A74, 0xD9A48C},
+        {0xE2A028, 0x965C18, 0xF6D482, 0xD8B566, 0xE6CA88},
+        {0x763260, 0x461A3C, 0xBE82AA, 0xA98499, 0xBB9BAE},
+        {0x188A84, 0x0C5256, 0x82CCBC, 0x7DB0A2, 0x98C4B6},
+        {0x3A343A, 0x1E1A20, 0x968E92, 0x8E8886, 0xA39D9A},
+        {0xF2E8D2, 0xA8967A, 0xFFFAEC, 0xD9CEB8, 0xE8DFCC},
+    };
+    static { for (int[] t : TEAM) for (int i = 0; i < t.length; i++) t[i] |= 0xFF000000; }
+    /** Each country's grass, figures in it, ground under woods and hills, water, waves, shore. */
+    public static final int[][] LAND = {
+        {0x9DA36E, 0xAEB282, 0x87905E, 0xA59A74, 0x2A4870, 0x5E8CA6, 0xEADCBC},
+        {0x7F8F62, 0x90A072, 0x6A7C50, 0x968E6C, 0x25405E, 0x567F92, 0xE2D6B6},
+        {0xB3A47C, 0xC2B48E, 0x98915F, 0xA48C6A, 0x33507A, 0x6C94AC, 0xF0E4CA},
+        {0x93A878, 0xA5B98A, 0x7D9260, 0xA39C7A, 0x1F4C74, 0x5C9AB4, 0xF0E6CC},
+        {0xC2B680, 0xD0C696, 0x8D9A5C, 0xB0A078, 0x1C5870, 0x62A6B0, 0xF4EACE},
+        {0xD0A468, 0xDDB680, 0xA4925A, 0xB88858, 0x2C4C6C, 0x6892A2, 0xF0DDB4},
+    };
+    public static int abgr(int rgb, float alpha) { return rgb >> 16 & 255 | rgb & 0xFF00 | (rgb & 255) << 16 | Math.round(alpha * 255) << 24; }
+}
