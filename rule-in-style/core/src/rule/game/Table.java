@@ -655,6 +655,8 @@ public final class Table {
         int[] go = null;
         for (int n = 0; n < 3 && go == null && m.step(c); n++) for (int[] e : c.news) if (go == null && (e[0] == World.N_MOVE || e[0] == World.N_HIT)) go = e;
         int[] buy = w.p[0].threads > 0 ? m.idea(w) : null;
+        // On the last turn only a walk that founds a town is worth anything.
+        if (go != null && w.turn >= w.last() && go[0] == World.N_MOVE && w.item[go[4]] != World.SPRING) go = null;
         // Asked again without having followed him: something else, if there is anything.
         String same = go == null ? "" : w.turn + ":" + go[0] + ":" + go[2] + ":" + go[4];
         if (go != null && !quiet && same.equals(said) && buy != null) { go = null; said = ""; } else if (!quiet) said = same;
@@ -773,6 +775,9 @@ public final class Table {
         after();
         if (ends) end();
     }
+
+    /** For checks: what the cat says when asked now. */
+    public String asks() { settle(); page = NONE; cat = null; idea(false); String s = cat; page = NONE; drop(); return s; }
 
     /** For checks: one thing at a time. */
     public boolean robot(Mind m) { settle(); page = NONE; drop(); boolean on = m.step(w); listen(); after(); return on; }

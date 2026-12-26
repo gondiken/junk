@@ -374,7 +374,7 @@ final class Panel {
             if (k == m + 3) { u.c.frame(bx - 2, y + 47, 32, 13, 2, Cloth.wool(Look.WALNUT)); u.icon(t.head(o), bx + 14, y + 54, null); }
         }
         u.text(w.war(0, o) ? "At war" : Say.MOOD[m + 3], x + 12, y + 68, 13, m < 0 || w.war(0, o) ? RED : m > 0 ? GREEN : INK, 0);
-        u.lines(Say.why(p.why[0]), x + 12, y + 82, 208, 10.5f, SOFT, 0);
+        { String s = Say.why(p.why[0]); float size = 10.5f; while (u.wide(s, size) > 210) size -= 0.25f; u.text(s, x + 12, y + 83, size, SOFT, 0); }
         u.icon("way", x + 20, y + 107, null);
         u.lines(road ? "A road joins you: both get +2 threads a turn." : m < 0 ? "Once they calm down, a road would help both." : "Join your roads to their town: +2 threads a turn for both.", x + 34, y + 100, 190, 10, INK, 0);
         u.icon(peace ? "peace" : m >= 1 ? "peace" : "sword", x + 20, y + 132, null);
