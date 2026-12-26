@@ -312,18 +312,20 @@ public final class App {
         weight[CUT] = 0.7f * c[Play.CUT];
         int best = -1;
         for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
+        // A clear win by the main idea is worth saying first.
+        int across = 0;
+        for (int[] g : p.m.goals) if (g[0] == 0 && sort(g) == Play.ACROSS) across++;
+        if (end && across > 1 && p.m.score[0] - p.m.score[1] >= 3 && save.lastAdvice != SAYING && lastEnd != SAYING) best = -1;
         adviceLesson = best == CUT ? 1 : best == BACK ? -1 : best;
         if (best >= 0) save.lastAdvice = best;
         if (end && best >= 0) lastEnd = best;
         if (best < 0) {
-            int across = 0;
-            for (int[] g : p.m.goals) if (g[0] == 0 && sort(g) == Play.ACROSS) across++;
             int k = 0;
             boolean lost = p.m.score[0] < p.m.score[1];
             String[] say = new String[8];
             if (lost) {
                 say[0] = across == 0 ? "Pass across their goal, then shoot at once." : "Once more! Pass across, then shoot at once.";
-                say[1] = "Or skate across their goal, and shoot at the side he leaves.";
+                say[1] = "Shots are weak while you skate sideways. Pass across instead.";
                 say[2] = "Make their keeper slide, then shoot at once.";
             } else {
                 // The same goals as in the list on the card.
@@ -334,7 +336,7 @@ public final class App {
                 if (round > 0) say[2] = "You skated round their keeper. He slides late, that is why it works.";
                 if (plain > 0) say[3] = plain == 1 ? "You shot before their keeper was there. More of that!" : plain + " goals before he was there. A pass across opens it too.";
                 say[4] = "A pass across makes their keeper slide. Shoot at once then.";
-                say[5] = "Skate across their goal, and shoot at the side he leaves.";
+                say[5] = "Shots are weak while you skate sideways. A pass is quicker.";
                 say[6] = "Look for the pale trail: that pass should get there.";
             }
             // Never the same twice running, at half-time or at the end.
@@ -839,7 +841,7 @@ public final class App {
 
     private void result(Ui u) {
         final Rivals.Team t = Rivals.ALL[match];
-        head(wonNow && firstWin && match == Places.ALL - 1 ? "The whole road is yours!" : wonNow ? "You win!" : done.score[1] - done.score[0] == 1 ? "So close!" : "They win");
+        head(wonNow && firstWin && match == Places.ALL - 1 ? "The whole road is yours!" : wonNow ? "You win!" : "They win");
         Coat mine = Gear.team(save);
         float y = low() - 170;
         boolean on = wonNow;

@@ -191,7 +191,7 @@ public final class Robots {
             final int who = w;
             final int[] won = new int[36], us = new int[36], them = new int[36], secs = new int[36];
             final int[][] sums = new int[36][14];
-            java.util.stream.IntStream.range(Integer.getInteger("from", 0), 36).parallel().forEach(i -> {
+            java.util.stream.IntStream.range(Integer.getInteger("from", 0), Integer.getInteger("to", 36)).parallel().forEach(i -> {
                 for (int s = 0; s < n; s++) {
                     Match m = play(i, who, s + 1, three(i), sums[i]);
                     if (m.score[0] > m.score[1]) won[i]++;

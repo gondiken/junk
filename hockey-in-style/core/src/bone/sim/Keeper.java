@@ -103,7 +103,7 @@ public final class Keeper {
         int j = (i + 58) % 64;
         ledX = (seenX[i] - seenX[j]) / (6 * dt);
         ledZ = (seenZ[i] - seenZ[j]) / (6 * dt);
-        return 1.3f * read * back * dt * U.sat((10.5f - U.len(ledX, ledZ)) / 2);
+        return 1.6f * read * back * dt * U.sat((10.5f - U.len(ledX, ledZ)) / 2);
     }
 
     /** How far it covers to a side (-1 or 1) at this moment. */

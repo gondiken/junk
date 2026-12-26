@@ -357,7 +357,8 @@ public final class Match {
         say(SHOT, px, pz, speed / 28, from.side, from);
     }
 
-    public float shotSpeed(Skater from, float power, boolean first) { return (18.5f + 6.5f * U.sat(power)) * from.kind.shot * (first ? 0.96f : 1); }
+    /** Skating sideways takes the force out of a shot; one who stands, or meets a pass, has all of it. */
+    public float shotSpeed(Skater from, float power, boolean first) { return (18.5f + 6.5f * U.sat(power)) * from.kind.shot * (first ? 0.96f : lesson ? 1 : 1 - 0.5f * U.sat((U.abs(from.vx) - 2) / 3.5f)); }
 
     /** Someone stands between the puck and the keeper's eyes. */
     public boolean screened(float x, float z, float tx, float line, Skater from, Keeper k) {
@@ -871,6 +872,9 @@ public final class Match {
     /** How the one with the puck came by it, since when and where. */
     private float tookAt, tookX;
     private boolean passed;
+
+    /** Seconds the one with the puck has had it. */
+    float heldFor() { return clockwork - tookAt; }
 
     private void take(Skater s) {
         passed = last != null && last != s && last.side == s.side && flying < 2;

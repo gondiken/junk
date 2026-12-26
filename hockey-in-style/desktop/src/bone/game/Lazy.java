@@ -2,25 +2,38 @@ package bone.game;
 
 import bone.sim.*;
 
-/** Do lazy tricks beat the game? The learner as it is, the learner that never passes, and a clumsy hand that skates straight up and shoots blindly from afar. */
+/** Do lazy tricks beat the game? The learner as it is, the learner that never passes, and a clumsy hand that skates straight up and shoots blindly from afar, or always across the goal and then ahead. */
 public final class Lazy {
-    static final String[] WHO = {"learner", "no pass", "far shot"};
+    static final String[] WHO = {"learner", "no pass", "far shot", "crosser"};
 
     static final class Trick extends Robots.Hand {
         final int kind;
+        float dir = 1, cut, lim;
 
         Trick(Match m, int kind, int seed) { super(m, 4, seed); this.kind = kind; }
 
         void tap(float x, float z) { if (kind != 1) super.tap(x, z); }
 
         void run(float dt) {
-            if (kind != 2 || m.state != Match.PLAY || m.me == null) { super.run(dt); return; }
+            if (kind < 2 || m.state != Match.PLAY || m.me == null) { super.run(dt); return; }
             wait -= dt;
             m.holding = true;
             float g = -m.rink.goal;
             Skater me = m.me;
-            if (had != m.carrier) { had = m.carrier; with = 0; }
+            if (had != m.carrier) { had = m.carrier; with = cut = 0; lim = 0.3f + 0.5f * r(); }
             with += dt;
+            if (m.carrier == me && kind == 3) {
+                if (with < 0.35f) return;
+                if (me.z - g > 5.2f && cut == 0) { dir = me.x > 0 ? -1 : 1; steer(-2.6f * dir - me.x, g + 4.5f - me.z); return; }
+                cut += dt;
+                steer(dir, (g + 3.6f - me.z) * 0.5f);
+                if (cut > lim) { cut = 0; flick(dir * 0.95f - m.px + r() - 0.5f, g - m.pz, 0.3f + 0.6f * r()); }
+                return;
+            }
+            if (kind == 3) {
+                if (m.coming()) { m.steerX = m.steerZ = 0; m.holding = false; } else chase();
+                return;
+            }
             if (m.carrier == me) {
                 steer(0, -1);
                 if (me.z - g < 17 && with > 0.3f) flick((r() < 0.5f ? -0.95f : 0.95f) - m.px + (r() - 0.5f) * 1.2f, g - m.pz, 1);

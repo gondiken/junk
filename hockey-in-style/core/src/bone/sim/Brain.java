@@ -356,7 +356,7 @@ public final class Brain {
                     if (U.len(ex, ez) < 3.4f) m.lunge(winder, ex, ez);
                 }
                 winder = null;
-                calm = 3.6f - 2.0f * keen;
+                calm = style.wild ? 0.5f : 3.6f - 2.0f * keen;
             }
         }
         // Whoever stands off with a finger leaves the puck to a team-mate and has one of the passes.
@@ -379,6 +379,7 @@ public final class Brain {
             if (!mine(s) || s == winder) continue;
             if (side == 0 && s != m.me && !m.lesson && z < -3) back(s, x);
             else if (s == first) press(s, c, x, z, home);
+            else if (s == second && side == 1 && lone(c, home)) press(s, c, x, z, home);
             else if (s == second && style.chase > 1 && (z - home) * ahead() > 7) press(s, c, x, z, home);
             else cover(s, first, second, c, home);
         }
@@ -391,6 +392,11 @@ public final class Brain {
         go(s, x * 0.3f + w, 1.5f, 0.85f);
     }
 
+    /** One who keeps the puck near our goal and never passes soon has two on him, and leaves a team-mate free. */
+    private boolean lone(Skater c, float home) {
+        return c != null && !m.lesson && U.len(c.x, c.z - home) < 8 && m.heldFor() > 1.3f - 1.2f * style.eyes;
+    }
+
     private void press(Skater s, Skater c, float x, float z, float home) {
         float d = U.len(s.x - x, s.z - z), gx = 0 - x, gz = home - z, g = Math.max(0.1f, U.len(gx, gz));
         // Stays on the line to our goal; closer the keener it is.
@@ -398,7 +404,7 @@ public final class Brain {
         float lead = c == null ? 0 : 0.28f;
         float tx = x + gx / g * gap + (c == null ? 0 : c.vx * lead), tz = z + gz / g * gap + (c == null ? 0 : c.vz * lead);
         go(s, tx, tz, 1);
-        if (c != null && s != m.me && calm <= 0 && winder == null && d < 3.0f && s.free() && s.slow <= 0 && c.side != side) {
+        if (c != null && s != m.me && calm <= 0 && winder == null && d < (style.wild ? 3.6f : 3.0f) && s.free() && s.slow <= 0 && c.side != side) {
             winder = s;
             winding = LEAN;
             float t = LEAN + 0.12f;

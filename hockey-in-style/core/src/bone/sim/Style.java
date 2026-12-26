@@ -43,6 +43,9 @@ public final class Style {
     /** Slips past whoever rushes at the puck: such a team is stopped by shutting its passes. */
     public boolean slips;
     public Style slips() { slips = true; return this; }
+    /** Lunges again and again. */
+    public boolean wild;
+    public Style wild() { wild = true; return this; }
     public Style range(float v) { range = v; return this; }
     public Style lane(float v) { lane = v; return this; }
     public Style draw(float v) { draw = v; return this; }

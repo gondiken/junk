@@ -572,7 +572,7 @@ public final class Play {
     private void sweeping(float dt) {
         sweep += dt;
         float t = U.sat(sweep / 3.6f), z = U.mix(-m.rink.l - 1.5f, m.rink.l + 2.5f, t * t * (3 - 2 * t));
-        coach.x = (m.rink.w - 2.2f) * U.sin(t * 13);
+        coach.x = Math.min(m.rink.w - 2.2f, 6.3f * wide - 2.0f) * U.sin(t * 13);
         coach.z = z;
         coach.y = 0;
         coach.face = 0.9f * U.cos(t * 13);
@@ -632,7 +632,7 @@ public final class Play {
             }
             float yy = u.tall - u.bottom - 112;
             u.tablet("dark", 350, yy, 300, 84, 0.9f);
-            u.text(false, "Look back", 376, yy + 43, 42, 0, Ui.PALE, 1);
+            u.text(false, "Play on", 392, yy + 43, 42, 0, Ui.PALE, 1);
             u.sign("next", 612, yy + 42, 34, Ui.PALE, 1);
         }
     }
