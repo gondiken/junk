@@ -209,7 +209,7 @@ public final class World {
     public int have() { if (chase > 0) return shy > 0 ? home : Math.min(quota(), freed()); int n = 0; for (Body b : all) if (b.kind != Body.SECRET && b.free) n++; for (Lamp l : lamps) if (l.group == 0 && l.lit) n++; return n; }
     private int freed() { int n = 0; for (Body b : all) if (b.free && b.kind != Body.SECRET && b.kind != Body.SHY) n++; return n; }
     /** How many have to be freed on the run before the gate opens. */
-    public int quota() { return shy > 0 ? 0 : land > 1 ? 4 : 3; }
+    public int quota() { return shy > 0 ? 0 : land > 2 ? 5 : land > 1 ? 4 : 3; }
     public boolean outside() { return open && hero.y > gateY - .3f && Math.abs(hero.x - gateX) < 1.6f; }
 
     private void waveTick(float dt) {
