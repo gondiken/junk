@@ -73,6 +73,8 @@ public final class Controls {
 
     public void reset() { for (int i = 0; i < 10; i++) role[i] = NONE; stickOn = false; mx = mz = 0; edge = passTap = shootTap = false; }
 
+    boolean left() { return left; }
+
     public boolean held(int button) { for (int r : role) if (r == PASS + button) return true; return false; }
 
     /** Copies the current state into the pad. Called right before each frame's simulation steps. */
@@ -88,10 +90,12 @@ public final class Controls {
     /** Seconds since the stick was last touched, and whether it has been used at all in this match. */
     private float idle;
     private boolean known;
+    /** Something else is showing what the stick is for. */
+    boolean still;
     private final float[] warm = new float[3], turn = new float[3];
     private final String[] was = new String[3];
 
-    public void begin() { known = false; idle = 0; }
+    public void begin() { known = still = false; idle = 0; }
 
     /**
      * hot: how much each button would do now, 0 to 1. waiting: the match stands still until the person does something.
@@ -107,7 +111,7 @@ public final class Controls {
             ui.circle(stickX + dx, stickY + dy + 3, 41, Ui.INK, 0.30f); ui.circle(stickX + dx, stickY + dy, 39, Ui.CREAM, 0.92f);
         } else {
             // Until it has been used, the stick plays itself: a push, a sweep round, and back.
-            float x = left ? w - 190 : 190, a = known ? U.smooth(4, 5, idle) : 1, t = time * 0.42f % 1, out = 52 * a * U.smooth(0, 0.14f, t) * (1 - U.smooth(0.82f, 0.95f, t)), ang = -1.1f * U.sin(U.smooth(0.2f, 0.8f, t) * U.TAU);
+            float x = left ? w - 190 : 190, a = still ? 0 : known ? U.smooth(4, 5, idle) : 1, t = time * 0.42f % 1, out = 52 * a * U.smooth(0, 0.14f, t) * (1 - U.smooth(0.82f, 0.95f, t)), ang = -1.1f * U.sin(U.smooth(0.2f, 0.8f, t) * U.TAU);
             ui.circle(x, 540, 80, Ui.INK, 0.10f + 0.16f * a); ui.ring(x, 540, 80, 4, 0xFFFFFF, 0.28f + 0.42f * a);
             ui.circle(x + U.cos(ang) * out, 540 + U.sin(ang) * out, 37, Ui.CREAM, 0.28f + 0.6f * a);
         }
