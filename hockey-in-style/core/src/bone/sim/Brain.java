@@ -222,7 +222,7 @@ public final class Brain {
             if (t.side != side || t == c || !t.free()) continue;
             float w = U.len(t.x - m.px, t.z - m.pz) / 16, x = t.x + t.vx * w * 0.8f, z = t.z + t.vz * w * 0.8f;
             float way = lane(m.px, m.pz, x, z, 16);
-            if (way < 0.02f) continue;
+            if (way < 0.02f || side == 1 && !m.lesson && m.room(t) < -0.6f + 0.8f * style.eyes + (Math.abs(m.keeper[1].line(m.rink) - m.pz) < 8 ? 0.35f : 0)) continue;
             float white = c.kind == Kind.QUEEN ? 0 : m.rink.white(m.px, m.pz, x, z);
             float v = 0.12f * U.clamp((z - m.pz) * ahead() / 6, -1, 1) + 0.10f * U.sat(way) + 0.30f * hurry - 0.45f * U.sat(white - 0.25f);
             float a = after(c, x, z, 17);
@@ -244,8 +244,8 @@ public final class Brain {
             for (Skater t : m.all) if (t.side == side && t != c && t.free() && (t.z - c.z) * ahead() > -1 && Math.abs(c.x) > 1.5f && m.bank(c, t, 17)) return true;
         }
         // Pressed near its own goal a good team takes no risks: out along the planks and away.
-        if (side == 1 && !m.lesson && hurry > 0.95f - 0.6f * style.eyes && Math.abs(m.keeper[side].line(m.rink) - c.z) < 9) {
-            m.play(c, c.x < 0 ? -0.45f : 0.45f, ahead(), 0.75f, false);
+        if (side == 1 && !m.lesson && hurry > 0.95f - 0.6f * style.eyes - 0.15f && Math.abs(m.keeper[side].line(m.rink) - c.z) < 9) {
+            clear(c);
             return true;
         }
         if (hurry > 0.7f && style.dump && !front(c, 9)) {
@@ -253,6 +253,22 @@ public final class Brain {
             return true;
         }
         return false;
+    }
+
+    /** Out of its own end the way that is freest, along the planks if possible. */
+    private void clear(Skater c) {
+        float best = -9, bx = 0, bz = 1;
+        for (int i = -5; i <= 5; i++) {
+            float x = U.sin(i * 0.26f), z = U.cos(i * 0.26f) * ahead(), free = 2.5f;
+            for (Skater o : m.all) {
+                if (o.side == side || o.out > 0) continue;
+                float along = (o.x - m.px) * x + (o.z - m.pz) * z;
+                if (along > 0.2f && along < 14) free = Math.min(free, Math.abs((o.x + o.vx * 0.2f - m.px) * z - (o.z + o.vz * 0.2f - m.pz) * x) - 0.08f * along);
+            }
+            free += 0.10f * i * Math.signum(c.x);
+            if (free > best) { best = free; bx = x; bz = z; }
+        }
+        m.play(c, bx, bz, 1, false);
     }
 
     private boolean front(Skater c, float d) { return Math.abs(-m.keeper[side].line(m.rink) - c.z) < d; }
@@ -361,10 +377,18 @@ public final class Brain {
         if (off != null) second = off;
         for (Skater s : m.all) {
             if (!mine(s) || s == winder) continue;
-            if (s == first) press(s, c, x, z, home);
+            if (side == 0 && s != m.me && !m.lesson && z < -3) back(s, x);
+            else if (s == first) press(s, c, x, z, home);
             else if (s == second && style.chase > 1 && (z - home) * ahead() > 7) press(s, c, x, z, home);
             else cover(s, first, second, c, home);
         }
+    }
+
+    /** While the others still have it at their own end, the team-mates fall back and leave going after it to the finger. */
+    private void back(Skater s, float x) {
+        float w = 0;
+        for (Skater o : m.all) if (o.side == side && o != s && o != m.me) w = s.x > o.x || s.x == o.x && s.number > o.number ? 2.2f : -2.2f;
+        go(s, x * 0.3f + w, 1.5f, 0.85f);
     }
 
     private void press(Skater s, Skater c, float x, float z, float home) {

@@ -360,8 +360,8 @@ public final class Play {
             float p = 0.93f + 0.05f * U.sin(clock * 5);
             w.mark(0, me.x, me.z, 0.98f * p, 0.98f * p, clock * 0.4f, 0.055f, 0xFFF0C8, 0.95f);
             for (Skater s : m.all) if (s.side == 0 && s != me && s.out <= 0) {
-                // With the puck: a red ring where a pass would be cut out, a thin trail where the way is free.
-                float on = m.state == Match.PLAY && m.carrier == me ? way[s.number] : -1;
+                // (Not in the lesson about the planks, where the way round is the idea.) With the puck: a red ring where a pass would be cut out, a thin trail where the way is free.
+                float on = m.state == Match.PLAY && m.carrier == me && !(m.lesson && place == 1) ? way[s.number] : -1;
                 if (on >= 0 && on < 0.5f) w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, 0.055f, 0xE0402C, 0.85f);
                 else w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, on < 0 ? 0.03f : 0.045f, 0xFFF0C8, on < 0 ? 0.30f : 0.65f);
                 if (on >= 0.5f) w.path(m.px, m.pz, s.x, s.z, 0.05f, -clock * 5, 0xFFF0C8, 0.26f);

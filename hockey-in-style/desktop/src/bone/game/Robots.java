@@ -105,8 +105,8 @@ public final class Robots {
                 for (Skater o : m.all) if (o.side == 1 && o.free()) close = Math.min(close, U.len(o.x - m.px, o.z - m.pz));
                 if (with > react) for (Skater s : m.all) {
                     if (s.side != 0 || s == me || s.out > 0) continue;
-                    float lane = m.brain[0].lane(m.px, m.pz, s.x, s.z, 16), across = Math.abs(s.x - me.x), v = -m.rink.white(m.px, m.pz, s.x, s.z) * 0.4f;
-                    if (lane < (good ? 0.15f : 0.0f)) continue;
+                    float lane = m.room(s) - Match.FREE, across = Math.abs(s.x - me.x), v = -m.rink.white(m.px, m.pz, s.x, s.z) * 0.4f;
+                    if (lane < 0) continue;
                     if (in < 9 && s.z > g + 1.8f && s.z < g + 8) v += 0.25f * across - 0.03f * (s.z - g);
                     v += (me.z - s.z) * 0.06f;
                     if (close < 1.9f) v += 0.6f;

@@ -317,7 +317,7 @@ public final class App {
         if (end && best >= 0) lastEnd = best;
         if (best < 0) {
             int across = 0;
-            for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
+            for (int[] g : p.m.goals) if (g[0] == 0 && sort(g) == Play.ACROSS) across++;
             int k = 0;
             boolean lost = p.m.score[0] < p.m.score[1];
             String[] say = new String[8];
@@ -326,12 +326,13 @@ public final class App {
                 say[1] = "Or skate across their goal, and shoot at the side he leaves.";
                 say[2] = "Make their keeper slide, then shoot at once.";
             } else {
-                int won = 0, round = 0;
-                for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID && g[4] == 0) { if (g[5] == 2) won++; if (g[5] == 3) round++; }
+                // The same goals as in the list on the card.
+                int won = 0, round = 0, plain = 0;
+                for (int[] g : p.m.goals) if (g[0] == 0) { int r = sort(g); if (r == Match.SLID) plain++; if (r == Play.ACROSS + 2) won++; if (r == Play.ACROSS + 3) round++; }
                 if (across > 1) say[0] = across + " goals straight after a pass across. That is the way!";
                 if (won > 1) say[1] = won + " goals right after you won the puck. Their keeper had no time.";
                 if (round > 0) say[2] = "You skated round their keeper. He slides late, that is why it works.";
-                if (slid > 0) say[3] = slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
+                if (plain > 0) say[3] = plain == 1 ? "You shot before their keeper was there. More of that!" : plain + " goals before he was there. A pass across opens it too.";
                 say[4] = "A pass across makes their keeper slide. Shoot at once then.";
                 say[5] = "Skate across their goal, and shoot at the side he leaves.";
                 say[6] = "Look for the pale trail: that pass should get there.";

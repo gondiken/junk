@@ -62,14 +62,15 @@ public final class Keeper {
         return Math.min(out * U.sat(0.35f + in / 5) * 0.92f, 1.08f * Math.max(0.3f, in) / Math.max(0.01f, U.abs(px)));
     }
 
-    void move(Rink r, float px, float pz, float dt) {
+    /** ours: its own side has the puck. Then it knows where the puck will go and is in place at once should it be lost. */
+    void move(Rink r, float px, float pz, float dt, boolean ours) {
         seenX[at] = px;
         seenZ[at] = pz;
-        int back = Math.min(63, Math.round((slow * 1.3f) / dt));
+        int back = Math.min(63, Math.round((ours ? 0.03f : slow * 1.3f) / dt));
         int i = (at - back + 64) % 64;
         at = (at + 1) % 64;
         float ahead = lead(i, back, dt), sx = seenX[i] + ledX * ahead, sz = seenZ[i] + ledZ * ahead;
-        float line = line(r), aim = place(r, line, out, sx, sz, side), reachL = 0, reachR = 0, top = quick, push = push();
+        float line = line(r), aim = place(r, line, out, sx, sz, side), reachL = 0, reachR = 0, top = quick * (ours ? 1.7f : 1), push = push() * (ours ? 1.7f : 1);
         saved += dt;
         beaten += dt;
         if (shotFor >= 0) {

@@ -552,7 +552,7 @@ public final class Match {
         tick++;
         if (state == DRAW) {
             draw(dt);
-            for (Keeper k : keeper) k.move(rink, px, pz, dt);
+            for (Keeper k : keeper) k.move(rink, px, pz, dt, !lesson && (carrier != null ? carrier.side : goingTo != null ? goingTo.side : last != null ? last.side : -1) == k.side);
             return;
         }
         if (state == BREAK || state == OVER) {
@@ -591,7 +591,7 @@ public final class Match {
         for (Keeper k : keeper) {
             if (!shot) k.shotFor = -1;
             if (carrier != null) k.oldZ = k.z;
-            k.move(rink, px, pz, dt);
+            k.move(rink, px, pz, dt, !lesson && (carrier != null ? carrier.side : goingTo != null ? goingTo.side : last != null ? last.side : -1) == k.side);
             if (k.hold > 0 && live) hold(k, dt);
         }
         if (live && keeper[0].hold <= 0 && keeper[1].hold <= 0) {
@@ -860,7 +860,7 @@ public final class Match {
         if (by == null) { grip = Math.min(1, grip + dt * 1.6f); return; }
         // A back between him and the puck keeps it safe: turning away works against sticks too.
         float bx = by.x - c.x, bz = by.z - c.z, bl = Math.max(0.1f, U.len(bx, bz)), before = (bx * U.sin(c.face) + bz * U.cos(c.face)) / bl;
-        grip -= dt * (0.3f + 0.75f * worst) * U.mix(0.35f, 1, U.step(-0.5f, 0.5f, before)) * (by == me ? 1 : 0.45f + 1.1f * brain[by.side].style.press) / (c.kind.stands > 1 ? 1.2f : 1);
+        grip -= dt * (0.3f + 0.75f * worst) * U.mix(0.35f, 1, U.step(-0.5f, 0.5f, before)) * (by == me ? 0.6f : 0.45f + 1.1f * brain[by.side].style.press) / (c.kind.stands > 1 ? 1.2f : 1);
         if (grip > 0) return;
         c.blind = 0.55f;
         c.slow = 0.2f;
@@ -901,7 +901,7 @@ public final class Match {
             if (s.out > 0 || s.dizzy > 0 || s.blind > 0) continue;
             float d = Math.min(U.len(s.x - px, s.z - pz), U.len(s.bladeX() - px, s.bladeZ() - pz));
             boolean mine = s == goingTo;
-            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : (!lesson && s.speed() < 4.5f && s.swing > 0.5f ? SR : 0.80f) * s.kind.reach;
+            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : (!lesson && s.speed() < 4.5f && s.swing > 0.5f && !(s.side == 0 && s != me) ? SR : 0.80f) * s.kind.reach;
             // A hard shot is not caught, only blocked by a body in its way.
             if (shot) {
                 if (s.side != shotSide && U.len(s.x - px, s.z - pz) < 0.5f && shotAge > 0.04f) {
@@ -1016,7 +1016,9 @@ public final class Match {
         px = x;
         pz = a + (k.side == 0 ? -0.12f : 0.12f);
         float wide = off / (Keeper.HALF + Keeper.THROW);
-        if (v < 13 || Math.abs(wide) < k.glove) {
+        // A shot from far away is seen coming for so long that it is held, not only stopped.
+        float far = lesson || !shot ? 0 : 0.9f * U.sat((U.len(shotFromX, k.line(rink) - shotFromZ) - 8) / 4);
+        if (v < 13 || Math.abs(wide) < k.glove + far) {
             catchIt(k);
             return true;
         }
