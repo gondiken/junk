@@ -10,4 +10,23 @@ This repo is a collection of one-off, simple projects that don't need their own 
 
 ## Projects
 
+- `dive-in-style/`: Android cliff-diving game, painted like a Greek vase. Hold to spin, let go to enter the water straight.
+- `dig-in-style/`: Android puzzle game. Rub paths through a sand picture in a bottle so water reaches a flower.
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `fencing-in-style/`: Android game. A sword duel of bent-wire figures and their shadows on a plaster wall.
+- `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
+- `far-post/`: "Freekick in Style", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
+- `first-post/`: Football in Style, a native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.
+- `cutwind/`: Kite Fight, an Android kite duel on marbled paper. Cut the rival's line with yours, one finger.
+- `waxwind/`: "Sail in Style", Android sailing race dyed like batik. Hold a finger where the boat should go and read the wind on the water.
+- `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
+- `quiet-court/`: "Tennis in Style", a native Android swipe tennis game, offline. Built with Ubuntu packages only, no Android SDK.
+- `kickabout/`: "Road to Cup", a native Android football game, offline and free of purchases. Built with `build.sh`, no Gradle.
+- `glass-house/`: Curling in Style, an Android game in stained glass. Swipe a stone, bend it, sweep it, beat 24 rivals.
+- `slipstitch/`: Ski in Style, a native Android skiing game, all in embroidery. One finger, 36 races against computer rivals.
+- `knothole/`: Golf in Style, an Android golf game across landscapes inlaid from wood. Swipe shots, shape the flight, beat carved rivals.
+- `tilewort/`: Garden Rivals, a native Android game. Two gardeners plant in one garden of glazed tiles, with nothing hidden or random.
+- `high-umber/`: Climb in Style, an Android climbing game in thick oil paint. Drag hands and feet from hold to hold; weight and swing are simulated.
+- `pennyrail/`: "Tin Town Trains", an Android puzzle game. Turn the discs of a printed-tin toy railway so that every train reaches its own station.
+- `whirligilt/`: Dizzy Duel, Android game. Fighting tops in black lacquer and gold: throw, lean, knock rivals out of the bowl.
+- `stack-in-style/`: native Android game. Take turns piling papier-mâché animals on a rocking base that lulls them to sleep; wake one and it jumps on the next turn.

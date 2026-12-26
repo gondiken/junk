@@ -1,0 +1,90 @@
+The sounds of Stack in Style were made by art/sounds.py from earshot by Leon Lin (MIT, https://github.com/Leonxlnx/earshot), as published in the npm
+package @storytype/sounds-earshot. The tunes were written for this game.
+
+Files used: balloon-burst, bear-growl, cat-meow, chicken-cluck, clap-group, conga-muted, conga-open, crowd-cheer, curtain-draw, dog-small, donkey-bray, drop-sack, duck-quack, elephant-trumpet, fingers-drumming, flick-paper, frog-croak, gasp-breath, jump-spring, kick-soft, knock-double, knock-hollow, knock-soft, land-wood, monkey-screech, note-electric_piano, note-hand_bell, note-marimba, note-nylon_guitar, note-pizzicato, note-round_bass, note-steel_drum, paper-card, paper-crumple, party_popper-pop, pig-oink, pop-mouth, shaker-tick, snore-person, sofa-sit, spray_can-spray, swipe-paper, tap-fingertip, tap-knuckle, thump-book, thump-soft, toy-squeak, velcro-rip
+
+Public domain (CC0) recordings behind those files:
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710>
+- "Plop Sound made with my mouth" by BlueSiren (CC0 1.0), <https://freesound.org/people/BlueSiren/sounds/414384>
+- "A soft mouth pop" by OZØNA (CC0 1.0), <https://freesound.org/people/OZ%C3%98NA/sounds/721073>
+- "Tongue pop" by OZØNA (CC0 1.0), <https://freesound.org/people/OZ%C3%98NA/sounds/721074>
+- "Impatient finger tapping #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html>
+- "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-3-s2423.html>
+- "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-4-s2424.html>
+- "dedotoca mesa / fingers touching table .wav" by Churrumaki (CC0 1.0), <https://freesound.org/people/Churrumaki/sounds/563818/>
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE>
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>
+- "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441>
+- "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html>
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>
+- "Book Close (by xavierrrangel)" by xavierrrangel (CC0 1.0), <https://freesound.org/people/xavierrrangel/sounds/617410>
+- "Slamming book closed rapidly, loud.wav (by mht23SD)" by mht23SD (CC0 1.0), <https://freesound.org/people/mht23SD/sounds/707336>
+- "Closing a Book" by Kodack (CC0 1.0), <https://freesound.org/people/Kodack/sounds/256472>
+- "book_snap_shut.wav" by j1987 (CC0 1.0), <https://freesound.org/people/j1987/sounds/573198/>
+- "Book slamming shut 1" by zmobie (CC0 1.0), <https://freesound.org/people/zmobie/sounds/319809/>
+- "Velcro tape" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/velcro-tape-s0629.html>
+- "Deodorant bomb" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/deodorant-bomb-s0162.html>
+- "Short spray" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/short-spray-s0044.html>
+- "Balloon: burst" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/balloon-burst-s0551.html>
+- "Squeaky Toy #1" by Breviceps (CC0 1.0), <https://freesound.org/people/Breviceps/sounds/468443/>
+- "Squeaky Toy 6" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/861824/>
+- "chimpanzee.wav" by Radio_fragola_gorizia (CC0 1.0), <https://freesound.org/people/Radio_fragola_gorizia/sounds/400085/>
+- "chimpanzee2.wav" by Radio_fragola_gorizia (CC0 1.0), <https://freesound.org/people/Radio_fragola_gorizia/sounds/400084/>
+- "Open Close Curtain.wav" by shelbyshark (CC0 1.0), <https://freesound.org/people/shelbyshark/sounds/521218/>
+- "Leather Sofa, Sit Down, Stand Up" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/397847/>
+- "partypopper.flac" by Streety (CC0 1.0), <https://freesound.org/people/Streety/sounds/26349/>
+- "Donkey, braying #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/donkey-braying-1-s1549.html>
+- "Donkey, braying #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/donkey-braying-2-s1550.html>
+- "Bear Angry Growl" by celldroid (CC0 1.0), <https://freesound.org/people/celldroid/sounds/763026/>
+- "Pig Grunt" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/442907/>
+- "Pig Sound" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/442905/>
+- "Annoyed Hen" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/annoyed-hen-s0453.html>
+- "Hen scared" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/hen-scared-s1040.html>
+- "Sound of a Duck" by florianreichelt (CC0 1.0), <https://freesound.org/people/florianreichelt/sounds/448208/>
+- "LBS_FX DOG Small Alert Bark001.wav" by LittleBigSounds (CC0 1.0), <https://freesound.org/people/LittleBigSounds/sounds/163459/>
+- "Barking of a Spitz" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-of-a-spitz-s0682.html>
+- "Small dog bark" by giddster (CC0 1.0), <https://freesound.org/people/giddster/sounds/484297/>
+- "Meow Cat #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-10-s1898.html>
+- "Meow cat #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-7-s1895.html>
+- "Meow cat #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-5-s1893.html>
+- "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-3-s1891.html>
+- "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/meow-cat-1-s1889.html>
+- "Elephant scream.wav" by Jasher70 (CC0 1.0), <https://freesound.org/people/Jasher70/sounds/139052/>
+- "Elephant Trumpets Growls.flac" by D.jones (CC0 1.0), <https://freesound.org/people/D.jones/sounds/527845/>
+- "One frog" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/one-frog-s0819.html>
+- "Man Snoring" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-snoring-s0170.html>
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/>
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/>
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/>
+- "Male Gasp 1.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344407/>
+- "Male Gasp 4.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344415/>
+- "Gasp 4.wav" by jayfrosting (CC0 1.0), <https://freesound.org/people/jayfrosting/sounds/333396/>
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html>
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html>
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
