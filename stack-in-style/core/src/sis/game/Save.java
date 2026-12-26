@@ -42,6 +42,11 @@ public final class Save {
         for (int i = 0; i < won(); i++) if (Road.stop(i).prize == Road.HEAD && Road.stop(i).prizeId == h) return true;
         return false;
     }
+    /** Whether the coach gives lessons and says why animals fell. */
+    public boolean coach() { return get("coach", 1) == 1; }
+    public boolean taught(int lesson) { return get("taught" + lesson, 0) >= 1; }
+    /** Whether every pile of the lesson was solved. */
+    public boolean learnt(int lesson) { return get("taught" + lesson, 0) == 2; }
     public int coat(int animal) { return animal < Kind.COUNT && ownsCoat(animal) ? get("coat" + animal, 1) : 0; }
     public int head() { int h = get("head", 0); return h < 0 || h > 10 || !ownsHead(h) ? 0 : h; }
     public int[] owned() {
