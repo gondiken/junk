@@ -14,7 +14,7 @@ public final class Auto {
     public int ways;
     /** The gas: -1 as a sensible driver, 0 never, 1 always. */
     public int foot = -1;
-    public String drove() { return a.motor.flights + " flights, " + String.format("%.1f", a.motor.aloft) + " s in the air, " + a.motor.bumps + " hard landings, " + a.repeats + " lines said again, rolls " + a.motor.took + " of " + a.motor.hung + ", tickets " + seen.punched.size() + ", " + a.ties + " ties"; }
+    public String drove() { return a.motor.flights + " flights, " + String.format("%.1f", a.motor.aloft) + " s in the air, " + a.motor.bumps + " hard landings, rolls " + a.motor.took + " of " + a.motor.hung + ", tickets " + seen.punched.size() + ", " + a.ties + " ties"; }
     private Trip seen;
     private Object planned;
     private int[] want;
@@ -97,7 +97,7 @@ public final class Auto {
         if (!s.left.isEmpty()) {
             World.Body b = a.w.body(s.left.get(0));
             for (int i = Trip.SEATS - 1; i >= 0; i--) if (t.seat[i] < 0 && !t.gone(i)) { run(30); drag(x(b), y(b), sx(a.w.busX() + App.SX[i]), sy(a.w.busY() + App.seatY(i) - 170)); return; }
-            for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] >= 0 && t.done(t.seat[i]) && t.seat[i] != t.BRUNO && t.seat[i] != t.SAMI && !(t.seat[i] == t.PIA && !t.done(t.VIKTOR))) { World.Body o = a.w.body(t.seat[i]); drag(x(o), y(o), 760, a.w.road + 260); return; }
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] >= 0 && (pass == 1 || t.needed(t.seat[i]) < 0) && t.done(t.seat[i]) && t.seat[i] != t.BRUNO && t.seat[i] != t.SAMI && !(t.seat[i] == t.PIA && !t.done(t.VIKTOR))) { World.Body o = a.w.body(t.seat[i]); drag(x(o), y(o), 760, a.w.road + 260); return; }
             press("horn"); return;
         }
         if (tries++ < 40 && (!who.equals("random") || t.place % 2 == 0)) for (int i = 0; i < t.things.size(); i++) for (int q = 0; q < Trip.SEATS; q++) if (t.seat[q] >= 0 && t.give(t.things.get(i), t.seat[q]) != null) {

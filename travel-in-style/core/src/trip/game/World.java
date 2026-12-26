@@ -197,7 +197,7 @@ public final class World {
     /** Everybody is thrown about: by is how hard, 1 for a proper bump. */
     void jolt(float by) { for (Body b : bodies) if (!b.out) jolt(b, by); if (emilShown) jolt(emil, by); jolt(driver, by); vloose += 60 * by; }
     private void jolt(Body b, float by) { b.vgap += (70 + b.who * 7 % 40) * by; b.vbend += (b.who % 2 == 0 ? 190 : -150) * by; b.vshear += (b.who % 3 - 1) * 26 * by; b.hop = Math.max(b.hop, 0.6f * by); }
-    private void step(Body b, float dt) {
+    void step(Body b, float dt) {
         b.shown = Math.min(1, b.shown + dt * 6); b.made = Math.min(1, b.made + dt * 1.5f);
         float px = b.x;
         if (!b.held) { float d = Math.abs(b.tx - b.x) + Math.abs(b.ty - b.y); b.x = to(b.x, b.tx, dt * 9); b.y = to(b.y, b.ty, dt * 9); if (d > 40 && !b.out) b.lift = Math.min(26, d * 0.12f); }
