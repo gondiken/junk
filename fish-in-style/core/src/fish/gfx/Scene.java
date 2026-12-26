@@ -18,6 +18,8 @@ public final class Scene {
     private int region;
     /** Units to pixels, and where the water's left edge and surface lie on the screen. */
     public float zoom = 100, ox, oy;
+    /** The width of the screen, in pixels. */
+    private float glass = 1e6f;
     /** Seconds the scene has run, also while the water stands still. */
     public float time;
 
@@ -116,7 +118,8 @@ public final class Scene {
 
     // ---- The picture -----------------------------------------------------------------------------------------------
 
-    public void view(float zoom, float ox, float oy) {
+    public void view(float zoom, float ox, float oy, float wide) {
+        this.glass = wide;
         this.zoom = zoom;
         this.ox = ox;
         this.oy = oy;
@@ -403,14 +406,14 @@ public final class Scene {
         int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), done = filled(t);
         float r = 0.095f, gap = Math.min(0.32f, 2.1f / n), y = f.y + ringAt;
         for (int i = 0; i < n; i++) {
-            float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
+            float half = (n - 1) * 0.5f * gap + 0.35f, x = middle(f, half) + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
             b.tone(1.1f, 0.95f);
             if (i < done) b.print("dot", x, y, r * 2.2f * (1 + 1.3f * pop), 0.5f, 0.5f, 0, 1);
             for (int j = 0; j < 14; j++) b.line(x + r * U.cos(j * 0.4488f), y + r * U.sin(j * 0.4488f), x + r * U.cos((j + 1) * 0.4488f), y + r * U.sin((j + 1) * 0.4488f), 0.013f);
         }
         if (out < 0.6f && done < n) {
             // The one that a miss put out drops away.
-            float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (done - (n - 1) * 0.5f) * gap;
+            float half = (n - 1) * 0.5f * gap + 0.35f, x = middle(f, half) + (done - (n - 1) * 0.5f) * gap;
             b.tone(1.1f, 0.95f * (1 - out / 0.6f));
             b.print("dot", x, y + 1.6f * out * out, r * 2.2f, 0.5f, 0.5f, 0, 1);
         }
@@ -420,6 +423,12 @@ public final class Scene {
     /** Seconds since a ring went out, and how many were full before. */
     private float out = 9;
     private int full;
+
+    /** The row stays inside the picture, also when the view has moved in. */
+    private float middle(Fish f, float half) {
+        float left = Math.max(0, -ox / zoom), right = Math.min(pond.W, (glass - ox) / zoom);
+        return U.clamp(f.x, left + half, right - half);
+    }
 
     private int filled(Tackle t) {
         float all = pond.grit(t.fish) / t.power;

@@ -438,7 +438,7 @@ public final class App {
     private void drawMap() {
         spotCount = 0;
         float ox = (w - 6.8f * z) / 2, oy = -scroll * z, low = scroll + h / z;
-        scene.view(z, ox, oy);
+        scene.view(z, ox, oy, w);
         scene.deep(0);
         ledges(low);
         int n = save.next();
@@ -803,7 +803,7 @@ public final class App {
         boolean done = p.water.contest() && t.lures <= 0 && !t.busy() && t.state != Tackle.BITE && p.over == 0;
         if (p.over != 0) rush = 0;
         theirs = done && p.tackle[1].busy() && p.tackle[1].fish != null;
-        rush += ((done && t.state != Tackle.BROKEN ? theirs ? p.total(1) + p.tackle[1].fish.weight() < p.total(0) ? 0.2f : 0.05f : 0.7f : 0) - rush) * U.ease(theirs ? 14 : 3, dt);
+        rush += ((done && t.state != Tackle.BROKEN ? theirs ? p.total(1) + p.tackle[1].fish.weight() < p.total(0) ? 0.3f : 0.09f : 0.8f : 0) - rush) * U.ease(theirs ? 14 : 3, dt);
         float d = dt * slow * (1 + 11 * rush);
         for (float left = d; left > 0; left -= 1 / 60f) {
             float s = Math.min(left, 1 / 60f);
@@ -974,7 +974,7 @@ public final class App {
             switch (t.state) {
                 case Tackle.READY:
                     if (p.water.contest() && t.lures <= 0) {
-                        if (idle > 0.5f) s = "Last cast";
+                        if (idle > 0.3f && !theirs) s = p.tackle[1].lures > 1 ? "Last casts" : "Last cast";
                         x = p.tackle[1].seatX;
                         y = 2.2f;
                     } else if (n < 3 && idle > 0.6f || idle > 7) {
@@ -1114,7 +1114,7 @@ public final class App {
         spotCount = 0;
         Pond p = pond;
         Tackle t = p.you;
-        scene.view(z, zx, zy);
+        scene.view(z, zx, zy, w);
         scene.draw(looks);
         flat();
         finger();

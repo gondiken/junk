@@ -857,8 +857,6 @@ public final class Pond {
     private void judge() {
         if (over != 0) return;
         if (water.contest()) {
-            // Once you are out of hooks, the other side has one last cast.
-            if (you.lures <= 0) tackle[1].lures = Math.min(tackle[1].lures, 1);
             boolean more = false;
             for (Tackle t : tackle) if (t.lures > 0) more = true;
             int free = 0;

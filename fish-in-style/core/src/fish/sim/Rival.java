@@ -10,6 +10,8 @@ public final class Rival {
     private Fish goal;
     private int bolt = -1;
     private float plan = -9;
+    /** 2 while it hurries, else 0. */
+    private float behind;
 
     /** skill 0..1. In wide water the big fish are further from your side, so there a strong one is a little less able. */
     public Rival(Tackle t, float skill, float wide) {
@@ -69,7 +71,7 @@ public final class Rival {
         goal = choose(p);
         if (goal == null) return;
         if (!p.likes(goal, t.lure)) for (int l : p.water.box) if (p.likes(goal, l)) { p.choose(t, l); break; }
-        float off = goal.kind.temper == Kind.SHY ? 1.5f : 0.9f;
+        float off = goal.kind.temper == Kind.SHY ? 1.5f : 0.9f - 0.15f * behind;
         if (goal.x + off > p.W - 0.5f || goal.x - off > 0.5f && any() < 0.5f) off = -off;
         p.castTo(t, goal.x + off + (any() - 0.5f) * (1.2f - skill));
         wait = 0.7f;
@@ -77,8 +79,10 @@ public final class Rival {
 
     public void play(Pond p, float dt) {
         wait -= dt;
-        // With more hooks left than you have, it hurries.
-        if (t.who == 1 && p.you.lures < t.lures) wait -= dt;
+        // Once you are done, it does not dawdle over its last hooks.
+        behind = t.who == 1 && p.you.lures <= 0 ? 2 : 0;
+        wait -= dt * 2 * behind;
+        t.power = (1 + 0.26f * skill) * (1 + 0.45f * behind);
         float late = 0.52f - 0.28f * skill;
         switch (t.state) {
             case Tackle.READY:
