@@ -61,6 +61,8 @@ public final class Rules {
         WONDER_COST = {80, 60, 80, 95, 80, 75, 110, 105, 140, 120, 150, 130, 130, 120};
     public static final int WONDER_STARS = 4, FESTIVAL_STARS = 3;
 
+    public static final int WOLF_THREADS = 5;
+
     // ---- Peoples, crafts, ages and ways -----------------------------------------------------------------------------------------------------
     public static final int FOX = 0, RAM = 1, CRANE = 2, TURTLE = 3, WOLF = 4, PEACOCK = 5, PEOPLES = 6;
     /** The first invention of each people. */

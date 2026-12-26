@@ -24,9 +24,9 @@ public final class Mind {
         switch (people) {
             case FOX: f[TRADE] = 1.5f; f[BOLD] = 1.2f; f[EXPLORE] = 1.5f; break;
             case RAM: f[GROW] = 1.3f; f[ARMY] = 1.2f; f[SPREAD] = 1.2f; break;
-            case CRANE: f[LEARN] = 1.5f; f[WONDER] = 1.3f; f[BOLD] = 0.6f; f[TRADE] = 1.3f; break;
+            case CRANE: f[LEARN] = 1.2f; f[WONDER] = 1.2f; f[BOLD] = 0.8f; f[TRADE] = 1.2f; break;
             case TURTLE: f[SEA] = 1.8f; f[BOLD] = 0.6f; f[GROW] = 1.2f; f[HONOUR] = 1.4f; break;
-            case WOLF: f[ARMY] = 1.35f; f[BOLD] = 1.6f; f[WONDER] = 0.8f; f[LEARN] = 0.9f; break;
+            case WOLF: f[ARMY] = 1.3f; f[BOLD] = 1.6f; f[WONDER] = 0.9f; break;
             default: f[WONDER] = 1.6f; f[HONOUR] = 1.6f; f[SPREAD] = 1.1f; f[ARMY] = 0.9f;
         }
         return f;
@@ -187,7 +187,7 @@ public final class Mind {
         int better = 0;
         float mine = line(w, k / 6);
         for (int l = 0; l < 6; l++) if (l != k / 6 && !w.p[me].knows(l * 6 + 3) && line(w, l) > mine) better++;
-        return better < LINES - w.p[me].lines();
+        return better < w.lines(me) - w.p[me].lines();
     }
     private float line(World w, int l) { float v = 0; for (int i = 3; i < 6; i++) v += worth(w, l * 6 + i) / (ideas(l * 6 + i)); return v; }
     private int own(World w, int kind) { int n = 0; for (int i = 0; i < w.work.length; i++) if (w.work[i] == kind && w.owner(i) == me) n++; return n; }

@@ -219,7 +219,7 @@ public final class World {
             return Math.max(3, c);
         }
         if (kind >= WONDER) { int c = WONDER_COST[kind - WONDER], off = (q.knows(MASONS) ? 20 : 0) + (q.way[W_WORK] ? 25 : 0) + (q.dye[BROWN] ? 10 : 0); return c * (100 - off) / 100; }
-        if (kind == FESTIVAL) return 40 + 12 * q.festivals;
+        if (kind == FESTIVAL) return 40 + 8 * q.festivals;
         if (kind == RICH) { int n = 0; if (at >= 0 && of[at] >= 0) for (int i = 0; i < of.length; i++) if (of[i] == of[at] && rich[i]) n++; return (at >= 0 && work[at] >= MILL ? 24 : 15) + 3 * n - (q.dye[BROWN] ? 1 : 0); }
         int c = WORK_COST[kind];
         if (kind == ROAD) return c;
@@ -413,7 +413,9 @@ public final class World {
     }
     public boolean mayLearn(int who, int k) { return k >= 0 && !p[who].knows(k) && p[who].knows(before(k)) && !closed(who, k); }
     /** Whether an invention lies in a line that this people has decided against. */
-    public boolean closed(int who, int k) { return tier(k) >= 3 && !p[who].knows(k - tier(k) + 3) && p[who].lines() >= LINES; }
+    public boolean closed(int who, int k) { return tier(k) >= 3 && !p[who].knows(k - tier(k) + 3) && p[who].lines() >= lines(who); }
+    /** How many lines a people can follow to the end. */
+    public int lines(int who) { return LINES + (p[who].people == CRANE ? 1 : 0); }
     /** What it costs to finish the invention in hand at once: two threads for every idea that is missing. */
     public int rushCost(int who) { Player q = p[who]; return q.study < 0 ? 0 : Math.max(2, 2 * (learnCost(who, q.study) - q.learn[q.study] - q.loose)); }
     public boolean rush(int who) {
@@ -879,7 +881,7 @@ public final class World {
         if (real(who)) {
             // Whoever undoes a figure keeps some of its threads.
             int n = u.kind == MOTH ? 3 : u.kind == GREAT_MOTH ? 8 : u.kind == NEST ? 15 : u.kind == HUT ? 0 : COST[u.kind] / 3;
-            if (n > 0) { p[who].threads += n; tell(N_THREADS, who, u.at, n); }
+            if (n > 0) { if (p[who].people == WOLF) n += WOLF_THREADS; p[who].threads += n; tell(N_THREADS, who, u.at, n); }
             if (u.kind == NEST) for (Folk f : folk) if (f.wish == WISH_NEST && f.friend < 0 && f.arg == u.id && p[who].seen[f.at]) befriend(who, f);
             if (u.kind == HUT) {
                 Folk f = folkOf(u.id);
