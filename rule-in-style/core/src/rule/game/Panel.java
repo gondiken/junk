@@ -298,7 +298,7 @@ final class Panel {
             u.mat(x, y, 234, 42, c[0], Look.PAPER, 2);
             u.icon("town" + Math.min(5, (q.size - 1) / 2), x + 24, y + 21, 32, c);
             u.text(t.town(k) + ", size " + q.size, x + 46, y + 7, 13, INK, 0);
-            u.text("Town of the " + Say.PEOPLE[w.p[q.owner].people] + (q.wall ? ", with walls" : ", no walls"), x + 46, y + 23, 10, SOFT, 0);
+            u.fit("The " + Say.PEOPLE[w.p[q.owner].people] + (q.wall || q.size > 1 ? ". Its stones hit for " + w.stone(q) : "") + ". Takes " + w.rounds(q) + " turns to win", x + 46, y + 23, 178, 10, SOFT, 0);
             close(u, x, y);
             return y;
         }

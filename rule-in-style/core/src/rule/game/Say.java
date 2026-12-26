@@ -29,7 +29,7 @@ public final class Say {
     static final String[] WORK = {"", "Orchard", "Pasture", "Hunting lodge", "Nets", "Wheat field", "Quarry", "Pearl divers", "Dye works", "Vegetables", "Mill", "Spinning house", "Sawmill", "Market", "School", "Harbour", "Garden", "Theatre", "Fort", "Smithy", "Monument", "Road", "Feast", "Town wall", "Town", "Make it richer", "Festival"},
         WORK_ICON = {"", "orchard", "pasture", "lodge", "nets", "field", "quarry", "pearls", "dyeworks0", "plot", "mill", "spinnery", "sawmill", "market", "school", "harbour", "garden", "theatre", "fort", "smithy", "monument", "road", "feast", "wall", "town1", "rich", "fair"};
     static final String[] WORK_DOES = {"", "", "", "", "", "", "", "", "", "", "Best among fields", "Best among pastures", "Best among woods", "Best among many works", "Ideas for new inventions", "Joins towns over the sea", "2 stars", "3 stars", "Shelters whoever stands in it, and throws stones", "Best beside quarries. Soldiers cost 2 less", "4 stars",
-        "Joined towns bring threads", "14 food for this town, once a turn", "One round more to take it, and it throws stones", "", "More from the same work, every turn", "3 stars. Each one costs 8 more than the last"};
+        "Joined towns bring threads", "14 food for this town, once a turn", "One round more to take it, and bigger stones", "", "More from the same work, every turn", "3 stars. Each one costs 8 more than the last"};
 
     static final String[] SOLDIER = {"Spear", "Scout", "Rider", "Archer", "Shield", "Sword", "Lancer", "Longbow", "Catapult", "Elephant", "Mender", "Founder", "Ship", "Warship", "Beast", "Moth", "Great moth", "Moth nest", "Hut"},
         SOLDIER_ICON = {"spear", "scout", "rider", "archer", "shield", "sword", "lancer", "longbow", "catapult", "elephant", "mender", "founder", "ship", "warship"},
@@ -69,7 +69,7 @@ public final class Say {
         FAIR_HOW = {"the most food a turn", "the most inventions", "the most figures beaten since the last fair", "the most friends, folk and peoples", "the most dyes", "the most works"}, FAIR_ICON = {"food", "idea", "sword", "peace", "hank5", "sawmill"};
 
     static final String[] GIFT = {"Threads", "A veteran spear", "Town wall", "Workshops", "Full barn", "A guard", "Festival", "A great beast", "Town of trade", "Town of learning", "Town of arms", "Grand festival", "A founder", "Ideas"},
-        GIFT_DOES = {"", "Joins you now, with 4 hearts more", "Harder to take, and it throws stones", "2 threads more every turn", "Food towards the next size", "A strong veteran joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
+        GIFT_DOES = {"", "Joins you now, with 4 hearts more", "Harder to take, and it throws bigger stones", "2 threads more every turn", "Food towards the next size", "A strong veteran joins you now", "2 stars", "", "3 threads more every turn", "4 ideas more every turn", "Soldiers from here get 3 hearts more", "3 stars", "Walks off and founds a new town", ""},
         GIFT_ICON = {"thread", "spear", "wall", "thread", "food", "guard", "star", "beast", "market", "school", "smithy", "star", "founder", "idea"};
 
     static final String[] FOLK = {"Button", "Thimble", "Bobbin", "Tassel", "Pompom", "Ribbon", "Knot", "Toggle", "Spool", "Fringe", "Patch", "Lace"},

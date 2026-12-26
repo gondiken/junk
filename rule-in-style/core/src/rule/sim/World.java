@@ -186,7 +186,7 @@ public final class World {
     public int count(int who) { int n = 0; for (int i = 0; i < towns.size(); i++) if (towns.get(i).owner == who) n++; return n; }
     public int army(int who) { int n = 0; for (int i = 0; i < units.size(); i++) if (units.get(i).owner == who && units.get(i).kind != FOUNDER && units.get(i).kind != SCOUT) n++; return n; }
     /** Each town feeds a soldier, larger ones more; the first two are free. Scouts and founders feed themselves. */
-    public int room(int who) { int n = 2; for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) n += 1 + t.size / 5 + (t.craft == C_ARMS ? 2 : 0); } return n; }
+    public int room(int who) { int n = 5; for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who) n += 1 + t.size / 3 + (t.craft == C_ARMS ? 2 : 0); } return n; }
     public boolean real(int who) { return who >= 0 && who < players; }
     public boolean war(int a, int b) {
         if (a == b) return false;
@@ -449,7 +449,7 @@ public final class World {
 
     /** Ideas an invention takes: more with many towns, less when peoples one has met know it already. */
     public int learnCost(int who, int k) {
-        int c = 100 + 10 * (count(who) - 1), off = 0;
+        int c = 100 + 12 * (count(who) - 1), off = 0;
         for (int o = 0; o < players; o++) if (o != who && p[who].met[o] && p[o].alive && p[o].knows(k)) off += 12;
         return Math.max(4, ideas(k) * c / 100 * pace / 100 * (100 - Math.min(36, off)) / 100);
     }
@@ -576,7 +576,7 @@ public final class World {
         look(t.owner, t.at, r + 1);
     }
 
-    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 3) * pace / 100 * (100 + 10 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] && t.size > 4 ? 25 : 0)) / 100; }
+    public int need(Town t) { Player q = p[t.owner]; return (11 + 8 * t.size + t.size * t.size / 3) * pace / 100 * (100 + 16 * (count(t.owner) - 1)) / 100 * (100 - (q.dye[GREEN] ? 15 : 0) - (q.way[W_BARN] && t.size > 4 ? 25 : 0)) / 100; }
     /** Turns until a town grows at today's pace. */
     public int turnsTo(Town t) { int left = need(t) - t.food; return left <= 0 ? 1 : (left + Math.max(1, t.gFood) - 1) / Math.max(1, t.gFood); }
 
@@ -859,7 +859,7 @@ public final class World {
     public int cover(Unit b, Unit a) {
         if (a.kind == ELEPHANT || a.kind == CATAPULT || a.kind == BEAST && real(a.owner) && p[a.owner].people == RAM) return 0;
         int at = b.at, t = townAt(at), n = 0;
-        if (t >= 0) n = towns.get(t).wall ? 2 : 1;
+        if (t >= 0) n = towns.get(t).wall ? 3 : 2;
         else if (work[at] == FORT) n = 2;
         else if (land[at] == FOREST) n = real(b.owner) && p[b.owner].knows(AMBUSH) ? 2 : 1;
         else if (land[at] == HILL) n = 1;
@@ -1122,7 +1122,7 @@ public final class World {
         return s;
     }
     /** Every soldier takes a thread a turn; the first three do it for nothing. */
-    public int upkeep(int who) { int n = army(who), k = Math.max(0, count(who) - 3); return Math.max(0, n - 3) + Math.max(0, n - 8) + k * (k + 3) / 2; }
+    public int upkeep(int who) { int n = army(who), k = Math.max(0, count(who) - 3); return Math.max(0, n - 3) + Math.max(0, n - 8) + k * (k + 5) / 2; }
     private void total(int who) {
         Player q = p[who];
         q.income = 2 + q.extra; q.food = 0; q.ideas = 1 + q.extra;
@@ -1261,9 +1261,9 @@ public final class World {
             if (u.hearts <= 0) { remove(u); p[t.owner].beaten++; tell(N_GONE, who, u.id, u.at, t.owner); }
         }
         for (int o = 0; o < players; o++) { q.gave[o] = false; if (o != who && p[o].alive) feelings(who, o); }
-        // Towns with walls throw stones at enemies who stand beside them, and forts too.
-        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who && t.wall) stones(who, t.at); }
-        for (int i = 0; i < work.length; i++) if (work[i] == FORT && owner(i) == who) stones(who, i);
+        // Towns throw stones at enemies who stand beside them, and forts too.
+        for (int i = 0; i < towns.size(); i++) { Town t = towns.get(i); if (t.owner == who && stone(t) > 0) stones(who, t.at, stone(t)); }
+        for (int i = 0; i < work.length; i++) if (work[i] == FORT && owner(i) == who) stones(who, i, 4);
         for (Folk f : folk) if (f.friend < 0 && q.seen[f.at] && f.wish != WISH_GIFT && f.wish != WISH_NEST && granted(who, f)) befriend(who, f);
         count();
         for (int i = 0; i < towns.size(); i++) if (towns.get(i).owner == who) { if (besieged(towns.get(i))) continue; towns.get(i).food += towns.get(i).gFood; grow(i); }
@@ -1274,19 +1274,21 @@ public final class World {
     }
     /** An enemy stands in it: nothing grows there. */
     public boolean besieged(Town t) { Unit u = on[t.at]; return u != null && u.owner != t.owner && war(u.owner, t.owner); }
-    private void stones(int who, int at) {
+    /** What a town does every turn to each enemy beside it. */
+    public int stone(Town t) { return t.wall ? 4 : t.size > 1 ? 3 : 0; }
+    private void stones(int who, int at, int hit) {
         for (int d = 0; d < 8; d++) {
             int j = next(at, d);
             Unit u = j < 0 ? null : on[j];
             if (u == null || u.owner == who || !war(who, u.owner)) continue;
-            u.hearts -= 2;
-            tell(N_STONE, who, at, u.id, u.at, 2);
+            u.hearts -= hit;
+            tell(N_STONE, who, at, u.id, u.at, hit);
             if (u.hearts <= 0) { remove(u); p[who].beaten++; tell(N_GONE, u.owner, u.id, u.at, who); }
         }
     }
 
-    /** Whole rounds a soldier has to hold a town before it changes hands: one more from size 4 on, and one more behind walls. */
-    public int rounds(Town t) { return 2 + (t.size >= 6 ? 1 : 0) + (t.wall ? 1 : 0); }
+    /** Whole rounds a soldier has to hold a town before it changes hands: one more from size 4 on, one more for a first town, and one more behind walls. */
+    public int rounds(Town t) { return 2 + (t.size >= 4 ? 1 : 0) + (t.capital ? 1 : 0) + (t.wall ? 1 : 0); }
     private void capture(int i, int who) {
         Town t = towns.get(i);
         int old = t.owner;

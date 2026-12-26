@@ -471,6 +471,8 @@ public final class Table {
         for (World.Unit u : w.units) { Piece p = pieces.get(u.id); if (p != null) p.hearts = u.hearts; }
         past.clear();
         hurry = 1;
+        // Whatever is known lies there, however it came to be known.
+        for (int i = 0; i < field.shown.length; i++) if (w.p[0].seen[i] && field.shown[i] <= 0) { field.shown[i] = 0.001f; opening.add(new float[]{i, 0}); }
         gains();
         app.sound(Sfx.TURN, 1);
         for (World.Unit u : new ArrayList<World.Unit>(w.units)) if (u.owner == 0) w.onward(u);
@@ -931,7 +933,7 @@ public final class Table {
         waiting();
         if (page != NONE) return;
         if (lesson != null) { lesson.ended(this); if (phase != PLAY) return; }
-        if (app.save.coach && lesson == null && number >= 0 && number < 4 && warned + 3 < w.turn && w.p[0].threads > Math.max(8, w.p[0].income * 1.6f) && buy(w) != null) {
+        if (app.save.coach && lesson == null && number >= 0 && warned + 3 < w.turn && w.p[0].threads > Math.max(8, w.p[0].income * 1.6f) && buy(w) != null) {
             warned = w.turn;
             drop();
             auto = false;
@@ -1052,7 +1054,7 @@ public final class Table {
             }
         }
         if (p.threads > 0 && weaveIdea()) return;
-        say("All done for now. End the turn!");
+        say(p.threads > p.income ? "No room to weave now: towns must grow first. End the turn!" : "All done for now. End the turn!");
     }
     private boolean foe(int i) { for (World.Unit u : w.units) if (u.owner != 0 && w.war(0, u.owner) && see(u.at) && w.far(u.at, i) <= 2) return true; return false; }
     private boolean near(int i) { for (World.Folk f : w.folk) if (w.p[0].seen[f.at] && f.friend < 0 && w.far(f.at, i) <= 3) return true; return false; }
@@ -1214,9 +1216,37 @@ public final class Table {
     }
 
     /** Words over the world; the loom's view is in units of the page. */
+    private static final class Label { String t, icon; float x, y, size, alpha; int colour; }
+    private final ArrayList<Label> floats = new ArrayList<Label>();
+    /** Keeps words over the world for this picture, moved up until they cover none of the others. */
+    private void put(String t, String icon, float x, float y, float size, int colour, float alpha) {
+        Label f = new Label();
+        f.t = t; f.icon = icon; f.size = size; f.alpha = alpha; f.colour = colour; f.y = y;
+        float half = (ui.wide(t, size) + (icon != null ? size * 1.15f : 0)) / 2;
+        f.x = Math.max(4 + half, Math.min(ui.w - 4 - half, x));
+        for (int n = 0; n < 6 && covered(f.x - half, f.y, half * 2, size * 1.1f); n++) f.y -= 7;
+        floats.add(f);
+    }
+    private boolean covered(float x, float y, float wide, float tall) {
+        for (Label o : floats) { float half = (ui.wide(o.t, o.size) + (o.icon != null ? o.size * 1.15f : 0)) / 2; if (x < o.x + half + 2 && x + wide > o.x - half - 2 && y < o.y + o.size * 1.1f && y + tall > o.y) return true; }
+        return false;
+    }
     void labels(Loom l) {
         if (phase == OVER && since > 0) return;
         float k = z * T / ui.s;
+        // Numbers of a fight come first: they make room for each other, and names of towns make room for them.
+        floats.clear();
+        World.Unit s = soldier >= 0 ? w.byId(soldier) : null;
+        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && (w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at) || from != null && from.containsKey(e.id))) {
+            // What a blow would do, told before it is struck.
+            boolean here = w.mayHit(s, e);
+            int[] c = w.clash(s, e, here ? s.at : from.get(e.id));
+            float x = sx(mx(e.at)), y = sy(my(e.at)) - k * 1.02f;
+            put(c[0] >= e.hearts ? "Wins!" : "-" + c[0], c[0] >= e.hearts ? null : "heart", x, y, 13, c[0] >= e.hearts ? 0xB8F080 : 0xFFF2CC, 1);
+            if (c[1] > 0 && !here) put("you -" + c[1], null, x, y + 13, 10, 0xFFB0A0, 1);
+            else if (c[1] > 0) put("-" + c[1], "heart", sx(mx(s.at)), sy(my(s.at)) - k * 1.02f, 11, 0xFFB0A0, 1);
+        }
+        for (Note q : notes) { float a = q.age, up = 26 * (1 - (float) Math.exp(-a * 4)); put(q.t, q.icon, sx(q.x), sy(q.y) - up - q.slot * 15, q.size * Math.min(1.25f, 0.6f + a * 5) * (a < 0.2f ? 1 : Math.max(0.94f, 1.25f - (a - 0.2f) * 2)), q.colour, Math.min(1, (1.25f - a) * 4)); }
         if (k > 20) for (int t = 0; t < w.towns.size(); t++) {
             World.Town q = w.towns.get(t);
             if (!see(q.at) || field.shown[q.at] < 1) continue;
@@ -1229,6 +1259,7 @@ public final class Table {
             String name = slim ? "" + q.size : q.size + " " + town(t);
             float house = slim ? size * 1.5f : 0, wide = ui.wide(name, size) + 9 + house;
             if (slim) x -= k * 0.36f;
+            if (covered(x - wide / 2, y, wide, size * 1.5f)) continue;
             l.mat(x - wide / 2, y, wide, size * 1.5f, c[0], Look.mix(c[0], 0x140A1E, 0.55f), 0, 0.92f);
             if (slim) l.sign("town1", c, x - wide / 2 + 3 + house / 2, y + size * 0.7f, size * 1.7f, 1, 0, 0);
             ui.words(name, x - wide / 2 + 4.5f + house, y + size * 0.13f, size, 0xFFFFFF);
@@ -1239,18 +1270,9 @@ public final class Table {
                 if (f1 > 0.03f) l.line(a, h, a + b * f1, h, 2.2f, 0xC88A4A, 0xC88A4A, 0.9f, 0);
                 if (f0 > 0.03f) l.line(a, h, a + b * f0, h, 2.4f, 0xF08A2E, 0xFFC878, 1, 0);
             }
-            if (w.unit(q.at) != null && w.unit(q.at).owner != q.owner && q.taker == w.unit(q.at).id) ui.floating("Taken in " + Math.max(1, w.rounds(q) - q.siege), null, x, y - k * 0.95f, 10, 0xFF8A7A, 1);
+            if (w.unit(q.at) != null && w.unit(q.at).owner != q.owner && q.taker == w.unit(q.at).id && !covered(x - 30, y - k * 0.95f, 60, 10)) ui.floating("Taken in " + Math.max(1, w.rounds(q) - q.siege), null, x, y - k * 0.95f, 10, 0xFF8A7A, 1);
         }
-        World.Unit s = soldier >= 0 ? w.byId(soldier) : null;
-        if (s != null && s.owner == 0 && !s.acted && !busy()) for (World.Unit e : w.units) if (e.owner != 0 && see(e.at) && (w.mayHit(s, e) && (w.war(0, e.owner) || aim == e.at) || from != null && from.containsKey(e.id))) {
-            // What a blow would do, told before it is struck.
-            boolean here = w.mayHit(s, e);
-            int[] c = w.clash(s, e, here ? s.at : from.get(e.id));
-            float x = sx(mx(e.at)), y = sy(my(e.at)) - k * 1.02f;
-            ui.floating(c[0] >= e.hearts ? "Wins!" : "-" + c[0], c[0] >= e.hearts ? null : "heart", x, y, 13, c[0] >= e.hearts ? 0xB8F080 : 0xFFF2CC, 1);
-            if (c[1] > 0 && !here) ui.floating("you -" + c[1], null, x, y + 13, 10, 0xFFB0A0, 1);
-            else if (c[1] > 0) ui.floating("-" + c[1], "heart", sx(mx(s.at)), sy(my(s.at)) - k * 1.02f, 11, 0xFFB0A0, 1);
-        }
+        for (Label f : floats) ui.floating(f.t, f.icon, f.x, f.y, f.size, f.colour, f.alpha);
         for (int i : spots) {
             int[] g = Say.gain(w, i, kind);
             float x = sx(mx(i)), y = sy(my(i)) - k * 0.5f;
@@ -1258,7 +1280,6 @@ public final class Table {
             for (int j = 0; j < 4; j++) if (g[j] > 0) { ui.floating("+" + g[j], new String[]{"food", "thread", "idea", "star"}[j], x, y + (any ? 12 : 0), 12, 0xFFF6DC, 1); any = true; }
             if (!any) ui.floating("here", null, x, y, 11, 0xFFF6DC, 1);
         }
-        for (Note q : notes) { float a = q.age, up = 26 * (1 - (float) Math.exp(-a * 4)); ui.floating(q.t, q.icon, sx(q.x), sy(q.y) - up - q.slot * 15, q.size * Math.min(1.25f, 0.6f + a * 5) * (a < 0.2f ? 1 : Math.max(0.94f, 1.25f - (a - 0.2f) * 2)), q.colour, Math.min(1, (1.25f - a) * 4)); }
         for (float[] f : flyers) if (f[2] > 0) { float t = f[2] / 0.62f, e = t * t, x = sx(f[0]), y = sy(f[1]); l.bead(x + (ui.x0 + 14 - x) * e, y + (ui.top + 38 - y) * e - (float) Math.sin(t * Math.PI) * 18, 3.6f, 0xE0502A, 1, 0.3f); }
     }
     float sx(float x) { return (app.w / 2f + (x - cx) * z) / ui.s; }

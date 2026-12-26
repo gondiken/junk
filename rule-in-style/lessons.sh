@@ -27,7 +27,7 @@ part() { case $1 in
    lesson 9 open press head1 wait 1
    lesson 10 GOOD tile 1 4 tile 1 3 wait 0.8 tile 3 1 wait 1.5 tile 4 4 tile 4 3 wait 0.8 tile 3 1 wait 2
    lesson 10 FAILED tile 1 4 tile 2 2 wait 0.8 tile 3 1 wait 2 tile 4 4 tile 4 2 wait 0.8 tile 3 1 wait 2
-   lesson 11 GOOD tile 2 6 tile 3 3 wait 1.5 press end wait 4 tile 2 4 tile 3 3 wait 1.5 ends 4 wait 1
+   lesson 11 GOOD tile 2 6 tile 3 3 wait 1.5 press end wait 4 tile 2 5 tile 3 3 wait 1.5 ends 4 wait 1
    lesson 11 FAILED ends 8 ;;
 esac; }
 for i in 0 1 2 3; do part $i & done

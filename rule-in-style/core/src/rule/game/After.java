@@ -85,7 +85,7 @@ final class After {
             case 0: return ta > tb ? "You had " + ta + " towns, they had " + tb + ". More towns grow at the same time." : "You fed your towns well. Every size is a star.";
             case 1: return "Gardens, theatres and grand festivals paid off. Well planned!";
             case 2: return "You finished your wonders in time. Nobody else can have them.";
-            case 3: return "Honours made the difference, and inventions at the end of their lines: 4 stars each.";
+            case 3: return "Honours made the difference, and inventions at the end of their lines: " + rule.sim.Rules.MASTER_STARS + " stars each.";
             case 4: return "You won the fairs when it counted. They are announced long before.";
             default: return "Friends and dyes made the difference. Small folk are worth the trouble.";
         }

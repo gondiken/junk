@@ -22,7 +22,15 @@ L = {
 }
 
 
+DARK = 0x2A1A30
+
+
 def word(d, t, x, y, k, w, cols):
+    # A dark cord below keeps it readable on any land.
+    for a, c in zip([x + sum(30 * k if q == ' ' else (L[q][0] + 16) * k for q in t[:i]) for i in range(len(t))], t):
+        if c == ' ': continue
+        for s in L[c][1]: d.line([(a + p * k, y + q * k) for p, q in s], DARK, DARK, w * 1.36)
+        if c == 'i': d.bead(a + 10 * k, y + 14 * k, w * .98, DARK)
     for i, c in enumerate(t):
         if c == ' ': x += 30 * k; continue
         wd, st = L[c]
@@ -30,11 +38,11 @@ def word(d, t, x, y, k, w, cols):
         for s in st:
             # A flat braid: three thin cords side by side, sewn on, the middle one bright.
             m = LineString([(x + p * k, y + q * k) for p, q in curve(s)])
-            for o, c in ((-w * .36, a), (w * .36, a), (0, b)):
+            for o, q in ((-w * .36, a), (w * .36, a), (0, b)):
                 g = m.offset_curve(o) if o else m
                 if g.geom_type != 'LineString': g = max(g.geoms, key=lambda z: z.length)
-                d.line(list(g.simplify(.4).coords), c, c, w * .37)
-        if c == 'i': d.bead(x + 10 * k, y + 14 * k, w * .72, a)
+                d.line(list(g.simplify(.4).coords), q, q, w * .37)
+        if c == 'i': d.bead(x + 10 * k, y + 14 * k, w * .8, a); d.bead(x + 10 * k, y + 14 * k, w * .45, b)
         x += (wd + 16) * k
     return x
 

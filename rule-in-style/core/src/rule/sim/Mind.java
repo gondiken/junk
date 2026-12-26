@@ -73,9 +73,13 @@ public final class Mind {
         power = new int[w.players];
         for (World.Unit u : w.units) if (w.real(u.owner) && u.kind != FOUNDER && u.kind != SCOUT && (u.owner == me || w.p[me].met[u.owner])) power[u.owner] += u.hearts * (2 + HIT[u.kind]);
         left = w.last() - w.turn + 1;
+        weak = false;
+        for (int o = 0; o < w.players; o++) if (o != me && w.p[o].alive && w.p[me].met[o] && w.war(me, o) && power[o] > 1.2f * power[me]) weak = true;
         towns = w.count(me);
         if (prey >= 0 && (!w.p[prey].alive || w.friends(me, prey) || w.p[me].ally[prey] || !w.war(me, prey) && power[prey] > power[me])) prey = -1;
     }
+    /** At war with somebody much stronger: better stay behind the walls. */
+    private boolean weak;
     private boolean fight(World w, int o) { return o == w.wild || w.real(o) && !w.rules(PEACE) && (w.war(me, o) || prey == o); }
 
     // ---- Dealing with others ---------------------------------------------------------------------------------------------------------------
@@ -301,6 +305,7 @@ public final class Mind {
         s += w.land[from] == FOREST || w.land[from] == HILL ? 0.4f : 0;
         if (w.townAt(u.at) >= 0 && from != u.at && danger(w, u.at)) s -= 4;
         if (u.kind != RIDER && u.kind != ARCHER && u.kind != LONGBOW && u.kind != CATAPULT) s -= crowd(w, u, from) * 0.5f / t[BOLD]; else s -= crowd(w, u, from) * 0.9f;
+        if (weak && from != u.at && w.townAt(from) < 0) s -= crowd(w, u, from) * 0.5f;
         return s * (0.7f + 0.3f * t[BOLD]);
     }
     /** Enemies who could strike at a place. */
@@ -332,12 +337,12 @@ public final class Mind {
         int goal = -1;
         float most = 0.35f;
         int mine = w.owner(u.at) == me ? 1 : 0;
-        if (here >= 0) { if (w.turn > 18 && danger(w, u.at) && w.towns.get(here).size > 2) return false; int others = 0; for (int d = 0; d < 8; d++) { int j = w.next(u.at, d); if (j >= 0 && w.unit(j) != null && w.unit(j).owner == me && HIT[w.unit(j).kind] > 1) others++; } if (danger(w, u.at) && others == 0) return false; }
+        if (here >= 0) { if ((weak || w.turn > 18 && w.towns.get(here).size > 2) && danger(w, u.at)) return false; int others = 0; for (int d = 0; d < 8; d++) { int j = w.next(u.at, d); if (j >= 0 && w.unit(j) != null && w.unit(j).owner == me && HIT[w.unit(j).kind] > 1) others++; } if (danger(w, u.at) && others == 0) return false; }
         for (World.Town v : w.towns) {
             if (!w.p[me].seen[v.at]) continue;
             float f = w.far(u.at, v.at) + 3, s = 0;
             if (v.owner == me) { if (w.unit(v.at) == null) s = danger(w, v.at) ? 34 : w.turn > 18 ? 5 : 2.4f; }
-            else if (fight(w, v.owner)) { World.Unit g = w.unit(v.at); s = (g == null ? 26 : 13 + 14 * (power[me] / (float) Math.max(20, power[v.owner]) - 0.8f)) * t[BOLD] + v.size; if (u.kind == CATAPULT || u.kind == ELEPHANT) s *= 1.2f; }
+            else if (fight(w, v.owner)) { World.Unit g = w.unit(v.at); s = (g == null ? 26 : 13 + 14 * (power[me] / (float) Math.max(20, power[v.owner]) - 0.8f)) * t[BOLD] + v.size; if (u.kind == CATAPULT || u.kind == ELEPHANT) s *= 1.2f; if (weak) s *= 0.2f; }
             if (s / f > most) { most = s / f; goal = v.at; }
         }
         for (int i = 0; i < w.units.size(); i++) {
@@ -347,7 +352,7 @@ public final class Mind {
             if (v.kind == NEST) s = u.hearts > 4 && w.turn > 1 ? 9 + (wished(w, v) ? 8 : 0) : 0;
             else if (v.owner == w.wild) s = w.owner(v.at) == me ? 16 : 7;
             else if (v.kind == HUT) s = raid(w, v) ? 10 : 0;
-            else if (fight(w, v.owner)) s = (w.owner(v.at) == me ? 18 : 6 * t[BOLD]) * (u.hearts * 2 > u.most() ? 1 : 0.5f);
+            else if (fight(w, v.owner)) s = (w.owner(v.at) == me ? 18 : weak ? 0 : 6 * t[BOLD]) * (u.hearts * 2 > u.most() ? 1 : 0.5f);
             if (s / f > most) { most = s / f; goal = v.at; }
         }
         for (int i = 0; i < w.item.length; i++) if (w.item[i] >= BALE && w.item[i] <= MAP && w.p[me].seen[i]) { float s = 13f / (w.far(u.at, i) + 2); if (s > most) { most = s; goal = i; } }
@@ -357,7 +362,7 @@ public final class Mind {
         int to = w.stepTo(u, goal, reach, far);
         if (to < 0) return false;
         // Not alone into a crowd.
-        if (crowd(w, u, to) > 1 + friendsNear(w, to) && w.owner(to) != me) return false;
+        if (crowd(w, u, to) > 1 + friendsNear(w, to) && (w.owner(to) != me || weak && w.townAt(to) < 0)) return false;
         return w.move(u, to);
     }
     private boolean wished(World w, World.Unit nest) { for (World.Folk f : w.folk) if (f.wish == WISH_NEST && f.arg == nest.id && f.friend < 0 && w.p[me].seen[f.at]) return true; return false; }
@@ -420,8 +425,9 @@ public final class Mind {
         for (World.Unit u : w.units) if (u.owner == me) { if (u.kind == FOUNDER) founders++; if (u.kind == SCOUT) scouts++; }
         boolean war = prey >= 0;
         float foe = 40 + 6 * w.turn;
-        for (int o = 0; o < w.players; o++) if (o != me && w.p[o].alive && q.met[o]) { if (w.war(me, o)) war = true; if (near(w, o) < 12) foe = Math.max(foe, power[o] * (w.war(me, o) ? 1.2f : q.mood[o] < 0 ? 0.9f : 0.65f)); }
-        float need = foe * t[ARMY] / Math.max(20, power[me]);
+        for (int o = 0; o < w.players; o++) if (o != me && w.p[o].alive && q.met[o]) { if (w.war(me, o)) war = true; if (near(w, o) < 12) foe = Math.max(foe, power[o] * (w.war(me, o) ? 1.4f : q.mood[o] < 0 ? 1.05f : 1f)); }
+        float need = foe * (war ? Math.max(0.9f, t[ARMY]) : t[ARMY]) / Math.max(20, power[me]);
+        if (war && need > 1) need *= need;
         for (int i = 0; i < w.of.length; i++) {
             if (w.of[i] < 0 || w.owner(i) != me) continue;
             int it = w.item[i];
@@ -468,7 +474,7 @@ public final class Mind {
                 if (u == CATAPULT) good *= war ? 1.1f : 0.4f;
                 int same = count(w, u);
                 good *= 1.15f - 0.12f * Math.min(5, same);
-                think(w, v.at, UNIT + u, good * need * (risk ? 2.2f : 1) * (w.unit(v.at) == null ? 1 : 0.9f) * 0.95f, c + (army > 2 ? Math.round(Math.min(10, h) * 0.7f) : 0));
+                think(w, v.at, UNIT + u, good * need * (risk ? 2.2f : 1) * (w.unit(v.at) == null ? 1 : 0.9f) * 0.95f, c + (army > 2 && !(war && need > 1) ? Math.round(Math.min(10, h) * 0.7f) : 0));
             }
         }
         // The next stretch of road to a town that is not joined yet.

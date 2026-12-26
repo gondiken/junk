@@ -21,12 +21,12 @@ public final class Lesson {
         "Small folk live in the hut. Tap it, and grant their wish.",
         "You have red dye, the Rams have blue. They are cross with you: give a present first, then swap. Tap their head.",
         "Beat the Wolf without losing a heart. Archers hit from 2 tiles away, where a spear cannot hit back.",
-        "Walls take 2 off every blow, but not off a catapult's. Clear the town, step in with the sword, and stay there for two turns."};
+        "Walls take 3 off every blow, but not off a catapult's. Clear the town, step in with the sword, and stay until it is yours."};
     private static final String[] GOOD = {
         "The town grew! A star more, and a gift with every size.", "Founded! A spring gives a town size 2 at once.", "Herding: three sheep, three pastures. Always look at your land before you choose.", "Both blows did 4 instead of 3.",
         "The woods took 1 off every blow. So do hills and towns.", "Joined! Threads every single turn, and everybody walks twice as far.", "Three fields, three food more. Leave room in the middle when you plan fields.", "It found nothing to eat. A soldier near your works keeps moths away.",
         "Friends! A star, and a present every turn.", "Now both of you have both dyes. Every dye is a power for all your towns.", "Not a scratch. Keep somebody steady in front of your archers.",
-        "It is yours. Open towns take one turn, walls make it two."};
+        "It is yours. Towns hurt whoever waits beside them: clear it first, then step in at once."};
     /** What the cat says when asked. */
     static final String[] HINT = {"Tap the fruit beside the town, then press Weave. Do it twice.", "Tap the founder with the bundle, then the dot on the spring.", "Three sheep live around your town. Which picture in the book has sheep?", "Walk the far spear next to the Wolf first. Strike after that.", "One tile here has trees. Whoever stands among them is hit 1 less.", "Tap the land right beside your first town, then press Weave.", "Tap a tile that touches three fields. The number tells what a mill brings there.",
         "Tap the spear, then the orchard. Then end the turn twice.", "Tap the hut, then press Give.", "Tap the Ram's head up here. First Present, then Swap dyes.", "Tap an archer, then a dot two tiles away from the Wolf. Then tap the Wolf.", "Tap the catapult, then the Wolf in the town. After that the sword can walk in."};
@@ -82,7 +82,7 @@ public final class Lesson {
             }
             case 9: o = blank(6, 7, RAM); town(o, 0, 1, 5, 3, true); town(o, 1, 4, 1, 3, true); work(o, DYE + RED, DYEWORKS, 2, 5); work(o, DYE + BLUE, DYEWORKS, 5, 2); o.p[1].mood[0] = -1; o.p[1].why[0] = World.Y_TOWN; o.p[0].threads = 6; break;
             case 10: o = blank(6, 6, WOLF); war(o); town(o, 0, 0, 5, 1, true); unit(o, 1, SPEAR, 3, 1, 6); unit(o, 0, ARCHER, 1, 4, 0); unit(o, 0, ARCHER, 4, 4, 0); break;
-            default: o = blank(6, 7, WOLF); o.rule = FEUD; war(o); town(o, 0, 0, 6, 1, true); town(o, 1, 5, 0, 2, true); town(o, 1, 3, 3, 3, false).wall = true; unit(o, 1, SPEAR, 3, 3, 7); unit(o, 0, CATAPULT, 2, 6, 0); unit(o, 0, SWORD, 2, 4, 0);
+            default: o = blank(6, 7, WOLF); o.rule = FEUD; o.turn = 9; war(o); town(o, 0, 0, 6, 1, true); town(o, 1, 5, 0, 2, true); town(o, 1, 3, 3, 3, false).wall = true; unit(o, 1, SPEAR, 3, 3, 7); unit(o, 0, CATAPULT, 2, 6, 0); unit(o, 0, SWORD, 2, 5, 0);
         }
         int keep = o.p[0].threads, foe = o.p[0].study;
         o.count();
@@ -155,7 +155,7 @@ public final class Lesson {
             case 8: if (w.folk.get(0).friend == 0) good(t); else if (p.threads < w.folkGift(0)) bad(t); break;
             case 9: if (p.dye[BLUE]) good(t); break;
             case 10: if (foe == null && lost == 0) good(t); else if (lost > 0 || mine == 0 || spent(w)) bad(t); break;
-            default: if (w.count(0) > 1) good(t); else if (w.turn > 11 || mine < 2) bad(t);
+            default: if (w.count(0) > 1) good(t); else if (w.turn > 15 || mine < 2) bad(t);
         }
     }
     private static World.Unit one(World w) { for (World.Unit u : w.units) if (u.owner == 0) return u; return null; }
