@@ -373,7 +373,7 @@ public final class Scene {
     /** Rings over a hooked fish, one for each turn it takes; a turn fills one with light. */
     private void rings(Tackle t) {
         Fish f = t.fish;
-        if (t.state != Tackle.FIGHT || f == null) return;
+        if (t.who != 0 || t.state != Tackle.FIGHT || f == null) return;
         int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
         float r = 0.095f, gap = 0.32f, up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size();
         float y = f.y - up < 0.35f && !f.airborne ? f.y + up : f.y - up;
@@ -427,7 +427,7 @@ public final class Scene {
             ex = mouth[(t.fish.id & 63) * 2];
             ey = mouth[(t.fish.id & 63) * 2 + 1];
         }
-        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.022f + 0.022f * t.strain;
+        float dx = ex - t.tipX, dy = ey - t.tipY, l = U.len(dx, dy), sag = (1 - taut) * Math.min(1.1f, l * 0.09f), hum = U.sat((t.tension - 0.75f) * 2.2f) * 0.022f + 0.045f * t.strain * t.strain;
         int n = 28;
         float half = 0.0155f + 0.004f * U.sat(t.tension);
         for (int i = 0; i <= n; i++) {
@@ -447,18 +447,18 @@ public final class Scene {
         b.tone(1, t.who == 0 ? 0.95f : 0.6f);
         b.strip("stroke", q, n + 1, 1, 1);
         // Strands part before it breaks.
-        if (t.strain > 0.22f) {
-            int m = (int) (t.strain * 12);
+        if (t.strain > 0.12f) {
+            int m = 3 + (int) (t.strain * 20);
             for (int i = 0; i < m; i++) {
                 float k = 0.12f + 0.80f * U.hash(i * 3 + 1);
                 int o = (int) (k * n) * 3;
                 // Loose fibres: they leave along the line, bend away from it and droop, each with a curl of its own.
-                float side = i % 2 == 0 ? 1 : -1, s = (0.10f + 0.24f * t.strain) * (0.6f + 0.8f * U.hash(i * 5 + 2));
+                float side = i % 2 == 0 ? 1 : -1, s = (0.26f + 0.30f * t.strain) * (0.6f + 0.8f * U.hash(i * 5 + 2));
                 float a = U.atan2(dy, dx) + (i % 3 == 0 ? U.PI : 0) + side * (0.25f + 0.10f * U.sin(time * 40 + i)), hx = q[o], hy = q[o + 1];
                 float turn = side * (0.10f + 0.12f * U.hash(i * 7));
                 for (int j = 0; j < 10; j++) {
                     float gx = hx + s * 0.14f * U.cos(a), gy = hy + s * 0.14f * U.sin(a) + 0.0012f * j;
-                    b.line(hx, hy, gx, gy, 0.0070f - 0.0005f * j);
+                    b.line(hx, hy, gx, gy, 0.0125f - 0.0008f * j);
                     hx = gx;
                     hy = gy;
                     a += j < 5 ? turn : -turn * 1.5f;

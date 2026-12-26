@@ -719,6 +719,9 @@ public final class App {
         if (near < 0.002f) near = 0;
         if (close) {
             float reach = 0.9f + 0.75f * f.size(), top = Math.min(t.tipY - 0.7f, f.y - reach - 0.6f), low = f.y + reach + 0.9f, left = Math.min(t.tipX, f.x) - reach, right = Math.max(t.tipX, f.x) + reach;
+            // The angler stays in the picture.
+            left = Math.min(left, t.seatX - 0.95f);
+            if (pond.water.on == Water.JETTY) { left = 0; top = Math.min(top, -3.2f); }
             float most = pond.water.contest() ? 1.3f : 1.65f, zoom = U.clamp(Math.min(w / (right - left), h / Math.max(1, low - top + 1.6f)) / wideZ, 1, most);
             float cx = (left + right) / 2, cy = (top + low) / 2;
             if (near < 0.05f) { camX = cx; camY = cy; camZ = zoom; }
@@ -808,6 +811,8 @@ public final class App {
         events();
         idle = finger >= 0 || t.state != Tackle.READY ? 0 : idle + dt;
         flash = Math.max(0, flash - dt * 2);
+        saidT = Math.max(0, saidT - dt * 1.1f);
+        for (int i = 0; i < 2; i++) heavier[i] = Math.max(0, heavier[i] - dt * 1.2f);
         lost = Math.max(0, lost - dt * 1.2f);
         caught = Math.max(0, caught - dt * 1.4f);
         for (int i = 0; i < 4; i++) {
@@ -880,12 +885,24 @@ public final class App {
                     if (who == 0) {
                         slow = 0.25f;
                         turns++;
+                        if (p.you.quick && number > 0) say("Quick!", x, y);
                         device.tick(1);
                     }
                     break;
                 case Pond.MISSED:
                     sound.play("strain", 0.6f * v, 1.1f, pan);
-                    if (who == 0) device.tick(0.4f);
+                    if (who == 0) {
+                        device.tick(0.6f);
+                        say(p.you.wrong ? "Wrong way" : "Too late", x, y);
+                    }
+                    break;
+                case Pond.SHAKEN:
+                    sound.play("hook", 0.6f * v, 0.8f, pan);
+                    scene.bubbles(x, y, 14);
+                    if (who == 0) {
+                        device.tick(0.7f);
+                        say("Again!", x, y);
+                    }
                     break;
                 case Pond.SNAP:
                 case Pond.SNIP:
@@ -900,6 +917,7 @@ public final class App {
                     sound.play("land", 0.75f * v, 1, pan);
                     if (y > -0.5f || true) scene.splash(x, 0.35f);
                     if (who == 0 && p.water.contest()) caught = 1;
+                    if (p.water.contest()) heavier[who] = 1;
                     break;
                 case Pond.WIN: sound.play(p.over == 2 ? "draw" : "win", 0.75f, 1, 0); break;
                 case Pond.LOSE: sound.play("lose", 0.6f, 1, 0); break;
@@ -939,7 +957,11 @@ public final class App {
         String s = "";
         float x = t.x, y = t.y + 1.7f;
         int n = number;
-        if (!save.won[n] && p.over == 0) {
+        if (!save.won[n] && p.over == 0 && p.water.contest() && n < 12 && p.time < 4.5f && t.state == Tackle.READY) {
+            s = "Heaviest catch wins";
+            x = p.W * 0.5f;
+            y = 2.2f;
+        } else if (!save.won[n] && p.over == 0) {
             Fish f = t.fish, near = null;
             for (Fish o : p.fish) if (o.by == 0 && (o.state == Fish.CURIOUS || o.state == Fish.LUNGE) && U.len(o.noseX() - t.x, o.noseY() - t.y) < 1.5f) near = o;
             switch (t.state) {
@@ -997,6 +1019,25 @@ public final class App {
         }
     }
 
+    /** How the last swipe went, in a word that rises from the fish. */
+    private String said = "";
+    private float saidX, saidY, saidT;
+
+    private void say(String s, float x, float y) {
+        said = s;
+        saidX = x;
+        saidY = y - 1.75f;
+        saidT = 1;
+    }
+
+    private final float[] heavier = new float[2];
+
+    private static String kilos(float w) {
+        int t = Math.round(w * 10);
+        if (t == 0) return "0 kg";
+        return t / 10 + "." + t % 10 + " kg";
+    }
+
     private int turns;
     private float taught;
 
@@ -1040,6 +1081,10 @@ public final class App {
         stroke();
         sign(BACK, 30, top / u + 26, 16, true);
         lures();
+        if (saidT > 0) {
+            float half = Brush.width(said, 26) / 2 + 10;
+            word(said, U.clamp(paperX(saidX), half, wide - half), U.clamp(paperY(saidY) - 26 * (1 - saidT), top / u + 150, tall - bottom / u - 90), 26, U.sat(saidT * 3));
+        }
         if (hintA > 0 && hint.length() > 0) {
             float size = 27, half = Brush.width(hint, size) / 2 + 10, x = U.clamp(paperX(hintX), half + 6, wide - half - 6), y = U.clamp(paperY(hintY), 200, tall - bottom / u - 100);
             b.tone(0.08f, 0.42f * hintA);
@@ -1189,7 +1234,7 @@ public final class App {
         b.plain();
     }
 
-    /** A contest: the best three of each side hang on a beam that dips to the heavier. */
+    /** A contest: everything caught hangs on a beam that dips to the heavier side. */
     private void balance() {
         Pond p = pond;
         float cx = wide / 2, y = top / u + 22, arm = 82, c = U.cos(tilt), s = U.sin(tilt);
@@ -1207,17 +1252,15 @@ public final class App {
             // Whose side it is.
             Person.Look l = looks[who];
             scene.people[who].head(l, ex + d * 43, ey + 26, 33, who == 0 ? 1 : -1, 0, 1);
-            for (int i = 0; i < 3; i++) {
+            int n = 0;
+            while (n < p.best[who].length && p.best[who][n] != null) n++;
+            float gap = Math.min(21, 88f / Math.max(1, n));
+            for (int i = 0; i < n; i++) {
                 Fish f = p.best[who][i];
-                float fy = ey + 24 + i * 21;
-                if (f != null) {
-                    b.tone(1.1f, 1);
-                    b.print(thumb(f.kind), ex, fy, Math.min(25, 14 + 7.5f * f.size()), 0.5f, 0.5f, 0, who == 0 ? 1 : -1);
-                } else {
-                    b.tone(0.6f, 0.6f);
-                    ink(ex, fy, 9, 1.1f, -1, 0, 0, 0.1f, 1, 0);
-                }
+                b.tone(1.1f, 1);
+                b.print(thumb(f.kind), ex, ey + 24 + i * gap, Math.min(Math.min(25, 14 + 7.5f * f.size()), gap * 1.5f), 0.5f, 0.5f, 0, who == 0 ? 1 : -1);
             }
+            word(kilos(p.total(who)), ex + d * 43, ey + 60, 16 + 7 * heavier[who], 1);
             for (int i = 0; i < p.water.hooks; i++) {
                 boolean left = i < p.tackle[who].lures;
                 b.tone(left ? 1 : 0.45f, left ? 1 : 0.6f);
@@ -1301,8 +1344,23 @@ public final class App {
         return (pond.over == 1) == (who == 0) ? 1 : -0.6f;
     }
 
+    private static final int SHOWN = 5;
+
+    /** The heaviest few are drawn, the rest only counted. */
+    private static boolean shown(Pond p, int who, Fish f) {
+        for (int i = 0; i < SHOWN; i++) if (p.best[who][i] == f) return true;
+        return false;
+    }
+
+    private String reason(Pond p) {
+        Tackle t = p.you;
+        if (p.water.contest() && p.total(1) > 0 && t.missed * 2 <= t.turned) return "Too light";
+        if (t.cuts > t.snaps) return "Line cut";
+        return t.missed == 0 ? "Hooks lost" : t.wrongs * 2 > t.missed ? "Wrong way too often" : "Too late too often";
+    }
+
     /** Room for the three hooks above the buttons. */
-    private static final float HOOKS = 46;
+    private static final float HOOKS = 74;
 
     private void drawResult() {
         spotCount = 0;
@@ -1327,19 +1385,30 @@ public final class App {
                 boat(looks[who], who, x + d * 2, hy + low, 54, -d);
                 // As large as the room allows.
                 float need = 0, hang = by0 - d * down, y = hy + 74 + 20;
-                for (Fish f : p.best[who]) if (f != null) need += 0.80f * (14 + 24 * f.size());
-                float fit = Math.min(grow, (tall - bottom / u - 74 - (prize >= 0 ? 222 : 60) - (won ? HOOKS : 0) - y) / Math.max(1, Math.max(need, 110)));
+                int many = 0;
+                for (Fish f : p.best[who]) if (f != null) many++;
+                for (Fish f : p.best[who]) if (f != null && shown(p, who, f)) need += 0.80f * (14 + 24 * f.size());
+                float fit = Math.min(grow, (tall - bottom / u - 74 - 60 - HOOKS - 34 - (many > SHOWN ? 18 : 0) - y) / Math.max(1, Math.max(need, 110)));
                 y = hang + 16;
                 b.tone(1, 0.9f);
                 b.line(x, hang, x, y + 6, 1.1f);
-                for (int i = 0; i < 3; i++) {
-                    Fish f = p.best[who][i];
-                    if (f == null) continue;
+                for (Fish f : p.best[who]) {
+                    if (f == null || !shown(p, who, f)) continue;
                     float s = Math.min(92, (14 + 24 * f.size()) * fit);
                     b.tone(1.1f, 1);
-                    b.print(thumb(f.kind), x, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
-                    y += s * 0.80f;
+                    b.print(thumb(f.kind), x - d * 18, y + s * 0.4f, s, 0.5f, 0.5f, 0, -d);
+                    b.tone(1, 0.9f);
+                    b.text(kilos(f.weight()), mid + d * (wide / 2 - 14), y + s * 0.4f + 5, 15, who == 0 ? 0 : 1);
+                    y += Math.max(15, s * 0.80f);
                 }
+                if (many > SHOWN) {
+                    b.tone(1, 0.9f);
+                    b.text("and " + (many - SHOWN) + " more", x, y + 13, 16, 0.5f);
+                    y += 18;
+                }
+                b.tone(1, 1);
+                b.text(kilos(p.total(who)), x, y + 24, won == (who == 0) && !tie ? 30 : 24, 0.5f);
+                y += 26;
                 // The heavier side is underlined.
                 if (won == (who == 0) && !tie) {
                     b.tone(1, 1);
@@ -1355,7 +1424,7 @@ public final class App {
         } else {
             float k = Math.min(96, tall * 0.108f);
             boat(you, 0, mid - 4, y0 + k * 2.24f, k, 1);
-            float y = y0 + k * 2.24f + 56, low = tall - bottom / u - (prize >= 0 ? 274 : 130) - (won ? HOOKS : 0);
+            float y = y0 + k * 2.24f + 56, low = tall - bottom / u - (prize >= 0 ? 274 : 130) - HOOKS;
             if (won) {
                 int n = 0;
                 for (Fish f : p.fish) if (f.state == Fish.LANDED && f.by == 0) n++;
@@ -1378,18 +1447,24 @@ public final class App {
                     b.print(thumb(Kind.ALL[a[0]]), mid + (i - (Math.min(2, p.water.want.length) - 1) / 2f) * 150, y + 6, 74, 0.5f, 0.5f, 0, 1);
                     i++;
                 }
-                b.tone(0.9f, 1);
-                for (i = 0; i < p.water.lures; i++) hook(mid + (i - (p.water.lures - 1) / 2f) * 34, y + 76, 17, 2, 0);
             }
         }
         float by = tall - bottom / u - 74;
         if (prize >= 0 && !end) {
-            float r = 46, y = by - 128 - HOOKS, pop = U.step(0.35f, 0.8f, since);
+            float r = p.water.contest() ? 30 : 46, y = p.water.contest() ? y0 + 30 : by - 128 - HOOKS, at = p.water.contest() ? 74 : mid, pop = U.step(0.35f, 0.8f, since);
             b.tone(1, 0.5f * pop);
-            b.print("glow", mid, y, 230, 0.5f, 0.5f, 0, 1);
+            b.print("glow", at, y, 5 * r, 0.5f, 0.5f, 0, 1);
             b.tone(1, pop);
-            loop(mid, y, 62, 0, 6.6f, 2.4f, 0.03f);
-            gear(Gear.ALL[prize], mid, y, r * (0.7f + 0.3f * pop), 1.1f, pop);
+            loop(at, y, r * 1.35f, 0, 6.6f, 2.4f, 0.03f);
+            gear(Gear.ALL[prize], at, y, r * (0.7f + 0.3f * pop), 1.1f, pop);
+        }
+        if (!end) {
+            // What the hand did, in numbers; after a loss, what broke the line most.
+            Tackle t = p.you;
+            int all = t.turned + t.missed;
+            b.tone(1, 1);
+            if (all > 0) b.text("Turned " + t.turned + " of " + all, mid, by - (won ? 104 : 72), 24, 0.5f);
+            if (!won && !tie) b.text(reason(p), mid, by - 102, 28, 0.5f);
         }
         if (won && !end) {
             // One hook for winning, one if no lure was lost, one if every bolt was turned.

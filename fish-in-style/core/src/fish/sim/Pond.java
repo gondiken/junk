@@ -7,7 +7,7 @@ package fish.sim;
 public final class Pond {
     /** What happened since the last look, for sounds and pictures. */
     public static final int SPLASH = 0, NIBBLE = 1, BITE = 2, HOOK = 3, MISS = 4, SNAP = 5, SLIP = 6, LEAP = 7, FALL = 8, LAND = 9, STARTLE = 10, RUN = 11,
-        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23;
+        THROW = 12, TANGLE = 13, STOLEN = 14, WIN = 15, LOSE = 16, NOTICE = 17, PLOP = 18, SNIP = 19, TIRED = 20, STING = 21, TURN = 22, MISSED = 23, SHAKEN = 24;
 
     public final Water water;
     public final float W, D;
@@ -28,8 +28,8 @@ public final class Pond {
 
     public final float[] crabX, crabGrip, jellyX, jellyY;
 
-    /** The best three of each boat in a contest, heaviest first. */
-    public final Fish[][] best = new Fish[2][3];
+    /** The catch of each boat in a contest, heaviest first; all of it counts. */
+    public final Fish[][] best = new Fish[2][15];
 
     public Pond(Water w, float width) {
         water = w;
@@ -417,10 +417,10 @@ public final class Pond {
     public float grace(Fish f) { return f.move == 'J' ? 0.75f : f.move == 'z' ? 0.38f : 0.52f - 0.14f * water.hard; }
 
     /** How well it went, once won: one for winning, one more with every lure kept, one more with every bolt turned. */
-    public int marks() { return over != 1 ? 0 : you.lures < water.lures ? 1 : you.missed > 0 ? 2 : 3; }
+    public int marks() { return over != 1 ? 0 : you.snaps + you.cuts > 0 ? 1 : you.missed > 0 ? 2 : 3; }
 
     /** A strong fish needs more turns, a strong rod fewer. */
-    public int grit(Fish f) { return Math.max(2, Math.round(f.kind.stamina * 4 * (0.6f + 0.4f * f.scale) * (1 + 0.15f * water.hard))); }
+    public int grit(Fish f) { return (int) U.clamp(Math.round(f.kind.stamina * 6 * (0.6f + 0.4f * f.scale) * (1 + 0.15f * water.hard)), 3, 7); }
 
     /** Starts the fish's next move. */
     private void next(Fish f, Tackle t) {
@@ -516,16 +516,20 @@ public final class Pond {
             if (--f.stub > 0) {
                 f.moveT = Math.min(f.moveT, tell(f));
                 f.shaken = 0;
-                tell(RUN, f.x, f.y, t.who);
+                f.y -= 0.10f;
+                f.vy = -1.6f;
+                tell(SHAKEN, f.x, f.y, t.who);
                 return;
             }
+            // Seen coming, before it bolts at all: worth two.
+            t.quick = f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
         } else if (water.hard > 0 && (with > 0.2f || f.feint)) {
             // The wrong way: it is off with a jerk.
             f.answered = true;
             t.streak = 0;
             if (f.coiled && !f.feint) { f.coiled = false; f.moveT = tell(f); }
-            miss(t, f, 0.8f);
+            miss(t, f, 0.8f, true);
         }
     }
 
@@ -535,9 +539,10 @@ public final class Pond {
         f.answered = true;
         f.turned = 0;
         t.streak++;
+        t.turned++;
         t.due = 0;
         t.strain = Math.max(0, t.strain - 0.10f);
-        f.vigour = Math.max(0, f.vigour - t.power / grit(f));
+        f.vigour = Math.max(0, f.vigour - (t.quick ? 2 : 1) * t.power / grit(f));
         if (f.vigour < 0.4f / grit(f)) f.vigour = 0;
         for (int i = 0; i < t.trains; i++) t.train[i].turned = 0;
         tell(TURN, f.x, f.y, t.who);
@@ -557,7 +562,7 @@ public final class Pond {
     }
 
     /** A bolt wears the line, more so where it rubs on ice, roots or a jellyfish. */
-    private void miss(Tackle t, Fish f, float much) {
+    private void miss(Tackle t, Fish f, float much, boolean wrong) {
         float rub = 1;
         t.rub = 0;
         if (covered(f.x, f.y, Water.ROOTS)) { rub = 1.3f; t.rub = 1; }
@@ -566,8 +571,10 @@ public final class Pond {
             float at = t.tipX + (f.noseX() - t.tipX) * (0.35f - t.tipY) / Math.max(0.5f, f.noseY() - t.tipY), a = t.seatX + 0.2f, b = a + hole + 0.3f;
             if (at < a - 0.3f || at > b + 0.3f) { rub = 1.4f; t.rub = 3; }
         }
-        t.due += much * rub * (water.hard <= 0 ? 0.20f : 0.27f + 0.09f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
+        t.due += much * rub * (water.hard <= 0 ? 0.20f : 0.23f + 0.06f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
         t.missed++;
+        t.wrong = wrong;
+        if (wrong) t.wrongs++;
         tell(MISSED, f.x, f.y, t.who);
     }
 
@@ -598,7 +605,7 @@ public final class Pond {
         if (runs && !f.answered && f.move != 'J' && f.moveT > tell(f) + grace(f)) {
             f.answered = true;
             t.streak = 0;
-            miss(t, f, f.move == 'z' ? 0.35f : 1);
+            miss(t, f, f.move == 'z' ? 0.35f : 1, false);
         }
         f.effort += ((runs ? f.move == 'H' || f.stub > 1 ? 0.5f : 0.6f + 0.4f * f.vigour : 0.10f) - f.effort) * U.ease(runs ? 7 : 5, dt);
         if (!spent && f.moveT > f.moveLong + (f.move == 'r' ? 0 : tell(f))) {
@@ -715,7 +722,7 @@ public final class Pond {
             tell(FALL, f.x, 0, t.who);
             if (!f.answered) {
                 t.streak = 0;
-                miss(t, f, 1);
+                miss(t, f, 1, false);
             } else if (f.vigour <= 0) tell(TIRED, f.x, f.y, t.who);
             f.answered = true;
             f.move = 'r';
@@ -771,6 +778,8 @@ public final class Pond {
 
     private void snap(Tackle t, int why) {
         t.why = why;
+        if (why == 2) t.cuts++;
+        else t.snaps++;
         tell(why == 2 ? SNIP : SNAP, t.x, t.y, t.who);
         letGo(t);
         t.lures--;
@@ -807,7 +816,7 @@ public final class Pond {
             break;
         }
         Fish g = f;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < best[t.who].length; i++) {
             Fish o = best[t.who][i];
             if (o == null || o.weight() < g.weight()) { best[t.who][i] = g; g = o; }
             if (g == null) break;
@@ -815,11 +824,9 @@ public final class Pond {
         tell(LAND, f.x, f.y, t.who);
     }
 
-    /** What a boat's best three weigh together. */
+    /** What a boat's catch weighs together. */
     public float total(int who) {
-        float w = 0;
-        for (Fish f : best[who]) if (f != null) w += f.weight();
-        return w;
+        return tackle[who].weight;
     }
 
     private void judge() {
