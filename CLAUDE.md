@@ -31,7 +31,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `whirligilt/`: Dizzy Duel, Android game. Fighting tops in black lacquer and gold: throw, lean, knock rivals out of the bowl.
 - `stack-in-style/`: native Android game. Take turns piling papier-mâché animals on a rocking base that lulls them to sleep; wake one and it jumps on the next turn.
 - `fish-in-style/`: native Android fishing game printed like a cyanotype. Tempt a fish you can see, then tire it out without snapping the line.
-- `travel-in-style/`: native Android story game, painted in gouache. Drive an old bus to the sea and choose who sits next to whom; their talks decide the endings.
+- `travel-in-style/`: native Android story game made of strips of coloured tape. Drive an old bus to the sea over hills and jumps and choose who sits next to whom; their talks decide the endings.
 - `rule-in-style/`: native Android strategy game on a hand-knotted carpet. Turn by turn, found towns, weave fields, roads and wonders, and gather stars.
 - `bathtub/`: "Who Took the Bathtub?", a lively Android mystery seen as warmth, like a heat camera. Work out who walked where at night from the traces they left.
 - `basketball-in-style/`: native Android street basketball game in painted cut paper. Every basket peels a number off the floor, so you keep finding new places to throw from.

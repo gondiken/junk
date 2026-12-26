@@ -1,16 +1,21 @@
 # Travel in Style
 
-A calm story game for one Android phone or tablet, painted like a gouache picture book. An old red double-decker drives to the sea,
-forty years late. You drive it, and you decide who sits next to whom.
+A story game for one Android phone or tablet, in which everything is made of strips of coloured tape. An old red double-decker bursts out of
+a barn and drives to the sea, forty years late. You drive it, and you decide who sits next to whom.
 
-- **One rule.** The bubble over a rider shows what is on their mind. Seat them next to somebody who knows about it, pull the horn, and they
-  talk while the bus rolls. Two good talks finish a rider's story; the conductor punches the ticket. Eight tickets keep the road open on the way out, nine on the way home.
+- **At the wheel.** Hold to drive, let go to roll. Hills, waves, ramps, and animals that jump aside for the horn. People talk while you drive;
+  after a hard bump they start their line again. Rolls of tape hang in the air: let go over a ramp to glide and catch them. Each reminds a rider of
+  something they know and makes the next big jump longer, and seven of them tie two people together, over one seat at most, for one more talk; a hard landing shakes a roll off.
+- **The big jump.** Between two stretches the bus takes off. Everybody floats out of their seat and can be put down in another one before she
+  lands.
+- **One rule.** The bubble over a rider shows what is on their mind. Seat them next to somebody who knows about it, and they talk
+  on the road. Two good talks finish a rider's story; the conductor punches the ticket. Nine tickets keep the road open.
 - **Seven seats**, and more people than that. A rider whose ticket is punched will step off to make room, but can't help anybody after that.
 - **Lost property** from forty years ago lies on the rack. Each thing belongs to somebody.
 - **Two chapters**, about fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
   decide whom you meet and how each story ends. There are 102 postcards for the endings; a chapter shows about ten.
-- The land has almost no colour at first. Every rider who is helped gives one back, and brings an instrument to the tune.
-- No timers, chance, payments, missions or reasons to come back tomorrow. The journey is saved all the time; earlier stops can be tried again.
+- The stripes of the road are the riders one has helped. Each also brings an instrument to the tune.
+- No waiting times, chance, payments, missions or reasons to come back tomorrow. The journey is saved at every stop, when the bus leaves it and after every stretch of road; earlier stops can be tried again.
 - The conductor explains each thing once, when it first matters. That can be switched off, and read again under his cap.
 
 `assets/story.txt` and `assets/story2.txt` hold all the words. They give the whole story away.
@@ -23,12 +28,13 @@ signing key; an update must use the same key and a higher `VERSION_CODE`. The ke
 ## Layout
 
 - `core/src/trip/story`: the reader of the story files (`Story`, which explains the format) and the rules of a journey (`Trip`).
-- `core/src/trip/game`: everything on the screen, as a row of beats (`App`), the land, the bus and the people (`World`), and what is kept (`Save`).
-- `core/src/trip/gfx`: drawing; `core/src/trip/audio`: mixer and tunes. `android`: the app around it.
+- `core/src/trip/game`: everything on the screen, as a row of beats (`App`), the bus, its springs and the road (`World`), how she drives (`Motor`),
+  the people (`Folk`, from `assets/folk.txt`), the places (`Scenery`), pictures of long ago (`Past`), and what is kept (`Save`).
+- `core/src/trip/gfx`: drawing. People, places and the bus are not pictures: `Ink` lays them of bars and ribbons, anew for every frame; `core/src/trip/audio`: mixer and tunes. `android`: the app around it.
 - `desktop`: the same game without a window, for checks and pictures.
-- `art`: paints everything in `assets`: `bake.py`, `sounds.py` (its first lines say what it needs) and `icon.py`. Needs numpy, scipy,
-  skia-python, pillow, ffmpeg, fluidsynth.
-- Sound credits: `assets/sound-credits.txt`. Letters: Andika and Lilita One, both under the SIL Open Font License (`art/fonts`).
+- `art`: makes the rest of `assets`: `parts.py` (small things, icons, letters), `sounds.py`, then `band.py` (their first lines say what they need),
+  and `icon.py`. Needs numpy, scipy, skia-python, pillow, ffmpeg, fluidsynth.
+- Sound credits: `assets/sound-credits.txt`. Letters: Andika, under the SIL Open Font License (`art/fonts`).
 
 ## Checks
 

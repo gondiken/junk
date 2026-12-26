@@ -22,7 +22,7 @@ rider felix Felix 6
 # from the start. wait PLACE WHO...: who stands there.
 way village mill/lake houses town/forest hut snow/gorge tunnel lemon/harbour sea
 drive 0 1 2 2 2 1 1 1 1
-goal 8
+goal 9
 thing shoe
 thing trumpet
 thing postbag
@@ -649,34 +649,22 @@ card josef L | No bus since November. I still go to the stop. People come and st
 # scene NAME, then lines. Conditions stand in front: [ruth] aboard, [!ruth] not aboard, [ruth2] step 2 done, [flag], [!flag]
 scene barn
 emil+wow: Number 7! You found her!
-emil: I was her conductor. She ran to the sea and back. Every day.
-emil+sad: Until one night she didn't.
-? What happened that night? / Does she still go?
-1 emil+sad: A storm. The road closed. It's a long story. Does she start?
-2 emil+glad: Pull that horn and we'll see.
+emil: I was her conductor. To the sea and back, every day!
+emil+sad: Until one stormy night, forty years ago.
 
 scene goal
 emil: The sea road opens today, for one drive only.
-emil+glad: One punched ticket for everybody we help. Fill the string, and the road stays open!
+emil+glad: Help nine people on the way, and it stays open!
 
 scene ruth
-ruth: You're late.
-emil: Madam, the timetable says...
-ruth: Four minutes past nine. FORTY YEARS AGO.
-emil+sad: That was the day after the storm, madam.
+ruth: You're late. Forty years late.
+emil+sad: That was the storm, madam.
 ruth: Well? Where do I sit?
 
 scene sami
 sami: Wait! Is this the bus to the sea?
 sami: I've got a ticket. I drew it myself.
 emil+glad: That's the best ticket I've seen all day.
-
-scene coach1
-emil: Look what's on his mind. A letter. Tap him.
-
-scene coach1b
-emil+glad: Yellow bubbles! They show what the others know. Ruth knows about letters.
-emil: People only talk to whoever sits next to them. So put him beside her.
 
 scene coach2
 emil+wow: Look! There's still lost property on the rack. From that night.
@@ -721,13 +709,12 @@ scene houses
 nadia: That cough! I know that cough. Shift over.
 
 scene houses2
-nadia+glad: Listen to her! She'll do the pass now. But I'm coming with you. I don't trust that cylinder.
+nadia+glad: Listen to her! I'm coming along. I don't trust that cylinder.
 ivo: One seat. As far from HIM as you've got.
-milan: Tell him I was here first.
-emil: Ivo and Milan. Best friends, until they built a boat. Nobody knows what happened. Not even them.
+emil: Ivo and Milan. Best friends, until they built a boat.
 
 scene found2
-nadia: These were stuck behind the engine. A parcel, and something knitted.
+nadia: These were behind the engine. A parcel, and something knitted.
 emil+sad: ...Put that one back, please.
 
 scene town
