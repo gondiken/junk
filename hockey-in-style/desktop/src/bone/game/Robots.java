@@ -8,7 +8,7 @@ public final class Robots {
     static final String[] WHO = {"idle", "masher", "shooter", "runner", "learner", "planner", "tapper"};
 
     /** What this one does with its finger, called every 1/60 s. */
-    static final class Hand {
+    static class Hand {
         final Match m;
         final int who;
         float wait, react, sx, sz;
@@ -24,8 +24,8 @@ public final class Robots {
             wait -= dt;
             if (m.state == Match.DRAW) {
                 if (who == 0) return;
-                if (who == 1 || who == 6) { if (wait < 0) { wait = 0.4f; m.flick(r() - 0.5f, r() - 0.5f, r()); } return; }
-                if (m.dropped() > react * (0.8f + 0.5f * r())) m.flick(r() < 0.5f ? 1 : -1, -0.4f, 0.4f);
+                if (who == 1 || who == 6) { if (wait < 0) { wait = 0.4f; flick(r() - 0.5f, r() - 0.5f, r()); } return; }
+                if (m.dropped() > react * (0.8f + 0.5f * r())) flick(r() < 0.5f ? 1 : -1, -0.4f, 0.4f);
                 return;
             }
             if (m.state != Match.PLAY || m.me == null) return;
@@ -41,22 +41,22 @@ public final class Robots {
                     // Never steers: only taps and swipes about, mostly up the screen.
                     if (wait > 0) return;
                     wait = 0.4f + 0.8f * r();
-                    if (r() < 0.5f) m.flick(r() - 0.5f, -0.2f - 0.8f * r(), r()); else m.tap(12 * r() - 6, me.z + 16 * r() - 10);
+                    if (r() < 0.5f) flick(r() - 0.5f, -0.2f - 0.8f * r(), r()); else tap(12 * r() - 6, me.z + 16 * r() - 10);
                     return;
                 case 1:
                     if (wait > 0) return;
                     wait = 0.25f + 0.5f * r();
                     m.steerX = 2 * r() - 1;
                     m.steerZ = 2 * r() - 1.4f;
-                    if (r() < 0.45f) m.flick(r() - 0.5f, -0.2f - 0.8f * r(), r());
-                    else m.tap(12 * r() - 6, me.z + 16 * r() - 10);
+                    if (r() < 0.45f) flick(r() - 0.5f, -0.2f - 0.8f * r(), r());
+                    else tap(12 * r() - 6, me.z + 16 * r() - 10);
                     return;
                 case 2: case 3: {
                     // Straight at goal and a hard shot as soon as it is near; without the puck, straight at it.
                     if (mine) {
                         steer(-me.x * 0.15f, g - me.z);
                         float from = who == 2 ? 11 : 5.5f;
-                        if (U.len(me.x, me.z - g) < from && wait < 0) { wait = 0.4f; m.flick((r() < 0.5f ? -0.9f : 0.9f) - m.px, g - m.pz, 0.9f); }
+                        if (U.len(me.x, me.z - g) < from && wait < 0) { wait = 0.4f; flick((r() < 0.5f ? -0.9f : 0.9f) - m.px, g - m.pz, 0.9f); }
                     } else chase();
                     return;
                 }
@@ -64,13 +64,18 @@ public final class Robots {
             }
         }
 
+        /** What reaches the rules; a hand with fingers does it on the glass. */
+        void flick(float dx, float dz, float hard) { m.flick(dx, dz, hard); }
+
+        void tap(float x, float z) { m.tap(x, z); }
+
         void steer(float x, float z) { float l = Math.max(1e-3f, U.len(x, z)); m.steerX = x / l; m.steerZ = z / l; }
 
         void chase() {
             Skater me = m.me;
             float d = U.len(m.px - me.x, m.pz - me.z), t = Math.min(0.7f, d / 9);
             steer(m.px + m.pvx * t - me.x, m.pz + m.pvz * t - me.z);
-            if (m.carrier != null && m.carrier.side == 1 && d < 2.2f && wait < 0) { wait = 0.9f; m.flick(m.px - me.x, m.pz - me.z, 0.5f); }
+            if (m.carrier != null && m.carrier.side == 1 && d < 2.2f && wait < 0) { wait = 0.9f; flick(m.px - me.x, m.pz - me.z, 0.5f); }
         }
 
         void plan(float g, Skater me, boolean mine, float dt) {
@@ -91,7 +96,7 @@ public final class Robots {
                     if (close < 1.9f) v += 0.6f;
                     if (v > best) { best = v; to = s.number; }
                 }
-                if (to >= 0 && best > (good ? 0.55f : 0.75f)) { Skater s = m.all[to]; m.tap(s.x, s.z); return; }
+                if (to >= 0 && best > (good ? 0.55f : 0.75f)) { Skater s = m.all[to]; tap(s.x, s.z); return; }
                 if (in < 4.5f && with > 0.8f) { flickAt(me.x > 0 ? -0.95f : 0.95f, g, 0.8f); return; }
                 // Forward, away from whoever is in the way.
                 float x = -me.x * 0.05f + (me.x < 0 ? -0.25f : 0.25f), z = -1;
@@ -108,7 +113,7 @@ public final class Robots {
                 if (m.ready <= 0 && in < 9 && m.flying > react * 0.6f && m.crossed > 0) {
                     // Played on at first touch, to the side it came from is where the keeper leaves; the far side is where it goes.
                     float side = m.pvx > 0 ? 0.95f : -0.95f;
-                    m.flick(side - me.x, g - me.z, 0.8f);
+                    flick(side - me.x, g - me.z, 0.8f);
                 }
             } else if (m.carrier != null && m.carrier.side == 1 && DEF == 1) chase();
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 2) { m.steerX = m.steerZ = 0; }
@@ -117,7 +122,7 @@ public final class Robots {
                 Skater c = m.carrier;
                 float gx = -m.px, gz = m.rink.goal - m.pz, l = Math.max(0.1f, U.len(gx, gz)), d = U.len(m.px - me.x, m.pz - me.z);
                 float ex = m.px + gx / l * 1.5f + c.vx * 0.25f - me.x, ez = m.pz + gz / l * 1.5f + c.vz * 0.25f - me.z;
-                if (d < 1.9f && wait < 0 && U.len(gx, gz) < 12) { wait = 1.4f; m.flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
+                if (d < 1.9f && wait < 0 && U.len(gx, gz) < 12) { wait = 1.4f; flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
                 if (U.len(ex, ez) < 0.3f) m.steerX = m.steerZ = 0; else steer(ex, ez);
             } else if (m.carrier != null && m.carrier.side == 1 && m.carrier.z > -2) {
                 // Between the two, or out to the one with the puck when nobody else is near it.
@@ -125,14 +130,14 @@ public final class Robots {
                 float home = m.rink.goal, bd = 99;
                 for (Skater s : m.all) if (s.side == 1 && s != c && s.out <= 0 && U.len(s.x, s.z - home) < bd) { bd = U.len(s.x, s.z - home); o = s; }
                 float d = U.len(m.px - me.x, m.pz - me.z);
-                if (d < (good ? 1.9f : 2.3f) && wait < 0 && c.lunge <= 0) { wait = good ? 1.2f : 0.9f; m.flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
+                if (d < (good ? 1.9f : 2.3f) && wait < 0 && c.lunge <= 0) { wait = good ? 1.2f : 0.9f; flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
                 float x = o == null ? c.x : U.mix(c.x, o.x, good ? 0.35f : 0.2f), z = o == null ? c.z : U.mix(c.z, o.z, good ? 0.35f : 0.2f) + 0.7f;
                 float ex = x - me.x, ez = z - me.z;
                 if (U.len(ex, ez) < 0.3f) m.steerX = m.steerZ = 0; else steer(ex, ez);
             } else chase();
         }
 
-        void flickAt(float x, float z, float hard) { m.flick(x - m.px + (r() - 0.5f) * (who == 5 ? 0.3f : 0.9f), z - m.pz, hard); }
+        void flickAt(float x, float z, float hard) { flick(x - m.px + (r() - 0.5f) * (who == 5 ? 0.3f : 0.9f), z - m.pz, hard); }
     }
 
     /** The three that a person has by then: the newest pieces, one page. */

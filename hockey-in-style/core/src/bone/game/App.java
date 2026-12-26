@@ -418,12 +418,11 @@ public final class App {
     private void music() {
         int t = Sound.MENU;
         if (screen == MATCH || screen == LESSON) {
-            t = play == null || paused || play.sweep >= 0 ? Sound.MENU : Sound.PLAY;
-            if (play != null && play.m.state == Match.GOAL) t = Sound.PLAY;
+            t = Sound.PLAY;
         }
         if (screen == RESULT || screen == PRIZE) t = wonNow ? Sound.PARTY : Sound.MENU;
         sound.music(t);
-        if (play != null) sound.lively(play.m.sudden ? 1 : play.m.period == 3 ? 0.8f : play.m.period == 2 ? 0.5f : 0.25f);
+        if (play != null) sound.lively(paused || play.sweep >= 0 ? 0 : play.m.sudden ? 1 : play.m.period == 3 ? 0.8f : play.m.period == 2 ? 0.5f : 0.25f);
     }
 
     // ---- The pages' ice ----
@@ -1035,6 +1034,8 @@ public final class App {
     public void openPage(int p) { open(ROAD, p * Places.EACH); }
     public void openShelf(int s) { open(TEAM, match); shelf = s; tab = s == 0 ? 0 : TABS[s] == 0 ? 9 : TABS[s]; }
     public boolean inLesson() { return coach != null; }
+    public Match done() { return done; }
+    public String remark() { return remark; }
     public boolean isPaused() { return paused; }
     public String[] buttons() { String[] s = new String[shown.size()]; for (int i = 0; i < s.length; i++) s[i] = shown.get(i).id; return s; }
     /** The middle of a button in pixels, or null. */
