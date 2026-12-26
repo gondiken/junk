@@ -314,6 +314,7 @@ public final class App {
         if (best < 0) {
             int across = 0;
             for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
+            if (p.m.score[0] < p.m.score[1]) return across == 0 ? "Pass across their goal, then shoot at once." : "Once more! Pass across, then shoot at once.";
             if (across > 1) return across + " goals straight after a pass across. That is the way!";
             if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
             return "Make their keeper slide, then shoot at once.";
@@ -323,7 +324,7 @@ public final class App {
             case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
             case 3: return "They pass across and score. Stand in that pass.";
-            case 4: return c[Play.MISSED] + " lunges missed. Wait until he is close.";
+            case 4: return c[Play.MISSED] + " lunges from too far away. Wait until he is close.";
             case 5: return "Their keeper dropped " + c[Play.LOOSE] + " pucks. Be there and shoot again.";
             default: k = c[Play.KNOCKED]; return k + " times knocked off the puck. Turn round when they lean.";
         }

@@ -37,6 +37,9 @@ public final class Style {
     public Style dump() { dump = true; return this; }
     public Style read(float v) { read = v; return this; }
     public Style glove(float v) { glove = v; return this; }
+    /** Slips past whoever rushes at the puck: such a team is stopped by shutting its passes. */
+    public boolean slips;
+    public Style slips() { slips = true; return this; }
     public Style range(float v) { range = v; return this; }
     public Style lane(float v) { lane = v; return this; }
     public Style draw(float v) { draw = v; return this; }

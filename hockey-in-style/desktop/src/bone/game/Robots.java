@@ -124,6 +124,11 @@ public final class Robots {
                 }
             } else if (m.carrier != null && m.carrier.side == 1 && DEF == 1) chase();
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 5 && !alone()) chase();
+            else if (m.carrier != null && m.carrier.side == 1 && DEF == 6) {
+                // Rushes at the puck and lunges from anywhere.
+                steer(m.px - me.x, m.pz - me.z);
+                if (U.len(m.px - me.x, m.pz - me.z) < 3.6f && wait < 0) { wait = 0.9f; flick(m.px - me.x, m.pz - me.z, 0.5f); }
+            }
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 2) { m.steerX = m.steerZ = 0; }
             else if (m.carrier != null && m.carrier.side == 1 && DEF == 3) {
                 // On the line to our goal, a stick's length away, and a lunge when he is close.

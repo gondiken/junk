@@ -13,6 +13,9 @@ public final class Brain {
     public Skater winder;
     private float windX, windZ, aimX, aimZ, calm;
     /** How long a rival leans back before a lunge. */
+    /** How closely the one nearest to the puck goes at it: a team-mate does so all the more when a finger holds the pass. */
+    private float keen;
+    static final float PK = 0.9f;
     static final float LEAN = 0.44f;
     private float goX, goZ;
     private boolean firstTouch;
@@ -324,11 +327,12 @@ public final class Brain {
                     if (U.len(ex, ez) < 3.4f) m.lunge(winder, ex, ez);
                 }
                 winder = null;
-                calm = 3.6f - 2.0f * style.press;
+                calm = 3.6f - 2.0f * keen;
             }
         }
         // Whoever stands off with a finger leaves the puck to a team-mate and has one of the passes.
         Skater off = side == 0 && c != null && m.me != null && !m.resting() && m.me.out <= 0 && U.len(m.me.x - m.px, m.me.z - m.pz) > 2.4f ? m.me : null;
+        keen = off != null ? PK : style.press;
         Skater first = null, second = null;
         for (int r = 0; r < 2; r++) {
             float best = 1e9f;
@@ -353,7 +357,7 @@ public final class Brain {
     private void press(Skater s, Skater c, float x, float z, float home) {
         float d = U.len(s.x - x, s.z - z), gx = 0 - x, gz = home - z, g = Math.max(0.1f, U.len(gx, gz));
         // Stays on the line to our goal; closer the keener it is.
-        float gap = U.clamp(2.6f - 2.0f * style.press - (g < 7 ? 0.5f : 0), 0.5f, 3);
+        float gap = U.clamp(2.6f - 2.0f * keen - (g < 7 ? 0.5f : 0), 0.5f, 3);
         float lead = c == null ? 0 : 0.28f;
         float tx = x + gx / g * gap + (c == null ? 0 : c.vx * lead), tz = z + gz / g * gap + (c == null ? 0 : c.vz * lead);
         go(s, tx, tz, 1);

@@ -376,7 +376,8 @@ public final class Match {
         Skater c = carrier;
         if (c == null || c.side == s.side || c == me || lesson || !c.free()) return;
         float dx = c.x - s.x, dz = c.z - s.z, d = Math.max(0.1f, U.len(dx, dz));
-        if (d < 1.25f || d > 3.4f || U.hash(seed + tick) > brain[c.side].style.eyes) return;
+        boolean slips = brain[c.side].style.slips;
+        if (d < (slips ? 0.95f : 1.25f) || d > 3.4f || !slips && U.hash(seed + tick) > brain[c.side].style.eyes) return;
         dx /= d;
         dz /= d;
         // To the side it is already going, unless the planks are there.
@@ -840,6 +841,9 @@ public final class Match {
         if (s.side == 0 && me != null) { me = s; chosen = 0; }
     }
 
+    /** Whoever stands ready in a pass reaches further than one rushing by. */
+    static final float SR = 1.4f;
+
     private void grab() {
         if (py > 0.55f) return;
         float v = U.len(pvx, pvz);
@@ -849,7 +853,7 @@ public final class Match {
             if (s.out > 0 || s.dizzy > 0 || s.blind > 0) continue;
             float d = Math.min(U.len(s.x - px, s.z - pz), U.len(s.bladeX() - px, s.bladeZ() - pz));
             boolean mine = s == goingTo;
-            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : 0.80f * s.kind.reach;
+            float r = mine ? 1.0f * Math.max(1, s.kind.reach * 0.8f) : (!lesson && s.speed() < 4.5f && s.swing > 0.5f ? SR : 0.80f) * s.kind.reach;
             // A hard shot is not caught, only blocked by a body in its way.
             if (shot) {
                 if (s.side != shotSide && U.len(s.x - px, s.z - pz) < 0.5f && shotAge > 0.04f) {
@@ -1066,7 +1070,8 @@ public final class Match {
         if (set < 0.03f && was > 0) return U.abs(keeperV) > 0.7f || U.abs(keeperX - stand) > 0.28f ? SLID : EDGE;
         if (set < 0.03f && shotUnseen) return UNSEEN;
         if (set > 0 && k.room(rink, shotFromX, shotFromZ, shotTo, Math.min(shotSpeed, 21.5f), stand, 0) < 0) return FAST;
-        return set > 0 ? CLOSE : OTHER;
+        // The sums say it should have been held and it went in all the same: say what could be seen.
+        return set > 0 ? CLOSE : !shot ? OTHER : U.abs(keeperV) > 0.7f || U.abs(keeperX - stand) > 0.28f ? SLID : EDGE;
     }
 
     private void scored(int side) {

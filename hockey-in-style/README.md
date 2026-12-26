@@ -31,6 +31,7 @@ An update needs the same key and a higher `VERSION_CODE`.
     ./run.sh Tour OUT 540 1200 home road3 rival7 team2 coach lesson4 prize2 match12@8     # pictures of pages
     ./sim.sh game.Hands 3 5 OUT                 # a robot with fingers plays through the app and photographs it
     ./sim.sh game.Robots 8 planner              # goals and wins of robot players on all 36 matches
+    JOPT=-Ddef=5 ./sim.sh game.Hold 20           # goals let in when standing in the pass (5), chasing well (1), rushing carelessly (6), doing nothing (2)
     ./sim.sh game.Dodge                          # does turning round when a rival leans back help, and how the puck is lost
     ./sim.sh game.Lines learner 8                # is every piece that can be won worth having?
     ./sim.sh game.Tune 0 6 10                    # wins against better and worse versions of teams 1 to 6, to set their levels

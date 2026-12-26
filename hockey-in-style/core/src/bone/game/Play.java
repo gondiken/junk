@@ -40,7 +40,7 @@ public final class Play {
     private boolean ours;
     static final int STILL = 0, WHITE = 1, KNOCKED = 2, MISSED = 3, LOOSE = 4, FOULS = 5;
     final int[] count = new int[6];
-    private float lungeAge = -1;
+    private float lungeAge = -1, lungeFar;
 
     // Words.
     private String word;
@@ -390,14 +390,16 @@ public final class Play {
     private void events() {
         if (lungeAge >= 0) {
             lungeAge += 1 / 60f;
-            if (lungeAge > 0.55f) { count[MISSED]++; lungeAge = -1; }
+            if (lungeAge > 0.55f) { if (lungeFar > 2.2f) count[MISSED]++; lungeAge = -1; }
         }
+        // The first time a rival comes with the puck: what a finger can do then.
+        if (!m.lesson && place == 0 && !app.save.passed[4] && m.state == Match.PLAY && m.me != null && m.carrier != null && m.carrier.side == 1 && U.len(m.px - m.me.x, m.pz - m.me.z) < 3.5f) once(3, "Flick at him to lunge", 2);
         Sounds.hear(app, m, this);
         for (Match.Event e : m.events) {
             switch (e.what) {
                 case Match.SHOT: shotFrame = reel.now; ours = e.side == 0; if (!m.lesson) m.passWhite = 0; break;
                 case Match.HIT: kick = Math.max(kick, 0.5f * e.force); app.tick(0.7f * e.force); break;
-                case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) lungeAge = 0; break;
+                case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) { lungeAge = 0; lungeFar = U.len(m.px - e.x, m.pz - e.z); } break;
                 case Match.SAVE:
                     // Only a shot of ours, and only once: a loose puck that the keeper picks up is no shot.
                     if (e.side == 1 && ours && m.shotAge < 1.5f) {
