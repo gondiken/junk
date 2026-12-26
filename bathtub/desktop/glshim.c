@@ -56,3 +56,10 @@ F(void, quad)(JNIEnv *j, jclass c, jintArray a, jint n) {
   check("quads"); }
 F(void, delTex)(JNIEnv *j, jclass c, jint t) { GLuint b = t; glDeleteTextures(1, &b); }
 F(void, rep)(JNIEnv *j, jclass c, jint t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT); }
+static GLuint cfbo, ctex;
+F(jint, canv)(JNIEnv *j, jclass c, jint w, jint h) { if (ctex) glDeleteTextures(1, &ctex); glGenTextures(1, &ctex); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, ctex);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  if (!cfbo) glGenFramebuffers(1, &cfbo); glBindFramebuffer(GL_FRAMEBUFFER, cfbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, ctex, 0);
+  if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { fprintf(stderr, "canvas\n"); exit(5); } glBindFramebuffer(GL_FRAMEBUFFER, fbo); check("canvas"); return ctex; }
+F(void, into2)(JNIEnv *j, jclass c, jboolean k) { glBindFramebuffer(GL_FRAMEBUFFER, k ? cfbo : fbo); }

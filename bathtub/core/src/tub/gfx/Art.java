@@ -11,7 +11,8 @@ public final class Art {
     private static final String[] SHEETS = {"parts", "people", "font", "past", "big"};
     /** These two are only loaded when first needed. */
     private static final int LATE = 3;
-    public static final int INK = 0x23262b, GREY = 0x6d6c68, PAPER = 0xf3eee2;
+    /** Words have a warmth too, in hundredths: hot ones on cold ground, cold ones on hot. */
+    public static final int INK = 98, GREY = 60, COLD = 2, OWN = -1;
 
     private final Gl gl;
     private final Platform box;
@@ -19,27 +20,39 @@ public final class Art {
     private final Map<String, Piece> pieces = new HashMap<String, Piece>();
     private final int[] textures = new int[SHEETS.length];
     private final Map<String, int[]> pictures = new HashMap<String, int[]>();
-    private final int program, uSize, uNight;
+    private final int program, uSize, uNight, look, uLook, uFrom, uSize2; private int canvas;
     private final int[] uLamp = new int[3];
     private final int noise;
     private int now = -1;
     private float w, h;
-    /** For the next pieces: strength, the one colour, ink come in, untouched by night, faded to a ghost. */
+    /** For the next pieces: strength, how much warmer, how far it has come in, untouched by night, faded to a cold shape. */
     public float alpha = 1, mark, come = 1, lit, ghost;
-    public int tint = 0xffffff;
+    public int tint = OWN;
+    /** The next pieces only add their warmth to what is there. */
+    public boolean add;
 
     public Art(Gl gl, Platform box, int w, int h) {
         this.gl = gl; this.box = box; this.w = w; this.h = h;
-        program = gl.program(Shaders.VERTEX, Shaders.INK); gl.use(program);
+        program = gl.program(Shaders.VERTEX, Shaders.HEAT); gl.use(program);
         uSize = gl.uniform(program, "uSize"); uNight = gl.uniform(program, "uNight");
         for (int i = 0; i < 3; i++) uLamp[i] = gl.uniform(program, "uLamp" + i);
         gl.setSampler(gl.uniform(program, "uPic"), 0); gl.setSampler(gl.uniform(program, "uNoise"), 1);
+        look = gl.program(Shaders.VERTEX, Shaders.LOOK); gl.use(look); uLook = gl.uniform(look, "uLook"); uFrom = gl.uniform(look, "uFrom"); uSize2 = gl.uniform(look, "uSize"); gl.setSampler(gl.uniform(look, "uPic"), 0); gl.setSampler(gl.uniform(look, "uNoise"), 1); gl.use(program);
         int[] s = new int[2]; noise = gl.texture(s(box.picture("noise.webp", s), s)[0], s[1], last, false); gl.repeat(noise);
         for (int i = 0; i < LATE; i++) sheet(i);
-        picture("house"); gl.repeat(picture("paper")[0]); picture("sky");
+        canvas = gl.canvas(w, h); picture("house"); gl.repeat(picture("paper")[0]);
     }
     /** The screen has another size; what is loaded stays. */
-    public void size(int w, int h) { this.w = w; this.h = h; }
+    public void size(int w, int h) { this.w = w; this.h = h; canvas = 0; }
+    /** Everything after this is drawn as warmth. */
+    public void open() { if (canvas == 0) canvas = gl.canvas((int) w, (int) h); gl.into(true); gl.clear(0.1f, 0, 0, 1); now = -1; }
+    /** Gives the screen its colours. cover: how far the change to the next screen has spread from x, y. */
+    /** How bright the front of a change is: 1 for a solved night, little between lists. */
+    public float flare = 0.35f;
+    public void close(float time, float cover, float x, float y, boolean then) {
+        flush(); gl.into(false); gl.use(look); gl.set4(uSize2, 2 / w, 2 / h, 0, 0); gl.set4(uLook, time % 1000, cover, then ? 1 : 0, w); gl.set4(uFrom, x, y, h, flare); gl.bind(1, noise); gl.bind(0, canvas);
+        b.box(0, 0, w, h, 0, 1, 1, 0); b.draw(gl); now = -1;
+    }
     private byte[] last;
     private int[] s(byte[] p, int[] size) { last = p; return size; }
 
@@ -74,12 +87,12 @@ public final class Art {
     public void flush() { b.draw(gl); }
     private void on(int texture) { if (now != texture) { flush(); gl.bind(0, texture); now = texture; } }
     private void ink() {
-        b.one = Batch.rgb(tint, alpha);
-        b.two = c(mark) | c(come) << 8 | c(lit) << 16 | c(ghost) << 24;
+        b.one = c(tint / 100f) | (tint >= 0 ? 255 << 8 : 0) | (add ? 255 << 16 : 0) | c(alpha) << 24;
+        b.two = (128 + Math.max(-127, Math.min(127, Math.round(mark * 127)))) | c(come) << 8 | c(lit) << 16 | c(ghost) << 24;
     }
     private static int c(float v) { return Math.max(0, Math.min(255, Math.round(v * 255))); }
-    /** Back to plain ink. */
-    public Art plain() { alpha = 1; mark = 0; come = 1; lit = 0; ghost = 0; tint = 0xffffff; return this; }
+    /** Back to nothing special. */
+    public Art plain() { alpha = 1; mark = 0; come = 1; lit = 0; ghost = 0; tint = OWN; add = false; return this; }
 
     public boolean has(String n) { return pieces.containsKey(n); }
     private Piece piece(String n) { Piece p = pieces.get(n); if (p == null) throw new IllegalArgumentException("No drawing " + n); return p; }
@@ -96,14 +109,19 @@ public final class Art {
     public void fit(String n, float x, float y, float bw, float bh) { Piece p = piece(n); float k = Math.min(bw / p.w, bh / p.h); put(n, x - (p.ox + p.w / 2) * k, y - (p.oy + p.h / 2) * k, k); }
     public float wide(String n) { return piece(n).w; }
     public float top(String n) { return piece(n).oy; }
-    /** A sheet of paper with an inked edge, stretched without bending the edge. */
+    /** A cold plate with a warmer rim, stretched without bending the edge. */
     public void panel(float x0, float y0, float x1, float y1) {
         Piece p = piece("panel"); on(textures[p.sheet]); ink(); float e = Math.min(26 * w / 1080, Math.min(x1 - x0, y1 - y0) / 2), q = 26;
         float[] X = {x0, x0 + e, x1 - e, x1}, Y = {y0, y0 + e, y1 - e, y1}, U = {0, q / p.w, 1 - q / p.w, 1}, V = {0, q / p.h, 1 - q / p.h, 1};
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++)
             b.box(X[i], Y[j], X[i + 1], Y[j + 1], p.u0 + (p.u1 - p.u0) * U[i], p.v0 + (p.v1 - p.v0) * V[j], p.u0 + (p.u1 - p.u0) * U[i + 1], p.v0 + (p.v1 - p.v0) * V[j + 1]);
     }
+    /** Warmth in the air: r is how far it reaches, in pixels. */
+    public void warm(float x, float y, float r, float strength) { float a = alpha; boolean d = add; add = true; alpha = strength; on(textures[piece("dot").sheet]); ink(); b.box(x - r, y - r, x + r, y + r, -1, -1, 1, 1); add = d; alpha = a; }
+    /** The night outside: the higher, the colder. */
+    public void sky(float w, float h) { int t = tint; tint = 1; box(0, 0, w, h); tint = t; warm(w * 0.5f, h * 1.05f, h * 1.12f, 0.115f); }
     /** A straight mark from one point to another. */
+    public void ring(float x, float y, float r, float thick) { for (int i = 0; i < 40; i++) { double a = i * Math.PI / 20, c = a + Math.PI / 19; line(x + r * (float) Math.cos(a), y + r * (float) Math.sin(a), x + r * (float) Math.cos(c), y + r * (float) Math.sin(c), thick); } }
     public void line(float x0, float y0, float x1, float y1, float thick) {
         Piece p = piece("dot"); on(textures[p.sheet]); ink(); float dx = x1 - x0, dy = y1 - y0, l = (float) Math.hypot(dx, dy); if (l < 0.01f) return;
         float nx = -dy / l * thick / 2, ny = dx / l * thick / 2, u = (p.u0 + p.u1) / 2, v = (p.v0 + p.v1) / 2;

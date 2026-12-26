@@ -1,11 +1,11 @@
 """The clues, before and after, and everything that goes missing. Each stands on y = 0 around x = 0."""
 import numpy as np
-from ink import *
+from heat import *
 from house import box, pot, lerp, frame
 
 def solid(s, q, d, w=1.5, smooth=True, **k):
     z = blob(q) if smooth else poly(q); s.paper(z, .9); s.wash(z, d, **k); s.pen(q, w, closed=True, smooth=smooth)
-def glow(s, x, y, r, a=.55): s.wash(oval(x, y, r, r, lop=.05), a, edge=0, soft=r * .28, yellow=True, pool=.5)
+def glow(s, x, y, r, a=.55): pass
 
 # ---- Clues: 0 as it always is, 1 as somebody left it ----
 def lamp(s, on):
@@ -89,18 +89,20 @@ def chair(s, on):
 CLUES = dict(lamp=lamp, board=board, picture=picture, clock=clock, plant=plant, tin=tin, cat=cat, bird=bird, lantern=lantern)
 
 def prints(s, shoe, n=6, kind='wet'):
-    """Footprints seen from above on the floor strip, going right; length about 150."""
-    d = 1.5 if kind == 'soot' else .75
+    """Footprints seen from above on the floor strip, going right; length about 150. Wet ones are cold and blue, coal dust keeps warm, and so do bare feet."""
+    s.acc = 1.0 if kind == 'wet' and shoe != 'bare' else 0; g = np.random.default_rng(3); hot = (.96, .74) if shoe == 'bare' else (.80, .52) if kind == 'soot' else (.80, .60)
     for i in range(n):
-        x, y = -72 + i * 27, -2.6 if i % 2 else 3.2; s.push(x, y, 0, 1, .55); f = lambda q, e=d: s.wash(q, e, wob=.25, edge=.5)
+        x, y = -72 + i * 27, -2.6 if i % 2 else 3.2; s.push(x, y, 0, 1.12, .72); f = lambda q: s.body(blob(q) if len(q) < 9 else poly(q), *hot, 2.4, wob=0)
         if shoe == 'big': f(oval(5, 0, 7.5, 6)); f(oval(-8, 0, 4.6, 5))
         if shoe == 'long': f(oval(6, 0, 10.5, 3.7)); f(oval(-10, 0, 3.6, 3.3))
-        if shoe == 'heel': f(blob([(1, -3.6), (10, -2), (12, 0), (10, 2), (1, 3.6), (-1, 0)])); f(oval(-8, 0, 1.9, 2.2), d * 1.5)
+        if shoe == 'heel': f([(1, -3.6), (10, -2), (12, 0), (10, 2), (1, 3.6), (-1, 0)]); f(oval(-8, 0, 2.2, 2.6))
         if shoe == 'small': f(oval(3, 0, 4.4, 3.4)); f(oval(-4.5, 0, 2.8, 2.8))
         if shoe == 'bare':
             f(oval(3, 0, 5.5, 4.4)); f(oval(-6, 0, 3.6, 3.4))
-            for j in range(5): f(oval(11 - abs(j - 1) * .7, -4.4 + j * 2.2, 1.6 if j else 2, 1.3 if j else 1.7))
+            for j in range(5): f(oval(11 - abs(j - 1) * .7, -4.4 + j * 2.2, 1.7 if j else 2.1, 1.4 if j else 1.8))
+        if kind == 'soot': [f(oval(g.uniform(-13, 15), g.uniform(-8, 8), 1.3, 1.5)) for _ in range(4)]
         s.pop()
+    s.acc = 0
 
 # ---- What goes missing --------------------------------------------------------------------------------------------
 def umbrella(s): s.pen([(0, -92), (0, -14), (3, -4), (11, -4), (13, -11)], 3); q = [(-46, -50), (-34, -74), (0, -92), (34, -74), (46, -50), (30, -56), (15, -50), (0, -57), (-15, -50), (-30, -56)]; solid(s, q, 1.0, pool=.8); s.pen([[(0, -91), (-15, -51)], [(0, -91), (15, -51)]], 1.1, 2.2); s.pen([(0, -92), (0, -100)], 2.4)
@@ -159,10 +161,9 @@ def hat(s): solid(s, [(-22, -14), (-20, -62), (0, -68), (20, -62), (22, -14)], 1
 def tray(s): z = oval(0, -18, 48, 14); solid(s, z, .25, pool=.9); s.pen(oval(0, -19, 40, 10), 1.2, closed=True)
 def score(s): q = [(-30, 0), (-34, -76), (28, -82), (32, -6)]; solid(s, q, .04, smooth=False); s.pen([[(-28, -66 + i * 16 + j * 2.6), (27, -70 + i * 16 + j * 2.6)] for i in range(4) for j in range(4)], .7, 1); [s.fill(poly(oval(-20 + (i * 17) % 44, -62 + i * 7.3, 3, 2.2, -.3))) for i in range(8)]
 def bathtub(s):
-    q = [(-66, -52), (-58, -20), (-40, -10), (44, -10), (62, -22), (70, -58), (60, -58)]; solid(s, q + [(-56, -52)], .1, pool=.9); s.pen([(-72, -54), (-20, -50), (30, -52), (74, -62)], 5.5)
-    s.wash(blob([(-60, -40), (-50, -18), (40, -14), (60, -30), (40, -22), (-40, -26)]), .35, edge=0, wob=1.5)
-    for x in (-42, 44): solid(s, [(x - 6, -12), (x + 6, -12), (x + 9, 0), (x + 1, -2), (x - 9, 0)], .9)
-    s.pen([(-60, -56), (-60, -74), (-48, -74), (-48, -66)], 3)
+    a, b = s.temp(0) + .06, s.temp(1.2)
+    for x in (-42, 44): s.body(poly([(x - 6, -13), (x + 6, -13), (x + 9, 0), (x + 1, -2), (x - 9, 0)]), b, b - .1, 4)
+    s.body(blob([(-66, -52), (-58, -20), (-40, -9), (0, -8), (44, -9), (62, -22), (70, -58), (0, -51)]), a, b, 17); s.body(stroke([(-60, -52), (-60, -74), (-48, -75), (-47, -66)], 5), s.temp(.3), None); s.body(stroke([(-72, -54), (-20, -50), (30, -52), (74, -62)], 7.4), s.temp(.15), s.temp(.7), 3)
 def pan(s): z = oval(-14, -16, 34, 15); s.paper(z); s.wash(z, 1.2, pool=.8); s.pen(z, 2, closed=True); s.pen(oval(-14, -18, 27, 10), 1.2, .6, closed=True); s.pen([(18, -20), (62, -34)], 6)
 def drum(s):
     solid(s, [(-34, -8), (-34, -46), (34, -46), (34, -8), (0, 0)], .4, smooth=False, pool=.8); z = oval(0, -47, 34, 10); s.paper(z); s.wash(z, .06); s.pen(z, 2, closed=True); s.pen([(-34, -40), (-22, -4), (-11, -38), (0, 0), (11, -38), (22, -4), (34, -40)], 1.6, smooth=False); s.pen([[(-30, -72), (6, -50)], [(34, -76), (8, -54)]], 4)
