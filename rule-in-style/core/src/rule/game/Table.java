@@ -583,6 +583,8 @@ public final class Table {
     private void tap(int i, float x, float y) {
         if (!mine() || page != NONE) return;
         settle();
+        // What the cat said was about something else.
+        if (cat != null && i != point && i != tile) { cat = null; point = -1; dirty = true; }
         if (lesson != null && !lesson.free()) return;
         if (!see(i)) { field.pluck(x, y, 1); app.sound(Sfx.STRING, (float) Math.pow(2, new int[]{0, 2, 4, 7, 9}[i % w.w % 5] / 12.0 + (i / w.w % 2 == 0 ? 0 : 1))); }
         World.Unit u = soldier >= 0 ? w.byId(soldier) : null, v = w.unit(i);
@@ -772,7 +774,7 @@ public final class Table {
         if (b.equals("next")) { settle(); if (next() == null && unread()) { press("book"); return; } if (next() == null && useful()) { drop(); auto = false; weaveIdea(); return; } onward(); return; }
         if (b.equals("end")) { end(); return; }
         if (b.equals("undo")) { if (past.isEmpty() || !mine()) return; settle(); w = past.remove(past.size() - 1); w.news = new ArrayList<int[]>(); field.w = w; field.stale(); pieces.clear(); for (World.Unit u : w.units) piece(u); drop(); app.sound(Sfx.GONE, 1.3f); after(); return; }
-        if (b.equals("cat")) { cat = null; idea(false); return; }
+        if (b.equals("cat")) { cat = null; if (lesson != null) { if (lesson.free()) { auto = false; say(Lesson.HINT[lesson.number]); } return; } idea(false); return; }
         if (b.equals("whole")) { overview(cx, cy); return; }
         if (b.equals("book")) { page = BOOK; if (lesson != null) pattern = HUNTING; else if (w.p[0].study >= 0) pattern = w.p[0].study; else { pattern = -1; for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k) && w.uses(0, k) > 0) pattern = k; if (pattern < 0) for (int k = 0; k < LEARNINGS && pattern < 0; k++) if (w.mayLearn(0, k)) pattern = k; } dirty = true; return; }
         if (b.startsWith("p:")) { int k = Integer.parseInt(b.substring(2)); if (k == pattern && w.mayLearn(0, k) && w.p[0].study != k) { press("study"); return; } pattern = k; dirty = true; return; }

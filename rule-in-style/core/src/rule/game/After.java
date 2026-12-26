@@ -29,10 +29,10 @@ final class After {
         int z = t.app.prize;
         String more = won && z >= 0 ? z < 6 ? "You may now play the " + Say.PEOPLE[z] + "!" : "A new loom: " + Worlds.LOOM[z - 9] : t.app.freed ? "The next world is open too" : null;
         if (more != null) {
-            float wd = u.wide(more, 13) + 42, bx = u.w / 2f - wd / 2;
-            u.mat(bx, y - 30, wd, 28, 0xC97F12, 0xFFE9A8, 1);
-            u.icon(z >= 0 && z < 6 && won ? "head_" + Say.FOLKNAME[z] : z >= 0 && won ? "gift" : "lock", bx + 18, y - 16, 22, z >= 0 && z < 6 ? Look.TEAM[z] : null);
-            u.text(more, bx + 33, y - 24, 13, Panel.INK, 0);
+            float wd = u.wide(more, 13) + 42, bx = u.w / 2f - wd / 2, top = u.top + 40;
+            u.mat(bx, top - 30, wd, 28, 0xC97F12, 0xFFE9A8, 1);
+            u.icon(z >= 0 && z < 6 && won ? "head_" + Say.FOLKNAME[z] : z >= 0 && won ? "gift" : "lock", bx + 18, top - 16, 22, z >= 0 && z < 6 ? Look.TEAM[z] : null);
+            u.text(more, bx + 33, top - 24, 13, Panel.INK, 0);
         }
         // One column for each people, one line for each kind of star; what made the difference is marked.
         int[][] s = new int[n][];
@@ -82,7 +82,7 @@ final class After {
         float idle = t.turns == 0 ? 0 : t.idle / (float) t.turns;
         lesson = -1;
         if (won) switch (far) {
-            case 0: return ta > tb ? "You had " + ta + " towns, they had " + tb + ". Every town grows on its own." : "You fed your towns well. Every size is a star.";
+            case 0: return ta > tb ? "You had " + ta + " towns, they had " + tb + ". More towns grow at the same time." : "You fed your towns well. Every size is a star.";
             case 1: return "Gardens, theatres and grand festivals paid off. Well planned!";
             case 2: return "You finished your wonders in time. Nobody else can have them.";
             case 3: return "Your honours made the difference: whoever leads holds them.";
@@ -95,7 +95,7 @@ final class After {
             case 0:
                 if (tb > ta) { lesson = 1; return "They had " + tb + " towns, you had " + ta + ". Send founders out early, while land is free."; }
                 lesson = 0;
-                return "Their towns were larger. More food makes towns grow, and every size is a star.";
+                return "Their towns were larger. More food makes towns grow, and from size 6 on every size is 2 stars.";
             case 1: return a.knows(GARDENS) ? "Weave a garden in each town, and a theatre later: 2 and 3 stars each." : "They wove gardens and theatres. Invent mills, watering, then gardens.";
             case 2: return "Begin a wonder as soon as you may. Tap your head at the top to see what each one needs.";
             case 3: return kb >= ka + 3 ? "They knew " + kb + " inventions, you knew " + ka + ". Schools and larger towns bring ideas." : "They held more honours, 2 stars each. Tap your head at the top to see who leads.";
