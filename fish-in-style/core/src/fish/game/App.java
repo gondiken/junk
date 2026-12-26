@@ -770,6 +770,14 @@ public final class App {
         caught = Math.max(0, caught - dt * 1.4f);
         for (int i = 0; i < 4; i++) {
             if (upT[i] > 0 && upT[i] <= dt && upPlace[i] >= 0) { caught = 1; popped = upPlace[i]; }
+            if (upT[i] > 0 && back(i)) {
+                float was = BACK_IN - upT[i];
+                if (was < dives(i) && was + dt >= dives(i)) {
+                    sound.play("splash", 0.6f, 1, 0);
+                    scene.splash(backX(i, 1), 0.8f);
+                    scene.bubbles(backX(i, 1), 0.5f, 6);
+                }
+            }
             upT[i] = Math.max(0, upT[i] - dt);
         }
         if (p.water.contest()) tilt += (U.clamp((p.total(0) - p.total(1)) * 0.05f, -0.30f, 0.30f) - tilt) * U.ease(3, dt);
@@ -846,7 +854,7 @@ public final class App {
         for (Fish f : p.fish) if (f.state == Fish.LANDED && f.t == 0) {
             f.t = 1;
             int i = flown++ % 4;
-            upT[i] = 0.55f;
+            upT[i] = !p.water.contest() && f.place < 0 ? BACK_IN : 0.55f;
             upX[i] = f.x;
             upY[i] = f.y;
             upKind[i] = kind(f);
@@ -1007,27 +1015,49 @@ public final class App {
 
     private static String thumb(Kind k) { return "t_" + k.name.toLowerCase(java.util.Locale.ROOT); }
 
-    /** What has just been landed flies up to where it counts, or into the boat when nobody asked for it. */
+    /** What has just been landed flies up to where it counts, or goes back into the water when nobody asked for it. */
     private void flights() {
         for (int i = 0; i < 4; i++) {
             if (upT[i] <= 0) continue;
             float a = 1 - upT[i] / 0.55f, e = a * a * (3 - 2 * a), d = upWho[i] == 0 ? -1 : 1;
             float tx = pond.water.contest() ? wide / 2 + d * 82 : wide / 2, ty = top / u + (pond.water.contest() ? 50 : 27), end = 28;
-            if (!pond.water.contest() && upPlace[i] < 0) {
-                float hop = U.sin(U.PI * a);
-                // Into the bow, or over the hat and down behind the back.
-                boolean boat = pond.water.on == Water.BOAT;
-                tx = paperX(pond.you.seatX + (boat ? 0.72f : -0.80f));
-                ty = paperY(boat ? 0.05f : -0.45f) - z / u * (boat ? 0.9f : 2.9f) * hop;
-                end = z / u * 0.36f * Kind.ALL[upKind[i]].size;
-            } else if (!pond.water.contest()) {
+            if (back(i)) {
+                back(i, BACK_IN - upT[i]);
+                continue;
+            }
+            if (!pond.water.contest()) {
                 tx = wantX(upPlace[i]);
                 end = wantSize();
             }
-            b.tone(1.15f, pond.water.contest() || upPlace[i] >= 0 ? 1 : U.sat((1 - a) * 6));
+            b.tone(1.15f, 1);
             b.print(thumb(Kind.ALL[upKind[i]]), U.mix(paperX(upX[i]), tx, e), U.mix(paperY(upY[i]), ty, e), U.mix(z / u * 0.62f * Kind.ALL[upKind[i]].size, end, e), 0.5f, 0.5f, -1.45f * (1 - e), 1);
         }
         b.plain();
+    }
+
+    /** Letting one go: a hop, head over tail, and down it dives into the deep. */
+    private static final float BACK_IN = 1.75f, HOP = 2.6f, DROP = 12;
+
+    private boolean back(int i) { return !pond.water.contest() && upPlace[i] < 0; }
+
+    /** When it goes through the surface. */
+    private float dives(int i) { return (HOP + (float) Math.sqrt(HOP * HOP + 2 * DROP * Math.max(0, -upY[i]))) / DROP; }
+
+    /** It comes down in open water, clear of boat, planks and ice. */
+    private float backX(int i, float k) {
+        float seat = pond.you.seatX, x = upX[i];
+        if (pond.water.on == Water.ICE) x = U.clamp(x, seat + 0.95f, seat + pond.hole);
+        else if (x > seat) x = Math.max(x, seat + (pond.water.on == Water.JETTY ? 1.2f : 1.9f));
+        else x = Math.max(0.5f, Math.min(x, seat - 1.9f));
+        return U.mix(upX[i], x, U.step(0, 1, k));
+    }
+
+    private void back(int i, float s) {
+        float in = dives(i), wet = Math.max(0, s - in), k = Math.min(1, s / in);
+        // Slower and slower under water, and out of sight.
+        float y = wet > 0 ? 4.2f * (1 - U.exp(-1.4f * wet)) : upY[i] - HOP * s + DROP / 2 * s * s;
+        b.tone(U.mix(1.15f, 0.7f, U.sat(wet * 3)), 1 - U.step(0.35f, BACK_IN - in, wet));
+        b.print(thumb(Kind.ALL[upKind[i]]), paperX(backX(i, k)), paperY(y), z / u * 0.62f * Kind.ALL[upKind[i]].size, 0.5f, 0.5f, U.mix(-1.45f, 1.45f, U.step(0, 1, k)), 1);
     }
 
     private final float[] upT = new float[4], upX = new float[4], upY = new float[4];

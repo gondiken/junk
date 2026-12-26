@@ -406,16 +406,16 @@ public final class Scene {
             for (int i = 0; i < m; i++) {
                 float k = 0.12f + 0.80f * U.hash(i * 3 + 1);
                 int o = (int) (k * n) * 3;
-                float a = (U.hash(i) - 0.5f) * 2.6f + 0.5f * U.sin(time * 40 + i), s = 0.16f + 0.26f * t.strain;
-                // Fine and curled, like fraying thread.
-                float hx = q[o], hy = q[o + 1], turn = (i % 2 == 0 ? 1 : -1) * 0.75f;
-                a += U.atan2(dy, dx);
-                for (int j = 0; j < 5; j++) {
-                    float gx = hx + s * 0.28f * U.cos(a), gy = hy + s * 0.28f * U.sin(a);
-                    b.line(hx, hy, gx, gy, 0.0065f - 0.0009f * j);
+                // Loose fibres: they leave along the line, bend away from it and droop, each with a curl of its own.
+                float side = i % 2 == 0 ? 1 : -1, s = (0.10f + 0.24f * t.strain) * (0.6f + 0.8f * U.hash(i * 5 + 2));
+                float a = U.atan2(dy, dx) + (i % 3 == 0 ? U.PI : 0) + side * (0.25f + 0.10f * U.sin(time * 40 + i)), hx = q[o], hy = q[o + 1];
+                float turn = side * (0.10f + 0.12f * U.hash(i * 7));
+                for (int j = 0; j < 10; j++) {
+                    float gx = hx + s * 0.14f * U.cos(a), gy = hy + s * 0.14f * U.sin(a) + 0.0012f * j;
+                    b.line(hx, hy, gx, gy, 0.0070f - 0.0005f * j);
                     hx = gx;
                     hy = gy;
-                    a += turn;
+                    a += j < 5 ? turn : -turn * 1.5f;
                 }
             }
         }
