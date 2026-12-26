@@ -15,6 +15,13 @@ public final class Monkey {
         App app = new App(box);
         app.created(gl);
         app.resized(540, 1200);
+        // The team page opens on its first shelf, wherever it was left.
+        for (int i = 0; i < 5; i++) {
+            app.openShelf(i);
+            app.open(App.TEAM, 0);
+            if (app.shelf != 0) throw new AssertionError("the team page opens on shelf " + app.shelf);
+        }
+        app.open(App.HOME, 0);
         Random r = new Random(seed);
         int w = 540, h = 1200;
         float t = 0;

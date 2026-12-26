@@ -371,12 +371,16 @@ public final class Play {
             // Stopped in their pass, he reaches further, and the ring shows how far.
             stands = U.ease(stands, m.standsReady(me) ? 1 : 0, 9, 1 / 60f);
             float r = (0.98f + 0.75f * stands) * p;
+            w.mark(0, me.x, me.z, r * 1.07f, r * 1.07f, clock * 0.4f, 0.10f, DARK, 0.45f);
             w.mark(0, me.x, me.z, r, r, clock * 0.4f, 0.055f / (1 + 0.6f * stands), 0xFFF0C8, 0.95f);
             for (Skater s : m.all) if (s.side == 0 && s != me && s.out <= 0) {
                 // (Not in the lesson about the planks, where the way round is the idea.) With the puck: a red ring where a pass would be cut out, a thin trail where the way is free.
                 float on = m.state == Match.PLAY && m.carrier == me && !(m.lesson && place == 1) ? way[s.number] : -1;
                 if (on >= 0 && on < 0.5f) w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, 0.055f, 0xE0402C, 0.85f);
-                else w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, on < 0 ? 0.03f : 0.045f, 0xFFF0C8, on < 0 ? 0.30f : 0.65f);
+                else {
+                    w.mark(0, s.x, s.z, 0.88f, 0.88f, 0.3f, 0.09f, DARK, on < 0 ? 0.18f : 0.40f);
+                    w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, on < 0 ? 0.03f : 0.045f, 0xFFF0C8, on < 0 ? 0.30f : 0.65f);
+                }
                 if (on >= 0.5f) w.path(m.px, m.pz, s.x, s.z, 0.05f, -clock * 5, 0xFFF0C8, 0.26f);
             }
             float l = U.len(m.steerX, m.steerZ);
@@ -394,6 +398,9 @@ public final class Play {
         if (trailFor > 0) w.path(trailX, trailZ, trailX2, trailZ2, 0.08f, -clock * 14, 0xFFF0C8, trailFor * 1.6f);
         for (Skater s : m.all) if (s.out > 0) w.mark(0, s.x, s.z, 0.9f, 0.9f, 0, 0.05f, 0xB03426, 0.7f);
     }
+
+    /** Edges the pale rings, so that they show on white ice too. */
+    private static final int DARK = 0x0A2230;
 
     /** The picture while the match stands still. */
     void still() { if (!lookingBack() && sweep < 0) marks(); }

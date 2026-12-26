@@ -166,7 +166,7 @@ public final class App {
             case RESULT: go(ROAD); break;
             case PRIZE: go(RIVAL); break;
             case RIVAL: go(ROAD); break;
-            default: go(cameFrom == RIVAL && (screen == TEAM || screen == COACH) ? RIVAL : HOME);
+            default: go((cameFrom == RIVAL || cameFrom == RESULT) && (screen == TEAM || screen == COACH) ? RIVAL : HOME);
         }
     }
 
@@ -194,6 +194,7 @@ public final class App {
         paused = false;
         staged = -1;
         if (to == ROAD) page = match / Places.EACH;
+        if (to == TEAM) shelf = tab = 0;
     }
 
     private int page;
@@ -312,7 +313,7 @@ public final class App {
         weight[5] = 0.6f * c[Play.LOOSE];
         for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.REBOUND) weight[BACK] += p.m.score[1] > p.m.score[0] ? 2 : 1;
         weight[CUT] = 0.7f * c[Play.CUT];
-        // A clear win by the main idea is worth saying first.
+        // A clear win is praised, not corrected.
         int across = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && sort(g) == Play.ACROSS) across++;
         // Nobody who has just done it is told to do it.
@@ -320,7 +321,7 @@ public final class App {
         if (knows) weight[1] = 0;
         int best = -1;
         for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
-        if (end && across > 1 && p.m.score[0] - p.m.score[1] >= 3 && save.lastAdvice != SAYING && lastEnd != SAYING) best = -1;
+        if (end && p.m.score[0] - p.m.score[1] >= 3) best = -1;
         adviceLesson = best == CUT ? 1 : best == BACK ? -1 : best;
         if (best >= 0) save.lastAdvice = best;
         if (end && best >= 0) lastEnd = best;
@@ -808,7 +809,7 @@ public final class App {
         u.tablet("bone", 40, y, 530, 96, 1);
         u.sign(save.won[match] || p < 0 ? "crown" : "tick", 92, y + 48, 26, 0xA86A10, 1);
         u.fit(false, s, 132, y + 49, 48, 408, 0, Ui.INK, 1);
-        gentle("gentle", 590, y, 370, 96);
+        gentle("gentle", "Rivals: normal", 590, y, 370, 96);
         // What they do, and what helps.
         y -= 270;
         u.tablet("bone", 40, y, 920, 244, 1);
@@ -831,10 +832,10 @@ public final class App {
     }
 
     /** The switch for easier rivals: open to see, and free to change at any time. */
-    private void gentle(String id, float x, float y, float w, float h) {
+    private void gentle(String id, String off, float x, float y, float w, float h) {
         if (button(id, save.gentle ? "amber" : "bone", x, y, w, h)) { save.gentle = !save.gentle; keep(); }
         ui.sign("swap", x + 52, y + h / 2, 24, Ui.INK, 1);
-        ui.fit(false, save.gentle ? "Rivals: gentle" : "Rivals: normal", x + 88, y + h / 2 + 1, 46, w - 126, 0, Ui.INK, 1);
+        ui.fit(false, save.gentle ? "Rivals: gentle" : off, x + 88, y + h / 2 + 1, 46, w - 126, 0, Ui.INK, 1);
     }
 
     private static void news(Ui u, String s, float y) {
@@ -918,7 +919,7 @@ public final class App {
             u.tablet("amber", 140, y - 110, 720, 92, 1);
             u.fit(false, "Match " + (ahead + 1) + " is open now too", 500, y - 62, 48, 660, 1, Ui.INK, 1);
         }
-        if (!on) gentle("gentler", 300, y - (past ? 220 : 110), 400, 96);
+        if (!on) gentle("gentler", "Make rivals gentle", 260, y - (past ? 220 : 110), 480, 96);
         if (crownNow) {
             u.tablet("amber", 220, y - 110, 560, 92, 1);
             u.sign("crown", 286, y - 64, 30, Ui.INK, 1);
@@ -1021,7 +1022,7 @@ public final class App {
         }
     }
 
-    private int shelf;
+    int shelf;
 
     private int owned(int type) {
         int c = 0;
