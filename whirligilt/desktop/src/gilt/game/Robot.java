@@ -11,7 +11,7 @@ import java.util.Random;
 public final class Robot {
     /** The help that a player gets after losses, 0 to 0.30. */
     static double ease;
-    static final String[] KIND = {"still", "chase", "flick", "tap", "calm", "good", "thumb", "wild", "plan"};
+    static final String[] KIND = {"still", "chase", "flick", "tap", "calm", "good", "thumb", "wild", "plan", "rush"};
     public static void main(String[] a) throws Exception {
         ease = a.length > 1 ? Double.parseDouble(a[1]) : 0; final int games = a.length > 0 ? Integer.parseInt(a[0]) : 24; final int n = Match.ROAD.length; final double[][][] r = new double[n][KIND.length][];
         java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(4);
@@ -45,7 +45,7 @@ public final class Robot {
     static final class Finger {
         final int kind; final Random r; double next, wait, seen, tx, ty; boolean on; Brain head;
         Finger(int k, Random r) { kind = k; this.r = r; }
-        void fresh() { next = seen = 0; wait = 0.8; on = false; if (kind == 4 || kind == 5) head = new Brain(kind == 4 ? Brain.RING : Brain.HUNT, kind == 4 ? 0.45 : 0.75, r.nextLong()); }
+        void fresh() { next = seen = 0; wait = kind == 9 ? 0 : 0.8; on = false; if (kind == 4 || kind == 5) head = new Brain(kind == 4 ? Brain.RING : Brain.HUNT, kind == 4 ? 0.45 : 0.75, r.nextLong()); }
         private void flick(Top t, Top foe, double shaky, double power) { double e = Math.atan2(foe.p[1] + foe.v[1] * .08 - t.p[1], foe.p[0] + foe.v[0] * .08 - t.p[0]) + r.nextGaussian() * shaky; t.thrust = true; t.thrustX = Math.cos(e) * power; t.thrustY = Math.sin(e) * power; }
         void run(Bout b, double dt) {
             Top t = b.world.tops[0]; if (t.out || t.down) return; next -= dt; wait -= dt;
@@ -61,6 +61,7 @@ public final class Robot {
                     if (best < 0.13 && wait <= 0) { wait = 1.2 + 0.3 * r.nextDouble(); double dx = foe.p[0] + foe.v[0] * .08 - t.p[0], dy = foe.p[1] + foe.v[1] * .08 - t.p[1], e = Math.atan2(dy, dx) + r.nextGaussian() * .12; t.thrust = true; t.thrustX = Math.cos(e) * .85; t.thrustY = Math.sin(e) * .85; t.steer = false; return; }
                     if (q < 0.09 && best < 0.12) { t.steer = false; return; }
                     t.steer = true; if (q > 0.09) { t.tx = t.ty = 0; } else { t.tx = foe.p[0]; t.ty = foe.p[1]; } return; }
+                case 9: if (wait <= 0) { wait = 0.6; flick(t, foe, 0.03, .9); } t.steer = false; return;
                 case 7: if (wait <= 0 && best < 0.2) { wait = 0.7 + 0.3 * r.nextDouble(); flick(t, foe, .12, .85); } else { t.steer = true; t.tx = foe.p[0]; t.ty = foe.p[1]; } return;
                 case 8: {
                     double q = Math.hypot(t.p[0], t.p[1]); seen = b.world.open(t, foe, null) > 0 ? seen + dt : 0;

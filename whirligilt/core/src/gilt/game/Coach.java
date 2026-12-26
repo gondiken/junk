@@ -106,7 +106,7 @@ final class Coach {
         boolean finger = me.steer;
         if (flickAt >= 0 && me.age - flickAt > 0.5) { flickAt = -1; if (lesson == EDGE || lesson == LOW) firmly("Missed. Flick towards my top!", LOOK); }
         if (firm > 0) { }
-        else if (lesson == EDGE || lesson == LOW) { if (g.goldNow && good < 2) tell("Gold! Flick at it now!", SPEAK); else if (sayT > 1.3f) tell("Wait for the gold edge...", LOOK); }
+        else if (lesson == EDGE || lesson == LOW) { if (g.goldNow && good < 2) tell("Gold! Flick at it now!", SPEAK); else if (sayT > (say.startsWith("Gold!") ? 0.35f : 1.3f)) tell("Wait for the gold edge...", LOOK); }
         if (lesson == MIDDLE) {
             double r = Math.hypot(me.p[0], me.p[1]) / wd.dish.rim(Math.atan2(me.p[1], me.p[0])); if (g.redNow) { safe = 0; if (t > 0.4f) tell("Red! Hold a finger in the middle!", SPEAK); } else if (r < 0.52) safe += dt; if (finger) held += dt;
             if (safe > 0.7f && b.state == Bout.RUN && flicks > 0) { retry("Don't flick here. Hold in the middle!"); return; }
@@ -117,7 +117,7 @@ final class Coach {
             if (!stage2) { keep(foe, 0.50); keep(me, 0.30); if (finger) held += dt; else if (held == 0 && t > 6) tell("Put a finger down and hold it!", SPEAK); if (held > 1.6f) { stage2 = true; tell("Now lift your finger. Spin longer than me!", SPEAK); level(me, 0.34); level(foe, 0.85); held = 0; flicks = 0; } }
             else if (finger) { held += dt; if (held > 0.5f) tell("Let go! Holding costs spin.", SPEAK); } else if (firm > 0) { } else if (sayT > 2.5f) tell("Good. Resting costs almost nothing.", LOOK);
         }
-        if (lesson == THREE && b.state == Bout.RUN) { if (g.redNow) tell("Red: to the middle!", SPEAK); else if (g.goldNow) tell("Gold: flick!", SPEAK); else if (sayT > 0.7f) tell(Math.hypot(me.p[0], me.p[1]) > 0.085 ? "Back to the middle." : "Nothing near: let go.", LOOK); }
+        if (lesson == THREE && b.state == Bout.RUN) { if (finger) held += dt; if (g.redNow) tell("Red: to the middle!", SPEAK); else if (g.goldNow) tell("Gold: flick!", SPEAK); else if (sayT > 0.7f) tell(Math.hypot(me.p[0], me.p[1]) > 0.085 ? "Back to the middle." : "Nothing near: let go.", LOOK); }
         if (lesson == TWO && b.state == Bout.RUN) { if (b.gains > 0 && b.gone(1) != b.gone(2) && me.landed > 0) { win("One out, and you got its spin!"); return; } else if (g.goldNow) tell("Gold! Flick!", SPEAK); else if (sayT > 1) tell("Take the one nearest the edge.", LOOK); }
     }
     private String again() { return lesson == EDGE || lesson == LOW ? "Wait for the gold edge..." : lesson == MIDDLE ? "Again. Watch for red!" : FIRST[lesson]; }
@@ -156,7 +156,7 @@ final class Coach {
             else if (lesson == MIDDLE) retry("Nice! But now try to get away.");
             else if (lesson == REST) win("You spun longer. Resting won it!");
             else if (lesson == THREE) { if (onGold > 0) win("You beat me!"); else retry("Good! Now win with a flick on gold."); } else win("Both out! One by one.");
-        } else retry(me.out && lesson == REST ? "Over the edge! No flick now, just rest." : why == LEAPT && lesson != THREE && lesson != TWO ? "You flew over! Flick towards my top." : lesson == REST ? held > 0.5f ? "You held too long. Rest more this time." : flicks > 0 ? "Each flick costs spin. Rest this time." : "Mine spun longer. Once more!" : why == EDGED ? "I struck while your edge was red. Get away sooner!" : why == LEAPT ? "You flew over the edge yourself!" : me.out ? "Over the edge! Keep nearer the middle." : "Your spin ran out. Rest more.");
+        } else retry(why == LEAPT && lesson == MIDDLE ? "Don't flick here. Hold in the middle!" : me.out && lesson == REST ? "Over the edge! No flick now, just rest." : why == LEAPT && lesson != THREE && lesson != TWO ? "You flew over! Flick towards my top." : lesson == REST ? held > 0.5f ? "You held too long. Rest more this time." : flicks > 0 ? "Each flick costs spin. Rest this time." : "Mine spun longer. Once more!" : why == EDGED ? "I struck while your edge was red. Get away sooner!" : why == LEAPT ? "You flew over the edge yourself!" : me.out ? "Over the edge! Keep nearer the middle." : held + flicks < 0.5f ? "Your spin ran out. Flick when it is gold!" : "Your spin ran out. Rest more.");
     }
 
     // ---- Why a top fell -----------------------------------------------------------------------------------------------
@@ -225,9 +225,9 @@ final class Coach {
         if (strikes >= 3 && share < 0.3f && score[COSTLY] == 0) score[EDGE] = won ? 2 : 4; else if (!won && missed >= 3 && golds < missed) score[EDGE] = 3;
         if (wide >= 3 || wide == 2 && golds <= 3) score[WIDE] = won ? 2 : 5;
         if (astray >= 2 && astray * 2 >= strikes - golds) { score[STRAY] = won ? 2 : Math.max(5, score[COSTLY] + 1); score[COSTLY] = 0; if (strikes > 0) score[EDGE] = 0; }
-        if (won && struckOut == 0 && astray < 2) score[EDGE] = Math.max(score[EDGE], 1);
+        if (won && struckOut == 0 && golds == 0) score[EDGE] = Math.max(score[EDGE], 1);
         if (!won && strikes == 0) score[EDGE] = Math.max(score[EDGE], 4);
-        if (won && struckOut >= g.bout.match.falls) { java.util.Arrays.fill(score, 0); score[WELL] = 1; }
+        if (won && struckOut >= g.bout.match.falls && share >= 0.6f) { java.util.Arrays.fill(score, 0); score[WELL] = 1; }
         int best = -1; for (int k = 0; k < KINDS; k++) if (score[k] > 0 && (best < 0 || score[k] > score[best]) && k != g.save.tip) best = k;
         if (best == EDGE) tip = strikes >= 3 && share < 0.3f ? "Wait. Strike when its edge is gold." : missed > 1 ? "You let gold go by " + missed + " times. Flick then!" : "Flick when its edge turns gold.";
         if (best == MIDDLE) tip = lost[EDGED] > 0 ? "Red edge behind you? Go to the middle." : "Keep nearer the middle.";
