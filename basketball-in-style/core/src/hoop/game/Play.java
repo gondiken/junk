@@ -522,11 +522,11 @@ public final class Play {
         if (look == null) words();
         else {
             k.sheet(k.wide / 2, 88, 74, 13, look.ours ? 0xFFF6E0 : Kit.CREAM, -.01f, 1.4f, 61);
-            k.sheet(k.wide / 2 - 35, 88, 9, 16, looks[look.ours ? 0 : g.side].shirt, .04f, 1.0f, 62);
-            face(looks[look.ours ? 0 : g.side], k.wide / 2 - 35, 87.5f, 7);
-            k.fit(Letters.SMALL, (look.ours ? Why.OURS : Why.THEIRS)[look.why], k.wide / 2 + 4, 88.2f, 6, .5f, 60, Kit.INK, 0);
-            k.sheet(k.wide / 2 + 4, 96.9f, 38, 5.8f, Kit.INK, .006f, .4f, 63);
-            k.text("Tap to go on", k.wide / 2 + 4, 96.9f, 3.6f, .5f, Kit.CREAM);
+            k.sheet(k.wide / 2 - 35, 87, 9, 16, looks[look.ours ? 0 : g.side].shirt, .04f, 1.0f, 62);
+            face(looks[look.ours ? 0 : g.side], k.wide / 2 - 35, 86.5f, 7);
+            k.fit(Letters.SMALL, (look.ours ? Why.OURS : Why.THEIRS)[look.why], k.wide / 2 + 4, 87.2f, 6, .5f, 60, Kit.INK, 0);
+            k.sheet(k.wide / 2 + 4, 95.4f, 38, 5.8f, Kit.INK, .006f, .4f, 63);
+            k.text("Tap to go on", k.wide / 2 + 4, 95.4f, 3.6f, .5f, Kit.CREAM);
         }
     }
 
