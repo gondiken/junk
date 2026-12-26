@@ -201,7 +201,7 @@ public final class App {
         else if (f.ground > f.taken && f.ground > 1) { advice = f.ground + " nests were worn down, " + (f.taken == 0 ? "none" : "only " + f.taken) + " won over. A ring is quicker, and leaves you a tin."; show = Lessons.RING; }
         else if (lost && f.won < 15) { advice = "Hardly any rust was won over. Let them crowd in, then close the ring."; show = Lessons.BAIT; }
         else if (lost && f.rusted > 0) { advice = "Captains ran out of filings. Go back to a tin sooner."; show = Lessons.FED; }
-        else if (lost) advice = b.hint; else if (f.won > 60) advice = "Rings did it: " + f.won + " filings were won over."; else if (f.lost < 25) advice = "Hardly a filing lost. Well held."; else if (f.won > 0) advice = f.won + " won over. Wait till they crowd in, and it will be more."; else advice = "Worn down by fighting alone. A closed ring wins them over.";
+        else if (lost) advice = b.hint; else if (f.won > 60 && f.won * 2 > f.killed) advice = "Rings did it: " + f.won + " filings were won over."; else if (f.lost < 25) advice = "Hardly a filing lost. Well held."; else if (f.won > 0) advice = f.won + " won over. Wait till they crowd in, and it will be more."; else advice = "Worn down by fighting alone. A closed ring wins them over.";
         if (!keep.coach) show = -1;
     }
     private void result() {
@@ -226,7 +226,7 @@ public final class App {
     private void note(int thing, boolean red, String s) { change.add(new Object[]{thing, red, s}); }
     /** A battle of the story is won: note what it means. */
     private void finish() {
-        was = st.copy(); b.level.after(b, st); for (int i = 0; i < Who.COUNT; i++) if (was.comes(i) || st.comes(i)) st.fought[i]++;
+        was = stored != null ? stored.copy() : st.copy(); b.level.after(b, st); for (int i = 0; i < Who.COUNT; i++) if (was.comes(i) || st.comes(i)) st.fought[i]++;
         change.clear(); for (int i = 1; i < Who.COUNT; i++) if (st.is[i] != was.is[i]) { int s = st.is[i]; note(i, s == Story.RED, Who.NAME[i] + (s == Story.FRIEND ? was.is[i] == Story.RED ? " is back, and holds more now" : " comes with you" : s == Story.RED ? st.at == Levels.BRIDGE ? " stays behind" : " has rusted" : s == Story.BROKEN ? " is broken" : " walks away")); }
             else if ((st.rang >> i & 1) > (was.rang >> i & 1)) note(i, false, Who.NAME[i] + " was won back, and holds more now");
         if (st.caps > was.caps) note(11, false, st.caps + (st.caps == 8 ? " caps! " : " caps: ") + st.caps + " more filings for each of you"); if (st.pins && !was.pins) note(9, false, "The pin tins stand by you from now on");

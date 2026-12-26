@@ -65,11 +65,16 @@ public final class Battle {
     public void goal(String t, int icon, int left) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = left; goalBar = -1; }
     public void bar(String t, int icon, float done) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = -1; goalBar = done; }
     private float goalNew;
+    /** Without a filing, a loose splinter or a tin to draw on nothing can change any more. */
+    private float bare;
+    private void dry() { if (result != PLAY || level instanceof Lessons.Lesson) return; bare = f.filings(0) == 0 && f.filings(2) == 0 && f.count(Pole.TIN, 0) == 0 && f.count(Pole.TIN, 2) == 0 ? bare + Field.DT : 0; if (bare > 4) lose("No iron left anywhere.", "Keep one tin clean: filings grow there."); }
     /** With the nests gone the sign says what is still in the way. */
     private void left() {
-        boolean clean = goalIcon == 12 && goalLeft == 0; if (!clean && !owed || level instanceof Lessons.Lesson) return;
+        boolean clean = goalIcon >= 0 && goalIcon != 111 && goalLeft == 0 && goalBar < 0; if (!clean && !owed || level instanceof Lessons.Lesson) return;
         for (Pole p : f.poles) if (p.captain() && p.side == 1) { goal("Win " + Who.NAME[p.who] + " back", p.who, 1); return; }
-        if (!clean) return; int k = f.beasts(); if (k > 0) { for (Pole p : f.poles) if (p.side == 1 && (p.kind == Pole.LUMP || p.kind == Pole.MAGNET || p.kind == Pole.HOPPER)) { goal("Rust still roams", p.kind == Pole.LUMP ? 312 : p.kind == Pole.MAGNET ? 310 : 313, k); return; } }
+        if (!clean) return; if (nests() > 0) { goal("Clean up the rust", 12, nests()); return; }
+        int k = f.beasts(); if (k > 0) { for (Pole p : f.poles) if (p.side == 1 && (p.kind == Pole.LUMP || p.kind == Pole.MAGNET || p.kind == Pole.HOPPER)) { goal("Rust still roams", p.kind == Pole.LUMP ? 312 : p.kind == Pole.MAGNET ? 310 : 313, k); return; } }
+        k = f.count(Pole.TIN, 1); if (k > 0 && f.filings(1) > 4) { goal(k == 1 ? "Win the tin back" : "Win the tins back", 9, k); return; }
         if (f.filings(1) > 4) goal("Loose rust", -1, f.filings(1));
     }
 
@@ -168,7 +173,7 @@ public final class Battle {
             for (int i = 0; i < f.news.size(); i++) { float[] e = f.news.get(i); if (v != null) heard(e); if (result == PLAY && e[0] == Field.BROKEN && (int) e[3] == Who.NAIL && !(level instanceof Lessons.Lesson)) lose("Nail is broken.", "Rusty friends break when they are worn down. Close a ring round them."); if (result == PLAY) level.news(this, e); }
             f.news.clear();
             if (f.ticks % 15 == 0) { int foes = 0, near = 0; for (int i = 0; i < f.n; i++) if (f.side[i] == 1) { foes++; if (f.near(f.x[i], f.y[i], 0.6f, 0) > 0) near++; } snd.heat(Math.min(1, foes / 260f + near / 45f + (reds() > 0 ? 0.2f : 0))); }
-            if (result == PLAY) { owed = false; level.tick(this); if (result == PLAY) left(); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
+            if (result == PLAY) { owed = false; level.tick(this); if (result == PLAY) left(); dry(); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
         }
     }
     private static final float[] VOICE = {1.0f, 1.12f, 0.72f, 1.35f, 0.9f, 1.5f, 1.2f, 0.6f};

@@ -25,10 +25,10 @@ public final class Levels {
         }
     }
     /** How thick rust comes at a place: a slow rise, with a breath at the start of each part. */
-    static final float[] THICK = {1, 0.8f, 1.2f, 1.3f, 1.3f, 1.3f, 1.05f, 0.85f, 1.6f, 1.4f, 1.45f, 1.35f, 1.5f, 1.1f, 1.05f, 1.3f, 1.45f, 1.25f, 1.8f, 1.5f, 1.2f, 1.05f, 0.8f, 1.0f};
+    static final float[] THICK = {1, 0.8f, 1.2f, 1.3f, 1.3f, 1.3f, 1.05f, 0.85f, 1.6f, 1.4f, 1.45f, 1.35f, 1.5f, 1.1f, 1.05f, 1.3f, 1.45f, 1.25f, 1.8f, 1.5f, 1.2f, 0.9f, 0.8f, 1.0f};
     public static float thick(Story s) { return s.at < COUNT ? (1 + (THICK[s.at] - 1) * (s.hard == 0 ? 0.6f : s.hard == 1 ? 1 : 1.35f)) * few(s) * (1 - 0.2f * s.thin) : 1; }
     /** Rust comes in proportion to those who stand against it, so that nobody who lost friends stands before a wall. */
-    static float few(Story s) { return s.at <= BRIDGE ? 1 : new float[]{0.3f, 0.3f, 0.45f, 0.75f, 1}[Math.min(4, s.coming())]; }
+    static float few(Story s) { return s.at <= BRIDGE ? 1 : new float[]{0.25f, 0.25f, 0.4f, 0.75f, 1}[Math.min(4, s.coming())]; }
     /** What a place is called on the map before it is reached. */
     public static String name(Story s, int at) { Story c = s.copy(); c.at = at; if (at == CALL1 && s.first == 0 || at == CALL2 && s.first == 0 || at == FORK && s.second == 0) return "?"; if (c.left < 0) c.left = SHOE; return get(c).name; }
     /** For checks: the story goes on as if this battle had been won somehow. */
@@ -76,8 +76,8 @@ public final class Levels {
     static final class Sink extends Level {
         Sink() { super("The sink", MINT); }
         public void set(Battle b) {
-            b.friend(NAIL, 3.6f, 14.8f, 34); b.friend(SHOE, 6.4f, 14.8f, 40); b.tin(5, 11.6f, 2); b.tin(8.4f, 6.0f, 2);
-            Pole k = b.friend(KEY, 2.0f, 7.0f, 26), n = b.friend(NEEDLE, 3.9f, 6.2f, 22); k.dear = n.dear = true; b.dear(NAIL); b.dear(SHOE); b.nest(2.4f, 2.4f, 14, 1.4f, 15); b.nest(7.4f, 2.6f, 14, 1.4f, 15); b.nest(8.4f, 9.6f, 10, 1.5f, 13); b.f.loose(2.2f, 12.0f, 16, 1.0f);
+            b.tricks = false; b.friend(NAIL, 3.6f, 14.8f, 34); b.friend(SHOE, 6.4f, 14.8f, 40); b.tin(5, 11.6f, 2); b.tin(8.4f, 6.0f, 2);
+            Pole k = b.friend(KEY, 2.0f, 7.0f, 26), n = b.friend(NEEDLE, 3.9f, 6.2f, 22); k.dear = n.dear = true; b.dear(NAIL); b.dear(SHOE); b.nest(2.4f, 2.4f, 14, 1.4f, 15); b.nest(7.4f, 2.6f, 14, 1.4f, 15); b.f.loose(2.2f, 12.0f, 16, 1.0f);
             for (Pole p : b.f.poles) if (p.captain()) p.steady = true;
         }
         public void tick(Battle b) {
@@ -87,7 +87,7 @@ public final class Levels {
             if (b.stage == 0 && b.since > 1) { b.say(KEY, "Nail! We thought you were gone."); b.say(NEEDLE, "Talk later. Rust now."); b.next(); }
             else if (b.stage == 1 && b.quiet()) { b.say(SHOE, "A tin! Pins to fill our ranks."); b.show(NAIL, 5, 12.9f); b.next(); }
             else if (b.stage == 2 && (b.f.count(Pole.TIN, 0) > 0 || b.since > 22)) { b.unshow(); b.next(); }
-            else if (b.stage == 3 && b.since > 2 && b.mine(NAIL) != null && b.f.canTrick(b.mine(NAIL))) { b.say(NAIL, "I can drop tacks. Tap me."); b.showTap(NAIL); b.next(); }
+            else if (b.stage == 3 && b.since > 2 && b.mine(NAIL) != null && b.f.canTrick(b.mine(NAIL))) { b.tricks = true; b.say(NAIL, "I can drop tacks. Tap me."); b.showTap(NAIL); b.next(); }
             else if (b.stage == 4 && (b.f.count(Pole.TACK, 0) > 0 || b.since > 14)) { b.unshow(); b.next(); }
             else if (b.stage == 5 && b.nests() <= 1) { b.say(NEEDLE, "Not bad, for a bent one."); b.next(); }
             if (b.nests() == 0 && b.reds() == 0 && b.f.filings(1) < 4) { if (b.stage < 9) { b.to(9); b.say(KEY, "Listen. Water."); } else if (b.quiet()) b.win(); }
@@ -273,7 +273,7 @@ public final class Levels {
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(NAIL, "Three tins, all full of pins."); b.say(b.any(), "Hold them together. One chain."); b.next(); }
             int all = 8; wait -= Field.DT; if (wave < all && (wait <= 0 || b.f.filings(1) < 3 && wait < 9)) { int k = 16 + wave * 6; float[][] from = {{1, 1.2f}, {9, 1.2f}, {0.9f, 15.4f}, {9.1f, 15.4f}}; float[] p = from[wave % 4], q = from[(wave + 2) % 4]; b.f.flakes(p[0], p[1], k, 1.4f); if (wave > 1) b.f.flakes(q[0], q[1], k * 2 / 3, 1.2f); if (wave == 3) b.nest(1.8f, 10.4f, 14, 1.3f, 16); if (wave == 5) b.nest(8.2f, 10.4f, 14, 1.3f, 16); wave++; wait = 15; }
-            int have = b.f.count(Pole.TIN, 0); b.goal("Save the pins", 9, Math.min(3, have)); if (have == 0) b.lose("All the pins have rusted.", "Join the tins with chains."); if (wave >= all) over(b);
+            int have = b.f.count(Pole.TIN, 0); b.goal("Save the pins", 9, wave >= all ? 0 : Math.min(3, have)); if (have == 0) b.lose("All the pins have rusted.", "Join the tins with chains."); if (wave >= all) over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.pins = true; s.is[SCISSORS] = Story.RED; s.scissorsRed = true; s.follow += 11; }
@@ -290,7 +290,9 @@ public final class Levels {
             int on = 0; for (int i = 0; i < 3; i++) { boolean held = false; for (Pole p : b.f.poles) if (p.side == 0 && (p.captain() || p.kind == Pole.TACK) && Field.dist(p.x, p.y, AT[i][0], AT[i][1]) < 1.0f) held = true; if (held) on++; b.spots.get(i)[3] = lit || held ? 1 : 0; }
             wait -= Field.DT; if (!lit && wait <= 0) { wait = 11; float x = n++ % 2 == 0 ? 1.0f : 9.0f; b.f.flakes(x, n % 3 == 0 ? 15.4f : 1.2f, 16 + n * 3, 1.2f); if (n == 2 || n == 6) { b.f.magnet(10 - x, 1.4f); if (n == 2) b.say(b.any(), "A magnet! It plucks us bare. Ring it!"); } if (n % 4 == 0) b.f.lump(10 - x, 1.2f); }
             if (!lit) { heat = on == 3 ? Math.min(1, heat + Field.DT / 24) : Math.max(0, heat - Field.DT / 40); b.bar(on == 3 ? "Hold them!" : "Stand on all three", 1, heat); if (heat >= 1) { lit = true; b.sound(Sfx.WON); b.to(60); b.say(NAIL, "Warm! It's warm!"); } }
-            else { b.goal("Dry them out", 12, b.nests()); for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 1) b.f.life[i] -= Field.DT * 0.35f; for (Pole p : b.f.poles) if (p.kind == Pole.NEST) { p.health -= Field.DT * 0.07f; p.make = 0; if (p.health <= 0) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } } over(b); }
+            else { b.goal("Dry them out", 12, b.nests()); for (int i = 0; i < b.f.n; i++) if (b.f.side[i] == 1) b.f.life[i] -= Field.DT * 0.35f; for (Pole p : b.f.poles) if (p.kind == Pole.NEST) { p.health -= Field.DT * 0.07f; p.make = 0; if (p.health <= 0) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } }
+                // The heat dries whatever crept up here, and the tins as well.
+                    else if (p.side == 1 && (p.kind == Pole.MAGNET || p.kind == Pole.LUMP || p.kind == Pole.HOPPER) && b.since > 3) { p.gone = true; b.f.news.add(new float[]{Field.NESTGONE, p.x, p.y, 0}); } else if (p.side == 1 && p.kind == Pole.TIN && b.since > 5) p.side = 2; over(b); }
         }
         public void news(Battle b, float[] e) { turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.follow += 4; }

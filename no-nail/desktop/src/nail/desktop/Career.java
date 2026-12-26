@@ -22,6 +22,7 @@ public final class Career {
             boolean ok = false; Bot bot = new Bot(kind, sloppy, s * 31 + at); bot.holder = 1 + s % 3;
             for (int t = 0; t < 3 && !ok; t++) {
                 Story c = st.copy(); Level l = Levels.get(c); Battle b = new Battle(l, c, null, null, new Sound(), null); float T = 0; while (b.result == Battle.PLAY && T < 400) { bot.act(b, 1 / 30f); b.advance(1 / 30f + 1e-5f); T += 1 / 30f; }
+                if (b.result == Battle.PLAY) System.out.println("UNDONE after 400 s: " + l.name + " (" + KIND[kind] + " " + sloppy + ") " + b.goal + " " + b.goalLeft + ", iron " + b.f.filings(0) + ", loose " + b.f.filings(2) + ", rust " + b.f.filings(1) + ", captains " + b.f.count(Pole.CAPTAIN, 0));
                 synchronized (sum) { sum[at][1]++; sum[at][2] += b.clock; sum[at][3] += b.f.won; sum[at][4] += b.f.killed; if (b.result == Battle.WON) sum[at][0]++; }
                 if (b.result == Battle.WON) { ok = true; l.after(b, c); st = c; for (int w = 0; w < Who.COUNT; w++) if (st.comes(w)) st.fought[w]++; }
             }
