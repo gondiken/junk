@@ -355,7 +355,7 @@ public final class Play {
         if (m.state == Match.DRAW) { tx = 0; tz = -0.5f; }
         cx += (tx - cx) * k;
         cz += (tz - cz) * k;
-        float d = half / (tan * Math.min(aspect, 0.80f)), pitch = 0.99f;
+        float d = half / (tan * Math.min(aspect, 0.50f)), pitch = 0.99f;
         kick = Math.max(0, kick - 0.03f);
         w.yaw = 0;
         w.pitch = -pitch;
