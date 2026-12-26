@@ -12,4 +12,19 @@ public final class Peek {
     public static String mid() { return at(19, 2).write(); }
     public static String end() { return at(44, 5).write(); }
     public static void open(App a, String p) { if (p.equals("home")) return; if (p.startsWith("tale")) { int n = Integer.parseInt(p.substring(4)); try { java.lang.reflect.Method m = App.class.getDeclaredMethod("tale", int.class); m.setAccessible(true); m.invoke(a, n); java.lang.reflect.Field g = App.class.getDeclaredField("endFrom"); g.setAccessible(true); if (n == 5) g.setInt(a, a.save.given()); } catch (Exception e) { throw new RuntimeException(e); } return; } int i = java.util.Arrays.asList("home", "road", "x", "folk", "kit", "lessons").indexOf(p); if (i >= 0) { a.go(i); a.scroll = i == 1 ? -1 : 0; } else a.play(Integer.parseInt(p)); }
+    /** Presses the button that leads on, if the page shows one. Keeps the great one's piece or gives it back as told. */
+    public static boolean onward(App a, boolean give) {
+        int[] want = {App.GO, App.TEACH, App.NEXT, give ? App.GIVE : App.KEEP};
+        try {
+            java.lang.reflect.Field f = App.class.getDeclaredField("hits"); f.setAccessible(true);
+            java.lang.reflect.Method m = App.class.getDeclaredMethod("press", int.class); m.setAccessible(true);
+            for (int w : want) for (Object h : (java.util.List<?>) f.get(a)) {
+                java.lang.reflect.Field id = h.getClass().getDeclaredField("id"); id.setAccessible(true);
+                if (id.getInt(h) == w) { m.invoke(a, w); return true; }
+            }
+            if (a.page == App.TALE) { java.lang.reflect.Method n = App.class.getDeclaredMethod("nextTale"); n.setAccessible(true); n.invoke(a); return true; }
+            if (card(a) == App.FALL) { m.invoke(a, App.AGAIN); return true; }
+        } catch (Exception e) { throw new RuntimeException(e); }
+        return false;
+    }
 }

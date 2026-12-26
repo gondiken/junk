@@ -28,6 +28,13 @@ public final class Scene {
         gx = w.r.w <= hw * 2 ? w.r.w / 2f : Rig.clamp(gx, hw - .3f, w.r.w - hw + .3f); gy = w.r.h <= hh * 2 ? w.r.h / 2f : Rig.clamp(gy, hh - (w.great != null && w.great.free && w.great.state != 10 ? 7 : .3f), w.r.h - hh - .05f);
         float k = first ? 1 : 1 - (float) Math.exp(-dt * 5.5f); cx += (gx - cx) * k; cy += (gy - cy) * k; first = false; shake *= (float) Math.exp(-dt * 9); sx = (float) Math.sin(w.time * 71) * shake; sy = (float) Math.cos(w.time * 83) * shake;
     }
+    private Mesh round;
+    /** Night stones around the room, for where the view is wider than the room. */
+    private Mesh around() {
+        Mesh m = new Mesh(3000); m.seed(9); float x0 = Math.min(0, w.r.w / 2f - hw - 1), x1 = w.r.w - x0, y0 = Math.min(-8, w.r.h / 2f - hh - 1), y1 = Math.max(w.r.h, w.r.h / 2f + hh + 1); int[] c = {0x0e1a40, 0x14245a, 0x101f4c, 0x1a2c66, 0x0b1534};
+        for (float y = y0; y < y1; y += .27f) for (float x = x0; x < x1; x += .27f) { if (x > -.1f && x < w.r.w + .1f && y > -.1f && y < w.r.h + .1f) continue; double k = Math.sin(x * 12.9 + y * 78.2) * 43758.5; k -= Math.floor(k); float dip = .16f * (float) Math.sin(x * .9f); m.add(x, y + dip, .144f * (float) Math.cos(x * .9f), .25f, .25f, c[(int) (k * 5)], Mesh.GLASS); }
+        return m;
+    }
     private float lampX, lampY, lampR;
     public void draw(float time) {
         if (ground == null) ground = st.room(w.r.id, w.r.w, w.r.h); pen.time = time; pen.begin(.004f, .004f, .008f); pen.view(cx + sx, cy + sy, hw, hh); Body h = w.hero; float flick = 1 + .025f * (float) Math.sin(time * 11) + .02f * (float) Math.sin(time * 17.3f); pen.look(bright, 1, 1); pen.dark = w.chase > 0 ? w.dark : -999;
@@ -41,7 +48,7 @@ public final class Scene {
         pen.lights(); w.light.carry(0, lampX, lampY, 7, true); w.light.carry(1, w.fx, w.fy, 5.5f, !held); w.light.finish(); pen.map(w.light);
         // people push the stones a little aside
         int k = 0; k = push(k, h, 1); for (Body b : w.all) if (!b.gone && !b.under && k < 11 && Math.abs(b.y - cy) < hh + 1) k = push(k, b, 1); if (!held) { pen.act[44] = w.fx; pen.act[45] = w.fy; pen.act[46] = .7f; pen.act[47] = 1.4f; } pen.actors();
-        pen.ground(ground);
+        if (round == null) round = around(); pen.ground(round); pen.ground(ground);
         // things that lie on the floor
         loose.clear(); loose.seed(11); float gx = w.gateX;
         for (World.Plate p : w.plates) put("plate", p.x, p.y, 1, p.down ? .8f : 0); if (w.netT >= 0) net(); shadows(); if (w.hand) handShade();
@@ -106,5 +113,5 @@ public final class Scene {
     }
     private void handShade() { float s = w.handState == 0 ? .7f + .25f * Math.min(1, w.handT / 2) : w.handState == 1 ? 1.15f : 1.3f; if (w.handState == 3) return; loose.add(w.handX, w.handY + .1f, 0, 3.4f * s, 2.5f * s, 0, Mesh.SHADE); loose.alpha(.72f); if (w.handState <= 1) { int n = 22; float r = w.handState == 1 ? 1.05f : 1.05f + .8f * Math.max(0, 1 - w.handT / 1.5f); for (int i = 0; i < n; i++) { float a = i * 6.283f / n + w.time; loose.add(w.handX + (float) Math.cos(a) * r, w.handY + .1f + (float) Math.sin(a) * r * .8f, a, .12f, .2f, w.handState == 1 ? 0xff5030 : 0xc87858, w.handState == 1 ? Mesh.FIRE : Mesh.GLASS); } } }
     private void hand() { float up = w.handState == 0 ? 7.5f - Math.min(1, w.handT) * 2.6f : w.handState == 1 ? 4.9f - 4.9f * (float) Math.pow(Math.min(1, w.handT / .62f), 3) + .6f * (float) Math.sin(Math.min(1, w.handT / .3f) * 3.14f) : w.handState == 2 ? 0 : w.handT * 3; if (w.handState == 0 && w.handT < .3f) up = 7.5f * w.handT / .3f; pen.figure(st.thing("hand"), w.handState == 2 ? turn(.03f * (float) Math.sin(w.time * 20) * Math.max(0, .5f - w.handT)) : turn(.05f * (float) Math.sin(w.time * 1.5f)), w.handX, w.handY - .2f + up, 1, false, one); }
-    public void close() { if (ground != null) ground.free(pen.gl); pen.drop(w.light); ground = null; }
+    public void close() { if (round != null) round.free(pen.gl); round = null; if (ground != null) ground.free(pen.gl); pen.drop(w.light); ground = null; }
 }

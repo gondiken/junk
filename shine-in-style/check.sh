@@ -5,6 +5,7 @@
 #   ./check.sh reach                            can everything in every room be walked to or hit
 #   ./check.sh fingers [minutes] [seed]         random fingers on every page
 #   ./check.sh page out save home|road|folk|kit|lessons|taleN|room seconds...   pictures of a page (save: -, mid, end, g0..g5)
+#   ./check.sh way out room|- give|keep seconds step [player]   plays on and on as a person would, in rows of pictures
 #   ./check.sh card out.png room given player [x y]...   plays until a card shows, then presses on it
 #   ./check.sh film out.png room given from step count [player seed]   pictures of a room being played
 #   ./check.sh hear out.wav scene land seconds [m|fx]   writes down what a place sounds like
@@ -18,6 +19,7 @@ case "$W" in
   reach) ./run.sh shine.sim.Reach "$@" ;;
   fingers) ./run.sh shine.desktop.Monkey "${1:-25}" "${2:-1}" ;;
   page) ./run.sh shine.desktop.Pages "$@" ;;
+  way) ./run.sh shine.desktop.Way "$@" ;;
   card) ./run.sh shine.desktop.Cards "$@" ;;
   film) ./run.sh shine.desktop.Film "$@" ;;
   hear) ./run.sh shine.desktop.Hear "$@" ;;
