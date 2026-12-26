@@ -136,9 +136,6 @@ public final class Level {
         }
     }
 
-    // ---- Words ---------------------------------------------------------------------------------------------------------------
-
-    /** Two or three words where something new begins; shown until that dive has been won. */
-    public static final String[] WORDS = {null, null, null, null, null, null, "THROUGH THE HOOP", "MIND THE WAVES", null, null, "NEW START", "CLEAR THE ROCKS", null, "GOLD COUNTS DOUBLE", null,
-        "SWIPE TO TWIST", null, "DARK WATER", null, null, "ON YOUR HANDS", "MISS THE GULLS", null, null, null, "MATCH YOUR PARTNER", null, null, null, null, "MIND THE WIND", null, null, null, null, null, null, null, null, null};
+    /** The eight places, as they are called on the map and under the vases. */
+    public static final String[] NAMES = {"THE ROCK", "THE HARBOUR", "THE TEMPLE", "THE NIGHT SHIP", "THE SEA SERPENT", "CORINTH", "THE LABYRINTH", "OLYMPUS"};
 }

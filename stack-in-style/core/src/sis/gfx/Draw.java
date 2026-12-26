@@ -134,6 +134,9 @@ public final class Draw {
 
     public void figure(Kind k, int coat, float x, float y, float scale, float a) { figure(k, coat, x, y, scale, a, false, 0, 0, 1, 1); }
 
+    /** How far its picture has faded in since it was read (0 before that), so that its eyes never show ahead of it. */
+    public float shown(Kind k, int coat) { Art.Skin s = art.skin(k.name, Math.min(coat, k.coats - 1)); return s == null ? 0 : Math.min(1, s.since * 6); }
+
     /** A sign or prop by name, its middle at x, y and its picture `size` pixels wide. */
     public void prop(String name, int coat, float x, float y, float size, float a) {
         Kind k = art.kind(name);

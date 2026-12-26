@@ -34,9 +34,29 @@ static Model Pot = {"pot", pot, potP, -.55f, -.02f, .6f, 1.12f, 256, 1, 0, {{0}}
 static void crownS(void) { float x = fabsf(P.x), y = P.y, r = sqrtf(P.x * P.x + P.z * P.z), t = atan2f(P.z, P.x), w = fabsf(fmodf(t + 6.2832f, 1.0472f) - .5236f) / .5236f; float top = .28f + .3f * (1 - w); float d = fmaxf(fabsf(r - .42f - .08f * (y - .1f)) - .02f, fmaxf(.05f - y, y - top)) * .6f; put(d - .025f, 0xffc62e, 0); for (int i = 0; i < 6; i++) { float a = i * 1.0472f + .5236f; ov(.47f * cosf(a), .62f, .47f * sinf(a), .06f, .06f, .06f, 0, 0xe0412f, .01f); } }
 static void crownP(V *c, V p, V n, int s) { if (p.y < .3f) for (int i = -3; i < 4; i++) spot(c, i * .15f, .16f, .04f, i & 1 ? 0xe0412f : 0x2b6cb8); }
 static Model Crown = {"crown", crownS, crownP, -.56f, -.1f, .56f, .72f, 256, 1, 0, {{0}}, 1};
-/* A stop on the road: a small stool in the colours of its place, with a crown stool for the last of each. */
+/* A small stool. */
 static void stool(void) { int c = scheme == 0 ? 0xf4ead2 : scheme == 1 ? 0xe0412f : 0x9a8f80; float r = sqrtf(P.x * P.x + P.z * P.z); put(fmaxf(r - .5f, fabsf(P.y - .3f) - .06f) - .025f, c, 0); put(fmaxf(r - .4f + .1f * P.y, fabsf(P.y - .12f) - .12f) - .01f, scheme == 2 ? 0x7f766a : 0x2b6cb8, .02f); }
 static void stoolP(V *c, V p, V n, int s) { if (p.y < .22f) { float t = atan2f(p.z, p.x) * 2.2f; if ((int) floorf(t + 20) & 1) dab(c, s == 2 ? 0x9a8f80 : 0xffc93c, 1); } else for (int i = -4; i < 5; i++) spot(c, i * .12f, .3f, .025f, s == 0 ? 0xe0412f : s == 1 ? 0xffc93c : 0x7f766a); }
 static Model Stool = {"stool", stool, stoolP, -.55f, -.02f, .55f, .42f, 256, 3, 0, {{0}}, 1};
 static void frameS(void) { float d = fmaxf(fabsf(P.x), fabsf(P.y)); float a = fabsf(d - .46f) - .035f + .012f * cosf((P.x + P.y) * 40) * 0; slab(a, 0xffc93c); }
-#define PROPS &Bow, &Seat, &Bell, &Back, &Again, &Next, &Sound, &Music, &Pot, &Crown, &Stool
+/* A stop on the road: a drum that carries its number. Red for the one to play, green once won, plain while it waits. */
+static void step(void) { int c = scheme == 0 ? 0xe0412f : scheme == 1 ? 0x2f9c6d : 0x8d8b94; float r = sqrtf(P.x * P.x + P.z * P.z); put(fmaxf(r - .47f + .05f * fabsf(P.y - .25f), fabsf(P.y - .24f) - .2f) - .02f, c, 0); put(fmaxf(r - .51f, fabsf(P.y - .47f) - .035f) - .02f, scheme == 2 ? 0xcfc6b4 : 0xf8edd2, .01f); put(fmaxf(r - .51f, fabsf(P.y - .04f) - .02f) - .02f, scheme == 2 ? 0xcfc6b4 : 0xffc93c, .01f); }
+static void stepP(V *c, V p, V n, int s) { if (p.y > .43f) for (int i = -5; i < 6; i++) spot(c, i * .1f, .47f, .022f, s == 0 ? 0xe0412f : s == 1 ? 0x2f9c6d : 0x8d8b94); }
+static Model Step = {"step", step, stepP, -.56f, -.04f, .56f, .56f, 256, 3, 0, {{0}}, 1};
+/* A star for a stop that is won. */
+static void star(void) { float r = sqrtf(P.x * P.x + P.y * P.y), t = atan2f(P.x, P.y), w = fabsf(fmodf(t + 6.2832f + .6283f, 1.2566f) - .6283f), d = r * cosf(w - .95f) - .22f; put((d + fabsf(P.z) * 1.1f - .10f) * .6f - .015f, 0xffc62e, 0); }
+static void starP(V *c, V p, V n, int s) { ring(c, 0, 0, .13f, .012f, 0xe0412f); spot(c, 0, 0, .05f, 0xe0412f); for (int i = 0; i < 5; i++) spot(c, .27f * sinf(i * 1.2566f), .27f * cosf(i * 1.2566f), .024f, WHITE); }
+static Model Star = {"star", star, starP, -.54f, -.54f, .54f, .54f, 256, 1, 0, {{0}}, 1};
+/* The front of a present: what can be won stands in it. */
+static void gift(void) { put(fmaxf(fmaxf(fabsf(P.x) - .4f, fabsf(P.z) - .3f), fabsf(P.y - .2f) - .18f) - .03f, 0xb8276a, 0); put(fmaxf(fmaxf(fabsf(P.x) - .43f, fabsf(P.z) - .33f), fabsf(P.y - .39f) - .03f) - .02f, 0xd23d80, 0); V q = P; P.x = fabsf(P.x); ov(.13f, .22f, .36f, .12f, .07f, .05f, .4f, 0xffc93c, 0); ov(0, .2f, .38f, .055f, .055f, .05f, 0, 0xffc93c, .01f); P = q; }
+static void giftP(V *c, V p, V n, int s) { if (c->y < .3f) { dab(c, 0xffc93c, in(fabsf(p.x) - .05f)); for (int i = 0; i < 4; i++) { spot(c, -.32f + (i & 1) * .14f, .08f + (i >> 1) * .16f, .02f, WHITE); spot(c, .18f + (i & 1) * .14f, .08f + (i >> 1) * .16f, .02f, WHITE); } } }
+static Model Gift = {"gift", gift, giftP, -.5f, -.02f, .5f, .5f, 256, 1, 0, {{0}}, 1};
+/* Paving of the road, and the boards that hold the other things to do. */
+static void pebble(void) { ov(0, 0, 0, .42f + .03f * sinf(atan2f(P.y, P.x) * 3 + 1), .3f, .12f, .1f, scheme ? 0xffc93c : 0xf3e7cc, 0); }
+static void pebbleP(V *c, V p, V n, int s) { }
+static Model Pebble = {"pebble", pebble, pebbleP, -.5f, -.5f, .5f, .5f, 128, 2, 0, {{0}}, 1};
+static float board(float x, float y, float r) { float a = fabsf(P.x) - x + r, b = fabsf(P.y) - y + r; return sqrtf(fmaxf(a, 0) * fmaxf(a, 0) + fmaxf(b, 0) * fmaxf(b, 0)) + fminf(fmaxf(a, b), 0) - r + .012f * sinf(P.x * 11 + P.y * 3) + .01f * sinf(P.y * 13); }
+static void card(void) { slab(board(1, .72f, .2f), scheme == 0 ? 0x2b6cb8 : scheme == 1 ? 0xe88a2a : 0x8f4fb0); }
+static void cardP(V *c, V p, V n, int s) { float d = board(1, .72f, .2f); dab(c, 0xfdf0d0, in(fabsf(d + .075f) - .012f)); }
+static Model Card = {"card", card, cardP, -1.06f, -.78f, 1.06f, .78f, 512, 3, 0, {{0}}, 1};
+#define PROPS &Bow, &Seat, &Bell, &Back, &Again, &Next, &Sound, &Music, &Pot, &Crown, &Stool, &Step, &Star, &Gift, &Pebble, &Card

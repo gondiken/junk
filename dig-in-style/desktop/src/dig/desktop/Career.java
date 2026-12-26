@@ -13,7 +13,7 @@ public final class Career {
     public static void main(String[] a) {
         final int w = 270, h = 585;
         Tour.gl = new DesktopGl(w, h);
-        String all = "111111111111111111111111111111111111111111111111111111111111/";
+        String all = String.format("%0" + dig.game.Save.ALL + "d/", 0).replace('0', '1');
         Box box = new Box((all + (a[0].equals("lines") ? a[3] : "0") + " 0 0 0").replace('/', '\n'));
         App app = Tour.app = new App(box, new Sound());
         app.insets(20, 8); app.resized(w, h); app.created(Tour.gl);

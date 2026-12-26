@@ -31,7 +31,7 @@ public final class Peek {
             int to = Integer.parseInt(a[4 + i]);
             while (t < to) { h.act(); s.step(); if (++t % 4 == 0) { b.feed(s); for (int q = 0; q < life.length; q++) { life[q] += (s.plants[q].share() - life[q]) * 0.1f; if (s.plants[q].full()) open[q] = Math.min(1, open[q] + 0.02f); } } }
             float[] up = new float[s.foxes.length]; for (int q = 0; q < up.length; q++) up[q] = s.foxes[q].awake() ? 0.7f : 0;
-            garden.paint(b.paint, s, t / 240f, life, open, Integer.parseInt(a[3]), up, new boolean[life.length]);
+            garden.paint(b.paint, s, t / 240f, life, open, Integer.parseInt(a[3]), up, new boolean[life.length], new float[s.gates.length]);
             gl.clear(0.45f, 0.55f, 0.52f, 1);
             b.draw(s, t / 240f, W, H);
             g.drawImage(gl.image(), i * W, 0, null);

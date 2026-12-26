@@ -23,9 +23,9 @@ public final class App {
     private float time;
 
     // Going from one screen to another behind the border.
-    private float wipe = -1;
+    private float wipe = -1, wipeT;
     private int to, toLevel;
-    private boolean swapped;
+    private boolean swapped, early;
 
     public App(Platform device, Sound sound) {
         this.device = device;
@@ -111,22 +111,31 @@ public final class App {
             for (int i = 0; i < qn; i++) finger(qw[i], qi[i], qx[i], qy[i]);
             qn = 0;
         }
-        if (backAsked) {
+        // On the card before a dive it waits until the picture is clear.
+        if (backAsked && wipe >= 0 && to == PLAY) wipeT = Math.max(wipeT, swapped ? 0.31f + rest() : 0);
+        else if (backAsked) {
             backAsked = false;
             goBack();
         }
         if (wipe >= 0) {
-            wipe += dt / 0.66f;
+            wipeT += dt;
+            wipe = Coach.sweep(wipeT, rest());
             if (wipe >= 0.5f && !swapped) {
                 swapped = true;
                 enter(to);
             }
-            if (wipe >= 1) wipe = -1;
+            if (wipe >= 1) {
+                wipe = -1;
+                if (screen == PLAY) play.cleared();
+                if (early && !backAsked && screen == PLAY && !quit(downX, downY)) play.down(downX, downY);
+                early = false;
+            }
         }
         switch (screen) {
             case HOME: homeStep(dt); break;
             case ROAD: roadStep(dt); break;
-            case PLAY: playStep(dt); break;
+            // Nobody dives behind the card.
+            case PLAY: if (wipe < 0 || wipe > 0.55f) playStep(dt); break;
             default:
         }
         draw(dt);
@@ -136,11 +145,14 @@ public final class App {
         if (wipe >= 0) return;
         to = screen;
         toLevel = level;
-        wipe = 0;
+        wipe = wipeT = 0;
         swapped = false;
         finger = -1;
         sound.play(Sound.TURN, 0.6f, 1, 0);
     }
+
+    /** A card stands in the middle of the way into a dive, long enough to be read; a touch sends it on. */
+    private float rest() { return to == PLAY ? 1.5f : 0.03f; }
 
     /** Goes to a screen at once; for checks. */
     public void jump(int s, int level) {
@@ -159,7 +171,11 @@ public final class App {
             play.begin(toLevel);
         }
         if (s == ROAD) scroll = target(toLevel >= 0 ? toLevel : Math.min(Level.COUNT - 1, save.next()));
-        if (s == SHELF) { potsOld = true; if (shown >= 0) shownT = 0; }
+        if (s == SHELF) {
+            potsOld = true;
+            painted = onward >= 0 ? 0 : 9;
+            if (shown >= 0) shownT = 0;
+        }
         if (s == HOME) demo = null;
         if (s == WARDROBE) for (int i = 0; i < Gear.KINDS; i++) slide[i] = Math.max(0, Math.min(slideMost(i), save.worn[i] * cell() - w * 0.4f));
     }
@@ -200,7 +216,16 @@ public final class App {
     private float downX, downY, lastX, lastY, moved, speed;
 
     private void finger(int what, int id, float x, float y) {
-        if (wipe >= 0 && !(screen == PLAY && swapped)) {
+        if (wipe >= 0 && swapped && to == PLAY && wipe <= 0.55f && what == DOWN) {
+            wipeT = Math.max(wipeT, 0.31f + rest());
+        }
+        if (wipe >= 0 && to == PLAY) {
+            // A finger that stays down begins the dive when the picture is clear; a tap only sends the card on.
+            if (what == DOWN && finger < 0) { finger = id; early = true; downX = lastX = x; downY = lastY = y; moved = 0; }
+            else if (id == finger && what != MOVE) { finger = -1; early = false; }
+            return;
+        }
+        if (wipe >= 0) {
             if (what != DOWN) finger = finger == id ? -1 : finger;
             return;
         }
@@ -266,7 +291,12 @@ public final class App {
                 else { click(); go(ROAD, -1); }
                 break;
             case ROAD: {
-                if (near(x, y, cornerX(), cornerY(), w * 0.085f)) { click(); go(HOME, -1); return; }
+                if (y > h - foot()) {
+                    if (x < w * 0.30f) { click(); go(HOME, -1); }
+                    else if (x > w * 0.72f) { click(); shown = -1; go(SHELF, -1); }
+                    else { click(); go(PLAY, nextStop()); }
+                    return;
+                }
                 for (int i = 0; i < Level.COUNT; i++) if (near(x, y, stopX(i), stopY(i) - scroll, w * 0.105f)) {
                     if (save.open(i)) { click(); go(PLAY, i); } else { sound.play(Sound.TAP, 0.5f, 0.65f, 0); nudge = i; nudgeT = 0; }
                     return;
@@ -328,6 +358,13 @@ public final class App {
 
     private void draw(float dt) {
         t += dt;
+        if (screen == SHELF && onward >= 0 && shown >= 0 && painted < 5 && shownT > 0.75f + painted * 0.42f) {
+            // The best dive appears moment by moment.
+            painted++;
+            potsOld = true;
+            sound.turn(painted);
+            device.tick(0.2f);
+        }
         if (potsOld && (screen == SHELF)) paintPots();
         gl.onto(sheet, w, h);
         Look k = screen == HOME ? Look.DAY : screen == PLAY ? play.scene.k : screen == ROAD ? Look.DAY : screen == SHELF ? Look.NIGHT : Look.DAY;
@@ -345,7 +382,10 @@ public final class App {
         pen.plain();
         pen.alpha = 1;
         boolean over = wipe >= 0;
-        if (over && screen != SHELF) Play.border(pen, k, wipe, w, h);
+        if (over && screen != SHELF) {
+            Play.border(pen, k, wipe, w, h);
+            if (to == PLAY) play.announce(wipe, toLevel);
+        }
         pen.flush();
         gl.onto(null, w, h);
         pot.window = -0.50f;
@@ -373,7 +413,9 @@ public final class App {
     private final Figure demoFigure = new Figure();
     private int demoN;
 
-    private float homeY() { return h - insetBottom - w * 0.17f; }
+    private float homeY() { return h - insetBottom - w * 0.235f; }
+
+    private void label(String s, float x, float y, float tall) { Coach.edged(pen, s, x, y, tall, w * 0.4f, Look.WHITE); }
 
     private void homeStep(float dt) {
         if (demoScene == null || demo == null) {
@@ -447,6 +489,9 @@ public final class App {
         Play.icon(pen, Play.NEXT, w * 0.5f, homeY(), r * beat, true);
         Play.icon(pen, Play.POTS, w * 0.18f, homeY(), w * 0.088f, false);
         Play.icon(pen, Play.HAT, w * 0.82f, homeY(), w * 0.088f, false);
+        label("PLAY", w * 0.5f, homeY() + r + w * 0.062f, w * 0.050f);
+        label("VASES", w * 0.18f, homeY() + w * 0.150f, w * 0.036f);
+        label("CLOTHES", w * 0.82f, homeY() + w * 0.150f, w * 0.036f);
         float hx = w * 0.915f, hy = insetTop + w * 0.085f;
         Play.icon(pen, Play.SOUND, hx, hy, w * 0.048f, false);
         if (!save.music) pen.line(hx - w * 0.034f, hy + w * 0.034f, hx + w * 0.034f, hy - w * 0.034f, w * 0.010f, Look.WHITE);
@@ -499,13 +544,17 @@ public final class App {
 
     private float zone() { return Math.max(w * 1.30f, h * 0.60f); }
     private float roadTop() { return insetTop + w * 0.05f; }
+    /** The strip at the foot of the map, with the way back and the next dive. */
+    private float foot() { return insetBottom + w * 0.37f; }
+    private float goY() { return h - insetBottom - w * 0.205f; }
+    private int nextStop() { return Math.min(Level.COUNT - 1, save.next()); }
     private static final float[] SX = {0.40f, 0.62f, 0.755f, 0.815f, 0.70f}, SY = {0.170f, 0.235f, 0.385f, 0.560f, 0.755f};
 
     private float stopX(int i) { return w * SX[i % Level.EACH]; }
     private float stopY(int i) { return roadTop() + (i / Level.EACH + SY[i % Level.EACH]) * zone(); }
     private float scrollLeast() { return 0; }
-    private float scrollMost() { return Math.max(0, roadTop() + Level.PLACES * zone() + w * 0.05f - h); }
-    private float target(int i) { return Math.max(scrollLeast(), Math.min(scrollMost(), stopY(i) - h * 0.45f)); }
+    private float scrollMost() { return Math.max(0, roadTop() + Level.PLACES * zone() + foot() - h); }
+    private float target(int i) { return Math.max(scrollLeast(), Math.min(scrollMost(), stopY(i) - (h - foot()) * 0.52f)); }
 
     private void roadStep(float dt) {
         nudgeT += dt;
@@ -550,16 +599,18 @@ public final class App {
             s.tower(d);
             s.water.draw(pen, k, s.left(), s.right(), -1.3f, 0);
             pen.plain();
-            // The frieze between two places.
+            // The frieze between two places: what this one is called, and the vase that is won here.
             pen.box(-2, top - 2, w + 2, top + band, Look.BLACK);
-            int c = k.ground == Look.BLACK ? k.skin : k.ground;
-            switch (q % 4) {
-                case 0: Deco.tongues(pen, 0, w, top + band * 0.18f, band * 0.62f, 0, c, Look.BLACK, k.red); break;
-                case 1: Deco.meander(pen, 0, w, top + band * 0.24f, band * 0.50f, 0, c); break;
-                case 2: Deco.ivy(pen, 0, w, top + band * 0.12f, band * 0.74f, 0, c, k.red); break;
-                default: Deco.palms(pen, 0, w, top + band * 0.10f, band * 0.74f, 0, c, k.red);
-            }
+            int c = k.ground == Look.BLACK ? k.skin : k.ground, there = 0;
             pen.box(-2, top + band * 0.90f, w + 2, top + band * 0.94f, c);
+            pen.box(-2, top + band * 0.05f, w + 2, top + band * 0.08f, c);
+            for (int i = 0; i < Level.EACH; i++) there += save.done[q * Level.EACH + i];
+            boolean been = save.open(q * Level.EACH) || there > 0;
+            String name = Level.NAMES[q];
+            Letters.draw(pen, name, w * 0.05f + Letters.width(name) * band * 0.20f, top + band * 0.69f, band * 0.40f, 0.15f, been ? Look.WHITE : 0xFF9A7A60);
+            String sofar = there + "/" + Level.EACH;
+            Letters.draw(pen, sofar, w * 0.80f, top + band * 0.66f, band * 0.34f, 0.15f, there == Level.EACH ? 0xFFFFD98A : 0xFFB08A70);
+            smallVase(w * 0.92f, top + band * 0.49f, band * 0.80f, won(q) ? c : 0xFF7E4528, won(q));
             // The path a dive takes, from one round picture to the next.
             for (int i = q * Level.EACH; i < (q + 1) * Level.EACH; i++) {
                 if (i % Level.EACH == Level.EACH - 1) continue;
@@ -572,11 +623,59 @@ public final class App {
                 }
             }
             for (int i = q * Level.EACH; i < (q + 1) * Level.EACH; i++) stop(i, k);
+            if (nextStop() / Level.EACH == q) me(nextStop(), k);
             pen.flush();
             gl.band(0, -1);
         }
         pen.plain();
-        Play.icon(pen, Play.HOME, cornerX(), cornerY(), w * 0.070f, false);
+        float y0 = h - foot();
+        pen.box(-2, y0, w + 2, h + 2, Look.BLACK);
+        pen.box(-2, y0, w + 2, y0 + w * 0.006f, Look.CLAY);
+        Deco.meander(pen, 0, w, y0 + w * 0.014f, w * 0.026f, 0, Look.CLAY);
+        Play.icon(pen, Play.HOME, w * 0.15f, goY(), w * 0.070f, false);
+        Play.icon(pen, Play.POTS, w * 0.85f, goY(), w * 0.070f, false);
+        Play.icon(pen, Play.NEXT, w * 0.5f, goY(), w * 0.105f * (1 + 0.03f * (float) Math.sin(time * 4)), true);
+        label("LEVEL " + (nextStop() + 1), w * 0.5f, goY() + w * 0.170f, w * 0.050f);
+        label("BACK", w * 0.15f, goY() + w * 0.170f, w * 0.036f);
+        label("VASES", w * 0.85f, goY() + w * 0.170f, w * 0.036f);
+    }
+
+    /** A small jar: bare clay until its place is won, then painted. */
+    private void smallVase(float x, float y, float tall, int col, boolean done) {
+        pen.push();
+        pen.move(x, y);
+        pen.scale(tall * 0.80f, tall * 0.80f);
+        pen.shape(0, 0, new float[]{-0.10f, 0.55f, -0.16f, 0.46f, -0.34f, 0.10f, -0.32f, -0.16f, -0.13f, -0.32f, -0.13f, -0.46f, -0.22f, -0.55f, 0.22f, -0.55f, 0.13f, -0.46f, 0.13f, -0.32f, 0.32f, -0.16f, 0.34f, 0.10f, 0.16f, 0.46f, 0.10f, 0.55f}, true, col);
+        for (int q = -1; q < 2; q += 2) pen.stroke(new float[]{q * 0.12f, -0.46f, q * 0.38f, -0.42f, q * 0.32f, -0.12f}, 0.07f, 0.07f, 0.07f, col);
+        if (done) {
+            pen.box(-0.32f, -0.14f, 0.32f, -0.07f, Look.BLACK);
+            pen.box(-0.33f, 0.16f, 0.33f, 0.22f, Look.BLACK);
+            pen.line(-0.16f, -0.03f, 0.14f, 0.11f, 0.07f, Look.BLACK);
+            pen.dot(0.19f, 0.13f, 0.05f, Look.BLACK);
+        }
+        pen.pop();
+    }
+
+    private final Figure walker = new Figure();
+    private final Body walk = new Body();
+
+    /** You, waiting at the next dive. */
+    private void me(int i, Look k) {
+        float r = w * (i % Level.EACH == Level.EACH - 1 ? 0.105f : 0.082f), s = w * 0.125f, x = stopX(i) - r * 1.16f - s * 0.38f, y = stopY(i) - scroll + r * 0.9f;
+        // Clear of the name of the place.
+        if (i % Level.EACH == 0) y += r * 0.85f;
+        // Below the path where the round pictures stand close together.
+        if (i % Level.EACH > 0 && i % Level.EACH < 4) { x = stopX(i) - r * 1.50f; y += r * 1.05f; }
+        Play.dress(walker, save);
+        walker.time = time;
+        walk.go(time % 7 > 5.2f ? Body.WAVE : Body.STAND, 5, 1 / 60f);
+        pen.box(x - s * 0.36f, y, x + s * 0.36f, y + w * 0.008f, k.ground == Look.BLACK ? k.skin : Look.BLACK);
+        pen.push();
+        pen.move(x, y);
+        pen.scale(s, -s);
+        pen.move(0, -walk.floor());
+        walker.draw(pen, k, false, walk, 0);
+        pen.pop();
     }
 
     private Dive stillDive;
@@ -707,6 +806,8 @@ public final class App {
             pen.line(0, y0 + rowTall(), w, y0 + rowTall(), w * 0.004f, 0xFF6A3A20);
         }
         Play.icon(pen, Play.HOME, cornerX(), cornerY(), w * 0.070f, false);
+        Coach.text(pen, "TAP TO WEAR", w * 0.60f, cornerY() - w * 0.005f, w * 0.040f, w * 0.7f, Look.WHITE);
+        Coach.text(pen, "NUMBERS SHOW THE LEVEL THAT WINS IT", w * 0.60f, cornerY() + w * 0.050f, w * 0.032f, w * 0.72f, 0xFFD9A070);
     }
 
     private static Pen up(Pen p) {
@@ -731,6 +832,9 @@ public final class App {
         {0.17f, 0, 0.19f, 0.02f, 0.17f, 0.06f, 0.10f, 0.11f, 0.075f, 0.18f, 0.08f, 0.24f, 0.22f, 0.28f, 0.29f, 0.32f, 0.30f, 0.38f, 0.29f, 0.55f, 0.265f, 0.70f, 0.20f, 0.83f, 0.10f, 0.90f, 0.09f, 0.94f, 0.19f, 0.965f, 0.20f, 1.0f},
     };
     private static final int[] SHAPE = {0, 1, 2, 0, 1, 1, 0, 0};
+
+    /** How many moments of the dive on the new vase are there already. */
+    private int painted = 9;
 
     private void paintPots() {
         potsOld = false;
@@ -792,7 +896,7 @@ public final class App {
         Play.dress(f, save);
         f.time = 1;
         Body body = new Body();
-        for (int j = 0; j < m; j++) {
+        for (int j = 0; j < (i == shown ? Math.min(m, painted) : m); j++) {
             float[] o = t.at[m < 2 ? 0 : j * (t.n - 1) / (m - 1)];
             float u = j / (float) Math.max(1, m - 1), fall = Math.min(1, Math.max(0, o[1] / Math.max(1, high)));
             float px = left + wide * u, py = topY + s * 0.80f + (seaY - topY - s * 1.50f) * (1 - fall);
@@ -810,9 +914,9 @@ public final class App {
         }
     }
 
-    private float potSize() { return Math.min((h - insetTop - insetBottom - w * 0.40f) / 4 * 0.86f, w * 0.52f); }
+    private float potSize() { return Math.min((h - insetTop - insetBottom - w * 0.52f) / 4 * 0.80f, w * 0.52f); }
     private float potX(int i) { return w * (i % 2 == 0 ? 0.29f : 0.71f); }
-    private float shelfY(int r) { return insetTop + w * 0.10f + (r + 1) * potSize() / 0.86f; }
+    private float shelfY(int r) { return insetTop + w * 0.17f + (r + 1) * potSize() / 0.80f - potSize() * 0.13f; }
     private float potTop(int i) { return shelfY(i / 2) - potSize(); }
 
     private void shelf(float dt) {
@@ -820,23 +924,47 @@ public final class App {
         float s = potSize();
         for (int r = 0; r < 4; r++) {
             float y = shelfY(r);
-            pen.box(-2, y, w + 2, y + w * 0.022f, 0xFF9A5A34);
-            pen.box(-2, y + w * 0.022f, w + 2, y + w * 0.030f, 0xFF4A2A1A);
+            pen.box(-2, y, w + 2, y + s * 0.070f, 0xFF9A5A34);
+            pen.box(-2, y + s * 0.070f, w + 2, y + s * 0.095f, 0xFF4A2A1A);
             for (int i = 0; i < 2; i++) {
                 int n = r * 2 + i;
-                if (won(n)) Letters.draw(pen, "" + save.best[n].points, potX(n) + s * 0.44f, y - w * 0.018f, w * 0.042f, 0.15f, Look.OCHRE);
+                float tall = Math.min(w * 0.036f, s * 0.11f);
+                Coach.text(pen, won(n) ? Level.NAMES[n] + "  " + save.best[n].points : "WIN LEVEL " + (n * Level.EACH + Level.EACH), potX(n), y + s * 0.105f + tall * 1.2f, tall, w * 0.38f, won(n) ? 0xFFFFD98A : 0xFFA98468);
             }
         }
+        Coach.text(pen, "ONE VASE FOR EACH PLACE YOU WIN", w * 0.5f, insetTop + w * 0.095f, w * 0.046f, w * 0.88f, Look.WHITE);
+        Coach.text(pen, "WITH YOUR BEST DIVE THERE PAINTED ON IT", w * 0.5f, insetTop + w * 0.150f, w * 0.032f, w * 0.84f, 0xFFD9A070);
         shownT += dt;
         if (shown >= 0) {
-            float e = Math.min(1, shownT / 0.35f);
-            pen.box(-2, -2, w + 2, h + 2, (int) (0xE0 * e) << 24 | 0x14100F);
-            float r = w * 0.085f, y = h * 0.86f;
+            float e = Math.min(1, shownT / 0.35f), y0 = insetTop + w * 0.03f;
+            pen.box(-2, -2, w + 2, h + 2, (int) (0xF4 * e) << 24 | 0x14100F);
+            pen.alpha = e;
+            String name = Level.NAMES[shown];
+            Coach.text(pen, onward >= 0 ? "YOU WON " + name : name, w * 0.5f, y0 + w * 0.11f, w * 0.075f, w * 0.88f, Look.WHITE);
+            Coach.text(pen, onward >= 0 ? "YOUR BEST DIVE GOES ON THE VASE" : "YOUR BEST DIVE HERE", w * 0.5f, y0 + w * 0.185f, w * 0.044f, w * 0.88f, 0xFFFFD98A);
+            pen.alpha = 1;
+            float part = Math.min(1, painted / 5f), r = w * 0.075f, y = shownFoot() + w * 0.15f;
             Deco.wreath(pen, w * 0.5f, y, r * 1.5f * e, Look.OCHRE, k.red, 1);
-            Letters.draw(pen, "" + save.best[shown].points, w * 0.5f, y + r * 0.5f, r, 0.15f, 0xFFFFD98A);
-            if (onward >= 0) Play.icon(pen, Play.NEXT, w * 0.84f, cornerY(), w * 0.095f * (1 + 0.03f * (float) Math.sin(time * 4)), true);
+            Letters.draw(pen, "" + Math.round(save.best[shown].points * part), w * 0.5f, y + r * 0.5f, r, 0.15f, 0xFFFFD98A);
+            if (onward >= 0) {
+                if (painted >= 5) Coach.text(pen, all() == Level.PLACES ? "ALL 8 VASES WON" : all() + " OF 8 VASES WON", w * 0.5f, y + w * 0.185f, w * 0.040f, w * 0.8f, 0xFFD9A070);
+                Play.icon(pen, Play.NEXT, w * 0.84f, cornerY() - w * 0.05f, w * 0.095f * (1 + 0.03f * (float) Math.sin(time * 4)), true);
+                label("NEXT", w * 0.84f, cornerY() + w * 0.105f, w * 0.040f);
+            } else {
+                Play.icon(pen, Play.HOME, cornerX(), cornerY(), w * 0.070f, false);
+            }
         } else Play.icon(pen, Play.HOME, cornerX(), cornerY(), w * 0.070f, false);
     }
+
+    private int all() {
+        int n = 0;
+        for (int i = 0; i < Level.PLACES; i++) if (won(i)) n++;
+        return n;
+    }
+
+    private float shownTop() { return insetTop + w * 0.27f; }
+    private float shownSize() { return Math.min(w * 1.02f, h - insetBottom - w * 0.42f - shownTop()); }
+    private float shownFoot() { return shownTop() + shownSize(); }
 
     private final float[] rx = new float[12], ry = new float[12], rr = new float[12];
 
@@ -847,7 +975,7 @@ public final class App {
         if (shown >= 0) {
             float e = Math.min(1, shownT / 0.45f);
             e = 1 - (1 - e) * (1 - e);
-            float s0 = potSize(), s1 = Math.min(w * 1.02f, h * 0.60f), s = s0 + (s1 - s0) * e, x = potX(shown) + (w * 0.5f - potX(shown)) * e, y = potTop(shown) + (h * 0.14f - potTop(shown)) * e;
+            float s0 = potSize(), s1 = shownSize(), s = s0 + (s1 - s0) * e, x = potX(shown) + (w * 0.5f - potX(shown)) * e, y = potTop(shown) + (shownTop() - potTop(shown)) * e;
             one(shown, x, y, s, 0.09f * (float) Math.sin(time * 0.7f));
             pot.fire(potSheet, ART, ART, w, h, 1.4f);
         }

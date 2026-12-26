@@ -711,11 +711,11 @@ public final class Play extends Scene implements Pile.Listener {
     private Face prizeFace;
     private void eyes(Kind k, float x, float y, float s, float a) {
         float c = (float) Math.cos(a), i = (float) Math.sin(a);
-        for (int e = 0; e < k.lid.length; e++) { float ex = k.eye[3 * e] * s, ey = k.eye[3 * e + 1] * s; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * s, 0, -0.1f, t % 2.9f < 0.13f ? -1 : 0.62f, k.lid[e], a, 1); }
+        for (int e = 0; e < k.lid.length; e++) { float ex = k.eye[3 * e] * s, ey = k.eye[3 * e + 1] * s; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * s, 0, -0.1f, t % 2.9f < 0.13f ? -1 : 0.62f, k.lid[e], a, d.shown(k, 0)); }
     }
     private void animalEyes(Kind k, int coat, float x, float y, float s, float a) {
         float c = (float) Math.cos(a), i = (float) Math.sin(a), z = s * k.scale;
-        for (int e = 0; e < k.lid.length; e++) { float ex = (k.eye[3 * e] - k.shape.cx / k.scale) * z, ey = (k.eye[3 * e + 1] - k.shape.cy / k.scale) * z; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * z, 0.1f, 0, t % 2.9f < 0.13f ? -1 : 0.7f, App.lidOf(k, coat, e), a, 1); }
+        for (int e = 0; e < k.lid.length; e++) { float ex = (k.eye[3 * e] - k.shape.cx / k.scale) * z, ey = (k.eye[3 * e + 1] - k.shape.cy / k.scale) * z; d.eye(x + c * ex - i * ey, y + i * ex + c * ey, k.eye[3 * e + 2] * z, 0.1f, 0, t % 2.9f < 0.13f ? -1 : 0.7f, App.lidOf(k, coat, e), a, d.shown(k, coat)); }
     }
 
     // ---- For checks ----------------------------------------------------------------------------------------------

@@ -1,13 +1,16 @@
 # Fish in Style
 
 A fishing game for Android, printed like a cyanotype: white shapes on deep blue, as the first sun prints of seaweed were made.
-Drop a lure in front of a fish you can see, tempt it, strike when it bites, then tire it out without snapping the line. No
+Drop a lure in front of a fish you can see, tempt it, strike when it bites, then read where it will bolt and
+swipe the other way before it gets there. No
 timers, payments, adverts, luck or network.
 
 - Tap the water to cast there, or flick: a faster flick flies further. Short tugs make the lure dance.
-- When a fish bites, pull up. Then drag against its run, and give line when the rod bends too far and the line shivers.
+- When a fish bites, pull up. A pale print of it slides to where it will bolt: swipe the other way in time and it is turned. The
+  rings over it fill with every turn. A miss, or the wrong way, frays the line and puts a ring out again. When it leaps, swipe down.
+- Three hooks for a water: one for winning, one if no lure was lost, one if every bolt was turned. A swipe before the bolt counts twice.
 - Each kind has its own taste in lures and its own way of fighting. Snags cut lines, and some fish know where they are.
-- 36 waters in six regions. Every sixth is a match against a rival boat, in which the best three fish count by weight.
+- 36 waters in six regions. Every sixth is a match against a rival boat, won by the heavier catch.
 - Wins give rods, reels, boats, hats and clothes. Every new kind becomes a print in the album.
 
 ## Build

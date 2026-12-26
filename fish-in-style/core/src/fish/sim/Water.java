@@ -31,6 +31,8 @@ public final class Water {
     public int hooks = 5;
     /** 0..1: how strong and quick the fish are here. */
     public float hard;
+    /** The very first one, where no line breaks. */
+    public boolean kind;
     public int seed = 1;
 
     public boolean contest() { return rival >= 0; }

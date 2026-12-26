@@ -45,7 +45,7 @@ public final class Season {
         float[] skill = {0, 0, 0, 0, 0.095f, 0.055f, 0.022f};
         for (int i = 0; i < 60 * 150 && !p.over; i++) {
             Dive d = p.me;
-            if (p.state == Play.READY && who > 0) {
+            if (p.state == Play.READY && who > 0 && !p.carded()) {
                 if (who == 1) {
                     flip -= dt;
                     if (flip <= 0) {

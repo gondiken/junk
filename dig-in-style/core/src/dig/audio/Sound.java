@@ -53,12 +53,15 @@ public final class Sound {
         asked = i + 1;
     }
 
+    /** The five tunes come back in other keys. */
+    private static final int[] KEYED = {0, -3, 2, -5};
+    private volatile int key;
     private volatile int place;
     private volatile boolean dig;
     private volatile float water, rub;
 
     /** Which shelf's tune, and whether a bottle is being dug. */
-    public void place(int place, boolean dig) { this.place = place % 5; this.dig = dig; }
+    public void place(int place, boolean dig) { this.place = place % 5; key = KEYED[place / 5 % KEYED.length]; this.dig = dig; }
     /** How strongly water runs and sand is rubbed just now, 0 to 1. */
     public void flow(float water, float rub) { this.water = water; this.rub = rub; }
 
@@ -92,7 +95,7 @@ public final class Sound {
     }
 
     private void tone(int s, int midi, float loud, float pan, float hold) {
-        if (s < note.length) voice(s, loud, Math.pow(2, (midi - note[s]) / 12.0), pan, hold, 0.34f);
+        if (s < note.length) voice(s, loud, Math.pow(2, (midi + key - note[s]) / 12.0), pan, hold, 0.34f);
     }
 
     // ---- The tunes -------------------------------------------------------------------------------------------------------------------------

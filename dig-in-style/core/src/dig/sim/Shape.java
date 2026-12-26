@@ -3,7 +3,7 @@ package dig.sim;
 /** The outlines of the bottles: half the inside width at every row of the grid. */
 public final class Shape {
     private Shape() {}
-    public static final int KINDS = 8;
+    public static final int KINDS = 11;
     /** Rows of each outline and half widths there, joined by smooth curves. */
     private static final float[][] LINE = {
         // A tall bottle with round shoulders.
@@ -22,6 +22,12 @@ public final class Shape {
         {6, 30, 24, 30, 36, 44, 56, 66, 80, 70, 120, 69, 170, 61, 220, 51, 267, 46},
         // A straight drum closed at both ends.
         {5, 70, 268, 70},
+        // Stepped shoulders.
+        {6, 37, 20, 37, 27, 46, 34, 47, 50, 66, 58, 69, 267, 69},
+        // A thin neck on a square bottle.
+        {6, 18, 30, 18, 42, 30, 52, 62, 60, 69, 267, 69},
+        // A wide lip and a short waist.
+        {6, 58, 14, 58, 26, 48, 34, 48, 50, 66, 60, 69, 267, 69},
     };
 
     public static float[] half(int kind) {
