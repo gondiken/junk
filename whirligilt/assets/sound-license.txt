@@ -1,0 +1,38 @@
+The sounds of Dizzy Duel were made by tools/sounds.py from two sources.
+
+1. Knocks, clacks, whooshes, bell, bowl and the hum: earshot by Leon Lin (MIT, https://github.com/Leonxlnx/earshot), as published in the npm
+package @storytype/sounds-earshot. Files used: coin-soft, hit-metal, hit-wood, knock-table, note-hand_bell, note-singing_bowl, note-wine_glass, swish-fast, swish-stick, tick-metal, tick-wood, tock-wood.
+
+Public domain (CC0) recordings behind those files:
+
+- "Fast whoosh, bamboo swoosh through air, version 2" by zapsplat.com (CC0 1.0), <https://freesound.org/people/zapsplat.com/sounds/719637>
+- "swosh-08.flac - 'stick cutting air'" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/59995>
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>
+- "Swipe Whoosh" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/60007>
+- "Fast Swoosh.wav" by swidmark (CC0 1.0), <https://freesound.org/people/swidmark/sounds/171321>
+- "Knock on Wood.wav" by thatkellytrna (CC0 1.0), <https://freesound.org/people/thatkellytrna/sounds/425780/>
+
+2. Koto, marimba, electric piano, bass, pad and drums: FluidR3 GM soundfont, copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe, released
+under the same MIT licence. The tunes were written for this game.
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

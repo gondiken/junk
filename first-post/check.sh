@@ -1,0 +1,24 @@
+#!/bin/sh
+# Desktop checks; needs a JDK, gcc and Mesa (libegl-dev libgles-dev). Prints what failed; takes a few minutes.
+set -eu
+cd "$(dirname "$0")"
+mkdir -p build/desk
+J=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")
+gcc -shared -fPIC -O2 -o build/libglshim.so desktop/glshim.c -I"$J/include" -I"$J/include/linux" -lEGL -lGLESv2
+javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "lib/*" -d build/desk $(find core/src desktop/src -name '*.java')
+run() { java -Dfar.shim="$PWD/build/libglshim.so" -cp "build/desk:lib/*" "$@"; }
+P=""; for p in 0 1 2 3; do run far.game.Checks rules $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
+run far.game.Checks sound
+run far.desktop.Limbs 0 80
+run far.desktop.Shoves 0 80
+# Lines drawn by a shaky finger, and two fingers on the view.
+run far.game.Checks hand 540 1170
+run far.game.Checks hand 1200 700
+# Every story move, drawn with a finger, on a tall phone, a short one, a tablet and an unfolded phone.
+for s in "540 1170" "540 960" "600 800" "1200 700"; do
+  echo "Screen $s"
+  P=""
+  for r in "0 20" "20 40" "40 60" "60 80"; do run far.game.Checks touch $s $r & P="$P $!"; done
+  for p in $P; do wait "$p"; done
+done
+run far.desktop.Tour build/end.png 200 430 monkey:1:400 still
