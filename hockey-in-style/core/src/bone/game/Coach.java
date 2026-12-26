@@ -115,9 +115,10 @@ final class Coach {
                 put(1, -4.3f, g + 3.7f, up);
                 put(2, 4.3f, g + 3.7f, up);
                 put(3, 0, g + 4.3f, 0);
+                m.rink.gentle = false;
                 for (int i = 0; i < 60; i++) {
                     float t = i / 59f, x = -s * (0.6f + 3.2f * t), z = g + 7.6f - 3.6f * t;
-                    for (int j = 0; j < 7; j++) m.rink.cut(x + 0.5f * U.sin(j * 2.1f + i), z + 0.6f * U.cos(j * 3.3f + i), 1);
+                    for (int j = 0; j < 7; j++) m.rink.cut(x + 0.5f * U.sin(j * 2.1f + i), z + 0.6f * U.cos(j * 3.3f + i), 2.38f);
                     for (int j = 0; j < 3; j++) {
                         p.w.worn.skate(20 + j, x - 0.8f, z + 0.9f * U.sin(i * 1.3f + j * 2), 0);
                         p.w.worn.skate(20 + j, x + 0.8f, z + 0.9f * U.sin(i * 1.7f + j * 2), 0.3f);

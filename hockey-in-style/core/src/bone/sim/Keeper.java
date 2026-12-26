@@ -10,7 +10,10 @@ public final class Keeper {
     public float left, right;
     /** How it plays: sideways speed, how long it takes to see things, how far out it stands. */
     public float quick = 3.1f, slow = 0.13f, out = 1.15f;
-    public static final float HALF = 0.73f, THROW = 0.44f, PUSH = 9f;
+    public static final float HALF = 0.73f, THROW = 0.44f;
+
+    /** How hard it pushes off: the quicker the keeper, the sooner it has caught up with a pass across. */
+    float push() { return 9 * (0.45f + 0.55f * quick / 3); }
     /** Holds the puck until it throws it out. */
     public float hold;
     public float saved = 9, beaten = 9;
@@ -61,7 +64,7 @@ public final class Keeper {
         int back = Math.min(63, Math.round((slow * 1.3f) / dt));
         int i = (at - back + 64) % 64;
         at = (at + 1) % 64;
-        float line = line(r), aim = place(r, line, out, seenX[i], seenZ[i], side), reachL = 0, reachR = 0, top = quick;
+        float line = line(r), aim = place(r, line, out, seenX[i], seenZ[i], side), reachL = 0, reachR = 0, top = quick, push = push();
         saved += dt;
         beaten += dt;
         if (shotFor >= 0) {
@@ -74,7 +77,7 @@ public final class Keeper {
             } else aim = x;
         }
         float want = U.clamp((aim - x) * 11, -top, top);
-        vx = U.to(vx, want, PUSH * dt);
+        vx = U.to(vx, want, push * dt);
         x += vx * dt;
         left = U.to(left, reachL, dt * 7);
         right = U.to(right, reachR, dt * 7);
@@ -97,13 +100,13 @@ public final class Keeper {
 
     public float room(Rink r, float sx, float sz, float tx, float speed, float x, float vx) {
         float line = line(r), t = U.abs(sz - z) / Math.max(0.5f, U.abs(sz - line)), cx = U.mix(sx, tx, U.sat(t));
-        float time = U.len(cx - sx, z - sz) / speed, react = slow;
+        float time = U.len(cx - sx, z - sz) / speed, react = slow, push = push();
         // Until it sees the shot it can only stop its slide.
         float a = Math.min(time, react), v = vx, p = x, dt = 1 / 120f;
-        for (float s = 0; s < a; s += dt) { v = U.to(v, 0, PUSH * dt); p += v * dt; }
+        for (float s = 0; s < a; s += dt) { v = U.to(v, 0, push * dt); p += v * dt; }
         float arm = 0;
         for (float s = a; s < time; s += dt) {
-            v = U.to(v, U.clamp((cx - p) * 11, -quick * 1.25f, quick * 1.25f), PUSH * dt);
+            v = U.to(v, U.clamp((cx - p) * 11, -quick * 1.25f, quick * 1.25f), push * dt);
             p += v * dt;
             arm = Math.min(1, arm + 7 * dt);
         }

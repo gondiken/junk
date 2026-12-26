@@ -137,7 +137,7 @@ public final class Brain {
         float p = k.x, v = k.vx, dt = 1 / 40f;
         for (float s = 0; s < t; s += dt) {
             float f = U.sat((s - k.slow * 1.3f) / t), aim = Keeper.place(m.rink, line, k.out, U.mix(m.px, x, f), U.mix(m.pz, z, f), k.side);
-            v = U.to(v, U.clamp((aim - p) * 11, -k.quick, k.quick), Keeper.PUSH * dt);
+            v = U.to(v, U.clamp((aim - p) * 11, -k.quick, k.quick), k.push() * dt);
             p += v * dt;
         }
         float a = k.room(m.rink, x, z, -(Rink.MOUTH - 0.2f), 24, p, v), b = k.room(m.rink, x, z, Rink.MOUTH - 0.2f, 24, p, v);

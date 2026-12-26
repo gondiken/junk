@@ -376,7 +376,7 @@ public final class Play {
         Sounds.hear(app, m, this);
         for (Match.Event e : m.events) {
             switch (e.what) {
-                case Match.SHOT: shotFrame = reel.now; m.passWhite = 0; break;
+                case Match.SHOT: shotFrame = reel.now; if (!m.lesson) m.passWhite = 0; break;
                 case Match.HIT: kick = Math.max(kick, 0.5f * e.force); app.tick(0.7f * e.force); break;
                 case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) lungeAge = 0; break;
                 case Match.SAVE:
@@ -398,7 +398,7 @@ public final class Play {
                     if (e.what == Match.STEAL && e.side == 1 && e.force > 0.9f) count[KNOCKED]++;
                     if (e.side == 1 && m.passWhite > 0.4f && m.flying < 0.1f && e.force < 0.5f) count[WHITE]++;
                     if (m.passWhite > 0.5f && e.what == Match.STEAL && e.side == 1 && m.flying < 0.1f && e.force < 0.5f) once(1, "White ice slowed it", 3);
-                    m.passWhite = 0;
+                    if (!m.lesson) m.passWhite = 0;
                     break;
                 default:
             }
