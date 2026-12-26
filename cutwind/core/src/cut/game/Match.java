@@ -13,7 +13,7 @@ import cut.sim.Rhythm;
 
 /** One match: kites go up, lines cross, one is cut, and the next goes up, until one side has cut enough. */
 final class Match implements Duel.Ear {
-    static final int RISE = 0, FIGHT = 1, FALL = 2, OVER = 3;
+    static final int RISE = 0, FIGHT = 1, FALL = 2, OVER = 3, LOOK = 4;
     final Duel d;
     final Look[] looks;
     final Beast[] beasts;
@@ -26,6 +26,20 @@ final class Match implements Duel.Ear {
     /** Gives the first instructions; null when there are none to give. */
     Coach coach;
     int state = RISE;
+    /** A lesson instead of a match, or null. */
+    Drill drill;
+    /** Whether the coach explains how kites are cut. */
+    boolean told;
+    final Why why = new Why();
+    /** Why the last kite was cut, all such reasons so far, and how many looks back there have been. */
+    int reason;
+    final int[] reasons = new int[Why.ALL];
+    private int replays;
+    private Film film;
+    private float tapX, tapY;
+    /** The look back: the moment shown, where it stops, and how long it has stood there. */
+    float shownAt, stopAt, stood, decided = -1;
+    private float tapped = -1;
     float time, calm;
     /** Slow motion after a cut, and how far the view leans in on it. */
     float slow, punch, punchX, punchY, shake;
@@ -110,6 +124,8 @@ final class Match implements Duel.Ear {
         state = RISE;
         if (coach != null) coach.clear();
         time = 0;
+        why.fresh();
+        if (film != null) film.clear();
         for (int i = 0; i < n; i++) {
             Kite k = d.kites[i];
             stays[i] = !k.cut && again;
@@ -138,6 +154,11 @@ final class Match implements Duel.Ear {
     void touch(int what, int id, float x, float y) {
         int s = -1;
         for (int i = 0; i < 2; i++) if (finger[i] == id) s = i;
+        // A quick tap goes on; a finger that is still flying does not.
+        if (state == LOOK) {
+            if (what == App.DOWN) { tapped = time > 0.4f ? time : -1; tapX = x; tapY = y; }
+            else if (what == App.UP && tapped >= 0 && time - tapped < 0.3f && Math.abs(x - tapX) + Math.abs(y - tapY) < 0.3f) goOn();
+        }
         if (what == App.DOWN) {
             s = humans && x > d.wide / 2 ? 1 : 0;
             // A second finger takes over from the first.
@@ -175,6 +196,9 @@ final class Match implements Duel.Ear {
 
     /** How well the rival knows your next move: only if you repeat yourself, and never the first rivals. */
     float known() { return humans || d.kites[0].steady ? 0 : beat.sure; }
+
+    /** Whether a finger leads the first kite. */
+    boolean held() { return finger[0] >= 0; }
 
     void letGo() { finger[0] = finger[1] = -1; dash[0] = dash[1] = 0; }
 
@@ -235,6 +259,11 @@ final class Match implements Duel.Ear {
     // ---- Time ------------------------------------------------------------------------------------------------------------------------------------
 
     void step(float real) {
+        if (state == LOOK) { look(real); return; }
+        if (drill != null) {
+            drill.step(this, finger[0] >= 0, real);
+            real *= drill.pace;
+        }
         slow -= real;
         float dt = real * (slow > 0 ? 0.28f : 1);
         time += dt;
@@ -277,7 +306,7 @@ final class Match implements Duel.Ear {
                 for (int i = humans ? 2 : 1; i < n; i++) if (!d.kites[i].cut) {
                     pilots[i].awake = known();
                     beasts[i].smug = known() > 0.5f;
-                    pilots[i].fly(d, i, dt);
+                    if (drill == null || drill.kind == Drill.MOVES) pilots[i].fly(d, i, dt);
                 }
                 // A rival leaves a newcomer alone until the first touch.
                 if (!touched && !app.save.seen && !humans) d.kites[1].hold = false;
@@ -296,10 +325,12 @@ final class Match implements Duel.Ear {
             while (left > 1e-5f) {
                 float h = Math.min(left, Duel.STEP);
                 d.step(h);
+                if (state == FIGHT && !humans && drill == null) why.step(d, finger[0] >= 0, known(), h);
                 left -= h;
             }
-            if (state == FALL && time > (won[0] >= need || won[1] >= need ? 2.1f : 2.5f)) {
-                if (won[0] >= need || won[1] >= need) state = OVER;
+            if (state == FIGHT && told) remember();
+            if (state == FALL && time > (drill != null ? 1.5f : won[0] >= need || won[1] >= need ? 2.1f : 2.5f)) {
+                if (worth()) back(); else if (won[0] >= need || won[1] >= need) state = OVER;
                 else launch();
             }
         }
@@ -317,6 +348,8 @@ final class Match implements Duel.Ear {
             l.lookX = o == null ? me.vx : o.x - k.x;
             l.lookY = o == null ? me.vy : o.y - k.y;
             l.step(k, d.windX(k.x, k.y), d.windY(k.x, k.y), dt);
+            // Whoever knows your moves can do it with eyes shut, kite and all.
+            if (i > 0 && state == FIGHT && known() > 0.5f) l.blink = -0.05f;
             if (!k.cut) sky.drag(k.x, k.y, k.vx * dt, k.vy * dt, 0.34f);
             float reel = k.cut ? 9 : (k.vx * (k.x - k.hx) + k.vy * (k.y - k.hy)) / Math.max(1, k.length()) * 1.7f;
             beasts[i].step(dt, k.x, k.y, reel);
@@ -330,6 +363,70 @@ final class Match implements Duel.Ear {
             }
             darts(i, k, dt);
         }
+    }
+
+    // ---- Looking back ----------------------------------------------------------------------------------------------------------------------------
+
+    /** Keeps the last seconds. */
+    private void remember() {
+        if (film == null) film = new Film(n);
+        film.keep(d, fought, burst, burstOf, force, clink, known() > 0.5f);
+    }
+
+    /** A look back is worth it while a reason is new, or when it has cost two kites in this match; twice in a match at most. */
+    private boolean worth() {
+        if (!told || film == null || reason == Why.NONE || replays >= 2 || humans) return false;
+        boolean own = last == 1;
+        if (app.save.told[reason] >= (own ? 2 : 1) && !(own && reasons[reason] == 2)) return false;
+        decided = film.moment(reason);
+        return decided >= 0;
+    }
+
+    private void back() {
+        replays++;
+        app.save.told[reason]++;
+        state = LOOK;
+        time = 0;
+        stood = 0;
+        slow = shake = 0;
+        stopAt = decided;
+        shownAt = Math.max(film.first(), stopAt - 1.5f);
+        tapped = -1;
+        for (int i = 0; i < n; i++) { fade[i] = 0; keepX[i] = d.kites[i].x; keepY[i] = d.kites[i].y; keepCut[i] = d.kites[i].cut; }
+        film.show(d, shownAt, burst, burstOf, force, clink);
+        for (int i = 0; i < n; i++) looks[i].reset(d.kites[i].x, d.kites[i].y - 0.8f);
+        for (int i = 0; i < BITS; i++) bt[i] = 0;
+    }
+
+    private final float[] keepX = new float[3], keepY = new float[3];
+    private final boolean[] keepCut = new boolean[3];
+
+    private void look(float real) {
+        time += real;
+        punch += (0 - punch) * Math.min(1, real * 7);
+        if (shownAt < stopAt) shownAt = Math.min(stopAt, shownAt + real * 0.6f); else stood += real;
+        film.show(d, shownAt, burst, burstOf, force, clink);
+        for (int i = 0; i < n; i++) {
+            looks[i].step(d.kites[i], 0, 0, stood > 0 ? real * 0.15f : real * 0.6f);
+            if (i > 0) { beasts[i].smug = film.knew; if (film.knew) looks[i].blink = -0.05f; }
+            beasts[i].step(real, d.kites[i].x, d.kites[i].y, 0);
+        }
+        sky.step(real, 0.1f, 0.01f);
+        if (stood > 1.5f) goOn();
+    }
+
+    /** Ends the look back, by itself or by a touch. */
+    void goOn() {
+        if (state != LOOK) return;
+        for (int i = 0; i < n; i++) { Kite k = d.kites[i]; k.x = keepX[i]; k.y = keepY[i]; k.cut = keepCut[i]; k.vx = k.vy = 0; }
+        if (won[0] >= need || won[1] >= need) { state = OVER; for (Kite k : d.kites) if (k.cut) k.x = 99; } else launch();
+    }
+
+    /** Where the lines met at the moment shown, or null. */
+    float[] met() {
+        int q = -1;
+        for (int j = 1; j < n; j++) if (d.cross[j] && (q < 0 || burst[j] > burst[q])) q = j;
+        return q < 0 ? null : new float[]{d.atX[q], d.atY[q]};
     }
 
     private Kite nearest(int i) {
@@ -488,6 +585,7 @@ final class Match implements Duel.Ear {
         burstOf[pair] = o;
         Look l = looks[i];
         float from = (float) Math.sqrt((x - k.x) * (x - k.x) + (y - k.y) * (y - k.y));
+        if (drill != null) drill.strand(i == 0, by.y > k.y + 0.3f, left);
         if (left > 0) {
             l.wound[2 - left] = from;
             ink(x, y, 0.27f, by.team);
@@ -529,6 +627,8 @@ final class Match implements Duel.Ear {
         if (!gone && state == FIGHT) app.cut(by.team);
         if (!gone || state != FIGHT) return;
         won[by.team]++;
+        reason = humans || drill != null ? Why.NONE : by.team == 0 ? why.won() : why.lost();
+        reasons[reason]++;
         last = by.team;
         for (int q = 0; q < n; q++) if (d.kites[q].team == by.team) beasts[q].mood = 1;
         state = FALL;
@@ -561,12 +661,12 @@ final class Match implements Duel.Ear {
         // At the crossing, a burst in the colour of the line that cuts.
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
             float f = burst[i * n + j], c = clink[i * n + j];
-            if (c > 0.05f && f < 0.3f && state == FIGHT) {
+            if (c > 0.05f && f < 0.3f && (state == FIGHT || state == LOOK)) {
                 float x = d.atX[i * n + j], y = d.atY[i * n + j], a = (float) Math.floor(time * 20) * 0.9f;
                 art.shade(art.get("burst"), x + 0.04f, y - 0.05f, 0.3f * c, a, 1, 0x1c1420, 0.3f);
                 art.lay(art.get("burst"), plain, x, y, 0.3f * c, a, 1, 0xffffff, 0xffffff, 1);
             }
-            if (f < 0.05f || state != FIGHT) continue;
+            if (f < 0.05f || state != FIGHT && state != LOOK) continue;
             Look l = looks[burstOf[i * n + j]];
             float s = (0.55f + 0.5f * force[i * n + j]) * f * (1 + 0.14f * (float) Math.sin(time * 37)), x = d.atX[i * n + j], y = d.atY[i * n + j], a = (float) Math.floor(time * 16) * 0.7f;
             art.shade(art.get("burst"), x + 0.05f, y - 0.07f, s, a, 1, 0x1c1420, 0.3f);
