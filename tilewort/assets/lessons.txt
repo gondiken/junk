@@ -1,0 +1,52 @@
+lesson 0 0 Big takes small
+net 0 ...b./ab.../..... 4 A new plant takes every rival beside it that is not bigger. Take two at once!
+net 0 ab.../baa../b.a.b 2048 Plants grow with friends beside them. Plant next to yours, so that yours is the bigger one.
+net 0 .-bb./..a.b/.b.ba 128 Take as many as you can.
+lesson 1 0 Full bloom is safe
+net 0 ...a/b..a/b..a 64 With three friends beside it, a plant is in full bloom. Nobody can take it.
+net 0 ..a./.ba./.bba 8 Hold a tile. Rings show what they could take next. Find the tile without rings.
+net 0 -a..b/aa..b/a-..b 2 Find the tile without rings.
+lesson 3 0 Leave nothing to take
+net 0 ba../b..b/.aa. 32 More than one tile takes a plant here. After which one can they take nothing back?
+net 0 a.ba/.-ab/a... 2 Look at what you take. Then look for rings.
+net 0 ba-../ab-aa/b..b. 1024 Take two, and leave nothing to take back.
+lesson 4 0 Take, or stay safe?
+net 0 .b../.-.a/b.ab 32 Count both: what you take, and what they take back. Here the bigger take is a trap.
+net 0 ...a/-.aa/bb.b/..b. 512 Now a big take is worth it. Three for you, only one for them.
+net 0 .bba/..aa/bb.. 32 Take more than you give.
+lesson 7 0 Your corner can wait
+race 0 ..a./.-../bb-. 16 Buds mark tiles only you can get to. They stay yours. Plant where they could go too!
+race 0 .a.-./..-b./.a-b./a...- 24576 The tiles with buds can wait. Get to the others first.
+race 0 .bb-./-.-../...a. 16 Shut the way before they come through.
+lesson 10 0 Gold counts three
+race 0 ba../b*.b/.aa. 32 A tile with a gold rim counts as three. Get it before they do.
+race 0 ..b./.-a./..b-/a*b* 2048 Two gold tiles, and you may plant first.
+race 0 ..b../.*-ab/....b/-a.-b 64 Taking plants is good. What is better here?
+lesson 2 1 Creeper: two in a row
+use 1 a.../..bb/.... 4 The creeper plants two in a row. They count as friends at once.
+save 1 .a.b/.-aa/..../.bbb 1028 Special plants work once in a match. Here a plain plant is better. Keep yours for later.
+use 1 .b.b/b..a/-..-/...b 32 Now use the creeper. Two together take more.
+lesson 16 2 Dandelion: far away
+use 2 ...b/...b/-a.b 48 The dandelion plants two side by side, anywhere but not beside a rival. Get there first!
+save 2 ....b/....b/-.b.a 256 Not yet: a plain plant is better here.
+use 2 a.../..bb/.... 18 Now use it, to get ahead of them.
+lesson 21 3 Bramble: a big take
+use 3 ..bbb/-.b../.b.a. 160 The bramble takes every plant it touches, big or small. Only full bloom stops it.
+save 3 a..b/..../a--b 20 Nothing big to take here. Keep the bramble for later.
+use 3 ..-./.bba/bb.. 512 Now! Take as many as you can.
+lesson 5 4 Pine: never taken
+use 4 a.../..bb/.... 4 Nobody can ever take a pine, not even a lone one. Put it where they push in.
+save 4 ba.../b.-ba/..... 64 Here a plain plant does the job. Keep the pine.
+use 4 .b../b.-./-..a 32 Now you need a plant that stays.
+lesson 11 5 Graft: take just one
+use 5 .ab./.-../-... 4 The graft turns one rival plant into yours. Tap the plant. Full bloom is safe from it.
+save 5 .bb./...a/.a../.b.a 16416 A plain plant is better here. Keep the graft.
+use 5 ...-/.-a-/.bab 64 Now the graft gets what a plain plant cannot.
+lesson 31 6 Shears: cut, then plant
+use 6 a.../.bba/-.b- 64 The shears cut one plant, even in full bloom, and you still have your turn. Its friends shrink!
+save 6 .-../bba./bbb-/.a-- 1026 A plain plant is better here. Keep the shears.
+use 6 a.a./.bb./.b../.b.b 32 Cut the one that makes the others big.
+lesson 6 7 Lily: on the pond
+use 7 .ab./.-../bbo./.ao. 512 Only the lily grows on a pond. There it counts like any other friend.
+save 7 b.-./bboo/..a-/bbo. 256 Not yet: a plain plant is better here.
+use 7 oob.o/-..ba/a...o 8208 Now use the lily.

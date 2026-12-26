@@ -15,15 +15,18 @@ public final class App {
     // Places on the sheet of signs.
     static final int TAKE_BACK = 0, AGAIN = 1, GATE = 2, PLAY = 3, BACK = 4, PUZZLE = 5, TWO = 6, SHELF = 7, TUNE = 8, BELL = 9, BUZZ = 10,
         LEAVES = 11, TOOLS = 14, DOT = 15, BEAD = 16, MARK = 17, WREATH = 18, CUP = 19;
-    static final int INK = 0xf6ead0;
+    // Places on the coach's sheet.
+    static final int BEE = 0, BUD = 2, RING = 3, LENS = 4, SLAB = 5, TICK = 6;
+    static final int INK = 0xf6ead0, DARK_INK = 0x3a2418;
 
     final Platform platform;
     final Assets assets;
     public final Sound sound;
     public final Journey journey;
+    final Lessons lessons;
     Save save;
     Painter painter;
-    Sheet signs, seeds, gardeners, blooms;
+    Sheet signs, seeds, gardeners, blooms, coach;
     private final Map<String, Sheet> flowers = new LinkedHashMap<String, Sheet>(16, .75f, true);
     private Gl gl;
     Screen screen;
@@ -47,6 +50,7 @@ public final class App {
         this.platform = platform;
         this.assets = assets;
         journey = new Journey(assets.text("sprouts.txt"), assets.text("gardens.txt"), assets.text("puzzles.txt"));
+        lessons = new Lessons(assets.text("lessons.txt"));
         save = Save.read(platform.load());
         sound = new Sound(assets);
         sound.music = save.music;
@@ -64,9 +68,10 @@ public final class App {
             seeds = new Sheet(gl, assets, "seeds", 4, 2);
             gardeners = new Sheet(gl, assets, "gardeners", 4, 2);
             blooms = new Sheet(gl, assets, "blooms", 6, 5);
+            coach = new Sheet(gl, assets, "coach", 4, 2);
         } else {
             // The pages keep their sheets, so the same ones are filled again.
-            for (Sheet s : new Sheet[]{signs, seeds, gardeners, blooms}) s.load(gl);
+            for (Sheet s : new Sheet[]{signs, seeds, gardeners, blooms, coach}) s.load(gl);
             for (Sheet s : flowers.values()) s.load(gl);
         }
         painter.size(wide, high);
@@ -238,8 +243,14 @@ public final class App {
         return new HomeScreen(this);
     }
 
-    /** To a match, by way of the page for choosing seeds only when there are seeds to choose. */
+    /** To a match, with a lesson first when one is due. */
     Screen toward(Journey.Match m) {
+        Lessons.Lesson l = save.coach ? lessons.due(this, m) : null;
+        return l != null ? new LessonScreen(this, l, m) : straight(m);
+    }
+
+    /** To a match, by way of the page for choosing seeds only when there are seeds to choose. */
+    Screen straight(Journey.Match m) {
         return GateScreen.slots(this, m) > 0 ? new GateScreen(this, m, false) : new MatchScreen(this, m, 0, 0, "");
     }
 
@@ -262,6 +273,47 @@ public final class App {
     void item(Painter p, int kind, int item, float x, float y, float size, float alpha) {
         if (kind == Journey.FLOWER) p.motif(blooms, item, x, y, size, 0, 1, alpha, .6f);
         if (kind == Journey.SEED) p.motif(seeds, item - 1, x, y, size * .94f, 0, 1, alpha, .6f);
+    }
+
+    /** The coach, looking left or right, hovering or in full flight. */
+    void bee(Painter p, float x, float y, float size, boolean right, float busy, float alpha) {
+        float bob = 5 * (float) Math.sin(time * 2.6f), lean = .06f * (float) Math.sin(time * 1.7f);
+        boolean up = time * (4 + 9 * busy) % 1 < .5f;
+        p.soft(x + size * .06f, y + size * .22f, size * .40f, size * .30f, 0x000000, .32f * alpha);
+        p.motif(coach, BEE + (up ? 0 : 1), x, y + bob, right ? -size : size, size, lean, 1, alpha, .5f, 1, 1, 1);
+    }
+
+    /** A pale tile with a sentence on it in plain letters, between left and right; returns how many lines it took. */
+    int note(Painter p, String s, float x0, float y0, float x1, float y1, float left, float right, float size, float alpha) {
+        p.soft((x0 + x1) / 2 + 6, (y0 + y1) / 2 + 16, (x1 - x0) * .62f, (y1 - y0) * .72f, 0x000000, .40f * alpha);
+        p.slab(coach, SLAB, x0, y0, x1, y1, Math.min(56, (y1 - y0) * .4f), alpha);
+        java.util.List<String> lines = wrap(s, right - left, size);
+        while (lines.size() * size * 1.22f > y1 - y0 - 40) {
+            size *= .94f;
+            lines = wrap(s, right - left, size);
+        }
+        float step = size * 1.22f, y = (y0 + y1) / 2 - (lines.size() - 1) * step / 2 + size * .34f;
+        for (String l : lines) {
+            p.print(l, left, y, size, 0, DARK_INK, alpha);
+            y += step;
+        }
+        return lines.size();
+    }
+
+    private java.util.List<String> wrap(String s, float width, float size) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        for (String part : s.split("\n")) {
+            String line = "";
+            for (String w : part.split(" ")) {
+                String longer = line.length() == 0 ? w : line + " " + w;
+                if (line.length() > 0 && painter.print.width(longer) * size > width) {
+                    out.add(line);
+                    line = w;
+                } else line = longer;
+            }
+            out.add(line);
+        }
+        return out;
     }
 
     void store() {

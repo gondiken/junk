@@ -92,6 +92,15 @@ public final class Mind {
         return list[0];
     }
 
+    /** The value of a move for the side that makes it, reading some moves on; the smallest number if there was too much to read. */
+    public int value(Garden g, int move, int depth) {
+        for (int i = 0; i < stack.length; i++) stack[i] = new Garden(g);
+        seen = 0;
+        out = false;
+        int s = child(1, stack[0], move, depth, -BOUND, BOUND);
+        return out ? Integer.MIN_VALUE : s;
+    }
+
     /** The value of the position for the side to move, in points of the final count, if it can be read to the end. */
     public int solve(Garden g, int depth) {
         for (int i = 0; i < stack.length; i++) stack[i] = new Garden(g);

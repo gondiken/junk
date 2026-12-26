@@ -20,6 +20,20 @@ goes easier on you the next time.
 The game teaches the rest without text too: holding a finger on a tile shows what the move will do before it is made, and every
 seed plays its own small scene when touched on the shelf or before a match.
 
+## The coach
+
+A bee teaches the basic strategy in 13 short lessons (`assets/lessons.txt`): six ideas, and when to use each special plant.
+Every lesson garden has one good answer, the rival really replies, and `./check.sh` proves the answers. A lesson comes before
+a match when it is due, at most one at a time, and all can be played again on the coach's page.
+
+- The ideas were measured first: a player who leaves nothing to take back beats one who does not in four of five matches,
+  while always planting close together does not help.
+- In matches, rings show plants the rival could take back, and buds mark tiles nobody else can get to.
+- Afterwards the coach counts what was taken and shows the turn that could most clearly have been better. A better move is only
+  named if reading ahead bears it out (`Review`).
+- The switch is on the coach's page, in the settings and beside your flower during a match. Puzzles, two-player matches and
+  the first five gardens stay without help.
+
 There are 8 gardens with 40 matches, 48 end-of-match puzzles and two-player matches on one phone. Every match won brings
 something: 19 flowers, 7 glazes, 7 tile faces, 7 seeds, each shown before the match. No timers, payments or chance.
 

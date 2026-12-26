@@ -11,8 +11,10 @@ public final class Painter {
     public final Gl gl;
     private final int[] program = new int[5], view = new int[5], tilt = new int[5];
     private final int tone, glazes, bed, buffer;
-    private final int shape, crackle, clay, letters;
-    public final Font font;
+    private final int shape, crackle, clay, letters, printed;
+    /** The ornate lettering for names, and a plain one, easy to read, for sentences. */
+    public final Font font, print;
+    private int lettering;
     private final float[] data = new float[1 << 16];
     private int length, kind = -1;
     private Sheet sheet;
@@ -59,6 +61,9 @@ public final class Painter {
         Picture field = assets.picture("font.png");
         letters = gl.texture(field, false);
         font = new Font(assets.text("font.txt"), field);
+        field = assets.picture("print.png");
+        printed = gl.texture(field, false);
+        print = new Font(assets.text("print.txt"), field);
         buffer = gl.buffer();
         set(BARE, 0xf3ead6, 0xcdb890);
         set(MINE, 0xc23a22, 0x6d130e);
@@ -143,13 +148,14 @@ public final class Painter {
             gl.bind(0, sheet.paint);
             gl.bind(1, sheet.slope);
         }
+        if (kind == TEXT) gl.bind(5, lettering);
         gl.stream(buffer, data, length, sizes);
         gl.drawTriangles(length / stride);
         length = 0;
     }
 
     private void want(int k, Sheet s) {
-        if (k != kind || s != sheet || length + 120 > data.length) {
+        if (k != kind || s != sheet || length + 540 > data.length) {
             flush();
             kind = k;
             sheet = s;
@@ -235,14 +241,39 @@ public final class Painter {
         }
     }
 
+    /** A motif stretched over a box: its corners keep their shape, only the middle grows. */
+    public void slab(Sheet s, int cell, float x0, float y0, float x1, float y1, float corner, float alpha) {
+        if (alpha <= 0) return;
+        want(MOTIF, s);
+        float cu = 1f / s.columns, cv = 1f / s.rows, u = (cell % s.columns) * cu, v = (cell / s.columns) * cv;
+        float[] xs = {x0, x0 + corner, x1 - corner, x1}, ys = {y0, y0 + corner, y1 - corner, y1}, at = {.012f, .24f, .76f, .988f};
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) for (int i = 0; i < 6; i++) {
+            int k = i < 3 ? i : i == 3 ? 0 : i - 2, a = c + (k == 0 || k == 3 ? 0 : 1), b = r + (k < 2 ? 0 : 1);
+            put(xs[a], ys[b], u + at[a] * cu, v + at[b] * cv);
+            four(1, 1, 1, alpha);
+            four(1, 1, 0, .25f);
+        }
+    }
+
     public float text(String s, float x, float y, float size, float align, int colour, float alpha) {
         return text(s, x, y, size, align, colour, alpha, 1);
     }
 
     /** Writes a line with its base at y; align 0 left, .5 middle, 1 right. Returns its width. */
     public float text(String s, float x, float y, float size, float align, int colour, float alpha, float relief) {
+        return write(font, letters, s, x, y, size, align, colour, alpha, relief);
+    }
+
+    /** Writes a line in the plain lettering. */
+    public float print(String s, float x, float y, float size, float align, int colour, float alpha) {
+        return write(print, printed, s, x, y, size, align, colour, alpha, 0);
+    }
+
+    private float write(Font font, int picture, String s, float x, float y, float size, float align, int colour, float alpha, float relief) {
         float width = font.width(s) * size;
         x -= width * align;
+        if (kind == TEXT && lettering != picture) flush();
+        lettering = picture;
         want(TEXT, null);
         float r = (colour >> 16 & 255) / 255f, g = (colour >> 8 & 255) / 255f, b = (colour & 255) / 255f;
         float sharp = size * k / 60 * 18;

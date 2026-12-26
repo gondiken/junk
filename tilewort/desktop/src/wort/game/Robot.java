@@ -174,6 +174,13 @@ public final class Robot {
                 Key k = m.on.shown ? m.on : m.again.shown ? m.again : null;
                 if (k != null && c.nextInt(2) == 0) r.tap(k.x, k.y);
                 else r.tap(60 + c.nextInt(960), m.railY + 150 + c.nextInt((int) (m.bottomY - m.railY - 350)));
+            } else if (s instanceof LessonScreen) {
+                // Random touches in a lesson too; now and then the way out.
+                LessonScreen l = (LessonScreen) s;
+                float y = t.app.painter.h - t.app.bottom - 142;
+                if (l.state == LessonScreen.RIGHT) r.tap(540, y);
+                else if (c.nextInt(25) == 0) r.tap(940, y);
+                else r.tap(60 + c.nextInt(960), 560 + c.nextInt((int) y - 760));
             } else t.app.back();
             Save v = t.app.save;
             if (Integer.bitCount(v.sprouts) > sprouts) log.append(String.format("  tiny %d at %.0f s", ++sprouts, clock));
@@ -182,8 +189,92 @@ public final class Robot {
         System.out.println(log + "  lost " + lost + "  touches " + r.touches);
     }
 
-    /** Arguments: first match, end, width, height, and a folder for pictures. Numbers from 100 mean puzzles. Or: beginner, first, end. */
+    /** A pupil in a lesson: gives the right answers, or a wrong one first each time. It must get through both ways. */
+    private static void lesson(int number, boolean slip, String out) throws IOException {
+        Tour t = new Tour(540, 1200, "won=1\nsprouts=31\n");
+        Robot r = new Robot(t, number);
+        t.run(.5);
+        t.app.go(new LessonScreen(t.app, t.app.lessons.all.get(number), null));
+        t.run(1.5);
+        LessonScreen s = (LessonScreen) r.screen();
+        StringBuilder log = new StringBuilder(s.lesson.name + (slip ? ", with slips" : ""));
+        int step = 0, misses = 0, shot = 0;
+        double time = 0;
+        for (int i = 0; i < 4000 && r.screen() == s; i++) {
+            t.pass(.05);
+            time += .05;
+            Thread.yield();
+            if (s.step != step) {
+                step = s.step;
+                misses = 0;
+            }
+            if (s.state == LessonScreen.RIGHT) {
+                log.append("\n   ").append(s.words.replace("\n", " "));
+                t.run(.3);
+                if (out != null) t.picture(out + number + (slip ? "s" : "r") + shot++ + ".png");
+                r.tap(540, t.app.painter.h - t.app.bottom - 142);
+                t.pass(.6);
+                continue;
+            }
+            if (s.state == LessonScreen.WRONG) {
+                log.append("\n      slip: ").append(s.words.replace("\n", " "));
+                t.run(.3);
+                if (out != null) t.picture(out + number + "s" + shot++ + ".png");
+                misses++;
+                t.pass(.6);
+                r.tap(540, 1000);
+                t.pass(.6);
+                continue;
+            }
+            if (s.state != LessonScreen.ASK || s.view.busy()) {
+                sleep();
+                continue;
+            }
+            t.pass(.4);
+            int seed = s.now.kind == Lessons.USE ? s.now.seed : 0, tile = Long.numberOfTrailingZeros(s.now.right);
+            if (slip && misses < 2) {
+                // Another tile, or for a special plant the other way of planting.
+                long wrong = s.game.targets(0, 0) & ~s.now.right;
+                if (s.now.kind == Lessons.SAVE && misses == 0) {
+                    seed = s.now.seed;
+                    wrong = s.game.targets(0, seed);
+                } else seed = 0;
+                if (misses == 1) wrong = Long.highestOneBit(wrong);
+                if (wrong != 0) tile = Long.numberOfTrailingZeros(wrong);
+            }
+            float x = s.view.tileX(tile), y = s.view.tileY(tile);
+            if (seed > 0) r.drag(540, t.app.painter.h - t.app.bottom - 142, x, y + 96);
+            else {
+                if (out != null) {
+                    t.touch(App.DOWN, x, y);
+                    t.run(.5);
+                    t.picture(out + number + (slip ? "s" : "r") + shot++ + ".png");
+                    t.touch(App.CANCEL, x, y);
+                    t.pass(.3);
+                }
+                r.tap(x, y);
+            }
+        }
+        if (r.screen() == s) throw new IllegalStateException("Lesson does not end: " + log);
+        if ((t.app.save.learnt >> number & 1) == 0) throw new IllegalStateException("Lesson was not kept: " + log);
+        System.out.println(log + String.format("  (%.0f s)", time));
+    }
+
+    private static void sleep() {
+        try {
+            Thread.sleep(2);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Arguments: first match, end, width, height, and a folder for pictures. Numbers from 100 mean puzzles. Or: beginner, first, end; or lessons, a folder or -, and 0 to 2 for a third of them. */
     public static void main(String[] a) throws IOException {
+        if (a[0].equals("lessons")) {
+            for (int i = 0; i < 13; i++) for (boolean slip : new boolean[]{false, true})
+                if (a.length < 3 || Integer.parseInt(a[2]) == i % 3) lesson(i, slip, a[1].equals("-") ? null : a[1]);
+            return;
+        }
         if (a[0].equals("beginner")) {
             for (int i = Integer.parseInt(a[1]); i < Integer.parseInt(a[2]); i++) beginner(i);
             return;

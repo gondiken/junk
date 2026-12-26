@@ -1,11 +1,12 @@
-"""Makes the distance-field picture of the lettering from the Milonga font file."""
+"""Makes the distance-field picture of a lettering from its font file: font.py FILE OUT [NAME]."""
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
 
 src, out = sys.argv[1:3]
-CHARS = ''.join(chr(c) for c in range(33, 127)) + '×·–’éüöşçğı'
+name = sys.argv[3] if len(sys.argv) > 3 else 'font'
+CHARS = ''.join(chr(c) for c in range(33, 127)) + ('×·–’éüöşçğı' if name == 'font' else '’')
 K, S, PAD, W = 6, 60, 9, 1024
 f = ImageFont.truetype(src, S * K)
 base = f.getmetrics()[0]
@@ -26,6 +27,6 @@ for c in CHARS:
     # code, place on the sheet, offset from the pen on the base line, advance; the last five in letter heights
     lines.append(f'{ord(c)} {x} {y} {w} {h} {(b[0] / K - PAD) / S:.4f} {((b[1] - base) / K - PAD) / S:.4f} {f.getlength(c) / K / S:.4f}')
     x, tall = x + w, max(tall, h)
-Image.fromarray(sheet[:512] if y + tall <= 512 else sheet).save(f'{out}/font.png')
-open(f'{out}/font.txt', 'w').write('\n'.join(lines) + '\n')
+Image.fromarray(sheet[:512] if y + tall <= 512 else sheet).save(f'{out}/{name}.png')
+open(f'{out}/{name}.txt', 'w').write('\n'.join(lines) + '\n')
 print(y + tall)
