@@ -458,15 +458,17 @@ public final class Play extends Scene implements Pile.Listener {
     private ArrayList<Body> peekers = new ArrayList<Body>();
     private ArrayList<Integer> ways = new ArrayList<Integer>();
     private Pile.Forecast forecast;
+    private float castX, castY, castA, restX = 99, restY, restA;
     /** A few steps in each frame, so that the finger is never held up. */
     private void foresee() {
-        if (forecast == null) forecast = new Pile.Forecast(pile, held, hx, hy, ha);
-        boolean known = forecast.run(18);
-        if (!known && !forecast.landed()) return;
-        ways.clear(); peekers = forecast.woken(ways);
-        if (known) forecast = null;
+        if (forecast == null) { forecast = new Pile.Forecast(pile, held, hx, hy, ha); castX = hx; castY = hy; castA = ha; }
+        if (!forecast.run(20)) return;
+        ArrayList<Integer> w = new ArrayList<Integer>(); ArrayList<Body> who = forecast.woken(w); forecast = null;
+        // The pile sways a little by itself: while the finger rests, one that may wake stays warned, so that nothing blinks.
+        if (Math.abs(castX - restX) + Math.abs(castY - restY) + Math.abs(castA - restA) > 0.06f) { restX = castX; restY = castY; restA = castA; peekers.clear(); ways.clear(); }
+        for (int i = 0; i < who.size(); i++) if (!peekers.contains(who.get(i))) { peekers.add(who.get(i)); ways.add(w.get(i)); }
     }
-    private void blind() { peeking = false; peekers.clear(); ways.clear(); forecast = null; }
+    private void blind() { peeking = false; peekers.clear(); ways.clear(); forecast = null; restX = 99; }
     /** Where those awake would go if they jumped now: worked out once a turn, for each by its place in line. */
     private boolean traced;
     private float tracedAt;
