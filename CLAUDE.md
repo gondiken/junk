@@ -13,6 +13,7 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `dive-in-style/`: Android cliff-diving game, painted like a Greek vase. Hold to spin, let go to enter the water straight.
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
 - `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
+- `far-post/`: "Freekick in Style", native Android free-kick game, offline and free of purchases. Built with `build.sh`, no Gradle.
 - `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
 - `quiet-court/`: "Tennis in Style", a native Android swipe tennis game, offline. Built with Ubuntu packages only, no Android SDK.
 - `kickabout/`: "Road to Cup", a native Android football game, offline and free of purchases. Built with `build.sh`, no Gradle.
