@@ -29,6 +29,8 @@ public final class Top {
     public double strain;
     /** How weary of striking, 0 to 1.7. */
     public double tired;
+    /** How long it still reels from a blow it had no room to take. */
+    public double dazed;
     /** Energy after the last step (below -1: not known), what the bent surface could hold, and what it does hold. */
     double had = -9, bent, lent;
 
@@ -36,6 +38,20 @@ public final class Top {
     public boolean out, down, onFoot;
     public double scraped, downFor, age;
     public int id;
+    /** The last real blow it took: when (in its own age), from whom, how hard, and whether the edge was close behind it. */
+    public double struckAt = -9, struckHard; public int struckBy = -1; public boolean struckOpen;
+    /** Whether that blow was a strike: whoever dealt it had thrown itself forward just before. */
+    public boolean struckByLeap;
+    /** Strikes of this top that landed on another one, and those with the edge open behind it; each leap counts once. */
+    public int landed, golden;
+    /** Leaps that touched another top at all. */
+    public int met; private double metAt = -9, landedAt = -9, goldenAt = -9;
+    void meets() { if (age - leaptAt < 0.5 && metAt != leaptAt) { metAt = leaptAt; met++; } }
+    void lands(boolean open) { if (landedAt != leaptAt) { landedAt = leaptAt; landed++; } if (open && goldenAt != leaptAt) { goldenAt = leaptAt; golden++; } }
+    /** When it last threw itself forward, in its own age. */
+    public double leaptAt = -9;
+    /** When it went over the rim or fell down, in its own age. */
+    public double goneAt = -9;
 
     public static final double FULL = 300;
 
@@ -62,6 +78,6 @@ public final class Top {
         a[0] = 0; a[1] = 0; a[2] = 1;
         l[0] = 0; l[1] = 0; l[2] = i3 * spin * hand;
         steer = thrust = out = down = false;
-        had = -9; lent = 0; push = tired = strain = scraped = downFor = age = 0;
+        had = -9; lent = 0; struckAt = leaptAt = goneAt = -9; struckBy = -1; struckHard = 0; struckOpen = struckByLeap = false; metAt = landedAt = goldenAt = -9; push = tired = dazed = strain = scraped = downFor = age = 0;
     }
 }
