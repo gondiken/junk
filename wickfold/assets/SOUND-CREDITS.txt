@@ -1,0 +1,97 @@
+Sounds in Shadow Shepherd
+=========================
+
+Dog, goat, goose, wolf, birds, feet, water, cloth, bell, dulcimer, plucked fiddle, frame drum, darbuka, tambourine, one of the sheep
+  Made from sounds of "earshot" (npm @storytype/sounds-earshot), MIT, by Leon Lin, which are renderings of these recordings or
+  earshot's own:
+
+  - "Impatient finger tapping #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html>
+  - "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-3-s2423.html>
+  - "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-4-s2424.html>
+  - "dedotoca mesa / fingers touching table .wav" by Churrumaki (CC0 1.0), <https://freesound.org/people/Churrumaki/sounds/563818/>
+  - VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>
+  - "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE>
+  - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>
+  - "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441>
+  - "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html>
+  - Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>
+  - "impact-sounds/footstep_grass_001" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/impact-sounds>
+  - "Tiny Splash (by dslrguide)" by dslrguide (CC0 1.0), <https://freesound.org/people/dslrguide/sounds/321490>
+  - "Splash-eau-goudron1.wav (by rombart)" by rombart (CC0 1.0), <https://freesound.org/people/rombart/sounds/186748>
+  - "Bear Angry Growl" by celldroid (CC0 1.0), <https://freesound.org/people/celldroid/sounds/763026/>
+  - "Goose Honks - Multiple" by el_boss (CC0 1.0), <https://freesound.org/people/el_boss/sounds/740196/>
+  - "Sheep #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/sheep-5-s2347.html>
+  - "Sheep #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/sheep-1-s2343.html>
+  - "Dwarf goat bleating" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/dwarf-goat-bleating-s0880.html>
+  - "Bleating Goat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/bleating-goat-1-s0279.html>
+  - "Barking Dog #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-dog-2-s2954.html>
+  - "Old dog barking #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/old-dog-barking-2-s2353.html>
+  - "Single Dog Bark" by kwahmah_02 (CC0 1.0), <https://freesound.org/people/kwahmah_02/sounds/277058/>
+  - "Carrion Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/carrion-crow-2-s3462.html>
+  - "Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/crow-2-s2765.html>
+  - "Crow #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/crow-1-s2764.html>
+  - "Tawny Owl #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/tawny-owl-1-s1763.html>
+  - "22_Lobo_aullando.wav" by JoseAgudelo (CC0 1.0), <https://freesound.org/people/JoseAgudelo/sounds/472402/>
+  - "Robin #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-5-s1671.html>
+  - "Robin #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-7-s1673.html>
+  - "Robin #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-1-s1667.html>
+  - "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html>
+  - "Jumping on Grass #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-1-s1839.html>
+  - "Jumping on grass #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-grass-2-s1840.html>
+
+Three of the sheep
+  From "game-sound-effects" (npm), CC0 1.0, collected from authors on OpenGameArt.
+
+Nylon guitar, flute, contrabass
+  Notes from "tonejs-instruments" by Nicholaus P. Brosowsky (npm tonejs-instrument-*-mp3 by Makefully Studios, MIT).
+  The samples are under Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/ .
+  Changed here: shortened, lowered to 24 kHz mono, evened out in loudness, and tuned between notes while playing.
+
+The tunes were written for this game.
+
+Licence of earshot
+------------------
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
