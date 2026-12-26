@@ -1,7 +1,7 @@
 package bone.sim;
 
 /** How a team plays. Everything a rival is good or bad at is one of these numbers. */
-public final class Style {
+public final class Style implements Cloneable {
     /** Feet: 1 is all a kind has. */
     public float feet = 0.85f;
     /** Seconds between two decisions. */
@@ -55,4 +55,22 @@ public final class Style {
     public Style range(float v) { range = v; return this; }
     public Style lane(float v) { lane = v; return this; }
     public Style draw(float v) { draw = v; return this; }
+
+    /** The same team taking it easy: the way it plays stays, but its feet, its hands and its keeper are slower. */
+    public Style gentle() {
+        Style s;
+        try { s = (Style) clone(); } catch (CloneNotSupportedException e) { throw new AssertionError(e); }
+        s.feet = feet * 0.72f;
+        s.think = think + 0.45f;
+        s.press = press * 0.3f;
+        s.greed = greed - 0.2f;
+        s.eyes = eyes * 0.6f;
+        s.quick = quick * 0.70f;
+        s.slow = slow + 0.09f;
+        s.read = read * 0.3f;
+        s.glove = glove * 0.7f;
+        s.draw = draw + 0.2f;
+        s.helps = Math.max(helps, 0.8f);
+        return s;
+    }
 }

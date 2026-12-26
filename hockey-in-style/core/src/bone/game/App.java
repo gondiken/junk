@@ -233,7 +233,7 @@ public final class App {
         save.begun = true;
         keep();
         Style home = home();
-        Match m = new Match(rink(match), save.kinds(), t.kinds, home, t.style, PERIOD, match * 97 + save.tries[match] * 13 + seed);
+        Match m = new Match(rink(match), save.kinds(), t.kinds, home, save.gentle ? t.style.gentle() : t.style, PERIOD, match * 97 + save.tries[match] * 13 + seed);
         show(MATCH);
         play = new Play(this, world, m, place, Gear.team(save), Gear.rival(save, t.coat), Gear.puck(save.worn[Gear.PUCK]), Gear.keeper(save));
         play.wide = save.wide ? 1.25f : 1.05f;
@@ -356,7 +356,7 @@ public final class App {
             case CUT: return "They cut out " + c[Play.CUT] + " passes. A red ring means: he is in the way.";
             case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
-            case 3: return "They came through too easily. Stay between them and your goal.";
+            case 3: return "They came through too easily. Get in front of him, then lunge.";
             case 4: return c[Play.MISSED] + " lunges from too far away. Wait until he is close.";
             case 5: return "Their keeper dropped " + c[Play.LOOSE] + " pucks. Be there and shoot again.";
             default: k = c[Play.KNOCKED]; return k + " times knocked off the puck. Turn round when they lean.";
@@ -394,7 +394,7 @@ public final class App {
             case CUT: return "Wait until the red ring is gone";
             case 1: return "Pass across before you shoot";
             case 2: return "Pass over black ice";
-            case 3: return "Stay between them and your goal";
+            case 3: return "Get in front of him, then lunge";
             case 4: return "Lunge only when he is close";
             case 5: return "Shoot again after a save";
             default: return "Turn right round when they lean back";
@@ -805,10 +805,10 @@ public final class App {
         String s = save.won[match] ? save.crown[match] ? "Crown won" : "Win by 3 for the crown" : p >= 0 ? "Win: " + (Gear.ALL[p].type == Gear.PIECE ? "the " : "") + Gear.ALL[p].name + (Gear.ALL[p].type == Gear.PIECE ? " joins you" : " " + Gear.TYPE[Gear.ALL[p].type].toLowerCase(java.util.Locale.ROOT)) : "Win: the whole road";
         s = s.replace("Shield keeper", "Shield");
         if (p >= 0 && Gear.ALL[p].type == Gear.STAIN && !save.won[match]) s = "Win: " + Gear.ALL[p].name + " stain";
-        float l = Math.min(820, u.width(false, s, 48)) + 130;
-        u.tablet("bone", 500 - l / 2, y, l, 92, 1);
-        u.sign(save.won[match] || p < 0 ? "crown" : "tick", 500 - l / 2 + 54, y + 46, 26, 0xA86A10, 1);
-        u.fit(false, s, 500 - l / 2 + 96, y + 47, 48, 820, 0, Ui.INK, 1);
+        u.tablet("bone", 40, y, 530, 96, 1);
+        u.sign(save.won[match] || p < 0 ? "crown" : "tick", 92, y + 48, 26, 0xA86A10, 1);
+        u.fit(false, s, 132, y + 49, 48, 408, 0, Ui.INK, 1);
+        gentle("gentle", 590, y, 370, 96);
         // What they do, and what helps.
         y -= 270;
         u.tablet("bone", 40, y, 920, 244, 1);
@@ -828,6 +828,13 @@ public final class App {
             String nw = match == 0 ? "Pond rules: three a side, no offside" : Places.NEWS[match / Places.EACH];
             news(u, nw, y);
         }
+    }
+
+    /** The switch for easier rivals: open to see, and free to change at any time. */
+    private void gentle(String id, float x, float y, float w, float h) {
+        if (button(id, save.gentle ? "amber" : "bone", x, y, w, h)) { save.gentle = !save.gentle; keep(); }
+        ui.sign("swap", x + 52, y + h / 2, 24, Ui.INK, 1);
+        ui.fit(false, save.gentle ? "Rivals: gentle" : "Rivals: normal", x + 88, y + h / 2 + 1, 46, w - 126, 0, Ui.INK, 1);
     }
 
     private static void news(Ui u, String s, float y) {
@@ -911,6 +918,7 @@ public final class App {
             u.tablet("amber", 140, y - 110, 720, 92, 1);
             u.fit(false, "Match " + (ahead + 1) + " is open now too", 500, y - 62, 48, 660, 1, Ui.INK, 1);
         }
+        if (!on) gentle("gentler", 300, y - (past ? 220 : 110), 400, 96);
         if (crownNow) {
             u.tablet("amber", 220, y - 110, 560, 92, 1);
             u.sign("crown", 286, y - 64, 30, Ui.INK, 1);

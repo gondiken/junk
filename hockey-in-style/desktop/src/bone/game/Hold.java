@@ -2,7 +2,7 @@ package bone.game;
 
 import bone.sim.*;
 
-/** Against the teams the coach says it about: is staying between the puck and the goal (-Ddef=3) better than chasing (-Ddef=1) or standing in the pass (-Ddef=4 or 5, -Df= how far over)? */
+/** Against the teams the coach says it about: is staying between the puck and the goal (-Ddef=3), or coming from there to lunge (-Ddef=7), better than chasing (-Ddef=1) or standing in the pass (-Ddef=4 or 5, -Df= how far over)? */
 public final class Hold {
     public static void main(String[] a) {
         int n = a.length > 0 ? Integer.parseInt(a[0]) : 20;

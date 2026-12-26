@@ -6,9 +6,11 @@ import java.util.ArrayDeque;
 /**
  * How hard are the teams for somebody with ordinary hands? The learner, but everything it does comes a quarter of a second late and its
  * swipes go up to eight degrees astray. Human matches: wins against every team. Human matches from to: also with these teams made better or worse.
+ * -Dlate=0.5 -Dastray=22 are the hands of a small child, -Dgentle=true is the switch for gentle rivals.
  */
 public final class Human {
-    static final float LATE = 0.25f, ASTRAY = 8, REST = 0.25f;
+    static final float LATE = Float.parseFloat(System.getProperty("late", "0.25")), ASTRAY = Float.parseFloat(System.getProperty("astray", "8")), REST = 0.25f;
+    static final boolean GENTLE = Boolean.getBoolean("gentle");
 
     static final class Hands extends Robots.Hand {
         private static final class Plan { float when, x, z, hard; int state; Skater mate; boolean right; }
@@ -79,7 +81,7 @@ public final class Human {
     static int wins(Rivals.Team t, int i, int n) {
         int won = 0;
         for (int s = 1; s <= n; s++) {
-            Match m = new Match(Places.rink(i / 6, i % 6), Robots.three(i), t.kinds, App.home(), t.style, App.PERIOD, s * 131 + i);
+            Match m = new Match(Places.rink(i / 6, i % 6), Robots.three(i), t.kinds, App.home(), GENTLE ? t.style.gentle() : t.style, App.PERIOD, s * 131 + i);
             Hands h = new Hands(m, s + i);
             while (m.state != Match.OVER && m.tick < 84000) {
                 h.run(1 / 60f);

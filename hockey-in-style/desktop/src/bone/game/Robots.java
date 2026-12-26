@@ -151,6 +151,12 @@ public final class Robots {
                 float ex = m.px + gx / l * 1.5f + c.vx * 0.25f - me.x, ez = m.pz + gz / l * 1.5f + c.vz * 0.25f - me.z;
                 if (d < 1.9f && wait < 0 && U.len(gx, gz) < 12) { wait = 1.4f; flick(m.px + c.vx * 0.15f - me.x, m.pz + c.vz * 0.15f - me.z, 0.5f); return; }
                 if (U.len(ex, ez) < 0.3f) m.steerX = m.steerZ = 0; else steer(ex, ez);
+            } else if (m.carrier != null && m.carrier.side == 1 && DEF == 7) {
+                // Comes at him from the side of our goal, and lunges as soon as he is close.
+                Skater c = m.carrier;
+                float gx = -m.px, gz = m.rink.goal - m.pz, l = Math.max(0.1f, U.len(gx, gz)), d = U.len(m.px - me.x, m.pz - me.z), t = Math.min(0.7f, d / 9), k = Math.min(1.0f, d * 0.4f);
+                steer(m.px + gx / l * k + c.vx * t - me.x, m.pz + gz / l * k + c.vz * t - me.z);
+                if (d < 2.2f && wait < 0) { wait = 0.9f; flick(m.px - me.x, m.pz - me.z, 0.5f); }
             } else if (m.carrier != null && m.carrier.side == 1 && m.carrier.z > -2) {
                 // Between the two, or out to the one with the puck when nobody else is near it.
                 Skater c = m.carrier, o = null;

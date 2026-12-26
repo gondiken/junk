@@ -17,6 +17,8 @@ public final class Save {
     /** What the coach said last, so that he does not repeat himself. */
     public int lastAdvice = -1;
     public boolean wide;
+    /** Rivals who take it easy, for as long as the player wants. */
+    public boolean gentle;
 
     public Save() { for (int i : Gear.FIRST) owned[i] = true; }
 
@@ -64,7 +66,7 @@ public final class Save {
         numbers(s, "line", line);
         bits(s, "learnt", learnt);
         bits(s, "passed", passed);
-        bits(s, "set", new boolean[]{sound, music, coach, begun, wide});
+        bits(s, "set", new boolean[]{sound, music, coach, begun, wide, gentle});
         numbers(s, "advice", new int[]{lastAdvice});
         return s.toString();
     }
@@ -101,6 +103,7 @@ public final class Save {
                     if (k == 2) coach = on;
                     if (k == 3) begun = on;
                     if (k == 4) wide = on;
+                    if (k == 5) gentle = on;
                 }
             }
         }
