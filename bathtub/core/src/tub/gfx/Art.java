@@ -132,10 +132,16 @@ public final class Art {
     }
     /** Words broken into lines and centred on x; y is the middle of them all. Gives the height. */
     public float words(String t, float x, float y, float size, float wide, int colour, boolean draw) {
-        java.util.List<String> l = new java.util.ArrayList<String>(); String line = "";
-        for (String q : t.split(" ")) { String n = line.isEmpty() ? q : line + " " + q; if (measure(n, size) > wide && !line.isEmpty()) { l.add(line); line = q; } else line = n; }
-        l.add(line); float at = y - (l.size() - 1) * size * LINE / 2;
+        java.util.List<String> l = lines(t, size, wide);
+        // No single word on the last line: as narrow as the same number of lines allows.
+        if (l.size() > 1) for (float n = wide * 0.95f; n > wide * 0.5f; n -= wide * 0.05f) { java.util.List<String> m = lines(t, size, n); if (m.size() > l.size()) break; l = m; }
+        float at = y - (l.size() - 1) * size * LINE / 2;
         if (draw) for (String q : l) { word(q, x, at, size, 0.5f, colour); at += size * LINE; }
         return l.size() * size * LINE;
+    }
+    private java.util.List<String> lines(String t, float size, float wide) {
+        java.util.List<String> l = new java.util.ArrayList<String>(); String line = "";
+        for (String q : t.split(" ")) { String n = line.isEmpty() ? q : line + " " + q; if (measure(n, size) > wide && !line.isEmpty()) { l.add(line); line = q; } else line = n; }
+        l.add(line); return l;
     }
 }

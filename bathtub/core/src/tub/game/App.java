@@ -214,7 +214,7 @@ public final class App {
     static String called(String t) { return CALLED.containsKey(t) ? CALLED.get(t) : t; }
     String question(Night n) {
         if (!n.says.isEmpty() && n.says.contains("~")) return n.says.substring(n.says.indexOf('~') + 1).trim();
-        if (n.kind == Night.QUIET) return "Take it to the attic. Leave no trace.";
+        if (n.kind == Night.QUIET) return "Take " + (n.things.size() > 1 ? "them" : "it") + " to the attic. Leave no trace.";
         StringBuilder b = new StringBuilder("Who took the "); int c = n.things.size(); for (int i = 0; i < c; i++) b.append(i == 0 ? "" : i == c - 1 ? " and the " : ", the ").append(called(n.things.get(i))); return b.append("?").toString();
     }
     private void hud() {
@@ -282,7 +282,7 @@ public final class App {
         if (n.number == 2 && (p[0] != p[2] || play.noticed.size() > 0)) return;
         float t = (time * 0.45f) % 1.25f, f = Math.max(0, Math.min(1, (t - 0.2f) / 0.75f)); f = f * f * (3 - 2 * f); hand(p[0] + (p[2] - p[0]) * f, p[1] + (p[3] - p[1]) * f, p[0] == p[2] ? time : 0);
     }
-    private void hand(float x, float y, float tap) { art.plain(); art.put("hand", x + 4 * u, y + 62 * u + (tap > 0 ? 12 * u * (float) Math.abs(Math.sin(tap * 3.4f)) : 0), 2.1f * u); }
+    private void hand(float x, float y, float tap) { art.plain(); art.put("hand", x + 4 * u, y + 90 * u + (tap > 0 ? 12 * u * (float) Math.abs(Math.sin(tap * 3.4f)) : 0), 2.1f * u); }
 
     // ---- Caught ------------------------------------------------------------------------------------------------
     private void caughtCard() {

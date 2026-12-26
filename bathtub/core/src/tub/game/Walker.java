@@ -65,7 +65,7 @@ final class Walker {
                 switch (House.way(a, r)) {
                     case House.DOOR: go(r, ox, fa, ix, fy); break;
                     case House.STAIRS: add(CLIMB, r, ox, fa, ix, fy, Math.abs(fa - fy) / speed() * 1.15f); break;
-                    case House.LADDER: go(a, ox, fa, 33, fa); add(CLIMB, r, 33, fa, 33, fy, Math.abs(fa - fy) / speed() * 1.1f); go(r, 33, fy, ix, fy); break;
+                    case House.LADDER: go(a, ox, fa, 45, fa); add(CLIMB, r, 45, fa, 45, fy, Math.abs(fa - fy) / speed() * 1.1f); go(r, 45, fy, ix, fy); break;
                     default: add(LIFT, r, 1037, fa, 1037, fy, 1.1f);
                 }
                 cx = ix;
