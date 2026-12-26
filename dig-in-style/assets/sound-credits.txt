@@ -1,0 +1,89 @@
+SOUNDS OF DIG IN STYLE
+
+Made from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm package
+@storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py. The tunes are our own.
+
+Sounds used: bottle-open, cork-bottle, cork-pop, dog-small, drink-pour, drip-drop, drip-plink, drip-tiny, glass-set, glass-tap, hat-closed, ice-crack, ice-cubes, kick-soft, knock-hollow, knock-soft, land-dirt, note-electric_piano, note-handpan, note-kalimba, note-marimba, note-nylon_guitar, note-round_bass, note-vibraphone, rim-click, shaker-tick, snap-finger, snare-brush, sparkle-magic, step-gravel, step-stone, straw-bubbles, stream-trickle, tap-soft, water-plop, water-sizzle, waves-pebbles, waves-sand, whoosh-soft
+
+Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
+
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710> -> knock-hollow
+- "Champagne Cork" by KenRT (CC0 1.0), <https://freesound.org/people/KenRT/sounds/392624> -> cork-bottle
+- "Cork pop 2" by Andre_Desartistes (CC0 1.0), <https://freesound.org/people/Andre_Desartistes/sounds/335358> -> cork-bottle
+- "Wine Stopper #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wine-stopper-3-s1719.html> -> cork-bottle
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> hat-closed, note-marimba, rim-click, shaker-tick
+- "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> whoosh-soft
+- "whoosh_med_low.wav (by DJT4NN3R)" by DJT4NN3R (CC0 1.0), <https://freesound.org/people/DJT4NN3R/sounds/449995> -> whoosh-soft
+- "Deep Whoosh #1 (by Kinoton)" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/351256> -> whoosh-soft
+- "Whoosh Bamboo 1 (by Sadiquecat)" by Sadiquecat (CC0 1.0), <https://freesound.org/people/Sadiquecat/sounds/706676> -> whoosh-soft
+- "whoosh+boom.wav (by Capashen)" by Capashen (CC0 1.0), <https://freesound.org/people/Capashen/sounds/118934> -> whoosh-soft
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, kick-soft, rim-click
+- "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783> -> whoosh-soft
+- "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879> -> whoosh-soft
+- "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886> -> whoosh-soft
+- "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-1-s3427.html> -> water-plop
+- "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-2-s3428.html> -> water-plop
+- "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-3-s3429.html> -> water-plop
+- "Quenching, cooling #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/quenching-cooling-1-s1694.html> -> water-sizzle
+- "Glass Tap 2" by CJspellsfish (CC0 1.0), <https://freesound.org/people/CJspellsfish/sounds/668383> -> glass-tap
+- "Ice cubes in a glass #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-2-s2124.html> -> ice-cubes
+- "Ice cubes in a glass #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-4-s2126.html> -> ice-cubes
+- "Ice cubes in a glass #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ice-cubes-in-a-glass-1-s2123.html> -> ice-cubes
+- "Cracking ice #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-2-s2206.html> -> ice-crack
+- "Cracking ice #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cracking-ice-3-s2207.html> -> ice-crack
+- "Water bubbles" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-bubbles-s0150.html> -> straw-bubbles
+- "Water Bubble #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-bubble-2-s0183.html> -> straw-bubbles
+- "LBS_FX DOG Small Alert Bark001.wav" by LittleBigSounds (CC0 1.0), <https://freesound.org/people/LittleBigSounds/sounds/163459/> -> dog-small
+- "Barking of a Spitz" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-of-a-spitz-s0682.html> -> dog-small
+- "Small dog bark" by giddster (CC0 1.0), <https://freesound.org/people/giddster/sounds/484297/> -> dog-small
+- "Glass of Soda" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/glass-of-soda-s0117.html> -> drink-pour
+- "Hot Water in Mug #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/hot-water-in-mug-2-s3312.html> -> drink-pour
+- "Cold water in mug #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cold-water-in-mug-s1156.html> -> drink-pour
+- "Sea of the beach of Dellec #3" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/sea-of-the-beach-of-dellec-3-s2566.html> -> waves-pebbles
+- "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html> -> waves-sand
+- "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html> -> land-dirt
+
+# earshot sounds
+
+Sounds created by **Leon Lin** in [earshot](https://github.com/Leonxlnx/earshot)
+(MIT, <https://leonxlnx.github.io/earshot-site/>). This credit covers every
+sound in this folder.
+
+The `.mp3` files in this folder are the sounds of earshot 1.0.0 as the
+project's site publishes them (<https://leonxlnx.github.io/earshot-site/>,
+`data/sounds.json` and `sounds/<id>.mp3`), rendered by earshot from their ids.
+Every sound is brought to one loudness (-21 LUFS integrated, EBU R128, never
+above a -1 dBFS true peak) and encoded as MP3 (LAME VBR 4), with no metadata.
+
+Some sounds are made from recordings in the public domain (CC0 1.0, or an
+explicit dedication): earshot keeps each recording as numbers and renders a
+new take, so no recording ships here. Who recorded them is in
+`CREDITS-RECORDINGS.md`, and on each sound as data (`credits`).
+
+`scripts/extract/extract-earshot.ts` brings the folder up to the version the
+site publishes now, keeping every sound already here:
+`pnpm --filter @storytype/sounds-earshot extract:earshot --cache <folder>`.
+
+## The earshot licence
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
