@@ -11,4 +11,5 @@ This repo is a collection of one-off, simple projects that don't need their own 
 ## Projects
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
+- `quiet-court/`: "Tennis in Style", a native Android swipe tennis game, offline. Built with Ubuntu packages only, no Android SDK.
 - `whirligilt/`: Dizzy Duel, Android game. Fighting tops in black lacquer and gold: throw, lean, knock rivals out of the bowl.
