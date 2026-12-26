@@ -22,6 +22,8 @@ final class Motor {
     float bump;
     /** How long she has been in the air, and was the last time. */
     float flying, flew;
+    /** For the checks: how often she flew for more than a moment, for how long in all, and how often it was a hard landing. */
+    int flights, bumps; float aloft;
     private float end; private int made; private int tune;
 
     /** Sheep, geese and the like on the road; they jump aside for the horn. */
@@ -66,7 +68,7 @@ final class Motor {
         float want = gas ? FAST : SLOW, push = gas ? 1150 * (1 - v / (FAST * 1.25f)) + 180 : v > SLOW ? -330 : 420;
         if (!air) v += (push - 1500 * slope) * dt;
         v = Math.max(330, Math.min(want + 500, v));
-        float left = stopAt - x; if (left < 1e8f) v = Math.min(v, Math.max(24, left * 1.35f));
+        float left = stopAt - x; if (left < 1e8f) v = Math.min(v, Math.max(70, (float) Math.sqrt(Math.max(0, 1500 * (left - 4)))));
         for (Beast b : beasts) if (!b.off) { float d = b.x - x - 1190; if (d > -200 && d < 900) { v = Math.min(v, Math.max(0, d * 1.6f)); if (v < 30) { b.hop -= dt; if (b.hop < -1.7f) for (Beast c : beasts) if (Math.abs(c.x - b.x) < 900 && !c.off) { c.off = true; c.wait = (c.x - b.x) * 0.002f; } } } }
         // Over the ground, or on it.
         float up = (w.rise(x + v * dt + 300) + w.rise(x + v * dt + 900)) / 2;
@@ -80,10 +82,10 @@ final class Motor {
             if (air) {
                 vy -= PULL * dt; w.high += vy * dt; flying += dt;
                 w.tilt += (Math.max(-0.16f, Math.min(0.22f, vy / 5200)) - w.tilt) * Math.min(1, dt * 5);
-                if (w.high <= up) { air = false; flew = flying; hit(rise - vy); w.high = up; vy = rise; }
+                if (w.high <= up) { air = false; flew = flying; if (flew > 0.25f) { flights++; aloft += flew; } hit(rise - vy); w.high = up; vy = rise; }
             }
         }
         w.speed = v;
     }
-    private void hit(float hard) { if (hard < 330) return; float b = Math.min(1.4f, hard / 1000); bump = Math.max(bump, b); w.jolt(b); w.shake = Math.max(w.shake, 9 * b); }
+    private void hit(float hard) { if (hard < 330) return; float b = Math.min(1.4f, hard / 1000); if (b > 0.62f) bumps++; bump = Math.max(bump, b); w.jolt(b); w.shake = Math.max(w.shake, 9 * b); }
 }

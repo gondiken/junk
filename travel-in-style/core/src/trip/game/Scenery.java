@@ -26,7 +26,9 @@ final class Scenery {
         if (colour == G || colour == M) return O; if (colour == E) return 0xb8391c;
         return colour;
     }
-    int sky(int l) { return home ? Folk.mix(LAND[l][0], 0x4a2a78, 0.42f) : LAND[l][0]; }
+    /** Sky and haze on the way home, when it is always about evening. */
+    private static final int[][] LATE = {{0xff8a5c, 0xff6f6a}, {0xffb3c1, 0xff9aa8}, {0x9a7bf5, 0x8567ea}, {0x3a62d8, 0x5a7be8}, {0x1d1650, 0x2b1f6b}, {0x2a1c66, 0x3a2680}, {0xe0487a, 0xf0657a}, {0x6f86f0, 0x8a9dff}, {0xff9a5c, 0xff8450}, {0x8f98d8, 0x7a82c8}, {0xffcf9c, 0xffbd8a}, {0xa66cf0, 0xc07cf0}, {0xff6f5a, 0xff8a5c}};
+    int sky(int l) { return home ? LATE[l][0] : LAND[l][0]; }
     int ground(int l) { return home ? Folk.mix(LAND[l][2], 0x2a123a, 0.35f) : LAND[l][2]; }
     int ground2(int l) { return home ? Folk.mix(LAND[l][3], 0x2a123a, 0.35f) : LAND[l][3]; }
 
@@ -119,7 +121,7 @@ final class Scenery {
         ink.fill(x0 - 9, y0 - 9, x1 + 9, y1 + 9, sky(l), 1);
         float mid = (x0 + x1) / 2, wide = x1 - x0;
         // A calm step of colour above the hills.
-        ink.bar(mid, at(0.04f, 360), wide + 40, 900, 0, 0, home ? Folk.mix(LAND[l][1], 0x6a2a70, 0.4f) : LAND[l][1], 1);
+        ink.bar(mid, at(0.04f, 360), wide + 40, 900, 0, 0, home ? LATE[l][1] : LAND[l][1], 1);
         switch (l) {
             case 0:
                 rings(x0 + wide * 0.72f, at(0.04f, 900), 330, 52, O, R, S, W, Y); clouds(1330, W, 0xffe9a8);

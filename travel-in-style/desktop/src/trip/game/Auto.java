@@ -12,6 +12,9 @@ public final class Auto {
     /** "best", "beginner" or "random"; how forks are taken: a bit each. */
     public String who = "beginner";
     public int ways;
+    /** The gas: -1 as a sensible driver, 0 never, 1 always. */
+    public int foot = -1;
+    public String drove() { return a.motor.flights + " flights, " + String.format("%.1f", a.motor.aloft) + " s in the air, " + a.motor.bumps + " hard landings, " + a.repeats + " lines said again"; }
     private Object planned;
     private int[] want;
     private int tries;
@@ -57,7 +60,7 @@ public final class Auto {
         App.Beat b = a.now;
         // At the wheel: gas between the talks, and all the way to a jump; the horn when somebody is in the way.
         boolean fly = b instanceof App.Leap && ((App.Leap) b).up, talk = b instanceof App.Say && !((App.Say) b).asking;
-        gas(a.page == null && a.motor.on && !fly && !(b instanceof App.Say) && b != null && !(b instanceof App.Arrive) && !who.equals("random"));
+        gas(foot >= 0 ? foot == 1 && a.page == null && a.motor.on && !fly && !(b instanceof App.Say && ((App.Say) b).asking) : a.page == null && a.motor.on && !fly && !(b instanceof App.Say) && b != null && !who.equals("random"));
         if (a.page == null && a.motor.on && !fly) for (Motor.Beast q : a.motor.beasts) if (!q.off && q.x > a.w.travelled + 900 && q.x - a.w.travelled < 1700) { gas(false); press("toot"); run(4); return; }
         if (b instanceof App.Leap && !fly || a.motor.on && talk) { run(8); return; }
         if (a.page != null || b == null || b.done) { run(3); return; }

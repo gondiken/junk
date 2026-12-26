@@ -41,6 +41,7 @@ public final class Tour {
         for (; i < a.length; i++) {
             String c = a[i];
             if (c.startsWith("who=")) auto.who = c.substring(4);
+            else if (c.startsWith("foot=")) auto.foot = Integer.parseInt(c.substring(5));
             else if (c.startsWith("ways=")) auto.ways = Integer.parseInt(c.substring(5));
             else if (c.equals("start")) auto.start(Integer.parseInt(a[++i]));
             else if (c.equals("wait")) run(Float.parseFloat(a[++i]));
@@ -61,7 +62,7 @@ public final class Tour {
                     auto.act(); acts++;
                     Float f = spent.get(kind); spent.put(kind, (f == null ? 0 : f) + played - b);
                 }
-                System.out.println(String.format("journey %.1f min, %d touches", (played - t0) / 60, acts)); System.out.println(spent);
+                System.out.println(String.format("journey %.1f min, %d touches", (played - t0) / 60, acts)); System.out.println(spent); System.out.println(auto.drove());
                 run(1.2f); shot();
             } else throw new Exception("What is " + c);
         }
