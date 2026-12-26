@@ -96,7 +96,7 @@ public final class Robots {
                 for (Skater o : m.all) if (o.side == 1 && o.free()) close = Math.min(close, U.len(o.x - m.px, o.z - m.pz));
                 if (with > react) for (Skater s : m.all) {
                     if (s.side != 0 || s == me || s.out > 0) continue;
-                    float lane = m.brain[0].lane(m.px, m.pz, s.x, s.z, 16), across = Math.abs(s.x - me.x), v = -m.rink.white(m.px, m.pz, s.x, s.z) * (good ? 1.4f : 0.4f);
+                    float lane = m.brain[0].lane(m.px, m.pz, s.x, s.z, 16), across = Math.abs(s.x - me.x), v = -m.rink.white(m.px, m.pz, s.x, s.z) * 0.4f;
                     if (lane < (good ? 0.15f : 0.0f)) continue;
                     if (in < 9 && s.z > g + 1.8f && s.z < g + 8) v += 0.25f * across - 0.03f * (s.z - g);
                     v += (me.z - s.z) * 0.06f;
@@ -177,7 +177,7 @@ public final class Robots {
             final int who = w;
             final int[] won = new int[36], us = new int[36], them = new int[36], secs = new int[36];
             final int[][] sums = new int[36][14];
-            java.util.stream.IntStream.range(0, 36).parallel().forEach(i -> {
+            java.util.stream.IntStream.range(Integer.getInteger("from", 0), 36).parallel().forEach(i -> {
                 for (int s = 0; s < n; s++) {
                     Match m = play(i, who, s + 1, three(i), sums[i]);
                     if (m.score[0] > m.score[1]) won[i]++;

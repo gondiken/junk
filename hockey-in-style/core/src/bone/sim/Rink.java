@@ -48,11 +48,13 @@ public final class Rink {
 
     /** Between goals and face-offs everybody goes gently and leaves the ice alone. */
     public boolean gentle;
+    static final float LO = 0.10f, HI = 0.40f;
+    static final float WEAR = 0.42f;
 
     /** A skate has passed over here. */
     public void cut(float x, float z, float amount) {
         if (gentle) return;
-        float a = amount * soft * 0.42f;
+        float a = amount * soft * WEAR;
         spread(x, z, a);
         spread(x + 0.45f, z, a * 0.45f);
         spread(x - 0.45f, z, a * 0.45f);
@@ -71,6 +73,8 @@ public final class Rink {
         int i = (int) u, j = (int) v, c = j * GW + i;
         float a = u - i, b = v - j;
         float r = (worn[c] * (1 - a) + worn[c + 1] * a) * (1 - b) + (worn[c + GW] * (1 - a) + worn[c + GW + 1] * a) * b;
+        // A few cuts do nothing; where several have skated the ice is white, and there is an edge between the two.
+        r = U.step(LO, HI, r);
         for (float[] p : pools) {
             float d = U.len(x - p[0], z - p[1]);
             if (d < p[2]) r = Math.max(r, U.sat((p[2] - d) * 2.5f));

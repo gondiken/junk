@@ -37,6 +37,7 @@ public final class Play {
     boolean lookBacks = true;
 
     /** What happened to the person's team, for the coach. */
+    private boolean ours;
     static final int STILL = 0, WHITE = 1, KNOCKED = 2, MISSED = 3, LOOSE = 4, FOULS = 5;
     final int[] count = new int[6];
     private float lungeAge = -1;
@@ -394,13 +395,15 @@ public final class Play {
         Sounds.hear(app, m, this);
         for (Match.Event e : m.events) {
             switch (e.what) {
-                case Match.SHOT: shotFrame = reel.now; if (!m.lesson) m.passWhite = 0; break;
+                case Match.SHOT: shotFrame = reel.now; ours = e.side == 0; if (!m.lesson) m.passWhite = 0; break;
                 case Match.HIT: kick = Math.max(kick, 0.5f * e.force); app.tick(0.7f * e.force); break;
                 case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) lungeAge = 0; break;
                 case Match.SAVE:
-                    if (e.side == 1) {
+                    // Only a shot of ours, and only once: a loose puck that the keeper picks up is no shot.
+                    if (e.side == 1 && ours && m.shotAge < 1.5f) {
                         if (Math.abs(m.keeperV) < 0.8f && m.crossed > 1.2f) count[STILL]++;
                         if (m.keeper[1].hold <= 0) count[LOOSE]++;
+                        ours = false;
                     }
                     if (e.force > 0.4f) { cheer = 1; app.tick(0.4f); if (e.side == 1 && m.shotAge < 1 && place == 0) once(0, "The keeper was ready", 2); } break;
                 case Match.POST: cheer = 1; app.tick(0.6f); break;

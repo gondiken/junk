@@ -178,7 +178,7 @@ public final class Brain {
         if (side == 1 && !m.lesson && wait > 0.09f && pressure(c) > 0.3f) wait = Math.min(wait, 0.09f + 0.5f * (1 - U.sat(style.eyes)));
         if (wait <= 0) {
             wait = style.think * (0.8f + 0.4f * U.hash(m.seed + 11 * ++thought));
-            if (!(side == 0 && c == m.me && (heldFor < 2.2f || m.idle < 2.2f)) && decide(c, goal)) return;
+            if (!(side == 0 && c == m.me && (heldFor < 2.2f || m.idle < 2.2f || m.idle > 8)) && decide(c, goal)) return;
             path(c, goal);
         }
         go(c, goX, goZ, 1);
@@ -224,6 +224,11 @@ public final class Brain {
         }
         if (hurry > 0.55f && style.planks) {
             for (Skater t : m.all) if (t.side == side && t != c && t.free() && (t.z - c.z) * ahead() > -1 && Math.abs(c.x) > 1.5f && m.bank(c, t, 17)) return true;
+        }
+        // Pressed near its own goal a good team takes no risks: out along the planks and away.
+        if (side == 1 && !m.lesson && hurry > 0.95f - 0.6f * style.eyes && Math.abs(m.keeper[side].line(m.rink) - c.z) < 9) {
+            m.play(c, c.x < 0 ? -0.45f : 0.45f, ahead(), 0.75f, false);
+            return true;
         }
         if (hurry > 0.7f && style.dump && !front(c, 9)) {
             m.play(c, c.x < 0 ? -0.35f : 0.35f, ahead(), 0.6f, false);
@@ -293,7 +298,7 @@ public final class Brain {
         float best = -99, bx = x, bz = z;
         for (int i = 0; i < 9; i++) {
             float tx = U.clamp(x + (i % 3 - 1) * 1.35f, -m.rink.w + 0.9f, m.rink.w - 0.9f), tz = z + (i / 3 - 1) * 1.7f;
-            float v = 0.55f * U.clamp(lane(px, pz, tx, tz, 16), -1, 0.8f) - 0.75f * m.rink.white(px, pz, tx, tz) - (i == 4 ? 0 : 0.12f);
+            float v = 0.55f * U.clamp(lane(px, pz, tx, tz, 16), -1, 0.8f) - 0.2f * m.rink.white(px, pz, tx, tz) - (i == 4 ? 0 : 0.12f);
             v -= 0.05f * U.len(tx - s.x, tz - s.z);
             for (float[] q : m.rink.rocks) if (U.len(q[0] - tx, q[1] - tz) < q[2] + 0.8f) v -= 1;
             if (v > best) { best = v; bx = tx; bz = tz; }

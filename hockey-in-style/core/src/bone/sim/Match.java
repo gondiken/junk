@@ -264,7 +264,7 @@ public final class Match {
     }
 
     /** How a puck slows: hardly on black ice, a lot in the white scrapings. */
-    static float drag(float v, float white) { return 0.7f + 0.07f * v + white * (14 + 0.9f * v); }
+    static float drag(float v, float white) { return 0.7f + 0.07f * v + white * (45 + 0.9f * v); }
 
     public void pass(Skater from, Skater to, float speed) {
         if (carrier != from) return;

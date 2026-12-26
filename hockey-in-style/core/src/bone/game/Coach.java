@@ -16,6 +16,8 @@ final class Coach {
     final Play p;
     final Match m;
     private int stage, good, need = 2, tries;
+    /** Whoever learns to shut the pass was in it when he had to shoot. */
+    private boolean stood;
     private float time, rest = -1, still, slow = 1;
     boolean over;
     private String says;
@@ -88,6 +90,7 @@ final class Coach {
         float up = U.PI;
         rest = -1;
         still = 0;
+        stood = false;
         evade = -1;
         slow = tries >= 3 * (good + 1) ? 0.45f : tries == 0 && good == 0 || tries > 1 + good ? 0.6f : good == 0 ? 0.8f : 1;
         m.crossed = 9;
@@ -129,7 +132,7 @@ final class Coach {
             case 3:
                 put(3, -3.3f * s, -g - 6.6f, 0);
                 put(4, 3.3f * s, -g - 5.2f, 0);
-                put(0, -1.2f * s, -g - 3.6f, up);
+                put(0, -5.4f * s, -g - 4.4f, up);
                 give(3);
                 m.me = m.all[0];
                 break;
@@ -251,13 +254,14 @@ final class Coach {
         boolean shut = U.line(me.x, me.z, m.px, m.pz, b.x, b.z) < 1.15f;
         if (m.carrier == a && still > (tries == 0 ? 1.9f : 1.5f)) {
             if (!shut) m.pass(a, b, 16);
-            else if (still > 2.3f) m.shoot(a, a.x < 0 ? -0.9f : 0.9f, 0.6f, false);
+            else if (still > 2.3f) { stood = true; m.shoot(a, a.x < 0 ? -0.9f : 0.9f, 0.6f, false); }
         } else if (m.carrier == b) {
             Keeper k = m.keeper[0];
             m.shoot(b, k.x > 0 ? -1.0f : 1.0f, 0.9f, true);
         } else if (m.carrier == me) win("You shut the pass");
+        else if (m.keeper[0].hold > 0 && !stood) fail("The pass got through");
         else if (m.keeper[0].hold > 0) win("Your keeper had that");
-        else if (m.carrier == null && still > 4 && m.shots[1] > 0) win("Nothing got through");
+        else if (m.carrier == null && still > 4 && m.shots[1] > 0 && stood) win("Nothing got through");
         else if (still > 7) fail("Again");
     }
 

@@ -68,7 +68,8 @@ public final class Keeper {
         int back = Math.min(63, Math.round((slow * 1.3f) / dt));
         int i = (at - back + 64) % 64;
         at = (at + 1) % 64;
-        float line = line(r), aim = place(r, line, out, seenX[i] + lead(i, back, dt), seenZ[i], side), reachL = 0, reachR = 0, top = quick, push = push();
+        float ahead = lead(i, back, dt), sx = seenX[i] + ledX * ahead, sz = seenZ[i] + ledZ * ahead;
+        float line = line(r), aim = place(r, line, out, sx, sz, side), reachL = 0, reachR = 0, top = quick, push = push();
         saved += dt;
         beaten += dt;
         if (shotFor >= 0) {
@@ -85,7 +86,7 @@ public final class Keeper {
         x += vx * dt;
         left = U.to(left, reachL, dt * 7);
         right = U.to(right, reachR, dt * 7);
-        float deep = deep(out, seenX[i], Math.abs(line - seenZ[i]));
+        float deep = deep(out, sx, Math.abs(line - sz));
         z = U.ease(z, line + (side == 0 ? -deep : deep), 9, dt);
         float f = U.atan2(px - x, pz - z), home = side == 0 ? U.PI : 0;
         f = home + U.clamp(U.turn(home, f), -0.9f, 0.9f);
@@ -93,12 +94,15 @@ public final class Keeper {
         if (U.abs(vx) > 0.5f) r.cut(x, z, U.abs(vx) * dt * 0.06f);
     }
 
-    /** Where a carried puck will have gone since it was seen there. */
+    private float ledX, ledZ;
+
+    /** How long ahead of what it sees it thinks, and which way a carried puck goes. */
     private float lead(int i, int back, float dt) {
         if (read <= 0) return 0;
         int j = (i + 58) % 64;
-        float v = (seenX[i] - seenX[j]) / (6 * dt), vz = (seenZ[i] - seenZ[j]) / (6 * dt);
-        return read * v * back * dt * U.sat((9.5f - U.len(v, vz)) / 2);
+        ledX = (seenX[i] - seenX[j]) / (6 * dt);
+        ledZ = (seenZ[i] - seenZ[j]) / (6 * dt);
+        return 1.3f * read * back * dt * U.sat((10.5f - U.len(ledX, ledZ)) / 2);
     }
 
     /** How far it covers to a side (-1 or 1) at this moment. */

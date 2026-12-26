@@ -239,7 +239,7 @@ public final class App {
     }
 
     /** How the person's team-mates and keeper play: the same in every match. */
-    public static Style home() { return new Style().feet(0.93f).mind(0.2f, 0.8f, -0.1f, 0.7f).defend(0.25f, 1, 1).keeper(3.2f, 0.13f, 1.15f); }
+    public static Style home() { return new Style().feet(0.93f).mind(0.2f, 0.8f, -0.1f, 0.7f).defend(0.25f, 1, 1).keeper(2.6f, 0.16f, 1.10f); }
 
     private boolean before;
 
@@ -311,7 +311,10 @@ public final class App {
         adviceLesson = best;
         if (best >= 0) { if (end) save.lastAdvice = best; }
         else {
-            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before their keeper was there. That is the way!";
+            int across = 0;
+            for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
+            if (across > 1) return across + " goals straight after a pass across. That is the way!";
+            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before their keeper was there. A pass across opens it too.";
             return "Make their keeper slide, then shoot at once.";
         }
         int k;
@@ -715,7 +718,7 @@ public final class App {
             final int n = page * Places.EACH + i;
             world.spot(STAND[i][0], 1.0f, STAND[i][1], pt);
             float x = pt[0] * u.wide - u.left, y = pt[1] * u.tall;
-            world.spot(STAND[i][0], 0, STAND[i][1] + 0.9f, pt);
+            world.spot(STAND[i][0], 0, STAND[i][1] + (save.won[n] ? 0.3f : 0.9f), pt);
             float yy = pt[1] * u.tall + 6, r = 118 - i * 10;
             boolean open = save.open(n);
             String t = (n + 1) + "  " + Rivals.ALL[n].name;
@@ -814,7 +817,7 @@ public final class App {
             else if (remarkLesson >= 0 && save.coach) turn(new Runnable() { public void run() { startLesson(remarkLesson, true); } });
             else turn(new Runnable() { public void run() { show(TEAM); } });
         }
-        String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : "Next match" : remarkLesson >= 0 && save.coach ? "Show me how" : "Change team";
+        String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : save.finished() ? "Next crown" : "Next match" : remarkLesson >= 0 && save.coach ? "Show me how" : "Change team";
         u.sign(on ? "next" : remarkLesson >= 0 && save.coach ? "coach" : "team", 446, y + 86, 42, Ui.INK, 1);
         u.fit(true, w, 512, y + 88, 82, 396, 0, Ui.INK, 1);
         // The coach's one remark.
@@ -828,7 +831,7 @@ public final class App {
         }
         // Every goal, in order, with what let it in.
         int g = done.goals.size(), rows = Math.min(g, 7);
-        boolean sums = g > 7;
+        boolean sums = g > 4;
         ArrayList<int[]> list = new ArrayList<int[]>();
         if (!sums) for (int[] q : done.goals) list.add(new int[]{q[0], sort(q), 1, q[3]});
         else for (int side = 0; side < 2; side++) for (int r = 0; r < 8; r++) {
