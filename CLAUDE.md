@@ -31,3 +31,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `whirligilt/`: Dizzy Duel, Android game. Fighting tops in black lacquer and gold: throw, lean, knock rivals out of the bowl.
 - `stack-in-style/`: native Android game. Take turns piling papier-mâché animals on a rocking base that lulls them to sleep; wake one and it jumps on the next turn.
 - `fish-in-style/`: native Android fishing game printed like a cyanotype. Tempt a fish you can see, then tire it out without snapping the line.
+- `hockey-in-style/`: native Android ice hockey game played by carved ivory chess pieces on black ice. Shoot while the keeper is still sliding.

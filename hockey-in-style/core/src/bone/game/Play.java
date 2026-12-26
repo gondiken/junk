@@ -7,7 +7,7 @@ import bone.sim.*;
 public final class Play {
     static final String[] WHY = {"He was still sliding", "Rebound!", "He could not see it", "Too close to stop", "Too hard to stop", "Nobody home", "Past him"};
     /** The same in the count after a match. */
-    static final String[] COUNT = {"Keeper not there yet", "Rebounds", "Keeper could not see", "From close up", "Hard shots", "Empty net", "Past the keeper"};
+    static final String[] COUNT = {"Keeper not there yet", "Rebound", "Keeper could not see", "From close up", "Hard shot", "Empty net", "Past the keeper"};
 
     final Match m;
     final World w;
@@ -529,6 +529,7 @@ public final class Play {
         m.rink.sweep();
         w.worn.sweep(99);
         m.next();
+        app.sound.another();
         say(m.sudden ? "Next goal wins" : "Period " + m.period, Ui.PALE, 1.6f);
     }
 

@@ -130,6 +130,8 @@ public final class Hands {
                 else if (!p.lookingBack()) f.move(1 / 60f);
                 if (p.m.goals.size() > goals) { goals = p.m.goals.size(); rest(0.9f); shot("goal"); }
                 if (since > 20 && since < 20.017f) shot("play");
+                if (Boolean.getBoolean("film") && since > 12 && since < 14.4f && Math.round(since * 60) % 6 == 0) shot("film");
+                if (since > 25 && since < 25.017f && has("pause")) { press("pause"); shot("pause"); press("goon"); }
             }
             frame();
             if (t - start > 900) throw new RuntimeException("The match never ends");
@@ -151,7 +153,12 @@ public final class Hands {
         app.resized(w, h);
         rest(0.5f);
         shot("home");
-        press("play");
+        int from = Integer.getInteger("from", 0);
+        if (from > 0) {
+            for (int i = 0; i < from; i++) { app.save.won[i] = true; app.save.crown[i] = i % 3 != 0; if (Gear.PRIZE[i] >= 0) app.save.owned[Gear.PRIZE[i]] = true; }
+            app.open(App.RIVAL, from);
+            rest(0.5f);
+        } else press("play");
         for (int i = 0; i < n; i++) {
             int match = app.match;
             shot("rival" + match);

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Runs every check that needs no phone, four at a time. Pictures go to the folder given (or none): ./check.sh /tmp/pictures
+set -eu
+cd "$(dirname "$0")"
+OUT=${1:-}
+L=build/check
+rm -rf $L && mkdir -p $L
+[ -z "$OUT" ] || mkdir -p "$OUT"
+./sim.sh sim.Truth > $L/truth.txt
+export KEEP=1
+one() { n=$1; shift; "$@" > $L/$n.txt 2>&1 || { echo "FAILED: $n"; tail -5 $L/$n.txt; }; }
+one past ./sim.sh sim.Past 20 &
+one listen ./sim.sh game.Listen 200 &
+one hands ./sim.sh game.Hands 3 5 "${OUT:--}" &
+one monkey ./sim.sh game.Monkey 7 6 &
+wait
+for i in 0 1 2 3; do one pupils$i ./sim.sh game.Pupils $i & done; wait
+for i in 4 5 6 7; do one pupils$i ./sim.sh game.Pupils $i & done; wait
+export JOPT=-Djava.util.concurrent.ForkJoinPool.common.parallelism=1
+for w in planner learner shooter tapper; do one robot-$w ./sim.sh game.Robots 4 $w & done; wait
+tail -n 40 $L/truth.txt $L/listen.txt $L/hands.txt $L/monkey.txt $L/robot-*.txt
+grep -h "^[A-Z].* s  right" $L/pupils*.txt

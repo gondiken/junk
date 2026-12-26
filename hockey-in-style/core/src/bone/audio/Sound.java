@@ -52,7 +52,8 @@ public final class Sound {
     private int turn, kind = -1, tune = -1;
     private float livelyAt = 0.3f;
     public volatile boolean soundOn = true, musicOn = true, otherMusic, away;
-    private float limit = 1;
+    /** How far loud moments are pressed down now. */
+    public float limit = 1;
 
     public Sound() {
         byte[] f = Assets.source.read("sounds.bin");
@@ -101,6 +102,15 @@ public final class Sound {
         if (k == kind) return;
         kind = k;
         if (k < 0) return;
+        another();
+    }
+
+    /** On to the next tune of the same kind. */
+    public synchronized void another() {
+        int k = kind;
+        if (k < 0) return;
+        // The first tune of a day is a different one from time to time.
+        if (last[k] < 0) last[k] = (int) (System.nanoTime() / 1000 % 997) % tunes[k].length;
         tune = last[k] = (last[k] + 1) % tunes[k].length;
         for (Part p : tunes[k][tune]) p.start();
         lively(livelyAt);

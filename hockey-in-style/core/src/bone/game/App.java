@@ -576,6 +576,8 @@ public final class App {
             v.camZ = 14.2f * (0.8f + 0.2f * narrow);
             v.pitch = -0.68f;
             v.tan = 0.52f;
+            // On a tablet the headings reach further down.
+            v.shift = ui.wide / ui.tall > 0.55f ? 0.12f : 0;
             for (int i = 0; i < Places.EACH; i++) {
                 int n = page * Places.EACH + i;
                 if (i > 0) v.path(STAND[i - 1][0], STAND[i - 1][1], STAND[i][0], STAND[i][1], 0.07f, 0, save.won[n - 1] ? 0xFFC04A : 0xDCE8EC, save.won[n - 1] ? 0.8f : 0.35f);
@@ -694,11 +696,12 @@ public final class App {
     private void road(Ui u) {
         head(Places.NAME[page]);
         if (backButton()) go(HOME);
-        u.soft(150, u.top + 140, 700, 90, 0x0A1216, 0.55f);
-        u.fit(false, Places.NEWS[page], 500, u.top + 184, 48, 760, 1, Ui.PALE, 1);
+        float nl = Math.min(760, u.width(false, Places.NEWS[page], 46));
+        u.tablet("dark", 500 - nl / 2 - 40, u.top + 146, nl + 80, 76, 0.9f);
+        u.fit(false, Places.NEWS[page], 500, u.top + 185, 46, 760, 1, Ui.GOLD, 1);
         int last = Math.min(Places.COUNT - 1, save.next() / Places.EACH);
-        if (page > 0 && (token("left", "bone", "back", 82, u.tall * 0.46f, 50, Ui.INK) || swiped < 0)) { page--; staged = -1; swiped = 0; }
-        if (page < Places.COUNT - 1 && (token("right", "bone", "next", 918, u.tall * 0.46f, 50, Ui.INK) || swiped > 0)) { page++; staged = -1; swiped = 0; }
+        if (page > 0 && (token("left", "bone", "back", 108, low() - 208, 50, Ui.INK) || swiped < 0)) { page--; staged = -1; swiped = 0; }
+        if (page < Places.COUNT - 1 && (token("right", "bone", "next", 892, low() - 208, 50, Ui.INK) || swiped > 0)) { page++; staged = -1; swiped = 0; }
         world.look();
         for (int i = 0; i < Places.EACH; i++) {
             final int n = page * Places.EACH + i;
@@ -797,7 +800,7 @@ public final class App {
         }
         String w = on ? firstWin && Gear.PRIZE[match] >= 0 ? "Your prize" : "Next match" : remarkLesson >= 0 && save.coach ? "Show me how" : "Change team";
         u.sign(on ? "next" : remarkLesson >= 0 && save.coach ? "coach" : "team", 446, y + 86, 42, Ui.INK, 1);
-        u.fit(true, w, 512, y + 88, 82, 430, 0, Ui.INK, 1);
+        u.fit(true, w, 512, y + 88, 82, 396, 0, Ui.INK, 1);
         // The coach's one remark.
         if (save.coach) {
             y -= 190;
@@ -831,7 +834,7 @@ public final class App {
             int[] q = list.get(i);
             float yy = y + 164 + (i + 0.5f) * step;
             dab(u, 116, yy, 26, q[0] == 0 ? mine : t.coat);
-            String s = (sums ? q[2] + " x " : "") + Play.COUNT[q[1]];
+            String s = (sums ? q[2] + " x " : "") + (q[1] == Match.SLID && q[0] == 1 ? "Your keeper not there yet" : Play.COUNT[q[1]]);
             u.fit(false, s, 164, yy + 2, 48, 620, 0, q[0] == 0 ? Ui.INK : 0x7A3426, 1);
             if (!sums) u.text(false, q[3] > 3 ? "extra" : "period " + q[3], 910, yy + 2, 38, 2, 0x8A6E50, 1);
         }
