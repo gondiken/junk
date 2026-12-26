@@ -1,18 +1,20 @@
 Sounds made from earshot by Leon Lin (https://github.com/Leonxlnx/earshot), MIT licence below, as packed in npm @storytype/sounds-earshot.
-Used: applause/audience, ball/bounce, ball/kick, cafe/busy, chirp/robin, clap/group, clap/hands, cloth/rustle, crowd/boo, crowd/cheer, heavy_drop/floor, hit/metal, hit/wood, impact/punch, knock/wood, land/grass, laugh/crowd, leather/grab, page/turn, paper/card, punch/body, stamp/press, step/grass, swipe/cloth, tick/wood, waves/pebbles, waves/sand, whistle/referee
+Used: applause/audience, ball/bounce, ball/kick, blow/puff, bongo/high, bongo/low, cafe/busy, chirp/robin, clap/group, clap/hands, cloth/rustle, conga/muted, conga/open, crowd/boo, crowd/cheer, heavy_drop/floor, hit/metal, hit/wood, impact/punch, knock/wood, land/grass, laugh/crowd, leather/grab, note/cowbell, page/turn, paper/card, punch/body, shaker/tick, snap/finger, snare/brush, snare/tight, stamp/press, step/grass, sticks/count, swipe/cloth, swipe/velvet, tambourine/hit, tick/wood, waves/pebbles, waves/sand, whistle/referee
 
 Public domain (CC0) recordings behind them:
 - "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html>: page/turn
 - "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html>: page/turn
 - "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html>: page/turn
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: clap/group
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL>: bongo/high, bongo/low, clap/group, conga/muted, conga/open, shaker/tick, tambourine/hit
 - "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio>: cloth/rustle, leather/grab
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums>: snare/tight
 - "Wooden chair falling on carpet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/wooden-chair-falling-on-carpet-s0516.html>: heavy_drop/floor
 - "Plant a wooden picket" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/plant-a-wooden-picket-s1389.html>: heavy_drop/floor
 - "Fall 2 sheet steel bars #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html>: heavy_drop/floor
 - "Fall 2 sheet steel bars #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html>: heavy_drop/floor
 - "Ball Kicked" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/ball-kicked-s1044.html>: ball/kick
 - "Balloon against wall #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/balloon-against-wall-2-s1826.html>: ball/bounce
+- "Blow hard #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/blow-hard-1-s1602.html>: blow/puff
 - "Robin #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-5-s1671.html>: chirp/robin
 - "Robin #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-7-s1673.html>: chirp/robin
 - "Robin #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/robin-1-s1667.html>: chirp/robin

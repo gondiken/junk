@@ -3,24 +3,26 @@ package farpost;
 /** Decodes the looping layers and mixes them into one stereo stream with smooth volume changes. */
 public final class Mixer {
     public static final int RATE = 32000;
-    private final short[][][] pcm = new short[4][][];
-    private final int[] at = new int[4];
-    private final float[] vol = new float[4];
-    private final float[] target = new float[4];
+    private static final int N = 7;
+    private final short[][][] pcm = new short[N][][];
+    private final int[] at = new int[N];
+    private final float[] vol = new float[N];
+    private final float[] target = new float[N];
 
     public void load(int layer, byte[] ima) { pcm[layer] = decode(ima); }
     public synchronized void volume(int layer, float v) { target[layer] = v; }
-    public synchronized boolean silent() { for (int i = 0; i < 4; i++) if (target[i] > 0 || vol[i] > 0.0005f) return false; return true; }
+    public synchronized boolean silent() { for (int i = 0; i < N; i++) if (target[i] > 0 || vol[i] > 0.0005f) return false; return true; }
 
     /** Fills interleaved stereo samples. */
     public synchronized void mix(short[] out) {
         int frames = out.length / 2;
         for (int f = 0; f < frames; f++) {
             float l = 0, r = 0;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < N; i++) {
                 short[][] p = pcm[i];
                 vol[i] += (target[i] - vol[i]) * 0.0004f;
-                if (p == null || vol[i] < 0.0003f) continue;
+                // A layer that has gone quiet begins again from its first bar.
+                if (p == null || vol[i] < 0.0003f) { at[i] = 0; continue; }
                 int k = at[i];
                 l += p[0][k] * vol[i]; r += p[p.length - 1][k] * vol[i];
                 at[i] = k + 1 == p[0].length ? 0 : k + 1;
