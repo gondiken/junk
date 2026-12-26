@@ -292,7 +292,7 @@ public final class App {
 
     // ---- What the coach says ----
 
-    private int adviceLesson = -1;
+    private int adviceLesson = -1, lastEnd = -1;
 
     /** The one thing that would have helped most in this match, true by the numbers. */
     private String advice(Play p, boolean end) {
@@ -307,9 +307,10 @@ public final class App {
         weight[4] = 0.8f * c[Play.MISSED];
         weight[5] = 0.6f * c[Play.LOOSE];
         int best = -1;
-        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && (best < 0 || weight[i] > weight[best])) best = i;
+        for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
         adviceLesson = best;
         if (best >= 0) save.lastAdvice = best;
+        if (end) lastEnd = best;
         else {
             int across = 0;
             for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
