@@ -193,7 +193,7 @@ public final class Folk {
         if (b.act == null) return;
         float hx = sx + b.hand[0], hy = sy + b.hand[1], q = Math.min(1, b.acted * 5);
         if (b.act.equals("read")) { for (int i = 0; i < 4; i++) bar(hx - 10, hy - 34 + i * 13, 92 * q, 11.4f, 2, i % 2 == 0 ? WHITE : 0xffc21a); }
-        else if (b.act.equals("play") && b.trumpet) { float f = b.face < 0 ? -1 : 1; for (int i = 0; i < 3; i++) bar(hx + f * (22 + i * 3), hy - 8 + i * 9, 92 + i * 4, 7.5f, 2, i == 1 ? 0xff7a1a : 0xffc21a); for (int i = 0; i < 4; i++) bar(hx + f * (72 + i * 10), hy + 1, 9, 30 + i * 13, 2, i % 2 == 0 ? 0xffc21a : 0xff7a1a); }
+        else if (b.act.equals("play") && b.trumpet) { float f = b.face < 0 ? -1 : 1; /* Up and over whoever sits next to him. */ ink.turn(-f * (0.95f + 0.06f * (float) Math.sin(time * 9)), ox + (hx - f * 24) * s, oy + hy * s); for (int i = 0; i < 3; i++) bar(hx + f * (22 + i * 3), hy - 8 + i * 9, 92 + i * 4, 7.5f, 2, i == 1 ? 0xff7a1a : 0xffc21a); for (int i = 0; i < 4; i++) bar(hx + f * (72 + i * 10), hy + 1, 9, 30 + i * 13, 2, i % 2 == 0 ? 0xffc21a : 0xff7a1a); ink.undo(); }
     }
     /** The goat on her own four feet. */
     private void goat(Look l, World.Body b, float time) {

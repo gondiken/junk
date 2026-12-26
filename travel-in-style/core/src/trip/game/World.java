@@ -513,7 +513,9 @@ public final class World {
         if (float2) ink.undo();
         // What is held out, and what is sung.
         if (b.act != null && !b.dance && !b.act.equals("cheer") && !b.act.equals("read") && !b.act.equals("play") && !b.act.equals("notes")) {
-            float hx = x + ((b.sit ? -30 : 0) + b.bend + b.hand[0]) * s, hy = y - jump - ((b.sit ? 212 : 232) - b.hand[1]) * s; ink.mid(parts, b.act, hx, hy - 34 * s, (b.act.startsWith("i_") ? 0.62f : 0.52f) * s / 0.82f * Math.min(1, b.acted * 6), 0.06f * (float) Math.sin(time * 3));
+            float hx = x + ((b.sit ? -30 : 0) + b.bend + b.hand[0]) * s, hy = y - jump - ((b.sit ? 212 : 232) - b.hand[1]) * s; float big = (b.act.startsWith("i_") ? 0.62f : 0.52f) * s / 0.82f * Math.min(1, b.acted * 6), sway = 0.06f * (float) Math.sin(time * 3);
+            // The bell of the trumpet points away from whoever holds it.
+            if (b.act.equals("trumpet") && b.face < 0 && parts.ready()) { float[] f = parts.part(b.act); ink.part(parts, b.act, hx, hy - 34 * s, f[6] / 2, f[7] / 2, -big, big, sway); } else ink.mid(parts, b.act, hx, hy - 34 * s, big, sway);
         }
         if (b.act != null && (b.act.equals("notes") || b.act.equals("play"))) for (int i = 0; i < 3; i++) {
             float u = (time * 0.7f + i / 3f) % 1, q = Math.min(1, Math.min(u * 6, (1 - u) * 3)), nx = x + (60 + 60 * u + 14 * (float) Math.sin(u * 9 + i * 2)) * s, ny = y - (400 + 170 * u) * s; int c = i == 0 ? 0xffc21a : i == 1 ? 0xff74b1 : 0x1fc7be;

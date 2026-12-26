@@ -234,7 +234,7 @@ public final class App {
         if (motor.splash > 0) { sound.play(Sound.WAVE, 0.4f + 0.4f * motor.splash, 1.5f, 0); for (int i = 0; i < 12; i++) drops.add(new float[]{980 - i % 3 * 60, 0, 60 + i * 47 % 330 - 60, 500 + i * 83 % 500, i}); motor.splash = 0; }
         while (!motor.caught.isEmpty()) take(motor.caught.remove(0));
         if (motor.spread > 0.9f && !save.taught.contains("glide") && flewHigh) { teach("glide"); hint = null; }
-        for (Motor.Beast b : motor.beasts) if (!b.off && b.x - w.travelled < 2300 && b.x > w.travelled && !save.taught.contains("toot") && hintAge > 3) hint("Sheep! Press the horn!", false);
+        for (Motor.Beast b : motor.beasts) if (!b.off && b.x - w.travelled < 2300 && b.x > w.travelled && !save.taught.contains("toot") && hintAge > 3) hint((b.kind == 0 ? "Sheep" : b.kind == 1 ? "Geese" : "Cows") + "! Press the horn!", false);
     }
     float jolted; private int heard;
     /** For the checks: how many talks were won with tape. */
@@ -255,7 +255,7 @@ public final class App {
             int best = -1, bit = -1, value = -1;
             for (int i = 0; i < Trip.SEATS; i++) { int q = t.seat[i]; if (q < 0) continue; List<String> k = story.knows.get(q);
                 for (int j = 0; j < k.size(); j++) if ((t.known[q] >> j & 1) == 0) { int v = 1; for (int o : t.seat) if (o >= 0 && o != q && wants(o) != null && wants(o).icon.equals(k.get(j)) && story.talk(o, t.step[o], q) != null) v = 2; if (v > value) { value = v; best = q; bit = j; } } }
-            if (best >= 0) { if (save.taught.add("tape") || save.taught.add("tape2")) { hint(story.name.get(best) + " remembers something!", false); keep(); } t.known[best] |= 1 << bit; s.who = best; s.icon = story.knows.get(best).get(bit); }
+            if (best >= 0) { if (save.taught.add("tape") || save.taught.add("tape2")) { hint(story.name.get(best) + " remembers something!", false); hintAge = 3; keep(); } t.known[best] |= 1 << bit; s.who = best; s.icon = story.knows.get(best).get(bit); }
         }
         strips.add(s);
     }
@@ -1636,7 +1636,7 @@ public final class App {
     }
     /** A journey from the save, in its own chapter. */
     Trip read(String x) { Trip k = Trip.read(chapter[save.part], x); if (k != null) k.past = save.past; return k; }
-    void begin(int part) { save.part = part; story = chapter[part]; w.homeward = part == 1; t = new Trip(story); t.past = save.past; save.trip = ""; save.stops.clear(); w.bodies.clear(); go(true); }
+    void begin(int part) { rolls = 0; save.part = part; story = chapter[part]; w.homeward = part == 1; t = new Trip(story); t.past = save.past; save.trip = ""; save.stops.clear(); w.bodies.clear(); go(true); }
     void resume(Trip k) {
         t = k; story = chapter[save.part]; w.homeward = save.part == 1; w.bodies.clear(); w.cover = null; w.inCave = false; w.road = road(false); w.wipe = -1; w.tpan = w.pan = 0; bike = null; hidden = null; flying = -1; hint = null; bubble = null; page = null; quietRun = 0;
         beats.clear(); motor.stop(); w.wide(); w.zoom = 1; w.climb = 0;
