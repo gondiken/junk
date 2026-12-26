@@ -32,7 +32,7 @@ public final class Tour {
         out = a[0]; w = Integer.parseInt(a[1]); h = Integer.parseInt(a[2]); k = Float.parseFloat(a[3]);
         gl = new DesktopGl(w, h);
         int i = 4; String saved = null;
-        if (i < a.length && a[i].startsWith("save=")) saved = a[i++].substring(5);
+        if (i < a.length && a[i].startsWith("save=")) saved = a[i++].substring(5).replace("/", "\n");
         Box box = new Box(saved);
         app = new App(box, new Sound());
         app.insets(h > w * 2 ? 70 * w / 1080f : 30, 30); app.resized(w, h); app.created(gl);

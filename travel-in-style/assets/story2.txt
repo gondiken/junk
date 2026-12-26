@@ -1,0 +1,753 @@
+# The second chapter: one year later, the last bus of the autumn drives home from the sea. Same rules as in story.txt; the people keep the
+# numbers they have there. [ruth=AB] in front: that is how her story ended last year. [bruno*]: his story is told.
+rider emil Emil 6 bus road hand
+rider bruno Bruno 0 food sea
+rider amira Amira 4 sea letter child
+rider pia Pia 3 glasses punch child
+rider jun Jun 2 music hand moon home
+rider bo Bo 4 sea glasses music road
+rider dora Dora 1 home hand punch
+rider yrsa Yrsa 5 clock cold moon
+rider tilda Tilda 5 clock moon cold
+rider rico Rico 1 lamp music punch
+rider nils Nils 3 home hand clock
+rider goat Duchess 2 cold
+rider marta Marta 0 food home letter child
+rider viktor Viktor 2 glasses lamp bus
+
+way sea lemon/harbour tunnel snow/gorge hut town/forest houses mill/lake village
+drive 0 2 1 1 1 2 2 2 1
+goal 8
+thing photo
+thing pattern
+thing lunch
+wait sea bruno amira
+wait lemon pia jun
+wait harbour bo dora
+wait hut yrsa
+wait town tilda rico
+wait forest nils goat
+wait houses marta viktor
+
+want emil 1 punch | My hand shakes now. Somebody else will have to do the punching one day. Who's got the wrist for it?
+want bruno 1 clock | I'm late for something. Forty years late. Is that still "late"? Or is there a different word?
+want bruno 2 letter | Suppose somebody is there. What do you say first, after forty years?
+want amira 1 home | I'm moving inland, for Sami's school. How do you make a home when the sea won't fit in the suitcase?
+want amira 2 moon | I've never slept without waves. What do you listen to at night, up there?
+want pia 1 food | I ran away at breakfast. BEFORE breakfast. That was a mistake.
+want pia 2 hand | At Grandpa's I mustn't touch anything. I want to make something, with my own hands.
+want jun 1 sea | The sea hums one note, all day long. I've tuned pianos for thirty years and I can't name it.
+want jun 2 moon | My left ear has gone quiet. A tuner with one ear. What is quiet good for?
+want bo 1 bus | Thirty years a captain. Seasick every single day. Does a bus rock much?
+want bo 2 home | I bought a plant. Ships don't have gardens. Where do you put a plant when you live somewhere?
+want dora 1 letter | My pattern stops at the neck. The rest was to come by post. Forty years ago.
+want dora 2 cold | One jumper, all done. Nobody to put in it.
+want yrsa 1 sleep | Ninety nights I've watched the pass. If nobody next to me says a word, I might...
+want yrsa 2 sea | I've never been below the snow. What does it look like, a place with no up?
+want tilda 1 road | I study the stars. In town you can count four. Where does the road get properly dark?
+want tilda 2 lamp | It's the street lamps. They drown the sky. Somebody must be able to talk to a lamp.
+want rico 1 ear | I need to tell her something. Not to her face. Could somebody pass it on?
+want rico 2 hand | I'm good at breaking things. What do people do with their hands all day, when they're not?
+want nils 1 glasses | I always carve the same face. I can't see who it is. I'm too close.
+want nils 2 home | A hundred wooden heads, and all of them look at me. Who else would want one?
+want goat 1 food | Meh.
+want marta 1 music | My daughter's song is on the radio. It's about our fridge. I don't understand one word.
+want marta 2 bus | She's on the road all year. Do they let mothers on the bus?
+want viktor 1 clock | I collect things that have stopped. Clocks, ships, trains. Nothing I own has ever left me.
+want viktor 2 child | There's a chair at my table for a girl of eight. It has been empty since breakfast.
+
+talk bruno 1 yrsa
+yrsa: The snow's late some years. Nobody shouts at it.
+bruno: What do you do?
+yrsa: I look up, and I say, "There you are."
+bruno+wow: ..."There you are." Is that all?
+yrsa+glad: Snow likes it.
+
+talk bruno 1 tilda
+tilda: See that star? Its light set off forty years ago.
+bruno: Then it's late.
+tilda: Terribly. And look at everybody looking up.
+bruno+wow: Nobody's cross with it.
+tilda+glad: Not one person. Ever.
+
+talk bruno 1 nils
+nils: You can't plant an oak late.
+bruno: Can't you?
+nils: Best day was forty years ago. Second best day is today.
+bruno+glad: You talk more than you look as if you do.
+nils: That was all of it.
+
+talk bruno 2 amira A
+amira: My son wrote to me. It said, "I'm coming."
+bruno: And then?
+amira: Then he was there. I'd planned a whole speech. I said, "Are you hungry?"
+bruno+wow: Was that the right thing?
+amira+glad: He was VERY hungry.
+bruno+glad: I was a cook for forty years. I can ask that.
+
+talk bruno 2 marta B
+marta: I practised in the mirror. Six pages. Then I saw her, and I cried on her guitar.
+bruno: So don't practise?
+marta: Practise. Then forget it, and say the thing under it.
+bruno: What's under it?
+marta+glad: You just thought it. Your ears went red.
+
+talk amira 1 dora
+dora: You bring one thing that smells right. The rest follows.
+amira: A towel?
+dora+glad: Hang it in the kitchen. By spring the whole street will want to swim.
+
+talk amira 1 nils
+nils: Trees do it. You bring some of the old earth along.
+amira+wow: Sand. I could bring sand.
+nils: Not in the soup.
+
+talk amira 1 marta
+marta: Home's where somebody shouts at you to put a coat on.
+amira+glad: I do that.
+marta+glad: Then you've packed it already.
+
+talk amira 1 jun
+jun: You move a piano, and it sulks for a week. All its notes go sour.
+amira: And after a week?
+jun+glad: It starts to sound like the room. Then nobody can remember it anywhere else.
+
+talk amira 2 jun A
+jun: Rain on a tin roof. Same note as waves. You just have to be patient with it.
+amira: And when it doesn't rain?
+jun: Then you listen for who's breathing next door.
+amira+glad: Sami snores. Like a very small boat.
+
+talk amira 2 yrsa B
+yrsa: Snow. It's the only thing that gets louder when it stops.
+amira+wow: ...I think I know what you mean.
+yrsa+glad: Nobody's ever said that to me before.
+
+talk amira 2 tilda B
+tilda: Lie on the roof. The sky's got tides too. They're only slower.
+amira+wow: Slower than what?
+tilda+glad: Than anything. It's very good for sleeping.
+
+talk pia 1 bruno
+bruno: When did you last eat?
+pia: Yesterday. In the olden days.
+bruno: I cooked for forty sailors. Sit. Bread, cheese, one apple. Slowly!
+pia+glad: Mmf. Mm-mmf.
+bruno+glad: That's what the sailors said.
+
+talk pia 1 marta
+marta: Soup. Don't argue.
+pia: I wasn't going to.
+marta: That's new. Mine always argued.
+pia+glad: Has yours run away too?
+marta: She has. She plays the guitar. She rings on Sundays.
+
+talk pia 2 jun A
+jun: This is a piano string. Pull it. Go on.
+pia+wow: I'm allowed?
+jun: It can't make music if nobody touches it.
+pia+glad: PLONG! That was ME!
+
+talk pia 2 nils B
+nils: Knife that way. Wood this way. Thumb out of the way.
+pia+wow: What's it going to be?
+nils: Ask it.
+pia+glad: It says it's a duck.
+
+talk pia 2 dora B
+dora: Over, under, through. Now you.
+pia: It's got a hole in it.
+dora+glad: Good. That's where your head goes.
+
+talk pia 2 emil B
+emil: See this lever? It opens the door. Forty years, and nobody but me has ever...
+pia+wow: Can I?
+emil+glad: ...Mind the step, everybody! The young lady is on duty!
+
+talk jun 1 bruno
+bruno: The sea's a kettle. Just before it boils.
+jun+wow: A kettle... that's a B flat!
+bruno+glad: I've made ten thousand pots of tea in B flat.
+
+talk jun 1 amira
+amira: Put your head under. It isn't one note. It's all of them, very politely.
+jun+wow: A chord.
+amira+glad: And you're in the middle of it, with your ears full.
+
+talk jun 2 yrsa A
+yrsa: In a snowstorm I shut one ear on purpose. Then I know where the voice is.
+jun: What voice?
+yrsa: Whoever's lost.
+jun+wow: So one ear... is for finding people.
+
+talk jun 2 tilda B
+tilda: I shut one eye. Always have. You see further with one.
+jun+wow: It's not that half is missing...
+tilda+glad: It's that the other half is aimed.
+
+talk bo 1 emil
+bo: Does she rock?
+emil: Only on the bends. Look at the horizon, captain.
+bo+wow: It's staying still. The horizon is STAYING STILL.
+emil+glad: It's a good route.
+
+talk bo 1 viktor
+viktor: Number 7. Leaf springs, front and back. She doesn't rock. She nods.
+bo+wow: Nods!
+viktor: As if she agreed with you.
+bo+glad: Thirty years I've been on the wrong thing.
+
+talk bo 2 nils A
+nils: South window. Turn it round on Sundays.
+bo: That's all?
+nils: Talk to it.
+bo: What about?
+nils+glad: Weather. You'll be good at it.
+
+talk bo 2 dora B
+dora: Where does the sun come in, in the morning?
+bo: I don't know. I've never been in one place in the morning.
+dora+glad: Then find that out first. The plant will wait. They're very good at it.
+
+talk bo 2 marta B
+marta: Next to the sink. Then it hears everything.
+bo: A plant needs to hear things?
+marta+glad: No. YOU need somebody to tell them to.
+
+talk dora 1 amira
+amira: "Next page: the neck. Leave room. People have heads." It's signed R.
+dora+wow: That's my sister! Where did you get that?
+amira: It's printed in my swimming book. As a bookmark.
+dora+glad: She always did mix up the post.
+
+talk dora 1 marta
+marta: My mother had that pattern. "Seven rows. Then stop counting and look at the person."
+dora+wow: Look at the person...
+marta+glad: That's why hers always fitted.
+
+talk dora 2 yrsa A
+dora: Arms up.
+yrsa: It won't fit. Nothing does.
+dora: I knitted it far too big. I didn't know why. Forty-one times I unpicked it.
+yrsa+wow: ...It reaches my wrists.
+dora+glad: There you are. I've been knitting you all along.
+
+talk dora 2 tilda B
+tilda: On a roof at three in the morning, one thinks a great deal about wool.
+dora: Arms up, dear.
+tilda+wow: It's got a star on it!
+dora+glad: That was a mistake in row nine. Now it isn't.
+
+talk dora 2 goat B
+goat: Meh.
+dora: You HAVE a coat.
+goat+sad: ...Meh.
+dora+glad: Oh, come here then. Front hoof first.
+
+talk yrsa 2 amira A
+amira: You float on your back. The up doesn't go away. It just goes quiet.
+yrsa+wow: And the cold?
+amira: Same as yours. Only wetter.
+yrsa+glad: I'll bring my own towel.
+
+talk yrsa 2 bo B
+bo: It's a mountain that can't make up its mind.
+yrsa+glad: Ha! And nobody guards it?
+bo: We tried. It moves.
+
+talk yrsa 2 bruno B
+bruno: From a ship's kitchen? A round window. Blue on top, blue below. And a spoon sliding past.
+yrsa+wow: So there IS a line.
+bruno+glad: There's always a line. You never get to it. That's the nice part.
+
+talk tilda 1 emil
+emil: After the gorge road there's a bend with nothing. No house, no lamp. We used to switch off the lights there.
+tilda+wow: On purpose?
+emil: Josef did. "So they can see what we're driving under," he said.
+tilda+glad: Then I know where to put my chair.
+
+talk tilda 1 bo
+bo: You want it dark? Mid-ocean. No moon. You can read by the stars.
+tilda+wow: Read!
+bo: Badly. That's how I ended up in Portugal.
+
+talk tilda 2 rico A
+rico: I'll climb up and put hats on them. Little tin hats. The light goes down, the sky stays dark.
+tilda+wow: You'd do that? Every lamp?
+rico+glad: I know where they all are. I've... met them.
+
+talk tilda 2 viktor B
+viktor: Madam, I MAKE street lamps. Forty towns.
+tilda: Then it was you! You switched off Orion!
+viktor+wow: ...I never look up. I don't believe I ever have.
+tilda: Come here. Look. No, further. There.
+viktor+sad: Oh. ...I'll turn them down at ten.
+
+talk rico 2 emil A
+emil: That's a good wrist. Try this. No, don't squeeze. Say hello, then squeeze.
+rico+wow: Click. ...It made a little moon.
+emil+glad: Forty years of little moons. The uniform's a bit big, I know.
+
+talk rico 2 jun B
+jun: You break a lamp from thirty metres. In the dark. By the sound.
+rico+sad: Sorry.
+jun: Sorry? Do you know how long I've looked for ears like that? Hold this fork.
+rico+wow: It's humming in my elbow.
+
+talk rico 2 dora B
+dora: You untangle, you wind, you mend. Look. Here's a hole.
+rico: What made it?
+dora: Never ask. Just start at the edge.
+rico+glad: ...It's gone. I un-broke it.
+
+talk nils 1 pia
+pia: That's you, silly.
+nils+wow: Me?
+pia: With no beard. When you were little. Look, he's got your worried bit.
+nils+sad: ...He has.
+
+talk nils 1 bo
+bo: Hold it out. Arm's length. More. You're a big man, use it.
+nils: Oh. It's my brother.
+bo: Does he know?
+nils+sad: No. I should tell him he's got a hundred heads.
+
+talk nils 1 viktor
+viktor: Permit me. My glass. ...It's the same hand each time. But look at the mouth.
+nils: What about it?
+viktor: It's about to say something. In every single one.
+nils+wow: So am I. Usually.
+
+talk nils 2 marta A
+marta: I'd have one. For the kitchen. Then somebody agrees with me at breakfast.
+nils+wow: You'd put him by the window?
+marta+glad: I'd give him a scarf.
+nils+glad: ...I've got a lot of kitchens to think about.
+
+talk nils 2 dora B
+dora: Hats! I can never knit hats without a head!
+nils: I've got a hundred heads.
+dora+glad: I've got a hundred hats.
+nils+wow: ...
+
+talk goat 1 bruno A
+bruno: Potato peel. Carrot tops. The good end of a leek.
+goat+wow: Meh?
+bruno+glad: Forty sailors, and not one of them ever looked at me like that.
+
+talk goat 1 marta B
+marta: It's soup. You won't like it.
+goat+glad: Meh!
+marta: ...That was the whole pot.
+marta+glad: Petra never even finished a bowl. Good girl.
+
+talk marta 1 jun
+jun: "The light goes on, and nobody's there. The light goes off." It's in a sad key. But listen to the bass.
+marta: What does the bass do?
+jun+glad: It keeps walking back to the door.
+marta+wow: ...She wants to come in.
+
+talk marta 1 bo
+bo: I know it! We sang it on deck. "Fridge note, fridge note, back soon!"
+marta+sad: That's what she wrote me. On the fridge.
+bo: Then a whole ship has been telling you she'll be back soon.
+marta+glad: A whole ship!
+
+talk marta 1 rico
+rico: I whistle that one! It's not about a fridge.
+marta: It says fridge eleven times.
+rico: It's about who opens it at night, and stands there, and thinks of somebody.
+marta+wow: ...I do that.
+rico+glad: She knows.
+
+talk marta 2 emil A
+emil: Mothers? Top deck, front row. There's a rule.
+marta+wow: Is there?
+emil: There is now. Bring the soup.
+
+talk marta 2 viktor B
+viktor: A bus is the only machine I know that's better with strangers in it.
+marta: You own a museum.
+viktor+wow: Yes. I've no idea why I said that.
+marta+glad: I'll take a season ticket.
+
+talk viktor 1 yrsa
+yrsa: I guard a mountain. It isn't mine.
+viktor: Then why do you do it?
+yrsa: So it's there when somebody comes over.
+viktor+wow: ...Nobody has ever come over mine.
+
+talk viktor 1 tilda
+tilda: That clock under your glass. What time does it say?
+viktor: Four minutes past nine. It always does.
+tilda: Then it's right twice a day. I know people who can't manage that.
+viktor+glad: Ha! ...It was my daughter's. I stopped it when she left.
+tilda: Wind it up, dear.
+
+talk viktor 1 nils
+nils: You dust them?
+viktor: Every Sunday.
+nils: Do they say thank you?
+viktor+sad: ...There was somebody who did. She's got red plaits.
+
+talk viktor 2 pia A
+pia: Grandpa?
+viktor+wow: Pia! You took the music box.
+pia+sad: I only wanted to hear it once.
+viktor: ...So did I. For thirty years. Turn the handle.
+pia+wow: Really? With my real hands?
+viktor+glad: Both of them. Louder!
+
+talk viktor 2 marta B
+marta: Put something hot on the table, and open the window.
+viktor: Will she come?
+marta: They always smell it. Mine took three years. But she came.
+viktor+sad: I don't know how to cook.
+marta+glad: Here. Hold the pot. That's lesson one.
+
+talk viktor 2 amira B
+amira: What does your house say, when she comes in?
+viktor: "Do not touch."
+amira: Take that sign down.
+viktor+wow: All of them?
+amira+glad: Start with the lowest ones.
+
+talk emil 1 pia
+pia: Is it loud? Can I do one?
+emil: Both hands. On the 7.
+pia+wow: CLACK. ...I did a hole!
+emil+glad: Steady as a clock. You'll do. In about ten years.
+
+talk emil 1 dora
+dora: Forty years of buttonholes. Give me that.
+emil+wow: That was perfect. You didn't even look.
+dora+glad: You never look, dear. You feel for the edge.
+emil: Would you come on Fridays?
+
+talk emil 1 rico
+rico: Click. Click. Is that right?
+emil+wow: Do that again.
+rico: Click.
+emil+glad: I've waited years to hear somebody else make that sound.
+
+# pass: a message goes from mouth to mouth along the deck. X is next to Rico, Y next to Tilda (or the same person).
+pass 1
+rico: Tell her it was me.
+X: He says it was him.
+tilda: What was?
+X+wow: ...What was?
+rico: The lamps. I break one every night. So she can see her stars.
+X+wow: He breaks the LAMPS. So you can see your STARS.
+tilda+wow: That was YOU? I counted twenty-six last night!
+rico+wow: You're not cross?
+tilda+glad: I'm furious. Which one's next?
+
+pass 2
+rico: Tell her I broke the lamps.
+X: He says he woke the lambs.
+Y+wow: He says he took your hams.
+tilda+wow: Young man! What do you want with my hams?
+rico: LAMPS! I broke the LAMPS! So you can see your STARS!
+tilda+wow: ...Every night? That was you? I counted twenty-six!
+rico+wow: You're not cross?
+tilda+glad: I'm furious. Which one's next?
+
+# hide: Pia and Viktor on one deck before both are ready
+hide
+viktor: Is there a girl on this deck? Red plaits. About so high.
+pia+wow: ...
+viktor: This seat appears to have shoes under it.
+pia+sad: No it doesn't.
+
+# rest: Yrsa sleeps when the people next to her have nothing to say
+rest
+yrsa: Nobody's talking. How lovely. I'll just... close... one...
+yrsa+glad: Zzzz.
+
+# wake: somebody next to her talks
+wake
+yrsa+sad: I was nearly there.
+
+gift photo bruno
+bruno+wow: Where did you find this?
+emil: Behind a seat. Forty years down. Who are they?
+bruno: That's me, with hair. That's... somebody who dances better than I do.
+bruno+sad: On the back it says, "The Friday bus. Don't be late."
+gift pattern dora
+dora+wow: The neck! The missing page!
+dora: "Leave room. People have heads." That's my sister. That's exactly my sister.
+gift lunch pia
+pia+wow: Is that a whole lunch?
+emil: Josef packs one for every drive. In case.
+pia+glad: In case of ME!
+gift nightcap yrsa
+yrsa+wow: That's my cap! The wind took it, the first winter.
+yrsa+glad: Good night, everybody. I mean it. Zzzz.
+
+no photo | That isn't me. Nice hats, though.
+no pattern | I can't read that. It's all little crosses.
+no lunch | I've eaten. Josef told me to say that.
+no nightcap | It's got a hole for a very big head.
+no goat | Meh.
+
+quip bruno food | You can tell a ship by its soup. And a person by how they pass the salt.
+quip bruno sea | The sea? I mostly saw it through a round window.
+quip bruno - | I used to dance. On Fridays. There was one particular Friday.
+quip amira letter | My son's first letter had more stamps than words.
+quip amira child | Children float if you stop telling them how.
+quip pia glasses | You've got a crumb. Other side. I see everything.
+quip pia punch | I've got strong hands. I can open ANY jar.
+quip pia child | I'm eight. That's nearly nine. That's nearly ten.
+quip jun music | That engine's a bit flat. Don't tell her.
+quip jun hand | Eighty-eight keys, and every one of them wants something.
+quip jun home | A piano always knows when it's home.
+quip bo glasses | I've a good eye. It's the stomach that lets me down.
+quip bo music | I only sing when it's rough. So I've sung a great deal.
+quip bo road | There's a road on the sea as well. You just can't see it afterwards.
+quip dora home | I've a drawer full of other people's buttons. They all come back for them.
+quip dora punch | I once knitted a whole net in one night. For a very large hole.
+quip yrsa cold | Minus thirty is fine. It's minus thirty-one I don't like.
+quip yrsa clock | Up there it's either now or not yet.
+quip tilda cold | I bring two blankets. One's for the telescope.
+quip tilda clock | Everything you see up there has already happened.
+quip rico music | I whistle when I walk home. So people know it's only me.
+quip rico punch | I can hit a bottle top from here. Not that I would.
+quip nils hand | Wood tells you. You only have to hold still.
+quip nils clock | One ring a year. You can't hurry one.
+quip goat - | Meh.
+quip marta food | There's soup. There's always soup.
+quip marta home | Our door's green. You can see it from the road. That's why it's green.
+quip marta letter | She sent me a map once. With a cross on it. I've still got it.
+quip viktor glasses | This is walnut. That's a scratch. That's another scratch.
+quip viktor bus | Built in the spring. You can tell by the paint.
+quip emil road | Left hand down a bit here. It's always been like that.
+quip emil hand | I polish her on Mondays. She likes Mondays.
+
+reply bruno | That needs salt. But it's good.
+reply bruno | Say that again. I'd like to keep it.
+reply amira | Breathe out. Then say it again.
+reply amira | Sami would write that down.
+reply pia | Why?
+reply pia | That's the best thing anybody's said all day.
+reply jun | That was very nearly in tune.
+reply jun | Hm. Say it a little higher?
+reply bo | Aye.
+reply bo | Is it me, or are we turning?
+reply dora | Hold still, dear, I'm measuring.
+reply dora | That's a good thread. Don't drop it.
+reply yrsa | We don't have those up there.
+reply yrsa | Big words. I'll chew on them.
+reply tilda | In a thousand years nobody will mind.
+reply tilda | How marvellous. Is it always like that down here?
+reply rico | Nice one.
+reply rico | For real?
+reply nils | Mm.
+reply nils | ...Mm.
+reply goat | Meh.
+reply marta | You're thin. Are you thin?
+reply marta | Put a scarf on and tell me the rest.
+reply viktor | Curious. Is there only one of those?
+reply viktor | I'd put that under glass. No. I wouldn't.
+reply emil | Hold tight, please.
+reply emil | You hear everything on a bus.
+
+card bruno A | I asked if she was hungry. She said, "I've been hungry for forty years." I'm making pancakes. | Amira told him what she said to Sami
+card bruno B | I forgot all six pages. I just said it. She said, "I know, you fool. I can see your ears." | Marta told him to say the thing under it
+card bruno C | She sat down next to me, and neither of us said a word for two stops. We're better at it now. | he didn't know how to begin
+card amira A | It rained all night on the school roof. Sami snored. I slept like a boat. | Jun knew what rain is for
+card amira B | We lie on the roof and wait for the tide. It's very slow. We're both asleep before it comes. | somebody told her what to listen to
+card amira C | I leave the tap dripping at night. It's nearly right. | nobody knew what she could listen to
+card pia A | I play the piano now! With both hands and once with my nose. Grandpa says "again". | Jun let her pull a string
+card pia B | I made it MYSELF. It's a duck or a jumper. Grandpa put it on the shelf. He's allowed to touch it. | somebody let her use her hands
+card pia C | I went home. I kept my hands in my pockets. They're still in there. | nobody gave her anything to do
+card jun A | I sit at the pass when it snows, and I listen. We've found four people and a dog. | Yrsa told him what one ear is for
+card jun B | I tune one string at a time now. They've never sounded so good. Nor have I. | Tilda shuts one eye
+card jun C | I turn my good side to people. Mostly they don't notice. Mostly I say "Pardon?" | nobody knew what quiet is good for
+card bo A | South window. I turn it on Sundays. I tell it the weather, and it GROWS. | Nils told him where to put it
+card bo B | The sun comes in at ten past seven, by the blue chair. I've seen it every day. Every day! | somebody asked where the sun comes in
+card bo C | I gave the plant to the harbour master. It looks at the sea. So do I, from lower down. | nobody told him where a plant goes
+card dora A | She wears it on the mountain. You can see her from the valley. My red dot. | Yrsa's arms were long enough
+card dora B | It fits as if I'd known. The next one's yours. Send me your arms. | somebody was cold enough
+card dora C | I've unpicked it again. Forty-two. The wool's still good. | nobody put it on
+card yrsa A | I float. It holds you up and doesn't ask why. Amira says I'm a natural. An iceberg. | Amira told her about floating
+card yrsa B | I went to see your line. I walked towards it until my hat got wet. It moved. | somebody told her about the sea
+card yrsa C | Ninety-one nights. Ninety-two. The snow says hello. | nobody told her about the sea
+card tilda A | Every lamp in town wears a tin hat. Three thousand stars, and one boy on a ladder. | Rico put hats on the lamps
+card tilda B | At ten the lamps go down, and people come out in their slippers and look up. | Viktor turned the lamps down
+card tilda C | Four stars tonight. Five, if you count the aeroplane. | nobody could talk to the lamps
+card rico A | Tickets, please! I say hello first, then I squeeze. Emil sits in the front row and pretends to sleep. | Emil gave him the punch
+card rico B | I mend things. People bring them in boxes. I haven't broken anything since Tuesday. | somebody showed him how to mend
+card rico C | They made me pay for the lamps. Twenty-six. She paid half. She said it was worth it. | nobody showed him what else hands can do
+card nils A | One in every kitchen on the road. They're on the buses, too. People nod to them. | Marta wanted one for breakfast
+card nils B | She does the hats. I do the heads. We don't talk much. It's the best talk I've had. | Dora needed heads for her hats
+card nils C | A hundred and four. They look at me at supper. I look back. | nobody took one home
+card goat A | (A hoof print, and some potato peel.) | Bruno cooked for her
+card goat B | (A hoof print, in soup.) | Marta fed her
+card goat D | (A hoof print. The stamp is missing.) | she looked for supper all the way
+card marta A | Front row, top deck, every second Friday. She pretends not to know me. Then she waves. | Emil made a rule for mothers
+card marta B | I've got a season ticket and a folding spoon. I've seen eleven concerts. It IS about the fridge. | Viktor told her what buses are for
+card marta C | I listen to her on the radio, in the kitchen, with the door of the fridge open. | nobody told her that mothers may come
+card viktor A | The clocks are all going! It's unbearable! Pia winds them. We're late for everything! | Pia turned the handle
+card viktor B | I took the signs down. I made soup. She came in through the window and said it was awful. She stayed. | somebody told him how to call her home
+card viktor C | I've bought a very fine lock from 1820. It keeps everything in. Nothing has come to be kept. | the chair stayed empty
+card emil A | I sit in the front row now. I say "Tickets, please" very quietly, just for me. Somebody else goes click. | he found a good wrist
+card emil B | Still punching. Some of the holes are on the seven. Nobody has complained. | nobody took the punch from his hand
+
+# ---- The road -----------------------------------------------------------------------------------------------------------------------------
+scene first
+josef: Last bus of the autumn. Off you go. It gets dark early.
+emil+glad: Aren't you coming?
+josef: I've walked that road once. It's your turn. Here, I packed a lunch. In case.
+emil: There's a letter, driver. From a museum. They want her.
+? Want who? / They can't have her
+1 emil: Number 7. "To be kept safe, behind a rope, with the engine out."
+2 emil: "To be kept safe, behind a rope, with the engine out." It's a kind letter. That's the worst of it.
+
+scene goal2
+emil: They say nobody needs an old bus any more. Lukas will be at the last stop, counting.
+emil+glad: Eight punched tickets, and she stays on the road. Shall we?
+
+scene sea
+bruno: One, please. To the end.
+emil: The village? There's nothing there after nine, sir.
+bruno: No. I know. ...What time do we get in?
+emil: Four minutes past.
+bruno+wow: ...
+amira: Is there room for eleven swimming rings and one coat?
+[sami=AB] amira: My Sami says you're the ones who told him about the sea.
+[sami=C] amira: My Sami came on this bus. He still talks about the driver.
+
+scene lemon
+pia: One child, please. I'm travelling alone. For business.
+emil: And what's in the box?
+pia: Business.
+jun: Shh. Do you hear that? ...No. It's gone. May I sit where it's quiet?
+[ida=A] emil+glad: Smell that! Ida's bees did all this. She left us a jar.
+
+scene harbour
+bo: Permission to come aboard. Quickly. Before I'm ill.
+emil: You're standing on land, captain.
+bo: That's what I keep telling my stomach.
+dora: Mind the wool. Mind the needles. Mind the other wool.
+[ivo=AB] emil: Look, out there! That's Ivo and Milan. They're both waving. At different buses.
+
+scene tunnel
+emil: I don't mind it any more. Look, people have been writing on the wall.
+
+scene chalk4
+emil? you: "Thank you, J." That's a child's writing.
+scene chalk5
+emil? you: That one's old. Older than the storm.
+[bruno] bruno+wow: ...I'd forgotten she had a nail file.
+[bruno] emil: Who did, sir?
+[bruno] bruno: Nobody. Drive on.
+scene chalk6
+emil? you: Well then. We'd better.
+
+scene snow
+emil: Snow already! Shovels, everybody!
+scene snow2
+emil: Two ways down. The long loop, or straight over the top.
+? The long loop: time to talk / Straight over: what's that in the snow?
+1 emil+glad: Good. Nobody on this bus is in a hurry.
+1 !long
+2 emil+wow: A nightcap! Frozen stiff. There's a name in it, but it's too cold to read.
+2 !cap
+
+scene gorge
+emil: The ferry's still here. Pull!
+scene gorge2
+emil: We can let her drift down to the bend, or land here.
+? Drift: time to talk / Land here: what's under that bench?
+1 emil+glad: Good. Nobody on this bus is in a hurry.
+1 !long
+2 emil+wow: A nightcap! It's been round the world, by the look of it.
+2 !cap
+
+scene hut
+yrsa: Who's guarding the pass tonight?
+emil: Nobody. It's autumn. It's closed.
+yrsa+wow: ...Closed. So I can go DOWN?
+[lukas=AB] emil: Lukas put that sign up. Look, he's drawn a horse on it.
+
+scene town
+tilda: Don't slam the door! There were five stars and now there are four.
+rico: Um. Is she... is that seat... I'll go up. Or down. Whichever she isn't.
+emil: He's been standing behind that lamp since seven.
+[leopold=A] emil+glad: See that tent? "Sold out"! That's our Leopold.
+[leopold=B] emil+glad: There's Leopold! Look at him. Every ticket a trick.
+
+scene forest
+nils: Mm.
+emil: To the village?
+nils: Mm.
+emil: And the goat?
+nils: Not mine.
+emil+wow: ...Duchess! She's got a season ticket.
+
+scene night
+emil: We rest here till morning. Two people can't sleep. Who sits up together?
+
+scene houses
+marta: Petra's mother. She'll have told you about the fridge. Has everybody eaten?
+viktor: Good evening. I'm looking for my granddaughter. Red plaits. She has something of mine.
+[pia] pia+wow: Not on the same deck! Please! Not yet!
+viktor: Number 7... I wrote you a letter about this bus.
+emil+sad: So it's YOUR museum.
+viktor: She'd be safe there. Nothing would ever happen to her again.
+[nadia=AB] emil: Nadia has a word for people like that. She fixes everything else.
+
+scene mill
+emil? you: The mill! We stop for tea.
+[otto=AB] otto+glad: Number 7! We play on Fridays now. People throw coins!
+[otto=C] otto: Tea? Rolls? I've got plenty. It's been quiet.
+scene lake
+emil? you: The lake. We stop for tea.
+[kaspar=AB] kaspar+glad: Post for the bus! It's from everybody.
+[kaspar=C] kaspar: No post today. I looked twice.
+[hana=AB] hana+glad: You lot! I said yes! He's under the car. He's got the wrong tools.
+scene lunch
+emil? you: Two people share a table. Who?
+
+scene last
+emil: Last bend. There's somebody at the stop.
+[bruno] bruno: What time is it?
+[bruno] emil: Four minutes past nine.
+[!bruno] emil: She comes every year, on this night.
+
+scene end1
+ruth: You're late.
+[bruno] [bruno*] bruno+wow: ...There you are.
+[bruno] [bruno*] ruth+wow: Bruno?
+[bruno] [bruno*] bruno: The bus didn't come. I thought you'd changed your mind. I went to sea.
+[bruno] [bruno*] ruth: I thought YOU had. I sat down on my suitcase. I'm stubborn.
+[ruth=AB] [bruno] [bruno*] ruth: I read your letter last year. I danced without you.
+[ruth=AB] [bruno] [bruno*] bruno+glad: Was it any good?
+[ruth=AB] [bruno] [bruno*] ruth+glad: Dreadful. You always led wrong. I missed it.
+[ruth=G] [bruno] [bruno*] ruth: I never read your letter. A goat ate it. What did it say?
+[ruth=G] [bruno] [bruno*] bruno+glad: "If you're late, I'll wait."
+[ruth=C] [bruno] [bruno*] ruth: I've still got your letter. I never dared.
+[ruth=C] [bruno] [bruno*] bruno+glad: Give it here. I'll read it to you. I know it by heart.
+[bruno] [!bruno*] bruno+sad: It's her. I can't. I don't know how you begin.
+[bruno] [!bruno*] emil: The seat next to him is free, madam.
+[bruno] [!bruno*] ruth: ...Is it.
+[!bruno] emil: Forty-one years, madam.
+[!bruno] ruth: I like to check.
+
+scene end2
+ruth: Is this seat taken?
+bruno: ...No.
+ruth: You're late.
+bruno: I know.
+
+scene count
+lukas: Good evening. Eight tickets, said the museum. I'm counting.
+scene open
+lukas+glad: Enough! She stays on the road.
+[viktor] viktor: I should like to withdraw my letter.
+[viktor] viktor+glad: One can't put this behind a rope. One would only get in the way.
+[!viktor] emil: Tell the museum she's busy.
+scene shut
+lukas+sad: Not quite enough. The museum may have her for the winter.
+emil: Till spring. They'll polish her. She'll hate it.
+lukas: And in spring we ask again. I'd bring more people, if I were you.

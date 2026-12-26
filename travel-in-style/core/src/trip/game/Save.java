@@ -12,6 +12,9 @@ public final class Save {
     public String trip = "";
     public final List<String> stops = new ArrayList<String>();
     public int journeys, best;
+    /** Which chapter the journey belongs to, and how the last one to the sea ended for everybody. */
+    public int part;
+    public String past = "";
 
     public static Save read(String t) {
         Save s = new Save();
@@ -28,6 +31,8 @@ public final class Save {
                 else if (k.equals("best")) s.best = Integer.parseInt(v);
                 else if (k.equals("taught")) { for (String w : v.split(",")) if (!w.isEmpty()) s.taught.add(w); }
                 else if (k.equals("cards")) { for (String w : v.split(",")) if (!w.isEmpty()) s.cards.add(w); }
+                else if (k.equals("part")) s.part = v.equals("1") ? 1 : 0;
+                else if (k.equals("past")) s.past = v;
                 else if (k.equals("trip")) s.trip = v;
                 else if (k.equals("stop")) s.stops.add(v);
             } catch (NumberFormatException e) {
@@ -40,7 +45,7 @@ public final class Save {
     public String write() {
         StringBuilder b = new StringBuilder();
         b.append("sound=").append(sound ? 1 : 0).append("\nmusic=").append(music ? 1 : 0).append("\ncoach=").append(coach ? 1 : 0).append("\njourneys=").append(journeys).append("\nbest=").append(best);
-        b.append("\ntaught=").append(all(taught)).append("\ncards=").append(all(cards)).append("\ntrip=").append(trip).append('\n');
+        b.append("\ntaught=").append(all(taught)).append("\ncards=").append(all(cards)).append("\npart=").append(part).append("\npast=").append(past).append("\ntrip=").append(trip).append('\n');
         for (String s : stops) b.append("stop=").append(s).append('\n');
         return b.toString();
     }

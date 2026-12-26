@@ -23,12 +23,13 @@ public final class Robots {
     static float value(Trip t, float eye) {
         float v = 0;
         int[][] d = {{t.seat[0], t.seat[1], t.seat[2], t.seat[3]}, {t.emilAboard ? t.EMIL : -1, t.seat[4], t.seat[5], t.seat[6]}};
-        if (eye >= 1) { for (Trip.Event e : t.plan()) v += e.kind == Trip.HELP ? 10 * e.help.size() : e.kind == Trip.BETWEEN || e.kind == Trip.BROTHERS ? 20 : e.kind == Trip.LETTER ? 10 : e.kind == Trip.QUARREL ? -5 : 1; return v; }
+        if (eye >= 1) { for (Trip.Event e : t.plan()) v += e.kind == Trip.HELP ? 10 * e.help.size() : e.kind == Trip.BETWEEN || e.kind == Trip.BROTHERS ? 20 : e.kind == Trip.PASS || e.kind == Trip.REST ? 10 : e.kind == Trip.LETTER ? 10 : e.kind == Trip.QUARREL ? -5 : 1; return v; }
         for (int[] p : d) for (int i = 0; i + 1 < p.length; i++) for (int k = 0; k < 2; k++) {
             int a = p[i + k], b = p[i + 1 - k];
             if (a < 0 || b < 0 || t.mind(a) == null) continue;
             int n = s.knows.get(b).indexOf(t.mind(a).icon);
             if (n >= 0 && (t.known[b] >> n & 1) == 1) v += 10;
+            if (t.mind(a).icon.equals("ear") && i + 2 < p.length && k == 0 && b >= 0 && p[i + 2] == t.TILDA) v += 6;
             if (t.mind(a).icon.equals("brother") && (b == t.IVO || b == t.MILAN)) v += 5;
         }
         return v;
@@ -74,22 +75,23 @@ public final class Robots {
         Trip t = new Trip(s);
         read = 260;
         for (int k = 0; k < 4; k++) t.way[1 + k * 2] = ways >> k & 1;
-        for (t.place = 0; t.place < Trip.ROAD.length; ) {
+        for (t.place = 0; t.place < t.road.length; ) {
             String p = t.here();
             for (int w : t.waiting(p)) {
-                if (t.room() == 0) for (int i = 0; i < 7; i++) if (t.seat[i] >= 0 && t.done(t.seat[i]) && (who.equals("random") || r.nextInt(3) > 0)) { t.seat[i] = -1; break; }
+                if (t.room() == 0) for (int i = 0; i < 7; i++) if (t.seat[i] >= 0 && t.seat[i] != t.BRUNO && t.done(t.seat[i]) && (who.equals("random") || r.nextInt(3) > 0)) { t.seat[i] = -1; break; }
                 t.met[w] = true;
                 for (int i = 0; i < 7; i++) if (t.seat[i] < 0 && !t.gone(i)) { t.seat[i] = w; break; }
             }
-            if (p.equals("houses")) { t.things.add("blanket"); t.things.add("parcel"); }
-            if (p.equals("town") || p.equals("forest") || p.equals("lemon") || p.equals("harbour")) bonus(t, who);
-            if (p.equals("snow") || p.equals("gorge")) if (r.nextInt(2) == 0) t.does(p.equals("snow") ? "page" : "left"); else if (t.spare()) t.does("bench");
-            if (p.equals("tunnel") && !t.done(t.EMIL)) {
+            if (p.equals("houses") && t.BRUNO < 0) { t.things.add("blanket"); t.things.add("parcel"); }
+            if (p.equals("town") || p.equals("forest") || (t.BRUNO < 0 ? p.equals("lemon") || p.equals("harbour") : p.equals("mill") || p.equals("lake"))) bonus(t, who);
+            if ((p.equals("snow") || p.equals("gorge")) && t.BRUNO >= 0) t.does(r.nextInt(2) == 0 ? "long" : "cap");
+            else if (p.equals("snow") || p.equals("gorge")) if (r.nextInt(2) == 0) t.does(p.equals("snow") ? "page" : "left"); else if (t.spare()) t.does("bench");
+            if (p.equals("tunnel") && t.BRUNO < 0 && !t.done(t.EMIL)) {
                 for (int x : t.seat) if (x >= 0 && !who.equals("random") && !t.done(t.EMIL)) { Trip.Event e = t.together(t.EMIL, x); if (e != null && e.kind == Trip.HELP) for (Story.Talk k : e.help) if (k.who == t.EMIL) { t.apply(e); break; } }
                 if (!t.done(t.EMIL)) t.emilAboard = false;
             }
-            if (t.place + 1 >= Trip.ROAD.length) break;
-            for (t.driven = 0; t.driven < Trip.STRETCHES[t.place + 1]; t.driven++) {
+            if (t.place + 1 >= t.road.length) break;
+            for (t.driven = 0; t.driven < t.stretches(t.place + 1); t.driven++) {
                 for (String g : new ArrayList<String>(t.things)) for (int x : t.seat.clone()) if (x >= 0 && (who.equals("best") || r.nextInt(who.equals("random") ? 14 : 5) == 0)) { Trip.Event e = t.give(g, x); if (e != null) { read += words(e.lines); t.apply(e); } }
                 arrange(t, who);
                 for (Trip.Event e : t.plan()) { read += words(e.lines); t.apply(e); }
@@ -102,7 +104,8 @@ public final class Robots {
     }
 
     public static void main(String[] a) throws Exception {
-        s = new Story(new String(Files.readAllBytes(Paths.get("assets/story.txt")), "UTF-8"));
+        Story one = new Story(new String(Files.readAllBytes(Paths.get("assets/story.txt")), "UTF-8"), null);
+        s = a.length > 1 && a[1].startsWith("2") ? new Story(new String(Files.readAllBytes(Paths.get("assets/story2.txt")), "UTF-8"), one) : one;
         for (Story.Talk t : s.talks) { String i = s.want[t.who][t.step].icon; if (!s.knows.get(t.partner).contains(i)) System.out.println("RULE BROKEN: " + s.id.get(t.partner) + " does not know " + i + " for " + s.id.get(t.who)); }
         for (int x = 0; x < s.id.size(); x++) for (String k : s.knows.get(x)) { boolean used = false; for (Story.Talk t : s.talks) used |= t.partner == x && s.want[t.who][t.step].icon.equals(k); if (!used) System.out.println("never needed: " + s.id.get(x) + " " + k); }
         int n = Integer.parseInt(a[0]);
@@ -114,13 +117,13 @@ public final class Robots {
             for (int w = 0; w < 16; w++) for (int i = 0; i < n; i++) {
                 Trip t = play(who, w);
                 int c = t.punched.size();
-                sum += c; byWay[w] += c; rd += read; if (c >= Trip.GOAL) open++; if (t.done(t.EMIL)) emil++;
+                sum += c; byWay[w] += c; rd += read; if (c >= s.goal) open++; if (t.done(t.EMIL)) emil++;
                 for (int x = 0; x < s.id.size(); x++) if (t.met[x]) { String k = s.id.get(x) + " " + t.card(x); Integer q = ends.get(k); ends.put(k, q == null ? 1 : q + 1); if (!s.cards.containsKey(k)) throw new IllegalStateException("no card " + k); }
             }
             float m = n * 16f;
             for (int w = 0; w < 16; w++) b.append(String.format(" %.1f", byWay[w] / (float) n));
             System.out.println(String.format("%-9s tickets %.1f, road open %.0f%%, Emil through %.0f%%, words %.0f, by way%s", who, sum / m, open * 100 / m, emil * 100 / m, rd / m, b));
-            if (a.length > 1) System.out.println("  " + ends);
+            if (a.length > 1 && a[1].endsWith("ends")) System.out.println("  " + ends);
         }
     }
 }

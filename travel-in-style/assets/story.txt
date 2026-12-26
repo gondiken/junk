@@ -18,6 +18,23 @@ rider lukas Lukas 4 road glasses
 rider josef Josef 6
 rider felix Felix 6
 
+# way: the places in order, a slash is a fork. drive: stretches of road before each. goal: tickets that decide the ending. thing: on the rack
+# from the start. wait PLACE WHO...: who stands there.
+way village mill/lake houses town/forest hut snow/gorge tunnel lemon/harbour sea
+drive 0 1 2 2 2 1 1 1 1
+goal 8
+thing shoe
+thing trumpet
+thing postbag
+thing suitcase
+wait village ruth sami
+wait mill otto ida
+wait lake hana kaspar
+wait houses nadia ivo milan
+wait town leopold vera
+wait forest petra goat
+wait hut lukas
+
 # want WHO STEP ICON  what they say about it
 want emil 1 baby | I think about a baby. It's a long story.
 want ruth 1 music | There was a band at the Sea Hall. I've lost the tune.

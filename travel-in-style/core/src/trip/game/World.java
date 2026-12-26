@@ -232,10 +232,13 @@ public final class World {
         ink.ink(light(), 1);
         for (int i = 0; i < 2; i++) ink.part(bus, "wheel", x + (i == 0 ? 300 : 900), road - 72, 80, 80, 1, 1, travelled / 72);
         ink.part(bus, "front", x, y, 0, 0, 1, 1, 0);
+        if (homeward) ink.part(parts, "sign2", x, y + 464, 0, 0, 1, 1, 0);
         ink.clean();
         if (cover != null) drawCover(x, y);
     }
     public boolean emilShown = true;
+    /** The second chapter: the bus drives the other way. */
+    public boolean homeward;
 
     private void drawCover(float x, float y) {
         boolean snow = coverName.equals("drift");

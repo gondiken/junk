@@ -541,11 +541,16 @@ def goathead(turn, mood):
     return s
 
 
-NAMES = ['emil', 'ruth', 'sami', 'otto', 'ida', 'hana', 'kaspar', 'nadia', 'ivo', 'milan', 'vera', 'leopold', 'petra', 'goat', 'lukas', 'josef', 'felix', 'you']
+NAMES = ['emil', 'ruth', 'sami', 'otto', 'ida', 'hana', 'kaspar', 'nadia', 'ivo', 'milan', 'vera', 'leopold', 'petra', 'goat', 'lukas', 'josef', 'felix', 'bruno', 'amira', 'pia', 'jun', 'bo', 'dora', 'yrsa', 'tilda', 'rico', 'nils', 'marta', 'viktor', 'you']
 
 
-def bodyof(n, pose): return goat(pose, 'calm') if n == 'goat' else body(C[n], pose)
-def headof(n, turn, mood): return goathead(turn, mood) if n == 'goat' else head(C[n], turn, mood)
+def rest():
+    """The second chapter's people are kept in a file of their own, which needs everything above."""
+    if 'bruno' not in C: import people2; C.update(people2.C)
+
+
+def bodyof(n, pose): rest(); return goat(pose, 'calm') if n == 'goat' else body(C[n], pose)
+def headof(n, turn, mood): rest(); return goathead(turn, mood) if n == 'goat' else head(C[n], turn, mood)
 
 
 if __name__ == '__main__':

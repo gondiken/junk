@@ -21,6 +21,7 @@ public final class Ink {
         + " float r = near(h, 0.0, 0.55) + near(h, 5.6, 0.5), g = near(h, 0.55, 0.5), y = near(h, 1.05, 0.7), n = near(h, 2.1, 0.95), b = near(h, 3.45, 0.95), v = near(h, 4.6, 0.95), s = r + g + y + n + b + v + 1e-4;\n"
         + " float k = (r * uA.x + g * uA.y + y * uA.z + n * uA.w + b * uB.x + v * uB.y) / s;\n"
         + " vec3 dusk = mix(vec3(0.17, 0.19, 0.33), vec3(0.52, 0.55, 0.64), smoothstep(0.0, 0.55, l)); dusk = mix(dusk, vec3(0.97, 0.93, 0.86), smoothstep(0.45, 1.0, l));\n"
+        + " c.rgb = mix(c.rgb, c.rgb * mat3(0.45, 0.95, 0.10, 0.18, 0.62, 0.0, 0.05, 0.12, 0.45), clamp(n / s, 0.0, 1.0) * uB.z);\n"
         + " vec3 q = mix(dusk, c.rgb, clamp(k, 0.0, 1.0)); q = mix(q * vOne.rgb, vTwo.rgb, vTwo.a); float a = c.a * vOne.a; o = vec4(q * a, a); }";
     /** One picture brushed over what is there: uT runs from 0 to 1. */
     private static final String WIPE = HEAD + "uniform sampler2D uTwo; uniform vec4 uT;\n"
@@ -36,6 +37,8 @@ public final class Ink {
     /** The camera: design points are enlarged by it, then moved. */
     public float zoom = 1, ox, oy;
     public final float[] wash = {1, 1, 1, 1, 1, 1};
+    /** 1 turns the greens of the land to rust and gold. */
+    public float autumn;
 
     public void start(Gl gl) {
         this.gl = gl;
@@ -62,11 +65,13 @@ public final class Ink {
             gl.use(p); program = p;
             int s = p == plain ? sizePlain : p == land ? sizeLand : sizeWipe;
             gl.set4(s, 1f / pw, 1f / ph, flip, 0);
-            if (p == land) { gl.set4(landA, wash[0], wash[1], wash[2], wash[3]); gl.set4(landB, wash[4], wash[5], 0, 0); }
+            if (p == land) { gl.set4(landA, wash[0], wash[1], wash[2], wash[3]); gl.set4(landB, wash[4], wash[5], autumn, 0); }
         }
         gl.bind(0, t); texture = t;
     }
 
+    /** Another season from here on. */
+    public void again(float season) { autumn = season; program = 0; }
     public void ink(int hex, float a) { b.ink(hex, a); }
     public void over(int hex, float a) { b.ink2(hex, a); }
     public void clean() { b.ink(0xffffff, 1); b.ink2(0xffffff, 0); }

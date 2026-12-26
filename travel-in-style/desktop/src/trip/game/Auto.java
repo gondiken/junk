@@ -64,6 +64,7 @@ public final class Auto {
         for (int i = 0; i < 500 && a.now == b && !b.done; i++) { float[] q = b.press(); if (q == null) break; a.touch(App.MOVE, 0, q[0] * k, q[1] * k); run(1); }
         a.touch(App.UP, 0, p[0] * k, p[1] * k); run(1);
     }
+    private Trip again(Trip t) { Trip c = Trip.read(a.story, t.write()); c.past = t.past; return c; }
     private void seats(App.Seats s) {
         Trip t = a.t;
         run(8);
@@ -71,13 +72,13 @@ public final class Auto {
         if (!s.left.isEmpty()) {
             World.Body b = a.w.body(s.left.get(0));
             for (int i = Trip.SEATS - 1; i >= 0; i--) if (t.seat[i] < 0 && !t.gone(i)) { run(30); drag(x(b), y(b), a.w.busX() + App.SX[i], a.w.busY() + App.seatY(i) - 170); return; }
-            for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] >= 0 && t.done(t.seat[i])) { World.Body o = a.w.body(t.seat[i]); drag(x(o), y(o), 760, a.w.road + 260); return; }
+            for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] >= 0 && t.done(t.seat[i]) && t.seat[i] != t.BRUNO) { World.Body o = a.w.body(t.seat[i]); drag(x(o), y(o), 760, a.w.road + 260); return; }
             press("horn"); return;
         }
         if (tries++ < 40 && !who.equals("random")) for (int i = 0; i < t.things.size(); i++) for (int q = 0; q < Trip.SEATS; q++) if (t.seat[q] >= 0 && t.give(t.things.get(i), t.seat[q]) != null && (who.equals("best") || q % 2 == 0)) {
             World.Body o = a.w.body(t.seat[q]); planned = null; drag(s.thingX(i), s.thingY(), x(o), y(o)); return;
         }
-        if (planned != s) { planned = s; tries = 0; Trip c = Trip.read(a.story, t.write()); Robots.arrangeFor(c, who); want = c.seat.clone(); }
+        if (planned != s) { planned = s; tries = 0; Trip c = again(t); Robots.arrangeFor(c, who); want = c.seat.clone(); }
         for (int i = 0; i < Trip.SEATS; i++) if (want[i] >= 0 && t.seat[i] != want[i]) {
             World.Body o = a.w.body(want[i]);
             if (o == null || tries++ > 60) break;

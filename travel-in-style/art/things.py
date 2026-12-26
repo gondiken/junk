@@ -39,7 +39,21 @@ def go(s):
     s.fill(blob((10, 40), (24, 18), (52, 16), (66, 38), (52, 58), (34, 60), (18, 76), (20, 56)), '#fffaf0'); s.fill(blob((118, 82), (104, 60), (76, 58), (62, 80), (76, 100), (94, 102), (110, 118), (108, 98)), '#f6c453'); [s.fill(oval(24 + i * 14, 38, 4.4, 4.4), '#2f5f8a', rough=.2) for i in range(3)]; [s.fill(oval(76 + i * 14, 80, 4.4, 4.4), '#8a3a2a', rough=.2) for i in range(3)]
 
 
-ICONS = dict(music=music, letter=letter, glasses=glasses, sea=sea, ring=ring, dance=dance, bus=bus, pencil=pencil, baby=baby, home=home, road=road, storm=storm, food=food, brother=brother, go=go)
+def clock(s): c = oval(64, 64, 50, 50); s.fill(c, '#c69a3a'); s.fill(oval(64, 64, 40, 40), '#fffaf0', rough=.5); s.dry(oval(76, 78, 30, 26), '#cdbfae', much=.4, soft=8, inside=oval(64, 64, 40, 40)); s.line([(64, 34), (64, 64), (84, 76)], 8, INKC, soft=False); s.fill(oval(64, 64, 6, 6), '#cf3a2b', rough=.3)
+def moon(s): c = oval(64, 64, 52, 52); s.fill(c, '#33406f'); m = cut(oval(62, 64, 34, 34), oval(80, 54, 30, 30)); s.fill(m, '#fbe3a0', rough=.6); [s.fill(oval(x, y, r, r), '#fffaf0', rough=.2) for x, y, r in ((84, 40, 4), (98, 66, 3), (78, 88, 3.4))]
+def hand_(s):
+    [s.line([(64 + dx * .55, 76), (64 + dx, y)], 15, '#e2a47c', 12) for dx, y in ((-24, 34), (-8, 22), (10, 22), (25, 34))]; s.line([(44, 88), (22, 66)], 16, '#e2a47c', 12); b = blob((42, 66), (64, 60), (88, 66), (90, 92), (76, 112), (52, 112), (40, 92)); s.fill(b, '#e2a47c'); s.dry(moved(b, 12, 8), '#a8603f', much=.5, soft=8, inside=b)
+def cold(s): c = oval(64, 64, 52, 52); s.fill(c, '#7fb0d6'); [s.line([(64 - math.cos(a) * 40, 64 - math.sin(a) * 40), (64 + math.cos(a) * 40, 64 + math.sin(a) * 40)], 7, '#ffffff', soft=False) for a in (0, math.pi / 3, 2 * math.pi / 3)]; [s.line([(64 + math.cos(a + e) * 38, 64 + math.sin(a + e) * 38), (64 + math.cos(a) * 24, 64 + math.sin(a) * 24)], 5, '#ffffff') for a in [k * math.pi / 3 for k in range(6)] for e in (-.42, .42)]
+def lamp(s): s.fill(oval(64, 46, 46, 42), '#fbe08a', a=.8); s.line([(64, 62), (64, 120)], 9, '#2f3a4a', soft=False); s.fill(poly((44, 34), (84, 34), (76, 70), (52, 70)), '#fff3c4', rough=.5); s.line([(44, 34), (52, 70), (76, 70), (84, 34)], 5, '#2f3a4a', soft=False); s.fill(poly((40, 36), (64, 16), (88, 36)), '#2f3a4a'); s.fill(box(48, 112, 80, 122, 3), '#2f3a4a')
+def child(s):
+    [s.fill(oval(64 + sd * (42 + i * 4), 66 + i * 14, 11 - i, 10), '#d8632a') for sd in (-1, 1) for i in range(3)]; s.fill(oval(64, 64, 36, 38), '#f5cfae'); s.fill(blob((26, 58), (30, 30), (64, 18), (98, 30), (102, 58), (84, 42), (64, 36), (44, 42)), '#d8632a'); [s.fill(oval(x, 66, 4.4, 5), INKC, rough=0) for x in (50, 78)]; s.line([(52, 84), (64, 89), (76, 83)], 4, '#a8322d'); [s.fill(oval(x, 78, 7, 5), '#e8806a', rough=.4) for x in (42, 86)]
+def punch_(s):
+    [s.fill(stroke(q, 15, 11), '#98a0a6', ang=60) for q in ([(18, 26), (40, 74), (84, 100)], [(46, 12), (56, 66), (92, 84)])]; s.fill(oval(54, 74, 9, 9), '#e6b23c'); s.fill(box(76, 80, 110, 112, 6), '#6a727a'); s.fill(box(86, 24, 116, 64, 3), '#f0b43a'); s.fill(oval(101, 44, 7, 7), INKC, rough=.3)
+def sleep(s): c = oval(64, 64, 52, 52); s.fill(c, '#5b5f98'); [s.line([(x, y), (x + r, y), (x, y + r), (x + r, y + r)], w, '#fffaf0', soft=False) for x, y, r, w in ((28, 62, 30, 8), (62, 40, 22, 7), (86, 26, 14, 5))]
+def ear(s): s.fill(blob((50, 112), (38, 78), (28, 44), (52, 18), (86, 24), (96, 54), (82, 80), (74, 104)), '#e2a47c'); s.line([(46, 56), (56, 36), (76, 42), (74, 62), (60, 74), (60, 92)], 7, '#a8603f'); [s.line([(104 + i * 9, 40 - i * 7), (108 + i * 10, 56), (104 + i * 9, 72 + i * 7)], 5, '#cf3a2b', 3) for i in range(2)]
+
+
+ICONS = dict(clock=clock, moon=moon, hand=hand_, cold=cold, lamp=lamp, child=child, punch=punch_, sleep=sleep, ear=ear, music=music, letter=letter, glasses=glasses, sea=sea, ring=ring, dance=dance, bus=bus, pencil=pencil, baby=baby, home=home, road=road, storm=storm, food=food, brother=brother, go=go)
 
 
 # ---- Lost property ------------------------------------------------------------------------------------------------------------------------------
@@ -57,6 +71,18 @@ def suitcase():
     s = Sheet(230, 190); s.line([(84, 42), (90, 16), (140, 16), (146, 42)], 11, '#4a2a1c'); b = box(14, 38, 216, 176, 14); s.fill(b, '#7b5a42', ang=3); s.dry(box(14, 130, 218, 180), '#2f1b1a', ang=3, much=.6, soft=16, inside=b); s.dry(box(20, 40, 210, 66), '#c69a78', ang=3, much=.5, soft=9, inside=b)
     for x in (52, 164): s.fill(box(x, 36, x + 15, 178), '#4a2a1c', ang=88); s.fill(box(x - 3, 88, x + 18, 108, 3), '#e6b23c')
     s.fill(oval(115, 108, 25, 24), '#e6b23c'); s.fill(words('J', 115, 122, 40), '#4a2a1c', rough=.3); return s
+
+
+def photo():
+    s = Sheet(200, 170); b = poly((22, 26), (176, 14), (184, 146), (30, 156)); s.fill(b, '#f7ecd4'); s.fill(poly((36, 40), (164, 30), (169, 122), (42, 130)), '#b99a78', rough=.6)
+    for x, c, d in ((78, '#6a4a3a', 0), (128, '#5a3f3a', 1)): s.fill(oval(x, 68, 13, 15), '#f0dcc0'); s.fill(blob((x - 15, 66), (x, 48), (x + 15, 66), (x, 58)), c); s.fill(blob((x - 20, 126), (x - 14, 88), (x + 14, 88), (x + 20, 124)), '#8f6a50' if d else '#efe0c4')
+    s.line([(98, 104), (110, 104)], 6, '#f0dcc0'); return s
+def pattern():
+    s = Sheet(190, 170); s.fill(poly((24, 22), (160, 14), (172, 148), (34, 158)), '#fffaf0'); [s.fill(box(44 + i * 14, 36 + j * 14, 56 + i * 14, 48 + j * 14), '#c8402f' if (i + j) % 3 == 0 or i == 4 - abs(j - 4) else '#f0dcc4', rough=.5) for i in range(8) for j in range(8)]; return s
+def lunch():
+    s = Sheet(220, 160); b = blob((18, 64), (110, 40), (202, 64), (192, 136), (110, 148), (28, 136)); s.fill(b, '#cfe0d4', ang=5); s.dry(moved(b, 6, 40), '#7a9a8a', much=.5, soft=12, inside=b); [s.line([(30, 80 + i * 20), (190, 80 + i * 20)], 4, '#d8573a') for i in range(3)]; s.fill(blob((70, 52), (110, 30), (150, 52), (110, 66)), '#e8b060'); s.line([(110, 60), (110, 146)], 5, '#d8573a'); s.fill(blob((110, 60), (84, 38), (80, 60)), '#d8573a'); s.fill(blob((110, 60), (136, 38), (142, 60)), '#d8573a'); return s
+def nightcap():
+    s = Sheet(210, 170); p = blob((24, 120), (40, 62), (90, 28), (150, 40), (186, 96), (160, 84), (140, 118)); s.fill(p, '#5b7fb8', ang=30); [s.line([(44 + i * 26, 110 - i * 4), (64 + i * 22, 50 + i * 6)], 9, '#fffaf0') for i in range(4)]; s.fill(box(16, 108, 150, 138, 13), '#fffaf0'); s.fill(oval(186, 104, 19, 18), '#d8573a', rough=1.4); return s
 
 
 # ---- Paper, buttons and the rest ------------------------------------------------------------------------------------------------------------------
@@ -117,6 +143,10 @@ def chalk(d):
     return f
 def c1(s): s.line([(120, 120), (470, 110)], 15, '#f3efe6', soft=False, rough=2); s.line([(400, 54), (478, 110), (404, 168)], 15, '#f3efe6', soft=False, rough=2)
 def c2(s): s.line([(230, 120), (520, 112)], 15, '#f3efe6', soft=False, rough=2); s.line([(460, 62), (526, 112), (462, 164)], 15, '#f3efe6', soft=False, rough=2); s.fill(words('J', 140, 180, 170), '#f3efe6', rough=2)
+def c4(s): s.fill(words('THANK YOU, J.', 310, 134, 82), '#f3efe6', rough=1.4)
+def c5(s): s.line([(310, 214), (196, 110), (200, 44), (262, 26), (310, 66), (358, 26), (420, 44), (424, 110), (310, 214)], 12, '#d9d2c4', rough=2); s.fill(words('R + B', 310, 136, 70), '#d9d2c4', rough=2)
+def c6(s): s.fill(words('COME BACK', 310, 104, 82), '#f3efe6', rough=1.4); s.fill(words('SOON', 310, 194, 82), '#f3efe6', rough=1.4)
+def sign2(): s = Sheet(1080, 60); s.fill(box(296, 3, 784, 53, 11), '#2b2236', rough=.8); s.fill(words('7   GOING HOME', 540, 44, 42), '#ffe9b8', ang=2, rough=.35); return s
 def c3(s): s.fill(words('OUT AT LAST.', 310, 78, 78), '#f3efe6', rough=1.4); s.fill(words('TELL THE BOY', 310, 148, 70), '#f3efe6', rough=1.4); s.fill(words('HE WAS RIGHT.', 310, 216, 70), '#f3efe6', rough=1.4)
 def bike():
     """Felix on his bicycle, seen from the side; his head is put on by the game."""
@@ -140,7 +170,7 @@ def rack():
     s = Sheet(1080, 120); s.fill(box(-10, 40, 1090, 74), '#a9693a', ang=1); s.dry(box(0, 62, 1080, 84), '#4a2a1c', ang=1, much=.6, soft=6); s.dry(box(0, 38, 1080, 50), '#e0a87a', ang=1, much=.5, soft=4); [s.fill(poly((x, 72), (x + 26, 72), (x + 13, 116)), '#7b4a2b') for x in (40, 527, 1014)]; return s
 
 
-THINGS = dict(shoe=shoe, trumpet=trumpet, postbag=postbag, blanket=blanket, parcel=parcel, suitcase=suitcase, panel=panel(), dark=panel('#2b2236'), red=panel('#cf3a2b'), tail=tail, ticket=ticket(), hole=hole, slot=slot, punch=punch, bubble=bubble,
+THINGS = dict(photo=photo, pattern=pattern, lunch=lunch, nightcap=nightcap, sign2=sign2, chalk4=chalk(c4), chalk5=chalk(c5), chalk6=chalk(c6), shoe=shoe, trumpet=trumpet, postbag=postbag, blanket=blanket, parcel=parcel, suitcase=suitcase, panel=panel(), dark=panel('#2b2236'), red=panel('#cf3a2b'), tail=tail, ticket=ticket(), hole=hole, slot=slot, punch=punch, bubble=bubble,
     b_back=button(d_back), b_pause=button(d_pause), b_sound=button(d_sound), b_music=button(d_music), b_coach=button(d_coach), b_cards=button(d_cards), b_close=button(d_close), b_again=button(d_again), b_next=button(d_next, '#cf3a2b'), slash=slash,
     horn=go_lever, finger=finger, shadow=shadow, glow=glow, dot=dot, dash=dash, square=square, crank=crank, handle=handle, rope=rope, chalk1=chalk(c1), chalk2=chalk(c2), chalk3=chalk(c3), bike=bike, stamp=stamp, postmark=postmark, rack=rack, logo=logo, **{'i_' + k: icon(v) for k, v in ICONS.items()})
 BIG = dict(drift=drift, lens=lens, grain=grain)

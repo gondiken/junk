@@ -26,7 +26,13 @@ public final class Story {
     public static final class Card { public String words, because; }
     public static final class Gift { public String thing; public int who; public List<Line> lines = new ArrayList<Line>(); }
 
-    public static final int YOU = 99, X = 98;
+    public static final int YOU = 99, X = 98, Y = 97;
+    /** The road: a slash is a fork. Stretches driven before each place, tickets that decide the ending, things on the rack, who waits where. */
+    public String[] road = {};
+    public int[] drive = {};
+    public int goal;
+    public final List<String> things = new ArrayList<String>();
+    public final Map<String, int[]> waiting = new LinkedHashMap<String, int[]>();
     public final List<String> id = new ArrayList<String>(), name = new ArrayList<String>();
     public final List<List<String>> knows = new ArrayList<List<String>>();
     public final List<Integer> band = new ArrayList<Integer>();
@@ -42,6 +48,7 @@ public final class Story {
     public int who(String n) {
         if (n.equals("you")) return YOU;
         if (n.equals("X")) return X;
+        if (n.equals("Y")) return Y;
         int i = id.indexOf(n);
         if (i < 0) throw new IllegalArgumentException("nobody is called " + n);
         return i;
@@ -55,7 +62,9 @@ public final class Story {
 
     private static String after(String l) { return l.substring(l.indexOf('|') + 1).trim(); }
 
-    public Story(String text) {
+    /** A chapter; after may be the one before it, whose people keep their numbers here. */
+    public Story(String text, Story after) {
+        if (after != null) for (int i = 0; i < after.id.size(); i++) { id.add(after.id.get(i)); name.add(after.name.get(i)); band.add(after.band.get(i)); knows.add(new ArrayList<String>()); replies.add(new ArrayList<String>()); }
         List<Line> into = null;
         for (String raw : text.split("\n")) {
             String l = raw.trim();
@@ -65,10 +74,19 @@ public final class Story {
                 String[] w = l.split("\\s+");
                 into = null;
                 if (w[0].equals("rider")) {
-                    id.add(w[1]); name.add(w[2]); band.add(Integer.parseInt(w[3]));
-                    List<String> k = new ArrayList<String>();
-                    for (int i = 4; i < w.length; i++) k.add(w[i]);
-                    knows.add(k); replies.add(new ArrayList<String>());
+                    int r = id.indexOf(w[1]);
+                    if (r < 0) { r = id.size(); id.add(w[1]); name.add(w[2]); band.add(0); knows.add(new ArrayList<String>()); replies.add(new ArrayList<String>()); }
+                    band.set(r, Integer.parseInt(w[3]));
+                    for (int i = 4; i < w.length; i++) knows.get(r).add(w[i]);
+                } else if (w[0].equals("way")) {
+                    road = java.util.Arrays.copyOfRange(w, 1, w.length);
+                } else if (w[0].equals("drive")) {
+                    drive = new int[w.length - 1]; for (int i = 0; i < drive.length; i++) drive[i] = Integer.parseInt(w[i + 1]);
+                } else if (w[0].equals("goal")) goal = Integer.parseInt(w[1]);
+                else if (w[0].equals("thing")) things.add(w[1]);
+                else if (w[0].equals("wait")) {
+                    int[] o = new int[w.length - 2]; for (int i = 0; i < o.length; i++) o[i] = who(w[i + 2]);
+                    waiting.put(w[1], o);
                 } else if (w[0].equals("want")) {
                     Want a = new Want(); a.icon = w[3]; a.words = after(l); want[who(w[1])][Integer.parseInt(w[2]) - 1] = a;
                 } else if (w[0].equals("talk")) {
@@ -94,11 +112,10 @@ public final class Story {
         }
     }
 
-    private static final String[] WORDS = {"rider", "want", "talk", "gift", "quip", "reply", "no", "sea", "you", "card", "scene", "between", "quarrel", "brothers", "letter"};
+    private static final String[] WORDS = {"rider", "want", "talk", "gift", "quip", "reply", "no", "sea", "you", "card", "scene", "between", "quarrel", "brothers", "letter", "way", "drive", "goal", "thing", "wait", "pass", "hide", "rest", "wake"};
     private static boolean starts(String l) {
         int s = l.indexOf(' ');
-        if (s < 0) return false;
-        String w = l.substring(0, s);
+        String w = s < 0 ? l : l.substring(0, s);
         for (String k : WORDS) if (k.equals(w)) return true;
         return false;
     }
