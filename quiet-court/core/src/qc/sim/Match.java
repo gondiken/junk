@@ -8,7 +8,7 @@ import java.util.Random;
  */
 public final class Match {
     public static final int READY = 0, TOSS = 1, RALLY = 2, OVER = 3, FINISHED = 4;
-    public static final int PLAY = 0, FREE_RALLY = 1, DRILL = 2;
+    public static final int PLAY = 0, FREE_RALLY = 1, DRILL = 2, LESSON = 3;
     /** Results of a point. */
     public static final int R_WINNER = 0, R_ACE = 1, R_OUT = 2, R_NET = 3, R_DOUBLE = 4, R_FAULT = 5, R_LET = 6,
             R_FEED = 7;
@@ -61,6 +61,23 @@ public final class Match {
     public boolean lastDrillGood;
     public float lastLandX, lastLandZ;
 
+    /**
+     * The rule that decides most points: whoever has to hit while stretched, running or rushed sends back a weak ball,
+     * slower and shorter, and a weak ball can be hit hard without much risk. A high, slow ball is the way out: it
+     * stays deep even when it is struck off balance.
+     */
+    public boolean weak;
+    /** How well the last stroke was played, below which a ball is weak. */
+    public static final float OFF_BALANCE = 0.72f;
+    public float lastQuality = 1;
+    /** The last ball struck in a rally, and why the last point was won (see Why). */
+    public Stroke last = new Stroke();
+    public int why;
+    /** The near player could have reached the ball that ended the point, but no swipe came. */
+    public boolean untouched;
+    /** What the coach asks for, in a lesson. */
+    public Task task;
+
     private final Aim aim = new Aim();
     private final Shot serveShot = new Shot();
     private float serveQuality = 1;
@@ -88,13 +105,14 @@ public final class Match {
     }
 
     public int server() {
+        if (mode == LESSON) return 1;
         if (mode == DRILL) return drill.serve ? 0 : 1;
         return mode == FREE_RALLY ? 1 : score.server();
     }
 
     public boolean deuce() {
         if (mode == DRILL) return drill.serve ? (drillBall & 1) == 0 : true;
-        return mode == FREE_RALLY || score.deuceSide();
+        return mode == FREE_RALLY || mode == LESSON || score.deuceSide();
     }
 
     /** Sign of x of the box the serve has to land in. */
@@ -115,7 +133,7 @@ public final class Match {
     }
 
     private boolean feeds() {
-        return (mode == DRILL && !drill.serve) || mode == FREE_RALLY;
+        return (mode == DRILL && !drill.serve) || mode == FREE_RALLY || mode == LESSON;
     }
 
     private boolean settled(int who) {
@@ -138,6 +156,7 @@ public final class Match {
         ballVisible = false;
         rallyHits = 0;
         bounces = 0;
+        weak = false;
         lastHitter = -1;
         tapped = false;
         cpuWait = 0.9f + rnd.nextFloat() * 0.7f;
@@ -147,6 +166,10 @@ public final class Match {
             a.armed = false;
             a.hurry = 0.75f;
             planned[i] = false;
+        }
+        if (mode == LESSON) {
+            if (task != null) task.place(this);
+            return;
         }
         if (feeds()) {
             p[1].go(0, -Court.HALF_LEN - 0.6f);
@@ -158,6 +181,13 @@ public final class Match {
         int box = boxSign();
         s.go(-box * 0.7f, s.side * (Court.HALF_LEN + 0.35f));
         r.go(box * 3.1f, r.side * (Court.HALF_LEN + 0.9f));
+    }
+
+    /** The touch that sent the near player somewhere became a swipe: they find their own way again. */
+    public void freeFeet() {
+        if (!tapped || footwork == 0) return;
+        tapped = false;
+        planned[0] = false;
     }
 
     /** Court tap by the near player. */
@@ -229,7 +259,7 @@ public final class Match {
             case RALLY: rally(); break;
             case OVER:
                 if (live || ballVisible) freeBall();
-                for (int i = 0; i < 2; i++) p[i].energy = Math.min(1, p[i].energy + dt * (0.018f + 0.03f * p[i].stats.v[Stats.STAMINA]));
+                for (int i = 0; i < 2; i++) p[i].energy = Math.min(1, p[i].energy + dt * (0.034f + 0.04f * p[i].stats.v[Stats.STAMINA]));
                 if (phaseT > (lastResult == R_FAULT || lastResult == R_LET || lastResult == R_FEED ? 1.15f : 1.9f)) next();
                 break;
             default:
@@ -267,13 +297,18 @@ public final class Match {
             phaseT = 0;
             return;
         }
+        if (mode == LESSON && task.done()) {
+            phase = FINISHED;
+            phaseT = 0;
+            return;
+        }
         startPoint(lastResult == R_FAULT || (lastResult == R_LET && secondServe));
     }
 
     private void ready() {
         int sv = server();
         if (feeds()) {
-            if (phaseT > 0.9f && settled(0) && settled(1)) feed();
+            if (phaseT > 0.9f && settled(0) && settled(1) && (task == null || task.ready(this))) feed();
             return;
         }
         if (serveWaiting(sv)) {
@@ -300,6 +335,10 @@ public final class Match {
 
     /** A gentle ball from the far side that starts a practice rally. */
     private void feed() {
+        if (task != null) {
+            task.feed(this);
+            return;
+        }
         ball.x = p[1].x + 0.5f;
         ball.y = 1.1f;
         ball.z = p[1].z + 0.4f;
@@ -325,8 +364,48 @@ public final class Match {
         phaseT = 0;
         rallyHits = 0;
         serveInFlight = false;
+        weak = false;
         afterHit(1);
         if (listener != null) listener.onHit(1, Athlete.FOREHAND, 0.3f, 1);
+    }
+
+    /** Sets the lesson and puts both players in their places. */
+    public void teach(Task t) {
+        task = t;
+        t.place(this);
+        for (int i = 0; i < 2; i++) {
+            p[i].x = p[i].tx;
+            p[i].z = p[i].tz;
+        }
+    }
+
+    /** The coach's ball to a chosen spot. */
+    public void send(float tx, float tz, float pace, float margin, boolean gold) {
+        Athlete f = p[1];
+        boolean up = f.z > -7;
+        ball.x = f.x + (up ? 0.7f : 0.5f);
+        ball.y = 1.1f;
+        ball.z = f.z + 0.4f;
+        ball.spin = 0.2f;
+        ball.curl = 0;
+        ball.netTouched = false;
+        aim.solve(ball, tx, tz, pace, margin, surface);
+        f.stroke = up ? Athlete.FORE_VOLLEY : Athlete.FOREHAND;
+        f.stroking = true;
+        f.strokeT = 0;
+        f.hitX = ball.x; f.hitY = ball.y; f.hitZ = ball.z;
+        ballVisible = true;
+        phase = RALLY;
+        phaseT = 0;
+        rallyHits = 0;
+        serveInFlight = false;
+        weak = gold;
+        boolean stay = p[0].z < 7;
+        float cx = f.x, cz = f.z;
+        afterHit(1);
+        f.go(cx, cz); // the coach waits where the lesson wants it
+        if (stay) tapped = true;
+        if (listener != null) listener.onHit(1, f.stroke, 0.3f, 1);
     }
 
     private void toss() {
@@ -362,6 +441,7 @@ public final class Match {
         phase = RALLY;
         phaseT = 0;
         serveInFlight = true;
+        weak = false;
         strokes++;
         afterHit(who);
         if (listener != null) listener.onHit(who, Athlete.SERVE, serveShot.pace, q);
@@ -377,6 +457,7 @@ public final class Match {
         ball.netTouched = false;
         path.predict(ball, 0, surface);
         pathTime = time;
+        if (who == 1 && mode == LESSON) p[0].hurry = 1;
         p[0].armed = false;
         p[1].armed = false;
         planned[0] = planned[1] = false;
@@ -393,8 +474,9 @@ public final class Match {
         float depth = Court.HALF_LEN + 0.7f;
         if (cpu[who]) {
             float good = path.firstBounce >= 0 && Math.abs(path.landZ) > 7.5f ? 1 : 0.25f;
+            depth += style[who].back;
             boolean in = a.z * a.side < 7.2f;
-            if (in || rnd.nextFloat() < style[who].net * good * 0.8f) depth = 3.4f;
+            if (in || rnd.nextFloat() < style[who].net * good * 0.45f) depth = 3.4f;
         } else if (a.z * a.side < 6.5f) {
             depth = 3.4f;
         }
@@ -414,6 +496,10 @@ public final class Match {
                 good = landedIn();
             }
             if (listener != null) listener.onBounce(ball.x, ball.z, Math.abs(ball.vz), good);
+            if (mode == LESSON && (rallyHits >= 2 || bounces == 2 || !good)) {
+                end(lastHitter == 0 && good ? 0 : 1, R_FEED);
+                return;
+            }
             if (bounces == 1) {
                 if (mode == DRILL && lastHitter == 0) {
                     drillResult(good && drill.good(ball.x, ball.z, drillBall));
@@ -490,6 +576,8 @@ public final class Match {
         lastResult = result;
         lastWinner = winner;
         p[0].armed = p[1].armed = false;
+        if (mode == LESSON) task.ended(this, rallyHits > 0);
+        if (mode == PLAY && winner >= 0) why = Why.of(this, winner, result);
         for (int i = 0; i < 2; i++) p[i].go(p[i].x + p[i].vx * 0.2f, p[i].z + p[i].vz * 0.2f);
         if (mode == PLAY && winner >= 0) {
             pointsPlayed++;
@@ -517,6 +605,7 @@ public final class Match {
         float front = (a.z - ball.z) * a.side;
         float dx = ball.x - a.x;
         if (!a.armed) {
+            if (who == 0 && front < 0.55f && front > -0.6f && Math.abs(dx) < a.reach() * 0.9f && ball.y < 2.4f) untouched = true;
             if (a.strokeT < 0) a.stroking = false;
             return;
         }
@@ -575,6 +664,81 @@ public final class Match {
         return i < path.n ? path.bounces[i] : bounces;
     }
 
+    public static float RUN = 0.42f, WIDE = 1.5f, RISK = 2.3f, CHANCE = 0.6f, SHORT = 6.6f, LOB = 10.8f, LOB_PACE = 0.13f;
+
+    public static boolean isDrop(float depth, float pace) {
+        return depth < 4.5f && pace < 0.45f;
+    }
+
+    public static boolean isLob(float depth, float pace) {
+        return depth > 8.4f && pace < LOB_PACE;
+    }
+
+    /** How far a ball may stray from where it was aimed, in metres. */
+    static float stray(float q, float pace, float skill, boolean chance, boolean lob, boolean drop) {
+        return (0.32f + (drop ? 0.12f : 0) + (lob ? 1.1f : 2.1f) * (1 - q) + (chance ? CHANCE : RISK) * pace * pace) * (1.15f - 0.62f * skill);
+    }
+
+    /** What the near player risks with this shot, if they meet the ball well. */
+    public float spread(Shot s) {
+        float d = Math.abs(s.z);
+        return stray(0.95f, s.pace, p[0].skill(Athlete.FOREHAND), weak, isLob(d, s.pace), isDrop(d, s.pace));
+    }
+
+    /** Sends the ball off as a stroke asks, with the luck it had. Quality, pace and aim can be changed to ask "what if". */
+    private void launch(Ball b, Stroke k, float q, float pace01, boolean safe) {
+        int side = p[k.who].side;
+        float depth = Math.abs(k.shot.z), top = 26.5f + 8.5f * k.skill;
+        boolean lob = k.lob, drop = k.drop, volley = k.stroke == Athlete.FORE_VOLLEY || k.stroke == Athlete.BACK_VOLLEY;
+        boolean trouble = q < OFF_BALANCE && !lob;
+        if (k.stroke == Athlete.SMASH) top += 7;
+        if (volley && !k.chance) top -= 3;
+        if (k.chance) top += 3;
+        float pace = (12.5f + (top - 12.5f) * pace01) * (0.72f + 0.28f * q);
+        float sig = stray(q, pace01, k.skill, k.chance, lob, drop);
+        if (volley) sig *= 0.8f;
+        if (task != null && k.who == 0) sig *= task.good ? 0 : 0.4f;
+        b.spin = drop || k.shot.slice ? -0.85f : 0.18f + 0.55f * pace01 + (k.stroke == Athlete.FOREHAND ? 0.08f : 0);
+        if (k.stroke >= Athlete.FORE_VOLLEY) b.spin = -0.1f;
+        b.curl = k.shot.curl;
+        b.netTouched = false;
+        float x = k.shot.x, z = trouble && !drop ? -side * Math.min(depth, SHORT) : k.shot.z;
+        if (safe) {
+            x = clamp(x, -2.4f, 2.4f);
+            z = -side * Math.min(Math.abs(z), 8.6f);
+        }
+        float tx = x + k.g1 * sig * 0.75f, tz = z + k.g2 * sig * (drop ? 0.7f : 1f);
+        if (Math.abs(tz) < 1.2f || tz * side > 0) tz = -side * 1.2f;
+        if (trouble) pace = Math.min(pace, 14.5f);
+        if (lob) pace = LOB; // High enough to pass over anyone at the net, and slow enough to get back in place
+        float margin = 0.10f + 0.16f * (1 - pace01) + (trouble ? 0.35f : 0);
+        aim.solve(b, tx, tz, pace, margin, surface);
+        b.vy += k.g3 * sig * 0.55f;
+    }
+
+    private final Ball trial = new Ball();
+    private final Path trialPath = new Path();
+
+    /** Whether a stroke would have landed in, had it been met or played differently with the same luck. */
+    boolean wouldLand(Stroke k, float q, float pace01, boolean safe) {
+        trial.set(k.from);
+        launch(trial, k, q, pace01, safe);
+        float half = Math.signum(trial.vz);
+        trialPath.predict(trial, 0, surface);
+        return trialPath.firstBounce >= 0 && trialPath.landZ * half > 0 && Court.inSingles(trialPath.landX, trialPath.landZ);
+    }
+
+    /** How far to the side or forward a player has to go to meet the ball now in flight. */
+    private float reachGap(Athlete o) {
+        float best = 99;
+        for (int i = 0; i < path.n; i += 4) {
+            if (path.z[i] * o.side < 0.5f || path.y[i] > 2.4f || path.bounces[i] == 0 && o.z * o.side > 7) continue;
+            float dx = path.x[i] - o.x, dz = path.z[i] - o.z;
+            best = Math.min(best, (float) Math.sqrt(dx * dx + dz * dz));
+        }
+        return best == 99 ? 0 : best;
+    }
+
     private void strike(int who, float dx, float front) {
         Athlete a = p[who];
         boolean fore = dx * a.side * a.hand > -0.12f;
@@ -584,38 +748,46 @@ public final class Match {
         float sk = a.skill(st);
         float stretch = Math.max(0, (Math.abs(dx) - 0.95f) / Math.max(0.2f, a.reach() - 0.95f));
         float jam = Math.max(0, (0.30f - Math.abs(dx)) / 0.30f);
-        float run = (float) Math.sqrt(a.vx * a.vx + a.vz * a.vz) / 7f;
-        float low = Math.max(0, (0.45f - ball.y) / 0.45f);
+        float run = Math.min(1.15f, (float) Math.sqrt(a.vx * a.vx + a.vz * a.vz) / 4.2f);
+        float low = Math.max(0, (0.60f - ball.y) / 0.60f);
         float tired = 1 - Math.min(1, a.energy * 2.2f);
         float late = Math.max(0, -front) * 0.4f;
         float incoming = Math.min(1, Math.max(0, (Math.abs(ball.vz) - 13f) / 18f));
-        float q = 1 - 0.42f * stretch - 0.12f * jam - 0.30f * run * run - 0.22f * low - 0.28f * tired - late
-                - 0.45f * incoming * (1 - 0.8f * sk);
+        float q = 1 - 0.42f * stretch - 0.12f * jam - RUN * run * run - 0.34f * low - 0.20f * tired - late
+                - 0.45f * incoming * (1 - 0.8f * sk) * (a.shot.slice ? 0.35f : 1); // a cut ball takes the pace off
         // Preparing in good time adds a little; a last-moment swipe costs a little.
         float lead = time - a.armedAt;
         if (lead < 0.10f) q -= 0.08f;
         q = clamp(q, 0.08f, 1);
 
-        Shot s = a.shot;
-        float pace01 = clamp(s.pace, 0, 1);
-        float top = 26.5f + 8.5f * sk;
-        if (st == Athlete.SMASH) top += 7;
-        if (st == Athlete.FORE_VOLLEY || st == Athlete.BACK_VOLLEY) top -= 3;
-        float pace = (12.5f + (top - 12.5f) * pace01) * (0.72f + 0.28f * q);
-        float sig = (0.32f + 2.1f * (1 - q) + 1.45f * pace01 * pace01) * (1.15f - 0.62f * sk);
-        float depth = Math.abs(s.z);
-        boolean drop = depth < 4.5f && pace01 < 0.45f;
-        ball.spin = drop || s.slice ? -0.55f : 0.18f + 0.55f * pace01 + (st == Athlete.FOREHAND ? 0.08f : 0);
-        if (st >= Athlete.FORE_VOLLEY) ball.spin = -0.1f;
-        ball.curl = clamp(s.curl, -1, 1);
-        ball.netTouched = false;
-        float tx = s.x + gauss() * sig * 0.75f;
-        float tz = s.z + gauss() * sig * (drop ? 0.7f : 1f);
-        if (Math.abs(tz) < 1.2f || tz * a.side > 0) tz = -a.side * 1.2f;
+        Stroke k = new Stroke();
+        k.who = who;
+        k.stroke = st;
+        k.shot.set(a.shot.x, a.shot.z, clamp(a.shot.pace, 0, 1), clamp(a.shot.curl, -1, 1), a.shot.slice);
+        k.from.set(ball);
+        k.skill = sk;
+        k.quality = q;
+        k.chance = weak;
+        k.trouble = q < OFF_BALANCE;
+        k.lob = isLob(Math.abs(k.shot.z), k.shot.pace);
+        k.drop = isDrop(Math.abs(k.shot.z), k.shot.pace);
+        k.g1 = gauss();
+        k.g2 = gauss();
+        k.g3 = gauss();
+        k.time = time;
+        k.x = a.x; k.z = a.z;
+        Athlete o = p[1 - who];
+        k.ox = o.x; k.oz = o.z;
+        k.depth = o.z * o.side;
+        if (task != null && who == 0) task.judge(this, k);
+        // Played without need, a high ball is a present for anyone who is not at the net
+        weak = k.lob ? !k.trouble && k.depth > 7.5f : k.trouble;
+        launch(ball, k, q, k.shot.pace, false);
         a.hitX = ball.x; a.hitY = ball.y; a.hitZ = ball.z;
-        float margin = 0.10f + 0.16f * (1 - pace01);
-        aim.solve(ball, tx, tz, pace, margin, surface);
-        ball.vy += gauss() * sig * 0.55f;
+        lastQuality = q;
+        last = k;
+        untouched = false;
+        float pace01 = k.shot.pace;
         a.stroking = true;
         a.strokeT = 0;
         a.energy = Math.max(0, a.energy - 0.010f * (0.4f + pace01 * pace01 * 1.6f) * (1.2f - a.stats.v[Stats.STAMINA]));
@@ -623,6 +795,9 @@ public final class Match {
         strokes++;
         serveInFlight = false;
         afterHit(who);
+        k.landX = path.landX;
+        k.landZ = path.landZ;
+        k.run = reachGap(o);
         if (listener != null) listener.onHit(who, st, pace01, q);
     }
 
@@ -699,6 +874,14 @@ public final class Match {
         if (a.armed || who == lastHitter || sinceHit < 0.25f) return;
         Athlete o = p[1 - who];
         Style st = style[who];
+        if (mode == LESSON) {
+            // The right answer is out of reach; any other comes back to the open side
+            if (task.good) return;
+            a.armed = true;
+            a.armedAt = time;
+            a.shot.set(o.x > 0 ? -2.8f : 2.8f, 8.6f, 0.6f, 0, false);
+            return;
+        }
         a.armed = true;
         a.armedAt = time;
         float far = -a.side;
@@ -712,12 +895,20 @@ public final class Match {
         float d = (float) Math.sqrt((planX[who] - a.x) * (planX[who] - a.x) + (planZ[who] - a.z) * (planZ[who] - a.z));
         float hurried = clamp(d / 4f, 0, 1);
         float nerve = clamp((0.12f + st.risk) * (0.7f + 0.5f * mean) * (1 - 0.6f * hurried), 0, 1);
+        boolean chance = weak;
+        // Nobody waits for ever: after a dozen strokes they begin to go for more
+        float itch = clamp((rallyHits - 9) / 14f, 0, 1), bored = clamp((rallyHits - 22) / 16f, 0, 1);
         float oDepth = o.z * o.side;
         float r = rnd.nextFloat();
         if (oDepth < 6.5f) {
             // Opponent at the net: pass them or go over them.
+            if (rnd.nextFloat() < hurried * (1.25f - 0.6f * mean)) {
+                // No time to pick a side
+                a.shot.set(clamp(o.x + (rnd.nextFloat() - 0.5f) * 3, -3, 3), far * 8, 0.4f, 0, false);
+                return;
+            }
             if (r < 0.35f + st.loop) {
-                a.shot.set(clamp(-o.x * 0.6f, -2.5f, 2.5f), far * 10.4f, 0.12f, 0, false);
+                a.shot.set(clamp(-o.x * 0.6f, -2.5f, 2.5f), far * 10.4f, 0.1f, 0, false);
             } else {
                 float sd = o.x > 0 ? -1 : 1;
                 a.shot.set(sd * (2.7f + 0.8f * nerve), far * 8.5f, 0.55f + 0.35f * nerve, 0, false);
@@ -729,16 +920,26 @@ public final class Match {
             a.shot.set(sd * (1.6f + rnd.nextFloat() * 1.4f), far * 3.2f, 0.12f, 0, true);
             return;
         }
-        if (r > 1 - st.loop) {
-            a.shot.set((rnd.nextFloat() - 0.5f) * 5f, far * 10.2f, 0.10f + 0.1f * rnd.nextFloat(), 0, false);
+        if (r > 1 - st.loop * (hurried > 0.6f ? 1 : 0.4f * (1 - itch)) || hurried > 0.85f - 0.4f * mean && rnd.nextFloat() < (1.1f * mean - 0.15f) * (1 - 0.85f * itch)) {
+            a.shot.set((rnd.nextFloat() - 0.5f) * 5f, far * 10.2f, 0.1f, 0, false);
             return;
         }
         float open = o.x > 0.2f ? -1 : o.x < -0.2f ? 1 : (rnd.nextBoolean() ? 1 : -1);
-        if (rnd.nextFloat() < 0.22f + 0.2f * (1 - mean)) open = -open; // sometimes behind them, or simply the wrong choice
-        float width = rnd.nextFloat() < st.patience ? 1.4f * rnd.nextFloat() : 2.0f + 1.65f * (0.35f * rnd.nextFloat() + 0.65f * nerve);
+        if (rnd.nextFloat() < 0.04f + 0.38f * (1 - mean)) open = -open; // sometimes behind them, or simply the wrong choice
+        float width = rnd.nextFloat() < st.patience * (1.15f - 0.9f * mean) * (1 - itch) ? 1.4f * rnd.nextFloat() : 2.0f + 1.65f * (0.35f * rnd.nextFloat() + 0.65f * nerve);
         float dep = 8.3f + 2.2f * (0.4f * rnd.nextFloat() + 0.6f * mean);
-        float pc = 0.42f + 0.24f * mean + 0.36f * nerve - 0.15f * hurried + (rnd.nextFloat() - 0.5f) * 0.16f;
-        a.shot.set(open * width, far * dep, clamp(pc, 0.1f, 1), 0, false);
+        float pc = 0.30f + 0.26f * mean + 0.26f * nerve - 0.15f * hurried + 0.22f * itch + 0.30f * bored + (rnd.nextFloat() - 0.5f) * 0.16f;
+        if (chance && rnd.nextFloat() < 0.35f + 0.6f * mean) {
+            // A weak ball: this is the moment to go for it
+            pc = 0.62f + 0.3f * nerve;
+            width = 2.4f + 0.8f * nerve;
+        }
+        pc = clamp(pc, 0.1f, 1);
+        // Nobody aims closer to the lines than their own hand allows
+        float sig = (0.32f + 0.5f * hurried + (chance ? CHANCE : RISK) * pc * pc) * (1.15f - 0.62f * mean), room = WIDE - 0.7f * st.risk - 0.5f * itch - 0.5f * bored;
+        width = Math.min(width, Math.max(0.6f, Court.HALF_WID - sig * 0.75f * room));
+        dep = Math.min(dep, Math.max(6.5f, Court.HALF_LEN - sig * room));
+        a.shot.set(open * width, far * dep, pc, 0, false);
     }
 
     private float gauss() {
