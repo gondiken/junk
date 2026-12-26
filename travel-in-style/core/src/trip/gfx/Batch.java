@@ -4,7 +4,7 @@ package trip.gfx;
 public final class Batch {
     public int[] d = new int[8 * 4 * 512];
     public int n;
-    public int one = 0xffffffff, two = 0xffffffff;
+    public int one = 0xffffffff, two = 0x00ffffff;
     public float ca = 1, sa;
 
     private static int f(float v) { return Float.floatToRawIntBits(v); }
@@ -30,5 +30,5 @@ public final class Batch {
         corner(x + c * hw - s * hh, y + s * hw + c * hh, u1, v1);
         corner(x - c * hw - s * hh, y - s * hw + c * hh, u0, v1);
     }
-    public void draw(Gl gl) { if (n > 0) gl.quads(d, n); n = 0; one = two = 0xffffffff; ca = 1; sa = 0; }
+    public void draw(Gl gl) { if (n > 0) gl.quads(d, n); n = 0; }
 }
