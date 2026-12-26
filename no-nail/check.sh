@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 export SKIP=1
 # Every lesson must be PASSED by the pupil that follows, and never by the one that does nothing.
 ./run.sh Pupils
+# Whoever only does what the finger shows must win the first battle: none lost, none stuck.
+./run.sh Follow
 # Each should end with "No exception"; a line that begins with FIT names words that overlap or leave the screen.
 for r in "270 585 1" "400 640 2" "300 500 3" "360 720 4"; do ./run.sh Monkey $r 3 & done
 wait

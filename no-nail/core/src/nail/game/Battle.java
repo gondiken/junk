@@ -65,6 +65,13 @@ public final class Battle {
     public void goal(String t, int icon, int left) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = left; goalBar = -1; }
     public void bar(String t, int icon, float done) { if (!t.equals(goal)) goalNew = 1; goal = t; goalIcon = icon; goalLeft = -1; goalBar = done; }
     private float goalNew;
+    /** With the nests gone the sign says what is still in the way. */
+    private void left() {
+        boolean clean = goalIcon == 12 && goalLeft == 0; if (!clean && !owed || level instanceof Lessons.Lesson) return;
+        for (Pole p : f.poles) if (p.captain() && p.side == 1) { goal("Win " + Who.NAME[p.who] + " back", p.who, 1); return; }
+        if (!clean) return; int k = f.beasts(); if (k > 0) { for (Pole p : f.poles) if (p.side == 1 && (p.kind == Pole.LUMP || p.kind == Pole.MAGNET || p.kind == Pole.HOPPER)) { goal("Rust still roams", p.kind == Pole.LUMP ? 312 : p.kind == Pole.MAGNET ? 310 : 313, k); return; } }
+        if (f.filings(1) > 4) goal("Loose rust", -1, f.filings(1));
+    }
 
     /** A finger that shows a way, until it is taken: from a captain to a place. */
     private int handWho = -1; private float handX, handY, handT; private boolean handTap;
@@ -91,7 +98,9 @@ public final class Battle {
     public int reds() { return f.count(Pole.CAPTAIN, 1); }
     public Pole mine(int who) { Pole p = f.captain(who); return p != null && p.side == 0 ? p : null; }
 
-    public void win() { if (result == PLAY) { result = WON; ended = 0; snd.play(Sfx.WIN, 1, 1, 0); } }
+    /** The level is done, but the story can't go on without Nail. */
+    private boolean owed;
+    public void win() { Pole n = f.captain(Who.NAIL); if (n != null && n.side == 1 && !(level instanceof Lessons.Lesson)) { owed = true; return; } if (result == PLAY) { result = WON; ended = 0; snd.play(Sfx.WIN, 1, 1, 0); } }
     public void lose(String why, String hint) { if (result == PLAY) { result = LOST; ended = 0; this.why = why; this.hint = hint; snd.play(Sfx.LOSS, 1, 1, 0); } }
 
     // ---- Fingers ----------------------------------------------------------------------------------------------------------------------------------------
@@ -156,10 +165,10 @@ public final class Battle {
         lag += Math.min(dt, 0.1f) * speed;
         while (lag >= Field.DT) {
             lag -= Field.DT; f.step(); clock += Field.DT; since += Field.DT;
-            for (int i = 0; i < f.news.size(); i++) { float[] e = f.news.get(i); if (v != null) heard(e); if (result == PLAY) level.news(this, e); }
+            for (int i = 0; i < f.news.size(); i++) { float[] e = f.news.get(i); if (v != null) heard(e); if (result == PLAY && e[0] == Field.BROKEN && (int) e[3] == Who.NAIL && !(level instanceof Lessons.Lesson)) lose("Nail is broken.", "Rusty friends break when they are worn down. Close a ring round them."); if (result == PLAY) level.news(this, e); }
             f.news.clear();
             if (f.ticks % 15 == 0) { int foes = 0, near = 0; for (int i = 0; i < f.n; i++) if (f.side[i] == 1) { foes++; if (f.near(f.x[i], f.y[i], 0.6f, 0) > 0) near++; } snd.heat(Math.min(1, foes / 260f + near / 45f + (reds() > 0 ? 0.2f : 0))); }
-            if (result == PLAY) { level.tick(this); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
+            if (result == PLAY) { owed = false; level.tick(this); if (result == PLAY) left(); if (result == PLAY && f.count(Pole.CAPTAIN, 0) == 0 && !(level instanceof Lessons.Lesson)) lose("Rust got everyone.", "Never let a captain run out of filings."); }
         }
     }
     private static final float[] VOICE = {1.0f, 1.12f, 0.72f, 1.35f, 0.9f, 1.5f, 1.2f, 0.6f};
@@ -233,11 +242,11 @@ public final class Battle {
         float cy = ui.top + 28;
         ui.button("pause", 30 + ui.x0 * 0, cy, 18, 18, Ui.CREAM, Ui.COBALT, 1); ui.sign(25.5f, cy, 2.6f, 7.5f, 1, 0.1f, Ui.INK, Ui.INK, 0, 1); ui.sign(34.5f, cy, 2.6f, 7.5f, 1, 0.1f, Ui.INK, Ui.INK, 0, 1);
         if (goal.length() > 0) {
-            float z = 17, wd = ui.wide(goal, z), extra = goalLeft >= 0 ? 38 : goalBar >= 0 ? 78 : 0, hw = (wd + extra + 38) / 2, cx = Math.max(56 + hw, ui.w / 2), pop = 1 + 0.12f * goalNew;
+            float z = 17, wd = ui.wide(goal, z), extra = goalLeft >= 0 ? 38 : goalBar >= 0 ? 78 : 0, hw = (wd + extra + 62) / 2, cx = Math.max(56 + hw, ui.w / 2), pop = 1 + 0.12f * goalNew;
             ui.shadow(cx, cy, hw * pop, 17 * pop, 9, 1); ui.plate(cx, cy, hw * pop, 17 * pop, 7, 3, goalNew > 0 ? Ui.mix(Ui.CREAM, 0xFFE38A, goalNew) : Ui.CREAM, Ui.COBALT, 1);
-            ui.text(goal, cx - hw + 19, cy - z * 0.62f, z, Ui.INK, 0);
-            if (goalLeft >= 0) { if (goalIcon == 200) waves(cx + hw - 38, cy); else if (goalIcon >= 0) ui.thing(goalIcon % 100, cx + hw - 38, cy, 11, 0.3f, goalIcon == 12 || goalIcon >= 100 ? 0 : 0.95f, 1.3f, 1); ui.text("" + goalLeft, cx + hw - 20, cy - z * 0.62f, z, Ui.INK, 1); }
-            if (goalBar >= 0) { ui.sign(cx + hw - 54, cy, 35, 5.5f, 5, 1.2f, 0xCFC8B4, Ui.INK, 0, 1); float w = Math.max(0, Math.min(1, goalBar)) * 32.5f; if (w > 1.5f) ui.sign(cx + hw - 54 - 32.5f + w, cy, w, 3.6f, 3, 0.1f, goalIcon == 1 ? Ui.RED : 0xF0B428, Ui.RED, 0, 1); }
+            ui.text(goal, cx - hw + 31, cy - z * 0.62f, z, Ui.INK, 0);
+            if (goalLeft >= 0) { if (goalIcon == 200) waves(cx + hw - 50, cy); else if (goalIcon >= 0) ui.thing(goalIcon % 100, cx + hw - 50, cy, 11, 0.3f, goalIcon == 12 || goalIcon >= 100 ? 0 : 0.95f, 1.3f, 1); ui.text("" + goalLeft, cx + hw - 32, cy - z * 0.62f, z, Ui.INK, 1); }
+            if (goalBar >= 0) { ui.sign(cx + hw - 66, cy, 35, 5.5f, 5, 1.2f, 0xCFC8B4, Ui.INK, 0, 1); float w = Math.max(0, Math.min(1, goalBar)) * 32.5f; if (w > 1.5f) ui.sign(cx + hw - 66 - 32.5f + w, cy, w, 3.6f, 3, 0.1f, goalIcon == 1 ? Ui.RED : 0xF0B428, Ui.RED, 0, 1); }
         }
         ui.button("fast", ui.w - 30, cy, 18, 18, fast > 1 ? Ui.YELLOW : Ui.CREAM, Ui.COBALT, 1); ui.text(fast > 1 ? "×2" : "×1", ui.w - 30, cy - 9.5f, 15, Ui.INK, 1);
         // The captains, with what a tap on them does.

@@ -119,6 +119,7 @@ public final class App {
         if (n == Levels.CALL2) { int l = st.first == 1 ? Who.BELL : Who.SPRING; return Who.NAME[l] + " has been waiting. Too long?"; }
         if (n == Levels.GATE) return st.friend(Who.KEY) ? "Lock knows Key. That may help." : "Lock keeps it shut. And Key isn't with us."; if (n == Levels.STOVE && st.is[Who.SCISSORS] == Story.RED) return "Scissors is somewhere around. Cross with us."; if (n == Levels.STOVE && st.pins) return "The pins come in handy now.";
         if (n == Levels.CAMP && red > 1) { for (int i : new int[]{Who.SPRING, Who.BELL, Who.LOCK, Who.SCISSORS}) if (st.is[i] == Story.RED) who = i; return Who.NAME[who] + " was seen up here. Rusty."; } if (n == Levels.SHELF) return st.caps > 0 ? "Everyone who was saved comes along. " + st.caps + " bottle caps too." : "Everyone who was saved comes along.";
+        if (st.at > Levels.BRIDGE && st.coming() < Story.MOST) return "Fewer of us, so less rust comes. It smells a small meal.";
         if (st.coming() < st.friends()) return "Four can come along. Pick who suits it."; return st.broke > 0 ? "They look at Nail differently now." : red > 0 && who != st.left ? Who.NAME[who] + " is out there somewhere, rusty." : "Rust comes thicker here.";
     }
     private void choose() {
@@ -200,7 +201,7 @@ public final class App {
         else if (f.ground > f.taken && f.ground > 1) { advice = f.ground + " nests were worn down, " + (f.taken == 0 ? "none" : "only " + f.taken) + " won over. A ring is quicker, and leaves you a tin."; show = Lessons.RING; }
         else if (lost && f.won < 15) { advice = "Hardly any rust was won over. Let them crowd in, then close the ring."; show = Lessons.BAIT; }
         else if (lost && f.rusted > 0) { advice = "Captains ran out of filings. Go back to a tin sooner."; show = Lessons.FED; }
-        else if (lost) advice = b.hint; else if (f.won > 60) advice = "Rings did it: " + f.won + " filings now fight for you."; else if (f.lost < 25) advice = "Hardly a filing lost. Well held."; else if (f.won > 0) advice = f.won + " won over. Wait till they crowd in, and it will be more."; else advice = "Worn down by fighting alone. A closed ring wins them over.";
+        else if (lost) advice = b.hint; else if (f.won > 60) advice = "Rings did it: " + f.won + " filings were won over."; else if (f.lost < 25) advice = "Hardly a filing lost. Well held."; else if (f.won > 0) advice = f.won + " won over. Wait till they crowd in, and it will be more."; else advice = "Worn down by fighting alone. A closed ring wins them over.";
         if (!keep.coach) show = -1;
     }
     private void result() {

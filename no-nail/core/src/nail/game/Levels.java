@@ -28,7 +28,7 @@ public final class Levels {
     static final float[] THICK = {1, 0.8f, 1.2f, 1.3f, 1.3f, 1.3f, 1.05f, 0.85f, 1.6f, 1.4f, 1.45f, 1.35f, 1.5f, 1.1f, 1.05f, 1.3f, 1.45f, 1.25f, 1.8f, 1.5f, 1.2f, 1.05f, 0.8f, 1.0f};
     public static float thick(Story s) { return s.at < COUNT ? (1 + (THICK[s.at] - 1) * (s.hard == 0 ? 0.6f : s.hard == 1 ? 1 : 1.35f)) * few(s) * (1 - 0.2f * s.thin) : 1; }
     /** Rust comes in proportion to those who stand against it, so that nobody who lost friends stands before a wall. */
-    static float few(Story s) { return s.at <= BRIDGE ? 1 : new float[]{0.4f, 0.4f, 0.62f, 0.84f, 1}[Math.min(4, s.coming())]; }
+    static float few(Story s) { return s.at <= BRIDGE ? 1 : new float[]{0.3f, 0.3f, 0.45f, 0.75f, 1}[Math.min(4, s.coming())]; }
     /** What a place is called on the map before it is reached. */
     public static String name(Story s, int at) { Story c = s.copy(); c.at = at; if (at == CALL1 && s.first == 0 || at == CALL2 && s.first == 0 || at == FORK && s.second == 0) return "?"; if (c.left < 0) c.left = SHOE; return get(c).name; }
     /** For checks: the story goes on as if this battle had been won somehow. */
@@ -41,21 +41,31 @@ public final class Levels {
     /** The first tray: gathering, a chain, a ring. */
     static final class Tray extends Level {
         Tray() { super("The tray", Plate.TRAY); }
-        Pole shoe, nest, two;
+        private final Pole[] pins = new Pole[2]; Pole shoe, gap, nest, two, last; private float help; private boolean after, told;
+        /** Points at the first of two who is not yet where they are needed. */
+        private static void lead(Battle b, int u, float ux, float uy, int w, float wx, float wy) { Pole p = b.mine(u), q = b.mine(w); if (p != null && Field.dist(p.x, p.y, ux, uy) > 0.4f) b.show(u, ux, uy); else if (q != null && Field.dist(q.x, q.y, wx, wy) > 0.4f) b.show(w, wx, wy); else b.unshow(); }
         public void set(Battle b) {
-            b.tricks = false; b.f.soft = 2.4f; b.friend(NAIL, 5, 14.2f, 0); b.f.loose(5, 11.2f, 40, 1.6f); b.tack(8.3f, 7.4f, 0); shoe = b.f.captain(SHOE, 0, 5, 3.4f, 0); shoe.steady = true; shoe.fixed = true;
+            b.tricks = false; b.f.soft = 2.4f; b.friend(NAIL, 5, 14.2f, 0); b.f.loose(5, 11.2f, 40, 1.6f); gap = b.tack(GX + 1.65f, GY, 0); gap.steady = true; b.f.bars.add(new float[]{0.2f, GY, GX - 1.75f, GY, 1}); b.f.bars.add(new float[]{GX + 1.75f, GY, 9.8f, GY, 1}); shoe = b.f.captain(SHOE, 0, 5, 3.4f, 0); shoe.steady = true; shoe.fixed = true; b.mine(NAIL).steady = true;
         }
+        static final float GX = 5, GY = 7.4f; private float iron = 6;
         public void tick(Battle b) {
-            Field f = b.f; Pole n = b.mine(NAIL); if (n == null) return;
+            Field f = b.f; Pole n = b.mine(NAIL);
+            // Nobody is lost here. Whoever has nothing left finds a little more iron.
+            iron -= Field.DT; if (b.stage > 1 && iron <= 0 && (b.stage > 4 ? n.count + shoe.count + (n.lent + shoe.lent) / 2 < 48 : f.filings(0) < 12)) { iron = 10; Pole p = b.stage > 4 && shoe.count < n.count ? shoe : n; f.loose(p.x, Math.min(14.6f, p.y + 1.0f), 22, 0.8f); if (!told) { told = true; b.say(p.who, "More iron! Here!"); } }
             if (b.stage == 0) { if (b.since > 0.8f) { b.say(NAIL, "Ow. Is anyone there?"); b.next(); } }
-            else if (b.stage == 1) { if (b.since > 1.5f) b.show(NAIL, 5, 11.2f); b.goal("Gather iron", -1, -1); if (f.filings(0) >= 28) { b.unshow(); b.say(SHOE, "Rust! Quick, a chain! Tack to you!"); b.next(); } }
-            else if (b.stage == 2) { b.goal("Hold a chain", -1, -1); if (b.since > 1.2f) b.show(NAIL, 5.2f, 7.4f); if (chain(b)) { b.unshow(); f.flakes(6.8f, 1.6f, 34, 1.5f); b.next(); } }
-            else if (b.stage == 3) { if (b.since > 5 && b.since < 5.05f) b.say(NAIL, "Ha! They can't get past it!"); b.goal("Hold them off", -1, f.filings(1)); if (f.filings(1) == 0) { shoe.fixed = false; f.around(shoe, 30); b.say(SHOE, "Ha! Good old Nail!"); b.next(); }
+            else if (b.stage == 1) { if (b.since > 1.5f) b.show(NAIL, 5, 11.2f); b.goal("Gather iron", -1, -1); if (f.filings(0) >= 28) { b.unshow(); b.say(SHOE, "Rust! Shut the gap! Tack to you!"); b.next(); } }
+            else if (b.stage == 2) { b.goal("Shut the gap", -1, -1); if (b.since > 1.2f) b.show(NAIL, GX - 1.65f, GY + 0.15f); if (chain(b)) { b.unshow(); f.flakes(6.4f, 1.6f, 22, 1.5f); b.next(); } }
+            else if (b.stage == 3) { if (b.since > 5 && b.since < 5.05f) b.say(NAIL, "Ha! They can't get past it!"); b.goal("Hold them off", -1, f.filings(1)); if (f.filings(1) == 0) { shoe.fixed = false; for (float[] q : f.bars) q[4] = 0; b.sound(Sfx.GATE); f.around(shoe, 42); b.say(SHOE, "Ha! Good old Nail!"); b.next(); }
                 // Nobody left to come close: they come to him.
-                if (b.since > 25 && f.filings(1) < 6) for (int i = 0; i < f.n; i++) if (f.side[i] == 1) f.life[i] -= 0.02f; }
-            else if (b.stage == 4) { if (b.since > 2.4f) { nest = b.nest(3.0f, 4.8f, 26, 1.8f, 99); b.tack(1.6f, 3.2f, 0); b.tack(4.4f, 3.2f, 0); f.loose(5.5f, 12.5f, 14, 1.4f); b.say(SHOE, "Go round it! Shut it in!"); b.next(); } }
-            else if (b.stage == 5) { b.goal("Close a ring", 12, 1); if (b.since > 1.5f) b.show(SHOE, 3.0f, 6.2f); if (nest.gone) { b.unshow(); b.say(NAIL, "They shine again. All ours!"); f.around(n, Math.max(0, 14 - n.count)); two = b.nest(7.4f, 6.4f, 14, 1.2f, 14); b.nest(6.6f, 13.0f, 12, 1.3f, 14); b.tack(8.8f, 5.2f, 0); b.tack(5.6f, 13.6f, 0); b.next(); } }
-            else if (b.stage == 6) { b.goal("Clean the tray", 12, b.nests()); if (b.since > 16 && !two.gone) { Pole s = b.mine(SHOE); if (Field.dist(n.x, n.y, 5.8f, 5.6f) > 0.7f) b.show(NAIL, 5.8f, 5.6f); else if (s != null && Field.dist(s.x, s.y, 8.0f, 8.2f) > 0.7f) b.show(SHOE, 8.0f, 8.2f); else b.unshow(); } else if (b.since > 16) b.unshow(); if (b.since > 3 && b.since < 3.05f) b.say(SHOE, "You that side, me this side!"); if (b.nests() == 0 && f.filings(1) < 3) { b.say(SHOE, "Come. The others are at the sink."); b.next(); } }
+                if (b.since > 14) for (int i = 0; i < f.n; i++) if (f.side[i] == 1) f.life[i] -= 0.02f; }
+            else if (b.stage == 4) { if (b.since > 2.4f) { gap.gone = true; nest = b.nest(7.2f, 3.0f, 24, 1.6f, 99); pins[0] = b.tack(8.5f, 1.7f, 0); pins[1] = b.tack(5.9f, 1.7f, 0); pins[0].steady = pins[1].steady = true; f.loose(5.4f, 5.4f, 14, 0.9f); b.say(SHOE, "Go round it! Shut it in!"); b.next(); } }
+            else if (b.stage == 5) { b.goal("Close a ring", 12, 1); if (b.since > 1.5f) lead(b, SHOE, 7.2f, 4.4f, NAIL, 3.35f, 7.3f); if (nest.gone) { for (Pole p : pins) p.gone = true; b.unshow(); b.say(NAIL, "They shine again. All ours!"); f.around(n, Math.max(0, 14 - n.count)); two = b.nest(2.4f, 6.2f, 14, 1.2f, 14); b.tack(1.2f, 5.2f, 0).steady = true; last = b.nest(6.5f, 13.2f, 12, 1.3f, 14); b.tack(5.0f, 14.2f, 0).steady = true; help = b.clock + 14; b.next(); } }
+            else if (b.stage == 6) {
+                b.goal("Clean the tray", 12, b.nests()); if (b.since > 3 && b.since < 3.05f) b.say(SHOE, "You that side, me this side!");
+                if (two.gone && !after) { after = true; help = b.clock + 12; }
+                if (b.clock < help) b.unshow(); else if (!two.gone) lead(b, SHOE, 4.0f, 5.6f, NAIL, 2.1f, 7.9f); else if (!last.gone) lead(b, SHOE, 6.5f, 11.7f, NAIL, 7.8f, 14.0f); else b.unshow();
+                if (b.nests() == 0) for (int i = 0; i < f.n; i++) if (f.side[i] == 1) f.life[i] -= 0.01f;
+                if (b.nests() == 0 && f.filings(1) < 3) { b.unshow(); b.say(SHOE, "Come. The others are at the sink."); b.next(); } }
             else if (b.quiet()) b.win();
         }
         static boolean chain(Battle b) { for (int i = 0; i < b.f.links.size(); i++) if (b.f.links.get(i).side == 0 && b.f.links.get(i).whole) return true; return false; }
