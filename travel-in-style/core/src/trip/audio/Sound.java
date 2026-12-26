@@ -206,7 +206,7 @@ public final class Sound {
         float full = go ? 1 : 0.8f; if (!go) soft *= 1.35f;
         // Bass and chords.
         char q = tune.bass.charAt(step);
-        if (q != '.' && (go || step % 8 == 0 || step == 6)) { int n = c[0] + (q == '5' ? 7 : q == '7' ? 10 : q == '8' ? 12 : q == '3' ? c[2] % 12 - c[1] % 12 == 3 || (c[2] - c[1] + 24) % 12 == 3 ? 3 : 4 : 0); tone(tune.style == SKA || tune.style == LATIN ? BASS : SLAP, n + (n < 32 ? 12 : 0), 0.42f * soft * (go ? 1 : 0.75f), 0, 0.10f + (tune.style == SKA ? 0.12f : 0.04f)); }
+        if (q != '.' && (go || step % 8 == 0 || step == 6)) { int n = c[0] + (q == '5' ? 7 : q == '7' ? 10 : q == '8' ? 12 : q == '3' ? c[2] % 12 - c[1] % 12 == 3 || (c[2] - c[1] + 24) % 12 == 3 ? 3 : 4 : 0); tone(tune.style == SKA || tune.style == LATIN ? BASS : SLAP, n + (n < 32 ? 12 : 0), 0.33f * soft * (go ? 1 : 0.75f), 0, 0.10f + (tune.style == SKA ? 0.12f : 0.04f)); }
         if (tune.hits.charAt(step) == 'x' && (part != 4 || !go)) for (int i = 1; i < 5; i++) tone(tune.comp, c[i], (tune.comp == FUNK || tune.comp == CLAV ? 0.085f : tune.comp == ORGAN ? 0.060f : 0.080f) * soft * (step % 4 == 0 ? 1.1f : 0.9f) * full, -0.35f + 0.08f * i, tune.comp == ORGAN ? 0.06f : tune.comp == KEYS ? 0.3f : 0.09f);
         if (go && (part == 3 || part >= 5) && step == 0) for (int i = 2; i < 5; i++) tone(STRINGS, c[i] + 12, 0.045f * soft, 0.15f * i, tune.sixteenth * 14);
         // Brass answers in the second part.
@@ -227,8 +227,8 @@ public final class Sound {
     private void count() { if (++step >= 16) { step = 0; bar++; } }
     private void drums(boolean go, int part, float soft) {
         int y = tune.style; boolean last = bar % 4 == 3, back = step == 4 || step == 12;
-        if (!go) { if (step == 0 || step == 10 || y == DISCO && step % 4 == 0) voice(BOOM, 0.40f * soft, 1, 0, 9, 0.02f); if (step % 4 == 2 || y == SKA && step % 4 == 0) voice(TICK, 0.08f * soft, 1, -0.2f, 9, 0.05f); if (back) voice(SNAP, 0.15f * soft, 1, 0.1f, 9, 0.2f); return; }
-        if (tune.kick.charAt(step) == 'x') voice(BOOM, 0.62f * soft, 1, 0, 9, 0.02f);
+        if (!go) { if (step == 0 || step == 10 || y == DISCO && step % 4 == 0) voice(BOOM, 0.32f * soft, 1, 0, 9, 0.02f); if (step % 4 == 2 || y == SKA && step % 4 == 0) voice(TICK, 0.08f * soft, 1, -0.2f, 9, 0.05f); if (back) voice(SNAP, 0.15f * soft, 1, 0.1f, 9, 0.2f); return; }
+        if (tune.kick.charAt(step) == 'x') voice(BOOM, 0.46f * soft, 1, 0, 9, 0.02f);
         boolean fill = last && step >= 12;
         if (back && !fill || y == SOUL && step % 4 == 0 && !fill) voice(SNARE, (back ? 0.36f : 0.22f) * soft, 1 + 0.01 * roll(), 0.05f, 9, 0.12f);
         if (back && y == DISCO || back && part == 4) voice(CLAP, 0.26f * soft, 1, -0.05f, 9, 0.15f);

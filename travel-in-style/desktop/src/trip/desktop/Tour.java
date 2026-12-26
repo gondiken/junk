@@ -59,7 +59,7 @@ public final class Tour {
                 int every = Integer.parseInt(a[++i]), n = 0, stuck = 0; HashMap<String, Float> spent = new HashMap<String, Float>(); Object last = null; int acts = 0; float t0 = played;
                 while (!auto.ended()) {
                     String kind = auto.kind(); float b = played; Object now = auto.beat();
-                    if (now != last) { last = now; stuck = 0; if (every > 0 && !kind.equals("wait") && n++ % every == 0) { run(0.5f); Thread.sleep(20); shot(); } } else if (stuck++ > 900) { shot(); save(); throw new Exception("stuck at " + auto.at()); }
+                    if (now != last) { last = now; stuck = 0; if (every > 0 && !kind.equals("wait") && n++ % every == 0) { run(0.5f); Thread.sleep(20); shot(); } } else if (stuck++ > 900) { shot(); save(); throw new Exception("stuck at " + auto.at() + ": " + auto.why()); }
                     auto.act(); acts++;
                     Float f = spent.get(kind); spent.put(kind, (f == null ? 0 : f) + played - b);
                 }

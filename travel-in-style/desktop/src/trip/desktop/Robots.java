@@ -54,6 +54,8 @@ public final class Robots {
 
     public static void arrangeFor(Trip t, String who) { s = t.s; arrange(t, who); }
 
+    /** How often there is tape for one more talk on a stretch: about 0.1 for somebody who never drives fast, 0.8 for a good driver. */
+    static float tape;
     static int read;
     static void bonus(Trip t, String who) {
         List<Integer> p = new ArrayList<Integer>();
@@ -95,6 +97,7 @@ public final class Robots {
                 for (String g : new ArrayList<String>(t.things)) for (int x : t.seat.clone()) if (x >= 0 && (who.equals("best") || r.nextInt(who.equals("random") ? 14 : 5) == 0)) { Trip.Event e = t.give(g, x); if (e != null) { read += words(e.lines); t.apply(e); } }
                 arrange(t, who);
                 for (Trip.Event e : t.plan()) { read += words(e.lines); t.apply(e); }
+                if (r.nextFloat() < tape) { Trip.Event e = t.tied(true); if (e != null) { read += words(e.lines); t.apply(e); } }
             }
             t.driven = 0; t.place++;
             Trip back = Trip.read(s, t.write());
@@ -109,6 +112,7 @@ public final class Robots {
         for (Story.Talk t : s.talks) { String i = s.want[t.who][t.step].icon; if (!s.knows.get(t.partner).contains(i)) System.out.println("RULE BROKEN: " + s.id.get(t.partner) + " does not know " + i + " for " + s.id.get(t.who)); }
         for (int x = 0; x < s.id.size(); x++) for (String k : s.knows.get(x)) { boolean used = false; for (Story.Talk t : s.talks) used |= t.partner == x && s.want[t.who][t.step].icon.equals(k); if (!used) System.out.println("never needed: " + s.id.get(x) + " " + k); }
         int n = Integer.parseInt(a[0]);
+        if (a.length > 2) tape = Float.parseFloat(a[2]);
         for (String who : new String[]{"random", "beginner", "best"}) {
             StringBuilder b = new StringBuilder();
             int sum = 0, open = 0, rd = 0, emil = 0;

@@ -227,7 +227,9 @@ public final class App {
         if (!motor.air && flewHigh) { flewHigh = false; for (World.Body b : everybody()) if (!b.talking) b.up = false; }
         for (World.Body b : everybody()) if (!b.out) b.air += ((motor.air && motor.flying > 0.12f ? 0.7f : 0) - b.air) * 0.16f;
         w.driver.air = 0;
-        if (motor.bump > 0) { sound.play(Sound.BUMP, 0.35f + 0.5f * motor.bump, 1.1f - 0.2f * motor.bump, 0); if (motor.bump > 0.45f) p.tick(Math.min(1, motor.bump)); if (motor.v > 900) jolted = Math.max(jolted, motor.bump); motor.bump = 0; }
+        if (motor.bump > 0) { sound.play(Sound.BUMP, 0.35f + 0.5f * motor.bump, 1.1f - 0.2f * motor.bump, 0); if (motor.bump > 0.45f) p.tick(Math.min(1, motor.bump)); if (motor.v > 900) jolted = Math.max(jolted, motor.bump);
+            // A hard landing shakes a roll off the bus.
+            if (motor.bump > 0.75f && rolls > 0 && hud && now instanceof Drive | now instanceof Say) { rolls--; lost.add(new float[]{rollX(rolls), ink.H - bottom - 60, 260 + 90 * (rolls % 3), -900, rolls % 5}); sound.play(Sound.NO, 0.35f, 0.9f, 0); if (save.taught.add("lost")) { keep(); hint("A roll fell off! Let go in the air to land softly.", false); } } motor.bump = 0; }
         if (motor.sprung) { motor.sprung = false; sound.play(Sound.TOM0, 0.8f, 1.5f, 0); sound.play(Sound.WHEE, 0.7f, 1.2f, 0); p.tick(0.8f); w.jolt(1); }
         if (motor.splash > 0) { sound.play(Sound.WAVE, 0.4f + 0.4f * motor.splash, 1.5f, 0); for (int i = 0; i < 12; i++) drops.add(new float[]{980 - i % 3 * 60, 0, 60 + i * 47 % 330 - 60, 500 + i * 83 % 500, i}); motor.splash = 0; }
         while (!motor.caught.isEmpty()) take(motor.caught.remove(0));
@@ -239,7 +241,7 @@ public final class App {
     public int ties;
     /** Rolls of tape on board: each makes the next big jump last longer. */
     int rolls;
-    static final int MOST = 8, TIE = 6;
+    static final int MOST = 8, TIE = 7;
     /** Water that splashes: where, how fast, which. */
     private final List<float[]> drops = new ArrayList<float[]>();
     /** A caught roll unrolls: from where it hung to whoever remembers something, and to the row at the foot of the screen. */
@@ -258,7 +260,9 @@ public final class App {
         strips.add(s);
     }
     private float rollX(int i) { return 344 + i * Math.min(54, (ink.W - 344 - 372) / (MOST - 1)); }
+    private final List<float[]> lost = new ArrayList<float[]>();
     private void strips(float dt) {
+        for (int i = lost.size() - 1; i >= 0; i--) { float[] d = lost.get(i); d[0] += (d[2] - w.speed * 0.4f) * dt; d[1] += d[3] * dt; d[3] += 2400 * dt; if (d[1] > ink.H + 80) { lost.remove(i); continue; } w.reel(d[0], d[1], 0.46f, World.REEL[(int) d[4]], time * 9); }
         for (int i = drops.size() - 1; i >= 0; i--) { float[] d = drops.get(i); d[0] += (d[2] - w.speed * 0.5f) * dt; d[1] += d[3] * dt; d[3] -= 1700 * dt; if (d[1] < -60) { drops.remove(i); continue; } ink.disc(w.camX() + d[0] * w.zoom, w.camY() + (w.ground(d[0]) - d[1]) * w.zoom, 15 + d[4] % 3 * 4, d[4] % 3 == 0 ? 0xfbf7ea : 0x57c8ff, 1); }
         for (int i = strips.size() - 1; i >= 0; i--) {
             Strip s = strips.get(i); s.age += dt; World.Body b = s.who < 0 ? null : w.body(s.who);
@@ -918,13 +922,8 @@ public final class App {
             return new Beat() {
                 Trip.Event e; World.Body a, b;
                 void start() {
-                    if (rolls >= TIE) for (Trip.Event q : t.plan()) if (q.b >= 0 && w.body(q.a) != null && w.body(q.b) != null && (q.kind == Trip.HELP || q.kind == Trip.BETWEEN || q.kind == Trip.BROTHERS || q.kind == Trip.LETTER || q.kind == Trip.PASS)) { e = q; break; }
-                    // Nobody left side by side: then the tape reaches right through the bus, once a stretch.
-                    if (e == null && !far && rolls >= TIE) {
-                        List<Integer> l = new ArrayList<Integer>(); for (int q : t.seat) if (q >= 0) l.add(q); if (t.emilAboard) l.add(t.EMIL);
-                        int best = 0; for (int i = 0; i < l.size(); i++) for (int j = i + 1; j < l.size(); j++) { Trip.Event q = t.together(l.get(i), l.get(j)); if (q == null || q.kind != Trip.HELP) continue; int v = 2 * q.help.size() + (match(l.get(i), l.get(j)) ? 1 : 0); if (v > best) { best = v; e = q; } }
-                        far |= e != null;
-                    }
+                    if (rolls >= TIE) e = t.tied(!far);
+                    if (e != null && !t.beside(e.a, e.b)) far = true;
                     if (e == null) { done = true; return; }
                     rolls -= TIE; ties++; a = w.body(e.a); b = w.body(e.b); sound.play(Sound.HELP, 0.7f, 1.15f, 0); p.tick(0.6f);
                     if (save.taught.add("tie") || save.taught.add("tie2")) keep();
@@ -1054,7 +1053,8 @@ public final class App {
                 int r = t.seat[s], o = q < 0 ? t.emilAboard ? t.EMIL : -1 : t.seat[q]; if (r < 0 || o < 0 || o == r || t.done(r) || wants(r) == null || !(knownBy(o, wants(r).icon) || wants(r).icon.equals("brother") && (o == t.IVO || o == t.MILAN))) continue;
                 if (q >= 0 ? beside(s, q) : s == Trip.UP) return null;
                 if (far != null) continue;
-                if (q < 0) far = new int[]{r, o, Trip.UP}; else for (int e = 0; e < Trip.SEATS && far == null; e++) if (e != s && beside(e, q) && !t.gone(e)) far = new int[]{r, o, e};
+                // The seat beside them that is free, or else the nearest.
+                if (q < 0) far = new int[]{r, o, Trip.UP}; else { float d = 1e9f; for (int e = 0; e < Trip.SEATS; e++) if (e != s && beside(e, q) && !t.gone(e)) { float v = Math.abs(SX[e] - SX[s]) + (t.seat[e] >= 0 ? 2000 : 0); if (v < d) { d = v; far = new int[]{r, o, e}; } } }
             }
             return far;
         }
@@ -1554,10 +1554,10 @@ public final class App {
             w.flat(); if (age < 1.5f) return;
             boolean sea = t.BRUNO < 0;
             String s = won ? sea ? "The road stays open!" : "The bus stays on the road!" : sea ? "The road closes for the winter." : "The bus goes to the museum till spring.";
-            float in = Math.min(1, (age - 1.5f) * 3), y = slotY() + 200, wd = ink.wide(Ink.TITLE, 50, s) / 2 + 50;
+            float in = Math.min(1, (age - 1.5f) * 3), y = slotY() + 200, z = Math.min(50, 50 * (ink.W - 170) / ink.wide(Ink.TITLE, 50, s)), wd = ink.wide(Ink.TITLE, z, s) / 2 + 50; String under = (won ? "" : t.punched.size() + " tickets of " + t.goal + ". ") + (sea ? "One year later..." : "In the spring..."); wd = Math.max(wd, ink.wide(Ink.TEXT, 40, under) / 2 + 50);
             ink.panel("panel", ink.W / 2 - wd, y - 62 - (1 - in) * 50, ink.W / 2 + wd, y + 100 - (1 - in) * 50);
-            ink.middle(Ink.TITLE, 50, s, ink.W / 2, y + 4 - (1 - in) * 50, won ? 0xb8651c : 0x33456b, 1);
-            ink.middle(Ink.TEXT, 40, sea ? "One year later..." : "In the spring...", ink.W / 2, y + 62 - (1 - in) * 50, 0x7a6a72, 1);
+            ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 4 - (1 - in) * 50, won ? 0xb8651c : 0x33456b, 1);
+            ink.middle(Ink.TEXT, 40, under, ink.W / 2, y + 62 - (1 - in) * 50, 0x7a6a72, 1);
         }
         float[] press() { return new float[]{500, 500}; }
     }
@@ -1628,7 +1628,7 @@ public final class App {
     void logo(float x, float y, float s) {
         float u = 22.5f * s, t = 7.6f * s, step = 172 * s, x0 = x - step * 2.5f; float[] q = new float[12];
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < 6; i++) {
-            float hop = 9 * s * (float) Math.pow(Math.max(0, Math.sin(time * 3.2f - i * 0.55f)), 3), lx = x0 + i * step - 2 * u, ly = y - 112 * s - hop;
+            float hop = 9 * s * (float) Math.pow(Math.max(0, Math.sin(time * 3.2f - i * 0.55f)), 3), lx = x0 + i * step - 2 * u + (i == 0 ? 20 * s : 0), ly = y - 112 * s - hop;
             for (int j : WORD[i]) { float[] l = LETTERS[j]; for (int k = 0; k < l.length; k += 2) { q[k] = lx + l[k] * u; q[k + 1] = ly + l[k + 1] * u; } ink.bent(q, l.length / 2, 1.3f * u); if (pass == 0) ink.band(0, t * 5 + 26 * s, INK, 1); else ink.ribbon(ROLL, t, 1.2f, 1); }
         }
         float w2 = ink.wide(Ink.TITLE, 74 * s, "IN STYLE") + 80 * s, yy = y + 122 * s;
@@ -1796,16 +1796,19 @@ public final class App {
     }
     private final World.Body[] models = new World.Body[32];
     private World.Body model(int r) { if (models[r] == null) { models[r] = w.fresh(r); models[r].sit = false; } return models[r]; }
-    void writing(String c, float cx, float y0, float bw) {
+    void writing(String c, float cx, float y0, float bw, float room) {
         Story story = of(c);
         Story.Card k = story.cards.get(bare(c));
         int r = story.who(bare(c).split(" ")[0]);
-        List<String> l = ink.wrap(Ink.TEXT, 48, k.words, bw - 330);
-        float h = Math.max(300, l.size() * 60 + 230);
+        // As large as the page allows.
+        float z = 68; List<String> l;
+        do { z -= 4; l = ink.wrap(Ink.TEXT, z, k.words, bw - 330); } while (z > 48 && l.size() * z * 1.25f + 250 > room);
+        float g = z * 1.25f, h = Math.max(300, l.size() * g + 230 + (z - 48) * 2);
         ink.panel("panel", cx - bw / 2, y0, cx + bw / 2, y0 + h);
-        for (int i = 0; i < l.size(); i++) ink.text(Ink.TEXT, 48, l.get(i), cx - bw / 2 + 50, y0 + 88 + i * 60, INK, 1, 999);
-        ink.text(Ink.TITLE, 50, story.name.get(r), cx - bw / 2 + 50, y0 + h - 100, deep(BAND[story.band.get(r)]), 1, 99);
-        ink.text(Ink.TEXT, 40, "Because " + k.because + ".", cx - bw / 2 + 50, y0 + h - 42, 0x4a3f55, 1, 999);
+        for (int i = 0; i < l.size(); i++) ink.text(Ink.TEXT, z, l.get(i), cx - bw / 2 + 50, y0 + 40 + z + i * g, INK, 1, 999);
+        String why = "Because " + k.because + "."; float zw = Math.min(z * 0.84f, 40 * (bw - 100) / Math.max(1, ink.wide(Ink.TEXT, 40, why)));
+        ink.text(Ink.TITLE, z + 2, story.name.get(r), cx - bw / 2 + 50, y0 + h - 60 - zw, deep(BAND[story.band.get(r)]), 1, 99);
+        ink.text(Ink.TEXT, zw, why, cx - bw / 2 + 50, y0 + h - 42, 0x4a3f55, 1, 999);
         ink.mid(w.parts, "stamp", cx + bw / 2 - 112, y0 + 112, 1.05f, 0.03f); ink.ink(0xffffff, 0.85f); ink.mid(w.parts, "postmark", cx + bw / 2 - 160, y0 + 160, 0.95f, -0.1f); ink.clean();
     }
     class Post extends Page {
@@ -1813,11 +1816,11 @@ public final class App {
         Post(List<String> l, List<String> fresh, Page from) { this.l = l; this.fresh = fresh; this.from = from; }
         void draw() {
             shade(0.72f);
-            float in = Math.min(1, age * 4), cy = top + 470 + (1 - in) * 200, s = Math.min(1, (ink.W - 60) / 940);
+            float in = Math.min(1, age * 4), s = Math.min(1.12f, (ink.W - 40) / 940), room = ink.H - top - bottom - 330 - 660 * s, cy = top + 140 + 330 * s + Math.max(0, room - 620) * 0.45f + (1 - in) * 200;
             if (from == null) ink.middle(Ink.TITLE, 60, l.get(0).startsWith("+") ? "In the spring" : "One year later", ink.W / 2, top + 70, 0xfff4d8, 1);
             postcard(l.get(n), ink.W / 2, cy, s, 0);
             if (fresh.contains(l.get(n))) { ink.ink(RED, 1); ink.mid(w.parts, "dot", ink.W / 2 + 400 * s, cy - 290 * s, 3.2f, 0); ink.clean(); ink.middle(Ink.BOLD, 34, "NEW", ink.W / 2 + 400 * s, cy - 278 * s, 0xfff4d8, 1); }
-            writing(l.get(n), ink.W / 2, cy + 330 * s + 36, Math.min(ink.W - 50, 1000));
+            writing(l.get(n), ink.W / 2, cy + 330 * s + 30, Math.min(ink.W - 40, 1060), room);
             float yb = ink.H - bottom - 100;
             round("shut", "b_close", 96, yb, 1); if (n > 0) round("before", "b_back", ink.W - 290, yb, 1);
             round("after", "b_next", ink.W - 110, yb, 1.1f);

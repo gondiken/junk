@@ -221,6 +221,14 @@ public final class Trip {
         if (best != null && helps < (best.kind == SEA ? 2 : 1)) out.add(0, best);
         return out;
     }
+    /** Whom a tie of tape brings to talk now: first two side by side who had to wait their turn, then, if it may, two with one seat between them. */
+    public Event tied(boolean over) {
+        for (Event q : plan()) if (q.b >= 0 && (q.kind == HELP || q.kind == BETWEEN || q.kind == BROTHERS || q.kind == LETTER || q.kind == PASS)) return q;
+        Event best = null;
+        if (over) for (int d = 0; d < 2; d++) { int[] l = deck(d); for (int i = 0; i + 2 < l.length; i++) { if (l[i] < 0 || l[i + 2] < 0 || l[i] == Story.YOU || l[i + 2] == Story.YOU) continue; Event q = pair(l[i], l[i + 2]); if (q != null && q.kind == HELP && (best == null || q.help.size() > best.help.size())) best = q; } }
+        return best;
+    }
+    public boolean beside(int a, int b) { for (int d = 0; d < 2; d++) { int[] l = deck(d); for (int i = 0; i + 1 < l.length; i++) if (l[i] == a && l[i + 1] == b || l[i] == b && l[i + 1] == a) return true; } return false; }
     private static float weight(Event e) { return e.kind == LETTER || e.kind == BROTHERS ? 24 : 10 * e.help.size() + (e.help.size() > 1 ? 1 : 0); }
 
     /** A step taken; true if it was the last one. */

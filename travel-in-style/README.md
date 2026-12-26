@@ -5,7 +5,7 @@ a barn and drives to the sea, forty years late. You drive it, and you decide who
 
 - **At the wheel.** Hold to drive, let go to roll. Hills, waves, ramps, and animals that jump aside for the horn. People talk while you drive;
   after a hard bump they start their line again. Rolls of tape hang in the air: let go over a ramp to glide and catch them. Each reminds a rider of
-  something they know and makes the next big jump longer, and six of them tie two people together for one more talk.
+  something they know and makes the next big jump longer, and seven of them tie two people together, over one seat at most, for one more talk; a hard landing shakes a roll off.
 - **The big jump.** Between two stretches the bus takes off. Everybody floats out of their seat and can be put down in another one before she
   lands.
 - **One rule.** The bubble over a rider shows what is on their mind. Seat them next to somebody who knows about it, and they talk
@@ -15,7 +15,7 @@ a barn and drives to the sea, forty years late. You drive it, and you decide who
 - **Two chapters**, about fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
   decide whom you meet and how each story ends. There are 102 postcards for the endings; a chapter shows about ten.
 - The stripes of the road are the riders one has helped. Each also brings an instrument to the tune.
-- No timers, chance, payments, missions or reasons to come back tomorrow. The journey is saved at every stop, when the bus leaves it and after every stretch of road; earlier stops can be tried again.
+- No waiting times, chance, payments, missions or reasons to come back tomorrow. The journey is saved at every stop, when the bus leaves it and after every stretch of road; earlier stops can be tried again.
 - The conductor explains each thing once, when it first matters. That can be switched off, and read again under his cap.
 
 `assets/story.txt` and `assets/story2.txt` hold all the words. They give the whole story away.
