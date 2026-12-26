@@ -960,7 +960,7 @@ public final class App {
                         say(p.you.rub() == 1 ? "In the roots" : "In the weeds", x, y);
                     }
                     break;
-                case Pond.SCARED: if (number < 12) shy(p); break;
+                case Pond.SCARED: if (number > 2 && number < 12) shy(p); break;
                 case Pond.EARLY:
                     // It costs nothing: said a few times, and never over a word that matters more.
                     if (who == 0 && saidT <= 0.1f && early++ < 3) say("Too early", x, y);
@@ -1135,7 +1135,7 @@ public final class App {
     /** Beside the fish that hide, and out of the way of what is said about the fight. */
     private void hiding(Tackle t) {
         if (hider == null || hideT <= 0 || hideT > 1.9f || t.state != Tackle.FIGHT || hider.state != Fish.FLEE) return;
-        String s = "The others hide";
+        String s = "Scared off";
         float half = Brush.width(s, 22) / 2 + 10, x = U.clamp(paperX(hider.x), half + 10, wide - half - 10), y = paperY(hider.y) + 46;
         if (t.state == Tackle.FIGHT && t.fish != null && U.abs(paperY(t.fish.y) - y) < 105 && U.abs(paperX(t.fish.x) - x) < half + 85) return;
         word(s, x, y, 22, U.sat(hideT * 3) * U.sat((1.9f - hideT) * 5));
