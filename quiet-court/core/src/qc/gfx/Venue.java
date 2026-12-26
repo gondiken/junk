@@ -15,7 +15,7 @@ public final class Venue {
     public float sunX, sunY, sunZ, sunPower = 0.75f, ambPower = 0.62f, fogDensity = 0.008f, sunGlow = 0.35f;
     /** Where the sun or its glow sits in the sky; lower than the light itself so it can be seen. */
     public float glowX = -0.5f, glowY = 0.75f, glowZ = -0.43f;
-    public float aurora, stars, clouds = 0.6f;
+    public float aurora, stars, clouds = 0.22f;
     public int court, apron, lineCol = 0xF4F1E6, ground;
     public int accent;
     public boolean water;
@@ -24,6 +24,8 @@ public final class Venue {
     /** How much of the sun a shadow takes away. */
     public float shade = 0.86f;
     public int theme;
+    /** The colours that dark, dusky, bright and glowing parts of the picture lean towards. */
+    public int[] tone;
 
     private static Venue make(int theme, String name, String line, Surface s, int particles, float sx, float sy, float sz) {
         Venue v = new Venue();
@@ -53,31 +55,36 @@ public final class Venue {
         return this;
     }
 
+    private Venue tone(int dark, int low, int high, int light) {
+        tone = new int[]{dark, low, high, light};
+        return this;
+    }
+
     public static final Venue[] ALL = {
         make(0, "Heron Lagoon", "Salt air, slow water and a kind bounce.", Surface.HARD, P_GULLS, -0.55f, 0.85f, 0.42f)
-            .sky(0x5FA9CF, 0xD9ECEA, 0xCFE6E8, 0.0065f).light(0xFFF0D2, 0.72f, 0xBFDDEA, 0x9FB2A6, 0.62f)
-            .paint(0x3F8F95, 0x6FB3A2, 0xE6D7B0, 0xE98F6B).sea(0x5FBFC4, 0x2D8597, -0.7f),
+            .sky(0x123F5C, 0xF0906C, 0x5B7F88, 0.0065f).light(0xFFB184, 0.36f, 0x5F93B4, 0x3E5560, 0.6f)
+            .paint(0x1E7C86, 0x2B6A74, 0xA98C70, 0xE98F6B).tone(0x04161F, 0x14606A, 0xE8967A, 0xFFF0DC).sea(0x1C7C90, 0x0A3850, -0.7f),
         make(1, "Pine Hollow", "A clearing in the woods with short, quick grass.", Surface.GRASS, P_FIREFLIES, 0.6f, 0.8f, 0.42f)
-            .sky(0x7FAFB0, 0xE9E6C8, 0xC5D6C0, 0.012f).light(0xFFE9B8, 0.74f, 0xBAD2C2, 0x7E9166, 0.60f)
-            .paint(0x6FA35B, 0x5C8F50, 0x55834B, 0xD9A441),
+            .sky(0x14383A, 0xD8B65E, 0x3F6450, 0.012f).light(0xFFC878, 0.34f, 0x5E9486, 0x3C5434, 0.58f)
+            .paint(0x3F8644, 0x33703A, 0x2F5F34, 0xD9A441).tone(0x061A14, 0x1F5E3C, 0xC9B25C, 0xFFF6D4),
         make(2, "Tea Terraces", "Green steps, paper lanterns and slow red clay.", Surface.CLAY, P_PETALS, -0.45f, 0.75f, 0.35f)
-            .sky(0x93BFD0, 0xF6E3D3, 0xD6E0D8, 0.0085f).light(0xFFE6C6, 0.74f, 0xCBD9DC, 0xA99078, 0.60f)
-            .paint(0xC4754F, 0xB2664A, 0x7FA35F, 0xE8B84B),
+            .sky(0x40264F, 0xF49A94, 0x7F6472, 0.0085f).light(0xFFAC8C, 0.38f, 0x8F7FA6, 0x5E4448, 0.58f)
+            .paint(0xB64E3C, 0x93403A, 0x5A7A4C, 0xE8B84B).tone(0x1E0C1C, 0x8A2F3C, 0xEE9A8C, 0xFFEFE2),
         make(3, "Lavender Mill", "Purple rows and a windmill that never hurries.", Surface.CLAY, P_MOTES, 0.6f, 0.62f, 0.4f)
-            .sky(0x7C9DCB, 0xFBDDBF, 0xEBD6CC, 0.0075f).light(0xFFDDB0, 0.80f, 0xC9C6E2, 0x9A8894, 0.58f)
-            .paint(0xD08A5E, 0xBE7850, 0x9DAE6A, 0x8E78C2).glow(-0.16f, 0.15f, 1),
+            .sky(0x2B2566, 0xEE92B8, 0x7E6796, 0.0075f).light(0xFFA898, 0.38f, 0x8880C4, 0x57466A, 0.58f)
+            .paint(0x9A5488, 0x73447E, 0x6C7050, 0x8E78C2).tone(0x150C33, 0x5C3A8C, 0xE592BE, 0xFFEEF4).glow(-0.16f, 0.15f, 0.35f),
         make(4, "Rooftop Seven", "A quiet roof above the evening lights.", Surface.HARD, P_NONE, -0.7f, 0.6f, 0.45f)
-            .sky(0x3C4A7C, 0xF2A98A, 0xC78F95, 0.0075f).light(0xFFC79C, 0.72f, 0x8E93C4, 0x77697E, 0.70f)
-            .paint(0x4C5F9A, 0x7A6B93, 0x6B6576, 0xF0B45C).glow(0.12f, 0.12f, 1),
+            .sky(0x141B48, 0xE4766A, 0x5C4A74, 0.0075f).light(0xFF9C78, 0.32f, 0x6A70B8, 0x453C5C, 0.6f)
+            .paint(0x3448A2, 0x553C78, 0x443F5C, 0xF0B45C).tone(0x080C2A, 0x3A3A8E, 0xF08A6A, 0xFFEFD8).glow(0.12f, 0.12f, 0.35f),
         make(5, "Dune Garden", "Warm sand, tall palms and long shadows.", Surface.CLAY, P_MOTES, 0.75f, 0.5f, 0.3f)
-            .sky(0x6E9BC4, 0xFBD49A, 0xF1CFA0, 0.0075f).light(0xFFD79A, 0.86f, 0xCFC3C4, 0xB88F68, 0.56f)
-            .paint(0xB9694A, 0xD89E6B, 0xE7BE86, 0x3E8E86).glow(-0.2f, 0.2f, 1),
+            .sky(0x27315E, 0xFBA048, 0xA8704E, 0.0075f).light(0xFFAA62, 0.42f, 0x8E82A4, 0x74503A, 0.54f)
+            .paint(0x5E1F3E, 0xA86A40, 0xBC8450, 0x3E8E86).tone(0x1A1028, 0x7E3138, 0xF2A24E, 0xFFF2D2).glow(-0.2f, 0.2f, 0.4f),
         make(6, "The Glasshouse", "Polished boards under glass and old ferns.", Surface.WOOD, P_MOTES, -0.35f, 0.9f, 0.4f)
-            .sky(0xA9CFCB, 0xE8F2E4, 0xD5E8DA, 0.0095f).light(0xFFF6DC, 0.62f, 0xD6E8DE, 0x9DA98C, 0.68f)
-            .paint(0xC99A66, 0xA9794C, 0x8A9A78, 0x4F8F6B),
+            .sky(0x123C40, 0x86C8A0, 0x4F7A68, 0.0095f).light(0xFFDFA0, 0.3f, 0x6FA898, 0x4A5C44, 0.6f)
+            .paint(0xC47E34, 0x70462A, 0x55684C, 0x4F8F6B).tone(0x061F20, 0x2C6656, 0xE2A65A, 0xFFF6DC),
         make(7, "North Observatory", "Snow, stars and a soft indoor-fast court.", Surface.CARPET, P_SNOW, 0.35f, 0.85f, 0.3f)
-            .sky(0x121C3E, 0x3F5C86, 0x3A5479, 0.0085f).light(0xC9DBFF, 0.55f, 0x86A3D6, 0x5C6E92, 0.78f)
-            .paint(0x3C5E92, 0x5B79A6, 0xC9D6E8, 0xF3C778).night(1, 1),
+            .sky(0x0B1230, 0x2F4C80, 0x2A426C, 0.0085f).light(0xB8CCFF, 0.3f, 0x6C8CCC, 0x44588A, 0.62f)
+            .paint(0x2756B4, 0x3A5E9E, 0x8FA4C8, 0xF3C778).tone(0x050C26, 0x1E469C, 0x8FC0F0, 0xF4FAFF).night(1, 1),
     };
 
     private Venue glow(float x, float y, float power) {

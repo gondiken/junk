@@ -14,7 +14,7 @@ import qc.sim.*;
  */
 public final class Career {
     static Gl nullGl() {
-        return (Gl) Proxy.newProxyInstance(Career.class.getClassLoader(), new Class<?>[]{Gl.class}, (p, m, a) -> m.getReturnType() == int.class ? 1 : m.getReturnType() == int[].class ? new int[2] : null);
+        return (Gl) Proxy.newProxyInstance(Career.class.getClassLoader(), new Class<?>[]{Gl.class}, (p, m, a) -> m.getReturnType() == int.class ? 1 : m.getReturnType() == int[].class ? new int[2] : m.getReturnType() == boolean.class ? true : null);
     }
 
     static String run(float sloppy, int footwork, long seed) throws Exception {

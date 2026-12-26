@@ -376,9 +376,11 @@ public final class Play implements Match.Listener {
             if (save.get("marker", 1) == 1 && m.bounces == 0 && m.path.firstBounce >= 0) {
                 float left = Math.max(0, m.timeToBounce());
                 float near = 1 - Math.min(1, left), show = Math.min(1, near * 4 + 0.35f);
-                int mark = m.weak ? GOLD : accent;
+                int mark = m.weak ? 0xFFD05A : accent;
+                // On a darker patch it shows on every floor, also gold on wood
+                w.disc(m.path.landX, m.path.landZ, 0.62f, 0x0A0814, 0.42f * show);
                 w.disc(m.path.landX, m.path.landZ, 0.42f, mark, (0.16f + 0.22f * near) * show * (m.weak ? 2 : 1));
-                w.ring(m.path.landX, m.path.landZ, 0.36f, 0.055f, mark, 0.75f * show);
+                w.ring(m.path.landX, m.path.landZ, 0.40f, 0.085f, mark, Math.min(1, 0.6f + 0.6f * show));
                 w.ring(m.path.landX, m.path.landZ, 0.36f + 0.85f * (1 - near), 0.05f, mark, 0.50f * near);
             }
             if (a.armed && save.get("aim", 1) == 1) {
@@ -396,7 +398,7 @@ public final class Play implements Match.Listener {
             w.ring(a.x, a.z, 1.12f, 0.07f, full ? App.BALL : accent, full ? 1 : 0.7f);
             w.disc(a.x, a.z, 0.2f + 0.92f * br, full ? App.BALL : accent, full ? 0.55f : 0.34f);
             // Where a serve has to land
-            if (m.mode != Match.DRILL) w.box(m.boxSign() * 2.06f, -3.2f, 2.0f, 3.14f, App.BALL, 0.10f + 0.16f * br);
+            if (m.mode != Match.DRILL) w.box(m.boxSign() * 2.06f, -3.2f, 2.0f, 3.14f, App.BALL, 0.06f + 0.10f * br);
         }
         w.trail = true;
         w.portrait = false;
@@ -414,6 +416,7 @@ public final class Play implements Match.Listener {
             idle.vy = 0;
         }
         w.trail = !mine;
+        w.weak = again.on ? again.weak : m.weak && m.phase == Match.RALLY && m.mode != Match.DRILL && m.mode != Match.FREE_RALLY;
         w.draw(m.ballVisible ? seen : mine ? idle : null, toss || mine || again.on ? 0 : acc, dt);
     }
 
@@ -427,8 +430,8 @@ public final class Play implements Match.Listener {
         boolean go = live && m.receiver == 0 && Math.abs(off) > 0.9f, gap = live && m.receiver == 1 && Math.abs(mine) > 1.7f;
         openA += ((go ? Math.min(1, (Math.abs(off) - 0.5f) / 1.8f) : 0) - openA) * Math.min(1, dt * 7);
         gapA += ((gap ? Math.min(1, (Math.abs(mine) - 1.2f) / 2.2f) : 0) - gapA) * Math.min(1, dt * 7);
-        if (openA > 0.02f) side(off, -1, openA * 0.34f);
-        if (gapA > 0.02f) side(mine, 1, gapA * 0.16f);
+        if (openA > 0.02f) side(off, -1, openA * 0.15f);
+        if (gapA > 0.02f) side(mine, 1, gapA * 0.09f);
     }
 
     /** Paints the part of a court that a player standing at x leaves free. */
@@ -470,6 +473,7 @@ public final class Play implements Match.Listener {
         snd.play(id, (0.95f - 0.42f * back) * (0.62f + 0.38f * pace), a.x * 0.12f, 0.97f + 0.05f * q, back);
         snd.play(Sound.SWING, (0.03f + 0.10f * pace) * (1 - 0.7f * back), a.x * 0.12f, 0.9f + 0.3f * pace, back);
         if (who == 0 && save.get("haptic", 1) == 1) app.os.tick(0.35f + 0.45f * pace);
+        if (pace > 0.6f) w.hard(who);
         w.strikeAt(m.ball.x, m.ball.y, m.ball.z, pace);
         // The first gold balls of all are pointed out while they fly
         if (m.weak && who == 1 && m.mode == Match.PLAY && coach) {
@@ -573,26 +577,28 @@ public final class Play implements Match.Listener {
                     shown[i] = t;
                 }
             }
-            board(ui, 56, y, 288, g);
             boolean mine = m.server() == 0;
-            ui.text("You", 68, y + 19, 16, 0, ink, 1, true);
-            String on = rival.name;
-            ui.text(on, 332, y + 19, 16, 1, ink, 1, true);
-            energy(ui, 68, y + 35, 70, 0, m.p[0].energy);
-            energy(ui, 332 - 70, y + 35, 70, 1, m.p[1].energy);
-            float sw = ui.width("You", 16, true), ow = ui.width(on, 16, true);
-            if (mine) ui.circle(68 + sw + 10, y + 19, 4, App.BALL, 1);
-            else ui.circle(332 - ow - 10, y + 19, 4, App.BALL, 1);
             Score s = m.score;
-            float sy = y + (s.tiebreakOnly ? 25 : 19);
-            ui.text(s.pointText(0), cx - 12, sy, pop(0), 1, popped[0] < 0.5f ? App.BALL : ink, 1, true);
-            ui.rect(cx - 5, sy - 1, 10, 3, 0, ink, 0.8f);
-            ui.text(s.pointText(1), cx + 12, sy, pop(1), 0, popped[1] < 0.5f ? App.BALL : ink, 1, true);
-            if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 39, 12, 0.5f, ink, 0.95f, true);
+            float sy = y + 20;
+            shade(ui, y);
+            ui.lit = true;
+            ui.text(s.pointText(0), cx - 14, sy, 1.2f * pop(0), 1, popped[0] < 0.5f ? App.BALL : ink, 1, true);
+            ui.rect(cx - 6, sy - 1.2f, 12, 2.4f, 0, ink, 0.9f);
+            ui.text(s.pointText(1), cx + 14, sy, 1.2f * pop(1), 0, popped[1] < 0.5f ? App.BALL : ink, 1, true);
+            ui.lit = false;
+            ui.text("You", 50, sy - 4, 18, 0, ink, 1, false);
+            ui.text(rival.name, 340, sy - 4, 18, 1, ink, 1, false);
+            energy(ui, 50, sy + 14, 62, 0, m.p[0].energy);
+            energy(ui, 340 - 62, sy + 14, 62, 1, m.p[1].energy);
+            // A ball beside whoever serves
+            ui.lit = true;
+            ui.circle(mine ? 50 + ui.width("You", 18, false) + 11 : 340 - ui.width(rival.name, 18, false) - 11, sy - 4, 4, App.BALL, 1);
+            ui.lit = false;
+            if (!s.tiebreakOnly) ui.text("Games " + s.games[0] + " \u2013 " + s.games[1], cx, y + 48, 14, 0.5f, ink, 1, false);
         } else if (lesson != null) {
             lessonHud(ui, y, g);
         } else {
-            board(ui, 56, y, 288, g);
+            shade(ui, y);
             if (m.mode == Match.FREE_RALLY) {
                 ui.text("Rally  " + (m.phase == Match.RALLY ? m.rallyHits : 0), cx, y + 18, 21, 0.5f, ink, 1, true);
                 ui.text("Longest today " + m.longestRally, cx, y + 37, 13, 0.5f, ink, 0.95f, false);
@@ -623,19 +629,21 @@ public final class Play implements Match.Listener {
         }
         if (!again.on && callT < 1.5f && !call.isEmpty()) {
             float al = Math.min(1, callT * 6) * Math.min(1, (1.5f - callT) * 3);
-            float yy = ui.h * 0.455f - 6 * (1 - Math.min(1, callT * 5));
-            ui.text(call, cx + 1.5f, yy + 2, 48, 0.5f, 0x10202A, al * 0.45f, true);
-            ui.text(call, cx, yy, 48, 0.5f, App.LINE, al, true);
+            // Low on the near court, where nobody plays once the point is over
+            float yy = ui.h * 0.80f - 6 * (1 - Math.min(1, callT * 5));
+            ui.soft(40, yy - 14, 320, 40, 20, 0x0A1020, al * 0.34f, 40);
+            ui.lit = true;
+            ui.text(call, cx, yy, 46, 0.5f, App.LINE, al, true);
+            ui.lit = false;
             if (!sub.isEmpty() && !(coach && m.mode == Match.PLAY && !m.score.gameJustWon && m.lastWinner >= 0)) {
-                ui.text(sub, cx + 0.5f, yy + 35, 19, 0.5f, 0x10202A, al * 0.45f, true);
-                ui.text(sub, cx, yy + 34, 19, 0.5f, App.LINE, al, true);
+                ui.text(sub, cx, yy + 38, 20, 0.5f, App.LINE, al, false);
             }
         }
         if (coach && m.mode == Match.PLAY && m.weak && m.receiver == 0 && m.phase == Match.RALLY && goldShown) says(ui, "Gold ball! Swipe fast", ui.h * 0.80f, 1);
         if (waiting) pill(ui, "Tap when you are ready", ui.h * 0.80f, 0.95f, g);
         if (swipeFade > 0) {
             float s = ui.scale();
-            ui.line(sx[0] / s, sy[0] / s, sx[1] / s, sy[1] / s, 7, 0xFFFFFF, 0.28f * swipeFade);
+            ui.line(sx[0] / s, sy[0] / s, sx[1] / s, sy[1] / s, 5, App.LINE, 0.34f * swipeFade);
             ui.circle(sx[1] / s, sy[1] / s, 6, 0xFFFFFF, 0.4f * swipeFade);
         }
     }
@@ -701,7 +709,7 @@ public final class Play implements Match.Listener {
     }
 
     private void fingertip(Ui ui, float x, float y, float a) {
-        ui.circle(x + 1.5f, y + 2.5f, 17, 0x10202A, 0.30f * a);
+        ui.circle(x + 1.5f, y + 2.5f, 17, 0x0A1020, 0.30f * a);
         ui.circle(x, y, 16, App.LINE, a);
         ui.ring(x, y, 11, 2.2f, App.BALL, a);
     }
@@ -714,9 +722,12 @@ public final class Play implements Match.Listener {
         float s = ui.scale();
         float[] o = w.cam.project(b.x, b.y, b.z);
         if (o[2] <= 0) return;
-        float r = Math.max(8, 190 / o[2]), beat = 0.5f + 0.5f * (float) Math.sin(clock * 11);
-        ui.soft(o[0] / s - r * 1.5f, o[1] / s - r * 1.5f, r * 3, r * 3, r * 1.5f, GOLD, 0.50f, r * 0.9f);
-        ui.ring(o[0] / s, o[1] / s, r * (1.05f + 0.18f * beat), 2.6f, GOLD, 1);
+        float r = Math.max(8, 190 / o[2]);
+        // Rings of light run outwards from it
+        for (int i = 0; i < 2; i++) {
+            float u = (clock * 1.5f + i * 0.5f) % 1;
+            ui.ring(o[0] / s, o[1] / s, r * (0.9f + 1.1f * u), 2.2f, 0xFFCB45, 0.95f * (1 - u));
+        }
     }
 
     /** Marks a look back: two bands, so that it cannot be taken for play. */
@@ -731,14 +742,14 @@ public final class Play implements Match.Listener {
         float size = 22, most = 286;
         while (ui.width(t, size, false) > most && size > 17) size -= 0.5f;
         float tw = ui.width(t, size, false), h = 54, wide = 54 + 14 + tw + 16, x = 200 - wide / 2;
-        ui.rect(x + 2, y - h / 2 + 3, wide, h, 0, 0x10202A, 0.25f * a);
+        ui.rect(x + 2, y - h / 2 + 3, wide, h, 0, 0x0A1020, 0.25f * a);
         ui.rect(x, y - h / 2, wide, h, 0, App.PAPER, a);
         app.coachFace(ui, x + 4, y - h / 2 + 4, 46, a);
         ui.text(t, x + 68, y, size, 0, App.INK, a, false);
     }
 
     private void lessonHud(Ui ui, float y, int g) {
-        board(ui, 56, y, 288, g);
+        shade(ui, y);
         ui.text(title, 200, y + 14, 17, 0.5f, App.LINE, 1, false);
         float bw = 30, gap = 6, x0 = 200 - (lesson.need * (bw + gap) - gap) / 2;
         for (int i = 0; i < lesson.need; i++) {
@@ -773,8 +784,8 @@ public final class Play implements Match.Listener {
         app.you(ui, 27, y + 28, 72, a);
         if (coach) app.coachFace(ui, -99, 0, 1, 0); // taken now, so that it is ready when the coach speaks
         app.face(ui, 301, y + 28, 72, rivalId(), a);
-        App.stencil(ui, "You", 118, y + 46, 30, 0, App.LINE, a);
-        App.stencil(ui, rival.name, 282, y + 84, 30, 1, App.LINE, a);
+        App.shine(ui, "You", 118, y + 46, 30, 0, App.LINE, a);
+        App.shine(ui, rival.name, 282, y + 84, 30, 1, App.LINE, a);
         App.block(ui, 118, y + 64, 164, 2, App.LINE, a);
         Score s = m.score;
         ui.text(venue.name + ", " + (s.tiebreakOnly ? "first to " + s.target : "first to " + s.target + " games"), 200, y + 130, 15, 0.5f, App.LINE, a, true);
@@ -785,10 +796,9 @@ public final class Play implements Match.Listener {
         return 0;
     }
 
-    /** The score board: a strip of the court with a line under it. */
-    private void board(Ui ui, float x, float y, float w, int g) {
-        ui.surface(x, y, w, 50, g, 0);
-        App.block(ui, x, y + 47, w, 3, App.LINE, 1);
+    /** The evening gets a little darker behind the words at the top. */
+    private static void shade(Ui ui, float y) {
+        ui.soft(-40, -80, 480, y + 118, 0, 0x0A1020, 0.42f, 44);
     }
 
     static void pill(Ui ui, String s, float y, float a, int g) {
@@ -799,9 +809,9 @@ public final class Play implements Match.Listener {
     }
 
     private void energy(Ui ui, float x, float y, float w, float align, float e) {
-        ui.rect(x, y - 0.6f, w, 1.2f, 0, App.LINE, 0.45f);
-        float f = Math.max(4, w * e);
-        ui.rect(align == 0 ? x : x + w - f, y - 2.5f, f, 5, 0, e > 0.35f ? App.LINE : 0xF0A060, 1);
+        ui.rect(x, y - 2, w, 4, 2, App.LINE, 0.34f);
+        float f = Math.max(9, w * e);
+        ui.rect(align == 0 ? x : x + w - f, y - 2, f, 4, 2, e > 0.35f ? App.LINE : 0xFFA552, 1);
     }
 
     public void cancelTouches() {
