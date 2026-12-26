@@ -12,3 +12,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
 - `first-post/`: Football in Style, a native Android football story game. Draw passes and shots to finish moves, printed like engraved stamps.
+- `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
