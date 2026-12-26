@@ -589,7 +589,9 @@ public final class Pond {
             float at = t.tipX + (f.noseX() - t.tipX) * (0.35f - t.tipY) / Math.max(0.5f, f.noseY() - t.tipY), a = t.seatX + 0.2f, b = a + hole + 0.3f;
             if (at < a - 0.3f || at > b + 0.3f) { rub = 1.4f; t.rub = 3; }
         }
-        t.due += much * rub * (water.hard <= 0 ? 0.20f : 0.23f + 0.06f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
+        t.due += much * rub * (water.hard <= 0 ? 0.20f : 0.20f + 0.05f * water.hard) * (0.75f + 0.25f * f.power()) / t.line;
+        // It gets its breath back: a ring goes out again.
+        if (!water.kind && f.vigour > 0) f.vigour = Math.min(1, f.vigour + t.power / grit(f));
         t.missed++;
         t.wrong = wrong;
         if (wrong) t.wrongs++;

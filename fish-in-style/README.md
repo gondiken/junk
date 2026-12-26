@@ -7,7 +7,7 @@ timers, payments, adverts, luck or network.
 
 - Tap the water to cast there, or flick: a faster flick flies further. Short tugs make the lure dance.
 - When a fish bites, pull up. A pale print of it slides to where it will bolt: swipe the other way in time and it is turned. The
-  rings over it fill with every turn. A miss, or the wrong way, frays the line. When it leaps, swipe down.
+  rings over it fill with every turn. A miss, or the wrong way, frays the line and puts a ring out again. When it leaps, swipe down.
 - Three hooks for a water: one for winning, one if no lure was lost, one if every bolt was turned. A swipe before the bolt counts twice.
 - Each kind has its own taste in lures and its own way of fighting. Snags cut lines, and some fish know where they are.
 - 36 waters in six regions. Every sixth is a match against a rival boat, won by the heavier catch.

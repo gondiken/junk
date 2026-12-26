@@ -385,7 +385,11 @@ public final class Scene {
 
     private void hang(float dt) {
         Fish f = pond.you.fish;
-        if (f == null) { ringTo = 0; return; }
+        if (f == null) { ringTo = 0; full = 0; return; }
+        out += dt;
+        int now = filled(pond.you);
+        if (now < full) out = 0;
+        full = now;
         float up = 0.42f + 0.20f * f.size() + 0.25f * U.abs(U.sin(f.pitch)) * f.size(), most = 0.42f + 0.45f * f.size();
         boolean first = ringTo == 0, under = ringTo > 0 ? f.y - most < 0.75f : f.y - up < 0.35f;
         ringTo = under && !f.airborne ? up : -up;
@@ -396,7 +400,7 @@ public final class Scene {
     private void rings(Tackle t) {
         Fish f = t.fish;
         if (t.who != 0 || t.state != Tackle.FIGHT || f == null) return;
-        int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), more = (int) Math.ceil(f.vigour * pond.grit(f) / t.power - 0.4f), done = n - more;
+        int n = (int) Math.ceil(pond.grit(f) / t.power - 0.4f), done = filled(t);
         float r = 0.095f, gap = Math.min(0.32f, 2.1f / n), y = f.y + ringAt;
         for (int i = 0; i < n; i++) {
             float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (i - (n - 1) * 0.5f) * gap, pop = i == done - 1 ? U.sat(1 - f.turned * 2) : 0;
@@ -404,7 +408,22 @@ public final class Scene {
             if (i < done) b.print("dot", x, y, r * 2.2f * (1 + 1.3f * pop), 0.5f, 0.5f, 0, 1);
             for (int j = 0; j < 14; j++) b.line(x + r * U.cos(j * 0.4488f), y + r * U.sin(j * 0.4488f), x + r * U.cos((j + 1) * 0.4488f), y + r * U.sin((j + 1) * 0.4488f), 0.013f);
         }
+        if (out < 0.6f && done < n) {
+            // The one that a miss put out drops away.
+            float half = (n - 1) * 0.5f * gap + 0.35f, x = U.clamp(f.x, half, pond.W - half) + (done - (n - 1) * 0.5f) * gap;
+            b.tone(1.1f, 0.95f * (1 - out / 0.6f));
+            b.print("dot", x, y + 1.6f * out * out, r * 2.2f, 0.5f, 0.5f, 0, 1);
+        }
         b.plain();
+    }
+
+    /** Seconds since a ring went out, and how many were full before. */
+    private float out = 9;
+    private int full;
+
+    private int filled(Tackle t) {
+        float all = pond.grit(t.fish) / t.power;
+        return (int) Math.ceil(all - 0.4f) - (int) Math.ceil(t.fish.vigour * all - 0.4f);
     }
 
     /** How far the light has come through each fish; it follows its strength a little later. */
