@@ -4,11 +4,12 @@ import cut.sim.Duel;
 import cut.sim.Kite;
 
 /**
- * Two or three words at a time, only when they help: each waits for its moment, goes once it has been followed, and stays away for good.
+ * Two or three words at a time in the first matches, only when they help: each waits for its moment, goes once it has been followed, and
+ * stays away for good. What to do with the movements is the matter of Drill.
  */
 final class Coach {
     static final int FLY = 0, CROSS = 1, PULL = 2, BARE = 3, GUARD = 4, ALL = 5, TIMES = 4;
-    private static final String[] WORD = {"fly", "cross", "pull", "bare", "guard"};
+    private static final String[] WORD = {"Drag to fly", "Cross their line", "Pull fast!", "Color cuts pale", "Let go!"};
     /** Longest and shortest time a word stays, and the rest before the next one. */
     private static final float LONG = 5, SHORT = 1.7f, REST = 0.9f, AGAIN = 6;
 
@@ -24,7 +25,7 @@ final class Coach {
 
     static String text(int[] t) {
         StringBuilder s = new StringBuilder();
-        for (int x : t) s.append(x);
+        for (int x : t) s.append(Math.min(9, x));
         return s.toString();
     }
 
@@ -75,7 +76,7 @@ final class Coach {
         // Whoever got this far can fly.
         if (cross && finger && way > 2) left[FLY] = 0;
         // Their colour is on your pale.
-        danger = mine > 0.15f ? danger + dt : Math.max(0, danger - dt * 2);
+        danger = mine > 0.15f && finger ? danger + dt : Math.max(0, danger - dt * 2);
         bite = bare ? theirs : 0;
         // Colour on colour gets nowhere.
         glass = able && !bare ? glass + dt : 0;
@@ -84,7 +85,7 @@ final class Coach {
             if (rest > 0) return;
             for (int i : new int[]{GUARD, FLY, CROSS, BARE, PULL}) if (left[i] > 0 && time(i)) {
                 now = i;
-                word = "say." + WORD[i];
+                word = WORD[i];
                 shown = way = glass = 0;
                 followed = false;
                 left[i]--;
@@ -98,7 +99,7 @@ final class Coach {
             case CROSS: followed |= cross; break;
             case PULL: followed |= theirs > 0.8f; break;
             case BARE: followed |= bare && theirs > 0.5f; break;
-            default: followed |= danger == 0;
+            default: followed |= danger == 0 || !finger;
         }
         if (followed && shown > (now <= CROSS ? 0.8f : SHORT)) {
             // These two come back once more: following them once is not yet knowing them.
