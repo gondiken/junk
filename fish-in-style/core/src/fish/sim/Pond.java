@@ -585,12 +585,13 @@ public final class Pond {
             // Seen coming, before it bolts at all: worth two.
             t.quick = aimed && !f.strong && with < -0.55f && f.coiled && f.move != 'z' && f.move != 'J';
             turn(t, f, x / l, y / l);
-        } else if (f.shaken > 0.5f) {
+        } else if (f.shaken > 0.5f && !(f.coiled && f.moveT < 0.20f)) {
+            // Never held against a hand that moved before there was anything to see.
             // The wrong way: it is off with a jerk.
             f.answered = true;
             t.streak = 0;
             if (f.coiled && !f.feint) { f.coiled = false; f.moveT = tell(f); }
-            miss(t, f, 1.15f, true);
+            miss(t, f, 1.4f, true);
         }
     }
 
