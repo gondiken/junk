@@ -99,9 +99,24 @@ public final class Body implements Wire.Warp {
         float push = 0; if (f.stopped && f.act == Fencer.THRUST || f.sinceHit < 0.4f && f.act != Fencer.GUARD) push = 1; float goal = push * clamp(1.4f - f.sinceHit * 2.0f); bend += (goal - bend) * Math.min(1, dt * (goal > bend ? 60 : 9));
         whipV += (-whip * 2600 - whipV * 9) * dt; whip += whipV * dt; if (a == Fencer.THRUST && !f.stopped) whipV += 2.4f * dt * 60 * 0.02f;
         tell += ((a == Fencer.WIND ? 1 : a == Fencer.THRUST ? 0.6f : 0) - tell) * Math.min(1, dt * 22); shakeT += dt; shake *= Math.max(0, 1 - 3.4f * dt); jump = party > 0 && look.cheer != 2 ? Math.max(0, sin(clock * (4.6f + 0.6f * look.cheer) + phase)) * 0.14f * party : 0; party = party > 0 ? Math.max(0.02f, party - dt * 0.12f) : 0;
-        gapNow = gap; act = f; fresh = false; chain(dt);
+        surface = f.x * dir + f.out + gap - 0.10f; act = f; fresh = false; away += ((shows && f.exposed() ? 1 : 0) - away) * Math.min(1, dt * 30); chain(dt);
     }
-    private float gapNow; private Fencer act;
+    private float surface = 99; private Fencer act;
+    /** The blade turns golden while it is away and can't parry: now is the time to strike. */
+    public boolean shows; private float away;
+    private static final int KEPT = 112;
+    /** Everything about how the figure stands now, to come back to. */
+    public float[] keep(float[] o) { if (o == null) o = new float[KEPT]; o[0] = 0; pass(o, null, 0, true); return o; }
+    /** Stands as it did between two kept moments. */
+    public void set(float[] a, float[] b, float t) { pass(a, b, t, false); bent = clock; }
+    private int kp; private float[] ka, kb; private float kt; private boolean out;
+    private float f(float v) { int i = kp++; if (out) { ka[i] = v; return v; } return ka[i] + (kb[i] - ka[i]) * kt; }
+    private boolean f(boolean v) { int i = kp++; if (out) { ka[i] = v ? 1 : 0; return v; } return (kt < 0.5f ? ka[i] : kb[i]) > 0.5f; }
+    private void f(float[] v) { for (int i = 0; i < v.length; i++) v[i] = f(v[i]); }
+    private void pass(float[] a, float[] b, float t, boolean keep) {
+        kp = 0; ka = a; kb = b; kt = t; out = keep; f(foot); f(from); f(to); f(swing); f(dur); f(lift); for (int i = 0; i < 16; i++) { s[i] = f(s[i]); } for (int i = 0; i < 16; i++) sv[i] = f(sv[i]); f(tx); f(ty); f(ox); f(oy);
+        bodyX = f(bodyX); clock = f(clock); climb = f(climb); tell = f(tell); shake = f(shake); shakeT = f(shakeT); whip = f(whip); whipV = f(whipV); bend = f(bend); roll = f(roll); dropY = f(dropY); dropX = f(dropX); fallV = f(fallV); mood = f(mood); party = f(party); facing = f(facing); jump = f(jump); backTurn = f(backTurn); armTurn = f(armTurn); surface = f(surface); away = f(away); late = f(late); fresh = f(fresh); masked = f(masked); sad = f(sad); over = f(over);
+    }
 
     private void feet(Fencer f, float x, float out, float spread, float dt, boolean lunging) {
         float v = f.v * dir; float[] goal = {x + spread + v * 0.09f, x - spread - 0.01f + v * 0.09f}; boolean air = f.act == Fencer.HOP && f.t < 0.30f || f.act == Fencer.FALL;
@@ -217,6 +232,7 @@ public final class Body implements Wire.Warp {
         w.begin(R * 1.08f); for (float[] q : f) { float px = q[0] - hxp, py = q[1]; w.p(gx + hxp + px * cp - py * sp, gy + px * sp + py * cp, z + fz * q[0] * 6 + (q == f[1] || q == f[5] ? 0.028f : 0)); } w.end(true);
         w.color(look.color, 0.5f); w.wrap(ax - t2x * 0.012f, ay - t2y * 0.012f + 0.006f, z, ax - t2x * 0.040f, ay - t2y * 0.040f + 0.006f, z, 0.036f, R * 0.6f, 2.2f);
     }
+    private static int blend(int a, int b, float t) { int o = 0; for (int i = 16; i >= 0; i -= 8) o = o << 8 | Math.round((a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * t); return o; }
     /** The same metal where it has been handled most. */
     private static int bare(int c) { return ((c >> 16 & 255) * 2 + 0x9c) / 3 << 16 | ((c >> 8 & 255) * 2 + 0x94) / 3 << 8 | ((c & 255) * 2 + 0x88) / 3; }
     private void arm(Wire w, float ax, float ay, float az, float ex, float ey, float ez, float hx, float hy, float hz, int m, float po) {
@@ -249,13 +265,13 @@ public final class Body implements Wire.Warp {
         // Handle, guard, blade and button.
         w.color(look.metal, look.polish); w.begin(R * 1.2f); w.p(x - ux * 0.075f, y - uy * 0.075f - 0.01f, z); w.p(x - ux * 0.02f, y - uy * 0.02f, z); w.p(x + ux * 0.035f, y + uy * 0.035f, z); w.end(false); w.wrap(x - ux * 0.05f, y - uy * 0.05f, z, x + ux * 0.02f, y + uy * 0.02f, z, 0.022f, R * 0.6f, 4);
         fingers(w, x, y, z, ux, uy); w.color(look.color, 0.6f); guard(w, x + ux * 0.045f, y + uy * 0.045f, z, ux, uy);
-        w.color(look.steel, 0.95f); int n = 9; int kind = look.blade; w.begin(R * 0.72f); for (int i = 0; i <= n; i++) { float t = i / (float) n, up = bow * sin(t * 3.1416f) * (0.6f + 0.8f * t) + whip * 0.10f * t * t, q = 0; if (kind == 3) q = sin(t * 31) * 0.012f * (1 - t); else if (kind == 5) q = 0.05f * sin(t * 3.1416f); w.p(x + ux * (0.05f + (len - 0.05f) * t) - uy * (up + q), y + uy * (0.05f + (len - 0.05f) * t) + ux * (up + q), z + (z1 - z) * t, 1.25f - 0.55f * t); } w.sub = 3; w.end(false); w.sub = 3;
+        w.color(blend(look.steel, 0xffb01e, away), 0.95f + 1.05f * away); int n = 9; int kind = look.blade; w.begin(R * (0.72f + 0.95f * away)); for (int i = 0; i <= n; i++) { float t = i / (float) n, up = bow * sin(t * 3.1416f) * (0.6f + 0.8f * t) + whip * 0.10f * t * t, q = 0; if (kind == 3) q = sin(t * 31) * 0.012f * (1 - t); else if (kind == 5) q = 0.05f * sin(t * 3.1416f); w.p(x + ux * (0.05f + (len - 0.05f) * t) - uy * (up + q), y + uy * (0.05f + (len - 0.05f) * t) + ux * (up + q), z + (z1 - z) * t, 1.25f - 0.55f * t); } w.sub = 3; w.end(false); w.sub = 3;
         if (kind == 2 || kind == 6) w.wrap(x + ux * 0.10f, y + uy * 0.10f, z, x + ux * 0.34f, y + uy * 0.34f, z + (z1 - z) * 0.35f, 0.012f, R * 0.4f, kind == 6 ? 12 : 7);
         if (kind == 4) { w.color(look.color, 0.6f); w.ring(x + ux * 0.22f, y + uy * 0.22f, z, 0.022f, R * 0.5f, 1.2f, 0); w.ring(x + ux * 0.27f, y + uy * 0.27f, z, 0.018f, R * 0.5f, 1.2f, 0); }
-        float px = x + ux * len - uy * whip * 0.10f, py = y + uy * len + ux * whip * 0.10f; w.color(look.color, 0.6f); w.bead(px, py, z1, 0.021f + 0.017f * tell);
+        float px = x + ux * len - uy * whip * 0.10f, py = y + uy * len + ux * whip * 0.10f; w.color(look.color, 0.6f); w.bead(px, py, z1, 0.021f + 0.017f * tell + 0.007f * away);
         float[] p = {px, py, z1}; at(p); tipX = p[0]; tipY = p[1]; tipZ = p[2]; p[0] = x; p[1] = y; p[2] = z; at(p); handX = p[0]; handY = p[1];
     }
-    private float bodyGap() { return act == null ? 99 : act.x * dir + act.out + gapNow - 0.10f; }
+    private float bodyGap() { return surface; }
     private void fingers(Wire w, float x, float y, float z, float ux, float uy) { w.color(look.metal, look.polish); for (int i = 0; i < 3; i++) { float d = -0.032f + i * 0.024f; w.begin(R * 0.6f); for (int q = 0; q < 7; q++) { float a = q * 0.8976f; w.p(x + ux * d - uy * sin(a) * 0.030f, y + uy * d + ux * sin(a) * 0.030f, z + cos(a) * 0.030f); } w.sub = 2; w.end(true); } w.sub = 3; }
     private void guard(Wire w, float x, float y, float z, float ux, float uy) {
         int g = look.guard; float r = 0.062f; w.sub = 3;
