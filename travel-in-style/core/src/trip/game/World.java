@@ -1,0 +1,304 @@
+package trip.game;
+
+import java.util.ArrayList;
+import java.util.List;
+import trip.gfx.Gl;
+import trip.gfx.Ink;
+import trip.gfx.Pic;
+import trip.story.Story;
+
+/** What is seen out of doors: the land sliding by, the bus, and everybody on it or beside it. */
+public final class World {
+    /** One country: its pictures. */
+    public static final class Land {
+        public final String name;
+        final Pic sky, far, mid, near, set;
+        Land(String n) { name = n; sky = new Pic("sky_" + n, false, false, false, false); far = new Pic("far_" + n, true, true, false, true); mid = new Pic("mid_" + n, true, true, false, true); near = new Pic("near_" + n, true, true, false, true); set = new Pic("set_" + n, true, false, false, true); }
+        Pic[] all() { return new Pic[]{sky, far, mid, near, set}; }
+        boolean ready() { for (Pic p : all()) if (!p.ready()) return false; return true; }
+    }
+
+    /** Somebody in the picture. x and y are where the feet are, on the bus or on the road. */
+    public static final class Body {
+        public final int who;
+        public final Pic pic;
+        public float x, y, tx, ty, size = 0.54f, tsize = 0.54f, face = 1, tface = 1, turn, hop, lift, sway, shade = 1;
+        public String mood = "calm";
+        public boolean sit = true, up, held, talking, side, out, dance;
+        float blink = 2, flap, phase;
+        Body(int who, Pic p) { this.who = who; pic = p; phase = who * 1.7f; blink = 1 + who * 0.37f; }
+        /** Turns to the side: 1 right, -1 left, 0 to us. */
+        public void look(int d) { side = d != 0; if (d != 0) tface = d; }
+        public void calm() { mood = "calm"; up = talking = false; }
+    }
+
+    final Platform platform;
+    final Story story;
+    public final Ink ink;
+    public final Pic parts = new Pic("parts", true, false, true, true), bus = new Pic("bus", true, false, true, true), lens = new Pic("lens", true, false, false, false), grain = new Pic("grain", true, true, false, false), cave = new Pic("cave", false, true, false, true);
+    private final Pic[] who = new Pic[32];
+    public final Pic[] thumb = new Pic[13];
+    public static final String[] LANDS = {"village", "mill", "lake", "houses", "town", "forest", "hut", "snow", "gorge", "tunnel", "lemon", "harbour", "sea"};
+    /** Family of light in each land: a tint for the bus and those on it. */
+    private static final int[] LIGHT = {0xffffff, 0xfff6e4, 0xffffff, 0xffffff, 0xb9b4e0, 0x9fc0d0, 0xf4f6ff, 0xeef4ff, 0xfff0e2, 0xc4c2dc, 0xfffbee, 0xffffff, 0xfff0de};
+
+    public Land land, next;
+    /** How far the bus has come, its speed, and where along the way the present set stands. */
+    public float travelled, speed, setAt = -9999, time, shake;
+    /** 0 to 1 while the next country is painted over this one. */
+    public float wipe = -1;
+    private int[] canvas;
+    private int cw, ch;
+    /** The road's line on the screen. */
+    public float road;
+    public float zoom = 1, fx = 540, fy = 1000, tzoom = 1, tfx = 540, tfy = 1000, pan, tpan;
+    public final List<Body> bodies = new ArrayList<Body>();
+    public final Body driver, emil;
+    public boolean seaHall, inCave, showBus = true, bench = true;
+    /** Dust or snow on the bus: how much is left on each point of a grid. */
+    public float[] cover;
+    public String coverName;
+    public static final int CX = 20, CY = 20;
+
+    World(Platform p, Story s, Ink ink) {
+        platform = p; story = s; this.ink = ink;
+        for (int i = 0; i < s.id.size(); i++) who[i] = new Pic("who_" + s.id.get(i), true, false, true, true);
+        who[31] = new Pic("who_you", true, false, true, true);
+        for (int i = 0; i < 13; i++) thumb[i] = new Pic("thumb_" + LANDS[i], false, false, false, true);
+        driver = new Body(31, who[31]); driver.x = driver.tx = 906; driver.y = driver.ty = 868; driver.look(1);
+        emil = new Body(s.who("emil"), who[s.who("emil")]); emil.x = emil.tx = 134; emil.y = emil.ty = 868;
+    }
+
+    void lost() { for (Pic p : pics()) p.lost(); if (land != null) for (Pic p : land.all()) p.lost(); if (next != null) for (Pic p : next.all()) p.lost(); canvas = null; }
+    private List<Pic> pics() { List<Pic> l = new ArrayList<Pic>(); l.add(parts); l.add(bus); l.add(lens); l.add(grain); l.add(cave); for (Pic p : who) if (p != null) l.add(p); for (Pic p : thumb) l.add(p); return l; }
+
+    public Pic picture(int w) { return who[w == Story.YOU ? 31 : w]; }
+    public Body body(int w) { if (w == Story.YOU) return driver; for (Body b : bodies) if (b.who == w) return b; return w == emil.who ? emil : null; }
+    public Body add(int w) { Body b = body(w); if (b == null) { b = new Body(w, picture(w)); b.pic.ask(platform); bodies.add(b); } return b; }
+    public static int landOf(String n) { for (int i = 0; i < 13; i++) if (LANDS[i].equals(n)) return i; return 0; }
+
+    /** Shows a land at once. */
+    public void put(String n) { if (land != null && land.name.equals(n)) return; if (land != null) drop(land); if (next != null && next.name.equals(n)) { land = next; next = null; } else land = new Land(n); wipe = -1; for (Pic p : land.all()) p.ask(platform); }
+    public void prepare(String n) { if (next != null && next.name.equals(n)) return; if (next != null) drop(next); next = new Land(n); for (Pic p : next.all()) p.ask(platform); }
+    private void drop(Land l) { for (Pic p : l.all()) dead.add(p); }
+    private final List<Pic> dead = new ArrayList<Pic>();
+    public void change() { if (next != null && wipe < 0) wipe = 0; }
+
+    /** Hands pictures over, one a frame; all of them when there is nothing to look at yet. */
+    boolean load(Gl gl, boolean all) {
+        for (Pic p : dead) p.drop(gl);
+        dead.clear();
+        List<Pic> l = new ArrayList<Pic>();
+        l.add(parts); l.add(bus); l.add(grain); l.add(lens); l.add(driver.pic); l.add(emil.pic);
+        if (land != null) for (Pic p : land.all()) l.add(p);
+        for (Body b : bodies) l.add(b.pic);
+        if (next != null) for (Pic p : next.all()) l.add(p);
+        for (Pic p : thumb) l.add(p);
+        l.addAll(wanted);
+        l.add(cave);
+        boolean ok = true;
+        for (int i = wanted.size() - 1; i >= 0; i--) if (wanted.get(i).ready()) wanted.remove(i);
+        for (Pic p : l) { if (all && p != cave) { if (!p.ready()) p.now(platform, gl); } else if (p.hand(gl)) return false; if (!p.ready()) ok = false; }
+        return ok;
+    }
+    /** Lets go of people who are not needed any more. */
+    public void tidy(boolean[] keep) { for (int i = 0; i < 31; i++) if (who[i] != null && who[i].ready() && body(i) == null && !keep[i]) dead.add(who[i]); }
+    public boolean seen() { return parts.ready() && bus.ready() && land != null && land.ready(); }
+
+    // ---- Time -------------------------------------------------------------------------------------------------------------------------------------------
+
+    private static float to(float a, float b, float q) { return a + (b - a) * Math.min(1, q); }
+
+    public void step(float dt) {
+        time += dt;
+        travelled += speed * dt;
+        if (wipe >= 0 && next != null) {
+            if (next.ready()) wipe += dt / 1.5f;
+            if (wipe >= 1) { drop(land); land = next; next = null; wipe = -1; setAt = -9999; }
+        }
+        float q = dt * 3.6f;
+        zoom = to(zoom, tzoom, q); fx = to(fx, tfx, q); fy = to(fy, tfy, q); pan = to(pan, tpan, dt * 3);
+        step(driver, dt); step(emil, dt);
+        for (int i = bodies.size() - 1; i >= 0; i--) step(bodies.get(i), dt);
+    }
+    private void step(Body b, float dt) {
+        if (!b.held) { float d = Math.abs(b.tx - b.x) + Math.abs(b.ty - b.y); b.x = to(b.x, b.tx, dt * 9); b.y = to(b.y, b.ty, dt * 9); if (d > 40) b.lift = Math.min(26, d * 0.12f); }
+        b.lift = to(b.lift, b.held ? 14 : 0, dt * 8);
+        b.size = to(b.size, b.tsize, dt * 9);
+        b.sway = to(b.sway, 0, dt * 5);
+        if (b.hop > 0) b.hop = Math.max(0, b.hop - dt * 2.4f);
+        // Turning is a flip of the paper, quick enough to feel like a turn of the head.
+        float f = b.tface - b.face; b.face += Math.signum(f) * Math.min(Math.abs(f), dt * 11);
+        b.blink -= dt;
+        if (b.blink < -0.12f) b.blink = 2.2f + (float) (Math.sin(time * 7 + b.phase) + 1) * 1.6f;
+        if (b.talking) b.flap += dt; else b.flap = 0;
+    }
+
+    /** The bus lies this far down; people on it are placed from here. */
+    public float busX() { return -pan; }
+    public float busY() { return road - 1012 + bob(); }
+    private float bob() { return speed < 5 ? (float) Math.sin(time * 30) * 0.5f : ((float) Math.sin(time * 9.1f) * 2.4f + (float) Math.sin(time * 5.3f) * 1.8f) * Math.min(1, speed / 500) + shake * (float) Math.sin(time * 60); }
+
+    /** Where a body's feet are in design points before the camera. */
+    public float footX(Body b) { return b.out ? b.x - pan : b.x + busX(); }
+    public float footY(Body b) { return b.out ? b.y + road : b.y + busY(); }
+    /** The middle of a head, seen through the camera. */
+    public float[] head(Body b) {
+        float s = b.size, h = b.sit ? 524 : 664;
+        boolean goat = goat(b);
+        float x = footX(b) + (goat && !b.sit ? 112 * s * b.face : 0), y = footY(b) - (h - (goat && !b.sit ? 210 : goat ? 40 : small(b))) * s - b.lift;
+        return new float[]{x * zoom + camX(), y * zoom + camY(), 100 * s * zoom};
+    }
+    private float small(Body b) { return b.who == story.who("sami") ? 0 : 0; }
+    private boolean goat(Body b) { return b.who == story.who("goat"); }
+    public float camX() { return zoom <= 1.001f ? 0 : ink.W / 2 - fx * zoom; }
+    public float camY() { return zoom <= 1.001f ? 0 : Math.max(ink.H - ink.H * zoom, Math.min(0, ink.H * 0.52f - fy * zoom)); }
+    /** Back from the screen to design points. */
+    public float inX(float x) { return (x - camX()) / zoom; }
+    public float inY(float y) { return (y - camY()) / zoom; }
+    public void wide() { tzoom = 1; tfx = ink.W / 2; tfy = road - 500; }
+    public void close(Body a, Body b) {
+        float x = b == null ? footX(a) : (footX(a) + footX(b)) / 2, d = b == null ? 0 : Math.abs(footX(a) - footX(b));
+        tzoom = Math.min(1.9f, Math.min(ink.W, 1300) / (d + 390));
+        tfx = x; tfy = (footY(a) + (b == null ? footY(a) : footY(b))) / 2 - 190;
+    }
+
+    // ---- Pictures ----------------------------------------------------------------------------------------------------------------------------------------
+
+    void camera0() { camera(); }
+    /** Pictures that a page asks for. */
+    public final List<Pic> wanted = new ArrayList<Pic>();
+    /** Like add, also for the conductor on foot. */
+    Body add2(int w) { for (Body b : bodies) if (b.who == w) return b; Body b = new Body(w, picture(w)); b.pic.ask(platform); bodies.add(b); return b; }
+    private void camera() { ink.zoom = zoom; ink.ox = camX(); ink.oy = camY(); }
+    public void flat() { ink.zoom = 1; ink.ox = ink.oy = 0; }
+
+    private void band(Pic p, float w, float h, float y, float speed) {
+        float u = (travelled * speed + pan * Math.max(0.12f, speed)) / w, x0 = -ink.W * 0.6f, x1 = ink.W * 1.6f, e = 0.8f / Math.max(1, p.h);
+        u -= Math.floor(u);
+        ink.box(p, true, x0, y, x1, y + h, u + x0 / w, e, u + x1 / w, 1 - e);
+    }
+    private void scene(Land l, boolean withSet) {
+        float r = road;
+        float up = Math.min(0, r - 1845);     // on short screens the sky is cut, not squeezed
+        ink.box(l.sky, true, -ink.W * 0.6f, up, ink.W * 1.6f, Math.max(r - 300, up + 1500), -0.0f, 0, 1, 1);
+        band(l.far, 2160, 720, r - 1225, 0.12f);
+        band(l.mid, 2520, 800, r - 1005, 0.36f);
+        band(l.near, 2160, 900, r - 405, 1);
+        if (withSet) {
+            float x = setAt - travelled - pan;
+            if (x < ink.W * 1.6f && x > -1500 - ink.W * 0.6f) {
+                ink.box(l.set, true, x, r - 1169, x + 1500, r - 19, 0, 0.001f, 1, 0.999f);
+                if (l.name.equals("mill")) ink.part(bus, "sails", x + 470, r - 1169 + 470, 288, 288, 1.05f, 1.05f, time * 0.35f);
+            }
+        }
+    }
+
+    public void draw(Gl gl) {
+        if (inCave) { drawCave(); return; }
+        if (wipe >= 0 && next != null && next.ready()) {
+            if (canvas == null || cw != ink.pw() || ch != ink.ph()) { if (canvas != null) gl.delete(canvas); cw = ink.pw(); ch = ink.ph(); canvas = gl.target(cw, ch); }
+            ink.into(canvas[0], 0, 0, 0);
+            camera(); scene(next, false);
+            ink.into(-1, 0.1f, 0.1f, 0.15f);
+            camera(); scene(land, true);
+            ink.wipe(canvas[1], grain, wipe);
+        } else { ink.into(-1, 0.1f, 0.1f, 0.15f); camera(); scene(land, true); }
+        weather(false);
+        if (showBus) drawBus();
+        for (Body b : bodies) if (b.out && !b.held) person(b);
+    }
+
+    private void drawCave() {
+        ink.into(-1, 0.06f, 0.05f, 0.12f);
+        camera();
+        float u = travelled * 0.8f / 2160;
+        u -= Math.floor(u);
+        ink.box(cave, false, -ink.W * 0.6f, road - 1500, ink.W * 1.6f, road + 200, u - 0.3f * ink.W / 1080, 0, u - 0.3f * ink.W / 1080 + ink.W * 2.2f / 2160, 1);
+    }
+
+    public int light() { int a = LIGHT[landOf(land.name)]; if (inCave) return 0x8a86b0; if (wipe < 0 || next == null) return a; int b = LIGHT[landOf(next.name)], o = 0; for (int s = 0; s <= 16; s += 8) o |= Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * wipe) << s; return o; }
+
+    public void drawBus() {
+        float x = busX(), y = busY();
+        ink.over(0x1a1530, 0.42f); ink.ink(0xffffff, 0.55f);
+        ink.part(parts, "shadow", x + 540, road + 4, 128, 32, 5.4f, 1.5f, 0);
+        ink.clean();
+        ink.ink(light(), 1);
+        ink.part(bus, "back", x, y, 0, 0, 1, 1, 0);
+        ink.clean();
+        person(emilShown ? emil : null); person(driver);
+        for (Body b : bodies) if (!b.out && !b.held) person(b);
+        ink.ink(light(), 1);
+        for (int i = 0; i < 2; i++) ink.part(bus, "wheel", x + (i == 0 ? 300 : 900), road - 72, 80, 80, 1, 1, travelled / 72);
+        ink.part(bus, "front", x, y, 0, 0, 1, 1, 0);
+        ink.clean();
+        if (cover != null) drawCover(x, y);
+    }
+    public boolean emilShown = true;
+
+    private void drawCover(float x, float y) {
+        boolean snow = coverName.equals("drift");
+        float[] f = bus.part(coverName);
+        float w = 1080, h = snow ? 760 : 1020, y0 = snow ? y + 320 : y;
+        ink.ink(0xffffff, 1);
+        // The cut-out is a little smaller than the grid; cells outside it are empty anyway.
+        float sx = f[2] / (snow ? 0.7f : 1), sy = f[3] / (snow ? 0.7f : 1), bx = f[4] / (snow ? 0.7f : 1), by = f[5] / (snow ? 0.7f : 1);
+        for (int j = 0; j < CY; j++) for (int i = 0; i < CX; i++) {
+            float a = cover[j * (CX + 1) + i], b = cover[j * (CX + 1) + i + 1], c = cover[(j + 1) * (CX + 1) + i + 1], d = cover[(j + 1) * (CX + 1) + i];
+            if (a + b + c + d <= 0.01f) continue;
+            float cx0 = x + bx + sx * i / CX, cx1 = x + bx + sx * (i + 1) / CX, cy0 = y0 + by + sy * j / CY, cy1 = y0 + by + sy * (j + 1) / CY;
+            ink.cell(bus, cx0, cy0, cx1, cy1, (f[0] + f[2] * i / CX) / bus.w, (f[1] + f[3] * j / CY) / bus.h, (f[0] + f[2] * (i + 1) / CX) / bus.w, (f[1] + f[3] * (j + 1) / CY) / bus.h, a, b, c, d);
+        }
+        ink.clean();
+    }
+
+    public void person(Body b) {
+        if (b == null) return;
+        person(b, footX(b), footY(b), b.size, inCave ? 0x8a86b0 : light());
+    }
+    public void person(Body b, float x, float y, float s, int light) {
+        if (!b.pic.ready()) return;
+        boolean goat = goat(b);
+        float foot = b.sit ? 524 : 664;
+        if (goat) foot = b.sit ? 474 : 648;
+        float dance = b.dance ? (float) Math.sin(time * 5.2f + b.phase * 0.0f) : 0;
+        float jump = b.lift + (b.hop > 0 ? (float) Math.abs(Math.sin(b.hop * Math.PI)) * 34 : 0) + (b.dance ? Math.abs((float) Math.sin(time * 5.2f + b.phase)) * 22 : 0);
+        if (b.out && !b.held) { ink.over(0x1a1530, 1); ink.ink(0xffffff, 0.34f); ink.part(parts, "shadow", x, y + 2, 128, 32, 1.0f * s / 0.54f, 0.7f * s / 0.54f, 0); ink.clean(); }
+        ink.ink(light, 1);
+        float breath = 1 + 0.007f * (float) Math.sin(time * 1.9f + b.phase), f = Math.abs(b.face) < 0.12f ? 0.12f * (b.face < 0 ? -1 : 1) : b.face, tilt = b.sway + dance * 0.07f + (b.held ? 0.05f * (float) Math.sin(time * 5) : 0);
+        String pose = !b.sit ? "stand" : b.up ? "up" : "sit";
+        if (goat && pose.equals("up")) pose = "sit";
+        // A seated body leans as one with its head, so both turn about the feet.
+        ink.part(b.pic, pose, x, y - jump, 180, foot, s * f, s * breath, tilt);
+        String m = b.mood;
+        if (b.talking && ((int) (b.flap / 0.13f) & 1) == 0) m = m.equals("talk") ? "calm" : "talk";
+        else if (m.equals("talk") && !b.talking) m = "calm";
+        if (b.blink < 0 && (m.equals("calm") || m.equals("sad"))) m = "blink";
+        boolean side = b.side || m.equals("sad") || m.equals("wow");
+        String h = m + (side ? "1" : "0");
+        float nx = 0, ny = 62, hx = 120, hy = 214;
+        if (goat && !b.sit) { nx = 112; ny = 290; hy = 236; }
+        float lx = nx * s * f, ly = (ny - foot) * s * breath, c = (float) Math.cos(tilt), q = (float) Math.sin(tilt);
+        float nod = (b.talking ? (float) Math.sin(b.flap * 11) * 0.035f : (float) Math.sin(time * 1.3f + b.phase) * 0.012f);
+        ink.part(b.pic, h, x + c * lx - q * ly, y - jump + q * lx + c * ly, hx, hy, s * f, s, tilt * 1.4f + nod);
+        ink.clean();
+    }
+
+    /** Little things in the air: seeds, fireflies, snow. Their paths are fixed curves, so nothing is random. */
+    private void weather(boolean front) {
+        int l = landOf(land.name);
+        int n = l == 7 ? 60 : l == 5 ? 22 : l == 1 || l == 10 || l == 0 ? 14 : 0;
+        for (int i = 0; i < n; i++) {
+            float a = i * 0.618f % 1, d = i * 0.381f % 1, t = time * (l == 7 ? 0.16f : 0.03f) * (0.7f + d), y = l == 7 ? (a + t) % 1 : 0.35f + 0.4f * a + 0.03f * (float) Math.sin(time * 0.9f + i);
+            float x = (d * 3.1f + (float) Math.sin(time * 0.5f + i) * 0.03f + time * 0.01f - travelled * 0.0004f) % 1;
+            if (x < 0) x += 1;
+            float s = l == 7 ? 0.25f + 0.4f * a : 0.24f;
+            int c = l == 5 ? 0xffe98a : l == 10 ? 0xff9ac0 : 0xffffff;
+            float al = l == 5 ? 0.4f + 0.6f * Math.abs((float) Math.sin(time * 1.3f + i * 2)) : 0.8f;
+            if (l == 5) { ink.ink(c, al * 0.5f); ink.mid(parts, "glow", x * ink.W * 1.2f - ink.W * 0.1f, y * road, 0.22f, 0); }
+            ink.ink(c, al); ink.mid(parts, "dot", x * ink.W * 1.2f - ink.W * 0.1f, y * (l == 7 ? road + 300 : road), s, 0);
+        }
+        ink.clean();
+    }
+}

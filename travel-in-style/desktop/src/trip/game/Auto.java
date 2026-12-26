@@ -1,0 +1,99 @@
+package trip.game;
+
+import java.util.ArrayList;
+import java.util.List;
+import trip.desktop.Robots;
+import trip.story.Trip;
+
+/** Plays the real game by touching the screen, as a player would. Lives in the game's package to see what is going on. */
+public final class Auto {
+    public final App a;
+    public final Runnable frame;
+    /** "best", "beginner" or "random"; how forks are taken: a bit each. */
+    public String who = "beginner";
+    public int ways;
+    private Object planned;
+    private int[] want;
+    private int tries;
+    public Auto(App a, Runnable frame) { this.a = a; this.frame = frame; }
+
+    public String at() {
+        if (a.page != null) return a.page.getClass().getSimpleName();
+        if (a.now == null) return "none";
+        String n = a.now.getClass().getSimpleName();
+        if (a.now instanceof App.Say) { App.Say s = (App.Say) a.now; return "Say " + (s.line == null || s.line.text == null ? "?" : s.line.text); }
+        return n.isEmpty() ? "wait" : n;
+    }
+    public String kind() { String s = at(); return s.startsWith("Say") ? "Say" : s; }
+    public Object beat() { return a.now; }
+    public Trip trip() { return a.t; }
+    public World world() { return a.w; }
+    public boolean ended() { return a.page instanceof App.Post; }
+    public void go(String p) { a.page = p.equals("menu") ? a.new Menu() : p.equals("album") ? a.new Album(null) : p.equals("tips") ? a.new Tips(null) : null; }
+
+    void run(int n) { for (int i = 0; i < n; i++) frame.run(); }
+    public void tap(float x, float y) { float k = a.ink.k; a.touch(App.DOWN, 0, x * k, y * k); run(3); a.touch(App.UP, 0, x * k, y * k); run(2); }
+    public void drag(float x0, float y0, float x1, float y1) {
+        float k = a.ink.k;
+        a.touch(App.DOWN, 0, x0 * k, y0 * k); run(2);
+        for (int i = 1; i <= 14; i++) { a.touch(App.MOVE, 0, (x0 + (x1 - x0) * i / 14) * k, (y0 + (y1 - y0) * i / 14) * k); run(1); }
+        run(3); a.touch(App.UP, 0, x1 * k, y1 * k); run(20);
+    }
+    public boolean press(String n) { float[] p = a.button(n); if (p == null) return false; tap(p[0] / a.ink.k, p[1] / a.ink.k); return true; }
+    private float x(World.Body b) { return a.w.footX(b); }
+    private float y(World.Body b) { return a.w.footY(b) - 175; }
+
+    /** One sensible touch for whatever is on the screen; then a moment goes by. */
+    public void act() {
+        App.Beat b = a.now;
+        if (a.page != null || b == null || b.done) { run(3); return; }
+        if (b instanceof App.Seats) { seats((App.Seats) b); return; }
+        if (b instanceof App.Pick) { pick((App.Pick) b); return; }
+        if (b instanceof App.Fork) { if (b.age > 0.5f) press("way" + (ways >> (((App.Fork) b).to / 2) & 1)); run(20); return; }
+        if (b instanceof App.Say) {
+            App.Say s = (App.Say) b;
+            if (s.asking) { run(20); float[] p = s.press(); if (p != null) tap(p[0], p[1]); }
+            else { run(40 + s.letters() * 2); if (a.now == b) tap(500, 900); }
+            return;
+        }
+        float[] p = b.press();
+        if (p == null) { run(6); return; }
+        if (p.length < 3) { run(20); tap(p[0], p[1]); return; }
+        float k = a.ink.k;
+        a.touch(App.DOWN, 0, p[0] * k, p[1] * k); run(1);
+        for (int i = 0; i < 500 && a.now == b && !b.done; i++) { float[] q = b.press(); if (q == null) break; a.touch(App.MOVE, 0, q[0] * k, q[1] * k); run(1); }
+        a.touch(App.UP, 0, p[0] * k, p[1] * k); run(1);
+    }
+    private void seats(App.Seats s) {
+        Trip t = a.t;
+        run(8);
+        if (s.warn != null) { press("yes"); return; }
+        if (!s.left.isEmpty()) {
+            World.Body b = a.w.body(s.left.get(0));
+            for (int i = Trip.SEATS - 1; i >= 0; i--) if (t.seat[i] < 0 && !t.gone(i)) { run(30); drag(x(b), y(b), a.w.busX() + App.SX[i], a.w.busY() + App.seatY(i) - 170); return; }
+            for (int i = 0; i < Trip.SEATS; i++) if (t.seat[i] >= 0 && t.done(t.seat[i])) { World.Body o = a.w.body(t.seat[i]); drag(x(o), y(o), 760, a.w.road + 260); return; }
+            press("horn"); return;
+        }
+        if (tries++ < 40 && !who.equals("random")) for (int i = 0; i < t.things.size(); i++) for (int q = 0; q < Trip.SEATS; q++) if (t.seat[q] >= 0 && t.give(t.things.get(i), t.seat[q]) != null && (who.equals("best") || q % 2 == 0)) {
+            World.Body o = a.w.body(t.seat[q]); planned = null; drag(s.thingX(i), s.thingY(), x(o), y(o)); return;
+        }
+        if (planned != s) { planned = s; tries = 0; Trip c = Trip.read(a.story, t.write()); Robots.arrangeFor(c, who); want = c.seat.clone(); }
+        for (int i = 0; i < Trip.SEATS; i++) if (want[i] >= 0 && t.seat[i] != want[i]) {
+            World.Body o = a.w.body(want[i]);
+            if (o == null || tries++ > 60) break;
+            drag(x(o), y(o), a.w.busX() + App.SX[i], a.w.busY() + App.seatY(i) - 170); return;
+        }
+        tries = 0; run(10); press("horn"); run(5);
+    }
+    private void pick(App.Pick p) {
+        if (p.age < 0.6f) { run(10); return; }
+        List<Integer> l = new ArrayList<Integer>();
+        for (int r : a.t.seat) if (r >= 0) l.add(r);
+        if (a.t.emilAboard && p.need == 2) l.add(a.t.EMIL);
+        int ba = -1, bb = -1, bv = -1;
+        if (p.need == 1) { for (int r : l) { Trip.Event e = a.t.together(a.t.EMIL, r); int v = 0; if (e != null && e.kind == Trip.HELP) for (trip.story.Story.Talk k : e.help) if (k.who == a.t.EMIL) v = 5; if (v > bv) { bv = v; ba = r; } } }
+        else for (int x : l) for (int y : l) if (x < y) { Trip.Event e = a.t.together(x, y); int v = e == null ? 0 : e.kind == Trip.HELP ? 10 * e.help.size() : e.kind == Trip.BROTHERS ? 20 : 1; if (v > bv) { bv = v; ba = x; bb = y; } }
+        for (int r : new int[]{ba, bb}) if (r >= 0 && !p.on.contains(r)) { World.Body o = a.w.body(r); tap(x(o), y(o)); run(15); }
+        press("sit"); run(5);
+    }
+}
