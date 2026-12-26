@@ -113,7 +113,7 @@ public final class App {
     /** From the table into a bowl: by way of a lesson when the coach has one. */
     private void enter(int i) { int k = coach.due(i); if (k < 0) open(i); else { coach.begin(k, i); titleGoes = true; } }
     /** A lesson in one of the bowls. */
-    void practice(int i, Bout b) { at = i; inBowl = true; bx = bowlX(i); by = bowlY(i); toMap = false; dusk = 0; begin(b); if (made && bowl != null) { stage.free(bowl); bowl = null; } zoom = 1; scroll = rowY(i); sound.place(all[i].place); sound.scene(true); }
+    void practice(int i, Bout b) { titleGoes = true; at = i; inBowl = true; bx = bowlX(i); by = bowlY(i); toMap = false; dusk = 0; begin(b); if (made && bowl != null) { stage.free(bowl); bowl = null; } zoom = 1; scroll = rowY(i); sound.place(all[i].place); sound.scene(true); }
     /** The marks of a new try. */
     void fresh() { ran = 0; restT = 0; touched = false; wait = 0; focus = 0; wipe = true; lineN = 0; slow = 1; glideT = 1; for (int i = 0; i < 6; i++) lastOn[i] = false; for (int i = 0; i < 4; i++) glow[i] = 0; }
 
@@ -254,7 +254,7 @@ public final class App {
         if (asked && bout.state == Bout.READY && glideT >= 1 && zoom >= 0.9f) throwIt(askX, askY, askP);
         int was = bout.state;
         if (bout.chain && bout.beaten > save.best) { if (save.best < Save.LONG && bout.beaten >= Save.LONG) { owed = 31; fresh = true; } save.best = bout.beaten; store(); }
-        bout.run(t * slow); if (bout.state != Bout.READY) coach.reel.add(bout, angle, t * slow); if (bout.state == Bout.RUN && !bout.chain) coach.watch(t * slow);
+        bout.run(t * slow); if (bout.state != Bout.READY) coach.reel.add(bout, angle, t * slow); if (bout.state != Bout.READY) coach.watch(t * slow, was == Bout.RUN);
         if (was == Bout.RUN && bout.state == Bout.OVER) { wait = 0; me.steer = false; coach.fall(bout.lastWon); if (bout.finished() && bout.lastWon && !bout.chain) record(); if (bout.lastWon) sound.point(); else sound.miss(); }
         shake *= (float) Math.exp(-dt * 9);
         for (int i = 0; i < w.tops.length; i++) { double s = bout.state == Bout.READY ? (i == 0 ? 0.5 : 0.8 * Math.sin(time * 1.3 + i)) : w.tops[i].spin(), v = Math.signum(s) * 26 * (1 - Math.exp(-Math.abs(s) / 60)); angle[i] += v * dt * (hold > 0 ? 0.2 : slow); }
@@ -278,7 +278,7 @@ public final class App {
     private void lessonPlay(float dt) {
         World w = bout.world; float t = dt * coach.pace(); if (hold > 0) { hold -= dt; t *= 0.12f; }
         slow += ((bout.state == Bout.OVER && bout.time < 0.25 ? 0.30f : 1) - slow) * Math.min(1, dt * 3.5f); if (glideT < 1) glideT = Math.min(1, glideT + dt * 3.5f); if (glideT < 1) t = 0;
-        int was = bout.state; if (bout.state != Bout.READY) bout.run(t * slow);
+        int was = bout.state; if (bout.state != Bout.READY) bout.run(t * slow); coach.landed();
         if (was == Bout.RUN && bout.state == Bout.OVER) { w.tops[0].steer = false; coach.fell(bout.lastWon); if (!bout.lastWon) sound.miss(); }
         if (bout.state == Bout.OVER) wait += dt; shake *= (float) Math.exp(-dt * 9);
         for (int i = 0; i < w.tops.length; i++) { double s = w.tops[i].spin(), v = Math.signum(s) * 26 * (1 - Math.exp(-Math.abs(s) / 60)); angle[i] += v * dt * Math.max(0.12, coach.pace()); }
@@ -455,7 +455,7 @@ public final class App {
         // A thumb is not a ruler: a flick that nearly points at a rival goes at it.
         double best = 0.45; int hit = -1; for (int k = 1; k < bout.world.tops.length; k++) { if (bout.gone(k)) continue; Top o = bout.world.tops[k]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay), cr = Math.abs(Math.atan2(tx * ay - ty * ax, tx * ax + ty * ay)); if (d < 0.22 && cr < best) { best = cr; hit = k; } }
         if (hit > 0) { Top o = bout.world.tops[hit]; double ax = o.p[0] + o.v[0] * 0.08 - me.p[0], ay = o.p[1] + o.v[1] * 0.08 - me.p[1], d = Math.hypot(ax, ay); tx = tx * 0.35 + ax / d * 0.65; ty = ty * 0.35 + ay / d * 0.65; l = Math.hypot(tx, ty); tx /= l; ty /= l; }
-        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; strikes++; played += 1; if (coach.lesson >= 0) coach.flicked(goldNow || glowMax() > 0.35f); else if (!bout.chain) coach.struck(goldNow || glowMax() > 0.35f); sound.whoosh((float) p * 0.7f); files.tick(0.25f);
+        me.thrust = true; me.thrustX = tx * p; me.thrustY = ty * p; flicked = true; strikes++; played += 1; coach.flicked(goldNow || glowMax() > 0.35f); sound.whoosh((float) p * 0.7f); files.tick(0.25f);
         for (int k = 0; k < 14; k++) dust(me.p[0] + bx - tx * me.radius, me.p[1] + by - ty * me.radius, me.p[2], -tx * (0.1 + 0.3 * r()) + (r() - .5) * .2, -ty * (0.1 + 0.3 * r()) + (r() - .5) * .2, 0.05 + 0.2 * r(), true);
     }
     private boolean flicked;
@@ -712,7 +712,7 @@ public final class App {
         if (title > 0.01f) { float w = Math.min(width, (height - width) * 0.85f) * 0.86f, x = (width - w) / 2, y = insetTop + s * (1.7f - 0.9f * zoom), hh = w * 300 / 1024f; { soup.color(0.012f, 0.008f, 0.007f, 0.86f * title); soup.shade(0, 0, width, y + hh * 0.7f, 1, 1); soup.shade(0, y + hh * 0.7f, width, y + hh * 1.5f, 1, 0); stage.loose(soup, Stage.GRAINS, true, false, time); if (m > 0.02f) { icon(save.sound ? 1 : 2, width - s * 1.25f, top, s, m); icon(save.music ? 3 : 4, width - s * 2.45f, top, s, m); } } signs.color(1, 1, 1, Math.min(1, title)); signs.quad(x, y, x + w, y + hh, 0, 0, 1, 300 / 1024f); }
         gifts(m); words(); stage.loose(soup, Stage.GRAINS, true, false, time);
         stage.loose(signs, Stage.SIGNS, true, false, time);
-        if (m > 0.02f) coach.sign(m); else if (inBowl && coach.lesson < 0) coach.sign(0.8f * zoom); coach.draw();
+        if (m > 0.02f) coach.sign(m); else if (inBowl) coach.sign(0.8f * zoom); coach.draw();
         shutT = Math.max(0, shutT - 0.016f);
     }
     /** Two or three words where they help: what to do and what to aim for in the first bowls, and how a fall and a match ended. */
@@ -753,7 +753,7 @@ public final class App {
         float u = Math.min(width, height * 0.62f), size = u * 0.062f, y; float[] o = new float[3];
         if (word == TWO || word == GAPS || word == EIGHT) { stage.cam.project(bx, by - 0.01f, 0, o); y = o[1]; }
         else { stage.cam.project(bx, by - (float) bout.match.dish.rim(-Math.PI / 2) - (word == SWIPE ? 0.115f : 0.075f), Dish.TABLE_F, o); y = Math.min(o[1], height - insetBottom - size * 1.6f); }
-        float a = wordT * wordT * (3 - 2 * wordT); String why = word == MINE || word == THEIRS || word == WIN || word == LOSE ? coach.reason() : null;
+        float a = wordT * wordT * (3 - 2 * wordT); String why = word == MINE || word == THEIRS || word == WIN || word == LOSE || word == OUT ? coach.reason() : null;
         coach.w.say(why == null ? WORDS[word] : WORDS[word] + "\n" + why, width / 2f, y, u * 0.92f, size, a); stage.loose(coach.w.soup, Stage.PRINT, true, false, time);
     }
     /** What the chosen top is good at, in gold petals: how long it spins, how fast it runs, how hard it strikes. */

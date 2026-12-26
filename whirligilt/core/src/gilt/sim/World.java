@@ -255,9 +255,9 @@ public final class World {
     }
 
     private void struck(Top by, Top o, double j) {
-        boolean open = open(by, o, null) > 0; if (open) o.dazed = 0.45;
+        boolean open = open(by, o, null) > 0; if (open) o.dazed = 0.45; boolean leap = by.age - by.leaptAt < 0.5; if (leap) by.lands(open);
         // Kept to tell afterwards why it fell: a soft touch does not hide a blow just before it.
-        if (o.age - o.struckAt > 0.8 || j > o.struckHard * 0.6 || open && !o.struckOpen) { o.struckAt = o.age; o.struckBy = by.id; o.struckHard = j; o.struckOpen = open; }
+        if (o.age - o.struckAt > 0.8 || j > o.struckHard * 0.6 || open && !o.struckOpen) { o.struckAt = o.age; o.struckBy = by.id; o.struckHard = j; o.struckOpen = open; o.struckByLeap = leap; }
     }
 
     private void meet(Top a, Top b) {

@@ -56,6 +56,7 @@ final class Words {
     }
     /** A small rounded plate in the colour set. */
     void plate(float x0, float y0, float x1, float y1) { nine(x0, y0, x1, y1, (y1 - y0) * 0.22f, 832, 8); }
+    void disc(float x, float y, float r) { nine(x - r, y - r, x + r, y + r, r, 832, 8); }
     void tick(float x, float y, float s, float a) { soup.color(0.16f, 0.50f, 0.22f, a); soup.quad(x - s / 2, y - s / 2, x + s / 2, y + s / 2, 830 / W, 392 / H, 904 / W, 460 / H); }
 
     /** A card just large enough for its lines around a middle; the first line may be larger. Returns its height. */

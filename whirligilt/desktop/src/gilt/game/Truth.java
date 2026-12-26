@@ -14,14 +14,14 @@ final class Truth {
     static void put(Top t, double[] v) { t.place(0, 0, 0, 0, 0, 0); for (int i = 0; i < 3; i++) { t.p[i] = v[i]; t.v[i] = v[3 + i]; t.a[i] = v[6 + i]; t.l[i] = v[9 + i]; } t.strain = v[12]; t.tired = v[13]; t.dazed = v[14]; t.steer = v[15] > 0; t.tx = v[16]; t.ty = v[17]; t.age = v[18]; }
 
     public static void main(String[] a) throws Exception {
-        final int games = a.length > 0 ? Integer.parseInt(a[0]) : 10; final int[] n = new int[9], same = new int[9], open = new int[9]; ExecutorService ex = Executors.newFixedThreadPool(4);
+        final int games = a.length > 0 ? Integer.parseInt(a[0]) : 10; final int[] n = new int[9], same = new int[9], open = new int[9], uncounted = new int[1]; ExecutorService ex = Executors.newFixedThreadPool(4);
         for (int m = 0; m < 30; m++) for (int g = 0; g < games; g++) { final int mm = m, gg = g; ex.submit(new Runnable() { public void run() { try {
             Random r = new Random(gg * 101 + mm); Match M = Match.ROAD[mm]; Bout b = new Bout(M, Design.ALL[mm], gg * 3 + 1, 0); Robot.Finger f = new Robot.Finger(gg % 2 == 0 ? 8 : gg % 4 == 1 ? 7 : 6, r); b.launch((r.nextDouble() - .5) * .8, 1, .5 + .5 * r.nextDouble()); f.fresh();
             // One state for each tenth of a second over the last seconds.
             ArrayDeque<double[][]> past = new ArrayDeque<double[][]>(); double t = 0; int k = b.world.tops.length;
             while (b.state == Bout.RUN && t < 90) { double[][] s = new double[k][]; for (int i = 0; i < k; i++) s[i] = keep(b.world.tops[i]); past.addLast(s); if (past.size() > 200) past.removeFirst(); f.run(b, 1 / 60.0); b.run(1 / 60.0); t += 1 / 60.0; }
             if (b.state != Bout.OVER) return; int why = Coach.why(b, b.lastWon); Top o = b.world.tops[0]; if (b.lastWon) { o = null; for (int i = 1; i < k; i++) if (o == null || b.world.tops[i].goneAt > o.goneAt) o = b.world.tops[i]; }
-            synchronized (n) { n[why]++; } if (!o.out) return;
+            synchronized (n) { n[why]++; if (why == Coach.GOLD && b.world.tops[0].golden == 0) uncounted[0]++; } if (!o.out) return;
             boolean leap = why == Coach.LEAPT || why == Coach.ITSELF && o.goneAt - o.leaptAt < 0.9; double cause = leap ? o.leaptAt : o.struckAt; if (cause < 0) return;
             double[][] from = null; for (double[][] s : past) if (s[o.id][18] < cause - 0.02) from = s; if (from == null) return;
             // The one that fell, alone from there on, keeping the lean it had: does it go over without the blow?
@@ -30,5 +30,6 @@ final class Truth {
         } catch (Throwable e) { e.printStackTrace(); } } }); }
         ex.shutdown(); ex.awaitTermination(1, TimeUnit.HOURS); String[] s = {"struck on gold", "pushed", "flew by itself", "you spun longer", "struck on red", "pushed (you)", "you flew", "you ran", "your spin ran out"};
         for (int i = 0; i < 9; i++) System.out.printf("%-18s %5d times, looked into %4d, would have fallen anyway %d%n", s[i], n[i], open[i], same[i]);
+        System.out.println("knock-outs on gold that the count of strikes on gold misses: " + uncounted[0]); if (uncounted[0] > 0) System.exit(1);
     }
 }

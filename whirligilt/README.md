@@ -10,7 +10,7 @@ A game of fighting tops for Android, played offline against the computer. Everyt
 - While the edge close behind a rival is lit gold, a strike can carry it out; anywhere else a strike mostly wastes spin. A red edge behind your own top means the same for you.
 - Knock the rival over the rim, most easily where the edge is low, or keep spinning longer. With two rivals, the first to go gives you spin back. The ring around a top is the spin it has left.
 - Two fingers zoom.
-- The owl is the coach: six short lessons (strike on gold, get away from red, let go to rest, low edges, all three together, two rivals), a reason for every fall, a slow look back at a strike that decided one, and one tip after a match. Its sign on the table opens a page with all lessons and a switch; in a bowl the sign turns it on or off.
+- The owl is the coach: six short lessons (strike on gold, get away from red, let go to rest, low edges, all three together, two rivals), a reason for every fall, a slow look back at a strike that decided one, and one card after a match that lists what decided each fall, and one tip. Its sign on the table opens a page with all lessons and a switch; in a bowl the sign turns it on or off.
 
 Thirty bowls in five places, and at the end a long bowl where one rival follows another: eight in one go win the last top. The top of the first rival in each bowl is won with it and
 turns vermilion. The petals under a top show how long it spins, how fast it runs and how hard it strikes: a broad foot runs fast and tires soon, a sharp one spins long and hardly moves, a toothed edge hits hard. No ads,
