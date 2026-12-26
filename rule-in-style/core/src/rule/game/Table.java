@@ -174,7 +174,7 @@ public final class Table {
         if (!see(tile)) return;
         Note q = new Note();
         q.t = t; q.icon = icon; q.colour = colour;
-        q.x = rug.left(tile) + T / 2f; q.y = rug.top(tile) + 6;
+        q.x = rug.left(tile) + T / 2f; q.y = rug.top(tile) + 19;
         for (Note o : notes) if (Math.abs(o.x - q.x) < 4 && o.age < 0.7f) q.y -= 11;
         notes.add(q);
     }
@@ -319,7 +319,7 @@ public final class Table {
     private int upTo;
     private void last(float dt) {
         if (since < 0.5f) return;
-        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; { float room = app.h - (ui.top + ui.bottom + After.TALL + 12) * ui.s, k = Math.min(app.w / (rug.land.w + 8f), room / (rug.land.h + 10f)); glideTo(rug.land.w / 2f, rug.land.h / 2f + (app.h / 2f - ui.top * ui.s - room / 2) / k, k); } for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
+        if (!rug.open) { rug.open = true; page = NONE; drop(); banners.clear(); upTo = w.h; { float room = app.h - (ui.top + ui.bottom + After.TALL + 12 + (number >= 0 && w.winner == 0 && app.save.won[number] == 0 ? 26 : 0)) * ui.s, k = Math.min(app.w / (rug.land.w + 8f), room / (rug.land.h + 10f)); glideTo(rug.land.w / 2f, rug.land.h / 2f + (app.h / 2f - ui.top * ui.s - room / 2) / k, k); } for (int i = 0; i < rug.shown.length; i++) if (!w.p[0].seen[i]) rug.shown[i] = 0; }
         rug.rows = Math.min(w.rows, rug.rows + dt * Math.max(4, w.rows * 0.4f));
         rug.border();
         for (int i = 0; i < rug.shown.length; i++) if (rug.shown[i] < 1) { float k = (since - 0.7f - 1.6f * (w.h - 1 - w.y(i)) / w.h) / 0.5f; if (k > rug.shown[i]) { rug.shown[i] = Math.min(1, k); rug.stale(i); if (k >= 1) rug.around(i); } }
@@ -708,6 +708,9 @@ public final class Table {
         after();
         if (ends) end();
     }
+
+    /** For checks: one thing at a time. */
+    public boolean robot(Mind m) { settle(); page = NONE; drop(); boolean on = m.step(w); listen(); after(); return on; }
 
     public String write() { return idle + " " + turns + "|" + Store.write(w); }
 }

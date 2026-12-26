@@ -192,8 +192,15 @@ public final class Ui {
     public void wordButton(String id, String t, int x, int y, int bw, int bh, int colour, boolean live) {
         boolean d = button(id, x, y, bw, bh, colour, live);
         float size = Math.min(bh * 0.52f, 15);
-        while (wide(t, size) > bw - 8) size -= 0.5f;
+        while (wide(t, size) > bw - 10) size -= 0.5f;
+        patch(x + bw / 2, y + (d ? 1 : 0) + Math.round((bh - size * 1.05f) / 2) - 1, Math.round(wide(t, size)) + 8, Math.round(size * 1.05f) + 2, live ? colour : 4);
         text(t, x + bw / 2f, y + (bh - size * 1.18f) / 2 + (d ? 1 : 0), size, colour == 4 || colour == 0 ? Look.INK : 0xFFF4DE, 1, live ? 1 : 0.75f);
+    }
+    /** A smooth patch sewn on a button, on which words are easy to read. */
+    public void patch(int cx, int y, int pw, int ph, int colour) {
+        int k = Cloth.flat(new int[]{0xFFCF6E, 0xA8342C, 0x2B4A74, 0x587238, 0xFBF1D8}[colour]);
+        c.rect(cx - pw / 2, y + 1, pw, ph - 2, k);
+        c.rect(cx - pw / 2 + 1, y, pw - 2, ph, k);
     }
     public void iconButton(String id, String icon, int x, int y, int bw, int bh, int colour, boolean live) {
         boolean d = button(id, x, y, bw, bh, colour, live);

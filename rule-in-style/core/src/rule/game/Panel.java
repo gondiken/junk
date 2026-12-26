@@ -50,7 +50,7 @@ final class Panel {
             int[] team = Look.TEAM[t.rug.team(i)];
             if (w.now == i && t.phase != Table.PLAY || i == 0 && t.phase == Table.PLAY) u.c.rect(cx - 25, y + 4, 50, 23, Cloth.flat(Cloth.mix(Look.COTTON, team[0] & 0xFFFFFF, 0.28f)));
             if (known) u.icon(t.head(i), cx - 12, y + 15, null); else { u.c.diamond(cx - 12, y + 15, 9, Cloth.wool(0x8A7A68)); u.text("?", cx - 12, y + 8, 13, 0xFFF4DE, 1); }
-            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead ? INK : SOFT, 1);
+            u.text(w.p[i].alive ? "" + w.p[i].stars : "-", cx + 14, y + (i == lead ? 4 : 7), i == lead ? 20 : 15, i == lead || i == 0 ? INK : SOFT, 1);
             u.hit("head" + i, x, y, each, 28);
         }
         // The race: one row of knots, as long as the goal.
@@ -107,7 +107,7 @@ final class Panel {
         }
         int ex = x + 178;
         boolean d = u.button("end", ex, y + 1, 58, 36, 0, live && (t.lesson == null || t.lesson.turns));
-        if (live) { u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 10, INK, 1); }
+        if (live) { u.patch(ex + 29, y + 5 + (d ? 1 : 0), 50, t.lesson == null ? 28 : 17, 0); u.text("End turn", ex + 29, y + 6 + (d ? 1 : 0), 12.5f, INK, 1); if (t.lesson == null) u.text(w.turn + " of " + w.rows, ex + 29, y + 21 + (d ? 1 : 0), 10, INK, 1); }
         else if (t.phase != Table.PLAY) { u.icon(t.head(w.now), ex + 29, y + 19, null); }
         return y - 4;
     }
@@ -128,7 +128,7 @@ final class Panel {
             u.m.draw(u.c, pic, bx + 2, y - 1, Look.TEAM[t.rug.team(0)]);
             u.c.all();
             boolean food = s[0] >= 0 && s[1] == 0;
-            u.text("" + s[2], bx + 50, y + 4, 14, INK, 1);
+            u.patch(bx + 55, y + 4, 32, 27, 4); u.text("" + s[2], bx + 50, y + 4, 14, INK, 1);
             u.icon(food ? "food" : "thread", bx + 62, y + 12, null);
             u.text("to go", bx + 56, y + 21, 9, INK, 1);
         }
@@ -303,7 +303,7 @@ final class Panel {
             if (known) u.icon("tick", bx + 52, by + (bh - 12) / 2, null);
             else {
                 int left = w.learnCost(0, k) - p.learn[k];
-                u.text("" + left, bx + 50, by + (bh - 14) / 2 - 7, 14, open ? left <= p.threads ? GREEN : INK : 0x9C8A70, 1);
+                u.text("" + left, bx + 50, by + (bh - 14) / 2 - 7, 14, open ? left <= p.threads ? GREEN : INK : 0x7A6250, 1);
                 if (p.learn[k] > 0) u.pips(bx + 40, by + (bh - 14) / 2 + 9, p.learn[k], w.learnCost(0, k), 22);
             }
         }
@@ -337,6 +337,7 @@ final class Panel {
             boolean d = u.button("gift" + two[i], bx, by, 104, 122, i == 0 ? 0 : 4, true);
             int o = d ? 1 : 0;
             u.m.draw(u.c, Say.GIFT_ICON[two[i]], bx + 34, by + (two[i] == World.G_WALL ? 0 : 10) + o, Look.TEAM[t.rug.team(0)]);
+            u.patch(bx + 52, by + 51 + o, 94, 64, i == 0 ? 0 : 4);
             u.text(Say.GIFT[two[i]], bx + 52, by + 52 + o, 12.5f, INK, 1);
             u.lines(Say.GIFT_DOES[two[i]], bx + 52, by + 69 + o, 92, 11, INK, 1);
         }

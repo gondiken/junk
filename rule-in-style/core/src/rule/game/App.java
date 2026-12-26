@@ -69,8 +69,10 @@ public final class App {
     private volatile boolean again;
     public boolean covered() { return curtain > 0.98f; }
 
-    public void created(Gl gl) {
+    /** A new screen: everything that was on the old one is gone with it. */
+    public void created(Gl gl, int w, int h) {
         this.gl = gl;
+        this.w = w; this.h = h;
         loom = new Loom(gl);
         int[] s = new int[2];
         byte[] b = p.picture("motifs.png", s);
@@ -78,8 +80,8 @@ public final class App {
         ui = new Ui(loom, m, this.p);
         // The old pictures went with the old screen.
         backTexture = -1;
-        Table old = table;
-        if (old != null) { table = rebuilt(old); }
+        ui.size(w, h, insetTop, insetBottom);
+        if (table != null) table = rebuilt(table);
         resized(w, h);
     }
     private Table rebuilt(Table o) { if (o.lesson != null) { Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.lesson = o.lesson; return t; } Table t = new Table(this, o.w, o.plan, o.minds, o.number); t.idle = o.idle; t.turns = o.turns; return t; }
@@ -363,6 +365,7 @@ public final class App {
                 int n = save.next();
                 ui.button("play", mid - 78, y, 156, bh + 14, 0, true);
                 boolean dn = "play".equals(ui.pressed);
+                ui.patch(mid, y + (bh + 14) / 2 - 17 + (dn ? 1 : 0), 140, 38, 0);
                 ui.text(on ? "Continue" : save.count() == 0 ? "Play" : "Play on", mid, y + (bh + 14) / 2f - 16 + (dn ? 1 : 0), 19, Look.INK, 1);
                 String s = on ? (save.number >= 0 ? Worlds.ALL[save.number].name : "Free game") : "World " + (n + 1) + ": " + Worlds.ALL[n].name;
                 ui.text(s, mid, y + (bh + 14) / 2f + 7 + (dn ? 1 : 0), 11, Look.INK, 1);
@@ -395,6 +398,7 @@ public final class App {
                     ui.icon(Say.HEAD[i] + "0", bx + 20, by + 20, null);
                     ui.m.draw(ui.c, "walker0", bx + 32, by + 3, Look.TEAM[i]);
                     ui.m.plain();
+                    ui.patch(bx + 34, by + 40, 60, 28, i == save.people ? 0 : 4);
                     ui.text(Say.PEOPLE[i], bx + 34, by + 40, 12, Look.INK, 1, has ? 1 : 0.8f);
                     ui.text(has ? "know " + Say.LEARN[World.KNOWS[i]] : "win world " + (winWhere(i) + 1), bx + 34, by + 55, 9, 0x5C4434, 1);
                 }
@@ -440,6 +444,7 @@ public final class App {
                     ui.c.clip(bx + 2, by + 2, 40, step - 9);
                     ui.icon(Lesson.ICON[i], bx + 21, by + (step - 5) / 2 + (d ? 1 : 0), Look.TEAM[save.people]);
                     ui.c.all();
+                    ui.patch(bx + 71, by + 5 + (d ? 1 : 0), 62, step - 15, 4);
                     ui.lines(Lesson.NAME[i], bx + 43, by + (step - 5) / 2f - 13, 52, 10.5f, Look.INK, 0);
                     if (done) ui.icon("tick", bx + 99, by + step - 14, null);
                 }
@@ -487,7 +492,7 @@ public final class App {
                 ui.text(q.news, x + 16, y + 24, 11, 0x8A3A20, 0);
                 ui.text(q.goal < 90 ? "First to " + q.goal + " stars" : "Most stars after " + q.rows + " turns", x + 16, y + 40, 10.5f, Look.INK, 0);
                 for (int k = 0; k < q.rivals.length; k++) { int o = q.rivals[k]; if (o == save.people) o = (o + 1) % 6; ui.icon(Say.HEAD[o] + "1", x + 30 + k * 28, y + 68, null); }
-                ui.text(q.rivals.length == 1 ? q.extra > 0 ? "Rival, +" + q.extra + " thread a turn" : "Your rival" : q.extra > 0 ? "Rivals, +" + q.extra + " thread a turn each" : "Your rivals", x + 18, y + 82, 9.5f, 0x7A6250, 0);
+                ui.text((q.rivals.length == 1 ? "Rival: " : "Rivals: ") + Worlds.strength(q), x + 18, y + 82, 9.5f, 0x7A6250, 0);
                 String pz = q.prize < 6 ? "Wins: the " + Say.PEOPLE[Math.max(0, q.prize)] : "Wins: " + Worlds.BORDER[q.prize - 9] + " border";
                 ui.text(pz, x + 226, y + 42, 9.5f, done ? 0x9C8A70 : 0x4C6A2A, 2);
                 if (save.coach && may && Worlds.LESSON[i] >= 0) {
@@ -501,6 +506,7 @@ public final class App {
                 boolean d = ui.button("world" + i, x + 8, y, 224, ROLL - 5, 4, may);
                 ui.c.rect(x + 12, y + 3 + (d ? 1 : 0), 16, ROLL - 11, Cloth.wool(may ? dye : 0x9C8A70));
                 ui.text("" + (i + 1), x + 20, y + 5.5f + (d ? 1 : 0), 10, 0xFFF4DE, 1);
+                ui.patch(x + 34 + Math.round(ui.wide(q.name, 12)) / 2, y + 3 + (d ? 1 : 0), Math.round(ui.wide(q.name, 12)) + 8, 16, 4);
                 ui.text(q.name, x + 34, y + 4.5f + (d ? 1 : 0), 12, Look.INK, 0, may ? 1 : 0.8f);
                 if (done) ui.icon("tick", x + 218, y + 11 + (d ? 1 : 0), null);
                 else if (!may) { ui.m.wash = 0xB6A58A; ui.m.washed = 0.4f; ui.icon("lock", x + 218, y + 11, null); ui.m.plain(); }

@@ -25,8 +25,7 @@ public final class Tour {
         gl = new DesktopGl(w, h);
         app = new App(new Box(saved), new Sound());
         app.insets(h > w * 2 ? 90 : 40, 30);
-        app.resized(w, h);
-        app.created(gl);
+        app.created(gl, w, h);
     }
 
     public static void main(String[] a) throws Exception {
@@ -51,8 +50,8 @@ public final class Tour {
             return;
         }
         List<BufferedImage> shots = new ArrayList<BufferedImage>();
-        go(a, i, shots);
-        save(shots, a[0], w, h, k);
+        try { go(a, i, shots); } catch (Exception e) { System.out.println(e); run(0.02f); shots.add(gl.image()); }
+        if (!shots.isEmpty()) save(shots, a[0], w, h, k);
     }
 
     static void go(String[] a, int i, List<BufferedImage> shots) throws Exception {
@@ -70,6 +69,7 @@ public final class Tour {
             else if (c.equals("cat")) follow(t, Integer.parseInt(a[++i]));
             else if (c.equals("pace")) pace(Integer.parseInt(a[++i]));
             else if (c.equals("state")) System.out.println("  header: " + t.lesson.state() + " | threads " + t.w.p[0].threads + " turn " + t.w.turn + " towns " + t.w.count(0));
+            else if (c.equals("fight")) fight(t);
             else if (c.equals("acts")) { ready(); t.robot(me(t), false); run(1); }
             else if (c.equals("end")) { for (int n = 0; n < 60 && t.w.winner < 0; n++) { ready(); if (t.w.winner < 0) t.robot(me(t), true); } for (int n = 0; n < 1200 && t.phase != Table.OVER; n++) { gl.skip = true; app.frame(DT); } run(2); }
             else if (c.equals("shot")) { run(0.05f); shots.add(gl.image()); }
@@ -115,6 +115,24 @@ public final class Tour {
         gl.skip = false;
         java.util.Collections.sort(l);
         System.out.printf("%d pictures: half under %.1f ms, 90%% under %.1f, 99%% under %.1f, worst %.1f%n", l.size(), l.get(l.size() / 2), l.get(l.size() * 9 / 10), l.get(l.size() * 99 / 100), l.get(l.size() - 1));
+    }
+    /** Lets the computer play until one of the person's soldiers can strike, and aims. */
+    static void fight(Table t) throws Exception {
+        for (int n = 0; n < 60 && t.w.winner < 0; n++) {
+            ready();
+            Mind m = me(t);
+            boolean on = true;
+            while (on) {
+            for (rule.sim.World.Unit u : t.w.units) if (u.owner == 0 && !u.acted) for (rule.sim.World.Unit v : t.w.units) if (v.owner != 0 && t.w.war(0, v.owner) && t.w.mayHit(u, v)) {
+                float[] p = app.tileAt(u.at); tap(p[0], p[1]); run(0.8f);
+                if (t.soldier != u.id) { p = app.tileAt(u.at); tap(p[0], p[1]); run(0.5f); }
+                p = app.tileAt(v.at); tap(p[0], p[1]); run(0.6f);
+                return;
+            }
+            on = t.robot(m);
+            }
+            t.robot(me(t), true);
+        }
     }
     static Mind me(Table t) { return new Mind(0, Mind.even(), 1, 7 + t.w.turn); }
     static float f(String s) { return Float.parseFloat(s); }

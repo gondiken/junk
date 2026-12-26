@@ -79,7 +79,7 @@ public final class Rug {
         }
         if (shown[i] < 1) return;
         if (who >= 0) edges(i, who, x0, y0, team);
-        if (w.road[i]) road(i, x0, y0);
+        if (w.road[i] || w.townAt(i) >= 0) road(i, x0, y0);
         m.plain();
         thing(i, x0, y0, l, team);
     }
@@ -94,7 +94,7 @@ public final class Rug {
         if (!water && a && b && d && cut < 8) w1 = true;
         // Distance to the shore, for its light line.
         if (w1) {
-            boolean shore = water && (!a && ex < 2 || !b && ey < 2 || !a && !b && cut < 16 || a && b && !d && cut < 4);
+            boolean shore = water && (!a && ex < 2 && !(b && d && ey < 8) || !b && ey < 2 && !(a && d && ex < 8) || !a && !b && cut < 16 || a && b && !d && cut < 4);
             if (shore) return g[6];
             int gx = tx * T + x, gy = ty * T + y, wave = gy + Math.abs(gx % 12 - 6) / 2 * 1;
             if (wave % 9 == 0) return g[5];
@@ -131,13 +131,13 @@ public final class Rug {
         boolean any = false;
         for (int pass = 0; pass < 2; pass++) for (int d = 0; d < 8; d++) {
             int j = w.next(i, d);
-            if (!link(j, 0)) continue;
+            if (!link(j, 0) || !w.road[i] && !w.road[j]) continue;
             // No short cuts across a corner that the road already takes.
             if (d >= 4 && (link(w.next(i, d == 4 || d == 7 ? 0 : 2), 0) || link(w.next(i, d == 4 || d == 5 ? 1 : 3), 0))) continue;
             any = true;
             cord(cx, cy, World.DX[d], World.DY[d], T / 2 + 1, pass);
         }
-        if (!any) { land.rect(cx - 4, cy - 4, 8, 8, Cloth.wool(Look.WALNUT)); land.rect(cx - 3, cy - 3, 6, 6, Cloth.wool(0xE0C690)); }
+        if (!any && w.road[i]) { land.rect(cx - 4, cy - 4, 8, 8, Cloth.wool(Look.WALNUT)); land.rect(cx - 3, cy - 3, 6, 6, Cloth.wool(0xE0C690)); }
     }
     private void cord(int cx, int cy, int dx, int dy, int n, int pass) {
         for (int k = 0; k <= n; k++) {

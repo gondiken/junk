@@ -144,8 +144,8 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     @Override
     public void onSurfaceChanged(GL10 g, int w, int h) {
         gl.size(w, h);
-        app.resized(w, h);
-        if (fresh) app.created(gl);
+        if (fresh) app.created(gl, w, h);
+        else app.resized(w, h);
         fresh = false;
     }
 
@@ -276,7 +276,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             fit(r - l, b - t);
             if (Build.VERSION.SDK_INT < 29) return;
             try {
-                // Rubbing sand near the edge is not the system's back gesture.
+                // Moving the carpet from its edge is not the system's back gesture.
                 View.class.getMethod("setSystemGestureExclusionRects", java.util.List.class)
                     .invoke(this, Collections.singletonList(new Rect(0, (b - t) / 3, r - l, b - t)));
             } catch (ReflectiveOperationException e) {
@@ -290,7 +290,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     @Override
     public byte[] picture(String name, int[] size) {
         BitmapFactory.Options o = new BitmapFactory.Options();
-        // The colours under clear parts matter: they carry the light and the rims.
+        // The colours under clear parts matter: they carry the colours of the teams.
         o.inPremultiplied = false;
         o.inScaled = false;
         o.inPreferredConfig = Bitmap.Config.ARGB_8888;

@@ -41,30 +41,33 @@ public final class Worlds {
     }
     static final int FOX = 0, RAM = 1, PEACOCK = 2, TURTLE = 3, WOLF = 4, CRANE = 5;
     public static final Plan[] ALL = {
-        p("First Knots", "Grow a town, found another", 8, 10, Land.MEADOW, 1, 16, 9, World.PEACE, 0.2f, 0, RAM, RAM, CALM),
-        p("Two Hills", "Soldiers may fight", 9, 11, Land.MEADOW, 2, 20, 15, 0, 0.3f, 0, 10, CRANE, CALM),
-        p("Deep Woods", "Woods shelter whoever stands in them", 9, 11, Land.FOREST, 3, 22, 18, 0, 0.45f, 0, PEACOCK, PEACOCK, GROWER),
-        p("Lake Country", "Fish, and boats to cross the water", 10, 12, Land.LAKES, 4, 24, 20, 0, 0.5f, 0, 11, TURTLE, SETTLER),
-        p("Three Neighbours", "Two rivals: make friends by road", 11, 13, Land.MEADOW, 5, 26, 22, 0, 0.5f, 0, TURTLE, RAM, TRADER, CRANE, CALM),
-        p("Stone Pass", "Mountains, walls and a warlike rival", 10, 12, Land.HILLS, 6, 25, 22, 0, 0.6f, 0, 12, WOLF, WARRIOR),
-        p("The Wonder Race", "Wonders are worth 5 stars here", 11, 13, Land.MEADOW, 7, 26, 26, World.RACE, 0.65f, 0, WOLF, PEACOCK, BUILDER, RAM, BUILDER),
-        p("Scattered Isles", "Every people has an island", 11, 13, Land.ISLANDS, 8, 26, 22, 0, 0.7f, 0, 13, TURTLE, TRADER, CRANE, SETTLER),
-        p("Old Quarrel", "They are at war with you from the start", 10, 13, Land.FOREST, 9, 26, 24, World.FEUD, 0.7f, 0, CRANE, WOLF, EVEN),
-        p("Dry Lands", "Few springs, far apart", 12, 14, Land.DRY, 10, 28, 24, 0, 0.8f, 0, 14, FOX, SETTLER, RAM, GROWER),
-        p("Three Towns Each", "Nobody may found more than two towns", 11, 13, Land.MEADOW, 11, 28, 24, World.FEW, 0.85f, 0, 15, PEACOCK, GROWER, CRANE, BUILDER),
-        p("Sworn Friends", "Your two rivals are allies", 11, 14, Land.LAKES, 12, 28, 26, World.ALLIES, 0.85f, 0, 16, WOLF, WARRIOR, FOX, EVEN),
-        p("Quiet Years", "No fighting at all", 12, 14, Land.MEADOW, 13, 26, 28, World.PEACE, 1, 0, 17, RAM, GROWER, TURTLE, TRADER),
-        p("The Late Start", "The others already have two towns", 11, 14, Land.HILLS, 14, 28, 26, World.HEADSTART, 0.85f, 0, 18, CRANE, SETTLER, PEACOCK, CALM),
-        p("Four Corners", "Three rivals", 13, 16, Land.MEADOW, 15, 28, 26, 0, 0.85f, 0, 19, FOX, EVEN, TURTLE, TRADER, WOLF, WARRIOR),
-        p("Short Carpet", "Only 14 turns", 10, 12, Land.LAKES, 16, 14, 99, 0, 1, 0, 20, PEACOCK, GROWER, RAM, SETTLER),
-        p("Wolf Winter", "Two warlike rivals", 11, 14, Land.FOREST, 17, 28, 26, 0, 1, 0, 21, WOLF, WARRIOR, FOX, WARRIOR),
-        p("Island Kings", "Three rivals across the sea", 13, 16, Land.ISLANDS, 18, 28, 26, 0, 1, 0, 22, TURTLE, SETTLER, CRANE, TRADER, PEACOCK, BUILDER),
-        p("Desert Wonders", "Few springs, wonders worth 5 stars", 12, 14, Land.DRY, 19, 28, 28, World.RACE, 1, 1, 23, RAM, BUILDER, FOX, EVEN),
+        p("First Knots", "Grow a town, found another", 8, 10, Land.MEADOW, 252, 16, 9, World.PEACE, 0.05f, -3, RAM, RAM, CALM),
+        p("Two Hills", "Soldiers may fight", 9, 11, Land.MEADOW, 258, 20, 15, 0, 0.05f, -3, 10, CRANE, CALM),
+        p("Deep Woods", "Woods shelter whoever stands in them", 9, 11, Land.FOREST, 283, 22, 18, 0, 0.25f, -3, PEACOCK, PEACOCK, GROWER),
+        p("Lake Country", "Fish, and boats to cross the water", 10, 12, Land.LAKES, 213, 24, 20, 0, 0.1f, -3, 11, TURTLE, SETTLER),
+        p("Three Neighbours", "Two rivals: make friends by road", 11, 13, Land.MEADOW, 114, 26, 22, 0, 0.3f, -1, TURTLE, RAM, TRADER, CRANE, CALM),
+        p("Stone Pass", "Mountains, walls and a warlike rival", 10, 12, Land.HILLS, 54, 25, 22, 0, 0.35f, -2, 12, WOLF, WARRIOR),
+        p("The Wonder Race", "Wonders are worth 5 stars here", 11, 13, Land.MEADOW, 385, 26, 26, World.RACE, 0.5f, -2, WOLF, PEACOCK, BUILDER, RAM, BUILDER),
+        p("Scattered Isles", "Every people has an island", 11, 13, Land.ISLANDS, 318, 26, 22, 0, 0.25f, -2, 13, TURTLE, TRADER, CRANE, SETTLER),
+        p("Old Quarrel", "They are at war with you from the start", 10, 13, Land.FOREST, 139, 26, 24, World.FEUD, 0.55f, -1, CRANE, WOLF, EVEN),
+        p("Dry Lands", "Few springs, far apart", 12, 14, Land.DRY, 158, 28, 24, 0, 0.25f, -1, 14, FOX, SETTLER, RAM, GROWER),
+        p("Three Towns Each", "Nobody may found more than two towns", 11, 13, Land.MEADOW, 11, 28, 24, World.FEW, 0.65f, 0, 15, PEACOCK, GROWER, CRANE, BUILDER),
+        p("Sworn Friends", "Your two rivals are allies", 11, 14, Land.LAKES, 56, 28, 26, World.ALLIES, 0.65f, -1, 16, WOLF, WARRIOR, FOX, EVEN),
+        p("Quiet Years", "No fighting at all", 12, 14, Land.MEADOW, 223, 26, 28, World.PEACE, 0.9f, 0, 17, RAM, GROWER, TURTLE, TRADER),
+        p("The Late Start", "The others already have two towns", 11, 14, Land.HILLS, 16, 28, 26, World.HEADSTART, 0.7f, 1, 18, CRANE, SETTLER, PEACOCK, CALM),
+        p("Four Corners", "Three rivals", 13, 16, Land.MEADOW, 226, 28, 26, 0, 0.7f, -2, 19, FOX, EVEN, TURTLE, TRADER, WOLF, WARRIOR),
+        p("Short Carpet", "Only 14 turns", 10, 12, Land.LAKES, 260, 14, 99, 0, 0.75f, 0, 20, PEACOCK, GROWER, RAM, SETTLER),
+        p("Wolf Winter", "Two warlike rivals", 11, 14, Land.FOREST, 207, 28, 26, 0, 0.75f, 0, 21, WOLF, WARRIOR, FOX, WARRIOR),
+        p("Island Kings", "Three rivals across the sea", 13, 16, Land.ISLANDS, 120, 28, 26, 0, 0.95f, -1, 22, TURTLE, SETTLER, CRANE, TRADER, PEACOCK, BUILDER),
+        p("Desert Wonders", "Few springs, wonders worth 5 stars", 12, 14, Land.DRY, 276, 28, 28, World.RACE, 1f, 1, 23, RAM, BUILDER, FOX, EVEN),
         p("The Great Carpet", "Everything you know", 13, 17, Land.LAKES, 20, 30, 30, 0, 1, 1, 24, WOLF, EVEN, CRANE, SETTLER, TURTLE, BUILDER),
     };
 
     /** The cat's lesson that helps most in each world, or -1. */
     public static final int[] LESSON = {-1, 3, 4, 2, 6, 7, 5, 1, 8, 9, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+
+    /** How strong the rivals are, in a word. */
+    public static String strength(Plan q) { float v = q.skill + q.extra * 0.3f; return v < -0.4f ? "very gentle" : v < 0.05f ? "gentle" : v < 0.45f ? "fair" : v < 0.8f ? "strong" : v < 1.05f ? "very strong" : "masters"; }
 
     /** A game for people number `mine` against the plan's rivals. */
     public static World make(Plan q, int mine) {
