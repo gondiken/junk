@@ -89,7 +89,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
 
     private volatile float wanted = 1;
 
-    /** Lowers the drawing size, at most twice, if frames keep missing the 60 a second a swipe needs to feel direct. */
+    /** Leaves out the glow, then lowers the drawing size at most twice, if frames keep missing the 60 a second a swipe needs to feel direct. */
     private void watch(float raw) {
         if (raw > 0.1f || frames < 0) return;
         frames++;
@@ -99,6 +99,10 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         frames = 0;
         lateness = 0;
         if (mean < 1 / Math.min(refresh, 60f) * 1.18f) return;
+        if (!app.lighter) {
+            app.lighter = true;
+            return;
+        }
         final float k = wanted * 0.78f;
         if (k < 0.45f) {
             frames = -1;

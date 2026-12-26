@@ -32,6 +32,12 @@ public interface Gl {
     void sampler(int loc, int slot);
     /** A picture that can be drawn into: returns {frame, texture}. Depth lets solid things be drawn. */
     int[] target(int w, int h, boolean depth);
+    /** An empty picture as large as the screen, for copyFrame. */
+    int frameTexture(int w, int h);
+    /** Copies what is on the screen into it; false if the phone cannot. */
+    boolean copyFrame(int tex, int w, int h);
+    /** Forgets a texture. */
+    void drop(int tex);
     /** Draws into a target from now on, or onto the screen when null. */
     void into(int[] target);
     void clearTo(float r, float g, float b, float a);

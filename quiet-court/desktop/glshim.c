@@ -93,3 +93,9 @@ F(void, clr4)(JNIEnv *j, jclass c, jfloat r, jfloat g, jfloat b, jfloat a) { glC
 F(void, clrD)(JNIEnv *j, jclass c) { glDepthMask(1); glClear(GL_DEPTH_BUFFER_BIT); }
 F(void, clrS)(JNIEnv *j, jclass c) { glStencilMask(255); glClear(GL_STENCIL_BUFFER_BIT); }
 F(void, view4)(JNIEnv *j, jclass c, jint x, jint y, jint w, jint h) { glViewport(x, y, w, h); }
+F(jint, empty)(JNIEnv *j, jclass c, jint w, jint h) { GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, w, h, 0, GL_RGB, GL_UNSIGNED_BYTE, 0);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); return t; }
+F(void, grab)(JNIEnv *j, jclass c, jint t, jint w, jint h) { glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolve);
+  glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST); glBindFramebuffer(GL_READ_FRAMEBUFFER, resolve);
+  glBindTexture(GL_TEXTURE_2D, t); glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h); glBindFramebuffer(GL_FRAMEBUFFER, fbo); check("grab"); }
+F(void, delT)(JNIEnv *j, jclass c, jint t) { GLuint x = t; glDeleteTextures(1, &x); }

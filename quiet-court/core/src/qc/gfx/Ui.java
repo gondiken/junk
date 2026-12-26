@@ -8,20 +8,20 @@ public final class Ui {
     public float alpha = 1;
     /** Offset added to everything drawn, used for sliding and scrolling. */
     public float dx, dy;
-    /** While true, shapes and text look painted on the ground: the surface shows through a little. */
-    public boolean paint;
+    /** While true, shapes and text are lamps: they light up what is just around them. */
+    public boolean lit;
     /** Moves everything drawn from now on in this frame; for panels that ease into place. */
     public float slide;
     private float px; // pixels per point
     private float[] v = new float[STRIDE * 6 * 3000];
     private int n;
     private int vbo = -1, tex = -1;
-    /** Textures lent by the world: noise, leaves and portraits. */
-    public int noise, leaf, faces, grain;
+    /** Textures lent by the world: noise and portraits. */
+    public int noise, faces;
     private final Font font;
     private float clipTop = -1e9f, clipBottom = 1e9f;
 
-    /** Distance-field glyph atlas with three fonts: text, stencil lettering, bold text. */
+    /** Distance-field glyph atlas with three fonts: text, lettering, bold text. */
     public static final class Font {
         public int size, tw, th;
         public byte[] pixels;
@@ -77,7 +77,7 @@ public final class Ui {
         h = ph / px;
         n = 0;
         alpha = 1;
-        paint = false;
+        lit = false;
         dx = dy = slide = 0;
         noClip();
     }
@@ -100,7 +100,7 @@ public final class Ui {
     private void v(float x, float y, float lx, float ly, int c, float a, float s0, float s1, float s2, float s3) {
         if (n + STRIDE > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
         v[n++] = x; v[n++] = y + slide; v[n++] = lx; v[n++] = ly;
-        v[n++] = (c >> 16 & 255) / 255f; v[n++] = (c >> 8 & 255) / 255f; v[n++] = (c & 255) / 255f; v[n++] = paint ? -a * alpha - 0.0001f : a * alpha;
+        v[n++] = (c >> 16 & 255) / 255f; v[n++] = (c >> 8 & 255) / 255f; v[n++] = (c & 255) / 255f; v[n++] = a * alpha;
         v[n++] = s0; v[n++] = s1; v[n++] = s2; v[n++] = s3;
     }
 
@@ -114,6 +114,7 @@ public final class Ui {
     }
 
     public void rect(float x, float y, float ww, float hh, float r, int c, float a) {
+        if (lit) soft(x - 1, y - 1, ww + 2, hh + 2, r + 1, c, a * 0.30f, 6.5f);
         soft(x, y, ww, hh, r, c, a, 0.7f / px);
     }
 
@@ -125,26 +126,30 @@ public final class Ui {
         quad(cx - hw - e, cy - hh2 - e, cx + hw + e, cy + hh2 + e, -hw - e, -hh2 - e, hw + e, hh2 + e, c, a, hw, hh2, r, blur);
     }
 
-    /** A stretch of court seen from straight above, with sunlight falling through leaves. off moves its grain. */
+    /** Evening air with lights out of focus, far away. off moves the lights a little. */
     public void surface(float x, float y, float ww, float hh, int c, float off) {
-        boolean keep = paint;
-        paint = false;
         x += dx; y += dy;
-        quad(x, y, x + ww, y + hh, x, y + slide, x + ww, y + hh + slide, c, 1, off, 0, 0, -2);
-        paint = keep;
+        quad(x, y, x + ww, y + hh, x, y + slide, x + ww, y + hh + slide, c, 1, off, h, flashes ? 1 : 0, -2);
+    }
+
+    /** A broad stroke of light, as a lamp swept sideways leaves on a photograph: solid, with streaks at both ends. */
+    public void sweep(float x, float y, float ww, float hh, int c, float a) {
+        x += dx; y += dy;
+        if (y + hh < clipTop || y > clipBottom) return;
+        float e = 22;
+        quad(x - e, y - e, x + ww + e, y + hh + e, -ww / 2 - e, -hh / 2 - e, ww / 2 + e, hh / 2 + e, c, a, ww / 2, hh / 2, (x * 0.37f + 5.3f) % 7, -4);
     }
 
     /** One of the small portraits in the picture the world keeps; u and v give its place, size its width there. */
     public void portrait(float x, float y, float ww, float hh, float u, float vv, float uw, float vh, float a) {
-        boolean keep = paint;
-        paint = false;
         x += dx; y += dy;
         if (y + hh >= clipTop && y <= clipBottom) quad(x, y, x + ww, y + hh, u, vv + vh, u + uw, vv, 0xFFFFFF, a, 0, 0, 0, -3);
-        paint = keep;
     }
 
-    /** Seconds, for the moving leaf shadows; strength of those shadows. */
-    public float time, leaves = 1;
+    /** Draw a bouncing ball's path in the evening air; only where no words or marks could be confused with it. */
+    public boolean flashes;
+    /** Seconds, for the slow drift of the lights. */
+    public float time;
 
     public void shadow(float x, float y, float ww, float hh, float r, float a) {
         soft(x, y + 3, ww, hh, r, 0x14323A, a, 9);
@@ -179,6 +184,12 @@ public final class Ui {
 
     /** Straight stroke with round ends. */
     public void line(float ax, float ay, float bx, float by, float width, int c, float a) {
+        if (lit) {
+            lit = false;
+            line(ax, ay, bx, by, width + 5, c, a * 0.13f);
+            line(ax, ay, bx, by, width + 2.4f, c, a * 0.22f);
+            lit = true;
+        }
         ax += dx; bx += dx; ay += dy; by += dy;
         float ex = bx - ax, ey = by - ay, l = (float) Math.sqrt(ex * ex + ey * ey);
         if (l < 0.01f || Math.max(ay, by) < clipTop || Math.min(ay, by) > clipBottom) return;
@@ -203,7 +214,7 @@ public final class Ui {
         return t;
     }
 
-    /** Bold text from this size up is set in the stencil lettering. */
+    /** Bold text from this size up is set in the lettering. */
     private static final float LETTERING = 17;
 
     private float[] glyph(char c, int f) {
@@ -218,19 +229,24 @@ public final class Ui {
         x += dx - width(s, size, bold) * align;
         y += dy;
         if (y + size < clipTop || y - size > clipBottom) return;
-        float base = y + size * 0.35f;
-        float edge = Math.min(0.45f, 0.5f / (font.spread * 2 * k * px) + (size > 100 ? 0.004f : 0.02f));
+        if (lit && size > 26) letters(s, x, y, k, f, c, a * 0.22f, 0.22f, 0.22f);
+        letters(s, x, y, k, f, c, a, Math.min(0.45f, 0.5f / (font.spread * 2 * k * px) + (size > 100 ? 0.004f : 0.02f)), 0);
+    }
+
+    /** Sets the letters of one line; grow makes them fatter and edge softer. */
+    private void letters(String s, float x, float y, float k, int f, int c, float a, float edge, float grow) {
+        float base = y + font.size * k * 0.35f;
         for (int i = 0; i < s.length(); i++) {
             float[] q = glyph(s.charAt(i), f);
             if (q[2] > 0) {
                 float x0 = x + q[4] * k, y0 = base + q[5] * k;
-                quad(x0, y0, x0 + q[2] * k, y0 + q[3] * k, q[0] / font.tw, q[1] / font.th, (q[0] + q[2]) / font.tw, (q[1] + q[3]) / font.th, c, a, edge, 0, 0, -1);
+                quad(x0, y0, x0 + q[2] * k, y0 + q[3] * k, q[0] / font.tw, q[1] / font.th, (q[0] + q[2]) / font.tw, (q[1] + q[3]) / font.th, c, a, edge, grow, 0, -1);
             }
             x += q[6] * k;
         }
     }
 
-    /** Text broken into lines of at most maxW; returns the height used. */
+     /** Text broken into lines of at most maxW; returns the height used. */
     public float wrap(String s, float x, float y, float size, float align, float maxW, int c, float a, boolean bold) {
         float yy = y, lh = size * 1.38f;
         String line = "";
@@ -256,15 +272,11 @@ public final class Ui {
         gl.cull(false);
         gl.blend(Gl.BLEND_ALPHA);
         gl.set4(s.uiScreen, 2 / w, 2 / h, 0, 0);
-        gl.set4(s.uiTime, time, leaves, 1 / px, 0);
+        gl.set4(s.uiTime, time, 0, 1 / px, 0);
         gl.sampler(s.uiNoise, 1);
         gl.bindTexture(1, noise);
-        gl.sampler(s.uiLeaf, 2);
-        gl.bindTexture(2, leaf);
         gl.sampler(s.uiFaces, 3);
         gl.bindTexture(3, faces);
-        gl.sampler(s.uiGrain, 4);
-        gl.bindTexture(4, grain);
         gl.bindTexture(tex);
         gl.bind(vbo, LAYOUT);
         gl.drawTriangles(0, n / STRIDE);
