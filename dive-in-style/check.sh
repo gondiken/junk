@@ -8,6 +8,8 @@ cd "$(dirname "$0")"
 java -cp build/desk dive.desktop.Clip
 java -cp build/desk dive.desktop.Pair
 run() { java -Ddive.shim="$PWD/build/libglshim.so" "$@"; }
+# A tap that sends a card on never leaps.
+run -cp build/desk dive.desktop.Taps
 # Random fingers on a phone's first start, on a tablet and in a finished game; blinking pictures; the sound.
 run -cp build/desk dive.desktop.Tour build/monkey1.png 200 430 monkey:1:12000 still &
 run -Ddone=40 -cp build/desk dive.desktop.Tour build/monkey2.png 320 480 monkey:2:12000 still &

@@ -6,6 +6,8 @@ import dive.sim.Body;
 public final class Figure {
     /** Who it is. */
     public static final int YOUTH = 0, GIRL = 1, BEARD = 2, OLD = 3, SATYR = 4, TRITON = 5, KING = 6, GOD = 7, KINDS = 8;
+    /** The trainer, who never dives himself. */
+    public static final int COACH = 8;
     /** What the face does. */
     public static final int CALM = 0, GLAD = 1, EFFORT = 2, HURT = 3, SAD = 4;
 
@@ -138,6 +140,7 @@ public final class Figure {
             hair = Look.BLACK;
         }
         if (who == OLD && !sunk) hair = look.ground == Look.BLACK ? 0xFFF0DEC0 : 0xFFE8D6B6;
+        if (who == COACH) hair = 0xFFBBAA8C;
         rim = who == GIRL && !sunk ? Look.BLACK : line;
         hairRim = hair == skin ? line : who == GIRL ? (look.ground == Look.BLACK ? look.skin : look.ground) : skin == Look.BLACK ? line : skin;
     }
@@ -174,8 +177,25 @@ public final class Figure {
             }
             p.strip(ax, ay, bx, by, 6, pass == 0 ? rim : skin);
         }
+        if (who == COACH) cloak(f);
         head(STILL, 0);
         pen.pop();
+    }
+
+    /** The trainer's cloak over one shoulder, and the forked end of his stick. */
+    private void cloak(float f) {
+        float hx = x[Body.HEAD], y0 = y[Body.NECKB] + 0.035f;
+        for (int q = 0; q < 2; q++) {
+            int c = q == 0 ? Look.BLACK : Look.OCHRE;
+            float g = q == 0 ? 0.040f : 0.024f;
+            p.line(hx - f * 0.185f, y0 - 0.06f, hx - f * 0.175f, y0 + 0.14f, g, c);
+            p.line(hx - f * 0.175f, y0 + 0.14f, hx - f * 0.145f, y0 + 0.22f, g, c);
+            p.line(hx - f * 0.175f, y0 + 0.14f, hx - f * 0.200f, y0 + 0.22f, g, c);
+        }
+        float[] s = {hx - f * 0.155f, y0 - 0.055f, hx - f * 0.130f, y0 - 0.005f, hx - f * 0.060f, y0 + 0.040f, hx + f * 0.020f, y0 + 0.020f, hx + f * 0.105f, y0 - 0.030f, hx + f * 0.125f, y0 - 0.060f};
+        p.shape(hx, y0 - 0.03f, s, false, red);
+        p.line(hx - f * 0.045f, y0 + 0.018f, hx - f * 0.085f, y0 - 0.05f, CUT, white);
+        p.line(hx + f * 0.020f, y0 + 0.006f, hx + f * 0.015f, y0 - 0.05f, CUT, white);
     }
 
     /** Only the cloth, as if someone wore it. */
@@ -473,7 +493,7 @@ public final class Figure {
             blob(0.004f, -0.008f, 0.0165f, skin);
             cut(CUT * 0.6f, line, 0.010f, 0.002f, -0.003f, 0.000f, 0.002f, -0.016f);
         }
-        if (who == BEARD || who == SATYR || who == KING || who == OLD || who == TRITON || who == GOD) {
+        if (who == BEARD || who == SATYR || who == KING || who == OLD || who == TRITON || who == GOD || who == COACH) {
             float[] c = who == BEARD || who == SATYR ? CHIN : LONG;
             on(c, 0.0105f, 0.055f, -0.095f, true, hairRim);
             on(c, 0, 0.055f, -0.095f, true, hair);
