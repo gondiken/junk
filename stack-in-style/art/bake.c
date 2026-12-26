@@ -18,9 +18,11 @@ static void lettering(void) {
     int single = wordName[0] == 't' || wordName[0] == 'n';
     float d = ink(P.x, P.y), z = fabsf(P.z);
     if (single) { float r = .07f, a = d - .012f + r, b = z - .13f + r; put((len(v3(fmaxf(a, 0), fmaxf(b, 0), 0)) + fminf(fmaxf(a, b), 0) - r) * .9f, tint[(unsigned) (wordName[2] * 7) % 5], 0); }
+    else if (!strcmp(wordName, "w_play")) { float L = (wordW - 80) / 200.f, x = fabsf(P.x - L / 2) - L / 2 - .62f + .3f, y = fabsf(P.y - .34f) - .66f + .3f; slab(sqrtf(fmaxf(x, 0) * fmaxf(x, 0) + fmaxf(y, 0) * fmaxf(y, 0)) + fminf(fmaxf(x, y), 0) - .3f + .012f * sinf(P.x * 9) + .01f * sinf(P.y * 11), 0x2f9c6d); float r = .05f, a = d + r, b = z - .16f + r; put((len(v3(fmaxf(a, 0), fmaxf(b, 0), 0)) + fminf(fmaxf(a, b), 0) - r) * .9f, 0xfff3d6, 0); }
     else { float L = (wordW - 80) / 200.f, bd = fmaxf(fabsf(P.x - L / 2) - L / 2 - .2f - .03f * sinf(P.y * 23), fabsf(P.y - .34f) - .52f - .02f * sinf(P.x * 9)); slab(bd, 0xf4ead2); float r = .04f, a = d + r, b = z - .15f + r; put((len(v3(fmaxf(a, 0), fmaxf(b, 0), 0)) + fminf(fmaxf(a, b), 0) - r) * .9f, 0xc9341f, 0); }
 }
 static void letteringP(V *c, V p, V n, int s) {
+    if (!strcmp(wordName, "w_play")) { float L = (wordW - 80) / 200.f, x = fabsf(p.x - L / 2) - L / 2 - .62f + .3f, y = fabsf(p.y - .34f) - .66f + .3f; if (c->x < .5f) dab(c, 0xffc93c, in(fabsf(sqrtf(fmaxf(x, 0) * fmaxf(x, 0) + fmaxf(y, 0) * fmaxf(y, 0)) + fminf(fmaxf(x, y), 0) - .3f + .10f) - .022f)); return; }
     if (wordName[0] == 'n') { dab(c, 0xfff3d6, 1); return; }
     if (wordName[0] == 't') { float d = ink(p.x, p.y); for (int j = -3; j < 9; j++) for (int i = -1; i < 9; i++) { float x = i * .16f + (j & 1) * .08f, y = j * .14f; if (ink(x, y) < -.06f) spot(c, x, y, .026f, 0xfff0cf); } dab(c, 0xfff0cf, in(fabsf(d + .035f) - .006f)); if (wordName[2] == 'Z') { *c = hex(0x7a2f8f); dab(c, 0xfdf3dc, in(-.045f - d)); } }
 }
@@ -137,7 +139,7 @@ int main(int n, char **a) {
             strcpy(wordName, a[1]); sprintf(path, "%s/%s.sdf", a[4], a[1]); FILE *f = fopen(path, "rb"); if (!f) return 1;
             fread(&wordW, 4, 1, f); fread(&wordH, 4, 1, f); word = malloc(4 * wordW * wordH); fread(word, 4, wordW * wordH, f); fclose(f);
             quick = a[3][0] == 'q'; float L = (wordW - 80) / 200.f;
-            if (wordName[0] == 'w') { m->x0 = -.3f; m->x1 = L + .3f; m->y0 = -.25f; m->y1 = .95f; m->size = 512; } else { m->x0 = L / 2 - .62f; m->x1 = L / 2 + .62f; m->y0 = -.3f; m->y1 = .94f; m->size = wordName[0] == 'n' ? 128 : 256; }
+            if (wordName[0] == 'w') { m->x0 = -.3f; m->x1 = L + .3f; m->y0 = -.25f; m->y1 = .95f; m->size = 512; if (!strcmp(wordName, "w_play")) { m->x0 = -.7f; m->x1 = L + .7f; m->y0 = -.4f; m->y1 = 1.08f; } } else { m->x0 = L / 2 - .62f; m->x1 = L / 2 + .62f; m->y0 = -.3f; m->y1 = .94f; m->size = wordName[0] == 'n' ? 128 : 256; }
         }
         if (strcmp(a[1], "all") && strcmp(a[1], m->name)) continue;
         current = m;

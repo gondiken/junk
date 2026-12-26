@@ -23,8 +23,12 @@ public final class Duel {
     public float startGap = 1.75f;
     /** Seconds without a touch. */
     public float quiet;
-    /** How often each has tried a parry or taken a lunge back: signs of thought. */
-    public final int[] thought = {0, 0};
+    /** How often each has tried a parry, or, twice at most, taken a lunge back: signs of thought. */
+    public final int[] thought = {0, 0}; private final int[] fakes = {0, 0};
+    /** Why the last touch landed, seen from the one who was touched, and since when that was so. */
+    public int why = -1; public double whyAt;
+    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, DOWN = 13, TARDY = 14, WHYS = 15;
+    private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9}, went = {-9, -9}, moved = {-9, -9};
     public Watcher watch;
     private final int[] was = {0, 0};
     private float pending = -1; private int pendingBy;
@@ -47,9 +51,11 @@ public final class Duel {
         for (Fencer a : f) a.step(DT, this);
         for (int i = 0; i < 2; i++) {
             Fencer a = f[i];
+            if (a.act == Fencer.GUARD && a.v * a.dir > 0.4f) came[i] = clock; if (a.act == Fencer.GUARD && a.v * a.dir < -0.25f) went[i] = clock;
             if (a.act != was[i]) {
+                sinceAct[i] = clock;
                 if (a.act == Fencer.WIND) say(E_WIND, i); else if (a.act == Fencer.THRUST) say(E_LEAP, i); else if (a.act == Fencer.RECOVER && !a.stopped) say(E_SHORT, i);
-                else if (a.act == Fencer.PARRY) { thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) say(E_HOP, i); else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { thought[i]++; say(E_FEINT, i); }
+                else if (a.act == Fencer.PARRY) { moved[i] = clock; thought[i]++; say(E_SWISH, i); } else if (a.act == Fencer.HOP) { moved[i] = clock; say(E_HOP, i); } else if (was[i] == Fencer.WIND && a.act == Fencer.GUARD) { if (fakes[i]++ < 2) thought[i]++; feinted[i] = clock; say(E_FEINT, i); }
                 was[i] = a.act;
             }
         }
@@ -74,7 +80,7 @@ public final class Duel {
         }
     }
     private void edges() {
-        for (int i = 0; i < 2; i++) { Fencer a = f[i]; if (a.act == Fencer.HOP && (a.x < left - 0.12f || a.x > right + 0.12f)) { a.go(Fencer.FALL); fell = true; point(1 - i); say(E_FALL, i); return; } }
+        for (int i = 0; i < 2; i++) { Fencer a = f[i]; if (a.act == Fencer.HOP && (a.x < left - 0.12f || a.x > right + 0.12f)) { a.go(Fencer.FALL); fell = true; why = EDGE; whyAt = clock; point(1 - i); say(E_FALL, i); return; } }
     }
 
     private void meet(int i) {
@@ -83,7 +89,7 @@ public final class Duel {
         float tip = gap() - a.kit.arm - BODY; if (tip > 0) return;
         a.stopped = true; a.met = a.out;
         if (b.covers() && b.line == a.line) {
-            a.go(Fencer.OPEN); a.sinceClash = b.sinceClash = 0; b.go(Fencer.GUARD); b.chance = 0.55f; was[i] = Fencer.OPEN; was[1 - i] = Fencer.GUARD; say(E_PARRY, 1 - i); return;
+            a.go(Fencer.OPEN); a.sinceClash = b.sinceClash = 0; b.go(Fencer.GUARD); b.chance = 0.55f; was[i] = Fencer.OPEN; was[1 - i] = Fencer.GUARD; sinceAct[i] = clock; say(E_PARRY, 1 - i); return;
         }
         a.sinceHit = 0;
         if (pending >= 0) { touch(2); return; }
@@ -92,9 +98,22 @@ public final class Duel {
     private void touch(int who) {
         pending = -1; fell = false;
         // At the last point for both, a touch on both sides counts for nobody, as in real epee.
-        if (who == 2 && f[0].score == goal - 1 && f[1].score == goal - 1) { last = 3; phase = POINT; t = 0; f[0].go(Fencer.STRUCK); f[1].go(Fencer.STRUCK); say(E_BOTH, 1); return; }
-        point(who); if (who == 2) { f[0].go(Fencer.STRUCK); f[1].go(Fencer.STRUCK); } else f[1 - who].go(Fencer.STRUCK);
+        if (who == 2 && f[0].score == goal - 1 && f[1].score == goal - 1) { last = 3; why = BOTH; whyAt = clock; phase = POINT; t = 0; f[0].go(Fencer.STRUCK); f[1].go(Fencer.STRUCK); say(E_BOTH, 1); return; }
+        reason(who); point(who); if (who == 2) { f[0].go(Fencer.STRUCK); f[1].go(Fencer.STRUCK); } else f[1 - who].go(Fencer.STRUCK);
         say(who == 2 ? E_BOTH : E_HIT, who == 2 ? 0 : who);
+    }
+    /** What the one who was touched was doing decides the reason. */
+    private void reason(int who) {
+        if (who == 2) { why = BOTH; whyAt = clock; return; }
+        Fencer a = f[who], b = f[1 - who]; int i = 1 - who; whyAt = sinceAct[i]; float room = i == 0 ? b.x - left : right - b.x;
+        switch (b.act) {
+            case Fencer.OPEN: why = PARRIED; break;
+            case Fencer.RECOVER: why = MISSED; break;
+            case Fencer.PARRY: if (b.covers() && b.line == a.line) why = TARDY; else if (b.covers()) { why = b.line == Fencer.LOW ? DOWN : LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
+            case Fencer.HOP: why = HOPPED; break;
+            case Fencer.WIND: case Fencer.THRUST: why = LATE; whyAt = Math.max(whyAt, sinceAct[who]); break;
+            default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 && moved[i] > feinted[who] - 0.45 ? FOOLED : b.v * b.dir > 0.25f ? WALKED : went[i] > clock - 0.45 && went[i] >= came[i] ? BACKED : came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];
+        }
     }
     private void point(int who) { last = who; if (who != 1) f[0].score++; if (who != 0) f[1].score++; phase = POINT; t = 0; pending = -1; quiet = 0; }
     private void settle() {
@@ -109,5 +128,7 @@ public final class Duel {
     /** Cuts the pause after a touch short. */
     public void hurry() { if (phase == POINT && t < 1.0f && !over()) t = 1.0f; }
     public boolean over() { int a = f[0].score, b = f[1].score; return Math.max(a, b) >= goal && a != b; }
+    /** Ends it here, when a lesson is learnt. */
+    public void stop() { phase = OVER; t = 0; say(E_OVER, 0); }
     public int winner() { return f[0].score > f[1].score ? 0 : 1; }
 }

@@ -10,7 +10,10 @@ open out and go in straight. Three dives, and a score to reach or a rival to bea
 - 40 dives in 8 places, with something new in almost every one: wreaths, a springy plank, hoops, waves, rocks, standing backwards, twists, a
   swinging mast, dark water, handstands, gulls, a partner, wind. Every fifth is a contest against a rival; most of them then join you.
 - Every dive gives one thing to wear or a diver to play, shown beside it on the road. Each place gives a vase with your own best dive painted on it.
-- Hardly any words: two to four where something new begins, until that dive is won.
+- A trainer (`Coach.java`) says one short thing before a dive: what is new, what went wrong last time, or the plainest dive that would do.
+  From level 16 he only speaks before the last dive, after a bad dive or after a loss.
+- Everything explains itself: a card before each level and turn, every dive added up line by line, the sum of all dives at the end, a map that
+  names each place, and the best dive painted on the vase moment by moment.
 
 ## Build
 
