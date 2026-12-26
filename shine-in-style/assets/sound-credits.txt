@@ -1,0 +1,66 @@
+SOUNDS OF SHINE IN STYLE
+
+Made by art/sounds.py from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), as published in the
+npm package @storytype/sounds-earshot 1.6.1. The tunes were written for this game.
+
+Used: blow-puff, break-glass, break-rock, cajon-bass, chips-stack, clap-electro, clave-click, click-thock, conga-muted, conga-open, crash-bright, darbuka-hit, fire-whoosh, frame_drum-deep, gas_stove-ignite, glass-clink, glass-tap, gong-hit, hat-closed, hat-electro, hat-open, hit-punch, hit-wood, impact-deep, kick-deep, kick-electro, knock-hollow, match-light, note-celesta, note-church_bell, note-dulcimer, note-fm_keys, note-glass_pluck, note-hand_bell, note-handpan, note-kalimba, note-koto, note-marimba, note-muted_pluck, note-pizzicato, note-pluck_bass, note-reese_bass, note-saw_lead, note-soft_pluck, note-steel_drum, note-sub_bass, plate-break, ratchet-wrench, rim-click, riser-air, rumble-quake, shaker-tick, shield-block, slide-panel, snare-fat, snare-tight, sparkle-burst, sparkle-magic, step-gravel, step-stone, step-tile, swish-fast, swish-flick, tambourine-hit, tap-glass, tap-soft, tick-glass, tick-key, tom-floor, ui_pop-boop, whip-swish, whoosh-cloth, whoosh-heavy, whoosh-rope, whoosh_big-deep
+
+Those made from recordings go back to these, in the public domain (CC0 1.0 or an explicit dedication):
+
+- "mechanical key medium.wav" by bigmonmulgrew (CC0 1.0), <https://freesound.org/people/bigmonmulgrew/sounds/378084> -> tick-key
+- "Computer Keyboard - single key - type 1.wav" by yottasounds (CC0 1.0), <https://freesound.org/people/yottasounds/sounds/380142> -> tick-key
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710> -> knock-hollow
+- "Fast whoosh, bamboo swoosh through air, version 2" by zapsplat.com (CC0 1.0), <https://freesound.org/people/zapsplat.com/sounds/719637> -> swish-fast
+- "swosh-08.flac - 'stick cutting air'" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/59995> -> swish-fast
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> cajon-bass, clave-click, conga-muted, conga-open, crash-bright, darbuka-hit, frame_drum-deep, gong-hit, hat-closed, hat-open, note-marimba, rim-click, shaker-tick, snare-fat, tambourine-hit, tom-floor
+- "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> whoosh-heavy
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-pizzicato
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, hat-open, kick-deep, rim-click, snare-tight, tom-floor
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> whoosh-cloth
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> whoosh-cloth
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> whoosh-cloth
+- "Whoosh #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-4-s1796.html> -> whoosh-rope
+- "Whoosh #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-3-s1795.html> -> whoosh-rope
+- "Swipe Whoosh" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/60007> -> swish-fast
+- "Fast Swoosh.wav" by swidmark (CC0 1.0), <https://freesound.org/people/swidmark/sounds/171321> -> swish-fast
+- "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783> -> fire-whoosh
+- "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879> -> fire-whoosh
+- "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886> -> fire-whoosh
+- "swish whip.wav (by blukotek)" by blukotek (CC0 1.0), <https://freesound.org/people/blukotek/sounds/254871> -> whip-swish
+- "Match #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/match-s0004.html> -> match-light
+- "Small ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-ratchet-s0794.html> -> ratchet-wrench
+- "Large ratchet" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/large-ratchet-s0795.html> -> ratchet-wrench
+- "Blow hard #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/blow-hard-1-s1602.html> -> blow-puff
+- "R10-05-Footsteps on Hard Tile Floor.wav" by craigsmith (CC0 1.0), <https://freesound.org/people/craigsmith/sounds/480592/> -> step-tile
+- "Footsteps, Tile, Male Sneakers, Slow Pace.wav" by SpliceSound (CC0 1.0), <https://freesound.org/people/SpliceSound/sounds/170506> -> step-tile
+- "Glass Tap 2" by CJspellsfish (CC0 1.0), <https://freesound.org/people/CJspellsfish/sounds/668383> -> glass-tap
+- "Gas stove #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/gas-stove-2-s0058.html> -> gas_stove-ignite
+- "Gas stove #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/gas-stove-1-s0057.html> -> gas_stove-ignite
+- "Broken plate #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-plate-2-s1644.html> -> plate-break
+- "Broken Plate #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/broken-plate-1-s1643.html> -> plate-break
+
+LETTERING
+
+Lilita One by Juan Montoreano, SIL Open Font License 1.1 (art/fonts/OFL.txt).
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
