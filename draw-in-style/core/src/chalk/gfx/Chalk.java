@@ -15,7 +15,7 @@ public final class Chalk {
     private static final String TFS = HEAD + "varying vec2 w,uv;uniform sampler2D tooth,pic,smu;uniform vec4 lim,sm,mid;" + SLATE +
         "void main(){vec3 c=texture2D(pic,uv).rgb;float e=lim.x+(mid.y-w.y)*-.2+.14*(texture2D(tooth,vec2(w.y*.11,.3)).g-.5);float m=1.-smoothstep(-.06,.03,w.x-e);" +
         "if(m>0.){float d=clamp((e-w.x)/6.,0.,1.);vec3 s=vec3(0.);for(int i=0;i<6;i++)s+=texture2D(pic,uv+vec2((float(i)-2.)*.018*(1.+3.*d),0.)).rgb;s/=6.;float k=.10+.55*texture2D(tooth,vec2(w.x*.012,w.y*.19)).b*(1.-.6*d);vec3 b=slate(w);c=mix(c,b+max(s-b,0.)*k,m);}" +
-        "vec4 s=texture2D(smu,(w-sm.xy)*sm.zw);float g=texture2D(tooth,w*.234375).r;c=c*(1.-s.a*(.55+.6*g))+s.rgb*(.55+.6*g);" +
+        "vec4 s=texture2D(smu,vec2(fract((w.x-sm.x)*sm.z),(w.y-sm.y)*sm.w));float g=texture2D(tooth,w*.234375).r;c=c*(1.-s.a*(.55+.6*g))+s.rgb*(.55+.6*g);" +
         "vec2 v=(w-mid.xy)*mid.zw;float vg=1.-.22*pow(min(1.,length(v)/1.41),2.2);gl_FragColor=vec4(c*vg*lim.y,1.);}";
     private static final String SVS = "attribute vec4 p,q,c;uniform vec4 cam;varying vec4 vp,vq,vc;void main(){vp=p;vq=q;vc=c;gl_Position=vec4((p.xy-cam.xy)*cam.zw,0.,1.);}";
     private static final String SFS = HEAD + "varying vec4 vp,vq,vc;uniform sampler2D tooth,pic,mask;uniform vec4 fx;" +
@@ -40,12 +40,13 @@ public final class Chalk {
 
     public void view(float x, float y, float halfW, float halfH) { cx = x; cy = y; hw = halfW; hh = halfH; }
     private void cam(int u) { gl.set4(u, cx, cy, 1 / hw, 1 / hh); }
+    /** Marks take away instead of adding. */ public boolean rub;
     /** Draws marks. ox, oy move the tooth along with a figure; bright darkens. */
     public void ink(Ink m, float ox, float oy, float solid, float bright) {
         if (m.n == 0) return; setInk(ox, oy, solid, bright);
         for (int at = 0; at < m.n; at += Ink.PIECE) { int c = Math.min(Ink.PIECE, m.n - at), z = c * 4 * Ink.V; float[] p = at == 0 ? m.d : java.util.Arrays.copyOfRange(m.d, at * 4 * Ink.V, at * 4 * Ink.V + z); if (dyn < 0) dyn = gl.buffer(p, z, true); else gl.update(dyn, p, z); gl.bind(dyn, Ink.SIZES); gl.drawPlaces(quads, c * 6); }
     }
-    private void setInk(float ox, float oy, float solid, float bright) { gl.use(ink); gl.sampler(iTooth, 0); gl.bindTexture(0, tooth); cam(iCam); gl.set4(iOff, ox, oy, 0, 0); gl.set4(iFx, solid, 1 / ppu, bright, 0); gl.blend(Gl.BLEND_ALPHA); }
+    private void setInk(float ox, float oy, float solid, float bright) { gl.use(ink); gl.sampler(iTooth, 0); gl.bindTexture(0, tooth); cam(iCam); gl.set4(iOff, ox, oy, 0, 0); gl.set4(iFx, solid, 1 / ppu, bright, 0); gl.blend(rub ? Gl.BLEND_RUB : Gl.BLEND_ALPHA); }
     /** Marks that stay the same are kept on the card. */
     public void keep(Ink m) { drop(m); int k = (m.n + Ink.PIECE - 1) / Ink.PIECE; m.buf = new int[k]; m.cnt = new int[k]; for (int i = 0; i < k; i++) { m.cnt[i] = Math.min(Ink.PIECE, m.n - i * Ink.PIECE); float[] p = java.util.Arrays.copyOfRange(m.d, i * Ink.PIECE * 4 * Ink.V, (i * Ink.PIECE + m.cnt[i]) * 4 * Ink.V); m.buf[i] = gl.buffer(p, p.length, false); } }
     public void kept(Ink m, float solid, float bright) { setInk(0, 0, solid, bright); if (m.buf != null) for (int i = 0; i < m.buf.length; i++) { gl.bind(m.buf[i], Ink.SIZES); gl.drawPlaces(quads, m.cnt[i] * 6); } }

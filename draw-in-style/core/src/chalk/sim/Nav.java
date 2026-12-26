@@ -4,7 +4,7 @@ import java.util.*;
 
 /** Finds her way: along everything that carries, over small gaps, and through springs and rushes. */
 public final class Nav {
-    public static final int WALK = 0, HOP = 1, STEP = 2; public static final float FAR = 3.1f, HIGH = 1.35f;
+    public static final int WALK = 0, HOP = 1, STEP = 2; public static final float FAR = 2.7f, HIGH = 1.35f;
     public static final class Go { public int how; public Path path; public float s; Go(int h, Path p, float s) { how = h; path = p; this.s = s; } }
     private final World w; public boolean reached; private int n; private Path[] pa = new Path[600]; private float[] ps = new float[600], px = new float[600], py = new float[600], cost = new float[600]; private int[] from = new int[600], how = new int[600]; private boolean[] set = new boolean[600]; private int[] first, last; private Path[] list;
     private float goalX; private final Set<Long> barred = new HashSet<Long>();
@@ -13,7 +13,7 @@ public final class Nav {
     private static boolean is(Path p, int c) { return p.kind == Path.LINE && p.col == c && !p.live; }
     public List<Go> way(Path at, float s, float gx, float gy, Path want) { barred.clear(); goalX = gx; for (int t = 0; ; t++) { List<Go> g = once(at, s, gx, gy, want, t < 5); if (g != null) return g; } }
     private List<Go> once(Path at, float s, float gx, float gy, Path want, boolean check) {
-        n = 0; int m = 0; list = new Path[w.paths.size()]; first = new int[list.length]; last = new int[list.length]; int home = 0; for (Path p : w.paths) { if (!p.walk() || p.live && p.len() < .4f) continue; list[m] = p; first[m] = n; float l = p.len(); int k = Math.max(1, (int) Math.ceil(l / .5f)); for (int i = 0; i <= k; i++) node(p, l * i / k); last[m] = n - 1; if (p == at) home = m; m++; }
+        n = 0; int m = 0; list = new Path[w.paths.size()]; first = new int[list.length]; last = new int[list.length]; int home = 0; for (Path p : w.paths) { if (!p.walk() || p.live && p.len() < .4f) continue; list[m] = p; first[m] = n; float l = p.len(); int k = Math.max(1, (int) Math.ceil(l / .5f)); float in = p.kind == Path.LINE ? 0 : Math.min(.22f, l * .2f); for (int i = 0; i <= k; i++) node(p, in + (l - 2 * in) * i / k); last[m] = n - 1; if (p == at) home = m; m++; }
         node(at, s); int start = n - 1; cost[start] = 0; java.util.PriorityQueue<float[]> q = new java.util.PriorityQueue<float[]>(256, new Comparator<float[]>() { @Override public int compare(float[] a, float[] b) { return Float.compare(a[0], b[0]); } }); q.add(new float[]{0, start}); int best = start; float score = 1e9f; int[] own = new int[n]; for (int i = 0; i < m; i++) for (int j = first[i]; j <= last[i]; j++) own[j] = i; own[start] = home;
         while (!q.isEmpty()) {
             float[] h = q.poll(); int a = (int) h[1]; if (set[a]) continue; set[a] = true; Path p = pa[a]; float X = px[a], Y = py[a]; boolean blue = is(p, Path.BLUE), pink = is(p, Path.PINK);

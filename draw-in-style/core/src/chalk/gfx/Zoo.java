@@ -25,6 +25,7 @@ public final class Zoo {
     public int cells(int k) { if (cells + k > 256) cells = 1; int c = cells; cells += k; return c; }
     /** Rubs round a place given in the piece's own measure. */
     public void rub(int cell, Bones.Piece p, float x, float y, float r, float much) { int cx = cell % 16 * 16, cy = cell / 16 * 16; float w = p.x1 - p.x0, h = p.y1 - p.y0; for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) { float X = p.x0 + (i + .5f) / 16 * w, Y = p.y0 + (j + .5f) / 16 * h, d = (float) Math.hypot(X - x, Y - y) / r; if (d >= 1.2f) continue; int o = ((cy + j) * 256 + cx + i) * 4, v = mask[o] & 255; v = Math.min(255, v + (int) (much * 255 * Math.min(1, (1.2f - d) * 1.6f))); mask[o] = (byte) v; } fresh = true; }
+    public void stale() { fresh = true; }
     public void begin() { n = 0; }
     /** Adds a posed creature. first: its first mask square; dim: a tint for all of it. */
     public void add(String kind, Rig r, int first, float cr, float cg, float cb, float solid) {
