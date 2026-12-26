@@ -1,0 +1,37 @@
+package bone.sim;
+
+/** How a team plays. Everything a rival is good or bad at is one of these numbers. */
+public final class Style {
+    /** Feet: 1 is all a kind has. */
+    public float feet = 0.85f;
+    /** Seconds between two decisions. */
+    public float think = 0.35f;
+    /** How well it sees passes across that leave the keeper behind, 0..1. */
+    public float eyes = 0.3f;
+    /** The gap beside the keeper it wants before it shoots, metres. Low is wasteful. */
+    public float greed = -0.25f;
+    /** How keenly it lunges for the puck, 0..1. */
+    public float press = 0.3f;
+    /** How many chase the puck at once. */
+    public int chase = 1;
+    /** 0 stands off in front of the goal, 1 stays with its man, 2 stands in the way of passes. */
+    public int guard = 0;
+    /** Hits the puck off the side planks round people. */
+    public boolean planks;
+    /** Sends the puck deep and races after it when it cannot get through. */
+    public boolean dump;
+    /** Shoots the instant a pass arrives. */
+    public float first = 0.3f;
+    /** Seconds before it answers at a face-off. */
+    public float draw = 0.42f;
+    /** The keeper. */
+    public float quick = 2.6f, slow = 0.17f, out = 1.05f;
+
+    public Style feet(float v) { feet = v; return this; }
+    public Style mind(float think, float eyes, float greed, float first) { this.think = think; this.eyes = eyes; this.greed = greed; this.first = first; return this; }
+    public Style defend(float press, int chase, int guard) { this.press = press; this.chase = chase; this.guard = guard; return this; }
+    public Style keeper(float quick, float slow, float out) { this.quick = quick; this.slow = slow; this.out = out; return this; }
+    public Style planks() { planks = true; return this; }
+    public Style dump() { dump = true; return this; }
+    public Style draw(float v) { draw = v; return this; }
+}
