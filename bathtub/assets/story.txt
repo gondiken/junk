@@ -1,8 +1,8 @@
-# before night | picture | words | past
-1 | story_arrive | My first night as porter. What could happen in such a quiet house?
-1 | story_gone | Then Mr. Bell’s bathtub vanished.
-1 | story_nobody | Nobody saw a thing. Nobody at all.
-8 | story_whisper | They all say the same: Don’t tell him! Tell who?
+# before night (0: no longer shown, kept so that old saves still count right) | picture | words | past
+0 | story_arrive | My first night as porter. What could happen in such a quiet house?
+0 | story_gone | Then Mr. Bell’s bathtub vanished.
+0 | story_nobody | Nobody saw a thing. Nobody at all.
+7 | story_whisper | They all say the same: Don’t tell him! Tell who?
 16 | story_attic | The attic is locked. But there is light under the door. And it hums.
 23 | story_feet | Bare feet! In this house, everybody wears slippers.
 30 | story_asleep | It is Mr. Bell. Fast asleep! His fingers are playing.

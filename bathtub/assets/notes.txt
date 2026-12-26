@@ -3,8 +3,8 @@
 3 | tin0 cross lamp0 | What nobody touched is a clue too!
 4 | porter | I sat here all night. Nobody passed me.
 6 | foot_heel_wet what plant0 | Think of the way. What would they have touched?
-8 | ladder foot_big_wet foot_big_wet | Two can climb the ladder. In the rain they bring wet shoes in, for two rooms.
-9 | hatch foot_small_soot foot_small_soot | Two fit in the food lift. Coal dust sticks to shoes, for two rooms.
+8 | ladder foot_big_wet foot_big_wet | Rain! The ladder makes shoes wet, for two rooms.
+9 | hatch foot_small_soot foot_small_soot | Coal! The cellar makes shoes black, for two rooms.
 11 | plant1 what bird1 | Stuck? Start with a trace that only one of them can leave.
 16 | tin1 board1 picture1 | Two thieves! Share out the traces until none is left over.
 23 | foot_bare_wet foot_bare_wet | Bare feet? Everybody here wears slippers. Almost everybody.

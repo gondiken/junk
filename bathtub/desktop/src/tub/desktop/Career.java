@@ -16,6 +16,7 @@ public final class Career {
     public static void main(String[] a) throws Exception {
         int w = Integer.parseInt(a[0]), h = Integer.parseInt(a[1]), from = Integer.parseInt(a[2]), to = Integer.parseInt(a[3]);
         String out = a.length > 4 ? a[4] : null;
+        Tour.blind = out == null;
         Tour.make(w, h, from == 0 ? null : save(from));
         Set<String> seen = new HashSet<String>();
         int steps = 0, pages = 0, slips = 0;
@@ -24,7 +25,7 @@ public final class Career {
             if (++steps > 4000) throw new Exception("Stuck on screen " + app().screen() + ", night " + app().nightNow());
             Tour.run(0.6f);
             int s = app().screen();
-            if (s == App.TITLE) Tour.press("play");
+            if (s == App.TITLE) { if (app().button("play") != null) Tour.press("play"); }
             else if (s == App.STORY) {
                 Tour.run(2.5f);
                 if (s == app().screen()) { shot(out, "story" + pages++); Tour.tap(w * 0.6f, h * 0.6f); }
@@ -39,6 +40,7 @@ public final class Career {
                 Tour.tap(w * 0.5f, h * 0.5f);
             } else if (s == App.PLAY && app().play().phase() == 0) {
                 if (!seen.add(app().nightNow() + " " + app().saved().extra)) throw new Exception("Night " + (app().nightNow() + 1) + " was not solved by its own answer");
+                System.out.print(app().nightNow() + 1 + " "); System.out.flush();
                 Tour.answer();
                 Tour.run(0.3f);
                 Tour.press("moon");

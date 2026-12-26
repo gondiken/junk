@@ -54,7 +54,7 @@ final class Walker {
         x = cx; y = foot(p[0]); room = p[0]; leaves = -1;
         if (n.kind == Night.RELAY) { // Already at their place when the tub comes by.
             int r = room = p[p.length - 1]; float fy = foot(r); cx = x = r % 3 == 1 ? 470 : House.LEFT[r % 3] + 110; y = fy; add(WAIT, r, cx, fy, cx, fy, 0.01f);
-            for (Night.Event e : ev) if (Trace.isPrint(e.trace)) add(WAIT, r, cx, fy, cx, fy, 0.05f).trace = e.trace; else { float s = spot(r, e.trace, cx); go(r, cx, fy, s, fy); cx = s; add(ACT, r, House.clueX(r, clue(e.trace)), fy, cx, fy, 0.62f).trace = e.trace; }
+            for (Night.Event e : ev) if (Trace.isPrint(e.trace)) add(WAIT, r, cx, fy, cx, fy, 0.05f).trace = e.trace; else { float s = spot(r, e.trace, cx); go(r, cx, fy, s, fy); cx = s; add(ACT, r, House.clueX(r, clue(e.trace)), fy, cx, fy, 0.50f).trace = e.trace; }
             return;
         }
         for (int i = 0; i < p.length; i++) {
@@ -66,7 +66,7 @@ final class Walker {
                     case House.DOOR: go(r, ox, fa, ix, fy); break;
                     case House.STAIRS: add(CLIMB, r, ox, fa, ix, fy, Math.abs(fa - fy) / speed() * 1.15f); break;
                     case House.LADDER: go(a, ox, fa, 45, fa); add(CLIMB, r, 45, fa, 45, fy, Math.abs(fa - fy) / speed() * 1.1f); go(r, 45, fy, ix, fy); break;
-                    default: add(LIFT, r, 1037, fa, 1037, fy, 1.1f);
+                    default: add(LIFT, r, 1037, fa, 1037, fy, 0.8f);
                 }
                 cx = ix;
                 // Prints first: they are made by walking in. Then every habit, nearest first.
@@ -76,12 +76,14 @@ final class Walker {
                     Night.Event best = null; float bd = 9999;
                     for (Night.Event e : here) { float d = Math.abs(spot(r, e.trace, cx) - cx); if (d < bd) { bd = d; best = e; } }
                     here.remove(best); float s = spot(r, best.trace, cx);
-                    go(r, cx, fy, s, fy); cx = s; add(ACT, r, House.clueX(r, clue(best.trace)), fy, cx, fy, 0.62f).trace = best.trace;
+                    go(r, cx, fy, s, fy); cx = s; add(ACT, r, House.clueX(r, clue(best.trace)), fy, cx, fy, 0.50f).trace = best.trace;
                 }
             }
-            if (r == pick) { float tx = thingX(r) - 34 * (cx < thingX(r) ? 1 : -1); go(r, cx, fy, tx, fy); add(TAKE, r, thingX(r), fy, tx, fy, 0.9f); cx = tx; }
+            if (r == pick) { float tx = thingX(r) - 34 * (cx < thingX(r) ? 1 : -1); go(r, cx, fy, tx, fy); add(TAKE, r, thingX(r), fy, tx, fy, 0.62f); cx = tx; }
             else if (i == p.length - 1) { float mid = (House.LEFT[r % 3] + House.RIGHT[r % 3]) / 2; go(r, cx, fy, r % 3 == 1 ? 480 : mid, fy); }
         }
+        // Nobody wants to watch a long walk: the longer the way, the more they hurry. What they touch keeps its time.
+        float way = 0; for (Move m : moves) if (m.kind <= LIFT) way += m.time; float hurry = Math.max(0.36f, Math.min(1, 2.0f / way)); for (Move m : moves) if (m.kind <= LIFT) m.time *= hurry;
     }
     private static int clue(int trace) { return Trace.what(trace) == Trace.SMOKE ? House.LANTERN : Trace.what(trace); }
     /** Where one stands to do it: under the lamp, on the board, else a little to the side one comes from. */
@@ -89,14 +91,14 @@ final class Walker {
         int c = clue(trace); float x = House.clueX(r, c); if (c <= 1) return x;
         float s = from < x ? x - 36 : x + 36; return Math.max(House.LEFT[r % 3] + 16, Math.min(House.RIGHT[r % 3] - 16, s));
     }
-    private float speed() { return who.id.equals("dot") ? 260 : who.id.equals("pickle") ? 215 : who.id.equals("bell") ? 200 : 290; }
+    private float speed() { return who.id.equals("dot") ? 480 : who.id.equals("pickle") ? 380 : who.id.equals("bell") ? 300 : who.id.equals("stork") ? 510 : 470; }
     private Move add(int kind, int room, float x0, float y0, float x1, float y1, float time) {
         Move m = new Move(); m.kind = kind; m.room = room; m.x0 = x0; m.y0 = y0; m.x1 = x1; m.y1 = y1; m.time = time; moves.add(m); return m;
     }
     private void go(int room, float x0, float y0, float x1, float y1) { if (Math.abs(x1 - x0) > 1) add(GO, room, x0, y0, x1, y1, Math.abs(x1 - x0) / speed()); }
 
     /** How long the tub takes from one room to the next, and how long this walk has gone on. */
-    static final float PASS = 1.15f;
+    static final float PASS = 0.95f;
     float clock;
     /** Waits for the tub to come to this place on its way. */
     void delay(int place) { moves.get(0).time = 0.01f + (place + 0.75f) * PASS; }
@@ -111,11 +113,11 @@ final class Walker {
         else { x = m.x1; y = m.y1; if (Math.abs(m.x0 - m.x1) > 1) left = m.x0 < m.x1; }
         float hit = m.kind == ACT ? 0.24f : 0;
         if (m.trace >= 0 && was <= hit && t > hit) leaves = m.trace;
-        if (m.kind == TAKE && t > 0.45f) carries = true;
+        if (m.kind == TAKE && t > 0.3f) carries = true;
         if (t >= m.time) { if (m.kind == LIFT) x = 1000; t = 0; at++; if (at >= moves.size()) { done = true; at--; t = m.time; } }
     }
     boolean stepped;
-    private float length() { return who.id.equals("dot") ? 58 : who.id.equals("pickle") ? 52 : who.id.equals("stork") ? 118 : 88; }
+    private float length() { return who.id.equals("dot") ? 72 : who.id.equals("pickle") ? 50 : who.id.equals("stork") ? 144 : who.id.equals("ruler") ? 70 : 104; }
     boolean inLift() { return !done && moves.get(at).kind == LIFT; }
     boolean climbs() { return !done && moves.get(at).kind == CLIMB; }
     /** Which drawing shows it. */
@@ -124,7 +126,7 @@ final class Walker {
         if (done) return carries ? "hold" : "stand";
         if (m.kind == GO) return "walk" + ((int) (stride * 8) & 7);
         if (m.kind == CLIMB) return who.ladder && m.x0 < 60 ? "climb" + ((int) (stride * 4) & 3) : "walk" + ((int) (stride * 8) & 7);
-        if (m.kind == TAKE) return t > 0.45f ? "hold" : "give";
+        if (m.kind == TAKE) return t > 0.3f ? "hold" : "give";
         if (m.kind == ACT) {
             String[] by = {"ouch", "ouch", "reach", "give", "give", "eat", "pet", "sing", "reach", "give"};
             return by[Trace.what(m.trace)];

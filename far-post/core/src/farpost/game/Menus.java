@@ -67,10 +67,10 @@ final class Menus {
     /** Top bar with the way back; returns the height under it. */
     private float bar(String title, String sub) {
         float y = u.top + 44;
-        u.lid(u.top + 230, 0.55f);
+        u.lid(u.top + 190, 0.30f);
         if (u.round("back", u.x0 + 56, y, 36)) back();
-        u.over(title, u.x0 + 116, y - (sub == null ? 0 : 14), 52, Ui.LIGHT, 1, 0);
-        if (sub != null) u.over(sub, u.x0 + 118, y + 26, 26, Ui.LAMP, 1, 0);
+        u.over(title, u.x0 + 116, y - (sub == null ? 0 : 14), 56, Ui.HOT, 1, 0);
+        if (sub != null) u.over(sub, u.x0 + 118, y + 30, 27, Ui.LIGHT, 1, 0);
         return u.top + 108;
     }
 
@@ -82,7 +82,7 @@ final class Menus {
         if (u.hit(r - 56, y, 100, 96)) turn(1);
         u.icon("back", l + 6, y + 48, 38, Ui.SKY, 1); u.icon("fwd", r - 6, y + 48, 38, Ui.SKY, 1);
         u.text(Place.NAMES[page], u.x0 + 360, y + 36, 38, Ui.LIGHT, 1, 1);
-        for (int i = 0; i < Place.COUNT; i++) { float x = u.x0 + 360 + (i - 3.5f) * 26; u.circle(x, y + 74, i == page ? 8 : 5, i == page ? Ui.SUN : Ui.FAINT, 1); }
+        for (int i = 0; i < Place.COUNT; i++) { float x = u.x0 + 360 + (i - 3.5f) * 26; u.circle(x, y + 74, i == page ? 11 : 7, i == page ? Ui.SUN : Ui.FAINT, 1); }
     }
     private void turn(int d) { a.sfx(Sfx.SWITCH, 0.5f, 1, 0); page = (page + d + Place.COUNT) % Place.COUNT; u.scroll = 0; a.visit(page); a.scene(App.VIEW); u.consume(); }
 
@@ -103,22 +103,22 @@ final class Menus {
         float x = u.x0 + 28, w = 664, b = u.h - u.bottom, cx = u.x0 + 360;
         float lw = u.h > 1400 ? 600 : 420;
         u.d.picture(0, 0, 960, 400, cx - lw * 0.487f, u.top - 4, lw, lw / 2.4f, U.smooth(0, 0.35f, t));
+        u.panel(x - 8, b - 566, w + 16, 566);
         if (u.round("gear", u.x0 + 660, b - 566 - 48, 36)) { a.tap(); go(SETTINGS); return; }
         if (u.round("table", u.x0 + 60, b - 566 - 48, 36)) { a.tap(); go(JOURNAL); return; }
-        u.panel(x - 8, b - 566, w + 16, 566);
         int n = a.save.next();
         float y = b - 546;
         if (n >= 0) {
             Rival r = Rival.ALL[n];
             if (u.card(x + 14, y, w - 28, 128, true)) { a.tap(); foe = n; a.save.place = r.place; a.duel(n, false); return; }
-            u.icon("play", x + 62, y + 64, 48, Ui.NIGHT, 1);
+            u.icon("play", x + 62, y + 64, 48, Ui.INK, 1);
             head(n, x + 164, y + 62, 88);
             u.fit(r.name, x + 230, y + 62, 52, 270, Ui.LIGHT, 1, 0);
             // What there is to win.
             swatch(Gear.ALL[r.prizeKind][r.prize], x + w - 90, y + 62, 82);
         } else {
             if (u.card(x + 14, y, w - 28, 128, true)) { a.tap(); foe = a.rng.i(32); from = HOME; go(FOE); return; }
-            u.icon("play", x + 62, y + 64, 48, Ui.NIGHT, 1);
+            u.icon("play", x + 62, y + 64, 48, Ui.INK, 1);
             u.text("Play someone again", x + 122, y + 46, 40, Ui.LIGHT, 1, 0); u.text("Everyone has been beaten once", x + 122, y + 90, 27, Ui.DIM, 1, 0);
         }
         y += 150;
@@ -236,11 +236,11 @@ final class Menus {
             if (u.button("Play this cup again", "play", x + 20, y + ph - 104, 632, 86, true)) { a.tap(); a.cup = new Cup(c.id, a.rng.next() >>> 20); a.save.cup = a.cup.write(); a.save.write(); go(BRACKET); a.visit(a.cup.place()); }
         } else if (u.button("Play " + who(c.opponent()), "play", x + 20, y + ph - 104, 632, 86, true)) { a.tap(); a.duel(c.opponent(), true); }
     }
-    private void link(float x, float y0, float y1, float x2, float y) { float m = (x + x2) / 2; int c = Ui.FAINT; u.line(x + 3, y0, m, y0, 3, c, 1); u.line(x + 3, y1, m, y1, 3, c, 1); u.line(m, y0, m, y1, 3, c, 1); u.line(m, y, x2 - 3, y, 3, c, 1); }
+    private void link(float x, float y0, float y1, float x2, float y) { float m = (x + x2) / 2; int c = Ui.FAINT; u.line(x + 3, y0, m, y0, 5, c, 1); u.line(x + 3, y1, m, y1, 5, c, 1); u.line(m, y0, m, y1, 5, c, 1); u.line(m, y, x2 - 3, y, 5, c, 1); }
     private void name(int id, float x, float y, float w, float h, boolean out) {
         if (id == -2) { u.hair(x, y + h - 6, w, 0.25f); return; }
         if (id == -1) u.circle(x + 12, y + h / 2, 8, Ui.SUN, out ? 0.4f : 1); u.hair(x, y + h - 6, w, out ? 0.15f : 0.4f);
-        u.fit(who(id), x + w / 2, y + h / 2, 27, w - 24, id == -1 ? Ui.SUN : Ui.LIGHT, out ? 0.45f : 1, 1);
+        u.fit(who(id), x + w / 2, y + h / 2, 27, w - 24, id == -1 ? Ui.HOT : Ui.LIGHT, out ? 0.45f : 1, 1);
     }
 
     // ------------------------------------------------------------------ set pieces, targets, practice
@@ -269,11 +269,11 @@ final class Menus {
         float w = s, h = s * 0.62f, l = x - w / 2, t = y - h / 2, k = s * 0.085f;
         boolean frame = p.need == Pieces.FRAME, rings = false, disc = false;
         for (farpost.sim.Thing q : p.set(1).things) { rings |= q.kind == farpost.sim.Thing.RING; disc |= q.kind == farpost.sim.Thing.DISC; }
-        int c = frame ? Ui.SUN : Ui.LIGHT;
+        int c = frame ? Ui.HOT : Ui.LIGHT;
         u.rect(l, t, k, h, 0, c, 1); u.rect(l + w - k, t, k, h, 0, c, 1); u.rect(l, t, w, k, 0, c, 1);
         if (frame) { u.icon("ball", l + w - k / 2, t + k / 2, s * 0.40f, Ui.LIGHT, 1); return; }
         if (p.need == Pieces.SCORE) { u.icon("ball", x, y + h * 0.12f, s * 0.38f, Ui.LIGHT, 1); return; }
-        if (disc) { float d = rings ? s * 0.17f : 0; u.circle(x + d, y + s * 0.04f, s * 0.21f, 0x2F7F9E, 1); u.circle(x + d, y + s * 0.04f, s * 0.13f, Ui.LIGHT, 1); u.circle(x + d, y + s * 0.04f, s * 0.07f, 0x2F7F9E, 1); if (rings) u.ring(x - s * 0.16f, y + s * 0.04f, s * 0.22f, k * 0.9f, Ui.SUN, 1); return; }
+        if (disc) { float d = rings ? s * 0.17f : 0; u.circle(x + d, y + s * 0.04f, s * 0.21f, 0x12A2BA, 1); u.circle(x + d, y + s * 0.04f, s * 0.13f, 0xFFFDF6, 1); u.circle(x + d, y + s * 0.04f, s * 0.07f, 0x12A2BA, 1); if (rings) u.ring(x - s * 0.16f, y + s * 0.04f, s * 0.22f, k * 0.9f, Ui.SUN, 1); return; }
         u.ring(x, y + s * 0.04f, s * 0.30f, k * 1.1f, Ui.SUN, 1); if (p.need == Pieces.SCORE_THROUGH) u.icon("ball", x, y + s * 0.04f, s * 0.28f, Ui.LIGHT, 1);
     }
 
@@ -349,12 +349,12 @@ final class Menus {
         for (int i = 0; i < all.length; i++) {
             float bx = gx + (i % 6) * cell, by = iy + (i / 6) * cell;
             boolean own = s.owns(k, i), sel = pick[k] == i;
-            u.circle(bx + cell / 2, by + cell / 2, cell / 2 - 5, Ui.LIGHT, sel ? 0.30f : 0.09f);
+            u.circle(bx + cell / 2, by + cell / 2, cell / 2 - 5, sel ? Ui.SUN : Ui.LIGHT, sel ? 0.45f : 0.07f);
             if (sel) u.ring(bx + cell / 2, by + cell / 2, cell / 2 - 4, 3, Ui.SUN, 1);
-            float al = u.alpha; if (!own) u.alpha = 0.38f;
+            float al = u.alpha; if (!own) u.alpha = 0.62f;
             swatch(all[i], bx + cell / 2, by + cell / 2, 74);
             u.alpha = al;
-            if (s.worn[k] == i) { u.circle(bx + cell - 22, by + cell - 22, 14, Ui.SKY, 1); u.icon("check", bx + cell - 22, by + cell - 22, 18, Ui.LIGHT, 1); }
+            if (s.worn[k] == i) { u.circle(bx + cell - 22, by + cell - 22, 14, Ui.SKY, 1); u.icon("check", bx + cell - 22, by + cell - 22, 18, Ui.NIGHT, 1); }
             if (u.hit(bx, by, cell, cell)) { a.tap(); pick[k] = i; if (own) { s.worn[k] = i; s.write(); } a.tryOn(all[i]); }
         }
         Gear g = all[pick[k]];
@@ -384,18 +384,18 @@ final class Menus {
         for (int i = 0; i < r.length; i++) {
             float ry = y + 20 + i * 74 + 37;
             u.text(r[i][0], x + 36, ry, 30, Ui.LIGHT, 1, 0); u.text(r[i][1], x + 636, ry, 32, Ui.SKY, 1, 2);
-            if (i > 0) u.rect(x + 36, ry - 38, 600, 2, 1, 0xE4DAC8, 1);
+            if (i > 0) u.hair(x + 36, ry - 38, 600, 0.2f);
         }
     }
 
     private void settings() {
-        float t0 = bar("Settings", null), ph = 9 * 84 + 32, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24, b = u.h - u.bottom;
+        float t0 = bar("Settings", null), ph = 8 * 84 + 32, y = Math.max(t0, u.h - u.bottom - ph), x = u.x0 + 24, b = u.h - u.bottom;
         u.panel(x, y, 672, b - y);
         float ly = u.list(y + 12, b - 12, ph - 16);
         Save s = a.save;
         int i = 0, d;
         boolean ch = false;
-        for (int n = 0; n < 9; n++) {
+        for (int n = 0; n < 8; n++) {
             float ry = ly + 6 + n * 84;
             u.alpha = u.edge(ry, 72);
             if (u.alpha <= 0) continue;
@@ -408,7 +408,6 @@ final class Menus {
                 case 4: d = u.stepper("Sound", s.sound == 0 ? "Off" : "" + s.sound, sx, ry, sw, lw); if (d != 0) { s.sound = U.clampi(s.sound + d, 0, 10); ch = true; } break;
                 case 5: d = u.stepper("Music", s.music == 0 ? "Off" : "" + s.music, sx, ry, sw, lw); if (d != 0) { s.music = U.clampi(s.music + d, 0, 10); ch = true; } break;
                 case 6: if (u.toggle("Vibration", s.buzz, sx, ry, sw)) { s.buzz = !s.buzz; ch = true; } break;
-                case 7: if (u.toggle("Kick with the left foot", s.leftFoot, sx, ry, sw)) { s.leftFoot = !s.leftFoot; ch = true; } break;
                 default: if (u.button("Show me again", "eye", sx, ry, sw, 72, false)) { s.knowsKick = s.knowsBend = s.knowsSave = false; ch = true; }
             }
         }
@@ -421,9 +420,9 @@ final class Menus {
 
     void paused() {
         Play p = a.play;
-        u.rect(-2, -2, u.w + 4, u.h + 4, 0, Ui.NIGHT, 0.55f);
+        u.rect(-2, -2, u.w + 4, u.h + 4, 0, Ui.NIGHT, 0.78f);
         float w = 560, h = 430, x = u.x0 + 80, y = u.h / 2 - h / 2;
-        u.text("Paused", x + w / 2, y + 60, 46, Ui.LIGHT, 1, 1);
+        u.over("Paused", x + w / 2, y + 50, 66, Ui.HOT, 1, 1);
         u.column = x + 36 + (w - 72) * 0.24f;
         if (u.button("Carry on", "play", x + 36, y + 114, w - 72, 86, true)) { a.tap(); a.paused = false; u.consume(); }
         if (u.button(a.save.sound > 0 || a.save.music > 0 ? "Sound off" : "Sound on", a.save.sound > 0 || a.save.music > 0 ? "quiet" : "sound", x + 36, y + 216, w - 72, 80, false)) { boolean on = a.save.sound > 0 || a.save.music > 0; a.save.sound = on ? 0 : 8; a.save.music = on ? 0 : 5; a.tap(); a.save.write(); }
@@ -435,7 +434,7 @@ final class Menus {
     void after(Play p) {
         float x = u.x0 + 24, cx = u.x0 + 360;
         if (p.mode == Play.PIECE) {
-            u.over("Done!", cx, u.top + 120, 84, Ui.LAMP, 1, 1);
+            u.over("Done!", cx, u.top + 120, 84, Ui.HOT, 1, 1);
             float h = 326, y = u.h - u.bottom - h;
             u.panel(x, y, 672, h);
             u.fit(Pieces.ALL[p.piece].name, cx, y + 48, 38, 600, Ui.LIGHT, 1, 1);
@@ -447,17 +446,17 @@ final class Menus {
             return;
         }
         if (p.mode == Play.TARGETS) {
-            u.over(p.score + " points", cx, u.top + 120, 84, Ui.LAMP, 1, 1);
+            u.over(p.score + " points", cx, u.top + 120, 84, Ui.HOT, 1, 1);
             float h = 326, y = u.h - u.bottom - h;
             u.panel(x, y, 672, h);
             u.text(p.best ? "Your best at " + Place.NAMES[p.place] : "Your best here is " + a.save.targets[p.place], cx, y + 46, 32, Ui.LIGHT, 1, 1);
-            for (int i = 0; i < 10; i++) { int v = p.shots[i]; float bx = cx - 252 + i * 56; u.circle(bx, y + 96, 20, v == 0 ? Ui.FAINT : v == 1 ? Ui.SKY : v == 2 ? Ui.SUN : 0xFF7A4A, 1); u.text("" + v, bx, y + 96, 24, v == 0 ? Ui.LIGHT : Ui.NIGHT, 1, 1); }
+            for (int i = 0; i < 10; i++) { int v = p.shots[i]; float bx = cx - 252 + i * 56; u.circle(bx, y + 96, 20, v == 0 ? Ui.FAINT : v == 1 ? Ui.SKY : v == 2 ? Ui.SUN : 0xFF5C4A, 1); u.text("" + v, bx, y + 96, 24, v == 1 ? Ui.NIGHT : v == 0 ? Ui.LIGHT : Ui.INK, 1, 1); }
             if (u.button("Same ten again", "play", x + 20, y + 134, 632, 86, true)) { a.tap(); a.targets(p.place); return; }
             if (u.button("Done", "check", x + 20, y + 234, 632, 74, false)) { a.tap(); a.leave(); }
             return;
         }
         int m = Play.goals(p.me), t = Play.goals(p.them);
-        u.over(p.won ? "You won" : p.rival.name + " won", cx, u.top + 106, 84, p.won ? Ui.LAMP : Ui.LIGHT, 1, 1);
+        u.over(p.won ? "You won" : p.rival.name + " won", cx, u.top + 106, 84, p.won ? Ui.HOT : Ui.LIGHT, 1, 1);
         u.over(m + " - " + t, cx, u.top + 186, 56, Ui.LIGHT, 1, 1);
         boolean prize = p.won && p.prizeNew, cupKit = p.cup && a.cup.champion == -1;
         Gear g = cupKit ? Gear.ALL[Gear.KIT][9 + a.cup.id] : Gear.ALL[p.rival.prizeKind][p.rival.prize];
@@ -477,9 +476,9 @@ final class Menus {
                 swatch(q, bx + bw / 2, y + 102, 138);
                 u.fit(q.name, bx + bw / 2, y + 196, 28, bw - 24, Ui.LIGHT, 1, 1);
                 if (g.kind != Gear.KIT) stats(q, bx + 40, y + 246);
-                if (on) { u.circle(bx + bw - 36, y + 52, 21, Ui.SKY, 1); u.icon("check", bx + bw - 36, y + 52, 28, Ui.NIGHT, 1); }
+                if (on) { u.circle(bx + bw - 36, y + 52, 21, Ui.SKY, 1); u.icon("check", bx + bw - 36, y + 52, 28, Ui.INK, 1); }
             }
-        } else u.para(p.won ? "Well played. " + p.rival.name + " would like another go some day." : p.rival.name + " had the better of it this time.", cx, y + 42, 28, 600, 36, Ui.LIGHT, 1, 1);
+        } else u.para(p.won ? "Well played. " + p.rival.name + " would like another go some day." : p.why(), cx, y + 42, 28, 600, 36, Ui.LIGHT, 1, 1);
         if (p.cup) {
             if (u.button(a.cup.over() ? "See the draw" : "On to the " + Cup.ROUND[a.cup.round].toLowerCase(), "fwd", x + 20, by + 20, 632, 86, true)) { a.tap(); a.leave(); return; }
             u.text(a.cup.over() && !p.won ? who(a.cup.champion) + " went on to win it." : "", cx, by + 150, 26, Ui.DIM, 1, 1);
