@@ -292,12 +292,14 @@ public final class App {
 
     // ---- What the coach says ----
 
+    /** Advice that is no lesson of its own, and where the plain sayings begin. */
+    private static final int CUT = Coach.COUNT, SAYING = 20;
     private int adviceLesson = -1, lastEnd = -1;
 
     /** The one thing that would have helped most in this match, true by the numbers. */
     private String advice(Play p, boolean end) {
         int[] c = p.count;
-        float[] weight = new float[Coach.COUNT];
+        float[] weight = new float[Coach.COUNT + 1];
         for (int[] g : p.m.goals) if (g[0] == 1 && g[1] == Match.SLID && g[4] == 1) weight[3] += p.m.score[1] > p.m.score[0] ? 3 : 1.5f;
         int slid = 0;
         for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID) slid++;
@@ -306,21 +308,42 @@ public final class App {
         weight[7] = 0.6f * c[Play.KNOCKED] - 0.8f;
         weight[4] = 0.8f * c[Play.MISSED];
         weight[5] = 0.6f * c[Play.LOOSE];
+        weight[CUT] = 0.7f * c[Play.CUT];
         int best = -1;
         for (int i = 0; i < weight.length; i++) if (weight[i] >= 2 && i != save.lastAdvice && !(end && i == lastEnd) && (best < 0 || weight[i] > weight[best])) best = i;
-        adviceLesson = best;
+        adviceLesson = best == CUT ? 1 : best;
         if (best >= 0) save.lastAdvice = best;
-        if (end) lastEnd = best;
+        if (end && best >= 0) lastEnd = best;
         if (best < 0) {
             int across = 0;
             for (int[] g : p.m.goals) if (g[0] == 0 && g[4] == 1) across++;
-            if (p.m.score[0] < p.m.score[1]) return across == 0 ? "Pass across their goal, then shoot at once." : "Once more! Pass across, then shoot at once.";
-            if (across > 1) return across + " goals straight after a pass across. That is the way!";
-            if (slid > 0) return slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
-            return "Make their keeper slide, then shoot at once.";
+            int k = 0;
+            boolean lost = p.m.score[0] < p.m.score[1];
+            String[] say = new String[8];
+            if (lost) {
+                say[0] = across == 0 ? "Pass across their goal, then shoot at once." : "Once more! Pass across, then shoot at once.";
+                say[1] = "Or skate across their goal, and shoot at the side he leaves.";
+                say[2] = "Make their keeper slide, then shoot at once.";
+            } else {
+                int won = 0, round = 0;
+                for (int[] g : p.m.goals) if (g[0] == 0 && g[1] == Match.SLID && g[4] == 0) { if (g[5] == 2) won++; if (g[5] == 3) round++; }
+                if (across > 1) say[0] = across + " goals straight after a pass across. That is the way!";
+                if (won > 1) say[1] = won + " goals right after you won the puck. Their keeper had no time.";
+                if (round > 0) say[2] = "You skated round their keeper. He slides late, that is why it works.";
+                if (slid > 0) say[3] = slid == 1 ? "You shot before their keeper was there. More of that!" : slid + " goals before he was there. A pass across opens it too.";
+                say[4] = "A pass across makes their keeper slide. Shoot at once then.";
+                say[5] = "Skate across their goal, and shoot at the side he leaves.";
+                say[6] = "Look for the pale trail: that pass will get there.";
+            }
+            // Never the same twice running, at half-time or at the end.
+            while (say[k] == null || k + SAYING == save.lastAdvice || end && k + SAYING == lastEnd) k++;
+            save.lastAdvice = k + SAYING;
+            if (end) lastEnd = k + SAYING;
+            return say[k];
         }
         int k;
         switch (best) {
+            case CUT: return "They cut out " + c[Play.CUT] + " passes. A red ring means: he is in the way.";
             case 1: k = c[Play.STILL]; return k + " shots at a keeper standing still. Pass across first.";
             case 2: k = c[Play.WHITE]; return "White ice slowed " + k + (k == 1 ? " pass." : " passes.") + " Look for black ice.";
             case 3: return "They pass across and score. Stand in that pass.";
@@ -349,7 +372,7 @@ public final class App {
             if (done.score[0] - done.score[1] >= 3) save.crown[match] = true;
             int p = Gear.PRIZE[match];
             if (p >= 0) save.owned[p] = true;
-            if (remarkLesson >= 0) remark = "You won! Next time: " + Character.toLowerCase(tip(remarkLesson).charAt(0)) + tip(remarkLesson).substring(1) + ".";
+            if (remarkLesson >= 0) { String t = tip(save.lastAdvice); remark = "You won! Next time: " + Character.toLowerCase(t.charAt(0)) + t.substring(1) + "."; }
         }
         if (firstWin && match == Places.ALL - 1) { remark = "Every team on the road is beaten! Now win the crowns."; remarkLesson = -1; }
         keep();
@@ -357,6 +380,7 @@ public final class App {
 
     private static String tip(int l) {
         switch (l) {
+            case CUT: return "Wait until the red ring is gone";
             case 1: return "Pass across before you shoot";
             case 2: return "Pass over black ice";
             case 3: return "Stand in their pass";
@@ -368,9 +392,12 @@ public final class App {
 
     // ---- One picture ----
 
+    private float step;
+
     public void frame(float dt) {
         if (ui == null) return;
         dt = Math.min(dt, 0.05f);
+        step = dt;
         clock += dt;
         if (world != null) world.clock = clock;
         age += dt;
@@ -503,13 +530,14 @@ public final class App {
                 break;
             }
             case RESULT:
+                // At the end of the road the coach stands beside the captain.
+                boolean last = wonNow && firstWin && match == Places.ALL - 1;
                 for (int i = 0; i < 3; i++) {
-                    Model m = stand(save.kinds()[i].id(), mine, (i == 0 ? 0 : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : 5.4f - behind(), i == 0 ? 0 : i == 1 ? 0.3f : -0.3f, 1);
+                    Model m = stand(save.kinds()[i].id(), mine, (i == 0 ? last ? -0.75f : 0 : last ? i == 1 ? -1.9f : 0.05f : i == 1 ? -1.6f : 1.6f) * slim(), i == 0 ? 6.2f : (last ? 4.4f : 5.4f) - behind(), i == 0 ? 0 : i == 1 ? 0.3f : -0.3f, 1);
                     m.glad = m.bounce = wonNow;
                     m.glum = !wonNow;
                 }
-                // At the end of the road the coach comes to cheer as well.
-                if (wonNow && firstWin && match == Places.ALL - 1) stand("coach", Play.COACH, 1.15f, -4.2f, 0, 1.0f).bounce = true;
+                if (last) stand("coach", Play.COACH, 0.75f * slim(), 6.2f, -0.1f, 1.0f).bounce = true;
                 break;
             case PRIZE: {
                 Gear.Item p = Gear.ALL[Math.max(0, Gear.PRIZE[match])];
@@ -737,7 +765,7 @@ public final class App {
         }
         int done = 0;
         for (boolean b : save.won) if (b) done++;
-        shake = Math.max(0, shake - 0.016f);
+        shake = Math.max(0, shake - step);
         float y = low() - 150;
         if (main("play", "play", save.finished() ? "Next crown" : "Next match", y, 150)) turn(toRival(suggested()));
         String s = done + " of " + Places.ALL + " teams beaten";
@@ -751,8 +779,9 @@ public final class App {
         final Rivals.Team t = Rivals.ALL[match];
         if (backButton()) go(ROAD);
         head(t.name);
-        u.soft(200, u.top + 140, 600, 80, 0x0A1216, 0.5f);
-        u.text(false, where(match), 500, u.top + 178, 44, 1, Ui.PALE, 1);
+        float wide = u.width(false, where(match), 40) + 70;
+        u.tablet("bone", 500 - wide / 2, u.top + 142, wide, 72, 1);
+        u.text(false, where(match), 500, u.top + 178, 40, 1, Ui.INK, 1);
         float y = low() - 180;
         if (small("lineup", "team", "Team", 40, y, 210, 180)) { tab = 0; go(TEAM); }
         boolean b = button("face", "amber", 270, y, 690, 180);

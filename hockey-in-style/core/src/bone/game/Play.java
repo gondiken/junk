@@ -30,6 +30,16 @@ public final class Play {
     // Looking back.
     float back = -1;
     private float dark;
+    /** In a lesson: the pieces are about to be set up afresh. */
+    boolean darken;
+
+    /** Everybody stands where he was put, without gliding there in plain sight. */
+    void placed() {
+        darken = false;
+        if (puppets == null || puppets[0] == null) return;
+        for (Puppet p : puppets) p.placed();
+        aim(1);
+    }
     float shotFrame = -1;
     private float freeze;
     private int looks;
@@ -38,8 +48,8 @@ public final class Play {
 
     /** What happened to the person's team, for the coach. */
     private boolean ours;
-    static final int STILL = 0, WHITE = 1, KNOCKED = 2, MISSED = 3, LOOSE = 4, FOULS = 5;
-    final int[] count = new int[6];
+    static final int STILL = 0, WHITE = 1, KNOCKED = 2, MISSED = 3, LOOSE = 4, FOULS = 5, CUT = 6;
+    final int[] count = new int[7];
     private float lungeAge = -1, lungeFar;
 
     // Words.
@@ -250,10 +260,12 @@ public final class Play {
         if (sweep >= 0) { sweeping(dt); return; }
         boolean before = m.state == Match.DRAW;
         // Going back to the middle happens in a short dark moment, not in plain sight.
-        if (!m.lesson) dark = m.state == Match.GOAL && m.time > Match.GOAL_FOR - 0.22f && m.clock > 0 && !m.sudden && Math.max(m.score[0], m.score[1]) < Match.ENOUGH ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
+        if (m.lesson) dark = darken ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
+        else dark = m.state == Match.GOAL && m.time > Match.GOAL_FOR - 0.22f && m.clock > 0 && !m.sudden && Math.max(m.score[0], m.score[1]) < Match.ENOUGH ? Math.min(1, dark + dt / 0.2f) : Math.max(0, dark - dt / 0.3f);
         m.run(dt);
         if (!m.lesson && !before && m.state == Match.DRAW) { dark = 1; aim(1); }
-        events();
+        ways(dt);
+        events(dt);
         for (Puppet p : puppets) p.move(m, dt);
         puck.x = m.px;
         puck.y = m.py + 0.075f;
@@ -266,7 +278,8 @@ public final class Play {
         skates();
         crowd(dt);
         gold(dt);
-        reel.keep(film, gold0, gold1, (int) goldSide);
+        reel.keep(film, gold0, gold1, (int) goldSide, dt);
+        kick = Math.max(0, kick - 1.8f * dt);
         aim(1 - (float) Math.exp(-3.2f * dt));
         marks();
         if (m.state == Match.GOAL && !m.lesson && m.time > 1.75f && lookBacks && worth()) startLook();
@@ -346,7 +359,13 @@ public final class Play {
         if (me != null && (m.state == Match.PLAY || m.state == Match.DRAW)) {
             float p = 0.93f + 0.05f * U.sin(clock * 5);
             w.mark(0, me.x, me.z, 0.98f * p, 0.98f * p, clock * 0.4f, 0.055f, 0xFFF0C8, 0.95f);
-            for (Skater s : m.all) if (s.side == 0 && s != me && s.out <= 0) w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, 0.03f, 0xFFF0C8, 0.30f);
+            for (Skater s : m.all) if (s.side == 0 && s != me && s.out <= 0) {
+                // With the puck: a red ring where a pass would be cut out, a thin trail where the way is free.
+                float on = m.state == Match.PLAY && m.carrier == me ? way[s.number] : -1;
+                if (on >= 0 && on < 0.5f) w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, 0.055f, 0xE0402C, 0.85f);
+                else w.mark(0, s.x, s.z, 0.82f, 0.82f, 0.3f, on < 0 ? 0.03f : 0.045f, 0xFFF0C8, on < 0 ? 0.30f : 0.65f);
+                if (on >= 0.5f) w.path(m.px, m.pz, s.x, s.z, 0.05f, -clock * 5, 0xFFF0C8, 0.26f);
+            }
             float l = U.len(m.steerX, m.steerZ);
             if (l > 0.1f) w.mark(1, me.x + m.steerX * 1.25f, me.z + m.steerZ * 1.25f, 0.28f, 0.28f, 0, 0, 0xFFF0C8, 0.7f * l);
         }
@@ -375,7 +394,6 @@ public final class Play {
         cx += (tx - cx) * k;
         cz += (tz - cz) * k;
         float d = half / (tan * Math.min(aspect, 0.50f)), pitch = 0.99f;
-        kick = Math.max(0, kick - 0.03f);
         w.yaw = 0;
         w.pitch = -pitch;
         w.tan = tan;
@@ -387,9 +405,18 @@ public final class Play {
 
     // ---- Things that happen ----
 
-    private void events() {
+    /** How free the way to each team-mate is, 0 to 1, as it is shown on the ice; and whether the last pass went to a red ring. */
+    private final float[] way = {1, 1, 1};
+    private boolean asked, passed;
+
+    private void ways(float dt) {
+        if (m.carrier == null || m.carrier != m.me) return;
+        for (int i = 0; i < 3; i++) if (m.all[i] != m.me && m.all[i].out <= 0) way[i] = U.to(way[i], m.room(m.all[i]) > (way[i] > 0.5f ? Match.FREE - 0.2f : Match.FREE + 0.1f) ? 1 : 0, dt * 9);
+    }
+
+    private void events(float dt) {
         if (lungeAge >= 0) {
-            lungeAge += 1 / 60f;
+            lungeAge += dt;
             if (lungeAge > 0.55f) { if (lungeFar > 2.2f) count[MISSED]++; lungeAge = -1; }
         }
         // The first time a rival comes with the puck: what a finger can do then.
@@ -397,7 +424,11 @@ public final class Play {
         Sounds.hear(app, m, this);
         for (Match.Event e : m.events) {
             switch (e.what) {
-                case Match.SHOT: shotFrame = reel.now; ours = e.side == 0; if (!m.lesson) m.passWhite = 0; break;
+                case Match.SHOT: shotFrame = reel.now; passed = false; ours = e.side == 0; if (!m.lesson) m.passWhite = 0; break;
+                case Match.PASS:
+                    passed = e.side == 0 && m.goingTo != null && m.idle < 0.1f;
+                    asked = passed && way[m.goingTo.number] < 0.5f;
+                    break;
                 case Match.HIT: kick = Math.max(kick, 0.5f * e.force); app.tick(0.7f * e.force); break;
                 case Match.LUNGE: if (e.who == m.me && m.carrier != null && m.carrier.side == 1) { lungeAge = 0; lungeFar = U.len(m.px - e.x, m.pz - e.z); } break;
                 case Match.SAVE:
@@ -418,6 +449,11 @@ public final class Play {
                 case Match.FOUL: if (e.side == 0) count[FOULS]++; say(e.side == 0 ? "Late hit: you are one down" : "Late hit: they are one down", Ui.PALE, 2.4f); break;
                 case Match.CATCH: case Match.STEAL:
                     if (e.side == 0) lungeAge = -1;
+                    if (e.what == Match.STEAL && e.side == 1 && passed && m.passWhite <= 0.4f && e.force < 0.5f) {
+                        count[CUT]++;
+                        if (asked) once(4, "Red ring: he was in the way", 3);
+                    }
+                    passed = false;
                     if (e.what == Match.STEAL && e.side == 1 && e.force > 0.9f) count[KNOCKED]++;
                     if (e.side == 1 && m.passWhite > 0.4f && m.flying < 0.1f && e.force < 0.5f) count[WHITE]++;
                     if (m.passWhite > 0.5f && e.what == Match.STEAL && e.side == 1 && m.flying < 0.1f && e.force < 0.5f) once(1, "White ice slowed it", 3);

@@ -8,7 +8,7 @@ final class Coach {
     static final int COUNT = 8;
     static final String[] NAME = {"Skate, pass, shoot", "Make him slide", "Use black ice", "Stand in the pass", "When to lunge", "Take the rebound", "Off the planks", "Turn away"};
     /** What he says when a lesson begins, and when it has been understood. */
-    static final String[] IDEA = {"Drag to skate", "A sliding keeper comes late", "White ice slows the puck", "Your keeper takes the shot, you the pass", "Wait until he is close", "Shoot at the far side, then again", "The puck comes back at an angle", "Let him lunge, then go past"};
+    static final String[] IDEA = {"Drag to skate", "A sliding keeper comes late", "White ice slows the puck", "Your keeper has the shot. Shut the pass", "Wait until he is close", "Shoot at the far side, then again", "The puck comes back at an angle", "Let him lunge, then go past"};
     static final String[] DONE = {"Now you can play", "Pass across, shoot at once", "Black ice keeps it fast", "You shut the pass, he takes the shot", "Close, then lunge", "Always follow your shot", "Planks go round people", "A lunge leaves him behind"};
     private static final float LONG = 75;
 
@@ -87,6 +87,11 @@ final class Coach {
     }
 
     private void set() {
+        arrange();
+        p.placed();
+    }
+
+    private void arrange() {
         float up = U.PI;
         rest = -1;
         still = 0;
@@ -108,8 +113,10 @@ final class Coach {
                 if (stage == 2) { put(0, 0.5f, -7.5f, up); off(1); give(0); m.keeper[1].x = -0.85f; }
                 break;
             case 1:
-                put(0, -3.6f * s, g + 5.4f, up);
-                put(1, 3.3f * s, g + 5.0f, up);
+                // The second time a rival is in the way: skating on opens it.
+                put(0, good == 0 ? -3.6f * s : -4.4f * s, g + (good == 0 ? 5.4f : 7.2f), up);
+                put(1, 3.3f * s, g + (good == 0 ? 5.0f : 3.4f), up);
+                if (good > 0) { put(3, -0.3f * s, g + 5.4f, 0); m.keeper[1].quick = 2.2f; }
                 give(0);
                 break;
             case 2:
@@ -184,6 +191,7 @@ final class Coach {
         handT += dt;
         if (rest >= 0) {
             rest -= dt;
+            p.darken = rest < 0.22f && good < need && time <= LONG;
             if (rest < 0) {
                 if (good >= need || time > LONG) finish();
                 else set();
@@ -327,7 +335,7 @@ final class Coach {
             else if (which > 0) fail("He was ready");
             else set();
         } else if ((e.what == Match.MISS || e.what == Match.POST) && (which == 1 || which == 2)) fail("Just wide");
-        else if (e.what == Match.STEAL && e.side == 1 && which < 2) fail("Again");
+        else if (e.what == Match.STEAL && e.side == 1 && which < 2) fail(which == 1 && good > 0 ? "He was in the way" : "Again");
     }
 
     private void finish() {
@@ -351,7 +359,7 @@ final class Coach {
     private String line() {
         switch (which) {
             case 0: return stage == 0 ? "Drag to skate" : stage == 1 ? "Flick to pass" : "Flick to shoot";
-            case 1: return m.carrier == m.all[0] ? "Pass across" : "Shoot at once!";
+            case 1: return m.carrier == m.all[0] ? shut() ? "Red ring: he is in the way" : "Pass across" : "Shoot at once!";
             case 2: return "Pass over black ice";
             case 3: return "Stand between the two";
             case 4: return U.len(m.px - m.all[0].x, m.pz - m.all[0].z) < 2.9f ? "Flick at him!" : "Get in his way";
@@ -360,6 +368,9 @@ final class Coach {
             default: return m.brain[1].winder != null ? "Now turn!" : "Skate on";
         }
     }
+
+    /** In the way of the one pass there is. */
+    private boolean shut() { return m.carrier == m.all[0] && !m.free(m.all[1]); }
 
     private final float[] a = new float[2], b = new float[2];
 
@@ -373,7 +384,7 @@ final class Coach {
                 else if (stage == 1) { x1 = m.all[1].x; z1 = m.all[1].z; }
                 else { x1 = 0.9f; z1 = g; }
                 break;
-            case 1: if (m.carrier == m.all[0] || m.coming() && m.me == m.all[0]) { x1 = m.all[1].x; z1 = m.all[1].z; } else { x0 = m.all[1].x; z0 = m.all[1].z; x1 = -0.7f * s * -1; z1 = g; x1 = 0.9f * s; } break;
+            case 1: if (shut()) { x1 = x0; z1 = g + 4.6f; drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); } else if (m.carrier == m.all[0] || m.coming() && m.me == m.all[0]) { x1 = m.all[1].x; z1 = m.all[1].z; } else { x0 = m.all[1].x; z0 = m.all[1].z; x1 = -0.7f * s * -1; z1 = g; x1 = 0.9f * s; } break;
             case 2: if (m.carrier == m.all[0]) { x1 = 4.3f * s; z1 = g + 3.7f; } else return; break;
             case 3: x0 = m.all[0].x; z0 = m.all[0].z; x1 = U.mix(m.all[3].x, m.all[4].x, 0.4f); z1 = U.mix(m.all[3].z, m.all[4].z, 0.4f); drag = true; p.w.mark(0, x1, z1, 1.0f, 1.0f, handT, 0.08f, 0xFFC04A, 0.9f); break;
             case 4: x0 = m.all[0].x; z0 = m.all[0].z; x1 = m.px; z1 = m.pz; if (U.len(x1 - x0, z1 - z0) > 2.9f) return; break;

@@ -1,17 +1,23 @@
 package bone.game;
 
 import bone.gfx.Actor;
+import bone.sim.U;
 
-/** Remembers the last seconds, picture by picture, to look back at them. */
+/** Remembers the last seconds, picture by picture, to look back at them. Time is counted in sixtieths of a second, however many pictures the screen shows. */
 final class Reel {
-    private static final int LONG = 420, EACH = 13;
+    private static final int LONG = 1000, EACH = 13;
     private final float[][] film = new float[LONG][];
-    int now = -1, shot = -1;
+    private final float[] at = new float[LONG];
+    private int last = -1;
+    /** The time of the newest picture. */
+    float now = -1;
 
-    void keep(Actor[] a, float gl, float gr, int goal) {
-        now++;
-        float[] f = film[now % LONG];
-        if (f == null) f = film[now % LONG] = new float[a.length * EACH + 3];
+    void keep(Actor[] a, float gl, float gr, int goal, float dt) {
+        now += dt * 60;
+        last++;
+        at[last % LONG] = now;
+        float[] f = film[last % LONG];
+        if (f == null) f = film[last % LONG] = new float[a.length * EACH + 3];
         int i = 0;
         for (Actor c : a) {
             f[i++] = c.x;
@@ -33,11 +39,11 @@ final class Reel {
         f[i] = goal;
     }
 
-    /** Puts everybody where they were at picture p; between two pictures, between both places. Answers the gold in the net then. */
+    /** Puts everybody where they were at time p; between two pictures, between both places. Answers the gold in the net then. */
     float[] show(Actor[] a, float p) {
-        p = Math.max(Math.max(0, now - LONG + 2), Math.min(now - 0.01f, p));
-        int j = (int) p;
-        float t = p - j;
+        int old = Math.max(0, last - LONG + 1), j = last - 1;
+        while (j > old && at[j % LONG] > p) j--;
+        float a0 = at[j % LONG], a1 = at[(j + 1) % LONG], t = U.sat((p - a0) / Math.max(1e-3f, a1 - a0));
         float[] f = film[j % LONG], g = film[(j + 1) % LONG];
         int i = 0;
         for (Actor c : a) {
@@ -64,5 +70,5 @@ final class Reel {
         return new float[]{f[i], f[i + 1], f[i + 2]};
     }
 
-    int first() { return Math.max(0, now - LONG + 2); }
+    float first() { return at[Math.max(0, last - LONG + 1) % LONG]; }
 }

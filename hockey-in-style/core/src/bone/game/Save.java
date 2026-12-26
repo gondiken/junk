@@ -87,7 +87,7 @@ public final class Save {
                 else if (q[0].equals("line") && k < 3) line[k] = number(q, i, 0, 5, 0);
                 else if (q[0].equals("learnt") && k < learnt.length) learnt[k] = on;
                 else if (q[0].equals("passed") && k < passed.length) passed[k] = on;
-                else if (q[0].equals("advice") && k == 0) lastAdvice = number(q, i, -1, Coach.COUNT - 1, -1);
+                else if (q[0].equals("advice") && k == 0) lastAdvice = number(q, i, -1, 99, -1);
                 else if (q[0].equals("set")) {
                     if (k == 0) sound = on;
                     if (k == 1) music = on;

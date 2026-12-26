@@ -38,6 +38,11 @@ final class Puppet {
         return -1.0f * (1 - U.step(0.16f, 0.62f, t));
     }
 
+    private boolean fresh;
+
+    /** Put somewhere else: no gliding there. */
+    void placed() { fresh = true; }
+
     void move(Match m, float dt) {
         int side = s != null ? s.side : k.side;
         float t = m.tick / 120f, x = s != null ? s.x : k.x, z = s != null ? s.z : k.z, f = s != null ? s.face : k.face;
@@ -46,7 +51,8 @@ final class Puppet {
         // Each one takes a moment of its own to understand.
         float since = m.time - 0.12f - 0.5f * U.hash(n * 5 + m.goals.size());
         if (m.state == Match.PLAY && U.len(x - wasX, z - wasZ) > 0.8f && (wasX != 0 || wasZ != 0)) { farX += wasX - x; farZ += wasZ - z; }
-        if (m.state == Match.DRAW) farX = farZ = 0;
+        if (m.state == Match.DRAW || fresh) farX = farZ = 0;
+        fresh = false;
         if (m.state == Match.DRAW && m.time < 0.03f) { topple = wave = hop = leanX = leanZ = arm = armUp = 0; }
         wasX = x;
         wasZ = z;

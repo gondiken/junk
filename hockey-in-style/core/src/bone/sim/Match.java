@@ -85,6 +85,8 @@ public final class Match {
     // A flick made before the puck has come.
     public float readyX, readyZ, readyHard, ready;
     public boolean readyTap;
+    /** Where on their goal line a swipe made before the pass arrives is meant to go; the puck may be met a little earlier or later. */
+    private float readyGoal;
 
     private final float[] n = new float[2];
     public int seed;
@@ -271,18 +273,28 @@ public final class Match {
     /** How a puck slows: hardly on black ice, a lot in the white scrapings. */
     static float drag(float v, float white) { return 0.7f + 0.07f * v + white * (45 + 0.9f * v); }
 
-    public void pass(Skater from, Skater to, float speed) {
-        if (carrier != from) return;
-        speed *= from.kind.pass;
-        boolean lt = from.kind == Kind.QUEEN;
+    private float leadX, leadZ;
+
+    /** Where a pass has to go so that it meets somebody who is moving. */
+    private void lead(Skater to, float speed, boolean light) {
         float tx = to.bladeX(), tz = to.bladeZ();
         for (int i = 0; i < 4; i++) {
-            float t = Math.min(1.3f, travel(px, pz, tx, tz, speed, lt));
+            float t = Math.min(1.3f, travel(px, pz, tx, tz, speed, light));
             tx = to.x + to.vx * t * 0.85f + U.sin(to.face) * 0.6f;
             tz = to.z + to.vz * t * 0.85f + U.cos(to.face) * 0.6f;
             tx = U.clamp(tx, -rink.w + 0.8f, rink.w - 0.8f);
             tz = U.clamp(tz, -rink.l + 0.8f, rink.l - 0.8f);
         }
+        leadX = tx;
+        leadZ = tz;
+    }
+
+    public void pass(Skater from, Skater to, float speed) {
+        if (carrier != from) return;
+        speed *= from.kind.pass;
+        boolean lt = from.kind == Kind.QUEEN;
+        lead(to, speed, lt);
+        float tx = leadX, tz = leadZ;
         passWhite = lt ? 0 : rink.white(px, pz, tx, tz);
         // Uphill a little, so that the slope brings it there.
         float roll = Math.min(1.3f, travel(px, pz, tx, tz, speed, lt));
@@ -415,6 +427,8 @@ public final class Match {
             readyZ = dz;
             readyHard = hard;
             readyTap = false;
+            float line = keeper[1].line(rink), cross = dz < 0 ? me.x + dx * (line - me.z) / dz : 99;
+            readyGoal = Math.abs(cross) < Rink.MOUTH + 1 && me.z - line < 13 ? cross : 99;
             ready = 1.4f;
             return;
         }
@@ -429,6 +443,36 @@ public final class Match {
         } else if (carrier == null && d < 3.0f && (ex * dx + ez * dz) / Math.max(d, 1e-4f) > 0.7f) { dx = ex / d; dz = ez / d; }
         lunge(me, dx, dz);
     }
+
+    /** Less room than this between a pass and the nearest rival, and it will probably be cut out. */
+    public static final float FREE = 0.6f;
+
+    /** Metres to spare past the rivals for a pass from where the puck is to s, on this ice, with each of them stepping in as fast as he can. */
+    public float room(Skater s) {
+        Skater c = carrier;
+        if (c == null) return 3;
+        float speed = 17 * c.kind.pass, worst = 3, t = 0, v = speed;
+        boolean lt = c.kind == Kind.QUEEN;
+        lead(s, speed, lt);
+        float dx = leadX - px, dz = leadZ - pz, d = Math.max(0.1f, U.len(dx, dz));
+        int k = Math.max(4, (int) (d / 0.5f));
+        for (int i = 1; i <= k; i++) {
+            float x = px + dx * i / k, z = pz + dz * i / k, dt = d / k / v;
+            v -= drag(v, lt ? 0 : rink.white(x, z)) * dt;
+            t += dt;
+            if (v < 2) return -1;
+            for (Skater o : all) {
+                if (o.side == c.side || !o.free() || t < 0.05f) continue;
+                float reach = (o.speed() < 4.5f ? SR : 0.80f) * (v > 15 ? 0.82f : 1) * o.kind.reach, step = Math.max(0, t - 0.12f);
+                worst = Math.min(worst, U.len(o.x + o.vx * t - x, o.z + o.vz * t - z) - reach - 4 * step * step * o.fit);
+            }
+            for (float[] q : rink.rocks) worst = Math.min(worst, U.len(q[0] - x, q[1] - z) - q[2] - 0.1f);
+        }
+        return worst;
+    }
+
+    /** Whether a pass to s will probably get there. */
+    public boolean free(Skater s) { return room(s) >= FREE; }
 
     /** The pass on its way is meant for the skater under the finger. */
     public boolean coming() { return state == PLAY && carrier == null && goingTo != null && goingTo == me; }
@@ -791,7 +835,11 @@ public final class Match {
         if (ready > 0 && c == me) {
             ready = 0;
             if (readyTap) { Skater m = all[(int) readyX]; if (m != c && m.out <= 0) pass(c, m, 17); }
-            else play(c, readyX, readyZ, readyHard, true);
+            else {
+                float dx = readyX, dz = readyZ, line = keeper[1].line(rink);
+                if (readyGoal < 90) { dx = readyGoal - px; dz = line - pz; float l = Math.max(1e-4f, U.len(dx, dz)); dx /= l; dz /= l; }
+                play(c, dx, dz, readyHard, true);
+            }
         }
     }
 

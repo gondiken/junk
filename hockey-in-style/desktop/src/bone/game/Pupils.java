@@ -90,7 +90,8 @@ public final class Pupils {
                 float s = m.all[1].x > 0 ? 1 : -1;
                 Skater to = m.all[1];
                 if (l == 2) to = m.rink.white(m.px, m.pz, m.all[1].x, m.all[1].z) < m.rink.white(m.px, m.pz, m.all[2].x, m.all[2].z) ? m.all[1] : m.all[2];
-                if (mine && me == m.all[0] && wait < -lag) { wait = 0; if (debug) System.out.printf("white %.2f to %.1f from %.1f %.1f%n", m.rink.white(m.px, m.pz, to.x, to.z), to.x, m.px, m.pz); m.flick(to.x - m.px, to.z - m.pz, 0.5f); }
+                if (l == 1 && mine && me == m.all[0] && !m.free(m.all[1])) { steer(m, 0, -1); wait = Math.max(wait, -0.1f); }
+                else if (mine && me == m.all[0] && wait < -lag) { wait = 0; if (debug) System.out.printf("white %.2f to %.1f from %.1f %.1f%n", m.rink.white(m.px, m.pz, to.x, to.z), to.x, m.px, m.pz); m.flick(to.x - m.px, to.z - m.pz, 0.5f); }
                 else if (me != m.all[0]) {
                     if (who == 0 && m.coming() && m.ready <= 0) m.flick(Math.signum(me.x) * 0.95f - me.x, g - me.z, 0.7f);
                     else if (mine && wait < -0.45f) { wait = 0; m.flick(Math.signum(me.x) * 0.95f - m.px, g - m.pz, 0.7f); }
