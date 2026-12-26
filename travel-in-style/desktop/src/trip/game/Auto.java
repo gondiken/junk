@@ -56,8 +56,8 @@ public final class Auto {
     public void act() {
         App.Beat b = a.now;
         // At the wheel: gas between the talks, and all the way to a jump; the horn when somebody is in the way.
-        boolean fly = b instanceof App.Leap && ((App.Leap) b).up, talk = b instanceof App.Say;
-        gas(a.page == null && a.motor.on && !fly && !talk && b != null && !(b instanceof App.Arrive) && !who.equals("random"));
+        boolean fly = b instanceof App.Leap && ((App.Leap) b).up, talk = b instanceof App.Say && !((App.Say) b).asking;
+        gas(a.page == null && a.motor.on && !fly && !(b instanceof App.Say) && b != null && !(b instanceof App.Arrive) && !who.equals("random"));
         if (a.page == null && a.motor.on && !fly) for (Motor.Beast q : a.motor.beasts) if (!q.off && q.x > a.w.travelled + 900 && q.x - a.w.travelled < 1700) { gas(false); press("toot"); run(4); return; }
         if (b instanceof App.Leap && !fly || a.motor.on && talk) { run(8); return; }
         if (a.page != null || b == null || b.done) { run(3); return; }

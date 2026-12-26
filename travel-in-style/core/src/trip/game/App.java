@@ -177,7 +177,7 @@ public final class App {
             while ((now == null || now.done) && guard++ < 40) { now = beats.pollFirst(); if (now == null) break; now.start(); }
             if (now != null) { now.age += dt; now.step(dt); }
             motor.step(dt);
-            w.climb += ((motor.on ? w.high : 0) - w.climb) * Math.min(1, dt * 6);
+            if (!(now instanceof Leap && ((Leap) now).up)) w.climb += ((motor.on ? w.high : 0) - w.climb) * Math.min(1, dt * 6);
             if (motor.on && !(now instanceof Leap && ((Leap) now).up) && w.tzoom < 0.99f) w.ride(eye());
             w.shake = Math.max(0, w.shake - dt * 22);
             w.step(dt);
@@ -876,7 +876,7 @@ public final class App {
                     up = true; run = Math.max(0, Math.min(1, (motor.v - 700) / 1000)); over = 0; from = w.high; tall = 900 + 700 * run; dist = 5200; tilt0 = w.tilt; motor.on = false; motor.air = true;
                     w.bumps.clear(); w.wide(); sound.play(Sound.WHEE, 0.8f, 0.9f + 0.2f * run, 0); sound.play(Sound.HELP, 0.4f, 1.3f, 0); p.tick(0.8f); w.vloose = 7;
                     for (World.Body b : everybody()) b.mood = "wow";
-                    hint = null; if (run > 0.75f) hint("What a jump! Plenty of time.", false);
+                    hint = null; if (run > 0.75f && save.taught.contains("leap")) hint("What a jump! Plenty of time.", false);
                 }
                 return;
             }
@@ -889,7 +889,7 @@ public final class App {
             over += dt / time * slow;
             float u = Math.min(1, over);
             w.speed = u < 0.1f || u > 0.92f ? 900 : 260;
-            w.high = from * (1 - u) + tall * 4 * u * (1 - u); w.climb += (w.high - w.climb) * Math.min(1, dt * 12);
+            w.high = from * (1 - u) + tall * 4 * u * (1 - u); w.climb += (Math.max(0, w.high - 150) - w.climb) * Math.min(1, dt * 12);
             w.tilt = tilt0 * Math.max(0, 1 - u * 9) + 0.045f * (float) Math.sin(App.this.time * 0.9f) - 0.13f * Math.max(0, (u - 0.85f) / 0.15f);
             float a = Math.min(1, Math.min(u * 9, (1 - u) * 14)); for (World.Body b : everybody()) { if (!b.out) b.air = a; if (u > 0.08f && b.mood.equals("wow") && age > 1) b.calm(); }
             w.driver.air = 0; w.loose = a * 1.15f; w.vloose = 0;
@@ -913,6 +913,7 @@ public final class App {
                 super.draw();
                 // The landing comes nearer: a strip that gets shorter.
                 float x0 = 40, x1 = ink.W - 40, y = ink.H - bottom - 26, u = 1 - Math.min(1, over); ink.bar((x0 + x1) / 2, y, x1 - x0, 22, 8, 0, 0x17132a, 0.7f); ink.bar(x0 + (x1 - x0) * u / 2, y, (x1 - x0) * u, 14, 5, 0, u < 0.2f ? RED : GOLD, 1);
+                float hx = ink.W - 150, wd = ink.wide(Ink.TITLE, 40, "Land"); ink.bar(hx, y - 62, wd + 36, 58, 6, -0.02f, INK, 1); ink.middle(Ink.TITLE, 40, "Land", hx, y - 48, PAPER, 1);
                 if (!save.taught.contains("leap") && !moved1 && over > 0.12f) { World.Body b = w.body(t.seat[1] >= 0 ? t.seat[1] : first1()); if (b != null) { float[] h = w.head(b); float q = this.age % 1.6f; ink.mid(w.parts, "finger", h[0] + 40 + (q > 0.4f ? (q - 0.4f) * 190 : 0), h[1] + 120, 1.1f, -0.2f); } title("Swap seats now!"); }
                 return;
             }
@@ -920,7 +921,7 @@ public final class App {
             float d = lip() - w.travelled - 900; if (d < 5200) title(motor.gas ? "Faster!" : "Hold! Big jump!");
         }
         int first1() { for (int q : t.seat) if (q >= 0) return q; return t.EMIL; }
-        void title(String s) { float y = ink.H * 0.27f, k = 1 + 0.04f * (float) Math.sin(App.this.time * 12), z = 96 * k, wd = ink.wide(Ink.TITLE, z, s); ink.bar(ink.W / 2, y, wd + 90, 150, 12, -0.03f, 0x17132a, 1); ink.bar(ink.W / 2, y - 4, wd + 66, 122, 8, -0.03f, RED, 1); ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 34, PAPER, 1); }
+        void title(String s) { float y = up ? Math.max(slotY() + 150, w.busY() + w.climb - 110) : ink.H * 0.27f, k = 1 + 0.04f * (float) Math.sin(App.this.time * 12), z = 96 * k, wd = ink.wide(Ink.TITLE, z, s); ink.bar(ink.W / 2, y, wd + 90, 150, 12, -0.03f, 0x17132a, 1); ink.bar(ink.W / 2, y - 4, wd + 66, 122, 8, -0.03f, RED, 1); ink.middle(Ink.TITLE, z, s, ink.W / 2, y + 34, PAPER, 1); }
         float[] press() { return null; }
     }
 
@@ -1235,7 +1236,7 @@ public final class App {
         final String to = t.at(t.place + 1, t.way[t.place + 1]);
         for (int i = t.driven; i < n; i++) {
             if (i > 0) { then(new Do() { void run() { nudge(); } }); then(new Leap()); }
-            else if (t.place == 0 || story.road[t.place].equals("tunnel")) then(new Seats(new int[0], false, story.road[t.place].equals("tunnel")));
+            else if (story.road[t.place].equals("tunnel")) then(new Leap()); else if (t.place == 0) then(new Seats(new int[0], false, false));
             then(new Drive(i, n, to));
         }
         then(new Do() { void run() { t.place++; t.driven = 0; go(false); } });

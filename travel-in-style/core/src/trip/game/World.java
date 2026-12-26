@@ -345,7 +345,7 @@ public final class World {
     /** The edge of a ramp between two places in the picture, or the second of them. */
     private float lip(float x, float to) { for (int i = 0; i < bumps.size(); i++) { Bump b = bumps.get(i); if (b.kind == RAMP) { float e = b.x + b.len * 0.72f - travelled - pan; if (e > x + 0.02f && e < to) to = e; } } return to; }
     /** The hills without the sharp edges of ramps. */
-    private float soft(float x) { return (rise(x + travelled + pan - 160) + rise(x + travelled + pan) + rise(x + travelled + pan + 160)) / 3; }
+    private float soft(float x) { float h = 0; for (int i = -4; i <= 4; i++) h += rise(x + travelled + pan + i * 130); return h / 9; }
 
     public void draw(Gl gl) {
         ink.shineBy = Math.max(0, ink.shineBy);
