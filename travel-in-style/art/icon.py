@@ -35,11 +35,11 @@ def bus():
     for (x, y), n, m, t in (((66, 78), 'ruth', 'glad', 0), ((282, 78), 'sami', 'glad', 0), ((498, 78), 'ida', 'glad', 0), ((66, 366), 'emil', 'glad', 0), ((282, 366), 'goat', 'calm', 0), ((498, 366), 'you', 'glad', 1)):
         h = P.headof(n, t, m).image()
         b = h.getchannel('A').getbbox(); h = h.crop(b)
-        z = 196 * k / h.width if n != 'goat' else 186 * k / h.width
+        z = min(196 * k / h.width, (222 if y < 300 else 186) * k / h.height)
         h = h.resize((round(h.width * z), round(h.height * z)), Image.LANCZOS)
         hh = 198 if y < 300 else 182
         layer = Image.new('RGBA', im.size)
-        layer.paste(h, (round((x + 93) * k - h.width / 2), round((y + 22) * k)), h)
+        layer.paste(h, (round((x + 93) * k - h.width / 2), round((y + (18 if y < 300 else 8)) * k)), h)
         mask = Image.new('L', im.size, 0); mask.paste(255, (round((x + 5) * k), round((y + 5) * k), round((x + 181) * k), round((y + hh - 5) * k)))
         im.paste(layer, (0, 0), Image.composite(layer.getchannel('A'), Image.new('L', im.size, 0), mask))
     f = Sheet(760, 720)
@@ -51,8 +51,8 @@ def bus():
 
 def main(res):
     o = back().convert('RGBA').resize((S, S), Image.LANCZOS)
-    b = bus().resize((round(760 * .97), round(720 * .97)), Image.LANCZOS)
-    big = Image.new('RGBA', (S, S)); big.alpha_composite(b, ((S - b.width) // 2 - 6, 176))
+    b = bus().resize((round(760 * .93), round(720 * .93)), Image.LANCZOS)
+    big = Image.new('RGBA', (S, S)); big.alpha_composite(b, ((S - b.width) // 2 - 6, 196))
     o.alpha_composite(big.rotate(8, Image.BICUBIC, center=(S / 2, 560)))
     o = o.convert('RGB')
     for n, d in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)):
