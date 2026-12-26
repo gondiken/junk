@@ -62,7 +62,7 @@ final class Drill {
     boolean touch(int who) {
         int w = a.d.why; boolean good = who == 0 && (kind == MISS ? w == Duel.MISSED : kind == FAKE ? w == Duel.FOOLED : kind == ROOM ? w == Duel.CORNERED || w == Duel.EDGE : w == Duel.PARRIED);
         if (good) { got++; flaws = 0; idle = 0; say(kind == MISS ? "I missed!" : kind == FAKE ? "I fell for it!" : kind == ROOM ? "Cornered!" : "Well parried!", 1.4f); a.sound.good(); }
-        else { flaws++; say(who == 1 && w != Duel.STOOD && w != Duel.BACKED && w != Duel.LATE ? w == Duel.LINE ? "Swipe down: low" : w == Duel.DOWN ? "Tap: high" : w == Duel.EDGE ? "Stay on the shelf" : Why.words(w, 1, "I") : who == 0 ? kind == MISS ? "Make me miss" : kind == FAKE ? "Fool me" : kind == ROOM ? "Corner me first" : "Parry me first" : who == 2 ? "Both lunged" : kind == MISS ? "Step back sooner" : kind == LOW ? "Swipe down sooner" : kind == PARRY ? "Tap sooner" : "Mind my point", 1.4f); }
+        else { flaws++; say(who == 1 && w != Duel.STOOD && w != Duel.BACKED && w != Duel.LATE && w != Duel.TARDY ? w == Duel.LINE ? "Swipe down: low" : w == Duel.DOWN ? "Tap: high" : w == Duel.EDGE ? "Stay on the shelf" : Why.words(w, 1, "I") : who == 0 ? kind == MISS ? "Make me miss" : kind == FAKE ? "Fool me" : kind == ROOM ? "Corner me first" : "Parry me first" : who == 2 ? "Both lunged" : kind == MISS ? "Step back sooner" : kind == LOW ? "Swipe down sooner" : kind == PARRY ? "Tap sooner" : "Mind my point", 1.4f); }
         return good;
     }
     void draw(Stage s, float dt) {

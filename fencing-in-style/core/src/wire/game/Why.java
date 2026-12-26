@@ -15,6 +15,7 @@ final class Why {
             case Duel.EARLY: return they + " parried early";
             case Duel.LINE: return they + " guarded high";
             case Duel.DOWN: return they + " guarded low";
+            case Duel.TARDY: return they + " parried late";
             case Duel.LATE: return mine ? name + " was slow" : name + " was first";
             case Duel.CORNERED: return mine ? name + " was cornered" : "You were cornered";
             case Duel.HOPPED: return mine ? "Caught " + name + " hopping" : "Caught you hopping";
@@ -26,7 +27,7 @@ final class Why {
         }
     }
     /** Touches that were made by an idea. The others met somebody slow or asleep, and a better rival will not give them. */
-    static boolean earned(int why) { return why != Duel.LATE && why != Duel.STOOD && why != Duel.BACKED && why != Duel.BOTH; }
+    static boolean earned(int why) { return why != Duel.LATE && why != Duel.STOOD && why != Duel.TARDY && why != Duel.BACKED && why != Duel.BOTH; }
     static int lesson(int why) {
         switch (why) { case Duel.PARRIED: return Drill.FAKE; case Duel.MISSED: case Duel.WALKED: case Duel.BACKED: return Drill.MISS; case Duel.LINE: return Drill.LOW; case Duel.DOWN: return Drill.PARRY; case Duel.CORNERED: case Duel.EDGE: case Duel.HOPPED: return Drill.ROOM; default: return Drill.PARRY; }
     }

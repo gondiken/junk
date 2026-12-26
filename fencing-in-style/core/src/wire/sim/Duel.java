@@ -27,7 +27,7 @@ public final class Duel {
     public final int[] thought = {0, 0}; private final int[] fakes = {0, 0};
     /** Why the last touch landed, seen from the one who was touched, and since when that was so. */
     public int why = -1; public double whyAt;
-    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, DOWN = 13, WHYS = 14;
+    public static final int PARRIED = 0, MISSED = 1, FOOLED = 2, EARLY = 3, LINE = 4, LATE = 5, CORNERED = 6, HOPPED = 7, STOOD = 8, BOTH = 9, EDGE = 10, WALKED = 11, BACKED = 12, DOWN = 13, TARDY = 14, WHYS = 15;
     private final double[] sinceAct = {0, 0}, feinted = {-9, -9}, came = {-9, -9}, went = {-9, -9}, moved = {-9, -9};
     public Watcher watch;
     private final int[] was = {0, 0};
@@ -109,7 +109,7 @@ public final class Duel {
         switch (b.act) {
             case Fencer.OPEN: why = PARRIED; break;
             case Fencer.RECOVER: why = MISSED; break;
-            case Fencer.PARRY: if (b.covers()) { why = b.line == Fencer.LOW ? DOWN : LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
+            case Fencer.PARRY: if (b.covers() && b.line == a.line) why = TARDY; else if (b.covers()) { why = b.line == Fencer.LOW ? DOWN : LINE; whyAt = clock; } else why = feinted[who] > sinceAct[i] - 0.45 && feinted[who] - sinceAct[i] < 0.6 ? FOOLED : EARLY; break;
             case Fencer.HOP: why = HOPPED; break;
             case Fencer.WIND: case Fencer.THRUST: why = LATE; whyAt = Math.max(whyAt, sinceAct[who]); break;
             default: why = a.riposte ? PARRIED : room < 0.30f ? CORNERED : clock - feinted[who] < 1.1 && moved[i] > feinted[who] - 0.45 ? FOOLED : b.v * b.dir > 0.25f ? WALKED : went[i] > clock - 0.45 && went[i] >= came[i] ? BACKED : came[i] > clock - 0.30 ? WALKED : STOOD; whyAt = why == FOOLED ? feinted[who] : sinceAct[who];

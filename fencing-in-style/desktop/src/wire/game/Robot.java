@@ -6,7 +6,7 @@ import wire.sim.*;
 /** Players of different kinds, for checking that thought wins and habit does not. */
 final class Robot {
     static final String[] KINDS = {"still", "tap", "stab", "walkstab", "hopstab", "mash", "onlyparry", "stabtap", "misser", "faker", "presser", "learner", "beginner", "thinker", "good"};
-    static final String[] WHY = {"parried", "missed", "fooled", "early", "line", "late", "cornered", "hopped", "stood", "both", "edge", "walked", "backed", "down"};
+    static final String[] WHY = {"parried", "missed", "fooled", "early", "line", "late", "cornered", "hopped", "stood", "both", "edge", "walked", "backed", "down", "tardy"};
     final String kind; final Duel d; final Fencer me, it; final Random r; double next, act; int saw = -1; double seen = -1, react; int phase;
     double parryAt = -1, goAt = -1; int parryLine; float feet = 0.3f; double feetAt; boolean feinting; double againAt = -1;
     Robot(String k, Duel d, int side, long seed) { kind = k; this.d = d; me = d.f[side]; it = d.f[1 - side]; r = new Random(seed); }
