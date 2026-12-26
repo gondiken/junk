@@ -52,7 +52,7 @@ final class After {
         }
         u.line(x + 12, a + 1, x + 220, a + 1, 2, 0xC9A46A, 0xE8CF9C);
         u.text("Stars", x + 27, a + 4, 13, Panel.INK, 0);
-        for (int i = 0; i < n; i++) u.text("" + w.p[i].stars, x + 98 + col * (i + 0.5f), a + 4, 14, i == w.winner ? Panel.RED : Panel.INK, 1);
+        for (int i = 0; i < n; i++) u.text("" + w.p[i].stars, x + 98 + col * (i + 0.5f), a + 4, n > 4 ? 11 : 14, i == w.winner ? Panel.RED : Panel.INK, 1);
         a += 23;
         String why;
         int d = Math.abs(me[far] - it[far]);

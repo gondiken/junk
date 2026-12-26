@@ -79,7 +79,7 @@ final class Panel {
         u.mat(x + 170, y, 64, 21, w.turn >= w.last() - 5 || w.stop > 0 ? 0xD93A2A : EDGE, Look.PAPER, 1);
         u.icon("hourglass", x + 180, y + 10.5f, 14, null);
         u.text(w.turn + "", x + 188, y + 3, 13, INK, 0);
-        u.text("of " + w.last(), x + 230, y + 6, 9, SOFT, 2);
+        u.text("of " + w.last(), x + 231, w.last() > 99 ? y + 7 : y + 6, w.last() > 99 ? 7.5f : 9, SOFT, 2);
         int[] f = w.fair();
         if (f != null && f[1] - w.turn <= 5 && t.page == Table.NONE && t.phase == Table.PLAY && t.banners.isEmpty()) {
             boolean ahead = true;
@@ -246,7 +246,7 @@ final class Panel {
             u.icon(Say.icon(w, at, k), bx + 15.5f, by + 13 + (d ? 1 : 0), 23, Say.team(w, 0));
             int c = w.cost(0, at, k) - (w.plan[at] == k ? w.done[at] : 0);
             boolean can = c <= w.p[0].threads;
-            u.text("" + c, bx + 17, by + 23 + (d ? 1 : 0), 9, can ? INK : 0xA04A3A, 2);
+            u.text("" + c, bx + 18, by + (c > 99 ? 24 : 23) + (d ? 1 : 0), c > 99 ? 7.5f : 9, can ? INK : 0xA04A3A, 2);
             u.icon("thread", bx + 22, by + 29 + (d ? 1 : 0), 8, null);
         }
         if (!one) return y;
