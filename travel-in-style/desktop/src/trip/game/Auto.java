@@ -29,8 +29,13 @@ public final class Auto {
     public Trip trip() { return a.t; }
     public World world() { return a.w; }
     public boolean ended() { return a.page instanceof App.Post; }
+    public void start(int part) { while (a.covered()) { try { Thread.sleep(5); } catch (InterruptedException e) { } frame.run(); } a.page = null; if (part == 1 && a.save.past.isEmpty()) a.save.past = " ruth A hana B otto A "; a.beats.clear(); a.now = null; a.begin(part); }
+    public boolean canResume() { return !a.save.trip.isEmpty(); }
+    public int cards() { return a.save.cards.size(); }
     public void go(String p) { a.page = p.equals("menu") ? a.new Menu() : p.equals("album") ? a.new Album(null) : p.equals("tips") ? a.new Tips(null) : null; }
 
+    /** Reads as fast as it can. */
+    public boolean hurry;
     void run(int n) { for (int i = 0; i < n; i++) frame.run(); }
     public void tap(float x, float y) { float k = a.ink.k; a.touch(App.DOWN, 0, x * k, y * k); run(3); a.touch(App.UP, 0, x * k, y * k); run(2); }
     public void drag(float x0, float y0, float x1, float y1) {
@@ -53,7 +58,7 @@ public final class Auto {
         if (b instanceof App.Say) {
             App.Say s = (App.Say) b;
             if (s.asking) { run(20); float[] p = s.press(); if (p != null) tap(p[0], p[1]); }
-            else { run(40 + s.letters() * 2); if (a.now == b) tap(500, 900); }
+            else { run(hurry ? 22 : 40 + s.letters() * 2); if (hurry && a.now == b) { tap(500, 900); run(8); } if (a.now == b) tap(500, 900); }
             return;
         }
         float[] p = b.press();

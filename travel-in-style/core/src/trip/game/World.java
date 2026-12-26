@@ -153,7 +153,7 @@ public final class World {
     }
     private float small(Body b) { return b.who == story.who("sami") ? 0 : 0; }
     private boolean goat(Body b) { return b.who == story.who("goat"); }
-    public float camX() { return zoom <= 1.001f ? 0 : ink.W / 2 - fx * zoom; }
+    public float camX() { return zoom <= 1.001f ? 0 : Math.max(ink.W - 1.55f * ink.W * zoom, Math.min(0.55f * ink.W * zoom, ink.W / 2 - fx * zoom)); }
     public float camY() { return zoom <= 1.001f ? 0 : Math.max(ink.H - ink.H * zoom, Math.min(0, ink.H * 0.52f - fy * zoom)); }
     /** Back from the screen to design points. */
     public float inX(float x) { return (x - camX()) / zoom; }

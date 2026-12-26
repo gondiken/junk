@@ -105,6 +105,14 @@ public final class Ink {
         b.corner(X(x + c * x1 - s * y1), Y(y + s * x1 + c * y1), u1, v1);
         b.corner(X(x + c * x0 - s * y1), Y(y + s * x0 + c * y1), u0, v1);
     }
+    /** Plain colour from edge to edge. */
+    public void fill(Pic p, float x0, float y0, float x1, float y1) {
+        if (!p.ready() || x1 <= x0 || y1 <= y0) return;
+        float[] f = p.part("square");
+        float u = (f[0] + f[2] / 2) / p.w, v = (f[1] + f[3] / 2) / p.h;
+        with(plain, p.texture);
+        b.box(X(x0), Y(y0), X(x1), Y(y1), u, v, u, v);
+    }
     /** A cut-out with its middle at x, y. */
     public void mid(Pic p, String n, float x, float y, float s, float turn) { if (!p.ready()) return; float[] f = p.part(n); part(p, n, x, y, f[6] / 2, f[7] / 2, s, s, turn); }
 

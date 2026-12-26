@@ -9,6 +9,11 @@ public final class DesktopGl implements Gl {
     /** Leaves out drawing on the screen while time is only being moved on. */
     public boolean skip;
     private boolean screen = true;
+    /** Clears to a loud pink, so that holes in the picture can be counted. */
+    public boolean pink;
+    /** The phone allows graphics calls only while a frame is drawn; anything else is a fault. */
+    public boolean open = true;
+    private void check() { if (!open) throw new IllegalStateException("graphics outside a frame"); }
 
     public DesktopGl(int w, int h) {
         System.load(System.getProperty("trip.shim"));
@@ -55,10 +60,10 @@ public final class DesktopGl implements Gl {
     public void use(int p) { useP(p); }
     public void set4(int l, float a, float b, float c, float d) { if (l >= 0) u4(l, a, b, c, d); }
     public void setSampler(int l, int u) { u1i(l, u); }
-    public int texture(int w, int h, byte[] d, boolean m) { return tex(w, h, d, m); }
+    public int texture(int w, int h, byte[] d, boolean m) { check(); return tex(w, h, d, m); }
     public int[] target(int w, int h) { int[] o = new int[2]; targ(w, h, o); intoT(-1, 0, 0); return o; }
     public void delete(int[] t) { delT(t[0], t[1]); }
-    public void deleteTexture(int t) { delTex(t); }
+    public void deleteTexture(int t) { check(); delTex(t); }
     public int fine(int w, int h) { return fineT(w, h); }
     public void pour(int t, int w, int y, int rows, short[] d) { pourT(t, w, y, rows, d); }
     public void renew(int t, int w, int h, byte[] d) { renewT(t, w, h, d); }
@@ -66,6 +71,6 @@ public final class DesktopGl implements Gl {
     public void repeat(int t) { rep(t); }
     public void bind(int u, int t) { bindT(u, t); }
     public void into(int f, int w, int h) { screen = f < 0; intoT(f, w, h); }
-    public void clear(float r, float g, float b, float a) { if (!skip || !screen) clr(r, g, b, a); }
-    public void quads(int[] d, int n) { if (!skip || !screen) quad(d, n); }
+    public void clear(float r, float g, float b, float a) { check(); if (pink) { r = b = a = 1; g = 0; } if (!skip || !screen) clr(r, g, b, a); }
+    public void quads(int[] d, int n) { check(); if (!skip || !screen) quad(d, n); }
 }
