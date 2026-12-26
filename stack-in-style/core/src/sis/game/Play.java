@@ -65,7 +65,7 @@ public final class Play extends Scene implements Pile.Listener {
         rnd = new Random(s.index < 0 ? System.nanoTime() : s.index * 977L + a.save.get("tries" + s.index, 0) * 31L);
         pile = new Pile(a.art.kinds, s.base, n);
         pile.seats = Math.min(3, s.seats + a.save.get("tries" + s.index, 0) / 2);
-        ribbonAt = s.ribbon - 0.12f * Math.min(4, a.save.get("tries" + s.index, 0));
+        ribbonAt = s.ribbon - 0.07f * Math.min(4, a.save.get("tries" + s.index, 0));
         // Losing makes the rivals a little less steady the next time, up to a point.
         soften = Math.min(4, a.save.get("tries" + s.index, 0));
         bell = s.bells.clone();
@@ -461,12 +461,15 @@ public final class Play extends Scene implements Pile.Listener {
     /** A few steps in each frame, so that the finger is never held up. */
     private void foresee() {
         if (forecast == null) forecast = new Pile.Forecast(pile, held, hx, hy, ha);
-        if (!forecast.run(14)) return;
-        ways.clear(); peekers = forecast.woken(ways); forecast = null;
+        boolean known = forecast.run(18);
+        if (!known && !forecast.landed()) return;
+        ways.clear(); peekers = forecast.woken(ways);
+        if (known) forecast = null;
     }
     private void blind() { peeking = false; peekers.clear(); ways.clear(); forecast = null; }
     /** Where those awake would go if they jumped now: worked out once a turn, for each by its place in line. */
     private boolean traced;
+    private float tracedAt;
     private final HashMap<Integer, float[]> leaps = new HashMap<Integer, float[]>();
     private int gentle;
     private float dt0;
@@ -475,11 +478,15 @@ public final class Play extends Scene implements Pile.Listener {
     /** Where one that is awake will jump: an arc of dots running outwards; paler while it is only about to be woken. */
     private void path(Body o, int way, float strong) {
         int key = o.order * 2 + (way > 0 ? 1 : 0); float[] w = leaps.get(key);
-        if (!traced && (w == null || Math.abs(w[0] - o.x) + Math.abs(w[1] - o.y) > 0.12f)) { traced = true; w = pile.way(o, way); leaps.put(key, w); }
+        if (!traced && (w == null || Math.abs(w[0] - o.x) + Math.abs(w[1] - o.y) > 0.12f || pile.phase == Pile.MOVING && t - tracedAt > 0.2f)) { traced = true; tracedAt = t; w = pile.way(o, way); leaps.put(key, w); }
         if (w == null) return;
         float r = o.shape.reach, y0 = 0.55f * r + 0.15f;
-        for (int i = 0; i < 6; i++) {
-            float q = (i + t * 1.5f % 1) / 6, at = q * (w.length / 2 - 1.01f); int n = (int) at; float f = at - n;
+        // One that is hemmed in gets a short trail of few dots.
+        float far = 0;
+        for (int i = 2; i < w.length; i += 2) far += Math.abs(w[i] - w[i - 2]) + Math.abs(w[i + 1] - w[i - 1]);
+        int dots = Math.max(2, Math.min(6, Math.round(far / 0.28f)));
+        for (int i = 0; i < dots; i++) {
+            float q = (i + t * 1.5f % 1) / dots, at = q * (w.length / 2 - 1.01f); int n = (int) at; float f = at - n;
             float x = w[2 * n] + (w[2 * n + 2] - w[2 * n]) * f, y = w[2 * n + 1] + (w[2 * n + 3] - w[2 * n + 1]) * f + y0;
             float a = Math.min(1, 6 * q) * Math.min(1, 5 * (1 - q)) * strong, z = (0.07f + 0.055f * q) * u * Math.max(0.75f, zoom);
             d.bead(px(x), py(y), z * 1.38f, 0xfdf3dc, a);

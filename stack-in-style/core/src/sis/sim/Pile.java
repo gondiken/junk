@@ -244,7 +244,10 @@ public final class Pile {
             p.drop(kind, x, y, a);
         }
         /** True once it is known. */
-        public boolean run(int n) { while (n-- > 0 && steps < 150 && p.phase == MOVING) { p.step(); steps++; } return steps >= 150 || p.phase != MOVING; }
+        public boolean run(int n) { while (n-- > 0 && !done()) { p.step(); steps++; } return done(); }
+        private boolean done() { return steps >= 300 || p.phase == READY || p.phase == OVER; }
+        /** The drop itself is worked out; what jumping ones do to the others may still follow. */
+        public boolean landed() { return p.phase != MOVING; }
         /** Those that would wake; their side is in ways. */
         public ArrayList<Body> woken(ArrayList<Integer> ways) {
             ArrayList<Body> w = new ArrayList<Body>();

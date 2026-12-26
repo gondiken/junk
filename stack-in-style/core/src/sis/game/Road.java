@@ -60,7 +60,7 @@ public final class Road {
         solo(BELL, ME, ANIMAL, TO, 3.4, EL, WH, BE, PI, CR, CA, RA),
         duel(ME, COAT, PI, set(EL, PI, CR, TO, BE, CA, TO), PEAR, ST, 4, .10, .6),
         solo(ALL, ME, COAT, CA, 0, CR, EL, TO, PI, WH, BE),
-        duel(ME, HEAD, TOMATO, set(EL, PI, CR, TO, BE, CA, RA, WH), TOMATO, HA, 8, .10, .30),
+        with(duel(ME, HEAD, TOMATO, set(EL, PI, CR, TO, BE, CA, RA, WH), TOMATO, HA, 8, .10, .30), RA, 0, 0),
         // Seaside: a boat, the long dog and the slippery penguin.
         duel(BO, ANIMAL, DA, set(EL, PI, CR, DA, BE, CA, DA), ONION, ST, 8, .09, .30),
         with(duel(BO, COAT, BE, set(DA, PI, CR, TO, BE, WH), TEAPOT, LE, 10, .09, .27), RA, 0, 0, CA, -1, 0),
@@ -83,7 +83,7 @@ public final class Road {
         with(solo(SAVE, SA, COAT, FR, 0, HE, GI, PI, CR, SN, FR), HE, 0, 0, BE, -1.0, 0, DA, 1.1, 0),
         with(duel(SA, HEAD, PUMPKIN, set(HE, GI, EL, FR, CR, PE, BE, TO), PUMPKIN, LE, 22, .055, .14, TOMATO, LE, 21, .06, .12), HE, 0, 0, FR, -1.2, 0),
         // Snow: a sled with little grip, the camel and the hen.
-        with(duel(SL, ANIMAL, CM, set(CM, PE, EL, PI, CR, SN, CM), SNOWMAN, ST, 18, .065, .17), PE, .1, 0, SN, -1.2, 0),
+        with(duel(SL, ANIMAL, CM, set(CM, PE, EL, PI, CR, SN, CM), SNOWMAN, LE, 20, .065, .17), PE, .1, 0, SN, -1.2, 0),
         with(duel(SL, COAT, GI, set(CM, GI, HE, WH, DA, BE, CA), TEAPOT, TA, 17, .07, .18), RA, 0, 0, BE, 1.2, 0),
         with(solo(SAVE, SL, ANIMAL, HN, 0, CR, PE, CM, DA, EL, BE), RA, .1, 0, SN, -1.3, 0),
         duel(SL, COAT, HE, set(HN, CM, EL, PI, CR, HN, TO, SN), SNOWMAN, ST, 18, .065, .16),
