@@ -6,6 +6,8 @@ final class Story {
     static final String[] THEME = {"harbour", "river", "orchard", "theatre", "palace", "work"};
     static final int[] FIRST = {0, 8, 16, 24, 32, 40, 45};
     static final String[] WHO = {"Marta", "Nilo", "Old Bas", "Sela", "Gorm"};
+    /** The beginning, one line a picture; the rest is shown in play. */
+    static final String[] START = {"A town, laid stone by stone.", "A hand came and took their stones.", "Out of them, it made you."};
     static final String[] CLAIM = {"That arm... it's mine.", "Those are my shoes.", "You look at me with my own eye.", "My bell. It rang when I sang.", "That cloak kept my men warm."};
     static final String[] MINE = {"My arm!", "My shoes!", "My eye!", "My bell!", "My cloak!"};
     static final String[] PIECE = {"her arm", "his shoes", "his eye", "her bell", "his cloak"};
