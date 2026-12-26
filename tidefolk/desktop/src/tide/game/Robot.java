@@ -62,9 +62,11 @@ public final class Robot {
         app.resized(w, h);
         app.insets(24 * k, 12 * k);
         app.save.speed = 2;
+        app.save.coach = a.length > 3;
         app.save.takeBack = true;
+        if (a[0].equals("lessons")) { lessons(); return; }
         int from = Integer.parseInt(a[0]), to = Integer.parseInt(a[1]);
-        String pics = a.length > 2 ? a[2] : null;
+        String pics = a.length > 2 && !a[2].isEmpty() ? a[2] : null;
         for (int i = 0; i < from; i++) app.save.beaten[i] = true;
         if (from > 10) app.save.line = new int[]{0, 2, 11, 5, 9, 4};
         int losses = 0, picks = 0;
@@ -74,6 +76,7 @@ public final class Robot {
                 need(tries < 25, "cannot beat " + q.name);
                 if (tries > 1) otherCrew(i * 31 + tries);
                 app.chosen = q;
+                java.util.Arrays.fill(app.save.taught, true);
                 app.go(App.KEEPER);
                 run(0.3f);
                 if (pics != null && tries == 0) shot(pics + i + "k.png");
@@ -119,7 +122,7 @@ public final class Robot {
                     if (pics != null && round == 3) shot(pics + i + "b.png");
                     for (int s = 0; m.phase == Match.READY && s < 90; s++) run(0.5f);
                     need(m.phase != Match.READY, "battle never ended");
-                    if (m.phase != Match.DONE) run(2.8f);
+                    if (m.phase != Match.DONE) run(app.save.coach ? 4.7f : 2.8f);
                 }
                 run(2.6f);
                 if (pics != null && tries == 0) shot(pics + i + "o.png");
@@ -132,6 +135,63 @@ public final class Robot {
             }
         }
         System.out.println("keepers " + from + ".." + (to - 1) + " beaten by touch, " + picks + " picks, " + losses + " matches lost on the way");
+    }
+
+    /** Does every step wrong until the coach helps, then does what is shown. */
+    private static void lessons() {
+        run(0.1f);
+        int steps = 0, wrong = 0;
+        for (int l = 0; l < Lesson.ALL.length; l++) {
+            app.teach(Lesson.ALL[l], 0, 0, l % 2 == 0 ? Shore.ALL[Lesson.ALL[l].from] : null, 1);
+            for (int s = 0; s < Lesson.ALL[l].steps.length; s++) {
+                Lesson.Step q = Lesson.ALL[l].steps[s];
+                for (int tries = 0; ; tries++) {
+                    need(tries < 5, "stuck in " + q.ask);
+                    run(0.5f);
+                    Play was = app.play;
+                    Match m = was.m;
+                    boolean right = tries >= 2;
+                    if (q.mine == 0) {
+                        if (right) {
+                            float x0 = place(q.place + Board.COLS), y0 = xy[1], x1 = place(q.place);
+                            drag(x0, y0, x1, xy[1] + 34);
+                            need(m.board[0].kind[q.place] == q.hint, "could not drag in " + q.ask);
+                        }
+                    } else for (int left = 0; m.phase == Match.PICK; left++) {
+                        need(left < 200, "nothing happens in " + q.ask);
+                        run(0.3f);
+                        if (m.turn != 0 || m.phase != Match.PICK) continue;
+                        int n = q.hand.length, c = -1;
+                        for (int i = 0; i < n; i++) if (m.canPlay(0, i) && (n == 1 || q.hand[i] == q.hint == right || m.left[0] < q.mine)) c = i;
+                        if (right && m.left[0] < q.mine) c = Mind.choose(m, 0, 2, m.hand[0])[0];
+                        float cx = 200 + (c - (n - 1) / 2f) * (Math.min(116, (388 - 7 * (n - 1)) / (float) n) + 7);
+                        if (right && q.place >= 0) { float x = place(q.place); drag(cx, hh - app.bottom - 60, x, xy[1] + 34); }
+                        else tap(cx, hh - app.bottom - 60);
+                    }
+                    run(1);
+                    tap(200, hh - app.bottom - 66);
+                    need(was.fighting(), "no battle in " + q.ask);
+                    for (int w = 0; w < 80 && was.fighting(); w++) run(0.5f);
+                    run(1.6f);
+                    boolean ok = m.pearls[0] > 0;
+                    need(ok == right, "the wrong end on try " + tries + ": " + q.ask + " " + java.util.Arrays.toString(m.board[0].kind));
+                    tap(200, hh - app.bottom - 8 - 268 + 167);
+                    need(app.play != was || app.screen != App.PLAY, "cannot go on after " + q.ask);
+                    if (ok) break;
+                    wrong++;
+                }
+                steps++;
+            }
+            need(app.save.taught[l], "lesson not noted");
+            need(app.screen == (l % 2 == 0 ? App.PLAY : App.LESSONS), "lesson " + l + " leads elsewhere");
+        }
+        System.out.println(steps + " lesson steps done by touch, " + wrong + " wrong tries on the way");
+    }
+
+    private static float place(int slot) {
+        app.world.cam.project(Board.x(slot), 0.15f, Board.z(slot), xy);
+        xy[1] = (1 - xy[1]) * hh / 2;
+        return (xy[0] + 1) * 200;
     }
 
     static final float[] xy = new float[2];

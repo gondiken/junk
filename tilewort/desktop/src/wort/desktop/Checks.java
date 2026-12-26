@@ -5,6 +5,7 @@ import java.util.Random;
 import java.util.Set;
 import wort.game.Journey;
 import wort.game.Save;
+import wort.rules.Advice;
 import wort.rules.Garden;
 import wort.rules.Mind;
 import wort.rules.Plot;
@@ -26,6 +27,7 @@ public final class Checks {
         journey(j);
         saves();
         matches(j);
+        lessons(files.text("lessons.txt").trim().split("\n"));
         puzzles(files.text("puzzles.txt").trim().split("\n"));
         System.out.println(count + " checks passed");
     }
@@ -108,6 +110,37 @@ public final class Checks {
     }
 
     /** Each puzzle has exactly one first move that wins against perfect play, and it is the one on file. */
+    /** Every garden of the coach has exactly the answers it is said to have, and its reasons are true. */
+    private static void lessons(String[] lines) {
+        for (String line : lines) {
+            if (line.startsWith("lesson ")) continue;
+            String[] f = line.split(" ", 5);
+            Garden g = new Garden(new Plot(f[2].split("/")));
+            int seed = Integer.parseInt(f[1]);
+            if (seed > 0) g.seeds[0] = 1 << seed;
+            long right = Long.parseLong(f[3]), found = 0;
+            int[] list = new int[600];
+            int n = g.moves(list), best = -99, uses = 0;
+            for (int i = 0; i < n; i++) best = Math.max(best, Advice.net(g, list[i]));
+            for (int i = 0; i < n; i++) {
+                int s = Garden.seed(list[i]);
+                if (s > 0) uses++;
+                boolean good;
+                if (f[0].equals("net")) good = Advice.net(g, list[i]) == best;
+                else {
+                    Garden t = new Garden(g);
+                    t.play(list[i]);
+                    int v = t.over() ? t.score(0) - t.score(1) : new Mind().solve(t, 40) * (t.turn == 0 ? 1 : -1);
+                    good = v > 0;
+                    if (good) that(s > 0 == f[0].equals("use"), "The way of planting that wins: " + line);
+                }
+                if (good) found |= 1L << Garden.tile(list[i]);
+            }
+            that(found == right, "The right tiles of a lesson: " + line + ", found " + found);
+            that(seed == 0 || uses > 0, "The special plant can be used: " + line);
+        }
+    }
+
     private static void puzzles(String[] lines) {
         Mind m = new Mind();
         m.limit = 40000000;

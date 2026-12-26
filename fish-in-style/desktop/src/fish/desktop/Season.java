@@ -46,7 +46,7 @@ public final class Season {
         final int tries = Integer.parseInt(a[0]);
         int from = a.length > 1 ? Integer.parseInt(a[1]) : 0, to = Math.min(a.length > 2 ? Integer.parseInt(a[2]) : 99, Journey.COUNT - 1);
         final float width = a.length > 3 ? Float.parseFloat(a[3]) : 6.8f;
-        int[] types = {-1, Robot.LAZY, Robot.MASHER, Robot.CLUMSY, Robot.NOVICE, Robot.GOOD};
+        int[] types = {Robot.LAZY, Robot.MASHER, Robot.CLUMSY, Robot.TIMER, Robot.NOVICE, Robot.GOOD};
         ExecutorService x = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
         java.util.ArrayList<Future<String>> out = new java.util.ArrayList<Future<String>>();
         System.out.println("won%/seconds   snaps slips crabs stolen, contests: own - rival");

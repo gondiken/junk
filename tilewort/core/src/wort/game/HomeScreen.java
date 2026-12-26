@@ -8,6 +8,7 @@ final class HomeScreen extends Screen {
     private static final float TALL = 900, HEAD = 560;
     /** Places of the five matches, for a keeper on the left. */
     private static final float[][] AT = {{612, 205}, {812, 205}, {512, 378}, {712, 378}, {912, 378}};
+    private static final String[] NAMES = {"Coach", "Puzzles", "2 players", "My things", "Settings"};
     private final Key[] dock;
     private float scroll, speed, startScroll, startY, startX, lastY;
     private boolean held, slid;
@@ -24,8 +25,8 @@ final class HomeScreen extends Screen {
         if (ahead != null) g = ahead.garden;
         app.save.garden = g;
         app.sound.place(g);
-        dock = new Key[]{new Key(156, 0, 178, app.signs, App.PUZZLE), new Key(412, 0, 178, app.signs, App.TWO),
-            new Key(668, 0, 178, app.signs, App.SHELF), new Key(924, 0, 178, app.signs, App.TOOLS)};
+        dock = new Key[]{new Key(124, 0, 164, app.coach, App.BEE), new Key(332, 0, 164, app.signs, App.PUZZLE), new Key(540, 0, 164, app.signs, App.TWO),
+            new Key(748, 0, 164, app.signs, App.SHELF), new Key(956, 0, 164, app.signs, App.TOOLS)};
         for (Key k : dock) k.glaze = Painter.DARK;
         scroll = clamp(g == 0 ? 0 : HEAD + g * TALL - (app.painter.h - TALL - 200) / 2);
     }
@@ -50,7 +51,7 @@ final class HomeScreen extends Screen {
     @Override
     void update(float dt) {
         for (Key k : dock) {
-            k.y = app.painter.h - app.bottom - 122;
+            k.y = app.painter.h - app.bottom - 144;
             k.update(dt);
         }
         sink += ((pressed >= 0 ? 1 : 0) - sink) * Math.min(1, dt * 22);
@@ -117,10 +118,11 @@ final class HomeScreen extends Screen {
     void up(float x, float y) {
         for (int i = 0; i < dock.length; i++) if (dock[i].held) {
             dock[i].held = false;
-            if (i == 0) app.go(new PuzzleScreen(app));
-            if (i == 1) app.go(new GateScreen(app, app.journey.gardens.get(app.save.garden).matches[2], true));
-            if (i == 2) app.go(new ShelfScreen(app));
-            if (i == 3) app.go(new ToolScreen(app));
+            if (i == 0) app.go(new CoachScreen(app));
+            if (i == 1) app.go(new PuzzleScreen(app));
+            if (i == 2) app.go(new GateScreen(app, app.journey.gardens.get(app.save.garden).matches[2], true));
+            if (i == 3) app.go(new ShelfScreen(app));
+            if (i == 4) app.go(new ToolScreen(app));
         }
         if (young >= 0 && !slid) app.go(new MatchScreen(app, app.journey.sprouts.get(young), 0, 0, ""));
         else if (pressed >= 0 && !slid) {
@@ -165,12 +167,15 @@ final class HomeScreen extends Screen {
             if (y0 > p.h + 200 || y0 + TALL < -200) continue;
             garden(p, g, y0);
         }
-        float dockY = app.painter.h - app.bottom - 122;
+        float dockY = app.painter.h - app.bottom - 138;
         // A ledge of dark clay for the other pages, with its shadow on the gardens.
         p.soft(540, dockY - 108, 1300, 70, 0x000000, .55f);
         p.table(0x3a302b, dockY - 112, p.h, 0);
         app.wear();
-        for (Key k : dock) k.draw(p);
+        for (int i = 0; i < dock.length; i++) {
+            dock[i].draw(p, dock[i].sheet, dock[i].sign, i == 0 ? .84f : .60f);
+            p.print(NAMES[i], dock[i].x, dock[i].y + 126, 38, .5f, App.INK, 1);
+        }
     }
 
     private void young(Painter p) {
@@ -230,6 +235,7 @@ final class HomeScreen extends Screen {
             if (w) p.motif(app.blooms, app.save.flower, x, y, 186, m.index, 1, 1, .5f);
             else if (open) {
                 boolean beat = m == ahead;
+                if (beat) p.print("Play", x, y + 80, 40, .5f, App.DARK_INK, 1);
                 float s = 104 * (beat ? 1 + .09f * (float) Math.sin(age * 3) : 1);
                 if (m.kind == Journey.FLOWER || m.kind == Journey.SEED) app.item(p, m.kind, m.item, x, y, s * 1.12f, 1);
                 else {

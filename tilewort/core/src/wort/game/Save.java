@@ -11,6 +11,9 @@ public final class Save {
     /** The match lost last and how often in a row: early rivals go easier on you after that. */
     public int lost = -1, losses;
     public int flower, glaze, tile, chosen;
+    /** Whether the coach helps, and the lessons already offered and those played to the end, one bit for each. */
+    public boolean coach = true;
+    public int lessons, learnt;
     public boolean music = true, sound = true, buzz = true;
     /** 0 gentle, 1 even, 2 keen. */
     public int keen = 1;
@@ -42,6 +45,9 @@ public final class Save {
             s.sound = number(m, "sound", 1) != 0;
             s.buzz = number(m, "buzz", 1) != 0;
             s.keen = (int) number(m, "keen", 1);
+            s.coach = number(m, "coach", 1) != 0;
+            s.lessons = (int) number(m, "lessons", 0);
+            s.learnt = (int) number(m, "learnt", 0);
             s.match = (int) number(m, "match", -1);
             s.mine = (int) number(m, "mine", 0);
             s.theirs = (int) number(m, "theirs", 0);
@@ -60,7 +66,7 @@ public final class Save {
 
     public String write() {
         return "won=" + won + "\nsolved=" + solved + "\nsprouts=" + sprouts + "\nlost=" + lost + "\nlosses=" + losses + "\nflower=" + flower + "\nglaze=" + glaze + "\ntile=" + tile + "\nseeds=" + chosen
-            + "\nmusic=" + (music ? 1 : 0) + "\nsound=" + (sound ? 1 : 0) + "\nbuzz=" + (buzz ? 1 : 0) + "\nkeen=" + keen + "\nmatch=" + match
+            + "\nmusic=" + (music ? 1 : 0) + "\nsound=" + (sound ? 1 : 0) + "\nbuzz=" + (buzz ? 1 : 0) + "\nkeen=" + keen + "\ncoach=" + (coach ? 1 : 0) + "\nlessons=" + lessons + "\nlearnt=" + learnt + "\nmatch=" + match
             + "\nmine=" + mine + "\ntheirs=" + theirs + "\ngarden=" + garden + "\nmoves=" + moves + "\n";
     }
 

@@ -1,4 +1,4 @@
-Type in font.bin: Grenze and Grenze Gotisch, under the SIL Open Font License.
+Type in font.bin: Grenze, Grenze Gotisch and Andika, under the SIL Open Font License.
 
 Copyright 2019, The Grenze Project Authors (https://github.com/Omnibus-Type/Grenze) Grenze-Italic[wght].ttf: Copyright 2019, The Grenze Project Authors (https://github.com/Omnibus-Type/Grenze)
 
@@ -189,3 +189,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-----------------------------------------------------------
+Also in font.bin: Andika Bold (the coach's words), under the same license:
+
+Copyright (c) 2004-2022 SIL International  (http://www.sil.org/)
+with Reserved Font Names "Andika" and "SIL".

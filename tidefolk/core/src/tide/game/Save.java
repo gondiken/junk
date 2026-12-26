@@ -14,6 +14,9 @@ public final class Save {
     /** 0 gentle, 1 even, 2 keen. */
     public int opponents = 1;
     public int speed;
+    /** Whether the coach teaches and explains, and which lessons have been offered. */
+    public boolean coach = true;
+    public final boolean[] taught = new boolean[Lesson.ALL.length];
     /** No longer used; kept so that older files stay whole. */
     public int hints;
     /** A match that was left in the middle: "keeper level shore|crew charms|state". */
@@ -99,7 +102,7 @@ public final class Save {
         return "version=1\nbeaten=" + bits(beaten) + "\nsolved=" + bits(solved) + "\nline=" + ints(line) + "\ncharm=" + ints(charm)
             + "\ncoat=" + ints(coat) + "\npennant=" + pennant + "\neffects=" + effects + "\nambience=" + ambience + "\nmusic=" + music
             + "\nticks=" + ticks + "\ntakeBack=" + takeBack + "\nopponents=" + opponents + "\nspeed=" + speed + "\nhints=" + hints
-            + "\nresume=" + resume + "\n";
+            + "\ncoach=" + coach + "\ntaught=" + bits(taught) + "\nresume=" + resume + "\n";
     }
 
     public void read(String text) {
@@ -123,6 +126,8 @@ public final class Save {
                 else if (k.equals("opponents")) opponents = Integer.parseInt(v);
                 else if (k.equals("speed")) speed = Integer.parseInt(v);
                 else if (k.equals("hints")) hints = Integer.parseInt(v);
+                else if (k.equals("coach")) coach = v.equals("true");
+                else if (k.equals("taught")) bits(taught, v);
                 else if (k.equals("resume")) resume = v.contains("|" + Match.FORM) ? v : "";
             } catch (RuntimeException x) {
                 // One damaged line should not cost the rest.

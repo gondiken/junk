@@ -50,7 +50,7 @@ public final class Journey {
             case 2: q = w(a(W), m(a(ROACH, 3, 105), a(PERCH, 3, 120)), m(a(PERCH, 2)), a(WEEDS, 80, 20, 40)); break;
             case 3: q = w(a(W), m(a(ROACH, 2, 90), a(CARP, 2, 100)), m(a(CARP, 2)), a(WEEDS, 84, 16, 34), a(ROCK, 40, 16, 9)); break;
             case 4: q = w(a(W, S), m(a(PERCH, 3, 115), a(CARP, 2, 105), a(ROACH, 2, 100)), m(a(PERCH, 1), a(CARP, 1), a(ROACH, 1)), a(WEEDS, 55, 18, 30)); break;
-            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 4, 110), a(ROACH, 2, 95)), m(), a(WEEDS, 50, 16, 26)); q.rival = 0.062f; q.hooks = 3; break;
+            case 5: q = w(a(S, W), m(a(CARP, 3, 105), a(PERCH, 6, 110)), m(), a(WEEDS, 86, 16, 26)); q.rival = 0.062f; q.hooks = 3; break;
             // ---- Salmon River: current, leaps, roots
             case 6: q = w(a(F), m(a(GRAYLING, 3, 105)), m(a(GRAYLING, 2)), a(ROCK, 70, 18, 11)); q.flow = 0.45f; break;
             case 7: q = w(a(F, S), m(a(TROUT, 3, 105), a(GRAYLING, 2, 95)), m(a(TROUT, 2)), a(ROCK, 60, 22, 12)); q.flow = 0.3f; break;
@@ -64,20 +64,20 @@ public final class Journey {
             case 14: q = w(a(S, W), m(a(CHAR, 4, 100), a(PIKE, 1, 85, 90)), m(a(CHAR, 2)), a(WEEDS, 86, 18, 40)); q.thief = true; break;
             case 15: q = w(a(S, W), m(a(CHAR, 3, 85), a(PERCH, 3, 90), a(PIKE, 1, 100, 78)), m(a(PIKE, 1)), a(WEEDS, 84, 16, 34)); q.thief = true; q.lures = 2; break;
             case 16: q = w(a(W, S), m(a(STURGEON, 1, 100, 62), a(BURBOT, 1, 100), a(CHAR, 2, 100)), m(a(STURGEON, 1)), a(ROCK, 86, 18, 12)); break;
-            case 17: q = w(a(W, S), m(a(STURGEON, 2, 80), a(BURBOT, 3, 105), a(CHAR, 5, 110)), m(), a(WEEDS, 50, 14, 26)); q.rival = 0.09f; q.hooks = 3; break;
+            case 17: q = w(a(W, S), m(a(STURGEON, 2, 80), a(BURBOT, 3, 105), a(CHAR, 5, 110)), m(), a(WEEDS, 86, 14, 26)); q.rival = 0.09f; q.hooks = 3; break;
             // ---- Night Marsh: dark, crayfish, cats
             case 18: q = w(a(L), m(a(EEL, 3, 100)), m(a(EEL, 2)), a(WEEDS, 82, 20, 36)); q.night = true; break;
             case 19: q = w(a(L, W), m(a(CATFISH, 2, 95), a(EEL, 2, 95)), m(a(CATFISH, 1), a(EEL, 1)), a(ROOTS, 80, 22, 40)); q.night = true; break;
             case 20: q = w(a(W, L), m(a(CARP, 2, 110), a(EEL, 2, 105), a(ROACH, 2, 100)), m(a(CARP, 1), a(EEL, 1)), a(WEEDS, 86, 16, 34), a(ROCK, 50, 14, 8)); q.night = true; q.crabs = 1; break;
             case 21: q = w(a(M, L), m(a(PIKE, 2, 100), a(PERCH, 3, 105), a(CATFISH, 1, 90)), m(a(PIKE, 1), a(PERCH, 1)), a(WEEDS, 80, 20, 42), a(ROOTS, 45, 14, 26)); q.night = true; q.lures = 2; break;
             case 22: q = w(a(L, W, M), m(a(CATFISH, 1, 84, 70), a(EEL, 2, 105), a(PIKE, 1, 95, 85)), m(a(CATFISH, 1), a(EEL, 1)), a(ROOTS, 60, 18, 34)); q.night = true; q.flow = 0.2f; q.crabs = 1; q.thief = true; break;
-            case 23: q = w(a(L, W, M), m(a(CATFISH, 2, 110), a(EEL, 4, 105), a(PIKE, 2, 95), a(PERCH, 3, 110)), m(), a(WEEDS, 50, 16, 32)); q.night = true; q.rival = 0.60f; q.hooks = 4; break;
+            case 23: q = w(a(L, W, M), m(a(CATFISH, 2, 110), a(EEL, 4, 105), a(PIKE, 2, 95), a(PERCH, 3, 110)), m(), a(WEEDS, 14, 16, 32)); q.night = true; q.rival = 0.60f; q.hooks = 4; break;
             // ---- Rocky Coast: three on a line, swell, flatfish, jellyfish, octopus
             case 24: q = w(a(T), m(a(MACKEREL, 9, 107)), m(a(MACKEREL, 6)), a(ROCK, 78, 22, 13)); q.swell = 0.06f; q.lures = 2; break;
             case 25: q = w(a(M, T), m(a(BASS, 3, 105), a(MACKEREL, 3, 95)), m(a(BASS, 2), a(MACKEREL, 1)), a(WEEDS, 80, 20, 46), a(ROCK, 45, 18, 11)); q.swell = 0.13f; break;
             case 26: q = w(a(W, S), m(a(FLOUNDER, 3, 105), a(BASS, 2, 100)), m(a(FLOUNDER, 2)), a(ROCK, 84, 16, 10)); q.crabs = 1; q.swell = 0.06f; break;
             case 27: q = w(a(M, T, W), m(a(BASS, 2, 115), a(MACKEREL, 4, 100), a(FLOUNDER, 1, 105)), m(a(BASS, 1), a(MACKEREL, 2), a(FLOUNDER, 1)), a(WEEDS, 86, 14, 40)); q.jellies = 2; q.swell = 0.06f; break;
-            case 28: q = w(a(L, W, M), m(a(OCTOPUS, 2, 105), a(FLOUNDER, 2, 100), a(BASS, 1, 110)), m(a(OCTOPUS, 1), a(BASS, 1)), a(ROCK, 72, 26, 18), a(WEEDS, 40, 12, 30)); q.swell = 0.10f; q.crabs = 1; break;
+            case 28: q = w(a(L, W, M), m(a(OCTOPUS, 2, 105), a(FLOUNDER, 2, 100), a(BASS, 1, 110)), m(a(OCTOPUS, 1), a(BASS, 1)), a(ROCK, 72, 26, 18), a(WEEDS, 14, 12, 30)); q.swell = 0.10f; q.crabs = 1; break;
             case 29: q = w(a(M, T, L, W), m(a(OCTOPUS, 1, 110, 50), a(BASS, 4, 115), a(MACKEREL, 5, 105), a(FLOUNDER, 2, 110)), m(), a(ROCK, 50, 22, 14)); q.jellies = 1; q.swell = 0.10f; q.rival = 0.69f; q.hooks = 5; break;
             // ---- Deep Sea
             case 30: q = w(a(L), m(a(SQUID, 4, 105)), m(a(SQUID, 3)), a(ROCK, 80, 20, 14)); q.night = true; q.jellies = 1; break;
@@ -95,6 +95,7 @@ public final class Journey {
         if (q.contest()) q.seat = 0.22f;
         q.hard = HARD[n];
         q.kind = n == 0;
+        if (n >= 6 && n != 10 && n != 19 && n != 22) q.lures = Math.min(q.lures, 2);
         // A single big fish has to be a fight, not a formality; nor may luck be enough for the first mackerel.
         if (n == 5) q.hard += 0.32f;
         if (n == 15) q.hard += 0.10f;

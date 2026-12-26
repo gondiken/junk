@@ -12,7 +12,7 @@ public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
     static final int INK = 0x1C171A, SOFT = 0x65594E, PAPER = 0xF8F1E1, RED = 0xC5361C, GOLD = 0xC9962B, DARK = 0x15131A;
 
-    static final int HOME = 0, JOURNEY = 1, KEEPER = 2, CREW = 3, PUZZLES = 4, FREE = 5, SETTINGS = 6, PLAY = 7, RULES = 8;
+    static final int HOME = 0, JOURNEY = 1, KEEPER = 2, CREW = 3, PUZZLES = 4, FREE = 5, SETTINGS = 6, PLAY = 7, RULES = 8, LESSONS = 9;
 
     /** Marks that stand for what a button does: go on, once more, take back, the first page, the crew, the list. */
     static final int GO = 0, AGAIN = 1, UNDO = 2, HOUSE = 3, CARDS = 4, LIST = 5;
@@ -47,6 +47,7 @@ public final class App {
         fresh = kept == null;
         save.read(kept);
         volumes();
+        Duel.prepare();
     }
 
     void volumes() {
@@ -484,6 +485,7 @@ public final class App {
             case FREE: free(); break;
             case SETTINGS: settings(); break;
             case RULES: rules(); break;
+            case LESSONS: lessons(); break;
             default: play.frame(dt);
         }
         pictures();
@@ -617,25 +619,27 @@ public final class App {
         if (act(GO, 40, y, 320, 70, RED)) {
             if (resume) resume();
             else if (n == null) go(JOURNEY);
-            else start(n, level(n), n.shore(), false);
+            else begin(n);
             return;
         }
-        String[] t = {"Journey", "Crew", "Puzzles", "Free match"};
-        int[] who = {Kind.TURTLE, Kind.CRAB, Kind.OCTOPUS, Kind.MANTIS};
-        for (int i = 0; i < 4; i++) {
-            float bx = 14 + i * 94, by = y + 108 + (i % 2) * 5;
+        String[] t = {"Journey", "Crew", "Lessons", "Puzzles", "Free"};
+        int[] who = {Kind.TURTLE, Kind.CRAB, Kind.OCTOPUS, Kind.HERMIT, Kind.MANTIS};
+        for (int i = 0; i < 5; i++) {
+            float bx = 6 + i * 78, by = y + 108 + (i % 2) * 5;
             // Paper strips on a thread, moving a little.
             float sway = (float) Math.sin(time * 0.8f + i * 1.3f) * 1.4f;
-            if (strip(bx + sway, by, 90, 142, PAPER)) {
+            if (strip(bx + sway, by, 75, 142, PAPER)) {
                 if (i == 0) { page = n == null ? 0 : n.shore(); go(JOURNEY); }
                 if (i == 1) openCrew(HOME);
-                if (i == 2) go(PUZZLES);
-                if (i == 3) go(FREE);
+                if (i == 2) go(LESSONS);
+                if (i == 3) go(PUZZLES);
+                if (i == 4) go(FREE);
                 return;
             }
-            ui.stroke(bx + 6 + sway, by + 26, 80, 70, i % 2 == 0 ? 0xE9D2B4 : 0xD3DAD2, 0.9f, i * 0.77f, 1);
-            pic(who[i], save.coat[who[i]], i % 2 == 0 ? crewColor() : World.THEIRS, bx + 45 + sway, by + 60, 88, 0.35f, 0, 0);
-            say(t[i], bx + 45 + sway, by + 119, 15.5f, 0.5f, INK, 80, true);
+            ui.stroke(bx + 4 + sway, by + 26, 68, 70, i % 2 == 0 ? 0xE9D2B4 : 0xD3DAD2, 0.9f, i * 0.77f, 1);
+            if (i == 2) coach(bx + 37 + sway, by + 60, 76, false);
+            else pic(who[i], save.coat[who[i]], i % 2 == 0 ? crewColor() : World.THEIRS, bx + 37 + sway, by + 60, 76, 0.35f, 0, 0);
+            say(t[i], bx + 37 + sway, by + 119, 16, 0.5f, INK, 68, true);
         }
         ui.dab(-6, y + 107, 406, y + 109, 2.4f, c, 0.7f, 0.5f, 1);
         if (word("Settings", 200, base - 18, 15, 0.5f, c, RED)) go(SETTINGS);
@@ -661,6 +665,65 @@ public final class App {
             save.resume = "";
             store();
         }
+    }
+
+    // ---- The coach ---------------------------------------------------------------------------------------------------------
+
+    /** An old octopus in plain black ink, on nobody's side, with a red band around the head. */
+    static final int COACH = 0x34303A;
+
+    void coach(float x, float y, float size, boolean lively) {
+        int at = pics.size();
+        pic(Kind.OCTOPUS, 0, COACH, x, y, size, 0.2f * (float) Math.sin(time * 0.8f), 0, 0);
+        if (pics.size() > at) pics.get(at).attack = lively ? time % 1.4f : 9;
+        pictures();
+        ui.dab(x - size * 0.2f, y - size * 0.225f, x + size * 0.2f, y - size * 0.235f, size * 0.085f, RED, 1, 0.4f, 1);
+        ui.dab(x + size * 0.18f, y - size * 0.23f, x + size * 0.32f, y - size * 0.13f, size * 0.05f, RED, 1, 0.7f, 1);
+    }
+
+    /** On to a keeper. If the coach has something to show that helps there, that comes first. */
+    void begin(Shore.Keeper k) {
+        if (save.coach) for (int i = 0; i < Lesson.ALL.length; i++)
+            if (!save.taught[i] && Lesson.ALL[i].from <= k.index) { teach(Lesson.ALL[i], 0, 0, k, level(k)); return; }
+        start(k, level(k), k.shore(), false);
+    }
+
+    void teach(Lesson l, int step, int misses, Shore.Keeper then, int thenLevel) {
+        play = new Play(this, l, step, misses, then, thenLevel);
+        hear(Sound.START);
+        go(PLAY);
+    }
+
+    /** Turns the coach on or off, with the words that say which it is. */
+    boolean coachSwitch(float x, float y, float w, boolean on) {
+        coach(x + 22, y, 50, false);
+        ui.text(on ? "Coach is on" : "Coach is off", x + 56, y, 19, 0, INK, 1, true);
+        ui.enso(x + w - 18, y, 14, 4.5f, INK, 0.9f, 1.7f, 1);
+        if (on) ui.blot(x + w - 18, y, 17, RED, 1, 0.6f);
+        if (tap(x - 6, y - 24, w + 12, 48)) { hear(Sound.TAP); tick(0.4f); return !on; }
+        return on;
+    }
+
+    /** Every lesson, to be played as often as one likes. */
+    private void lessons() {
+        world.shore = 0;
+        backdrop();
+        if (backButton()) { store(); go(HOME); return; }
+        heading("Lessons");
+        float y = top + 64, foot = 64, h = Math.min(92, (ui.h - bottom - y - foot - 8) / Lesson.ALL.length);
+        for (int i = 0; i < Lesson.ALL.length; i++) {
+            Lesson l = Lesson.ALL[i];
+            float yy = y + i * h;
+            if (strip(12, yy, 376, h - 7, PAPER)) { teach(l, 0, 0, null, 0); return; }
+            ui.stroke(20, yy + 6, 76, h - 20, shade(Shore.ALL[i]), 1, i * 0.4f, 1);
+            troupe(l.face, 0, crewColor(), 58, yy + h / 2 - 4, Math.min(74, h * 0.9f), 0, 0, 9);
+            say(l.name, 108, yy + h / 2 - 4, 21, 0, INK, 236, true);
+            if (save.taught[i]) stamp(364, yy + h / 2 - 4, 13, RED, 1);
+            else mark(GO, 364, yy + h / 2 - 4, 11, RED);
+        }
+        y += Lesson.ALL.length * h + 4;
+        panel(12, y, 376, foot - 8);
+        save.coach = coachSwitch(24, y + foot / 2 - 4, 352, save.coach);
     }
 
     // ---- Journey ---------------------------------------------------------------------------------------------------------
@@ -728,17 +791,27 @@ public final class App {
     }
 
     /** A hand of cards as it will be held in a match. Returns the card that was tapped, or -1. */
-    int cards(int[] crew, int n, int ink, float y, float w, float h, float restless) {
+    int cards(int[] crew, int n, int ink, float y, float w, float h, float restless) { return cards(crew, n, ink, y, w, h, restless, null); }
+
+    /** With somebody to meet, gold lies under those who do well against them, and their blue under those who do not. */
+    private int cards(int[] crew, int n, int ink, float y, float w, float h, float restless, int[] meet) {
         int hit = -1;
         for (int i = 0; i < n; i++) {
             float x = 200 + (i - (n - 1) / 2f) * (w + 7) + restless * (float) Math.sin(time * 9 + i * 2);
             ui.sheet(x - w / 2, y - h / 2, w, h, 0xFBF5E6, 1, pressing(x - w / 2, y - h / 2, w, h) ? 1 : 4);
-            ui.stroke(x - w * 0.46f, y - h * 0.36f, w * 0.94f, h * 0.72f, Ui.mix(PAPER, ink, 0.18f), 1, crew[i] * 0.37f, 1);
+            ui.stroke(x - w * 0.46f, y - h * 0.36f, w * 0.94f, h * 0.72f, wash(crew[i], ink, 0.18f, meet), 1, crew[i] * 0.37f, 1);
             troupe(crew[i], ink == World.THEIRS ? 0 : save.coat[crew[i]], ink, x, y, Math.min(w, h) * 1.02f, 0, 0, 9);
             if (tap(x - w / 2, y - h / 2, w, h)) hit = i;
         }
         return hit;
     }
+
+    private static int wash(int k, int plain, float much, int[] meet) {
+        int v = meet == null ? 0 : Duel.against(k, meet, meet.length);
+        return Ui.mix(PAPER, v > 0 ? GOLD : v < 0 ? World.THEIRS : plain, v > 0 ? 0.85f : v < 0 ? 0.5f : much);
+    }
+
+    private int[] meet(Shore.Keeper k) { return save.coach ? java.util.Arrays.copyOf(k.line, Math.min(k.line.length, Match.size(k.size(), k.charms))) : null; }
 
     private void keeper() {
         Shore.Keeper k = chosen;
@@ -773,9 +846,10 @@ public final class App {
         if (won) stamp(286, y + 20, 14, RED, 1);
         if (tap(110, y, 180, 120) && k.gift != Shore.CHARM && k.gift != Shore.PENNANT) show(k.giftId, k.gift == Shore.COAT ? 1 : 0);
         y += 128 + gap;
-        t = cards(save.line, mine, crewColor(), y + 34, 60, 68, 0);
+        t = cards(save.line, mine, crewColor(), y + 34, 60, 68, 0, meet(k));
+        if (save.coach) say("Gold beats them. Blue loses. Tap to change.", 200, y + 86, 17, 0.5f, INK, 356, true);
         if (t >= 0) { hear(Sound.TAP); openCrew(KEEPER); return; }
-        if (act(GO, 40, ui.h - bottom - 74, 320, 64, RED)) start(k, level(k), k.shore(), false);
+        if (act(GO, 40, ui.h - bottom - 74, 320, 64, RED)) begin(k);
         details();
     }
 
@@ -810,21 +884,29 @@ public final class App {
         Kind k = Kind.ALL[detail];
         float t = Math.min(1, (time - detailT) * 4), e = 1 - (1 - t) * (1 - t);
         ui.rect(-10, -10, 420, ui.h + 20, 0, DARK, 0.62f * e);
-        float h = 500, y = (ui.h - h) / 2 + (1 - e) * 40;
+        float h = 560, y = (ui.h - h) / 2 + (1 - e) * 40;
         ui.sheet(18, y, 364, h, PAPER, 1, 8);
-        ui.stroke(26, y + 42, 330, 176, shade(Shore.ALL[detail]), 1, detail * 0.37f, e);
-        pic(detail, detailCoat, crewColor(), 178, y + 132, 252, 0.4f + (float) Math.sin(time * 0.7f) * 0.6f, 0, 0);
-        ui.column(OLD[detail], 347, y + 44, 34, INK, 0.95f);
-        ui.text(k.name, 42, y + 276, 28, 0, INK, 1, true);
-        float yy;
-        ui.wrap(k.about, 42, y + 314, 19, 0, 316, INK, 1, false);
+        ui.stroke(26, y + 30, 330, 156, shade(Shore.ALL[detail]), 1, detail * 0.37f, e);
+        pic(detail, detailCoat, crewColor(), 178, y + 112, 226, 0.4f + (float) Math.sin(time * 0.7f) * 0.6f, 0, 0);
+        ui.column(OLD[detail], 347, y + 34, 32, INK, 0.95f);
+        ui.text(k.name, 42, y + 226, 28, 0, INK, 1, true);
+        ui.wrap(k.about, 42, y + 262, 19, 0, 316, INK, 1, false);
+        // Whom it beats when they meet alone, and who beats it.
+        for (int i = 0; i < 2; i++) {
+            int[] l = Duel.list(detail, i == 0 ? 1 : -1, 4);
+            float yy = y + 336 + i * 78;
+            ui.stroke(118, yy - 32, 240, 64, i == 0 ? 0xE9C46A : 0xA9B9CC, 1, i * 0.4f + 0.2f, t * 1.2f);
+            ui.text(i == 0 ? "Beats" : "Loses to", 36, yy, 18, 0, INK, 1, true);
+            for (int j = 0; j < l.length; j++) troupe(l[j], 0, i == 0 ? World.THEIRS : World.THEIRS, 150 + j * 58, yy, 58, 0, 0, 9);
+            if (l.length == 0) ui.text(i == 0 ? "It helps others" : "Nobody clearly", 134, yy, 17, 0, INK, 1, false);
+        }
         String[] n = {"Health", "Damage", "Speed", "Reach"};
         float[] v = {(k.hp + (k.id == Kind.HERMIT ? 220 : 0)) * k.count / 1500f, k.damage * k.count / k.period / 160f, k.speed / 2.5f, k.damage == 0 ? 0 : (k.range + 0.4f) / 7};
         for (int i = 0; i < 4; i++) {
-            yy = y + h - 98 + i * 22;
-            ui.text(n[i], 42, yy, 14, 0, INK, 1, false);
-            ui.dab(118, yy, 350, yy + 1, 1.6f, INK, 0.35f, i, 1);
-            if (v[i] > 0.01f) ui.stroke(116, yy - 6.5f, Math.max(16, 236 * Math.min(1, v[i])), 13, INK, 1, i * 0.4f + detail, t * 1.2f);
+            float x = 36 + i % 2 * 168, yy = y + h - 80 + i / 2 * 32;
+            ui.text(n[i], x, yy, 15, 0, INK, 1, false);
+            ui.dab(x + 62, yy, x + 150, yy + 1, 1.6f, INK, 0.35f, i, 1);
+            if (v[i] > 0.01f) ui.stroke(x + 60, yy - 6, Math.max(12, 90 * Math.min(1, v[i])), 12, INK, 1, i * 0.4f + detail, t * 1.2f);
         }
         if (tapped) { tapped = false; detail = -1; hear(Sound.BACK); }
         live = false;
@@ -842,6 +924,9 @@ public final class App {
         go(CREW);
     }
 
+    /** Holds a creature ready to come in. */
+    void pick(int k) { picked = k; }
+
     private void crew() {
         backdrop();
         if (backButton()) { store(); go(crewFrom); return; }
@@ -850,6 +935,7 @@ public final class App {
         float y = top + 62;
         panel(8, y, 384, 126);
         int size = Match.size(crewFrom == KEEPER ? chosen.size() : crewFrom == FREE ? Shore.HAND : save.next() == null ? Shore.HAND : save.next().size(), save.charms());
+        int[] foes = crewFrom == KEEPER ? meet(chosen) : null;
         float gap = Math.min(74, 372f / size), ly = y + 54, left = 200 - gap * size / 2;
         // Dragging along the line changes the order.
         if (live && held && dragged && pull < 0 && downY > ly - 36 && downY < ly + 50) { pull = Math.max(0, Math.min(size - 1, (int) ((downX - left) / gap))); hear(Sound.LIFT); }
@@ -870,6 +956,7 @@ public final class App {
             int k = save.line[i];
             // While one is waiting to come in, the places it can take are restless.
             ui.sheet(x - gap / 2 + 3, ly - 42 + shift, gap - 6, 98, picked >= 0 ? 0xF6D6BE : 0xFBF5E6, 1, picked >= 0 ? 6 : 3);
+            if (foes != null) ui.stroke(x - gap / 2 + 5, ly - 34 + shift, gap - 10, 62, wash(k, PAPER, 0, foes), 1, k * 0.37f, 1);
             troupe(k, save.coat[k], crewColor(), pull == i ? px : x, (pull == i ? ly - 12 : ly - 4) + shift, pull == i ? 80 : 66, 0, 0, 9);
             String nm = Kind.ALL[k].name;
             say(nm.indexOf(' ') > 0 ? nm.substring(nm.lastIndexOf(' ') + 1) : nm, x, ly + 43 + shift, 12.5f, 0.5f, INK, gap - 10, false);
@@ -902,7 +989,7 @@ public final class App {
                 boolean own = save.owns(Shore.CREATURE, i), in = has(java.util.Arrays.copyOf(save.line, size), i), p = py > y0 && pressing(x, yy, 124, cell - 8);
                 ui.sheet(x, yy, 124, cell - 8, own ? picked == i ? 0xF3CDB4 : PAPER : 0xE2D7C0, own ? 1 : 0.75f, p ? 1 : 4);
                 if (own) {
-                    ui.stroke(x + 5, yy + 20, 112, 74, shade(Shore.ALL[i]), 1, i * 0.37f, 1);
+                    ui.stroke(x + 5, yy + 20, 112, 74, foes != null ? wash(i, shade(Shore.ALL[i]), 1, foes) : shade(Shore.ALL[i]), 1, i * 0.37f, 1);
                     ui.column(OLD[i], x + 110, yy + 17, 13.5f, INK, 0.8f);
                 }
                 troupe(i, save.coat[i], crewColor(), x + 58, yy + 52, 97, 0xC9BB9F, own ? 0 : 0.93f, 9);
@@ -1072,20 +1159,21 @@ public final class App {
             choice(o[i], 26 + i * 118, y + 48, 112, 36, save.opponents == i, 17);
             if (tap(26 + i * 118, y + 42, 118, 48)) { save.opponents = i; hear(Sound.TAP); }
         }
-        ui.dab(26, y + 130, 376, y + 130, 2, INK, 0.35f, 0.9f, 1);
-        save.takeBack = toggle("Take back picks", y + 160, save.takeBack);
-        save.ticks = toggle("Vibration", y + 210, save.ticks);
-        y += 268;
-        panel(10, y - 26, 380, 138);
+        ui.dab(26, y + 98, 376, y + 98, 2, INK, 0.35f, 0.9f, 1);
+        save.coach = toggle("Coach", y + 124, save.coach);
+        save.takeBack = toggle("Take back picks", y + 170, save.takeBack);
+        save.ticks = toggle("Vibration", y + 216, save.ticks);
+        y += 262;
+        panel(10, y - 24, 380, 128);
         ui.wrap("Rockpool Rumble is an original game. No chance, no timers, no purchases, and nothing leaves this phone. The look follows gyotaku, the Japanese craft of printing fish with ink on paper.", 200, y, 13.5f, 0.5f, 344, INK, 1, false);
-        ui.wrap("Lettering: Yuji Boku, Kaisei Decol and Zen Antique Soft, SIL Open Font License.", 200, y + 82, 12.5f, 0.5f, 344, SOFT, 1, false);
+        ui.wrap("Lettering: Yuji Boku, Kaisei Decol and Zen Antique Soft, SIL Open Font License.", 200, y + 76, 12.5f, 0.5f, 344, SOFT, 1, false);
     }
 
     private boolean toggle(String s, float y, boolean on) {
         ui.text(s, 32, y, 18, 0, INK, 1, true);
         ui.enso(346, y, 14, 4.5f, INK, 0.9f, 1.7f, 1);
         if (on) ui.blot(346, y, 17, RED, 1, y * 0.01f);
-        if (tap(12, y - 24, 376, 48)) { hear(Sound.TAP); tick(0.4f); return !on; }
+        if (tap(12, y - 22, 376, 44)) { hear(Sound.TAP); tick(0.4f); return !on; }
         return on;
     }
 

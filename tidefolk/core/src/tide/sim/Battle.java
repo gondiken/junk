@@ -25,6 +25,8 @@ public final class Battle {
     public int winner = -1;
     /** What each place of each side did, for the summary. */
     public final float[][] dealt = new float[2][Board.SLOTS], taken = new float[2][Board.SLOTS], mended = new float[2][Board.SLOTS];
+    /** Who did how much to whom: side, its place, the place on the other side. */
+    public final float[][][] by = new float[2][Board.SLOTS][Board.SLOTS];
     private final int[][] charms;
     private final int[] fallen = new int[2];
 
@@ -176,11 +178,15 @@ public final class Battle {
         if (how == CLOSE && to.k.id == Kind.URCHIN && from != null && from.k.id != Kind.URCHIN) {
             from.hurt += a * 0.4f;
             dealt[to.side][to.slot] += a * 0.4f;
+            by[to.side][to.slot][from.slot] += a * 0.4f;
             say(PRICK, to, from.x, from.z, a * 0.4f);
         }
         if (how != RAW && (from == null || from.k.id != Kind.MANTIS)) to.shellHurt += a;
         else to.hurt += a;
-        if (from != null) dealt[from.side][from.slot] += a;
+        if (from != null) {
+            dealt[from.side][from.slot] += a;
+            by[from.side][from.slot][to.slot] += a;
+        }
         if (how != RAW || amount > 5) {
             to.sinceHit = 0;
             say(HIT, to, to.x, to.z, a);

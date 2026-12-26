@@ -421,10 +421,71 @@ SIGNS = [s_takeback, s_again, s_gate, s_play, s_back, s_puzzle, s_two, s_shelf, 
          s_cog, s_dot, s_bead, s_mark, s_wreath, s_cup]
 
 
+# ---- The coach ----------------------------------------------------------------------------------------------------
+
+def bee(up):
+    def f(m):
+        gold, dark, wing = ('#ffd166', '#c8811a'), ('#5a3a26', '#21120c'), ('#eef7fb', '#a9c9dc')
+        # wings behind the body: raised, or swept down in the other picture
+        for l, w, a in ((.86, .44, -1.95 if up else -1.10), (.62, .34, -1.35 if up else -.62)):
+            m.region(turn(petal(0, l, w, .66, 'round'), a) + [.10, -.16], *wing, veins=[turn(v, a) + [.10, -.16] for v in veins(0, l, w)], line=.022)
+        body = curve([(-.20, -.18), (.24, -.26), (.66, -.06), (.92, .30), (.70, .56), (.26, .66), (-.16, .52), (-.32, .16), (-.20, -.18)])
+        m.region(body, *gold)
+        inside = m.mask(body)
+        for x, w in ((.16, .15), (.45, .14), (.70, .11)):
+            band = m.mask(curve([(x - w / 2, -.6), (x + w / 2 + .02, -.6), (x + w / 2 - .06, .1), (x + w / 2 + .02, .9), (x - w / 2, .9), (x - w / 2 - .08, .1), (x - w / 2, -.6)]))
+            m.region(inside & band, *dark, line=.018)
+        for sx, ex in ((-.52, -.78), (-.34, -.38)):
+            t = np.linspace(0, 1, 14)
+            m.stroke(np.column_stack([sx + (ex - sx) * t, -.28 - .44 * t + .10 * t * t]), .035, *dark, line=.014)
+            m.region(disc(ex, -.64, .065), *gold, line=.016)
+        m.region(disc(-.46, .06, .40, .38), *gold)
+        eye(m, -.62, -.02, .135, '#7a4a22', (-.14, 0))
+        eye(m, -.28, -.02, .135, '#7a4a22', (-.14, 0))
+        m.stroke(curve([(-.62, .22), (-.48, .30), (-.32, .22)]), .035, *dark, line=.012)
+        for s in (-.76, -.18):
+            m.region(disc(s, .18, .05, .035), '#f0a070', '#d06a3e', line=.008)
+        # a gardener's straw hat
+        m.region(curve([(-.84, -.24), (-.46, -.36), (-.08, -.24), (-.10, -.18), (-.46, -.27), (-.82, -.18), (-.84, -.24)]), '#f4e0a8', '#bf9246')
+        m.region(curve([(-.68, -.27), (-.62, -.54), (-.32, -.54), (-.24, -.27), (-.46, -.31), (-.68, -.27)]), '#f4e0a8', '#bf9246')
+    return f
+
+
+def c_bud(m):           # a tile that is yours already: a closed bud
+    m.region(leaf(-.02, .50, .52, .26, -np.pi / 2 - .75), *GREEN, line=.05)
+    m.region(leaf(.02, .50, .52, .26, -np.pi / 2 + .75), *GREEN, line=.05)
+    m.region(leaf(0, .42, .92, .50, -np.pi / 2), '#ffffff', '#cfc4b4', line=.05)
+
+
+def c_ring(m):          # coloured by the game: a plant that could be taken back
+    outer, hole = m.mask(disc(0, 0, .90)), m.mask(disc(0, 0, .70))
+    m.region(outer & ~hole, '#ffffff', '#d8d8d8', line=.03, clay='#ffffff')
+
+
+def c_lens(m):          # look back
+    m.stroke([(.30, .30), (.80, .80)], .17, '#c79f74', '#6e4627', line=.04)
+    m.region(disc(-.14, -.14, .56), '#fff3cf', '#e8b860', line=.05)
+    m.region(disc(-.14, -.14, .40), '#cfe8f2', '#6fa3bd', line=.04)
+
+
+def c_slab(m):          # a pale writing tile; the game stretches its middle
+    t = .30
+    q = [np.array([sx * (.96 - t), sy * (.96 - t)]) + t * np.array([np.cos(a), np.sin(a)])
+         for sx, sy, a0 in ((1, -1, -np.pi / 2), (1, 1, 0), (-1, 1, np.pi / 2), (-1, -1, np.pi)) for a in np.linspace(a0, a0 + np.pi / 2, 14)]
+    m.region(np.array(q), '#fdf6e6', '#f0e2c4', line=.045, clay='#c98f3c')
+
+
+def c_tick(m):
+    m.stroke([(-.62, .05), (-.18, .50), (.66, -.52)], .24, '#a9cf62', '#3f7a2c', line=.05)
+
+
+COACH = [bee(True), bee(False), c_bud, c_ring, c_lens, c_slab, c_tick]
+
+
 def draw(job):
     kind, i, size = job
     m = Motif(size, line=.030 if kind != 'g' else .022, zoom=.86 if kind == 'g' else .94)
-    {'g': GARDENERS, 's': SEEDS, 'i': SIGNS}[kind][i](m)
+    {'g': GARDENERS, 's': SEEDS, 'i': SIGNS, 'c': COACH}[kind][i](m)
     # Signs grow from their lower left, as if poured.
     lo, hi = m.x[m.cover].min(), m.x[m.cover].max()
     m.time = np.clip(((m.x - lo) / (hi - lo)) * .6 + (1 - (m.y + 1) / 2) * .4, 0, 1).astype(np.float32)
@@ -441,7 +502,9 @@ if __name__ == '__main__':
     out = sys.argv[1]
     from multiprocessing import Pool
     with Pool(4) as pool:
-        for name, kind, count, size, columns in (('gardeners', 'g', 8, 512, 4), ('signs', 'i', 20, 256, 5), ('seeds', 's', 7, 256, 4)):
+        for name, kind, count, size, columns in (('gardeners', 'g', 8, 512, 4), ('signs', 'i', 20, 256, 5), ('seeds', 's', 7, 256, 4), ('coach', 'c', 7, 384, 4)):
+            if len(sys.argv) > 2 and name not in sys.argv[2:]:
+                continue
             paint, clay = grid(pool.map(draw, [(kind, i, size) for i in range(count)], 1), columns)
             Image.fromarray(paint, 'RGBA').save(f'{out}/{name}.paint.png')
             Image.fromarray(clay, 'RGB').save(f'{out}/{name}.clay.png')

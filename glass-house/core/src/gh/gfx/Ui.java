@@ -15,12 +15,12 @@ public final class Ui {
     private final Font font;
     private float clipTop = -1e9f, clipBottom = 1e9f;
 
-    /** Distance-field glyph atlas in three faces: plain, bold, italic. */
+    /** Distance-field glyph atlas in four faces: plain, bold, numbers, and clear print for the coach's words. */
     public static final class Font {
         public int size, tw, th;
         public byte[] pixels;
         /** Per weight and character: u, v, width, height, offset x, offset y, advance (in atlas pixels). */
-        public final float[][][] g = new float[3][256][];
+        public final float[][][] g = new float[4][256][];
         public float spread;
 
         public Font(byte[] file) {
@@ -30,7 +30,7 @@ public final class Ui {
                 spread = in.readFloat();
                 tw = in.readInt();
                 th = in.readInt();
-                for (int w = 0; w < 3; w++) {
+                for (int w = 0; w < 4; w++) {
                     int c = in.readInt();
                     for (int i = 0; i < c; i++) {
                         int ch = in.readInt();
@@ -174,13 +174,15 @@ public final class Ui {
     }
 
     private float[] glyph(char c, boolean bold) {
-        int f = bold ? 1 : italic ? 2 : 0;
+        int f = print ? 3 : bold ? 1 : italic ? 2 : 0;
         float[] q = font.g[f][slot(c)];
         return q != null ? q : font.g[f]['?'];
     }
 
     /** Plain text turns to the sloping face while this is set. */
     public boolean italic;
+    /** All text turns to clear print while this is set. */
+    public boolean print;
     /** Swells the letters for outlines and shadows, as a share of the field around them. */
     public float weightUp;
     /** Extra room between letters, in points. */
