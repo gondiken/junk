@@ -140,13 +140,16 @@ public final class Scene {
     }
     public float lookX;
 
-    private final Cut groundCut = Cut.sheet(60, 24, .1f, 7), apron = Cut.sheet(Court.WIDE * 2 + .7f, Court.DEEP + .7f, .12f, 8);
+    private final Cut apron = Cut.sheet(Court.WIDE * 2 + .7f, Court.DEEP + .7f, .12f, 8);
 
     public int sheetColor(Court.Sheet s, int value) { int[] c = place.sheet[M.PI > 0 ? Math.max(1, Math.min(5, value)) : 1]; return c[s.id % c.length]; }
 
     private void ground() {
         p.floor(true);
-        if (stand(groundCut, 0, 7.2f)) p.lay(groundCut, place.ground, 1);
+        // The ground narrows towards the eye, so that no corner of it lies behind.
+        float turn = Math.abs(M.sin(eye.yaw)), front = eye.z - 1.4f, reach = front - 40 * turn - 1;
+        Cut g = new Cut(new float[]{-40, 40, 40, eye.x + 7, eye.x - 7, -40}, new float[]{4.85f, 4.85f, -Math.max(-4, reach), -front + 7 * turn, -front + 7 * turn, -Math.max(-4, reach)}, new int[]{6}, new int[]{0, 1, 2, 0, 2, 5, 5, 2, 3, 5, 3, 4});
+        if (p.stand(g, eye, 0, 0, 0, 1, 0, 0, 0, 0, -1, 7)) p.lay(g, place.ground, 1);
         if (stand(apron, 0, Court.DEEP / 2)) p.lay(apron, place.base, 1);
         for (int i = 0; i < sheets.length; i++) {
             Court.Sheet s = court.sheets.get(i);

@@ -14,6 +14,8 @@ public final class Ball {
     public float wx, wy, wz;
     /** What it touched since the last time somebody asked. */
     public float hitRim, hitBoard, hitFloor, hitNet;
+    /** How hard the ring and the board were hit in this very step. */
+    public float knockRim, knockBoard;
     /** Seconds since it left somebody's hands. */
     public float gone;
     public boolean touchedRim, touchedBoard, throughRim, bounced;
@@ -96,6 +98,7 @@ public final class Ball {
         float v = vx * nx + vy * ny + vz * nz;
         if (v >= 0) return;
         hitBoard = Math.max(hitBoard, -v);
+        knockBoard = Math.max(knockBoard, -v);
         touchedBoard = true;
         vx -= 1.66f * v * nx;
         vy -= 1.66f * v * ny;
@@ -121,6 +124,7 @@ public final class Ball {
         float v = vx * nx + vy * ny + vz * nz;
         if (v >= 0) return;
         hitRim = Math.max(hitRim, -v);
+        knockRim = Math.max(knockRim, -v);
         touchedRim = true;
         float k = 1 + .58f * M.clamp(1.12f - .03f * -v, .7f, 1.1f);
         vx -= k * v * nx;

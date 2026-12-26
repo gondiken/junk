@@ -128,7 +128,7 @@ public final class Body {
         if (still > 0) {
             if (guards) Clip.get("stance").add(fresh, clock * .8f, still);
             else if (mine) { Clip.get(pressed ? "low" : "dribble").add(fresh, clock, still); }
-            else Clip.get(IDLES[Math.abs(seed) % 6]).add(fresh, clock, still);
+            else Clip.get(IDLES[Math.abs(seed) % 5]).add(fresh, clock, still);
         }
         if (go > 0) {
             float q = Math.max(.01f, s), wf = Math.max(0, ahead / q), wb = Math.max(0, -ahead / q), wl = Math.max(0, left / q), wr = Math.max(0, -left / q);

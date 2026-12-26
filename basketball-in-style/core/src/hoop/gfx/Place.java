@@ -116,7 +116,7 @@ public final class Place {
         add(Cut.of(-9, 0, 9, 0, 9, .05f, 0, -.35f, -9, .05f), 0, 7.4f, -6.4f, 1, 1, 0x39224A);
         int[] wash = {0xF6EBD6, 0x2B59B8, 0xE4502F, 0xF6EBD6, 0x1F8A6B, 0xF2B21B};
         for (int i = 0; i < 6; i++) sway(add(i % 2 == 0 ? Shapes.shirt() : Cut.sheet(1, 1, .05f, i), -5.6f + i * 2.25f, 5.95f + (i % 2 == 0 ? 0 : .7f), -6.3f, 1.25f, 1.35f, wash[i]), .06f, 1.3f + i * .17f);
-        add(Cut.sheet(24, 1.5f, .1f, 9), 0, .6f, -4.6f, 1, 1, 0x2E7F76);
+        add(Cut.sheet(50, 1.5f, .1f, 9), 0, .6f, -4.6f, 1, 1, 0x2E7F76);
         plant(-8.4f, -3.4f, 3.0f, 0x1F8A6B, 0x6BA644, 0xD83D3A);
         plant(-6.2f, -3.9f, 2.2f, 0x6BA644, 0x14614F, 0x2B59B8);
         plant(8.2f, -3.5f, 3.2f, 0x14614F, 0x1F8A6B, 0xF2B21B);
@@ -163,8 +163,8 @@ public final class Place {
         for (int s = -1; s <= 1; s += 2) add(Cut.of(-.05f, 0, .05f, 0, .05f, 3, -.05f, 3), -9.2f + s * .65f, 0, -6, 1.6f, 1, 0x1E1B4B);
         add(Cut.sheet(2.1f, 2.0f, .06f, 4), -9.2f, 3.7f, -5.9f, 1, 1, 0xD8693F);
         add(Cut.of(-1.3f, 0, 1.3f, 0, 0, .9f), -9.2f, 4.65f, -5.8f, 1, 1, 0x1E1B4B);
-        add(Cut.sheet(30, 1.5f, .06f, 9), 0, .55f, -5, 1, 1, 0xA3466E);
-        add(Cut.sheet(30, .28f, .04f, 10), 0, 1.4f, -4.95f, 1, 1, 0xF0C7A0);
+        add(Cut.sheet(50, 1.5f, .06f, 9), 0, .55f, -5, 1, 1, 0xA3466E);
+        add(Cut.sheet(50, .28f, .04f, 10), 0, 1.4f, -4.95f, 1, 1, 0xF0C7A0);
         for (int i = 0; i < 3; i++) sway(add(Shapes.frond(4, .3f, .08f, i + 4), 7.6f + i * .9f, .6f, -4.4f, 1.6f, 1.7f - .25f * i, i == 1 ? 0x2A9D8F : 0x1C6E6A), .06f, 1.3f);
         add(Cut.sheet(3.4f, .8f, .04f, 11), 8.4f, .35f, -4.2f, 1, 1, 0xD8693F);
         // A string of small lamps.
@@ -192,7 +192,7 @@ public final class Place {
             p.lean = -s * (.1f + .12f * i);
             sway(p, .035f, .9f + .2f * i);
         }
-        add(Cut.sheet(30, 1.0f, .08f, 9), 0, .35f, -4.4f, 1, 1, 0xF07EA6);
+        add(Cut.sheet(50, 1.0f, .08f, 9), 0, .35f, -4.4f, 1, 1, 0xF07EA6);
         for (int i = 0; i < 3; i++) { Prop b = add(Shapes.bird(), -5 + i * 4.8f, 6.2f + (i % 2), -7, .7f, .55f, g[7 + i]); sway(b, .2f, 2.4f + .4f * i); b.drift = .3f; }
         crowd(10, 0xF07EA6, 0xF6EBD6, 0xF2B21B, 0x4C2A7A, 0x9CCB5C);
     }
@@ -241,8 +241,8 @@ public final class Place {
             float x = -10 + i * 2, y = 5.6f + r * 1.7f - 1.1f * M.sin((i + r * .5f) / 10f * M.PI);
             sway(add(Shapes.lantern(), x, y, -6 - r, .85f, 1.0f, new int[]{0xF7C531, 0xF05A3C, 0xF07EA6, 0xF6EBD6}[(i + r) % 4]), .08f, 1 + .13f * i);
         }
-        add(Cut.sheet(30, 1.2f, .08f, 9), 0, .45f, -4.6f, 1, 1, 0xE2402F);
-        for (int i = 0; i < 16; i++) add(Cut.of(-.45f, 1, .45f, 1, 0, 0), -11.2f + i * 1.5f, .1f, -4.55f, 1, .85f, i % 2 == 0 ? 0xF7C531 : 0xF6EBD6);
+        add(Cut.sheet(50, 1.2f, .08f, 9), 0, .45f, -4.6f, 1, 1, 0xE2402F);
+        for (int i = 0; i < 30; i++) add(Cut.of(-.45f, 1, .45f, 1, 0, 0), -21.7f + i * 1.5f, .1f, -4.55f, 1, .85f, i % 2 == 0 ? 0xF7C531 : 0xF6EBD6);
         crowd(12, 0xF7C531, 0xF05A3C, 0xF6EBD6, 0x1E9C94, 0xF07EA6);
     }
 }

@@ -21,9 +21,9 @@ public final class Gear {
     private static Item i(int kind, String name, int a, int b, int c) { Item i = new Item(); i.kind = kind; i.name = name; i.a = a; i.b = b; i.c = c; return i; }
 
     /** Extras: a is the sort: 0 band, 1 long socks, 2 sleeve. */
-    public static final Item[] FIRST = {i(SHIRT, "Yellow shirt", GOLD, RED, 0), i(SHORTS, "Red shorts", RED, CREAM, 0), i(SHOES, "White shoes", CREAM, INK, 0), i(BALL, "Orange ball", 0xEE8130, 0x2A1A2A, 0)};
+    public static final Item[] FIRST = {i(SHIRT, "White shirt", CREAM, RED, 0), i(SHORTS, "Red shorts", RED, CREAM, 0), i(SHOES, "Red and white shoes", CREAM, RED, 0), i(BALL, "Orange ball", 0xEE8130, 0x2A1A2A, 0)};
     public static final Item[] WON = {
-        i(SHIRT, "Half and half shirt", RED, GOLD, 4), i(BALL, "Blue and white ball", 0x3E7FD0, CREAM, 0), i(SHOES, "Red shoes", RED, CREAM, 0), i(EXTRA, "Red headband", 0, RED, 0), i(SHORTS, "Night shorts", INK, GOLD, 0), i(SHIRT, "Leaf shirt", CREAM, 0x1F8A6B, 3),
+        i(SHIRT, "Split shirt", RED, GOLD, 4), i(BALL, "Blue and white ball", 0x3E7FD0, CREAM, 0), i(SHOES, "Red shoes", RED, CREAM, 0), i(EXTRA, "Red headband", 0, RED, 0), i(SHORTS, "Night shorts", INK, GOLD, 0), i(SHIRT, "Leaf shirt", CREAM, 0x1F8A6B, 3),
         i(SHORTS, "Sea shorts", TEAL, CREAM, 0), i(BALL, "Melon ball", 0x4FA36B, 0x173F35, 0), i(EXTRA, "Long socks", 1, 0, 0), i(SHIRT, "Wave shirt", TEAL, CREAM, 7), i(SHOES, "Sea shoes", TEAL, INK, 0), i(SHIRT, "Sun shirt", 0xF26B3A, 0xFCE08A, 6),
         i(SHOES, "Violet shoes", VIOLET, CREAM, 0), i(EXTRA, "Arm sleeve", 2, 0, 0), i(BALL, "Night ball", INK, GOLD, 0), i(SHIRT, "Skyline shirt", VIOLET, 0xF9C74A, 5), i(SHORTS, "Violet shorts", VIOLET, 0xF9C74A, 0), i(EXTRA, "Gold headband", 0, GOLD, 0),
         i(SHIRT, "Garden shirt", PINK, 0x14614F, 3), i(SHORTS, "Garden shorts", 0x14614F, PINK, 0), i(BALL, "Pink ball", PINK, INK, 0), i(SHOES, "Leaf shoes", LEAF, INK, 0), i(SHIRT, "Slanted shirt", LEAF, CREAM, 2), i(EXTRA, "Pink headband", 0, PINK, 0),
@@ -67,6 +67,6 @@ public final class Gear {
             if (k == 1) { l.socks = 2; }
             if (k == 2) l.sleeve = 1;
         }
-        l.sock = l.shoe == CREAM ? RED : CREAM;
+        l.sock = CREAM;
     }
 }

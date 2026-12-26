@@ -677,7 +677,10 @@ public final class Match {
             if (ball.gone > 1.6f || ball.y <= Ball.R) { ball.state = Ball.FREE; ball.bounced = true; }
             return;
         }
+        ball.knockRim = ball.knockBoard = 0;
         boolean score = ball.fly(dt);
+        if (ball.knockRim > .35f) say(Event.RIM, null).force = ball.knockRim;
+        if (ball.knockBoard > .5f) say(Event.BOARD, null).force = ball.knockBoard;
         ball.roll(dt);
         if (before == 0 && ball.hitFloor > 0) say(Event.BOUNCE, null).force = ball.hitFloor;
         ball.hitFloor = 0;

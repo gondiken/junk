@@ -215,10 +215,11 @@ public final class Figure {
             piece(s.c, look.sock, 0);
         }
         // The shoe is long seen from the side and round seen from the front.
-        float dx = X[t] - X[a], dy = Y[t] - Y[a], full = M.len(wx(a, t), wy(a, t), wz(a, t)) * size / look.tall;
+        // The toes rest a little lower than the ankle; only what goes beyond that is pointing down.
+        float dx = X[t] - X[a], dy = Y[t] - Y[a] - .07f * size, full = M.len(wx(a, t), wy(a, t), wz(a, t)) * size / look.tall;
         float legX = X[a] - X[k], legY = Y[a] - Y[k];
-        float seen = M.clamp(M.len(wx(a, t) * e.rightX() + wz(a, t) * e.rightZ(), wy(a, t) * .9f) / .2f, 0, 1);
-        if (seen > .42f) {
+        float seen = M.clamp(M.len(wx(a, t) * e.rightX() + wz(a, t) * e.rightZ(), Math.max(0, Math.abs(wy(a, t) + .07f * look.tall) - .02f) * .9f) / .2f, 0, 1);
+        if (seen > .46f) {
             float s = dx * legY - dy * legX > 0 ? -1 : 1, lx = M.len(dx, dy);
             // Along the foot, with the leg on its upper side.
             float ux = dx / Math.max(1e-3f, lx), uy = dy / Math.max(1e-3f, lx), vx = uy * -s, vy = -ux * -s;

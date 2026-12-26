@@ -20,7 +20,7 @@ public final class App {
     private Scene s;
     private Kit k;
     private int w = 2400, h = 1080;
-    private float insetL = 0, insetR = 0, clock, since;
+    private float insetL = 0, insetR = 0, clock, since, lastDt;
     public int at = HOME;
     private boolean paused;
     public Play play;
@@ -108,7 +108,8 @@ public final class App {
         paused = false;
         if (page != PLAY && page != LESSON) { if (page != RESULT) play = null; people(); }
         if (page == ROAD) { scroll = scrollTo = clampScroll(stopX(Math.min(save.next(), Road.COUNT - 1)) - k.wide * .42f); }
-        sound.music(page == PLAY || page == LESSON ? -1 : page == RESULT ? 1 : 0);
+        sound.music(page == PLAY || page == LESSON ? Sound.PLAY : page == RESULT ? Sound.AFTER : Sound.MENU);
+        if (gl != null) sound.play("page", .35f, 1, 0);
     }
 
     // ---- People standing on the pages -----------------------------------------------------------------------------
@@ -199,15 +200,17 @@ public final class App {
         dt = Math.min(dt, .1f);
         clock += dt;
         since += dt;
+        lastDt = dt;
         k.clock = clock;
         k.begin();
         if (at == PLAY || at == LESSON) {
+            sound.hush(paused);
             if (!paused) {
                 play.update(dt);
                 if (play.buzz > 0) { device.tick(play.buzz); play.buzz = 0; }
                 if (play.over) { if (at == LESSON) endLesson(); else finish(); }
             }
-        } else standing(dt);
+        } else { sound.hush(false); standing(dt); }
         if (at == PLAY || at == LESSON) { play.draw(); if (at == PLAY) pauseThings(); }
         else page();
         // A new page slides in under a sheet that is pulled away.
@@ -225,7 +228,7 @@ public final class App {
         boolean both = at == VERSUS || at == RESULT;
         float drift = .12f * M.sin(clock * .25f);
         if (both) { s.eye.fov = 31; s.eye.aim(drift, 1.9f, 12.9f, 0, 1.75f, 4); s.eye.shiftY = -.035f; }
-        else { s.eye.fov = 27; s.eye.aim(drift, 1.75f, 11.4f, 0, 1.45f, 4); s.eye.shiftY = 0; }
+        else { s.eye.fov = 27; s.eye.aim(drift, 1.75f, 11.9f, 0, 1.45f, 4); s.eye.shiftY = at == HOME ? .03f : 0; }
         s.eye.ready(w, h);
         s.begin();
         Body[] b = at == FREE ? new Body[0] : bodies;
@@ -384,10 +387,10 @@ public final class App {
             else k.item(s, Gear.prize(n), x, y + 12, 4.2f, shut ? .55f : 0);
         }
         backButton();
-        k.sheet(k.wide / 2, 8, 62, 11, Kit.CREAM, .006f, 1, 33);
-        k.cut(Kit.STAR, k.wide / 2 - 24, 8, 3.4f, 3.4f, .1f, Kit.GOLD, .3f, 2);
-        k.text(save.total() + " of " + Road.COUNT * 3, k.wide / 2 - 19, 8.1f, 4, 0, Kit.INK);
-        k.text("Won " + Math.min(next, 36) + " of 36", k.wide / 2 + 27, 8.1f, 4, 1, Kit.INK);
+        k.sheet(k.wide / 2, 8, 76, 11, Kit.CREAM, .006f, 1, 33);
+        k.cut(Kit.STAR, k.wide / 2 - 32, 8, 3.4f, 3.4f, .1f, Kit.GOLD, .3f, 2);
+        k.text(save.total() + " of " + Road.COUNT * 3, k.wide / 2 - 26, 8.1f, 4, 0, Kit.INK);
+        k.text("Won " + Math.min(next, 36) + " of 36", k.wide / 2 + 34, 8.1f, 4, 1, Kit.INK);
         if (next < Road.COUNT) leads(GO, k.wide - k.right - 23, 91, 38, 13, "Match " + (next + 1), Kit.GOLD);
     }
     private static final Cut NODE = Cut.round(13, 1, 1, .06f, 4);
@@ -454,7 +457,7 @@ public final class App {
         float x = k.wide - k.right - 32;
         if (shut) { k.sheet(x, 88, 56, 14, Kit.PALE, 0, .8f, 45); k.fit(Letters.SMALL, "First win match " + (save.next() + 1), x, 88, 4.2f, .5f, 50, Kit.INK, 0); }
         else leads(START, x, 87, 56, 19, "Play", Kit.GOLD);
-        if (!free && !shut && save.lost[number] >= 2 && (save.stars[number] & 1) == 0) easier(k.wide / 2 + 4, 90);
+        if (!free && !shut && save.lost[number] >= 2 && (save.stars[number] & 1) == 0) easier(k.left + 26, 70);
     }
 
     private void easier(float x, float y) {
@@ -512,7 +515,7 @@ public final class App {
     private void coachSwitch(float x, float y, float ww) {
         float d = k.button(TEACH, 0, x, y, ww, 12, save.coach ? 0x1F8A6B : Kit.GREY, 49);
         face(k, Coach.look(), x - ww / 2 + 7, y + d, 5.4f);
-        k.text(save.coach ? "Coach helps: on" : "Coach helps: off", x + 3, y + .1f + d, 4, .5f, Kit.CREAM);
+        k.fit(Letters.SMALL, save.coach ? "Coach helps: on" : "Coach helps: off", x + 6, y + .1f + d, 4, .5f, ww - 18, Kit.CREAM, 0);
     }
 
     // ---- After a match ------------------------------------------------------------------------------------------
@@ -582,6 +585,7 @@ public final class App {
             k.sheet(cx, 58, 60, 23, Kit.CREAM, .006f, 1.1f, 60);
             for (int i = 0; i < 3; i++) {
                 boolean now = (got >> i & 1) != 0, ever = now || (had >> i & 1) != 0;
+                if (now && since - .6f - i * .35f >= 0 && since - .6f - i * .35f < lastDt) sound.play("star", .5f, 1 + i * .12f, 0);
                 float pop = now ? M.smooth(.5f + i * .35f, .75f + i * .35f, since) : 1, y = 51 + i * 6.8f;
                 k.cut(Kit.STAR, cx - 24.5f, y, 2.9f, 2.9f, 0, Kit.PALE, 0, 1);
                 if (ever) k.cut(Kit.STAR, cx - 24.5f, y, 3.1f * pop, 3.1f * pop, (1 - pop) * 2, now ? Kit.GOLD : 0xE0B868, .4f, 1);
@@ -589,7 +593,8 @@ public final class App {
             }
             if (prize >= 0) {
                 Gear.Item g = Gear.prize(prize);
-                float pop = M.smooth(1.3f, 1.7f, since);
+                float pop = M.smooth(1.5f, 1.9f, since);
+                if (since >= 1.5f && since - 1.5f < lastDt) sound.play("prize", .6f, 1, 0);
                 boolean on = worn(g);
                 k.sheet(cx + 13, 81, 42 * Math.max(.05f, pop), 19, Kit.GOLD, .01f, 1.2f, 61);
                 if (pop > .8f) {
@@ -633,7 +638,7 @@ public final class App {
         if (tab == 5) { looks(x0, mid, ww); return; }
         int n = 0, count = 0;
         for (Gear.Item i : Gear.ALL) if (i.kind == tab) count++;
-        int cols = 4;
+        int cols = count > 12 ? 5 : 4;
         float cw = (ww - 8) / cols, ch = count > 8 ? 24.5f : 34;
         for (Gear.Item i : Gear.ALL) {
             if (i.kind != tab) continue;
@@ -653,17 +658,17 @@ public final class App {
             k.text(t[r], x0 + 7, y, 4, 0, Kit.INK);
             if (r == 0 || r == 2) {
                 int[] c = r == 0 ? Gear.SKIN : Gear.HAIR;
-                float step = Math.min(8.6f, (ww - 42) / c.length);
+                float step = Math.min(8.6f, (ww - 50) / c.length);
                 for (int i = 0; i < c.length; i++) {
-                    float x = x0 + 37 + step * (i + .5f);
+                    float x = x0 + 44 + step * (i + .5f);
                     boolean on = (r == 0 ? save.skin : save.hair) == i;
                     k.area(LOOKS, r * 100 + i, x - step / 2, y - 6, x + step / 2, y + 6);
                     if (on) k.cut(Kit.DISC, x, y, step * .60f, step * .60f, 0, Kit.INK, 0, 3);
                     k.cut(Kit.DISC, x, y, step * .46f, step * .46f, 0, c[i], .4f, i);
                 }
             } else {
-                for (int i = 0; i < 2; i++) { float x = x0 + (i == 0 ? 43 : ww - 12), d = k.button(LOOKS, r * 100 + i, x, y, 11, 12, 0x2B59B8, 90 + r * 2 + i); k.cut(i == 0 ? Kit.LEFT : Kit.TRI, x, y + d, 2.6f, 2.6f, 0, Kit.CREAM, 0, 2); }
-                float x = x0 + (43 + ww - 12) / 2;
+                for (int i = 0; i < 2; i++) { float x = x0 + (i == 0 ? 50 : ww - 12), d = k.button(LOOKS, r * 100 + i, x, y, 11, 12, 0x2B59B8, 90 + r * 2 + i); k.cut(i == 0 ? Kit.LEFT : Kit.TRI, x, y + d, 2.6f, 2.6f, 0, Kit.CREAM, 0, 2); }
+                float x = x0 + (50 + ww - 12) / 2;
                 if (r == 1) face(k, you, x, y, 8.4f); else k.big("" + save.number, x, y, 9, .5f, Kit.INK, 0);
             }
         }
@@ -684,7 +689,7 @@ public final class App {
             k.text(Coach.TITLES[i], x - cw / 2 + 13, y - 3.2f + d, 4.1f, 0, Kit.INK);
             k.fit(Letters.SMALL, Coach.ADVICE[i], x - cw / 2 + 13, y + 3 + d, 2.8f, 0, cw - 17, 0x6A5A6E, 0);
         }
-        coachSwitch(k.left + 31, 90, 52);
+        coachSwitch(k.left + 31, 91, 56);
     }
 
     // ---- A free match -------------------------------------------------------------------------------------------

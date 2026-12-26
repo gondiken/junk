@@ -28,9 +28,9 @@ public final class Coach {
         "Shoot from high numbers first.",
         "Tap for a fake when they like to jump.",
         "Stay close to them, so they have no gold.",
-        "Jump later. Wait until their feet leave the ground.",
+        "Jump when their feet leave the ground.",
         "Be under the hoop when they miss.",
-        "Keep moving. Turn sharply when they are beside you.",
+        "Turn sharply when they run beside you.",
         "Steal when the ball is on your side.",
         "Look for the friend with space."};
 

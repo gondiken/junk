@@ -73,13 +73,18 @@ public final class Play {
     private static Look withShirt(Look l, Look t) { l.shirt = t.shirt; l.trim = t.trim; return l; }
     static boolean near(int a, int b) { return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) < 130; }
     int color(int team) { return looks[team * g.side].shirt; }
+    /** Our colour for marks and pads. Gold always means room to shoot, so a golden shirt lends its other colour. */
+    private int tone() { Look l = looks[0]; return near(l.shirt, 0xF7B51F) ? near(l.trim, 0xF7B51F) ? Kit.CREAM : l.trim : l.shirt; }
 
     // ---- Time ---------------------------------------------------------------------------------------------------
 
     void update(float dt) {
         clock += dt;
         banner(dt);
-        for (Piece c : strip) c.t += dt;
+        for (Piece c : strip) { if (c.t < .95f && c.t + dt >= .95f && c.sheet >= 0) sound.play("lay", .5f, 1, c.team == 0 ? -.4f : .4f); c.t += dt; }
+        // The beat grows with the score; it stops for a look back and at the end.
+        float most = Math.max(g.score[0], g.score[1]) / (float) g.target;
+        sound.lively(coach != null ? .2f : g.phase == Match.OVER ? 0 : look != null ? .1f : .3f + .7f * most);
         cheer = Math.max(0, cheer - dt * .45f);
         lineGlow += ((g.mustClear && g.turn == 0 && g.phase == Match.LIVE ? 1 : g.mustClear && g.phase == Match.LIVE ? .35f : 0) - lineGlow) * M.ease(8, dt);
         if (look != null) { lookBack(dt); return; }
@@ -214,7 +219,9 @@ public final class Play {
             case Event.CUT_OFF: sound.play("slap", .5f, 1.1f, pan); if (ours) steals++; if (coach == null) say(ours ? "Pass caught!" : "They caught the pass", null, color(e.who.team), 1.2f); break;
             case Event.STUMBLE: if (coach == null) say(ours ? "Wrong-footed" : "You lost them!", null, color(1 - e.who.team), 1.0f); cheer = Math.max(cheer, .5f); break;
             case Event.CROSS: sound.play("squeak", .35f, .95f + .15f * M.hash((int) (clock * 50), 1), pan); break;
-            case Event.BOUNCE: sound.play("bounce", M.clamp(e.force * .11f, .08f, .8f), .97f + .06f * M.hash((int) (clock * 70), 2), pan); break;
+            case Event.BOUNCE: sound.play("bounce" + (bounces++ % 3), M.clamp(e.force * .11f, .08f, .8f), .97f + .06f * M.hash((int) (clock * 70), 2), pan); break;
+            case Event.RIM: sound.play("rim", M.clamp(e.force * .16f, .08f, .8f), .96f + .08f * M.hash((int) (clock * 70), 4), pan); break;
+            case Event.BOARD: sound.play("board", M.clamp(e.force * .12f, .08f, .8f), 1, pan); break;
             case Event.CATCH: sound.play("catch", .35f, 1, pan); break;
             case Event.PASS: sound.play("throw", .4f, .9f, pan); break;
             case Event.LAND: sound.play("step", .5f, .9f, pan); break;
@@ -228,6 +235,7 @@ public final class Play {
         }
     }
 
+    private int bounces;
     private boolean early() { return stop != null && stop.n < 3; }
     private float hitT = 9;
     private boolean hitGold;
@@ -249,7 +257,7 @@ public final class Play {
 
     // ---- People -------------------------------------------------------------------------------------------------
 
-    private final float[] reactT = new float[6];
+    private final float[] reactT = new float[6], stepT = {0, .3f, .6f, .9f, 1.2f, 1.5f};
     private final int[] react = new int[6];
 
     private void bodies(float dt) {
@@ -267,6 +275,7 @@ public final class Play {
                 if (reactT[i] <= 0) { b.show(react[i] == 1 ? "cheer" + (int) (M.hash(i + strip.size() * 5, 8) * 6.99f) : "sulk" + (int) (M.hash(i + strip.size() * 5, 9) * 2.99f)); react[i] = 0; }
             }
             if (g.phase == Match.CHECK || g.phase == Match.LIVE) { if (b.show != null) b.show(null); if (g.phase == Match.LIVE) b.glad *= 1 - dt; }
+            if (m.speed() > 2.4f && !m.inAir()) { stepT[i] -= dt * m.speed(); if (stepT[i] < 0) { stepT[i] += 1.9f; sound.play("step", m == me ? .13f : .07f, .9f + .2f * M.hash(i + bounces, (int) (clock * 9)), M.clamp(m.x / 9, -.6f, .6f)); } }
             b.update(dt, m, g.ball, h != null && h.team != m.team && g.phase == Match.LIVE, d != null && M.len(d.x - m.x, d.z - m.z) < 1.8f);
         }
     }
@@ -291,10 +300,13 @@ public final class Play {
 
     private void eye(float cx, float cz) {
         // A little to one side, so that nobody hides exactly behind the player in front.
-        float ex = cx * .66f + camSide * 1.5f, ez = cz + 6.5f, ey = 4.2f, low = M.atan2(ey, 5.75f), high = M.atan2(ey - 4.05f, ez - Court.BOARD_Z);
+        float ex = cx * .74f + camSide * 1.4f, ez = cz + 6.5f, ey = 4.2f, low = M.atan2(ey, 5.75f), high = M.atan2(ey - 4.05f, ez - Court.BOARD_Z);
         s.eye.fov = (float) Math.toDegrees(low - high) / .86f;
         float pitch = -(low + high) / 2 - .012f, far = 10, side = M.atan2(cx * .50f - ex, ez - 3.2f);
         s.eye.shiftX = 0;
+        // The hoop stays between the two score strips, whatever corner the ball is in.
+        float half = (float) Math.atan(Math.tan(Math.toRadians(s.eye.fov / 2)) * p.w / p.h), free = (float) Math.atan(Math.tan(half) * .21f), hoop = M.atan2(-ex, ez - 1.4f);
+        side = M.clamp(side, hoop - free, hoop + free);
         s.eye.aim(ex, ey, ez, ex + M.sin(side) * far, ey + M.sin(pitch) / M.cos(pitch) * far, ez - M.cos(side) * far);
     }
     private float camSide = 1, sideTo = 1;
@@ -394,7 +406,8 @@ public final class Play {
         eye(q.camX, q.camZ);
         camSide = now;
         float close = M.smooth(0, .7f, heldT);
-        s.eye.fov *= 1 - .10f * close;
+        s.eye.fov *= 1 - .08f * close;
+        s.eye.shiftY = -.09f;
         s.eye.ready(p.w, p.h);
         System.arraycopy(q.turn, 0, past.turn, 0, 9);
         past.x = q.bx; past.y = q.by; past.z = q.bz; past.netX = q.nx; past.netY = q.ny; past.netZ = q.nz; past.in = q.in;
@@ -435,6 +448,7 @@ public final class Play {
     private int stoodOn = -1;
 
     void draw() {
+        s.eye.shiftY = 0;
         if (look != null) drawLook();
         else {
             s.clock = clock;
@@ -473,7 +487,7 @@ public final class Play {
     private void marks(Man h) {
         if (g.phase == Match.OVER) return;
         if (h != null && g.phase == Match.LIVE && !(g.mustClear)) s.space(h.x, h.z, h.raising() ? h.open : g.room(h), h.inAir() ? .5f : 1);
-        if (me != h || g.mustClear || g.phase != Match.LIVE) s.circle(me.x, me.z, .46f, .07f, color(0), .95f);
+        if (me != h || g.mustClear || g.phase != Match.LIVE) s.circle(me.x, me.z, .46f, .07f, tone(), .95f);
         if (g.side > 1 && h == me && g.phase == Match.LIVE) {
             Man t = target();
             if (t != null) s.circle(t.x, t.z, .42f + .03f * M.sin(clock * 6), .05f, g.room(t) > .5f ? 0xF7B51F : 0xF6EBD6, .9f);
@@ -510,7 +524,7 @@ public final class Play {
 
     // ---- Score --------------------------------------------------------------------------------------------------
 
-    float stripWide() { return Math.min(52, k.wide / 2 - k.left - 42); }
+    float stripWide() { return Math.min(46, k.wide / 2 - k.left - 48); }
 
     /** Two strips that fill up to the number needed. Every piece is as wide as the basket was worth. */
     private void scores() {
@@ -620,7 +634,7 @@ public final class Play {
             p.alpha = .55f;
             k.cut(Kit.DISC, bx, by, 9.5f, 9.5f, 0, Kit.CREAM, 0, 7);
             p.alpha = 1;
-            k.cut(Kit.DISC, bx + dx * q, by + dy * q, 5.2f, 5.2f, 0, color(0), .8f, 8);
+            k.cut(Kit.DISC, bx + dx * q, by + dy * q, 5.2f, 5.2f, 0, tone(), .8f, 8);
         } else {
             p.alpha = .5f;
             k.cut(Kit.DISC, k.left + 24, 76, 9.5f, 9.5f, 0, Kit.CREAM, 0, 7);
@@ -630,7 +644,7 @@ public final class Play {
         boolean down = padId >= 0;
         float px = padX(), py = padY() + (down ? .8f : 0);
         boolean gold = attack && mine && may && live && g.room(me) > .5f && !me.raising();
-        int c = !live ? Kit.PALE : attack && !may ? Kit.PALE : gold ? Kit.GOLD : color(0);
+        int c = !live ? Kit.PALE : attack && !may ? Kit.PALE : gold ? Kit.GOLD : tone();
         k.cut(PAD, px, py, 13.5f, 13.5f, .03f, c, down ? .5f : 1.6f, 9);
         int ink = Scene.ink(c);
         if (attack) { k.cut(Kit.HOOP, px + 2.6f, py + .6f, 5.6f, 5.0f, 0, ink, 0, 3); k.cut(Kit.DISC, px - 3.6f, py - 5.4f, 2.9f, 2.9f, 0, s.ballColor, .3f, 3); }
