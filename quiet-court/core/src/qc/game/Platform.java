@@ -1,0 +1,11 @@
+package qc.game;
+
+/** What the game needs from the device. */
+public interface Platform {
+    String load();
+    void save(String text);
+    /** A light tick; strength 0..1. */
+    void tick(float strength);
+    /** Leaves the app. */
+    void exit();
+}

@@ -14,3 +14,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `chroma-loop/`: mobile PWA puzzle game. Tap shooters onto a conveyor loop to clear pixel-art pictures.
 - `tidefolk/`: Rockpool Rumble, an Android drafting auto-battler set in tide pools. Native, offline, no chance.
 - `wickfold/`: Shadow Shepherd, a native Android sheepdog game played as a shadow theatre. Draw a line, the dog runs it, the flock has a mind of its own.
+- `quiet-court/`: "Tennis in Style", a native Android swipe tennis game, offline. Built with Ubuntu packages only, no Android SDK.
