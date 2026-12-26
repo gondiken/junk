@@ -15,9 +15,13 @@ computer, or by two people on one screen.
 One rule, strike while their blade is away, and four ways to get there. The parts are meant to be reused in other games.
 
 - Lessons (`Drill`): the coach sets up one real situation and is always ready, so only the idea works. Help fades with success. Each lesson comes once,
-  before the rival it helps against, and hangs on the road to be repeated. One that has not worked after 75 seconds makes way for the fight.
+  before the rival it helps against, and hangs on the road and on the coach's page (his head on the first screen) to be repeated, as do the first moves. One that has not worked after 75 seconds makes way for the fight.
 - Reasons (`Duel.why`, `Why`): each touch is told in two to four words. A reason that is still new, or that keeps costing touches, is shown again slowly
   and stops where it was decided (`Replay`).
+- Step back or parry? It depends on the distance: at the edge of a lunge a step back is enough, further in only a parry helps. The rival's wire along the shelf
+  shows how far its lunge would go past you, and the lesson "Far or close?" (`Drill.WHEN`) trains it.
+- The coach can be turned off, on his page or in the pause: no lessons on the road, no reasons, looks back or advice in a fight; the count after it stays. Everything on his page still works.
+- All words but the title are plain print on pale cards (`Letters` with `print.txt`, `Coach.card`), so that a child can read them.
 - After a fight the touches are counted by reason; gold rings are the ones the player earned with an idea. The coach says one thing: after a win, whether it
   was well fenced; after a loss, what would have helped most, with the lesson for it, and not the same thing twice running.
 - The words must be true. Before changing a rule or a rival, check which reasons come up (`Robot`) and whether the taught ideas still win.
@@ -36,7 +40,7 @@ Set `FENCE_KEYSTORE` to the release key. An update must be signed with the same 
 
     ./check.sh
     ./desk.sh && ./run.sh wire.desktop.Tour out 1200 540 'seen=1;won=8;taught=7' wait=1 tap=0.5,0.52 wait=4 shot    # pictures, see Tour.java
-    ./run.sh wire.desktop.Bout build/again.png 'seen=1;won=2;offered=31' thinker 5 again 900 405    # how a touch is explained; also told, end, lost
+    ./run.sh wire.desktop.Bout build/again.png 'seen=1;won=2;offered=63' thinker 5 again 900 405    # how a touch is explained; also told, end, lost
     ./run.sh wire.desktop.Lessons build/lesson.png 0 0.5    # one lesson in 24 pictures
     ./run.sh wire.desktop.Icon android/res build/icon.png
 

@@ -10,8 +10,10 @@ final class Coach {
     private Coach(App a, int lesson) { this.a = a; this.lesson = lesson; }
     /** The lesson for a rival, if it is still to be learnt. */
     static Coach on(App a, int rival) {
-        int l = rival == 0 ? BASICS : -1; if (l < 0 || (a.save.taught >> l & 1) != 0 || rival < a.save.won) return null; return new Coach(a, l);
+        if (!a.save.coach) return null; int l = rival == 0 ? BASICS : -1; if (l < 0 || (a.save.taught >> l & 1) != 0 || rival < a.save.won) return null; return new Coach(a, l);
     }
+    /** The first movements once more, from the school. */
+    static Coach again(App a) { return new Coach(a, BASICS); }
     boolean speaks() { return !gone; }
     private void next() { step++; t = 0; shown = 0; a.sound.good(); }
     void done() { a.save.taught |= 1 << lesson; }
@@ -40,14 +42,24 @@ final class Coach {
         if (gone || a.d.phase == Duel.OVER) return; Duel d = a.d; Fencer me = d.f[0], it = d.f[1]; t += dt; if (t < 0.05f) fromX = me.x; if (lesson == BASICS && step == 0 && d.phase == Duel.FIGHT && Math.abs(me.x - fromX) > 0.40f && t > 0.3f) next();
         String words; int hand;
         { boolean far = d.gap() > me.kit.reach() - 0.05f; if (step == 0) { words = "Drag to step"; hand = 0; } else if (step == 1) { words = far ? "Step closer" : "Flick to lunge"; hand = far ? 0 : 1; } else if (step == 2) { boolean now = it.act == Fencer.WIND && it.t > it.wind * 0.4f; words = "Tap to parry"; hand = 2; if (!now && t > 2.5f) { words = null; hand = -1; } } else { words = "Gold: strike!"; hand = 1; } }
-        if (d.phase == Duel.POINT) return; if (words == null) { shown = Math.max(0, shown - dt * 3); return; } if (!words.equals(last)) { last = words; shown = 0; } shown = Math.min(1, shown + dt * 1.8f);
+        if (d.phase == Duel.POINT) return; if (words == null) { shown = Math.max(0, shown - dt * 3); return; } if (!words.equals(last)) { last = words; shown = 0; } shown = Math.min(1, shown + dt * 3);
         words(a, s, words, shown, App.INK); if (hand >= 0) hand(s.over, s, hand, t);
     }
     /** Words of wire below the balance. */
     static void words(App a, Stage s, String words, float shown, int color) { words(a, s, words, shown, color, 0); }
     static void words(App a, Stage s, String words, float shown, int color, float aside) {
-        Wire v = s.hang; v.warp = null; v.color(color, 0.6f); float k = 0.28f, y = Math.max(1.86f, s.cy + s.tall() / 2 - 0.84f), tw = s.letters.width(words, k); s.letters.write(v, words, s.cx + aside - tw / 2, y, 0.12f, k, 0.0140f, shown);
+        float k = 0.25f, top = s.cy + s.tall() / 2; float y = Math.max(1.84f, top - 0.91f) + 0.07f * (1 - ease(shown));
+        // At the end the winner holds up a blade: the card comes to the front of it.
+        if (a.d != null && a.d.phase == Duel.OVER) { s.over.warp = null; print(s, s.over, s.cx + aside * 0.9f, y + 0.17f, 0.80f, k * 0.92f, words, color, s.wide * 0.60f); } else print(s, s.hang, s.cx + aside, y + 0.07f, 0.46f, k * 0.96f, words, color, s.wide * 0.82f);
     }
+    /** Print on a pale card that hangs from two hooks; the wire round it has the colour of the one who speaks. y is the foot of the letters. Returns half its width. */
+    static float card(Stage s, float x, float y, float k, String words, int color, float most) { s.hang.warp = null; return print(s, s.hang, x, y, 0.11f, k, words, color, most); }
+    static float print(Stage s, Wire v, float x, float y, float z, float k, String words, int color, float most) {
+        float tw = s.print.width(words, k); if (tw + 0.26f > most) { k *= (most - 0.26f) / tw; tw = most - 0.26f; } float a = tw / 2 + Math.min(0.13f, k * 0.55f), y0 = y - k * 0.52f, y1 = y + k * 1.42f; v.color(PAPER, 0); v.card(x - a, y0, x + a, y1, z);
+        v.sides = 6; v.sub = 3; v.color(color, 0.6f); v.begin(Math.min(0.014f, k * 0.07f)); v.p(x - a, y0, z); v.p(x + a, y0, z); v.p(x + a, y1, z); v.p(x - a, y1, z); v.p(x - a, y0, z); v.sharp(); v.color(App.INK, 0.6f); for (int i = -1; i <= 1; i += 2) { float h = x + i * (a - 0.4f * k); v.begin(0.007f); v.p(h, y1 - 0.02f, z + 0.02f); v.p(h + 0.015f, y1 + 0.05f, z); v.p(h, y1 + 0.10f, z - 0.02f); v.p(h - 0.015f, y1 + 0.06f, z - 0.02f); v.end(false); }
+        v.color(0x1d1a18, 0); s.print.write(v, words, x - tw / 2, y, z + 0.012f, k, k * 0.062f, 1); return a;
+    }
+    static final int PAPER = 0xf1e4c4;
     private String last = "";
     /** A hand of wire that shows the movement, over the shelf at the lower right. */
     static void hand(Wire v, Stage s, int kind, float t) {

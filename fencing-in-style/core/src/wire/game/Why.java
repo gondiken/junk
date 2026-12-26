@@ -29,6 +29,6 @@ final class Why {
     /** Touches that were made by an idea. The others met somebody slow or asleep, and a better rival will not give them. */
     static boolean earned(int why) { return why != Duel.LATE && why != Duel.STOOD && why != Duel.TARDY && why != Duel.BACKED && why != Duel.BOTH; }
     static int lesson(int why) {
-        switch (why) { case Duel.PARRIED: return Drill.FAKE; case Duel.MISSED: case Duel.WALKED: case Duel.BACKED: return Drill.MISS; case Duel.LINE: return Drill.LOW; case Duel.DOWN: return Drill.PARRY; case Duel.CORNERED: case Duel.EDGE: case Duel.HOPPED: return Drill.ROOM; default: return Drill.PARRY; }
+        switch (why) { case Duel.PARRIED: return Drill.FAKE; case Duel.MISSED: case Duel.WALKED: return Drill.MISS; case Duel.BACKED: case Duel.FOOLED: return Drill.WHEN; case Duel.LINE: return Drill.LOW; case Duel.DOWN: return Drill.PARRY; case Duel.CORNERED: case Duel.EDGE: case Duel.HOPPED: return Drill.ROOM; default: return Drill.PARRY; }
     }
 }
