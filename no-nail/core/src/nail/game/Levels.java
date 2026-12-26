@@ -173,13 +173,13 @@ public final class Levels {
         Drain() { super("The drain", GREEN); }
         int sent, saved, lost; float wait = 7;
         public void set(Battle b) {
-            band(b, 5, 13.0f, 1.6f); Field f = b.f; f.puddle(5, 8.2f, 1.7f, 1.2f); f.puddle(1.0f, 5.2f, 0.9f, 0.7f); b.nest(8.4f, 4.4f, 16, 1.2f, 15); b.nest(1.7f, 8.4f, 14, 1.3f, 15); b.nest(8.2f, 11.2f, 12, 1.4f, 15); b.tin(5, 4.4f, 2);
+            band(b, 5, 13.0f, 1.6f); Field f = b.f; f.puddle(5, 8.2f, 1.7f, 1.2f); f.puddle(1.0f, 5.2f, 0.9f, 0.7f); b.nest(8.4f, 4.4f, 22, 1.1f, 17); b.nest(1.7f, 8.4f, 22, 1.1f, 17); b.nest(8.2f, 11.2f, 16, 1.3f, 16); b.tin(5, 4.4f, 2);
         }
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.6f) { b.say(NAIL, "Bottle caps! They can't fight."); b.say(b.any(), "Then we walk beside them."); b.next(); }
             wait -= Field.DT; if (sent < 8 && wait <= 0) { boolean left = sent / 2 % 2 == 0; for (int i = 0; i < 2; i++) { Pole p = b.f.pole(Pole.SMALL, 0, 0, 4.4f + i * 1.1f, 15.7f); float x = left ? 2.7f : 7.3f; p.go(5 + (i - 0.5f) * 0.6f, 12.6f); p.add(x + i * 0.5f - 0.25f, 9.8f); p.add(x + i * 0.5f - 0.25f, 6.8f); p.add(5 + (i - 0.5f) * 0.7f, 2.6f + i * 0.2f); p.add(5, 0.7f); sent++; } wait = 15; if (sent == 4) b.say(b.any(), "The other way round now!"); }
             b.goal("Bring them over", 11, 8 - saved - lost);
-            if (saved + lost == 8) { if (b.stage < 90) { if (saved == 0) { b.lose("No cap got across.", "Keep a chain between them and the rust."); return; } b.to(90); b.say(NAIL, saved == 8 ? "All eight!" : saved + " made it."); } else if (b.quiet()) b.win(); }
+            if (saved + lost == 8) { if (b.stage < 90) { if (saved < 3) { b.lose(saved == 0 ? "No cap got across." : "Only " + (saved == 1 ? "one cap" : "two caps") + " got across.", "Keep a chain between them and the rust."); return; } b.to(90); b.say(NAIL, saved == 8 ? "All eight!" : saved + " made it."); } else if (b.quiet()) b.win(); }
         }
         public void news(Battle b, float[] e) { if (e[0] == Field.CAPHOME) saved++; else if (e[0] == Field.CAPLOST) { lost++; if (lost == 1) b.say(NAIL, "No! Stay close to them!"); } else turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.caps = saved; s.follow += 2; }
@@ -383,15 +383,15 @@ public final class Levels {
     static final class Under extends Level {
         Under() { super("Under the table", GREY); h = 25; }
         public void set(Battle b) {
-            band(b, 5, 23, 1.6f); b.tin(5, 20.6f, 0); b.tin(1.8f, 16.4f, 2); b.tin(8.2f, 16.4f, 2); b.tin(5, 12.6f, 2); b.tin(1.8f, 8.6f, 1); b.tin(8.2f, 8.6f, 1); b.tin(5, 4.4f, 1); b.nest(2.6f, 3.0f, 24, 1.0f, 19); b.nest(7.4f, 3.0f, 24, 1.0f, 19); b.f.puddle(5, 9.4f, 1.3f, 0.8f); b.f.puddle(5, 16.8f, 1.1f, 0.8f); b.f.loose(1.6f, 20, 12, 0.8f); b.f.loose(8.4f, 20, 12, 0.8f);
+            band(b, 5, 23, 1.6f); b.tin(5, 20.6f, 0); b.tin(1.8f, 16.4f, 2); b.tin(8.2f, 16.4f, 2); b.tin(5, 12.6f, 2); b.tin(1.8f, 8.6f, 1); b.tin(8.2f, 8.6f, 1); b.tin(5, 4.4f, 1); b.nest(2.6f, 3.0f, 30, 0.9f, 21); b.nest(7.4f, 3.0f, 30, 0.9f, 21); b.nest(5, 14.4f, 18, 1.2f, 16); b.f.puddle(5, 9.4f, 1.3f, 0.8f); b.f.puddle(5, 16.8f, 1.1f, 0.8f); b.f.loose(1.6f, 20, 12, 0.8f); b.f.loose(8.4f, 20, 12, 0.8f);
         }
-        float wait = 25; int n;
+        float wait = 12; int n;
         public void tick(Battle b) {
             if (b.stage == 0 && b.since > 0.8f) { b.say(b.any(), "Tins everywhere. Take them first!"); b.next(); }
             int theirs = b.f.count(Pole.TIN, 1), ours = b.f.count(Pole.TIN, 0); wait -= Field.DT; if (wait <= 0 && b.nests() > 0) { wait = 20 - theirs * 2; n++; b.f.splinters(n % 2 == 0 ? 1.2f : 8.8f, 1.2f, 8 + theirs * 4, 1); if (n % 3 == 0) b.f.lump(5, 1.6f); }
             // The tins of rust feed it.
             if (b.f.ticks % 90 == 0) for (Pole t : b.f.poles) if (t.kind == Pole.TIN && t.side == 1 && t.count > 14) { int k = t.count - 6; for (int i = 0; i < b.f.n && k > 0; i++) if (b.f.home[i] == t.id && b.f.link[i] < 0) { b.f.home[i] = -1; k--; } }
-            b.goal("Take every tin", 9, 7 - ours); if (ours == 0 && b.clock > 20) { b.lose("Rust holds every tin.", "More tins mean more filings. Keep a chain on yours."); return; } if (theirs == 0 && b.nests() == 0) over(b);
+            b.goal("Take every tin", 9, theirs + b.f.count(Pole.TIN, 2)); if (ours == 0 && b.clock > 20) { b.lose("Rust holds every tin.", "More tins mean more filings. Keep a chain on yours."); return; } if (theirs == 0 && b.nests() == 0) over(b);
         }
         public void news(Battle b, float[] e) { turned(b, e); }
         public void after(Battle b, Story s) { settle(b, s); s.follow += 4; }

@@ -200,7 +200,7 @@ public final class Battle {
         ui.begin(); if (level.h * v.s > room + 1) { d.shade(0, 0, ui.w * ui.s, high, 0x1A181C, 1); d.shade(0, high + room, ui.w * ui.s, ui.h * ui.s, 0x1A181C, 1); far(); } if (paused || result != PLAY && ended > 1.5f) return; pours(); hud(); hand(); talk();
     }
     /** Over a tin or tack that could be strengthened: how many filings it takes. */
-    private void pours() { if (!tricks || holds() || result != PLAY) return; for (Pole t : f.poles) { if (t.kind != Pole.TIN && t.kind != Pole.TACK || t.fixed || f.pourer(t) == null) continue; float x = v.sx(t.x) / ui.s, y = (v.sy(t.y) + (t.kind == Pole.TIN ? 0.95f : 0.6f) * v.s) / ui.s; if (y * ui.s > high + room - 14 * ui.s || y * ui.s < high + 14 * ui.s) continue; ui.sign(x, y, 15, 8.5f, 5, 1.6f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("+" + (t.kind == Pole.TIN ? Field.TINCOST : Field.TACKCOST), x, y - 8, 12.5f, Ui.INK, 1); } }
+    private void pours() { if (!tricks || holds() || result != PLAY) return; for (Pole t : f.poles) { if (t.kind != Pole.TIN && t.kind != Pole.TACK || t.fixed || f.pourer(t) == null) continue; float x = v.sx(t.x) / ui.s, y = (v.sy(t.y) + (t.kind == Pole.TIN ? 0.95f : 0.6f) * v.s) / ui.s; if (y * ui.s > high + room - 14 * ui.s || y * ui.s < high + 14 * ui.s) continue; x = Math.max(19, Math.min(ui.w - 19, x)); if (talkAt != null && Math.abs(x - talkAt[0]) < talkAt[2] + 18 && Math.abs(y - talkAt[1]) < talkAt[3] + 12) continue; ui.sign(x, y, 15, 8.5f, 5, 1.6f, Ui.YELLOW, Ui.INK, 0, 1); ui.text("+" + (t.kind == Pole.TIN ? Field.TINCOST : Field.TACKCOST), x, y - 8, 12.5f, Ui.INK, 1); } }
     private float px(float x) { return v.sx(x); } private float py(float y) { return v.sy(y); }
     /** The way still to go, scratched in the colour of the captain's thread. */
     private void ways() {
@@ -258,13 +258,14 @@ public final class Battle {
         ui.d.sign(x * ui.s, (y + 2) * ui.s, (17 - 3 * dn) * ui.s, (17 - 3 * dn) * ui.s, 17 * ui.s, 2.5f * ui.s, 0xFFFFFF, color, 0, 0.62f * al);
     }
 
+    private float[] talkAt;
     private void talk() {
-        if (lines.isEmpty()) return; Line l = lines.get(0); Pole p = f.captain(l.who); if (l.who == Lessons.PENNY) for (Pole q : f.poles) if (q.kind == Pole.COIN && q.fixed) p = q; if (p == null && l.x == 0) { l.x = 5; l.y = f.h * 0.5f; }
+        talkAt = null; if (lines.isEmpty()) return; Line l = lines.get(0); Pole p = f.captain(l.who); if (l.who == Lessons.PENNY) for (Pole q : f.poles) if (q.kind == Pole.COIN && q.fixed) p = q; if (p == null && l.x == 0) { l.x = 5; l.y = f.h * 0.5f; }
         if (p != null) { l.x = p.x; l.y = p.y; }
         float age = l.all - l.left, in = Math.min(1, age * 6), z = l.hold ? 19 : 17, most = 230; ArrayList<String> q = ui.broken(l.t, most, z); float wd = 0; for (String t : q) wd = Math.max(wd, ui.wide(t, z));
         float hw = wd / 2 + 30, hh = q.size() * z * 0.62f + 10, x = v.sx(l.x) / ui.s, y = v.sy(l.y) / ui.s, cx = Math.max(hw + 6, Math.min(ui.w - hw - 6, x)), cy = y - 0.95f * v.s / ui.s - hh - 16; boolean below = cy - hh < high / ui.s + 2; if (below) cy = y + 1.0f * v.s / ui.s + hh + 16; cy = Math.max(high / ui.s + hh + 4, Math.min((high + room) / ui.s - hh - 4, cy));
         if (l.hold) ui.d.shade(0, 0, ui.w * ui.s, ui.h * ui.s, 0x14121C, 0.22f * in);
-        hh *= 0.7f + 0.3f * in; ui.shadow(cx, cy, hw, hh, 10, in);
+        talkAt = new float[]{cx, cy, hw, hh}; hh *= 0.7f + 0.3f * in; ui.shadow(cx, cy, hw, hh, 10, in);
         // The stem of the sign, down to who speaks.
         float bx = Math.max(cx - hw + 16, Math.min(cx + hw - 16, x)), ey = below ? cy - hh : cy + hh; v.d.splinters(); float ty = y + (below ? 0.7f : -0.7f) * v.s / ui.s, L = (float) Math.sqrt((x - bx) * (x - bx) + (ty - ey) * (ty - ey)) + 0.1f; v.d.splinter((bx + x) / 2 * ui.s, (ey + ty) / 2 * ui.s, (x - bx) / L, (ty - ey) / L, (L / 2 + 3) * ui.s, 4.5f * ui.s, Draw.rgba(thread(l.who), in), Draw.four(0, 0.2f, 0.5f, 0)); v.d.flush();
         ui.sign(cx, cy, hw, hh, 10, 3, Ui.CREAM, thread(l.who), 0, in);

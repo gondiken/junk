@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">No Nail Left Behind</string>
-    <color name="dusk">#FF2C1710</color>
+    <color name="dusk">#FF1A181C</color>
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@color/dusk</item>
     </style>

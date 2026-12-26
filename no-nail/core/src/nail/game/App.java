@@ -36,7 +36,7 @@ public final class App {
 
     // ---- Pages ---------------------------------------------------------------------------------------------------------------------------------------------
 
-    private void open(int p) {
+    public void open(int p) {
         page = p; t = 0; sure = false; snd.place(p == MAP || p == TEAM || p == CHOOSE ? 2 : 0, 0);
         if (p == HOME) { background(Plate.TRAY); named = false; }
         else if (p == MAP) map(st.at, false);
@@ -205,7 +205,7 @@ public final class App {
     private void result() {
         boolean won = b.result == Battle.WON; if (!told) { judge(); if (sort == STORY && won) finish(); if (sort == OUTSIDE) record(); }
         float in = Math.min(1, (b.ended - 1.5f) * 3); d.shade(0, 0, w, h, 0x14121C, 0.45f * in); if (in < 1) { ui.hits.clear(); return; } ui.hits.clear();
-        float c = ui.w / 2, y = ui.h / 2 - 16; boolean lesson = sort == LESSON; boolean pass = lesson && ((Lessons.Lesson) b.level).passed; float hh = lesson ? 104 : 186; card(c, y, 160, hh, won ? Ui.COBALT : Ui.RED);
+        float c = ui.w / 2, y = ui.h / 2 - 16; boolean lesson = sort == LESSON; boolean pass = lesson && ((Lessons.Lesson) b.level).passed; float hh = lesson ? 104 : (60 + (won ? 0 : 24) + 62 + (change != null && won ? 46 : 0) + ui.broken(advice, 288, 16).size() * 20 + (show >= 0 && !won ? 48 : 0) + 82) / 2f; card(c, y, 160, hh, won ? Ui.COBALT : Ui.RED);
         String head = lesson ? pass ? "Learnt!" : "Another time" : won ? "Clean!" : b.level instanceof Free && ((Free) b.level).mode == Free.HOLD ? "Held out for " + ((Free) b.level).wave + " waves" : "Rust got it"; float z = 32; while (ui.wide(head, z) > 280) z -= 1; ui.text(head, c, y - hh + 12, z, won ? Ui.INK : Ui.RED, 1);
         if (lesson) { ui.lines(advice, c, y - 40, 276, 18, 0x3C414E, 1, 1); word("done", "On", c + (pass ? 0 : 64), y + 62, pass ? 110 : 58, 24, true); if (!pass) word("again", "Again", c - 64, y + 62, 58, 24, false); return; }
         float at = y - hh + 60; if (!won) { ui.lines(b.why, c, at, 284, 17, Ui.RED, 1, 1); at += 24; }

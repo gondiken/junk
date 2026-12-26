@@ -28,7 +28,8 @@ public final class Draw {
         // The coat was dipped by hand: a little thicker here and there.
         + " c *= 0.965 + 0.07 * fbm(p * 0.35 + seed);\n"
         + " float ink = 0.0;\n"
-        + " if (kind == 1) { ink = max(sprig(w - vec2(size.x * 0.80, size.y * 0.115), 0.95, 1.2 + seed), sprig(w - vec2(size.x * 0.17, size.y * 0.885), 0.95, 2.6 + seed)); ink = max(ink, sprig(w - vec2(size.x * 0.52, size.y * 0.93), 0.52, 0.3)); ink = max(ink, sprig(w - vec2(size.x * 0.45, size.y * 0.075), 0.52, 3.0)); }\n"
+        // Cobalt lines by hand along the edge, with a row of dabs between them.
+        + " if (kind == 1) { vec2 n = min(w, size - w); float R = 1.1; vec2 k = R - n; float q = k.x > 0.0 && k.y > 0.0 ? R - length(k) : min(n.x, n.y); ink = (1.0 - smoothstep(0.045, 0.07, abs(q - 0.50))) * 0.9; ink = max(ink, (1.0 - smoothstep(0.018, 0.04, abs(q - 0.98))) * 0.8); float along = n.x < n.y ? w.y : w.x; vec2 u = vec2((fract(along * 1.9) - 0.5) / 1.9, q - 0.74); u = vec2(u.x + u.y * 0.7, u.y - u.x * 0.2); ink = max(ink, (1.0 - smoothstep(0.075, 0.105, length(u * vec2(1.0, 0.62)))) * 0.75 * step(0.9, max(n.x, n.y))); }\n"
         + " if (kind == 2) { vec2 g = abs(fract(w * 0.5) - 0.5) * 2.0; float a = step(0.5, g.x), b = step(0.5, g.y); ink = (a + b) * 0.16; }\n"
         + " if (kind == 3) { vec2 q = w * 5.2; ivec2 i = ivec2(floor(q)); float best = 0.0; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { ivec2 n = i + ivec2(x, y); float r = hash(n + int(seed)); vec2 at = vec2(n) + vec2(hash(n + 31), hash(n + 57)); float s = 0.05 + 0.24 * r * r * r; best = max(best, 1.0 - smoothstep(s, s + 0.12, length(q - at))); } ink = best * 0.95; }\n"
         + " if (kind == 4) { float d = abs(length(w - size * vec2(0.5, 0.5)) - 3.6); ink = (1.0 - smoothstep(0.10, 0.13, d)) * 0.8; d = abs(length(w - size * vec2(0.5, 0.5)) - 3.25); ink = max(ink, (1.0 - smoothstep(0.03, 0.05, d)) * 0.8); }\n"
@@ -45,9 +46,9 @@ public final class Draw {
         // Small chips on the rim and dark hairlines, as on anything that was used.
         + " float ch = fbm(p * 3.1 + seed * 3.0) + (rim > 0.5 ? 0.02 : -0.30); float edge = smoothstep(0.70, 0.715, ch); c = mix(c, vec3(0.10, 0.11, 0.14), edge); c = mix(c, vec3(0.30, 0.27, 0.26), smoothstep(0.735, 0.75, ch));\n"
         + " float sc = noise(vec2(p.x * 0.9 + p.y * 0.4, p.y * 1.1 - p.x * 0.6) * 1.0 + seed); vec2 l = vec2(p.x * 0.96 + p.y * 0.27, p.y * 0.96 - p.x * 0.27); float hair = noise(vec2(l.x * 0.7, l.y * 40.0)); c *= 1.0 - 0.05 * smoothstep(0.86, 0.93, hair) * smoothstep(0.45, 0.7, sc);\n"
-        // A window, far off, on the glossy coat.
-        + " vec2 g = p + (vec2(fbm(p * 1.3), fbm(p * 1.3 + 9.0)) - 0.5) * 0.55; vec2 q = g - vec2(size.x * 0.27, size.y * 0.20); q = vec2(q.x + q.y * 0.18, q.y); vec2 win = smoothstep(vec2(1.35, 1.9), vec2(1.15, 1.7), abs(q)); float bar = smoothstep(0.05, 0.12, abs(q.x)) * smoothstep(0.05, 0.12, abs(q.y + 0.25)); float shine = win.x * win.y * bar;\n"
-        + " c += (vec3(1.0) - c * 0.5) * shine * uRim.a * (1.0 - rim);\n"
+        // Light lies across the glossy coat in one soft bank.
+        + " float bank = p.x * 0.80 + p.y * 0.60 + (fbm(p * 0.5 + seed) - 0.5) * 1.6; float shine = smoothstep(4.6, 5.6, bank) * (1.0 - smoothstep(6.4, 7.8, bank));\n"
+        + " c += (vec3(1.0) - c) * shine * uRim.a * 0.42 * (1.0 - rim);\n"
         + " o = vec4(d < 0.0 ? vec3(0.0) : c, 1.0) ;\n"
         + "}";
 

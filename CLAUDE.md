@@ -35,3 +35,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `rule-in-style/`: native Android strategy game on a hand-knotted carpet. Turn by turn, found towns, weave fields, roads and wonders, and gather stars.
 - `bathtub/`: "Who Took the Bathtub?", a calm Android mystery in ink and one colour. Work out who walked where at night from the traces they left.
 - `basketball-in-style/`: native Android street basketball game in painted cut paper. Every basket peels a number off the floor, so you keep finding new places to throw from.
+- `no-nail/`: "No Nail Left Behind", a native Android real-time strategy game with iron filings on enamelware. Close rings to win rust over; who you save decides later battles.
