@@ -660,6 +660,8 @@ public final class App {
     private float[] shown = new float[8];
     private int newKind = -1;
     private final java.util.ArrayDeque<Integer> fresh = new java.util.ArrayDeque<Integer>();
+    /** The other side's last fish is on the hook, and yours are all in. */
+    private boolean theirs, beneath;
     private float rush, tilt, flash, lost, idle, caught;
     private final float[] flyT = new float[2];
 
@@ -712,7 +714,7 @@ public final class App {
 
     /** In a fight it moves in on the fish, as long as the tip of the rod stays in the picture. */
     private void camera(float dt) {
-        Tackle t = pond.you;
+        Tackle t = theirs ? pond.tackle[1] : pond.you;
         Fish f = t.fish;
         boolean close = t.state == Tackle.FIGHT && f != null && f.vigour > 0 && pond.over == 0;
         near += ((close ? 1 : 0) - near) * U.ease(close ? 3.2f : 2.6f, dt);
@@ -720,7 +722,8 @@ public final class App {
         if (close) {
             float reach = 1.1f + 0.75f * f.size(), top = Math.min(t.tipY - 0.7f, f.y - reach - 0.6f), low = f.y + reach + 0.9f, left = Math.min(t.tipX, f.x) - reach, right = Math.max(t.tipX, f.x) + reach;
             // The angler stays in the picture.
-            left = Math.min(left, t.seatX - 0.95f);
+            if (t.who == 0) left = Math.min(left, t.seatX - 0.95f);
+            else right = Math.max(right, t.seatX + 0.95f);
             if (pond.water.on == Water.JETTY) { left = 0; top = Math.min(top, -3.2f); }
             float most = pond.water.contest() ? 1.3f : 1.65f, zoom = U.clamp(Math.min(w / (right - left), h / Math.max(1, low - top + 1.6f)) / wideZ, 1, most);
             float cx = (left + right) / 2, cy = (top + low) / 2;
@@ -796,10 +799,11 @@ public final class App {
         boolean wait = teach();
         slow += ((wait ? 0.07f : air ? 0.62f : 1) - slow) * U.ease(wait ? 14 : 7, dt);
         taught = wait ? taught + dt : 0;
-        // Out of hooks: the rest of the match goes by faster.
+        // Out of hooks: the wait for the other's last cast is short, but its fight is there to be seen.
         boolean done = p.water.contest() && t.lures <= 0 && !t.busy() && t.state != Tackle.BITE && p.over == 0;
         if (p.over != 0) rush = 0;
-        rush += ((done && t.state != Tackle.BROKEN ? 1 : 0) - rush) * U.ease(3, dt);
+        theirs = done && p.tackle[1].busy() && p.tackle[1].fish != null;
+        rush += ((done && t.state != Tackle.BROKEN ? theirs ? p.total(1) + p.tackle[1].fish.weight() < p.total(0) ? 0.2f : 0.05f : 0.7f : 0) - rush) * U.ease(theirs ? 14 : 3, dt);
         float d = dt * slow * (1 + 11 * rush);
         for (float left = d; left > 0; left -= 1 / 60f) {
             float s = Math.min(left, 1 / 60f);
@@ -970,7 +974,7 @@ public final class App {
             switch (t.state) {
                 case Tackle.READY:
                     if (p.water.contest() && t.lures <= 0) {
-                        if (idle > 0.5f) s = "Last casts";
+                        if (idle > 0.5f) s = "Last cast";
                         x = p.tackle[1].seatX;
                         y = 2.2f;
                     } else if (n < 3 && idle > 0.6f || idle > 7) {
@@ -1093,6 +1097,19 @@ public final class App {
         b.plain();
     }
 
+    /** What the other side's last fish weighs, while it is on the line. */
+    private void weigh() {
+        Tackle t = pond.tackle[pond.tackle.length - 1];
+        if (!theirs || pond.over != 0 || t.fish == null) return;
+        Fish f = t.fish;
+        String s = kilos(f.weight());
+        float half = Brush.width(s, 28) / 2 + 12, y = f.y - 0.5f - 0.4f * f.size();
+        // Near the surface it hangs below, and it does not hop back at once.
+        beneath = y < (beneath ? 1.8f : 1.0f);
+        if (beneath) y = f.y + 0.9f + 0.4f * f.size();
+        word(s, U.clamp(paperX(f.x), half, wide - half), paperY(y), 28, 1);
+    }
+
     private void drawWater() {
         spotCount = 0;
         Pond p = pond;
@@ -1104,6 +1121,7 @@ public final class App {
         if (p.water.contest()) balance();
         else wanted();
         flights();
+        weigh();
         stroke();
         sign(BACK, 30, top / u + 26, 16, true);
         lures();

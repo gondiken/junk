@@ -77,6 +77,8 @@ public final class Rival {
 
     public void play(Pond p, float dt) {
         wait -= dt;
+        // With more hooks left than you have, it hurries.
+        if (t.who == 1 && p.you.lures < t.lures) wait -= dt;
         float late = 0.52f - 0.28f * skill;
         switch (t.state) {
             case Tackle.READY:

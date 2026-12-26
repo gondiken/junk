@@ -44,7 +44,7 @@ public final class Kind {
         //        name        depth size  pull  lasts temper  wait moves        speed lures
         new Kind("Roach",     0.35f, 1.05f, 0.35f, 0.55f, CHASER, 0.45f, "ArDr",       1.0f, W, F, S),
         new Kind("Perch",     0.50f, 1.25f, 0.55f, 0.75f, CHASER, 0.55f, "ArZrDr",     1.1f, W, S, M),
-        new Kind("Carp",      0.80f, 1.95f, 0.85f, 1.15f, SHY,    0.85f, "CrDrCr",     0.8f, W),
+        new Kind("Carp",      0.80f, 1.95f, 0.85f, 1.15f, SHY,    0.85f, "ArCrUr",     0.8f, W),
         new Kind("Trout",     0.15f, 1.45f, 0.75f, 0.85f, PLAIN,  0.45f, "AJrAr",      1.4f, F, S),
         new Kind("Grayling",  0.30f, 1.30f, 0.65f, 0.75f, SHY,    0.50f, "UrArDr",     1.2f, F, W),
         new Kind("Salmon",    0.40f, 2.10f, 1.05f, 1.25f, CHASER, 0.70f, "AJrDAJr",    1.6f, F, S),
