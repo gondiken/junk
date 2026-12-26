@@ -33,7 +33,8 @@ public final class Story {
     public boolean comes(int w) { return friend(w) && (team >> w & 1) == 1; }
     public int coming() { int k = 0; for (int i = 0; i < is.length; i++) if (comes(i)) k++; return k; }
     public void join(int w) { is[w] = FRIEND; if (coming() < MOST) team |= 1 << w; }
-    public void swap(int w) { if (w == Who.NAIL || !friend(w)) return; if (comes(w)) team &= ~(1 << w); else if (coming() < MOST) team |= 1 << w; }
+    /** Sends one away or brings one along; when four already come, the last of them makes room. */
+    public void swap(int w) { if (w == Who.NAIL || !friend(w)) return; if (comes(w)) team &= ~(1 << w); else { if (coming() >= MOST) for (int i = is.length - 1; i > 0; i--) if (comes(i)) { team &= ~(1 << i); break; } team |= 1 << w; } }
     /** Fills up the team when somebody has gone. */
     public void tidy() { team |= 1; for (int i = 0; i < is.length; i++) if (!friend(i)) team &= ~(1 << i); for (int i = 0; i < is.length && coming() < Math.min(MOST, friends()); i++) if (friend(i)) team |= 1 << i; }
     /** Filings a captain starts a battle with. */
