@@ -54,7 +54,7 @@ final class Face {
         d.figure(kind, mood, x, py, k, tilt, false, 0, 0, sx, sy);
         if (dark) { d.red /= 1.45f; d.green /= 1.4f; d.blue /= 1.4f; }
         float c = (float) Math.cos(tilt), s = (float) Math.sin(tilt);
-        for (int i = 0; i < kind.lid.length; i++) {
+        if (d.has(kind, mood)) for (int i = 0; i < kind.lid.length; i++) {
             float ex = kind.eye[3 * i] * sx * k, ey = kind.eye[3 * i + 1] * sy * k, r = kind.eye[3 * i + 2] * k;
             float px = x + c * ex - s * ey, qy = py + s * ex + c * ey, gx = glanceX, gy = glanceY;
             if (!Float.isNaN(lookX)) { float dx = lookX - px, dy = lookY - qy, l = (float) Math.sqrt(dx * dx + dy * dy) + 1; gx = dx / l * 0.40f; gy = dy / l * 0.40f; }

@@ -134,6 +134,9 @@ public final class Draw {
 
     public void figure(Kind k, int coat, float x, float y, float scale, float a) { figure(k, coat, x, y, scale, a, false, 0, 0, 1, 1); }
 
+    /** Whether its picture has been read, so that no eyes hang in the air before it. */
+    public boolean has(Kind k, int coat) { return art.skin(k.name, Math.min(coat, k.coats - 1)) != null; }
+
     /** A sign or prop by name, its middle at x, y and its picture `size` pixels wide. */
     public void prop(String name, int coat, float x, float y, float size, float a) {
         Kind k = art.kind(name);

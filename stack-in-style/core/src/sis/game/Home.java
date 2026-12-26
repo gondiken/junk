@@ -8,7 +8,7 @@ import sis.sim.*;
 final class Home extends Scene {
     private static final String[] LINE = {"STACK", "in Style"};
     /** Heights along the road, in measures: from stop to stop, and the room for the name of a place. */
-    private static final float STEP = 1.62f, GATE = 1.75f;
+    private static final float STEP = 1.62f, GATE = 2.0f;
     private static final int PLAY = 40, TWO = 41, TALL = 42, DEN = 43, SOUND = 44, MUSIC = 45;
     private final App app;
     private final Draw d;
@@ -19,6 +19,8 @@ final class Home extends Scene {
     private float u, cx, t, roll, coast, aim = Float.NaN;
     private final float[] letter = new float[16], shake = new float[Road.STOPS];
     private int finger = -1, target = -1, page;
+    /** The last place whose pictures were there: it stays in view until those of the next have been read. */
+    private int seen = -1;
     private float x0, y0, ly, moved;
     /** How far along the road your head stands, in stops. */
     private float at;
@@ -36,6 +38,7 @@ final class Home extends Scene {
 
     void wants(HashSet<String> k) {
         k.add(me.kind.name + "_0"); k.add(me.kind.name + "_1");
+        if (seen >= 0) { k.add("place" + seen); k.add("table" + seen); }
         for (int p = Math.max(0, page - 1); p <= Math.min(Road.PLACES - 1, page + 1); p++) {
             k.add("place" + p); k.add("table" + p); k.add("w_p" + p + "_0");
             for (int i = p * 6; i < p * 6 + 6; i++) {
@@ -141,6 +144,8 @@ final class Home extends Scene {
         d.cast(); road(true); title(true); boards(true); d.endCast();
         // One place turns into the next while the road rolls past its name.
         int q = Math.min(p + 1, Road.PLACES - 1); float mix = q == p ? 0 : Math.max(0, Math.min(1, (roll + 4.2f - gate(q)) / 1.8f));
+        if (read(p)) seen = p; else if (seen >= 0) { p = seen; mix = 0; }
+        if (!read(q)) mix = 0;
         app.land(p, 0, 0.24f, 1, 1); if (mix > 0) app.land(q, 0, 0.24f, 1, mix);
         road(false);
         app.table(p, 0, 0.24f, 0.18f, 1); if (mix > 0) app.table(q, 0, 0.24f, 0.18f, mix);
@@ -149,6 +154,8 @@ final class Home extends Scene {
         if (fresh >= 0 && t > 0.5f && !cheered) { cheered = true; bits.burst(stopX(fresh), stopY(fresh) + 0.8f * u, u, 40, 4, false); app.sound.prize(); }
         bits.draw(d, dt, u);
     }
+
+    private boolean read(int p) { return app.art.ready("place" + p) && app.art.ready("table" + p); }
 
     private void title(boolean casting) {
         float y = app.h - app.top - 1.50f * u; int n = 0;
@@ -185,14 +192,14 @@ final class Home extends Scene {
             int n = i % 6 == 5 ? 10 : 6;
             for (int j = 0; j < n; j++) {
                 float f = i + (j + 0.5f) / n, y = stopY(f) + 0.06f * u, a = shown(y);
-                if (a <= 0 || y < low) continue;
+                if (a <= 0 || y < low || casting && y < edge()) continue;
                 d.alpha = a;
                 d.prop("pebble", f <= at ? 1 : 0, stopX(f), y, 0.36f * u, 0.5f * (float) Math.sin(i * 7 + j * 5));
             }
         }
         for (int p = Road.PLACES - 1; p >= 0; p--) {
             float y = roadY(gate(p)), a = shown(y);
-            if (a <= 0 || y < low) continue;
+            if (a <= 0 || y < low || casting && y < edge() + 0.3f * u) continue;
             d.alpha = a; d.prop("w_p" + p, 0, cx, y, 3.3f * u, 0.02f * (p % 2 == 0 ? 1 : -1));
         }
         d.plainLook();
@@ -202,7 +209,7 @@ final class Home extends Scene {
         float to = Math.min(now, Road.STOPS - 1), hop = at < to ? Math.abs((float) Math.sin(at * 4 * Math.PI)) * 0.28f * u : 0;
         // Your head stands on the road just before the stop to play.
         // On a walk it steps off beside one and arrives beside the next.
-        float x = stopX(at) + 1.18f * u * (beside(fresh, 1 - (at - fresh) / 0.35f) + beside(to, 1 - (to - at) / 0.35f)), y = stopY(at) + hop, a = shown(y);
+        float x = stopX(at) + 1.18f * u * ((fresh == to ? 0 : beside(fresh, 1 - (at - fresh) / 0.35f)) + beside(to, 1 - (to - at) / 0.35f)), y = stopY(at) + hop, a = shown(y);
         if (a <= 0 || y < low || casting && (y < edge() || a < 0.4f)) return;
         d.alpha = a;
         if (casting) d.figure(me.kind, 0, x, y, 0.92f * u, 0); else me.draw(d, x, y, 0.92f * u, Float.NaN, 0);
@@ -215,7 +222,7 @@ final class Home extends Scene {
         boolean past = i < now, open = i == now;
         float a = shown(y + 0.5f * u); if (a <= 0) return;
         if (casting && (y < edge() || a < 0.4f)) return;
-        float x = stopX(i) + 0.09f * u * (float) Math.sin(shake[i] * 20) * shake[i], z = u * (open ? 1.18f + 0.03f * (float) Math.sin(t * 4) : 1) * (target == i ? 0.94f : 1), top = y + 0.49f * z;
+        float x = stopX(i) + 0.20f * u * (float) Math.sin(shake[i] * 24) * shake[i], z = u * (open ? 1.18f + 0.03f * (float) Math.sin(t * 4) : 1) * (target == i ? 0.94f : 1), top = y + 0.49f * z;
         if (!casting) d.smudge(x, y + 0.02f * u, 0.7f * z, 0.09f * u, 0.45f * a);
         d.alpha = a;
         d.figure(app.art.kind("step"), past ? 1 : open ? 0 : 2, x, y, z, 0);
@@ -242,7 +249,8 @@ final class Home extends Scene {
 
     private float beside(float stop, float near) { near = Math.max(0, Math.min(1, near)); return stop < 0 ? 0 : (side(stop) > 0 ? -1 : 1) * near * near * (3 - 2 * near); }
 
-    private void number(int n, float x, float y, float size) {
+    private void number(int n, float x, float y, float size) { number(d, n, x, y, size); }
+    static void number(Draw d, int n, float x, float y, float size) {
         String s = "" + n;
         for (int i = 0; i < s.length(); i++) d.prop("n_" + s.charAt(i), 0, x + (i - (s.length() - 1) / 2f) * size * 0.62f, y, size, 0);
     }

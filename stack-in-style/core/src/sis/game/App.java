@@ -110,6 +110,7 @@ public final class App {
                 sound.place(scene.place()); sound.playing(scene instanceof Play);
             }
         }
+        gl.clear(0.93f, 0.87f, 0.74f);
         scene.frame(dt);
         d.plainLook();
         if (next != null && fall >= 0) {
@@ -148,7 +149,7 @@ public final class App {
         float ax = k.shape.cx / k.scale, ay = k.shape.cy / k.scale, sx = 1 + squeeze * 0.7f, sy = 1 - squeeze, z = scale * k.scale;
         d.figure(k, save.coat(kind), x, y, z, a, false, ax, ay, sx, sy);
         float c = (float) Math.cos(a), s = (float) Math.sin(a);
-        for (int i = 0; i < k.lid.length; i++) {
+        if (d.has(k, save.coat(kind))) for (int i = 0; i < k.lid.length; i++) {
             float ex = (k.eye[3 * i] - ax) * sx * z, ey = (k.eye[3 * i + 1] - ay) * sy * z, px = x + c * ex - s * ey, py = y + s * ex + c * ey, gx = 0, gy = 0;
             if (!Float.isNaN(lookX)) { float dx = lookX - px, dy = lookY - py, l = (float) Math.sqrt(dx * dx + dy * dy) + 1; gx = dx / l * 0.38f; gy = dy / l * 0.38f; }
             d.eye(px, py, k.eye[3 * i + 2] * z, gx, gy, open, lidOf(k, save.coat(kind), i), a, d.alpha);
