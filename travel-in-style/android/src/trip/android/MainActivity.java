@@ -74,6 +74,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             @Override
             public void run() {
                 sound.load(asset("sounds.bin"));
+                sound.loadSongs(asset("songs.bin"));
             }
         }, "recordings").start();
         speaker = new Speaker(sound);
@@ -316,7 +317,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     }
 
     private static byte[] all(InputStream in) throws IOException {
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        ByteArrayOutputStream o = new ByteArrayOutputStream(Math.max(8192, in.available()));
         byte[] b = new byte[8192];
         for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
         return o.toByteArray();

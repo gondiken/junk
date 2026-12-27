@@ -1,6 +1,7 @@
-"""Cuts the recordings into assets/sounds.bin. Usage: sounds.py <folder of earshot's mp3 files> <folder with the unpacked npm packages tonejs-instrument-*-mp3> <assets folder>
-File: count; then for each sound its samples, its note in hundredths of a half tone (0 if none) and its instrument (0 if none); then all 16-bit samples at 24 kHz, little-endian.
-Every instrument is a real one, recorded on many notes, so that no note is stretched far from how it was played. Also writes assets/sound-credits.txt."""
+"""Cuts the recordings into assets/sounds.bin. Usage: sounds.py <folder of earshot's mp3 files> <folder with the unpacked npm packages tonejs-instrument-*-mp3>
+<folder with @minicut/music-samples-1 and -2 unpacked in 1/ and 2/> <folder for work files> <assets folder>
+File: count; then for each sound its samples and its group (0 effects, else the voice whose syllable it is); then all 16-bit samples at 24 kHz, little-endian.
+The voices are wind players who talk through their instruments, with a hand over the bell. Also writes assets/sound-credits.txt."""
 import glob
 import os
 import re
@@ -10,7 +11,12 @@ import sys
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
-R, SRC, NPM, OUT = 24000, sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import band as studio
+from band import Inst, Note, perform, tj, vs
+
+R, SRC, NPM, OUT = 24000, sys.argv[1], sys.argv[2], sys.argv[5]
+studio.set_up(NPM, SRC, sys.argv[3], sys.argv[4])
 used, players = set(), set()
 
 
@@ -87,19 +93,28 @@ def play(name, midi, secs, dark=7000, fade=.3):
 def at(name, midi, secs, dark=7000): x, t, _ = play(name, midi, secs, dark); return speed(x, 2 ** ((midi - t) / 12))
 
 
-# Instrument, notes wanted, seconds, top of what is left in (hertz). The numbers of the instruments are their places here, from 1; Sound.java has the same list.
-BAND = [('bass-electric', range(28, 53, 3), .8, 4500), ('guitar-nylon', range(45, 73, 3), 1.1, 6500), ('guitar-electric', range(48, 73, 3), 1.0, 5000), ('piano', range(45, 76, 3), 1.6, 6000), ('organ', range(48, 73, 3), 1.0, 4500),
-        ('saxophone', range(49, 76, 2), 1.1, 6500), ('trombone', range(44, 68, 2), 1.1, 6000), ('trumpet', range(53, 76, 3), 1.0, 5000), ('clarinet', range(50, 75, 4), 1.0, 5000), ('bassoon', range(43, 66, 4), .9, 5000),
-        ('tuba', range(34, 58, 4), .8, 4000), ('french-horn', range(48, 66, 3), 1.2, 4500), ('cello', range(43, 65, 3), 1.3, 5000), ('harp', range(48, 74, 4), 1.2, 6000), ('guitar-acoustic', range(45, 73, 3), 1.0, 6500), ('contrabass', range(33, 58, 4), .9, 4000), ('harmonium', range(48, 72, 4), 1.0, 4500)]
-SKIP = {('cello', 40), ('cello', 56), ('cello', 58), ('cello', 65), ('tuba', 29)}                                                          # out of tune
+BRASS = dict(trombone=Inst(vs('Tenor Trombone', 3)), horn=Inst(vs('F Horn', 3, 40, 64)), tuba=Inst(vs('Tuba', 3)), trumpet=Inst(tj('trumpet', 55, 74)), clarinet=Inst(tj('clarinet', 50, 77)), sax=Inst(tj('saxophone', 49, 74)))
 
+
+def blown(name, midi, secs, orn='', v=1.15, seed=1, bright=1.5):
+    """One note, really played: pushed, held and let go."""
+    x = perform(BRASS[name], [Note(.05, secs, midi, v, False, orn)], secs + .5, seed, vib=(5.4, .1), bright=bright); x = x[int(.03 * 48000):int((secs + .2) * 48000)]
+    return studio.filt(x, None, 10000)[::2]
+
+
+def syllable(name, midi, k):
+    """Wah: the pitch wanders as in talk, and the hand opens and closes."""
+    r = np.random.default_rng(k * 31 + int(midi)); secs = (.13, .17, .11, .21, .15, .25)[k]; x = blown(name, midi, secs + .05, '', 1.1, k)[:int((secs + .08) * R)]
+    u = np.linspace(0, 1, len(x)); go = (1.5, -2, 2.5, -3, 1, 3)[k]; x = bend(x, lambda t: 2 ** ((go * (t - .4) + .8 * np.sin(t * 6 + k)) / 12)); u = np.linspace(0, 1, len(x))
+    dark = band(x, 90, 520); wah = band(x, 420, 1500) * 1.7; high = band(x, 1300, 3600) * 1.2; o = np.sin(np.pi * np.clip(u * 1.15, 0, 1)) ** 1.2 * r.uniform(.7, 1)
+    y = dark * (1 - .3 * o) + wah * o + high * o ** 3; return cut(y, len(y) / R, .008, .35)
+
+
+VOICES = [('trombone', 50), ('horn', 53), ('tuba', 43), ('trumpet', 62), ('clarinet', 60), ('sax', 57)]
 NOTES = []
-for g, (name, want, secs, dark) in enumerate(BAND):
-    have = [m for m in notes(name) if (name, m) not in SKIP]
-    for m in sorted({min(have, key=lambda k: abs(k - w)) for w in want}):
-        x, t, _ = play(name, m, secs, dark); NOTES.append((x, t, g + 1))
-top = {g: max(np.abs(x).max() for x, _, h in NOTES if h == g) for g in range(1, len(BAND) + 1)}
-NOTES = [(x * min(.2, .92 / top[g]), t, g) for x, t, g in NOTES]
+for g, (name, m) in enumerate(VOICES):
+    q = [syllable(name, m + d, k) for k, d in enumerate((0, 2, -1, 3, 1, -2))]; NOTES += [(x / np.sqrt((x * x).mean()) * .16, 0, g + 1) for x in q]
+NOTES = [(x * min(1, .95 / np.abs(x).max()), n, g) for x, n, g in NOTES]
 
 
 # ---- Everything else --------------------------------------------------------------------------------------------------------------------
@@ -107,7 +122,7 @@ def horns(*chords):
     """A short word from the horns: (when, how long, notes)."""
     p = []
     for w, l, c in chords:
-        for i, m in enumerate(c): x = at(('trombone', 'saxophone', 'trumpet')[min(i, 2)], m, l + .12, 4500); p.append((cut(x, l + .12, .004, .25), (.9, .8, .5)[min(i, 2)], w + .006 * i))
+        for i, m in enumerate(c): x = blown(('trombone', 'trombone', 'trumpet')[min(i, 2)], m, l, 'v' if l > .5 else '', 1.2, i + 1); p.append((x, (.8, .8, .7)[min(i, 2)], w + .006 * i))
     return mix(*p)
 
 
@@ -115,12 +130,12 @@ def strum(notes, secs): return mix(*[(at('guitar-nylon', m, secs, 5000), .8, i *
 
 
 low = lambda x, hi: band(x, None, hi)
-slide = bend(np.concatenate([play('trombone', 53, 1.5)[0]]), lambda u: .84 + .75 * u ** 1.3)
+slide = bend(blown('trombone', 53, 1.3), lambda u: .84 + .75 * u ** 1.3)
 bump = mix((low(hit(load('kick-deep')), 3000), 1, 0), (low(hit(load('knock-soft')), 3000), .6, .01), (low(hit(load('ratchet-wrench')), 3500), .16, .03))
 EFFECTS = [
     cut(mix((hit(load('knock-soft')), 1, 0), (hit(load('tap-soft')), .4, 0)), .16),                                             # tap
     cut(hit(load('paper-page'), .05), .45, .02),                                                                                  # paper
-    cut(mix(*[(at(i, m, l, 4000), k, w) for i, m, k in (('trombone', 53, 1), ('trombone', 57, .9), ('tuba', 41, .7)) for w, l in ((0, .30), (.40, .55))]), 1.0, .005, .2),  # horn
+    cut(mix(*[(blown(i, m, l), k, w) for i, m, k in (('trombone', 53, 1), ('trombone', 57, .9), ('tuba', 41, .7)) for w, l in ((0, .22), (.34, .50))]), 1.05, .005, .15),  # horn
     cut(mix((hit(load('stapler-press')), 1, 0), (hit(load('toggle-latch')), .5, .02)), .4),                                       # punch
     cut(hit(load('sofa-sit'), .03), .45, .01),                                                                                    # sit
     cut(low(hit(load('pop-soft')), 4000), .2),                                                                                    # pick
@@ -147,10 +162,11 @@ EFFECTS = [
 SOUNDS = [(x / np.abs(x).max() * .92, 0, 0) for x in EFFECTS] + NOTES
 
 head, body = struct.pack('<i', len(SOUNDS)), []
-for x, n, g in SOUNDS: head += struct.pack('<iii', len(x), round(n * 100), g); body.append((x * 32767).astype('<i2').tobytes())
+for x, n, g in SOUNDS: head += struct.pack('<ii', len(x), g); body.append((x * 32767).astype('<i2').tobytes())
 open(OUT + '/sounds.bin', 'wb').write(head + b''.join(body))
-print(len(EFFECTS), 'effects', len(NOTES), 'notes', len(head) + sum(map(len, body)), 'bytes')
+print(len(EFFECTS), 'effects', len(NOTES), 'syllables', len(head) + sum(map(len, body)), 'bytes')
 
+used.update(('darbuka-hit', 'crash-bright', 'clap-hands'))    # in the songs
 names = sorted(used); lines = []
 for l in open(SRC + '/CREDITS-RECORDINGS.md', encoding='utf-8'):
     if not l.startswith('- ') or '>:' not in l: continue
@@ -159,10 +175,20 @@ for l in open(SRC + '/CREDITS-RECORDINGS.md', encoding='utf-8'):
     if mine: lines.append('%s> -> %s' % (who, ', '.join(mine)))
 open(OUT + '/sound-credits.txt', 'w', encoding='utf-8').write("""SOUNDS OF TRAVEL IN STYLE
 
-The tunes are our own. They are played on recorded notes of real instruments from "tonejs-instruments" by Nicholaus P. Brosowsky
-(https://github.com/nbrosowsky/tonejs-instruments), whose samples come from public domain sources and are under the licence
-Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). They were taken from the npm packages
-tonejs-instrument-*-mp3, then shortened, filtered and made equally loud by art/sounds.py. Instruments used: %s
+The songs are our own (art/songs.py), recorded note by note with real instruments:
+
+- tuba, trombone, French horn and concert drum from "VSCO 2 Community Edition" by Versilian Studios (public domain, CC0 1.0,
+  https://github.com/sgossner/VSCO-2-CE), taken from the npm packages @minicut/music-samples-1 and @minicut/music-samples-2 1.0.0;
+- trumpet, saxophone, clarinet, harmonium and nylon guitar from "tonejs-instruments" by Nicholaus P. Brosowsky (https://github.com/nbrosowsky/tonejs-instruments),
+  whose samples come from public domain sources and are under the licence Creative Commons Attribution 3.0
+  (https://creativecommons.org/licenses/by/3.0/), taken from the npm packages tonejs-instrument-*-mp3. Notes were tuned, shaped, filtered and mixed;
+- small drums, claps and cymbals from earshot, below.
+
+The voices of the people on the bus are the same trombone, horn, tuba, trumpet, clarinet and saxophone.
+
+The songs are read by "Concentus" 1.0.2 (lib/, https://github.com/jaredmdobson/concentus, after https://github.com/lostromb/concentus), an Opus decoder in Java by Logan Stromberg,
+published by Jared Dobson, from the work of Xiph.Org,
+Skype, CSIRO, Microsoft and others; its licence stands at the end.
 
 The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
 package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
@@ -173,5 +199,9 @@ Those made from recordings go back to these, all in the public domain (CC0 1.0 o
 
 %s
 
-%s""" % (', '.join(sorted(players)), ', '.join(names), '\n'.join(lines), open(SRC + '/LICENSE-EARSHOT.md', encoding='utf-8').read()))
+%s
+
+CONCENTUS
+
+%s""" % (', '.join(names), '\n'.join(lines), open(SRC + '/LICENSE-EARSHOT.md', encoding='utf-8').read(), open(os.path.dirname(os.path.abspath(__file__)) + '/../lib/LICENSE-concentus.txt').read()))
 print(len(lines), 'recordings credited')
