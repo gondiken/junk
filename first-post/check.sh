@@ -17,8 +17,10 @@ run far.desktop.Limbs 0 120
 run far.desktop.Shoves 0 120
 # Every pass reaches the player it was meant for, and no ball bends in a way the foot that struck it could not.
 P=""; for p in 0 1 2 3; do run far.desktop.Passes $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
-# No joint more than 15 degrees past its end, no limb through the body, no ball played by somebody who is not there.
+# No joint more than 15 degrees past its end, no leg or arm held as nobody in 1,242 recordings holds it, no limb through the body, no ball played by somebody who is not there.
 P=""; for p in 0 1 2 3; do run -Dper=15 far.desktop.Bones $p 4 1 & P="$P $!"; done; for p in $P; do wait "$p"; done
+# Forwards wait onside, defenders keep a line as high as real ones do.
+run far.desktop.Teams 0 1
 # Lines drawn by a shaky finger, and two fingers on the view.
 run far.game.Checks hand 540 1170
 run far.game.Checks hand 1200 700

@@ -182,21 +182,23 @@ final class Maker {
     /** The other side: a back line across the way to goal, somebody on every runner they can see, and a few in front of them. */
     private void defend(int kind, float hard, boolean dead) {
         Man h = men.get(decider), b = men.get(0);
-        int ours = 0, back = (hard < 0.06f ? 1 : hard < 0.2f ? 2 : hard < 0.5f ? 3 : 4) + (kind == COUNTER || kind == BREAK ? -1 : 0), front = Math.round(0.3f + hard * 2.2f + u(-0.4f, 0.4f));
+        int ours = 0, back = Math.max(2, (hard < 0.10f ? 2 : hard < 0.35f ? 3 : 4) + (kind == COUNTER || kind == BREAK ? -1 : 0)), front = Math.round(0.4f + hard * 2.4f + u(-0.4f, 0.4f));
         for (Man m : men) if (m.ours) ours++;
         if (kind == FREE) front = 0;
-        float line = Math.max(5, Math.min(19, h.z * 0.40f + u(1, 4)));
+        // Where a real back line stands with the ball there, and nobody of ours waits behind it.
+        float line = dead ? Math.max(5, Math.min(19, h.z * 0.40f + u(1, 4))) : Field.stands(b.z) + u(-1, 1);
+        if (!dead) for (Man m : men) if (m.ours && m != b && m.z < line + 0.6f) m.z = line + u(0.6f, 2.2f);
         List<Man> free = new ArrayList<Man>();
         for (int i = 0; i < men.size(); i++) if (men.get(i).ours && i != decider && i != 0 && men.get(i).z < h.z + 6) free.add(men.get(i));
         for (int i = 0; i < Math.max(1, back); i++) {
-            float x = (back < 2 ? u(-3, 3) : (i / (back - 1f) - 0.5f) * (9 + 5 * back)) + h.x * 0.2f + u(-1.2f, 1.2f), z = line + u(-1.3f, 1.3f);
+            float x = (back < 2 ? u(-3, 3) : (i / (back - 1f) - 0.5f) * (9 + 5 * back)) + h.x * (kind == CORNER ? 0.06f : 0.2f) + u(-1.2f, 1.2f), z = line + u(-0.6f, 0.6f);
             Man take = null;
             float near = 9.5f;
             for (Man m : free) { float e = (float) Math.hypot(m.x - x, (m.z - z) * 0.6f); if (e < near) { near = e; take = m; } }
             if (take == null || r.nextFloat() > 0.55f + 0.4f * hard) { d(x, z, -1); continue; }
             free.remove(take);
             float l = (float) Math.hypot(take.x, take.z), gap = u(1.8f, 3.6f);
-            d(take.x * (1 - gap / l), take.z * (1 - gap / l), men.indexOf(take));
+            d(take.x * (1 - gap / l), dead ? take.z * (1 - gap / l) : Math.max(line - 0.5f, take.z * (1 - gap / l)), men.indexOf(take));
         }
         // Somebody goes to whoever starts it, the others sit in between.
         for (int i = 0; i < front; i++) {

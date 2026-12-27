@@ -26,6 +26,8 @@ public final class Man {
     float tx, tz, pace, swayX, swayZ;
     /** Steps left of having been beaten: off balance and out of it. */
     int beaten;
+    /** For defenders: how far in front of the last line their place is. */
+    public float deep;
     /** Steps left of being off the ground and down on it, after playing the ball lying in the air. */
     int floor;
     /** The speed a lunge is building up to. */
@@ -50,7 +52,7 @@ public final class Man {
 
     public Man copy() {
         Man m = new Man();
-        m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz;
+        m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz; m.deep = deep;
         m.route = route; m.at = at; m.from = from; m.speed = speed; m.carry = carry; m.along = along; m.give = give;
         m.runs = runs; m.ways = ways; m.froms = froms; m.gives = gives; m.lap = lap; m.turn = turn;
         m.think = think; m.role = role; m.tx = tx; m.tz = tz; m.pace = pace; m.swayX = swayX; m.swayZ = swayZ; m.beaten = beaten; m.floor = floor; m.lungeX = lungeX; m.lungeZ = lungeZ;

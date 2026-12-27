@@ -34,6 +34,7 @@ public final class Flesh {
     private static final class One {
         Body shape;
         Limits fit;
+        Habit habit;
         float k;
         final DBody[] body = new DBody[PARTS];
         final DBallJoint[] joint = new DBallJoint[PARTS];
@@ -61,6 +62,7 @@ public final class Flesh {
         double hx, hz;
     }
 
+    private static final boolean HABIT = !"0".equals(System.getProperty("habit"));
     private static boolean ready;
     private final DWorld world;
     private final DJointGroup touching;
@@ -87,7 +89,7 @@ public final class Flesh {
 
     private One one(Body s, float k) {
         One o = new One();
-        o.shape = s; o.k = k; o.fit = new Limits(s, k);
+        o.shape = s; o.k = k; o.fit = new Limits(s, k); o.habit = new Habit(s, k);
         float[][] q = s.rest;
         java.util.List<Rod> l = new java.util.ArrayList<Rod>();
         float[] h = q[Body.THIGH], h2 = q[Body.THIGH + Body.LEFT], u = q[Body.UARM], u2 = q[Body.UARM + Body.LEFT];
@@ -132,7 +134,7 @@ public final class Flesh {
     private static double len(float[] a, float[] b) { double x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); }
 
     /** After a jump in time: everybody is simply where they are. */
-    public void reset() { for (One o : men) { o.known = false; o.clutch = o.shaken = o.groggy = o.loose = o.was0 = o.offX = o.offZ = 0; o.lost = 0; if (o.live) rest(o); } }
+    public void reset() { for (One o : men) { o.known = false; o.habit.reset(); o.clutch = o.shaken = o.groggy = o.loose = o.was0 = o.offX = o.offZ = 0; o.lost = 0; if (o.live) rest(o); } }
 
     public void free() { touching.empty(); world.destroy(); }
 
@@ -199,7 +201,10 @@ public final class Flesh {
         }
         for (int i = 0; i < men.length; i++) {
             One o = men[i];
-            if (o.live) { give(o, bones[i]); o.fit.hold(bones[i]); if (o.loose > 0 && o.fit.changed > 1) stay(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
+            if (o.live) give(o, bones[i]);
+            if (HABIT) o.habit.hold(bones[i]);
+            if (o.live || o.habit.changed) o.fit.hold(bones[i]);
+            if (o.live) { if (o.loose > 0 && o.fit.changed > 1) stay(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
             o.shaken *= 0.945f;
             o.groggy = o.loose >= 1 ? 1 : o.groggy * 0.965f;
             for (int p = 0; p < PARTS; p++) System.arraycopy(o.now[p], 0, o.was[p], 0, 12);

@@ -1,0 +1,4 @@
+package ashore.desktop;
+import ashore.sim.*;
+/** Prints how a fight goes: Trace level lazy frees. */
+public final class Trace { public static void main(String[] a) { int n = Integer.parseInt(a[0]); World w = new World(Levels.make(n), Robots.kit(Levels.land(n))); Bot b = new Bot(w, .15f, 4, 1); b.lazy = a[1].equals("1"); b.frees = a[2].equals("1"); float next = 0; int m = -1; while (w.time < 90 && !w.won && !w.lost) { b.step(); w.step(); Great g = w.great; if (g.mode != m || w.time > next) { m = g.mode; next = w.time + 1; float p = 0; for (Great.Spot s : g.spots) p = Math.max(p, s.done ? 0 : s.pull); System.out.printf("%.1f mode %d t %.1f attack %d her %.1f %.1f st %d hearts %d great %.1f %.1f tears %d frees %d pull %.2f%n", w.time, g.mode, g.t, g.attack, w.x, w.z, w.state, w.hearts, g.x, g.z, g.tears, g.frees, p); } } } }
