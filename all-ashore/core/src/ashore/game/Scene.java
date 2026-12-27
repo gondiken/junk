@@ -139,7 +139,21 @@ public final class Scene {
         if (w.hurtT > 1.1f) { float k = (w.hurtT - 1.1f) * 2; p.twist(1, .3f * k, -.4f * k, 0); a.fear = 1; }
         if (w.state == World.GROUND && w.tide == World.SIGNS && v < .5f) p.twist(2, .5f * V.sin(time * 1.3), -.1f, 0);
         r.lean = lean; r.tilt = tilt; a.x = w.x; a.y = y; a.z = w.z; a.yaw = yaw; if (r.lean != 0 && w.state != World.PULL && w.state != World.GROUND) { float m = .95f; a.x += V.sin(yaw) * -V.sin(lean) * m * .0f; }
-        a.set(dt); boolean blink = w.hurtT > 0 && w.hurtT < 1.5f && !quiet && (int) (time * 12) % 3 == 0; a.draw(pt, Paint.HER, w.hurtT > 1.2f && !quiet ? .5f : 0);
+        a.set(dt); boolean blink = w.hurtT > 0 && w.hurtT < 1.5f && !quiet && (int) (time * 12) % 3 == 0; a.draw(pt, Paint.HER, w.hurtT > 1.2f && !quiet ? .5f : 0); scarf(a, dt);
+    }
+    private final float[] cloth = new float[12 * 3], was = new float[12 * 3]; private boolean hung;
+    /** The ends of her scarf fly behind her, slower than she does. */
+    private void scarf(Actor a, float dt) {
+        float[] at = a.rig.at, m = bone("scarf", 120); float s = V.sin(a.yaw), c = V.cos(a.yaw), nx = at[People.NECK * 3], ny = at[People.NECK * 3 + 1] + .02f, nz = at[People.NECK * 3 + 2]; int k = 0, q = 0; boolean fresh = !hung || V.len(cloth[0] - nx, cloth[1] - ny, cloth[2] - nz) > 1.2f; hung = true; float h = V.clamp(dt, .004f, .034f), air = w.state == World.GROUND ? 1 : 1.6f;
+        for (int e = 0; e < 2; e++) {
+            int n = Props.ENDS[e]; float side = e == 0 ? .05f : -.06f, rx = nx - s * .13f + c * side, ry = ny, rz = nz - c * .13f - s * side; int from = k;
+            for (int i = 0; i <= n; i++, k++) { int j = k * 3; if (fresh) { was[j] = cloth[j] = rx - s * i * .06f; was[j + 1] = cloth[j + 1] = ry - i * .15f; was[j + 2] = cloth[j + 2] = rz - c * i * .06f; }
+                float blow = (.8f + .5f * V.sin(time * 5.3 + i * .9 + e * 2)) * air * i / n, gx = 9.5f * blow - s * 4 * blow + 5 * V.sin(time * 6.1 - i * 1.1 + e), gz = -c * 4 * blow; float drag = .90f; float vx = (cloth[j] - was[j]) * drag, vy = (cloth[j + 1] - was[j + 1]) * drag, vz = (cloth[j + 2] - was[j + 2]) * drag; for (int t = 0; t < 3; t++) was[j + t] = cloth[j + t]; cloth[j] += vx + gx * h * h; cloth[j + 1] += vy - 7 * h * h; cloth[j + 2] += vz + gz * h * h; }
+            for (int turn = 0; turn < 5; turn++) { cloth[from * 3] = rx; cloth[from * 3 + 1] = ry; cloth[from * 3 + 2] = rz; for (int i = 1; i <= n; i++) { int j = (from + i) * 3; float dx = cloth[j] - cloth[j - 3], dy = cloth[j + 1] - cloth[j - 2], dz = cloth[j + 2] - cloth[j - 1], l = Math.max(1e-4f, V.len(dx, dy, dz)), f = Props.PIECE / l - 1; if (i == 1) { cloth[j] += dx * f; cloth[j + 1] += dy * f; cloth[j + 2] += dz * f; } else { f *= .5f; cloth[j] += dx * f; cloth[j + 1] += dy * f; cloth[j + 2] += dz * f; cloth[j - 3] -= dx * f; cloth[j - 2] -= dy * f; cloth[j - 1] -= dz * f; }
+                    float back = (cloth[j] - nx) * s + (cloth[j + 2] - nz) * c; if (back > -.17f) { cloth[j] -= s * (back + .17f); cloth[j + 2] -= c * (back + .17f); } } }
+            for (int i = 0; i < n; i++, q++) { int j = (from + i) * 3; float ux = cloth[j] - cloth[j + 3], uy = cloth[j + 1] - cloth[j + 4], uz = cloth[j + 2] - cloth[j + 5], l = Math.max(1e-4f, V.len(ux, uy, uz)); ux /= l; uy /= l; uz /= l; float d, ax = c, ay = 0, az = -s; d = ax * ux + az * uz; ax -= ux * d; ay -= uy * d; az -= uz * d; d = Math.max(1e-4f, V.len(ax, ay, az)); ax /= d; ay /= d; az /= d; float bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux; int b = q * 12; m[b] = ax; m[b + 1] = ux; m[b + 2] = bx; m[b + 3] = cloth[j]; m[b + 4] = ay; m[b + 5] = uy; m[b + 6] = by; m[b + 7] = cloth[j + 1]; m[b + 8] = az; m[b + 9] = uz; m[b + 10] = bz; m[b + 11] = cloth[j + 2]; }
+        }
+        pt.as(Paint.HER).add(props.scarf(), m, null, nx, ny, nz, 0);
     }
     /** Both hands on the rope, one above the other. */
     private void ropeHands(Rig r, float x, float y, float z, float ux, float uy, float uz, float k) { r.hold[0] = r.hold[4] = k; r.hold[1] = x + ux * .1f; r.hold[2] = y + uy * .1f; r.hold[3] = z + uz * .1f; r.hold[5] = x - ux * .14f; r.hold[6] = y - uy * .14f; r.hold[7] = z - uz * .14f; }
