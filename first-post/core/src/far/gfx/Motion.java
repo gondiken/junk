@@ -87,6 +87,7 @@ public final class Motion {
 
     private void start(Track t, int i) {
         fresh = false;
+        stunt = null; stuntFor = refused = null; whole = shiftX = shiftZ = dropY = 0; leaving = false;
         float f = t.face(i);
         for (int s = 0; s < 2; s++) { plant(t, i, s, f); air[s] = false; fx[s] = lx[s]; fz[s] = lz[s]; fy[s] = 0; yaw[s] = lyaw[s]; pitch[s] = 0; }
         strain = 0; svx = t.vx(i); svz = t.vz(i); sp = hyp(svx, svz); going = false; hip = hipY; ax = az = 0; gaze = 0;
@@ -237,17 +238,26 @@ public final class Motion {
         reaching = 1;
         rate = 0.38f;
         float f = t.face(i);
+        // The hands of a dive are part of the movement it is made of.
+        if (t.roll(i) > 0.004f || t.loose(i) > 0) reaching = 0;
         if (now != null && (now.kind == Act.TRAP || now.kind == Act.NUDGE || now.kind == Act.BLOCK)) meet(now, i, f);
         walk(t, i);
         base(t, i, f, lookX, lookY, lookZ);
         mood(t, i, f);
         record(t, i, f, now);
+        soonBall = now != null && now.at > i && now.at - i < 20;
+        // Whoever lies on the ground gets up when it is time to.
+        if (stunt != null && stunt.down && i > stuntAt + 20 && whole >= 1) {
+            boolean keeps = stuntFor.kind == Act.DIVE || stuntFor.kind == Act.CATCH;
+            if (keeps ? t.loose(i) < 1 && i > stuntAt + 30 : i > stuntAt + (stuntFor.kind == Act.SLIDE ? 34 : 70)) upAgain(t, i, stuntFor.power > 0.9f && keeps);
+        }
         if (now != null) switch (now.kind) {
-            case Act.KICK: if (lying(now)) flung(t, now, i, f); else kick(t, now, i, f); break;
+            case Act.KICK: if (now.touch != null && now.touch.form == Touch.OVERHEAD && begin(t, now, i, f, now.touch.face, 1.2f, Stunt.OVERHEAD) || !lying(now) && now.y > 0.36f && begin(t, now, i, f, (float) Math.atan2(now.dx, -now.dz), 0.9f, Stunt.VOLLEY)) break;
+                if (lying(now)) flung(t, now, i, f); else kick(t, now, i, f); break;
             case Act.HEAD: header(t, now, i, f); break;
-            case Act.TRAP: case Act.NUDGE: case Act.BLOCK: touch(now, i, f); break;
-            case Act.CHEST: chest(now, i); break;
-            case Act.SLIDE: slide(t, now, i, f); break;
+            case Act.TRAP: case Act.NUDGE: case Act.BLOCK: if (now.kind == Act.BLOCK ? !begin(t, now, i, f, 9, 1.1f, Stunt.BLOCK, Stunt.KNEE, Stunt.CHEST) : now.kind == Act.NUDGE || now.y < 0.36f || !begin(t, now, i, f, 9, 0.8f, Stunt.KNEE)) touch(now, i, f); break;
+            case Act.CHEST: if (!begin(t, now, i, f, 9, 0.9f, Stunt.CHEST)) chest(now, i); break;
+            case Act.SLIDE: if (!begin(t, now, i, f, 9, 9, Stunt.SLIDE) && now.at < i) slide(t, now, i, f); break;
             case Act.DIVE: case Act.CATCH: save(t, now, i, f); break;
         }
         // Quick actions follow their keys; everything else gathers speed and slows down like something with weight.
@@ -261,8 +271,8 @@ public final class Motion {
         for (int s = 0; s < 2; s++) if (put[s][5] > 0.5f) System.arraycopy(put[s], 0, held[s], 0, 5);
         body(t, i, f);
         // Nobody even means to do what a body cannot.
-        fit.hold(out);
-        meetBall(now, i);
+        if (whole < 0.5f) fit.hold(out);
+        meetBall(whole <= 0.02f || stunt != null && stunt.kind == Stunt.SAVE ? now : null, i);
     }
 
     private final float[] off = new float[3], part = new float[3];
@@ -285,7 +295,7 @@ public final class Motion {
                 if (d < most) { most = d; ex = x * left; ey = y * left; ez = z * left; }
             }
             // Feet on the grass stay on it.
-            if (!fly && c[UP] < 0.05f && Math.abs(c[ROLL]) < 0.4f) ey = 0;
+            if (!fly && whole < 0.1f && c[UP] < 0.05f && Math.abs(c[ROLL]) < 0.4f) ey = 0;
             float l = (float) Math.sqrt(ex * ex + ey * ey + ez * ez), k0 = l > 0.45f ? 0.45f / l : 1;
             off[0] = ex * w * k0; off[1] = Math.max(-0.1f, ey * w * k0); off[2] = ez * w * k0;
         } else if (a != null && a.kind == Act.KICK && lying(a) && n >= -8 && n <= 1) {
@@ -339,6 +349,9 @@ public final class Motion {
     /** One channel of the recorded stride, between walking and running. */
     private static float gait(int what, float part, float run) { return mix(Gait.at(Gait.WALK[what], part), Gait.at(Gait.RUN[what], part), run); }
 
+    /** How far the plan has the hips up or down, as long as it has them over the feet. */
+    private static float upright(Track t, int i) { return t.roll(i) > 0.004f || t.loose(i) > 0 ? Math.max(-0.10f, Math.min(0, t.hip(i))) : t.hip(i); }
+
     private void look(Track t, int i, float f, float x, float y, float z) {
         float dx = x - t.x(i), dz = z - t.z(i), d = hyp(dx, dz) + 0.01f, a = d < 0.6f ? 0 : clamp(wrap((float) Math.atan2(dx, -dz) - f), -1.9f, 1.9f);
         gaze += (clamp(a, -1.15f, 1.15f) - gaze) * 0.12f;
@@ -359,9 +372,9 @@ public final class Motion {
                 for (int q = RARM; q <= LARM; q += 4) { g[q] = mix(g[q], 0.25f, on * 0.8f); g[q + 1] += 0.18f * (1 - 0.6f * go); g[q + 3] = mix(g[q + 3], 0.85f, on * 0.8f); }
                 break;
             case Man.KEEPER:
-                g[UP] -= 0.21f * k * (0.55f + 0.45f * on); g[UP] += t.hip(i) * k; open = 0.8f; g[BEND] += 0.26f; g[PITCH] += 0.24f; g[NOD] -= 0.10f;
+                g[UP] -= 0.21f * k * (0.55f + 0.45f * on); g[UP] += upright(t, i) * k; open = 0.8f; g[BEND] += 0.26f; g[PITCH] += 0.24f; g[NOD] -= 0.10f;
                 both(0.50f, 0.52f, 0.10f, 1.05f);
-                if (t.hip(i) > 0.012f) leave(t, i, f, t.hip(i), 0.24f);
+                if (upright(t, i) > 0.012f) leave(t, i, f, t.hip(i), 0.24f);
                 break;
             case Man.WALL: g[BEND] += 0.10f; g[UP] -= 0.02f * k; both(0.30f, 0.02f, 0.95f, 0.62f); break;
             case Man.WINGS: { float w = 0.28f * sin(s * 4.2f); g[ROLL] += w * 0.5f; arms(0.05f, 1.50f + w, 0, 0.10f, 0.05f, 1.50f - w, 0, 0.10f); g[NOD] = -0.12f; g[BEND] -= 0.05f; break; }
@@ -818,6 +831,8 @@ public final class Motion {
         // side: 1 when the ball is on the keeper's own right.
         float side = (a.x - t.x(Math.max(0, a.at - 40))) * cos(f) + (a.z - t.z(Math.max(0, a.at - 40))) * sin(f) >= 0 ? 1 : -1;
         open = Math.max(open, 1 - ease(40, 70, i - a.at));
+        if (begin(t, a, i, f, 9, a.kind == Act.CATCH ? 1.2f : 9, Stunt.SAVE)) { reaching = 0; return; }
+        if (a.kind == Act.DIVE) { if (i < a.at) g[UP] = Math.max(-0.14f, t.hip(i)) * k; reaching = 0; return; }
         if (a.kind == Act.CATCH) {
             float w = hand, low = ease(1.3f, 0.3f, a.y) * (1 - ease(12, 46, i - a.at));
             g[UP] = hipUp * k; g[BEND] = mix(g[BEND], 0.10f + 0.75f * low, w); g[PITCH] = mix(g[PITCH], 0.45f * low, w); g[NOD] = mix(g[NOD], 0.2f, w);
@@ -859,6 +874,217 @@ public final class Motion {
         for (int s = 0; s < 2; s++) hang(t, i, f, s, 0.02f, wide, -0.96f + Math.min(0.1f, up * 0.3f), Math.min(0.7f, up * 6), Math.min(1, 0.08f + up * 11));
         flyY = 0;
     }
+
+    // ---- Whole movements ---------------------------------------------------------------------------------------
+
+    /** Above another: which bone each hangs from. */
+    private static final int[] FROM = {-1, P, S, C, Body.NECK, C, Body.CLAV, Body.UARM, Body.FARM, P, Body.THIGH, Body.SHIN, Body.FOOT, C, L + Body.CLAV, L + Body.UARM, L + Body.FARM, P, L + Body.THIGH, L + Body.SHIN, L + Body.FOOT, Body.HAND, Body.FINGERS, L + Body.HAND, Body.FINGERS + 2};
+    /** The movement being made, the act it is made for, which way round, the way it faces, where it began and how far from the ball it would have ended. */
+    private Stunt stunt;
+    private Act stuntFor;
+    private boolean turned0;
+    private float stuntWay, stuntX, stuntZ, stuntPace, endWay;
+    private final float[] miss = new float[3], over = new float[2], moment = new float[Stunt.W];
+    private int stuntFrom, stuntAt, stuntEnd;
+    /** How much of the body it has, and how far the change from the last attitude to this one has got. */
+    private float whole, melt = 1;
+    private final float[][] had = new float[Body.BONES][9], drawn = new float[Body.BONES][9];
+    private final float[] hadAt = new float[3], drawnAt = new float[3];
+    /** Where a movement has left somebody who by the plan is elsewhere: they walk it off. */
+    private float shiftX, shiftZ, dropY;
+
+    /** Begins the movement of a kind that needs the least help to get to the ball, or says that none would do. way is how the body is to face, or 9 for as it likes. */
+    private boolean begin(Track t, Act a, int i, float f, float way, float worst, int... kinds) {
+        if (stuntFor == a) return stunt != null;
+        boolean late = i > a.at - 5;
+        if (refused == a || late && !settle) return false;
+        // On from wherever the last movement has got to.
+        if (stunt != null && whole > 0.05f) { shiftX = drawnAt[0] - t.x(i); shiftZ = drawnAt[2] - t.z(i); }
+        Stunt best = null;
+        boolean turned = false;
+        float least = worst, bw = 0, bp = 1;
+        int bf = 0;
+        for (int kind : kinds) for (Stunt c : Stunt.of(kind)) for (int m = 0; m < 2; m++) {
+            if (a.kind == Act.CATCH && c.down) continue;
+            // Time enough for all of it, or a little quicker, or only its end.
+            int have = late ? 99 : a.at - i, lead = Math.min(c.hit, have);
+            float pace = Math.min(1.35f, c.hit / (float) lead);
+            int from = a.at - lead;
+            float mx = m == 0 ? c.x : -c.x, sx = t.x(from) + shiftX, sz = t.z(from) + shiftZ, dx = a.x - sx, dz = a.z - sz, face = t.face(from), w = way;
+            c.at(c.hit - lead * pace, m == 1, moment);
+            float bx = mx * k - moment[0] * leg() , bz = c.z * k - moment[2] * leg();
+            if (kind == Stunt.VOLLEY) {
+                // Where the ball goes from the foot is part of the movement.
+                float out = c.id == Stunt.of(kind)[0].id ? 0 : c.x < -0.5f ? -0.785f : 9;
+                if (out > 8) continue;
+                w = way - (m == 0 ? out : -out);
+            } else if (way > 8) w = face + clamp(wrap((float) Math.atan2(dx, -dz) - (float) Math.atan2(bx, -bz) - face), -0.5f, 0.5f);
+            float ex = dx - (bx * cos(w) - bz * sin(w)), ez = dz - (bx * sin(w) + bz * cos(w)), ey = a.y - c.y * k, cost = hyp(ex, ez) + Math.abs(ey) * 1.8f + Math.abs(wrap(w - face)) * 0.30f + (pace - 1) * 0.8f + (c.id == last ? 0.12f : 0) + (a.kind == Act.DIVE && !c.down ? 0.7f : 0) + (kind == Stunt.SAVE && a.power > 0.9f && !c.both ? 0.20f : 0);
+            if (cost < least) { least = cost; best = c; turned = m == 1; bw = w; bp = pace; bf = from; }
+        }
+        if (best == null) { if (a.at - i < 8) refused = a; return false; }
+        if (bf > i) return false;
+        turned0 = turned; last = best.id;
+        start(best, t, bf, bw, bp);
+        stuntFor = a; stuntAt = a.at;
+        if (late) { whole = 1; melt = 1; }
+        best.at(best.hit - (a.at - bf) * bp, turned, moment);
+        hadFrom[0] = moment[0]; hadFrom[1] = moment[2];
+        float bx = ((turned ? -best.x : best.x) * k - moment[0] * leg()), bz = best.z * k - moment[2] * leg();
+        miss[0] = a.x - stuntX - (bx * cos(bw) - bz * sin(bw)); miss[2] = a.z - stuntZ - (bx * sin(bw) + bz * cos(bw)); miss[1] = a.y - best.y * k;
+        // On the feet at the end, it ends where the plan has them.
+        best.at(best.n, turned, moment);
+        float rx = (moment[0] - hadFrom[0]) * leg(), rz = (moment[2] - hadFrom[1]) * leg();
+        int e = a.at + Math.round((best.n - best.hit) / RECOVER);
+        over[0] = t.x(e) - stuntX - (rx * cos(bw) - rz * sin(bw)) - miss[0]; over[1] = t.z(e) - stuntZ - (rx * sin(bw) + rz * cos(bw)) - miss[2];
+        float l = hyp(over[0], over[1]);
+        if (best.down) over[0] = over[1] = 0; else if (l > 0.7f) { over[0] *= 0.7f / l; over[1] *= 0.7f / l; }
+        return true;
+    }
+    private static final float RECOVER = 0.9f;
+    private Act refused;
+    private int last = -1;
+    private final float[] hadFrom = new float[2];
+    private float leg() { return thigh + shin; }
+
+    private static final boolean DBG = System.getProperty("stunts") != null;
+    private void start(Stunt c, Track t, int from, float way, float pace) {
+        if (DBG) System.out.println("stunt man " + id + " clip " + c.id + " kind " + c.kind + " from " + from + " way " + way + " pace " + pace + " melt " + (whole > 0.05f));
+        stunt = c; stuntFrom = from; stuntWay = way; stuntPace = pace; stuntX = t.x(from) + shiftX; stuntZ = t.z(from) + shiftZ;
+        if (whole > 0.05f) { for (int j = 0; j < Body.BONES; j++) System.arraycopy(drawn[j], 0, had[j], 0, 9); System.arraycopy(drawnAt, 0, hadAt, 0, 3); melt = 0; } else melt = 1;
+    }
+
+    /** Up from the ground, over on to the hands and knees or off the back, whichever way they lie. */
+    private void upAgain(Track t, int i, boolean ball) {
+        if (stunt.kind >= Stunt.UP_FRONT && stunt.kind <= Stunt.UP_BALL) return;
+        float[] q = drawn[P];
+        // Which way the front of the hips looks, and which way the head lies.
+        boolean face = -q[5] < 0.15f;
+        Stunt c = Stunt.of(face ? ball ? Stunt.UP_BALL : Stunt.UP_FRONT : Stunt.UP_BACK)[0];
+        turned0 = false;
+        c.at(0, false, moment);
+        Clip.matrix(moment, Stunt.PELVIS, m0);
+        float lies = (float) Math.atan2(q[1], -q[7]), its = (float) Math.atan2(m0[1], -m0[7]);
+        start(c, t, i, wrap(lies - its), 1);
+        hadFrom[0] = moment[0]; hadFrom[1] = moment[2];
+        stuntX = drawnAt[0]; stuntZ = drawnAt[2]; stuntAt = i; miss[0] = miss[1] = miss[2] = over[0] = over[1] = 0;
+        c.at(c.n, false, moment);
+        Clip.matrix(moment, Stunt.PELVIS, m0);
+        endWay = (float) Math.atan2(-m0[2], m0[8]) ;
+    }
+
+    /** Lays the movement over what the body would do by itself. */
+    private void perform(Track t, int i, float f) {
+        // Walked off, the sooner the faster they go.
+        float was = hyp(shiftX, shiftZ);
+        if (was > 0) { float less = Math.max(0, 1 - (Math.min(0.05f, sp * DT * 0.45f) + (soonBall ? was * 0.15f : 0)) / (was + 1e-5f)); shiftX *= less; shiftZ *= less; }
+        boolean on = stunt != null;
+        float w = whole;
+        if (on) {
+            int n = i - stuntAt;
+            boolean rising = stunt.kind >= Stunt.UP_FRONT && stunt.kind <= Stunt.UP_BALL;
+            float at = rising ? n * 0.74f : n <= 0 ? stunt.hit + n * stuntPace : stunt.hit + n * RECOVER;
+            boolean end = at > stunt.n - 1;
+            stunt.at(at, turned0, moment);
+            float before = rising || stuntAt == stuntFrom ? 1 : clamp((i - stuntFrom) / (float) (stuntAt - stuntFrom), 0, 1), after = clamp((at - stunt.hit) / Math.max(1, stunt.n - 1 - stunt.hit), 0, 1);
+            float way = stuntWay;
+            if (rising) way += wrap(f - stuntWay - endWay) * ease(0.35f, 1, after);
+            else if (!stunt.down) way += wrap(f - stuntWay) * ease(0.1f, 1, after);
+            float rx = (moment[0] - hadFrom[0]) * leg(), rz = (moment[2] - hadFrom[1]) * leg(), q = before * before * (1.5f - 0.5f * before), e = after * after * (3 - 2 * after);
+            float x = stuntX + rx * cos(stuntWay) - rz * sin(stuntWay) + miss[0] * q + over[0] * e, z = stuntZ + rx * sin(stuntWay) + rz * cos(stuntWay) + miss[2] * q + over[1] * e;
+            float y = hipY + moment[1] * leg() + miss[1] * before * before * (1 - ease(0, 14, n)) * (rising ? 0 : 1);
+            // From the plan's own attitude into it, and out of it once on the feet again.
+            if (end && !(stunt.down && !rising)) {
+                if (!leaving) { leaving = true; shiftX = x - t.x(i); shiftZ = z - t.z(i); }
+                w = Math.max(0, w - 1 / 16f);
+            } else { leaving = false; w = Math.min(1, w + (stunt.hit < 8 ? 0.20f : 0.13f)); }
+            whole = w;
+            build(way, x, y, z, w * w * (3 - 2 * w), t, i);
+            fall = -0.98f;
+            if (w <= 0) { stunt = null; leaving = false; }
+        } else if (was > 0) move(shiftX, 0, shiftZ);
+        for (int j = 0; j < Body.BONES; j++) System.arraycopy(r[j], 0, drawn[j], 0, 9);
+        System.arraycopy(p[P], 0, drawnAt, 0, 3);
+        drawnAt[0] = (p[Body.THIGH][0] + p[Body.THIGH + L][0]) / 2; drawnAt[1] = (p[Body.THIGH][1] + p[Body.THIGH + L][1]) / 2; drawnAt[2] = (p[Body.THIGH][2] + p[Body.THIGH + L][2]) / 2;
+    }
+    private boolean leaving, soonBall;
+
+    private void move(float x, float y, float z) {
+        for (int j = 0; j < Body.BONES; j++) { p[j][0] += x; p[j][1] += y; p[j][2] += z; }
+        for (int s = 0; s < 2; s++) { ank[s][0] += x; ank[s][1] += y; ank[s][2] += z; }
+    }
+
+    private final float[][] new0 = new float[Body.BONES][9];
+
+    private void build(float way, float x, float y, float z, float w, Track t, int i) {
+        if (hyp(shiftX, shiftZ) > 0) move(shiftX, 0, shiftZ);
+        float bx = (p[Body.THIGH][0] + p[Body.THIGH + L][0]) / 2, by = (p[Body.THIGH][1] + p[Body.THIGH + L][1]) / 2, bz = (p[Body.THIGH][2] + p[Body.THIGH + L][2]) / 2;
+        // What the movement would have, bone by bone.
+        float[][] o = new0;
+        float[] v = moment;
+        id(m1); turn(m1, 1, -way);
+        Clip.matrix(v, Stunt.PELVIS, m0); times(m1, m0, o[P]);
+        Clip.matrix(v, Stunt.TRUNK, m0); times(o[P], m0, o[C]);
+        System.arraycopy(o[P], 0, o[S], 0, 9); Clip.towards(o[S], o[C], 0.45f);
+        Clip.matrix(v, Stunt.HEAD, m0); times(o[C], m0, o[Body.HEAD]);
+        System.arraycopy(o[C], 0, o[Body.NECK], 0, 9); Clip.towards(o[Body.NECK], o[Body.HEAD], 0.5f);
+        for (int s = 0; s < 2; s++) {
+            int l = s * L, a = Stunt.ARM + s * 9, g0 = Stunt.LEG + s * 9;
+            float d = s == 0 ? 1 : -1, up = Math.max(0, (float) Math.acos(clamp(-v[a + 1], -1, 1)) - 0.9f) * 0.36f;
+            System.arraycopy(o[C], 0, o[l + Body.CLAV], 0, 9); turn(o[l + Body.CLAV], 2, d * up);
+            two(o, o[C], a, l + Body.UARM, l + Body.FARM, -1);
+            two(o, o[P], g0, l + Body.THIGH, l + Body.SHIN, 1);
+            System.arraycopy(o[l + Body.FARM], 0, o[l + Body.HAND], 0, 9);
+            bend(o[l + Body.HAND], s, 0.18f * (1 - open) - 0.25f * open);
+            for (int j = 0; j < 2; j++) { int to = Body.FINGERS + s * 2 + j; System.arraycopy(o[j == 0 ? l + Body.HAND : to - 1], 0, o[to], 0, 9); bend(o[to], s, curl[s] * (j == 0 ? 1 : 1.15f)); }
+            Clip.matrix(v, Stunt.FOOT + s * 4, m0); times(m1, m0, o[l + Body.FOOT]); System.arraycopy(o[l + Body.FOOT], 0, o[l + Body.TOE], 0, 9);
+        }
+        if (melt < 1) {
+            melt = Math.min(1, melt + 1 / 14f);
+            float q = 1 - melt * melt * (3 - 2 * melt);
+            for (int j = 0; j < Body.BONES; j++) Clip.towards(o[j], had[j], q);
+            y += (hadAt[1] - y) * q;
+        }
+        for (int j = 0; j < Body.BONES; j++) Clip.towards(r[j], o[j], w);
+        chain();
+        float cx = (p[Body.THIGH][0] + p[Body.THIGH + L][0]) / 2, cy = (p[Body.THIGH][1] + p[Body.THIGH + L][1]) / 2, cz = (p[Body.THIGH][2] + p[Body.THIGH + L][2]) / 2;
+        move(mix(bx, x, w) - cx, mix(by, y, w) - cy, mix(bz, z, w) - cz);
+        // Nothing of anybody is under the grass.
+        float low = 9;
+        for (int s = 0; s < 2; s++) {
+            int l = s * L;
+            low = Math.min(low, Math.min(p[l + Body.FOOT][1] - 0.075f * k, Math.min(p[l + Body.TOE][1] - 0.025f * k, Math.min(p[l + Body.SHIN][1] - 0.055f * k, p[l + Body.THIGH][1] - 0.10f * k))));
+            low = Math.min(low, Math.min(p[l + Body.HAND][1] - 0.03f * k, Math.min(p[l + Body.FARM][1] - 0.04f * k, p[l + Body.UARM][1] - 0.09f * k)));
+        }
+        low = Math.min(low, p[Body.HEAD][1] - 0.05f * k);
+        float need = low < 0 ? -low : 0;
+        dropY += (need - dropY) * (need > dropY ? 0.8f : 0.25f);
+        if (dropY > 0.0005f) move(0, dropY * w, 0);
+        for (int s = 0; s < 2; s++) { float[] a = p[s * L + Body.FOOT]; for (int c0 = 0; c0 < 3; c0++) ank[s][c0] = a[c0]; }
+        if (w >= 1) for (int s = 0; s < 2; s++) { fx[s] = t.x(i) + cos(way) * hipX * (s == 0 ? 1 : -1); fz[s] = t.z(i) + sin(way) * hipX * (s == 0 ? 1 : -1); fy[s] = 0; yaw[s] = way; pitch[s] = 0; air[s] = false; u[s] = 0; }
+    }
+
+    /** An arm or a leg from the three ways it is kept as. sign: which side of the limb the bend is on, as basis() has it. */
+    private void two(float[][] o, float[] m, int a, int up, int low, int sign) {
+        float[] v = moment, d = way3;
+        for (int q = 0; q < 3; q++) for (int y = 0; y < 3; y++) d[q * 3 + y] = m[y * 3] * v[a + q * 3] + m[y * 3 + 1] * v[a + q * 3 + 1] + m[y * 3 + 2] * v[a + q * 3 + 2];
+        float n = 1 / ((float) Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) + 1e-6f), e = 1 / ((float) Math.sqrt(d[3] * d[3] + d[4] * d[4] + d[5] * d[5]) + 1e-6f);
+        for (int y = 0; y < 3; y++) { d[y] *= n; d[3 + y] *= e; }
+        float on = d[0] * d[3] + d[1] * d[4] + d[2] * d[5], so = (float) Math.sqrt(Math.max(0, 1 - on * on)), sq = d[0] * d[6] + d[1] * d[7] + d[2] * d[8], l = 0;
+        for (int y = 0; y < 3; y++) { d[6 + y] -= d[y] * sq; l += d[6 + y] * d[6 + y]; }
+        l = 1 / ((float) Math.sqrt(l) + 1e-6f);
+        for (int y = 0; y < 3; y++) d[6 + y] *= l;
+        float[] keepR = r[up], keepF = r[low];
+        r[up] = o[up]; r[low] = o[low];
+        limb(up, d[0], d[1], d[2], d[6], d[7], d[8]);
+        // The elbow bends to the side its forearm goes, the knee away from it.
+        float s = sign < 0 ? -so : so;
+        limb(low, d[3], d[4], d[5], d[6] * on + d[0] * s, d[7] * on + d[1] * s, d[8] * on + d[2] * s);
+        r[up] = keepR; r[low] = keepF;
+    }
+    private final float[] way3 = new float[9];
+
+    private void chain() { for (int j = 1; j < Body.BONES; j++) place(p[j], j, FROM[j]); }
 
     // ---- Bones -------------------------------------------------------------------------------------------------
 
@@ -1022,6 +1248,7 @@ public final class Motion {
             }
             leg(s, f);
         }
+        perform(t, i, f);
         for (int j = 0; j < Body.BONES; j++) {
             float[] m = r[j], q = p[j], n = b.rest[j];
             for (int y = 0; y < 3; y++) {

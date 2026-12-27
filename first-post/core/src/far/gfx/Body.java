@@ -55,6 +55,9 @@ public final class Body {
     final Map<String, Piece> pieces = new HashMap<String, Piece>();
     private final Map<Integer, Piece> heads = new HashMap<Integer, Piece>();
 
+    /** How far a thigh is wrung about its own length, for checks. */
+    public float wrung(float[] m, int side) { return Habit.wrung(m, this, side, null); }
+
     /** The packed file; read from the folder of assets when nobody has set it. */
     public static byte[] file;
     private static Body man, woman;
