@@ -59,7 +59,7 @@ kid = {'eyes/@-eye-scale-incr': 1., 'eyes/@-eye-height2-incr': .4, 'head/head-ag
 # what the face is drawn with: brows, wrinkles, stubble, freckles, lips, scar
 PEOPLE = [
     # name, body, height in metres, how much bigger the head, clothes, drawing on the face, how many triangles
-    ('hero', dict(face.HERO), 1.66, 1.05, dict(top='coat', collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='back'), dict(brow=1., freckles=1, scar=1), 1.),
+    ('hero', dict(face.HERO, **{'eyes/@-eye-scale-incr': .8, 'eyes/@-eye-height2-incr': .3, 'head/head-age-decr': .7, 'cheek/@-cheek-volume-incr': .35}), 1.62, 1.14, dict(top='coat', collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='back'), dict(brow=1., freckles=1, scar=1), 1.),
     ('captain', body('male', 'old', 'big', CA, **{'nose/nose-hump-incr': .7, 'nose/nose-volume-incr': .4, 'cheek/@-cheek-volume-incr': .3}), 1.80, 1.02, dict(top='coat', collar=1, boots=1, belt=1, hair='short', beard=1, hat='cap', buttons=1), dict(brow=1.5, old=1), .85),
     ('netwife', body('female', 'old', 'big', AS), 1.58, 1.06, dict(top='dress', belt=1, hair='bun', hat='kerchief', scarf=1), dict(brow=.7, old=.9), .75),
     ('diver', body('male', 'young', 'huge', AF, **{'chin/chin-width-incr': .4}), 1.92, 1.0, dict(top='jersey', scarf=1, gloves=1, boots=1, belt=1, hair='none'), dict(brow=1.3, stubble=.5), .75),
@@ -201,7 +201,7 @@ def four(W): o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w = 
 def make(name, spec, height, headbig, wear, draw, rich):
     V = mh.morph(face.V0, spec); D = {}; old = draw.get('old', 0)
     for e, (u, x) in EXPR.items(): q = mh.morph(V, x) if x else V.copy(); D[e] = mh.pose(q, mh.unit_rots(u))[0] - V
-    base = mh.pose(V, mh.unit_rots({'@UpperLidClosed': .16 + .12 * old, '@LowerLidUp': .35}))[0]; V = base
+    base = mh.pose(V, mh.unit_rots({'@UpperLidClosed': .02 + .22 * old, '@LowerLidUp': .08 + .22 * old}))[0]; V = base
     J = mh.joints(V); B = mh.SK['bones']; H = {b: J[B[HEAD[b]]['head']] for b in HEAD}; foot = V[BODY][:, 1].min(); s = height / (V[BODY][:, 1].max() - foot)
     hw = WM[:, BI['head']] + .5 * WM[:, BI['neck']]; b0 = H['neck'].copy(); V = b0 + (V - b0) * (1 + (headbig - 1) * hw[:, None]); H['head'] = b0 + (H['head'] - b0) * headbig
     for e in D: D[e] = D[e] * headbig

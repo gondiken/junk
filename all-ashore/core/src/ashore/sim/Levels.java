@@ -102,7 +102,7 @@ public final class Levels {
     }
 
     /** Short places to try one idea in. */
-    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Iron, or the soft spot", "Bring them over"};
+    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Links, or the soft spot", "Bring them over"};
     public static Level lesson(int i) {
         switch (i) {
             case 0: return begin("x1", LESSON[0], 0, HU, 0, 0, 0, 0, "s:9,0 U:9,6 t:2.6,1 d:8,4").end(6);

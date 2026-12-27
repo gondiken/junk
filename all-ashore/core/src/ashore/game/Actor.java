@@ -23,6 +23,8 @@ public final class Actor {
             case Levels.KEEPER: return new Actor(p, "keeper", map(Mat.SKIN2, Mat.HAIR3, Mat.NAVY, Mat.CREAM, Mat.SKIN2, Mat.COAL, Mat.COAL, Mat.BRASS, Mat.NAVY), 17, true);
             case 20: return new Actor(p, "captain", map(Mat.SKIN2, Mat.HAIR3, Mat.NAVY, Mat.CREAM, Mat.SKIN2, Mat.COAL, Mat.BOOT, Mat.BRASS, Mat.COAL), 20, true);
             case 21: return new Actor(p, "warden", map(Mat.SKIN2, Mat.HAIR3, Mat.COAL, Mat.RED, Mat.BELT, Mat.COAL, Mat.COAL, Mat.BRASS, Mat.COAL), 21, true);
+            case 22: return new Actor(p, "child", map(Mat.SKIN3, Mat.HAIR4, Mat.PAINT, Mat.SKY, Mat.SKIN3, Mat.OLIVE, Mat.BOOT, Mat.BELT, Mat.OCHRE), 22, true);
+            case 23: return new Actor(p, "man", map(Mat.SKIN1, Mat.HAIR2, Mat.CREAM, Mat.SKY, Mat.SKIN1, Mat.TAN, Mat.COAL, Mat.BELT, Mat.CREAM), 23, true);
             default: return somebody(p, n);
         }
     }

@@ -66,4 +66,6 @@ public final class Level {
     public Level hole(float x0, float z0, float x1, float z1) { holes.add(new float[]{x0, z0, x1, z1}); return this; }
     public Level say(float z, String who, String words) { says.add(new Object[]{z, who, words}); return this; }
     public boolean inHole(float x, float z) { for (float[] h : holes) if (x > h[0] && x < h[2] && z > h[1] && z < h[3]) return true; return false; }
+    /** Is something of the painting hidden here? */
+    public boolean finds() { for (Put q : things) if (q.kind == FIND) return true; return false; }
 }

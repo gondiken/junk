@@ -8,7 +8,7 @@ import ashore.sim.World;
 public final class Save {
     public boolean sound = true, music = true, coach = true, quiet;
     /** The furthest stretch open; 54 when all are done. */ public int open;
-    /** For each stretch: 1 done, 2 the brother's thing found. */ public final int[] marks = new int[Levels.ALL];
+    /** For each stretch: 1 done, 2 the piece of the painting found. */ public final int[] marks = new int[Levels.ALL];
     /** People lost on each stretch, at the last crossing. */ public final int[] lost = new int[Levels.ALL];
     /** Friends by number: 0 not met, 1 with us, 2 the water took them. The eighth counts groups brought along instead. */ public final int[] friend = new int[9];
     /** Great ones by kind: 0 not met, 1 torn, 2 set free. */ public final int[] great = new int[7];
@@ -55,6 +55,6 @@ public final class Save {
         int[] at = {0, 14, 22, 30, 38, 46}; for (int i = 1; i < 6; i++) k.kin[i] = great[i] == 2 && n > at[i]; return k;
     }
     public static boolean alone(int n) { return n == 35 || n == 36; }
-    /** 0 the sea is dead, 1 it came back alone, 2 with the brother, 3 with everybody it took. */
+    /** 0 the sea is chained again, 1 free and shy, 2 free and near, 3 free, with all the great ones. */
     public int ending() { return great[Great.SEA] == 1 ? 0 : freed() < 3 ? 1 : freed() < 5 ? 2 : 3; }
 }
