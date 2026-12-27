@@ -21,7 +21,7 @@ final class Coach {
     private static boolean used(Plan p, int w) { for (int i = 0; i < p.n; i++) if (p.op[i] == Plan.USE && p.arg[i] == w) return true; return false; }
 
     void draw(Play p, Ui ui, Xray r, Pen pen, State s, float clock) {
-        t += .016f; float u = ui.u; if (on && p.spoilt >= 2 && p.mode == Play.PLAN && !p.drawing() && !p.speaking() && !asking && ideaT <= 0 && p.undos() > 0) { label(ui, pen, "undo a little, then wait longer", ui.w / 2, p.headY(ui) + 62 * u); return; } if (p.mode != Play.PLAN) { ideaT = 0; shown = null; } if (asking) { if (steps2 != null && p.mode == Play.PLAN) idea(p); else { label(ui, pen, "let me think" + "...".substring(0, 1 + (int) (clock * 3) % 3), ui.w / 2, p.panelY(ui) - 60 * u); return; } } if (ideaT > 0 && shown != null) { ideaT -= .016f; if (p.drawing()) { if (ideaT < 8) ideaT = 0; } else { hint(p, ui, r, pen, clock); return; } } if (!on || p.mode != Play.PLAN || p.drawing() || p.speaking()) return;
+        t += .016f; float u = ui.u; if (on && p.spoilt >= 2 && p.mode == Play.PLAN && !p.drawing() && !p.speaking() && !asking && ideaT <= 0 && p.undos() > 0) { label(ui, pen, "wait longer, or undo a little", ui.w / 2, p.headY(ui) + 62 * u); return; } if (p.mode != Play.PLAN) { ideaT = 0; shown = null; } if (asking) { if (steps2 != null && p.mode == Play.PLAN) idea(p); else { label(ui, pen, "let me think" + "...".substring(0, 1 + (int) (clock * 3) % 3), ui.w / 2, p.panelY(ui) - 60 * u); return; } } if (ideaT > 0 && shown != null) { ideaT -= .016f; if (p.drawing()) { if (ideaT < 8) ideaT = 0; } else { hint(p, ui, r, pen, clock); return; } } if (!on || p.mode != Play.PLAN || p.drawing() || p.speaking()) return;
         if (p.pulled && steps.length > 0 && steps[0].charAt(2) == 's') { steps = new String[0]; t = 0; }
         if (steps.length > 0 && steps[0].charAt(2) == 's') { float h = (clock * .4f) % 1.3f, y = p.panelY(ui) + p.stripH(ui) * .5f; label(ui, pen, steps[0].substring(4), ui.w / 2, p.panelY(ui) - 60 * u); finger(pen, ui.w * (.1f + .6f * V.step(0, 1, h)), y, h < 1 ? 1 : Math.max(0, 1 - (h - 1) * 4), u); return; }
         if (steps.length > 0) {
@@ -79,6 +79,8 @@ final class Coach {
         shown = null; for (Step s : steps2) if (s.arg >= 0 ? !used(p.night.plan[s.k], s.arg) : !p.night.won()) { shown = s; break; } if (shown == null) { p.say(p.night.won() ? "it works! press GO" : "let's look at it", -1, -1, Pen.INK, 2); return; } ideaT = 9; p.who = shown.k;
     }
     boolean asking() { return asking; }
+    /** Whether the idea button is thinking or showing something. */
+    boolean busy() { return asking || shown != null && ideaT > 0; }
     private void hint(Play p, Ui ui, Xray r, Pen pen, float clock) {
         if (p.speaking()) return;
         Step s = shown; Plan q = best[s.k]; float u = ui.u; float[] w = new float[(s.to - s.from) * 2 + 4]; int n = 0, at = s.from == 0 ? j.start[s.k] : -1; for (int i = 0; i < s.from; i++) if (q.op[i] == Plan.GO) at = q.arg[i]; if (at < 0) at = j.start[s.k]; w[n++] = X(p, r, at); w[n++] = Y(p, r, at); float lx = 0, ly = 0; int waits = 0, wc = at; float[] ws = new float[60]; int wn = 0;

@@ -28,7 +28,7 @@ public final class Job {
     /** Whether there is a floor to stand on. */ public boolean[] floor;
     /** What is to the right of each cell. */ public int[] edge;
     /** What goes up from each cell. */ public int[] up;
-    public int[] thing; public boolean[] exit, duct, grille, ductUp, ductRight, dark;
+    public int[] thing; /** Ways out, and those of them that are in the van, where nobody looks. */ public boolean[] exit, safe, duct, grille, ductUp, ductRight, dark;
     public final List<Thing> things = new ArrayList<Thing>(); public final List<Loot> loots = new ArrayList<Loot>(); public final List<Key> keys = new ArrayList<Key>(); public final List<Guard> guards = new ArrayList<Guard>(); public final List<Camera> cameras = new ArrayList<Camera>();
     /** The gang: who, and where they start. */ public int[] crew = new int[0], start = new int[0];
     public int liftX = -1, liftLow, liftHigh, liftAt; public boolean lights = true;
@@ -47,13 +47,13 @@ public final class Job {
     /** Reads a building. Top floor first; each room is two letters: what is in it and what is to the right of it. Lines after the rooms add the rest. */
     public static Job read(String... l) {
         Job j = new Job(); j.source = l; int n = 0; while (n < l.length && l[n].startsWith("|")) n++; j.f = n; j.w = (l[0].length() - 1) / 2; j.cells = j.f * j.w; j.nodes = j.cells * 2; int c = j.cells;
-        j.floor = new boolean[c]; j.edge = new int[c]; j.up = new int[c]; j.thing = new int[c]; Arrays.fill(j.thing, -1); j.exit = new boolean[c]; j.duct = new boolean[c]; j.grille = new boolean[c]; j.ductUp = new boolean[c]; j.ductRight = new boolean[c]; j.dark = new boolean[c];
+        j.floor = new boolean[c]; j.edge = new int[c]; j.up = new int[c]; j.thing = new int[c]; Arrays.fill(j.thing, -1); j.exit = new boolean[c]; j.safe = new boolean[c]; j.duct = new boolean[c]; j.grille = new boolean[c]; j.ductUp = new boolean[c]; j.ductRight = new boolean[c]; j.dark = new boolean[c];
         int phone = -1;
         for (int r = 0; r < n; r++) for (int x = 0; x < j.w; x++) {
             int k = j.node(n - 1 - r, x); char a = l[r].charAt(1 + x * 2), b = l[r].charAt(2 + x * 2); j.floor[k] = a != '#';
             j.edge[k] = b == '|' ? WALL : b == '+' ? DOOR : b >= '1' && b <= '3' ? LOCK + b - '1' : b == '=' ? SHUTTER : b == '-' ? SHUTTER + 1 : b == 'm' ? DETECTOR : b == '!' ? LASER : b == '?' ? LASER + 1 : OPEN;
             switch (a) {
-                case 'V': j.exit[k] = true; break;
+                case 'V': j.exit[k] = j.safe[k] = true; break;
                 case '1': case '2': case '3': case '4': j.crew(a - '1', k); break;
                 case 's': j.up[k] = STAIRS; break; case 'l': j.up[k] = LADDER; break; case 'p': j.up[k] = PIPE; break;
                 case 'e': j.up[k] = LIFT; j.liftX = x; j.liftLow = n - 1 - r; j.liftHigh = Math.max(j.liftHigh, n - 1 - r); break;

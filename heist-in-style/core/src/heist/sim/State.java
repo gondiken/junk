@@ -90,7 +90,7 @@ public final class State {
     /** Why somebody standing openly in a room would be caught there now, 0 if not; hidden: only dogs count. By whom is left in by. */
     public int by;
     public int danger(int c, boolean hidden) {
-        if (c >= j.cells || j.exit[c]) return 0;
+        if (c >= j.cells || j.safe[c]) return 0;
         for (int g = 0; g < ng; g++) {
             Job.Guard q = j.guards.get(g); int o = cell(a, g0 + g * GF); if (o / j.w != c / j.w) continue; int m = a[g0 + g * GF + WHAT];
             if (q.kind == Job.DOG) { if (m == EAT || m == FED || m == EAT_GO) continue; int d = Math.abs(o - c); if (d > SMELL) continue; boolean ok = true; for (int x = Math.min(o, c); x < Math.max(o, c); x++) if (!clear(x)) ok = false; if (ok) { by = g; return SMELLED; } continue; }
@@ -110,7 +110,7 @@ public final class State {
             }
             for (int q = 0; q < j.cameras.size(); q++) { int x = j.cameras.get(q).node, d = camDir(q); for (int i = camReach(q); i > 0; i--) { x += d; open |= 1L << x; } }
             open |= hid; }
-        return c < j.cells && !j.exit[c] && ((hidden ? hid : open) >> c & 1) == 1;
+        return c < j.cells && !j.safe[c] && ((hidden ? hid : open) >> c & 1) == 1;
     }
     public boolean metal(int k) { int o = HEAD + k * TF; if (j.crew[k] == Job.ME || j.crew[k] == Job.MIA || a[o + KEYS] != 0) return true; for (int i = 0; i < nl; i++) if ((a[o + LOOT] >> i & 1) == 1 && j.loots.get(i).metal) return true; return false; }
     public boolean heavy(int k) { int l = a[HEAD + k * TF + LOOT]; for (int i = 0; i < nl; i++) if ((l >> i & 1) == 1 && j.loots.get(i).heavy) return true; return false; }
