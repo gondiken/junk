@@ -44,7 +44,8 @@ public final class Monkey {
             }
             int f = 1 + r.nextInt(12);
             for (int i = 0; i < f; i++) app.frame(r.nextInt(50) == 0 ? 0.1f : 1 / 60f);
-            for (String q : app.ui().faults()) if (odd.add(q.replaceAll("[0-9]+", "#"))) System.out.println("FIT " + q + "  (page " + app.page + ")");
+            // The rows of the journey slide under its edge, so there words may lie outside.
+            for (String q : app.ui().faults()) if (!(app.page == 1 && q.startsWith("off")) && odd.add(q.replaceAll("[0-9]+", "#"))) System.out.println("FIT " + q + "  (page " + app.page + ")");
             boolean now = app.table != null && app.table.phase == Table.OVER;
             if (now && !over) ended++;
             over = now;
