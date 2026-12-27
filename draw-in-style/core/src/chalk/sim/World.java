@@ -110,6 +110,10 @@ public final class World {
     private boolean beast(float x, float y) { for (Foe f : foes) if (!(f instanceof Great && ((Great) f).dizzy <= 0) && f.touch(x, y, .2f) >= 0) return true; return false; }
     /** Is there something here for the cloth? */
     public boolean grabs(float x, float y) { return meant(x, y) == 1; }
+    /** Is a creature or a line here that could be rubbed? Not the line she stands on. */
+    public boolean rubs(float x, float y) { for (Foe f : foes) if (!(f instanceof Great && ((Great) f).dizzy <= 0) && f.touch(x, y, .3f) >= 0) return true; if (Math.hypot(x - girl.x, y - girl.y - .8f) < 1.2f) return false; for (Path p : paths) if (p.kind == Path.LINE && !p.dead && !p.mine && !p.live && p != girl.path) { p.nearest(x, y); if (p.near < .4f) return true; } return false; }
+    /** Is this on the body of a great one that is still up? */
+    public boolean onGreat(float x, float y) { for (Foe f : foes) if (f instanceof Great && f.mode < Great.DOWN) for (int i = 0; i < f.rig.p.length; i++) if (f.rig.left[i] > 0 && f.rig.on(i, x, y, .3f)) return true; return false; }
     private boolean ghost(float x, float y) { for (Foe f : foes) if (f.ghostAt(x, y) >= 0) return true; return false; }
     /** Takes the stroke back that is being drawn: it was only a tap that slipped. */
     public void undraw() { if (now == null) return; Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); used -= p.len(); settle(p.x[0], p.y[0]); change++; }
@@ -152,7 +156,7 @@ public final class World {
     // ---- time
     public void step() {
         time += DT; steps++; if (shake > 0) shake = Math.max(0, shake - DT * 2.5f); boolean gone = false;
-        for (Path p : paths) { if (p.dead) { gone = true; continue; } if (p.ring > 0) p.ring = Math.max(0, p.ring - DT); if (p.kind == Path.MOVER) { float a = (time + p.at) * 6.2831853f / p.every, X = p.hx + p.ax * (float) Math.sin(a), Y = p.hy + p.ay * (float) Math.sin(a); p.vx = (X - p.x[0]) / DT; p.vy = (Y - p.y[0]) / DT; p.shift(X - p.x[0], Y - p.y[0]); } else if (p.kind == Path.NOTE) { float Y = p.y[0] + (p.trod ? -1.15f : 1.2f) * DT; Y = Math.max(p.hy - p.sink, Math.min(p.hy, Y)); p.vy = (Y - p.y[0]) / DT; p.shift(0, Y - p.y[0]); p.trod = false; } }
+        for (Path p : paths) { if (p.dead) { gone = true; continue; } if (p.ring > 0) p.ring = Math.max(0, p.ring - DT); if (p.kind == Path.MOVER) { float a = (time + p.at) * 6.2831853f / p.every, X = p.hx + p.ax * (float) Math.sin(a), Y = p.hy + p.ay * (float) Math.sin(a); p.vx = (X - p.x[0]) / DT; p.vy = (Y - p.y[0]) / DT; p.shift(X - p.x[0], Y - p.y[0]); } else if (p.kind == Path.NOTE) { float Y = p.y[0] + (p.trod ? -1.15f : 1.2f) * DT; Y = Math.max(p.hy - p.sink, Math.min(p.hy, Y)); p.vy = (Y - p.y[0]) / DT; p.shift(0, Y - p.y[0]); if (p.trod && Y <= p.hy - p.sink + .01f) { p.low += DT; p.ring = .3f; if (p.low > .6f) { p.low = 0; if (girl.path == p) girl.drop(); } } else p.low = 0; p.trod = false; } }
         if (gone) for (int i = paths.size() - 1; i >= 0; i--) if (paths.get(i).dead) paths.remove(i);
         for (Gate g : gates) if (g.opened && g.open < 1) g.open = Math.min(1, g.open + DT * 1.4f);
         girl.step(); for (int i = 0; i < foes.size(); i++) { Foe f = foes.get(i); if (f.asleep) { f.bob += DT; f.pose(); } else f.step(); } for (int i = foes.size() - 1; i >= 0; i--) if (foes.get(i).gone) { Foe f = foes.remove(i); for (int c = 0; c < 4; c++) if (f.held[c] > 0) fly(f.x, f.y + .8f, f.held[c], c); settle(f.x, f.y + .8f); }
