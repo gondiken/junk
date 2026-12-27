@@ -169,14 +169,34 @@ public final class Scene {
     /** A small face far away is only a few touches of the brush: eyes, brows and a mouth, put exactly where they belong. */
     private void touches(Actor a) { touches(a, 110); }
     private void touches(Actor a, float most) {
-        int h = People.HEAD * 3; float[] r = a.rig.R[People.HEAD]; float vx = pt.eye[0] - a.rig.at[h], vy = pt.eye[1] - a.rig.at[h + 1], vz = pt.eye[2] - a.rig.at[h + 2], l = V.len(vx, vy, vz); float front = (r[2] * vx + r[5] * vy + r[8] * vz) / l; if (front < .05f || !on(a, 0, .04f, .1f, e4)) return; float m = e4[3], big = m * .22f / (pt.w / 540f); if (big > most || big < 9) return; int sd = (int) (time * 5) + a.seed * 31; Lines q = pt.world; boolean shut = a.blink > 0 && a.blink < .14f;
-        for (int s = -1; s <= 1; s += 2) {
-            if (!on(a, s * .034f, .046f, .099f, e4)) continue; float d = e4[2] - .0006f; q.depth = d; float x = e4[0], y = e4[1]; if (!on(a, s * .056f, .045f, .088f, e5)) continue; float dx = (e5[0] - x), dy = e5[1] - y; q.press = 3;
+        int h = People.HEAD * 3; float[] r = a.rig.R[People.HEAD]; float vx = pt.eye[0] - a.rig.at[h], vy = pt.eye[1] - a.rig.at[h + 1], vz = pt.eye[2] - a.rig.at[h + 2], l = V.len(vx, vy, vz); float front = (r[2] * vx + r[5] * vy + r[8] * vz) / l; if (front < .05f || !on(a, 0, .04f, .1f, e4)) return; float m = e4[3], big = m * .22f / (pt.w / 540f); if (big > most && !a.shape.name.equals("hero") || big < 9) return; int sd = (int) (time * 5) + a.seed * 31; Lines q = pt.world; boolean shut = a.blink > 0 && a.blink < .14f;
+        float aside = (r[0] * vx + r[3] * vy + r[6] * vz) / l; for (int s = -1; s <= 1; s += 2) {
+            if (front * .92f + s * aside * .40f < .24f) continue; if (!on(a, s * .034f, .046f, .099f, e4)) continue; float d = e4[2] - .0006f; q.depth = d; float x = e4[0], y = e4[1]; if (!on(a, s * .056f, .045f, .088f, e5)) continue; float dx = (e5[0] - x), dy = e5[1] - y; q.press = 3;
+            if (big > 60 && on(a, s * .034f, .026f, .099f, e6)) { eye(a, q, sd + s * 7, x, y, dx / .0222f, dy / .0222f, (e6[0] - x) / .02f, (e6[1] - y) / .02f, m, shut); continue; }
             if (!shut) { q.ink(0xf6ead8, .95f).seed(sd + s); q.straight(x - dx * .75f, y - dy, x + dx * .8f, y + dy, m * .017f, 0); } q.press = 0; q.ink(0x1a0a14, 1).seed(sd + s * 3); if (shut) q.straight(x - dx * .7f, y - dy, x + dx * .7f, y + dy, m * .008f, 0); else q.straight(x, y - m * .011f, x, y + m * .012f, m * .017f, 0);
             q.straight(x - dx * .9f, y - dy - m * .012f, x + dx * .95f, y + dy - m * .009f, m * .008f, 0); q.ink(0x2a1218, 1).seed(sd + s * 5); float up = (.030f + .012f * a.fear - .008f * a.anger) * m, in = (a.fear - a.anger) * .012f * m; q.straight(x - dx * 1.0f, y - up - in, x + dx * 1.1f, y - up + in * .4f + dy, m * (big > 110 ? .009f : .012f), 0);
         }
         if (big < 110 && on(a, -.024f, -.034f, .102f, e4) && on(a, .024f, -.034f, .102f, e5)) { q.depth = e4[2] - .0006f; q.ink(0x4a1420, .95f).seed(sd + 9); float cy = (a.joy - a.sad - a.fear * .5f) * m * .010f; float[] p = line; p[0] = e4[0]; p[1] = e4[1] - cy; p[2] = (e4[0] + e5[0]) / 2; p[3] = (e4[1] + e5[1]) / 2 + cy; p[4] = e5[0]; p[5] = e5[1] - cy; q.line(p, null, 3, m * .012f, 0, false); }
         q.press = 0;
+    }
+    private final float[] e6 = new float[4], ep = new float[14]; private float ex, ey, ax, ay, ux, uy;
+    private void bent(Lines q, float width, float... p) { int n = p.length / 2; for (int i = 0; i < n; i++) { ep[i * 2] = ex + ax * p[i * 2] + ux * p[i * 2 + 1]; ep[i * 2 + 1] = ey + ay * p[i * 2] + uy * p[i * 2 + 1]; } q.line(ep, null, n, width, 0, false); }
+    private void disc(Lines q, float a, float b, float r) { float sx = V.hyp(ax, ay), sy = V.hyp(ux, uy); q.press = 2; q.ring(ex + ax * a + ux * b, ey + ay * a + uy * b, r * sx * .5f, r * sy * .5f, 0, 1.15f, r * Math.min(sx, sy) * 1.1f, 0); q.press = 0; }
+    /** One eye with a few careful touches. Counted in metres on the face: outwards along the eye (ax, ay) and down (ux, uy). */
+    private void eye(Actor a, Lines q, int sd, float x, float y, float ax, float ay, float ux, float uy, float m, boolean shut) {
+        ex = x; ey = y; this.ax = ax; this.ay = ay; this.ux = ux; this.uy = uy; boolean nell = a.shape.name.equals("hero"); float w = nell ? .0215f : .019f, h = (nell ? .0104f : .0088f) * (1 + .30f * a.fear - .30f * a.anger - .22f * a.joy - .18f * a.sad), low = h * (.62f - .25f * a.joy), sad = .003f * a.sad, mad = .0035f * a.anger;
+        if (shut) { q.ink(0x2a1018, 1).seed(sd); bent(q, m * .0045f, -w, .001f, -w * .4f, .0045f, w * .35f, .0045f, w, .001f, w * 1.2f, -.001f); }
+        else {
+            q.ink(0xfff6e8, 1).seed(sd + 1); q.press = 0; bent(q, m * (h + low) * 1.12f, -w * .95f, .001f, -w * .5f, (low - h) * .5f, 0, (low - h) * .5f, w * .5f, (low - h) * .5f, w * .95f, 0); float r = nell ? .0100f : .0084f, in = nell ? -.0008f : -.001f, dn = nell ? -.0016f : -.0008f;
+            q.ink(nell ? 0x0e2c3a : 0x1a0c12, 1).seed(sd + 2); disc(q, in, dn, r); if (nell) { q.ink(0x2f9f94, 1); disc(q, in, dn + .0006f, r * .80f); q.ink(0x86e8cc, .9f); bent(q, m * .0026f, in - r * .5f, dn + r * .35f, in, dn + r * .62f, in + r * .5f, dn + r * .35f); q.ink(0x0a0814, 1); disc(q, in, dn, r * .42f); }
+            q.ink(0xffffff, 1).seed(sd + 3); disc(q, in + .0030f, dn - .0034f, nell ? .0026f : .0020f);
+            q.ink(0x9a4038, .45f).seed(sd + 5); bent(q, m * .0022f, -w * .8f, low * .55f, -w * .3f, low * 1.02f, w * .35f, low * 1.02f, w * .9f, low * .4f);
+            q.ink(0x22101a, 1).seed(sd + 4); q.press = 3; if (nell) bent(q, m * .0044f, -w * 1.02f, .0025f + mad, -w * .72f, -h * .55f + mad, -w * .1f, -h * 1.05f, w * .5f, -h * .92f + sad, w * .95f, -h * .25f + sad, w * 1.32f, -h * .72f + sad * 1.6f); else bent(q, m * .0040f, -w, .002f + mad, -w * .55f, -h * .8f + mad, 0, -h * 1.05f, w * .55f, -h * .75f + sad, w * 1.05f, .001f + sad); q.press = 0;
+        }
+        q.ink(0x7a3038, .40f).seed(sd + 6); bent(q, m * .0022f, -w * .7f, -h - .0025f, -w * .1f, -h - .0055f, w * .6f, -h - .0042f, w * 1.05f, -h * .3f - .004f);
+        float up = (nell ? .0245f : .0215f) + .006f * a.fear + .003f * a.joy - .004f * a.anger, tilt = (a.fear * .7f + a.sad - a.anger * 1.1f) * .006f; int hair = nell ? 0x4a1a1e : a.shape.name.equals("captain") || a.shape.name.equals("keeper") || a.shape.name.equals("netwife") || a.shape.name.equals("warden") ? 0x8a8490 : 0x24121a;
+        q.ink(hair, 1).seed(sd + 7); bent(q, m * (nell ? .0056f : .0092f), -w * .95f, -up + .002f - tilt, -w * .3f, -up - .0018f - tilt * .5f, w * .45f, -up - .0030f + tilt * .2f, w * 1.0f, -up + .0005f + tilt * .6f, w * 1.40f, -up + .0055f + tilt);
+        if (nell) { q.ink(0xf0584a, .20f).seed(sd + 8); bent(q, m * .016f, -.004f, .026f, .008f, .0265f, .020f, .024f); for (int i = 0; i < 6; i++) { q.ink(0x9c4030, .55f); disc(q, -.022f + .0075f * i, .020f + .006f * V.hash(i * 3.3 + (sd > 0 ? sd % 2 : 0)), .0011f); } }
     }
     /** Both hands on the rope, one above the other. */
     private void ropeHands(Rig r, float x, float y, float z, float ux, float uy, float uz, float k) { r.hold[0] = r.hold[4] = k; r.hold[1] = x + ux * .1f; r.hold[2] = y + uy * .1f; r.hold[3] = z + uz * .1f; r.hold[5] = x - ux * .14f; r.hold[6] = y - uy * .14f; r.hold[7] = z - uz * .14f; }

@@ -9,8 +9,8 @@ public final class Actor {
     public float phase, t, fear, anger, joy, sad, blink = 2, mouth; public int seed; private final float[] face = new float[People.FACES], said = {9, 0, 0, 0, 0, 0}; /** Moves the mouth. */ public boolean talks; private final boolean own; private float speed; private final People p; public float x, y, z, yaw; public String busy = ""; public float busyT;
 
     public Actor(People p, String shape, float[] map, int seed, boolean own) { this.p = p; this.shape = p.shape(shape); rig = new Rig(this.shape); this.map = map; this.seed = seed; this.own = own; body = own ? People.own(this.shape) : this.shape.body(); t = seed * 1.37f; }
-    static float[] map(int skin, int hair, int top, int scarf, int glove, int legs, int boot, int belt, int hat) { return new float[]{skin, Mat.EYE, hair, top, scarf, glove, legs, boot, belt, hat, Mat.PUPIL, Mat.BRASS, 0, 0, 0, 0}; }
-    public static Actor hero(People p) { return new Actor(p, "hero", map(Mat.SKIN1, Mat.HAIR1, Mat.TEAL, Mat.OCHRE, Mat.GLOVE, Mat.INDIGO, Mat.BOOT, Mat.BELT, Mat.PAINT), 1, true); }
+    static float[] map(int skin, int hair, int top, int scarf, int glove, int legs, int boot, int belt, int hat) { return new float[]{skin, Mat.EYE, hair, top, scarf, glove, legs, boot, belt, hat, Mat.PUPIL, Mat.BRASS, Mat.LIP, 0, 0, 0}; }
+    public static Actor hero(People p) { return new Actor(p, "hero", map(Mat.SKIN1, Mat.HAIR1, Mat.TEAL, Mat.OCHRE, Mat.GLOVE, Mat.INDIGO, Mat.BOOT, Mat.BELT, Mat.IRIS), 1, true); }
     /** One of the friends, by number. */
     public static Actor friend(People p, int n) {
         switch (n) {
