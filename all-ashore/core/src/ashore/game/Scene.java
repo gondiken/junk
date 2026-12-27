@@ -60,10 +60,14 @@ public final class Scene {
     private void sparks(float x, float y, float z, int n, int rgb) { for (int i = 0; i < n; i++) { float a = rnd() * 6.28f; bit(x, y, z, V.cos(a) * 3, 2 * rnd() - .5f, V.sin(a) * 3, .22f, .06f, rgb, 1); } }
 
     // ---- the eye ------------------------------------------------------------------------------------------------------------
+    private float seek;
     private void eye(float dt) {
         float want = 0, dist = 4.7f, up = 2.55f, ahead = 2.4f; float hx = w.x, hy = w.y, hz = w.z; boolean fight = w.great != null && !w.great.over && w.great.kind != Great.SEA && w.y < 3;
         if (fight) { Great g = w.great; want = (float) Math.atan2(g.x - w.x, g.z - w.z); dist = 5.8f; up = 3.0f; ahead = 2.8f; } else if (w.great != null && w.great.kind == Great.SEA) { dist = 7.5f; up = 3.2f; ahead = 5; } else if (w.L.folk > 0) { dist = 6f; up = 3.4f; }
         if (w.state == World.ROPE || w.state == World.TOW) { dist += 1.1f; up += .2f; } if (w.state == World.DONE) { dist = 3.6f; up = 1.7f; ahead = .4f; want = w.great == null || w.great.kind != Great.SEA ? 2.5f : 0; }
+        // a ring close by and high up must not hide above the picture
+        float need = 0; if (w.state != World.DONE) for (Level.Grip g : w.L.grips) if ((g.kind == Level.RING || g.kind == Level.CLEAT) && g != w.home && w.free(g)) { float d = g.z - hz; if (d < -.8f || d > 6.5f || Math.abs(g.x - hx) > 3 || w.tied != null && w.tied != g && d < 1) continue; need = Math.max(need, V.clamp((g.y - hy - up - (dist + d) * .19f + .3f) / 1.3f, 0, 1.5f)); }
+        seek += (need - seek) * (cut ? 1 : 1 - (float) Math.exp(-4 * dt)); dist += seek * 1.6f;
         camYaw += V.turn(want - camYaw) * (1 - (float) Math.exp(-(fight ? 2.6f : 1.8f) * dt)); if (cut) camYaw = want;
         float s = V.sin(camYaw), c = V.cos(camYaw); // stays in the open: if something stands between, it comes nearer and higher
         float bestN = 1, bestL = 0; boolean ok = false; for (int i = 0; i < 6 && !ok; i++) { float n = 1 - i * .11f, l = i * .75f; float ex = hx - s * dist * n, ez = hz - c * dist * n, ey = hy + up + l; ok = w.clear(hx, hy + 1.6f, hz, ex, ey, ez) && w.blocked(ex, ey - .5f, ez, .5f, 1.0f, 0) == null; if (ok || i == 5) { bestN = n; bestL = l; } }
@@ -71,7 +75,7 @@ public final class Scene {
         tx += (gx - tx) * kh; tz += (gz - tz) * kh; ty += (gy - ty) * kv; camX = tx - s * (dist * near + ahead); camZ = tz - c * (dist * near + ahead); camY = ty + up - 1.15f + lift + .45f; cut = false;
         float f = w.floor(camX, camZ, camY + 6, .3f); if (f > -50 && camY < f + .7f) camY = f + .7f; if (w.water > 0 && camY < w.water + .8f) camY = w.water + .8f;
         if (shake > 0) shake -= dt; float sh = quiet ? 0 : Math.min(.12f, Math.max(0, shake) * .25f); int tick = (int) (time * 24); float jx = (V.hash(tick) - .5f) * sh, jy = (V.hash(tick + 40) - .5f) * sh;
-        pt.camera(new float[]{camX + jx, camY + jy, camZ}, new float[]{tx + jx, ty + .35f, tz}, .76f, (V.hash(tick + 9) - .5f) * sh * .2f); pt.shadows(hx + s * 5, hy, hz + c * 5, 15);
+        pt.camera(new float[]{camX + jx, camY + jy, camZ}, new float[]{tx + jx, ty + .35f + seek * 1.15f, tz}, .76f, (V.hash(tick + 9) - .5f) * sh * .2f); pt.shadows(hx + s * 5, hy, hz + c * 5, 15);
     }
 
     // ---- everything ------------------------------------------------------------------------------------------------------------

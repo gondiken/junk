@@ -8,7 +8,7 @@ import java.nio.file.Files;
 
 /** Pictures of creatures and places: Zoo out.png beast name  or  Zoo out.png place level z x y */
 public final class Zoo {
-    static ashore.gfx.Files files() { return new ashore.gfx.Files() { public byte[] file(String n) { try { return Files.readAllBytes(new File("assets", n).toPath()); } catch (Exception e) { throw new RuntimeException(e); } } }; }
+    public static ashore.gfx.Files files() { return new ashore.gfx.Files() { public byte[] file(String n) { try { return Files.readAllBytes(new File("assets", n).toPath()); } catch (Exception e) { throw new RuntimeException(e); } } }; }
     public static void main(String[] a) throws Exception {
         int w = 480, h = 720; DesktopGl g = new DesktopGl(w, h); Paint pt = new Paint(files()); pt.created(g); pt.size(w, h); Props p = new Props(); float t = 1.7f; pt.time = t;
         pt.look = new Paint.Look().sky(-.5f, .06f, .35f, 1f, 0xfff0b0, 0xffb43a, 0xe8542c, 0xa03a68, 0x4a2468, 0x181c44).sun(-2.2f, .5f, 1.1f).air(0xa04868, .012f);

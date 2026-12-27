@@ -19,7 +19,8 @@ public class Great {
         this.w = w; this.kind = kind; x = cx = w.L.gx; y = w.L.gy; z = cz = w.L.gz; face = (float) Math.PI; int irons = kind == SEA ? 1 : 3; for (int i = 0; i < irons; i++) { Spot s = new Spot(); s.kind = IRON; s.n = i; s.open = kind != SEA; spots.add(s); } Spot s = new Spot(); s.kind = SOFT; spots.add(s); placeSpots();
     }
     private float reach() { return kind == CRAB ? 9.5f : kind == EEL ? 11 : kind == OCTOPUS ? 11 : kind == ANGLER ? 9 : 14; }
-    private float quick() { float q = 1 + .10f * (tears + frees); return w.kit.calm ? q * .88f : q; }
+    private float quick() { float q = 1 + .10f * (tears + frees); return (w.kit.calm ? q * .88f : q) / gentle; }
+    /** Above 1 it takes its time, in the lesson. */ public float gentle = 1;
 
     void step() {
         t += World.DT; wake = Math.min(1, wake + World.DT * .5f); if (glow > 0) glow -= World.DT; for (Spot s : spots) if (s != w.tied && s.pull > 0) s.pull = Math.max(0, s.pull - World.DT * (kind == EEL ? .01f : .09f)); if (kind == SEA) { sea(); placeSpots(); return; }
@@ -50,7 +51,7 @@ public class Great {
     /** Blows that follow at once. */ private int chain;
     /** Tears it takes. */ public int need() { return kind == CRAB ? 3 : kind == SKUA || kind == ANGLER ? 5 : 4; }
     private void choose(float d) {
-        attack = PLAN[kind][turn % PLAN[kind].length]; turn++; mode = TELL; t = 0; chain = attack == STRIKE ? Math.min(2, tears + frees) : 0; if (kind == EEL) { hole = (hole * 2 + turn) % 4; float[] h = HOLES[hole]; x = cx + h[0]; z = cz + h[1]; } if (attack == STRIKE && d > reach() + 4 && kind != EEL) attack = RUSH == PLAN[kind][0] || kind == CRAB || kind == SKUA ? RUSH : SPIT; w.tell(World.ROAR, x, y + 2, z, .3f);
+        attack = PLAN[kind][turn % PLAN[kind].length]; turn++; mode = TELL; t = 0; chain = attack == STRIKE ? Math.min(2, tears + frees) : 0; if (gentle > 1) chain = 0; if (kind == EEL) { hole = (hole * 2 + turn) % 4; float[] h = HOLES[hole]; x = cx + h[0]; z = cz + h[1]; } if (attack == STRIKE && d > reach() + 4 && kind != EEL) attack = RUSH == PLAN[kind][0] || kind == CRAB || kind == SKUA ? RUSH : SPIT; w.tell(World.ROAR, x, y + 2, z, .3f);
     }
     public static final float[][] HOLES = {{-7, 2}, {0, 7}, {7, 2}, {0, -1}};
     private void spit() { World.Thing b = new World.Thing(); b.kind = kind == CRAB || kind == SKUA ? Level.STONE_ : Level.SPIKY; b.x = x; b.y = y + 4; b.z = z; b.hx = 1e6f; float dx = w.x - x, dz = w.z - z, d = Math.max(1, V.hyp(dx, dz)), T = .55f + d / 14; b.vx = dx / T; b.vz = dz / T; b.vy = (.6f - 4 - y) / T + .5f * World.G * T; b.spin = 5; b.extra = 7; b.flying = true; w.things.add(b); w.tell(World.TOSS, x, y + 3, z, 1); }
