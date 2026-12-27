@@ -21,4 +21,4 @@ dark 4 0 6
 d 1 2 5 2 5 3
 look 0 5
 look 1 4
-par 322
+par 274

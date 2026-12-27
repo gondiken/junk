@@ -12,7 +12,7 @@ name Wait for it
 crew 1 0 0
 guard 1,2,1,22 1,0,-1,44
 look 0 6
-par 66
+par 64
 
 name Nice wardrobe
 |. P . . . . |
@@ -41,7 +41,7 @@ d 2 1 4 1 4
 guard 1,0,-1,18 1,5,1,14
 look 0 8
 look 1 6
-par 155
+par 153
 
 name The whole toy shop
 |P .|. . . . |
@@ -53,7 +53,7 @@ d 2 1 4 1 4
 guard 1,0,-1,16 1,5,1,16
 guard 2,3,-1,24 2,5,1,24
 look 0 9
-par 155
+par 153
 
 b The old cinema
 name His back pocket
@@ -82,7 +82,7 @@ crew 2 0 0
 guard k3z 1,1,1,0
 guard 1,2,-1,14 1,5,1,18
 look 0 1
-par 124
+par 122
 
 name Late show
 |. .+P . . .|
@@ -112,7 +112,7 @@ d 2 1 4 1 4 3
 d 3 1 1 1
 ^ 2 1
 look 0 7
-par 142
+par 145
 
 name The last reel
 |. .+. . . . .|
@@ -131,7 +131,7 @@ d 3 0 2 0 2
 d 4 0 0 0
 ^ 3 0
 look 0 0
-par 96
+par 81
 
 b The museum
 name Hello, dear!
@@ -151,7 +151,7 @@ crew 1 0 0
 guard h 1,0,-1,10 2,0,-1,14
 guard z 1,4,1,0
 look 0 0
-par 118
+par 117
 
 name Nana beeps too
 |. . .m. . P |
@@ -217,7 +217,7 @@ crew 1 0 0
 crew 3 0 0
 guard 2,1,1,8 2,4,1,48
 look 0 24
-par 112
+par 111
 
 name Tea time
 |o . . . . . |
@@ -227,7 +227,7 @@ crew 1 0 0
 crew 3 0 0
 guard 1,0,-1,14 1,3,1,24
 look 0 23
-par 147
+par 146
 
 name Heart in his boots
 |. .m.+. P . |
@@ -267,7 +267,7 @@ guard d 2,5,1,9 2,1,-1,10
 guard 1,4,-1,0
 d 3 3 5 3 5
 look 0 3
-par 170
+par 171
 
 name The big oven
 |. .m. . . P .|
@@ -397,7 +397,7 @@ crew 2 0 0
 guard 2,4,-1,0
 dark 2 0 5
 look 0 2
-par 171
+par 170
 
 name Early shift
 |. . . . . c . |
@@ -469,7 +469,7 @@ dark 4 0 6
 d 1 2 5 2 5 3
 look 0 5
 look 1 4
-par 322
+par 274
 
 b The bank
 name Follow the wire
@@ -478,9 +478,9 @@ name Follow the wire
 |V l . s . . |
 crew 1 0 0
 crew 3 0 0
-guard 1,3,-1,12 1,5,1,16
+guard 1,3,-1,14 1,5,1,12
 look 0 3
-par 103
+par 101
 
 name Stand here
 |. X . . .-P |
@@ -490,7 +490,7 @@ crew 1 0 0
 crew 3 0 0
 guard 1,1,-1,12 1,4,1,12
 look 0 1
-par 162
+par 138
 
 name Blink
 |. . .!. S . |
@@ -499,9 +499,9 @@ name Blink
 crew 1 0 0
 crew 2 0 0
 cam 2 5 -1 4 0 0
-guard 1,0,-1,14 1,4,1,14
+guard 1,1,-1,14 1,4,1,12
 look 0 0
-par 195
+par 222
 
 name Small change
 |. P . .=H t u|
@@ -557,7 +557,7 @@ guard k2 2,5,-1,13 2,1,1,9
 guard b2z 1,4,-1,0
 cam 0 0 1 5 -1 12
 look 0 0
-par 228
+par 221
 
 b The airport
 name Lost luggage
@@ -580,7 +580,7 @@ then 1,5,1,6 1,2,-1,8
 dark 1 0 6
 d 4 4 6 4 6
 look 0 24
-par 177
+par 173
 
 name Customs
 |. .1. . P . .|
@@ -600,7 +600,7 @@ d 2 2 6 2 6
 d 3 2 2 2
 ^ 2 2
 look 0 1
-par 309
+par 341
 
 name Gate 13
 |X f . . Hm.|.|
@@ -727,7 +727,7 @@ d 1 1 4 1 4 3
 d 2 1 1 1
 ^ 1 1
 look 1 7
-par 138
+par 193
 
 name 
 |g . P . .+.|
@@ -740,7 +740,7 @@ guard 1,4,1,6 1,1,-1,6
 guard 0,2,-1,0
 d 2 0 2 0 2
 look 1 9
-par 177
+par 96
 
 name 
 |P . . . w .|
@@ -886,7 +886,7 @@ guard z 3,2,-1,0
 guard z 2,1,1,0
 guard 1,4,-1,0
 look 0 23
-par 101
+par 100
 
 name 
 |P .momk . .|
@@ -1025,7 +1025,7 @@ guard b3z 2,4,-1,0
 guard b3t 1,2,1,0
 then 1,2,-1,0
 look 0 6
-par 192
+par 188
 
 name 
 |. . . .m. . .|
@@ -1062,7 +1062,7 @@ d 2 3 6 3 6 4
 d 3 3 3 3
 ^ 2 3
 look 0 9
-par 307
+par 321
 
 name 
 |. P .1H w .|
@@ -1475,7 +1475,7 @@ guard z 2,5,1,0
 guard k2 1,1,1,6 1,4,1,13
 dark 3 0 6
 look 0 4
-par 281
+par 219
 
 name 
 |e P+. g . . .|
@@ -1515,24 +1515,6 @@ look 1 5
 par 231
 
 name 
-|t g o P .=.3.|
-|X .-. X s .=.|
-|. . s g+. l .|
-|V c . s . a .|
-crew 1 0 0
-crew 2 0 0
-crew 3 0 0
-crew 4 0 0
-dog 3,2,1,8 3,1,-1,5
-guard k3d 2,1,-1,0
-then 2,3,1,6 2,1,-1,8
-guard k3z 1,1,-1,0
-guard 0,5,1,13 0,2,-1,6
-d 0 0 4 0 4
-look 1 7
-par 159
-
-name 
 |e Xm. .-P+.|
 |e s|. . .-.|
 |e . l!.-.-.|
@@ -1569,6 +1551,25 @@ guard 1,1,1,0
 d 1 2 5 2 5 4
 look 1 2
 par 228
+
+name 
+|H=w . . o . e|
+|.1. . . g . e|
+|.?. .+. . .me|
+|. .m.+. . . e|
+|V .?s+. a|t .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 4
+dog 4,3,1,11 4,2,-1,10
+porter 3,3,1,8 3,5,-1,8
+guard b1z 2,5,1,0
+guard z 1,4,1,0
+d 0 4 6 4 6
+look 0 20
+par 184
 
 name 
 |S . i?. .-o . .|
@@ -1632,26 +1633,7 @@ guard 1,5,1,0
 then 1,3,-1,6 1,4,-1,8
 dark 1 0 6
 look 0 8
-par 380
-
-name 
-|H=w . . o . e|
-|.1. . . g . e|
-|.?. .+. . .me|
-|. .m.+. . . e|
-|V .?s+. a|t .|
-crew 1 0 0
-crew 2 0 0
-crew 3 0 0
-crew 4 0 0
-lift 4
-dog 4,3,1,11 4,2,-1,10
-porter 3,3,1,8 3,5,-1,8
-guard b1z 2,5,1,0
-guard z 1,4,1,0
-d 0 4 6 4 6
-look 0 20
-par 184
+par 333
 
 name 
 |.!. . X+.3P . .|
@@ -1689,6 +1671,24 @@ guard t 1,4,-1,5 1,5,1,10
 look 0 1
 look 1 21
 par 258
+
+name 
+|.3. .m. .2P .|
+|. . . . w s .|
+|. . l g=g . s|
+|. s X . .-. t|
+|V . . s . . .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard k3 4,2,1,11 4,3,1,11
+then 4,1,1,0
+dog 3,1,1,0
+guard k3z 2,5,-1,0
+guard 1,4,1,0
+d 1 3 6 3 6
+look 0 0
+par 143
 
 name 
 |e X S X!. . H|
@@ -1733,7 +1733,7 @@ guard 1,4,1,0
 then 1,3,1,6 1,2,1,8
 cam 3 0 1 5 0 0
 look 0 2
-par 332
+par 225
 
 name 
 |g . . P .-. .|
@@ -1756,24 +1756,6 @@ look 1 9
 par 442
 
 name 
-|.3. .m. .2P .|
-|. . . . w s .|
-|. . l g=g . s|
-|. s X . .-. t|
-|V . . s . . .|
-crew 1 0 0
-crew 2 0 0
-crew 4 0 0
-guard k3 4,2,1,11 4,3,1,11
-then 4,1,1,0
-dog 3,1,1,0
-guard k3z 2,5,-1,0
-guard 1,4,1,0
-d 1 3 6 3 6
-look 0 0
-par 143
-
-name 
 |X . . P . . . f|
 |. s p . . .+. .|
 |. .-. . .3s g .|
@@ -1789,6 +1771,25 @@ guard b3z 1,5,1,0
 cam 3 7 -1 5 0 0
 look 0 6
 par 276
+
+name 
+|.+.+. . . .=.|
+|. u?P . . s .|
+|s g . . w . t|
+|. . .?. s .+.|
+|. . .3s .+. V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+guard k3 4,4,-1,0
+guard t 3,3,-1,0
+guard b3z 2,5,-1,0
+guard z 1,2,-1,0
+d 0 2 6 2 6 5
+d 1 2 2 2
+^ 0 2
+look 0 0
+par 315
 
 name 
 |. . P+. . . .|
@@ -1875,25 +1876,6 @@ guard k3z 1,4,-1,0
 d 0 0 2 0 2
 look 0 8
 par 143
-
-name 
-|.+.+. . . .=.|
-|. u?P . . s .|
-|s g . . w . t|
-|. . .?. s .+.|
-|. . .3s .+. V|
-crew 1 0 6
-crew 2 0 6
-crew 4 0 6
-guard k3 4,4,-1,0
-guard t 3,3,-1,0
-guard b3z 2,5,-1,0
-guard z 1,2,-1,0
-d 0 2 6 2 6 5
-d 1 2 2 2
-^ 0 2
-look 0 0
-par 315
 
 name 
 |. P t+. .|. Z .|
@@ -2126,7 +2108,25 @@ guard t 1,3,-1,0
 then 1,3,1,6 1,5,1,8
 dog 0,1,1,0
 look 0 3
-par 322
+par 518
+
+name 
+|g S .-. . w e|
+|. . .+p X . e|
+|. . . .=.2. e|
+|s . .+t . . e|
+|V . k . s1o e|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+guard k2h 4,5,1,0
+guard k2 3,4,1,12 3,1,-1,9
+guard z 2,4,1,0
+guard z 1,2,1,0
+guard 0,2,1,6 0,5,1,11
+look 1 0
+par 241
 
 name 
 |e . .+S . . .|
@@ -2146,24 +2146,6 @@ cam 1 0 1 5 -1 20
 d 2 4 6 4 6
 look 0 7
 par 225
-
-name 
-|g S .-. . w e|
-|. . .+p X . e|
-|. . . .=.2. e|
-|s . .+t . . e|
-|V . k . s1o e|
-crew 1 0 0
-crew 3 0 0
-crew 4 0 0
-lift 2
-guard k2h 4,5,1,0
-guard k2 3,4,1,12 3,1,-1,9
-guard z 2,4,1,0
-guard z 1,2,1,0
-guard 0,2,1,6 0,5,1,11
-look 1 0
-par 275
 
 name 
 |u .=P H . e .|
@@ -2245,6 +2227,25 @@ look 2 4
 par 156
 
 name 
+|. . wm.m.+X .|
+|. . . s u .-P|
+|. s . . . . a|
+|.?. .-. u s .|
+|V3. c s g . .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+porter 4,5,-1,10 4,1,1,9
+guard b3 3,5,1,8 3,2,-1,8
+then 3,5,1,0
+dog 2,2,1,6 2,3,-1,4
+guard 1,2,-1,0
+guard h 0,2,-1,13 0,5,1,10
+d 3 0 3 0 3
+look 0 2
+par 374
+
+name 
 |e+.2t S . . .|
 |e!.!l . g . .|
 |e+. . .=. . c|
@@ -2262,26 +2263,7 @@ guard 2,2,1,0
 guard h 1,1,1,11 1,2,1,6
 then 1,3,1,6 1,4,1,8
 look 0 3
-par 198
-
-name 
-|. . wm.m.+X .|
-|. . . s u .-P|
-|. s . . . . a|
-|.?. .-. u s .|
-|V3. c s g . .|
-crew 1 0 0
-crew 2 0 0
-crew 4 0 0
-porter 4,5,-1,10 4,1,1,9
-guard b3 3,5,1,8 3,2,-1,8
-then 3,5,1,0
-dog 2,2,1,6 2,3,-1,4
-guard 1,2,-1,0
-guard h 0,2,-1,13 0,5,1,10
-d 3 0 3 0 3
-look 0 2
-par 383
+par 203
 
 name 
 |. . . .+. g H|
@@ -2342,46 +2324,6 @@ look 0 24
 par 315
 
 name 
-|S . .=.|.3. .|
-|. . . s|. .m.|
-|s . . . .=. .|
-|. s+t+g w . X|
-|.m. s .-. . .|
-|V . X c p i s|
-exit 5 2
-crew 1 0 0
-crew 3 0 0
-crew 4 0 0
-guard h 5,1,1,0
-guard k3 4,4,1,0
-guard 3,3,1,0
-guard h 2,5,1,0
-then 2,4,-1,6 2,1,-1,8
-guard h 1,5,1,13 1,4,-1,12
-dark 5 0 6
-look 0 6
-par 262
-
-name 
-|. o .!. . . .=.|
-|c . P X . s . p|
-|. .-. l . t s .|
-|.+s . . . .!. a|
-|V1. s . Z . .!.|
-crew 1 0 0
-crew 2 0 0
-crew 4 0 0
-guard d 4,3,-1,11 4,6,1,9
-then 4,5,-1,6 4,4,-1,8
-dog 3,3,1,0
-guard b1z 2,2,1,0
-guard b1z 1,6,1,0
-cam 1 0 1 3 0 16
-d 2 0 4 0 4 1
-look 0 1
-par 185
-
-name 
 |. .+. . .=. P|
 |. . p . . .ms|
 |s . . .2Z . .|
@@ -2398,7 +2340,7 @@ guard 3,5,1,0
 guard 2,1,1,8 2,4,-1,5
 guard z 1,1,1,0
 look 0 5
-par 335
+par 673
 
 name 
 |. . . . . . e H|
@@ -2423,6 +2365,25 @@ d 3 4 4 4
 ^ 2 4
 look 0 22
 par 310
+
+name 
+|. o .!. . . .=.|
+|c . P X . s . p|
+|. .-. l . t s .|
+|.+s . . . .!. a|
+|V1. s . Z . .!.|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard d 4,3,-1,11 4,6,1,9
+then 4,5,-1,6 4,4,-1,8
+dog 3,3,1,0
+guard b1z 2,2,1,0
+guard b1z 1,6,1,0
+cam 1 0 1 3 0 16
+d 2 0 4 0 4 1
+look 0 1
+par 185
 
 name 
 |P e=. . t3. .|
@@ -2463,7 +2424,7 @@ guard 0,3,-1,12 0,5,-1,5 1,3,-1,10
 then 0,5,1,0
 look 0 8
 look 2 23
-par 280
+par 265
 
 name 
 |H X+P+u . .|
@@ -2544,7 +2505,7 @@ then 1,5,-1,6 1,1,-1,8
 guard z 0,4,-1,0
 look 0 0
 look 1 7
-par 202
+par 201
 
 name 
 |.!. . . P .!.|
@@ -2606,43 +2567,6 @@ look 1 2
 par 254
 
 name 
-|. P=. . P . .|
-|s . . .3l . e|
-|k . l g+o .?e|
-|. .m. p+. . e|
-|V g a . s . t|
-crew 1 0 0
-crew 3 0 0
-crew 4 0 0
-lift 1
-guard k3 4,2,-1,5 4,5,1,11
-porter 3,5,-1,11 3,3,1,7
-dog 2,4,1,0
-guard 1,2,1,0
-dark 4 0 6
-look 0 9
-look 1 2
-par 175
-
-name 
-|. H-. . . . . .|
-|. s!. . . .+. .|
-|s . . . .+.?p .|
-|c .-. . .2. .1s|
-|. . . s+g u+X+V|
-crew 1 0 7
-crew 2 0 7
-crew 3 0 7
-crew 4 0 7
-guard b2 4,4,1,0
-guard 3,5,1,9 3,6,1,8
-then 3,4,1,6 3,3,1,8
-porter 2,3,1,9 2,5,-1,12
-guard b2z 1,5,-1,0
-look 0 24
-par 320
-
-name 
 |e H c . .=. .|
 |e+g . . . u .|
 |e . .-f t . u|
@@ -2680,6 +2604,64 @@ guard z 0,3,-1,0
 look 0 4
 look 1 8
 par 202
+
+name 
+|. P=. . P . .|
+|s . . .3l . e|
+|k . l g+o .?e|
+|. .m. p+. . e|
+|V g a . s . t|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 1
+guard k3 4,2,-1,5 4,5,1,11
+porter 3,5,-1,11 3,3,1,7
+dog 2,4,1,0
+guard 1,2,1,0
+dark 4 0 6
+look 0 9
+look 1 2
+par 166
+
+name 
+|. H-. . . . . .|
+|. s!. . . .+. .|
+|s . . . .+.?p .|
+|c .-. . .2. .1s|
+|. . . s+g u+X+V|
+crew 1 0 7
+crew 2 0 7
+crew 3 0 7
+crew 4 0 7
+guard b2 4,4,1,0
+guard 3,5,1,9 3,6,1,8
+then 3,4,1,6 3,3,1,8
+porter 2,3,1,9 2,5,-1,12
+guard b2z 1,5,-1,0
+look 0 24
+par 320
+
+name 
+|t . X X3. P e!P|
+|c . s . .m.me=.|
+|. . . . . s1e .|
+|.!. . . .-. e .|
+|V+. . gm. s . .|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 3
+guard k3 4,3,-1,0
+then 4,6,-1,6 4,5,1,8
+dog 3,3,1,0
+guard k3 2,4,-1,0
+then 2,6,-1,6 2,3,-1,8
+guard 1,1,1,0
+cam 4 0 1 4 -1 16
+look 0 3
+look 1 5
+par 230
 
 name 
 |o . S X . H .|
@@ -2726,27 +2708,6 @@ guard z 0,2,-1,0
 dark 2 0 6
 look 0 3
 par 324
-
-name 
-|t . X X3. P e!P|
-|c . s . .m.me=.|
-|. . . . . s1e .|
-|.!. . . .-. e .|
-|V+. . gm. s . .|
-crew 1 0 0
-crew 3 0 0
-crew 4 0 0
-lift 3
-guard k3 4,3,-1,0
-then 4,6,-1,6 4,5,1,8
-dog 3,3,1,0
-guard k3 2,4,-1,0
-then 2,6,-1,6 2,3,-1,8
-guard 1,1,1,0
-cam 4 0 1 4 -1 16
-look 0 3
-look 1 5
-par 230
 
 name 
 |. P P X .-. e|

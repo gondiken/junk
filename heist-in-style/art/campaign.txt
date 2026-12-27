@@ -218,7 +218,7 @@ name Follow the wire
 |V l . s . . |
 crew 1 0 0
 crew 3 0 0
-guard 1,3,-1,12 1,5,1,16
+guard 1,3,-1,14 1,5,1,12
 look 0 3
 
 name Stand here
@@ -237,7 +237,7 @@ name Blink
 crew 1 0 0
 crew 2 0 0
 cam 2 5 -1 4 0 0
-guard 1,0,-1,14 1,4,1,14
+guard 1,1,-1,14 1,4,1,12
 look 0 0
 
 make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,HEAVY,SLEEP,DUCT,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .45 .02 .5 Small change

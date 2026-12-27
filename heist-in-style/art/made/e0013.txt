@@ -14,4 +14,4 @@ d 3 0 0 0
 ^ 2 0
 look 0 0
 look 1 2
-par 322
+par 289

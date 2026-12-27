@@ -13,4 +13,4 @@ guard z 2,5,1,0
 guard k2 1,1,1,6 1,4,1,13
 dark 3 0 6
 look 0 4
-par 281
+par 219

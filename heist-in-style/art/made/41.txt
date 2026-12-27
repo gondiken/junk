@@ -16,4 +16,4 @@ guard k2 2,5,-1,13 2,1,1,9
 guard b2z 1,4,-1,0
 cam 0 0 1 5 -1 12
 look 0 0
-par 228
+par 221

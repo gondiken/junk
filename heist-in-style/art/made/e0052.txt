@@ -15,4 +15,4 @@ dog 0,5,1,4 0,2,-1,10
 dark 3 0 6
 look 1 8
 look 2 0
-par 480
+par 369

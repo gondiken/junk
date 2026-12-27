@@ -80,10 +80,14 @@ public final class State {
     boolean against(int from, int to) { for (int g = 0; g < ng; g++) { int o = g0 + g * GF; if (a[o + PROG] < a[o + DUR] && a[o] == to && a[o + TO] == from && !blind(g) && j.guards.get(g).kind == Job.GUARD) { by = g; return true; } } return false; }
     /** On the way between two floors, with the head hardly over the upper one: the light up there passes above, that below ends underneath. */
     private boolean between(int o) { int up = a[o + TO] > a[o] ? a[o + PROG] : a[o + DUR] - a[o + PROG]; return up * 2 >= a[o + DUR] && up * 5 < a[o + DUR] * 4; }
-    /** Whether a guard is where the stairs come through the floor, for somebody i of d quarter seconds on their way: at the opening, or right below while they are over his head. */
+    /** Whether a guard's body is in the way of somebody who is i of d quarter seconds on their way through a floor or out of a vent. */
     boolean opening(int from, int to, int i, int d) {
-        int up = to > from ? i : d - i; if (up * 2 < d) return false; int hi = Math.max(from, to), lo = Math.min(from, to); boolean low = up * 5 < d * 4;
-        for (int g = 0; g < ng; g++) { int o = g0 + g * GF; if (j.guards.get(g).kind != Job.GUARD || blind(g) || climbing(g)) continue; int x = a[o], y = a[o + PROG] < a[o + DUR] ? a[o + TO] : x; if (x == hi || y == hi || low && (x == lo || y == lo)) { by = g; return true; } } return false;
+        int c = j.cells; if (from >= c && to >= c) return false; if (from >= c || to >= c) { int e = to >= c ? i : d - i; return e * 2 <= d && touched(from % c); }
+        int up = to > from ? i : d - i; return up * 5 >= d * 3 && touched(Math.max(from, to)) || up * 2 >= d && up * 5 < d * 4 && touched(Math.min(from, to));
+    }
+    /** Whether a guard is within arm's length of the middle of a room; by whom is left in by. */
+    private boolean touched(int n) {
+        for (int g = 0; g < ng; g++) { int o = g0 + g * GF; if (a[o] / j.w != n / j.w || j.guards.get(g).kind != Job.GUARD || blind(g) || climbing(g)) continue; float x = a[o] % j.w; if (a[o + PROG] < a[o + DUR]) x += (a[o + TO] % j.w - x) * a[o + PROG] / a[o + DUR]; if (Math.abs(x - n % j.w) < .6f) { by = g; return true; } } return false;
     }
     private int stairs(int o) { int f = a[o], t = a[o + TO]; return a[o + PROG] < a[o + DUR] && f < j.cells && t < j.cells && f / j.w != t / j.w ? Math.min(f, t) : -1; }
     /** How many rooms ahead a guard sees. */
@@ -160,7 +164,7 @@ public final class State {
         evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
         lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
-        if (!gone) for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y > 0 && y != SMELLED && lo >= 0 && between(o)) y = 0; if (y == 0 && (lo >= 0 && (taken(lo) || opening(a[o], a[o + TO], a[o + PROG], a[o + DUR])) || !hid && a[o + PROG] < a[o + DUR] && a[o] < j.cells && a[o + TO] < j.cells && against(a[o], a[o + TO]))) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
+        if (!gone) for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y > 0 && y != SMELLED && lo >= 0 && between(o)) y = 0; if (y == 0 && (lo >= 0 && taken(lo) || a[o + PROG] < a[o + DUR] && a[o] / j.w != a[o + TO] / j.w && !lifting(a[o], a[o + TO]) && opening(a[o], a[o + TO], a[o + PROG], a[o + DUR]) || !hid && a[o + PROG] < a[o + DUR] && a[o] < j.cells && a[o + TO] < j.cells && against(a[o], a[o + TO]))) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
     private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */
