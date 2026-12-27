@@ -15,7 +15,7 @@ public final class World {
 
     public final Level L; public Ear ear; public final Kit kit; public float time;
     /** What her friends give her. */
-    public static final class Kit { public float reach = 11, breath = 4.5f, early; public boolean strong, glide, calm; public int hearts = 4;
+    public static final class Kit { public float reach = 11, breath = 4.5f, early; public boolean strong, glide, calm; public int hearts = 3;
         /** Parts torn from great ones: the claw breaks boards and rips, the spark strikes everything near what it hits, ink hides her when she is hurt, the light blinds, the feather holds her up. */ public boolean claw, spark, ink, light, feather;
         /** Great ones set free, by kind: crabs leave people alone, eels take their time, an arm catches her once, the light shows water sooner, the bird fetches her out of the water once. */ public final boolean[] kin = new boolean[7]; }
     /** Help that comes once in a stretch. */ private boolean armUsed, birdUsed; public String helped = ""; public float helpedT; private float pace = 1;
@@ -40,7 +40,7 @@ public final class World {
     public static final class Folk { public int id, look; public float x, y, z, vx, vz, face, wait, phase, speed; public int at, to; public boolean lost, safe, moving, carried; public float fear, drown; public String name; }
 
     public World(Level l, Kit k) {
-        L = l; kit = k; home.kind = Level.CLEAT; home.x = home.lx = l.sx; home.ly = l.sy; home.y = l.sy + .12f; home.z = home.lz = l.sz; x = safeX = l.sx; y = safeY = l.sy; z = safeZ = l.sz; hearts = k.hearts; breath = k.breath; signal = new boolean[Math.max(1, l.signals + 1)]; if (k.kin[4]) k.early += 2; tideT = l.first - k.early; pace = 1 + .07f * l.land;
+        L = l; kit = k; home.kind = Level.CLEAT; home.x = home.lx = l.sx; home.ly = l.sy; home.y = l.sy + .12f; home.z = home.lz = l.sz; x = safeX = l.sx; y = safeY = l.sy; z = safeZ = l.sz; hearts = k.hearts; breath = k.breath; signal = new boolean[Math.max(1, l.signals + 1)]; if (k.kin[4]) k.early += 2; tideT = l.first - k.early; pace = 1 + .1f * l.land;
         for (Level.Solid s : l.solids) { s.dx = s.dy = s.dz = s.vx = s.vy = s.vz = s.act = 0; s.shut = 0; s.gone = s.on = s.open = false; } for (Level.Grip g : l.grips) { g.used = false; g.pull = 0; }
         for (Level.Put p : l.things) { Thing t = new Thing(); t.kind = p.kind; t.extra = p.extra; t.x = t.hx = p.x; t.y = t.hy = p.y; t.z = t.hz = p.z; t.home = things.size(); t.resting = p.kind == Level.FIND || p.kind == Level.MAN; things.add(t); }
         for (Level.Put p : l.beasts) { Beast b = new Beast(); b.p = p; b.kind = p.kind; b.x = b.hx = p.x; b.y = b.hy = p.y; b.z = b.hz = p.z; b.t = p.phase; b.face = p.kind == Level.EEL ? p.a : (float) Math.PI; beasts.add(b); }

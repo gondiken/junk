@@ -10,7 +10,7 @@ public final class Robots {
         if (!w.won && !trace) { Level.Step s = b.now(); stuck = "step " + b.at + "/" + w.L.route.size() + " kind " + (s == null ? "-" : s.kind) + String.format(" at %.1f %.1f %.1f state %d", w.x, w.y, w.z, w.state); } else stuck = ""; return w;
     }
     static String stuck = "";
-    static World.Kit kit(int land) { World.Kit k = new World.Kit(); if (land > 1) k.reach = 12.5f; if (land > 2) k.breath = 7; return k; }
+    static World.Kit kit(int land) { World.Kit k = new World.Kit(); if (land > 1) k.reach = 12.5f; if (land > 2) k.breath = 7; if (land > 1) k.hearts++; if (land > 3) k.hearts++; return k; }
     public static void main(String[] a) {
         int from = a.length > 0 ? Integer.parseInt(a[0]) : 0, to = a.length > 1 ? Integer.parseInt(a[1]) : Levels.ALL - 1; if (a.length > 2) { play(from, kit(Levels.land(from)), .15f, 4, 1, false, a[2].equals("t"), 300, true); return; }
         int bad = 0; for (int n = from; n <= to; n++) {

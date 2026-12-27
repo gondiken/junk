@@ -241,7 +241,7 @@ public final class App implements World.Ear {
     }
 
     // ---- small drawn things ------------------------------------------------------------------------------------------------------------------------
-    private void shade(float a) { pt.over.ink(INK, a).seed(1); pt.over.straight(w * .5f, -h * .1f, w * .5f, h * 1.1f, w * 2.4f, 0); }
+    private void shade(float a) { pt.over.ink(INK, a).seed(1); pt.over.straight(w * .5f, -h * 1.5f, w * .5f, h * 2.5f, w * 3f, 0); }
     private void letters(String q, float x, float y, float px, float where, int rgb) { pt.topWrite(q, x + 1.5f * s, y + 1.5f * s, px * s, where, INK); pt.topWrite(q, x, y, px * s, where, rgb); }
     private void big(String q, float x, float y, float px, int rgb) { float z = px * s; float ww = pt.type.width(q, z); if (ww > w * .92f) z *= w * .92f / ww; pt.topWrite(q, x + 2.5f * s, y + 2.5f * s, z, .5f, INK); pt.topWrite(q, x, y, z, .5f, rgb); }
     private void lines(String q, float x, float y, float px, int rgb, float wide) { for (String r : pt.type.fold(q, px * s, wide)) { letters(r, x, y, px, .5f, rgb); y += px * 1.18f * s; } }
