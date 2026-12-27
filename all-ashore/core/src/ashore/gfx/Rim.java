@@ -44,7 +44,7 @@ public final class Rim {
                         if (j < 0) { x -= tx / tl * 10 * r(sd, 8); y -= ty / tl * 10 * r(sd, 8); } if (j > L) { x += tx / tl * 10 * r(sd, 9); y += ty / tl * 10 * r(sd, 9); }
                         if (grow != 0) { float ox = x - cxm, oy = y - cym, ol = Math.max(1, V.hyp(ox, oy)); x += ox / ol * grow; y += oy / ol * grow; }
                         float u = m * .13f + sd * 5.7f; x += (soft(u) - .5f) * 3.4f * wobble + jx; y += (soft(u + 71.3f) - .5f) * 3.4f * wobble + jy; q[m * 2] = (x + dx) * scale; q[m * 2 + 1] = (y + dy) * scale; m++; }
-                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); float fat = r(sd, 11); l.press = r(sd, 13) < .55f ? 1 : 0; l.line(q, m, width * scale * (.85f + 1.9f * fat * fat), 0); l.press = 0; }
+                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); float fat = r(sd, 11); l.press = r(sd, 13) < .55f ? 1 : 0; float full = width * scale * (1.1f + 2.4f * fat * fat); l.line(q, m, full, 0); if (r(sd, 14) < .45f && m > 5) { int cut = (int) (m * (.25f + .3f * r(sd, 15))), far = m - cut; for (int e = 0; e < far * 2; e++) q[e] = q[e + cut / 2 * 2] + full * (.35f + .3f * r(sd, 16)); l.press = 0; l.line(q, far, full * .55f, 0); } l.press = 0; }
                 }
                 i += Math.max(4, (int) (L * (.6f + .55f * r(sd, 12))));
             }

@@ -87,8 +87,10 @@ public class Great {
     public boolean wide() { return blow() == WIDE; }
     public boolean throwing() { return kind == SEA && !near() && blow() == THROWS; }
     /** How long it warns. */ public float warns() { return part < 2 ? 2.1f : wide() ? 1.8f : 1.35f; }
+    /** Whoever only hangs there and waits, slips off. */ private float hang;
     private void sea() {
-        if (over) return; float rest = part == 0 ? 2.6f : part == 1 ? 1.8f : 1.1f, q = w.kit.calm ? 1.12f : 1;
+        if (over) return; hang = w.state == World.ROPE ? hang + World.DT : 0; if (hang > 4.5f) { hang = 0; w.slip(); }
+        float rest = part == 0 ? 2.6f : part == 1 ? 1.8f : 1.1f, q = w.kit.calm ? 1.12f : 1;
         if (mode == HURT) { if (t > 2.2f) { mode = WAIT; t = 0; } return; }
         if (near()) { mode = STUCK; act = Math.min(1, act + World.DT * .7f); boolean held = false; for (Spot s : spots) { s.open = act >= 1; if (s == w.tied) held = true; } Spot a = spots.get(0), b = spots.get(1); a.x = x + 1.1f; a.y = w.L.gy + 4.2f; a.z = z - 3.4f; b.x = x - 2.1f; b.y = w.L.gy + 1.1f; b.z = z - 4.6f; if (t > 9 && !held) { for (Spot s : spots) s.open = false; mode = WAIT; t = 0; act = 0; turn = SEA_PLAN[Math.min(2, part)].length - 2; } return; }
         if (mode == WAIT) { if (t > rest * q) { mode = TELL; t = 0; tx = w.x; thrown = 0; w.tell(World.SIGN, x, y, z, 1); } return; }

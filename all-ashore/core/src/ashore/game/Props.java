@@ -147,8 +147,10 @@ public final class Props {
     private static void spikes(Mesh m, float x, float y, float z, float r, float s) { m.of(Mat.URCHIN).ball(x, y, z, r, r * .9f, r, 6); for (int i = 0; i < 22; i++) { float yy = 1 - 2 * (i + .5f) / 22, a = i * 2.4f, q = (float) Math.sqrt(1 - yy * yy), dx = V.cos(a) * q, dz = V.sin(a) * q; m.rod(x + dx * r * .8f, y + yy * r * .8f, z + dz * r * .8f, x + dx * r * 2.3f, y + yy * r * 2.1f, z + dz * r * 2.3f, .035f * s, .004f, 4); } }
     /** Small things held in the story: 0 compass, 1 mouth organ, 2 key, 3 hook, 4 a link, 5 a book, 6 a pot. From 7: a piece of the torn painting. */
     private static void find(Mesh m, int n) {
+        if (n == 20) { Creatures.chain(m); return; }
         if (n >= 7) {   // a scrap of painted canvas, curled at both ends
             int[] c = {Mat.TURQ, Mat.PAINT, Mat.BLUE, Mat.PINK, Mat.OCHRE, Mat.YELLOW, Mat.RED}; int N = 7; float[][][] g = new float[N][4][]; for (int i = 0; i < N; i++) for (int j = 0; j < 4; j++) { float u = i / (N - 1f) * 2 - 1, v = j / 3f * 2 - 1; g[i][j] = p(u * .26f + .03f * (float) Math.sin(j * 5), .16f + .13f * u * u * u * u + .02f * v, v * (.2f + .035f * (i * 7 % 3 - 1))); } m.of(Mat.SAIL).both(g, true, Mat.CREAM);
+            if (n == 7) { m.of(Mat.DEEP).box(.04f, .175f, -.13f, .36f, .014f, .1f); m.of(Mat.PAINT); for (int i = 0; i < 5; i++) m.box(.09f + i * .012f, .185f, -.055f + i * .02f, .22f - i * .03f, .012f, .022f); m.of(Mat.PUPIL).box(.12f, .186f, .075f, .012f, .012f, .16f); m.of(Mat.YELLOW); for (int i = 0; i < 5; i++) m.box(.05f - i * .0f, .187f, .05f + i * .024f, .1f - i * .018f, .012f, .024f); return; }
             m.of(c[(n - 7) % 7]).ball(-.05f, .175f, .02f, .12f, .014f, .07f, 6); m.of(c[(n - 4) % 7]).ball(.09f, .18f, -.06f, .08f, .014f, .05f, 6); m.of(Mat.PUPIL).ball(.02f, .185f, .09f, .1f, .012f, .018f, 5); return;
         }
         switch (n) {
@@ -232,13 +234,14 @@ public final class Props {
     /** Turns about a level axis, then about up. */
     private static void turned(float[] b, int i, int parent, float jx, float jy, float jz, float ax, float az, float an, float yaw) { float c = V.cos(an), s = V.sin(an), t = 1 - c; float[] r = {t * ax * ax + c, -s * az, t * ax * az, s * az, c, -s * ax, t * ax * az, s * ax, t * az * az + c}, y = V.euler(yaw, 0, 0), m = new float[9]; V.mul3(y, r, m); float tx = jx - (m[0] * jx + m[1] * jy + m[2] * jz), ty = jy - (m[3] * jx + m[4] * jy + m[5] * jz), tz = jz - (m[6] * jx + m[7] * jy + m[8] * jz); int o = i * 12, q = parent * 12; for (int e = 0; e < 3; e++) { float A = b[q + e * 4], D = b[q + e * 4 + 1], E = b[q + e * 4 + 2]; for (int k = 0; k < 3; k++) b[o + e * 4 + k] = A * m[k] + D * m[3 + k] + E * m[6 + k]; b[o + e * 4 + 3] = A * tx + D * ty + E * tz + b[q + e * 4 + 3]; } }
     // the sea: a wall of water, and out of it a neck with a head. bones: 0 foot, 1 to 7 the neck, 8 foot of the wall, 9 to 12 up the wall
-    public static final int SEA_BONES = 13; private static final float STEP = 1.75f;
+    public static final int SEA_BONES = 15; private static final float STEP = 2.2f;
     public Body sea() { Body b = made.get("sea"); if (b == null) { Mesh m = new Mesh(); Creatures.sea(m, STEP); made.put("sea", b = m.body(true, 0, 0, 17)); } return b; }
-    /** rise: how far out of the deep; back: rearing up; down: 0 to 1 crashing onto the deck; aim: where across. */
-    public static void seaPose(float[] b, float x, float y, float z, float rise, float back, float down, float t, float aim) {
-        float yy = y - 12 * (1 - rise); place(b, 0, x + aim, yy + 1.8f * back - 1.2f * down, z + 1.5f * back - 2.5f * down, .06f * V.sin(t * .7), 0, .03f * V.sin(t * .9), 1);
-        for (int i = 1; i < 8; i++) { float lean = (i < 3 ? .16f : i < 5 ? -.10f : -.13f); lean = V.mix(lean, i < 4 ? .24f : -.22f, back); lean = V.mix(lean, i < 3 ? -.24f : i < 6 ? -.36f : -.05f, down); joint(b, i, i - 1, 0, (i - 1) * STEP, 0, .05f * V.sin(t * 1.3 - i * .8), lean + .03f * V.sin(t * 1.5 - i * .9), .05f * V.sin(t * 1.1 - i * .7) * (1 - down)); }
-        place(b, 8, x, y - 2.5f - 9 * (1 - rise) + .3f * V.sin(t * .8), z + 3, 0, 0, 0, 1); for (int i = 9; i < 13; i++) joint(b, i, i - 1, 0, (i - 8.5f) * 3.2f, 3, .02f * V.sin(t * .8 + i), -.05f * back - .10f * down + .035f * V.sin(t * 1.2 - i), .012f * V.sin(t * .9 + i));
+    /** rise: how far out of the deep; back: rearing up; down: 0 to 1 crashing onto the deck; aim: where across; lid: 0 shut to 1 wide open; look: where the eye turns. */
+    public static void seaPose(float[] b, float x, float y, float z, float rise, float back, float down, float t, float aim, float lid, float look) {
+        float yy = y - 24 * (1 - rise); place(b, 0, x + aim, yy + 1.4f * back - 1.0f * down, z + 1.8f * back - 1.5f * down, .05f * V.sin(t * .7), 0, .02f * V.sin(t * .9), 1);
+        for (int i = 1; i < 8; i++) { float lean = V.mix(i < 3 ? .02f : -.02f, i < 5 ? .09f : .02f, back); lean = V.mix(lean, i < 3 ? -.10f : i < 6 ? -.34f : -.22f, down); joint(b, i, i - 1, 0, (i - 1) * STEP, 0, .02f * V.sin(t * 1.1 - i * .8), lean + .012f * V.sin(t * 1.3 - i * .9), .018f * V.sin(t * .9 - i * .7) * (1 - down)); }
+        joint(b, 13, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, 0, V.mix(-.75f, .95f, lid), 0); joint(b, 14, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, look, .10f + .03f * V.sin(t * .8), 0);
+        place(b, 8, x, y - 2.5f - 15 * (1 - rise) + .3f * V.sin(t * .8), z + 3, 0, 0, 0, 1); for (int i = 9; i < 13; i++) joint(b, i, i - 1, 0, (i - 8.5f) * 3.2f, 3, .02f * V.sin(t * .8 + i), -.05f * back - .10f * down + .035f * V.sin(t * 1.2 - i), .012f * V.sin(t * .9 + i));
     }
     /** A link of the old chain, still fast to one of the great ones. */
     public Body harpoon() { Body b = made.get("harpoon"); if (b == null) { Mesh m = new Mesh(); Creatures.iron(m); made.put("harpoon", b = m.body(true, 0, 0, 19)); } return b; }

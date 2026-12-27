@@ -189,6 +189,7 @@ public final class World {
     public void hurt(String why, float px, float pz, boolean always) {
         if (hurtT > 0 && !always || state == DONE || won) return; hurts++; lastHurt = why; hearts -= why.equals("water") && bites() ? 2 : 1; hurtT = 1.6f; if (kit.ink) { inked = 6; hurtT = 3; tell(INK, x, y + 1, z, 1); } tell(HURT, x, y + 1, z, 1); if (!always) { if (state == ROPE || state == PULL || state == TOW) release(false); float d = Math.max(.1f, V.hyp(px, pz)); float kn = why.equals("thrown") && y > 2.6f ? 1.2f : 5; vx = px / d * kn; vz = pz / d * kn; vy = kn < 5 ? 2.5f : 4.5f; if (state != HAUL && state != CLIMB) { state = AIR; stateT = 0; sinceGround = .3f; } } if (hearts <= 0) { lost = true; aliveT = 0; }
     }
+    void slip() { tell(NO, x, y, z, .7f); release(false); }
     /** From the second land on the water takes two hearts at once, but never the last one with it. */
     public boolean bites() { return L.land > 0 && L.great == 0 && hearts > 2; }
     private void move(float dx, float dz, float step) {

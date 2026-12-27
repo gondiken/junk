@@ -56,6 +56,7 @@ public final class Save {
         int[] at = {0, 14, 22, 30, 38, 46}; for (int i = 1; i < 6; i++) k.kin[i] = great[i] == 2 && n > at[i]; return k;
     }
     public static boolean alone(int n) { return n == 35 || n == 36; }
-    /** 0 the sea is chained again, 1 free and shy, 2 free and near, 3 free, with all the great ones. */
-    public int ending() { return great[Great.SEA] == 1 ? 0 : freed() < 3 ? 1 : freed() < 5 ? 2 : 3; }
+    /** What the sea knows of her: great ones set free, and the truth told when it was hard. */ public int trust() { int n = freed(); for (int q : told) if (q == 1) n++; return n; }
+    /** 0 the sea is chained again, 1 free and shy, 2 free and near, 3 free, with the great ones. */
+    public int ending() { return great[Great.SEA] == 1 ? 0 : trust() < 4 ? 1 : trust() < 7 ? 2 : 3; }
 }
