@@ -594,18 +594,24 @@ final class Play {
         if (replay) { film(); return; }
         // A ball that is anybody's is followed wherever it goes, until it is ours again.
         if ((state == FLY || state == LOST) && reel.spilt >= 0 && s > reel.spilt + (kicks.size() > 0 && kicks.get(kicks.size() - 1).shot ? 26 : 4)) {
-            if (reel.over < 0 && reel.n - 1 - s < 70) { frameFor(f, to); camRate = 3.2f; return; }
+            if (reel.over < 0 && reel.n - 1 - s < 70) { frameFor(f, to); along(to[0], to[2], reel.n - 1); camRate = 3.2f; return; }
             // No further than the pitch goes.
             lookZ = Math.min(lookZ, 33); lookX = Math.max(-22, Math.min(22, lookX));
             chase(Math.max(-0.6f, Math.min(0.6f, lookX * 0.03f)), 13.5f, 7.2f, 5); camRate = 3.4f; return;
         }
+        if (state == FLY && reel.over < 0 && reel.spilt < 0) { along(nextX, nextZ, reel.n - 1); return; }
         if ((state == FLY || state == GOAL) && reel.over >= 0 && f.result != Field.CUT && f.result != Field.OFFSIDE) { Act a = strikes(false); if (a != null && s > a.at + 4 && Math.hypot(a.x, a.z) > 9) { goalmouth(Math.max(10.5f, Math.min(17, a.z * 0.62f)), 2.9f); camRate = 2.6f; } return; }
         if (state != INTRO) return;
-        if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); camRate = 3.2f; return; }
+        if (reel.mark(0) - s < Math.max(70, Math.min(115, reel.mark(0) * 0.6f))) { frameFor(f, to); along(to[0], to[2], reel.mark(0)); camRate = 3.2f; return; }
         // The build-up, seen from behind the ball.
         chase((float) Math.atan2(lookX * 0.7f, lookZ + 4), 13, 5.6f, 7);
         camRate = 4;
     }
+
+    /** Goes to its next place together with the ball that is on its way there, neither ahead of it nor behind. */
+    private void along(float x, float z, int end) { to[0] = x + reel.ball(s, 0) - reel.ball(end, 0); to[2] = z + reel.ball(s, 2) - reel.ball(end, 2); }
+    /** Where the camera will stand when the ball being passed arrives. */
+    private float nextX, nextZ;
 
     /** Stands back from the ball at an angle, looking a little past it. */
     private void chase(float yaw, float far, float high, float past) {
@@ -635,7 +641,8 @@ final class Play {
         if (reel.over >= 0 && s > last + 9 && (shot == 3 || arrived())) { goalmouth(mouth(), 1.5f); if (shot != 3) { shot = 3; cut(); } camRate = 3; return; }
         if (s < last - 34 || shot != 2 && s < last - 5 && !seen(a)) {
             shot = 1;
-            float side = lookX > 0 ? -1 : 1, u = Math.min(1, s / Math.max(1f, last - 34f));
+            // On one side all the way, or it would swing across whenever the ball does.
+            float side = (a == null ? lookX : a.x) > 0 ? -1 : 1, u = Math.min(1, s / Math.max(1f, last - 34f));
             chase(side * (0.85f - 0.45f * u), 9.5f - 1.0f * u, 3.0f, 2.5f);
             camRate = 5;
             return;
@@ -971,6 +978,7 @@ final class Play {
         if (reel.over < 0 && reel.spilt < 0) {
             // Head for the next view while the ball is on its way.
             frameFor(f, to);
+            nextX = to[0]; nextZ = to[2];
             camRate = Math.max(2.2f, Math.min(4.6f, 330f / (reel.n - s)));
         } else {
             // Closing in on where it is going, unhurried, so that the ball is seen to do the moving.
