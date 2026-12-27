@@ -55,6 +55,16 @@ def body(sex, age, build, folk, **more):
 
 CA, AF, AS = {'caucasian': 1.}, {'african': 1.}, {'asian': 1.}
 MIX = {'caucasian': .5, 'african': .5}
+def young(k, folk, **more):
+    """a child: the net's own child, k of the way from the grown-up"""
+    d = {}
+    for age, q in (('child', k), ('young', 1 - k)):
+        for f, w in folk.items(): d[f'{A}{f}-male-{age}'] = w * q
+        d[f'{A}universal-male-{age}-averagemuscle-minweight'] = q
+    d.update(more); return d
+
+
+small = {'eyes/@-eye-scale-incr': .55, 'eyes/@-eye-height2-incr': .3, 'cheek/@-cheek-volume-incr': .5}
 kid = {'eyes/@-eye-scale-incr': 1., 'eyes/@-eye-height2-incr': .4, 'head/head-age-decr': 1., 'cheek/@-cheek-volume-incr': .4}
 # what the face is drawn with: brows, wrinkles, stubble, freckles, lips, scar
 PEOPLE = [
@@ -63,7 +73,7 @@ PEOPLE = [
     ('captain', body('male', 'old', 'big', CA, **{'nose/nose-hump-incr': .7, 'nose/nose-volume-incr': .4, 'cheek/@-cheek-volume-incr': .3}), 1.80, 1.02, dict(top='coat', collar=1, boots=1, belt=1, hair='short', beard=1, hat='cap', buttons=1), dict(brow=1.5, old=1), .85),
     ('netwife', body('female', 'old', 'big', AS), 1.58, 1.06, dict(top='dress', belt=1, hair='bun', hat='kerchief', scarf=1), dict(brow=.7, old=.9), .75),
     ('diver', body('male', 'young', 'huge', AF, **{'chin/chin-width-incr': .4}), 1.92, 1.0, dict(top='jersey', scarf=1, gloves=1, boots=1, belt=1, hair='none'), dict(brow=1.3, stubble=.5), .75),
-    ('bellgirl', body('female', 'young', 'frail', AF, **kid), 1.16, 1.34, dict(top='coat', collar=1, boots=1, hair='puffs'), dict(brow=.8), .75),
+    ('bellgirl', young(.8, AF, **small), 1.16, 1.18, dict(top='coat', collar=1, boots=1, hair='puffs'), dict(brow=.8), .75),
     ('stoker', body('female', 'young', 'strong', CA, **{'chin/chin-width-incr': .3, 'nose/nose-width1-incr': .2}), 1.76, 1.02, dict(top='jersey', gloves=1, boots=1, belt=1, hair='short', hat='kerchief'), dict(brow=1.1, freckles=1, soot=1), .75),
     ('sailmaker', body('male', 'old', 'lean', AS, **{'cheek/@-cheek-volume-decr': .6}), 1.68, 1.04, dict(top='coat', scarf=1, hair='tail', beard=.6), dict(brow=1.2, old=1.), .75),
     ('fiddler', body('male', 'young', 'lean', MIX, **{'nose/nose-hump-incr': .5}), 1.80, 1.02, dict(top='coat', collar=1, scarf=1, boots=1, hair='mop'), dict(brow=1.2, stubble=.6), .75),
@@ -71,7 +81,9 @@ PEOPLE = [
     ('warden', body('male', 'old', 'lean', CA, **{'cheek/@-cheek-volume-decr': 1., 'nose/nose-hump-incr': .8, 'chin/chin-prominent-incr': .5}), 1.90, 1.0, dict(top='coat', collar=1, scarf=1, boots=1, belt=1, hair='short', hat='tall', gloves=1, buttons=1), dict(brow=1.6, old=.8), .85),
     ('man', body('male', 'young', 'plain', CA), 1.78, 1.02, dict(top='jersey', boots=1, hair='short', hat='cap'), dict(brow=1.2, stubble=.5), .42),
     ('woman', body('female', 'young', 'plain', MIX), 1.66, 1.03, dict(top='dress', hair='bun', scarf=1), dict(brow=.9), .42),
-    ('child', body('male', 'young', 'frail', AS, **kid), 1.05, 1.36, dict(top='jersey', boots=1, hair='mop', scarf=1), dict(brow=.8), .42),
+    ('bo', young(.8, MIX, **small), 1.12, 1.16, dict(top='jersey', boots=1, hair='mop', scarf=1), dict(brow=.75, freckles=.6), .8),
+    ('cook', body('male', 'old', 'big', MIX, **{'cheek/@-cheek-volume-incr': .8, 'nose/nose-volume-incr': .7, 'nose/nose-width1-incr': .4, 'chin/chin-width-incr': .5}), 1.68, 1.08, dict(top='jersey', boots=1, belt=1, scarf=1, hair='short', hat='chef'), dict(brow=1.4, old=.35, stubble=.8), .8),
+    ('child', young(.8, AS, **small), 1.05, 1.18, dict(top='jersey', boots=1, hair='mop', scarf=1), dict(brow=.8), .42),
 ]
 EXPR = {'blink': ({'@UpperLidClosed': 1., '@LowerLidUp': .4}, None),
         'fear': ({'@UpperLidOpen': .4, 'JawDrop': .30}, {'eyebrows/eyebrows-trans-up': .7, 'eyebrows/eyebrows-angle-up': 1., 'mouth/mouth-angles-down': .45}),
@@ -255,7 +267,7 @@ def make(name, spec, height, headbig, wear, draw, rich):
         if hs == 'back': r_ = np.random.default_rng(6); k = np.arange(len(P)) // 18; t = np.tile(np.repeat(np.linspace(0, 1, 6), 3), len(P) // 18); c = V[hv].mean(0); o_ = P - c; o_ /= np.linalg.norm(o_, axis=1, keepdims=True); lift = (.05 + .20 * r_.random(k.max() + 1) ** 1.5)[k]; wild = (r_.random(k.max() + 1) < .16)[k]; P = P + o_ * (lift * np.sin(np.clip(t * 1.25, 0, 1) * np.pi * .62) + wild * .24 * t ** 2)[:, None] + np.c_[np.sin(k * 2.1), np.sin(k * 3.7) * .6, np.sin(k * 1.3)] * (.07 * t)[:, None]
         if hs == 'short': root = np.repeat(P[1::18], 18, 0); P = root + (P - root) * .55
         if hs == 'mop': r_ = np.random.default_rng(3); k = np.repeat(np.arange(len(P) // 18), 18); t = np.tile(np.repeat(np.linspace(0, 1, 6), 3), len(P) // 18); c = V[hv].mean(0); o_ = P - c; o_ /= np.linalg.norm(o_, axis=1, keepdims=True); P = P + o_ * (.05 + .30 * np.sin(t * np.pi * .8))[:, None] * (.6 + .8 * r_.random(len(P) // 18)[k])[:, None] + np.c_[np.sin(t * 7 + k) * .09, np.cos(t * 5 + k * 2) * .06, np.cos(t * 7 + k) * .09]
-        if hat in ('cap', 'tall'): cutoff = toP(np.array([[0, 7.72, 0]]))[0, 1]; T = T[P[T].max(1)[:, 1] < cutoff]
+        if hat in ('cap', 'tall', 'chef'): cutoff = toP(np.array([[0, 7.72, 0]]))[0, 1]; T = T[P[T].max(1)[:, 1] < cutoff]
         if hat == 'kerchief': T = T[CUT['locks'][0][T].mean(1)[:, 2] > .78]
         r_ = np.random.default_rng(11); lock = np.arange(len(P)) // 18; across = np.arange(len(P)) % 3; along = (np.arange(len(P)) % 18) // 3 / 5.; ink = np.clip(r_.random(lock.max() + 1)[lock] * .34 + .30 * (across != 1) + .16 * (along < .1), 0, .75); add(HAIR, P, T, head(P), ink=ink)
         at = lambda x, y, z: toP(np.array([[x, y, z]]))[0]; sc = np.linalg.norm(M[0])
@@ -275,6 +287,10 @@ def make(name, spec, height, headbig, wear, draw, rich):
     if hat in ('cap', 'tall'):
         c = lambda y, z: toP(np.array([[0, y, .28 + z]]))[0]; sc = np.linalg.norm(M[0]); h = 1.0 if hat == 'cap' else 1.5; P, T = tube([c(7.62, .02), c(7.75, .02), c(7.92, .0), c(7.94, .0), c(8.10 + .25 * (h - 1), -.02), c(8.28 + .8 * (h - 1), -.02), c(8.36 + .8 * (h - 1), -.02)], np.array([.90, .92, .93, 1.0, 1.16 / h ** .5, 1.12 / h ** .5, .55 / h ** .3]) * sc * 1.02, 22, 1.08); add(HAT, P, T, head(P), 500)
         P, T = tube([c(7.66, .02), c(7.90, .02)], .945 * sc, 22, 1.08); add(BELT, P, T, head(P), 200); a = np.linspace(-1.15, 1.15, 11); R = [np.stack([np.r_[toP(np.array([[np.sin(q) * k * .95, 7.70 - .26 * j - .10 * np.cos(q) * j * 0 - .05 * (1 - np.cos(q)), .30 + np.cos(q) * k * 1.03]]))[0]] for q in a]) for j, k in ((0, .90), (.5, 1.12), (1, 1.30))]; P = np.concatenate(R); F = np.array([(i * 11 + j, i * 11 + j + 1, (i + 1) * 11 + j + 1, (i + 1) * 11 + j) for i in range(2) for j in range(10)]); P, T = join([(P, tri(F)), (P - [0, .05, 0], tri(F)[:, ::-1])]); add(BELT, P, T, head(P)); P, T = blob(c(7.86, .99 * 1.03 * .97), np.array([.13, .15, .05]) * sc, 6, 8); add(METAL, P, T, head(P))
+    if hat == 'chef':       # a band, and a soft white cloud above it
+        c = lambda y, z: toP(np.array([[0, y, .28 + z]]))[0]; sc = np.linalg.norm(M[0]); P, T = tube([c(7.58, .02), c(7.80, .02), c(8.40, .0)], np.array([.92, .94, .95]) * sc * 1.02, 22, 1.08); add(HAT, P, T, head(P), 300)
+        for k in range(8): a = k * .785; P, T = blob(toP(np.array([[np.sin(a) * .62, 8.62 + .10 * np.sin(k * 2.4), .24 + np.cos(a) * .62]]))[0], np.array([.46, .42, .46]) * sc, 8, 10, .1); add(HAT, P, T, head(P), 120)
+        P, T = blob(c(8.90, .0), np.array([.74, .40, .74]) * sc, 9, 12, .12); add(HAT, P, T, head(P), 200)
     return finish(name, parts, H, foot, s, drawing(draw))
 
 

@@ -11,10 +11,10 @@ public final class Story {
     /** Somebody in a scene. Places are measured from the middle of the first deck. */
     public static final class Act { public String who, clip = ""; public float x, z, y = Float.NaN, turn, x2 = Float.NaN, z2, speed = 1.4f, fear, joy, sad, anger, late; public int hold = -1; public boolean ghost;
         Act to(float a, float b, float v) { x2 = a; z2 = b; speed = v; return this; } Act fear(float f) { fear = f; return this; } Act joy(float f) { joy = f; return this; } Act sad(float f) { sad = f; return this; } Act angry(float f) { anger = f; return this; } Act hold(int n) { hold = n; return this; } Act at(float h) { y = h; return this; } Act late(float s) { late = s; return this; } Act ghost() { ghost = true; return this; } }
-    public static final int DRY = 0, SIGNS = 1, WAVE = 2, HIGH = 3, SPLASH = 1, ROPE = 2, GONE = 3, EYE = 4, HOOK = 5, FIRE = 6, GLOW = 7;
+    public static final int DRY = 0, SIGNS = 1, WAVE = 2, HIGH = 3, SPLASH = 1, ROPE = 2, GONE = 3, EYE = 4, HOOK = 5, FIRE = 6, GLOW = 7, LINK = 8;
    
     /** One picture that moves: where the eye goes from and to, who is there, and what is said. */
-    public static final class Shot { public int stage, duo, tide, fx, great, mode, act; public float secs = 3.5f, level = -3, fov = .7f, roll; public float[] a = {0, 6, -6, 0, 5, 6}, b = a, p; public String who = "", words = "", face; public float side, d0, d1, down, headY = Float.NaN; public Paint.Look look; public final List<Act> acts = new ArrayList<Act>();
+    public static final class Shot { public int stage, duo, tide, fx, great, mode, act; public float secs = 3.5f, level = -3, fov = .7f, roll; public float[] a = {0, 6, -6, 0, 5, 6}, b = a, p; public String who = "", words = "", face; /** A question to answer: which one, what can be said, and what follows. */ public int ask = -1; public String yes, no; public List<Shot> ifYes, ifNo; public float side, d0, d1, down, headY = Float.NaN; public Paint.Look look; public final List<Act> acts = new ArrayList<Act>();
         Shot see(float... v) { a = v; b = v; return this; } Shot to(float... v) { b = v; return this; } Shot say(String w, String t) { who = w; words = t; return this; } Shot duo(int d) { duo = d; return this; } Shot tide(int t) { tide = t; return this; } Shot sea(float l) { tide = HIGH; level = l; return this; } Shot fx(int k, float... at) { fx = k; p = at; return this; } Shot secs(float s) { secs = s; return this; } Shot look(Paint.Look l) { look = l; return this; } Shot wide(float f) { fov = f; return this; } Shot roll(float r) { roll = r; return this; } Shot great(int m, float x) { great = 1; mode = m; act = (int) x; return this; }
         Act who(String w, float x, float z, float turn, String clip) { Act q = new Act(); q.who = w; q.x = x; q.z = z; q.turn = (float) Math.toRadians(turn); q.clip = clip; acts.add(q); return q; } }
 
@@ -27,7 +27,12 @@ public final class Story {
     /** One speaks and one listens with their back to us. */
     private Act to(String key, String name, String words, String other) { float q = out.size() % 2 == 0 ? 1 : -1; Shot s = shot().say(name, words).secs(2.8f); s.face = key; s.side = -.34f * q; s.d0 = 1.3f; s.d1 = 1.12f; s.down = .1f; s.who(other, .46f * q, .22f, 20 * q, ""); return s.who(key, 0, 1.3f, 180 + 6 * q, "talk"); }
     /** Somebody holds something and looks at it. */
-    private Act held(String key, String name, String words, int thing) { Act a = face(key, name, words); Shot s = last(); s.d0 = 1.02f; s.d1 = .86f; s.down = .15f; a.clip = "look"; return a.hold(thing); }
+    private Act held(String key, String name, String words, int thing) { Act a = face(key, name, words); Shot s = last(); s.d0 = thing >= 7 ? 1.02f : 1.16f; s.d1 = s.d0 - .14f; s.down = thing >= 7 ? .15f : .22f; a.clip = "look"; return a.hold(thing); }
+    /** Nell is asked, and the player answers. What is told between here and {@link #or} follows the truth, the rest until {@link #end} follows silence. */
+    private List<Shot> kept; private Shot asked;
+    private void ask(int n, String yes, String no) { face("nell", "", "").fear(.8f).sad(.4f); asked = last(); asked.ask = n; asked.yes = yes; asked.no = no; kept = new ArrayList<Shot>(out); out.clear(); }
+    private void or() { asked.ifYes = new ArrayList<Shot>(out); out.clear(); }
+    private void end() { asked.ifNo = new ArrayList<Shot>(out); out.clear(); out.addAll(kept); kept = null; }
     private Shot last() { return out.get(out.size() - 1); }
     /** Several people on a deck round whoever speaks. */
     private Act round(String key, String name, String words, String clip) { Shot s = shot().see(-2.4f, 5.6f + lift(), -3.4f, .25f, 4.75f + lift(), .5f).to(-1.9f, 5.5f + lift(), -2.9f, .25f, 4.75f + lift(), .5f).secs(3).say(name, words); if (!key.equals("nell")) s.who("nell", -.75f, -.1f, 50, ""); crowd(s, .5f, 2.2f, 185, 6, "", .2f); return s.who(key, .75f, .35f, 215, clip); }
@@ -89,7 +94,7 @@ public final class Story {
                 face("bo", BO, "Maybe it's learning.").joy(.5f); break;
             case 12: round("bo", BO, "My gran says the water used to come and go. Twice a day, all by itself!", "talk").joy(.7f);
                 to("captain", CAP, "Grans say all sorts of things. The sea stands still, Bo. It always has.", "bo").joy(.4f); break;
-            case 14: s = shot().see(-6, 4.6f, 4, 0, 2.4f, 16).to(-3.5f, 3.4f, 6.5f, 0, 2.8f, 16).great(Great.WAIT, 0).secs(4).say("", "At night, a house walked over the sand.");
+            case 14: s = shot().see(-6, 4.6f, 4, 0, 2.4f, 16).to(-3.5f, 3.4f, 6.5f, 0, 2.8f, 16).great(Great.WAIT, 0).secs(4).say("", "At sunset, a house walked over the sand.");
                 s = shot().see(4.6f, 3.4f, 10, 0, 3.1f, 16).to(3.6f, 3.4f, 11, 0, 3.4f, 16).great(Great.TELL, 0).duo(2).secs(3.6f).say(CAP, "Look, iron links, grown into its shell! Who chains up a crab that size?");
                 face("nell", NELL, "When it's stuck I can tear at its soft spot. Or stand at a post and pull those links off.").angry(.5f); last().fx(HOOK).secs(4.4f); last().d0 = 1.5f; last().d1 = 1.25f; last().down = .16f; break;
             case 15: s = shot().see(-5, 6.2f, -4.6f, .6f, 5, 8).to(-3.6f, 5.8f, -3.6f, .6f, 5, 9).secs(4.6f).say("", "The steamer Halcyon. Her back is broken, and the only way is through her."); s.who("nell", 0, 2, 0, ""); crowd(s, 0, .4f, 0, 5, "", .2f);
@@ -105,21 +110,32 @@ public final class Story {
                 held("nell", NELL, "A key. What door is that big?", 2).fear(.3f);
                 to("captain", CAP, "That little crown is our harbour's mark. Somebody there threw this into the sea.", "nell");
                 face("bo", BO, "Then they never wanted anybody to open it.").fear(.4f); break;
-            case 26: round("captain", CAP, "The water came three times today. Yesterday, while Nell slept, not once.", "talk");
+            case 26: round("captain", CAP, "Three times the water came today. And every time, Nell was out in front.", "talk");
                 face("nell", "", "").fear(.8f); last().secs(1.6f); break;
             case 30: s = shot().see(-6, 5, 3, 0, 4, 17).to(-4, 4, 5, 0, 4, 17).great(Great.WAIT, 0).secs(4).say("", "It had wrapped itself round the lightship, because the lamp was warm.");
                 face("nell", NELL, "We need that lamp. After this it gets dark."); break;
-            case 31: s = shot().see(-4.4f, 8, -9, 1, 2, 12).to(-3.6f, 9.4f, -8, 1, -1, 14).secs(4.6f).say(CAP, "The trench. Going round it takes ten weeks. We have bread for two."); s.who("captain", 1, 2, 10, "point"); s.who("nell", -.3f, 2, 0, ""); crowd(s, 0, .4f, 0, 5, "", .5f);
+            case 31: on(28); s = shot().see(1.6f, 1.1f, 7.4f, -.1f, 5.0f, 2.6f).to(2.0f, .7f, 9.2f, -.1f, 4.7f, 2.6f).secs(4.6f).say(CAP, "The trench. Going round it takes ten weeks. We have bread for two."); s.who("captain", 1, 2.5f, 10, "point"); s.who("nell", -.2f, 2.6f, 0, ""); s.who("bo", -1.1f, 2.6f, 0, "").fear(.7f); s.who("cook", 2, 2.3f, 0, "").fear(1); crowd(s, -2.6f, 2.2f, 0, 5, "", .5f); on(31);
                 face("nell", NELL, "Then down.").angry(.4f); face("cook", COOK, "I was afraid she'd say that.").fear(.7f); break;
             case 34: to("cook", COOK, "You fish for old iron, don't you? What did you pull up, that night?", "nell").angry(.8f);
-                face("nell", NELL, "Nothing. A stove.").fear(1).sad(.4f); face("bo", "", "").sad(.7f); last().secs(1.8f); break;
-            case 35: s = shot().see(-3.8f, 5.6f, 4.6f, .4f, 4.7f, 0).secs(4).say(COOK, "Even down here! The water comes wherever she goes!"); s.who("nell", -1.2f, 1.4f, 160, "").sad(.7f); s.who("cook", .5f, .4f, -40, "point").angry(1); crowd(s, 1.6f, -.6f, -30, 6, "talk", .4f);
+                ask(2, "\"A chain. I broke it.\"", "\"Nothing. A stove.\"");
+                face("nell", NELL, "A chain. I pulled for fourpence a pound, and it broke. Then the sea was gone.").sad(.8f).fear(.4f); last().secs(4.6f); face("captain", "", "").sad(1); last().secs(2);
+                face("cook", COOK, "I wanted it to be somebody. I didn't want it to be you.").sad(1); face("bo", "", "").joy(.5f); last().secs(1.8f); or();
+                face("nell", NELL, "Nothing. A stove.").fear(1).sad(.4f); face("bo", "", "").sad(.7f); last().secs(1.8f); end(); break;
+            case 35: { boolean open = v.told[2] == 1, diver = v.has(Levels.DIVER) && v.told[0] == 1, bell = v.has(Levels.BELLGIRL) && v.told[1] == 1;
+                s = shot().see(-3.8f, 5.6f, 4.6f, .4f, 4.7f, 0).secs(4).say(COOK, open ? "It comes wherever she goes. Even down here! What do we do now?" : "Even down here! The water comes wherever she goes!"); s.who("nell", -1.2f, 1.4f, 160, "").sad(.7f); s.who("cook", .5f, .4f, -40, open ? "talk" : "point").angry(open ? 0 : 1).fear(open ? .8f : 0); crowd(s, 1.6f, -.6f, -30, 6, "talk", .4f);
+                if (open) {
+                    face("nell", NELL, "It follows me. So I'll go the other way, and it won't find you.").sad(.5f).angry(.4f); last().secs(4);
+                    to("captain", CAP, "Nobody voted for that. But take everything we can give you.", "nell").sad(.8f);
+                    s = shot().see(-.6f, 6.4f, -4.5f, 0, 4, 9).to(-.6f, 7.4f, -6, 0, 4, 9).secs(4.6f).say("", "So she went on alone, and everybody waved until they could not see her."); s.who("nell", 0, 0, 0, "").to(0, 2.6f, 1.1f); s.who("bo", -1.3f, -.6f, 10, "wave").sad(.4f); s.who("captain", 1.4f, -.8f, 0, "wave").sad(.4f); break;
+                }
                 to("captain", CAP, "They have voted, Nell. You go one way. We go the other.", "nell").sad(1);
-                face("bo", BO, "I didn't vote for that!").angry(.8f).sad(.5f);
-                s = shot().see(-.6f, 6.4f, -4.5f, 0, 4, 9).to(-.6f, 7.4f, -6, 0, 4, 9).secs(4.6f).say("", "So she went on alone, with nobody's help but her own."); s.who("nell", 0, 0, 0, "").to(0, 2.6f, 1.1f).sad(1); break;
-            case 36: s = shot().see(-7, 7, -5, 9, .6f, 12).to(-3, 6, -3, 10, .6f, 14).secs(4.4f).say("", "At the bottom of everything lay the end of the chain."); s.who("nell", 0, 2, 40, "").fear(.5f);
-                held("nell", NELL, "The link that broke. And that scratch on it is from my hook.", 4).fear(.9f);
-                s = shot().see(3, 5.4f, -3, 0, 4.6f, 3).to(3.6f, 7, -5, 0, 4.4f, 4).secs(4.6f).say(NELL, "It was holding something. And I let it out."); s.who("nell", 0, 1.8f, 0, "").fear(1);
+                if (diver) face("diver", "Diver", "Not me. You told me the truth. Take my air bag.").joy(.3f);
+                if (bell) face("bellgirl", "Bell girl", "I know why it follows you, and I voted for you. I'll ring when it comes.").joy(.3f);
+                if (!diver && !bell) face("bo", BO, "I didn't vote for that!").angry(.8f).sad(.5f);
+                s = shot().see(-.6f, 6.4f, -4.5f, 0, 4, 9).to(-.6f, 7.4f, -6, 0, 4, 9).secs(4.6f).say("", diver || bell ? "So she went on alone. Only those who knew the truth had helped her." : "So she went on alone, with nobody's help but her own."); s.who("nell", 0, 0, 0, "").to(0, 2.6f, 1.1f).sad(1); break; }
+            case 36: s = shot().see(-5.5f, 6, -6, 1.5f, 5.2f, 6).to(-4, 5.4f, -5, 1.5f, 5.4f, 6).fx(LINK, 3.6f, 2.6f, 7.5f, .5f, 0, 26).secs(4.4f).say("", "At the bottom of everything lay the end of the chain."); s.who("nell", -.2f, 1.6f, 30, "").fear(.5f);
+                s = shot().see(-2.2f, 5.4f, -1.8f, .6f, 5.4f, 4.4f).to(-1.6f, 5.4f, -1.2f, .8f, 5.6f, 4.4f).fx(LINK, 2.2f, 3.0f, 6.0f, .3f, 0, 24).secs(4).say(NELL, "One link is broken. And that scratch on it is from my hook."); s.who("nell", .0f, 1.9f, 25, "look").fear(.9f);
+                face("nell", NELL, "It was holding something. And I let it out.").fear(1).sad(.5f); last().secs(4);
                 eye(""); break;
             case 37: s = shot().see(4, 9, -7, 0, 1, 14).to(3, 7, -5, 0, 2, 14).secs(4).fx(GLOW, 0, 4, 21, 3, 5, 24, -2, 5, 26).say("Voices", "Which light is ours? Where is the way?");
                 face("nell", NELL, "They followed the wrong lights. They'll be eaten.").fear(.7f);
@@ -134,8 +150,8 @@ public final class Story {
                 face("cook", COOK, "I've cooked for thirty years. I have hurt more people than you.").joy(.5f); face("nell", "", "").joy(1); last().secs(1.8f); break;
             case 44: { boolean f = v.has(Levels.FIDDLER); on(40); look = night();
                 s = shot().see(-4.4f, 6, 3.4f, 0, 4.4f, .4f).to(-3.6f, 5.6f, 3.2f, 0, 4.4f, .4f).fx(FIRE, 0, 3.75f, .6f).secs(4.4f).say("", f ? "On the ledge that night the fiddler played, and Bo nearly kept up." : "On the ledge that night they made a fire of deck chairs, and Bo played."); s.who("nell", -1.1f, .9f, 90, "sit"); s.who("captain", 1.2f, .7f, -90, "sit"); if (f) s.who("fiddler", .3f, -.8f, 0, "fiddle").joy(.6f); s.who("bo", -.5f, -.5f, 20, "look").hold(1).joy(1); crowd(s, 1.6f, -1.1f, -20, 5, "sit", 0);
-                face("captain", CAP, "I was a harbour child, Nell. We all knew that something was down there.").sad(.5f);
-                face("captain", CAP, "Nobody ever asked what. The fish were good. So I said nothing either.").sad(.8f);
+                face("captain", CAP, "Bo's gran is right, Nell. The sea did come and go. I was a harbour child, I saw it.").sad(.5f); last().secs(4.4f);
+                face("captain", CAP, "Then it stopped, and nobody asked why. The fish were good. So I said nothing either.").sad(.8f);
                 s = shot().see(2.2f, 5.6f, 3.6f, .2f, 4.5f, .5f).fx(FIRE, 0, 3.75f, .6f).secs(3.6f).say(CAP, number(all) + "."); s.who("captain", 1.2f, .5f, -60, "sit").joy(.2f); s.who("nell", -.9f, .7f, 60, "sit").sad(.4f);
                 face("captain", CAP, "And you.").joy(.8f); face("nell", "", "").joy(.9f).sad(.5f); last().secs(2.2f);
                 s = shot().see(0, 12, 3, 0, 0, 12).fx(EYE, 0, -4, 13).secs(3).say("", "Far below, something listened."); break; }
@@ -143,7 +159,8 @@ public final class Story {
                 face("nell", NELL, v.freed() >= 3 ? "Hold still. I've done this before." : "One more. Then the harbour.").angry(.3f); break;
             case 47: s = shot().see(-5, 6.2f, -4.6f, .6f, 5, 8).to(-3.6f, 5.8f, -3.6f, .6f, 5.2f, 9).secs(4.4f).say("", "The harbour. Smoke, roofs, washing on a line."); s.who("nell", -.9f, 2, 0, ""); crowd(s, 1.2f, 1.2f, 0, 6, "cheer", 0);
                 face("bo", BO, "The chain goes in there. Right under the houses.").fear(.4f); face("captain", CAP, "And why is the gate shut?").fear(.3f); break;
-            case 48: s = shot().see(-2.4f, 4.6f, -3.4f, 0, 5.6f, 9).to(-2, 4.4f, -2.4f, 0, 5.8f, 9).secs(4.4f).say(WARD, "That is far enough! The water follows the girl. We have watched it."); s.who("nell", -.3f, 1.6f, 0, "").sad(.6f); s.who("captain", 1, 1.2f, 0, "").angry(1); s.who("bo", -1.3f, 1.3f, 0, "").fear(.5f);
+            case 48: s = shot().see(-3.2f, 5.6f, -5.2f, .6f, 5.0f, 11).to(-2.9f, 5.5f, -4.4f, .6f, 5.0f, 11).wide(.52f).secs(4).say("", "The gate stayed shut. Up on the wall stood the warden of the harbour."); s.who("warden", .7f, 19.6f, 180, "point").angry(1); s.who("p4", 2.2f, 19.9f, 180, ""); s.who("p1", -.7f, 19.9f, 180, ""); s.who("nell", -.35f, 1.9f, 5, "").sad(.6f); s.who("captain", 1.1f, 1.5f, 0, "").angry(1); s.who("bo", -1.25f, 2.1f, 10, "").fear(.5f);
+                face("warden", WARD, "That is far enough! The water follows the girl. We have watched it.").angry(.8f); last().down = -.05f;
                 face("warden", WARD, "Thousands of people live from a quiet sea. Give me the girl. It will come for her, and we chain it again.").angry(.3f); last().secs(5);
                 face("warden", WARD, "Then you may all come in. It is only one girl.").joy(.2f);
                 face("captain", CAP, "I count everybody, sir. And her.").angry(1);
@@ -174,13 +191,23 @@ public final class Story {
                 else { s = shot().see(-4, 3, 8, 1, 2.6f, 17).secs(4).say("", "The links fell off. It stood still for a while, and looked at her."); s.great(Great.WAIT, 2); s.who("nell", -1.6f, 12, 20, "").at(0); face("captain", CAP, "The small ones let us pass now. They have heard.").joy(.5f); }
                 held("bo", BO, "There's a little crown stamped on this link. Somebody made it.", 4); break;
             case 19: friend(v.has(2) ? 2 : 0, v.group[1], 20, "Thirty years I shovelled coal. I can help you pull.", "The stoker held the valve so that we could get out. He held it to the end.", "She came for me and for them. Need somebody strong, girl?"); break;
-            case 20: if (v.has(3)) { on(21); to("diver", "Diver", "I was down there when it went. That was no storm. It jumped, like a cat you step on.", "nell").fear(.4f); face("nell", "", "").fear(.7f); last().secs(1.8f); } break;
+            case 20: if (v.has(3)) { on(21); to("diver", "Diver", "I was down there when it went. That was no storm. It jumped, like a cat you step on.", "nell").fear(.4f); ask(0, "\"I stepped on it.\"", "Say nothing");
+                face("nell", NELL, "It was me. I pulled something off it, with my hook.").sad(.7f).fear(.5f); face("diver", "Diver", "Then you know more than all of us. I won't tell them, girl. But you should.").sad(.2f); last().secs(4); or();
+                face("diver", "Diver", "You've gone white. Well. When you want to talk, I'm here.").sad(.2f); end(); } break;
             case 22: if (v.great[2] == 1) { s = shot().see(-3, 3, 9, 0, 1, 17).secs(4).say("", "It went dark in there. Her fingers would not stop tingling."); s.who("nell", -1, 12, 20, "look").at(0); } else { s = shot().see(-4, 3, 8, 1, 2, 17).secs(4).say("", "It lit up from end to end, once, like a town at night. Then it swam into the sand."); s.who("nell", -1, 12, 20, "").at(0).joy(.6f); } break;
-            case 27: on(28); if (v.has(4)) held("bellgirl", "Bell girl", "I wrote down every water, Nell. It comes to where you are. Every time.", 5).sad(.3f); else held("captain", CAP, "The bell girl's book. It says: the water comes to where the girl with the hook is.", 5).sad(.5f);
-                face("nell", NELL, "Don't tell the others.").fear(.7f); break;
+            case 27: { on(28); boolean b = v.has(4); String k = b ? "bellgirl" : "p7", m = b ? "Bell girl" : "Woman"; held(k, m, b ? "I wrote down every water, Nell. It comes to where you are. Every time. Why?" : "The bell girl's book. It says: the water comes to where you are, Nell. Why?", 5).sad(.3f); last().secs(4);
+                ask(1, "Tell her why", "\"Don't tell the others.\"");
+                face("nell", NELL, "Because I broke what was holding it. I think it is looking for me.").sad(.7f); last().secs(3.6f); face(k, m, "Then I'll write that down too. The truth belongs in a book.").joy(.3f); or();
+                face("nell", NELL, "Don't tell the others.").fear(.7f); face(k, m, "I won't. But it is all written down.").sad(.4f); end(); break; }
             case 30: if (v.great[3] == 1) { s = shot().see(-3, 3, 9, 0, 1, 17).secs(4).say("", "It let go of the lamp last of all."); s.great(Great.LEAVE, 1); s.who("nell", -1.6f, 12, 20, "").at(0).sad(.6f); } else { s = shot().see(-4, 3, 8, 1, 3, 17).secs(4).say("", "One arm touched her face, very lightly. Then it handed her the lamp."); s.great(Great.WAIT, 2); s.who("nell", -1.2f, 12, 20, "").at(0).joy(.5f); } break;
             case 34: if (v.has(5)) { on(35); to("fiddler", "Fiddler", "Nothing down here is wicked. It only listens badly.", "nell").joy(.3f); } break;
-            case 37: { on(37); int all = v.people(4); face("cook", COOK, "I was the one who shouted. I'm sorry, Nell. It isn't your fault.").sad(1);
+            case 37: { on(37); int all = v.people(4); if (v.told[2] == 1) {
+                    face("cook", COOK, "You told us the truth, and we let you go alone. And you came back.").sad(1); last().secs(4);
+                    face("nell", NELL, "I promised. Everybody to land.").joy(.4f);
+                    face("captain", CAP, number(all) + ".").sad(.4f); last().secs(2);
+                    face("captain", CAP, "And you. Always you.").joy(.8f); face("nell", "", "").joy(.9f).sad(.5f); last().secs(2);
+                    face("bo", BO, "I saw you pull, that night. I was waiting for you to say it. And you said it!").joy(.9f); break; }
+                face("cook", COOK, "I was the one who shouted. I'm sorry, Nell. It isn't your fault.").sad(1);
                 face("nell", NELL, "It is.", 22).sad(.9f).fear(.3f); last().secs(2);
                 face("nell", NELL, "I pulled on a chain that night, for fourpence a pound. It broke, and the sea ran away. It was me.", -30).sad(1); last().secs(5);
                 face("captain", CAP, number(all) + ".").sad(1).angry(.3f); last().secs(2.6f);
@@ -192,6 +219,7 @@ public final class Story {
             case 50: { on(51); String k = v.has(7) ? "keeper" : "captain", m = v.has(7) ? "Keeper" : CAP; held(k, m, v.has(7) ? "My father forged that chain, sixty years ago. It is all in his book." : "The keeper's book. His father forged that chain, sixty years ago.", 5).sad(.4f);
                 face(k, m, "The sea was wild then. It ran in and out, twice a day, like a child at a door. It broke our boats.").sad(.3f); last().secs(4.6f);
                 face(k, m, "So one night the whole town went out and put a collar on it.").sad(1);
+                face(k, m, "Sixty years it pulled, and the salt ate the iron. One small tug was enough.").sad(.5f); last().secs(4);
                 face("nell", NELL, "Then it didn't leave us.").fear(.4f); s = eye(""); s.who = NELL; s.words = "It got away."; break; }
             case 53: ending(v); break; default:
         }
@@ -218,9 +246,9 @@ public final class Story {
         s = shot().see(1.8f, 7.5f, 3.6f, 0, 6.9f, 0).secs(4).say("", "They waited one hour. Two. Bo played the song, all the way through."); s.who("bo", .4f, .6f, 15, "look").hold(1); s.who("nell", -.5f, .5f, 10, "sit").sad(.5f); s.who("captain", -1.6f, -.9f, 10, ""); crowd(s, 1.8f, -2, 0, 5, "", 0);
         on(7); s = shot().see(-20, 9, -10, 3, 3, 16).to(-26, 12, -14, 3, 3, 18).sea(2.2f).secs(4.6f).say("", "After six hours the sea came home. By itself. And it lifted the ships, very gently."); s.who("nell", 0, 1.6f, 0, "").joy(.6f); s.who("captain", 1.3f, .8f, 0, "wave").joy(1); crowd(s, 1.2f, -1, 0, 6, "cheer", 0);
         on(53); if (e == 3) { s = shot().see(-5, 9.4f, -5, .4f, 5.8f, 8).to(-6, 10.6f, -6.4f, .4f, 5.8f, 8).sea(5.2f).fx(GLOW, -5, 7, 14, 1, 7, 18, 6, 7, 14).great(Great.WAIT, 0).secs(5).say("", "With it came everybody she had set free. They carried the last ships in on their backs."); s.who("nell", -2f, 2.4f, 0, "wave").joy(1); s.who("bo", -1.1f, 2.6f, 0, "wave").joy(1);
-            if (gone > 0) { s = shot().see(-5, 9.4f, -5, .4f, 5.8f, 8).to(-4, 8.4f, -4, .4f, 5.8f, 7).sea(5.2f).secs(5).say(CAP, "There! " + (gone == 1 ? "The one we lost" : "All those we lost") + "! It put them down. It did not drop them."); s.who("nell", -2f, 2.4f, 0, "wave").joy(1); s.who("captain", -1.1f, 2.0f, 0, "wave").joy(1); for (int i = 0; i < Math.min(9, gone); i++) s.who("p" + (20 + i), -2 + i * 1.0f, 9 + (i * 5 % 4) * 1.4f, 180, i % 2 == 0 ? "wave" : "").to(-1 + i * .8f, 5.4f + (i * 5 % 4) * .9f, .9f).at(5.0f).joy(1); } }
+            if (gone > 0) { s = shot().see(-2.2f, 8.2f, -3.2f, .3f, 6.7f, 1.4f).to(-1.6f, 7.9f, -2.2f, .3f, 6.7f, 1.4f).sea(5.2f).secs(5.4f).say("", "And on the quay lay a cap, a shoe, a pipe: something from everybody they had lost. It had put them down. It had not dropped them."); s.who("captain", .5f, .9f, 10, "look").sad(1); s.who("nell", -.7f, .7f, 20, "look").sad(1); crowd(s, 1.8f, -1.2f, 0, 5, "look", 0); } }
         else names(v, gone);
-        face("captain", CAP, number(e == 3 ? all + gone : all) + ". And you.").joy(1);
+        face("captain", CAP, number(all) + ". And you.").joy(1);
         face("cook", COOK, "And the pot.").joy(1); last().secs(1.8f);
         s = shot().see(-1.2f, 7.5f, -2.0f, .1f, 6.8f, 2).to(-1.8f, 8.2f, -4.4f, .1f, 6.6f, 3).sea(5.2f).secs(5).say("", "Since that day it goes away and comes back, twice a day, all over the world."); s.who("nell", -.3f, 1.4f, 0, "sit").joy(.5f); s.who("bo", .5f, 1.4f, 0, "sit").joy(.6f);
         if (e == 1) { eye("It comes to look at us. It is not quite sure of us yet."); }

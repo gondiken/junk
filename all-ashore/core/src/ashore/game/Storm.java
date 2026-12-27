@@ -23,7 +23,7 @@ final class Storm {
     void sky(float dt, float sign, float glitch) {
         int sd = tick(); pt.tear = 0; pt.ghost = -1; float H = h.high; level = 1e9f; for (Blow b : blows) {
             b.t += dt; if (quiet || b.t > 2) continue; if (b.kind == BIG || b.kind == HURT) { float f = b.kind == BIG ? 1 : .8f; if (b.t < .09f * f) pt.duo = 3; else if (b.t < .17f * f) pt.duo = 1; }
-            if (flood && b.kind == BIG && b.t > .17f && b.strong > .6f) level = Math.min(level, H * env(b.t, 0, .59f, .12f, .31f, .35f, .45f, .8f, .70f, 1.5f, .9f, 1.9f, 1.05f)); if (flood && b.kind == HURT && b.t > .14f) level = Math.min(level, H * env(b.t, 0, .75f, .2f, .5f, .5f, .75f, .9f, 1.05f)); }
+            if (flood && b.kind == BIG && b.t > .17f && b.strong > .6f) level = Math.min(level, H * env(b.t, 0, .59f, .12f, .31f, .35f, .45f, .8f, .70f, 1.5f, .9f, 1.9f, 1.05f)); }
         float mark = level; if (sign > 0 && !quiet) { int k = sd / 2; if (V.hash(k * 1.7) < .12f + .33f * sign) level = Math.min(level, H * (1.0f - .33f * sign - .12f * V.hash(k * 3.1))); }
         only = level < mark; if (level < H && !only) pt.ghost = level; if (!quiet && glitch > .4f && sd % 3 != 1) pt.tear = .0045f * glitch;
     }
