@@ -11,7 +11,7 @@ public final class Show implements Duel.Ear {
     public Duel duel; public Face you, foe; public Rival rival; private final Stage st; private final Sound sound; private final Platform phone; public boolean shakes = true;
     /** Seconds since the last cheek was cleared; the pace of time; how bright a flash is. */
     /** Where it takes place: 1 to 4 on the road, 0 anywhere. */ public int place;
-    public float overFor, pace = 1, pale; private float slowFor, slowTo = 1, shake, clock; public boolean words = true;
+    public float overFor, pace = 1, pale; private float slowFor, slowTo = 1, shake, clock; public boolean words = true, lesson;
 
     // what flies about and what sticks
     private static final class Bit { float x, y, z, vx, vy, vz, size, life, turn, spin; int c; String shape; }
@@ -45,7 +45,7 @@ public final class Show implements Duel.Ear {
     }
     private void slow(float to, float seconds) { slowTo = to; slowFor = seconds; }
     public void say(String t, float x, float y, int c) { if (!words) return; for (int k = said.size() - 1; k >= 0; k--) { Word o = said.get(k); if (o.age < .9f && Math.abs(o.y - y) < .4f && Math.abs(o.x - x) < 1.6f) { if (o.t.equals(t)) said.remove(k); else y = o.y + .42f; } } Word w = new Word(); w.t = t; w.x = x; w.y = y; w.c = c; said.add(w); if (said.size() > 4) said.remove(0); }
-    private static final String[] WHY = {"Too late!", "Too early!", "Cheeks full!", "Too hot!", "Tap to catch!", "Crying!"};
+    private static final String[] WHY = {"Too late!", "Too early!", "Cheeks full!", "Too hot!", "Didn't tap!", "Crying!"};
 
     public void on(int what, int side, int i, float x, float y, float z) {
         Face f = side == 0 ? you : foe; Mood m = mood[side], o = mood[1 - side]; float pan = V.clamp(x * .4f, -.6f, .6f), voice = voice(side); boolean mine = side == 0;
@@ -55,7 +55,7 @@ public final class Show implements Duel.Ear {
             case Duel.OFF: {
                 f.worn[i] = null; f.loose[i] = 0; m.shock = 1.1f; m.part = i; o.laugh = .9f; o.glad = 1; int c = PART_JUICE[Part.group(i)]; spray(x, y, z, c, 12, 3.2f, .085f, "drop"); spray(x, y, z, 0xffffff, 6, 2.6f, .10f, "bit"); stick(side, -1, x, y, c, .16f); shake = Math.max(shake, .16f); slow(.28f, mine ? .30f : .38f); pale = .25f;
                 sound.play(mine ? "offmine" : "off", .85f, pan, 1, 0); sound.play(mine ? "gasp" : "scream", .45f, pan, voice, .05f); phone(1); for (int k = 0; k < spots.size(); k++) if (spots.get(k).side == side && spots.get(k).slot == i) spots.remove(k--);
-                if (mine) say(WHY[duel.lastWhy], you.x, you.y + 1.0f, 0xffe9b0); break; }
+                if (mine && !lesson) say(WHY[duel.lastWhy], you.x, you.y + 1.0f, 0xffe9b0); break; }
             case Duel.CAUGHT: m.chew = .45f; m.gulp = 1; f.jolt(2.4f); spray(x, y, z, JUICE[i], 5, 1.5f, .05f, "drop"); sound.play("chomp", mine ? .8f : .6f, pan, vary() * (mine ? 1.1f : .9f), 0); sound.play("gulp", .45f, pan, vary(), .14f); if (mine) phone(.4f); break;
             case Duel.WORN: m.glad = 1.6f; m.laugh = 1.3f; m.chew = 0; f.jolt(3); dress(); f.push(i, 0, 0, -9, 6); ring(x, y, z); sound.play("wear", .85f, pan, 1, 0); if (mine) { say("Got your " + THING[Part.group(i)] + "!", you.x + .2f, you.y + 1.05f, 0xfff27a); phone(.7f); } sound.play("laugh", .40f, pan, voice, .12f); break;
             case Duel.CLACK: f.jolt(1.6f); m.chew = .12f; sound.play("clack", .45f, pan, vary(), 0); break;
@@ -73,6 +73,7 @@ public final class Show implements Duel.Ear {
             case Duel.BACK: spray(x, y, z, 0xfff27a, 12, 2.6f, .06f, "drop"); say("Back to you!", x, y, 0xfff27a); sound.play("bat", .7f, pan, 1.1f, 0); phone(.5f); break;
             case Duel.SOFT: spray(x, y, z, 0x3a8a30, 9, 2f, .08f, "bit"); f.push(0, 2, 3, 0, 4); sound.play("soft", .6f, pan, vary(), 0); break;
             case Duel.MEND: { f.push(i, 0, 2, 0, 3); sound.play("heal", .3f, pan, 1, 0); f.place(i, w); M.at(f.base, w[0], w[1], w[2] - .3f, q); spray(q[0], q[1], q[2], 0xa8f040, 6, 1.4f, .05f, "drop"); say("+1", q[0], q[1] + .1f, 0xb8f850); break; }
+            case Duel.HASTE: say("Losing patience!", foe.x, foe.y + .9f, 0xff9a50); m.shock = 0; foe.jolt(2); sound.play("burp", .5f, pan, voice * .7f, 0); break;
             case Duel.TICKLE: say("Ah… ah…", you.x + .1f, you.y + .9f, 0xfffaf0); say("Ah… ah…", foe.x, foe.y + .9f, 0xfffaf0); sound.play("gasp", .5f, 0, .8f, 0); break;
             case Duel.CHOKE: spray(x, y, z, JUICE[i], 6, 2, .06f, "drop"); sound.play("cough", .6f, pan, voice, 0); break;
             case Duel.POSE: sound.play(rival.trick == Duel.SINGER ? "yawn" : rival.trick == Duel.VAIN ? "kiss" : "laugh", .4f, pan, voice, 0); break;
@@ -107,6 +108,7 @@ public final class Show implements Duel.Ear {
     public void step(float dt) {
         if (slowFor > 0) { slowFor -= dt; pace += (slowTo - pace) * Math.min(1, dt * 30); } else pace += (1 - pace) * Math.min(1, dt * 7); float d = dt * pace * hold; clock += dt; rest += d; while (rest >= Duel.STEP) { rest -= Duel.STEP; duel.step(); }
         if (duel.over >= 0) overFor += dt; shake *= (float) Math.exp(-dt * 9); pale *= (float) Math.exp(-dt * 8); float s = shakes ? shake : 0; st.shakeX = s * V.sin(clock * 71); st.shakeY = s * V.sin(clock * 83 + 1);
+        if (d > 0) { swing += ((duel.foe.x() - before) / d - swing) * Math.min(1, d * 20); before = duel.foe.x(); }
         air(d); dress(); feel(d); you.step(Math.max(d, .001f)); foe.step(Math.max(d, .001f));
         for (int i = bits.size() - 1; i >= 0; i--) { Bit b = bits.get(i); b.life -= d; if (b.life <= 0 || b.y < -4.6f) { bits.remove(i); continue; } b.vy -= 8.5f * d; b.x += b.vx * d; b.y += b.vy * d; b.z += b.vz * d; b.turn += b.spin * d; if (b.z < -6) b.vz = 0; }
         for (int i = spots.size() - 1; i >= 0; i--) { Spot q = spots.get(i); q.age += d; if (q.age > .3f) q.run += d * .05f * q.size * 4; if (q.age > 7) spots.remove(i); }
@@ -156,7 +158,7 @@ public final class Show implements Duel.Ear {
             case Duel.POSING: lid = .32f; smile = 1; brow = .7f; slant = -.2f; pitch = -.18f; yaw = .30f * V.sin(clock * 2.2f); roll = .14f * V.sin(clock * 2.2f); if (rival.trick == Duel.SINGER) open = 1; break; default:
         }
         if (m.chew > 0) { open = m.chew > .34f ? 0 : .2f * Math.abs(V.sin(m.chew * 24)); smile = .6f; } if (m.spitting > 0) { pucker = .85f; open = .25f; pitch += .14f; lid = .6f; }
-        if (duel.rage > 0) { slant = 1; stare = .8f; roll += .02f * V.sin(clock * 47); } if (duel.shut) { lid = 0; smile = -.3f; pucker = .5f; bulge = 0; }
+        if (duel.haste() > 0) { slant = Math.max(slant, .5f + .5f * duel.haste()); roll += .012f * duel.haste() * V.sin(clock * 39); } if (duel.rage > 0) { slant = 1; stare = .8f; roll += .02f * V.sin(clock * 47); } if (duel.shut) { lid = 0; smile = -.3f; pucker = .5f; bulge = 0; }
         if (m.wince > 0) { if (m.winceAt == 1) f.lidL = 0; lid = .15f; slant = .4f; smile = -.6f; } if (m.laugh > 0 && duel.state == Duel.REST) { open = .5f + .35f * V.sin(clock * 20); smile = 1; pitch = -.16f; lid = .4f; brow = .6f; slant = -.2f; }
         if (m.shock > 0) { open = .95f; stare = 1.25f; brow = 1; slant = -.6f; lid = 1.2f; smile = -.7f; if (m.part >= 0 && m.part < 6) { f.gazeX = V.clamp(s.slotX(m.part) * .7f, -.6f, .6f); f.gazeY = V.clamp(s.slotY(m.part) * .4f - .1f, -.5f, .5f); } } if (s.stun > 0 && m.shock <= 0) { open = .4f; f.gazeX = .3f * V.sin(clock * 11); f.gazeY = .3f * V.cos(clock * 11); lid = .7f; }
         if (s.cry > 0) { lid = .4f; slant = -.9f; smile = -.9f; tears(f, d); } if (s.burn > 0) { open = 1; f.tongue = 1; lid = 1.2f; } else f.tongue = duel.state == Duel.POSING && rival.trick == 0 ? .6f : 0; if (s.sneeze > 0) { lid = 0; open = .9f; pitch = -.5f + 1.0f * V.step(.7f, .4f, s.sneeze); }
@@ -196,11 +198,11 @@ public final class Show implements Duel.Ear {
     public void signs(Print p) {
         if (duel.over < 0) {
             Side s = duel.you; int room = s.room(); boolean full = s.full(); for (int i = 0; i < room; i++) { slot(i); px(w[0], w[1], w[2]); p.ring(w[0], w[1], 50, 7, full ? 0xffd23a : 0xffffff, full ? .75f + .25f * V.sin(clock * 9) : i < s.store.size() ? .8f : .42f, 1); }
-            Shot c = duel.coming(1.05f); if (c != null && !duel.asleep) {
+            Shot c = duel.coming(1.05f); if (c != null) {
                 boolean good = c.part != null || !(c.hot && !strong() || full); float l = Math.max(0, c.left()); you.mouth(q); px(q[0], q[1], q[2]); float x = w[0], y = w[1]; boolean now = l < duel.window(); int col = !good ? 0x1a0410 : now ? 0xfff040 : 0xffffff; float in = V.step(1.05f, .75f, l);
                 p.ring(x, y, 92, now && good ? 12 : 6, col, .55f * in, 1); p.ring(x, y, 92 + l * 230, now && good ? 14 : 8, col, .9f * in, 1); if (!good) { p.ring(x, y, 106, 6, 0xffffff, .9f * in, 1); for (int k = -1; k <= 1; k += 2) { p.box(x, y, 176, 34, 17, 0x1a0410, .9f * in, 0, 0, 0, k * .785f); p.box(x, y, 160, 16, 8, 0xffffff, in, 0, 0, 0, k * .785f); } } }
             // the last ones are shown: nobody should have to search
-            if (duel.foe.count() <= 2 && !duel.asleep) for (int i = 0; i < 7; i++) if (duel.foe.worn[i] != null && (i != Part.TEETH || duel.lastTeeth())) { float u = clock * 1.4f - (float) Math.floor(clock * 1.4f); foe.where(i, q); px(q[0], q[1] + (i == 0 ? .35f : 0), q[2]); p.ring(w[0], w[1], 150 - 60 * u, 8, 0xfff27a, .75f * (1 - Math.abs(2 * u - 1)), 1); }
+            if (duel.foe.count() <= 2 && !duel.asleep) for (int i = 0; i < 7; i++) if (duel.foe.worn[i] != null && (i != Part.TEETH || duel.lastTeeth())) { float u = clock * 1.4f - (float) Math.floor(clock * 1.4f); foe.where(i, q); px(q[0], q[1] + (i == 0 ? .35f : 0), q[2]); { float a = 1 - Math.abs(2 * u - 1); p.ring(w[0], w[1], 150 - 60 * u, 20, 0x3a0612, .45f * a, 1); p.ring(w[0], w[1], 150 - 60 * u, 11, 0xfff27a, a, 1); } }
             if (duel.tight(duel.foe) && !duel.asleep && !duel.shut) badge(p, foe.x + 1.45f, foe.y + 1.0f, "×2"); if (full) badge(p, duel.you.homeX + 1.15f, duel.you.homeY + .05f, "×2");
         }
         if (rival.twist > 0 && duel.over < 0) sign(p, 500, top + 176); dots(p, duel.foe, 500, top + 118); px(duel.you.homeX, duel.you.homeY - 1.1f, -4.0f); dots(p, duel.you, w[0], Math.min(p.tall() - 42, w[1] + 40));
@@ -209,12 +211,12 @@ public final class Show implements Duel.Ear {
     }
     /** What is different here: which way the wind blows, when the pepper comes. */
     private void sign(Print p, float x, float y) {
-        float g = duel.gust(), s = duel.pepper(); if (Math.abs(g) > .1f) { for (int i = 0; i < 3; i++) { float u = clock * 1.5f + i / 3f; u -= (float) Math.floor(u); float d = Math.signum(g), a = x + d * (u - .5f) * 200; for (int k = -1; k <= 1; k += 2) p.box(a, y + 10 + k * 13, 38, 13, 6, 0xfffaf0, .95f * V.step(0, .25f, u) * V.step(1, .75f, u), 0x3a0612, 3, 0, d * k * -.785f); } }
+        float g = duel.gust(), s = duel.pepper(); if (Math.abs(g) > .1f) { for (int i = 0; i < 3; i++) { float u = clock * 1.5f + i / 3f; u -= (float) Math.floor(u); float d = Math.signum(g), a = x + d * (u - .5f) * 330; for (int k = -1; k <= 1; k += 2) p.box(a, y + 24 + k * 21, 62, 21, 10, 0xfffaf0, .95f * V.step(0, .25f, u) * V.step(1, .75f, u), 0x3a0612, 5, 0, d * k * -.785f); } }
         else if (s < 90) { p.box(x, y + 8, 300, 26, 13, 0x2a0410, .6f, 0xfffaf0, 4, 0, 0); float l = Math.max(24, 290 * (1 - s / 9f)); p.box(x - 145 + l / 2, y + 8, l, 16, 8, s < 2 ? 0xffc81e : 0xfffaf0, 1, 0, 0, 0, 0); }
     }
     /** How much of the top is hidden by the phone's camera. */
     public float top;
-    private void badge(Print p, float x, float y, String t) { px(x, y, -1); float k = 1 + .07f * V.sin(clock * 11); p.oval(w[0], w[1], 150 * k, 118 * k, 0xffc81e, 1, 0xffffff, 9, .8f, -.16f); p.text(Print.BIG, t, w[0], w[1] + 26 * k, 74 * k, .5f, 0x8a1010, 1, 0, 0, 0, -.16f); }
+    private void badge(Print p, float x, float y, String t) { px(x, y, -1); w[0] = Math.min(w[0], 905); float k = 1 + .07f * V.sin(clock * 11); p.oval(w[0], w[1], 150 * k, 118 * k, 0xffc81e, 1, 0xffffff, 9, .8f, -.16f); p.text(Print.BIG, t, w[0], w[1] + 26 * k, 74 * k, .5f, 0x8a1010, 1, 0, 0, 0, -.16f); }
     /** Seven dots: what somebody still wears; golden is what was taken from the other. */
     private void dots(Print p, Side s, float x, float y) { for (int i = 0; i < 7; i++) { Part q = s.worn[ORDER[i]]; float a = x + (i - 3) * 50; if (q == null) p.oval(a, y, 24, 24, 0x200610, .45f, 0, 0, 0, 0); else p.oval(a, y, 40, 40, q.stolen ? 0xffc81e : s.id == 0 ? 0x9ad62a : 0xff6a4a, 1, 0xffffff, 4, .6f, 0); } }
     private static final int[] ORDER = {0, 1, 2, 3, 4, 5, 6};
@@ -222,18 +224,24 @@ public final class Show implements Duel.Ear {
     // ---- the finger ----------------------------------------------------------------------------------------------------------------
     private final float[] g = new float[2];
     /** Where a swipe from a to b (dots of the screen) will land, on the sheet of the rival's face. */
-    public float[] aim(float ax, float ay, float bx, float by) {
-        st.sheet(bx, by, -.85f, g); float x = g[0], y = g[1]; st.sheet(ax, ay, -.85f, g); float dx = x - g[0], dy = y - g[1], l = V.hyp(dx, dy) + 1e-4f; dx /= l; dy /= l; Side f = duel.foe;
+    public float[] aim(float ax, float ay, float bx, float by) { return aim(ax, ay, bx, by, .42f); }
+    /** What moves while the food flies is reckoned in: a finger that leads by the right amount hits, one that points straight at it doesn't. */
+    public float[] aim(float ax, float ay, float bx, float by, float fly) {
+        float off = -duel.gust() * fly + (rival.twist == Duel.SWING ? swing * fly : 0), slack = rival.twist == Duel.WIND_BLOWS || rival.twist == Duel.SWING ? .24f : .38f; float[] t = aimAt(ax, ay, bx, by, off, slack); if (t[2] > 0) t[0] += off; return t;
+    }
+    private float swing, before;
+    private float[] aimAt(float ax, float ay, float bx, float by, float off, float slack) {
+        st.sheet(bx, by, -.85f, g); float x0 = g[0], x = g[0] - off, y = g[1]; st.sheet(ax, ay, -.85f, g); float dx = x0 - g[0], dy = y - g[1], l = V.hyp(dx, dy) + 1e-4f; dx /= l; dy /= l; Side f = duel.foe;
         // something of yours, or something hot, can be shot out of the air
-        if (duel.lastTeeth() && Math.abs(x - f.x()) < 1.1f && y > f.y() - 1.6f) return new float[]{f.x(), f.y() + f.slotY(Part.TEETH)};
-        Shot best = null; float near = .55f; for (Shot h : duel.air) if (h.part != null ? h.from == 0 : h.from == 1 && h.left() > .25f && (h.hot || Food.hard(h.food))) { float d = V.hyp(h.sx() - x, h.sy() - y) + (h.part == null ? .1f : 0); if (d < near) { near = d; best = h; } }
-        if (best != null) { float u = Math.min(1, (best.t + .16f) / best.time), k = 4 * u * (1 - u), z = best.z0 + (best.z1 - best.z0) * u - best.arc * k, v = 13.2f / (13.2f + z); return new float[]{(best.x0 + (best.x1 - best.x0) * u + best.bend * k) * v, .35f + (best.y0 + (best.y1 - best.y0) * u + best.lob * k - .35f) * v}; }
+        if (duel.lastTeeth() && Math.abs(x - f.x()) < 1.1f && y > f.y() - 1.6f) return new float[]{f.x(), f.y() + f.slotY(Part.TEETH), 1};
+        Shot best = null; float near = .55f; for (Shot h : duel.air) if (h.part != null ? h.from == 0 : h.from == 1 && h.left() > .25f && (h.hot || Food.hard(h.food))) { float d = V.hyp(h.sx() - x0, h.sy() - y) + (h.part == null ? .1f : 0); if (d < near) { near = d; best = h; } }
+        if (best != null) { float u = Math.min(1, (best.t + .16f) / best.time), k = 4 * u * (1 - u), z = best.z0 + (best.z1 - best.z0) * u - best.arc * k, v = 13.2f / (13.2f + z); return new float[]{(best.x0 + (best.x1 - best.x0) * u + best.bend * k) * v, .35f + (best.y0 + (best.y1 - best.y0) * u + best.lob * k - .35f) * v, 0}; }
         if (y < f.y() - 1.35f) { // a short flick goes on in its direction to what it points at
-            float bestA = .42f; int at = -1; for (int s = 0; s < 6; s++) if (f.worn[s] != null) { float u = f.x() + f.slotX(s) - g[0], v = f.y() + f.slotY(s) - g[1], a = Math.abs(V.turn((float) (Math.atan2(u, v) - Math.atan2(dx, dy)))); if (a < bestA) { bestA = a; at = s; } } if (at >= 0) return new float[]{f.x() + f.slotX(at), f.y() + f.slotY(at)}; float k = (f.y() - .2f - g[1]) / Math.max(.2f, dy); return new float[]{g[0] + dx * k, g[1] + dy * k}; }
+            float bestA = .42f; int at = -1; for (int s = 0; s < 6; s++) if (f.worn[s] != null) { float u = f.x() + f.slotX(s) + off - g[0], v = f.y() + f.slotY(s) - g[1], a = Math.abs(V.turn((float) (Math.atan2(u, v) - Math.atan2(dx, dy)))); if (a < bestA) { bestA = a; at = s; } } if (at >= 0) return new float[]{f.x() + f.slotX(at), f.y() + f.slotY(at), 1}; float k = (f.y() - .2f - g[1]) / Math.max(.2f, dy); return new float[]{g[0] + dx * k, g[1] + dy * k, 0}; }
         // a finger is wide: what lies right beside the point is meant
-        int at = f.at(x, y, duel.gapes(f)); if (at < 0) { float bd = .38f; for (int s = 0; s < 6; s++) if (f.worn[s] != null) { float u = f.x() + f.slotX(s) - x, v = f.y() + f.slotY(s) - y, d = V.hyp(u, v) - f.reach(s); if (d < bd) { bd = d; at = s; } } if (at >= 0) return new float[]{f.x() + f.slotX(at), f.y() + f.slotY(at)}; }
-        return new float[]{x, y};
+        int at = f.at(x, y, duel.gapes(f)); if (at < 0) { float bd = slack; for (int s = 0; s < 6; s++) if (f.worn[s] != null) { float u = f.x() + f.slotX(s) - x, v = f.y() + f.slotY(s) - y, d = V.hyp(u, v) - f.reach(s); if (d < bd) { bd = d; at = s; } } if (at >= 0) return new float[]{f.x() + f.slotX(at), f.y() + f.slotY(at), 1}; }
+        return new float[]{x0, y, 0};
     }
     /** Small pips along the way that food will take. */
-    public void path(Print p, float[] t, float bend) { Side s = duel.you; float x0 = s.x(), y0 = s.y() + s.head.mouthY * s.size, z0 = s.z - 1.2f * s.size; for (int i = 2; i <= 9; i++) { float u = i / 9f, k = 4 * u * (1 - u); px(x0 + (t[0] - x0) * u + bend * k, y0 + (t[1] - y0) * u + .4f * k, z0 + (-.85f - z0) * u - 1.4f * k); p.oval(w[0], w[1], 13 + 7 * (1 - u), 13 + 7 * (1 - u), 0xffffff, .75f, 0, 0, 0, 0); } p.ring(w[0], w[1], 34, 7, 0xffffff, .9f, 1); }
+    public void path(Print p, float[] t, float bend) { t[0] += duel.gust() * .42f; Side s = duel.you; float x0 = s.x(), y0 = s.y() + s.head.mouthY * s.size, z0 = s.z - 1.2f * s.size; for (int i = 2; i <= 9; i++) { float u = i / 9f, k = 4 * u * (1 - u); px(x0 + (t[0] - x0) * u + bend * k, y0 + (t[1] - y0) * u + .4f * k, z0 + (-.85f - z0) * u - 1.4f * k); p.oval(w[0], w[1], 13 + 7 * (1 - u), 13 + 7 * (1 - u), 0xffffff, .75f, 0, 0, 0, 0); } p.ring(w[0], w[1], 34, 7, 0xffffff, .9f, 1); }
 }

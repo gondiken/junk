@@ -12,7 +12,7 @@ public final class Rival {
     /** Whom it aims at: 0 one after the other, 1 what was taken from it, 2 the loosest, 3 cheeks that are full, else the loosest. */
     public int aims;
     /** What is different about this duel, for both: see Rivals.TWIST. */
-    public int twist;
+    public int twist; public boolean endless;
     /** How much tougher your parts are, in the very first duels. */
     public int mercy;
     /** Its colours: the wall's corners, ring, middle, and pattern. */

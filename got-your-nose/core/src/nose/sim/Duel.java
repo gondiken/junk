@@ -10,7 +10,7 @@ import java.util.List;
 public final class Duel {
     public static final float STEP = 1 / 120f;
     // what happens, told to whoever listens: side, slot or food, place
-    public static final int SPIT = 0, HIT = 1, OFF = 2, CAUGHT = 3, WORN = 4, CLACK = 5, FULL = 6, CLASH = 7, MISS = 8, SKIN = 9, LOAD = 10, SPILL = 11, BURN = 12, CRY = 13, SNEEZE = 14, POP = 15, MUSH = 16, BACK = 17, SOFT = 18, MEND = 19, CHOKE = 20, OVER = 21, WIND = 22, POSE = 23, DROPPED = 24, RAGE = 25, LAYER = 26, BAT = 27, LATE = 28, DUCK = 29, SHUT = 30, HARD = 31, TICKLE = 32;
+    public static final int SPIT = 0, HIT = 1, OFF = 2, CAUGHT = 3, WORN = 4, CLACK = 5, FULL = 6, CLASH = 7, MISS = 8, SKIN = 9, LOAD = 10, SPILL = 11, BURN = 12, CRY = 13, SNEEZE = 14, POP = 15, MUSH = 16, BACK = 17, SOFT = 18, MEND = 19, CHOKE = 20, OVER = 21, WIND = 22, POSE = 23, DROPPED = 24, RAGE = 25, LAYER = 26, BAT = 27, LATE = 28, DUCK = 29, SHUT = 30, HARD = 31, TICKLE = 32, HASTE = 33;
     public interface Ear { void on(int what, int side, int i, float x, float y, float z); }
 
     public final Side you, foe; public final Rival rival; public final List<Shot> air = new ArrayList<Shot>(); public Ear ear;
@@ -18,6 +18,8 @@ public final class Duel {
     /** Why each part of yours was lost, by slot: see the numbers of WHY. */
     public static final int LATE_TAP = 0, EARLY_TAP = 1, WAS_FULL = 2, NOT_FOOD = 3, NO_TAP = 4, CRYING = 5;
     public final int[] why = new int[6]; public int lastWhy = NO_TAP; private float lastClack = -9;
+    /** The very last part of the rival, which falls into your lap; -1 before. */
+    public int trophy = -1;
     /** Hits on the rival while it couldn't catch, and food of yours that it caught. */
     public int goldHits, fed, tries;
     /** For lessons: the rival does nothing by itself, or can't be hurt. */
@@ -34,7 +36,7 @@ public final class Duel {
     // ---- what is different in some duels ------------------------------------------------------------------------------------
     public static final int WIND_BLOWS = 1, PEPPER = 2, SWING = 3, PALACE = 4; private static final float GUST = 5f, SHAKE = 9f, TICKLED = 1.6f; private boolean told;
     /** How far the wind carries what flies for a second: now one way, then the other, with a lull between. */
-    public float gust() { if (rival.twist != WIND_BLOWS) return 0; float u = time / GUST, f = u - (float) Math.floor(u), k = Math.min(1, Math.min(f, 1 - f) * 7); return ((int) u % 2 == 0 ? .95f : -.95f) * k; }
+    public float gust() { if (rival.twist != WIND_BLOWS) return 0; float u = time / GUST, f = u - (float) Math.floor(u), k = Math.min(1, Math.min(f, 1 - f) * 7); return ((int) u % 2 == 0 ? 1.5f : -1.5f) * k; }
     /** Seconds until the pepper makes both sneeze, or 99. */
     public float pepper() { return rival.twist != PEPPER ? 99 : SHAKE - time % SHAKE; }
     private void season() { float p = pepper(); if (p > SHAKE - .5f) { told = false; return; } if (p < TICKLED && !told) { told = true; say(TICKLE, you, 0, 0, 0, 0); } if (p <= STEP * 1.01f) for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.sneeze = k == 0 ? .7f : 1.2f; if (!s.store.isEmpty()) spill(s); if (s == foe) calm(); say(SNEEZE, s, 0, 0, 0, 0); } }
@@ -49,7 +51,7 @@ public final class Duel {
         else if (you.pipWait > 0) return false;
         else if (you.grapes > 0 && you.has(Part.GRAPES)) { you.grapes--; f = Food.GRAPE; you.pipWait = .5f; }
         else { f = Food.PIP; you.pipWait = you.has(Part.PEAS) ? .38f : .6f; }
-        x += gust() * fly; launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++;
+        x += gust() * fly * (you.has(Part.KIWI) ? .8f : 1); launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++;
         if (f == Food.PIP) { int more = you.has(Part.PITS) ? 2 : you.has(Part.STRAWBERRY) ? 1 : 0; for (int i = 0; i < more; i++) launch(you, f, 0, x + (i == 0 ? .16f : -.16f), y + .08f, fly * (you.has(Part.KIWI) ? .8f : 1) + .07f * (i + 1), bend, -1, false); }
         return true;
     }
@@ -74,7 +76,7 @@ public final class Duel {
         if (h.hot && !strong) { if (s == you) { h.gone = true; s.burn = 1.0f; say(BURN, s, h.food, h.x, h.y, h.z); lastWhy = NOT_FOOD; if (s.worn[Part.TEETH] != null) hurt(s, Part.TEETH, h, 2); } return false; }
         if (Food.hard(h.food) && s.worn[Part.TEETH] == null) { say(HARD, s, h.food, h.x, h.y, h.z); lastWhy = NOT_FOOD; return false; }
         if (s.full()) { say(FULL, s, h.food, h.x, h.y, h.z); if (s == you) { lastWhy = WAS_FULL; s.clack = .2f; } return false; }
-        h.gone = true; s.store.add(new int[]{h.food, s.worn[Part.TEETH] != null && s.worn[Part.TEETH].kind.id == Part.ALMOND ? 1 : 0}); s.caught++; say(CAUGHT, s, h.food, h.x, h.y, h.z); mend(s);
+        h.gone = true; s.store.add(new int[]{h.food, s.worn[Part.TEETH] != null && s.worn[Part.TEETH].kind.id == Part.ALMOND ? 1 : 0}); s.caught++; say(CAUGHT, s, h.food, h.x, h.y, h.z); mend(s); if (h.kept) mend(s);
         if (s.worn[Part.NOSE] != null && s.worn[Part.NOSE].kind.id == Part.GARLIC) { Side o = other(s); o.sneeze = .9f; if (!o.store.isEmpty()) spill(o); if (o == foe) calm(); say(SNEEZE, o, 0, 0, 0, 0); }
         return true;
     }
@@ -117,7 +119,7 @@ public final class Duel {
         if (h.part != null) { if (s == foe && over < 0) { boolean can = !s.full() && s.cry <= 0 && s.sneeze <= 0; if (can) { wear(s, h); return; } } say(DROPPED, s, h.slot, h.x, h.y, h.z); return; }
         if (s == foe) {
             if (shut) { say(SHUT, s, h.food, h.x, h.y, h.z); return; }
-            boolean can = !asleep && !busy() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
+            boolean can = !asleep && !busy() && !lastTeeth() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
             if (slot == -2) { say(MISS, s, h.food, h.x, h.y, h.z); return; }
             if (rival.trick == DODGER && !busy() && !s.full() && h.time > .40f && s.chew <= 0) { s.chew = .7f; lean = x > s.x() ? -1 : 1; say(DUCK, s, h.food, h.x, h.y, h.z); return; }
             if (can) { if (take(s, h)) { s.chew = rival.chews; fed++; return; } }
@@ -160,7 +162,7 @@ public final class Duel {
         else if (p.stolen) say(MUSH, s, p.kind.id, h.x, h.y, h.z); else fling(s, slot, p, false);
         s.stun = Math.max(s.stun, s == foe ? .75f : .3f);
         if (s == foe) { calm(); anger++; if (rival.trick == VAIN && slot == Part.HAIR || rival.trick == GRUMPY) { rage = 5; say(RAGE, s, 0, 0, 0, 0); } }
-        if (s.count() == 0) { over = o.id; say(OVER, o, 0, 0, 0, 0); }
+        if (s.count() == 0) { over = o.id; if (s == foe && !p.stolen) trophy = p.kind.id; say(OVER, o, 0, 0, 0, 0); }
     }
     private void spill(Side s) { say(SPILL, s, s.store.size(), 0, 0, 0); s.store.clear(); }
     private void choke(Side s) { if (!s.store.isEmpty()) spill(s); if (s == foe) calm(); s.stun = Math.max(s.stun, .55f); }
@@ -179,7 +181,9 @@ public final class Duel {
     /** Whether hitting it now can't fail: its cheeks are full or its mouth is busy with a volley. */
     public boolean golden() { return !shut && (state == LOADING || state == VOLLEY || state == POSING || foe.full() || foe.cry > 0 || foe.sneeze > 0); }
     private void calm() { state = REST; left = .7f; loaded = false; posing = false; inVolley = 0; next = -1; more = 0; }
-    private float pace() { return (rage > 0 ? .72f : 1) * (1 - .035f * Math.min(4, anger)); }
+    /** Nobody spits politely for ever: from IMPATIENT on the rival grows quicker, 0 to 1. A plan is over before that. */
+    public static final float IMPATIENT = 55; public float haste() { return rival.number < 4 && !rival.endless ? 0 : Math.max(0, Math.min(1, (time - IMPATIENT - (rival.number < 8 && !rival.endless ? 45 : 0)) / 35)); } private boolean hasty;
+    private float pace() { return (1 - .55f * haste()) * (rage > 0 ? .72f : 1) * (1 - .035f * Math.min(4, anger)); }
 
     private int pick() {
         Side y = you; int b = -1; if (rival.aims == 1) for (int s = 0; s < Part.SLOTS; s++) if (y.worn[s] != null && y.worn[s].stolen) return s;
@@ -218,7 +222,7 @@ public final class Duel {
 
     public void step() {
         float dt = STEP; time += dt; for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.pipWait -= dt; s.spitWait -= dt; s.clack -= dt; s.chew -= dt; s.cry -= dt; s.stun -= dt; s.sneeze -= dt; s.burn -= dt; s.gape -= dt; if (s.has(Part.LETTUCE)) { s.mend += dt; if (s.mend > 5) { s.mend = 0; mend(s); } } }
-        if (over < 0) { if (rival.twist == PEPPER && !asleep) season(); think(dt); }
+        if (over < 0) { if (rival.twist == PEPPER && !asleep) season(); if (haste() > 0 && !hasty) { hasty = true; say(HASTE, foe, 0, 0, 0, 0); } think(dt); }
         float a = rival.sway * (rage > 0 ? 1.4f : 1) * (posing ? .3f : state == LOADING ? .5f : 1); lean += -lean * 3f * dt; float tx = a * (float) Math.sin(time * rival.swayRate * 2) + lean * .55f, ty = a * .35f * (float) Math.sin(time * rival.swayRate * 3.1); foe.dx += (tx - foe.dx) * 6 * dt; foe.dy += (ty - foe.dy) * 6 * dt;
         for (int i = 0; i < air.size(); i++) { Shot h = air.get(i); if (!h.gone) h.step(dt); }
         // what meets in the air
