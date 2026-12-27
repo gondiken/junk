@@ -76,8 +76,8 @@ public final class App {
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 11) return;
-        save.put("rules", 11);
+        if (save.get("rules", 1) >= 12) return;
+        save.put("rules", 12);
         for (int l = 0; l < Moves.ALL; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }

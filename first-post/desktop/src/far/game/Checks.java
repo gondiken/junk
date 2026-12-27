@@ -37,7 +37,7 @@ public final class Checks {
             expect(m.story[l].length == (l % 10 == 9 ? 3 : 1), "move " + l + " has its parts");
             for (Move q : m.story[l]) { n++; whole(q, "move " + l); for (Gear.Shoe s : Gear.SHOES) if (Moves.play(q, q.way, s.boots).result != Field.GOAL) worse++; }
         }
-        if (part == 0) for (int t = 0; t < 3; t++) { expect(m.extra[t].size() >= 35, "tier " + t + " has " + m.extra[t].size()); for (Move q : m.extra[t]) { n++; whole(q, "extra " + t); if (App.mirror(q) == null) none++; } }
+        if (part == 0) for (int t = 0; t < 3; t++) { expect(m.extra[t].size() >= 35, "tier " + t + " has " + m.extra[t].size()); for (Move q : m.extra[t]) { n++; whole(q, "extra " + t + " number " + m.extra[t].indexOf(q)); if (App.mirror(q) == null) none++; } }
         System.out.println(n + " moves; " + none + " with no mirror image; stored ways that change with better boots: " + worse + " of " + Moves.ALL / 10 * 12 * Gear.SHOES.length);
         // Odd touches must always end, and end the same way twice.
         Random r = new Random(1);
@@ -94,14 +94,26 @@ public final class Checks {
     /** Draws the first touch of the stored way and keeps the finger down. */
     public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
 
-    /** Plays the rest of the stored way in the running app; for pictures. */
-    public static void finish(App a, Runnable frame) {
+    /** A pass that finds a team-mate with a flag, to see what the linesman makes of it; for pictures. */
+    public static void stray(App a) {
+        Play p = a.play;
+        for (int i = p.f.men.length - 1; i >= 0; i--) if (p.pre.offside(i)) for (int k = 0; k < 60; k++) {
+            Kick q = new Kick(p.at(i, 0) + k % 5 - 2, 0, p.at(i, 1) + k / 5 % 4 - 2, k / 20 * 1.5f - 1.5f, k % 2 == 0, false).snap();
+            Field f = p.f.ready();
+            f.choose(q);
+            if (f.judge(q) == Field.OFFSIDE) { p.play(q); return; }
+        }
+        System.out.println("no pass finds anybody offside");
+    }
+
+    /** Plays the rest of the stored way in the running app, or so many touches of it; for pictures. */
+    public static void finish(App a, int touches, Runnable frame) {
         Play p = a.play;
         int part = -1, at = 0;
-        for (int f = 0; f < 6000 && p.state != Play.DONE && p.state != Play.LOST; f++) {
+        for (int f = 0; f < 6000 && p.state != Play.DONE && p.state != Play.LOST && !(p.state == Play.AIM && p.t > 1.5f && at >= touches); f++) {
             frame.run();
             if (part != p.part) { part = p.part; at = 0; }
-            if (p.state == Play.AIM && p.t > 0.9f && at < p.parts[part].way.length) draw(p, p.parts[part].way[at++], a.world.cam, true);
+            if (p.state == Play.AIM && p.t > 0.9f && at < touches && at < p.parts[part].way.length) draw(p, p.parts[part].way[at++], a.world.cam, true);
         }
     }
 
@@ -123,6 +135,20 @@ public final class Checks {
         if (!cut) swing[kind] = Math.max(swing[kind], v);
         if (!cut && v > 5 && System.getProperty("say") != null) System.out.printf("swing %.1f kind %d state %d ball %.1f %.1f %.1f cam %.1f %.1f %.1f yaw %.2f pitch %.2f was %.2f %.2f%n", v, kind, p.state, p.shown(0), p.shown(1), p.shown(2), c.x, c.y, c.z, c.yaw, c.pitch, yaw, pitch);
         yaw = c.yaw; pitch = c.pitch; eyeX = c.x; eyeZ = c.z;
+    }
+
+    /** The offside line, and who has a flag, against where everybody is seen to stand while the pass is drawn. */
+    private static void aside(Play p, int l, int touch) {
+        float a = 1e9f, b = 1e9f;
+        for (int i = 0; i < p.f.men.length; i++) if (!p.f.men[i].ours) { float z = p.at(i, 1); if (z < a) { b = a; a = z; } else if (z < b) b = z; }
+        // A ball still rolling may carry the line on a little.
+        float line = Math.min(47, b), ball = p.shown(2);
+        expect(p.pre.level <= Math.min(line, ball) + 0.25f && (p.pre.level > line - 0.25f || p.pre.level > Math.min(ball, p.ballZ()) - 0.25f), "the offside line fits the picture: move " + l + " touch " + touch + " line " + p.pre.level + " rival " + line + " ball " + ball);
+        for (int i = 0; i < p.f.men.length; i++) if (p.f.men[i].ours && i != p.f.holder) {
+            boolean out = p.at(i, 1) < p.pre.level - 0.30f;
+            if (out && System.getProperty("aside") != null) System.out.printf("ASIDE level %d touch %d man %d by %.1f line %.1f ball %.1f,%.1f%n", l, touch, i, p.pre.level - p.at(i, 1), p.pre.level, p.ballX(), p.ballZ());
+            expect(out == p.pre.offside(i) || Math.abs(p.at(i, 1) - p.pre.level + 0.30f) < 0.25f, "whoever has a flag is seen beyond the line: move " + l + " touch " + touch + " man " + i + " by " + (p.pre.level - p.at(i, 1)));
+        }
     }
 
     /** Puts the camera at a place, turned and tilted; for pictures. */
@@ -166,6 +192,7 @@ public final class Checks {
                     float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
                     if (System.getProperty("frame") != null) System.out.printf("FRAME level %d part %d touch %d ball %.0f%% %.0f%% away %.1f at %.0f,%.0f to %.0f,%.0f%n", l, part, at, 100 * s[0] / w, 100 * s[1] / h, s[2], p.ballX(), p.ballZ(), k.tx, k.shot ? 0f : k.tz);
                     seen++;
+                    aside(p, l, at);
                     if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.printf("ball off screen in %d: %.0f %.0f%n", l, s[0], s[1]); }
                     // Nobody shoots from afar, so the goal only has to be there for a shot; and whoever is out of the picture has a mark on its edge.
                     if (!k.shot) {

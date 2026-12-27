@@ -74,7 +74,7 @@ public final class Field {
         meant = -1; moving = false; result = NONE; who = -1; step = settle = wind = late = 0; kick = null; free = held = false; over = 0;
         // A keeper who is still on the ground is still on the ground.
         diving = o.diving; parry = o.parry; kMan = o.kMan; kx = o.kx; kz = o.kz; kd = o.kd; kv = o.kv; kzTo = o.kzTo; tPush = o.tPush; tMeet = o.tMeet; upV = o.upV; phi = o.phi; land = o.land; tx = o.tx; ty = o.ty; tz = o.tz; leapt = o.leapt;
-        astray = o.astray; seen = o.seen;
+        astray = o.astray; seen = o.seen; called = o.called; level = o.level;
         headed = o.headed; going = o.going; crowd = o.crowd; soon = false; first1 = o.first1; trick = o.trick;
         if (first1) for (int i = 0; i < inX.length; i++) { inX[i] = o.inX[i]; inY[i] = o.inY[i]; inZ[i] = o.inZ[i]; }
     }
@@ -123,6 +123,7 @@ public final class Field {
         free = held = false;
         result = NONE;
         wind = lead();
+        call();
         Man h = men[holder];
         float dx = k.tx - ballX, dz = (k.shot ? 0 : k.tz) - ballZ, d = dist(dx, dz), power = Math.min(1, d / 34f + (k.shot ? 0.55f : 0));
         dx /= d; dz /= d;
@@ -241,6 +242,7 @@ public final class Field {
         float x = restX(), z = restZ();
         f.asked = copy();
         f.striker = holder;
+        f.call();
         f.stance();
         for (f.wind = lead(); f.wind > 0; f.wind--) { f.clock++; f.others(-1); if (!first1) f.roll(); }
         f.ballX = x; f.ballZ = z;
@@ -332,10 +334,8 @@ public final class Field {
         if (meant < 0 && !kick.shot) meant = nearest(kick.tx, kick.tz);
         touches++;
         dead = false;
-        drawn = line();
-        beyond = new boolean[men.length];
-        for (int i = 0; i < men.length; i++) beyond[i] = offside(i);
-        if (result == OFFSIDE) { strayX = men[who].x; strayZ = men[who].z; }
+        drawn = level; beyond = called; called = null;
+        if (result == OFFSIDE) { strayX = stoodX[who]; strayZ = stoodZ[who]; }
         bvx = bvz = 0;
         Man h = men[holder];
         // What they had planned for afterwards starts now.
@@ -473,7 +473,24 @@ public final class Field {
     }
 
     /** Whether somebody would be offside if the ball were played to them now. Level is not. */
-    public boolean offside(int i) { return men[i].ours && i != holder && men[i].z < line() - 0.30f; }
+    public boolean offside(int i) { return called != null ? called[i] : men[i].ours && i != holder && men[i].z < line() - 0.30f; }
+
+    /**
+     * Offside is judged at the moment a touch is asked for, not a few steps later when the boot meets the ball: that is the picture
+     * whoever draws the pass has before them, and the line, the flags and the players in it have to agree.
+     */
+    private void call() {
+        called = null;
+        boolean[] c = new boolean[men.length];
+        level = Math.min(line(), restZ());
+        stoodX = new float[men.length]; stoodZ = new float[men.length];
+        for (int i = 0; i < men.length; i++) { stoodX[i] = men[i].x; stoodZ[i] = men[i].z; c[i] = men[i].ours && i != holder && men[i].z < level - 0.30f; }
+        called = c;
+    }
+    private boolean[] called;
+    private float[] stoodX, stoodZ;
+    /** Where the line is for the touch being asked for. */
+    public float level;
 
     /** Where the line was when the ball was last played, and where whoever was beyond it stood. */
     public float drawn, strayX, strayZ;
@@ -492,11 +509,11 @@ public final class Field {
     /** Team-mates go for the ball closest to where the line was drawn to, between two steps of its flight. */
     private void mate(Flight f, int start, int stop) {
         who2 = -1;
-        float score = 1e9f, level = line() - 0.30f;
+        float score = 1e9f;
         for (int i = 0; i < men.length; i++) {
             Man m = men[i];
             if (!m.ours || i == holder || m.floor > 0) continue;
-            boolean off = m.z < level;
+            boolean off = offside(i);
             // One who is offside leaves it to the others if they can; and stays away from a ball coming back off the post.
             if (off && start > 6) continue;
             for (int t = start; t < stop; t++) {
@@ -545,7 +562,7 @@ public final class Field {
             Man m = men[i];
             if (m.ours || m.keeper || m.wall || m.beaten > t) continue;
             if (!gets(m, flight, t, dDelay * 0.8f, dSpeed, 0.55f)) continue;
-            float v = spring(m, i, t) + 0.20f;
+            float v = spring(m, i, t) + 0.17f;
             if (v > most) { most = v; best = i; }
         }
         return best;
@@ -1028,6 +1045,7 @@ public final class Field {
         result = LOOSE; who = -1; first1 = false; glance = slides = soon = false; dead = false;
         settle = 0;
         drawn = line(); beyond = new boolean[men.length];
+        for (int i = 0; i < men.length; i++) beyond[i] = men[i].ours && men[i].z < drawn - 0.30f;
         loose.x = ballX; loose.y = ballY; loose.z = ballZ; loose.vx = bvx; loose.vy = bvy; loose.vz = bvz; loose.turn = loose.rise = loose.roll = 0; loose.in = false;
         free = true; held = false;
         spilt();
@@ -1192,7 +1210,7 @@ public final class Field {
         // Nobody may gain from having been beyond the line when their side last played it.
         for (int i = 0; i < men.length; i++) {
             Man m = men[i];
-            stray[i] = m.ours && i != striker && m.z < drawn - 0.30f;
+            stray[i] = m.ours && i != striker && i < beyond.length && beyond[i];
             if (m.wall) { m.wall = false; m.hx = m.x; m.hz = m.z; m.think = 0; }
         }
         if (slides && who >= 0) men[who].beaten = 84;

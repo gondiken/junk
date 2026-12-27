@@ -203,7 +203,7 @@ public final class Flesh {
             One o = men[i];
             if (o.live) give(o, bones[i]);
             if (HABIT) o.habit.hold(bones[i]);
-            if (o.live || o.habit.changed) o.fit.hold(bones[i]);
+            if (o.live || o.habit.changed) o.fit.hold(bones[i]); else o.fit.feet(bones[i]);
             if (o.live) { if (o.loose > 0 && o.fit.changed > 1) stay(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
             o.shaken *= 0.945f;
             o.groggy = o.loose >= 1 ? 1 : o.groggy * 0.965f;
@@ -507,6 +507,14 @@ public final class Flesh {
             DVector3C a = b.getAngularVel();
             b.setAngularVel(a.get0() * 0.9, a.get1() * 0.9, a.get2() * 0.9);
         }
+    }
+
+    private final float[] ball = new float[3];
+    /** Keeps the ball with whoever has it in their arms or drops it onto their boot, once the bodies of a step are known. */
+    public void carry(far.sim.Reel r, int i, float[][] bones) {
+        int has = r.held(i), drops = r.drops(i);
+        if (has >= 0) { arms(has, bones[has], ball); r.carried(i, ball[0], ball[1], ball[2]); }
+        else if (drops >= 0) r.dropped(men[drops].offX, men[drops].offZ);
     }
 
     /** Into o: where a ball in both hands is, given somebody's bones. */

@@ -18,7 +18,7 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
 - A lost ball is not the end: defenders clear it when they are pressed and pass it when they are not, keepers punt or throw it out, and when it
   falls to your side the attack goes on (`core/src/far/sim/Field.java`, from `spill`).
 - Every story match has a score and a minute; giving the ball away can end in a goal at the other end.
-- Offside counts. An orange line shows where it lies while you draw, a pennant marks whoever is beyond it, and a linesman runs along; after an offside
+- Offside counts, judged from the picture in which the pass is drawn (`Field.call`). An orange line shows where it lies, a pennant on their head and a ring mark whoever is beyond it, and a linesman runs along; after an offside
   pass the game goes back to the moment it was played and looks along the line.
 - Players choose how to touch the ball (`core/src/far/sim/Touch.java`): fourteen places on either foot, from the laces over the inside and the
   outside to the heel and the sole, picked by where they are heading, where the ball is to go, how far, how high, with what bend and who is near.

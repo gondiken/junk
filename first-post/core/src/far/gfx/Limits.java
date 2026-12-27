@@ -132,6 +132,7 @@ public final class Limits {
     /** Brings every joint that is past its end back to it, limb by limb from the trunk outwards, and takes arms and legs out of the body. */
     public void hold(float[] m) {
         changed = 0;
+        for (int s = 0; s < 2; s++) for (int j = 0; j < LIMBS.length; j++) seat(m, j == 0 ? Body.PELVIS : LIMBS[j] - 1 + s * L, LIMBS[j] + s * L);
         free(m, Body.CHEST, Body.PELVIS, 1, BACK);
         free(m, Body.HEAD, Body.CHEST, 1, NECK);
         for (int s = 0; s < 2; s++) {
@@ -146,7 +147,23 @@ public final class Limits {
         for (int s = 0; s < 2; s++) wrist(m, s);
     }
 
-    private void feet(float[] m) {
+    private static final int[] LIMBS = {Body.THIGH, Body.SHIN, Body.FOOT, Body.UARM, Body.FARM, Body.HAND};
+    /** As far as a joint may come apart, in metres: less than anybody can see. */
+    private static final float LOOSE = 0.02f;
+
+    /** A limb knocked out of its joint goes back into it, with all that hangs on it. */
+    private void seat(float[] m, int up, int low) {
+        float g = gap(m, up, low);
+        if (g <= LOOSE) return;
+        changed = Math.max(changed, g * 100);
+        float[] r = b.rest[low];
+        spot(m, up, r, p0); spot(m, low, r, p1);
+        float k = 1 - LOOSE / g;
+        for (int j : BELOW[low]) for (int y = 0; y < 3; y++) m[j * 12 + y * 4 + 3] += (p0[y] - p1[y]) * k;
+    }
+
+    /** Only the feet, for somebody nothing else has touched. */
+    public void feet(float[] m) {
         for (int s = 0; s < 2; s++) {
             float d = s == 0 ? 1 : -1;
             free(m, Body.FOOT + s * L, Body.SHIN + s * L, d, ANKLE);

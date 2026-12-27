@@ -92,6 +92,11 @@ public final class Reel {
         ball[i * 3] = rules[i * 3] + gapX; ball[i * 3 + 1] = rules[i * 3 + 1] + (y - rules[i * 3 + 1]) * q; ball[i * 3 + 2] = rules[i * 3 + 2] + gapZ;
     }
 
+    /** Who is dropping the ball onto their own boot at a step, or -1. */
+    public int drops(int i) { return held >= 0 && i >= until && i <= until + 15 ? holds : -1; }
+    /** On its way down the ball comes to where whoever dropped it really is, x and z away from where the rules have them, so that the boot meets it. */
+    public void dropped(float x, float z) { gapX += (x - gapX) * 0.3f; gapZ += (z - gapZ) * 0.3f; }
+
     /**
      * How far from where the rules had it the ball last was in somebody's arms, because a fall had carried them there. It is let go and
      * kicked where they really are, and comes back to its reckoned way as it flies.

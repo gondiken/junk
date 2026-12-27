@@ -59,7 +59,7 @@ final class Dive {
             for (int k = 0; k < q.length; k++) falls[k] = q[k].fall;
             flesh.step(bones, falls);
             int has = r.held(i);
-            if (has >= 0) { flesh.arms(has, bones[has], arms); r.carried(i, arms[0], arms[1], arms[2]); bx = r.ball(i, 0); by = r.ball(i, 1); bz = r.ball(i, 2); }
+            flesh.carry(r, i, bones); if (has >= 0) { bx = r.ball(i, 0); by = r.ball(i, 1); bz = r.ball(i, 2); }
             int kick = 0; for (Act c : r.acts) if (c.kind == Act.KICK || c.kind == Act.HEAD) kick = c.at;
             if (AT >= 0) kick = AT;
             if (i < first + kick || (i - first - kick) % every != 0) continue;
