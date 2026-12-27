@@ -25,7 +25,7 @@ public final class Robots {
             if (h.catches && c != null && c.number != planned) { planned = c.number; boolean bad = c.part == null && (c.hot && !strong(d) || d.you.full()); if (c.part != null && c.returned) bad = false; will = !bad && !(q.nextFloat() < h.late * 1.6f); when = t + Math.max(0, c.left() - .12f) + (float) q.nextGaussian() * h.late * (d.you.cry > 0 ? 1.3f : 1); if (bad && h.shoots && t > next - .3f) { shoot(d, c, h, q); next = t + h.every * .6f; } }
             if (will && t >= when) { will = false; d.tap(); }
             if (t > next) {
-                boolean full = d.you.store.size() > 0, go = d.golden() || !h.waits; if (h.waits && !go) { go = d.busy() && d.state != Duel.REST || full && d.you.full(); }
+                boolean full = d.you.store.size() > 0, go = d.golden() || !h.waits; if (h.waits && !go) { go = d.busy() && d.state != Duel.REST || full && d.you.store.size() >= d.you.room() - 1; }
                 Shot own = null; if (h.shoots) for (Shot a : d.air) if (a.from == 0 && a.part != null && a.t > .1f && a.t < .7f) own = a;
                 if (own != null) { shoot(d, own, h, q); next = t + .3f; continue; }
                 if (!go) continue;
