@@ -95,7 +95,11 @@ final class Play {
     // ---- plans ------------------------------------------------------------------------------------------------------------------
     /** Adds steps; if somebody would be caught on the way, shows it and takes back what cannot be. */
     private boolean check(int from) {
-        int e = end(who); for (int t = Math.max(0, from); t <= e; t++) if (night.at(t).caught() >= 0) { bustT = t; Plan p = night.plan[who]; Plan bad = p.copy(); cutBack(from); Plan good = p.copy(); keepT = Math.min(end(who), t - 1); p.set(bad); night.changed(0); badPlan = good; mode = BUST; freeze = 0; coming = back = -1; return false; } return true;
+        int e = end(who); for (int t = Math.max(0, from); t <= e; t++) if (night.at(t).caught() >= 0) { bustT = t; Plan p = night.plan[who]; Plan bad = p.copy(); cutBack(from); if (hidden()) p.set(Plan.read(before[who])); night.changed(0); Plan good = p.copy(); keepT = Math.min(end(who), t - 1); p.set(bad); night.changed(0); badPlan = good; mode = BUST; freeze = 0; coming = back = -1; return false; } return true;
+    }
+    /** Whether the last thing drawn led out of a hiding place and hardly any further: then it is better to be in there again. */
+    private boolean hidden() {
+        if (before == null || before[who].length() == 0) return false; int cell = endCell(), t = end(who); Plan p = night.plan[who], now = p.copy(); p.set(Plan.read(before[who])); night.changed(0); State s = night.at(end(who)); boolean in = s.caught() < 0 && s.thief(who, State.HIDE) > 0 && cell < j.cells && cell / j.w == s.thief(who, State.AT) / j.w && Math.abs(cell - s.thief(who, State.AT)) <= 1; p.set(now); night.changed(0); return in && t >= 0;
     }
     private Plan badPlan;
     private void cutBack(int from) {

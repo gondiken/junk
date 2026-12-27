@@ -95,7 +95,7 @@ public final class App implements Play.Host {
             case SOUND: save.sound = !save.sound; sound.on(save.sound, save.music); keep(); break; case MUSIC: save.music = !save.music; sound.on(save.sound, save.music); keep(); break; case COACH: save.coach = !save.coach; if (save.coach) save.met = 0; keep(); break; case STORY: { int d = 0, c = 0; int[] q = new int[Stage.ALL]; for (int h = 0; h < 8; h++) { if ((save.cards >> h & 1) == 1) for (int i : Stage.before(h)) q[c++] = i; if ((save.cards >> 8 + h & 1) == 1) for (int i : Stage.after(h)) q[c++] = i; } if (c == 0) for (int i : Stage.before(0)) q[c++] = i; tell(java.util.Arrays.copyOf(q, c), new Runnable() { public void run() { go(SETTINGS); } }); break; } case WHO: go(CREDITS); scroll = 0; break; default:
         }
     }
-    private boolean guardOpen() { return save.done(0, 6) >= 3; }
+    private boolean guardOpen() { return save.done(0, 6) >= 5; }
     /** Endless jobs come once the first house is done, so that what is in them has been met. */
     private boolean endlessOpen() { return save.done(0, 6) >= 6; }
     void guarded(int stars) { save.guardStars += stars; save.guard++; keep(); }
@@ -118,12 +118,12 @@ public final class App implements Play.Host {
         float u = ui.u, W = w, top = ui.top; int n = save.next(levels.count()), all = levels.count(); boolean fin = save.done(0, all) == all;
         if (page == HOME || page == WAIT) {
             float foot = ui.h - ui.foot, a = foot - 770 * u; view(3.25f, top, a, -.42f); ray.begin(); stage.home(ray, dt, 0); boolean eo = endlessOpen(); Job.Loot look = null; int hs = levels.house(n);
-            if (page == HOME) { int[] lk = lookOf(n); icon(kit.loot(lk[0]), W - 190 * u, a + 215 * u, lk[1] == 1 ? 190 : 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 436 * u, 300); }
+            if (page == HOME) { int[] lk = lookOf(n); icon(kit.loot(lk[0]), W - 190 * u, a + 215 * u, lk[1] == 1 ? 150 : 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 436 * u, 300); }
             ray.end(); pen.ink(Pen.RED, 1).text("in Style", ray.sx(.62f, .0f, 0), ray.sy(.62f, -.20f, 0), 150 * u, .5f, -.10f); float m = 34 * u, half = (W - m * 3) / 2;
             if (page == WAIT) { ui.band(a, ui.h); bright("Mr. Sterling is buying", W / 2, a + 260 * u, 64, .5f); bright("another house" + "...".substring(0, 1 + (int) (age * 2) % 3), W / 2, a + 340 * u, 64, .5f); ui.spot(BACK, 0, a + 500 * u, W, 200 * u); bright("back", W / 2, a + 600 * u, 56, .5f); return; }
             band4(a, new float[]{m, a + 26 * u, W - m * 2, 238 * u}, a + 280 * u); band4(a + 280 * u, new float[]{m, a + 298 * u, half, 212 * u, m * 2 + half, a + 298 * u, half, 212 * u}, a + 526 * u); band4(a + 526 * u, new float[]{m, a + 544 * u, half, 130 * u, m * 2 + half, a + 544 * u, half, 130 * u}, ui.h); ui.holes(a + 6 * u, .16f); ui.holes(foot - 34 * u, .16f);
             pen.ink(Pen.INK, 1).text(fin ? "All jobs done!" : levels.houses.get(hs).name, m + 40 * u, a + 58 * u, 46 * u, 0); pen.ink(Pen.RED, 1).text(s0(fin, all), m + 40 * u, a + 149 * u, 84 * u, 0); pen.ink(Pen.INK, .75f).text(fin ? save.stars(0, all) + " of " + all * 3 + " stars" : (n + 1) + ". " + levels.name(n), m + 42 * u, a + 232 * u, 44 * u, 0); float pu = V.sin(age * 4); pen.ink(Pen.RED, 1).ring(m + 40 * u + half0(s0(fin, all)), a + 147 * u, 40 * u + half0(s0(fin, all)) + pu * 5 * u, 50 * u + pu * 3 * u, 8 * u, 1, 7); ui.spot(fin ? ALL_JOBS : GO_ON, m, a + 26 * u, W - m * 2, 238 * u);
-            two(m, a + 298 * u, half, "Endless jobs", eo ? "job " + (save.endless + 1) : "after job 6", eo, ENDLESS, 212); two(m * 2 + half, a + 298 * u, half, "You're the guard", guardOpen() ? "night " + (save.guard + 1) : "after 3 jobs", guardOpen(), GUARDING, 212);
+            two(m, a + 298 * u, half, "Endless jobs", eo ? "job " + (save.endless + 1) : "after job 6", eo, ENDLESS, 212); two(m * 2 + half, a + 298 * u, half, "You're the guard", guardOpen() ? "night " + (save.guard + 1) : "after 5 jobs", guardOpen(), GUARDING, 212);
             pen.ink(Pen.INK, 1).text("All jobs", m + half / 2, a + 612 * u, 60 * u, .5f); ui.spot(ALL_JOBS, m, a + 544 * u, half, 130 * u); pen.text("Settings", m * 2 + half * 1.5f, a + 612 * u, 60 * u, .5f); ui.spot(SETUP, m * 2 + half, a + 544 * u, half, 130 * u); return;
         }
         float head = top + 150 * u; view(6, head, h, 0); ray.begin();

@@ -26,7 +26,7 @@ final class Scene {
 
     private void build() {
         Thing t = still;
-        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !hole(fl, x) && !(fl == j.f && x < j.w && fl > 1 && j.exit[j.node(fl - 1, x)]); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } for (int x = 0; x < j.w; x++) if (fl < j.f && open(fl, x)) { float x0 = x * CW - .02f, x1 = x0 + CW + .04f; t.at(0, 0, 0); t.of(Thing.METAL, .085f).box((x0 + x1) / 2, y - .11f, .38f, x1 - x0, .17f, .54f); t.of(Thing.METAL, 1.5f).rod(.017f, x0, y - .06f, .14f, x1, y - .06f, .14f).rod(.017f, x0, y - .16f, .61f, x1, y - .16f, .61f); t.of(Thing.METAL, 2.6f); for (int i = 0; i < 2; i++) t.rod(.019f, x0 + (.3f + i * .45f), y - .11f, .12f, x0 + (.3f + i * .45f), y - .11f, .68f); } a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)); if (on && a < 0) a = x; if (!on && a >= 0) { shade(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
+        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !hole(fl, x) && !(fl == j.f && x < j.w && fl > 1 && j.exit[j.node(fl - 1, x)]); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } for (int x = 0; x < j.w; x++) if (fl < j.f && open(fl, x)) { float x0 = x * CW - .02f, x1 = x0 + CW + .04f; t.at(0, 0, 0); t.of(Thing.METAL, .02f).box((x0 + x1) / 2, y - .11f, .38f, x1 - x0, .17f, .54f); t.of(Thing.METAL, 1.5f).rod(.017f, x0, y - .06f, .14f, x1, y - .06f, .14f).rod(.017f, x0, y - .16f, .61f, x1, y - .16f, .61f); t.of(Thing.METAL, 2.6f); for (int i = 0; i < 2; i++) t.rod(.019f, x0 + (.3f + i * .45f), y - .11f, .12f, x0 + (.3f + i * .45f), y - .11f, .68f); } a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)); if (on && a < 0) a = x; if (!on && a >= 0) { shade(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
         around(t);
         for (int n = 0; n < j.cells; n++) { if (!j.floor[n]) continue; int x = j.x(n), fl = j.fl(n); float cx = X(n), y = Y(n);
             if (!j.exit[n]) { if (x == 0 || !room(fl, x - 1)) wall(t, x * CW, y, true); if (x == j.w - 1 || !room(fl, x + 1)) wall(t, (x + 1) * CW, y, true); }
@@ -37,9 +37,9 @@ final class Scene {
         wires(t); if (j.liftX >= 0) lift(t);
     }
     private void slab(Thing t, float a, float b, float y) {
-        t.at(0, 0, 0); t.of(Thing.METAL, .085f).box((a + b) / 2, y - .11f, -.02f, b - a, .17f, 1.34f);
+        t.at(0, 0, 0); t.of(Thing.METAL, .02f).box((a + b) / 2, y - .11f, -.02f, b - a, .17f, 1.34f);
         t.of(Thing.METAL, 1.5f); for (int i = 0; i < 4; i++) t.rod(.017f, a, y - .06f - (i % 2) * .10f, -.62f + i * .41f, b, y - .06f - (i % 2) * .10f, -.62f + i * .41f);
-        t.of(Thing.METAL, 2.6f); int n = Math.max(1, Math.round((b - a) / .42f)); for (int i = 0; i < n; i++) { float x = a + (i + .5f) * (b - a) / n; t.rod(.019f, x, y - .11f, -.72f, x, y - .11f, .68f); }
+        t.of(Thing.METAL, 2.6f); int n = Math.max(1, Math.round((b - a) / .42f)); for (int i = 0; i < n; i++) { float x = a + (i + .5f) * (b - a) / n; t.rod(.019f, x - .10f, y - .11f, -.72f, x + .10f, y - .11f, .68f); }
     }
     private void shade(Thing t, float a, float b, float y) { t.at(0, 0, 0); t.of(Thing.WALL, 1); t.veil(a, y - .30f, b, y - .02f, -.7f, .16f, .56f); t.veil(a, y - .02f, b, y + .34f, -.7f, .56f, 0); }
     private void wall(Thing t, float x, float y, boolean outer) {

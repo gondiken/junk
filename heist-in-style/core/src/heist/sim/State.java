@@ -76,6 +76,8 @@ public final class State {
     public boolean climbing(int g) { int o = g0 + g * GF; return a[o + PROG] < a[o + DUR] && a[o] / j.w != a[o + TO] / j.w; }
     /** Whether a guard is on the stairs that begin at this node; by whom is left in by. */
     boolean taken(int lo) { for (int g = 0; g < ng; g++) if (climbing(g) && Math.min(a[g0 + g * GF], a[g0 + g * GF + TO]) == lo && !blind(g)) { by = g; return true; } return false; }
+    /** On the way between two floors, with the head hardly over the upper one: the light up there passes above, that below ends underneath. */
+    private boolean between(int o) { int up = a[o + TO] > a[o] ? a[o + PROG] : a[o + DUR] - a[o + PROG]; return up * 2 >= a[o + DUR] && up * 5 < a[o + DUR] * 4; }
     private int stairs(int o) { int f = a[o], t = a[o + TO]; return a[o + PROG] < a[o + DUR] && f < j.cells && t < j.cells && f / j.w != t / j.w ? Math.min(f, t) : -1; }
     /** How many rooms ahead a guard sees. */
     public int reach(int g) {
@@ -151,7 +153,7 @@ public final class State {
         evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
         lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
-        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y == 0 && lo >= 0 && taken(lo)) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
+        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y > 0 && y != SMELLED && lo >= 0 && between(o)) y = 0; if (y == 0 && lo >= 0 && taken(lo)) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
     private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */
