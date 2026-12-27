@@ -109,9 +109,13 @@ public final class Maker {
     private static boolean relevant(Job j, int q) { if (q == NANA) { for (int c : j.crew) if (c == Job.NANA) return true; return false; } if (q == TROLLEY) { for (Job.Guard g : j.guards) if (g.kind == Job.PORTER) return true; return false; } if (q == DUCT) { for (boolean d : j.duct) if (d) return true; return false; } int a = q == HIDE ? Job.WARDROBE : q == TEA ? Job.KETTLE : q == PHONE ? Job.PHONE : q == CLOCK ? Job.CLOCK : q == DARK ? Job.LIGHT : q == DOGS ? Job.FRIDGE : Job.SWITCH; for (Job.Thing t : j.things) if (t.kind == a || q == HIDE && t.kind == Job.VASE) return true; return false; }
 
     /** Looks for a good job: between easy and hard (shares of random plans that work), needing at least one of the tricks in must when there are any. */
-    public static Made make(long seed, int w, int f, int has, int must, int crew, double hard, double low, double high, int most) {
+    public static Made make(long seed, int w, int f, int has, int must, int crew, double hard, double low, double high, int most) { return make(seed, w, f, has, must, crew, hard, low, high, most, Long.MAX_VALUE); }
+    /** patience: thousandths of a second, after which anything will do that can be done and is not too easy. */
+    public static Made make(long seed, int w, int f, int has, int must, int crew, double hard, double low, double high, int most, long patience) {
+        long began = System.nanoTime();
         int strict = must & ~(HEAVY | LOCKS | DOORS | DETECT | LASER | LIFT | HIP | CAMS | TIMID | DEAF | BELLY);
         for (int i = 0; i < most; i++) {
+            if ((System.nanoTime() - began) / 1000000 > patience) { strict = 0; low = 0; high = .85; }
             Maker m = new Maker(seed * 1000000 + i); String[] l = m.draw(w, f, has, must, crew, hard); if (l == null) { T[0]++; continue; } Job j = Job.read(l); if (!sane(j)) { T[1]++; continue; } long t0 = System.nanoTime(); Solver s = new Solver(j, 1); s.far = 140; boolean ok = s.solve(7, false); N[0] += System.nanoTime() - t0; if (!ok) { T[2]++; continue; } t0 = System.nanoTime();
             // a trick that has to be there has to be needed, which is quick to rule out
             if (strict != 0) { boolean used = false; for (int q = 1; q <= SLEEP; q <<= 1) if ((strict & q) != 0) used |= !without(j, q, 1, 8); if (!used) { T[3]++; N[1] += System.nanoTime() - t0; continue; } }
@@ -126,11 +130,12 @@ public final class Maker {
     private static int busy(Solver s, Job j) { int n = 0; for (Plan p : s.best) for (int i = 0; i < p.n; i++) if (p.op[i] == Plan.USE) { n++; break; } return n; }
 
     /** The endless job of a number: what may be in it grows, and good plans get rarer. */
-    public static Made endless(int n) {
+    public static Made endless(int n) { return endless(n, Long.MAX_VALUE); }
+    public static Made endless(int n, long patience) {
         // the same order in which the story brings them in
         int[] has = {DOORS | HIDE | DUCT | PIPE, LOCKS | BELLY | SLEEP, DETECT | HIP | NANA, HEAVY | TEA | TIMID | DEAF, TROLLEY | PHONE | LIFT, DOGS | DARK | CLOCK, CAMS | SWITCH | PLATE | LASER}, key = {128, 0, 64, 65536, 16384, 32768, 256, 131072, 262144, 1024, 2048, 8}, from = {0, 1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 0};
         Random r = new Random(n * 31L + 5); int stage = Math.min(6, n / 6), all = 0; for (int i = 0; i <= stage; i++) all |= has[i]; double d = 1 - Math.exp(-n / 60.0); int must = 0; if (n < 42) { for (int i = 0, q = n % 3; i < key.length; i++) if (from[i] == stage && q-- == 0) must = key[i]; } else must = key[(n * 7 + n / 12) % 12];
         int[] crews = {15, 15, 11, 7, 13}; int crew = stage < 2 ? 3 : stage == 2 ? 11 : crews[r.nextInt(crews.length)]; if ((must & 64) != 0) crew |= 8; if ((must & 128) != 0) crew |= 2; if ((must & 16384) != 0) crew |= 3; int w = 6 + (r.nextDouble() < d ? 1 : 0) + (r.nextDouble() < d * .3 ? 1 : 0), f = 3 + (r.nextDouble() < .3 + d * 3 ? 1 : 0) + (r.nextDouble() < d ? 1 : 0) + (r.nextDouble() < d * .25 ? 1 : 0);
-        return make(100000 + n, w, f, all, must, crew, .3 + .45 * d, .04 - .03 * d, .75 - .5 * d, 1000000);
+        return make(100000 + n, w, f, all, must, crew, .3 + .45 * d, .04 - .03 * d, .75 - .5 * d, 1000000, patience);
     }
 }

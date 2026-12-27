@@ -66,7 +66,9 @@ SEG = [('PELVIS', 'SPINE'), ('SPINE', 'CHEST'), ('CHEST', 'NECK'), ('NECK', 'HEA
 
 def trunk(V, F, J):
     """head, neck and body from the scan; arms and legs are cut off, they get round flesh of their own that bends well"""
-    x, y = np.abs(V[:, 0]), V[:, 1]; sh = J[B['ARM_L']]; hip = J[B['THIGH_L']]; keep = (y > hip[1] - .05) & (x < np.where(y < sh[1] + .02, abs(sh[0]) - .012, abs(sh[0]) + .03)); return F[keep[F].all(1)]
+    x, y = np.abs(V[:, 0]), V[:, 1]; sh = J[B['ARM_L']]; hip = J[B['THIGH_L']]; keep = (y > hip[1] - .05) & (x < np.where(y < sh[1] + .02, abs(sh[0]) - .012, abs(sh[0]) + .03)); f = F[keep[F].any(1) & (x[F] < abs(sh[0]) + .03).all(1)]; low = hip[1] - .05; V[(y < low) & np.isin(np.arange(len(V)), f), 1] = low; keep |= y < low
+    e = np.sqrt(np.clip(1 - (np.clip(hip[1] + .055 - V[:, 1], 0, None) / .11) ** 2, .02, 1)); t = V[:, 1] < sh[1] - .3; V[t, 2] = -.03 + (V[t, 2] + .03) * e[t]     # and the seat is round
+    return f[keep[f].all(1) & ~(V[f][:, :, 1] <= low).all(1)]     # the cut edge is pulled level
 
 
 def trunk_weights(V, J):
@@ -96,7 +98,7 @@ def limbs(J, k):
             (mix(A, E, 1), .037 * k, .038 * k, b[A], b[E], .5), (mix(E, H, .13), .040 * k, .042 * k, b[E], b[A], .85), (mix(E, H, .35), .040 * k, .042 * k, b[E], b[E], 1), (mix(E, H, .7), .031 * k, .031 * k, b[E], b[E], 1), (mix(E, H, .95), .026 * k, .024 * k, b[E], b[H], .8),
             (mix(H, G, .15), .024 * k, .033 * k, b[H], b[H], 1), (mix(H, G, .6), .020 * k, .043 * k, b[H], b[H], 1), (mix(H, G, 1), .017 * k, .043 * k, b[H], b[G], .5), (J[b[G]] * .5 + tip * .5, .013, .036 * k, b[G], b[G], 1), (tip, .006, .018, b[G], b[G], 1)]))
         T, S, X = 'THIGH' + s, 'SHIN' + s, 'FOOT' + s; bk = np.array([0, 0, -1.])
-        o.append(tube([(mix(T, S, -.16), .02, .03, b[T], b['PELVIS'], .4), (mix(T, S, -.10) + bk * .01, .060 * k, .075 * k, b[T], b['PELVIS'], .5), (mix(T, S, .04) + bk * .012, .078 * k, .092 * k, b[T], b['PELVIS'], .8), (mix(T, S, .25), .076 * k, .085 * k, b[T], b[T], 1), (mix(T, S, .55), .066 * k, .072 * k, b[T], b[T], 1), (mix(T, S, .85), .055 * k, .057 * k, b[T], b[S], .85),
+        o.append(tube([(mix(T, S, -.13), .016, .020, b[T], b['PELVIS'], .8), (mix(T, S, -.105) + bk * .006, .046 * k, .056 * k, b[T], b['PELVIS'], .85), (mix(T, S, -.05) + bk * .012, .068 * k, .084 * k, b[T], b['PELVIS'], .9), (mix(T, S, .05) + bk * .012, .078 * k, .092 * k, b[T], b[T], 1), (mix(T, S, .25), .076 * k, .085 * k, b[T], b[T], 1), (mix(T, S, .55), .066 * k, .072 * k, b[T], b[T], 1), (mix(T, S, .85), .055 * k, .057 * k, b[T], b[S], .85),
             (mix(T, S, 1) - bk * .008, .052 * k, .056 * k, b[T], b[S], .5), (mix(S, X, .12) + bk * .012, .050 * k, .054 * k, b[S], b[T], .85), (mix(S, X, .32) + bk * .022, .053 * k, .060 * k, b[S], b[S], 1), (mix(S, X, .6) + bk * .014, .041 * k, .046 * k, b[S], b[S], 1), (mix(S, X, .9), .032 * k, .036 * k, b[S], b[X], .85), (mix(S, X, 1.02), .033, .042, b[X], b[S], .7)]))
         f = J[B[X]]; q = [(f + [0, .02, -.055], .012, .015), (f + [0, .0, -.045], .028, .034), (f + [0, -.012, 0], .034, .042), (f + [.004 * g, -.026, .06], .040, .030), (f + [.006 * g, -.036, .115], .043, .021), (f + [.006 * g, -.044, .160], .036, .014), (f + [.004 * g, -.048, .185], .012, .006)]
         V, F = [], []; I = []; n = 12; Nn, H2 = [], []

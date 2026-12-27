@@ -12,12 +12,12 @@ public final class App implements Play.Host {
     private static final int GO_ON = 1, ALL_JOBS = 2, ENDLESS = 3, GUARDING = 4, SETUP = 5, BACK = 6, NEXT = 7, AGAIN = 8, LIST = 9, SOUND = 10, MUSIC = 11, COACH = 12, STORY = 13, WHO = 14, SKIP = 15, JOB = 200;
     public final Sound sound = new Sound(); private final Platform p; final Save save; private Gl gl; private Kit kit; private Pen pen; private Xray ray; Ui ui; private Stage stage; Levels levels; Play play; Guarding guarding; int page = HOME; private int w = 1080, h = 2160; private float cutTop, cutBottom, share = 1, age, scroll, scrollV, lastY; private boolean sized, dragging; private int press = -1; private volatile int backs;
     private final ArrayList<float[]> touches = new ArrayList<float[]>(); private int[] cards; private int card; private Runnable then;
-    /** Number of the job, or -1; the endless one, or -1. */ int job = -1, endless = -1; private volatile Job made; private volatile boolean making; private Coach coach;
+    /** Number of the job, or -1; the endless one, or -1. */ int job = -1, endless = -1; private volatile boolean making, fresh; private Coach coach;
 
     public App(Platform p) { this.p = p; save = Save.read(p.load()); sound.on(save.sound, save.music); }
     private void keep() { p.save(save.write()); }
     public void created(Gl g) {
-        gl = g; Kit k = kit; ray = new Xray(g); pen = new Pen(g, p); ui = new Ui(pen); if (k == null) { kit = new Kit(p); levels = new Levels(p); stage = new Stage(kit); new Thread("sounds") { public void run() { sound.load(p); } }.start(); music(); } sized = false;
+        gl = g; Kit k = kit; ray = new Xray(g); pen = new Pen(g, p); ui = new Ui(pen); if (k == null) { kit = new Kit(p); levels = new Levels(p); for (String o : save.own) try { String[] a = o.split("\t"); String[] l = java.util.Arrays.copyOfRange(a, 1, a.length); Job.read(l); levels.own.put(Integer.parseInt(a[0]), l); } catch (RuntimeException e) { /* It is made again. */ } stage = new Stage(kit); new Thread("sounds") { public void run() { sound.load(p); } }.start(); music(); } sized = false;
     }
     public void resized(int w, int h) { this.w = w; this.h = h; sized = false; }
     public void density(float d) { }
@@ -54,7 +54,11 @@ public final class App implements Play.Host {
     private void begin(int n) { job = n; endless = -1; save.last = n; Job j = levels.job(n); if (n == levels.count() - 1) for (Job.Loot l : j.loots) if (l.main && !l.heavy) { l.look = 31; break; } open(j, levels.name(n)); }
     private void open(Job j, String title) { play = new Play(this, j, title); hold(play); coach = new Coach(j, job, save.coach, Levels.tricks(j) & ~save.met); play.coach = coach; save.met |= Levels.tricks(j); keep(); page = PLAY; age = 0; press = -1; music(); }
     void startEndless(final int n) {
-        job = -1; endless = n; Job j = levels.endless(n); if (j != null) { open(j, "Job " + (n + 1) + ": " + Levels.place(n)); return; } page = WAIT; age = 0; made = null; if (!making) { making = true; Thread t = new Thread("maker") { public void run() { Job q = levels.make(n); made = q; making = false; } }; t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start(); }
+        job = -1; endless = n; Job j = levels.endless(n); if (j != null) { open(j, "Job " + (n + 1) + ": " + Levels.place(n)); return; } page = WAIT; age = 0; stock(n);
+    }
+    /** Makes endless jobs beyond those that come with the game, a few ahead of the player. */
+    private void stock(int from) {
+        final int n = levels.wanted(from); if (n < 0 || making) return; making = true; Thread t = new Thread("maker") { public void run() { try { levels.make(n); fresh = true; } finally { making = false; } } }; t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
     }
     private void next() {
         if (endless >= 0) { startEndless(save.endless); return; } final int n = job, h = levels.house(n); final House2 e = new House2(h); boolean all = save.done(e.first, e.count) == e.count; if (all && (save.cards >> 8 + h & 1) == 0) { tell(Stage.after(h), new Runnable() { public void run() { save.cards |= 1 << 8 + h; keep(); if (h == 7) go(CREDITS); else start(save.next(levels.count())); } }); return; } int q = save.next(levels.count()); if (save.done(0, levels.count()) == levels.count()) { go(JOBS); return; } start(n + 1 < levels.count() && save.marks[n + 1] == 0 && save.open(n + 1) ? n + 1 : q);
@@ -65,7 +69,8 @@ public final class App implements Play.Host {
     public void frame(float dt, double now) {
         if (gl == null) return; if (!sized) { ray.size(w, h, share); pen.size(w, h); ui.size(w, h, cutTop, cutBottom); sized = true; if (play != null) play.placed = false; }
         dt = Math.min(dt, .05f); age += dt; fingers(); while (backs > 0) { backs--; goBack(); }
-        if (page == WAIT && made != null) { Job j = made; made = null; open(j, "Job " + (endless + 1) + ": " + Levels.place(endless)); }
+        if (fresh) { fresh = false; synchronized (levels.own) { save.own.clear(); for (java.util.Map.Entry<Integer, String[]> e : levels.own.entrySet()) { StringBuilder b = new StringBuilder().append(e.getKey()); for (String l : e.getValue()) b.append('\t').append(l); save.own.add(b.toString()); } } keep(); }
+        if (page == WAIT && levels.endless(endless) != null) startEndless(endless); else if (!making && age > 1 && (page == WAIT || endlessOpen())) stock(page == WAIT ? endless : save.endless);
         switch (page) { case PLAY: play.frame(ui, ray, pen, dt); if (play != null && play.mode == Play.END) results(); break; case CARD: cardPage(dt); break; case GUARD: guarding.frame(ui, ray, pen, dt); break; default: ui.clear(); menu(dt); } pen.flush();
     }
     private void goBack() { switch (page) { case HOME: p.exit(); break; case PLAY: leave(); break; case CARD: { Runnable r = then; if (r != null) r.run(); break; } case GUARD: guarding = null; go(HOME); break; case CREDITS: go(SETTINGS); break; default: go(HOME); } }
