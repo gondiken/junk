@@ -1,0 +1,22 @@
+#make 7 5 ALL TROLLEY,NANA 15 .5 .015 .45 Lost luggage
+name Lost luggage
+|H . . .-. . .|
+|. . . . .+s e|
+|. X s . . . e|
+|l . . . Z a e|
+|V . . s c . i|
+exit 4 1
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+porter 4,4,-1,10 4,2,1,8
+dog 3,1,1,0
+guard t 2,3,-1,12 2,5,1,10
+guard 1,1,-1,0
+then 1,5,1,6 1,2,-1,8
+dark 1 0 6
+d 4 4 6 4 6
+look 0 24
+par 173

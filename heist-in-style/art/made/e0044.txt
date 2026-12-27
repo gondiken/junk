@@ -1,0 +1,17 @@
+name 
+|e .+X . H .|
+|e2.-. . Z p|
+|e .|o|w g .|
+|e . X3. . s|
+|. . . . s V|
+exit 4 1
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+lift 2
+porter 4,4,-1,10 4,2,1,7
+guard k2z 3,3,1,0
+dog 2,2,1,0
+guard k2z 1,2,1,0
+look 0 24
+par 109

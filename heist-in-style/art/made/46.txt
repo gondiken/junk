@@ -1,0 +1,21 @@
+#make 8 5 ALL TROLLEY,DARK 15 .7 .015 .28 Last call
+name Last call
+|H2w . . i+.me .|
+|S=. . . . . e .|
+|p . k w o t e .|
+|g . . . .+. e .|
+|V s . . . . e .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 3
+porter 4,1,1,11 4,5,-1,11
+dog 3,1,1,0
+porter 2,1,1,8 2,3,-1,9
+guard k2h 1,5,-1,5 1,2,-1,10
+guard b2z 0,2,1,0
+dark 4 0 7
+look 0 20
+look 1 1
+par 387

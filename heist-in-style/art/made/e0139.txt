@@ -1,0 +1,21 @@
+name 
+|.+H X X . . .|
+|. .+s . .=. t|
+|s w o k g . l|
+|.-. a s-. .m.|
+|p . . . . s V|
+exit 4 0
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+guard z 4,3,-1,0
+dog 3,3,1,7 3,3,-1,4
+guard z 2,5,1,0
+guard t 1,4,1,12 1,1,1,7
+guard 0,1,-1,0
+cam 0 5 -1 5 0 0
+d 1 0 3 0 3
+d 2 0 0 0
+^ 1 0
+look 0 20
+par 110

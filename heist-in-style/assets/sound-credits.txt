@@ -1,0 +1,110 @@
+SOUNDS OF HEIST IN STYLE
+
+The songs were written for this game (art/songs.py) and recorded note by note with real instruments:
+
+- piano, nylon guitar, electric guitar, electric bass, organ, xylophone, saxophone, clarinet, flute, trumpet, trombone, tuba and violin from "tonejs-instruments"
+  by Nicholaus P. Brosowsky (https://github.com/nbrosowsky/tonejs-instruments), whose samples come from public domain sources and are under the licence Creative
+  Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/), taken from the npm packages tonejs-instrument-*-mp3. Notes were tuned, shaped, filtered and mixed;
+- woodblocks from the "Versilian Community Sample Library" by Versilian Studios (public domain, CC0 1.0), taken from the npm package @minicut/music-samples-1 1.0.0;
+- upright bass, drums, cymbals and finger snaps from earshot, below.
+
+The songs are read by "Concentus" 1.0.2 (lib/, https://github.com/jaredmdobson/concentus, after https://github.com/lostromb/concentus), an Opus decoder in
+Java by Logan Stromberg, published by Jared Dobson, from the work of Xiph.Org, Skype, CSIRO, Microsoft and others; its licence is in lib/.
+
+The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
+package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
+
+Used: alarm-chip, apple-bite, braam-hit, car_door-slam, car_engine-start, cash_register-open, click-thock, coins-handful, crowd-cheer, cup-set, dial-click, dog-bark, dog-small, door-knock, door-open, door-slide, drink-pour, drop-sack, elevator-ding, garage_door-open, gasp-breath, gate-metal, hit-metal, kettle-whistle, keys-jingle, laugh-person, leather-grab, lock-key, lock-latch, marker-whiteboard, note-hand_bell, note-pizzicato, note-vibraphone, page-turn, phone-ring, record-scratch, skateboard-roll, snap-finger, stab-chord, stamp-press, step-concrete, step-floorboard, step-metal, step-tile, step-wood, swipe-cloth, swish-flick, switch-electronic, switch-industrial, switch-light, tap-soft, tape-roll, tick-key, tick-metal, timpani-hit, toilet-flush, whistle-referee
+
+Recordings behind them:
+- "mechanical key medium.wav" by bigmonmulgrew (CC0 1.0), <https://freesound.org/people/bigmonmulgrew/sounds/378084> -> tick-key
+- "Computer Keyboard - single key - type 1.wav" by yottasounds (CC0 1.0), <https://freesound.org/people/yottasounds/sounds/380142> -> tick-key
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> page-turn
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> page-turn
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> page-turn
+- "Door" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/door-s0015.html> -> door-knock
+- "Door Knock" by Timmeh515 (CC0 1.0), <https://freesound.org/people/Timmeh515/sounds/413270/> -> door-knock
+- "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-3-s2423.html> -> drop-sack
+- "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-4-s2424.html> -> drop-sack
+- "Electronic switch" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/electronic-switch-s0025.html> -> switch-electronic
+- "Industrial switch #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-1-s3061.html> -> switch-industrial
+- "Industrial switch #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-2-s3062.html> -> switch-industrial
+- "Industrial Switch #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-3-s3063.html> -> switch-industrial
+- "Clock Ticking" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/321084> -> dial-click
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> timpani-hit
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-pizzicato
+- "Car door #1" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-1-s0971.html> -> car_door-slam
+- "Car door #3" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-3-s1524.html> -> car_door-slam
+- "Car Door #4" by Joseph Sardin (CC0 1.0), <https://bigsoundbank.com/car-door-4-s1526.html> -> car_door-slam
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> drop-sack, leather-grab, lock-latch
+- "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441> -> drop-sack
+- "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html> -> drop-sack
+- "Cash Register Purchase" by Zott820 (CC0 1.0), <https://freesound.org/people/Zott820/sounds/209578/> -> cash_register-open
+- "old cash register open and close with a bing" by clubmydia+ (CC0 1.0), <https://freesound.org/people/clubmydia+/sounds/584168/> -> cash_register-open
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html> -> step-floorboard
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html> -> step-floorboard
+- "Interior door lock" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/interior-door-lock-s0037.html> -> lock-key
+- "Metal barrier: Closure #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-closure-1-s2358.html> -> gate-metal
+- "Metal barrier: Opening #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-opening-3-s2357.html> -> gate-metal
+- "Phone Old Landline Ringing" by robotjay (CC0 1.0), <https://freesound.org/people/robotjay/sounds/275163/> -> phone-ring
+- "Flush #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flush-4-s0838.html> -> toilet-flush
+- "Flush #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flush-5-s2610.html> -> toilet-flush
+- "Whiteboard marker" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whiteboard-marker-s0807.html> -> marker-whiteboard
+- "Adhesive tape #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/adhesive-tape-2-s0298.html> -> tape-roll
+- "Adhesive tape #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/adhesive-tape-3-s0299.html> -> tape-roll
+- "record_scratch.wav" by ludvique (CC0 1.0), <https://freesound.org/people/ludvique/sounds/71853/> -> record-scratch
+- "Record Scratches.wav" by filmsndfx (CC0 1.0), <https://freesound.org/people/filmsndfx/sounds/369673/> -> record-scratch
+- "Elevator Ding.wav" by XfiXy8 (CC0 1.0), <https://freesound.org/people/XfiXy8/sounds/467299/> -> elevator-ding
+- "Elevator Ding" by Qvantor (CC0 1.0), <https://freesound.org/people/Qvantor/sounds/879807/> -> elevator-ding
+- "Skateboard ride ollie then stop lift board.wav" by visionear (CC0 1.0), <https://freesound.org/people/visionear/sounds/540777/> -> skateboard-roll
+- "Skateboard rolling down concrete ramp.wav" by Bruno_Garcez (CC0 1.0), <https://freesound.org/people/Bruno_Garcez/sounds/243765/> -> skateboard-roll
+- "Automatic Garage Roller Door Opening.wav" by freesoundjon01 (CC0 1.0), <https://freesound.org/people/freesoundjon01/sounds/202666/> -> garage_door-open
+- "kettle.whistle.wav" by crharvey12 (CC0 1.0), <https://freesound.org/people/crharvey12/sounds/322953/> -> kettle-whistle
+- "Footsteps, Shoe on Concrete" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html> -> step-concrete
+- "Step, Shoe on Stone Staircase" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html> -> step-concrete
+- "R10-05-Footsteps on Hard Tile Floor.wav" by craigsmith (CC0 1.0), <https://freesound.org/people/craigsmith/sounds/480592/> -> step-tile
+- "Footsteps, Tile, Male Sneakers, Slow Pace.wav" by SpliceSound (CC0 1.0), <https://freesound.org/people/SpliceSound/sounds/170506> -> step-tile
+- "Eat a Rusk" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/eat-a-rusk-s0407.html> -> apple-bite
+- "Barking Dog #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-dog-2-s2954.html> -> dog-bark
+- "Old dog barking #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/old-dog-barking-2-s2353.html> -> dog-bark
+- "Single Dog Bark" by kwahmah_02 (CC0 1.0), <https://freesound.org/people/kwahmah_02/sounds/277058/> -> dog-bark
+- "LBS_FX DOG Small Alert Bark001.wav" by LittleBigSounds (CC0 1.0), <https://freesound.org/people/LittleBigSounds/sounds/163459/> -> dog-small
+- "Barking of a Spitz" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/barking-of-a-spitz-s0682.html> -> dog-small
+- "Small dog bark" by giddster (CC0 1.0), <https://freesound.org/people/giddster/sounds/484297/> -> dog-small
+- "Crowd Cheering" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/365132/> -> crowd-cheer
+- "Medium crowd cheering 02" by misjoc (CC0 1.0), <https://freesound.org/people/misjoc/sounds/400586/> -> crowd-cheer
+- "Short Crowd Cheer 2.flac" by qubodup (CC0 1.0), <https://freesound.org/people/qubodup/sounds/182572/> -> crowd-cheer
+- "Laugh 01.wav" by ANARKYA (CC0 1.0), <https://freesound.org/people/ANARKYA/sounds/388252/> -> laugh-person
+- "Laughter of Children" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/laughter-of-children-s1660.html> -> laugh-person
+- "Male Gasp 1.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344407/> -> gasp-breath
+- "Male Gasp 4.wav" by jawbutch (CC0 1.0), <https://freesound.org/people/jawbutch/sounds/344415/> -> gasp-breath
+- "Gasp 4.wav" by jayfrosting (CC0 1.0), <https://freesound.org/people/jayfrosting/sounds/333396/> -> gasp-breath
+- "Glass of Soda" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/glass-of-soda-s0117.html> -> drink-pour
+- "Hot Water in Mug #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/hot-water-in-mug-2-s3312.html> -> drink-pour
+- "Cold water in mug #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cold-water-in-mug-s1156.html> -> drink-pour
+- "Referee whistle sound.wav" by Rosa-Orenes256 (CC0 1.0), <https://freesound.org/people/Rosa-Orenes256/sounds/538422/> -> whistle-referee
+- "Big diesel engine" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/big-diesel-engine-s0967.html> -> car_engine-start
+- "Car, Starting and Departure" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/car-starting-and-departure-s0189.html> -> car_engine-start
+- "Small gasoline engine" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-gasoline-engine-s0966.html> -> car_engine-start
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

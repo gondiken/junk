@@ -1,0 +1,20 @@
+#make 7 5 ALL DOGS,DUCT 15 .55 .015 .4 Customs
+name Customs
+|. .1. . P . .|
+|s l . .=. .|.|
+|. . t s . g .|
+|. . p g .+. s|
+|V a . l s . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 4,5,1,0
+guard 3,4,-1,0
+guard b1 2,5,-1,6 2,2,-1,13
+guard k1 1,5,1,0
+d 2 2 6 2 6
+d 3 2 2 2
+^ 2 2
+look 0 1
+par 341

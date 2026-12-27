@@ -1,0 +1,19 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,PIPE,BELLY TEA,NANA 15 .6 .015 .35 The big oven
+name The big oven
+|. .m. . . P .|
+|. . s . l+. .|
+|. . . s .1.+.|
+|w o w . . s k|
+|s|. . gmp .+V|
+exit 4 1
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+guard 4,3,-1,11 4,5,1,9
+guard b1z 3,5,-1,0
+guard z 2,1,-1,0
+guard 1,2,-1,0
+d 4 1 5 1 5 3
+look 0 3
+par 139

@@ -1,0 +1,20 @@
+name 
+|t . X X3. P e!P|
+|c . s . .m.me=.|
+|. . . . . s1e .|
+|.!. . . .-. e .|
+|V+. . gm. s . .|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 3
+guard k3 4,3,-1,0
+then 4,6,-1,6 4,5,1,8
+dog 3,3,1,0
+guard k3 2,4,-1,0
+then 2,6,-1,6 2,3,-1,8
+guard 1,1,1,0
+cam 4 0 1 4 -1 16
+look 0 3
+look 1 5
+par 230

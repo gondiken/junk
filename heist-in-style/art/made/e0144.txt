@@ -1,0 +1,18 @@
+name 
+|e . .+S . . .|
+|e . o k . Z u|
+|e1. .+. .+p .|
+|.+. . . s . V|
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+lift 2
+guard k1z 3,1,1,0
+guard k1t 2,2,-1,11 2,4,1,13
+guard d 1,1,-1,0
+dog 0,2,1,8 0,1,-1,5
+cam 1 0 1 5 -1 20
+d 2 4 6 4 6
+look 0 7
+par 225

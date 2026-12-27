@@ -1,0 +1,17 @@
+name 
+|. . o+k+g S .|
+|. . p . . . s|
+|. . . s . . .|
+|. . . . . .!s|
+|. . . . s+l V|
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+guard ht 4,3,1,12 4,1,-1,6
+guard z 3,5,-1,0
+guard z 2,1,1,0
+guard 1,1,1,0
+d 1 2 5 2 5 4
+look 1 2
+par 228

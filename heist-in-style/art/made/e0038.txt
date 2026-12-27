@@ -1,0 +1,17 @@
+name 
+|. P .1H w .|
+|. .ms a .3.|
+|. .+.?. s+g|
+|V . .+sm. .|
+exit 3 0
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 3,4,1,0
+guard b1z 2,3,1,0
+guard b1z 1,2,1,0
+d 3 2 4 2 4
+look 0 3
+look 1 21
+par 118

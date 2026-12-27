@@ -1,0 +1,19 @@
+name 
+|. . . . . . P|
+|. . . g H1s .|
+|. a . . . .!s|
+|s . . .=. t .|
+|V .3k s . . o|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard 4,2,1,5 4,1,-1,9
+dog 3,1,1,7 3,4,-1,4
+porter 2,1,1,9 2,3,-1,11
+guard b1z 1,2,-1,0
+porter 0,2,1,7 0,4,-1,8
+d 3 0 2 0 2
+look 0 4
+look 2 24
+par 391

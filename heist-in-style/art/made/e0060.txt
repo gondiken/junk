@@ -1,0 +1,17 @@
+name 
+|f+. H P?. e|
+|. . . . . e|
+|. . . . p e|
+|o p k2f g e|
+|V . . . . e|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 0
+guard k2 4,1,1,0
+porter 3,3,-1,12 3,1,1,8
+guard 2,2,1,12 2,3,1,5
+guard k2z 1,2,1,0
+look 0 24
+look 1 7
+par 140

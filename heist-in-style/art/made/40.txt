@@ -1,0 +1,19 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,TEA,HEAVY,SLEEP,DUCT,LIFT,CAMS,SWITCH,PLATE,LASER PLATE 15 .55 .015 .45 Interest
+name Interest
+|X S H-t+. e g|
+|. .-. .-g e?.|
+|. . . . . e .|
+|. X o . .=e .|
+|V . . . . e1.|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+guard z 4,1,-1,0
+guard k1z 3,1,1,0
+guard 2,3,-1,11 2,2,-1,8
+guard k1z 1,3,-1,0
+look 0 4
+look 1 23
+par 215

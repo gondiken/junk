@@ -1,0 +1,17 @@
+name 
+|. w=.mH . P .|
+|s . .+t . . s|
+|. Z o s=. l=.|
+|V s . .m. . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+porter 3,2,1,8 3,5,-1,12
+guard 2,4,-1,0
+then 2,3,-1,0
+guard t 1,4,1,0
+guard z 0,2,-1,0
+look 0 21
+look 1 5
+par 264

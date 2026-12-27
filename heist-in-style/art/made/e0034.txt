@@ -1,0 +1,18 @@
+name 
+|. S . . . .|
+|s . . p . .|
+|g s . . . a|
+|. . . . . s|
+|. c pm. s3V|
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+crew 4 0 5
+dog 4,3,1,10 4,3,-1,7
+guard h 3,2,1,0
+then 3,1,1,6 3,4,1,8
+guard b3z 2,4,-1,0
+guard b3t 1,2,1,0
+then 1,2,-1,0
+look 0 6
+par 188

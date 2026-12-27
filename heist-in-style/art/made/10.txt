@@ -1,0 +1,17 @@
+#make 7 4 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP DUCT 3 .5 .02 .45 Behind the screen
+name Behind the screen
+|P . . . . . .|
+|. g . l s+.|w|
+|s+.+l . . . .|
+|V p Z . l . .|
+crew 1 0 0
+crew 2 0 0
+guard 3,2,1,12 3,1,1,11
+guard 2,2,-1,13 2,5,1,7
+guard z 1,4,-1,0
+guard z 0,3,1,0
+d 2 1 4 1 4 3
+d 3 1 1 1
+^ 2 1
+look 0 7
+par 145
