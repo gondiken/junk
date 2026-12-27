@@ -1,0 +1,18 @@
+name 
+|.1.=. . S Z+S|
+|. s . . . .+.|
+|p . s . . .!w|
+|. s . .=s . .|
+|V . t s w+.=.|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard b1z 4,5,1,0
+guard k1 3,3,1,0
+guard 2,5,-1,0
+guard h 1,5,1,0
+cam 3 6 -1 5 -1 16
+d 0 1 5 1 5
+look 0 8
+look 2 7
+par 386

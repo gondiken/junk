@@ -16,16 +16,18 @@ public final class Levels {
     }
     public int count() { return jobs.size(); }
     public int ready() { return more.size(); }
-    public Job job(int n) { return Job.read(jobs.get(n)); }
+    public Job job(int n) { Job j = Job.read(jobs.get(n)); if (n >= 12) tight(j); return j; }
+    /** The files hold the time of the best plan known and a fifth more; later only a little more is allowed. */
+    private static Job tight(Job j) { if (j.par > 8) j.par = Math.round((j.par - 4) / 1.18f * 1.07f) + 3; return j; }
     public String name(int n) { return names.get(n); }
     int house(int n) { int h = 0; while (h < houses.size() - 1 && n >= houses.get(h + 1).first) h++; return h; }
     /** The endless job of a number, or null when it still has to be made. */
-    public Job endless(int n) { if (n < more.size()) return Job.read(more.get(n)); String[] a; synchronized (own) { a = own.get(n); } return a == null ? null : Job.read(a); }
+    public Job endless(int n) { if (n < more.size()) { Job j = Job.read(more.get(n)); return n >= 12 ? tight(j) : j; } String[] a; synchronized (own) { a = own.get(n); } return a == null ? null : Job.read(a); }
     /** Jobs that this phone has made. */ final java.util.TreeMap<Integer, String[]> own = new java.util.TreeMap<Integer, String[]>();
     /** The next of three jobs from n on that still has to be made, or -1. */
     int wanted(int n) { for (int i = n; i < n + 3; i++) if (i >= more.size()) synchronized (own) { if (!own.containsKey(i)) return i; } return -1; }
     /** Takes a while. */
-    void make(int n) { Maker.Made m = Maker.endless(n, 45000); String[] a; if (m == null) a = more.get(n % more.size()); else { a = java.util.Arrays.copyOf(m.job.source, m.job.source.length + 1); a[a.length - 1] = "par " + m.job.par; } synchronized (own) { own.put(n, a); while (own.size() > 6) own.remove(own.firstKey()); } }
+    void make(int n) { Maker.Made m = Maker.endless(n + 5000, 45000); String[] a; if (m == null) a = more.get(n % more.size()); else { a = java.util.Arrays.copyOf(m.job.source, m.job.source.length + 1); a[a.length - 1] = "par " + m.job.par; } synchronized (own) { own.put(n, a); while (own.size() > 6) own.remove(own.firstKey()); } }
     static String place(int n) {
         String[] a = {"Button", "Umbrella", "Cheese", "Clockwork", "Marble", "Velvet", "Lighthouse", "Pickle", "Harbour", "Copper", "Teapot", "Moonlight", "Feather", "Ginger", "Trombone", "Walnut", "Lemon", "Postcard", "Biscuit", "Thunder", "Mitten", "Parrot", "Domino"}, b = {"Bank", "Museum", "Hotel", "Palace", "Archive", "Gallery", "Tower", "Club", "Factory", "Villa", "Library", "Institute", "Theatre"}; return a[(n * 7 + 3) % a.length] + " " + b[(n * 5 + n / 13) % b.length];
     }

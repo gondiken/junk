@@ -1,0 +1,17 @@
+name 
+|H1w . . a . e|
+|. . . . . c e|
+|k . . o p .3e|
+|V .!. . g . e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+lift 0
+guard k1z 3,1,1,0
+guard b1 2,5,1,11 2,1,-1,5
+then 2,2,1,6 2,5,-1,8
+dog 1,3,1,0
+porter 0,5,-1,8 0,3,1,10
+dark 1 0 6
+look 0 24
+par 251

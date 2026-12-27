@@ -1,0 +1,20 @@
+name 
+|. . P tm. . e|
+|.2. .=. . i e|
+|s g .1. .+c e|
+|. . l . . .me|
+|V s . . . . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 3
+guard k2z 4,3,1,0
+guard k2 3,1,-1,0
+then 3,5,-1,6 3,3,-1,8
+guard 2,4,1,7 2,2,-1,8
+guard h 1,4,-1,0
+dark 1 0 6
+d 1 1 5 1 5 4
+look 0 1
+par 256

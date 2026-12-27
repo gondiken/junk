@@ -1,0 +1,17 @@
+name 
+|. P . . .-.|
+|s u a .=. s|
+|X imXmp|s g|
+|p+. . . . s|
+|t . .2. s V|
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+crew 4 0 5
+dog 4,1,1,10 4,4,-1,7
+guard b2z 3,1,1,0
+guard b2 2,2,-1,0
+guard 1,2,-1,9 1,1,-1,5
+dark 2 0 5
+look 0 7
+par 112

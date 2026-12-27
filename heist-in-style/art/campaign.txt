@@ -10,14 +10,14 @@ name Wait for it
 |. . . . P |
 |V . s . . |
 crew 1 0 0
-guard 1,3,1,14 1,0,-1,30
+guard 1,2,1,22 1,0,-1,44
 look 0 6
 
 name Nice wardrobe
 |. P . . . . |
 |V . . w s . |
 crew 1 0 0
-guard 0,1,-1,14 0,5,1,16
+guard 0,5,1,30 0,1,-1,26
 look 0 7
 
 name Small Mia
@@ -39,7 +39,16 @@ guard 1,0,-1,18 1,5,1,14
 look 0 8
 look 1 6
 
-make 6 4 DOORS,HIDE,DUCT,PIPE DUCT,HIDE 3 .35 .03 .6 The whole toy shop
+name The whole toy shop
+|P .|. . . . |
+|. . . w s g |
+|V . s . . . |
+crew 1 0 0
+crew 2 0 0
+d 2 1 4 1 4
+guard 1,0,-1,16 1,5,1,16
+guard 2,3,-1,24 2,5,1,24
+look 0 9
 
 b The old cinema
 name His back pocket

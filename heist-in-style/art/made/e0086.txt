@@ -1,0 +1,16 @@
+name 
+|e P+. g . . .|
+|e . o w+. . .|
+|e=. .=fm. t u|
+|e+. .=. f+l V|
+crew 1 0 6
+crew 3 0 6
+crew 4 0 6
+lift 1
+porter 3,4,-1,10 3,2,1,7
+guard 2,3,1,9 2,1,1,6
+porter 1,3,-1,8 1,1,1,8
+guard hd 0,3,1,10 0,2,-1,8
+dog 2,5,1,0
+look 0 3
+par 87

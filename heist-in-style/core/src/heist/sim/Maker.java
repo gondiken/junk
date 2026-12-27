@@ -77,7 +77,10 @@ public final class Maker {
 
     // ---- trying it out --------------------------------------------------------------------------------------------------------
     /** Whether the building makes sense at all. */
+    /** Somebody who stands for long before a thing hides it. */
+    public static boolean hides(Job j) { for (Job.Guard g : j.guards) for (int i = 0; i < g.node.length; i++) if (g.kind != Job.PORTER && j.thing[g.node[i]] >= 0 && (g.node.length == 1 || g.wait[i] >= 7)) { int k = j.things.get(j.thing[g.node[i]]).kind; if (k == Job.STAND || k == Job.SAFE) return true; } return false; }
     private static boolean sane(Job j) {
+        if (hides(j)) return false;
         for (Job.Guard g : j.guards) { for (int n : g.node) if (j.exit[n] || !j.canReach(g.home, n)) return false; if (g.node2 != null) for (int n : g.node2) if (j.exit[n] || !j.canReach(g.home, n)) return false; if (g.kind == Job.PORTER) for (int x = Math.min(g.node[0], g.node[1]); x < Math.max(g.node[0], g.node[1]); x++) if (j.edge[x] == Job.DETECTOR && false) return false; }
         int[] at = new int[j.cells]; for (Job.Guard g : j.guards) { if (at[g.home]++ > 0) return false; for (int n : g.node) if (j.up[n] != 0 || n >= j.w && (j.up[n - j.w] == Job.STAIRS)) return false; } if (j.loots.isEmpty()) return false; boolean main = false; for (Job.Loot l : j.loots) { main |= l.main; if (!reach(j, l)) return false; } return main;
     }
@@ -136,6 +139,6 @@ public final class Maker {
         int[] has = {DOORS | HIDE | DUCT | PIPE, LOCKS | BELLY | SLEEP, DETECT | HIP | NANA, HEAVY | TEA | TIMID | DEAF, TROLLEY | PHONE | LIFT, DOGS | DARK | CLOCK, CAMS | SWITCH | PLATE | LASER}, key = {128, 0, 64, 65536, 16384, 32768, 256, 131072, 262144, 1024, 2048, 8}, from = {0, 1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 0};
         Random r = new Random(n * 31L + 5); int stage = Math.min(6, n / 6), all = 0; for (int i = 0; i <= stage; i++) all |= has[i]; double d = 1 - Math.exp(-n / 60.0); int must = 0; if (n < 42) { for (int i = 0, q = n % 3; i < key.length; i++) if (from[i] == stage && q-- == 0) must = key[i]; } else must = key[(n * 7 + n / 12) % 12];
         int[] crews = {15, 15, 11, 7, 13}; int crew = stage < 2 ? 3 : stage == 2 ? 11 : crews[r.nextInt(crews.length)]; if ((must & 64) != 0) crew |= 8; if ((must & 128) != 0) crew |= 2; if ((must & 16384) != 0) crew |= 3; int w = 6 + (r.nextDouble() < d ? 1 : 0) + (r.nextDouble() < d * .3 ? 1 : 0), f = 3 + (r.nextDouble() < .3 + d * 3 ? 1 : 0) + (r.nextDouble() < d ? 1 : 0) + (r.nextDouble() < d * .25 ? 1 : 0);
-        return make(100000 + n, w, f, all, must, crew, .3 + .45 * d, .04 - .03 * d, .75 - .5 * d, 1000000, patience);
+        if (n < 6) { w = 6; f = 3; } return make(100000 + n, w, f, all, must, crew, n < 6 ? .08 + .04 * n : .3 + .45 * d, n < 6 ? .3 - .04 * n : .04 - .03 * d, n < 6 ? .97 : .75 - .5 * d, 1000000, patience);
     }
 }

@@ -1,0 +1,20 @@
+name 
+|. Z H . .=. P|
+|. . . . . e s|
+|. . . .!.2e .|
+|g3f s . f e .|
+|V t o k i1. s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 1
+guard k2z 4,4,-1,0
+guard 3,4,1,8 3,3,-1,5
+guard b2z 2,1,-1,0
+guard z 1,4,-1,0
+guard z 0,2,-1,0
+dark 3 0 6
+look 1 22
+look 2 4
+par 335

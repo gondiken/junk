@@ -1,0 +1,16 @@
+name 
+|X . . S Zm. e|
+|. f .+. a . e|
+|l . . .-. .+e|
+|. .m. . .|.|e|
+|V l f . . . e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+lift 1
+dog 4,2,1,0
+guard 3,3,1,0
+guard d 2,4,1,6 2,3,-1,12
+guard h 1,2,1,7 1,1,-1,9
+look 0 7
+par 158
