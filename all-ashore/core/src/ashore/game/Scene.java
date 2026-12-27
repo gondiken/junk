@@ -93,7 +93,7 @@ public final class Scene {
 
     /** How much farther back the camera has to be for something this far from her to be in the picture. */
     private static float room(float x, float y, float z, float yaw, float dist, float back) {
-        float s = V.sin(yaw), c = V.cos(yaw), ahead = x * s + z * c, side = Math.abs(x * c - z * s); if (Math.abs(y) > 2 || ahead < -back || ahead > 5 || side > 4.5f) return 0;
+        float s = V.sin(yaw), c = V.cos(yaw), ahead = x * s + z * c, side = Math.abs(x * c - z * s); if (Math.abs(y) > 2 || ahead < -back || ahead > 5 || side > 5.5f) return 0;
         return V.clamp(Math.max((side + .35f) * 2.5f, 1.7f) - dist - ahead, 0, 3.8f);
     }
 
