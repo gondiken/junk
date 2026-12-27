@@ -54,7 +54,7 @@ public final class Rivals {
     public static int kind(int stop) { return KIND[stop]; }
     public static boolean again(int stop) { return stop - FROM[place(stop)] >= 4; }
     public static Rival road(int stop) {
-        int k = kind(stop), p = place(stop); Rival r = first(k); r.number = stop; r.hp++; r.mercy = stop == 0 ? 5 : stop < 4 ? 1 : stop < 8 ? 2 : stop < 16 ? 1 : 0;
+        int k = kind(stop), p = place(stop); Rival r = first(k); r.number = stop; r.hp++; r.mercy = stop == 0 ? 5 : stop < 4 ? 1 : stop < 8 ? 4 : stop < 14 ? 2 : stop < 20 ? 1 : 0;
         if (again(stop)) { r.plan = AGAIN[k]; int[] b = BETTER[k]; r.wears = new int[]{b[0], b[1], b[1], b[2], b[3], b[3], b[4]}; r.hp = Math.min(7, r.hp + 1); r.beat *= .76f; r.wind *= .80f; r.fly *= .86f; r.quick = Math.min(r.quick * .86f, .32f); r.chews *= .84f; r.load *= .86f; r.sway *= 1.25f; r.swayRate *= 1.15f; if (r.aims == 0) r.aims = 2; r.pattern = 1 + k % 2; r.twist = stop >= COUNT - 4 ? LAST[stop - COUNT + 4] : p + 1; if (r.twist == Duel.SWING) { r.sway = .85f; r.swayRate = .62f + .01f * k; } }
         // everybody is a little quicker than the one before
         float q = stop / (COUNT - 1f); r.beat *= 1 - .30f * q; r.fly *= 1 - .23f * q; r.wind *= 1 - .18f * q; r.load *= 1 - .20f * q; return r;

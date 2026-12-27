@@ -119,7 +119,7 @@ public final class Duel {
         if (h.part != null) { if (s == foe && over < 0) { boolean can = !s.full() && s.cry <= 0 && s.sneeze <= 0; if (can) { wear(s, h); return; } } say(DROPPED, s, h.slot, h.x, h.y, h.z); return; }
         if (s == foe) {
             if (shut) { say(SHUT, s, h.food, h.x, h.y, h.z); return; }
-            boolean can = !asleep && !busy() && !lastTeeth() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
+            boolean can = !asleep && (!busy() || state == WINDING && s.stun <= 0 && s.sneeze <= 0 && s.burn <= 0 && left > .12f) && !lastTeeth() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
             if (slot == -2) { say(MISS, s, h.food, h.x, h.y, h.z); return; }
             if (rival.trick == DODGER && !busy() && !s.full() && h.time > .40f && s.chew <= 0) { s.chew = .7f; lean = x > s.x() ? -1 : 1; say(DUCK, s, h.food, h.x, h.y, h.z); return; }
             if (can) { if (take(s, h)) { s.chew = rival.chews; fed++; return; } }
