@@ -151,11 +151,11 @@ public final class State {
 
     // ---- a quarter of a second ------------------------------------------------------------------------------------------
     private void event(int e, int n) { if (evs + 2 <= ev.length) { ev[evs++] = e; ev[evs++] = n; } }
-    public void step(Plan[] p) { sofar = p;
+    public void step(Plan[] p) { sofar = p; boolean gone = done(p);
         evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
         lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
-        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y > 0 && y != SMELLED && lo >= 0 && between(o)) y = 0; if (y == 0 && (lo >= 0 && taken(lo) || !hid && a[o + PROG] < a[o + DUR] && a[o] < j.cells && a[o + TO] < j.cells && against(a[o], a[o + TO]))) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
+        if (!gone) for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y > 0 && y != SMELLED && lo >= 0 && between(o)) y = 0; if (y == 0 && (lo >= 0 && taken(lo) || !hid && a[o + PROG] < a[o + DUR] && a[o] < j.cells && a[o + TO] < j.cells && against(a[o], a[o + TO]))) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
     private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */
