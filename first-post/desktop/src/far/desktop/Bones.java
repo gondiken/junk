@@ -21,6 +21,9 @@ final class Bones {
     static int through;
     static float deepest;
     static int attacks, ghosts;
+    static People people;
+    static final long[][] seen = new long[2][3];
+    static final Map<String, float[]> unlike = new TreeMap<String, float[]>();
     static int list;
 
     /** Something somebody would do from here: a shot, or a ball to a team-mate, more or less well aimed. */
@@ -41,20 +44,32 @@ final class Bones {
         return k;
     }
 
-    public static void main(String[] a) throws Exception {
-        int part = Integer.parseInt(a[0]), of = Integer.parseInt(a[1]), times = Integer.parseInt(a[2]);
-        list = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+    static List<Move> moves() throws Exception {
         Moves m = new Moves(Files.readAllBytes(Paths.get("assets/moves.txt")));
         List<Move> all = new ArrayList<Move>();
         for (Move[] s : m.story) all.addAll(Arrays.asList(s));
         for (List<Move> e : m.extra) all.addAll(e);
+        return all;
+    }
+
+    /** One attack played by somebody, always the same for the same number. */
+    static Reel attack(List<Move> all, int n, StringBuilder way) {
+        Random r = new Random(n * 7919L + 5);
+        Reel q = new Reel();
+        q.open(all.get(n % all.size()), Boots.PLAIN);
+        for (int t = 0; t < 5 && q.over < 0; t++) { Kick k = any(q.field, r); if (way != null) way.append(k).append(' '); q.strike(k); }
+        if (q.over >= 0) q.after(q.n + 260);
+        return q;
+    }
+
+    public static void main(String[] a) throws Exception {
+        int part = Integer.parseInt(a[0]), of = Integer.parseInt(a[1]), times = Integer.parseInt(a[2]);
+        list = a.length > 3 ? Integer.parseInt(a[3]) : 0;
+        people = new People();
+        List<Move> all = moves();
         for (int n = part; n < all.size() * times; n += of) {
-            Random r = new Random(n * 7919L + 5);
-            Reel q = new Reel();
-            q.open(all.get(n % all.size()), Boots.PLAIN);
             StringBuilder way = new StringBuilder();
-            for (int t = 0; t < 5 && q.over < 0; t++) { Kick k = any(q.field, r); way.append(k).append(' '); q.strike(k); }
-            if (q.over >= 0) q.after(q.n + 260);
+            Reel q = attack(all, n, way);
             attacks++;
             look(q, "attack " + n + " move " + n % all.size() + " way " + way);
         }
@@ -64,6 +79,9 @@ final class Bones {
         System.out.println("balls played by nobody: " + ghosts);
         for (Map.Entry<String, Integer> e : where.entrySet()) if (e.getValue() > 1) System.out.println("  " + e.getKey() + ": " + e.getValue());
         for (Map.Entry<String, float[]> e : touches.entrySet()) { float[] v = e.getValue(); System.out.printf("  %s: %.0f touches, %.0f more than 15 cm away, worst %.2f m%n", e.getKey(), v[0], v[1], v[2]); }
+        System.out.println("thighs wrung, in tens of degrees: " + java.util.Arrays.toString(wring));
+        for (int k = 0; k < 2; k++) System.out.printf("%s held as nobody does: %.3f%% of the time, %.3f%% badly%n", k == 0 ? "legs" : "arms", 100f * seen[k][1] / seen[k][0], 100f * seen[k][2] / seen[k][0]);
+        for (Map.Entry<String, float[]> e : unlike.entrySet()) if (e.getValue()[0] > 8) System.out.printf("  UNLIKE %.0f, badly %.0f, worst %.2f: %s%n", e.getValue()[0], e.getValue()[1], e.getValue()[2], e.getKey());
         // Once in a few hundred attacks somebody lands awkwardly for a step or two; anything more is a fault.
         int bad = 0;
         for (int i = 0; i < Limits.KINDS; i++) bad += faults[i];
@@ -99,6 +117,7 @@ final class Bones {
             for (int w = 0; w < n; w++) {
                 if (Math.hypot(r.who[w].x(i) - r.ball(i, 0), r.who[w].z(i) - r.ball(i, 2)) < 2.6) near[i] = Math.min(near[i], f.from(w, b[w], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R);
                 steps++;
+                if (i % 2 == 0) human(f, b[w], r, w, i, name);
                 float in = fit[w].inside(b[w]);
                 deepest = Math.max(deepest, in);
                 if (in > 3) {
@@ -160,7 +179,32 @@ final class Bones {
         }
     }
 
+    /** How often a thigh is wrung by that much, in steps of ten degrees. */
+    private static final int[] wring = new int[19];
+    private static final float[] at = new float[Body.BONES * 3];
+
+    /** Whether somebody holds every limb as people do. */
+    private static void human(Flesh f, float[] b, Reel r, int w, int i, String name) {
+        f.joints(w, b, at);
+        for (int k = 0; k < 2; k++) for (int s = 0; s < 2; s++) {
+            float d = people.far(b, at, k == 0, s);
+            if (k == 0) wring[(int) Math.min(18, People.wrung(b, shapeOf(w), s) / 10)]++;
+            seen[k][0]++;
+            if (d < People.FAR) continue;
+            seen[k][1]++;
+            if (d > People.ODD) seen[k][2]++;
+            String key = (k == 0 ? "leg " : "arm ") + (r.who[w].loose(i) > 0 ? "loose " : "") + doing(r, w, i);
+            float[] v = unlike.get(key);
+            if (v == null) unlike.put(key, v = new float[3]);
+            v[0]++;
+            if (d > People.ODD) v[1]++;
+            if (d > v[2]) { v[2] = d; if (list > 0) System.out.printf("unlike %.2f %s side %d man %d step %d of %d; %s%n", d, key, s, w, i, r.over, name); }
+        }
+    }
+
     private static float wrap(float a) { return a - Math.round(a / (2 * Math.PI)) * 2 * (float) Math.PI; }
+
+    private static Body shapeOf(int w) { return Body.of(w % 3 == 1); }
 
     /** What somebody was in the middle of. */
     static String doing(Reel r, int man, int i) {

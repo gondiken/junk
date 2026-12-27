@@ -910,9 +910,12 @@ public final class Field {
     }
 
     /** What was about to be done to the ball will not be done any more. */
-    private void forget() { for (int j = acts.size() - 1; j >= 0 && j >= acts.size() - 12; j--) { Act a = acts.get(j); if (a.at > clock) a.at = -9999; } rise = -1; }
+    private void forget() { for (int j = acts.size() - 1; j >= 0 && j >= acts.size() - 12; j--) { Act a = acts.get(j); if (a.at > clock && !leaps(a)) a.at = -9999; } rise = -1; }
 
-    private void forgetOf(int k) { for (int j = acts.size() - 2; j >= 0 && j >= acts.size() - 12; j--) { Act a = acts.get(j); if (a.man == k && a.at >= clock) a.at = -9999; } }
+    /** A keeper on the way lands all the same, wherever the ball has gone; only without it. */
+    private boolean leaps(Act a) { if (!diving || a.man != kMan || a.kind != Act.DIVE) return false; a.power = Math.min(a.power, 0.6f); return true; }
+
+    private void forgetOf(int k) { for (int j = acts.size() - 2; j >= 0 && j >= acts.size() - 12; j--) { Act a = acts.get(j); if (a.man == k && a.at >= clock && !leaps(a)) a.at = -9999; } }
 
     /** Off somebody's shin or body: back or on, by where it struck them, with most of the pace gone. */
     private void knock(int k) {
