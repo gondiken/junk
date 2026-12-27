@@ -243,8 +243,8 @@ public final class Props {
     /** A link of the old chain, still fast to one of the great ones. */
     public Body harpoon() { Body b = made.get("harpoon"); if (b == null) { Mesh m = new Mesh(); Creatures.iron(m); made.put("harpoon", b = m.body(true, 0, 0, 19)); } return b; }
     /** The two loose ends of her scarf: ten pieces that each hang down from their own bone. */
-    public static final int[] ENDS = {6, 4}; public static final float PIECE = .145f;
-    public Body scarf() { Body b = made.get("scarf"); if (b != null) return b; Mesh m = new Mesh(); m.of(Mat.OCHRE); int k = 0; for (int e = 0; e < 2; e++) for (int i = 0; i < ENDS[e]; i++, k++) { float w = .062f + .009f * i; m.on(k).pipe(new float[]{0, .035f, 0, 0, -PIECE * .5f, 0, 0, -PIECE - .035f, 0}, new float[]{w, w * 1.05f, w * 1.08f}, 8, .3f); } made.put("scarf", b = m.body(true, .04f, 3, 23)); return b; }
+    public static final int[] ENDS = {6, 4}; public static final float PIECE = .125f;
+    public Body scarf() { Body b = made.get("scarf"); if (b != null) return b; Mesh m = new Mesh(); m.of(Mat.YELLOW); int k = 0; for (int e = 0; e < 2; e++) for (int i = 0; i < ENDS[e]; i++, k++) { float w = (i == ENDS[e] - 1 ? .036f : .05f) + (e == 0 ? .003f * i : 0); m.on(k).pipe(new float[]{0, .035f, 0, 0, -PIECE * .5f, 0, 0, -PIECE - .035f, 0}, new float[]{w, w * 1.05f, w * 1.08f}, 8, .3f); } made.put("scarf", b = m.body(true, .04f, 3, 23)); return b; }
     /** Her hook. */
     public Body hook() { Body b = made.get("hook"); if (b != null) return b; Mesh m = new Mesh(); m.of(Mat.STEEL).rod(0, 0, 0, 0, 0, .26f, .025f, .025f, 6); for (int i = 0; i < 3; i++) { float a = i * 2.094f, c = V.cos(a), s = V.sin(a); m.pipe(new float[]{0, 0, .24f, c * .1f, s * .1f, .3f, c * .19f, s * .19f, .2f, c * .17f, s * .17f, .08f}, new float[]{.028f, .026f, .02f, .004f}, 5, 1); } m.of(Mat.YELLOW).ball(0, 0, -.02f, .05f, .05f, .05f, 5); b = m.body(true, .025f, 2.6f, 21); made.put("hook", b); return b; }
 }
