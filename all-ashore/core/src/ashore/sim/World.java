@@ -114,7 +114,7 @@ public final class World {
     }
     /** How the last swing was left: 1 too early, 2 too late, 3 well. */ public int letWhy;
     private void release(boolean jump) {
-        boolean flying = state == ROPE || state == TOW; if (jump && state == ROPE) letWhy = !wantsHold() ? 3 : z > hz + .5f ? 2 : 1; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } if (jump && letWhy == 3 && !(tied instanceof Beast)) carry(); tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
+        boolean flying = state == ROPE || state == TOW; if (jump && state == ROPE) letWhy = !wantsHold() ? 3 : wasGood || z > hz + .5f ? 2 : 1; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } if (jump && letWhy == 3 && !(tied instanceof Beast)) carry(); tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
         if (tied instanceof Beast && ((Beast) tied).kind == Level.RAY) ((Beast) tied).act = 0; tied = null; out = false; wantGo = false; braced = false;
     }
 
@@ -227,7 +227,9 @@ public final class World {
         if (wall != null && vy < 3.5f && wall.look != Level.WALL) { float t = wall.topAt(z) - y; if (t > .2f && t < 2.15f) mount(wall, t); }
     }
 
+    private boolean wasGood;
     private void swing(float sl) {
+        if (stateT < .05f) wasGood = false; else if (!wantsHold()) wasGood = true;
         leaveLine();
         float[] a = place(tied); if (a == null || !free(tied)) { release(false); return; } hx = a[0]; hy = a[1]; hz = a[2]; if (tied instanceof Level.Grip) ((Level.Grip) tied).swing = 1; vy -= G * DT; float ax = stickX, az = stickZ; if (sl < .2f) { ax = 0; az = Math.abs(vz) > .3f ? Math.signum(vz) * .8f : .8f; } if (Math.abs(stickX) < .25f) vx -= ((x - hx) * 4 + vx * 2) * DT; vx += ax * 6.0f * DT; vz += az * 6.0f * DT; if (L.wind) { vx += L.windX * 1.6f * DT * gust(); vz += L.windZ * 1.6f * DT * gust(); }
         x += vx * DT; y += vy * DT; z += vz * DT; if (rope > want) rope = Math.max(want, rope - 7 * DT); float dx = x - hx, dy = y + 1.75f - hy, dz = z - hz, d = V.len(dx, dy, dz); if (d > rope) { dx /= d; dy /= d; dz /= d; x = hx + dx * rope; y = hy + dy * rope - 1.75f; z = hz + dz * rope; float r = vx * dx + vy * dy + vz * dz; if (r > 0) { vx -= dx * r; vy -= dy * r; vz -= dz * r; } }

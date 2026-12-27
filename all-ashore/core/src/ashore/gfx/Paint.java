@@ -22,8 +22,8 @@ public final class Paint {
     /** The water's height, how strongly it shows, and the time; glitch 0 to 1 loosens everything; duo 1 or 2 shows two colours only. */
     public float sea = -99, seaShow, time, glitch, bright = 1, grey; public int duo; /** Is there sand, or only depth? */ public boolean ground = true;
     /** Fewer strokes on a slow phone: 1 is all. */
-    /** A gap in what stands before her: middle, size (0 is none) and how far she is. */
-    public final float[] gap = new float[4];
+    /** A gap in what stands before her: middle, size (0 is none) how far she is, and how high her feet are. */
+    public final float[] gap = new float[5];
     public float detail = 1;
     public final float[] eye = new float[3], vp = new float[16]; private final float[] view = new float[16], inv = new float[16], sm = new float[16], sunDir = new float[3];
     private float B2, sx, sy, fwdx, fwdz; public int w, h; private float midX, midZ;
@@ -37,14 +37,14 @@ public final class Paint {
 
     /** A program with the places of what it needs. */
     private final class P {
-        final int p, vp, sm, eye, sun, air, sea, duo, look, land, sky, b, map, str, ln, lc, ld, hue, mid, grid, iv, scr, hole; final int[] at;
+        final int p, vp, sm, eye, sun, air, sea, duo, look, land, sky, b, map, str, ln, lc, ld, hue, mid, grid, iv, scr, hole, low; final int[] at;
         P(String v, String f, String... a) {
             p = g.program(v, f, a); vp = g.uniform(p, "VP"); sm = g.uniform(p, "SM"); eye = g.uniform(p, "Eye"); sun = g.uniform(p, "Sun"); air = g.uniform(p, "Air"); sea = g.uniform(p, "Sea"); duo = g.uniform(p, "Duo"); look = g.uniform(p, "Look"); land = g.uniform(p, "Land"); sky = g.uniform(p, "Sky"); b = g.uniform(p, "B"); map = g.uniform(p, "Map");
-            str = g.uniform(p, "Str"); ln = g.uniform(p, "Ln"); lc = g.uniform(p, "Lc"); ld = g.uniform(p, "Ld"); hue = g.uniform(p, "Hue"); mid = g.uniform(p, "Mid"); grid = g.uniform(p, "Grid"); iv = g.uniform(p, "IV"); scr = g.uniform(p, "Scr"); hole = g.uniform(p, "Hole"); at = new int[0];
+            str = g.uniform(p, "Str"); ln = g.uniform(p, "Ln"); lc = g.uniform(p, "Lc"); ld = g.uniform(p, "Ld"); hue = g.uniform(p, "Hue"); mid = g.uniform(p, "Mid"); grid = g.uniform(p, "Grid"); iv = g.uniform(p, "IV"); scr = g.uniform(p, "Scr"); hole = g.uniform(p, "Hole"); low = g.uniform(p, "Low"); at = new int[0];
             g.use(p); g.sampler(g.uniform(p, "Sh"), 1); g.sampler(g.uniform(p, "Pal"), 2); g.sampler(g.uniform(p, "Spr"), 0);
         }
         void on() {
-            g.use(p); g.set4(hole, gap[0], gap[1], gap[2], gap[3]); g.setMatrix(vp, Paint.this.vp); g.setMatrix(sm, Paint.this.sm); g.set4(eye, Paint.this.eye[0], Paint.this.eye[1], Paint.this.eye[2], h); g.set4(sun, sunDir[0], sunDir[1], sunDir[2], Paint.this.look.sun); float[] a = Paint.this.look.air; g.set4(air, a[0], a[1], a[2], a[3]); g.set4(sea, Paint.this.sea, seaShow, time, glitch);
+            g.use(p); g.set4(hole, gap[0], gap[1], gap[2], gap[3]); g.set4(low, gap[4], 0, 0, 0); g.setMatrix(vp, Paint.this.vp); g.setMatrix(sm, Paint.this.sm); g.set4(eye, Paint.this.eye[0], Paint.this.eye[1], Paint.this.eye[2], h); g.set4(sun, sunDir[0], sunDir[1], sunDir[2], Paint.this.look.sun); float[] a = Paint.this.look.air; g.set4(air, a[0], a[1], a[2], a[3]); g.set4(sea, Paint.this.sea, seaShow, time, glitch);
             g.set4(duo, Paint.this.duo, 0, bright * Paint.this.look.bright, grey); g.set4(look, B2, sy, (float) Math.floor(time * 12), w); g.set4(land, Paint.this.look.dunes, Paint.this.look.sand, Paint.this.look.patch, Paint.this.look.wet); g.set4v(sky, 7, Paint.this.look.sky); g.set4(mid, midX, midZ, 300, 0);
         }
     }

@@ -5,7 +5,7 @@ final class Shaders {
     private Shaders() { }
 
     static final String HEAD = "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n"
-        + "uniform mat4 VP,SM;uniform vec4 Eye,Sun,Air,Sea,Duo,Look,Land;uniform sampler2D Sh,Pal;uniform vec4 Sky[7];uniform vec4 Hole;\n"
+        + "uniform mat4 VP,SM;uniform vec4 Eye,Sun,Air,Sea,Duo,Look,Land;uniform sampler2D Sh,Pal;uniform vec4 Sky[7];uniform vec4 Hole,Low;\n"
         // Eye: place, height of the picture. Sun: towards it, strength. Air: colour, thickness. Sea: level, strength, time, glitch. Duo: kind, turn, brightness, grey. Look: x and y scale of the view, tick, width in pixels. Land: dunes, paleness, patch size, wetness
         + "float h1(float n){return fract(sin(n*12.9898)*43758.5453);}\n"
         + "float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n"
@@ -13,8 +13,8 @@ final class Shaders {
         + "float dune(vec2 p){float s=smoothstep(13.,42.,abs(p.x));return Land.x*s*(sin(p.x*.11+1.3*sin(p.y*.05))+.7*sin(p.y*.08+p.x*.03)+1.2);}\n"
         + "vec3 duneN(vec2 p){float e=.7;return normalize(vec3(dune(p-vec2(e,0))-dune(p+vec2(e,0)),2.*e,dune(p-vec2(0,e))-dune(p+vec2(0,e))));}\n"
         + "float lit(vec3 p){vec3 q=(SM*vec4(p,1.)).xyz*.5+.5;if(any(greaterThan(abs(q-.5),vec3(.495))))return 1.;float r=0.;ivec2 z=textureSize(Sh,0);ivec2 b=ivec2(q.xy*vec2(z));for(int i=0;i<4;i++)r+=step(q.z-.0016,texelFetch(Sh,b+ivec2(i&1,i>>1),0).r);return r*.25;}\n"
-        // Hole: a gap in whatever stands between the eye and her: middle and size in the picture, and how far away she is
-        + "bool gap(vec2 q,float w,float e){if(Hole.z<=0.||w>Hole.w)return false;vec2 d=(q-Hole.xy)*vec2(Look.w/Eye.w,1.);return length(d*vec2(1.25,1.))<Hole.z*(.9+.2*e);}\n"
+        // Hole: a gap in whatever stands between the eye and her: middle and size in the picture, and how far away she is; Low: what lies under her feet stays
+        + "bool gap(vec2 q,float w,float e,float y){if(Hole.z<=0.||w>Hole.w||y<Low.x)return false;vec2 d=(q-Hole.xy)*vec2(Look.w/Eye.w,1.);return length(d*vec2(1.25,1.))<Hole.z*(.9+.2*e);}\n"
         + "vec3 pal(float m,int k){return texelFetch(Pal,ivec2(k,int(m+.5)),0).rgb;}\n"
         + "vec3 flatly(float m,vec3 n,float s,float j){float d=dot(n,Sun.xyz)*s*Sun.w+j,a=n.y*.62+.42+j;vec3 c=mix(pal(m,0),pal(m,1),smoothstep(.12,.30,a));c=mix(c,pal(m,2),smoothstep(.10,.18,d));return mix(c,pal(m,3),smoothstep(.70,.80,d));}\n"
         + "vec3 skyc(vec3 d){float a=Sky[6].x;float t=acos(clamp(dot(d,normalize(vec3(sin(a),Sky[6].y,cos(a)))),-1.,1.));t+=.16*sin(d.x*3.1+d.y*7.+1.)+.10*sin(d.y*13.-d.x*5.)+Sky[6].z*max(d.y,0.);t*=Sky[6].w;vec3 c=mix(Sky[0].rgb,Sky[1].rgb,smoothstep(.10,.26,t));c=mix(c,Sky[2].rgb,smoothstep(.34,.52,t));c=mix(c,Sky[3].rgb,smoothstep(.62,.82,t));c=mix(c,Sky[4].rgb,smoothstep(.95,1.2,t));return mix(c,Sky[5].rgb,smoothstep(1.4,1.8,t));}\n"
@@ -31,7 +31,7 @@ final class Shaders {
     }
     static final String WASH_F = HEAD + "in vec3 W,N;flat in float M;out vec4 o;void main(){vec3 n=normalize(N);if(dot(n,Eye.xyz-W)<0.)n=-n;vec3 c=flatly(M,n,lit(W+n*.05),0.)*.93;o=vec4(finish(c,W,distance(W,Eye.xyz)),1.);}";
     /** The same with the gap, for the few moments it is needed: throwing points away costs speed. */
-    static final String WASH_GAP_F = WASH_F.replace("vec3 n=normalize(N);", "vec2 sq=gl_FragCoord.xy*2./vec2(Look.w,Eye.w)-1.;if(gap(sq,1./gl_FragCoord.w,vn(gl_FragCoord.xy*18./Eye.w)))discard;vec3 n=normalize(N);");
+    static final String WASH_GAP_F = WASH_F.replace("vec3 n=normalize(N);", "vec2 sq=gl_FragCoord.xy*2./vec2(Look.w,Eye.w)-1.;if(gap(sq,1./gl_FragCoord.w,vn(gl_FragCoord.xy*18./Eye.w),W.y))discard;vec3 n=normalize(N);");
     static final String NOTHING_F = "#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(1.);}";
 
     static String shade(boolean bones) {
@@ -47,7 +47,7 @@ final class Shaders {
         return HEAD + "in vec3 p,n,t;in vec4 a;" + (bones ? BONES : NOBONES) + LAY + (bones ? "\n#define BIG 1.6\n" : "\n#define BIG 2.0\n")   // a: material, tint, width, seed
             + "uniform vec4 Str;void main(){vec3 q=p,o=n,d=t;float sd=a.w;bone(q,o,d);\n"      // Str: width in metres, live part, smallest width in pixels, how loose
             + "vec3 v=Eye.xyz-q;float far=length(v);v/=far;float f=dot(o,v);if(f<-.04){gone();return;}\n"
-            + "vec4 c=VP*vec4(q,1.);if(c.w<.12||abs(c.x)>c.w*1.25||abs(c.y)>c.w*1.2||gap(c.xy/c.w,c.w,h1(sd*61.))){gone();return;}\n"
+            + "vec4 c=VP*vec4(q,1.);if(c.w<.12||abs(c.x)>c.w*1.25||abs(c.y)>c.w*1.2||gap(c.xy/c.w,c.w,h1(sd*61.),q.y)){gone();return;}\n"
             + "float ep=floor(Look.z*Str.y+sd*97.);float e=h1(sd*31.7+ep*1.37);float ppm=Eye.w*.5*Look.y/c.w;float w=a.z*Str.x*ppm;float mn=Str.z;float keep=clamp(w*w/(mn*mn),.045,1.);if(sd>keep){gone();return;}w/=sqrt(keep);float rk=sd/keep;\n"
             + "w*=rk<.12?(BIG):rk<.38?1.3:.55+.5*h1(sd*9.1);w=min(w,Eye.w*.06);\n"
             + "vec4 c2=VP*vec4(q+d*.05,1.);vec2 g=(c2.xy/c2.w-c.xy/c.w)*vec2(Look.w,Eye.w);float gl=length(g);g=gl>1e-5?g/gl:vec2(0,1);float j=(e-.5)*(.5*min(1.,a.z*1.5)+Str.w)+(h1(sd*2.3)-.5)*.35;float cs=cos(j),sn=sin(j);g=mat2(cs,sn,-sn,cs)*g;\n"
@@ -64,7 +64,7 @@ final class Shaders {
             + "vec2 wb(vec2 u,float s){return vec2(vn(u*.021+s)+.5*vn(u*.06+s*1.7),vn(u*.021+s+37.)+.5*vn(u*.06+s*1.7+11.))-.75;}\n"
             + "void main(){vec3 a=p,b=q,x=fa,y=fb;vec3 ra=p,rb=q;bone(a,b,x,y);vec3 v=Eye.xyz-(a+b)*.5;float s0=dot(x,v),s1=dot(y,v);gl_Position=vec4(2,2,2,1);K=vec4(0);if(s0*s1>0.)return;\n"
             + "vec3 mid=(ra+rb)*.5*Ln.w;float cell=h2(floor(mid.xy+vec2(mid.z,mid.z*.7))+Lc.x*7.31);if(cell>Ln.z)return;\n"
-            + "vec4 A=VP*vec4(a,1.),C=VP*vec4(b,1.);if(A.w<.15||C.w<.15||gap(A.xy/A.w,A.w,.5))return;vec2 u=px(A),w=px(C);vec2 d=w-u;float l=length(d);if(l<.3)return;d/=l;vec4 ctr=VP*vec4(Ld.xyz,1.);vec2 out_=normalize((u+w)*.5-px(ctr)+.01);\n"
+            + "vec4 A=VP*vec4(a,1.),C=VP*vec4(b,1.);if(A.w<.15||C.w<.15||gap(A.xy/A.w,A.w,.5,a.y)||gap(C.xy/C.w,C.w,.5,b.y))return;vec2 u=px(A),w=px(C);vec2 d=w-u;float l=length(d);if(l<.3)return;d/=l;vec4 ctr=VP*vec4(Ld.xyz,1.);vec2 out_=normalize((u+w)*.5-px(ctr)+.01);\n"
             + "float end=float(gl_VertexID>>1),sd=float(gl_VertexID&1)-.5;vec4 c=end<.5?A:C;vec2 z=end<.5?u:w;z+=wb(z+Lc.x*50.,Lc.x)*Ln.y+out_*Ld.w*(.4+.6*cell/Ln.z);vec2 o=d*(end-.5)*Ln.x*1.0+vec2(-d.y,d.x)*sd*Ln.x*(.35+1.1*vn(z*.03+Lc.x));z+=o;\n"
             + "gl_Position=vec4(z*2./vec2(Look.w,Eye.w)*c.w,c.z-Lc.y*Look.x/max(c.w-Lc.y,.1),c.w);int hi=int(h1(cell*91.+3.)*3.999);K=vec4(Hue[hi].rgb,Hue[hi].a);}";
     }
