@@ -89,7 +89,7 @@ public final class Motion {
         fresh = false;
         float f = t.face(i);
         for (int s = 0; s < 2; s++) { plant(t, i, s, f); air[s] = false; fx[s] = lx[s]; fz[s] = lz[s]; fy[s] = 0; yaw[s] = lyaw[s]; pitch[s] = 0; }
-        svx = t.vx(i); svz = t.vz(i); sp = hyp(svx, svz); going = false; hip = hipY; ax = az = 0; gaze = 0;
+        strain = 0; svx = t.vx(i); svz = t.vz(i); sp = hyp(svx, svz); going = false; hip = hipY; ax = az = 0; gaze = 0;
         phase = frac(seed);
         java.util.Arrays.fill(c, 0); java.util.Arrays.fill(cv, 0);
         c[RARM + 1] = c[LARM + 1] = 0.12f; c[RARM + 3] = c[LARM + 3] = 0.2f;
@@ -512,7 +512,9 @@ public final class Motion {
         float n = i - a.at, pw = a.power, high = Math.max(0, a.y - Ball.R), goes = (float) Math.atan2(a.dx, -a.dz);
         Touch h = a.touch;
         int how = h == null ? Touch.LACES : h.how;
-        float d = a.side < 0 ? -1 : 1, at = h == null ? 0 : h.at, body = h == null ? goes : h.face, off = wrap(goes - body), ab = Math.abs(at);
+        float d = a.side < 0 ? -1 : 1, at = h == null ? 0 : h.at, body = h == null ? goes : h.face, off = wrap(goes - body), ab = Math.abs(at), round = 0;
+        // Struck off the front of the foot far out to its own side, the leg only gets there if the hips come round with it.
+        if (h != null && ab < 40 && off * d > 0.60f) { round = (off * d - 0.60f) * d; body += round; off -= round; }
         int kf = d > 0 ? 0 : 1, sf = 1 - kf;
         boolean heel = how == Touch.HEEL, sole = how == Touch.SOLE, flick = how == Touch.OUTSIDE && at < -50, front = !heel && !sole;
         // bx, bz: the way the body goes; qx, qz: to the side of the kicking foot; hx, hz: the way that foot points as it meets the ball.
@@ -586,6 +588,9 @@ public final class Motion {
         g[NOD] = mix(g[NOD], key[8], w); // A look at who it is for, before the eyes go to the ball.
         float glance = ease(-17, -13, n) * (1 - ease(-8, -4, n));
         g[LOOK] = mix(g[LOOK], n < 5 ? wrap(goes - f) * 0.3f : g[LOOK], w); g[LOOK] = mix(g[LOOK], clamp(wrap(goes - f), -1.3f, 1.3f), glance * (heel || sole ? 0.9f : 0.7f)); g[NOD] = mix(g[NOD], 0.05f, glance * 0.7f);
+        strain = ease(-10, -2, n) * (1 - ease(2, 10, n)); reachFoot = kf;
+        if (strain > 0.05f) fall = -0.98f * strain;
+        g[YAW] += round * ease(-15, -4, n) * (1 - ease(6, 22, n));
         if (heel) { g[BEND] += 0.16f * w; g[TWIST] += d * 0.22f * w; }
         if (sole) { g[UP] -= 0.03f * k * w; g[BEND] += 0.10f * w; }
         if (how == Touch.CHIP) g[BEND] -= 0.10f * w * ease(-3, 3, n);
@@ -859,6 +864,10 @@ public final class Motion {
 
     private final float[] tmp = new float[3];
 
+    /** How much the hips give so that the kicking foot gets to the ball, from 0 to 1, and which foot that is. */
+    private float strain;
+    private int reachFoot;
+
     private void body(Track t, int i, float f) {
         // The hips can be no higher than the legs reach.
         float want = hipY + c[UP] + (fly ? flyY : 0), x = t.x(i), z = t.z(i), wf = act.feet * act.feet * (3 - 2 * act.feet);
@@ -879,7 +888,15 @@ public final class Motion {
         }
         // Nobody sinks to their knees because a foot was left behind: the heel comes up instead.
         if (want > top) want = Math.max(top, Math.min(want, hipY - 0.13f * k));
-        float quick = lying || fly || wf > 0.9f ? 1 : want < hip ? 0.45f : 0.30f;
+        if (strain > 0) {
+            // The kicking leg gets to the ball: the hips dip for it, and lean over to it if that is not enough.
+            int s = reachFoot;
+            float d = s == 0 ? 1 : -1, hx = x + cos(f) * hipX * d, hz = z + sin(f) * hipX * d, qx = ank[s][0] - hx, qz = ank[s][2] - hz, q = hyp(qx, qz), l = (thigh + shin) * 0.985f;
+            float low = Math.max(hipY - 0.15f * k, Math.min(want, ank[s][1] + (float) Math.sqrt(Math.max(0, l * l - q * q)))), tall = low - ank[s][1], far = q - (float) Math.sqrt(Math.max(0, l * l - tall * tall));
+            want = mix(want, low, Math.min(1, strain * 1.6f));
+            if (far > 0) { far = Math.min(far, 0.17f * k) * strain / q; x += qx * far; z += qz * far; }
+        }
+        float quick = strain > 0.3f ? 0.6f : lying || fly || wf > 0.9f ? 1 : want < hip ? 0.45f : 0.30f;
         hip += (want - hip) * quick;
         float[] a = r[P];
         id(a);

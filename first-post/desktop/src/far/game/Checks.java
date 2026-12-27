@@ -31,19 +31,19 @@ public final class Checks {
     /** The whole of it, or one part of several that can run side by side. */
     static void rules(Moves m, int part, int of) {
         int n = 0, worse = 0, none = 0;
-        if (part == 0) for (int l = 0; l < 80; l++) {
+        if (part == 0) for (int l = 0; l < Moves.ALL; l++) {
             expect(m.story[l] != null, "move " + l + " exists");
             if (m.story[l] == null) continue;
             expect(m.story[l].length == (l % 10 == 9 ? 3 : 1), "move " + l + " has its parts");
             for (Move q : m.story[l]) { n++; whole(q, "move " + l); for (Gear.Shoe s : Gear.SHOES) if (Moves.play(q, q.way, s.boots).result != Field.GOAL) worse++; }
         }
         if (part == 0) for (int t = 0; t < 3; t++) { expect(m.extra[t].size() >= 35, "tier " + t + " has " + m.extra[t].size()); for (Move q : m.extra[t]) { n++; whole(q, "extra " + t); if (App.mirror(q) == null) none++; } }
-        System.out.println(n + " moves; " + none + " with no mirror image; stored ways that change with better boots: " + worse + " of " + 96 * Gear.SHOES.length);
+        System.out.println(n + " moves; " + none + " with no mirror image; stored ways that change with better boots: " + worse + " of " + Moves.ALL / 10 * 12 * Gear.SHOES.length);
         // Odd touches must always end, and end the same way twice.
         Random r = new Random(1);
         int[] ends = new int[8];
         for (int i = 0; i < 20000; i++) {
-            Move q = m.story[r.nextInt(80)][0];
+            Move q = m.story[r.nextInt(Moves.ALL)][0];
             Kick k = new Kick(r.nextFloat() * 58 - 29, r.nextFloat() * 3, r.nextFloat() * 45, r.nextFloat() * 20 - 10, r.nextBoolean(), r.nextInt(3) == 0).snap();
             if (i % of != part) continue;
             Field x = Moves.play(q, new Kick[]{k}, Boots.PLAIN), y = Moves.play(q, new Kick[]{Kick.parse(k.toString())}, Boots.PLAIN);
@@ -87,6 +87,9 @@ public final class Checks {
     /** Plays the ball to a place on the pitch, or at the goal with a height, whoever is there. */
     public static void kick(App app, float x, float z, boolean shot) { app.play.play(new Kick(x, shot ? z : 0, shot ? 0 : z, 0, false, shot).snap()); }
 
+    /** Straight to a story move, or for level -1 to free play. */
+    public static void level(App app, int l) { app.save.put("met" + l / 10, 1); app.startLevel(l, null); }
+
     /** Draws the first touch of the stored way and keeps the finger down. */
     public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
 
@@ -119,6 +122,22 @@ public final class Checks {
         yaw = c.yaw; pitch = c.pitch;
     }
 
+    /** Puts the camera at a place, turned and tilted; for pictures. */
+    public static void look(App a, float[] q) { a.play.look(q[1], q[5], q[2], q[3], q[4]); }
+
+    /** As if the first moves had been finished, then the menu with a number (App.ROUTE, App.BAG and so on). */
+    public static void stamps(App a, int n, int screen) {
+        for (int l = 0; l < n; l++) {
+            StringBuilder b = new StringBuilder();
+            for (Move m : a.moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
+            a.save.text("move" + l, b.toString());
+            if (l % 10 == 0) a.save.put("met" + l / 10, 1);
+        }
+        a.island = Math.min(Island.N - 1, n / 10);
+        a.world.island(a.islands[a.island]);
+        a.screen = screen;
+    }
+
     static void touch(Moves m, int w, int h, int from, int to) throws Exception {
         DesktopGl gl = new DesktopGl(w, h);
         gl.skip = true;
@@ -127,8 +146,8 @@ public final class Checks {
         Play p = new Play(o, new Sound(), NONE, new Save(NONE));
         float worstAim = 0, worstBend = 0;
         int seen = 0, hidden = 0, asked = 0;
-        Island[] is = new Island[8];
-        for (int i = 0; i < 8; i++) is[i] = new Island(i);
+        Island[] is = new Island[Island.N];
+        for (int i = 0; i < Island.N; i++) is[i] = new Island(i);
         boolean second = false;
         for (int l = from; l < to; l++) {
             p.start(l, m.story[l], is[l / 10], null);
@@ -142,6 +161,7 @@ public final class Checks {
                 if (p.state == Play.AIM && p.t > 0.9f && at < p.parts[part].way.length) {
                     Kick k = p.parts[part].way[at++];
                     float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
+                    if (System.getProperty("frame") != null) System.out.printf("FRAME level %d part %d touch %d ball %.0f%% %.0f%% away %.1f at %.0f,%.0f to %.0f,%.0f%n", l, part, at, 100 * s[0] / w, 100 * s[1] / h, s[2], p.ballX(), p.ballZ(), k.tx, k.shot ? 0f : k.tz);
                     seen++;
                     if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.printf("ball off screen in %d: %.0f %.0f%n", l, s[0], s[1]); }
                     // Nobody shoots from afar, so the goal only has to be there for a shot; and whoever is out of the picture has a mark on its edge.
@@ -190,7 +210,7 @@ public final class Checks {
         float swayed = 0;
         int hard = 0, drawn = 0, struck = 0, flown = 0, shots = 0;
         for (int go = 0; go < 160; go++) {
-            int l = r.nextInt(80);
+            int l = r.nextInt(Moves.ALL);
             Move q = m.story[l][0];
             p.start(l, new Move[]{q}, is, null);
             while (p.state != Play.AIM) p.frame(1 / 60f);

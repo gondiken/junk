@@ -52,6 +52,8 @@ public final class Flesh {
         /** 1 for a body in free fall or down on the grass, 0 for one that has its feet under it; and what it was a step ago. */
         float loose, was0;
         boolean alone;
+        /** How firmly the legs go where they mean to, from 0 to 1, whoever leans on them. */
+        float firm;
         /** Still finding their feet after a fall: everything is done with less haste. */
         float groggy;
         /** How far a fall has carried them from where they meant to be: they get up there and walk on from there. */
@@ -144,7 +146,9 @@ public final class Flesh {
             float[] m = bones[i];
             o.was0 = o.loose; o.loose = falling == null ? 0 : Math.max(0, falling[i]);
             // In the middle of a leap that has to go just so, nobody's hands are on them.
-            o.alone = falling != null && falling[i] < 0;
+            o.alone = falling != null && falling[i] <= -1;
+            // And somebody striking the ball is not to be held back from it: whoever is in the way gives.
+            o.firm = falling != null && falling[i] < 0 && !o.alone ? -falling[i] : 0;
             if (o.loose < 1 && o.was0 >= 1 && o.live) {
                 // Gets up where they lie.
                 DVector3C q = o.body[HIPS].getPosition();
@@ -279,8 +283,9 @@ public final class Flesh {
     /** The muscles: towards where each part should be at the end of this step, as hard as they can and no harder. */
     private void pull(One o) {
         // Getting up, strength comes back little by little.
-        double able = (1 - 0.80 * o.shaken) * (1 - 0.55 * o.loose);
+        double some = (1 - 0.80 * o.shaken) * (1 - 0.55 * o.loose);
         for (int p = 0; p < PARTS; p++) {
+            double sure = p == HIPS || p >= THIGH && p <= SHIN || p >= THIGH + SIDE ? o.firm : 0, able = some + (8 - some) * sure;
             DBody b = o.body[p];
             double[] t = o.now[p];
             DVector3C q = b.getPosition(), lv = b.getLinearVel(), av = b.getAngularVel();
@@ -288,7 +293,7 @@ public final class Flesh {
             speed(o, p);
             double[] a = o.was[p];
             // Meant speed, plus a share of whatever has been lost.
-            double back = 0.13 / DT * (1 - 0.62 * o.groggy), fx = v[0] + (a[9] - q.get0()) * back - lv.get0(), fy = v[1] + (a[10] - q.get1()) * back - lv.get1() + GRAV * DT, fz = v[2] + (a[11] - q.get2()) * back - lv.get2();
+            double back = (0.13 + 0.55 * sure) / DT * (1 - 0.62 * o.groggy), fx = v[0] + (a[9] - q.get0()) * back - lv.get0(), fy = v[1] + (a[10] - q.get1()) * back - lv.get1() + GRAV * DT, fz = v[2] + (a[11] - q.get2()) * back - lv.get2();
             double kg = b.getMass().getMass(), n = Math.sqrt(fx * fx + fy * fy + fz * fz), most = PULL[p] * able * DT * (1 + hurry(o, p)), g = kg / DT * (n > most ? most / n : 1);
             b.addForce(fx * g, fy * g, fz * g);
             double wx = w[0], wy = w[1], wz = w[2];

@@ -55,7 +55,7 @@ public final class Save {
 
     public int solved() {
         int n = 0;
-        for (int i = 0; i < 80; i++) if (solved(i)) n++;
+        for (int i = 0; i < Moves.ALL; i++) if (solved(i)) n++;
         return n;
     }
 
@@ -64,7 +64,7 @@ public final class Save {
 
     /** The first unsolved move on the furthest open island, or -1 when all are done. */
     public int next() {
-        for (int i = 0; i < 80; i++) if (open(i / 10) && !solved(i)) return i;
+        for (int i = 0; i < Moves.ALL; i++) if (open(i / 10) && !solved(i)) return i;
         return -1;
     }
 }

@@ -3,7 +3,7 @@ package far.gfx;
 /** Colours and shape of a character. */
 public final class Look {
     public static final int SHORT = 0, CURLS = 1, BUN = 2, LONG = 3, CROP = 4, QUIFF = 5, CAP = 6, HEADBAND = 7, BOB = 8, HAIRS = 9;
-    public static final int PLAIN = 0, HOOPS = 1, STRIPES = 2, SASH = 3, HALVES = 4, BAND = 5, CHECK = 6, AIRMAIL = 7, PINS = 8;
+    public static final int PLAIN = 0, HOOPS = 1, STRIPES = 2, SASH = 3, HALVES = 4, BAND = 5, CHECK = 6, AIRMAIL = 7, PINS = 8, CHEVRON = 9, QUARTERS = 10, DOTS = 11, SLANT = 12, RAYS = 13;
     public int skin, hair, style, shirt, shirt2, pattern, shorts, socks, boots, extra, number, face;
     public boolean keeper, beard, her;
     /** Height, 1 being ordinary. */

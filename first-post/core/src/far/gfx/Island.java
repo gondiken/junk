@@ -1,19 +1,21 @@
 package far.gfx;
 
-/** The eight islands: colours, light, and the scenery built around each pitch. The goal line is z = 0 and the sea lies all around. */
+/** The twelve islands: colours, light, and the scenery built around each pitch. The goal line is z = 0 and the sea lies all around. */
 public final class Island {
-    public static final int N = 8;
-    public static final String[] NAME = {"Marrow Quay", "Thistledown", "Ember Rock", "Saffron", "Fennick Reach", "Glasswater", "Hollowfrost", "Lastlight"};
+    public static final int N = 12;
+    public static final String[] NAME = {"Marrow Quay", "Thistledown", "Ember Rock", "Saffron", "Fennick Reach", "Glasswater", "Hollowfrost", "Lastlight", "Red Arches", "Petal Bay", "Tall Timber", "Fairweather"};
     public final int id;
     /** Sky top and low, sun disc, sea and its bands, foam, two mown greens, rough ground, cliff, chalk, light and shade tints, haze, outline ink, accent. */
     public int top, low, disc, sea, sea2, foam, grassA, grassB, rough, cliff, chalk, lit, shade, fog, ink, accent;
     public float sunX, sunY, sunZ, discX, discY, discR, haze = 0.0042f, stars;
     /** Strength of sun and sky, exposure, brightness of the haze and sky colours, glow round the sun, cloud amount, wear of the turf, smoothness and dryness of the rough. */
     public float sun = 2.1f, ambient = 1.0f, exposure = 0.80f, fogK = 1, skyK = 1, glow = 1, cloudy = 0.5f, worn = 1, smooth, dry = 0.6f;
+    /** How much brighter than by the sun alone the pitch lies there; people too, by night. */
+    public float pitch = 1, folk = 1;
     public int cloud = 0xFFFFFF, dirt = 0x9A7B52, paper = 0xF8EFDA;
     /** The three inks of the island's stamp besides the line: tint, spot colour, and the paper it is all printed on. */
     public int tint, spot, sheet;
-    public static final int[] TINT = {0x58ABA0, 0x9C88C4, 0xA0607A, 0xDDA62A, 0x7F9A6A, 0x45B8B4, 0x86ABDA, 0x4A4C98};
+    public static final int[] TINT = {0x58ABA0, 0x9C88C4, 0xA0607A, 0xDDA62A, 0x7F9A6A, 0x45B8B4, 0x86ABDA, 0x4A4C98, 0xDFA985, 0xE9A9BD, 0x6FB07A, 0xB3C766};
     /** What drifts in the air: 0 nothing, 1 petals, 2 ash, 3 rain, 4 snow, 5 fireflies. */
     public int air;
 
@@ -26,7 +28,11 @@ public final class Island {
         {0x7E9A9E, 0xD8DFCB, 0xF4F3DE, 0x56807F, 0x668E8A, 0xDDE8DA, 0x6D9A6C, 0x639064, 0x8C9A5E, 0x6F6650, 0xF7F6E8, 0xF6F6E6, 0x5F7A88, 0xC3D0C2, 0x20333A, 0xD98A3D},
         {0x3FA9B8, 0xD9F3E1, 0xFFFFF0, 0x25B0B0, 0x3FC2BC, 0xF2FFF6, 0x66B486, 0x5BA97C, 0x74BD8C, 0xE8D3A6, 0xFFFFF5, 0xFFFFF2, 0x5C93AC, 0xC9EEDF, 0x173A4A, 0xF08A7B},
         {0x6F9CCB, 0xE9EEF6, 0xFFFFFF, 0x4C77A6, 0x5D88B4, 0xFFFFFF, 0x86AEB0, 0x7BA4A8, 0xEEF3F8, 0xA9BDD2, 0x24405F, 0xFFFFFF, 0x8AA3C8, 0xDFE8F2, 0x20304F, 0xD5495A},
-        {0x1B2454, 0x6F5A93, 0xFFE9B8, 0x232E63, 0x303C77, 0xF6C77A, 0x4C7F7A, 0x437570, 0x3F5F70, 0x39365E, 0xFFF3D6, 0xF1DDBD, 0x5D66A5, 0x54508A, 0x10132E, 0xF5B04A}};
+        {0x1B2454, 0x6F5A93, 0xFFE9B8, 0x232E63, 0x303C77, 0xF6C77A, 0x4C7F7A, 0x437570, 0x3F5F70, 0x39365E, 0xFFF3D6, 0xF1DDBD, 0x5D66A5, 0x54508A, 0x10132E, 0xF5B04A},
+        {0x5FA9BC, 0xFBE3BC, 0xFFF6DC, 0x2F8896, 0x469FA8, 0xF8F0DE, 0xC2A766, 0xB79C5E, 0xD9935C, 0xA9502F, 0xFFFBEF, 0xFFF6E2, 0x8E86A0, 0xF1D8B6, 0x3A1E20, 0x2C9C94},
+        {0x9CC9DC, 0xFCE6E8, 0xFFFDF2, 0x5C9FB4, 0x76B4C4, 0xFFF6F6, 0x9FC58A, 0x93B97F, 0xB5CC96, 0xB59A8C, 0xFFFBF4, 0xFFF9F2, 0x9A90B6, 0xF4E0E4, 0x43203A, 0xD94F7E},
+        {0x86B8A8, 0xEBEFCF, 0xFFFBE4, 0x3C7C76, 0x518F86, 0xE6F0DC, 0x74AB60, 0x699F57, 0x5F8449, 0x6A5540, 0xFBFAEC, 0xFFFBE8, 0x6A8894, 0xD2DFC2, 0x15302A, 0xE0A030},
+        {0x7C9ADA, 0xFFDFB2, 0xFFF3CC, 0x3D70A8, 0x5486B8, 0xFFF3E0, 0x94BE62, 0x88B259, 0xA8C566, 0xB08A5C, 0xFFFDF0, 0xFFF4DE, 0x8288B8, 0xF3E1C2, 0x23244F, 0xE0457B}};
 
     public Island(int id) {
         this.id = id;
@@ -34,29 +40,85 @@ public final class Island {
         top = c[0]; low = c[1]; disc = c[2]; sea = c[3]; sea2 = c[4]; foam = c[5]; grassA = c[6]; grassB = c[7]; rough = c[8]; cliff = c[9];
         chalk = c[10]; lit = c[11]; shade = c[12]; fog = c[13]; ink = c[14]; accent = c[15];
         float[][] s = {{-0.68f, 0.70f, 0.16f, -0.62f, 0.17f, 0.050f}, {0.70f, 0.62f, 0.16f, 0.55f, 0.13f, 0.062f}, {-0.72f, 0.52f, 0.14f, -0.46f, 0.10f, 0.095f}, {0.62f, 0.78f, 0.16f, 0.60f, 0.21f, 0.045f},
-            {-0.55f, 0.82f, 0.18f, -0.55f, 0.17f, 0.036f}, {0.65f, 0.75f, 0.16f, 0.58f, 0.20f, 0.042f}, {-0.72f, 0.58f, 0.16f, -0.55f, 0.12f, 0.040f}, {0.70f, 0.66f, 0.18f, 0.50f, 0.19f, 0.058f}};
+            {-0.55f, 0.82f, 0.18f, -0.55f, 0.17f, 0.036f}, {0.65f, 0.75f, 0.16f, 0.58f, 0.20f, 0.042f}, {-0.72f, 0.58f, 0.16f, -0.55f, 0.12f, 0.040f}, {0.70f, 0.66f, 0.18f, 0.50f, 0.19f, 0.058f},
+            {-0.66f, 0.80f, 0.16f, -0.50f, 0.22f, 0.052f}, {0.60f, 0.72f, 0.18f, 0.52f, 0.18f, 0.046f}, {-0.58f, 0.86f, 0.14f, -0.42f, 0.24f, 0.040f}, {0.74f, 0.50f, 0.16f, 0.46f, 0.12f, 0.070f}};
         float l = (float) Math.sqrt(s[id][0] * s[id][0] + s[id][1] * s[id][1] + s[id][2] * s[id][2]);
         sunX = s[id][0] / l; sunY = s[id][1] / l; sunZ = s[id][2] / l; discX = s[id][3]; discY = s[id][4]; discR = s[id][5];
         stars = id == 7 ? 0.9f : 0;
-        air = new int[]{0, 1, 2, 1, 3, 0, 4, 5}[id];
+        air = new int[]{0, 1, 2, 1, 3, 0, 4, 5, 0, 1, 1, 1}[id];
         // sun, ambient, exposure, haze light, sky light, glow, cloud, worn, smooth, dry
         float[][] g = {{2.3f, 0.95f, 0.78f, 0.85f, 0.95f, 1, 0.52f, 1, 0, 0.5f}, {2.0f, 1.05f, 0.80f, 0.85f, 0.95f, 1.2f, 0.60f, 0.8f, 0, 0.7f}, {2.2f, 1.15f, 0.80f, 0.9f, 1.0f, 1.6f, 0.50f, 1, 1, 0}, {2.5f, 0.95f, 0.76f, 0.9f, 0.95f, 1, 0.42f, 1, 0, 1},
-            {1.3f, 1.5f, 0.86f, 0.85f, 0.95f, 0.5f, 0.78f, 1, 0, 0.4f}, {2.4f, 1.0f, 0.78f, 0.9f, 1.0f, 1, 0.40f, 0.5f, 0, 0.2f}, {1.9f, 1.05f, 0.78f, 0.95f, 1.0f, 1, 0.50f, 0.15f, 1, 0}, {1.5f, 1.35f, 1.0f, 0.9f, 1.0f, 1.2f, 0.42f, 0.6f, 0, 0}};
+            {1.3f, 1.5f, 0.86f, 0.85f, 0.95f, 0.5f, 0.78f, 1, 0, 0.4f}, {2.4f, 1.0f, 0.78f, 0.9f, 1.0f, 1, 0.40f, 0.5f, 0, 0.2f}, {1.9f, 1.05f, 0.78f, 0.95f, 1.0f, 1, 0.50f, 0.15f, 1, 0}, {1.5f, 1.35f, 1.0f, 0.9f, 1.0f, 1.2f, 0.42f, 0.6f, 0, 0},
+            {2.5f, 1.0f, 0.78f, 0.9f, 0.95f, 1.1f, 0.34f, 1, 1, 0.3f}, {2.2f, 1.1f, 0.80f, 0.9f, 1.0f, 1, 0.50f, 0.5f, 0, 0.2f}, {1.9f, 1.15f, 0.82f, 0.85f, 0.95f, 0.8f, 0.55f, 0.7f, 0, 0.3f}, {2.3f, 1.05f, 0.80f, 0.9f, 1.0f, 1.5f, 0.46f, 0.7f, 0, 0.4f}};
         float[] q = g[id];
         sun = q[0]; ambient = q[1]; exposure = q[2]; fogK = q[3]; skyK = q[4]; glow = q[5]; cloudy = q[6]; worn = q[7]; smooth = q[8]; dry = q[9];
-        cloud = new int[]{0xFFFFFF, 0xFFF1EE, 0xF6B08A, 0xFFFFFF, 0xE6EBE4, 0xFFFFFF, 0xFFFFFF, 0x7F78AE}[id];
-        paper = new int[]{0xF8EFDA, 0xF7EBE4, 0xFBE9CF, 0xFBF1D2, 0xF0EFE0, 0xF6F8EA, 0xF6F7F6, 0xEDE3D6}[id];
+        cloud = new int[]{0xFFFFFF, 0xFFF1EE, 0xF6B08A, 0xFFFFFF, 0xE6EBE4, 0xFFFFFF, 0xFFFFFF, 0x7F78AE, 0xFFF6E6, 0xFFF6F6, 0xF3F6E8, 0xFFE9D2}[id];
+        paper = new int[]{0xF8EFDA, 0xF7EBE4, 0xFBE9CF, 0xFBF1D2, 0xF0EFE0, 0xF6F8EA, 0xF6F7F6, 0xEDE3D6, 0xFBEFD9, 0xFBEFEF, 0xF3F2DE, 0xFBF2DA}[id];
         tint = TINT[id];
-        spot = new int[]{0xE4604C, 0xD9527E, 0xF0762E, 0xD8562B, 0xD98A3D, 0xF08A7B, 0xD5495A, 0xF5B04A}[id];
+        spot = new int[]{0xE4604C, 0xD9527E, 0xF0762E, 0xD8562B, 0xD98A3D, 0xF08A7B, 0xD5495A, 0xF5B04A, 0xC2512F, 0xD94F7E, 0xC8662E, 0xE0457B}[id];
         sheet = id == 7 ? 0xA9A4D2 : paper;
-        dirt = id == 2 ? 0x4A3A3C : id == 3 ? 0xC79A5B : id == 6 ? 0x8FA0A8 : id == 7 ? 0x55506A : 0x9A7B52;
+        dirt = id == 2 ? 0x4A3A3C : id == 3 ? 0xC79A5B : id == 6 ? 0x8FA0A8 : id == 7 ? 0x55506A : id == 8 ? 0xC98A5A : 0x9A7B52;
         if (id == 4) haze = 0.0066f;
-        if (id == 7) haze = 0.0032f;
+        if (id == 7) { haze = 0.0032f; pitch = 1.75f; folk = 1.3f; }
     }
 
     // ---- Building ----------------------------------------------------------------------------------------------
 
     private Mesh m, leaf, land;
+    /** The whole pitch: from one goal line to the other, and the halfway line. */
+    public static final float LONG = 96, MID = 48;
+
+    /** The other end, behind whoever attacks: its lines, its rail, and more of what grows and stands on this island. Only drawn when it is looked at. */
+    public void build2(Mesh mesh, Mesh leaves) {
+        m = mesh; leaf = leaves;
+        m.at(0, 0, LONG, (float) Math.PI, 1).sway(0).jitter(0).color(chalk).surface(Mesh.GRASS, 0.42f, 0.42f);
+        float y = 0.014f, w = 0.075f;
+        m.floor(-30, -w, 30, w, y);
+        box(20.16f, 16.5f, w, y);
+        box(9.16f, 5.5f, w, y);
+        disc(0, 11, 0.16f, y);
+        arc(0, 11, 9.15f, 0.925f, w, y);
+        m.jitter(0.05f).surface(Mesh.GRAIN, 0.4f, 0.5f).color(wood());
+        for (int i = -8; i <= 8; i++) {
+            float x = i * 4.1f;
+            m.box(x, 0, -4.6f, 0.16f, 0.95f, 0.16f);
+            if (i < 8) { m.box(x + 2.05f, 0.72f, -4.6f, 4.1f, 0.14f, 0.07f); m.box(x + 2.05f, 0.36f, -4.6f, 4.1f, 0.12f, 0.07f); }
+        }
+        flags();
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) grown(s * m.rand(37, 47), 58 + i * 8 + m.rand(-3, 3), i);
+        for (int i = 0; i < 16; i++) grown(m.rand(-46, 46), LONG + m.rand(16, 40), i);
+        int[] wall = {0xF6E7C8, 0xEFA98F, 0x9CC9C2, 0xF3CF7F}, roof = {accent, mix(ink, tint, 0.4f), accent};
+        // Not up here: nobody builds a cottage on a volcano.
+        if (id == 11) { int[] c = {accent, 0x3F8FC0, 0xF6C64A, 0x55A878}; for (int i = 0; i < 4; i++) tent(-25 + i * 16.5f, LONG + 13 + i % 2 * 4, 4.2f + i % 3 * 0.8f, 3.8f + i % 2, c[i], 0xFFF6E8); }
+        else if (id != 2 && id != 8) for (int i = 0; i < 4; i++) house(-24 + i * 16 + m.rand(-2, 2), LONG + 13 + m.rand(0, 4), (float) Math.PI + m.rand(-0.2f, 0.2f), m.rand(1.05f, 1.3f), wall[i], roof[i % 3], roof[(i + 1) % 3]);
+        // Land on the horizon this way too.
+        m.origin().sway(0).jitter(0).surface(Mesh.STONE, 0.5f, 0.03f);
+        for (int i = 0; i < 6; i++) peak(-230 + i * 90 + m.rand(-20, 20), 420 + m.rand(0, 60), m.rand(30, 62), m.rand(9, 26), 0.35f, 24, 6, new int[]{mix(cliff, rough, 0.5f), rough, rough}, new float[]{0, 0.15f, 1});
+        leaf.origin().sway(0.35f).color(mix(grassA, rough, 0.55f));
+        for (int i = 0; i < 160; i++) {
+            float x = i < 90 ? leaf.rand(-33, 33) : (i % 2 == 0 ? 1 : -1) * (32.9f + leaf.rand(-0.3f, 0.5f)), z = i < 90 ? LONG + 4.6f + leaf.rand(-0.35f, 0.5f) : leaf.rand(52, 100);
+            tuft(x, z, leaf.rand(0.22f, 0.42f), leaf.rand(0.75f, 1.1f));
+        }
+        leaf.sway(0);
+    }
+
+    /** Whatever grows on this island, one of it. */
+    private void grown(float x, float z, int i) {
+        float s = m.rand(0.95f, 1.5f);
+        switch (id) {
+            case 1: if (i % 4 == 0) pine(x, z, s, 0x5B6E63, 0); else bush(x, z, s, i % 2 == 0 ? 0xB970A9 : 0x8D5A98); break;
+            case 2: rock(x, z, s * 1.4f, i % 2 == 0 ? 0x5A4652 : 0x3E3440); break;
+            case 5: palm(x, z, s); break;
+            case 6: pine(x, z, s * 1.15f, 0x55858B, 0xF7FAFF); break;
+            case 7: pine(x, z, s * 1.1f, 0x37607A, 0); break;
+            case 8: if (i % 2 == 0) cactus(x, z, s); else rock(x, z, s * 1.5f, i % 3 == 0 ? 0xC06A42 : 0xA9502F); break;
+            case 9: cherry(x, z, s); break;
+            case 10: if (i % 3 == 0) giant(x, z, s * 0.75f); else pine(x, z, s, 0x4F8054, 0); break;
+            default: tree(x, z, s, id == 3 ? 0xB6B347 : id == 4 ? 0x5F7F58 : id == 11 ? 0x8DB04E : 0x5E9E63);
+        }
+    }
+
+    private int wood() { return id == 8 ? 0xB5673F : id == 10 ? 0x8A6444 : id == 6 ? 0xD8E3EE : id == 2 ? 0x5B4A50 : id == 7 ? 0x6A6394 : 0xF3E9D2; }
 
     /** Solid things, cut-out leaves, and the ground. */
     public void build(Mesh mesh, Mesh leaves, Mesh flat) {
@@ -71,7 +133,11 @@ public final class Island {
             case 4: marsh(); break;
             case 5: glass(); break;
             case 6: frost(); break;
-            default: last();
+            case 7: last(); break;
+            case 8: arches(); break;
+            case 9: petals(); break;
+            case 10: timber(); break;
+            default: fair();
         }
         m.origin();
         far();
@@ -87,20 +153,20 @@ public final class Island {
         for (int i = 0; i <= k; i++) {
             double a = 2 * Math.PI * (i % k) / k;
             float c = (float) Math.cos(a), s = (float) Math.sin(a), w = 1 + 0.06f * (float) Math.sin(a * 5 + id) + 0.04f * (float) Math.sin(a * 9 + id * 2);
-            x[i] = Math.signum(c) * (float) Math.pow(Math.abs(c), 0.7) * 58 * w; z[i] = 4 + Math.signum(s) * (float) Math.pow(Math.abs(s), 0.7) * 64 * w;
+            x[i] = Math.signum(c) * (float) Math.pow(Math.abs(c), 0.7) * 58 * w; z[i] = MID + Math.signum(s) * (float) Math.pow(Math.abs(s), 0.7) * 108 * w;
         }
         for (int i = 0; i < k; i++) {
-            land.tri(0, 0, 4, x[i + 1], 0, z[i + 1], x[i], 0, z[i]);
+            land.tri(0, 0, MID, x[i + 1], 0, z[i + 1], x[i], 0, z[i]);
             m.color(cliff).surface(Mesh.STONE, 0.8f, 0.12f);
             float o = 1.05f;
-            m.quad(x[i], 0, z[i], x[i + 1], 0, z[i + 1], x[i + 1] * o, -5, 4 + (z[i + 1] - 4) * o, x[i] * o, -5, 4 + (z[i] - 4) * o);
+            m.quad(x[i], 0, z[i], x[i + 1], 0, z[i + 1], x[i + 1] * o, -5, MID + (z[i + 1] - MID) * o, x[i] * o, -5, MID + (z[i] - MID) * o);
         }
-        // Chalk lines, only as much pitch as the game uses.
+        // Chalk lines.
         m.color(chalk).sway(0).surface(Mesh.GRASS, 0.42f, 0.42f);
         float y = 0.014f, w = 0.075f;
         m.floor(-30, -w, 30, w, y);
-        m.floor(-30 - w, 0, -30 + w, 57, y);
-        m.floor(30 - w, 0, 30 + w, 57, y);
+        m.floor(-30 - w, 0, -30 + w, LONG, y);
+        m.floor(30 - w, 0, 30 + w, LONG, y);
         m.floor(-30, 48 - w, 30, 48 + w, y);
         box(20.16f, 16.5f, w, y);
         box(9.16f, 5.5f, w, y);
@@ -133,23 +199,28 @@ public final class Island {
     }
 
     private void arc2(float x, float z, float r, float w, float y) {
-        for (int i = 0; i < 24; i++) band(x, z, r, Math.PI + Math.PI * i / 24, Math.PI + Math.PI * (i + 1) / 24, w, y);
+        for (int i = 0; i < 48; i++) band(x, z, r, Math.PI * i / 24, Math.PI * (i + 1) / 24, w, y);
+        disc(x, z, 0.16f, y);
     }
 
     /** Low rail around the pitch, in the island's accent and chalk. */
     private void rail() {
         m.jitter(0.05f).surface(Mesh.GRAIN, 0.4f, 0.5f);
-        int wood = id == 6 ? 0xD8E3EE : id == 2 ? 0x5B4A50 : id == 7 ? 0x6A6394 : 0xF3E9D2;
+        int wood = wood();
         for (int i = -8; i <= 8; i++) {
             float x = i * 4.1f;
             m.color(wood).box(x, 0, -4.6f, 0.16f, 0.95f, 0.16f);
             if (i < 8) { m.box(x + 2.05f, 0.72f, -4.6f, 4.1f, 0.14f, 0.07f); m.box(x + 2.05f, 0.36f, -4.6f, 4.1f, 0.12f, 0.07f); }
         }
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 15; i++) {
-            float z = -4.6f + i * 4.1f, x = s * 32.8f;
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 26; i++) {
+            float z = -4.6f + i * 4.208f, x = s * 32.8f;
             m.color(wood).box(x, 0, z, 0.16f, 0.95f, 0.16f);
-            if (i < 14) { m.box(x, 0.72f, z + 2.05f, 0.07f, 0.14f, 4.1f); m.box(x, 0.36f, z + 2.05f, 0.07f, 0.12f, 4.1f); }
+            if (i < 25) { m.box(x, 0.72f, z + 2.1f, 0.07f, 0.14f, 4.21f); m.box(x, 0.36f, z + 2.1f, 0.07f, 0.12f, 4.21f); }
         }
+        flags();
+    }
+
+    private void flags() {
         // Corner flags.
         for (int s = -1; s <= 1; s += 2) {
             m.color(0xF6F1E2).cone(s * 30, 0, 0, 0.035f, 0.03f, 1.55f, 5);
@@ -241,7 +312,7 @@ public final class Island {
         m.color(mix(wall, 0x8A5A48, 0.65f)).surface(Mesh.ROWS, 0.75f, 0.9f).box(1.4f, 4.0f, -0.6f, 0.62f, 1.75f, 0.62f);
         m.color(white).box(1.4f, 5.7f, -0.6f, 0.76f, 0.14f, 0.76f);
         m.color(0xB5654A).cone(1.4f, 5.84f, -0.6f, 0.13f, 0.11f, 0.34f, 8);
-        if (id < 6 && id != 2) { leaf.at(x, 0, z, yaw, s).sway(0.05f).color(mix(rough, 0x4E8A4A, 0.5f)); leaf.leafage(-1.25f, 0.95f, 2.36f, 0.62f, 0.16f, 0.14f, 9, 0.24f, 0); leaf.color(accent).leafage(-1.25f, 1.05f, 2.42f, 0.55f, 0.10f, 0.12f, 7, 0.17f, 2); leaf.sway(0); }
+        if (id < 6 && id != 2 || id == 9 || id == 11) { leaf.at(x, 0, z, yaw, s).sway(0.05f).color(mix(rough, 0x4E8A4A, 0.5f)); leaf.leafage(-1.25f, 0.95f, 2.36f, 0.62f, 0.16f, 0.14f, 9, 0.24f, 0); leaf.color(accent).leafage(-1.25f, 1.05f, 2.42f, 0.55f, 0.10f, 0.12f, 7, 0.17f, 2); leaf.sway(0); }
     }
 
     private void window(float x, float y, float z, float w, float h, int shut, boolean shutters) {
@@ -596,7 +667,204 @@ public final class Island {
         for (int i = 0; i < 7; i++) pine(20 + m.rand(0, 26), -24 - m.rand(0, 16), m.rand(1.2f, 1.9f), 0x37607A, 0);
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) pine(s * m.rand(37, 48), i * 9 + m.rand(-3, 3), m.rand(1.1f, 1.7f), 0x37607A, 0);
         lamps(-24, -12, -8.5f, 5, 0xFFD37A); lamps(-12, 0, -8.5f, 5, 0xFFD37A); lamps(0, 12, -8.5f, 5, 0xFFD37A); lamps(12, 24, -8.5f, 5, 0xFFD37A);
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) { m.origin().color(ink).cone(s * 34, 0, 4 + i * 15, 0.12f, 0.09f, 4.6f, 5); m.sway(-1).color(0xFFD37A).blob(s * 34, 4.9f, 4 + i * 15, 0.38f, 0.46f, 0.38f, 5, 7, 0); m.sway(0); }
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) { m.origin().color(ink).cone(s * 34, 0, 13 + i * 14, 0.12f, 0.09f, 4.6f, 5); m.sway(-1).color(0xFFD37A).blob(s * 34, 4.9f, 13 + i * 14, 0.38f, 0.46f, 0.38f, 5, 7, 0); m.sway(0); }
         boat(16, -70, -1.0f, 2.3f, 0xF3E6CF, 0); boat(42, -96, 0.7f, 2.2f, 0x10132E, 0xC9B7D8);
+    }
+
+    /** Red rock: arches the wind has cut, flat-topped hills in bands, and a village stacked like boxes. */
+    private void arches() {
+        float[][] a = {{-15, -31, 13, 15, 2.7f, 0.12f}, {15, -39, 10, 20, 3.0f, -0.25f}, {38, -24, 7, 10, 2.0f, 0.5f}, {-40, -20, 6, 8.5f, 1.8f, -0.4f}};
+        for (float[] q : a) {
+            int n = 13;
+            float[] p = new float[n * 3];
+            for (int i = 0; i < n; i++) { double t = Math.PI * i / (n - 1); p[i * 3] = (float) Math.cos(t) * q[2] * (1 + 0.05f * (float) Math.sin(i * 2.1)); p[i * 3 + 1] = (float) Math.pow(Math.sin(t), 0.8) * q[3] - 0.4f; p[i * 3 + 2] = (float) Math.sin(i * 1.3) * 0.5f; }
+            m.at(q[0], 0, q[1], q[5], 1).sway(0).jitter(0.07f).surface(Mesh.STONE, 0.85f, 0.10f).color(0xC4643C).tube(11, q[4], p);
+            m.color(0xA9502F).cone(q[2], -0.2f, 0, q[4] * 1.7f, q[4] * 0.9f, q[3] * 0.32f, 11).cone(-q[2], -0.2f, 0, q[4] * 1.8f, q[4] * 0.9f, q[3] * 0.36f, 11);
+        }
+        // Flat-topped hills far behind, in bands of colour.
+        float[][] mesa = {{-74, -112, 24, 30}, {-20, -140, 30, 38}, {44, -120, 22, 26}, {92, -100, 20, 32}, {-120, -90, 20, 22}};
+        int[] band = {0xA9502F, 0xD98A55, 0xB85A36, 0xE7B07A, 0xC4643C};
+        for (float[] q : mesa) for (int k = 0; k < 5; k++) m.at(q[0], -5, q[1], k * 0.3f, 1).surface(Mesh.STONE, 0.8f, 0.06f).color(band[k]).cone(0, q[3] * k / 5, 0, q[2] * (1.35f - k * 0.10f), q[2] * (1.30f - k * 0.10f), q[3] / 5 + 0.05f, 18);
+        int[] wall = {0xE9B98A, 0xDFA06E, 0xF2CFA4};
+        for (int i = 0; i < 6; i++) {
+            float x = -27 + i * 10.6f + m.rand(-1, 1), z = -14 - i % 2 * 3.5f, w = m.rand(4.4f, 5.6f);
+            m.at(x, 0, z, m.rand(-0.12f, 0.12f), 1).jitter(0.05f).surface(Mesh.GRAIN, 0.5f, 0.3f).color(wall[i % 3]).box(0, 0, 0, w, 2.9f, 4.4f);
+            m.color(wall[(i + 1) % 3]).box(w * 0.12f, 2.9f, -0.5f, w * 0.66f, 2.4f, 3.1f);
+            if (i % 2 == 0) m.color(wall[(i + 2) % 3]).box(-w * 0.05f, 5.3f, -0.8f, w * 0.36f, 1.9f, 2.0f);
+            for (int k = 0; k < 5; k++) m.color(0x6A3A28).surface(Mesh.GRAIN, 0.3f, 1).bar(-w * 0.4f + k * w * 0.2f, 2.55f, 2.1f, -w * 0.4f + k * w * 0.2f, 2.55f, 2.65f, 0.09f, 5);
+            m.color(accent).surface(Mesh.ROWS, 0.4f, 0.4f).box(-w * 0.18f, 0, 2.22f, 1.0f, 1.9f, 0.08f);
+            m.color(0x4A2A28).box(w * 0.24f, 1.2f, 2.22f, 0.8f, 0.7f, 0.06f).box(w * 0.2f, 3.8f, 1.08f, 0.7f, 0.7f, 0.06f);
+            // A ladder up to the roof.
+            m.color(0x8A5A3C); m.bar(-w * 0.42f, 0, 3.1f, -w * 0.42f, 3.6f, 2.2f, 0.05f, 4); m.bar(-w * 0.42f + 0.5f, 0, 3.1f, -w * 0.42f + 0.5f, 3.6f, 2.2f, 0.05f, 4);
+            for (int k = 1; k < 7; k++) m.bar(-w * 0.42f, k * 0.5f, 3.1f - k * 0.125f, -w * 0.42f + 0.5f, k * 0.5f, 3.1f - k * 0.125f, 0.04f, 4);
+        }
+        for (int i = 0; i < 16; i++) cactus(m.rand(-48, 48), i % 2 == 0 ? m.rand(-11, -7) : m.rand(-46, -20), m.rand(0.8f, 1.5f));
+        for (int i = 0; i < 16; i++) rock(m.rand(-50, 50), m.rand(-46, -8), m.rand(0.6f, 2.2f), i % 2 == 0 ? 0xC4643C : 0xA9502F);
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 7; i++) if (i % 2 == 0) cactus(s * m.rand(36, 44), i * 8, m.rand(1, 1.5f)); else rock(s * m.rand(36, 46), i * 8, m.rand(1, 2.4f), 0xB85A36);
+        boat(-34, -92, 0.9f, 2.2f, 0x2C9C94, 0xFFF3DA);
+    }
+
+    private void cactus(float x, float z, float s) {
+        m.at(x, 0, z, m.rand(0, 6), s).sway(0).jitter(0.05f).surface(Mesh.ROWS, 0.7f, 1.4f).color(0x4F8F6E);
+        m.cone(0, 0, 0, 0.30f, 0.28f, 2.6f, 9).blob(0, 2.6f, 0, 0.28f, 0.26f, 0.28f, 5, 9, 0);
+        m.tube(8, 0.17f, 0, 1.0f, 0, 0.55f, 1.05f, 0, 0.72f, 1.35f, 0, 0.74f, 2.1f, 0); m.tube(8, 0.16f, 0, 1.4f, 0, -0.5f, 1.45f, 0, -0.66f, 1.75f, 0, -0.68f, 2.35f, 0);
+        m.blob(0.74f, 2.1f, 0, 0.17f, 0.17f, 0.17f, 4, 8, 0).blob(-0.68f, 2.35f, 0, 0.16f, 0.16f, 0.16f, 4, 8, 0);
+        m.color(0xE86A8A).blob(0, 2.92f, 0, 0.13f, 0.10f, 0.13f, 4, 7, 0);
+    }
+
+    /** Cherry trees in flower round a pond, a humped bridge, and a tea house with two roofs. */
+    private void petals() {
+        for (int i = 0; i < 15; i++) cherry(-46 + i * 6.7f + m.rand(-1.5f, 1.5f), i % 2 == 0 ? m.rand(-13, -10) : m.rand(-24, -18), m.rand(1.0f, 1.5f));
+        for (int i = 0; i < 12; i++) cherry(m.rand(-50, 50), m.rand(-52, -36), m.rand(1.2f, 1.8f));
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) cherry(s * m.rand(37, 47), i * 9.5f + m.rand(-2, 2), m.rand(1.0f, 1.5f));
+        m.origin().sway(0).jitter(0).surface(Mesh.GRAIN, 0.3f, 0.1f).color(mix(sea2, foam, 0.35f)); disc(-10, -29, 7.5f, 0.03f); disc(-3, -30, 6.5f, 0.032f); disc(5, -29, 6, 0.034f);
+        // The bridge.
+        m.jitter(0.05f);
+        for (int i = 0; i < 16; i++) {
+            float u = (i + 0.5f) / 16 * 2 - 1, x = -3 + u * 9, y = 2.3f * (1 - u * u);
+            m.at(x, y, -29, 0, 1).color(0xC8455E).surface(Mesh.ROWS, 0.5f, 0.4f).box(0, 0, 0, 1.2f, 0.22f, 2.6f);
+            for (int k = -1; k <= 1; k += 2) { if (i % 3 == 0) m.box(0, 0, k * 1.25f, 0.16f, 1.25f, 0.16f); m.box(0, 0.95f, k * 1.25f, 1.22f, 0.14f, 0.12f); }
+        }
+        // The tea house.
+        for (int h = 0; h < 2; h++) {
+            m.at(h == 0 ? 21 : -29, 0, h == 0 ? -21 : -19, h == 0 ? -0.2f : 0.3f, h == 0 ? 1.25f : 0.95f);
+            m.color(0x8C7A72).surface(Mesh.STONE, 0.6f, 0.3f).box(0, 0, 0, 8.4f, 0.5f, 6.4f);
+            m.color(0xFBF3E6).surface(Mesh.GRAIN, 0.25f, 0.4f).box(0, 0.5f, 0, 6.8f, 2.6f, 4.8f);
+            m.color(0x6A3A44).surface(Mesh.GRAIN, 0.3f, 0.6f);
+            for (int k = 0; k < 6; k++) m.box(-3.4f + k * 1.36f, 0.5f, 2.42f, 0.16f, 2.6f, 0.12f);
+            m.box(0, 1.7f, 2.42f, 6.9f, 0.10f, 0.12f);
+            roof(0, 3.1f, 0, 5.2f, 3.9f, 1.7f);
+            m.color(0xFBF3E6).surface(Mesh.GRAIN, 0.25f, 0.4f).box(0, 4.4f, 0, 3.4f, 1.5f, 2.6f);
+            roof(0, 5.9f, 0, 3.0f, 2.4f, 1.6f);
+        }
+        // Stone lanterns along the rail.
+        for (int i = 0; i < 8; i++) {
+            m.at(-26 + i * 7.4f, 0, -7.4f, 0, 1).color(0x9A8E94).surface(Mesh.STONE, 0.6f, 0.4f).cone(0, 0, 0, 0.42f, 0.34f, 0.25f, 6).cone(0, 0.25f, 0, 0.16f, 0.14f, 0.9f, 6).box(0, 1.15f, 0, 0.62f, 0.12f, 0.62f);
+            m.sway(-1).color(0xFFE0A0).box(0, 1.27f, 0, 0.36f, 0.42f, 0.36f); m.sway(0).color(0x9A8E94).cone(0, 1.69f, 0, 0.62f, 0.08f, 0.42f, 6);
+        }
+        boat(28, -84, -0.7f, 2.2f, 0xC8455E, 0xFFF6F0);
+    }
+
+    /** A four-sided roof whose corners turn up. */
+    private void roof(float x, float y, float z, float w, float d, float h) {
+        m.color(0x6E4A7C).surface(Mesh.ROWS, 0.75f, 0.35f);
+        float[][] c = {{-w, d}, {w, d}, {w, -d}, {-w, -d}};
+        for (int i = 0; i < 4; i++) {
+            float[] a = c[i], b = c[(i + 1) % 4];
+            float mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+            m.quad(x + a[0], y + 0.35f, z + a[1], x + mx, y - 0.1f, z + mz, x + mx * 0.42f, y + h * 0.45f, z + mz * 0.42f, x + a[0] * 0.42f, y + h * 0.5f, z + a[1] * 0.42f);
+            m.quad(x + mx, y - 0.1f, z + mz, x + b[0], y + 0.35f, z + b[1], x + b[0] * 0.42f, y + h * 0.5f, z + b[1] * 0.42f, x + mx * 0.42f, y + h * 0.45f, z + mz * 0.42f);
+            m.quad(x + a[0] * 0.42f, y + h * 0.5f, z + a[1] * 0.42f, x + b[0] * 0.42f, y + h * 0.5f, z + b[1] * 0.42f, x + b[0] * 0.12f, y + h, z + b[1] * 0.12f, x + a[0] * 0.12f, y + h, z + a[1] * 0.12f);
+        }
+    }
+
+    private void cherry(float x, float z, float s) {
+        float yaw = m.rand(0, 6);
+        m.at(x, 0, z, yaw, s).sway(0).color(0x5E3F48).surface(Mesh.STONE, 0.7f, 0.5f);
+        m.tube(8, 0.18f, 0, 0, 0, 0.18f, 0.9f, 0.05f, -0.05f, 1.8f, 0, 0.12f, 2.6f, 0);
+        m.tube(6, 0.09f, 0, 1.6f, 0, 0.8f, 2.3f, 0.3f, 1.5f, 2.7f, 0.5f); m.tube(6, 0.09f, 0, 1.8f, 0, -0.8f, 2.5f, -0.2f, -1.5f, 2.8f, -0.4f);
+        int c = m.rnd.nextInt(3) == 0 ? 0xFBE4EC : 0xF4A9C4;
+        leaf.at(x, 0, z, yaw, s).sway(0.30f).color(c);
+        leaf.leafage(0, 3.2f, 0, 1.7f, 0.95f, 1.6f, 44, 0.55f, 2);
+        leaf.color(mix(c, 0xE0709A, 0.35f)).leafage(1.4f, 2.8f, 0.45f, 1.05f, 0.62f, 1.0f, 22, 0.48f, 2);
+        leaf.color(mix(c, 0xFFFFFF, 0.35f)).leafage(-1.4f, 2.9f, -0.3f, 1.05f, 0.65f, 1.0f, 22, 0.48f, 2);
+        leaf.sway(0);
+    }
+
+    /** Trees older than the post, with houses up in them and rope bridges between. */
+    private void timber() {
+        float[][] g = {{-30, -20, 1.0f}, {-14, -24, 1.25f}, {3, -19, 1.05f}, {18, -25, 1.3f}, {33, -18, 1.0f}, {-44, -30, 1.3f}, {-22, -40, 1.5f}, {10, -42, 1.6f}, {30, -44, 1.4f}, {46, -34, 1.3f}};
+        for (float[] q : g) giant(q[0], q[1], q[2]);
+        for (int i = 0; i < 5; i++) {
+            float x = g[i][0], z = g[i][1], r = 2.0f * g[i][2], y = 5.4f + i % 2 * 1.3f;
+            m.at(x, 0, z, 0, 1).sway(0).jitter(0.05f).color(0x9A7048).surface(Mesh.ROWS, 0.5f, 0.3f).cone(0, y, 0, r + 1.9f, r + 2.0f, 0.24f, 14);
+            m.color(i % 2 == 0 ? 0xE0B070 : 0xC98A55).cone(0, y + 0.24f, 0, r + 0.9f, r + 0.9f, 2.3f, 12);
+            m.color(i % 2 == 0 ? 0xC8662E : 0x4F7A58).surface(Mesh.ROWS, 0.75f, 0.4f).cone(0, y + 2.5f, 0, r + 1.9f, r * 0.6f, 1.9f, 12);
+            m.sway(-1).color(0xFFD98A).box(-0.9f, y + 0.9f, r + 0.86f, 0.8f, 0.8f, 0.12f); m.sway(0).color(0x6A4630).box(0.7f, y + 0.24f, r + 0.86f, 0.9f, 1.7f, 0.12f);
+            for (int k = 0; k < 14; k++) { double t = k * Math.PI / 7; m.color(0x7A5638).box((float) Math.cos(t) * (r + 1.8f), y + 0.24f, (float) Math.sin(t) * (r + 1.8f), 0.09f, 0.8f, 0.09f); }
+            // A rope down to the ground.
+            m.color(0xD9B98A).surface(Mesh.GRAIN, 0.3f, 1).bar(1.6f, y, r + 1.7f, 1.7f, 0, r + 2.0f, 0.045f, 5);
+            if (i == 4) continue;
+            float x1 = g[i + 1][0], z1 = g[i + 1][1], y1 = 5.4f + (i + 1) % 2 * 1.3f, dx = x1 - x, dz = z1 - z, l = (float) Math.hypot(dx, dz), r1 = 2.0f * g[i + 1][2] + 1.8f, r0 = r + 1.8f;
+            int n = 14;
+            m.origin();
+            for (int k = 0; k < n; k++) {
+                float a = (r0 + (l - r0 - r1) * k / n) / l, b = (r0 + (l - r0 - r1) * (k + 1) / n) / l, ua = k / (float) n, ub = (k + 1f) / n, ya = y + (y1 - y) * ua - 1.3f * 4 * ua * (1 - ua) + 0.2f, yb = y + (y1 - y) * ub - 1.3f * 4 * ub * (1 - ub) + 0.2f, ox = -dz / l * 0.55f, oz = dx / l * 0.55f;
+                m.color(0x9A7048).surface(Mesh.ROWS, 0.5f, 0.6f).quad(x + dx * a - ox, ya, z + dz * a - oz, x + dx * a + ox, ya, z + dz * a + oz, x + dx * b + ox, yb, z + dz * b + oz, x + dx * b - ox, yb, z + dz * b - oz);
+                m.color(0xD9B98A); for (int q = -1; q <= 1; q += 2) { m.bar(x + dx * a + ox * q, ya + 0.85f, z + dz * a + oz * q, x + dx * b + ox * q, yb + 0.85f, z + dz * b + oz * q, 0.04f, 4); m.bar(x + dx * a + ox * q, ya, z + dz * a + oz * q, x + dx * a + ox * q, ya + 0.85f, z + dz * a + oz * q, 0.025f, 3); }
+            }
+        }
+        for (int i = 0; i < 18; i++) pine(m.rand(-50, 50), m.rand(-52, -12), m.rand(0.9f, 1.6f), i % 2 == 0 ? 0x4F8054 : 0x5F8F52, 0);
+        for (int i = 0; i < 40; i++) bush(m.rand(-50, 50), m.rand(-16, -6.5f), m.rand(0.6f, 1.2f), i % 2 == 0 ? 0x5F9048 : 0x7AA050);
+        for (int s = -1; s <= 1; s += 2) { for (int i = 0; i < 3; i++) giant(s * m.rand(40, 46), 6 + i * 17, m.rand(0.8f, 1.1f)); for (int i = 0; i < 7; i++) pine(s * m.rand(36, 48), i * 8 + m.rand(-2, 2), m.rand(0.9f, 1.4f), 0x4F8054, 0); }
+        // The wood pile.
+        for (int r = 0; r < 3; r++) for (int i = 0; i < 5 - r; i++) { m.at(-18 + i * 1.0f + r * 0.5f, 0.45f + r * 0.85f, -8.6f, 0, 1).color(0x8A5A3C).surface(Mesh.ROWS, 0.5f, 0.4f).bar(0, 0, -1.6f, 0, 0, 1.6f, 0.48f, 10); m.color(0xE8C48E).bar(0, 0, 1.6f, 0, 0, 1.64f, 0.42f, 10); }
+        boat(20, -88, 0.8f, 2.1f, 0x7A4A34, 0xF3F0D8);
+    }
+
+    private void giant(float x, float z, float s) {
+        float yaw = m.rand(0, 6);
+        m.at(x, 0, z, yaw, s).sway(0).jitter(0.06f).color(0x9A5E44).surface(Mesh.ROWS, 0.85f, 0.22f);
+        m.cone(0, -0.2f, 0, 3.0f, 2.05f, 2.4f, 14).cone(0, 2.2f, 0, 2.05f, 1.75f, 9, 14).cone(0, 11.2f, 0, 1.75f, 1.0f, 15, 12);
+        for (int i = 0; i < 5; i++) { double t = i * 1.257 + 0.4; m.tube(7, 0.45f, (float) Math.cos(t) * 1.7f, 1.6f, (float) Math.sin(t) * 1.7f, (float) Math.cos(t) * 2.9f, 0.5f, (float) Math.sin(t) * 2.9f, (float) Math.cos(t) * 4.1f, -0.2f, (float) Math.sin(t) * 4.1f); }
+        leaf.at(x, 0, z, yaw, s).sway(0.10f);
+        for (int i = 0; i < 6; i++) {
+            float y = 13.5f + i * 2.9f, r = 5.4f - i * 0.72f;
+            leaf.color(i % 2 == 0 ? 0x4E8A52 : 0x68A05A).leafage((float) Math.sin(i * 2.4) * 1.1f, y, (float) Math.cos(i * 2.4) * 1.1f, r, 1.25f, r, 34, 1.25f, 0);
+        }
+        leaf.sway(0);
+    }
+
+    /** The fair: a big wheel, striped tents, a roundabout, balloons and flags. */
+    private void fair() {
+        float wx = 3, wz = -62, wy = 17.5f, r = 14;
+        int[] car = {0xE0457B, 0xF6C64A, 0x3F8FC0, 0xFFF6E8, 0x55A878, 0xE8743A};
+        m.at(wx, 0, wz, 0.12f, 1).sway(0).jitter(0.03f).surface(Mesh.GRAIN, 0.3f, 0.5f);
+        for (int k = -1; k <= 1; k += 2) {
+            float z = k * 1.1f;
+            m.color(0xFFF6E8).bar(-6.5f, 0, z * 2.2f, 0, wy, z, 0.30f, 7).bar(6.5f, 0, z * 2.2f, 0, wy, z, 0.30f, 7);
+            for (int i = 0; i < 36; i++) { double a = i * Math.PI / 18, b = (i + 1) * Math.PI / 18; m.color(i % 2 == 0 ? 0xE0457B : 0xFFF6E8).bar((float) Math.cos(a) * r, wy + (float) Math.sin(a) * r, z, (float) Math.cos(b) * r, wy + (float) Math.sin(b) * r, z, 0.24f, 5); }
+            for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6; m.color(0xF3E3C6).bar(0, wy, z, (float) Math.cos(a) * r, wy + (float) Math.sin(a) * r, z, 0.10f, 5); }
+        }
+        m.color(0xF6C64A).bar(0, wy, -1.6f, 0, wy, 1.6f, 0.9f, 12);
+        for (int i = 0; i < 12; i++) {
+            double a = i * Math.PI / 6; float x = (float) Math.cos(a) * r, y = wy + (float) Math.sin(a) * r;
+            m.color(0x5A4A5C).bar(x, y, -1.1f, x, y, 1.1f, 0.10f, 5);
+            m.color(car[i % 6]).cone(x, y - 2.0f, 0, 0.75f, 0.95f, 1.0f, 10).cone(x, y - 0.75f, 0, 1.05f, 0.1f, 0.65f, 10);
+        }
+        tent(9, -27, 6.4f, 5.0f, 0xE0457B, 0xFFF6E8); tent(27, -21, 4.6f, 3.8f, 0x3F8FC0, 0xFFF6E8); tent(-31, -18, 4.6f, 3.8f, 0xF6C64A, 0xE8743A); tent(-3, -16, 3.4f, 3.0f, 0x55A878, 0xFFF6E8); tent(18, -13.5f, 2.6f, 2.5f, 0xE0457B, 0xF6C64A);
+        // The roundabout.
+        m.at(-21, 0, -13.5f, 0, 1).jitter(0.03f).surface(Mesh.GRAIN, 0.3f, 0.5f).color(0xE0457B).cone(0, 0, 0, 3.1f, 3.1f, 0.4f, 20); m.color(0xF6C64A).cone(0, 0.4f, 0, 0.6f, 0.5f, 3.2f, 12);
+        for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4; float x = (float) Math.cos(a) * 2.4f, z = (float) Math.sin(a) * 2.4f, y = 1.15f + i % 2 * 0.35f; m.color(0xFFF6E8).bar(x, 0.4f, z, x, 3.6f, z, 0.05f, 5); m.color(car[i % 6]).blob(x, y, z, 0.48f, 0.30f, 0.48f, 6, 9, 0).blob(x - (float) Math.sin(a) * 0.45f, y + 0.42f, z + (float) Math.cos(a) * 0.45f, 0.18f, 0.32f, 0.18f, 5, 7, 0); }
+        cover(0, 3.5f, 0, 3.6f, 1.7f, 0.5f, 0xE0457B, 0xFFF6E8);
+        for (int i = 0; i < 7; i++) {
+            float x = -36 + i * 12 + m.rand(-2, 2), z = m.rand(-12, -8), y = m.rand(4.5f, 7);
+            for (int k = 0; k < 3; k++) { float bx = (k - 1) * 0.6f, by = y + (k == 1 ? 0.7f : 0); m.at(x, 0, z, 0, 1).sway(0).color(0x5A4A5C).bar(0, 0.8f, 0, bx, by - 0.5f, 0, 0.018f, 3); m.sway(0.5f).color(car[(i + k * 2) % 6]).surface(Mesh.GRAIN, 0.1f, 0.5f).blob(bx, by, 0, 0.42f, 0.52f, 0.42f, 8, 11, 0); m.sway(0); }
+        }
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 4; i++) tree(s * (37 + m.rand(0, 6)), 2 + i * 13 + m.rand(-3, 3), m.rand(1, 1.4f), 0x8DB04E);
+        for (int i = 0; i < 7; i++) tree(-45 + i * 15, -44 - m.rand(0, 8), m.rand(1.3f, 1.8f), 0x7FA648);
+        lamps(-28, -14, -8.2f, 5, 0xFFF1C4); lamps(-14, 0, -8.2f, 5, 0xFFF1C4); lamps(0, 14, -8.2f, 5, 0xFFF1C4); lamps(14, 28, -8.2f, 5, 0xFFF1C4);
+        boat(30, -86, -0.7f, 2.3f, 0xF3E9D2, 0); boat(-34, -90, 0.8f, 2.2f, 0x3F8FC0, 0xE0457B);
+    }
+
+    private void tent(float x, float z, float r, float h, int a, int b) {
+        m.at(x, 0, z, 0.1f, 1).sway(0).jitter(0.03f).surface(Mesh.GRAIN, 0.3f, 0.3f);
+        int n = 20;
+        for (int i = 0; i < n; i++) { double t = 2 * Math.PI * i / n, u = 2 * Math.PI * (i + 1) / n; float c0 = (float) Math.cos(t) * r, s0 = (float) Math.sin(t) * r, c1 = (float) Math.cos(u) * r, s1 = (float) Math.sin(u) * r; m.color(i % 2 == 0 ? a : b).quad(c1, 0, s1, c0, 0, s0, c0, h * 0.55f, s0, c1, h * 0.55f, s1); }
+        cover(0, h * 0.55f, 0, r * 1.12f, h * 0.95f, 0.5f, a, b);
+        m.color(0x4A3040).box(0, 0, r - 0.02f, r * 0.36f, h * 0.44f, 0.1f);
+        m.color(0xFFF6E8).bar(0, h * 1.5f, 0, 0, h * 1.5f + 1.6f, 0, 0.05f, 5); m.color(a).sway(0.5f).tri(0, h * 1.5f + 1.6f, 0, 0, h * 1.5f + 0.9f, 0, 1.3f, h * 1.5f + 1.25f, 0); m.sway(0);
+    }
+
+    /** A striped top that sags between its poles, with a scalloped edge. */
+    private void cover(float x, float y, float z, float r, float h, float drop, int a, int b) {
+        int n = 20;
+        for (int i = 0; i < n; i++) {
+            double t = 2 * Math.PI * i / n, u = 2 * Math.PI * (i + 1) / n;
+            float c0 = (float) Math.cos(t), s0 = (float) Math.sin(t), c1 = (float) Math.cos(u), s1 = (float) Math.sin(u), k = 0.45f, cm = (c0 + c1) / 2, sm = (s0 + s1) / 2;
+            m.color(i % 2 == 0 ? a : b).quad(x + c1 * r, y, z + s1 * r, x + c0 * r, y, z + s0 * r, x + c0 * r * k, y + h * 0.42f, z + s0 * r * k, x + c1 * r * k, y + h * 0.42f, z + s1 * r * k);
+            m.tri(x + c1 * r * k, y + h * 0.42f, z + s1 * r * k, x + c0 * r * k, y + h * 0.42f, z + s0 * r * k, x, y + h, z);
+            m.color(i % 2 == 0 ? b : a).tri(x + c0 * r, y, z + s0 * r, x + c1 * r, y, z + s1 * r, x + cm * r, y - drop, z + sm * r);
+        }
     }
 }
