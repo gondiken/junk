@@ -35,7 +35,7 @@ public final class Stage {
     public void down(int id, float x, float y) {
         if (w == null || fid >= 0 && fid != id || w.done) return; float a = hx(x), b = hy(y); int[] tr = tray(); for (int i = 0; i < tr.length; i++) if (Math.abs(a - trayX(i, tr.length)) < .80f && b < .95f) { w.col = tr[i]; colourFlash = 1; host.heard(100, 0, 1); fid = id; finger = BUTTON; return; }
         if (lying() != null && b > 6.4f && b < 8.6f) for (int s = 0; s < 2; s++) if (Math.abs(a - hw * (.5f + s)) < 3.1f) { card = s + 1; cardT = 5; host.heard(100, 0, 1); fid = id; finger = BUTTON; return; }
-        for (int i = 0, k = 0; i < 5; i++) if (friends[i]) { if (w.ready(i) && Math.hypot(a - inL - .95f - k * 1.45f, b - friendY()) < .75f) { w.call(i); fid = id; finger = BUTTON; return; } k++; }
+        for (int i = 0, k = 0; i < 5; i++) if (friends[i]) { if (Math.hypot(a - inL - .95f - k * 1.45f, b - friendY()) < .75f) { if (w.ready(i)) w.call(i); else host.heard(World.NO, 0, 1); fid = id; finger = BUTTON; return; } k++; }
         fid = id; finger = WAIT; sx = fx = x; sy = fy = y; since0 = 0; downX = wx(x); downY = wy(y); }
     public void move(int id, float x, float y) { if (id != fid || w == null) return; fx = x; fy = y; if (finger == WAIT) { float d = (float) Math.hypot(x - sx, y - sy) / sh * 9; if (d > .30f) begin(); } if (finger == DRAW) { w.drawTo(wx(x), wy(y)); if (w.rubbing) { finger = RUB; px = wx(x); py = wy(y); } else if (w.trace) finger = TRACE; } else if (finger == RUB) { rubTo(wx(x), wy(y)); } else if (finger == TRACE) w.traceTo(wx(x), wy(y)); }
     private void begin() { int m = w.meant(downX, downY); drawn = 0; if (m == 1) { finger = RUB; px = downX; py = downY; w.rubStart(downX, downY); } else if (m == 2) { finger = TRACE; w.traceStart(downX, downY); } else { finger = DRAW; w.drawStart(downX, downY); } }
@@ -190,7 +190,7 @@ public final class Stage {
     private void blows() {
         float u = w.strikeT - w.calm(), high = cy + HH - 1.1f, x = w.strikeX, y = high + .15f * (float) Math.sin(t * 5), low = w.strikeY + 1.3f, a = World.AIM;
         if (w.helper != null && !w.helper.gone) { x += .15f * (float) Math.sin(t * 40); Art.eraser(o, x, high, 1.7f, -1.57f); return; }
-        if (u > 0 && u < a) { float k = u / a, f = w.floor(x); y = high + .5f * k; o.colour(0, .30f + .25f * k).press(1, 1); for (int i = 0; i < 6; i++) o.line(x - 1.6f * k, f + .05f + i * .05f, x + 1.6f * k, f + .05f + i * .05f, .12f, i); o.colour(Art.RED, .7f + .3f * (float) Math.sin(t * 18)).press(.9f, .3f); for (int s = -1; s <= 1; s += 2) for (float q = f; q < y - 1; q += .9f) o.line(x + s * 1.6f, q, x + s * 1.6f, q + .5f, .11f, q); if (u > a - .08f) y = high + (low - high) * (u - a + .08f) / .08f; }
+        if (u > 0 && u < a) { float k = u / a, f = w.floor(x); y = high + .5f * k; o.colour(0, .16f + .12f * k).press(.8f, .5f); for (int i = 0; i < 3; i++) o.line(x - (1.6f - .35f * i) * k, f - .04f, x + (1.6f - .35f * i) * k, f - .04f, .2f, i); o.colour(Art.RED, .7f + .3f * (float) Math.sin(t * 18)).press(.9f, .3f); for (int s = -1; s <= 1; s += 2) for (float q = f; q < y - 1; q += .9f) o.line(x + s * 1.6f, q, x + s * 1.6f, q + .5f, .11f, q); if (u > a - .08f) y = high + (low - high) * (u - a + .08f) / .08f; }
         else if (u >= a) y = u < a + .35f ? low : low + (high - low) * Math.min(1, (u - a - .35f) / .4f);
         Art.eraser(o, x, y, 1.7f, -1.57f); if (rnd() < .3f) dust(x + (rnd() - .5f) * 3, y - 1, 0, -1, .8f, .05f, 0xe8e0cc, 3);
     }
