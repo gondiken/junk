@@ -1,0 +1,1 @@
+Sounds: @storytype/sounds-earshot (MIT), made from recordings given to everybody (CC0).

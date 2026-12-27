@@ -41,7 +41,7 @@ public final class Print {
     public void text(int font, String t, float x, float y, float size, float at, int c, float a, int rim, float edge, float gloss, float tilt) {
         float p = -width(font, t, size) * at, k = size / 1000, co = V.cos(tilt), si = V.sin(tilt);
         for (int i = 0; i < t.length(); i++) {
-            short[] s = sign(font, t.charAt(i)); if (s[2] > 0 && room()) { float x0 = p + s[4] * k, y0 = s[5] * k, x1 = x0 + s[2] / 72f * size, y1 = y0 + s[3] / 72f * size; for (int q = 0; q < 4; q++) { float a0 = (q & 1) == 0 ? x0 : x1, b0 = q < 2 ? y0 : y1; corner(x + a0 * co - b0 * si, y + a0 * si + b0 * co, (s[0] + ((q & 1) == 0 ? 0 : s[2])) / (float) pw, (s[1] + (q < 2 ? 0 : s[3])) / (float) ph, 0, -b0 / size, 0, 0, c, a, rim, edge > 0 ? a : 0, edge, gloss, 0, 0); } }
+            short[] s = sign(font, t.charAt(i)); if (s[2] > 0 && room()) { float x0 = p + s[4] * k, y0 = s[5] * k, x1 = x0 + s[2] / 64f * size, y1 = y0 + s[3] / 64f * size; for (int q = 0; q < 4; q++) { float a0 = (q & 1) == 0 ? x0 : x1, b0 = q < 2 ? y0 : y1; corner(x + a0 * co - b0 * si, y + a0 * si + b0 * co, (s[0] + ((q & 1) == 0 ? 0 : s[2])) / (float) pw, (s[1] + (q < 2 ? 0 : s[3])) / (float) ph, 0, -b0 / size, 0, 0, c, a, rim, edge > 0 ? a : 0, edge, gloss, 0, 0); } }
             p += s[6] * k;
         }
     }
@@ -77,10 +77,10 @@ public final class Print {
         + "void main(){int m=int(vB.w+.5);\n"
         + " if(m==0){float t=texture(uT,vU).r;float d=(t-.502)*.25,e=max(fwidth(d),1e-5);float in_=clamp(d/e+.5,0.,1.),out_=vE.x>0.?clamp((d+vE.x)/e+.5,0.,1.):in_;\n"
         + "  vec3 c=vC.rgb;if(vE.y>0.){vec2 g=vec2(dFdx(d),dFdy(d));float l=length(g)+1e-6;vec2 q=g/l;float k=exp(-d*d*900.);c*=1.+vE.y*(.55*k*dot(q,vec2(.45,-.9)));c=mix(c,vec3(1.),vE.y*.75*smoothstep(.028,.05,d)*smoothstep(.40,.62,vB.y)*(1.-smoothstep(.62,.66,vB.y)));c*=.90+.16*clamp(vB.y/.7,0.,1.);}\n"
-        + "  c=mix(vD.rgb,c,in_);oC=vec4(c,max(in_*vC.a,out_*(vE.x>0.?vD.a:vC.a)));return;}\n"
-        + " if(m==3){float r=length(vU),d=abs(r-vB.z)-vE.x*.5,e=1./uS.z;float a=clamp(.5-d/e,0.,1.);float g=atan(vU.x,-vU.y)/6.2832;g=g<0.?g+1.:g;a*=vE.z>=1.?1.:smoothstep(vE.z+.004,vE.z-.004,g);oC=vec4(vC.rgb,vC.a*a);return;}\n"
-        + " if(m==4){vec2 q=abs(vU)-(vB.xy-30.)+vB.z;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-vB.z;oC=vec4(vC.rgb,vC.a*smoothstep(30.,-30.,d));return;}\n"
+        + "  c=mix(vD.rgb,c,in_);float a=max(in_*vC.a,out_*(vE.x>0.?vD.a:vC.a));oC=vec4(c*a,a);return;}\n"
+        + " if(m==3){float r=length(vU),d=abs(r-vB.z)-vE.x*.5,e=1./uS.z;float a=clamp(.5-d/e,0.,1.);float g=atan(vU.x,-vU.y)/6.2832;g=g<0.?g+1.:g;a*=vE.z>=1.?1.:smoothstep(vE.z+.004,vE.z-.004,g);oC=vec4(vC.rgb,1.)*(vC.a*a);return;}\n"
+        + " if(m==4){vec2 q=abs(vU)-(vB.xy-30.)+vB.z;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-vB.z;oC=vec4(vC.rgb,1.)*(vC.a*smoothstep(30.,-30.,d));return;}\n"
         + " float d=dist(vU,m),e=1./uS.z,a=clamp(.5-d/e,0.,1.);vec3 c=vC.rgb;\n"
         + " if(vE.y>0.){float k=vU.y/vB.y;c*=1.+vE.y*(-.24*k);float hi=smoothstep(.0,-3.,dist((vU-vec2(0.,-vB.y*.40))*vec2(1.16,2.7),m)+vE.x);c=mix(c,vec3(1.),vE.y*.34*hi*(1.-smoothstep(-.9,.0,k)));float ed=exp(-pow((d+vE.x+5.)/5.,2.));c*=1.-.22*vE.y*ed*step(0.,k);}\n"
-        + " c=mix(c,vD.rgb,vE.x>0.?clamp((d+vE.x)/e+.5,0.,1.):0.);oC=vec4(c,vC.a*a);}";
+        + " c=mix(c,vD.rgb,vE.x>0.?clamp((d+vE.x)/e+.5,0.,1.):0.);oC=vec4(c,1.)*(vC.a*a);}";
 }

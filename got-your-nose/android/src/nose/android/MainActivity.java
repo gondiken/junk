@@ -60,6 +60,8 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
 
+        // The sharpness this phone could keep up with last time.
+        widest = getPreferences(MODE_PRIVATE).getInt("widest", 1080);
         app = new App(this);
         speaker = new Speaker(app.sound);
         view = new Surface(this);
@@ -162,15 +164,16 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             @Override
             public void run() {
                 view.fit(view.getWidth(), view.getHeight());
+                getPreferences(MODE_PRIVATE).edit().putInt("widest", widest).apply();
             }
         });
     }
 
-    /** The world is painted into a picture of its own first, so the window needs no smoothing. */
+    /** The scene is drawn straight onto the window, so the window itself needs depth and smooth edges. */
     private static final class Chooser implements GLSurfaceView.EGLConfigChooser {
         @Override
         public EGLConfig chooseConfig(EGL10 egl, EGLDisplay d) {
-            int[][] tries = {{24, 0, 0}, {16, 0, 0}, {0, 0, 0}};
+            int[][] tries = {{24, 0, 4}, {24, 0, 2}, {24, 0, 0}, {16, 0, 4}, {16, 0, 0}};
             for (int[] t : tries) {
                 int[] want = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, t[0],
                     EGL10.EGL_STENCIL_SIZE, t[1], EGL10.EGL_RENDERABLE_TYPE, 0x40, EGL10.EGL_SAMPLE_BUFFERS, t[2] > 0 ? 1 : 0,
@@ -278,6 +281,21 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public byte[] picture(String name, int[] size) {
+        byte[] f = file(name);
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inScaled = false;
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(f, 0, f.length, o);
+        size[0] = b.getWidth();
+        size[1] = b.getHeight();
+        java.nio.ByteBuffer d = java.nio.ByteBuffer.allocate(size[0] * size[1] * 4);
+        // ARGB_8888 pictures lie in memory as red, green, blue, alpha.
+        b.copyPixelsToBuffer(d);
+        b.recycle();
+        return d.array();
     }
 
     private static byte[] all(InputStream in) throws IOException {

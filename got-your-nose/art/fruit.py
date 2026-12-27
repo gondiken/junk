@@ -438,11 +438,12 @@ def noses():
     m.lathe(CA, CARROT, ring, wob=.03, grid=(26, 40), tex=(96, 160), gloss=.5, size=.20, rot=turn(-1.42), at=(0, .02, .02))
     m = mesh('nose-mushroom')
     m.lathe([(.01, .62), (.45, .56), (.85, .30), (1.0, -.05), (.90, -.22), (.5, -.20), (.01, -.12)], skin([(.60, .02, .015), (.72, .05, .02)], 2), wob=.02, grid=(36, 22), tex=(96, 64), gloss=.8, size=.40, rot=turn(-1.45 + np.pi))
-    r = np.random.default_rng(4)
-    for k in range(11):
-        a, d = k * 2.4, .10 + .09 * k ** .55
-        x, z = np.cos(a) * d, np.sin(a) * d
-        m.blob(lambda D: D * A((.040, .020, .040)) * r.uniform(.9, 1.4), of(WHITE), grid=(12, 8), tex=(8, 8), gloss=.4, at=(x, -.250 + .74 * d * d + 3.2 * d ** 4, z))
+    R = turn(-1.45 + np.pi)
+    for k in range(13):
+        a, d = k * 2.4, .20 + .19 * k ** .60
+        h = np.interp(d, (0, .45, .85, 1.0), (.62, .56, .30, -.05))
+        at = R @ (A((np.cos(a) * d, np.sin(a) * d, h)) * .40)
+        m.blob(lambda D: D * (.036 + .010 * (k % 3)), of(WHITE), grid=(12, 8), tex=(8, 8), gloss=.4, at=at * .985)
 
 
 # ---- cheeks ---------------------------------------------------------------------------------------------------------------

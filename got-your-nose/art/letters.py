@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt
 
 CHARS = [chr(c) for c in range(33, 127)] + list('ñÑéÉ’‘“”…×·–')
-W, H, EM, UP, R = 1024, 1024, 72, 6, 9          # picture, dots a letter height, how much finer it is drawn, reach of the distance in dots
+W, H, EM, UP, R = 1024, 1024, 64, 6, 8          # picture, dots a letter height, how much finer it is drawn, reach of the distance in dots
 pic = np.zeros((H, W), 'u1')
 x = y = row = 0
 head = struct.pack('<ii', W, H)

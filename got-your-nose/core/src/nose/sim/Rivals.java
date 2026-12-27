@@ -50,7 +50,8 @@ public final class Rivals {
     public static Rival road(int stop) {
         int k = kind(stop); Rival r = first(k); r.number = stop; r.hp++;
         if (again(stop)) { r.plan = AGAIN[k]; int[] b = BETTER[k]; r.wears = new int[]{b[0], b[1], b[1], b[2], b[3], b[3], b[4]}; r.hp = Math.min(8, r.hp + 2); r.beat *= .76f; r.wind *= .80f; r.fly *= .86f; r.quick = Math.min(r.quick * .86f, .32f); r.chews *= .84f; r.load *= .86f; r.sway *= 1.25f; r.swayRate *= 1.15f; if (r.aims == 0) r.aims = 2; r.pattern = 1 + k % 2; }
-        return r;
+        // everybody is a little quicker than the one before
+        float q = stop / 31f; r.beat *= 1 - .24f * q; r.fly *= 1 - .20f * q; r.wind *= 1 - .18f * q; r.load *= 1 - .20f * q; return r;
     }
 
     private static int mixed(int n, int salt, int m) { long h = n * 2654435761L + salt * 40503L; h ^= h >>> 13; h *= 1274126177L; h ^= h >>> 16; return (int) ((h & 0x7fffffff) % m); }
@@ -58,7 +59,7 @@ public final class Rivals {
     private static final String[] FOODS = {"tpt", "tuop", "thog", "tnhb", "tnhbc"};
     /** The endless row: rival number n is the same for everybody, and a little harder than the one before. */
     public static Rival bowl(int n) {
-        Rival r = first(mixed(n, 1, KINDS)); r.number = n; float h = Math.min(1, n / 40f), g = 1 - .42f * h; r.wall = WALLS[mixed(n, 9, WALLS.length)]; r.pattern = mixed(n, 10, 3);
+        Rival r = first(mixed(n, 1, KINDS)); r.number = n; float h = Math.min(1, n / 40f), g = (1 - .42f * h) * (40f / (40 + Math.max(0, n - 40) * .35f)); r.wall = WALLS[mixed(n, 9, WALLS.length)]; r.pattern = mixed(n, 10, 3);
         int[] w = new int[7]; for (int s = 0; s < 7; s++) { int gr = Part.group(s); w[s] = CHOICE[gr][mixed(n, 20 + gr, CHOICE[gr].length)]; } r.wears = w; r.hp = 3 + Math.min(4, n / 8);
         if (r.trick == Duel.MIRROR || r.trick == Duel.KING) r.trick = 0; String f = FOODS[Math.min(4, n / 7)]; StringBuilder p = new StringBuilder(); int parts = 3 + mixed(n, 40, 3);
         for (int i = 0; i < parts; i++) { int m = 1 + mixed(n, 50 + i, 3); for (int j = 0; j < m; j++) { p.append(f.charAt(mixed(n, 60 + i * 7 + j, f.length()))); p.append('.'); } if (r.trick == Duel.KNIGHT) p.append('#'); p.append('('); int v = 2 + mixed(n, 80 + i, 2 + (int) (3 * h)); char c = f.charAt(mixed(n, 90 + i, f.length())), d = f.charAt(mixed(n, 95 + i, f.length())); for (int j = 0; j < v; j++) p.append(j % 2 == 0 ? c == 'c' ? 't' : c : d == 'c' ? 't' : d); p.append(")."); if (mixed(n, 100 + i, 3) == 0) p.append('~'); }

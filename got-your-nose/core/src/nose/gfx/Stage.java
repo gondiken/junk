@@ -18,7 +18,7 @@ public final class Stage {
     }
     /** Something to draw. */
     public static final class Item {
-        public Shape shape; public final float[] m = new float[16]; public float r = 1, g = 1, b = 1, a = 1, white, sx, sy, sz, sw; public Bend bend; public boolean shade = true;
+        public Shape shape; public final float[] m = new float[16]; public float r = 1, g = 1, b = 1, a = 1, white, sx, sy, sz, sw; public Bend bend; public boolean shade = true; float flat;
     }
     /** How a head is bent, and where its mouth opens. */
     public static final class Bend { public final float[] bulge = new float[12]; public float mx, my, mw, mh, pucker; }
@@ -75,7 +75,7 @@ public final class Stage {
 
     public void clear() { n = 0; rounds = 0; }
     public Item add(Shape s, float[] m) {
-        if (n == items.size()) items.add(new Item()); Item i = items.get(n++); i.shape = s; System.arraycopy(m, 0, i.m, 0, 16); i.r = i.g = i.b = i.a = 1; i.white = i.sx = i.sy = i.sz = i.sw = 0; i.bend = null; i.shade = true; return i;
+        if (n == items.size()) items.add(new Item()); Item i = items.get(n++); i.shape = s; System.arraycopy(m, 0, i.m, 0, 16); i.r = i.g = i.b = i.a = 1; i.white = i.sx = i.sy = i.sz = i.sw = 0; i.bend = null; i.shade = true; i.flat = 0; return i;
     }
     public Item add(String s, float[] m) { return add(shape(s), m); }
     public void round(float x, float y, float z, float r) { if (rounds < 10) { round[rounds * 4] = x; round[rounds * 4 + 1] = y; round[rounds * 4 + 2] = z; round[rounds * 4 + 3] = r; rounds++; } }
@@ -94,11 +94,22 @@ public final class Stage {
     /** Where a place in the scene is on the screen, in pixels from the top left. */
     public void screen(float x, float y, float z, float[] o) { float a = view[3] * x + view[7] * y + view[11] * z + view[15]; o[0] = ((view[0] * x + view[4] * y + view[8] * z + view[12]) / a * .5f + .5f) * w; o[1] = (.5f - (view[1] * x + view[5] * y + view[9] * z + view[13]) / a * .5f) * h; }
 
+    /** The place in the scene under a point of the screen, on the upright sheet at depth z. */
+    public void sheet(float px, float py, float z, float[] o) {
+        float a = aspect(), tall = Math.max(8.3f / zoom, 4.5f / zoom / a), nx = (px / w * 2 - 1) * tall * a / 2 / 13.2f, ny = (1 - py / h * 2) * tall / 2 / 13.2f, ex = eye[0] + panX + shakeX, ey = eye[1] + panY + shakeY, d = z - eye[2];
+        float s = (aim[1] - eye[1]) / 13.2f, k = d / (1 - s * ny); o[0] = ex + nx * k; o[1] = ey + (ny + s) * k;      // the view looks down a little
+    }
+
+    /** Everything placed so far becomes a dark outline of itself. */
+    public void dim(float k) { for (int i = 0; i < n; i++) { Item t = items.get(i); t.r *= k; t.g *= k; t.b *= k; t.a = 1; t.flat = 1; } }
+
     public int triangles;
+    /** Draws on top of what is there already. */
+    public boolean over;
     public void draw(int target) {
         for (int i = 0; i < n; i++) { Shape s = items.get(i).shape; if (s.buf < 0) { s.buf = gl.buffer(s.v, s.v.length, s.loose); s.ind = gl.places(s.f, s.f.length); if (!s.loose && s.page > 0) { /* kept: heads are asked for their surface */ } } else if (s.loose) gl.update(s.buf, s.v, s.v.length); }
         gl.into(shade[0]); gl.viewport(SHADE, SHADE); gl.depth(true, true); gl.blend(Gl.OFF); gl.clear(0, 0, 0); gl.use(progS); gl.setMatrix(loc(progS, "uV"), light); pass(progS, true);
-        gl.into(target); gl.viewport(w, h); gl.clear(0, 0, 0); gl.depth(false, false); gl.use(progW); four(progW, "uA", dark); four(progW, "uB", mid); four(progW, "uC", bright); gl.set4(loc(progW, "uF"), aspect(), .12f, pattern, clock); gl.bind(wall, new int[]{2}, 0, false); gl.triangles(0, 3);
+        gl.into(target); gl.viewport(w, h); if (!over) { gl.clear(0, 0, 0); gl.depth(false, false); gl.use(progW); four(progW, "uA", dark); four(progW, "uB", mid); four(progW, "uC", bright); gl.set4(loc(progW, "uF"), aspect(), .12f, pattern, clock); gl.bind(wall, new int[]{2}, 0, false); gl.triangles(0, 3); }
         gl.depth(true, true); gl.use(prog); gl.setMatrix(loc(prog, "uV"), view); gl.setMatrix(loc(prog, "uL"), light); gl.set4(loc(prog, "uE"), eye[0] + panX, eye[1] + panY, eye[2], 1); four(prog, "uAir", air); four(prog, "uAir2", side); gl.set4(loc(prog, "uKey"), 1, .93f, .84f, key);
         gl.set4v(loc(prog, "uO[0]"), 10, round); gl.set1(loc(prog, "uCount"), rounds); gl.sampler(loc(prog, "uC"), 0); gl.sampler(loc(prog, "uN"), 1); gl.sampler(loc(prog, "uD"), 2); gl.bindTexture(2, shade[1]); triangles = 0; pass(prog, false);
         gl.depth(false, false);
@@ -112,7 +123,7 @@ public final class Stage {
             if (it.bend != null) { Bend b = it.bend; gl.set4(loc(p, "uK"), b.pucker, 0, 0, 1); gl.set4(loc(p, "uH"), b.mx, b.my, b.mw, b.mh); gl.set4v(loc(p, "uB[0]"), 3, b.bulge); bent = true; }
             else if (bent) { gl.set4(loc(p, "uK"), 0, 0, 0, 0); gl.set4(loc(p, "uH"), 0, 0, 0, 0); bent = false; }
             gl.set4(loc(p, "uS"), it.sx, it.sy, it.sz, it.sw); gl.setMatrix(loc(p, "uM"), it.m);
-            if (!shadow) { gl.set4(loc(p, "uTint"), it.r, it.g, it.b, it.a); gl.set4(loc(p, "uFx"), it.white, 0, 6, 0); triangles += s.count / 3; }
+            if (!shadow) { gl.set4(loc(p, "uTint"), it.r, it.g, it.b, it.a); gl.set4(loc(p, "uFx"), it.white, 0, 6, it.flat); triangles += s.count / 3; }
             gl.bind(s.buf, Look.SIZES, 0, false); gl.triangles(s.ind, 0, s.count);
         }
     }

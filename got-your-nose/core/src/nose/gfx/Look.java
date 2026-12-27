@@ -66,6 +66,7 @@ final class Look {
         + " q+=vec3(1.,.75,.5)*win(r,normalize(vec3(.55,.75,.35)),vec3(.54,-.8,0.),vec2(.35),bf)*5.+vec3(.55,.8,1.)*win(r,normalize(vec3(-.86,.15,.45)),vec3(.46,0.,.88),vec2(.12,.6),bf)*4.;\n"
         + " q+=uAir2.rgb*win(r,normalize(vec3(.85,.05,-.45)),vec3(.46,0.,.88),vec2(.3,.7),bf)*1.6+uAir.rgb*(.75+.5*r.y);\n"
         + " o+=q*f*(.25+.95*g)*ao;\n"
+        + " if(uFx.w>.5)o=vec3(.012,.004,.010)+.05*uAir2.rgb*pow(1.-max(dot(n,v),0.),3.);\n"
         + " o=mix(o,vec3(uFx.z),uFx.x);o=film(o);\n"
         + " oC=vec4(o+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)-.5)*.012,1.)*uTint.a;}";
 
@@ -78,5 +79,11 @@ final class Look {
     static final String FS_WALL = "#version 300 es\nprecision highp float;in vec2 vP;out vec4 oC;uniform vec4 uA,uB,uC,uF;\n"
         + "void main(){vec2 p=vP*vec2(uF.x,1.)-vec2(0.,uF.y);float d=length(p*vec2(1.,.82));vec3 c=mix(uC.rgb,uB.rgb,smoothstep(0.,.75,d));c=mix(c,uA.rgb,smoothstep(.55,1.45,d));\n"
         + " float a=atan(p.y,p.x);float k=uF.z>1.5?smoothstep(-.02,.02,sin(d*26.-uF.w*1.6)):uF.z>.5?smoothstep(-.06,.06,sin(a*14.+uF.w*.25)):.5;c*=1.+(k-.5)*uA.w*smoothstep(.1,.6,d);\n"
+        + " vec2 q=vP*vec2(uF.x,1.);float t=1.-vP.y,X=vP.x*uF.x;\n"
+        // the market: a striped awning; the kitchen: tiles; the circus: a tent; the palace: a curtain
+        + " if(uB.w>.5&&uB.w<1.5){float w=.13,i=floor(X/w),f=fract(X/w)-.5,e=.17+.055*sqrt(max(0.,1.-4.*f*f));float in_=smoothstep(e+.004,e-.004,t);float s=mod(i,2.);vec3 b=mix(uA.rgb*.9,uC.rgb*1.12,s)*(1.-.35*smoothstep(0.,.2,abs(t-.0)))*(.86+.14*cos(f*6.28));c*=1.-.30*smoothstep(e+.10,e,t)*(1.-in_);c=mix(c,b,in_);}\n"
+        + " else if(uB.w<2.5&&uB.w>1.5){vec2 g=abs(fract(q/.23)-.5);float l=smoothstep(.475,.495,max(g.x,g.y));c*=1.-.16*l;vec2 h=fract(q/.23);c*=1.+.05*(h.y-h.x);}\n"
+        + " else if(uB.w<3.5&&uB.w>2.5){vec2 z=vec2(q.x,q.y-1.15);float b=atan(z.x,-z.y),s=smoothstep(-.03,.03,sin(b*22.));c=mix(c,c*mix(.72,1.18,s),smoothstep(-.35,.6,q.y));float e=.74+.03*abs(sin(X*24.));}\n"
+        + " else if(uB.w>3.5){float s=abs(vP.x);float e=.62+.16*vP.y*vP.y*sign(vP.y)+.02*sin(vP.y*7.);float in_=smoothstep(e-.01,e+.01,s);float f=sin((s*uF.x-.12*vP.y)*62.);c*=1.-.35*smoothstep(e-.16,e,s)*(1.-in_);c=mix(c,uA.rgb*(1.05+.45*f)*(1.-.25*smoothstep(.0,.05,s-e)*0.),in_);}\n"
         + " oC=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)-.5)*.012,1.);}";
 }

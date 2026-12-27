@@ -21,7 +21,7 @@ public final class Duel {
     /** Hits on the rival while it couldn't catch, and food of yours that it caught. */
     public int goldHits, fed, tries;
     /** For lessons: the rival does nothing by itself, or can't be hurt. */
-    public boolean still, gentle;
+    public boolean still, gentle, asleep, safe;
 
     public Duel(Rival r, String yourHead, int[] wears, int hp) {
         rival = r; you = new Side(0, nose.game.Heads.of(yourHead), -.72f, -1.98f, -3.3f, .66f); foe = new Side(1, r.shape(), 0, .62f, .35f, 1);
@@ -75,6 +75,14 @@ public final class Duel {
         Part p = h.part; if (h.returned) { p.hp = Math.max(1, p.max / 2); } else { p.stolen = true; p.hp = p.max; s.won++; } s.worn[slot] = p; if (p.kind.id == Part.GRAPES) s.grapes = 6; say(WORN, s, slot, h.x, h.y, h.z);
     }
 
+    // ---- for lessons ---------------------------------------------------------------------------------------------------
+
+    /** The rival spits one thing at a part of yours. */
+    public void serve(int food, float fly, int slot) { next = food; more = 0; served = fly; target = slot; state = WINDING; left = .7f; say(WIND, foe, slot, 0, 0, 0); }
+    private float served;
+    /** A part of yours comes off and flies to the rival. */
+    public void rob(int slot, float slow) { Part p = you.worn[slot]; if (p == null) return; you.worn[slot] = null; say(OFF, you, slot, you.x() + you.slotX(slot) * you.size, you.y() + you.slotY(slot) * you.size, you.z - 1.3f * you.size); fling(you, slot, p, false); born.get(born.size() - 1).time = slow; }
+
     // ---- things in the air ---------------------------------------------------------------------------------------------
 
     private Shot launch(Side s, int food, int extra, float x, float y, float fly, float bend, int goal, boolean kept) {
@@ -96,7 +104,7 @@ public final class Duel {
         if (h.part != null) { if (s == foe && over < 0) { boolean can = !s.full() && s.cry <= 0 && s.sneeze <= 0; if (can) { wear(s, h); return; } } say(DROPPED, s, h.slot, h.x, h.y, h.z); return; }
         if (s == foe) {
             if (shut) { say(SHUT, s, h.food, h.x, h.y, h.z); return; }
-            boolean can = !busy() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
+            boolean can = !asleep && !busy() && s.chew <= 0 && s.cry <= 0 && !s.full() && !h.hot && h.time >= rival.quick && !(Food.hard(h.food) && s.worn[Part.TEETH] == null); int slot = s.at(x, y, gapes(s));
             if (slot == -2) { say(MISS, s, h.food, h.x, h.y, h.z); return; }
             if (rival.trick == DODGER && !busy() && !s.full() && h.time > .40f && s.chew <= 0) { s.chew = .7f; lean = x > s.x() ? -1 : 1; say(DUCK, s, h.food, h.x, h.y, h.z); return; }
             if (can) { if (take(s, h)) { s.chew = rival.chews; fed++; return; } }
@@ -131,7 +139,7 @@ public final class Duel {
     public boolean tight(Side s) { return s.full() || s == foe && (state == LOADING || state == VOLLEY); }
 
     private void hurt(Side s, int slot, Shot h, int n) {
-        Part p = s.worn[slot]; if (p == null || over >= 0) return; Side o = other(s); if (gentle && s == foe) n = 0; p.hp -= n; say(HIT, s, slot, h.x, h.y, h.z);
+        Part p = s.worn[slot]; if (p == null || over >= 0) return; Side o = other(s); if (gentle && s == foe || safe && s == you) n = 0; p.hp -= n; say(HIT, s, slot, h.x, h.y, h.z);
         if (p.kind.id == Part.CORN && h.hot) p.hp = 0;
         if (p.hp > 0) return;
         s.worn[slot] = null; s.lost++; if (s == you) why[lastWhy]++; say(OFF, s, slot, h.x, h.y, h.z);
@@ -175,7 +183,7 @@ public final class Duel {
 
     private void think(float dt) {
         Side f = foe; if (rage > 0) rage -= dt; if (f.stun > 0 || f.sneeze > 0 || f.burn > 0) return; if (you.count() == 0) return;
-        left -= dt; if (left > 0) return; float b = rival.beat * pace();
+        if (asleep && state == REST) return; left -= dt; if (left > 0) return; float b = rival.beat * pace();
         switch (state) {
             case REST: {
                 shut = false; posing = false;
@@ -186,7 +194,7 @@ public final class Duel {
                 if (l) { state = LOADING; loaded = true; volley = t; inVolley = 0; left = rival.load * pace(); say(LOAD, f, t.length(), 0, 0, 0); return; }
                 char c = t.charAt(0); if (c == '.') { left = b; return; } if (c == '~') { state = POSING; posing = true; left = 1.5f; say(POSE, f, 0, 0, 0, 0); return; } if (c == '#') { shut = true; left = b * 2; return; }
                 next = Food.letter(c); state = WINDING; target = pick(); left = rival.wind * pace(); say(WIND, f, target, 0, 0, 0); return; }
-            case WINDING: { boolean back = more > 0; fire(next, rival.fly * pace()); next = -1; more = 0; state = REST; left = back ? .12f : b * .6f; } target = -1; return;
+            case WINDING: { boolean back = more > 0; fire(next, served > 0 ? served : rival.fly * pace()); served = 0; next = -1; more = 0; state = REST; left = back ? .12f : b * .6f; } target = -1; return;
             case LOADING: state = VOLLEY; left = 0; return;
             case VOLLEY: if (inVolley >= volley.length()) { calm(); left = b; return; } { char c = volley.charAt(inVolley++); if (c != '.') { target = pick(); fire(Food.letter(c), rival.fly * pace()); } left = rival.trick == SINGER ? .30f : rival.trick == GUNNER ? .24f : .42f * pace() + .04f; } return;
             default: calm(); left = b * .5f;
