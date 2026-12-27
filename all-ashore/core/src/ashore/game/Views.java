@@ -8,7 +8,7 @@ final class Views {
     private static float h(double n) { return V.hash(n); }
     private static float[] p(float x, float y, float z) { return new float[]{x, y, z}; }
 
-    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
+    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("night sea")) nightSea(m); else if (what.equals("nest")) nest(m); else if (what.equals("lost things")) lostThings(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
 
     /** The water coming back: a wall that curls over towards -z, ten metres high and sixty across. */
     private static void wave(Mesh m) {
@@ -34,6 +34,24 @@ final class Views {
         m.of(Mat.DECK).box(0, y1 + .1f, 0, 2.9f, .22f, 2.9f); m.of(Mat.LAMP).ball(0, y1 + 1.25f, 0, .95f, 1.05f, .95f, 12); m.of(Mat.BLACK); for (int i = 0; i < 6; i++) { float a = i * 1.047f; m.rod(V.cos(a) * 1.05f, y1 + .2f, V.sin(a) * 1.05f, V.cos(a) * 1.05f, y1 + 2.3f, V.sin(a) * 1.05f, .06f, .06f, 5); } m.of(Mat.RED).rod(0, y1 + 2.25f, 0, 0, y1 + 3.3f, 0, 1.45f, .08f, 10); m.of(Mat.BRASS).ball(0, y1 + 3.45f, 0, .2f, .2f, .2f, 7);
     }
 
+    /** The sea as it was before that night: flat to the edge of the world, with the moon's road across it. */
+    private static void nightSea(Mesh m) {
+        int n = 49; float[][][] g = new float[n][n][]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) { float a = (j / 24f - 1), b = (i / 24f - 1), x = -a * (30 + 130 * a * a), z = b * (30 + 130 * b * b); g[i][j] = p(x, .10f * V.sin(x * .7f + z * .3f) + .07f * V.sin(z * .9f - x * .2f), z); } m.of(Mat.NAVY).sheet(g, true);
+        for (int i = 0; i < 260; i++) { float x = (h(i * 1.3) - .5f) * 120, z = (h(i * 2.7) - .5f) * 120, l = 1.2f + 3 * h(i * 3.1); m.of(i % 3 == 0 ? Mat.DEEP : Mat.BLUE).at(x, .10f, z, 2.41f + .3f * (h(i * 7.7) - .5f), 0, 0).ball(0, 0, 0, l, .10f, .16f + .12f * h(i), 6); }
+        for (int i = 0; i < 330; i++) { float t = 3 + 90 * h(i * 1.9) * h(i * 1.9), q = (h(i * 4.3) + h(i * 6.1) - 1) * (2.2f + t * .10f), l = .5f + 1.3f * h(i * 3.7) + t * .02f; m.of(i % 4 == 0 ? Mat.SKY : i % 4 == 1 ? Mat.CREAM : Mat.WHITE).at(-6 - .75f * t + .67f * q, .16f, -3 - .67f * t - .75f * q, 2.41f + .2f * (h(i * 9.1) - .5f), 0, 0).ball(0, 0, 0, l, .07f, .10f + .10f * h(i * 5) + t * .003f, 6); } m.at(0, 0, 0);
+    }
+    /** Sticks, rope and rags, and three eggs that nobody sits on. */
+    private static void nest(Mesh m) {
+        for (int i = 0; i < 74; i++) { float a = i * 2.4f, r = .95f + .35f * h(i), y = .08f + .5f * h(i * 3) , b = a + 1.2f + .7f * h(i * 5); m.of(i % 7 == 0 ? Mat.ROPE : i % 7 == 3 ? Mat.BONE : i % 2 == 0 ? Mat.DECK : Mat.PLANK); Creatures.limb(m, 5, 1, V.cos(a) * r, y, V.sin(a) * r, .045f, V.cos((a + b) / 2) * r * 1.05f, y + .10f * h(i * 9), V.sin((a + b) / 2) * r * 1.05f, .05f, V.cos(b) * r * 1.12f, y + .16f * (h(i * 7) - .3f), V.sin(b) * r * 1.12f, .02f); }
+        m.of(Mat.WEED).ball(0, .06f, 0, .95f, .16f, .95f, 12); float[][] e = {{-.33f, .1f, .3f}, {.34f, -.12f, -.4f}, {.02f, .42f, .9f}}; for (float[] q : e) { m.of(Mat.WHITE).at(q[0], .46f, q[1], q[2], .25f, 0).ball(0, 0, 0, .27f, .36f, .27f, 14); m.of(Mat.BLUE); for (int i = 0; i < 7; i++) { float a = i * 2.4f, y = -.2f + i * .07f, r = .27f * (float) Math.sqrt(1 - y * y / .13f); m.ball(V.cos(a) * r, y, V.sin(a) * r, .035f, .03f, .035f, 5); } } m.at(0, 0, 0);
+    }
+    /** What the sea put down on the quay: a cap, a shoe, a pipe, a pair of glasses and a doll. */
+    private static void lostThings(Mesh m) {
+        m.at(-.95f, 0, 0, .3f, 0, .1f).of(Mat.BLUE).rod(0, .12f, 0, 0, .20f, 0, .22f, .27f, 16).ball(0, .20f, 0, .27f, .05f, .27f, 14).of(Mat.BRASS).rod(0, .03f, 0, 0, .13f, 0, .205f, .215f, 16).of(Mat.BLACK).ball(0, .04f, -.22f, .19f, .025f, .16f, 10).of(Mat.YELLOW).ball(0, .14f, -.23f, .045f, .055f, .02f, 7);
+        m.at(-.32f, 0, .05f, -.5f, 0, 0).of(Mat.RED).box(0, .025f, -.02f, .16f, .05f, .42f); Creatures.limb(m, 9, .9f, 0, .10f, -.20f, .07f, 0, .11f, -.10f, .085f, 0, .14f, .06f, .08f, 0, .22f, .13f, .075f, 0, .30f, .14f, .08f); m.of(Mat.CREAM); for (int i = 0; i < 3; i++) m.box(0, .19f + i * .02f, -.10f + i * .06f, .11f, .015f, .02f);
+        m.at(.27f, 0, -.05f, .5f, 0, 0).of(Mat.DECK).rod(0, .02f, 0, 0, .19f, 0, .075f, .09f, 11).of(Mat.PUPIL).rod(0, .185f, 0, 0, .195f, 0, .065f, .065f, 9).of(Mat.DECK).pipe(new float[]{0, .05f, 0, -.14f, .05f, 0, -.28f, .12f, 0, -.40f, .17f, 0}, new float[]{.04f, .032f, .024f, .02f}, 7, 1);
+        m.at(.86f, 0, .05f, -.4f, 0, 0).of(Mat.PINK).ball(0, .36f, 0, .10f, .11f, .10f, 10); m.of(Mat.YELLOW).ball(0, .42f, .02f, .12f, .09f, .11f, 9); m.of(Mat.BLUE); Creatures.limb(m, 9, 1, 0, .28f, 0, .06f, 0, .16f, 0, .12f, 0, .02f, 0, .17f); m.of(Mat.PINK); Creatures.limb(m, 6, 1, -.06f, .25f, 0, .03f, -.18f, .15f, -.04f, .025f); Creatures.limb(m, 6, 1, .06f, .25f, 0, .03f, .18f, .16f, -.05f, .025f); m.of(Mat.PUPIL).ball(-.035f, .37f, -.095f, .012f, .016f, .008f, 5).ball(.035f, .37f, -.095f, .012f, .016f, .008f, 5); m.at(0, 0, 0);
+    }
     /** A small fishing boat with everybody still on board: one mast, one sail, a lit wheelhouse. */
     private static void boat(Mesh m, int paint) {
         float L = 8, W = 2.8f, H = 2.0f; Wrecks.ship(m, L, W, H, paint, Mat.CREAM, 5, true); m.of(Mat.CREAM).box(0, H + .55f, -1.9f, 1.5f, 1.3f, 1.7f); m.of(Mat.ROOF).box(0, H + 1.28f, -1.9f, 1.8f, .16f, 2.0f); m.of(Mat.LAMP); for (int s = 0; s < 2; s++) m.box((s == 0 ? 1 : -1) * .77f, H + .75f, -1.9f, .06f, .5f, .9f); m.box(0, H + .75f, -2.77f, .9f, .5f, .06f).box(0, H + .75f, -1.03f, .9f, .5f, .06f);
