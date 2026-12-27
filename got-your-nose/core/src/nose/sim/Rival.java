@@ -11,6 +11,10 @@ public final class Rival {
     public float beat = .55f, wind = .55f, fly = 1.0f, quick = .52f, chews = .9f, load = 1.3f, sway = .15f, swayRate = 1.0f;
     /** Whom it aims at: 0 one after the other, 1 what was taken from it, 2 the loosest, 3 cheeks that are full, else the loosest. */
     public int aims;
+    /** What is different about this duel, for both: see Rivals.TWIST. */
+    public int twist;
+    /** How much tougher your parts are, in the very first duels. */
+    public int mercy;
     /** Its colours: the wall's corners, ring, middle, and pattern. */
     public float[] wall = {.54f, 0, .21f, .74f, .17f, .37f, .87f, .38f, .55f}; public int pattern;
     public Heads.Head shape() { return Heads.of(head); }

@@ -10,7 +10,7 @@ import java.util.List;
 public final class Duel {
     public static final float STEP = 1 / 120f;
     // what happens, told to whoever listens: side, slot or food, place
-    public static final int SPIT = 0, HIT = 1, OFF = 2, CAUGHT = 3, WORN = 4, CLACK = 5, FULL = 6, CLASH = 7, MISS = 8, SKIN = 9, LOAD = 10, SPILL = 11, BURN = 12, CRY = 13, SNEEZE = 14, POP = 15, MUSH = 16, BACK = 17, SOFT = 18, MEND = 19, CHOKE = 20, OVER = 21, WIND = 22, POSE = 23, DROPPED = 24, RAGE = 25, LAYER = 26, BAT = 27, LATE = 28, DUCK = 29, SHUT = 30, HARD = 31;
+    public static final int SPIT = 0, HIT = 1, OFF = 2, CAUGHT = 3, WORN = 4, CLACK = 5, FULL = 6, CLASH = 7, MISS = 8, SKIN = 9, LOAD = 10, SPILL = 11, BURN = 12, CRY = 13, SNEEZE = 14, POP = 15, MUSH = 16, BACK = 17, SOFT = 18, MEND = 19, CHOKE = 20, OVER = 21, WIND = 22, POSE = 23, DROPPED = 24, RAGE = 25, LAYER = 26, BAT = 27, LATE = 28, DUCK = 29, SHUT = 30, HARD = 31, TICKLE = 32;
     public interface Ear { void on(int what, int side, int i, float x, float y, float z); }
 
     public final Side you, foe; public final Rival rival; public final List<Shot> air = new ArrayList<Shot>(); public Ear ear;
@@ -24,12 +24,20 @@ public final class Duel {
     public boolean still, gentle, asleep, safe;
 
     public Duel(Rival r, String yourHead, int[] wears, int hp) {
-        rival = r; you = new Side(0, nose.game.Heads.of(yourHead), -.72f, -1.98f, -3.3f, .66f); foe = new Side(1, r.shape(), 0, .62f, .35f, 1);
-        for (int s = 0; s < Part.SLOTS; s++) { if (wears[s] >= 0) you.wear(s, wears[s], hp); if (r.wears[s] >= 0) foe.wear(s, r.wears[s], r.hp); }
-        layers = r.trick == ONION_SKIN ? 3 : 0; parse(r.plan);
+        rival = r; you = new Side(0, nose.game.Heads.of(yourHead), -.55f, -1.98f, -3.3f, .66f); foe = new Side(1, r.shape(), 0, .62f, .35f, 1);
+        for (int s = 0; s < Part.SLOTS; s++) { if (wears[s] >= 0) you.wear(s, wears[s], hp + r.mercy); if (r.wears[s] >= 0) foe.wear(s, r.wears[s], r.hp); }
+        layers = r.trick == ONION_SKIN ? 3 : 0; you.small = foe.small = r.twist == PALACE; parse(r.plan);
     }
     private void say(int what, Side s, int i, float x, float y, float z) { if (ear != null) ear.on(what, s.id, i, x, y, z); }
     public Side other(Side s) { return s == you ? foe : you; }
+
+    // ---- what is different in some duels ------------------------------------------------------------------------------------
+    public static final int WIND_BLOWS = 1, PEPPER = 2, SWING = 3, PALACE = 4; private static final float GUST = 5f, SHAKE = 9f, TICKLED = 1.6f; private boolean told;
+    /** How far the wind carries what flies for a second: now one way, then the other, with a lull between. */
+    public float gust() { if (rival.twist != WIND_BLOWS) return 0; float u = time / GUST, f = u - (float) Math.floor(u), k = Math.min(1, Math.min(f, 1 - f) * 7); return ((int) u % 2 == 0 ? .95f : -.95f) * k; }
+    /** Seconds until the pepper makes both sneeze, or 99. */
+    public float pepper() { return rival.twist != PEPPER ? 99 : SHAKE - time % SHAKE; }
+    private void season() { float p = pepper(); if (p > SHAKE - .5f) { told = false; return; } if (p < TICKLED && !told) { told = true; say(TICKLE, you, 0, 0, 0, 0); } if (p <= STEP * 1.01f) for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.sneeze = k == 0 ? .7f : 1.2f; if (!s.store.isEmpty()) spill(s); if (s == foe) calm(); say(SNEEZE, s, 0, 0, 0, 0); } }
 
     // ---- your two moves -----------------------------------------------------------------------------------------------
 
@@ -41,7 +49,7 @@ public final class Duel {
         else if (you.pipWait > 0) return false;
         else if (you.grapes > 0 && you.has(Part.GRAPES)) { you.grapes--; f = Food.GRAPE; you.pipWait = .5f; }
         else { f = Food.PIP; you.pipWait = you.has(Part.PEAS) ? .38f : .6f; }
-        launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++;
+        x += gust() * fly; launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++;
         if (f == Food.PIP) { int more = you.has(Part.PITS) ? 2 : you.has(Part.STRAWBERRY) ? 1 : 0; for (int i = 0; i < more; i++) launch(you, f, 0, x + (i == 0 ? .16f : -.16f), y + .08f, fly * (you.has(Part.KIWI) ? .8f : 1) + .07f * (i + 1), bend, -1, false); }
         return true;
     }
@@ -66,10 +74,12 @@ public final class Duel {
         if (h.hot && !strong) { if (s == you) { h.gone = true; s.burn = 1.0f; say(BURN, s, h.food, h.x, h.y, h.z); lastWhy = NOT_FOOD; if (s.worn[Part.TEETH] != null) hurt(s, Part.TEETH, h, 2); } return false; }
         if (Food.hard(h.food) && s.worn[Part.TEETH] == null) { say(HARD, s, h.food, h.x, h.y, h.z); lastWhy = NOT_FOOD; return false; }
         if (s.full()) { say(FULL, s, h.food, h.x, h.y, h.z); if (s == you) { lastWhy = WAS_FULL; s.clack = .2f; } return false; }
-        h.gone = true; s.store.add(new int[]{h.food, s.worn[Part.TEETH] != null && s.worn[Part.TEETH].kind.id == Part.ALMOND ? 1 : 0}); s.caught++; say(CAUGHT, s, h.food, h.x, h.y, h.z);
+        h.gone = true; s.store.add(new int[]{h.food, s.worn[Part.TEETH] != null && s.worn[Part.TEETH].kind.id == Part.ALMOND ? 1 : 0}); s.caught++; say(CAUGHT, s, h.food, h.x, h.y, h.z); mend(s);
         if (s.worn[Part.NOSE] != null && s.worn[Part.NOSE].kind.id == Part.GARLIC) { Side o = other(s); o.sneeze = .9f; if (!o.store.isEmpty()) spill(o); if (o == foe) calm(); say(SNEEZE, o, 0, 0, 0, 0); }
         return true;
     }
+    /** Food does good: every bite mends the loosest part a little, on both sides; but what was mended never holds as well as before. */
+    private void mend(Side s) { Part w = null; int at = 0; for (int i = 0; i < Part.SLOTS; i++) if (s.worn[i] != null && s.worn[i].hp < s.worn[i].max && (w == null || s.worn[i].loose() > w.loose())) { w = s.worn[i]; at = i; } if (w != null) { w.hp++; if (w.max > w.hp) w.max--; say(MEND, s, at, 0, 0, 0); } }
     private void wear(Side s, Shot h) {
         int slot = h.slot; if (Part.group(slot) == 1 || Part.group(slot) == 3) { int a = Part.group(slot) == 1 ? Part.EYE_L : Part.CHEEK_L; if (s.worn[slot] != null && s.worn[a] == null) slot = a; else if (s.worn[slot] != null && s.worn[a + 1] == null) slot = a + 1; }
         Part p = h.part; if (h.returned) { p.hp = Math.max(1, p.max / 2); } else { p.stolen = true; p.hp = p.max; s.won++; } s.worn[slot] = p; if (p.kind.id == Part.GRAPES) s.grapes = 6; say(WORN, s, slot, h.x, h.y, h.z);
@@ -97,7 +107,10 @@ public final class Duel {
     private final List<Shot> born = new ArrayList<Shot>(); private float lastX, lastY, lastZ;
 
     /** The rival's mouth is open wide enough for something to fly in. */
-    public boolean gapes(Side s) { return s == foe ? state == WINDING || s.stun > 0 || s.sneeze > 0 || s.gape > 0 || posing && rival.trick == SINGER : true; }
+    public boolean gapes(Side s) { return s == foe ? lastTeeth() || state == WINDING || s.stun > 0 || s.sneeze > 0 || s.gape > 0 || posing && rival.trick == SINGER : true; }
+
+    /** Nothing but its teeth is left: it can only grin, and they show. */
+    public boolean lastTeeth() { return foe.count() == 1 && foe.worn[Part.TEETH] != null; }
 
     private void land(Shot h) {
         h.gone = true; Side s = toward(h); float x = h.x1, y = h.y1;
@@ -204,8 +217,8 @@ public final class Duel {
     // ---- time -----------------------------------------------------------------------------------------------------------------
 
     public void step() {
-        float dt = STEP; time += dt; for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.pipWait -= dt; s.spitWait -= dt; s.clack -= dt; s.chew -= dt; s.cry -= dt; s.stun -= dt; s.sneeze -= dt; s.burn -= dt; s.gape -= dt; if (s.has(Part.LETTUCE)) { s.mend += dt; if (s.mend > 5) { s.mend = 0; Part w = null; int at = 0; for (int i = 0; i < Part.SLOTS; i++) if (s.worn[i] != null && s.worn[i].hp < s.worn[i].max && (w == null || s.worn[i].loose() > w.loose())) { w = s.worn[i]; at = i; } if (w != null) { w.hp++; say(MEND, s, at, 0, 0, 0); } } } }
-        if (over < 0) think(dt);
+        float dt = STEP; time += dt; for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.pipWait -= dt; s.spitWait -= dt; s.clack -= dt; s.chew -= dt; s.cry -= dt; s.stun -= dt; s.sneeze -= dt; s.burn -= dt; s.gape -= dt; if (s.has(Part.LETTUCE)) { s.mend += dt; if (s.mend > 5) { s.mend = 0; mend(s); } } }
+        if (over < 0) { if (rival.twist == PEPPER && !asleep) season(); think(dt); }
         float a = rival.sway * (rage > 0 ? 1.4f : 1) * (posing ? .3f : state == LOADING ? .5f : 1); lean += -lean * 3f * dt; float tx = a * (float) Math.sin(time * rival.swayRate * 2) + lean * .55f, ty = a * .35f * (float) Math.sin(time * rival.swayRate * 3.1); foe.dx += (tx - foe.dx) * 6 * dt; foe.dy += (ty - foe.dy) * 6 * dt;
         for (int i = 0; i < air.size(); i++) { Shot h = air.get(i); if (!h.gone) h.step(dt); }
         // what meets in the air

@@ -15,30 +15,39 @@ public final class Coach {
     public String line = ""; public float talk; public int hand, beat; public float hx0, hy0, hx1, hy1; private float handAt = 9; private final float[] w = new float[3];
     private String last = ""; private float said;
 
-    public void say(String t, float seconds) { if (t.equals(line) && talk > 0) { talk = Math.max(talk, seconds); return; } line = t; talk = seconds; said = 0; }
+    public void say(String t, float seconds) { if (noted > 0 && lesson >= 0 && praise <= 0) return; if (t.equals(line) && talk > 0) { talk = Math.max(talk, seconds); return; } line = t; talk = seconds; said = 0; }
 
     /** The rival of a lesson. */
     public static Rival pupilOf(int lesson) { Rival r = Rivals.road(0); r.name = "Grumpy Spud"; r.trick = 0; r.plan = lesson == THEIRS ? "...(tt)." : "."; r.load = 3.2f; r.hp = lesson == WEAR ? 1 : 3; r.quick = .2f; r.chews = .4f; r.fly = 1.5f; r.beat = .6f; r.sway = .06f; return r; }
     public void begin(int l, Show s) {
-        lesson = l; show = s; d = s.duel; done = 0; finished = gaveUp = false; age = 0; wait = .8f; praise = 0; hand = 0; handAt = 9; d.safe = true; s.words = l != SPIT; goal = new int[]{3, 3, 3, 1, 3, 2, 1, 2}[l]; d.still = l != THEIRS; d.asleep = l == SPIT || l == BACK || l == WEAR;
+        lesson = l; show = s; d = s.duel; done = 0; finished = gaveUp = false; noted = 0; age = 0; wait = .8f; praise = 0; hand = 0; handAt = 9; d.safe = true; s.words = l != SPIT; goal = new int[]{3, 3, 3, 1, 3, 2, 1, 2}[l]; d.still = l != THEIRS; d.asleep = l == SPIT || l == BACK || l == WEAR;
         if (l == BACK || l == YOURS) for (int i = 0; i < 3; i++) d.you.store.add(new int[]{Food.TOMATO, 0}); if (l == WEAR) d.foe.worn[Part.HAIR].hp = 9; talk = 0; clashes = 0; robbed = false;
     }
     public int clashes; private boolean robbed;
     public void end() { lesson = -1; hand = 0; if (show != null) { show.hold = 1; show.words = true; } }
 
+    private String note = ""; private float noted;
+    /** Hears what happens: a bite that came too soon or not at all gets its reason. */
+    public void heard(int what, int side, int i) {
+        if (what == Duel.CLASH && i == Food.CHILI) clashes++; if (lesson < 0 || side != 0) return;
+        if (what == Duel.CLACK) note("Too early! Wait until the ring is yellow."); else if (what == Duel.DROPPED || (what == Duel.HIT || what == Duel.SKIN) && (lesson == CATCH || lesson == YOURS) && !d.you.full()) note(said("Too early") ? line : "Too late! Tap while the ring is yellow."); else if (what == Duel.BURN) note("Hot! Leave chillies alone, or shoot them.");
+        else if (what == Duel.SPIT && lesson == YOURS && !d.you.full() && d.you.store.isEmpty()) note("Empty enough! Don't swipe now. Tap when it's yellow.");
+    }
+    private boolean said(String t) { return noted > 0 && note.startsWith(t); }
+    private void note(String t) { note = t; noted = 1.8f; line = t; talk = 1.8f; said = 0; }
     private void swipeAt(int slot) { st().screen(d.foe.x() + d.foe.slotX(slot), d.foe.y() + d.foe.slotY(slot), -.85f, w); float x = w[0], y = w[1]; from(); hx1 = x; hy1 = y; hand = 1; }
     private void from() { st().screen(d.you.homeX + .15f, d.you.homeY + .1f, -4.2f, w); hx0 = w[0]; hy0 = w[1]; }
     private Stage stage; public void on(Stage s) { stage = s; } private Stage st() { return stage; }
 
     public void step(float dt) {
-        talk -= dt; said += dt; if (lesson < 0) return; age += dt; wait -= dt; float hold = 1; int was = hand; hand = 0; Shot c = d.coming(3), mine = null, theirs = null; for (Shot h : d.air) if (h.part != null) { if (h.from == 1) mine = h; else theirs = h; } boolean idle = d.air.isEmpty() && d.state == Duel.REST;
+        talk -= dt; said += dt; noted -= dt; if (lesson < 0) return; age += dt; wait -= dt; float hold = 1; int was = hand; hand = 0; Shot c = d.coming(3), mine = null, theirs = null; for (Shot h : d.air) if (h.part != null) { if (h.from == 1) mine = h; else theirs = h; } boolean idle = d.air.isEmpty() && d.state == Duel.REST;
         if (praise > 0) { praise -= dt; if (praise <= 0) finished = true; show.hold = 1; return; }
         if (age > 75) { gaveUp = true; say("Enough for now. We'll try again later.", 2.5f); praise = 2; return; }
         switch (lesson) {
             case SPIT: say(done == 0 ? "He's asleep. Swipe up at his face!" : done == 1 ? "Ha! Again." : "Your finger's end is where it lands.", 1); done = d.you.landed; if (d.you.pipWait <= 0) swipeAt(done == 0 ? 3 : done == 1 ? 4 : 1); break;
             case CATCH: done = d.you.caught; say(done == 0 ? "Now he spits. Tap when the ring turns yellow!" : done == 1 ? "Tasty? It stays in your cheek." : "One more bite.", 1); if (idle && wait < 0) { d.serve(done == 1 ? Food.PLUM : Food.TOMATO, 1.7f, 3); wait = 1.6f; } if (c != null) { if (c.left() < .85f) hold = done == 0 ? .42f : .7f; tapNow(c); } break;
-            case BACK: done = 3 - d.you.store.size(); say(done == 0 ? "What you ate hits much harder. Swipe it back!" : "See? One hit and it's off.", 1); if (d.you.spitWait <= 0 && !d.you.store.isEmpty()) swipeAt(done == 0 ? 0 : done == 1 ? 4 : 5); break;
-            case WEAR: done = d.you.won; if (mine != null) { say("It's coming to you! Tap and it's yours!", 1); hold = mine.left() < .7f ? .45f : .8f; tapNow(mine); } else { if (d.foe.count() < 7 && idle && done == 0) { d.foe.wear(3, Part.MUSHROOM, 1); d.foe.worn[3].hp = 1; } say("I like his nose. Knock it off!", 1); d.foe.worn[Part.EYE_L].hp = d.foe.worn[Part.EYE_R].hp = 9; if (d.foe.worn[3] != null) d.foe.worn[3].hp = 1; if (d.you.pipWait <= 0) swipeAt(3); } break;
+            case BACK: done = 3 - d.you.store.size(); say(done == 0 ? "What you ate hits much harder. Swipe it back!" : d.foe.lost > 0 ? "See? It flies right off." : "See how that shook him? Again!", 1); if (d.you.spitWait <= 0 && !d.you.store.isEmpty()) swipeAt(done == 0 ? 0 : done == 1 ? 4 : 5); break;
+            case WEAR: done = d.you.won; if (mine != null) { say(mine.left() < d.window() + .05f ? "NOW! Tap!" : "It's coming to you! Wait for yellow…", 1); hold = mine.left() < .7f ? .45f : .8f; tapNow(mine); } else { if (d.foe.count() < 7 && idle && done == 0) { d.foe.wear(3, Part.MUSHROOM, 1); d.foe.worn[3].hp = 1; } say("I like his nose. Knock it off!", 1); d.foe.worn[Part.EYE_L].hp = d.foe.worn[Part.EYE_R].hp = 9; if (d.foe.worn[3] != null) d.foe.worn[3].hp = 1; if (d.you.pipWait <= 0) swipeAt(3); } break;
             case THEIRS: { done = d.goldHits; boolean now = d.state == Duel.LOADING || d.state == Duel.VOLLEY; if (d.foe.count() < 4) for (int i = 0; i < 7; i++) if (d.foe.worn[i] == null) d.foe.wear(i, d.rival.wears[i], 3); say(now ? "NOW! Full cheeks can't catch, and it hurts twice!" : done == 0 ? "Awake, he eats what you spit. Wait for fat cheeks…" : "Wait for fat cheeks…", 1); if (now) { hold = done == 0 ? .6f : .85f; if (d.you.pipWait <= 0) swipeAt(3 + done % 2); } break; }
             case YOURS: { boolean full = d.you.full(); done = Math.max(0, d.you.caught); say(full ? "Your cheeks are full. Nothing more fits! Swipe to spit it out." : c != null ? "Room again. Now tap!" : "Good. Here comes the next.", 1); if (full) { if (d.you.spitWait <= 0) swipeAt(4); } else if (c != null) { if (c.left() < .8f) hold = .6f; tapNow(c); } else if (idle && wait < 0) { d.serve(Food.PLUM, 1.6f, 3); wait = 1.5f; } if (full && idle && wait < 0 && age < 9) { d.serve(Food.PLUM, 1.9f, 3); wait = 4; } break; }
             case RESCUE: if (!robbed && idle && wait < 0) { if (d.you.worn[3] == null) d.you.wear(3, Part.PEAR, 3); d.foe.worn[3] = new Part(d.rival.wears[3], 3); d.foe.store.clear(); d.rob(3, 2.4f); robbed = true; wait = 1; } if (theirs != null) { say("He's got your nose! Swipe at it while it flies!", 1); hold = .55f; if (theirs.t > .25f && d.you.pipWait <= 0) { st().screen(theirs.x, theirs.y, theirs.z, w); float x = w[0], y = w[1]; from(); hx1 = x; hy1 = y; hand = 1; } } else if (mine != null) { say("Back it comes. Tap!", 1); hold = .5f; tapNow(mine); } else if (robbed && d.you.worn[3] != null) done = 1; else if (robbed && idle && wait < 0) { robbed = false; wait = .8f; say("Never mind. Once more.", 1.5f); } else if (!robbed) say("Watch your nose…", 1); break;
@@ -48,7 +57,7 @@ public final class Coach {
         // the hand moves again and again while there is something to do
         handAt += dt; if (hand != was) handAt = hand == 1 ? 0 : 9; if (hand == 1) { if (handAt > 1.5f) handAt = 0; if (handAt == 0) beat++; } else if (hand == 2 && was != 2) { handAt = 0; beat++; }
     }
-    private void tapNow(Shot c) { if (c.left() < .20f) { st().screen(d.you.homeX, d.you.homeY, -4.2f, w); hx1 = w[0]; hy1 = w[1]; hand = 2; } }
+    private void tapNow(Shot c) { if (c.left() < .28f) { st().screen(d.you.homeX, d.you.homeY, -4.2f, w); hx1 = w[0]; hy1 = w[1]; hand = 2; } }
     private static final String[] PRAISE = {"Good spitting.", "Three bites! Not bad.", "That woke him up.", "Suits you better.", "Remember that.", "Spit first, then eat.", "Phew. Your nose!", "Wise. Very wise."};
 
     // ---- drawing ------------------------------------------------------------------------------------------------------------------
@@ -85,6 +94,6 @@ public final class Coach {
     private static String key(int i) { return "k" + i; }
 
     /** What the worm knows about each of the sixteen, said before the duel. */
-    public static final String[] ABOUT = {"Every part he loses makes him angrier. Then he spits faster, but wild.", "Strawberry noses spit pips in twos. Wait for fat cheeks.", "He keeps stopping to pose. That's when to hit.", "She has three skins. The first three hits only peel her.", "Red means chilli. Don't eat it, shoot it down.", "Broccoli is soft: every third hit just sinks in.", "She holds long notes. Eat a grape, spit, eat the next.", "If he catches something, you sneeze. Don't feed him.",
-        "Walnuts need teeth. Keep yours, or shoot them down.", "She spits seeds without a break. Eat one, give it back, eat one.", "Slow food slips past him. Swipe fast.", "Coconuts are heavy. Two hits stop one in the air.", "When he closes his leaves, nothing gets in. Wait.", "Six grapes sit in his hair, and more in his cheeks. Be patient.", "He wears whatever you wear. Dress for it.", "He goes for what you stole. Everything you learned, now."};
+    public static final String[] ABOUT = {"Every part he loses makes him angrier. Then he spits faster, but wild.", "Strawberry noses spit pips in twos. Wait for fat cheeks.", "He keeps stopping to pose. That's when to hit.", "She has three skins. The first three hits only peel her.", "Something burning comes your way? Don't eat it, shoot it down.", "Broccoli is soft: every third hit just sinks in.", "She holds long notes. Eat a grape, spit, eat the next.", "If he catches something, you sneeze. Don't feed him.",
+        "Walnuts need teeth. Keep yours, or shoot them down.", "She spits seeds without a break. Eat one, give it back, eat one.", "Slow food slips past him. Swipe fast.", "Coconuts are heavy. Two hits stop one in the air.", "When he shuts his eyes and mouth, nothing hurts him. Wait.", "He spits a grape for every one of them. Eat, spit, eat, spit.", "He wears whatever you wear. Dress for it.", "He goes for what you stole. Everything you learned, now."};
 }

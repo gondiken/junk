@@ -134,7 +134,7 @@ def lemon():
 
     def col(D):
         return mix((.95, .60, .015), (.98, .72, .03), noise(D, 2.5, 3)) * (1 - .25 * smooth(.9, 1, np.abs(D[..., 2])))[..., None]
-    head('lemon', r, col, lambda D: pits(D, 15, .016) + .03 * noise(D, 5, 3), .5)
+    head('lemon', r, col, lambda D: pits(D, 30, .007) + .03 * noise(D, 5, 3), .5)
 
 
 def simple(name, size, colour, height=None, gloss=.5, bend=None, grid=(120, 80), tex=(1024, 512), room=0):

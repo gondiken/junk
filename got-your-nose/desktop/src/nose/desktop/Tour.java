@@ -4,7 +4,7 @@ import nose.game.App;
 import java.io.File;
 
 /** Plays the real game by touches and takes pictures: Tour folder width height command... Times in seconds, places on a screen 1000 wide.
- *  wait:2  press:play  tap:500,900  swipe:300,1500,500,700,0.15  shot:name  film:name,seconds,step  back  buttons  go:page  hit:s (swipes at part s)  catch:n (taps in time until n things came) */
+ *  wait:2  press:play  tap:500,900  swipe:300,1500,500,700,0.15  shot:name  film:name,seconds,step  back  buttons  go:page  hit:s (swipes at part s)  teeth (nothing else is left on the rival)  serve:food  catch:n (taps in time until n things came) */
 public final class Tour {
     static App app; static DesktopGl g; static double t = 10; static int w, h; static File out; static Disk disk = new Disk();
     static void run(double s) { boolean k = g.skip; int n = Math.max(1, (int) Math.round(s * 60)); for (int i = 0; i < n; i++) { g.skip = i < n - 1 || k; t += 1 / 60.0; app.clock(t); app.frame(1 / 60f, t); } g.skip = k; }
@@ -29,7 +29,7 @@ public final class Tour {
             else if (c[0].equals("win") || c[0].equals("lose")) { nose.sim.Duel d = app.show.duel; nose.sim.Side x = c[0].equals("win") ? d.foe : d.you, y = c[0].equals("win") ? d.you : d.foe; for (int s = 0; s < 7; s++) { if (s < Integer.parseInt(v)) { y.worn[s] = x.worn[s]; if (y.worn[s] != null) y.worn[s].stolen = true; } x.worn[s] = null; } if (c[0].equals("lose")) { d.why[1] = 3; d.why[2] = 2; d.why[0] = 2; } d.over = c[0].equals("win") ? 0 : 1; d.ear.on(nose.sim.Duel.OVER, d.over, 0, 0, 0, 0); }
             else if (c[0].equals("hit")) { int s = Integer.parseInt(v); app.stage().screen(app.show.duel.foe.x() + app.show.duel.foe.slotX(s), app.show.duel.foe.y() + app.show.duel.foe.slotY(s), -.85f, q); swipe(330, 1500, q[0] / w * 1000, q[1] / w * 1000, .12f); }
             else if (c[0].equals("catch")) { int k = Integer.parseInt(v); for (int f = 0; f < 3000 && k > 0; f++) { run(1 / 60.0); nose.sim.Shot s = app.show.duel.coming(.18f); if (s != null) { tap(300, 1500); k--; } } }
-            else if (c[0].equals("down")) touch(App.DOWN, Float.parseFloat(n[0]), Float.parseFloat(n[1])); else if (c[0].equals("move")) { touch(App.MOVE, Float.parseFloat(n[0]), Float.parseFloat(n[1])); run(.02); } else throw new RuntimeException("what is " + a);
+            else if (c[0].equals("teeth")) for (int i = 0; i < 6; i++) app.show.duel.foe.worn[i] = null; else if (c[0].equals("serve")) app.show.duel.serve(Integer.parseInt(v), 1.4f, 3); else if (c[0].equals("down")) touch(App.DOWN, Float.parseFloat(n[0]), Float.parseFloat(n[1])); else if (c[0].equals("move")) { touch(App.MOVE, Float.parseFloat(n[0]), Float.parseFloat(n[1])); run(.02); } else throw new RuntimeException("what is " + a);
         }
     }
 }

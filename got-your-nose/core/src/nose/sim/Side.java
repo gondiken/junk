@@ -13,14 +13,14 @@ public final class Side {
     public final List<int[]> store = new ArrayList<int[]>();
     // seconds that are left of
     public float pipWait, spitWait, clack, chew, cry, stun, sneeze, burn, guard, gape;
-    public int pips = 0, cushion, grapes, landed, caught, lost, won; float mend, radish;
+    public int pips = 0, cushion, grapes, landed, caught, lost, won; float mend, radish; /** One bite fills these cheeks. */ boolean small;
 
     Side(int id, Heads.Head h, float x, float y, float z, float size) { this.id = id; head = h; homeX = x; homeY = y; this.z = z; this.size = size; }
     public void wear(int slot, int kind, int hp) { worn[slot] = new Part(kind, hp); if (kind == Part.GRAPES) grapes = 6; }
     public boolean has(int kind) { for (Part p : worn) if (p != null && p.kind.id == kind) return true; return false; }
     public int count() { int n = 0; for (Part p : worn) if (p != null) n++; return n; }
     /** How many bites fit in: one in the mouth, more in the cheeks. */
-    public int room() { int n = 1; for (int s = Part.CHEEK_L; s <= Part.CHEEK_R; s++) if (worn[s] != null) n += worn[s].kind.id == Part.PEACH ? 2 : 1; return n; }
+    public int room() { if (small) return 1; int n = 1; for (int s = Part.CHEEK_L; s <= Part.CHEEK_R; s++) if (worn[s] != null) n += worn[s].kind.id == Part.PEACH ? 2 : 1; return n; }
     public boolean full() { return store.size() >= room(); }
     public float x() { return homeX + dx; }
     public float y() { return homeY + dy; }

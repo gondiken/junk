@@ -86,7 +86,7 @@ public final class Stage {
     /** Works out where things land on the screen; called before anything is placed by it. */
     public void camera() {
         // the same width of the scene is seen on every phone
-        float wide = 4.5f / zoom, dist = 13.2f, a = aspect(), tall = Math.max(8.3f / zoom, wide / a);
+        float wide = 4.5f / zoom, dist = 13.2f, a = aspect(), tall = Math.max(9.1f / zoom, wide / a);
         float[] e = {eye[0] + panX + shakeX, eye[1] + panY + shakeY, eye[2]}, t = {aim[0] + panX + shakeX, aim[1] + panY + shakeY, aim[2]};
         V.mul4(V.eyes(2 * (float) Math.atan(tall / 2 / dist), a, 5, 40), V.look(e, t, 0), view);
         float d = 12; V.mul4(V.flat(4.4f, 2, 24), V.look(new float[]{-.462f * d, .606f * d, -.647f * d - 1}, new float[]{0, 0, -1}, 0), light);
@@ -96,7 +96,7 @@ public final class Stage {
 
     /** The place in the scene under a point of the screen, on the upright sheet at depth z. */
     public void sheet(float px, float py, float z, float[] o) {
-        float a = aspect(), tall = Math.max(8.3f / zoom, 4.5f / zoom / a), nx = (px / w * 2 - 1) * tall * a / 2 / 13.2f, ny = (1 - py / h * 2) * tall / 2 / 13.2f, ex = eye[0] + panX + shakeX, ey = eye[1] + panY + shakeY, d = z - eye[2];
+        float a = aspect(), tall = Math.max(9.1f / zoom, 4.5f / zoom / a), nx = (px / w * 2 - 1) * tall * a / 2 / 13.2f, ny = (1 - py / h * 2) * tall / 2 / 13.2f, ex = eye[0] + panX + shakeX, ey = eye[1] + panY + shakeY, d = z - eye[2];
         float s = (aim[1] - eye[1]) / 13.2f, k = d / (1 - s * ny); o[0] = ex + nx * k; o[1] = ey + (ny + s) * k;      // the view looks down a little
     }
 

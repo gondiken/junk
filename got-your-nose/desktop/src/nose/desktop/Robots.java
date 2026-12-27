@@ -17,9 +17,9 @@ public final class Robots {
     static final int[] START = {Part.LEAVES, Part.OLIVE, Part.OLIVE, Part.PEAR, Part.APPLE, Part.APPLE, Part.CORN};
 
     static Duel fight(Rival r, Hand h, long seed, int[] wears) {
-        Random q = new Random(seed); int[] mine = wears.clone(); Rival s = r; if (r.trick == Duel.MIRROR) s.wears = mine.clone(); final Duel d = new Duel(s, "lemon", mine, 3); float next = 1; int planned = -1; float when = 0; boolean will = false;
+        Random q = new Random(seed); int[] mine = wears.clone(); Rival s = r; if (r.trick == Duel.MIRROR) s.wears = mine.clone(); final Duel d = new Duel(s, "lemon", mine, 3); float next = 1; int planned = -1; float when = 0; boolean will = false; float was = 0, now = 0;
         for (int f = 0; f < 120 * 400 && d.over < 0; f++) {
-            d.step(); float t = d.time;
+            if (f % 12 == 0) { was = now; now = d.foe.x(); } d.step(); float t = d.time;
             if (h == HANDS[0]) { if (t > next) { next = t + h.every * (float) (.5 + q.nextDouble()); if (q.nextBoolean()) d.tap(); else d.spit((float) q.nextGaussian() * .8f, .62f + (float) q.nextGaussian() * .8f, h.fly, 0); } continue; }
             Shot c = d.coming(.6f);
             if (h.catches && c != null && c.number != planned) { planned = c.number; boolean bad = c.part == null && (c.hot && !strong(d) || d.you.full()); if (c.part != null && c.returned) bad = false; will = !bad && !(q.nextFloat() < h.late * 1.6f); when = t + Math.max(0, c.left() - .12f) + (float) q.nextGaussian() * h.late * (d.you.cry > 0 ? 1.3f : 1); if (bad && h.shoots && t > next - .3f) { shoot(d, c, h, q); next = t + h.every * .6f; } }
@@ -29,7 +29,7 @@ public final class Robots {
                 Shot own = null; if (h.shoots) for (Shot a : d.air) if (a.from == 0 && a.part != null && a.t > .1f && a.t < .7f) own = a;
                 if (own != null) { shoot(d, own, h, q); next = t + .3f; continue; }
                 if (!go) continue;
-                int g = goal(d, h, (int) (t * .3f)); float x = d.foe.x() + d.foe.slotX(g) + (float) q.nextGaussian() * h.crook, y = d.foe.y() + d.foe.slotY(g) + (float) q.nextGaussian() * h.crook; if (d.spit(x, y, h.fly * (float) (1 + q.nextGaussian() * .1), 0)) next = t + (full && h.waits ? .2f : h.every) * (float) (.8 + .4 * q.nextDouble());
+                int g = goal(d, h, (int) (t * .3f)); float x = d.foe.x() + d.foe.slotX(g) + (float) q.nextGaussian() * h.crook, y = d.foe.y() + d.foe.slotY(g) + (float) q.nextGaussian() * h.crook; if (h.waits) x += -d.gust() * h.fly + (r.twist == Duel.SWING ? (now - was) * 10 * h.fly : 0); if (d.spit(x, y, h.fly * (float) (1 + q.nextGaussian() * .1), 0)) next = t + (full && h.waits ? .2f : h.every) * (float) (.8 + .4 * q.nextDouble());
             }
         }
         return d;

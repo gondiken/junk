@@ -98,7 +98,7 @@ public final class Face {
         if (worn[NOSE] != null) { float[] m = part(NOSE); M.roll(m, turnA[NOSE]); M.size(m, head.noseS); st.add(worn[NOSE], m); M.at(m, 0, 0, 0, w); st.round(w[0], w[1], w[2], .27f * size * head.noseS); }
         for (int s = CHEEK_L; s <= CHEEK_R; s++) if (worn[s] != null) { float side = s == CHEEK_L ? -1 : 1, b = s == CHEEK_L ? oBuL : oBuR; float[] m = part(s); M.move(m, side * .10f * b, 0, -.14f * b); M.roll(m, turnA[s] + side * .28f); M.yaw(m, side * .42f); float g = head.cheekS * (1 + .30f * b); M.size(m, s == CHEEK_L ? -g : g, g, g); st.add(worn[s], m); M.at(m, 0, 0, 0, w); st.round(w[0], w[1], w[2], .42f * size * g);
             if (worn[s].equals("cheek-apple") && s == CHEEK_L) { m = part(s); M.move(m, -.17f, .02f, -.36f); Stage.Item i = st.add("worm", m); i.sx = .5f * V.sin(clock * 2.1f) * .1f + hx * .3f; i.sy = .02f * V.sin(clock * 3.3f); } }
-        if (worn[HAIR] != null) { float[] m = part(HAIR); M.roll(m, turnA[HAIR] * .5f + hx * .10f); M.size(m, head.hairS * trim); Stage.Item i = st.add(worn[HAIR], m); i.sx = hx; i.sy = hy; i.sw = .16f * V.sin(clock * 1.7f); }
+        if (worn[HAIR] != null) { float[] m = part(HAIR); M.roll(m, turnA[HAIR] * .5f + hx * .10f); M.size(m, head.hairS * trim); if (worn[HAIR].equals("hair-lettuce")) M.move(m, 0, .13f, .10f); Stage.Item i = st.add(worn[HAIR], m); i.sx = hx; i.sy = hy; i.sw = .16f * V.sin(clock * 1.7f); }
     }
 
     private void cheek(int i, float s, float b) { float cx = s * head.cheekX * .93f, cy = head.cheekY; bend.bulge[i * 4] = cx; bend.bulge[i * 4 + 1] = cy; bend.bulge[i * 4 + 2] = skin(cx, cy); bend.bulge[i * 4 + 3] = .30f * b; }
@@ -112,7 +112,8 @@ public final class Face {
         M.at(m, 0, 0, 0, w); st.round(w[0], w[1], w[2], r * size * .98f); eyeball(st, worn[slot], m, oGx, oGy, lid < .22f ? 0 : oStare);
         // the lid turns from open (1.25: up and back) to shut
         float[] l = m.clone(); float a = -1.05f + 1.62f * (1 - V.clamp(lid, 0, 1.2f)); M.pitch(l, a); Stage.Item i = st.add("lid", l); tint(i, head.lid); if (head.lashes) st.add("lashes", l);
-        if (lid < .45f) { l = m.clone(); M.size(l, 1, -1, 1); M.pitch(l, -1.05f + .95f * (1 - lid / .45f)); tint(st.add("lid", l), head.lid); }
+        if (lid < .6f) { float[] b = m.clone(); M.size(b, .995f); M.pitch(b, Math.min(a, -.95f)); tint(st.add("lid", b), head.lid); b = m.clone(); M.size(b, .997f); M.pitch(b, (a - 1.0f) * .5f); tint(st.add("lid", b), head.lid); }
+        if (lid < .45f) { l = m.clone(); M.size(l, 1, -1, 1); M.pitch(l, -1.05f + 1.10f * (1 - lid / .45f)); tint(st.add("lid", l), head.lid); }
     }
     /** An eye by itself, looking along gx, gy; also used when it flies. */
     public static void eyeball(Stage st, String kind, float[] m, float gx, float gy, float big) {

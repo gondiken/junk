@@ -11,7 +11,7 @@ import java.util.Map;
 /** The whole game: its pages, what the finger does on them, and what is remembered. */
 public final class App {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
-    public static final int HOME = 0, ROAD = 1, PLAY = 2, RESULT = 3, FACE = 4, LESSONS = 5, SETTINGS = 6, CREDITS = 7;
+    public static final int HOME = 0, ROAD = 1, PLAY = 2, RESULT = 3, FACE = 4, LESSONS = 5, SETTINGS = 6, CREDITS = 7, END = 8;
     public final Sound sound = new Sound(); private final Platform phone; private Stage st; private Print p; public Show show; public final Coach coach = new Coach(); public int page = HOME; private boolean ready;
 
     // what is remembered
@@ -77,19 +77,19 @@ public final class App {
     private Face mine, theirs; private int sel; private Rival chosen; private int lessonBack; private int queueAt; private int[] lessonsNow = {}; private boolean endless; private int number; private String told = ""; private final List<Integer> fresh = new ArrayList<Integer>(); private int marks; private boolean first;
     private void dress(Face f, int[] w) { for (int i = 0; i < 7; i++) { f.worn[i] = w[i] < 0 ? null : Part.KINDS[w[i]].shape; f.loose[i] = 0; } }
     private void me() { mine = new Face(st, head); mine.head.neck = null; dress(mine, wears); st.ready("head-" + head); }
-    private int place(int s) { return Math.min(3, s / 8); }
+    private int place(int s) { return Rivals.place(Math.min(s, Rivals.COUNT - 1)); }
 
     public void go(int to) {
         page = to; since = 0; held = null; st.shakeX = st.shakeY = 0; st.zoom = 1; st.panY = 0; coach.talk = 0; coach.end(); paused = false; fresh2 = -1;
         switch (to) {
             case HOME: { me(); Rival r = Rivals.road(Math.min(stop, Rivals.COUNT - 1)); Show.paint(st, r); st.pattern = 1; sound.scene(0, 1); if (stop == 0 && tries == 0) coach.say("Psst. Somebody wants your nose. Press PLAY!", 9); break; }
             case ROAD: pick(sel); sound.scene(0, 1); break;
-            case FACE: me(); tab = 0; look = wears[0]; Show.paint(st, Rivals.road(Math.min(stop, 31))); st.pattern = 0; sound.scene(0, .7f); break;
+            case FACE: me(); tab = 0; look = wears[0]; Show.paint(st, Rivals.road(Math.min(stop, Rivals.COUNT - 1))); st.pattern = 0; sound.scene(0, .7f); break;
             case LESSONS: me(); Show.paint(st, Rivals.road(4)); st.pattern = 0; sound.scene(0, .7f); break;
             case SETTINGS: case CREDITS: me(); st.pattern = 0; sound.scene(0, .7f); break; default:
         }
     }
-    private void pick(int s) { sel = Math.max(0, Math.min(Math.min(stop + 1, Rivals.COUNT - 1), s)); chosen = Rivals.road(sel); if (chosen.trick == Duel.MIRROR) { chosen.head = head; chosen.wears = wears.clone(); } theirs = new Face(st, chosen.head); dress(theirs, chosen.wears); st.ready("head-" + chosen.head); Show.paint(st, chosen); st.mid[3] = 1 + sel / 8; slide = 1; }
+    private void pick(int s) { sel = Math.max(0, Math.min(Math.min(stop + 1, Rivals.COUNT - 1), s)); chosen = Rivals.road(sel); if (chosen.trick == Duel.MIRROR) { chosen.head = head; chosen.wears = wears.clone(); } theirs = new Face(st, chosen.head); dress(theirs, chosen.wears); st.ready("head-" + chosen.head); Show.paint(st, chosen); st.mid[3] = 1 + place(sel); slide = 1; }
     private float slide;
 
     /** Starts a duel; what must be learnt first comes first. */
@@ -98,18 +98,19 @@ public final class App {
     }
     private void next() {
         page = PLAY; since = 0; paused = false; st.zoom = 1; st.panY = 0; swipe = -1; spots.clear();
-        if (queueAt < lessonsNow.length) { int k = lessonsNow[queueAt++]; Rival r = Coach.pupilOf(k); show.place = 1; show.begin(r, "lemon", new int[]{Part.LEAVES, Part.OLIVE, Part.OLIVE, Part.PEAR, Part.APPLE, Part.APPLE, Part.CORN}); coach.begin(k, show); show.also = new Duel.Ear() { public void on(int what, int side, int i, float x, float y, float z) { if (what == Duel.CLASH && i == Food.CHILI) coach.clashes++; } }; sound.scene(1, .55f); return; }
+        if (queueAt < lessonsNow.length) { int k = lessonsNow[queueAt++]; Rival r = Coach.pupilOf(k); show.place = 1; show.begin(r, "lemon", new int[]{Part.LEAVES, Part.OLIVE, Part.OLIVE, Part.PEAR, Part.APPLE, Part.APPLE, Part.CORN}); coach.begin(k, show); show.also = new Duel.Ear() { public void on(int what, int side, int i, float x, float y, float z) { coach.heard(what, side, i); } }; sound.scene(1, .55f); return; }
         coach.end(); if (lessonBack == LESSONS) { go(LESSONS); return; }
-        Rival r = endless ? Rivals.bowl(number) : Rivals.road(number); show.place = endless ? number % 4 + 1 : 1 + place(number); show.begin(r, head, wears.clone()); show.also = null; sound.scene(endless ? 5 : 1 + place(number), 1); coach.talk = 0; full = 0; if (coachOn) { if (!endless && number == 0) coach.say("Now he's awake. Knock off everything on his face before yours is bare!", 5); else if (!endless) coach.say(Coach.ABOUT[Rivals.kind(number)], 4.5f); }
+        Rival r = endless ? Rivals.bowl(number) : Rivals.road(number); show.place = endless ? number % 4 + 1 : 1 + place(number); show.begin(r, head, wears.clone()); show.also = null; sound.scene(endless ? 5 : 1 + place(number), 1); coach.talk = 0; full = 0; if (coachOn) { if (!endless && number == 0) coach.say("Now he's awake. Knock off everything on his face before yours is bare!", 5); else if (!endless || r.twist > 0) coach.say(r.twist > 0 ? Rivals.TWIST[r.twist] : Coach.ABOUT[Rivals.kind(number)], 4.5f); }
     }
     private float full;
 
     private void ended() {
         Duel d = show.duel; boolean won = d.over == 0; fresh.clear(); marks = 0; first = false;
-        if (won) { for (Part q : d.you.worn) if (q != null && q.stolen && !own[q.kind.id]) { own[q.kind.id] = true; if (!fresh.contains(q.kind.id)) fresh.add(q.kind.id); } int left = d.you.count(); marks = left >= 7 ? 3 : left >= 4 ? 2 : 1; if (endless) { bowlBest = Math.max(bowlBest, number); bowl = number + 1; } else { first = number == stop; cherries[number] = Math.max(cherries[number], marks); if (number == stop) stop++; } }
+        if (won) { for (int i = 0; i < 7; i++) { Part q = d.you.worn[i]; if (q != null && q.stolen && !own[q.kind.id]) { own[q.kind.id] = true; if (!fresh.contains(q.kind.id)) fresh.add(q.kind.id); } } for (int k : fresh) for (int i = 0; i < 7; i++) if (Part.group(i) == Part.KINDS[k].group) wears[i] = k; int left = d.you.count(); marks = left >= 7 ? 3 : left >= 4 ? 2 : 1; if (endless) { bowlBest = Math.max(bowlBest, number); bowl = number + 1; } else { first = number == stop; cherries[number] = Math.max(cherries[number], marks); if (number == stop) stop++; } }
         told = coach.advice(d); save(); page = RESULT; since = 0; st.shakeX = st.shakeY = 0; sound.scene(0, .8f); if (won) sound.play("ding", .5f, 0, 1.2f, .3f);
-        mine = new Face(st, d.you.head.name); mine.head.neck = null; theirs = new Face(st, d.foe.head.name); for (int i = 0; i < 7; i++) { mine.worn[i] = d.you.worn[i] == null ? null : d.you.worn[i].kind.shape; theirs.worn[i] = d.foe.worn[i] == null ? null : d.foe.worn[i].kind.shape; } fresh2 = fresh.isEmpty() ? -1 : 0;
+        mine = new Face(st, d.you.head.name); mine.head.neck = null; theirs = new Face(st, d.foe.head.name); for (int i = 0; i < 7; i++) { mine.worn[i] = d.you.worn[i] == null ? null : d.you.worn[i].kind.shape; theirs.worn[i] = d.foe.worn[i] == null ? null : d.foe.worn[i].kind.shape; } fresh2 = fresh.isEmpty() ? -1 : 0; last = won && !endless && first && stop >= Rivals.COUNT; if (last) sound.scene(1, 1);
     }
+    private boolean last;
 
     private void act(String id) {
         sound.play(id.equals("play") || id.equals("fight") ? "sticker" : "tap", .6f, 0, 1, 0); if (ticks) phone.tick(.3f);
@@ -117,7 +118,7 @@ public final class App {
         else if (id.equals("face")) { from = page == ROAD ? ROAD : page == RESULT ? ROAD : HOME; go(FACE); } else if (id.equals("lessons")) go(LESSONS); else if (id.equals("settings")) go(SETTINGS); else if (id.equals("credits")) go(CREDITS); else if (id.equals("home")) go(HOME); else if (id.equals("toroad")) go(ROAD);
         else if (id.equals("bowl")) { if (stop >= 4) fight(true, bowl); else coach.say("The bowl is endless. Beat the first four on the road, then you may.", 3.5f); }
         else if (id.equals("fight")) { if (sel <= stop) fight(false, sel); } else if (id.equals("left")) { pick(sel - 1); sound.play("peel", .4f, 0, 1, 0); } else if (id.equals("right")) { pick(sel + 1); sound.play("peel", .4f, 0, 1.1f, 0); }
-        else if (id.startsWith("dot")) pick(Integer.parseInt(id.substring(3))); else if (id.equals("again")) fight(endless, number); else if (id.equals("next")) { if (endless) fight(true, bowl); else { sel = Math.min(number + 1, Rivals.COUNT - 1); go(ROAD); } }
+        else if (id.startsWith("dot")) pick(Integer.parseInt(id.substring(3))); else if (id.equals("again")) fight(endless, number); else if (id.equals("next")) { if (last) { last = false; me(); page = END; since = 0; Show.paint(st, Rivals.road(0)); st.pattern = 1; sound.play("cheer", .7f, 0, 1, 0); phone.tick(1); } else if (endless) fight(true, bowl); else { sel = Math.min(number + 1, Rivals.COUNT - 1); go(ROAD); } }
         else if (id.equals("resume")) paused = false; else if (id.equals("pause")) paused = true; else if (id.equals("quit")) { if (lessonBack == LESSONS && coach.lesson >= 0) go(LESSONS); else if (endless) go(HOME); else { sel = number; go(stop == 0 ? HOME : ROAD); } }
         else if (id.equals("restart")) { if (coach.lesson >= 0) { queueAt--; next(); } else { lessonsNow = new int[0]; queueAt = 0; lessonBack = PLAY; tries++; next(); } } else if (id.equals("skip")) { learnt[coach.lesson] = true; save(); next(); }
         else if (id.startsWith("tab")) { tab = Integer.parseInt(id.substring(3)); look = tab < 5 ? wears[SLOT[tab]] : -1; if (tab < 5) hop(SLOT[tab]); } else if (id.startsWith("kind")) { int k = Integer.parseInt(id.substring(4)); look = k; if (own[k]) { int g = Part.KINDS[k].group; for (int s = 0; s < 7; s++) if (Part.group(s) == g) { wears[s] = k; hop(s); } dress(mine, wears); sound.play("wear", .5f, 0, 1, 0); save(); } else sound.play("clack", .4f, 0, .8f, 0); }
@@ -156,7 +157,7 @@ public final class App {
     public void frame(float dt, double t) {
         clock += dt; since += dt; List<Touch> q; synchronized (queue) { q = new ArrayList<Touch>(queue); queue.clear(); } for (Touch x : q) take(x); if (swipe >= 0 && page == PLAY && !paused && !aiming && !tapped && now - st0 > .11 && far < w * .02f) { tapped = true; show.duel.tap(); }
         for (Spot s : spots) { float a = press(s.id); a += ((s.id.equals(held) ? 1 : 0) - a) * Math.min(1, dt * 22); wob.put(s.id, a); } spots.clear(); ouch -= dt; st.clock = clock; show.shakes = ticks; show.top = topU();
-        st.clear(); st.camera(); switch (page) { case HOME: home(dt); break; case ROAD: road(dt); break; case PLAY: play(dt); break; case RESULT: result(dt); break; case FACE: face(dt); break; case LESSONS: lessons(dt); break; default: settings(dt); }
+        st.clear(); st.camera(); switch (page) { case HOME: home(dt); break; case ROAD: road(dt); break; case PLAY: play(dt); break; case RESULT: result(dt); break; case FACE: face(dt); break; case LESSONS: lessons(dt); break; case END: end(dt); break; default: settings(dt); }
         st.draw(-1); p.draw(); if (signs == 0) return;
         // small things lie on top of the panels
         st.clear(); for (int i = 0; i < signs; i++) { float[] c = sign[i], m = M.id(); at(c[0], c[1], -4.6f); M.move(m, g[0], g[1], -4.6f); M.size(m, .955f); M.yaw(m, c[4]); if (c[2] >= 0) Show.part(st, Part.KINDS[(int) c[2]], m, c[3], clock); else if (c[2] == -1) { M.size(m, c[3]); st.add("worm", m).sy = .04f * V.sin(clock * 3); } else { M.size(m, c[3]); st.add("head-" + heads().get((int) (-c[2] - 2)), m); } }
@@ -164,6 +165,7 @@ public final class App {
     }
     private final float[][] sign = new float[40][]; private int signs;
     /** Lays a part (its number), the worm (-1) or a head (-2 and down) on a panel. */
+    private static float small(int kind, float size) { int g = Part.KINDS[kind].group; return size * (g == 4 ? .74f : g == 0 ? .80f : 1); }
     private void icon(float x, float y, int what, float size, float yaw) { if (signs < sign.length) sign[signs++] = new float[]{x, y, what, size, yaw}; }
     /** Your own face, looking about, when nothing hurts. */
     private void idle(Face f, float dt, float x, float y, float z, float size) {
@@ -177,8 +179,8 @@ public final class App {
         float H = T(), y0 = topU() + 150; float[] q = at(500, H * .555f, 0); idle(mine, dt, q[0], q[1], 0, 1.0f); mine.draw(); hot("poke", 500, H * .55f, 620, 620);
         // the name, with a real nose for its o
         logo(y0, 1);
-        float y = H - footU() - 330; sticker("play", stop == 0 ? "PLAY" : stop >= Rivals.COUNT ? "THE ROAD" : "PLAY", 500, y, 520, 220, 118, 0xf02c3c, -.04f); if (stop > 0 && stop < Rivals.COUNT) p.text(Print.PLAIN, "Next: " + Rivals.road(stop).name, 500, y + 148, 46, .5f, 0xfffaf0, 1, 0x3a0612, .10f, 0, 0);
-        y = H - footU() - 80; sticker("face", "MY FACE", 160, y, 290, 140, 50, 0x3a9a30, .03f); sticker("bowl", "ENDLESS", 470, y, 290, 140, 50, stop >= 4 ? 0x8a3ab0 : 0x8a7078, -.03f); sticker("lessons", "LESSONS", 780, y, 290, 140, 50, 0xe88a10, .02f); round("settings", 930, topU() + 52, 92, 0x8a3040, 3); if (stop < 4 && coach.talk <= 0 && false) p.text(Print.PLAIN, "", 0, 0, 1, 0, 0);
+        float y = H - footU() - 330; sticker("play", stop == 0 ? "PLAY" : stop >= Rivals.COUNT ? "THE ROAD" : "PLAY", 500, y, 520, 220, stop >= Rivals.COUNT ? 78 : 118, 0xf02c3c, -.04f); if (stop > 0 && stop < Rivals.COUNT) p.text(Print.PLAIN, "Next: " + Rivals.road(stop).name, 500, y + 148, 46, .5f, 0xfffaf0, 1, 0x3a0612, .10f, 0, 0);
+        y = H - footU() - 80; sticker("face", "MY FACE", 190, y, 290, 140, 50, 0x3a9a30, .03f); sticker("bowl", "ENDLESS", 500, y, 290, 140, 50, stop >= 4 ? 0x8a3ab0 : 0x8a7078, -.03f); sticker("lessons", "LESSONS", 810, y, 290, 140, 50, 0xe88a10, .02f); round("settings", 930, topU() + 52, 92, 0x8a3040, 3); if (stop < 4 && coach.talk <= 0 && false) p.text(Print.PLAIN, "", 0, 0, 1, 0, 0);
         coach.step(dt); coach.body(st, dt, clock, -1.78f); st.screen(1.3f, -1.18f, -3.6f, g); coach.words(p, g[1] / w * 1000 - 40);
     }
     private void logo(float y, float a) {
@@ -190,13 +192,13 @@ public final class App {
 
     private void road(float dt) {
         float H = T(); slide += (0 - slide) * Math.min(1, dt * 12); boolean open = sel <= stop, beaten = sel < stop; Face f = theirs; f.x = dragX * 3 + (slide > .02f ? slide * .4f : 0); f.y = .72f; f.z = .2f; f.size = .94f; float a = clock; f.smile = beaten ? -.6f : .5f + .3f * V.sin(a * .7f); f.open = beaten ? .1f : V.step(.7f, 1, V.sin(a * 1.1f)) * (.5f + .3f * V.sin(a * 17)); f.gazeX = .3f * V.sin(a * .8f); f.gazeY = -.25f; f.lidL = f.lidR = beaten ? .5f : .85f; f.slantL = f.slantR = beaten ? -.8f : .25f; f.browL = f.browR = .15f; f.yaw = .12f * V.sin(a * .6f); f.roll = .05f * V.sin(a * .9f); f.pitch = 0; f.step(dt); f.draw(); if (!open) st.dim(.02f);
-        title(Rivals.PLACE[sel / 8], topU() + 88, 74); round("home", 74, topU() + 58, 92, 0x8a3040, 1);
-        // the strip of everybody: eight of this place
-        int b = sel / 8 * 8; for (int i = 0; i < 8; i++) { int s = b + i; float x = 500 + (i - 3.5f) * 96, y = topU() + 168; boolean me = s == sel; if (s <= stop) hot("dot" + s, x, y, 80, 80); p.oval(x, y, me ? 74 : 56, me ? 74 : 56, s < stop ? 0x7ac020 : s == stop ? 0xffc81e : 0x5a2030, s <= stop ? 1 : .7f, 0xfffaf0, me ? 7 : 4, .7f, 0); p.text(Print.BIG, "" + (s + 1), x, y + 13, 36, .5f, s <= stop ? 0x4a0a14 : 0xc09098); }
+        title(Rivals.PLACE[place(sel)], topU() + 88, 74); round("home", 74, topU() + 58, 92, 0x8a3040, 1);
+        // the strip of everybody in this place, eight in a row
+        int b = Rivals.start(place(sel)), all = Rivals.start(place(sel) + 1) - b; for (int i = 0; i < all; i++) { int s = b + i, rows = (all + 7) / 8, n = Math.min(8, all - i / 8 * 8); float x = 500 + (i % 8 - (n - 1) / 2f) * 96, y = topU() + 168 + i / 8 * 84; boolean me = s == sel; if (s <= stop) hot("dot" + s, x, y, 80, 80); p.oval(x, y, me ? 74 : 56, me ? 74 : 56, s < stop ? 0x7ac020 : s == stop ? 0xffc81e : 0x5a2030, s <= stop ? 1 : .7f, 0xfffaf0, me ? 7 : 4, .7f, 0); p.text(Print.BIG, "" + (s + 1), x, y + 13, 36, .5f, s <= stop ? 0x4a0a14 : 0xc09098); }
         float y = H - footU() - 640; panel(y, H - footU() - 215, .58f); 
         if (open) {
-            p.text(Print.BIG, chosen.name, 500, y + 92, Math.min(84, 84 * 860 / p.width(Print.BIG, chosen.name, 84)), .5f, 0xffe14a, 1, 0x3a0612, .08f, .5f, 0); p.lines(Print.PLAIN, "“" + chosen.joke + "”", 500, y + 112, 46, 840, .5f, 0xfffaf0, 1);
-            int k = Rivals.pride(chosen), id = chosen.wears[k]; Part.Kind d = Part.KINDS[id]; icon(140, y + 290, id, .60f, .5f * V.sin(clock * 1.3f)); p.ring(140, y + 290, 78, 5, 0xfffaf0, .6f, 1); p.text(Print.PLAIN, d.name + (own[id] ? "" : "  · new for you"), 245, y + 282, 48, 0, 0xffe14a); p.lines(Print.PLAIN, d.does, 245, y + 294, 44, 700, 0, 0xfffaf0, 1); if (beaten) cherry(cherries[sel], 500, y - 40, 1);
+            p.text(Print.BIG, chosen.name, 500, y + 92, Math.min(84, 84 * 860 / p.width(Print.BIG, chosen.name, 84)), .5f, 0xffe14a, 1, 0x3a0612, .08f, .5f, 0); if (chosen.twist > 0) p.lines(Print.PLAIN, Rivals.TWIST[chosen.twist], 500, y + 112, 46, 840, .5f, 0xc8f07a, 1); else p.lines(Print.PLAIN, "“" + chosen.joke + "”", 500, y + 112, 46, 840, .5f, 0xfffaf0, 1);
+            int k = Rivals.pride(chosen), id = chosen.wears[k]; Part.Kind d = Part.KINDS[id]; icon(140, y + 290, id, small(id, .60f), .5f * V.sin(clock * 1.3f)); p.ring(140, y + 290, 78, 5, 0xfffaf0, .6f, 1); p.text(Print.PLAIN, d.name + (own[id] ? "" : "  · new for you"), 245, y + 282, 48, 0, 0xffe14a); p.lines(Print.PLAIN, d.does, 245, y + 294, 44, 700, 0, 0xfffaf0, 1); if (beaten) cherry(cherries[sel], 500, y - 40, 1);
         } else { p.text(Print.BIG, "Who's next?", 500, y + 120, 84, .5f, 0xffe14a, 1, 0x3a0612, .08f, .5f, 0); p.lines(Print.PLAIN, "Beat " + Rivals.road(stop).name + " to find out.", 500, y + 160, 50, 800, .5f, 0xfffaf0, 1); }
         y = H - footU() - 100; if (sel > 0) round("left", 70, H * .47f, 104, 0x8a3040, 1); if (sel < Math.min(stop + 1, Rivals.COUNT - 1)) round("right", 930, H * .47f, 104, 0x8a3040, 2); if (open) sticker("fight", beaten ? "AGAIN" : "FIGHT", 620, y, 480, 190, 104, 0xf02c3c, -.03f); sticker("face", "MY|FACE", 200, y, 270, 180, 56, 0x3a9a30, .03f);
     }
@@ -219,7 +221,7 @@ public final class App {
         b.x = won ? 1.28f : -.95f; b.y = won ? .55f : .30f; b.z = won ? .8f : -1.2f; b.size = won ? .52f : .52f; b.head.neck = null; b.smile = -1; b.slantL = b.slantR = -1; b.lidL = b.lidR = .55f; b.gazeX = won ? -.4f : .3f; b.gazeY = -.2f; b.pitch = .1f; b.step(dt); b.draw();
         title(won ? endless ? "RIVAL " + number + " BEATEN!" : stop >= Rivals.COUNT && first ? "THE LAST NOSE!" : "NOSE KEPT!" : "BARE FACED!", topU() + 110, 112); if (won) cherry(marks, 500, topU() + 205, 1.1f);
         float y1 = H - footU() - 225, y = Math.max(H * .535f, y1 - used), y2 = y; panel(y, y1, .62f); y += 20;
-        if (won && !fresh.isEmpty()) { int n = Math.min(3, fresh.size()); p.text(Print.BIG, n == 1 ? "This is yours now:" : "These are yours now:", 500, y + 46, 50, .5f, 0xffe14a); y += 70; for (int i = 0; i < n; i++) { Part.Kind k = Part.KINDS[fresh.get(i)]; icon(135, y + 56, k.id, .46f * in, .6f * V.sin(clock * 1.5f + i)); p.text(Print.PLAIN, k.name, 235, y + 48, 48, 0, 0xffe14a); p.text(Print.PLAIN, k.does, 235, y + 96, 42, 0, 0xfffaf0); y += 118; } }
+        if (won && !fresh.isEmpty()) { int n = Math.min(3, fresh.size()); p.text(Print.BIG, n == 1 ? "Yours now, and it stays on:" : "Yours now, and they stay on:", 500, y + 46, 50, .5f, 0xffe14a); y += 70; for (int i = 0; i < n; i++) { Part.Kind k = Part.KINDS[fresh.get(i)]; icon(135, y + 56, k.id, small(k.id, .46f) * in, .6f * V.sin(clock * 1.5f + i)); p.text(Print.PLAIN, k.name, 235, y + 48, 48, 0, 0xffe14a); p.text(Print.PLAIN, k.does, 235, y + 96, 42, 0, 0xfffaf0); y += 118; } }
         else if (won) { p.text(Print.PLAIN, d.you.count() == 7 ? "Your whole face is still there." : d.you.count() + " of 7 parts still on your face.", 500, y + 54, 50, .5f, 0xffe14a); p.text(Print.PLAIN, "What you still wear of theirs, you keep.", 500, y + 108, 42, .5f, 0xfffaf0); y += 130; }
         int total = 0; for (int i = 0; i < 6; i++) total += d.why[i]; if (total > 0 && (!won || fresh.size() < 2)) { p.text(Print.PLAIN, "Why you lost " + (total == 1 ? "a part" : total + " parts") + ":", 70, y + 52, 46, 0, 0xffe14a); y += 66; int shown = 0; for (int r = 0; r < 6 && shown < (won ? 2 : 4); r++) { int m = -1; for (int i = 0; i < 6; i++) { int c = d.why[i] * 10 - i, o = 0; for (int j = 0; j < 6; j++) if (d.why[j] * 10 - j > c) o++; if (o == r) m = i; } if (m < 0 || d.why[m] == 0) continue; for (int i = 0; i < Math.min(7, d.why[m]); i++) p.oval(86 + i * 34, y + 26, 28, 28, 0xff5a3a, 1, 0xfffaf0, 4, .6f, 0); p.text(Print.PLAIN, REASON[m], 86 + Math.min(7, d.why[m]) * 34 + 10, y + 42, 44, 0, 0xfffaf0); y += 54; shown++; } }
         { icon(135, y + 118, -1, .72f, -.2f); y += Math.max(130, 26 + p.lines(Print.PLAIN, told, 205, y + 22, 44, 730, 0, 0xc8f07a, 1)); } used = y - y2 + 14;
@@ -228,12 +230,22 @@ public final class App {
     private float used = 400;
     private static final String[] REASON = {"tapped too late", "tapped too early", "your cheeks were full", "hot or hard: not food", "didn't tap", "tears in your eyes"};
 
+    /** After the last duel: every nose of the road dances round yours. */
+    private void end(float dt) {
+        float H = T(), in = V.step(0, 1.2f, since); float[] q = at(500, H * .43f, 0); idle(mine, dt, q[0], q[1] + .10f * Math.abs(V.sin(clock * 5)), 0, .80f); mine.smile = 1; mine.open = since < 6 ? .45f + .3f * V.sin(clock * 12) : .1f; mine.roll = .10f * V.sin(clock * 5); mine.draw(); hot("poke", 500, H * .43f, 480, 480);
+        for (int i = 0; i < 16; i++) { boolean inner = i % 2 == 0; float a = i * .3927f + clock * (inner ? .5f : .5f), rx = (inner ? 1.62f : 1.95f) * in, ry = (inner ? 1.62f : 2.0f) * in; Rival r = NOSES[i] == null ? NOSES[i] = Rivals.road(LASTOF[i]) : NOSES[i]; float[] m = M.id(); M.move(m, q[0] + rx * V.cos(a), q[1] + ry * V.sin(a) + .10f * V.sin(clock * 6 + i), .5f); Show.part(st, Part.KINDS[r.wears[Part.NOSE]], m, 1.05f, clock); }
+        title("EVERY NOSE!", topU() + 110, 124); panel(H - footU() - 560, H - footU() - 225, .62f); p.text(Print.BIG, "Sixteen faces, and all of them bare.", 500, H - footU() - 480, 46, .5f, 0xffe14a); int c = 0; for (int k : cherries) c += k; p.text(Print.PLAIN, c + " of " + Rivals.COUNT * 3 + " cherries. " + (c == Rivals.COUNT * 3 ? "Not one is missing!" : "The road stays open."), 500, H - footU() - 418, 46, .5f, 0xfffaf0);
+        icon(135, H - footU() - 300, -1, .72f, -.2f); p.lines(Print.PLAIN, "All right. That was not bad at all. But the endless row has a new face behind every face.", 205, H - footU() - 390, 44, 730, 0, 0xc8f07a, 1);
+        float y = H - footU() - 95; if (since < 1) return; sticker("bowl", "ENDLESS", 640, y, 480, 180, 84, 0xf02c3c, -.03f); sticker("home", "HOME", 215, y, 270, 150, 58, 0x8a3ab0, .03f);
+    }
+    private static final Rival[] NOSES = new Rival[16]; private static final int[] LASTOF = {0, 1, 2, 3, 8, 9, 10, 11, 20, 21, 22, 23, 32, 33, 34, 35};
+
     private void face(float dt) {
         float H = T(); float[] q = at(500, H * .31f, 0); idle(mine, dt, q[0], q[1], 0, .82f); mine.draw(); hot("poke", 500, H * .31f, 520, 520); title("My face", topU() + 88, 78); round("home2", 74, topU() + 58, 92, 0x8a3040, 1); spots.get(spots.size() - 1).id = from == ROAD ? "toroad" : "home"; float y = H * .535f; panel(y, H - footU() + 10, .60f);
-        String[] n = {"HAIR", "EYES", "NOSE", "CHEEKS", "TEETH", "HEAD"}; List<String> hs = heads(); int tabs = hs.size() > 1 ? 6 : 5; for (int i = 0; i < tabs; i++) { float ww = 900f / tabs, x = 50 + ww * (i + .5f); hot("tab" + i, x, y + 58, ww - 8, 84); boolean me = i == tab; p.box(x, y + 58, ww - 10, 80, 40, me ? 0xf02c3c : 0x5a1a28, 1, 0xfffaf0, me ? 6 : 3, .7f, 0); p.text(Print.BIG, n[i], x, y + 72, tabs == 6 ? 30 : 40, .5f, 0xfffaf0); }
+        String[] n = {"HAIR", "EYES", "NOSE", "CHEEKS", "TEETH", "HEAD"}; List<String> hs = heads(); int tabs = hs.size() > 1 ? 6 : 5; for (int i = 0; i < tabs; i++) { float ww = 900f / tabs, x = 50 + ww * (i + .5f); hot("tab" + i, x, y + 58, ww - 8, 84); boolean me = i == tab; p.box(x, y + 58, ww - 10, 80, 40, me ? 0xf02c3c : 0x5a1a28, 1, 0xfffaf0, me ? 6 : 3, .7f, 0); p.text(Print.BIG, n[i], x, y + 72, tabs == 6 ? 29 : 36, .5f, 0xfffaf0); }
         y += 200; float size = 170;
         if (tab == 5) { for (int i = 0; i < hs.size(); i++) { float x = 140 + i % 5 * 180, yy = y + i / 5 * 175; hot("head" + hs.get(i), x, yy, 160, 160); icon(x, yy, -2 - i, .17f, 0); p.ring(x, yy, 80, hs.get(i).equals(head) ? 10 : 4, hs.get(i).equals(head) ? 0xffe14a : 0xfffaf0, hs.get(i).equals(head) ? 1 : .4f, 1); } p.text(Print.PLAIN, "Beat somebody twice to look like them.", 500, H - footU() - 40, 44, .5f, 0xfffaf0); return; }
-        int c = 0; for (Part.Kind k : Part.KINDS) if (k.group == tab) { int per = tab == 0 ? 5 : 5; float x = 140 + c % per * 180, yy = y + c / per * 180; c++; boolean has = own[k.id], on = wears[SLOT[tab]] == k.id, sel = look == k.id; hot("kind" + k.id, x, yy, 160, 160); if (has) icon(x, yy, k.id, .54f, sel ? .6f * V.sin(clock * 2) : 0); else p.text(Print.BIG, "?", x, yy + 34, 96, .5f, 0xfffaf0, .35f, 0, 0, 0, 0); p.ring(x, yy, 80, on ? 10 : 4, on ? 0xffe14a : sel ? 0xffffff : 0xfffaf0, on || sel ? 1 : .4f, 1); }
+        int c = 0; for (Part.Kind k : Part.KINDS) if (k.group == tab) { int per = tab == 0 ? 5 : 5; float x = 140 + c % per * 180, yy = y + c / per * 180; c++; boolean has = own[k.id], on = wears[SLOT[tab]] == k.id, sel = look == k.id; hot("kind" + k.id, x, yy, 160, 160); if (has) icon(x, yy, k.id, small(k.id, .54f), sel ? .6f * V.sin(clock * 2) : 0); else p.text(Print.BIG, "?", x, yy + 34, 96, .5f, 0xfffaf0, .35f, 0, 0, 0, 0); p.ring(x, yy, 80, on ? 10 : 4, on ? 0xffe14a : sel ? 0xffffff : 0xfffaf0, on || sel ? 1 : .4f, 1); }
         if (look >= 0) { Part.Kind k = Part.KINDS[look]; float yy = H - footU() - 150; p.text(Print.BIG, own[look] ? k.name : "Not yours yet", 500, yy + 30, 58, .5f, 0xffe14a); if (own[look]) p.text(Print.PLAIN, k.does, 500, yy + 92, 48, .5f, 0xfffaf0); else p.text(Print.PLAIN, k.name + ": win while you wear " + (k.group == 2 || k.group == 0 ? "it" : "them") + ".", 500, yy + 92, 46, .5f, 0xfffaf0); }
     }
     private void lessons(float dt) {
