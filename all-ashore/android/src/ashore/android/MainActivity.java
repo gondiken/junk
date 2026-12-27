@@ -145,19 +145,25 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
         pace(raw);
     }
 
-    private float paceTime;
-    private int paceFrames;
+    private float paceTime, before;
+    private int paceFrames, paceLate, rounds, was;
+    private boolean settled;
 
-    /** Draws fewer pixels when the phone cannot keep up, so that the picture stays smooth. */
+    /** Draws fewer pixels when the phone cannot keep up, and takes that back where it does not help. */
     private void pace(float raw) {
         // Longer gaps are loading or a return to the game, not slow drawing.
-        if (raw > 0.05f) return;
+        if (raw > 0.05f || settled) return;
         paceTime += raw;
+        if (raw > 1 / 52f) paceLate++;
         if (++paceFrames < 120) return;
         float mean = paceTime / paceFrames;
-        paceTime = 0; paceFrames = 0;
-        if (mean < 1 / 52f || widest <= 540) return;
-        widest = Math.max(540, widest * 4 / 5);
+        boolean slow = paceLate > 60;       // most frames, not a stumble here and there
+        paceTime = 0; paceFrames = 0; paceLate = 0;
+        if (++rounds < 3) return;           // the first seconds are always uneven
+        if (was > 0 && slow && mean > before * .93f) { widest = was; settled = true; }
+        else if (!slow || widest <= 700) { was = 0; return; }
+        else { was = widest; before = mean; widest = Math.max(700, widest * 4 / 5); }
+        rounds = 1;
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
