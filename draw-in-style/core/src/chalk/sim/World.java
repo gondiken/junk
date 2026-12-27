@@ -34,7 +34,7 @@ public final class World {
             else if (k.equals("dots")) { Dots d = new Dots(); d.id = w[1]; d.col = (int) f[2]; float[] p = smooth(Arrays.copyOfRange(f, 3, f.length)); Path q = new Path(Path.LINE, 0, p); int m = Math.max(2, Math.round(q.len() / .7f) + 1); d.p = new float[m * 2]; for (int i = 0; i < m; i++) { float s = q.len() * i / (m - 1); d.p[i * 2] = q.px(s); d.p[i * 2 + 1] = q.py(s); } d.hit = new boolean[m]; d.left = m; d.cost = q.len() * .5f; d.made = q; q.col = d.col; dots.add(d); }
             else if (k.equals("gate")) { Gate g = new Gate(); g.x = f[1]; g.y = f[2]; g.h = f[3]; g.id = w[4]; gates.add(g); } else foes.add(Foe.make(this, k, f, w)); }
         girl = new Girl(this); nav = new Nav(this); if (l.chase > 0) wipe = l.sx - 11;
-        for (Foe f : foes) f.pose(); }
+        for (Foe f : foes) { if (!(f instanceof Great)) f.hard *= 1 + .15f * l.land; f.pose(); } }
     public Path add(Path p) { p.id = ++ids; p.born = time; paths.add(p); change++; return p; }
     /** What of a piece of ground lies between two places, or null. */
     private static float[] part(float[] g, float from, float to) {
@@ -79,7 +79,26 @@ public final class World {
     public int meant(float x, float y) {
         if (dotAt(x, y, .55f) != null) return 2; for (Foe f : foes) { int q = f.ghostAt(x, y); if (q >= 0) return 2; } for (Foe f : foes) if (f.touch(x, y, .3f) >= 0 || f instanceof Great && ((Great) f).lies(x, y)) return 1; if (Math.hypot(x - girl.x, y - girl.y) < .9f) return 0;
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead && !p.mine) { p.nearest(x, y); if (p.near < .42f) return 1; } for (Crumb c : crumbs) if (!c.flies && c.rest && Math.hypot(c.x - x, c.y - y) < .55f) return 1; return 0; }
-    public Dots dotAt(float x, float y, float r) { for (Dots d : dots) if (!d.done) for (int i = 0; i < d.hit.length; i++) if (Math.hypot(d.p[i * 2] - x, d.p[i * 2 + 1] - y) < r) return d; return null; }
+    /** Where the eraser strikes from above, how long it has been about it, and how far down it came. */
+    public float strikeX, strikeT, strikeY; public int strikes; private boolean struck; public static final float AIM = 1.15f;
+    public float calm() { return Math.max(1, lv.strike - .15f * strikes); }
+    /** Under the eraser the picture grows piece by piece: one more after each blow. */
+    public boolean shown(Dots d) { return lv.strike <= 0 || dots.indexOf(d) <= strikes; }
+    public boolean striking() { return lv.strike > 0 && girl.moved && !done && locked(); }
+    private void strike() {
+        if (helper != null && !helper.gone) { strikeT = 0; if (steps % 150 == 0) strikes++; return; }
+        float was = strikeT - calm(), goal = girl.x; if (strikes % 2 == 1) for (Dots d : dots) if (!d.done && shown(d) && d.left < d.hit.length) goal = d.p[0];
+        strikeT += DT; float u = strikeT - calm(); if (u < 0) { strikeX += (goal - strikeX) * .02f; return; } if (was < 0) say(GROWL, strikeX, 6, 3);
+        if (u < AIM * .65f) strikeX += Math.max(-6 * DT, Math.min(6 * DT, goal - strikeX)); if (u >= AIM && !struck) { struck = true; blow(); } if (u > AIM + .75f) { strikeT = 0; struck = false; strikes++; }
+    }
+    /** Down it comes. A line above her stops it, and what is finished of the frame can't be wiped at all. */
+    private void blow() {
+        strikeY = floor(strikeX); Path roof = null; for (Path p : paths) if (p.kind == Path.LINE && !p.dead && !p.live) for (float d = -1; d <= 1; d += .5f) { float at = p.cross(strikeX + d, 14, strikeX + d, floor(strikeX), false); if (at >= 0 && p.py(at) > strikeY + .3f) { strikeY = p.py(at); roof = p; } }
+        if (roof != null) { say(BONK, strikeX, strikeY, 1); if (!roof.mine) cut(roof, strikeX, strikeY, 1.6f, 2, null); } else { say(STOMP, strikeX, strikeY, 1); for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.mine && !p.live) cut(p, strikeX, p.py(p.nearest(strikeX, strikeY + 1)), 1.4f, 2, null); } }
+        shake = .8f; if (Math.abs(girl.x - strikeX) < 1.6f && girl.y > strikeY - 1.2f) girl.hit(strikeX, girl.y, 1.5f);
+        for (Dots d : dots) if (!d.done) { float lost = 0; for (int i = 0; i < d.hit.length; i++) if (d.hit[i] && Math.abs(d.p[i * 2] - strikeX) < 1.6f && d.p[i * 2 + 1] > strikeY - .4f) { d.hit[i] = false; d.left++; lost += d.cost / d.hit.length; } if (lost > 0) { spent -= lost; scatter(strikeX, Math.max(strikeY, 1), lost, d.col, 3); } }
+    }
+    public Dots dotAt(float x, float y, float r) { for (Dots d : dots) if (!d.done && shown(d)) for (int i = 0; i < d.hit.length; i++) if (Math.hypot(d.p[i * 2] - x, d.p[i * 2 + 1] - y) < r) return d; return null; }
     public boolean trace; private float traced;
     public void drawStart(float x, float y) { now = null; along = 0; lx = x; ly = y; trace = false; traced = 0; if (hair[col] < .3f) for (int c = 0; c < 4; c++) if (may[c] && hair[c] > .3f && hair[col] < .3f) col = c; if (hair[col] < .05f) { say(EMPTY, x, y, 1); return; } now = new Path(Path.LINE, col); now.live = true; now.add(x, y); add(now); auto = Math.hypot(x - girl.x, y - girl.y) < 1.1f; }
     private boolean auto; private int along;
@@ -114,11 +133,11 @@ public final class World {
         p.dead = true; for (Path k : parts) if (k.len() < .35f) lost += k.len(); else { float born = k.born; add(k); k.born = born; } change++; if (how == 0) fly(x, y, lost, p.col); else if (how == 1) who.held[p.col] += lost; else scatter(x, y, lost, p.col, 3); return true; }
     /** Draws over dots: hair turns into the thing itself. */
     public void traceTo(float x, float y) {
-        float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; for (Dots t : dots) if (!t.done) for (int j = 0; j < t.hit.length; j++) if (!t.hit[j] && Math.hypot(t.p[j * 2] - a, t.p[j * 2 + 1] - b) < .8f) { float c = t.cost / t.hit.length; int w = t.col; if (hair[w] < c && w == 0) for (int q = 1; q < 4; q++) if (hair[q] >= c) w = q; if (hair[w] < c) { say(EMPTY, a, b, 1); continue; } hair[w] -= c; spent += c; t.hit[j] = true; t.left--; say(DOT, t.p[j * 2], t.p[j * 2 + 1], 1 - t.left / (float) t.hit.length); if (t.left == 0) finish(t); }
+        float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; for (Dots t : dots) if (!t.done && shown(t)) for (int j = 0; j < t.hit.length; j++) if (!t.hit[j] && Math.hypot(t.p[j * 2] - a, t.p[j * 2 + 1] - b) < .8f) { float c = t.cost / t.hit.length; int w = t.col; if (hair[w] < c && w == 0) for (int q = 1; q < 4; q++) if (hair[q] >= c) w = q; if (hair[w] < c) { say(EMPTY, a, b, 1); continue; } hair[w] -= c; spent += c; t.hit[j] = true; t.left--; say(DOT, t.p[j * 2], t.p[j * 2 + 1], 1 - t.left / (float) t.hit.length); if (t.left == 0) finish(t); }
             for (Foe f : foes) f.trace(a, b, d / k); } lx = x; ly = y; }
     public void traceStart(float x, float y) { trace = true; lx = x; ly = y; traceTo(x, y); }
     private void finish(Dots t) { t.done = true; t.made.mine = true; add(t.made); say(GATE, t.p[0], t.p[1], 1); boolean all = true; for (Dots o : dots) if (o.id.equals(t.id) && !o.done) all = false; if (all) for (Gate g : gates) if (g.id.equals(t.id)) g.opened = true; change++; }
-    public void go(float x, float y) { if (!lv.boss && Math.abs(x - lv.ex) < 1.7f && y > lv.ey - .8f && y < lv.ey + 3.4f) { x = lv.ex; y = lv.ey + .3f; } girl.go(x, y); }
+    public void go(float x, float y) { if (!lv.boss && (Math.abs(x - lv.ex) < 1.7f || x > lv.ex && lv.ex > lv.len - 6) && y > lv.ey - .8f && y < lv.ey + 3.4f) { x = lv.ex; y = lv.ey + .3f; } girl.go(x, y); }
 
     // ---- time
     public void step() {
@@ -134,9 +153,10 @@ public final class World {
         for (Green g : greens) if (!g.got) { if ((Math.hypot(g.x - girl.x, g.y - girl.y - 1.1f) < 1.05f || Math.hypot(g.x - girl.x, g.y - girl.y - 1.9f) < .7f + Math.min(.25f, hair() * .012f)) && girl.dead <= 0) { g.got = true; g.t = time; g.since = mark; found++; say(GREEN, g.x, g.y, found); } }
         for (int i = mark + 1; i < marks.size(); i++) { float[] m = marks.get(i); if (Math.abs(girl.x - m[0]) < .8f && Math.abs(girl.y - m[1]) < 2.4f && girl.path != null) { mark = i; say(MARK, m[0], m[1], 1); } }
         if (lv.chase > 0 && girl.moved && !done) { float v = lv.chase; if (girl.x - wipe > 15) v *= 1.7f; wipe += v * DT; if (steps % 12 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path) { float lo = Math.min(p.x[0], p.x[p.n - 1]); if (lo < wipe - .5f) cut(p, p.x[0] < p.x[p.n - 1] ? p.x[0] : p.x[p.n - 1], p.x[0] < p.x[p.n - 1] ? p.y[0] : p.y[p.n - 1], .8f, 0, null); } } if (girl.x - .3f < wipe && girl.dead <= 0) girl.wiped(); }
+        if (striking()) strike();
         // What lies far behind comes back by itself, so that nobody has to walk back for it.
         if (steps % 30 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path && p.born > 0 && p.nearest(girl.x, girl.y) >= 0 && p.near > 12.5f) { p.dead = true; change++; fly(p.px(p.len() / 2), p.py(p.len() / 2), p.len(), p.col); settle(p.px(p.len() / 2), p.py(p.len() / 2)); } }
-        if (!done && girl.dead <= 0 && Math.abs(girl.x - lv.ex) < .7f && Math.abs(girl.y - lv.ey) < 1.6f && !lv.boss && !locked() || !done && lv.boss && beaten() && (rest += DT) > 3.2f) { done = true; say(EXIT, girl.x, girl.y, 1); } }
+        if (!done && girl.dead <= 0 && Math.abs(girl.x - lv.ex) < .7f && Math.abs(girl.y - lv.ey) < 1.6f && !lv.boss && !locked() || !done && lv.boss && beaten() && (rest += DT) > 3.2f) { done = true; if (!lv.boss) girl.go(lv.ex, lv.ey); say(EXIT, girl.x, girl.y, 1); } }
     private void shot(Shot q) { q.t += DT; float ox = q.x, oy = q.y; if (q.kind == 1) q.vy -= G * .5f * DT; q.x += q.vx * DT; q.y += q.vy * DT; if (q.t > 6 || q.y < -4) { q.gone = true; return; }
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead) { float at = p.cross(ox, oy, q.x, q.y, false); if (at < 0) continue; if (p.col == Path.PINK && !q.back && q.kind == 0) { p.ring = .4f; q.back = true; float d = (float) Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y); q.vx = (q.from.x - q.x) / d * 11; q.vy = (q.from.y + 2 - q.y) / d * 11; say(SPR, q.x, q.y, .8f); } else if (!q.back) { q.gone = true; say(BONK, q.x, q.y, .3f); } return; }
         if (q.back) { if (Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y) < 1.8f) { q.gone = true; if (q.from instanceof Great.Piano) ((Great.Piano) q.from).struck(); } } else { if (solid(q.x, q.y)) { q.gone = true; say(BONK, q.x, q.y, .3f); } else if (Math.hypot(girl.x - q.x, girl.y + 1 - q.y) < .95f) { if (girl.hit(q.x, q.y, .8f)) q.gone = true; } } }

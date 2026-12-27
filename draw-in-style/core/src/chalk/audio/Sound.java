@@ -33,7 +33,7 @@ public final class Sound {
     private void play(String s, float gain, float pan, float rate, float in) { if (rec == null) return; int n = (qHead + 1) % Q; if (n == qTail) return; qId[qHead] = id(s); qGain[qHead] = gain; qPan[qHead] = pan; qRate[qHead] = rate; qIn[qHead] = in; qHead = n; }
     private float vary() { turn++; return 0.94f + 0.03f * (turn * 7 % 5); }
     /** A note of the tune that is playing: step n of its five friendliest. */
-    private void ladder(String s, int n, float gain, float pan, float in) { int[] five = {0, 3, 5, 7, 10}; int k = keyNow + 12 + five[n % 5] + 12 * (n / 5); play(s, gain, pan, (float) Math.pow(2, (k - key[id(s)]) / 12.0), in); }
+    private void ladder(String s, int n, float gain, float pan, float in) { int[] five = {0, 3, 5, 7, 10}; int k = (keyNow > 56 ? keyNow : keyNow + 12) + five[n % 5] + 12 * (n / 5); play(s, gain, pan, (float) Math.pow(2, (k - key[id(s)]) / 12.0), in); }
     private double scratched, rubbed, picked, stepped; private int run;
     /** Something happened: which (World's list), how strongly, and where between left and right. */
     public void on(int e, float k, float p) {
@@ -96,7 +96,7 @@ public final class Sound {
     private static final Tune[] TUNES = {
         new Tune(118, 60, MAJ, "1 5 6 4 4 1 4 5", "k...k...k...k.../....c.......c.../x.xxx.xxx.xxx.xx/..n...n...n...n.", "1..1..1.5..1..8.", "1.3.5.3.8.5.3.5.",
             "5.5.6.5.3...1...2...2.3.5.......8.8.9.8.6...5...4.4.5.6.6.......",
-            "6..6..6.5.4.6...5..5..5.4.3.1...6..6..6.8.8.6...9...8...7...5...", "piano", "glock", "marimba", "pbass", "warm", .06f),
+            "6..6..6.5.4.6...5..5..5.4.3.1...6..6..6.8.8.6...9...8...7...5...", "piano", "vibes", "marimba", "pbass", "warm", .06f),
         new Tune(112, 55, MIX, "1 7 4 1 6 4 1 5", "k...k...k...k.../....s..r....s.../t.t.t.t.t.t.t.t./..n...n...n...n.", "1.1...5.1.1.8.5.", "8..5..3.8..5..3.",
             "1.3.5...5.6.5...4.5.4.2.........4.6.8...8.9.8...5...............",
             "8.8.7.6.5.6.....6.6.5.4.3.4.....5.5.3.5.8...5...7.7.6.5.5.......", "kalimba", "piano", "muted", "bass", "epiano", 0f),
@@ -105,13 +105,13 @@ public final class Sound {
             "5...7...5.4.3...4...2...7.......6...8...6.5.4...5.6.5.4.2.......", "marimba", "piano", "muted", "pbass", "epiano", 0f),
         new Tune(126, 62, MAJ, "1 1 4 5 6 4 1 5", "k...k...k...k.../....c.......c.../..h...h...h...h./x.x.xx.xx.x.xx.x", "1..1..1...1.5...", "8.5.3.5.8.5.3.5.",
             "3.5.3.5.1.......3.5.3.5.8.......6.8.6.8.4...6...5.5.6.7.5.......",
-            "8...6.8.3.......8...6.8.4.......5.3.5.8.5...3...2.3.2.c.a.......", "xylo", "steel", "marimba", "bass", "warm", 0f),
+            "8...6.8.3.......8...6.8.4.......5.3.5.8.5...3...2.3.2.c.a.......", "steel", "piano", "marimba", "bass", "warm", 0f),
         new Tune(128, 53, MAJ, "1 6 2 5 4 1 2 5", "k.......k......./....n.......n.../q...q.q.q...q.q./....s..r....s..r", "1...3...5...6...", "3.5.8.5.3.5.8.5.",
             "5.3.5.6.5...3...1.c.1.3.6.......4.2.4.6.4...2...7.6.5.4.2.......",
             "8.6...8.6...4...5.3...5.3...1...4.4.5.6...4.2...5...7...9.......", "piano", "vibes", "muted", "pbass", "reed", .2f),
         new Tune(138, 60, MIX, "1 1 4 1 5 4 1 5", "k...k...k...k.../....s.......s.../x.xxx.xxx.xxx.xx/..n...n...n...n.", "1.1.5.5.6.6.5.5.", "5...3...5...3...",
             "1.3.5.6.7.6.5.3.1.3.5.6.5.......4.6.8.9.8.6.4...3.2.1...........",
-            "5.5.7.5.2...5...4.4.6.4.1...4...3.3.5.3.8.7.5.3.2...4...5.......", "piano", "glock", "pizz", "bass", "reed", .1f),
+            "5.5.7.5.2...5...4.4.6.4.1...4...3.3.5.3.8.7.5.3.2...4...5.......", "piano", "marimba", "pizz", "bass", "reed", .1f),
         new Tune(132, 55, MAJ, "1 4 5 1 6 5 4 5", "j..j..j...j...../....s.......s..s/xxxxxxxxxxxxxxxx/..g..g....g.gg..", "1..1.5..1..1.5..", "1.3.5.8.5.3.1.3.",
             "1...3...5.3.5...6...6.5.4.......7.6.5...2...5...3.5.3.1.........",
             "8.8...6.8...6...7.7...5.7...5...6.6...4.6.5.4...5...6.7.9.......", "steel", "nylon", "kalimba", "bass", "warm", 0f),
@@ -120,13 +120,13 @@ public final class Sound {
             "8...8.7.6...4...5...5.4.3...1...3.4.5.6.8...6...7...5.4.2.......", "nylon", "square", "marimba", "reese", "epiano", 0f),
         new Tune(116, 62, MAJ, "4 1 5 6 4 5 3 6", "K...K...K...K.../....n.......n.../..h...h...h...h./x.xxx.xxx.xxx.xx", "1.1...1.1.1...8.", "1.3.5.8.5.3.5.3.",
             "6.5.6.8.6.......5.3.5.8.5.......2.5.7.9.7...5...6.......3.......",
-            "8.9.8.6.4...6...7.8.7.5.2...5...7...5.3.5...7...8...6...........", "celesta", "epiano", "kalimba", "reese", "warm", 0f),
+            "8.9.8.6.4...6...7.8.7.5.2...5...7...5.3.5...7...8...6...........", "epiano", "vibes", "kalimba", "reese", "warm", 0f),
         new Tune(128, 52, MIN, "1 7 6 7 6 7 1 1", "K...K...K...K.../....c.......c.../..o...o...o...o./t.t.t.ttt.t.t.tt", "1.1.1.1.1.1.1.8.", "8.5.3.8.5.3.8.5.",
             "1.5.8.5.3.......2.4.7.4.2.......1.3.6.3.8.7.6...7...5.4.2.......",
-            "8.8.7.6.3...6...9.9.8.7.4...7...8...5...3...5...8.7.5.3.1.......", "box", "square", "kalimba", "reese", "warm", 0f),
+            "8.8.7.6.3...6...9.9.8.7.4...7...8...5...3...5...8.7.5.3.1.......", "piano", "steel", "kalimba", "reese", "warm", 0f),
         new Tune(134, 60, MAJ, "1 5 4 5 2 5 1 6", "k...k...k...k.../....c.......c.../b..b..b.b..b..b./t.t.t.t.t.t.t.t.", "1.1...5.1.1.8.5.", "1.5.3.5.1.5.3.5.",
             "1.2.3.4.5...3...2.3.4.5.7...5...6.5.4.3.4...6...5.4.3.2.2.......",
-            "4.6.4.6.9...6...5.7.5.7.9...7...8.5.8.5.3...5...6.5.6.8.3.......", "square", "piano", "xylo", "bass", "epiano", 0f),
+            "4.6.4.6.9...6...5.7.5.7.9...7...8.5.8.5.3...5...6.5.6.8.3.......", "marimba", "piano", "muted", "bass", "epiano", 0f),
         new Tune(130, 57, MIN, "1 4 7 3 6 7 1 5", "k..k..k.k..k..k./....s.......s.../x.xxx.xxx.xxx.xx/b...b...b...b.bb", "1.8.1.8.1.8.5.7.", "1.3.5.8.5.3.1.3.",
             "1.1.5.1.5...3...4.4.8.4.6...4...2.2.7.2.4...2...3.4.5.7.5.......",
             "8...6...3.4.6...7...4...2.4.7...8.7.8.5.3...1...2.4.5.7.9.......", "pizz", "piano", "muted", "bass", "reed", 0f),
@@ -147,7 +147,7 @@ public final class Sound {
             "3.3.6.8...6.3...4.4.7.9...7.4...8...7.5.3...5...1.3.5.8.5.3.1...", "square", "piano", "muted", "reese", "reed", 0f),
         new Tune(96, 60, MAJ, "1 3 4 5 6 4 1 5", "f.......f......./........n......./x...x...x...x.../................", "1.......5.......", "1.3.5.8.7.5.3.5.",
             "5...3...1...3...7...5...3.......6...4...1...4...5...........2...",
-            "8...6...3...6...6...8...4.......5...3...1.2.3...2.......5.......", "box", "piano", "kalimba", "bass", "warm", 0f),
+            "8...6...3...6...6...8...4.......5...3...1.2.3...2.......5.......", "vibes", "piano", "kalimba", "bass", "warm", 0f),
     };
     private static final int LANDS = 2, RUNS = 13, FIGHTS = 15, STORY = 17;
     private Tune now; private int beat; private double wait = 0.4; private final int[] next = new int[8]; private int was = -1;
@@ -176,10 +176,10 @@ public final class Sound {
         if (in == 7 && s >= 12 && !end) voice(DI[LETTER.indexOf('y')], .24f + .04f * (s - 12), (s - 13) * .2f, 1.25f - .08f * (s - 12), .1f, 1);
         int b = deg(t.bassLine.charAt(s)); if (b > -9 && (!end || s == 0)) { int k = pitch(t, end ? 0 : c + b); while (k > 50) k -= 12; while (k < 33) k += 12; tone(t.bi, k, s == 0 ? .5f : .42f, 0, .02f); }
         String mel = chorus ? t.chorus : t.verse; boolean sing = part > 0 && !end;
-        int a = deg(t.arpLine.charAt(s)); if (a > -9 && !end) { int k = pitch(t, c + a); while (k > 74) k -= 12; while (k < 57) k += 12; tone(t.ai, k, sing ? .09f : .17f, s % 8 < 4 ? -.4f : .4f, .2f); }
+        int a = deg(t.arpLine.charAt(s)); if (a > -9 && !end) { int k = pitch(t, c + a); while (k > 69) k -= 12; while (k < 52) k += 12; tone(t.ai, k, sing ? .09f : .17f, s % 8 < 4 ? -.4f : .4f, .2f); }
         if (s == 0 || !end && scene != TALE && s == 10 && in % 2 == 1) for (int i = 0; i < 3; i++) { int k = pitch(t, (end ? 0 : c) + i * 2); while (k > 69) k -= 12; while (k < 55) k += 12; tone(t.pi, k, .11f, -.2f + .2f * i, .3f); }
-        if (sing) { int n = deg(mel.charAt(in % 4 * 16 + s)); if (n > -9) { int up = 0; while (t.root + up < 65) up += 12; int k = pitch(t, n) + up; tone(chorus ? t.ci : t.li, k, .32f, .08f, .28f); if (chorus && in >= 4) tone(t.li, k - 12, .14f, -.2f, .2f); } }
-        if (end && s == 0) { int up = 0; while (t.root + up < 65) up += 12; tone(t.li, t.root + up, .32f, .08f, .4f); }
+        if (sing) { int n = deg(mel.charAt(in % 4 * 16 + s)); if (n > -9) { int up = 0; while (t.root + up < 53) up += 12; int k = pitch(t, n) + up; tone(chorus ? t.ci : t.li, k, .32f, .08f, .28f); if (chorus && in >= 4) tone(t.li, k - 12 < 52 ? k : k - 12, .14f, -.2f, .2f); } }
+        if (end && s == 0) { int up = 0; while (t.root + up < 53) up += 12; tone(t.li, t.root + up, .32f, .08f, .4f); }
         beat++; double six = 60.0 / t.bpm / 4; wait += six * (s % 2 == 0 ? 1 + t.swing : 1 - t.swing);
     }
 

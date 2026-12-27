@@ -11,7 +11,7 @@ public final class App implements Stage.Host {
     public static final int TITLE = 0, OPENING = 1, PLAY = 2, PAUSE = 3, RESULT = 4, STORY = 5, MORE = 6, LESSONS = 7, CREDITS = 8, CHOICE = 9;
     private static final String[] LAND = {"Fossils", "Music", "Weather", "Stars", "Numbers", "The frame"}, FRIEND = {"The mammoth", "The piano", "The whale", "The scorpion", "The compasses"};
     /** Lessons: the level each one is played in, and what it is about. */
-    private static final String[][] LESSON = {{"11", "Run and draw"}, {"12", "Rub parts off"}, {"16", "Chased"}, {"21", "Pink springs"}, {"31", "Blue rushes"}, {"41", "Yellow lures"}, {"42", "Join the dots"}, {"17", "Great ones"}};
+    private static final String[][] LESSON = {{"11", "Run and draw"}, {"12", "Rub parts off"}, {"13", "Chased"}, {"21", "Pink springs"}, {"31", "Blue rushes"}, {"41", "Yellow lures"}, {"42", "Join the dots"}, {"17", "Great ones"}};
     private static final int NEXT = 1, AGAIN = 2, HOME = 3, GO = 4, STOP = 5, OPEN_MORE = 6, SOUND = 7, MUSIC = 8, COACH = 9, OPEN_LESSONS = 10, BEGIN = 11, OPEN_CREDITS = 12, BACK = 13, LEFT = 14, RIGHT = 15, HIM = 16, FRAME = 17, MARK = 18, LEVEL = 100, TAUGHT = 200;
 
     public final Sound sound = new Sound();
@@ -132,7 +132,7 @@ public final class App implements Stage.Host {
         out(); music();
     }
     private void music() {
-        Level l = levels.get(at); if (page == STORY || page == CHOICE) sound.scene(Sound.TALE, 0); else if (page == PLAY || page == PAUSE || page == RESULT || page == OPENING) sound.scene(l.boss ? Sound.GREAT : l.chase > 0 ? Sound.CHASE : Sound.PLAY, l.land); else sound.scene(Sound.MENU, 0);
+        Level l = levels.get(at); if (page == STORY || page == CHOICE) sound.scene(Sound.TALE, 0); else if (page == PLAY || page == PAUSE || page == RESULT || page == OPENING) sound.scene(l.boss ? Sound.GREAT : l.chase > 0 || l.strike > 0 ? Sound.CHASE : Sound.PLAY, l.land); else sound.scene(Sound.MENU, 0);
         float h = .35f; if (world != null && page == PLAY) { if (l.boss) h = .9f; else if (l.chase > 0) h = .8f; else for (Foe f : world.foes) if (!f.gone && Math.abs(f.x - world.girl.x) < 8) h = .8f; } heat += (h - heat) * .01f; sound.heat(heat);
     }
 
@@ -170,7 +170,7 @@ public final class App implements Stage.Host {
         // the way: the levels of one land, joined by a line
         List<Integer> here = new ArrayList<Integer>(); for (int i = 0; i < levels.size(); i++) if (levels.get(i).land == land) here.add(i); int n = here.size(), next = Math.min(first(), levels.size() - 1); float gap = Math.min(2.0f, (R() - L() - 5.2f) / 7), x0 = hw - gap * (n - 1) / 2f, y = 5.85f; o.colour(Art.WHITE, .5f).press(.8f, .2f); if (n > 1) o.line(x0, y, x0 + gap * (n - 1), y, .07f, 1);
         for (int k = 0; k < n; k++) { int i = here.get(k); float X = x0 + gap * k; boolean can = open(i), big = levels.get(i).boss; float r = big ? .72f : .52f; if (can) spots.add(new float[]{LEVEL + i, X, y, gap * .48f, .8f}); o.colour(Art.BOARD, 1).press(1, 1); o.dot(X, y, r * 1.08f, 1); if (done[i]) { o.colour(land(land), .55f).press(.8f, .4f); o.dot(X, y, r * .92f, 2); } boolean now = i == next && !done[i]; o.colour(now ? Art.YELLOW : can ? Art.WHITE : 0x6b726f, 1).press(.92f, .15f); Art.ring(o, X, y, r * (now ? 1.08f + .06f * (float) Math.sin(t * 5) : 1), now ? .12f : .08f); if (big) Stage.face(o, land, X, y, r * .62f, can ? 1 : .35f); else { out(); say(String.valueOf(k + 1), X, y - .30f, .72f, can ? Art.WHITE : 0x7d8582, 1, 0); } int g = levels.get(i).greens(); if (can && g > 0) for (int c = 0; c < g; c++) curl(X + (c - 1) * .42f, y - .92f, .38f, (got[i] >> c & 1) != 0); }
-        say(LAND[land], hw, 4.15f, .62f, land(land), 1, 0); if (land > 0) button(LEFT, L() + 1.15f, y, .62f, null, Art.WHITE); if (land < 5 && open(firstOf(land + 1))) button(RIGHT, R() - 1.15f, y, .62f, null, Art.WHITE);
+        out(); for (int k = 0; k < 12; k++) text.put(LAND[land], hw + .10f * (float) Math.cos(k * .5236f), 4.15f + .10f * (float) Math.sin(k * .5236f), .72f, Art.BOARD, 1, 0, .03f); text.flush(); text.put(LAND[land], hw, 4.15f, .72f, land(land), 1, 0, .015f); text.flush(); if (land > 0) button(LEFT, L() + 1.15f, y, .62f, null, Art.WHITE); if (land < 5 && open(firstOf(land + 1))) button(RIGHT, R() - 1.15f, y, .62f, null, Art.WHITE);
         boolean all = first() >= levels.size(); float px = hw, py = 2.35f; Art.glow(o, px, py, 1.9f + .12f * (float) Math.sin(t * 4), Art.YELLOW, .25f); button(GO, px, py, 1.25f, null, Art.YELLOW); if (!all) say(begun && next > 0 ? "Go on" : "Play", px, .32f, .66f, Art.YELLOW, 1, 0);
         button(OPEN_MORE, R() - 1.15f, 1.75f, .68f, "More", Art.WHITE);
         // the brother comes back curl by curl

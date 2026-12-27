@@ -71,7 +71,39 @@ play go 64.4 0
 play foe hound head
 play foe hound body
 play go 83 0
-level 13 Stepping lines
+level 13 Run
+len 114
+hair 17
+chase 5.1
+g 0 0 20 0
+g 26 0 38 0 42 1.4 48 1.4
+g 55 0 66 0
+g 66 2.6 72 2.6
+g 72 0 80 0
+g 87 0 114 0
+hound 98 0 94 104
+green 23 3.4
+green 51.5 4.6
+green 83.5 3.8
+mark 28 0
+mark 57 0
+mark 74 0
+mark 89 0
+hint 1 tap 9 .5 9 .5 Run!
+play go 19.4 0
+play draw 19.4 .1 26.6 .1
+play go 47.4 1.4
+play draw 47.4 1.5 55.6 .1
+play go 63.6 0
+play draw 63.6 .1 66.4 2.8
+play go 71 2.6
+play go 79.4 0
+play draw 79.4 .1 87.6 .1
+play go 92 0
+play foe hound hnu
+play foe hound hfu
+play go 111 0
+level 14 Stepping lines
 len 83
 hair 6.5
 g 0 0 14 0
@@ -109,7 +141,7 @@ play go 62.6 6.2
 play draw 64.6 3 67.4 2
 play go 73 0
 play go 80 0
-level 14 Beaks from above
+level 15 Beaks from above
 len 88
 hair 8
 g 0 0 26 0
@@ -151,7 +183,7 @@ play wait .5
 play draw 57.4 .1 62 1.2 66.6 .1
 play go 69 0
 play go 85 0
-level 15 The wet sponge
+level 16 The wet sponge
 len 88
 hair 14
 g 0 0 20 0
@@ -186,38 +218,6 @@ play go 69.4 3.4
 play foe sponge body
 play foe hound body
 play go 85 0
-level 16 Run
-len 114
-hair 17
-chase 5.1
-g 0 0 20 0
-g 26 0 38 0 42 1.4 48 1.4
-g 55 0 66 0
-g 66 2.6 72 2.6
-g 72 0 80 0
-g 87 0 114 0
-hound 98 0 94 104
-green 23 3.4
-green 51.5 4.6
-green 83.5 3.8
-mark 28 0
-mark 57 0
-mark 74 0
-mark 89 0
-hint 1 tap 9 .5 9 .5 Run!
-play go 19.4 0
-play draw 19.4 .1 26.6 .1
-play go 47.4 1.4
-play draw 47.4 1.5 55.6 .1
-play go 63.6 0
-play draw 63.6 .1 66.4 2.8
-play go 71 2.6
-play go 79.4 0
-play draw 79.4 .1 87.6 .1
-play go 92 0
-play foe hound hnu
-play foe hound hfu
-play go 111 0
 level 17 Mammoth
 len 54
 hair 16
@@ -226,7 +226,7 @@ block 0 -1 1 9
 block 53 -1 54 9
 exit 47 0
 boss mammoth 34 0 6 48
-hint 3 draw 13 .1 13.4 3.6 Draw a wall
+hint 0 draw 13 .1 13.4 3.6 Draw a wall
 # ------------------------------------------------------------------ 2. Music: pink springs
 level 21 Bouncy pink
 len 69
@@ -326,9 +326,9 @@ play go 38 0
 play foe hound body
 play go 42 0
 play foe metro bob
-play draw c1 45.6 1.2 46.8 1.2
-play go 51 4.6
-play go 58.7 0
+play go 45.2 0
+play draw 45.4 .1 48.3 4.8
+play go 59.3 0
 play till 70
 play go 84 0
 level 24 Angry birds of ink
@@ -649,12 +649,12 @@ block 71 -1 72 26
 ledge 16 3.4 24 3.4
 ledge 30 5 38 5
 block 44 5.6 52 6.2
-wind 53 5 65 15 0 33
+wind 53 4 65 15 0 42
 ledge 61 11 69 11
 ledge 38 13.6 50 13.6
 ledge 20 13.6 30 13.6
 exit 23 13.6
-cloud 34 9.4 31 37
+cloud 34 8.8 31 37
 sponge 48 6.2 44.6 51.6
 ptero 55 15.6
 hound 44 13.6 39 49
@@ -1263,21 +1263,22 @@ play go 148 0
 play go 167 0
 level 62 Bigger
 len 56
-hair 34
-chase .55
+hair 26
+strike 2.3
 lock f
 g 0 0 56 0
 gate 48 0 9 f
-dots f 0 30 6 26 6 22 6
-dots f 0 22 6 22 4 22 .6
-dots f 0 30 6 35 6 40 6
-dots f 0 40 6 40 4 40 .6
+hound 44 0 34 47
+dots f 0 21 2.7 21 .6
+dots f 0 41 2.7 41 .6
+dots f 0 21 5.4 21 3.4
+dots f 0 41 5.4 41 3.4
+dots f 0 25.4 6 21 6
+dots f 0 36.6 6 41 6
+dots f 0 30.4 6 26 6
+dots f 0 31.6 6 36 6
 exit 31 0
-hint 1 trace 30 6 22 6 Draw it bigger
-play go 25 0
-play trace 30 6 22 6
-play trace 22 6 22 .6
-play go 34 0
-play trace 30 6 40 6
-play trace 40 6 40 .6
+hint 1 trace 21 2.7 21 .6 Draw it bigger
+play go 19 0
+play frame
 play go 31 0
