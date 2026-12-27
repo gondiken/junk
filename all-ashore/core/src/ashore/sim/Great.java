@@ -62,7 +62,7 @@ public class Great {
     private boolean behind() { float dx = w.x - x, dz = w.z - z; return (dx * V.sin(face) + dz * V.cos(face)) / Math.max(.1f, V.hyp(dx, dz)) < .45f; }
     private void dive() { hole = (hole + 1 + turn % 3) % 4; turn++; float[] h = HOLES[hole]; x = cx + h[0]; z = cz + h[1]; }
     public static final float[][] HOLES = {{-7, 2}, {0, 7}, {7, 2}, {0, -1}};
-    private void spit() { World.Thing b = new World.Thing(); b.kind = kind == CRAB || kind == SKUA || kind == SEA ? Level.STONE_ : Level.SPIKY; b.x = x; b.y = y + 4; b.z = z; b.hx = 1e6f; float dx = w.x - x, dz = w.z - z, d = Math.max(1, V.hyp(dx, dz)), T = .55f + d / 14; b.vx = dx / T; b.vz = dz / T; b.vy = (w.y + .6f - 4 - y) / T + .5f * World.G * T; b.spin = 5; b.extra = 7; b.flying = true; w.things.add(b); w.tell(World.TOSS, x, y + 3, z, 1); }
+    private void spit() { World.Thing old = null; int left = 0; for (World.Thing q : w.things) if (q.hx > 1e5f && !q.gone && !q.held && !q.flying && !q.thrown && !q.coming) { left++; if (old == null) old = q; } if (left > 2) old.gone = true; World.Thing b = new World.Thing(); b.kind = kind == CRAB || kind == SKUA || kind == SEA ? Level.STONE_ : Level.SPIKY; b.x = x; b.y = y + 4; b.z = z; b.hx = 1e6f; float dx = w.x - x, dz = w.z - z, d = Math.max(1, V.hyp(dx, dz)), T = .55f + d / 14; b.vx = dx / T; b.vz = dz / T; b.vy = (w.y + .6f - 4 - y) / T + .5f * World.G * T; b.spin = 5; b.extra = 7; b.flying = true; w.things.add(b); w.tell(World.TOSS, x, y + 3, z, 1); }
 
     private void set(Spot s, float a, float b, float c) { float cs = V.cos(face), sn = V.sin(face); s.x = x + a * cs + c * sn; s.y = y + b; s.z = z - a * sn + c * cs; }
     private void placeSpots() {

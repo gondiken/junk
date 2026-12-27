@@ -138,7 +138,7 @@ public final class App implements World.Ear {
     private void playing(float dt) {
         World v = world; if (card == 0) {
             boolean fast = pressed == FASTER; acc = Math.min(fast ? .3f : .12f, acc + dt * v.slow * (fast ? 4 : 1)); steer(); while (acc >= World.DT) { acc -= World.DT; if (shows != null) shows.step(); v.step(); if (guide != null && shows == null && v.state != World.DONE) guide.step(); if (v.state == World.GROUND) steps(v); }
-            if (v.wordsT > 0 && v.words != null && v.words != said) { said = v.words; say(v.speaker, v.words, v.wordsT + 1); } if (v.helpedT > 2.4f && !v.helped.equals("")) { say("Nell", v.helped.equals("arm") ? "The octopus caught me!" : "The bird pulled me out!", 2.6f); v.helped = ""; }
+            if (v.wordsT > 0 && v.words != null && v.words != said) { said = v.words; say(v.speaker, v.words, v.wordsT + 1); } if (v.helpedT > 2.4f && !v.helped.equals("")) { say("Nell", v.helped.equals("arm") ? "Our friend the octopus caught me!" : "The bird pulled me out!", 2.6f); v.helped = ""; }
             if (shows != null) { watch -= dt; if (watch < 0 || v.won) endShow(); } else if (v.won && v.aliveT > (v.great != null && v.great.kind == Great.SEA ? .6f : 2.1f)) won(); else if (v.lost && v.aliveT > .9f) { sound.on(103, 1, 0, 0); card(LOST); }
             sound.heat(v.great != null ? 1 : v.tide == World.SIGNS ? .5f + .5f * v.sign : v.tide == World.IN ? .8f : v.y < v.L.high && v.L.first < 1e8f ? .35f : .15f, v.tide == World.IN ? 1 : 0);
         }
@@ -165,6 +165,7 @@ public final class App implements World.Ear {
         World v = world; float top = cutTop + 26 * s;
         if (card == 0) {
             if (guide != null) { if (guide.at != guideAt || v.state != World.GROUND && v.state != World.PULL || v.tide == World.IN || v.great != null && v.great.mode == Great.HURT) { guideAt = guide.at; stuckT = 0; } else stuckT += 1 / 60f; if (guide.tip != tipWas) { tipWas = guide.tip; tipT = 0; } tipT += 1 / 60f; if (teaching() && v.state != World.DONE) hand(); }
+            { float n = Math.max(v.kit.hearts, v.hearts); pt.top.ink(INK, .6f).seed(4); pt.top.straight(6 * s, top + 10 * s, 26 * s + n * 27 * s, top + 10 * s, 36 * s, 4 * s); }
             for (int i = 0; i < Math.max(v.kit.hearts, v.hearts); i++) heart(26 * s + i * 27 * s, top + 8 * s, i < v.hearts, i == v.hearts - 1 && v.hearts == 1);
             if (v.L.folk > 0) { lantern(32 * s, top + 44 * s); letters(v.folkSafe + " of " + v.L.folk + (v.folkLost > 0 ? ", " + v.folkLost + " lost" : ""), 52 * s, top + 54 * s, 25, 0, BONE); }
             if (v.found > 0) marble(w - 84 * s, top + 8 * s, 9 * s); button("", w - 34 * s, top + 8 * s, 44 * s, pageT > 1 ? 44 * s : -99 * s, PAUSEB, 0); pt.top.ink(INK, .8f).seed(2); pt.top.dab(w - 34 * s, top + 8 * s, .1f, 48 * s, 40 * s); pt.topLine(w - 41 * s, top - 2 * s, w - 41 * s, top + 18 * s, 6 * s, BONE); pt.topLine(w - 27 * s, top - 2 * s, w - 27 * s, top + 18 * s, 6 * s, BONE);
@@ -172,7 +173,8 @@ public final class App implements World.Ear {
             if (runner >= 0 && runT < 60) { float r = 46 * s; pt.over.ink(BONE, .35f).seed(3); pt.over.ring(runX, runY, r, r, 0, 1.1f, 4 * s, 1); pt.over.ink(ACID, .8f).seed(4); pt.over.ring(atX, atY, 13 * s, 13 * s, 0, 1.6f, 8 * s, 1); }
             if (lesson < 0 && shows == null && stretch > 0 && v.great == null && v.L.first < 1e8f && v.state == World.GROUND && v.y > v.L.high && !v.out && v.tied == null && V.hyp(v.stickX(), v.stickZ()) < .1f) idleT += 1 / 60f; else if (pressed != FASTER) idleT = 0;
             if (idleT > 1.5f) button("Faster", w * .84f, h * .155f, 124 * s, 48 * s, FASTER, 3);
-            if (v.great != null && save.coach) for (Great.Spot q : v.great.spots) if (q.open && q != v.tied && (v.great.kind == Great.SEA || q.kind == Great.SOFT || q.n == 1) && v.clear(q.x, q.y + .15f, q.z, pt.eye[0], pt.eye[1], pt.eye[2]) && pt.spot(q.x, q.y, q.z, spot) && spot[0] > 0 && spot[0] < w) letters(v.great.kind == Great.SEA ? q.kind == Great.SOFT ? "Pull hard" : "Take the hook out" : q.kind == Great.SOFT ? "Tear" : "Iron", V.clamp(spot[0], w * .2f, w * .8f), spot[1] + (v.great.kind == Great.SEA && q.kind == Great.SOFT ? 74 : v.great.kind == Great.SEA ? -62 : -44) * s, v.great.kind == Great.SEA ? 32 : 24, .5f, q.kind == Great.SOFT ? GOLD : ACID);
+            if (v.great != null && save.coach) { boolean sea = v.great.kind == Great.SEA, soft = false; for (Great.Spot q : v.great.spots) if (q.kind == Great.SOFT && q.open) soft = true; for (Great.Spot q : v.great.spots) if (q.open && q != v.tied && (sea || q.kind == Great.SOFT || q.n == 1 && !soft) && v.clear(q.x, q.y + .15f, q.z, pt.eye[0], pt.eye[1], pt.eye[2]) && pt.spot(q.x, q.y, q.z, spot) && spot[0] > 0 && spot[0] < w) tag(sea ? q.kind == Great.SOFT ? "Pull hard" : "Take the hook out" : q.kind == Great.SOFT ? "Tear" : "Iron", V.clamp(spot[0], w * .3f, w * .7f), spot[1] + (sea && q.kind == Great.SOFT ? 84 : sea ? -78 : -44) * s, sea ? 32 : 25, q.kind == Great.SOFT ? GOLD : ACID); }
+            if (scene.now && v.state == World.ROPE && stretch < 12 && pt.spot(v.x, v.y + 2.2f, v.z, spot)) tag("Now!", V.clamp(spot[0] + 92 * s, w * .2f, w * .85f), spot[1], 38, ACID);
             pushing(v); if (climbable()) { button("Climb back", 88 * s, h * .67f, 160 * s, 54 * s, ROPEUP, 1); }
             if (wordsT > 0 && words.length() > 0) speech(speaker, words, h - cutBottom - 60 * s, Math.min(1, wordsT * 3)); return;
         }
@@ -263,6 +265,8 @@ public final class App implements World.Ear {
 
     // ---- small drawn things ------------------------------------------------------------------------------------------------------------------------
     private void shade(float a) { pt.over.ink(INK, a).seed(1); pt.over.straight(w * .5f, -h * 1.5f, w * .5f, h * 2.5f, w * 3f, 0); }
+    /** Letters over the busy picture, on a dark stroke. */
+    private void tag(String q, float x, float y, float px, int rgb) { float half = q.length() * px * s * .24f; pt.top.ink(INK, .72f).seed(q.length()); pt.top.straight(x - half - 10 * s, y - px * .32f * s, x + half + 10 * s, y - px * .32f * s, px * 1.35f * s, 3 * s); letters(q, x, y, px, .5f, rgb); }
     private void letters(String q, float x, float y, float px, float where, int rgb) { pt.topWrite(q, x + 1.5f * s, y + 1.5f * s, px * s, where, INK); pt.topWrite(q, x, y, px * s, where, rgb); }
     private void big(String q, float x, float y, float px, int rgb) { float z = px * s; float ww = pt.type.width(q, z); if (ww > w * .92f) z *= w * .92f / ww; pt.topWrite(q, x + 2.5f * s, y + 2.5f * s, z, .5f, INK); pt.topWrite(q, x, y, z, .5f, rgb); }
     private void lines(String q, float x, float y, float px, int rgb, float wide) { for (String r : pt.type.fold(q, px * s, wide)) { letters(r, x, y, px, .5f, rgb); y += px * 1.18f * s; } }

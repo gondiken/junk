@@ -60,7 +60,7 @@ public final class Scene {
     private void sparks(float x, float y, float z, int n, int rgb) { for (int i = 0; i < n; i++) { float a = rnd() * 6.28f; bit(x, y, z, V.cos(a) * 3, 2 * rnd() - .5f, V.sin(a) * 3, .22f, .06f, rgb, 1); } }
 
     // ---- the eye ------------------------------------------------------------------------------------------------------------
-    float gapR; private float doneYaw, seek, front = 2.4f, closeT = 4.5f; private boolean hidden;
+    float gapR; private float wasX, wasY, wasZ, doneYaw, seek, front = 2.4f, closeT = 4.5f; private boolean hidden;
     /** Would she be seen, head and knees, by an eye put there (it never goes into a floor)? */
     private boolean sees(float hx, float hy, float hz, float ex, float ey, float ez) { float f = w.floor(ex, ez, ey + 6, .3f); if (f > -50 && ey < f + .7f) ey = f + .7f; return w.clear(hx, hy + 1.6f, hz, ex, ey, ez) && w.clear(hx, hy + .6f, hz, ex, ey, ez) && w.blocked(ex, ey - .5f, ez, .5f, 1.0f, 0) == null; }
     private void eye(float dt) {
@@ -75,13 +75,14 @@ public final class Scene {
         float bestN = 1, bestL = 0, bestA = ahead; boolean ok = false; for (int i = 0; i < 16 && !ok; i++) { int steep = Math.max(0, i - 5); float n = Math.max(-.04f, 1 - i * .07f - steep * .05f), l = Math.min(4.2f, i * .5f); ok = sees(hx, hy, hz, hx - s * dist * n, hy + up + l + .45f, hz - c * dist * n); if (ok || i == 15) { bestN = n; bestL = l; bestA = ahead * (1 - Math.min(1, steep / 7f) * .72f); } }
         if (hidden != !ok) hidden = !ok; closeT = bestL > 1.4f ? 9 : 4.5f; front += (bestA - front) * (cut ? 1 : 1 - (float) Math.exp(-6 * dt)); ahead = front;
         float k = 1 - (float) Math.exp(-closeT * dt); near += (bestN - near) * (cut ? 1 : k); lift += (bestL - lift) * (cut ? 1 : k); float gx = hx + s * ahead * 1.0f, gy = hy + 1.15f, gz = hz + c * ahead; float kh = cut ? 1 : 1 - (float) Math.exp(-9 * dt), kv = cut ? 1 : 1 - (float) Math.exp(-(w.state == World.AIR || w.state == World.GROUND ? 5 : 7) * dt);
+        if (V.len(hx - wasX, hy - wasY, hz - wasZ) > 2.5f) cut = true; wasX = hx; wasY = hy; wasZ = hz; if (w.falling()) gy = Math.max(gy, w.safeY - 2.5f); if (cut) { kh = kv = 1; near = bestN; lift = bestL; front = ahead = bestA; gx = hx + s * ahead; gz = hz + c * ahead; }
         tx += (gx - tx) * kh; tz += (gz - tz) * kh; ty += (gy - ty) * kv; if (cut || !w.falling()) { camX = tx - s * (dist * near + ahead); camZ = tz - c * (dist * near + ahead); camY = ty + up - 1.15f + lift + .45f; } cut = false;
         float f = w.floor(camX, camZ, camY + 6, .3f); if (f > -50 && camY < f + .7f) camY = f + .7f; if (w.water > 0 && camY < w.water + .8f) camY = w.water + .8f;
         if (shake > 0) shake -= dt; float sh = quiet ? 0 : Math.min(.12f, Math.max(0, shake) * .25f); int tick = (int) (time * 24); float jx = (V.hash(tick) - .5f) * sh, jy = (V.hash(tick + 40) - .5f) * sh;
         pt.camera(new float[]{camX + jx, camY + jy, camZ}, new float[]{tx + jx, ty + .35f + seek * 1.15f, tz}, .76f, (V.hash(tick + 9) - .5f) * sh * .2f); pt.shadows(hx + s * 5, hy, hz + c * 5, 15);
         // and if something still stands between, there is a gap in it
         boolean shut = !w.clear(hx, hy + 1.5f, hz, camX, camY, camZ) || !w.clear(hx, hy + .5f, hz, camX, camY, camZ) || w.blocked(camX, camY - .3f, camZ, .3f, .6f, 0) != null || w.great != null && w.y < .5f && w.water < 0; gapR += ((shut ? 1 : 0) - gapR) * Math.min(1, dt * (shut ? 14 : 5)); pt.gap[2] = 0;
-        if (gapR > .03f && pt.spot(hx, hy + .95f, hz, o)) { pt.gap[0] = o[0] / pt.w * 2 - 1; pt.gap[1] = 1 - o[1] / pt.h * 2; pt.gap[2] = Math.min(.75f, o[3] * 1.75f / pt.h * 2) * gapR; pt.gap[3] = pt.away(hx, hy + .95f, hz) - .38f; }
+        if (gapR > .03f && pt.spot(hx, hy + .95f, hz, o)) { pt.gap[0] = o[0] / pt.w * 2 - 1; pt.gap[1] = 1 - o[1] / pt.h * 2; pt.gap[2] = Math.min(.75f, o[3] * (w.great != null ? 1.75f : 2.7f) / pt.h * 2) * gapR; pt.gap[3] = pt.away(hx, hy + .95f, hz) - .38f; }
     }
 
     // ---- everything ------------------------------------------------------------------------------------------------------------
@@ -126,9 +127,9 @@ public final class Scene {
     private final float[] line = new float[40], deep = new float[20], hand = new float[3];
     /** A rope between two points, hanging a little. */
     public void rope(float ax, float ay, float az, float bx, float by, float bz, float sag, float thick, int rgb, double seed) { int n = 14, m = 0; for (int i = 0; i < n; i++) { float t = i / (n - 1f); if (!pt.spot(ax + (bx - ax) * t, ay + (by - ay) * t - sag * 4 * t * (1 - t), az + (bz - az) * t, o)) continue; line[m * 2] = o[0]; line[m * 2 + 1] = o[1]; deep[m] = o[2]; m++; } float s = pt.h / 1000f; pt.world.ink(0x14101c, .8f).seed(seed); pt.world.line(line, deep, m, (thick + 2.2f) * s, 1 * s, true); pt.world.ink(rgb, 1).seed(seed + 1); pt.world.line(line, deep, m, thick * s, 1.2f * s, true); }
-    /** The rope turns green when letting go carries her on. */ public boolean showNow; private boolean now;
+    /** The rope turns green when letting go carries her on. */ public boolean showNow, now;
     private void rope(float dt) {
-        now = showNow && !w.wantsHold(); Rig r = her.rig; float s = pt.h / 1000f; int tick = (int) (time * 12); r.palm(1, hand);
+        now = showNow && w.state == World.ROPE && !w.wantsHold(); Rig r = her.rig; float s = pt.h / 1000f; int tick = (int) (time * 12); r.palm(1, hand);
         if (w.tied != null) { float sag = w.out ? .25f : 0; if (!w.out) ropeT += dt; r.palm(0, hand); rope(hand[0], hand[1], hand[2], w.hx, w.hy, w.hz, sag, w.state == World.ROPE && now ? 5 : 3.2f, w.state == World.PULL && w.great != null || w.state == World.ROPE && now ? 0xd7f23a : 0xfff0c8, tick / 2); float[] m = bone("hook", 12); float dx = w.hx - w.x, dz = w.hz - w.z; Props.place(m, 0, w.hx, w.hy, w.hz, (float) Math.atan2(dx, dz), 0, 0, 1.3f); pt.add(props.hook(), m, null, w.hx, w.hy, w.hz, 0, 0, 1.6f, 0, 0, 1); }
         else { // coiled at the belt
             int b = People.PELVIS * 3; float c = V.cos(w.face), sn = V.sin(w.face); float x = r.at[b] + c * .22f - sn * .02f, y = r.at[b + 1] + .02f, z = r.at[b + 2] - sn * .22f - c * .02f; if (pt.spot(x, y, z, o)) { pt.world.depth = o[2] - .0f; for (int i = 0; i < 3; i++) { pt.world.ink(i == 0 ? 0x2a1a20 : 0xf0dca8, 1).seed(4 + i); pt.world.ring(o[0] + i * s, o[1] + o[3] * .1f, o[3] * (.07f + .012f * i), o[3] * (.13f + .012f * i), 0, 1.1f, 2.2f * s, .5f * s); } } }
@@ -260,7 +261,8 @@ public final class Scene {
     /** The thing a touch at this place of the picture means; null if there is none near. */
     public Object pick(float px, float py, float reach) {
         if (w.great != null && w.great.near()) reach *= 2.2f;
-        Object best = null; float bd = 1e9f; for (Object t : w.targets()) { if (!w.free(t)) continue; float[] p = w.place(t); if (p == null || !pt.spot(p[0], p[1], p[2], o)) continue; float d = V.hyp(o[0] - px, o[1] - py), r = Math.max(reach, o[3] * size(t)); boolean can = w.canReach(t); if (d > r * (can ? 1 : .7f)) continue; d = d / r + (can ? 0 : 1.2f) + (t instanceof Great.Spot ? -.25f : 0) + (t == w.home ? .4f : 0); if (d < bd) { bd = d; best = t; } } return best;
+        Object best = null; float bd = 1e9f; Object handy = null; if (w.great != null) { float e = 6; for (World.Thing t : w.things) if (w.free(t)) { float d = V.hyp(t.x - w.x, t.z - w.z); if (d < e) { e = d; handy = t; } } } for (Object t : w.targets()) {
+            if (w.great != null && t instanceof World.Thing && t != handy) continue; if (!w.free(t)) continue; float[] p = w.place(t); if (p == null || !pt.spot(p[0], p[1], p[2], o)) continue; float d = V.hyp(o[0] - px, o[1] - py), r = Math.max(reach, o[3] * size(t)); boolean can = w.canReach(t); if (d > r * (can ? 1 : .7f)) continue; d = d / r + (can ? 0 : 1.2f) + (t instanceof Great.Spot ? -.25f : 0) + (t == w.home ? .4f : 0); if (d < bd) { bd = d; best = t; } } return best;
     }
     private static float size(Object t) { return t instanceof Level.Solid ? 1.3f : t instanceof World.Beast ? 1.0f : t instanceof World.Thing ? .8f : t instanceof World.Folk ? 1 : .8f; }
     private void targets() {

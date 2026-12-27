@@ -107,16 +107,21 @@ public final class World {
     /** A touch on nothing: lets go of what she is tied to. */
     public boolean letGo() { if (tied == null || state != ROPE && state != TOW && state != PULL) return false; release(true); return true; }
 
+    /** A swing left at the right moment gets over a gap that it would only just miss: much help in the first part, a little later. */
+    private void carry() {
+        float help = L.land == 0 ? 1.8f : 1.3f; Level.Solid to = null; for (Level.Solid q : L.solids) if (!q.gone && q.look != Level.WALL && q.z0 + q.dz > z + .5f && x > q.x0 + q.dx - .3f && x < q.x1 + q.dx + .3f && q.topAt(q.z0 + q.dz) < y + 1 && q.topAt(q.z0 + q.dz) > y - 7 && (to == null || q.z0 + q.dz < to.z0 + to.dz)) to = q;
+        if (to == null) return; float h = y - to.topAt(to.z0 + to.dz), in = vy * vy + 2 * G * h; if (in < 0) return; float T = (vy + (float) Math.sqrt(in)) / G, need = (to.z0 + to.dz + .7f - z) / Math.max(.2f, T); if (need > vz && need < vz * help) vz = need;
+    }
     /** How the last swing was left: 1 too early, 2 too late, 3 well. */ public int letWhy;
     private void release(boolean jump) {
-        boolean flying = state == ROPE || state == TOW; if (jump && state == ROPE) letWhy = !wantsHold() ? 3 : z > hz + .5f ? 2 : 1; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
+        boolean flying = state == ROPE || state == TOW; if (jump && state == ROPE) letWhy = !wantsHold() ? 3 : z > hz + .5f ? 2 : 1; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } if (jump && letWhy == 3 && !(tied instanceof Beast)) carry(); tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
         if (tied instanceof Beast && ((Beast) tied).kind == Level.RAY) ((Beast) tied).act = 0; tied = null; out = false; wantGo = false; braced = false;
     }
 
     // ---- one step -----------------------------------------------------------------------------------------------------
     public void step() {
         if (won || lost) { aliveT += DT; if (state == DONE || lost) return; } time += DT; stateT += DT; throwT += DT; tossT += DT; landT += DT; if (hurtT > 0) hurtT -= DT; if (helpedT > 0) helpedT -= DT; if (inked > 0) inked -= DT;
-        solids(); tide(); her(); arrive(); hook(); things(); beasts(); folk(); if (great != null) { great.step(); if (great.over && !signal[0]) signal[0] = true; if (great.over && great.kind == Great.SEA && great.t > 3) { won = true; state = DONE; stateT = 0; aliveT = 0; } } says();
+        solids(); tide(); her(); arrive(); hook(); things(); beasts(); folk(); if (great != null) { great.step(); if (great.over && !signal[0]) signal[0] = true; if (great.over && great.kind == Great.SEA && great.t > 4.6f) { won = true; state = DONE; stateT = 0; aliveT = 0; } } says();
     }
     /** Whoever comes to the lamp lights it, also from beside it; and in the last fight she does not leave the wall. */
     private void arrive() { if (great != null && great.kind == Great.SEA && z < -7.2f) z = -7.2f; if (state != GROUND || out || tied != null || great != null) return; for (Level.Grip g : L.grips) if (g.kind == Level.LAMP && !g.used && z > g.z - 1 && z < g.z + 3 && Math.abs(x - g.x) < 3.6f && Math.abs(y - g.y) < 4 && canReach(g)) { if (held != null) drop(); hook(g); return; } }
@@ -172,7 +177,7 @@ public final class World {
             case GROUND: ground(sl); break; case AIR: air(sl); break; case ROPE: swing(sl); break; case HAUL: haul(); break; case CLIMB: climb(); break; case PULL: pull(); break; case TOW: tow(); break;
             case SWEPT: x += V.sin(time * 2) * DT * 2; z -= 5 * DT; y += ((water - 1.2f) - y) * DT * 2; if (stateT > 1.5f) { washes++; if (kit.kin[5] && !birdUsed) { birdUsed = true; help("bird"); hearts++; } back("water"); } break; default:
         }
-        if (state != DONE && state != SWEPT && y < Math.max(L.pit, safeY - (falling() ? 9 : 14))) { falls++; if (kit.kin[3] && !armUsed) { armUsed = true; help("arm"); hearts++; } back("fall"); }
+        if (state != DONE && state != SWEPT && y < Math.max(L.pit, safeY - (falling() ? 6.5f : 14))) { falls++; if (kit.kin[3] && !armUsed) { armUsed = true; help("arm"); hearts++; } back("fall"); }
     }
     private void help(String who) { helped = who; helpedT = 2.5f; }
     /** She gets up first, so that a finger still running does not send her over the same edge again. */ private float upT;
