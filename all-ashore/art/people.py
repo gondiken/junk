@@ -58,7 +58,7 @@ MIX = {'caucasian': .5, 'african': .5}
 eyes = {'eyes/@-eye-scale-incr': .9, 'eyes/@-eye-height2-incr': .3}
 PEOPLE = [
     # name, body, height in metres, how much bigger the head, clothes
-    ('hero', face.HERO, 1.70, 1.04, dict(top='coat', skirt=.52, scarf=1, gloves=1, boots=1, belt=1, hair='bun')),
+    ('hero', dict(face.HERO, **{'head/head-age-decr': .9, 'cheek/@-cheek-volume-decr': 0., 'cheek/@-cheek-volume-incr': .35, 'nose/nose-hump-incr': .1, 'chin/chin-prominent-incr': 0.}), 1.66, 1.13, dict(top='coat', skirt=.52, scarf=1, gloves=1, boots=1, belt=1, hair='curls')),
     ('brother', body('male', 'young', 'frail', MIX, **eyes, **{'head/head-age-decr': 1., 'cheek/@-cheek-volume-incr': .5}), 1.22, 1.30, dict(top='jersey', scarf=1, boots=1, hair='mop')),
     ('captain', body('male', 'old', 'big', CA), 1.80, 1.02, dict(top='coat', skirt=.40, boots=1, belt=1, hair='short', beard=1, hat='cap')),
     ('netwife', body('female', 'old', 'big', AS), 1.60, 1.04, dict(top='jersey', skirt=.95, belt=1, hair='bun', hat='kerchief', scarf=1)),
@@ -176,10 +176,13 @@ def make(name, spec, height, headbig, wear):
     line = hairline(rel); crown = hb[rel[:, 1] > line]
     ears = np.abs(rel[:, 0]) > 9
     if hs != 'none':
-        th = {'bun': .12, 'short': .10, 'mop': .26, 'puffs': .13, 'tail': .12}[hs]; parts.append(Part(HAIR, V + N * th, tri(crown), WM, dens=2.4, size=.55, down=(0, -.5, -1), tris=260))
+        th = {'bun': .12, 'short': .10, 'mop': .26, 'puffs': .13, 'tail': .12, 'curls': .16}[hs]; parts.append(Part(HAIR, V + N * th, tri(crown), WM, dens=2.4, size=.55, down=(0, -.5, -1), tris=260))
         def lump(c, r): P_, T_, W_ = ball(np.array(c), np.array(r), one('head')); parts.append(Part(HAIR, P_, T_, W_, dens=2.4, size=.5, down=(0, -.6, -1), tris=110))
         bk = V[np.unique(hb)][:, 2].min()
         if hs == 'bun': lump((0, eye[1] + .35 * hgt, bk - .25), (.62, .58, .55)); lump((.55, eye[1] + .56 * hgt, eye[2] - .55), (.40, .22, .50)); lump((-.45, eye[1] + .60 * hgt, eye[2] - .50), (.50, .20, .50))
+        if hs == 'curls':  # a girl's thick hair: a knot behind, curls over the brow and down beside the cheeks
+            lump((0, eye[1] + .72 * hgt, bk - .15), (.80, .74, .70))
+            for x, y, z_, q in ((.10, .62, -.10, .44), (.62, .56, -.28, .42), (-.52, .60, -.22, .46), (.98, .25, -.75, .36), (-.98, .27, -.75, .36), (1.02, -.05, -.98, .33), (-1.02, -.03, -.98, .33), (.98, -.33, -1.02, .28), (-.98, -.31, -1.02, .28), (0, .85, -1.0, .60)): lump((x, eye[1] + y * hgt, eye[2] + z_), (q, q * .9, q))
         if hs == 'mop':
             for i in range(9): a = i * 2.4; lump((np.sin(a) * .62, top_y - .28 + .1 * np.cos(a * 3), hj[2] + .15 + np.cos(a) * .72), (.42, .36, .42))
         if hs == 'puffs': lump((1.0, eye[1] + .75 * hgt, hj[2] - .2), (.62, .6, .62)); lump((-1.0, eye[1] + .75 * hgt, hj[2] - .2), (.62, .6, .62))
@@ -241,7 +244,7 @@ def finish(name, parts, H, D, foot, s, V):
         d = d - (d * nn).sum(1, keepdims=True) * nn; bad = np.linalg.norm(d, axis=1) < .1; d[bad] = np.cross(nn[bad], [1, 0, 0.]); d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
         c = np.ones((len(p), 3)) * (1 if slot != EYE else np.clip(.95 - .5 * np.abs(p[:, 0] - P[np.unique(T)][:, 0].mean()) / np.ptp(P[np.unique(T)][:, 0]), .5, 1)[:, None]); z = np.full(len(p), size)
         if UV is not None:
-            uv = (UV[fi] * b[..., None]).sum(1); h_ = DK.shape[0]; yy, xx = np.clip((uv[:, 1] * h_).astype(int), 0, h_ - 1), np.clip((uv[:, 0] * h_).astype(int), 0, h_ - 1); dk = DK[yy, xx]; rd = RD[yy, xx]; near = blur(DK, 7)[yy, xx]; ok = np.clip((nn[:, 2] - .15) / .25, 0, 1) * np.clip((ey + .62 - p[:, 1]) / .15, 0, 1); dk = dk * ok; rd = rd * ok; near = near * ok
+            uv = (UV[fi] * b[..., None]).sum(1); h_ = DK.shape[0]; yy, xx = np.clip((uv[:, 1] * h_).astype(int), 0, h_ - 1), np.clip((uv[:, 0] * h_).astype(int), 0, h_ - 1); dk = DK[yy, xx]; rd = RD[yy, xx]; near = blur(DK, 7)[yy, xx]; ok = np.clip((nn[:, 2] - .15) / .25, 0, 1) * np.clip((ey + .62 - p[:, 1]) / .15, 0, 1); dk = dk * ok; rd = rd * ok; near = near * ok; jaw = np.clip((np.abs(p[:, 0]) - .36) / .15, 0, 1) + np.clip((ey - .92 - p[:, 1]) / .1, 0, 1); dk = dk * (1 - .85 * np.clip(jaw, 0, 1) * (p[:, 1] < ey - .25)); nn = nn + np.c_[np.zeros(len(p)), .55 * np.clip((nn[:, 2] + .3) / .5, 0, 1) * (p[:, 1] < ey), np.zeros(len(p))]; nn /= np.linalg.norm(nn, axis=1, keepdims=True)
             c = c * (1 - .86 * dk[:, None]); c = c * (1 - rd[:, None] * np.array([-.12, .38, .20])); z = z * (1 - .55 * np.clip(near * 1.6, 0, 1))
         pf.append(np.full(len(p), UV is not None)); pp.append(place(p)); pn.append(nn); pt.append(d); ps.append(np.full(len(p), slot)); pc.append(c); pz.append(z); pw.append(w); pd.append((mixv(dl) * s) if dl is not None else np.zeros((len(p), len(E), 3)))
     C = np.concatenate; vp, vn, vs, vw, vd, tr = map(C, (vp, vn, vs, vw, vd, tr)); pp, pn, pt, ps, pc, pz, pw, pd = map(C, (pp, pn, pt, ps, pc, pz, pw, pd))

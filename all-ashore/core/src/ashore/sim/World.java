@@ -70,7 +70,9 @@ public final class World {
     // ---- what the fingers ask -----------------------------------------------------------------------------------------
     /** The way she should run, in the world; length up to 1. */
     public void stick(float ax, float az) { stickX = ax; stickZ = az; }
-    public boolean canReach(Object o) { float[] p = place(o); if (p == null) return false; float d = V.len(p[0] - x, p[1] - y - 1.2f, p[2] - z); return d < (o == home ? 24 : kit.reach) && free(o); }
+    public boolean canReach(Object o) { float[] p = place(o); if (p == null) return false; float d = V.len(p[0] - x, p[1] - y - 1.2f, p[2] - z); return d < (o == home ? 24 : grand(o) ? 40 : kit.reach) && free(o); }
+    /** The last one is so big that her rope always gets there once it is close. */
+    private static boolean grand(Object o) { return o instanceof Great.Spot && ((Great.Spot) o).owner().kind == Great.SEA; }
     /** Is it something the hook can take now? */
     public boolean free(Object o) {
         if (o instanceof Level.Grip) { Level.Grip g = (Level.Grip) o; if (g == home) return y < g.y - 1.7f && state == GROUND; if (g.kind == Level.CLEAT && y > g.y - .7f && state != HAUL) return false; return !g.hidden && !(g.used && (g.kind == Level.CHAIN || g.kind == Level.LAMP || g.kind == Level.LADDER)) && (g.kind != Level.LAMP || great == null || great.over); }
@@ -105,8 +107,9 @@ public final class World {
     /** A touch on nothing: lets go of what she is tied to. */
     public boolean letGo() { if (tied == null || state != ROPE && state != TOW && state != PULL) return false; release(true); return true; }
 
+    /** How the last swing was left: 1 too early, 2 too late, 3 well. */ public int letWhy;
     private void release(boolean jump) {
-        boolean flying = state == ROPE || state == TOW; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
+        boolean flying = state == ROPE || state == TOW; if (jump && state == ROPE) letWhy = !wantsHold() ? 3 : z > hz + .5f ? 2 : 1; if (flying) { state = AIR; stateT = 0; sinceGround = .3f; if (jump) { vy += 2.4f; float s = V.hyp(vx, vz); if (s > .5f && s < 6) { vx *= 6 / s; vz *= 6 / s; } } tell(LETGO, x, y, z, V.len(vx, vy, vz)); } else if (state == PULL) { state = GROUND; stateT = 0; }
         if (tied instanceof Beast && ((Beast) tied).kind == Level.RAY) ((Beast) tied).act = 0; tied = null; out = false; wantGo = false; braced = false;
     }
 
@@ -169,11 +172,13 @@ public final class World {
             case GROUND: ground(sl); break; case AIR: air(sl); break; case ROPE: swing(sl); break; case HAUL: haul(); break; case CLIMB: climb(); break; case PULL: pull(); break; case TOW: tow(); break;
             case SWEPT: x += V.sin(time * 2) * DT * 2; z -= 5 * DT; y += ((water - 1.2f) - y) * DT * 2; if (stateT > 1.5f) { washes++; if (kit.kin[5] && !birdUsed) { birdUsed = true; help("bird"); hearts++; } back("water"); } break; default:
         }
-        if (state != DONE && state != SWEPT && y < Math.max(L.pit, safeY - 14)) { falls++; if (kit.kin[3] && !armUsed) { armUsed = true; help("arm"); hearts++; } back("fall"); }
+        if (state != DONE && state != SWEPT && y < Math.max(L.pit, safeY - (falling() ? 9 : 14))) { falls++; if (kit.kin[3] && !armUsed) { armUsed = true; help("arm"); hearts++; } back("fall"); }
     }
     private void help(String who) { helped = who; helpedT = 2.5f; }
     /** She gets up first, so that a finger still running does not send her over the same edge again. */ private float upT;
     private void back(String why) { hurt(why, 0, 0, true); upT = 1.1f; x = safeX; y = safeY + .1f; z = safeZ; vx = vy = vz = 0; state = AIR; stateT = 0; under = null; breath = kit.breath; tied = null; out = false; if (tide == IN || tide == SIGNS) hurtT = 2.5f; }
+    /** Nothing below but the deep. */
+    public boolean falling() { return state == AIR && vy < -5 && y < safeY - 1.2f && floor(x, z, y + .3f, .3f) < L.pit; }
     /** Something hits her. */
     public void hurt(String why, float px, float pz, boolean always) {
         if (hurtT > 0 && !always || state == DONE || won) return; hurts++; lastHurt = why; hearts -= why.equals("water") && bites() ? 2 : 1; hurtT = 1.6f; if (kit.ink) { inked = 6; hurtT = 3; tell(INK, x, y + 1, z, 1); } tell(HURT, x, y + 1, z, 1); if (!always) { if (state == ROPE || state == PULL || state == TOW) release(false); float d = Math.max(.1f, V.hyp(px, pz)); float kn = why.equals("thrown") && y > 2.6f ? 1.2f : 5; vx = px / d * kn; vz = pz / d * kn; vy = kn < 5 ? 2.5f : 4.5f; if (state != HAUL && state != CLIMB) { state = AIR; stateT = 0; sinceGround = .3f; } } if (hearts <= 0) { lost = true; aliveT = 0; }
@@ -233,7 +238,7 @@ public final class World {
     private void pull() {
         float[] a = place(tied); if (a == null || !free(tied) && !(tied instanceof Level.Grip)) { release(false); return; } hx = a[0]; hy = a[1]; hz = a[2]; vx *= .8f; vz *= .8f; float f = floor(x, z, y + .5f, .12f); if (f < y - .4f) { release(false); state = AIR; return; } y = f; under = onto; face += V.turn((float) Math.atan2(hx - x, hz - z) - face) * 10 * DT; braced = post() != null; float d = V.len(hx - x, hy - y - 1.2f, hz - z);
         if (tied instanceof Level.Grip) { Level.Grip g = (Level.Grip) tied; g.pull += DT / .8f; if (g.pull >= 1 && !g.used) { g.used = true; if (g.kind == Level.CHAIN || g.kind == Level.LADDER) { if (g.signal >= 0) signal[g.signal] = true; tell(CREAK, hx, hy, hz, 1); release(false); state = GROUND; return; } } }
-        if (tied instanceof Great.Spot) great.pulled((Great.Spot) tied, DT); if (wantGo || d > kit.reach + 3) { release(false); state = GROUND; }
+        if (tied instanceof Great.Spot) great.pulled((Great.Spot) tied, DT); if (wantGo || d > kit.reach + 3 && !grand(tied)) { release(false); state = GROUND; }
         if (tied instanceof Level.Solid) { float sl = V.hyp(stickX, stickZ); if (sl > .2f) { wall = null; move(stickX * 2.6f * DT, stickZ * 2.6f * DT, .4f); vx = stickX * 2.6f; vz = stickZ * 2.6f; } }
     }
     /** The post beside her, if she stands at one. */
