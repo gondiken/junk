@@ -19,6 +19,12 @@ run far.desktop.Shoves 0 120
 P=""; for p in 0 1 2 3; do run far.desktop.Passes $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # No joint more than 15 degrees past its end, no leg or arm held as nobody in 1,242 recordings holds it, no limb through the body, no ball played by somebody who is not there.
 P=""; for p in 0 1 2 3; do run -Dper=15 far.desktop.Bones $p 4 1 & P="$P $!"; done; for p in $P; do wait "$p"; done
+# A referee who knows the laws of the game and nothing of its code, over thousands of attacks.
+P=""; for p in 0 1 2 3; do run far.desktop.Referee $p 4 12 & P="$P $!"; done; for p in $P; do wait "$p"; done
+# No skin stretched, no neck pulled out; nobody runs through anybody.
+P=""; for p in 0 1 2 3; do run far.desktop.Skins $p 16 3 & P="$P $!"; done; for p in $P; do wait "$p"; done
+P=""; for p in 0 1 2 3; do run far.desktop.Through $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
+P=""; for p in 0 1 2 3; do run far.desktop.Handball $p 16 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # Forwards wait onside, defenders keep a line as high as real ones do.
 run far.desktop.Teams 0 1
 # Lines drawn by a shaky finger, and two fingers on the view.

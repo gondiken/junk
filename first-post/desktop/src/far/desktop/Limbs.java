@@ -39,6 +39,7 @@ final class Limbs {
                 float[] s = new float[4];
                 float[][] sole = new float[2][4];
                 for (int i = 0; i < r.n; i++) {
+                    o.sees(r, i, w);
                     o.step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2));
                     steps++;
                     for (int b = 0; b < Body.BONES; b++) {

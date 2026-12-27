@@ -42,6 +42,8 @@ public final class Island {
         float[][] s = {{-0.68f, 0.70f, 0.16f, -0.62f, 0.17f, 0.050f}, {0.70f, 0.62f, 0.16f, 0.55f, 0.13f, 0.062f}, {-0.72f, 0.52f, 0.14f, -0.46f, 0.10f, 0.095f}, {0.62f, 0.78f, 0.16f, 0.60f, 0.21f, 0.045f},
             {-0.55f, 0.82f, 0.18f, -0.55f, 0.17f, 0.036f}, {0.65f, 0.75f, 0.16f, 0.58f, 0.20f, 0.042f}, {-0.72f, 0.58f, 0.16f, -0.55f, 0.12f, 0.040f}, {0.70f, 0.66f, 0.18f, 0.50f, 0.19f, 0.058f},
             {-0.66f, 0.80f, 0.16f, -0.50f, 0.22f, 0.052f}, {0.60f, 0.72f, 0.18f, 0.52f, 0.18f, 0.046f}, {-0.58f, 0.86f, 0.14f, -0.42f, 0.24f, 0.040f}, {0.74f, 0.50f, 0.16f, 0.46f, 0.12f, 0.070f}};
+        // The sun is seen on the side its light comes from.
+        s[id][3] *= 2.0f;
         float l = (float) Math.sqrt(s[id][0] * s[id][0] + s[id][1] * s[id][1] + s[id][2] * s[id][2]);
         sunX = s[id][0] / l; sunY = s[id][1] / l; sunZ = s[id][2] / l; discX = s[id][3]; discY = s[id][4]; discR = s[id][5];
         stars = id == 7 ? 0.9f : 0;
@@ -78,6 +80,7 @@ public final class Island {
         box(9.16f, 5.5f, w, y);
         disc(0, 11, 0.16f, y);
         arc(0, 11, 9.15f, 0.925f, w, y);
+        corners(w, y);
         m.jitter(0.05f).surface(Mesh.GRAIN, 0.4f, 0.5f).color(wood());
         for (int i = -8; i <= 8; i++) {
             float x = i * 4.1f;
@@ -172,6 +175,7 @@ public final class Island {
         box(9.16f, 5.5f, w, y);
         disc(0, 11, 0.16f, y);
         arc(0, 11, 9.15f, 0.925f, w, y);
+        corners(w, y);
         arc2(0, 48, 9.15f, w, y);
         m.sway(0);
     }
@@ -196,6 +200,11 @@ public final class Island {
 
     private void arc(float x, float z, float r, float half, float w, float y) {
         for (int i = 0; i < 16; i++) band(x, z, r, Math.PI / 2 - half + 2 * half * i / 16, Math.PI / 2 - half + 2 * half * (i + 1) / 16, w, y);
+    }
+
+    /** The quarter circles a corner is taken from. */
+    private void corners(float w, float y) {
+        for (int i = 0; i < 6; i++) { double a = Math.PI * i / 12, b = Math.PI * (i + 1) / 12; band(-30, 0, 1, a, b, w * 0.8f, y); band(30, 0, 1, a + Math.PI / 2, b + Math.PI / 2, w * 0.8f, y); }
     }
 
     private void arc2(float x, float z, float r, float w, float y) {
@@ -326,7 +335,11 @@ public final class Island {
         if (shutters) for (int q = -1; q <= 1; q += 2) m.color(shut).surface(Mesh.ROWS, 0.75f, 0.45f).box(x + q * (w * 0.5f + 0.32f), y + 0.06f, z, 0.42f, h + 0.06f, 0.08f);
     }
 
+    /** Where a corner is watched from outside, nothing tall stands between. */
+    private static float low(float x, float z, float s) { return Math.abs(x) > 32 && Math.abs(x) < 49 && z > -8 && z < 20 ? s * 0.45f : s; }
+
     private void tree(float x, float z, float s, int c) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x7A5A48).surface(Mesh.STONE, 0.7f, 0.5f);
         m.tube(8, 0.17f, 0, 0, 0, 0.05f, 1.2f, 0.03f, -0.03f, 2.4f, 0, 0.05f, 3.3f, 0);
@@ -340,12 +353,13 @@ public final class Island {
     }
 
     private void pine(float x, float z, float s, int c, int snow) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x6B4C44).surface(Mesh.STONE, 0.7f, 0.5f).cone(0, 0, 0, 0.22f, 0.05f, 4.6f, 7);
         leaf.at(x, 0, z, yaw, s).sway(0.12f);
         int tiers = 7;
         for (int i = 0; i < tiers; i++) {
-            float u = i / (float) (tiers - 1), y = 0.95f + u * 3.7f, r = 1.55f * (1 - u) + 0.28f;
+            float u = i / (float) (tiers - 1), y = 0.95f + (1 - (float) Math.pow(1 - u, 1.4f)) * 3.7f, r = 1.55f * (1 - u) + 0.28f;
             int k = 9 - i / 2;
             for (int j = 0; j < k; j++) {
                 double t = 2 * Math.PI * (j + (i % 2) * 0.5) / k + leaf.rand(-0.15f, 0.15f);
@@ -624,6 +638,7 @@ public final class Island {
     }
 
     private void palm(float x, float z, float s) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).surface(Mesh.ROWS, 0.5f, 0.6f).color(0xA07A56);
         float px = 0, py = 0;
@@ -759,6 +774,7 @@ public final class Island {
     }
 
     private void cherry(float x, float z, float s) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x5E3F48).surface(Mesh.STONE, 0.7f, 0.5f);
         m.tube(8, 0.18f, 0, 0, 0, 0.18f, 0.9f, 0.05f, -0.05f, 1.8f, 0, 0.12f, 2.6f, 0);
@@ -803,6 +819,7 @@ public final class Island {
     }
 
     private void giant(float x, float z, float s) {
+        if (low(x, z, 1) < 1) x += x > 0 ? 9 : -9;
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).jitter(0.06f).color(0x9A5E44).surface(Mesh.ROWS, 0.85f, 0.22f);
         m.cone(0, -0.2f, 0, 3.0f, 2.05f, 2.4f, 14).cone(0, 2.2f, 0, 2.05f, 1.75f, 9, 14).cone(0, 11.2f, 0, 1.75f, 1.0f, 15, 12);

@@ -100,6 +100,21 @@ public final class Tour {
                 // look:x:z:yaw:pitch:height puts the camera somewhere.
                 case "look": far.game.Checks.look(o.app, f); break;
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
+                // Runs until there is a line to draw.
+                case "ready": for (int k = 0; k < 900 && !far.game.Checks.aiming(o.app); k++) o.run(1 / 60f); break;
+                case "flick": { float[] b = far.game.Checks.ball(o.app).clone(); float k = w / 400f; o.tap(b[0] / k, b[1] / k); break; }
+                case "aim": { float[] b = far.game.Checks.ball(o.app).clone(), e = far.game.Checks.spot(o.app, f[1], f[2]).clone(); float k = w / 400f; o.draw(b[0] / k, b[1] / k, (b[0] + e[0]) / 2 / k, (b[1] + e[1]) / 2 / k, e[0] / k, e[1] / k, f.length > 3 && f[3] > 0); break; }
+                // watch:frames between stills:how many stills:seed plays on as somebody might who does not know the way, for looking at whole attacks; seed -1 knows the way.
+                case "watch": {
+                    java.util.Random r = f[3] < 0 ? null : new java.util.Random((long) f[3]);
+                    for (int k = 0; k < f[2]; k++) {
+                        o.gl.skip = true;
+                        for (int q = 1; q < f[1]; q++) { far.game.Checks.guess(o.app, r); o.app.frame(1 / 60f, o.t); o.t += 1 / 60.0; }
+                        o.gl.skip = false;
+                        o.still(); o.t += 1 / 60.0;
+                    }
+                    break;
+                }
                 case "stray": far.game.Checks.stray(o.app); break;
                 case "saved": System.out.println(o.stored); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;

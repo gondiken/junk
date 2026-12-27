@@ -11,6 +11,7 @@ import java.util.*;
 public final class Checks {
     static int bad;
 
+    private static int taps;
     static void expect(boolean ok, String what) { if (!ok) { bad++; System.out.println("FAIL " + what); } }
 
     static final Platform NONE = new Platform() {
@@ -50,7 +51,7 @@ public final class Checks {
             ends[x.result]++;
             expect(x.result == y.result && x.ballX == y.ballX && x.ballZ == y.ballZ, "same touch, same end: " + k);
             // Whoever goes after a loose ball may be drawn far back.
-            for (Man b : x.men) expect(!Float.isNaN(b.x) && Math.abs(b.x) < 45 && b.z > -8 && (b.z < 62 || Math.hypot(b.x - x.ballX, b.z - x.ballZ) < 4 && b.z < 80), "player stays near the pitch: " + k + " " + b.x + "," + b.z);
+            for (Man b : x.men) expect(!Float.isNaN(b.x) && Math.abs(b.x) < 45 && b.z > -8 && b.z < 97, "player stays near the pitch: " + k + " " + b.x + "," + b.z);
         }
         System.out.println("random touches: goal " + ends[1] + ", saved " + ends[2] + ", cut out " + ends[3] + ", out " + ends[4] + ", received " + ends[5] + ", loose " + ends[6] + ", offside " + ends[7]);
         for (int i = 0; i < Gear.KITS.length; i++) expect(Gear.earned(Gear.KITS[i].at) != null || i == 0, "kit " + i);
@@ -58,6 +59,12 @@ public final class Checks {
 
     static void whole(Move q, String what) {
         Field f = Moves.play(q, q.way, Boots.PLAIN);
+        expect(q.opens, what + " gets as far as something to decide");
+        // The same on film, which is what is seen.
+        Reel r = new Reel();
+        r.open(q, Boots.PLAIN);
+        for (Kick k : q.way) if (r.over < 0) r.strike(k);
+        expect(r.over >= 0 && r.field.result == Field.GOAL, what + " is a goal on film as well");
         expect(f.result == Field.GOAL, what + " can be finished the stored way");
     }
 
@@ -93,6 +100,28 @@ public final class Checks {
 
     /** Draws the first touch of the stored way and keeps the finger down. */
     public static void hold(App a) { Play p = a.play; draw(p, p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)], a.world.cam, false); }
+
+    /** Somebody's quick idea of what to do next, a second and a half after being asked: a ball to a team-mate, more or less ahead of them, or a shot from near. */
+    public static void guess(App a, java.util.Random r) {
+        Play p = a.play;
+        if (p.state != Play.AIM || p.t < 1.2f) return;
+        if (r == null) { p.play(p.parts[p.part].way[Math.min(p.touches(), p.parts[p.part].way.length - 1)]); return; }
+        Field f = p.pre;
+        if (Math.hypot(f.ballX, f.ballZ) < 24 && r.nextInt(5) < 3) { p.play(new Kick(r.nextFloat() * 6 - 3, 0.2f + r.nextFloat() * 1.8f, 0, 0, false, true).snap()); return; }
+        for (int tries = 0; tries < 30; tries++) {
+            Man m = f.men[r.nextInt(f.men.length)];
+            if (!m.ours || m == f.men[f.holder]) continue;
+            float lead = r.nextFloat() * 1.3f;
+            p.play(new Kick(m.x + m.vx * lead, 0, Math.max(1, m.z + m.vz * lead - r.nextFloat() * 2), 0, r.nextInt(3) == 0, false).snap());
+            return;
+        }
+        p.play(new Kick(0, 1, 0, 0, false, true).snap());
+    }
+
+    /** Where the ball, and a place on the pitch, are on the screen. */
+    public static float[] ball(App a) { Play p = a.play; return a.world.cam.project(p.ballX(), p.pre.ballY, p.ballZ()); }
+    public static boolean aiming(App a) { return a.play.state == Play.AIM; }
+    public static float[] spot(App a, float x, float z) { return a.world.cam.project(x, 0, z); }
 
     /** A pass that finds a team-mate with a flag, to see what the linesman makes of it; for pictures. */
     public static void stray(App a) {
@@ -204,9 +233,12 @@ public final class Checks {
                             for (int i = 0; i < 90; i++) p.frame(1 / 60f);
                         }
                     }
+                    // A loose ball won back somewhere else: the stored way ends there, and the view knows nothing of it any more.
+                    int before = hidden;
                     if (k.shot) for (int g = -1; g < 2; g += 2) { s = o.cam.project(g * 3.7f, 1, 0); if (s[0] < 2 || s[0] > w - 2 || s[1] < h * 0.07f) { hidden++; System.out.printf("goal off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); } }
                     s = o.cam.project(k.tx, k.shot ? k.ty : 0, k.shot ? 0 : k.tz);
                     if (s[0] < 4 || s[0] > w - 4 || s[1] < h * 0.09f || s[1] > h) { hidden++; System.out.printf("target off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); }
+                    if (p.f.astray) hidden = before;
                     if (System.getProperty("say") != null) System.out.printf("ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f aims %.2f%n", p.ballX(), p.ballZ(), p.f.holder, o.cam.x, o.cam.y, o.cam.z, o.cam.yaw, o.cam.pitch, p.t);
                     float[] e = draw(p, k, o.cam, true);
                     if (e[0] > 0.3f || e[1] > 0.25f) System.out.println("poor match in " + l + " touch " + at + ": wanted " + k + " from " + p.ballX() + "," + p.ballZ() + " got " + p.lastKick());
@@ -271,6 +303,19 @@ public final class Checks {
                 b = o.cam.project(p.ballX(), 0, p.ballZ());
                 x0 = b[0]; y0 = b[1];
             }
+            // One tap on the ball and the next line goes through the air; one more and it stays on the grass.
+            if (l % 2 == 1 && x0 > 0 && y0 > 0 && x0 < w && y0 < h) {
+                float[] to = o.cam.project(p.ballX() * 0.3f, 0, p.ballZ() * 0.6f).clone(), on = o.cam.project(p.ballX(), p.pre.ballY, p.ballZ()).clone();
+                if (to[0] > 0 && to[1] > 0 && to[0] < w && to[1] < h && Math.hypot(to[0] - on[0], to[1] - on[1]) > 0.12 * span) for (int air = 1; air >= 0; air--) {
+                    p.down(0, on[0], on[1]); p.frame(1 / 60f); p.up(0, on[0] + 2, on[1]);
+                    expect(p.state == Play.AIM, "a tap strikes nothing: move " + l);
+                    p.down(0, on[0], on[1]);
+                    for (int i = 1; i <= 20; i++) p.move(0, on[0] + (to[0] - on[0]) * i / 20, on[1] + (to[1] - on[1]) * i / 20);
+                    p.frame(1 / 60f);
+                    if (p.kick != null && !p.kick.shot) { taps++; expect(p.kick.lift == (air == 1), "a tapped ball goes " + (air == 1 ? "up" : "along the ground") + ": move " + l); }
+                    p.cancel();
+                }
+            }
             boolean shot = r.nextInt(3) == 0;
             float x1, y1;
             if (shot) { b = o.cam.project(r.nextFloat() * 6 - 3, 0.3f + r.nextFloat() * 1.7f, 0); x1 = b[0]; y1 = b[1]; }
@@ -316,6 +361,7 @@ public final class Checks {
         }
         System.out.printf("%d lines drawn by a shaky finger, %d struck, %d played out, %d shots; the end was at most %.1f%% of the width from the finger; %d of them awkward, swinging by at most %.1f%%%n", drawn, struck, flown, shots, worst * 100, hard, swayed * 100);
         expect(swayed < 0.30f, "an awkward line stays near the finger");
+        expect(taps > 20, "taps on the ball were tried: " + taps);
         expect(struck == drawn && flown == drawn, "every line is played");
     }
 

@@ -31,7 +31,7 @@ final class Shoves {
             float deep = 0;
             float[] fall = new float[n];
             for (int i = 0; i < r.n; i++) {
-                for (int w = 0; w < n; w++) { o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); keep(want[w], f, w, b[w]); }
+                for (int w = 0; w < n; w++) { o[w].sees(r, i, w); o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); keep(want[w], f, w, b[w]); }
                 f.overlap(b, before);
                 long t = System.nanoTime();
                 for (int w = 0; w < n; w++) fall[w] = o[w].fall;

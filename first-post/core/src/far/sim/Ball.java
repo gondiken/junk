@@ -10,6 +10,10 @@ public final class Ball {
     public static final float GW = 3.66f, GH = 2.44f, POST = 0.06f;
     /** Depth of the net at the ground and at the bar. */
     public static final float DEEP = 1.9f, DEEP_TOP = 1.0f;
+    /** The painted field: the middle of the touchlines, the goal line at the other end, and half the width of a line. */
+    public static final float SIDE = 30, LONG = 96, PAINT = 0.075f;
+    /** Out of play: the whole of the ball over the whole of a line, on the ground or in the air. The only place where this is decided. */
+    public static boolean out(float x, float z) { return Math.abs(x) > SIDE + PAINT + R || z < -PAINT - R || z > LONG + PAINT + R; }
     public float x, y, z, vx, vy, vz;
     /** How fast the path turns to the left (radians a second), and upward pull as a share of speed; both come from spin. */
     public float turn, rise;
@@ -54,8 +58,11 @@ public final class Ball {
             bounced = fall > 0.9f;
             turn *= 0.6f; rise = 0;
         }
-        if (!in && z <= -R && pz > -R && Math.abs(x) < GW && y < GH) in = true;
-        if (in) net(); else if (z < 0) behind(px, py);
+        // A goal: the whole of the ball over the whole of the line, between the posts at that moment.
+        if (!in && z < -PAINT - R && pz >= -PAINT - R) { float q = (pz + PAINT + R) / (pz - z); if (Math.abs(px + (x - px) * q) < GW && py + (y - py) * q < GH) in = true; }
+        if (in) net(); else if (z < 0) behind(px, py, pz);
+        // The low fence along the sides.
+        if (y < 1.1f && x * vx > 0 && Math.abs(x) > RAIL && Math.abs(px) <= RAIL) { x = Math.signum(x) * RAIL; vx *= -0.35f; vz *= 0.7f; }
     }
 
     /** Against the posts and the bar, judged along the whole step so that a fast ball cannot jump through. */
@@ -114,6 +121,9 @@ public final class Ball {
             float s = Math.signum(x), p = Math.abs(x) - side;
             vx -= s * (150 * p + 9 * Math.max(0, vx * s)) * DT;
             if (vx * s < -0.9f) vx = -0.9f * s;
+            // Taut at the posts, and never far out even at the back.
+            float most = side + Math.min(0.20f, 0.03f - 0.12f * z);
+            if (Math.abs(x) > most) { x = s * most; vx *= -0.1f; }
             soft = 1 - 5 * DT;
         }
         if (y > GH - R) { y = GH - R; vy = Math.min(vy, 0) * 0.5f; soft = 0.8f; }
@@ -123,14 +133,17 @@ public final class Ball {
     }
 
     /** Off the pitch: the outside of the net, and the low fence the crowd leans on. */
-    private void behind(float px, float py) {
+    private void behind(float px, float py, float pz) {
         float w = GW + 0.05f + R;
         if (z > -DEEP && y < GH && Math.abs(px) >= w && Math.abs(x) < w) { x = Math.signum(px) * w; vx *= -0.15f; vz *= 0.6f; vy *= 0.6f; }
         if (z > -DEEP && y < GH + R && py >= GH + R - 0.01f && Math.abs(x) < GW) { y = GH + R; vy *= -0.2f; vx *= 0.9f; vz *= 0.9f; }
+        // From behind, the net holds as well.
+        if (z > -DEEP && z < 0 && vz > 0 && pz <= -DEEP && Math.abs(x) < w && y < GH) { z = -DEEP - 0.01f; vz *= -0.1f; vx *= 0.5f; }
         if (z < -DEEP && z < FENCE && y < 1.1f && vz < 0) { z = FENCE; vz *= -0.35f; vx *= 0.7f; }
     }
 
     public static final float FENCE = -4.45f;
+    private static final float RAIL = 32.62f;
 
     void set(Ball o) { x = o.x; y = o.y; z = o.z; vx = o.vx; vy = o.vy; vz = o.vz; turn = o.turn; rise = o.rise; roll = o.roll; in = o.in; ghost = false; }
 

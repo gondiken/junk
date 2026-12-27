@@ -224,7 +224,7 @@ public final class Motion {
     public void step(Track t, int i, List<Act> acts, int me, float lookX, float lookY, float lookZ) {
         if (fresh) { start(t, i); settle = true; }
         Act now = null;
-        for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
+        for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i < a.off && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
         hurry = 1;
         put[0][5] = put[1][5] = 0;
         // Whoever jumped for a header comes down from it before doing anything else.
@@ -246,6 +246,7 @@ public final class Motion {
         mood(t, i, f);
         record(t, i, f, now);
         soonBall = now != null && now.at > i && now.at - i < 20;
+        onward = now != null && stunt != null && !stunt.down && now != stuntFor && i > stuntAt + 3 && now.at >= i && now.at - i < 14;
         // Whoever lies on the ground gets up when it is time to.
         if (stunt != null && stunt.down && i > stuntAt + 20 && whole >= 1) {
             boolean keeps = stuntFor.kind == Act.DIVE || stuntFor.kind == Act.CATCH;
@@ -273,7 +274,64 @@ public final class Motion {
         // Nobody even means to do what a body cannot.
         if (whole < 0.5f) fit.hold(out);
         meetBall(whole <= 0.02f || stunt != null && stunt.kind == Stunt.SAVE ? now : null, i);
+        clear();
     }
+
+    private final float[] near = new float[9];
+    private final float[][] shy = new float[2][3];
+    private boolean free;
+    private final float[] m3 = new float[9], pt = new float[3];
+
+    /** Where the ball is and soon will be, which hands keep clear of. For everybody but a keeper, and whoever holds it. */
+    public void sees(Reel r, int i, int me) {
+        free = !r.field.men[me].keeper && r.held(i) != me && r.drops(i) != me;
+        for (int j = 0; j < 3; j++) for (int c0 = 0; c0 < 3; c0++) near[j * 3 + c0] = r.ball(i + j * 5, c0);
+    }
+
+    /** Nobody handles the ball: an arm that would come to it is turned away at the shoulder. */
+    private void clear() {
+        for (int s = 0; s < 2; s++) {
+            int l = s * L;
+            float best = 9, px = 0, py = 0, pz = 0, nx = 0, ny = 0, nz = 0, tx = 0, ty = 0, tz = 0;
+            float[] tip = b.rest[Body.FINGERS + s * 2], el = b.rest[l + Body.FARM], sh = b.rest[l + Body.UARM];
+            spot(l + Body.UARM, sh[0], sh[1], sh[2]); float sx = part[0], sy = part[1], sz = part[2];
+            if (free && Math.abs(near[0] - sx) + Math.abs(near[2] - sz) < 9) {
+                spot(l + Body.FARM, el[0], el[1], el[2]); float ex = part[0], ey = part[1], ez = part[2];
+                spot(l + Body.HAND, tip[0], tip[1], tip[2]); float hx = part[0] - ex, hy = part[1] - ey, hz = part[2] - ez, hh = hx * hx + hy * hy + hz * hz;
+                for (int j = 0; j < 9; j += 3) {
+                    float u = clamp(((near[j] - ex) * hx + (near[j + 1] - ey) * hy + (near[j + 2] - ez) * hz) / hh, 0, 1);
+                    float x = ex + hx * u, y = ey + hy * u, z = ez + hz * u, d = dist3(x - near[j], y - near[j + 1], z - near[j + 2]);
+                    if (d < best) { best = d; px = x - sx; py = y - sy; pz = z - sz; nx = x - near[j]; ny = y - near[j + 1]; nz = z - near[j + 2]; }
+                }
+            }
+            if (best < CLEAR) {
+                // Out to its own side, where there is no better way.
+                float d = s == 0 ? 1 : -1, o = 0.5f * k; int c0 = Body.CHEST * 12;
+                nx += out[c0] / k * d * o; ny += out[c0 + 4] / k * d * o; nz += out[c0 + 8] / k * d * o;
+                float a = (CLEAR - best) * 1.25f / ((dist3(nx, ny, nz) + 1e-4f) * Math.max(0.05f, px * px + py * py + pz * pz));
+                tx = (py * nz - pz * ny) * a; ty = (pz * nx - px * nz) * a; tz = (px * ny - py * nx) * a;
+                float big = dist3(tx, ty, tz); if (big > 1.0f) { tx /= big; ty /= big; tz /= big; }
+            }
+            float[] v = shy[s]; float w = best < CLEAR ? 0.35f : 0.10f;
+            v[0] += (tx - v[0]) * w; v[1] += (ty - v[1]) * w; v[2] += (tz - v[2]) * w;
+            float a = dist3(v[0], v[1], v[2]);
+            if (a < 0.003f) continue;
+            float x = v[0] / a, y = v[1] / a, z = v[2] / a, c0 = cos(a), s0 = sin(a), t0 = 1 - c0;
+            m3[0] = c0 + x * x * t0; m3[1] = x * y * t0 - z * s0; m3[2] = x * z * t0 + y * s0;
+            m3[3] = x * y * t0 + z * s0; m3[4] = c0 + y * y * t0; m3[5] = y * z * t0 - x * s0;
+            m3[6] = x * z * t0 - y * s0; m3[7] = y * z * t0 + x * s0; m3[8] = c0 + z * z * t0;
+            for (int j = 0; j < 5; j++) {
+                int o = 12 * (j < 3 ? l + Body.UARM + j : Body.FINGERS + s * 2 + j - 3);
+                for (int q = 0; q < 4; q++) {
+                    pt[0] = out[o + q]; pt[1] = out[o + 4 + q]; pt[2] = out[o + 8 + q];
+                    if (q == 3) { pt[0] -= sx; pt[1] -= sy; pt[2] -= sz; }
+                    for (int y0 = 0; y0 < 3; y0++) out[o + y0 * 4 + q] = m3[y0 * 3] * pt[0] + m3[y0 * 3 + 1] * pt[1] + m3[y0 * 3 + 2] * pt[2] + (q < 3 ? 0 : y0 == 0 ? sx : y0 == 1 ? sy : sz);
+                }
+            }
+        }
+    }
+    private static final float CLEAR = 0.44f;
+    private static float dist3(float x, float y, float z) { return (float) Math.sqrt(x * x + y * y + z * z); }
 
     private final float[] off = new float[3], part = new float[3];
     /**
@@ -376,7 +434,11 @@ public final class Motion {
                 both(0.50f, 0.52f, 0.10f, 1.05f);
                 if (upright(t, i) > 0.012f) leave(t, i, f, t.hip(i), 0.24f);
                 break;
-            case Man.WALL: g[BEND] += 0.10f; g[UP] -= 0.02f * k; both(0.30f, 0.02f, 0.95f, 0.62f); break;
+            case Man.WALL: g[BEND] += 0.10f; g[UP] -= 0.02f * k; both(0.30f, 0.02f, 0.95f, 0.62f);
+                // Up on the toes together as the ball is struck, and off the ground.
+                g[UP] += t.hip(i) * k;
+                if (t.hip(i) > 0.012f) leave(t, i, f, t.hip(i), 0.10f);
+                break;
             case Man.WINGS: { float w = 0.28f * sin(s * 4.2f); g[ROLL] += w * 0.5f; arms(0.05f, 1.50f + w, 0, 0.10f, 0.05f, 1.50f - w, 0, 0.10f); g[NOD] = -0.12f; g[BEND] -= 0.05f; break; }
             case Man.FISTS: { float w = Math.max(0, sin(s * 5.5f)); arms(0.35f + 0.55f * w, 0.55f, -0.35f, 1.95f - 0.35f * w, 0.20f, 0.50f, -0.25f, 1.55f); g[NOD] = -0.1f; break; }
             case Man.SKY: arms(2.75f, 0.12f, 0, 0.12f, 2.75f, 0.12f, 0, 0.12f); g[NOD] = -0.55f; g[BEND] -= 0.10f; break;
@@ -994,9 +1056,10 @@ public final class Motion {
             float x = stuntX + rx * cos(stuntWay) - rz * sin(stuntWay) + miss[0] * q + over[0] * e, z = stuntZ + rx * sin(stuntWay) + rz * cos(stuntWay) + miss[2] * q + over[1] * e;
             float y = hipY + moment[1] * leg() + miss[1] * before * before * (1 - ease(0, 14, n)) * (rising ? 0 : 1);
             // From the plan's own attitude into it, and out of it once on the feet again.
-            if (end && !(stunt.down && !rising)) {
+            boolean off = !rising && stuntFor != null && i >= stuntFor.off || !rising && onward;
+            if (off || end && !(stunt.down && !rising)) {
                 if (!leaving) { leaving = true; shiftX = x - t.x(i); shiftZ = z - t.z(i); }
-                w = Math.max(0, w - 1 / 16f);
+                w = Math.max(0, w - (onward ? 1 / 9f : 1 / 16f));
             } else { leaving = false; w = Math.min(1, w + (stunt.hit < 8 ? 0.20f : 0.13f)); }
             whole = w;
             build(way, x, y, z, w * w * (3 - 2 * w), t, i);
@@ -1008,6 +1071,8 @@ public final class Motion {
         drawnAt[0] = (p[Body.THIGH][0] + p[Body.THIGH + L][0]) / 2; drawnAt[1] = (p[Body.THIGH][1] + p[Body.THIGH + L][1]) / 2; drawnAt[2] = (p[Body.THIGH][2] + p[Body.THIGH + L][2]) / 2;
     }
     private boolean leaving, soonBall;
+    /** The next touch comes before this movement is over: straight out of it. */
+    private boolean onward;
 
     private void move(float x, float y, float z) {
         for (int j = 0; j < Body.BONES; j++) { p[j][0] += x; p[j][1] += y; p[j][2] += z; }

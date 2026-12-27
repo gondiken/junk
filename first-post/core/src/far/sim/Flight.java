@@ -114,7 +114,7 @@ public final class Flight {
             if (wood && frame < 0) frame = n;
             if (goal < 0 && out < 0) {
                 if (b.in) goal = n;
-                else if (b.z < -R || Math.abs(b.x) > 31.5f || b.z > 60) out = n;
+                else if (Ball.out(b.x, b.z)) out = n;
             }
             if (end < 0 && ((b.x - x0) * dx + (b.z - z0) * dz >= len - (shot ? 0.02f : 0.05f) || goal >= 0 || out >= 0 || frame >= 0)) end = n;
             n++;

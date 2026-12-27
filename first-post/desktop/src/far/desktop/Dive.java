@@ -55,7 +55,7 @@ final class Dive {
         for (int i = 0, n = 0; n < count && i < r.n; i++) {
             o.begin(1 / 60f);
             float bx = r.ball(i, 0), by = r.ball(i, 1), bz = r.ball(i, 2);
-            for (int k = 0; k < q.length; k++) q[k].step(r.who[k], i, r.acts, k, bx, by, bz);
+            for (int k = 0; k < q.length; k++) { q[k].sees(r, i, k); q[k].step(r.who[k], i, r.acts, k, bx, by, bz); }
             for (int k = 0; k < q.length; k++) falls[k] = q[k].fall;
             flesh.step(bones, falls);
             int has = r.held(i);
