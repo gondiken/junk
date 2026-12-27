@@ -57,7 +57,7 @@ final class Look {
         + " for(int i=0;i<int(uCount);i++){vec3 d=uO[i].xyz-vP;float l=length(d),r=uO[i].w;if(l>r*1.02&&l<r*3.){float k=max(0.,dot(n,d)/l);ao*=1.-.75*k*r*r/(l*l);}}\n"
         + " float s=shade(),nl=dot(n,KD);\n"
         + " vec3 soft=sqrt(c+.004)*c;\n"
-        + " float w=.22;vec3 lit=c*max(nl,0.)*s+soft*max(0.,(nl+w)/(1.+w)-max(nl,0.))*(.35+.65*s)*.9;\n"
+        + " float w=.14;vec3 lit=c*max(nl,0.)*s+soft*max(0.,(nl+w)/(1.+w)-max(nl,0.))*(.25+.75*s)*.8;\n"
         + " vec3 o=lit*uKey.rgb*uKey.w;\n"
         + " o+=c*ao*(uAir.rgb*(.55+.45*dot(n,vec3(.5,-.1,-.85)))+uAir2.rgb*max(0.,dot(n,vec3(.72,.1,-.68)))*.6+vec3(1.,.72,.45)*max(0.,dot(n,vec3(.55,.62,.56)))*1.1+vec3(.4,.75,1.)*max(0.,dot(n,vec3(-.75,.2,.62)))*.7);\n"
         // what the shine mirrors: the big window, a second one behind, two strips, the coloured walls

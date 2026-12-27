@@ -34,14 +34,18 @@ public final class Stage {
     public final float[] view = new float[16], light = new float[16]; private final float[] eye = {0, .35f, -13.2f}, aim = {0, .2f, 0};
     public float shakeX, shakeY, zoom = 1, panX, panY, clock;
     /** The colours of the wall: corners, ring, middle (as shown), and of the air (as light). */
-    public final float[] dark = {.42f, .02f, .20f, .05f}, mid = {.72f, .16f, .36f, 0}, bright = {.86f, .34f, .52f, 0}, air = {.62f, .16f, .30f, 0}, side = {1.5f, .55f, .95f, 0}; public int pattern = 0;
-    public float key = 3.1f;
+    public final float[] dark = {.54f, 0, .21f, .05f}, mid = {.74f, .17f, .37f, 0}, bright = {.87f, .38f, .55f, 0}, air = {.26f, .10f, .13f, 0}, side = {.95f, .36f, .55f, 0}; public int pattern = 0;
+    public float key = 3.5f;
 
     public Stage(Files f) {
         files = f; ByteBuffer b = ByteBuffer.wrap(f.file("fruit.bin")).order(ByteOrder.LITTLE_ENDIAN); int c = b.getInt(); pageNames.add("parts");
         for (int i = 0; i < c; i++) {
-            byte[] s = new byte[b.get()]; b.get(s); String name = new String(s); int nv = b.getInt(), nf = b.getInt(); float[] v = new float[nv * F]; short[] t = new short[nf];
-            b.asFloatBuffer().get(v); b.position(b.position() + nv * F * 4); b.asShortBuffer().get(t); b.position(b.position() + nf * 2);
+            byte[] s = new byte[b.get()]; b.get(s); String name = new String(s); int nv = b.getInt(), nf = b.getInt(); float big = b.getFloat() / 32767; float[] v = new float[nv * F]; short[] t = new short[nf];
+            for (int k = 0; k < v.length; k += F) {
+                for (int j = 0; j < 3; j++) v[k + j] = b.getShort() * big; for (int j = 3; j < 9; j++) v[k + j] = b.get() / 127f; for (int j = 9; j < 11; j++) v[k + j] = (b.getShort() & 0xffff) / 65535f;
+                int g = b.get() & 255; v[k + 11] = (g & 127) / 127f; if (g > 127) for (int j = 6; j < 9; j++) v[k + j] *= 2; v[k + 12] = (b.get() & 255) / 127f;
+            }
+            b.asShortBuffer().get(t); b.position(b.position() + nf * 2);
             int page = 0; if (name.startsWith("head-")) { page = pageNames.size(); pageNames.add(name); } shapes.put(name, new Shape(name, v, t, page));
         }
     }

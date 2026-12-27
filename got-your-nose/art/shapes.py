@@ -204,7 +204,7 @@ class Mesh:
         k.setdefault('sway', (lambda U, V: V ** 1.5 * swing) if swing else None)
         return self.patch(shape, colour, height, grid=grid, tex=tex, flip=out < 0, **k)
 
-    def leaf(self, at, along, up, length, width, colour, curl=.25, wave=.03, lobes=0, seed=0, grid=(7, 14), tex=(48, 96), swing=.6, tip=.75, height=None, **k):
+    def leaf(self, at, along, up, length, width, colour, curl=.25, wave=.03, lobes=0, seed=0, grid=(7, 14), tex=(48, 96), swing=.6, tip=.75, height=None, at_sway=None, **k):
         d = A(along, float)
         d /= np.linalg.norm(d)
         u = A(up, float)
@@ -218,4 +218,5 @@ class Mesh:
             lift = -curl * length * V * V + .22 * w * np.abs(q) + wave * np.sin(V * 16 + seed + (q > 0) * 3) * q * q
             return A(at, float) + d * (length * V)[..., None] + s * (w * q)[..., None] + u * lift[..., None]
         vein = height or (lambda U, V, P: .012 * np.exp(-((U - .5) * 22) ** 2) + .004 * np.sin((V * 9 - np.abs(U - .5) * 5) * TAU))
-        return self.patch(shape, colour, vein, grid=grid, tex=tex, relief=False, sway=lambda U, V: V ** 1.5 * swing, **k)
+        return self.patch(shape, colour, vein, grid=grid, tex=tex, relief=False,
+                          sway=(lambda U, V: U * 0 + at_sway) if at_sway else lambda U, V: V ** 1.5 * swing, **k)
