@@ -175,7 +175,7 @@ public final class Paint {
     private final Lines rimLines = new Lines(); private static final int[] HERS = {0xf3e9d2, 0x0d0f1c}, HERS2 = {0xf3e9d2, 0xff3b2e, 0xd7f23a, 0x35e0d2}, BEASTS = {0xf3e9d2, 0xff3b2e, 0xff9a5a}, FOLKS = {0xf3e9d2, 0x0d0f1c, 0x0d0f1c};
     private void outlines() {
         rimLines.clear(); float s = w / 540f; for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rims.get(k); if (l.isEmpty()) continue; float t = Math.max(stir[k], glitch), dx = (here[k * 2] - then[k * 2]) / s, dy = (here[k * 2 + 1] - then[k * 2 + 1]) / s; if (Math.abs(dx) + Math.abs(dy) > 90) continue;
-            rim.draw(rimLines, l, s, (k == 1 ? 2.2f + 3.4f * t : 2 + 2 * t) * rimWidth, k == 0 ? t > .5f ? HERS2 : HERS : k == 1 ? BEASTS : FOLKS, tick + k * 1000, k == 1 ? 2.5f + 4 * t : 1.8f + 2.4f * t, 1 + (int) (2.4f * t), k == 1 ? .55f - .2f * t : .45f - .1f * t, t > .4f ? 6 * t * ((tick & 1) == 0 ? 1 : .3f) : 0, dx, dy); }
+            float near = k == 0 && her[2] > 0 ? V.clamp(4.4f / her[2], .5f, 1) : 1; rim.draw(rimLines, l, s, (k == 1 ? 2.4f + 3.4f * t : (2.3f + 2 * t) * near) * rimWidth, k == 0 ? t > .5f ? HERS2 : HERS : k == 1 ? BEASTS : FOLKS, tick + k * 1000, k == 1 ? 2.2f + 4 * t : (1.1f + 2.4f * t) * near, 1 + (int) (2.4f * t), k == 1 ? .6f - .25f * t : .55f - .2f * t, t > .4f ? 6 * t * ((tick & 1) == 0 ? 1 : .3f) : 0, dx, dy); }
     }
     private void lines(Lines l, P p, int tex, int vw, int vh) { if (l.n == 0) return; int b = l.send(g); g.depth(false, false); g.use(p.p); g.set4(p.scr, 2f / w, 2f / h, 1f / vw, 1f / vh); g.bindTexture(0, tex); g.bind(b, Lines.KIND, 0, false); g.triangles(0, l.n / Lines.F); }
     /** Height of the bed of the sea; the same sum as in the shader. */
