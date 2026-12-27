@@ -1,0 +1,18 @@
+name 
+|. o .!. . . .=.|
+|c . P X . s . p|
+|. .-. l . t s .|
+|.+s . . . .!. a|
+|V1. s . Z . .!.|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard d 4,3,-1,11 4,6,1,9
+then 4,5,-1,6 4,4,-1,8
+dog 3,3,1,0
+guard b1z 2,2,1,0
+guard b1z 1,6,1,0
+cam 1 0 1 3 0 16
+d 2 0 4 0 4 1
+look 0 1
+par 152

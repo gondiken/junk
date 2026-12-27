@@ -35,6 +35,7 @@ public final class App implements Play.Host {
     public Kit kit() { return kit; }
     public boolean busy() { return false; }
     public void leave() { play = null; go(job >= 0 && save.done(0, levels.count()) > 0 ? JOBS : HOME); }
+    boolean thinking() { return coach != null && coach.asking(); }
     public void idea(Play q) { coach.idea(q); }
     public void done(Play q) {
         age = 0; sound.scene(Sound.WON, tune()); int m = 1 | (q.gold ? 2 : 0) | (q.time <= q.par ? 4 : 0); if (job >= 0) { save.marks[job] |= m; if (save.best[job] == 0 || q.time < save.best[job]) save.best[job] = q.time; } else if (endless >= 0 && endless == save.endless) { save.stars += Integer.bitCount(m); save.endless++; } got = m; keep(); sound.event(204, 0);
@@ -88,12 +89,14 @@ public final class App implements Play.Host {
     private void button(int b) {
         sound.event(206, 0); p.tick(.3f); if (b >= JOB) { int n = b - JOB; if (save.open(n)) start(n); return; }
         switch (b) {
-            case GO_ON: start(save.next(levels.count())); break; case ALL_JOBS: go(JOBS); break; case ENDLESS: if (endlessOpen()) startEndless(save.endless); break; case GUARDING: if (endlessOpen()) { guarding = new Guarding(this, save.guard); page = GUARD; age = 0; job = endless = -1; music(); } break; case SETUP: go(SETTINGS); break; case BACK: goBack(); break; case LIST: play = null; go(endless >= 0 ? HOME : JOBS); break;
+            case GO_ON: start(save.next(levels.count())); break; case ALL_JOBS: go(JOBS); break; case ENDLESS: if (endlessOpen()) startEndless(save.endless); break; case GUARDING: if (guardOpen()) { guarding = new Guarding(this, save.guard); page = GUARD; age = 0; job = endless = -1; music(); } break; case SETUP: go(SETTINGS); break; case BACK: goBack(); break; case LIST: play = null; go(endless >= 0 ? HOME : JOBS); break;
             case NEXT: next(); break; case AGAIN: { Play q = play; if (q != null) { q.again(); music(); } break; }
             case SOUND: save.sound = !save.sound; sound.on(save.sound, save.music); keep(); break; case MUSIC: save.music = !save.music; sound.on(save.sound, save.music); keep(); break; case COACH: save.coach = !save.coach; if (save.coach) save.met = 0; keep(); break; case STORY: { int d = 0, c = 0; int[] q = new int[Stage.ALL]; for (int h = 0; h < 8; h++) { if ((save.cards >> h & 1) == 1) for (int i : Stage.before(h)) q[c++] = i; if ((save.cards >> 8 + h & 1) == 1) for (int i : Stage.after(h)) q[c++] = i; } if (c == 0) for (int i : Stage.before(0)) q[c++] = i; tell(java.util.Arrays.copyOf(q, c), new Runnable() { public void run() { go(SETTINGS); } }); break; } case WHO: go(CREDITS); scroll = 0; break; default:
         }
     }
-    private boolean endlessOpen() { return save.done(0, 6) >= 3; }
+    private boolean guardOpen() { return save.done(0, 6) >= 3; }
+    /** Endless jobs come once the first house is done, so that what is in them has been met. */
+    private boolean endlessOpen() { return save.done(0, 6) >= 6; }
     void guarded(int stars) { save.guardStars += stars; save.guard++; keep(); }
     void home() { guarding = null; go(HOME); }
     private String[] museums; /** The museums found beforehand. */ String[] guards() { if (museums == null) try { museums = new String(p.file("guard.txt"), "UTF-8").trim().split("\n\n"); } catch (java.io.UnsupportedEncodingException e) { throw new IllegalStateException(e); } return museums; }
@@ -119,7 +122,7 @@ public final class App implements Play.Host {
             if (page == WAIT) { ui.band(a, ui.h); bright("Mr. Sterling is buying", W / 2, a + 260 * u, 64, .5f); bright("another house" + "...".substring(0, 1 + (int) (age * 2) % 3), W / 2, a + 340 * u, 64, .5f); ui.spot(BACK, 0, a + 500 * u, W, 200 * u); bright("back", W / 2, a + 600 * u, 56, .5f); return; }
             band4(a, new float[]{m, a + 26 * u, W - m * 2, 238 * u}, a + 280 * u); band4(a + 280 * u, new float[]{m, a + 298 * u, half, 212 * u, m * 2 + half, a + 298 * u, half, 212 * u}, a + 526 * u); band4(a + 526 * u, new float[]{m, a + 544 * u, half, 130 * u, m * 2 + half, a + 544 * u, half, 130 * u}, ui.h); ui.holes(a + 6 * u, .16f); ui.holes(foot - 34 * u, .16f);
             pen.ink(Pen.INK, 1).text(fin ? "All jobs done!" : levels.houses.get(hs).name, m + 40 * u, a + 62 * u, 50 * u, 0); pen.ink(Pen.RED, 1).text(s0(fin, all), m + 40 * u, a + 140 * u, 92 * u, 0); pen.ink(Pen.INK, .75f).text(fin ? save.stars(0, all) + " of " + all * 3 + " stars" : (n + 1) + ". " + levels.name(n), m + 42 * u, a + 224 * u, 46 * u, 0); float pu = V.sin(age * 4); pen.ink(Pen.RED, 1).ring(m + 40 * u + half0(s0(fin, all)), a + 138 * u, 40 * u + half0(s0(fin, all)) + pu * 5 * u, 58 * u + pu * 3 * u, 8 * u, 1, 7); ui.spot(fin ? ALL_JOBS : GO_ON, m, a + 26 * u, W - m * 2, 238 * u);
-            two(m, a + 298 * u, half, "Endless jobs", eo ? "job " + (save.endless + 1) : "after 3 jobs", eo, ENDLESS, 212); two(m * 2 + half, a + 298 * u, half, "You're the guard", eo ? "night " + (save.guard + 1) : "after 3 jobs", eo, GUARDING, 212);
+            two(m, a + 298 * u, half, "Endless jobs", eo ? "job " + (save.endless + 1) : "after job 6", eo, ENDLESS, 212); two(m * 2 + half, a + 298 * u, half, "You're the guard", guardOpen() ? "night " + (save.guard + 1) : "after 3 jobs", guardOpen(), GUARDING, 212);
             pen.ink(Pen.INK, 1).text("All jobs", m + half / 2, a + 612 * u, 60 * u, .5f); ui.spot(ALL_JOBS, m, a + 544 * u, half, 130 * u); pen.text("Settings", m * 2 + half * 1.5f, a + 612 * u, 60 * u, .5f); ui.spot(SETUP, m * 2 + half, a + 544 * u, half, 130 * u); return;
         }
         float head = top + 150 * u; view(6, head, h, 0); ray.begin();
@@ -150,7 +153,7 @@ public final class App implements Play.Host {
     private void results() {
         float u = ui.u, W = w - 90 * u, H = 860 * u, x = 45 * u, y = (h - H) / 2 - 60 * u, in = V.step(0, .3f, age); y += (1 - in) * 300 * u; Play q = play; pen.ink(Ui.FILM, .35f * in).box(0, 0, w, h); pen.ink(0xF4F9F7, in).box(x, y, W, H); pen.ink(Pen.INK, in).line(9 * u, 2, x, y, x + W, y - 4 * u, x + W + 3, y + H, x, y + H + 3, x, y - 6 * u);
         ui.clear(); pen.ink(Pen.RED, in).text("Out and away!", w / 2f, y + 105 * u, 118 * u, .5f, -.03f); int golds = 0, mine = 0; State s = q.night.at(q.night.end() + 1); for (Job.Loot l : q.j.loots) if (!l.main) { golds++; if (s.loot(l.id) >= 100) mine++; }
-        String[] a = {"You got what you came for", golds == 0 ? "No gold left behind" : "Gold: " + mine + " of " + golds, "In " + secs(q.time) + " (star: " + secs(q.par) + " or less)"}; for (int i = 0; i < 3; i++) { float t = V.clamp((age - .3f - i * .28f) * 4, 0, 1); boolean on = (got >> i & 1) == 1; float yy = y + (245 + i * 105) * u; ui.star(x + 95 * u, yy, (on ? 38 : 32) * u * (on ? 1.5f - .5f * t : 1) * Math.max(.01f, t), on, on ? 0xF6B800 : 0x9FB0BE, t); pen.ink(on ? Pen.INK : 0x7A8A9A, t).text(a[i], x + 165 * u, yy, 54 * u, 0); }
+        String[] a = {"You got what you came for", golds == 0 ? "Nothing left behind" : "Gold: " + mine + " of " + golds, q.helped ? "Time: only for plans of your own" : "In " + secs(q.time) + " (star: " + secs(q.par) + " or less)"}; for (int i = 0; i < 3; i++) { float t = V.clamp((age - .3f - i * .28f) * 4, 0, 1); boolean on = (got >> i & 1) == 1; float yy = y + (245 + i * 105) * u; ui.star(x + 95 * u, yy, (on ? 38 : 32) * u * (on ? 1.5f - .5f * t : 1) * Math.max(.01f, t), on, on ? 0xF6B800 : 0x9FB0BE, t); pen.ink(on ? Pen.INK : 0x7A8A9A, t).text(a[i], x + 165 * u, yy, 54 * u, 0); }
         if (job >= 0 && Integer.bitCount(got) < 3) pen.ink(0x7A8A9A, 1).text("You can fix the plan and try for more.", w / 2f, y + 545 * u, 42 * u, .5f); float by = y + 590 * u; boolean full = Integer.bitCount(got) == 3; note(AGAIN, x + 40 * u, by, W / 2 - 60 * u, 110 * u, "better plan", Pen.INK, 5); note(LIST, x + W / 2 + 20 * u, by, W / 2 - 60 * u, 110 * u, endless >= 0 ? "home" : "all jobs", Pen.INK, 5); note(NEXT, x + 40 * u, by + 128 * u, W - 80 * u, 120 * u, "next job", Pen.RED, 9);
     }
     private void note(int id, float x, float y, float ww, float hh, String s, int ink, float t) { pen.ink(ink, 1).line(t * ui.u, 1.5f, x, y, x + ww, y - 2, x + ww + 2, y + hh, x, y + hh + 2, x, y - 4).text(s, x + ww / 2, y + hh / 2 + 2, (ink == Pen.RED ? 74 : 56) * ui.u, .5f); ui.spot(id, x, y, ww, hh); }

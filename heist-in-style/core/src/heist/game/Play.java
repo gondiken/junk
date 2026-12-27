@@ -11,7 +11,7 @@ final class Play {
     interface Host { void sound(int event, float pan); void done(Play p); void leave(); void idea(Play p); Kit kit(); boolean busy(); }
 
     final Job j; final Night night; final Scene sc; final Host host; final String title; int mode = PLAN; int who; float now, hold; private float bustT, filmV = 1, wob, clock, freeze; private int lastTick; int par;
-    private final ArrayList<String[]> undo = new ArrayList<String[]>(); float zoom, cx, cy, fit; private float tx, ty; boolean placed;
+    /** Plans before a change, with who it was at the end, or -1 for all of them. */ private final ArrayList<String[]> undo = new ArrayList<String[]>(); float zoom, cx, cy, fit; private float tx, ty; boolean placed;
     /** Pictures of the gang for the buttons, and of the loot. */ private final Actor[] face; Coach coach; /** Whether the rest of a won film may be cut. */ boolean won; int stars; private float wx, wy;
     // fingers
     private int main = -1, second = -1; private float mx, my, sx0, sy0, ox, oy, pinch; private boolean drawing, moved, scrub, panning, changed; private int cell = -1; private float still; private String word = ""; private float wordT, wordX, wordY; private int wordInk;
@@ -25,7 +25,8 @@ final class Play {
     private int end(int k) { return night.end(k); }
     String[] texts() { String[] t = new String[night.plan.length]; for (int i = 0; i < t.length; i++) t[i] = night.plan[i].text(); return t; }
     void texts(String[] t) { for (int i = 0; i < t.length; i++) night.plan[i].set(Plan.read(t[i])); night.changed(0); }
-    private void remember(String[] old) { String[] t = texts(); boolean same = true; for (int i = 0; i < t.length; i++) same &= t[i].equals(old[i]); if (same) return; undo.add(old); if (undo.size() > 80) undo.remove(0); }
+    private void remember(String[] old) { String[] t = texts(); boolean same = true; for (int i = 0; i < t.length; i++) same &= t[i].equals(old[i]); if (same) return; remember(old, who); }
+    private void remember(String[] old, int k) { String[] o = java.util.Arrays.copyOf(old, old.length + 1); o[old.length] = "" + k; undo.add(o); if (undo.size() > 80) undo.remove(0); }
 
     // ---- the picture ----------------------------------------------------------------------------------------------------------
     float headY(Ui ui) { return ui.top + 132 * ui.u; }
@@ -37,11 +38,11 @@ final class Play {
         if (!placed) { zoom = Math.max(fit, Math.min(ui.w / 7.6f, fit * 1.0f)); cx = fx; cy = fy; placed = true; }
         zoom = V.clamp(zoom, fit, Math.max(fit, ui.w / 3.4f)); float hw = ui.w / 2 / zoom, hh = (b - a) / 2 / zoom, sw = w / 2, sh = h / 2; cx = sw <= hw + .01f ? fx : V.clamp(cx, fx - sw + hw, fx + sw - hw); cy = sh <= hh + .01f ? fy : V.clamp(cy, fy - sh + hh, fy + sh - hh); shift = oy / zoom;
     }
-    private float shift; /** The finger rests, so a longer way round will do too. */ private boolean far; /** Times caught while planning. */ int busts; /** Whether time was moved by hand. */ private boolean pulled;
+    private float shift; /** The finger rests, so a longer way round will do too. */ private boolean far; /** Times caught while planning. */ int busts; /** Whether some of the plan was drawn by the game. */ boolean helped;
 
     void frame(Ui ui, Xray r, Pen p, float dt) {
         ui.clear(); ui0 = ui; clock += dt; calm += dt; eye = r; place(ui, dt); step(ui, dt); int t = (int) now; float f = now - t; State s = night.at(t), n = night.at(t + 1); if (s.caught() >= 0) { n = s; f = 0; }
-        r.zoom = zoom; r.cx = cx; r.cy = cy + shift; r.yaw = .297f; r.grey = 0; r.begin(); sc.draw(r, s, n, f, dt, mode == FILM || mode == END); if (watch == null) faces(ui, r, dt); r.end(); if (watch != null && mode != FILM && mode != END) return;
+        r.zoom = zoom; r.cx = cx; r.cy = cy + shift; r.yaw = .297f; r.grey = 0; sc.depth = (panelY(ui) - r.sy(sc.width() / 2, 0, 0)) / zoom - .1f; r.begin(); sc.draw(r, s, n, f, dt, mode == FILM || mode == END); if (watch == null) faces(ui, r, dt); r.end(); if (watch != null && mode != FILM && mode != END) return;
         sc.light(r, p, s, n, f, mode == END ? .4f : 1); over(ui, r, p, s, n, f); panel(ui, r, p, s); p.flush();
     }
     // the gang's heads in the windows of the film
@@ -103,7 +104,7 @@ final class Play {
     private int endCell() { return night.at(end(who)).thief(who, State.AT); }
 
     private void begin(int k, float x, float y) {
-        who = k; before = texts(); drawing = true; changed = false; cell = -1; still = 0; stuckAt = -1; back = -1; int e = end(k); if (now < e && (coming >= e || now > e - 2)) run(e); coming = -1; if (now > e && !pulled) { now = e; lastTick = (int) now; } pulled = false; int t = (int) now;
+        who = k; before = texts(); drawing = true; changed = false; cell = -1; still = 0; stuckAt = -1; back = -1; int e = end(k); if (now < e && (coming >= e || now > e - 2)) run(e); coming = -1; if (now > e) { now = e; lastTick = (int) now; } int t = (int) now;
         if (t < e) { if (t > 0 || now > 0) { night.cut(k, t); if (night.plan[k].n > 0 || t > 0) { int z = end(k); if (z < t) night.plan[k].add(Plan.WAIT, t - z); night.changed(0); } changed = false; } else { night.plan[k].clear(); night.changed(0); } }
         else if (t > e) { night.plan[k].add(Plan.WAIT, t - e); night.changed(0); lastTick = Math.min(lastTick, (int) now); if (!check(e)) return; }
         lastTick = Math.min(lastTick, (int) now); host.sound(200, 0);
@@ -120,7 +121,7 @@ final class Play {
     private void add(int[] w) { int from = end(who); for (int n : w) night.plan[who].add(Plan.GO, n); night.changed(from - 1); changed = true; still = 0; check(from - 1); }
     private Xray eye; private Ui ui0; private float owed, calm, rx, ry;
     private void waiting(float dt, int goal) {
-        if (now < goal - .01f || main < 0) return; State s = night.at(goal); if (moved && cell >= 0 && s.thief(who, State.AT) != cell) return; if (calm < .14f) return; still += dt; if (still < .18f) return; owed += dt * (still < 1.6f ? 6 : still < 3.5f ? 12 : 22); int k = (int) owed; owed -= k; if (k > 0) { night.plan[who].add(Plan.WAIT, k); night.changed(goal - 1); changed = true; if (end(who) > 2200) return; check(goal - 1); }
+        if (now < goal - .01f || main < 0) return; State s = night.at(goal); if (moved && cell >= 0 && s.thief(who, State.AT) != cell) return; if (calm < .14f) return; still += dt; if (still < .18f) return; if (still < .18f + dt * 1.5f && s.stolen() < j.loots.size()) { int[] o = options(); if (o.length == 1 && o[0] < Plan.BAIT && o[0] < 1000) { int q = j.things.get(o[0]).kind; if (q == Job.STAND || q == Job.SAFE) { use(o[0]); coming = -1; still = -.4f; return; } } } owed += dt * (still < 1.6f ? 6 : still < 3.5f ? 12 : 22); int k = (int) owed; owed -= k; if (k > 0) { night.plan[who].add(Plan.WAIT, k); night.changed(goal - 1); changed = true; if (end(who) > 2200) return; check(goal - 1); }
     }
     /** What a thief could use where they are now: up to four. */
     int[] options() { State s = night.at(end(who)); int at = s.thief(who, State.AT), n = 0; int[] o = new int[6]; if (s.caught() >= 0 || s.thief(who, State.RIDE) >= 0) return new int[0]; for (int i = 0; i < j.keys.size() && n < 6; i++) if (can(s, Plan.KEY + i, at)) o[n++] = Plan.KEY + i; if (at < j.cells && j.thing[at] >= 0 && n < 6 && can(s, j.thing[at], at) && s.thief(who, State.HIDE) == 0 && s.thief(who, State.PHONE) < 0) o[n++] = j.thing[at]; for (int g = 0; g < j.guards.size() && n < 6; g++) if (j.guards.get(g).kind == Job.PORTER && can(s, Plan.RIDE + g, at)) o[n++] = Plan.RIDE + g; if (n < 6 && s.thief(who, State.BAIT) > 0 && at < j.cells) o[n++] = Plan.BAIT; return java.util.Arrays.copyOf(o, n); }
@@ -130,12 +131,12 @@ final class Play {
 
     // ---- fingers ------------------------------------------------------------------------------------------------------------------
     void down(Ui ui, Xray r, int id, float x, float y) {
-        if (mode == BUST) return; if (mode == FILM) { if (night.at((int) now).caught() < 0) filmV = filmV > 3 ? 1.6f : filmV * 2.6f; return; } if (mode != PLAN) return;
+        if (mode == BUST) return; if (mode == FILM) { if (night.at((int) now).caught() < 0) filmV = filmV > 2 ? 1.1f : 2.9f; return; } if (mode != PLAN) return;
         if (main >= 0) { if (second < 0 && !scrub) { second = id; ox = x; oy = y; pinch = V.hyp(x - mx, y - my); if (drawing) finish(false); drawing = false; panning = true; } return; }
         main = id; mx = sx0 = x; my = sy0 = y; moved = scrub = panning = drawing = false; int h = ui.hit(x, y); press = h;
         if (h == B_STRIP) { scrub = true; coming = back = -1; pull(ui, x); return; } if (h >= 0) return; if (y > panelY(ui) || y < headY(ui)) { press = -2; return; }
         // a thief under the finger?
-        int best = -1; float bd = 1; for (int k = 0; k < j.crew.length; k++) { Actor a = sc.cast.thief[k]; float dx = r.sx(a.x, a.y, a.z) - x, dy = r.sy(a.x, a.y + .85f * a.size, a.z) - y; float d = V.hyp(dx / Math.max(70 * ui.u, zoom * .52f), dy / Math.max(120 * ui.u, zoom * 1.05f)); if (k == who) d *= .55f; if (d < bd) { bd = d; best = k; } }
+        int best = -1; float bd = 1; for (int k = 0; k < j.crew.length; k++) { Actor a = sc.cast.thief[k]; float dx = r.sx(a.x, a.y, a.z) - x, dy = r.sy(a.x, a.y + .85f * a.size, a.z) - y; float d = V.hyp(dx / Math.max(92 * ui.u, zoom * .60f), dy / Math.max(150 * ui.u, zoom * 1.15f)); if (k == who) d *= .55f; if (d < bd) { bd = d; best = k; } }
         if (best >= 0) { begin(best, x, y); grab = 0; } else panning = true;
     }
     private int press = -1;
@@ -147,23 +148,23 @@ final class Play {
     }
     void up(Ui ui, Xray r, int id, float x, float y) {
         if (id == second) { second = -1; pinch = 0; return; } if (id != main) return; main = -1; second = -1; if (scrub) { scrub = false; return; }
-        if (drawing) { finish(true); return; } if (press >= 0) { if (ui.hit(x, y) == press) button(ui, press); return; } if (press == -2) return; if (!moved && mode == PLAN) tap(ui, r, x, y); panning = false;
+        if (drawing) { finish(true); return; } if (press >= 0) { if (ui.hit(x, y) == press) button(ui, press); return; } if (press == -2) return; if (!moved && mode == PLAN) tap(ui, r, x, y); else if (panning && mode == PLAN && zoom < fit * 1.03f) say("start with your finger on somebody", -1, -1, Pen.INK, 1.8f); panning = false;
     }
     void cancel() { if (drawing) finish(false); main = second = -1; drawing = scrub = panning = false; }
     private void finish(boolean act) {
         drawing = false; if (mode == BUST) { return; } int e = end(who); boolean used = false; if (act && moved && changed) { int[] o = options(); if (o.length == 1 && o[0] != Plan.BAIT) { use(o[0]); used = true; } } if (!used && mode == PLAN && now < e) coming = e; if (mode == PLAN) remember(before);
         if (!changed && act && !moved) say((j.crew[who] == Job.ME ? "I" : Cast.NAME[j.crew[who]]) + " " + Names.skill(j.crew[who]), -1, -1, Ui.INKS[j.crew[who]], 2.2f);
     }
-    private void pull(Ui ui, float x) { float len = span(), a = stripX(ui), b = ui.w - 26 * ui.u; float t = V.clamp((x - a) / (b - a), 0, 1) * len; now = t; pulled = true; int c = night.caught(); if (c >= 0) now = Math.min(now, c); lastTick = (int) now; coming = back = -1; }
+    private void pull(Ui ui, float x) { float len = span(), a = stripX(ui), b = ui.w - 26 * ui.u; float t = V.clamp((x - a) / (b - a), 0, 1) * len; now = t; int c = night.caught(); if (c >= 0) now = Math.min(now, c); lastTick = (int) now; coming = back = -1; }
     private float stripX(Ui ui) { return 26 * ui.u; }
-    private float span() { return scrub ? spanAt : (spanAt = Math.max(100, Math.max(night.end(), now) * 1.2f + 16)); } private float spanAt = 100;
+    private float span() { float need = Math.max(Math.max(night.end(), par), now) + 14; while (spanAt < need) spanAt *= 1.5f; if (!scrub && spanAt > 160 && Math.max(need, 0) < spanAt / 2.5f) spanAt /= 1.5f; return spanAt; } private float spanAt = 107;
 
     void button(Ui ui, int b) {
-        if (mode != PLAN) return; if (b >= B_OPT && b < B_OPT + 6) { int[] o = options(); if (b - B_OPT < o.length) { before = texts(); int e = end(who); if (now < e) { now = e; lastTick = e; } else if (now > e) { night.plan[who].add(Plan.WAIT, (int) now - e); night.changed(0); } use(o[b - B_OPT]); if (mode == PLAN) remember(before); } return; }
+        if (mode != PLAN) return; if (b >= B_OPT && b < B_OPT + 6) { int[] o = options(); if (b - B_OPT < o.length) { before = texts(); int e = end(who); if (now < e) { now = e; lastTick = e; } else if (now > e) { now = e; lastTick = e; } use(o[b - B_OPT]); if (mode == PLAN) remember(before); } return; }
         if (b >= B_FACE && b < B_FACE + 4) { who = b - B_FACE; coming = -1; int e = end(who); if (now > e) back = e; else coming = e; say((j.crew[who] == Job.ME ? "I" : Cast.NAME[j.crew[who]]) + " " + Names.skill(j.crew[who]), -1, -1, Ui.INKS[j.crew[who]], 2.4f); host.sound(200, 0); return; }
-        switch (b) { case B_UNDO: if (undo.size() > 0) { texts(undo.remove(undo.size() - 1)); now = Math.min(now, night.end()); int e = end(who); if (now > e) back = e; lastTick = (int) now; host.sound(202, 0); } break; case B_GO: go(); break; case B_OUT: host.leave(); break; case B_IDEA: host.idea(this); break; default: }
+        switch (b) { case B_UNDO: int at = undoAt(); if (at >= 0) { String[] o = undo.remove(at), z = texts(); int w = Integer.parseInt(o[o.length - 1]); for (int i = 0; i < z.length; i++) if (w < 0 || w == i) z[i] = o[i]; texts(z); if (w < 0) while (undo.size() > at) undo.remove(at); now = Math.min(now, night.end()); int e = end(who); if (now > e) back = e; lastTick = (int) now; host.sound(202, 0); } break; case B_GO: go(); break; case B_OUT: host.leave(); break; case B_IDEA: host.idea(this); break; default: }
     }
-    void go() { boolean any = false; for (Plan p : night.plan) any |= p.n > 0; if (!any) { say("draw a way first", -1, -1, Pen.RED, 2); return; } mode = FILM; night.soft(false); now = 0; lastTick = 0; freeze = 0; filmV = 1.6f; coming = back = -1; fxn = 0; won = night.won(); int e = night.end(); filmEnd = won ? e + 7 : e + 2; for (Actor a : sc.cast.thief) a.start("go"); if (won) { State s = night.at(e + 1); int all = s.stolen(); stars = 1 + (all == j.loots.size() ? 1 : 0) + (e <= par ? 1 : 0); time = e; gold = all == j.loots.size(); } host.sound(203, 0); }
+    void go() { boolean any = false; for (Plan p : night.plan) any |= p.n > 0; if (!any) { say("draw a way first", -1, -1, Pen.RED, 2); return; } mode = FILM; night.soft(false); now = 0; lastTick = 0; freeze = 0; filmV = 1.1f; coming = back = -1; fxn = 0; won = night.won(); int e = night.end(); filmEnd = won ? e + 7 : e + 2; for (Actor a : sc.cast.thief) a.start("go"); if (won) { State s = night.at(e + 1); int all = s.stolen(); stars = 1 + (all == j.loots.size() ? 1 : 0) + (e <= par && !helped ? 1 : 0); time = e; gold = all == j.loots.size(); } host.sound(203, 0); }
     int time; boolean gold; /** Set when the gang is only watched. */ Guarding watch;
     /** Back to planning after the film, with the plan as it was. */ void again() { mode = PLAN; night.soft(true); freeze = 0; now = night.end(who); lastTick = (int) now; coming = back = -1; }
     private void tap(Ui ui, Xray r, float x, float y) {
@@ -193,13 +194,13 @@ final class Play {
         for (int i = 0; i < j.keys.size(); i++) if (j.keys.get(i).guard < 0 && s.key(i) < 0) { int c = j.keys.get(i).node; p.ink(0xB07800, .9f).ring(r.sx(sc.X(c), 0, 0), r.sy(sc.X(c), sc.Y(c) + 1.25f, 0), zoom * .3f, zoom * .3f, zoom * .03f, 1, 5); }
         // names
         float[] taken = new float[j.crew.length * 3];
-        for (int k = 0; k < j.crew.length; k++) { Actor a = sc.cast.thief[k]; boolean me = k == who && plan; float x = r.sx(a.x, a.y, a.z), y = r.sy(a.x, a.y + 1.86f * a.size, a.z) - (s.thief(k, State.HIDE) > 0 ? 20 * u : 0); if (n.riding(k)) continue; float size = me ? 46 : 36; float ny = y - 10 * u, nw = p.wide(Cast.NAME[j.crew[k]], size * u) / 2 + 7 * u; for (int q = 0; q < k; q++) if (taken[q * 3 + 2] > 0 && Math.abs(taken[q * 3] - x) < taken[q * 3 + 2] + nw && Math.abs(taken[q * 3 + 1] - ny) < 46 * u) { ny = taken[q * 3 + 1] - 47 * u; q = -1; } taken[k * 3] = x; taken[k * 3 + 1] = ny; taken[k * 3 + 2] = nw; p.ink(0xF4F9F7, .72f).box(x - nw, ny - size * .46f * u, nw * 2, size * .92f * u); p.ink(Ui.INKS[j.crew[k]], me ? 1 : .85f).text(Cast.NAME[j.crew[k]], x, ny, size * u, .5f); }
+        for (int k = 0; k < j.crew.length; k++) { Actor a = sc.cast.thief[k]; boolean me = k == who && plan; float x = r.sx(a.x, a.y, a.z), y = r.sy(a.x, a.y + 1.86f * a.size, a.z) - (s.thief(k, State.HIDE) > 0 ? 20 * u : 0); if (n.riding(k)) continue; float size = me ? 46 : 36; float ny = y - 10 * u, nw = p.wide(Cast.NAME[j.crew[k]], size * u) / 2 + 7 * u; for (int q = 0; q < k; q++) if (taken[q * 3 + 2] > 0 && Math.abs(taken[q * 3] - x) < taken[q * 3 + 2] + nw && Math.abs(taken[q * 3 + 1] - ny) < 46 * u) { ny = taken[q * 3 + 1] - 47 * u; q = -1; } taken[k * 3] = x; taken[k * 3 + 1] = ny; taken[k * 3 + 2] = nw; p.ink(0xF4F9F7, .72f).box(x - nw, ny - size * .46f * u, nw * 2, size * .92f * u); p.ink(Ui.INKS[j.crew[k]], me ? 1 : .85f).text(watch != null && j.crew[k] == Job.ME ? "thief" : Cast.NAME[j.crew[k]], x, ny, size * u, .5f); }
         for (int g = 0; g < j.guards.size(); g++) { Actor a = sc.cast.guard[g]; int w = n.guard(g, State.WHAT); if (j.guards.get(g).kind == Job.DOG) continue; float x = r.sx(a.x, a.y, 0), y = r.sy(a.x, a.y + 1.8f, 0); if (w == State.SLEEP) for (int i = 0; i < 3; i++) { float t = (clock * .4f + i / 3f) % 1; p.ink(Pen.INK, (1 - t) * .8f).text("z", x + (20 + t * 40) * u, y - t * 70 * u, (24 + t * 24) * u, .5f, .2f); } else if (w == State.ALERT || w == State.SEARCH) p.ink(Pen.RED, 1).text(w == State.ALERT ? "!" : "?", x, y - 6 * u, 76 * u, .5f); }
         for (int i = 0; i < fxn; i++) { float t = fx[i * 4 + 2], a = V.clamp((1.3f - t) * 3, 0, 1), z = 40 * u * V.clamp(t * 9, .3f, 1); float x = V.clamp(r.sx(fx[i * 4], fx[i * 4 + 1], 0), 110 * u, ui.w - 110 * u); p.ink(fx[i * 4 + 3] == 1 ? Pen.RED : Pen.INK, a).text(fxs[i], x, r.sy(fx[i * 4], fx[i * 4 + 1], 0) - t * 26 * u, z * (fx[i * 4 + 3] == 1 ? 1.3f : 1), .5f, -.05f); }
         if (s.caught() >= 0) { Actor a = sc.cast.thief[s.caught()]; float x = r.sx(a.x, a.y, 0), y = r.sy(a.x, a.y + .9f * a.size, 0), g = V.clamp(freeze * 4, 0, 1); p.ink(Pen.RED, 1).ring(x, y, zoom * .75f, zoom * 1.05f, 13 * u, g, 4); float bx, by; if (s.why() == State.FILMED) { Job.Camera c = j.cameras.get(s.by()); bx = r.sx(sc.X(c.node), 0, 0); by = r.sy(sc.X(c.node), sc.Y(c.node) + 2, 0); } else if (s.why() == State.SMELLED) { bx = r.sx(sc.cast.dogX[s.by()], 0, 0); by = r.sy(sc.cast.dogX[s.by()], sc.cast.dogY[s.by()] + .8f, 0); } else { Actor q = sc.cast.guard[s.by()]; bx = r.sx(q.x, 0, 0); by = r.sy(q.x, q.y + 1.5f, 0); } if (g > .3f && V.hyp(bx - x, by - y) > zoom) { float dx = x - bx, dy = y - by, l = V.hyp(dx, dy), e = 1 - zoom * .8f / l; p.line(9 * u, 1, bx + dx * .1f, by + dy * .1f, bx + dx * e, by + dy * e).head(bx, by, bx + dx * e, by + dy * e, 34 * u, 9 * u); } float ty = y - zoom * 1.25f; if (ty < headY(ui) + 60 * u) ty = y + zoom * 1.35f; p.text(why(s.why()), V.clamp(x, 190 * u, ui.w - 190 * u), ty, 84 * u * Math.min(1, .5f + g), .5f, -.06f); }
+        if (coach != null) coach.draw(this, ui, r, p, s, clock);
         // what can be done here
         if (mode == PLAN && !drawing && now >= end(who) - .01f && coming < 0 && back < 0) { int[] o = options(); Actor a = sc.cast.thief[who]; for (int i = 0; i < o.length; i++) { String w = Names.act(j, o[i]); float z = 44 * u, l = p.wide(w, z) + 44 * u, x = V.clamp(r.sx(a.x, a.y, 0) + (i - (o.length - 1) / 2f) * 230 * u, l / 2 + 8 * u, ui.w - l / 2 - 8 * u), y = Math.min(r.sy(a.x, a.y, 0) + 44 * u, panelY(ui) - 46 * u); p.ink(0xFFFFFF, .92f).box(x - l / 2, y - 34 * u, l, 68 * u); int ink = Ui.INKS[j.crew[who]]; p.ink(ink, 1).line(5 * u, 1.5f, x - l / 2, y - 34 * u, x + l / 2, y - 35 * u, x + l / 2 + 2, y + 33 * u, x - l / 2, y + 34 * u, x - l / 2, y - 38 * u).text(w, x, y, z, .5f); ui.spot(B_OPT + i, x - l / 2, y - 40 * u, l, 84 * u); } }
-        if (coach != null) coach.draw(this, ui, r, p, s, clock);
         if (wordT > 0) { float x = wordX, y = wordY; if (x < 0) { x = ui.w / 2; y = panelY(ui) - 46 * u; } float z = 52 * u, l = p.wide(word, z) / 2 + 24 * u; x = V.clamp(x, l + 6 * u, ui.w - l - 6 * u); y = Math.max(y, headY(ui) + 50 * u); float a = V.clamp(wordT * 4, 0, 1); p.ink(0xF4F9F7, .93f * a).box(x - l, y - 38 * u, l * 2, 78 * u); p.ink(wordInk, a).text(word, x, y, z, .5f, 0); }
         
     }
@@ -217,8 +218,8 @@ final class Play {
         if (mode == PLAN) { int c = trouble(); if (c >= 0) { float x = a + c * k1; p.ink(0xFF4A4A, 1).text("!", x, sy + sh / 2, 54 * u, .5f); } }
         float nx = a + now * k1; p.ink(0xFFFFFF, 1).box(nx - 3 * u, sy - 8 * u, 6 * u, sh + 2 * u).dot(nx, sy - 6 * u, 12 * u);
         for (int k = 0; k < face.length; k++) { float x = faceX(ui, k); p.ink(LIGHT[j.crew[k]], k == who ? 1 : .35f); if (k == who) { p.box(x - 6 * u, fy - 6 * u, FW * u + 12 * u, 6 * u).box(x - 6 * u, fy + FH * u, FW * u + 12 * u, 6 * u).box(x - 6 * u, fy, 6 * u, FH * u).box(x + FW * u, fy, 6 * u, FH * u); } else p.ink(FILMDIM, .28f).box(x, fy, FW * u, FH * u); p.ink(k == who ? 0xFFFFFF : DIM, 1).text(Cast.NAME[j.crew[k]], x + FW * u / 2, fy + (FH + 24) * u, 32 * u, .5f); ui.spot(B_FACE + k, x, fy, FW * u, (FH + 40) * u); }
-        boolean ready = mode == PLAN && night.won(); float pulse = ready ? .5f + .5f * V.sin(clock * 6) : 0; p.ink(mode == PLAN ? Pen.RED : DIM, mode == FILM ? .25f : 1).ring(gx + gw / 2, fy + FH * u / 2, 88 * u + pulse * 8 * u, 56 * u + pulse * 5 * u, (8 + 5 * pulse) * u, 1, 2); if (mode == FILM) p.ink(Pen.INK, filmV > 3 ? 1 : .55f + .3f * V.sin(clock * 5)).text(">>", gx + gw / 2, fy + FH * u / 2 - 8 * u, 84 * u, .5f).text(filmV > 3 ? "fast" : "faster", gx + gw / 2, fy + FH * u - 22 * u, 32 * u, .5f); else p.text("GO!", gx + gw / 2, fy + FH * u / 2, 84 * u, .5f, -.04f); ui.spot(B_GO, gx, fy, gw, FH * u);
-        float ix = gx - 78 * u, ux = j.crew.length > 3 ? ix : ix - 0 * u; { float iy = fy + 40 * u; p.ink(0xF6C22A, 1).ring(ix, iy - 8 * u, 21 * u, 23 * u, 5 * u, 1, 4).line(5 * u, 0, ix - 8 * u, iy + 20 * u, ix + 8 * u, iy + 20 * u).line(5 * u, 0, ix - 6 * u, iy + 28 * u, ix + 6 * u, iy + 28 * u); p.text("idea", ix, fy + 86 * u - 0, 30 * u, .5f); ui.spot(B_IDEA, ix - 62 * u, fy - 20 * u, 124 * u, 116 * u); } fy += 76 * u; boolean can = undo.size() > 0 && mode == PLAN; ui.undo(ux, fy + 58 * u, 24 * u, can ? Pen.PALE : DIM, can ? 1 : .4f); p.ink(can ? Pen.PALE : DIM, can ? 1 : .4f).text("undo", ux, fy + 100 * u, 30 * u, .5f); ui.spot(B_UNDO, ux - 62 * u, fy + 22 * u, 124 * u, 100 * u);
+        boolean ready = mode == PLAN && night.won(); float pulse = ready ? .5f + .5f * V.sin(clock * 6) : 0; p.ink(mode == PLAN ? Pen.RED : DIM, mode == FILM ? .25f : 1).ring(gx + gw / 2, fy + FH * u / 2, 88 * u + pulse * 8 * u, 56 * u + pulse * 5 * u, (8 + 5 * pulse) * u, 1, 2); if (mode == FILM) p.ink(Pen.INK, filmV > 2 ? 1 : .55f + .3f * V.sin(clock * 5)).text(">>", gx + gw / 2, fy + FH * u / 2 - 8 * u, 84 * u, .5f).text(filmV > 2 ? "fast" : "faster", gx + gw / 2, fy + FH * u - 22 * u, 32 * u, .5f); else p.text("GO!", gx + gw / 2, fy + FH * u / 2, 84 * u, .5f, -.04f); ui.spot(B_GO, gx, fy, gw, FH * u);
+        float ix = gx - 78 * u, ux = j.crew.length > 3 ? ix : ix - 0 * u; { float iy = fy + 40 * u; p.ink(0xF6C22A, 1).ring(ix, iy - 8 * u, 21 * u, 23 * u, 5 * u, 1, 4).line(5 * u, 0, ix - 8 * u, iy + 20 * u, ix + 8 * u, iy + 20 * u).line(5 * u, 0, ix - 6 * u, iy + 28 * u, ix + 6 * u, iy + 28 * u); p.text("idea", ix, fy + 86 * u - 0, 30 * u, .5f); ui.spot(B_IDEA, ix - 62 * u, fy - 20 * u, 124 * u, 116 * u); } fy += 76 * u; boolean can = undoAt() >= 0 && mode == PLAN; ui.undo(ux, fy + 58 * u, 24 * u, can ? Pen.PALE : DIM, can ? 1 : .4f); p.ink(can ? Pen.PALE : DIM, can ? 1 : .4f).text("undo", ux, fy + 100 * u, 30 * u, .5f); ui.spot(B_UNDO, ux - 62 * u, fy + 22 * u, 124 * u, 100 * u);
     }
     static final int[] LIGHT = {0xFF5A55, 0xC98BFF, 0x3FD0BE, 0xE0A873}; private static final int DIM = Ui.DIM, FILMDIM = Ui.FILM;
     private int troubleAt = -2; private String troubleKey = "";
@@ -226,8 +227,9 @@ final class Play {
     private int kind(State s, int k) { int m = s.thief(k, State.MODE); return s.thief(k, State.PROG) < s.thief(k, State.DUR) || m == State.MOVE ? 1 : m == State.USING ? 2 : 0; }
     boolean speaking() { return wordT > 0; }
     /** Takes over a plan up to where everybody is by some step. */
-    void adopt(Plan[] b, int[] upto, int k) { String[] old = texts(); for (int q = 0; q < b.length; q++) { Plan p = b[q].copy(); p.n = Math.min(p.n, upto[q]); night.plan[q].set(p); } night.changed(0); remember(old); who = k; now = 0; lastTick = 0; back = -1; coming = end(k); host.sound(200, 0); }
+    void adopt(Plan[] b, int[] upto, int k, int cell, boolean last) { String[] old = texts(); helped = true; Plan one = b[k].copy(); one.n = Math.min(one.n, upto[k]); night.plan[k].set(one); night.changed(0); boolean fine = night.at(end(k)).thief(k, State.AT) == cell || last; for (int t = 0; t <= night.end() && fine; t++) fine = night.at(t).caught() < 0; if (last) fine &= night.won(); for (int q = 0; q < j.crew.length && fine; q++) if (q != k) for (int i = 0; i < night.plan[q].n; i++) if (night.at(end(q)).thief(q, State.PC) < night.plan[q].n) fine = false; if (fine) { remember(old, k); who = k; now = 0; lastTick = 0; back = -1; coming = end(k); host.sound(200, 0); return; } for (int q = 0; q < b.length; q++) { Plan p = b[q].copy(); p.n = Math.min(p.n, upto[q]); night.plan[q].set(p); } night.changed(0); remember(old, -1); boolean mine = false; for (String o : old) mine |= o.length() > 0; if (mine) say("a new plan. Undo brings yours back", -1, -1, Pen.INK, 3); who = k; now = 0; lastTick = 0; back = -1; coming = end(k); host.sound(200, 0); }
     boolean drawing() { return drawing; }
     boolean quiet() { return !drawing && coming < 0 && back < 0; }
+    /** The last change of the thief whose turn it is. */ private int undoAt() { for (int i = undo.size() - 1; i >= 0; i--) { String[] o = undo.get(i); int w = Integer.parseInt(o[o.length - 1]); if (w == who || w < 0) return i; } return -1; }
     int undos() { return undo.size(); }
 }

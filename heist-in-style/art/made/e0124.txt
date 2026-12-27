@@ -1,0 +1,21 @@
+name 
+|w P k . g P?X|
+|s . . . . .m.|
+|. s o+. .+.-.|
+|X . . . c=.+s|
+|V2. l . s .mt|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard b2z 4,3,-1,0
+guard b2z 3,3,-1,0
+guard 2,4,1,6 2,2,-1,5
+guard 1,2,-1,13 1,1,1,5
+then 1,1,1,6 1,2,-1,8
+guard 0,5,1,0
+d 3 0 2 0 2
+d 4 0 0 0
+^ 3 0
+look 0 2
+look 2 1
+par 278

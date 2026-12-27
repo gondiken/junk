@@ -1,0 +1,17 @@
+name 
+|H t3. . .-. .|
+|s1.=. a=. .m.|
+|X s l=o .|. .|
+|s gm. . . .1.|
+|V s . .|. .3X|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard b3z 4,4,1,0
+guard k3z 3,2,-1,0
+dog 2,4,1,0
+guard z 1,5,-1,0
+guard d 0,5,1,8 0,4,-1,5
+look 0 20
+par 125

@@ -1,0 +1,19 @@
+name 
+|e+.2t S . . .|
+|e!.!l . g . .|
+|e+. . .=. . c|
+|e-. . . X . s|
+|.+. . s . . V|
+exit 4 0
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+lift 3
+guard b2z 4,5,1,0
+guard k2 3,5,1,0
+guard 2,2,1,0
+guard h 1,1,1,11 1,2,1,6
+then 1,3,1,6 1,4,1,8
+look 0 3
+par 197

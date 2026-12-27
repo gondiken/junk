@@ -1,0 +1,19 @@
+name 
+|e H c . .=. .|
+|e+g . . . u .|
+|e . .-f t . u|
+|e Z o k l X .|
+|f s+. . . s V|
+crew 1 0 6
+crew 3 0 6
+crew 4 0 6
+lift 3
+guard 4,2,-1,0
+then 4,2,-1,6 4,5,-1,8
+guard 3,2,-1,10 3,5,-1,9
+guard hd 2,3,1,0
+then 2,4,1,6 2,5,-1,8
+guard 1,2,1,0
+guard z 0,3,-1,0
+look 0 24
+par 214

@@ -1,0 +1,21 @@
+name 
+|w+. .mX!. e .|
+|s . .+. P+e .|
+|. . . p . e .|
+|. .+. .-. e g|
+|V+c . . a+. s|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+dog 4,1,1,0
+guard 3,3,-1,0
+then 3,1,1,6 3,4,-1,8
+guard z 2,1,-1,0
+guard 1,1,-1,0
+then 1,2,-1,6 1,5,1,8
+guard 0,4,-1,0
+then 0,5,1,6 0,3,1,8
+cam 1 0 1 5 -1 16
+look 0 0
+par 94

@@ -1,0 +1,20 @@
+name 
+|. . P+. . . .|
+|.+. s . . . .|
+|.!. . . s+i .|
+|a . sm.3c g s|
+|p s .2.mg w V|
+crew 1 0 6
+crew 3 0 6
+crew 4 0 6
+guard 4,3,-1,0
+then 4,1,1,6 4,2,1,8
+guard 3,5,1,0
+then 3,3,-1,6 3,2,1,8
+dog 2,1,1,0
+guard z 1,3,1,0
+porter 0,2,1,12 0,4,-1,8
+key 3 1 4
+dark 3 0 6
+look 0 5
+par 367

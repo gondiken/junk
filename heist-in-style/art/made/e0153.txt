@@ -1,0 +1,19 @@
+name 
+|.=. .+P+t P .|
+|. p+. c . . s|
+|k oms p . .=.|
+|s . . . . . .|
+|. p=s u w2g V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+guard b2z 4,4,1,0
+guard k2 3,5,1,0
+guard 2,4,1,0
+then 2,3,-1,6 2,2,1,8
+guard h 1,5,1,0
+guard z 0,4,-1,0
+dark 4 0 6
+look 0 1
+look 1 0
+par 186

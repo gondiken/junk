@@ -34,7 +34,7 @@ final class Cast {
     private void go(int a, int b, float u, int look) {
         int c = j.cells; boolean da = a >= c, db = b >= c; int f = a % c, t = b % c; float x0 = sc.X(f), y0 = sc.Y(f), x1 = sc.X(t), y1 = sc.Y(t); how = STAY; px = x0; py = y0 + (da ? 1.75f : 0); pz = 0; pyaw = way(look); travelled = 0; if (a == b) { if (da) how = CRAWL; return; }
         if (da && db) { how = CRAWL; px = V.mix(x0, x1, u); py = V.mix(y0, y1, u) + 1.75f; if (f / j.w != t / j.w) { how = CLIMB; pyaw = (float) Math.PI; pz = -.3f; travelled = (y1 - y0) * u; } else { pyaw = way(t > f ? 1 : -1); travelled = Math.abs(px); } return; }
-        if (da != db) { float e = da ? 1 - u : u; how = GRILLE; py = y0 + 1.75f * V.step(.1f, .8f, e); px = x0; travelled = e; pyaw = way(look); return; }
+        if (da != db) { float e = da ? 1 - u : u; how = GRILLE; py = y0 + .72f * V.step(.05f, .5f, e) + 1.03f * V.step(.55f, .95f, e); px = x0; travelled = e; pyaw = way(look); return; }
         if (f / j.w == t / j.w) { how = FLAT; px = V.mix(x0, x1, u); pyaw = way(t > f ? 1 : -1); travelled = Math.abs(px); return; }
         int lo = Math.min(f, t), up = j.up[lo]; boolean rise = t > f; float e = rise ? u : 1 - u, y = sc.Y(lo);
         if (up == Job.STAIRS) { how = STEPS; float x = sc.X(lo); float[] p = {0, 0, 0, -.38f, .02f, .30f, .40f, 1.24f, .30f, .40f, 1.24f, -.36f, -.34f, 2.44f, -.36f, 0, 2.5f, 0}; float[] at = {0, .12f, .48f, .56f, .90f, 1}; int i = 0; while (i < 4 && e > at[i + 1]) i++; float w = (e - at[i]) / (at[i + 1] - at[i]); int o = i * 3; px = x + V.mix(p[o], p[o + 3], w); py = y + V.mix(p[o + 1], p[o + 4], w); pz = V.mix(p[o + 2], p[o + 5], w); float dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2]; pyaw = (float) Math.atan2(dx, dz); if (!rise) pyaw = V.turn(pyaw + (float) Math.PI); travelled = (rise ? 1 : -1) * e * 3.1f; if (!rise) travelled = -e * 3.1f; return; }
@@ -47,7 +47,7 @@ final class Cast {
         for (int g = 0; g < guard.length; g++) if (j.guards.get(g).kind == Job.DOG) dog(r, g, s, n, f, dt); else staff(r, g, s, n, f, dt, lively);
         for (int k = 0; k < thief.length; k++) thief(r, k, s, n, f, dt, lively);
     }
-    private void legs(Actor a, String clip, float dir) { People.Clip c = clip(clip); a.want.read(c, travelled / (c.way * a.size), true); }
+    private void legs(Actor a, String clip, float own) { People.Clip c = clip(clip); a.want.read(c, travelled / (c.way * a.size) + own, true); }
 
     // ---- the gang -----------------------------------------------------------------------------------------------------------
     private void thief(Xray r, int k, State s, State n, float f, float dt, boolean lively) {
@@ -58,11 +58,12 @@ final class Cast {
         if (caught) { a.start("caught"); sway(a, "idle1", clock); a.want.arm(0, .75f, .55f, .1f, .05f, 1, .1f, 1); a.want.arm(1, -.75f, .55f, .1f, -.05f, 1, .1f, 1); a.want.twist(2, 0, -.15f, 0); yaw = .4f * V.sin(clock * 2); }
         else if (ride >= 0) { a.start("curl"); curl(a.want, .04f * V.sin(clock * 5)); Actor p = guard[ride]; x = trolleyX(ride); y = p.y + .27f; z = .0f; yaw = way(s.guard(ride, State.DIR)); }
         else if (hide > 0) { boolean vase = j.things.get(hide - 1).kind == Job.VASE; a.start("hide" + vase); x = sc.X(at); z = 0; if (vase) { curl(a.want, .05f * V.sin(clock * 3)); y += .04f; } else { idle(kit, a, clock, k); a.want.arm(0, .10f, -1, .1f, -.5f, .5f, .5f, 1); a.want.arm(1, -.10f, -1, .1f, .5f, .6f, .5f, 1); y += .06f; } }
-        else if (how == FLAT) { boolean quick = dur <= 2; a.start(heavy ? "trudge" : quick ? "jog" : "walk"); legs(a, heavy ? "trudge" : quick ? "jog" : "walk", 1); if (who == Job.NANA) a.want.twist(1, 0, .22f, 0); }
-        else if (how == STEPS) { a.start("walk"); legs(a, "walk", 1); }
+        else if (how == FLAT) { boolean quick = dur <= 2; a.start(heavy ? "trudge" : quick ? "jog" : "walk"); legs(a, heavy ? "trudge" : quick ? "jog" : "walk", k * .31f); if (who == Job.NANA) a.want.twist(1, 0, .22f, 0); }
+        else if (how == STEPS) { a.start("walk"); legs(a, "walk", k * .31f); }
+        else if (how == CLIMB && at >= j.cells) { a.start("curl"); curl(a.want, .1f * V.sin(travelled * 6)); a.want.arm(0, .2f, 1, .3f, 0, .6f + .5f * V.sin(travelled * 7), .5f, 1); a.want.arm(1, -.2f, 1, .3f, 0, .6f - .5f * V.sin(travelled * 7), .5f, 1); }
         else if (how == CLIMB) { a.start("ladder"); People.Clip c = clip("ladder"); a.want.read(c, (float) Math.abs(travelled) / (c.way > 0 ? c.way : .9f) , true); }
         else if (how == CRAWL) { boolean moving = prog < dur; if (!moving && mode == State.USING) { a.start("fish"); loop(a, "crawl", .1f); } else a.start("crawl"); loop(a, "crawl", moving ? travelled / .75f : .1f); if (!moving && use >= 0) { a.want.twist(2, 0, .5f, 0); } }
-        else if (how == GRILLE) { a.start("hang"); if (travelled < .8f) { sway(a, "hang", clock); } else loop(a, "crawl", .1f); }
+        else if (how == GRILLE) { if (travelled < .5f) { a.start("hang"); sway(a, "hang", clock); } else if (travelled < .92f) { a.start("curl"); curl(a.want, 0); a.want.arm(0, .2f, 1, .5f, 0, .5f, 1, 1); a.want.arm(1, -.2f, 1, .5f, 0, .5f, 1, 1); } else { a.start("crawl"); loop(a, "crawl", .1f); } }
         else if (mode == State.USING) {
             int w = using(k, n); a.start("use" + w); idle(kit, a, clock, k); float need = Math.max(1, State.task(j, who, Math.max(0, w))); u = V.clamp((n.thief(k, State.USED) - 1 + f) / need, 0, 1);
             if (w < 0) { yaw = way(doorSide(k, n)); a.want.twist(1, 0, .35f, 0); a.reachOwn(0, 1, .08f, .98f, .42f); a.reachOwn(1, 1, -.05f, 1.02f + .02f * V.sin(clock * 9), .42f); }
@@ -108,8 +109,8 @@ final class Cast {
         go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, dir); float x = px, y = py, z = pz + (how == FLAT || how == STAY ? -.05f : 0), yaw = pyaw; boolean won = s.caught() >= 0, torch = true;
         a.bladder = V.near(a.bladder, n.guard(g, State.FULL) == 1 ? 2.6f : .15f, 3, dt);
         if (won && s.by() == g && s.why() != State.FILMED) { a.start("point"); sway(a, "point", clock); yaw = thief[s.caught()].x > x + .02f ? EAST : thief[s.caught()].x < x - .02f ? WEST : way(dir); a.want.arm(0, .1f, -.05f, 1, 0, .05f, 1, 1); torch = false; }
-        else if (q.kind == Job.PORTER) { torch = false; if (how == FLAT || how == STEPS) { a.start("walk"); legs(a, "walk", 1); } else { a.start("idle"); idle(kit, a, clock, g); } yaw = how == STAY ? way(dir) : pyaw; a.want.twist(1, 0, .16f, 0); a.reachOwn(0, 1, .19f, 1.05f, .44f); a.reachOwn(1, 1, -.19f, 1.05f, .44f); a.want.gripL = a.want.gripR = 1; }
-        else if (how == FLAT || how == STEPS) { boolean run = dur <= 2; a.start(run ? "run" : "walk"); legs(a, run ? "jog" : "walk", 1); if (what == State.FLEE) { a.want.arm(0, .6f, .8f, .2f, .1f, 1, .1f, .9f); a.want.arm(1, -.6f, .8f, .2f, -.1f, 1, .1f, .9f); torch = false; } if (what == State.LOO_GO) { a.reachOwn(0, 1, .02f, .82f, .16f); a.reachOwn(1, 1, -.02f, .80f, .18f); torch = false; } }
+        else if (q.kind == Job.PORTER) { torch = false; if (how == FLAT || how == STEPS) { a.start("walk"); legs(a, "walk", g * .37f); } else { a.start("idle"); idle(kit, a, clock, g); } yaw = how == STAY ? way(dir) : pyaw; a.want.twist(1, 0, .16f, 0); a.reachOwn(0, 1, .19f, 1.05f, .44f); a.reachOwn(1, 1, -.19f, 1.05f, .44f); a.want.gripL = a.want.gripR = 1; }
+        else if (how == FLAT || how == STEPS) { boolean run = dur <= 2; a.start(run ? "run" : "walk"); legs(a, run ? "jog" : "walk", g * .37f); if (g % 3 == 1) { a.want.twist(1, 0, .10f, 0); a.want.twist(2, .15f * V.sin(clock * .9f + g), .06f, 0); } else if (g % 3 == 2) a.want.twist(2, .25f * V.sin(clock * .7f), -.05f, 0); if (what == State.FLEE) { a.want.arm(0, .6f, .8f, .2f, .1f, 1, .1f, .9f); a.want.arm(1, -.6f, .8f, .2f, -.1f, 1, .1f, .9f); torch = false; } if (what == State.LOO_GO) { a.reachOwn(0, 1, .02f, .82f, .16f); a.reachOwn(1, 1, -.02f, .80f, .18f); torch = false; } }
         else switch (what) {
             case State.SLEEP: a.start("sleep"); sit(a.want, .55f + .06f * V.sin(clock * 1.4f)); a.want.v[1] = -.45f; torch = false; yaw = way(dir) * .8f; r.draw(kit.chair, Scene.to(m, x - .02f, y, z, yaw, 0, 1), 1); break;
             case State.CHAT: a.start("chat"); sway(a, g % 2 == 0 ? "laugh" : "wave", clock); yaw = way(dir) * .8f; torch = false; break;

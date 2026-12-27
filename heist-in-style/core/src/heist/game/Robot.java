@@ -14,6 +14,10 @@ public final class Robot {
     void see(String what) { if (shots == null) return; try { skip.set(gl, false); frame(); gl.getClass().getMethod("save", String.class).invoke(gl, shots + (100 + shot++) + ".jpg"); skip.set(gl, true); System.out.println(shot + " " + what); } catch (Exception e) { throw new RuntimeException(e); } }
     private float[] at(Job j, int node) { Scene s = a.play.sc; int f = node % j.cells; return new float[]{a.eye().sx(s.X(f), 0, 0), a.eye().sy(s.X(f), s.Y(f) + (node >= j.cells ? 1.95f : .8f), 0)}; }
 
+    /** Finishes a job with nothing but the idea button and GO. */
+    public String ideas(int n) throws Exception {
+        trouble = ""; if (n >= 0) { a.save.cards = -1; a.start(n); } else a.startEndless(-1 - n); run(.4f); Play p = a.play; for (int i = 0; i < 90 && !p.night.won(); i++) { press(Play.B_IDEA); for (int q = 0; q < 200 && a.thinking(); q++) { Thread.sleep(20); frame(); } run(.2f); } if (!p.night.won()) return "STUCK " + String.join(" | ", p.texts()); run(1); press(Play.B_GO); for (int i = 0; i < 4000 && p.mode == Play.FILM; i++) { frame(); if (shots != null && i % 3 == 0 && shot < 60) see("film"); } return p.mode == Play.END ? "ok stars " + p.stars + trouble : "FILM ENDED IN " + p.mode;
+    }
     /** Plays job n of the story (or endless ones below 0: -1 - n) and says how it went. */
     public String play(int n, Plan[] want, int[] order) {
         trouble = ""; if (want == null) return "NO PLAN"; if (n >= 0) { a.save.cards = -1; a.start(n); } else a.startEndless(-1 - n); run(.4f); Play p = a.play; Job j = p.j; int[] pc = new int[want.length]; int guard = 0; see("start");

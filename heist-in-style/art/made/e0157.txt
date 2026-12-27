@@ -1,0 +1,20 @@
+name 
+|S . .=.|.3. .|
+|. . . s|. .m.|
+|s . . . .=. .|
+|. s+t+g w . X|
+|.m. s .-. . .|
+|V . X c p i s|
+exit 5 2
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+guard h 5,1,1,0
+guard k3 4,4,1,0
+guard 3,3,1,0
+guard h 2,5,1,0
+then 2,4,-1,6 2,1,-1,8
+guard h 1,5,1,13 1,4,-1,12
+dark 5 0 6
+look 0 6
+par 156

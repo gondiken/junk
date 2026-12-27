@@ -1,0 +1,19 @@
+name 
+|f w X S-.-. e|
+|f p+t u X+a e|
+|. .+c p-. .=e|
+|. .!Z .+.!. e|
+|V s . . . . .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+lift 2
+guard 4,4,-1,0
+guard 3,2,-1,11 3,5,-1,12
+then 3,4,1,6 3,2,-1,8
+dog 2,1,1,0
+guard z 1,4,1,0
+guard z 0,2,-1,0
+dark 2 0 6
+look 0 3
+par 326

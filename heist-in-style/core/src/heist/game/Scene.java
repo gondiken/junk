@@ -25,7 +25,8 @@ final class Scene {
 
     private void build() {
         Thing t = still;
-        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !hole(fl, x) && !(fl == j.f && x < j.w && fl > 1 && j.exit[j.node(fl - 1, x)]); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
+        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !hole(fl, x) && !(fl == j.f && x < j.w && fl > 1 && j.exit[j.node(fl - 1, x)]); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)); if (on && a < 0) a = x; if (!on && a >= 0) { shade(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
+        around(t);
         for (int n = 0; n < j.cells; n++) { if (!j.floor[n]) continue; int x = j.x(n), fl = j.fl(n); float cx = X(n), y = Y(n);
             if (!j.exit[n]) { if (x == 0 || !room(fl, x - 1)) wall(t, x * CW, y, true); if (x == j.w - 1 || !room(fl, x + 1)) wall(t, (x + 1) * CW, y, true); }
             if (x < j.w - 1 && room(fl, x + 1)) edge(t, n, (x + 1) * CW, y);
@@ -35,12 +36,13 @@ final class Scene {
         wires(t); if (j.liftX >= 0) lift(t);
     }
     private void slab(Thing t, float a, float b, float y) {
-        t.at(0, 0, 0); t.of(Thing.WALL, 1); t.veil(a, y - .30f, b, y - .02f, -.7f, .14f, .42f); t.veil(a, y - .02f, b, y + .26f, -.7f, .42f, 0);
-        t.of(Thing.METAL, 1.1f); for (int i = 0; i < 4; i++) t.rod(.013f, a, y - .06f - (i % 2) * .10f, -.62f + i * .41f, b, y - .06f - (i % 2) * .10f, -.62f + i * .41f);
-        t.of(Thing.METAL, 1.7f); int n = Math.max(1, Math.round((b - a) / .42f)); for (int i = 0; i < n; i++) { float x = a + (i + .5f) * (b - a) / n; t.rod(.013f, x, y - .11f, -.72f, x, y - .11f, .68f); }
+        t.at(0, 0, 0); t.of(Thing.METAL, .085f).box((a + b) / 2, y - .11f, -.02f, b - a, .17f, 1.34f);
+        t.of(Thing.METAL, 1.5f); for (int i = 0; i < 4; i++) t.rod(.017f, a, y - .06f - (i % 2) * .10f, -.62f + i * .41f, b, y - .06f - (i % 2) * .10f, -.62f + i * .41f);
+        t.of(Thing.METAL, 2.6f); int n = Math.max(1, Math.round((b - a) / .42f)); for (int i = 0; i < n; i++) { float x = a + (i + .5f) * (b - a) / n; t.rod(.019f, x, y - .11f, -.72f, x, y - .11f, .68f); }
     }
+    private void shade(Thing t, float a, float b, float y) { t.at(0, 0, 0); t.of(Thing.WALL, 1); t.veil(a, y - .30f, b, y - .02f, -.7f, .16f, .56f); t.veil(a, y - .02f, b, y + .34f, -.7f, .56f, 0); }
     private void wall(Thing t, float x, float y, boolean outer) {
-        t.at(0, 0, 0); t.of(Thing.WALL, .62f).box(x, y + 1.17f, 0, outer ? .13f : .11f, 2.36f, 1.3f); t.of(Thing.METAL, 1); for (int i = 0; i < 3; i++) t.rod(.011f, x, y - .05f, -.55f + i * .55f, x, y + 2.42f, -.55f + i * .55f); for (int i = 0; i < 5; i++) t.rod(.009f, x, y + .25f + i * .48f, -.6f, x, y + .25f + i * .48f, .6f);
+        t.at(0, 0, 0); t.of(Thing.WALL, .62f).box(x, y + 1.17f, 0, outer ? .13f : .11f, 2.36f, 1.3f); t.of(Thing.METAL, 1); t.of(Thing.METAL, outer ? 1.5f : 1.2f); for (int i = 0; i < 2; i++) t.rod(outer ? .026f : .019f, x, y - .05f, -.55f + i * 1.1f, x, y + 2.42f, -.55f + i * 1.1f); t.of(Thing.METAL, 1); for (int i = 0; i < 5; i++) t.rod(.011f, x, y + .25f + i * .48f, -.6f, x, y + .25f + i * .48f, .6f);
     }
     private void edge(Thing t, int n, float x, float y) {
         int k = j.edge[n]; t.at(0, 0, 0); if (k == Job.OPEN) return; if (k == Job.WALL) { wall(t, x, y, false); return; }
@@ -74,6 +76,17 @@ final class Scene {
             case Job.CLOCK: Things.clock(t); break; case Job.LIGHT: t.at(x, y, -.6f); Things.lightSwitch(t); break; case Job.SWITCH: Things.lever(t); break; case Job.PLATE: t.at(x, y, 0); Things.plate(t); break; case Job.FRIDGE: Things.fridge(t); break; default:
         }
     }
+    // what makes a house of it: things on the walls that nobody needs, what lies under it and what stands on its roof
+    private void around(Thing t) {
+        int seed = j.w * 31 + j.f * 17 + j.cells; for (int q : j.start) seed = seed * 7 + q; for (Job.Loot l : j.loots) seed = seed * 13 + l.node + l.look; java.util.Random r = new java.util.Random(seed); int last = -1;
+        for (int n = 0; n < j.cells; n++) { if (!j.floor[n] || j.exit[n] || j.thing[n] >= 0 && j.things.get(j.thing[n]).kind == Job.CLOCK || j.up[n] != 0 && j.fl(n) < j.f - 1 || hole(j.fl(n), j.x(n)) || j.duct[n]) continue; boolean cam = false; for (Job.Camera c : j.cameras) cam |= c.node == n; if (cam) continue; int k = r.nextInt(7); if (k == last) k = (k + 1) % 7; last = k; float x = X(n), y = Y(n); boolean low = j.thing[n] < 0; Things.decor(t, k, x, y, low); }
+        t.at(0, 0, 0); float w = width(); pipe.of(Thing.METAL, .8f).hose(.11f, .016f, -1.6f, 0, 0, w * .32f, 0, 0, w * .32f, -.55f, 0, w + 1.6f, -.55f, 0); pipe.of(Thing.METAL, 1.6f); for (int i = 0; i < 6; i++) { float x = -.9f + i * (w + 1.8f) / 5, y = x < w * .32f ? 0 : -.55f; pipe.hose(.135f, .016f, x, y, 0, x + .09f, y, 0); }
+        int a = r.nextInt(5); for (int i = 0; i < 3; i++) { lies[i] = new Thing(); Things.buried(lies[i], (a + i) % 5, 0, 0); at[i] = w * (.16f + .34f * i) + r.nextFloat() * .3f; }
+        boolean open = true; for (int n = 0; n < j.cells; n++) open &= !(j.exit[n] && outWay(n) == 0); if (open) { a = r.nextInt(4); float x = w * (.2f + .1f * r.nextInt(2)); Things.roof(t, a, x, height()); Things.roof(t, (a + 1 + r.nextInt(3)) % 4, x + w * .45f, height()); }
+    }
+    private final Thing pipe = new Thing(); private final Thing[] lies = new Thing[3]; private final float[] at = new float[3];
+    /** How much ground there is to see under the house, in metres. */ float depth;
+    private void ground(Xray r) { if (depth < 1.3f) return; put(r, pipe, 0, -.32f - depth * .18f, 0, 0, 0, 1, 1); if (depth > 2) for (int i = 0; i < 3; i++) put(r, lies[i], at[i], -depth * (i == 1 ? .86f : .80f), 0, 0, 0, 1, 1); }
     int outWay(int n) { int x = j.x(n); return j.fl(n) > 0 ? 0 : x == 0 ? -1 : x == j.w - 1 ? 1 : 0; }
     private void exit(Thing t, int n, float x, float y) {
         int d = outWay(n); if (d != 0) { t.at(x + d * VAN, y, -.25f, d > 0 ? 0 : (float) Math.PI, 0, 0, 1); Things.van(t); t.at(0, 0, 0); return; }
@@ -94,7 +107,7 @@ final class Scene {
     // ---- a moment ----------------------------------------------------------------------------------------------------------
     /** s now, n a quarter second later, f how far between them; clock runs also while the night stands still. */
     void draw(Xray r, State s, State n, float f, float dt, boolean lively) {
-        clock += dt; r.draw(still); float swing = V.sin(clock * 3.1f);
+        clock += dt; r.draw(still); ground(r); float swing = V.sin(clock * 3.1f);
         // doors
         for (int e = 0; e < j.cells; e++) {
             int k = j.edge[e]; if (j.x(e) == j.w - 1 || k < Job.DOOR || !j.floor[e]) continue; float x = (j.x(e) + 1) * CW, y = Y(e);
@@ -127,7 +140,7 @@ final class Scene {
     void light(Xray r, Pen p, State s, State n, float f, float strength) {
         if (!s.lights()) for (int c = 0; c < j.cells; c++) if (j.dark[c] && j.floor[c]) { float x0 = j.x(c) * CW, x1 = x0 + CW, y = Y(c); p.ink(Pen.INK, .34f); four(r, p, x0, y, x1, y + 2.26f, 1, 1); }
         for (int g = 0; g < j.guards.size(); g++) { int c = n.reach(g); if (j.guards.get(g).kind == Job.DOG) { int w = n.guard(g, State.WHAT); if (w == State.EAT || w == State.EAT_GO || w == State.FED) continue; Actor a = null; float x = cast.dogX[g], y = cast.dogY[g]; p.ink(0xE08A1E, .16f * strength); for (int i = 3; i > 0; i--) { float w2 = CW * 2.4f * i / 3; four(r, p, Math.max(0, x - w2), y, Math.min(width(), x + w2), y + .8f, 1, 1); } continue; }
-            if (c <= 0 && n.reach(g) <= 0 && j.guards.get(g).kind != Job.GUARD) continue; if (n.blind(g)) continue; Actor a = cast.guard[g]; int d = n.guard(g, State.DIR), at = n.guardCell(g); float x = a.x + d * .15f, y = Y(at) + (a.y - Y(at)), end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW; if ((end - x) * d < .1f) continue; cone(r, p, x, y + 1.42f, end, Y(at) + 1.95f, Y(at) + .02f, strength); }
+            if (c <= 0 && n.reach(g) <= 0 && j.guards.get(g).kind != Job.GUARD) continue; if (n.blind(g)) continue; Actor a = cast.guard[g]; int d = n.guard(g, State.DIR), at = n.guardCell(g); float x = a.x + d * .15f, y = Y(at) + (a.y - Y(at)), end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW, turned = s.caught() >= 0 || n.guard(g, State.PROG) < n.guard(g, State.DUR) ? 1 : V.clamp(V.sin(a.yaw) * d * 1.15f, 0, 1); int cl = j.x(at) + d * c; for (int q = 1; q <= c; q++) { int z = j.x(at) + d * q; if (z >= 0 && z < j.w && j.exit[at - j.x(at) + z] && outWay(at - j.x(at) + z) != 0) end = (z + (d > 0 ? 0 : 1)) * CW; } end = x + (end - x) * turned; if ((end - x) * d < .1f) continue; cone(r, p, x, y + 1.42f, end, Y(at) + 1.95f, Y(at) + .02f, strength); }
         for (int i = 0; i < j.cameras.size(); i++) { int c = n.camReach(i); if (c <= 0) continue; int at = j.cameras.get(i).node, d = n.camDir(i); float end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW, x = X(at) + d * .2f, y = Y(at) + 1.95f; cone(r, p, x, y, end, Y(at) + 1.7f, Y(at) + .02f, strength); }
     }
     private void cone(Xray r, Pen p, float x, float y, float x1, float hi, float lo, float k) {

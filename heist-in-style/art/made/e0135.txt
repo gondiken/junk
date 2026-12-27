@@ -1,0 +1,20 @@
+name 
+|. . H . . . .|
+|. .!. . . . s|
+|. l . .m. s-a|
+|. i g . . . s|
+|V X . s . . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard t 4,5,1,10 4,3,1,6
+then 4,4,1,6 4,3,-1,8
+guard z 3,2,-1,0
+dog 2,2,1,5 2,2,-1,11
+guard 1,1,-1,0
+guard z 0,2,-1,0
+dark 4 0 6
+d 3 3 6 3 6 4
+look 0 22
+par 185

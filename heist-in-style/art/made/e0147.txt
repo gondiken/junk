@@ -1,0 +1,17 @@
+name 
+|. .=S g . f|
+|l=P u=. s .|
+|. . s w+. .|
+|.m. t s=. .|
+|s .m.mf l V|
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+guard 4,1,1,0
+guard 3,3,1,0
+porter 2,4,-1,9 2,1,1,8
+guard z 1,2,-1,0
+guard z 0,3,1,0
+look 0 6
+look 2 4
+par 138

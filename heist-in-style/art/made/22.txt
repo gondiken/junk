@@ -1,16 +1,16 @@
-#make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT TEA 7 .5 .02 .45 Too many cooks
+#make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT TEA 7 .35 .08 .7 Too many cooks
 name Too many cooks
-|. . H .+.+. .|
-|l+. . s .m. Z|
-|. . w o s k l|
-|s2. . . . . V|
+|. . . . . .+.|
+|. k . . S o s|
+|l . . s+. . .|
+|. . s . g . V|
+exit 3 3
 crew 1 0 6
 crew 2 0 6
 crew 3 0 6
-guard k2 3,4,1,0
-guard d 2,2,-1,0
-guard k2 1,3,1,7 1,1,1,7 2,2,-1,10
-guard z 0,4,1,0
-d 2 3 5 3 5
-look 0 21
-par 203
+guard 3,5,-1,8 3,4,-1,12
+guard d 2,5,1,9 2,1,-1,10
+guard 1,4,-1,0
+d 3 3 5 3 5
+look 0 3
+par 162
