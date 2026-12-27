@@ -16,4 +16,4 @@ guard b3z 0,5,-1,0
 d 1 2 6 2 6
 look 0 24
 look 1 3
-par 175
+par 203

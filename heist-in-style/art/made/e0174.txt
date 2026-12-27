@@ -15,4 +15,4 @@ guard 1,2,1,0
 dark 4 0 6
 look 0 9
 look 1 2
-par 184
+par 175
