@@ -165,14 +165,14 @@ public final class Scene {
         pt.as(Paint.HER).add(props.scarf(), m, null, nx, ny, nz, 0);
     }
     private final float[] e3 = new float[3], e4 = new float[4], e5 = new float[4];
-    private boolean on(Actor a, float x, float y, float z, float[] r) { float k = a.shape.joint[People.HEAD * 3 + 1] < 1.15f ? .93f : 1; V.app(a.rig.R[People.HEAD], x * k, y * k, z * k, e3, 0); int h = People.HEAD * 3; return pt.spot(a.rig.at[h] + e3[0], a.rig.at[h + 1] + e3[1], a.rig.at[h + 2] + e3[2], r); }
+    private boolean on(Actor a, float x, float y, float z, float[] r) { V.app(a.rig.R[People.HEAD], x, y, z, e3, 0); int h = People.HEAD * 3; return pt.spot(a.rig.at[h] + e3[0], a.rig.at[h + 1] + e3[1], a.rig.at[h + 2] + e3[2], r); }
     /** A small face far away is only a few touches of the brush: eyes, brows and a mouth, put exactly where they belong. */
     private void touches(Actor a) { touches(a, 110); }
     private void touches(Actor a, float most) {
         int h = People.HEAD * 3; float[] r = a.rig.R[People.HEAD]; float vx = pt.eye[0] - a.rig.at[h], vy = pt.eye[1] - a.rig.at[h + 1], vz = pt.eye[2] - a.rig.at[h + 2], l = V.len(vx, vy, vz); float front = (r[2] * vx + r[5] * vy + r[8] * vz) / l; if (front < .05f || !on(a, 0, .04f, .1f, e4)) return; float m = e4[3], big = m * .22f / (pt.w / 540f); if (big > most && !a.shape.name.equals("hero") || big < 9) return; int sd = (int) (time * 5) + a.seed * 31; Lines q = pt.world; boolean shut = a.blink > 0 && a.blink < .14f;
         float aside = (r[0] * vx + r[3] * vy + r[6] * vz) / l; for (int s = -1; s <= 1; s += 2) {
-            if (front * .92f + s * aside * .40f < .24f) continue; if (!on(a, s * .034f, .046f, .099f, e4)) continue; float d = e4[2] - .0006f; q.depth = d; float x = e4[0], y = e4[1]; if (!on(a, s * .056f, .045f, .088f, e5)) continue; float dx = (e5[0] - x), dy = e5[1] - y; q.press = 3;
-            if (big > 60 && on(a, s * .034f, .026f, .099f, e6)) { eye(a, q, sd + s * 7, x, y, dx / .0222f, dy / .0222f, (e6[0] - x) / .02f, (e6[1] - y) / .02f, m, shut); continue; }
+            if (front * .92f + s * aside * .40f < .24f) continue; float hx = a.shape.eyeX, hy = a.shape.eyeY, hz = a.shape.eyeZ + .003f, size = a.shape.eyeR / (a.shape.name.equals("hero") ? .0158f : .0145f); if (!on(a, s * hx, hy, hz, e4)) continue; float d = e4[2] - .0006f; q.depth = d; float x = e4[0], y = e4[1]; if (!on(a, s * (hx + .022f), hy - .001f, hz - .011f, e5)) continue; float dx = (e5[0] - x), dy = e5[1] - y; q.press = 3;
+            if (big > 60 && on(a, s * hx, hy - .02f, hz, e6)) { eye(a, q, sd + s * 7, x, y, dx / .0222f * size, dy / .0222f * size, (e6[0] - x) / .02f * size, (e6[1] - y) / .02f * size, m * size, shut); continue; }
             if (!shut) { q.ink(0xf6ead8, .95f).seed(sd + s); q.straight(x - dx * .75f, y - dy, x + dx * .8f, y + dy, m * .017f, 0); } q.press = 0; q.ink(0x1a0a14, 1).seed(sd + s * 3); if (shut) q.straight(x - dx * .7f, y - dy, x + dx * .7f, y + dy, m * .008f, 0); else q.straight(x, y - m * .011f, x, y + m * .012f, m * .017f, 0);
             q.straight(x - dx * .9f, y - dy - m * .012f, x + dx * .95f, y + dy - m * .009f, m * .008f, 0); q.ink(0x2a1218, 1).seed(sd + s * 5); float up = (.030f + .012f * a.fear - .008f * a.anger) * m, in = (a.fear - a.anger) * .012f * m; q.straight(x - dx * 1.0f, y - up - in, x + dx * 1.1f, y - up + in * .4f + dy, m * (big > 110 ? .009f : .012f), 0);
         }

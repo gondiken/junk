@@ -71,11 +71,11 @@ NELL = {'eyes/@-eye-scale-incr': 1.55, 'eyes/@-eye-height2-incr': .55, 'eyes/@-e
         'head/head-fat-incr': .10, 'chin/chin-height-decr': .35, 'chin/chin-width-decr': .55, 'chin/chin-prominent-incr': .1, 'cheek/@-cheek-volume-decr': 0., 'cheek/@-cheek-volume-incr': .35, 'cheek/@-cheek-bones-incr': .35, 'nose/nose-hump-incr': 0., 'nose/nose-point-up': .45, 'nose/nose-scale-vert-incr': 0.,
         'nose/nose-scale-vert-decr': .25, 'nose/nose-volume-decr': .5, 'nose/nose-width1-decr': .5, 'nose/nose-width3-decr': .5, 'mouth/mouth-upperlip-volume-incr': .45, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-scale-vert-decr': 0., 'mouth/mouth-scale-horiz-incr': 0., 'mouth/mouth-angles-up': .45,
         'eyebrows/eyebrows-trans-down': 0., 'eyebrows/eyebrows-trans-up': .25, 'eyebrows/eyebrows-angle-up': .25, 'neck/neck-scale-horiz-decr': .8,
-        'torso/torso-scale-horiz-decr': .75, 'torso/torso-vshape-decr': .3, 'armslegs/@-upperarm-shoulder-muscle-decr': .9, 'armslegs/@-upperarm-fat-decr': .6, 'armslegs/@-upperarm-muscle-decr': .6, 'armslegs/@-lowerarm-fat-decr': .5}
+        'torso/torso-scale-horiz-decr': .40, 'armslegs/@-upperarm-shoulder-muscle-decr': .3, 'armslegs/@-upperarm-fat-decr': .6, 'armslegs/@-upperarm-muscle-decr': .6, 'armslegs/@-lowerarm-fat-decr': .5}
 # what the face is drawn with: brows, wrinkles, stubble, freckles, lips, scar
 PEOPLE = [
     # name, body, height in metres, how much bigger the head, clothes, drawing on the face, how many triangles
-    ('hero', dict(face.HERO, **NELL), 1.62, 1.16, dict(top='coat', short=.62, collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='pony', slim=.7, buttons=1), dict(brow=.1, fair=1), 1.),
+    ('hero', dict(face.HERO, **NELL), 1.66, 1.0, dict(top='coat', short=.62, collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='pony', slim=.7, buttons=1), dict(brow=.1, fair=1), 1.),
     ('captain', body('male', 'old', 'big', CA, **{'nose/nose-hump-incr': .7, 'nose/nose-volume-incr': .4, 'cheek/@-cheek-volume-incr': .3}), 1.80, 1.02, dict(top='coat', collar=1, boots=1, belt=1, hair='short', beard=1, hat='cap', buttons=1), dict(brow=1.5, old=1), .85),
     ('netwife', body('female', 'old', 'big', AS), 1.58, 1.06, dict(top='dress', belt=1, hair='bun', hat='kerchief', scarf=1), dict(brow=.7, old=.9), .75),
     ('diver', body('male', 'young', 'huge', AF, **{'chin/chin-width-incr': .4}), 1.92, 1.0, dict(top='jersey', scarf=1, gloves=1, boots=1, belt=1, hair='none'), dict(brow=1.3, stubble=.5), .75),
@@ -230,7 +230,7 @@ def make(name, spec, height, headbig, wear, draw, rich):
     # the head: the net's own squares, with the flat picture on them
     hn = (WM[:, BI['head']] + WM[:, BI['neck']])[hid]; ok = hn[hF].min(1) > .30; hy = H0[hid][hF].mean(1); hl = np.interp(np.abs(hy[:, 0]), [0, .25, .42, .55, .62, .8], [7.80, 7.82, 7.72, 7.50, 7.20, 7.0]); bald = wear['hair'] == 'none'
     if not bald: ok &= ~((hy[:, 1] > hl + .12) & (hy[:, 2] < 1.2)) & ~((hy[:, 2] < -.2) & (hy[:, 1] > 6.6))
-    if wear.get('scarf') or wear.get('collar'): ok &= hy[:, 1] > 5.35
+    if wear.get('scarf') or wear.get('collar'): ok &= hy[:, 1] > (4.9 if wear.get('slim') else 5.35)
     Fh = hF[ok]; key, inv = np.unique(np.c_[Fh.ravel(), np.round(huv[ok].reshape(-1, 2) * 8192)].astype(int), axis=0, return_inverse=True); inv = inv.reshape(-1, 4); P = V[hid][key[:, 0]]
     parts.append(dict(slot=SKIN, P=P, T=tri(inv), W=WM[hid][key[:, 0]], n=99999, D=np.stack([D[e][hid][key[:, 0]] for e in D], 1), uv=key[:, 1:] / 8192., N=norms(V[hid], tri(hF))[key[:, 0]]))
     if draw.get('fair'):        # lips in a colour of their own
@@ -263,10 +263,10 @@ def make(name, spec, height, headbig, wear, draw, rich):
     P, T = CUT['boots' if wear.get('boots') else 'shoes']; add(BOOT, fit(P, V), T, n=1300 if wear.get('boots') else 600)
     if wear.get('belt'): P, T = CUT['belt']; P = fit(P, V); P[:, [0, 2]] = [0, H['spine'][2]] + (P[:, [0, 2]] - [0, H['spine'][2]]) * (.80 if wear.get('slim') else 1); add(BELT, P, T, np.repeat((one('spine') * .5 + one('pelvis') * .5)[None], len(P), 0), 480); P, T = CUT['buckle']; P = fit(P, V); P[:, 2] = H['spine'][2] + (P[:, 2] - H['spine'][2]) * (.82 if wear.get('slim') else 1); add(METAL, P, T, np.repeat((one('spine') * .5 + one('pelvis') * .5)[None], len(P), 0), 90)
     yn = P[:0]
-    if wear.get('collar'): P, T = CUT['collar']; P = fit(P, V, .3); h = np.clip((CUT['collar'][0][:, 1] - 5.3) / .8, 0, 1)[:, None] * .45; add(TOP, P, T, one('chest') * (1 - h) + one('neck') * h, 700)
+    if wear.get('collar'): P, T = CUT['collar']; P = fit(P, V, .3); P[:, 1] -= .26 * bool(wear.get('slim')); h = np.clip((CUT['collar'][0][:, 1] - 5.3) / .8, 0, 1)[:, None] * .45; add(TOP, P, T, one('chest') * (1 - h) + one('neck') * h, 700)
     H['tail'] = H['neck'] + [0, -.2, -.9]
     if wear.get('scarf'):
-        Q, T = CUT['scarf']; P = fit(Q, V, .3); P = b0 + (P - b0) * (1.03 + .10 * bool(wear.get('collar'))); tail = (np.arange(len(P)) >= 3 * 40 * 12); h = np.clip((Q[:, 1] - 5.2) / .9, 0, 1)[:, None] * .6; W = one('chest') * (1 - h) + one('neck') * h; z = np.clip((5.1 - Q[:, 1]) / .8, 0, 1)[:, None]; W = np.where(tail[:, None], one('chest') * (1 - z) + one('tail') * z, W); H['tail'] = P[3 * 40 * 12 + 10]; add(SCARF, P, T, W, 1200)
+        Q, T = CUT['scarf']; P = fit(Q, V, .3); P = b0 + (P - b0) * (1.03 + .10 * bool(wear.get('collar'))); P[:, 1] -= .24 * bool(wear.get('slim')) * np.clip((Q[:, 1] - 5.0) / .5, 0, 1); P[:, [0, 2]] = np.where((Q[:, 1:2] > 5.0) & bool(wear.get('slim')), [b0[0], b0[2]] + (P[:, [0, 2]] - [b0[0], b0[2]]) * 1.10, P[:, [0, 2]]); tail = (np.arange(len(P)) >= 3 * 40 * 12); h = np.clip((Q[:, 1] - 5.2) / .9, 0, 1)[:, None] * .6; W = one('chest') * (1 - h) + one('neck') * h; z = np.clip((5.1 - Q[:, 1]) / .8, 0, 1)[:, None]; W = np.where(tail[:, None], one('chest') * (1 - z) + one('tail') * z, W); H['tail'] = P[3 * 40 * 12 + 10]; add(SCARF, P, T, W, 1200)
     if wear.get('buttons'):
         for yy in (4.3, 3.5, 2.7):
             for sx in (.32, -.32): q = CUT['coat'][0]; i = np.argmin(np.hypot(q[:, 0] - sx, q[:, 1] - yy) - q[:, 2] * .2); c = fit(q[i][None], V)[0]; P, T = blob(c + [0, 0, .03], np.array([.09, .09, .05]), 5, 7); add(METAL, P, T, np.repeat(one('chest')[None], len(P), 0))
