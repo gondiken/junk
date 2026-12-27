@@ -5,7 +5,7 @@ import java.util.*;
 /** One level as written in levels.txt. */
 public final class Level {
     public int index, land; public String id = "", name = ""; public float len = 40, chase; public boolean dark, boss; public String kind = ""; /** Chalk she starts with, and colours she may use from the start. */ public float hair = 6; public float[] extra = new float[4];
-    public float sx = 2, sy = 0, ex, ey; public final List<float[]> ground = new ArrayList<float[]>(); public final List<String[]> things = new ArrayList<String[]>(); public final List<String> play = new ArrayList<String>(); public String said = "", when = ""; public final List<String[]> hints = new ArrayList<String[]>();
+    public float sx = 2, sy = 0, ex, ey = Float.NaN; public final List<float[]> ground = new ArrayList<float[]>(); public final List<String[]> things = new ArrayList<String[]>(); public final List<String> play = new ArrayList<String>(); public String said = "", when = ""; public final List<String[]> hints = new ArrayList<String[]>();
     public int greens() { int n = 0; for (String[] s : things) if (s[0].equals("green")) n++; return n; }
     public static List<Level> read(String text) {
         List<Level> all = new ArrayList<Level>(); Level l = null; int no = 0; for (String row : text.split("\n")) { no++; int c = row.indexOf('#'); if (c >= 0) row = row.substring(0, c); row = row.trim(); if (row.isEmpty()) continue; String[] w = row.split("\\s+"); try {
@@ -15,7 +15,10 @@ public final class Level {
                 else if (w[0].equals("g")) { float[] p = new float[w.length - 1]; for (int i = 0; i < p.length; i++) p[i] = f(w[i + 1]); if (p.length % 2 != 0) throw new IllegalArgumentException("odd"); int from = 0; for (int i = 2; i + 1 < p.length; i += 2) if (p[i] <= p[i - 2]) { if (i - from > 2) l.ground.add(Arrays.copyOfRange(p, from, i)); from = i; } if (p.length - from > 2) l.ground.add(Arrays.copyOfRange(p, from, p.length)); }
                 else if (w[0].equals("play")) l.play.add(row.substring(4).trim()); else if (w[0].equals("hint")) l.hints.add(w); else l.things.add(w);
             } catch (RuntimeException e) { throw new IllegalArgumentException("levels.txt line " + no + ": " + row, e); } }
+        for (Level q : all) if (Float.isNaN(q.ey)) q.ey = q.height(q.ex);
         return all;
     }
+    /** The ground at x as it was laid out. */
+    private float height(float x) { float h = 0; for (float[] g : ground) for (int i = 0; i + 3 < g.length; i += 2) if (x >= g[i] && x <= g[i + 2]) h = g[i + 1] + (g[i + 3] - g[i + 1]) * (x - g[i]) / Math.max(.01f, g[i + 2] - g[i]); return h; }
     public static float f(String s) { return Float.parseFloat(s); }
 }

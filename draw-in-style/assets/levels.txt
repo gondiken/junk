@@ -73,7 +73,7 @@ play foe hound body
 play go 83 0
 level 13 Stepping lines
 len 92
-hair 4.5
+hair 6.5
 g 0 0 14 0
 g 21.5 0 30 0
 g 40 .8 47 .8
@@ -111,7 +111,7 @@ play go 73 0
 play go 89 0
 level 14 Beaks from above
 len 90
-hair 8
+hair 10
 g 0 0 26 0
 g 32 0 44 0
 g 44 3 50 3
@@ -154,7 +154,7 @@ play go 69 0
 play go 87 0
 level 15 The wet sponge
 len 88
-hair 9
+hair 11
 g 0 0 20 0
 g 28 0 44 0
 g 54 0 64 0
@@ -189,7 +189,7 @@ play foe hound body
 play go 85 0
 level 16 Run
 len 118
-hair 15
+hair 17
 chase 5.1
 g 0 0 20 0
 g 26 0 38 0 42 1.4 48 1.4
@@ -203,6 +203,7 @@ green 51.5 4.6
 green 83.5 3.8
 mark 28 0
 mark 57 0
+mark 74 0
 mark 89 0
 hint 1 tap 9 .5 9 .5 Run!
 play go 19.4 0
@@ -220,7 +221,7 @@ play foe hound hfu
 play go 115 0
 level 17 Mammoth
 len 54
-hair 14
+hair 16
 g 0 0 54 0
 block 0 -1 1 9
 block 53 -1 54 9
@@ -230,7 +231,7 @@ hint 3 draw 13 .1 13.4 3.6 Draw a wall
 # ------------------------------------------------------------------ 2. Music: pink springs
 level 21 Bouncy pink
 len 88
-hair 3
+hair 5
 g 0 0 20 0
 g 20 3.4 28 3.4
 g 28 0 40 0
@@ -266,7 +267,7 @@ play go 60 0
 play go 85 0
 level 22 Sinking notes
 len 96
-hair 3 2.5
+hair 5 2.5
 g 0 0 12 0
 note 14 .4 2.6 2.6
 note 18.2 .9 2.6 3
@@ -303,7 +304,7 @@ play go 89 0
 play go 93 0
 level 23 Tick, tock
 len 92
-hair 5 1.5
+hair 7 1.5
 g 0 0 24 0
 g 30.2 0 48 0
 g 48 4.6 56 4.6
@@ -333,7 +334,7 @@ play till 70
 play go 89 0
 level 24 Angry birds of ink
 len 96
-hair 5 5
+hair 7 5
 g 0 0 22 0
 g 27 0 45 0
 g 45 3.4 52 3.4
@@ -371,7 +372,7 @@ play foe hound body
 play go 93 0
 level 25 The fast song
 len 128
-hair 13 5
+hair 15 5
 chase 5.2
 g 0 0 16 0
 note 18 .4 2.6 3
@@ -391,6 +392,7 @@ green 23.7 5
 green 87.4 6.4
 green 103 4.4
 mark 29 0
+mark 47.4 0
 mark 66 0
 mark 92.6 2
 play go 15.4 0
@@ -411,7 +413,7 @@ play draw 98.4 2.1 107.6 .1
 play go 125 0
 level 26 The tall staff
 len 60
-hair 4 2.5
+hair 6 2.5
 g 0 0 60 0
 block 0 -1 1 26
 block 59 -1 60 26
@@ -455,7 +457,7 @@ play draw 34 16 37.6 18
 play go 47 18.4
 level 27 The piano
 len 50
-hair 8 8
+hair 10 8
 g 0 0 50 0
 block 0 -1 1 9
 block 49 -1 50 9
@@ -464,7 +466,7 @@ boss piano 32 0 6 44
 # ------------------------------------------------------------------ 3. Weather: blue rushes
 level 31 Blue wind
 len 104
-hair 4
+hair 6
 g 0 0 22 0
 g 34.5 0 48 0
 g 48 3 58 3
@@ -494,7 +496,7 @@ play go 77 3
 play go 101 0
 level 32 Rain rubs out
 len 98
-hair 10.5 0 4
+hair 12.5 0 4
 g 0 0 18 0
 g 27 0 38 0
 g 50 0 60 0
@@ -538,7 +540,7 @@ play go 85 0
 play go 95 0
 level 33 Up on the wind
 len 100
-hair 3 0 5
+hair 5 0 5
 g 0 0 14 0
 g 20 0 28.5 0
 ledge 34 7.6 41 7.6
@@ -576,7 +578,7 @@ play go 83 0
 play go 97 0
 level 34 Ferry and flood
 len 106
-hair 6 2 2
+hair 8 2 2
 g 0 0 14 0
 mover 17.5 .4 3 2 0 5
 mover 26.5 .4 3 2 0 5 2.5
@@ -608,7 +610,7 @@ play foe hound body
 play go 103 0
 level 35 Storm front
 len 134
-hair 12 2 5
+hair 14 2 5
 chase 5.4
 g 0 0 18 0
 g 29 0 44 0
@@ -624,8 +626,10 @@ green 24 5
 green 63 5.4
 green 85 7.6
 mark 32 0
+mark 45.4 3
 mark 70 1
 mark 94 0
+mark 113 0
 play go 13.6 0
 play draw c2 14 .1 15.4 .2 18.6 1.8
 play go 41 0
@@ -642,14 +646,14 @@ play draw 103.4 .1 111.4 .1
 play go 131 0
 level 36 The weather house
 len 72
-hair 8 2.4 3.4
+hair 10 2.4 3.4
 g 0 0 72 0
 block 0 -1 1 26
 block 71 -1 72 26
 ledge 16 3.4 24 3.4
 ledge 30 5 38 5
 block 44 5.6 52 6.2
-wind 53 5 60 15 0 33
+wind 53 5 65 15 0 33
 ledge 61 11 69 11
 ledge 38 13.6 50 13.6
 ledge 20 13.6 30 13.6
@@ -691,7 +695,7 @@ play draw 37.6 13.8 30.4 13.8
 play go 23 13.6
 level 37 The whale
 len 62
-hair 8 0 8
+hair 10 0 8
 g 0 0 14 0
 g 23 0 39 0
 g 48 0 62 0
@@ -699,3 +703,592 @@ block 0 -1 1 9
 block 61 -1 62 9
 exit 56 0
 boss whale 43 0 4 58
+# ------------------------------------------------------------------ 4. Stars: yellow lures and lights
+level 41 Little lights
+len 98
+dark
+hair 8
+line 3 6 2.6 7 1.8 8 2.6 9 1.8 10 2.6 11 1.8
+g 0 0 34 0
+g 40 0 52 0
+g 52 3 60 3
+g 60 0 72 0
+g 79 0 98 0
+hound 26 0 21 32
+hound 47 0 42 51
+hound 66 0 61 71 1
+hound 89 0 84 94
+green 30 5.6
+green 56 8.2
+green 75.5 5
+mark 42 0
+mark 62 0
+mark 81 0
+hint 4 rub 6 2.3 11 2.3 Rub yellow
+hint 12 col 3 0 0 0 Pick yellow
+hint 13 draw 15 3 18.5 3 It lures them
+play go 5.4 0
+play rub 5.8 2.7 7 1.7 8 2.7 9 1.7 10 2.7 11.4 1.7
+play wait .5
+play go 14 0
+play draw c3 16 3 19 3
+play wait 2.4
+play go 28 0
+play rub 15.8 3 19.2 3
+play go 33.4 0
+play draw 33.4 .1 40.6 .1
+play go 42 0
+play foe hound body
+play go 51.4 0
+play draw 51.2 .1 53 3.1
+play go 56 3
+play draw c3 59.4 5 62 5
+play go 61 0
+play foe hound body
+play go 71.4 0
+play draw 71.4 .1 79.6 .1
+play go 82 0
+play foe hound body
+play go 95 0
+level 42 Join the dots
+len 100
+dark
+hair 12 0 0 3
+g 0 0 26 0
+g 26 3 34 3
+g 42 0 100 0
+gate 20 0 8 a
+dots a 0 11 2.4 12.8 4.4 14.6 2.8 16.4 4.6
+dots b 0 34 3 37 4 40 2 42.6 .1
+gate 58 0 8 c
+dots c 0 48 3 50 5 52 3 54 5 50 5.6
+hound 53 0 49 56
+hound 70 0 64 74
+gate 84 0 8 d
+dots d 0 75 2.6 77 5 80 5.4 82 3
+crumb 30 3.1 4
+green 23 6.4
+green 38 7
+green 79 9
+mark 29 3
+mark 60 0
+mark 87 0
+hint 7 trace 11 2.4 16.4 4.6 Join the dots
+play go 10 0
+play trace 11 2.4 12.8 4.4 14.6 2.8 16.4 4.6
+play go 25.4 0
+play draw 25 .1 27 3.1
+play go 33.4 3
+play trace 34 3 37 4 40 2 42.6 .1
+play go 45 0
+play foe hound body
+play go 47 0
+play trace 48 3 50 5 52 3 54 5 50 5.6
+play go 62 0
+play foe hound body
+play go 74 0
+play trace 75 2.6 77 5 80 5.4 82 3
+play go 97 0
+level 43 Out for a walk
+len 106
+dark
+hair 9 0 0 5
+g 0 0 26 0
+g 33 0 58 0
+g 67 0 82 0
+g 86 3.4 106 3.4
+sponge 18 0 13 24
+cloud 46 6.4 42 52
+hound 53 0 48 57
+sponge 76 0 70 81
+hound 95 3.4 90 100
+green 23 5.6
+green 62.5 6
+green 84 9
+mark 35 0
+mark 69 0
+mark 88 3.4
+hint 6 draw 26.6 1.2 29.6 1.2 Lure it off
+play go 7 0
+play draw c3 27 1.2 30 1.2
+play wait 7
+play go 25.4 0
+play rub 26.8 1.2 30.2 1.2
+play draw 25.4 .1 33.6 .1
+play go 36 0
+play rub 25 .1 34 .1
+play foe cloud body
+play go 43 0
+play foe hound body
+play go 57.4 0
+play draw 57.4 .1 67.6 .1
+play go 69 0
+play foe sponge body
+play go 81.4 0
+play draw 81.4 .1 86.6 3.5
+play go 89 3.4
+play foe hound body
+play go 103 3.4
+level 44 Night clockwork
+len 112
+dark
+hair 9 3 4 3
+g 0 0 22 0
+g 27.4 0 40 0
+mover 43 .4 3 2 0 5
+g 49 0 62 0
+wind 62.6 0 73 11 0 33
+ledge 69.4 7 76 7
+g 80 0 94 0
+g 98.4 0 112 0
+metro 18 0 2.6
+hound 35 0 30 39
+hound 56 0 52 61
+sponge 87 0 82 93
+metro 90 0 2.2
+green 25 6
+green 65.8 12
+green 99 6
+mark 29 0
+mark 51 0
+mark 82 0
+play go 15.4 0
+play till 26
+play go 31 0
+play foe hound body
+play go 39.4 0
+play go 52 0
+play foe hound body
+play go 59 0
+play draw c2 60.4 .1 62.4 1.4
+play go 74 7
+play go 82 0
+play foe sponge body
+play go 87.4 0
+play till 97
+play go 109 0
+level 45 Few chalks, many stars
+len 104
+dark
+hair 11 0 0 2
+g 0 0 104 0
+block 36 0 38 6
+block 74 0 76 6
+gate 37 6 7 a
+gate 75 6 7 b
+dots a 0 20 3 22 6 25 4 27 7 30 5
+dots b 0 56 3 58 6 62 7 65 4 60 2.4 56 3
+ledge 22 9 30 9
+hound 15 0 10 20
+hound 45 0 40 52
+ptero 60 11
+hound 88 0 82 96
+sponge 68 0 64 72
+crumb 26 9.2 5
+crumb 58 .2 3 3
+green 28 11
+green 62 11.4
+green 93 5.6
+mark 40 0
+mark 78 0
+play go 8 0
+play foe hound body
+play go 18.6 0
+play trace 20 3 22 6 25 4 27 7 30 5
+play go 30 0
+play draw 30 .1 36.6 6.1
+play go 40 0
+play rub 29.8 0 36.8 6.3
+play foe hound body
+play go 55 0
+play foe ptero body
+play trace 56 3 58 6 62 7 65 4 60 2.4 56 3
+play go 62 0
+play foe sponge body
+play go 68 0
+play draw 68 .1 74.6 6.1
+play go 79 0
+play foe hound body
+play go 101 0
+level 46 Lights out
+len 140
+dark
+hair 16 3 4 4
+chase 5
+g 0 0 20 0
+g 30 0 42 0
+g 42 3.4 50 3.4
+g 50 0 62 0
+g 73 0 86 0
+mover 87.6 .4 3 1 0 3
+g 93.8 0 108 0
+g 108 2.6 114 2.6
+g 122 0 140 0
+hound 57 0 53 61
+hound 81 0 77 85
+sponge 102 0 98 107
+green 25 5
+green 68 7
+green 118 6
+mark 32 0
+mark 51.4 0
+mark 76 0
+mark 98 0
+mark 124 0
+play go 19.4 0
+play draw 19.4 .1 30.6 .1
+play go 38 0
+play draw c1 39.4 1.1 40.8 1.1
+play go 47 3.4
+play draw c3 53 3 56 3
+play go 59 0
+play draw c2 58.4 .1 60 .3 62.4 1.6
+play go 76 0
+play foe hound body
+play go 85.4 0
+play go 98 0
+play draw 99 .2 101 2.4 105 2.8 108.4 2.8
+play go 113.4 2.6
+play draw 113.4 2.7 122.6 .1
+play go 137 0
+level 47 The scorpion
+len 54
+dark
+hair 10 0 0 8
+g 0 0 54 0
+block 0 -1 1 9
+block 53 -1 54 9
+exit 47 0
+boss scorp 34 0 6 48
+# ------------------------------------------------------------------ 5. Numbers: all colours, and compasses that stab
+level 51 Sharp points
+len 98
+hair 10 3 3 3
+g 0 0 28 0
+g 36 0 56 0
+g 56 3.4 64 3.4
+g 64 0 78 0
+g 86 0 98 0
+divider 20 0 15 27
+divider 46 0 40 54
+hound 71 0 67 77
+divider 91 0 88 94
+green 32 5.4
+green 60 8.6
+green 82 5
+mark 38 0
+mark 66 0
+mark 87.4 0
+play go 11 0
+play foe divider hinge
+play go 27.4 0
+play draw 27.4 .1 36.6 .1
+play go 39 0
+play foe divider hinge
+play go 51 0
+play draw c1 53.4 1.1 54.8 1.1
+play go 60 3.4
+play go 65 0
+play foe hound body
+play go 77.4 0
+play draw 77.4 .1 86.6 .1
+play foe divider hinge
+play go 95 0
+level 52 Sums
+len 108
+hair 14 2 2 2
+g 0 0 24 0
+g 32 0 72 0
+g 80 0 108 0
+gate 18 0 9 a
+dots a 0 8 3 12 3 12 5.6 8 5.6 8 3
+gate 60 0 9 b
+dots b 0 46 2.6 50 6 54 2.6 46 2.6
+divider 42 0 36 56
+divider 68 0 63 71
+gate 96 0 9 c
+dots c 0 86 3 89 6 92 3 89 1.6 86 3
+hound 90 0 84 94
+crumb 22 .2 4
+crumb 34 .2 4
+green 28 6
+green 50 9
+green 76 5.6
+mark 34 0
+mark 62 0
+mark 82 0
+play go 6 0
+play trace 8 3 12 3 12 5.6 8 5.6 8 3
+play go 23.4 0
+play draw 23.4 .1 32.6 .1
+play go 35 0
+play foe divider hinge
+play rub 23 .1 33 .1
+play go 45 0
+play trace 46 2.6 50 6 54 2.6 46 2.6
+play go 61.4 0
+play foe divider hinge
+play go 71.4 0
+play draw 71.4 .1 80.6 .1
+play go 82 0
+play foe hound body
+play trace 86 3 89 6 92 3 89 1.6 86 3
+play go 105 0
+level 53 Rain on paper
+len 104
+hair 15 3 3 3
+g 0 0 20 0
+g 32 0 44 0
+g 44 4.4 52 4.4
+g 52 0 64 0
+g 76 0 104 0
+cloud 26 7 22 32
+divider 38 0 34 43
+cloud 58 8 53 74
+hound 82 0 78 86
+divider 92 0 88 97
+green 26 4
+green 48 9.6
+green 70 5
+mark 34 0
+mark 54 0
+mark 78 0
+play go 17 0
+play foe cloud body
+play go 19.4 0
+play draw 19.4 .1 32.6 .1
+play go 30 0
+play foe divider hinge
+play go 40 0
+play draw c1 41.4 1.2 42.8 1.2
+play go 48 4.4
+play foe cloud body
+play go 63.4 0
+play rub 19 .1 33 .1
+play draw 63.4 .1 76.6 .1
+play go 75 0
+play foe hound body
+play go 85 0
+play foe divider hinge
+play go 101 0
+level 54 The slide rule
+len 112
+hair 9 3 4 3
+g 0 0 16 0
+mover 19 .6 3 2 0 4.4
+mover 25 2 3 0 1.4 4
+g 30 3 46 3
+g 50.8 3 66 3
+wind 66.6 -1 73 10 2 30
+g 78 6 90 6
+mover 93 4.6 3 1 0 4
+g 99 3 112 3
+metro 42 3 2.4
+divider 59 3 55 64
+hound 84 6 80 89
+sponge 105 3 102 108
+green 23.4 6
+green 70 12
+green 95 10
+mark 35 3
+mark 54 3
+mark 80 6
+play go 15.4 0
+play go 35 3
+play go 39.3 3
+play till 50.8
+play foe divider hinge
+play go 63 3
+play draw c2 64 3.1 66.4 4.6
+play go 81 6
+play foe hound body
+play go 89.4 6
+play go 100 3
+play foe sponge body
+play go 109 3
+level 55 The long sum
+len 84
+hair 10 3 3 3
+g 0 0 84 0
+block 0 -1 1 28
+block 83 -1 84 28
+ledge 18 4.4 26 4.4
+ledge 33 6 42 6
+ledge 50 9 60 9
+ledge 66 12 76 12
+ledge 48 16 63.6 16
+ledge 30 18 40 18
+exit 33 18
+gate 58.6 9 6 a
+dots a 0 53 11 55 13.4 57 11 53 11
+wind 77 11 82.6 20 -2 28
+divider 38 6 34 41.6
+hound 54 9 51 57
+ptero 62 18
+divider 54 16 49 59
+crumb 73 12.2 3 2
+green 9 6
+green 46 11.6
+green 80 17
+mark 36 6
+mark 68 12
+play go 13 0
+play draw c1 16.6 1.2 18 1.2
+play go 22 4.4
+play draw 25.6 4.6 33.4 6.1
+play go 31 5.6
+play foe divider hinge
+play go 41.4 6
+play rub 25.2 4.6 33.8 6.2
+play draw 41.4 6.1 50.6 9.1
+play go 49.6 8.8
+play foe hound body
+play go 52 9
+play trace 53 11 55 13.4 57 11 53 11
+play go 59.4 9
+play rub 41 6 51 9.2
+play draw 59.4 9.1 66.6 12.1
+play go 73 12
+play foe ptero body
+play go 67 12
+play draw c1 64 13.2 65.4 13.2
+play go 56 16
+play foe divider hinge
+play go 48.6 16
+play rub 59 9 67 12.2
+play draw 48.6 16.1 39.6 18.1
+play go 33 18
+level 56 The bell
+len 160
+hair 16 3 5 3
+chase 4.7
+g 0 0 18 0
+g 28 0 40 0
+g 40 4.4 48 4.4
+g 48 0 60 0
+mover 61.6 .4 3 1 0 3
+g 67.8 0 84 0
+g 96 1 108 1
+wind 108.4 -1 115 9 3 30
+g 118 5 126 5
+g 134 0 160 0
+hound 35 0 31 39
+divider 55 0 51 59
+hound 78 0 74 83
+divider 103 1 99 107
+green 23 5
+green 90 7
+green 130 8
+mark 30 0
+mark 49.2 0
+mark 72 0
+mark 98 1
+mark 120 5
+mark 136 0
+play go 17.4 0
+play draw 17.4 .1 28.6 .1
+play go 28 0
+play foe hound body
+play go 36 0
+play draw c1 37.6 1.2 39 1.2
+play go 47.4 4.4
+play go 49 0
+play foe divider hinge
+play go 59.4 0
+play go 71 0
+play foe hound body
+play go 80 0
+play draw c2 80.4 .1 82 .3 84.4 1.8
+play go 97 1
+play foe divider hinge
+play go 105 1
+play draw c2 106 1.1 108.4 2.4
+play go 120 5
+play go 125.4 5
+play draw 125.4 5.1 134.6 .1
+play go 157 0
+level 57 The great compasses
+len 60
+hair 14 3 3 3
+g 0 0 22 0
+g 38 0 60 0
+block 0 -1 1 9
+block 59 -1 60 9
+exit 53 0
+boss divider 46 0 4 56
+# ------------------------------------------------------------------ 6. The tray, the frame
+level 61 Down the tray
+len 176
+hair 14 4 4 4
+chase 4.9
+g 0 0 20 0
+g 31 0 44 0
+g 44 4.4 52 4.4
+g 52 0 66 0
+g 69.4 0 90 0
+g 98 2 112 2
+mover 113.6 2.4 3 1 0 3
+g 119.8 2 136 2
+g 146 0 176 0
+metro 60 0 2
+sponge 38 0 34 43
+divider 84 0 80 89
+hound 106 2 101 111
+hound 129 2 124 135
+ptero 160 7
+green 25.5 5
+green 65 8
+green 141 6
+mark 33 0
+mark 54 0
+mark 71 0
+mark 86 0
+mark 100 2
+mark 124 2
+mark 148 0
+play go 16 0
+play draw 19.4 .1 31.6 .1
+play go 32 0
+play foe sponge body
+play go 40 0
+play draw c1 41.6 1.2 43 1.2
+play go 51.4 4.4
+play go 57.4 0
+play till 69
+play go 80 0
+play foe divider hinge
+play go 89.4 0
+play draw 89.4 .1 98.6 2.1
+play go 100 2
+play foe hound body
+play go 111.4 2
+play go 124 2
+play foe hound body
+play go 132 2
+play draw c2 132.4 2.1 134 2.3 136.4 3.6
+play go 148 0
+play go 173 0
+level 62 Do not wipe
+len 40
+hair 24
+g 0 0 40 0
+exit 33 0
+play go 33 0
+level 63 Bigger
+len 56
+hair 34
+chase .55
+g 0 0 56 0
+gate 48 0 9 f
+dots f 0 30 7.2 26 7.2 22 7.2
+dots f 0 22 7.2 22 4 22 .6
+dots f 0 30 7.2 35 7.2 40 7.2
+dots f 0 40 7.2 40 4 40 .6
+exit 31 0
+play go 25 0
+play trace 30 7.2 22 7.2
+play trace 22 7.2 22 .6
+play go 34 0
+play trace 30 7.2 40 7.2
+play trace 40 7.2 40 .6
+play go 31 0
