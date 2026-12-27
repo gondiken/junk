@@ -66,7 +66,7 @@ public class Great {
 
     private void set(Spot s, float a, float b, float c) { float cs = V.cos(face), sn = V.sin(face); s.x = x + a * cs + c * sn; s.y = y + b; s.z = z - a * sn + c * cs; }
     private void placeSpots() {
-        if (kind == SEA) return; boolean stuck = mode == STUCK; int i = 0; for (Spot s : spots) { if (s.kind == SOFT) { s.open = stuck && !over; if (!s.open) s.pull = 0; if (guards()) { set(s, 0, 1.9f, -1.7f); s.open &= behind() || s == w.tied; } else if (attack == RUSH) set(s, 0, 1.6f, 1.4f); else { s.x = x + (tx - x) * .72f; s.z = z + (tz - z) * .72f; s.y = 1.5f; } } else { s.open = !s.done && !over && (kind != EEL || mode != WAIT); float a = i - 1; if (kind == CRAB) set(s, a * 1.7f, 3.4f + (i == 1 ? 1.2f : 0), .9f); else if (kind == EEL) set(s, (i % 2 - .5f) * .9f, 1.9f + i * .7f, .5f); else if (kind == OCTOPUS) set(s, a * 2.2f, 3.0f + (i == 1 ? 1.4f : 0), 1.5f); else if (kind == ANGLER) set(s, a * 1.2f, 2.4f, -.4f + Math.abs(a) * .6f); else set(s, a * 1.8f, 2.2f + (i == 1 ? .8f : 0), -.3f); i++; } }
+        if (kind == SEA) return; boolean stuck = mode == STUCK; int i = 0; for (Spot s : spots) { if (s.kind == SOFT) { s.open = stuck && !over; if (!s.open) s.pull = 0; if (guards()) { set(s, 0, 1.9f, -1.7f); s.open &= behind() || s == w.tied; } else if (attack == RUSH) set(s, 0, 1.6f, 1.4f); else { s.x = x + (tx - x) * .72f; s.z = z + (tz - z) * .72f; s.y = 1.5f; } } else { s.open = !s.done && !over && (kind != EEL || mode != WAIT); float a = i - 1; if (kind == CRAB) set(s, a * 2.35f, 3.1f + (i == 1 ? 2.5f : 0), .2f); else if (kind == EEL) set(s, (i % 2 - .5f) * .9f, 1.9f + i * .7f, .5f); else if (kind == OCTOPUS) set(s, a * 2.2f, 3.0f + (i == 1 ? 1.4f : 0), 1.5f); else if (kind == ANGLER) set(s, a * 3.1f, 2.7f + (i == 1 ? 2.3f : 0), i == 1 ? -.5f : .3f); else set(s, a * 1.8f, 2.2f + (i == 1 ? .8f : 0), -.3f); i++; } }
     }
     /** She has the rope tight on a place. */
     void pulled(Spot s, float dt) {
@@ -87,10 +87,12 @@ public class Great {
     public boolean wide() { return blow() == WIDE; }
     public boolean throwing() { return kind == SEA && !near() && blow() == THROWS; }
     /** How long it warns. */ public float warns() { return part < 2 ? 2.1f : wide() ? 1.8f : 1.35f; }
+    /** Whoever only hangs there and waits, slips off. */ private float hang;
     private void sea() {
-        if (over) return; float rest = part == 0 ? 2.6f : part == 1 ? 1.8f : 1.1f, q = w.kit.calm ? 1.12f : 1;
+        if (over) return; hang = w.state == World.ROPE ? hang + World.DT : 0; if (hang > 4.5f) { hang = 0; w.slip(); }
+        float rest = part == 0 ? 2.6f : part == 1 ? 1.8f : 1.1f, q = w.kit.calm ? 1.12f : 1;
         if (mode == HURT) { if (t > 2.2f) { mode = WAIT; t = 0; } return; }
-        if (near()) { mode = STUCK; act = Math.min(1, act + World.DT * .7f); boolean held = false; for (Spot s : spots) { s.open = act >= 1; if (s == w.tied) held = true; } Spot a = spots.get(0), b = spots.get(1); a.x = x + 1.1f; a.y = w.L.gy + 4.2f; a.z = z - 3.4f; b.x = x - 2.1f; b.y = w.L.gy + 1.1f; b.z = z - 4.6f; if (t > 9 && !held) { for (Spot s : spots) s.open = false; mode = WAIT; t = 0; act = 0; turn = SEA_PLAN[Math.min(2, part)].length - 2; } return; }
+        if (near()) { mode = STUCK; act = Math.min(1, act + World.DT * .7f); boolean held = false; for (Spot s : spots) { s.open = act >= 1; if (s == w.tied) held = true; } Spot a = spots.get(0), b = spots.get(1); a.x = x + 3.7f; a.y = w.L.gy + .1f; a.z = z - 4.7f; b.x = x - 3.5f; b.y = w.L.gy + 1.6f; b.z = z - 4.4f; if (t > 9 && !held) { for (Spot s : spots) s.open = false; mode = WAIT; t = 0; act = 0; turn = SEA_PLAN[Math.min(2, part)].length - 2; } return; }
         if (mode == WAIT) { if (t > rest * q) { mode = TELL; t = 0; tx = w.x; thrown = 0; w.tell(World.SIGN, x, y, z, 1); } return; }
         if (mode == TELL) { float len = warns() * q; if (t < len - .6f) tx += (w.x - tx) * 3 * World.DT; if (throwing()) { if (thrown < 3 && t > .7f + thrown * .75f) { thrown++; spit(); } if (t > 3.4f) { mode = WAIT; t = 0; turn++; } } else if (t > len) { mode = STRIKE; t = 0; hit = false; w.tell(World.WAVE, tx, 0, z, 1); } return; }
         act = Math.min(1, t / .5f); if (!hit && t > .35f && t < 1.1f && (wide() ? w.y < w.L.gy + 1.3f : Math.abs(w.x - tx) < 2.4f) && w.state != World.ROPE && w.state != World.HAUL) { hit = true; w.hurt("sea", 0, -1, false); } if (t > (part < 2 ? 1.5f : 1.2f)) { mode = WAIT; t = 0; act = 0; turn++; if (near()) t = 0; }

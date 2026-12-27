@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
-/** Builds things out of boxes, pipes and bent sheets, and strews strokes over them. Each piece may hang on one bone. */
+/** Builds things out of boxes, pipes and bent sheets. Each piece may hang on one bone or between two. */
 public final class Mesh {
     private float[] v = new float[4096]; private int nv;            // x y z, normal, material, bone or two bones, share of the first
     private int[] t = new int[4096]; private int nt;                // three corners
@@ -27,11 +27,20 @@ public final class Mesh {
     public float[] rings;
     public int size() { return nt / 3; }
 
+    private float dent, dents = 1;
+    /** Everything round that is added from now on is dented: how deep, and how many dents to a metre. */
+    public Mesh bump(float deep, float many) { dent = deep; dents = many; return this; }
+    private static float lump(float x, float y, float z) { float i = (float) Math.floor(x), j = (float) Math.floor(y), k = (float) Math.floor(z), u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); float o = 0; for (int a = 0; a < 8; a++) o += V.hash((i + (a & 1)) * 1.37 + (j + (a >> 1 & 1)) * 7.91 + (k + (a >> 2)) * 3.33) * ((a & 1) == 0 ? 1 - u : u) * ((a >> 1 & 1) == 0 ? 1 - v : v) * ((a >> 2) == 0 ? 1 - w : w); return o - .5f; }
     public int vert(float x, float y, float z, float nx, float ny, float nz) {
+        if (dent > 0) { float l = Math.max(1e-5f, V.len(nx, ny, nz)), a = x * dents, b = y * dents, c = z * dents, e = .25f, d = lump(a, b, c), g = dent * dents / e; nx /= l; ny /= l; nz /= l; float gx = (lump(a + e, b, c) - d) * g, gy = (lump(a, b + e, c) - d) * g, gz = (lump(a, b, c + e) - d) * g, t = gx * nx + gy * ny + gz * nz; x += nx * d * dent * 2; y += ny * d * dent * 2; z += nz * d * dent * 2; nx -= 2 * (gx - nx * t); ny -= 2 * (gy - ny * t); nz -= 2 * (gz - nz * t); }
         if (nv + K > v.length) v = Arrays.copyOf(v, v.length * 2);
         V.app(turn, x, y, z, q, 0); V.app(turn, nx, ny, nz, w, 0); V.unit(w, 0);
         v[nv] = q[0] + ox; v[nv + 1] = q[1] + oy; v[nv + 2] = q[2] + oz; v[nv + 3] = w[0]; v[nv + 4] = w[1]; v[nv + 5] = w[2]; v[nv + 6] = mat; v[nv + 7] = bone; v[nv + 8] = share; nv += K; return nv / K - 1;
     }
+    /** Everything of another mesh, turned and moved the way this one is now. */
+    public Mesh add(Mesh o) { int first = nv / K; int keep = mat; float d = dent; dent = 0; for (int i = 0; i < o.nv; i += K) { mat = (int) o.v[i + 6]; vert(o.v[i], o.v[i + 1], o.v[i + 2], o.v[i + 3], o.v[i + 4], o.v[i + 5]); } for (int i = 0; i < o.nt; i += 3) tri(first + o.t[i], first + o.t[i + 1], first + o.t[i + 2], 1, 0, 0); mat = keep; dent = d; return this; }
+    /** Breaks its back: everything sinks the more the farther it is from z0. */
+    public Mesh fold(float z0, float fall) { for (int i = 0; i < nv; i += K) v[i + 1] -= Math.abs(v[i + 2] - z0) * fall; return this; }
     /** d: which way strokes run on it, before turning. */
     public void tri(int a, int b, int c, float dx, float dy, float dz) {
         if (nt + 3 > t.length) t = Arrays.copyOf(t, t.length * 2);
@@ -52,6 +61,12 @@ public final class Mesh {
     }
     /** A pipe along points (x, y, z, x, y, z...) with a radius for each; closed at the ends. squash flattens it. */
     public Mesh pipe(float[] c, float[] r, int sides, float squash) {
+        int k = c.length / 3; if (k > 2 && k < 10 && r.length == k) { int m = (k - 1) * 4 + 1; float[] a = new float[m * 3], b = new float[m], g = rings == null ? null : new float[m]; for (int i = 0; i < m; i++) { int j = Math.min(k - 2, i / 4); float t = i / 4f - j; for (int q = 0; q < 3; q++) a[i * 3 + q] = curve(c, 3, q, j, t, k); b[i] = curve(r, 1, 0, j, t, k); if (g != null) g[i] = rings[Math.min(j, rings.length - 1)] * (1 - t) + rings[Math.min(j + 1, rings.length - 1)] * t; } float[] old = rings; rings = g; tube(a, b, Math.max(sides, sides < 6 ? 6 : 10), squash); rings = old; return this; }
+        return tube(c, r, sides, squash);
+    }
+    /** A smooth way through points that never swings past them. */
+    private static float curve(float[] p, int step, int o, int j, float t, int k) { float a = p[j * step + o], b = p[(j + 1) * step + o], d = b - a, l = j == 0 ? d : p[j * step + o] - p[(j - 1) * step + o], n = j + 2 >= k ? d : p[(j + 2) * step + o] - b, m0 = l * d <= 0 ? 0 : 2 * l * d / (l + d), m1 = n * d <= 0 ? 0 : 2 * n * d / (n + d); if (j == 0) m0 = (3 * d - m1) / 2; if (j + 2 >= k) m1 = (3 * d - m0) / 2; float t2 = t * t, t3 = t2 * t; return a * (2 * t3 - 3 * t2 + 1) + m0 * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + m1 * (t3 - t2); }
+    private Mesh tube(float[] c, float[] r, int sides, float squash) {
         int m = c.length / 3; float[] d = new float[3], u = {0, 0, 0}, n = new float[3], old = null; int first = nv / K;
         for (int i = 0; i < m; i++) {
             int a = Math.max(0, i - 1), b = Math.min(m - 1, i + 1); for (int k = 0; k < 3; k++) d[k] = c[b * 3 + k] - c[a * 3 + k]; V.unit(d, 0);
@@ -98,7 +113,7 @@ public final class Mesh {
     }
 
     private Body part(int[] list, boolean bones, float width, float cover, int seed) {
-        Body b = new Body(bones); b.width = width; int[] map = new int[nv / K]; Arrays.fill(map, -1); int n = 0, sv = bones ? 11 : 7; float[] o = new float[list.length * 3 * sv]; b.tris = new short[list.length * 3]; b.nTris = list.length;
+        Body b = new Body(bones); int[] map = new int[nv / K]; Arrays.fill(map, -1); int n = 0, sv = bones ? Body.FB : Body.F; float[] o = new float[list.length * 3 * sv]; b.tris = new short[list.length * 3]; b.nTris = list.length;
         float lx = 1e9f, ly = 1e9f, lz = 1e9f, hx = -1e9f, hy = -1e9f, hz = -1e9f;
         for (int i = 0; i < list.length; i++) for (int k = 0; k < 3; k++) {
             int c = t[list[i] * 3 + k]; if (map[c] < 0) { map[c] = n; System.arraycopy(v, c * K, o, n * sv, 7); if (bones) { o[n * sv + 7] = v[c * K + 7]; o[n * sv + 8] = v[c * K + 8]; o[n * sv + 9] = 1 - v[c * K + 8]; } n++; float x = v[c * K], y = v[c * K + 1], z = v[c * K + 2]; lx = Math.min(lx, x); hx = Math.max(hx, x); ly = Math.min(ly, y); hy = Math.max(hy, y); lz = Math.min(lz, z); hz = Math.max(hz, z); }
@@ -106,32 +121,6 @@ public final class Mesh {
         }
         if (n > 65000) throw new IllegalStateException("too many corners " + n);
         b.verts = Arrays.copyOf(o, n * sv); b.cx = (lx + hx) / 2; b.cy = (ly + hy) / 2; b.cz = (lz + hz) / 2; b.reach = V.len(hx - lx, hy - ly, hz - lz) / 2;
-        // strokes, strewn evenly by area
-        java.util.Random r = new java.util.Random(seed * 7919L); int ss = bones ? 17 : 13; float[] s = new float[1024 * ss]; int ns = 0; float carry = 0; float[] e = new float[3], g = new float[3], fn = new float[3];
-        HashMap<Long, int[]> edge = new HashMap<Long, int[]>(); float[] fns = new float[list.length * 3];
-        for (int i = 0; i < list.length; i++) {
-            int k = list[i], a = t[k * 3] * K, c = t[k * 3 + 1] * K, d = t[k * 3 + 2] * K; for (int j = 0; j < 3; j++) { e[j] = v[c + j] - v[a + j]; g[j] = v[d + j] - v[a + j]; } V.cross(e, 0, g, 0, fn, 0); float area = V.len(fn[0], fn[1], fn[2]) / 2; if (area < 1e-9f) continue;
-            // the way out is where the corners' own directions say
-            float out = 0; for (int j = 0; j < 3; j++) out += fn[j] * (v[a + 3 + j] + v[c + 3 + j] + v[d + 3 + j]); float sg = out < 0 ? -1 : 1; for (int j = 0; j < 3; j++) fns[i * 3 + j] = fn[j] / area / 2 * sg;
-            float w1 = width * dir[k * 5 + 3]; carry += area * dir[k * 5 + 4] * cover / (w1 * w1 * 4.4f); int m = (int) carry; carry -= m;
-            for (int j = 0; j < m; j++) {
-                if ((ns + 1) * ss > s.length) s = Arrays.copyOf(s, s.length * 2); int q = ns++ * ss; float p1 = r.nextFloat(), p2 = r.nextFloat(); if (p1 + p2 > 1) { p1 = 1 - p1; p2 = 1 - p2; } float p0 = 1 - p1 - p2;
-                for (int x = 0; x < 6; x++) s[q + x] = v[a + x] * p0 + v[c + x] * p1 + v[d + x] * p2; V.unit(s, q + 3); float dn = V.dot(dir, k * 5, s, q + 3); for (int x = 0; x < 3; x++) s[q + 6 + x] = dir[k * 5 + x] - s[q + 3 + x] * dn; if (V.len(s[q + 6], s[q + 7], s[q + 8]) < 1e-4f) { s[q + 6] = e[0]; s[q + 7] = e[1]; s[q + 8] = e[2]; } V.unit(s, q + 6);
-                s[q + 9] = v[a + 6]; s[q + 10] = 200 + 200 * 256 + 200 * 65536; s[q + 11] = dir[k * 5 + 3]; if (bones) { s[q + 13] = v[a + 7]; s[q + 14] = v[a + 8]; s[q + 15] = 1 - v[a + 8]; }
-            }
-            if (line[k]) for (int j = 0; j < 3; j++) { long x = key(t[k * 3 + j]), y = key(t[k * 3 + (j + 1) % 3]); long id = x < y ? x * 31 + y : y * 31 + x; int[] z = edge.get(id); if (z == null) edge.put(id, new int[]{t[k * 3 + j], t[k * 3 + (j + 1) % 3], i, -1}); else if (z[3] < 0) z[3] = i; }
-        }
-        // in no order, and numbered so that the first ones alone still cover everything
-        for (int i = ns - 1; i > 0; i--) { int j = r.nextInt(i + 1); for (int x = 0; x < ss; x++) { float h = s[i * ss + x]; s[i * ss + x] = s[j * ss + x]; s[j * ss + x] = h; } }
-        for (int i = 0; i < ns; i++) s[i * ss + 12] = (i + .5f) / ns;
-        b.strokes = Arrays.copyOf(s, Math.max(1, ns) * ss); b.nStrokes = ns;
-        int es = bones ? 17 : 13; b.edges = new float[Math.max(1, edge.size()) * es]; int ne = 0;
-        for (int[] z : edge.values()) {
-            int q = ne * es; float[] E = b.edges; for (int x = 0; x < 3; x++) { E[q + x] = v[z[0] * K + x]; E[q + 3 + x] = v[z[1] * K + x]; E[q + 6 + x] = fns[z[2] * 3 + x]; E[q + 9 + x] = z[3] >= 0 ? fns[z[3] * 3 + x] : -fns[z[2] * 3 + x]; }
-            if (z[3] >= 0 && V.dot(E, q + 6, E, q + 9) > .995f) continue;       // flat across: never an edge
-            if (bones) { E[q + 13] = v[z[0] * K + 7]; E[q + 14] = v[z[0] * K + 8]; E[q + 15] = 1 - v[z[0] * K + 8]; } ne++;
-        }
-        b.nEdges = ne; b.edges = Arrays.copyOf(b.edges, Math.max(1, ne) * es); return b;
+        return b;
     }
-    private long key(int c) { long x = Math.round(v[c * K] * 200), y = Math.round(v[c * K + 1] * 200), z = Math.round(v[c * K + 2] * 200); return x * 73856093L ^ y * 19349663L * 7 ^ z * 83492791L * 13; }
 }

@@ -37,7 +37,7 @@ public final class Levels {
         /** Rings to swing on, one after the other, over a hole or over sand. */
         B rings(int n, float apart, float up, boolean hole) { float z0 = z; for (int i = 0; i < n; i++) { float gx = x + (n > 1 ? (i % 2 == 0 ? .5f : -.5f) : 0), gz = z0 + apart * (i + .5f); Level.Grip g = l.ring(gx, h + up, gz); l.step(Level.SWING, gx, h + up, gz, g).r = z0 + apart * (i + 1); } z += apart * n; if (hole) l.hole(x - 60, z0 - .1f, x + 60, z + .1f); return this; }
         /** A wall with a boarded door; something heavy lies near to throw at it. */
-        B boards(int thing) { float w = 9; l.solid(Level.WALL, x - w / 2 - 1, z + .4f, w, .8f, -.5f, h + 4.6f); l.solid(Level.WALL, x + w / 2 + 1, z + .4f, w, .8f, -.5f, h + 4.6f); Level.Solid b = l.solid(Level.BOARDS, x, z + .4f, 2, .5f, h - .1f, h + 3); Level.Put t = l.thing(thing, x + 2.6f, h + .02f, z - 5); go(x + 1.6f, z - 6.2f); l.step(Level.TAKE, 0, 0, 0, t); l.step(Level.TOSS, x, h + 1.3f, z + .1f, b); go(x, z + .4f); z += 1.2f; return this; }
+        B boards(int thing) { float w = 9; l.solid(Level.WALL, x - w / 2 - 1, z + .4f, w, .8f, -.5f, h + 4.6f); l.solid(Level.WALL, x + w / 2 + 1, z + .4f, w, .8f, -.5f, h + 4.6f); Level.Solid b = l.solid(Level.BOARDS, x, z + .4f, 2, .5f, h - .1f, h + 3); Level.Put t = l.thing(thing, x + 1.5f, h + .02f, z - 3.6f); go(x + .9f, z - 5.0f); l.step(Level.TAKE, 0, 0, 0, t); l.step(Level.TOSS, x, h + 1.3f, z + .1f, b); go(x, z + .4f); z += 1.2f; return this; }
         /** A door that opens while something lies on the plate. */
         B plateDoor(int thing, float side, float tx, float tz, float ty) {
             int s = sig++; l.signals = Math.max(l.signals, sig); Level.Solid p = l.solid(Level.PLATE, x + side, z - 3.4f, 1.7f, 1.7f, h - .3f, h + .16f); p.signal = s; float w = 9; l.solid(Level.WALL, x - w / 2 - 1.1f, z + .4f, w, .8f, -.5f, h + 4.6f); l.solid(Level.WALL, x + w / 2 + 1.1f, z + .4f, w, .8f, -.5f, h + 4.6f); l.solid(Level.DOOR, x, z + .4f, 2.2f, .5f, h - .1f, h + 3).opens(s, 0, 2.9f, 0);
@@ -96,13 +96,13 @@ public final class Levels {
 
     /** Far things that make the place: fixed for each stretch. */
     private static Level dressed(Level l) {
-        int[][] K = {{1, 10, 11, 3, 8, 12}, {10, 5, 15, 2, 8, 3}, {1, 11, 9, 8, 3, 2}, {7, 4, 6, 4, 3, 2}, {6, 7, 3, 9, 2, 8}, {3, 10, 9, 3, 8, 2}, {10, 5, 11, 12, 8, 13}}; int[] k = K[l.land]; double s = l.id.hashCode() % 1000; int n = (int) (l.endZ / 6) + 6;
-        for (int i = 0; i < n; i++) { float a = ashore.gfx.V.hash(s + i * 1.7), b = ashore.gfx.V.hash(s + i * 2.9 + 4), c = ashore.gfx.V.hash(s + i * 4.1 + 9); float side = i % 2 == 0 ? -1 : 1; int kind = k[(int) (a * k.length)]; float off = kind == 1 ? 34 + 40 * b : kind == 7 ? 15 + 16 * b : 9.5f + 16 * b * b; l.dress(kind, side * off, 0, -6 + i * (l.endZ + 50) / n, c * 6.28f, .8f + .7f * a); }
-        for (int i = 0; i < 3; i++) l.dress(1, (i - 1) * 46 + (i == 1 ? 18 : 0), 0, l.endZ + 40 + 30 * ashore.gfx.V.hash(s + i), 1.2f + i, 1.1f); return l;
+        int[][] K = {{17, 10, 11, 18, 8, 12}, {17, 5, 15, 2, 18, 5}, {17, 11, 9, 8, 18, 2}, {7, 4, 6, 4, 18, 2}, {6, 7, 18, 9, 2, 8}, {18, 10, 9, 3, 8, 2}, {17, 5, 11, 12, 8, 13}}; int[] k = K[l.land]; double s = l.id.hashCode() % 1000; int n = (int) (l.endZ / 6) + 6;
+        for (int i = 0; i < n; i++) { float a = ashore.gfx.V.hash(s + i * 1.7), b = ashore.gfx.V.hash(s + i * 2.9 + 4), c = ashore.gfx.V.hash(s + i * 4.1 + 9); float side = i % 2 == 0 ? -1 : 1; int kind = k[(int) (a * k.length)]; float off = kind == 1 ? 34 + 40 * b : kind == 7 ? 15 + 16 * b : kind == 17 ? 17 + 12 * b : kind == 18 ? 13 + 12 * b : 9.5f + 16 * b * b; if (l.great > 0) off += 15; l.dress(kind, side * off, 0, -6 + i * (l.endZ + 50) / n, c * 6.28f, .8f + .7f * a); }
+        for (int i = 0; i < 3; i++) l.dress(1, (i - 1) * 46 + (i == 1 ? 18 : 0), 0, l.endZ + 34 + 30 * ashore.gfx.V.hash(s + i), 1.2f + i, 1.25f); for (int i = 0; i < 2; i++) l.dress(1, (i == 0 ? -1 : 1) * (36 + 14 * ashore.gfx.V.hash(s + i + 20)), 0, l.endZ * (.3f + .5f * i), .5f + 2.4f * ashore.gfx.V.hash(s + i + 30), 1); if (l.land < 4 && l.first < 1e8f) l.dress(16, (((int) Math.abs(s)) % 2 == 0 ? -1 : 1) * 11.5f, 0, -14, (float) (s % 7), l.endZ + 60); return l;
     }
 
     /** Short places to try one idea in. */
-    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Iron, or the soft spot", "Bring them over"};
+    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Links, or the soft spot", "Bring them over"};
     public static Level lesson(int i) {
         switch (i) {
             case 0: return begin("x1", LESSON[0], 0, HU, 0, 0, 0, 0, "s:9,0 U:9,6 t:2.6,1 d:8,4").end(6);

@@ -8,7 +8,7 @@ public final class Rig {
     /** Where each joint is in the world. */
     public final float[] at = new float[People.N * 3];
     public float x, y, z, yaw, lean, tilt;
-    private final float[][] R = new float[People.N][9]; private final float[] J;
+    public final float[][] R = new float[People.N][9]; private final float[] J;
     private final float[] restA = new float[36], flap = new float[10], flapV = new float[10];
     private float px, py, pz, vx, vy, vz; private boolean first = true;
     /** Hands or feet held at a place in the world: weight, then x, y, z. Order: hand at plus x, the other hand, foot at plus x, the other foot. */
@@ -91,7 +91,7 @@ public final class Rig {
             int b = People.FLAP + i, l = i % 2 == 0 ? People.THIGH_L : People.THIGH_R; float pitch, roll; if (i < 4) { place(b, 0); } else place(b, People.CHEST);
             if (i < 4) {
                 float[] r = R[l]; float tx = 0, ty = 0, tz = 0; int th = l * 3, kn = (l + 1) * 3; tx = at[kn] - at[th]; ty = at[kn + 1] - at[th + 1]; tz = at[kn + 2] - at[th + 2]; float fw = tx * sy + tz * cy, an = (float) Math.atan2(fw, Math.max(.05f, -ty)), out = (float) Math.atan2(tx * cy - tz * sy, Math.max(.2f, -ty));
-                boolean front = i < 2; pitch = front ? Math.max(-f * .05f, an + .10f) : Math.min(-f * .07f - .04f, an - .06f); pitch = V.clamp(pitch + (front ? V.clamp(-vy * .05f, -.1f, .6f) : -V.clamp(-vy * .07f, -.1f, .9f)), -1.6f, 1.9f); roll = (i % 2 == 0 ? Math.max(out, .05f) : Math.min(out, -.05f)) - V.clamp(side * .04f, -.3f, .3f) + (i % 2 == 0 ? 1 : -1) * V.clamp(-vy * .05f, 0, .5f);
+                boolean front = i < 2; pitch = front ? Math.max(-f * .05f, an + .10f) : Math.min(-f * .07f - .14f, an - .18f - .35f * Math.abs(out)); pitch = V.clamp(pitch + (front ? V.clamp(-vy * .05f, -.1f, .6f) : -V.clamp(-vy * .07f, -.1f, .9f)), -1.6f, 1.9f); roll = (i % 2 == 0 ? Math.max(out, .05f) : Math.min(out, -.05f)) - V.clamp(side * .04f, -.3f, .3f) + (i % 2 == 0 ? 1 : -1) * V.clamp(-vy * .05f, 0, .5f);
             } else { pitch = V.clamp(-f * .22f - .05f + vy * .12f * (vy < 0 ? 1 : .3f), -1.9f, .1f); roll = V.clamp(-side * .15f, -.8f, .8f) + .12f * V.sin(nx + nz * 2); }
             float st = i < 4 ? 190 : 60, da = i < 4 ? 17 : 6, h = Math.min(d, .034f); for (int n = 0; n < 2; n++) { float q = h / 2; flapV[i * 2] += ((pitch - flap[i * 2]) * st - flapV[i * 2] * da) * q; flapV[i * 2 + 1] += ((roll - flap[i * 2 + 1]) * st - flapV[i * 2 + 1] * da) * q; flap[i * 2] += flapV[i * 2] * q; flap[i * 2 + 1] += flapV[i * 2 + 1] * q; }
             // hangs from up and down in the world, turned with the body; ahead is negative pitch for something hanging

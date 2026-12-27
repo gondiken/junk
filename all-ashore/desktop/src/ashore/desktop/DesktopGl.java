@@ -31,6 +31,10 @@ public final class DesktopGl implements Gl {
     static native void bindT(int u, int t);
     static native void delT(int t);
     static native void dtarg(int n, int[] o);
+    static native void canv(int w, int h, int[] k, boolean d, int[] o);
+    static native void fcanv(int[] c);
+    static native void mip(int t);
+    static native void readT(int t, int w, int h, byte[] o);
     static native void intoT(int t);
     static native void view(int w, int h);
     static native void clr(float r, float g, float b);
@@ -53,6 +57,8 @@ public final class DesktopGl implements Gl {
     public void sampler(int l, int u) { samp(l, u); }
     public int buffer(float[] d, int n, boolean dyn) { return buf(-1, d, n); }
     public void update(int b, float[] d, int n) { buf(b, d, n); }
+    static native void pat(int b, float[] a, int n);
+    public void patch(int b, float[] d, int n) { pat(b, d, n); }
     public int places(short[] d, int n) { return ibuf(d, n); }
     public void delete(int b) { del(b); }
     public void bind(int b, int[] s, int row, boolean per) { bindB(b, s, row, per); }
@@ -63,6 +69,12 @@ public final class DesktopGl implements Gl {
     public void bindTexture(int u, int t) { bindT(u, t); }
     public void freeTexture(int t) { delT(t); }
     public int[] depthTarget(int n) { int[] o = new int[2]; dtarg(n, o); return o; }
+    public int[] canvas(int w, int h, int[] k, boolean d) { int[] o = new int[k.length + 2]; canv(w, h, k, d, o); return o; }
+    public void freeCanvas(int[] c) { fcanv(c); }
+    public void mips(int t) { mip(t); }
+    private int askT = -1, askW, askH;
+    public void ask(int t, int w, int h) { askT = t; askW = w; askH = h; }
+    public boolean answer(byte[] o) { if (askT < 0) return false; readT(askT, askW, askH, o); askT = -1; return true; }
     public void into(int t) { intoT(t); }
     public void viewport(int w, int h) { view(w, h); }
     public void clear(float r, float g, float b) { if (!skip) clr(r, g, b); }

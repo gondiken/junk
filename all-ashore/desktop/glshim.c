@@ -37,6 +37,7 @@ F(void, um)(ENV, jint l, jfloatArray a) { jfloat *p = (*j)->GetFloatArrayElement
 F(void, samp)(ENV, jint l, jint u) { glUniform1i(l, u); }
 F(jint, buf)(ENV, jint b, jfloatArray a, jint n) { GLuint x = b; if (b < 0) glGenBuffers(1, &x); glBindBuffer(GL_ARRAY_BUFFER, x);
   jfloat *p = (*j)->GetPrimitiveArrayCritical(j, a, 0); glBufferData(GL_ARRAY_BUFFER, n * 4L, p, GL_DYNAMIC_DRAW); (*j)->ReleasePrimitiveArrayCritical(j, a, p, JNI_ABORT); return x; }
+F(void, pat)(ENV, jint b, jfloatArray a, jint n) { glBindBuffer(GL_ARRAY_BUFFER, b); jfloat *p = (*j)->GetPrimitiveArrayCritical(j, a, 0); glBufferSubData(GL_ARRAY_BUFFER, 0, n * 4L, p); (*j)->ReleasePrimitiveArrayCritical(j, a, p, JNI_ABORT); }
 F(jint, ibuf)(ENV, jshortArray a, jint n) { GLuint x; glGenBuffers(1, &x); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, x);
   jshort *p = (*j)->GetShortArrayElements(j, a, 0); glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * 2L, p, GL_STATIC_DRAW); (*j)->ReleaseShortArrayElements(j, a, p, JNI_ABORT); return x; }
 F(void, del)(ENV, jint b) { GLuint x = b; glDeleteBuffers(1, &x); }
@@ -59,6 +60,16 @@ F(void, dtarg)(ENV, jint n, jintArray o) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   glGenFramebuffers(1, &v[0]); glBindFramebuffer(GL_FRAMEBUFFER, v[0]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, v[1], 0); GLenum none = GL_NONE; glDrawBuffers(1, &none); glReadBuffer(GL_NONE);
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { fprintf(stderr, "depth target\n"); exit(5); } glBindFramebuffer(GL_FRAMEBUFFER, fbo); (*j)->SetIntArrayRegion(j, o, 0, 2, (jint *)v); check("target"); }
+F(void, canv)(ENV, jint w, jint h, jintArray ka, jboolean dep, jintArray oa) {
+  int n = (*j)->GetArrayLength(j, ka); jint k[8], o[10]; (*j)->GetIntArrayRegion(j, ka, 0, n, k); GLuint f; glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); o[0] = f; GLenum at[8]; glActiveTexture(GL_TEXTURE0);
+  for (int i = 0; i <= n; i++) { int d = i == n; if (d && !dep) { o[n + 1] = 0; break; } GLuint t; glGenTextures(1, &t); glBindTexture(GL_TEXTURE_2D, t); int q = d ? 0 : k[i];
+    if (d) glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0); else if (q == 4) glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32UI, w, h, 0, GL_RGBA_INTEGER, GL_UNSIGNED_INT, 0); else if (q == 3) glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB10_A2, w, h, 0, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV, 0); else glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+    int s = !d && q >= 1 && q <= 3; if (q == 2 && !d) glGenerateMipmap(GL_TEXTURE_2D); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, q == 2 && !d ? GL_LINEAR_MIPMAP_LINEAR : s ? GL_LINEAR : GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, s ? GL_LINEAR : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); glFramebufferTexture2D(GL_FRAMEBUFFER, d ? GL_DEPTH_ATTACHMENT : GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, t, 0); if (!d) at[i] = GL_COLOR_ATTACHMENT0 + i; o[i + 1] = t; }
+  glDrawBuffers(n, at); if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) { fprintf(stderr, "canvas\n"); exit(5); } glBindFramebuffer(GL_FRAMEBUFFER, fbo); (*j)->SetIntArrayRegion(j, oa, 0, n + 2, o); check("canvas"); }
+F(void, fcanv)(ENV, jintArray a) { int n = (*j)->GetArrayLength(j, a); jint o[10]; (*j)->GetIntArrayRegion(j, a, 0, n, o); GLuint f = o[0]; glDeleteFramebuffers(1, &f); for (int i = 1; i < n; i++) if (o[i]) { GLuint t = o[i]; glDeleteTextures(1, &t); } }
+F(void, mip)(ENV, jint t) { glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t); glGenerateMipmap(GL_TEXTURE_2D); check("mips"); }
+F(void, readT)(ENV, jint t, jint w, jint h, jbyteArray o) { glBindFramebuffer(GL_READ_FRAMEBUFFER, t); jbyte *p = (*j)->GetByteArrayElements(j, o, 0); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, p); (*j)->ReleaseByteArrayElements(j, o, p, 0); glBindFramebuffer(GL_FRAMEBUFFER, fbo); check("readT"); }
 F(void, intoT)(ENV, jint t) { glBindFramebuffer(GL_FRAMEBUFFER, t < 0 ? fbo : t); }
 F(void, view)(ENV, jint w, jint h) { glViewport(0, 0, w, h); }
 F(void, clr)(ENV, jfloat r, jfloat g, jfloat b) { glDepthMask(1); glClearColor(r, g, b, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); }
