@@ -246,15 +246,15 @@ public final class App implements World.Ear {
     private static final int[] PAPER = {0xe6cf9c, 0xdcc08a, 0xeedcb0, 0xd4b47c};
     /** The whole way on one sheet: the ferry at the foot, the harbour and the land at the top, and the ships in between. */
     private void map(int land) {
-        Lines l = pt.over; float x0 = w * .06f, x1 = w * .94f, y0 = cutTop + 66 * s, y1 = h - cutBottom - 250 * s, d = (y1 - y0) / 7.6f; int m = 34, tick = save.quiet ? 0 : (int) (shotT * 5);
+        Lines l = pt.over; float x0 = w * .06f, x1 = w * .94f, y0 = cutTop + 66 * s, y1 = h - cutBottom - 272 * s, d = (y1 - y0) / 7.6f; int m = 34, tick = save.quiet ? 0 : (int) (shotT * 5);
         for (int k = 0; k < 2; k++) for (int i = 0; i < m; i++) { l.press = 3; l.ink(PAPER[(i * 5 + k) % 4], 1).seed(i + k * 50); float y = y0 + (y1 - y0) * (i + .5f) / m; l.straight(x0 - 14 * s * V.hash(i + k * 9), y, x1 + 14 * s * V.hash(i * 3 + k), y + 6 * s * (V.hash(i * 7) - .5f), (y1 - y0) / m * 2.1f, 2 * s); }
         for (int i = 0; i < 9; i++) { l.ink(i % 2 == 0 ? 0x6f9a58 : 0x8db468, 1).seed(i + 90); float y = y0 + d * .62f * (i + .5f) / 9; l.straight(x0 - 8 * s, y, x1 + 8 * s, y + 5 * s * V.sin(i), d * .13f, 2 * s); } l.press = 0;
-        float[] q = new float[7 * 8 * 2], at = new float[14]; int n = 0; for (int i = 0; i < 7; i++) { at[i * 2] = w * (.5f + (i == 6 ? 0 : i == 0 ? -.08f : i % 2 == 0 ? -.2f : .2f)); at[i * 2 + 1] = y1 - d * (.55f + i * 1.02f); }
+        float[] q = new float[7 * 8 * 2], at = new float[14]; int n = 0; for (int i = 0; i < 7; i++) { at[i * 2] = w * (.5f + (i == 6 ? -.07f : i == 0 ? -.08f : i % 2 == 0 ? -.22f : .17f)); at[i * 2 + 1] = y1 - d * (.55f + i * 1.02f); }
         float u = land + (land > 0 ? Math.min(0, shotT * .7f - 1.6f) : 0); // the mark walks up from the last place
         for (int i = 0; i < 6; i++) for (int j = 0; j < 8; j++) { float t = j / 8f, e = t * t * (3 - 2 * t), a = at[i * 2] + (at[i * 2 + 2] - at[i * 2]) * e, b = at[i * 2 + 1] + (at[i * 2 + 3] - at[i * 2 + 1]) * t; if (j % 2 == 0) { l.ink(i + t < u ? FIRE : 0x7a5a3a, 1).seed(i * 8 + j); float t2 = t + .075f, e2 = t2 * t2 * (3 - 2 * t2); l.straight(a, b, at[i * 2] + (at[i * 2 + 2] - at[i * 2]) * e2, at[i * 2 + 1] + (at[i * 2 + 3] - at[i * 2 + 1]) * t2, 7 * s, 1 * s); } }
         for (int i = 0; i < 7; i++) { float x = at[i * 2], y = at[i * 2 + 1]; mark(l, i, x, y, 34 * s); boolean left = x < w * .45f; String name = Story.LAND[i]; pt.write(name, i == 6 ? x + 62 * s : left ? x + 62 * s : x - 62 * s, y + 8 * s, 29 * s, i == 6 || left ? 0 : 1, i == land ? 0xb01c14 : INK, 1); }
         int k = Math.max(0, Math.min(5, (int) u)); float t = V.clamp(u - k, 0, 1), e = t * t * (3 - 2 * t), px = at[k * 2] + (at[k * 2 + 2] - at[k * 2]) * e, py = at[k * 2 + 1] + (at[k * 2 + 3] - at[k * 2 + 1]) * t; l.ink(FIRE, 1).seed(tick); l.ring(px, py, 50 * s, 40 * s, 0, 2.2f, 6 * s, 3 * s);
-        pt.write("Land", x0 + 16 * s, y0 + 34 * s, 31 * s, 0, 0x1e3a18, 1);
+        pt.write("Land", x0 + 16 * s, y0 + 34 * s, 33 * s, 0, INK, 1);
     }
     /** What stands for each part of the way: ships in a few strokes, a gap, a wall, houses. */
     private void mark(Lines l, int i, float x, float y, float r) {
@@ -266,7 +266,7 @@ public final class App implements World.Ear {
     }
     /** Who says what, on painted ground at the foot of the picture. */
     private void speech(String who, String what, float bottom, float a) {
-        if (what.length() == 0) return; float px = 29 * s; List<String> l = pt.type.fold(what, px, w * .73f); float hh = l.size() * 34 * s + (who.length() > 0 ? 30 * s : 8 * s), wide = w * .94f, y = bottom > 0 ? bottom - hh : cutTop + (world != null && world.L.folk > 0 ? 112 : 80) * s; if (bottom <= 0 && l.size() == 1) wide = Math.min(wide, pt.type.width(what, px) + w * .13f); pt.over.ink(INK, .86f * a).field(w * .03f, y - 12 * s, wide, hh + 24 * s, 5 + what.length()); y += 22 * s; if (who.length() > 0) { pt.write(who, w * .08f, y, 23 * s, 0, tint(who), a); y += 31 * s; } else y += 6 * s; for (String q : l) { pt.write(q, w * .08f, y, px, 0, who.length() > 0 ? BONE : 0xfff0c0, a); y += 34 * s; }
+        if (what.length() == 0) return; float px = 29 * s; List<String> l = pt.type.fold(what, px, w * .69f); float hh = l.size() * 34 * s + (who.length() > 0 ? 30 * s : 8 * s), wide = w * .94f, y = bottom > 0 ? bottom - hh : cutTop + (world != null && world.L.folk > 0 ? 112 : 80) * s; if (bottom <= 0 && l.size() == 1) wide = Math.min(wide, pt.type.width(what, px) + w * .13f); pt.over.ink(INK, .86f * a).field(w * .03f, y - 12 * s, wide, hh + 24 * s, 5 + what.length()); y += 22 * s; if (who.length() > 0) { pt.write(who, w * .08f, y, 23 * s, 0, tint(who), a); y += 31 * s; } else y += 6 * s; for (String q : l) { pt.write(q, w * .08f, y, px, 0, who.length() > 0 ? BONE : 0xfff0c0, a); y += 34 * s; }
     }
     private static int tint(String who) { return who.equals("Nell") ? TEAL : who.equals("Bo") ? GOLD : who.equals("Warden") ? FIRE : who.equals(CAPT) ? 0x9ab8ff : ACID; }
 
@@ -289,7 +289,7 @@ public final class App implements World.Ear {
     private void overMenu() {
         if (page == HOME) {
             if (card == END) { ended(); return; }
-            float y = h * .16f + cutTop * .5f; title(w * .5f, y); pt.top.ink(INK, .8f).field(w * .24f, y + 128 * s, w * .52f, 40 * s, 9); letters("Get everyone to land.", w * .5f, y + 157 * s, 27, .5f, GOLD);
+            float y = h * .16f + cutTop * .5f; title(w * .5f, y); pt.top.ink(INK, .8f).field(w * .20f, y + 128 * s, w * .64f, 40 * s, 9); letters("Get everyone to land.", w * .5f, y + 157 * s, 27, .5f, GOLD);
             boolean fresh = save.open == 0, all = save.open >= Levels.ALL; button(fresh ? "Play" : all ? "Choose a stretch" : "Go on", w * .5f, h * .70f, 300 * s, 88 * s, GO, 1); if (!fresh && !all) { String q = Story.LAND[Levels.land(save.open)] + ": " + nameOf(save.open); float ww = pt.type.width(q, 24 * s) + 30 * s; pt.top.ink(INK, .8f).field(w * .5f - ww / 2, h * .70f + 52 * s, ww, 34 * s, 6); letters(q, w * .5f, h * .70f + 77 * s, 24, .5f, BONE); }
             float yy = h * .86f; if (!fresh) { button("The way", w * .2f, yy, 128 * s, 58 * s, WAYB, 2); button("With you", w * .5f, yy, 128 * s, 58 * s, FOLKB, 2); button("Lessons", w * .8f, yy, 128 * s, 58 * s, LESSONB, 2); } else button("Lessons", w * .5f, yy, 150 * s, 58 * s, LESSONB, 2); button("Settings", w * .5f, h * .945f - cutBottom * .5f, 140 * s, 48 * s, SETB, 3); return;
         }
