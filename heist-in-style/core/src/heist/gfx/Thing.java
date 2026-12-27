@@ -78,6 +78,8 @@ public final class Thing {
         for (int j = 0; j <= n; j++) { float an = (float) (j * 2 * Math.PI / n), c = V.cos(an), s = V.sin(an), o = teeth > 0 && j % 4 >= 2 ? b * .86f : b; vert(x + a * c, y + a * s, z, 0, 0, 1); vert(x + o * c, y + o * s, z, 0, 0, 1); if (j > 0) { int k = first + j * 2 - 2; tri(k, k + 1, k + 3); tri(k, k + 3, k + 2); tri(k, k + 1, k + 3); tri(k, k + 3, k + 2); } }
         solid = 0; return this;
     }
+    /** A soft patch facing us, low thick at the bottom and high thick at the top. */
+    public Thing veil(float x0, float y0, float x1, float y1, float z, float low, float high) { int i; solid = low / 2; i = vert(x0, y0, z, 0, 0, 1); vert(x1, y0, z, 0, 0, 1); solid = high / 2; vert(x1, y1, z, 0, 0, 1); vert(x0, y1, z, 0, 0, 1); solid = 0; tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); tri(i, i + 1, i + 2); tri(i, i + 2, i + 3); return this; }
     /** A toothed wheel with five holes. */
     public Thing gear(float x, float y, float z, float r, int teeth, float d, float turnBy) {
         disc(x, y, z, r * .72f, r, d, 0, teeth); disc(x, y, z, r * .13f, r * .30f, d, 14, 0); for (int i = 0; i < 5; i++) { float a = turnBy + i * 2 * (float) Math.PI / 5, c = V.cos(a), s = V.sin(a), h = r * .13f; flat(d, x + c * r * .26f - s * h, y + s * r * .26f + c * h, x + c * r * .26f + s * h, y + s * r * .26f - c * h, x + c * r * .76f + s * h, y + s * r * .76f - c * h, x + c * r * .76f - s * h, y + s * r * .76f + c * h); } return this;

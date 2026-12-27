@@ -1,0 +1,32 @@
+package heist.game;
+
+import heist.gfx.*;
+
+/** One body on the move: takes clips and poses and never jumps from one to the next. */
+final class Actor {
+    final Rig rig; final People people; final Pose pose = new Pose(), want = new Pose(), old = new Pose();
+    float x, y, z, yaw, size = 1, belly, thick, fat = 1; private float mix; private String key = ""; private boolean fresh = true;
+    /** What the insides show, 1 usual. */ float heart = 1, gut = 1, bladder = .15f;
+    private final float[] m = new float[12], put = new float[12];
+
+    Actor(People p, int shape) { people = p; rig = new Rig(p.shapes[shape]); }
+    /** A new way of moving starts from however the body is held now. */
+    boolean start(String k) { if (k.equals(key)) return false; old.copy(pose); key = k; mix = fresh ? 0 : 1; return true; }
+    String key() { return key; }
+    void place(float x, float y, float z, float yaw, float dt) { this.x = x; this.y = y; this.z = z; if (fresh || dt <= 0) this.yaw = yaw; else { float d = V.turn(yaw - this.yaw); this.yaw = V.turn(this.yaw + d * (1 - (float) Math.exp(-11 * dt))); } }
+    /** Works out the bones; want holds the pose, hold in the rig is in the world. */
+    void solve(float dt) {
+        pose.copy(want); if (mix > 0) { pose.blend(old, mix * mix * (3 - 2 * mix)); mix = Math.max(0, mix - dt / .22f); } fresh = false; rig.x = rig.y = rig.z = 0; rig.yaw = yaw; rig.solve(pose);
+    }
+    void reach(int hand, float weight, float wx, float wy, float wz) { int k = hand * 4; rig.hold[k] = weight; rig.hold[k + 1] = (wx - x) / size; rig.hold[k + 2] = (wy - y) / size; rig.hold[k + 3] = (wz - z) / size; }
+    /** Holds a hand at a place seen from the body: to its left, up, ahead. */
+    void reachOwn(int hand, float weight, float a, float b, float c) { float s = V.sin(yaw), k = V.cos(yaw); reach(hand, weight, x + (a * k + c * s) * size, y + b * size, z + (-a * s + c * k) * size); }
+    void free() { for (int i = 0; i < 4; i++) rig.hold[i * 4] = 0; }
+    void draw(Xray r, float gain) { r.person(rig.shape, rig.bones, x, y, z, size, belly, thick, heart, gut, bladder, gain); }
+    /** The place of a bone in the world, for things worn or carried. */
+    float[] on(int b) { return on(b, 1); }
+    float[] on(int b, float big) { float[] q = rig.bones; for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) m[i * 4 + j] = q[b * 12 + i * 4 + j] * size * big; m[i * 4 + 3] = rig.at[b * 3 + i] * size + (i == 0 ? x : i == 1 ? y : z); } return m; }
+    float at(int b, int i) { return rig.at[b * 3 + i] * size + (i == 0 ? x : i == 1 ? y : z); }
+    /** Moves a place on a bone by its own directions. */
+    float[] off(float[] t, float a, float b, float c) { System.arraycopy(t, 0, put, 0, 12); for (int i = 0; i < 3; i++) put[i * 4 + 3] += t[i * 4] * a + t[i * 4 + 1] * b + t[i * 4 + 2] * c; return put; }
+}

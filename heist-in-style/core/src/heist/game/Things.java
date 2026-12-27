@@ -58,7 +58,7 @@ final class Things {
     static void pendulum(Thing t) { t.of(M, 3).rod(.008f, 0, 0, 0, 0, -.86f, 0).disc(0, -.90f, 0, 0, .075f, .03f, 16, 0); }
     static void hands(Thing t) { t.of(D, 2).rod(.009f, 0, 0, .18f, 0, .13f, .18f); }
     static void lightSwitch(Thing t) { t.of(P, 1.4f).box(0, 1.12f, .02f, .15f, .22f, .06f, .012f); t.of(M, 3).box(0, 1.12f, .03f, .04f, .06f, .03f); }
-    static void lever(Thing t) { t.of(M, .9f).box(0, .52f, 0, .34f, .18f, .28f, .02f).rod(.02f, 0, 0, 0, 0, .46f, 0); t.of(M, 2).disc(0, 0, 0, 0, .14f, .03f, 12, 0); t.of(M, 3).gear(0, .52f, .02f, .07f, 9, .03f, 0); }
+    static void lever(Thing t) { t.of(M, .9f).box(0, .52f, 0, .34f, .18f, .28f, .02f).rod(.02f, 0, 0, 0, 0, .46f, 0); t.of(M, 1).box(0, .02f, 0, .26f, .04f, .22f); t.of(M, 3).gear(0, .52f, .02f, .07f, 9, .03f, 0); }
     static void handle(Thing t) { t.of(M, 2.6f).rod(.016f, 0, 0, 0, 0, .38f, 0); t.of(P, 3).ball(0, .42f, 0, .045f, .045f, .045f, 0); }
     static void plate(Thing t) { t.of(M, 1.2f).box(0, .035f, 0, .74f, .03f, .54f); t.of(M, 3); for (int i = 0; i < 4; i++) t.rod(.006f, coil(i % 2 == 0 ? -.26f : .26f, -.045f, i < 2 ? -.18f : .18f, .03f, 0, .07f, 3, 7)); }
     static void fridge(Thing t) { t.of(P, .55f).box(0, .72f, 0, .60f, 1.40f, .52f, .024f); t.of(M, 1.6f); for (int i = 0; i < 3; i++) for (int k = 0; k < 6; k++) t.rod(.004f, -.27f, .42f + i * .32f, -.2f + k * .08f, .27f, .42f + i * .32f, -.2f + k * .08f); t.of(M, 2).rod(.012f, coil(-.22f, .16f, -.1f, .06f, .44f, 0, 6, 8)); t.of(G, 1.2f).turned(-.16f, .44f, 0, 12, .012f, .045f, 0, .05f, .16f, .02f, .21f, .02f, .26f).turned(-.05f, .44f, 0, 12, .012f, .045f, 0, .05f, .16f, .02f, .21f, .02f, .26f); t.of(F, .8f).ball(.14f, .84f, 0, .08f, .05f, .06f, 0); }

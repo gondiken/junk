@@ -6,7 +6,7 @@ public final class Xray {
     static final float[] MU = new float[64];
     private static void mu(int m, double r, double g, double b) { MU[m * 4] = (float) r; MU[m * 4 + 1] = (float) g; MU[m * 4 + 2] = (float) b; }
     static {
-        mu(Thing.FLESH, .33, 1.75, 4.6); mu(Thing.BONE, 5.6, 17, 31); mu(Thing.TOOTH, 9, 20, 30); mu(Thing.ORGAN, .1, .5, 1.1); mu(Thing.HEART, 1.6, 7, 9); mu(Thing.GUT, 1.0, 3.6, 7); mu(Thing.BLADDER, 5, 1.6, 7); mu(Thing.BRAIN, .8, 2.6, 4);
+        mu(Thing.FLESH, .42, 2.3, 5.9); mu(Thing.BONE, 9, 25, 42); mu(Thing.TOOTH, 9, 20, 30); mu(Thing.ORGAN, .1, .5, 1.1); mu(Thing.HEART, 1.6, 7, 9); mu(Thing.GUT, 1.0, 3.6, 7); mu(Thing.BLADDER, 5, 1.6, 7); mu(Thing.BRAIN, .8, 2.6, 4);
         mu(Thing.METAL, 24, 12, 3.2); mu(Thing.PLASTIC, 11, 2.6, 9.5); mu(Thing.GLASS, 9, 2.2, 7); mu(Thing.DENSE, 38, 34, 22); mu(Thing.WALL, .42, .36, .30); mu(Thing.WOOD, .25, 1.35, 3.6); mu(Thing.FOOD, 4, 5, 11); mu(Thing.PAPER, .6, 1.0, 1.9);
     }
     private static final String HEAD = "#version 300 es\nprecision highp float;\n";
