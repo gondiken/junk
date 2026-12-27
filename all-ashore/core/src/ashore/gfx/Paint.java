@@ -20,12 +20,12 @@ public final class Paint {
 
     public Look look = new Look();
     /** The water's height, how strongly it shows, and the time; glitch 0 to 1 loosens everything; duo 1 or 2 shows two colours only. */
-    public float sea = -99, seaShow, time, glitch, bright = 1, grey; public int duo;
+    public float sea = -99, seaShow, time, glitch, bright = 1, grey; public int duo; /** Is there sand, or only depth? */ public boolean ground = true;
     /** Fewer strokes on a slow phone: 1 is all. */
     public float detail = 1;
     public final float[] eye = new float[3], vp = new float[16]; private final float[] view = new float[16], inv = new float[16], sm = new float[16], sunDir = new float[3];
     private float B2, sx, sy, fwdx, fwdz; public int w, h; private float midX, midZ;
-    private Gl g; private boolean up; private int spr, pal, font; private int[] shadow; private int quad, bed, bedB, dot, dome; private static final int SM = 1024, BED = 72, DOME = 3600;
+    private Gl g; private boolean up; private int spr, pal, font; private int[] shadow; private int quad, bed, bedB, dot, dome; private static final int SM = 1024, BED = 72, DOME = 5200;
     private P wash, washB, shade, shadeB, stroke, strokeB, edge, edgeB, skyW, skyS, bedW, bedS, line, text;
     private final List<Item> items = new ArrayList<Item>(); private int used; private final ArrayList<Item> list = new ArrayList<Item>();
     /** Lines in the world, hidden by what stands before them; lines over everything; letters. */
@@ -59,7 +59,7 @@ public final class Paint {
         quad = g.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false); dot = g.buffer(new float[4096], 4096, false);
         float[] q = new float[(BED + 1) * (BED + 1) * 2]; for (int i = 0; i <= BED; i++) for (int j = 0; j <= BED; j++) { q[(i * (BED + 1) + j) * 2] = j * 2f / BED - 1; q[(i * (BED + 1) + j) * 2 + 1] = i * 2f / BED - 1; } bed = g.buffer(q, q.length, false);
         short[] t = new short[BED * BED * 6]; int k = 0; for (int i = 0; i < BED; i++) for (int j = 0; j < BED; j++) { int o = i * (BED + 1) + j; t[k++] = (short) o; t[k++] = (short) (o + 1); t[k++] = (short) (o + BED + 2); t[k++] = (short) o; t[k++] = (short) (o + BED + 2); t[k++] = (short) (o + BED + 1); } bedB = g.places(t, t.length);
-        float[] d = new float[DOME * 4]; for (int i = 0; i < DOME; i++) { float y = -.12f + 1.12f * V.hash(i * 1.31 + 5), a = i * 2.399963f, r = (float) Math.sqrt(Math.max(0, 1 - y * y)); d[i * 4] = V.sin(a) * r; d[i * 4 + 1] = y; d[i * 4 + 2] = V.cos(a) * r; d[i * 4 + 3] = (i + .5f) / DOME; } dome = g.buffer(d, d.length, false); up = true;
+        float[] d = new float[DOME * 4]; for (int i = 0; i < DOME; i++) { float y = -.8f + 1.8f * V.hash(i * 1.31 + 5), a = i * 2.399963f, r = (float) Math.sqrt(Math.max(0, 1 - y * y)); d[i * 4] = V.sin(a) * r; d[i * 4 + 1] = y; d[i * 4 + 2] = V.cos(a) * r; d[i * 4 + 3] = (i + .5f) / DOME; } dome = g.buffer(d, d.length, false); up = true;
     }
     public Gl gl() { return g; }
     public void size(int w, int h) { this.w = w; this.h = h; }
@@ -79,7 +79,7 @@ public final class Paint {
 
     private Item item() { if (used == items.size()) items.add(new Item()); Item i = items.get(used++); list.add(i); return i; }
     /** Adds something that stands still. line: how thick it is outlined, in thousandths of the picture's height. */
-    public void add(Body b, float line, boolean shadow) { Item i = item(); i.b = b; i.bones = null; i.map = null; i.x = b.cx; i.y = b.cy; i.z = b.cz; i.live = 0; i.loose = 0; i.line = line; i.wob = 1.1f; i.share = .42f; i.spread = 0; i.hue = 0; i.shadow = shadow; i.seed = 0; }
+    public void add(Body b, float line, boolean shadow) { Item i = item(); i.b = b; i.bones = null; i.map = null; i.x = b.cx; i.y = b.cy; i.z = b.cz; i.live = 0; i.loose = 0; i.line = line; i.wob = 2.6f; i.share = .34f; i.spread = 0; i.hue = 0; i.shadow = shadow; i.seed = 0; }
     /** Adds something with bones; x, y, z is its middle. live: share of strokes laid anew twelve times a second; hue 0 quiet lines, 1 loud ones. */
     public void add(Body b, float[] bones, float[] map, float x, float y, float z, float live, float loose, float line, float hue, float spread, int seed) { Item i = item(); i.b = b; i.bones = bones; i.map = map; i.x = x; i.y = y; i.z = z; i.live = live; i.loose = loose; i.line = line; i.wob = 1.5f; i.share = .55f; i.hue = hue; i.spread = spread; i.shadow = true; i.seed = seed; }
 
@@ -103,14 +103,14 @@ public final class Paint {
         // plain masses
         skyW.on(); g.setMatrix(skyW.iv, inv); g.depth(false, false); g.bind(quad, new int[]{2}, 0, false); g.triangles(0, 3);
         g.depth(true, true); wash.on(); for (int k = see.size() - 1; k >= 0; k--) if (see.get(k).bones == null) { see.get(k).b.wash(g); drawnTris += see.get(k).b.nTris; } washB.on(); for (Item i : see) if (i.bones != null) { bones(washB, i); i.b.wash(g); drawnTris += i.b.nTris; }
-        bedW.on(); g.bind(bed, new int[]{2}, 0, false); g.triangles(bedB, 0, BED * BED * 6);
+        if (ground) { bedW.on(); g.bind(bed, new int[]{2}, 0, false); g.triangles(bedB, 0, BED * BED * 6); }
         // strokes, from far to near
         g.blend(Gl.OVER); g.depth(true, false); skyS.on(); g.bind(dome, new int[]{4}, 0, true); g.strips(8, DOME);
-        bedS.on(); g.bind(dot, new int[]{1}, 0, true); float[][] G = {{9f, 3.6f}, {3.2f, 1.35f}, {1.15f, .52f}, {.44f, .20f}, {.17f, .085f}}; for (int k = 0; k < 5; k++) { int m = 44; g.set4(bedS.grid, G[k][0], m, 4 - k, G[k][1]); g.strips(8, m * m); drawnStrokes += m * m; }
+        if (ground) { bedS.on(); g.bind(dot, new int[]{1}, 0, true); float[][] G = {{9f, 3.6f}, {3.2f, 1.35f}, {1.15f, .52f}, {.44f, .20f}, {.17f, .085f}}; for (int k = 0; k < 5; k++) { int m = 44; g.set4(bedS.grid, G[k][0], m, 4 - k, G[k][1]); g.strips(8, m * m); drawnStrokes += m * m; } }
         float mn = h * .0050f / Math.max(.3f, detail);
         for (int k = 0; k < see.size(); ) {     // a run of still things: all strokes, then their edges
             Item i = see.get(k); P p = i.bones == null ? stroke : strokeB; p.on(); int to = k; while (to < see.size() && (i.bones == null ? see.get(to).bones == null : to == k)) to++;
-            for (int j = k; j < to; j++) { Item a = see.get(j); float ppm = h * .5f * sy / Math.max(.6f, a.far - a.b.reach), wp = a.b.width * ppm; float keep = V.clamp(wp * wp * 1.02f / (mn * mn), .045f, 1); if (a.bones != null) keep = 1; bones(p, a); float gl = Math.max(glitch, a.loose); g.set4(p.str, a.b.width, Math.min(1, a.live + gl * .9f), a.bones == null ? mn : mn * .55f, gl); int c = (int) Math.ceil(a.b.nStrokes * keep); a.b.strokes(g, c); drawnStrokes += c; }
+            for (int j = k; j < to; j++) { Item a = see.get(j); float ppm = h * .5f * sy / Math.max(.6f, a.far - a.b.reach * (a.bones == null ? 1 : .6f)), wp = a.b.width * ppm; float keep = V.clamp(wp * wp * 1.02f / (mn * mn), .045f, 1); if (a.bones != null) keep = V.clamp(wp * wp * 6f / (mn * mn), .06f, 1); bones(p, a); float gl = Math.max(glitch, a.loose); g.set4(p.str, a.b.width, Math.min(1, a.live + gl * .9f), a.bones == null ? mn : mn * .55f, gl); int c = (int) Math.ceil(a.b.nStrokes * keep); a.b.strokes(g, c); drawnStrokes += c; }
             P e = i.bones == null ? edge : edgeB; e.on();
             for (int j = k; j < to; j++) { Item a = see.get(j); if (a.line <= 0 || a.b.nEdges == 0) continue; bones(e, a); float gl = Math.max(glitch, a.loose), px = h / 1000f; int tick = (int) (time * 12); float hot = Math.max(a.hue, gl);
                 int passes = a.bones == null ? 1 : hot > .35f ? 3 : 2;
