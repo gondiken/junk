@@ -284,12 +284,12 @@ public final class App implements World.Ear {
     private void menus(float dt) {
         if (page == PICTURE) { if (backdrop != 1000) { stage = -1; stage(53); stage = -1; backdrop = 1000; view = Story.painting(); } scene.after = drawMenu; scene.show(view, 2 + pageT % 40, dt); return; }
         int land = page == WAY ? wayLand : Levels.land(Math.min(save.open, Levels.ALL - 1)), n = Levels.first(land); if (backdrop != n) { stage = -1; stage(n); stage = -1; backdrop = n; view = new Story.Shot(); view.stage = n; view.secs = 60; view.a = new float[]{-2.6f, 6.0f, -5.4f, .6f, 5.4f, 6}; view.b = new float[]{2.2f, 6.4f, -5.0f, -.4f, 5.6f, 6}; view.fov = .8f; float ey = n == 0 ? .5f : 0; view.a[1] += ey; view.b[1] += ey; view.who("nell", .5f, 1.3f, 6, "idle1"); if (land > 0) { view.who("captain", -1.5f, .4f, 12, "idle0"); for (int i = 0; i < Math.min(5, land + 1); i++) view.who("p" + (i * 3 + 1), 1.9f + .9f * (i % 2), .8f - .8f * i, -10 + i * 9, "idle" + i % 3); } }
-        scene.after = drawMenu; float u = pageT % 120; view.secs = 60; scene.show(view, 1 + (u < 60 ? u : 120 - u), dt);
+        scene.after = drawMenu; float u = pageT % 120; view.secs = 60; view.duo = page == HOME && card == 0 && blow() < .26f ? blow() < .12f ? 3 : 1 : 0; scene.show(view, 1 + (u < 60 ? u : 120 - u), dt);
     }
     private void overMenu() {
         if (page == HOME) {
             if (card == END) { ended(); return; }
-            float y = h * .16f + cutTop * .5f; pt.top.ink(INK, .8f).seed(3).field(w * .06f, y - 74 * s, w * .88f, 122 * s, 9); title(w * .5f, y); letters("Get everyone to land.", w * .5f, y + 34 * s, 27, .5f, GOLD);
+            float y = h * .16f + cutTop * .5f; title(w * .5f, y); pt.top.ink(INK, .8f).field(w * .24f, y + 128 * s, w * .52f, 40 * s, 9); letters("Get everyone to land.", w * .5f, y + 157 * s, 27, .5f, GOLD);
             boolean fresh = save.open == 0, all = save.open >= Levels.ALL; button(fresh ? "Play" : all ? "Choose a stretch" : "Go on", w * .5f, h * .70f, 300 * s, 88 * s, GO, 1); if (!fresh && !all) { String q = Story.LAND[Levels.land(save.open)] + ": " + nameOf(save.open); float ww = pt.type.width(q, 24 * s) + 30 * s; pt.top.ink(INK, .8f).field(w * .5f - ww / 2, h * .70f + 52 * s, ww, 34 * s, 6); letters(q, w * .5f, h * .70f + 77 * s, 24, .5f, BONE); }
             float yy = h * .86f; if (!fresh) { button("The way", w * .2f, yy, 128 * s, 58 * s, WAYB, 2); button("With you", w * .5f, yy, 128 * s, 58 * s, FOLKB, 2); button("Lessons", w * .8f, yy, 128 * s, 58 * s, LESSONB, 2); } else button("Lessons", w * .5f, yy, 150 * s, 58 * s, LESSONB, 2); button("Settings", w * .5f, h * .945f - cutBottom * .5f, 140 * s, 48 * s, SETB, 3); return;
         }
@@ -298,7 +298,29 @@ public final class App implements World.Ear {
         if (page == WAY) way(); else if (page == FOLK) folk(); else if (page == LESSONS) lessons(); else settings();
     }
     private final java.util.HashMap<Integer, String> names = new java.util.HashMap<Integer, String>(); private String nameOf(int n) { String q = names.get(n); if (q == null) names.put(n, q = Levels.make(n).name); return q; }
-    private void title(float x, float y) { String a = "All Ashore"; float px = 92 * s; px *= Math.min(1, w * .82f / pt.type.width(a, px)); int tick = save.quiet ? 0 : (int) (t * 8); float o = 2.2f * s; pt.topWrite(a, x + o + V.hash(tick) * o, y + o, px, .5f, FIRE); pt.topWrite(a, x - o, y - V.hash(tick + 3) * o, px, .5f, TEAL); pt.topWrite(a, x, y, px, .5f, BONE); }
+    // the letters of the name, each as the strokes of a broad brush: x and y from 0 to 1, down
+    private static final float[][][] NAME = {{{0, 1, .2f, .5f, .42f, 0}, {.40f, .02f, .62f, .5f, .84f, 1}, {.14f, .68f, .42f, .64f, .70f, .67f}}, {{.08f, 0, .06f, .5f, .08f, .97f}, {.04f, .96f, .3f, .97f, .56f, .93f}}, {{.08f, 0, .06f, .5f, .08f, .97f}, {.04f, .96f, .3f, .97f, .56f, .93f}},
+        {{0, 1, .2f, .5f, .42f, 0}, {.40f, .02f, .62f, .5f, .84f, 1}, {.14f, .68f, .42f, .64f, .70f, .67f}}, {{.60f, .10f, .32f, 0, .08f, .20f, .20f, .44f, .52f, .56f, .62f, .80f, .34f, 1, .04f, .88f}}, {{.08f, 0, .06f, .5f, .08f, 1}, {.62f, 0, .64f, .5f, .62f, 1}, {.06f, .52f, .35f, .49f, .64f, .51f}}, {{.40f, 0, .10f, .14f, .04f, .52f, .16f, .90f, .44f, 1, .72f, .84f, .78f, .48f, .66f, .12f, .36f, .01f}},
+        {{.08f, 0, .06f, .5f, .08f, 1}, {.06f, .04f, .48f, 0, .62f, .24f, .44f, .48f, .08f, .52f}, {.26f, .50f, .46f, .72f, .68f, 1}}, {{.08f, 0, .06f, .5f, .08f, .97f}, {.04f, .03f, .3f, .04f, .56f, .0f}, {.06f, .5f, .28f, .49f, .48f, .47f}, {.04f, .96f, .3f, .97f, .58f, .94f}}};
+    private static final float[] WIDE = {.84f, .56f, .56f, .84f, .64f, .70f, .80f, .68f, .58f};
+    private final float[] ink = new float[2 * 40];
+    /** The name, painted in broad strokes that never keep still; the sea runs through its feet, and now and then a blow goes through all of it. */
+    private void title(float x, float y) {
+        int tick = save.quiet ? 0 : (int) (t * 8); float blow = blow(); int hit = blow < .12f ? 2 : blow < .26f ? 1 : 0; float jump = hit > 0 ? 9 * s : 2.4f * s; line(0, 3, x, y - 74 * s, 66 * s, tick, hit, jump); line(3, 9, x, y + 26 * s, 84 * s, tick + 40, hit, jump);
+    }
+    /** Seconds since the last blow on the first page: the first one comes soon, the others now and then. */
+    private float blow() { return save.quiet || pageT < 1.8f ? 9 : (pageT - 1.8f) % 11; }
+    private void line(int from, int to, float x, float y, float high, int tick, int hit, float jump) {
+        float gap = .20f, k = high, wide = -gap; for (int i = from; i < to; i++) wide += WIDE[i] + gap; k = Math.min(high, w * .84f / wide); float left = x - wide * k / 2; Lines l = pt.top;
+        for (int p = 0; p < 4; p++) { float at = left; float dx = p == 0 ? jump + V.hash(tick) * jump * .6f : p == 1 ? -jump - V.hash(tick + 3) * jump * .6f : 0, dy = p == 0 ? jump * .5f : p == 1 ? -jump * .5f : 0; int c = hit == 1 ? p == 3 ? INK : p == 2 ? BONE : FIRE : hit == 2 ? p == 3 ? BONE : INK : p == 0 ? FIRE : p == 1 ? TEAL : p == 2 ? INK : BONE;
+            for (int i = from; i < to; i++) { float[][] q = NAME[i]; for (int j = 0; j < q.length; j++) { int m = trace(q[j], at + dx, y + dy, k, high, tick / 2 + i * 7 + j); l.press = 3; l.ink(c, 1).seed(i * 31 + j * 7 + p + (p == 3 ? tick / 3 : tick)); l.line(ink, null, m, k * (p == 3 ? .205f : p == 2 ? .30f : .23f), 0, true);
+                    if (p == 3 && hit == 0) { int n = 0; for (int b = 0; b < m; b++) if (ink[b * 2 + 1] > sea(ink[b * 2], y, high)) { ink[n * 2] = ink[b * 2]; ink[n * 2 + 1] = ink[b * 2 + 1]; n++; } else if (n > 0) { if (n > 2) dip(n, k, i * 13 + j, tick); n = 0; } if (n > 2) dip(n, k, i * 13 + j, tick); } } at += (WIDE[i] + gap) * k; } }
+        l.press = 0; if (hit == 0) for (int f = 0; f < 2; f++) { int m = 38; for (int b = 0; b < m; b++) { float px = left - 14 * s + (wide * k + 28 * s) * b / (m - 1); ink[b * 2] = px; ink[b * 2 + 1] = sea(px, y, high) + f * 6 * s; } l.ink(f == 0 ? 0xffffff : 0x8ff0dc, 1).seed(tick + f); l.line(ink, null, m, (f == 0 ? 5 : 3) * s, 1.6f * s, false); }
+    }
+    private void dip(int n, float k, int seed, int tick) { pt.top.ink(seed % 2 == 0 ? 0x35e0d2 : 0x1c9aa0, 1).seed(seed + tick / 3); pt.top.line(ink, null, n, k * .215f, 0, true); }
+    private float sea(float x, float y, float high) { return y + high * .70f + (save.quiet ? 0 : 1) * high * (.05f * V.sin(x / w * 13 + t * 2.1f) + .03f * V.sin(x / w * 29 - t * 3)); }
+    /** A stroke of a letter as a smooth line of many points. */
+    private int trace(float[] q, float x, float y, float k, float high, int seed) { int n = q.length / 2, m = Math.min(39, (n - 1) * 5 + 1); for (int i = 0; i < m; i++) { float u = i / (float) (m - 1) * (n - 1); int a = Math.min(n - 2, (int) u); float f = u - a; for (int c = 0; c < 2; c++) { float p0 = q[Math.max(0, a - 1) * 2 + c], p1 = q[a * 2 + c], p2 = q[a * 2 + 2 + c], p3 = q[Math.min(n - 1, a + 2) * 2 + c], v = .5f * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); ink[i * 2 + c] = c == 0 ? x + v * k : y + v * high; } } return m; }
 
     private void way() {
         int land = wayLand, n0 = Levels.first(land), c = Levels.COUNT[land]; boolean open = save.open >= n0; big(Story.LAND[land], w * .5f, cutTop + 92 * s, 50, BONE); letters("Part " + (land + 1) + " of 7", w * .5f, cutTop + 124 * s, 24, .5f, GOLD); if (land > 0) button("<", 40 * s, cutTop + 112 * s, 60 * s, 60 * s, LEFT, 3); if (land < 6) button(">", w - 40 * s, cutTop + 112 * s, 60 * s, 60 * s, RIGHT, 3);
