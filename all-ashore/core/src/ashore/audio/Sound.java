@@ -19,12 +19,18 @@ public final class Sound {
 
     public void load(Files f) {
         if (rec != null) return; byte[] b = f.file("sounds.bin"); int o = 4, n = big(b, 0); names = new String[n]; int[] len = new int[n]; for (int i = 0; i < n; i++) { int l = big(b, o); names[i] = new String(b, o + 4, l); o += 4 + l; len[i] = big(b, o); o += 4; }
-        short[][] r = new short[n][]; for (int i = 0; i < n; i++) { short[] a = new short[len[i] + 2]; for (int k = 0; k < len[i]; k++, o += 2) a[k] = (short) (b[o] & 255 | b[o + 1] << 8); r[i] = a; } songs = f.file("songs.bin"); start = Song.starts(songs); rec = r;
+        short[][] r = new short[n][]; for (int i = 0; i < n; i++) { short[] a = new short[len[i] + 2]; for (int k = 0; k < len[i]; k++, o += 2) a[k] = (short) (b[o] & 255 | b[o + 1] << 8); r[i] = a; } songs = f.file("songs.bin"); lines = f.file("voices.bin"); start = Song.starts(songs); rec = r;
         Thread t = new Thread("songs") { public void run() { while (true) { try { read(); Thread.sleep(25); } catch (InterruptedException e) { return; } } } }; t.setDaemon(true); t.setPriority(Thread.NORM_PRIORITY + 1); t.start();
     }
     private static int big(byte[] b, int o) { return (b[o] & 255) << 24 | (b[o + 1] & 255) << 16 | (b[o + 2] & 255) << 8 | b[o + 3] & 255; }
     private int id(String s) { for (int i = 0; i < names.length; i++) if (names[i].equals(s)) return i; throw new IllegalArgumentException(s); }
     public void on(boolean sound, boolean music) { fxOn = sound; musicOn = music; }
+    private byte[] lines; private volatile Voice voice; private volatile boolean voicesOn = true; private float talk;
+    public void voices(boolean on) { voicesOn = on; if (!on) voice = null; }
+    /** Somebody says these words now, instead of what was being said. Returns how many seconds that takes, 0 if nothing is heard. */
+    public float voice(String who, String words) { voice = null; if (rec == null || !voicesOn || !fxOn || words.length() == 0) return 0; Voice v = Voice.find(lines, who, words); if (v == null) return 0; voice = v; return v.seconds(); }
+    public boolean talking() { return voice != null; }
+    public void hush() { voice = null; }
     public void quiet(boolean q) { quiet = q; }
     public void scene(int s, int l) { land = l; scene = s; }
     /** The story scene now is a warm one, or a sad one. */
@@ -56,10 +62,10 @@ public final class Sound {
     private final Song[] deck = new Song[4]; private final float[] loud = new float[4]; private final int[] turns = new int[4], of = {-1, -1, -1, -1}; private final float[] rest = new float[4]; private volatile int active;
     /** The next song of a deck, never the same twice running. */
     private int next(int d) {
-        int n = turns[d]++, l = of[d]; switch (d) { case 0: return l == END ? n % 2 == 0 ? HOME : ASHORE : n % 3 == 2 ? HANDS : n % 3 == 1 ? LOWTIDE + n % 7 : ASHORE; case 1: return n % 4 == 0 || n % 4 == 2 ? LOWTIDE + l : n % 4 == 1 ? LOWTIDE + (l + 3) % 7 : ASHORE; case 2: return l == 1 ? n % 2 == 0 ? HANDS : LANTERN : n % 2 == 0 ? LANTERN : HANDS; default: return l == 6 ? n % 2 == 0 ? FACE : CLAWS : (l + n) % 2 == 0 ? CLAWS : TEETH; }
+        int n = turns[d]++, l = of[d]; switch (d) { case 0: return l == END ? n % 2 == 0 ? HOME : ASHORE : n % 3 == 2 ? HANDS : n % 3 == 1 ? LOWTIDE + n % 7 : ASHORE; case 1: return n % 4 == 0 || n % 4 == 2 ? LOWTIDE + l : n % 4 == 1 ? l == 0 ? LOWTIDE + 1 : LOWTIDE : ASHORE; case 2: return l == 1 ? n % 2 == 0 ? HANDS : LANTERN : n % 2 == 0 ? LANTERN : HANDS; default: return l == 6 ? n % 2 == 0 ? FACE : CLAWS : (l + n) % 2 == 0 ? CLAWS : TEETH; }
     }
     private void read() {
-        if (start == null) return; int s = scene, d = s == PLAY || s == WON || s == LOST ? 1 : s == TALE ? 2 : s == FIGHT ? 3 : 0, want = d == 0 ? s : d == 2 ? tender ? 1 : 0 : land;
+        Voice say = voice; if (say != null && say.ready < say.pcm.length) say.fill(); if (start == null) return; int s = scene, d = s == PLAY || s == WON || s == LOST ? 1 : s == TALE ? 2 : s == FIGHT ? 3 : 0, want = d == 0 ? s : d == 2 ? tender ? 1 : 0 : land;
         if ((of[d] != want) && (d != 2 || deck[d] == null || loud[d] <= 0)) { if (loud[d] <= .01f || d != active) { of[d] = want; turns[d] = d == 0 && want == MENU ? 0 : turns[d] / 4 * 4; deck[d] = open(next(d)); } else if (d == active) { of[d] = want; Song q = open(next(d)); swap = q; } }
         active = d; Song a = deck[d]; if (a != null && a.over()) { rest[d] += .025f; if (rest[d] > 1.0f) { rest[d] = 0; deck[d] = open(next(d)); } } for (Song q : deck) if (q != null) q.fill(24000);
     }
@@ -72,15 +78,17 @@ public final class Sound {
     public void render(short[] out, int n) {
         short[][] r = rec; if (r == null) { java.util.Arrays.fill(out, 0, n * 2, (short) 0); return; } if (seaId < 0) seaId = id("sea");
         while (qTail != qHead) { int i = qTail; int v = 0; double best = -1; for (int k = 0; k < N; k++) { if (vd[k] == null) { v = k; break; } double u = vp[k] / vd[k].length; if (u > best) { best = u; v = k; } } vd[v] = r[qId[i]]; vp[v] = 0; vs[v] = qRate[i] * FROM / (double) RATE; float g = qGain[i] / 32768f; vl[v] = g * V.cos((qPan[i] + 1) * .7854f) * 1.3f; vr[v] = g * V.sin((qPan[i] + 1) * .7854f) * 1.3f; vw[v] = .16f; vt[v] = qIn[i] * RATE; if (qGain[i] > .75f) duck = Math.min(duck, .72f); qTail = (i + 1) % Q; }
-        int s = scene; float h = heat, wantTop = s == FIGHT || s == END ? 1 : s == PLAY ? V.step(.25f, .7f, h) : s == MENU ? .5f : 0, wantLow = s == WON || s == LOST ? .45f : s == TALE ? .7f : 1, q1 = 1f / (1.1f * RATE), q2 = 1f / (.8f * RATE); boolean wish = musicOn && !otherMusic; int act = active; Song next = swap; duck = Math.min(1, duck + n / (float) RATE * .4f); if (under > 0) under -= n / (float) RATE; float cut = under > 0 ? .05f : 1; float seaTo = fxOn ? sea * .5f : 0; short[] sd = r[seaId]; float awake = quiet ? 0 : 1; boolean[] can = new boolean[4]; for (int d = 0; d < 4; d++) can[d] = deck[d] != null && deck[d].can(n);
+        int s = scene; float h = heat, wantTop = s == FIGHT || s == END ? 1 : s == PLAY ? .6f + .4f * V.step(.25f, .7f, h) : s == MENU ? .5f : 0, wantLow = s == WON || s == LOST ? .45f : s == TALE ? .7f : 1, q1 = 1f / (1.1f * RATE), q2 = 1f / (.8f * RATE); boolean wish = musicOn && !otherMusic; int act = active; Song next = swap; duck = Math.min(1, duck + n / (float) RATE * .4f); if (under > 0) under -= n / (float) RATE; float cut = under > 0 ? .05f : 1; float seaTo = fxOn ? sea * .5f : 0; short[] sd = r[seaId]; float awake = quiet ? 0 : 1; boolean[] can = new boolean[4]; for (int d = 0; d < 4; d++) can[d] = deck[d] != null && deck[d].can(n);
         Song[] dk = {deck[0], deck[1], deck[2], deck[3]};
+        Voice say = voice; if (say != null && say.played >= say.pcm.length) { if (voice == say) voice = null; say = null; }
         for (int f = 0; f < n; f++) {
             float l = 0, rrr = 0, el = 0, er = 0; for (int v = 0; v < N; v++) { short[] d = vd[v]; if (d == null) continue; if (vt[v] > 0) { vt[v]--; continue; } int i = (int) vp[v]; if (i + 1 >= d.length) { vd[v] = null; continue; } float x = (float) (vp[v] - i), a = d[i] + (d[i + 1] - d[i]) * x; vp[v] += vs[v]; float b = a * vl[v], c = a * vr[v]; l += b; rrr += c; el += b * vw[v]; er += c * vw[v]; }
             seaL = to(seaL, seaTo, .000025f); if (seaL > 0) { int half = sd.length / 2; seaAt += FROM / (double) RATE; if (seaAt >= sd.length - 1) seaAt -= sd.length - 1; int a = (int) seaAt, b = (a + half) % (sd.length - 1); float u = a / (float) sd.length, wa = 1 - Math.abs(u * 2 - 1), z = (sd[a] * wa + sd[b] * (1 - wa)) / 32768f * seaL; l += z; rrr += z * .9f; }
             int m = ROOM - 1; float wl = rl[at - 2371 & m] * .4f + rr[at - 5907 & m] * .36f, wr = rr[at - 3389 & m] * .4f + rl[at - 7603 & m] * .36f; dl += (wl - dl) * .4f; dr += (wr - dr) * .4f; rl[at] = el + dl; rr[at] = er + dr; at = at + 1 & m; l += dl * 1.3f; rrr += dr * 1.3f;
             top = to(top, wantTop, q1); low = to(low, wantLow, q1); mus = to(mus, wish ? 1 : 0, q2); float ml = 0, mr = 0;
             for (int d = 0; d < 4; d++) { boolean on = d == act && mus > 0 && !(d == act && next != null); loud[d] = to(loud[d], on ? 1 : 0, q2); Song q = dk[d]; if (q == null || loud[d] <= 0 || !can[d] || q.over()) continue; float g = loud[d]; ml += (q.low(0) * low + q.top(0) * top) * g; mr += (q.low(1) * low + q.top(1) * top) * g; q.step(); }
-            float g = duck * mus * 1.15f; l += ml * g; rrr += mr * g; if (cut < 1 || Math.abs(uL - l) > 1e-6f) { float c = cut < 1 ? .05f : .9f; uL += (l - uL) * c; uR += (rrr - uR) * c; if (cut < 1) { l = uL; rrr = uR; } }
+            talk = to(talk, say != null ? 1 : 0, 1f / (.35f * RATE)); float g = duck * mus * 1.15f * (1 - .55f * talk); l += ml * g; rrr += mr * g; if (cut < 1 || Math.abs(uL - l) > 1e-6f) { float c = cut < 1 ? .05f : .9f; uL += (l - uL) * c; uR += (rrr - uR) * c; if (cut < 1) { l = uL; rrr = uR; } }
+            if (say != null && say.played < say.ready) { float a = say.pcm[say.played++] / 32768f * 1.5f; l += a; rrr += a; }
             gain += (awake - gain) * .0008f; out[f * 2] = (short) (soft(l * gain) * 32000); out[f * 2 + 1] = (short) (soft(rrr * gain) * 32000);
         }
         if (next != null && loud[act] <= 0) { deck[act] = next; swap = null; }

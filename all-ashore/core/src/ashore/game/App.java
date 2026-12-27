@@ -11,14 +11,14 @@ public final class App implements World.Ear {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
     static final int HOME = 0, WAY = 1, PLAY = 2, FOLK = 3, LESSONS = 4, TALE = 5, SET = 6, PICTURE = 7;
     /** Over the play. */ static final int PAUSE = 1, LOST = 2, CLEAR = 3, END = 4;
-    private static final int GO = 1, WAYB = 2, FOLKB = 3, LESSONB = 4, SETB = 5, BACK = 6, LEFT = 7, RIGHT = 8, SOUND = 9, MUSIC = 10, COACH = 11, QUIET = 12, RESUME = 13, AGAIN = 14, LEAVE = 15, NEXT = 16, SKIP = 17, FIRST = 18, PAUSEB = 19, SHOW = 20, ROPEUP = 21, FASTER = 22, PICTUREB = 23, TRUTH = 24, SILENCE = 25, STRETCH = 100, LESSON = 200;
+    private static final int GO = 1, WAYB = 2, FOLKB = 3, LESSONB = 4, SETB = 5, BACK = 6, LEFT = 7, RIGHT = 8, SOUND = 9, MUSIC = 10, COACH = 11, QUIET = 12, RESUME = 13, AGAIN = 14, LEAVE = 15, NEXT = 16, SKIP = 17, FIRST = 18, PAUSEB = 19, SHOW = 20, ROPEUP = 21, FASTER = 22, PICTUREB = 23, TRUTH = 24, SILENCE = 25, VOICES = 26, STRETCH = 100, LESSON = 200;
     private static final int INK = 0x14101c, BONE = 0xf6ecd4, ACID = 0xd7f23a, FIRE = 0xff4a38, TEAL = 0x35e0d2, GOLD = 0xffc83a, NIGHT = 0x1a1c3c;
 
     private final Platform p; public final Sound sound = new Sound(); final Save save; private Gl gl; Paint pt; private People people; private Props props; Scene scene; private boolean ready;
     private int w = 1080, h = 2340; private float s = 2.34f, cutTop, cutBottom; int page = HOME, card; float pageT, cardT, t; World world; int stretch; private int lesson = -1; Bot guide; private int landShown = -1;
     private final List<float[]> hits = new ArrayList<float[]>(); private int pressed; private float pressT;
 
-    public App(Platform p) { this.p = p; save = Save.read(p.load()); sound.on(save.sound, save.music); }
+    public App(Platform p) { this.p = p; save = Save.read(p.load()); sound.on(save.sound, save.music); sound.voices(save.voices); }
     private void keep() { p.save(save.write()); }
 
     // ---- the phone's side ------------------------------------------------------------------------------------------------
@@ -39,7 +39,7 @@ public final class App implements World.Ear {
 
     // ---- from page to page -------------------------------------------------------------------------------------------------
     private static float part(int n) { int l = Levels.land(n); return Levels.within(n) / (float) Math.max(1, Levels.COUNT[l] - 1); }
-    void go(int to) { page = to; pageT = 0; card = 0; cardT = 0; runner = hooker = -1; pressed = 0; music(); }
+    void go(int to) { if (page == TALE && to != TALE) sound.hush(); page = to; pageT = 0; card = 0; cardT = 0; runner = hooker = -1; pressed = 0; music(); }
     private void card(int c) { card = c; cardT = 0; runner = hooker = -1; if (world != null) world.stick(0, 0); music(); }
     private void music() { int land = page == PLAY && lesson < 0 ? Levels.land(stretch) : page == TALE && stage >= 0 ? Levels.land(stage) : Levels.land(Math.min(Levels.ALL - 1, save.open)); sound.scene(page == HOME && card == END ? 6 : page == PLAY && card == 0 ? world != null && world.great != null ? 3 : 1 : page == PLAY ? card == LOST ? 5 : 4 : page == TALE ? 2 : 0, land); }
     private float loadIn = -1; private Runnable load; private String loadName = "", loadLand = "";
@@ -74,7 +74,9 @@ public final class App implements World.Ear {
     private String changes(Great g) { int left = g.need() - g.tears; if (left <= 0) return ""; if (g.kind == Great.CRAB && g.tears == 1) return "It covers its front now. Run round it!"; if (g.kind == Great.EEL && g.tears == 1) return "It changes holes now. Watch the rings!"; if (g.kind == Great.OCTOPUS && g.tears == 2) return "It keeps its arms back. Throw its urchins at it!"; if ((g.kind == Great.ANGLER || g.kind == Great.SKUA) && g.tears == 2) return "Now it comes twice in a row!"; return left == 1 ? "One more!" : left == 2 ? "Two more!" : left + " more!"; }
     private float ropeT = -9, swingY; private boolean swung; private boolean told;
     private String speaker = "", words = ""; private float wordsT;
-    private void say(String who, String what, float secs) { speaker = who; words = what; wordsT = secs; }
+    private final java.util.HashMap<String, Float> spoken = new java.util.HashMap<String, Float>();
+    /** Words over the play, also spoken, but no line again and again and none into another. */
+    private void say(String who, String what, float secs) { speaker = who; words = what; wordsT = secs; Float at = spoken.get(what); if (sound.talking() || at != null && t - at < 60) return; float len = sound.voice(who, what); if (len > 0) { spoken.put(what, t); wordsT = Math.max(secs, len + .4f); } }
 
     private void won() {
         if (lesson >= 0) { save.taught |= 1 << lesson; keep(); card(CLEAR); return; }
@@ -119,7 +121,7 @@ public final class App implements World.Ear {
         switch (id) {
             case GO: { final int n = Math.min(save.open, Levels.ALL - 1); if (save.open >= Levels.ALL) { go(WAY); wayLand = 6; } else if ((save.seen & 1) == 0 && n > 0) tell(Story.before(0, save), new Runnable() { public void run() { save.seen |= 1; keep(); enter(n); } }); else enter(n); break; }
             case WAYB: wayLand = Levels.land(Math.min(save.open, Levels.ALL - 1)); go(WAY); break; case FOLKB: go(FOLK); break; case PICTUREB: go(PICTURE); break; case LESSONB: go(LESSONS); break; case SETB: go(SET); break; case BACK: go(page == PICTURE ? FOLK : HOME); break; case LEFT: wayLand = Math.max(0, wayLand - 1); break; case RIGHT: wayLand = Math.min(6, wayLand + 1); break;
-            case SOUND: save.sound = !save.sound; sound.on(save.sound, save.music); keep(); break; case MUSIC: save.music = !save.music; sound.on(save.sound, save.music); keep(); break; case COACH: save.coach = !save.coach; keep(); break; case QUIET: save.quiet = !save.quiet; scene.quiet = save.quiet; keep(); break;
+            case SOUND: save.sound = !save.sound; sound.on(save.sound, save.music); keep(); break; case MUSIC: save.music = !save.music; sound.on(save.sound, save.music); keep(); break; case VOICES: save.voices = !save.voices; sound.voices(save.voices); keep(); break; case COACH: save.coach = !save.coach; keep(); break; case QUIET: save.quiet = !save.quiet; scene.quiet = save.quiet; keep(); break;
             case ROPEUP: if (world != null) world.hook(world.home); break; case FASTER: rush = world.tide; break; case RESUME: card(0); break; case AGAIN: tries += card == LOST ? 1 : 0; twice = true; if (lesson >= 0) lesson(lesson); else play(stretch); break; case LEAVE: if (lesson >= 0) go(LESSONS); else { wayLand = Levels.land(stretch); go(WAY); } break; case NEXT: next(); break;
             case SKIP: skip(); break; case TRUTH: answer(1); break; case SILENCE: answer(2); break; case FIRST: { save.seen &= ~1L; final int back = save.open; tell(Story.before(0, save), new Runnable() { public void run() { if (back == 0) enter(0); else go(HOME); } }); break; } case PAUSEB: if (shows != null) endShow(); else card(PAUSE); break; case SHOW: twice = false; lesson(lesson); break; default:
         }
@@ -238,7 +240,8 @@ public final class App implements World.Ear {
     }
 
     // ---- telling, drawn ---------------------------------------------------------------------------------------------------------------------
-    private void telling(float dt) { shotT += dt; Story.Shot q = tale.get(shot); float read = Math.max(q.secs, 1.8f + .062f * q.words.length()); if (q.ask < 0 && shotT > read + .8f) { turnPage(); if (page != TALE || tale == null) { emptyFrame(); return; } q = tale.get(shot); } scene.after = drawTale; scene.show(q, shotT, dt); }
+    private float speaking;
+    private void telling(float dt) { Story.Shot q = tale.get(shot); if (shotT == 0) speaking = sound.voice(q.who.isEmpty() ? "Nell" : q.who, q.words); shotT += dt; float read = Math.max(q.secs, 1.8f + .062f * q.words.length()); if (q.ask < 0 && shotT > (speaking > 0 ? Math.max(q.secs, speaking + .35f) : read + .8f)) { turnPage(); if (page != TALE || tale == null) { emptyFrame(); return; } q = tale.get(shot); } scene.after = drawTale; scene.show(q, shotT, dt); }
     private void overTale() { Story.Shot q = tale.get(shot); if (q.map >= 0) map(q.map); if (q.ask >= 0) { float y = h - cutBottom; big("What do you say?", w * .5f, y - 262 * s, 40, BONE); button(q.yes, w * .5f, y - 192 * s, 430 * s, 76 * s, TRUTH, 1); button(q.no, w * .5f, y - 100 * s, 430 * s, 76 * s, SILENCE, 2); return; } if (shotT > .25f) speech(q.who, q.words, h - cutBottom - 74 * s, Math.min(1, (shotT - .25f) * 4)); button("Skip", w - 52 * s, cutTop + 36 * s, 82 * s, 40 * s, SKIP, 3); }
     private static final int[] PAPER = {0xe6cf9c, 0xdcc08a, 0xeedcb0, 0xd4b47c};
     /** The whole way on one sheet: the ferry at the foot, the harbour and the land at the top, and the ships in between. */
@@ -312,8 +315,8 @@ public final class App implements World.Ear {
     }
     private float item(String a, String b, float y, int c) { pt.topWrite(a, w * .07f, y, 26 * s, 0, c); y += 25 * s; for (String q : pt.type.fold(b, 22 * s, w * .86f)) { pt.topWrite(q, w * .07f, y, 22 * s, 0, BONE); y += 24 * s; } return y + 12 * s; }
     private void lessons() { float y = cutTop + 92 * s; big("Lessons", w * .5f, y, 48, BONE); letters("Watch first, then try it yourself.", w * .5f, y + 34 * s, 24, .5f, GOLD); y += 92 * s; float d = Math.min(74 * s, (h - y - cutBottom - 60 * s) / 8.6f); for (int i = 0; i < 8; i++) { button(Levels.LESSON[i], w * .5f, y + i * d, 330 * s, d * .82f, LESSON + i, (save.taught >> i & 1) != 0 ? 4 : 2); } button("How it began", w * .5f, y + 8 * d + 6 * s, 220 * s, d * .75f, FIRST, 3); }
-    private void settings() { big("Settings", w * .5f, h * .18f, 50, BONE); toggles(h * .32f); lines("Calmer pictures: no flashes, no shaking.", w * .5f, h * .66f, 24, GOLD, w * .8f); lines("Movement: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217. People: MakeHuman. Letters: Caveat Brush. Instruments: tonejs-instruments, CC BY 3.0.", w * .5f, h * .80f, 18, 0xb8b0c8, w * .84f); }
-    private void toggles(float y) { boolean in = page == PLAY; float d = in ? 0 : 74 * s; if (in) { button("Sound", w * .2f, y, 118 * s, 52 * s, SOUND, save.sound ? 4 : 5); button("Music", w * .5f, y, 118 * s, 52 * s, MUSIC, save.music ? 4 : 5); button("Coach", w * .8f, y, 118 * s, 52 * s, COACH, save.coach ? 4 : 5); return; } button(save.sound ? "Sound is on" : "Sound is off", w * .5f, y, 290 * s, 60 * s, SOUND, save.sound ? 4 : 5); button(save.music ? "Music is on" : "Music is off", w * .5f, y + d, 290 * s, 60 * s, MUSIC, save.music ? 4 : 5); button(save.coach ? "Coach helps" : "Coach is quiet", w * .5f, y + d * 2, 290 * s, 60 * s, COACH, save.coach ? 4 : 5); button(save.quiet ? "Calmer pictures" : "Full pictures", w * .5f, y + d * 3, 290 * s, 60 * s, QUIET, save.quiet ? 4 : 5); }
+    private void settings() { big("Settings", w * .5f, h * .18f, 50, BONE); toggles(h * .32f); lines("Calmer pictures: no flashes, no shaking.", w * .5f, h * .71f, 24, GOLD, w * .8f); lines("Movement: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217. People: MakeHuman. Letters: Caveat Brush. Instruments: tonejs-instruments, CC BY 3.0. The voices are made by a computer: Kokoro.", w * .5f, h * .80f, 18, 0xb8b0c8, w * .84f); }
+    private void toggles(float y) { boolean in = page == PLAY; float d = in ? 0 : 68 * s; if (in) { button("Sound", w * .14f, y, 112 * s, 52 * s, SOUND, save.sound ? 4 : 5); button("Music", w * .38f, y, 112 * s, 52 * s, MUSIC, save.music ? 4 : 5); button("Voices", w * .62f, y, 112 * s, 52 * s, VOICES, save.voices ? 4 : 5); button("Coach", w * .86f, y, 112 * s, 52 * s, COACH, save.coach ? 4 : 5); return; } button(save.sound ? "Sound is on" : "Sound is off", w * .5f, y, 290 * s, 60 * s, SOUND, save.sound ? 4 : 5); button(save.music ? "Music is on" : "Music is off", w * .5f, y + d, 290 * s, 60 * s, MUSIC, save.music ? 4 : 5); button(save.voices ? "Voices are on" : "Voices are off", w * .5f, y + d * 2, 290 * s, 60 * s, VOICES, save.voices ? 4 : 5); button(save.coach ? "Coach helps" : "Coach is quiet", w * .5f, y + d * 3, 290 * s, 60 * s, COACH, save.coach ? 4 : 5); button(save.quiet ? "Calmer pictures" : "Full pictures", w * .5f, y + d * 4, 290 * s, 60 * s, QUIET, save.quiet ? 4 : 5); }
     private void ended() {
         shade(.6f); int e = save.ending(); big("The end", w * .5f, h * .2f, 64, BONE); letters("This was ending " + (e + 1) + " of 4.", w * .5f, h * .26f, 28, .5f, GOLD); lines(save.freed() + " of 5 great ones set free. " + (save.gone() == 0 ? "Nobody lost. " : save.gone() + " people lost. ") + save.finds() + " of 41 pieces of the painting.", w * .5f, h * .34f, 27, BONE, w * .8f); lines(e == 3 ? "It trusted you. You set the chained ones free, and told the truth when it was hard." : e == 0 ? "You pulled the chain tight. What if you had opened the lock?" : "The sea trusts whoever frees the great ones, and whoever tells the truth. You can go back and choose again.", w * .5f, h * .46f, 27, TEAL, w * .8f); button("The way", w * .5f, h * .68f, 260 * s, 74 * s, WAYB, 1);
     }

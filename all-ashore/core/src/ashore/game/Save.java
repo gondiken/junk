@@ -6,7 +6,7 @@ import ashore.sim.World;
 
 /** What is kept between plays. Places never move: only add at the end. */
 public final class Save {
-    public boolean sound = true, music = true, coach = true, quiet;
+    public boolean sound = true, music = true, coach = true, voices = true, quiet;
     /** The furthest stretch open; 54 when all are done. */ public int open;
     /** For each stretch: 1 done, 2 the piece of the painting found. */ public final int[] marks = new int[Levels.ALL];
     /** People lost on each stretch, at the last crossing. */ public final int[] lost = new int[Levels.ALL];
@@ -24,7 +24,7 @@ public final class Save {
         for (String l : t.split("\n")) {
             int i = l.indexOf('='); if (i < 0) continue; String k = l.substring(0, i), v = l.substring(i + 1).trim();
             try {
-                if (k.equals("sound")) s.sound = v.equals("1"); else if (k.equals("music")) s.music = v.equals("1"); else if (k.equals("coach")) s.coach = v.equals("1"); else if (k.equals("quiet")) s.quiet = v.equals("1");
+                if (k.equals("sound")) s.sound = v.equals("1"); else if (k.equals("music")) s.music = v.equals("1"); else if (k.equals("coach")) s.coach = v.equals("1"); else if (k.equals("voices")) s.voices = v.equals("1"); else if (k.equals("quiet")) s.quiet = v.equals("1");
                 else if (k.equals("open")) s.open = Math.max(0, Math.min(Levels.ALL, Integer.parseInt(v))); else if (k.equals("marks")) list(v, s.marks); else if (k.equals("lost")) list(v, s.lost); else if (k.equals("friend")) list(v, s.friend); else if (k.equals("great")) list(v, s.great); else if (k.equals("group")) list(v, s.group); else if (k.equals("told")) list(v, s.told);
                 else if (k.equals("seen")) s.seen = Long.parseLong(v); else if (k.equals("taught")) s.taught = Integer.parseInt(v); else if (k.equals("endings")) s.endings = Integer.parseInt(v); else if (k.equals("last")) s.last = Math.max(0, Math.min(Levels.ALL - 1, Integer.parseInt(v)));
             } catch (NumberFormatException e) { /* A damaged line costs only itself. */ }
@@ -34,7 +34,7 @@ public final class Save {
     private static void list(String v, int[] o) { String[] q = v.split(","); for (int i = 0; i < q.length && i < o.length; i++) o[i] = Integer.parseInt(q[i].trim()); }
     private static String join(int[] a) { StringBuilder b = new StringBuilder(); for (int i = 0; i < a.length; i++) b.append(i > 0 ? "," : "").append(a[i]); return b.toString(); }
     private static int n(boolean b) { return b ? 1 : 0; }
-    public String write() { return "sound=" + n(sound) + "\nmusic=" + n(music) + "\ncoach=" + n(coach) + "\nquiet=" + n(quiet) + "\nopen=" + open + "\nmarks=" + join(marks) + "\nlost=" + join(lost) + "\nfriend=" + join(friend) + "\ngreat=" + join(great) + "\ngroup=" + join(group) + "\nseen=" + seen + "\ntaught=" + taught + "\nendings=" + endings + "\nlast=" + last + "\ntold=" + join(told) + "\n"; }
+    public String write() { return "sound=" + n(sound) + "\nmusic=" + n(music) + "\ncoach=" + n(coach) + "\nquiet=" + n(quiet) + "\nopen=" + open + "\nmarks=" + join(marks) + "\nlost=" + join(lost) + "\nfriend=" + join(friend) + "\ngreat=" + join(great) + "\ngroup=" + join(group) + "\nseen=" + seen + "\ntaught=" + taught + "\nendings=" + endings + "\nlast=" + last + "\ntold=" + join(told) + "\nvoices=" + n(voices) + "\n"; }
 
     public boolean has(int f) { return friend[f] == 1; }
     /** How many people there are to bring over in a land so far: those of the ferry and of every land behind. */
