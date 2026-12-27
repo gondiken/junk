@@ -54,20 +54,21 @@ final class Maker {
             case SQUARE:
                 a(s * u(3, 10), u(15, 22), 1);
                 a(-s * u(3, 10), u(14, 21), 1, -s * u(1, 6), u(8, 12));
-                a(s * u(9, 15), u(20, 26), 1, s * u(12, 17), u(10, 14));
+                a(s * u(15, 23), u(20, 26), 1, s * u(17, 24), u(9, 14));
                 break;
             case GIVE:
                 // Lay it off, go past, get it back.
                 a(s * u(1, 9), u(24, 31), 99, s * u(-3, 6), u(9, 14));
                 a(-s * u(3, 9), u(18, 23), 1);
                 if (r.nextFloat() < 0.75f) last().give = 0;
-                a(s * u(8, 15), u(20, 27), 1, s * u(9, 14), u(10, 15));
+                a(s * u(14, 22), u(20, 27), 1, s * u(17, 23), u(10, 15));
                 break;
             case THROUGH:
                 // One comes short and drags somebody along, another goes in behind.
                 a(s * u(0, 9), u(27, 35), 1);
                 a(-s * u(3, 10), u(20, 26), 1, -s * u(4, 9), u(15, 18), -s * u(0, 5), u(7, 11));
                 a(s * u(2, 7), u(16, 20), 1, s * u(5, 9), u(21, 24));
+                a(-s * u(16, 23), u(26, 32), 1, -s * u(18, 24), u(12, 17));
                 break;
             case CROSS:
                 // Near post, far post, and somebody waiting at the edge.
@@ -123,13 +124,14 @@ final class Maker {
                 a(-s * u(-3, 4), u(15, 19), 1);
                 last().give = 2;
                 a(-s * u(4, 11), u(27, 33), 1, -s * u(0, 6), u(16, 20));
-                a(s * u(9, 15), u(18, 24), 1, s * u(8, 13), u(9, 13));
+                a(s * u(16, 23), u(20, 26), 1, s * u(18, 24), u(9, 14));
                 break;
             case DECOY:
                 // Two cross over: one takes the defender away from where the other is going.
                 a(s * u(4, 12), u(24, 31), 1);
                 a(s * u(1, 5), u(17, 21), 1, -s * u(4, 8), u(12, 15), -s * u(7, 10), u(8, 11));
                 a(-s * u(5, 10), u(20, 25), 1, -s * u(1, 4), u(15, 18), s * u(1, 5), u(7, 10));
+                if (hard > 0.15f) a(s * u(17, 24), u(26, 33), 1, s * u(19, 25), u(12, 17));
                 break;
             case THIRD:
                 // The first pass is for the second, the second for the one nobody watches.
@@ -233,6 +235,14 @@ final class Maker {
             if (Math.abs(px[i]) > 26) px[i] = px[i + 1] - turn * u(7, 14);
             if (r.nextFloat() < 0.75f) turn = -turn;
         }
+        // Often by way of the wing: somebody hugging the touchline is part of most real attacks.
+        if (r.nextFloat() < 0.6f) {
+            int i = n > 1 ? n - 1 : 0;
+            float out = x > 6 ? 1 : x < -6 ? -1 : r.nextBoolean() ? 1 : -1;
+            if (Math.abs(x) > 14) out = -out;
+            px[i] = out * u(19, 26);
+            pz[i] = Math.min(46, z + u(0, 6));
+        }
         Man[] who = new Man[more + 1];
         who[0] = h;
         boolean goes = h.from == 99;
@@ -324,23 +334,31 @@ final class Maker {
 
     /** The nine moves and the three-part last match of each island, by pattern. */
     static final int[][] PLAN = {
-        {OPEN, SQUARE, THROUGH, OPEN, GIVE, SQUARE, FREE, DECOY, CROSS, SQUARE, GIVE, THROUGH},
-        {THROUGH, LAYOFF, CUTBACK, GIVE, DECOY, FREE, SQUARE, CROSS, OVERLAP, FREE, CUTBACK, GIVE},
+        {OPEN, SQUARE, THROUGH, CROSS, GIVE, SQUARE, FREE, CUTBACK, CROSS, SQUARE, GIVE, CROSS},
+        {THROUGH, LAYOFF, CUTBACK, CROSS, DECOY, FREE, SWITCH, CORNER, OVERLAP, FREE, CUTBACK, CROSS},
         {CROSS, GIVE, THIRD, CORNER, LAYOFF, CUTBACK, FREE, DECOY, COUNTER, CORNER, THROUGH, OVERLAP},
-        {COUNTER, THIRD, CROSS, FREE, SWITCH, GIVE, CORNER, LAYOFF, BREAK, FREE, SWITCH, COUNTER},
+        {COUNTER, THIRD, CROSS, FREE, SWITCH, OVERLAP, CORNER, LAYOFF, BREAK, FREE, CROSS, COUNTER},
         {SWITCH, OVERLAP, THROUGH, CROSS, COUNTER, CORNER, THIRD, FREE, WEAVE, CUTBACK, LAYOFF, SWITCH},
-        {WEAVE, CUTBACK, FREE, DECOY, CORNER, SWITCH, OVERLAP, OPEN, BREAK, WEAVE, FREE, THIRD},
+        {WEAVE, CUTBACK, FREE, DECOY, CORNER, SWITCH, OVERLAP, CROSS, BREAK, WEAVE, FREE, THIRD},
         {CORNER, BREAK, THROUGH, WEAVE, CROSS, FREE, SWITCH, THIRD, OVERLAP, CORNER, COUNTER, LAYOFF},
-        {THIRD, WEAVE, FREE, SWITCH, CORNER, BREAK, DECOY, OVERLAP, WEAVE, FREE, BREAK, WEAVE}};
+        {THIRD, WEAVE, FREE, SWITCH, CORNER, BREAK, CROSS, OVERLAP, WEAVE, FREE, CROSS, WEAVE},
+        {CROSS, COUNTER, OVERLAP, CORNER, THROUGH, SWITCH, CUTBACK, FREE, LAYOFF, CROSS, OVERLAP, BREAK},
+        {SWITCH, CROSS, THIRD, FREE, CUTBACK, WEAVE, CORNER, DECOY, CROSS, SWITCH, CORNER, THIRD},
+        {OVERLAP, BREAK, CROSS, LAYOFF, CORNER, THROUGH, SWITCH, WEAVE, FREE, CUTBACK, CROSS, WEAVE},
+        {CROSS, THIRD, CORNER, SWITCH, WEAVE, FREE, OVERLAP, CROSS, BREAK, CORNER, OVERLAP, CROSS}};
+
+    /** What the last third of the extra moves is about: the wings, mostly. */
+    static final int[] MORE = {CROSS, SWITCH, GIVE, CUTBACK, CORNER, OVERLAP, CROSS, FREE, COUNTER, CROSS, THROUGH, SWITCH, CORNER, OVERLAP, CROSS, CUTBACK};
 
     public static void main(String[] a) throws Exception {
         final List<Object[]> jobs = new ArrayList<Object[]>();
-        for (int i = 0; i < 8; i++) for (int l = 0; l < 12; l++) {
-            float at = (i * 10 + Math.min(l, 9)) / 79f, hard = at * (0.9f + (l % 3 == 1 ? -0.12f : 0.1f));
+        for (int i = 0; i < PLAN.length; i++) for (int l = 0; l < 12; l++) {
+            // The second round of the post begins gently again, and ends as hard as the first.
+            float at = i < 8 ? (i * 10 + Math.min(l, 9)) / 79f : 0.5f + 0.5f * ((i - 8) * 10 + Math.min(l, 9)) / 39f, hard = at * (0.9f + (l % 3 == 1 ? -0.12f : 0.1f));
             jobs.add(new Object[]{"I " + i + " " + Math.min(l, 9) + " " + Math.max(0, l - 9), PLAN[i][l], Math.min(1, hard), 0.98f - 0.46f * at, 1000L + i * 100 + l});
         }
         for (int t = 0; t < 3; t++) for (int i = 0; i < 48; i++)
-            jobs.add(new Object[]{"E " + t, i % 16, 0.12f + 0.36f * t, 0.97f - 0.14f * t, 90000L + t * 1000 + i});
+            jobs.add(new Object[]{"E " + t, i < 32 ? i % 16 : MORE[i - 32], 0.12f + 0.36f * t, 0.97f - 0.14f * t, 90000L + t * 1000 + i});
         final String[] out = new String[jobs.size()];
         // The work can be split over several runs: Maker out from to
         final int to = a.length > 2 ? Math.min(out.length, Integer.parseInt(a[2])) : out.length;
@@ -351,7 +369,7 @@ final class Maker {
                 Object[] j = jobs.get(i);
                 Made m = null;
                 // An arrangement that is hard to place gets other starts, each a little less strict about the early shot.
-                for (int again = 0; m == null && again < 5; again++) m = make((Integer) j[1], (Float) j[2], (Float) j[3], (Long) j[4] + again * 7919L, again * 0.05f);
+                for (int again = 0; m == null && again < 9; again++) m = make((Integer) j[1], (Float) j[2], (Float) j[3], (Long) j[4] + again * 7919L, again * 0.05f);
                 out[i] = m == null ? null : j[0] + " " + NAMES[(Integer) j[1]] + " " + Math.round(m.p * 100) + "|" + m.text;
                 if (m == null) System.out.println("no move for " + j[0] + " " + NAMES[(Integer) j[1]]);
             }

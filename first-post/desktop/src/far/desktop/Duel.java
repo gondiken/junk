@@ -63,7 +63,7 @@ final class Duel {
                 for (int t = 0; t < 4; t++) {
                     Field pre = f.ready();
                     float d = (float) Math.hypot(pre.ballX, pre.ballZ);
-                    boolean high = f.ballY > 0.9f;
+                    boolean high = f.ballY > 0.9f && !f.coming();
                     // From here at goal, as a careful finger would: near a corner, a little off.
                     if (d < 32) for (int g = 0; g < 4; g++) {
                         Kick k = new Kick((r.nextBoolean() ? 1 : -1) * 2.75f + (float) r.nextGaussian() * 0.012f * d * 1.4f, Math.max(0.15f, (g < 2 ? 1.9f : 0.5f) + (float) r.nextGaussian() * 0.012f * d * 1.4f), 0, 0, false, true).snap();

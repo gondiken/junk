@@ -19,6 +19,7 @@ final class Solver {
 
     /** What a touch comes to, from a field made by ready(); fills in the lift the game would choose. */
     private int outcome(Field pre, Kick k, int[] who) {
+        pre.quick = true;
         pre.choose(k);
         strikes++;
         if (who != null) who[0] = pre.who;
@@ -86,6 +87,8 @@ final class Solver {
                     if (gz + oz < 1.5f) oz = 0;
                     float len = (float) Math.hypot(gx + ox - s.ballX, gz + oz - s.ballZ);
                     if (len < 3 || len > 45) continue;
+                    // A cross is best swung in.
+                    boolean wing = Math.abs(s.ballX) > 12 && s.ballZ < 27 && Math.abs(gx) < 10 && gz < 16;
                     for (int c = 0; c < 3; c++) {
                         Kick q = new Kick(gx + ox, 0, gz + oz, BB[c] * len, false, false);
                         int[] w = new int[1];
@@ -94,7 +97,7 @@ final class Solver {
                         if (r < 0.3f) continue;
                         q.snap();
                         float goal = (float) Math.hypot(q.tx, q.tz);
-                        cand.add(new Object[]{r * (1 + 0.6f * Math.max(0, 30 - goal) / 30) - (c > 0 ? 0.05f : 0), q, null, r});
+                        cand.add(new Object[]{r * (1 + 0.6f * Math.max(0, 30 - goal) / 30) - ((c > 0) != wing ? 0.05f : 0), q, null, r});
                     }
                 }
             }

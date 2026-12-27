@@ -8,16 +8,16 @@ cd "$(dirname "$0")"
 JAR=${ANDROID_JAR:-/usr/share/java/com.android.android-23.jar}
 B=$(mktemp -d)
 trap 'rm -rf "$B"' EXIT
-VERSION_CODE=${VERSION_CODE:-4}
-VERSION_NAME=${VERSION_NAME:-2.2}
+VERSION_CODE=${VERSION_CODE:-5}
+VERSION_NAME=${VERSION_NAME:-2.3}
 mkdir -p $B/classes
-javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR" -d $B/classes $(find core/src android/src -name '*.java')
+javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -cp "$JAR:lib/concentus-1.0.2.jar" -d $B/classes $(find core/src android/src -name '*.java')
 mkdir -p $B/assets
 cp assets/* $B/assets/
 aapt2 compile --dir android/res -o $B/res.zip
 aapt2 link -o $B/base.apk -I "$JAR" --manifest android/AndroidManifest.xml -A $B/assets \
   --min-sdk-version 23 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" $B/res.zip
-dalvik-exchange --dex --min-sdk-version=23 --output=$B/classes.dex $B/classes
+dalvik-exchange --dex --min-sdk-version=23 --output=$B/classes.dex $B/classes lib/concentus-1.0.2.jar
 (cd $B && zip -q -j base.apk classes.dex)
 mkdir -p build
 zipalign -f 4 $B/base.apk $B/aligned.apk

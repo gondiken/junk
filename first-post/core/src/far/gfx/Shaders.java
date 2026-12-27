@@ -85,19 +85,23 @@ public final class Shaders {
             HP + "varying vec3 vP;uniform sampler2D uD;uniform vec4 uA,uBb,uR,uDirt,uK;" + LIGHT + GRAVE
             // uK: how much snow or sand lies over it, how rough the rough is, sheen.
             + "void main(){vec2 q=vP.xz;float dist=distance(vP,uEye.xyz);vec4 f=texture2D(uD,q*0.42),m=texture2D(uD,vec2(q.y,-q.x)*0.093),w=texture2D(uD,q*0.017);"
-            + "float blade=mix(f.g,m.g,0.35),edge=max(abs(q.x)-33.3,max(-q.y-5.0,q.y-53.0))+(m.r-0.5)*2.2;float field=1.0-smoothstep(-0.25,0.35,edge);"
+            + "float blade=mix(f.g,m.g,0.35),edge=max(abs(q.x)-33.3,abs(q.y-48.0)-53.0)+(m.r-0.5)*2.2;float field=1.0-smoothstep(-0.25,0.35,edge);"
             // Mown one way, then the other: each band leans toward or away from the eye.
             + "vec3 v=normalize(uEye.xyz-vP);float band=smoothstep(-0.10,0.10,sin(q.y*0.71400+0.9+(m.r-0.5)*0.10));float lean=(band*2.0-1.0);"
             + "vec3 c=mix(uA.rgb,uBb.rgb,band)*(1.0+lean*0.10*(0.4+0.6*abs(v.z)));c*=0.52+0.95*blade;c*=0.86+0.28*w.r;c=mix(c,c*vec3(1.12,1.04,0.80),smoothstep(0.45,0.8,w.r)*0.6);"
             // Worn ground in the goalmouth and round the penalty spot.
-            + "vec2 a=vec2(q.x*0.24,(q.y-0.6)*0.55),b=vec2(q.x,q.y-11.0)*0.8,e=vec2(q.x*0.09,(q.y-8.0)*0.14);"
+            + "float ny=48.0-abs(q.y-48.0);vec2 a=vec2(q.x*0.24,(ny-0.6)*0.55),b=vec2(q.x,ny-11.0)*0.8,e=vec2(q.x*0.09,(ny-8.0)*0.14);"
             + "float worn=0.95*exp(-dot(a,a))+0.75*exp(-dot(b,b))+0.24*exp(-dot(e,e));worn=smoothstep(0.42,0.80,worn+(m.a-0.5)*0.55+(f.r-0.5)*0.30)*uDirt.a;c=mix(c,uDirt.rgb*(0.55+0.8*f.r),worn*0.85);"
             + "vec3 r=uR.rgb*mix(0.50+1.0*blade,0.70+0.6*m.r+0.3*(f.a-0.5),uK.x)*(0.80+0.4*w.r);r=mix(r,r*vec3(1.25,1.08,0.7),smoothstep(0.4,0.75,w.g*0.5+w.r*0.5)*uK.y);c=mix(r,c,field);"
             + "vec3 n=normalize(vec3((f.r-0.5)*0.5*(1.0-uK.x*0.5),1.0,lean*0.10*field+(m.r-0.5)*0.35));"
             + "float s=sun(vP,vec3(0.0,1.0,0.0),0.02);vec3 o=c*(uLit.rgb*max(0.0,dot(n,uSun.xyz))*s+uSky.rgb*(0.75+0.25*blade));"
             + "float g=1.0-max(0.0,v.y);o+=uLit.rgb*c*pow(g,4.0)*(0.35*s+0.1)*blade;"
-            + "float wv=(m.r-0.5)*0.9+(f.r-0.5)*0.10;vec2 t=mix(vec2(q.x+q.y,q.x*0.5-q.y),vec2(q.x-q.y,q.x*0.5+q.y),band);t=mix(q+vec2(0.0,wv*2.5),t+wv*0.35,field);"
-            + "vec3 z=film(haze(o,vP));gl_FragColor=vec4(grave(z,film(haze(mix(uR.rgb,mix(uA.rgb,uBb.rgb,band),field)*uLit.rgb*0.75,vP)),t,0.80),1.0);}", "aP");
+            + "float wv=(m.r-0.5)*0.9+(f.r-0.5)*0.10;vec2 t=mix(vec2(q.x+q.y,q.x*0.5-q.y),vec2(q.x-q.y,q.x*0.5+q.y),band);t=mix(q+vec2(0.0,wv*2.5),t+wv*0.12,field);"
+            + "vec3 z=film(haze(o,vP));gl_FragColor=vec4(grave(z,film(haze(mix(uR.rgb,mix(uA.rgb,uBb.rgb,band),field)*uLit.rgb*0.75,vP)),t,0.0),1.0);"
+            // Where the game is played the lines are few and faint and lie still, so that the eye has the players and the ball to itself;
+            // shadows keep the full cut, and so does the ground beyond the rail.
+            + "float g2=dot(z,vec3(0.30,0.59,0.11)),k2=clamp(1.04-g2*1.12,0.0,1.0),sh=1.0-s,h=mix(0.62,mix(uK.z,0.62,sh*0.75),field);"
+            + "float e2=max(cut(t.y,k2*0.62),sh*cut((t.x+t.y)*0.7071,clamp((k2-0.52)*1.9,0.0,1.0)*0.5));gl_FragColor.rgb=mix(gl_FragColor.rgb,uInk.rgb,e2*h);}", "aP");
         figure = new Prog(gl,
             "uniform mat4 uVp;uniform vec4 uC[18],uFace,uMood;attribute vec4 aT;attribute vec2 aS;attribute vec3 aE;attribute vec3 aF;attribute vec3 aG;attribute vec3 aH;attribute vec3 aI;varying vec3 vC,vN,vP,vQ,vO;varying vec4 vT;varying vec2 vS;" + BONES
             // uFace: way the eyes look, blink, height of the eyes in the modelled stance. uMood: how much of a smile, a cheer, a sad face and an effort.
@@ -109,7 +113,10 @@ public final class Shaders {
             + "float pat(vec3 q,float t){if(t<0.5)return 0.0;if(t<1.5)return w2(q.y*6.4+0.35);if(t<2.5)return w2(q.x*8.0+0.5);"
             + "if(t<3.5)return (1.0-st(0.052,abs(q.y-0.27-q.x*1.1)))*step(abs(q.x),0.20);if(t<4.5)return st(0.0,q.x);if(t<5.5)return 1.0-st(0.050,abs(q.y-0.27));"
             + "if(t<6.5)return abs(step(0.5,fract(q.x*9.0+0.25))-step(0.5,fract(q.y*9.0)));"
-            + "if(t<7.5)return step(abs(q.y-0.27),0.045)*w2((q.x+q.y)*11.0);return smoothstep(0.80,0.85,fract(q.x*22.0+0.4));}"
+            + "if(t<7.5)return step(abs(q.y-0.27),0.045)*w2((q.x+q.y)*11.0);if(t<8.5)return smoothstep(0.80,0.85,fract(q.x*22.0+0.4));"
+            + "if(t<9.5)return 1.0-st(0.048,abs(q.y-0.13-abs(q.x)*0.95));if(t<10.5)return abs(st(0.0,q.x)-st(0.20,q.y));"
+            + "if(t<11.5){vec2 g=vec2(q.x*11.0,q.y*11.0);g.x+=0.5*step(0.5,fract(g.y*0.5));return 1.0-smoothstep(0.27,0.32,length(fract(g)-0.5));}"
+            + "if(t<12.5)return w2((q.x+q.y)*5.0+0.2);return w2(atan(q.x,q.y+0.10)*2.4+0.5);}"
             + "float dig(float d,vec2 u){if(u.x<0.0||u.x>1.0||u.y<0.0||u.y>1.0)return 0.0;vec2 k=(vec2(mod(d,5.0),floor(d/5.0))+u)*vec2(0.2,0.5);return texture2D(uF,k).a;}"
             // Boots stand among the blades, not on top of them.
             + "void main(){float far=distance(vP,uEye.xyz);if(vP.y<0.09){float bl=texture2D(uG,vP.xz*1.7).g;if(vP.y<0.012+0.075*bl*bl*uWear.y)discard;}"
@@ -239,9 +246,9 @@ public final class Shaders {
             // Dashes for runs, thin rings for the space a defender guards.
             + "else if(k<1.5){if(fract(vL.x*0.9-uT.x*0.8)>0.55)discard;}"
             + "else if(k<2.5){float r=length(vL.xy);a*=smoothstep(1.0,0.97,r)*(0.28+0.72*smoothstep(0.86,0.90,r));}"
-            // Ground a rival covers: engraved hatching, closing up towards the middle.
+            // Ground a rival covers: a plain soft shade with a thin edge. No lines here: they were in the way of the players.
             + "else if(k>5.5){float r=max(0.0,1.0-dot(vL.xy,vL.xy));a*=r*r;}"
-            + "else if(k>4.5){float r=length(vL.xy),h=abs(fract((vL.x+vL.y)*5.0)-0.5)*2.0;a*=smoothstep(1.0,0.96,r)*(0.10+0.90*max(smoothstep(0.90,0.94,r),smoothstep(0.62-0.30*(1.0-r),0.42-0.30*(1.0-r),h)));}"
+            + "else if(k>4.5){float r=length(vL.xy);a*=smoothstep(1.0,0.97,r)*(0.30+0.16*r+0.40*smoothstep(0.93,0.96,r));}"
             + "else if(k>3.5){a*=smoothstep(1.0,0.8,length(vL.xy));}"
             + "gl_FragColor=vec4(c,a);}", "aP", "aL", "aC");
     }

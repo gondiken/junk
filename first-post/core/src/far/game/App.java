@@ -16,8 +16,8 @@ public final class App {
     private final Platform os;
     private final Ui ui;
     private final Art art;
-    private final Moves moves;
-    private final Island[] islands = new Island[Island.N];
+    final Moves moves;
+    final Island[] islands = new Island[Island.N];
     private Shaders shaders;
     World world;
     private Gl gl;
@@ -69,16 +69,16 @@ public final class App {
         for (int i = 0; i < islands.length; i++) islands[i] = new Island(i);
         renew();
         int n = save.next();
-        island = n < 0 ? 7 : n / 10;
+        island = n < 0 ? Island.N - 1 : n / 10;
         sound.menus = save.get("songs", 0); sound.parties = save.get("cheers", 0);
         volumes();
     }
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 8) return;
-        save.put("rules", 8);
-        for (int l = 0; l < 80; l++) if (save.solved(l)) {
+        if (save.get("rules", 1) >= 10) return;
+        save.put("rules", 10);
+        for (int l = 0; l < Moves.ALL; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
             save.text("move" + l, b.toString());
@@ -134,7 +134,7 @@ public final class App {
 
     private void go(int s, Runnable r) { if (next < 0) { go(s); then = r; } }
 
-    private void startLevel(final int level, final String replay) {
+    void startLevel(final int level, final String replay) {
         final int is = level / 10;
         // The very first move starts at once; its island's letter comes before the second.
         if (replay == null && level != 0 && !save.solved(is * 10 + 1) && save.get("met" + is, 0) == 0) {
@@ -158,9 +158,17 @@ public final class App {
             Move m = moves.extra[tier].get(n % size);
             Move other = n / size % 2 == 1 ? mirror(m) : null;
             if (other != null) m = other;
-            play.start(-1, new Move[]{m}, islands[(n * 3 + tier) % 8], null);
+            play.start(-1, new Move[]{m}, islands[(n * 5 + tier) % Island.N], null);
         } });
     }
+
+    /** The free move just finished, once more. It isn't kept in the album, so it is remembered only until the next one. */
+    private void watchWater() {
+        if (!watching) lastWater = play.record();
+        final String r = lastWater;
+        go(PLAY, new Runnable() { public void run() { watching = true; paused = false; earned = null; play.start(-1, play.parts, world.island, r); } });
+    }
+    private String lastWater;
 
     /** The same move the other way round, so the second time through feels new. Null when the mirrored way does not quite work out. */
     static Move mirror(Move m) {
@@ -379,25 +387,26 @@ public final class App {
 
     private void closeLetter() {
         if (after >= 0) { int l = after; after = -1; startLevel(l, null); }
-        else if (leaving && letterIsland < 7) toRoute(letterIsland + 1);
+        else if (leaving && letterIsland < Island.N - 1) toRoute(letterIsland + 1);
         else go(leaving ? HOME : ROUTE);
     }
 
     private void turn(int d) {
         int i = island + d;
-        if (i < 0 || i > 7) return;
+        if (i < 0 || i >= Island.N) return;
         island = i;
         sound.play(Sound.PAGE, 0.5f, d * 0.4f, 1.1f);
     }
 
     private static final int CONT = 1, B_ROUTE = 2, B_BAG = 3, B_ALBUM = 4, B_WATER = 5, B_SET = 6, B_BACK = 7, PREV = 8, NEXT = 9, OPENED = 10,
             PAUSE = 11, UNDO = 12, LIFT = 13, RESUME = 14, AGAIN = 15, WAY = 16, LEAVE = 17, RETRY = 18, ON = 19, WATCH = 20, STORY = 21, ERASE = 22, KEEP = 23, SKIPW = 24,
-            SEE = 60, LEVEL = 100, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, BUILD = 355, TIER = 360, SETS = 400, OLD = 1000;
+            SEE = 60, TAB = 200, ITEM = 220, SKINS = 300, HAIRC = 320, STYLE = 340, BUILD = 355, TIER = 360, SETS = 400, LEVEL = 500, OLD = 1000;
 
     private void press(int id) {
         sound.play(Sound.TAP, 0.5f, 0, 1);
         os.tick(0.2f);
         if (id >= OLD) { fromAlbum = true; startLevel(id - OLD, save.text("move" + (id - OLD))); return; }
+        if (id >= LEVEL) { if (playable(id - LEVEL)) startLevel(id - LEVEL, null); return; }
         if (id >= SETS) { set(id - SETS); return; }
         if (id >= TIER) { startWater(id - TIER); return; }
         if (id >= BUILD) { save.put("her", id - BUILD); return; }
@@ -410,8 +419,7 @@ public final class App {
             return;
         }
         if (id >= TAB) { tab = id - TAB; scroll = 0; return; }
-        if (id >= SEE && id < LEVEL) { play.visit(id - SEE); return; }
-        if (id >= LEVEL) { if (playable(id - LEVEL)) startLevel(id - LEVEL, null); return; }
+        if (id >= SEE) { play.visit(id - SEE); return; }
         switch (id) {
             case CONT: { int n = save.next(); if (n >= 0) startLevel(n % 10 == 9 && !playable(n) ? n - 9 : n, null); else go(WATER); break; }
             case B_ROUTE: go(ROUTE); break;
@@ -431,7 +439,7 @@ public final class App {
             case WAY: paused = false; play.showWay(); break;
             case LEAVE: leave(); break;
             case ON: onward(); break;
-            case WATCH: if (!watching) fromAlbum = false; startLevel(play.level, save.text("move" + play.level)); break;
+            case WATCH: if (!watching) fromAlbum = false; if (play.level < 0) watchWater(); else startLevel(play.level, save.text("move" + play.level)); break;
             case STORY: letterIsland = island; leaving = save.get("left" + island, 0) == 1 && !leaving; after = -1; go(LETTER, new Runnable() { public void run() { letterT = 9; } }); break;
             case ERASE: if (eraseAsk) { save.clear(); save.flush(); island = 0; volumes(); go(HOME); } else eraseAsk = true; break;
             case KEEP: eraseAsk = false; break;
@@ -581,17 +589,17 @@ public final class App {
         title(is.NAME[island], y + 26, 22);
         y += 28;
         // The boat's track along the top of the sheet.
-        for (int i = 0; i < 8; i++) {
-            float x = 78 + i * 34.8f;
-            if (i > 0) for (int k = 1; k < 4; k++) ui.circle(x - 34.8f + k * 8.7f, y + 28, 1.1f, INK, 0.7f);
+        for (int i = 0; i < Island.N; i++) {
+            float x = 67 + i * 24.2f;
+            if (i > 0) for (int k = 1; k < 3; k++) ui.circle(x - 24.2f + k * 8.07f, y + 28, 1, INK, 0.7f);
             int c = save.open(i) ? save.solvedAt(i) == 10 ? TEAL : RED : 0xCBBD9C;
-            ui.circle(x, y + 28, i == island ? 10 : 6, i == island ? INK : c, 1);
-            if (i == island) ui.circle(x, y + 28, 7.5f, c, 1);
+            ui.circle(x, y + 28, i == island ? 9 : 5.2f, i == island ? INK : c, 1);
+            if (i == island) ui.circle(x, y + 28, 6.8f, c, 1);
         }
         if (island > 0) art.round(38, y + 28, 15, zone(PREV, 12, y, 50, 54));
         if (island > 0) art.arrow(37, y + 28, 11, -1, INK);
-        if (island < 7) art.round(362, y + 28, 15, zone(NEXT, 338, y, 50, 54));
-        if (island < 7) art.arrow(363, y + 28, 11, 1, INK);
+        if (island < Island.N - 1) art.round(362, y + 28, 15, zone(NEXT, 338, y, 50, 54));
+        if (island < Island.N - 1) art.arrow(363, y + 28, 11, 1, INK);
         if (!save.open(island)) {
             art.lock(200, y + 116, 30, FAINT);
             int need = 6 - save.solvedAt(island - 1);
@@ -605,7 +613,7 @@ public final class App {
             int l = island * 10 + i;
             boolean d = zone(LEVEL + l, x - 5, yy - 4, 70, 86);
             if (d) yy += 2;
-            if (save.solved(l)) art.stamp(x, yy, sw, is, i + 1, moves.drawing(l, save.text("move" + l), Gear.SHOES[Math.min(7, save.get("boots" + l, 0))].boots), save.first(l), 1);
+            if (save.solved(l)) art.stamp(x, yy, sw, is, i + 1, moves.drawing(l, save.text("move" + l), Gear.SHOES[Math.min(Gear.SHOES.length - 1, save.get("boots" + l, 0))].boots), save.first(l), 1);
             else art.empty(x, yy, sw, i + 1, playable(l), i == nxt);
         }
         if (save.get("met" + island, 0) == 1) {
@@ -644,7 +652,7 @@ public final class App {
             ui.wrap(a[2], x + 26, yy, 17, 0, ww - 52, INK, Math.max(0, Math.min(1, letterT * 1.6f - 0.8f)), false);
         }
         ui.italic = false;
-        button(OPENED, x + 74, y + hh + 24, 200, 54, leaving ? letterIsland == 7 ? "Same time next week" : "Sail on" : after >= 0 ? "Play" : "Back", RED, PAPER, leaving && letterIsland == 7 ? 17 : 20);
+        button(OPENED, x + 74, y + hh + 24, 200, 54, leaving ? letterIsland == 7 ? "Same time next week" : letterIsland == Island.N - 1 ? "Post it" : "Sail on" : after >= 0 ? "Play" : "Back", RED, PAPER, leaving && letterIsland == 7 ? 17 : 20);
         ui.dy = 0;
     }
 
@@ -686,8 +694,10 @@ public final class App {
             int[] at = Gear.at(tab);
             int cur = Gear.pick(save, new String[]{"kit", "shoe", "ball", "ribbon"}[tab], at), cols = tab == 1 ? 1 : 3;
             float ch = tab == 1 ? 76 : 122, cw = tab == 1 ? 364 : 116;
-            for (int i = 0; i < at.length; i++) {
-                float x = 18 + (i % cols) * 124, yy = listTop + 14 + (i / cols) * (ch + 8) - scroll;
+            int[] order = Gear.order(at);
+            for (int p = 0; p < at.length; p++) {
+                int i = order[p];
+                float x = 18 + (p % cols) * 124, yy = listTop + 14 + (p / cols) * (ch + 8) - scroll;
                 if (yy > ui.h || yy + ch < listTop) continue;
                 boolean open = at[i] <= solved, on = cur == i;
                 ui.rect(x, yy, cw, ch, 0, on ? 0xE3E6E2 : Art.SAND, open ? 1 : 0.55f);
@@ -700,7 +710,7 @@ public final class App {
                 String name = tab == 0 ? Gear.KITS[i].name : tab == 1 ? Gear.SHOES[i].name : tab == 2 ? Gear.BALLS[i].name : Gear.RIBBONS[i].name;
                 if (tab == 1) {
                     Gear.Shoe sh = Gear.SHOES[i];
-                    thing(17 + i, x + 4, yy + 2, 72, a);
+                    thing(Gear.KITS.length + i, x + 4, yy + 2, 72, a);
                     ui.text(name, x + 84, yy + 21, 15.5f, 0, INK, a + .1f, true);
                     ui.italic = true;
                     ui.text(sh.note, x + 84, yy + 40, 12.5f, 0, INK, a, false);
@@ -709,7 +719,7 @@ public final class App {
                     bar(x + 216, yy + 59, "Shot", (sh.boots.shot - 18) / 9.5f, a);
                 } else {
                     if (tab == 0) thing(i, x + 13, yy + 2, 90, a);
-                    else if (tab == 2) thing(25 + i, x + 17, yy + 6, 82, a);
+                    else if (tab == 2) thing(Gear.KITS.length + Gear.SHOES.length + i, x + 17, yy + 6, 82, a);
                     else art.ribbon(x + 58, yy + 48, 74, Gear.RIBBONS[i], a);
                     float nz = 11.5f;
                     while (ui.width(name, nz, true) > cw - 8) nz -= 0.4f;
@@ -770,16 +780,16 @@ public final class App {
         ui.rect(0, 0, 400, ui.h + 40, 0, 0xEDE1C6, 1);
         ui.hatch(0, 0, 400, ui.h + 40, 4.2f, 0.10f, 0.10f, INK, 0.22f);
         int solved = save.solved(), firsts = 0;
-        for (int i = 0; i < 80; i++) if (save.first(i)) firsts++;
+        for (int i = 0; i < Moves.ALL; i++) if (save.first(i)) firsts++;
         float y = top + 78 - scroll, y0 = y;
-        ui.text(solved + " of 80 stamps", 24, y, 15, 0, INK, 1, true);
+        ui.text(solved + " of " + Moves.ALL + " stamps", 24, y, 15, 0, INK, 1, true);
         ui.text(firsts + " first class", 376, y, 15, 1, RED, 1, true);
         y += 22;
         String[] c = Gear.coming(solved);
         ui.text(c == null ? "Everything in the kit bag is yours." : "Next in " + c[0] + ": " + c[1], 24, y, 12.5f, 0, INK, 0.8f, false);
         y += 26;
         if (solved == 0) ui.wrap("Every move you finish becomes a stamp, drawn from your own passes and shots. Tap one to watch it again.", 200, y + 50, 16, 0.5f, 290, INK, 0.9f, false);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < Island.N; i++) {
             int n = save.solvedAt(i);
             if (n == 0) continue;
             float rows = (n + 3) / 4, bh = 48 + rows * 114;
@@ -799,7 +809,7 @@ public final class App {
                     k++;
                     if (yy > ui.h || yy + 110 < 0) continue;
                     if (yy + 100 > top + 56) if (zone(OLD + l, x, Math.max(yy, top + 60), 80, Math.min(100, yy + 100 - top - 60))) yy += 2;
-                    art.stamp(x, yy, 80, islands[i], j + 1, moves.drawing(l, save.text("move" + l), Gear.SHOES[Math.min(7, save.get("boots" + l, 0))].boots), save.first(l), 1);
+                    art.stamp(x, yy, 80, islands[i], j + 1, moves.drawing(l, save.text("move" + l), Gear.SHOES[Math.min(Gear.SHOES.length - 1, save.get("boots" + l, 0))].boots), save.first(l), 1);
                 }
             }
             y += bh + 12;
@@ -1009,7 +1019,7 @@ public final class App {
             art.sheet(16, y, 368, 200);
             if (watching && !fromAlbum) { button(WATCH, 36, y + 22, 110, 54, "Watch", PAPER, INK, 17); button(ON, 160, y + 22, 204, 54, "Next", RED, PAPER, 19); }
             else if (watching) { button(LEAVE, 36, y + 22, 156, 54, "Album", PAPER, INK, 17); button(WATCH, 208, y + 22, 156, 54, "Again", RED, PAPER, 17); }
-            else { button(AGAIN, 36, y + 22, 110, 54, "Again", PAPER, INK, 17); button(ON, 160, y + 22, 204, 54, "Next move", RED, PAPER, 18); }
+            else { button(AGAIN, 30, y + 22, 92, 54, "Again", PAPER, INK, 15); button(WATCH, 132, y + 22, 92, 54, "Watch", PAPER, INK, 15); button(ON, 234, y + 22, 136, 54, "Next", RED, PAPER, 19); }
             return;
         }
         // The picture on the screen becomes the stamp: its border closes in around the players.
@@ -1025,7 +1035,7 @@ public final class App {
         ui.window(l, tt, r - l, bb - tt, 12, Art.Mix.of(world.island.ink, 0x0C1020, 0.45f), 1);
         float t = Math.max(0, slam - 0.45f);
         title(Story.MOVES[play.level / 10][play.level % 10], y + 27, 19);
-        Boots shoes = Gear.SHOES[Math.min(7, save.get("boots" + play.level, 0))].boots;
+        Boots shoes = Gear.SHOES[Math.min(Gear.SHOES.length - 1, save.get("boots" + play.level, 0))].boots;
         art.stamp(34, y + 50, 74, world.island, play.level % 10 + 1, moves.drawing(play.level, save.text("move" + play.level), shoes), false, Math.max(0, t * 1.4f));
         art.caps(Island.NAME[play.level / 10] + "  \u00b7  " + (play.level % 10 + 1) + " of 10  \u00b7  " + play.ours() + "\u2013" + play.theirs(), 126, y + 62, 10.5f, 0, INK, 1);
         ui.italic = true;
@@ -1057,8 +1067,8 @@ public final class App {
     /** Which picture on the sheet of things shows what the last stamp brought; -1 when it was a ribbon. */
     private static int earnedPicture(int stamps) {
         for (int i = 0; i < Gear.KITS.length; i++) if (Gear.KITS[i].at == stamps) return i;
-        for (int i = 0; i < Gear.SHOES.length; i++) if (Gear.SHOES[i].at == stamps) return 17 + i;
-        for (int i = 0; i < Gear.BALLS.length; i++) if (Gear.BALLS[i].at == stamps) return 25 + i;
+        for (int i = 0; i < Gear.SHOES.length; i++) if (Gear.SHOES[i].at == stamps) return Gear.KITS.length + i;
+        for (int i = 0; i < Gear.BALLS.length; i++) if (Gear.BALLS[i].at == stamps) return Gear.KITS.length + Gear.SHOES.length + i;
         return -1;
     }
 }

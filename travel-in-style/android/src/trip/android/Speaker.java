@@ -21,6 +21,18 @@ final class Speaker implements Runnable {
         running = true;
         thread = new Thread(this, "sound");
         thread.start();
+        // Reads the songs ahead, so that the sound thread never waits for it.
+        new Thread("songs") {
+            @Override
+            public void run() {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+                Thread mine = thread;
+                while (running && mine == thread) {
+                    synchronized (sound) { sound.prepare(); }
+                    try { sleep(25); } catch (InterruptedException e) { return; }
+                }
+            }
+        }.start();
     }
 
     void stop() {
@@ -60,6 +72,8 @@ final class Speaker implements Runnable {
                 sound.render(buf, 192);
                 if (t.write(buf, 0, buf.length) < 0) break;
             }
+            // The last moment fades (Sound.awake is off by now), so that leaving doesn't click.
+            for (int i = 0; i < 24; i++) { sound.render(buf, 192); if (t.write(buf, 0, buf.length) < 0) break; }
         } catch (RuntimeException e) {
             // The game stays playable when the phone cannot give it an audio stream.
             android.util.Log.w("TravelInStyle", "No sound", e);

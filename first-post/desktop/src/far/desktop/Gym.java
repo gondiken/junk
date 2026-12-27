@@ -64,6 +64,14 @@ final class Gym {
             Act c = new Act(0, Act.KICK, hit, kx + bx * 0.30f - bz * u.foot * 0.13f, ky, kz + bz * 0.30f + bx * u.foot * 0.13f, (float) Math.sin(goes), -(float) Math.cos(goes), Float.parseFloat(part[6]), u.foot);
             c.touch = u; acts.add(c);
         }
+        // over:height and scorpion:height, lying in the air.
+        if (what.startsWith("over:") || what.startsWith("scorpion:")) {
+            boolean over = what.startsWith("over");
+            Touch u = new Touch();
+            u.form = over ? Touch.OVERHEAD : Touch.SCORPION; u.face = 0; ky = Float.parseFloat(what.split(":")[1]);
+            Act c = new Act(0, Act.KICK, hit, kx, ky, kz + (over ? -0.06f : 0.38f), 0, over ? 1 : -1, 1, 1);
+            c.touch = u; acts.add(c);
+        }
         Motion q = new Motion(Body.of(l.her), 1.03f, 3);
         BufferedImage all = new BufferedImage(w * cols, h * ((count + cols - 1) / cols), BufferedImage.TYPE_INT_RGB);
         boolean ball = !acts.isEmpty();

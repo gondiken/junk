@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p build
-./run.sh Listen build/check.wav 20 0x57 1 1
+./run.sh Listen build/check.wav 20 1 1
 export SKIP=1
 # The rules: a planner always keeps the road open, a beginner mostly, random seats seldom.
 ./run.sh Robots 60 & ./run.sh Robots 60 2 & wait
