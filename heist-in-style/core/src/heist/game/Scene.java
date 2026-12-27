@@ -49,7 +49,7 @@ final class Scene {
         if (k == Job.DETECTOR) { t.of(Thing.PLASTIC, .75f).box(x, y + 1.02f, .46f, .15f, 2.04f, .15f, .016f).box(x, y + 1.02f, -.46f, .15f, 2.04f, .15f, .016f).box(x, y + 2.10f, 0, .17f, .16f, 1.10f, .016f); t.of(Thing.METAL, 3.4f); for (int s = -1; s < 2; s += 2) { float[] z = new float[27]; for (int i = 0; i < 9; i++) { z[i * 3] = x + (i % 2 == 0 ? -.05f : .05f); z[i * 3 + 1] = y + .14f + i * .22f; z[i * 3 + 2] = s * .46f; } t.rod(.008f, z); } return; }
         if (k == Job.LASER || k == Job.LASER + 1) { for (int q = 0; q < 2; q++) { float yy = q == 0 ? y + .05f : y + 2.28f; t.of(Thing.PLASTIC, 1.3f).box(x, yy, 0, .16f, .10f, 1.05f, .016f); t.of(Thing.METAL, 3); for (int i = 0; i < 4; i++) t.ball(x, yy, -.42f + i * .28f, .035f, .035f, .035f, 0); } return; }
         // a frame with something in it
-        boolean lock = k >= Job.LOCK && k < Job.SHUTTER; t.of(lock || k >= Job.SHUTTER ? Thing.METAL : Thing.WOOD, lock || k >= Job.SHUTTER ? .7f : 1.6f); t.rod(.030f, x, y, .50f, x, y + 2.06f, .50f, x, y + 2.06f, -.50f, x, y, -.50f); t.of(Thing.WALL, .6f).box(x, y + 2.24f, 0, .10f, .30f, 1.3f);
+        boolean lock = k >= Job.LOCK && k < Job.SHUTTER; t.of(lock || k >= Job.SHUTTER ? Thing.METAL : Thing.WOOD, lock || k >= Job.SHUTTER ? .7f : 1.6f); t.rod(.030f, x, y, .50f, x, y + 2.06f, .50f, x, y + 2.06f, -.50f, x, y, -.50f);
         if (k >= Job.SHUTTER) { t.of(Thing.METAL, 1.2f).hose(.10f, .014f, x, y + 2.20f, -.5f, x, y + 2.20f, .5f); t.of(Thing.METAL, 3).gear(x, y + 2.20f, .52f, .10f, 10, .04f, 0); }
     }
     private void up(Thing t, int n, float x, float y) {

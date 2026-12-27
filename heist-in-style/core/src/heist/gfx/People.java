@@ -11,6 +11,7 @@ public final class People {
     public final Shape[] shapes; private final Clip[] clips; private byte[] b; private int o;
 
     public People(Files f) {
+        Rig.ELBOWS = f.file("elbows.bin");
         b = f.file("people.bin"); o = 0; shapes = new Shape[u16()]; for (int i = 0; i < shapes.length; i++) shapes[i] = shape();
         b = f.file("clips.bin"); o = 0; clips = new Clip[u16()]; for (int i = 0; i < clips.length; i++) { Clip c = clips[i] = new Clip(); c.name = text(8); c.n = u16(); c.way = f32(); c.sec = f32(); c.v = new float[c.n * 57]; for (int k = 0; k < c.v.length; k++) c.v[k] = (short) u16() / 12000f; } b = null;
     }

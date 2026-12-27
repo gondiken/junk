@@ -63,11 +63,20 @@ public final class Rig {
     }
     private void axis(float[] a, float an, float[] o) { float l = V.len(a[0], a[1], a[2]), x = a[0] / l, y = a[1] / l, z = a[2] / l, c = V.cos(an), s = V.sin(an), t = 1 - c; o[0] = t * x * x + c; o[1] = t * x * y - s * z; o[2] = t * x * z + s * y; o[3] = t * x * y + s * z; o[4] = t * y * y + c; o[5] = t * y * z - s * x; o[6] = t * x * z - s * y; o[7] = t * y * z + s * x; o[8] = t * z * z + c; }
 
+    /** Where people's elbows point for each place of a hand (art/elbows.py). */ static byte[] ELBOWS; private static final int SIDE = 13;
+    /** Turns bend so that the elbow goes where people have it when the hand is at t, in arm's lengths from the shoulder. */
+    private void elbow(int side, float tx, float ty, float tz, float[] bend) {
+        float[] c = R[People.CHEST]; float d = side == 0 ? 1 : -1, x = (c[0] * tx + c[3] * ty + c[6] * tz) * d, y = c[1] * tx + c[4] * ty + c[7] * tz, z = c[2] * tx + c[5] * ty + c[8] * tz; float gx = V.clamp((x + 1) * 6, 0, 11.99f), gy = V.clamp((y + 1) * 6, 0, 11.99f), gz = V.clamp((z + 1) * 6, 0, 11.99f); int i = (int) gx, j = (int) gy, k = (int) gz; float ex = 0, ey = 0, ez = 0;
+        for (int q = 0; q < 8; q++) { int a = q & 1, b = q >> 1 & 1, e = q >> 2; float w = (a == 1 ? gx - i : 1 - gx + i) * (b == 1 ? gy - j : 1 - gy + j) * (e == 1 ? gz - k : 1 - gz + k); int o = (((i + a) * SIDE + j + b) * SIDE + k + e) * 3; ex += ELBOWS[o] * w; ey += ELBOWS[o + 1] * w; ez += ELBOWS[o + 2] * w; }
+        ex *= d; bend[0] = -(c[0] * ex + c[1] * ey + c[2] * ez); bend[1] = -(c[3] * ex + c[4] * ey + c[5] * ez); bend[2] = -(c[6] * ex + c[7] * ey + c[8] * ez); if (V.len(bend[0], bend[1], bend[2]) < 1) bend[1] = 1; V.unit(bend, 0);
+    }
+
     /** Two long bones and a hinge. If the end is held somewhere, the bones reach for it; the hinge never opens the wrong way. */
     private void limb(int a, int r, int kind, int side, float[] u, float[] f, float[] bend, boolean leg) {
         int hk = (kind * 2 + side) * 4; float w = hold[hk]; float la = dist(a, a + 1), lb = dist(a + 1, a + 2);
         if (w > 0) {
             float tx = hold[hk + 1] - at[a * 3], ty = hold[hk + 2] - at[a * 3 + 1], tz = hold[hk + 3] - at[a * 3 + 2], d = V.len(tx, ty, tz); if (d < 1e-4f) d = 1e-4f; float dd = V.clamp(d, Math.abs(la - lb) + .03f, (la + lb) * .998f); tx /= d; ty /= d; tz /= d;
+            if (!leg && ELBOWS != null) elbow(side, tx * dd / (la + lb), ty * dd / (la + lb), tz * dd / (la + lb), bend);
             float ca = V.clamp((la * la + dd * dd - lb * lb) / (2 * la * dd), -1, 1), sa = (float) Math.sqrt(1 - ca * ca), g = bend[0] * tx + bend[1] * ty + bend[2] * tz, bx = bend[0] - tx * g, by = bend[1] - ty * g, bz = bend[2] - tz * g, bl = V.len(bx, by, bz); if (bl < 1e-3f) { bx = 0; by = -1; bz = 0; bl = 1; } float sg = leg ? 1 : -1; bx = bx / bl * sg; by = by / bl * sg; bz = bz / bl * sg;
             float ux = tx * ca + bx * sa, uy = ty * ca + by * sa, uz = tz * ca + bz * sa, fx = tx * dd - ux * la, fy = ty * dd - uy * la, fz = tz * dd - uz * la, fl = V.len(fx, fy, fz);
             u[0] += (ux - u[0]) * w; u[1] += (uy - u[1]) * w; u[2] += (uz - u[2]) * w; V.unit(u, 0); f[0] += (fx / fl - f[0]) * w; f[1] += (fy / fl - f[1]) * w; f[2] += (fz / fl - f[2]) * w; V.unit(f, 0);

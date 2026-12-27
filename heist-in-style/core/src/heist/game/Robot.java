@@ -8,7 +8,8 @@ import java.util.ArrayList;
 public final class Robot {
     final App a; final Gl gl; String trouble = ""; static final float DT = .04f; public String shots; int shot; private final java.lang.reflect.Field skip;
     public Robot(Gl gl, final Files f, final String save) throws Exception { this.gl = gl; skip = gl.getClass().getField("skip"); skip.set(gl, true); a = new App(new Platform() { public byte[] file(String n) { return f.file(n); } public String load() { return save; } public void save(String t) { } public void tick(float s) { } public void exit() { } }); a.created(gl); a.resized(1080, 2160); a.insets(70, 40); a.frame(DT, 0); }
-    void frame() { a.frame(DT, 0); }
+    /** Called after every frame. */ Runnable each;
+    void frame() { a.frame(DT, 0); if (each != null) each.run(); }
     void run(float s) { for (; s > 0; s -= DT) frame(); }
     void press(int id) { float[] c = a.ui.middle(id); if (c == null) { trouble += " no button " + id; return; } a.touch(App.DOWN, 0, c[0], c[1], 0); frame(); a.touch(App.UP, 0, c[0], c[1], 0); frame(); }
     void see(String what) { if (shots == null) return; try { skip.set(gl, false); frame(); gl.getClass().getMethod("save", String.class).invoke(gl, shots + (100 + shot++) + ".jpg"); skip.set(gl, true); System.out.println(shot + " " + what); } catch (Exception e) { throw new RuntimeException(e); } }
