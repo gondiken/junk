@@ -1,6 +1,6 @@
 package ashore.gfx;
 
-/** All shaders. The picture is flat strokes over a flat wash; both ask the same functions for their colour. */
+/** All shaders. Plain shapes are drawn small and out of sight; from them comes a guide of flat colours, and only the strokes laid after that guide are ever seen. */
 final class Shaders {
     private Shaders() { }
 
@@ -20,72 +20,88 @@ final class Shaders {
         + "vec3 skyc(vec3 d){float a=Sky[6].x;float t=acos(clamp(dot(d,normalize(vec3(sin(a),Sky[6].y,cos(a)))),-1.,1.));t+=.16*sin(d.x*3.1+d.y*7.+1.)+.10*sin(d.y*13.-d.x*5.)+Sky[6].z*max(d.y,0.);t*=Sky[6].w;vec3 c=mix(Sky[0].rgb,Sky[1].rgb,smoothstep(.10,.26,t));c=mix(c,Sky[2].rgb,smoothstep(.34,.52,t));c=mix(c,Sky[3].rgb,smoothstep(.62,.82,t));c=mix(c,Sky[4].rgb,smoothstep(.95,1.2,t));return mix(c,Sky[5].rgb,smoothstep(1.4,1.8,t));}\n"
         + "float brim(vec3 p){return Sea.x+(.16*sin(p.x*.8+Sea.z*2.1)+.12*sin(p.z*.6-Sea.z*1.7+p.x*.3)+.10*sin(p.x*2.3+p.z*1.1+Sea.z*4.))*min(1.,Sea.y*2.);}\n"
         + "vec3 wet(vec3 c){float l=dot(c,vec3(.36,.42,.22));vec3 q=mix(vec3(.02,.06,.12),vec3(.03,.22,.31),smoothstep(.08,.20,l));q=mix(q,vec3(.09,.62,.65),smoothstep(.34,.44,l));return mix(q,vec3(.62,.96,.87),smoothstep(.66,.76,l));}\n"
-        + "vec3 finish(vec3 c,vec3 p,float far){float k=1.-exp(-far*Air.w);c=mix(c,Air.rgb,k);if(p.y<brim(p))c=mix(c,wet(c*1.12),Sea.y);c*=Duo.z;if(Duo.w>0.)c=mix(c,vec3(dot(c,vec3(.33))),Duo.w);if(Duo.x>.5){float l=dot(c,vec3(.33));c=Duo.x<1.5?mix(mix(vec3(.05,.06,.11),vec3(1.,.23,.18),smoothstep(.22,.28,l)),vec3(.95,.91,.82),smoothstep(.52,.6,l)):mix(vec3(.05,.06,.11),vec3(.95,.91,.82),smoothstep(.34,.40,l));}return c;}\n";
+        + "vec3 finish(vec3 c,vec3 p,float far){float k=1.-exp(-far*Air.w);c=mix(c,Air.rgb,k);if(p.y<brim(p))c=mix(c,wet(c*1.12),Sea.y);c*=Duo.z;if(Duo.w>0.)c=mix(c,vec3(dot(c,vec3(.33))),Duo.w);return c;}\n";
     static final String BONES = "uniform vec4 B[126];uniform vec4 Map[4];in float bi;in vec3 bw;\n"
         + "void bone(inout vec3 p,inout vec3 n,inout vec3 t){vec4 r0=vec4(0),r1=vec4(0),r2=vec4(0);float k=bi;float w4=1.-bw.x-bw.y-bw.z;for(int i=0;i<4;i++){float q=floor(k/64.);int b=int(k-q*64.+.5)*3;k=q;float w=i==0?bw.x:i==1?bw.y:i==2?bw.z:w4;if(w>.004){r0+=B[b]*w;r1+=B[b+1]*w;r2+=B[b+2]*w;}}vec4 h=vec4(p,1);p=vec3(dot(r0,h),dot(r1,h),dot(r2,h));n=normalize(vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)));t=vec3(dot(r0.xyz,t),dot(r1.xyz,t),dot(r2.xyz,t));}\n"
         + "float mat(float m){if(m<15.5){int i=int(m+.5);return Map[i>>2][i&3];}return m;}\n";
     static final String NOBONES = "void bone(inout vec3 p,inout vec3 n,inout vec3 t){}\nfloat mat(float m){return m;}\n";
 
+    /** Out of sight: what stands where. First picture: material, thing, dark drawing on it, kind and looseness. Second: the way it looks, and light. */
     static String wash(boolean bones) {
-        return HEAD + "in vec3 p,n;in float m;" + (bones ? BONES : NOBONES) + "out vec3 W,N;flat out float M;void main(){vec3 q=p,o=n,t=n;bone(q,o,t);W=q;N=o;M=mat(m);gl_Position=VP*vec4(q,1.);}";
+        return HEAD + "in vec3 p,n;in float m;" + (bones ? BONES + "in vec2 uv;" : NOBONES) + "out vec3 W,N;out vec2 F;flat out float M;void main(){vec3 q=p,o=n,t=n;bone(q,o,t);W=q;N=o;F=" + (bones ? "uv" : "vec2(0)") + ";M=mat(m);gl_Position=VP*vec4(q,1.);}";
     }
-    static final String WASH_F = HEAD + "in vec3 W,N;flat in float M;out vec4 o;void main(){vec3 n=normalize(N);if(dot(n,Eye.xyz-W)<0.)n=-n;vec3 c=flatly(M,n,lit(W+n*.05),0.)*.93;o=vec4(finish(c,W,distance(W,Eye.xyz)),1.);}";
+    static final String WASH_F = HEAD + "in vec3 W,N;in vec2 F;flat in float M;uniform vec4 Id;uniform sampler2D Face;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;void main(){vec3 n=normalize(N);if(dot(n,Eye.xyz-W)<0.)n=-n;float k=F.x>0.?(Id.z>.5?texture(Face,F).r:0.):-F.x;o=vec4(M/255.,Id.x/255.,k,Id.y/255.);o1=vec4(n*.5+.5,lit(W+n*.05));}";
     /** The same with the gap, for the few moments it is needed: throwing points away costs speed. */
-    static final String WASH_GAP_F = WASH_F.replace("vec3 n=normalize(N);", "vec2 sq=gl_FragCoord.xy*2./vec2(Look.w,Eye.w)-1.;if(gap(sq,1./gl_FragCoord.w,vn(gl_FragCoord.xy*18./Eye.w),W.y))discard;vec3 n=normalize(N);");
+    static final String WASH_GAP_F = WASH_F.replace("vec3 n=normalize(N);", "vec2 sq=gl_FragCoord.xy*2./Id2.xy-1.;if(gap(sq,1./gl_FragCoord.w,vn(gl_FragCoord.xy*18./Id2.y),W.y))discard;vec3 n=normalize(N);").replace("uniform vec4 Id;", "uniform vec4 Id,Id2;");
     static final String NOTHING_F = "#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(1.);}";
 
     static String shade(boolean bones) {
         return HEAD + "in vec3 p,n;in float m;" + (bones ? BONES : NOBONES) + "void main(){vec3 q=p,o=n,t=n;bone(q,o,t);gl_Position=SM*vec4(q,1.);}";
     }
 
-    static final String STROKE_F = "#version 300 es\nprecision mediump float;in vec2 U;flat in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=min(1.,s.r*C.a);if(a<.02)discard;o=vec4(C.rgb*(s.g*1.18)*a,a);}";
-    /** Lays a bent strip of 8 corners along the direction d (in pixels) round a centre in clip space. */
-    static final String LAY = "out vec2 U;flat out vec4 C;\nvoid lay(vec4 c,vec2 d,float L,float w,float sd){int i=gl_VertexID>>1;float q=float(i)/3.-.5,e=float(gl_VertexID&1)-.5,b=(h1(sd*7.7)-.5)*.5;vec2 g=vec2(-d.y,d.x);vec2 o=d*(L*q)+g*(b*L*(q*q-.08)*2.);vec2 t=normalize(d+g*(b*q*4.));o+=vec2(-t.y,t.x)*(w*e);float k=floor(h1(sd*3.1)*11.99);U=vec2(h1(sd*5.3)<.5?.5+q:.5-q,(k+.04+.92*(e+.5))/12.);gl_Position=vec4(c.xy+o*2./vec2(Look.w,Eye.w)*c.w,c.zw);}\n"
-        + "void gone(){gl_Position=vec4(2.,2.,2.,1.);U=vec2(0);C=vec4(0);}\n";
-
-    static String strokes(boolean bones) {
-        return HEAD + "in vec3 p,n,t;in vec4 a;" + (bones ? BONES : NOBONES) + LAY + (bones ? "\n#define BIG 1.6\n" : "\n#define BIG 2.0\n")   // a: material, tint, width, seed
-            + "uniform vec4 Str;void main(){vec3 q=p,o=n,d=t;float sd=a.w;bone(q,o,d);\n"      // Str: width in metres, live part, smallest width in pixels, how loose
-            + "vec3 v=Eye.xyz-q;float far=length(v);v/=far;float f=dot(o,v);if(f<-.04){gone();return;}\n"
-            + "vec4 c=VP*vec4(q,1.);if(c.w<.12||abs(c.x)>c.w*1.25||abs(c.y)>c.w*1.2||gap(c.xy/c.w,c.w,h1(sd*61.),q.y)){gone();return;}\n"
-            + "float ep=floor(Look.z*Str.y+sd*97.);float e=h1(sd*31.7+ep*1.37);float ppm=Eye.w*.5*Look.y/c.w;float w=a.z*Str.x*ppm;float mn=Str.z;float keep=clamp(w*w/(mn*mn),.045,1.);if(sd>keep){gone();return;}w/=sqrt(keep);float rk=sd/keep;\n"
-            + "w*=rk<.12?(BIG):rk<.38?1.3:.55+.5*h1(sd*9.1);w=min(w,Eye.w*.06);\n"
-            + "vec4 c2=VP*vec4(q+d*.05,1.);vec2 g=(c2.xy/c2.w-c.xy/c.w)*vec2(Look.w,Eye.w);float gl=length(g);g=gl>1e-5?g/gl:vec2(0,1);float j=(e-.5)*(.5*min(1.,a.z*1.5)+Str.w)+(h1(sd*2.3)-.5)*.35;float cs=cos(j),sn=sin(j);g=mat2(cs,sn,-sn,cs)*g;\n"
-            + "vec2 sh=(vec2(h1(sd*41.+ep),h1(sd*43.+ep*1.7))-.5)*w*(.35+Str.w*1.6);c.xy+=sh*2./vec2(Look.w,Eye.w)*c.w;\n"
-            + "vec3 tc=vec3(mod(a.y,256.),mod(floor(a.y/256.),256.),floor(a.y/65536.))/200.;float z=h1(sd*11.9+ep*.71)-.5;vec3 col=flatly(mat(a.x),o,lit(q+o*.07),z*.16*min(1.,a.z*1.4))*tc*(1.+z*.16+vec3(h1(sd*13.),h1(sd*15.),h1(sd*19.))*.10-.05);\n"
-            + "col=finish(col,q,far);float L=w*(3.4+3.*h1(sd*23.));L*=clamp(gl/(.1*ppm),.35,1.);lay(c,g,min(L,Eye.w*.2),w,sd);float dl=w*.9/ppm+.02;gl_Position.z-=dl*Look.x/max(c.w-dl,.1);C=vec4(col,1.);}";
-    }
-
-    /** Pieces of line where a surface turns away: a and b are the ends, fa and fb the way the two triangles beside it look. */
-    static String edges(boolean bones) {
-        return HEAD + "in vec3 p,q,fa,fb;in float s;" + (bones ? "uniform vec4 B[126];in float bi;in vec3 bw;\nvoid bone(inout vec3 p,inout vec3 e,inout vec3 n,inout vec3 t){vec4 r0=vec4(0),r1=vec4(0),r2=vec4(0);float k=bi;float w4=1.-bw.x-bw.y-bw.z;for(int i=0;i<4;i++){float z=floor(k/64.);int b=int(k-z*64.+.5)*3;k=z;float w=i==0?bw.x:i==1?bw.y:i==2?bw.z:w4;if(w>.004){r0+=B[b]*w;r1+=B[b+1]*w;r2+=B[b+2]*w;}}vec4 h=vec4(p,1);p=vec3(dot(r0,h),dot(r1,h),dot(r2,h));h=vec4(e,1);e=vec3(dot(r0,h),dot(r1,h),dot(r2,h));n=vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));t=vec3(dot(r0.xyz,t),dot(r1.xyz,t),dot(r2.xyz,t));}\n" : "void bone(inout vec3 p,inout vec3 e,inout vec3 n,inout vec3 t){}\n")
-            + "uniform vec4 Ln,Lc,Ld;uniform vec4 Hue[4];out vec4 K;\n"      // Ln: width, wobble, how much is drawn, size of the pieces; Lc: seed, passes; Ld: middle of the thing, spread
-            + "vec2 px(vec4 c){return c.xy/c.w*vec2(Look.w,Eye.w)*.5;}\n"
-            + "vec2 wb(vec2 u,float s){return vec2(vn(u*.021+s)+.5*vn(u*.06+s*1.7),vn(u*.021+s+37.)+.5*vn(u*.06+s*1.7+11.))-.75;}\n"
-            + "void main(){vec3 a=p,b=q,x=fa,y=fb;vec3 ra=p,rb=q;bone(a,b,x,y);vec3 v=Eye.xyz-(a+b)*.5;float s0=dot(x,v),s1=dot(y,v);gl_Position=vec4(2,2,2,1);K=vec4(0);if(s0*s1>0.)return;\n"
-            + "vec3 mid=(ra+rb)*.5*Ln.w;float cell=h2(floor(mid.xy+vec2(mid.z,mid.z*.7))+Lc.x*7.31);if(cell>Ln.z)return;\n"
-            + "vec4 A=VP*vec4(a,1.),C=VP*vec4(b,1.);if(A.w<.15||C.w<.15||gap(A.xy/A.w,A.w,.5,a.y)||gap(C.xy/C.w,C.w,.5,b.y))return;vec2 u=px(A),w=px(C);vec2 d=w-u;float l=length(d);if(l<.3)return;d/=l;vec4 ctr=VP*vec4(Ld.xyz,1.);vec2 out_=normalize((u+w)*.5-px(ctr)+.01);\n"
-            + "float end=float(gl_VertexID>>1),sd=float(gl_VertexID&1)-.5;vec4 c=end<.5?A:C;vec2 z=end<.5?u:w;z+=wb(z+Lc.x*50.,Lc.x)*Ln.y+out_*Ld.w*(.4+.6*cell/Ln.z);vec2 o=d*(end-.5)*Ln.x*1.0+vec2(-d.y,d.x)*sd*Ln.x*(.35+1.1*vn(z*.03+Lc.x));z+=o;\n"
-            + "gl_Position=vec4(z*2./vec2(Look.w,Eye.w)*c.w,c.z-Lc.y*Look.x/max(c.w-Lc.y,.1),c.w);int hi=int(h1(cell*91.+3.)*3.999);K=vec4(Hue[hi].rgb,Hue[hi].a);}";
-    }
-    static final String EDGE_F = "#version 300 es\nprecision mediump float;in vec4 K;out vec4 o;void main(){o=vec4(K.rgb*K.a,K.a);}";
-
-    // ---- sky
-    static final String SKYW = HEAD + "uniform mat4 IV;in vec2 p;out vec3 D;void main(){gl_Position=vec4(p,.99999,1.);vec4 a=IV*vec4(p,1.,1.);D=a.xyz/a.w-Eye.xyz;}";
-    static final String SKYW_F = HEAD + "in vec3 D;out vec4 o;void main(){vec3 d=normalize(D);o=vec4(finish(skyc(d)*.96,Eye.xyz+d*300.,0.),1.);}";
-    static final String SKY = HEAD + "in vec4 a;" + LAY + "void main(){float sd=a.w;vec3 d=normalize(a.xyz);float ep=floor(Look.z*Sea.w+sd*97.);vec4 c=VP*vec4(Eye.xyz+d*300.,1.);if(c.w<1.||abs(c.x)>c.w*1.4||abs(c.y)>c.w*1.4){gone();return;}float j=(h1(sd*2.3)-.5)*.9+(h1(sd*71.+ep)-.5)*Sea.w*2.;vec2 g=vec2(cos(j-.5),sin(j-.5));float w=Eye.w*(sd<.12?.042:sd<.45?.021:.0095)*(.7+.6*h1(sd*9.));float z=h1(sd*11.9)-.5;vec3 col=skyc(d)*(1.+z*.14+vec3(h1(sd*13.),h1(sd*15.),h1(sd*19.))*.08-.04);col=finish(col,Eye.xyz+d*300.,0.);c.z=c.w*.9999;lay(c,g,w*(4.+4.*h1(sd*23.)),w,sd);C=vec4(col,1.);}";
 
     // ---- the bed of the sea
     static final String SAND = "uniform vec4 Mid;float patch_(vec2 p){return vn(p*Land.z)*.6+vn(p*Land.z*3.1+9.)*.4;}\nvec3 sand(vec3 q,vec3 n,float s,float j){float k=patch_(q.xz);float d=dot(n,Sun.xyz)*s*Sun.w;vec3 c=pal(Land.y,1);float w=k+j;float lt=smoothstep(.02,.10,d);c=mix(c,mix(pal(Land.y,2),pal(Land.y,2)*vec3(.80,.72,.78),smoothstep(.56,.62,w)),lt);c=mix(c,pal(Land.y,3),smoothstep(.70,.86,d+(w-.5)*.6)*lt*.55);return mix(c,c*vec3(.55,.62,.80),Land.w*smoothstep(.45,.6,w));}\n";
     static final String BED = HEAD + SAND + "in vec2 p;out vec3 W;void main(){vec2 u=p*abs(p);vec2 q=Mid.xy+u*Mid.z;W=vec3(q.x,dune(q),q.y);gl_Position=VP*vec4(W,1.);}";
-    static final String BED_F = HEAD + SAND + "in vec3 W;out vec4 o;void main(){vec3 n=duneN(W.xz);o=vec4(finish(sand(W,n,lit(W+vec3(0,.06,0)),0.)*.95,W,distance(W,Eye.xyz)),1.);}";
-    static final String BEDS = HEAD + SAND + LAY + "in float a;uniform vec4 Grid;void main(){float g=Grid.y;float id=float(gl_InstanceID);vec2 ij=vec2(mod(id,g),floor(id/g));vec2 cell=ij+ceil((Mid.xy/Grid.x-g*.5-ij)/g)*g;float sd=fract(h2(cell+Grid.z*17.)*.983+a*1e-9);\n"      // Grid: cell, count, ring, width
-        + "vec2 q=(cell+vec2(h1(sd*5.),h1(sd*8.7)))*Grid.x;float r=max(abs(q.x-Mid.x),abs(q.y-Mid.y))/(Grid.x*g*.5);if(r>.62+.36*h1(sd*6.1)){gone();return;}vec3 P=vec3(q.x,dune(q),q.y);vec4 c=VP*vec4(P,1.);if(c.w<.2||abs(c.x)>c.w*1.5||c.y<-c.w*1.6||c.y>c.w*1.2){gone();return;}\n"
-        + "vec3 n=duneN(q);float ep=floor(Look.z*Sea.w+sd*97.);float an=(vn(q*.13)-.5)*2.4+(h1(sd*2.3)-.5)*.7+(h1(sd*71.+ep)-.5)*Sea.w*3.;vec3 t=vec3(cos(an),0,sin(an)*.8);t=normalize(t-n*dot(n,t));vec3 b=cross(n,t);float z=h1(sd*11.9)-.5;float s=lit(P+vec3(0,.05,0));vec3 col=sand(P,n,s,z*.18)*(1.+z*.15+vec3(h1(sd*13.),h1(sd*15.),h1(sd*19.))*.07-.035);col=finish(col,P,distance(P,Eye.xyz));\n"
-        + "int i=gl_VertexID>>1;float u=float(i)/3.-.5,e=float(gl_VertexID&1)-.5,bd=(h1(sd*7.7)-.5)*.5;float w=Grid.w*(.55+1.1*h1(sd*3.77)*h1(sd*3.77)),L=w*(3.6+3.*h1(sd*23.));vec3 o=t*(L*u)+b*(bd*L*(u*u-.08)*2.+w*e);float k=floor(h1(sd*3.1)*11.99);U=vec2(h1(sd*5.3)<.5?.5+u:.5-u,(k+.04+.92*(e+.5))/12.);o.y+=dune(q+o.xz)-P.y-o.y;gl_Position=VP*vec4(P+o,1.);gl_Position.z-=(.03+.03*Grid.x)*Look.x/max(gl_Position.w-.1,.2);C=vec4(col,1.);}";
+    static final String BED_F = HEAD + "in vec3 W;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;void main(){vec3 n=duneN(W.xz);o=vec4(1.,0.,0.,0.);o1=vec4(n*.5+.5,lit(W+vec3(0,.06,0)));}";
+
+    // ---- the guide
+    /** One triangle over everything. */
+    static final String FULL = "#version 300 es\nprecision highp float;in vec2 p;out vec2 U;void main(){U=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
+    /** Flat colours from what stands where: smoothed light cut into four tones, dark lines where something stands before something else, air, water and sky. Second picture: edges, looseness, features to paint finely, how much of a figure it is. */
+    static final String GUIDE_F = HEAD + SAND + "in vec2 U;uniform mat4 IV;uniform sampler2D A,B,Z;uniform vec4 Gs,Gh;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;\n"
+        // Gh: a sea that is only drawn: how far from the top in widths, time, seed, is there one
+        + "vec3 ghost(vec3 c){if(Gh.w<.5)return c;float x=U.x,y=(1.-U.y)*Gs.y/Gs.x,k=x*13.,i=floor(k),f=k-i;f=f*f*(3.-2.*f);float ln=Gh.x+.018*sin(x*11.+Gh.y*9.)+.012*sin(x*27.-Gh.y*14.)+.022*(mix(h1(i+Gh.z),h1(i+1.+Gh.z),f)-.5);if(y<ln)return c;float l=dot(c,vec3(.333));vec3 q=mix(vec3(.02,.06,.12),vec3(.03,.22,.31),smoothstep(.10,.24,l));q=mix(q,vec3(.09,.64,.65),smoothstep(.36,.46,l));return mix(q,vec3(.62,.96,.87),smoothstep(.66,.76,l));}\n"
+        + "vec3 place(vec2 u,float z){vec4 a=IV*vec4(vec3(u,z)*2.-1.,1.);return a.xyz/a.w;}\n"
+        + "float lin(float z){return Look.x/(1.0005-z);}\n"      // Look.x is half of what lies between near and far, so this grows with the distance
+        + "void main(){ivec2 t=ivec2(gl_FragCoord.xy),z1=textureSize(A,0)-1;vec4 a=texelFetch(A,t,0);float d=texelFetch(Z,t,0).r;int m=int(a.r*255.+.5);\n"
+        + "if(d>.99999){vec3 q=normalize(place(U,.5)-Eye.xyz);o=vec4(ghost(finish(skyc(q),Eye.xyz+q*300.,0.)),1.);float e=0.;for(int i=0;i<4;i++){ivec2 s=clamp(t+ivec2((i&1)*2-1,(i>>1)*2-1),ivec2(0),z1);if(texelFetch(Z,s,0).r<.99999)e=1.;}o1=vec4(e,0.,0.,0.);return;}\n"
+        + "vec3 W=place(U,d);float far=distance(W,Eye.xyz);vec4 b=texelFetch(B,t,0);vec3 n=(b.xyz-.5)*2.;float s=b.w,w=1.,edge=0.,lo=0.,ld=log(far);int id=int(a.g*255.+.5);\n"
+        + "for(int i=0;i<8;i++){ivec2 of=i<4?ivec2((i&1)*2-1,(i>>1)*2-1):i<6?ivec2((i&1)*4-2,0):ivec2(0,(i&1)*4-2);ivec2 q=clamp(t+of,ivec2(0),z1);vec4 x=texelFetch(A,q,0);bool same=int(x.g*255.+.5)==id;float dq=texelFetch(Z,q,0).r;float lq=dq>.99999?ld+2.:log(distance(place((vec2(q)+.5)/Gs.xy,dq),Eye.xyz));lo+=lq-ld;if(same&&abs(lq-ld)<.08){vec4 y=texelFetch(B,q,0);n+=(y.xyz-.5)*2.;s+=y.w;w+=1.;}if(i<4&&(!same||abs(x.r-a.r)>.002))edge=1.;}\n"
+        + "n=normalize(n);s/=w;float kf=a.a*255.+.5;float loose=floor(kf/16.);int kind=int(kf-loose*16.);\n"
+        + "vec3 c=m==255?sand(W,n,s,0.):flatly(float(m),n,s,0.);if(kind==1){vec2 g=vec2(W.x+W.z*.62,W.y+W.z*.35);float up=step(abs(n.y),.55);float k1=smoothstep(.50,.62,vn(g*.42+3.)*.65+vn(g*1.3)*.35),k2=smoothstep(.55,.66,vn(g*.33+41.)*.7+vn(g*1.1+7.)*.3),k3=up*smoothstep(.62,.74,vn(vec2(g.x*2.6,W.y*.28+g.x)))*.8;c=mix(c,c*vec3(.66,.66,.88)+vec3(.01,.01,.04),max(k1*.75,k3));c=mix(c,c*vec3(1.16,1.05,.86)+vec3(.05,.02,0.),k2*.8*(1.-k3));}\n"
+        + "c=mix(c,vec3(.10,.04,.11),a.b*.86);if(kind>0){float je=smoothstep(.22,.6,lo/4.);c=mix(c,vec3(.07,.04,.15),je*(kind==1?.75:.9));}\n"
+        + "vec3 fc=finish(c,W,far);if(Low.w>0.&&kind!=2&&kind!=5&&n.y<.8){float px=Look.y/Low.w;vec2 dd=(U*2.-1.-Low.yz)*vec2(Gs.x/Gs.y,1.)/px;float k=smoothstep(.5,1.6,far-Low.w)*(1.-smoothstep(.5,1.7,length(dd*vec2(1.3,.85))));vec3 mist=Air.rgb*(.30/max(.12,dot(Air.rgb,vec3(.33)))*.6+.75);fc=mix(fc,min(mist,vec3(.95)),k*.55);}o=vec4(ghost(fc),1.);float fig=kind==0?0.:kind==1?.16*exp(-max(0.,far-14.)*.03):1.;if(kind==0&&edge<.5)edge=0.;float fine=kind>1?mix(.85,.10,smoothstep(210.,640.,Gs.z*Look.y/far)):kind==1?.12:0.;o1=vec4(edge*(kind==1?exp(-max(0.,far-20.)*.02):1.),loose/15.,clamp(fine+a.b*step(1.5,float(kind))*1.2,0.,1.),fig);}";
+    /** Which way the shapes run, from the guide: twice the angle, so that opposite ways agree, and stronger at strong edges. */
+    static final String FLOW_F = "#version 300 es\nprecision highp float;in vec2 U;uniform sampler2D A,B,N,Z;uniform vec4 Gs;uniform mat4 View;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;vec3 g(vec2 d){return textureLod(A,U+d/Gs.xy,.6).rgb;}\n"
+        + "void main(){vec3 a=g(vec2(-1.6,-1.6)),b=g(vec2(0,-1.6)),c=g(vec2(1.6,-1.6)),d=g(vec2(-1.6,0)),e=g(vec2(1.6,0)),f=g(vec2(-1.6,1.6)),h=g(vec2(0,1.6)),i=g(vec2(1.6,1.6));vec3 x=c+2.*e+i-a-2.*d-f,y=f+2.*h+i-a-2.*b-c;float xx=dot(x,x),yy=dot(y,y),xy=dot(x,y);vec2 v=vec2(xx-yy,2.*xy);v/=length(v)+.12;\n"
+        + "vec4 q=texture(B,U);vec3 n=(textureLod(N,U,0.).xyz-.5)*2.;vec2 s=(View*vec4(n,0.)).xy;float z=textureLod(Z,U,0.).r;float an=z>.9999?1.1+sin(U.x*5.+U.y*3.)*.5:q.a<.01?1.5708+.16*sin(U.x*7.+U.y*23.):.35;vec2 w=vec2(cos(2.*an),sin(2.*an));if(q.a>.01){float l=dot(s,s);w=mix(w,vec2(s.x*s.x-s.y*s.y,2.*s.x*s.y)/max(l,1e-4),smoothstep(.02,.2,l));}v+=w*.035;o=vec4(v*.48+.5,0.,1.);\n"
+        + "vec2 p=.75/Gs.xy;vec4 k=max(max(texture(B,U+p),texture(B,U-p)),max(texture(B,U+vec2(p.x,-p.y)),texture(B,U+vec2(-p.x,p.y))));o1=vec4(k.r,k.g,k.b,q.a);}";
+    static final String BLUR_F = "#version 300 es\nprecision highp float;in vec2 U;uniform sampler2D A,B;uniform vec4 Gs;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;void main(){vec2 d=Gs.zw;vec4 a=texture(A,U)*.24,b=texture(B,U)*.34;for(int i=1;i<=3;i++){float k=i==1?1.3:i==2?3.1:5.;float w=i==1?.21:i==2?.12:.05,v=i==1?.27:i==2?.06:0.;a+=(texture(A,U+d*k)+texture(A,U-d*k))*w;b+=(texture(B,U+d*k)+texture(B,U-d*k))*v;}o=a;o1=b;}";
+    /** Small shapes of her, of creatures and of people, from which rough lines are drawn round them. */
+    static final String MASK_F = "#version 300 es\nprecision highp float;in vec2 U;uniform sampler2D A;uniform vec4 Gs;out vec4 o;void main(){vec4 r=vec4(0);ivec2 z=textureSize(A,0)-1;for(int i=0;i<16;i++){vec2 q=U+(vec2(i&3,i>>2)-1.5)*.55/Gs.xy;float f=texelFetch(A,clamp(ivec2(q*vec2(z+1)),ivec2(0),z),0).a*255.+.5;int k=int(mod(f,16.));r+=vec4(k==2,k==4,k==5,k==3);}o=r/16.;}";
+
+    // ---- the strokes
+    /** Every stroke has a home in the picture. It is laid down near it, then goes with the thing it was laid on, until that turns away, it has gone too far, or the hand lays it anew. What is kept: its place in the world, on which moving thing, and when. */
+    static final String LIVE_F = "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp usampler2D;uniform usampler2D Was;uniform sampler2D A,B,C,Z,I;uniform mat4 VP,IV;uniform vec4 Eye,Tk,Un,Ly[4],Lw[4],Lj[4],Mv[162];\n"      // Tk: tick, is it a new one, looseness, forget everything; Un: units across and up, fewer strokes; Ly: first, how many, across, up; Lw: spacing, width, blur, only details; Lj: turn, colour
+        + "layout(location=0) out uvec4 o;layout(location=1) out vec4 oc;layout(location=2) out vec4 oa;\n"
+        + "uint hs(uint x){x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;return x;}float r(uint s,uint k){return float(hs(s*31u+k*7919u+17u)>>8)/16777216.;}\n"
+        + "void main(){ivec2 t=ivec2(gl_FragCoord.xy);int i=t.y*256+t.x;int l=i<int(Ly[1].x)?0:i<int(Ly[2].x)?1:i<int(Ly[3].x)?2:3;int n=int(Ly[l].y);int k=i-int(Ly[l].x);oc=vec4(0);oa=vec4(0);o=uvec4(0u);if(k>=n)return;\n"
+        + "int c=int((uint(k)*7919u+13u)%uint(n));int nx=int(Ly[l].z);vec2 cell=vec2(c%nx,c/nx);uint sd=hs(uint(i)+1u);float st=Lw[l].x;vec2 home=(cell+vec2(r(sd,1u),r(sd,2u))-.5)*st;\n"
+        + "uvec4 w=texelFetch(Was,t,0);uint it=w.w&255u;vec3 P=uintBitsToFloat(w.xyz);bool sky=it==255u;if(it>0u&&it<54u){int j=int(it)*3;vec4 h=vec4(P,1.);P=vec3(dot(Mv[j],h),dot(Mv[j+1],h),dot(Mv[j+2],h));}\n"
+        + "vec4 q=VP*vec4(sky?P+Eye.xyz:P,1.);bool ok=Tk.w<.5&&w.w!=0u&&q.w>.1;vec2 u=q.xy/q.w*.5+.5;uint tick=uint(Tk.x);\n"
+        + "if(ok){ok=all(lessThan(abs(u-.5),vec2(.56)))&&length(u*Un.xy-home)<max(st*1.6,l==0?70.:46.);vec2 v=clamp(u,.001,.999);float d=textureLod(Z,v,0.).r;if(sky)ok=ok&&d>.99999;else{vec4 g=IV*vec4(vec3(v,d)*2.-1.,1.);float zd=1./g.w,zp=q.w;ok=ok&&d<.99999&&abs(zd-zp)<.10+.06*zp;}\n"
+        + "if(ok&&Tk.y>.5){vec4 b=textureLod(C,v,0.);float p=min(1.,(.018+.10*b.a)*(1.-.65*b.b)+Tk.z+b.g);ok=r(sd,tick*5u+3u)>p;}}\n"
+        + "uint born=(w.w>>8)&65535u;if(!ok){born=(tick+uint(Tk.w>.5))&65535u;u=home;if(Tk.y>.5||Tk.w<.5)u+=(vec2(r(sd,born*3u+7u),r(sd,born*3u+8u))-.5)*st*.9;u/=Un.xy;vec2 v=clamp(u,.001,.999);float d=textureLod(Z,v,0.).r;vec4 g=IV*vec4(vec3(u,min(d,.9999))*2.-1.,1.);P=g.xyz/g.w;it=uint(textureLod(I,v,0.).g*255.+.5);if(d>.99999){it=255u;P=normalize(P-Eye.xyz)*300.;}}\n"
+        + "o=uvec4(floatBitsToUint(P),it|(born<<8)|0x80000000u);\n"
+        + "uint s2=sd^(born*2654435u);vec2 v=clamp(u,.002,.998);vec4 b=textureLod(C,v,0.);float det=clamp(b.r*1.5+b.b,0.,1.),fig=clamp(b.a+b.r*1.6,0.,1.);float on=1.;if(Lw[l].w>.5&&r(sd,9u)>det*Un.z)on=0.;if(l>0&&r(sd,10u)>.18+.82*fig)on=0.;\n"
+        + "vec3 g=textureLod(A,v,Lw[l].z).rgb;float z=r(s2,1u)+r(s2,2u)+r(s2,3u)-1.5;g*=1.+z*2.*Lj[l].y+(vec3(r(s2,4u),r(s2,5u),r(s2,6u))-.5)*1.8*Lj[l].y;vec2 f=textureLod(B,v,0.).xy-.5;float an=.5*atan(f.y,f.x)+1.5708+(r(s2,7u)+r(s2,8u)-1.)*2.4*(Lj[l].x+Tk.z*.35+b.g*.5);float lr=r(s2,12u),cut=1.;if(it>0u&&it!=255u&&l<3&&fig>.5){vec2 dd=vec2(cos(an),sin(an))/Un.xy*(l==0?98.8:l==1?38.4:16.8)*.46*(.55+pow(lr,1.5));int e0=int(textureLod(I,clamp(v+dd,.001,.999),0.).g*255.+.5),e1=int(textureLod(I,clamp(v-dd,.001,.999),0.).g*255.+.5);int me=int(it);float q0=r(s2,21u);if(e0!=me&&e1!=me){on=l>0&&q0<.05?1.:0.;cut=.3;}else if(e0!=me||e1!=me){lr*=.25;cut=.45;if(l<2&&q0>(l==0?.0:.4))on=0.;}}oc=vec4(g,on);float wr=r(s2,11u)*cut;if(l==3&&it>0u&&b.b>.55){float q=smoothstep(.55,1.,b.b);wr*=1.-.9*q;lr*=1.-.9*q;}oa=vec4(fract(an/3.14159265),wr,lr,r(s2,13u));}";
+    /** Lays a stroke: a bent strip of eight corners. */
+    static final String STROKE = "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp usampler2D;in float a;uniform usampler2D Was;uniform sampler2D Cs,As;uniform mat4 VP;uniform vec4 Eye,Un,La;out vec2 U;flat out vec4 C;\n"      // La: first, width, length, paint
+        + "void main(){int i=gl_InstanceID+int(La.x);ivec2 t=ivec2(i&255,i>>8);vec4 c=texelFetch(Cs,t,0);U=vec2(0);C=vec4(0);gl_Position=vec4(2.,2.,2.,1.);if(c.a<.5)return;uvec4 w=texelFetch(Was,t,0);vec3 P=uintBitsToFloat(w.xyz);if((w.w&255u)==255u)P+=Eye.xyz;vec4 q=VP*vec4(P,1.);if(q.w<.05)return;vec4 r=texelFetch(As,t,0);float an=r.x*3.14159265;vec2 d=vec2(cos(an),sin(an));\n"
+        + "float W=La.y*(.5+1.1*pow(r.y,1.6)),L=La.y*La.z*(.55+pow(r.z,1.5));int k=int(a+.5);float s=float(k>>1)/3.-.5,e=float(k&1)-.5,b=(fract(r.w*37.)-.5)*.5;vec2 g=vec2(-d.y,d.x);vec2 o=d*(L*s)+g*(b*L*(s*s-.08)*2.);vec2 m=normalize(d+g*(b*s*4.));o+=vec2(-m.y,m.x)*(W*e);float sp=floor(fract(r.w*91.)*11.99);U=vec2(fract(r.w*53.)<.5?.5+s:.5-s,(sp+.04+.92*(e+.5))/12.);gl_Position=vec4(q.xy/q.w+o*2./Un.xy,0.,1.);C=vec4(c.rgb,La.w);}";
+    static final String STROKE_F = "#version 300 es\nprecision mediump float;in vec2 U;flat in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=min(1.,s.r*C.a);if(a<.02)discard;o=vec4(C.rgb*(s.g*1.18)*a,a);}";
+    static final String UNDER_F = "#version 300 es\nprecision mediump float;in vec2 U;uniform sampler2D A;out vec4 o;void main(){o=vec4(textureLod(A,U,1.2).rgb*.94,1.);}";
+    /** Onto the screen: colours torn apart, or only two or three left for a blow, and a little grain. */
+    static final String SHOW_F = "#version 300 es\nprecision highp float;in vec2 U;uniform sampler2D A;uniform vec4 Fx;out vec4 o;void main(){vec3 c=texture(A,U).rgb;if(Fx.x>0.){c.r=texture(A,U-vec2(Fx.x,0.)).r;c.b=texture(A,U+vec2(Fx.x,0.)).b;}vec3 I=vec3(.05,.06,.11),R=vec3(1.,.23,.18),B=vec3(.95,.91,.82);float l=dot(c,vec3(.33));if(Fx.y>2.5)c=l<.40?I:B*.94;else if(Fx.y>1.5)c=mix(I,B,smoothstep(.34,.40,l));else if(Fx.y>.5)c=mix(mix(I,R,smoothstep(.26,.32,l)),B,smoothstep(.60,.68,l));\n"
+        + "vec2 q=floor(gl_FragCoord.xy*.5);float g=fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)-.5;o=vec4(c*(1.+.05*g),1.);}";
 
     // ---- lines and letters, already in pixels
     static final String LINE = "#version 300 es\nprecision highp float;uniform vec4 Scr;in vec3 p;in vec2 u;in vec4 c;out vec2 U;out vec4 C;void main(){U=u;C=c;gl_Position=vec4(p.x*Scr.x-1.,1.-p.y*Scr.y,p.z,1.);}";
     static final String LINE_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
+    /** The same, and some lines carry the colour of another place. */
+    static final String LINE_W_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr,A;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);vec3 c=C.r<-.5?textureLod(A,vec2(-1.-C.r,C.g),3.).rgb*1.12:C.rgb;o=vec4(c*s.g*1.12*a,a);}";
+    /** The same, hidden by what stands before it. */
+    static final String LINE_Z_F = "#version 300 es\nprecision highp float;in vec2 U;in vec4 C;uniform sampler2D Spr,Z;uniform vec4 Scr;out vec4 o;void main(){if(gl_FragCoord.z>textureLod(Z,gl_FragCoord.xy*Scr.zw,0.).r+.00001)discard;vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
     static final String TEXT_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){float a=smoothstep(.42,.58,texture(Spr,U).r)*C.a;o=vec4(C.rgb*a,a);}";
 }

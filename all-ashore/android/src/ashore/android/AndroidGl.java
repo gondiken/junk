@@ -46,6 +46,8 @@ final class AndroidGl implements Gl {
     public int buffer(float[] d, int n, boolean dynamic) { GLES30.glGenBuffers(1, one, 0); int b = one[0]; upload(b, d, n, dynamic); return b; }
     public void update(int b, float[] d, int n) { upload(b, d, n, true); }
 
+    public void patch(int b, float[] d, int n) { if (n > tmp.capacity()) tmp = floats(n); tmp.clear(); tmp.put(d, 0, n); tmp.flip(); GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, b); GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, n * 4, tmp); }
+
     public int places(short[] d, int n) {
         GLES30.glGenBuffers(1, one, 0); int b = one[0]; ShortBuffer s = ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer(); s.put(d, 0, n); s.flip();
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, b); GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, n * 2, s, GLES30.GL_STATIC_DRAW); return b;
@@ -90,6 +92,28 @@ final class AndroidGl implements Gl {
         GLES30.glDrawBuffers(1, new int[]{GLES30.GL_NONE}, 0); GLES30.glReadBuffer(GLES30.GL_NONE); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); return new int[]{f, t};
     }
 
+    public int[] canvas(int w, int h, int[] kinds, boolean depth) {
+        int n = kinds.length; int[] o = new int[n + 2], at = new int[n]; GLES30.glGenFramebuffers(1, one, 0); o[0] = one[0]; GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, o[0]); GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+        for (int i = 0; i <= n; i++) {
+            boolean d = i == n; if (d && !depth) break; int k = d ? PLAIN : kinds[i]; GLES30.glGenTextures(1, one, 0); int t = one[0]; GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t);
+            if (d) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_DEPTH_COMPONENT24, w, h, 0, GLES30.GL_DEPTH_COMPONENT, GLES30.GL_UNSIGNED_INT, null);
+            else if (k == MARKS) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA32UI, w, h, 0, GLES30.GL_RGBA_INTEGER, GLES30.GL_UNSIGNED_INT, null);
+            else if (k == FINE) GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGB10_A2, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_INT_2_10_10_10_REV, null);
+            else GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null);
+            if (k == STEPS) GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D); look(k == STEPS); if (k == SMOOTH || k == FINE) { GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR); GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR); }
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, d ? GLES30.GL_DEPTH_ATTACHMENT : GLES30.GL_COLOR_ATTACHMENT0 + i, GLES30.GL_TEXTURE_2D, t, 0); if (!d) at[i] = GLES30.GL_COLOR_ATTACHMENT0 + i; o[i + 1] = t;
+        }
+        GLES30.glDrawBuffers(n, at, 0); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); return o;
+    }
+    public void freeCanvas(int[] c) { one[0] = c[0]; GLES30.glDeleteFramebuffers(1, one, 0); for (int i = 1; i < c.length; i++) if (c[i] != 0) { one[0] = c[i]; GLES30.glDeleteTextures(1, one, 0); } }
+    public void mips(int t) { GLES30.glActiveTexture(GLES30.GL_TEXTURE0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D); }
+    private int askT = -1, askW, askH, waited; private ByteBuffer got;
+    public void ask(int t, int w, int h) { askT = t; askW = w; askH = h; waited = 0; }
+    /** Two frames later the phone has finished painting it, so reading it holds nothing up. */
+    public boolean answer(byte[] out) {
+        if (askT < 0 || ++waited < 3) return false; int n = askW * askH * 4; if (got == null || got.capacity() != n) got = ByteBuffer.allocateDirect(n).order(ByteOrder.nativeOrder());
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, askT); GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1); got.clear(); GLES30.glReadPixels(0, 0, askW, askH, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, got); got.position(0); got.get(out, 0, Math.min(n, out.length)); askT = -1; return true;
+    }
     public void into(int t) { GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, t < 0 ? 0 : t); }
     public void viewport(int w, int h) { GLES30.glViewport(0, 0, w, h); }
     public void clear(float r, float g, float b) { GLES30.glDepthMask(true); GLES30.glClearColor(r, g, b, 1); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT); }

@@ -8,7 +8,7 @@ public final class Rig {
     /** Where each joint is in the world. */
     public final float[] at = new float[People.N * 3];
     public float x, y, z, yaw, lean, tilt;
-    private final float[][] R = new float[People.N][9]; private final float[] J;
+    public final float[][] R = new float[People.N][9]; private final float[] J;
     private final float[] restA = new float[36], flap = new float[10], flapV = new float[10];
     private float px, py, pz, vx, vy, vz; private boolean first = true;
     /** Hands or feet held at a place in the world: weight, then x, y, z. Order: hand at plus x, the other hand, foot at plus x, the other foot. */

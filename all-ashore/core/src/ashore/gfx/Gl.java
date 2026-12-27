@@ -15,6 +15,8 @@ public interface Gl {
     /** Makes a buffer of floats, or fills an old one again. */
     int buffer(float[] data, int length, boolean dynamic);
     void update(int buffer, float[] data, int length);
+    /** Changes only the first numbers of a buffer. */
+    void patch(int buffer, float[] data, int length);
     int places(short[] data, int length);
     void delete(int buffer);
     /** Reads attributes one after the other from a buffer, starting at a row; perCopy moves on once for each drawn copy, not for each corner. */
@@ -29,6 +31,16 @@ public interface Gl {
     void freeTexture(int tex);
     /** Something to draw only depth into; returns {target, texture}. */
     int[] depthTarget(int size);
+    /** What a picture to draw into is made of. FINE keeps ten bits, MARKS holds whole numbers, STEPS is smooth and has smaller copies of itself. */
+    int PLAIN = 0, SMOOTH = 1, STEPS = 2, FINE = 3, MARKS = 4;
+    /** Pictures to draw into, all at once; returns {target, one texture for each kind, texture of the depth or 0}. */
+    int[] canvas(int w, int h, int[] kinds, boolean depth);
+    void freeCanvas(int[] c);
+    /** Makes the smaller copies of a picture again. */
+    void mips(int tex);
+    /** Asks for the numbers of a small picture, which come later; false while they are not there. */
+    void ask(int target, int w, int h);
+    boolean answer(byte[] out);
     void into(int target);
     void viewport(int w, int h);
     void clear(float r, float g, float b);
