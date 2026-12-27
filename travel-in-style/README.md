@@ -10,13 +10,16 @@ a barn and drives to the sea, forty years late. You drive it, and you decide who
   lands.
 - **One rule.** Everybody has a job and a wish, said when they get on. The bubble over a rider shows what they need now; tap or lift them, and
   whoever can help lights up. Seat the two side by side, and they talk on the road: a question, an answer, and what came of it. Most riders have two
-  wishes; then the conductor punches the ticket. A neighbour who can't help says so. Nine tickets keep the road open.
+  wishes, each worth half a ticket; then the conductor punches it. A neighbour who can't help says so. Nine tickets keep the road open.
 - **Seven seats**, and more people than that. A rider whose ticket is punched steps off to make room, but can't help anybody after that; the
   conductor says so once if somebody still needs them.
 - **Lost property** from forty years ago lies on the rack. Each thing belongs to somebody.
 - **Two chapters**, ten to fifteen minutes each: to the sea, and home again in the autumn. Four forks in the road and the choice of helper
   decide whom you meet and how each story ends. There are 102 postcards for the endings; a chapter shows about ten.
-- The stripes of the road are the riders one has helped. Each also brings an instrument to the tune.
+- Three pictures at the start of a chapter show what is at stake, what one does and how one wins (also in the pause, "What's it all about?"). A strip
+  under the tickets keeps count, with the road, the stops and the barrier at its end.
+- The stripes of the road are the riders one has helped. Each also brings an instrument to the band, which plays recorded notes of real
+  instruments, none of them high, at 114 to 150 beats a minute.
 - No waiting times, chance, payments, missions or reasons to come back tomorrow. The journey is saved at every stop, when the bus leaves it and after every stretch of road; earlier stops can be tried again.
 - The conductor explains each thing once, when it first matters. That can be switched off, and read again under his cap.
 
@@ -34,7 +37,7 @@ signing key; an update must use the same key and a higher `VERSION_CODE`. The ke
   the people (`Folk`, from `assets/folk.txt`), the places (`Scenery`), pictures of long ago (`Past`), and what is kept (`Save`).
 - `core/src/trip/gfx`: drawing. People, places and the bus are not pictures: `Ink` lays them of bars and ribbons, anew for every frame; `core/src/trip/audio`: mixer and tunes. `android`: the app around it.
 - `desktop`: the same game without a window, for checks and pictures.
-- `art`: makes the rest of `assets`: `parts.py` (small things, icons, letters), `sounds.py`, then `band.py` (their first lines say what they need),
+- `art`: makes the rest of `assets`: `parts.py` (small things, icons, letters), `sounds.py` (their first lines say what they need),
   and `icon.py`. Needs numpy, scipy, skia-python, pillow, ffmpeg, fluidsynth.
 - Sound credits: `assets/sound-credits.txt`. Letters: Andika, under the SIL Open Font License (`art/fonts`).
 

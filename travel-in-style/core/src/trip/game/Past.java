@@ -18,7 +18,8 @@ final class Past {
         World.Body b = new World.Body(0); b.face = b.tface = b.glance = face; b.side = true; b.sit = sit; b.mood = mood; for (int i = 0; i < 4; i++) b.hand[i] = hands[i]; b.blink = 1; b.phase = 0.4f;
         folk.draw(ink, b, n, x, y, s, 0, 0xffffff);
     }
-    private void bus(float x, float y, float k) {
+    /** Our bus from the side, 250 high: x is her middle, y the road. */
+    void bus(float x, float y, float k) {
         ink.bar(x, y - 150 * k, 270 * k, 250 * k, 26 * k, 0, DARK, 1);
         int[] c = {R, O, Y, CREAM, 0, 0, 0, CREAM, Y, O, R, 0, 0, 0, CREAM, Y, O, R};
         for (int i = 0; i < c.length; i++) if (c[i] != 0) ink.bar(x, y - (262 - i * 14) * k, (i == 0 ? 226 : i == 1 ? 246 : 260) * k, 12.5f * k, 4 * k, 0, c[i], 1);

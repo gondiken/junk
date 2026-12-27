@@ -564,11 +564,11 @@ scene barn
 emil+wow: You found our old bus! I'm Emil. I sold the tickets, and my friend Josef drove.
 emil+sad: One night, forty years ago, Josef walked off into a storm. I never saw him again.
 !show walk
-emil: You're the driver now! Take me to the sea. I have to know what happened to him.
+emil: You're the driver now! We'll save our road. And maybe somebody at the sea knows what happened to Josef.
 
 scene goal
-emil+sad: Nobody uses the road to the sea any more. They want to close it.
-emil+glad: But if nine people need it on this journey, it stays open! Let's help everybody we meet.
+emil+glad: Our first rider! When her two wishes have come true, we punch her ticket.
+emil: We need nine tickets when we reach the sea, or they'll close our road!
 
 scene ruth
 ruth: Is this the bus to the sea? You're forty years late.

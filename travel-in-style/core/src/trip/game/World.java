@@ -103,7 +103,7 @@ public final class World {
         driver = new Body(31); driver.x = driver.tx = 906; driver.y = driver.ty = 868; driver.look(1);
         emil = new Body(s.who("emil")); emil.x = emil.tx = 134; emil.y = emil.ty = 868;
     }
-    private final Past past;
+    final Past past;
     void lost() { parts.lost(); canvas = null; shots.clear(); }
 
     /** Everybody in the picture, a bit each. */
