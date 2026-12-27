@@ -77,7 +77,7 @@ public final class Mesh {
     /** A sheet over a grid of points: p[row][column] = {x, y, z}; strokes run along the columns' direction when along is true. */
     public Mesh sheet(float[][][] p, boolean along) {
         int m = p.length, k = p[0].length, first = nv / K; float[] a = new float[3], b = new float[3], n = new float[3];
-        for (int i = 0; i < m; i++) for (int j = 0; j < k; j++) { float[] u0 = p[Math.max(0, i - 1)][j], u1 = p[Math.min(m - 1, i + 1)][j], w0 = p[i][Math.max(0, j - 1)], w1 = p[i][Math.min(k - 1, j + 1)]; for (int c = 0; c < 3; c++) { a[c] = u1[c] - u0[c]; b[c] = w1[c] - w0[c]; } V.cross(b, 0, a, 0, n, 0); vert(p[i][j][0], p[i][j][1], p[i][j][2], n[0], n[1], n[2]); }
+        for (int i = 0; i < m; i++) for (int j = 0; j < k; j++) { if (rings != null) along(rings[Math.min(i, rings.length - 1)]); float[] u0 = p[Math.max(0, i - 1)][j], u1 = p[Math.min(m - 1, i + 1)][j], w0 = p[i][Math.max(0, j - 1)], w1 = p[i][Math.min(k - 1, j + 1)]; for (int c = 0; c < 3; c++) { a[c] = u1[c] - u0[c]; b[c] = w1[c] - w0[c]; } V.cross(b, 0, a, 0, n, 0); vert(p[i][j][0], p[i][j][1], p[i][j][2], n[0], n[1], n[2]); }
         for (int i = 1; i < m; i++) for (int j = 1; j < k; j++) { int o = first + (i - 1) * k + j - 1; float[] u = p[i - 1][j - 1], w = along ? p[i - 1][j] : p[i][j - 1]; float dx = w[0] - u[0], dy = w[1] - u[1], dz = w[2] - u[2]; tri(o, o + 1, o + k + 1, dx, dy, dz); tri(o, o + k + 1, o + k, dx, dy, dz); }
         return this;
     }
