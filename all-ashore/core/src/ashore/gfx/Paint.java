@@ -102,7 +102,7 @@ public final class Paint {
         float a = look.sunTurn, y = look.sunHigh; sunDir[0] = V.sin(a) * V.cos(y); sunDir[1] = V.sin(y); sunDir[2] = V.cos(a) * V.cos(y); used = 0; list.clear();
     }
     /** Middle of the shadows: near the hero. */
-    public void shadows(float x, float y, float z, float r) { float[] c = {x, y, z}, e = {x + sunDir[0] * 60, y + sunDir[1] * 60, z + sunDir[2] * 60}; V.mul4(V.flat(r, 1, 140), V.look(e, c, 0), sm); }
+    public void shadows(float x, float y, float z, float r) { float[] c = {x, y, z}, e = {x + sunDir[0] * 60, y + sunDir[1] * 60, z + sunDir[2] * 60}; V.mul4(r > 5 ? V.flat(r, 1, 140) : V.flat(r, 60 - 5 * r, 60 + 5 * r), V.look(e, c, 0), sm); }
     /** A place in the world to pixels: x, y, depth and how many pixels a metre takes there. False behind the eye. */
     public boolean spot(float x, float y, float z, float[] o) { float cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (cw < .1f) return false; o[0] = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / cw * .5f + .5f) * w; o[1] = (.5f - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / cw * .5f) * h; o[2] = (vp[2] * x + vp[6] * y + vp[10] * z + vp[14]) / cw - .02f * B2 / (cw * Math.max(.1f, cw - .02f)); o[3] = h * .5f * sy / cw; return true; }
     /** How far in front of the eye a place is. */

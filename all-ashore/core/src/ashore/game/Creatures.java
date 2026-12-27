@@ -109,5 +109,5 @@ final class Creatures {
     /** One link of a chain, standing, r across. */
     static void link(Mesh m, float r, float t) { int k = 18; float[] c = new float[(k + 1) * 3]; for (int i = 0; i <= k; i++) { double a = i * 2 * Math.PI / k; c[i * 3] = V.cos(a) * r * .62f; c[i * 3 + 1] = V.sin(a) * r; c[i * 3 + 2] = 0; } m.pipe(c, new float[]{t}, 9, 1); }
     /** A shackle with two links hanging from it: what the great ones have been wearing all their lives. */
-    static void iron(Mesh m) { m.on(0).of(Mat.RUST); link(m, .30f, .075f); m.of(Mat.STEEL).rod(-.26f, .06f, 0, .26f, .06f, 0, .07f, .07f, 9); m.of(Mat.YELLOW).ball(-.28f, .06f, 0, .11f, .11f, .11f, 8).ball(.28f, .06f, 0, .11f, .11f, .11f, 8); m.of(Mat.RUST).at(0, -.46f, 0, 1.57f, 0, 0); link(m, .27f, .07f); m.at(0, -.88f, .04f, .2f, 0, .1f); link(m, .27f, .07f); m.at(0, 0, 0); }
+    static void iron(Mesh m) { m.on(0).of(Mat.STEEL); link(m, .30f, .075f); m.of(Mat.RUST).rod(-.26f, .06f, 0, .26f, .06f, 0, .07f, .07f, 9); m.ball(-.28f, .06f, 0, .09f, .09f, .09f, 8).ball(.28f, .06f, 0, .09f, .09f, .09f, 8); m.of(Mat.STEEL).at(0, -.46f, 0, 1.57f, 0, 0); link(m, .27f, .07f); m.at(0, -.88f, .04f, .2f, 0, .1f); link(m, .27f, .07f); m.at(0, 0, 0); }
 }

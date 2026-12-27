@@ -12,6 +12,7 @@ final class Storm {
     private static final class Blow { float x, y, z, t = 99, strong; int kind, seed, rgb; }
     private final Paint pt; private final Wild h; private final Blow[] blows = new Blow[10]; private int at; private final float[] o = new float[4]; boolean quiet; private float level;
     Storm(Paint pt) { this.pt = pt; h = pt.hand; for (int i = 0; i < blows.length; i++) blows[i] = new Blow(); }
+    /** Great fights may drown the picture in a drawn sea; elsewhere that would be taken for real water, so there only its lines are drawn. */ boolean flood; private boolean only;
     void clear() { for (Blow b : blows) b.t = 99; }
     void blow(int kind, float x, float y, float z, float strong, int rgb) { Blow b = blows[at++ % blows.length]; b.kind = kind; b.x = x; b.y = y; b.z = z; b.t = 0; b.strong = strong; b.rgb = rgb; b.seed = at * 37 + 5; }
     private static float env(float t, float... k) { if (t <= k[0]) return k[1]; for (int i = 2; i < k.length; i += 2) if (t < k[i]) return k[i - 1] + (k[i + 1] - k[i - 1]) * (t - k[i - 2]) / (k[i] - k[i - 2]); return k[k.length - 1]; }
@@ -22,9 +23,9 @@ final class Storm {
     void sky(float dt, float sign, float glitch) {
         int sd = tick(); pt.tear = 0; pt.ghost = -1; float H = h.high; level = 1e9f; for (Blow b : blows) {
             b.t += dt; if (quiet || b.t > 2) continue; if (b.kind == BIG || b.kind == HURT) { float f = b.kind == BIG ? 1 : .8f; if (b.t < .09f * f) pt.duo = 3; else if (b.t < .17f * f) pt.duo = 1; }
-            if (b.kind == BIG && b.t > .17f && b.strong > .6f) level = Math.min(level, H * env(b.t, 0, .59f, .12f, .31f, .35f, .45f, .8f, .70f, 1.5f, .9f, 1.9f, 1.05f)); if (b.kind == HURT && b.t > .14f) level = Math.min(level, H * env(b.t, 0, .75f, .2f, .5f, .5f, .75f, .9f, 1.05f)); }
-        if (sign > 0 && !quiet) { int k = sd / 2; if (V.hash(k * 1.7) < .12f + .33f * sign) level = Math.min(level, H * (1.0f - .33f * sign - .12f * V.hash(k * 3.1))); }
-        if (level < H) pt.ghost = level; if (!quiet && glitch > .4f && sd % 3 != 1) pt.tear = .0045f * glitch;
+            if (flood && b.kind == BIG && b.t > .17f && b.strong > .6f) level = Math.min(level, H * env(b.t, 0, .59f, .12f, .31f, .35f, .45f, .8f, .70f, 1.5f, .9f, 1.9f, 1.05f)); if (flood && b.kind == HURT && b.t > .14f) level = Math.min(level, H * env(b.t, 0, .75f, .2f, .5f, .5f, .75f, .9f, 1.05f)); }
+        float mark = level; if (sign > 0 && !quiet) { int k = sd / 2; if (V.hash(k * 1.7) < .12f + .33f * sign) level = Math.min(level, H * (1.0f - .33f * sign - .12f * V.hash(k * 3.1))); }
+        only = level < mark; if (level < H && !only) pt.ghost = level; if (!quiet && glitch > .4f && sd % 3 != 1) pt.tear = .0045f * glitch;
     }
     private int tick() { return (int) (pt.time * 12); }
     private float X() { return o[0] / h.s; } private float Y() { return o[1] / h.s; }
@@ -44,7 +45,7 @@ final class Storm {
             } else if (b.kind == SMALL) { if (t < .4f) { h.fat(x, y, 46 * big * q, Math.min(1, t / .4f + .1f), b.seed, 13, b.rgb, Wild.BONE, b.rgb, Wild.RED); if (t < .2f) h.halo(x, y, 14 + 120 * t, 12, 16, 80 * q, 3, sd, 0, 6.283f, Wild.BONE, b.rgb); } }
             else if (t < .75f) { h.smoke(x, y, 34 * big * q, t / .75f, sd, b.seed, 5, b.rgb, Wild.BONE, b.rgb); }
         }
-        if (pt.ghost >= 0) { float g = Math.max(glitch(), sign * .5f); h.waves(level, pt.time, sd, .35f + g); float u = pt.time * .31f % 1, v = (pt.time * .23f + .4f) % 1, wag = V.sin(pt.time * 14); if (H - level > 110) { h.fish(540 * (1.1f - 1.2f * u), level + (H - level) * .45f, 80, .1f, 1, wag, Wild.BONE, 1, sd); h.fish(540 * (-.1f + 1.2f * v), level + (H - level) * .72f, 48, -.06f, -1, -wag, Wild.CYAN, 1, sd + 4); } }
+        if (pt.ghost >= 0 || only && level < H) { float g = Math.max(glitch(), sign * .5f); h.waves(level, pt.time, sd, .35f + g); float u = pt.time * .31f % 1, v = (pt.time * .23f + .4f) % 1, wag = V.sin(pt.time * 14); if (H - level > 110) { h.fish(540 * (1.1f - 1.2f * u), level + (H - level) * .45f, 80, .1f, 1, wag, Wild.BONE, 1, sd); h.fish(540 * (-.1f + 1.2f * v), level + (H - level) * .72f, 48, -.06f, -1, -wag, Wild.CYAN, 1, sd + 4); } }
     }
 
     /** The rope whirling before it is let go: strokes that stay behind in the air. */

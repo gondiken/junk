@@ -43,7 +43,7 @@ public final class Actor {
 
     public void set(float dt) {
         rig.x = x; rig.y = y; rig.z = z; rig.yaw = yaw; rig.solve(pose, dt); if (!own) return; blink -= dt; if (blink < 0) blink = 2.2f + 2.6f * V.hash(t * 3.1 + seed); float bl = blink > .0f && blink < .14f ? 1 : 0;
-        float q = Math.min(1, dt * 9); face[0] = bl * (1 - fear * .8f); face[1] += (fear - face[1]) * q; face[2] += (anger - face[2]) * q; face[3] += (joy - face[3]) * q; face[4] += (sad - face[4]) * q; face[5] = talks ? .5f + .5f * V.sin(t * 17) * V.sin(t * 7.3) : Math.max(0, face[5] - dt * 6); float ch = 0; for (int i = 0; i < 6; i++) ch = Math.max(ch, Math.abs(face[i] - said[i])); if (ch > .012f) { People.face(shape, body, face); System.arraycopy(face, 0, said, 0, 6); }
+        float q = Math.min(1, dt * 9); face[0] = bl * (1 - fear * .8f); face[1] += (fear - face[1]) * q; face[2] += (anger - face[2]) * q; face[3] += (joy - face[3]) * q; face[4] += (sad - face[4]) * q; face[5] = talks ? .34f + .34f * V.sin(t * 17) * V.sin(t * 7.3) : Math.max(0, face[5] - dt * 6); float ch = 0; for (int i = 0; i < 6; i++) ch = Math.max(ch, Math.abs(face[i] - said[i])); if (ch > .012f) { People.face(shape, body, face); System.arraycopy(face, 0, said, 0, 6); }
     }
     public void draw(Paint pt, int kind, float loose) { pt.as(kind).add(body, rig.bones, map, rig.at[0], rig.at[1], rig.at[2], loose); }
     public float headY() { return rig.at[People.HEAD * 3 + 1] + .25f; }

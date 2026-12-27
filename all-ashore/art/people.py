@@ -59,7 +59,7 @@ kid = {'eyes/@-eye-scale-incr': 1., 'eyes/@-eye-height2-incr': .4, 'head/head-ag
 # what the face is drawn with: brows, wrinkles, stubble, freckles, lips, scar
 PEOPLE = [
     # name, body, height in metres, how much bigger the head, clothes, drawing on the face, how many triangles
-    ('hero', dict(face.HERO, **{'eyes/@-eye-scale-incr': .8, 'eyes/@-eye-height2-incr': .3, 'head/head-age-decr': .7, 'cheek/@-cheek-volume-incr': .35}), 1.62, 1.14, dict(top='coat', short=.62, collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='back'), dict(brow=1., freckles=1, scar=1), 1.),
+    ('hero', dict(face.HERO, **{'eyes/@-eye-scale-incr': 1.1, 'eyes/@-eye-height2-incr': .35, 'head/head-age-decr': .5, 'chin/chin-height-decr': .15, 'head/head-fat-decr': .25, 'cheek/@-cheek-volume-decr': .1, 'cheek/@-cheek-bones-incr': .2, 'neck/neck-scale-horiz-decr': .8}), 1.62, 1.13, dict(top='coat', short=.62, collar=1, scarf=1, gloves=1, boots=1, belt=1, hair='back'), dict(brow=1., freckles=1, scar=1), 1.),
     ('captain', body('male', 'old', 'big', CA, **{'nose/nose-hump-incr': .7, 'nose/nose-volume-incr': .4, 'cheek/@-cheek-volume-incr': .3}), 1.80, 1.02, dict(top='coat', collar=1, boots=1, belt=1, hair='short', beard=1, hat='cap', buttons=1), dict(brow=1.5, old=1), .85),
     ('netwife', body('female', 'old', 'big', AS), 1.58, 1.06, dict(top='dress', belt=1, hair='bun', hat='kerchief', scarf=1), dict(brow=.7, old=.9), .75),
     ('diver', body('male', 'young', 'huge', AF, **{'chin/chin-width-incr': .4}), 1.92, 1.0, dict(top='jersey', scarf=1, gloves=1, boots=1, belt=1, hair='none'), dict(brow=1.3, stubble=.5), .75),
