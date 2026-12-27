@@ -1,0 +1,18 @@
+name 
+|. g P+. . . .|
+|S . i . . s .|
+|s . a w s . .|
+|V u .2s . .m.|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard k2hd 3,2,1,0
+guard b2z 2,1,1,0
+guard 1,5,1,10 1,1,1,10
+porter 0,4,-1,12 0,2,1,12
+dog 0,5,1,4 0,2,-1,10
+dark 3 0 6
+look 1 8
+look 2 0
+par 198

@@ -52,7 +52,7 @@ public final class App implements Play.Host {
         final int h = levels.house(n); if (levels.houses.get(h).first == n && (save.cards >> h & 1) == 0) { tell(Stage.before(h), new Runnable() { public void run() { save.cards |= 1 << h; keep(); begin(n); } }); return; } begin(n);
     }
     private void begin(int n) { job = n; endless = -1; save.last = n; Job j = levels.job(n); if (n == levels.count() - 1) for (Job.Loot l : j.loots) if (l.main && !l.heavy) { l.look = 31; break; } open(j, levels.name(n)); }
-    private void open(Job j, String title) { play = new Play(this, j, title); coach = new Coach(j, job, save.coach, Levels.tricks(j) & ~save.met); play.coach = coach; save.met |= Levels.tricks(j); keep(); page = PLAY; age = 0; press = -1; music(); }
+    private void open(Job j, String title) { play = new Play(this, j, title); hold(play); coach = new Coach(j, job, save.coach, Levels.tricks(j) & ~save.met); play.coach = coach; save.met |= Levels.tricks(j); keep(); page = PLAY; age = 0; press = -1; music(); }
     void startEndless(final int n) {
         job = -1; endless = n; Job j = levels.endless(n); if (j != null) { open(j, "Job " + (n + 1) + ": " + Levels.place(n)); return; } page = WAIT; age = 0; made = null; if (!making) { making = true; Thread t = new Thread("maker") { public void run() { Job q = levels.make(n); made = q; making = false; } }; t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start(); }
     }
@@ -91,6 +91,9 @@ public final class App implements Play.Host {
     private boolean endlessOpen() { return save.done(0, 6) >= 3; }
     void guarded(int stars) { save.guardStars += stars; save.guard++; keep(); }
     void home() { guarding = null; go(HOME); }
+    private String[] museums; /** The museums found beforehand. */ String[] guards() { if (museums == null) try { museums = new String(p.file("guard.txt"), "UTF-8").trim().split("\n\n"); } catch (java.io.UnsupportedEncodingException e) { throw new IllegalStateException(e); } return museums; }
+    void nextNight() { guarding = new Guarding(this, save.guard); music(); }
+    private Scene held; /** Lets go of the buffers of a house that is no longer shown. */ void drop(Scene s) { if (s != null && gl != null) s.free(gl); } void hold(Play q) { if (held != null) drop(held); held = q.sc; }
 
     // ---- pages -----------------------------------------------------------------------------------------------------------------------
     private float rowH() { return 330 * ui.u; }
@@ -106,7 +109,7 @@ public final class App implements Play.Host {
         float u = ui.u, W = w, top = ui.top; int n = save.next(levels.count()), all = levels.count(); boolean fin = save.done(0, all) == all;
         if (page == HOME || page == WAIT) {
             float foot = ui.h - ui.foot, a = foot - 770 * u; view(3.25f, top, a, -.42f); ray.begin(); stage.home(ray, dt, 0); boolean eo = endlessOpen(); Job.Loot look = null; int hs = levels.house(n);
-            if (page == HOME) { icon(kit.loot(LOOTS[hs]), W - 190 * u, a + 205 * u, 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 400 * u, 300); }
+            if (page == HOME) { icon(kit.loot(LOOTS[hs]), W - 190 * u, a + 205 * u, 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 436 * u, 300); }
             ray.end(); pen.ink(Pen.RED, 1).text("in Style", ray.sx(.62f, .0f, 0), ray.sy(.62f, -.20f, 0), 150 * u, .5f, -.10f); float m = 34 * u, half = (W - m * 3) / 2;
             if (page == WAIT) { ui.band(a, ui.h); bright("Mr. Sterling is buying", W / 2, a + 260 * u, 64, .5f); bright("another house" + "...".substring(0, 1 + (int) (age * 2) % 3), W / 2, a + 340 * u, 64, .5f); ui.spot(BACK, 0, a + 500 * u, W, 200 * u); bright("back", W / 2, a + 600 * u, 56, .5f); return; }
             band4(a, new float[]{m, a + 26 * u, W - m * 2, 238 * u}, a + 280 * u); band4(a + 280 * u, new float[]{m, a + 298 * u, half, 212 * u, m * 2 + half, a + 298 * u, half, 212 * u}, a + 526 * u); band4(a + 526 * u, new float[]{m, a + 544 * u, half, 130 * u, m * 2 + half, a + 544 * u, half, 130 * u}, ui.h); ui.holes(a + 6 * u, .16f); ui.holes(foot - 34 * u, .16f);

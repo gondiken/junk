@@ -1,0 +1,7 @@
+|. . . S+.|
+|. . s u V|
+crew 1 0 4
+look 0 8
+have 0 0 0
+few 2
+answer 0,5,-1 -1,-1,1 5,0,1

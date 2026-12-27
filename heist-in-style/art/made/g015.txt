@@ -1,0 +1,12 @@
+|. S w . . .|
+|. .|. .+e s|
+|. . . s e .|
+|V s . . .+p|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+lift 2
+look 0 0
+have 0 0 0 4
+few 2
+answer -1,-1,1 -1,-1,1 21,2,-1 7,-1,-1

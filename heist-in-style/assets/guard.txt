@@ -1,0 +1,680 @@
+|. . . S+.|
+|. . s u V|
+crew 1 0 4
+look 0 8
+have 0 0 0
+few 2
+answer 0,5,-1 -1,-1,1 5,0,1
+
+|S . . .+w|
+|l u s+. V|
+crew 1 0 4
+look 0 4
+have 0 0 2
+few 1
+answer -1,-1,-1 -1,-1,1 8,-1,1
+
+|. . w . .|
+|V s S+. w|
+crew 1 0 0
+look 0 0
+have 0 2 4
+few 1
+answer -1,-1,-1 1,-1,-1 -1,-1,-1
+
+|. w . w P|
+|l .+. l V|
+crew 1 0 4
+crew 2 0 4
+d 1 0 2 0 2
+look 0 7
+have 0 0 2 4
+few 2
+answer 7,5,1 5,7,-1 -1,-1,-1 -1,-1,-1
+
+|u . P+w+.|
+|V .+. s l|
+crew 1 0 0
+crew 2 0 0
+look 0 2
+have 0 2 2 4
+few 3
+answer 9,5,-1 4,-1,-1 3,-1,1 -1,-1,-1
+
+|. .+u .+S|
+|. . . s V|
+crew 1 0 4
+crew 2 0 4
+look 0 7
+have 0 2 4 4
+few 3
+answer 2,7,1 0,-1,1 3,-1,-1 -1,-1,-1
+
+|. . w P . .|
+|. . . s+.|.|
+|V+s . . u p|
+crew 1 0 0
+crew 4 0 0
+look 0 8
+have 2 2 2 3
+few 2
+answer 4,-1,1 5,-1,-1 -1,-1,1 -1,-1,1
+
+|w+. P . .|
+|. . s .+.|
+|V . . p s|
+crew 1 0 0
+crew 4 0 0
+look 0 5
+have 0 0 0 3
+few 2
+answer -1,-1,1 5,8,1 -1,-1,-1 7,-1,1
+
+|P .+u . . . .|
+|s . . . . . .|
+|. p . . s . V|
+crew 1 0 6
+crew 4 0 6
+look 0 4
+have 0 0 0 4
+few 2
+answer -1,-1,1 -1,-1,-1 8,16,-1 14,-1,-1
+
+|e+. . S . .|
+|e l . . . w|
+|e . . . s V|
+exit 2 2
+crew 1 0 5
+crew 4 0 5
+lift 1
+look 0 9
+have 0 0 0 4 4
+few 3
+answer 3,9,1 8,2,-1 -1,-1,1 3,-1,-1 -1,-1,-1
+
+|. .+. P . .|
+|. l s . w .|
+|. . u . s V|
+exit 2 4
+crew 1 0 5
+crew 2 0 5
+crew 4 0 5
+d 0 3 5 3 5
+look 0 1
+have 0 0 2 4
+few 3
+answer 9,1,-1 11,2,-1 -1,-1,-1 1,-1,-1
+
+|. u+. .+.|
+|p . S s|.|
+|V s l . .|
+exit 2 2
+crew 1 0 0
+crew 2 0 0
+look 0 6
+have 0 0 0 3 4
+few 4
+answer -1,-1,-1 14,4,-1 4,14,1 0,-1,-1 2,-1,-1
+
+|w w . P|. .|
+|. s . . . .|
+|V . s . . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+look 0 1
+have 0 2 2 3
+few 2
+answer -1,-1,-1 5,-1,1 3,-1,-1 -1,-1,1
+
+|e .+. w .|
+|e P|u . .|
+|e .|. .|.|
+|e . l .+V|
+exit 3 4
+crew 1 0 4
+crew 2 0 4
+crew 3 0 4
+lift 0
+d 2 2 4 2 4
+look 0 1
+have 0 1 2 4 4
+few 3
+answer -1,-1,1 1,-1,1 12,-1,1 -1,-1,-1 17,-1,-1
+
+|. w . P .+. .|
+|.+. . s .|. .|
+|V s . .|.+. u|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+d 2 2 6 2 6 4
+look 0 3
+have 0 2 2 4 4
+few 2
+answer 9,19,1 -1,-1,1 -1,-1,1 9,-1,-1 -1,-1,-1
+
+|. S w . . .|
+|. .|. .+e s|
+|. . . s e .|
+|V s . . .+p|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+lift 2
+look 0 0
+have 0 0 0 4
+few 2
+answer -1,-1,1 -1,-1,1 21,2,-1 7,-1,-1
+
+|P . w . . . .|
+|. . s . . . .|
+|V s+. .|w . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+d 1 1 4 1 4 3
+look 0 1
+have 0 0 2 2 2
+few 2
+answer -1,-1,1 -1,-1,-1 14,-1,-1 -1,-1,1 15,-1,1
+
+|P . .|. . . .|
+|p w s . . w V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+d 1 3 6 3 6
+look 0 0
+have 0 0 0 2
+few 2
+answer 3,1,1 1,3,-1 -1,-1,1 -1,-1,-1
+
+|e . .+w|.|
+|e P p .+.|
+|. . . s V|
+exit 2 1
+crew 1 0 4
+crew 2 0 4
+crew 3 0 4
+lift 2
+look 0 5
+have 0 0 0 0
+few 2
+answer 2,0,1 -1,-1,-1 0,2,-1 -1,-1,1
+
+|. . . .+. P|
+|s . . . . .|
+|. e s . .|.|
+|s|e u . . V|
+exit 3 2
+crew 1 0 5
+crew 3 0 5
+crew 4 0 5
+lift 1
+look 0 5
+have 0 0 2 2 3
+few 2
+answer -1,-1,-1 -1,-1,-1 10,-1,1 16,-1,1 -1,-1,1
+
+|.|. S . .|
+|. . s .|.|
+|p . . s .|
+|V p|s .+u|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+look 0 0
+have 0 0 3 3
+few 3
+answer 6,19,1 11,19,-1 -1,-1,-1 18,-1,1
+
+|. P . . . .|
+|. .+. s . .|
+|. s . . l .|
+|V . u s . p|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+d 0 3 5 3 5
+d 1 3 3 3
+^ 0 3
+look 0 7
+have 0 0 0 0 0
+few 2
+answer 23,17,-1 14,22,1 -1,-1,-1 -1,-1,-1 -1,-1,1
+
+|. . . . . .|
+|P p+.+s . .|
+|p+. w .|s V|
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+crew 4 0 5
+look 0 9
+have 0 0 1 4 4
+few 2
+answer -1,-1,1 -1,-1,1 11,-1,1 -1,-1,-1 10,-1,1
+
+|. . .+. .+S|
+|s . . . s u|
+|V s . .+. .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+look 0 0
+have 0 2 2 2
+few 2
+answer -1,-1,-1 6,-1,1 11,-1,1 -1,-1,1
+
+|. u .+.+S|
+|V s .+w .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+look 0 8
+have 0 0 2 2
+few 2
+answer -1,-1,1 -1,-1,1 5,-1,1 6,-1,-1
+
+|. . w P .|
+|V . . s p|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+look 0 4
+have 0 0 2 3 4
+few 2
+answer 2,6,1 -1,-1,-1 -1,-1,-1 -1,-1,1 7,-1,1
+
+|. . .|P w u|
+|. . . s . .|
+|V+. s+. . .|
+crew 1 0 0
+crew 4 0 0
+look 0 7
+have 0 0 2 3
+few 2
+answer 6,17,-1 -1,-1,-1 7,-1,1 -1,-1,-1
+
+|u|. . . . e .|
+|u l . . .+e+S|
+|V . .+. . e+p|
+crew 1 0 0
+crew 4 0 0
+lift 0
+look 0 0
+have 0 0 0 0 1 2
+few 2
+answer -1,-1,1 -1,-1,1 -1,-1,1 20,17,1 3,-1,1 -1,-1,1
+
+|. P . w .|
+|. . . . s|
+|. . s . V|
+crew 1 0 4
+crew 4 0 4
+look 0 7
+have 0 0 2 2 4
+few 2
+answer 13,5,-1 -1,-1,1 -1,-1,-1 -1,-1,-1 8,-1,1
+
+|e P . . .|
+|e w+. . l|
+|e . . .+u|
+|e+l . . V|
+crew 1 0 4
+crew 4 0 4
+lift 0
+look 0 0
+have 0 0 2 2 2
+few 3
+answer -1,-1,-1 -1,-1,1 2,-1,1 5,-1,-1 18,-1,1
+
+|.+P . . .|
+|. . s . u|
+|. . . .+s|
+|V s . . .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+d 0 0 2 0 2
+d 1 0 0 0
+^ 0 0
+look 0 9
+have 0 0 2 4
+few 3
+answer -1,-1,-1 18,11,-1 19,-1,-1 5,-1,1
+
+|. . . P e|.|
+|. . . w+e .|
+|V s . . . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+lift 1
+look 0 8
+have 0 0 2 2 3 3
+few 2
+answer -1,-1,1 -1,-1,1 9,-1,1 8,-1,-1 -1,-1,-1 -1,-1,-1
+
+|P . . .+e|
+|l u+. . e|
+|V l+s .|w|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+lift 2
+d 1 1 3 1 3
+look 0 2
+have 0 0 0 2 2
+few 3
+answer 3,6,1 6,3,1 -1,-1,-1 12,-1,-1 -1,-1,-1
+
+|. . . . .|
+|. . u P s|
+|s l+. . V|
+crew 1 0 4
+crew 2 0 4
+crew 3 0 4
+d 2 0 3 0 3 1
+look 0 2
+have 0 0 0 0 2 4
+few 3
+answer 12,2,-1 2,10,-1 -1,-1,-1 -1,-1,1 -1,-1,-1 8,-1,1
+
+|.|. . . .|
+|. s P w+.|
+|s .+. . .|
+|. p . . V|
+crew 1 0 4
+crew 2 0 4
+look 0 7
+have 0 0 0 0 0 2
+few 2
+answer -1,-1,-1 6,14,-1 -1,-1,1 -1,-1,1 14,6,1 -1,-1,-1
+
+|e+P+. . .|
+|e+. . .|.|
+|e . w+. .|
+|e . w . V|
+crew 1 0 4
+crew 2 0 4
+crew 3 0 4
+lift 1
+look 0 5
+have 0 0 0 2 3 4
+few 2
+answer -1,-1,-1 -1,-1,-1 -1,-1,1 3,-1,-1 -1,-1,1 5,-1,1
+
+|P . . . . .|
+|. s . . l .|
+|V u s+. .|.|
+exit 2 1
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+look 0 2
+have 0 2 2 3 3 4
+few 3
+answer 16,11,-1 11,-1,1 6,-1,1 -1,-1,1 -1,-1,-1 -1,-1,-1
+
+|. . w . P e|.|
+|.+. . . l e|.|
+|. . p|. . e .|
+|V s .+. .+. .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+lift 2
+d 3 0 4 0 4 3
+look 0 9
+have 0 0 2 4
+few 2
+answer -1,-1,-1 4,7,1 17,-1,1 -1,-1,1
+
+|. . . .+P|
+|. s p . e|
+|p . . . e|
+|V . s l w|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 1
+look 0 2
+have 0 0 2 2
+few 2
+answer -1,-1,-1 -1,-1,-1 7,-1,-1 8,-1,1
+
+|P . u . . . .|
+|V . . s s u .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+look 0 2
+have 0 0 0 3
+few 2
+answer 9,5,1 6,12,-1 -1,-1,-1 -1,-1,-1
+
+|w . .+. . . P|
+|V . . s . .|w|
+crew 1 0 0
+crew 4 0 0
+look 0 6
+have 0 0 3 3 4
+few 2
+answer 2,7,1 -1,-1,1 -1,-1,-1 -1,-1,-1 7,-1,-1
+
+|.|. P w w .|
+|V . l .|. s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+look 0 6
+have 0 0 2 3 4
+few 2
+answer 10,4,1 -1,-1,1 -1,-1,1 -1,-1,-1 10,-1,-1
+
+|u . . . u|
+|V . P p s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+look 0 2
+have 0 0 2 2 3
+few 4
+answer -1,-1,-1 8,6,-1 4,-1,-1 2,-1,1 0,-1,1
+
+|. P .+. . . .|
+|. u s . . . .|
+|.+. . . l|. s|
+|V . .+. . s .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+look 0 3
+have 0 0 0 2 2
+few 2
+answer -1,-1,-1 -1,-1,1 -1,-1,-1 5,-1,-1 6,-1,1
+
+|. u P . u . e|
+|.|. . . l+. e|
+|V s . . . s .|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 1
+look 0 9
+have 0 0 0 2 3
+few 3
+answer -1,-1,-1 2,10,1 14,18,-1 19,-1,-1 -1,-1,-1
+
+|. .+. . S|
+|p w . s u|
+|. . s+. V|
+crew 1 0 4
+crew 3 0 4
+crew 4 0 4
+look 0 1
+have 0 0 0 3 4
+few 3
+answer 9,6,1 12,9,-1 -1,-1,-1 -1,-1,-1 8,-1,-1
+
+|. P .+. . u|
+|s .|.+s . V|
+crew 1 0 5
+crew 2 0 5
+look 0 5
+have 0 2 2 2 3
+few 3
+answer 1,11,1 6,-1,1 -1,-1,1 8,-1,1 -1,-1,1
+
+|. . u . w P|
+|. . s l . .|
+|. l .|. s V|
+crew 1 0 5
+crew 2 0 5
+crew 3 0 5
+d 0 3 5 3 5
+look 0 4
+have 0 0 2 2 3 3
+few 2
+answer 13,15,-1 7,11,-1 -1,-1,-1 -1,-1,1 -1,-1,-1 -1,-1,-1
+
+|. . .+. w .|
+|.|w p+P s .|
+|V s .+s . .|
+crew 1 0 0
+crew 4 0 0
+look 0 0
+have 0 2 2 3
+few 3
+answer -1,-1,-1 11,-1,1 10,-1,-1 12,-1,1
+
+|. . . . .+.|.|
+|s . . u u P .|
+|. .+s . . . V|
+crew 1 0 6
+crew 4 0 6
+look 0 0
+have 0 0 2 2
+few 2
+answer -1,-1,-1 -1,-1,1 10,-1,-1 7,-1,1
+
+|. . . . . .|
+|P . . . s+p|
+|w s s . . .|
+|V . . . s .|
+crew 1 0 0
+crew 4 0 0
+look 0 4
+have 0 0 0 3 4 4
+few 2
+answer 5,18,1 -1,-1,1 -1,-1,-1 -1,-1,1 -1,-1,-1 20,-1,1
+
+|. . u P .+.|
+|V s . . s .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+d 0 2 4 2 4
+look 0 2
+have 0 0 2 2
+few 2
+answer -1,-1,-1 -1,-1,1 9,-1,-1 8,-1,1
+
+|. . . P . .|
+|V w+s . . .|
+crew 1 0 0
+crew 4 0 0
+look 0 8
+have 0 2 2 4
+few 2
+answer 6,3,-1 -1,-1,-1 -1,-1,1 6,-1,1
+
+|. . . .+P . .|
+|. . .+s . w .|
+|. . . . . s e|
+|V l . u . . e|
+exit 3 5
+crew 1 0 0
+crew 4 0 0
+lift 1
+look 0 9
+have 0 0 0 2 2 3
+few 3
+answer -1,-1,-1 20,9,-1 -1,-1,-1 23,-1,1 22,-1,-1 -1,-1,-1
+
+|.|. .+. e|
+|. P s . e|
+|. . w|. e|
+|V+. l w+e|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 1
+look 0 7
+have 0 0 0 3 4
+few 3
+answer 13,16,1 18,16,1 -1,-1,-1 -1,-1,-1 16,-1,-1
+
+|. . w . P|
+|. s . w .|
+|V . s p .|
+crew 1 0 0
+crew 4 0 0
+look 0 7
+have 0 0 0 4
+few 2
+answer 12,8,1 -1,-1,-1 -1,-1,-1 7,-1,-1
+
+|. .+. . u P|
+|l . .|. . s|
+|V s . . . .|
+crew 1 0 0
+crew 4 0 0
+look 0 0
+have 0 2 2 3 3
+few 2
+answer 13,15,-1 2,-1,1 -1,-1,-1 -1,-1,-1 -1,-1,-1
+
+|P . w . . .|
+|s . . p|.|.|
+|.|. p . p .|
+|V u .+s . .|
+exit 3 3
+crew 1 0 0
+crew 2 0 0
+look 0 1
+have 0 2 3 3 4
+few 2
+answer 2,11,-1 -1,-1,-1 -1,-1,-1 -1,-1,1 9,-1,1
+
+|. P u w .+.|
+|V l . s . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+look 0 6
+have 0 0 0 0 2
+few 2
+answer -1,-1,-1 -1,-1,1 2,4,1 4,2,-1 -1,-1,-1
+
+|P+. . . u e .|
+|. . s . . e+.|
+|V . . . . . s|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+lift 2
+look 0 2
+have 0 0 3 3 4
+few 2
+answer 2,4,-1 -1,-1,-1 -1,-1,-1 -1,-1,-1 11,-1,1
+
