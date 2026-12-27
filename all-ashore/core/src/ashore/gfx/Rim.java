@@ -1,0 +1,52 @@
+package ashore.gfx;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The outlines of shapes, traced from a small picture of them, and the rough lines a hand would draw along them. Places are counted in parts of 540 across. */
+public final class Rim {
+    /** One outline: x, y, x, y... going round. */
+    public static final class Loop { public float[] p; public int n; }
+    private final int w, h; private final float unit; private final int[] v; private final boolean[] seen;
+    public Rim(int w, int h) { this.w = w; this.h = h; unit = 540f / w; v = new int[(w + 2) * (h + 2)]; seen = new boolean[(w + 2) * (h + 2)]; }
+
+    private boolean in(int x, int y) { return v[y * (w + 2) + x] > 127 * 16; }
+    /** All outlines in one channel, the picture's first row being the lowest. */
+    public List<Loop> trace(byte[] pic, int channel) {
+        int W = w + 2; java.util.Arrays.fill(v, 0); java.util.Arrays.fill(seen, false); boolean any = false;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int s = 0; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { int a = x + i, b = y + j; if (a < 0 || b < 0 || a >= w || b >= h) continue; s += (pic[(b * w + a) * 4 + channel] & 255) * (i == 0 ? 2 : 1) * (j == 0 ? 2 : 1); } v[(y + 1) * W + x + 1] = s; if (s > 127 * 16) any = true; }
+        List<Loop> o = new ArrayList<Loop>(); if (!any) return o; float[] t = new float[4096];
+        for (int y = 0; y < h + 1; y++) for (int x = 0; x < w + 1; x++) {     // starts where the line crosses the lower side of a cell
+            if (seen[y * W + x] || in(x, y) == in(x + 1, y)) continue; int cx = x, cy = y, side = 0, n = 0, guard = 0;
+            while (guard++ < 20000) {
+                if (n + 2 > t.length) t = java.util.Arrays.copyOf(t, t.length * 2); cross(cx, cy, side, t, n); n += 2; if (side == 0) { if (seen[cy * W + cx]) break; seen[cy * W + cx] = true; }
+                boolean a = in(cx, cy), b = in(cx + 1, cy), c = in(cx + 1, cy + 1), d = in(cx, cy + 1); boolean[] k = {a != b, b != c, c != d, d != a}; int out = -1; if (k[0] && k[1] && k[2] && k[3]) out = a ? 3 - side : new int[]{1, 0, 3, 2}[side]; else for (int i = 0; i < 4; i++) if (i != side && k[i]) out = i;
+                if (out < 0) break; if (out == 0) { if (seen[cy * W + cx]) break; seen[cy * W + cx] = true; cy--; side = 2; } else if (out == 1) { cx++; side = 3; } else if (out == 2) { cy++; side = 0; } else { cx--; side = 1; } if (cx < 0 || cy < 0 || cx > w || cy > h) break;
+            }
+            if (n < 28) continue; Loop l = new Loop(); l.n = n / 2; l.p = new float[n]; for (int i = 0; i < l.n; i++) { l.p[i * 2] = (t[i * 2] - .5f) * unit; l.p[i * 2 + 1] = (h - t[i * 2 + 1] + .5f) * unit; } o.add(l);
+        }
+        return o;
+    }
+    private void cross(int x, int y, int side, float[] o, int k) { int ax = side == 1 ? x + 1 : x, ay = side == 2 ? y + 1 : y, bx = side == 3 ? x : x + 1, by = side == 0 ? y : y + 1; int a = v[ay * (w + 2) + ax], b = v[by * (w + 2) + bx]; float f = a == b ? .5f : V.clamp((127 * 16 - a) / (float) (b - a), 0, 1); o[k] = ax + (bx - ax) * f; o[k + 1] = ay + (by - ay) * f; }
+
+    private static float r(int s, int k) { return V.hash(s * 3.77 + k * 17.31 + 5); }
+    /** Pieces of line along the outlines; they overshoot, miss each other and leave gaps. scale: pixels for one part of 540; dx, dy: how far the thing has gone since. */
+    public void draw(Lines l, List<Loop> loops, float scale, float width, int[] ink, int seed, float wobble, int passes, float gap, float grow, float dx, float dy) {
+        float H = h * unit; int sd = seed * 131; float[] q = new float[256];
+        for (Loop c : loops) for (int p = 0; p < passes; p++) {
+            int i = (int) (r(sd, 1) * 13); sd += 7; float cxm = 0, cym = 0; if (grow != 0) { for (int j = 0; j < c.n; j++) { cxm += c.p[j * 2] / c.n; cym += c.p[j * 2 + 1] / c.n; } }
+            while (i < c.n) {
+                sd++; int L = Math.min(c.n - 1, 17 + (int) (46 * r(sd, 2))); boolean ok = r(sd, 3) > gap && L > 5; int m = 0; float jx = (r(sd, 4) + r(sd, 5) - 1) * 2, jy = (r(sd, 6) + r(sd, 7) - 1) * 2;
+                if (ok) {
+                    for (int j = -1; j <= L + 1; j++) { int a = Math.max(0, Math.min(L, j)), g = (i + a) % c.n, f = (i + Math.max(0, a - 2)) % c.n, e = (i + Math.min(L, a + 2)) % c.n; float x = c.p[g * 2], y = c.p[g * 2 + 1], tx = c.p[e * 2] - c.p[f * 2], ty = c.p[e * 2 + 1] - c.p[f * 2 + 1], tl = Math.max(.01f, V.hyp(tx, ty)); if (x < 4 || y < 4 || x > 536 || y > H - 4) { ok = false; break; }
+                        if (j < 0) { x -= tx / tl * 14 * r(sd, 8); y -= ty / tl * 14 * r(sd, 8); } if (j > L) { x += tx / tl * 14 * r(sd, 9); y += ty / tl * 14 * r(sd, 9); }
+                        if (grow != 0) { float ox = x - cxm, oy = y - cym, ol = Math.max(1, V.hyp(ox, oy)); x += ox / ol * grow; y += oy / ol * grow; }
+                        float u = m * .33f + sd * 5.7f; x += (soft(u) - .5f) * 3.2f * wobble + jx; y += (soft(u + 71.3f) - .5f) * 3.2f * wobble + jy; q[m * 2] = (x + dx) * scale; q[m * 2 + 1] = (y + dy) * scale; m++; }
+                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); l.line(q, m, width * scale * (.5f + .9f * r(sd, 11)), 0); }
+                }
+                i += Math.max(4, (int) (L * (.6f + .55f * r(sd, 12))));
+            }
+        }
+    }
+    private static float soft(float x) { float i = (float) Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); return V.hash(i * 1.13) * (1 - f) + V.hash((i + 1) * 1.13) * f; }
+}

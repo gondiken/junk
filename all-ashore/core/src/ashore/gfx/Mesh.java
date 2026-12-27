@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
-/** Builds things out of boxes, pipes and bent sheets, and strews strokes over them. Each piece may hang on one bone. */
+/** Builds things out of boxes, pipes and bent sheets. Each piece may hang on one bone or between two. */
 public final class Mesh {
     private float[] v = new float[4096]; private int nv;            // x y z, normal, material, bone or two bones, share of the first
     private int[] t = new int[4096]; private int nt;                // three corners
@@ -98,7 +98,7 @@ public final class Mesh {
     }
 
     private Body part(int[] list, boolean bones, float width, float cover, int seed) {
-        Body b = new Body(bones); b.width = width; int[] map = new int[nv / K]; Arrays.fill(map, -1); int n = 0, sv = bones ? 11 : 7; float[] o = new float[list.length * 3 * sv]; b.tris = new short[list.length * 3]; b.nTris = list.length;
+        Body b = new Body(bones); int[] map = new int[nv / K]; Arrays.fill(map, -1); int n = 0, sv = bones ? Body.FB : Body.F; float[] o = new float[list.length * 3 * sv]; b.tris = new short[list.length * 3]; b.nTris = list.length;
         float lx = 1e9f, ly = 1e9f, lz = 1e9f, hx = -1e9f, hy = -1e9f, hz = -1e9f;
         for (int i = 0; i < list.length; i++) for (int k = 0; k < 3; k++) {
             int c = t[list[i] * 3 + k]; if (map[c] < 0) { map[c] = n; System.arraycopy(v, c * K, o, n * sv, 7); if (bones) { o[n * sv + 7] = v[c * K + 7]; o[n * sv + 8] = v[c * K + 8]; o[n * sv + 9] = 1 - v[c * K + 8]; } n++; float x = v[c * K], y = v[c * K + 1], z = v[c * K + 2]; lx = Math.min(lx, x); hx = Math.max(hx, x); ly = Math.min(ly, y); hy = Math.max(hy, y); lz = Math.min(lz, z); hz = Math.max(hz, z); }
@@ -106,32 +106,6 @@ public final class Mesh {
         }
         if (n > 65000) throw new IllegalStateException("too many corners " + n);
         b.verts = Arrays.copyOf(o, n * sv); b.cx = (lx + hx) / 2; b.cy = (ly + hy) / 2; b.cz = (lz + hz) / 2; b.reach = V.len(hx - lx, hy - ly, hz - lz) / 2;
-        // strokes, strewn evenly by area
-        java.util.Random r = new java.util.Random(seed * 7919L); int ss = bones ? 17 : 13; float[] s = new float[1024 * ss]; int ns = 0; float carry = 0; float[] e = new float[3], g = new float[3], fn = new float[3];
-        HashMap<Long, int[]> edge = new HashMap<Long, int[]>(); float[] fns = new float[list.length * 3];
-        for (int i = 0; i < list.length; i++) {
-            int k = list[i], a = t[k * 3] * K, c = t[k * 3 + 1] * K, d = t[k * 3 + 2] * K; for (int j = 0; j < 3; j++) { e[j] = v[c + j] - v[a + j]; g[j] = v[d + j] - v[a + j]; } V.cross(e, 0, g, 0, fn, 0); float area = V.len(fn[0], fn[1], fn[2]) / 2; if (area < 1e-9f) continue;
-            // the way out is where the corners' own directions say
-            float out = 0; for (int j = 0; j < 3; j++) out += fn[j] * (v[a + 3 + j] + v[c + 3 + j] + v[d + 3 + j]); float sg = out < 0 ? -1 : 1; for (int j = 0; j < 3; j++) fns[i * 3 + j] = fn[j] / area / 2 * sg;
-            float w1 = width * dir[k * 5 + 3]; carry += area * dir[k * 5 + 4] * cover / (w1 * w1 * 4.4f); int m = (int) carry; carry -= m;
-            for (int j = 0; j < m; j++) {
-                if ((ns + 1) * ss > s.length) s = Arrays.copyOf(s, s.length * 2); int q = ns++ * ss; float p1 = r.nextFloat(), p2 = r.nextFloat(); if (p1 + p2 > 1) { p1 = 1 - p1; p2 = 1 - p2; } float p0 = 1 - p1 - p2;
-                for (int x = 0; x < 6; x++) s[q + x] = v[a + x] * p0 + v[c + x] * p1 + v[d + x] * p2; V.unit(s, q + 3); float dn = V.dot(dir, k * 5, s, q + 3); for (int x = 0; x < 3; x++) s[q + 6 + x] = dir[k * 5 + x] - s[q + 3 + x] * dn; if (V.len(s[q + 6], s[q + 7], s[q + 8]) < 1e-4f) { s[q + 6] = e[0]; s[q + 7] = e[1]; s[q + 8] = e[2]; } V.unit(s, q + 6);
-                s[q + 9] = v[a + 6]; s[q + 10] = 200 + 200 * 256 + 200 * 65536; s[q + 11] = dir[k * 5 + 3]; if (bones) { s[q + 13] = v[a + 7]; s[q + 14] = v[a + 8]; s[q + 15] = 1 - v[a + 8]; }
-            }
-            if (line[k]) for (int j = 0; j < 3; j++) { long x = key(t[k * 3 + j]), y = key(t[k * 3 + (j + 1) % 3]); long id = x < y ? x * 31 + y : y * 31 + x; int[] z = edge.get(id); if (z == null) edge.put(id, new int[]{t[k * 3 + j], t[k * 3 + (j + 1) % 3], i, -1}); else if (z[3] < 0) z[3] = i; }
-        }
-        // in no order, and numbered so that the first ones alone still cover everything
-        for (int i = ns - 1; i > 0; i--) { int j = r.nextInt(i + 1); for (int x = 0; x < ss; x++) { float h = s[i * ss + x]; s[i * ss + x] = s[j * ss + x]; s[j * ss + x] = h; } }
-        for (int i = 0; i < ns; i++) s[i * ss + 12] = (i + .5f) / ns;
-        b.strokes = Arrays.copyOf(s, Math.max(1, ns) * ss); b.nStrokes = ns;
-        int es = bones ? 17 : 13; b.edges = new float[Math.max(1, edge.size()) * es]; int ne = 0;
-        for (int[] z : edge.values()) {
-            int q = ne * es; float[] E = b.edges; for (int x = 0; x < 3; x++) { E[q + x] = v[z[0] * K + x]; E[q + 3 + x] = v[z[1] * K + x]; E[q + 6 + x] = fns[z[2] * 3 + x]; E[q + 9 + x] = z[3] >= 0 ? fns[z[3] * 3 + x] : -fns[z[2] * 3 + x]; }
-            if (z[3] >= 0 && V.dot(E, q + 6, E, q + 9) > .995f) continue;       // flat across: never an edge
-            if (bones) { E[q + 13] = v[z[0] * K + 7]; E[q + 14] = v[z[0] * K + 8]; E[q + 15] = 1 - v[z[0] * K + 8]; } ne++;
-        }
-        b.nEdges = ne; b.edges = Arrays.copyOf(b.edges, Math.max(1, ne) * es); return b;
+        return b;
     }
-    private long key(int c) { long x = Math.round(v[c * K] * 200), y = Math.round(v[c * K + 1] * 200), z = Math.round(v[c * K + 2] * 200); return x * 73856093L ^ y * 19349663L * 7 ^ z * 83492791L * 13; }
 }
