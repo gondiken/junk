@@ -9,6 +9,8 @@ import java.util.*;
 /** Looks closely at moments that Bones complained about. Usage: Spot out.png attack:man:step[:angle] ... ; each from ahead of whoever it is, a little before, at and a little after. */
 final class Spot {
     private static final int W = Integer.getInteger("w", 260), H = Integer.getInteger("h", 300), APART = Integer.getInteger("apart", 8), COUNT = Integer.getInteger("count", 3);
+    /** The attacks of Skins instead of those of Bones. */
+    private static final boolean SKIN = Boolean.getBoolean("skin");
 
     public static void main(String[] a) throws Exception {
         List<Move> all = Bones.moves();
@@ -21,7 +23,7 @@ final class Spot {
         for (int e = 1; e < a.length; e++) {
             String[] p = a[e].split(":");
             int who = Integer.parseInt(p[1]), step = Integer.parseInt(p[2]), done = 0;
-            Reel r = Bones.attack(all, Integer.parseInt(p[0]), null);
+            Reel r = SKIN ? Skins.film(all, Integer.parseInt(p[0])) : Bones.attack(all, Integer.parseInt(p[0]), null);
             int n = r.who.length;
             Look[] l = new Look[n]; Motion[] q = new Motion[n]; Body[] shapes = new Body[n]; float[] tall = new float[n], falls = new float[n], arms = new float[3]; float[][] bones = new float[n][];
             for (int i = 0; i < n; i++) {
@@ -29,17 +31,17 @@ final class Spot {
                 l[i] = m.ours ? new Look(0xF0C4A0, 0x2A1E1C, i % 5, 0xD9483B, 0xFFF6E3, Look.BAND, 0x22385A, 0xFFF6E3, 0x3A2F33, 0xF1E4C8) : new Look(0xC98F62, 0x6B4030, i % 5, m.keeper ? 0xF3CF4F : 0x3E7CB1, 0xF6F1E2, 3, 0xF6F1E2, 0x3E7CB1, 0x222222, 0xF1E4C8);
                 l[i].number(i * 3 + 7).who(i * 7, false);
                 if (m.keeper) l[i].keeper();
-                shapes[i] = Body.of(i % 3 == 1); tall[i] = 1; q[i] = new Motion(shapes[i], 1, i); bones[i] = q[i].out;
+                shapes[i] = Body.of(SKIN ? i % 2 == 1 : i % 3 == 1); tall[i] = 1; q[i] = new Motion(shapes[i], 1, i); bones[i] = q[i].out;
             }
             Flesh flesh = new Flesh(shapes, tall);
             o.cam.size(W, H);
             for (int i = 0; i < r.n && done < COUNT; i++) {
                 o.begin(1 / 60f);
-                for (int k = 0; k < n; k++) q[k].step(r.who[k], i, r.acts, k, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2));
+                for (int k = 0; k < n; k++) if (SKIN) Skins.step(q[k], r, k, i); else { q[k].sees(r, i, k); q[k].step(r.who[k], i, r.acts, k, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); }
                 for (int k = 0; k < n; k++) falls[k] = q[k].fall;
                 flesh.step(bones, falls);
                 int has = r.held(i);
-                if (has >= 0) { flesh.arms(has, bones[has], arms); r.carried(i, arms[0], arms[1], arms[2]); }
+                flesh.carry(r, i, bones);
                 if (i != step + (done - COUNT / 2) * APART) continue;
                 float an = (p.length > 3 ? Float.parseFloat(p[3]) : 2.6f) - r.who[who].face(step), far = Float.parseFloat(System.getProperty("far", "3.1")), tx = bones[who][3 + Body.PELVIS * 12], tz = bones[who][11 + Body.PELVIS * 12];
                 o.cam.tanV = 0.40f; o.cam.y = 1.25f; o.cam.pitch = -0.12f;

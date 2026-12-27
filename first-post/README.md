@@ -18,7 +18,7 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
 - A lost ball is not the end: defenders clear it when they are pressed and pass it when they are not, keepers punt or throw it out, and when it
   falls to your side the attack goes on (`core/src/far/sim/Field.java`, from `spill`).
 - Every story match has a score and a minute; giving the ball away can end in a goal at the other end.
-- Offside counts. An orange line shows where it lies while you draw, a pennant marks whoever is beyond it, and a linesman runs along; after an offside
+- Offside counts, judged from the picture in which the pass is drawn (`Field.call`). An orange line shows where it lies, a pennant on their head and a ring mark whoever is beyond it, and a linesman runs along; after an offside
   pass the game goes back to the moment it was played and looks along the line.
 - Players choose how to touch the ball (`core/src/far/sim/Touch.java`): fourteen places on either foot, from the laces over the inside and the
   outside to the heel and the sole, picked by where they are heading, where the ball is to go, how far, how high, with what bend and who is near.
@@ -32,6 +32,11 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
   so hard (`Man.weigh`).
 - Forwards play to the offside line (`Field.mate`): they wait a step on their own side of it, check back, and burst past it as the pass is hit. They see the
   line move a moment late, so defenders who step up together can still catch them. Defenders hold one line, as high as real ones do for that place of the ball (`Field.stands`).
+- A line from the ball says where; tapping the ball first says how: one tap and the next touch goes through the air (the ribbon stands up in an arch),
+  one more and it stays on the ground. Untouched, whoever strikes it chooses (`Field.choose`).
+- The ball is out when all of it is over all of the painted line, decided in one place (`Ball.out`) for every way it can get there. Nobody stands nearer than
+  9.15 m to a free kick or a corner, nobody takes one to themselves, and offside is judged afresh at every touch.
+- Two people on their way into each other step round (`Field.apart`). A wall jumps at a shot and breaks up at a pass.
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
   Open Dynamics Engine, so people push past, stumble and jostle instead of going through each other. Keepers in a dive and defenders in a slide are
@@ -55,6 +60,8 @@ key is not in this repository.
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
     `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end, limbs held as no real person holds them and balls played by nobody, `far.desktop.Teams` sets where our forwards and defenders stand beside two real matches, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
     `far.desktop.Passes` draws passes as a finger would and fails when the player a pass was promised to does not play it, or when a ball bends in a way the foot that struck it could not,
+    `far.desktop.Referee` watches attacks with the laws of the game in hand: written from the laws, with its own measurements of the pitch, sharing no code with the rules it judges,
+    `far.desktop.Skins` measures how far skin is stretched at every neck, shoulder, elbow, hip and knee, `far.desktop.Through` counts people who run through each other, `far.desktop.Handball` counts balls that lie in an arm or sink into a body,
     `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - A pass with more bow than grass allows, or one swung in from the wing, is lifted and curls (`Field.cross`). A ball in the air near goal

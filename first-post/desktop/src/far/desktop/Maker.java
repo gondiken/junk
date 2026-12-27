@@ -99,7 +99,7 @@ final class Maker {
                 break;
             }
             case CORNER:
-                a(s * 28.6f, 0.6f, 1);
+                a(s * 29.4f, 0.6f, 1);
                 a(s * u(0, 5), u(12, 16), 1, s * u(1, 4), u(4.5f, 7));
                 a(-s * u(0, 6), u(13, 18), 1, -s * u(1, 5), u(5, 8));
                 a(-s * u(5, 9), u(12, 16), 1, -s * u(4, 7), u(4, 6));
@@ -174,7 +174,7 @@ final class Maker {
         // Through the text form, so the solver sees exactly what the game will load.
         Move m = new Move(Move.text(g));
         // The build-up has to come off, all of it.
-        return m.ready.touches == passes && m.ready.holder == decider && (dead || m.ready.clock > 50) ? m : null;
+        return m.opens && m.ready.touches == passes && m.ready.holder == decider && (dead || m.ready.clock > 50) ? m : null;
     }
 
     private int passes, decider;

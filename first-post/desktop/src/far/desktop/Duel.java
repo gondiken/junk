@@ -31,8 +31,9 @@ final class Duel {
                 Man m = f.men[i];
                 if (by[i] || i == f.striker() || i == f.who && f.step > f.when - 6) continue;
                 float d = (float) Math.hypot(m.x - f.ballX, m.z - f.ballZ);
+                // Past the head there is less to pass by than past the shoulders: a ball and half a head.
                 boolean low = f.ballY < 0.6f;
-                if (f.ballY > 1.85f || d > (low ? t < 14 || m.beaten() || m.ours ? 0.33f : 0.42f : 0.30f) || m.keeper) continue;
+                if (f.ballY > 1.85f || d > (low ? t < 14 || m.beaten() || m.ours ? 0.33f : 0.42f : f.ballY > 1.6f ? 0.24f : 0.30f) || m.keeper) continue;
                 by[i] = true;
                 int c = m.ours ? low ? 6 : 7 : m.beaten() ? 4 : low ? t < 12 ? 0 : 1 : t < 12 ? 2 : 3;
                 near[c]++;

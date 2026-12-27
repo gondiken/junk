@@ -169,15 +169,26 @@ final class Gear {
 
     static int away(Save s, int island) {
         int c = AWAY[island][0], k = kit(s).shirt;
-        if (apart(c, k) > 150) return c;
-        int l = (k >> 16 & 255) + (k >> 8 & 255) + (k & 255);
-        return l > 380 ? 0x2C3350 : 0xF4EFE2;
+        // From across the pitch only a wide difference tells two sides apart: pink is red there. Otherwise they wear their other shirt.
+        if (apart(c, k) > 250) return c;
+        return apart(0x2C3350, k) > apart(0xF4EFE2, k) ? 0x2C3350 : 0xF4EFE2;
     }
 
+    /** The first of two colours if it can be told from one, or else the second, or else the darker or the paler of the two there always are. */
+    private static int unlike(int from, int a, int b) {
+        if (apart(a, from) > 230) return a;
+        if (apart(b, from) > 230) return b;
+        return apart(0x2C3350, from) > apart(0xF4EFE2, from) ? 0x2C3350 : 0xF4EFE2;
+    }
+
+    /** The second colour of the shirt they wear. */
+    static int trim(Save s, int island) { return away(s, island) == 0xF4EFE2 ? 0x2C3350 : AWAY[island][1]; }
+
     static Look rival(Save s, int island, int i, boolean keeper) {
-        int c = away(s, island), t = AWAY[island][1];
+        int c = away(s, island), t = trim(s, island);
         if (keeper) { int g = 0, best = -1; for (int q : new int[]{0xE8C93F, 0x7B4FA0, 0xE8743A, 0x3FA7A0}) { int far = Math.min(Math.min(apart(q, c), apart(q, Island.TINT[island])), Math.min(apart(q, kit(s).shirt), apart(q, kit(s).second) + 60)) + (q == 0xE8C93F && island != 3 ? 40 : 0); if (far > best) { best = far; g = q; } } return new Look(SKIN[(island * 2 + 3) % 7], HAIR[(island + 1) % 7], (island * 3 + 4) % 6, g, 0x22222C, Look.PLAIN, 0x22222C, g, 0x22222C, 0xFFFFFF).number(1).who(island * 3 + 2, island % 3 == 1).keeper(); }
-        Look l = new Look(SKIN[(i * 2 + island) % 7], HAIR[(i * 3 + island) % 7], new int[]{4, 0, 3, 5, 1, 2}[(i + island) % 6], c, t, AWAY[island][2], t, c, 0x26232C, t).number(new int[]{5, 4, 6, 3, 2, 8}[i % 6]);
+        // Legs are half of what is seen of anybody: those are told apart as well.
+        Look l = new Look(SKIN[(i * 2 + island) % 7], HAIR[(i * 3 + island) % 7], new int[]{4, 0, 3, 5, 1, 2}[(i + island) % 6], c, t, AWAY[island][2], unlike(kit(s).shorts, t, c), unlike(kit(s).socks, c, t), 0x26232C, t).number(new int[]{5, 4, 6, 3, 2, 8}[i % 6]);
         l.who(i * 5 + island * 3 + 9, l.style == Look.LONG || l.style == Look.BUN);
         l.beard = (i + island) % 4 == 1 && !l.her;
         return l;

@@ -48,7 +48,7 @@ public final class Limits {
                 return kind == ANKLE ? over(at[0], -70, 38, at[1], -40, 50, at[2], -40, 40) : over(at[0], -50, 80, at[1], -20, 20, at[2], -20, 20);
             case NECK: case BACK:
                 at[0] = asin(-q[5]); at[1] = atan(-q[2], q[8]); at[2] = atan(q[3], q[4]);
-                return kind == NECK ? over(at[0], -75, 75, at[1], -90, 90, at[2], -55, 55) : over(at[0], -100, 45, at[1], -65, 65, at[2], -50, 50);
+                return kind == NECK ? over(at[0], -50, 50, at[1], -75, 75, at[2], -42, 42) : over(at[0], -100, 45, at[1], -65, 65, at[2], -50, 50);
             case KNEE: case ELBOW: {
                 // Seen along the hinge: how far bent, how far to the side of the hinge, and how far wrung.
                 float[] a = hinge(up), c = hinge(low);
@@ -132,6 +132,7 @@ public final class Limits {
     /** Brings every joint that is past its end back to it, limb by limb from the trunk outwards, and takes arms and legs out of the body. */
     public void hold(float[] m) {
         changed = 0;
+        for (int s = 0; s < 2; s++) for (int j = 0; j < LIMBS.length; j++) seat(m, j == 0 ? Body.PELVIS : LIMBS[j] - 1 + s * L, LIMBS[j] + s * L);
         free(m, Body.CHEST, Body.PELVIS, 1, BACK);
         free(m, Body.HEAD, Body.CHEST, 1, NECK);
         for (int s = 0; s < 2; s++) {
@@ -144,6 +145,49 @@ public final class Limits {
             for (int s = 0; s < 2; s++) { aim(m, s, SHOULDER); aim(m, s, HIP); hinged(m, s, ELBOW); }
         }
         for (int s = 0; s < 2; s++) wrist(m, s);
+        neck(m);
+    }
+
+    private static final int[] LIMBS = {Body.THIGH, Body.SHIN, Body.FOOT, Body.UARM, Body.FARM, Body.HAND};
+    /** As far as a joint may come apart, in metres: less than anybody can see. */
+    private static final float LOOSE = 0.02f;
+
+    /** A limb knocked out of its joint goes back into it, with all that hangs on it. */
+    private void seat(float[] m, int up, int low) {
+        float g = gap(m, up, low);
+        if (g <= LOOSE) return;
+        changed = Math.max(changed, g * 100);
+        float[] r = b.rest[low];
+        spot(m, up, r, p0); spot(m, low, r, p1);
+        float k = 1 - LOOSE / g;
+        for (int j : BELOW[low]) for (int y = 0; y < 3; y++) m[j * 12 + y * 4 + 3] += (p0[y] - p1[y]) * k;
+    }
+
+    /** The feet and the neck, for somebody nothing else has touched. */
+    public void ends(float[] m) { feet(m); free(m, Body.HEAD, Body.CHEST, 1, NECK); neck(m); }
+
+    /** The neck shares out the turn between chest and head, and stands on the one and carries the other. */
+    private void neck(float[] m) {
+        int c = Body.CHEST * 12, h = Body.HEAD * 12, e = Body.NECK * 12;
+        // Halfway between two turns, made square again.
+        for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) n[y * 3 + x] = m[c + y * 4 + x] + m[h + y * 4 + x];
+        float l = (float) Math.sqrt(n[1] * n[1] + n[4] * n[4] + n[7] * n[7]);
+        if (l < 1e-4f) return;
+        n[1] /= l; n[4] /= l; n[7] /= l;
+        float d = n[0] * n[1] + n[3] * n[4] + n[6] * n[7];
+        n[0] -= d * n[1]; n[3] -= d * n[4]; n[6] -= d * n[7];
+        l = (float) Math.sqrt(n[0] * n[0] + n[3] * n[3] + n[6] * n[6]);
+        if (l < 1e-4f) return;
+        n[0] /= l; n[3] /= l; n[6] /= l;
+        n[2] = n[3] * n[7] - n[6] * n[4]; n[5] = n[6] * n[1] - n[0] * n[7]; n[8] = n[0] * n[4] - n[3] * n[1];
+        float[] a = b.rest[Body.NECK], q = b.rest[Body.HEAD];
+        spot(m, Body.CHEST, a, p0);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) m[e + y * 4 + x] = n[y * 3 + x] * k;
+            m[e + y * 4 + 3] = p0[y] - m[e + y * 4] * a[0] - m[e + y * 4 + 1] * a[1] - m[e + y * 4 + 2] * a[2];
+        }
+        spot(m, Body.NECK, q, p0); spot(m, Body.HEAD, q, p1);
+        for (int y = 0; y < 3; y++) m[h + y * 4 + 3] += p0[y] - p1[y];
     }
 
     private void feet(float[] m) {
@@ -163,7 +207,7 @@ public final class Limits {
         if (kind == ANKLE) { a = clip(at[0], -70, 38); b = clip(at[1], -40, 50); c = clip(at[2], -40, 40); }
         else if (kind == TOES) { a = clip(at[0], -50, 80); b = clip(at[1], -20, 20); c = clip(at[2], -20, 20); }
         else if (kind == BACK) { a = clip(at[0], -100, 45); b = clip(at[1], -65, 65); c = clip(at[2], -50, 50); }
-        else { a = clip(at[0], -75, 75); b = clip(at[1], -90, 90); c = clip(at[2], -55, 55); }
+        else { a = clip(at[0], -50, 50); b = clip(at[1], -75, 75); c = clip(at[2], -42, 42); }
         a *= DEG; b *= -d * DEG; c *= DEG;
         float sa = (float) Math.sin(a), ca = (float) Math.cos(a), sb = (float) Math.sin(b), cb = (float) Math.cos(b), sc = (float) Math.sin(c), cc = (float) Math.cos(c);
         n[0] = cb * cc + sb * sa * sc; n[1] = -cb * sc + sb * sa * cc; n[2] = sb * ca;

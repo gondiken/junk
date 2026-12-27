@@ -55,11 +55,11 @@ final class Scene {
         for (int i = 0, n = 0; n < count && i < r.n; i++) {
             o.begin(1 / 60f);
             float bx = r.ball(i, 0), by = r.ball(i, 1), bz = r.ball(i, 2);
-            for (int k = 0; k < q.length; k++) q[k].step(r.who[k], i, r.acts, k, bx, by, bz);
+            for (int k = 0; k < q.length; k++) { q[k].sees(r, i, k); q[k].step(r.who[k], i, r.acts, k, bx, by, bz); }
             for (int k = 0; k < q.length; k++) falls[k] = q[k].fall;
             flesh.step(bones, falls);
             int has = r.held(i);
-            if (has >= 0) { flesh.arms(has, bones[has], arms); r.carried(i, arms[0], arms[1], arms[2]); bx = r.ball(i, 0); by = r.ball(i, 1); bz = r.ball(i, 2); }
+            flesh.carry(r, i, bones); if (has >= 0) { bx = r.ball(i, 0); by = r.ball(i, 1); bz = r.ball(i, 2); }
             float tx = r.over >= 0 && i > r.over + 20 && r.field.result == Field.GOAL ? r.who[0].x(i) * 0 + r.field.feastX : bx, tz = r.over >= 0 && i > r.over + 20 && r.field.result == Field.GOAL ? r.field.feastZ : bz;
             cx += (tx - cx) * 0.08f; cz += (tz - cz) * 0.08f;
             if (i < first || (i - first) % every != 0) continue;

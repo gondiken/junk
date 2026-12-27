@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * The whole game for somebody who plays by touches and pictures only: Play picture.jpg [save file]. Reads a command a line: "tap x y", "drag x y x y ..." (one stroke through these places),
- * "hold x y seconds", "wait seconds", "back", in pixels of the picture it writes, whose big part is the screen. After each one the picture shows six moments: the last is how things stand. Time stops in between.
+ * "press x y x y ..." (the same, but resting a moment before it moves), "hold x y seconds", "wait seconds", "back", in pixels of the picture it writes, whose big part is the screen. After each one the picture shows six moments: the last is how things stand. Time stops in between.
  */
 public final class Play {
     private static final int W = 1000, H = 450, TOP = 304;
@@ -60,8 +60,9 @@ public final class Play {
             pass(p[2]);
             app.touch(App.UP, 1, p[0], p[1], now);
             pass(.3f);
-        } else if (w[0].equals("drag")) {
+        } else if (w[0].equals("drag") || w[0].equals("press")) {
             app.touch(App.DOWN, 1, p[0], p[1], now);
+            if (w[0].equals("press")) pass(.35f);
             for (int i = 0; i + 3 < p.length; i += 2) {
                 int n = Math.max(2, (int) (Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]) / 12));
                 for (int k = 1; k <= n; k++) {

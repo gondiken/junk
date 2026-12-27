@@ -109,12 +109,12 @@ final class Bones {
         // How near the ball has been to anybody in the last few steps.
         float[] near = new float[r.n];
         for (int i = 0; i < r.n; i++) {
-            for (int w = 0; w < n; w++) { o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); fall[w] = o[w].fall; }
+            for (int w = 0; w < n; w++) { o[w].sees(r, i, w); o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); fall[w] = o[w].fall; }
             if (dbg) for (Act c : r.acts) if (c.kind == Act.KICK && c.touch != null && c.touch.form == 0 && Math.abs(c.at - i) <= 2 && c.man >= 0) System.out.printf("PRE step %d act %d man %d before %.2f", i, c.at, c.man, f.from(c.man, b[c.man], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R);
             f.step(b, fall);
             if (dbg) for (Act c : r.acts) if (c.kind == Act.KICK && c.touch != null && c.touch.form == 0 && Math.abs(c.at - i) <= 2 && c.man >= 0) System.out.printf(" after %.2f; act ball %.2f %.2f ball %.2f %.2f%n", f.from(c.man, b[c.man], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R, c.x, c.z, r.ball(i, 0), r.ball(i, 2));
             int has = r.held(i);
-            if (has >= 0) { f.arms(has, b[has], arms); r.carried(i, arms[0], arms[1], arms[2]); }
+            f.carry(r, i, b);
             near[i] = 9;
             for (int w = 0; w < n; w++) {
                 if (Math.hypot(r.who[w].x(i) - r.ball(i, 0), r.who[w].z(i) - r.ball(i, 2)) < 2.6) near[i] = Math.min(near[i], f.from(w, b[w], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R);

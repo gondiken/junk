@@ -4,7 +4,7 @@ package chalk.sim;
 public final class Path {
     public static final int GROUND = 0, LEDGE = 1, LINE = 2, BLOCK = 3, NOTE = 4, MOVER = 5; public static final int WHITE = 0, PINK = 1, BLUE = 2, YELLOW = 3;
     public float[] x, y, s; public int n, kind, col, id; public boolean dead, mine; /** Being drawn at the moment. */ public boolean live; public float born; /** How wet, 0..1. */ public float[] wet;
-    /** Movers and notes: where they rest, how they swing. */ public float hx, hy, ax, ay, every, at, sink; public float vx, vy; public boolean trod; /** Trembles when just struck. */ public float ring;
+    /** Movers and notes: where they rest, how they swing. */ public float hx, hy, ax, ay, every, at, sink; public float vx, vy; public boolean trod; /** How long a note has been right down with her on it. */ public float low; /** Trembles when just struck. */ public float ring;
     public Path(int kind, int col, float... p) { this.kind = kind; this.col = col; int m = p.length / 2; x = new float[Math.max(4, m)]; y = new float[x.length]; s = new float[x.length]; for (int i = 0; i < m; i++) add(p[i * 2], p[i * 2 + 1]); if (m > 0) { hx = x[0]; hy = y[0]; } }
     public void add(float a, float b) { if (n == x.length) { x = java.util.Arrays.copyOf(x, n * 2); y = java.util.Arrays.copyOf(y, n * 2); s = java.util.Arrays.copyOf(s, n * 2); if (wet != null) wet = java.util.Arrays.copyOf(wet, n * 2); } x[n] = a; y[n] = b; s[n] = n == 0 ? 0 : s[n - 1] + (float) Math.sqrt((a - x[n - 1]) * (a - x[n - 1]) + (b - y[n - 1]) * (b - y[n - 1])); n++; }
     public float len() { return n == 0 ? 0 : s[n - 1]; }
@@ -29,5 +29,7 @@ public final class Path {
     public void shift(float dx, float dy) { for (int i = 0; i < n; i++) { x[i] += dx; y[i] += dy; } }
     /** How far a swinging one will have moved in t seconds. */
     public float swing(float now, float t) { return kind != MOVER ? 0 : (float) (Math.sin((now + t + at) * 6.2831853f / every) - Math.sin((now + at) * 6.2831853f / every)); }
+    /** How far a note that nobody stands on will have risen in t seconds. */
+    public float lift(float t) { return kind != NOTE ? 0 : Math.min(hy - y[0], 1.2f * t); }
     public boolean walk() { return !dead && n > 1; }
 }
