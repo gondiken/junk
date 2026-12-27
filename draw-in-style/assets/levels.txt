@@ -2,6 +2,7 @@
 # ------------------------------------------------------------------ 1. Long ago: white chalk
 level 11 First line
 len 68
+par 20
 hair 5
 g 0 0 15 0 18 .4
 g 22.4 .4 29 0 38 0
@@ -37,6 +38,7 @@ play wait 1.2
 play go 65 0
 level 12 Bone hound
 len 86
+par 15
 hair 7
 g 0 0 34 0
 g 39 0 56 0
@@ -50,7 +52,7 @@ green 59.5 6.4
 green 36.5 -.2
 mark 32.5 0
 mark 58 2.4
-hint 12 rub 22 .6 24 .6 Rub its legs
+hint 9 rub 22 .6 24 .6 Rub its legs
 hint 40 draw 45 .1 45.6 2.6 Draw a wall
 play go 11 0
 play wait .4
@@ -73,6 +75,7 @@ play foe hound body
 play go 83 0
 level 13 Run
 len 114
+par 28
 hair 17
 chase 5.1
 g 0 0 20 0
@@ -105,6 +108,7 @@ play foe hound hfu
 play go 111 0
 level 14 Stepping lines
 len 83
+par 18
 hair 6.5
 g 0 0 14 0
 g 21.5 0 30 0
@@ -143,6 +147,7 @@ play go 73 0
 play go 80 0
 level 15 Beaks from above
 len 88
+par 29
 hair 8
 g 0 0 26 0
 g 32 0 44 0
@@ -185,6 +190,7 @@ play go 69 0
 play go 85 0
 level 16 The wet sponge
 len 88
+par 26
 hair 14
 g 0 0 20 0
 g 28 0 44 0
@@ -230,6 +236,7 @@ hint 0 draw 13 .1 13.4 3.6 Draw a wall
 # ------------------------------------------------------------------ 2. Music: pink springs
 level 21 Bouncy pink
 len 69
+par 4
 hair 5
 g 0 0 20 0
 g 20 3.4 28 3.4
@@ -266,6 +273,7 @@ play go 60 0
 play go 66 0
 level 22 Sinking notes
 len 96
+par 4
 hair 5 2.5
 g 0 0 12 0
 note 14 .4 2.6 2.6
@@ -303,6 +311,7 @@ play go 89 0
 play go 93 0
 level 23 Tick, tock
 len 87
+par 5
 hair 7 1.5
 g 0 0 24 0
 g 30.2 0 48 0
@@ -334,6 +343,7 @@ play till 70
 play go 84 0
 level 24 Angry birds of ink
 len 96
+par 11
 hair 7 5
 g 0 0 22 0
 g 27 0 45 0
@@ -372,6 +382,7 @@ play foe hound body
 play go 93 0
 level 25 The fast song
 len 117
+par 20
 hair 10 5
 chase 5.2
 g 0 0 16 0
@@ -413,7 +424,8 @@ play draw 98.4 2.1 107.6 .1
 play go 114 0
 level 26 The tall staff
 len 60
-hair 6 2.5
+par 12
+hair 8 2.5
 g 1 0 59 0
 block 0 -1 1 26
 block 59 -1 60 26
@@ -466,6 +478,7 @@ boss piano 32 0 6 44
 # ------------------------------------------------------------------ 3. Weather: blue rushes
 level 31 Blue wind
 len 99
+par 13
 hair 6
 g 0 0 22 0
 g 34.5 0 48 0
@@ -496,6 +509,7 @@ play go 77 3
 play go 96 0
 level 32 Rain rubs out
 len 93
+par 27
 hair 12.5 0 4
 g 0 0 18 0
 g 27 0 38 0
@@ -538,6 +552,7 @@ play go 85 0
 play go 90 0
 level 33 Up on the wind
 len 90
+par 10
 hair 5 0 5
 g 0 0 14 0
 g 20 0 28.5 0
@@ -575,6 +590,7 @@ play go 83 0
 play go 87 0
 level 34 Ferry and flood
 len 106
+par 4
 hair 6 2 2
 g 0 0 14 0
 mover 17.5 .4 3 2 0 5
@@ -607,6 +623,7 @@ play foe hound body
 play go 103 0
 level 35 Storm front
 len 123
+par 39
 hair 11.5 2 5
 chase 5.4
 g 0 0 18 0
@@ -643,6 +660,7 @@ play draw 103.4 .1 111.4 .1
 play go 120 0
 level 36 The weather house
 len 72
+par 32
 hair 10 2.4 3.4
 g 1 0 71 0
 block 0 -1 1 26
@@ -703,6 +721,7 @@ boss whale 43 0 4 58
 # ------------------------------------------------------------------ 4. Stars: yellow lures and lights
 level 41 Little lights
 len 98
+par 23
 dark
 hair 5.5
 line 3 6 2.6 7 1.8 8 2.6 9 1.8 10 2.6 11 1.8
@@ -749,6 +768,7 @@ play foe hound body
 play go 95 0
 level 42 Join the dots
 len 97
+par 4
 dark
 hair 10.5 0 0 3
 g 0 0 26 0
@@ -788,6 +808,7 @@ play trace 75 2.6 77 5 80 5.4 82 3
 play go 94 0
 level 43 Out for a walk
 len 106
+par 32
 dark
 hair 5.5 0 0 5
 g 0 0 26 0
@@ -828,6 +849,7 @@ play foe hound body
 play go 103 3.4
 level 44 Night clockwork
 len 109
+par 4
 dark
 hair 7.5 3 4 3
 g 0 0 22 0
@@ -866,6 +888,7 @@ play till 97
 play go 106 0
 level 45 Few chalks, many stars
 len 104
+par 18
 dark
 hair 10.5 0 0 2
 g 0 0 104 0
@@ -909,6 +932,7 @@ play foe hound body
 play go 101 0
 level 46 Lights out
 len 134
+par 39
 dark
 hair 10.5 3 4 4
 chase 5
@@ -960,6 +984,7 @@ boss scorp 34 0 6 48
 # ------------------------------------------------------------------ 5. Numbers: all colours, and compasses that stab
 level 51 Sharp points
 len 98
+par 28
 hair 10 3 3 3
 g 0 0 28 0
 g 36 0 56 0
@@ -993,6 +1018,7 @@ play foe divider hinge
 play go 95 0
 level 52 Sums
 len 106
+par 16
 hair 11.5 2 2 2
 g 0 0 24 0
 g 32 0 72 0
@@ -1033,6 +1059,7 @@ play trace 86 3 89 6 92 3 89 1.6 86 3
 play go 103 0
 level 53 Rain on paper
 len 104
+par 26
 hair 11.5 3 3 3
 g 0 0 20 0
 g 32 0 44 0
@@ -1069,6 +1096,7 @@ play foe divider hinge
 play go 101 0
 level 54 The slide rule
 len 112
+par 4
 hair 6 3 4 3
 g 0 0 16 0
 mover 19 .6 3 2 0 4.4
@@ -1104,6 +1132,7 @@ play foe sponge body
 play go 109 3
 level 55 The long sum
 len 84
+par 47
 hair 13.5 3 3 3
 g 1 0 83 0
 block 0 -1 1 28
@@ -1154,6 +1183,7 @@ play draw 48.6 16.1 39.6 18.1
 play go 33 18
 level 56 The bell
 len 146
+par 30
 hair 11 3 5 3
 chase 4.7
 g 0 0 18 0
@@ -1213,6 +1243,7 @@ boss divider 46 0 4 56
 # ------------------------------------------------------------------ 6. The tray, the frame
 level 61 Down the tray
 len 170
+par 26
 hair 11.5 4 4 4
 chase 4.9
 g 0 0 20 0
@@ -1279,7 +1310,7 @@ dots f 0 36.6 6 41 6
 dots f 0 30.4 6 26 6
 dots f 0 31.6 6 36 6
 exit 31 0
-hint 1 trace 21 2.7 21 .6 Draw it bigger
+hint 1 trace 21 2.7 21 .6 Draw the frame
 play go 19 0
 play frame
 play go 31 0

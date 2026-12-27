@@ -33,7 +33,7 @@ public final class World {
             else if (k.equals("mark")) marks.add(new float[]{f[1], f[2]}); else if (k.equals("green")) { Green g = new Green(); g.x = f[1]; g.y = f[2]; greens.add(g); } else if (k.equals("wind")) winds.add(new float[]{f[1], f[2], f[3], f[4], f[5], f[6]});
             else if (k.equals("dots")) { Dots d = new Dots(); d.id = w[1]; d.col = (int) f[2]; float[] p = smooth(Arrays.copyOfRange(f, 3, f.length)); Path q = new Path(Path.LINE, 0, p); int m = Math.max(2, Math.round(q.len() / .7f) + 1); d.p = new float[m * 2]; for (int i = 0; i < m; i++) { float s = q.len() * i / (m - 1); d.p[i * 2] = q.px(s); d.p[i * 2 + 1] = q.py(s); } d.hit = new boolean[m]; d.left = m; d.cost = q.len() * .5f; d.made = q; q.col = d.col; dots.add(d); }
             else if (k.equals("gate")) { Gate g = new Gate(); g.x = f[1]; g.y = f[2]; g.h = f[3]; g.id = w[4]; gates.add(g); } else foes.add(Foe.make(this, k, f, w)); }
-        girl = new Girl(this); nav = new Nav(this); if (l.chase > 0) wipe = l.sx - 11;
+        strikeX = l.sx + 14; girl = new Girl(this); nav = new Nav(this); if (l.chase > 0) wipe = l.sx - 11;
         for (Foe f : foes) { if (!(f instanceof Great)) f.hard *= 1 + .15f * l.land; f.pose(); } }
     public Path add(Path p) { p.id = ++ids; p.born = time; paths.add(p); change++; return p; }
     /** What of a piece of ground lies between two places, or null. */
@@ -74,7 +74,9 @@ public final class World {
     public boolean take(float n, int c) { if (hair[c] < n) return false; hair[c] -= n; return true; }
 
     // ---- the finger
-    public Path now; private float lx, ly; public boolean rubbing; private float rubbed;
+    /** How much line she has drawn in this level. */
+    public float used;
+    public Path now; private float lx, ly; public boolean rubbing; private float rubbed; /** A great one just fell under the finger: this stroke does nothing more. */ public boolean spentStroke;
     /** What a finger starting here would do: 0 draw, 1 rub, 2 trace dots. */
     public int meant(float x, float y) {
         if (dotAt(x, y, .55f) != null) return 2; for (Foe f : foes) { int q = f.ghostAt(x, y); if (q >= 0) return 2; } for (Foe f : foes) if (f.touch(x, y, .3f) >= 0 || f instanceof Great && ((Great) f).lies(x, y)) return 1; if (Math.hypot(x - girl.x, y - girl.y) < .9f) return 0;
@@ -108,17 +110,19 @@ public final class World {
     private boolean beast(float x, float y) { for (Foe f : foes) if (f.touch(x, y, .05f) >= 0) return true; return false; }
     /** Resting a finger here means more than "go there": a creature or a dot is under it. */
     public boolean grabs(float x, float y) { int m = meant(x, y); if (m != 1) return m == 2; for (Foe f : foes) if (f.touch(x, y, .3f) >= 0) return true; return false; }
-    private void turnToRub() { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); float x = p.x[0], y = p.y[0]; settle(x, y); change++; rubStart(x, y); }
+    private boolean ghost(float x, float y) { for (Foe f : foes) if (f.ghostAt(x, y) >= 0) return true; return false; }
+    private void turnToRub() { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); used -= p.len(); float x = p.x[0], y = p.y[0]; settle(x, y); change++; rubStart(x, y); }
     /** On with the line. The chalk comes out of her hair as it goes. */
     public void drawTo(float x, float y) {
         if (now == null || now.dead) return; float d = (float) Math.hypot(x - lx, y - ly); if (d < .18f) return; int k = (int) (d / .18f); float step = d / k; for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; if (hair[now.col] < step + .03f) { say(EMPTY, a, b, 1); drawEnd(); return; } int n = now.n; float before = now.len();
             // A little ironing, so that a shaky finger still leaves a clean line.
-            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; if (follows(a, b) || now.len() < 1.3f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
+            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; used += now.len() - before; if (now.len() < 3 && (dotAt(a, b, .45f) != null || ghost(a, b))) { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); used -= p.len(); change++; traceStart(a, b); traceTo(x, y); return; } if (follows(a, b) || now.len() < 1.3f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
             say(SCRATCH, a, b, step); } lx = x; ly = y; change++; if (auto && now.len() > 1.2f) girl.follow(now); }
     private static void re(Path p, int from) { for (int i = Math.max(1, from); i < p.n; i++) p.s[i] = p.s[i - 1] + (float) Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]); }
     public void drawEnd() { if (now == null) return; Path p = now; now = null; p.live = false; if (p.len() < .5f) { fly(p.x[0], p.y[0], p.len(), p.col); p.dead = true; settle(p.x[0], p.y[0]); } else if (auto) girl.follow(p); change++; }
-    public void rubStart(float x, float y) { rubbing = true; lx = x; ly = y; rubbed = 0; rubTo(x, y); }
+    public void rubStart(float x, float y) { rubbing = true; spentStroke = false; lx = x; ly = y; rubbed = 0; rubTo(x, y); }
     public void rubTo(float x, float y) {
+        if (spentStroke) return;
         float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; rubAt(a, b, d / k); } lx = x; ly = y; }
     private void rubAt(float x, float y, float d) {
         boolean any = false; for (int i = foes.size() - 1; i >= 0; i--) if (foes.get(i).rub(x, y, d)) { any = true; break; }

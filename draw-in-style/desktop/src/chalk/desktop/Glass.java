@@ -33,7 +33,7 @@ public final class Glass {
                 was = bot.now;
                 System.out.printf("  %5.1f %-34s at %.1f %.1f hair %s hits %d falls %d%n", bot.real, was, w.girl.x, w.girl.y, Arrays.toString(w.hair), w.hits, w.falls);
             }
-            System.out.println(l.id + " " + (w.done ? "ok" : "FAIL " + bot.fail) + " " + Math.round(bot.real) + "s " + bot.outside);
+            System.out.println(l.id + " " + (w.done ? "ok" : "FAIL " + bot.fail) + " " + Math.round(bot.real) + "s used " + Math.round(w.used * 10) / 10f + " " + bot.outside);
         }
     }
 }
