@@ -87,8 +87,8 @@ def pits(D, scale=20, deep=.012):
 # ---- heads: radius 1.3 or so, looking towards -y; the game knows where eyes and mouth go -------------------------------
 
 
-def head(name, radius, colour, height=None, gloss=.5, grid=(150, 100), tex=(1024, 512), extra=None):
-    a = Atlas(tex[0] + 8, tex[1] + 8)
+def head(name, radius, colour, height=None, gloss=.5, grid=(150, 100), tex=(1024, 512), room=0):
+    a = Atlas(tex[0] + 8, tex[1] + 8 + room)
     HEADS[name] = a
     m = Mesh('head-' + name, a)
     MESHES.append(m)
@@ -137,12 +137,12 @@ def lemon():
     head('lemon', r, col, lambda D: pits(D, 15, .016) + .03 * noise(D, 5, 3), .5)
 
 
-def simple(name, size, colour, height=None, gloss=.5, bend=None, grid=(120, 80), tex=(1024, 512)):
+def simple(name, size, colour, height=None, gloss=.5, bend=None, grid=(120, 80), tex=(1024, 512), room=0):
     """A head that is a stretched ball, bent by a function of points and directions."""
     def r(D):
         V = D * A(size, float)
         return V if bend is None else bend(V, D)
-    head(name, r, colour, height, gloss, grid, tex)
+    return head(name, r, colour, height, gloss, grid, tex, room)
 
 
 def angle(D):
@@ -211,7 +211,7 @@ def pepper():
         V[..., :2] *= (lobes * (1 + .10 * smooth(-.3, .7, z) - .10 * smooth(-.2, -1, z)))[..., None]
         V[..., 2] -= .28 * np.exp(-((1 - z) / .10)) + .10 * np.exp(-((1 + z) / .10)) * -1
         return V
-    simple('pepper', (1.38, 1.22, 1.52), lambda D: ramp([(.2, (.60, .008, .006)), (.75, (.74, .03, .008))], noise(D, 1.6, 3)), lambda D: .05 * noise(D, 1.8, 2), 1, bend)
+    simple('pepper', (1.38, 1.22, 1.52), lambda D: ramp([(.2, (.92, .46, .010)), (.75, (.95, .60, .02))], noise(D, 1.6, 3) - .42 * smooth(.2, 1.0, D[..., 2]) * noise(D, 2.4, 3)) * (1 - .30 * smooth(.6, 1, D[..., 2]) ** 2)[..., None] + A((-.30, .02, .01)) * smooth(-.55, -1, D[..., 2])[..., None], lambda D: .05 * noise(D, 1.8, 2), 1, bend)
 
 
 def broccoli():
@@ -341,22 +341,19 @@ def grape():
 
 
 def dragon():
-    P = []
-    for row in range(5):
-        for k in range(9):
-            t, f = -.75 + row * .40, (k + .5 * (row % 2)) / 9 * TAU
-            P.append((np.cos(f) * np.sqrt(1 - t * t), np.sin(f) * np.sqrt(1 - t * t), t))
-    P = A(P)
-
-    def flap(D):
-        o = np.zeros(D.shape[:-1])
-        for p in P:
-            d = D - p
-            side = np.hypot(d[..., 0], d[..., 1])
-            up = d[..., 2]
-            o = np.maximum(o, smooth(0, .34, .34 - np.hypot(side * 1.25, up * (1.6 if True else 1)) - .25 * np.maximum(up, 0)) * smooth(-.24, .12, up + .1))
-        return o
-    simple('dragon', (1.38, 1.18, 1.55), lambda D: mix((.70, .02, .16), (.45, .62, .12), smooth(.45, .95, flap(D)) * .9) * (.75 + .5 * noise(D, 4, 3))[..., None], lambda D: .20 * flap(D), .6, None, (180, 120))
+    def col(D):
+        c = ramp([(.2, (.60, .010, .13)), (.8, (.80, .035, .22))], noise(D, 3, 4))
+        return mix(c, (.74, .30, .10), .45 * smooth(.62, .8, noise(D, 5, 3)))
+    m = simple('dragon', (1.36, 1.18, 1.50), col, lambda D: .05 * noise(D, 2.5, 3), .6, None, (150, 90), (1024, 512), 136)
+    flap = lambda U, V, P: mix(mix((.78, .03, .20), (.70, .42, .10), smooth(.25, .6, V)), (.16, .42, .05), smooth(.50, .85, V))
+    for row, z, n, l in ((0, -1.12, 7, .50), (1, -.62, 8, .62), (2, -.05, 8, .66), (3, .52, 8, .62), (4, 1.02, 7, .55)):
+        for k in range(n):
+            a = TAU * (k + .5 * (row % 2)) / n + .2
+            x, y = np.cos(a), np.sin(a)
+            if y < -.45 and -1.3 < z < 1.0:                      # the face stays free
+                continue
+            f = np.sqrt(max(.05, 1 - (z / 1.50) ** 2))
+            m.leaf((x * 1.33 * f, y * 1.15 * f, z), (x * .95, y * .5, .55 + .35 * row / 4), (x * .35, -1, .25), l, .25, flap, -.25, .02, grid=(7, 10), tex=(48, 96), share='flap%d' % (k % 3), gloss=.6, swing=.25)
 
 
 # ---- eyes ---------------------------------------------------------------------------------------------------------------
@@ -433,8 +430,8 @@ def noses():
                                  lambda D: -.028 * np.exp(-(seeds(D) / .22) ** 2) + .018 * np.exp(-(seeds(D) / .10) ** 2), grid=(52, 36), tex=(256, 160), gloss=.85, rot=turn(.35))
     mesh('nose-pear').lathe(PE, PEAR, bumps(9, .02), wob=.02, tex=(128, 128), gloss=.45, size=.20, rot=turn(-.30))
     m = mesh('nose-chili')
-    m.lathe(CA, CHILI, wob=.05, grid=(20, 28), tex=(16, 32), gloss=1, size=.14, rot=turn(-1.2), at=(0, -.02, .05), squash=(1, 1, 1.15))
-    m.tube([(0, .1, .08), (0, .02, .17), (.05, .06, .30)], [.10, .05, .04], GCHILI, grid=(10, 8), tex=(16, 16), gloss=.6)
+    m.lathe(CA, CHILI, wob=.05, grid=(20, 28), tex=(16, 32), gloss=1, size=.185, rot=turn(-1.2), at=(0, -.02, .05), squash=(1, 1, 1.15))
+    m.tube([(0, .1, .09), (0, .02, .22), (.05, .06, .38)], [.13, .06, .05], GCHILI, grid=(10, 8), tex=(16, 16), gloss=.6)
     mesh('nose-garlic').lathe(GA, GARLIC, bumps(5, .05, (4, 4, .4)), ribs=7, deep=.12, grid=(48, 26), tex=(160, 96), gloss=.4, size=.31, rot=turn(.25))
     m = mesh('nose-carrot')
     ring = lambda U, V, P: -.05 * smooth(.75, 1, np.sin(V * 60 + 3 * noise(P, 2, 2)))
@@ -445,7 +442,7 @@ def noses():
     for k in range(11):
         a, d = k * 2.4, .10 + .09 * k ** .55
         x, z = np.cos(a) * d, np.sin(a) * d
-        m.blob(lambda D: D * A((.040, .020, .040)) * r.uniform(.9, 1.4), of(WHITE), grid=(12, 8), tex=(8, 8), gloss=.4, at=(x, -.245 + 1.15 * d * d, z))
+        m.blob(lambda D: D * A((.040, .020, .040)) * r.uniform(.9, 1.4), of(WHITE), grid=(12, 8), tex=(8, 8), gloss=.4, at=(x, -.250 + .74 * d * d + 3.2 * d ** 4, z))
 
 
 # ---- cheeks ---------------------------------------------------------------------------------------------------------------
@@ -550,20 +547,20 @@ def hair():
     m = mesh('hair-grapes')
     r3 = np.random.default_rng(3)
     P = []
-    for _ in range(9000):
-        a, e = r3.uniform(-1.9, 1.9), r3.uniform(-.9, .5)
-        p = A((np.sin(a) * 1.02, -.55 * np.cos(e) * abs(np.cos(a * .6)) - .05, .02 + .62 * np.cos(a) - .10 * e * 2))
-        if all(np.linalg.norm(p - q) > .27 for q in P):
+    for _ in range(14000):
+        a, t = r3.uniform(-1.75, 1.75), r3.uniform(0, 1)     # round the head from ear to ear, from the brow over the top
+        p = A((np.sin(a) * (1.06 - .42 * t), -.72 * np.cos(a * .8) * (1 - t) - .02, -.30 + .52 * np.cos(a) + .44 * t + .10 * np.sin(a * 9)))
+        if all(np.linalg.norm(p - q) > .25 for q in P):
             P.append(p)
     for i, p in enumerate(P):
-        m.blob(lambda D: D * .165, of(skin([(.09, .012, .07), (.18, .02, .13), (.26, .12, .28)], 2)), grid=(16, 11), tex=(32, 24), gloss=.8, at=p, share='grape%d' % (i % 3), sway=lambda U, V: U * 0 + .3 + .02 * (i % 9))
-    for i, p in enumerate(((-.2, -.1, .72), (.25, -.05, .75))):
+        m.blob(lambda D: D * (.155 + .02 * (i % 3)), of(skin([(.09, .012, .07), (.18, .02, .13), (.26, .12, .28)], 2)), grid=(16, 11), tex=(32, 24), gloss=.8, at=p, share='grape%d' % (i % 3), sway=lambda U, V: U * 0 + .3 + .02 * (i % 9))
+    for i, p in enumerate(((-.2, -.1, .62), (.25, -.05, .65))):
         m.leaf(p, (-.8 + 1.7 * i, -.3, .8), (0, -1, .4), .62, .30, LEAF, .4, .05, .25, share='leaf0', gloss=.5)
     m = mesh('hair-lettuce')
-    for k in range(26):
+    for k in range(39):
         j = k // 13
-        a = (k % 13 - 6) / 6 * 1.75 + .1 * j
-        m.leaf((np.sin(a) * .55, -.10 - .28 * j, -.12 + .30 * np.cos(a)), (np.sin(a) * 1.1, -.25 - .3 * j, np.cos(a) * .9 + .15), (0, -1, .25), .95 - .15 * j, .42, CABB, .55, .11, .10, seed=k * 1.3, share='cabb%d' % (k % 5), grid=(11, 16), gloss=.4)
+        a = (k % 13 - 6) / 6 * (1.75 - .1 * j) + .1 * j
+        m.leaf((np.sin(a) * (.55 - .06 * j), -.10 - .26 * j, -.16 + (.30 - .16 * j) * np.cos(a)), (np.sin(a) * 1.1, -.25 - .42 * j, np.cos(a) * (.9 - .36 * j) + .15), (0, -1, .25), .95 - .15 * j, .42, CABB, .55, .11, .10, seed=k * 1.3, share='cabb%d' % (k % 5), grid=(11, 16), gloss=.4)
     m = mesh('hair-artichoke')
     for row in range(4):
         n = 11 - row * 2
