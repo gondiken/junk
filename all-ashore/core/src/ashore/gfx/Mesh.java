@@ -27,11 +27,18 @@ public final class Mesh {
     public float[] rings;
     public int size() { return nt / 3; }
 
+    private float dent, dents = 1;
+    /** Everything round that is added from now on is dented: how deep, and how many dents to a metre. */
+    public Mesh bump(float deep, float many) { dent = deep; dents = many; return this; }
+    private static float lump(float x, float y, float z) { float i = (float) Math.floor(x), j = (float) Math.floor(y), k = (float) Math.floor(z), u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); float o = 0; for (int a = 0; a < 8; a++) o += V.hash((i + (a & 1)) * 1.37 + (j + (a >> 1 & 1)) * 7.91 + (k + (a >> 2)) * 3.33) * ((a & 1) == 0 ? 1 - u : u) * ((a >> 1 & 1) == 0 ? 1 - v : v) * ((a >> 2) == 0 ? 1 - w : w); return o - .5f; }
     public int vert(float x, float y, float z, float nx, float ny, float nz) {
+        if (dent > 0) { float l = Math.max(1e-5f, V.len(nx, ny, nz)), a = x * dents, b = y * dents, c = z * dents, e = .25f, d = lump(a, b, c), g = dent * dents / e; nx /= l; ny /= l; nz /= l; float gx = (lump(a + e, b, c) - d) * g, gy = (lump(a, b + e, c) - d) * g, gz = (lump(a, b, c + e) - d) * g, t = gx * nx + gy * ny + gz * nz; x += nx * d * dent * 2; y += ny * d * dent * 2; z += nz * d * dent * 2; nx -= 2 * (gx - nx * t); ny -= 2 * (gy - ny * t); nz -= 2 * (gz - nz * t); }
         if (nv + K > v.length) v = Arrays.copyOf(v, v.length * 2);
         V.app(turn, x, y, z, q, 0); V.app(turn, nx, ny, nz, w, 0); V.unit(w, 0);
         v[nv] = q[0] + ox; v[nv + 1] = q[1] + oy; v[nv + 2] = q[2] + oz; v[nv + 3] = w[0]; v[nv + 4] = w[1]; v[nv + 5] = w[2]; v[nv + 6] = mat; v[nv + 7] = bone; v[nv + 8] = share; nv += K; return nv / K - 1;
     }
+    /** Everything of another mesh, turned and moved the way this one is now. */
+    public Mesh add(Mesh o) { int first = nv / K; int keep = mat; float d = dent; dent = 0; for (int i = 0; i < o.nv; i += K) { mat = (int) o.v[i + 6]; vert(o.v[i], o.v[i + 1], o.v[i + 2], o.v[i + 3], o.v[i + 4], o.v[i + 5]); } for (int i = 0; i < o.nt; i += 3) tri(first + o.t[i], first + o.t[i + 1], first + o.t[i + 2], 1, 0, 0); mat = keep; dent = d; return this; }
     /** d: which way strokes run on it, before turning. */
     public void tri(int a, int b, int c, float dx, float dy, float dz) {
         if (nt + 3 > t.length) t = Arrays.copyOf(t, t.length * 2);
@@ -52,6 +59,12 @@ public final class Mesh {
     }
     /** A pipe along points (x, y, z, x, y, z...) with a radius for each; closed at the ends. squash flattens it. */
     public Mesh pipe(float[] c, float[] r, int sides, float squash) {
+        int k = c.length / 3; if (k > 2 && k < 10 && r.length == k) { int m = (k - 1) * 4 + 1; float[] a = new float[m * 3], b = new float[m], g = rings == null ? null : new float[m]; for (int i = 0; i < m; i++) { int j = Math.min(k - 2, i / 4); float t = i / 4f - j; for (int q = 0; q < 3; q++) a[i * 3 + q] = curve(c, 3, q, j, t, k); b[i] = curve(r, 1, 0, j, t, k); if (g != null) g[i] = rings[Math.min(j, rings.length - 1)] * (1 - t) + rings[Math.min(j + 1, rings.length - 1)] * t; } float[] old = rings; rings = g; tube(a, b, Math.max(sides, sides < 6 ? 6 : 10), squash); rings = old; return this; }
+        return tube(c, r, sides, squash);
+    }
+    /** A smooth way through points that never swings past them. */
+    private static float curve(float[] p, int step, int o, int j, float t, int k) { float a = p[j * step + o], b = p[(j + 1) * step + o], d = b - a, l = j == 0 ? d : p[j * step + o] - p[(j - 1) * step + o], n = j + 2 >= k ? d : p[(j + 2) * step + o] - b, m0 = l * d <= 0 ? 0 : 2 * l * d / (l + d), m1 = n * d <= 0 ? 0 : 2 * n * d / (n + d); if (j == 0) m0 = (3 * d - m1) / 2; if (j + 2 >= k) m1 = (3 * d - m0) / 2; float t2 = t * t, t3 = t2 * t; return a * (2 * t3 - 3 * t2 + 1) + m0 * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + m1 * (t3 - t2); }
+    private Mesh tube(float[] c, float[] r, int sides, float squash) {
         int m = c.length / 3; float[] d = new float[3], u = {0, 0, 0}, n = new float[3], old = null; int first = nv / K;
         for (int i = 0; i < m; i++) {
             int a = Math.max(0, i - 1), b = Math.min(m - 1, i + 1); for (int k = 0; k < 3; k++) d[k] = c[b * 3 + k] - c[a * 3 + k]; V.unit(d, 0);
