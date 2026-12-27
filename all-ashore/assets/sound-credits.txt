@@ -9,6 +9,11 @@ The songs were written for this game (art/songs.py) and recorded note by note wi
   Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/), taken from the npm packages tonejs-instrument-*-mp3. Notes were tuned, shaped, filtered and mixed;
 - small drums and cymbals from earshot, below.
 
+- claps and tambourine also from earshot; the crew that shouts "Hey!" was made with the voices below.
+
+The voices of the story are made by a computer, no real person speaks: Kokoro 82M by hexgrad (https://huggingface.co/hexgrad/Kokoro-82M, Apache License 2.0),
+run with kokoro-onnx by thewh1teagle (https://github.com/thewh1teagle/kokoro-onnx, MIT). Script: art/voices.py.
+
 The songs are read by "Concentus" 1.0.2 (lib/, https://github.com/jaredmdobson/concentus, after https://github.com/lostromb/concentus), an Opus decoder in
 Java by Logan Stromberg, published by Jared Dobson, from the work of Xiph.Org, Skype, CSIRO, Microsoft and others; its licence is in lib/.
 

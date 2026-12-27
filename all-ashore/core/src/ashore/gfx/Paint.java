@@ -44,6 +44,7 @@ public final class Paint {
     public final Letters type; private final byte[] sprites;
     // outlines
     private Rim rim; private byte[] rimPic; private final List<List<Rim.Loop>> rims = new ArrayList<List<Rim.Loop>>(); /** Parts of bodies on the picture, in parts of 540: where they are now, where they were when the outlines were asked for, whose they are and which. */ private static final int PARTS = 720; private final float[] pNow = new float[PARTS * 2], pAsked = new float[PARTS * 2], pThen = new float[PARTS * 2], gone = new float[PARTS * 2]; private final int[] kNow = new int[PARTS], kAsked = new int[PARTS], kThen = new int[PARTS], wNow = new int[PARTS], wAsked = new int[PARTS], wThen = new int[PARTS], slot = new int[54 * 64]; private int nNow, nAsked, nThen, cuts, cutsAsked; /** Where she, the creature and somebody else are, to carry their outlines along: x, y in pixels. */ public final float[] here = new float[8];
+    /** How deep in the picture the place just behind her is. */ public float behind = -1;
     /** How wild the lines are round her, creatures and people: 0 to 1; and whether they are drawn at all. */
     public final float[] stir = new float[3]; public float rimWidth = 1;
 
@@ -76,7 +77,7 @@ public final class Paint {
         shade = new P(Shaders.shade(false), Shaders.NOTHING_F, v); shadeB = new P(Shaders.shade(true), Shaders.NOTHING_F, vb); bedW = new P(Shaders.BED, Shaders.BED_F, "p").reads("Sh", 1);
         guideP = new P(Shaders.FULL, Shaders.GUIDE_F, "p").reads("A", 0, "B", 1, "Z", 2, "Pal", 3); flowP = new P(Shaders.FULL, Shaders.FLOW_F, "p").reads("A", 0, "B", 1, "N", 2, "Z", 3); blurP = new P(Shaders.FULL, Shaders.BLUR_F, "p").reads("A", 0, "B", 1); maskP = new P(Shaders.FULL, Shaders.MASK_F, "p").reads("A", 0);
         liveP = new P(Shaders.FULL, Shaders.LIVE_F, "p").reads("Was", 0, "A", 1, "B", 2, "C", 3, "Z", 4, "I", 5); strokeP = new P(Shaders.STROKE, Shaders.STROKE_F, "a").reads("Was", 0, "Cs", 1, "As", 2, "Spr", 3); underP = new P(Shaders.FULL, Shaders.UNDER_F, "p").reads("A", 0); showP = new P(Shaders.FULL, Shaders.SHOW_F, "p").reads("A", 0);
-        line = new P(Shaders.LINE, Shaders.LINE_F, "p", "u", "c").reads("Spr", 0); lineW = new P(Shaders.LINE, Shaders.LINE_W_F, "p", "u", "c").reads("Spr", 0, "A", 1); lineZ = new P(Shaders.LINE, Shaders.LINE_Z_F, "p", "u", "c").reads("Spr", 0, "Z", 1); text = new P(Shaders.LINE, Shaders.TEXT_F, "p", "u", "c").reads("Spr", 0);
+        line = new P(Shaders.LINE, Shaders.LINE_F, "p", "u", "c").reads("Spr", 0); lineW = new P(Shaders.LINE, Shaders.LINE_W_F, "p", "u", "c").reads("Spr", 0, "A", 1, "Z", 2); lineZ = new P(Shaders.LINE, Shaders.LINE_Z_F, "p", "u", "c").reads("Spr", 0, "Z", 1); text = new P(Shaders.LINE, Shaders.TEXT_F, "p", "u", "c").reads("Spr", 0);
         quad = g.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false); eight = g.buffer(new float[]{0, 1, 2, 3, 4, 5, 6, 7}, 8, false);
         float[] q = new float[(BED + 1) * (BED + 1) * 2]; for (int i = 0; i <= BED; i++) for (int j = 0; j <= BED; j++) { q[(i * (BED + 1) + j) * 2] = j * 2f / BED - 1; q[(i * (BED + 1) + j) * 2 + 1] = i * 2f / BED - 1; } bed = g.buffer(q, q.length, false);
         short[] t = new short[BED * BED * 6]; int k = 0; for (int i = 0; i < BED; i++) for (int j = 0; j < BED; j++) { int o = i * (BED + 1) + j; t[k++] = (short) o; t[k++] = (short) (o + 1); t[k++] = (short) (o + BED + 2); t[k++] = (short) o; t[k++] = (short) (o + BED + 2); t[k++] = (short) (o + BED + 1); } bedB = g.places(t, t.length);
@@ -175,7 +176,7 @@ public final class Paint {
         // the painting
         g.into(canvas[0]); g.viewport(cw, ch); g.use(underP.p); g.bindTexture(0, guide[1]); full(underP); g.blend(Gl.OVER); g.use(strokeP.p); g.setMatrix(strokeP.vp, vp); g.set4(strokeP.eye, eye[0], eye[1], eye[2], h); g.set4(strokeP.un, 540, uh, 0, 0); g.bindTexture(0, live[1]); g.bindTexture(1, live[2]); g.bindTexture(2, live[3]); g.bindTexture(3, spr); g.bind(eight, new int[]{1}, 0, false);
         for (int i = 0; i < 4; i++) { g.set4(strokeP.la, ly[i * 4], LAY[i][0], LAY[i][1], LAY[i][3]); g.strips(8, (int) ly[i * 4 + 1]); }
-        g.bindTexture(1, shapes[3]); lines(world, lineZ, spr, cw, ch); outlines(); lines(rimLines, line, spr, cw, ch); g.bindTexture(1, guide[1]); lines(wild, lineW, spr, cw, ch);
+        g.bindTexture(1, shapes[3]); lines(world, lineZ, spr, cw, ch); outlines(); lines(rimLines, line, spr, cw, ch); g.bindTexture(1, guide[1]); g.bindTexture(2, shapes[3]); lines(wild, lineW, spr, cw, ch);
         g.blend(Gl.OFF); g.into(-1); g.viewport(w, h); g.use(showP.p); g.set4(showP.fx, tear, duo, 0, 0); g.bindTexture(0, canvas[1]); full(showP); g.blend(Gl.OVER); front();
     }
     private final float[] lwo = new float[16];
