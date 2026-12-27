@@ -36,7 +36,7 @@ public final class Kid {
     /** Half rubbed out, or half drawn: a pale trace of all, and as many strokes as there are. */
     public void draw(Ink o, float x, float y) {
         if (fade <= 0) { paint(o, x, y); return; }
-        float s = solid; solid = .13f * s; paint(o, x, y); solid = s; int from = o.n; paint(o, x, y); o.n = from + Math.round((o.n - from) * (1 - Math.min(1, fade)));
+        float s = solid; solid = .26f * s; paint(o, x, y); solid = s; int from = o.n; paint(o, x, y); o.n = from + Math.round((o.n - from) * (1 - Math.min(1, fade)));
     }
     private void paint(Ink o, float x, float y) {
         px0 = x; py0 = y; base(); float s = size, lw = .085f * s; float ph = phase, sn = (float) Math.sin(ph), cs = (float) Math.cos(ph);

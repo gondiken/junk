@@ -84,7 +84,7 @@ public final class World {
     public void drawStart(float x, float y) { now = null; along = 0; lx = x; ly = y; trace = false; traced = 0; if (hair[col] < .3f) for (int c = 0; c < 4; c++) if (may[c] && hair[c] > .3f && hair[col] < .3f) col = c; if (hair[col] < .05f) { say(EMPTY, x, y, 1); return; } now = new Path(Path.LINE, col); now.live = true; now.add(x, y); add(now); auto = Math.hypot(x - girl.x, y - girl.y) < 1.1f; }
     private boolean auto; private int along;
     /** A stroke that follows a line of the same colour means to rub it out, wherever it began. */
-    private boolean follows(float x, float y) { for (Path p : paths) if (p != now && p.kind == Path.LINE && !p.dead && !p.mine && p.col == now.col) { p.nearest(x, y); if (p.near < .34f) return ++along > 5; } along = 0; return false; }
+    private boolean follows(float x, float y) { for (Path p : paths) if (p != now && p.kind == Path.LINE && !p.dead && !p.mine && p.col == now.col) { p.nearest(x, y); if (p.near < .34f) return ++along > (auto ? 11 : 7); } along = 0; return false; }
     /** A quick finger that lands beside a creature and runs into it means the creature. */
     private boolean beast(float x, float y) { for (Foe f : foes) if (f.touch(x, y, .05f) >= 0) return true; return false; }
     /** Resting a finger here means more than "go there": a creature or a dot is under it. */
@@ -94,7 +94,7 @@ public final class World {
     public void drawTo(float x, float y) {
         if (now == null || now.dead) return; float d = (float) Math.hypot(x - lx, y - ly); if (d < .18f) return; int k = (int) (d / .18f); float step = d / k; for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; if (hair[now.col] < step + .03f) { say(EMPTY, a, b, 1); drawEnd(); return; } int n = now.n; float before = now.len();
             // A little ironing, so that a shaky finger still leaves a clean line.
-            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; if (follows(a, b) || now.len() < 1.8f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
+            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; if (follows(a, b) || now.len() < 1.3f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
             say(SCRATCH, a, b, step); } lx = x; ly = y; change++; if (auto && now.len() > 1.2f) girl.follow(now); }
     private static void re(Path p, int from) { for (int i = Math.max(1, from); i < p.n; i++) p.s[i] = p.s[i - 1] + (float) Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]); }
     public void drawEnd() { if (now == null) return; Path p = now; now = null; p.live = false; if (p.len() < .5f) { fly(p.x[0], p.y[0], p.len(), p.col); p.dead = true; settle(p.x[0], p.y[0]); } else if (auto) girl.follow(p); change++; }
@@ -131,7 +131,7 @@ public final class World {
         for (int i = shots.size() - 1; i >= 0; i--) { Shot q = shots.get(i); shot(q); if (q.gone) shots.remove(i); }
         for (int i = waves.size() - 1; i >= 0; i--) { float[] v = waves.get(i); float d = (time - v[2]) * 9; if (d > 10) { waves.remove(i); continue; } if (d > 1 && Math.abs(v[0] + v[1] * d - girl.x) < .45f && girl.path != null && girl.path.kind != Path.LINE) girl.hit(v[0], girl.y, 1); }
         if (helper != null) helper.step();
-        for (Green g : greens) if (!g.got) { if (Math.hypot(g.x - girl.x, g.y - girl.y - 1.1f) < 1.05f && girl.dead <= 0) { g.got = true; g.t = time; g.since = mark; found++; say(GREEN, g.x, g.y, found); } }
+        for (Green g : greens) if (!g.got) { if ((Math.hypot(g.x - girl.x, g.y - girl.y - 1.1f) < 1.05f || Math.hypot(g.x - girl.x, g.y - girl.y - 1.9f) < .7f + Math.min(.25f, hair() * .012f)) && girl.dead <= 0) { g.got = true; g.t = time; g.since = mark; found++; say(GREEN, g.x, g.y, found); } }
         for (int i = mark + 1; i < marks.size(); i++) { float[] m = marks.get(i); if (Math.abs(girl.x - m[0]) < .8f && Math.abs(girl.y - m[1]) < 2.4f && girl.path != null) { mark = i; say(MARK, m[0], m[1], 1); } }
         if (lv.chase > 0 && girl.moved && !done) { float v = lv.chase; if (girl.x - wipe > 15) v *= 1.7f; wipe += v * DT; if (steps % 12 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path) { float lo = Math.min(p.x[0], p.x[p.n - 1]); if (lo < wipe - .5f) cut(p, p.x[0] < p.x[p.n - 1] ? p.x[0] : p.x[p.n - 1], p.x[0] < p.x[p.n - 1] ? p.y[0] : p.y[p.n - 1], .8f, 0, null); } } if (girl.x - .3f < wipe && girl.dead <= 0) girl.wiped(); }
         // What lies far behind comes back by itself, so that nobody has to walk back for it.

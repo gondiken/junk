@@ -11,10 +11,10 @@ import java.util.List;
 
 /**
  * The whole game for somebody who plays by touches and pictures only: Play picture.jpg [save file]. Reads a command a line: "tap x y", "drag x y x y ..." (one stroke through these places),
- * "hold x y seconds", "wait seconds", "back", in pixels of a 1000 by 450 screen from the top left. After each one the picture shows six moments: the last is how things stand. Time stops in between.
+ * "hold x y seconds", "wait seconds", "back", in pixels of the picture it writes, whose big part is the screen. After each one the picture shows six moments: the last is how things stand. Time stops in between.
  */
 public final class Play {
-    private static final int W = 1000, H = 450;
+    private static final int W = 1000, H = 450, TOP = 304;
     private static double now = 1;
     private static App app;
     private static DesktopGl gl;
@@ -49,7 +49,7 @@ public final class Play {
 
     private static void act(String[] w) {
         float[] p = new float[w.length - 1];
-        for (int i = 0; i < p.length; i++) p[i] = Float.parseFloat(w[i + 1]);
+        for (int i = 0; i < p.length; i++) p[i] = Float.parseFloat(w[i + 1]) - (i % 2 == 1 ? TOP : 0);
         if (w[0].equals("tap")) {
             app.touch(App.DOWN, 1, p[0], p[1], now);
             pass(.05f);
@@ -96,12 +96,12 @@ public final class Play {
     private static void show(File f) throws Exception {
         app.frame(1 / 60f, now);
         seen.add(gl.image());
-        BufferedImage out = new BufferedImage(W, H + 2 * 152, BufferedImage.TYPE_INT_RGB);
+        BufferedImage out = new BufferedImage(W, H + TOP, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
         g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         int before = Math.min(6, seen.size() - 1);
         for (int i = 0; i < before; i++) g.drawImage(seen.get(i * (seen.size() - 1) / before), i % 3 * 334, i / 3 * 152, 332, 149, null);
-        g.drawImage(seen.get(seen.size() - 1), 0, 2 * 152, null);
+        g.drawImage(seen.get(seen.size() - 1), 0, TOP, null);
         File part = new File(f.getPath() + ".part");
         javax.imageio.ImageIO.write(out, "jpg", part);
         part.renameTo(f);
