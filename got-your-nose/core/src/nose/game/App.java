@@ -242,7 +242,7 @@ public final class App {
     }
     private void cherryOne(float x, float y) { p.box(x + 12, y - 26, 7, 36, 3, 0x2a5a10, 1, 0, 0, 0, .35f); p.oval(x, y + 6, 50, 48, 0xe01828, 1, 0xfffaf0, 4, 1, 0); }
     private void settings(float dt) {
-        float H = T(); round("home", 74, topU() + 58, 92, 0x8a3040, 1); if (page == CREDITS) { spots.get(spots.size() - 1).id = "settings"; title("Thanks to", topU() + 88, 78); panel(topU() + 150, H - footU(), .6f); if (credits == null) credits = new String(phone.file("credits.txt"), UTF); p.lines(Print.PLAIN, credits, 500, topU() + 190, 36, 860, .5f, 0xfffaf0, 1); return; }
+        float H = T(); round("home", 74, topU() + 58, 92, 0x8a3040, 1); if (page == CREDITS) { spots.get(spots.size() - 1).id = "settings"; title("Thanks to", topU() + 88, 78); panel(topU() + 150, H - footU(), .6f); if (credits == null) credits = new String(phone.file("credits.txt"), UTF).trim(); p.lines(Print.PLAIN, credits, 500, topU() + 190, 36, 860, .5f, 0xfffaf0, 1); return; }
         title("Settings", topU() + 88, 78); float[] q = at(500, H * .27f, 0); idle(mine, dt, q[0], q[1], 0, .62f); mine.draw(); String[] n = {"Sound", "Music", "Shaking", "The worm's advice"}; boolean[] on = {soundOn, musicOn, ticks, coachOn}; for (int i = 0; i < 4; i++) { float y = H * .47f + i * 150; hot("s" + i, 500, y, 860, 130); p.box(500, y, 860, 124, 62, 0x5a1a28, .85f, 0xfffaf0, 4, .3f, 0); p.text(Print.PLAIN, n[i], 110, y + 20, 58, 0, 0xfffaf0); p.box(840, y, 150, 76, 38, on[i] ? 0x6ab820 : 0x8a7078, 1, 0xfffaf0, 5, .7f, 0); p.oval(840 + (on[i] ? 36 : -36), y, 62, 62, 0xfffaf0, 1, 0xd8c0b0, 3, .6f, 0); }
         sticker("credits", "THANKS TO", 500, H * .47f + 660, 420, 140, 54, 0x8a3ab0, .02f);
     }
