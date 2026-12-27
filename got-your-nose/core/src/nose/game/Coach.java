@@ -42,7 +42,7 @@ public final class Coach {
     private Stage stage; public void on(Stage s) { stage = s; } private Stage st() { return stage; }
 
     public void step(float dt) {
-        talk -= dt; said += dt; noted -= dt; if (lesson < 0) return; age += dt; wait -= dt; float hold = 1; int was = hand; hand = 0; Shot c = d.coming(3), mine = null, theirs = null; for (Shot h : d.air) if (h.part != null) { if (h.from == 1) mine = h; else theirs = h; } boolean idle = d.air.isEmpty() && d.state == Duel.REST;
+        talk -= dt; said += dt; noted -= dt; if (lesson < 0) return; age += dt; wait -= dt; float hold = 1; int was = hand; hand = 0; if (noted > 0 && note.startsWith("Too early") && d.coming(d.window()) != null) noted = 0; Shot c = d.coming(3), mine = null, theirs = null; for (Shot h : d.air) if (h.part != null) { if (h.from == 1) mine = h; else theirs = h; } boolean idle = d.air.isEmpty() && d.state == Duel.REST;
         if (praise > 0) { praise -= dt; if (praise <= 0) finished = true; show.hold = 1; return; }
         if (age > 75) { gaveUp = true; say("Enough for now. We'll try again later.", 2.5f); praise = 2; return; }
         switch (lesson) {

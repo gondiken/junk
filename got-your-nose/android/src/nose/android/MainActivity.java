@@ -153,7 +153,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
     /** Draws fewer pixels when the phone cannot keep up, so that the picture stays smooth. */
     private void pace(float raw) {
         // Longer gaps are loading or a return to the game, not slow drawing.
-        if (raw > 0.05f) return;
+        if (raw > 0.25f) return;
         paceTime += raw;
         if (++paceFrames < 120) return;
         float mean = paceTime / paceFrames;
