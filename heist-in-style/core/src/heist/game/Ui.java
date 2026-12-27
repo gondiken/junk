@@ -5,13 +5,14 @@ import heist.gfx.*;
 /** The dark edge of the film, windows of light in it, and touch places. */
 final class Ui {
     static final int FILM = 0x0D1420, DIM = 0x7F93A6; static final int[] INKS = {Pen.RED, 0x8A1FC4, 0x04756B, 0x5A3415};
-    final Pen p; float w, h, u, top, foot; private final float[] at = new float[5 * 48]; private final int[] id = new int[48]; private int n;
+    final Pen p; float w, h, u, top, foot; private final float[] at = new float[4 * 96]; private final int[] id = new int[96]; private int n;
     Ui(Pen p) { this.p = p; }
     void size(float w, float h, float top, float foot) { this.w = w; this.h = h; u = Math.min(w / 1080f, h / 1800f); this.top = top; this.foot = foot; }
     void clear() { n = 0; }
     /** Keeps only the places from number k up to k + 9. */
     void clear0(int k) { int m = 0; for (int i = 0; i < n; i++) if (id[i] >= k && id[i] < k + 10) { id[m] = id[i]; System.arraycopy(at, i * 4, at, m * 4, 4); m++; } n = m; }
-    void spot(int k, float x, float y, float w, float h) { if (n >= 48) return; int o = n * 4; at[o] = x; at[o + 1] = y; at[o + 2] = w; at[o + 3] = h; id[n++] = k; }
+    void spot(int k, float x, float y, float w, float h) { if (n >= 96) return; int o = n * 4; at[o] = x; at[o + 1] = y; at[o + 2] = w; at[o + 3] = h; id[n++] = k; }
+    /** The middle of a touch place, for checks; null if it is not there. */ float[] middle(int k) { for (int i = n - 1; i >= 0; i--) if (id[i] == k) return new float[]{at[i * 4] + at[i * 4 + 2] / 2, at[i * 4 + 1] + at[i * 4 + 3] / 2}; return null; }
     /** What lies under a finger, the topmost first, or -1. */
     int hit(float x, float y) { float near = 24 * u; for (int i = n - 1; i >= 0; i--) { int o = i * 4; if (x >= at[o] && y >= at[o + 1] && x < at[o] + at[o + 2] && y < at[o + 1] + at[o + 3]) return id[i]; } int best = -1; for (int i = n - 1; i >= 0; i--) { int o = i * 4; float dx = Math.max(at[o] - x, x - at[o] - at[o + 2]), dy = Math.max(at[o + 1] - y, y - at[o + 1] - at[o + 3]), d = Math.max(dx, dy); if (d < near) { near = d; best = id[i]; } } return best; }
     /** Dark film from y0 to y1, with windows: x, y, width, height each, side by side. */

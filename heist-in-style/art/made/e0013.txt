@@ -1,0 +1,16 @@
+name 
+|. Z g P .+.|
+|.+S s . . .|
+|l . .+.ms .|
+|V . s .|. .|
+exit 3 5
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard 3,3,1,6 3,4,1,12
+guard h 2,3,1,0
+guard z 1,3,-1,0
+d 3 2 5 2 5
+look 2 3
+look 3 9
+par 282

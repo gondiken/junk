@@ -40,7 +40,7 @@ final class Play {
     private float shift;
 
     void frame(Ui ui, Xray r, Pen p, float dt) {
-        ui.clear(); clock += dt; place(ui, dt); step(ui, dt); int t = (int) now; float f = now - t; State s = night.at(t), n = night.at(t + 1); if (s.caught() >= 0) { n = s; f = 0; }
+        ui.clear(); clock += dt; calm += dt; eye = r; place(ui, dt); step(ui, dt); int t = (int) now; float f = now - t; State s = night.at(t), n = night.at(t + 1); if (s.caught() >= 0) { n = s; f = 0; }
         r.zoom = zoom; r.cx = cx; r.cy = cy + shift; r.yaw = .297f; r.grey = 0; r.begin(); sc.draw(r, s, n, f, dt, mode == FILM || mode == END); faces(ui, r, dt); r.end();
         sc.light(r, p, s, n, f, mode == END ? .4f : 1); over(ui, r, p, s, n, f); panel(ui, r, p, s); p.flush();
     }
@@ -58,7 +58,7 @@ final class Play {
         wordT -= dt; for (int i = 0; i < fxn; i++) { fx[i * 4 + 2] += dt; if (fx[i * 4 + 2] > 1.3f) { fxn--; System.arraycopy(fx, fxn * 4, fx, i * 4, 4); fxs[i] = fxs[fxn]; i--; } }
         if (mode == PLAN) {
             int goal = end(who);
-            if (drawing) { float v = 7 + Math.max(0, goal - now) * 1.6f; run(Math.min(goal, now + Math.min(v, 46) * dt)); waiting(dt, goal); }
+            if (drawing && moved && calm > .1f && calm - dt <= .1f && eye != null) lead(eye); if (mode != PLAN) return; if (drawing) { float v = 7 + Math.max(0, goal - now) * 1.6f; run(Math.min(goal, now + Math.min(v, 46) * dt)); waiting(dt, goal); }
             else if (coming > now) { float v = 9 + (coming - now) * 1.5f; run(Math.min(coming, now + Math.min(v, 46) * dt)); if (now >= coming) coming = -1; }
             else if (back >= 0) { float v = 20 + (now - back) * 7; now = Math.max(back, now - v * dt); lastTick = (int) now; if (now <= back) back = -1; }
         } else if (mode == BUST) {
@@ -108,7 +108,7 @@ final class Play {
     }
     private int under(Xray r, float x, float y) { float a = r.wx(x, y), b = r.wy(x, y); int cxx = (int) Math.floor(a / Scene.CW), fl = (int) Math.floor((b + .12f) / Scene.FH); if (cxx < 0) cxx = a > -.9f ? 0 : -1; if (cxx >= j.w) cxx = a < sc.width() + .9f ? j.w - 1 : -1; if (cxx < 0 || fl < 0 || fl >= j.f) return -1; int n = j.node(fl, cxx); boolean high = b - fl * Scene.FH > 1.62f; if (j.crew[who] == Job.MIA && j.duct[n] && high) return n + j.cells; return j.floor[n] ? n : -1; }
     private void lead(Xray r) {
-        int c = under(r, mx, my); if (c < 0 || c == cell && c != -1 && stuckAt < 0) return; State s = night.at(end(who)); int at = s.thief(who, State.AT); if (c == at) { cell = c; stuckAt = -1; return; }
+        int c = under(r, mx, my); if (c >= j.cells && cell < j.cells && calm < .1f) { int at = night.at(end(who)).thief(who, State.AT); if (at < j.cells && (c - j.cells) != at + 1 && (c - j.cells) != at - 1) { int d = Math.abs((c - j.cells) % j.w - at % j.w); if (d == 0 || (c - j.cells) / j.w != at / j.w) c = at % j.w == (c - j.cells) % j.w ? at : c; } } if (c < 0 || c == cell && c != -1 && stuckAt < 0) return; State s = night.at(end(who)); int at = s.thief(who, State.AT); if (c == at) { cell = c; stuckAt = -1; return; }
         int[] w = Path.find(j, s, who, at, c, block);
         if (w == null || w.length == 0) { if (block[0] >= 0) { int e = block[0]; if (stuckAt != e) { stuckAt = e; int q = j.edge[e]; // as far as the door
                     int d = c % j.cells > at % j.cells ? 1 : -1, stop = d > 0 ? e : e + 1; if (at < j.cells && stop != at && stop / j.w == at / j.w) { int[] z = Path.find(j, s, who, at, stop, block); if (z != null && z.length > 0) add(z); }
@@ -116,9 +116,9 @@ final class Play {
         stuckAt = -1; cell = c; add(w);
     }
     private void add(int[] w) { int from = end(who); for (int n : w) night.plan[who].add(Plan.GO, n); night.changed(from - 1); changed = true; still = 0; check(from - 1); }
-    private float owed;
+    private Xray eye; private float owed, calm, rx, ry;
     private void waiting(float dt, int goal) {
-        if (now < goal - .01f || main < 0) return; State s = night.at(goal); if (moved && cell >= 0 && s.thief(who, State.AT) != cell) return; still += dt; if (still < .30f) return; owed += dt * (still < 1.6f ? 6 : still < 3.5f ? 12 : 22); int k = (int) owed; owed -= k; if (k > 0) { night.plan[who].add(Plan.WAIT, k); night.changed(goal - 1); changed = true; if (end(who) > 2200) return; check(goal - 1); }
+        if (now < goal - .01f || main < 0) return; State s = night.at(goal); if (moved && cell >= 0 && s.thief(who, State.AT) != cell) return; if (calm < .14f) return; still += dt; if (still < .18f) return; owed += dt * (still < 1.6f ? 6 : still < 3.5f ? 12 : 22); int k = (int) owed; owed -= k; if (k > 0) { night.plan[who].add(Plan.WAIT, k); night.changed(goal - 1); changed = true; if (end(who) > 2200) return; check(goal - 1); }
     }
     /** What a thief could use where they are now: up to four. */
     int[] options() { State s = night.at(end(who)); int at = s.thief(who, State.AT), n = 0; int[] o = new int[6]; if (s.caught() >= 0 || s.thief(who, State.RIDE) >= 0) return new int[0]; for (int i = 0; i < j.keys.size() && n < 6; i++) if (can(s, Plan.KEY + i, at)) o[n++] = Plan.KEY + i; if (at < j.cells && j.thing[at] >= 0 && n < 6 && can(s, j.thing[at], at) && s.thief(who, State.HIDE) == 0 && s.thief(who, State.PHONE) < 0) o[n++] = j.thing[at]; for (int g = 0; g < j.guards.size() && n < 6; g++) if (j.guards.get(g).kind == Job.PORTER && can(s, Plan.RIDE + g, at)) o[n++] = Plan.RIDE + g; if (n < 6 && s.thief(who, State.BAIT) > 0 && at < j.cells) o[n++] = Plan.BAIT; return java.util.Arrays.copyOf(o, n); }
@@ -139,7 +139,7 @@ final class Play {
     private int press = -1;
     void move(Ui ui, Xray r, int id, float x, float y) {
         if (id == second) { float d = V.hyp(x - mx, y - my); if (pinch > 10) { float z = zoom * d / pinch; zoom = V.clamp(z, fit, ui.w / 3.4f); } pinch = d; cx -= (x - ox) / 2 / zoom; cy += (y - oy) / 2 / zoom; ox = x; oy = y; return; }
-        if (id != main) return; if (V.hyp(x - sx0, y - sy0) > 22 * ui.u) moved = true; float px = mx, py = my; mx = x; my = y; if (scrub) { pull(ui, x); return; }
+        if (id != main) return; if (V.hyp(x - sx0, y - sy0) > 22 * ui.u) moved = true; if (V.hyp(x - rx, y - ry) > 20 * ui.u) { rx = x; ry = y; calm = 0; } float px = mx, py = my; mx = x; my = y; if (scrub) { pull(ui, x); return; }
         if (second >= 0) { pinch = V.hyp(ox - x, oy - y); cx -= (x - px) / 2 / zoom; cy += (y - py) / 2 / zoom; return; }
         if (drawing && moved && mode == PLAN) lead(r); else if (panning && moved) { cx -= (x - px) / zoom; cy += (y - py) / zoom; }
     }
@@ -149,7 +149,7 @@ final class Play {
     }
     void cancel() { if (drawing) finish(false); main = second = -1; drawing = scrub = panning = false; }
     private void finish(boolean act) {
-        drawing = false; if (mode == BUST) { return; } int e = end(who); boolean used = false; if (act && moved && changed) { int[] o = options(); if (o.length > 0 && o[0] < Plan.BAIT) { use(o[0]); used = true; } } if (!used && mode == PLAN && now < e) coming = e; if (mode == PLAN) remember(before);
+        drawing = false; if (mode == BUST) { return; } int e = end(who); boolean used = false; if (act && moved && changed) { int[] o = options(); int real = 0; for (int w : o) if (w != Plan.BAIT) real++; if (real == 1 && o[0] != Plan.BAIT) { use(o[0]); used = true; } } if (!used && mode == PLAN && now < e) coming = e; if (mode == PLAN) remember(before);
         if (!changed && act && !moved) say(Cast.NAME[j.crew[who]] + " " + Names.skill(j.crew[who]), -1, -1, Ui.INKS[j.crew[who]], 2.2f);
     }
     private void pull(Ui ui, float x) { float len = span(), a = stripX(ui), b = ui.w - 26 * ui.u; float t = V.clamp((x - a) / (b - a), 0, 1) * len; now = Math.min(t, Math.max(0, night.end())); int c = night.caught(); if (c >= 0) now = Math.min(now, c); lastTick = (int) now; coming = back = -1; }

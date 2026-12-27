@@ -1,0 +1,13 @@
+name 
+|. .mS gm. f|
+|f+. s . . p|
+|s .+. p .+.|
+|V .+sm. . Z|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+guard 3,4,1,11 3,3,-1,9
+guard 2,4,-1,10 2,1,-1,5
+guard z 1,4,-1,0
+look 0 3
+par 173

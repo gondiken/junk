@@ -21,7 +21,7 @@ public final class Night {
         return film.get(t);
     }
     /** The first moment at which a thief has done all they were told. */
-    public int end(int k) { int t = 0; while (t < MOST) { State s = at(t); if (s.caught() >= 0) return t; if (s.thief(k, State.PC) >= plan[k].n && s.thief(k, State.PROG) == s.thief(k, State.DUR)) return t; t++; } return t; }
+    public int end(int k) { int t = 0; while (t < MOST) { State s = at(t); if (s.caught() >= 0) return t; int pc = s.thief(k, State.PC), n = plan[k].n; if (pc == n - 1 && plan[k].op[pc] == Plan.WAIT && s.thief(k, State.USED) >= plan[k].arg[pc] && s.thief(k, State.PROG) == s.thief(k, State.DUR)) return t; if (pc >= n && s.thief(k, State.PROG) == s.thief(k, State.DUR)) return t; t++; } return t; }
     /** The moment everybody has finished or somebody is caught. */
     public int end() { int e = 0; for (int k = 0; k < plan.length; k++) e = Math.max(e, end(k)); return e; }
     /** The first moment somebody is caught, or -1. Looks until everybody has finished. */

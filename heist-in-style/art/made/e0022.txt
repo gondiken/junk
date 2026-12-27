@@ -1,0 +1,14 @@
+name 
+|. . . S .+.|
+|g+. s k1. o|
+|s+. . . . .|
+|. s . .+. V|
+exit 3 4
+crew 1 0 5
+crew 3 0 5
+crew 4 0 5
+guard z 3,1,-1,0
+guard k1d 2,3,-1,0
+guard z 1,4,-1,0
+look 0 7
+par 134
