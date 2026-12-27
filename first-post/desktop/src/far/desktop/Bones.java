@@ -86,6 +86,8 @@ final class Bones {
         int bad = 0;
         for (int i = 0; i < Limits.KINDS; i++) bad += faults[i];
         boolean ok = bad <= 2 + attacks / 100 && ghosts <= 3 + attacks / 10 && through <= 20 + attacks;
+        // Real people themselves are outside their own habits now and then, but hardly ever by much.
+        for (long[] s : seen) ok &= s[1] <= s[0] * 0.008 && s[2] <= s[0] * 0.0006;
         System.out.println(ok ? "bodies: OK" : "bodies: not as people move");
         if (!ok) System.exit(1);
     }

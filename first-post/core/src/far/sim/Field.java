@@ -74,7 +74,7 @@ public final class Field {
         meant = -1; moving = false; result = NONE; who = -1; step = settle = wind = late = 0; kick = null; free = held = false; over = 0;
         // A keeper who is still on the ground is still on the ground.
         diving = o.diving; parry = o.parry; kMan = o.kMan; kx = o.kx; kz = o.kz; kd = o.kd; kv = o.kv; kzTo = o.kzTo; tPush = o.tPush; tMeet = o.tMeet; upV = o.upV; phi = o.phi; land = o.land; tx = o.tx; ty = o.ty; tz = o.tz; leapt = o.leapt;
-        astray = o.astray;
+        astray = o.astray; seen = o.seen;
         headed = o.headed; going = o.going; crowd = o.crowd; soon = false; first1 = o.first1; trick = o.trick;
         if (first1) for (int i = 0; i < inX.length; i++) { inX[i] = o.inX[i]; inY[i] = o.inY[i]; inZ[i] = o.inZ[i]; }
     }
@@ -94,6 +94,9 @@ public final class Field {
         if (dead) { ballX = h.x; ballZ = h.z; h.x += -ux * 2.3f + uz * 1.0f; h.z += -uz * 2.3f - ux * 1.0f; h.hx = h.x; h.hz = h.z; return; }
         if (h.carry.length > 0) { ux = h.carry[0] - h.x; uz = h.carry[1] - h.z; d = dist(ux, uz); ux /= d; uz /= d; h.face = (float) Math.atan2(ux, -uz); }
         h.vx = ux * 5; h.vz = uz * 5;
+        // Those well in front of the last line stay as far in front of it.
+        float unit = stands(h.z);
+        for (Man m : men) if (!m.ours && !m.keeper && m.hz - unit > 3) m.deep = Math.max(4, Math.min(12, m.hz - unit));
         ballX = h.x + ux * 0.45f; ballZ = h.z + uz * 0.45f;
         for (int i = 0; i < men.length; i++) if (men[i].ours && i != holder && men[i].from <= 1 && men[i].running()) {
             float dx = men[i].route[0] - men[i].x, dz = men[i].route[1] - men[i].z, e = dist(dx, dz);
@@ -1536,6 +1539,7 @@ public final class Field {
 
     /** Everyone without a part in this touch keeps their run, mark or place. */
     private void others(int busy) {
+        look();
         for (int i = 0; i < men.length; i++) {
             Man m = men[i];
             if (m.keeper && diving && clock > leapt) { leap(m); continue; }
@@ -1581,6 +1585,18 @@ public final class Field {
         m.head();
     }
 
+    /** How far from their goal line the last man but one of a back line stands, by how far away the ball is: the middle of two real matches, every player followed. */
+    private static final float[] BALL = {0, 5, 10, 16, 25, 35, 46, 60}, STANDS = {3.4f, 4.4f, 6.3f, 11, 15.5f, 20.6f, 26.5f, 32};
+    public static float stands(float ball) {
+        int i = 1;
+        while (i < BALL.length - 1 && ball > BALL[i]) i++;
+        return STANDS[i - 1] + (STANDS[i] - STANDS[i - 1]) * Math.max(0, Math.min(1, (ball - BALL[i - 1]) / (BALL[i] - BALL[i - 1])));
+    }
+
+    /** Where our forwards take the offside line to be: they look along it all the time, but see it move a moment late. That moment is how they are caught. */
+    private float seen = Float.NaN;
+    private void look() { float l = line(); if (seen != seen) seen = l; seen += (l - seen) * (l < seen ? 0.12f : 0.045f); }
+
     private static final int ZONE = 0, PRESS = 1, COVER = 2, FOLLOW = 3;
 
     /** A rival thinks a few times a second, each in their own time, and looks after the ball, a colleague's back, a man or a place. */
@@ -1609,6 +1625,8 @@ public final class Field {
             m.role = dead ? m.mark >= 0 && m.mark != holder ? FOLLOW : ZONE : nearer == 0 && mine < 20 ? PRESS : m.mark >= 0 && men[m.mark] != t ? FOLLOW : nearer == 1 && mine < 16 ? COVER : m.mark >= 0 ? FOLLOW : ZONE;
             m.swayX = (odd(i + 40, clock) - 0.5f) * 2.4f; m.swayZ = (odd(i + 80, clock) - 0.5f) * 1.8f;
         }
+        // One line, across the pitch: up when the ball goes back or nobody can play it forward, down when somebody runs at it.
+        float unit = stands(t.z) + Math.max(-1.2f, Math.min(1.6f, t.vz * 0.35f));
         float px, pz, top = dSpeed * (m.z > t.z + 0.5f ? 1.22f : 1), vx = 0, vz = 0, own = odd(i, 3);
         switch (m.role) {
             case PRESS: {
@@ -1622,12 +1640,18 @@ public final class Field {
                 Man a = men[m.mark];
                 float d = dist(a.x, a.z), bx = t.x - a.x, bz = t.z - a.z, bd = dist(bx, bz), near = Math.min(1, d / 22), gap = 0.9f + 1.3f * near;
                 px = a.x - a.x / d * gap + bx / bd * (0.4f + 0.7f * near); pz = a.z - a.z / d * gap + bz / bd * (0.4f + 0.7f * near); vx = a.vx; vz = a.vz;
+                // Not beyond the others: a runner who goes too early is left to stand offside. Once the ball is on its way there, it is a race.
+                if (!(flying && t == a) && pz < unit - 0.6f) { pz = unit - 0.6f; vz = t.vz * 0.4f; }
                 break;
             }
             default:
                 // The line shuffles across with the ball, drops when it comes and steps up when it goes back.
-                px = m.hx * 0.86f + t.x * 0.24f + m.swayX; pz = m.swayZ * 0.35f + Math.max(2, Math.min(m.hz + 2, m.hz + (t.z - 24) * 0.30f));
-                if (t.z < pz + 3 && !dead) pz = Math.max(1.5f, t.z - 3 - own);
+                px = m.hx * 0.86f + t.x * 0.24f + m.swayX; pz = m.swayZ * 0.5f + (m.deep > 0 ? Math.min(t.z - 2, unit + m.deep) : unit);
+                // For a ball lying still everybody has a place, and stays by it.
+                if (dead) { px = m.hx + m.swayX * 0.5f; pz = m.hz + m.swayZ * 0.5f; }
+                // With the ball out on the wing the others mind the middle, not the wing.
+                if (Math.abs(t.x) > 13 && t.z < 28 && !dead) { float most = 7 + 4 * own; px = Math.max(-most, Math.min(most, px)); }
+                if (t.z < pz + 2.5f && !dead) pz = Math.max(1.5f, t.z - 2.5f - own);
         }
         if (dead) { float bx = px - ballX, bz = pz - ballZ, bd = dist(bx, bz); if (bd < 9.3f) { px = ballX + bx / bd * 9.3f; pz = ballZ + bz / bd * 9.3f; } }
         float dx = px - m.x, dz = pz - m.z, d = dist(dx, dz);
@@ -1662,14 +1686,18 @@ public final class Field {
             if (on > -0.3f && on < l && Math.abs(by) < 0.85f) { float q = by < 0 ? -3.4f : 3.4f; m.legs(m.vx * 0.7f + uz / l * q, m.vz * 0.7f - ux / l * q); return; }
         }
         boolean begun = touches >= m.from && !(i == holder && kick == null);
-        // Until the ball is played nobody wants to be beyond the last defender: runs bend along the line and go through it with the
-        // pass. A few are too eager for their own good.
-        float hold = settle > 0 || wind > 0 || pause > 0 ? line() + (odd(i, 41 + men.length) < 0.42f ? -1.5f : 0.45f) : -99;
+        // Nobody waits beyond the last defender but one: that is where the ball may not be played to. Runs come from this side of the line
+        // and are timed so that whoever makes them goes through it as the ball is struck; until then they hold, check back and go again.
+        boolean rebound = kick != null && kick.shot && step > 0 && settle == 0;
+        float own = odd(i, 41 + men.length), hold = rebound ? -99 : seen + 0.5f + 1.1f * own;
         if (begun && m.running()) {
             m.think = 0;
-            if (m.z < hold + 1.0f && m.route[m.at * 2 + 1] < m.z + 0.5f) {
-                float dx = m.route[m.at * 2] - m.x;
-                m.legs(Math.max(-4.5f, Math.min(4.5f, dx * 1.2f)), Math.max(-3, Math.min(5.5f, (hold + 0.2f - m.z) * 2.5f)));
+            float rx = m.route[m.at * 2], rz = m.route[m.at * 2 + 1], dx = rx - m.x;
+            // Steps until the ball can be played.
+            float left = wind > 0 ? 0 : settle > 0 && last ? Math.max(0, nudge - WIND) : 60, go = Math.min(1, left / 32), ready = wind > 0 ? 1.2f * Math.min(1, wind / (float) WIND) : 1.2f + (own < 0.25f ? 1 : 2.2f) * go;
+            if (!rebound && rz < seen + ready && m.z < seen + ready + 2.5f) {
+                float to = seen + ready + (own < 0.25f ? 0.8f * go : 0), in = left < 32 ? own < 0.25f ? -1.5f : -4 : 0;
+                m.legs(Math.max(-5, Math.min(5, dx * 1.2f)), Math.max(m.z < seen ? -1 : -6.5f, Math.min(6, in + (to - m.z) * 3.2f)));
             } else m.run();
             return;
         }
@@ -1679,7 +1707,7 @@ public final class Field {
             // Somebody whose run is still to come stays about where it begins; the others go along with the play.
             float ax = later ? m.hx : m.x, az = later ? m.hz : Math.max(4, m.z + (ballZ < m.z - 4 ? -3.5f : m.z > 9 ? -1 : 0)), best = -1e9f;
             for (int k = 0; k < 7; k++) {
-                float a = k * 1.047f + odd(i, clock + 9), l = k == 6 ? 0 : later ? 1.6f : 2.8f, x = Math.max(-30, Math.min(30, ax + (float) Math.sin(a) * l)), z = Math.max(3, az + (float) Math.cos(a) * l), room = 9, lane = 5;
+                float a = k * 1.047f + odd(i, clock + 9), l = k == 6 ? 0 : later ? 1.6f : 2.8f, x = Math.max(-30, Math.min(30, ax + (float) Math.sin(a) * l)), z = Math.max(Math.max(3, hold), az + (float) Math.cos(a) * l), room = 9, lane = 5;
                 float bx = x - ballX, bz = z - ballZ, bd = dist(bx, bz);
                 for (int j = 0; j < men.length; j++) if (j != i) {
                     Man o = men[j];
@@ -1694,7 +1722,7 @@ public final class Field {
             }
             m.pace = later ? 2.6f : 3.4f + 2 * odd(i, clock + 5);
         }
-        if (m.z < hold + 0.5f || m.tz < hold) m.go(m.tx, Math.max(m.tz, hold + 0.3f), Math.max(m.pace, 4.2f)); else m.head();
+        if (m.z < hold + 0.3f || m.tz < hold) m.go(m.tx, Math.max(m.tz, hold + 0.4f), m.z < seen ? 6.2f : Math.max(m.pace, 4.2f)); else m.head();
     }
 
     /** Nobody runs through anybody: bodies ease each other aside, except whoever is about to play the ball. */

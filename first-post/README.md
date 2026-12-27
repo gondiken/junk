@@ -30,6 +30,8 @@ Pinch to look closer or wider, move two fingers together to move the view, slide
 - Nothing goes through anybody (`Field.met`): a ball at somebody's feet or against their body is played by them or comes off them. Headers are
   fought for (`Field.above`): time to get under the ball, a run at it and a good leap win them, and a defender has the easier job. Legs push only
   so hard (`Man.weigh`).
+- Forwards play to the offside line (`Field.mate`): they wait a step on their own side of it, check back, and burst past it as the pass is hit. They see the
+  line move a moment late, so defenders who step up together can still catch them. Defenders hold one line, as high as real ones do for that place of the ball (`Field.stands`).
 - Players think for themselves: rivals press, cover, mark and lunge each at their own moment, team-mates overlap, drop deep and drag markers away.
 - Their bodies are solid. `core/src/far/gfx/Flesh.java` moves every limb with [ODE4J](https://github.com/tzaeschke/ode4j), a Java version of the
   Open Dynamics Engine, so people push past, stumble and jostle instead of going through each other. Keepers in a dive and defenders in a slide are
@@ -51,7 +53,7 @@ key is not in this repository.
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
-    `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end and balls played by nobody, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
+    `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end, limbs held as no real person holds them and balls played by nobody, `far.desktop.Teams` sets where our forwards and defenders stand beside two real matches, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
     `far.desktop.Passes` draws passes as a finger would and fails when the player a pass was promised to does not play it, or when a ball bends in a way the foot that struck it could not,
     `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
@@ -63,6 +65,11 @@ key is not in this repository.
   How they walk and run comes from recordings of real people (the motion files of [pybullet](https://pypi.org/project/pybullet/), zlib licence),
   turned into the tables of `core/src/far/gfx/Gait.java` by `art/motion/strides.py`; how they celebrate, wait, sulk and kick follows
   recordings from the Carnegie Mellon motion capture database, packed into `assets/clips.bin` by `art/motion/clips.py`; `core/src/far/gfx/Motion.java` joins these up and computes the rest; `core/src/far/sim/Reel.java` films each move so it can be wound back and watched.
+- Dives, landings, getting up, slides, blocks, volleys and overhead kicks are whole football movements (`core/src/far/gfx/Stunt.java`, `assets/stunts.bin`, packed by
+  `art/motion/stunts.py`) from [Google Research Football](https://github.com/google-research/football), animated by Bastiaan Konings Schuiling for Gameplay Football; `assets/motion-license.txt` has the terms.
+- How odd is a pose? `art/motion/people.py` gathers how people hold their legs and arms in 1,242 recordings. One half of the people is in `assets/habit.bin`: `core/src/far/gfx/Habit.java`
+  bends limbs back that no one of them would hold that way. The check, `Bones`, uses all of them (`desktop/people/limbs.bin`) and shares no code with the game.
+- `art/play/matches.py` measures real attacks from the [Metrica Sports sample data](https://github.com/metrica-sports/sample-data); only the resulting numbers are used here.
 - `assets/sounds/SOUNDS.txt` and `assets/font-license.txt` hold the credits for the recordings and for Bitstream Charter, `lib/LICENSES.txt` those for the physics engine in `lib/`.
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (bvh files by Bruce Hahne)
 - Gear is saved by its place in the lists in `Gear.java`: only add new pieces at the end.
