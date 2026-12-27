@@ -8,7 +8,7 @@ final class Views {
     private static float h(double n) { return V.hash(n); }
     private static float[] p(float x, float y, float z) { return new float[]{x, y, z}; }
 
-    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("night sea")) nightSea(m); else if (what.equals("nest")) nest(m); else if (what.equals("cut light")) cutLight(m); else if (what.equals("lost things")) lostThings(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
+    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("night sea")) nightSea(m); else if (what.equals("ferry top")) ferryTop(m); else if (what.equals("nest")) nest(m); else if (what.equals("cut light")) cutLight(m); else if (what.equals("lost things")) lostThings(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
 
     /** The water coming back: a wall that curls over towards -z, ten metres high and sixty across. */
     private static void wave(Mesh m) {
@@ -39,6 +39,12 @@ final class Views {
         int n = 49; float[][][] g = new float[n][n][]; for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) { float a = (j / 24f - 1), b = (i / 24f - 1), x = -a * (30 + 130 * a * a), z = b * (30 + 130 * b * b); g[i][j] = p(x, .10f * V.sin(x * .7f + z * .3f) + .07f * V.sin(z * .9f - x * .2f), z); } m.of(Mat.NAVY).sheet(g, true);
         for (int i = 0; i < 260; i++) { float x = (h(i * 1.3) - .5f) * 120, z = (h(i * 2.7) - .5f) * 120, l = 1.2f + 3 * h(i * 3.1); m.of(i % 3 == 0 ? Mat.DEEP : Mat.BLUE).at(x, .10f, z, 2.41f + .3f * (h(i * 7.7) - .5f), 0, 0).ball(0, 0, 0, l, .10f, .16f + .12f * h(i), 6); }
         for (int i = 0; i < 330; i++) { float t = 3 + 90 * h(i * 1.9) * h(i * 1.9), q = (h(i * 4.3) + h(i * 6.1) - 1) * (2.2f + t * .10f), l = .5f + 1.3f * h(i * 3.7) + t * .02f; m.of(i % 4 == 0 ? Mat.SKY : i % 4 == 1 ? Mat.CREAM : Mat.WHITE).at(-6 - .75f * t + .67f * q, .16f, -3 - .67f * t - .75f * q, 2.41f + .2f * (h(i * 9.1) - .5f), 0, 0).ball(0, 0, 0, l, .07f, .10f + .10f * h(i * 5) + t * .003f, 6); } m.at(0, 0, 0);
+    }
+    /** What makes the deck a ferry when it is seen from outside: cabin with lit windows, funnel, mast and life rings. */
+    private static void ferryTop(Mesh m) {
+        m.of(Mat.CREAM).box(0, 1.1f, 0, 4.6f, 2.2f, 2.6f); m.of(Mat.RED).box(0, 2.3f, 0, 5.1f, .2f, 3.1f); m.of(Mat.CREAM).box(1.2f, 3.0f, 0, 1.9f, 1.3f, 1.9f); m.of(Mat.RED).box(1.2f, 3.72f, 0, 2.3f, .16f, 2.3f);
+        m.of(Mat.LAMP); for (int i = 0; i < 4; i++) for (int k = -1; k < 2; k += 2) m.box(-1.65f + 1.1f * i, 1.35f, k * 1.32f, .62f, .62f, .08f); for (int k = -1; k < 2; k += 2) { m.box(k * 2.32f, 1.35f, 0, .08f, .62f, 1.1f); m.box(1.2f, 3.1f, k * .97f, 1.3f, .6f, .08f); m.box(1.2f + k * .97f, 3.1f, 0, .08f, .6f, 1.3f); }
+        m.of(Mat.RED).rod(-1.1f, 2.3f, 0, -1.25f, 5.4f, 0, .62f, .56f, 14); m.of(Mat.BLACK).rod(-1.25f, 5.0f, 0, -1.29f, 5.9f, 0, .64f, .64f, 14); m.of(Mat.PLANK).rod(1.9f, 3.7f, 0, 1.9f, 7.2f, 0, .09f, .05f, 7); m.of(Mat.LAMP).ball(1.9f, 7.25f, 0, .2f, .24f, .2f, 9);
     }
     /** The light from the deep, torn off its stalk. */
     private static void cutLight(Mesh m) { m.of(Mat.LAMP).ball(0, .10f, 0, .17f, .19f, .17f, 14); m.of(Mat.YELLOW); for (int i = 0; i < 7; i++) { float a = i * .9f; Creatures.limb(m, 5, 1, V.cos(a) * .12f, .22f, V.sin(a) * .12f, .025f, V.cos(a) * .20f, .32f, V.sin(a) * .20f, .02f, V.cos(a) * .22f, .40f + .05f * h(i), V.sin(a) * .22f, .004f); } m.of(Mat.PLUM); Creatures.limb(m, 7, 1, 0, -.04f, 0, .06f, .05f, -.16f, .02f, .05f, .02f, -.30f, .06f, .045f, .08f, -.36f, .05f, .01f); }
