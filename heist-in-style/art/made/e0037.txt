@@ -1,0 +1,16 @@
+name 
+|. . . . . S|
+|u-s-l f-. .|
+|s e?. f g+s|
+|X e-X . s?V|
+crew 1 0 5
+crew 2 0 5
+crew 4 0 5
+lift 1
+guard z 3,3,1,0
+guard h 2,3,-1,0
+then 2,4,1,6 2,1,1,8
+guard z 1,2,-1,0
+dark 3 0 5
+look 0 6
+par 160

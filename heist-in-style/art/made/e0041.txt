@@ -1,0 +1,16 @@
+name 
+|. .+.+X H . .|
+|. .-. . . l s|
+|s .1. . i+. .|
+|. a .+.|. . s|
+|V g . l s . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+dog 4,4,1,8 4,2,-1,11
+guard b1z 3,2,-1,0
+guard b1z 2,3,-1,0
+guard z 1,1,-1,0
+dark 2 0 6
+look 0 24
+par 275

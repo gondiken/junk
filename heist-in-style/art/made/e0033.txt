@@ -1,0 +1,19 @@
+name 
+|. w . . g g H|
+|. s . P . . p|
+|. . . . s+. e|
+|p . . . a . e|
+|. . .m. . . e|
+|V . . .3. p e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+dog 5,3,1,0
+guard b3z 4,3,-1,0
+guard 3,3,1,9 3,2,-1,13
+guard k3z 2,5,-1,0
+look 2 20
+look 3 6
+par 255

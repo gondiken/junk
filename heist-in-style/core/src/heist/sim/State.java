@@ -33,6 +33,7 @@ public final class State {
     public int guard(int g, int f) { return a[g0 + g * GF + f]; }
     /** -1 in its place, else who has it; 100 and up: brought out. */ public int loot(int i) { return a[l0 + i]; }
     public int key(int i) { return a[k0 + i]; }
+    /** While planning, somebody who has done all they were told so far is not in danger yet: their plan goes on later. */ public boolean soft; private Plan[] sofar;
     public int caught() { return a[CAUGHT]; }
     public int why() { return a[WHY]; }
     public int by() { return a[BY]; }
@@ -141,11 +142,11 @@ public final class State {
 
     // ---- a quarter of a second ------------------------------------------------------------------------------------------
     private void event(int e, int n) { if (evs + 2 <= ev.length) { ev[evs++] = e; ev[evs++] = n; } }
-    public void step(Plan[] p) {
+    public void step(Plan[] p) { sofar = p;
         evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
         lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
-        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid); if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
+        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid); if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
     private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */

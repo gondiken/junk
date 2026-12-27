@@ -12,12 +12,13 @@ public final class Night {
 
     /** Starts over with other plans, keeping the memory. */
     void again(Plan[] p, int ghost) { for (int i = 0; i < plan.length; i++) plan[i] = p[i]; if (ghost != this.ghost) { this.ghost = ghost; for (State s : film) s.ghost = ghost; } valid = 1; }
+    private boolean soft; /** Whether those who have done all they were told so far are left in peace. */ public void soft(boolean on) { if (on != soft) { soft = on; valid = 1; } }
     /** Call after changing a plan: everything after moment t has to be played again. */
     public void changed(int t) { valid = Math.max(1, Math.min(valid, t + 1)); }
     /** The building at moment t. */
     public State at(int t) {
         t = Math.max(0, Math.min(MOST, t));
-        while (valid <= t) { State s; if (film.size() > valid) s = film.get(valid); else { s = new State(j); s.ghost = ghost; film.add(s); } s.copy(film.get(valid - 1)); s.step(plan); valid++; }
+        while (valid <= t) { State s; if (film.size() > valid) s = film.get(valid); else { s = new State(j); s.ghost = ghost; film.add(s); } s.copy(film.get(valid - 1)); s.soft = soft; s.step(plan); valid++; }
         return film.get(t);
     }
     /** The first moment at which a thief has done all they were told. */

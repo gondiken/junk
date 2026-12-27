@@ -20,7 +20,7 @@ final class Play {
     private final float[] fx = new float[24 * 4]; private final String[] fxs = new String[24]; private int fxn;
 
     Play(Host host, Job j, String title) {
-        this.host = host; this.j = j; this.title = title; night = new Night(j); sc = new Scene(j, host.kit()); sc.cast.plans = night.plan; par = j.par; face = new Actor[j.crew.length]; for (int k = 0; k < face.length; k++) face[k] = Cast.gang(host.kit(), j.crew[k]);
+        this.host = host; this.j = j; this.title = title; night = new Night(j); night.soft(true); sc = new Scene(j, host.kit()); sc.cast.plans = night.plan; par = j.par; face = new Actor[j.crew.length]; for (int k = 0; k < face.length; k++) face[k] = Cast.gang(host.kit(), j.crew[k]);
     }
     private int end(int k) { return night.end(k); }
     String[] texts() { String[] t = new String[night.plan.length]; for (int i = 0; i < t.length; i++) t[i] = night.plan[i].text(); return t; }
@@ -64,7 +64,7 @@ final class Play {
         } else if (mode == BUST) {
             if (now < bustT) { run(Math.min(bustT, now + (10 + (bustT - now) * 2) * dt)); if (now >= bustT) shout(); } else { freeze += dt; if (freeze > .95f) { mode = PLAN; night.plan[who].set(badPlan); night.changed(0); now = Math.min(now, bustT); back = keepT; drawing = false; remember(before); } }
         } else if (mode == FILM) {
-            run(Math.min(filmEnd, now + 4 * filmV * dt)); follow(dt); State s = night.at((int) now); if (s.caught() >= 0) { if (freeze == 0) shout(); freeze += dt; if (freeze > 1.7f) { mode = PLAN; int k = s.caught(); who = k; now = (int) now - 1; freeze = 0; say("change the plan", ui.w / 2, headY(ui) + 70 * ui.u, INK(), 2.6f); } } else if (now >= filmEnd) { freeze += dt; if (won) { if (freeze > .9f) { mode = END; host.done(this); } } else if (freeze > .5f) { freeze = 0; mode = PLAN; missing(ui); } }
+            run(Math.min(filmEnd, now + 4 * filmV * dt)); follow(dt); State s = night.at((int) now); if (s.caught() >= 0) { if (freeze == 0) shout(); freeze += dt; if (freeze > 1.7f) { mode = PLAN; int k = s.caught(); who = k; night.soft(true); now = (int) now - 1; freeze = 0; say("change the plan", ui.w / 2, headY(ui) + 70 * ui.u, INK(), 2.6f); } } else if (now >= filmEnd) { freeze += dt; if (won) { if (freeze > .9f) { mode = END; host.done(this); } } else if (freeze > .5f) { freeze = 0; mode = PLAN; missing(ui); night.soft(true); } }
         }
     }
     private static int INK() { return Pen.INK; }
@@ -101,9 +101,9 @@ final class Play {
     private int endCell() { return night.at(end(who)).thief(who, State.AT); }
 
     private void begin(int k, float x, float y) {
-        who = k; before = texts(); drawing = true; changed = false; cell = -1; still = 0; stuckAt = -1; back = -1; coming = -1; int e = end(k); int t = (int) now;
+        who = k; before = texts(); drawing = true; changed = false; cell = -1; still = 0; stuckAt = -1; back = -1; int e = end(k); if (now < e && (coming >= e || now > e - 2)) run(e); coming = -1; int t = (int) now;
         if (t < e) { if (t > 0 || now > 0) { night.cut(k, t); if (night.plan[k].n > 0 || t > 0) { int z = end(k); if (z < t) night.plan[k].add(Plan.WAIT, t - z); night.changed(0); } changed = false; } else { night.plan[k].clear(); night.changed(0); } }
-        else if (t > e) { night.plan[k].add(Plan.WAIT, t - e); night.changed(0); }
+        else if (t > e) { night.plan[k].add(Plan.WAIT, t - e); night.changed(0); lastTick = Math.min(lastTick, (int) now); if (!check(e)) return; }
         lastTick = Math.min(lastTick, (int) now); host.sound(200, 0);
     }
     private int under(Xray r, float x, float y) { float a = r.wx(x, y), b = r.wy(x, y); int cxx = (int) Math.floor(a / Scene.CW), fl = (int) Math.floor((b + .12f) / Scene.FH); if (cxx < 0) cxx = a > -.9f ? 0 : -1; if (cxx >= j.w) cxx = a < sc.width() + .9f ? j.w - 1 : -1; if (cxx < 0 || fl < 0 || fl >= j.f) return -1; int n = j.node(fl, cxx); boolean high = b - fl * Scene.FH > 1.62f; if (j.crew[who] == Job.MIA && j.duct[n] && high) return n + j.cells; return j.floor[n] ? n : -1; }
@@ -149,7 +149,7 @@ final class Play {
     }
     void cancel() { if (drawing) finish(false); main = second = -1; drawing = scrub = panning = false; }
     private void finish(boolean act) {
-        drawing = false; if (mode == BUST) { return; } int e = end(who); boolean used = false; if (act && moved && changed) { int[] o = options(); int real = 0; for (int w : o) if (w != Plan.BAIT) real++; if (real == 1 && o[0] != Plan.BAIT) { use(o[0]); used = true; } } if (!used && mode == PLAN && now < e) coming = e; if (mode == PLAN) remember(before);
+        drawing = false; if (mode == BUST) { return; } int e = end(who); boolean used = false; if (act && moved && changed) { int[] o = options(); if (o.length == 1 && o[0] != Plan.BAIT) { use(o[0]); used = true; } } if (!used && mode == PLAN && now < e) coming = e; if (mode == PLAN) remember(before);
         if (!changed && act && !moved) say(Cast.NAME[j.crew[who]] + " " + Names.skill(j.crew[who]), -1, -1, Ui.INKS[j.crew[who]], 2.2f);
     }
     private void pull(Ui ui, float x) { float len = span(), a = stripX(ui), b = ui.w - 26 * ui.u; float t = V.clamp((x - a) / (b - a), 0, 1) * len; now = Math.min(t, Math.max(0, night.end())); int c = night.caught(); if (c >= 0) now = Math.min(now, c); lastTick = (int) now; coming = back = -1; }
@@ -161,9 +161,9 @@ final class Play {
         if (b >= B_FACE && b < B_FACE + 4) { who = b - B_FACE; coming = -1; int e = end(who); if (now > e) back = e; else coming = e; say(Cast.NAME[j.crew[who]] + " " + Names.skill(j.crew[who]), -1, -1, Ui.INKS[j.crew[who]], 2.4f); host.sound(200, 0); return; }
         switch (b) { case B_UNDO: if (undo.size() > 0) { texts(undo.remove(undo.size() - 1)); now = Math.min(now, night.end()); int e = end(who); if (now > e) back = e; lastTick = (int) now; host.sound(202, 0); } break; case B_GO: go(); break; case B_OUT: host.leave(); break; case B_IDEA: host.idea(this); break; default: }
     }
-    void go() { boolean any = false; for (Plan p : night.plan) any |= p.n > 0; if (!any) { say("draw a way first", -1, -1, Pen.RED, 2); return; } mode = FILM; now = 0; lastTick = 0; freeze = 0; filmV = 1.6f; coming = back = -1; fxn = 0; won = night.won(); int e = night.end(); filmEnd = won ? e + 7 : e + 2; for (Actor a : sc.cast.thief) a.start("go"); if (won) { State s = night.at(e + 1); int all = s.stolen(); stars = 1 + (all == j.loots.size() ? 1 : 0) + (e <= par ? 1 : 0); time = e; gold = all == j.loots.size(); } host.sound(203, 0); }
+    void go() { boolean any = false; for (Plan p : night.plan) any |= p.n > 0; if (!any) { say("draw a way first", -1, -1, Pen.RED, 2); return; } mode = FILM; night.soft(false); now = 0; lastTick = 0; freeze = 0; filmV = 1.6f; coming = back = -1; fxn = 0; won = night.won(); int e = night.end(); filmEnd = won ? e + 7 : e + 2; for (Actor a : sc.cast.thief) a.start("go"); if (won) { State s = night.at(e + 1); int all = s.stolen(); stars = 1 + (all == j.loots.size() ? 1 : 0) + (e <= par ? 1 : 0); time = e; gold = all == j.loots.size(); } host.sound(203, 0); }
     int time; boolean gold;
-    /** Back to planning after the film, with the plan as it was. */ void again() { mode = PLAN; freeze = 0; now = night.end(who); lastTick = (int) now; coming = back = -1; }
+    /** Back to planning after the film, with the plan as it was. */ void again() { mode = PLAN; night.soft(true); freeze = 0; now = night.end(who); lastTick = (int) now; coming = back = -1; }
     private void tap(Ui ui, Xray r, float x, float y) {
         float a = r.wx(x, y), b = r.wy(x, y); for (int g = 0; g < j.guards.size(); g++) { boolean dog = j.guards.get(g).kind == Job.DOG; float gx = dog ? sc.cast.dogX[g] : sc.cast.guard[g].x, gy = dog ? sc.cast.dogY[g] : sc.cast.guard[g].y; if (Math.abs(a - gx) < .5f && b > gy - .1f && b < gy + 2) { say(Names.guard(j, g, night.at((int) now)), x, y - 130 * ui.u, Pen.INK, 2.6f); return; } }
         int fl = (int) Math.floor(b / Scene.FH), c = (int) Math.floor(a / Scene.CW); if (fl < 0 || fl >= j.f || c < 0 || c >= j.w) return; int n = j.node(fl, c); int[] o = options(); for (int w : o) if (w < 1000 && j.things.get(w).node == n) { button(ui, B_OPT + index(o, w)); return; }

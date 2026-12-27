@@ -1,0 +1,15 @@
+name 
+|u . . P+. .-X|
+|p . . .=. . s|
+|. . X s . gm.|
+|.+s k+o t . V|
+exit 3 2
+crew 1 0 6
+crew 3 0 6
+crew 4 0 6
+dog 3,5,1,11 3,3,-1,6
+guard 2,1,-1,0
+guard 1,4,1,7 1,2,-1,5
+guard z 0,4,-1,0
+look 0 6
+par 103
