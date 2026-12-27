@@ -1192,7 +1192,7 @@ g 40 4.4 48 4.4
 g 48 0 60 0
 mover 61.6 .4 3 1 0 3
 g 67.8 0 84 0
-g 96 1 108 1
+g 94 1 108 1
 wind 108.4 -1 115 9 3 30
 g 118 5 126 5
 g 134 0 146 0
@@ -1223,6 +1223,7 @@ play go 71 0
 play foe hound body
 play go 80 0
 play draw c2 80.4 .1 82 .3 84.4 1.8
+play tap 81.6 .4
 play go 97 1
 play foe divider hinge
 play go 105 1
