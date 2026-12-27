@@ -52,7 +52,7 @@ public final class World {
         moving = gl.target(MOVING, false);
         quad = gl.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false);
         float e = 900, y = -4.2f;
-        seaBuf = gl.buffer(new float[]{-e, y, 200, e, y, 200, e, y, -e, -e, y, 200, e, y, -e, -e, y, -e}, 18, false);
+        seaBuf = gl.buffer(new float[]{-e, y, e, e, y, e, e, y, -e, -e, y, e, e, y, -e, -e, y, -e}, 18, false);
         Mesh g = new Mesh(1);
         g.color(0xF6F6F2).surface(Mesh.GRAIN, 0.12f, 0.8f);
         float w = Flight.GW + Flight.POST, h = Flight.GH + Flight.POST;
@@ -61,20 +61,54 @@ public final class World {
         for (int k = -1; k <= 1; k += 2) g.tube(7, 0.035f, k * w, h, 0, k * w, h - 0.06f, -0.6f, k * w, h - 0.22f, -1.0f, k * w, 1.2f, -1.6f, k * w, 0.05f, -1.9f, k * w, 0.03f, -1.7f, k * w, 0.03f, 0);
         g.tube(7, 0.035f, -w, 0.03f, -1.9f, w, 0.03f, -1.9f);
         goalN = g.count();
+        goalFar = turned(g);
         goalBuf = gl.buffer(g.v, g.n, false);
         for (float[] a : air) drift(a, true);
     }
 
+    /** The same things at the other end of the pitch. */
+    private int turned(Mesh a) {
+        float[] v = java.util.Arrays.copyOf(a.v, a.n);
+        for (int i = 0; i < v.length; i += Mesh.STRIDE) { v[i] = -v[i]; v[i + 2] = Island.LONG - v[i + 2]; v[i + 3] = -v[i + 3]; v[i + 5] = -v[i + 5]; }
+        return gl.buffer(v, v.length, false);
+    }
+
+    /** Whether any of the other end is in the picture. */
+    private boolean behind() {
+        // Eight corners of the box it stands in: all of them outside the same edge of the picture means none of it is seen.
+        int all = 31;
+        for (int k = 0; k < 8; k++) {
+            float[] q = cam.project((k & 1) == 0 ? -56 : 56, (k & 2) == 0 ? -1 : 22, (k & 4) == 0 ? 52 : 142);
+            float w = q[2];
+            // The place on the screen is only turned round for a point behind the camera; then nothing but that is known.
+            int out = w < 0.6f ? 1 : (q[0] < 0 ? 2 : 0) | (q[0] > cam.w ? 4 : 0) | (q[1] < 0 ? 8 : 0) | (q[1] > cam.h ? 16 : 0);
+            if (w >= 0.6f && k >= 0) front = true;
+            all &= out;
+        }
+        boolean f = front; front = false;
+        return f && all == 0 || f && cam.z > 40;
+    }
+    private boolean front;
+
+    private int goalFar, netFar = -1, farBuf = -1, farN, farLeafBuf = -1, farLeafN;
+    private boolean farSeen;
+    /** Whether the other end was in the last picture, so that whoever stands there need not move when nobody looks. */
+    public boolean farSeen() { return farSeen; }
+
     public void island(Island i) {
         if (island == i) return;
         island = i;
-        if (sceneBuf >= 0) { gl.delete(sceneBuf); gl.delete(leafBuf); gl.delete(groundBuf); }
+        if (sceneBuf >= 0) { gl.delete(sceneBuf); gl.delete(leafBuf); gl.delete(groundBuf); gl.delete(farBuf); gl.delete(farLeafBuf); }
         Mesh m = new Mesh(40 + i.id), l = new Mesh(80 + i.id), g = new Mesh(1);
         i.build(m, l, g);
         sceneBuf = gl.buffer(m.v, m.n, false);
         sceneN = m.count();
         leafBuf = gl.buffer(l.v, l.n, false);
         leafN = l.count();
+        Mesh m2 = new Mesh(140 + i.id), l2 = new Mesh(180 + i.id);
+        i.build2(m2, l2);
+        farBuf = gl.buffer(m2.v, m2.n, false); farN = m2.count();
+        farLeafBuf = gl.buffer(l2.v, l2.n, false); farLeafN = l2.count();
         float[] flat = new float[g.count() * 3];
         for (int k = 0; k < g.count(); k++) System.arraycopy(g.v, k * Mesh.STRIDE, flat, k * 3, 3);
         groundBuf = gl.buffer(flat, flat.length, false);
@@ -198,7 +232,7 @@ public final class World {
     }
 
     private void ink(Shaders.Prog p) {
-        p.rgb("uInk", island.ink, Math.max(3.2f, cam.w / 185f));
+        p.rgb("uInk", island.ink, Math.max(3.2f, cam.w / 185f) * (p == s.grass ? 1.7f : 1));
         // The ground takes a second pass of the tint, so that chalk, net and ball stay the palest things on it.
         p.rgb("uPaper", p == s.grass ? Island.mix(island.sheet, island.tint, island.id == 7 ? 0.2f : island.id == 6 ? 0.45f : 0.58f) : island.sheet, 0.10f);
         // People and the ball keep all their colours, so they stand out from the printed ground.
@@ -281,15 +315,18 @@ public final class World {
         light(s.scene, 1);
         gl.bind(sceneBuf, SCENE);
         gl.drawTriangles(0, sceneN);
+        farSeen = behind();
+        if (farSeen) { gl.bind(farBuf, SCENE); gl.drawTriangles(0, farN); }
         // Posts and net only take the players' shadows; their own would speckle them.
         gl.set4(s.scene.u("uQ"), quality > 1 ? 1 : 0, 0, movingFresh ? MOVING : 0, i.exposure);
         gl.bind(goalBuf, SCENE);
         gl.drawTriangles(0, goalN);
+        if (farSeen) { gl.bind(goalFar, SCENE); gl.drawTriangles(0, goalN); }
         gl.use(s.grass.id);
         gl.setMatrix(s.grass.u("uVp"), cam.vp);
-        light(s.grass, 1);
+        light(s.grass, i.pitch);
         s.grass.light("uA", i.grassA, 1, 1); s.grass.light("uBb", i.grassB, 1, 1); s.grass.light("uR", i.rough, 1, 1); s.grass.light("uDirt", i.dirt, 1, i.worn);
-        gl.set4(s.grass.u("uK"), i.smooth, i.dry, 0, 0);
+        gl.set4(s.grass.u("uK"), i.smooth, i.dry, 0.17f, 0);
         gl.bind(groundBuf, new int[]{3});
         gl.drawTriangles(0, groundN);
         gl.use(s.sea.id);
@@ -315,11 +352,14 @@ public final class World {
         light(s.leaf, 1);
         gl.bind(leafBuf, SCENE);
         gl.drawTriangles(0, leafN);
+        if (farSeen) { gl.bind(farLeafBuf, SCENE); gl.drawTriangles(0, farLeafN); }
         gl.bindTexture(0, detail);
         gl.use(s.scene.id);
         net();
         gl.bind(netBuf, SCENE);
         gl.drawTriangles(0, net.count());
+        if (netFar < 0 && netFresh) netFar = turned(net);
+        if (farSeen && netFar >= 0) { gl.bind(netFar, SCENE); gl.drawTriangles(0, net.count()); }
     }
 
     /** The net as thin strips, pushed out of shape where the ball meets it. */
@@ -372,7 +412,7 @@ public final class World {
         gl.stencil(Gl.STENCIL_OFF); gl.blend(Gl.BLEND_OFF); gl.depth(true, true); gl.cull(false);
         gl.use(s.figure.id);
         gl.setMatrix(s.figure.u("uVp"), cam.vp);
-        light(s.figure, 1);
+        light(s.figure, island.folk);
         gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
         for (int i = 0; i < manN; i++) if (cam.project(manX[i], 1, manZ[i])[2] > -1) {
             float dx = manX[i] - cam.x, dz = manZ[i] - cam.z, d = dx * dx + dz * dz;
@@ -440,7 +480,7 @@ public final class World {
 
     /** Pictures of the things in the kit bag, six by six on one sheet: shirts first, then boots, then balls. */
     private int[] ward;
-    public static final int WARD = 6, WARD_SIZE = 2048;
+    public static final int WARD = 8, WARD_SIZE = 2048;
 
     /** Takes the pictures the first time they are wanted; returns the texture. balls: base, mark and kind of each. */
     public int wardrobe(Look[] shirts, Look[] boots, int[][] balls) {
@@ -467,7 +507,7 @@ public final class World {
                 ballAt(0, 0.165f, 0.3f);
                 gl.bindTexture(0, detail);
                 turnBall();
-                gl.use(s.ball.id); light(s.ball, 1); flat(s.ball);
+                gl.use(s.ball.id); light(s.ball, 1); flat(s.ball, 1.05f);
                 gl.setMatrix(s.ball.u("uVp"), cam.vp);
                 s.ball.light("uA", ballBase, 1, 1); s.ball.light("uBb", ballMark, 1, ballKind);
                 gl.bind(ballBuf, SCENE); gl.drawTriangles(0, ball.count());
@@ -480,7 +520,9 @@ public final class World {
             q.step(way, 0, new java.util.ArrayList<Act>(), 0, 0, 1.6f, 9);
             gl.use(s.figure.id);
             gl.setMatrix(s.figure.u("uVp"), cam.vp);
-            light(s.figure, 1); flat(s.figure);
+            light(s.figure, island.folk); flat(s.figure, kind == 0 ? 1.05f : 2.6f);
+            // Their lines are cut in a deeper shade of their own colour, or every pair would look navy at this size.
+            if (kind == 1) s.figure.rgb("uInk", Island.mix(boots[i].boots, 0x22304A, 0.62f), 8);
             gl.bindTexture(0, cloth); gl.bindTexture(3, digits); gl.sampler(s.figure.u("uF"), 3); gl.bindTexture(4, detail); gl.sampler(s.figure.u("uG"), 4);
             Look l = kind == 0 ? shirts[i] : boots[i];
             wear(l, 47, kind + 1); gl.set4(s.figure.u("uMood"), 0, 0, 0, 0);
@@ -497,8 +539,8 @@ public final class World {
         return ward[1];
     }
 
-    /** No shadows, and lines close enough together for a small picture. */
-    private void flat(Shaders.Prog p) { gl.set4(p.u("uSun"), -0.42f, 0.62f, 0.66f, 0); gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * 1.05f); p.rgb("uInk", 0x22304A, 4.4f); p.rgb("uTint", 0, 0); }
+    /** No shadows, and lines close enough together for a small picture. Boots are near the ground, where the shaders are darkest, so they get more light. */
+    private void flat(Shaders.Prog p, float light) { gl.set4(p.u("uSun"), -0.42f, 0.62f, 0.66f, 0); gl.set4(p.u("uQ"), 1, 0, 0, island.exposure * light); p.rgb("uInk", 0x22304A, 5); p.rgb("uTint", 0, 0); }
 
     // ---- Marks and ribbons -------------------------------------------------------------------------------------
 

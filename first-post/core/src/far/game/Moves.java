@@ -6,7 +6,9 @@ import java.util.*;
 /** The moves that come with the game, and small top-down drawings of finished ones for the stamps. */
 public final class Moves {
     /** Story moves: [island * 10 + number][part]. */
-    public final Move[][] story = new Move[80][];
+    /** Ten moves on every island. */
+    public static final int ALL = far.gfx.Island.N * 10;
+    public final Move[][] story = new Move[ALL][];
     /** Extra moves for Open water, by tier. */
     public final List<Move>[] extra;
     private final Map<String, float[][]> drawn = new HashMap<String, float[][]>();

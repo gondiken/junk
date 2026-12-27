@@ -72,6 +72,8 @@ final class Bones {
         if (!ok) System.exit(1);
     }
 
+    private static final boolean dbg = System.getProperty("dbg") != null;
+
     static void look(Reel r, String name) {
         int n = r.who.length;
         Body[] shape = new Body[n];
@@ -88,7 +90,9 @@ final class Bones {
         float[] near = new float[r.n];
         for (int i = 0; i < r.n; i++) {
             for (int w = 0; w < n; w++) { o[w].step(r.who[w], i, r.acts, w, r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)); fall[w] = o[w].fall; }
+            if (dbg) for (Act c : r.acts) if (c.kind == Act.KICK && c.touch != null && c.touch.form == 0 && Math.abs(c.at - i) <= 2 && c.man >= 0) System.out.printf("PRE step %d act %d man %d before %.2f", i, c.at, c.man, f.from(c.man, b[c.man], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R);
             f.step(b, fall);
+            if (dbg) for (Act c : r.acts) if (c.kind == Act.KICK && c.touch != null && c.touch.form == 0 && Math.abs(c.at - i) <= 2 && c.man >= 0) System.out.printf(" after %.2f; act ball %.2f %.2f ball %.2f %.2f%n", f.from(c.man, b[c.man], r.ball(i, 0), r.ball(i, 1), r.ball(i, 2)) - Flight.R, c.x, c.z, r.ball(i, 0), r.ball(i, 2));
             int has = r.held(i);
             if (has >= 0) { f.arms(has, b[has], arms); r.carried(i, arms[0], arms[1], arms[2]); }
             near[i] = 9;
@@ -145,12 +149,18 @@ final class Bones {
             float[] v = touches.get(key);
             if (v == null) touches.put(key, v = new float[3]);
             v[0]++; v[2] = Math.max(v[2], d);
+            if (System.getProperty("feet") != null && mine != null && mine.kind == Act.KICK && mine.touch != null && mine.touch.form == 0) {
+                Track w = r.who[mine.man]; float face = mine.touch.face, rx = mine.x - w.x(mine.at), rz = mine.z - w.z(mine.at), s1 = (float) Math.sin(face), c1 = (float) -Math.cos(face);
+                System.out.printf("FEET %.2f at %.0f out %.0f late %.0f ahead %.2f side %.2f%n", d, mine.touch.at, Math.toDegrees(wrap((float) Math.atan2(mine.dx, -mine.dz) - face)) * mine.touch.foot, Math.toDegrees(wrap(w.face(mine.at) - face)) * mine.touch.foot, rx * s1 + rz * c1, (rx * -c1 + rz * s1) * mine.touch.foot);
+            }
             if (d > 0.15f) {
                 v[1]++; ghosts++;
-                if (list > 0 && (mine != null || v[1] <= 12 * list)) System.out.printf("nobody: %.2f m away, %s man %d, step %d of %d, ball %.1f %.2f %.1f, by %.1f m/s; %s%n", d, key, mine == null ? -1 : mine.man, i, r.over, bx, by, bz, h, name);
+                if (list > 0 && (mine != null || v[1] <= 12 * list)) System.out.printf("nobody: %.2f m away, %s foot %d at %.0f turned %.0f man %d, step %d of %d, ball %.1f %.2f %.1f, by %.1f m/s; %s%n", d, key, mine == null || mine.touch == null ? 0 : mine.touch.foot, mine == null || mine.touch == null ? 0 : mine.touch.at, mine == null || mine.touch == null ? 0 : Math.toDegrees(wrap((float) Math.atan2(mine.dx, -mine.dz) - mine.touch.face)) * mine.touch.foot, mine == null ? -1 : mine.man, i, r.over, bx, by, bz, h, name);
             }
         }
     }
+
+    private static float wrap(float a) { return a - Math.round(a / (2 * Math.PI)) * 2 * (float) Math.PI; }
 
     /** What somebody was in the middle of. */
     static String doing(Reel r, int man, int i) {

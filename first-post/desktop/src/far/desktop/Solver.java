@@ -19,6 +19,7 @@ final class Solver {
 
     /** What a touch comes to, from a field made by ready(); fills in the lift the game would choose. */
     private int outcome(Field pre, Kick k, int[] who) {
+        pre.quick = true;
         pre.choose(k);
         strikes++;
         if (who != null) who[0] = pre.who;
