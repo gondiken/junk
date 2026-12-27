@@ -5,7 +5,7 @@
 A story game for Android that happens on a blackboard. The drawings are alive, and the girl's hair is the chalk. No timers,
 payments, adverts, luck or network.
 
-- Tap to run, or hold a finger and she keeps running. Drag over empty board and you draw a line out of her hair; she can run on it.
+- Tap to run, or hold a finger and she keeps running. Drag over empty board and you draw a line out of her hair; she can run on it when you tap there.
 - Take the cloth in the corner and a swipe rubs out instead: what you rub flies back into her hair. That goes for lines, legs, heads and
   whole creatures. Chalk only ever draws, the cloth only ever rubs. A second finger may hold the cloth for one stroke.
 - White holds, pink springs, blue throws you the way you drew it, yellow lights and lures.

@@ -11,7 +11,6 @@ public final class Girl {
     /** The finger points somewhere. */
     public void go(float a, float b) { if (dead > 0) return; moved = true; gx = a; gy = b; going = true; wanted = null; seen = -1; idle = 0; steer = a; if (path != null) plan(); }
     /** A line that starts at her feet is a way she takes at once. */
-    public void follow(Path p) { if (dead > 0) return; float e = Math.hypot(p.x[0] - x, p.y[0] - y) < Math.hypot(p.x[p.n - 1] - x, p.y[p.n - 1] - y) ? p.len() : 0; moved = true; wanted = p; gx = p.px(e); gy = p.py(e); going = true; seen = -1; idle = 0; steer = gx; }
     private void plan() { seen = w.change; way = w.nav.way(path, s, gx, gy, wanted); reach = w.nav.reached; }
     private boolean safePlace() { return path != null && path.kind != Path.LINE && path.kind != Path.NOTE && path.kind != Path.MOVER && s > .5f && s < path.len() - .5f; }
     public void step() {

@@ -214,7 +214,7 @@ play foe sponge body
 play rub 19 .1 24 1.4 29 .1
 play go 43.4 0
 play draw 43.6 .1 49 1.2 54.6 .1
-play till 53
+play go 53 .3
 play foe sponge body
 play go 55.4 0
 play rub 43 .1 49 1.4 55 .1
@@ -661,7 +661,7 @@ play go 120 0
 level 36 The weather house
 len 72
 par 32
-hair 10 2.4 3.4
+hair 12 2.4 3.4
 g 1 0 71 0
 block 0 -1 1 26
 block 71 -1 72 26
@@ -675,7 +675,7 @@ ledge 20 13.6 30 13.6
 exit 23 13.6
 cloud 34 8.8 31 37
 sponge 48 6.2 44.6 51.6
-ptero 55 15.6
+ptero 48 18
 hound 44 13.6 39 49
 green 4 3
 green 34 8.8
@@ -801,6 +801,8 @@ play go 45 0
 play foe hound body
 play go 47 0
 play trace 48 3 50 5 52 3 54 5 50 5.6
+play wait .8
+play trace 54.4 5 50 5.6
 play go 62 0
 play foe hound body
 play go 74 0
