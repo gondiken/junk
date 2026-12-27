@@ -11,7 +11,7 @@ public final class App implements World.Ear {
     public static final int DOWN = 0, MOVE = 1, UP = 2, CANCEL = 3;
     static final int HOME = 0, WAY = 1, PLAY = 2, FOLK = 3, LESSONS = 4, TALE = 5, SET = 6;
     /** Over the play. */ static final int PAUSE = 1, LOST = 2, CLEAR = 3, END = 4;
-    private static final int GO = 1, WAYB = 2, FOLKB = 3, LESSONB = 4, SETB = 5, BACK = 6, LEFT = 7, RIGHT = 8, SOUND = 9, MUSIC = 10, COACH = 11, QUIET = 12, RESUME = 13, AGAIN = 14, LEAVE = 15, NEXT = 16, SKIP = 17, FIRST = 18, PAUSEB = 19, SHOW = 20, STRETCH = 100, LESSON = 200;
+    private static final int GO = 1, WAYB = 2, FOLKB = 3, LESSONB = 4, SETB = 5, BACK = 6, LEFT = 7, RIGHT = 8, SOUND = 9, MUSIC = 10, COACH = 11, QUIET = 12, RESUME = 13, AGAIN = 14, LEAVE = 15, NEXT = 16, SKIP = 17, FIRST = 18, PAUSEB = 19, SHOW = 20, ROPEUP = 21, STRETCH = 100, LESSON = 200;
     private static final int INK = 0x14101c, BONE = 0xf6ecd4, ACID = 0xd7f23a, FIRE = 0xff4a38, TEAL = 0x35e0d2, GOLD = 0xffc83a, NIGHT = 0x1a1c3c;
 
     private final Platform p; public final Sound sound = new Sound(); final Save save; private Gl gl; Paint pt; private People people; private Props props; Scene scene; private boolean ready;
@@ -57,14 +57,16 @@ public final class App implements World.Ear {
     public void on(int e, float x, float y, float z, float how) {
         scene.on(e, x, y, z, how); float pan = pt.spot(x, y, z, spot) ? V.clamp(spot[0] / w * 2 - 1, -1, 1) * .7f : 0, far = V.len(x - world.x, y - world.y, z - world.z); sound.on(e, how * (e == World.STEP ? 1 : V.clamp(1.3f - far / 24, .15f, 1)), pan, Levels.land(stretch));
         if (e == World.CATCH_GRIP || e == World.GRAB || e == World.LETGO) p.tick(.25f); else if (e == World.HURT || e == World.SLAM || e == World.TEAR || e == World.IRON_GIVES) p.tick(.9f); else if (e == World.WAVE) p.tick(1);
-        if (e == World.HURT) { int i = why(world.lastHurt); hitBy[i]++; if (save.coach) say(CAPT, WHY[i], 2.8f); }
-        if (e == World.SIGN && save.coach && (signs++ == 0 && stretch < 12 || lesson == 3)) say(CAPT, world.y < world.L.high ? "Dark sand! Climb!" : "Water is coming. Stay up here!", 3.4f);
+        if (e == World.LETGO || e == World.CATCH_GRIP) ropeT = t;
+        if (e == World.HURT) { int i = why(world.lastHurt); hitBy[i]++; if (save.coach) say(CAPT, i == 1 && t - ropeT > 3 ? "That was the edge!" : i == 2 && stretch > 2 && stretch < 14 && !told && (told = true) ? "It took you, and it put you back. It never does that." : i == 2 && world.washes < 2 ? "Next time touch the rope and climb!" : WHY[i], 2.8f); }
+        if (e == World.SIGN && save.coach && (signs++ == 0 && stretch < 12 || lesson == 3)) say(CAPT, world.y < world.L.high ? "Dark sand! Get up high!" : "Water is coming. Stay up here!", 3.4f);
         if (e == World.FOUND) say("Nell", "One of Pim's marbles!", 2.4f); if (e == World.LOST && how < 2) say(CAPT, "We lost one!", 2.2f); if (e == World.IRON_GIVES && world.great != null && !world.great.over) say("Nell", world.great.frees == 1 ? "One iron out!" : "One more!", 2); if (e == World.TEAR && world.great != null && world.great.kind != Great.SEA && !world.great.over && how < 2) say("Nell", world.great.need() - world.great.tears + " more!", 1.6f);
         if (e == World.NO && how > 1) say(CAPT, "It is heavier than you. Stand at a post!", 3.2f);
     }
     private static final String CAPT = "Captain"; private int signs; private boolean warned; private int[] hitBy = new int[8]; private final float[] spot = new float[4];
     private static final String[] WHY = {"Careful!", "You fell. Let go when you swing up!", "Dark sand means water. Climb first!", "Crabs open before they snap. Hook them first!", "Eels strike in a beat. Count, then go!", "It bites what comes close.", "Red rings show where it strikes!", "The bird dives. Hook it, or run!"};
     private static int why(String q) { return q.equals("fall") ? 1 : q.equals("water") ? 2 : q.equals("crab") ? 3 : q.equals("eel") ? 4 : q.equals("jaws") || q.equals("urchin") ? 5 : q.equals("great") || q.equals("thrown") || q.equals("sea") ? 6 : q.equals("bird") ? 7 : 0; }
+    private float ropeT = -9; private boolean told;
     private String speaker = "", words = ""; private float wordsT;
     private void say(String who, String what, float secs) { speaker = who; words = what; wordsT = secs; }
 
@@ -96,7 +98,7 @@ public final class App implements World.Ear {
         if (world.state == World.ROPE || world.state == World.TOW) { Object o = scene.pick(x, y, 60 * s); if (o != null && o != world.tied && world.canReach(o)) { world.hook(o); hooker = id; return; } if (hooker < 0) { world.letGo(); if (runner < 0) { runner = id; runX = atX = x; runY = atY = y; runT = 9; } return; } }
         if (world.held != null && runner < 0) { runner = id; runX = atX = x; runY = atY = y; runT = 0; throwAt = scene.pick(x, y, 40 * s); if (throwAt instanceof Level.Grip && world.canReach(throwAt) && world.hook(throwAt)) { hooker = id; runner = -1; } return; }
         Object o = scene.pick(x, y, (world.state == World.AIR ? 70 : y > h * .62f && runner < 0 ? 26 : 46) * s); if (o != null && (world.canReach(o) || world.held != null && !(o instanceof Level.Grip))) { if (world.hook(o)) { hooker = id; if (runner < 0) { runX = atX = x; runY = atY = y; } return; } }
-        if (runner < 0) { runner = id; runX = atX = x; runY = atY = y; runT = 0; if (o != null) { scene.aim = o; if (save.coach) say(CAPT, "Too far. Go closer.", 1.2f); } } else if (world.held != null) tapGround(x, y);
+        if (runner < 0) { runner = id; runX = atX = x; runY = atY = y; runT = 0; if (o != null) { scene.aim = o; if (save.coach) { float[] q = world.place(o); say(CAPT, q != null && V.len(q[0] - world.x, q[1] - world.y - 1.2f, q[2] - world.z) < world.kit.reach ? "Not from here." : "Too far. Go closer.", 1.2f); } } } else if (world.held != null) tapGround(x, y);
     }
     private final float[] ray = new float[8];
     /** A short touch on no thing: what she carries flies there. */
@@ -109,7 +111,7 @@ public final class App implements World.Ear {
             case GO: { int n = Math.min(save.open, Levels.ALL - 1); if (save.open >= Levels.ALL) { go(WAY); wayLand = 6; } else enter(n); break; }
             case WAYB: wayLand = Levels.land(Math.min(save.open, Levels.ALL - 1)); go(WAY); break; case FOLKB: go(FOLK); break; case LESSONB: go(LESSONS); break; case SETB: go(SET); break; case BACK: go(HOME); break; case LEFT: wayLand = Math.max(0, wayLand - 1); break; case RIGHT: wayLand = Math.min(6, wayLand + 1); break;
             case SOUND: save.sound = !save.sound; sound.on(save.sound, save.music); keep(); break; case MUSIC: save.music = !save.music; sound.on(save.sound, save.music); keep(); break; case COACH: save.coach = !save.coach; keep(); break; case QUIET: save.quiet = !save.quiet; scene.quiet = save.quiet; keep(); break;
-            case RESUME: card(0); break; case AGAIN: tries += card == LOST ? 1 : 0; twice = true; if (lesson >= 0) lesson(lesson); else play(stretch); break; case LEAVE: if (lesson >= 0) go(LESSONS); else { wayLand = Levels.land(stretch); go(WAY); } break; case NEXT: next(); break;
+            case ROPEUP: if (world != null) world.hook(world.home); break; case RESUME: card(0); break; case AGAIN: tries += card == LOST ? 1 : 0; twice = true; if (lesson >= 0) lesson(lesson); else play(stretch); break; case LEAVE: if (lesson >= 0) go(LESSONS); else { wayLand = Levels.land(stretch); go(WAY); } break; case NEXT: next(); break;
             case SKIP: { Runnable r = then; tale = null; r.run(); break; } case FIRST: { save.seen &= ~1L; final int back = save.open; tell(Story.before(0, save), new Runnable() { public void run() { if (back == 0) enter(0); else go(HOME); } }); break; } case PAUSEB: if (shows != null) endShow(); else card(PAUSE); break; case SHOW: twice = false; lesson(lesson); break; default:
         }
     }
@@ -136,7 +138,16 @@ public final class App implements World.Ear {
             if (shows != null) { watch -= dt; if (watch < 0 || v.won) endShow(); } else if (v.won && v.aliveT > (v.great != null && v.great.kind == Great.SEA ? .6f : 2.1f)) won(); else if (v.lost && v.aliveT > .9f) { sound.on(103, 1, 0, 0); card(LOST); }
             sound.heat(v.great != null ? 1 : v.tide == World.SIGNS ? .5f + .5f * v.sign : v.tide == World.IN ? .8f : v.y < v.L.high && v.L.first < 1e8f ? .35f : .15f, v.tide == World.IN ? 1 : 0);
         }
-        scene.hints = card == 0; scene.aim = guide != null && guide.tip == 1 && teaching() ? guide.tipAt : null; scene.after = drawPlay; scene.frame(card == 0 ? dt : dt * .12f);
+        scene.hints = card == 0; scene.aim = guide != null && guide.tip == 1 && teaching() ? guide.tipAt : null; scene.showNow = save.coach && (lesson >= 0 || stretch < 23); scene.after = drawPlay; scene.frame(card == 0 ? dt : dt * .12f);
+    }
+    /** Down on the sand, and the line to the last safe place is not in the picture: a button for it. */
+    private boolean climbable() { World v = world; if (shows != null || v.held != null || !v.canReach(v.home)) return false; float[] q = v.place(v.home); return !(pt.spot(q[0], q[1], q[2], spot) && spot[0] > 20 * s && spot[0] < w - 20 * s && spot[1] > 60 * s && spot[1] < h * .8f && v.clear(q[0], q[1] + .15f, q[2], pt.eye[0], pt.eye[1], pt.eye[2])); }
+    private float pushT, pushX, pushZ; private Level.Solid pushed;
+    /** Somebody runs against something: says what it needs, and lets the hand come sooner. */
+    private void pushing(World v) {
+        if (!save.coach || shows != null || v.state != World.GROUND || V.hyp(v.stickX(), v.stickZ()) < .5f || V.hyp(v.x - pushX, v.z - pushZ) > .5f) { pushT = 0; pushX = v.x; pushZ = v.z; return; } pushT += 1 / 60f; if (pushT < 1.1f || pushT > 1.1f + 1 / 60f) return;
+        float a = (float) Math.atan2(v.stickX(), v.stickZ()); Level.Solid b = null; for (float q = .3f; q < 1.3f && b == null; q += .2f) b = v.blocked(v.x + V.sin(a) * q, v.y, v.z + V.cos(a) * q, .1f, 1.7f, .6f); if (b == null) return; stuckT = 99;
+        say(CAPT, b.look == Level.BOARDS ? "Nailed shut. Throw something heavy!" : b.look == Level.DOOR ? "Put something on the yellow plate. That opens it." : b.look == Level.FLOAT ? "Too high. Wait until the water lifts it." : v.free(v.home) ? "Too high. Climb back on your rope." : "Too high. Use your hook.", 3);
     }
     private String said; private float stepWas;
     private void steps(World v) { if (v.runs - stepWas > 1.05f || v.runs < stepWas) { stepWas = v.runs; sound.on(World.STEP, v.under == null ? 0 : 1, 0, Levels.land(stretch)); } }
@@ -151,9 +162,10 @@ public final class App implements World.Ear {
             if (guide != null) { if (guide.at != guideAt || v.state != World.GROUND && v.state != World.PULL || v.tide == World.IN || v.great != null && v.great.mode == Great.HURT) { guideAt = guide.at; stuckT = 0; } else stuckT += 1 / 60f; if (guide.tip != tipWas) { tipWas = guide.tip; tipT = 0; } tipT += 1 / 60f; if (teaching() && v.state != World.DONE) hand(); }
             for (int i = 0; i < Math.max(v.kit.hearts, v.hearts); i++) heart(26 * s + i * 27 * s, top + 8 * s, i < v.hearts, i == v.hearts - 1 && v.hearts == 1);
             if (v.L.folk > 0) { lantern(32 * s, top + 44 * s); letters(v.folkSafe + " of " + v.L.folk + (v.folkLost > 0 ? ", " + v.folkLost + " lost" : ""), 52 * s, top + 54 * s, 25, 0, BONE); }
-            if (v.found > 0) marble(w - 84 * s, top + 8 * s, 9 * s); button("", w - 34 * s, top + 8 * s, 44 * s, 44 * s, PAUSEB, 0); pt.top.ink(INK, .8f).seed(2); pt.top.dab(w - 34 * s, top + 8 * s, .1f, 48 * s, 40 * s); pt.topLine(w - 41 * s, top - 2 * s, w - 41 * s, top + 18 * s, 6 * s, BONE); pt.topLine(w - 27 * s, top - 2 * s, w - 27 * s, top + 18 * s, 6 * s, BONE);
+            if (v.found > 0) marble(w - 84 * s, top + 8 * s, 9 * s); button("", w - 34 * s, top + 8 * s, 44 * s, pageT > 1 ? 44 * s : -99 * s, PAUSEB, 0); pt.top.ink(INK, .8f).seed(2); pt.top.dab(w - 34 * s, top + 8 * s, .1f, 48 * s, 40 * s); pt.topLine(w - 41 * s, top - 2 * s, w - 41 * s, top + 18 * s, 6 * s, BONE); pt.topLine(w - 27 * s, top - 2 * s, w - 27 * s, top + 18 * s, 6 * s, BONE);
             if (shows != null) { big("Watch", w * .5f, h * .16f, 50, ACID); showHand(); } else if (nameT > 0) { big(v.L.name, w * .5f, h * .15f, 42, BONE); }
             if (runner >= 0 && runT < 60) { float r = 46 * s; pt.over.ink(BONE, .35f).seed(3); pt.over.ring(runX, runY, r, r, 0, 1.1f, 4 * s, 1); pt.over.ink(ACID, .8f).seed(4); pt.over.ring(atX, atY, 13 * s, 13 * s, 0, 1.6f, 8 * s, 1); }
+            pushing(v); if (climbable()) { button("Climb back", w * .23f, h * .58f, 180 * s, 58 * s, ROPEUP, 1); }
             if (wordsT > 0) speech(speaker, words, h - cutBottom - 60 * s, Math.min(1, wordsT * 3)); return;
         }
         if (card == PAUSE) { shade(.66f); big(v.L.name, w * .5f, h * .22f, 46, BONE); button("Go on", w * .5f, h * .36f, 270 * s, 74 * s, RESUME, 1); button("Start again", w * .5f, h * .47f, 240 * s, 56 * s, AGAIN, 2); if (lesson >= 0) button("Show me once more", w * .5f, h * .56f, 280 * s, 56 * s, SHOW, 2); button(lesson >= 0 ? "Other lessons" : "Leave", w * .5f, h * .65f, 240 * s, 56 * s, LEAVE, 2); toggles(h * .77f); }
@@ -176,11 +188,11 @@ public final class App implements World.Ear {
     // ---- the hand that points ------------------------------------------------------------------------------------------------------------
     private void hand() {
         Bot g = guide; World v = world; float beat = (t * .9f) % 1; String said = "";
-        if (v.held != null && g.tip == 4) { if (pt.spot(g.tipX, g.tipY + .4f, g.tipZ, spot)) { press(spot[0], spot[1], beat); said = "Touch there to throw"; } }
+        if (climbable() && (g.tip == 1 && g.tipAt == v.home || g.tip == 2 && g.tipZ < v.z)) press(w * .23f, h * .58f, beat); else if (v.held != null && g.tip == 4) { if (pt.spot(g.tipX, g.tipY + .4f, g.tipZ, spot)) { press(spot[0], spot[1], beat); said = "Touch there to throw"; } }
         else if (g.tip == 1 && g.tipAt != null) { float[] q = v.place(g.tipAt); if (q != null && pt.spot(q[0], q[1], q[2], spot)) { boolean ring = g.tipAt instanceof Level.Grip && ((Level.Grip) g.tipAt).kind == Level.RING || g.tipAt instanceof World.Beast && ((World.Beast) g.tipAt).kind >= Level.GULL; press(V.clamp(spot[0], 30 * s, w - 60 * s), V.clamp(spot[1], 60 * s, h - 120 * s), ring ? .4f : beat); said = ring ? "Touch and hold" : "Touch"; } }
         else if (g.tip == 3) said = hooker < 0 ? "Tap to let go!" : "Let go!"; else if (v.state == World.ROPE || v.state == World.TOW) said = v.wantsHold() ? "Hold..." : "Let go!"; else if (v.state == World.PULL) said = "Hold and pull...";
-        else if (g.tip == 2) { float a = (float) Math.atan2(g.tipX - v.x, g.tipZ - v.z) - scene.camYaw, k = V.step(0, .7f, beat), x0 = w * .5f, y0 = h * .8f, r = 74 * s; float x = x0 + V.sin(a) * r * k, y = y0 - V.cos(a) * r * k; pt.over.ink(ACID, .9f).seed(5); pt.over.straight(x0, y0, x, y, 9 * s, 1); thumb(x, y, 1); said = "Slide and hold to run"; }
-        else if (v.tide == World.IN && v.y > v.L.high) said = "Wait up here"; else if (v.tide == World.SIGNS && v.y > v.L.high) said = "The water is coming. Wait!"; if (said.length() > 0 && tipT > .12f && wordsT <= 0) big(said, w * .5f, h * .93f - cutBottom, 36, ACID);
+        else if (g.tip == 2) { float a = (float) Math.atan2(g.tipX - v.x, g.tipZ - v.z) - scene.camYaw, k = V.step(0, .7f, beat), x0 = w * .5f, y0 = h * .75f, r = 74 * s; float x = x0 + V.sin(a) * r * k, y = y0 - V.cos(a) * r * k; pt.over.ink(ACID, .9f).seed(5); pt.over.straight(x0, y0, x, y, 9 * s, 1); thumb(x, y, 1); said = "Slide and hold to run"; }
+        else if (v.tide == World.IN && v.y > v.L.high) said = "Wait up here"; else if (v.tide == World.SIGNS && v.y > v.L.high) said = "The water is coming. Wait!"; if (said.length() > 0 && tipT > .12f && wordsT <= 0) big(said, w * .5f, h * .955f - cutBottom, 36, ACID);
     }
     /** The finger of the one who shows. */
     private void showHand() { World v = world; if (v.tied != null && pt.spot(v.hx, v.hy, v.hz, spot)) thumb(spot[0], spot[1], 1); float d = V.hyp(v.stickX(), v.stickZ()); if (d > .15f) { float a = (float) Math.atan2(v.stickX(), v.stickZ()) - scene.camYaw, x0 = w * .5f, y0 = h * .82f, r = 60 * s * d; pt.over.ink(BONE, .5f).seed(3); pt.over.ring(x0, y0, 60 * s, 60 * s, 0, 1.1f, 4 * s, 1); thumb(x0 + V.sin(a) * r, y0 - V.cos(a) * r, 1); } }
