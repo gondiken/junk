@@ -173,7 +173,7 @@ public final class Shaders {
             + "else{on=smoothstep(0.03,0.05,d.y+0.10*sin(atan(d.z,d.x)*3.0));seam=smoothstep(0.04,0.02,abs(d.y+0.10*sin(atan(d.z,d.x)*3.0)-0.04));}"
             + "vec3 c=mix(uA.rgb,uBb.rgb,on);c*=1.0-0.55*clamp(seam,0.0,1.0);vec3 b=c;float l=dot(n,uSun.xyz),s=sun(vP,n,0.10);vec3 v=normalize(uEye.xyz-vP);"
             + "vec3 o=c*(uLit.rgb*max(0.0,l*0.9+0.1)*mix(s,1.0,step(0.4,l))+sky(n)*(0.55+0.45*smoothstep(-1.0,0.3,n.y)));o+=uLit.rgb*pow(max(0.0,dot(n,normalize(uSun.xyz+v))),40.0)*0.35;"
-            + "gl_FragColor=vec4(grave(film(haze(o,vP)),film(haze(b*uLit.rgb,vP)),vec2(atan(n.z,n.x)*0.3,n.y*0.3),0.62),1.0);}", "aP", "aN", "aC");
+            + "gl_FragColor=vec4(grave(film(haze(o,vP)),film(haze(b*uLit.rgb,vP)),vec2(atan(n.z,n.x)*0.3,n.y*0.3),0.62),uA.a);}", "aP", "aN", "aC");
         // Depth as seen from the sun, for shadows.
         cast = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;" + "varying float vD;void main(){vec4 p=uVp*vec4(aP,1.0);vD=p.z*0.5+0.5;gl_Position=p;}", HP + PACK + "void main(){gl_FragColor=pk(vD);}", "aP");
         castLeaf = new Prog(gl, "uniform mat4 uVp;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec3 aM;varying float vD;varying vec2 vU;void main(){vec4 p=uVp*vec4(aP,1.0);vD=p.z*0.5+0.5;vU=aM.xy;gl_Position=p;}",

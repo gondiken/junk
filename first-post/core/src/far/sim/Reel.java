@@ -111,6 +111,7 @@ public final class Reel {
         Mark k = marks.get(i);
         field = k.f.copy();
         while (acts.size() > k.acts) acts.remove(acts.size() - 1);
+        for (Act a : acts) if (a.off > k.at) a.off = Integer.MAX_VALUE;
         field.acts.addAll(acts);
         gapX = gapZ = outX = outZ = 0; upon = -1;
         n = k.at + 1; over = held = spilt = -1; from = 0;

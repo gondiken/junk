@@ -467,13 +467,24 @@ public final class World {
         if (ballBuf < 0) ballBuf = gl.buffer(ball.v, ball.n, true); else gl.update(ballBuf, ball.v, ball.n);
     }
 
+    /** The ball seen faintly through whoever stands before it. */
+    public void ballThrough(float a) {
+        gl.blend(Gl.BLEND_ALPHA); gl.depth(false, false);
+        ball(a);
+        gl.blend(Gl.BLEND_OFF); gl.depth(true, true);
+    }
+
     public void drawBall() {
         turnBall();
+        ball(1);
+    }
+
+    private void ball(float seen) {
         // A dark rim first, so the ball can always be found.
         gl.use(s.ball.id);
         light(s.ball, 1);
         gl.setMatrix(s.ball.u("uVp"), cam.vp);
-        s.ball.light("uA", ballBase, 1, 1); s.ball.light("uBb", ballMark, 1, ballKind);
+        s.ball.light("uA", ballBase, 1, seen); s.ball.light("uBb", ballMark, 1, ballKind);
         gl.bind(ballBuf, SCENE);
         gl.drawTriangles(0, ball.count());
     }

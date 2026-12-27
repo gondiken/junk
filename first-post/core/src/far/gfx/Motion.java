@@ -224,7 +224,7 @@ public final class Motion {
     public void step(Track t, int i, List<Act> acts, int me, float lookX, float lookY, float lookZ) {
         if (fresh) { start(t, i); settle = true; }
         Act now = null;
-        for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
+        for (int j = acts.size() - 1; j >= 0; j--) { Act a = acts.get(j); if (a.man == me && i < a.off && i >= a.at - before(a) && i <= a.at + after(a) && (now == null || Math.abs(a.at - i) < Math.abs(now.at - i) || now.kind == Act.NUDGE)) now = a; }
         hurry = 1;
         put[0][5] = put[1][5] = 0;
         // Whoever jumped for a header comes down from it before doing anything else.
@@ -1055,7 +1055,8 @@ public final class Motion {
             float x = stuntX + rx * cos(stuntWay) - rz * sin(stuntWay) + miss[0] * q + over[0] * e, z = stuntZ + rx * sin(stuntWay) + rz * cos(stuntWay) + miss[2] * q + over[1] * e;
             float y = hipY + moment[1] * leg() + miss[1] * before * before * (1 - ease(0, 14, n)) * (rising ? 0 : 1);
             // From the plan's own attitude into it, and out of it once on the feet again.
-            if (end && !(stunt.down && !rising)) {
+            boolean off = !rising && stuntFor != null && i >= stuntFor.off;
+            if (off || end && !(stunt.down && !rising)) {
                 if (!leaving) { leaving = true; shiftX = x - t.x(i); shiftZ = z - t.z(i); }
                 w = Math.max(0, w - 1 / 16f);
             } else { leaving = false; w = Math.min(1, w + (stunt.hit < 8 ? 0.20f : 0.13f)); }

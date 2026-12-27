@@ -335,7 +335,11 @@ public final class Island {
         if (shutters) for (int q = -1; q <= 1; q += 2) m.color(shut).surface(Mesh.ROWS, 0.75f, 0.45f).box(x + q * (w * 0.5f + 0.32f), y + 0.06f, z, 0.42f, h + 0.06f, 0.08f);
     }
 
+    /** Where a corner is watched from outside, nothing tall stands between. */
+    private static float low(float x, float z, float s) { return Math.abs(x) > 32 && Math.abs(x) < 49 && z > -8 && z < 20 ? s * 0.45f : s; }
+
     private void tree(float x, float z, float s, int c) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x7A5A48).surface(Mesh.STONE, 0.7f, 0.5f);
         m.tube(8, 0.17f, 0, 0, 0, 0.05f, 1.2f, 0.03f, -0.03f, 2.4f, 0, 0.05f, 3.3f, 0);
@@ -349,12 +353,13 @@ public final class Island {
     }
 
     private void pine(float x, float z, float s, int c, int snow) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x6B4C44).surface(Mesh.STONE, 0.7f, 0.5f).cone(0, 0, 0, 0.22f, 0.05f, 4.6f, 7);
         leaf.at(x, 0, z, yaw, s).sway(0.12f);
         int tiers = 7;
         for (int i = 0; i < tiers; i++) {
-            float u = i / (float) (tiers - 1), y = 0.95f + u * 3.7f, r = 1.55f * (1 - u) + 0.28f;
+            float u = i / (float) (tiers - 1), y = 0.95f + (1 - (float) Math.pow(1 - u, 1.4f)) * 3.7f, r = 1.55f * (1 - u) + 0.28f;
             int k = 9 - i / 2;
             for (int j = 0; j < k; j++) {
                 double t = 2 * Math.PI * (j + (i % 2) * 0.5) / k + leaf.rand(-0.15f, 0.15f);
@@ -633,6 +638,7 @@ public final class Island {
     }
 
     private void palm(float x, float z, float s) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).surface(Mesh.ROWS, 0.5f, 0.6f).color(0xA07A56);
         float px = 0, py = 0;
@@ -768,6 +774,7 @@ public final class Island {
     }
 
     private void cherry(float x, float z, float s) {
+        s = low(x, z, s);
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).color(0x5E3F48).surface(Mesh.STONE, 0.7f, 0.5f);
         m.tube(8, 0.18f, 0, 0, 0, 0.18f, 0.9f, 0.05f, -0.05f, 1.8f, 0, 0.12f, 2.6f, 0);
@@ -812,6 +819,7 @@ public final class Island {
     }
 
     private void giant(float x, float z, float s) {
+        if (low(x, z, 1) < 1) x += x > 0 ? 9 : -9;
         float yaw = m.rand(0, 6);
         m.at(x, 0, z, yaw, s).sway(0).jitter(0.06f).color(0x9A5E44).surface(Mesh.ROWS, 0.85f, 0.22f);
         m.cone(0, -0.2f, 0, 3.0f, 2.05f, 2.4f, 14).cone(0, 2.2f, 0, 2.05f, 1.75f, 9, 14).cone(0, 11.2f, 0, 1.75f, 1.0f, 15, 12);

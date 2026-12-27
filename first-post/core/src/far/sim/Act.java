@@ -13,6 +13,8 @@ public final class Act {
     public int side;
     /** For a kick: how it is done; null for the plain way, straight ahead off the laces. */
     public Touch touch;
+    /** From this step on nobody means to do it any more: the ball has gone somewhere else first. */
+    public int off = Integer.MAX_VALUE;
 
     public Act(int man, int kind, int at, float x, float y, float z, float dx, float dz, float power, int side) {
         this.man = man; this.kind = kind; this.at = at; this.x = x; this.y = y; this.z = z; this.dx = dx; this.dz = dz; this.power = power; this.side = side;
