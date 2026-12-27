@@ -10,7 +10,9 @@ public final class Touch {
     public static final int LACES = 0, INSTEP = 1, INSIDE = 2, OUTSIDE = 3, TOE = 4, HEEL = 5, SOLE = 6, CHIP = 7, HEAD = 8, THIGH = 9;
     private static final float DEG = (float) Math.PI / 180, PI = (float) Math.PI;
 
-    public int how;
+    /** Ways of meeting a ball in the air: standing or running as usual, a volley, over one's own head lying in the air, or with the heels from behind. */
+    public static final int PLAIN = 0, VOLLEY = 1, OVERHEAD = 2, SCORPION = 3;
+    public int how, form;
     /** 1 for the right foot, -1 for the left. */
     public int foot = 1;
     /** Place on the foot, as the way it faces in degrees: 0 the laces, 90 the inside, -80 the outside, 180 the heel. */

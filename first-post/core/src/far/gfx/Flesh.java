@@ -33,6 +33,7 @@ public final class Flesh {
 
     private static final class One {
         Body shape;
+        Limits fit;
         float k;
         final DBody[] body = new DBody[PARTS];
         final DBallJoint[] joint = new DBallJoint[PARTS];
@@ -50,6 +51,7 @@ public final class Flesh {
         int lost;
         /** 1 for a body in free fall or down on the grass, 0 for one that has its feet under it; and what it was a step ago. */
         float loose, was0;
+        boolean alone;
         /** Still finding their feet after a fall: everything is done with less haste. */
         float groggy;
         /** How far a fall has carried them from where they meant to be: they get up there and walk on from there. */
@@ -83,7 +85,7 @@ public final class Flesh {
 
     private One one(Body s, float k) {
         One o = new One();
-        o.shape = s; o.k = k;
+        o.shape = s; o.k = k; o.fit = new Limits(s, k);
         float[][] q = s.rest;
         java.util.List<Rod> l = new java.util.ArrayList<Rod>();
         float[] h = q[Body.THIGH], h2 = q[Body.THIGH + Body.LEFT], u = q[Body.UARM], u2 = q[Body.UARM + Body.LEFT];
@@ -140,7 +142,9 @@ public final class Flesh {
         for (int i = 0; i < men.length; i++) {
             One o = men[i];
             float[] m = bones[i];
-            o.was0 = o.loose; o.loose = falling == null ? 0 : falling[i];
+            o.was0 = o.loose; o.loose = falling == null ? 0 : Math.max(0, falling[i]);
+            // In the middle of a leap that has to go just so, nobody's hands are on them.
+            o.alone = falling != null && falling[i] < 0;
             if (o.loose < 1 && o.was0 >= 1 && o.live) {
                 // Gets up where they lie.
                 DVector3C q = o.body[HIPS].getPosition();
@@ -155,7 +159,7 @@ public final class Flesh {
                 if (o.offX != 0 || o.offZ != 0) {
                     // Made good a little with every step they take, so that nobody slides.
                     double hx = m[Body.PELVIS * 12 + 3], hz = m[Body.PELVIS * 12 + 11], went = Math.sqrt((hx - o.hx) * (hx - o.hx) + (hz - o.hz) * (hz - o.hz)), off = Math.sqrt(o.offX * o.offX + o.offZ * o.offZ);
-                    if (o.loose == 0 && o.known) { float k = (float) Math.max(0, 1 - Math.min(0.05, went * 0.25) / (off + 1e-6)); o.offX *= k; o.offZ *= k; }
+                    if (o.loose == 0 && o.known) { float k = (float) Math.max(0, 1 - Math.min(0.05, went * 0.45) / (off + 1e-6)); o.offX *= k; o.offZ *= k; }
                     o.hx = hx; o.hz = hz;
                     for (int j = 0; j < Body.BONES; j++) { m[j * 12 + 3] += o.offX; m[j * 12 + 11] += o.offZ; }
                 }
@@ -165,6 +169,7 @@ public final class Flesh {
         // Who is near somebody, or still finding their way back.
         for (int i = 0; i < men.length; i++) {
             One o = men[i];
+            if (o.alone) { if (o.live) rest(o); o.shaken = 0; o.lost = 0; continue; }
             boolean near = o.loose > 0 || o.live && o.shaken > 0.02f;
             for (int j = 0; j < men.length && !near; j++) near = j != i && close(o, men[j]);
             double[] h = o.now[HIPS];
@@ -179,6 +184,8 @@ public final class Flesh {
             touching.empty();
             for (int i = 0; i < men.length; i++) {
                 One a = men[i];
+                // Whatever else happens, the ground is there for anybody falling.
+                if (a.live && a.lost > 0 && a.loose > 0) grass(a);
                 if (!a.live || a.lost > 0) continue;
                 if (a.loose > 0 || a.shaken > 0.3f) { grass(a); if (a.loose > 0) self(a); }
                 for (int j = 0; j < i; j++) if (men[j].live && men[j].lost == 0 && close(a, men[j])) meet(a, men[j]);
@@ -188,7 +195,7 @@ public final class Flesh {
         }
         for (int i = 0; i < men.length; i++) {
             One o = men[i];
-            if (o.live) { give(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
+            if (o.live) { give(o, bones[i]); o.fit.hold(bones[i]); if (o.loose > 0 && o.fit.changed > 1) stay(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
             o.shaken *= 0.945f;
             o.groggy = o.loose >= 1 ? 1 : o.groggy * 0.965f;
             for (int p = 0; p < PARTS; p++) System.arraycopy(o.now[p], 0, o.was[p], 0, 12);
@@ -478,6 +485,20 @@ public final class Flesh {
         }
     }
 
+    /** A falling body whose joints have gone past their ends is brought back to where they stop, and loses some of the turning that took it there. */
+    private void stay(One o, float[] m) {
+        for (int p = 0; p < PARTS; p++) {
+            int e = BONE[p] * 12;
+            double[] c = o.mid[p];
+            rot.set(m[e] / o.k, m[e + 1] / o.k, m[e + 2] / o.k, m[e + 4] / o.k, m[e + 5] / o.k, m[e + 6] / o.k, m[e + 8] / o.k, m[e + 9] / o.k, m[e + 10] / o.k);
+            DBody b = o.body[p];
+            b.setRotation(rot);
+            b.setPosition(m[e] * c[0] + m[e + 1] * c[1] + m[e + 2] * c[2] + m[e + 3], m[e + 4] * c[0] + m[e + 5] * c[1] + m[e + 6] * c[2] + m[e + 7], m[e + 8] * c[0] + m[e + 9] * c[1] + m[e + 10] * c[2] + m[e + 11]);
+            DVector3C a = b.getAngularVel();
+            b.setAngularVel(a.get0() * 0.9, a.get1() * 0.9, a.get2() * 0.9);
+        }
+    }
+
     /** Into o: where a ball in both hands is, given somebody's bones. */
     public void arms(int who, float[] m, float[] o) {
         One a = men[who];
@@ -511,6 +532,7 @@ public final class Flesh {
                 if (w < 1) break;
             }
         }
+        a.fit.hold(m);
     }
 
     private final float[] t0 = new float[3], t1 = new float[3], t2 = new float[3], goal = new float[3], ax = new float[3], ay = new float[3];
@@ -563,6 +585,25 @@ public final class Flesh {
             }
         }
         return (float) worst;
+    }
+
+    /** How far a place is from the skin of somebody, given their bones. */
+    public float from(int who, float[] m, double x, double y, double z) {
+        double least = 1e9;
+        double[][] e = new double[2][3];
+        double[] c = {x, y, z};
+        for (Rod q : men[who].rods) {
+            int o = (q == men[who].sole[0] ? Body.FOOT : q == men[who].sole[1] ? Body.FOOT + Body.LEFT : BONE[q.part]) * 12;
+            for (int s = 0; s < 2; s++) {
+                float[] f = s == 0 ? q.a : q.b;
+                if (o / 12 % 8 == Body.FOOT % 8 && o / 12 >= Body.FOOT) f = men[who].shape.rest[(s == 0 ? Body.FOOT : Body.TOE) + (q == men[who].sole[1] ? Body.LEFT : 0)];
+                for (int i = 0; i < 3; i++) e[s][i] = m[o + i * 4] * f[0] + m[o + i * 4 + 1] * f[1] + m[o + i * 4 + 2] * f[2] + m[o + i * 4 + 3];
+            }
+            double t = nearest(e[0], e[1], c, c, 0), d = 0;
+            for (int i = 0; i < 3; i++) { double g = e[0][i] + (e[1][i] - e[0][i]) * t - c[i]; d += g * g; }
+            least = Math.min(least, Math.sqrt(d) - q.r * men[who].k);
+        }
+        return (float) least;
     }
 
     /** Where the joints of somebody are, given their bones. */

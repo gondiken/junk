@@ -15,6 +15,8 @@ run far.audio.Band
 run far.desktop.Duel
 run far.desktop.Limbs 0 80
 run far.desktop.Shoves 0 80
+# No joint more than 15 degrees past its end, no limb through the body, no ball played by somebody who is not there.
+P=""; for p in 0 1 2 3; do run -Dper=15 far.desktop.Bones $p 4 1 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # Lines drawn by a shaky finger, and two fingers on the view.
 run far.game.Checks hand 540 1170
 run far.game.Checks hand 1200 700

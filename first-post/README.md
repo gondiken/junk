@@ -49,9 +49,13 @@ key is not in this repository.
   - `far.desktop.Tour out.png 400 867 tap:200:680 run:3 still ...` drives the app and takes pictures,
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
-    `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
+    `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end and balls played by nobody, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
     `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
+- A pass with more bow than grass allows, or one swung in from the wing, is lifted and curls (`Field.cross`). A ball in the air near goal
+  may be volleyed, met with an overhead kick or, very rarely, a scorpion kick (`Field.trick`, drawn by `Motion.flung`); which one
+  follows from height, position and room, never from chance. `core/src/far/gfx/Limits.java` keeps every joint within what people can do.
+- The kicks are cut by `art/sounds/kicks.py`; `assets/sounds/SOUNDS.txt` says from what.
 - `assets/people.bin` holds the two bodies with their kits. They are MakeHuman's (CC0), reshaped and dressed by `art/people`.
   How they walk and run comes from recordings of real people (the motion files of [pybullet](https://pypi.org/project/pybullet/), zlib licence),
   turned into the tables of `core/src/far/gfx/Gait.java` by `art/motion/strides.py`; how they celebrate, wait, sulk and kick follows

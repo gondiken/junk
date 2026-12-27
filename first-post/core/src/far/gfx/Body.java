@@ -45,6 +45,8 @@ public final class Body {
 
     /** Where every joint is in the modelled stance, and a few more places. */
     final float[][] rest = new float[BONES][];
+    /** For each limb, row by row, along it, across it on the side it bends to, and its hinge, in the modelled stance; see Motion. */
+    final float[][] frame = new float[BONES][];
     final float[] finger, eye, top;
     /** What the fingers of each hand close about. */
     final float[][] hinge = new float[2][], palm = new float[2][], point = new float[2][];
