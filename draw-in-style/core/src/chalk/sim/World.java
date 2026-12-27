@@ -107,7 +107,7 @@ public final class World {
     /** A stroke that follows a line of the same colour means to rub it out, wherever it began. */
     private boolean follows(float x, float y) { for (Path p : paths) if (p != now && p.kind == Path.LINE && !p.dead && !p.mine && p.col == now.col) { p.nearest(x, y); if (p.near < .34f) return ++along > (auto ? 11 : 7); } along = 0; return false; }
     /** A quick finger that lands beside a creature and runs into it means the creature. */
-    private boolean beast(float x, float y) { for (Foe f : foes) if (f.touch(x, y, .05f) >= 0) return true; return false; }
+    private boolean beast(float x, float y) { for (Foe f : foes) if (f.touch(x, y, .2f) >= 0) return true; return false; }
     /** Resting a finger here means more than "go there": a creature or a dot is under it. */
     public boolean grabs(float x, float y) { int m = meant(x, y); if (m != 1) return m == 2; for (Foe f : foes) if (f.touch(x, y, .3f) >= 0) return true; return false; }
     private boolean ghost(float x, float y) { for (Foe f : foes) if (f.ghostAt(x, y) >= 0) return true; return false; }
@@ -116,7 +116,7 @@ public final class World {
     public void drawTo(float x, float y) {
         if (now == null || now.dead) return; float d = (float) Math.hypot(x - lx, y - ly); if (d < .18f) return; int k = (int) (d / .18f); float step = d / k; for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; if (hair[now.col] < step + .03f) { say(EMPTY, a, b, 1); drawEnd(); return; } int n = now.n; float before = now.len();
             // A little ironing, so that a shaky finger still leaves a clean line.
-            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; used += now.len() - before; if (now.len() < 3 && (dotAt(a, b, .45f) != null || ghost(a, b))) { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); used -= p.len(); change++; traceStart(a, b); traceTo(x, y); return; } if (follows(a, b) || now.len() < 1.3f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
+            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; used += now.len() - before; if (now.len() < 3 && (dotAt(a, b, .45f) != null || ghost(a, b))) { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); used -= p.len(); change++; traceStart(a, b); traceTo(x, y); return; } if (follows(a, b) || now.len() < 1.8f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
             say(SCRATCH, a, b, step); } lx = x; ly = y; change++; if (auto && now.len() > 1.2f) girl.follow(now); }
     private static void re(Path p, int from) { for (int i = Math.max(1, from); i < p.n; i++) p.s[i] = p.s[i - 1] + (float) Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]); }
     public void drawEnd() { if (now == null) return; Path p = now; now = null; p.live = false; if (p.len() < .5f) { fly(p.x[0], p.y[0], p.len(), p.col); p.dead = true; settle(p.x[0], p.y[0]); } else if (auto) girl.follow(p); change++; }
@@ -165,7 +165,10 @@ public final class World {
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead) { float at = p.cross(ox, oy, q.x, q.y, false); if (at < 0) continue; if (p.col == Path.PINK && !q.back && q.kind == 0) { p.ring = .4f; q.back = true; float d = (float) Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y); q.vx = (q.from.x - q.x) / d * 11; q.vy = (q.from.y + 2 - q.y) / d * 11; say(SPR, q.x, q.y, .8f); } else if (!q.back) { q.gone = true; say(BONK, q.x, q.y, .3f); } return; }
         if (q.back) { if (Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y) < 1.8f) { q.gone = true; if (q.from instanceof Great.Piano) ((Great.Piano) q.from).struck(); } } else { if (solid(q.x, q.y)) { q.gone = true; say(BONK, q.x, q.y, .3f); } else if (Math.hypot(girl.x - q.x, girl.y + 1 - q.y) < .95f) { if (girl.hit(q.x, q.y, .8f)) q.gone = true; } } }
     /** A friend who was drawn whole again comes when called, once in every level. */
-    public Helper helper; public boolean called; public void call(int who) { if (called || girl.dead > 0 || done) return; called = true; helper = new Helper(this, who); say(CALL, girl.x, girl.y, who); }
+    public Helper helper; public boolean called; private int came;
+    /** Against the eraser each friend may come once, one after another. */
+    public boolean ready(int who) { return lv.strike > 0 ? (came >> who & 1) == 0 && (helper == null || helper.gone) : !called; }
+    public void call(int who) { if (!ready(who) || girl.dead > 0 || done) return; called = true; came |= 1 << who; helper = new Helper(this, who); say(CALL, girl.x, girl.y, who); }
     public boolean locked() { for (Dots d : dots) if (d.id.equals(lv.lock) && !d.done) return true; return false; }
     private float rest; public boolean beaten() { for (Foe f : foes) if (f instanceof Great && !((Great) f).settled) return false; return true; }
     private void crumb(int i) { Crumb c = crumbs.get(i); c.t += DT; if (c.flies) { c.ft += DT; float u = Math.min(1, c.ft / .34f), e = u * u * (3 - 2 * u), hx = girl.x - .5f * girl.face, hy = girl.y + 1.75f; c.x = c.fx + (hx - c.fx) * e + (float) Math.sin(u * 3.14f) * (c.r - .5f) * 1.6f; c.y = c.fy + (hy - c.fy) * e + (float) Math.sin(u * 3.14f) * (.6f + c.r); if (u >= 1) { hair[c.col] += c.n; may[c.col] = true; say(GOT, hx, hy, c.n); crumbs.remove(i); } return; }

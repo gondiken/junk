@@ -1301,16 +1301,16 @@ lock f
 g 0 0 56 0
 gate 48 0 9 f
 hound 44 0 34 47
-dots f 0 21 2.7 21 .6
-dots f 0 41 2.7 41 .6
-dots f 0 21 5.4 21 3.4
-dots f 0 41 5.4 41 3.4
-dots f 0 25.4 6 21 6
-dots f 0 36.6 6 41 6
-dots f 0 30.4 6 26 6
-dots f 0 31.6 6 36 6
+dots f 0 21 2.2 21 .6
+dots f 0 41 2.2 41 .6
+dots f 0 21 4.4 21 2.8
+dots f 0 41 4.4 41 2.8
+dots f 0 25.4 4.9 21 4.9
+dots f 0 36.6 4.9 41 4.9
+dots f 0 30.4 4.9 26 4.9
+dots f 0 31.6 4.9 36 4.9
 exit 31 0
-hint 1 trace 21 2.7 21 .6 Draw the frame
+hint 1 trace 21 2.2 21 .6 Draw the frame
 play go 19 0
 play frame
 play go 31 0
