@@ -213,7 +213,7 @@ public final class App implements World.Ear {
     private void overTale() { Story.Shot q = tale.get(shot); if (shotT > .25f) speech(q.who, q.words, h - cutBottom - 74 * s, Math.min(1, (shotT - .25f) * 4)); button("Skip", w - 52 * s, cutTop + 36 * s, 82 * s, 40 * s, SKIP, 3); }
     /** Who says what, on painted ground at the foot of the picture. */
     private void speech(String who, String what, float bottom, float a) {
-        if (what.length() == 0) return; float px = 29 * s; List<String> l = pt.type.fold(what, px, w * .84f); float hh = l.size() * 34 * s + (who.length() > 0 ? 30 * s : 8 * s), y = bottom - hh; pt.over.ink(INK, .86f * a).field(w * .03f, y - 12 * s, w * .94f, hh + 24 * s, 5 + what.length()); y += 22 * s; if (who.length() > 0) { pt.write(who, w * .08f, y, 23 * s, 0, tint(who), a); y += 31 * s; } else y += 6 * s; for (String q : l) { pt.write(q, w * .08f, y, px, 0, who.length() > 0 ? BONE : 0xfff0c0, a); y += 34 * s; }
+        if (what.length() == 0) return; float px = 29 * s; List<String> l = pt.type.fold(what, px, w * .77f); float hh = l.size() * 34 * s + (who.length() > 0 ? 30 * s : 8 * s), y = bottom - hh; pt.over.ink(INK, .86f * a).field(w * .03f, y - 12 * s, w * .94f, hh + 24 * s, 5 + what.length()); y += 22 * s; if (who.length() > 0) { pt.write(who, w * .08f, y, 23 * s, 0, tint(who), a); y += 31 * s; } else y += 6 * s; for (String q : l) { pt.write(q, w * .08f, y, px, 0, who.length() > 0 ? BONE : 0xfff0c0, a); y += 34 * s; }
     }
     private static int tint(String who) { return who.equals("Nell") ? TEAL : who.equals("Pim") ? GOLD : who.equals(CAPT) ? 0x9ab8ff : ACID; }
 
