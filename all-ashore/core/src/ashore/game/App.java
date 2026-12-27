@@ -41,7 +41,7 @@ public final class App implements World.Ear {
     private static float part(int n) { int l = Levels.land(n); return Levels.within(n) / (float) Math.max(1, Levels.COUNT[l] - 1); }
     void go(int to) { page = to; pageT = 0; card = 0; cardT = 0; runner = hooker = -1; pressed = 0; music(); }
     private void card(int c) { card = c; cardT = 0; runner = hooker = -1; if (world != null) world.stick(0, 0); music(); }
-    private void music() { int land = page == PLAY && lesson < 0 ? Levels.land(stretch) : page == TALE && stage >= 0 ? Levels.land(stage) : Levels.land(Math.min(Levels.ALL - 1, save.open)); sound.scene(page == PLAY && card == 0 ? world != null && world.great != null ? 3 : 1 : page == PLAY ? card == LOST ? 5 : 4 : page == TALE ? 2 : 0, land); }
+    private void music() { int land = page == PLAY && lesson < 0 ? Levels.land(stretch) : page == TALE && stage >= 0 ? Levels.land(stage) : Levels.land(Math.min(Levels.ALL - 1, save.open)); sound.scene(page == HOME && card == END ? 6 : page == PLAY && card == 0 ? world != null && world.great != null ? 3 : 1 : page == PLAY ? card == LOST ? 5 : 4 : page == TALE ? 2 : 0, land); }
     private float loadIn = -1; private Runnable load; private String loadName = "", loadLand = "";
     /** Shows a painted name while something heavy is made ready. */
     private void soon(String land, String name, Runnable r) { loadLand = land; loadName = name; load = r; loadIn = .12f; }
@@ -71,15 +71,15 @@ public final class App implements World.Ear {
     private void won() {
         if (lesson >= 0) { save.taught |= 1 << lesson; keep(); card(CLEAR); return; }
         int n = stretch; save.marks[n] |= 1; if (world.found > 0) save.marks[n] |= 2; save.lost[n] = world.folkLost; for (Level.Put q : world.L.things) if (q.kind == Level.MAN) { if (q.extra == Levels.CROWD) { int c = n == Save.CALL[0] ? 0 : n == Save.CALL[1] ? 1 : 2; if (world.saved.contains(q.extra)) save.group[c] = 1; else if (save.group[c] != 1) save.group[c] = 2; } else if (world.saved.contains(q.extra)) save.friend[q.extra] = 1; else if (save.friend[q.extra] != 1) save.friend[q.extra] = 2; }
-        if (world.great != null) save.great[world.great.kind] = world.great.result; if (save.open < n + 1) save.open = n + 1; if (n == Levels.ALL - 1) save.endings |= 1 << save.ending(); keep(); card(CLEAR);
+        if (world.great != null) save.great[world.great.kind] = world.great.result; if (save.open < n + 1) save.open = n + 1; if (n == Levels.ALL - 1) save.endings |= 1 << save.ending(); keep(); card(CLEAR); sound.on(102, 1, 0, 0);
     }
-    private void next() { if (lesson >= 0) { go(LESSONS); return; } final int n = stretch; List<Story.Shot> a = Story.after(n, save); tell(a, new Runnable() { public void run() { if (n >= Levels.ALL - 1) { go(HOME); card = END; cardT = 0; } else enter(n + 1); } }); }
+    private void next() { if (lesson >= 0) { go(LESSONS); return; } final int n = stretch; List<Story.Shot> a = Story.after(n, save); tell(a, new Runnable() { public void run() { if (n >= Levels.ALL - 1) { go(HOME); card = END; cardT = 0; music(); } else enter(n + 1); } }); }
     /** The story before a stretch, the first time, and then the stretch. */
     private void enter(final int n) { List<Story.Shot> b = (save.seen >> n & 1) == 0 ? Story.before(n, save) : new ArrayList<Story.Shot>(); tell(b, new Runnable() { public void run() { save.seen |= 1L << n; keep(); play(n); } }); }
 
     // ---- telling ---------------------------------------------------------------------------------------------------------------
     private List<Story.Shot> tale; private int shot; private float shotT; private Runnable then; private int stage = -1, backdrop = -1;
-    private void tell(List<Story.Shot> l, Runnable after) { if (l.isEmpty()) { after.run(); return; } tale = l; shot = 0; shotT = 0; then = after; if (l.get(0).stage != stage) stage(l.get(0).stage); go(TALE); }
+    private void tell(List<Story.Shot> l, Runnable after) { if (l.isEmpty()) { after.run(); return; } tale = l; shot = 0; shotT = 0; then = after; if (l.get(0).stage != stage) stage(l.get(0).stage); sound.mood(save.gone() < 8 && l.size() % 2 == 1); go(TALE); }
     private void stage(int n) { if (stage == n) return; scene.leave(gl); stage = n; backdrop = -1; world = new World(Levels.make(n), new World.Kit()); scene.enter(world, part(n)); }
     private void turnPage() { shot++; shotT = 0; if (shot >= tale.size()) { Runnable r = then; tale = null; r.run(); return; } if (tale.get(shot).stage != stage) stage(tale.get(shot).stage); sound.on(100, 1, 0, 0); }
 
