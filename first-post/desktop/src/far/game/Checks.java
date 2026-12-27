@@ -233,9 +233,12 @@ public final class Checks {
                             for (int i = 0; i < 90; i++) p.frame(1 / 60f);
                         }
                     }
+                    // A loose ball won back somewhere else: the stored way ends there, and the view knows nothing of it any more.
+                    int before = hidden;
                     if (k.shot) for (int g = -1; g < 2; g += 2) { s = o.cam.project(g * 3.7f, 1, 0); if (s[0] < 2 || s[0] > w - 2 || s[1] < h * 0.07f) { hidden++; System.out.printf("goal off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); } }
                     s = o.cam.project(k.tx, k.shot ? k.ty : 0, k.shot ? 0 : k.tz);
                     if (s[0] < 4 || s[0] > w - 4 || s[1] < h * 0.09f || s[1] > h) { hidden++; System.out.printf("target off screen in %d touch %d: %.0f %.0f%n", l, at, s[0], s[1]); }
+                    if (p.f.astray) hidden = before;
                     if (System.getProperty("say") != null) System.out.printf("ball %.1f %.1f holder %d cam %.1f %.1f %.1f yaw %.2f %.2f aims %.2f%n", p.ballX(), p.ballZ(), p.f.holder, o.cam.x, o.cam.y, o.cam.z, o.cam.yaw, o.cam.pitch, p.t);
                     float[] e = draw(p, k, o.cam, true);
                     if (e[0] > 0.3f || e[1] > 0.25f) System.out.println("poor match in " + l + " touch " + at + ": wanted " + k + " from " + p.ballX() + "," + p.ballZ() + " got " + p.lastKick());

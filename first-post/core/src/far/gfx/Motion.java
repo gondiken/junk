@@ -246,6 +246,7 @@ public final class Motion {
         mood(t, i, f);
         record(t, i, f, now);
         soonBall = now != null && now.at > i && now.at - i < 20;
+        onward = now != null && stunt != null && !stunt.down && now != stuntFor && i > stuntAt + 3 && now.at >= i && now.at - i < 14;
         // Whoever lies on the ground gets up when it is time to.
         if (stunt != null && stunt.down && i > stuntAt + 20 && whole >= 1) {
             boolean keeps = stuntFor.kind == Act.DIVE || stuntFor.kind == Act.CATCH;
@@ -1055,10 +1056,10 @@ public final class Motion {
             float x = stuntX + rx * cos(stuntWay) - rz * sin(stuntWay) + miss[0] * q + over[0] * e, z = stuntZ + rx * sin(stuntWay) + rz * cos(stuntWay) + miss[2] * q + over[1] * e;
             float y = hipY + moment[1] * leg() + miss[1] * before * before * (1 - ease(0, 14, n)) * (rising ? 0 : 1);
             // From the plan's own attitude into it, and out of it once on the feet again.
-            boolean off = !rising && stuntFor != null && i >= stuntFor.off;
+            boolean off = !rising && stuntFor != null && i >= stuntFor.off || !rising && onward;
             if (off || end && !(stunt.down && !rising)) {
                 if (!leaving) { leaving = true; shiftX = x - t.x(i); shiftZ = z - t.z(i); }
-                w = Math.max(0, w - 1 / 16f);
+                w = Math.max(0, w - (onward ? 1 / 9f : 1 / 16f));
             } else { leaving = false; w = Math.min(1, w + (stunt.hit < 8 ? 0.20f : 0.13f)); }
             whole = w;
             build(way, x, y, z, w * w * (3 - 2 * w), t, i);
@@ -1070,6 +1071,8 @@ public final class Motion {
         drawnAt[0] = (p[Body.THIGH][0] + p[Body.THIGH + L][0]) / 2; drawnAt[1] = (p[Body.THIGH][1] + p[Body.THIGH + L][1]) / 2; drawnAt[2] = (p[Body.THIGH][2] + p[Body.THIGH + L][2]) / 2;
     }
     private boolean leaving, soonBall;
+    /** The next touch comes before this movement is over: straight out of it. */
+    private boolean onward;
 
     private void move(float x, float y, float z) {
         for (int j = 0; j < Body.BONES; j++) { p[j][0] += x; p[j][1] += y; p[j][2] += z; }

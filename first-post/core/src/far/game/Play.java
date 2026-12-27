@@ -426,7 +426,7 @@ final class Play {
             // Seen from too low, the way forward is squashed flat and hard to draw on.
             cost += 3 * Math.max(0, 8.2f - (u * cp + far * sp));
             // From one touch to the next the picture turns no more than it has to.
-            if (kicks.size() > 0 && !replay) cost += 6 * Math.max(0, Math.abs(yaw - faced) - 0.30f);
+            if (kicks.size() > 0 && !replay) cost += 3 * Math.max(0, Math.abs(yaw - faced) - 0.45f);
             // Nobody may stand between the eye and the ball just when it has to be touched.
             if (!g.dead && cost < best) for (int i = 0; i < f.men.length; i++) {
                 float px = f.men[i].x - f.ballX, pz = f.men[i].z - f.ballZ, on = px * sy + pz * cy, off = Math.abs(px * cy - pz * sy);
@@ -457,7 +457,7 @@ final class Play {
             if (Math.abs(v) > (i < 3 ? 30 : 3)) v = 0;
             toV[i] += (v - toV[i]) * Math.min(1, dt * 9); was[i] = to[i];
         }
-        for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { camV[i] += (w0 * w0 * (to[i] - cam[i]) + 2 * w0 * (toV[i] - camV[i])) * h; cam[i] += camV[i] * h; }
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) { camV[i] += (w0 * w0 * (to[i] - cam[i]) + 2 * w0 * (toV[i] - camV[i])) * h; if (i == 3) camV[3] = Math.max(-3.4f, Math.min(3.4f, camV[3])); cam[i] += camV[i] * h; }
         if (spy == null && !faces && !still && state != AIM && state != DONE && !moved) eye(dt);
         lens += ((replay && !foe || faces || still ? LONG : WIDE) - lens) * (1 - (float) Math.exp(-dt * 5));
         aimCam();
@@ -1032,6 +1032,9 @@ final class Play {
             frameFor(f, to);
             nextX = to[0]; nextZ = to[2];
             camRate = Math.max(2.2f, Math.min(4.6f, 330f / (reel.n - s)));
+            // Round a wide corner it takes its time.
+            float round = Math.abs(near(to[3], cam[3]) - cam[3]);
+            if (round > 0.9f) camRate = Math.min(camRate, 3.6f / round);
         } else if (cutShort = reel.spilt >= 0 && Math.hypot(reel.ball(reel.spilt, 0) - reel.ball(s, 0), reel.ball(reel.spilt, 2) - reel.ball(s, 2)) < 14) {
             // It never gets there: no going ahead of it.
             System.arraycopy(cam, 0, to, 0, 5); camRate = 1.5f;
@@ -1535,7 +1538,7 @@ final class Play {
         switch (lost) {
             case Field.SAVED: return f.flight.length > 0 && kicks.get(kicks.size() - 1).shot ? "The keeper gets there" : "The keeper comes and claims it";
             case Field.CUT: return "Cut out on the way";
-            case Field.LOOSE: return "They get there first";
+            case Field.LOOSE: { int i = reel.over; return i >= 0 && reel.ball(i, 1) < 9 && Ball.out(reel.ball(i, 0), reel.ball(i, 2)) ? "Out of play" : "They get there first"; }
             case Field.OFFSIDE: return "Offside";
             default: Kick k = kicks.get(kicks.size() - 1); return k.shot ? k.ty > Flight.GH ? "Over the bar" : "Just wide" : "Out of play";
         }

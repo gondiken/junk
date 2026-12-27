@@ -61,6 +61,8 @@ public final class Ball {
         // A goal: the whole of the ball over the whole of the line, between the posts at that moment.
         if (!in && z < -PAINT - R && pz >= -PAINT - R) { float q = (pz + PAINT + R) / (pz - z); if (Math.abs(px + (x - px) * q) < GW && py + (y - py) * q < GH) in = true; }
         if (in) net(); else if (z < 0) behind(px, py, pz);
+        // The low fence along the sides.
+        if (y < 1.1f && x * vx > 0 && Math.abs(x) > RAIL && Math.abs(px) <= RAIL) { x = Math.signum(x) * RAIL; vx *= -0.35f; vz *= 0.7f; }
     }
 
     /** Against the posts and the bar, judged along the whole step so that a fast ball cannot jump through. */
@@ -141,6 +143,7 @@ public final class Ball {
     }
 
     public static final float FENCE = -4.45f;
+    private static final float RAIL = 32.62f;
 
     void set(Ball o) { x = o.x; y = o.y; z = o.z; vx = o.vx; vy = o.vy; vz = o.vz; turn = o.turn; rise = o.rise; roll = o.roll; in = o.in; ghost = false; }
 

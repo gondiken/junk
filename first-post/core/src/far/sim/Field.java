@@ -455,7 +455,7 @@ public final class Field {
         float x = ballX + gx * 0.55f, z = ballZ + gz * 0.55f, dx = x - m.x, dz = z - m.z, d = dist(dx, dz);
         boolean down = d > 1.5f && odd(lunger, clock) < 0.6f;
         int late = down ? 17 : 13;
-        m.beaten = down ? 102 : 26;
+        m.beaten = down ? 98 + late : 26;
         // The leg reaches there; the body stops short of it, on its own side, and is not run into.
         float fast = Math.min(6.2f, Math.max(0.3f, d - (down ? 0.7f : 0.55f)) / (late * DT) * 1.1f);
         m.lungeX = dx / d * fast; m.lungeZ = dz / d * fast;
@@ -1466,7 +1466,7 @@ public final class Field {
                 forget();
                 ballX = loose.x; ballY = loose.y; ballZ = loose.z; bvx = loose.vx; bvy = loose.vy; bvz = loose.vz;
                 float dx = ballX - m.x, dz = ballZ - m.z, d = dist(dx, dz);
-                acts.add(new Act(k, Act.BLOCK, clock, ballX, ballY, ballZ, dx / d, dz / d, 0.5f, 1));
+                acts.add(new Act(k, ballY > 1.55f ? Act.HEAD : Act.BLOCK, clock, ballX, ballY, ballZ, dx / d, dz / d, 0.5f, 1));
                 knock(k);
                 toucher = k; touchedAt = clock; taker = -1;
                 if (result == OFFSIDE) { first = rivalry = -1; break; }
