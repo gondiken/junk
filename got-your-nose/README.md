@@ -3,6 +3,7 @@
 A native Android duel between faces made of fruit and vegetables. They spit food at each other until parts fly off, and what flies off can be worn. No timers, payments, adverts, luck or network.
 
 - Swipe up to spit: the end of the finger is where it lands, a faster finger spits faster, a curved one bends the throw. Tap to catch.
+- A mouth that has just spat needs a moment before it can bite: never spit while a ring is closing.
 - The one rule: what you catch stays in your cheeks and hits harder when spat back, but full cheeks can't catch, and every hit on a full face counts twice. It holds for both faces.
 - A part that is knocked off flies to whoever hit it. Catch it and wear it: each of the 30 parts does something. Yours can be shot out of the air and won back.
 - 16 rivals, 48 duels in four places (wind, pepper, a swing and palace manners change the later ones), an endless row, eight short lessons by a worm.

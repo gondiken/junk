@@ -45,7 +45,7 @@ public final class Show implements Duel.Ear {
     }
     private void slow(float to, float seconds) { slowTo = to; slowFor = seconds; }
     public void say(String t, float x, float y, int c) { if (!words) return; for (int k = said.size() - 1; k >= 0; k--) { Word o = said.get(k); if (o.age < .9f && Math.abs(o.y - y) < .4f && Math.abs(o.x - x) < 1.6f) { if (o.t.equals(t)) said.remove(k); else y = o.y + .42f; } } Word w = new Word(); w.t = t; w.x = x; w.y = y; w.c = c; said.add(w); if (said.size() > 4) said.remove(0); }
-    private static final String[] WHY = {"Too late!", "Too early!", "Cheeks full!", "Too hot!", "Didn't tap!", "Crying!"};
+    private static final String[] WHY = {"Too late!", "Too early!", "Cheeks full!", "Too hot!", "Didn't tap!", "Crying!", "Mid-spit!"};
 
     public void on(int what, int side, int i, float x, float y, float z) {
         Face f = side == 0 ? you : foe; Mood m = mood[side], o = mood[1 - side]; float pan = V.clamp(x * .4f, -.6f, .6f), voice = voice(side); boolean mine = side == 0;
@@ -137,7 +137,7 @@ public final class Show implements Duel.Ear {
         Side s = duel.you; Mood m = mood[0]; Face f = you; float open = 0, pucker = 0, smile = .35f, lid = .92f, brow = .1f, slant = 0, stare = 1, bulge = full(s), yaw = .12f, pitch = -.10f, roll = -.03f; Shot c = duel.coming(1.1f);
         if (c != null) { look(f, c.x, c.y, c.z); boolean bad = c.part == null && (c.hot && !strong() || s.full()); if (bad) { pucker = V.step(.6f, .25f, c.left()) * .75f; brow = .5f; slant = -.4f; stare = .75f; yaw += .16f * V.sin(clock * 26) * V.step(.8f, .4f, c.left()); } else { open = V.step(.62f, .16f, c.left()); smile = 0; brow = .3f; } } else { f.gazeX = .28f; f.gazeY = .42f; }
         if (m.chew > 0) { open = m.chew > .34f ? 0 : .22f * Math.abs(V.sin(m.chew * 24)); smile = .5f; }
-        if (m.spitting > 0) { open = 0; pucker = 1; lid = .7f; slant = .5f; }
+        if (m.spitting > 0 || s.pursed > 0) { open = 0; pucker = 1; lid = .7f; slant = .5f; }
         if (m.wince > 0) { lid = .12f; slant = .5f; smile = -.5f; if (open < .3f) open = .3f; }
         if (m.shock > 0) { open = Math.max(open, .75f); stare = 1.2f; brow = .9f; slant = -.5f; lid = 1.15f; smile = -.6f; }
         if (m.glad > 0) { smile = 1; brow = .5f; if (c == null) { open = .35f + .2f * V.sin(clock * 22); pitch = -.05f; } }

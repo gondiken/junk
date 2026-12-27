@@ -29,6 +29,7 @@ public final class Robots {
                 Shot own = null; if (h.shoots) for (Shot a : d.air) if (a.from == 0 && a.part != null && a.t > .1f && a.t < .7f) own = a;
                 if (own != null) { shoot(d, own, h, q); next = t + .3f; continue; }
                 if (!go) continue;
+                if (h.waits && d.coming(.40f) != null && !d.you.full()) continue; // bites first
                 int g = goal(d, h, (int) (t * .3f)); float x = d.foe.x() + d.foe.slotX(g) + (float) q.nextGaussian() * h.crook, y = d.foe.y() + d.foe.slotY(g) + (float) q.nextGaussian() * h.crook; if (h.waits) x += -d.gust() * h.fly + (r.twist == Duel.SWING ? (now - was) * 10 * h.fly : 0); if (d.spit(x, y, h.fly * (float) (1 + q.nextGaussian() * .1), 0)) next = t + (full && h.waits ? .2f : h.every) * (float) (.8 + .4 * q.nextDouble());
             }
         }

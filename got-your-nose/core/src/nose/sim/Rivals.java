@@ -35,12 +35,12 @@ public final class Rivals {
             case 12: return time(r("artichoke", "Sir Choke", "His armour is mostly salad", 4, Duel.KNIGHT, "#.t.o.#(oto).#.u.u.~", ARTICHOKE, BERRY, CARROT, RADISH, PEAS), 3, .42f, .50f, .95f, 0.28f, .22f, 1.2f, .18f, .8f, 3);
             case 13: return time(r("grape", "The Big Bunch", "Forty of them, and they never agree", 7, Duel.GUNNER, "g.g.t.(gggg)..g.g.~.(ggtgg)..", GRAPES, BERRY, STRAWBERRY, PEACH, PEAS), 4, .40f, .46f, .92f, 0.27f, .22f, 1.2f, .26f, 1.1f, 2);
             case 14: return time(r("lemon", "Your Twin", "Mother always liked this one more", 6, Duel.MIRROR, "t.h.t.(tth)..n.t.~.(ttt)..", LEAVES, OLIVE, PEAR, APPLE, CORN), 4, .40f, .46f, .92f, 0.27f, .22f, 1.1f, .24f, 1.0f, 1);
-            default: return time(r("dragon", "King Pitaya", "Wears whatever he likes. It used to be yours", 0, Duel.KING, "t.b.h.(tntn).~.o.c.(ttttt)..n.h.(tht).~", CROWN, KIWI, Part.GARLIC, TOMATO, WALNUT), 5, .40f, .46f, .92f, 0.26f, .22f, 1.2f, .22f, .9f, 1);
+            default: return time(r("dragon", "King Pitaya", "Wears whatever he likes. It used to be yours", 0, Duel.KING, "t.b.h.(tntn).~.o.c.(ttttt)..n.h.(tht).~", CROWN, KIWI, Part.GARLIC, TOMATO, WALNUT), 4, .42f, .48f, .96f, 0.26f, .22f, 1.2f, .22f, .9f, 1);
         }
     }
     /** The second meeting: riper, angrier, better dressed. */
     private static final String[] AGAIN = {"t.n.t.(ttn)..t.(tt)..~", "p.p.t.(pptpp)..h.t.(pppp)..", "t.t.h.(ttt).~.t.b.(tbtb)..", "t.o.h.(tott)..~.(tpt)..", "h.t.h.(hth)..t.(tthh)..~", "u.u.n.(uutt).u.(uuuuu)..", "o.t.(eeeeeee)..n.(eeeeeeeee)..~", "o.t.h.(ooto)..~.(tot)..",
-        "n.h.t.(ntt).t.~.(nht)..~", "s.s.t.(ssssssss).h.(ssssssssss)..", "b.t.b.(bbtb)..n.(bhb)..~", "c.t.n.(tnt).~.c.t.(ttc)..~", "#t.o.h.#(otot).#u.n.#(ttt)..~", "g.g.h.(gggggg)..g.n.(gtgtg)..~", "t.h.n.(tthh)..b.o.~.(ttttt)..", "t.b.h.(tntnt).c.~.o.h.(tttttt)..n.(hththt)..~"};
+        "n.h.t.(ntt).t.~.(nht)..~", "s.s.t.(ssssssss).h.(ssssssssss)..", "b.t.b.(bbtb)..n.(bhb)..~", "c.t.n.(tnt).~.c.t.(ttc)..~", "#t.o.h.#(otot).#u.n.#(ttt)..~", "g.g.h.(gggggg)..g.n.(gtgtg)..~", "t.h.n.(tthh)..b.o.~.(ttttt)..", "t.b.h.(tntnt).c.~.o.h.(tttttt)..n.(hthth)..~"};
     private static final int[][] BETTER = {{MOHAWK, OLIVE, CARROT, RADISH, WALNUT}, {GRAPES, KIWI, STRAWBERRY, PEACH, PEAS}, {CROWN, KIWI, Part.GARLIC, TOMATO, ALMOND}, {LETTUCE, Part.ONION, STRAWBERRY, PEACH, WALNUT}, {MOHAWK, KIWI, CHILLI, TOMATO, WALNUT}, {BROCCOLI, EGG, CARROT, COCONUT, PEAS}, {CROWN, Part.ONION, MUSHROOM, PEACH, ALMOND}, {BROCCOLI, BERRY, Part.GARLIC, RADISH, WALNUT},
         {ARTICHOKE, Part.ONION, CARROT, COCONUT, WALNUT}, {BROCCOLI, KIWI, CHILLI, PEACH, PITS}, {PEEL, BERRY, CARROT, TOMATO, ALMOND}, {ARTICHOKE, Part.ONION, MUSHROOM, COCONUT, WALNUT}, {ARTICHOKE, BERRY, Part.GARLIC, COCONUT, PEAS}, {GRAPES, BERRY, CHILLI, PEACH, PITS}, {LEAVES, OLIVE, PEAR, APPLE, CORN}, {ARTICHOKE, Part.ONION, Part.GARLIC, COCONUT, WALNUT}};
 

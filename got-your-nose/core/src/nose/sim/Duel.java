@@ -16,8 +16,10 @@ public final class Duel {
     public final Side you, foe; public final Rival rival; public final List<Shot> air = new ArrayList<Shot>(); public Ear ear;
     public float time; public int over = -1, numbers;
     /** Why each part of yours was lost, by slot: see the numbers of WHY. */
-    public static final int LATE_TAP = 0, EARLY_TAP = 1, WAS_FULL = 2, NOT_FOOD = 3, NO_TAP = 4, CRYING = 5;
-    public final int[] why = new int[6]; public int lastWhy = NO_TAP; private float lastClack = -9;
+    public static final int LATE_TAP = 0, EARLY_TAP = 1, WAS_FULL = 2, NOT_FOOD = 3, NO_TAP = 4, CRYING = 5, SPITTING = 6;
+    public final int[] why = new int[7]; public int lastWhy = NO_TAP; private float lastClack = -9, wished = -9; private boolean wish;
+    /** A mouth that has just spat can't bite yet, on either side; a tap in that moment waits for it. */
+    public static final float PURSED = .28f;
     /** The very last part of the rival, which falls into your lap; -1 before. */
     public int trophy = -1;
     /** Hits on the rival while it couldn't catch, and food of yours that it caught. */
@@ -51,7 +53,7 @@ public final class Duel {
         else if (you.pipWait > 0) return false;
         else if (you.grapes > 0 && you.has(Part.GRAPES)) { you.grapes--; f = Food.GRAPE; you.pipWait = .5f; }
         else { f = Food.PIP; you.pipWait = you.has(Part.PEAS) ? .38f : .6f; }
-        x += gust() * fly * (you.has(Part.KIWI) ? .8f : 1); launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++;
+        x += gust() * fly * (you.has(Part.KIWI) ? .8f : 1); launch(you, f, extra, x, y, fly * (you.has(Part.KIWI) ? .8f : 1), bend, -1, kept); tries++; you.pursed = PURSED;
         if (f == Food.PIP) { int more = you.has(Part.PITS) ? 2 : you.has(Part.STRAWBERRY) ? 1 : 0; for (int i = 0; i < more; i++) launch(you, f, 0, x + (i == 0 ? .16f : -.16f), y + .08f, fly * (you.has(Part.KIWI) ? .8f : 1) + .07f * (i + 1), bend, -1, false); }
         return true;
     }
@@ -64,7 +66,7 @@ public final class Duel {
 
     /** Snaps the mouth shut. 2 caught, 1 bitten something bad or full, 0 nothing. */
     public int tap() {
-        if (over >= 0 || you.clack > 0 || you.sneeze > 0 || you.burn > 0) return 0; Shot h = coming(window());
+        if (over >= 0 || you.clack > 0 || you.sneeze > 0 || you.burn > 0) return 0; if (you.pursed > 0) { wish = true; wished = time; return 0; } Shot h = coming(window());
         if (h == null) { you.clack = .34f; lastClack = time; say(CLACK, you, 0, 0, 0, 0); return 0; }
         if (take(you, h)) return 2; return 1;
     }
@@ -129,7 +131,7 @@ public final class Duel {
             strike(s, slot, h);
         } else {
             int slot = h.goal; if (slot < 0 || s.worn[slot] == null) { slot = nearest(s, x, y); }
-            if (s.full()) lastWhy = WAS_FULL; else if (h.hot) lastWhy = NOT_FOOD; else if (s.cry > 0) lastWhy = CRYING; else if (time - lastClack < .75f) lastWhy = EARLY_TAP; else lastWhy = NO_TAP;
+            if (s.full()) lastWhy = WAS_FULL; else if (h.hot) lastWhy = NOT_FOOD; else if (s.cry > 0) lastWhy = CRYING; else if (time - wished < .5f) lastWhy = SPITTING; else if (time - lastClack < .75f) lastWhy = EARLY_TAP; else lastWhy = NO_TAP;
             if (slot < 0) { say(SKIN, s, h.food, h.x, h.y, h.z); return; } strike(s, slot, h);
         }
     }
@@ -221,10 +223,11 @@ public final class Duel {
     // ---- time -----------------------------------------------------------------------------------------------------------------
 
     public void step() {
-        float dt = STEP; time += dt; for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.pipWait -= dt; s.spitWait -= dt; s.clack -= dt; s.chew -= dt; s.cry -= dt; s.stun -= dt; s.sneeze -= dt; s.burn -= dt; s.gape -= dt; if (s.has(Part.LETTUCE)) { s.mend += dt; if (s.mend > 5) { s.mend = 0; mend(s); } } }
+        float dt = STEP; time += dt; for (int k = 0; k < 2; k++) { Side s = k == 0 ? you : foe; s.pipWait -= dt; s.spitWait -= dt; s.pursed -= dt; s.clack -= dt; s.chew -= dt; s.cry -= dt; s.stun -= dt; s.sneeze -= dt; s.burn -= dt; s.gape -= dt; if (s.has(Part.LETTUCE)) { s.mend += dt; if (s.mend > 5) { s.mend = 0; mend(s); } } }
         if (over < 0) { if (rival.twist == PEPPER && !asleep) season(); if (haste() > 0 && !hasty) { hasty = true; say(HASTE, foe, 0, 0, 0, 0); } think(dt); }
         float a = rival.sway * (rage > 0 ? 1.4f : 1) * (posing ? .3f : state == LOADING ? .5f : 1); lean += -lean * 3f * dt; float tx = a * (float) Math.sin(time * rival.swayRate * 2) + lean * .55f, ty = a * .35f * (float) Math.sin(time * rival.swayRate * 3.1); foe.dx += (tx - foe.dx) * 6 * dt; foe.dy += (ty - foe.dy) * 6 * dt;
         for (int i = 0; i < air.size(); i++) { Shot h = air.get(i); if (!h.gone) h.step(dt); }
+        if (wish && you.pursed <= 0) { wish = false; if (coming(window()) != null) tap(); }
         // what meets in the air
         for (int i = 0; i < air.size(); i++) { Shot p = air.get(i); if (p.gone || p.from != 0 || p.part != null) continue; for (int j = 0; j < air.size(); j++) { Shot q = air.get(j); if (q.gone || q == p || q.from == 0 && q.part == null) continue; if (q.food == Food.POPCORN && q.part == null) continue; float r = .20f + q.size + p.size * .5f, dx = p.sx() - q.sx(), dy = p.sy() - q.sy(); if (dx * dx + dy * dy < r * r && p.t > .05f && q.t > .1f) { meet(p, q); if (p.gone) break; } } }
         for (int i = 0; i < air.size(); i++) { Shot h = air.get(i); if (!h.gone && h.t >= h.time + (toward(h) == you ? AFTER : 0)) land(h); }

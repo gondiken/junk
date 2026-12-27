@@ -12,7 +12,7 @@ public final class Side {
     /** What it holds in its cheeks, last in first out; and how much of it was loaded for a volley. */
     public final List<int[]> store = new ArrayList<int[]>();
     // seconds that are left of
-    public float pipWait, spitWait, clack, chew, cry, stun, sneeze, burn, guard, gape;
+    public float pursed, pipWait, spitWait, clack, chew, cry, stun, sneeze, burn, guard, gape;
     public int pips = 0, cushion, grapes, landed, caught, lost, won; float mend, radish; /** One bite fills these cheeks. */ boolean small;
 
     Side(int id, Heads.Head h, float x, float y, float z, float size) { this.id = id; head = h; homeX = x; homeY = y; this.z = z; this.size = size; }
