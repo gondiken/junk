@@ -23,10 +23,12 @@ public final class Rim {
                 boolean a = in(cx, cy), b = in(cx + 1, cy), c = in(cx + 1, cy + 1), d = in(cx, cy + 1); boolean[] k = {a != b, b != c, c != d, d != a}; int out = -1; if (k[0] && k[1] && k[2] && k[3]) out = a ? 3 - side : new int[]{1, 0, 3, 2}[side]; else for (int i = 0; i < 4; i++) if (i != side && k[i]) out = i;
                 if (out < 0) break; if (out == 0) { if (seen[cy * W + cx]) break; seen[cy * W + cx] = true; cy--; side = 2; } else if (out == 1) { cx++; side = 3; } else if (out == 2) { cy++; side = 0; } else { cx--; side = 1; } if (cx < 0 || cy < 0 || cx > w || cy > h) break;
             }
-            if (n < 28) continue; Loop l = new Loop(); l.n = n / 2; l.p = new float[n]; for (int i = 0; i < l.n; i++) { l.p[i * 2] = (t[i * 2] - .5f) * unit; l.p[i * 2 + 1] = (h - t[i * 2 + 1] + .5f) * unit; } o.add(l);
+            if (n < 28) continue; Loop l = new Loop(); l.n = n / 2; l.p = new float[n]; for (int i = 0; i < l.n; i++) { l.p[i * 2] = (t[i * 2] - .5f) * unit; l.p[i * 2 + 1] = (h - t[i * 2 + 1] + .5f) * unit; } smooth(l); o.add(l);
         }
         return o;
     }
+    /** A hand does not follow every corner. */
+    private static void smooth(Loop l) { float[] a = l.p, b = new float[a.length]; for (int turn = 0; turn < 3; turn++) { for (int i = 0; i < l.n; i++) { int e = (i + l.n - 1) % l.n, d = (i + l.n - 2) % l.n, f = (i + 1) % l.n, g = (i + 2) % l.n; for (int k = 0; k < 2; k++) b[i * 2 + k] = a[i * 2 + k] * .3f + (a[e * 2 + k] + a[f * 2 + k]) * .22f + (a[d * 2 + k] + a[g * 2 + k]) * .13f; } float[] t = a; a = b; b = t; } l.p = a; }
     private void cross(int x, int y, int side, float[] o, int k) { int ax = side == 1 ? x + 1 : x, ay = side == 2 ? y + 1 : y, bx = side == 3 ? x : x + 1, by = side == 0 ? y : y + 1; int a = v[ay * (w + 2) + ax], b = v[by * (w + 2) + bx]; float f = a == b ? .5f : V.clamp((127 * 16 - a) / (float) (b - a), 0, 1); o[k] = ax + (bx - ax) * f; o[k + 1] = ay + (by - ay) * f; }
 
     private static float r(int s, int k) { return V.hash(s * 3.77 + k * 17.31 + 5); }
@@ -41,8 +43,8 @@ public final class Rim {
                     for (int j = -1; j <= L + 1; j++) { int a = Math.max(0, Math.min(L, j)), g = (i + a) % c.n, f = (i + Math.max(0, a - 2)) % c.n, e = (i + Math.min(L, a + 2)) % c.n; float x = c.p[g * 2], y = c.p[g * 2 + 1], tx = c.p[e * 2] - c.p[f * 2], ty = c.p[e * 2 + 1] - c.p[f * 2 + 1], tl = Math.max(.01f, V.hyp(tx, ty)); if (x < 4 || y < 4 || x > 536 || y > H - 4) { ok = false; break; }
                         if (j < 0) { x -= tx / tl * 14 * r(sd, 8); y -= ty / tl * 14 * r(sd, 8); } if (j > L) { x += tx / tl * 14 * r(sd, 9); y += ty / tl * 14 * r(sd, 9); }
                         if (grow != 0) { float ox = x - cxm, oy = y - cym, ol = Math.max(1, V.hyp(ox, oy)); x += ox / ol * grow; y += oy / ol * grow; }
-                        float u = m * .33f + sd * 5.7f; x += (soft(u) - .5f) * 3.2f * wobble + jx; y += (soft(u + 71.3f) - .5f) * 3.2f * wobble + jy; q[m * 2] = (x + dx) * scale; q[m * 2 + 1] = (y + dy) * scale; m++; }
-                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); l.line(q, m, width * scale * (.5f + .9f * r(sd, 11)), 0); }
+                        float u = m * .13f + sd * 5.7f; x += (soft(u) - .5f) * 5f * wobble + jx; y += (soft(u + 71.3f) - .5f) * 5f * wobble + jy; q[m * 2] = (x + dx) * scale; q[m * 2 + 1] = (y + dy) * scale; m++; }
+                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); float fat = r(sd, 11); l.press = r(sd, 13) < .55f ? 1 : 0; l.line(q, m, width * scale * (.45f + 2.1f * fat * fat * fat), 0); l.press = 0; }
                 }
                 i += Math.max(4, (int) (L * (.6f + .55f * r(sd, 12))));
             }

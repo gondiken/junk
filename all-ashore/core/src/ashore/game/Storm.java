@@ -32,7 +32,8 @@ final class Storm {
     /** Over the picture. */
     void draw(float sign) {
         int sd = tick(); float H = h.high; for (Blow b : blows) {
-            float t = b.t; if (t > 1.7f || !pt.spot(b.x, b.y, b.z, o)) continue; float x = X(), y = Y(), big = V.clamp(o[3] / h.s / 70, .45f, 1.5f), q = b.strong;
+            float t = b.t; if (t > 1.7f || !pt.spot(b.x, b.y, b.z, o)) continue; float x = X(), y = Y(); if (b.kind == DUST) { float hx = pt.here[0] / h.s, hy = pt.here[1] / h.s; if (Math.abs(x - hx) < 110 && y < hy + 90 && y > hy - 220) y = hy + 90; } // never over her face
+            float big = V.clamp(o[3] / h.s / 70, .45f, 1.5f), q = b.strong;
             if (b.kind == BIG) {
                 if (t < .9f) h.fat(x, y, 150 * big * q, Math.min(1, t / .75f + .12f), b.seed, 46, Wild.RED, Wild.AMBER, Wild.BONE, Wild.INK, Wild.ACID); if (t > .2f && t < 1) h.smoke(x, y, 90 * big * q, t, sd, b.seed, (int) (8 - 5 * t), Wild.INK, Wild.BONE, Wild.PLUM, Wild.RED);
                 if (t < .42f) h.halo(x, y, 40 + 240 * t, (int) (46 * (1 - t * 1.6f)), 40, 230 * q, 4.6f, sd, 0, 6.283f, Wild.BONE, Wild.ACID, Wild.RED); if (quiet) continue;
