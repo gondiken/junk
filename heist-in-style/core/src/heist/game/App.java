@@ -35,7 +35,7 @@ public final class App implements Play.Host {
     public Kit kit() { return kit; }
     public boolean busy() { return false; }
     /** Plans that were left half made, by job; endless ones count from -1 down. */ private final java.util.HashMap<Integer, String[]> half = new java.util.HashMap<Integer, String[]>(); private int number() { return job >= 0 ? job : -1 - endless; }
-    public void leave() { if (play != null && !play.helped) half.put(number(), play.texts()); play = null; go(job >= 0 && save.done(0, levels.count()) > 0 ? JOBS : HOME); }
+    public void leave() { if (play != null && play.through()) { play.mode = Play.END; done(play); return; } if (play != null && !play.helped) half.put(number(), play.texts()); play = null; go(job >= 0 && save.done(0, levels.count()) > 0 ? JOBS : HOME); }
     boolean thinking() { return coach != null && coach.asking(); }
     public void idea(Play q) { coach.idea(q); }
     public void done(Play q) {
