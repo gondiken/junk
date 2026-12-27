@@ -102,8 +102,8 @@ final class Shaders {
     // ---- lines and letters, already in pixels
     static final String LINE = "#version 300 es\nprecision highp float;uniform vec4 Scr;in vec3 p;in vec2 u;in vec4 c;out vec2 U;out vec4 C;void main(){U=u;C=c;gl_Position=vec4(p.x*Scr.x-1.,1.-p.y*Scr.y,p.z,1.);}";
     static final String LINE_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
-    /** The same, and some lines carry the colour of another place. */
-    static final String LINE_W_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr,A;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);vec3 c=C.r<-.5?textureLod(A,vec2(-1.-C.r,C.g),3.).rgb*1.12:C.rgb;o=vec4(c*s.g*1.12*a,a);}";
+    /** The same, and some lines carry the colour of another place; those with a depth of their own are hidden by what stands before them. */
+    static final String LINE_W_F = "#version 300 es\nprecision highp float;in vec2 U;in vec4 C;uniform sampler2D Spr,A;uniform highp sampler2D Z;uniform vec4 Scr;out vec4 o;void main(){if(gl_FragCoord.z>textureLod(Z,gl_FragCoord.xy*Scr.zw,0.).r+.00001)discard;vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);vec3 c=C.r<-.5?textureLod(A,vec2(-1.-C.r,C.g),3.).rgb*1.12:C.rgb;o=vec4(c*s.g*1.12*a,a);}";
     /** The same, hidden by what stands before it. */
     static final String LINE_Z_F = "#version 300 es\nprecision highp float;in vec2 U;in vec4 C;uniform sampler2D Spr,Z;uniform vec4 Scr;out vec4 o;void main(){if(gl_FragCoord.z>textureLod(Z,gl_FragCoord.xy*Scr.zw,0.).r+.00001)discard;vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
     static final String TEXT_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){float a=smoothstep(.42,.58,texture(Spr,U).r)*C.a;o=vec4(C.rgb*a,a);}";
