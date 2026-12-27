@@ -195,12 +195,12 @@ public final class World {
         float nx = x + dx, nz = z + dz; Level.Solid s = blocked(nx, y, z, .32f, 1.6f, step); if (s == null) x = nx; else { wall = s; } s = blocked(x, y, nz, .32f, 1.6f, step); if (s == null) z = nz; else { wall = s; }
         s = blocked(x, y, z, .3f, 1.6f, step); if (s != null) { float a = x - (s.x0 + s.dx - .32f), b = (s.x1 + s.dx + .32f) - x, c = z - (s.z0 + s.dz - .32f), d = (s.z1 + s.dz + .32f) - z, m = Math.min(Math.min(a, b), Math.min(c, d)); if (m < .8f) { if (m == a) x -= a; else if (m == b) x += b; else if (m == c) z -= c; else z += d; } }
     }
-    private Level.Solid wall;
+    private Level.Solid wall; private float edgeT;
     private void ground(float sl) {
         if (upT > 0) { upT -= DT; stickX *= 0; stickZ *= 0; sl = 0; }
         float top = held != null ? 5.4f : 6.2f, slow = water > y + .3f ? .55f : 1; if (out || tied != null) slow *= .5f; float k = 1 - (float) Math.exp(-14 * DT); vx += (stickX * top * slow - vx) * k; vz += (stickZ * top * slow - vz) * k; if (L.wind) { x += L.windX * DT * gust(); z += L.windZ * DT * gust(); }
         if (sl > .15f) face += V.turn((float) Math.atan2(stickX, stickZ) - face) * (1 - (float) Math.exp(-13 * DT)); wall = null; float ox = x, oz = z, oy = y; move(vx * DT, vz * DT, .48f); runs += V.hyp(vx, vz) * DT; vy = 0;
-        float f = floor(x, z, y + .5f, .12f); Level.Solid on = onto; if (f < y - 1.7f && sl < .55f && !L.wind && floor(ox, oz, y + .5f, .12f) > y - .32f) { x = ox; z = oz; vx = vz = 0; f = floor(x, z, y + .5f, .12f); on = onto; } // a gentle finger never sends her over a high edge
+        float f = floor(x, z, y + .5f, .12f); Level.Solid on = onto; if (f > y - 1.7f && sl < .1f) edgeT = 0; if (f < y - 1.7f && sl < .5f && !L.wind && (sl < .15f || (edgeT += DT) < .4f) && floor(ox, oz, y + .5f, .12f) > y - .32f) { x = ox; z = oz; vx = vz = 0; f = floor(x, z, y + .5f, .12f); on = onto; } // a gentle finger stops at a high edge first, and goes over only if it keeps on
         if (f > y - .32f) { if (f < y - .02f || f > y + .02f) y += (f - y) * .45f; else y = f; under = on; sinceGround = 0; if (y > L.high + .1f || L.first > 1e8f) if (on == null ? f == 0 : on.period == 0 && on.look != Level.DOOR && on.look != Level.FLOAT && in(on, x, z, -Math.min(.7f, Math.min(on.x1 - on.x0, on.z1 - on.z0) * .3f)) || on.period == 0 && on.look != Level.FLOAT && on.look != Level.DOOR && Math.min(on.x1 - on.x0, on.z1 - on.z0) < .6f) { safeX = home.x = home.lx = x; safeY = home.ly = y; home.y = y + .12f; safeZ = home.z = home.lz = z; } }
         else {   // over an edge: she jumps if she is running, or steps off
             state = AIR; stateT = 0; under = null; float v = V.hyp(vx, vz); if (sl > .5f && v > 2.6f) { float near = ahead(vx / v, vz / v); vy = near < 2.6f ? 3.2f + near * .6f : 6.3f; float w = near < 2.6f ? Math.min(v, (near + .45f) / (2 * vy / G)) : Math.max(v, 5.9f); vx = vx / v * w; vz = vz / v * w; if (kit.feather && near > 90) vy += .9f; tell(JUMP, x, y, z, 0); } else vy = 0; if (on != null) { vx += on.vx * .5f; vz += on.vz * .5f; }
@@ -229,7 +229,7 @@ public final class World {
         if (wall != null && vy < 3.5f && wall.look != Level.WALL) { float t = wall.topAt(z) - y; if (t > .2f && t < 2.15f) mount(wall, t); }
     }
 
-    private boolean wasGood; private float lateT; private boolean justLate() { return wasGood && lateT < .2f && z > hz - .2f; }
+    private boolean wasGood; private float lateT; private boolean justLate() { return wasGood && lateT < (L.land < 2 ? .34f : .2f) && z > hz - .2f; }
     private void swing(float sl) {
         if (stateT < .05f) wasGood = false; else if (!wantsHold()) { wasGood = true; lateT = 0; } else lateT += DT;
         leaveLine();
