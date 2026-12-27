@@ -567,7 +567,7 @@ emil+sad: One night, forty years ago, Josef walked off into a storm. I never saw
 emil: You're the driver now! We'll save our road. And maybe somebody at the sea knows what happened to Josef.
 
 scene goal
-emil+glad: Our first rider! When her wish comes true, we punch her ticket.
+emil+glad: Our first rider! When her two wishes have come true, we punch her ticket.
 emil: We need nine tickets when we reach the sea, or they'll close our road!
 
 scene ruth

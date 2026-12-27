@@ -170,7 +170,7 @@ public final class Sound {
         new Tune(122, 69, true, 0.02f, LATIN, "Am Dm E7 Am", "F G C E7", "4.4..4.5..4.2... 3.3..3.4..3.1... 1.1..1.2..1.4... 0.....2.4.......", "7..7.6.5..4.5... 6..6.5.4..3.4... 7..6.4.2..4..... 4..3..1..4......", "0.....5...8...0.", "x.......x.....x.", NYLON, "x.x..x.x..x.x..x", CLARINET, TRUMPET),
         new Tune(128, 65, true, 0f, DISCO, "Fm7 Db Ab Eb", "Bbm7 Db Eb Fm", "4...4.3.4...7... 5...5.4.5...7... 4...4.2.4...6... 6...5.4.3.......", "3..3..5...3.2.0. 5..5..7...5.4.2. 6..6..8...6.5.4. 7.....7.7.......", "0.8.0.8.0.8.0.8.", "x...x...x...x...", NYLON, "..x...x...x..xx.", TROMBONE, SAX),
         new Tune(134, 63, false, 0.12f, SOUL, "Eb Ab Bb7 Eb", "Ab Eb F7 Bb7", "0.0.2...4.4.5... 5.5.7...5.3..... 4.4.6...4.3.1... 2...1...0.......", "7...5...7...5.3. 4...2...4...2.0. 5..5..4..5...... 6.5.4.3.1.......", "0...5...3...5.7.", "x..x..x.x.......", ORGAN, "..x...x...x...x.", TRUMPET, TROMBONE),
-        new Tune(118, 71, true, 0.09f, FUNKY, "Bm7 E7 Bm7 F#7", "G A Bm7 F#7", "0...0.3.4...3... 6..4..3...2..... 0...0.3.4...6... 7..6..4.........", "4..5..4...2..... 5..6..5...3..... 7...6.4...3.2... 1.......4.......", "0.....0..7.8..5.", "x.....x...x.....", PIANO, "x.....x...x..x..", SAX, ELECTRIC),
+        new Tune(118, 71, true, 0.09f, FUNKY, "Bm7 E7 Bm7 F#7", "G A Bm7 F#7", "0...0.3.4...3... 6..4..3...2..... 0...0.3.4...6... 7..8..4.........", "4..5..4...2..... 5..6..5...3..... 7...6.4...3.2... 1.......4.......", "0.....0..7.8..5.", "x.....x...x.....", PIANO, "x.....x...x..x..", SAX, ELECTRIC),
     };
     private static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11}, SCALE_MINOR = {0, 2, 3, 5, 7, 8, 10};
     /** Which tunes belong to which place: village mill lake houses town forest hut snow gorge tunnel lemon harbour sea. */
@@ -222,7 +222,7 @@ public final class Sound {
         if (talk) soft *= 0.55f; else if (!go) soft *= 0.8f;
         // Bass and chords.
         char q = tune.bass.charAt(step);
-        if (q != '.') { int n = c[0] + (q == '5' ? 7 : q == '7' ? 10 : q == '8' ? 12 : q == '3' ? (c[2] - c[1] + 24) % 12 == 3 ? 3 : 4 : 0); tone(BASS, n, 0.62f * soft * (step % 4 == 0 ? 1.05f : 0.9f), 0, tune.sixteenth * (tune.style == SKA || tune.style == SOUL ? 2.2f : 1.4f), 0); }
+        if (q != '.') { int n = c[0] + (q == '5' ? 7 : q == '7' ? seventh(c) : q == '8' ? 12 : q == '3' ? (c[2] - c[1] + 24) % 12 == 3 ? 3 : 4 : 0); tone(BASS, n, 0.62f * soft * (step % 4 == 0 ? 1.05f : 0.9f), 0, tune.sixteenth * (tune.style == SKA || tune.style == SOUL ? 2.2f : 1.4f), 0); }
         if (tune.hits.charAt(step) == 'x' && (part != 7 || bar % 4 < 2)) {
             boolean guitar = tune.comp == NYLON || tune.comp == ELECTRIC, held = tune.comp == PIANO;
             for (int i = 1; i < 5; i++) tone(tune.comp, c[i], (tune.comp == ORGAN ? 0.075f : 0.115f) * soft * (step % 4 == 0 ? 1.1f : 0.85f + 0.1f * roll()), -0.40f + 0.06f * i, held ? tune.sixteenth * 1.8f : tune.sixteenth * 0.8f, guitar ? 0.007f * i : 0);
@@ -233,7 +233,7 @@ public final class Sound {
         if (s >= 0 && sung) {
             int l = !go ? NYLON : part == 3 || part == 5 ? tune.second : tune.lead, m = pitch(s, step % 4 == 0 ? c : null);
             int len = 1; while (len < 7 && step + len < 16 && (second ? tune.sb : tune.sa)[bar % 4 * 16 + step + len] < 0) len++;
-            float v = (l == NYLON || l == ELECTRIC ? 0.50f : 0.40f) * soft * (step % 4 == 0 ? 1.06f : 0.92f), h = tune.sixteenth * (len == 1 ? 0.8f : len * 0.85f);
+            float v = (l == TROMBONE ? 0.72f : l == NYLON || l == ELECTRIC ? 0.56f : 0.47f) * soft * (step % 4 == 0 ? 1.06f : 0.92f), h = tune.sixteenth * (len == 1 ? 0.8f : len * 0.85f);
             tone(l, m - down(l), v, 0.10f, h, 0.004f * roll());
             if (go && (part == 2 || part == 6)) { int o = l == tune.second ? tune.lead : tune.second, k = pitch(Math.max(0, s - 2), c) - down(o); tone(o, k, v * 0.55f, -0.30f, h, 0.008f + 0.006f * roll()); }
         }
@@ -243,6 +243,8 @@ public final class Sound {
         drums(go, talk, part, soft);
         count();
     }
+    /** The seventh of a chord that is in the key. */
+    private int seventh(int[] c) { for (int s : tune.minor ? SCALE_MINOR : SCALE) if ((c[0] + 10 - tune.root - s) % 12 == 0) return 10; for (int i = 1; i < 5; i++) if ((c[i] - c[0] - 10) % 12 == 0) return 10; return 11; }
     private void count() { if (++step >= 16) { step = 0; bar++; } }
     private void drums(boolean go, boolean talk, int part, float soft) {
         int y = tune.style; boolean back = step == 4 || step == 12, last = bar % 4 == 3, fill = go && last && step >= 12, breaks = part == 7 && go;
@@ -267,7 +269,7 @@ public final class Sound {
         if (!landed) high = 0;
         landed = true;
         if (high % 16 == 0) for (int i = 1; i < 4; i++) tone(i == 2 ? SAX : TROMBONE, c[i] > 66 ? c[i] - 12 : c[i], 0.20f * soft, -0.3f + 0.2f * i, 1.0f, 0.004f * i);
-        int n = high % 12; tone(NYLON, c[1 + n % 4] - 12 + 12 * (n / 4), 0.34f * soft, 0.3f * (float) Math.sin(high), 0.25f, 0);
+        int n = high % 12, up = c[1 + n % 4] - 12 + 12 * (n / 4); while (up > TOP[NYLON]) up -= 12; tone(NYLON, up, 0.34f * soft, 0.3f * (float) Math.sin(high), 0.25f, 0);
         voice(SNARE, (0.05f + Math.min(0.16f, high * 0.010f)) * soft, 1.05, 0, 9, 0.06f);
         high++;
     }

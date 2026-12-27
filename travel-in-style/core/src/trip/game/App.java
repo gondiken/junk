@@ -184,7 +184,7 @@ public final class App {
             if (motor.on && !(now instanceof Leap && ((Leap) now).up) && w.tzoom < 0.99f) w.ride(eye());
             w.shake = Math.max(0, w.shake - dt * 22);
             w.step(dt);
-            hintAge += dt;
+            hintAge += dt; if (hint == null) soon = null; else if (soon != null && hintAge >= 3.5f) { hint = soon; soon = null; hintAge = 0; }
             thump();
         } else { page.age += dt; page.step(dt); w.time += dt; w.land2.time = w.time; }
         // Those who were helped are the stripes of the road.
@@ -237,7 +237,7 @@ public final class App {
         if (motor.splash > 0) { sound.play(Sound.WAVE, 0.4f + 0.4f * motor.splash, 1.5f, 0); for (int i = 0; i < 12; i++) drops.add(new float[]{980 - i % 3 * 60, 0, 60 + i * 47 % 330 - 60, 500 + i * 83 % 500, i}); motor.splash = 0; }
         while (!motor.caught.isEmpty()) take(motor.caught.remove(0));
         if (motor.spread > 0.9f && !save.taught.contains("glide") && flewHigh) { teach("glide"); hint = null; }
-        for (Motor.Beast b : motor.beasts) if (!b.off && b.x - w.travelled < 2300 && b.x > w.travelled && !save.taught.contains("toot") && hintAge > 3) hint((b.kind == 0 ? "Sheep" : b.kind == 1 ? "Geese" : "Cows") + "! Press the horn!", false);
+        if (hud && !motor.easy) for (Motor.Beast b : motor.beasts) if (!b.off && b.x - w.travelled < 2300 && b.x > w.travelled && !save.taught.contains("toot") && hintAge > 3) hint((b.kind == 0 ? "Sheep" : b.kind == 1 ? "Geese" : "Cows") + "! Press the horn!", false);
     }
     /** For the checks: how many talks were won with tape. */
     public int ties;
@@ -316,8 +316,8 @@ public final class App {
     }
     /** What it is all for, always in sight: how many are helped, how far it still is, and the barrier at the end that opens with the ninth ticket. */
     private void goal(int n, float y) {
-        boolean home = t.BRUNO >= 0, won = n >= t.goal; String s = won ? home ? "We keep the bus!" : "The road stays open!" : n == 0 ? "Help " + t.goal + " people!" : n + " helped, " + (t.goal - n) + " to go";
-        float z = 40, wd = ink.wide(Ink.TITLE, z, s), x0 = 24, h = 58, a = x0 + wd + 74, b = ink.W - 176;
+        boolean home = t.BRUNO >= 0, won = n >= t.goal; String s = won ? home ? "We keep the bus!" : "The road stays open!" : n == 0 ? halves() > 0 ? t.goal + " to go, " + halves() + " half done" : "Help " + t.goal + " people!" : n + " helped, " + (t.goal - n) + " to go";
+        float z = 40, wd = ink.wide(Ink.TITLE, z, s), x0 = 24, h = 58, a = x0 + wd + 74, b = ink.W - 242;
         ink.bar(x0 + wd / 2 + 18, y, wd + 36 + 14 * bump, h + 10 * bump, 6, 0, INK, 1); ink.middle(Ink.TITLE, z, s, x0 + wd / 2 + 18, y + 14, won ? 0x8ff0b0 : bump > 0 ? GOLD : PAPER, 1);
         // The road: a dot for each stop, the bus, and at the end the sea (or the village) behind its barrier.
         ink.bar((a + b) / 2, y, b - a + 40, 26, 6, 0, INK, 1); ink.bar((a + b) / 2, y, b - a + 26, 13, 4, 0, won ? 0x25b062 : GOLD, 1);
@@ -850,11 +850,13 @@ public final class App {
     float cardAge = -9, cardIn; int cardWho;
 
     /** A line at the foot of the screen from the conductor. */
-    void hint(String s, boolean onlyCoach) { if (onlyCoach && !save.coach) return; hint = s; hintAge = 0; }
+    void hint(String s, boolean onlyCoach) { if (onlyCoach && !save.coach || s.equals(hint) && hintAge < 7) return; if (hint != null && hintAge < 3.5f) { soon = s; return; } hint = s; hintAge = 0; }
+    /** What the conductor says next, once the words before it could be read. */
+    private String soon;
     void drawHint() {
         // Two things to read at once are too much: a word of advice waits until nobody talks.
         if (hint != null && now instanceof Talking && hintAge < 1) hintAge = 0;
-        if (hint == null || hintAge > 7 || now instanceof Talking || !news.isEmpty() && motor.on || time - cardAge < 0.1f || cardIn > 0.3f) return;
+        if (hint == null || hintAge > 7 || now instanceof Talking || !news.isEmpty() && motor.on || time - cardAge < 0.1f || cardIn > 0) return;
         float a = Math.min(1, Math.min(hintAge * 5, (7 - hintAge) * 3)), s = 42;
         List<String> l = ink.wrap(Ink.BOLD, s, hint, ink.W - 300);
         float h = l.size() * 52 + 40, y0 = motor.on ? ink.H - bottom - 370 : slotY() + 136, wd = 0; for (String q : l) wd = Math.max(wd, ink.wide(Ink.BOLD, s, q));
@@ -913,7 +915,7 @@ public final class App {
             float v = Math.max(0, Math.min(1, (age - 0.3f) * 4)); if (v > 0) tick(x0 + 212, y0 + 62, 0.95f, v);
             if (a != null && v > 0) { float hw = ink.wide(Ink.TITLE, 44, "Half a ticket!"); ink.bar(x0 + wd - hw / 2 - 60, y0 - 8, hw + 150, 84, 8, 0.02f, INK, in); ink.bar(x0 + wd - hw / 2 - 60, y0 - 8, hw + 132, 66, 6, 0.02f, BAND[story.band.get(r)], in); ink.middle(Ink.TITLE, 44, "Half a ticket!", x0 + wd - hw / 2 - 20, y0 + 8, INK, in); if (in > 0.9f) halfTicket(r, x0 + wd - hw - 84, y0 - 12, 0.62f, -0.1f); }
             for (int i = 0; i < l.size(); i++) ink.text(Ink.BOLD, 52, l.get(i), tx, y0 + 84 + i * 60, INK, 1, 999);
-            if (a != null && age > 0.9f) { String s = "One more wish: " + a.help; float z = Math.min(40, 40 * (room - 80) / ink.wide(Ink.BOLD, 40, s)), y = y0 + 84 + l.size() * 60 + 14; ink.mid(w.parts, "bubble", tx + 34, y - 12, 0.56f, 0); icon(a.icon, tx + 34, y - 12, 54); ink.text(Ink.BOLD, z, s, tx + 84, y + 2, 0x7a5a6a, 1, 999); }
+            if (a != null && age > 0.9f) { String s = "Next: " + a.help; float z = Math.min(40, 40 * (room - 80) / ink.wide(Ink.BOLD, 40, s)), y = y0 + 84 + l.size() * 60 + 14; ink.mid(w.parts, "bubble", tx + 34, y - 12, 0.56f, 0); icon(a.icon, tx + 34, y - 12, 54); ink.text(Ink.BOLD, z, s, tx + 84, y + 2, 0x7a5a6a, 1, 999); }
         }
         float[] press() { return new float[]{500, 900}; }
     }
@@ -1406,8 +1408,8 @@ public final class App {
     /** At every other stop from the third on the conductor says whether it will be enough. */
     void pace() {
         int n = t.punched.size(), m = halves(); if (t.place < 3 || t.place % 2 == 0 || n >= t.goal) return;
-        boolean well = n + 0.5f * m >= 0.7f * t.goal * t.place / (t.road.length - 1);
-        hint(well ? "We're doing well! " + (t.goal - n) + " more tickets, and we've done it." : "We're a bit behind! We need " + (t.goal - n) + " more tickets. Who can help whom?", false);
+        boolean well = n + 0.5f * m >= (float) t.goal * t.place / (t.road.length - 1);
+        hint(well ? "We're doing well! " + (n == 0 ? "One more wish each, and we have " + m + " tickets." : n + " helped" + (m > 0 ? ", " + m + " half done." : ".")) : "We're a bit behind! We need " + (t.goal - n) + " more tickets. Who can help whom?", false);
     }
     void mark() {
         t.driven = 0; t.flags.remove("left"); String s = t.write(); save.trip = s;
@@ -1819,7 +1821,7 @@ public final class App {
     }
     /** A journey from the save, in its own chapter. */
     Trip read(String x) { Trip k = Trip.read(chapter[save.part], x); if (k != null) k.past = save.past; return k; }
-    void begin(int part) { rolls = 0; save.part = part; story = chapter[part]; w.homeward = part == 1; t = new Trip(story); t.past = save.past; save.trip = ""; save.stops.clear(); w.bodies.clear(); go(true); }
+    void begin(int part) { rolls = 0; hint = null; save.part = part; story = chapter[part]; w.homeward = part == 1; t = new Trip(story); t.past = save.past; save.trip = ""; save.stops.clear(); w.bodies.clear(); go(true); }
     void resume(Trip k) {
         t = k; story = chapter[save.part]; w.homeward = save.part == 1; w.bodies.clear(); w.cover = null; w.inCave = false; w.road = road(false); w.wipe = -1; w.tpan = w.pan = 0; bike = null; hidden = null; flying = -1; hint = null; bubble = null; page = null; quietRun = 0;
         beats.clear(); motor.stop(); w.wide(); w.zoom = 1; w.climb = 0;
@@ -1914,7 +1916,7 @@ public final class App {
             "Tap a rider, or lift one: whoever can help lights up in yellow.",
             "Every lost thing on the rack belongs to somebody. Give it back! That helps them too.",
             "A rider with a punched ticket is happy to step off at a stop: drag them out of the bus. But then they can't help anyone else.",
-            "When a wish comes true, you punch a ticket. Nine tickets win. Who helps decides how each story ends."};
+            "Most riders have two wishes, and each is half a ticket. Nine whole tickets at the end win. Who helps decides how each story ends."};
         void draw() {
             shade(0.6f);
             float x0 = 50, x1 = ink.W - 50, y0 = Math.max(top + 120, ink.H * 0.16f), y1 = Math.min(ink.H - bottom - 330, y0 + 1180);
