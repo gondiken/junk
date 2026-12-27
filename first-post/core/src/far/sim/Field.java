@@ -532,6 +532,16 @@ public final class Field {
         return dx * dx + dz * dz <= r * r;
     }
 
+    /** Coming down over the shoulder of somebody running the same way, a ball cannot be met with the chest: it has to drop in front of them. */
+    private static boolean over(Man m, float[] x, float[] y, float[] z, int t) {
+        if (y[t] < 0.75f || y[t] > 2.25f) return false;
+        int b = Math.max(0, t - 2);
+        float dx = x[t] - m.x, dz = z[t] - m.z, vx = x[t] - x[b], vz = z[t] - z[b], d = dist(dx, dz);
+        // Close by, what counts is which way they are going already.
+        if (d < 1.5f) { dx = m.vx; dz = m.vz; d = dist(dx, dz); if (d < 2.5f) return false; }
+        return dx * vx + dz * vz > (y[t] > HEADER ? 0.75f : 0.4f) * d * dist(vx, vz);
+    }
+
     /** Team-mates go for the ball closest to where the line was drawn to, between two steps of its flight. */
     private void mate(Flight f, int start, int stop) {
         who2 = -1;
@@ -543,7 +553,7 @@ public final class Field {
             // One who is offside leaves it to the others if they can; and stays away from a ball coming back off the post.
             if (off && start > 6) continue;
             for (int t = start; t < stop; t++) {
-                if (f.y[t] > 2.25f || !gets(m, f, t, 0.10f, RUN, 0.48f)) continue;
+                if (f.y[t] > 2.25f || over(m, f.x, f.y, f.z, t) || !gets(m, f, t, 0.10f, RUN, 0.48f)) continue;
                 float s = Math.abs(t - f.end) + (f.y[t] > 1.2f ? 5 : 0) + 1.5f * (float) Math.hypot(f.x[t] - m.x, f.z[t] - m.z) + (off ? 1000 : 0);
                 if (s < score) { score = s; who2 = i; when2 = t; }
             }
@@ -612,6 +622,7 @@ public final class Field {
             float up = m.wall ? jump(t, shot) : 0;
             // A wall that is in the air is higher, and open underneath.
             if (f.y[t] > (m.wall ? 1.95f + up : 2.05f) || m.wall && f.y[t] < up - 0.12f) continue;
+            if (!m.wall && over(m, f.x, f.y, f.z, t)) continue;
             if (m.wall) { if (Math.hypot(f.x[t] - m.x, f.z[t] - m.z) < 0.38f) return t; }
             // A leg or a slide reaches further along the ground than a body does higher up.
             else if (gets(m, f, t, shot ? dDelay * 0.8f : dDelay, dSpeed * 1.12f, f.y[t] < 0.6f ? 0.85f : 0.5f)) {
@@ -666,7 +677,8 @@ public final class Field {
             if (dz < 0) dz = Math.min(0, dz + back(s - kDelay));
             // Arms are only so long, in front as well as to the side.
             if (Math.abs(dz) > 0.75f) continue;
-            float side = Math.max(0.42f, span(s - kDelay - (y < 0.5f ? 0.05f : 0)) - fooled), d = (float) Math.sqrt(dx * dx + 0.6f * dz * dz);
+            // Hands are out before the kick, and what comes close to the body is beaten away without thinking.
+            float side = Math.max(0.42f + Math.min(0.38f, Math.max(0, s - 0.18f) * 2.2f), span(s - kDelay - (y < 0.5f ? 0.05f : 0)) - fooled), d = (float) Math.sqrt(dx * dx + 0.6f * dz * dz);
             if (d <= side && y <= ceiling(Math.max(0, d - steps(s - kDelay))) && (s > kDelay || y < 1.9f)) return t;
         }
         return -1;
@@ -1360,6 +1372,7 @@ public final class Field {
             if (wy[t] > high || wz[t] < 0.15f || m.keeper && (wz[t] > 9 || Math.abs(wx[t]) > 9)) continue;
             // Between the knee and the chest there is nothing to play it with.
             if (!m.keeper && wy[t] > 0.55f && wy[t] < (m.ours ? 1.05f : 1.5f)) continue;
+            if (over(m, wx, wy, wz, t)) continue;
             int s = t - (int) (wait * Flight.RATE);
             float g = GLIDE[Math.min(s, GLIDE.length - 1)], dx = wx[t] - m.x - m.vx * g, dz = wz[t] - m.z - m.vz * g, r = 0.5f + top * (s * DT - g);
             if (dx * dx + dz * dz <= r * r) return t;
@@ -1883,7 +1896,16 @@ public final class Field {
             float gx = -bx, gz = -bz, g = dist(gx, gz);
             // A ball in the air is attacked: hang back for it, then come on to it with some speed towards goal.
             if (m.ours && by > HEADER && d < 4 * left * DT) m.arrive(bx - gx / g * 0.20f, bz - gz / g * 0.20f, left * DT, gx / g * 3.0f, gz / g * 3.0f);
-            else m.meet(bx - dx / d * keep, bz - dz / d * keep, left * DT);
+            else {
+                float vx = bx - ballX, vz = bz - ballZ, v = dist(vx, vz) + 1e-3f;
+                boolean high = false;
+                for (int t = step; t < w && !high; t += 3) high = flight.y[t] > 0.8f;
+                if (m.ours && !slides && by < 0.75f && high && v > 2 && (m.x - ballX) * vx + (m.z - ballZ) * vz > -0.2f * v && Math.abs((m.x - ballX) * -vz + (m.z - ballZ) * vx) < 1.2f * v) {
+                    // One that drops from behind is let past the shoulder: they run beside its way, not under it.
+                    float to = (m.x - bx) * -vz + (m.z - bz) * vx < 0 ? -0.50f : 0.50f;
+                    m.meet(bx - vz / v * to - vx / v * 0.12f, bz + vx / v * to - vz / v * 0.12f, left * DT);
+                } else m.meet(bx - dx / d * keep, bz - dz / d * keep, left * DT);
+            }
         } else if (m.ours) mate(m, who); else m.legs(m.vx * 0.5f, m.vz * 0.5f);
         m.mood = m.keeper ? Man.KEEPER : Man.NONE;
         if (m.keeper && left < 12) { m.hand += (1 - m.hand) * 0.25f; m.handX = bx; m.handY = by; m.handZ = bz; if (by > 2) m.hip += (by - 1.95f - m.hip) * 0.2f; }

@@ -305,7 +305,7 @@ public final class Motion {
             }
             if (best < CLEAR) {
                 // Out to its own side, where there is no better way.
-                float d = s == 0 ? 1 : -1, o = 0.25f * k; int c0 = Body.CHEST * 12;
+                float d = s == 0 ? 1 : -1, o = 0.5f * k; int c0 = Body.CHEST * 12;
                 nx += out[c0] / k * d * o; ny += out[c0 + 4] / k * d * o; nz += out[c0 + 8] / k * d * o;
                 float a = (CLEAR - best) * 1.25f / ((dist3(nx, ny, nz) + 1e-4f) * Math.max(0.05f, px * px + py * py + pz * pz));
                 tx = (py * nz - pz * ny) * a; ty = (pz * nx - px * nz) * a; tz = (px * ny - py * nx) * a;
@@ -329,7 +329,7 @@ public final class Motion {
             }
         }
     }
-    private static final float CLEAR = 0.36f;
+    private static final float CLEAR = 0.44f;
     private static float dist3(float x, float y, float z) { return (float) Math.sqrt(x * x + y * y + z * z); }
 
     private final float[] off = new float[3], part = new float[3];

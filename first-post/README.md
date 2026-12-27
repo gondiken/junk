@@ -61,7 +61,7 @@ key is not in this repository.
     `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end, limbs held as no real person holds them and balls played by nobody, `far.desktop.Teams` sets where our forwards and defenders stand beside two real matches, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
     `far.desktop.Passes` draws passes as a finger would and fails when the player a pass was promised to does not play it, or when a ball bends in a way the foot that struck it could not,
     `far.desktop.Referee` watches attacks with the laws of the game in hand: written from the laws, with its own measurements of the pitch, sharing no code with the rules it judges,
-    `far.desktop.Skins` measures how far skin is stretched at every neck, shoulder, elbow, hip and knee, `far.desktop.Through` counts people who run through each other,
+    `far.desktop.Skins` measures how far skin is stretched at every neck, shoulder, elbow, hip and knee, `far.desktop.Through` counts people who run through each other, `far.desktop.Handball` counts balls that lie in an arm or sink into a body,
     `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - A pass with more bow than grass allows, or one swung in from the wing, is lifted and curls (`Field.cross`). A ball in the air near goal

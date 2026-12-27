@@ -89,6 +89,8 @@ final class Referee {
             saw("passes received");
             boolean called = result == Field.OFFSIDE && b.at >= r.over - 40;
             if (least > 0.5 && !called) breach("11 offside not given", String.format("man %d %.1f m beyond at step %d, plays it at %d", b.man, least, a.at, b.at), name);
+            // The flag was already up for the one before, such as off a rebound from the keeper.
+            if (called && a.at >= r.over - 40) continue;
             if (most < 0.05 && called) breach("11 given, but was onside", String.format("man %d %.1f m at step %d", b.man, most, a.at), name);
         }
         if (result == Field.OFFSIDE) saw("offsides");

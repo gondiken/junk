@@ -920,15 +920,17 @@ public final class App {
         if (play.state == Play.AIM && !watching && !paused) {
             float y = ui.h - bottom - 62;
             // A tab at the edge for a team-mate who stands outside the picture; pressing it goes over to them.
-            float[] lastY = {-99, -99};
+            float[][] lastY = new float[2][8];
+            int[] used = new int[2];
             for (int i = 0; i < play.f.men.length; i++) {
                 float[] at = play.beyond(i);
                 if (at == null) continue;
                 float k = w / 400f, tx = Math.max(17, Math.min(383, at[0] / k)), ty = Math.max(top + 60, Math.min(ui.h - bottom - 24, at[1] / k));
                 // Two on the same edge stand one above the other.
                 int side = tx < 200 ? 0 : 1;
-                if (Math.abs(ty - lastY[side]) < 38) ty = lastY[side] + (lastY[side] > ui.h * 0.7f ? -38 : 38);
-                lastY[side] = ty;
+                float step = ty > ui.h * 0.7f ? -38 : 38;
+                for (int k0 = 0; k0 < used[side]; k0++) if (Math.abs(ty - lastY[side][k0]) < 37) { ty = lastY[side][k0] + step; k0 = -1; }
+                if (used[side] < lastY[side].length) lastY[side][used[side]++] = ty;
                 boolean on = !play.drawing && zone(SEE + i, tx - 28, ty - 28, 56, 56);
                 ui.circle(tx + 1, ty + 1.5f, 15, INK, 0.4f); ui.circle(tx, ty, 15, on ? INK : PAPER, 1); ui.circle(tx, ty, 13, INK, 1);
                 ui.circle(tx, ty - 4, 3.6f, PAPER, 1); ui.rect(tx - 5.5f, ty + 0.8f, 11, 7.2f, 3, PAPER, 1);

@@ -24,6 +24,7 @@ P=""; for p in 0 1 2 3; do run far.desktop.Referee $p 4 12 & P="$P $!"; done; fo
 # No skin stretched, no neck pulled out; nobody runs through anybody.
 P=""; for p in 0 1 2 3; do run far.desktop.Skins $p 16 3 & P="$P $!"; done; for p in $P; do wait "$p"; done
 P=""; for p in 0 1 2 3; do run far.desktop.Through $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
+P=""; for p in 0 1 2 3; do run far.desktop.Handball $p 16 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # Forwards wait onside, defenders keep a line as high as real ones do.
 run far.desktop.Teams 0 1
 # Lines drawn by a shaky finger, and two fingers on the view.

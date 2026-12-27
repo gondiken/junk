@@ -28,16 +28,47 @@ public final class Reel {
         field.boots = boots;
         who = new Track[field.men.length];
         for (int i = 0; i < who.length; i++) who[i] = new Track();
-        acts.clear(); marks.clear(); held = -1; gapX = gapZ = 0;
+        acts.clear(); marks.clear(); held = -1; gapX = gapZ = outX = outZ = 0; upon = -1;
         n = 0; over = spilt = -1;
         keep();
         field.open();
         run();
     }
 
+    /** Whose body the ball is against, from which side it came to it, and how far it is kept from where it would sink in. */
+    private int upon = -1;
+    private float fromX, fromZ, outX, outZ;
+
+    /** A ball on somebody's chest or hip stays in front of them, on the side it came from. */
+    private void front() {
+        float x = ball[n * 3], y = ball[n * 3 + 1], z = ball[n * 3 + 2], most = 0.30f, wantX = 0, wantZ = 0;
+        int k = -1;
+        if (field.held() < 0 && y > 0.6f && y < 1.6f) for (int i = 0; i < who.length; i++) {
+            Man m = field.men[i];
+            float d = (float) Math.hypot(x - m.x, z - m.z);
+            if (!m.keeper && m.roll < 0.3f && m.loose <= 0 && d < most) { most = d; k = i; }
+        }
+        if (k >= 0) {
+            Man m = field.men[k];
+            if (k != upon) {
+                int b = Math.max(0, n - 3);
+                float px = ball[b * 3] - who[k].x(b), pz = ball[b * 3 + 2] - who[k].z(b), p = (float) Math.hypot(px, pz);
+                if (p < 1e-3f) { px = (float) Math.sin(m.face); pz = -(float) Math.cos(m.face); p = 1; }
+                fromX = px / p; fromZ = pz / p;
+            }
+            float in = 0.30f - (x - m.x) * fromX - (z - m.z) * fromZ;
+            wantX = fromX * Math.max(0, in); wantZ = fromZ * Math.max(0, in);
+        }
+        upon = k;
+        float w = k >= 0 ? 0.6f : 0.25f;
+        outX += (wantX - outX) * w; outZ += (wantZ - outZ) * w;
+        ball[n * 3] += outX; ball[n * 3 + 2] += outZ;
+    }
+
     private void keep() {
         if (n * 3 + 3 > ball.length) { ball = java.util.Arrays.copyOf(ball, ball.length * 2); rules = java.util.Arrays.copyOf(rules, ball.length); }
         ball[n * 3] = field.ballX; ball[n * 3 + 1] = field.ballY; ball[n * 3 + 2] = field.ballZ;
+        front();
         System.arraycopy(ball, n * 3, rules, n * 3, 3);
         for (int i = 0; i < who.length; i++) who[i].add(field.men[i]);
         if (field.held() >= 0) { if (held < 0 || until < n) { held = n; holds = field.held(); } until = n + 1; }
@@ -81,7 +112,7 @@ public final class Reel {
         field = k.f.copy();
         while (acts.size() > k.acts) acts.remove(acts.size() - 1);
         field.acts.addAll(acts);
-        gapX = gapZ = 0;
+        gapX = gapZ = outX = outZ = 0; upon = -1;
         n = k.at + 1; over = held = spilt = -1; from = 0;
         for (Track t : who) t.cut(n);
     }

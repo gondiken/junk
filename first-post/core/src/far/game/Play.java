@@ -117,7 +117,7 @@ final class Play {
         sideLook = new Look(Gear.SKIN[(island.id * 3 + 1) % 7], Gear.HAIR[(island.id + 2) % 8], island.id % 2 == 0 ? Look.CROP : Look.SHORT, 0x2B2F3A, 0xF4F1E8, Look.PLAIN, 0x2B2F3A, 0x2B2F3A, 0x1E2027, 0xF4F1E8);
         sideLook.who(island.id * 7 + 3, island.id % 3 == 1);
         sideMotion = new Motion(Body.of(sideLook.her), 0.98f, 5);
-        side.x = TOUCHLINE; side.z = 16; side.vx = side.vz = 0;
+        side.x = TOUCHLINE; side.z = 16; side.vx = side.vz = 0; sideNew = true;
         for (int i = 0; i < rest.length; i++) {
             for (int o = 0; o < 2; o++) restLook[o][i] = i == 0 ? o == 0 ? Gear.keep(save, island.id) : Gear.rival(save, island.id, 0, true) : i < 4 == (o == 0) ? Gear.mate(save, i + 3) : Gear.rival(save, island.id, i + 5, false);
             rest[i] = new Man(); restStand[i] = new Track();
@@ -219,6 +219,7 @@ final class Play {
     /** Dresses everybody on the film. */
     private void cast() {
         f = reel.field;
+        sideNew = true;
         int n = f.men.length, mates = 0, rivals = 0;
         looks = new Look[n];
         if (flesh != null) flesh.free();
@@ -419,7 +420,7 @@ final class Play {
             // Seen from too low, the way forward is squashed flat and hard to draw on.
             cost += 3 * Math.max(0, 8.2f - (u * cp + far * sp));
             // Nobody may stand between the eye and the ball just when it has to be touched.
-            if (cost < best) for (int i = 0; i < f.men.length; i++) {
+            if (!g.dead && cost < best) for (int i = 0; i < f.men.length; i++) {
                 float px = f.men[i].x - f.ballX, pz = f.men[i].z - f.ballZ, on = px * sy + pz * cy, off = Math.abs(px * cy - pz * sy);
                 if (on > 0.05f && on < 7 && off < 0.5f) cost += (i == f.holder ? 12 : 7) * (1 - off / 0.5f) * Math.min(1, on * 4);
             }
@@ -1443,20 +1444,36 @@ final class Play {
         }
     }
 
+    /** Steps by which the linesman is seen later than worked out, and how long yet to keep out of a corner taker's way. */
+    private static final int AFTER = 20;
+    private int sideOff;
+    private boolean sideNew = true;
+
     private void linesman(float bx, float by, float bz) {
         boolean up = state == LOST && lost == Field.OFFSIDE;
-        float d = (up ? f.drawn : level()) - side.z;
         // Out of the way of whoever takes a corner over there.
-        if (!up && side.z + d < 5 && f.ballX > 24) d = 5 - side.z;
+        if (f.dead && f.ballX > 24 && f.ballZ < 3) sideOff = 240; else if (sideOff > 0) sideOff--;
+        float to = up ? f.drawn : level();
+        if (sideOff > 0 && !up) to = Math.max(7, to);
+        if (sideNew || sideStand.n > 9000) {
+            // There already when a scene begins.
+            if (sideNew) { side.z = to; side.vx = side.vz = 0; }
+            sideStand.cut(0); sideMotion.reset(); sideNew = false;
+            for (int i = 0; i < AFTER; i++) sideStand.add(side);
+        }
+        float d = to - side.z;
         side.legs((TOUCHLINE - side.x) * 2, Math.abs(d) < 0.35f ? 0 : Math.max(-6.5f, Math.min(6.5f, d * 2)));
         side.mood = up ? Man.FLAG : Man.WAIT;
         float want = Math.abs(side.vz) > 1.6f ? side.vz < 0 ? -0.5f : -2.64f : -1.5708f;
         side.face += (want - side.face) * 0.12f;
-        sideStand.cut(0); sideStand.add(side);
-        sideMotion.step(sideStand, 1000 + crowdAt, NOBODY, -9, bx, by, bz);
+        // What is seen is a moment ago, so that the feet know where the body is going.
+        sideStand.add(side);
+        int i = sideStand.n - AFTER;
+        sideMotion.step(sideStand, i, NOBODY, -9, bx, by, bz);
+        float sx = sideStand.x(i), sz = sideStand.z(i);
         // Not in front of everything else.
-        if (Math.hypot(side.x - w.cam.x, side.z - w.cam.z) < 7) return;
-        w.person(sideMotion.out, sideLook, side.x, side.z, 37, 0, 0, 0, 0);
+        if (Math.hypot(sx - w.cam.x, sz - w.cam.z) < 7) return;
+        w.person(sideMotion.out, sideLook, sx, sz, 37, 0, 0, 0, 0);
         float[] e = sideMotion.joint(Body.FARM), h = sideMotion.joint(Body.HAND);
         float x = h[0] - e[0], y = h[1] - e[1], z = h[2] - e[2], l = (float) Math.sqrt(x * x + y * y + z * z);
         x /= l; y /= l; z /= l;
