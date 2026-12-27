@@ -326,9 +326,10 @@ play go 38 0
 play foe hound body
 play go 42 0
 play foe metro bob
-play go 45.2 0
-play draw 45.4 .1 48.3 4.8
-play go 59.3 0
+play go 47 0
+play draw 47 .1 48.3 4.8
+play go 51 4.6
+play go 58.9 0
 play till 70
 play go 84 0
 level 24 Angry birds of ink
