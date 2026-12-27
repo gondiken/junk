@@ -34,11 +34,12 @@ public final class App implements Play.Host {
     private int tune() { return job >= 0 ? levels.house(job) : endless >= 0 ? endless % 8 : save.guard % 8; }
     public Kit kit() { return kit; }
     public boolean busy() { return false; }
-    public void leave() { play = null; go(job >= 0 && save.done(0, levels.count()) > 0 ? JOBS : HOME); }
+    /** Plans that were left half made, by job; endless ones count from -1 down. */ private final java.util.HashMap<Integer, String[]> half = new java.util.HashMap<Integer, String[]>(); private int number() { return job >= 0 ? job : -1 - endless; }
+    public void leave() { if (play != null && !play.helped) half.put(number(), play.texts()); play = null; go(job >= 0 && save.done(0, levels.count()) > 0 ? JOBS : HOME); }
     boolean thinking() { return coach != null && coach.asking(); }
     public void idea(Play q) { coach.idea(q); }
     public void done(Play q) {
-        age = 0; sound.scene(Sound.WON, tune()); int m = 1 | (q.gold ? 2 : 0) | (q.time <= q.par && !q.helped ? 4 : 0); if (job >= 0) { save.marks[job] |= m; if (save.best[job] == 0 || q.time < save.best[job]) save.best[job] = q.time; } else if (endless >= 0 && endless == save.endless) { save.stars += Integer.bitCount(m); save.endless++; } got = m; keep(); sound.event(204, 0);
+        age = 0; sound.scene(Sound.WON, tune()); int m = 1 | (q.gold ? 2 : 0) | (Play.quick(q.time, q.par) && !q.helped ? 4 : 0); if (job >= 0) { save.marks[job] |= m; if (save.best[job] == 0 || q.time < save.best[job]) save.best[job] = q.time; } else if (endless >= 0 && endless == save.endless) { save.stars += Integer.bitCount(m); save.endless++; } got = m; keep(); sound.event(204, 0);
     }
     private int got;
 
@@ -53,7 +54,7 @@ public final class App implements Play.Host {
         final int h = levels.house(n); if (levels.houses.get(h).first == n && (save.cards >> h & 1) == 0) { tell(Stage.before(h), new Runnable() { public void run() { save.cards |= 1 << h; keep(); begin(n); } }); return; } begin(n);
     }
     private void begin(int n) { job = n; endless = -1; save.last = n; Job j = levels.job(n); if (n == levels.count() - 1) for (Job.Loot l : j.loots) if (l.main && !l.heavy) { l.look = 31; break; } open(j, levels.name(n)); }
-    private void open(Job j, String title) { play = new Play(this, j, title); hold(play); coach = new Coach(j, job, save.coach, Levels.tricks(j) & ~save.met); play.coach = coach; save.met |= Levels.tricks(j); keep(); page = PLAY; age = 0; press = -1; music(); }
+    private void open(Job j, String title) { play = new Play(this, j, title); hold(play); coach = new Coach(j, job, save.coach, Levels.tricks(j) & ~save.met); play.coach = coach; save.met |= Levels.tricks(j); String[] h = half.remove(number()); if (h != null && h.length == j.crew.length) play.resume(h); keep(); page = PLAY; age = 0; press = -1; music(); }
     void startEndless(final int n) {
         job = -1; endless = n; Job j = levels.endless(n); if (j != null) { open(j, "Job " + (n + 1) + ": " + Levels.place(n)); return; } page = WAIT; age = 0; stock(n);
     }

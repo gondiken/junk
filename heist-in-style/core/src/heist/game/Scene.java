@@ -7,10 +7,10 @@ import heist.sim.*;
 final class Scene {
     static final float CW = 1.05f, FH = 2.5f, BACK = -.42f, VAN = 1.45f;
     final Job j; final Kit kit; final Cast cast; private final Thing still = new Thing(), beams = new Thing();
-    private final float[] m = new float[12]; private float clock; private final float[] open; private final float[] hinge; float carY;
+    private final float[] m = new float[12]; private float clock; private final float[] open; private final float[] hinge; float carY; private final float[] glow; private float dt;
     /** Lets heist loot be hidden, for the pictures between jobs. */ boolean plain;
 
-    Scene(Job j, Kit kit) { this.j = j; this.kit = kit; cast = new Cast(this); open = new float[j.cells]; hinge = new float[j.cells]; for (int i = 0; i < j.cells; i++) hinge[i] = 1; build(); }
+    Scene(Job j, Kit kit) { this.j = j; this.kit = kit; cast = new Cast(this); open = new float[j.cells]; hinge = new float[j.cells]; glow = new float[Math.max(1, j.guards.size())]; java.util.Arrays.fill(glow, 1); for (int i = 0; i < j.cells; i++) hinge[i] = 1; build(); }
     float X(int n) { return (j.x(n) + .5f) * CW; }
     float Y(int n) { return j.fl(n) * FH; }
     float width() { return j.w * CW; }
@@ -108,7 +108,7 @@ final class Scene {
     // ---- a moment ----------------------------------------------------------------------------------------------------------
     /** s now, n a quarter second later, f how far between them; clock runs also while the night stands still. */
     void draw(Xray r, State s, State n, float f, float dt, boolean lively) {
-        clock += dt; r.draw(still); ground(r); float swing = V.sin(clock * 3.1f);
+        clock += dt; this.dt = dt; r.draw(still); ground(r); float swing = V.sin(clock * 3.1f);
         // doors
         for (int e = 0; e < j.cells; e++) {
             int k = j.edge[e]; if (j.x(e) == j.w - 1 || k < Job.DOOR || !j.floor[e]) continue; float x = (j.x(e) + 1) * CW, y = Y(e);
@@ -127,10 +127,16 @@ final class Scene {
         for (int i = 0; i < j.keys.size(); i++) { Job.Key k = j.keys.get(i); if (k.guard < 0 && s.key(i) < 0) put(r, kit.key[k.shape], X(k.node), Y(k.node) + 1.25f, BACK, 0, -1.2f + .05f * swing, .75f, 1); }
         for (int i = 0; i < j.cameras.size(); i++) { Job.Camera c = j.cameras.get(i); float a = V.near(0, 1, 9, .1f); int d = s.camDir(i), d2 = n.camDir(i); float yw = d > 0 ? 0 : (float) Math.PI, y2 = d2 > 0 ? 0 : (float) Math.PI, u = yw + (y2 - yw) * f; to(m, X(c.node), Y(c.node) + 2.02f, -.1f, u, 0, 1); tilt(m, s.camOn(i) ? -.32f : -1.1f); r.draw(kit.camera, m, 1); }
         if (s.lure() >= 0) put(r, kit.sausage, X(s.lure()) + .1f, Y(s.lure()), .15f, .2f, 0, 1.2f, 1);
-        if (j.liftX >= 0) { float a = s.car() + (s.carTo() - s.car() == 0 ? 0 : Math.signum(s.carTo() - s.car()) * (s.carProg() + (n.car() != s.car() || n.carProg() > s.carProg() ? f : 0)) / 4f); carY = a * FH; put(r, kit.car, (j.liftX + .5f) * CW, carY, 0, 0, 0, 1, 1); float hi = (j.liftHigh + 1) * FH; to(m, (j.liftX + .5f) * CW, carY + 2.24f, -.1f, 0, 0, 1); m[5] = Math.max(.01f, hi - .2f - carY - 2.24f); r.draw(kit.cable, m, 1); to(m, (j.liftX + .5f) * CW + .40f, hi + j.liftLow * FH - carY - .9f, -.35f, 0, 0, 1); r.draw(kit.weight, m, 1); }
+        if (j.liftX >= 0) { float a = car(s, n, f) * FH, most = 9 * dt; carY = dt <= 0 || Math.abs(a - carY) > FH * 1.5f ? a : V.clamp(a, carY - most, carY + most); put(r, kit.car, (j.liftX + .5f) * CW, carY, 0, 0, 0, 1, 1); float hi = (j.liftHigh + 1) * FH; to(m, (j.liftX + .5f) * CW, carY + 2.24f, -.1f, 0, 0, 1); m[5] = Math.max(.01f, hi - .2f - carY - 2.24f); r.draw(kit.cable, m, 1); to(m, (j.liftX + .5f) * CW + .40f, hi + j.liftLow * FH - carY - .9f, -.35f, 0, 0, 1); r.draw(kit.weight, m, 1); }
         cast.draw(r, s, n, f, dt, clock, lively);
         for (int q = 0; q < j.cells; q++) if (j.exit[q] && outWay(q) != 0) { float a = outWay(q), x = X(q) + a * VAN; put(r, kit.tyre, x + a * .92f, .31f, .3f, 0, 0, 1, 1); put(r, kit.tyre, x - a * .92f, .31f, .3f, 0, 0, 1, 1); }
     }
+    /** The floor the cabin is at: it leaves once those inside stand still, and goes with them. */
+    private float car(State s, State n, float f) {
+        for (int k = 0; k < s.thieves(); k++) { if (s.riding(k)) { int a = s.thief(k, State.AT) / j.w, b = s.thief(k, State.TO) / j.w; return a + (b - a) * (s.thief(k, State.PROG) + f) / 4; } } for (int k = 0; k < s.thieves(); k++) if (n.riding(k)) return n.thief(k, State.AT) / j.w;
+        int to = s.carTo() == s.car() ? n.carTo() : s.carTo(); if (to == s.car()) return s.car(); return s.car() + Math.signum(to - s.car()) * (s.carProg() + (n.car() != s.car() || n.carProg() > s.carProg() ? f : 0)) / 4f;
+    }
+    /** Whether somebody could step into the cabin on this floor now, or in a moment. */ boolean lifted(int fl) { return Math.abs(carY - fl * FH) < .45f; }
     /** Bows a thing that points along its own x. */
     private static void tilt(float[] m, float a) { float c = V.cos(a), s = V.sin(a); for (int i = 0; i < 3; i++) { float p = m[i * 4], q = m[i * 4 + 1]; m[i * 4] = p * c + q * s; m[i * 4 + 1] = q * c - p * s; } }
     private void emblem(Xray r, float x, float y, int shape, boolean open) { put(r, kit.lock[shape], x, y + 1.02f, .52f, 0, 0, 1, open ? .25f : 1); }
@@ -141,7 +147,7 @@ final class Scene {
     void light(Xray r, Pen p, State s, State n, float f, float strength) {
         if (!s.lights()) for (int c = 0; c < j.cells; c++) if (j.dark[c] && j.floor[c]) { float x0 = j.x(c) * CW, x1 = x0 + CW, y = Y(c); p.ink(Pen.INK, .34f); four(r, p, x0, y, x1, y + 2.26f, 1, 1); }
         for (int g = 0; g < j.guards.size(); g++) { int c = n.reach(g); if (j.guards.get(g).kind == Job.DOG) { int w = n.guard(g, State.WHAT); if (w == State.EAT || w == State.EAT_GO || w == State.FED) continue; Actor a = null; float x = cast.dogX[g], y = cast.dogY[g]; p.ink(0xE08A1E, .16f * strength); for (int i = 3; i > 0; i--) { float w2 = CW * 2.4f * i / 3; four(r, p, Math.max(0, x - w2), y, Math.min(width(), x + w2), y + .8f, 1, 1); } continue; }
-            if (c <= 0 && n.reach(g) <= 0 && j.guards.get(g).kind != Job.GUARD) continue; if (n.blind(g)) continue; Actor a = cast.guard[g]; int d = n.guard(g, State.DIR), at = n.guardCell(g); float x = a.x + d * .15f, y = Y(at) + (a.y - Y(at)), end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW, turned = s.caught() >= 0 || n.guard(g, State.PROG) < n.guard(g, State.DUR) ? 1 : V.clamp(V.sin(a.yaw) * d * 1.15f, 0, 1); int cl = j.x(at) + d * c; for (int q = 1; q <= c; q++) { int z = j.x(at) + d * q; if (z >= 0 && z < j.w && j.exit[at - j.x(at) + z] && outWay(at - j.x(at) + z) != 0) end = (z + (d > 0 ? 0 : 1)) * CW; } end = x + (end - x) * turned; if ((end - x) * d < .1f) continue; cone(r, p, x, y + 1.42f, end, Y(at) + 1.95f, Y(at) + .02f, strength); }
+            if (c <= 0 && n.reach(g) <= 0 && j.guards.get(g).kind != Job.GUARD) continue; if (n.blind(g)) continue; boolean up = n.climbing(g); glow[g] = dt <= 0 ? (up ? 0 : 1) : V.near(glow[g], up ? 0 : 1, 14, dt); if (glow[g] < .04f) continue; Actor a = cast.guard[g]; int d = n.guard(g, State.DIR), at = n.guardCell(g); float x = a.x + d * .15f, y = Y(at) + (a.y - Y(at)), end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW, turned = s.caught() >= 0 || n.guard(g, State.PROG) < n.guard(g, State.DUR) ? 1 : V.clamp(V.sin(a.yaw) * d * 1.15f, 0, 1); int cl = j.x(at) + d * c; for (int q = 1; q <= c; q++) { int z = j.x(at) + d * q; if (z >= 0 && z < j.w && j.exit[at - j.x(at) + z] && outWay(at - j.x(at) + z) != 0) end = (z + (d > 0 ? 0 : 1)) * CW; } end = x + (end - x) * turned * glow[g]; if ((end - x) * d < .1f) continue; cone(r, p, x, y + 1.42f, end, Y(at) + 1.95f, Y(at) + .02f, strength); }
         for (int i = 0; i < j.cameras.size(); i++) { int c = n.camReach(i); if (c <= 0) continue; int at = j.cameras.get(i).node, d = n.camDir(i); float end = (j.x(at) + (d > 0 ? 1 : 0) + d * c) * CW, x = X(at) + d * .2f, y = Y(at) + 1.95f; cone(r, p, x, y, end, Y(at) + 1.7f, Y(at) + .02f, strength); }
     }
     private void cone(Xray r, Pen p, float x, float y, float x1, float hi, float lo, float k) {

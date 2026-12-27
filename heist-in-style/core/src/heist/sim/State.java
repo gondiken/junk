@@ -72,9 +72,14 @@ public final class State {
     public boolean camOn(int c) { int g = j.cameras.get(c).group; return g < 0 || a[FLIP + g] == 0; }
 
     public boolean blind(int g) { int m = guard(g, WHAT); return m == LOO || m == SCARED || m == SLEEP || m == FED || j.guards.get(g).kind == Job.PORTER; }
+    /** On the stairs a guard watches the steps: they see nobody but those on the same stairs. */
+    public boolean climbing(int g) { int o = g0 + g * GF; return a[o + PROG] < a[o + DUR] && a[o] / j.w != a[o + TO] / j.w; }
+    /** Whether a guard is on the stairs that begin at this node; by whom is left in by. */
+    boolean taken(int lo) { for (int g = 0; g < ng; g++) if (climbing(g) && Math.min(a[g0 + g * GF], a[g0 + g * GF + TO]) == lo && !blind(g)) { by = g; return true; } return false; }
+    private int stairs(int o) { int f = a[o], t = a[o + TO]; return a[o + PROG] < a[o + DUR] && f < j.cells && t < j.cells && f / j.w != t / j.w ? Math.min(f, t) : -1; }
     /** How many rooms ahead a guard sees. */
     public int reach(int g) {
-        if (blind(g) || j.guards.get(g).kind != Job.GUARD) return 0; int c = guardCell(g), d = guard(g, DIR), n = 0, most = SIGHT; if (j.dark[c] && a[LIGHTS] == 0) most = 1;
+        if (blind(g) || j.guards.get(g).kind != Job.GUARD || climbing(g)) return 0; int c = guardCell(g), d = guard(g, DIR), n = 0, most = SIGHT; if (j.dark[c] && a[LIGHTS] == 0) most = 1;
         while (n < most) { int x = c % j.w; if (d > 0 ? x == j.w - 1 : x == 0) break; if (!clear(j.sideAt(c, d))) break; c += d; if (!j.floor[c]) break; if (j.dark[c] && a[LIGHTS] == 0 && n > 0) break; n++; } return n;
     }
     public int camReach(int q) { Job.Camera c = j.cameras.get(q); if (!camOn(q)) return 0; int n = 0, at = c.node, d = camDir(q); while (n < c.range) { int x = at % j.w; if (d > 0 ? x == j.w - 1 : x == 0) break; if (!clear(j.sideAt(at, d))) break; at += d; if (!j.floor[at] || j.dark[at] && a[LIGHTS] == 0) break; n++; } return n; }
@@ -146,7 +151,7 @@ public final class State {
         evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
         lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
-        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid); if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
+        for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away || soft && a[o + MODE] == IDLE && a[o + PC] >= sofar[k].n) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid), lo = stairs(o); if (y == 0 && lo >= 0 && taken(lo)) y = BUMPED; if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
     private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */

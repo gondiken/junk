@@ -63,7 +63,7 @@ public final class Solver {
                 if (q == Job.DETECTOR && metal && crew != Job.NANA) { int h = now + wait + (d + 1) / 2; if (!film.at(h - 1).covered(e) && !film.at(h).covered(e) && film.at(h - 1).ears(n / j.w)) return; }
             } else if (j.up[Math.min(n, to)] == Job.LIFT) { boolean in = from[id] >= 0 && act[id] == 5; int c = Math.abs(b.car() - n / j.w); if (!in) wait = c * 4 + (c > 0 ? 1 : 0); for (int i = 0; i < wait; i++) if (!safe(now + i, n, false)) return; put(t + wait + d, to, id, 5); return; }
         }
-        for (int i = 0; i < d; i++) if (!safe(now + wait + i, i * 2 < d ? n : to, false)) return;
+        boolean steps = crew != Job.NANA && n < j.cells && to < j.cells && n / j.w != to / j.w; for (int i = 0; i < d; i++) if (!safe(now + wait + i, i * 2 < d ? n : to, false) || steps && film.at(now + wait + i).taken(Math.min(n, to))) return;
         put(t + wait + d, to, id, 4);
     }
 
