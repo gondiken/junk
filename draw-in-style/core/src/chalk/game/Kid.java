@@ -33,7 +33,12 @@ public final class Kid {
     private static final float HIP = .74f, SHO = 1.22f, HEAD = 1.72f; private float px0, py0, hop;
     private void base() { cl = (float) Math.cos(lean); sl = (float) Math.sin(lean); hop = pose == RUN ? .09f * Math.abs((float) Math.sin(phase)) : pose == CHEER ? .16f * Math.abs((float) Math.sin(t * 9)) : pose == STAND || pose == POINT ? .012f * (float) Math.sin(t * 2.6f) : 0; float down = pose == SIT ? -.52f : pose == LIE ? -.5f : pose == HURT ? -.18f : pose == SAD ? -.06f : 0; bx = px0; by = py0 + (hop + down) * size; }
 
+    /** Half rubbed out, or half drawn: a pale trace of all, and as many strokes as there are. */
     public void draw(Ink o, float x, float y) {
+        if (fade <= 0) { paint(o, x, y); return; }
+        float s = solid; solid = .13f * s; paint(o, x, y); solid = s; int from = o.n; paint(o, x, y); o.n = from + Math.round((o.n - from) * (1 - Math.min(1, fade)));
+    }
+    private void paint(Ink o, float x, float y) {
         px0 = x; py0 = y; base(); float s = size, lw = .085f * s; float ph = phase, sn = (float) Math.sin(ph), cs = (float) Math.cos(ph);
         float[][] leg = new float[2][], arm = new float[2][]; float gy = -hop;
         switch (pose) {

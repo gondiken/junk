@@ -224,7 +224,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             return true;
         }
 
-        private float insetTop, insetBottom;
+        private float insetLeft, insetRight;
 
         /** Draws at most `widest` pixels across and lets the screen enlarge that. */
         void fit(int w, int h) {
@@ -234,7 +234,7 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
             if (shrink < 1) getHolder().setFixedSize(most, Math.round(h * shrink));
             else getHolder().setSizeFromLayout();
             app.density(getResources().getDisplayMetrics().density * shrink);
-            app.insets(insetTop * shrink, insetBottom * shrink);
+            app.insets(insetLeft * shrink, insetRight * shrink);
         }
 
         @Override
@@ -244,17 +244,17 @@ public final class MainActivity extends Activity implements Platform, GLSurfaceV
                 try {
                     Object cut = WindowInsets.class.getMethod("getDisplayCutout").invoke(in);
                     if (cut != null) {
-                        left = (Integer) cut.getClass().getMethod("getSafeInsetTop").invoke(cut);
-                        right = (Integer) cut.getClass().getMethod("getSafeInsetBottom").invoke(cut);
+                        left = (Integer) cut.getClass().getMethod("getSafeInsetLeft").invoke(cut);
+                        right = (Integer) cut.getClass().getMethod("getSafeInsetRight").invoke(cut);
                     }
                 } catch (ReflectiveOperationException e) {
                     left = 0;
                 }
             }
             float d = getResources().getDisplayMetrics().density;
-            insetTop = left;
-            insetBottom = right;
-            app.insets(insetTop * shrink, insetBottom * shrink);
+            insetLeft = left;
+            insetRight = right;
+            app.insets(insetLeft * shrink, insetRight * shrink);
             return in;
         }
 

@@ -1,0 +1,66 @@
+SOUNDS OF DRAW IN STYLE
+
+Made by art/sounds.py from sounds of "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), as published in the
+npm package @storytype/sounds-earshot 1.6.1. The tunes were written for this game.
+
+Used: arrow-hit, bear-growl, blow-puff, brass-low, broom-sweep, cajon-bass, clap-electro, clap-hands, clave-click, conga-muted, conga-open, crash-bright, darbuka-hit, door-creak, downlifter-synth_fall, elephant-trumpet, frame_drum-deep, gong-hit, hat-closed, hat-electro, hat-open, hit-slap, hit-wood, impact-deep, jump-spring, kick-deep, kick-electro, knock-hollow, knock-soft, land-soft, marker-whiteboard, note-banjo, note-celesta, note-electric_piano, note-glockenspiel, note-grand_piano, note-kalimba, note-marimba, note-music_box, note-muted_guitar, note-nylon_guitar, note-pizzicato, note-pluck_bass, note-reed_piano, note-reese_bass, note-round_bass, note-saw_lead, note-square_lead, note-steel_drum, note-vibraphone, note-warm_keys, note-wind_chime, note-xylophone, parrot-squawk, pen-click, pencil-write, pop-bubble, pop-soft, puppy-whimper, ride-ping, rim-click, riser-air, shaker-tick, slide-panel, slide-paper, snake-rattle, snap-finger, snare-fat, snare-tight, sparkle-burst, sparkle-magic, splash-plunge, splash-small, step-gravel, swipe-cloth, swipe-velvet, swish-soft, tambourine-hit, tap-knuckle, tap-soft, tap-table, tick-wood, tock-wood, tom-floor, ui_pop-boop, ui_pop-fall, water-plop, whoosh_fast-crisp
+
+Those made from recordings go back to these, in the public domain (CC0 1.0 or an explicit dedication):
+
+- "Pages that Turn #9" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-9-s2216.html> -> slide-paper
+- "Pages that Turn #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-5-s2212.html> -> slide-paper
+- "Pages that turn #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pages-that-turn-6-s2213.html> -> slide-paper
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710> -> knock-hollow
+- "Straw broom" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/straw-broom-s0163.html> -> broom-sweep
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> cajon-bass, clave-click, conga-muted, conga-open, crash-bright, darbuka-hit, frame_drum-deep, gong-hit, hat-closed, hat-open, note-marimba, rim-click, shaker-tick, snare-fat, tambourine-hit, tom-floor
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> brass-low, note-pizzicato
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> door-creak
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> hat-closed, hat-open, kick-deep, ride-ping, rim-click, snare-tight, tom-floor
+- "Creaking Door #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/creaking-door-2-s3205.html> -> door-creak
+- "Creaking Door #8" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/creaking-door-8-s3211.html> -> door-creak
+- "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-1-s3427.html> -> water-plop
+- "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-2-s3428.html> -> water-plop
+- "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/water-blop-3-s3429.html> -> water-plop
+- "Tiny Splash (by dslrguide)" by dslrguide (CC0 1.0), <https://freesound.org/people/dslrguide/sounds/321490> -> splash-plunge
+- "Splash-eau-goudron1.wav (by rombart)" by rombart (CC0 1.0), <https://freesound.org/people/rombart/sounds/186748> -> splash-plunge
+- "Pencil #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-2-s3233.html> -> pencil-write
+- "Pencil, signature #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-2-s3237.html> -> pencil-write
+- "Pencil, signature #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/pencil-signature-1-s3236.html> -> pencil-write
+- "Whiteboard marker" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whiteboard-marker-s0807.html> -> marker-whiteboard
+- "Reptiles - Snake; Timber Rattlesnake, Rattle, Close Perspective" by TheKingOfGeeks360 (CC0 1.0), <https://freesound.org/people/TheKingOfGeeks360/sounds/855914/> -> snake-rattle
+- "Macaw Parrot screaming in a park" by felix.blume (CC0 1.0), <https://freesound.org/people/felix.blume/sounds/504988/> -> parrot-squawk
+- "Blow hard #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/blow-hard-1-s1602.html> -> blow-puff
+- "Bear Angry Growl" by celldroid (CC0 1.0), <https://freesound.org/people/celldroid/sounds/763026/> -> bear-growl
+- "Whoodle Puppy Whimper" by i_o_i (CC0 1.0), <https://freesound.org/people/i_o_i/sounds/867939/> -> puppy-whimper
+- "Elephant scream.wav" by Jasher70 (CC0 1.0), <https://freesound.org/people/Jasher70/sounds/139052/> -> elephant-trumpet
+- "Elephant Trumpets Growls.flac" by D.jones (CC0 1.0), <https://freesound.org/people/D.jones/sounds/527845/> -> elephant-trumpet
+- "An arrow on a target" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/an-arrow-on-a-target-s0548.html> -> arrow-hit
+- "Arrow strike.mp3 (by plantmonkey)" by plantmonkey (CC0 1.0), <https://freesound.org/people/plantmonkey/sounds/410751> -> arrow-hit
+- "Arrow Impact 4 (by Ali_6868)" by Ali_6868 (CC0 1.0), <https://freesound.org/people/Ali_6868/sounds/384911> -> arrow-hit
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
+
+LETTERING
+
+Londrina Solid by Marcelo Magalhaes, SIL Open Font License 1.1 (art/fonts/Londrina-OFL.txt).
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1268,13 +1268,7 @@ play go 132 2
 play draw c2 132.4 2.1 134 2.3 136.4 3.6
 play go 148 0
 play go 173 0
-level 62 Do not wipe
-len 40
-hair 24
-g 0 0 40 0
-exit 33 0
-play go 33 0
-level 63 Bigger
+level 62 Bigger
 len 56
 hair 34
 chase .55

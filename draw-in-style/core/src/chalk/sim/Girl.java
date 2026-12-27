@@ -53,6 +53,8 @@ public final class Girl {
         if (y < -5) { w.falls++; w.say(World.FELL, x, y, 1); lost(false); } }
     /** Back to safe ground after a fall, or to the last mark. */
     private void lost(boolean mark) { path = null; way.clear(); going = false; stun = 0; if (mark) { float[] m = w.mark >= 0 ? w.marks.get(w.mark) : new float[]{w.lv.sx, w.lv.sy}; x = m[0]; y = m[1]; for (World.Green g : w.greens) if (g.got && g.since >= w.mark && !w.done && w.time - g.t < 1e9f && g.since == w.mark) { g.got = false; w.found--; } for (World.Crumb c : w.crumbs) if (!c.flies && c.t < 20 && c.r > 0) { c.flies = true; c.fx = c.x; c.fy = c.y; c.ft = 0; } if (w.lv.chase > 0) w.wipe = x - 13; for (Foe f : w.foes) f.calm(); } else { x = sx; y = sy; if (w.lv.chase > 0) w.wipe = Math.min(w.wipe, x - 7); } land(x, y); vx = vy = 0; dead = .7f; run = 0; face = 1; }
+    /** Back to the last mark because the player asks for it. */
+    public void home() { if (dead <= 0 && !w.done) { w.say(World.FELL, x, y, 2); lost(true); } }
     public void wiped() { w.falls++; w.say(World.FELL, x, y, 2); lost(true); }
     /** Something got her: a third of the hair scatters. */
     public boolean hit(float fx, float fy, float push) { if (safe > 0 || dead > 0 || w.done || carried) return false; w.hits++; w.shake = Math.max(w.shake, .5f); float all = w.hair(); if (all < .5f) { w.say(World.HIT, x, y + 1, 2); lost(true); return true; } float lose = Math.min(all, Math.max(2, all / 3)); w.say(World.HIT, x, y + 1, 1); safe = 1.7f; hurt = .6f; for (int k = 0; k < 4 && lose > .01f; k++) { int m = 0; for (int c = 1; c < 4; c++) if (w.hair[c] > w.hair[m]) m = c; float t = Math.min(w.hair[m], lose); w.hair[m] -= t; lose -= t; w.scatter(x, y + 1.6f, t, m, 7); }
