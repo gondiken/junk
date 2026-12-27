@@ -8,7 +8,7 @@ final class Views {
     private static float h(double n) { return V.hash(n); }
     private static float[] p(float x, float y, float z) { return new float[]{x, y, z}; }
 
-    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
+    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
 
     /** The water coming back: a wall that curls over towards -z, ten metres high and sixty across. */
     private static void wave(Mesh m) {
@@ -34,6 +34,16 @@ final class Views {
         m.of(Mat.DECK).box(0, y1 + .1f, 0, 2.9f, .22f, 2.9f); m.of(Mat.LAMP).ball(0, y1 + 1.25f, 0, .95f, 1.05f, .95f, 12); m.of(Mat.BLACK); for (int i = 0; i < 6; i++) { float a = i * 1.047f; m.rod(V.cos(a) * 1.05f, y1 + .2f, V.sin(a) * 1.05f, V.cos(a) * 1.05f, y1 + 2.3f, V.sin(a) * 1.05f, .06f, .06f, 5); } m.of(Mat.RED).rod(0, y1 + 2.25f, 0, 0, y1 + 3.3f, 0, 1.45f, .08f, 10); m.of(Mat.BRASS).ball(0, y1 + 3.45f, 0, .2f, .2f, .2f, 7);
     }
 
+    /** A small fishing boat with everybody still on board: one mast, one sail, a lit wheelhouse. */
+    private static void boat(Mesh m, int paint) {
+        float L = 8, W = 2.8f, H = 2.0f; Wrecks.ship(m, L, W, H, paint, Mat.CREAM, 5, true); m.of(Mat.CREAM).box(0, H + .55f, -1.9f, 1.5f, 1.3f, 1.7f); m.of(Mat.ROOF).box(0, H + 1.28f, -1.9f, 1.8f, .16f, 2.0f); m.of(Mat.LAMP); for (int s = 0; s < 2; s++) m.box((s == 0 ? 1 : -1) * .77f, H + .75f, -1.9f, .06f, .5f, .9f); m.box(0, H + .75f, -2.77f, .9f, .5f, .06f).box(0, H + .75f, -1.03f, .9f, .5f, .06f);
+        m.of(Mat.DECK).rod(0, H - .3f, .7f, 0, H + 5.0f, .7f, .13f, .07f, 7).rod(0, H + .9f, .7f, 0, H + 1.0f, 3.6f, .08f, .06f, 6); m.of(Mat.SAIL).both(new float[][][]{{p(0, H + 1.1f, .8f), p(.35f, H + 1.1f, 2.2f), p(0, H + 1.1f, 3.5f)}, {p(0, H + 2.9f, .8f), p(.30f, H + 2.9f, 1.6f), p(0, H + 2.9f, 2.3f)}, {p(0, H + 4.7f, .8f), p(.04f, H + 4.7f, .9f), p(0, H + 4.7f, 1.0f)}}, true, Mat.CREAM);
+    }
+    /** What lies at the edge of the quay when it is over: the big lock, open, on a heap of its links. */
+    private static void openLock(Mesh m) {
+        for (int i = 0; i < 7; i++) { m.of(i % 3 == 1 ? Mat.RUST : Mat.STEEL).at((i - 3) * .62f, .16f + .10f * (i % 2), .25f * V.sin(i * 1.9), .5f * V.sin(i * 2.7), i % 2 == 0 ? 1.45f : 1.0f, 0); Creatures.link(m, .62f, .13f); } m.at(.3f, .85f, -.45f, .25f, -.25f, .12f);
+        m.of(Mat.BRASS).box(0, 0, 0, 1.3f, 1.15f, .5f); m.of(Mat.STEEL).pipe(new float[]{-.42f, .5f, 0, -.42f, 1.15f, 0, 0, 1.45f, 0, .42f, 1.2f, .10f, .55f, .95f, .22f}, new float[]{.12f, .12f, .12f, .12f, .11f}, 9, 1); m.of(Mat.PUPIL).ball(0, .12f, -.25f, .18f, .18f, .07f, 9).box(0, -.15f, -.25f, .14f, .40f, .08f); m.at(0, 0, 0);
+    }
     /** The lamp of the lightship, in both hands. */
     private static void lamp(Mesh m) { m.of(Mat.BLACK).rod(0, 0, 0, 0, .07f, 0, .15f, .15f, 10).rod(0, .40f, 0, 0, .52f, 0, .17f, .05f, 10); m.of(Mat.LAMP).ball(0, .24f, 0, .12f, .17f, .12f, 10); m.of(Mat.BRASS); for (int i = 0; i < 4; i++) { float a = i * 1.571f + .4f; m.rod(V.cos(a) * .135f, .05f, V.sin(a) * .135f, V.cos(a) * .135f, .42f, V.sin(a) * .135f, .014f, .014f, 5); } Props.torus(m, 0, .58f, 0, .07f, .015f, 2); }
     private static void home(Mesh m, float x, float y, float z, float w, float t, float d, double n) {

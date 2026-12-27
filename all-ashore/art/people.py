@@ -88,7 +88,7 @@ PEOPLE = [
 EXPR = {'blink': ({'@UpperLidClosed': 1., '@LowerLidUp': .4}, None),
         'fear': ({'@UpperLidOpen': .4, 'JawDrop': .30}, {'eyebrows/eyebrows-trans-up': .7, 'eyebrows/eyebrows-angle-up': 1., 'mouth/mouth-angles-down': .45}),
         'anger': ({'@UpperLidClosed': .10, '@LowerLidUp': .65, 'NoseWrinkler': .35}, {'eyebrows/eyebrows-trans-down': .7, 'eyebrows/eyebrows-angle-down': .9, 'mouth/mouth-angles-down': .65}),
-        'joy': ({'@UpperLidClosed': .12, '@LowerLidUp': .55}, {'mouth/mouth-angles-up': 1.1, 'mouth/mouth-scale-horiz-incr': .75, 'cheek/@-cheek-volume-incr': .5, 'eyebrows/eyebrows-trans-up': .5}),
+        'joy': ({'@UpperLidOpen': .22, '@LowerLidUp': .30, 'JawDrop': .07}, {'mouth/mouth-angles-up': 1.7, 'mouth/mouth-scale-horiz-incr': 1.15, 'cheek/@-cheek-volume-incr': .7, 'eyebrows/eyebrows-trans-up': .9}),
         'sad': ({'@UpperLidClosed': .35, '@LowerLidUp': .2}, {'mouth/mouth-angles-down': .9, 'eyebrows/eyebrows-angle-up': 1.1}),
         'talk': ({'JawDrop': .42}, None)}
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))

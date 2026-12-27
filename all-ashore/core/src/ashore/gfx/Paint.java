@@ -178,10 +178,10 @@ public final class Paint {
     }
     private final float[] lwo = new float[16];
     private float[] swap(float[] a) { for (int i = 0; i < 16; i += 4) { lwo[i] = a[i]; lwo[i + 1] = a[i + 1]; lwo[i + 2] = a[i + 2]; lwo[i + 3] = a[i + 3]; } return lwo; }
-    private final Lines rimLines = new Lines(); private static final int[] HERS = {0xf3e9d2, 0x0d0f1c}, HERS2 = {0xf3e9d2, 0xff3b2e, 0xd7f23a, 0x35e0d2}, BEASTS = {0xf3e9d2, 0xff3b2e, 0xff9a5a}, FOLKS = {0xf3e9d2, 0x0d0f1c, 0x0d0f1c};
+    /** The creature is as big as a hill: its edge is a horizon and gets no outline. */ public boolean vast; private final Lines rimLines = new Lines(); private static final int[] HERS = {0xf3e9d2, 0x0d0f1c}, HERS2 = {0xf3e9d2, 0xff3b2e, 0xd7f23a, 0x35e0d2}, BEASTS = {0xf3e9d2, 0xff3b2e, 0xff9a5a}, FOLKS = {0xf3e9d2, 0x0d0f1c, 0x0d0f1c};
     private void outlines() {
         rimLines.clear(); float s = w / 540f; java.util.Arrays.fill(slot, -1); for (int i = 0; i < nNow; i++) slot[wNow[i]] = i; for (int i = 0; i < nThen; i++) { int j = slot[wThen[i]]; gone[i * 2] = j < 0 ? Float.NaN : pNow[j * 2] - pThen[i * 2]; gone[i * 2 + 1] = j < 0 ? Float.NaN : pNow[j * 2 + 1] - pThen[i * 2 + 1]; }
-        for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rims.get(k); if (l.isEmpty()) continue; for (Rim.Loop q : l) Rim.carry(q, gone); float t = Math.max(stir[k], glitch);
+        for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rims.get(k); if (l.isEmpty() || k == 1 && vast) continue; for (Rim.Loop q : l) Rim.carry(q, gone); float t = Math.max(stir[k], glitch);
             float near = k == 0 && her[2] > 0 ? V.clamp(4.4f / her[2], .5f, 1) : 1; rim.draw(rimLines, l, s, (k == 1 ? 2.4f + 3.4f * t : (2.3f + 2 * t) * near) * rimWidth, k == 0 ? t > .5f ? HERS2 : HERS : k == 1 ? BEASTS : FOLKS, tick + k * 1000, k == 1 ? 2.2f + 4 * t : (1.1f + 2.4f * t) * near, 1 + (int) (2.4f * t), k == 1 ? .6f - .25f * t : .55f - .2f * t, t > .4f ? 6 * t * ((tick & 1) == 0 ? 1 : .3f) : 0); }
     }
     private void lines(Lines l, P p, int tex, int vw, int vh) { if (l.n == 0) return; int b = l.send(g); g.depth(false, false); g.use(p.p); g.set4(p.scr, 2f / w, 2f / h, 1f / vw, 1f / vh); g.bindTexture(0, tex); g.bind(b, Lines.KIND, 0, false); g.triangles(0, l.n / Lines.F); }
