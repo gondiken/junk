@@ -1,13 +1,14 @@
 name 
-|. .mS gm. f|
-|f+. s . . p|
-|s .+. p .+.|
-|V .+sm. . Z|
+|. . . . . e|
+|p . H . . e|
+|f .ms . . e|
+|V s f Z p g|
 crew 1 0 0
 crew 2 0 0
 crew 3 0 0
-guard 3,4,1,11 3,3,-1,9
-guard 2,4,-1,10 2,1,-1,5
-guard z 1,4,-1,0
-look 0 3
-par 173
+lift 3
+guard z 3,2,-1,0
+guard z 2,1,1,0
+guard 1,4,-1,0
+look 0 23
+par 100

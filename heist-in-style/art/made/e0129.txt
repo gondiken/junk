@@ -15,4 +15,4 @@ guard d 2,3,-1,0
 guard h 1,5,1,0
 dog 0,5,1,4 0,4,-1,6
 look 0 1
-par 171
+par 243

@@ -10,4 +10,4 @@ guard k1 3,3,1,0
 guard k1h 2,1,-1,10 2,2,1,8
 guard z 1,1,-1,0
 look 1 4
-par 77
+par 199

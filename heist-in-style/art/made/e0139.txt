@@ -1,20 +1,21 @@
 name 
-|H . S . X . t|
-|. s . . . .=.|
-|.|. .+.-p . s|
-|. . g s . . .|
-|V s X .1u a p|
-crew 1 0 0
-crew 2 0 0
-crew 3 0 0
-porter 4,2,1,11 4,4,-1,7
-dog 3,4,1,10 3,4,-1,6
-guard t 2,5,1,11 2,2,-1,8
-guard b1z 1,4,-1,0
-guard 0,2,1,0
-d 2 1 4 1 4 2
-d 3 1 1 1
-^ 2 1
-look 0 22
-look 1 4
-par 280
+|.+H X X . . .|
+|. .+s . .=. t|
+|s w o k g . l|
+|.-. a s-. .m.|
+|p . . . . s V|
+exit 4 0
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+guard z 4,3,-1,0
+dog 3,3,1,7 3,3,-1,4
+guard z 2,5,1,0
+guard t 1,4,1,12 1,1,1,7
+guard 0,1,-1,0
+cam 0 5 -1 5 0 0
+d 1 0 3 0 3
+d 2 0 0 0
+^ 1 0
+look 0 20
+par 112

@@ -13,4 +13,4 @@ guard b3z 1,2,-1,0
 dog 0,2,1,8 0,4,-1,10
 look 0 6
 look 1 5
-par 248
+par 225

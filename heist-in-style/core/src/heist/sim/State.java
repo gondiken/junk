@@ -115,7 +115,7 @@ public final class State {
         if (!j.floor[f] || !j.floor[t]) return -1;
         if (Math.abs(f - t) == 1 && f / j.w == t / j.w) return j.edge[Math.min(f, t)] == Job.WALL ? -1 : 2 * slow;
         if (Math.abs(f - t) != j.w) return -1; int u = j.up[Math.min(f, t)], lo = Math.min(f, t);
-        if (u == Job.STAIRS) return 5 * slow; if (u == Job.LIFT) return j.up[Math.max(f, t)] == Job.LIFT ? 4 : -1; if (u == Job.LADDER) return heavy || who == Job.NANA ? -1 : 6; if (u == Job.PIPE) return heavy || who == Job.NANA || who == Job.LEO ? -1 : 6; return -1;
+        if (u == Job.STAIRS) return 8 * slow; if (u == Job.LIFT) return j.up[Math.max(f, t)] == Job.LIFT ? 4 : -1; if (u == Job.LADDER) return heavy || who == Job.NANA ? -1 : 6; if (u == Job.PIPE) return heavy || who == Job.NANA || who == Job.LEO ? -1 : 6; return -1;
     }
     /** Quarter seconds somebody needs to use a thing, or -1 if it is not for them. */
     public static int task(Job j, int who, int what) {

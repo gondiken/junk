@@ -16,4 +16,4 @@ guard 3,3,1,9 3,2,-1,13
 guard k3z 2,5,-1,0
 look 2 20
 look 3 6
-par 255
+par 288

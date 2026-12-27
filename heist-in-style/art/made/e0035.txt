@@ -1,17 +1,16 @@
 name 
-|. . P . .+.m.|
-|i s o . . .+.|
-|s g3. w . . .|
-|V . . s . l .|
+|. . . .m. . .|
+|S s S s f f i|
+|l . . .+. . s|
+|V l g+s . .+.|
 crew 1 0 0
 crew 2 0 0
 crew 4 0 0
-guard k3z 3,5,1,0
-guard k3 2,4,-1,9 2,3,-1,8
-guard 1,2,1,10 1,5,1,9
-then 1,2,-1,0
-guard z 0,4,1,0
+guard 3,2,1,0
+guard d 2,5,-1,0
+guard z 1,1,1,0
+porter 0,4,-1,11 0,2,1,8
 dark 2 0 6
-d 1 2 4 2 4
-look 0 6
-par 157
+look 0 9
+look 1 8
+par 156

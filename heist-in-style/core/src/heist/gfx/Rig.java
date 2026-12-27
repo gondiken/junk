@@ -76,6 +76,8 @@ public final class Rig {
         int hk = (kind * 2 + side) * 4; float w = hold[hk]; float la = dist(a, a + 1), lb = dist(a + 1, a + 2);
         if (w > 0) {
             float tx = hold[hk + 1] - at[a * 3], ty = hold[hk + 2] - at[a * 3 + 1], tz = hold[hk + 3] - at[a * 3 + 2], d = V.len(tx, ty, tz); if (d < 1e-4f) d = 1e-4f; float dd = V.clamp(d, Math.abs(la - lb) + .03f, (la + lb) * .998f); tx /= d; ty /= d; tz /= d;
+            // a knee goes ahead of the body and a little up
+            if (leg) { float[] h = R[0]; float out = side == 0 ? .12f : -.12f; for (int i = 0; i < 3; i++) bend[i] = h[i * 3 + 2] + h[i * 3 + 1] * .25f + h[i * 3] * out; V.unit(bend, 0); }
             if (!leg && ELBOWS != null) elbow(side, tx * dd / (la + lb), ty * dd / (la + lb), tz * dd / (la + lb), bend);
             float ca = V.clamp((la * la + dd * dd - lb * lb) / (2 * la * dd), -1, 1), sa = (float) Math.sqrt(1 - ca * ca), g = bend[0] * tx + bend[1] * ty + bend[2] * tz, bx = bend[0] - tx * g, by = bend[1] - ty * g, bz = bend[2] - tz * g, bl = V.len(bx, by, bz); if (bl < 1e-3f) { bx = 0; by = -1; bz = 0; bl = 1; } float sg = leg ? 1 : -1; bx = bx / bl * sg; by = by / bl * sg; bz = bz / bl * sg;
             float ux = tx * ca + bx * sa, uy = ty * ca + by * sa, uz = tz * ca + bz * sa, fx = tx * dd - ux * la, fy = ty * dd - uy * la, fz = tz * dd - uz * la, fl = V.len(fx, fy, fz);

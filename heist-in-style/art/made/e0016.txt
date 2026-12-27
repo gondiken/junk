@@ -11,4 +11,4 @@ guard b3h 2,2,-1,0
 guard z 1,1,-1,0
 look 1 0
 look 2 1
-par 216
+par 256

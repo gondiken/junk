@@ -15,4 +15,4 @@ guard 2,5,1,0
 guard 1,4,-1,13 1,5,1,8
 look 0 2
 look 1 5
-par 175
+par 254

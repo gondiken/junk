@@ -16,4 +16,4 @@ guard 0,5,1,0
 cam 3 0 1 4 0 0
 dark 2 0 6
 look 0 23
-par 307
+par 276

@@ -17,7 +17,7 @@ public final class Robot {
 
     /** Finishes a job with nothing but the idea button and GO. */
     public String ideas(int n) throws Exception {
-        trouble = ""; if (n >= 0) { a.save.cards = -1; a.start(n); } else a.startEndless(-1 - n); run(.4f); Play p = a.play; for (int i = 0; i < 90 && !p.night.won(); i++) { press(Play.B_IDEA); for (int q = 0; q < 200 && a.thinking(); q++) { Thread.sleep(20); frame(); } run(.2f); } if (!p.night.won()) return "STUCK " + String.join(" | ", p.texts()); run(1); press(Play.B_GO); for (int i = 0; i < 4000 && p.mode == Play.FILM; i++) { frame(); if (shots != null && i % 3 == 0 && shot < 60) see("film"); } return p.mode == Play.END ? "ok stars " + p.stars + trouble : "FILM ENDED IN " + p.mode;
+        trouble = ""; if (n >= 0) { a.save.cards = -1; a.start(n); } else a.startEndless(-1 - n); run(.4f); Play p = a.play; for (int i = 0; i < 90 && !p.night.won(); i++) { press(Play.B_IDEA); for (int q = 0; q < 200 && a.thinking(); q++) { Thread.sleep(20); frame(); } run(.2f); } if (!p.night.won()) return "STUCK " + String.join(" | ", p.texts()); run(1); press(Play.B_GO); for (int i = 0; i < 4000 && p.mode == Play.FILM; i++) { frame(); if (shots != null && i % 3 == 0 && shot < 120) see("film"); } return p.mode == Play.END ? "ok stars " + p.stars + trouble : "FILM ENDED IN " + p.mode;
     }
     /** Plays job n of the story (or endless ones below 0: -1 - n) and says how it went. */
     public String play(int n, Plan[] want, int[] order) {

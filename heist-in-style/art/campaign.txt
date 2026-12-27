@@ -78,7 +78,7 @@ look 0 1
 
 make 6 4 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP LOCKS 3 .25 .2 .85 Late show
 make 7 4 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP DUCT 3 .5 .02 .45 Behind the screen
-make 7 5 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP HIDE,DUCT 3 .6 .015 .35 The last reel
+make 7 5 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP HIDE,DUCT 3 .55 .06 .5 The last reel
 
 b The museum
 name Hello, dear!
@@ -237,7 +237,7 @@ name Blink
 crew 1 0 0
 crew 2 0 0
 cam 2 5 -1 4 0 0
-guard 1,1,-1,10 1,4,1,8
+guard 1,1,-1,14 1,4,1,12
 look 0 0
 
 make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,HEAVY,SLEEP,DUCT,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .45 .02 .5 Small change

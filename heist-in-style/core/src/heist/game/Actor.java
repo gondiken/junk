@@ -13,11 +13,12 @@ final class Actor {
     /** A new way of moving starts from however the body is held now. */
     boolean start(String k) { if (k.equals(key)) return false; old.copy(pose); key = k; mix = fresh ? 0 : 1; return true; }
     String key() { return key; }
-    void place(float x, float y, float z, float yaw, float dt) { this.x = x; this.y = y; this.z = z; if (fresh || dt <= 0) this.yaw = yaw; else { float d = V.turn(yaw - this.yaw); this.yaw = V.turn(this.yaw + d * (1 - (float) Math.exp(-11 * dt))); } }
+    /** A step to somewhere else is walked, never jumped. */ private float tx, ty, tz, ox, oy, oz; /** How far the body still is from where it should be. */ float late() { return V.len(ox, oy, oz); }
+    void place(float x, float y, float z, float yaw, float dt) { if (fresh || dt <= 0) ox = oy = oz = 0; else { float d = V.len(x - tx, y - ty, z - tz); if (d > .06f + 8 * dt && d < 1.9f) { ox += tx - x; oy += ty - y; oz += tz - z; } float e = (float) Math.exp(-9 * dt); ox *= e; oy *= e; oz *= e; } tx = x; ty = y; tz = z; this.x = x + ox; this.y = y + oy; this.z = z + oz; if (fresh || dt <= 0) this.yaw = yaw; else { float d = V.turn(yaw - this.yaw); this.yaw = V.turn(this.yaw + d * (1 - (float) Math.exp(-11 * dt))); } }
     /** Works out the bones; want holds the pose, hold in the rig is in the world. */
     void solve(float dt) {
         // a hand takes hold and lets go in a fifth of a second, wherever it is told to go
-        for (int k = 0; k < 16; k += 4) { boolean on = rig.hold[k] > 0; if (on) for (int i = 1; i < 4; i++) had[k + i] += (rig.hold[k + i] - had[k + i]) * (fresh || had[k] < .02f || dt <= 0 ? 1 : 1 - (float) Math.exp(-22 * dt)); float step = dt / .2f, to = on ? rig.hold[k] : 0; had[k] = fresh || dt <= 0 ? to : V.clamp(to, had[k] - step, had[k] + step); float e = had[k] * had[k] * (3 - 2 * had[k]); rig.hold[k] = e; for (int i = 1; i < 4; i++) rig.hold[k + i] = had[k + i]; }
+        for (int k = 0; k < 16; k += 4) { boolean on = rig.hold[k] > 0; if (on) for (int i = 1; i < 4; i++) had[k + i] += (rig.hold[k + i] - had[k + i]) * (fresh || k >= 8 || had[k] < .02f || dt <= 0 ? 1 : 1 - (float) Math.exp(-22 * dt)); float step = dt / .2f, to = on ? rig.hold[k] : 0; had[k] = fresh || dt <= 0 ? to : V.clamp(to, had[k] - step, had[k] + step); float e = had[k] * had[k] * (3 - 2 * had[k]); rig.hold[k] = e; for (int i = 1; i < 4; i++) rig.hold[k + i] = had[k + i]; }
         pose.copy(want); if (mix > 0) { pose.blend(old, mix * mix * (3 - 2 * mix)); mix = Math.max(0, mix - dt / .22f); } fresh = false; rig.x = rig.y = rig.z = 0; rig.yaw = yaw; rig.solve(pose);
     }
     void reach(int hand, float weight, float wx, float wy, float wz) { int k = hand * 4; rig.hold[k] = weight; rig.hold[k + 1] = (wx - x) / size; rig.hold[k + 2] = (wy - y) / size; rig.hold[k + 3] = (wz - z) / size; }

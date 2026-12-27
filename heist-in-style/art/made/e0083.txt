@@ -15,4 +15,4 @@ guard b2z 2,4,1,0
 guard 1,1,1,0
 look 0 8
 look 1 6
-par 315
+par 334

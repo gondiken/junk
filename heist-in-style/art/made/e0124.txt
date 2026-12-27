@@ -1,21 +1,18 @@
 name 
-|w P k . g P?X|
-|s . . . . .m.|
-|. s o+. .+.-.|
-|X . . . c=.+s|
-|V2. l . s .mt|
-crew 1 0 0
-crew 2 0 0
-crew 4 0 0
-guard b2z 4,3,-1,0
-guard b2z 3,3,-1,0
-guard 2,4,1,6 2,2,-1,5
-guard 1,2,-1,13 1,1,1,5
-then 1,1,1,6 1,2,-1,8
-guard 0,5,1,0
-d 3 0 2 0 2
-d 4 0 0 0
-^ 3 0
-look 0 2
-look 2 1
-par 278
+|.+.+. . . .=.|
+|. u?P . . s .|
+|s g . . w . t|
+|. . .?. s .+.|
+|. . .3s .+. V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+guard k3 4,4,-1,0
+guard t 3,3,-1,0
+guard b3z 2,5,-1,0
+guard z 1,2,-1,0
+d 0 2 6 2 6 5
+d 1 2 2 2
+^ 0 2
+look 0 0
+par 315

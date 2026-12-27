@@ -14,4 +14,4 @@ dog 2,3,1,9 2,2,-1,8
 guard z 1,2,1,0
 look 0 22
 look 1 24
-par 137
+par 145

@@ -14,4 +14,4 @@ guard b2 2,2,-1,0
 guard 1,2,-1,9 1,1,-1,5
 dark 2 0 5
 look 0 7
-par 112
+par 142

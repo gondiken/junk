@@ -12,8 +12,9 @@ final class Coach {
         {"0 t1 let go here: I hide", "0 w34 hold: he walks past", "0 t0 now! He looks away", "0 x wait for a gap, then out"},
         {"1 d6 Mia can use the duct"},
         {"1 t0 one for Mia", "0 t2 one for me. We go together"},
+        {"0 s drag the time: see who comes"},
     };
-    private final String[] steps; private final Job j; private final int tricks; private float t; private boolean on; private Solver solver; private Thread think; private float ideaT;
+    private String[] steps; private final Job j; private final int tricks; private float t; private boolean on; private Solver solver; private Thread think; private float ideaT;
 
     Coach(Job j, int job, boolean on, int tricks) { this.j = j; this.on = on; steps = on && job >= 0 && job < LESSON.length ? LESSON[job] : new String[0]; this.tricks = on && !(job >= 0 && job < 4) ? tricks : 0; }
     private int who(String s) { int c = s.charAt(0) - '0'; for (int k = 0; k < j.crew.length; k++) if (j.crew[k] == c) return k; return 0; }
@@ -21,7 +22,10 @@ final class Coach {
 
     void draw(Play p, Ui ui, Xray r, Pen pen, State s, float clock) {
         t += .016f; float u = ui.u; if (p.mode != Play.PLAN) { ideaT = 0; shown = null; } if (asking) { if (steps2 != null && p.mode == Play.PLAN) idea(p); else { label(ui, pen, "let me think" + "...".substring(0, 1 + (int) (clock * 3) % 3), ui.w / 2, p.panelY(ui) - 60 * u); return; } } if (ideaT > 0 && shown != null) { ideaT -= .016f; if (p.drawing()) { if (ideaT < 8) ideaT = 0; } else { hint(p, ui, r, pen, clock); return; } } if (!on || p.mode != Play.PLAN || p.drawing() || p.speaking()) return;
+        if (p.pulled && steps.length > 0 && steps[0].charAt(2) == 's') { steps = new String[0]; t = 0; }
+        if (steps.length > 0 && steps[0].charAt(2) == 's') { float h = (clock * .4f) % 1.3f, y = p.panelY(ui) + p.stripH(ui) * .5f; label(ui, pen, steps[0].substring(4), ui.w / 2, p.panelY(ui) - 60 * u); finger(pen, ui.w * (.1f + .6f * V.step(0, 1, h)), y, h < 1 ? 1 : Math.max(0, 1 - (h - 1) * 4), u); return; }
         if (steps.length > 0) {
+            if (p.night.won()) { boolean all = p.night.at(p.night.end() + 1).stolen() == j.loots.size(); label(ui, pen, all ? "press GO!" : "press GO! or get the gold too", ui.w - 190 * u, p.panelY(ui) - 60 * u); return; }
             int skip = 0; for (int i = 0; i < steps.length; i++) { String[] q = steps[i].split(" ", 3); if (q[1].charAt(0) == 't' && used(p.night.plan[who(steps[i])], Integer.parseInt(q[1].substring(1))) && who(steps[i]) == who(steps[0])) skip = i + 1; }
             for (int si = skip; si < steps.length; si++) { String st = steps[si];
                 String[] q = st.split(" ", 3); int k = who(st); Plan l = p.night.plan[k]; State e = p.night.at(p.night.end(k)); char c = q[1].charAt(0); int n = q[1].length() > 1 ? Integer.parseInt(q[1].substring(1)) : 0; boolean done; float tx, ty; Actor a = p.sc.cast.thief[k]; int at = e.thief(k, State.AT);
@@ -42,7 +46,7 @@ final class Coach {
     private static void dash(Pen pen, float[] w, float u) { float len = 0; for (int i = 2; i < w.length; i += 2) len += V.hyp(w[i] - w[i - 2], w[i + 1] - w[i - 1]); for (float d = 0; d < len; d += 30 * u) { float[] o = along(w, d / len); pen.dot(o[0], o[1], 6 * u); } }
     /** A pointing hand in outline, its fingertip at x, y. */
     static void finger(Pen p, float x, float y, float a, float u) {
-        float s = 1.15f * u; float[] h = {0, 0, 14, 4, 18, 18, 18, 56, 40, 52, 62, 58, 80, 66, 84, 84, 78, 130, 66, 160, 14, 160, -14, 122, -34, 92, -28, 80, -14, 84, -14, 18, -10, 4, 0, 0}; float[] q = new float[h.length]; for (int i = 0; i < h.length; i += 2) { q[i] = x + h[i] * s; q[i + 1] = y + h[i + 1] * s; } p.ink(0xFFFFFF, a * .95f); p.quad(q[0], q[1], q[4], q[5], q[6], q[7], q[30], q[31]).quad(q[30], q[31], q[6], q[7], q[18], q[19], q[20], q[21]).quad(q[6], q[7], q[14], q[15], q[16], q[17], q[18], q[19]).quad(q[24], q[25], q[28], q[29], q[30], q[31], q[20], q[21]); p.ink(Pen.INK, a).line(q, q.length / 2, 7 * u, 0, 1);
+        float s = .86f * u; float[] h = {0, 0, 14, 4, 18, 18, 18, 56, 40, 52, 62, 58, 80, 66, 84, 84, 78, 130, 66, 160, 14, 160, -14, 122, -34, 92, -28, 80, -14, 84, -14, 18, -10, 4, 0, 0}; float[] q = new float[h.length]; for (int i = 0; i < h.length; i += 2) { q[i] = x + h[i] * s; q[i + 1] = y + h[i + 1] * s; } p.ink(0xFFFFFF, a * .95f); p.quad(q[0], q[1], q[4], q[5], q[6], q[7], q[30], q[31]).quad(q[30], q[31], q[6], q[7], q[18], q[19], q[20], q[21]).quad(q[6], q[7], q[14], q[15], q[16], q[17], q[18], q[19]).quad(q[24], q[25], q[28], q[29], q[30], q[31], q[20], q[21]); p.ink(Pen.INK, a).line(q, q.length / 2, 7 * u, 0, 1);
     }
     static void label(Ui ui, Pen p, String s, float x, float y) { float u = ui.u, z = 58 * u, l = p.wide(s, z) / 2 + 26 * u; x = V.clamp(x, l + 8 * u, ui.w - l - 8 * u); p.ink(0xFFFFFF, .95f).box(x - l, y - 44 * u, l * 2, 90 * u); p.ink(Pen.RED, 1).line(5 * u, 1.5f, x - l, y - 44 * u, x + l, y - 45 * u, x + l, y + 45 * u, x - l, y + 46 * u, x - l, y - 48 * u).text(s, x, y, z, .5f); }
     /** Words stand above or below the building, whichever has more room, so that they never hide what they speak of; a thin line leads there. */
@@ -92,5 +96,5 @@ final class Coach {
         for (int k = 0; k < b.length; k++) { boolean one = false; for (Step s : o) one |= s.k == k; int stay = -1, most = 0, at = j.start[k]; if (!one && b[k].n > 0) { for (int i = 0; i < b[k].n; i++) { if (b[k].op[i] == Plan.GO) at = b[k].arg[i]; else if (b[k].arg[i] >= most) { most = b[k].arg[i]; stay = at; } } if (stay < 0) stay = at; int[] all = new int[b.length]; for (int q = 0; q < all.length; q++) all[q] = b[q].n; Step s = step(k, stay, -1, 0, b[k].n, all); s.words = (j.crew[k] == Job.ME ? "I wait" : Cast.NAME[j.crew[k]] + " waits") + " here"; o.add(s); } }
         int last = 0; for (int k = 0; k < b.length; k++) if (from[k] < b[k].n) last = k; int[] all = new int[b.length]; for (int q = 0; q < all.length; q++) all[q] = b[q].n; int x = j.start[last]; for (int i = 0; i < b[last].n; i++) if (b[last].op[i] == Plan.GO) x = b[last].arg[i]; Step s = step(last, x, -1, from[last], b[last].n, all); s.words = "and everybody out"; o.add(s); return o.toArray(new Step[0]);
     }
-    private Step step(int k, int cell, int arg, int from, int to, int[] all) { Step s = new Step(); s.k = k; s.cell = cell; s.arg = arg; s.from = from; s.to = to; s.all = all.clone(); int c = j.crew[k]; if (arg >= 0) s.words = (c == Job.ME ? "I" : Cast.NAME[c]) + ": " + Names.act(j, arg); if (arg >= 0) for (Job.Loot l : j.loots) if (l.thing == arg) s.words = (c == Job.ME ? "I" : Cast.NAME[c]) + ": get the " + Names.loot(l.look); return s; }
+    private Step step(int k, int cell, int arg, int from, int to, int[] all) { Step s = new Step(); s.k = k; s.cell = cell; s.arg = arg; s.from = from; s.to = to; s.all = all.clone(); int c = j.crew[k]; if (arg >= 0) s.words = (c == Job.ME ? "me" : Cast.NAME[c]) + ": " + Names.act(j, arg); if (arg >= 0) for (Job.Loot l : j.loots) if (l.thing == arg) s.words = (c == Job.ME ? "I" : Cast.NAME[c]) + ": get the " + Names.loot(l.look); return s; }
 }

@@ -14,4 +14,4 @@ guard z 1,2,-1,0
 guard z 0,3,1,0
 look 0 6
 look 2 4
-par 138
+par 156

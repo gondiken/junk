@@ -16,4 +16,4 @@ guard z 0,4,-1,0
 dark 4 0 6
 look 0 1
 look 1 0
-par 186
+par 231

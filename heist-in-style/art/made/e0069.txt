@@ -15,4 +15,4 @@ guard 2,4,-1,0
 dog 1,5,1,0
 dark 2 0 6
 look 0 4
-par 120
+par 158

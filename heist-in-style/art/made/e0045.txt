@@ -15,4 +15,4 @@ guard z 0,5,1,0
 cam 1 6 -1 4 -1 0
 look 0 22
 look 2 7
-par 157
+par 168

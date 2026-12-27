@@ -1,22 +1,17 @@
 name 
-|. . H P . w1.|
-|e . . c g s .|
-|e g w .+. . .|
-|w p s . . . V|
-crew 1 0 6
-crew 2 0 6
-crew 3 0 6
-crew 4 0 6
-lift 2
-guard b1z 3,3,-1,0
-guard z 2,3,1,0
-guard k1 1,1,-1,0
-then 1,3,-1,6 1,4,-1,8
-guard z 0,4,1,0
-dark 1 0 6
-d 1 4 6 4 6
-d 2 4 4 4
-^ 1 4
-look 0 22
-look 1 3
-par 252
+|t g o P .=.3.|
+|X .-. X s .=.|
+|. . s g+. l .|
+|V c . s . a .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 3,2,1,8 3,1,-1,5
+guard k3d 2,1,-1,0
+then 2,3,1,6 2,1,-1,8
+guard k3z 1,1,-1,0
+guard 0,5,1,13 0,2,-1,6
+d 0 0 4 0 4
+look 1 7
+par 158

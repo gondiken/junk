@@ -37,12 +37,29 @@ final class Cast {
         if (da != db) { float e = da ? 1 - u : u; how = GRILLE; py = y0 + .72f * V.step(.05f, .5f, e) + 1.03f * V.step(.55f, .95f, e); px = x0; travelled = e; pyaw = way(look); return; }
         if (f / j.w == t / j.w) { how = FLAT; px = V.mix(x0, x1, u); pyaw = way(t > f ? 1 : -1); travelled = Math.abs(px); return; }
         int lo = Math.min(f, t), up = j.up[lo]; boolean rise = t > f; float e = rise ? u : 1 - u, y = sc.Y(lo);
-        if (up == Job.STAIRS) { how = STEPS; float x = sc.X(lo); float[] p = {0, 0, 0, -.38f, .02f, .30f, .40f, 1.24f, .30f, .40f, 1.24f, -.36f, -.34f, 2.44f, -.36f, 0, 2.5f, 0}; float[] at = {0, .12f, .48f, .56f, .90f, 1}; int i = 0; while (i < 4 && e > at[i + 1]) i++; float w = (e - at[i]) / (at[i + 1] - at[i]); int o = i * 3; px = x + V.mix(p[o], p[o + 3], w); py = y + V.mix(p[o + 1], p[o + 4], w); pz = V.mix(p[o + 2], p[o + 5], w); float dx = p[o + 3] - p[o], dz = p[o + 5] - p[o + 2]; pyaw = (float) Math.atan2(dx, dz); if (!rise) pyaw = V.turn(pyaw + (float) Math.PI); travelled = (rise ? 1 : -1) * e * 3.1f; if (!rise) travelled = -e * 3.1f; return; }
+        if (up == Job.STAIRS) { how = STEPS; steps(sc.X(lo), y, e, rise); return; }
         if (up == Job.LIFT) { how = LIFT; py = V.mix(y0, y1, u); pyaw = 0; return; }
         how = CLIMB; float in = V.step(0, .12f, e) * (1 - V.step(.9f, 1, e)); pz = V.mix(0, -.13f, in); py = V.mix(y, y + Scene.FH, V.clamp(e, 0, 1)); px = sc.X(lo); pyaw = (float) Math.PI; travelled = py;
     }
 
+    /** Where feet are put on the way up, two steps at a time: across, up, towards us; from one floor to the next. */
+    private static final float[] TREAD = {0, 0, .14f, -.42f, .16f, .30f, -.12f, .56f, .30f, .19f, .96f, .30f, .46f, 1.26f, -.02f, .27f, 1.60f, -.36f, -.04f, 2.00f, -.36f, -.34f, 2.40f, -.36f, 0, Scene.FH, .32f};
+    private float stepX, stepY, stepW; private static float tread(float w, int i) { w = V.clamp(w, 0, 8); int m = Math.min(7, (int) w); return V.mix(TREAD[m * 3 + i], TREAD[m * 3 + 3 + i], w - m); }
+    /** On the stairs, e of the way up. The weight comes over a foot only once it stands. */
+    private void steps(float x, float y, float e, boolean rise) { float w = stepW = e * 8.75f; stepX = x; stepY = y; px = x + tread(w - .4f, 0); pz = tread(w - .4f, 2); py = y + tread(w - .75f, 1) - .05f * V.step(0, .8f, w) * (1 - V.step(7.9f, 8.75f, w)); float a = V.clamp(w - .5f, 0, 7.4f), dx = tread(a + .6f, 0) - tread(a, 0), dz = tread(a + .6f, 2) - tread(a, 2); pyaw = (float) Math.atan2(dx, dz); if (!rise) pyaw = V.turn(pyaw + (float) Math.PI); travelled = (rise ? 1 : -1) * e * 3.6f; }
+    /** Puts the feet of somebody on the stairs where the steps are. */
+    private void feet(Actor a) {
+        if (a.late() > .16f) return;
+        float w = V.clamp(stepW, 0, 8); int m = Math.min(7, (int) w); float f = w - m, c = V.cos(a.yaw) * .075f, n = -V.sin(a.yaw) * .075f; int stand = m % 2, from = Math.max(0, m - 1);
+        for (int q = 0; q < 2; q++) { float g = q == stand ? 0 : f * f * (3 - 2 * f), d = q == 0 ? 1 : -1; int p = q == stand ? m : from, t = q == stand ? m : m + 1; float up = q == stand ? 0 : .16f * V.sin(f * 3.14f); a.reach(2 + q, 1, stepX + V.mix(TREAD[p * 3], TREAD[t * 3], g) + c * d, stepY + V.mix(TREAD[p * 3 + 1], TREAD[t * 3 + 1], g) + up + .075f * a.size, V.mix(TREAD[p * 3 + 2], TREAD[t * 3 + 2], g) + n * d); }
+    }
+    /** Beside a hole in the floor one walks along the front. */
+    private float brink(float z, int cell) { int fl = j.fl(cell); float w = 0; for (int x = Math.max(0, j.x(cell) - 1); x <= Math.min(j.w - 1, j.x(cell) + 1); x++) if (sc.open(fl, x)) w = Math.max(w, 1 - V.step(.52f, .95f, Math.abs(px - sc.X(j.node(fl, x))))); return V.mix(z, V.clamp(z, .26f, .46f), w); }
+    /** Things on their way from where they stood into somebody's hands: drawn here for so long. */ final int[] lift = new int[64];
+    private void carry(Xray r, Job.Loot l, float t, float x0, float y0, float z0, float s0, float x1, float y1, float z1, float s1, float yaw) { lift[l.id] = 1; float q = V.step(0, 1, t); r.draw(kit.loot(l.look), Scene.to(m, V.mix(x0, x1, q), V.mix(y0, y1, q) + .10f * V.sin(q * 3.14f), V.mix(z0, z1, q), V.mix(.25f, yaw, q), 0, V.mix(s0, s1, q)), 1); }
+
     void draw(Xray r, State s, State n, float f, float dt, float clock, boolean lively) {
+        java.util.Arrays.fill(lift, 0);
         this.clock = clock; java.util.Arrays.fill(key, 0);
         for (int g = 0; g < guard.length; g++) if (j.guards.get(g).kind == Job.DOG) dog(r, g, s, n, f, dt); else staff(r, g, s, n, f, dt, lively);
         for (int k = 0; k < thief.length; k++) thief(r, k, s, n, f, dt, lively);
@@ -51,9 +68,9 @@ final class Cast {
 
     // ---- the gang -----------------------------------------------------------------------------------------------------------
     private void thief(Xray r, int k, State s, State n, float f, float dt, boolean lively) {
-        Actor a = thief[k]; int who = j.crew[k], at = s.thief(k, State.AT), to = s.thief(k, State.TO), prog = s.thief(k, State.PROG), dur = s.thief(k, State.DUR), hide = s.thief(k, State.HIDE), ride = s.thief(k, State.RIDE), mode = n.thief(k, State.MODE); boolean caught = s.caught() == k, heavy = s.heavy(k); a.free();
+        Actor a = thief[k]; int who = j.crew[k], at = s.thief(k, State.AT), to = s.thief(k, State.TO), prog = s.thief(k, State.PROG), dur = s.thief(k, State.DUR), hide = s.thief(k, State.HIDE), ride = s.thief(k, State.RIDE), mode = n.thief(k, State.MODE); State us = n; int did = n.thief(k, State.USED) - 1; if (mode != State.USING && s.thief(k, State.MODE) == State.USING) { mode = State.USING; us = s; did = s.thief(k, State.USED); } boolean caught = s.caught() == k, heavy = s.heavy(k); a.free();
         if (prog >= dur && n.thief(k, State.PROG) < n.thief(k, State.DUR) && n.thief(k, State.PROG) > 0) { to = n.thief(k, State.TO); dur = n.thief(k, State.DUR); prog = 0; }
-        go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, s.thief(k, State.LOOK)); float lane = .30f - .20f * k + (who == Job.NANA ? .1f : 0), x = px, y = py, z = pz + (how == FLAT || how == STAY ? lane : 0), yaw = pyaw; if (how == STAY && at < j.cells && j.exit[at]) x += (k - (thief.length - 1) / 2f) * .34f; else if (how == STAY || how == FLAT) x += (k % 2 == 0 ? -.10f : .10f);
+        go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, s.thief(k, State.LOOK)); float lane = .30f - .20f * k + (who == Job.NANA ? .1f : 0), x = px, y = py, z = pz + (how == FLAT || how == STAY ? lane : 0), yaw = pyaw; if (how == STAY && at < j.cells && j.exit[at]) x += (k - (thief.length - 1) / 2f) * .34f; else if (how == STAY || how == FLAT) x += (k - (thief.length - 1) / 2f) * .22f; if (how == STAY && at < j.cells || how == FLAT) z = brink(z, at);
         float gain = 1; int use = -1; if (mode == State.USING) use = n.thief(k, State.PC); float u = 0; boolean out = s.out(k) && s.stolen() > 0;
         if (caught) { a.start("caught"); sway(a, "idle1", clock); a.want.arm(0, .32f, .77f, .55f, .17f, .95f, .26f, 1); a.want.arm(1, -.32f, .77f, .55f, -.17f, .95f, .26f, 1); a.want.twist(2, 0, -.15f, 0); yaw = .4f * V.sin(clock * 2); }
         else if (ride >= 0) { a.start("curl"); curl(a.want, .04f * V.sin(clock * 5)); Actor p = guard[ride]; x = trolleyX(ride); y = p.y + .27f; z = .0f; yaw = way(s.guard(ride, State.DIR)); }
@@ -65,13 +82,18 @@ final class Cast {
         else if (how == CRAWL) { boolean moving = prog < dur; if (!moving && mode == State.USING) { a.start("fish"); loop(a, "crawl", .1f); } else a.start("crawl"); loop(a, "crawl", moving ? travelled / .75f : .1f); if (!moving && use >= 0) { a.want.twist(2, 0, .5f, 0); } }
         else if (how == GRILLE) { if (travelled < .5f) { a.start("hang"); sway(a, "hang", clock); } else if (travelled < .92f) { a.start("curl"); curl(a.want, 0); a.want.arm(0, .36f, .74f, .56f, .19f, .39f, .90f, 1); a.want.arm(1, -.36f, .74f, .56f, -.19f, .39f, .90f, 1); } else { a.start("crawl"); loop(a, "crawl", .1f); } }
         else if (mode == State.USING) {
-            int w = using(k, n); a.start("use" + w); idle(kit, a, clock, k); float need = Math.max(1, State.task(j, who, Math.max(0, w))); u = V.clamp((n.thief(k, State.USED) - 1 + f) / need, 0, 1);
-            if (w < 0) { yaw = way(doorSide(k, n)); a.want.twist(1, 0, .35f, 0); a.reachOwn(0, 1, .12f, 1.02f, .28f); a.reachOwn(1, 1, -.05f, 1.06f + .02f * V.sin(clock * 9), .28f); }
+            int w = using(k, us); a.start("use" + w); idle(kit, a, clock, k); float need = Math.max(1, State.task(j, who, Math.max(0, w))); u = V.clamp((did + f) / need, 0, 1);
+            if (w < 0) { yaw = way(doorSide(k, us)); a.want.twist(1, 0, .35f, 0); a.reachOwn(0, 1, .12f, 1.02f, .28f); a.reachOwn(1, 1, -.05f, 1.06f + .02f * V.sin(clock * 9), .28f); }
             else if (w >= Plan.RIDE || w >= Plan.BAIT && w < Plan.RIDE) { People.Clip c = clip("scoop"); a.want.read(c, u * c.sec, false); }
             else if (w >= Plan.KEY) { int g = j.keys.get(w - Plan.KEY).guard; if (g >= 0) { yaw = guard[g].x > x ? EAST : WEST; x = guard[g].x + (guard[g].x > x ? -.42f : .42f); a.want.twist(1, 0, .25f, 0); a.reachOwn(0, V.step(0, .5f, u), .06f, 1.02f, .26f); } else a.reachOwn(0, 1, .05f, 1.25f, .4f); }
             else { Job.Thing t = j.things.get(w); yaw = (float) Math.PI - .5f; z = .18f; switch (t.kind) {
                 case Job.SAFE: a.want.v[1] -= .20f; a.want.leg(0, .15f, -.8f, .5f, .05f, -1, -.55f, 1); a.want.leg(1, -.15f, -.8f, .5f, -.05f, -1, -.55f, 1); a.want.twist(1, 0, .3f, 0); a.reach(0, 1, x - .12f + .04f * V.sin(clock * 4), y + .74f + .04f * V.cos(clock * 4), -.02f + .2f); a.reach(1, 1, x + .16f, y + .64f, .2f); break;
-                case Job.STAND: { People.Clip c = clip("scoop"); if (j.loots.get(t.loot).heavy) a.want.read(c, u * c.sec, false); else { a.reach(0, 1, x - .08f, y + .95f, -.02f); a.reach(1, 1, x + .10f, y + .95f, -.02f); } break; }
+                case Job.STAND: {
+                    Job.Loot l = j.loots.get(t.loot); float X = sc.X(at);
+                    if (l.heavy) { // from the side, knees bent, both arms round it, then up
+                        float sd = j.x(at) == 0 || !j.floor[at - 1] ? 1 : -1; x = X + sd * .66f; z = -.10f; yaw = -sd * EAST; float up = V.step(.40f, .92f, u), down = V.step(0, .28f, u) * (1 - up); a.want.v[1] -= .30f * down; for (int q = 0; q < 2; q++) { float e = q == 0 ? 1 : -1; if (down > .02f) a.want.leg(q, e * .16f, -.8f, .55f, e * .04f, -1, -.5f, down); } a.want.twist(1, 0, .55f * down, 0);
+                        float ix = V.mix(X, x - sd * .37f * a.size, up), iy = V.mix(y + .22f, y + .76f * a.size, up), iz = V.mix(-.2f, z, up); lift[l.id] = 1; r.draw(kit.loot(l.look), Scene.to(m, ix, iy, iz, .25f + (yaw * .25f - .25f) * up, 0, V.mix(.95f, .85f, up)), 1); float h = V.step(.08f, .3f, u); for (int q = 0; q < 2; q++) a.reach(q, h, V.mix(X + sd * .30f, x - sd * .22f * a.size, up), iy + .23f, iz + (q == 0 ? .24f : -.24f) * sd); a.want.gripL = a.want.gripR = .7f;
+                    } else { int c = 0; for (int i = 0; i < j.loots.size(); i++) if ((s.thief(k, State.LOOT) >> i & 1) == 1 && !j.loots.get(i).heavy) c++; float t1 = V.clamp((u - .4f) / .6f, 0, 1), q = V.step(0, 1, t1), sd = c % 2 == 0 ? .24f : -.24f, cs = V.cos(yaw), sn = V.sin(yaw), bx = x + (sd * cs + .02f * sn) * a.size, by = y + (.78f + c / 2 * .3f) * a.size, bz = z + (-sd * sn + .02f * cs) * a.size; if (t1 > 0) carry(r, l, t1, X, y + .69f, -.2f, 1.15f, bx, by, bz, .8f / (a.size < .8f ? 1.1f : 1), yaw * .25f); float w0 = V.step(0, .3f, u); a.reach(0, w0, V.mix(X - .10f, bx, q), V.mix(y + .84f, by + .12f, q), V.mix(-.10f, bz, q)); a.reach(1, w0 * (1 - .8f * q), X + .12f, y + .84f, -.10f); } break; }
                 case Job.PHONE: a.reachOwn(0, 1, .08f, 1.49f, .15f); break; case Job.CLOCK: a.reach(0, 1, x + .02f, y + 1.55f, -.1f); a.reach(1, 1, x + .1f, y + 1.45f, -.1f); break; default: a.reach(0, 1, x + .05f, y + 1.0f, -.25f); a.reach(1, .8f, x + .12f, y + .95f, -.2f); } }
         }
         else if (s.thief(k, State.PHONE) >= 0) { a.start("phone"); idle(kit, a, clock, k); a.reachOwn(0, 1, .08f, 1.50f, .13f); yaw = .5f; }
@@ -79,7 +101,7 @@ final class Cast {
         else { a.start("idle"); idle(kit, a, clock, k + 1); if (how == STAY) yaw = pyaw * .72f; }
         if (heavy && how != CLIMB) { a.reachOwn(0, 1, .24f, .99f, .22f); a.reachOwn(1, 1, -.24f, .99f, .22f); a.want.gripL = a.want.gripR = .7f; }
         if (who == Job.NANA && !caught && how != LIFT) { a.reachOwn(1, 1, -.31f, .82f, .15f); a.want.gripR = 1; }
-        a.place(x, y, z, yaw, dt); a.solve(dt); a.draw(r, gain);
+        a.place(x, y, z, yaw, dt); if (how == STEPS && ride < 0 && hide == 0) feet(a); a.solve(dt); a.draw(r, gain);
         gear(kit, r, a, who, clock);
         int l = s.thief(k, State.LOOT), c = 0; for (int i = 0; i < j.loots.size(); i++) if ((l >> i & 1) == 1) { Job.Loot o = j.loots.get(i); if (o.heavy) { put(m, a, 0, .76f, .37f, .85f); r.draw(kit.loot(o.look), m, 1); } else { put(m, a, c % 2 == 0 ? .24f : -.24f, .78f + c / 2 * .3f, .02f, .8f / (a.size < .8f ? 1.1f : 1)); r.draw(kit.loot(o.look), m, 1); c++; } }
         int b = s.thief(k, State.KEYS), e = 0; for (int i = 0; i < j.keys.size(); i++) if ((b >> i & 1) == 1) { float[] t = a.off(a.on(People.PELVIS, .62f), .30f + e * .1f, -.06f, .20f); roll(t, -1.45f); r.draw(kit.key[j.keys.get(i).shape], t, 1); e++; }
@@ -106,7 +128,7 @@ final class Cast {
     private float trolleyX(int g) { Actor p = guard[g]; return p.x + V.sin(p.yaw) * .87f; }
     private void staff(Xray r, int g, State s, State n, float f, float dt, boolean lively) {
         Actor a = guard[g]; Job.Guard q = j.guards.get(g); int at = s.guard(g, State.AT), to = s.guard(g, State.TO), prog = s.guard(g, State.PROG), dur = s.guard(g, State.DUR), what = n.guard(g, State.WHAT), dir = n.guard(g, State.DIR); a.free();
-        go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, dir); float x = px, y = py, z = pz + (how == FLAT || how == STAY ? -.05f : 0), yaw = pyaw; boolean won = s.caught() >= 0, torch = true;
+        go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, dir); float x = px, y = py, z = pz + (how == FLAT || how == STAY ? -.05f : 0), yaw = pyaw; if (how == FLAT || how == STAY) z = brink(z, at); boolean won = s.caught() >= 0, torch = true;
         a.bladder = V.near(a.bladder, n.guard(g, State.FULL) == 1 ? 2.6f : .15f, 3, dt);
         if (won && s.by() == g && s.why() != State.FILMED) { a.start("point"); sway(a, "point", clock); yaw = thief[s.caught()].x > x + .02f ? EAST : thief[s.caught()].x < x - .02f ? WEST : way(dir); a.want.arm(0, .1f, -.05f, 1, 0, .05f, 1, 1); torch = false; }
         else if (q.kind == Job.PORTER) { torch = false; if (how == FLAT || how == STEPS) { a.start("walk"); legs(a, "walk", g * .37f); } else { a.start("idle"); idle(kit, a, clock, g); } yaw = how == STAY ? way(dir) : pyaw; a.want.twist(1, 0, .16f, 0); a.reachOwn(0, 1, .19f, 1.05f, .28f); a.reachOwn(1, 1, -.19f, 1.05f, .28f); a.want.gripL = a.want.gripR = 1; }
@@ -123,7 +145,7 @@ final class Cast {
         }
         if (q.timid && what == State.PATROL) a.want.twist(2, .06f * V.sin(clock * 23), 0, 0);
         if (torch) { a.reachOwn(0, 1, .16f, 1.12f, .28f); a.want.gripL = 1; }
-        a.place(x, y, z, yaw, dt); a.solve(dt); a.draw(r, 1);
+        a.place(x, y, z, yaw, dt); if (how == STEPS) feet(a); a.solve(dt); a.draw(r, 1);
         r.draw(kit.cap, a.off(a.on(People.HEAD, 1.08f), 0, a.rig.shape == kit.people.shapes[1] ? .085f : .105f, 0), 1); if (q.kind != Job.PORTER) { r.draw(kit.badge, a.off(a.on(People.CHEST, 1.15f), .07f, .12f, .13f), 1); }
         r.draw(kit.belt, a.off(a.on(People.PELVIS, 1.02f + a.belly), 0, .07f, a.belly * .3f), 1);
         if (torch) { Scene.to(m, a.at(People.FING_L, 0), a.at(People.FING_L, 1), a.at(People.FING_L, 2), a.yaw, 0, 1.25f); r.draw(kit.torch, m, 1); }

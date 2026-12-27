@@ -15,4 +15,4 @@ guard z 1,1,1,0
 guard d 0,4,-1,0
 d 3 0 4 0 4 1
 look 1 6
-par 216
+par 250

@@ -1,15 +1,15 @@
 name 
-|.|P . . . g|
-|. . .|Z .+s|
-|.+. . . s .|
-|V o . k . s|
-exit 3 2
-crew 1 0 0
-crew 3 0 0
-crew 4 0 0
-guard 3,1,1,8 3,3,1,13
-guard 2,2,1,0
-guard z 1,1,1,0
-guard 0,2,1,6 0,4,1,8
-look 0 3
-par 188
+|Z . .+Z .+.|
+|s+. w . l3P|
+|. k . s o s|
+|s . . . . V|
+exit 3 5
+crew 1 0 5
+crew 3 0 5
+crew 4 0 5
+guard k3hd 3,2,1,0
+guard k3z 2,1,-1,0
+guard 1,1,-1,0
+guard z 0,3,1,0
+look 2 2
+par 214

@@ -18,4 +18,4 @@ then 2,5,1,6 2,6,1,8
 guard z 1,3,1,0
 dark 5 0 7
 look 0 3
-par 155
+par 173

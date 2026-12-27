@@ -12,4 +12,4 @@ guard k2z 1,1,-1,0
 guard d 0,2,1,0
 look 0 8
 look 2 4
-par 227
+par 248

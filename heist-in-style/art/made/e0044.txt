@@ -14,4 +14,4 @@ guard k2z 3,3,1,0
 dog 2,2,1,0
 guard k2z 1,2,1,0
 look 0 24
-par 107
+par 109

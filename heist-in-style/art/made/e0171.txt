@@ -16,4 +16,4 @@ then 2,4,1,6 2,5,-1,8
 guard 1,2,1,0
 guard z 0,3,-1,0
 look 0 24
-par 214
+par 231
