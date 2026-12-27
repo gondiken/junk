@@ -254,6 +254,8 @@ public final class Checks {
             if (Math.hypot(dx, dy) < 0.2 * span || Math.hypot(x1 - ball[0], y1 - ball[1]) < 0.08 * span) continue;
             // Nor can anyone touch a ball the camera has yet to reach.
             if (x0 < 0 || y0 < 0 || x0 > w || y0 > h) continue;
+            // Or draw to a goal that is not on the screen yet.
+            if (shot && (x1 < 0 || y1 < 0 || x1 > w || y1 > h)) continue;
             drawn++;
             p.down(0, x0, y0);
             int n = 6 + r.nextInt(50);
