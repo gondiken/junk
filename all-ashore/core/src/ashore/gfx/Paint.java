@@ -92,6 +92,8 @@ public final class Paint {
     /** Counts for checks. */
     public int drawnStrokes, drawnTris;
 
+    /** Only what has been drawn by hand, on a dark ground. */
+    public void frameFlat() { if (!up) return; g.into(-1); g.viewport(w, h); g.clear(.05f, .06f, .11f); g.blend(Gl.OVER); lines(over, line, spr, false); lines(letters, text, font, false); lines(top, line, spr, false); lines(topLetters, text, font, false); }
     public void frame() {
         if (!up) return; drawnStrokes = drawnTris = 0; java.util.ArrayList<Item> see = new ArrayList<Item>();
         for (Item i : list) { i.b.ready(g); i.far = V.len(i.x - eye[0], i.y - eye[1], i.z - eye[2]); }
@@ -122,6 +124,10 @@ public final class Paint {
     private void lines(Lines l, P p, int tex, boolean depth) { if (l.n == 0) return; int b = l.send(g); g.depth(depth, false); g.use(p.p); g.set4(p.scr, 2f / w, 2f / h, 0, 0); g.bindTexture(0, tex); g.bind(b, Lines.KIND, 0, false); g.triangles(0, l.n / Lines.F); g.bindTexture(0, spr); }
     /** Height of the bed of the sea; the same sum as in the shader. */
     public static float dune(float x, float z, float d) { float s = V.step(13, 42, Math.abs(x)); return d * s * (V.sin(x * .11 + 1.3 * Math.sin(z * .05)) + .7f * V.sin(z * .08 + x * .03) + 1.2f); }
+    // letters and lines on top of everything
+    public void topWrite(String q, float x, float y, float px, float where, int rgb) { topLetters.ink(rgb, 1); type.write(topLetters, q, x, y, px, where); }
+    public void write(String q, float x, float y, float px, float where, int rgb, float a) { letters.ink(rgb, a); type.write(letters, q, x, y, px, where); }
+    public void topLine(float x0, float y0, float x1, float y1, float width, int rgb) { top.ink(rgb, 1).seed(x0 + y1); top.straight(x0, y0, x1, y1, width, 0); }
     public void clearLines() { world.clear(); over.clear(); letters.clear(); top.clear(); topLetters.clear(); }
 
     /** Twelve dry brush strokes: how much paint, and how light it is along each bristle. */

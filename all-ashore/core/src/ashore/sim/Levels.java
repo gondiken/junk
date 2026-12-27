@@ -101,6 +101,20 @@ public final class Levels {
         for (int i = 0; i < 3; i++) l.dress(1, (i - 1) * 46 + (i == 1 ? 18 : 0), 0, l.endZ + 40 + 30 * ashore.gfx.V.hash(s + i), 1.2f + i, 1.1f); return l;
     }
 
+    /** Short places to try one idea in. */
+    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Iron, or the red place", "Bring them over"};
+    public static Level lesson(int i) {
+        switch (i) {
+            case 0: return begin("x1", LESSON[0], 0, HU, 0, 0, 0, 0, "s:9,0 U:9,6 t:2.6,1 d:8,4").end(6);
+            case 1: return begin("x2", LESSON[1], 0, HU, 0, 0, 0, 0, "r:1 d:7,5 r:2 d:8,5").end(6);
+            case 2: return begin("x3", LESSON[2], 0, HU, 0, 0, 0, 0, "bo:1 d:8,9 pl:0,2.4 d:7,4").end(6);
+            case 3: return begin("x4", LESSON[3], 0, HU, 3, 8, 7, 22, "s:19,0 U:9,5 s:16,0 U:8,4").end(6);
+            case 4: return begin("x5", LESSON[4], 0, HU, 3, 6, 15, 12, "ra:8,6,1.5 d:7,4").end(6);
+            case 5: return begin("x6", LESSON[5], 0, HU, 0, 0, 0, 0, "s:16,3 U:8,8 pl:1,2.2 d:7,4").end(6);
+            case 6: { B b = new B("x7", LESSON[6], 1); b.look = DK; return b.arena(Great.CRAB); }
+            default: { B b = new B("x8", LESSON[7], 0); b.l.water(12, 8, 8, 24, 3.2f); return b.crossing(8, new float[]{9}, 2, HI); }
+        }
+    }
     public static Level make(int n) { int a = land(n), i = within(n); Level l = a == 0 ? ferry(i) : a == 1 ? fleet(i) : a == 2 ? steamer(i) : a == 3 ? lightship(i) : a == 4 ? trench(i) : a == 5 ? wall(i) : harbour(i); return l; }
     private static final float HI = B.HI; private static final float DP = Level.DECK;
 

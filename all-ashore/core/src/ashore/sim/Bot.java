@@ -8,20 +8,21 @@ public final class Bot {
     public int at; private float wait, stepT, ringT; public float total; private double seed; private int tries;
     public Bot(World w, float late, float bendDegrees, double seed) { this.w = w; this.late = late; bend = bendDegrees * (float) Math.PI / 180; this.seed = seed; }
 
+    /** Only says what it would do, for the hand that points: 0 wait, 1 touch a thing, 2 run to a place, 3 let go, 4 throw to a place. */ public boolean advise; public int tip; public Object tipAt; public float tipX, tipY, tipZ;
     // hands: every touch comes late
     private Object wantHook; private float hookIn; private boolean wantLift; private float liftIn; private float[] wantToss; private float tossIn;
-    private void hook(Object o) { if (wantHook == null && wantToss == null && w.tied == null) { wantHook = o; hookIn = late; } }
-    private void lift() { if (!wantLift && w.tied != null) { wantLift = true; liftIn = late * .35f; } }
-    private void toss(float x, float y, float z) { if (wantToss == null && w.held != null) { wantToss = new float[]{x, y, z}; tossIn = late; } }
-    private void run(float x, float z, float speed) { float dx = x - w.x, dz = z - w.z, d = V.hyp(dx, dz); if (d < .05f) { w.stick(0, 0); return; } float a = (float) Math.atan2(dx, dz) + bend * V.sin(w.time * 2.3 + seed) * Math.min(1, d); float k = Math.min(speed, Math.max(.25f, d * 1.2f)); w.stick(V.sin(a) * k, V.cos(a) * k); }
-    private void rest() { w.stick(0, 0); }
+    private void hook(Object o) { if (advise) { if (o != null && w.tied == null) { tip = 1; tipAt = o; } return; } if (wantHook == null && wantToss == null && w.tied == null) { wantHook = o; hookIn = late; } }
+    private void lift() { if (advise) { if (w.tied != null) tip = 3; return; } if (!wantLift && w.tied != null) { wantLift = true; liftIn = late * .35f; } }
+    private void toss(float x, float y, float z) { if (advise) { if (w.held != null) { tip = 4; tipX = x; tipY = y; tipZ = z; } return; } if (wantToss == null && w.held != null) { wantToss = new float[]{x, y, z}; tossIn = late; } }
+    private void run(float x, float z, float speed) { if (advise) { if (tip == 0 && V.hyp(x - w.x, z - w.z) > .3f) { tip = 2; tipX = x; tipZ = z; } return; } float dx = x - w.x, dz = z - w.z, d = V.hyp(dx, dz); if (d < .05f) { w.stick(0, 0); return; } float a = (float) Math.atan2(dx, dz) + bend * V.sin(w.time * 2.3 + seed) * Math.min(1, d); float k = Math.min(speed, Math.max(.25f, d * 1.2f)); w.stick(V.sin(a) * k, V.cos(a) * k); }
+    private void rest() { if (!advise) w.stick(0, 0); }
 
     public Level.Step now() { return at < w.L.route.size() ? w.L.route.get(at) : null; }
     private void next() { at++; stepT = 0; tries = 0; ringT = 0; }
     private boolean dryFor(float s) { return lazy || w.L.first > 1e8f || w.tide == World.DRY && w.tideT + w.L.signs * .6f > s; }
 
     public void step() {
-        total += World.DT; stepT += World.DT;
+        total += World.DT; stepT += World.DT; tip = 0; tipAt = null;
         if (wantHook != null && (hookIn -= World.DT) <= 0) { if (w.canReach(wantHook)) w.hook(wantHook); wantHook = null; }
         if (wantToss != null && (tossIn -= World.DT) <= 0) { w.toss(wantToss[0], wantToss[1], wantToss[2], null); wantToss = null; }
         if (wantLift && (liftIn -= World.DT) <= 0) { wantLift = false; w.lift(); if (w.tied != null && w.state == World.ROPE) w.letGo(); }
