@@ -8,7 +8,7 @@ final class Views {
     private static float h(double n) { return V.hash(n); }
     private static float[] p(float x, float y, float z) { return new float[]{x, y, z}; }
 
-    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("night sea")) nightSea(m); else if (what.equals("nest")) nest(m); else if (what.equals("lost things")) lostThings(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
+    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("night sea")) nightSea(m); else if (what.equals("nest")) nest(m); else if (what.equals("cut light")) cutLight(m); else if (what.equals("lost things")) lostThings(m); else if (what.equals("boat")) boat(m, Mat.BLUE); else if (what.equals("red boat")) boat(m, Mat.RED); else if (what.equals("open lock")) openLock(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
 
     /** The water coming back: a wall that curls over towards -z, ten metres high and sixty across. */
     private static void wave(Mesh m) {
@@ -40,6 +40,8 @@ final class Views {
         for (int i = 0; i < 260; i++) { float x = (h(i * 1.3) - .5f) * 120, z = (h(i * 2.7) - .5f) * 120, l = 1.2f + 3 * h(i * 3.1); m.of(i % 3 == 0 ? Mat.DEEP : Mat.BLUE).at(x, .10f, z, 2.41f + .3f * (h(i * 7.7) - .5f), 0, 0).ball(0, 0, 0, l, .10f, .16f + .12f * h(i), 6); }
         for (int i = 0; i < 330; i++) { float t = 3 + 90 * h(i * 1.9) * h(i * 1.9), q = (h(i * 4.3) + h(i * 6.1) - 1) * (2.2f + t * .10f), l = .5f + 1.3f * h(i * 3.7) + t * .02f; m.of(i % 4 == 0 ? Mat.SKY : i % 4 == 1 ? Mat.CREAM : Mat.WHITE).at(-6 - .75f * t + .67f * q, .16f, -3 - .67f * t - .75f * q, 2.41f + .2f * (h(i * 9.1) - .5f), 0, 0).ball(0, 0, 0, l, .07f, .10f + .10f * h(i * 5) + t * .003f, 6); } m.at(0, 0, 0);
     }
+    /** The light from the deep, torn off its stalk. */
+    private static void cutLight(Mesh m) { m.of(Mat.LAMP).ball(0, .10f, 0, .17f, .19f, .17f, 14); m.of(Mat.YELLOW); for (int i = 0; i < 7; i++) { float a = i * .9f; Creatures.limb(m, 5, 1, V.cos(a) * .12f, .22f, V.sin(a) * .12f, .025f, V.cos(a) * .20f, .32f, V.sin(a) * .20f, .02f, V.cos(a) * .22f, .40f + .05f * h(i), V.sin(a) * .22f, .004f); } m.of(Mat.PLUM); Creatures.limb(m, 7, 1, 0, -.04f, 0, .06f, .05f, -.16f, .02f, .05f, .02f, -.30f, .06f, .045f, .08f, -.36f, .05f, .01f); }
     /** Sticks, rope and rags, and three eggs that nobody sits on. */
     private static void nest(Mesh m) {
         for (int i = 0; i < 74; i++) { float a = i * 2.4f, r = .95f + .35f * h(i), y = .08f + .5f * h(i * 3) , b = a + 1.2f + .7f * h(i * 5); m.of(i % 7 == 0 ? Mat.ROPE : i % 7 == 3 ? Mat.BONE : i % 2 == 0 ? Mat.DECK : Mat.PLANK); Creatures.limb(m, 5, 1, V.cos(a) * r, y, V.sin(a) * r, .045f, V.cos((a + b) / 2) * r * 1.05f, y + .10f * h(i * 9), V.sin((a + b) / 2) * r * 1.05f, .05f, V.cos(b) * r * 1.12f, y + .16f * (h(i * 7) - .3f), V.sin(b) * r * 1.12f, .02f); }

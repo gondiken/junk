@@ -96,8 +96,10 @@ public final class Paint {
     public void size(int w, int h) { this.w = w; this.h = h; hand.s = w / 540f; hand.high = 540f * h / w; }
 
     /** Sets the eye. fov is the angle across the narrower side. */
+    /** Nothing closer to the eye than this is drawn. */
+    public float near = .15f;
     public void camera(float[] e, float[] t, float fov, float roll) {
-        System.arraycopy(e, 0, eye, 0, 3); float asp = w / (float) h, fy = asp < 1 ? 2 * (float) Math.atan(Math.tan(fov / 2) / asp) : fov; if (fy > 1.45f) fy = 1.45f; float n = .15f, f = 600; float[] m = V.look(e, t, roll), p = V.eyes(fy, asp, n, f); System.arraycopy(m, 0, view, 0, 16); V.mul4(p, m, vp); V.invert(vp, inv); B2 = 2 * n * f / (f - n); sx = p[0]; sy = p[5];
+        System.arraycopy(e, 0, eye, 0, 3); float asp = w / (float) h, fy = asp < 1 ? 2 * (float) Math.atan(Math.tan(fov / 2) / asp) : fov; if (fy > 1.45f) fy = 1.45f; float n = near, f = 600; float[] m = V.look(e, t, roll), p = V.eyes(fy, asp, n, f); System.arraycopy(m, 0, view, 0, 16); V.mul4(p, m, vp); V.invert(vp, inv); B2 = 2 * n * f / (f - n); sx = p[0]; sy = p[5];
         float fx = t[0] - e[0], fz = t[2] - e[2], l = Math.max(.01f, V.hyp(fx, fz)); fwdx = fx / l; fwdz = fz / l; midX = t[0]; midZ = t[2];
         float a = look.sunTurn, y = look.sunHigh; sunDir[0] = V.sin(a) * V.cos(y); sunDir[1] = V.sin(y); sunDir[2] = V.cos(a) * V.cos(y); used = 0; list.clear();
     }
