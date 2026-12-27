@@ -308,10 +308,14 @@ public final class Scene {
     }
     private static float size(Object t) { return t instanceof Level.Solid ? 1.3f : t instanceof World.Beast ? 1.0f : t instanceof World.Thing ? .8f : t instanceof World.Folk ? 1 : .8f; }
     private void targets() {
-        float s = pt.h / 1000f; int tick = (int) (time * (quiet ? 3 : 10)); if (w.busy() || w.held != null) return; for (Object t : w.targets()) {
+        float s = pt.h / 1000f; int tick = (int) (time * (quiet ? 2 : 7)); if (w.busy() || w.held != null) return; for (Object t : w.targets()) {
             if (!w.free(t) || t == w.tied) continue; float[] p = w.place(t); if (p == null || !mark(t, p, 0, o)) continue; if (o[0] < 0 || o[1] < 0 || o[0] > pt.w || o[1] > pt.h) continue; boolean can = w.canReach(t); if (!can || !(t instanceof Level.Solid) && t != w.home && !w.clear(p[0], p[1] + .15f, p[2], camX, camY, camZ)) continue; float r = V.clamp(o[3] * size(t) * .62f, 15 * s, 62 * s); Lines l = pt.over;
             if (t == w.home) { float[] h = {w.home.x, w.home.y, w.home.z}; l.ink(0xfff0c8, .95f).seed(5); if (pt.spot(h[0], Math.max(w.y + .8f, h[1] - 2.2f), h[2], q)) l.straight(o[0], o[1], q[0], q[1], 4 * s, 2 * s); }
-            boolean hot = t instanceof Great.Spot; int rgb = hot ? ((Great.Spot) t).kind == Great.SOFT ? 0xffb52e : 0xd7f23a : t == aim ? 0xd7f23a : 0xf3e9d2; l.ink(0x14101c, .55f).seed(tick + r); l.ring(o[0], o[1] + s, r, r, tick, 1.15f, 6.5f * s, 2 * s); l.ink(rgb, 1).seed(tick + r); l.ring(o[0], o[1], r, r, tick, t == aim || hot ? 2.1f : 1.15f, (t == aim || hot ? 4.6f : 3.2f) * s, 2 * s);
+            boolean hot = t instanceof Great.Spot, big = t == aim || hot; int rgb = hot ? ((Great.Spot) t).kind == Great.SOFT ? 0xffb52e : 0xd7f23a : big ? 0xd7f23a : 0xf6ecd4; l.press = 0;
+            float bx = o[0], by = o[1], turn = V.hash(tick * .37f + w.targets().indexOf(t)) * .5f; if (by > pt.h * .97f || bx < pt.w * .05f || bx > pt.w * .95f) { float ix = pt.w * .5f - bx, iy = pt.h * .6f - by, n = Math.max(1, V.hyp(ix, iy)); ix /= n; iy /= n; for (int k = -1; k <= 1; k++) { float cx = bx - iy * k * 20 * s, cy = by + ix * k * 20 * s; for (int e = 0; e < 2; e++) { l.ink(e == 0 ? 0x14101c : rgb, e == 0 ? .6f : 1).seed(tick + k); l.straight(cx + ix * 4 * s, cy + iy * 4 * s, cx + ix * (k == 0 ? 52 : 34) * s, cy + iy * (k == 0 ? 52 : 34) * s, (e == 0 ? 13 : 8) * s, 2 * s); } } continue; }
+            // a painter's quick swipes around the thing, not a ruled circle
+            if (big) { for (int e = 0; e < 3; e++) { l.ink(e == 0 ? 0x14101c : e == 1 ? rgb : 0xf6ecd4, e == 0 ? .7f : 1).seed(tick + e); float q = r * (e == 2 ? 1.22f : 1.05f); l.ring(bx + (e == 2 ? 3 * s : 0), by, q, q * (.82f + .16f * V.hash(tick + e)), turn * 6 + e, e == 2 ? .55f : 1.7f, (e == 0 ? 14 : e == 1 ? 9 : 4) * s, 5 * s); } }
+            else for (int k = 0; k < 3; k++) for (int e = 0; e < 2; e++) { l.ink(e == 0 ? 0x14101c : rgb, e == 0 ? .6f : 1).seed(tick + k * 3); float q = r * (1.02f + .12f * V.hash(tick + k)); l.ring(bx, by, q, q, turn + k * 2.09f, .15f + .06f * V.hash(tick * 3 + k), (e == 0 ? 12 : 7.5f) * s, 2 * s); }
         }
     }
 }
