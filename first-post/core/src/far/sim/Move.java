@@ -11,6 +11,8 @@ package far.sim;
  */
 public final class Move {
     public final Field start = new Field(), ready;
+    /** Whether the opening ever gets as far as something to decide. */
+    public final boolean opens;
     public Kick[] way = new Kick[0];
 
     public Move(String line) {
@@ -45,7 +47,7 @@ public final class Move {
         Field f = start.copy();
         f.open();
         for (int i = 0; i < 1200 && !f.tick(); i++) { }
-        ready = f.copy();
+        ready = f.copy(); opens = f.result == Field.RECEIVED;
         if (p.length > 2 && !p[2].trim().isEmpty()) way = kicks(p[2].trim());
     }
 

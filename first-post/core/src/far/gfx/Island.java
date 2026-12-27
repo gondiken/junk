@@ -42,6 +42,8 @@ public final class Island {
         float[][] s = {{-0.68f, 0.70f, 0.16f, -0.62f, 0.17f, 0.050f}, {0.70f, 0.62f, 0.16f, 0.55f, 0.13f, 0.062f}, {-0.72f, 0.52f, 0.14f, -0.46f, 0.10f, 0.095f}, {0.62f, 0.78f, 0.16f, 0.60f, 0.21f, 0.045f},
             {-0.55f, 0.82f, 0.18f, -0.55f, 0.17f, 0.036f}, {0.65f, 0.75f, 0.16f, 0.58f, 0.20f, 0.042f}, {-0.72f, 0.58f, 0.16f, -0.55f, 0.12f, 0.040f}, {0.70f, 0.66f, 0.18f, 0.50f, 0.19f, 0.058f},
             {-0.66f, 0.80f, 0.16f, -0.50f, 0.22f, 0.052f}, {0.60f, 0.72f, 0.18f, 0.52f, 0.18f, 0.046f}, {-0.58f, 0.86f, 0.14f, -0.42f, 0.24f, 0.040f}, {0.74f, 0.50f, 0.16f, 0.46f, 0.12f, 0.070f}};
+        // The sun is seen on the side its light comes from.
+        s[id][3] *= 2.0f;
         float l = (float) Math.sqrt(s[id][0] * s[id][0] + s[id][1] * s[id][1] + s[id][2] * s[id][2]);
         sunX = s[id][0] / l; sunY = s[id][1] / l; sunZ = s[id][2] / l; discX = s[id][3]; discY = s[id][4]; discR = s[id][5];
         stars = id == 7 ? 0.9f : 0;
@@ -78,6 +80,7 @@ public final class Island {
         box(9.16f, 5.5f, w, y);
         disc(0, 11, 0.16f, y);
         arc(0, 11, 9.15f, 0.925f, w, y);
+        corners(w, y);
         m.jitter(0.05f).surface(Mesh.GRAIN, 0.4f, 0.5f).color(wood());
         for (int i = -8; i <= 8; i++) {
             float x = i * 4.1f;
@@ -172,6 +175,7 @@ public final class Island {
         box(9.16f, 5.5f, w, y);
         disc(0, 11, 0.16f, y);
         arc(0, 11, 9.15f, 0.925f, w, y);
+        corners(w, y);
         arc2(0, 48, 9.15f, w, y);
         m.sway(0);
     }
@@ -196,6 +200,11 @@ public final class Island {
 
     private void arc(float x, float z, float r, float half, float w, float y) {
         for (int i = 0; i < 16; i++) band(x, z, r, Math.PI / 2 - half + 2 * half * i / 16, Math.PI / 2 - half + 2 * half * (i + 1) / 16, w, y);
+    }
+
+    /** The quarter circles a corner is taken from. */
+    private void corners(float w, float y) {
+        for (int i = 0; i < 6; i++) { double a = Math.PI * i / 12, b = Math.PI * (i + 1) / 12; band(-30, 0, 1, a, b, w * 0.8f, y); band(30, 0, 1, a + Math.PI / 2, b + Math.PI / 2, w * 0.8f, y); }
     }
 
     private void arc2(float x, float z, float r, float w, float y) {

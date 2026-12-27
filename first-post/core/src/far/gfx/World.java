@@ -60,6 +60,9 @@ public final class World {
         g.tube(12, r, -w, 0, 0, -w, h, 0); g.tube(12, r, w, 0, 0, w, h, 0); g.tube(12, r, -w - r, h, 0, w + r, h, 0);
         for (int k = -1; k <= 1; k += 2) g.tube(7, 0.035f, k * w, h, 0, k * w, h - 0.06f, -0.6f, k * w, h - 0.22f, -1.0f, k * w, 1.2f, -1.6f, k * w, 0.05f, -1.9f, k * w, 0.03f, -1.7f, k * w, 0.03f, 0);
         g.tube(7, 0.035f, -w, 0.03f, -1.9f, w, 0.03f, -1.9f);
+        // A dark line round posts and bar, as the printer would cut it: white wood on pale ground is hard to find. It stands just behind them.
+        g.color(0x2A2C3E); r = 0.115f;
+        g.tube(12, r, -w, 0, -0.07f, -w, h, -0.07f); g.tube(12, r, w, 0, -0.07f, w, h, -0.07f); g.tube(12, r, -w - r, h, -0.07f, w + r, h, -0.07f);
         goalN = g.count();
         goalFar = turned(g);
         goalBuf = gl.buffer(g.v, g.n, false);
@@ -284,7 +287,6 @@ public final class World {
             }
             turnBall();
             gl.use(s.cast.id); gl.setMatrix(s.cast.u("uVp"), mMove);
-            gl.bind(ballBuf, SCENE); gl.drawTriangles(0, ball.count());
         }
         gl.into(-1);
     }
@@ -671,6 +673,8 @@ public final class World {
         if (k > 0 && !calm) for (float[] a : air) {
             int c = k == 1 ? island.id == 1 ? 0xE7A9CF : 0xF9DC7A : k == 2 ? 0xFFB45E : k == 3 ? 0xE6EFEA : k == 4 ? 0xFFFFFF : 0xFFE08A;
             float al = k == 5 ? 0.35f + 0.55f * (float) Math.sin(time * 2 + a[2] * 5) : k == 3 ? 0.35f : 0.8f;
+            // What drifts past right before the eye would be as big as the ball.
+            al *= Math.max(0, Math.min(1, ((float) Math.sqrt((a[0] - cam.x) * (a[0] - cam.x) + (a[1] - cam.y) * (a[1] - cam.y) + (a[2] - cam.z) * (a[2] - cam.z)) - 9) / 5));
             if (al <= 0) continue;
             if (k == 3) { for (int j = 0; j < 4; j++) puff(a[0], a[1] + j * 0.09f, a[2], 0.022f, c, al); } else puff(a[0], a[1], a[2], k == 4 ? 0.06f : 0.05f, c, al);
         }

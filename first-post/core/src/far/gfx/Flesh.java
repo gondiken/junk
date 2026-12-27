@@ -203,7 +203,7 @@ public final class Flesh {
             One o = men[i];
             if (o.live) give(o, bones[i]);
             if (HABIT) o.habit.hold(bones[i]);
-            if (o.live || o.habit.changed) o.fit.hold(bones[i]); else o.fit.feet(bones[i]);
+            if (o.live || o.habit.changed) o.fit.hold(bones[i]); else o.fit.ends(bones[i]);
             if (o.live) { if (o.loose > 0 && o.fit.changed > 1) stay(o, bones[i]); if (o.lost > 0) o.lost--; else if (o.loose == 0 && astray(o) > 0.55) o.lost = 45; }
             o.shaken *= 0.945f;
             o.groggy = o.loose >= 1 ? 1 : o.groggy * 0.965f;

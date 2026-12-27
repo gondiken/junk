@@ -55,6 +55,9 @@ public final class Reel {
             Mark k = new Mark();
             k.at = n - 1; k.acts = acts.size(); k.f = field.copy();
             marks.add(k);
+            // Goes on from exactly what a second try would start from, so that the same touch always has the same end.
+            field = k.f.copy();
+            field.acts.addAll(acts);
         } else over = n - 1;
     }
 

@@ -76,8 +76,8 @@ public final class App {
 
     /** The ball and the moves changed in 1.1, 1.2, 1.3 and 1.4. Stamps earned before keep their place and get the new move's own line. */
     private void renew() {
-        if (save.get("rules", 1) >= 12) return;
-        save.put("rules", 12);
+        if (save.get("rules", 1) >= 13) return;
+        save.put("rules", 13);
         for (int l = 0; l < Moves.ALL; l++) if (save.solved(l)) {
             StringBuilder b = new StringBuilder();
             for (Move m : moves.story[l]) { if (b.length() > 0) b.append('/'); for (int i = 0; i < m.way.length; i++) b.append(i > 0 ? " " : "").append(m.way[i]); }
@@ -897,8 +897,9 @@ public final class App {
         if (!done) {
             if (play.level >= 0) score();
             // The name of the move only while things get going.
-            String nm = watching ? "Watching" : name;
-            float show = watching || play.level < 0 || paused ? 1 : play.foe ? 0 : play.state == Play.INTRO ? 1 : Math.max(0, 1 - play.t * 2), at = play.level >= 0 ? top + 47 : top + 22;
+            boolean teach = !watching && !paused && play.teach();
+            String nm = watching ? "Watching" : teach ? "Tap the ball to lift it" : name;
+            float show = watching || teach || play.level < 0 || paused ? 1 : play.foe ? 0 : play.state == Play.INTRO ? 1 : play.state == Play.AIM && play.touches() == 0 ? Math.max(0, 1 - play.t * 2) : 0, at = play.level >= 0 ? top + 47 : top + 22;
             if (show > 0) {
                 ui.track = 1.5f;
                 float tw = ui.width(nm.toUpperCase(java.util.Locale.ROOT), 9.5f, true) + 24;
@@ -980,13 +981,14 @@ public final class App {
 
     /** Ours on the left, theirs on the right, each number beside its shirt's colours; a new one comes down like a rubber stamp. */
     private void score() {
-        int is = play.level / 10, away = Gear.away(save, is), trim = Gear.AWAY[is][1];
+        int is = play.level / 10, away = Gear.away(save, is), trim = Gear.trim(save, is);
         Gear.Kit k = Gear.kit(save);
         float y = top + 6, x = 200;
         ui.rect(x - 60 + 1, y + 2, 120, 31, 0, INK, 0.35f);
         ui.rect(x - 60, y, 120, 31, 0, PAPER, 1);
         ui.rect(x - 57, y + 3, 10, 25, 0, k.shirt, 1); ui.rect(x - 47, y + 3, 4, 25, 0, k.second, 1);
         ui.rect(x + 47, y + 3, 10, 25, 0, away, 1); ui.rect(x + 43, y + 3, 4, 25, 0, trim, 1);
+        ui.line(x - 42.5f, y + 3, x - 42.5f, y + 28, 0.7f, INK, 0.8f); ui.line(x + 42.5f, y + 3, x + 42.5f, y + 28, 0.7f, INK, 0.8f);
         ui.rule(x - 58, y + 2, 116, 27, 0.8f, INK, 1);
         float hit = Math.max(0, Math.min(1, play.fresh() * 5)), big = 21 + (play.fresh() < 1 ? 16 * (1 - hit) : 0);
         boolean theirs = play.foe;
