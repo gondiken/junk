@@ -5,12 +5,12 @@ public abstract class Great extends Foe {
     public static final int PRICE = 3, PRIZE = 4; public static final int DOWN = 90, FRIEND = 91; public boolean settled; /** 1: drawn whole again, 2: rubbed out. */ public int choice; protected String[] weak; protected int need, took; public float dizzy; public final float[] back; private float paidBack; public float wake;
     Great(World w, String kind, float x, float y, float a, float b) { super(w, kind, x, y); ax = a; bx = b; back = new float[rig.p.length]; stand(); }
     static Great make(World w, String k, float x, float y, float a, float b) { if (k.equals("mammoth")) return new Mammoth(w, x, y, a, b); if (k.equals("piano")) return new Piano(w, x, y, a, b); if (k.equals("whale")) return new Whale(w, x, y, a, b); if (k.equals("scorp")) return new Scorpion(w, x, y, a, b); if (k.equals("divider")) return new Compasses(w, x, y, a, b); throw new IllegalArgumentException(k); }
-    protected boolean isWeak(int q) { for (String s : weak) if (under(q, q(s))) return true; return false; }
+    public boolean isWeak(int q) { for (String s : weak) if (under(q, q(s))) return true; return false; }
     @Override protected boolean rubbable(int q) { return mode == DOWN ? !isWeak(q) : mode != FRIEND && isWeak(q); }
     @Override public int touch(float a, float b, float r) { int i = super.touch(a, b, r); return i; }
     @Override public boolean rub(float a, float b, float d) { hard = mode == DOWN ? 1.4f : dizzy > 0 ? 1 : 5; if (mode == DOWN && took < 0) return false; int i = touch(a, b, .3f); if (i < 0) return false; if (mode != DOWN) for (String s : weak) if (under(i, q(s))) i = q(s); float m = d / (2.4f * size(i)) / hard; if (mode == DOWN) { i = q(rig.p[0].name.equals("body") ? "body" : trunk()); m = d / 13; } int at = touch(a, b, .3f); rubbed[i] += m; w.scrubs.add(new Object[]{this, at, rig.lx(at, a, b), rig.ly(at, a, b), mode == DOWN ? .22f : Math.min(1, m * 4)}); if ((int) (rubbed[i] * 8) != (int) ((rubbed[i] - m) * 8)) wobble = .2f; if (rubbed[i] >= 1) { if (mode == DOWN) { choice = 2; settled = true; w.say(World.CHOICE, x, y + 2, 2); away(); } else wipe(i, a, b); } return true; }
     protected String trunk() { return "body"; }
-    @Override protected void lost(int q) { took++; w.say(World.CRY, x, y + 2, 3); wobble = .5f; if (took >= need) { mode = DOWN; t = 0; dizzy = 0; w.say(World.DIZZY, x, y + 2, 2); w.shake = .8f; fell(); } else { dizzy = Math.min(dizzy, 1.1f); } }
+    @Override protected void lost(int q) { took++; w.say(World.CRY, x, y + 2, 3); wobble = .5f; if (took >= need) { mode = DOWN; t = 0; dizzy = 0; w.say(World.DIZZY, x, y + 2, 2); w.shake = .8f; fell(); } else { dizzy = Math.min(dizzy, .3f); } }
     protected void fell() { }
     /** Lying still: the dots show where the missing parts belong. */
     @Override public int ghostAt(float a, float b) { if (mode != DOWN) return -1; for (int i = 0; i < rig.p.length; i++) if (rig.left[i] <= 0) { rig.left[i] = 1; boolean on = rig.on(i, a, b, .3f); rig.left[i] = 0; if (on) return i; } return -1; }
@@ -25,7 +25,7 @@ public abstract class Great extends Foe {
     // ---------------------------------------------------------------- the mammoth
     static final class Mammoth extends Great {
         static final int WALK = 0, PAW = 1, CHARGE = 2, REAR = 3, TURN = 4; private float speed, gait, low; private int turns;
-        Mammoth(World w, float x, float y, float a, float b) { super(w, "mammoth", x, y, a, b); weak = new String[]{"tuskn", "tuskf", "hnl", "fnl"}; need = 4; dir = -1; chalkCol = 0; }
+        Mammoth(World w, float x, float y, float a, float b) { super(w, "mammoth", x, y, a, b); weak = new String[]{"tuskn", "tuskf", "hnl", "fnl"}; need = 3; dir = -1; chalkCol = 0; }
         @Override protected float size(int q) { return rig.p[q].name.startsWith("tusk") ? 1.25f : 1; }
         private boolean front() { float a = x + dir * 2.2f, b = x + dir * 4.4f; for (int i = w.paths.size() - 1; i >= 0; i--) { Path p = w.paths.get(i); if (p.kind != Path.LINE || p.dead || p.live) continue; float at = p.cross(a, y + 1.1f, b, y + 1.1f, false); if (at < 0) continue; if (Math.abs(p.sy(at, .5f)) > .72f) { w.cut(p, p.px(at), p.py(at), 1.4f, 2, this); return true; } w.cut(p, p.px(at), p.py(at), .8f, 2, this); } if (w.solid(b, y + 1)) return true; return false; }
         @Override public void step() {
@@ -90,7 +90,7 @@ public abstract class Great extends Foe {
     static final class Compasses extends Great {
         static final int STRIDE = 0, RAISE = 1, STAB = 2, STUCK = 3, SINK = 4; private float px, H; private int seen; private float pitY;
         Compasses(World w, float x, float y, float a, float b) { super(w, "divider", x, y, a, b); weak = new String[]{"pen", "pin"}; need = 2; dir = -1; rig.s = 1.45f; hard = 1; }
-        @Override protected String trunk() { return "hinge"; } @Override protected float size(int q) { return 1.8f; } @Override protected boolean isWeak(int q) { return !rig.p[q].name.equals("hinge"); }
+        @Override protected String trunk() { return "hinge"; } @Override protected float size(int q) { return 1.8f; } @Override public boolean isWeak(int q) { return !rig.p[q].name.equals("hinge"); }
         @Override protected void fell() { float f = w.floor(x); if (f < -3) { x = x < (ax + bx) / 2 ? ax + 4 : bx - 4; } y = w.floor(x); if (y < -50) y = 0; }
         @Override protected void away() { super.away(); }
         @Override public void step() { tick(); Girl g = w.girl; if (mode == DOWN || mode == FRIEND) { pose(); return; }
