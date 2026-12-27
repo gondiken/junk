@@ -77,8 +77,8 @@ public final class Maker {
 
     // ---- trying it out --------------------------------------------------------------------------------------------------------
     /** Whether the building makes sense at all. */
-    /** Somebody who stands for long before a thing hides it. */
-    public static boolean hides(Job j) { for (Job.Guard g : j.guards) for (int i = 0; i < g.node.length; i++) if (g.kind != Job.PORTER && j.thing[g.node[i]] >= 0 && (g.node.length == 1 || g.wait[i] >= 7)) { int k = j.things.get(j.thing[g.node[i]]).kind; if (k == Job.STAND || k == Job.SAFE) return true; } return false; }
+    /** Somebody who stands for long before a thing hides it, and somebody asleep in front of a hiding place looks hidden. */
+    public static boolean hides(Job j) { for (Job.Guard g : j.guards) for (int i = 0; i < g.node.length; i++) if (g.kind != Job.PORTER && j.thing[g.node[i]] >= 0 && (g.node.length == 1 || g.wait[i] >= 7)) { int k = j.things.get(j.thing[g.node[i]]).kind; if (k == Job.STAND || k == Job.SAFE || g.sleeper && (k == Job.WARDROBE || k == Job.VASE)) return true; } return false; }
     private static boolean sane(Job j) {
         if (hides(j)) return false;
         for (Job.Guard g : j.guards) { for (int n : g.node) if (j.exit[n] || !j.canReach(g.home, n)) return false; if (g.node2 != null) for (int n : g.node2) if (j.exit[n] || !j.canReach(g.home, n)) return false; if (g.kind == Job.PORTER) for (int x = Math.min(g.node[0], g.node[1]); x < Math.max(g.node[0], g.node[1]); x++) if (j.edge[x] == Job.DETECTOR && false) return false; }

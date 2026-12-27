@@ -169,7 +169,7 @@ final class Cast {
         else if (how == FLAT || how == STEPS) { if (how == FLAT) travelled = a.gone; boolean run = dur <= 2; a.start(run ? "run" : "walk"); legs(a, run ? "jog" : "walk", g * .37f); if (g % 3 == 1) { a.want.twist(1, 0, .10f, 0); a.want.twist(2, .15f * V.sin(clock * .9f + g), .06f, 0); } else if (g % 3 == 2) a.want.twist(2, .25f * V.sin(clock * .7f), -.05f, 0); if (what == State.FLEE) { a.want.arm(0, .33f, .76f, .56f, .18f, .95f, .25f, .9f); a.want.arm(1, -.33f, .76f, .56f, -.18f, .95f, .25f, .9f); torch = false; } if (what == State.LOO_GO) { a.reachOwn(0, 1, .08f, .92f, .10f); a.reachOwn(1, 1, -.08f, .90f, .12f); torch = false; } }
         else switch (what) {
             case State.SLEEP: a.start("sleep"); sit(a.want, .55f + .06f * V.sin(clock * 1.4f)); a.want.v[1] = -.45f; torch = false; yaw = way(dir) * .8f; if (j.thing[at] >= 0 && (j.things.get(j.thing[at]).kind == Job.VASE || j.things.get(j.thing[at]).kind == Job.WARDROBE)) x -= dir * .3f; r.draw(kit.chair, Scene.to(m, x - .02f, y, z, yaw, 0, 1), 1); break;
-            case State.CHAT: a.start("chat"); sway(a, g % 2 == 0 ? "laugh" : "wave", clock); yaw = way(dir) * .8f; torch = false; break;
+            case State.CHAT: a.start("chat"); sway(a, g % 2 == 0 ? "laugh" : "wave", clock); yaw = way(dir) * .8f; break;
             case State.CALL: a.start("call"); idle(kit, a, clock, g); a.reachOwn(0, 1, .08f, 1.50f, .13f); yaw = way(dir) * .75f; torch = false; break;
             case State.TEA: a.start("tea"); idle(kit, a, clock, g); a.reachOwn(0, 1, .03f, 1.46f + .02f * V.sin(clock * 3), .23f); yaw = .5f; torch = false; break;
             case State.LOO: a.start("loo"); sit(a.want, .1f + .08f * V.sin(clock * 2)); z = -.30f; yaw = .25f; torch = false; break;
