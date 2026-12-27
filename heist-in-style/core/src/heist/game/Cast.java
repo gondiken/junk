@@ -186,7 +186,7 @@ final class Cast {
         if (what == State.CALL) r.draw(kit.receiver, Scene.to(m, a.at(People.HEAD, 0), a.at(People.HEAD, 1) + .05f, a.at(People.HEAD, 2) + .1f, a.yaw, 1.4f, .9f), 1); if (what == State.TEA) r.draw(kit.cup, Scene.to(m, a.at(People.FING_L, 0), a.at(People.FING_L, 1), a.at(People.FING_L, 2), 0, .5f, 1.2f), 1);
         if (q.hip) r.draw(kit.hip, a.off(a.on(People.THIGH_L, 1.25f), 0, 0, 0), 1); if (q.deaf) r.draw(kit.aid, a.off(a.on(People.HEAD, 1.08f), 0, .045f, 0), 1);
         if (q.timid) r.draw(kit.tooth, a.off(a.on(People.SHIN_L, 1 + .22f * Math.max(0, V.sin(clock * 9))), .0f, -.26f, .02f), 1);
-        if (q.key >= 0 && s.key(q.key) < 0 && key[g] == 0) { Job.Key y1 = j.keys.get(q.key); if (y1.belly) { float[] t = a.off(a.on(People.SPINE, .85f), 0, -.02f, .10f); flatten(t, clock, .25f); r.draw(kit.key[y1.shape], t, 1); } else { float[] t = a.off(a.on(People.PELVIS, .85f), .0f, -.02f, -.24f); flatten(t, clock, -1.35f); r.draw(kit.key[y1.shape], t, 1); } }
+        if (q.key >= 0 && s.key(q.key) < 0 && key[g] == 0) { Job.Key y1 = j.keys.get(q.key); if (y1.belly) { float[] t = a.off(a.on(People.SPINE, .85f), 0, -.02f, .10f); flatten(t, clock, .25f); r.draw(kit.key[y1.shape], t, 1); } else { float[] t = a.off(a.on(People.PELVIS, .85f), .0f, -.02f, -.17f); flatten(t, clock, -1.35f); r.draw(kit.key[y1.shape], t, 1); } }
         if (q.kind == Job.PORTER) { float tx = trolleyX(g), d = V.sin(a.yaw); Scene.to(m, tx, a.y, a.z, a.yaw - EAST, 0, 1); r.draw(kit.trolley, m, 1); for (int i = 0; i < 4; i++) r.draw(kit.wheel, Scene.to(m, tx + (i % 2 == 0 ? -.34f : .34f), a.y + .08f, a.z + (i < 2 ? -.22f : .22f), 0, -tx / .08f, 1), 1); }
         gx = a.x;
     }

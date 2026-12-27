@@ -29,9 +29,11 @@ password as `HEIST_KEYPASS`; `VERSION_CODE` and `VERSION_NAME` set the version. 
 
 - `heist.desktop.Proof 0 48`: every job can be won by the strict rules.
 - `heist.desktop.Ideas 0 48`: every job can be finished with the idea button alone.
-- `heist.desktop.Robots 0 48`: plays jobs by touch. Jobs 25, 41, 43, 44, 47 and 48 are beyond the robot.
+- `heist.desktop.Robots 0 48`: plays jobs by touch. Jobs 11, 25 and 41 are beyond the robot.
 - `heist.game.Joints 0 48`: holds every arm and leg against recordings of real people that the game does not use. Needs `../first-post`.
 - `heist.desktop.Bake 6`: makes jobs that are missing and writes `assets/jobs.txt`. Run it after changing `art/campaign.txt`.
+- `heist.desktop.Retime`: after a change of the rules, times all made jobs again and removes those that cannot be won. `heist.desktop.Monkey 1 60`: random touches.
+- `heist.game.Lazy 0 48`: which jobs need no plan at all.
 - `heist.desktop.Hear`: how loud songs and scenes are. `heist.desktop.Pad`: plays by touches given in words and takes pictures.
 
 ## Credits

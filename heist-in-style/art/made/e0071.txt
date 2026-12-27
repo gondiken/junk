@@ -16,4 +16,4 @@ guard k2z 0,3,-1,0
 dark 2 0 5
 look 0 3
 look 1 22
-par 146
+par 144
