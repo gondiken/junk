@@ -51,7 +51,7 @@ public final class Save {
             if (has(Levels.NETWIFE) && n > CALL[0]) k.reach += 2; if (has(Levels.STOKER) && n > CALL[1]) k.strong = true; if (has(Levels.DIVER) && n > 20) k.breath = 9; if (has(Levels.BELLGIRL) && n > CALL[2]) k.early += 2.5f;
             if (has(Levels.FIDDLER) && n > 34) k.calm = true; if (has(Levels.SAILMAKER) && n > 43) k.glide = true; if (has(Levels.KEEPER) && n > 50) k.hearts++; for (int i = 0; i < 3; i++) if (group[i] == 1 && n > CALL[i]) k.hearts++;
         }
-        k.claw = great[Great.CRAB] == 1 && n > 14; k.spark = great[Great.EEL] == 1 && n > 22; k.ink = great[Great.OCTOPUS] == 1 && n > 30; k.light = great[Great.ANGLER] == 1 && n > 38; k.feather = great[Great.SKUA] == 1 && n > 46;
+        k.hearts = Math.min(5, k.hearts); k.claw = great[Great.CRAB] == 1 && n > 14; k.spark = great[Great.EEL] == 1 && n > 22; k.ink = great[Great.OCTOPUS] == 1 && n > 30; k.light = great[Great.ANGLER] == 1 && n > 38; k.feather = great[Great.SKUA] == 1 && n > 46;
         int[] at = {0, 14, 22, 30, 38, 46}; for (int i = 1; i < 6; i++) k.kin[i] = great[i] == 2 && n > at[i]; return k;
     }
     public static boolean alone(int n) { return n == 35 || n == 36; }

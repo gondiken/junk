@@ -40,7 +40,7 @@ public final class World {
     public static final class Folk { public int id, look; public float x, y, z, vx, vz, face, wait, phase, speed; public int at, to; public boolean lost, safe, moving, carried; public float fear, drown; public String name; }
 
     public World(Level l, Kit k) {
-        L = l; kit = k; home.kind = Level.CLEAT; home.x = home.lx = l.sx; home.ly = l.sy; home.y = l.sy + .12f; home.z = home.lz = l.sz; x = safeX = l.sx; y = safeY = l.sy; z = safeZ = l.sz; hearts = k.hearts; breath = k.breath; signal = new boolean[Math.max(1, l.signals + 1)]; if (k.kin[4]) k.early += 2; tideT = l.first - k.early; pace = 1 + .1f * l.land;
+        L = l; kit = k; home.kind = Level.CLEAT; home.x = home.lx = l.sx; home.ly = l.sy; home.y = l.sy + .12f; home.z = home.lz = l.sz; x = safeX = l.sx; y = safeY = l.sy; z = safeZ = l.sz; hearts = k.hearts; breath = k.breath; signal = new boolean[Math.max(1, l.signals + 1)]; if (k.kin[4]) k.early += 2; tideT = l.first * (l.folk > 0 || l.great > 0 || l.land == 0 || l.first > 1e8f ? 1 : .82f) - k.early; pace = 1 + .1f * l.land;
         for (Level.Solid s : l.solids) { s.dx = s.dy = s.dz = s.vx = s.vy = s.vz = s.act = 0; s.shut = 0; s.gone = s.on = s.open = false; } for (Level.Grip g : l.grips) { g.used = false; g.pull = 0; }
         for (Level.Put p : l.things) { Thing t = new Thing(); t.kind = p.kind; t.extra = p.extra; t.x = t.hx = p.x; t.y = t.hy = p.y; t.z = t.hz = p.z; t.home = things.size(); t.resting = p.kind == Level.FIND || p.kind == Level.MAN; things.add(t); }
         for (Level.Put p : l.beasts) { Beast b = new Beast(); b.p = p; b.kind = p.kind; b.x = b.hx = p.x; b.y = b.hy = p.y; b.z = b.hz = p.z; b.t = p.phase; b.face = p.kind == Level.EEL ? p.a : (float) Math.PI; beasts.add(b); }
@@ -113,8 +113,10 @@ public final class World {
     // ---- one step -----------------------------------------------------------------------------------------------------
     public void step() {
         if (won || lost) { aliveT += DT; if (state == DONE || lost) return; } time += DT; stateT += DT; throwT += DT; tossT += DT; landT += DT; if (hurtT > 0) hurtT -= DT; if (helpedT > 0) helpedT -= DT; if (inked > 0) inked -= DT;
-        solids(); tide(); her(); hook(); things(); beasts(); folk(); if (great != null) { great.step(); if (great.over && !signal[0]) signal[0] = true; if (great.over && great.kind == Great.SEA && great.t > 3) { won = true; state = DONE; stateT = 0; aliveT = 0; } } says();
+        solids(); tide(); her(); arrive(); hook(); things(); beasts(); folk(); if (great != null) { great.step(); if (great.over && !signal[0]) signal[0] = true; if (great.over && great.kind == Great.SEA && great.t > 3) { won = true; state = DONE; stateT = 0; aliveT = 0; } } says();
     }
+    /** Whoever comes to the lamp lights it, also from beside it; and in the last fight she does not leave the wall. */
+    private void arrive() { if (great != null && great.kind == Great.SEA && z < -7.2f) z = -7.2f; if (state != GROUND || out || tied != null || great != null) return; for (Level.Grip g : L.grips) if (g.kind == Level.LAMP && !g.used && z > g.z - 1 && z < g.z + 3 && Math.abs(x - g.x) < 3.6f && Math.abs(y - g.y) < 4 && canReach(g)) { if (held != null) drop(); hook(g); return; } }
     public String speaker, words; public float wordsT; private int said;
     private void says() { if (wordsT > 0) wordsT -= DT; if (said < L.says.size() && z > (Float) L.says.get(said)[0]) { speaker = (String) L.says.get(said)[1]; words = (String) L.says.get(said)[2]; wordsT = 3 + words.length() * .05f; said++; } }
 
@@ -149,7 +151,7 @@ public final class World {
             case DRY: sign = 0; if (tideT <= 0) { tide = SIGNS; tideT = L.signs + kit.early; tell(SIGN, x, y, z, 0); } break;
             case SIGNS: sign = 1 - tideT / (L.signs + kit.early); if (tideT <= 0) { tide = IN; tideT = L.stay; floods++; tell(WAVE, x, y, z, 1); } break;
             case IN: sign = 1; u = L.stay - tideT; water = -1 + (L.high + 1) * V.step(0, 2.0f, u); if (tideT <= 0) { tide = OUT; tideT = 3; tell(EBB, x, y, z, 1); } break;
-            default: sign = tideT / 3; water = -1 + (L.high + 1) * V.step(0, 3, tideT); if (tideT <= 0) { tide = DRY; tideT = L.dry; water = -3; washUp(); }
+            default: sign = tideT / 3; water = -1 + (L.high + 1) * V.step(0, 3, tideT); if (tideT <= 0) { tide = DRY; tideT = L.dry * (L.folk > 0 || L.great > 0 || L.land == 0 ? 1 : .8f - .02f * L.land); water = -3; washUp(); }
         }
     }
     /** What the water leaves behind. */
@@ -170,20 +172,24 @@ public final class World {
         if (state != DONE && state != SWEPT && y < Math.max(L.pit, safeY - 14)) { falls++; if (kit.kin[3] && !armUsed) { armUsed = true; help("arm"); hearts++; } back("fall"); }
     }
     private void help(String who) { helped = who; helpedT = 2.5f; }
-    private void back(String why) { hurt(why, 0, 0, true); x = safeX; y = safeY + .1f; z = safeZ; vx = vy = vz = 0; state = AIR; stateT = 0; under = null; breath = kit.breath; tied = null; out = false; if (tide == IN || tide == SIGNS) hurtT = 2.5f; }
+    /** She gets up first, so that a finger still running does not send her over the same edge again. */ private float upT;
+    private void back(String why) { hurt(why, 0, 0, true); upT = 1.1f; x = safeX; y = safeY + .1f; z = safeZ; vx = vy = vz = 0; state = AIR; stateT = 0; under = null; breath = kit.breath; tied = null; out = false; if (tide == IN || tide == SIGNS) hurtT = 2.5f; }
     /** Something hits her. */
     public void hurt(String why, float px, float pz, boolean always) {
-        if (hurtT > 0 && !always || state == DONE || won) return; hurts++; lastHurt = why; hearts--; hurtT = 1.6f; if (kit.ink) { inked = 6; hurtT = 3; tell(INK, x, y + 1, z, 1); } tell(HURT, x, y + 1, z, 1); if (!always) { if (state == ROPE || state == PULL || state == TOW) release(false); float d = Math.max(.1f, V.hyp(px, pz)); vx = px / d * 5; vz = pz / d * 5; vy = 4.5f; if (state != HAUL && state != CLIMB) { state = AIR; stateT = 0; sinceGround = .3f; } } if (hearts <= 0) { lost = true; aliveT = 0; }
+        if (hurtT > 0 && !always || state == DONE || won) return; hurts++; lastHurt = why; hearts -= why.equals("water") && bites() ? 2 : 1; hurtT = 1.6f; if (kit.ink) { inked = 6; hurtT = 3; tell(INK, x, y + 1, z, 1); } tell(HURT, x, y + 1, z, 1); if (!always) { if (state == ROPE || state == PULL || state == TOW) release(false); float d = Math.max(.1f, V.hyp(px, pz)); float kn = why.equals("thrown") && y > 2.6f ? 1.2f : 5; vx = px / d * kn; vz = pz / d * kn; vy = kn < 5 ? 2.5f : 4.5f; if (state != HAUL && state != CLIMB) { state = AIR; stateT = 0; sinceGround = .3f; } } if (hearts <= 0) { lost = true; aliveT = 0; }
     }
+    /** From the second land on the water takes two hearts at once, but never the last one with it. */
+    public boolean bites() { return L.land > 0 && L.great == 0 && hearts > 2; }
     private void move(float dx, float dz, float step) {
         float nx = x + dx, nz = z + dz; Level.Solid s = blocked(nx, y, z, .32f, 1.6f, step); if (s == null) x = nx; else { wall = s; } s = blocked(x, y, nz, .32f, 1.6f, step); if (s == null) z = nz; else { wall = s; }
         s = blocked(x, y, z, .3f, 1.6f, step); if (s != null) { float a = x - (s.x0 + s.dx - .32f), b = (s.x1 + s.dx + .32f) - x, c = z - (s.z0 + s.dz - .32f), d = (s.z1 + s.dz + .32f) - z, m = Math.min(Math.min(a, b), Math.min(c, d)); if (m < .8f) { if (m == a) x -= a; else if (m == b) x += b; else if (m == c) z -= c; else z += d; } }
     }
     private Level.Solid wall;
     private void ground(float sl) {
+        if (upT > 0) { upT -= DT; stickX *= 0; stickZ *= 0; sl = 0; }
         float top = held != null ? 5.4f : 6.2f, slow = water > y + .3f ? .55f : 1; if (out || tied != null) slow *= .5f; float k = 1 - (float) Math.exp(-14 * DT); vx += (stickX * top * slow - vx) * k; vz += (stickZ * top * slow - vz) * k; if (L.wind) { x += L.windX * DT * gust(); z += L.windZ * DT * gust(); }
         if (sl > .15f) face += V.turn((float) Math.atan2(stickX, stickZ) - face) * (1 - (float) Math.exp(-13 * DT)); wall = null; float oy = y; move(vx * DT, vz * DT, .48f); runs += V.hyp(vx, vz) * DT; vy = 0;
-        float f = floor(x, z, y + .5f, .12f); Level.Solid on = onto; if (f > y - .32f) { if (f < y - .02f || f > y + .02f) y += (f - y) * .45f; else y = f; under = on; sinceGround = 0; if (y > L.high + .1f || L.first > 1e8f) if (on == null ? f == 0 : on.period == 0 && on.look != Level.DOOR && on.look != Level.FLOAT && in(on, x, z, -.25f) || on.period == 0 && on.look != Level.FLOAT && on.look != Level.DOOR && Math.min(on.x1 - on.x0, on.z1 - on.z0) < .6f) { safeX = home.x = home.lx = x; safeY = home.ly = y; home.y = y + .12f; safeZ = home.z = home.lz = z; } }
+        float f = floor(x, z, y + .5f, .12f); Level.Solid on = onto; if (f > y - .32f) { if (f < y - .02f || f > y + .02f) y += (f - y) * .45f; else y = f; under = on; sinceGround = 0; if (y > L.high + .1f || L.first > 1e8f) if (on == null ? f == 0 : on.period == 0 && on.look != Level.DOOR && on.look != Level.FLOAT && in(on, x, z, -Math.min(.7f, Math.min(on.x1 - on.x0, on.z1 - on.z0) * .3f)) || on.period == 0 && on.look != Level.FLOAT && on.look != Level.DOOR && Math.min(on.x1 - on.x0, on.z1 - on.z0) < .6f) { safeX = home.x = home.lx = x; safeY = home.ly = y; home.y = y + .12f; safeZ = home.z = home.lz = z; } }
         else {   // over an edge: she jumps if she is running, or steps off
             state = AIR; stateT = 0; under = null; float v = V.hyp(vx, vz); if (sl > .5f && v > 2.6f) { float near = ahead(vx / v, vz / v); vy = near < 2.6f ? 3.2f + near * .6f : 6.3f; float w = near < 2.6f ? Math.min(v, (near + .45f) / (2 * vy / G)) : Math.max(v, 5.9f); vx = vx / v * w; vz = vz / v * w; if (kit.feather && near > 90) vy += .9f; tell(JUMP, x, y, z, 0); } else vy = 0; if (on != null) { vx += on.vx * .5f; vz += on.vz * .5f; }
         }

@@ -39,6 +39,8 @@ public class Great {
             case HURT: if (t > 1.2f) { mode = tears >= need() ? LEAVE : WAIT; t = 0; act = 0; if (mode == LEAVE) end(1); } break;
             default: if (result == 2) { x += V.sin(face) * 5 * World.DT * Math.min(1, t); z += V.cos(face) * 5 * World.DT * Math.min(1, t); }
         }
+        float r = kind == ANGLER ? 2.2f : kind == SKUA ? 1.1f : 1.7f; dx = w.x - x; dz = w.z - z; d = Math.max(.1f, V.hyp(dx, dz)); // nobody stands inside it
+        if (d < r && w.y < y + 2.4f && (w.state == World.GROUND || w.state == World.AIR)) { w.x += dx / d * (r - d); w.z += dz / d * (r - d); if (mode == WAIT || mode == TELL || mode == RUSH) w.hurt("great", dx, dz, false); }
         placeSpots();
     }
     private void end(int r) { result = r; over = true; for (Spot s : spots) s.open = false; w.tell(r == 1 ? World.TEAR : World.FREE, x, y + 2, z, 2); mode = LEAVE; t = 0; if (r == 2) face = z > w.z ? 0 : (float) Math.PI; }
@@ -51,10 +53,10 @@ public class Great {
     /** Blows that follow at once. */ private int chain;
     /** Tears it takes. */ public int need() { return kind == CRAB ? 3 : kind == SKUA || kind == ANGLER ? 5 : 4; }
     private void choose(float d) {
-        attack = PLAN[kind][turn % PLAN[kind].length]; turn++; mode = TELL; t = 0; chain = attack == STRIKE ? Math.min(2, tears + frees) : 0; if (gentle > 1) chain = 0; if (kind == EEL) { hole = (hole * 2 + turn) % 4; float[] h = HOLES[hole]; x = cx + h[0]; z = cz + h[1]; } if (attack == STRIKE && d > reach() + 4 && kind != EEL) attack = RUSH == PLAN[kind][0] || kind == CRAB || kind == SKUA ? RUSH : SPIT; w.tell(World.ROAR, x, y + 2, z, .3f);
+        attack = PLAN[kind][turn % PLAN[kind].length]; turn++; mode = TELL; t = 0; chain = attack == STRIKE ? Math.min(2, tears + frees) : 0; if (gentle > 1) chain = 0; if (kind == EEL) { hole = (hole * 2 + turn) % 4; float[] h = HOLES[hole]; x = cx + h[0]; z = cz + h[1]; } if (attack == STRIKE && d > reach() + 4 && kind != EEL) attack = RUSH == PLAN[kind][0] || kind == CRAB || kind == SKUA ? RUSH : SPIT; if (w.y > 2.6f) { attack = SPIT; chain = 0; } w.tell(World.ROAR, x, y + 2, z, .3f);
     }
     public static final float[][] HOLES = {{-7, 2}, {0, 7}, {7, 2}, {0, -1}};
-    private void spit() { World.Thing b = new World.Thing(); b.kind = kind == CRAB || kind == SKUA ? Level.STONE_ : Level.SPIKY; b.x = x; b.y = y + 4; b.z = z; b.hx = 1e6f; float dx = w.x - x, dz = w.z - z, d = Math.max(1, V.hyp(dx, dz)), T = .55f + d / 14; b.vx = dx / T; b.vz = dz / T; b.vy = (.6f - 4 - y) / T + .5f * World.G * T; b.spin = 5; b.extra = 7; b.flying = true; w.things.add(b); w.tell(World.TOSS, x, y + 3, z, 1); }
+    private void spit() { World.Thing b = new World.Thing(); b.kind = kind == CRAB || kind == SKUA ? Level.STONE_ : Level.SPIKY; b.x = x; b.y = y + 4; b.z = z; b.hx = 1e6f; float dx = w.x - x, dz = w.z - z, d = Math.max(1, V.hyp(dx, dz)), T = .55f + d / 14; b.vx = dx / T; b.vz = dz / T; b.vy = (w.y + .6f - 4 - y) / T + .5f * World.G * T; b.spin = 5; b.extra = 7; b.flying = true; w.things.add(b); w.tell(World.TOSS, x, y + 3, z, 1); }
 
     private void set(Spot s, float a, float b, float c) { float cs = V.cos(face), sn = V.sin(face); s.x = x + a * cs + c * sn; s.y = y + b; s.z = z - a * sn + c * cs; }
     private void placeSpots() {
@@ -65,7 +67,7 @@ public class Great {
         if (kind == SEA) { s.pull += dt / 2.2f; glow = .3f; if (s.pull >= 1 && !over) end(s.kind == SOFT ? 1 : 2); return; }
         if (s.kind == SOFT) { s.pull += dt / (w.kit.claw ? 1.0f : 1.4f); glow = .2f; if (s.pull >= 1) { s.pull = 0; tears++; mode = HURT; t = 0; w.tell(World.TEAR, s.x, s.y, s.z, 1); w.hook2(); } }
         else if (w.braced) { s.pull += dt / ((w.kit.strong ? 1.9f : 2.5f) * (kind == EEL ? .55f : 1)); glow = .2f; if (mode == WAIT && t < 1.1f) t = 1.1f; if (s.pull >= 1) { s.done = true; frees++; w.tell(World.IRON_GIVES, s.x, s.y, s.z, 1); w.hook2(); World.Thing i = new World.Thing(); i.kind = Level.STONE_; i.extra = 2; i.x = s.x; i.y = s.y; i.z = s.z; i.hx = 1e6f; i.vy = 5; i.vx = (w.x - s.x) * .5f; i.vz = (w.z - s.z) * .5f; i.spin = 7; w.things.add(i); mode = REEL; t = 0; if (frees >= 3) end(2); } }
-        else { s.pull += dt; if (s.pull > .45f) { s.pull = 0; float dx = x - w.x, dz = z - w.z, d = Math.max(.1f, V.hyp(dx, dz)); w.hook2(); w.vx = dx / d * 7; w.vz = dz / d * 7; w.vy = 5; w.state = World.AIR; w.stateT = 0; w.tell(World.NO, w.x, w.y, w.z, 2); } }
+        else { s.pull += dt; if (s.pull > .45f) { s.pull = 0; float dx = x - w.x, dz = z - w.z, d = Math.max(.1f, V.hyp(dx, dz)); w.hook2(); if (d > 6) { w.vx = dx / d * 4; w.vz = dz / d * 4; w.vy = 3; w.state = World.AIR; w.stateT = 0; } w.tell(World.NO, w.x, w.y, w.z, 2); } }
     }
     boolean ride(Spot s) { return false; }
     /** Something thrown hits it: it is dazed, and its soft place lies open. */

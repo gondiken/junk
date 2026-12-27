@@ -102,7 +102,7 @@ public final class Levels {
     }
 
     /** Short places to try one idea in. */
-    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Iron, or the red place", "Bring them over"};
+    public static final String[] LESSON = {"Run and climb", "Swing", "Light and heavy", "The water", "Heavy things float", "Crabs", "Iron, or the soft spot", "Bring them over"};
     public static Level lesson(int i) {
         switch (i) {
             case 0: return begin("x1", LESSON[0], 0, HU, 0, 0, 0, 0, "s:9,0 U:9,6 t:2.6,1 d:8,4").end(6);
@@ -214,7 +214,7 @@ public final class Levels {
             case 3: { b = begin("h4", "The keeper's stairs", 6, ST, 0, 0, 0, 0, "li:4,5.5 d:6,5 bi:4.4 d:6,5"); Level.Put a = b.l.thing(Level.MAN, 2.2f, b.h, b.z - 1.4f); a.extra = KEEPER; b.go(.8f, b.z - 3.4f); b.l.step(Level.TAKE, 0, 0, 0, a); return b.lay("R:3 d:6,5 t:2.9,1 d:6,8 bo:0 find:-2.2,3,15 d:6,4 gu:2,2 mo:9,5,0 mo:9,5,.5 d:6,4 up:6,12,4 coax:3.2 d:6,4 R:2 d:6,4").end(7); }
             case 4: return begin("h5", "The longest minute", 6, ST, 7, 6.5f, 15, 13, "ray:24,-2 d:6,5 s:14,3 U:6,5 r:2 d:6,5 ray:24,2 d:9,6 ra:7,5,-2.6 d:6,4,-1.9 s:16,4 find:0,9,0 U:7,5 ray:28,2 d:6,4").end(8);
             case 5: { b = new B("h6", "All ashore", 6); b.look = ST; b.l.water(8, 6, 10, 22, 3.2f); return b.crossing(28, new float[]{10, 12, 10}, 4, HI); }
-            default: { b = new B("h7", "The sea", 6); b.look = ST; float y = 6; Level l = b.l; l.solid(ST, 0, -2, 24, 11, -6, y); l.solid(Level.WALL, 0, -8, 26, 1, -6, y + 5); l.solid(Level.WALL, -12.4f, -2, .8f, 12, -6, y + 5); l.solid(Level.WALL, 12.4f, -2, .8f, 12, -6, y + 5); l.start(0, y + .05f, -1); l.great = Great.SEA; l.gx = 0; l.gy = y; l.gz = 13; for (int k = 0; k < 4; k++) l.ring((k - 1.5f) * 5.6f, y + 5.2f, -.6f); l.thing(Level.HEART, 5, y, -2.4f); l.hole(-80, 3.4f, 80, 200); l.pit = -8; l.step(Level.FIGHT, 0, 0, 0, null); l.endZ = 10; return l; }
+            default: { b = new B("h7", "The sea", 6); b.look = ST; float y = 6; Level l = b.l; l.solid(ST, 0, -2, 24, 11, -6, y); l.solid(ST, 0, -13, 24, 11.2f, -6, y); l.solid(Level.WALL, 0, -19, 26, 1, -6, y + 5); l.solid(Level.WALL, -12.4f, -7.5f, .8f, 23, -6, y + 1.2f); l.solid(Level.WALL, 12.4f, -7.5f, .8f, 23, -6, y + 1.2f); l.start(0, y + .05f, -1); l.great = Great.SEA; l.gx = 0; l.gy = y; l.gz = 13; for (int k = 0; k < 4; k++) l.ring((k - 1.5f) * 5.6f, y + 5.2f, -.6f); l.thing(Level.HEART, 5, y, -2.4f); l.hole(-80, 3.4f, 80, 200); l.pit = -8; l.step(Level.FIGHT, 0, 0, 0, null); l.endZ = 10; return l; }
         }
     }
 }
