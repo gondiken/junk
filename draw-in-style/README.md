@@ -1,10 +1,13 @@
-# Draw in Style
+# Chalk in Style
+
+(1.0 was called Draw in Style; the folder and the app id keep the old name.)
 
 A story game for Android that happens on a blackboard. The drawings are alive, and the girl's hair is the chalk. No timers,
 payments, adverts, luck or network.
 
-- Tap to run, or hold a finger and she keeps running. Drag over empty board and you draw a line out of her hair; she can run on it.
-- Drag over chalk and you rub it out: it flies back into her hair. That goes for lines, legs, heads and whole creatures.
+- Tap to run, or hold a finger and she keeps running. Drag over empty board and you draw a line out of her hair; she can run on it when you tap there.
+- Take the cloth in the corner and a swipe rubs out instead: what you rub flies back into her hair. That goes for lines, legs, heads and
+  whole creatures. Chalk only ever draws, the cloth only ever rubs. A second finger may hold the cloth for one stroke.
 - White holds, pink springs, blue throws you the way you drew it, yellow lights and lures.
 - 37 levels in six lands, eight lessons, and five great creatures. Each can be rubbed out for longer hair or drawn whole again as a friend who
   comes when called. That decides which endings are open.

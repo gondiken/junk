@@ -17,7 +17,7 @@ public abstract class Foe {
     /** The finger rubs here; d is how far it has moved. */
     public boolean rub(float a, float b, float d) {
         int i = touch(a, b, .28f); if (i < 0) return false; float m = d / (2.6f * size(i)) / hard; rubbed[i] += m; w.scrubs.add(new Object[]{this, i, rig.lx(i, a, b), rig.ly(i, a, b), Math.min(1, m * 4)}); if (((int) (rubbed[i] * 8)) != (int) ((rubbed[i] - m) * 8)) wobble = .2f;
-        if (rubbed[i] >= 1) wipe(i, a, b); return true; }
+        if (rubbed[i] >= .9f) wipe(i, a, b); return true; }
     /** Takes a part and everything that hangs on it. */
     protected void wipe(int i, float a, float b) { float n = 0; for (int k = 0; k < rig.p.length; k++) if (rig.left[k] > 0 && under(k, i)) { rig.left[k] = 0; n += worth[k]; rubbed[k] = 1; } paid(a, b, n); w.say(World.PART, a, b, n); hurt = .5f; lost(i); }
     protected void paid(float a, float b, float n) { w.fly(a, b, n, chalkCol); w.settle(a, b); }
@@ -34,7 +34,7 @@ public abstract class Foe {
     protected boolean walk(float v, boolean careful) {
         bonked = false; if (path != null && path.dead) { Path o = path; path = null; for (Path p : w.paths) if (p.walk()) { float k = p.nearest(x, y); if (p.near < .15f) { path = p; s = k; } } if (path == null) { vx = v; vy = 0; } }
         if (path == null) { air(); return true; } if (v == 0) { x = path.px(s); y = path.py(s); return true; }
-        if (path.kind == Path.LINE && path.col == Path.PINK) { fling(-path.sy(s, .3f), path.sx(s, .3f), World.SPRING); return true; } if (path.kind == Path.LINE && path.col == Path.BLUE) { float e = path.len(); s += World.RUSH * World.DT; if (s >= e) { float a = path.sx(e, .5f), b = path.sy(e, .5f); x = path.px(e); y = path.py(e); vx = a * World.RUSH; vy = b * World.RUSH; path = null; flung = true; fall = 0; } else { x = path.px(s); y = path.py(s); } return true; }
+        if (path.kind == Path.LINE && path.col == Path.PINK) { fling(-path.sy(s, path.even()), path.sx(s, path.even()), World.SPRING); return true; } if (path.kind == Path.LINE && path.col == Path.BLUE) { float e = path.len(); s += World.RUSH * World.DT; if (s >= e) { float a = path.sx(e, .5f), b = path.sy(e, .5f); x = path.px(e); y = path.py(e); vx = a * World.RUSH; vy = b * World.RUSH; path = null; flung = true; fall = 0; } else { x = path.px(s); y = path.py(s); } return true; }
         float d = Math.signum(v), m = v * World.DT, tx = path.tx(Math.max(0, Math.min(path.len(), s))), nx = x + m, ny = y;
         for (Path p : w.paths) if (p != path && p.kind == Path.LINE && !p.dead && p.n > 2) { float at = p.cross(x - d * .02f, y + .3f, nx + d * .25f, y + .3f, false); if (at < 0) { at = p.cross(x - d * .02f, y + .12f, nx + d * .05f, y + .12f, false); } if (at < 0) continue; float up = p.sy(at, .5f) * Math.signum(p.sx(at, .5f) == 0 ? 1 : p.sx(at, .5f)) * d; if (p.col == Path.PINK) { bonked = false; float a = -p.sy(at, .3f), b = p.sx(at, .3f); if (b < 0) { a = -a; b = -b; } if (Math.abs(a) > .75f) a = -d * Math.abs(a); p.ring = .5f; fling(a, Math.max(.35f, b), World.SPRING); w.say(World.SPR, x, y, .7f); return false; } if (Math.abs(up) > .76f) { bonked = true; return false; } if (up > -.1f) { path = p; s = at; x = p.px(s); y = p.py(s); return true; } }
         if (w.solid(nx + d * .35f, y + .75f)) { bonked = true; return false; }

@@ -64,7 +64,10 @@ public final class Kid {
         o.press(.84f, .12f); for (int k = 0; k < 5; k++) { float u = (k + .5f) / 5, yy = SHO - .06f + (HIP - .10f - SHO + .06f) * u, l = -.12f - .21f * u + sw * u, q = .12f + .20f * u + sw * .4f * u; o.colour(line, solid); curve(l, yy + .02f * r(k), (l + q) / 2, yy - .035f, q, yy + .025f * r(k + 9)); o.path(buf, pts, .062f * s, .3f, k * 3); } curve(d); o.colour(WHITE, solid); o.path(buf, pts, .036f * s, 0, 7);
         if (!brother) { o.colour(YEL, solid).press(.95f, .3f); o.dot(X(.03f, SHO - .10f), Y(.03f, SHO - .10f), .030f * s, 2); o.dot(X(.04f, SHO - .24f), Y(.04f, SHO - .24f), .030f * s, 4); }
         o.press(.86f, .12f); if (over) limb(o, leg[0], true, true, lw);
-        head(o, s); limb(o, arm[0], false, true, lw); }
+        head(o, s); limb(o, arm[0], false, true, lw); if (tool >= 0) held(o, arm[0]); }
+    /** What is in her hand: chalk 0 to 3, the cloth 4, nothing -1. */
+    public int tool = -1;
+    private void held(Ink o, float[] v) { int m = v.length; float x = X(v[m - 2], v[m - 1]), y = Y(v[m - 2], v[m - 1]); if (tool == 4) Art.cloth(o, x + face * .16f * size, y - .16f * size, .36f * size, solid, .2f * (float) Math.sin(t * 5) - .5f * face); else Art.stub(o, x - face * .06f * size, y - .03f * size, .36f * size, face > 0 ? .7f : 2.44f, tool == 0 ? 0xfaf0dc : HAIR[tool], .45f, solid); }
     private void chain(int i) { int n = locks(); float u = n > 1 ? i / (float) (n - 1) : .5f, a = angle(u) - lean; float cx = X(-.03f, HEAD + .03f), cy = Y(-.03f, HEAD + .03f); pts = 0; buf[0] = cx + face * (float) Math.cos(a) * .32f * size; buf[1] = cy + (float) Math.sin(a) * .30f * size; pts = 1; for (int k = 0; k < K; k++) { buf[pts * 2] = hx[i * K + k]; buf[pts * 2 + 1] = hy[i * K + k]; pts++; } }
     /** Loose handwriting loops along every lock. */
     private void hair(Ink o, int n) {

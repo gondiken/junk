@@ -38,5 +38,5 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `basketball-in-style/`: native Android street basketball game in painted cut paper. Every basket peels a number off the floor, so you keep finding new places to throw from.
 - `shine-in-style/`: native Android adventure laid entirely in mosaic. Throw your only light, bounce it off gold and bring hollow people back; what you decide changes play and ending.
 - `no-nail/`: "No Nail Left Behind", a native Android real-time strategy game with iron filings on enamelware. Close rings to win rust over; who you save decides later battles.
-- `draw-in-style/`: native Android adventure on a living blackboard. Your hair is your chalk: draw lines to run on, rub things out to get it back, and decide who is wiped and who is drawn whole again.
+- `draw-in-style/`: "Chalk in Style", native Android adventure on a living blackboard. Your hair is your chalk: draw lines to run on, rub things out to get it back, and decide who is wiped and who is drawn whole again.
 - `all-ashore/`: "All Ashore", native Android role-playing adventure in loose, restless brushstrokes. The sea is gone: open the way from wreck to wreck with hook and rope and bring everybody to land; whom you help changes the end.

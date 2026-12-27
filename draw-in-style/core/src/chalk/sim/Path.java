@@ -15,6 +15,8 @@ public final class Path {
     public float tx(float t) { int i = seg(t); float l = s[i + 1] - s[i]; return l < 1e-6f ? 1 : (x[i + 1] - x[i]) / l; }
     public float ty(float t) { int i = seg(t); float l = s[i + 1] - s[i]; return l < 1e-6f ? 0 : (y[i + 1] - y[i]) / l; }
     /** Steepness at t averaged over a little stretch. */
+    /** A short spring throws the same way all along, however shaky it was drawn; a long one follows its curve. */
+    public float even() { return len() < 3.2f ? 9 : .3f; }
     public float sx(float t, float r) { float a = Math.max(0, t - r), b = Math.min(len(), t + r); return (px(b) - px(a)) / Math.max(.001f, b - a); }
     public float sy(float t, float r) { float a = Math.max(0, t - r), b = Math.min(len(), t + r); return (py(b) - py(a)) / Math.max(.001f, b - a); }
     /** The nearest place on it; near holds how far that is. */
