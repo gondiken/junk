@@ -24,8 +24,8 @@ public final class Girl {
         if (path.col == Path.BLUE && path.kind == Path.LINE && !path.live) { rush(); return; } rushed = false;
         if (going && (seen != w.change || w.moving && w.steps % 30 == 0)) plan();
         if (safePlace()) { sp = path; ss = s; sx = x; sy = y; }
-        teeter = false; float want = 0; if (going) { while (!way.isEmpty()) { Nav.Go g = way.get(0); if (g.how == Nav.WALK) { if (g.path != path) { way.clear(); seen = -1; break; } float d = g.s - s; if (Math.abs(d) < .06f) { way.remove(0); continue; } want = Math.signum(d); float v = speed(want); run += (v - run) * Math.min(1, World.DT * 14); float m = Math.min(run * World.DT, Math.abs(d)); s += m * want; float q = path.tx(s) * want; if (Math.abs(q) > .15f) face = q > 0 ? 1 : -1; idle = 0; feet(m); break; }
-                way.remove(0); if (g.how == Nav.HOP) { hop(g); return; } if (g.how == Nav.STEP) { path = g.path; s = g.s; seen = seen; continue; } }
+        teeter = false; float want = 0; if (going) { while (!way.isEmpty()) { Nav.Go g = way.get(0); if (g.how == Nav.WALK) { if (g.path != path) { way.clear(); seen = -1; break; } float d = g.s - s; if (Math.abs(d) < .06f) { way.remove(0); continue; } want = Math.signum(d); float v = speed(want); run += (v - run) * Math.min(1, World.DT * 14); float m = Math.min(run * World.DT, Math.abs(d)), to = path.px(s + m * want); if (Math.abs(to - x) > 1e-4f && w.shut(x, to, y) && !w.shut(x, x, y)) { way.clear(); going = false; teeter = true; w.say(World.NO, x, y, 1); break; } s += m * want; float q = path.tx(s) * want; if (Math.abs(q) > .15f) face = q > 0 ? 1 : -1; idle = 0; feet(m); break; }
+                way.remove(0); if (g.how == Nav.HOP) { hop(g); return; } if (g.how == Nav.STEP) { path = g.path; s = g.s; if (path.kind == Path.LINE && !path.live && (path.col == Path.PINK || path.col == Path.BLUE)) { place(); return; } continue; } }
             if (way.isEmpty() && going && want == 0) { if (!reach && w.moving && gx != x) { face = gx > x ? 1 : -1; place(); return; } going = false; if (!reach) { teeter = true; if (gy > y + 1.6f && Math.abs(gx - x) < 2.2f) { leap(); return; } w.say(World.NO, x, y, 1); } } }
         if (want == 0) { run = 0; idle += World.DT; teeter = path.kind != Path.LINE && (s < .4f || s > path.len() - .4f) && edge(); }
         place(); }
@@ -39,7 +39,7 @@ public final class Girl {
     private void off() { skip = path; skipT = .12f; path = null; plannedHop = false; hop = 0; air = 0; if (going) steer = gx; else steer = Float.NaN; }
     private void leap() { vx = Math.max(-2.5f, Math.min(2.5f, (gx - x) * 2)); vy = LEAP; steer = gx; path = null; plannedHop = true; w.say(World.HOP, x, y, 1); air = 0; }
     /** Over a small gap, or up a small step, so as to come down exactly there. */
-    private void hop(Nav.Go g) { float in = Math.min(.2f, g.path.len() * .3f), at = Math.max(in, Math.min(g.path.len() - in, g.s)), tx = g.path.px(at), ty = g.path.py(at); float[] v = arc(x, y, tx, ty); if (g.path.kind == Path.MOVER) for (int i = 0; i < 4; i++) { float q = g.path.swing(w.time, v[2]); v = arc(x, y, tx + g.path.ax * q, ty + g.path.ay * q); } vx = v[0]; vy = v[1]; if (Math.abs(vx) > .4f) face = vx > 0 ? 1 : -1; skip = path; skipT = .12f; path = null; plannedHop = true; air = 0; hop = v[2]; idle = 0; w.say(World.HOP, x, y, .6f); }
+    private void hop(Nav.Go g) { float in = Math.min(.2f, g.path.len() * .3f), at = Math.max(in, Math.min(g.path.len() - in, g.s)), tx = g.path.px(at), ty = g.path.py(at); float[] v = arc(x, y, tx, ty); boolean down = ty < y - .5f; if (g.path.kind == Path.MOVER) for (int i = 0; i < 4; i++) { float q = g.path.swing(w.time, v[2]); v = arc(x, y, tx + g.path.ax * q, ty + g.path.ay * q); } vx = v[0]; vy = v[1]; if (Math.abs(vx) > .4f) face = vx > 0 ? 1 : -1; skip = path; skipT = down ? v[2] * .9f : .12f; path = null; plannedHop = true; air = 0; hop = v[2]; idle = 0; w.say(World.HOP, x, y, .6f); }
     public static float[] arc(float x, float y, float tx, float ty) { float top = Math.max(y, ty) + .45f + Math.abs(tx - x) * .12f; if (ty < y - 1.2f) top = y + .35f; float up = (float) Math.sqrt(2 * World.G * (top - y)), t = up / World.G + (float) Math.sqrt(2 * (top - ty) / World.G); return new float[]{(tx - x) / t, up, t}; }
     /** What she can do in the air to come down where the finger points: hold back if she would fly past it, or drift over. */
     static float drift(float v, float d, float vy, float h) {
@@ -49,8 +49,21 @@ public final class Girl {
     private void fly() {
         air += World.DT; float ox = x, oy = y; if (!plannedHop && !Float.isNaN(steer)) vx += drift(vx, steer - x, vy, y - gy) * World.DT; if (plannedHop && w.wind(x, y + 1, true) > World.G * .5f) { plannedHop = false; steer = gx; } vx += w.wind(x, y + 1, false) * World.DT; vy += (w.wind(x, y + 1, true) - World.G) * World.DT; vy = Math.max(-22, vy); x += vx * World.DT; y += vy * World.DT;
         if (vx != 0 && w.solid(x + Math.signum(vx) * .22f, y + .35f)) { x = ox; if (!plannedHop || vy < -4) vx = 0; } if (vy > 0 && w.solid(x, y + 1.95f)) { vy = 0; y = oy; }
-        if (vy <= 3) { Path best = null; float at = 0, part = 2; for (Path p : w.paths) if (p.walk() && p != skip && !(p.live && p.len() < .4f)) { float t = p.cross(ox, oy + .02f, x, y, true); if (t >= 0 && p.part < part) { part = p.part; best = p; at = t; } } if (best != null) { float hit = -vy; path = best; s = at; run = Math.abs(vx); x = best.px(s); y = best.py(s); seen = -1; w.say(World.LAND, x, y, Math.min(1, hit / 14)); if (best.kind == Path.NOTE) { best.ring = .6f; w.say(World.NOTE, x, y, best.id); } if (!going) { way.clear(); } if (Math.abs(vx) > .5f) face = vx > 0 ? 1 : -1; vx = vy = 0; } }
+        if (vy <= 3) { Path best = null; float at = 0, part = 2; for (Path p : w.paths) if (p.walk() && p != skip && !(p.live && p.len() < .4f)) { float t = p.cross(ox, oy + .02f, x, y, true); if (t >= 0 && p.part < part) { part = p.part; best = p; at = t; } } if (best != null) { grabbed = false; float hit = -vy; path = best; s = at; run = Math.abs(vx); x = best.px(s); y = best.py(s); seen = -1; w.say(World.LAND, x, y, Math.min(1, hit / 14)); if (best.kind == Path.NOTE) { best.ring = .6f; w.say(World.NOTE, x, y, best.id); } if (!going) { way.clear(); } if (Math.abs(vx) > .5f) face = vx > 0 ? 1 : -1; vx = vy = 0; } }
+        if (vy < 0 && !Float.isNaN(steer) && !grabbed) grab();
         if (y < -5) { w.falls++; w.say(World.FELL, x, y, 1); lost(false); } }
+    /** A little short of an edge she catches hold of it and swings up. */
+    private boolean grabbed;
+    private void grab() {
+        for (Path p : w.paths) {
+            if (p.kind != Path.GROUND && p.kind != Path.LEDGE && p.kind != Path.BLOCK || p == skip && skipT > 0) continue;
+            for (int e = 0; e < 2; e++) {
+                float l = p.len(), a = e == 0 ? 0 : l, tx = p.px(a), ty = p.py(a), d = tx - x, in = p.px(e == 0 ? Math.min(.35f, l / 2) : Math.max(l - .35f, l / 2));
+                if (Math.abs(d) > .5f || Math.signum(d) != Math.signum(in - tx) || y > ty - .1f || y < ty - 1.3f || Math.signum(steer - x) != Math.signum(in - tx) || w.solid(in, ty + 1)) continue;
+                grabbed = true; float[] v = arc(x, y, in, ty); vx = v[0]; vy = v[1]; plannedHop = true; skip = null; w.say(World.HOP, x, y, .3f); return;
+            }
+        }
+    }
     /** Back to safe ground after a fall, or to the last mark. */
     private void lost(boolean mark) { path = null; way.clear(); going = false; stun = 0; if (mark) { float[] m = w.mark >= 0 ? w.marks.get(w.mark) : new float[]{w.lv.sx, w.lv.sy}; x = m[0]; y = m[1]; for (World.Green g : w.greens) if (g.got && g.since >= w.mark && !w.done && w.time - g.t < 1e9f && g.since == w.mark) { g.got = false; w.found--; } for (World.Crumb c : w.crumbs) if (!c.flies && c.t < 20 && c.r > 0) { c.flies = true; c.fx = c.x; c.fy = c.y; c.ft = 0; } if (w.lv.chase > 0) w.wipe = x - 13; for (Foe f : w.foes) f.calm(); } else { x = sx; y = sy; if (w.lv.chase > 0) w.wipe = Math.min(w.wipe, x - 7); } land(x, y); vx = vy = 0; dead = .7f; run = 0; face = 1; }
     /** Back to the last mark because the player asks for it. */

@@ -24,7 +24,8 @@ public final class World {
 
     public World(Level l, Bones b, float more) {
         lv = l; bones = b; hair[0] = l.hair + more; for (int i = 1; i < 4; i++) { hair[i] = l.extra[i]; may[i] = l.extra[i] > 0; }
-        for (float[] g : l.ground) ground(g);
+        List<float[]> walls = new ArrayList<float[]>(); for (String[] w : l.things) if (w[0].equals("block")) walls.add(new float[]{Float.parseFloat(w[1]), Float.parseFloat(w[2]), Float.parseFloat(w[3]), Float.parseFloat(w[4])});
+        for (float[] g : l.ground) { List<float[]> open = new ArrayList<float[]>(); open.add(g); for (float[] v : walls) if (v[1] <= floor(v[0]) + .5f && v[3] > floor(v[0]) + .5f) { List<float[]> cut = new ArrayList<float[]>(); for (float[] p : open) { float[] q = part(p, -1e9f, v[0]), r = part(p, v[2], 1e9f); if (q != null) cut.add(q); if (r != null) cut.add(r); } open = cut; } for (float[] p : open) ground(p); }
         for (String[] w : l.things) { String k = w[0]; float[] f = new float[w.length]; for (int i = 1; i < w.length; i++) try { f[i] = Float.parseFloat(w[i]); } catch (NumberFormatException e) { f[i] = 0; }
             if (k.equals("ledge")) add(new Path(Path.LEDGE, 0, Arrays.copyOfRange(f, 1, f.length))); else if (k.equals("block")) { blocks.add(new float[]{f[1], f[2], f[3], f[4]}); add(new Path(Path.BLOCK, 0, f[1], f[4], f[3], f[4])); }
             else if (k.equals("note")) { Path p = new Path(Path.NOTE, 0, f[1], f[2], f[1] + f[3], f[2]); p.sink = f[4]; moving = true; add(p); } else if (k.equals("mover")) { Path p = new Path(Path.MOVER, 0, f[1], f[2], f[1] + f[3], f[2]); p.ax = f[4]; p.ay = f[5]; p.every = f[6]; if (f.length > 7) p.at = f[7]; moving = true; add(p); }
@@ -35,6 +36,16 @@ public final class World {
         girl = new Girl(this); nav = new Nav(this); if (l.chase > 0) wipe = l.sx - 11;
         for (Foe f : foes) f.pose(); }
     public Path add(Path p) { p.id = ++ids; p.born = time; paths.add(p); change++; return p; }
+    /** What of a piece of ground lies between two places, or null. */
+    private static float[] part(float[] g, float from, float to) {
+        List<Float> o = new ArrayList<Float>();
+        for (int i = 0; i + 3 < g.length; i += 2) {
+            float a = g[i], b = g[i + 2], x = Math.max(a, from), y = Math.min(b, to); if (x >= y) continue;
+            if (o.isEmpty()) { o.add(x); o.add(g[i + 1] + (g[i + 3] - g[i + 1]) * (x - a) / (b - a)); }
+            o.add(y); o.add(g[i + 1] + (g[i + 3] - g[i + 1]) * (y - a) / (b - a));
+        }
+        if (o.isEmpty()) return null; float[] r = new float[o.size()]; for (int i = 0; i < r.length; i++) r[i] = o.get(i); return r;
+    }
     /** Steep parts of the ground are walls, so the ground falls apart into the parts one can walk on. */
     private void ground(float[] g) { Path p = new Path(Path.GROUND, 0); for (int i = 0; i + 1 < g.length; i += 2) { if (p.n > 0) { float dx = g[i] - p.x[p.n - 1], dy = g[i + 1] - p.y[p.n - 1]; if (Math.abs(dy) > dx * 1.5f) { if (p.n > 1) add(p); p = new Path(Path.GROUND, 0); } } p.add(g[i], g[i + 1]); } if (p.n > 1) add(p); }
     public static float[] smooth(float[] c) { int m = c.length / 2; if (m < 3) { float l = (float) Math.hypot(c[2] - c[0], c[3] - c[1]); int k = Math.max(1, (int) Math.ceil(l / .25f)); float[] o = new float[(k + 1) * 2]; for (int i = 0; i <= k; i++) { o[i * 2] = c[0] + (c[2] - c[0]) * i / k; o[i * 2 + 1] = c[1] + (c[3] - c[1]) * i / k; } return o; }
@@ -43,6 +54,8 @@ public final class World {
     // ---- the ground as a solid thing
     /** Height of the ground at x, or -99 over a gap. */
     public float floor(float x) { float h = -99; for (float[] g : lv.ground) { int m = g.length / 2; if (x < g[0] || x > g[m * 2 - 2]) continue; for (int i = 0; i + 1 < m; i++) { float a = g[i * 2], b = g[i * 2 + 2]; if (x >= a && x <= b && b > a) h = Math.max(h, g[i * 2 + 1] + (g[i * 2 + 3] - g[i * 2 + 1]) * (x - a) / (b - a)); } } return h; }
+    /** Is there a closed gate between these two places? */
+    public boolean shut(float x0, float x1, float y) { for (Gate g : gates) if (!g.opened && g.x > Math.min(x0, x1) - .3f && g.x < Math.max(x0, x1) + .3f && y > g.y - 1 && y < g.y + g.h) return true; return false; }
     public boolean solid(float x, float y) { if (y < floor(x) - .02f) return true; for (float[] b : blocks) if (x > b[0] && x < b[2] && y > b[1] && y < b[3] - .02f) return true; for (Gate g : gates) if (!g.opened && Math.abs(x - g.x) < .28f && y > g.y - .2f && y < g.y + g.h) return true; return false; }
     public boolean clear(float ax, float ay, float bx, float by) { int k = Math.max(1, (int) (Math.hypot(bx - ax, by - ay) / .2f)); for (int i = 0; i <= k; i++) if (solid(ax + (bx - ax) * i / k, ay + (by - ay) * i / k)) return false; return true; }
     public float wind(float x, float y, boolean up) { float f = 0; for (float[] w : winds) if (x > w[0] && x < w[2] && y > w[1] && y < w[3]) f += up ? w[5] : w[4]; return f; }
@@ -66,15 +79,22 @@ public final class World {
     public int meant(float x, float y) {
         if (dotAt(x, y, .55f) != null) return 2; for (Foe f : foes) { int q = f.ghostAt(x, y); if (q >= 0) return 2; } for (Foe f : foes) if (f.touch(x, y, .3f) >= 0) return 1; if (Math.hypot(x - girl.x, y - girl.y) < .9f) return 0;
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead && !p.mine) { p.nearest(x, y); if (p.near < .42f) return 1; } for (Crumb c : crumbs) if (!c.flies && c.rest && Math.hypot(c.x - x, c.y - y) < .55f) return 1; return 0; }
-    public Dots dotAt(float x, float y, float r) { for (Dots d : dots) if (!d.done) for (int i = 0; i < d.hit.length; i++) if (!d.hit[i] && Math.hypot(d.p[i * 2] - x, d.p[i * 2 + 1] - y) < r) return d; return null; }
+    public Dots dotAt(float x, float y, float r) { for (Dots d : dots) if (!d.done) for (int i = 0; i < d.hit.length; i++) if (Math.hypot(d.p[i * 2] - x, d.p[i * 2 + 1] - y) < r) return d; return null; }
     public boolean trace; private float traced;
-    public void drawStart(float x, float y) { now = null; lx = x; ly = y; trace = false; traced = 0; if (hair[col] < .3f) for (int c = 0; c < 4; c++) if (may[c] && hair[c] > .3f && hair[col] < .3f) col = c; if (hair[col] < .05f) { say(EMPTY, x, y, 1); return; } now = new Path(Path.LINE, col); now.live = true; now.add(x, y); add(now); auto = Math.hypot(x - girl.x, y - girl.y) < 1.1f; }
-    private boolean auto;
+    public void drawStart(float x, float y) { now = null; along = 0; lx = x; ly = y; trace = false; traced = 0; if (hair[col] < .3f) for (int c = 0; c < 4; c++) if (may[c] && hair[c] > .3f && hair[col] < .3f) col = c; if (hair[col] < .05f) { say(EMPTY, x, y, 1); return; } now = new Path(Path.LINE, col); now.live = true; now.add(x, y); add(now); auto = Math.hypot(x - girl.x, y - girl.y) < 1.1f; }
+    private boolean auto; private int along;
+    /** A stroke that follows a line of the same colour means to rub it out, wherever it began. */
+    private boolean follows(float x, float y) { for (Path p : paths) if (p != now && p.kind == Path.LINE && !p.dead && !p.mine && p.col == now.col) { p.nearest(x, y); if (p.near < .34f) return ++along > 5; } along = 0; return false; }
+    /** A quick finger that lands beside a creature and runs into it means the creature. */
+    private boolean beast(float x, float y) { for (Foe f : foes) if (f.touch(x, y, .05f) >= 0) return true; return false; }
+    /** Resting a finger here means more than "go there": a creature or a dot is under it. */
+    public boolean grabs(float x, float y) { int m = meant(x, y); if (m != 1) return m == 2; for (Foe f : foes) if (f.touch(x, y, .3f) >= 0) return true; return false; }
+    private void turnToRub() { Path p = now; now = null; p.live = false; p.dead = true; hair[p.col] += p.len(); float x = p.x[0], y = p.y[0]; settle(x, y); change++; rubStart(x, y); }
     /** On with the line. The chalk comes out of her hair as it goes. */
     public void drawTo(float x, float y) {
         if (now == null || now.dead) return; float d = (float) Math.hypot(x - lx, y - ly); if (d < .18f) return; int k = (int) (d / .18f); float step = d / k; for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; if (hair[now.col] < step + .03f) { say(EMPTY, a, b, 1); drawEnd(); return; } int n = now.n; float before = now.len();
             // A little ironing, so that a shaky finger still leaves a clean line.
-            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before;
+            if (n > 2) { now.x[n - 1] += ((now.x[n - 2] + a) / 2 - now.x[n - 1]) * .5f; now.y[n - 1] += ((now.y[n - 2] + b) / 2 - now.y[n - 1]) * .5f; re(now, n - 1); } now.add(a, b); hair[now.col] -= now.len() - before; if (follows(a, b) || now.len() < 1.8f && beast(a, b)) { turnToRub(); rubTo(x, y); return; }
             say(SCRATCH, a, b, step); } lx = x; ly = y; change++; if (auto && now.len() > 1.2f) girl.follow(now); }
     private static void re(Path p, int from) { for (int i = Math.max(1, from); i < p.n; i++) p.s[i] = p.s[i - 1] + (float) Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]); }
     public void drawEnd() { if (now == null) return; Path p = now; now = null; p.live = false; if (p.len() < .5f) { fly(p.x[0], p.y[0], p.len(), p.col); p.dead = true; settle(p.x[0], p.y[0]); } else if (auto) girl.follow(p); change++; }
@@ -94,7 +114,7 @@ public final class World {
         p.dead = true; for (Path k : parts) if (k.len() < .35f) lost += k.len(); else { float born = k.born; add(k); k.born = born; } change++; if (how == 0) fly(x, y, lost, p.col); else if (how == 1) who.held[p.col] += lost; else scatter(x, y, lost, p.col, 3); return true; }
     /** Draws over dots: hair turns into the thing itself. */
     public void traceTo(float x, float y) {
-        float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; for (Dots t : dots) if (!t.done) for (int j = 0; j < t.hit.length; j++) if (!t.hit[j] && Math.hypot(t.p[j * 2] - a, t.p[j * 2 + 1] - b) < .5f) { float c = t.cost / t.hit.length; int w = t.col; if (hair[w] < c && w == 0) for (int q = 1; q < 4; q++) if (hair[q] >= c) w = q; if (hair[w] < c) { say(EMPTY, a, b, 1); continue; } hair[w] -= c; spent += c; t.hit[j] = true; t.left--; say(DOT, t.p[j * 2], t.p[j * 2 + 1], 1 - t.left / (float) t.hit.length); if (t.left == 0) finish(t); }
+        float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; for (Dots t : dots) if (!t.done) for (int j = 0; j < t.hit.length; j++) if (!t.hit[j] && Math.hypot(t.p[j * 2] - a, t.p[j * 2 + 1] - b) < .8f) { float c = t.cost / t.hit.length; int w = t.col; if (hair[w] < c && w == 0) for (int q = 1; q < 4; q++) if (hair[q] >= c) w = q; if (hair[w] < c) { say(EMPTY, a, b, 1); continue; } hair[w] -= c; spent += c; t.hit[j] = true; t.left--; say(DOT, t.p[j * 2], t.p[j * 2 + 1], 1 - t.left / (float) t.hit.length); if (t.left == 0) finish(t); }
             for (Foe f : foes) f.trace(a, b, d / k); } lx = x; ly = y; }
     public void traceStart(float x, float y) { trace = true; lx = x; ly = y; traceTo(x, y); }
     private void finish(Dots t) { t.done = true; t.made.mine = true; add(t.made); say(GATE, t.p[0], t.p[1], 1); boolean all = true; for (Dots o : dots) if (o.id.equals(t.id) && !o.done) all = false; if (all) for (Gate g : gates) if (g.id.equals(t.id)) g.opened = true; change++; }
@@ -115,13 +135,14 @@ public final class World {
         for (int i = mark + 1; i < marks.size(); i++) { float[] m = marks.get(i); if (Math.abs(girl.x - m[0]) < .8f && Math.abs(girl.y - m[1]) < 2.4f && girl.path != null) { mark = i; say(MARK, m[0], m[1], 1); } }
         if (lv.chase > 0 && girl.moved && !done) { float v = lv.chase; if (girl.x - wipe > 15) v *= 1.7f; wipe += v * DT; if (steps % 12 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path) { float lo = Math.min(p.x[0], p.x[p.n - 1]); if (lo < wipe - .5f) cut(p, p.x[0] < p.x[p.n - 1] ? p.x[0] : p.x[p.n - 1], p.x[0] < p.x[p.n - 1] ? p.y[0] : p.y[p.n - 1], .8f, 0, null); } } if (girl.x - .3f < wipe && girl.dead <= 0) girl.wiped(); }
         // What lies far behind comes back by itself, so that nobody has to walk back for it.
-        if (steps % 30 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path && p.born > 0 && p.nearest(girl.x, girl.y) >= 0 && p.near > 21) { p.dead = true; change++; fly(p.px(p.len() / 2), p.py(p.len() / 2), p.len(), p.col); settle(p.px(p.len() / 2), p.py(p.len() / 2)); } }
-        if (!done && girl.dead <= 0 && Math.abs(girl.x - lv.ex) < .7f && Math.abs(girl.y - lv.ey) < 1.6f && !lv.boss || !done && lv.boss && beaten() && (rest += DT) > 3.2f) { done = true; say(EXIT, girl.x, girl.y, 1); } }
+        if (steps % 30 == 0) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && p != girl.path && p.born > 0 && p.nearest(girl.x, girl.y) >= 0 && p.near > 12.5f) { p.dead = true; change++; fly(p.px(p.len() / 2), p.py(p.len() / 2), p.len(), p.col); settle(p.px(p.len() / 2), p.py(p.len() / 2)); } }
+        if (!done && girl.dead <= 0 && Math.abs(girl.x - lv.ex) < .7f && Math.abs(girl.y - lv.ey) < 1.6f && !lv.boss && !locked() || !done && lv.boss && beaten() && (rest += DT) > 3.2f) { done = true; say(EXIT, girl.x, girl.y, 1); } }
     private void shot(Shot q) { q.t += DT; float ox = q.x, oy = q.y; if (q.kind == 1) q.vy -= G * .5f * DT; q.x += q.vx * DT; q.y += q.vy * DT; if (q.t > 6 || q.y < -4) { q.gone = true; return; }
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead) { float at = p.cross(ox, oy, q.x, q.y, false); if (at < 0) continue; if (p.col == Path.PINK && !q.back && q.kind == 0) { p.ring = .4f; q.back = true; float d = (float) Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y); q.vx = (q.from.x - q.x) / d * 11; q.vy = (q.from.y + 2 - q.y) / d * 11; say(SPR, q.x, q.y, .8f); } else if (!q.back) { q.gone = true; say(BONK, q.x, q.y, .3f); } return; }
         if (q.back) { if (Math.hypot(q.from.x - q.x, q.from.y + 2 - q.y) < 1.8f) { q.gone = true; if (q.from instanceof Great.Piano) ((Great.Piano) q.from).struck(); } } else { if (solid(q.x, q.y)) { q.gone = true; say(BONK, q.x, q.y, .3f); } else if (Math.hypot(girl.x - q.x, girl.y + 1 - q.y) < .95f) { if (girl.hit(q.x, q.y, .8f)) q.gone = true; } } }
     /** A friend who was drawn whole again comes when called, once in every level. */
     public Helper helper; public boolean called; public void call(int who) { if (called || girl.dead > 0 || done) return; called = true; helper = new Helper(this, who); say(CALL, girl.x, girl.y, who); }
+    public boolean locked() { for (Dots d : dots) if (d.id.equals(lv.lock) && !d.done) return true; return false; }
     private float rest; public boolean beaten() { for (Foe f : foes) if (f instanceof Great && !((Great) f).settled) return false; return true; }
     private void crumb(int i) { Crumb c = crumbs.get(i); c.t += DT; if (c.flies) { c.ft += DT; float u = Math.min(1, c.ft / .34f), e = u * u * (3 - 2 * u), hx = girl.x - .5f * girl.face, hy = girl.y + 1.75f; c.x = c.fx + (hx - c.fx) * e + (float) Math.sin(u * 3.14f) * (c.r - .5f) * 1.6f; c.y = c.fy + (hy - c.fy) * e + (float) Math.sin(u * 3.14f) * (.6f + c.r); if (u >= 1) { hair[c.col] += c.n; may[c.col] = true; say(GOT, hx, hy, c.n); crumbs.remove(i); } return; }
         if (!c.rest) { float oy = c.y; c.vy -= G * .7f * DT; c.x += c.vx * DT; c.y += c.vy * DT; if (c.vy < 0) { float f = -99; for (Path p : paths) if (p.walk() && p.kind != Path.LINE) { float at = p.cross(c.x, oy, c.x, c.y - .12f, true); if (at >= 0) f = Math.max(f, p.py(at) + .12f); } if (f > -99) { c.y = f; if (c.vy < -3) { c.vy *= -.4f; c.vx *= .6f; } else { c.rest = true; c.vx = 0; } } } if (solid(c.x + Math.signum(c.vx) * .1f, c.y + .1f)) c.vx = -c.vx * .5f; if (c.y < -4) { c.flies = true; c.fx = c.x; c.fy = c.y; c.ft = 0; } }

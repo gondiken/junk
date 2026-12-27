@@ -154,7 +154,7 @@ play go 69 0
 play go 87 0
 level 15 The wet sponge
 len 88
-hair 11
+hair 14
 g 0 0 20 0
 g 28 0 44 0
 g 54 0 64 0
@@ -275,9 +275,9 @@ note 22.4 1.4 2.6 3.4
 g 27 1.4 36 1.4
 g 36 1.4 42 1.4
 note 44.2 2.3 2.4 4
-note 48.2 4.9 2.6 5
-note 52.4 5.4 2.4 5
-g 56.5 6 64 6
+note 48 4.3 3 5
+note 52.4 5 3 5
+g 56 5.6 64 5.6
 g 68 0 78 0
 note 80 1 2.4 3
 note 84 1 2.4 3
@@ -287,16 +287,16 @@ green 23.8 5.4
 green 53.6 9.6
 green 82.6 4.6
 mark 29 1.4
-mark 58 6
+mark 58 5.6
 play go 11.4 0
 play go 28.4 1.4
 play go 41.4 1.4
 play go 45.4 2.3
 play draw c1 45.8 2.6 47.2 2.6
-play go 49.6 4.9
-play go 53.6 5.4
-play go 59 6
-play go 63.4 6
+play go 48.8 4.1
+play go 53.4 5
+play go 59 5.6
+play go 63.4 5.6
 play go 69 0
 play foe hound body
 play go 77 0
@@ -502,7 +502,7 @@ g 27 0 38 0
 g 50 0 60 0
 g 60 3.4 66 3.4
 g 66 0 74 0
-g 83 0 98 0
+g 82 0 98 0
 cloud 22.5 6.4 19 26
 cloud 44 6.6 40 48
 cloud 78 6.6 74 83
@@ -533,8 +533,6 @@ play go 64 3.4
 play go 69 0
 play go 73.4 0
 play foe cloud body
-play rub 57 .1 60.8 3.8
-play wait .5
 play draw c2 73 .1 75.6 .8
 play go 85 0
 play go 95 0
@@ -551,7 +549,7 @@ wind 50 0 62 10 6 27
 g 80 0 100 0
 wind 74 -1 80 9 -8 24
 ptero 45 8
-hound 67 4 63 71
+hound 68.5 4 66.5 71
 green 30.6 12
 green 56 9.8
 green 77 8.4
@@ -870,7 +868,7 @@ play go 109 0
 level 45 Few chalks, many stars
 len 104
 dark
-hair 11 0 0 2
+hair 13 0 0 2
 g 0 0 104 0
 block 36 0 38 6
 block 74 0 76 6
@@ -885,7 +883,7 @@ ptero 60 11
 hound 88 0 82 96
 sponge 68 0 64 72
 crumb 26 9.2 5
-crumb 58 .2 3 3
+crumb 58 .2 8
 green 28 11
 green 62 11.4
 green 93 5.6
@@ -1064,7 +1062,6 @@ play draw c1 41.4 1.2 42.8 1.2
 play go 48 4.4
 play foe cloud body
 play go 63.4 0
-play rub 19 .1 33 .1
 play draw 63.4 .1 76.6 .1
 play go 75 0
 play foe hound body
@@ -1108,7 +1105,7 @@ play foe sponge body
 play go 109 3
 level 55 The long sum
 len 84
-hair 10 3 3 3
+hair 17 3 3 3
 g 1 0 83 0
 block 0 -1 1 28
 block 83 -1 84 28
@@ -1146,7 +1143,6 @@ play foe hound body
 play go 52 9
 play trace 53 11 55 13.4 57 11 53 11
 play go 59.4 9
-play rub 41 6 51 9.2
 play draw 59.4 9.1 66.6 12.1
 play go 73 12
 play foe ptero body
@@ -1155,7 +1151,6 @@ play draw c1 64 13.2 65.4 13.2
 play go 56 16
 play foe divider hinge
 play go 48.6 16
-play rub 59 9 67 12.2
 play draw 48.6 16.1 39.6 18.1
 play go 33 18
 level 56 The bell
@@ -1272,17 +1267,19 @@ level 62 Bigger
 len 56
 hair 34
 chase .55
+lock f
 g 0 0 56 0
 gate 48 0 9 f
-dots f 0 30 7.2 26 7.2 22 7.2
-dots f 0 22 7.2 22 4 22 .6
-dots f 0 30 7.2 35 7.2 40 7.2
-dots f 0 40 7.2 40 4 40 .6
+dots f 0 30 6 26 6 22 6
+dots f 0 22 6 22 4 22 .6
+dots f 0 30 6 35 6 40 6
+dots f 0 40 6 40 4 40 .6
 exit 31 0
+hint 1 trace 30 6 22 6 Draw it bigger
 play go 25 0
-play trace 30 7.2 22 7.2
-play trace 22 7.2 22 .6
+play trace 30 6 22 6
+play trace 22 6 22 .6
 play go 34 0
-play trace 30 7.2 40 7.2
-play trace 40 7.2 40 .6
+play trace 30 6 40 6
+play trace 40 6 40 .6
 play go 31 0
