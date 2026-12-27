@@ -201,7 +201,7 @@ def four(W): o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w = 
 def make(name, spec, height, headbig, wear, draw, rich):
     V = mh.morph(face.V0, spec); D = {}; old = draw.get('old', 0)
     for e, (u, x) in EXPR.items(): q = mh.morph(V, x) if x else V.copy(); D[e] = mh.pose(q, mh.unit_rots(u))[0] - V
-    base = mh.pose(V, mh.unit_rots({'@UpperLidClosed': .02 + .22 * old, '@LowerLidUp': .08 + .22 * old}))[0]; V = base
+    base = mh.pose(V, mh.unit_rots({'@UpperLidClosed': .02 - .12 * old, '@LowerLidUp': .08 - .02 * old}))[0]; V = base
     J = mh.joints(V); B = mh.SK['bones']; H = {b: J[B[HEAD[b]]['head']] for b in HEAD}; foot = V[BODY][:, 1].min(); s = height / (V[BODY][:, 1].max() - foot)
     hw = WM[:, BI['head']] + .5 * WM[:, BI['neck']]; b0 = H['neck'].copy(); V = b0 + (V - b0) * (1 + (headbig - 1) * hw[:, None]); H['head'] = b0 + (H['head'] - b0) * headbig
     for e in D: D[e] = D[e] * headbig
@@ -216,7 +216,7 @@ def make(name, spec, height, headbig, wear, draw, rich):
     parts.append(dict(slot=SKIN, P=P, T=tri(inv), W=WM[hid][key[:, 0]], n=99999, D=np.stack([D[e][hid][key[:, 0]] for e in D], 1), uv=key[:, 1:] / 8192., N=norms(V[hid], tri(hF))[key[:, 0]]))
     for g in ('l', 'r'):        # eyes: a ball, and the coloured part drawn on it
         e = V[np.unique(FG(f'helper-{g}-eye'))]; c = e.mean(0); r = np.ptp(e[:, 1]) / 2 * .985; n, m = 11, 14; t = np.linspace(.02, np.pi * .62, n); a = np.arange(m) * 2 * np.pi / m; gaze = np.array([(-1 if g == 'l' else 1) * .05, -.02, 1]); gaze /= np.linalg.norm(gaze); ux = np.cross([0, 1, 0], gaze); ux /= np.linalg.norm(ux); uy = np.cross(gaze, ux)
-        P = c + r * (np.cos(t)[:, None, None] * gaze + np.sin(t)[:, None, None] * (np.cos(a)[None, :, None] * ux + np.sin(a)[None, :, None] * uy)); F = np.array([(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n - 1) for j in range(m)]); P = P.reshape(-1, 3); tt = np.repeat(t, m); ink = np.where(tt < .56, np.where(tt < .27, .98, .80), .0) + 0 * tt; ink = np.maximum(ink, .30 * sm(.25, .9, (P[:, 1] - c[1]) / r)); parts.append(dict(slot=EYE, P=P, T=tri(F), W=np.repeat(one('head')[None], len(P), 0), n=99999, ink=ink, N=(P - c) / r))
+        P = c + r * (np.cos(t)[:, None, None] * gaze + np.sin(t)[:, None, None] * (np.cos(a)[None, :, None] * ux + np.sin(a)[None, :, None] * uy)); F = np.array([(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n - 1) for j in range(m)]); P = P.reshape(-1, 3); tt = np.repeat(t, m); ink = np.where(tt < .56, np.where(tt < .27, 1., .90), .0) + 0 * tt; ink = np.maximum(ink, .30 * sm(.25, .9, (P[:, 1] - c[1]) / r)); parts.append(dict(slot=EYE, P=P, T=tri(F), W=np.repeat(one('head')[None], len(P), 0), n=99999, ink=ink, N=(P - c) / r))
     # behind the lips it is dark, so that an open mouth is no hole through the head
     X = np.c_[H0[hid], np.ones(len(H0[hid]))]; k = WM[hid][:, BI['head']] > .5; M = np.linalg.lstsq(X[k], V[hid][k], rcond=None)[0]; n, m = 9, 16; t = np.linspace(.02, np.pi * .55, n); a = np.arange(m) * 2 * np.pi / m
     Q = np.stack([.25 * np.sin(t)[:, None] * np.cos(a), 6.43 + .17 * np.sin(t)[:, None] * np.sin(a), .72 + .12 * np.cos(t)[:, None] * np.ones(m)], 2).reshape(-1, 3); F = np.array([(i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n - 1) for j in range(m)]); add(PUPIL, np.c_[Q, np.ones(len(Q))] @ M, tri(F), np.repeat(one('head')[None], len(Q), 0))
