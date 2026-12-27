@@ -1,7 +1,8 @@
 """Turns recordings of people into assets/clips.bin. Usage: clips.py <folder with the .bvh files, data/NNN/NNN_MM.bvh> assets/clips.bin
 
 The recordings are from the Carnegie Mellon University motion capture database (mocap.cs.cmu.edu, free for any use), in the bvh form made
-by Bruce Hahne. Each clip keeps, thirty times a second and seen from the way the person faces on the whole: where the hips are, how
+by Bruce Hahne. Every file says it holds 120 moments a second, but some people were recorded at 60: played by the file they move at twice
+the speed anybody can, and their bodies come down with four times the pull of the earth. HALF names them. Each clip keeps, thirty times a second and seen from the way the person faces on the whole: where the hips are, how
 pelvis, chest and head are turned, which way both upper arms, elbows and forearms point as seen from the chest, and where the feet are.
 """
 import struct, sys
@@ -9,14 +10,16 @@ import numpy as np
 
 UNIT, FPS = .0564444, 30
 IDLE, READY, CHEER, RUNJOY, SULK, TRUDGE, KICK, LAUGH = range(8)
-# kind, recording, from, to (seconds); for a kick the moment it is about
+# Whose bodies fall at 30 metres a second squared and more, or whose laughing alone shakes them harder than gravity would let it.
+HALF = {'33', '34', '79', '80', '143'}
+# kind, recording, from, to (real seconds); for a kick the moment it is about
 CLIPS = [
     (IDLE, '40_10', 13, 26), (IDLE, '40_11', 15, 26), (IDLE, '137_28', 13, 25), (IDLE, '137_41', 6, 18), (IDLE, '113_21', 0, 11), (IDLE, '111_28', 2, 15), (IDLE, '137_19', 11, 22), (IDLE, '40_10', 30, 42),
     (READY, '140_06', 1, 11), (READY, '140_07', 0, 10), (READY, '140_06', 14, 24),
-    (CHEER, '79_69', .6, 5.9), (CHEER, '13_14', 9.4, 14.4), (CHEER, '14_17', 2.6, 8.8), (CHEER, '33_02', 4.9, 7.0), (CHEER, '80_43', .8, 7.0), (CHEER, '34_02', 0, 5.6), (CHEER, '142_09', .2, 3.4),
-    (LAUGH, '79_70', .7, 5.4), (LAUGH, '80_44', .9, 6.9), (LAUGH, '143_25', .5, 4.8),
-    (RUNJOY, '143_36', .6, 5.0), (RUNJOY, '142_09', 4, 11), (RUNJOY, '33_02', 0, 4.8), (RUNJOY, '104_12', .3, 3.3), (RUNJOY, '34_02', 5.6, 10.5),
-    (SULK, '79_71', .8, 8), (SULK, '79_74', .8, 7), (SULK, '79_72', .8, 7), (SULK, '142_15', 9, 16), (SULK, '105_13', 10, 16),
+    (CHEER, '79_69', 1.2, 11.8), (CHEER, '13_14', 9.4, 14.4), (CHEER, '14_17', 2.6, 8.8), (CHEER, '33_02', 9.8, 14), (CHEER, '80_43', 1.6, 14), (CHEER, '34_02', 0, 11.2), (CHEER, '142_09', .2, 3.4),
+    (LAUGH, '79_70', 1.4, 10.8), (LAUGH, '80_44', 1.8, 13.8), (LAUGH, '143_25', 1, 9.6),
+    (RUNJOY, '143_36', 1.2, 10), (RUNJOY, '142_09', 4, 11), (RUNJOY, '33_02', 0, 9.6), (RUNJOY, '104_12', .3, 3.3), (RUNJOY, '34_02', 11.2, 21),
+    (SULK, '79_71', 1.6, 16), (SULK, '79_74', 1.6, 14), (SULK, '79_72', 1.6, 14), (SULK, '142_15', 9, 16), (SULK, '105_13', 10, 16),
     (TRUDGE, '142_15', 18, 26), (TRUDGE, '91_13', 17, 23),
     (KICK, '10_01', 4.95, 0), (KICK, '10_02', 2.9, 0), (KICK, '10_03', 1.0, 0), (KICK, '10_05', 2.4, 0), (KICK, '11_01', 3.3, 0)]
 
@@ -70,6 +73,7 @@ def soft(v, n):
 
 def bake(folder, kind, name, a, b):
     P, R, ft = load(f"{folder}/data/{int(name.split('_')[0]):03d}/{name}.bvh"); N = len(P['Hips']); step = 1 / FPS
+    if name.split('_')[0] in HALF: ft *= 2
     toe = {s: P[s + 'ToeBase'] for s in ('Right', 'Left')}; hit = 0
     if kind == KICK:
         # The boot meets the ball when it is quickest, near the ground.
