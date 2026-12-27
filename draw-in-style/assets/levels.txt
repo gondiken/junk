@@ -94,11 +94,11 @@ play go 23 0
 play rub 15 .4 17.8 1 20.4 .3
 play go 26 0
 play go 29.4 0
-play draw 32.4 .8 35 1.5 37.4 1.2
+play draw 32.4 .8 37.7 1.3
 play go 42 .8
 play rub 32 .8 35 1.5 38 1
 play go 46.4 .8
-play draw 47.6 2.2 49.4 2.8
+play draw 47.6 1.9 49.6 2.8
 play go 53 3.4
 play rub 47.2 2.1 49.8 2.9
 play wait .5
@@ -157,7 +157,6 @@ len 88
 hair 9
 g 0 0 20 0
 g 28 0 44 0
-g 44 -.8 45 -.8
 g 54 0 64 0
 g 64 3.4 70 3.4
 g 70 0 88 0
@@ -180,6 +179,7 @@ play go 43.4 0
 play draw 43.6 .1 49 1.2 54.6 .1
 play till 53
 play foe sponge body
+play go 55.4 0
 play rub 43 .1 49 1.4 55 .1
 play go 60.6 0
 play draw 60.8 .1 64.4 3.6
@@ -189,7 +189,7 @@ play foe hound body
 play go 85 0
 level 16 Run
 len 118
-hair 12
+hair 15
 chase 5.1
 g 0 0 20 0
 g 26 0 38 0 42 1.4 48 1.4
@@ -227,3 +227,475 @@ block 53 -1 54 9
 exit 47 0
 boss mammoth 34 0 6 48
 hint 3 draw 13 .1 13.4 3.6 Draw a wall
+# ------------------------------------------------------------------ 2. Music: pink springs
+level 21 Bouncy pink
+len 88
+hair 3
+g 0 0 20 0
+g 20 3.4 28 3.4
+g 28 0 40 0
+ledge 43 3.2 47 3.2
+ledge 49.5 6.4 54 6.4
+g 57 0 88 0
+line 1 11 2.0 12 3.2 13 2.0 14 3.2 15 2.0
+green 24 9.0
+green 38.4 4.8
+green 51.8 11.4
+mark 30 0
+mark 59 0
+hint 7 rub 11 2.5 15 2.5 Rub pink
+hint 13.5 col 1 0 0 0 Pick pink
+hint 15 draw 17.4 .15 18.8 .15 Draw a spring
+play go 9 0
+play rub 11 1.8 12 3.2 13 2 14 3.2 15.2 2
+play wait .5
+play go 16 0
+play draw c1 17.6 .15 18.8 .15
+play go 22 3.4
+play rub 17.2 .1 19.2 .1
+play go 33 0
+play go 39 0
+play draw c1 40.6 .3 42 .3
+play go 45 3.2
+play rub 40.2 .3 42.4 .3
+play wait .4
+play go 45.4 3.2
+play draw c1 46.8 3.5 48 3.5
+play go 51.8 6.4
+play go 60 0
+play go 85 0
+level 22 Sinking notes
+len 96
+hair 3 2.5
+g 0 0 12 0
+note 14 .4 2.6 2.6
+note 18.2 .9 2.6 3
+note 22.4 1.4 2.6 3.4
+g 27 1.4 36 1.4
+g 36 1.4 42 1.4
+note 44.2 2.3 2.4 4
+note 48.2 4.9 2.6 5
+note 52.4 5.4 2.4 5
+g 56.5 6 64 6
+g 68 0 78 0
+note 80 1 2.4 3
+note 84 1 2.4 3
+g 87.4 0 96 0
+hound 74 0 69.5 77
+green 23.8 5.4
+green 53.6 9.6
+green 82.6 4.6
+mark 29 1.4
+mark 58 6
+play go 11.4 0
+play go 28.4 1.4
+play go 41.4 1.4
+play go 45.4 2.3
+play draw c1 45.8 2.6 47.2 2.6
+play go 49.6 4.9
+play go 53.6 5.4
+play go 59 6
+play go 63.4 6
+play go 69 0
+play foe hound body
+play go 77 0
+play go 89 0
+play go 93 0
+level 23 Tick, tock
+len 92
+hair 5 1.5
+g 0 0 24 0
+g 30.2 0 48 0
+g 48 4.6 56 4.6
+g 56 0 64 0
+g 71 0 92 0
+metro 21 0 2.6
+metro 44.6 0 2.4 .5
+metro 61.4 0 2.0
+hound 40 0 36 44
+green 28 5.6
+green 52 8.4
+green 69 6
+mark 36.4 0
+mark 58 0
+mark 77 0
+hint 11 tap 18.3 .5 18.3 .5 Wait here
+play go 18.3 0
+play till 30
+play go 38 0
+play foe hound body
+play go 42 0
+play foe metro bob
+play draw c1 45.6 1.2 46.8 1.2
+play go 51 4.6
+play go 58.7 0
+play till 70
+play go 89 0
+level 24 Angry birds of ink
+len 96
+hair 5 5
+g 0 0 22 0
+g 27 0 45 0
+g 45 3.4 52 3.4
+g 60 3.4 70 3.4
+g 70 0 96 0
+ptero 14 7
+ptero 38 7.4
+ptero 66 9.6
+hound 82 0 75 90
+green 25.4 5.6
+green 56 7.8
+green 88 5.2
+mark 33 0
+mark 62 3.4
+play go 10 0
+play draw c1 8.4 3 10 3.3 11.6 3
+play wait 2.6
+play go 13 0
+play foe ptero body
+play rub 8 3 10 3.4 12 3
+play go 19.6 0
+play draw c1 20.6 .2 22 -.8
+play tap 30.5 .3
+play till 26.9
+play go 33 0
+play foe ptero body
+play go 43 0
+play draw c1 43.2 .2 44.4 .2
+play go 51.4 3.4
+play draw 53.2 3.6 58 3.6
+play go 61 3.4
+play foe ptero body
+play go 72 0
+play foe hound body
+play go 93 0
+level 25 The fast song
+len 128
+hair 13 5
+chase 5.2
+g 0 0 16 0
+note 18 .4 2.6 3
+note 22.4 .8 2.6 3
+g 27 0 40 0
+g 40 3.4 46 3.4
+g 46 0 56 0
+g 64 0 76 0
+note 78 1 2.6 3
+note 82 1.6 2.6 3
+note 86 2.2 2.6 4
+g 91 2 99 2
+g 107 0 128 0
+hound 51 0 48 54
+hound 71 0 66 74
+green 23.7 5
+green 87.4 6.4
+green 103 4.4
+mark 29 0
+mark 66 0
+mark 92.6 2
+play go 15.4 0
+play go 28 0
+play go 36.4 0
+play draw c1 37.8 .2 39.4 .2
+play go 45.4 3.4
+play go 48 0
+play foe hound body
+play go 55.4 0
+play draw 55.4 .1 64.6 .1
+play go 65 0
+play foe hound body
+play go 75.4 0
+play go 92 2
+play go 98.4 2
+play draw 98.4 2.1 107.6 .1
+play go 125 0
+level 26 The tall staff
+len 60
+hair 4 2.5
+g 0 0 60 0
+block 0 -1 1 26
+block 59 -1 60 26
+ledge 22 3.2 28 3.2
+ledge 31 6.4 37 6.4
+ledge 22 9.6 28 9.6
+ledge 10 12.4 18 12.4
+ledge 21 15.6 34 15.6
+ledge 38 18.4 50 18.4
+exit 47 18.4
+ptero 27 13.6
+ptero 40 22
+hound 13 12.4 10.4 17.4
+crumb 25 9.7 2 1
+green 5 4.2
+green 34 11.6
+green 12 17
+mark 23 9.6
+mark 24 15.6
+play go 20.6 0
+play draw c1 20.4 .2 21.6 .2
+play go 25 3.2
+play go 27.4 3.2
+play draw c1 28.4 3.4 29.8 3.4
+play go 31.6 6.4
+play rub 28 3.4 30.4 3.4
+play wait .5
+play draw c1 28.4 6.6 30 6.6
+play go 24 9.6
+play go 22.6 9.6
+play wait .4
+play draw 21 10.2 18.6 11.6
+play foe hound body
+play go 15 12.4
+play go 17.4 12.4
+play draw c1 18.4 12.6 19.8 12.6
+play go 24 15.6
+play foe ptero body
+play go 33.4 15.6
+play draw 34 16 37.6 18
+play go 47 18.4
+level 27 The piano
+len 50
+hair 8 8
+g 0 0 50 0
+block 0 -1 1 9
+block 49 -1 50 9
+exit 43 0
+boss piano 32 0 6 44
+# ------------------------------------------------------------------ 3. Weather: blue rushes
+level 31 Blue wind
+len 104
+hair 4
+g 0 0 22 0
+g 34.5 0 48 0
+g 48 3 58 3
+g 70.4 3 84 3
+g 84 0 104 0
+line 2 12 2.6 13.2 1.9 14.4 2.6 15.6 1.9 16.8 2.6 18 1.9
+crumb 53 3.1 3 2
+green 28.6 5.4
+green 66 8.6
+green 89 6.4
+mark 38 0
+mark 76 3
+hint 8 rub 12 2.3 18 2.3 Rub blue
+hint 14.5 col 2 0 0 0 Pick blue
+hint 16 draw 18.4 .1 22.4 1.5 Draw a ramp
+play go 11 0
+play rub 11.8 2.6 13.2 1.8 14.4 2.7 15.6 1.8 16.8 2.7 18.2 1.8
+play wait .5
+play go 17.6 0
+play draw c2 18.4 .1 20 .3 22.4 1.8
+play go 39 0
+play go 45 0
+play draw 45 .1 48.4 3.1
+play go 53 3
+play draw c2 55.6 3.1 58.6 5.1
+play go 77 3
+play go 101 0
+level 32 Rain rubs out
+len 98
+hair 10.5 0 4
+g 0 0 18 0
+g 27 0 38 0
+g 50 0 60 0
+g 60 3.4 66 3.4
+g 66 0 74 0
+g 83 0 98 0
+cloud 22.5 6.4 19 26
+cloud 44 6.6 40 48
+cloud 78 6.6 74 83
+block 40.5 2.6 42.5 3
+sponge 55 0 52 58
+green 22.5 3.8
+green 41.5 5.4
+green 63 7.8
+mark 28.4 0
+mark 51.4 0
+mark 68 0
+hint 15 rub 21 6.4 24 6.4 Rub the cloud
+play go 15 0
+play foe cloud body
+play go 17.4 0
+play draw 17.4 .1 27.6 .1
+play go 29.4 0
+play rub 17 .1 28 .1
+play go 37.4 0
+play foe cloud body
+play draw 39.4 .5 44 .8 48.6 .5
+play go 51.4 0
+play foe sponge body
+play rub 39 .5 44 .8 49 .5
+play go 57.6 0
+play draw 57.6 .1 60.4 3.6
+play go 64 3.4
+play go 69 0
+play go 73.4 0
+play foe cloud body
+play rub 57 .1 60.8 3.8
+play wait .5
+play draw c2 73 .1 75.6 .8
+play go 85 0
+play go 95 0
+level 33 Up on the wind
+len 100
+hair 3 0 5
+g 0 0 14 0
+g 20 0 28.5 0
+ledge 34 7.6 41 7.6
+wind 28.7 0 33.4 11 0 34
+g 40 0 50 0
+g 62 4 72 4
+wind 50 0 62 10 6 27
+g 80 0 100 0
+wind 74 -1 80 9 -8 24
+ptero 45 8
+hound 67 4 63 71
+green 30.6 12
+green 56 9.8
+green 77 8.4
+mark 22 0
+mark 41.4 0
+crumb 65.5 4.1 3 2
+mark 64 4
+play go 13.4 0
+play draw c2 11.6 .1 12.6 .15 15.6 1.6
+play go 22.6 0
+play rub 11.2 .1 12.6 .15 16 1.7
+play wait .6
+play draw c2 27.2 .1 28.2 1.6
+play go 37.6 7.6
+play go 42 0
+play foe ptero body
+play go 47 0
+play draw c2 47.4 .1 50 1.3
+play go 64 4
+play foe hound body
+play go 69 4
+play draw c2 69.6 4.1 72.4 5
+play go 83 0
+play go 97 0
+level 34 Ferry and flood
+len 106
+hair 6 2 2
+g 0 0 14 0
+mover 17.5 .4 3 2 0 5
+mover 26.5 .4 3 2 0 5 2.5
+g 32.5 0 44 0
+mover 46.4 2 3 0 1.9 4
+g 51.4 4.4 60 4.4
+g 60 0 70 0
+mover 74 1 3 2.4 0 5
+mover 81.6 2 3 0 1.6 4
+g 86.6 0 106 0
+sponge 38 0 34 43
+cloud 65 6.6 62 68
+hound 97 0 92 101
+green 23 4.6
+green 47.9 8
+green 79 6.4
+mark 34 0
+mark 54 4.4
+mark 88.4 0
+play go 13.4 0
+play go 34.6 0
+play foe sponge body
+play go 43.4 0
+play go 54 4.4
+play go 62 0
+play go 69.4 0
+play go 87.6 0
+play foe hound body
+play go 103 0
+level 35 Storm front
+len 134
+hair 12 2 5
+chase 5.4
+g 0 0 18 0
+g 29 0 44 0
+g 44 3 50 3
+g 50 0 58 0
+g 68 1 78 1
+g 92 0 104 0
+g 111 0 134 0
+cloud 37 6.4 33 42
+wind 78 0 92 9 4 20
+hound 99 0 94 103
+green 24 5
+green 63 5.4
+green 85 7.6
+mark 32 0
+mark 70 1
+mark 94 0
+play go 13.6 0
+play draw c2 14 .1 15.4 .2 18.6 1.8
+play go 41 0
+play draw 41 .1 44.4 3.2
+play go 49.4 3
+play go 57.4 0
+play draw 57.4 .1 68.4 1.1
+play go 75 1
+play draw c2 75 1.1 78.4 2.4
+play go 94 0
+play foe hound body
+play go 103.4 0
+play draw 103.4 .1 111.4 .1
+play go 131 0
+level 36 The weather house
+len 72
+hair 8 2.4 3.4
+g 0 0 72 0
+block 0 -1 1 26
+block 71 -1 72 26
+ledge 16 3.4 24 3.4
+ledge 30 5 38 5
+block 44 5.6 52 6.2
+wind 53 5 60 15 0 33
+ledge 61 11 69 11
+ledge 38 13.6 50 13.6
+ledge 20 13.6 30 13.6
+exit 23 13.6
+cloud 34 11 31 37
+sponge 48 6.2 44.6 51.6
+ptero 55 15.6
+hound 44 13.6 39 49
+green 4 3
+green 34 8.8
+green 66 14.8
+mark 32 5
+mark 63 11
+play go 13.6 0
+play draw c1 14 .2 15.2 .2
+play go 20 3.4
+play go 23.4 3.4
+play draw 24.4 3.7 29.6 4.9
+play go 33 5
+play rub 29.8 5 24.2 3.6
+play wait .5
+play foe cloud body
+play go 37.4 5
+play draw 38.4 5.2 43.6 6.2
+play go 45.4 6.2
+play foe sponge body
+play rub 43.8 6.2 38.2 5.1
+play wait .5
+play go 50.4 6.2
+play draw c2 50.6 6.3 53.6 7.4
+play go 64 11
+play go 61.6 11
+play draw 60.4 11.4 50.4 13.6
+play go 48.6 13.6
+play rub 50.2 13.6 60.8 11.2
+play foe hound body
+play go 38.6 13.6
+play draw 37.6 13.8 30.4 13.8
+play go 23 13.6
+level 37 The whale
+len 62
+hair 8 0 8
+g 0 0 14 0
+g 23 0 39 0
+g 48 0 62 0
+block 0 -1 1 9
+block 61 -1 62 9
+exit 56 0
+boss whale 43 0 4 58

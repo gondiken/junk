@@ -25,5 +25,7 @@ public final class Path {
         part = best; return at;
     }
     public void shift(float dx, float dy) { for (int i = 0; i < n; i++) { x[i] += dx; y[i] += dy; } }
+    /** How far a swinging one will have moved in t seconds. */
+    public float swing(float now, float t) { return kind != MOVER ? 0 : (float) (Math.sin((now + t + at) * 6.2831853f / every) - Math.sin((now + at) * 6.2831853f / every)); }
     public boolean walk() { return !dead && n > 1; }
 }
