@@ -85,7 +85,7 @@ public final class App implements World.Ear {
 
     // ---- telling ---------------------------------------------------------------------------------------------------------------
     private List<Story.Shot> tale; private int shot; private float shotT; private Runnable then; private int stage = -1, backdrop = -1;
-    private void tell(List<Story.Shot> l, Runnable after) { if (l.isEmpty()) { after.run(); return; } tale = l; shot = 0; shotT = 0; then = after; if (l.get(0).stage != stage) stage(l.get(0).stage); sound.mood(save.gone() < 8 && l.size() % 2 == 1); go(TALE); }
+    void tell(List<Story.Shot> l, Runnable after) { if (l.isEmpty()) { after.run(); return; } tale = l; shot = 0; shotT = 0; then = after; if (l.get(0).stage != stage) stage(l.get(0).stage); sound.mood(save.gone() < 8 && l.size() % 2 == 1); go(TALE); }
     private void stage(int n) { if (stage == n) return; scene.leave(gl); stage = n; backdrop = -1; world = new World(Levels.make(n), new World.Kit()); scene.enter(world, part(n)); }
     private void turnPage() { shot++; shotT = 0; if (shot >= tale.size()) { Runnable r = then; tale = null; r.run(); return; } if (tale.get(shot).stage != stage) stage(tale.get(shot).stage); sound.on(100, 1, 0, 0); }
 
