@@ -11,7 +11,7 @@ final class Coach {
         {"0 w24 hold me still: he walks off", "0 t0 now, behind his back", "0 x and out again"},
         {"0 t1 let go here: I hide", "0 w34 hold: he walks past", "0 t0 now! He looks away", "0 x wait for a gap, then out"},
         {"1 d6 Mia can use the duct"},
-        {"1 t0 one for Mia", "0 t2 one for me. We go together"},
+        {"1 t0 one for Mia", "0 t1 one for me. We go together"},
         {"0 s drag the time: see who comes"},
     };
     private String[] steps; private final Job j; private final int tricks; private float t; private boolean on; private Solver solver; private Thread think; private float ideaT;
@@ -38,7 +38,7 @@ final class Coach {
             if (p.night.won() && !p.speaking()) { boolean all = p.night.at(p.night.end() + 1).stolen() == j.loots.size(); label(ui, pen, all ? "press GO!" : "press GO! or get the gold too", ui.w - 190 * u, p.panelY(ui) - 60 * u); } return;
         }
         // tricks met for the first time, one after the other, until the first line is drawn
-        int[] all = {Maker.NANA, Maker.HIP, Maker.DETECT, Maker.LOCKS, Maker.BELLY, Maker.HEAVY, Maker.TEA, Maker.TIMID, Maker.DEAF, Maker.TROLLEY, Maker.PHONE, Maker.LIFT, Maker.DOGS, Maker.DARK, Maker.CLOCK, Maker.CAMS, Maker.SWITCH, Maker.PLATE, Maker.LASER, Maker.DUCT, Maker.HIDE, Maker.SLEEP}; int n = 0; for (int q : all) if ((tricks & q) != 0) n++; int way = -1; for (int i = 0; i < j.cells; i++) if (j.exit[i]) { boolean from = false; for (int q : j.start) from |= q == i; if (!from) way = i; } if (way >= 0 && t < 4 && p.undos() < 1) { bubble(p, ui, r, pen, "one can get out here too", p.sc.X(way), p.sc.Y(way) + .85f, clock); return; } if (n == 0 || p.undos() > 1 || t > n * 3.4f * 3 || p.speaking()) return; int i = (int) (t / 3.4f) % n; for (int q : all) if ((tricks & q) != 0 && i-- == 0) { if (q == Maker.BELLY || q == Maker.SLEEP) { boolean left = false; for (int y = 0; y < j.keys.size(); y++) left |= p.night.at(p.night.end()).key(y) < 0; if (!left) return; } float[] o = spot(p, q); if (o != null) bubble(p, ui, r, pen, special(q), o[0], o[1], clock); return; }
+        int[] all = {Maker.NANA, Maker.HIP, Maker.DETECT, Maker.LOCKS, Maker.BELLY, Maker.HEAVY, Maker.TEA, Maker.TIMID, Maker.DEAF, Maker.TROLLEY, Maker.PHONE, Maker.LIFT, Maker.DOGS, Maker.DARK, Maker.CLOCK, Maker.CAMS, Maker.SWITCH, Maker.PLATE, Maker.LASER, Maker.DUCT, Maker.HIDE, Maker.SLEEP}; int n = 0; for (int q : all) if ((tricks & q) != 0) n++; int way = -1; for (int i = 0; i < j.cells; i++) if (j.exit[i]) { boolean from = false; for (int q : j.start) from |= q == i; if (!from) way = i; } if (way >= 0 && t < 4 && p.undos() < 1) { bubble(p, ui, r, pen, "one can get out here too", p.sc.X(way), p.sc.Y(way) + .85f, clock); return; } if (n == 0 || p.undos() > 1 || t > n * 3.4f * 3 || p.speaking()) return; int i = (int) (t / 3.4f) % n; for (int q : all) if ((tricks & q) != 0 && i-- == 0) { if (q == Maker.BELLY || q == Maker.SLEEP || q == Maker.LOCKS && j.keys.size() > 0) { boolean left = false; for (int y = 0; y < j.keys.size(); y++) left |= p.night.at(p.night.end()).key(y) < 0; if (!left) return; } float[] o = spot(p, q); if (o != null) bubble(p, ui, r, pen, special(q), o[0], o[1], clock); return; }
     }
     private int exit() { for (int i = 0; i < j.cells; i++) if (j.exit[i]) return i; return 0; }
     private float[] way(Play p, int k, int from, int to, Xray r, State e) { int[] w = Path.find(j, e, k, from, to, new int[1]); if (w == null || w.length == 0) return null; float[] o = new float[w.length * 2 + 2]; for (int i = 0; i <= w.length; i++) { int n = i == 0 ? from : w[i - 1], f = n % j.cells; float x = p.sc.X(f), y = p.sc.Y(f) + (n >= j.cells ? 1.95f : .8f); o[i * 2] = r.sx(x, y, 0); o[i * 2 + 1] = r.sy(x, y, 0); } return o; }
@@ -80,6 +80,7 @@ final class Coach {
     }
     boolean asking() { return asking; }
     private void hint(Play p, Ui ui, Xray r, Pen pen, float clock) {
+        if (p.speaking()) return;
         Step s = shown; Plan q = best[s.k]; float u = ui.u; float[] w = new float[(s.to - s.from) * 2 + 4]; int n = 0, at = s.from == 0 ? j.start[s.k] : -1; for (int i = 0; i < s.from; i++) if (q.op[i] == Plan.GO) at = q.arg[i]; if (at < 0) at = j.start[s.k]; w[n++] = X(p, r, at); w[n++] = Y(p, r, at); float lx = 0, ly = 0; int waits = 0, wc = at; float[] ws = new float[60]; int wn = 0;
         for (int i = s.from; i < s.to; i++) { if (q.op[i] == Plan.GO) { if (waits >= 4 && wn < 57) { ws[wn++] = X(p, r, at); ws[wn++] = Y(p, r, at); ws[wn++] = waits / 4f; } waits = 0; at = q.arg[i]; w[n++] = X(p, r, at); w[n++] = Y(p, r, at); } else if (q.op[i] == Plan.WAIT) waits += q.arg[i]; } if (waits >= 4 && s.arg >= 0 && wn < 57) { ws[wn++] = X(p, r, at); ws[wn++] = Y(p, r, at); ws[wn++] = waits / 4f; }
         w = java.util.Arrays.copyOf(w, n); pen.ink(Ui.INKS[j.crew[s.k]], .85f); if (n >= 4) { dash(pen, w, u); float[] o = along(w, clock * .35f % 1); pen.dot(o[0], o[1], 15 * u); }

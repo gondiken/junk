@@ -118,7 +118,7 @@ public final class App implements Play.Host {
         float u = ui.u, W = w, top = ui.top; int n = save.next(levels.count()), all = levels.count(); boolean fin = save.done(0, all) == all;
         if (page == HOME || page == WAIT) {
             float foot = ui.h - ui.foot, a = foot - 770 * u; view(3.25f, top, a, -.42f); ray.begin(); stage.home(ray, dt, 0); boolean eo = endlessOpen(); Job.Loot look = null; int hs = levels.house(n);
-            if (page == HOME) { icon(kit.loot(LOOTS[hs]), W - 190 * u, a + 215 * u, hs == 3 || hs == 4 ? 190 : 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 436 * u, 300); }
+            if (page == HOME) { int[] lk = lookOf(n); icon(kit.loot(lk[0]), W - 190 * u, a + 215 * u, lk[1] == 1 ? 190 : 330); icon(kit.shutterIcon(), 108 * u, a + 440 * u, 82); icon(kit.camera, W / 2 + 105 * u, a + 436 * u, 300); }
             ray.end(); pen.ink(Pen.RED, 1).text("in Style", ray.sx(.62f, .0f, 0), ray.sy(.62f, -.20f, 0), 150 * u, .5f, -.10f); float m = 34 * u, half = (W - m * 3) / 2;
             if (page == WAIT) { ui.band(a, ui.h); bright("Mr. Sterling is buying", W / 2, a + 260 * u, 64, .5f); bright("another house" + "...".substring(0, 1 + (int) (age * 2) % 3), W / 2, a + 340 * u, 64, .5f); ui.spot(BACK, 0, a + 500 * u, W, 200 * u); bright("back", W / 2, a + 600 * u, 56, .5f); return; }
             band4(a, new float[]{m, a + 26 * u, W - m * 2, 238 * u}, a + 280 * u); band4(a + 280 * u, new float[]{m, a + 298 * u, half, 212 * u, m * 2 + half, a + 298 * u, half, 212 * u}, a + 526 * u); band4(a + 526 * u, new float[]{m, a + 544 * u, half, 130 * u, m * 2 + half, a + 544 * u, half, 130 * u}, ui.h); ui.holes(a + 6 * u, .16f); ui.holes(foot - 34 * u, .16f);
