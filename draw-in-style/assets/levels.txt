@@ -827,11 +827,9 @@ mark 35 0
 mark 69 0
 mark 88 3.4
 hint 6 draw 26.6 1.2 29.6 1.2 Lure it off
-play go 7 0
-play draw c3 27 1.2 30 1.2
-play wait 7
+play go 10 0
+play foe sponge body
 play go 25.4 0
-play rub 26.8 1.2 30.2 1.2
 play draw 25.4 .1 33.6 .1
 play go 36 0
 play rub 25 .1 34 .1
