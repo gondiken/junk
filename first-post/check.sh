@@ -13,8 +13,10 @@ run far.game.Checks sound
 run far.audio.Band
 # Nothing goes through anybody, headers are fought for, and few go in from afar.
 run far.desktop.Duel
-run far.desktop.Limbs 0 80
-run far.desktop.Shoves 0 80
+run far.desktop.Limbs 0 120
+run far.desktop.Shoves 0 120
+# Every pass reaches the player it was meant for, and no ball bends in a way the foot that struck it could not.
+P=""; for p in 0 1 2 3; do run far.desktop.Passes $p 4 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # No joint more than 15 degrees past its end, no limb through the body, no ball played by somebody who is not there.
 P=""; for p in 0 1 2 3; do run -Dper=15 far.desktop.Bones $p 4 1 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # Lines drawn by a shaky finger, and two fingers on the view.
@@ -24,7 +26,7 @@ run far.game.Checks hand 1200 700
 for s in "540 1170" "540 960" "600 800" "1200 700"; do
   echo "Screen $s"
   P=""
-  for r in "0 20" "20 40" "40 60" "60 80"; do run far.game.Checks touch $s $r & P="$P $!"; done
+  for r in "0 30" "30 60" "60 90" "90 120"; do run far.game.Checks touch $s $r & P="$P $!"; done
   for p in $P; do wait "$p"; done
 done
 run far.desktop.Tour build/end.png 200 430 monkey:1:400 still

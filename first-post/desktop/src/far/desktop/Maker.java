@@ -341,15 +341,20 @@ final class Maker {
         {SWITCH, OVERLAP, THROUGH, CROSS, COUNTER, CORNER, THIRD, FREE, WEAVE, CUTBACK, LAYOFF, SWITCH},
         {WEAVE, CUTBACK, FREE, DECOY, CORNER, SWITCH, OVERLAP, CROSS, BREAK, WEAVE, FREE, THIRD},
         {CORNER, BREAK, THROUGH, WEAVE, CROSS, FREE, SWITCH, THIRD, OVERLAP, CORNER, COUNTER, LAYOFF},
-        {THIRD, WEAVE, FREE, SWITCH, CORNER, BREAK, CROSS, OVERLAP, WEAVE, FREE, CROSS, WEAVE}};
+        {THIRD, WEAVE, FREE, SWITCH, CORNER, BREAK, CROSS, OVERLAP, WEAVE, FREE, CROSS, WEAVE},
+        {CROSS, COUNTER, OVERLAP, CORNER, THROUGH, SWITCH, CUTBACK, FREE, LAYOFF, CROSS, OVERLAP, BREAK},
+        {SWITCH, CROSS, THIRD, FREE, CUTBACK, WEAVE, CORNER, DECOY, CROSS, SWITCH, CORNER, THIRD},
+        {OVERLAP, BREAK, CROSS, LAYOFF, CORNER, THROUGH, SWITCH, WEAVE, FREE, CUTBACK, CROSS, WEAVE},
+        {CROSS, THIRD, CORNER, SWITCH, WEAVE, FREE, OVERLAP, CROSS, BREAK, CORNER, OVERLAP, CROSS}};
 
     /** What the last third of the extra moves is about: the wings, mostly. */
     static final int[] MORE = {CROSS, SWITCH, GIVE, CUTBACK, CORNER, OVERLAP, CROSS, FREE, COUNTER, CROSS, THROUGH, SWITCH, CORNER, OVERLAP, CROSS, CUTBACK};
 
     public static void main(String[] a) throws Exception {
         final List<Object[]> jobs = new ArrayList<Object[]>();
-        for (int i = 0; i < 8; i++) for (int l = 0; l < 12; l++) {
-            float at = (i * 10 + Math.min(l, 9)) / 79f, hard = at * (0.9f + (l % 3 == 1 ? -0.12f : 0.1f));
+        for (int i = 0; i < PLAN.length; i++) for (int l = 0; l < 12; l++) {
+            // The second round of the post begins gently again, and ends as hard as the first.
+            float at = i < 8 ? (i * 10 + Math.min(l, 9)) / 79f : 0.5f + 0.5f * ((i - 8) * 10 + Math.min(l, 9)) / 39f, hard = at * (0.9f + (l % 3 == 1 ? -0.12f : 0.1f));
             jobs.add(new Object[]{"I " + i + " " + Math.min(l, 9) + " " + Math.max(0, l - 9), PLAN[i][l], Math.min(1, hard), 0.98f - 0.46f * at, 1000L + i * 100 + l});
         }
         for (int t = 0; t < 3; t++) for (int i = 0; i < 48; i++)

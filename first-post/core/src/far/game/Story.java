@@ -21,7 +21,15 @@ final class Story {
         {"Boots by the stove", "Hollowfrost clears its pitch by asking everyone to walk to the match the long way round. Someone has built a goalkeeper out of snow and it has not conceded.",
             "Aksel wrote the letter. He says so quite simply, and will not tell you what is in it. \"It isn't addressed to me.\""},
         {"The last stop", "Lastlight is where the mail route ends. The lamps are lit, and along the rail stand people you know: Bram, Ishka, Teodor, Nell, Sunniva, Aksel.",
-            "\"Ten of us,\" says Odile, tying up the Marigold and pulling on a very old pair of boots. \"We seem to be a player short.\""}};
+            "\"Ten of us,\" says Odile, tying up the Marigold and pulling on a very old pair of boots. \"We seem to be a player short.\""},
+        {"Next week", "Next week turns out to have a letter in it. News travels by mailboat, and past the end of the old route there are places that never got to play Postcard FC at all.",
+            "Red Arches is the first. \"We've been practising for thirty years,\" says Tamsin from the top of a ladder. \"No hurry. But do hurry.\""},
+        {"Mind the blossom", "At Petal Bay the trees drop so much pink on the pitch that they sweep the lines free with a broom before every match. Old Hisae has a lantern lit for each guest. There are eleven.",
+            "\"In my day somebody always wrote first,\" Hisae says, \"and only then turned up. You did it the other way round. I like that.\""},
+        {"Look up", "Tall Timber keeps its houses in the trees, so the crowd is overhead. They lower tea in a basket and advice in a louder voice.",
+            "Bo, eight years old, wants to know who stands at the far post these days. Ten people point at you. Bo thinks about it and says, \"I could do that.\""},
+        {"The big wheel", "Fairweather is all tents, and from the top of the wheel you can see every island you have played on, with the Marigold's wake drawn between them like string.",
+            "Bo has come along in the mail sack, officially as a parcel. \"I'm only watching,\" says Bo, and puts on boots."}};
 
     static final String[] LEAVE = {
         "Marrow Quay waves you off with a bag of oranges. Nobody there knew the handwriting, but the harbour master knew the postmark: Thistledown.",
@@ -31,7 +39,11 @@ final class Story {
         "Nell lends you the photograph. On the back is a list of ten names and a blank line, ruled very straight.",
         "Sunniva packs lemons around the envelope to keep it flat. \"Hollowfrost next. Take a scarf. Take two.\"",
         "Aksel stamps the envelope at last, thirty years late. \"First class,\" he says. \"It ought to get there now.\"",
-        "You open it in the lamplight. It says: \"Good, you made it. We kept you a place. Same time next week?\" Outside, someone is already putting the nets back up."};
+        "You open it in the lamplight. It says: \"Good, you made it. We kept you a place. Same time next week?\" Outside, someone is already putting the nets back up.",
+        "Tamsin hands over a jar of red dust. \"For the photograph,\" she says. The photograph has eleven people in it now, and one of them is you.",
+        "Hisae gives you the eleventh lantern to take aboard. That night the whole crossing smells of cherry wood.",
+        "They let Bo down in the tea basket to say goodbye. The basket goes back up empty. Nobody notices until the boat is well out.",
+        "On the last evening you take a clean envelope and write on the front: To whoever is standing at the far post. You leave the gap in the line-up where it always was. Bo is already in it."};
 
     static final String[][] MOVES = {
         {"Clear morning", "Past the harbour wall", "Two for the ferry", "Low tide", "Pass the salt", "Between the crates", "Over the lobster pots", "Change at the quay", "Gangway", "Harbour Cup"},
@@ -41,7 +53,11 @@ final class Story {
         {"Stepping stones", "Eel", "Puddle", "Umbrella up", "Ahead of the rain", "Reeds at the corner", "Two dry planks", "Low cloud", "The long way over", "Fenland Plate"},
         {"Refraction", "Back from the glass", "Lemon curl", "Cut and return", "Hothouse corner", "Window to window", "Light gets in", "Clear pane", "Across the lagoon", "Glass Slipper"},
         {"Icicle", "Sledge", "Thin ice", "Four pairs of mittens", "Snow on the bar", "Over the drift", "Lamp to lamp", "Out and in", "The long night", "Midwinter Bell"},
-        {"First lamp", "Second lamp", "Round the lighthouse", "Beam", "Tide turning", "Last ferry", "One clear look", "Somebody at the far post", "All of us", "The unplayed match"}};
+        {"First lamp", "Second lamp", "Round the lighthouse", "Beam", "Tide turning", "Last ferry", "One clear look", "Somebody at the far post", "All of us", "The unplayed match"},
+        {"Thirty years' practice", "Under the arch", "Ladder", "Dust devil", "Shade at noon", "Flat top", "Prickly", "Echo", "Long shadow", "Sandstone Jug"},
+        {"First petal", "Over the bridge", "Eleven lanterns", "Slow pond", "Sweep the lines", "Two roofs", "Paper door", "Upwind", "Branch to branch", "Blossom Bowl"},
+        {"Tea in a basket", "Knot", "Between the roots", "Rope bridge", "Advice from above", "Woodpecker", "Ring by ring", "Swing", "Knock on wood", "Old Oak Spoon"},
+        {"All the way round", "Striped tent", "One more go", "Balloon", "Helter-skelter", "Candyfloss", "Brass band", "Lights on the wheel", "The parcel", "To whoever comes next"}};
 
     static final String[] TIERS = {"Gentle", "Steady", "Brisk"};
     static final String[] TIER_NOTES = {"Slow defenders and roomy goals.", "A little thought before each touch.", "Quick keepers, narrow gaps."};

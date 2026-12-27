@@ -2,15 +2,17 @@
 
 Called First Post up to version 1.7, Postcard FC in 1.8 and Football by Mail in 1.9; the folder, the app id and the signing key kept their names so that updates still install.
 
-An Android football game about the last touch before the goal, and the two before that. You carry the mail between eight islands
+An Android football game about the last touch before the goal, and the two before that. You carry the mail between twelve islands
 and play for each island's team. Draw a line from the ball and it follows it; your players run and pass by themselves until the move needs you.
 Pinch to look closer or wider, move two fingers together to move the view, slide one finger in a circle to turn it round the ball.
 
-- 80 story moves on eight islands, plus 144 free-play moves in three strengths.
+- 120 story moves on twelve islands, plus 144 free-play moves in three strengths. Any goal can be watched again.
+- The whole field is there, though every move attacks one goal: the other end (`Island.build2`, `Play.behind`) is only drawn while it is in the picture.
 - The world waits while you draw. Lost balls are taken back for free, as often as you like.
 - No timers, payments, adverts, missions, chance or network. Kits, boots, balls and ribbons come at fixed numbers of stamps.
 - The look: a line-engraved postage stamp, printed live by `core/src/far/gfx/Shaders.java`. Each island has three inks (line, tint and
-  one spot colour); only the players, the ball and your ribbon are in full colour.
+  one spot colour); only the players, the ball and your ribbon are in full colour. Lines belong to scenery, sky and shadows; the grass behind the players has few and
+  faint ones, so that long play is easy on the eyes.
 - The ball obeys gravity, drag, spin, turf and posts (`core/src/far/sim/Ball.java`); the line shown while drawing is the path it will take.
 
 - A lost ball is not the end: defenders clear it when they are pressed and pass it when they are not, keepers punt or throw it out, and when it
@@ -50,6 +52,7 @@ key is not in this repository.
   - `far.desktop.Maker` designs the moves in `assets/moves.txt` and proves that each can be finished,
   - `far.desktop.Scene` lays a whole move out as pictures, `far.desktop.Dive` follows one player of it closely, `far.desktop.Limbs` looks through every move for sliding feet and jerks,
     `far.desktop.Shoves` for limbs that go through somebody else, `far.desktop.Bones` for joints past their end and balls played by nobody, `far.desktop.Duel` counts balls that pass through people, headers won and goals by distance,
+    `far.desktop.Passes` draws passes as a finger would and fails when the player a pass was promised to does not play it, or when a ball bends in a way the foot that struck it could not,
     `far.audio.Band [folder]` checks the songs and writes them out to listen to,
   - `far.game.IconArt android/res preview.png` draws the icon, `far.desktop.Letters` bakes the typeface.
 - A pass with more bow than grass allows, or one swung in from the wing, is lifted and curls (`Field.cross`). A ball in the air near goal

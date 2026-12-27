@@ -291,8 +291,8 @@ public final class Sound {
     // ---- The band ----------------------------------------------------------------------------------------------
 
     /** Key in semitones from A, and beats a minute under a match, for each island. */
-    private static final int[] KEY = {-2, 0, -5, 3, -4, 5, -7, -2};
-    private static final float[] PACE = {112, 108, 120, 118, 106, 124, 110, 104};
+    private static final int[] KEY = {-2, 0, -5, 3, -4, 5, -7, -2, 2, 4, -3, 0};
+    private static final float[] PACE = {112, 108, 120, 118, 106, 124, 110, 104, 122, 110, 114, 126};
 
     /** Where the music is: with the whole band in the menus, with only drums under a match, and with the band again for a goal. */
     public static final int MENU = 0, MATCH = 1, PARTY = 2;

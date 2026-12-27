@@ -63,7 +63,9 @@ public final class Touch {
             if (side != strong) cost += k.shot ? 0.26f : 0.17f;
             // Out to the right and back to the left is the inside of a right foot, or the outside of a left one.
             float want = bend * side, on = heel || p[0] == 0 ? 0 : p[0] > 0 ? 1 : -1;
-            cost += Math.abs(want) * (on == 0 ? 0.35f : on * want < 0 ? 0.80f : Math.abs(p[0]) > 70 ? 0.22f : 0);
+            cost += Math.abs(want) * (on == 0 ? 0.35f : on * want < 0 ? 0.80f : on < 0 ? 0.34f : Math.abs(p[0]) > 70 ? 0.22f : 0);
+            // And no foot can do the opposite: a ball that clearly bends is struck off its middle, on the side that turns it that way.
+            if (Math.abs(want) > 0.18f && on * want <= 0) cost += 3 + Math.abs(want) + (on * want < 0 ? 1 : 0);
             if (ballY > 0.3f) cost += heel ? 1.5f : p[0] < -30 ? 0.4f : 0;
             // Everybody has favourites.
             cost += 0.07f * odd(hint * 7.3f + p[0] * 0.13f + side);

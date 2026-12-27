@@ -94,6 +94,11 @@ public final class Tour {
                 }
                 // kick:x:z or kick:x:height:1 for a shot, then stills at an interval in seconds and how many.
                 case "kick": far.game.Checks.kick(o.app, f[1], f[2], f[3] > 0); for (int k = 0; k < f[5]; k++) { o.run(f[4]); o.still(); } break;
+                case "level": far.game.Checks.level(o.app, (int) f[1]); break;
+                // stamps:how many:which menu
+                case "stamps": far.game.Checks.stamps(o.app, (int) f[1], (int) f[2]); break;
+                // look:x:z:yaw:pitch:height puts the camera somewhere.
+                case "look": far.game.Checks.look(o.app, f); break;
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
                 case "saved": System.out.println(o.stored); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;
