@@ -8,7 +8,7 @@ final class Coach {
     /** The steps of the taught jobs: who, where to (t thing, n room, x way out, w wait, f face), words. */
     private static final String[][] LESSON = {
         {"0 t0 drag me to the teddy", "0 x back to the van"},
-        {"0 w18 hold me still: he walks off", "0 t0 now, behind his back", "0 x and out again"},
+        {"0 w24 hold me still: he walks off", "0 t0 now, behind his back", "0 x and out again"},
         {"0 t1 let go here: I hide", "0 w34 hold: he walks past", "0 t0 now! He looks away", "0 x wait for a gap, then out"},
         {"1 d6 Mia can use the duct"},
         {"1 t0 one for Mia", "0 t2 one for me. We go together"},
