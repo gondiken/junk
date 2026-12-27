@@ -1,0 +1,105 @@
+SOUNDS OF ALL ASHORE
+
+The songs were written for this game (art/songs.py) and recorded note by note with real instruments:
+
+- violins, cellos, French horn, trombone, timpani and orchestral drum from "VSCO 2 Community Edition" by Versilian Studios (public domain, CC0 1.0,
+  https://github.com/sgossner/VSCO-2-CE), taken from the npm packages @minicut/music-samples-1 and @minicut/music-samples-2 1.0.0;
+- solo cello, solo violin, contrabass, piano, nylon guitar, harp, flute and bassoon from "tonejs-instruments" by Nicholaus P. Brosowsky
+  (https://github.com/nbrosowsky/tonejs-instruments), whose samples come from public domain sources and are under the licence Creative Commons
+  Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/), taken from the npm packages tonejs-instrument-*-mp3. Notes were tuned, shaped, filtered and mixed;
+- small drums and cymbals from earshot, below.
+
+The songs are read by "Concentus" 1.0.2 (lib/, https://github.com/jaredmdobson/concentus, after https://github.com/lostromb/concentus), an Opus decoder in
+Java by Logan Stromberg, published by Jared Dobson, from the work of Xiph.Org, Skype, CSIRO, Microsoft and others; its licence is in lib/.
+
+The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
+package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
+
+Used: ball-bounce, bear-growl, break-crate, break-rock, bubble-rise, chain-rattle, clave-click, click-thock, cloth-flag, cloth-tear, crackle-vinyl, door-creak, drain-gurgle, drip-bloop, elephant-trumpet, fall-sub, fire-whoosh, gate-metal, glass-clink, glass-tap, hammer-drop, hit-metal, hit-punch, impact-deep, impact-metal, impact-punch, impact-slam, jump-spring, knock-hollow, knock-wood, knuckles-crack, land-dirt, land-heavy, land-wood, leather-grab, match-light, note-church_bell, note-felt_piano, note-harp, note-singing_bowl, pluck-kalimba_ring, pluck-kalimba_soft, rumble-quake, scream-person, shine-sweep, ship_horn-blast, splash-big, splash-plunge, splash-small, step-floorboard, step-metal, step-mud, step-powder, step-snow, step-stone, step-wood, stream-river, swing-creak, swing-heavy, swipe-cloth, swipe-paper, swish-flick, swish-soft, swish-stick, switch-industrial, tap-soft, thump-soft, timpani-hit, trap-snap, underwater-deep, waves-pebbles, waves-rocks, waves-sand, whip-crack, whip-swish, whoosh-cloth, whoosh-rope, whoosh_big-deep, zap-laser
+
+Recordings behind them:
+- "Wood Knock" by Mrguff (CC0 1.0), <https://freesound.org/people/Mrguff/sounds/369710> -> knock-hollow
+- "Apartment door, closing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-3-s2423.html> -> impact-slam
+- "Apartment door, closing #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/apartment-door-closing-4-s2424.html> -> impact-slam
+- "Industrial switch #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-1-s3061.html> -> switch-industrial
+- "Industrial switch #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-2-s3062.html> -> switch-industrial
+- "Industrial Switch #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/industrial-switch-3-s3063.html> -> switch-industrial
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> clave-click, note-harp, thump-soft, timpani-hit
+- "bdrum_f_1.wav" by vsco (CC0 1.0), <https://github.com/sgossner/VSCO-2-CE> -> note-felt_piano
+- "Small Explosion (by lorenzgillner)" by lorenzgillner (CC0 1.0), <https://freesound.org/people/lorenzgillner/sounds/271979> -> fall-sub
+- "rpg-audio/dropLeather" by Kenney (kenney.nl) (CC0 1.0), <https://kenney.nl/assets/rpg-audio> -> door-creak, impact-slam, leather-grab
+- "Bag Drop Soft Surface 2" by BenjaminNelan (CC0 1.0), <https://freesound.org/people/BenjaminNelan/sounds/584441> -> impact-slam
+- "Canvas bag on floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/canvas-bag-on-floor-s0576.html> -> impact-slam
+- Big Rusty Drums by Karoryfer Samples (CC0 1.0), <https://github.com/sfzinstruments/karoryfer.big-rusty-drums> -> fall-sub, thump-soft
+- "Flag #6" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-6-s1792.html> -> cloth-flag, whoosh-cloth
+- "Flag #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-4-s1790.html> -> cloth-flag, whoosh-cloth
+- "Flag #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/flag-2-s1788.html> -> cloth-flag, whoosh-cloth
+- "Freezer closure" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/freezer-closure-s0446.html> -> impact-slam
+- "Door closures" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/door-closures-s0545.html> -> impact-slam
+- "Whoosh #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-4-s1796.html> -> whoosh-rope
+- "Whoosh #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whoosh-3-s1795.html> -> whoosh-rope
+- "Fire.ogg (by egomassive)" by egomassive (CC0 1.0), <https://freesound.org/people/egomassive/sounds/536783> -> fire-whoosh
+- "ESE - WHOOSH - CALM - Fire Flame.wav (by EpicSoundEffects)" by EpicSoundEffects (CC0 1.0), <https://freesound.org/people/EpicSoundEffects/sounds/475879> -> fire-whoosh
+- "red whoosh gladiator 04.wav (by martian)" by martian (CC0 1.0), <https://freesound.org/people/martian/sounds/178886> -> fire-whoosh
+- "swish whip.wav (by blukotek)" by blukotek (CC0 1.0), <https://freesound.org/people/blukotek/sounds/254871> -> whip-swish
+- "Match #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/match-s0004.html> -> match-light
+- "Man Footsteps on the Wooden Floor" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/man-footsteps-on-the-wooden-floor-s0165.html> -> step-floorboard
+- "feet (slipper on floor)" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/feet-slipper-on-floor-s0373.html> -> step-floorboard
+- "Cloth" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/cloth-s0013.html> -> cloth-tear
+- "Footstep in the Snow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html> -> step-powder
+- "Creaking Door #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/creaking-door-2-s3205.html> -> door-creak
+- "Creaking Door #8" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/creaking-door-8-s3211.html> -> door-creak
+- "Balloon against wall #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/balloon-against-wall-2-s1826.html> -> ball-bounce
+- "Tiny Splash (by dslrguide)" by dslrguide (CC0 1.0), <https://freesound.org/people/dslrguide/sounds/321490> -> splash-plunge
+- "Splash-eau-goudron1.wav (by rombart)" by rombart (CC0 1.0), <https://freesound.org/people/rombart/sounds/186748> -> splash-plunge
+- "Medium chain #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-2-s0361.html> -> chain-rattle
+- "Medium Chain #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/medium-chain-1-s0360.html> -> chain-rattle
+- "Small chain #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-chain-3-s0357.html> -> chain-rattle
+- "Metal barrier: Closure #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-closure-1-s2358.html> -> gate-metal
+- "Metal barrier: Opening #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/grinding-metal-barrier-opening-3-s2357.html> -> gate-metal
+- "Hammer fall on concrete" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/hammer-fall-on-concrete-s1108.html> -> hammer-drop
+- "Steps in the Mud" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/steps-in-the-mud-s0495.html> -> step-mud
+- "Knuckle Cracking.wav" by suspensiondigital (CC0 1.0), <https://freesound.org/people/suspensiondigital/sounds/389709/> -> knuckles-crack
+- "knuckles cracking.wav" by Reitanna (CC0 1.0), <https://freesound.org/people/Reitanna/sounds/217656/> -> knuckles-crack
+- "Foghorn *4 BLASTS*" by SoundsExciting (CC0 1.0), <https://freesound.org/people/SoundsExciting/sounds/543897/> -> ship_horn-blast
+- "Ship Horn - Fog Horn - Cruise Ship Grand Princess" by coalcon (CC0 1.0), <https://freesound.org/people/coalcon/sounds/636075/> -> ship_horn-blast
+- "Trap" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/trap-s1234.html> -> trap-snap
+- "Draining a bathtub" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/draining-a-bathtub-s0439.html> -> drain-gurgle
+- "Gurgling sink #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/gurgling-sink-1-s1026.html> -> drain-gurgle
+- "Swing, very loaded" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/swing-very-loaded-s1093.html> -> swing-creak
+- "Bear Angry Growl" by celldroid (CC0 1.0), <https://freesound.org/people/celldroid/sounds/763026/> -> bear-growl
+- "Glass Tap 2" by CJspellsfish (CC0 1.0), <https://freesound.org/people/CJspellsfish/sounds/668383> -> glass-tap
+- "Elephant scream.wav" by Jasher70 (CC0 1.0), <https://freesound.org/people/Jasher70/sounds/139052/> -> elephant-trumpet
+- "Elephant Trumpets Growls.flac" by D.jones (CC0 1.0), <https://freesound.org/people/D.jones/sounds/527845/> -> elephant-trumpet
+- "Woman scream.wav" by Vidrik (CC0 1.0), <https://freesound.org/people/Vidrik/sounds/384213/> -> scream-person
+- "Sea of the beach of Dellec #3" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/sea-of-the-beach-of-dellec-3-s2566.html> -> waves-pebbles
+- "Sea of the beach of Dellec #4" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/sea-of-the-beach-of-dellec-4-s2567.html> -> waves-rocks
+- "Underwater" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/underwater-s3430.html> -> underwater-deep
+- "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html> -> waves-sand
+- "Whip crack #4" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-4-s2952.html> -> whip-crack
+- "Whip crack #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/whip-crack-3-s2951.html> -> whip-crack
+- "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html> -> land-dirt
+- "Jumping on wooden pontoon #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-1-s1841.html> -> land-wood
+- "Jumping on wooden pontoon #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/jumping-on-wooden-pontoon-2-s1842.html> -> land-wood
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
