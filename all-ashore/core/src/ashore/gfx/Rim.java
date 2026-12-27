@@ -39,7 +39,7 @@ public final class Rim {
     }
     /** Carries the points along: move holds how far each part has gone, or NaN where it is out of sight. */
     public static void carry(Loop l, float[] move) {
-        for (int i = 0; i < l.n; i++) { float x = 0, y = 0; for (int k = 0; k < 3; k++) { int j = l.with[i * 3 + k]; if (j < 0) continue; float m = l.much[i * 3 + k]; x += move[j * 2] * m; y += move[j * 2 + 1] * m; } l.now[i * 2] = l.p[i * 2] + x; l.now[i * 2 + 1] = l.p[i * 2 + 1] + y; }
+        for (int i = 0; i < l.n; i++) { float x = 0, y = 0, x0 = 0, y0 = 0, torn = 0; for (int k = 0; k < 3; k++) { int j = l.with[i * 3 + k]; if (j < 0) continue; float m = l.much[i * 3 + k]; x += move[j * 2] * m; y += move[j * 2 + 1] * m; if (k == 0) { x0 = move[j * 2]; y0 = move[j * 2 + 1]; } else if (m > .15f) torn = Math.max(torn, Math.abs(move[j * 2] - x0) + Math.abs(move[j * 2 + 1] - y0)); } if (torn > 16 || Math.abs(x) + Math.abs(y) > 70) x = Float.NaN; l.now[i * 2] = l.p[i * 2] + x; l.now[i * 2 + 1] = l.p[i * 2 + 1] + y; }
     }
     private static float r(int s, int k) { return V.hash(s * 3.77 + k * 17.31 + 5); }
     /** Pieces of line along the outlines; they overshoot, miss each other and leave gaps. scale: pixels for one part of 540. */

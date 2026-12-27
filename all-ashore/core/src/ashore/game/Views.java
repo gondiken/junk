@@ -8,7 +8,7 @@ final class Views {
     private static float h(double n) { return V.hash(n); }
     private static float[] p(float x, float y, float z) { return new float[]{x, y, z}; }
 
-    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
+    static Mesh make(String what) { Mesh m = new Mesh(); if (what.equals("wave")) wave(m); else if (what.equals("steamer")) steamer(m); else if (what.equals("lightship")) lightship(m); else if (what.equals("lamp")) lamp(m); else if (what.equals("gate")) wall(m, false); else wall(m, true); return m; }
 
     /** The water coming back: a wall that curls over towards -z, ten metres high and sixty across. */
     private static void wave(Mesh m) {
@@ -34,6 +34,8 @@ final class Views {
         m.of(Mat.DECK).box(0, y1 + .1f, 0, 2.9f, .22f, 2.9f); m.of(Mat.LAMP).ball(0, y1 + 1.25f, 0, .95f, 1.05f, .95f, 12); m.of(Mat.BLACK); for (int i = 0; i < 6; i++) { float a = i * 1.047f; m.rod(V.cos(a) * 1.05f, y1 + .2f, V.sin(a) * 1.05f, V.cos(a) * 1.05f, y1 + 2.3f, V.sin(a) * 1.05f, .06f, .06f, 5); } m.of(Mat.RED).rod(0, y1 + 2.25f, 0, 0, y1 + 3.3f, 0, 1.45f, .08f, 10); m.of(Mat.BRASS).ball(0, y1 + 3.45f, 0, .2f, .2f, .2f, 7);
     }
 
+    /** The lamp of the lightship, in both hands. */
+    private static void lamp(Mesh m) { m.of(Mat.BLACK).rod(0, 0, 0, 0, .07f, 0, .15f, .15f, 10).rod(0, .40f, 0, 0, .52f, 0, .17f, .05f, 10); m.of(Mat.LAMP).ball(0, .24f, 0, .12f, .17f, .12f, 10); m.of(Mat.BRASS); for (int i = 0; i < 4; i++) { float a = i * 1.571f + .4f; m.rod(V.cos(a) * .135f, .05f, V.sin(a) * .135f, V.cos(a) * .135f, .42f, V.sin(a) * .135f, .014f, .014f, 5); } Props.torus(m, 0, .58f, 0, .07f, .015f, 2); }
     private static void home(Mesh m, float x, float y, float z, float w, float t, float d, double n) {
         int[] walls = {Mat.CREAM, Mat.OCHRE, Mat.WOOL, Mat.SKY, Mat.PINK, Mat.CREAM}; m.of(walls[(int) (h(n) * 5.99f)]).box(x, y + t / 2, z, w, t, d); float a = w * .5f + .2f, up = w * .42f + .3f; m.of(h(n + 2) < .6f ? Mat.RED : Mat.ROOF);
         m.quad(p(x - a, y + t - .1f, z - d / 2 - .3f), p(x, y + t + up, z - d / 2 - .3f), p(x, y + t + up, z + d / 2 + .3f), p(x - a, y + t - .1f, z + d / 2 + .3f), 0, 0, 1); m.quad(p(x, y + t + up, z - d / 2 - .3f), p(x + a, y + t - .1f, z - d / 2 - .3f), p(x + a, y + t - .1f, z + d / 2 + .3f), p(x, y + t + up, z + d / 2 + .3f), 0, 0, 1);
