@@ -62,16 +62,20 @@ public final class Scene {
     private void sparks(float x, float y, float z, int n, int rgb) { for (int i = 0; i < n; i++) { float a = rnd() * 6.28f; bit(x, y, z, V.cos(a) * 3, 2 * rnd() - .5f, V.sin(a) * 3, .22f, .06f, rgb, 1); } }
 
     // ---- the eye ------------------------------------------------------------------------------------------------------------
-    float gapR; private float wasX, wasY, wasZ, doneYaw, seek, front = 2.4f, closeT = 4.5f; private boolean hidden;
+    float gapR; private float aside, wasX, wasY, wasZ, doneYaw, seek, front = 2.4f, closeT = 4.5f; private boolean hidden;
     /** Would she be seen, head and knees, by an eye put there (it never goes into a floor)? */
     private boolean sees(float hx, float hy, float hz, float ex, float ey, float ez) { float f = w.floor(ex, ez, ey + 6, .3f); if (f > -50 && ey < f + .7f) ey = f + .7f; return w.clear(hx, hy + 1.6f, hz, ex, ey, ez) && w.clear(hx, hy + .6f, hz, ex, ey, ez) && w.blocked(ex, ey - .5f, ez, .5f, 1.0f, 0) == null; }
     private void eye(float dt) {
-        float want = 0, dist = 3.0f, up = 1.45f, ahead = 2.4f; float hx = w.x, hy = w.y, hz = w.z; boolean fight = w.great != null && !w.great.over && w.great.kind != Great.SEA && w.y < 3;
-        if (fight) { Great g = w.great; want = (float) Math.atan2(g.x - w.x, g.z - w.z); dist = 3.4f; up = 1.35f; ahead = 2.8f; } else if (w.great != null && w.great.kind == Great.SEA) { dist = 5f; up = 1.9f; ahead = 5; } else if (w.L.folk > 0) { dist = 3.9f; up = 2.1f; }
+        float want = 0, dist = 2.45f, up = 1.3f, ahead = 2.2f; float hx = w.x, hy = w.y, hz = w.z; boolean fight = w.great != null && !w.great.over && w.great.kind != Great.SEA && w.y < 3;
+        if (fight) { Great g = w.great; want = (float) Math.atan2(g.x - w.x, g.z - w.z); dist = 2.6f; up = 1.15f; ahead = 2.4f; } else if (w.great != null && w.great.kind == Great.SEA) { dist = 3.5f; up = 1.5f; ahead = 4; } else if (w.L.folk > 0) { dist = 3.4f; up = 1.9f; }
         if (w.state == World.ROPE || w.state == World.TOW) { dist += .6f; up += .1f; } if (w.state == World.DONE) { dist = 3.6f; up = 1.7f; ahead = .4f; if (w.stateT < .1f) { doneYaw = 0; if (w.great == null || w.great.kind != Great.SEA) for (float q : new float[]{2.5f, -2.5f, 3.1f, 1.7f, -1.7f, .9f, -.9f}) if (sees(hx, hy, hz, hx - V.sin(q) * 3.6f, hy + 2.1f, hz - V.cos(q) * 3.6f)) { doneYaw = q; break; } } want = doneYaw; }
         // a ring close by and high up must not hide above the picture
         float need = 0; if (w.state != World.DONE) for (Level.Grip g : w.L.grips) if ((g.kind == Level.RING || g.kind == Level.CLEAT) && g != w.home && w.free(g)) { float d = g.z - hz; if (d < -.8f || d > 6.5f || Math.abs(g.x - hx) > 3 || w.tied != null && w.tied != g && d < 1) continue; need = Math.max(need, V.clamp((g.y - hy - up - (dist + d) * .25f + .3f) / 1.3f, 0, 1.5f)); }
+        if (w.state == World.GROUND) for (World.Beast q : w.beasts) if (q.kind >= Level.GULL && !q.gone && w.free(q)) { float d = q.z - hz; if (d > -.8f && d < 6.5f && Math.abs(q.x - hx) < 4) need = Math.max(need, V.clamp((q.y - hy - up - (dist + d) * .25f + .5f) / 1.3f, 0, 1.5f)); }
         seek += (need - seek) * (cut ? 1 : 1 - (float) Math.exp(-4 * dt)); dist += seek * 1.6f;
+        // what lies beside her to be taken stays in the picture too
+        float wide = 0; if (w.state == World.GROUND && !fight) { if (w.held == null) for (World.Thing q : w.things) if (!q.gone && !q.held && q.kind != Level.FIND && q.kind != Level.HEART && q.kind != Level.GLOW) wide = Math.max(wide, room(q.x - hx, q.y - hy, q.z - hz, want, dist, 2.8f)); if (w.held != null) for (Level.Solid q : w.L.solids) if ((q.look == Level.PLATE || q.look == Level.BOARDS) && !q.on && !q.gone) wide = Math.max(wide, room(q.cx() + q.dx - hx, q.y1 + q.dy - hy, q.cz() + q.dz - hz, want, dist, 4.2f)); for (World.Beast q : w.beasts) if (!q.gone && !q.tame && w.free(q)) wide = Math.max(wide, room(q.x - hx, q.y - hy, q.z - hz, want, dist, 4.2f)); }
+        aside += (wide - aside) * (cut ? 1 : 1 - (float) Math.exp(-2.5f * dt)); dist += aside; up += aside * .22f;
         camYaw += V.turn(want - camYaw) * (1 - (float) Math.exp(-(fight ? 2.6f : 1.8f) * dt)); if (cut) camYaw = want;
         float s = V.sin(camYaw), c = V.cos(camYaw); // stays in the open: if something stands between, it comes nearer and higher
         float bestN = 1, bestL = 0, bestA = ahead; boolean ok = false; int most = fight ? 6 : 16; for (int i = 0; i < most && !ok; i++) { int steep = Math.max(0, i - 5); float n = Math.max(-.04f, 1 - i * .07f - steep * .05f), l = Math.min(4.2f, i * .5f); ok = sees(hx, hy, hz, hx - s * dist * n, hy + up + l + .45f, hz - c * dist * n); if (ok || i == most - 1) { bestN = n; bestL = l; bestA = ahead * (1 - Math.min(1, steep / 7f) * .72f); } }
@@ -85,6 +89,12 @@ public final class Scene {
         // and if something still stands between, there is a gap in it
         boolean shut = !w.clear(hx, hy + 1.5f, hz, camX, camY, camZ) || !w.clear(hx, hy + .5f, hz, camX, camY, camZ) || w.blocked(camX, camY - .3f, camZ, .3f, .6f, 0) != null; boolean deep = w.y < w.safeY - 1 || w.water > w.y; pt.gap[4] = shut && deep ? -1e6f : hy + .12f; gapR += ((shut ? 1 : .55f) - gapR) * Math.min(1, dt * (shut ? 14 : 5)); pt.gap[2] = 0;
         if (gapR > .03f && pt.spot(hx, hy + .95f, hz, o)) { pt.gap[0] = o[0] / pt.w * 2 - 1; pt.gap[1] = 1 - o[1] / pt.h * 2; pt.gap[2] = Math.min(.75f, o[3] * (w.great != null ? 1.75f : 2.7f) / pt.h * 2) * gapR; pt.gap[3] = pt.away(hx, hy + .95f, hz) - .38f; }
+    }
+
+    /** How much farther back the camera has to be for something this far from her to be in the picture. */
+    private static float room(float x, float y, float z, float yaw, float dist, float back) {
+        float s = V.sin(yaw), c = V.cos(yaw), ahead = x * s + z * c, side = Math.abs(x * c - z * s); if (Math.abs(y) > 2 || ahead < -back || ahead > 5 || side > 4.5f) return 0;
+        return V.clamp(Math.max((side + .35f) * 2.5f, 1.7f) - dist - ahead, 0, 3.8f);
     }
 
     // ---- everything ------------------------------------------------------------------------------------------------------------
@@ -288,12 +298,18 @@ public final class Scene {
     public Object pick(float px, float py, float reach) {
         if (w.great != null && w.great.near()) reach *= 2.2f;
         Object best = null; float bd = 1e9f; Object handy = null; if (w.great != null) { float e = 6; for (World.Thing t : w.things) if (w.free(t)) { float d = V.hyp(t.x - w.x, t.z - w.z); if (d < e) { e = d; handy = t; } } } for (Object t : w.targets()) {
-            if (w.great != null && t instanceof World.Thing && t != handy) continue; if (!w.free(t)) continue; float[] p = w.place(t); if (p == null || !pt.spot(p[0], p[1], p[2], o)) continue; float d = V.hyp(o[0] - px, o[1] - py), r = Math.max(reach, o[3] * size(t)); boolean can = w.canReach(t); if (d > r * (can ? 1 : .7f)) continue; d = d / r + (can ? 0 : 1.2f) + (t instanceof Great.Spot ? -.25f : 0) + (t == w.home ? .4f : 0); if (d < bd) { bd = d; best = t; } } return best;
+            if (w.great != null && t instanceof World.Thing && t != handy) continue; if (!w.free(t)) continue; float[] p = w.place(t); if (p == null || !mark(t, p, 0, o)) continue; float d = V.hyp(o[0] - px, o[1] - py), r = Math.max(reach, o[3] * size(t)); boolean can = w.canReach(t); if (d > r * (can ? 1 : .7f)) continue; d = d / r + (can ? 0 : 1.2f) + (t instanceof Great.Spot ? -.25f : 0) + (t == w.home ? .4f : 0); if (d < bd) { bd = d; best = t; } } return best;
+    }
+    /** Where something is on the picture. What is close to her but outside has its mark at the edge, also behind the camera, and can be touched there. */
+    public boolean mark(Object t, float[] p, float up, float[] o) {
+        boolean seen = pt.spot(p[0], p[1] + up, p[2], o); float far = V.len(p[0] - w.x, p[1] - w.y, p[2] - w.z); if (far > (t == null || t instanceof Level.Solid || t instanceof World.Beast || t instanceof World.Thing ? 7.5f : 4.5f)) return seen;
+        if (!seen) { float s = V.sin(camYaw), c = V.cos(camYaw), side = (p[0] - w.x) * c - (p[2] - w.z) * s; o[0] = pt.w * (.5f + side * .12f); o[1] = pt.h; o[2] = .5f; o[3] = pt.h * .1f; }
+        float m = pt.h * .022f; o[0] = V.clamp(o[0], m, pt.w - m); o[1] = V.clamp(o[1], m, pt.h - m); return true;
     }
     private static float size(Object t) { return t instanceof Level.Solid ? 1.3f : t instanceof World.Beast ? 1.0f : t instanceof World.Thing ? .8f : t instanceof World.Folk ? 1 : .8f; }
     private void targets() {
         float s = pt.h / 1000f; int tick = (int) (time * (quiet ? 3 : 10)); if (w.busy() || w.held != null) return; for (Object t : w.targets()) {
-            if (!w.free(t) || t == w.tied) continue; float[] p = w.place(t); if (p == null || !pt.spot(p[0], p[1], p[2], o)) continue; if (o[0] < 0 || o[1] < 0 || o[0] > pt.w || o[1] > pt.h) continue; boolean can = w.canReach(t); if (!can || !(t instanceof Level.Solid) && t != w.home && !w.clear(p[0], p[1] + .15f, p[2], camX, camY, camZ)) continue; float r = V.clamp(o[3] * size(t) * .62f, 15 * s, 62 * s); Lines l = pt.over;
+            if (!w.free(t) || t == w.tied) continue; float[] p = w.place(t); if (p == null || !mark(t, p, 0, o)) continue; if (o[0] < 0 || o[1] < 0 || o[0] > pt.w || o[1] > pt.h) continue; boolean can = w.canReach(t); if (!can || !(t instanceof Level.Solid) && t != w.home && !w.clear(p[0], p[1] + .15f, p[2], camX, camY, camZ)) continue; float r = V.clamp(o[3] * size(t) * .62f, 15 * s, 62 * s); Lines l = pt.over;
             if (t == w.home) { float[] h = {w.home.x, w.home.y, w.home.z}; l.ink(0xfff0c8, .95f).seed(5); if (pt.spot(h[0], Math.max(w.y + .8f, h[1] - 2.2f), h[2], q)) l.straight(o[0], o[1], q[0], q[1], 4 * s, 2 * s); }
             boolean hot = t instanceof Great.Spot; int rgb = hot ? ((Great.Spot) t).kind == Great.SOFT ? 0xffb52e : 0xd7f23a : t == aim ? 0xd7f23a : 0xf3e9d2; l.ink(0x14101c, .55f).seed(tick + r); l.ring(o[0], o[1] + s, r, r, tick, 1.15f, 6.5f * s, 2 * s); l.ink(rgb, 1).seed(tick + r); l.ring(o[0], o[1], r, r, tick, t == aim || hot ? 2.1f : 1.15f, (t == aim || hot ? 4.6f : 3.2f) * s, 2 * s);
         }

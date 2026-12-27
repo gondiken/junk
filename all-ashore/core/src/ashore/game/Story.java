@@ -23,7 +23,7 @@ public final class Story {
     private void on(int n) { stage = n; look = null; }
     /** Close to one face, moving slowly closer still. */
     private Act face(String key, String name, String words) { return face(key, name, words, (out.size() % 2 == 0 ? 1 : -1) * (24 + out.size() % 3 * 9)); }
-    private Act face(String key, String name, String words, float side) { Shot s = shot().say(name, words).secs(2.6f); s.face = key; s.side = (float) Math.toRadians(side); s.d0 = .70f; s.d1 = .56f; return s.who(key, 0, 1.1f, 188, ""); }
+    private Act face(String key, String name, String words, float side) { Shot s = shot().say(name, words).secs(2.6f); s.face = key; s.side = (float) Math.toRadians(side); s.d0 = .56f; s.d1 = .46f; return s.who(key, 0, 1.1f, 188, ""); }
     /** One speaks and one listens with their back to us. */
     private Act to(String key, String name, String words, String other) { float q = out.size() % 2 == 0 ? 1 : -1; Shot s = shot().say(name, words).secs(2.8f); s.face = key; s.side = -.34f * q; s.d0 = 1.3f; s.d1 = 1.12f; s.down = .1f; s.who(other, .46f * q, .22f, 20 * q, ""); return s.who(key, 0, 1.3f, 180 + 6 * q, "talk"); }
     /** Somebody holds something and looks at it. */
