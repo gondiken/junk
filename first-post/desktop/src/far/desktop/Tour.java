@@ -85,11 +85,11 @@ public final class Tour {
                 case "draw": o.draw(f[1], f[2], f[3], f[4], f[5], f[6], true); break;
                 case "pinch": o.pinch(f[1], f[2], f[3], f[4]); break;
                 case "finish": {
-                    // A number keeps a still every so many frames on the way.
+                    // A number keeps a still every so many frames on the way; a second one stops after so many touches.
                     final int every = f.length > 1 ? (int) f[1] : 0;
                     final Tour me = o;
                     o.gl.skip = true;
-                    far.game.Checks.finish(o.app, new Runnable() { int n; public void run() { if (every > 0 && ++n % every == 0) { me.gl.skip = false; me.still(); me.gl.skip = true; } else me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } });
+                    far.game.Checks.finish(o.app, f.length > 2 ? (int) f[2] : 99, new Runnable() { int n; public void run() { if (every > 0 && ++n % every == 0) { me.gl.skip = false; me.still(); me.gl.skip = true; } else me.app.frame(1 / 60f, me.t); me.t += 1 / 60.0; } });
                     o.gl.skip = false; break;
                 }
                 // kick:x:z or kick:x:height:1 for a shot, then stills at an interval in seconds and how many.
@@ -100,6 +100,7 @@ public final class Tour {
                 // look:x:z:yaw:pitch:height puts the camera somewhere.
                 case "look": far.game.Checks.look(o.app, f); break;
                 case "way": o.gl.skip = true; far.game.Checks.hold(o.app); o.gl.skip = false; break;
+                case "stray": far.game.Checks.stray(o.app); break;
                 case "saved": System.out.println(o.stored); break;
                 case "monkey": o.monkey((long) f[1], (int) f[2]); break;
                 case "still": o.still(); break;

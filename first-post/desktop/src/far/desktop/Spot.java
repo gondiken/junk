@@ -39,7 +39,7 @@ final class Spot {
                 for (int k = 0; k < n; k++) falls[k] = q[k].fall;
                 flesh.step(bones, falls);
                 int has = r.held(i);
-                if (has >= 0) { flesh.arms(has, bones[has], arms); r.carried(i, arms[0], arms[1], arms[2]); }
+                flesh.carry(r, i, bones);
                 if (i != step + (done - COUNT / 2) * APART) continue;
                 float an = (p.length > 3 ? Float.parseFloat(p[3]) : 2.6f) - r.who[who].face(step), far = Float.parseFloat(System.getProperty("far", "3.1")), tx = bones[who][3 + Body.PELVIS * 12], tz = bones[who][11 + Body.PELVIS * 12];
                 o.cam.tanV = 0.40f; o.cam.y = 1.25f; o.cam.pitch = -0.12f;

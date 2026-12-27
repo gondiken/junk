@@ -351,7 +351,7 @@ final class Play {
     }
 
     /** Where somebody is in the picture being shown: 0 across, 1 up the pitch. */
-    private float at(int i, int c) { int k = (int) s; Track q = reel.who[i]; float a = c == 0 ? q.x(k) : q.z(k), b = c == 0 ? q.x(k + 1) : q.z(k + 1); return a + (b - a) * (s - k); }
+    float at(int i, int c) { int k = (int) s; Track q = reel.who[i]; float a = c == 0 ? q.x(k) : q.z(k), b = c == 0 ? q.x(k + 1) : q.z(k + 1); return a + (b - a) * (s - k); }
 
     /** Team-mates outside the picture: which edge of the screen they are nearest to, as x and y in pixels, or null when in view. */
     float[] beyond(int i) {
@@ -1066,7 +1066,7 @@ final class Play {
             for (int k = 0; k < motion.length; k++) falls[k] = motion[k].fall;
             flesh.step(bones, falls);
             int has = reel.held(i);
-            if (has >= 0) { flesh.arms(has, bones[has], arms); reel.carried(i, arms[0], arms[1], arms[2]); }
+            flesh.carry(reel, i, bones);
             for (int k = 0; k < motion.length; k++) {
                 float[] o = bones[k], p = poses[k];
                 for (int j = 0, at = i * BODY; j < BODY; j++, at++) p[at] = q < 1 ? p[at] + (o[j] - p[at]) * q : o[j];
@@ -1084,7 +1084,8 @@ final class Play {
     private void run(float dt) {
         boolean open = reel.over < 0;
         float left = reel.n - 1 - s, want = 1;
-        if (open) want = left > 4 ? Math.min(1, (left - 3) / 24) : 0.008f * left;
+        // Everybody comes to rest just where the touch will be judged from.
+        if (open) want = left > 0.5f ? Math.min(1, left / 22) : 0.05f * left;
         if (state == INTRO && left > 45) want = boost;
         if (replay && !faces && !foe) { Act a = strikes(true); if (a != null && s > a.at - 16 && s < Math.max(a.at + 14, reel.over + 16)) want = 0.38f; }
         if (!open && s > reel.over + 900) want = 0;
@@ -1159,7 +1160,7 @@ final class Play {
 
     private void proof() {
         still = true;
-        s = lineAt;
+        s = reel.mark(kicks.size() - 1);
         // From the side where whoever set the line is behind the one who was beyond it.
         float set = reel.ball(s, 0), near = 0.5f;
         for (int i = 0; i < f.men.length; i++) if (!f.men[i].ours) { float d = Math.abs(at(i, 1) - f.drawn); if (d < near) { near = d; set = at(i, 0); } }
@@ -1260,7 +1261,9 @@ final class Play {
         float show = guides ? Math.min(1, t * 4) : 0;
         if (guides) {
             boolean rings = save.get("rings", 1) == 1;
-            float line = pre.line(), pull = 1e9f;
+            float line = Math.min(level(), pre.level + 1), pull = 1e9f;
+            // The line and the flags stand for the picture in which everybody has come to rest, so they wait for it.
+            float still = show * Math.max(0, Math.min(1, 1.2f - (reel.n - 1 - s) / 8));
             for (int i = 0; i < n; i++) {
                 Man m = f.men[i];
                 // The ground a rival covers only shows clearly where the line being drawn comes near it; nor does anybody matter
@@ -1270,10 +1273,11 @@ final class Play {
                     w.guard(at(i, 0), at(i, 1), m.wall ? 0.5f : f.cover(), w.island.id == 7 ? 0xE8E4F4 : w.island.ink, (0.38f - 0.27f * near) * show);
                 }
                 if (!m.ours || i == f.holder) continue;
-                if (pre.men[i].z > line - 9) pull = Math.min(pull, pre.men[i].z - line);
+                if (m.z > line - 9) pull = Math.min(pull, m.z - line);
                 if (pre.offside(i)) {
-                    // Beyond the last defender: no use to anybody, and the flag is up over their head.
-                    pennant(at(i, 0), 2.05f, at(i, 1), finds == i ? 1.5f : 1, show);
+                    // Beyond the last defender: no use to anybody. The flag stands on their own head, and they in a ring of its colour.
+                    w.spot(at(i, 0), at(i, 1), finds == i ? 0.95f : 0.66f, FLAG, 0.75f * still, true);
+                    pennant(i, finds == i ? 1.4f : 1, still);
                     continue;
                 }
                 // Everyone on your side stands in the colour of your ribbon; whoever the pass being drawn will find lights up.
@@ -1292,7 +1296,7 @@ final class Play {
                 }
             }
             // The offside line, whenever somebody is close enough to it to care.
-            if (pull < 2.5f) chalk(line, (pull < -0.3f ? 0.85f : 0.42f) * show);
+            if (pull < 2.5f) chalk(line, (pull < -0.3f ? 0.85f : 0.42f) * still);
             float hx = at(f.holder, 0), hz = at(f.holder, 1);
             w.spot(hx, hz, 0.92f + 0.05f * (float) Math.sin(w.time * 3), OURS, 0.62f * show, true);
             w.spot(hx, hz, 0.88f, OURS, 0.16f * show, false);
@@ -1312,8 +1316,8 @@ final class Play {
         w.ballShade();
         if (state == LOST && still) {
             chalk(f.drawn, 0.95f);
-            w.spot(f.strayX, f.strayZ, 0.62f, w.island.ink, 0.5f, false);
-            pennant(f.strayX, 2.05f, f.strayZ, 1.2f, 1);
+            w.spot(f.strayX, f.strayZ, 0.66f, FLAG, 0.75f, true);
+            pennant(f.who, 1.2f, 1);
         }
         w.marks(ribbon.style, ribbon.a, ribbon.b, false);
         w.people();
@@ -1348,8 +1352,9 @@ final class Play {
         w.ribbon(across, 0, 30, 0.05f, FLAG, a, 0, true);
     }
 
-    /** A little flag on a stick, stirring in the wind. */
-    private void pennant(float x, float y, float z, float size, float a) { flag(x, y, z, 0, 1, 0, 0.62f * size, a); }
+    /** A little flag on a stick, stirring in the wind, right on somebody's head wherever they lean. */
+    private void pennant(int i, float size, float a) { shapes[i].crown(shown[i], crown); flag(crown[0], crown[1] - 0.02f, crown[2], 0, 1, 0, 0.55f * size, a); }
+    private final float[] crown = new float[3];
 
     private void flag(float x, float y, float z, float ux, float uy, float uz, float l, float a) {
         across.n = 2;

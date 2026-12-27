@@ -212,6 +212,9 @@ public final class Body {
     }
     static final int PARTS = 11;
 
+    /** Where the top of the head is, for somebody posed like this. */
+    public void crown(float[] m, float[] o) { for (int c = 0; c < 3; c++) { int e = HEAD * 12 + c * 4; o[c] = m[e] * top[0] + m[e + 1] * top[1] + m[e + 2] * top[2] + m[e + 3]; } }
+
     /** A face from a number: the last digit leans it towards where people come from, the rest shapes nose, jaw and cheeks. */
     private static float[] mix(int face) {
         float[] m = new float[FACES];
