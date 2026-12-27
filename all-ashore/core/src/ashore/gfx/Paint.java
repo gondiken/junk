@@ -27,7 +27,7 @@ public final class Paint {
     /** ghost: a sea that is only drawn, its brim in parts of 540 from the top (-1: none). The water's height, how strongly it shows, and the time; glitch 0 to 1 loosens everything; duo 1 or 2 shows three or two colours only, 3 ink on paper; tear pulls the colours apart. */
     public float ghost = -1, sea = -99, seaShow, time, glitch, bright = 1, grey, tear; public int duo; /** Is there sand, or only depth? */ public boolean ground = true;
     /** A gap in what stands before her: middle, size (0 is none) how far she is, and how high her feet are. */
-    public final float[] gap = new float[5];
+    public final float[] her = new float[3], gap = new float[5];
     /** Less on a slow phone: 1 is all. */
     public float detail = 1;
     public final float[] eye = new float[3], vp = new float[16]; private final float[] view = new float[16], inv = new float[16], sm = new float[16], sunDir = new float[3];
@@ -61,7 +61,7 @@ public final class Paint {
         /** Which picture each name reads, by unit. */
         P reads(Object... q) { g.use(p); for (int i = 0; i < q.length; i += 2) g.sampler(g.uniform(p, (String) q[i]), (Integer) q[i + 1]); return this; }
         void on() {
-            g.use(p); g.set4(hole, gap[0], gap[1], gap[2], gap[3]); g.set4(low, gap[4], 0, 0, 0); g.setMatrix(vp, Paint.this.vp); g.setMatrix(sm, Paint.this.sm); g.set4(eye, Paint.this.eye[0], Paint.this.eye[1], Paint.this.eye[2], h); g.set4(sun, sunDir[0], sunDir[1], sunDir[2], Paint.this.look.sun); float[] a = Paint.this.look.air; g.set4(air, a[0], a[1], a[2], a[3]); g.set4(sea, Paint.this.sea, seaShow, time, glitch);
+            g.use(p); g.set4(hole, gap[0], gap[1], gap[2], gap[3]); g.set4(low, gap[4], her[0], her[1], her[2]); g.setMatrix(vp, Paint.this.vp); g.setMatrix(sm, Paint.this.sm); g.set4(eye, Paint.this.eye[0], Paint.this.eye[1], Paint.this.eye[2], h); g.set4(sun, sunDir[0], sunDir[1], sunDir[2], Paint.this.look.sun); float[] a = Paint.this.look.air; g.set4(air, a[0], a[1], a[2], a[3]); g.set4(sea, Paint.this.sea, seaShow, time, glitch);
             g.set4(duo, 0, 0, bright * Paint.this.look.bright, grey); g.set4(look, B2, sy, tick, w); g.set4(land, Paint.this.look.dunes, Paint.this.look.sand, Paint.this.look.patch, Paint.this.look.wet); g.set4v(sky, 7, Paint.this.look.sky); g.set4(mid, midX, midZ, 300, 0);
         }
     }

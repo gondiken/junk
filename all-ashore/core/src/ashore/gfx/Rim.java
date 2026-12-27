@@ -38,13 +38,13 @@ public final class Rim {
         for (Loop c : loops) for (int p = 0; p < passes; p++) {
             int i = (int) (r(sd, 1) * 13); sd += 7; float cxm = 0, cym = 0; if (grow != 0) { for (int j = 0; j < c.n; j++) { cxm += c.p[j * 2] / c.n; cym += c.p[j * 2 + 1] / c.n; } }
             while (i < c.n) {
-                sd++; int L = Math.min(c.n - 1, 17 + (int) (46 * r(sd, 2))); boolean ok = r(sd, 3) > gap && L > 5; int m = 0; float jx = (r(sd, 4) + r(sd, 5) - 1) * 2, jy = (r(sd, 6) + r(sd, 7) - 1) * 2;
+                sd++; int L = Math.min(c.n - 1, 17 + (int) (46 * r(sd, 2))); boolean ok = r(sd, 3) > gap + .12f && L > 9; int m = 0; float jx = (r(sd, 4) + r(sd, 5) - 1) * 2, jy = (r(sd, 6) + r(sd, 7) - 1) * 2;
                 if (ok) {
                     for (int j = -1; j <= L + 1; j++) { int a = Math.max(0, Math.min(L, j)), g = (i + a) % c.n, f = (i + Math.max(0, a - 2)) % c.n, e = (i + Math.min(L, a + 2)) % c.n; float x = c.p[g * 2], y = c.p[g * 2 + 1], tx = c.p[e * 2] - c.p[f * 2], ty = c.p[e * 2 + 1] - c.p[f * 2 + 1], tl = Math.max(.01f, V.hyp(tx, ty)); if (x < 4 || y < 4 || x > 536 || y > H - 4) { ok = false; break; }
                         if (j < 0) { x -= tx / tl * 14 * r(sd, 8); y -= ty / tl * 14 * r(sd, 8); } if (j > L) { x += tx / tl * 14 * r(sd, 9); y += ty / tl * 14 * r(sd, 9); }
                         if (grow != 0) { float ox = x - cxm, oy = y - cym, ol = Math.max(1, V.hyp(ox, oy)); x += ox / ol * grow; y += oy / ol * grow; }
                         float u = m * .13f + sd * 5.7f; x += (soft(u) - .5f) * 5f * wobble + jx; y += (soft(u + 71.3f) - .5f) * 5f * wobble + jy; q[m * 2] = (x + dx) * scale; q[m * 2 + 1] = (y + dy) * scale; m++; }
-                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); float fat = r(sd, 11); l.press = r(sd, 13) < .55f ? 1 : 0; l.line(q, m, width * scale * (.45f + 2.1f * fat * fat * fat), 0); l.press = 0; }
+                    if (ok) { l.ink(ink[(int) (r(sd, 10) * ink.length * .999f)], 1).seed(sd); float fat = r(sd, 11); l.press = r(sd, 13) < .55f ? 1 : 0; l.line(q, m, width * scale * (.85f + 1.9f * fat * fat), 0); l.press = 0; }
                 }
                 i += Math.max(4, (int) (L * (.6f + .55f * r(sd, 12))));
             }
