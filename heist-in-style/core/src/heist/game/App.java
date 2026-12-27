@@ -47,7 +47,7 @@ public final class App implements Play.Host {
     void peek(int c) { tell(new int[]{c}, null); }
     private float want;
     private void music() { sound.scene(page == PLAY || page == GUARD ? Sound.PLAN : page == CARD ? Sound.TALE : Sound.MENU, page == PLAY || page == GUARD ? tune() : 0); }
-    private void tell(int[] c, Runnable after) { cards = c; card = 0; then = after; page = CARD; age = 0; stage.clear(); music(); }
+    private void tell(int[] c, Runnable after) { sound.mood(c[0] >= Stage.AFTER); cards = c; card = 0; then = after; page = CARD; age = 0; stage.clear(); music(); }
     void start(final int n) {
         final int h = levels.house(n); if (levels.houses.get(h).first == n && (save.cards >> h & 1) == 0) { tell(Stage.before(h), new Runnable() { public void run() { save.cards |= 1 << h; keep(); begin(n); } }); return; } begin(n);
     }

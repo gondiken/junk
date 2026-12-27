@@ -35,6 +35,12 @@ final class Stage {
     private void person(int k, String pose, float x, float y, float z, float yaw, float dt) { float keep = who[k].size; Actor a = body(k, pose, x, y, z, yaw, dt); show(a, k, keep); }
     private void loot(int l, float x, float y, float s) { put(kit.loot(l), x, y, 0, .25f, 0, s); }
 
+    /** The picture of the app. */
+    void icon(Xray r, float dt) { this.r = r; t += dt; put(icon(), 0, 0, 0, 0, 0, 1); float keep = who[Job.MIA].size; Actor a = body(Job.MIA, "curl", -.06f, .05f, 0, 1.25f, dt, 1.42f); a.want.v[1] = -.60f; a.want.turnTo(0, 0, .02f, 0, 1).turnTo(1, 0, .55f, 0, 1).turnTo(2, 0, .45f, 0, 1); for (int k = 0; k < 2; k++) { float x = k == 0 ? 1 : -1; a.want.leg(k, x * .16f, .02f, 1, x * .02f, -1, -.40f, 1); a.want.arm(k, x * .25f, -.85f, .8f, -x * .5f, .35f, .8f, 1); } a.place(-.06f, .05f, 0, 1.25f, dt); a.size = keep * 1.42f; a.solve(.016f); a.draw(r, 2.6f); a.size = keep; }
+        private static Thing icon() {
+        Thing c = new Thing(); float w = 1.30f, h = 1.04f; c.of(Thing.WOOD, 1.1f).box(0, h / 2, 0, w, h, .46f, .03f); c.of(Thing.WOOD, 2.2f).box(-w * .33f, h / 2, 0, .08f, h + .02f, .48f, .02f).box(w * .33f, h / 2, 0, .08f, h + .02f, .48f, .02f);
+        c.of(Thing.METAL, 3.4f).rod(.026f, -.18f, h, 0, -.15f, h + .13f, 0, .15f, h + .13f, 0, .18f, h, 0).box(-w * .33f, h * .80f, .24f, .12f, .11f, .02f).box(w * .33f, h * .80f, .24f, .12f, .11f, .02f); for (int q = 0; q < 4; q++) c.ball(q % 2 == 0 ? -w / 2 + .04f : w / 2 - .04f, q < 2 ? .04f : h - .04f, .2f, .05f, .05f, .05f, .012f); return c;
+    }
     /** The home screen: the name in a suitcase, and what else goes through tonight. */
     void home(Xray r, float dt, float cy) {
         this.r = r; t += dt; belts(0, 0); put(cases[3], 0, 0, 0, 0, 0, 1.0f); put(title, 0, .02f, 0, 0, 0, 1.03f);

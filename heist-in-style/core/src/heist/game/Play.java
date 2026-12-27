@@ -71,15 +71,16 @@ final class Play {
     private float coming = -1, back = -1, keepT, filmEnd;
     /** Lets time go on to t; what happens on the way is heard and seen. */
     private void run(float t) {
-        if (t <= now) return; now = t; int k = (int) now; while (lastTick < k) { lastTick++; State s = night.at(lastTick); for (int i = 0; i < s.evs; i += 2) happen(s.ev[i], s.ev[i + 1], s); }
+        if (t <= now) return; now = t; int k = (int) now; while (lastTick < k) { lastTick++; State s = night.at(lastTick); if (k - lastTick < 3) steps(s); for (int i = 0; i < s.evs; i += 2) happen(s.ev[i], s.ev[i + 1], s); }
     }
+    private void steps(State s) { State o = night.at(lastTick - 1); for (int k = 0; k < j.crew.length; k++) { int a = o.thief(k, State.AT), b = s.thief(k, State.AT); if (a == b || s.riding(k)) continue; host.sound(b >= j.cells ? 210 : a % j.cells / j.w != b % j.cells / j.w ? 211 : 209, (j.x(b % j.cells) + .5f) / j.w * 1.4f - .7f); } }
     private void happen(int e, int n, State s) {
         int c = n % j.cells; host.sound(e, V.clamp((j.x(c) + .5f) / j.w * 2 - 1, -1, 1) * .7f); float x = sc.X(c), y = sc.Y(c) + 2.05f; String w = null; int ink = 0;
         switch (e) { case State.E_BEEP: w = "BEEP!"; x += .5f; ink = 1; break; case State.E_HIP: w = "just a hip"; x += .5f; break; case State.E_ALERT: w = "what was that?"; ink = 1; break; case State.E_RING: w = "ring! ring!"; break; case State.E_CHAT: w = "hello, dear!"; break; case State.E_SCARED: w = "eeek!"; break; case State.E_FLUSH: w = "whoosh"; break; case State.E_BARK: w = "sausage!"; break; case State.E_TEA: w = s.tea() ? "tea is ready" : "mmm, tea"; break; case State.E_CLOCK: w = "ding dong"; break; case State.E_KEY: w = "got it!"; break; case State.E_OUT: w = "it's out!"; break; default: }
         if (w != null) pop(w, x, y, ink);
     }
     private void pop(String w, float x, float y, int ink) { if (fxn >= 24) return; for (int i = 0; i < fxn; i++) if (fxs[i].equals(w) && Math.abs(fx[i * 4] - x) < 1 && fx[i * 4 + 2] < .5f) return; int o = fxn * 4; fx[o] = x; fx[o + 1] = y; fx[o + 2] = 0; fx[o + 3] = ink; fxs[fxn++] = w; }
-    private void shout() { State s = night.at((int) now); if (s.caught() < 0) return; host.sound(State.E_CAUGHT, 0); }
+    private void shout() { State s = night.at((int) now); if (s.caught() < 0) return; host.sound(State.E_CAUGHT, 0); if (s.why() == State.SMELLED) host.sound(212, 0); }
     static String why(int y) { return y == State.SEEN ? "seen!" : y == State.BUMPED ? "bumped into!" : y == State.SMELLED ? "sniffed out!" : "filmed!"; }
     private void missing(Ui ui) {
         State s = night.at(night.end() + 1); String w = null; for (Job.Loot l : j.loots) if (l.main && s.loot(l.id) < 100) w = s.loot(l.id) >= 0 ? "bring it out!" : "take the " + Names.loot(l.look); if (w == null) for (int k = 0; k < j.crew.length; k++) if (!s.out(k)) { w = (j.crew[k] == Job.ME ? "I'm" : Cast.NAME[j.crew[k]] + " is") + " still inside"; who = k; } if (w != null) say(w, ui.w / 2, headY(ui) + 70 * ui.u, Pen.RED, 3);
