@@ -24,8 +24,8 @@ public final class Paint {
     private static final class Mover { int id; long seen; final float[] was = new float[12]; }
 
     public Look look = new Look();
-    /** The water's height, how strongly it shows, and the time; glitch 0 to 1 loosens everything; duo 1 or 2 shows three or two colours only, 3 ink on paper; tear pulls the colours apart. */
-    public float sea = -99, seaShow, time, glitch, bright = 1, grey, tear; public int duo; /** Is there sand, or only depth? */ public boolean ground = true;
+    /** ghost: a sea that is only drawn, its brim in parts of 540 from the top (-1: none). The water's height, how strongly it shows, and the time; glitch 0 to 1 loosens everything; duo 1 or 2 shows three or two colours only, 3 ink on paper; tear pulls the colours apart. */
+    public float ghost = -1, sea = -99, seaShow, time, glitch, bright = 1, grey, tear; public int duo; /** Is there sand, or only depth? */ public boolean ground = true;
     /** A gap in what stands before her: middle, size (0 is none) how far she is, and how high her feet are. */
     public final float[] gap = new float[5];
     /** Less on a slow phone: 1 is all. */
@@ -35,11 +35,12 @@ public final class Paint {
     private Gl g; private boolean up; private int spr, pal, font, none; private int[] shadow; private int quad, bed, bedB, eight; private static final int SM = 1024, BED = 72;
     // pictures out of sight: shapes, guide, flow (two), mask, strokes (two), the painting
     private int[] shapes, guide, flow, flow2, mask, live, live2, canvas; private int gw, gh, fw, fh, cw, ch, kw, kh, lh; private float uh, made = -1; private long madeFor;
-    private P wash, washB, washG, washH, shade, shadeB, bedW, guideP, flowP, blurP, maskP, liveP, strokeP, underP, showP, line, lineZ, text;
+    private P wash, washB, washG, washH, shade, shadeB, bedW, guideP, flowP, blurP, maskP, liveP, strokeP, underP, showP, line, lineW, lineZ, text;
     private final List<Item> items = new ArrayList<Item>(); private int used; private final ArrayList<Item> list = new ArrayList<Item>();
     private final IdentityHashMap<Object, Mover> movers = new IdentityHashMap<Object, Mover>(); private final Object[] seats = new Object[54]; private final float[] moves = new float[54 * 12]; private long frame; private int tick = -1; private boolean fresh = true;
     /** Lines in the world, hidden by what stands before them; lines of the picture itself over everything; then, sharp on top: lines, letters. */
     public final Lines world = new Lines(), wild = new Lines(), over = new Lines(), letters = new Lines(), top = new Lines(), topLetters = new Lines();
+    /** The hand gone wild, over the picture. */ public final Wild hand = new Wild(wild);
     public final Letters type; private final byte[] sprites;
     // outlines
     private Rim rim; private byte[] rimPic; private final List<List<Rim.Loop>> rims = new ArrayList<List<Rim.Loop>>(); private final float[] then = new float[8], asked = new float[8]; /** Where she, the creature and somebody else are, to carry their outlines along: x, y in pixels. */ public final float[] here = new float[8];
@@ -52,10 +53,10 @@ public final class Paint {
 
     /** A program with the places of what it needs. */
     private final class P {
-        final int p, vp, sm, eye, sun, air, sea, duo, look, land, sky, b, map, mid, iv, scr, hole, low, id, id2, gs, view, tk, un, ly, lw, lj, mv, la, fx;
+        final int p, vp, sm, eye, sun, air, sea, duo, look, land, sky, b, map, mid, iv, scr, hole, low, id, id2, gs, view, tk, un, ly, lw, lj, mv, la, fx, gho;
         P(String v, String f, String... a) {
             p = g.program(v, f, a); vp = g.uniform(p, "VP"); sm = g.uniform(p, "SM"); eye = g.uniform(p, "Eye"); sun = g.uniform(p, "Sun"); air = g.uniform(p, "Air"); sea = g.uniform(p, "Sea"); duo = g.uniform(p, "Duo"); look = g.uniform(p, "Look"); land = g.uniform(p, "Land"); sky = g.uniform(p, "Sky"); b = g.uniform(p, "B"); map = g.uniform(p, "Map");
-            mid = g.uniform(p, "Mid"); iv = g.uniform(p, "IV"); scr = g.uniform(p, "Scr"); hole = g.uniform(p, "Hole"); low = g.uniform(p, "Low"); id = g.uniform(p, "Id"); id2 = g.uniform(p, "Id2"); gs = g.uniform(p, "Gs"); view = g.uniform(p, "View"); tk = g.uniform(p, "Tk"); un = g.uniform(p, "Un"); ly = g.uniform(p, "Ly"); lw = g.uniform(p, "Lw"); lj = g.uniform(p, "Lj"); mv = g.uniform(p, "Mv"); la = g.uniform(p, "La"); fx = g.uniform(p, "Fx");
+            mid = g.uniform(p, "Mid"); iv = g.uniform(p, "IV"); scr = g.uniform(p, "Scr"); hole = g.uniform(p, "Hole"); low = g.uniform(p, "Low"); id = g.uniform(p, "Id"); id2 = g.uniform(p, "Id2"); gs = g.uniform(p, "Gs"); view = g.uniform(p, "View"); tk = g.uniform(p, "Tk"); un = g.uniform(p, "Un"); ly = g.uniform(p, "Ly"); lw = g.uniform(p, "Lw"); lj = g.uniform(p, "Lj"); mv = g.uniform(p, "Mv"); la = g.uniform(p, "La"); fx = g.uniform(p, "Fx"); gho = g.uniform(p, "Gh");
         }
         /** Which picture each name reads, by unit. */
         P reads(Object... q) { g.use(p); for (int i = 0; i < q.length; i += 2) g.sampler(g.uniform(p, (String) q[i]), (Integer) q[i + 1]); return this; }
@@ -75,7 +76,7 @@ public final class Paint {
         shade = new P(Shaders.shade(false), Shaders.NOTHING_F, v); shadeB = new P(Shaders.shade(true), Shaders.NOTHING_F, vb); bedW = new P(Shaders.BED, Shaders.BED_F, "p").reads("Sh", 1);
         guideP = new P(Shaders.FULL, Shaders.GUIDE_F, "p").reads("A", 0, "B", 1, "Z", 2, "Pal", 3); flowP = new P(Shaders.FULL, Shaders.FLOW_F, "p").reads("A", 0, "B", 1, "N", 2, "Z", 3); blurP = new P(Shaders.FULL, Shaders.BLUR_F, "p").reads("A", 0, "B", 1); maskP = new P(Shaders.FULL, Shaders.MASK_F, "p").reads("A", 0);
         liveP = new P(Shaders.FULL, Shaders.LIVE_F, "p").reads("Was", 0, "A", 1, "B", 2, "C", 3, "Z", 4, "I", 5); strokeP = new P(Shaders.STROKE, Shaders.STROKE_F, "a").reads("Was", 0, "Cs", 1, "As", 2, "Spr", 3); underP = new P(Shaders.FULL, Shaders.UNDER_F, "p").reads("A", 0); showP = new P(Shaders.FULL, Shaders.SHOW_F, "p").reads("A", 0);
-        line = new P(Shaders.LINE, Shaders.LINE_F, "p", "u", "c").reads("Spr", 0); lineZ = new P(Shaders.LINE, Shaders.LINE_Z_F, "p", "u", "c").reads("Spr", 0, "Z", 1); text = new P(Shaders.LINE, Shaders.TEXT_F, "p", "u", "c").reads("Spr", 0);
+        line = new P(Shaders.LINE, Shaders.LINE_F, "p", "u", "c").reads("Spr", 0); lineW = new P(Shaders.LINE, Shaders.LINE_W_F, "p", "u", "c").reads("Spr", 0, "A", 1); lineZ = new P(Shaders.LINE, Shaders.LINE_Z_F, "p", "u", "c").reads("Spr", 0, "Z", 1); text = new P(Shaders.LINE, Shaders.TEXT_F, "p", "u", "c").reads("Spr", 0);
         quad = g.buffer(new float[]{-1, -1, 3, -1, -1, 3}, 6, false); eight = g.buffer(new float[]{0, 1, 2, 3, 4, 5, 6, 7}, 8, false);
         float[] q = new float[(BED + 1) * (BED + 1) * 2]; for (int i = 0; i <= BED; i++) for (int j = 0; j <= BED; j++) { q[(i * (BED + 1) + j) * 2] = j * 2f / BED - 1; q[(i * (BED + 1) + j) * 2 + 1] = i * 2f / BED - 1; } bed = g.buffer(q, q.length, false);
         short[] t = new short[BED * BED * 6]; int k = 0; for (int i = 0; i < BED; i++) for (int j = 0; j < BED; j++) { int o = i * (BED + 1) + j; t[k++] = (short) o; t[k++] = (short) (o + 1); t[k++] = (short) (o + BED + 2); t[k++] = (short) o; t[k++] = (short) (o + BED + 2); t[k++] = (short) (o + BED + 1); } bedB = g.places(t, t.length);
@@ -92,7 +93,7 @@ public final class Paint {
     /** The view has jumped: nothing of the old picture goes on. */
     public void cut() { fresh = true; for (List<Rim.Loop> l : rims) l.clear(); }
     public Gl gl() { return g; }
-    public void size(int w, int h) { this.w = w; this.h = h; }
+    public void size(int w, int h) { this.w = w; this.h = h; hand.s = w / 540f; hand.high = 540f * h / w; }
 
     /** Sets the eye. fov is the angle across the narrower side. */
     public void camera(float[] e, float[] t, float fov, float roll) {
@@ -156,7 +157,7 @@ public final class Paint {
         for (Item i : see) { P p = gap[2] > 0 && i.kind != HER ? i.bones == null ? washG : washH : i.bones == null ? wash : washB; if (p != was) { p.on(); if (p.id2 >= 0) g.set4(p.id2, gw, gh, 0, 0); was = p; } bones(p, i); if (i.b.skin != null) g.bindTexture(0, i.b.skin.tex); g.set4(p.id, i.id, i.kind + 16 * Math.round(V.clamp(i.loose, 0, 1) * 15), i.b.skin != null ? 1 : 0, 0); i.b.wash(g); if (i.b.skin != null) g.bindTexture(0, none); drawnTris += i.b.nTris; }
         if (ground) { bedW.on(); g.bind(bed, new int[]{2}, 0, false); g.triangles(bedB, 0, BED * BED * 6); }
         // guide, the way shapes run
-        g.depth(false, false); g.into(guide[0]); guideP.on(); g.setMatrix(guideP.iv, inv); g.set4(guideP.gs, gw, gh, uh * .5f, 0); g.bindTexture(0, shapes[1]); g.bindTexture(1, shapes[2]); g.bindTexture(2, shapes[3]); g.bindTexture(3, pal); full(guideP); g.mips(guide[1]);
+        g.depth(false, false); g.into(guide[0]); guideP.on(); g.setMatrix(guideP.iv, inv); g.set4(guideP.gs, gw, gh, uh * .5f, 0); g.set4(guideP.gho, ghost / 540, time, tick % 97, ghost >= 0 ? 1 : 0); g.bindTexture(0, shapes[1]); g.bindTexture(1, shapes[2]); g.bindTexture(2, shapes[3]); g.bindTexture(3, pal); full(guideP); g.mips(guide[1]);
         g.into(flow[0]); g.viewport(fw, fh); g.use(flowP.p); g.set4(flowP.gs, gw, gh, 0, 0); g.setMatrix(flowP.view, view); g.bindTexture(0, guide[1]); g.bindTexture(1, guide[2]); g.bindTexture(2, shapes[2]); g.bindTexture(3, shapes[3]); full(flowP);
         g.use(blurP.p); for (int k = 0; k < 2; k++) { int[] a = k == 0 ? flow : flow2, b = k == 0 ? flow2 : flow; g.into(b[0]); g.set4(blurP.gs, fw, fh, k == 0 ? 540f / gw / fw : 0, k == 0 ? 0 : 540f / gw / fh); g.bindTexture(0, a[1]); g.bindTexture(1, a[2]); full(blurP); }
         if (step) { g.into(mask[0]); g.viewport(kw, kh); g.use(maskP.p); g.set4(maskP.gs, kw, kh, 0, 0); g.bindTexture(0, shapes[1]); full(maskP); g.ask(mask[0], kw, kh); System.arraycopy(here, 0, asked, 0, 8); }
@@ -166,7 +167,7 @@ public final class Paint {
         // the painting
         g.into(canvas[0]); g.viewport(cw, ch); g.use(underP.p); g.bindTexture(0, guide[1]); full(underP); g.blend(Gl.OVER); g.use(strokeP.p); g.setMatrix(strokeP.vp, vp); g.set4(strokeP.eye, eye[0], eye[1], eye[2], h); g.set4(strokeP.un, 540, uh, 0, 0); g.bindTexture(0, live[1]); g.bindTexture(1, live[2]); g.bindTexture(2, live[3]); g.bindTexture(3, spr); g.bind(eight, new int[]{1}, 0, false);
         for (int i = 0; i < 4; i++) { g.set4(strokeP.la, ly[i * 4], LAY[i][0], LAY[i][1], LAY[i][3]); g.strips(8, (int) ly[i * 4 + 1]); }
-        g.bindTexture(1, shapes[3]); lines(world, lineZ, spr, cw, ch); outlines(); lines(rimLines, line, spr, cw, ch); lines(wild, line, spr, cw, ch);
+        g.bindTexture(1, shapes[3]); lines(world, lineZ, spr, cw, ch); outlines(); lines(rimLines, line, spr, cw, ch); g.bindTexture(1, guide[1]); lines(wild, lineW, spr, cw, ch);
         g.blend(Gl.OFF); g.into(-1); g.viewport(w, h); g.use(showP.p); g.set4(showP.fx, tear, duo, 0, 0); g.bindTexture(0, canvas[1]); full(showP); g.blend(Gl.OVER); front();
     }
     private final float[] lwo = new float[16];

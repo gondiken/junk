@@ -20,7 +20,8 @@ public final class Scene {
     // the arc of a swing or a throw
     private final float[] trail = new float[60]; private int trailN; private float trailT = 9;
 
-    public Scene(Paint pt, People people, Props props) { this.pt = pt; this.people = people; this.props = props; her = Actor.hero(people); }
+    final Storm storm;
+    public Scene(Paint pt, People people, Props props) { this.pt = pt; storm = new Storm(pt); this.people = people; this.props = props; her = Actor.hero(people); }
 
     // ---- the lands: each with its hour and its air ---------------------------------------------------------------------
     /** part: how far through the land, 0 to 1. */
@@ -40,19 +41,20 @@ public final class Scene {
     private Paint.Look base;
 
     public void enter(World w, float part) {
-        this.w = w; props.free(); still = props.still(w.L); moving.clear(); bones.clear(); walk.clear(); cast.clear(); for (Level.Solid s : w.L.solids) if (Props.moves(s)) moving.put(s, props.one(s, w.L)); base = look(w.L.land, part); if (w.L.dark) { base.sun(-2.0f, .9f, .62f); base.bright = .92f; } pt.look = base; pt.ground = w.L.first < 1e8f || w.L.great > 0; cut = true; hitGlitch = 0; aim = null; trailT = 9; for (float[] b : bits) b[6] = 0; her.phase = 0;
+        this.w = w; props.free(); still = props.still(w.L); moving.clear(); bones.clear(); walk.clear(); cast.clear(); for (Level.Solid s : w.L.solids) if (Props.moves(s)) moving.put(s, props.one(s, w.L)); base = look(w.L.land, part); if (w.L.dark) { base.sun(-2.0f, .9f, .62f); base.bright = .92f; } pt.look = base; pt.ground = w.L.first < 1e8f || w.L.great > 0; cut = true; hitGlitch = 0; aim = null; trailT = 9; storm.clear(); for (float[] b : bits) b[6] = 0; her.phase = 0;
     }
     public void leave(Gl g) { for (Body b : still) b.free(g); for (Body b : moving.values()) b.free(g); still = new ArrayList<Body>(); moving.clear(); }
 
     // ---- what happens ------------------------------------------------------------------------------------------------------
     public void on(int e, float x, float y, float z, float how) {
         switch (e) {
-            case World.HURT: hitGlitch = 1; shake = .35f; break; case World.LAND: if (how > 5) puff(x, y, z, 5, 0, 1.4f); break; case World.JUMP: puff(x, y, z, 3, 0, 1); break; case World.CATCH_GRIP: sparks(x, y, z, 5, 0xffe060); break; case World.BREAK: burst(x, y, z, 14, w.L.land == 1 ? 0xd08a48 : 0xf0b080); shake = .2f; break;
-            case World.WAVE: shake = 1.2f; break; case World.SLAM: puff(x, y, z, 16, 0, 3); shake = .4f; break; case World.FLIP: burst(x, y + .3f, z, 6, 0xf0586a); break; case World.FOUND: burst(x, y, z, 16, 0xffe060); hitGlitch = .5f; break; case World.LIT: burst(x, y, z, 22, 0xffe060); break; case World.TEAR: burst(x, y, z, 18, 0xff3b2e); hitGlitch = .8f; shake = .5f; break; case World.IRON_GIVES: case World.FREE: burst(x, y, z, 20, 0xd7f23a); hitGlitch = .6f; break;
-            case World.BOUNCE: burst(x, y + .5f, z, 7, 0xff90b0); break; case World.HEAL: burst(x, y, z, 10, 0xff3b2e); break; case World.LOST: hitGlitch = Math.max(hitGlitch, .6f); break; case World.BUMP: puff(x, y, z, 3, 0, .8f); break; case World.PLATE_ON: if (how > 0) sparks(x, y, z, 6, 0xd7f23a); break; default:
+            case World.HURT: storm.blow(Storm.HURT, x, y, z, 1, 0); shake = .35f; break; case World.LAND: if (how > 5) { puff(x, y, z, 5, 0, 1.4f); storm.blow(Storm.DUST, x, y + .15f, z, V.clamp(how / 9, .5f, 1.2f), dust(y)); } break; case World.JUMP: puff(x, y, z, 3, 0, 1); break; case World.CATCH_GRIP: storm.blow(Storm.SMALL, x, y, z, .9f, Wild.ACID); break; case World.BREAK: burst(x, y, z, 14, w.L.land == 1 ? 0xd08a48 : 0xf0b080); storm.blow(Storm.SMALL, x, y, z, 1.8f, Wild.AMBER); storm.blow(Storm.DUST, x, y, z, 1.6f, dust(y)); shake = .2f; break;
+            case World.WAVE: shake = 1.2f; break; case World.SLAM: puff(x, y, z, 12, 0, 3); storm.blow(Storm.DUST, x, y + .3f, z, 2.6f, dust(y)); storm.blow(Storm.SMALL, x, y + .3f, z, 2, Wild.BONE); shake = .4f; break; case World.FLIP: storm.blow(Storm.SMALL, x, y + .3f, z, 1.4f, Wild.RED); break; case World.FOUND: storm.blow(Storm.BIG, x, y, z, .55f, 0); break; case World.LIT: storm.blow(Storm.SMALL, x, y, z, 2.2f, Wild.AMBER); burst(x, y, z, 14, 0xffe060); break; case World.TEAR: storm.blow(Storm.BIG, x, y, z, 1, 0); shake = .5f; break; case World.IRON_GIVES: case World.FREE: storm.blow(Storm.BIG, x, y, z, .9f, 0); shake = .25f; break;
+            case World.BOUNCE: storm.blow(Storm.SMALL, x, y + .5f, z, 1.3f, 0xff90b0); break; case World.HEAL: storm.blow(Storm.SMALL, x, y, z, 1.3f, Wild.RED); break; case World.LOST: hitGlitch = Math.max(hitGlitch, .6f); break; case World.BUMP: puff(x, y, z, 3, 0, .8f); break; case World.PLATE_ON: if (how > 0) storm.blow(Storm.SMALL, x, y, z, 1, Wild.ACID); break; default:
         }
         if (e == World.THROW || e == World.TOSS) { trailN = 0; trailT = 0; }
     }
+    private int dust(float y) { return w.water > y + .2f ? 0x8ff0dc : w.L.land == 4 ? 0x3c5078 : 0xe0a070; }
     private float rnd() { fxSeed += 1; return V.hash(fxSeed); }
     private void bit(float x, float y, float z, float vx, float vy, float vz, float life, float size, int rgb, int kind) { float[] b = bits[bitAt++ % bits.length]; b[0] = x; b[1] = y; b[2] = z; b[3] = vx; b[4] = vy; b[5] = vz; b[6] = life; b[7] = 0; b[8] = size; b[9] = rgb; b[10] = kind; }
     private void puff(float x, float y, float z, int n, int c, float v) { int rgb = c != 0 ? c : w.water > y + .2f ? 0x8ff0dc : w.L.land == 4 ? 0x3c5078 : 0xe0a070; for (int i = 0; i < n; i++) { float a = rnd() * 6.28f, s = v * (.4f + rnd()); bit(x, y + .1f, z, V.cos(a) * s, .4f + rnd() * v * .7f, V.sin(a) * s, .35f + .3f * rnd(), .10f + .1f * rnd() * v, rgb, 0); } }
@@ -64,11 +66,11 @@ public final class Scene {
     /** Would she be seen, head and knees, by an eye put there (it never goes into a floor)? */
     private boolean sees(float hx, float hy, float hz, float ex, float ey, float ez) { float f = w.floor(ex, ez, ey + 6, .3f); if (f > -50 && ey < f + .7f) ey = f + .7f; return w.clear(hx, hy + 1.6f, hz, ex, ey, ez) && w.clear(hx, hy + .6f, hz, ex, ey, ez) && w.blocked(ex, ey - .5f, ez, .5f, 1.0f, 0) == null; }
     private void eye(float dt) {
-        float want = 0, dist = 4.7f, up = 2.55f, ahead = 2.4f; float hx = w.x, hy = w.y, hz = w.z; boolean fight = w.great != null && !w.great.over && w.great.kind != Great.SEA && w.y < 3;
-        if (fight) { Great g = w.great; want = (float) Math.atan2(g.x - w.x, g.z - w.z); dist = 5.8f; up = 3.0f; ahead = 2.8f; } else if (w.great != null && w.great.kind == Great.SEA) { dist = 7.5f; up = 3.2f; ahead = 5; } else if (w.L.folk > 0) { dist = 6f; up = 3.4f; }
-        if (w.state == World.ROPE || w.state == World.TOW) { dist += 1.1f; up += .2f; } if (w.state == World.DONE) { dist = 3.6f; up = 1.7f; ahead = .4f; if (w.stateT < .1f) { doneYaw = 0; if (w.great == null || w.great.kind != Great.SEA) for (float q : new float[]{2.5f, -2.5f, 3.1f, 1.7f, -1.7f, .9f, -.9f}) if (sees(hx, hy, hz, hx - V.sin(q) * 3.6f, hy + 2.1f, hz - V.cos(q) * 3.6f)) { doneYaw = q; break; } } want = doneYaw; }
+        float want = 0, dist = 3.0f, up = 1.45f, ahead = 2.4f; float hx = w.x, hy = w.y, hz = w.z; boolean fight = w.great != null && !w.great.over && w.great.kind != Great.SEA && w.y < 3;
+        if (fight) { Great g = w.great; want = (float) Math.atan2(g.x - w.x, g.z - w.z); dist = 3.4f; up = 1.35f; ahead = 2.8f; } else if (w.great != null && w.great.kind == Great.SEA) { dist = 5f; up = 1.9f; ahead = 5; } else if (w.L.folk > 0) { dist = 3.9f; up = 2.1f; }
+        if (w.state == World.ROPE || w.state == World.TOW) { dist += .6f; up += .1f; } if (w.state == World.DONE) { dist = 3.6f; up = 1.7f; ahead = .4f; if (w.stateT < .1f) { doneYaw = 0; if (w.great == null || w.great.kind != Great.SEA) for (float q : new float[]{2.5f, -2.5f, 3.1f, 1.7f, -1.7f, .9f, -.9f}) if (sees(hx, hy, hz, hx - V.sin(q) * 3.6f, hy + 2.1f, hz - V.cos(q) * 3.6f)) { doneYaw = q; break; } } want = doneYaw; }
         // a ring close by and high up must not hide above the picture
-        float need = 0; if (w.state != World.DONE) for (Level.Grip g : w.L.grips) if ((g.kind == Level.RING || g.kind == Level.CLEAT) && g != w.home && w.free(g)) { float d = g.z - hz; if (d < -.8f || d > 6.5f || Math.abs(g.x - hx) > 3 || w.tied != null && w.tied != g && d < 1) continue; need = Math.max(need, V.clamp((g.y - hy - up - (dist + d) * .19f + .3f) / 1.3f, 0, 1.5f)); }
+        float need = 0; if (w.state != World.DONE) for (Level.Grip g : w.L.grips) if ((g.kind == Level.RING || g.kind == Level.CLEAT) && g != w.home && w.free(g)) { float d = g.z - hz; if (d < -.8f || d > 6.5f || Math.abs(g.x - hx) > 3 || w.tied != null && w.tied != g && d < 1) continue; need = Math.max(need, V.clamp((g.y - hy - up - (dist + d) * .25f + .3f) / 1.3f, 0, 1.5f)); }
         seek += (need - seek) * (cut ? 1 : 1 - (float) Math.exp(-4 * dt)); dist += seek * 1.6f;
         camYaw += V.turn(want - camYaw) * (1 - (float) Math.exp(-(fight ? 2.6f : 1.8f) * dt)); if (cut) camYaw = want;
         float s = V.sin(camYaw), c = V.cos(camYaw); // stays in the open: if something stands between, it comes nearer and higher
@@ -79,7 +81,7 @@ public final class Scene {
         tx += (gx - tx) * kh; tz += (gz - tz) * kh; ty += (gy - ty) * kv; if (cut || !w.falling()) { camX = tx - s * (dist * near + ahead); camZ = tz - c * (dist * near + ahead); camY = ty + up - 1.15f + lift + .45f; } cut = false;
         float f = w.floor(camX, camZ, camY + 6, .3f); if (f > -50 && camY < f + .7f) camY = f + .7f; if (w.water > 0 && camY < w.water + .8f) camY = w.water + .8f;
         if (shake > 0) shake -= dt; float sh = quiet ? 0 : Math.min(.12f, Math.max(0, shake) * .25f); int tick = (int) (time * 24); float jx = (V.hash(tick) - .5f) * sh, jy = (V.hash(tick + 40) - .5f) * sh;
-        pt.camera(new float[]{camX + jx, camY + jy, camZ}, new float[]{tx + jx, ty + .35f + seek * 1.15f, tz}, .76f, (V.hash(tick + 9) - .5f) * sh * .2f); pt.shadows(hx + s * 5, hy, hz + c * 5, 15);
+        pt.camera(new float[]{camX + jx, camY + jy, camZ}, new float[]{tx + jx, ty + .62f + seek * 1.15f, tz}, .82f, (V.hash(tick + 9) - .5f) * sh * .2f); pt.shadows(hx + s * 5, hy, hz + c * 5, 15);
         // and if something still stands between, there is a gap in it
         boolean shut = !w.clear(hx, hy + 1.5f, hz, camX, camY, camZ) || !w.clear(hx, hy + .5f, hz, camX, camY, camZ) || w.blocked(camX, camY - .3f, camZ, .3f, .6f, 0) != null; boolean deep = w.y < w.safeY - 1 || w.water > w.y; pt.gap[4] = shut && deep ? -1e6f : hy + .12f; gapR += ((shut ? 1 : .55f) - gapR) * Math.min(1, dt * (shut ? 14 : 5)); pt.gap[2] = 0;
         if (gapR > .03f && pt.spot(hx, hy + .95f, hz, o)) { pt.gap[0] = o[0] / pt.w * 2 - 1; pt.gap[1] = 1 - o[1] / pt.h * 2; pt.gap[2] = Math.min(.75f, o[3] * (w.great != null ? 1.75f : 2.7f) / pt.h * 2) * gapR; pt.gap[3] = pt.away(hx, hy + .95f, hz) - .38f; }
@@ -88,10 +90,20 @@ public final class Scene {
     // ---- everything ------------------------------------------------------------------------------------------------------------
     public void frame(float dt) {
         time += dt; if (hitGlitch > 0) hitGlitch = Math.max(0, hitGlitch - dt * 1.8f); float sg = w.sign; boolean wet = w.tide == World.IN || w.tide == World.OUT;
-        pt.time = time; pt.sea = w.water; pt.seaShow = wet ? 1 : 0; pt.glitch = quiet ? hitGlitch * .3f : Math.min(.9f, hitGlitch * .7f + (w.tide == World.SIGNS ? .22f * sg : w.tide == World.IN && w.L.stay - w.tideT < 1.5f ? .35f : 0)); pt.duo = 0; pt.look.wet = Math.max(base.wet, w.tide == World.SIGNS ? sg : wet ? .8f : 0); pt.clearLines(); eye(dt);
+        pt.time = time; pt.sea = w.water; pt.seaShow = wet ? 1 : 0; storm.quiet = quiet; float blown = storm.glitch(); pt.glitch = quiet ? Math.max(hitGlitch * .3f, blown) * .6f : Math.min(.9f, Math.max(hitGlitch * .7f, blown * .8f) + (w.tide == World.SIGNS ? .22f * sg : w.tide == World.IN && w.L.stay - w.tideT < 1.5f ? .35f : 0)); pt.duo = 0; pt.look.wet = Math.max(base.wet, w.tide == World.SIGNS ? sg : wet ? .8f : 0); pt.clearLines(); eye(dt); storm.sky(dt, w.tide == World.SIGNS ? sg : 0, pt.glitch); stirs();
         for (Body b : still) pt.add(b, true); float[] id = new float[12]; for (Level.Solid s : w.L.solids) { Body b = moving.get(s); if (b == null || s.gone) continue; float[] m = bone(s, 12); float j = s.shake > 0 ? .05f * V.sin(time * 60) * s.shake * 4 : 0; float rock = s.look == Level.FLOAT && s.on ? .05f * V.sin(time * 2 + s.id) : 0; Props.place(m, 0, 0, 0, 0, 0, 0, 0, 1); m[3] = s.dx + j; m[7] = s.dy + rock; m[11] = s.dz; boolean hot = s.look == Level.FLOAT && s.on; pt.as(Paint.PLACE).add(b, m, null, s.cx(), (s.y0 + s.y1) / 2 + s.dy, s.cz(), 0); }
         for (Level.Grip g : w.L.grips) if (g.kind != Level.CLEAT) { float[] p = w.place(g); if (g != w.tied && V.len(p[0] - camX, p[1] - camY, p[2] - camZ) < (g.kind == Level.LAMP ? 3.6f : 2.4f)) continue; float[] m = bone(g, 12); float sw = g.kind == Level.BELL && g.swing > 0 ? .7f * V.sin(time * 13) * g.swing : .06f * V.sin(time * 1.4 + g.id); if (g == w.tied && w.state == World.ROPE) sw = 0; Props.place(m, 0, p[0], p[1] - (g.kind == Level.CHAIN ? (g.used ? .7f : .35f * Math.min(1, g.pull)) : 0), p[2] - (g.kind == Level.LAMP ? .45f : 0), 0, 0, sw, 1); pt.as(Paint.THING).add(props.grip(g.kind, g.kind == Level.LAMP && g.used), m, null, p[0], p[1], p[2], 0); }
-        things(dt); beasts(dt); if (w.great != null) great(dt); folk(dt); hero(dt); rope(dt); water(dt); air(dt); if (hints && !w.won) targets(); if (after != null) after.run(); if (!dry) pt.frame();
+        things(dt); beasts(dt); if (w.great != null) great(dt); folk(dt); hero(dt); rope(dt); water(dt); air(dt); wild(); if (hints && !w.won) targets(); if (after != null) after.run(); if (!dry) pt.frame();
+    }
+    /** Where outlines go along with what they belong to, and how wild they are. */
+    private void stirs() {
+        float s = pt.w / 540f; if (pt.spot(w.x, w.y + .95f, w.z, o)) { pt.here[0] = o[0]; pt.here[1] = o[1]; } float near = 1e9f; Object b = null; float bx = 0, by = 0, bz = 0; if (w.great != null) { bx = w.great.x; by = w.great.y + 2; bz = w.great.z; b = w.great; } else for (World.Beast q : w.beasts) if (!q.gone) { float d = V.len(q.x - w.x, q.y - w.y, q.z - w.z); if (d < near) { near = d; b = q; bx = q.x; by = q.y; bz = q.z; } }
+        if (b != null && pt.spot(bx, by, bz, o)) { pt.here[2] = o[0]; pt.here[3] = o[1]; } float fx = 0, fz = 0; int n = 0; for (World.Folk f : w.folk) if (!f.lost) { fx += f.x; fz += f.z; n++; } if (n > 0 && pt.spot(fx / n, 1, fz / n, o)) { pt.here[4] = o[0]; pt.here[5] = o[1]; }
+        pt.stir[0] = Math.max(w.hurtT > 1 ? .9f : 0, w.state == World.ROPE ? .35f : w.state == World.PULL ? .6f : 0); pt.stir[1] = w.great != null && !w.great.over ? w.great.mode == Great.TELL ? .5f : w.great.mode == Great.STUCK ? .35f : w.great.mode == Great.HURT ? .9f : .1f : .1f; pt.stir[2] = w.sign > 0 ? .3f * w.sign : 0;
+    }
+    private void wild() {
+        if (w.water > .8f && w.tide != World.DRY) storm.shoal(w, camYaw); if (w.throwT < .3f && w.state != World.ROPE && !w.out && w.tied == null || aim != null && w.tied == null && w.state == World.GROUND && !w.busy() && w.held == null) { her.rig.palm(1, hand); storm.whirl(hand[0], hand[1], hand[2], w.face, 1); }
+        if (w.out) storm.flight(w.x, w.y + 1.3f, w.z, w.hx, w.hy, w.hz); storm.draw(w.tide == World.SIGNS ? w.sign : 0);
     }
     private float[] bone(Object k, int n) { float[] b = bones.get(k); if (b == null) bones.put(k, b = new float[n]); return b; }
 
@@ -135,7 +147,7 @@ public final class Scene {
             int b = People.PELVIS * 3; float c = V.cos(w.face), sn = V.sin(w.face); float x = r.at[b] + c * .22f - sn * .02f, y = r.at[b + 1] + .02f, z = r.at[b + 2] - sn * .22f - c * .02f; if (pt.spot(x, y, z, o)) { pt.world.depth = o[2] - .0f; for (int i = 0; i < 3; i++) { pt.world.ink(i == 0 ? 0x2a1a20 : 0xf0dca8, 1).seed(4 + i); pt.world.ring(o[0] + i * s, o[1] + o[3] * .1f, o[3] * (.07f + .012f * i), o[3] * (.13f + .012f * i), 0, 1.1f, 2.2f * s, .5f * s); } } }
         // the painted arc behind a throw or a swing
         trailT += dt; boolean live = w.out || w.state == World.ROPE; if (live) { if (trailN < 20) trailN++; for (int i = trailN - 1; i > 0; i--) { trail[i * 3] = trail[i * 3 - 3]; trail[i * 3 + 1] = trail[i * 3 - 2]; trail[i * 3 + 2] = trail[i * 3 - 1]; } trail[0] = w.out ? w.hx : w.x; trail[1] = w.out ? w.hy : w.y + .9f; trail[2] = w.out ? w.hz : w.z; trailT = 0; } else if (trailN > 0) trailN--;
-        if (trailN > 3) { int[] C = {0xd7f23a, 0xff3b2e, 0xf3e9d2}; for (int k = 0; k < 3; k++) { int m = 0; for (int i = 0; i < trailN; i++) if (pt.spot(trail[i * 3], trail[i * 3 + 1] + (k - 1) * .09f, trail[i * 3 + 2], o)) { line[m * 2] = o[0]; line[m * 2 + 1] = o[1]; deep[m++] = o[2]; } pt.world.ink(C[k], .9f).seed(tick + k * 7); pt.world.line(line, deep, m, (5 - k) * s, 2 * s, false); } }
+        if (trailN > 3) { int[] C = {0xffe9b8, 0xff3b2e, 0xd7f23a}; float[] W = {4.4f, 11, 6}; float part = pt.w / 540f; for (int k = 0; k < 3; k++) { int m = 0; for (int i = 0; i < trailN; i++) if (pt.spot(trail[i * 3], trail[i * 3 + 1] + (k - 1) * .09f, trail[i * 3 + 2], o)) { line[m * 2] = o[0]; line[m * 2 + 1] = o[1]; deep[m++] = o[2]; } pt.world.ink(C[k], k == 0 ? 1 : .8f).seed(tick + k * 7); pt.world.press = 1; pt.world.line(line, deep, m, W[k] * part, (1.4f + k) * part, false); pt.world.press = 0; } }
     }
 
     // ---- things and creatures ----------------------------------------------------------------------------------------------------

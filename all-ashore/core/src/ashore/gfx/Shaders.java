@@ -49,16 +49,18 @@ final class Shaders {
     /** One triangle over everything. */
     static final String FULL = "#version 300 es\nprecision highp float;in vec2 p;out vec2 U;void main(){U=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
     /** Flat colours from what stands where: smoothed light cut into four tones, dark lines where something stands before something else, air, water and sky. Second picture: edges, looseness, features to paint finely, how much of a figure it is. */
-    static final String GUIDE_F = HEAD + SAND + "in vec2 U;uniform mat4 IV;uniform sampler2D A,B,Z;uniform vec4 Gs;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;\n"
+    static final String GUIDE_F = HEAD + SAND + "in vec2 U;uniform mat4 IV;uniform sampler2D A,B,Z;uniform vec4 Gs,Gh;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;\n"
+        // Gh: a sea that is only drawn: how far from the top in widths, time, seed, is there one
+        + "vec3 ghost(vec3 c){if(Gh.w<.5)return c;float x=U.x,y=(1.-U.y)*Gs.y/Gs.x,k=x*13.,i=floor(k),f=k-i;f=f*f*(3.-2.*f);float ln=Gh.x+.018*sin(x*11.+Gh.y*9.)+.012*sin(x*27.-Gh.y*14.)+.022*(mix(h1(i+Gh.z),h1(i+1.+Gh.z),f)-.5);if(y<ln)return c;float l=dot(c,vec3(.333));vec3 q=mix(vec3(.02,.06,.12),vec3(.03,.22,.31),smoothstep(.10,.24,l));q=mix(q,vec3(.09,.64,.65),smoothstep(.36,.46,l));return mix(q,vec3(.62,.96,.87),smoothstep(.66,.76,l));}\n"
         + "vec3 place(vec2 u,float z){vec4 a=IV*vec4(vec3(u,z)*2.-1.,1.);return a.xyz/a.w;}\n"
         + "float lin(float z){return Look.x/(1.0005-z);}\n"      // Look.x is half of what lies between near and far, so this grows with the distance
         + "void main(){ivec2 t=ivec2(gl_FragCoord.xy),z1=textureSize(A,0)-1;vec4 a=texelFetch(A,t,0);float d=texelFetch(Z,t,0).r;int m=int(a.r*255.+.5);\n"
-        + "if(d>.99999){vec3 q=normalize(place(U,.5)-Eye.xyz);o=vec4(finish(skyc(q),Eye.xyz+q*300.,0.),1.);float e=0.;for(int i=0;i<4;i++){ivec2 s=clamp(t+ivec2((i&1)*2-1,(i>>1)*2-1),ivec2(0),z1);if(texelFetch(Z,s,0).r<.99999)e=1.;}o1=vec4(e,0.,0.,0.);return;}\n"
+        + "if(d>.99999){vec3 q=normalize(place(U,.5)-Eye.xyz);o=vec4(ghost(finish(skyc(q),Eye.xyz+q*300.,0.)),1.);float e=0.;for(int i=0;i<4;i++){ivec2 s=clamp(t+ivec2((i&1)*2-1,(i>>1)*2-1),ivec2(0),z1);if(texelFetch(Z,s,0).r<.99999)e=1.;}o1=vec4(e,0.,0.,0.);return;}\n"
         + "vec3 W=place(U,d);float far=distance(W,Eye.xyz);vec4 b=texelFetch(B,t,0);vec3 n=(b.xyz-.5)*2.;float s=b.w,w=1.,edge=0.,lo=0.,ld=log(far);int id=int(a.g*255.+.5);\n"
         + "for(int i=0;i<8;i++){ivec2 of=i<4?ivec2((i&1)*2-1,(i>>1)*2-1):i<6?ivec2((i&1)*4-2,0):ivec2(0,(i&1)*4-2);ivec2 q=clamp(t+of,ivec2(0),z1);vec4 x=texelFetch(A,q,0);bool same=int(x.g*255.+.5)==id;float dq=texelFetch(Z,q,0).r;float lq=dq>.99999?ld+2.:log(distance(place((vec2(q)+.5)/Gs.xy,dq),Eye.xyz));lo+=lq-ld;if(same&&abs(lq-ld)<.08){vec4 y=texelFetch(B,q,0);n+=(y.xyz-.5)*2.;s+=y.w;w+=1.;}if(i<4&&(!same||abs(x.r-a.r)>.002))edge=1.;}\n"
         + "n=normalize(n);s/=w;float kf=a.a*255.+.5;float loose=floor(kf/16.);int kind=int(kf-loose*16.);\n"
         + "vec3 c=m==255?sand(W,n,s,0.):flatly(float(m),n,s,0.);c=mix(c,vec3(.10,.04,.11),a.b*.86);if(kind>0){float je=smoothstep(.22,.6,lo/4.);c=mix(c,vec3(.07,.04,.15),je*(kind==1?.75:.9));}\n"
-        + "o=vec4(finish(c,W,far),1.);float fig=kind==0?0.:kind==1?.42*exp(-max(0.,far-14.)*.03):1.;if(kind==0&&edge<.5)edge=0.;float fine=kind>1?mix(.85,.10,smoothstep(210.,640.,Gs.z*Look.y/far)):kind==1?.34:0.;o1=vec4(edge*(kind==1?exp(-max(0.,far-20.)*.02):1.),loose/15.,clamp(fine+a.b*step(1.5,float(kind))*1.2,0.,1.),fig);}";
+        + "o=vec4(ghost(finish(c,W,far)),1.);float fig=kind==0?0.:kind==1?.42*exp(-max(0.,far-14.)*.03):1.;if(kind==0&&edge<.5)edge=0.;float fine=kind>1?mix(.85,.10,smoothstep(210.,640.,Gs.z*Look.y/far)):kind==1?.34:0.;o1=vec4(edge*(kind==1?exp(-max(0.,far-20.)*.02):1.),loose/15.,clamp(fine+a.b*step(1.5,float(kind))*1.2,0.,1.),fig);}";
     /** Which way the shapes run, from the guide: twice the angle, so that opposite ways agree, and stronger at strong edges. */
     static final String FLOW_F = "#version 300 es\nprecision highp float;in vec2 U;uniform sampler2D A,B,N,Z;uniform vec4 Gs;uniform mat4 View;layout(location=0) out vec4 o;layout(location=1) out vec4 o1;vec3 g(vec2 d){return textureLod(A,U+d/Gs.xy,.6).rgb;}\n"
         + "void main(){vec3 a=g(vec2(-1.6,-1.6)),b=g(vec2(0,-1.6)),c=g(vec2(1.6,-1.6)),d=g(vec2(-1.6,0)),e=g(vec2(1.6,0)),f=g(vec2(-1.6,1.6)),h=g(vec2(0,1.6)),i=g(vec2(1.6,1.6));vec3 x=c+2.*e+i-a-2.*d-f,y=f+2.*h+i-a-2.*b-c;float xx=dot(x,x),yy=dot(y,y),xy=dot(x,y);vec2 v=vec2(xx-yy,2.*xy);v/=length(v)+.12;\n"
@@ -96,6 +98,8 @@ final class Shaders {
     // ---- lines and letters, already in pixels
     static final String LINE = "#version 300 es\nprecision highp float;uniform vec4 Scr;in vec3 p;in vec2 u;in vec4 c;out vec2 U;out vec4 C;void main(){U=u;C=c;gl_Position=vec4(p.x*Scr.x-1.,1.-p.y*Scr.y,p.z,1.);}";
     static final String LINE_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
+    /** The same, and some lines carry the colour of another place. */
+    static final String LINE_W_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr,A;out vec4 o;void main(){vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);vec3 c=C.r<-.5?textureLod(A,vec2(-1.-C.r,C.g),3.).rgb*1.12:C.rgb;o=vec4(c*s.g*1.12*a,a);}";
     /** The same, hidden by what stands before it. */
     static final String LINE_Z_F = "#version 300 es\nprecision highp float;in vec2 U;in vec4 C;uniform sampler2D Spr,Z;uniform vec4 Scr;out vec4 o;void main(){if(gl_FragCoord.z>textureLod(Z,gl_FragCoord.xy*Scr.zw,0.).r+.00001)discard;vec2 s=texture(Spr,U).rg;float a=clamp(s.r*C.a*1.15,0.,1.);o=vec4(C.rgb*s.g*1.12*a,a);}";
     static final String TEXT_F = "#version 300 es\nprecision mediump float;in vec2 U;in vec4 C;uniform sampler2D Spr;out vec4 o;void main(){float a=smoothstep(.42,.58,texture(Spr,U).r)*C.a;o=vec4(C.rgb*a,a);}";
