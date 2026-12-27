@@ -7,8 +7,9 @@ import os,struct,subprocess,sys,wave,glob,re
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import band
+HEY=os.environ.get('HEY','') # a folder with hey0.wav, hey1.wav...: the crew, made by art/voices.py
 from band import *
-MIN=[0,2,3,5,7,8,10]; MAJ=[0,2,4,5,7,9,11]; PHR=[0,1,3,5,7,8,10]; LYD=[0,2,4,6,7,9,11]; HAR=[0,2,3,5,7,8,11]
+MIN=[0,2,3,5,7,8,10]; MAJ=[0,2,4,5,7,9,11]; PHR=[0,1,3,5,7,8,10]; LYD=[0,2,4,6,7,9,11]; HAR=[0,2,3,5,7,8,11]; DOR=[0,2,3,5,7,9,10]
 # The theme of the game: a fifth thrown up like the hook, and the way back down along the rope.
 TA="""D4:3^ A4:7v G4:2 ~F4:2 E4:2|F4:6v ~D4:2 Bb3:6 r:2|C4:3^ A4:7v G4:2 ~F4:2 G4:2|E4:6v ~F4:2 G4:6v r:2
 |D4:3^ A4:5v Bb4:2 ~A4:2 G4:2 F4:2|D5:6^v ~C5:2 Bb4:6 r:2|Bb4:3^ A4:3 G4:2 F4:3^ G4:3 E4:2|A4:12v r:4"""
@@ -17,42 +18,43 @@ TB="""A4:4^ C5:4 F5:6v ~E5:2|E5:3^ ~D5:3 C5:2 G4:6v r:2|F4:4^ A4:4 D5:6v ~C5:2|C
 TAc='Dm Bb F C Dm Bb Gm A'; TBc='F C Dm Bb F C Gm A'
 # name: beats a minute, key, chords and tune of verse and chorus, the players of each part of the form, patterns.
 SONGS={
-'ashore':dict(bpm=88,sc=(62,MIN),ca=TAc,cb=TBc,a=TA,b=TB,form='iaabab',lead=['pi','ce','vs','vi','vs'],arp='0.2.4.2.0.2.4.2.',pl='pi',ost='0.0.2.0.0.0.4.2.',dr='epic'),
-'lowtide':dict(bpm=104,sc=(65,MAJ),ca='F Am Bb C F Am C F',cb='Dm Bb F C Dm Bb Gm C',
- a="""C4:2^ F4:4 G4:2 A4:6v r:2|C5:4^ ~A4:2 G4:2 E4:6v r:2|D4:2^ F4:4 A4:2 Bb4:4 ~A4:2 F4:2|G4:10v r:6
- |C4:2^ F4:4 G4:2 A4:6v r:2|C5:4^ D5:2 C5:2 A4:6v r:2|Bb4:3^ A4:3 F4:2 G4:3^ F4:3 E4:2|F4:10v r:6""",
- b="""D5:6^v ~C5:2 A4:4 F4:4|Bb4:6^v ~A4:2 F4:4 D4:4|C5:3^ C5:3 A4:2 F4:3 G4:3 A4:2|G4:10v r:2 A4:2 C5:2
- |D5:6^v ~E5:2 F5:4 D5:4|Bb4:4^ D5:4 F5:6v ~D5:2|C5:3^ Bb4:3 A4:2 Bb4:3^ A4:3 G4:2|C5:12v r:4""",form='iabaab',lead=['gu','fl','ce','gu','vs'],arp='0..2..4.0..2.4..',pl='gu',ost='0.4.2.4.0.4.2.4.',dr='roll'),
-'ropes':dict(bpm=112,sc=(57,MIN),ca='Am G F G Am G F E',cb='C G Am F C G F E',
+'ashore':dict(bpm=104,sc=(62,MIN),ca=TAc,cb=TBc,a=TA,b=TB,form='iaabab',lead=['vi','hm','vs','fl','vs'],arp='0.2.4.2.0.2.4.2.',pl='pi',ost='0.0.2.0.0.0.4.2.',dr='party',gr='roll'),
+# A shanty with a crew that shouts in the gaps.
+'lowtide':dict(bpm=126,sc=(62,DOR),ca='Dm C Dm Am Dm G C Dm',cb='Dm C F C Dm F Am Dm',
+ a="""D4:2^. D4:2 F4:2 G4:2 A4:4^ A4:2 G4:2|E4:2^. E4:2 G4:2 E4:2 C4:4 r:4|D4:2^. D4:2 F4:2 G4:2 A4:3^ C5:3 A4:2|G4:3^ F4:3 E4:2 E4:4 r:4
+ |D4:2^. D4:2 F4:2 G4:2 A4:3^ A4:3 C5:2|D5:4^ B4:2 A4:2 G4:4 r:4|G4:3^ A4:3 G4:2 E4:3^ G4:3 E4:2|D4:8v r:8""",
+ b="""D5:3^ D5:3 C5:2 A4:4 r:4|C5:3^ C5:3 A4:2 G4:4 r:4|A4:2^. A4:2 C5:2 A4:2 G4:2 F4:2 G4:2 A4:2|G4:3^ A4:3 G4:2 E4:4 r:4
+ |D5:3^ D5:3 C5:2 A4:4 r:4|C5:3^ D5:3 E5:2 F5:6^v ~E5:2|E5:3^ D5:3 C5:2 A4:3^ G4:3 E4:2|D5:8v r:8""",form='iabaabb',lead=['hm','vi','fl','hm','vs','vi'],arp='0...2...0...3...',pl='gu',ost='0.4.2.4.0.4.2.4.',dr='party',gr='jump',hey=(1,3,5,7)),
+'ropes':dict(bpm=130,sc=(57,MIN),ca='Am G F G Am G F E',cb='C G Am F C G F E',
  a="""A4:3^ B4:3 C5:2 B4:3 A4:3 E4:2|G4:3^ A4:3 B4:2 A4:3 G4:3 D4:2|F4:3^ G4:3 A4:2 C5:4 ~B4:2 A4:2|B4:10v r:6
  |A4:3^ B4:3 C5:2 E5:3 D5:3 C5:2|B4:3^ C5:3 D5:2 G4:6v r:2|A4:3^ G4:3 F4:2 E4:3 F4:3 A4:2|G#4:10v r:6""",
  b="""E5:3^ E5:3 G5:2 E5:4 ~D5:2 C5:2|D5:3^ D5:3 E5:2 D5:4 ~B4:2 G4:2|C5:3^ C5:3 E5:2 C5:4 ~B4:2 A4:2|A4:4^ C5:4 F5:6v r:2
- |E5:3^ E5:3 G5:2 E5:4 ~D5:2 C5:2|D5:3^ E5:3 F5:2 G5:4 D5:4|C5:3^ B4:3 A4:2 F4:3 A4:3 C5:2|B4:10v r:6""",form='iabacb',lead=['gu','vi','gu','ce','vs'],arp='0.2.4.0.2.4.0.2.',pl='gu',ost='0.0.4.0.2.0.4.0.',dr='drive'),
+ |E5:3^ E5:3 G5:2 E5:4 ~D5:2 C5:2|D5:3^ E5:3 F5:2 G5:4 D5:4|C5:3^ B4:3 A4:2 F4:3 A4:3 C5:2|B4:10v r:6""",form='iabacb',lead=['vi','hm','fl','vi','vs'],arp='0.2.4.0.2.4.0.2.',pl='gu',ost='0.0.4.0.2.0.4.0.',dr='party',gr='jump',hey=(3,7)),
 'boiler':dict(bpm=120,sc=(64,PHR),ca='Em F Em F Em Dm F Em',cb='Am Em F Em Am Em F B',
  a="""E3:2^. E3:2. r:2 G3:2^ ~F3:2 E3:2 r:4|F3:2^. F3:2. r:2 A3:2^ ~G3:2 F3:2 r:4|E3:2^. E3:2. G3:2 B3:4^v ~A3:2 G3:2 E3:2|F3:6^v ~E3:2 F3:6 r:2
  |E3:2^. E3:2. r:2 G3:2^ B3:2 E4:4v r:2|D4:2^ ~C4:2 A3:2 F3:4 A3:4 r:2|C4:3^ B3:3 A3:2 G3:3 F3:3 G3:2|E3:8v r:8""",
  b="""C5:4^ ~B4:2 A4:2 E4:6v r:2|G4:4^ ~A4:2 B4:2 E4:6v r:2|A4:3^ G4:3 F4:2 C5:4 ~A4:4|B4:10v r:6
- |C5:4^ D5:2 C5:2 A4:6v r:2|B4:4^ ~G4:2 E4:2 G4:6v r:2|A4:2^ F4:2 A4:2 C5:2 F5:4^ ~E5:2 C5:2|D#5:6v ~B4:2 F#4:4 r:4""",form='iabaab',lead=['bn','vi','bn','ce','vs'],arp='0...4...0..3..2.',pl='pi',ost='0.0.0.2.0.0.4.3.',dr='clank'),
-'bones':dict(bpm=96,sc=(67,LYD),ca='G A G Em G A Em D',cb='Em D C G Em D A D',
+ |C5:4^ D5:2 C5:2 A4:6v r:2|B4:4^ ~G4:2 E4:2 G4:6v r:2|A4:2^ F4:2 A4:2 C5:2 F5:4^ ~E5:2 C5:2|D#5:6v ~B4:2 F#4:4 r:4""",form='iabaab',lead=['bn','vi','bn','ce','vs'],arp='0...4...0..3..2.',pl='pi',ost='0.0.0.2.0.0.4.3.',dr='clank',gr='stomp'),
+'bones':dict(bpm=118,sc=(67,LYD),ca='G A G Em G A Em D',cb='Em D C G Em D A D',
  a="""D5:6^v ~C#5:2 B4:4 G4:4|A4:4^ C#5:4 E5:6v r:2|D5:3^ B4:3 G4:2 F#4:4 ~G4:4|B4:10v r:6
  |D5:6^v ~E5:2 F#5:4 D5:4|E5:4^ ~C#5:4 A4:6v r:2|B4:3^ C#5:3 D5:2 B4:4 ~G4:4|F#4:10v r:6""",
  b="""E4:2^ G4:2 B4:4 E5:6v ~D5:2|D5:4^ ~A4:4 F#4:6v r:2|E4:2^ G4:2 C5:4 E5:4 ~D5:2 C5:2|B4:10v r:6
- |E4:2^ G4:2 B4:4 G5:6v ~F#5:2|F#5:4^ ~D5:4 A4:6v r:2|C#5:3^ B4:3 A4:2 E5:4 ~C#5:4|D5:12v r:4""",form='iababb',lead=['ha','fl','vs','ce','vs'],arp='0.4.2.4.0.4.2.4.',pl='ha',ost='0..0..2.0..0..4.',dr='roll'),
-'deep':dict(bpm=80,sc=(60,HAR),ca='Cm Ab Fm G Cm Ab Fm G',cb='Ab Eb Fm Cm Ab Eb G Cm',
+ |E4:2^ G4:2 B4:4 G5:6v ~F#5:2|F#5:4^ ~D5:4 A4:6v r:2|C#5:3^ B4:3 A4:2 E5:4 ~C#5:4|D5:12v r:4""",form='iababb',lead=['ha','fl','vs','ce','vs'],arp='0.4.2.4.0.4.2.4.',pl='ha',ost='0..0..2.0..0..4.',dr='party',gr='roll'),
+'deep':dict(bpm=100,sc=(60,HAR),ca='Cm Ab Fm G Cm Ab Fm G',cb='Ab Eb Fm Cm Ab Eb G Cm',
  a="""G3:6^v ~Ab3:2 G3:4 Eb3:4|C4:8^v ~Bb3:2 Ab3:2 r:4|Ab3:4^ ~C4:4 F4:6v ~Eb4:2|D4:10v r:6
  |G3:6^v ~Ab3:2 C4:4 Eb4:4|Eb4:6^v ~D4:2 C4:4 r:4|F4:4^ ~Eb4:2 C4:2 Ab3:4 F3:4|G3:10v r:6""",
  b="""Eb4:4^ C4:4 Ab4:6v ~G4:2|G4:4^ ~F4:4 Eb4:6v r:2|F4:4^ C4:4 Ab4:4 ~F4:4|G4:10v r:6
- |Eb4:4^ C4:4 Ab4:6v ~Bb4:2|G4:4^ Bb4:4 Eb5:6v r:2|D5:4^ ~B4:4 G4:4 F4:4|Eb4:6v ~D4:2 C4:6 r:2""",form='iabab',lead=['ce','hn','ce','vs'],arp='0.......4.......',pl='pi',ost='0...0...0...2.0.',dr='heart'),
-'climb':dict(bpm=126,sc=(59,MIN),ca='Bm G D A Bm G Em F#',cb='D A Bm G D A Em F#',
+ |Eb4:4^ C4:4 Ab4:6v ~Bb4:2|G4:4^ Bb4:4 Eb5:6v r:2|D5:4^ ~B4:4 G4:4 F4:4|Eb4:6v ~D4:2 C4:6 r:2""",form='iabab',lead=['ce','hn','ce','vs'],arp='0.......4.......',pl='pi',ost='0...0...0...2.0.',dr='sneak',gr='sneak'),
+'climb':dict(bpm=136,sc=(59,MIN),ca='Bm G D A Bm G Em F#',cb='D A Bm G D A Em F#',
  a="""B4:2^. B4:2. D5:2 B4:2 F#5:4v ~E5:2 D5:2|B4:2^. B4:2. D5:2 G4:2 D5:6v r:2|A4:2^. A4:2. D5:2 A4:2 F#5:4v ~E5:2 D5:2|E5:10v r:6
  |B4:2^. B4:2. D5:2 B4:2 F#5:4v ~G5:2 F#5:2|D5:2^. D5:2. G5:2 D5:2 B4:6v r:2|G4:3^ B4:3 E5:2 D5:3 C#5:3 B4:2|C#5:10v r:6""",
  b="""F#5:6^v ~E5:2 D5:4 A4:4|E5:6^v ~D5:2 C#5:4 A4:4|D5:3^ C#5:3 B4:2 F#4:3 B4:3 D5:2|B4:10v r:2 A4:2 B4:2
- |F#5:6^v ~G5:2 A5:4 F#5:4|E5:6^v ~F#5:2 A5:4 E5:4|G5:3^ F#5:3 E5:2 B4:3 E5:3 G5:2|F#5:12v r:4""",form='iabaab',lead=['pi','vs','vi','gu','vs'],arp='0.4.2.4.0.4.2.4.',pl='pi',ost='0.0.2.0.4.0.2.0.',dr='drive'),
-'gate':dict(bpm=108,sc=(65,MIN),ca='Fm Db Ab Eb Fm Db Bbm C',cb='Ab Eb Fm Db Ab Eb Bbm C',
+ |F#5:6^v ~G5:2 A5:4 F#5:4|E5:6^v ~F#5:2 A5:4 E5:4|G5:3^ F#5:3 E5:2 B4:3 E5:3 G5:2|F#5:12v r:4""",form='iabaab',lead=['pi','vs','vi','gu','vs'],arp='0.4.2.4.0.4.2.4.',pl='pi',ost='0.0.2.0.4.0.2.0.',dr='party',gr='jump',hey=(3,7)),
+'gate':dict(bpm=124,sc=(65,MIN),ca='Fm Db Ab Eb Fm Db Bbm C',cb='Ab Eb Fm Db Ab Eb Bbm C',
  a="""F4:3^ C5:7v Bb4:2 ~Ab4:2 G4:2|Ab4:3^ G4:3 F4:2 Db4:6v r:2|Eb4:3^ C5:7v Bb4:2 ~Ab4:2 Bb4:2|G4:10v r:6
  |F4:3^ C5:5v Db5:2 ~C5:2 Bb4:2 Ab4:2|F5:6^v ~Eb5:2 Db5:6 r:2|Db5:3^ C5:3 Bb4:2 Ab4:3^ Bb4:3 G4:2|C5:12v r:4""",
  b="""C5:2^. C5:2. Eb5:4 Ab5:6v ~G5:2|G5:3^ ~F5:3 Eb5:2 Bb4:6v r:2|Ab4:2^. Ab4:2. C5:4 F5:6v ~Eb5:2|Eb5:3^ ~Db5:3 C5:2 Ab4:6v r:2
- |C5:2^. C5:2. Eb5:4 Ab5:6v ~Bb5:2|G5:3^ Ab5:3 Bb5:2 Eb5:6v r:2|Db5:3^ F5:3 Bb5:2 Ab5:3 G5:3 F5:2|E5:6v ~G5:4 C5:4 r:2""",form='iabab',lead=['ce','vs','vi','vs'],arp='0.2.4.2.0.2.4.2.',pl='pi',ost='0.0.2.0.0.0.4.2.',dr='epic'),
+ |C5:2^. C5:2. Eb5:4 Ab5:6v ~Bb5:2|G5:3^ Ab5:3 Bb5:2 Eb5:6v r:2|Db5:3^ F5:3 Bb5:2 Ab5:3 G5:3 F5:2|E5:6v ~G5:4 C5:4 r:2""",form='iabab',lead=['ce','vs','vi','vs'],arp='0.2.4.2.0.2.4.2.',pl='pi',ost='0.0.2.0.0.0.4.2.',dr='party',gr='stomp'),
 'claws':dict(bpm=144,sc=(62,HAR),ca='Dm Dm Bb A Dm Dm Gm A',cb='Gm Dm Bb F Gm Dm Bb A',
  a="""D4:2^. D4:2. F4:2 D4:2 A4:4^v ~G#4:2 A4:2|D4:2^. D4:2. F4:2 D4:2 Bb4:4^v ~A4:4|F4:2^. F4:2. Bb4:2 F4:2 D5:4^v ~C5:2 Bb4:2|A4:4^ ~C#5:4 E5:6v r:2
  |D4:2^. D4:2. F4:2 A4:2 D5:4^v ~C#5:2 D5:2|A4:2^. A4:2. D5:2 A4:2 F5:4^v ~E5:2 D5:2|Bb4:3^ D5:3 G5:2 F5:3 D5:3 Bb4:2|A4:4^. C#5:4^. E5:4^ r:4""",
@@ -69,10 +71,14 @@ SONGS={
 'home':dict(bpm=100,sc=(62,MAJ),ca='D Bm G A D Bm Em A',cb='D A Bm G D A A D',
  a="""D4:3^ A4:7v G4:2 ~F#4:2 E4:2|F#4:6v ~D4:2 B3:6 r:2|D4:3^ B4:7v A4:2 ~G4:2 A4:2|E4:6v ~F#4:2 A4:6v r:2|D4:3^ A4:5v B4:2 ~A4:2 G4:2 F#4:2|D5:6^v ~C#5:2 B4:6 r:2|B4:3^ A4:3 G4:2 E4:3^ F#4:3 G4:2|A4:12v r:4""",
  b="""A4:4^ D5:4 F#5:6v ~E5:2|E5:3^ ~D5:3 C#5:2 A4:6v r:2|B4:4^ D5:4 F#5:6v ~D5:2|D5:3^ ~B4:3 A4:2 G4:6v r:2|A4:4^ D5:4 F#5:6v ~G5:2|A5:3^ G5:3 F#5:2 E5:6v r:2|D5:3^ B4:3 G4:2 E5:3^ D5:3 C#5:2|D5:12v r:4""",form='iabaab',lead=['gu','vs','ce','fl','vs'],arp='0.2.4.2.0.2.4.2.',pl='pi',ost='0.0.2.0.0.0.4.2.',dr='epic')}
+GROOVE={ # bass, plucked: root, fifth, octave; chords strummed short, off the beat; how much the sixteenths swing
+'jump':('0..2..1.0.2.1.2.','..x...x...x..xx.',.12),'roll':('0...1.2.0..0..1.','..x..x..x.x...x.',.0),'stomp':('0.0...2.0.0.1.2.','....x.......x.x.',.0),'sneak':('0.....2...1.0...','......x.......x.',.2)}
 DRUM={ # which kit plays: low layer, top layer
 'none':({},{}),
 'epic':({'frame':'x.......o.......','shake':'..o...o...o...o.'},{'bass':'X......x..X.....','frame':'..x.x...x...x.xo','snare':'....X.......X..o','hat':'o.x.o.x.o.x.o.x.','tim':'X...............'}),
 'roll':({'frame':'x.....o...x.....','shake':'o.x.o.x.o.x.o.x.'},{'bass':'X.....x...X.....','frame':'..x..x..x..x..xo','snare':'....x.......X...','hat':'x.o.x.o.x.o.x.oo'}),
+'party':({'kick':'X.....x.X.....x.','clap':'....X.......X...','tamb':'..x...x...x...xo','shake':'o.x.o.x.o.x.o.xo'},{'bass':'X.....x...X.....','frame':'x..x..x.x..x..xo','snare':'..o.X..o..o.X.oo','hat':'x.xox.xox.xox.xo'}),
+'sneak':({'kick':'X.....x...X.....','wood':'....x..x....x.xo','shake':'..x...x...x...x.'},{'bass':'X..x......x.....','frame':'..x..x..x..x..xo','snare':'....x.......X..o'}),
 'drive':({'frame':'x..o..x...x..o..','shake':'..x...x...x...x.'},{'kick':'X.....X...X.....','snare':'....X.......X...','frame':'x..x..x.x..x..xo','hat':'x.xox.xox.xox.xo','bass':'X...............'}),
 'clank':({'metal':'....x.......x..o','frame':'x...............','shake':'..o...o...o...o.'},{'kick':'X...X...X...X...','metal':'....X..x....X.x.','bass':'X.........X.....','frame':'..xo..xo..xo..xx','hat':'..x...x...x...x.'}),
 'heart':({'frame':'x..o............'},{'bass':'X..x............','frame':'........x..o..oo','tim':'X.......x.......'}),
@@ -106,6 +112,8 @@ def P(n):
     S2='2/package/VSCO-2-CE/Strings/'
     if n=='pi': q=Plucked(tj('piano'))
     elif n=='gu': q=Plucked(tj('guitar-nylon'))
+    elif n=='ga': q=Plucked(tj('guitar-acoustic'))
+    elif n=='pb': q=Plucked(tj('contrabass'))
     elif n=='ha': q=Plucked(tj('harp'))
     elif n=='sp': q=Plucked(sec(S2+'Cello Section/spic/*_v*_RR1.wav'))
     elif n=='sp2': q=Plucked(sec(S2+'Cello Section/spic/*_v*_RR2.wav') or sec(S2+'Cello Section/spic/*_v*_RR1.wav'))
@@ -118,13 +126,14 @@ def P(n):
 def drums():
     V2=band.VS+'2/package/VSCO-2-CE/'; b=sorted(glob.glob(V2+'VSCO 1 Percussion/drums/bass/*ff*.wav')) or sorted(glob.glob(V2+'VSCO 1 Percussion/drums/bass/*.wav')); t=sorted(glob.glob(V2+'Percussion/Timpani/*.wav'))
     return {'bass':([hit(f,1.6,1.,28,2200,.5) for f in b],.5,0),'tim':([hit(f,1.4,1.,40,3500,.5) for f in t[:3]],.32,.15),'kick':([hit('kick-deep',.4,1,30)],.42,0),'snare':([hit('snare-fat',.35,.9,120),hit('snare-tight',.3,.86,120)],.24,-.06),'frame':([hit('frame_drum-deep',.6),hit('frame_drum-deep',.6,1.03)],.26,.22),
-        'hat':([hit('hat-closed',.12,1,3000,11000)],.055,.35),'shake':([hit('hat-closed',.08,1.3,4000,12000)],.05,-.35),'metal':([hit('anvil-strike',.7,.8,200,5500)] ,.1,.3),'cr':([hit(f,1.6,.8,60,3000,.8) for f in b],.35,0)}
+        'hat':([hit('hat-closed',.12,1,3000,11000)],.055,.35),'shake':([hit('hat-closed',.08,1.3,4000,12000)],.05,-.35),'clap':([hit('clap-group',.35,1,300),hit('clap-hands',.25,1,400)],.40,.05),'tamb':([hit('tambourine-hit',.22,1,2500),hit('tambourine-hit',.22,1.05,2500)],.15,.3),'wood':([hit('anvil-strike',.09,2.2,900,5000)],.08,-.25),'metal':([hit('anvil-strike',.7,.8,200,5500)] ,.1,.3),'cr':([hit(f,1.6,.8,60,3000,.8) for f in b],.35,0)}
 def db(x): return np.sqrt((x**2).mean()+1e-12)
 def both(f,x): return np.stack([f(x[:,0]),f(x[:,1])],1)
 def near(pc,lo): return lo+(pc-lo)%12
 def song(name):
     s=SONGS[name]; S=s.get('s',16); BPM=s['bpm']; six=60/BPM/4; bar=S*six; form=s['form']; parts=[]; b=0
     for c in form: parts.append((c,b)); b+=4 if c=='i' else 8
+    gr=GROOVE.get(s.get('gr')); sw=gr[2] if gr else 0
     end=b; T=(end+1)*bar+1.6; ch=[]; fight=s.get('fight',0)
     for c,_ in parts: q=(s['cb'] if c=='b' else s['ca']).split(); ch+=q[:4] if c=='i' else q
     ch.append(s['ca'].split()[0]); root,steps=s['sc']; sh=scale(root,steps); up=lambda k:sh(k,1)
@@ -133,7 +142,7 @@ def song(name):
     li=0; tl=low*0; tt=low*0
     for c,b0 in parts:
         if c=='i': continue
-        who=LEAD[li%len(LEAD)]; li+=1; txt=s['b'] if c=='b' else s['a']; notes,_=line(txt,BPM,b0*bar); lift=0; ms=[n.m for n in notes]; mean=np.mean(ms); last=li==len(form)-1
+        who=LEAD[li%len(LEAD)]; li+=1; txt=s['b'] if c=='b' else s['a']; notes,_=line(txt,BPM,b0*bar,swing=sw); lift=0; ms=[n.m for n in notes]; mean=np.mean(ms); last=li==len(form)-1
         if who in('ce','bn') and mean>64: lift=-12
         if who=='hn' and mean>66: lift=-12
         for n in notes: n.m+=lift
@@ -166,8 +175,27 @@ def song(name):
     D=drums(); lo,hi=DRUM[s['dr']]; kl=low*0; kt=low*0
     def kitn(pat,t0,bars,seed):
         # band.kit counts in sixteens; other bars are written out in full
-        return kit(pat,D,BPM,bars*S/16,t0,T,seed)
-    if lo: kl+=kitn(lo,4*bar,end-4,1)
+        return kit(pat,D,BPM,bars*S/16,t0,T,seed,swing=sw)
+    if lo: kl+=kitn(lo,(4 if not gr else 2)*bar,end-(4 if not gr else 2),1)
+    if gr:
+        plucks=[]; chops=[]; at=lambda i,p: i*bar+p*six+(sw*six if p%2 else 0)
+        for i,c in enumerate(ch[:end]):
+            pc,q=chord(c); r=near(pc,33); tones=sorted(near(pc+z,57) for z in q)
+            for p,d in enumerate(gr[0]):
+                if d!='.': plucks.append(Note(at(i,p),six*1.6,r+[0,7,12][int(d)],1. if p%4==0 else .8))
+            if i>=2:
+                for p,d in enumerate(gr[1]):
+                    if d=='x': chops+=[Note(at(i,p)+.007*k,six*.7,m,.75) for k,m in enumerate(tones+[tones[0]+12])]
+        gb=P('pb').play(plucks,T,95,0,.10,.004); x=np.arange(len(gb))/SR; sub_=np.zeros(len(gb))
+        for n in plucks:
+            a=int(n.t*SR); l=int(min(n.d*1.3,.32)*SR); u=np.arange(l)/SR; sub_[a:a+l]+=np.sin(2*np.pi*440*2**((n.m-69)/12)*u)*np.exp(-u*7)*np.minimum(1,u/.004)*np.minimum(1,(l/SR-u)/.02)*n.v
+        gc=P('ga').play(chops,T,96,.3,.05,.004); norm=lambda y,v:y/db(y)*v; groove=norm(gb,.036)+norm(np.stack([sub_,sub_],1),.030)+norm(both(lambda y:filt(y,220),gc),.022)
+        if s.get('hey'):
+            shout=[hit(f,.5,1,180) for f in sorted(glob.glob(HEY+'/hey*.wav'))]
+            for c,b0 in parts:
+                for k in s['hey'] if c!='i' else (3,):
+                    if k<8:
+                        for v,a in enumerate(shout): q=int((at(b0+k,12)+.008*v)*SR); z=a*.075; pan=-.7+1.4*v/max(1,len(shout)-1); kl[q:q+len(z),0]+=z*np.cos((pan+1)*np.pi/4); kl[q:q+len(z),1]+=z*np.sin((pan+1)*np.pi/4)
     if hi:
         kt+=kitn(hi,0,end,2)
         for k,(c,b0) in enumerate(parts):
@@ -176,7 +204,7 @@ def song(name):
         kt+=kitn({'bass':'X'+'.'*(S-1),'cr':'X'+'.'*(S-1)},end*bar,1,60)
     n=lambda x,v: x/db(x)*v if db(x)>1e-5 else x
     pads=both(lambda x:filt(x,110,4200,1),pads); bass=both(lambda x:filt(x,30,1400,1),bass); os_=both(lambda x:shelf(x,1800,3),os_)
-    L=tl*1.+n(pads,.026 if not fight else .02)+n(bass,.036)+n(ar,.034 if s['pl']!='ha' else .03)+n(kl,.022 if lo else 0); U=tt*1.+n(os_,.05 if not fight else .058)+n(hb,.024)+n(kt,.062 if fight else .052 if hi else 0)
+    L=tl*1.+n(pads,.012 if gr else .026 if not fight else .02)+(groove if gr else n(bass,.036))+n(ar,.02 if gr else .034 if s['pl']!='ha' else .03)+n(kl,.052 if gr else .022 if lo else 0); U=tt*1.+n(os_,.05 if not fight else .058)+n(hb,.024)+n(kt,.062 if fight else .052 if hi else 0)
     ir=room(1.7,.02,4,5000); L=L+wet(tl*.38+n(pads,.016)+n(ar,.012),ir); U=U+wet(tt*.45+n(os_,.012)+n(hb,.012)+n(kt,.014) if hi else tt*.45,ir)
     return finish(L,U,T-1.2)+(BPM*4,S)
 def finish(L,U,T,loud=-15.5):
