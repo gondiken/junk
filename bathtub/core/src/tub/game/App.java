@@ -277,16 +277,16 @@ public final class App {
         art.begin(0, play.night.past, null); art.plain(); Night n = play.night; float ty = insetTop + 62 * u; int ink = Art.INK;
         if (play.zoom() > 1.01f) { art.tint = Art.COLD; art.alpha = 0.72f * Math.min(1, (play.zoom() - 1) * 4); art.box(0, 0, w, insetTop + 126 * u); art.box(0, h - insetBottom - 210 * u, w, h); art.plain(); }
         button("back", "back", 66 * u, ty, 44 * u, false, new Runnable() { @Override public void run() { show(TITLE); } });
-        String refuse = play.refusing(), q = !refuse.isEmpty() ? refuse : play.phase != Play.NIGHT && !play.word.isEmpty() ? play.word : question(n);
+        String refuse = play.refusing(), q = !refuse.isEmpty() ? refuse : play.phase != Play.NIGHT && !play.word.isEmpty() ? play.word : play.scene ? n.past ? "That night…" : "Last night…" : question(n);
         words(q, w / 2 + 26 * u, ty, q.length() > 34 ? 58 * u : 62 * u, w - 270 * u, ink);
         float y1 = h - insetBottom - 10 * u, y0 = y1 - 196 * u, mid = (y0 + y1) / 2;
         art.plain(); art.panel(14 * u, y0, w - 14 * u, y1);
         Who who = play.shown();
         boolean busy = play.phase == Play.NIGHT || play.phase == Play.SOLVED;
-        if (!busy) button("hint", "hint", 104 * u, mid, 60 * u, false, new Runnable() { @Override public void run() { play.hint(); } });
+        if (!busy) { button("hint", "hint", 104 * u, mid - 20 * u, 58 * u, false, new Runnable() { @Override public void run() { play.hint(); } }); art.plain(); art.word("Help", 104 * u, mid + 66 * u, 40 * u, 0.5f, Art.INK); art.plain(); }
         final boolean ready = play.ready();
-        if (!busy) { button("moon", "moon", w - 122 * u, mid, 78 * u, ready && play.phase == Play.LOOK, new Runnable() { @Override public void run() { play.start(); } }); if (play.soon() > 0) { art.plain(); art.lit = 1; art.tint = Art.INK; art.ring(w - 122 * u, mid, (78 + 60 * play.soon()) * u, 5 * u); art.plain(); } if (!ready) { art.alpha = 0.55f; art.tint = 10; art.put("disc", w - 122 * u, mid, 78 * u / 50); art.plain(); } }
-        else if (play.phase == Play.NIGHT) button("fast", "fast", w - 122 * u, mid, 70 * u, play.fast(), new Runnable() { @Override public void run() { play.hurry(); } });
+        if (!busy) { button("moon", "moon", w - 122 * u, mid - 26 * u, 60 * u, ready && play.phase == Play.LOOK, new Runnable() { @Override public void run() { play.start(); } }); if (play.soon() > 0) { art.plain(); art.lit = 1; art.tint = Art.INK; art.ring(w - 122 * u, mid - 26 * u, (60 + 60 * play.soon()) * u, 5 * u); art.plain(); } if (!ready) { art.alpha = 0.55f; art.tint = 10; art.put("disc", w - 122 * u, mid - 26 * u, 60 * u / 50); art.plain(); } art.plain(); if (!ready) art.alpha = 0.55f; art.word("Go!", w - 122 * u, mid + 70 * u, 40 * u, 0.5f, Art.INK); art.plain(); }
+        else if (play.phase == Play.NIGHT && !play.scene) button("fast", "fast", w - 122 * u, mid, 70 * u, play.fast(), new Runnable() { @Override public void run() { play.hurry(); } });
         if (who != null) card(who, 176 * u, y0, w - 206 * u, y1, n.past);
         else if (n.kind == Night.QUIET) quietly(n, 190 * u, w - 222 * u, mid, busy);
         else slots(n, 190 * u, w - 222 * u, mid);
@@ -301,12 +301,12 @@ public final class App {
         x += 40 * u; art.plain(); art.fit("thing_" + n.things.get(at), x + 44 * u, y, 88 * u, 88 * u); x += 96 * u;
         for (int i = 0; i < rooms; i++, x += 52 * u) { art.plain(); art.put(i < gone ? "on" : "off", x + 26 * u, y, 1.05f * u); }
     }
-    /** What the morning showed, one place for each trace: empty until noticed. */
+    /** What the morning showed, one place for each trace: while a night plays they fill up as it leaves them. */
     private void slots(Night n, float x0, float x1, float y) {
         int c = n.found.size(), rows = c > 6 ? 2 : 1, per = (c + rows - 1) / rows, i = 0; float s = Math.min((x1 - x0) / Math.max(per, 3), rows == 1 ? 122 * u : 92 * u);
         for (int t : n.found) {
             float x = (x0 + x1) / 2 + (i % per - ((i / per == rows - 1 ? c - per * (rows - 1) : per) - 1) / 2f) * s, yy = y + (rows == 1 ? 0 : (i / per - 0.5f) * 90 * u); i++;
-            boolean seen = play.noticed.contains(t) || play.done(t); art.plain();
+            boolean seen = play.phase != Play.NIGHT && play.phase != Play.SOLVED || play.done(t); art.plain();
             if (!seen) { art.alpha = 0.7f; art.tint = 45; art.put("off", x, yy, s / 40); art.plain(); continue; }
             icon(t, x, yy, s * 0.86f, play.missing.contains(t) ? 0 : 0.45f);
             if (play.missing.contains(t)) { art.put("what", x + s * 0.3f, yy - s * 0.3f, s / 95); art.plain(); }

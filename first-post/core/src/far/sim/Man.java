@@ -26,6 +26,8 @@ public final class Man {
     float tx, tz, pace, swayX, swayZ;
     /** Steps left of having been beaten: off balance and out of it. */
     int beaten;
+    /** Steps left of being off the ground and down on it, after playing the ball lying in the air. */
+    int floor;
     /** The speed a lunge is building up to. */
     float lungeX, lungeZ;
     // Only for drawing.
@@ -40,7 +42,9 @@ public final class Man {
     /** 1 while falling or down, when only gravity and the ground move the body; then back to 0 while getting up. */
     public float loose;
     /** Where they were a step ago, and how they were really moving then, whatever moved them; NaN before the first step. */
-    private float wasX, wasZ, realX = Float.NaN, realZ;
+    private float wasX, wasZ;
+    /** The speed the body really has, whatever the legs are after. */
+    float realX = Float.NaN, realZ;
     /** Steps left of making oneself small in front of a shot. */
     int brace;
 
@@ -49,7 +53,7 @@ public final class Man {
         m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz;
         m.route = route; m.at = at; m.from = from; m.speed = speed; m.carry = carry; m.along = along; m.give = give;
         m.runs = runs; m.ways = ways; m.froms = froms; m.gives = gives; m.lap = lap; m.turn = turn;
-        m.think = think; m.role = role; m.tx = tx; m.tz = tz; m.pace = pace; m.swayX = swayX; m.swayZ = swayZ; m.beaten = beaten; m.lungeX = lungeX; m.lungeZ = lungeZ;
+        m.think = think; m.role = role; m.tx = tx; m.tz = tz; m.pace = pace; m.swayX = swayX; m.swayZ = swayZ; m.beaten = beaten; m.floor = floor; m.lungeX = lungeX; m.lungeZ = lungeZ;
         m.realX = realX; m.realZ = realZ;
         m.look(this);
         return m;
@@ -88,7 +92,7 @@ public final class Man {
     /** The hardest legs can push, in metres per second per second; and the most a body bears when it plants a foot, turns or is shouldered. */
     private static final float PUSH = 11.5f, HARD = 26, TOP = 8.9f;
 
-    void before() { wasX = x; wasZ = z; if (realX != realX) { realX = vx; realZ = vz; } }
+    void before() { if (floor > 0) floor--; wasX = x; wasZ = z; if (realX != realX) { realX = vx; realZ = vz; } }
 
     /** A body has weight: nothing gets it going, stopped or turned round from one step to the next. */
     void weigh() {
@@ -102,6 +106,9 @@ public final class Man {
         float fast = (float) Math.sqrt(nx * nx + nz * nz);
         if (fast > TOP) { nx *= TOP / fast; nz *= TOP / fast; x = wasX + nx * Flight.DT; z = wasZ + nz * Flight.DT; }
         realX = nx; realZ = nz;
+        // Nor may the legs believe in a speed that nobody has: a ball played on to where they would then be would be gone for good.
+        float want = (float) Math.sqrt(vx * vx + vz * vz);
+        if (want > TOP) { vx *= TOP / want; vz *= TOP / want; }
     }
 
     /** Seconds' worth of speed still missing after t seconds of getting going: the legs push as hard as they can at first, then ease into it. */
@@ -128,6 +135,9 @@ public final class Man {
 
     /** One step of running with the legs asking for a velocity. */
     public void legs(float wx, float wz) {
+        if (floor > 0) wx = wz = 0;
+        // Nobody chases a ball off into the trees.
+        if (z > 56 && wz > 0) wz = 0;
         float e = 1 - (float) Math.exp(-Flight.DT / LEGS), ex = wx - vx, ez = wz - vz, d = (float) Math.sqrt(ex * ex + ez * ez) * e, most = PUSH * Flight.DT;
         if (d > most) e *= most / d;
         vx += ex * e; vz += ez * e;
@@ -136,6 +146,7 @@ public final class Man {
 
     /** Runs so as to be at a point in exactly t seconds. */
     void meet(float px, float pz, float t) {
+        if (floor > 0) { legs(0, 0); return; }
         float g = glide(t), k = t - g;
         if (t < 0.05f) { vx = (px - x) / Math.max(t, Flight.DT); vz = (pz - z) / Math.max(t, Flight.DT); x += vx * Flight.DT; z += vz * Flight.DT; return; }
         float wx = (px - x - vx * g) / k, wz = (pz - z - vz * g) / k, w = (float) Math.sqrt(wx * wx + wz * wz);

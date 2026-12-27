@@ -17,58 +17,71 @@ public final class Trip {
     public final int[] step = new int[32];
     public final char[] ending = new char[32];
     public final int[] helper = new int[32];
-    /** Riders met at all, and what is known about them: a bit for each thing they know. */
     public final boolean[] met = new boolean[32];
-    public final int[] known = new int[32];
     public final List<Integer> punched = new ArrayList<Integer>();
     public final List<String> things = new ArrayList<String>();
     public final TreeSet<String> flags = new TreeSet<String>();
-    public final TreeSet<Integer> said = new TreeSet<Integer>();
-    /** Answers Sami has collected. */
-    public final List<Integer> answers = new ArrayList<Integer>();
     /** Place number on the road, which branch was taken at each, and stretches driven since the last place. */
     public int place, driven;
     public final int[] way = new int[16];
     public boolean emilAboard = true;
-    private int replies;
 
     public final int EMIL, RUTH, SAMI, HANA, NADIA, IVO, MILAN, GOAT, LUKAS;
     /** People of the second chapter, -1 in the first. */
-    public final int BRUNO, PIA, VIKTOR, RICO, TILDA, YRSA;
+    public final int BRUNO, PIA, VIKTOR, RICO, TILDA, YRSA, VERA;
     /** How everybody's story ended on the journey before: the letters of their postcards. */
     public String past = "";
 
     public Trip(Story s) {
         this.s = s; road = s.road; goal = s.goal;
-        BRUNO = s.id.indexOf("bruno"); PIA = s.id.indexOf("pia"); VIKTOR = s.id.indexOf("viktor"); RICO = s.id.indexOf("rico"); TILDA = s.id.indexOf("tilda"); YRSA = s.id.indexOf("yrsa");
+        BRUNO = s.id.indexOf("bruno"); PIA = s.id.indexOf("pia"); VIKTOR = s.id.indexOf("viktor"); RICO = s.id.indexOf("rico"); TILDA = s.id.indexOf("tilda"); YRSA = s.id.indexOf("yrsa"); VERA = s.id.indexOf("vera");
         EMIL = s.who("emil"); RUTH = s.who("ruth"); SAMI = s.who("sami"); HANA = s.who("hana"); NADIA = s.who("nadia"); IVO = s.who("ivo"); MILAN = s.who("milan"); GOAT = s.who("goat"); LUKAS = s.who("lukas");
-        for (int i = 0; i < s.id.size(); i++) { known[i] = 1; helper[i] = -1; }
+        for (int i = 0; i < s.id.size(); i++) helper[i] = -1;
         met[EMIL] = true;
         things.addAll(s.things);
     }
 
     public String here() { String[] w = road[place].split("/"); return w[Math.min(w.length - 1, way[place])]; }
     public String at(int p, int w) { String[] k = road[p].split("/"); return k[Math.min(k.length - 1, w)]; }
+    /** Takes a road. Things whose owner waits on the other one go off the rack: nobody could use them any more. */
+    public void take(int p, int w) {
+        way[p] = w;
+        String[] k = road[p].split("/");
+        for (int i = 0; i < k.length; i++) if (i != w) for (int r : waiting(k[i])) if (!met[r]) for (Story.Gift g : s.gifts) if (g.who == r) things.remove(g.thing);
+    }
     public boolean fork() { return place + 1 < road.length && road[place + 1].indexOf('/') > 0; }
     public int needs(int r) { if (r >= 32) return 0; int n = 0; while (n < 3 && s.want[r][n] != null) n++; return n; }
     public boolean done(int r) { return needs(r) > 0 && step[r] >= needs(r); }
     public Story.Want mind(int r) { return done(r) ? null : s.want[r][step[r]]; }
+    /** Emil keeps his question to himself until the night by the fire, when he has told the driver what happened. */
+    public boolean asks() { return BRUNO >= 0 || place >= 4; }
     public int seatOf(int r) { for (int i = 0; i < SEATS; i++) if (seat[i] == r) return i; return -1; }
     public boolean aboard(int r) { return r == EMIL ? emilAboard : r == Story.YOU || seatOf(r) >= 0; }
     /** Seat 1 on top is taken out when it was burnt or given away. */
     public boolean gone(int i) { return i == 0 && flags.contains("bench"); }
     /** Stretches driven before a place; the long way round has one more. */
     public int stretches(int p) { return s.drive[p] + (p == 4 && flags.contains("long") ? 1 : 0); }
+    /** Whether anybody on board can take somebody's next step. */
+    public boolean helped(int x, int without) { if (done(x)) return false; for (int i = -1; i < SEATS; i++) { int y = i < 0 ? emilAboard ? EMIL : -1 : seat[i]; if (y >= 0 && y != x && y != without && s.talk(x, step[x], y) != null) return true; } return false; }
+    /** Somebody on board whom only this rider can help; -1 if there is nobody. */
+    public int needed(int r) { for (int i = -1; i < SEATS; i++) { int x = i < 0 ? asks() && emilAboard ? EMIL : -1 : seat[i]; if (x >= 0 && x != r && !done(x) && s.talk(x, step[x], r) != null && !helped(x, r)) return x; } return -1; }
+
+    /** Nobody on board has anything left to ask. */
+    public boolean idle() { for (int r : seat) if (r >= 0 && mind(r) != null) return false; return !emilAboard || !asks() || mind(EMIL) == null; }
     public int room() { int n = 0; for (int i = 0; i < SEATS; i++) if (seat[i] < 0 && !gone(i)) n++; return n; }
 
     /** Who waits at a place. */
     public int[] waiting(String p) { int[] o = s.waiting.get(p); return o == null ? new int[0] : o; }
 
     public boolean holds(String c) {
+        if (c.endsWith("also")) return true;
         if (c.startsWith("!")) return !holds(c.substring(1));
         if (c.endsWith("*")) { int r = s.who(c.substring(0, c.length() - 1)); return done(r); }
+        int k0 = c.indexOf(':');
+        if (k0 > 0) { int r = s.who(c.substring(0, k0)); return done(r) && ending[r] == c.charAt(k0 + 1); }
         int q = c.indexOf('=');
         if (q > 0) { int k = past.indexOf(c.substring(0, q) + " "); return k >= 0 && c.indexOf(past.charAt(k + q + 1), q) > 0; }
+        if (c.equals("nine")) return punched.size() >= goal;
         if (c.equals("emil1")) return done(EMIL);
         if (c.equals("nadia2")) return aboard(NADIA) && done(NADIA);
         int i = s.id.indexOf(c);
@@ -78,14 +91,13 @@ public final class Trip {
 
     // ---- What happens on a stretch of road ----------------------------------------------------------------------------------------------------
 
-    public static final int HELP = 0, BETWEEN = 1, QUARREL = 2, BROTHERS = 3, LETTER = 4, SMALL = 5, SEA = 6, TELL = 7, GIFT = 8, PASS = 9, REST = 10, WAKE = 11;
+    public static final int HELP = 0, BETWEEN = 1, QUARREL = 2, BROTHERS = 3, LETTER = 4, CANT = 5, GIFT = 8, PASS = 9, REST = 10, WAKE = 11;
 
     /** A conversation: what is said, and what it changes. */
     public static final class Event {
         public int kind, a, b, c = -1, d = -1;
         public List<Story.Line> lines = new ArrayList<Story.Line>();
         public List<Story.Talk> help = new ArrayList<Story.Talk>();
-        public Story.Quip quip;
         public String thing;
     }
 
@@ -108,11 +120,22 @@ public final class Trip {
             if (t == null) continue;
             // Before Rico has told Tilda about the lamps he dares not say a word to her.
             if (x == TILDA && y == RICO && step[RICO] == 0) continue;
+            // Emil learns what became of the storm baby from Nadia herself.
+            if (x == VERA && y == EMIL && !done(NADIA)) continue;
+            if (x == EMIL && !asks() && e.help.isEmpty()) {
+                // Nadia's question answers his as well, even before he has asked it.
+                Story.Talk own = y == NADIA && step[NADIA] == 1 ? s.talk(NADIA, 1, EMIL) : null;
+                if (own != null) { e.help.add(own); e.lines.addAll(own.lines); e.help.add(t); }
+                continue;
+            }
             // Emil and Nadia have the same truth to tell; one telling is enough for both.
             if (x == EMIL && y == NADIA && (step[NADIA] < 1 || !e.help.isEmpty())) { if (!e.help.isEmpty()) e.help.add(t); continue; }
-            if (x == NADIA && y == EMIL && !e.help.isEmpty()) { e.help.add(t); continue; }
+            if (x == NADIA && y == EMIL && !e.help.isEmpty()) { if (!e.help.contains(t)) e.help.add(t); continue; }
+            // [also]: only when these two have just helped each other the other way round, so that nobody asks what was said a moment ago.
+            for (Story.Line l : t.lines) { boolean fits = true; for (String c : l.when) if (c.endsWith("also")) fits &= c.startsWith("!") == e.help.isEmpty(); if (fits) e.lines.add(l); }
+            // Her grandfather talks about her, and she is on the bus.
+            if (x == VIKTOR && step[x] == 1 && y != PIA && aboard(PIA)) { e.lines.add(say(PIA, "glad", "I heard that, Grandpa!")); e.lines.add(say(VIKTOR, "wow", "Pia! There you are! You can touch EVERYTHING now!")); }
             e.help.add(t);
-            e.lines.addAll(t.lines);
         }
         if (!e.help.isEmpty()) { e.kind = HELP; return e; }
         return null;
@@ -125,28 +148,23 @@ public final class Trip {
         return o;
     }
 
-    private Event small(int a, int b) {
+    /** Somebody asks a neighbour who can't help. Said once to each, so that the player hears why a seat does nothing. */
+    private Event cant(int a, int b) {
         if (a < 0 || b < 0 || a == Story.YOU || b == Story.YOU) return null;
-        Event e = new Event();
-        if (b == SAMI) { int t = a; a = b; b = t; }
-        e.a = a; e.b = b;
-        if (a == SAMI && !answers.contains(b) && s.sea.containsKey(s.id.get(b))) {
-            e.kind = SEA; e.c = -1;
-            e.lines.add(say(SAMI, "talk", "How big is the sea?")); e.lines.add(say(b, b == GOAT ? "talk" : "glad", s.sea.get(s.id.get(b))));
-            return e;
-        }
         for (int k = 0; k < 2; k++) {
             int x = k == 0 ? a : b, y = k == 0 ? b : a;
-            for (Story.Quip q : s.quips) if (q.who == x && !said.contains(q.id)) {
-                e.kind = SMALL; e.a = x; e.b = y; e.quip = q;
-                e.lines.add(say(x, "talk", q.words));
-                List<String> r = s.replies.get(y);
-                if (!r.isEmpty()) e.lines.add(say(y, "glad", r.get((replies + y) % r.size())));
-                return e;
-            }
+            Story.Want w = mind(x);
+            String own = s.id.get(y) + " " + s.id.get(x) + " " + (step[x] + 1), no = s.cant.get(s.cant.containsKey(own) ? own : s.id.get(y));
+            // The goat can't ask, and the brothers want somebody between them, not an answer. The shy ones ask nobody.
+            if (w == null || no == null || x == EMIL && !asks() || x == GOAT || x == IVO || x == MILAN || x == YRSA || w.icon.equals("ear") || flags.contains(asked(x, y))) continue;
+            Event e = new Event();
+            e.kind = CANT; e.a = x; e.b = y;
+            e.lines.add(say(x, "talk", w.words)); e.lines.add(say(y, "talk", no));
+            return e;
         }
         return null;
     }
+    private String asked(int x, int y) { return "asked" + x + "-" + step[x] + "-" + y; }
 
     public static Story.Line say(int who, String mood, String text) { Story.Line l = new Story.Line(); l.who = who; l.mood = mood; l.text = text; return l; }
 
@@ -200,10 +218,6 @@ public final class Trip {
                 else if (take[i] == 2) { out.add(two[i]); for (int k = 0; k < wide[i]; k++) busy[i + k] = true; i += wide[i]; }
                 else i++;
             }
-            // Behind the driver: they say what is on their mind, and what they are good at.
-            if (d == 1 && !busy[3] && p[3] >= 0 && !done(p[3]) && !flags.contains("told" + p[3] + step[p[3]])) {
-                Event e = new Event(); e.kind = TELL; e.a = p[3]; e.b = Story.YOU; e.lines.add(say(p[3], "talk", s.want[p[3]][step[p[3]]].words)); out.add(e); busy[3] = true;
-            }
             // Yrsa falls asleep if nobody next to her talks. Nobody makes small talk beside her then.
             for (int i = 0; i < n; i++) if (YRSA >= 0 && p[i] == YRSA && step[YRSA] == 0 && !busy[i]) {
                 boolean loud = i > 0 && busy[i - 1] || i + 1 < n && busy[i + 1];
@@ -212,13 +226,10 @@ public final class Trip {
                 else if (!flags.contains("woke")) { e.kind = WAKE; e.lines = s.scene("wake"); out.add(e); busy[i] = true; }
             }
             for (int i = 0; i + 1 < n; i++) if (!busy[i] && !busy[i + 1]) {
-                Event e = small(p[i], p[i + 1]);
-                if (e != null && (best == null || e.kind == SEA && best.kind != SEA)) best = e;
+                if (best == null) best = cant(p[i], p[i + 1]);
             }
         }
-        int helps = 0;
-        for (Event e : out) if (e.kind != TELL) helps++;
-        if (best != null && helps < (best.kind == SEA ? 2 : 1)) out.add(0, best);
+        if (best != null && out.isEmpty()) out.add(best);
         return out;
     }
     /** Whom a tie of tape brings to talk now: first two side by side who had to wait their turn, then, if it may, two with one seat between them. */
@@ -246,23 +257,26 @@ public final class Trip {
     public List<Integer> apply(Event e) {
         int before = punched.size();
         switch (e.kind) {
-            case HELP: for (Story.Talk t : e.help) { advance(t.who, t.partner, t.ending); learn(t.partner, t.step < 3 && s.want[t.who][t.step] != null ? s.want[t.who][t.step].icon : ""); } break;
+            case HELP: for (Story.Talk t : e.help) { advance(t.who, t.partner, t.ending); } break;
             case BETWEEN: advance(IVO, e.c, 'B'); advance(MILAN, e.c, 'B'); break;
             case QUARREL: flags.add("quarrel" + place + driven); break;
             case BROTHERS: { char k = flags.contains("parcel") ? 'A' : 'B'; advance(IVO, MILAN, k); advance(MILAN, IVO, k); break; }
             case LETTER: advance(RUTH, GOAT, 'G'); break;
-            case SMALL: said.add(e.quip.id); replies++; learn(e.quip.who, e.quip.icon); break;
-            case SEA: answers.add(e.b); learn(e.b, "sea"); break;
+            case CANT: flags.add(asked(e.a, e.b)); break;
             case PASS: advance(RICO, e.c, 'A'); break;
             case REST: advance(YRSA, -1, 'A'); break;
             case WAKE: flags.add("woke"); break;
-            case TELL: known[e.a] = 255; flags.add("told" + e.a + step[e.a]); break;
             case GIFT: things.remove(e.thing); if (e.thing.equals("parcel")) flags.add("parcel"); else if (step[e.a] == 0) advance(e.a, -1, 'A'); break;
             default:
         }
         return new ArrayList<Integer>(punched.subList(before, punched.size()));
     }
-    private void learn(int r, String icon) { if (r < 0 || r >= s.id.size()) return; int i = s.knows.get(r).indexOf(icon); if (i >= 0) known[r] |= 1 << i; }
+    /** What came of a step that an event has just taken for somebody, in plain words; null if there is nothing to say. */
+    public String result(Event e, int r) {
+        for (Story.Talk k : e.help) if (k.who == r) return k.result;
+        String l = done(r) ? s.results.get(s.id.get(r) + " " + ending[r]) : null;
+        return l != null ? l : s.results.get(s.id.get(r) + " " + step[r]);
+    }
 
     /** Offers a lost thing. Null if it is not theirs. */
     public Event give(String thing, int r) {
@@ -277,7 +291,8 @@ public final class Trip {
     /** Two who share a bench for an evening or a table for lunch. */
     public Event together(int a, int b) {
         Event e = pair(a, b);
-        if (e == null) e = small(a, b);
+        if (e == null) e = cant(a, b);
+        if (e == null) e = cant(b, a);
         return e;
     }
 
@@ -300,29 +315,25 @@ public final class Trip {
     public boolean spare() { return room() > 0; }
 
     /** The letter of the postcard they send. */
-    public char card(int r) { if (r == EMIL) return done(r) ? 'A' : 'B'; if (done(r)) return ending[r]; return r == GOAT ? 'D' : 'C'; }
+    public char card(int r) { if (r == EMIL) return done(r) ? 'A' : 'B'; if (done(r)) return s.cards.containsKey(s.id.get(r) + " " + ending[r]) ? ending[r] : 'A'; return r == GOAT ? 'D' : 'C'; }
 
     // ---- Keeping -----------------------------------------------------------------------------------------------------------------------------------
 
     public String write() {
         StringBuilder b = new StringBuilder();
-        b.append(place).append(' ').append(driven).append(' ').append(emilAboard ? 1 : 0).append(' ').append(replies);
+        b.append(place).append(' ').append(driven).append(' ').append(emilAboard ? 1 : 0).append(" 0");
         for (int w : way) b.append(' ').append(w);
         b.append(';');
         for (int v : seat) b.append(v).append(' ');
         b.append(';');
-        for (int i = 0; i < s.id.size(); i++) b.append(step[i]).append(',').append(ending[i] == 0 ? '-' : ending[i]).append(',').append(helper[i]).append(',').append(met[i] ? 1 : 0).append(',').append(known[i]).append(' ');
+        for (int i = 0; i < s.id.size(); i++) b.append(step[i]).append(',').append(ending[i] == 0 ? '-' : ending[i]).append(',').append(helper[i]).append(',').append(met[i] ? 1 : 0).append(",1 ");
         b.append(';');
         for (int v : punched) b.append(v).append(' ');
         b.append(';');
         for (String v : things) b.append(v).append(' ');
         b.append(';');
         for (String v : flags) b.append(v).append(' ');
-        b.append(';');
-        for (int v : said) b.append(v).append(' ');
-        b.append(';');
-        for (int v : answers) b.append(v).append(' ');
-        return b.append(";.").toString();
+        return b.append(";;;.").toString();
     }
     private static String[] words(String t) { t = t.trim(); return t.isEmpty() ? new String[0] : t.split(" "); }
     public static Trip read(Story s, String t) {
@@ -330,16 +341,16 @@ public final class Trip {
             String[] p = t.split(";");
             Trip o = new Trip(s);
             String[] w = words(p[0]);
-            o.place = Integer.parseInt(w[0]); o.driven = Integer.parseInt(w[1]); o.emilAboard = w[2].equals("1"); o.replies = Integer.parseInt(w[3]);
+            o.place = Integer.parseInt(w[0]); o.driven = Integer.parseInt(w[1]); o.emilAboard = w[2].equals("1");
             for (int i = 0; i < o.way.length && 4 + i < w.length; i++) o.way[i] = Integer.parseInt(w[4 + i]);
             w = words(p[1]); for (int i = 0; i < SEATS; i++) o.seat[i] = Integer.parseInt(w[i]);
             w = words(p[2]);
-            for (int i = 0; i < w.length && i < s.id.size(); i++) { String[] v = w[i].split(","); o.step[i] = Integer.parseInt(v[0]); o.ending[i] = v[1].charAt(0) == '-' ? 0 : v[1].charAt(0); o.helper[i] = Integer.parseInt(v[2]); o.met[i] = v[3].equals("1"); o.known[i] = Integer.parseInt(v[4]); }
+            for (int i = 0; i < w.length && i < s.id.size(); i++) { String[] v = w[i].split(","); o.step[i] = Integer.parseInt(v[0]); o.ending[i] = v[1].charAt(0) == '-' ? 0 : v[1].charAt(0); o.helper[i] = Integer.parseInt(v[2]); o.met[i] = v[3].equals("1"); }
             for (String v : words(p[3])) o.punched.add(Integer.parseInt(v));
             o.things.clear(); for (String v : words(p[4])) o.things.add(v);
             for (String v : words(p[5])) o.flags.add(v);
-            for (String v : words(p[6])) o.said.add(Integer.parseInt(v));
-            for (String v : words(p[7])) o.answers.add(Integer.parseInt(v));
+            // Written by an older version, where some had one more wish: whoever has no ticket yet still has something to ask.
+            for (int i = 0; i < s.id.size(); i++) if (o.done(i) && !o.punched.contains(i)) o.step[i] = o.needs(i) - 1;
             if (o.place < 0 || o.place >= o.road.length) return null;
             return o;
         } catch (RuntimeException e) {

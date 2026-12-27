@@ -66,12 +66,12 @@ SOUNDS = [
     (cut(hit(load('step-grass')), .16), 0),                                                                                # step
     (cut(load('horse-trot'), .5), 0),                                                                                      # hoof
     (cut(load('splash-small'), .5, .02), 0),                                                                               # splash
-    (cut(mix((hit(load('shield-block')), .6, 0), (hit(load('thump-soft')), .8, .01)), .35), 0),                              # hit
-    (cut(mix((load('bow-shot'), .7, 0), (hit(load('arrow-hit')), .7, .16)), .5), 0),                                        # arrow
-    (cut(mix((hit(load('impact-deep')), .8, 0), (hit(load('land-heavy')), .8, .02)), .7), 0),                                # stomp
+    (cut(mix((hit(load('hit-punch')), .9, 0), (hit(load('shield-block')), .5, 0), (hit(load('kick-punch')), .8, .01)), .45), 0),                              # hit
+    (cut(mix((load('bow-shot'), .7, 0), (hit(load('arrow-hit')), .8, .13), (hit(load('hit-wood')), .5, .13)), .5), 0),                                        # arrow
+    (cut(mix((hit(load('impact-deep')), .9, 0), (hit(load('tom-floor')), .8, 0), (hit(load('break-crate')), .35, .03)), .8), 0),                                # stomp
     (cut(band(load('cloth-tear'), 200, 6000), .45, .03), 0),                                                               # gone
-    (cut(mix((hit(load('bell-shop')), .3, .25), (hit(load('hammer-nail')), .6, 0), (up(vib, 0), .7, .12), (up(vib, 4), .7, .24), (up(vib, 7), .7, .36)), 2.0), 0),   # town
-    (cut(chime(kal, (0, 4, 7, 12), .075, (load('shine-glint'), .12, .2)), 1.4), 0),                                        # grow
+    (cut(mix((hit(load('bell-shop')), .3, .25), (hit(load('hammer-nail')), .6, 0), (up(vib, 0), .7, .12), (up(vib, 4), .7, .24), (up(vib, 7), .7, .36), (hit(load('clap-group')), .35, .48)), 2.0), 0),   # town
+    (cut(chime(kal, (0, 4, 7, 12), .06, (load('shine-glint'), .14, .15), (hit(load('kick-punch')), .5, 0), (hit(load('tambourine-hit')), .25, .24)), 1.3), 0),                                        # grow
     (cut(mix((load('page-turn'), .7, 0), (up(cel, 0), .4, .2), (up(cel, 7), .4, .3)), 1.3, .01), 0),                         # learn
     (cut(mix((load('cloth-rustle'), .5, 0), (up(cel, 4), .4, .1), (up(cel, 9), .4, .2)), 1.1, .01), 0),                      # gift
     (cut(mix((hit(load('open-lift')), .5, 0), (up(kal, 7), .6, .08), (up(kal, 11), .6, .16)), 1.0), 0),                      # find
@@ -80,16 +80,21 @@ SOUNDS = [
     (cut(mix((hit(load('cabasa-hit')), .5, 0), (hit(load('tock-wood')), .8, .03)), .3), 0),                                  # comb
     (cut(mix((load('swipe-cloth'), .7, 0), (hit(load('knock-wood')), .7, .2)), .6, .02), 0),                                 # shuttle
     (cut(mix((hit(load('tock-wood')), .5, 0), (up(cel, -5), .4, .03)), .8), 0),                                             # turn
-    (cut(chime(vib, (-5, 0, 4, 7, 12), .09, (load('swell-cymbal'), .15, 0)), 2.6), 0),                                       # wonder
-    (cut(chime(vib, (-5, 0, 2, 4, 7, 12, 16), .11, (load('sparkle-magic'), .2, .4)), 3.2), 0),                                # win
+    (cut(chime(vib, (-5, 0, 4, 7, 12), .09, (hit(load('tom-floor')), .7, 0), (hit(load('tom-floor')), .8, .18), (hit(load('crash-bright')), .3, .36), (hit(load('clap-group')), .3, .36)), 2.8), 0),                                       # wonder
+    (cut(chime(vib, (-5, 0, 2, 4, 7, 12, 16), .11, (load('sparkle-magic'), .2, .4), (hit(load('kick-punch')), .8, 0), (hit(load('kick-punch')), .8, .33), (hit(load('crash-bright')), .35, .66), (load('crowd-cheer'), .25, .6)), 3.4), 0),                                # win
     (cut(chime(vib, (4, 2, -1, -5), .24), 2.4), 0),                                                                        # loss
     (cut(speed(hit(load('knock-soft')), .7), .2), 0),                                                                      # no
     (cut(speed(load('cat-meow'), 1.12), .8, .02), 0),                                                                      # cat
     (cut(mix((hit(load('step-floorboard')), .7, 0), (hit(load('belt-buckle')), .3, .05)), .4), 0),                           # soldier
-    # The band.
-    (cut(load('note-felt_piano'), 3.6), 72), (cut(load('note-electric_piano'), 3.4), 60), (cut(load('note-nylon_guitar'), 2.4), 57), (cut(vib, 3.0), 65), (cut(kal, 1.2), 72),
-    (cut(load('note-soft_pluck'), 1.6), 60), (cut(load('note-marimba'), 1.2), 72), (cut(load('note-upright_bass'), 1.4), 38),
-    (cut(load('kick-soft'), .5), 0), (cut(load('snare-brush'), .3), 0), (cut(load('rim-click'), .3), 0), (cut(band(load('hat-closed'), 3000, 11000), .16), 0), (cut(load('shaker-tick'), .25), 0), (cut(load('conga-muted'), .3), 0),
+    (cut(hit(load('tick-wood')), .07, .001), 0),                                                                           # tick
+    (cut(load('note-pizzicato'), .5), 0),                                                                                  # string
+    (cut(mix((load('note-saw_lead'), .4, 0), (up(load('note-saw_lead'), 7), .3, .02), (up(load('note-saw_lead'), 12), .25, .04), (hit(load('tom-floor')), .6, 0)), 1.2, .02), 0),   # horn
+    # The band: first those with a pitch, then the drums.
+    (cut(load('note-grand_piano'), 2.0), 60), (cut(load('note-electric_piano'), 2.6), 60), (cut(load('note-steel_drum'), .73), 72), (cut(load('note-marimba'), 1.2), 72), (cut(kal, 1.2), 72),
+    (cut(load('note-pizzicato'), .5), 72), (cut(load('note-muted_guitar'), .42), 52), (cut(vib, 2.4), 65), (cut(load('note-mallet_synth'), 1.2), 67),
+    (cut(load('note-round_bass'), 1.1), 28), (cut(band(load('note-saw_lead'), None, 700), 1.2), 57),
+    (cut(hit(load('kick-punch')), .35), 0), (cut(hit(load('snare-tight')), .3), 0), (cut(hit(load('clap-hands')), .35), 0), (cut(band(load('hat-closed'), 3000, 13000), .14), 0), (cut(band(load('hat-open'), 3000, 13000), .35), 0),
+    (cut(load('shaker-tick'), .25), 0), (cut(hit(load('tambourine-hit')), .3), 0), (cut(load('conga-muted'), .3), 0), (cut(hit(load('tom-floor')), .7), 0), (cut(hit(load('darbuka-hit')), .4), 0), (cut(hit(load('crash-bright')), 1.8), 0),
 ]
 
 
@@ -104,7 +109,7 @@ for x, note in out:
     head += struct.pack('<ii', len(x), note)
     body += (x * 32767).astype('<i2').tobytes()
 open(OUT + '/sounds.bin', 'wb').write(head + body)
-print(len(out), len(head + body))
+print(len(out), len(head + body), [round(float(np.sqrt((x[:int(.35 * R)] ** 2).mean())), 3) for x, _ in out])
 
 names = sorted(used)
 lines = []

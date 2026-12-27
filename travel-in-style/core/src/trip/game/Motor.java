@@ -11,11 +11,11 @@ final class Motor {
     final World w;
     Motor(World w) { this.w = w; beasts = w.herd; }
 
-    static final float PULL = 2600, SLOW = 560, FAST = 1900;
+    static final float PULL = 2600, SLOW = 560, CRUISE = 1150, FAST = 1900;
     boolean on, gas;
     /** The road goes on making bumps of its own. */
     boolean making;
-    /** Somebody is talking. */
+    /** Somebody is talking: she drives herself, not too fast. */
     boolean easy;
     float v, vy; boolean air;
     /** Where she must stand still, or far away. */
@@ -96,12 +96,12 @@ final class Motor {
         for (int i = reels.size() - 1; i >= 0; i--) {
             Reel q = reels.get(i); float at = q.x - w.travelled, up = q.y - w.high;
             if (!q.got && at < -20) { q.got = true; hung++; }
-            if (!q.got && at > 10 && at < 1080 && up > 0 && up < 1070) { q.got = true; hung++; took++; caught.add(q); reels.remove(i); } else if (at < -2200) reels.remove(i);
+            if (!q.got && at > 10 && at < 1080 && up > 0 && up < 1130) { q.got = true; hung++; took++; caught.add(q); reels.remove(i); } else if (at < -2200) reels.remove(i);
         }
         float x = w.travelled, r = w.rise(x + 300), f = w.rise(x + 900), slope = (f - r) / 600, y = (r + f) / 2, angle = (float) Math.atan(slope);
         // How she runs.
         rush = Math.max(0, rush - dt);
-        float want = gas || rush > 0 ? FAST + 250 * Math.min(1, rush) : SLOW, push = rush > 0 ? 1500 : gas ? 1150 * (1 - v / (FAST * 1.25f)) + 180 : v > SLOW ? -330 : 420;
+        float want = gas || rush > 0 ? FAST + 250 * Math.min(1, rush) : easy ? CRUISE : SLOW, push = rush > 0 ? 1500 : easy ? (CRUISE - v) * 1.6f : gas ? 1150 * (1 - v / (FAST * 1.25f)) + 180 : v > SLOW ? -330 : 420;
         if (!air) v += (push - 1500 * slope) * dt;
         v = Math.max(330, Math.min(want + 500, v));
         World.Bump pool = air ? null : on(World.WATER, x + 700); boolean was = wet; wet = pool != null; if (wet) { v = Math.max(330, v - Math.max(0, v - 640) * 4 * dt); if (!was) { splash = Math.min(1, v / 1500); } }

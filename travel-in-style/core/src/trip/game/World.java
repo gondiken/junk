@@ -103,7 +103,7 @@ public final class World {
         driver = new Body(31); driver.x = driver.tx = 906; driver.y = driver.ty = 868; driver.look(1);
         emil = new Body(s.who("emil")); emil.x = emil.tx = 134; emil.y = emil.ty = 868;
     }
-    private final Past past;
+    final Past past;
     void lost() { parts.lost(); canvas = null; shots.clear(); }
 
     /** Everybody in the picture, a bit each. */
@@ -197,7 +197,7 @@ public final class World {
     /** Everybody is thrown about: by is how hard, 1 for a proper bump. */
     void jolt(float by) { for (Body b : bodies) if (!b.out) jolt(b, by); if (emilShown) jolt(emil, by); jolt(driver, by); vloose += 60 * by; }
     private void jolt(Body b, float by) { b.vgap += (70 + b.who * 7 % 40) * by; b.vbend += (b.who % 2 == 0 ? 190 : -150) * by; b.vshear += (b.who % 3 - 1) * 26 * by; b.hop = Math.max(b.hop, 0.6f * by); }
-    private void step(Body b, float dt) {
+    void step(Body b, float dt) {
         b.shown = Math.min(1, b.shown + dt * 6); b.made = Math.min(1, b.made + dt * 1.5f);
         float px = b.x;
         if (!b.held) { float d = Math.abs(b.tx - b.x) + Math.abs(b.ty - b.y); b.x = to(b.x, b.tx, dt * 9); b.y = to(b.y, b.ty, dt * 9); if (d > 40 && !b.out) b.lift = Math.min(26, d * 0.12f); }

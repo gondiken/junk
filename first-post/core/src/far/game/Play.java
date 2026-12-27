@@ -273,13 +273,14 @@ final class Play {
         nowX = g.ballX; nowZ = g.ballZ;
         if (!g.dead) g = g.ready();
         // Whoever the move was made for is always in the picture.
-        keep = skip = 0;
+        keep = skip = 0; space = false;
         boolean aims = false;
         Kick[] way = way();
         if (kicks.size() < way.length) {
             Kick k = way[kicks.size()];
             float best = 1e9f;
             aims = k.shot;
+            space = !k.shot; spaceX = k.tx; spaceZ = k.tz;
             for (int i = 0; i < g.men.length; i++) if (g.men[i].ours && i != g.holder && !k.shot) {
                 Man m = g.men[i];
                 float d = (float) Math.hypot(m.x - k.tx, m.z - k.tz);
@@ -318,10 +319,12 @@ final class Play {
     private boolean far;
 
     private int skip, keep;
-    private float nowX, nowZ;
+    private float nowX, nowZ, spaceX, spaceZ;
+    private boolean space;
 
     /** Goes over to somebody outside the picture, with the ball still in it if there is room. */
     void visit(int i) {
+        space = false;
         skip = ~(1 << i); keep = 1 << i; far = true;
         float all = frame(f, to);
         if (all > FAR * 1.25f) {
@@ -357,6 +360,8 @@ final class Play {
         see(bx - 1.7f, 0, bz + 0.8f); see(bx + 1.7f, 1.9f, bz);
         // On its way it is somewhere else still.
         if (g != f) { see(nowX - 0.5f, 0, nowZ + 0.5f); see(nowX + 0.5f, 0, nowZ); }
+        // And the grass out there where they can be found.
+        if (space) { see(spaceX - 1, 0, spaceZ); see(spaceX + 1, 0, spaceZ); }
         for (int i = 0; i < g.men.length; i++) {
             Man m = g.men[i];
             if (!m.ours || i == g.holder || (skip & 1 << i) != 0) continue;
@@ -403,6 +408,11 @@ final class Play {
 
     /** Heads for its place like something with weight: gathers speed, and slows before it gets there. */
     private void camera(float dt) {
+        if (spy == null && !faces && !moved && state != AIM && to[1] < 3.5f) for (int i = 0; i < f.men.length; i++) if (plays(i)) {
+            // Room for whoever plays the ball: the camera steps back rather than stand in their face.
+            float dx = to[0] - at(i, 0), dz = to[2] - at(i, 1), d = Math.max(0.05f, (float) Math.hypot(dx, dz));
+            if (d < ROOM) { to[0] += dx / d * (ROOM - d); to[2] += dz / d * (ROOM - d); }
+        }
         float w0 = camRate * 1.25f, h = Math.min(dt, 0.05f) / 2;
         // Where it heads for is itself on the move; going along with that, it never trails behind.
         for (int i = 0; i < 5; i++) {
@@ -415,7 +425,14 @@ final class Play {
         lens += ((replay || faces || still ? LONG : WIDE) - lens) * (1 - (float) Math.exp(-dt * 5));
         aimCam();
     }
+    private static final float ROOM = 3.4f;
     private final float[] was = new float[5], toV = new float[5];
+
+    /** Whether somebody is about to play the ball, playing it, or has just done so. */
+    private boolean plays(int i) {
+        for (int j = reel.acts.size() - 1; j >= 0; j--) { Act a = reel.acts.get(j); if (a.man == i && s > a.at - 34 && s < a.at + 24) return true; }
+        return reel.over < 0 && i == f.holder && s > reel.n - 40;
+    }
 
     /** Whatever else it is doing, the camera turns its head to keep the ball well inside the picture. */
     private void eye(float dt) {
@@ -1180,7 +1197,11 @@ final class Play {
             int a = Math.min(step, posed) * BODY, b = Math.min(step + 1, posed) * BODY;
             for (int j = 0; j < BODY; j++) o[j] = p[a + j] + (p[b + j] - p[a + j]) * u0;
             // Nobody walks across the lens.
-            if (state != AIM && Math.hypot(at(i, 0) - w.cam.x, at(i, 1) - w.cam.z) < 2.7f && w.cam.y < 3.5f) continue;
+            // But whoever plays the ball, or is anywhere near it, is seen doing so.
+            if (state != AIM && w.cam.y < 3.5f && !plays(i)) {
+                float near = Math.hypot(at(i, 0) - bx, at(i, 1) - bz) < 3 ? 0.9f : 2.7f;
+                if (Math.hypot(at(i, 0) - w.cam.x, at(i, 1) - w.cam.z) < near) continue;
+            }
             feel(i, dt);
             w.person(o, looks[i], at(i, 0), at(i, 1), i, face[i][0], face[i][1], face[i][2], face[i][3]);
         }
