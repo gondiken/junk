@@ -66,9 +66,9 @@ public final class Story {
         Shot s; on(n); int all = v.people(Levels.land(n));
         switch (n) {
             case 0: {
-                look = night(); s = shot().see(14, 11f, 15.5f, -2.6f, 4.0f, -3).to(11.2f, 9.6f, 12.4f, -3.1f, 4.2f, -3).sight("night sea", 0, 2.9f, 0, 0, 1).sight("ferry top", .4f, 4, -3.2f, 0, 1).secs(4.4f).say("", "I'm Nell. I was a deckhand on the night ferry. We had one more night to go to the harbour."); s.who("nell", -3.9f, .7f, -90, "idle1"); s.who("bo", -4.2f, -.4f, -80, "").joy(1); crowd(s, 1.6f, .6f, 200, 5, "", 0);
+                look = night(); s = shot().see(14, 11f, 15.5f, -2.6f, 4.0f, -3).to(11.2f, 9.6f, 12.4f, -3.1f, 4.2f, -3).sight("night sea", 0, 2.9f, 0, 0, 1).sight("ferry top", .4f, 4, -3.2f, 0, 1).secs(4.4f).say("", "I'm Nell. I was a deckhand on the night ferry. We were on our way to the harbour, with thirty-six people on board."); s.who("nell", -3.9f, .7f, -90, "idle1"); s.who("bo", -4.2f, -.4f, -80, "").joy(1); crowd(s, 1.6f, .6f, 200, 5, "", 0);
                 s = shot().see(-8.4f, 5.7f, 1.9f, -4.1f, 5.25f, 0).to(-7.4f, 5.7f, 1.4f, -4.1f, 5.25f, 0).sight("night sea", 0, 2.9f, 0, 0, 1).secs(3).say(BO, "What do you catch down there, Nell?"); s.who("bo", -4.3f, -.4f, -60, "").joy(1); s.who("nell", -4, .6f, -110, "").joy(.6f);
-                face("nell", NELL, "Old iron, from the bottom of the sea. I sell it for fourpence a pound!").joy(.8f); last().sight("night sea", 0, 2.9f, 0, 0, 1);
+                face("nell", NELL, "Old iron, from the bottom of the sea. I sell it for a few pennies.").joy(.8f); last().sight("night sea", 0, 2.9f, 0, 0, 1);
                 s = shot().see(-1.6f, 6.6f, 2.6f, -5.4f, 4.9f, -.2f).to(-2, 6.4f, 2.2f, -6, 4.7f, -.4f).sight("night sea", 0, 2.9f, 0, 0, 1).fx(ROPE, -11, 2.5f, -.8f).secs(2.6f).say(NELL, "My hook has caught something. Oh, that's a big one!"); s.who("nell", -4.2f, .2f, -90, "pull").joy(.4f);
                 s = shot().see(-3, 3.4f, 7, .3f, 3.2f, 20).to(-2.4f, 3.2f, 8.4f, .3f, 3.2f, 20).until(-50).fx(LINK, .9f, 3.6f, 20, .35f, .1f, 25).secs(3.4f).say("", "I pulled as hard as I could. Deep down, something broke.");
                 s = shot().see(-9, 12, -8, -12, 2.6f, 5).to(-9, 9, -6, -12, 2.6f, 5).sight("night sea", 0, 2.9f, 0, 0, 1).fx(EYE, -12, 2.7f, 5).secs(3.2f).say("", "And something huge woke up down there.");
@@ -87,10 +87,11 @@ public final class Story {
                 face("nell", "", "That was a lie. I think it was me who broke something, and I'm afraid to tell them.", -24).fear(.7f).sad(.6f);
                 face("bo", "", "And Bo stood right next to me that night, and saw it.", -20).sad(.3f); break; }
             case 1: to("captain", CAP, "Look at the sand, Nell. When it turns dark, the water is coming. Then climb up high, and wait.", "nell"); break;
+            case 2: to("bo", BO, "That crab is bigger than me!", "nell").fear(.6f); face("nell", NELL, "They always lived down here, where nobody saw them. Now their water is gone, and they are hungry and angry.").fear(.2f);
+                face("nell", NELL, "But look: first it opens its claws, and then it snaps. So I hook it quickly, and turn it on its back.").angry(.3f); last().fx(HOOK).secs(4); last().d0 = 1.5f; last().d1 = 1.25f; last().down = .16f; break;
             case 3: round("captain", CAP, "Thirty-six people, and you make thirty-seven. I count every evening, so that nobody is left behind.", "talk");
                 to("cook", COOK, "A sea doesn't just run away! Somebody did this. And when I find out who it was!", "captain").angry(.7f);
                 face("nell", "", "It was me, Cook. But I didn't say it.").fear(.7f); break;
-            case 5: to("bo", BO, "That crab is bigger than me!", "nell").fear(.6f); face("nell", NELL, "They always lived down here, where nobody saw them. Now their water is gone, and they are hungry and angry.").fear(.2f); break;
             case 6: round("captain", CAP, "There are no ropes here. We all have to run across the sand. Go ahead, Nell, and ring the bell when it is safe.", "talk");
                 s = shot().see(3, 8, -6.5f, 0, 2, 14).to(2.4f, 7.6f, -5.5f, 0, 2, 16).secs(4).say(CAP, "Ring only when the sand is dry, so that we have time. And keep the crabs away from us."); s.who("nell", -.4f, 2.2f, 0, "");
                 face("cook", COOK, "I don't run. I'm a cook. I have to carry the soup.").sad(.3f); break;
@@ -113,7 +114,7 @@ public final class Story {
                 to("captain", CAP, "To the harbour. The same way as we are going.", "bo"); face("nell", NELL, "Every link is as big as a house. What could need such a big chain?").fear(.4f); break;
             case 22: s = shot().see(5, 4, 5, 0, 2, 17).to(3, 3.4f, 7, 0, 2, 17).great(Great.TELL, 0).secs(3.6f).say("", "In the old boiler lived an electric eel, as long as a train.");
                 face("nell", NELL, v.great[1] == 2 ? "It has a chain on it too. I'll pull that off, just like I did with the crab." : "It has a chain on it too. I can tear at it, or pull the chain off and set it free.").angry(.5f); break;
-            case 23: map(3, "Five weeks now. Next is the lightship, behind a field of whale bones. Twenty-eight more people are waiting there."); s = shot().see(-3.0f, 5.6f, -5.4f, 1.0f, 6.6f, 7).to(-2.4f, 5.4f, -4.4f, 1.0f, 6.8f, 8).until(9).sight("lightship", 1.6f, .2f, 27, 2.5f, 1.05f).secs(4.8f).say("", "We need the lightship's lamp. After her it gets dark."); s.who("nell", -1.1f, 1.9f, 10, ""); crowd(s, .9f, 1.2f, 0, 5, "", .2f);
+            case 23: map(3, "Five weeks now. Next is the lightship, behind a field of whale bones. Twenty-eight more people are waiting there."); s = shot().see(-3.0f, 5.6f, -5.4f, 1.0f, 6.6f, 7).to(-2.4f, 5.4f, -4.4f, 1.0f, 6.8f, 8).until(9).sight("lightship", 1.6f, .2f, 27, 2.5f, 1.05f).secs(4.8f).say("", "We need the lamp of that lightship. After that, it gets dark."); s.who("nell", -1.1f, 1.9f, 10, ""); crowd(s, .9f, 1.2f, 0, 5, "", .2f);
                 held("nell", NELL, "The sea has brought me a key. What kind of lock is that big?", 2).fear(.3f);
                 to("captain", CAP, "It has a crown on it, like the chain. That is the sign of our harbour!", "nell");
                 face("bo", BO, "So people from our harbour made the chain. But what did they lock up with it?").fear(.4f); break;

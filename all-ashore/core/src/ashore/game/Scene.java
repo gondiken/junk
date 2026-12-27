@@ -112,7 +112,7 @@ public final class Scene {
     }
     /** Where outlines go along with what they belong to, and how wild they are. */
     private void stirs() {
-        float s = pt.w / 540f; if (pt.spot(w.x, w.y + .95f, w.z, o)) { pt.here[0] = o[0]; pt.here[1] = o[1]; } float near = 1e9f; Object b = null; float bx = 0, by = 0, bz = 0; if (w.great != null) { bx = w.great.x; by = w.great.y + 2; bz = w.great.z; b = w.great; } else for (World.Beast q : w.beasts) if (!q.gone) { float d = V.len(q.x - w.x, q.y - w.y, q.z - w.z); if (d < near) { near = d; b = q; bx = q.x; by = q.y; bz = q.z; } }
+        float s = pt.w / 540f; if (pt.spot(w.x, w.y + .95f, w.z, o)) { pt.here[0] = o[0]; pt.here[1] = o[1]; } pt.behind = pt.spot(w.x + V.sin(camYaw), w.y + 1, w.z + V.cos(camYaw), o) ? o[2] : -1; float near = 1e9f; Object b = null; float bx = 0, by = 0, bz = 0; if (w.great != null) { bx = w.great.x; by = w.great.y + 2; bz = w.great.z; b = w.great; } else for (World.Beast q : w.beasts) if (!q.gone) { float d = V.len(q.x - w.x, q.y - w.y, q.z - w.z); if (d < near) { near = d; b = q; bx = q.x; by = q.y; bz = q.z; } }
         if (b != null && pt.spot(bx, by, bz, o)) { pt.here[2] = o[0]; pt.here[3] = o[1]; } float fx = 0, fz = 0; int n = 0; for (World.Folk f : w.folk) if (!f.lost) { fx += f.x; fz += f.z; n++; } if (n > 0 && pt.spot(fx / n, 1, fz / n, o)) { pt.here[4] = o[0]; pt.here[5] = o[1]; }
         pt.stir[0] = Math.max(w.hurtT > 1 ? .9f : 0, w.state == World.ROPE ? .35f : w.state == World.PULL ? .6f : 0); pt.stir[1] = w.great != null && !w.great.over ? w.great.mode == Great.TELL ? .5f : w.great.mode == Great.STUCK ? .35f : w.great.mode == Great.HURT ? .9f : .1f : .1f; pt.stir[2] = w.sign > 0 ? .3f * w.sign : 0;
     }

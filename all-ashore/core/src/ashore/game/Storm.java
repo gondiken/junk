@@ -48,7 +48,7 @@ final class Storm {
             } else if (b.kind == SMALL) { if (t < .4f) { h.fat(x, y, 46 * big * q, Math.min(1, t / .4f + .1f), b.seed, 13, b.rgb, Wild.BONE, b.rgb, Wild.RED); if (t < .2f) h.halo(x, y, 14 + 120 * t, 12, 16, 80 * q, 3, sd, 0, 6.283f, Wild.BONE, b.rgb); } }
             else if (t < .75f) { h.smoke(x, y, 34 * big * q, t / .75f, sd, b.seed, 5, b.rgb, Wild.BONE, b.rgb); }
         }
-        if (pt.ghost >= 0 || only && level < H) { float g = Math.max(glitch(), sign * .5f); h.waves(level, pt.time, sd, .35f + g); float u = pt.time * .31f % 1, v = (pt.time * .23f + .4f) % 1, wag = V.sin(pt.time * 14); if (H - level > 110) { swim(540 * (1.1f - 1.2f * u), level + (H - level) * .45f, 80, .1f, 1, wag, Wild.BONE, sd); swim(540 * (-.1f + 1.2f * v), level + (H - level) * .72f, 48, -.06f, -1, -wag, Wild.CYAN, sd + 4); } }
+        if (pt.ghost >= 0 || only && level < H) { float g = Math.max(glitch(), sign * .5f); if (pt.ghost < 0) pt.wild.depth = pt.behind; h.waves(level, pt.time, sd, .35f + g); float u = pt.time * .31f % 1, v = (pt.time * .23f + .4f) % 1, wag = V.sin(pt.time * 14); if (H - level > 110) { swim(540 * (1.1f - 1.2f * u), level + (H - level) * .45f, 80, .1f, 1, wag, Wild.BONE, sd); swim(540 * (-.1f + 1.2f * v), level + (H - level) * .72f, 48, -.06f, -1, -wag, Wild.CYAN, sd + 4); } pt.wild.depth = -1; }
     }
 
     /** A fish of the drawn sea, which fades before it crosses her. */

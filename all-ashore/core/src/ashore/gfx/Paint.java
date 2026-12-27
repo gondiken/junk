@@ -44,6 +44,7 @@ public final class Paint {
     public final Letters type; private final byte[] sprites;
     // outlines
     private Rim rim; private byte[] rimPic; private final List<List<Rim.Loop>> rims = new ArrayList<List<Rim.Loop>>(); /** Parts of bodies on the picture, in parts of 540: where they are now, where they were when the outlines were asked for, whose they are and which. */ private static final int PARTS = 720; private final float[] pNow = new float[PARTS * 2], pAsked = new float[PARTS * 2], pThen = new float[PARTS * 2], gone = new float[PARTS * 2]; private final int[] kNow = new int[PARTS], kAsked = new int[PARTS], kThen = new int[PARTS], wNow = new int[PARTS], wAsked = new int[PARTS], wThen = new int[PARTS], slot = new int[54 * 64]; private int nNow, nAsked, nThen, cuts, cutsAsked; /** Where she, the creature and somebody else are, to carry their outlines along: x, y in pixels. */ public final float[] here = new float[8];
+    /** How deep in the picture the place just behind her is. */ public float behind = -1;
     /** How wild the lines are round her, creatures and people: 0 to 1; and whether they are drawn at all. */
     public final float[] stir = new float[3]; public float rimWidth = 1;
 
