@@ -72,6 +72,7 @@ public final class Job {
             else if (k == 'd' && t[0].length() == 1) { int fl = num(t[1]), a = num(t[2]), b = num(t[3]); for (int x = a; x <= b; x++) { j.duct[j.node(fl, x)] = true; if (x < b) j.ductRight[j.node(fl, x)] = true; } for (int q = 4; q < t.length; q++) j.grille[j.node(fl, num(t[q]))] = true; }
             else if (k == '^') j.ductUp[j.node(num(t[1]), num(t[2]))] = true;
             else if (t[0].equals("crew")) j.crew(num(t[1]) - 1, j.node(num(t[2]), num(t[3])));
+            else if (t[0].equals("par")) j.par = num(t[1]);
             else if (t[0].equals("exit")) j.exit[j.node(num(t[1]), num(t[2]))] = true;
             else if (t[0].equals("lift")) j.liftAt = num(t[1]);
             else if (t[0].equals("dark")) for (int x = num(t[2]); x <= num(t[3]); x++) j.dark[j.node(num(t[1]), x)] = true;
@@ -94,7 +95,7 @@ public final class Job {
     private int[][] route(String[] t, int from) { int n = t.length - from; int[][] o = new int[3][n]; for (int i = 0; i < n; i++) { String[] q = t[from + i].split(","); o[0][i] = node(num(q[0]), num(q[1])); o[1][i] = num(q[2]); o[2][i] = num(q[3]); } return o; }
     private void crew(int who, int k) { crew = Arrays.copyOf(crew, crew.length + 1); start = Arrays.copyOf(start, start.length + 1); int i = crew.length - 1; while (i > 0 && crew[i - 1] > who) { crew[i] = crew[i - 1]; start[i] = start[i - 1]; i--; } crew[i] = who; start[i] = k; }
     public Thing put(int kind, int k, int group) { Thing t = new Thing(); t.kind = kind; t.node = k; t.group = group; t.id = things.size(); things.add(t); thing[k] = t.id; t.dir = side(k, 1) == WALL ? 1 : side(k, -1) == WALL ? -1 : 1; return t; }
-    private void loot(Thing t, int k, boolean main, boolean heavy, boolean metal) { Loot o = new Loot(); o.main = main; o.heavy = heavy; o.metal = metal; o.node = k; o.thing = t.id; o.id = loots.size(); t.loot = o.id; loots.add(o); }
+    private void loot(Thing t, int k, boolean main, boolean heavy, boolean metal) { Loot o = new Loot(); o.main = main; o.heavy = heavy; o.metal = metal; o.node = k; o.thing = t.id; o.look = main ? heavy ? 20 : 0 : 30; o.id = loots.size(); t.loot = o.id; loots.add(o); }
 
     /** Walks by a guard: the next cell on the shortest way, by floors and stairs; doors open for them. */
     public int hop(int from, int to) {

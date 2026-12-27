@@ -1,0 +1,19 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY,DOGS,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .65 .015 .3 The vault
+name The vault
+|. . .-.=a . .|
+|X t2.=S-. . s|
+|s+. g . p . .|
+|. e?p-s-. .+.|
+|. e X . . l V|
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+lift 0
+dog 4,5,1,4 4,3,-1,7
+guard 3,4,-1,13 3,5,1,8 4,5,-1,12
+guard k2 2,5,-1,13 2,1,1,9
+guard b2z 1,4,-1,0
+cam 0 0 1 5 -1 12
+look 0 0
+par 193

@@ -95,7 +95,7 @@ final class Cast {
     static void gear(Kit kit, Xray r, Actor a, int who, float clock) {
         switch (who) {
             case Job.ME: r.draw(kit.scope, a.off(a.on(People.NECK), 0, .02f, 0), 1); r.draw(kit.picks, a.off(a.on(People.PELVIS), .15f, .0f, .06f), 1); break;
-            case Job.MIA: { float[] t = a.off(a.on(People.HEAD, 1.0f), 0, .075f, 0); r.draw(kit.tail, t, 1); r.draw(kit.pack, a.off(a.on(People.CHEST, 1.05f), 0, .08f, .04f), 1); break; }
+            case Job.MIA: { float[] t = a.off(a.on(People.HEAD, 1.0f), 0, .05f, .03f); r.draw(kit.tail, t, 1); r.draw(kit.pack, a.off(a.on(People.CHEST, 1.05f), 0, .08f, .04f), 1); break; }
             case Job.LEO: r.draw(kit.flatCap, a.off(a.on(People.HEAD, 1.05f), 0, .135f, .01f), 1); r.draw(kit.braces, a.off(a.on(People.SPINE, 1.1f), 0, -.04f, .02f), 1); break;
             default: r.draw(kit.bun, a.off(a.on(People.HEAD), 0, .065f, 0), 1); r.draw(kit.glasses, a.off(a.on(People.HEAD), 0, .065f, .02f), 1); r.draw(kit.hip, a.off(a.on(People.THIGH_L, 1.15f), 0, 0, 0), 1); r.draw(kit.stick, Scene.to(new float[12], a.at(People.FING_R, 0), a.at(People.FING_R, 1), a.at(People.FING_R, 2), 0, 0, a.size), 1); r.draw(kit.bag, Scene.to(new float[12], a.at(People.HAND_L, 0), a.at(People.HAND_L, 1) - .06f, a.at(People.HAND_L, 2), a.yaw, .05f * V.sin(clock * 2), a.size), 1);
         }
@@ -139,11 +139,15 @@ final class Cast {
 
     private void dog(Xray r, int g, State s, State n, float f, float dt) {
         int at = s.guard(g, State.AT), to = s.guard(g, State.TO), prog = s.guard(g, State.PROG), dur = s.guard(g, State.DUR), what = n.guard(g, State.WHAT); go(at, prog < dur ? to : at, prog < dur ? (prog + f) / dur : 0, n.guard(g, State.DIR)); float x = px, y = py, z = pz, d = n.guard(g, State.DIR); boolean walk = prog < dur;
-        dogX[g] = x; dogY[g] = y; dogWay[g] = dt <= 0 ? d : V.near(dogWay[g], d, 9, dt); dogGo[g] = dt <= 0 ? (walk ? 1 : 0) : V.near(dogGo[g], walk ? 1 : 0, 9, dt); boolean fed = what == State.FED, eat = what == State.EAT, mad = s.caught() >= 0 && s.why() == State.SMELLED && s.by() == g; float w = dogGo[g], ph = x * 2 * (float) Math.PI / .72f * Math.signum(d), yaw = (1 - (dogWay[g] + 1) / 2) * (float) Math.PI, big = 1.28f; if (yaw == 0) yaw = .001f;
+        dogX[g] = x; dogY[g] = y; dogWay[g] = dt <= 0 ? d : V.near(dogWay[g], d, 9, dt); dogGo[g] = dt <= 0 ? (walk ? 1 : 0) : V.near(dogGo[g], walk ? 1 : 0, 9, dt); hound(r, x, y, z, (1 - (dogWay[g] + 1) / 2) * (float) Math.PI, d, dogGo[g], what == State.FED, what == State.EAT, s.caught() >= 0 && s.why() == State.SMELLED && s.by() == g, false, clock, 1.28f, g);
+    }
+    void hound(Xray r, float x, float y, float z, int d, boolean mad, boolean glad, float clock, float big) { hound(r, x, y, z, d > 0 ? 0 : (float) Math.PI, d, 0, false, false, mad, glad, clock, big, 0); }
+    private void hound(Xray r, float x, float y, float z, float yaw, float d, float w, boolean fed, boolean eat, boolean mad, boolean glad, float clock, float big, int g) {
+        float ph = x * 2 * (float) Math.PI / .72f * Math.signum(d); if (yaw == 0) yaw = .001f;
         float lie = fed ? 1 : 0, bob = w * .012f * V.sin(ph * 2) + (1 - w) * .004f * V.sin(clock * 3); float by = y + (.55f - .34f * lie + bob) * big; float c = V.cos(yaw), sn = V.sin(yaw);
         dm(r, kit.dogBody, x, by, z, 0, 0, yaw, .03f * V.sin(ph * 2) * w, big); float hr = eat ? -1.0f : fed ? -.75f : mad ? .15f : -.35f + .08f * V.sin(clock * 1.3f + g); float[] nk = {.30f, .05f}; float na = hr + (eat ? -.9f : fed ? -1.1f : 0);
         dm(r, kit.dogNeck, x + nk[0] * big * c, by + nk[1] * big, z - nk[0] * big * sn, 0, 0, yaw, na, big); float hx = nk[0] - V.sin(na) * .21f, hy = nk[1] + V.cos(na) * .21f; float nod = eat ? -.6f + .25f * V.sin(clock * 9) : mad ? .25f * V.sin(clock * 14) : fed ? -.1f : -.05f + .1f * V.sin(clock * 2.1f);
-        dm(r, kit.dogHead, x + hx * big * c, by + hy * big, z - hx * big * sn, 0, 0, yaw, nod, big); dm(r, kit.dogTail, x - .36f * big * c, by + .04f * big, z + .36f * big * sn, 0, 0, yaw + (fed || eat ? .6f * V.sin(clock * 14) : .15f * V.sin(clock * 3)), -.35f, big);
+        dm(r, kit.dogHead, x + hx * big * c, by + hy * big, z - hx * big * sn, 0, 0, yaw, nod, big); dm(r, kit.dogTail, x - .36f * big * c, by + .04f * big, z + .36f * big * sn, 0, 0, yaw + (fed || eat || glad ? .6f * V.sin(clock * 14) : .15f * V.sin(clock * 3)), -.35f, big);
         for (int i = 0; i < 4; i++) {
             boolean front = i < 2; float side = i % 2 == 0 ? .075f : -.075f, hipX = front ? .22f : -.30f, hipY = front ? -.06f : -.02f; float p = ph + (i == 0 || i == 3 ? 0 : (float) Math.PI) + (front ? 0 : .3f); float a1 = w * .5f * V.sin(p), lift = Math.max(0, V.cos(p)) * w; float up, low, paw;
             if (front) { up = a1 - .15f; low = up + .25f - lift * .9f; } else { up = a1 + .35f; low = up - .85f - lift * .35f; } if (lie > 0) { up = front ? -.6f : 1.2f; low = front ? 1.45f : -1.35f; }

@@ -23,5 +23,6 @@ final class Kit {
         line.of(Thing.METAL, 5).rod(.006f, 0, 0, 0, 0, -1, 0); cup.of(Thing.PLASTIC, 1.2f).turned(0, -.04f, .04f, 12, .012f, .03f, 0, .05f, .02f, .055f, .09f);
         Things.dogBody(dogBody); Things.dogHead(dogHead); Things.dogNeck(dogNeck); Things.dogTail(dogTail); Things.dogBone(dogUp, .22f, .055f); Things.dogBone(dogLow, .20f, .034f); dogPaw.of(Thing.BONE, 1).rod(.011f, 0, 0, 0, .02f, -.06f, 0, .075f, -.075f, 0); dogPaw.of(Thing.FLESH, 1).ball(.045f, -.06f, 0, .055f, .025f, .03f, 0);
     }
+    private Thing icon; /** A folded sign that goes on for ever. */ Thing shutterIcon() { if (icon == null) { icon = new Thing(); float[] q = new float[33 * 3]; for (int i = 0; i < 33; i++) { double t = i * Math.PI / 16; q[i * 3] = .62f * V.sin(t); q[i * 3 + 1] = .28f * V.sin(2 * t); q[i * 3 + 2] = .1f * V.cos(t); } icon.of(Thing.METAL, 1.6f).hose(.07f, .016f, q); } return icon; }
     Thing loot(int look) { if (loot[look] == null) Things.loot(loot[look] = new Thing(), look); return loot[look]; }
 }

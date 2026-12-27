@@ -1,0 +1,694 @@
+b The toy shop
+name One teddy bear
+|. . . P |
+|V . s . |
+crew 1 0 0
+look 0 4
+par 34
+
+name Wait for it
+|. . . . P |
+|V . s . . |
+crew 1 0 0
+guard 1,0,-1,28 1,3,1,8
+look 0 6
+par 39
+
+name Nice wardrobe
+|. P . . . . |
+|V . . w s . |
+crew 1 0 0
+guard 0,1,-1,14 0,5,1,16
+look 0 7
+par 110
+
+name Small Mia
+|P .|. . g . |
+|V . l . . . |
+crew 1 0 0
+crew 2 0 0
+d 1 0 2 0 2
+look 0 4
+par 65
+
+name Two at once
+|P . .|. . S |
+|. . . w s . |
+|V . l . . . |
+crew 1 0 0
+crew 2 0 0
+d 2 1 4 1 4
+guard 1,0,-1,18 1,5,1,14
+look 0 8
+look 1 6
+par 98
+
+name The whole toy shop
+|. . P . g .|
+|. . s . . .|
+|. . .+. . s|
+|. . p . .+V|
+crew 1 0 5
+crew 2 0 5
+guard 3,1,-1,0
+guard 2,3,-1,6 2,1,-1,8
+guard 1,4,1,5 1,2,-1,6
+d 2 2 5 2 5 3
+look 0 2
+par 190
+
+b The old cinema
+name His back pocket
+|. . . .1. P |
+|V . s . . . |
+crew 2 0 0
+guard k1 1,1,-1,0
+look 0 5
+par 52
+
+name He swallowed it
+|P .2. . . . |
+|V . l . . . |
+crew 2 0 0
+d 1 3 5 3
+guard b2 1,4,1,0
+look 0 3
+par 74
+
+name Fast asleep
+|S . .3. . . |
+|. . . w l . |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+guard k3z 1,1,1,0
+guard 1,2,-1,14 1,5,1,18
+look 0 1
+par 114
+
+name Late show
+|. .1P . . .|
+|. .|. . .+s|
+|. .1p . . g|
+|V s w . p .|
+exit 3 3
+crew 1 0 0
+crew 2 0 0
+guard k1 3,1,1,0
+guard k1 2,4,1,7 2,3,-1,12
+guard z 1,3,1,0
+d 2 3 5 3 5
+look 0 0
+par 71
+
+name Behind the screen
+|P . .+.3. . .|
+|. . . . s . .|
+|. . s3. . . .|
+|s+.+. g . . V|
+crew 1 0 6
+crew 2 0 6
+guard k3z 3,5,1,0
+guard 2,5,1,6 2,3,-1,8
+guard b3z 1,1,-1,0
+guard 0,1,-1,11 0,2,1,10
+d 2 1 5 1 5 4
+d 3 1 1 1
+^ 2 1
+look 0 6
+par 140
+
+name The last reel
+|.|. . P P w .|
+|. . . . .+s .|
+|p . . . p+. .|
+|.+p . . . . s|
+|Z . . . .+p V|
+crew 1 0 6
+crew 2 0 6
+guard 4,1,-1,11 4,2,1,10
+guard z 3,4,-1,0
+guard 2,1,-1,7 2,5,1,12
+guard 1,3,1,11 1,4,-1,11
+d 2 1 5 1 5
+look 0 1
+look 1 5
+par 201
+
+b The museum
+name Hello, dear!
+|. . . . P . . |
+|V . s . . . . |
+crew 1 0 0
+crew 4 0 0
+guard 1,5,-1,0
+look 0 1
+par 109
+
+name Metal hip
+|. . . . . . |
+|. .m. s . S |
+|V s . . . . |
+crew 1 0 0
+guard h 1,0,-1,10 2,0,-1,14
+guard z 1,4,1,0
+look 0 0
+par 113
+
+name Nana beeps too
+|. . .m. . P |
+|V . s . . . |
+crew 1 0 0
+crew 4 0 0
+guard z 1,4,1,0
+look 0 2
+par 65
+
+name Old masters
+|. . . . .+.|
+|s .1. g s+P|
+|. w . sm. .|
+|. . . .ms V|
+crew 1 0 5
+crew 4 0 5
+guard k1 3,3,1,0
+guard k1h 2,1,-1,10 2,2,1,8
+guard z 1,1,-1,0
+look 1 4
+par 77
+
+name Night shift
+|. . . S .|. .|
+|.+g . s . . .|
+|. .ms .+. .3.|
+|V . . s .m. .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard z 3,5,1,0
+guard h 2,4,1,0
+guard z 1,1,1,0
+guard k3 0,4,-1,0
+look 0 4
+par 136
+
+name Every last room
+|.+P g S . . .|
+|g . . s . . .|
+|.m. . .+sm. .|
+|. . l1. .m. s|
+|V . . . . s .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard z 4,4,-1,0
+guard k1z 3,1,-1,0
+guard h 2,1,1,0
+guard b1z 1,1,-1,0
+look 0 3
+look 2 9
+par 186
+
+b The great bakery
+name Leo's cake
+|H . . . . |
+|. . . s g |
+|V s . . . |
+crew 1 0 0
+crew 3 0 0
+guard 2,1,1,8 2,4,1,48
+look 0 24
+par 93
+
+name Tea time
+|o . . . . . |
+|k . s . H . |
+|V s . . . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,0,-1,14 1,3,1,24
+look 0 23
+par 144
+
+name Heart in his boots
+|. .m.+. P . |
+|. s . . . . |
+|V . s . . . |
+crew 1 0 0
+guard t 2,3,-1,0
+look 0 3
+par 60
+
+name Fresh bread
+|H . . k H o|
+|s . . . . g|
+|. .1.+. g s|
+|V . s . . .|
+exit 3 1
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+guard 3,3,-1,0
+guard k1z 2,3,-1,0
+guard k1 1,3,1,10 1,1,-1,5
+guard t 0,3,-1,5 0,4,1,8
+look 0 22
+look 1 20
+par 195
+
+name Too many cooks
+|. . H .+.+. .|
+|l+. . s .m. Z|
+|. . w o s k l|
+|s2. . . . . V|
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+guard k2 3,4,1,0
+guard d 2,2,-1,0
+guard k2 1,3,1,7 1,1,1,7 2,2,-1,10
+guard z 0,4,1,0
+d 2 3 5 3 5
+look 0 21
+par 203
+
+name The big oven
+|. .m. . . P .|
+|. . s . l+. .|
+|. . . s .1.+.|
+|w o w . . s k|
+|s|. . gmp .+V|
+exit 4 1
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+guard 4,3,-1,11 4,5,1,9
+guard b1z 3,5,-1,0
+guard z 2,1,-1,0
+guard 1,2,-1,0
+d 4 1 5 1 5 3
+look 0 3
+par 116
+
+b The grand hotel
+name Room service
+|. . . P . . . |
+|. . . . . .+s |
+|V s . . . . . |
+crew 1 0 0
+crew 2 0 0
+porter 1,1,1,14 1,6,-1,16
+guard 1,3,1,0
+look 0 6
+par 176
+
+name Wrong number
+|f . . . . P . |
+|. . s . . . . |
+|V . . . f s . |
+crew 1 0 0
+crew 2 0 0
+guard 2,4,-1,0
+look 0 7
+par 94
+
+name Going up
+|. . . . e H |
+|. . . . e . |
+|. . . . e . |
+|V . . . e . |
+crew 1 0 0
+crew 3 0 0
+lift 3
+guard 3,2,-1,10 3,0,-1,30
+guard 1,2,-1,12 1,0,-1,16
+look 0 22
+par 90
+
+name Do not disturb
+|. . . g . P S|
+|s . .m. . . .|
+|. .|. . .m. s|
+|. .+. . . s V|
+exit 3 2
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+porter 3,1,1,11 3,3,-1,7
+guard z 2,5,-1,0
+guard h 1,4,-1,8 1,2,-1,12
+guard 0,1,-1,5 0,4,1,13
+look 1 1
+look 2 2
+par 123
+
+name Room for one more
+|P u S g . . f|
+|e s .+. g f l|
+|e . .+.+. l .|
+|e lm. . .m. .|
+|e . .+. . s V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+lift 2
+guard h 4,3,-1,9 4,5,1,6
+guard h 3,4,-1,5 3,5,1,13
+guard 2,2,1,12 2,3,1,5
+guard 1,2,-1,0
+look 0 7
+look 1 0
+par 267
+
+name Checking out
+|H . .3f . g .|
+|p . . .+s . f|
+|. . s .+w . e|
+|p .|. .2. .1e|
+|V . . . . . e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+guard k3z 4,2,-1,0
+porter 3,5,-1,12 3,3,1,12
+guard k3z 2,1,1,0
+guard 1,2,1,13 1,4,1,8
+look 0 23
+par 221
+
+b The theatre
+name Good dog
+|. . . . . . P |
+|. s . . . . a |
+|V . . . s . . |
+crew 1 0 0
+crew 2 0 0
+dog 2,4,-1,0
+look 0 8
+par 101
+
+name Lights out
+|. . . . . P |
+|. s . . i . |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+guard 2,4,-1,0
+dark 2 0 5
+look 0 2
+par 99
+
+name Early shift
+|. . . . . c . |
+|s . . . . H . |
+|V s . . . . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,6,-1,0
+then 1,6,1,0
+look 0 21
+par 90
+
+name Behind the curtain
+|. H3. Z+. . .|
+|. .+.+. s H .|
+|. .2s .+. . .|
+|V . . s a w .|
+exit 3 6
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 3,2,1,0
+guard k3z 2,3,-1,0
+guard k3 1,1,1,0
+look 0 23
+look 2 22
+par 127
+
+name Second act
+|u . P .m.+. .|
+|s a+. . . .+.|
+|. s g l . .|.|
+|. . s . . l i|
+|V s1. c Z . s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard h 4,2,-1,0
+then 4,5,-1,6 4,1,1,8
+dog 3,5,1,0
+guard k1z 2,4,1,0
+guard z 1,3,-1,0
+dark 3 0 6
+d 4 1 3 1 3
+look 0 6
+par 103
+
+name The last bow
+|.|P2. . S c .|
+|. . . . . s p|
+|a . . . s .+e|
+|. . . . . .+e|
+|V . w p Z w e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+dog 4,1,1,0
+guard d 3,1,1,0
+then 3,5,1,6 3,1,1,8
+guard b2z 2,3,1,0
+guard k2h 1,3,-1,0
+then 1,3,1,6 1,1,-1,8
+guard z 0,4,1,0
+dark 4 0 6
+d 1 2 5 2 5 3
+look 0 5
+look 1 4
+par 245
+
+b The bank
+name Follow the wire
+|. . . . .=P |
+|. t .|. s . |
+|V l . s . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,3,-1,14 1,5,1,12
+look 0 3
+par 92
+
+name Stand here
+|. X . . .-P |
+|. . s . . . |
+|V . . s . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,1,-1,12 1,4,1,12
+look 0 1
+par 103
+
+name Blink
+|. . .!. S . |
+|. s . . . t |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+cam 2 5 -1 4 0 0
+guard 1,1,-1,10 1,4,1,8
+look 0 0
+par 183
+
+name Small change
+|. P . .=H t u|
+|s . X s . g .|
+|. X .=. . .ms|
+|V . . s .-.!.|
+exit 3 0
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard z 3,1,-1,0
+guard 2,1,-1,0
+guard z 1,2,1,0
+d 3 3 6 3 6 4
+look 0 1
+look 1 20
+par 110
+
+name Interest
+|X S H-t+. e g|
+|. .-. .-g e?.|
+|. . . . . e .|
+|. X o . .=e .|
+|V . . . . e1.|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+guard z 4,1,-1,0
+guard k1z 3,1,1,0
+guard 2,3,-1,11 2,2,-1,8
+guard k1z 1,3,-1,0
+look 0 4
+look 1 23
+par 215
+
+name The vault
+|. . .-.=a . .|
+|X t2.=S-. . s|
+|s+. g . p . .|
+|. e?p-s-. .+.|
+|. e X . . l V|
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+lift 0
+dog 4,5,1,4 4,3,-1,7
+guard 3,4,-1,13 3,5,1,8 4,5,-1,12
+guard k2 2,5,-1,13 2,1,1,9
+guard b2z 1,4,-1,0
+cam 0 0 1 5 -1 12
+look 0 0
+par 193
+
+b The airport
+name Lost luggage
+|H . . .-. . .|
+|. . . . .+s e|
+|. X s . . . e|
+|l . . . Z a e|
+|V . . s c . i|
+exit 4 1
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+porter 4,4,-1,10 4,2,1,8
+dog 3,1,1,0
+guard t 2,3,-1,12 2,5,1,10
+guard 1,1,-1,0
+then 1,5,1,6 1,2,-1,8
+dark 1 0 6
+d 4 4 6 4 6
+look 0 24
+par 157
+
+name Customs
+|. .1. . P . .|
+|s l . .=. .|.|
+|. . t s . g .|
+|. . p g .+. s|
+|V a . l s . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 4,5,1,0
+guard 3,4,-1,0
+guard b1 2,5,-1,6 2,2,-1,13
+guard k1 1,5,1,0
+d 2 2 6 2 6
+d 3 2 2 2
+^ 2 2
+look 0 1
+par 358
+
+name Gate 13
+|X f . . Hm.|.|
+|. . . .-. s .|
+|. .+.+t . . s|
+|. l s o i . .|
+|V2. . f g . s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard b2z 4,2,1,0
+guard k2 3,1,-1,8 3,3,1,5
+then 3,1,1,6 3,4,-1,8
+porter 2,3,1,9 2,5,-1,12
+porter 1,3,1,11 1,5,-1,9
+cam 1 0 1 5 0 0
+dark 1 0 6
+look 0 22
+par 240
+
+name Control tower
+|.|.+S . . . e|
+|. . . . . . e|
+|. . c . g . e|
+|X+.-. . . l e|
+|u . l .?. . e|
+|V s-.?w l .?.|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 5
+guard t 5,5,-1,0
+then 5,1,1,0
+guard 4,3,1,5 4,2,-1,11
+guard 3,2,1,12 3,1,-1,13
+then 3,5,-1,6 3,4,1,8
+guard z 2,4,-1,0
+d 0 3 6 3 6
+look 0 5
+par 299
+
+name Last call
+|H2w . . i+.me .|
+|S=. . . . . e .|
+|p . k w o t e .|
+|g . . . .+. e .|
+|V s . . . . e .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 3
+porter 4,1,1,11 4,5,-1,11
+dog 3,1,1,0
+porter 2,1,1,8 2,3,-1,9
+guard k2h 1,5,-1,5 1,2,-1,10
+guard b2z 0,2,1,0
+dark 4 0 7
+look 0 20
+look 1 1
+par 361
+
+name The old scanner
+|g . P . u . . .|
+|s . . . .+l+. .|
+|Xm.-s . . . . s|
+|c .!. p . . s .|
+|s=t . . . . . .|
+|. . . . a s s V|
+crew 1 0 7
+crew 2 0 7
+crew 3 0 7
+crew 4 0 7
+porter 5,3,1,12 5,6,-1,12
+dog 4,3,1,0
+guard 3,4,-1,0
+guard 2,5,-1,0
+then 2,6,1,6 2,4,-1,8
+guard z 1,4,-1,0
+d 2 2 5 2 5 3
+d 3 2 2 2
+^ 2 2
+look 1 6
+par 219
+
+endless

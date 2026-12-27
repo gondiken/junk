@@ -1,0 +1,244 @@
+# The jobs of the story: written by hand, or "make" lines that art/bake fills in. b: a building and what is new in it.
+b The toy shop
+name One teddy bear
+|. . . P |
+|V . s . |
+crew 1 0 0
+look 0 4
+
+name Wait for it
+|. . . . P |
+|V . s . . |
+crew 1 0 0
+guard 1,3,1,14 1,0,-1,30
+look 0 6
+
+name Nice wardrobe
+|. P . . . . |
+|V . . w s . |
+crew 1 0 0
+guard 0,1,-1,14 0,5,1,16
+look 0 7
+
+name Small Mia
+|P .|. . g . |
+|V . l . . . |
+crew 1 0 0
+crew 2 0 0
+d 1 0 2 0 2
+look 0 4
+
+name Two at once
+|P . .|. . S |
+|. . . w s . |
+|V . l . . . |
+crew 1 0 0
+crew 2 0 0
+d 2 1 4 1 4
+guard 1,0,-1,18 1,5,1,14
+look 0 8
+look 1 6
+
+make 6 4 DOORS,HIDE,DUCT,PIPE DUCT,HIDE 3 .35 .03 .6 The whole toy shop
+
+b The old cinema
+name His back pocket
+|. . . .1. P |
+|V . s . . . |
+crew 2 0 0
+guard k1 1,1,-1,0
+look 0 5
+
+name He swallowed it
+|P .2. . . . |
+|V . l . . . |
+crew 2 0 0
+d 1 3 5 3
+guard b2 1,4,1,0
+look 0 3
+
+name Fast asleep
+|S . .3. . . |
+|. . . w l . |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+guard k3z 1,1,1,0
+guard 1,2,-1,14 1,5,1,18
+look 0 1
+
+make 6 4 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP LOCKS 3 .4 .03 .6 Late show
+make 7 4 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP DUCT 3 .5 .02 .45 Behind the screen
+make 7 5 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP HIDE,DUCT 3 .6 .015 .35 The last reel
+
+b The museum
+name Hello, dear!
+|. . . . P . . |
+|V . s . . . . |
+crew 1 0 0
+crew 4 0 0
+guard 1,5,-1,0
+look 0 1
+
+name Metal hip
+|. . . . . . |
+|. .m. s . S |
+|V s . . . . |
+crew 1 0 0
+guard h 1,0,-1,10 2,0,-1,14
+guard z 1,4,1,0
+look 0 0
+
+name Nana beeps too
+|. . .m. . P |
+|V . s . . . |
+crew 1 0 0
+crew 4 0 0
+guard z 1,4,1,0
+look 0 2
+
+make 6 4 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA NANA 9 .4 .03 .6 Old masters
+make 7 4 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA,DUCT,PIPE,BELLY NANA,DETECT 11 .5 .02 .45 Night shift
+make 7 5 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA,DUCT,PIPE,BELLY NANA,DETECT 11 .6 .015 .35 Every last room
+
+b The great bakery
+name Leo's cake
+|H . . . . |
+|. . . s g |
+|V s . . . |
+crew 1 0 0
+crew 3 0 0
+guard 2,1,1,8 2,4,1,48
+look 0 24
+
+name Tea time
+|o . . . . . |
+|k . s . H . |
+|V s . . . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,0,-1,14 1,3,1,24
+look 0 23
+
+name Heart in his boots
+|. .m.+. P . |
+|. s . . . . |
+|V . s . . . |
+crew 1 0 0
+guard t 2,3,-1,0
+look 0 3
+
+make 6 4 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TEA,TIMID,HEAVY,SLEEP TEA,HEAVY 13 .4 .03 .6 Fresh bread
+make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT TEA 7 .5 .02 .45 Too many cooks
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,PIPE,BELLY TEA,NANA 15 .6 .015 .35 The big oven
+
+b The grand hotel
+name Room service
+|. . . P . . . |
+|. . . . . .+s |
+|V s . . . . . |
+crew 1 0 0
+crew 2 0 0
+porter 1,1,1,14 1,6,-1,16
+guard 1,3,1,0
+look 0 6
+
+name Wrong number
+|f . . . . P . |
+|. . s . . . . |
+|V . . . f s . |
+crew 1 0 0
+crew 2 0 0
+guard 2,4,-1,0
+look 0 7
+
+name Going up
+|. . . . e H |
+|. . . . e . |
+|. . . . e . |
+|V . . . e . |
+crew 1 0 0
+crew 3 0 0
+lift 3
+guard 3,2,-1,10 3,0,-1,30
+guard 1,2,-1,12 1,0,-1,16
+look 0 22
+
+make 7 4 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,HEAVY,SLEEP,DUCT,LIFT TROLLEY 15 .4 .03 .6 Do not disturb
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,HEAVY,SLEEP,DUCT,LIFT PHONE 11 .5 .02 .45 Room for one more
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY TROLLEY,PHONE 15 .6 .015 .35 Checking out
+
+b The theatre
+name Good dog
+|. . . . . . P |
+|. s . . . . a |
+|V . . . s . . |
+crew 1 0 0
+crew 2 0 0
+dog 2,4,-1,0
+look 0 8
+
+name Lights out
+|. . . . . P |
+|. s . . i . |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+guard 2,4,-1,0
+dark 2 0 5
+look 0 2
+
+name Early shift
+|. . . . . c . |
+|s . . . . H . |
+|V s . . . . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,6,-1,0
+then 1,6,1,0
+look 0 21
+
+make 7 4 DOORS,HIDE,LOCKS,NANA,TROLLEY,TEA,HEAVY,SLEEP,DUCT,DOGS,DARK DOGS 15 .45 .02 .5 Behind the curtain
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,PHONE,TEA,HEAVY,SLEEP,DUCT,LIFT,DOGS,DARK,CLOCK CLOCK,DARK 15 .55 .015 .45 Second act
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY,DOGS,DARK,CLOCK DOGS,CLOCK,DARK 15 .65 .015 .3 The last bow
+
+b The bank
+name Follow the wire
+|. . . . .=P |
+|. t .|. s . |
+|V l . s . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,3,-1,14 1,5,1,12
+look 0 3
+
+name Stand here
+|. X . . .-P |
+|. . s . . . |
+|V . . s . . |
+crew 1 0 0
+crew 3 0 0
+guard 1,1,-1,12 1,4,1,12
+look 0 1
+
+name Blink
+|. . .!. S . |
+|. s . . . t |
+|V . . s . . |
+crew 1 0 0
+crew 2 0 0
+cam 2 5 -1 4 0 0
+guard 1,1,-1,10 1,4,1,8
+look 0 0
+
+make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,HEAVY,SLEEP,DUCT,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .45 .02 .5 Small change
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,TEA,HEAVY,SLEEP,DUCT,LIFT,CAMS,SWITCH,PLATE,LASER PLATE 15 .55 .015 .45 Interest
+make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY,DOGS,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .65 .015 .3 The vault
+
+b The airport
+make 7 5 ALL TROLLEY,NANA 15 .5 .015 .45 Lost luggage
+make 7 5 ALL DOGS,DUCT 15 .55 .015 .4 Customs
+make 7 5 ALL PHONE,TEA 15 .6 .015 .35 Gate 13
+make 7 6 ALL CLOCK,PLATE 15 .6 .015 .35 Control tower
+make 8 5 ALL TROLLEY,DARK 15 .7 .015 .28 Last call
+make 8 6 ALL NANA,TROLLEY,DUCT 15 .75 .015 .22 The old scanner

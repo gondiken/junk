@@ -5,11 +5,13 @@ import java.util.ArrayList;
 /** Plays plans through and remembers every moment, so that time can be pulled back and forth. */
 public final class Night {
     public static final int MOST = 2400;
-    public final Job j; public final Plan[] plan; private final ArrayList<State> film = new ArrayList<State>(); private int valid; private final int ghost;
+    public final Job j; public final Plan[] plan; private final ArrayList<State> film = new ArrayList<State>(); private int valid; private int ghost;
 
     public Night(Job j) { this(j, null, -1); }
     Night(Job j, Plan[] p, int ghost) { this.j = j; this.ghost = ghost; plan = new Plan[j.crew.length]; for (int i = 0; i < plan.length; i++) plan[i] = p == null ? new Plan() : p[i]; State s = new State(j); s.ghost = ghost; film.add(s); valid = 1; }
 
+    /** Starts over with other plans, keeping the memory. */
+    void again(Plan[] p, int ghost) { for (int i = 0; i < plan.length; i++) plan[i] = p[i]; if (ghost != this.ghost) { this.ghost = ghost; for (State s : film) s.ghost = ghost; } valid = 1; }
     /** Call after changing a plan: everything after moment t has to be played again. */
     public void changed(int t) { valid = Math.max(1, Math.min(valid, t + 1)); }
     /** The building at moment t. */

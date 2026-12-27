@@ -1,0 +1,22 @@
+#make 7 6 ALL CLOCK,PLATE 15 .6 .015 .35 Control tower
+name Control tower
+|.|.+S . . . e|
+|. . . . . . e|
+|. . c . g . e|
+|X+.-. . . l e|
+|u . l .?. . e|
+|V s-.?w l .?.|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 5
+guard t 5,5,-1,0
+then 5,1,1,0
+guard 4,3,1,5 4,2,-1,11
+guard 3,2,1,12 3,1,-1,13
+then 3,5,-1,6 3,4,1,8
+guard z 2,4,-1,0
+d 0 3 6 3 6
+look 0 5
+par 299

@@ -25,7 +25,7 @@ final class Scene {
 
     private void build() {
         Thing t = still;
-        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !(hole(fl, x)); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
+        for (int fl = 0; fl <= j.f; fl++) { float y = fl * FH; int a = -1; for (int x = 0; x <= j.w; x++) { boolean on = x < j.w && (room(fl, x) || room(fl - 1, x)) && !hole(fl, x) && !(fl == j.f && x < j.w && fl > 1 && j.exit[j.node(fl - 1, x)]); if (on && a < 0) a = x; if (!on && a >= 0) { slab(t, a * CW - (a == 0 ? .1f : 0), x * CW + (x == j.w ? .1f : 0), y); a = -1; } } }
         for (int n = 0; n < j.cells; n++) { if (!j.floor[n]) continue; int x = j.x(n), fl = j.fl(n); float cx = X(n), y = Y(n);
             if (!j.exit[n]) { if (x == 0 || !room(fl, x - 1)) wall(t, x * CW, y, true); if (x == j.w - 1 || !room(fl, x + 1)) wall(t, (x + 1) * CW, y, true); }
             if (x < j.w - 1 && room(fl, x + 1)) edge(t, n, (x + 1) * CW, y);

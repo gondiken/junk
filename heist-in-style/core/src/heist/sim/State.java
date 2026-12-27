@@ -25,7 +25,7 @@ public final class State {
         for (int g = 0; g < ng; g++) { int o = g0 + g * GF; Job.Guard q = j.guards.get(g); a[o] = a[o + TO] = q.home; a[o + DIR] = q.dir[0]; a[o + LEFT] = q.wait[0]; a[o + WHAT] = q.sleeper ? SLEEP : PATROL; }
         for (int i = 0; i < nl; i++) a[l0 + i] = -1; for (int i = 0; i < nk; i++) a[k0 + i] = -1;
     }
-    public void copy(State s) { System.arraycopy(s.a, 0, a, 0, size); evs = s.evs; System.arraycopy(s.ev, 0, ev, 0, evs); }
+    public void copy(State s) { System.arraycopy(s.a, 0, a, 0, size); evs = s.evs; marked = false; System.arraycopy(s.ev, 0, ev, 0, evs); }
 
     // ---- looking in ---------------------------------------------------------------------------------------------------
     public int time() { return a[T]; }
@@ -89,10 +89,23 @@ public final class State {
         if (!hidden) for (int q = 0; q < j.cameras.size(); q++) { int o = j.cameras.get(q).node; if (o / j.w == c / j.w && (c - o) * camDir(q) > 0 && Math.abs(c - o) <= camReach(q)) { by = q; return FILMED; } }
         return 0;
     }
+    private long open, hid; private boolean marked;
+    /** The same as danger, worked out for all rooms at once; only for whole buildings of up to 64 rooms. */
+    boolean risky(int c, boolean hidden) {
+        if (!marked) { marked = true; open = hid = 0;
+            for (int g = 0; g < ng; g++) {
+                Job.Guard q = j.guards.get(g); int o = cell(a, g0 + g * GF), m = a[g0 + g * GF + WHAT];
+                if (q.kind == Job.DOG) { if (m == EAT || m == FED || m == EAT_GO) continue; hid |= 1L << o; for (int d = -1; d < 2; d += 2) { int x = o; for (int i = 0; i < SMELL; i++) { int cx = x % j.w; if (d > 0 ? cx == j.w - 1 : cx == 0) break; if (!clear(j.sideAt(x, d))) break; x += d; hid |= 1L << x; } } continue; }
+                if (blind(g)) continue; open |= 1L << o; int d = a[g0 + g * GF + DIR]; for (int i = reach(g), x = o; i > 0; i--) { x += d; open |= 1L << x; }
+            }
+            for (int q = 0; q < j.cameras.size(); q++) { int x = j.cameras.get(q).node, d = camDir(q); for (int i = camReach(q); i > 0; i--) { x += d; open |= 1L << x; } }
+            open |= hid; }
+        return c < j.cells && !j.exit[c] && ((hidden ? hid : open) >> c & 1) == 1;
+    }
     public boolean metal(int k) { int o = HEAD + k * TF; if (j.crew[k] == Job.ME || j.crew[k] == Job.MIA || a[o + KEYS] != 0) return true; for (int i = 0; i < nl; i++) if ((a[o + LOOT] >> i & 1) == 1 && j.loots.get(i).metal) return true; return false; }
     public boolean heavy(int k) { int l = a[HEAD + k * TF + LOOT]; for (int i = 0; i < nl; i++) if ((l >> i & 1) == 1 && j.loots.get(i).heavy) return true; return false; }
     /** Whether anybody awake would come if it beeps on this floor. */
-    public boolean ears(int fl) { for (int g = 0; g < ng; g++) { Job.Guard q = j.guards.get(g); int m = a[g0 + g * GF + WHAT]; if (q.kind == Job.GUARD && !q.deaf && m != LOO && m != SCARED && cell(a, g0 + g * GF) / j.w == fl) return true; } return false; }
+    public boolean ears(int fl) { for (int g = 0; g < ng; g++) { Job.Guard q = j.guards.get(g); int m = a[g0 + g * GF + WHAT]; if (q.kind == Job.GUARD && !q.deaf && !q.timid && m != LOO && m != SCARED && cell(a, g0 + g * GF) / j.w == fl) return true; } return false; }
 
     /** Quarter seconds somebody needs from one place to the next, or -1 where they can never go. */
     public static int way(Job j, int who, boolean heavy, int from, int to) {
@@ -105,7 +118,7 @@ public final class State {
     }
     /** Quarter seconds somebody needs to use a thing, or -1 if it is not for them. */
     public static int task(Job j, int who, int what) {
-        if (what >= Plan.RIDE) return who == Job.LEO ? -1 : 2; if (what >= Plan.BAIT) return who == Job.NANA ? -1 : 2; if (what >= Plan.KEY) { Job.Key y = j.keys.get(what - Plan.KEY); return who == Job.NANA ? -1 : y.guard < 0 ? 2 : who == Job.MIA ? 8 : who == Job.ME && !y.belly ? 4 : -1; }
+        if (what >= Plan.RIDE) return who == Job.LEO ? -1 : 2; if (what >= Plan.BAIT) return who == Job.NANA ? -1 : 2; if (what >= Plan.KEY) { Job.Key y = j.keys.get(what - Plan.KEY); return who == Job.NANA ? -1 : y.guard < 0 ? 2 : who == Job.MIA ? y.belly ? 8 : 5 : who == Job.ME && !y.belly ? 4 : -1; }
         Job.Thing t = j.things.get(what);
         switch (t.kind) {
             case Job.WARDROBE: return who == Job.NANA ? -1 : 2; case Job.VASE: return who == Job.NANA || who == Job.LEO ? -1 : 2; case Job.SAFE: return who == Job.ME ? 20 : -1;
@@ -120,7 +133,7 @@ public final class State {
         if (what >= Plan.BAIT) return a[o + BAIT] > 0 && n < j.cells;
         if (what >= Plan.KEY) {
             int i = what - Plan.KEY; Job.Key y = j.keys.get(i); if (a[k0 + i] >= 0) return false; if (y.guard < 0) return y.node == n; int g = g0 + y.guard * GF, m = a[g + WHAT]; if (a[g + PROG] != a[g + DUR]) return false;
-            if (j.crew[k] == Job.MIA) return n >= j.cells && n - j.cells == a[g] && m != LOO; if (n >= j.cells || n / j.w != a[g] / j.w) return false; if (m == LOO) return false; int d = n - a[g]; if (d == 0) return m == SLEEP; if (Math.abs(d) != 1 || !clear(Math.min(n, a[g]))) return false; return m == SLEEP || d == -a[g + DIR];
+            if (n >= j.cells) return j.crew[k] == Job.MIA && n - j.cells == a[g] && m != LOO; if (y.belly) return false; if (n / j.w != a[g] / j.w) return false; if (m == LOO) return false; int d = n - a[g]; if (d == 0) return m == SLEEP; if (Math.abs(d) != 1 || !clear(Math.min(n, a[g]))) return false; return m == SLEEP || d == -a[g + DIR];
         }
         Job.Thing t = j.things.get(what); if (t.node != n) return false;
         switch (t.kind) { case Job.SAFE: case Job.STAND: return t.loot >= 0 && a[l0 + t.loot] == -1; case Job.KETTLE: return a[TEAPOT] == 0; case Job.WARDROBE: case Job.VASE: if (heavy(k)) return false; for (int q = 0; q < nt; q++) if (q != k && a[HEAD + q * TF + HIDE] == what + 1) return false; return true; case Job.PHONE: return t.pair >= 0; case Job.PLATE: return false; default: return true; }
@@ -129,11 +142,12 @@ public final class State {
     // ---- a quarter of a second ------------------------------------------------------------------------------------------
     private void event(int e, int n) { if (evs + 2 <= ev.length) { ev[evs++] = e; ev[evs++] = n; } }
     public void step(Plan[] p) {
-        evs = 0; a[T]++; if (a[CAUGHT] >= 0) return; hang();
+        evs = 0; marked = false; beepE = -1; a[T]++; if (a[CAUGHT] >= 0) return; hang();
         for (int k = 0; k < nt; k++) thief(k, p[k]); if (ghost >= 0) away = a[HEAD + ghost * TF + PC] >= p[ghost].n && a[HEAD + ghost * TF + PROG] == a[HEAD + ghost * TF + DUR];
-        lift(); for (int g = 0; g < ng; g++) guard(g);
+        lift(); for (int g = 0; g < ng; g++) guard(g); if (beepE >= 0 && !covered(beepE)) noise(beepAt, beepE);
         for (int k = 0; k < nt; k++) { int o = HEAD + k * TF; if (j.crew[k] == Job.NANA || a[o + RIDE] >= 0 || riding(k) || k == ghost && away) continue; int c = cell(a, o); boolean hid = a[o + HIDE] > 0; int y = danger(c, hid); if (y > 0) { a[CAUGHT] = k; a[WHY] = y; a[BY] = by; event(E_CAUGHT, c); break; } }
     }
+    private int beepAt, beepE = -1;
     /** On the way between floors inside the lift. */
     public boolean riding(int k) { int o = HEAD + k * TF; return a[o + PROG] < a[o + DUR] && lifting(a[o], a[o + TO]); }
     private boolean lifting(int f, int t) { return f < j.cells && t < j.cells && Math.abs(f - t) == j.w && j.up[Math.min(f, t)] == Job.LIFT; }
@@ -180,7 +194,7 @@ public final class State {
 
     private void move(int k, int o) {
         a[o + PROG]++; int d = a[o + DUR];
-        if (a[o + PROG] * 2 >= d && (a[o + PROG] - 1) * 2 < d) { int f = a[o], t = a[o + TO]; if (f < j.cells && t < j.cells && f / j.w == t / j.w) { int e = Math.min(f, t); if (j.edge[e] == Job.DETECTOR) { if (j.crew[k] == Job.NANA) { a[HIP_EDGE] = e; a[HIP_T] = a[T]; event(E_HIP, e); } else if (metal(k)) { event(E_BEEP, e); if (!covered(e)) noise(t, e); } } } }
+        if (a[o + PROG] * 2 >= d && (a[o + PROG] - 1) * 2 < d) { int f = a[o], t = a[o + TO]; if (f < j.cells && t < j.cells && f / j.w == t / j.w) { int e = Math.min(f, t); if (j.edge[e] == Job.DETECTOR) { if (j.crew[k] == Job.NANA) { a[HIP_EDGE] = e; a[HIP_T] = a[T]; event(E_HIP, e); } else if (metal(k)) { event(E_BEEP, e); beepAt = t; beepE = e; } } } }
         if (a[o + PROG] >= d) { a[o] = a[o + TO]; a[o + PROG] = a[o + DUR] = 0; if (a[o + PC] < 9999) { a[o + PC]++; a[o + USED] = 0; } }
     }
 

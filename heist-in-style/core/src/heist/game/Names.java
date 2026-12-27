@@ -5,7 +5,7 @@ import heist.sim.*;
 /** Short words for everything one can point at. */
 final class Names {
     private Names() { }
-    static String loot(int l) { String[] s = {"diamond", "crown", "violin", "cup", "teddy", "telescope", "music box", "snow globe", "mask", "alarm clock"}, h = {"statue", "bell", "piano", "engine", "cake"}; return l < 10 ? s[l] : l >= 20 && l < 25 ? h[l - 20] : "gold"; }
+    static String loot(int l) { String[] s = {"diamond", "crown", "violin", "cup", "teddy", "telescope", "music box", "snow globe", "mask", "alarm clock"}, h = {"statue", "bell", "piano", "engine", "cake"}; return l == 31 ? "little box" : l < 10 ? s[l] : l >= 20 && l < 25 ? h[l - 20] : "gold"; }
     static String skill(int w) { return w == Job.ME ? "can open any lock" : w == Job.MIA ? "fits through ducts" : w == Job.LEO ? "lifts heavy things" : "is never suspected"; }
     static String guard(Job j, int g, State s) {
         Job.Guard q = j.guards.get(g); if (q.kind == Job.DOG) return "smells you from here"; int w = s.guard(g, State.WHAT); if (w == State.LOO) return "busy for a while"; if (w == State.SLEEP) return q.key >= 0 && s.key(q.key) < 0 ? "asleep, with a key inside" : "fast asleep"; if (q.kind == Job.PORTER) return "can't see past his boxes"; if (q.hip) return "metal hip: always beeps"; if (q.timid) return "heart in his boots"; if (q.deaf) return "only hears his music"; if (s.guard(g, State.FULL) == 1) return "full of tea"; if (q.key >= 0 && s.key(q.key) < 0) return j.keys.get(q.key).belly ? "swallowed the key!" : "key in the back pocket"; return "stay out of the light";

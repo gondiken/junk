@@ -1,0 +1,18 @@
+#make 7 4 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,HEAVY,SLEEP,DUCT,LIFT TROLLEY 15 .4 .03 .6 Do not disturb
+name Do not disturb
+|. . . g . P S|
+|s . .m. . . .|
+|. .|. . .m. s|
+|. .+. . . s V|
+exit 3 2
+crew 1 0 6
+crew 2 0 6
+crew 3 0 6
+crew 4 0 6
+porter 3,1,1,11 3,3,-1,7
+guard z 2,5,-1,0
+guard h 1,4,-1,8 1,2,-1,12
+guard 0,1,-1,5 0,4,1,13
+look 1 1
+look 2 2
+par 123

@@ -1,0 +1,13 @@
+#make 6 4 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA NANA 9 .4 .03 .6 Old masters
+name Old masters
+|. . . . .+.|
+|s .1. g s+P|
+|. w . sm. .|
+|. . . .ms V|
+crew 1 0 5
+crew 4 0 5
+guard k1 3,3,1,0
+guard k1h 2,1,-1,10 2,2,1,8
+guard z 1,1,-1,0
+look 1 4
+par 77

@@ -1,0 +1,18 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,HEAVY,SLEEP,DUCT,LIFT PHONE 11 .5 .02 .45 Room for one more
+name Room for one more
+|P u S g . . f|
+|e s .+. g f l|
+|e . .+.+. l .|
+|e lm. . .m. .|
+|e . .+. . s V|
+crew 1 0 6
+crew 2 0 6
+crew 4 0 6
+lift 2
+guard h 4,3,-1,9 4,5,1,6
+guard h 3,4,-1,5 3,5,1,13
+guard 2,2,1,12 2,3,1,5
+guard 1,2,-1,0
+look 0 7
+look 1 0
+par 267

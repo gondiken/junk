@@ -1,0 +1,18 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY TROLLEY,PHONE 15 .6 .015 .35 Checking out
+name Checking out
+|H . .3f . g .|
+|p . . .+s . f|
+|. . s .+w . e|
+|p .|. .2. .1e|
+|V . . . . . e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+guard k3z 4,2,-1,0
+porter 3,5,-1,12 3,3,1,12
+guard k3z 2,1,1,0
+guard 1,2,1,13 1,4,1,8
+look 0 23
+par 221

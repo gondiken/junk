@@ -1,0 +1,23 @@
+#make 8 6 ALL NANA,TROLLEY,DUCT 15 .75 .015 .22 The old scanner
+name The old scanner
+|g . P . u . . .|
+|s . . . .+l+. .|
+|Xm.-s . . . . s|
+|c .!. p . . s .|
+|s=t . . . . . .|
+|. . . . a s s V|
+crew 1 0 7
+crew 2 0 7
+crew 3 0 7
+crew 4 0 7
+porter 5,3,1,12 5,6,-1,12
+dog 4,3,1,0
+guard 3,4,-1,0
+guard 2,5,-1,0
+then 2,6,1,6 2,4,-1,8
+guard z 1,4,-1,0
+d 2 2 5 2 5 3
+d 3 2 2 2
+^ 2 2
+look 1 6
+par 219

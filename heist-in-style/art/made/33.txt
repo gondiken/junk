@@ -1,0 +1,17 @@
+#make 7 4 DOORS,HIDE,LOCKS,NANA,TROLLEY,TEA,HEAVY,SLEEP,DUCT,DOGS,DARK DOGS 15 .45 .02 .5 Behind the curtain
+name Behind the curtain
+|. H3. Z+. . .|
+|. .+.+. s H .|
+|. .2s .+. . .|
+|V . . s a w .|
+exit 3 6
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+dog 3,2,1,0
+guard k3z 2,3,-1,0
+guard k3 1,1,1,0
+look 0 23
+look 2 22
+par 127
