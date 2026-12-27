@@ -116,7 +116,7 @@ public final class World {
     /** Is there a dot here that chalk could join? */
     public boolean dotted(float x, float y) { return dotAt(x, y, .55f) != null || ghost(x, y); }
     /** Set when a stroke of chalk goes over something that only the cloth can take away. */
-    public boolean wrong; /** How far the cloth has gone in this stroke without finding anything. */ public float vain; /** This stroke of the cloth took something away altogether. */ public boolean finished; private boolean beastly;
+    public boolean wrong; /** How far the cloth has gone in this stroke without finding anything. */ public float vain; /** This stroke of the cloth took something away altogether. */ public boolean finished, wiped; private boolean beastly;
     /** On with the line. The chalk comes out of her hair as it goes. */
     public void drawTo(float x, float y) {
         if (now == null || now.dead) return; float d = (float) Math.hypot(x - lx, y - ly); if (d < .18f) return; int k = (int) (d / .18f); float step = d / k; for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; if (hair[now.col] < step + .03f) { say(EMPTY, a, b, 1); drawEnd(); return; } int n = now.n; float before = now.len();
@@ -125,16 +125,16 @@ public final class World {
             say(SCRATCH, a, b, step); } lx = x; ly = y; change++; }
     private static void re(Path p, int from) { for (int i = Math.max(1, from); i < p.n; i++) p.s[i] = p.s[i - 1] + (float) Math.hypot(p.x[i] - p.x[i - 1], p.y[i] - p.y[i - 1]); }
     public void drawEnd() { if (now == null) return; Path p = now; now = null; p.live = false; if (p.len() < .5f) { fly(p.x[0], p.y[0], p.len(), p.col); p.dead = true; settle(p.x[0], p.y[0]); } change++; }
-    public void rubStart(float x, float y) { rubbing = true; spentStroke = false; lx = x; ly = y; rubbed = vain = 0; finished = beastly = false; rubTo(x, y); }
+    public void rubStart(float x, float y) { rubbing = true; spentStroke = false; lx = x; ly = y; rubbed = vain = 0; finished = wiped = beastly = false; rubTo(x, y); }
     public void rubTo(float x, float y) {
         if (spentStroke) return;
         float d = (float) Math.hypot(x - lx, y - ly); int k = Math.max(1, (int) (d / .2f)); for (int i = 1; i <= k; i++) { float a = lx + (x - lx) * i / k, b = ly + (y - ly) * i / k; rubAt(a, b, d / k); } lx = x; ly = y; }
     private void rubAt(float x, float y, float d) {
         boolean any = false, tough = false; for (int i = foes.size() - 1; i >= 0; i--) { Foe f = foes.get(i); if (f.rub(x, y, d)) { any = beastly = true; if (f.gone) finished = true; tough = f instanceof Great && f.mode != Great.DOWN && ((Great) f).dizzy <= 0; break; } }
         // a stroke that is about a creature leaves the line under it alone
-        if (!any && !beastly) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && cut(p, x, y, RUB, 0, null)) { any = true; finished = true; for (Path q : paths) if (q.kind == Path.LINE && !q.dead && !q.mine && q.col == p.col) { q.nearest(x, y); if (q.near < 1.5f) finished = false; } } }
+        if (!any && !beastly) for (int i = paths.size() - 1; i >= 0; i--) { Path p = paths.get(i); if (p.kind == Path.LINE && !p.dead && !p.live && !p.mine && cut(p, x, y, RUB, 0, null)) any = finished = true; }
         for (Crumb c : crumbs) if (!c.flies && c.t > .3f && Math.hypot(c.x - x, c.y - y) < .8f) { c.flies = true; c.fx = c.x; c.fy = c.y; c.ft = 0; any = true; }
-        if (any) say(RUBBED, x, y, d); if (any && !tough) vain = -99; else vain += d; }
+        wiped |= any && !tough; if (any) say(RUBBED, x, y, d); if (any && !tough) vain = -99; else vain += d; }
     public void rubEnd() { rubbing = false; settle(lx, ly); }
     /** Takes the part of a line within r of a place away. how: 0 into the hair, 1 lost to a creature, 2 falls as crumbs. */
     public boolean cut(Path p, float x, float y, float r, int how, Foe who) {

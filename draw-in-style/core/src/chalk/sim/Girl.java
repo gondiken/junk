@@ -9,8 +9,10 @@ public final class Girl {
     Girl(World w) { this.w = w; x = w.lv.sx; y = w.lv.sy; land(x, y); sx = x; sy = y; }
     private void land(float a, float b) { path = null; float best = 3; for (Path p : w.paths) if (p.walk()) { float t = p.nearest(a, b); if (p.near < best) { best = p.near; path = p; s = t; } } if (path != null) { x = path.px(s); y = path.py(s); } vx = vy = 0; }
     /** The finger points somewhere. */
-    public void go(float a, float b) { if (dead > 0) return; moved = true; gx = a; gy = b; going = true; wanted = null; seen = -1; idle = 0; steer = a; if (path != null) plan(); }
-    /** A line that starts at her feet is a way she takes at once. */
+    public void go(float a, float b) { if (dead > 0) return; moved = true; gx = a; gy = b; going = true; wanted = null; seen = -1; idle = 0; steer = a;
+        // pointing at a spring or a rush means to take it
+        float near = .8f; for (Path p : w.paths) if (p.kind == Path.LINE && !p.dead && !p.live && (p.col == Path.PINK || p.col == Path.BLUE)) { p.nearest(a, b); if (p.near < near) { near = p.near; wanted = p; } }
+        if (path != null) plan(); }
     private void plan() { seen = w.change; way = w.nav.way(path, s, gx, gy, wanted); reach = w.nav.reached; }
     private boolean safePlace() { return path != null && path.kind != Path.LINE && path.kind != Path.NOTE && path.kind != Path.MOVER && s > .5f && s < path.len() - .5f; }
     public void step() {
@@ -21,6 +23,8 @@ public final class Girl {
         air = 0; if (path.kind == Path.NOTE || path.kind == Path.MOVER) path.trod = true; if (stun > 0) { stun -= World.DT; run = 0; place(); return; }
         if (path.col == Path.PINK && path.kind == Path.LINE && !path.live) { spring(); return; }
         if (path.col == Path.BLUE && path.kind == Path.LINE && !path.live) { rush(); return; } rushed = false;
+        // whoever runs over a spring bounces
+        if (run > 1 && path.kind != Path.LINE) for (Path p : w.paths) if (p.kind == Path.LINE && p.col == Path.PINK && !p.dead && !p.live && p != skip) { float at = p.nearest(x, y + .1f); if (p.near < .28f) { path = p; s = at; place(); return; } }
         if (going && (seen != w.change || w.moving && w.steps % 30 == 0)) plan();
         if (safePlace()) { sp = path; ss = s; sx = x; sy = y; }
         teeter = false; float want = 0; if (going) { while (!way.isEmpty()) { Nav.Go g = way.get(0); if (g.how == Nav.WALK) { if (g.path != path) { way.clear(); seen = -1; break; } float d = g.s - s; if (Math.abs(d) < .06f) { way.remove(0); continue; } want = Math.signum(d); float v = speed(want); run += (v - run) * Math.min(1, World.DT * 14); float m = Math.min(run * World.DT, Math.abs(d)), to = path.px(s + m * want); if (Math.abs(to - x) > 1e-4f && w.shut(x, to, y) && !w.shut(x, x, y)) { way.clear(); going = false; teeter = true; w.say(World.NO, x, y, 1); break; } s += m * want; float q = path.tx(s) * want; if (Math.abs(q) > .15f) face = q > 0 ? 1 : -1; idle = 0; feet(m); break; }
@@ -35,7 +39,7 @@ public final class Girl {
     private void place() { x = path.px(s); y = path.py(s); vx = path.vx; vy = path.vy; }
     private void rush() { if (!rushed) { rushed = true; w.say(World.RUSHED, x, y, 1); } run += (World.RUSH - run) * Math.min(1, World.DT * 45); s += run * World.DT; idle = 0; float e = path.len(); if (s >= e) { s = e; float a = path.sx(e, .5f), b = path.sy(e, .5f); x = path.px(e); y = path.py(e); vx = a * World.RUSH; vy = b * World.RUSH; if (Math.abs(vx) > 1) face = vx > 0 ? 1 : -1; off(); w.say(World.WHEE, x, y, 1); return; } if (Math.abs(path.tx(s)) > .15f) face = path.tx(s) > 0 ? 1 : -1; place(); }
     private void spring() { float a = -path.sy(s, .3f), b = path.sx(s, .3f); if (b < 0) { a = -a; b = -b; } path.ring = .5f; vx = a * World.SPRING; vy = b * World.SPRING; w.say(World.SPR, x, y, 1); off(); y += .03f; }
-    private void off() { skip = path; skipT = .12f; path = null; plannedHop = false; hop = 0; air = 0; if (going) steer = gx; else steer = Float.NaN; }
+    private void off() { skip = path; skipT = .12f; path = null; plannedHop = false; hop = 0; air = 0; if (wanted == skip) { wanted = null; going = false; } if (going) steer = gx; else steer = Float.NaN; }
     private void leap() { vx = Math.max(-2.5f, Math.min(2.5f, (gx - x) * 2)); vy = LEAP; steer = gx; path = null; plannedHop = true; w.say(World.HOP, x, y, 1); air = 0; }
     /** Over a small gap, or up a small step, so as to come down exactly there. */
     private void hop(Nav.Go g) { float in = Math.min(.2f, g.path.len() * .3f), at = Math.max(in, Math.min(g.path.len() - in, g.s)), tx = g.path.px(at), ty = g.path.py(at); float[] v = arc(x, y, tx, ty); boolean down = ty < y - .5f; if (g.path.kind == Path.MOVER) for (int i = 0; i < 4; i++) { float q = g.path.swing(w.time, v[2]); v = arc(x, y, tx + g.path.ax * q, ty + g.path.ay * q); } vx = v[0]; vy = v[1]; if (Math.abs(vx) > .4f) face = vx > 0 ? 1 : -1; skip = path; skipT = down ? v[2] * .9f : .12f; path = null; plannedHop = true; air = 0; hop = v[2]; idle = 0; w.say(World.HOP, x, y, .6f); }
