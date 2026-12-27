@@ -43,7 +43,7 @@ public final class Paint {
     /** The hand gone wild, over the picture. */ public final Wild hand = new Wild(wild);
     public final Letters type; private final byte[] sprites;
     // outlines
-    private Rim rim; private byte[] rimPic; private final List<List<Rim.Loop>> rims = new ArrayList<List<Rim.Loop>>(); private final float[] then = new float[8], asked = new float[8]; /** Where she, the creature and somebody else are, to carry their outlines along: x, y in pixels. */ public final float[] here = new float[8];
+    private Rim rim; private byte[] rimPic; private final List<List<Rim.Loop>> rims = new ArrayList<List<Rim.Loop>>(); /** Parts of bodies on the picture, in parts of 540: where they are now, where they were when the outlines were asked for, whose they are and which. */ private static final int PARTS = 720; private final float[] pNow = new float[PARTS * 2], pAsked = new float[PARTS * 2], pThen = new float[PARTS * 2], gone = new float[PARTS * 2]; private final int[] kNow = new int[PARTS], kAsked = new int[PARTS], kThen = new int[PARTS], wNow = new int[PARTS], wAsked = new int[PARTS], wThen = new int[PARTS], slot = new int[54 * 64]; private int nNow, nAsked, nThen, cuts, cutsAsked; /** Where she, the creature and somebody else are, to carry their outlines along: x, y in pixels. */ public final float[] here = new float[8];
     /** How wild the lines are round her, creatures and people: 0 to 1; and whether they are drawn at all. */
     public final float[] stir = new float[3]; public float rimWidth = 1;
 
@@ -91,7 +91,7 @@ public final class Paint {
         lh = (total + 255) / 256; live = g.canvas(256, lh, new int[]{Gl.MARKS, Gl.PLAIN, Gl.PLAIN}, false); live2 = g.canvas(256, lh, new int[]{Gl.MARKS, Gl.PLAIN, Gl.PLAIN}, false); fresh = true; rim = new Rim(kw, kh); rimPic = new byte[kw * kh * 4];
     }
     /** The view has jumped: nothing of the old picture goes on. */
-    public void cut() { fresh = true; for (List<Rim.Loop> l : rims) l.clear(); }
+    public void cut() { fresh = true; cuts++; for (List<Rim.Loop> l : rims) l.clear(); }
     public Gl gl() { return g; }
     public void size(int w, int h) { this.w = w; this.h = h; hand.s = w / 540f; hand.high = 540f * h / w; }
 
@@ -123,6 +123,12 @@ public final class Paint {
     private static final float[] NOMAP = new float[16];
     private void bones(P p, Item i) { if (i.bones == null) return; g.set4v(p.b, i.bones.length / 4, i.bones); g.set4v(p.map, 4, i.map == null ? NOMAP : i.map); }
     /** How far everything that moves has gone since the last frame, so that strokes can go with it. */
+    /** Where the parts of everybody in view are. */
+    private void parts(List<Item> see) {
+        nNow = 0; float s = 540f / w; for (Item i : see) { if (i.bones == null || i.kind != HER && i.kind != BEAST && i.kind != FOLK) continue; float[] m = i.b.mids(), b = i.bones; if (m == null) continue;
+            for (int k = 0; k * 4 < m.length && k * 12 < b.length && nNow < PARTS; k++) { if (m[k * 4 + 3] < 1) continue; float a = m[k * 4], c = m[k * 4 + 1], d = m[k * 4 + 2]; int q = k * 12; if (!spot(b[q] * a + b[q + 1] * c + b[q + 2] * d + b[q + 3], b[q + 4] * a + b[q + 5] * c + b[q + 6] * d + b[q + 7], b[q + 8] * a + b[q + 9] * c + b[q + 10] * d + b[q + 11], part)) continue; pNow[nNow * 2] = part[0] * s; pNow[nNow * 2 + 1] = part[1] * s; kNow[nNow] = i.kind; wNow[nNow++] = i.id * 64 + k; } }
+    }
+    private final float[] part = new float[4];
     private void moved(List<Item> see) {
         frame++; java.util.Arrays.fill(moves, 0); for (int i = 0; i < 54; i++) moves[i * 12] = moves[i * 12 + 5] = moves[i * 12 + 10] = 1; int still = 0;
         for (Item i : see) {
@@ -145,13 +151,13 @@ public final class Paint {
     private void front() { lines(over, line, spr, w, h); lines(letters, text, font, w, h); lines(top, line, spr, w, h); lines(topLetters, text, font, w, h); }
     private void full(P p) { g.bind(quad, new int[]{2}, 0, false); g.triangles(0, 3); }
     public void frame() {
-        if (!up) return; ready(); drawnStrokes = total; drawnTris = 0; ArrayList<Item> see = new ArrayList<Item>(); int now = (int) Math.floor(time * 12); boolean step = now != tick; tick = now;
+        if (!up) return; ready(); drawnStrokes = total; drawnTris = 0; ArrayList<Item> see = new ArrayList<Item>(); int now = (int) Math.floor(time * 12); boolean step = now != tick || fresh; tick = now;
         for (Item i : list) { i.b.ready(g); i.far = V.len(i.x - eye[0], i.y - eye[1], i.z - eye[2]); }
-        if (g.answer(rimPic)) { for (int k = 0; k < 3; k++) rims.set(k, rim.trace(rimPic, k)); System.arraycopy(asked, 0, then, 0, 8); }
+        if (g.answer(rimPic) && cutsAsked == cuts) { nThen = nAsked; System.arraycopy(pAsked, 0, pThen, 0, nThen * 2); System.arraycopy(kAsked, 0, kThen, 0, nThen); System.arraycopy(wAsked, 0, wThen, 0, nThen); for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rim.trace(rimPic, k); for (Rim.Loop q : l) Rim.fasten(q, pThen, kThen, nThen, k == 0 ? HER : k == 1 ? BEAST : FOLK); rims.set(k, l); } }
         // shadows
         g.blend(Gl.OFF); g.into(shadow[0]); g.viewport(SM, SM); g.clear(0, 0, 0); g.depth(true, true); for (int k = 0; k < 2; k++) { P p = k == 0 ? shade : shadeB; p.on(); for (Item i : list) if (i.shadow && (i.bones != null) == (k == 1)) { float x = sm[0] * i.x + sm[4] * i.y + sm[8] * i.z + sm[12], y = sm[1] * i.x + sm[5] * i.y + sm[9] * i.z + sm[13], r = i.b.reach * Math.abs(sm[0]) * 1.8f + i.b.reach * .03f; if (Math.abs(x) > 1 + r || Math.abs(y) > 1 + r) continue; bones(p, i); i.b.wash(g); } }
         // shapes
-        for (Item i : list) if (seen(i, i.bones == null ? 1.05f : 1.3f)) see.add(i); moved(see);
+        for (Item i : list) if (seen(i, i.bones == null ? 1.05f : 1.3f)) see.add(i); moved(see); parts(see);
         java.util.Collections.sort(see, new java.util.Comparator<Item>() { public int compare(Item a, Item b) { boolean p = a.bones != null, q = b.bones != null; return p != q ? (p ? 1 : -1) : Float.compare(a.far, b.far); } });
         g.into(shapes[0]); g.viewport(gw, gh); g.clear(0, 0, 0); g.bindTexture(1, shadow[1]); g.bindTexture(0, none); g.depth(true, true); P was = null;
         for (Item i : see) { P p = gap[2] > 0 && i.kind != HER ? i.bones == null ? washG : washH : i.bones == null ? wash : washB; if (p != was) { p.on(); if (p.id2 >= 0) g.set4(p.id2, gw, gh, 0, 0); was = p; } bones(p, i); if (i.b.skin != null) g.bindTexture(0, i.b.skin.tex); g.set4(p.id, i.id, i.kind + 16 * Math.round(V.clamp(i.loose, 0, 1) * 15), i.b.skin != null ? 1 : 0, 0); i.b.wash(g); if (i.b.skin != null) g.bindTexture(0, none); drawnTris += i.b.nTris; }
@@ -160,7 +166,7 @@ public final class Paint {
         g.depth(false, false); g.into(guide[0]); guideP.on(); g.setMatrix(guideP.iv, inv); g.set4(guideP.gs, gw, gh, uh * .5f, 0); g.set4(guideP.gho, ghost / 540, time, tick % 97, ghost >= 0 ? 1 : 0); g.bindTexture(0, shapes[1]); g.bindTexture(1, shapes[2]); g.bindTexture(2, shapes[3]); g.bindTexture(3, pal); full(guideP); g.mips(guide[1]);
         g.into(flow[0]); g.viewport(fw, fh); g.use(flowP.p); g.set4(flowP.gs, gw, gh, 0, 0); g.setMatrix(flowP.view, view); g.bindTexture(0, guide[1]); g.bindTexture(1, guide[2]); g.bindTexture(2, shapes[2]); g.bindTexture(3, shapes[3]); full(flowP);
         g.use(blurP.p); for (int k = 0; k < 2; k++) { int[] a = k == 0 ? flow : flow2, b = k == 0 ? flow2 : flow; g.into(b[0]); g.set4(blurP.gs, fw, fh, k == 0 ? 540f / gw / fw : 0, k == 0 ? 0 : 540f / gw / fh); g.bindTexture(0, a[1]); g.bindTexture(1, a[2]); full(blurP); }
-        if (step) { g.into(mask[0]); g.viewport(kw, kh); g.use(maskP.p); g.set4(maskP.gs, kw, kh, 0, 0); g.bindTexture(0, shapes[1]); full(maskP); g.ask(mask[0], kw, kh); System.arraycopy(here, 0, asked, 0, 8); }
+        if (step) { g.into(mask[0]); g.viewport(kw, kh); g.use(maskP.p); g.set4(maskP.gs, kw, kh, 0, 0); g.bindTexture(0, shapes[1]); full(maskP); g.ask(mask[0], kw, kh); nAsked = nNow; cutsAsked = cuts; System.arraycopy(pNow, 0, pAsked, 0, nNow * 2); System.arraycopy(kNow, 0, kAsked, 0, nNow); System.arraycopy(wNow, 0, wAsked, 0, nNow); }
         // strokes go on, or are laid anew
         g.into(live2[0]); g.viewport(256, lh); g.use(liveP.p); g.setMatrix(liveP.vp, vp); g.setMatrix(liveP.iv, inv); g.set4(liveP.eye, eye[0], eye[1], eye[2], h); g.set4(liveP.tk, tick & 0xffff, step ? 1 : 0, glitch, fresh ? 1 : 0); g.set4(liveP.un, 540, uh, detail, 0); g.set4v(liveP.ly, 4, ly); g.set4v(liveP.lw, 4, swap(lw)); g.set4v(liveP.lj, 4, lj); g.set4v(liveP.mv, 162, moves);
         g.bindTexture(0, live[1]); g.bindTexture(1, guide[1]); g.bindTexture(2, flow[1]); g.bindTexture(3, flow[2]); g.bindTexture(4, shapes[3]); g.bindTexture(5, shapes[1]); full(liveP); int[] sw = live; live = live2; live2 = sw; fresh = false;
@@ -174,8 +180,9 @@ public final class Paint {
     private float[] swap(float[] a) { for (int i = 0; i < 16; i += 4) { lwo[i] = a[i]; lwo[i + 1] = a[i + 1]; lwo[i + 2] = a[i + 2]; lwo[i + 3] = a[i + 3]; } return lwo; }
     private final Lines rimLines = new Lines(); private static final int[] HERS = {0xf3e9d2, 0x0d0f1c}, HERS2 = {0xf3e9d2, 0xff3b2e, 0xd7f23a, 0x35e0d2}, BEASTS = {0xf3e9d2, 0xff3b2e, 0xff9a5a}, FOLKS = {0xf3e9d2, 0x0d0f1c, 0x0d0f1c};
     private void outlines() {
-        rimLines.clear(); float s = w / 540f; for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rims.get(k); if (l.isEmpty()) continue; float t = Math.max(stir[k], glitch), dx = (here[k * 2] - then[k * 2]) / s, dy = (here[k * 2 + 1] - then[k * 2 + 1]) / s; if (Math.abs(dx) + Math.abs(dy) > 90) continue;
-            float near = k == 0 && her[2] > 0 ? V.clamp(4.4f / her[2], .5f, 1) : 1; rim.draw(rimLines, l, s, (k == 1 ? 2.4f + 3.4f * t : (2.3f + 2 * t) * near) * rimWidth, k == 0 ? t > .5f ? HERS2 : HERS : k == 1 ? BEASTS : FOLKS, tick + k * 1000, k == 1 ? 2.2f + 4 * t : (1.1f + 2.4f * t) * near, 1 + (int) (2.4f * t), k == 1 ? .6f - .25f * t : .55f - .2f * t, t > .4f ? 6 * t * ((tick & 1) == 0 ? 1 : .3f) : 0, dx, dy); }
+        rimLines.clear(); float s = w / 540f; java.util.Arrays.fill(slot, -1); for (int i = 0; i < nNow; i++) slot[wNow[i]] = i; for (int i = 0; i < nThen; i++) { int j = slot[wThen[i]]; gone[i * 2] = j < 0 ? Float.NaN : pNow[j * 2] - pThen[i * 2]; gone[i * 2 + 1] = j < 0 ? Float.NaN : pNow[j * 2 + 1] - pThen[i * 2 + 1]; }
+        for (int k = 0; k < 3; k++) { List<Rim.Loop> l = rims.get(k); if (l.isEmpty()) continue; for (Rim.Loop q : l) Rim.carry(q, gone); float t = Math.max(stir[k], glitch);
+            float near = k == 0 && her[2] > 0 ? V.clamp(4.4f / her[2], .5f, 1) : 1; rim.draw(rimLines, l, s, (k == 1 ? 2.4f + 3.4f * t : (2.3f + 2 * t) * near) * rimWidth, k == 0 ? t > .5f ? HERS2 : HERS : k == 1 ? BEASTS : FOLKS, tick + k * 1000, k == 1 ? 2.2f + 4 * t : (1.1f + 2.4f * t) * near, 1 + (int) (2.4f * t), k == 1 ? .6f - .25f * t : .55f - .2f * t, t > .4f ? 6 * t * ((tick & 1) == 0 ? 1 : .3f) : 0); }
     }
     private void lines(Lines l, P p, int tex, int vw, int vh) { if (l.n == 0) return; int b = l.send(g); g.depth(false, false); g.use(p.p); g.set4(p.scr, 2f / w, 2f / h, 1f / vw, 1f / vh); g.bindTexture(0, tex); g.bind(b, Lines.KIND, 0, false); g.triangles(0, l.n / Lines.F); }
     /** Height of the bed of the sea; the same sum as in the shader. */

@@ -16,6 +16,12 @@ public final class Body {
 
     public Body(boolean bones) { this.bones = bones; }
 
+    private float[] mids;
+    /** The middle of what hangs on each bone, x y z and how much there is of it: outlines are carried along by these. */
+    float[] mids() {
+        if (mids != null || !bones || verts == null) return mids; int most = 0, n = verts.length / FB; for (int i = 0; i < n; i++) most = Math.max(most, (int) verts[i * FB + 7] % 64); float[] m = new float[(most + 1) * 4];
+        for (int i = 0; i < n; i++) { int k = i * FB, b = (int) verts[k + 7] % 64 * 4; for (int j = 0; j < 3; j++) m[b + j] += verts[k + j]; m[b + 3]++; } for (int b = 0; b <= most; b++) if (m[b * 4 + 3] > 0) for (int j = 0; j < 3; j++) m[b * 4 + j] /= m[b * 4 + 3]; return mids = m;
+    }
     void ready(Gl g) {
         if (owner != g) { owner = g; vb = g.buffer(verts, verts.length, bones); ib = g.places(tris, tris.length); fresh = 0; }
         else if (fresh > 0) { g.patch(vb, verts, fresh); fresh = 0; }

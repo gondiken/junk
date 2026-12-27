@@ -39,6 +39,8 @@ public final class Mesh {
     }
     /** Everything of another mesh, turned and moved the way this one is now. */
     public Mesh add(Mesh o) { int first = nv / K; int keep = mat; float d = dent; dent = 0; for (int i = 0; i < o.nv; i += K) { mat = (int) o.v[i + 6]; vert(o.v[i], o.v[i + 1], o.v[i + 2], o.v[i + 3], o.v[i + 4], o.v[i + 5]); } for (int i = 0; i < o.nt; i += 3) tri(first + o.t[i], first + o.t[i + 1], first + o.t[i + 2], 1, 0, 0); mat = keep; dent = d; return this; }
+    /** Breaks its back: everything sinks the more the farther it is from z0. */
+    public Mesh fold(float z0, float fall) { for (int i = 0; i < nv; i += K) v[i + 1] -= Math.abs(v[i + 2] - z0) * fall; return this; }
     /** d: which way strokes run on it, before turning. */
     public void tri(int a, int b, int c, float dx, float dy, float dz) {
         if (nt + 3 > t.length) t = Arrays.copyOf(t, t.length * 2);

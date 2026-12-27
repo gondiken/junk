@@ -240,9 +240,13 @@ public final class Props {
     public static void seaPose(float[] b, float x, float y, float z, float rise, float back, float down, float t, float aim, float lid, float look) {
         float yy = y - 24 * (1 - rise); place(b, 0, x + aim, yy + 1.4f * back - 1.0f * down, z + 1.8f * back - 1.5f * down, .05f * V.sin(t * .7), 0, .02f * V.sin(t * .9), 1);
         for (int i = 1; i < 8; i++) { float lean = V.mix(i < 3 ? .02f : -.02f, i < 5 ? .09f : .02f, back); lean = V.mix(lean, i < 3 ? -.10f : i < 6 ? -.34f : -.22f, down); joint(b, i, i - 1, 0, (i - 1) * STEP, 0, .02f * V.sin(t * 1.1 - i * .8), lean + .012f * V.sin(t * 1.3 - i * .9), .018f * V.sin(t * .9 - i * .7) * (1 - down)); }
-        joint(b, 13, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, 0, V.mix(-.75f, .95f, lid), 0); joint(b, 14, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, look, .10f + .03f * V.sin(t * .8), 0);
+        joint(b, 13, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, 0, V.mix(-.75f, .95f, lid), 0); joint(b, 14, 5, 0, Creatures.EYE_Y, Creatures.EYE_Z, look, .10f + .03f * V.sin(t * .8), 0); if (lid < .32f) { for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) b[14 * 12 + i * 4 + k] *= .01f; b[14 * 12 + 3] = b[5 * 12 + 3]; b[14 * 12 + 7] = b[5 * 12 + 7]; b[14 * 12 + 11] = b[5 * 12 + 11]; } // behind the lid
         place(b, 8, x, y - 2.5f - 15 * (1 - rise) + .3f * V.sin(t * .8), z + 3, 0, 0, 0, 1); for (int i = 9; i < 13; i++) joint(b, i, i - 1, 0, (i - 8.5f) * 3.2f, 3, .02f * V.sin(t * .8 + i), -.05f * back - .10f * down + .035f * V.sin(t * 1.2 - i), .012f * V.sin(t * .9 + i));
     }
+    /** The soft place of a great one, bare for a moment: raw pink with a torn rim, facing +z. */
+    public Body flesh() { Body b = made.get("flesh"); if (b == null) { Mesh m = new Mesh(); m.of(Mat.PLUM).ball(0, 0, -.06f, .78f, .66f, .16f, 12); m.of(Mat.PINK).bump(.05f, 5).ball(0, 0, .04f, .62f, .50f, .22f, 14); m.bump(0, 1).of(Mat.LAMP).ball(0, .02f, .12f, .44f, .34f, .19f, 11).of(Mat.PUPIL).ball(0, .02f, .30f, .10f, .22f, .05f, 7); for (int i = 0; i < 9; i++) { float a = i * .698f, l = .8f + .35f * h(i * 3.3); m.of(i % 2 == 0 ? Mat.RED : Mat.PINK); Creatures.limb(m, 5, .6f, V.cos(a) * .42f, V.sin(a) * .34f, .14f, .09f, V.cos(a) * .66f, V.sin(a) * .54f, .10f, .08f, V.cos(a + .1f) * l, V.sin(a + .1f) * l * .84f, .02f, .01f); } made.put("flesh", b = m.body(true, 0, 0, 29)); } return b; }
+    /** One of the great sights of the story. */
+    public Body view(String what) { Body b = made.get("view " + what); if (b == null) made.put("view " + what, b = Views.make(what).body(true, 0, 0, 23)); return b; }
     /** A link of the old chain, still fast to one of the great ones. */
     public Body harpoon() { Body b = made.get("harpoon"); if (b == null) { Mesh m = new Mesh(); Creatures.iron(m); made.put("harpoon", b = m.body(true, 0, 0, 19)); } return b; }
     /** The two loose ends of her scarf: ten pieces that each hang down from their own bone. */
