@@ -77,7 +77,7 @@ public final class World {
     public Path now; private float lx, ly; public boolean rubbing; private float rubbed;
     /** What a finger starting here would do: 0 draw, 1 rub, 2 trace dots. */
     public int meant(float x, float y) {
-        if (dotAt(x, y, .55f) != null) return 2; for (Foe f : foes) { int q = f.ghostAt(x, y); if (q >= 0) return 2; } for (Foe f : foes) if (f.touch(x, y, .3f) >= 0) return 1; if (Math.hypot(x - girl.x, y - girl.y) < .9f) return 0;
+        if (dotAt(x, y, .55f) != null) return 2; for (Foe f : foes) { int q = f.ghostAt(x, y); if (q >= 0) return 2; } for (Foe f : foes) if (f.touch(x, y, .3f) >= 0 || f instanceof Great && ((Great) f).lies(x, y)) return 1; if (Math.hypot(x - girl.x, y - girl.y) < .9f) return 0;
         for (Path p : paths) if (p.kind == Path.LINE && !p.dead && !p.mine) { p.nearest(x, y); if (p.near < .42f) return 1; } for (Crumb c : crumbs) if (!c.flies && c.rest && Math.hypot(c.x - x, c.y - y) < .55f) return 1; return 0; }
     public Dots dotAt(float x, float y, float r) { for (Dots d : dots) if (!d.done) for (int i = 0; i < d.hit.length; i++) if (Math.hypot(d.p[i * 2] - x, d.p[i * 2 + 1] - y) < r) return d; return null; }
     public boolean trace; private float traced;
@@ -118,7 +118,7 @@ public final class World {
             for (Foe f : foes) f.trace(a, b, d / k); } lx = x; ly = y; }
     public void traceStart(float x, float y) { trace = true; lx = x; ly = y; traceTo(x, y); }
     private void finish(Dots t) { t.done = true; t.made.mine = true; add(t.made); say(GATE, t.p[0], t.p[1], 1); boolean all = true; for (Dots o : dots) if (o.id.equals(t.id) && !o.done) all = false; if (all) for (Gate g : gates) if (g.id.equals(t.id)) g.opened = true; change++; }
-    public void go(float x, float y) { girl.go(x, y); }
+    public void go(float x, float y) { if (!lv.boss && Math.abs(x - lv.ex) < 1.7f && y > lv.ey - .8f && y < lv.ey + 3.4f) { x = lv.ex; y = lv.ey + .3f; } girl.go(x, y); }
 
     // ---- time
     public void step() {

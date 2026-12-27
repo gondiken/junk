@@ -81,7 +81,7 @@ public final class App implements Stage.Host {
     private void turn() { since = 0; girl.settle(); boy.settle(); if (++leaf < book.length) return; if (after == -1) { if (begun) show(MORE); else play(0, false); } else if (after == -2) { show(CHOICE); } else if (after == -3) home(); else play(after, false); }
     /** For checks: shows one page of the story. */
     public synchronized void tell(int page) { book(new int[]{page}, -3); }
-    private int prize() { int n = 0; for (int c : chose) if (c == 2) n++; return Great.PRIZE * n; }
+    private float prize() { int n = 0; for (int c : chose) if (c == 2) n++; return Great.PRIZE * n; }
     private World fresh(int i) { return new World(levels.get(i), bones, prize()); }
     private void finished() {
         Level l = levels.get(at); int bits = 0, k = 0; for (World.Green g : world.greens) { if (g.got) bits |= 1 << k; k++; } newly = lesson ? 0 : bits & ~got[at]; if (!lesson) { got[at] |= bits; done[at] = true; if (l.boss) for (Foe f : world.foes) if (f instanceof Great) chose[l.land] = ((Great) f).choice; for (Foe f : world.foes) { } save(); }
@@ -122,7 +122,7 @@ public final class App implements Stage.Host {
         if ((page == TITLE || page == OPENING) && (world == null || again)) { if (world == null) world = fresh(at); for (int i = 0; i < 5; i++) stage.friends[i] = chose[i] == 1 && !(levels.get(at).boss && levels.get(at).land == i); stage.open(world); loaded = false; again = false; }
         else if (again && world != null) { stage.open(world); loaded = false; again = false; }
         boolean scene = world != null && page != STORY && page != MORE && page != LESSONS && page != CREDITS && page != CHOICE;
-        if (scene) { if (!loaded) loaded = stage.ready(26000); else stage.prepare(9000); }
+        if (scene) { if (!loaded) loaded = stage.ready(26000); if (loaded) stage.prepare(9000); }
         if (page == TITLE && loaded) stage.rest(dt);
         if (page == OPENING && loaded && since > .9f) show(PLAY);
         gl.into(-1); gl.viewport(W, H); gl.clear(.05f, .055f, .06f);

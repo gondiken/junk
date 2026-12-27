@@ -8,7 +8,7 @@ import chalk.sim.Level;
 import chalk.sim.World;
 import java.util.Arrays;
 
-/** Walks the written way of each level through real touches on the glass, and tells which ones fell outside it: Glass 11 12 ... */
+/** Walks the written way of each level through real touches on the glass, and tells which ones fell outside it: Glass 11 12 ... With -Dless=2 she starts with less chalk, to see how much is to spare. */
 public final class Glass {
     public static void main(String[] a) throws Exception {
         DesktopGl gl = new DesktopGl(200, 90);
@@ -18,7 +18,7 @@ public final class Glass {
         Bones bones = new Bones(beasts);
         for (Level l : Level.read(new String(d.file("levels.txt"), "UTF-8"))) {
             if (a.length > 0 && !Arrays.asList(a).contains(l.id) || l.boss) continue;
-            World w = new World(l, bones, 0);
+            World w = new World(l, bones, -Math.min(l.hair, Float.parseFloat(System.getProperty("less", "0"))));
             Stage s = new Stage(c, d, bones, beasts, new Text(c, d), new Stage.Host() {
                 public void heard(int k, float x, float v) { }
                 public void buzz(float v) { }

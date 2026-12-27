@@ -2,11 +2,13 @@ package chalk.sim;
 
 /** The great ones. Each has one weakness that belongs to its land; worn down, it lies there and waits for what the girl will do. */
 public abstract class Great extends Foe {
-    public static final int PRICE = 3, PRIZE = 4; public static final int DOWN = 90, FRIEND = 91; public boolean settled; /** 1: drawn whole again, 2: rubbed out. */ public int choice; protected String[] weak; protected int need, took; public float dizzy; public final float[] back; private float paidBack; public float wake;
+    public static final int PRICE = 3; public static final float PRIZE = 2.5f; public static final int DOWN = 90, FRIEND = 91; public boolean settled; /** 1: drawn whole again, 2: rubbed out. */ public int choice; protected String[] weak; protected int need, took; public float dizzy; public final float[] back; private float paidBack; public float wake;
     Great(World w, String kind, float x, float y, float a, float b) { super(w, kind, x, y); ax = a; bx = b; back = new float[rig.p.length]; stand(); }
     static Great make(World w, String k, float x, float y, float a, float b) { if (k.equals("mammoth")) return new Mammoth(w, x, y, a, b); if (k.equals("piano")) return new Piano(w, x, y, a, b); if (k.equals("whale")) return new Whale(w, x, y, a, b); if (k.equals("scorp")) return new Scorpion(w, x, y, a, b); if (k.equals("divider")) return new Compasses(w, x, y, a, b); throw new IllegalArgumentException(k); }
     public boolean isWeak(int q) { for (String s : weak) if (under(q, q(s))) return true; return false; }
     @Override protected boolean rubbable(int q) { return mode == DOWN ? !isWeak(q) : mode != FRIEND && isWeak(q); }
+    /** Is a finger here on its body while it can be rubbed? Then the finger never draws. */
+    boolean lies(float a, float b) { if (gone || dizzy <= 0 && mode != DOWN) return false; for (int i = 0; i < rig.p.length; i++) if (rig.left[i] > 0 && rig.on(i, a, b, .4f)) return true; return false; }
     @Override public int touch(float a, float b, float r) { int i = super.touch(a, b, r); return i; }
     @Override public boolean rub(float a, float b, float d) { hard = mode == DOWN ? 1.4f : dizzy > 0 ? 1 : 5; if (mode == DOWN && took < 0) return false; int i = touch(a, b, .3f); if (i < 0) return false; if (mode != DOWN) for (String s : weak) if (under(i, q(s))) i = q(s); float m = d / (2.4f * size(i)) / hard; if (mode == DOWN) { i = q(rig.p[0].name.equals("body") ? "body" : trunk()); m = d / 13; } int at = touch(a, b, .3f); rubbed[i] += m; w.scrubs.add(new Object[]{this, at, rig.lx(at, a, b), rig.ly(at, a, b), mode == DOWN ? .22f : Math.min(1, m * 4)}); if ((int) (rubbed[i] * 8) != (int) ((rubbed[i] - m) * 8)) wobble = .2f; if (rubbed[i] >= 1) { if (mode == DOWN) { choice = 2; settled = true; w.say(World.CHOICE, x, y + 2, 2); away(); } else wipe(i, a, b); } return true; }
     protected String trunk() { return "body"; }
