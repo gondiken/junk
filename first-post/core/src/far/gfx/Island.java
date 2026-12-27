@@ -667,7 +667,7 @@ public final class Island {
         for (int i = 0; i < 7; i++) pine(20 + m.rand(0, 26), -24 - m.rand(0, 16), m.rand(1.2f, 1.9f), 0x37607A, 0);
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 6; i++) pine(s * m.rand(37, 48), i * 9 + m.rand(-3, 3), m.rand(1.1f, 1.7f), 0x37607A, 0);
         lamps(-24, -12, -8.5f, 5, 0xFFD37A); lamps(-12, 0, -8.5f, 5, 0xFFD37A); lamps(0, 12, -8.5f, 5, 0xFFD37A); lamps(12, 24, -8.5f, 5, 0xFFD37A);
-        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) { m.origin().color(ink).cone(s * 34, 0, 4 + i * 15, 0.12f, 0.09f, 4.6f, 5); m.sway(-1).color(0xFFD37A).blob(s * 34, 4.9f, 4 + i * 15, 0.38f, 0.46f, 0.38f, 5, 7, 0); m.sway(0); }
+        for (int s = -1; s <= 1; s += 2) for (int i = 0; i < 3; i++) { m.origin().color(ink).cone(s * 34, 0, 13 + i * 14, 0.12f, 0.09f, 4.6f, 5); m.sway(-1).color(0xFFD37A).blob(s * 34, 4.9f, 13 + i * 14, 0.38f, 0.46f, 0.38f, 5, 7, 0); m.sway(0); }
         boat(16, -70, -1.0f, 2.3f, 0xF3E6CF, 0); boat(42, -96, 0.7f, 2.2f, 0x10132E, 0xC9B7D8);
     }
 

@@ -370,8 +370,10 @@ final class Play {
         seeN = 0;
         if (!far) { see(-4.6f, 0, 0); see(4.6f, 0, 0); see(-3.7f, 2.7f, 0); see(3.7f, 2.7f, 0); }
         // Some of the way there, at least.
-        else see(bx * 0.75f, 0, bz - 12);
+        else see(bx * 0.75f, 0, Math.max(1, bz - 12));
         see(bx - 1.7f, 0, bz + 0.8f); see(bx + 1.7f, 1.9f, bz);
+        // At a corner whoever takes it stands off the pitch, beside the ball.
+        if (g.holder >= 0) { Man h = g.men[g.holder]; if (Math.hypot(h.x - bx, h.z - bz) < 3) { see(h.x - 0.9f, 0, h.z); see(h.x + 0.9f, 1.9f, h.z); } }
         // On its way it is somewhere else still.
         if (g != f) { see(nowX - 0.5f, 0, nowZ + 0.5f); see(nowX + 0.5f, 0, nowZ); }
         // And the grass out there where they can be found.
@@ -388,11 +390,14 @@ final class Play {
                 if ((keep & 1 << i) != 0) for (int k = m.at + 1; k < m.at + 2 && k * 2 < m.route.length; k++) { see(m.route[k * 2] - 1, 0, m.route[k * 2 + 1]); see(m.route[k * 2] + 1, 0, m.route[k * 2 + 1]); }
             }
         }
-        float dx = -bx * 0.8f, dz = -bz - 5, base = Math.max(-0.8f, Math.min(0.8f, (float) Math.atan2(-dx, -dz))), best = 1e9f, depth = 0;
+        // From out wide it looks across, along the way the ball will go: seen from the side, a tall picture has no room for both ends.
+        float dx = -bx * 0.8f, dz = -bz - 5, turn = far ? 1.3f : 0.8f, best = 1e9f, depth = 0;
+        if (far && space && Math.abs(bx) > 12) { dx += (spaceX - bx) * 0.8f; dz += spaceZ - bz; }
+        float base = Math.max(-turn, Math.min(turn, (float) Math.atan2(-dx, -dz)));
         float th = WIDE * w.cam.aspect() * 0.92f, up = WIDE * 0.70f, dn = WIDE * 0.70f;
         for (int k = -20; k <= 20; k++) for (int j = 0; j < 9; j++) {
             float yaw = base + k * 0.05f, pitch = -0.32f - j * 0.055f;
-            if (Math.abs(yaw) > 1.15f) continue;
+            if (Math.abs(yaw) > turn + (far ? 0.2f : 0.35f)) continue;
             float sy = (float) Math.sin(yaw), cy = (float) Math.cos(yaw), sp = (float) Math.sin(pitch), cp = (float) Math.cos(pitch);
             float a = -1e9f, b = 1e9f, c = -1e9f, d = 1e9f, near = 1e9f;
             for (int i = 0; i < seeN; i += 3) {

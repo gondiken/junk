@@ -161,6 +161,7 @@ public final class Checks {
                 if (p.state == Play.AIM && p.t > 0.9f && at < p.parts[part].way.length) {
                     Kick k = p.parts[part].way[at++];
                     float[] s = o.cam.project(p.ballX(), 0, p.ballZ());
+                    if (System.getProperty("frame") != null) System.out.printf("FRAME level %d part %d touch %d ball %.0f%% %.0f%% away %.1f at %.0f,%.0f to %.0f,%.0f%n", l, part, at, 100 * s[0] / w, 100 * s[1] / h, s[2], p.ballX(), p.ballZ(), k.tx, k.shot ? 0f : k.tz);
                     seen++;
                     if (s[0] < 0 || s[0] > w || s[1] < 0 || s[1] > h) { hidden++; System.out.printf("ball off screen in %d: %.0f %.0f%n", l, s[0], s[1]); }
                     // Nobody shoots from afar, so the goal only has to be there for a shot; and whoever is out of the picture has a mark on its edge.

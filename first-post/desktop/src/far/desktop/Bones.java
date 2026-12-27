@@ -151,7 +151,7 @@ final class Bones {
             v[0]++; v[2] = Math.max(v[2], d);
             if (System.getProperty("feet") != null && mine != null && mine.kind == Act.KICK && mine.touch != null && mine.touch.form == 0) {
                 Track w = r.who[mine.man]; float face = mine.touch.face, rx = mine.x - w.x(mine.at), rz = mine.z - w.z(mine.at), s1 = (float) Math.sin(face), c1 = (float) -Math.cos(face);
-                System.out.printf("FEET %.2f at %.0f out %.0f late %.0f ahead %.2f side %.2f%n", d, mine.touch.at, Math.toDegrees(wrap((float) Math.atan2(mine.dx, -mine.dz) - face)) * mine.touch.foot, Math.toDegrees(wrap(w.face(mine.at) - face)) * mine.touch.foot, rx * s1 + rz * c1, (rx * -c1 + rz * s1) * mine.touch.foot);
+                if (dbg) System.out.printf("FEET %.2f at %.0f out %.0f late %.0f ahead %.2f side %.2f%n", d, mine.touch.at, Math.toDegrees(wrap((float) Math.atan2(mine.dx, -mine.dz) - face)) * mine.touch.foot, Math.toDegrees(wrap(w.face(mine.at) - face)) * mine.touch.foot, rx * s1 + rz * c1, (rx * -c1 + rz * s1) * mine.touch.foot);
             }
             if (d > 0.15f) {
                 v[1]++; ghosts++;
