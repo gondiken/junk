@@ -190,9 +190,9 @@ public final class App {
         // Those who were helped are the stripes of the road.
         if (t != null) { int[] c = new int[t.punched.size()]; for (int i = 0; i < c.length; i++) c[i] = BAND[story.band.get(t.punched.get(i))]; w.stripes = c; w.slots = t.goal; } else { w.stripes = BAND; w.slots = 7; }
         if (glint >= 0) { glint += dt; ink.shineAt = glint * 1.5f - 0.2f; ink.shineBy = Math.max(0, 0.9f - Math.max(0, glint - 0.6f)); if (glint > 1.4f) { glint = -1; ink.shineBy = 0; } }
-        if (now instanceof Dance) sound.band(w.mask(), 12, ((Dance) now).won ? 2 : 0);
-        else if (t == null || now instanceof Tale) sound.band(0, 0, 3);
-        else sound.band(w.mask(), World.landOf(w.land.name), w.inCave ? 4 : now instanceof Talking && page == null ? playing() ? 6 : 5 : motor.on ? 1 : 0);
+        if (now instanceof Dance) sound.band(12, ((Dance) now).won ? 2 : 0);
+        else if (t == null || now instanceof Tale) sound.band(0, 3);
+        else sound.band(World.landOf(w.land.name), now instanceof Talking && page == null ? playing() ? 6 : w.inCave ? 8 : 5 : w.inCave ? 4 : motor.on ? 1 : 0);
         sound.lift = now instanceof Leap && ((Leap) now).up && page == null ? 1 : 0;
         buttons.clear();
         w.herd = motor.beasts; w.reels = motor.reels; w.spread = motor.spread; w.trail += ((motor.rush > 0 ? 1 : 0) - w.trail) * Math.min(1, dt * 5);
@@ -455,8 +455,7 @@ public final class App {
         int letters() { int n = 0; for (String r : rows) n += r.length(); return n; }
         void step(float dt) {
             // Whoever plays or hums is heard, also under the words of the other.
-            int beat = (int) (age / 0.27f);
-            if (beat != (int) ((age - dt) / 0.27f)) for (World.Body q : w.bodies) if (q.act != null && (q.act.equals("play") || q.act.equals("notes"))) { int n = AIR[beat % AIR.length]; if (n > 0) sound.sing(q.who, n); }
+            for (World.Body q : w.bodies) if (q.act != null && (q.act.equals("play") || q.act.equals("notes"))) sound.solo(q.who);
             if (memory != null) { seen += w.memory(memory) != 0 ? dt : 0; if (seen > 5) next(); return; }
             if (asking) return;
             int before = (int) shown;
@@ -531,7 +530,6 @@ public final class App {
         float[] press() { if (asking) { float[] q = App.this.button(line.ask[1].contains("bench") && !t.spare() ? "say1" : at % 2 == 0 ? "say1" : "say2"); return q == null ? null : new float[]{q[0] / ink.k, q[1] / ink.k}; } return new float[]{ink.W / 2, ink.H * 0.5f}; }
     }
     /** What is played or hummed: Ruth's slow one, a note for each beat, 0 for a rest. */
-    static final int[] AIR = {67, 0, 67, 72, 0, 71, 69, 0, 67, 0, 64, 67, 0, 0, 65, 0, 65, 69, 0, 67, 65, 0, 64, 0, 62, 60, 0, 0};
     static int deep(int c) { return (int) ((c >> 16 & 255) * 0.72f) << 16 | (int) ((c >> 8 & 255) * 0.68f) << 8 | (int) ((c & 255) * 0.72f); }
     /** Say with choices goes through the button list. */
     class Scene extends Say implements Pressed {
@@ -1898,6 +1896,7 @@ public final class App {
             paper("home", "Title page", ink.W / 2, by, 640, th, "panel", INK, 52); by += gap;
             paper("slow", save.slow ? "Talk: slow" : "Talk: quick", ink.W / 2, by, 640, th, "panel", INK, 52); by += gap;
             float yb = by - gap * 0.1f; round("sound", "b_sound", ink.W / 2 - 90, yb, 1); if (!save.sound) ink.mid(w.parts, "slash", ink.W / 2 - 90, yb, 1, 0); round("music", "b_music", ink.W / 2 + 90, yb, 1); if (!save.music) ink.mid(w.parts, "slash", ink.W / 2 + 90, yb, 1, 0);
+            ink.middle(Ink.TEXT, 25, "Recorded notes: VSCO 2 CE, earshot, N. Brosowsky (CC BY 3.0)", ink.W / 2, ink.H - bottom - 22, 0xfff4d8, 0.75f);
         }
         void back() { if (lost) page = null; else if (stops) stops = false; else page = null; }
         void act(String n) {

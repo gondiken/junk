@@ -1,18 +1,28 @@
 SOUNDS OF TRAVEL IN STYLE
 
-The tunes are our own. They are played on recorded notes of real instruments from "tonejs-instruments" by Nicholaus P. Brosowsky
-(https://github.com/nbrosowsky/tonejs-instruments), whose samples come from public domain sources and are under the licence
-Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). They were taken from the npm packages
-tonejs-instrument-*-mp3, then shortened, filtered and made equally loud by art/sounds.py. Instruments used: bass-electric, bassoon, cello, clarinet, contrabass, french-horn, guitar-acoustic, guitar-electric, guitar-nylon, harmonium, harp, organ, piano, saxophone, trombone, trumpet, tuba
+The songs are our own (art/songs.py), recorded note by note with real instruments:
+
+- tuba, trombone, French horn and concert drum from "VSCO 2 Community Edition" by Versilian Studios (public domain, CC0 1.0,
+  https://github.com/sgossner/VSCO-2-CE), taken from the npm packages @minicut/music-samples-1 and @minicut/music-samples-2 1.0.0;
+- trumpet, saxophone, clarinet, harmonium and nylon guitar from "tonejs-instruments" by Nicholaus P. Brosowsky (https://github.com/nbrosowsky/tonejs-instruments),
+  whose samples come from public domain sources and are under the licence Creative Commons Attribution 3.0
+  (https://creativecommons.org/licenses/by/3.0/), taken from the npm packages tonejs-instrument-*-mp3. Notes were tuned, shaped, filtered and mixed;
+- small drums, claps and cymbals from earshot, below.
+
+The voices of the people on the bus are the same trombone, horn, tuba, trumpet, clarinet and saxophone.
+
+The songs are read by "Concentus" 1.0.2 (lib/, https://github.com/jaredmdobson/concentus, after https://github.com/lostromb/concentus), an Opus decoder in Java by Logan Stromberg,
+published by Jared Dobson, from the work of Xiph.Org,
+Skype, CSIRO, Microsoft and others; its licence stands at the end.
 
 The other sounds are made from "earshot" by Leon Lin (https://github.com/Leonxlnx/earshot, MIT licence below), taken from the npm
 package @storytype/sounds-earshot 1.6.1, then cut, pitched, filtered and mixed by art/sounds.py.
 
-Sounds used: bell-desk, car_engine-start, clap-group, conga-open, crash-dark, door-slide, drip-plink, goat-bleat, hat-closed, hat-open, kick-deep, kick-punch, knock-soft, note-cowbell, paper-page, pencil-write, pop-soft, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-tight, sofa-sit, stamp-press, stapler-press, step-snow, swing-creak, swipe-cloth, tambourine-hit, tap-soft, toggle-latch, tom-floor, waves-sand, whoosh-soft
+Sounds used: bell-desk, car_engine-start, clap-group, clap-hands, conga-open, crash-bright, crash-dark, darbuka-hit, door-slide, drip-plink, goat-bleat, hat-closed, hat-open, kick-deep, kick-punch, knock-soft, note-cowbell, paper-page, pencil-write, pop-soft, ratchet-wrench, rim-click, shaker-tick, snap-finger, snare-tight, sofa-sit, stamp-press, stapler-press, step-snow, swing-creak, swipe-cloth, tambourine-hit, tap-soft, toggle-latch, tom-floor, waves-sand, whoosh-soft
 
 Those made from recordings go back to these, all in the public domain (CC0 1.0 or an explicit dedication):
 
-- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> clap-group, conga-open, hat-closed, hat-open, rim-click, shaker-tick, tambourine-hit, tom-floor
+- VCSL by Versilian Studios (CC0 1.0), <https://github.com/sgossner/VCSL> -> clap-group, conga-open, crash-bright, darbuka-hit, hat-closed, hat-open, rim-click, shaker-tick, tambourine-hit, tom-floor
 - "Deep Whoosh #6" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/558826> -> whoosh-soft
 - "whoosh_med_low.wav (by DJT4NN3R)" by DJT4NN3R (CC0 1.0), <https://freesound.org/people/DJT4NN3R/sounds/449995> -> whoosh-soft
 - "Deep Whoosh #1 (by Kinoton)" by Kinoton (CC0 1.0), <https://freesound.org/people/Kinoton/sounds/351256> -> whoosh-soft
@@ -35,6 +45,7 @@ Those made from recordings go back to these, all in the public domain (CC0 1.0 o
 - "Car, Starting and Departure" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/car-starting-and-departure-s0189.html> -> car_engine-start
 - "Small gasoline engine" by BigSoundBank (bigsoundbank.com) (CC0 1.0), <https://bigsoundbank.com/small-gasoline-engine-s0966.html> -> car_engine-start
 - "Small Waves, Froth and Beach" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), <https://bigsoundbank.com/small-waves-froth-and-beach-s1447.html> -> waves-sand
+- "Solo Clap" by OwlStorm (CC0 1.0), <https://freesound.org/people/OwlStorm/sounds/151219/> -> clap-hands
 
 # earshot sounds
 
@@ -80,3 +91,40 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+CONCENTUS
+
+Copyright (c) 2007-2008 CSIRO
+Copyright (c) 2007-2011 Xiph.Org Foundation
+Originally written by Jean-Marc Valin, Gregory Maxwell, Koen Vos,
+Timothy B. Terriberry, and the Opus open-source contributors
+Ported to Java by Logan Stromberg
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of Internet Society, IETF or IETF Trust, nor the
+names of specific contributors, may be used to endorse or promote
+products derived from this software without specific prior written
+permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
