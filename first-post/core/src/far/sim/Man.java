@@ -9,6 +9,8 @@ public final class Man {
     public boolean ours, keeper, wall;
     /** For defenders: the attacker being followed, or -1 to guard a place. */
     public int mark = -1;
+    /** Whom a rival has picked up of their own accord, near goal; -1 for nobody. */
+    public int near = -1;
     public float x, z, vx, vz, hx, hz;
     public float[] route = new float[0];
     /** Next route point, and the touch after which the run begins. */
@@ -52,7 +54,7 @@ public final class Man {
 
     public Man copy() {
         Man m = new Man();
-        m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz; m.deep = deep;
+        m.ours = ours; m.keeper = keeper; m.wall = wall; m.mark = mark; m.near = near; m.x = x; m.z = z; m.vx = vx; m.vz = vz; m.hx = hx; m.hz = hz; m.deep = deep;
         m.route = route; m.at = at; m.from = from; m.speed = speed; m.carry = carry; m.along = along; m.give = give;
         m.runs = runs; m.ways = ways; m.froms = froms; m.gives = gives; m.lap = lap; m.turn = turn;
         m.think = think; m.role = role; m.tx = tx; m.tz = tz; m.pace = pace; m.swayX = swayX; m.swayZ = swayZ; m.beaten = beaten; m.floor = floor; m.lungeX = lungeX; m.lungeZ = lungeZ;

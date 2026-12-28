@@ -62,6 +62,8 @@ public final class Reel {
         upon = k;
         float w = k >= 0 ? 0.6f : 0.25f;
         outX += (wantX - outX) * w; outZ += (wantZ - outZ) * w;
+        // Never over a line that it has not crossed.
+        if (Ball.out(x + outX, z + outZ) && !Ball.out(x, z)) outX = outZ = 0;
         ball[n * 3] += outX; ball[n * 3 + 2] += outZ;
     }
 

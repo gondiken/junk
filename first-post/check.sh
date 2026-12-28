@@ -27,6 +27,8 @@ P=""; for p in 0 1 2 3; do run far.desktop.Through $p 4 & P="$P $!"; done; for p
 P=""; for p in 0 1 2 3; do run far.desktop.Handball $p 16 & P="$P $!"; done; for p in $P; do wait "$p"; done
 # Forwards wait onside, defenders keep a line as high as real ones do.
 run far.desktop.Teams 0 1
+# In front of goal the ball is played as it comes; rivals mark, and do not clear it to the feet of an attacker.
+run far.desktop.Defence 0 1
 # Lines drawn by a shaky finger, and two fingers on the view.
 run far.game.Checks hand 540 1170
 run far.game.Checks hand 1200 700
