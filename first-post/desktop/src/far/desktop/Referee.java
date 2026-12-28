@@ -72,13 +72,15 @@ final class Referee {
             if (!corner) for (int w = 0; w < n; w++) if (r.field.men[w].ours) for (int v = 0; v < n; v++) if (r.field.men[v].wall && Math.hypot(r.who[w].x(kick.at) - r.who[v].x(kick.at), r.who[w].z(kick.at) - r.who[v].z(kick.at)) < 1) { breach("13 attacker within a metre of the wall", "man " + w, name); v = w = n; break; }
             // Nobody takes it to themselves.
             Act next = null;
-            for (Act a : r.acts) if (touch(r, a) && a.at > kick.at + 2 && (next == null || a.at < next.at)) next = a;
+            for (Act a : r.acts) if ((touch(r, a) || saved(r, a)) && a.at > kick.at + 2 && (next == null || a.at < next.at)) next = a;
             if (next != null && next.man == kick.man) breach("13 taken twice by the same player", "step " + next.at, name);
         }
         // Law 11: every ball played by the attack, and who of them is next on it.
         List<Act> all = new ArrayList<Act>();
         for (Act a : r.acts) if (touch(r, a)) all.add(a);
         Collections.sort(all, new Comparator<Act>() { public int compare(Act a, Act b) { return a.at - b.at; } });
+        // Two who go up together: only the first of them had it.
+        for (int j = all.size() - 1; j > 0; j--) if (all.get(j).kind == Act.HEAD && all.get(j).man != all.get(j - 1).man && all.get(j).at - all.get(j - 1).at <= 4) all.remove(j);
         for (int j = 0; j + 1 < all.size(); j++) {
             Act a = all.get(j), b = all.get(j + 1);
             if (!r.field.men[a.man].ours || !r.field.men[b.man].ours || a.man == b.man || gone >= 0 && b.at > gone || r.over >= 0 && b.at > r.over) continue;
@@ -88,6 +90,8 @@ final class Referee {
             for (int s = a.at - 18; s <= a.at; s += 9) { double by = beyond(r, b.man, s); least = Math.min(least, by); most = Math.max(most, by); }
             saw("passes received");
             boolean called = result == Field.OFFSIDE && b.at >= r.over - 40;
+// The flag may be for somebody else who played it after that.
+            if (called && r.field.who >= 0 && r.field.who != b.man) called = false;
             if (least > 0.5 && !called) breach("11 offside not given", String.format("man %d %.1f m beyond at step %d, plays it at %d", b.man, least, a.at, b.at), name);
             // The flag was already up for the one before, such as off a rebound from the keeper.
             if (called && a.at >= r.over - 40) continue;
@@ -128,7 +132,10 @@ final class Referee {
     }
 
     private static boolean touch(Reel r, Act a) { return a.man >= 0 && a.at >= 0 && a.at < r.n && a.kind != Act.DIVE && a.kind != Act.POST && Math.hypot(a.x - r.ball(a.at, 0), a.z - r.ball(a.at, 2)) < (a.kind == Act.SLIDE ? 1.0 : 0.5) && Math.hypot(r.who[a.man].x(a.at) - a.x, r.who[a.man].z(a.at) - a.z) < 1.5
-        && (a.kind == Act.KICK || a.kind == Act.HEAD || turned(r, a.at)); }
+        && (a.kind == Act.KICK || turned(r, a.at)); }
+
+    /** A keeper at full stretch who gets a hand to it. */
+    private static boolean saved(Reel r, Act a) { return a.man >= 0 && a.kind == Act.DIVE && a.at >= 0 && a.at < r.n && Math.hypot(a.x - r.ball(a.at, 0), a.z - r.ball(a.at, 2)) < 1 && turned(r, a.at); }
 
     /** Whether the ball changes its way at a step, as it does when somebody has really touched it. */
     private static boolean turned(Reel r, int i) {

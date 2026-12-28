@@ -473,7 +473,10 @@ final class Play {
 
     /** Whatever else it is doing, the camera turns its head to keep the ball well inside the picture. */
     private void eye(float dt) {
-        float x = reel.ball(s, 0) - cam[0], y = reel.ball(s, 1) - cam[1], z = reel.ball(s, 2) - cam[2];
+        float bx = reel.ball(s, 0), bz = reel.ball(s, 2);
+        // One that has been put over the fence is let go: there is nothing to see out there.
+        if (state == LOST && !replay) { bx = Math.max(-31, Math.min(31, bx)); bz = Math.max(-3, bz); }
+        float x = bx - cam[0], y = reel.ball(s, 1) - cam[1], z = bz - cam[2];
         float sy = (float) Math.sin(cam[3]), cy = (float) Math.cos(cam[3]), sp = (float) Math.sin(cam[4]), cp = (float) Math.cos(cam[4]);
         if (!replay) {
             // On its way to the next view it never overtakes the ball.
@@ -682,7 +685,8 @@ final class Play {
         if (shot != 2) {
             shot = 2;
             beside(a, to);
-            cut();
+            // From about the same place it just turns.
+            if (Math.hypot(to[0] - cam[0], to[2] - cam[2]) > 2.5) cut();
         }
         // Turns with the ball without leaving its place.
         float x = reel.ball(s + 4, 0) - to[0], y = reel.ball(s + 4, 1) * 0.5f + 0.6f - to[1], z = reel.ball(s + 4, 2) - to[2], yaw = (float) Math.atan2(-x, -z);

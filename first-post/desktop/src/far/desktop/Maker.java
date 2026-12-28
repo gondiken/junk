@@ -362,7 +362,8 @@ final class Maker {
         for (int t = 0; t < 3; t++) for (int i = 0; i < 48; i++)
             jobs.add(new Object[]{"E " + t, i < 32 ? i % 16 : MORE[i - 32], 0.12f + 0.36f * t, 0.97f - 0.14f * t, 90000L + t * 1000 + i});
         final String[] out = new String[jobs.size()];
-        // The work can be split over several runs: Maker out from to
+        // The work can be split over several runs, and an attack that is too narrow for a finger given another start: Maker out from to [other]
+        final long other = a.length > 3 ? 104729L * Integer.parseInt(a[3]) : 0;
         final int to = a.length > 2 ? Math.min(out.length, Integer.parseInt(a[2])) : out.length;
         final java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger(a.length > 1 ? Integer.parseInt(a[1]) : 0);
         Thread[] th = new Thread[4];
@@ -371,7 +372,7 @@ final class Maker {
                 Object[] j = jobs.get(i);
                 Made m = null;
                 // An arrangement that is hard to place gets other starts, each a little less strict about the early shot.
-                for (int again = 0; m == null && again < 9; again++) m = make((Integer) j[1], (Float) j[2], (Float) j[3], (Long) j[4] + again * 7919L, again * 0.05f);
+                for (int again = 0; m == null && again < 9; again++) m = make((Integer) j[1], (Float) j[2], (Float) j[3], (Long) j[4] + other + again * 7919L, again * 0.05f);
                 out[i] = m == null ? null : j[0] + " " + NAMES[(Integer) j[1]] + " " + Math.round(m.p * 100) + "|" + m.text;
                 if (m == null) System.out.println("no move for " + j[0] + " " + NAMES[(Integer) j[1]]);
             }
