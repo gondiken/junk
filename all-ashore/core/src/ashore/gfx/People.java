@@ -6,7 +6,7 @@ public final class People {
     public static final int BLINK = 0, FEAR = 1, ANGER = 2, JOY = 3, SAD = 4, TALK = 5, FACES = 6;
 
     /** The shape of one kind of person. */
-    public static final class Shape { public String name; public final float[] joint = new float[N * 3]; Body body; public Body body() { return body; } float[] vd; float tall; }
+    public static final class Shape { public String name; public final float[] joint = new float[N * 3]; Body body; public Body body() { return body; } float[] vd; float tall; /** Where the right eye sits, from the head's joint, and how big its ball is. */ public float eyeX, eyeY, eyeZ, eyeR; }
     public static final class Clip { public String name; public int n; public float way, sec; public float[] v; }
 
     private final Shape[] shapes; private final Clip[] clips;
@@ -31,6 +31,7 @@ public final class People {
         Shape s = new Shape(); s.name = text(12); int nv = u16(), nt = u16(), nd = u16(), side = u16(); for (int i = 0; i < N * 3; i++) s.joint[i] = f32(); Body d = s.body = new Body(true);
         float[] p = i16(nv * 3, 12000), m = i8(nv * 3); int[] sl = bytes(nv), bi = bytes(nv * 4), bw = bytes(nv * 4); float[] uv = i16(nv * 2, 30000); s.vd = i16(nd * 3 * FACES, 100000);
         d.verts = new float[nv * Body.FB]; for (int i = 0; i < nv; i++) { int k = i * Body.FB; for (int j = 0; j < 3; j++) { d.verts[k + j] = p[i * 3 + j]; d.verts[k + 3 + j] = m[i * 3 + j]; } d.verts[k + 6] = sl[i]; pack(bi, bw, i, d.verts, k + 7); d.verts[k + 11] = uv[i * 2]; d.verts[k + 12] = uv[i * 2 + 1]; s.tall = Math.max(s.tall, p[i * 3 + 1]); }
+        float hx = s.joint[HEAD * 3], hy = s.joint[HEAD * 3 + 1], hz = s.joint[HEAD * 3 + 2], x0 = 9, x1 = -9, y0 = 9, y1 = -9, b0 = 9, b1 = -9; for (int i = 0; i < nv; i++) { float x = p[i * 3] - hx, y = p[i * 3 + 1] - hy, z = p[i * 3 + 2] - hz; if (bi[i * 4] != HEAD || x < .012f) continue; if (sl[i] == 1) { b0 = Math.min(b0, y); b1 = Math.max(b1, y); } if (sl[i] == 10 && y > .02f) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); s.eyeZ = Math.max(s.eyeZ, z); } } s.eyeX = (x0 + x1) / 2; s.eyeY = (y0 + y1) / 2; s.eyeR = (b1 - b0) / 2;
         d.tris = new short[nt * 3]; d.nTris = nt; for (int i = 0; i < nt * 3; i++) d.tris[i] = (short) u16();
         d.skin = new Body.Skin(); d.skin.w = d.skin.h = side; d.skin.pic = java.util.Arrays.copyOfRange(b, o, o + side * side); o += side * side; d.reach = s.tall; return s;
     }

@@ -25,6 +25,7 @@ The code (`Story`, `Levels`) gives the story away.
 - `ashore.desktop.Robots 0 53`: test players (good, late, slow, lazy) on every stretch.
 - `ashore.game.Blows 0 9`: when the big two-colour frames come. `ashore.game.Script file`: everything that is said, which `art/voices.py` records.
 - `ashore.game.Portrait /tmp/p 1080 24 .80 0`, then `art/icon.py /tmp/p android/res /tmp .53 .43 .74 .60`: the icon.
+- `ashore.game.Faces out.jpg nell`: one face in six lights and moods.
 - `ashore.game.Pupil`: a pupil who only follows the coach's hand. `ashore.game.Eyes 0 53`: how often something hides Nell.
 - `ashore.game.Clip out.mp4 540 960 12 play 14 4 9 tear`: films a stretch from second 4 to 9 with its sound; `tale b 12 0 3` instead films a
   story picture. `SAVE=file` in the environment plays with that save, `COACH=1` shows the coach's words. `Duel folder 53 free 2`: a fight. `ashore.desktop.Tales folder b 12`: the story's pictures. `Desk`: play by typed touches.

@@ -31,6 +31,10 @@ def layout():
 def curve(pts,n=22):
     p=np.array(pts,float);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];from scipy.interpolate import PchipInterpolator as I
     u=np.linspace(0,t[-1],n);return np.c_[I(t,p[:,0])(u),I(t,p[:,1])(u)]
+def curve2(pts,n):
+    """a smooth line through points in space"""
+    p=np.array(pts,float);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];from scipy.interpolate import PchipInterpolator as I
+    u=np.linspace(0,t[-1],n);return np.stack([I(t,p[:,i])(u) for i in range(3)],1)
 def dist(X,Y,c):
     """distance to polyline and position along 0..1"""
     b=np.full(X.shape,9.,'f4');s=np.zeros(X.shape,'f4');n=len(c)-1
