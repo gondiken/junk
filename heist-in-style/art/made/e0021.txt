@@ -1,0 +1,15 @@
+name 
+|.2. . . . S|
+|. s . Z .mS|
+|. .+p o .+s|
+|V+g k p s .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard b2z 3,4,-1,0
+guard z 2,2,1,0
+guard k2z 1,1,-1,0
+guard d 0,2,1,0
+look 0 8
+look 2 4
+par 248

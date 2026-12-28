@@ -1,0 +1,17 @@
+name 
+|.3. .m. .2P .|
+|. . . . w s .|
+|. . l g=g . s|
+|. s X . .-. t|
+|V . . s . . .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard k3 4,2,1,11 4,3,1,11
+then 4,1,1,0
+dog 3,1,1,0
+guard k3z 2,5,-1,0
+guard 1,4,1,0
+d 1 3 6 3 6
+look 0 0
+par 143

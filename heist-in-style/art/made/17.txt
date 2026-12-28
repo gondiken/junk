@@ -1,0 +1,17 @@
+#make 7 5 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA,DUCT,PIPE,BELLY NANA,DETECT 11 .6 .015 .35 Every last room
+name Every last room
+|.+P g S . . .|
+|g . . s . . .|
+|.m. . .+sm. .|
+|. . l1. .m. s|
+|V . . . . s .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard z 4,4,-1,0
+guard k1z 3,1,-1,0
+guard h 2,1,1,0
+guard b1z 1,1,-1,0
+look 0 3
+look 2 9
+par 229

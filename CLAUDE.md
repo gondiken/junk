@@ -41,3 +41,4 @@ This repo is a collection of one-off, simple projects that don't need their own 
 - `draw-in-style/`: "Chalk in Style", native Android adventure on a living blackboard. Your hair is your chalk: draw lines to run on, rub things out to get it back, and decide who is wiped and who is drawn whole again.
 - `all-ashore/`: "All Ashore", native Android role-playing adventure in loose, restless brushstrokes. The sea is gone: open the way from wreck to wreck with hook and rope and bring everybody to land; whom you help changes the end.
 - `got-your-nose/`: "Got Your Nose", native Android duel between faces made of fruit. Swipe to spit food, tap to catch it, knock parts off and wear them; full cheeks can't catch.
+- `heist-in-style/`: "Heist in Style", native Android puzzle game drawn as X-ray film. See through walls, safes and people, draw a way for each thief, and all of them move at once; story jobs, endless jobs, and nights when you are the guard.

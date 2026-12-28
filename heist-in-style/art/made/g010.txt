@@ -1,0 +1,12 @@
+|. .+. P . .|
+|. l s . w .|
+|. . u . s V|
+exit 2 4
+crew 1 0 5
+crew 2 0 5
+crew 4 0 5
+d 0 3 5 3 5
+look 0 1
+have 0 0 2 4
+few 3
+answer 9,1,-1 11,2,-1 -1,-1,-1 1,-1,-1

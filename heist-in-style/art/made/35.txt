@@ -1,0 +1,24 @@
+#make 7 5 DOORS,HIDE,LOCKS,DETECT,HIP,NANA,TROLLEY,PHONE,TEA,TIMID,DEAF,HEAVY,SLEEP,DUCT,LIFT,PIPE,BELLY,DOGS,DARK,CLOCK DOGS,CLOCK,DARK 15 .65 .015 .3 The last bow
+name The last bow
+|.|P2. . S c .|
+|. . . . . s p|
+|a . . . s .+e|
+|. . . . . .+e|
+|V . w p Z w e|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+dog 4,1,1,0
+guard d 3,1,1,0
+then 3,5,1,6 3,1,1,8
+guard b2z 2,3,1,0
+guard k2h 1,3,-1,0
+then 1,3,1,6 1,1,-1,8
+guard z 0,4,1,0
+dark 4 0 6
+d 1 2 5 2 5 3
+look 0 5
+look 1 4
+par 274

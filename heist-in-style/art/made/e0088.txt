@@ -1,0 +1,16 @@
+name 
+|g S . . . H e|
+|. l . .=.-g e|
+|tm. l . .mX e|
+|V . . l s . .|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+lift 2
+porter 3,1,1,8 3,3,-1,8
+guard 2,4,-1,0
+guard 1,1,-1,0
+guard z 0,2,-1,0
+look 1 6
+look 2 24
+par 145

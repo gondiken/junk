@@ -1,0 +1,20 @@
+#make 7 5 ALL PHONE,TEA 15 .6 .015 .35 Gate 13
+name Gate 13
+|X f . . Hm.|.|
+|. . . .-. s .|
+|. .+.+t . . s|
+|. l s o i . .|
+|V2. . f g . s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard b2z 4,2,1,0
+guard k2 3,1,-1,8 3,3,1,5
+then 3,1,1,6 3,4,-1,8
+porter 2,3,1,9 2,5,-1,12
+porter 1,3,1,11 1,5,-1,9
+cam 1 0 1 5 0 0
+dark 1 0 6
+look 0 22
+par 286

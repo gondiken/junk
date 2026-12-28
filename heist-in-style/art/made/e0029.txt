@@ -1,0 +1,14 @@
+name 
+|P .momk . .|
+|.2. . s . P|
+|s . . . . g|
+|V . . s . w|
+crew 1 0 0
+crew 3 0 0
+crew 4 0 0
+guard k2 3,4,-1,0
+guard z 2,4,-1,0
+guard k2z 1,4,1,0
+look 0 4
+look 1 9
+par 291

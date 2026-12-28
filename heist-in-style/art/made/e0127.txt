@@ -1,0 +1,22 @@
+name 
+|S P . g . . X|
+|. s-. . .1.-.|
+|s . . . . . .|
+|. . s . .m. .|
+|s3. . .+l . .|
+|V . . g?. . s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard b1z 5,4,-1,0
+dog 4,4,1,0
+guard k1 3,4,-1,7 3,5,1,11
+guard z 2,5,1,0
+guard z 1,1,-1,0
+d 3 3 5 3 5
+d 4 3 3 3
+^ 3 3
+look 0 3
+look 1 6
+par 221

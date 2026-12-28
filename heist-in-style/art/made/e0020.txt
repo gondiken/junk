@@ -1,0 +1,16 @@
+name 
+|.3u P . g .|
+|s2. . . H .|
+|. l . s . .|
+|Vm. . . g s|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard b3z 3,4,1,0
+guard b3z 2,2,-1,0
+guard d 1,2,1,0
+d 0 1 4 1 4 3
+look 0 3
+look 2 21
+par 262

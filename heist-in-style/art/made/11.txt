@@ -1,0 +1,19 @@
+#make 7 5 DOORS,HIDE,DUCT,PIPE,LOCKS,BELLY,SLEEP HIDE,DUCT 3 .55 .06 .5 The last reel
+name The last reel
+|. .+. . . . .|
+|. . P+. p+. .|
+|w .+s . . . .|
+|.+.2. l . Z p|
+|V+. p . . p .|
+crew 1 0 0
+crew 2 0 0
+guard k2 4,2,1,6 4,4,1,9
+guard b2 3,3,1,10 3,1,-1,8
+guard 2,1,-1,0
+guard z 1,2,1,0
+guard z 0,3,-1,0
+d 3 0 2 0 2
+d 4 0 0 0
+^ 3 0
+look 0 0
+par 81

@@ -1,0 +1,18 @@
+name 
+|.|g S .m. .|.|
+|.3.!o s . k .|
+|.?s . a . . l|
+|. . . s|. . .|
+|V s .!. . . .|
+exit 4 6
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+porter 4,2,1,9 4,4,-1,8
+dog 3,5,1,0
+guard k3 2,4,-1,0
+guard 1,4,-1,0
+guard z 0,2,1,0
+d 4 0 4 0 4 3
+look 1 2
+par 254

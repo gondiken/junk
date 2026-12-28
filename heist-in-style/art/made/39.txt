@@ -1,0 +1,18 @@
+#make 7 4 DOORS,HIDE,LOCKS,DETECT,NANA,HEAVY,SLEEP,DUCT,CAMS,SWITCH,PLATE,LASER SWITCH,PLATE 15 .45 .02 .5 Small change
+name Small change
+|. P . .=H t u|
+|s . X s . g .|
+|. X .=. . .ms|
+|V . . s .-.!.|
+exit 3 0
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+crew 4 0 0
+guard z 3,1,-1,0
+guard 2,1,-1,0
+guard z 1,2,1,0
+d 3 3 6 3 6 4
+look 0 1
+look 1 20
+par 130

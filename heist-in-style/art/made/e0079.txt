@@ -1,0 +1,19 @@
+name 
+|P?. k .2g . o|
+|c p .+s . .+.|
+|s . . . . . .|
+|. s w . . . .|
+|. . g s .?. V|
+exit 4 3
+crew 1 0 6
+crew 3 0 6
+crew 4 0 6
+guard k2 4,2,1,9 4,4,1,10
+dog 3,5,1,0
+guard 2,4,-1,0
+then 2,3,-1,6 2,4,1,8
+guard z 1,2,-1,0
+guard k2z 0,4,-1,0
+dark 3 0 6
+look 0 2
+par 254

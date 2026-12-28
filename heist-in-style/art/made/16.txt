@@ -1,0 +1,15 @@
+#make 7 4 DOORS,HIDE,LOCKS,SLEEP,DETECT,HIP,NANA,DUCT,PIPE,BELLY NANA,DETECT 11 .5 .02 .45 Night shift
+name Night shift
+|. . . S .|. .|
+|.+g . s . . .|
+|. .ms .+. .3.|
+|V . . s .m. .|
+crew 1 0 0
+crew 2 0 0
+crew 4 0 0
+guard z 3,5,1,0
+guard h 2,4,1,0
+guard z 1,1,1,0
+guard k3 0,4,-1,0
+look 0 4
+par 157

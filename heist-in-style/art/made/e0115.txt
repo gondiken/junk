@@ -1,0 +1,16 @@
+name 
+|. S1. . . H .?t|
+|. . .=w . .-o s|
+|. . . s . . . X|
+|. .|s+.-. . . .|
+|V g . s . . . .|
+crew 1 0 0
+crew 2 0 0
+crew 3 0 0
+porter 4,6,-1,9 4,2,1,11
+guard k1 3,2,-1,8 3,6,1,6
+guard b1z 2,1,-1,0
+guard t 1,4,-1,5 1,5,1,10
+look 0 1
+look 1 21
+par 258
